@@ -17,3 +17,19 @@ Not run: visual 390 px / browser check.
 
 Out-of-plan files: none. Follow-ups: none.
 Scope self-check: only plan files touched; RoomMapSection unchanged.
+
+## Attempt 2 (REWORK)
+Fixed Issue 1 (blocker) only.
+- `src/ui/seats/room-tabs.ts`: added pure `mapEnabled(openedBefore, tab)` = `openedBefore || tab === "map"`. Required for the lazy-load regression test.
+- `src/ui/seats/SeatsPage.tsx`: `const mapOn = mapEnabled(mapOpened, tab)`; used for both `useRoomLayout(seatsApi, mapOn ? roomId : null)` and the `RoomMapSection` gate. The `mapOpened` latch effect is kept. Also removes the one render where `tab === "map"` but the panel was empty.
+- `src/ui/seats/room-tabs.test.ts`: `mapEnabled` tests (false for seats/not opened, true for map, true for seats after opened, true/true); `tabId("map") === "room-tab-map"` assertion (nit).
+
+Checks: format:check ok; typecheck ok; check:layers "1034 files, no violations"; `pnpm test` "Test Files 399 passed | 1 skipped (400)", "Tests 4005 passed | 7 skipped (4012)".
+
+Browser request-count re-run (reviewer harness `scratchpad/tabs`, rebuilt dist from the changed src, `run.cjs` + `run2.cjs`, no page errors):
+- Open `/rooms/C302` (Seats): 0 layout requests, no `/sprites/office.*`.
+- After clicking Map: 1 layout request; Seats -> Map again: still 1.
+- `?tab=map&seat=C302-01`: 1 layout request, panel open; Esc returns to `?tab=map`. `?seat=C302-01` (Seats): 0 layout requests.
+
+Out-of-plan files: none. Follow-ups: copy in `roomlayout.ts` ("seat table below") now points the wrong way on the Map tab (reviewer follow-up, separate ticket).
+Scope self-check: only plan files touched.

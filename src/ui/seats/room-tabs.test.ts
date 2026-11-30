@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { panelId, parseRoomTab, roomHref, tabId } from "./room-tabs";
+import { mapEnabled, panelId, parseRoomTab, roomHref, tabId } from "./room-tabs";
 
 describe("parseRoomTab", () => {
   it("defaults to seats for none, unknown, duplicate", () => {
@@ -24,5 +24,15 @@ describe("roomHref", () => {
   });
   it("ids pair per tab", () => {
     expect(tabId("map")).not.toBe(panelId("map"));
+    expect(tabId("map")).toBe("room-tab-map");
+  });
+});
+
+describe("mapEnabled", () => {
+  it("is off before Map was opened, on for Map, and stays on after going back", () => {
+    expect(mapEnabled(false, "seats")).toBe(false);
+    expect(mapEnabled(false, "map")).toBe(true);
+    expect(mapEnabled(true, "seats")).toBe(true);
+    expect(mapEnabled(true, "map")).toBe(true);
   });
 });

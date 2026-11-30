@@ -30,7 +30,7 @@ import { SeatActions } from "./SeatActions";
 import { SeatDetailPanel } from "./SeatDetailPanel";
 import { SeatTagsDialog } from "./SeatTagsDialog";
 import { panelView, parseSeatParam, retryTarget } from "./seat-view";
-import { parseRoomTab, roomHref, type RoomTab } from "./room-tabs";
+import { mapEnabled, parseRoomTab, roomHref, type RoomTab } from "./room-tabs";
 import { createSeatsApi } from "./seats-api";
 import { SeatsView } from "./SeatsView";
 import { useRoomLayout } from "./useRoomLayout";
@@ -52,6 +52,7 @@ function SeatsPageInner({ roomCode }: { roomCode: string }) {
   const tab = parseRoomTab(searchParams.getAll("tab"));
   // The map loads on the first visit to its tab and stays loaded after that.
   const [mapOpened, setMapOpened] = useState(tab === "map");
+  const mapOn = mapEnabled(mapOpened, tab);
   useEffect(() => {
     if (tab === "map") setMapOpened(true);
   }, [tab]);
@@ -72,7 +73,7 @@ function SeatsPageInner({ roomCode }: { roomCode: string }) {
     openCode,
   );
   const roomId = resolution.kind === "found" ? resolution.room.id : null;
-  const map = useRoomLayout(seatsApi, mapOpened ? roomId : null);
+  const map = useRoomLayout(seatsApi, mapOn ? roomId : null);
   const mapView = map.state.view;
   const art = useMemo(
     () => (mapView ? placedArtEntries(mapView.layout, mapView.items) : undefined),
@@ -222,7 +223,7 @@ function SeatsPageInner({ roomCode }: { roomCode: string }) {
         tab={tab}
         onTabChange={onTabChange}
         map={
-          mapOpened ? (
+          mapOn ? (
             <RoomMapSection
               state={map.state}
               onRetry={() => void map.reload()}

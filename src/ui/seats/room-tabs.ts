@@ -23,3 +23,7 @@ export function roomHref(
 
 export const tabId = (tab: RoomTab) => `room-tab-${tab}`;
 export const panelId = (tab: RoomTab) => `room-panel-${tab}`;
+
+/** The map loads on the first visit to its tab and stays enabled after that. */
+export const mapEnabled = (openedBefore: boolean, tab: RoomTab): boolean =>
+  openedBefore || tab === "map";
