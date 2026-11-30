@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-11-30 |
-| Claimed by | claude@2026-11-30T03:09Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/176 |
 
 ## Goal
 Let an Admin pick the floor of a room (wood, carpet, carpet alt, lavender, with the catalog's names and art) in the
@@ -79,3 +79,9 @@ editor has no floor control.
 - Done: fast-lane plan (no consult), batch 2026-11-30-2 with --plan-only; predicted tier medium.
 - In progress / next: Ming answers the approval round (plan + "cho merge"), then `/run-batch --resume` builds it.
 - Gotchas: build after SIM-074 merges (LayoutEditor.tsx side panel, copy/roomlayout.ts).
+
+### 2026-11-30 — claude — DONE (waiting for Ming to merge)
+- Agent calls: 2 this run (implementer×1 62k, reviewer×1 74k); with the earlier planner×1 sonnet 54k: 3 calls, ~190k total.
+- Done: attempt 1 PASS (browser check of the real LayoutEditorPage + RoomMapSection in Playwright); PR #176.
+- In progress / next: no "Merge approved" in batch 2026-11-30-2 → WAITING-MERGE; Ming merges #176, then `/run-batch --resume` closes the batch.
+- Gotchas: floor harness in the session scratchpad `flr/`.

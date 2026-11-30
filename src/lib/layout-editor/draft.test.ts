@@ -6,6 +6,7 @@ import type { RoomLayout } from "@/lib/sprites/layout";
 import type { SpriteManifest } from "@/lib/sprites/types";
 import { checkLayoutRules, registryFootprints, type FootprintLookup } from "@/lib/validate/layout";
 import {
+  currentFloor,
   deleteItems,
   draftFromLayout,
   draftToRoomLayout,
@@ -15,6 +16,7 @@ import {
   resizeRoom,
   rotateItems,
   rulesInput,
+  setFloor,
   withoutDeskFixtures,
 } from "./draft";
 import type { Draft, OpResult } from "./types";
@@ -344,5 +346,48 @@ describe("catalog lookup", () => {
     });
     expect(withoutDeskFixtures(x).dropped).toBe(0);
     expect(withoutDeskFixtures(x, wide).dropped).toBe(1);
+  });
+});
+
+describe("setFloor / currentFloor", () => {
+  const wood = { sprite: "floor.wood", x: 0, y: 0, w: 12, h: 8 };
+  it("setFloor replaces one zone with a full-room zone of the sprite", () => {
+    const d = ok(setFloor(empty({ floors: [wood] }), "floor.carpet"));
+    expect(d.floors).toEqual([{ sprite: "floor.carpet", x: 0, y: 0, w: 12, h: 8 }]);
+  });
+  it("setFloor replaces several zones (mixed) with one", () => {
+    const d0 = empty({
+      floors: [
+        { sprite: "floor.wood", x: 0, y: 0, w: 4, h: 4 },
+        { sprite: "floor.carpet", x: 4, y: 4, w: 2, h: 2 },
+      ],
+    });
+    expect(currentFloor(d0)).toEqual({ kind: "mixed" });
+    expect(ok(setFloor(d0, "floor.carpet")).floors).toHaveLength(1);
+  });
+  it("setFloor on a room with no floors adds one", () => {
+    const d0 = empty();
+    expect(currentFloor(d0)).toEqual({ kind: "none" });
+    expect(currentFloor(ok(setFloor(d0, "floor.wood")))).toEqual({
+      kind: "single",
+      sprite: "floor.wood",
+    });
+  });
+  it("setFloor rejects an unknown or non-floor sprite and leaves the draft unchanged", () => {
+    const d0 = empty({ floors: [wood] });
+    expect(refused(setFloor(d0, "desk.single"))).toBe("layout_unknown_sprite");
+    expect(refused(setFloor(d0, "nope"))).toBe("layout_unknown_sprite");
+    expect(d0.floors).toEqual([wood]);
+  });
+  it("setFloor then resizeRoom keeps one full-room zone, new size", () => {
+    const d = ok(resizeRoom(ok(setFloor(empty({ floors: [wood] }), "floor.carpet")), 15, 10));
+    expect(d.floors).toEqual([{ sprite: "floor.carpet", x: 0, y: 0, w: 15, h: 10 }]);
+  });
+  it("currentFloor: single full-room, one partial zone is mixed", () => {
+    expect(currentFloor(empty({ floors: [wood] }))).toEqual({
+      kind: "single",
+      sprite: "floor.wood",
+    });
+    expect(currentFloor(empty({ floors: [{ ...wood, w: 6 }] }))).toEqual({ kind: "mixed" });
   });
 });

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { RoomLayout } from "@/lib/sprites/layout";
 import { validateLayoutSave } from "@/lib/validate/layout";
 import { isCanonicalUuid } from "@/lib/validate/uuid";
-import { deleteItems, draftFromLayout, moveItems, placeItem } from "./draft";
+import { deleteItems, draftFromLayout, moveItems, placeItem, setFloor } from "./draft";
 import { commit, startHistory, undo } from "./history";
 import {
   assignCreatedSeats,
@@ -174,5 +174,15 @@ describe("refused delete recovery", () => {
     expect(gone.items.map((i) => i.seatId)).toEqual([B, null]);
     expect(gone.tray).toEqual([]);
     expect(gone.w).toBe(d.w);
+  });
+});
+
+describe("floor change in the save", () => {
+  it("changed floors are part of the saved layout payload", () => {
+    const d0 = draftFromLayout(layout(), []);
+    const d1 = ok(setFloor(d0, "floor.carpet"));
+    expect(isDirty(d0, d1)).toBe(true);
+    const p = buildSavePayload(d1, 3);
+    expect(p.ok && p.value.floors).toEqual([{ sprite: "floor.carpet", x: 0, y: 0, w: 12, h: 8 }]);
   });
 });

@@ -117,6 +117,13 @@ export const roomlayoutCopy = {
       saved: "Saved.",
       placed: "Placed.",
       resized: "Room size changed.",
+      floored: "Floor changed.",
+    },
+    floor: {
+      heading: "Floor",
+      mixed: "Mixed",
+      none: "None",
+      swatchLabel: (name: string) => `${name} floor`,
     },
     palette: {
       heading: "Add items",

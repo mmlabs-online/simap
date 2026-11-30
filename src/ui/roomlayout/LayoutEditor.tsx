@@ -8,10 +8,11 @@ import {
   initEditor,
   savePayload,
 } from "@/lib/layout-editor/editor-state";
+import { floorOptions } from "@/lib/layout-editor/floor-options";
 import { catalogPalette } from "@/lib/layout-editor/palette";
 import { runSave } from "@/lib/layout-editor/save-run";
 import { isTextField, keyAction } from "@/lib/layout-editor/shortcuts";
-import { draftToRoomLayout } from "@/lib/layout-editor/draft";
+import { currentFloor, draftToRoomLayout } from "@/lib/layout-editor/draft";
 import { draftWarnings } from "@/lib/layout-editor/reachability";
 import { roomDetailHref } from "@/lib/nav";
 import { placedArtEntries, type ItemArtEntry } from "@/lib/sprites/item-art";
@@ -26,8 +27,10 @@ import { EditorInspector } from "./EditorInspector";
 import { EditorToolbar } from "./EditorToolbar";
 import { EditorWarnings } from "./EditorWarnings";
 import { EditorStatusLine, LeaveDialog, SaveErrorBanner } from "./EditorViews";
+import { FloorPicker } from "./FloorPicker";
 import { Palette, PlacePanel } from "./Palette";
 import { ShortcutList } from "./ShortcutList";
+import { useAtlas } from "./useAtlas";
 import { useLeaveGuard } from "./useLeaveGuard";
 
 type Props = {
@@ -72,10 +75,29 @@ export function LayoutEditor({
     () => editorItems(state.layoutItems, state.palette),
     [state.layoutItems, state.palette],
   );
-  const entries = useMemo(
-    () => placedArtEntries(draftToRoomLayout(state.history.present), artItems),
-    [state.history.present, artItems],
+  const floor = currentFloor(state.history.present);
+  const floorSprite = floor.kind === "single" ? floor.sprite : null;
+  const floors = useMemo(
+    () => floorOptions(state.palette, state.layoutItems, floorSprite),
+    [state.palette, state.layoutItems, floorSprite],
   );
+  const { atlas } = useAtlas();
+  // The floor swatches need their custom images too, placed or not.
+  const entries = useMemo(() => {
+    const placed = placedArtEntries(draftToRoomLayout(state.history.present), artItems);
+    const have = new Set(placed.map((e) => e.id));
+    const swatches = placedArtEntries(
+      {
+        w: 1,
+        h: 1,
+        seats: [],
+        fixtures: [],
+        floors: floors.map((f) => ({ sprite: f.builtinKey, x: 0, y: 0, w: 1, h: 1 })),
+      },
+      floors,
+    ).filter((e) => !have.has(e.id));
+    return [...placed, ...swatches];
+  }, [state.history.present, artItems, floors]);
   const entriesKey = entries.map((e) => `${e.id}@${e.imageVersion}`).join(",");
   const entriesRef = useRef(entries);
   entriesRef.current = entries;
@@ -238,6 +260,14 @@ export function LayoutEditor({
             onMove={(dx, dy) => dispatch({ type: "move", dx, dy })}
             onRotate={() => dispatch({ type: "rotate" })}
             onDelete={() => dispatch({ type: "delete" })}
+          />
+          <FloorPicker
+            options={floors}
+            current={floor}
+            disabled={frozen}
+            atlas={atlas}
+            catalogImages={catalogImages}
+            onPick={(sprite) => dispatch({ type: "floor", sprite })}
           />
           <ShortcutList />
         </div>

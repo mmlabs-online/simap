@@ -639,4 +639,27 @@ describe("editorItems", () => {
       ["b", "palette b"],
     ]);
   });
+
+  it("floor action is dirty and undoable; the same single floor is a no-op; frozen is ignored", () => {
+    const f = (sprite: string): EditorAction => ({ type: "floor", sprite });
+    const start = initEditor(
+      view({}, { floors: [{ sprite: "floor.wood", x: 0, y: 0, w: 12, h: 8 }] }),
+    );
+    const same = run(start, f("floor.wood"));
+    expect(same).toBe(start);
+    const s = run(start, f("floor.carpet"));
+    expect(present(s).floors).toEqual([{ sprite: "floor.carpet", x: 0, y: 0, w: 12, h: 8 }]);
+    expect(editorFlags(s).dirty).toBe(true);
+    expect(editorFlags(s).canSave).toBe(true);
+    expect(s.notice).toEqual({ kind: "done", what: "floored" });
+    const back = run(s, { type: "undo" });
+    expect(present(back).floors).toEqual(start.history.present.floors);
+    expect(editorFlags(back).dirty).toBe(false);
+    expect(run({ ...start, readOnly: true }, f("floor.carpet"))).toEqual({
+      ...start,
+      readOnly: true,
+    });
+    const saving = { ...start, save: { status: "saving" as const } };
+    expect(run(saving, f("floor.carpet"))).toBe(saving);
+  });
 });
