@@ -41,3 +41,41 @@ None
 
 ### Follow-ups (out of scope)
 - Some map copy now points the wrong way. `src/ui/copy/roomlayout.ts:13` (`tooLarge`: "Use the seat table below.") and `:16-19` (`unplacedNote`: "Find them in the seat table below.") are shown on the Map tab, where the table is no longer below; it is on the Seats tab. This copy is shared with the layout editor and the check-in map, so reword it in its own ticket (for example "in the Seats tab" / "in the seat list").
+
+## Attempt 2 — 2026-11-30
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0 ("All matched files use the correct format. Finished in 82ms on 1091 files").
+- `pnpm typecheck`: exit 0. `pnpm check:layers`: exit 0 ("check-layers: 1034 files, no violations").
+- `pnpm test`: exit 0. "Test Files 399 passed | 1 skipped (400)", "Tests 4005 passed | 7 skipped (4012)". This matches impl-log attempt 2 (one more test than attempt 1, the new `mapEnabled` case). `room-tabs.test.ts` alone gives "Tests 5 passed (5)".
+- `pnpm build`: exit 0. The implementer did not run it this round, so the reviewer did.
+- `pnpm test:db`: not applicable (no DB change).
+- Reviewer browser re-run. The harness `dist` was rebuilt from the current `src/` with Vite, then `run.cjs` and `run2.cjs` were run again (`/tmp/claude-0/-home-user/5a2259c9-7a39-50f2-a096-24788558cb8f/scratchpad/tabs/`). Results: on open (Seats) there were 0 layout requests and no `/sprites/office.*`. After Map there was 1 `GET /api/rooms/r1/layout`, and Seats → Map left it at 1. `?tab=map&seat=C302-01` gave 1 layout request and the panel open, and Esc returned to `?tab=map`. At 390 px, `scrollWidth == clientWidth == 390`. Admin sees "Edit layout /rooms/C302/edit". There were no page errors.
+
+### Attempt-1 issues
+- Issue 1 (🔴, lazy-load gate untested): **fixed** as instructed. `src/ui/seats/room-tabs.ts:27-29` adds the pure `mapEnabled(openedBefore, tab) = openedBefore || tab === "map"`. `SeatsPage.tsx:55` computes `mapOn = mapEnabled(mapOpened, tab)` and uses it for `useRoomLayout(seatsApi, mapOn ? roomId : null)` (`:76`) and for the `RoomMapSection` gate (`:226`). The latch effect (`:56-58`) is kept. `room-tabs.test.ts › mapEnabled is off before Map was opened, on for Map, and stays on after going back` covers (false, seats) → false, (false, map) → true, (true, seats) → true and (true, map) → true. Using `mapOn` also removes the render where the Map tab was selected but its panel was empty.
+
+### Acceptance criteria
+- [x] 1. Two tabs with Seats as the default: unchanged since attempt 1 (`SeatsView.test.tsx`), and confirmed again in the browser.
+- [x] 2. No layout request on open, one after Map, none on re-open. The regression guard is `room-tabs.test.ts › mapEnabled …`, which `SeatsPage.tsx:76` and `:226` use. The browser re-run gave 0 → 1 → 1.
+- [x] 3. `?tab=map` and `?seat=`: `room-tabs.test.ts › parseRoomTab` and `› roomHref`, plus the browser re-run.
+- [x] 4. "Edit layout" for Admin only: the `canManageSeats` gate is unchanged (`seat-actions.test.ts:71`), and the browser shows the link for Admin only.
+- [x] 5. Keyboard and 390 px: unchanged since attempt 1 (TabBar `tab-keys` tests, `SeatsView.test.tsx › tab ids and aria-controls match panels`), and the width was checked again in the browser.
+
+Ming verification after merge (carry to the PR): a visual check on a real phone at 390 px, and confirming in the browser network tab that the map request appears only after tapping Map.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+- R1: clean (`check:layers`). R4: attempt 2 touched only `room-tabs.ts`, `room-tabs.test.ts` and `SeatsPage.tsx` (all in the plan) and this ticket's `impl-log.md`. R5: checks are green and the new logic has a test. D36: no new copy. R2, R3, R6 and R7 do not apply.
+
+### Blockers from review agents
+None
+
+### Nits (do not block)
+- `SeatsView.tsx`: when the room is not found, the seats wrapper `<div>` still renders without tab roles (carried from attempt 1, harmless).
+
+### Follow-ups (out of scope)
+- `src/ui/copy/roomlayout.ts:13` and `:16-19` still say "seat table below", which is wrong on the Map tab. Reword them in their own ticket (carried from attempt 1).
