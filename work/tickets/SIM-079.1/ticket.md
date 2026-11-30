@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | REWORK |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux, api, security |
 | Gate | none |
 | Depends on | — |
 | Needs Ming | M-101 (done) |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-11-30 |
 | Claimed by | claude@2026-11-30T10:19Z |
 | PR | — |
