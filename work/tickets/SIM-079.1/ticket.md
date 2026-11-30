@@ -25,8 +25,8 @@ storing anything: the report goes to org-admin-api.
 - Ming, 2026-11-30: "User report issue trong trường hợp app có bugs … call API từ org-admin-api … Không lưu trên db".
 
 ## Scope
-- Shell: a "Report a problem" link (icon `bug_report`) at the bottom of the desktop sidebar next to Credits and the
-  version; on mobile in the account menu (next to Sign out / Switch organization).
+- Shell: a "Report a problem" icon button (`bug_report`, label from copy) in the app header next to the theme toggle,
+  at every width (`AppShellView.tsx` header). Not in the sidebar (Ming, 2026-11-30).
 - Error screens (route error view, map load error, unexpected API error message): a "Report this problem" button that
   opens the form with the error code and request id prefilled.
 - Report dialog (`EntityFormDialog` pattern): summary (required, ≤120), details (required, ≤2000), type (broken /
@@ -45,8 +45,8 @@ storing anything: the report goes to org-admin-api.
 - The sign-in screens (SIM-079.2); screenshots; report history or status in simap; notifications.
 
 ## Acceptance criteria
-- [ ] A signed-in member of every tier sees "Report a problem" in the sidebar (desktop) and the account menu (390 px),
-      and "Report this problem" on error screens with the error code prefilled.
+- [ ] A signed-in member of every tier sees the "Report a problem" icon button in the app header (desktop and 390 px),
+      not in the sidebar, and "Report this problem" on error screens with the error code prefilled.
 - [ ] The form requires a summary and details within the limits, shows the technical details before sending, and
       sends them only when the box is ticked.
 - [ ] `POST /api/reports` forwards one request to org-admin-api with the verified `sub`/`org`/tier and the app
@@ -63,11 +63,12 @@ storing anything: the report goes to org-admin-api.
 ## Test plan
 - Unit: validator (limits, required fields, Vietnamese diacritics kept), forward payload built from the token claims,
   error mapping, rate limit.
-- Browser: open from the sidebar, the mobile menu and an error screen; send; see the reference; failure keeps text.
+- Browser: open from the header button (desktop and 390 px) and an error screen; send; see the reference; failure keeps text.
 
 ## Notes / answers from Ming
 - 2026-11-30 Ming: report button for users when the app has bugs; handled by an org-admin-api API; nothing stored in
   simap's DB. Defaults accepted with the proposal: every signed-in tier, no screenshot, no history in simap.
 - 2026-11-30 Ming: "ghi spec và ticket trước, API đang develop" — spec SYS-05 and D89 written; planning waits for M-101.
+- 2026-11-30 Ming: "không đưa report vào link ở sidebar" — the entry point moves to a header icon button.
 
 ## Handoff

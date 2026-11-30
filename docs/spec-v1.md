@@ -664,9 +664,9 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   healthcheck uses readiness.
 
 **SYS-05 Report a problem** (D89; Ming 2026-11-30)
-- [ ] Any signed-in member (every tier) can send a problem report from a "Report a problem" link at the bottom of the
-  sidebar (next to Credits and the version; on mobile in the account menu) and from a "Report this problem" button on
-  error screens, which prefills the error code and request id.
+- [ ] Any signed-in member (every tier) can send a problem report from a "Report a problem" icon button
+  (`bug_report`) in the app header, next to the theme toggle, at every width (not in the sidebar, Ming 2026-11-30),
+  and from a "Report this problem" button on error screens, which prefills the error code and request id.
 - [ ] The sign-in screens (every `AuthLayout` screen) also show "Report a problem" below the card, and an error there
   offers "Report this problem". These reports carry no member or org; the reporter may add a contact email.
 - [ ] The report form has a short summary (required, at most 120 characters), details (required, at most 2000), a type
