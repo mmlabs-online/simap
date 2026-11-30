@@ -123,6 +123,10 @@ export const roomlayoutCopy = {
       loading: "Loading the item list…",
       failed: "Could not load the item list.",
       retry: "Try again",
+      searchLabel: "Search items",
+      searchPlaceholder: "Search by name",
+      clear: "Clear search",
+      noMatch: "No items match",
       armed: (name: string) =>
         `Placing ${name}. Click a tile on the map, or enter a tile and press Place. Esc stops.`,
       x: "X",
