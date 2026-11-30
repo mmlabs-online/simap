@@ -161,7 +161,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-071 | Restyle the whole app to the Simap design tokens | MERGED | P2 | L | ui, ux, architecture | — | plan-approval | 2 | 2026-11-29 |
 | SIM-072 | Check-in page: sidebar layout, stepper zoom defaulting to 1x, slower walk, "Home" nav label | MERGED | P2 | M | ui, ux | — | none | 1 | 2026-11-30 |
 | SIM-073 | Room detail: "Seats" and "Map" tabs, map loads only when its tab opens | MERGED | P2 | S | ui, ux | — | none | 1 | 2026-11-30 |
-| SIM-074 | Search the "Add items" palette in the room layout editor | DONE | P2 | S | ui, ux | — | none | 0 | 2026-11-30 |
+| SIM-074 | Search the "Add items" palette in the room layout editor | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-11-30 |
 | SIM-075 | Choose a room's floor in the layout editor | IN_PROGRESS | P2 | S | ui, ux | — | none | 0 | 2026-11-30 |
 | SIM-076 | Ctrl + mouse wheel (and trackpad pinch) zooms the room maps | BACKLOG | P2 | S | ui, ux | SIM-072, SIM-073, SIM-075 | none | 0 | 2026-11-30 |
 
