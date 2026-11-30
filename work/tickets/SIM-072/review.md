@@ -95,3 +95,67 @@ None
 ### Follow-ups (out of scope)
 - Spec PRE-01 still says "floating" button: amend it to "floating below lg; bottom of the sidebar from lg" (M-97, Ming).
 - `visibleSelection` in `src/lib/room-switcher.ts` is now unused by the page; remove it with its tests.
+
+## Attempt 2 — 2026-11-30
+Verdict: PASS
+
+### Checks (run by reviewer)
+Run on `claude/modest-allen-yru4g8` (vs `origin/main`: 25 files, +762/-202; since attempt 1, only `src/ui/RoomSwitcher.tsx`
+(+12/-2), impl-log.md and the ticket state changed).
+- `pnpm format:check`: exit 0, "All matched files use the correct format. Finished ... on 1089 files".
+- `pnpm typecheck`: exit 0.
+- `pnpm check:layers`: exit 0, "check-layers: 1032 files, no violations".
+- `pnpm test`: exit 0, "Test Files 398 passed | 1 skipped (399); Tests 3998 passed | 7 skipped (4005)".
+- `pnpm build`: exit 0.
+- `pnpm test:db`: CI-only, not affected (no server/DB change).
+- These match impl-log.md Attempt 3 (REWORK 2).
+
+Browser re-check (reviewer). I rebuilt the attempt-1 Vite harness from the current source (the bundle contains the new
+`select()` call) and ran the implementer's `pick.cjs` with Playwright Chromium:
+- desktop 1440, first click then type "lab": value "lab", options ["B2 - Lab"]; click on an already-focused input: same.
+- mobile 390 (touch), first tap then type "lab": value "lab", options ["B2 - Lab"]; tap on an already-focused input: same.
+
+Extra edge cases (reviewer script, desktop):
+- A click near the left edge followed by "dao" gives only "A1 - Đào tạo".
+- A click inside the text while a query is active still places the caret ("X" typed at the start gives "Xdao"), so the
+  `onMouseUp` preventDefault applies only while `query === null`.
+- Escape restores "C302 - Phòng họp lớn" and closes the list. Blur after typing "zz" restores the label.
+- Tab focus, double-click, and clicking an option (value becomes "B2 - Lab") all work. No page errors.
+
+### Acceptance criteria
+- [x] 1 Desktop sidebar layout, no page scroll. Unchanged since attempt 1. Evidence as in attempt 1.
+- [x] 2 Button at the bottom of the sidebar, no title or room heading. Unchanged. Evidence as in attempt 1.
+- [x] 3 Typing in the picker filters rooms, choosing a room shows it, keyboard support, accessible label. The attempt-1
+  blocker is fixed. Evidence: `src/ui/RoomSwitcher.tsx:103-114` (select-all on focus/click when `query === null`,
+  mouseup kept from collapsing it), the browser re-check above (click and tap then "lab" gives exactly "B2 - Lab"),
+  plus the attempt-1 unit evidence (`filterRooms`, `pickerKey`, combobox ARIA tests, `CheckinPage.tsx` navigation).
+- [x] 4 Opens at 1x with a `- x1 +` stepper. Unchanged. Evidence as in attempt 1.
+- [x] 5 Walk 357 ms per tile, 4300 ms cap. Unchanged. Evidence as in attempt 1.
+- [x] 6 "Home" nav label for every tier. Unchanged. Evidence as in attempt 1.
+- [x] 7 390 px: no horizontal scroll, Who's here below the map. Unchanged. Evidence as in attempt 1.
+- [x] 8 Room detail and editor still at 2x with 1x-4x buttons. Unchanged. Evidence as in attempt 1.
+
+Ming verification after merge (carry to the PR): a visual check of the check-in page on desktop and on a real phone
+(390 px) against `mockup.png`; a check that a check-in walk looks slower but is still easy to follow; and on a real
+phone (iOS Safari in particular, where `select()` on tap can behave differently from Chromium), tap the room picker,
+type "lab", and confirm that the list shows only the Lab room.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found. The rework touches only `src/ui/RoomSwitcher.tsx`, which is in the plan (R4). `check:layers` is
+clean (R1). The change is DOM event handling that the SSR unit tests cannot see, so it has a recorded browser check
+that the reviewer re-ran (R5). No High path is touched.
+
+### Blockers from review agents
+None
+
+### Nits (do not block)
+- impl-log.md labels the rework "Attempt 3 (REWORK 2)", but it is the second attempt and the first rework.
+- impl-log.md's `pnpm test` line gives no pass counts. Quote the summary line next time.
+- The attempt-1 nit about U+2212 for the zoom-out symbol is still open (optional).
+
+### Follow-ups (out of scope)
+- As in attempt 1: amend spec PRE-01 ("floating" button) for the lg sidebar placement (M-97, Ming), and remove the
+  unused `visibleSelection` in `src/lib/room-switcher.ts` with its tests.
