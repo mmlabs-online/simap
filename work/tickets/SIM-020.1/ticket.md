@@ -1,0 +1,64 @@
+# SIM-020.1: Remove a member from the org (Admin) with the D34 release
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P3 |
+| Size | M |
+| Areas | api, security, ui |
+| Gate | plan-approval |
+| Depends on | SIM-020 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-11-30 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+Slice 2 of SIM-020: an Admin removes a person from the org from simap. Their seats and devices are released (D34),
+Identity drops their simap org roles, and they lose org access at token expiry.
+
+## Scope reference
+spec MEM-01; D34, D16 (b). Parent SIM-020 acceptance criterion 2 and its `plan.md` → `## Split proposal`. Upstream
+contract: `docs/requests/org-admin-api-org-members.md` → "Answer from org-admin-api (2026-11-30)" → "Remove from org
+(USR-30)".
+
+## Scope
+- Order: the existing deactivation-impact confirm dialog → a new Admin route that releases and deactivates
+  (`deactivateMember(..., release: true)`) and records `removal_requested_at` (expand migration), returning the
+  member's `sub`.
+- Then the browser call `POST {identity}/api/v1/auth/orgs/{org_id}/members/{sub}/remove` through `identityClient`
+  (cookie mode, `X-MM-App: simap`, body `{account_id}`). 204, or 404 `member_not_found`, counts as done.
+- Then `POST /api/members/[id]/removed` (Admin, idempotent) sets `left_org_at` and writes an audit entry.
+- English copy for the Identity refusals (`org_remove_member_forbidden`, `org_access_denied`,
+  `self_removal_forbidden`, `member_outranks_caller`, `org_member_remove_unavailable`, `origin_not_allowed`,
+  `last_org_owner`, `rate_limited`, `session_invalid`).
+- A "removal pending" state with Retry.
+- A CSP test that `connect-src` contains the Identity origin (no `src/proxy.ts` edit expected).
+
+## Out of scope
+- Changing roles from simap. A scheduled sync. Blocking assignment to members who left (follow-up).
+
+## Acceptance criteria
+- [ ] Removing a member releases their seats and devices, then removes them from the org in Identity. They lose org
+  access at token expiry (up to 12 h).
+- [ ] Every failure leaves a safe, retryable state. A release that fails sends nothing to Identity. An Identity
+  failure leaves the member deactivated, marked "removal pending" and retryable. 404 `member_not_found` counts as done.
+- [ ] Identity refusals show English messages. No simap route returns an upstream 401/403 code (R7).
+- [ ] Only Admins can remove a member. Self-removal is refused before any write.
+- [ ] Unit tests cover the step logic and the error mapping. DB tests cover the removal and removed routes and their
+  idempotency.
+
+## Technical notes
+- Not testable against production from localhost: `http://localhost:3000` can be registered only on a local
+  org-admin-api.
+
+## Test plan
+- Unit: step state machine, error-code mapping.
+- DB: removal and removed routes, idempotency, org scope.
+- Manual: remove a test member against a local Identity.
+
+## Notes / answers from Ming
+- 2026-11-30: split from SIM-020 (plan approved by Ming with the split).
+
+## Handoff
