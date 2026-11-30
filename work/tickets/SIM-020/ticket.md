@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | M |
 | Areas | api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | M-42, M-43, M-98, M-99 |
 | Attempts | 0 |
 | Created | 2026-11-20 |
-| Claimed by | — |
+| Claimed by | claude@2026-11-30T09:09Z |
 | PR | — |
 
 ## Goal
@@ -66,7 +66,7 @@ spec MEM-01; D16 (b), D34.
   the host env file as `MMLABS_ORG_MEMBERS_CREDENTIAL` (like the `SIMAP_GOOGLE_*` secrets), name it in
   `.env.example` and add it to `docs/go-live.md` step 5. Then rerun deploy-simap (workflow_dispatch) after release.
 
-Waiting for Ming: plan approval (High tier) — M-102
+- Plan approved (2026-11-30): Ming "duyệt plan SIM-020 theo mặc định" — split (SIM-020 = sync, SIM-020.1 = remove from org) and assumptions A1–A8 take their defaults (M-102).
 
 ## Handoff
 
