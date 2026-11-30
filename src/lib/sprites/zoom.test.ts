@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allowedZooms, clampZoom, fitsCanvas } from "./zoom";
+import { allowedZooms, clampZoom, fitsCanvas, stepZoom } from "./zoom";
 
 describe("allowedZooms", () => {
   it("a 20 x 15 tile room allows 1, 2, 3 and 4", () => {
@@ -24,5 +24,22 @@ describe("clampZoom", () => {
     expect(clampZoom(4, [2, 3])).toBe(3);
     expect(clampZoom(4, [2])).toBe(2);
     expect(clampZoom(2, [])).toBeNull();
+  });
+});
+
+describe("stepZoom", () => {
+  it("steps one allowed level up and down", () => {
+    expect(stepZoom(1, [1, 2, 3, 4], 1)).toBe(2);
+    expect(stepZoom(3, [1, 2, 3, 4], -1)).toBe(2);
+  });
+  it("returns null at the ends and for an empty allowed", () => {
+    expect(stepZoom(1, [1, 2, 3, 4], -1)).toBeNull();
+    expect(stepZoom(4, [1, 2, 3, 4], 1)).toBeNull();
+    expect(stepZoom(2, [1, 2], 1)).toBeNull();
+    expect(stepZoom(1, [], 1)).toBeNull();
+  });
+  it("steps from a zoom that is not in allowed", () => {
+    expect(stepZoom(3, [1, 2], -1)).toBe(2);
+    expect(stepZoom(3, [1, 2], 1)).toBeNull();
   });
 });

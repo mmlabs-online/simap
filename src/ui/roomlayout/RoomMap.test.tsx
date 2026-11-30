@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import { RoomMap, RoomMapStatus } from "./RoomMap";
-import { ZoomControl } from "./ZoomControl";
+import { ZoomControl, ZoomStepper } from "./ZoomControl";
 
 describe("RoomMap", () => {
   it("first render shows loading", () => {
@@ -58,5 +58,25 @@ describe("ZoomControl", () => {
     const pressed = (html.match(/<button[^>]*>/g) ?? [])[1] ?? "";
     expect(pressed).toContain("aria-pressed:border-text-primary");
     expect(pressed).not.toContain("font-extrabold");
+  });
+});
+
+describe("ZoomStepper", () => {
+  const html = (zoom: 1 | 2 | 3 | 4, allowed: (1 | 2 | 3 | 4)[]) =>
+    renderToStaticMarkup(<ZoomStepper zoom={zoom} onZoom={() => {}} allowed={allowed} />);
+  it("is a group labelled Zoom with Zoom out / Zoom in buttons and the level text x1", () => {
+    const h = html(1, [1, 2, 3, 4]);
+    expect(h).toContain(`role="group" aria-label="${roomlayoutCopy.zoomLabel}"`);
+    expect(h).toContain(`aria-label="${roomlayoutCopy.zoomOut}"`);
+    expect(h).toContain(`aria-label="${roomlayoutCopy.zoomIn}"`);
+    expect(h).toContain(">x1<");
+  });
+  it("at zoom 1 with allowed [1,2] the minus is disabled and the plus enabled; at 2 the plus is disabled", () => {
+    const low = html(1, [1, 2]).match(/<button[^>]*>/g) ?? [];
+    expect(low[0]).toContain('disabled=""');
+    expect(low[1]).not.toContain('disabled=""');
+    const high = html(2, [1, 2]).match(/<button[^>]*>/g) ?? [];
+    expect(high[0]).not.toContain('disabled=""');
+    expect(high[1]).toContain('disabled=""');
   });
 });

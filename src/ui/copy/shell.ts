@@ -51,7 +51,7 @@ export const shellCopy = {
   skipLink: "Skip to main content",
   nav: {
     dashboard: "Dashboard",
-    checkin: "Check in",
+    checkin: "Home",
     search: "Search",
     rooms: "Rooms",
     devices: "Devices",
@@ -75,7 +75,12 @@ export const shellCopy = {
     signOut: "Sign out",
     toggleTheme: "Toggle light/dark theme",
   },
-  roomSwitcher: { label: "Room", placeholder: "Select a room", go: "Go" },
+  roomSwitcher: {
+    label: "Room",
+    placeholder: "Select a room",
+    noMatch: "No rooms match",
+    option: (code: string, name: string) => `${code} - ${name}`,
+  },
   signedOut: {
     title: "Signed out",
     body: "Sign in with your mmlabs account to continue.",

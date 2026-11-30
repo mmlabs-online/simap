@@ -1,3 +1,4 @@
+import { foldText } from "./search/fold";
 import type { RoomDto } from "./rooms/types";
 import { ROOM_LIMITS } from "./validate/room";
 
@@ -43,4 +44,42 @@ export function checkinGoTarget(
 ): string | null {
   if (!selected || selected === current) return null;
   return checkinRoomHref(pathname, selected, null);
+}
+
+/** The rooms whose code or name contains `query`, ignoring case and diacritics; an empty query keeps all. */
+export function filterRooms(rooms: RoomDto[], query: string): RoomDto[] {
+  const q = foldText(query.trim());
+  if (q === "") return rooms;
+  return rooms.filter((r) => foldText(r.code).includes(q) || foldText(r.name).includes(q));
+}
+
+export type PickerState = { open: boolean; active: number };
+export type PickerStep = { open: boolean; active: number; pick?: number; reset?: true };
+
+/** The keyboard reducer of the room picker: null when the key is not the picker's (the input handles it). */
+export function pickerKey(key: string, state: PickerState, count: number): PickerStep | null {
+  const { open, active } = state;
+  switch (key) {
+    case "ArrowDown":
+      return {
+        open: true,
+        active: open ? Math.min(active + 1, count - 1) : count > 0 ? Math.max(active, 0) : -1,
+      };
+    case "ArrowUp":
+      return { open: true, active: Math.max(active - 1, count > 0 ? 0 : -1) };
+    case "Home":
+      return open ? { open, active: count > 0 ? 0 : -1 } : null;
+    case "End":
+      return open ? { open, active: count - 1 } : null;
+    case "Enter":
+      return open && active >= 0 && active < count
+        ? { open: false, active: -1, pick: active }
+        : null;
+    case "Escape":
+      return open ? { open: false, active: -1, reset: true } : null;
+    case "Tab":
+      return { open: false, active: -1 };
+    default:
+      return null;
+  }
 }

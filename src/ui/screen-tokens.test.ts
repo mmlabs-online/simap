@@ -77,6 +77,7 @@ const MIGRATED = [
   "ui/auth/fields.tsx",
   "ui/auth/SignInScene.tsx",
   "ui/auth/SmallWorld.tsx",
+  "ui/RoomSwitcher.tsx",
   "ui/checkin/CheckinButton.tsx",
   "ui/checkin/CheckinPopup.tsx",
   "ui/checkin/CheckinView.tsx",

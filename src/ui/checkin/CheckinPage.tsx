@@ -14,7 +14,6 @@ import {
   checkinRoomHref,
   keepGoodRooms,
   roomCodeFromQuery,
-  visibleSelection,
 } from "@/lib/room-switcher";
 import type { RoomDto } from "@/lib/rooms/types";
 import { placedArtEntries } from "@/lib/sprites/item-art";
@@ -38,7 +37,7 @@ import { useRoomLayout } from "../seats/useRoomLayout";
 import { useRoomSeats } from "../seats/useRoomSeats";
 import { CheckinButton } from "./CheckinButton";
 import { CheckinPopup } from "./CheckinPopup";
-import { CheckinView, type CheckinViewState } from "./CheckinView";
+import { CHECKIN_MAP, CheckinView, type CheckinViewState } from "./CheckinView";
 import { createPresenceApi } from "./presence-api";
 import { useCheckinFlow } from "./useCheckinFlow";
 import { useMyPresence } from "./useMyPresence";
@@ -150,11 +149,6 @@ function CheckinPageInner() {
   if (roomId === null) listStatus = resolution.kind === "loading" ? "loading" : "error";
   else if (listStatus === "ready" && members === null) listStatus = "loading";
 
-  const [selected, setSelected] = useState(shownCode ?? "");
-  useEffect(() => {
-    setSelected(shownCode ?? "");
-  }, [shownCode]);
-
   const view = panelView(param, resolution, list, detail);
   const occupant = view.kind === "ready" ? view.seat.occupant : null;
   const occupantItems = useMemo(
@@ -196,10 +190,8 @@ function CheckinPageInner() {
   } else if (shown.kind === "noSeat") {
     state = { kind: "noSeat" };
   } else {
-    const found = goodRooms.find((r) => r.code === shown.code);
     state = {
       kind: "room",
-      roomHeading: found ? checkinCopy.roomHeading(found.code, found.name) : shown.code,
       map: (
         <RoomMapSection
           state={map.state}
@@ -208,6 +200,7 @@ function CheckinPageInner() {
           catalogImages={catalogImages}
           presenceView={presenceView}
           fill
+          {...CHECKIN_MAP}
           notice={
             mover.errorCode ? (
               <p role="alert" className="text-label font-semibold text-danger">
@@ -242,14 +235,9 @@ function CheckinPageInner() {
         switcher={
           <RoomSwitcherView
             rooms={goodRooms}
-            selected={visibleSelection(goodRooms, selected)}
-            onSelect={setSelected}
-            onGo={() => {
-              const href = checkinGoTarget(
-                pathname,
-                visibleSelection(goodRooms, selected),
-                shownCode,
-              );
+            current={shownCode}
+            onPick={(code) => {
+              const href = checkinGoTarget(pathname, code, shownCode);
               if (href) router.push(href);
             }}
           />

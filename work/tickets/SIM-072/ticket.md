@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-11-30 |
-| Claimed by | claude@2026-11-30T01:34Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/173 |
 
 ## Goal
 Rework the check-in room view to Ming's mockup (`mockup.png`): a left sidebar with a searchable room picker and the
@@ -94,3 +94,9 @@ characters walk more slowly, so the room reads at a glance and the walk is easy 
 - 2026-11-30 Ming (batch 2026-11-30-1): "duyệt hết, theo mặc định hết, cho merge SIM-072, SIM-073". Plan approved (2026-11-30, batch 2026-11-30-1). Merge approved (2026-11-30, batch 2026-11-30-1). Batch questions 1–5: defaults (1: build as the 2026-11-30 note, PRE-01 "floating" wording amended later by Ming, M-97; 2: sr-only h1 "Home"; 3: 357 ms / 4300 ms; 4: map heading and pan hint hidden, 300 px sidebar, full-width button, "Select a room"; 5: one PR).
 
 ## Handoff
+
+### 2026-11-30 — claude — DONE
+- Agent calls: 7, tokens ~404k total (frontend-developer×1 53k, ux-architect×1 50k, planner×1 94k, implementer×2 70k+28k, reviewer×2 80k+29k)
+- Done: consult, plan (batch 2026-11-30-1, approved), attempt 1 REWORK (picker click/tap appended to the label), attempt 2 PASS; PR #173.
+- In progress / next: CI, then squash-merge under the batch merge rule (medium + Merge approved).
+- Gotchas: session branch reused; stale SIM-071 history folded in with an `-s ours` merge (force push refused). Browser checks via a Vite + Playwright harness in the session scratchpad.

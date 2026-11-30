@@ -1,13 +1,16 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { checkinCopy } from "../copy/checkin";
-import { CheckinView, type CheckinViewState } from "./CheckinView";
+import { CHECKIN_MAP, CheckinView, type CheckinViewState } from "./CheckinView";
 
 const render = (state: CheckinViewState) =>
   renderToStaticMarkup(<CheckinView state={state} switcher={<p>switcher-marker</p>} />);
-const room: CheckinViewState = { kind: "room", roomHeading: "A1 - Lab", map: <p>map-marker</p> };
+const room: CheckinViewState = { kind: "room", map: <p>map-marker</p> };
 
 describe("CheckinView", () => {
+  it("CHECKIN_MAP is 1x stepper bare", () => {
+    expect(CHECKIN_MAP).toEqual({ defaultZoom: 1, zoomControl: "stepper", bare: true });
+  });
   it("room state: map slot, Who's here section labelled by its heading, switcher, button slot", () => {
     const html = render(room);
     expect(html).toContain("map-marker");
@@ -18,35 +21,57 @@ describe("CheckinView", () => {
     expect(html).toContain(`<h2 id="${labelledBy}"`);
     expect(html).toContain(checkinCopy.whosHereTitle.replace("'", "&#x27;"));
   });
-  it("grid: lg:grid-cols-[minmax(0,1fr)_--spacing(75)], single column below lg; Who's here after the map in DOM order", () => {
+  it("lg grid: sidebar column then map column, map spans all rows", () => {
     const html = render(room);
-    expect(html).toContain("lg:grid-cols-[minmax(0,1fr)_--spacing(75)]");
-    expect(html.indexOf("map-marker")).toBeLessThan(html.indexOf("<section"));
+    expect(html).toContain("lg:grid-cols-[--spacing(75)_minmax(0,1fr)]");
+    expect(html).toContain("lg:grid-rows-[auto_minmax(0,1fr)_auto]");
+    expect(html).toContain("lg:col-start-2 lg:row-span-3");
   });
-  it("fits the viewport from lg: full-height page, the map row takes the rest", () => {
+  it("root fits the viewport; the Who's here cell scrolls inside", () => {
     const html = render(room);
-    expect(html).toMatch(/class="page-content max-w-none! [^"]*lg:h-full/);
-    expect(html).toMatch(
-      /class="grid [^"]*lg:min-h-0 lg:flex-1[^"]*lg:grid-rows-\[minmax\(0,1fr\)\]/,
-    );
+    expect(html).toMatch(/class="page-content max-w-none! [^"]*lg:h-full lg:min-h-0/);
+    expect(html).toMatch(/<section [^>]*class="[^"]*lg:min-h-0 lg:overflow-auto/);
   });
-  it("tokens: Display h1, Subtitle h2, 44 px no-seat link, floating slot clears the tab bar", () => {
+  it("h1 is sr-only with the title, no text-display, no room heading", () => {
     const html = render(room);
-    expect(html).toMatch(/<h1 class="[^"]*text-display/);
-    expect(html).toMatch(/<h2 [^>]*class="[^"]*text-subtitle/);
+    expect(html).toContain(`<h1 class="sr-only">${checkinCopy.title}</h1>`);
+    expect(html).not.toContain("text-display");
+    expect(html.match(/<h2/g)).toHaveLength(1);
+  });
+  it("exactly one checkin-button slot: fixed below lg, static in row 3 of column 1 from lg", () => {
+    const html = render(room);
+    expect(html.match(/data-slot="checkin-button"/g)).toHaveLength(1);
     expect(html).toContain("bottom-[calc(--spacing(20)+env(safe-area-inset-bottom))]");
-    expect(html).not.toContain("text-[");
-    expect(html).not.toContain("font-extrabold");
-    expect(render({ kind: "noSeat" })).toMatch(
-      /<a [^>]*href="\/rooms"[^>]*min-h-control|<a [^>]*min-h-control[^>]*href="\/rooms"/,
-    );
+    expect(html).toContain("fixed");
+    expect(html).toContain("lg:static lg:z-auto lg:col-start-1 lg:row-start-3");
+  });
+  it("DOM order: switcher, map, Who's here, button; single column below lg", () => {
+    const html = render(room);
+    const at = (s: string) => html.indexOf(s);
+    expect(at("switcher-marker")).toBeLessThan(at("map-marker"));
+    expect(at("map-marker")).toBeLessThan(at("<section"));
+    expect(at("<section")).toBeLessThan(at('data-slot="checkin-button"'));
+    expect(html).toContain("grid-cols-[minmax(0,1fr)]");
   });
   it("noSeat state shows the PRE-02 copy and a Request a seat link to /rooms, no map", () => {
     const html = render({ kind: "noSeat" });
     expect(html).toContain("You don&#x27;t have a seat yet");
     expect(html).toMatch(/<a [^>]*href="\/rooms"[^>]*>Request a seat</);
-    expect(html).not.toContain("map-marker");
-    expect(html).toContain("switcher-marker");
+    expect(html).toMatch(
+      /<a [^>]*href="\/rooms"[^>]*min-h-control|<a [^>]*min-h-control[^>]*href="\/rooms"/,
+    );
+  });
+  it("loading, error and noSeat still render the switcher and the button slot, no Who's here", () => {
+    for (const s of [
+      { kind: "loading" },
+      { kind: "error", code: "internal", onRetry: () => {} },
+      { kind: "noSeat" },
+    ] as CheckinViewState[]) {
+      const html = render(s);
+      expect(html).toContain("switcher-marker");
+      expect(html).toContain('data-slot="checkin-button"');
+      expect(html).not.toContain("<section");
+    }
   });
   it("button prop renders inside data-slot=checkin-button", () => {
     const html = renderToStaticMarkup(

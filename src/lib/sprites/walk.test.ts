@@ -73,6 +73,13 @@ const T0 = 1000;
 const run = (intents: Intent[], l = layout(), reduced = false, state: WalkState = NO_WALKS) =>
   startWalks(state, intents, gridOf(l), T0, { reduced });
 
+describe("walk timing", () => {
+  it("timing constants are 357 ms per tile and a 4300 ms cap", () => {
+    expect(STEP_MS).toBe(357);
+    expect(MAX_WALK_MS).toBe(4300);
+  });
+});
+
 describe("presenceStep", () => {
   it("the first answer is the baseline; an unknown answer keeps it; a room change resets it", () => {
     const first = presenceStep(null, { roomId: "r1", presence: { a: "away" } as P, views: V });
