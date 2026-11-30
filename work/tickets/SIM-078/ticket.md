@@ -11,8 +11,8 @@
 | Needs Ming | M-100 (done) |
 | Attempts | 0 |
 | Created | 2026-11-30 |
-| Claimed by | claude@2026-11-30T06:35Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/179 |
 
 ## Goal
 Let a member zoom the room maps finely, in steps of 0.1 (x1 → x1.1 → x1.2 …), instead of only the whole levels
@@ -66,3 +66,9 @@ Let a member zoom the room maps finely, in steps of 0.1 (x1 → x1.1 → x1.2 �
 - 2026-11-30 Ming (batch 2026-11-30-4): "duyệt, theo mặc định, cho merge SIM-078" — Plan approved (2026-11-30, batch 2026-11-30-4). Merge approved (2026-11-30, batch 2026-11-30-4). Questions 3–7: defaults.
 
 ## Handoff
+
+### 2026-11-30 — claude — DONE
+- Agent calls: 6, tokens ~465k total (frontend-developer×1 46k, ux-architect×1 42k, planner×1 95k, implementer×1 120k, reviewer×1 138k, security-ai-generated-code-auditor×1 24k)
+- Done: consult, plan (one PR, batch 2026-11-30-4, plan + merge approved), attempt 1 PASS (Playwright: byte-identical at whole zooms, no seams at fractional zooms); PR #179.
+- In progress / next: CI, then squash-merge under the merge rule.
+- Gotchas: review harness in the session scratchpad `rev78/`.
