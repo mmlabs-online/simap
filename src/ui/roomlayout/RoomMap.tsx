@@ -4,7 +4,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { catalogFootprints } from "@/lib/map-items/footprints";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
 import {
-  ZOOM_LEVELS,
   type LayoutItem,
   type RoomLayout,
   type SeatDevice,
@@ -15,7 +14,7 @@ import { idleOn } from "@/lib/sprites/idle";
 import { buildDrawList } from "@/lib/sprites/placement";
 import { drawPresence } from "@/lib/sprites/walk";
 import { walkGrid } from "@/lib/sprites/walk-path";
-import { allowedZooms, clampZoom } from "@/lib/sprites/zoom";
+import { allowedZooms, canvasSize, clampZoom, isZoomLimited } from "@/lib/sprites/zoom";
 import { registryFootprints } from "@/lib/validate/layout";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import type { CatalogImages } from "./catalog-images";
@@ -27,7 +26,7 @@ import { useWalks } from "./useWalks";
 import { WalkLayer } from "./WalkLayer";
 import { useDragPan } from "./useDragPan";
 import { useWheelZoom } from "./useWheelZoom";
-import { ZoomControl, ZoomStepper } from "./ZoomControl";
+import { ZoomStepper } from "./ZoomControl";
 
 const STATUS = "rounded-md border border-divider p-4 text-label font-normal text-text-primary";
 
@@ -77,8 +76,8 @@ type Props = {
   presenceView?: PresenceMapProps;
   /** From `lg`: grow to the parent's height (a flex column) and scroll inside, instead of the 70vh cap. */
   fill?: boolean;
-  /** "stepper": a compact `- x1 +` over the map's bottom-left corner instead of the buttons above it. */
-  zoomControl?: "buttons" | "stepper";
+  /** Where the `- x1.0 +` stepper sits: above the map, or over its bottom-left corner. */
+  zoomPlacement?: "above" | "corner";
 };
 
 /** Canvas art plus an HTML seat overlay. Loads `/sprites/office.png|json`; a bad atlas shows an error view. */
@@ -93,7 +92,7 @@ export function RoomMap({
   items,
   presenceView,
   fill = false,
-  zoomControl = "buttons",
+  zoomPlacement = "above",
 }: Props) {
   const { atlas, failed, setFailed } = useAtlas();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -182,16 +181,15 @@ export function RoomMap({
 
   if (effective === null) return <RoomMapStatus status="tooLarge" />;
 
-  const width = list.bounds.w * effective;
-  const height = list.bounds.h * effective;
-  const stepper = zoomControl === "stepper";
+  const { w: width, h: height } = canvasSize(list.bounds, effective);
+  const corner = zoomPlacement === "corner";
   const scroll = (
     <div
       ref={scrollRef}
       role="region"
       tabIndex={0}
       aria-label={roomlayoutCopy.regionLabel}
-      className={`${fill ? "max-h-[70vh] lg:max-h-none lg:min-h-0 lg:flex-1" : "max-h-[70vh]"}${stepper ? " isolate" : ""} overflow-auto overscroll-contain rounded-md border border-divider ${panning ? "cursor-grabbing select-none" : "cursor-grab"}`}
+      className={`${fill ? "max-h-[70vh] lg:max-h-none lg:min-h-0 lg:flex-1" : "max-h-[70vh]"}${corner ? " isolate" : ""} overflow-auto overscroll-contain rounded-md border border-divider ${panning ? "cursor-grabbing select-none" : "cursor-grab"}`}
     >
       <div ref={stageRef} className="relative" style={{ width, height }}>
         <canvas
@@ -231,13 +229,13 @@ export function RoomMap({
   );
   return (
     <div className={fill ? "flex flex-col gap-2 lg:min-h-0 lg:flex-1" : "space-y-2"}>
-      {onZoom && !stepper && <ZoomControl zoom={effective} onZoom={onZoom} allowed={allowed} />}
-      {allowed.length < ZOOM_LEVELS.length && (
+      {onZoom && !corner && <ZoomStepper zoom={effective} onZoom={onZoom} allowed={allowed} />}
+      {isZoomLimited(allowed) && (
         <p role="status" className="text-label font-normal text-text-secondary">
           {roomlayoutCopy.zoomLimited}
         </p>
       )}
-      {onZoom && stepper ? (
+      {onZoom && corner ? (
         <div className={`relative${fill ? " flex min-h-0 flex-col lg:flex-1" : ""}`}>
           {scroll}
           <div className="absolute bottom-3 left-3 z-10">

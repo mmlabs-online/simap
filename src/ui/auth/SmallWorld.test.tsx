@@ -58,7 +58,6 @@ describe("paintVignette", () => {
       expect(paintVignette(canvas, atlas, r.drawList(manifest))).toBe(true);
       expect([canvas.width, canvas.height]).toEqual([384, 224]);
       expect(log[0]).toEqual(["set imageSmoothingEnabled", false]);
-      expect(log).toContainEqual(["scale", 1, 1]);
     }
   });
 
@@ -68,7 +67,6 @@ describe("paintVignette", () => {
     vi.stubGlobal("document", { createElement: () => fakeCanvas([]) });
     expect(paintVignette(canvas, atlas, avatarDrawList(CARD_LOOK, manifest))).toBe(true);
     expect([canvas.width, canvas.height]).toEqual([32, 32]);
-    expect(log).toContainEqual(["scale", 1, 1]);
   });
 
   it("returns false without a 2D context so the placeholder stays", () => {

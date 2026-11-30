@@ -422,8 +422,9 @@ devices in My Portal (POR-03).
 
 **Visual style of rooms (D41, D43, D46, D48).** The room view and the editor are **pixel-art, top-down, on a 32 px tile
 grid**, drawn from a sprite atlas (desks, chairs, devices, walls, floors, fixtures). Everything else in the app keeps
-the clean UI kit, with small pixel accents (logo, icons, empty states). Sprites scale by whole numbers only (2×, 3×,
-4×, `image-rendering: pixelated`). No game engine or new library: DOM or plain canvas (stack unchanged). The art comes
+the clean UI kit, with small pixel accents (logo, icons, empty states). The map zooms from 1.0× to 4.0× in 0.1 steps,
+capped by the canvas budget, nearest-neighbour (`image-rendering: pixelated`); at a non-integer zoom some source pixels
+draw one screen pixel wider than others (D88). No game engine or new library: DOM or plain canvas (stack unchanged). The art comes
 from an atlas plus a manifest, so the art can be replaced without code changes (asset rules D45). Art style "modern
 office" (D46) in UI shell A: clean UI around the map. Quality bar: name tags as dark pills with crisp (non-pixel)
 text, soft shadows under furniture, pastel floors per zone, walls with a top face (3/4 view), rich decor (D46).
@@ -466,7 +467,7 @@ and are not chosen per item. Every bundled third-party package is credited on th
 
 **LAY-05 Editor controls**
 - [ ] Sprite palette, click/drag to place, rotate (R), delete, multi-select and move a group by whole tiles, zoom
-  2×/3×/4× and pan, undo of the last steps before save. All of this is saved in one layout save. Desktop only.
+  1.0×–4.0× in 0.1 steps with a `- x1.0 +` stepper and Ctrl/Cmd + wheel (D88), and pan, undo of the last steps before save. All of this is saved in one layout save. Desktop only.
 
 **LAY-06 Seats and people drawn on the map** (D41, D44)
 - [ ] Each seat shows its state with a sprite overlay, not colour alone: empty, occupied (a pixel avatar sits there),
@@ -1042,6 +1043,7 @@ New questions get the next free number (OQ-71).
 
 | Date | Change |
 |---|---|
+| 2026-11-30 | D88 (SIM-078): room map zoom in 0.1 steps, 1.0–4.0 capped by the canvas budget, stepper on every map (the 1x–4x buttons go), nearest-neighbour with uneven pixel widths at non-integer zoom. LAY "Visual style" and LAY-05 amended. |
 | 2026-11-30 | PRE-01 amended (Ming, SIM-072): the check-in view's nav entry is labelled "Home" for every tier (was "Check in"); icon unchanged. |
 | 2026-11-27 | SIM-043 (D75, D86): Super Admin access in simap. §2 Organizations and Roles, AUT-02 and AUT-04 amended: a token with `org_access == "super_admin"` and the `simap:super-admin` role in `roles` gets Admin in the token's org only, no member row, every write audited as `access.super_admin`; off when `SIMAP_SUPER_ADMIN_ROLE` is unset. |
 | 2026-11-26 | D76–D83 (Ming's answers to OQ-62 to OQ-69): PRE approved and in scope (D76; §9 non-goal changed, OQ-54 answer amended, polling amends D24 for the presence view); several seats in one room: lowest seat code plus open desk tags to move seat (D77, new move-seat call); presence display-only (D78); D35 kept, UTC+7 for every org, Org settings entity and per-org time zone removed (D79); name tags always visible in the presence view (D80, amends D50 there); same-day re-check-in reopens the row (D81); losing the seat ends the check-in (D82); provider is a pulled REST API, no webhook (D83). "Proposed" markers removed from §4, LAY-06, SHL-01, PRE, §10 and "v1 done means"; §8 and §9 updated. OQ-62 to OQ-68 answered, OQ-69 narrowed, OQ-70 (retention) added. |

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { RoomLayout } from "@/lib/sprites/layout";
 import { buildDrawList, type DrawOp } from "@/lib/sprites/placement";
+import { canvasSize, screenRect } from "@/lib/sprites/zoom";
 import type { SpriteManifest } from "@/lib/sprites/types";
 import type { Atlas } from "./loadAtlas";
 import { paintRoom, paintWalkers, smoothFor, tintedFrame } from "./paint";
@@ -34,6 +35,16 @@ function fakeCanvas(log: Call[], withContext = true) {
   };
   return canvas as unknown as HTMLCanvasElement;
 }
+
+/** The whole-pixel dest box of a room rect: [left, top, width, height]. */
+const dest = (
+  r: { x: number; y: number; w: number; h: number },
+  b: { x: number; y: number },
+  z: number,
+) => {
+  const d = screenRect(r, b, z);
+  return [d.left, d.top, d.width, d.height];
+};
 
 const atlas = (): Atlas => ({ manifest, image: {} as HTMLImageElement });
 
@@ -69,13 +80,49 @@ describe("paintRoom", () => {
     expect(Number.isInteger(list.bounds.x) && Number.isInteger(list.bounds.y)).toBe(true);
   });
 
-  it("translates by the negative bounds origin", () => {
+  it("draws in device space: no scale or translate, every dest is whole pixels equal to screenRect", () => {
     const log: Call[] = [];
     const list = buildDrawList(layout, {}, manifest);
     expect(list.bounds.y).toBeLessThan(0);
+    paintRoom(fakeCanvas(log), atlas(), list, 1.3);
+    expect(log.some((c) => c[0] === "scale" || c[0] === "translate")).toBe(false);
+    const draws = log.filter((c) => c[0] === "drawImage");
+    expect(draws.length).toBeGreaterThan(0);
+    for (const c of draws) expect(c.slice(6, 10).every((n) => Number.isInteger(n))).toBe(true);
+    const plant = list.ops.find((o) => o.type === "frame" && o.key.startsWith("plant"));
+    if (plant && plant.type === "frame") {
+      const f = manifest.frames[plant.key];
+      expect(draws.map((c) => c.slice(6, 10))).toContainEqual(
+        dest({ x: plant.x, y: plant.y, w: f.w, h: f.h }, list.bounds, 1.3),
+      );
+    }
+  });
+
+  it("paints at 1.1, 1.3 and 2.7: true, canvas size == canvasSize, smoothing off first", () => {
+    const list = buildDrawList(layout, {}, manifest);
+    for (const zoom of [1.1, 1.3, 2.7]) {
+      const log: Call[] = [];
+      const canvas = fakeCanvas(log);
+      expect(paintRoom(canvas, atlas(), list, zoom)).toBe(true);
+      const c = canvasSize(list.bounds, zoom);
+      expect([canvas.width, canvas.height]).toEqual([c.w, c.h]);
+      expect(log[0]).toEqual(["set imageSmoothingEnabled", false]);
+    }
+  });
+
+  it("at zoom 3 issues the same dest pixels as (x - bx) * 3", () => {
+    const list = buildDrawList(layout, {}, manifest);
+    const op = { type: "shadow" as const, layer: "shadow" as const, x: 40, y: 8, w: 32, h: 16 };
+    list.ops.push(op);
+    const log: Call[] = [];
     paintRoom(fakeCanvas(log), atlas(), list, 3);
-    expect(log).toContainEqual(["scale", 3, 3]);
-    expect(log).toContainEqual(["translate", -list.bounds.x, -list.bounds.y]);
+    expect(log).toContainEqual([
+      "fillRect",
+      (40 - list.bounds.x) * 3,
+      (8 - list.bounds.y) * 3,
+      96,
+      48,
+    ]);
   });
 
   it("refuses a canvas over the cap without resizing", () => {
@@ -100,6 +147,8 @@ describe("paintRoom", () => {
 });
 
 describe("paintRoom catalog images", () => {
+  const IMG = { x: 10, y: 12, w: 24, h: 24 };
+  const B = buildDrawList(layout, {}, manifest).bounds;
   const withImage = () => {
     const list = buildDrawList(layout, {}, manifest);
     list.ops.push({
@@ -122,7 +171,7 @@ describe("paintRoom catalog images", () => {
     const images = (id: string, v: number) => (seen.push([id, v]), src);
     expect(paintRoom(fakeCanvas(log), atlas(), withImage(), 2, undefined, images)).toBe(true);
     expect(log[0]).toEqual(["set imageSmoothingEnabled", false]);
-    expect(log).toContainEqual(["drawImage", src, 10, 12, 24, 24]);
+    expect(log).toContainEqual(["drawImage", src, ...dest(IMG, B, 2)]);
     expect(seen).toEqual([["t1", 2]]);
   });
 
@@ -131,7 +180,7 @@ describe("paintRoom catalog images", () => {
     const src = { naturalWidth: 100 } as unknown as CanvasImageSource;
     paintRoom(fakeCanvas(log), atlas(), withImage(), 2, undefined, () => src);
     const at = log.findIndex((c) => c[0] === "drawImage" && c[1] === src);
-    expect(log[at]).toEqual(["drawImage", src, 10, 12, 24, 24]);
+    expect(log[at]).toEqual(["drawImage", src, ...dest(IMG, B, 2)]);
     expect(log[at - 2]).toEqual(["set imageSmoothingEnabled", true]);
     expect(log[at - 1]).toEqual(["set imageSmoothingQuality", "high"]);
     expect(log[at + 1]).toEqual(["set imageSmoothingEnabled", false]);
@@ -142,7 +191,7 @@ describe("paintRoom catalog images", () => {
     const src = { naturalWidth: 24 } as unknown as CanvasImageSource;
     paintRoom(fakeCanvas(log), atlas(), withImage(), 2, undefined, () => src);
     expect(log).not.toContainEqual(["set imageSmoothingEnabled", true]);
-    expect(log).toContainEqual(["drawImage", src, 10, 12, 24, 24]);
+    expect(log).toContainEqual(["drawImage", src, ...dest(IMG, B, 2)]);
   });
 
   it("smoothFor: naturalWidth, plain width, missing width", () => {
@@ -180,7 +229,7 @@ describe("paintRoom item art", () => {
     });
     paintRoom(fakeCanvas(log), atlas(), list, 2, undefined, () => src);
     expect(log.filter((c) => c[0] === "drawImage" && c[1] === src)).toEqual([
-      ["drawImage", src, 40, 8, 32, 64],
+      ["drawImage", src, ...dest(rect, buildDrawList(layout, {}, manifest).bounds, 2)],
     ]);
     expect(log).not.toContainEqual(["set imageSmoothingEnabled", true]);
   });
@@ -189,10 +238,28 @@ describe("paintRoom item art", () => {
     const log: Call[] = [];
     const list = listWith({ type: "placeholder", layer: "furniture", ...rect });
     expect(paintRoom(fakeCanvas(log), atlas(), list, 2)).toBe(true);
-    expect(log).toContainEqual(["fillRect", 40, 8, 32, 64]);
-    expect(log).toContainEqual(["strokeRect", 40.5, 8.5, 31, 63]);
-    expect(log).toContainEqual(["lineTo", 72, 8]);
-    expect(log.some((c) => c[0] === "drawImage" && c[2] === 40)).toBe(false);
+    const [l, t, w, h] = dest(rect, list.bounds, 2);
+    expect(log).toContainEqual(["fillRect", l, t, w, h]);
+    expect(log).toContainEqual(["set lineWidth", 2]);
+    expect(log).toContainEqual(["strokeRect", l + 1, t + 1, w - 2, h - 2]);
+    expect(log).toContainEqual(["lineTo", l + w, t]);
+    expect(log.some((c) => c[0] === "drawImage" && c[6] === l && c[7] === t)).toBe(false);
+  });
+
+  it("the placeholder stroke is round(zoom) wide, at least 1", () => {
+    for (const [zoom, lw] of [
+      [3, 3],
+      [1.3, 1],
+    ]) {
+      const log: Call[] = [];
+      paintRoom(
+        fakeCanvas(log),
+        atlas(),
+        listWith({ type: "placeholder", layer: "furniture", ...rect }),
+        zoom,
+      );
+      expect(log).toContainEqual(["set lineWidth", lw]);
+    }
   });
 
   it("a missing image source draws nothing and later ops still paint", () => {
@@ -206,7 +273,8 @@ describe("paintRoom item art", () => {
     });
     list.ops.push({ type: "placeholder", layer: "furniture", x: 0, y: 0, w: 32, h: 32 });
     expect(paintRoom(fakeCanvas(log), atlas(), list, 2)).toBe(true);
-    expect(log).toContainEqual(["fillRect", 0, 0, 32, 32]);
+    const b = list.bounds;
+    expect(log).toContainEqual(["fillRect", ...dest({ x: 0, y: 0, w: 32, h: 32 }, b, 2)]);
   });
 });
 
@@ -232,10 +300,11 @@ describe("paintRoom screen op", () => {
     const list = buildDrawList(layout, {}, manifest);
     list.ops.push({ type: "screen", layer: "overlay", x: 5, y: 6, w: 7, h: 8 });
     expect(paintRoom(fakeCanvas(log), atlas(), list, 2)).toBe(true);
-    const at = log.findIndex((c) => c[0] === "fillRect" && c[1] === 5 && c[4] === 8);
+    const d = dest({ x: 5, y: 6, w: 7, h: 8 }, list.bounds, 2);
+    const at = log.findIndex((c) => c[0] === "fillRect" && c[1] === d[0] && c[2] === d[1]);
     expect(at).toBeGreaterThan(0);
     expect(log[at - 1]).toEqual(["set fillStyle", "rgba(125,211,252,.7)"]);
-    expect(log.some((c) => c[0] === "drawImage" && c[6] === 5)).toBe(false);
+    expect(log.some((c) => c[0] === "drawImage" && c[6] === d[0] && c[7] === d[1])).toBe(false);
   });
 });
 
@@ -243,7 +312,7 @@ describe("paintWalkers", () => {
   const bounds = { x: -8, y: -16, w: 100, h: 80 };
   const ops = (x: number) => walkerOps(manifest, { seed: "m1", look: null }, "front", x, 1);
 
-  it("draws every frame of each walker with the zoom scale, the bounds translate and a per-walker alpha", () => {
+  it("draws every frame of each walker at its whole-pixel screen rect with a per-walker alpha", () => {
     const log: Call[] = [];
     const canvas = fakeCanvas(log);
     const walkers = [
@@ -254,13 +323,27 @@ describe("paintWalkers", () => {
     expect([canvas.width, canvas.height]).toEqual([200, 160]);
     const names = log.map((c) => c[0]);
     expect(names).toContain("clearRect");
-    expect(log).toContainEqual(["scale", 2, 2]);
-    expect(log).toContainEqual(["translate", 8, 16]);
+    expect(log.some((c) => c[0] === "scale" || c[0] === "translate")).toBe(false);
     expect(log.filter((c) => c[0] === "set globalAlpha").map((c) => c[1])).toEqual([0.5, 1, 1]);
     expect(names.filter((n) => n === "drawImage")).toHaveLength(6);
     for (const c of log.filter((c) => c[0] === "drawImage")) {
       expect(Number.isInteger(c[6]) && Number.isInteger(c[7])).toBe(true);
     }
+  });
+
+  it("at 1.3 sizes the canvas with canvasSize and draws frames at screenRect", () => {
+    const log: Call[] = [];
+    const canvas = fakeCanvas(log);
+    const w = ops(1);
+    expect(
+      paintWalkers(canvas, atlas(), bounds, 1.3, [{ ops: w, alpha: 1 }], () => fakeCanvas([])),
+    ).toBe(true);
+    const c = canvasSize(bounds, 1.3);
+    expect([canvas.width, canvas.height]).toEqual([c.w, c.h]);
+    const first = w[0];
+    const f = manifest.frames[first.key];
+    const d = dest({ x: first.x, y: first.y, w: f.w, h: f.h }, bounds, 1.3);
+    expect(log.filter((x) => x[0] === "drawImage").map((x) => x.slice(6, 10))).toContainEqual(d);
   });
 
   it("does not resize when the size is unchanged", () => {

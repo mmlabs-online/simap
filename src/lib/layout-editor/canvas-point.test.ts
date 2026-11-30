@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { canvasCell, canvasTile, clampTile } from "./canvas-point";
+import { screenEdge } from "@/lib/sprites/zoom";
 
 const bounds = { x: 0, y: 0, w: 320, h: 256 };
 
@@ -34,5 +35,22 @@ describe("canvasCell and clampTile", () => {
     expect(clampTile({ x: -1, y: -2 }, 10, 8)).toEqual({ x: 0, y: 0 });
     expect(clampTile({ x: 15, y: 15 }, 10, 8)).toEqual({ x: 9, y: 7 });
     expect(clampTile({ x: 3, y: 4 }, 10, 8)).toEqual({ x: 3, y: 4 });
+  });
+});
+
+describe("canvasCell at a fractional zoom", () => {
+  it("maps each tile edge pixel to the tile whose painted pixels contain it", () => {
+    for (const bx of [0, -40]) {
+      const b = { x: bx, y: bx, w: 640, h: 640 };
+      for (const z of [1.1, 1.3, 2.7, 3.3]) {
+        for (let t = 0; t < 20; t++) {
+          const edge = screenEdge(t * 32, bx, z);
+          if (edge > 0) {
+            expect(canvasCell({ x: edge - 1, y: edge - 1 }, b, z)).toEqual({ x: t - 1, y: t - 1 });
+          }
+          expect(canvasCell({ x: edge, y: edge }, b, z)).toEqual({ x: t, y: t });
+        }
+      }
+    }
   });
 });

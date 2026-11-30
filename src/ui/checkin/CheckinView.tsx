@@ -12,7 +12,7 @@ export type CheckinViewState =
   | { kind: "room"; map: ReactNode };
 
 /** What the check-in map section gets: opens at 1x, the stepper over the corner, no heading row (SIM-072). */
-export const CHECKIN_MAP = { defaultZoom: 1, zoomControl: "stepper", bare: true } as const;
+export const CHECKIN_MAP = { defaultZoom: 1, zoomPlacement: "corner", bare: true } as const;
 
 /** The slot for the Check in / Check out button (SIM-059): floating below lg, bottom of the sidebar from lg. */
 export function CheckinButtonSlot({ children }: { children?: ReactNode }) {

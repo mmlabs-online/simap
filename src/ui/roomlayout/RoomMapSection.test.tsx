@@ -5,13 +5,13 @@ import { apiErrorMessage } from "../copy/api";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import { RoomMapSection } from "./RoomMapSection";
 
-const seen: { zoom: number; zoomControl?: string }[] = [];
+const seen: { zoom: number; zoomPlacement?: string }[] = [];
 vi.mock("./RoomMap", async (orig) => {
   const actual = await orig<typeof import("./RoomMap")>();
   return {
     ...actual,
     RoomMap: (p: Parameters<typeof actual.RoomMap>[0]) => {
-      seen.push({ zoom: p.zoom, zoomControl: p.zoomControl });
+      seen.push({ zoom: p.zoom, zoomPlacement: p.zoomPlacement });
       return actual.RoomMap(p);
     },
   };
@@ -102,14 +102,14 @@ describe("RoomMapSection", () => {
 
 describe("RoomMapSection zoom props", () => {
   const ok = ready(view());
-  it("defaults: RoomMap receives zoom 2 and zoomControl buttons; heading and panHint shown", () => {
+  it("defaults: RoomMap receives zoom 2 and zoomPlacement above; heading and panHint shown", () => {
     seen.length = 0;
     const html = render(ok);
-    expect(seen.at(-1)).toEqual({ zoom: 2, zoomControl: "buttons" });
+    expect(seen.at(-1)).toEqual({ zoom: 2, zoomPlacement: "above" });
     expect(html).toContain(roomlayoutCopy.heading);
     expect(html).toContain(roomlayoutCopy.panHint);
   });
-  it("defaultZoom 1, zoomControl stepper, bare: RoomMap receives 1 and stepper; no heading row", () => {
+  it("defaultZoom 1, zoomPlacement corner, bare: RoomMap receives 1 and corner; no heading row", () => {
     seen.length = 0;
     const html = renderToStaticMarkup(
       <RoomMapSection
@@ -117,11 +117,11 @@ describe("RoomMapSection zoom props", () => {
         onRetry={() => {}}
         onSelect={() => {}}
         defaultZoom={1}
-        zoomControl="stepper"
+        zoomPlacement="corner"
         bare
       />,
     );
-    expect(seen.at(-1)).toEqual({ zoom: 1, zoomControl: "stepper" });
+    expect(seen.at(-1)).toEqual({ zoom: 1, zoomPlacement: "corner" });
     expect(html).not.toContain(roomlayoutCopy.heading);
     expect(html).not.toContain(roomlayoutCopy.panHint);
   });

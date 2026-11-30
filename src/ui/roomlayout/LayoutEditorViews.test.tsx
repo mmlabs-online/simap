@@ -103,11 +103,9 @@ describe("editor views", () => {
         canSave={false}
         saving={false}
         saveBlock={null}
-        zoom={2}
         onBack={noop}
         onUndo={noop}
         onSave={noop}
-        onZoom={noop}
         {...over}
       />,
     );
@@ -339,6 +337,26 @@ describe("editor views", () => {
     expect(m).toContain("border-dashed border-text-primary");
     expect(m.match(/marquee-item/g)).toHaveLength(1);
     expect(render(null)).toBe("");
+  });
+
+  it("GestureOverlay at 2.7 places ghost and marquee boxes at screenRect", () => {
+    const bounds = { x: -40, y: 0, w: 384, h: 256 };
+    const html = renderToStaticMarkup(
+      <GestureOverlay
+        bounds={bounds}
+        zoom={2.7}
+        drag={{ ok: true, boxes: [{ x: 1, y: 2, w: 2, h: 1 }] }}
+        marquee={{ box: { x: 0, y: 0, w: 3, h: 2 }, items: [] }}
+      />,
+    );
+    // left = round((32 + 40) * 2.7) = 194, right = round((96 + 40) * 2.7) = 367; top = round(64 * 2.7) = 173, bottom = round(96 * 2.7) = 259
+    expect(html).toContain("left:194px;top:173px;width:173px;height:86px");
+    // marquee: left round(40 * 2.7) = 108, right round(136 * 2.7) = 367, top 0, bottom round(64 * 2.7) = 173
+    expect(html).toContain("left:108px;top:0;width:259px;height:173px");
+  });
+
+  it("the toolbar has no zoom group", () => {
+    expect(toolbar()).not.toContain(roomlayoutCopy.zoomLabel);
   });
 
   it("new desk is named New desk in the Items list and the tool name", () => {

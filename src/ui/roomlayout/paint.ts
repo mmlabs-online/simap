@@ -1,5 +1,5 @@
 import type { DrawList, DrawOp, Rect } from "@/lib/sprites/placement";
-import { fitsCanvas } from "@/lib/sprites/zoom";
+import { canvasSize, fitsCanvas, screenRect } from "@/lib/sprites/zoom";
 import type { Atlas } from "./loadAtlas";
 
 const SHADOW_FILL = "rgba(32,42,58,.18)";
@@ -53,7 +53,11 @@ export function smoothFor(src: CanvasImageSource, w: number): boolean {
   return natural > w;
 }
 
-/** Draws the list at an integer zoom. Returns false when the canvas is over the budget, did not take the size, or has no 2D context. */
+/**
+ * Draws the list at `zoom` (tenths, D88). Every op is drawn in device space at its whole-pixel `screenRect`, so
+ * neighbouring tiles share edges and nothing is antialiased. Returns false when the canvas is over the budget, did
+ * not take the size, or has no 2D context.
+ */
 export function paintRoom(
   canvas: HTMLCanvasElement,
   atlas: Atlas,
@@ -63,8 +67,7 @@ export function paintRoom(
   images: (src: string, version: number) => CanvasImageSource | null = () => null,
 ): boolean {
   // Resizing resets the context state, so size first and set smoothing after.
-  const w = list.bounds.w * zoom;
-  const h = list.bounds.h * zoom;
+  const { w, h } = canvasSize(list.bounds, zoom);
   if (!fitsCanvas(w, h)) return false;
   canvas.width = w;
   canvas.height = h;
@@ -72,46 +75,44 @@ export function paintRoom(
   const ctx = canvas.getContext("2d");
   if (!ctx) return false;
   ctx.imageSmoothingEnabled = false;
-  ctx.scale(zoom, zoom);
-  ctx.translate(-list.bounds.x, -list.bounds.y);
+  const { bounds } = list;
   for (const op of list.ops) {
-    if (op.type === "shadow") {
-      ctx.fillStyle = SHADOW_FILL;
-      ctx.fillRect(op.x, op.y, op.w, op.h);
-      continue;
-    }
-    if (op.type === "screen") {
-      ctx.fillStyle = SCREEN_FILL;
-      ctx.fillRect(op.x, op.y, op.w, op.h);
+    if (op.type === "shadow" || op.type === "screen") {
+      const d = screenRect(op, bounds, zoom);
+      ctx.fillStyle = op.type === "shadow" ? SHADOW_FILL : SCREEN_FILL;
+      ctx.fillRect(d.left, d.top, d.width, d.height);
       continue;
     }
     if (op.type === "image") {
       const src = images(op.src, op.version);
       if (src) {
+        const d = screenRect(op, bounds, zoom);
         const smooth = smoothFor(src, op.w);
         if (smooth) {
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = "high";
         }
-        ctx.drawImage(src, op.x, op.y, op.w, op.h);
+        ctx.drawImage(src, d.left, d.top, d.width, d.height);
         if (smooth) ctx.imageSmoothingEnabled = false;
       }
       continue;
     }
     if (op.type === "placeholder") {
-      // A neutral square with an outline and one hatch; painted in room coordinates, not from the atlas.
+      // A neutral square with an outline and one hatch; painted in device space, not from the atlas.
+      const d = screenRect(op, bounds, zoom);
       ctx.fillStyle = PLACEHOLDER_FILL;
-      ctx.fillRect(op.x, op.y, op.w, op.h);
+      ctx.fillRect(d.left, d.top, d.width, d.height);
+      const lw = Math.max(1, Math.round(zoom));
       ctx.strokeStyle = PLACEHOLDER_LINE;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(op.x + 0.5, op.y + 0.5, op.w - 1, op.h - 1);
+      ctx.lineWidth = lw;
+      ctx.strokeRect(d.left + lw / 2, d.top + lw / 2, d.width - lw, d.height - lw);
       ctx.beginPath();
-      ctx.moveTo(op.x, op.y + op.h);
-      ctx.lineTo(op.x + op.w, op.y);
+      ctx.moveTo(d.left, d.top + d.height);
+      ctx.lineTo(d.left + d.width, d.top);
       ctx.stroke();
       continue;
     }
-    drawFrameOp(ctx, atlas, op, createCanvas);
+    drawFrameOp(ctx, atlas, op, bounds, zoom, createCanvas);
   }
   return true;
 }
@@ -123,15 +124,28 @@ function drawFrameOp(
   ctx: CanvasRenderingContext2D,
   atlas: Atlas,
   op: FrameOp,
+  bounds: Rect,
+  zoom: number,
   createCanvas: () => HTMLCanvasElement,
 ): void {
   const frame = atlas.manifest.frames[op.key];
   if (!frame) return;
+  const d = screenRect({ x: op.x, y: op.y, w: frame.w, h: frame.h }, bounds, zoom);
   if (op.tint) {
     const tinted = tintedFrame(atlas, op.key, op.tint, createCanvas);
-    if (tinted) ctx.drawImage(tinted, 0, 0, frame.w, frame.h, op.x, op.y, frame.w, frame.h);
+    if (tinted) ctx.drawImage(tinted, 0, 0, frame.w, frame.h, d.left, d.top, d.width, d.height);
   } else {
-    ctx.drawImage(atlas.image, frame.x, frame.y, frame.w, frame.h, op.x, op.y, frame.w, frame.h);
+    ctx.drawImage(
+      atlas.image,
+      frame.x,
+      frame.y,
+      frame.w,
+      frame.h,
+      d.left,
+      d.top,
+      d.width,
+      d.height,
+    );
   }
 }
 
@@ -148,8 +162,7 @@ export function paintWalkers(
   walkers: readonly { ops: readonly FrameOp[]; alpha: number }[],
   createCanvas: () => HTMLCanvasElement = defaultCanvas,
 ): boolean {
-  const w = bounds.w * zoom;
-  const h = bounds.h * zoom;
+  const { w, h } = canvasSize(bounds, zoom);
   if (!fitsCanvas(w, h)) return false;
   if (canvas.width !== w || canvas.height !== h) {
     canvas.width = w;
@@ -161,11 +174,9 @@ export function paintWalkers(
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, w, h);
   ctx.imageSmoothingEnabled = false;
-  ctx.scale(zoom, zoom);
-  ctx.translate(-bounds.x, -bounds.y);
   for (const walker of walkers) {
     ctx.globalAlpha = walker.alpha;
-    for (const op of walker.ops) drawFrameOp(ctx, atlas, op, createCanvas);
+    for (const op of walker.ops) drawFrameOp(ctx, atlas, op, bounds, zoom, createCanvas);
   }
   ctx.globalAlpha = 1;
   return true;

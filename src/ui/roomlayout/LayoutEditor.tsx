@@ -195,11 +195,9 @@ export function LayoutEditor({
         canSave={flags.canSave}
         saving={saving}
         saveBlock={flags.saveBlock}
-        zoom={zoom}
         onBack={() => guard.request(backHref)}
         onUndo={() => dispatch({ type: "undo" })}
         onSave={() => void save()}
-        onZoom={setZoom}
       />
       {state.save.status === "error" && (
         <SaveErrorBanner

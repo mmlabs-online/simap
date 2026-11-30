@@ -1,16 +1,22 @@
 import type { Zoom } from "@/lib/sprites/layout";
 import { TILE, type Rect } from "@/lib/sprites/placement";
+import { screenEdge } from "@/lib/sprites/zoom";
 import type { Point } from "./tiles";
 
 /**
  * Canvas offset in screen pixels to a tile. The canvas starts at `bounds` (sprite overhang can make it
- * negative), so the origin is added back. Not clamped: the cell may lie outside the room.
+ * negative), so the origin is added back; at a fractional zoom the cell matches the snapped painted tiles. Not clamped: the cell may lie outside the room.
  */
 export function canvasCell(offset: Point, bounds: Rect, zoom: Zoom): Point {
-  return {
-    x: Math.floor((offset.x / zoom + bounds.x) / TILE),
-    y: Math.floor((offset.y / zoom + bounds.y) / TILE),
-  };
+  return { x: axisCell(offset.x, bounds.x, zoom), y: axisCell(offset.y, bounds.y, zoom) };
+}
+
+/** Floor estimate, then one tile of correction against the snapped painted edges (error < 0.5 px, tiles >= 32 px). */
+function axisCell(o: number, origin: number, zoom: Zoom): number {
+  let t = Math.floor((o / zoom + origin) / TILE);
+  if (o < screenEdge(t * TILE, origin, zoom)) t -= 1;
+  else if (o >= screenEdge((t + 1) * TILE, origin, zoom)) t += 1;
+  return t;
 }
 
 /** Clamp a tile into the room (0..w-1, 0..h-1). */

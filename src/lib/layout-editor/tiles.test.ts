@@ -111,3 +111,13 @@ describe("catalog lookup", () => {
     expect(footprintCells(item)).toEqual(footprintCells(item, registryFootprints));
   });
 });
+
+describe("fractional zoom", () => {
+  it("pointToTile and dragDelta at 1.1 and 2.7 (35.2 / 86.4 px per tile)", () => {
+    expect(pointToTile({ x: 35, y: 36 }, 1.1, 12, 8)).toEqual({ x: 0, y: 1 });
+    expect(pointToTile({ x: 86, y: 87 }, 2.7, 12, 8)).toEqual({ x: 0, y: 1 });
+    expect(pointToTile({ x: 173, y: 0 }, 2.7, 12, 8)).toEqual({ x: 2, y: 0 });
+    expect(dragDelta({ x: 0, y: 0 }, { x: 71, y: 35 }, 1.1)).toEqual({ x: 2, y: 0 });
+    expect(dragDelta({ x: 0, y: 0 }, { x: 87, y: 173 }, 2.7)).toEqual({ x: 1, y: 2 });
+  });
+});

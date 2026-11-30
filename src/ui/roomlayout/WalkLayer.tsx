@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { IDLE_MS, idlePainters, idleTicking, walksDone } from "@/lib/sprites/idle";
 import type { IdleSeat, Rect } from "@/lib/sprites/placement";
+import { canvasSize } from "@/lib/sprites/zoom";
 import { walkerOps, walkFrame, type ActiveWalk } from "@/lib/sprites/walk";
 import type { Atlas } from "./loadAtlas";
 import { paintWalkers } from "./paint";
@@ -100,8 +101,8 @@ export function WalkLayer({ atlas, walks, idle, bounds, zoom, onDone, onIdleFail
       aria-hidden="true"
       className="pointer-events-none absolute top-0 left-0"
       style={{
-        width: bounds.w * zoom,
-        height: bounds.h * zoom,
+        width: canvasSize(bounds, zoom).w,
+        height: canvasSize(bounds, zoom).h,
         imageRendering: "pixelated",
       }}
     />

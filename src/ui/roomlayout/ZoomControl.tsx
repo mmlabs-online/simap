@@ -1,33 +1,12 @@
-import { ZOOM_LEVELS, type Zoom } from "@/lib/sprites/layout";
-import { stepZoom } from "@/lib/sprites/zoom";
+import type { Zoom } from "@/lib/sprites/layout";
+import { stepZoom, zoomLevels } from "@/lib/sprites/zoom";
 import { Button } from "../Button";
 import { roomlayoutCopy } from "../copy/roomlayout";
 
 type Props = { zoom: Zoom; onZoom: (zoom: Zoom) => void; allowed?: readonly Zoom[] };
 
-/** The 1x/2x/3x/4x buttons. A level not in `allowed` is disabled (canvas budget). */
-export function ZoomControl({ zoom, onZoom, allowed = ZOOM_LEVELS }: Props) {
-  return (
-    <div role="group" aria-label={roomlayoutCopy.zoomLabel} className="flex gap-2">
-      {ZOOM_LEVELS.map((z) => (
-        <Button
-          key={z}
-          variant="tonal"
-          size="sm"
-          aria-pressed={z === zoom}
-          disabled={!allowed.includes(z)}
-          onClick={() => onZoom(z)}
-          className="aria-pressed:border-text-primary aria-pressed:font-semibold"
-        >
-          {roomlayoutCopy.zoomOption(z)}
-        </Button>
-      ))}
-    </div>
-  );
-}
-
-/** The compact `- x1 +` stepper: one allowed level per press, disabled at the ends. */
-export function ZoomStepper({ zoom, onZoom, allowed = ZOOM_LEVELS }: Props) {
+/** The `- x1.0 +` stepper: one 0.1 level per press, disabled at the ends. */
+export function ZoomStepper({ zoom, onZoom, allowed = zoomLevels() }: Props) {
   const down = stepZoom(zoom, allowed, -1);
   const up = stepZoom(zoom, allowed, 1);
   return (
@@ -47,7 +26,7 @@ export function ZoomStepper({ zoom, onZoom, allowed = ZOOM_LEVELS }: Props) {
       </Button>
       <span
         aria-live="polite"
-        className="min-w-10 text-center text-label font-semibold text-text-primary"
+        className="min-w-12 text-center tabular-nums text-label font-semibold text-text-primary"
       >
         {roomlayoutCopy.zoomStepLevel(zoom)}
       </span>
