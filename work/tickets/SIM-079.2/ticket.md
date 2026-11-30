@@ -8,7 +8,7 @@
 | Areas | ui, ux, api, security |
 | Gate | plan-approval |
 | Depends on | SIM-079.1 |
-| Needs Ming | M-101 |
+| Needs Ming | M-102 |
 | Attempts | 0 |
 | Created | 2026-11-30 |
 | Claimed by | — |
@@ -54,5 +54,6 @@ Let someone who cannot sign in, or hits an error on the sign-in screens, still r
 
 ## Notes / answers from Ming
 - 2026-11-30 Ming: report button also on the login page; spec and ticket first, the org-admin-api API is in development.
+- 2026-11-30 Ming: "duyệt hết" — on hold until org-admin-api accepts reports without a session (D90, M-102); the shipped API needs a session, a verified email and app membership. Re-plan from the org-admin-api answer when M-102 is ticked.
 
 ## Handoff

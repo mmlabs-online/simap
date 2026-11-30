@@ -663,23 +663,22 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 - [ ] A liveness endpoint (no DB) and a readiness endpoint (DB `select 1`) exist, as in tudocuatui. The compose
   healthcheck uses readiness.
 
-**SYS-05 Report a problem** (D89; Ming 2026-11-30)
+**SYS-05 Report a problem** (D89, D90; Ming 2026-11-30)
 - [ ] Any signed-in member (every tier) can send a problem report from a "Report a problem" icon button
-  (`bug_report`) in the app header, next to the theme toggle, at every width (not in the sidebar, Ming 2026-11-30),
-  and from a "Report this problem" button on error screens, which prefills the error code and request id.
-- [ ] The sign-in screens (every `AuthLayout` screen) also show "Report a problem" below the card, and an error there
-  offers "Report this problem". These reports carry no member or org; the reporter may add a contact email.
-- [ ] The report form has a short summary (required, at most 120 characters), details (required, at most 2000), a type
-  (something is broken / looks wrong / other) and "Include technical details" (on by default, shown before sending):
-  page path, app version, browser, viewport, time, error code and request id when known, and the tier when signed in.
-  It never sends tokens, page content or seat, device or member data.
-- [ ] simap stores nothing: the browser posts to a simap route handler, which validates the input and forwards it to
-  the org-admin-api report endpoint with simap's app credential (server-side only, R3). A signed-in report carries the
-  verified `sub`, `org` and tier from the token; a report without a token needs a Turnstile token and is marked
-  anonymous. Report text and personal data are not logged. Reports are rate-limited (per member when signed in, per
-  IP otherwise).
-- [ ] On success the reporter sees a reference returned by org-admin-api; on failure the form keeps the text so it can
-  be sent again. There is no report history or status in simap. Screenshots are not attached in v1.
+  (`bug_report`) in the app header, next to the theme toggle, at every width (not in the sidebar), and from a
+  "Report this problem" button on error screens, which prefills the error code and request id.
+- [ ] The report form has a short summary, details, a type (something is broken / looks wrong / other), up to 5 images
+  chosen from the device (PNG, JPEG, WebP or GIF, at most 5 MB each), and "Include technical details" (on by default,
+  shown before sending): page path, app version, browser, viewport, time, tier, error code and request id when known.
+  It never sends tokens, page content or seat, device or member data. Field limits follow the org-admin-api contract.
+- [ ] simap stores nothing and has no report route: the browser sends the report straight to org-admin-api
+  (`POST /api/v1/auth/bug-reports`, then one `POST …/attachments` per image) with the Identity session cookie and
+  `X-MM-App`, as the other Identity calls do (D90, `docs/requests/org-admin-api-bug-reports.md`). org-admin-api takes
+  the reporter from the session and the app from the header, and applies the rate limit.
+- [ ] On success the reporter sees the reference returned by org-admin-api; on failure (including a rejected image) the
+  form keeps the text and images so they can be sent again. There is no report history or status in simap.
+- [ ] The sign-in screens get a report entry only when org-admin-api accepts reports without a session (on hold,
+  SIM-079.2, M-102).
 
 ### SHL — Shell
 
@@ -1061,6 +1060,7 @@ New questions get the next free number (OQ-71).
 
 | Date | Change |
 |---|---|
+| 2026-11-30 | D90 (amends D89): SYS-05 now matches the shipped org-admin-api contract (ADM-028/030): the browser sends reports straight to org-admin-api with the session cookie (no simap route, no app key); up to 5 images; the sign-in-screen entry is on hold until anonymous reports exist. |
 | 2026-11-30 | D89: SYS-05 Report a problem added (in-app and on the sign-in screens; forwarded to org-admin-api, nothing stored in simap; SIM-079.1, SIM-079.2). |
 | 2026-11-30 | D88 (SIM-078): room map zoom in 0.1 steps, 1.0–4.0 capped by the canvas budget, stepper on every map (the 1x–4x buttons go), nearest-neighbour with uneven pixel widths at non-integer zoom. LAY "Visual style" and LAY-05 amended. |
 | 2026-11-30 | PRE-01 amended (Ming, SIM-072): the check-in view's nav entry is labelled "Home" for every tier (was "Check in"); icon unchanged. |
