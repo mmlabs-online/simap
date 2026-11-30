@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-11-30 |
-| Claimed by | claude@2026-11-30T01:34Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/174 |
 
 ## Goal
 Split the room detail page (`/rooms/<code>`) into two horizontal tabs: the seat list with who sits there first, the
@@ -72,3 +72,9 @@ pixel map second. The map is fetched and drawn only when the member opens the Ma
 - 2026-11-30 Ming (batch 2026-11-30-1): "duyệt hết, theo mặc định hết, cho merge SIM-072, SIM-073". Plan approved (2026-11-30, batch 2026-11-30-1). Merge approved (2026-11-30, batch 2026-11-30-1). Batch question 6: default (`router.replace` for tabs; opening a seat keeps `?tab`).
 
 ## Handoff
+
+### 2026-11-30 — claude — DONE
+- Agent calls: 5, tokens ~207k total (planner×1 sonnet 34k, implementer×2 41k+26k, reviewer×2 74k+31k)
+- Done: fast-lane plan (batch 2026-11-30-1, approved), attempt 1 REWORK (no test for the lazy-load gate), attempt 2 PASS (`mapEnabled` + tests, browser request counts 0/1/1); PR #174.
+- In progress / next: CI, then squash-merge under the batch merge rule (medium + Merge approved).
+- Gotchas: browser harness for SeatsPage (Vite + Playwright, fixtures for /api/*) in the session scratchpad `tabs/`.
