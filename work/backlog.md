@@ -165,7 +165,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-075 | Choose a room's floor in the layout editor | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-11-30 |
 | SIM-076 | Ctrl + mouse wheel (and trackpad pinch) zooms the room maps | MERGED | P2 | S | ui, ux | SIM-072, SIM-073, SIM-075 | none | 0 | 2026-11-30 |
 | SIM-077 | Drag with the mouse to pan the room maps | MERGED | P2 | S | ui, ux | SIM-076 | none | 1 | 2026-11-30 |
-| SIM-078 | Zoom the room maps in 0.1 steps instead of fixed 1x–4x levels | IN_PROGRESS | P2 | M | ui, ux, architecture | SIM-077 | none | 0 | 2026-11-30 |
+| SIM-078 | Zoom the room maps in 0.1 steps instead of fixed 1x–4x levels | DONE | P2 | M | ui, ux, architecture | SIM-077 | none | 0 | 2026-11-30 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 
