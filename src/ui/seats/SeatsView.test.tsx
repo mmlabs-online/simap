@@ -149,16 +149,35 @@ describe("SeatsView", () => {
     expect(html).toMatch(/role="alert"[^>]*>Seat gone</);
   });
 
-  it("renders the map slot above the table and keeps every table row", () => {
+  it("Seats tab selected by default and shows the table; map panel hidden", () => {
     const html = render({ map: <section>MAP</section> });
-    expect(html.indexOf("MAP")).toBeGreaterThan(-1);
-    expect(html.indexOf("MAP")).toBeLessThan(html.indexOf("<table"));
+    expect(html).toContain('role="tablist"');
+    expect(html).toMatch(/<button[^>]*id="room-tab-seats"[^>]*aria-selected="true"/);
+    expect(html).toMatch(/<button[^>]*id="room-tab-map"[^>]*aria-selected="false"/);
+    expect(html).toMatch(/<div[^>]*id="room-panel-map"[^>]*hidden=""/);
+    expect(html).not.toMatch(/<div[^>]*id="room-panel-seats"[^>]*hidden/);
     for (const s of seats) expect(html).toContain(`data-seat-code="${s.code}"`);
+  });
+
+  it("Map tab shows the map slot and hides the seats panel", () => {
+    const html = render({ tab: "map", map: <section>MAP</section> });
+    expect(html).toMatch(/<div[^>]*id="room-panel-seats"[^>]*hidden=""/);
+    expect(html).not.toMatch(/<div[^>]*id="room-panel-map"[^>]*hidden/);
+    expect(html).toContain("MAP");
+  });
+
+  it("tab ids and aria-controls match panels", () => {
+    const html = render();
+    expect(html).toContain('aria-controls="room-panel-seats"');
+    expect(html).toContain('aria-controls="room-panel-map"');
+    expect(html).toContain('aria-labelledby="room-tab-map"');
+    expect(html).toContain('aria-labelledby="room-tab-seats"');
   });
 
   it("does not render the map slot when the room is missing", () => {
     const html = render({ resolution: { kind: "missing" }, map: <p>MAP</p> });
     expect(html).not.toContain("MAP");
+    expect(html).not.toContain("tablist");
   });
   it("tokens: scale, 44 px targets, shared table classes, unclipped focus region", () => {
     const html = render();
