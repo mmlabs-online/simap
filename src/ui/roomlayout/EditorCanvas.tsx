@@ -30,6 +30,7 @@ import type { CatalogImages } from "./catalog-images";
 import { paintRoom } from "./paint";
 import { RoomMapStatus } from "./RoomMap";
 import { useAtlas } from "./useAtlas";
+import { useDragPan, useSpaceHeld } from "./useDragPan";
 import { useWheelZoom } from "./useWheelZoom";
 
 type Props = {
@@ -146,12 +147,22 @@ export function EditorCanvas({
   useEffect(() => cancel(), [draft, effective, cancel]);
   useEffect(() => () => cancel(), [cancel]);
 
+  const ready = !failed && list !== null && effective !== null;
+  const space = useSpaceHeld(regionRef, ready);
+  // Space + left drag or a middle-button drag pans; it never reaches the click layer, so no gesture or undo step.
+  const { panning, isPanning } = useDragPan(regionRef, {
+    enabled: ready,
+    immediate: true,
+    shouldStart: (e) =>
+      gestureRef.current.kind === "idle" && (e.button === 1 || (e.button === 0 && space.isHeld())),
+  });
+
   useWheelZoom(regionRef, {
     zoom: effective ?? zoom,
     allowed,
     onZoom,
     enabled: !failed && list !== null && effective !== null,
-    canStep: () => gestureRef.current.kind === "idle",
+    canStep: () => gestureRef.current.kind === "idle" && !isPanning(),
   });
 
   const active = gesture.kind !== "idle";
@@ -251,7 +262,7 @@ export function EditorCanvas({
         tabIndex={0}
         aria-label={roomlayoutCopy.regionLabel}
         onKeyDown={onRegionKeyDown}
-        className="max-h-[70vh] overflow-auto overscroll-contain rounded-md border border-divider"
+        className={`max-h-[70vh] overflow-auto overscroll-contain rounded-md border border-divider ${panning ? "cursor-grabbing select-none" : ""}`}
       >
         <div className="relative" style={{ width, height }}>
           <canvas
@@ -262,7 +273,7 @@ export function EditorCanvas({
           />
           <div
             aria-hidden="true"
-            className={`absolute inset-0 select-none ${dragging ? "touch-none" : ""} ${tool ? "cursor-crosshair" : gesture.kind === "drag" ? "cursor-grabbing" : "cursor-pointer"}`}
+            className={`absolute inset-0 select-none ${dragging ? "touch-none" : ""} ${panning ? "cursor-grabbing" : space.held ? "cursor-grab" : tool ? "cursor-crosshair" : gesture.kind === "drag" ? "cursor-grabbing" : "cursor-pointer"}`}
             data-testid="editor-click-layer"
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}

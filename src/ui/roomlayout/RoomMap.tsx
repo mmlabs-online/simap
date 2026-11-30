@@ -25,6 +25,7 @@ import { useAtlas } from "./useAtlas";
 import { useReducedMotion } from "./useReducedMotion";
 import { useWalks } from "./useWalks";
 import { WalkLayer } from "./WalkLayer";
+import { useDragPan } from "./useDragPan";
 import { useWheelZoom } from "./useWheelZoom";
 import { ZoomControl, ZoomStepper } from "./ZoomControl";
 
@@ -151,11 +152,15 @@ export function RoomMap({
     }
   }, [atlas, list, effective, setFailed, catalogImages]);
 
+  const { panning, isPanning } = useDragPan(scrollRef, {
+    enabled: list !== null && effective !== null && !failed,
+  });
   useWheelZoom(scrollRef, {
     zoom: effective ?? 1,
     allowed,
     onZoom: (z) => onZoom?.(z),
     enabled: onZoom !== undefined && list !== null && effective !== null && !failed,
+    canStep: () => !isPanning(),
   });
 
   const focusN = focusSeat?.n;
@@ -186,7 +191,7 @@ export function RoomMap({
       role="region"
       tabIndex={0}
       aria-label={roomlayoutCopy.regionLabel}
-      className={`${fill ? "max-h-[70vh] lg:max-h-none lg:min-h-0 lg:flex-1" : "max-h-[70vh]"}${stepper ? " isolate" : ""} overflow-auto overscroll-contain rounded-md border border-divider`}
+      className={`${fill ? "max-h-[70vh] lg:max-h-none lg:min-h-0 lg:flex-1" : "max-h-[70vh]"}${stepper ? " isolate" : ""} overflow-auto overscroll-contain rounded-md border border-divider ${panning ? "cursor-grabbing select-none" : "cursor-grab"}`}
     >
       <div ref={stageRef} className="relative" style={{ width, height }}>
         <canvas
