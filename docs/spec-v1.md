@@ -666,10 +666,10 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 **SYS-05 Report a problem** (D89, D90; Ming 2026-11-30)
 - [ ] Any signed-in member (every tier) can send a problem report from a "Report a problem" icon button
   (`bug_report`) in the app header, next to the theme toggle, at every width (not in the sidebar), and from a
-  "Report this problem" button on error screens, which prefills the error code and request id.
+  "Report this problem" button on error screens, which prefills the error code (simap has no request id).
 - [ ] The report form has a short summary, details, a type (something is broken / looks wrong / other), up to 5 images
   chosen from the device (PNG, JPEG, WebP or GIF, at most 5 MB each), and "Include technical details" (on by default,
-  shown before sending): page path, app version, browser, viewport, time, tier, error code and request id when known.
+  shown before sending): page path, app version, browser, viewport, time, tier, and the error code when known.
   It never sends tokens, page content or seat, device or member data. Field limits follow the org-admin-api contract.
 - [ ] simap stores nothing and has no report route: the browser sends the report straight to org-admin-api
   (`POST /api/v1/auth/bug-reports`, then one `POST …/attachments` per image) with the Identity session cookie and
@@ -1060,6 +1060,7 @@ New questions get the next free number (OQ-71).
 
 | Date | Change |
 |---|---|
+| 2026-11-30 | SYS-05: "request id" dropped (simap has none; error code only), Ming in batch 2026-11-30-5. |
 | 2026-11-30 | D90 (amends D89): SYS-05 now matches the shipped org-admin-api contract (ADM-028/030): the browser sends reports straight to org-admin-api with the session cookie (no simap route, no app key); up to 5 images; the sign-in-screen entry is on hold until anonymous reports exist. |
 | 2026-11-30 | D89: SYS-05 Report a problem added (in-app and on the sign-in screens; forwarded to org-admin-api, nothing stored in simap; SIM-079.1, SIM-079.2). |
 | 2026-11-30 | D88 (SIM-078): room map zoom in 0.1 steps, 1.0–4.0 capped by the canvas budget, stepper on every map (the 1x–4x buttons go), nearest-neighbour with uneven pixel widths at non-integer zoom. LAY "Visual style" and LAY-05 amended. |

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux, api, security |
@@ -79,5 +79,6 @@ storing anything: the report goes to org-admin-api.
 - 2026-11-30 Ming: "ghi spec và ticket trước, API đang develop" — spec SYS-05 and D89 written; planning waits for M-101.
 - 2026-11-30 Ming: "không đưa report vào link ở sidebar" — the entry point moves to a header icon button.
 - 2026-11-30 Ming: "duyệt hết" — direct browser call to org-admin-api (no simap route), images included (up to 5), sign-in screens on hold (D90). M-101 done.
+- 2026-11-30 Ming (batch 2026-11-30-5): "duyệt, theo mặc định, cho merge SIM-079.1" — Plan approved (2026-11-30, batch 2026-11-30-5). Merge approved (2026-11-30, batch 2026-11-30-5). Questions 1–5 default: this ticket is slice 1 (text report); images → SIM-079.3, error-screen buttons + route error.tsx → SIM-079.4; contract assumptions A1–A5 in `src/lib/report/contract.ts`; no request id; success panel with the reference instead of a toast; error code follows the technical-details checkbox.
 
 ## Handoff
