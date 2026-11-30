@@ -1,8 +1,6 @@
-import type { Zoom } from "@/lib/sprites/layout";
 import type { SaveBlock } from "@/lib/layout-editor/editor-state";
 import { Button } from "../Button";
 import { roomlayoutCopy } from "../copy/roomlayout";
-import { ZoomControl } from "./ZoomControl";
 
 const copy = roomlayoutCopy.editor;
 
@@ -12,14 +10,12 @@ type Props = {
   canSave: boolean;
   saving: boolean;
   saveBlock: SaveBlock;
-  zoom: Zoom;
   onBack: () => void;
   onUndo: () => void;
   onSave: () => void;
-  onZoom: (zoom: Zoom) => void;
 };
 
-/** Back, Undo, zoom, the unsaved indicator and Save with the reason when Save is blocked. */
+/** Back, Undo, the unsaved indicator and Save with the reason when Save is blocked. */
 export function EditorToolbar(p: Props) {
   return (
     <div className="flex flex-col gap-1">
@@ -36,7 +32,6 @@ export function EditorToolbar(p: Props) {
         >
           {copy.undo}
         </Button>
-        <ZoomControl zoom={p.zoom} onZoom={p.onZoom} />
         <span className="flex-1" />
         {p.dirty && (
           <span className="text-label font-semibold text-text-primary">{copy.unsaved}</span>

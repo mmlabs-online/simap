@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { LIBRARY_ITEMS, libraryItem } from "@/lib/map-items/library";
 import {
-  ZOOM_LEVELS,
   type LayoutItem,
   type Placement,
   type RoomLayout,
@@ -53,10 +52,6 @@ const view = (p: Partial<SeatView> = {}): SeatView => ({
 describe("rotation and zoom", () => {
   it("ROTATION_TO_DIR maps 0/90/180/270 to s/e/n/w", () => {
     expect(ROTATION_TO_DIR).toEqual({ 0: "s", 90: "e", 180: "n", 270: "w" });
-  });
-
-  it("ZOOM_LEVELS is 1, 2, 3, 4", () => {
-    expect([...ZOOM_LEVELS]).toEqual([1, 2, 3, 4]);
   });
 
   it("resolveFrameKey uses a real directional key", () => {

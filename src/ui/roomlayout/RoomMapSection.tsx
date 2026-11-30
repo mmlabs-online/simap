@@ -28,8 +28,8 @@ type Props = {
   fill?: boolean;
   /** The zoom the map opens at (the room page: 2x). */
   defaultZoom?: Zoom;
-  /** Zoom control variant: the 1x-4x buttons above the map, or the compact stepper over its corner. */
-  zoomControl?: "buttons" | "stepper";
+  /** Where the zoom stepper sits: above the map, or over its corner. */
+  zoomPlacement?: "above" | "corner";
   /** No heading and pan hint row: the map takes the whole card (check-in). */
   bare?: boolean;
 };
@@ -45,7 +45,7 @@ export function RoomMapSection({
   notice,
   fill = false,
   defaultZoom = 2,
-  zoomControl = "buttons",
+  zoomPlacement = "above",
   bare = false,
 }: Props) {
   const [zoom, setZoom] = useState<Zoom>(defaultZoom);
@@ -80,7 +80,7 @@ export function RoomMapSection({
         catalogImages={catalogImages}
         presenceView={presenceView}
         fill={fill}
-        zoomControl={zoomControl}
+        zoomPlacement={zoomPlacement}
       />
     );
   }

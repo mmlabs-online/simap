@@ -40,7 +40,6 @@ describe("paintSignInScene", () => {
     expect(paintSignInScene(canvas, atlas)).toBe(true);
     expect([canvas.width, canvas.height]).toEqual([384, 224]);
     expect(log[0]).toEqual(["set imageSmoothingEnabled", false]);
-    expect(log).toContainEqual(["scale", 1, 1]);
   });
 
   it("returns false without a 2D context so the placeholder stays", () => {

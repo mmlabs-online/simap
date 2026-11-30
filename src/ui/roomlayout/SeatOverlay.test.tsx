@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { RoomLayout, SeatView } from "@/lib/sprites/layout";
 import { buildDrawList } from "@/lib/sprites/placement";
 import type { SpriteManifest } from "@/lib/sprites/types";
+import { screenRect } from "@/lib/sprites/zoom";
 import { SeatOverlay } from "./SeatOverlay";
 
 const manifest = JSON.parse(
@@ -35,6 +36,16 @@ const render = (m: SpriteManifest = manifest, zoom = 3) =>
   );
 
 describe("SeatOverlay", () => {
+  it("at zoom 1.3 the seat button box equals screenRect (whole pixels)", () => {
+    const list = buildDrawList(layout, views, manifest);
+    const html = render(manifest, 1.3);
+    for (const s of list.seats) {
+      const r = screenRect(s, list.bounds, 1.3);
+      expect(html).toContain(
+        `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`,
+      );
+    }
+  });
   it("one button per seat in row, column order", () => {
     const labels = [...render().matchAll(/aria-label="([^"]*)"/g)].map((m) => m[1]);
     expect(labels).toHaveLength(3);

@@ -1,3 +1,4 @@
+import { formatZoom } from "@/lib/sprites/zoom";
 import type { ShortcutId } from "@/lib/layout-editor/shortcuts";
 import type { SaveDetail } from "@/lib/layout-editor/save-run";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
@@ -36,12 +37,11 @@ export const roomlayoutCopy = {
       `${name ? `Seat ${code}, ${state}, ${name}` : `Seat ${code}, ${state}`}, ${presence === "present" ? "here" : "away"}`,
   },
   zoomLabel: "Zoom",
-  zoomOption: (z: number) => `${z}x`,
   zoomIn: "Zoom in",
   zoomOut: "Zoom out",
   zoomInSymbol: "+",
   zoomOutSymbol: "-",
-  zoomStepLevel: (z: number) => `x${z}`,
+  zoomStepLevel: (z: number) => `x${formatZoom(z)}`,
   editLayout: "Edit layout",
   editor: {
     title: "Edit room layout",

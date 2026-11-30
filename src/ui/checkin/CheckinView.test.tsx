@@ -9,7 +9,7 @@ const room: CheckinViewState = { kind: "room", map: <p>map-marker</p> };
 
 describe("CheckinView", () => {
   it("CHECKIN_MAP is 1x stepper bare", () => {
-    expect(CHECKIN_MAP).toEqual({ defaultZoom: 1, zoomControl: "stepper", bare: true });
+    expect(CHECKIN_MAP).toEqual({ defaultZoom: 1, zoomPlacement: "corner", bare: true });
   });
   it("room state: map slot, Who's here section labelled by its heading, switcher, button slot", () => {
     const html = render(room);

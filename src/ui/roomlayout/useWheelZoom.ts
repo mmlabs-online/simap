@@ -34,7 +34,7 @@ type Frame = {
 
 /**
  * The wheel listener: Ctrl/Cmd + wheel (a trackpad pinch is a wheel with ctrlKey) never zooms the page, and steps
- * one allowed level, at most once per `WHEEL_STEP_MS`. A plain wheel is left alone.
+ * one allowed 0.1 level, at most once per `WHEEL_STEP_MS`. A plain wheel is left alone.
  */
 export function createWheelHandler(
   getState: () => WheelZoomState,

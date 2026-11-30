@@ -1,6 +1,7 @@
 import type { Box } from "@/lib/layout-editor/pointer-gesture";
 import type { Zoom } from "@/lib/sprites/layout";
 import { TILE, type Rect } from "@/lib/sprites/placement";
+import { screenRect } from "@/lib/sprites/zoom";
 
 type Props = {
   bounds: Rect;
@@ -13,12 +14,8 @@ type Props = {
 
 /** Drag ghost and marquee over the click layer, in screen pixels. Presentational and inert. */
 export function GestureOverlay({ bounds, zoom, drag, marquee }: Props) {
-  const style = (b: Box) => ({
-    left: (b.x * TILE - bounds.x) * zoom,
-    top: (b.y * TILE - bounds.y) * zoom,
-    width: b.w * TILE * zoom,
-    height: b.h * TILE * zoom,
-  });
+  const style = (b: Box) =>
+    screenRect({ x: b.x * TILE, y: b.y * TILE, w: b.w * TILE, h: b.h * TILE }, bounds, zoom);
   return (
     <>
       {drag?.boxes.map((b, n) => (

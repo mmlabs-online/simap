@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Zoom } from "@/lib/sprites/layout";
+import { zoomLevels } from "@/lib/sprites/zoom";
 import { createWheelHandler, type WheelAnchor, type WheelLike } from "./useWheelZoom";
 
 const frame = {
@@ -10,12 +11,17 @@ const frame = {
   getBoundingClientRect: () => ({ left: 10, top: 20 }),
 };
 
-function setup(over: { zoom?: Zoom; canStep?: () => boolean } = {}) {
+function setup(over: { zoom?: Zoom; canStep?: () => boolean; allowed?: Zoom[] } = {}) {
   const onZoom = vi.fn();
   const anchors: WheelAnchor[] = [];
   let t = 0;
   const handler = createWheelHandler(
-    () => ({ zoom: over.zoom ?? 2, allowed: [1, 2, 3, 4], onZoom, canStep: over.canStep }),
+    () => ({
+      zoom: over.zoom ?? 2,
+      allowed: over.allowed ?? [1, 2, 3, 4],
+      onZoom,
+      canStep: over.canStep,
+    }),
     () => frame,
     (a) => anchors.push(a),
     () => t,
@@ -87,6 +93,21 @@ describe("burst", () => {
 describe("canStep false", () => {
   it("prevents the page zoom without a step", () => {
     const a = setup({ canStep: () => false });
+    expect(a.wheel()).toHaveBeenCalledTimes(1);
+    expect(a.onZoom).not.toHaveBeenCalled();
+  });
+});
+
+describe("fractional", () => {
+  it("ctrl wheel up at 1.2 calls onZoom(1.3) and records the anchor", () => {
+    const a = setup({ zoom: 1.2, allowed: zoomLevels() });
+    a.wheel();
+    expect(a.onZoom).toHaveBeenLastCalledWith(1.3);
+    expect(a.anchors).toHaveLength(1);
+    expect(a.anchors[0]).toMatchObject({ from: 1.2, target: 1.3 });
+  });
+  it("at the cap (allowed up to 2.3) nothing steps but the page zoom is prevented", () => {
+    const a = setup({ zoom: 2.3, allowed: zoomLevels().slice(0, 14) });
     expect(a.wheel()).toHaveBeenCalledTimes(1);
     expect(a.onZoom).not.toHaveBeenCalled();
   });

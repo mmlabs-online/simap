@@ -2,9 +2,8 @@ import type { MapItemDto } from "@/lib/map-items/types";
 import type { DeviceKind } from "./device-slots";
 import type { PixelLook } from "./pixel-look";
 
-/** Zoom levels of the room map: whole numbers only (spec LAY "Visual style"). */
-export const ZOOM_LEVELS = [1, 2, 3, 4] as const;
-export type Zoom = (typeof ZOOM_LEVELS)[number];
+/** Room map zoom: 1.0-4.0 in tenths, always a value from `zoomLevels()` / `roundZoom` (D88). */
+export type Zoom = number;
 
 export type Rotation = 0 | 90 | 180 | 270;
 

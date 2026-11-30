@@ -21,14 +21,15 @@ import {
 import { footprintBox, type Point } from "@/lib/layout-editor/tiles";
 import type { Draft } from "@/lib/layout-editor/types";
 import type { FootprintLookup } from "@/lib/validate/layout";
-import { ZOOM_LEVELS, type LayoutItem, type SeatDevice, type Zoom } from "@/lib/sprites/layout";
+import { type LayoutItem, type SeatDevice, type Zoom } from "@/lib/sprites/layout";
 import { buildDrawList, TILE } from "@/lib/sprites/placement";
-import { allowedZooms, clampZoom } from "@/lib/sprites/zoom";
+import { allowedZooms, canvasSize, clampZoom, isZoomLimited, screenRect } from "@/lib/sprites/zoom";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import { GestureOverlay } from "./GestureOverlay";
 import type { CatalogImages } from "./catalog-images";
 import { paintRoom } from "./paint";
 import { RoomMapStatus } from "./RoomMap";
+import { ZoomStepper } from "./ZoomControl";
 import { useAtlas } from "./useAtlas";
 import { useDragPan, useSpaceHeld } from "./useDragPan";
 import { useWheelZoom } from "./useWheelZoom";
@@ -177,8 +178,7 @@ export function EditorCanvas({
   if (effective === null) return <RoomMapStatus status="tooLarge" />;
 
   const { bounds } = list;
-  const width = bounds.w * effective;
-  const height = bounds.h * effective;
+  const { w: width, h: height } = canvasSize(bounds, effective);
 
   const sampleOf = (e: React.PointerEvent<HTMLDivElement>): PointerSample => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -251,11 +251,14 @@ export function EditorCanvas({
 
   return (
     <div className="space-y-2">
-      {allowed.length < ZOOM_LEVELS.length && (
-        <p role="status" className="text-label font-normal text-text-secondary">
-          {roomlayoutCopy.zoomLimited}
-        </p>
-      )}
+      <div className="flex flex-wrap items-center gap-3">
+        <ZoomStepper zoom={effective} allowed={allowed} onZoom={onZoom} />
+        {isZoomLimited(allowed) && (
+          <p role="status" className="text-label font-normal text-text-secondary">
+            {roomlayoutCopy.zoomLimited}
+          </p>
+        )}
+      </div>
       <div
         ref={regionRef}
         role="region"
@@ -287,12 +290,16 @@ export function EditorCanvas({
               <div
                 data-testid="place-ghost"
                 className={`pointer-events-none absolute border-2 ${preview.ok ? "border-text-primary bg-text-primary/20" : "border-dashed border-danger bg-danger/20"}`}
-                style={{
-                  left: (preview.x * TILE - bounds.x) * effective,
-                  top: (preview.y * TILE - bounds.y) * effective,
-                  width: preview.w * TILE * effective,
-                  height: preview.h * TILE * effective,
-                }}
+                style={screenRect(
+                  {
+                    x: preview.x * TILE,
+                    y: preview.y * TILE,
+                    w: preview.w * TILE,
+                    h: preview.h * TILE,
+                  },
+                  bounds,
+                  effective,
+                )}
               />
             )}
             {draft.items
@@ -303,12 +310,11 @@ export function EditorCanvas({
                   <div
                     key={i.key}
                     className="pointer-events-none absolute border-2 border-text-primary outline-2 -outline-offset-4 outline-dashed outline-text-primary"
-                    style={{
-                      left: (b.x * TILE - bounds.x) * effective,
-                      top: (b.y * TILE - bounds.y) * effective,
-                      width: b.w * TILE * effective,
-                      height: b.h * TILE * effective,
-                    }}
+                    style={screenRect(
+                      { x: b.x * TILE, y: b.y * TILE, w: b.w * TILE, h: b.h * TILE },
+                      bounds,
+                      effective,
+                    )}
                   />
                 );
               })}

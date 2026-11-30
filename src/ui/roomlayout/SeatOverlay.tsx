@@ -2,6 +2,7 @@ import type { SeatPresence } from "@/lib/presence/seat-presence";
 import type { SeatView } from "@/lib/sprites/layout";
 import { STATUS_DOT, tagPlacement } from "@/lib/sprites/overlay";
 import type { DrawList } from "@/lib/sprites/placement";
+import { canvasSize, screenRect } from "@/lib/sprites/zoom";
 import { layoutTags, openTagRect, TAG_H, type PlacedTag } from "@/lib/sprites/tag-layout";
 import { roomlayoutCopy } from "../copy/roomlayout";
 
@@ -99,16 +100,14 @@ export function SeatOverlay({
   openTagsBusy?: boolean;
 }) {
   const { bounds } = list;
-  const widthPx = bounds.w * zoom;
+  const size = canvasSize(bounds, zoom);
   const always = tags === "always";
-  const rect = (seat: DrawList["seats"][number]) => ({
-    left: (seat.x - bounds.x) * zoom,
-    top: (seat.y - bounds.y) * zoom,
-    w: seat.w * zoom,
-    h: seat.h * zoom,
-  });
+  const rect = (seat: DrawList["seats"][number]) => {
+    const r = screenRect(seat, bounds, zoom);
+    return { left: r.left, top: r.top, w: r.width, h: r.height };
+  };
 
-  const area = { w: widthPx, h: bounds.h * zoom };
+  const area = size;
   const open = always
     ? list.seats
         .filter((s) => openTags.includes(s.id))
@@ -137,7 +136,7 @@ export function SeatOverlay({
       {list.seats.map((seat) => {
         const view = views[seat.id] ?? EMPTY;
         const box = rect(seat);
-        const tag = tagPlacement(seat.tileY, box.left + box.w / 2, widthPx);
+        const tag = tagPlacement(seat.tileY, box.left + box.w / 2, size.w);
         const state = roomlayoutCopy.seatStates[view.state];
         const seatPresence = always ? presence?.[seat.id] : undefined;
         const at = placed.get(seat.id);
