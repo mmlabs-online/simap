@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -91,5 +91,6 @@ characters walk more slowly, so the room reads at a glance and the walk is easy 
   room heading.
 - 2026-11-30 Ming: rename the sidebar nav entry "Check in" to "Home" for every tier, keep the icon (spec PRE-01
   amended).
+- 2026-11-30 Ming (batch 2026-11-30-1): "duyệt hết, theo mặc định hết, cho merge SIM-072, SIM-073". Plan approved (2026-11-30, batch 2026-11-30-1). Merge approved (2026-11-30, batch 2026-11-30-1). Batch questions 1–5: defaults (1: build as the 2026-11-30 note, PRE-01 "floating" wording amended later by Ming, M-97; 2: sr-only h1 "Home"; 3: 357 ms / 4300 ms; 4: map heading and pan hint hidden, 300 px sidebar, full-width button, "Select a room"; 5: one PR).
 
 ## Handoff

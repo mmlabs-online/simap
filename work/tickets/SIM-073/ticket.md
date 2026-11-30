@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
@@ -69,5 +69,6 @@ pixel map second. The map is fetched and drawn only when the member opens the Ma
 ## Notes / answers from Ming
 - 2026-11-30 Ming: room detail page in two horizontal tabs (seat list with occupant info; map), map loads only when
   tab 2 is opened, Admin edits the map, User only views.
+- 2026-11-30 Ming (batch 2026-11-30-1): "duyệt hết, theo mặc định hết, cho merge SIM-072, SIM-073". Plan approved (2026-11-30, batch 2026-11-30-1). Merge approved (2026-11-30, batch 2026-11-30-1). Batch question 6: default (`router.replace` for tabs; opening a seat keeps `?tab`).
 
 ## Handoff
