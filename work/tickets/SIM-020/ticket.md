@@ -61,5 +61,9 @@ spec MEM-01; D16 (b), D34.
     removals, so a full read at least daily. Rate limits and error codes are in the doc.
   - USR-31 (invitations read), USR-32 (`name` claim) and USR-33 (display names) are merged.
   - Still needed from Ming: M-42 (key), M-98 (org owner role), M-99 (origin).
+- 2026-11-30: Ming did M-42, M-98 and M-99. The key is a **deployment-repo** Actions secret
+  `SIMAP_MMLABS_ORG_MEMBERS_CREDENTIAL` (not a simap-repo secret); SIM-020 must make `deploy-simap.yml` write it to
+  the host env file as `MMLABS_ORG_MEMBERS_CREDENTIAL` (like the `SIMAP_GOOGLE_*` secrets), name it in
+  `.env.example` and add it to `docs/go-live.md` step 5. Then rerun deploy-simap (workflow_dispatch) after release.
 
 ## Handoff
