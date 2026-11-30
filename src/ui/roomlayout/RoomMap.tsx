@@ -25,6 +25,7 @@ import { useAtlas } from "./useAtlas";
 import { useReducedMotion } from "./useReducedMotion";
 import { useWalks } from "./useWalks";
 import { WalkLayer } from "./WalkLayer";
+import { useWheelZoom } from "./useWheelZoom";
 import { ZoomControl, ZoomStepper } from "./ZoomControl";
 
 const STATUS = "rounded-md border border-divider p-4 text-label font-normal text-text-primary";
@@ -96,6 +97,7 @@ export function RoomMap({
   const { atlas, failed, setFailed } = useAtlas();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const presence = presenceView?.presence;
   const focusSeat = presenceView?.focusSeat ?? null;
 
@@ -149,6 +151,13 @@ export function RoomMap({
     }
   }, [atlas, list, effective, setFailed, catalogImages]);
 
+  useWheelZoom(scrollRef, {
+    zoom: effective ?? 1,
+    allowed,
+    onZoom: (z) => onZoom?.(z),
+    enabled: onZoom !== undefined && list !== null && effective !== null && !failed,
+  });
+
   const focusN = focusSeat?.n;
   const focusCode = focusSeat?.code;
   const shown = list !== null && effective !== null;
@@ -173,6 +182,7 @@ export function RoomMap({
   const stepper = zoomControl === "stepper";
   const scroll = (
     <div
+      ref={scrollRef}
       role="region"
       tabIndex={0}
       aria-label={roomlayoutCopy.regionLabel}

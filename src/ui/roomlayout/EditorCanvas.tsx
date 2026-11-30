@@ -30,6 +30,7 @@ import type { CatalogImages } from "./catalog-images";
 import { paintRoom } from "./paint";
 import { RoomMapStatus } from "./RoomMap";
 import { useAtlas } from "./useAtlas";
+import { useWheelZoom } from "./useWheelZoom";
 
 type Props = {
   draft: Draft;
@@ -37,6 +38,8 @@ type Props = {
   seatDevices: Record<string, SeatDevice[]>;
   selection: readonly string[];
   zoom: Zoom;
+  /** Ctrl/Cmd + wheel on the canvas asks for this level. */
+  onZoom: (zoom: Zoom) => void;
   /** The armed tool: a press places instead of selecting or dragging. */
   tool: Tool | null;
   /** Saving or read-only: nothing can be dragged. */
@@ -61,6 +64,7 @@ export function EditorCanvas({
   seatDevices,
   selection,
   zoom,
+  onZoom,
   tool,
   frozen,
   onAction,
@@ -141,6 +145,14 @@ export function EditorCanvas({
   // A running gesture is stale once the draft or the zoom changes under it (undo, zoom control).
   useEffect(() => cancel(), [draft, effective, cancel]);
   useEffect(() => () => cancel(), [cancel]);
+
+  useWheelZoom(regionRef, {
+    zoom: effective ?? zoom,
+    allowed,
+    onZoom,
+    enabled: !failed && list !== null && effective !== null,
+    canStep: () => gestureRef.current.kind === "idle",
+  });
 
   const active = gesture.kind !== "idle";
   useEffect(() => {

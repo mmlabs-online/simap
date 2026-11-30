@@ -218,6 +218,7 @@ export function LayoutEditor({
           seatDevices={state.seatDevices}
           selection={state.selection}
           zoom={zoom}
+          onZoom={setZoom}
           tool={tool}
           frozen={frozen}
           onAction={dispatch}

@@ -30,3 +30,35 @@ export function stepZoom(zoom: Zoom, allowed: readonly Zoom[], dir: -1 | 1): Zoo
   }
   return sorted.find((z) => z > zoom) ?? null;
 }
+
+/** Minimum time between two wheel-driven zoom steps, so one trackpad pinch moves one level. */
+export const WHEEL_STEP_MS = 150;
+
+/** The level a Ctrl/Cmd wheel moves to: wheel up (deltaY < 0) = in, down = out; null at the ends or for no delta. */
+export function wheelZoomStep(zoom: Zoom, allowed: readonly Zoom[], deltaY: number): Zoom | null {
+  if (deltaY === 0 || Number.isNaN(deltaY)) return null;
+  return stepZoom(zoom, allowed, deltaY < 0 ? 1 : -1);
+}
+
+/** True when a step at `now` may run: no step yet, or at least `intervalMs` since the last one (`lastAt`). */
+export function wheelGate(lastAt: number | null, now: number, intervalMs = WHEEL_STEP_MS): boolean {
+  return lastAt === null || now - lastAt >= intervalMs;
+}
+
+/**
+ * The frame scroll that keeps the content point under `pointer` (relative to the frame's padding box) in place
+ * when the zoom goes from `from` to `to`. Clamped at 0; the browser clamps the maximum.
+ */
+export function anchorScroll(a: {
+  scroll: { left: number; top: number };
+  pointer: { x: number; y: number };
+  from: number;
+  to: number;
+}): { left: number; top: number } {
+  const { scroll, pointer, from, to } = a;
+  if (from === to) return { left: scroll.left, top: scroll.top };
+  return {
+    left: Math.max(0, ((scroll.left + pointer.x) / from) * to - pointer.x),
+    top: Math.max(0, ((scroll.top + pointer.y) / from) * to - pointer.y),
+  };
+}
