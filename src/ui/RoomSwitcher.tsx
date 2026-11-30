@@ -100,8 +100,18 @@ export function RoomSwitcherView({
         disabled={rooms.length === 0}
         placeholder={copy.placeholder}
         value={query ?? (currentRoom ? copy.option(currentRoom.code, currentRoom.name) : "")}
-        onFocus={() => setOpen(true)}
-        onClick={() => setOpen(true)}
+        onFocus={(e) => {
+          setOpen(true);
+          if (query === null) e.currentTarget.select();
+        }}
+        onClick={(e) => {
+          setOpen(true);
+          if (query === null) e.currentTarget.select();
+        }}
+        onMouseUp={(e) => {
+          // Keep the select-all from focus/click: a mouseup would collapse it to a caret.
+          if (query === null) e.preventDefault();
+        }}
         onBlur={close}
         onChange={(e) => {
           const next = e.target.value;

@@ -32,3 +32,25 @@ None.
 
 ### Scope self-check
 Only plan files touched; no refactors; room page and editor call sites unchanged (defaults 2x / buttons).
+
+## Attempt 3 (REWORK 2)
+
+### Fix (review Issue 1, picker click/tap)
+`src/ui/RoomSwitcher.tsx`: when `query === null`, `onFocus` and `onClick` call `e.currentTarget.select()`, and `onMouseUp`
+calls `preventDefault()` so the select-all is not collapsed to a caret. Escape and blur still restore the label.
+Nits not done (optional): U+2212 minus.
+
+### Browser check (Playwright Chromium, reviewer's Vite harness rebuilt)
+Real click (desktop 1440) and tap (mobile 390), then typing "lab":
+- first click/tap: input "lab", options ["B2 - Lab"]
+- click on an already-focused input: input "lab", options ["B2 - Lab"]
+Before the fix the same run gave "C302 - Phòng họp lớlabn" and 0 options.
+
+### Checks
+- `pnpm format:check`: All matched files use the correct format.
+- `pnpm typecheck`: exit 0.
+- `pnpm check:layers`: 1032 files, no violations.
+- `pnpm test`: exit 0.
+
+### Scope self-check
+Only `src/ui/RoomSwitcher.tsx` changed (plan file); no new files.
