@@ -170,3 +170,5 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 
 SIM-033 waits for M-63 (Ming packs the real atlas from a PC; deferred 2026-11-25).
+| SIM-079.1 | Report a problem from inside the app | BACKLOG | P2 | M | ui, ux, api, security | — | plan-approval | 0 | 2026-11-30 |
+| SIM-079.2 | Report a problem from the sign-in screens | BACKLOG | P2 | S | ui, ux, api, security | SIM-079.1 | plan-approval | 0 | 2026-11-30 |

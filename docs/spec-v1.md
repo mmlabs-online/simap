@@ -663,6 +663,24 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 - [ ] A liveness endpoint (no DB) and a readiness endpoint (DB `select 1`) exist, as in tudocuatui. The compose
   healthcheck uses readiness.
 
+**SYS-05 Report a problem** (D89; Ming 2026-11-30)
+- [ ] Any signed-in member (every tier) can send a problem report from a "Report a problem" link at the bottom of the
+  sidebar (next to Credits and the version; on mobile in the account menu) and from a "Report this problem" button on
+  error screens, which prefills the error code and request id.
+- [ ] The sign-in screens (every `AuthLayout` screen) also show "Report a problem" below the card, and an error there
+  offers "Report this problem". These reports carry no member or org; the reporter may add a contact email.
+- [ ] The report form has a short summary (required, at most 120 characters), details (required, at most 2000), a type
+  (something is broken / looks wrong / other) and "Include technical details" (on by default, shown before sending):
+  page path, app version, browser, viewport, time, error code and request id when known, and the tier when signed in.
+  It never sends tokens, page content or seat, device or member data.
+- [ ] simap stores nothing: the browser posts to a simap route handler, which validates the input and forwards it to
+  the org-admin-api report endpoint with simap's app credential (server-side only, R3). A signed-in report carries the
+  verified `sub`, `org` and tier from the token; a report without a token needs a Turnstile token and is marked
+  anonymous. Report text and personal data are not logged. Reports are rate-limited (per member when signed in, per
+  IP otherwise).
+- [ ] On success the reporter sees a reference returned by org-admin-api; on failure the form keeps the text so it can
+  be sent again. There is no report history or status in simap. Screenshots are not attached in v1.
+
 ### SHL — Shell
 
 **SHL-01 App shell with role-aware nav**
@@ -1043,6 +1061,7 @@ New questions get the next free number (OQ-71).
 
 | Date | Change |
 |---|---|
+| 2026-11-30 | D89: SYS-05 Report a problem added (in-app and on the sign-in screens; forwarded to org-admin-api, nothing stored in simap; SIM-079.1, SIM-079.2). |
 | 2026-11-30 | D88 (SIM-078): room map zoom in 0.1 steps, 1.0–4.0 capped by the canvas budget, stepper on every map (the 1x–4x buttons go), nearest-neighbour with uneven pixel widths at non-integer zoom. LAY "Visual style" and LAY-05 amended. |
 | 2026-11-30 | PRE-01 amended (Ming, SIM-072): the check-in view's nav entry is labelled "Home" for every tier (was "Check in"); icon unchanged. |
 | 2026-11-27 | SIM-043 (D75, D86): Super Admin access in simap. §2 Organizations and Roles, AUT-02 and AUT-04 amended: a token with `org_access == "super_admin"` and the `simap:super-admin` role in `roles` gets Admin in the token's org only, no member row, every write audited as `access.super_admin`; off when `SIMAP_SUPER_ADMIN_ROLE` is unset. |
