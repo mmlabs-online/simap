@@ -12,6 +12,7 @@ import { listQuery } from "./members-state";
 import { MembersView } from "./MembersView";
 import { ReactivateMemberDialog } from "./ReactivateMemberDialog";
 import { useMemberPhotos } from "./useMemberPhotos";
+import { useMemberSync } from "./useMemberSync";
 import { useMembers } from "./useMembers";
 import { usePendingInvitations } from "./usePendingInvitations";
 
@@ -38,6 +39,8 @@ export function MembersPage({ headerAction }: { headerAction?: ReactNode }) {
 
   const query = useMemo(() => listQuery(committed, statusFilter), [committed, statusFilter]);
   const members = useMembers(api, query);
+  const reloadMembers = members.reload;
+  const sync = useMemberSync(api, canManage, () => void reloadMembers());
   const invitations = usePendingInvitations(api, canManage);
   const photoUrl = useMemberPhotos(api, members.items);
 
@@ -60,6 +63,7 @@ export function MembersPage({ headerAction }: { headerAction?: ReactNode }) {
         hasMore={members.hasMore}
         loadingMore={members.loadingMore}
         invitations={invitations}
+        sync={sync}
         headerAction={headerAction}
         photoUrl={photoUrl}
         onSearch={(v) => {

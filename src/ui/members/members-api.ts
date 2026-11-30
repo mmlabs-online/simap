@@ -3,6 +3,9 @@ import type {
   DeactivationImpact,
   MemberDto,
   MemberListResponse,
+  MemberSyncMode,
+  MemberSyncResponse,
+  MemberSyncState,
   PendingInvitationDto,
 } from "@/lib/members/types";
 import type { MemberPatchValue } from "@/lib/validate/member";
@@ -80,6 +83,20 @@ export function createMembersApi(fetcher: ApiFetch) {
       call<MemberDto>(`${memberPath(id)}/deactivate`, withBody({ release }), json<MemberDto>),
     reactivate: (id: string) =>
       call<MemberDto>(`${memberPath(id)}/reactivate`, { method: "POST" }, json<MemberDto>),
+    syncState: () =>
+      call<MemberSyncState>("/api/members/sync", { method: "GET" }, async (res) => {
+        const b = (await res.json()) as Partial<MemberSyncState> | null;
+        return typeof b?.enabled === "boolean"
+          ? { ok: true, value: b as MemberSyncState }
+          : fail("internal");
+      }),
+    sync: (mode: MemberSyncMode) =>
+      call<MemberSyncResponse>("/api/members/sync", withBody({ mode }), async (res) => {
+        const b = (await res.json()) as Partial<MemberSyncResponse> | null;
+        return typeof b?.ran === "boolean" && typeof b.state?.enabled === "boolean"
+          ? { ok: true, value: b as MemberSyncResponse }
+          : fail("internal");
+      }),
     getPhoto: (id: string) =>
       call<Blob>(`${memberPath(id)}/photo`, { method: "GET" }, async (res) => {
         const blob = await res.blob();

@@ -118,4 +118,38 @@ describe("members-api photos (SIM-046.2)", () => {
     const f = fake(() => jsonRes({ error: { code: "forbidden" } }, 403));
     expect(await f.api.removePhoto("a")).toEqual({ ok: false, code: "forbidden" });
   });
+
+  it("syncState GETs /api/members/sync and rejects a malformed body", async () => {
+    const state = {
+      enabled: true,
+      lastSuccessAt: null,
+      lastAttemptAt: null,
+      lastResult: null,
+      counts: null,
+    };
+    const a = fake(() => jsonRes(state));
+    expect(await a.api.syncState()).toEqual({ ok: true, value: state });
+    expect(a.calls[0]).toMatchObject({ path: "/api/members/sync", init: { method: "GET" } });
+    const bad = fake(() => jsonRes({ nope: 1 }));
+    expect(await bad.api.syncState()).toEqual({ ok: false, code: "internal" });
+  });
+
+  it("sync POSTs the mode, parses the body and passes error codes through", async () => {
+    const body = { ran: true, state: { enabled: true } };
+    const a = fake(() => jsonRes(body));
+    expect(await a.api.sync("auto")).toEqual({ ok: true, value: body });
+    expect(a.calls[0].init.method).toBe("POST");
+    expect(JSON.parse(a.calls[0].init.body as string)).toEqual({ mode: "auto" });
+    const bad = fake(() => jsonRes({ ran: "yes" }));
+    expect(await bad.api.sync("now")).toEqual({ ok: false, code: "internal" });
+    for (const code of [
+      "sync_disabled",
+      "sync_in_progress",
+      "identity_unavailable",
+      "rate_limited",
+    ]) {
+      const e = fake(() => jsonRes({ error: { code } }, 409));
+      expect(await e.api.sync("now")).toEqual({ ok: false, code });
+    }
+  });
 });

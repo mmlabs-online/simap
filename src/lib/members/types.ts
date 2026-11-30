@@ -44,6 +44,8 @@ export type MemberDto = MemberPhotoDto & {
   employeeCode: string | null;
   group: MemberGroupRef | null;
   status: MemberStatus;
+  /** Set when a members sync no longer lists the person in the org (display marker; seats stay, D34). */
+  leftOrgAt: string | null;
   seatCount: number;
   /** null: hidden from a User for another member (MEM-02, D69); `devices` is then []. */
   deviceCount: number | null;
@@ -71,3 +73,29 @@ export type DeactivationImpact = {
   primaryDevicesToDemote: number;
   pendingRequests: number;
 };
+
+export type MemberSyncResult =
+  | "ok"
+  | "identity_unavailable"
+  | "identity_org_unavailable"
+  | "rate_limited";
+
+export type MemberSyncCounts = {
+  created: number;
+  updated: number;
+  left: number;
+  returned: number;
+  total: number;
+};
+
+export type MemberSyncState = {
+  enabled: boolean;
+  lastSuccessAt: string | null;
+  lastAttemptAt: string | null;
+  lastResult: MemberSyncResult | null;
+  counts: MemberSyncCounts | null;
+};
+
+export type MemberSyncMode = "auto" | "now";
+
+export type MemberSyncResponse = { ran: boolean; state: MemberSyncState };

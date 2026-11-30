@@ -36,6 +36,13 @@ value) fails the run and the old env file stays. Values are never printed. After
 them, run `deploy-simap` with `workflow_dispatch` from `main`: a manual run rewrites the env file and recreates the
 container.
 
+Member sync (SIM-020): deploy-simap also writes `MMLABS_ORG_MEMBERS_CREDENTIAL` (the Identity members-read key,
+`mmak_<key_id>_<secret>`) to the host env file, from the deployment repository secret
+`SIMAP_MMLABS_ORG_MEMBERS_CREDENTIAL`. It is optional: unset means member sync off (the line is absent); a
+malformed value fails the run, naming only the secret, and the old env file stays. The value is never printed.
+To rotate: issue a second key, update the secret, run `deploy-simap` with `workflow_dispatch` from `main`, then
+revoke the old `key_id`.
+
 Migrations must be expand-then-contract: a rollback restores the previous image but never un-migrates. Never run
 `docker compose down -v` or remove volumes: all data is in the shared `pgdata`.
 

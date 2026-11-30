@@ -9,8 +9,10 @@ import { Card } from "../Card";
 import { FilterChips, Pill } from "../Chip";
 import { FilledInput } from "../FilledInput";
 import { TABLE_CELL, TABLE_HEAD, TABLE_REFS, TABLE_ROW } from "../table";
+import { syncErrorMessage, syncLabel } from "./member-sync-state";
 import { moreCount, STATUS_FILTERS } from "./members-state";
 import { PendingInvitations } from "./PendingInvitations";
+import type { MemberSyncControl } from "./useMemberSync";
 import type { InvitationsState } from "./usePendingInvitations";
 
 export type MembersViewProps = {
@@ -25,6 +27,8 @@ export type MembersViewProps = {
   hasMore: boolean;
   loadingMore: boolean;
   invitations: InvitationsState | null;
+  /** Manager+ with sync configured; null hides the control. */
+  sync?: MemberSyncControl | null;
   headerAction?: ReactNode;
   /** Blob URL of a member's loaded photo, or null (initials). */
   photoUrl?: (m: MemberDto) => string | null;
@@ -49,6 +53,8 @@ export function MembersView(p: MembersViewProps) {
         {p.headerAction}
       </div>
       <p className="text-label text-text-secondary">{membersCopy.accountsNote}</p>
+
+      {p.canManage && p.sync && <SyncControl sync={p.sync} />}
 
       <div className="flex flex-wrap items-center gap-3">
         <FilledInput
@@ -132,6 +138,23 @@ export function MembersView(p: MembersViewProps) {
   );
 }
 
+function SyncControl({ sync }: { sync: MemberSyncControl }) {
+  const error = syncErrorMessage(sync.state, sync.errorCode);
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button variant="tonal" size="sm" disabled={sync.running} onClick={sync.runNow}>
+        {sync.running ? membersCopy.sync.running : membersCopy.sync.button}
+      </Button>
+      <span className="text-label text-text-secondary">{syncLabel(sync.state, new Date())}</span>
+      {error !== null && (
+        <span role="alert" className="text-label font-semibold text-danger">
+          {error}
+        </span>
+      )}
+    </div>
+  );
+}
+
 function MemberRow({ m, p }: { m: MemberDto; p: MembersViewProps }) {
   const deactivated = m.status === "deactivated";
   const seatMore = moreCount(m.seatCount, m.seats.length);
@@ -161,11 +184,14 @@ function MemberRow({ m, p }: { m: MemberDto; p: MembersViewProps }) {
         )}
       </td>
       <td className={TABLE_CELL}>
-        <Pill
-          dot
-          tone={m.status === "active" ? "success" : "neutral"}
-          label={membersCopy.statusLabels[m.status]}
-        />
+        <span className="flex flex-wrap items-center gap-1">
+          <Pill
+            dot
+            tone={m.status === "active" ? "success" : "neutral"}
+            label={membersCopy.statusLabels[m.status]}
+          />
+          {m.leftOrgAt !== null && <Pill tone="warning" label={membersCopy.leftOrg} />}
+        </span>
       </td>
       <td className={TABLE_CELL}>
         {m.seatCount}

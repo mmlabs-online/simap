@@ -5,6 +5,7 @@ import { apiCopy } from "../copy/api";
 import { membersCopy } from "../copy/members";
 import { shellCopy } from "../copy/shell";
 import { MembersView, type MembersViewProps } from "./MembersView";
+import type { MemberSyncControl } from "./useMemberSync";
 
 const noop = () => {};
 const base: MemberDto = {
@@ -14,6 +15,7 @@ const base: MemberDto = {
   employeeCode: "E1",
   group: { id: "g1", name: "Dev", color: "#336699" },
   status: "active",
+  leftOrgAt: null,
   hasPhoto: false,
   photoVersion: 0,
   seatCount: 1,
@@ -217,5 +219,42 @@ describe("MembersView photos (SIM-046.2)", () => {
     const html = render({ items: [{ ...base, hasPhoto: true, photoVersion: 1 }] });
     expect(html).not.toContain(`>${membersCopy.edit}<`);
     expect(html).not.toContain(membersCopy.photo.remove);
+  });
+
+  const control: MemberSyncControl = {
+    state: {
+      enabled: true,
+      lastSuccessAt: null,
+      lastAttemptAt: null,
+      lastResult: null,
+      counts: null,
+    },
+    running: false,
+    errorCode: null,
+    runNow: noop,
+  };
+
+  it("sync control shown for a Manager when enabled; hidden for a User or without a control", () => {
+    expect(render({ canManage: true, sync: control })).toContain(membersCopy.sync.button);
+    expect(render({ canManage: true, sync: control })).toContain(membersCopy.sync.never);
+    expect(render({ canManage: false, sync: control })).not.toContain(membersCopy.sync.button);
+    expect(render({ canManage: true, sync: null })).not.toContain(membersCopy.sync.button);
+    expect(render({ canManage: true })).not.toContain(membersCopy.sync.button);
+  });
+
+  it("sync control shows running state and the last error", () => {
+    const html = render({
+      canManage: true,
+      sync: { ...control, running: true, errorCode: "rate_limited" },
+    });
+    expect(html).toContain(membersCopy.sync.running);
+    expect(html).toContain("disabled");
+    expect(html).toContain(apiCopy.errors.rate_limited);
+  });
+
+  it("Left the org pill when leftOrgAt is set", () => {
+    expect(render()).not.toContain(membersCopy.leftOrg);
+    const html = render({ items: [{ ...base, leftOrgAt: "2026-11-30T03:00:00.000Z" }] });
+    expect(html).toContain(membersCopy.leftOrg);
   });
 });

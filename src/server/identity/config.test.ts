@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadIdentityConfig, loadSuperAdminRole } from "./config";
+import { loadIdentityConfig, loadOrgMembersCredential, loadSuperAdminRole } from "./config";
 
 const ISS = "https://api.mmlabs.online";
 const prod = { NODE_ENV: "production" };
@@ -80,6 +80,37 @@ describe("loadSuperAdminRole", () => {
         loadSuperAdminRole({ SIMAP_SUPER_ADMIN_ROLE: v });
       } catch (e) {
         expect((e as Error).message).not.toContain(v.trim() || "@@");
+      }
+    }
+  });
+});
+
+describe("loadOrgMembersCredential", () => {
+  const CANARY = `mmak_0123456789abcdef_${"A".repeat(43)}`;
+  const env = (v: string | undefined) => ({ MMLABS_ORG_MEMBERS_CREDENTIAL: v });
+  it("unset or empty -> null; a valid key -> value", () => {
+    expect(loadOrgMembersCredential({})).toBeNull();
+    expect(loadOrgMembersCredential(env(""))).toBeNull();
+    expect(loadOrgMembersCredential(env(CANARY))).toBe(CANARY);
+  });
+  it("malformed values throw without the value", () => {
+    for (const v of [
+      CANARY.replace("mmak_", "mmax_"),
+      CANARY.replace("0123456789abcdef", "0123456789abcde"),
+      CANARY.replace("0123456789abcdef", "0123456789abcdeg"),
+      CANARY.replace("0123456789abcdef", "0123456789ABCDEF"),
+      CANARY.slice(0, -1),
+      `${CANARY}A`,
+      CANARY.slice(0, -1) + "+",
+      ` ${CANARY}`,
+      `${CANARY}\n`,
+    ]) {
+      expect(() => loadOrgMembersCredential(env(v))).toThrow(/MMLABS_ORG_MEMBERS_CREDENTIAL/);
+      try {
+        loadOrgMembersCredential(env(v));
+      } catch (e) {
+        expect((e as Error).message).not.toContain("0123456789abcde");
+        expect((e as Error).message).not.toContain("AAAA");
       }
     }
   });

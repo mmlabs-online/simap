@@ -178,6 +178,10 @@ try {
     "1 later run applies presence",
     later.some((l) => l.includes("presence")),
   );
+  check(
+    "1 later run applies member_sync",
+    later.some((l) => l.includes("member_sync")),
+  );
   const second = await run();
   check("1 second run is up to date", second.length === 1 && second[0] === "up to date");
 
@@ -1271,6 +1275,41 @@ try {
       ).rows[0].n;
       if (n !== 0) throw new Error("presence survived the seat delete");
     }, false)) === null,
+  );
+
+  // 15 member sync (SIM-020)
+  const leftCol = await rows(`
+    select is_nullable from information_schema.columns
+    where table_schema = 'public' and table_name = 'members' and column_name = 'left_org_at'`);
+  check(
+    "15 members.left_org_at exists and is nullable",
+    leftCol.length === 1 && leftCol[0].is_nullable === "YES",
+  );
+  const syncOrg = SEED_ORGS[0].org;
+  const syncIns = (/** @type {string | null} */ result) =>
+    q(`insert into org_member_sync (org_id, last_result) values ($1, $2)`, [syncOrg, result]);
+  check(
+    "15 org_member_sync accepts a null and a valid last_result",
+    (await tx(async () => {
+      await syncIns(null)();
+      await c.query(`delete from org_member_sync where org_id = $1`, [syncOrg]);
+      await syncIns("rate_limited")();
+    }, false)) === null,
+  );
+  check(
+    "15 bad last_result refused (23514 org_member_sync_result_check)",
+    refused(await tx(syncIns("boom")), "23514", "org_member_sync_result_check"),
+  );
+  check(
+    "15 second row for one org refused (23505 org_member_sync_pkey)",
+    refused(
+      await tx(async () => {
+        await syncIns("ok")();
+        await syncIns("ok")();
+      }),
+      "23505",
+      "org_member_sync_pkey",
+    ),
   );
 
   // extras
