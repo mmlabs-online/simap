@@ -173,3 +173,4 @@ Never write a secret value here: name the secret and where Ming puts it.
   remove-from-org call is accepted (`403 origin_not_allowed` otherwise). `http://localhost:3000` can only be
   registered on a local org-admin-api. Blocks SIM-020 (remove from org). Check first whether it is already
   registered (sign-in may already use it).
+- [ ] M-100 SIM-078: confirm 0.1-step zoom as a decision (amends spec LAY-05 "zoom 2×/3×/4×"; recorded in `work/decisions.md`). Accept that at a non-integer zoom nearest-neighbour pixel art draws some source pixels one screen pixel wider than others (no blur). Confirm defaults: range 1.0–4.0 (capped by the canvas budget); the room detail and editor 1x–4x buttons become the `- x1.0 +` stepper.
