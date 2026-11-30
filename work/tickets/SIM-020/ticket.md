@@ -11,8 +11,8 @@
 | Needs Ming | M-42, M-43, M-98, M-99 |
 | Attempts | 0 |
 | Created | 2026-11-20 |
-| Claimed by | claude@2026-11-30T09:09Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/180 |
 
 ## Goal
 Managers can assign seats to org members who have not opened simap yet, and Admins remove people from the org from simap.
@@ -75,3 +75,9 @@ spec MEM-01; D16 (b), D34.
 - Done: consult (api) saved; plan.md READY. Split: SIM-020 = members sync (migration `20261130120000_member_sync.sql`, credential loader, Identity reader, pure diff, `/api/members/sync`, Members page Sync button, deploy draft wiring); SIM-020.1 = remove from org (outlined in plan.md, ticket to create after approval).
 - In progress / next: Ming approves the plan and assumptions A1–A8 (M-102), then `/run SIM-020` resumes at IMPLEMENT.
 - Gotchas: High paths (migration, `src/server/identity/**`, `.env.example`, `deploy/deployment-repo/**`); no CSP/proxy change; ~550 production lines, top of one cycle.
+
+### 2026-11-30 — claude — DONE
+- Agent calls: 5, tokens ~460k total (api-platform-engineer×1 57k, planner×1 123k, implementer×1 143k, reviewer×1 78k, security-ai-generated-code-auditor×1 59k; default models)
+- Done: slice 1 (members sync) implemented; review PASS attempt 1; security review no 🔴/🟡; PR https://github.com/mmlabs-online/simap/pull/180.
+- In progress / next: Ming reviews and merges PR #180, then copies the deploy draft to the deployment repo, releases and reruns deploy-simap; SIM-020.1 (remove from org) next, needs plan approval.
+- Gotchas: High paths (migration, `src/server/identity/**`, `.env.example`, deploy draft); schema:check/test:db were run on a throwaway local Postgres (no Docker here).
