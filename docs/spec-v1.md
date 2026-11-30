@@ -699,8 +699,9 @@ notifications.
 
 **PRE-01 Home and navigation per role** (amends SHL-01; D76)
 - [ ] A User lands on the check-in room view after sign-in and org choice (instead of the Dashboard).
-- [ ] Manager and Admin keep the Dashboard as home and get a "Check in" nav entry that opens the same view with the
-  same behaviour.
+- [ ] Manager and Admin keep the Dashboard as home and get a "Home" nav entry that opens the same view with the
+  same behaviour. The check-in view's nav entry is labelled "Home" for every tier, with the same icon (Ming,
+  2026-11-30; it was "Check in").
 - [ ] The view is a pixel end-user surface (D52): the room map (LAY-06 overlays, zoom, pan, seat detail on click),
   a "Who's here" list beside the map (below it at 390 px), a room switcher, and a floating "Check in" or "Check out"
   button. On desktop the view uses the full content width and fits the viewport: the map frame takes the remaining
@@ -1041,6 +1042,7 @@ New questions get the next free number (OQ-71).
 
 | Date | Change |
 |---|---|
+| 2026-11-30 | PRE-01 amended (Ming, SIM-072): the check-in view's nav entry is labelled "Home" for every tier (was "Check in"); icon unchanged. |
 | 2026-11-27 | SIM-043 (D75, D86): Super Admin access in simap. §2 Organizations and Roles, AUT-02 and AUT-04 amended: a token with `org_access == "super_admin"` and the `simap:super-admin` role in `roles` gets Admin in the token's org only, no member row, every write audited as `access.super_admin`; off when `SIMAP_SUPER_ADMIN_ROLE` is unset. |
 | 2026-11-26 | D76–D83 (Ming's answers to OQ-62 to OQ-69): PRE approved and in scope (D76; §9 non-goal changed, OQ-54 answer amended, polling amends D24 for the presence view); several seats in one room: lowest seat code plus open desk tags to move seat (D77, new move-seat call); presence display-only (D78); D35 kept, UTC+7 for every org, Org settings entity and per-org time zone removed (D79); name tags always visible in the presence view (D80, amends D50 there); same-day re-check-in reopens the row (D81); losing the seat ends the check-in (D82); provider is a pulled REST API, no webhook (D83). "Proposed" markers removed from §4, LAY-06, SHL-01, PRE, §10 and "v1 done means"; §8 and §9 updated. OQ-62 to OQ-68 answered, OQ-69 narrowed, OQ-70 (retention) added. |
 | 2026-11-26 | PRE — presence and check-in room view drafted from a brainstorm on 2026-11-26 and an approved mockup (User home = check-in room view, "Check in" nav entry for Manager/Admin; pixel check-in popup; self check-in/out, idempotent, one active per member; third-party source behind a provider interface with a mock; end-of-day check-out; present/away on the map, "Who's here", polling; walk-in/out on the tile grid with skip, reduced-motion and fade fallbacks). Presence entity, LAY-06, SHL-01, §9, §10 touched; OQ-62 to OQ-69 opened. |
