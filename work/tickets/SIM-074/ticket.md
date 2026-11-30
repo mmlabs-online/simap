@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-11-30 |
-| Claimed by | — |
+| Claimed by | claude@2026-11-30T02:47Z |
 | PR | — |
 
 ## Goal
@@ -58,6 +58,7 @@ through every group.
 
 ## Notes / answers from Ming
 - 2026-11-30 Ming: allow searching items on the room layout edit page.
+- 2026-11-30 Ming (batch 2026-11-30-2): "(b)" — Plan approved (2026-11-30, batch 2026-11-30-2). No merge approval given; questions answered by default (none changed). Batch questions 1–4: defaults.
 
 ## Handoff
 

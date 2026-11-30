@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
@@ -70,6 +70,7 @@ editor has no floor control.
 
 ## Notes / answers from Ming
 - 2026-11-30 Ming: choose option S (one floor per room picked in the editor).
+- 2026-11-30 Ming (batch 2026-11-30-2): "(b)" — Plan approved (2026-11-30, batch 2026-11-30-2). No merge approval given; questions answered by default (none changed). Batch questions 5–8: defaults.
 
 ## Handoff
 
