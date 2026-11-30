@@ -8,7 +8,7 @@
 | Areas | api, security |
 | Gate | plan-approval |
 | Depends on | SIM-011 |
-| Needs Ming | M-42, M-43 |
+| Needs Ming | M-42, M-43, M-98, M-99 |
 | Attempts | 0 |
 | Created | 2026-11-20 |
 | Claimed by | — |
@@ -48,6 +48,18 @@ spec MEM-01; D16 (b), D34.
 - Manual: sync against Identity.
 
 ## Notes / answers from Ming
-—
+- 2026-11-30: org-admin-api answered the contract questions (via the admin-portal session, read from org-admin-api
+  `main`). Full answer: `docs/requests/org-admin-api-org-members.md` → "Answer from org-admin-api (2026-11-30)".
+  Points that change this ticket:
+  - **Remove from org is a browser call**, not a server call: `POST /api/v1/auth/orgs/{org_id}/members/{user_id}/remove`
+    with the Identity sign-in cookie (`credentials: "include"`, `Origin`, `X-MM-App: simap`), `204` on success,
+    `404 member_not_found` on retry = done. The "D34 seat/device release" must be a separate simap server call
+    (ordering and failure handling are a plan question), and the request needs simap's origin registered (M-99) and
+    the Identity origin in CSP `connect-src` (High path: `src/proxy.*`).
+  - Members read: `GET /api/v1/apps/simap/orgs/{org_id}/members`, key in env `MMLABS_ORG_MEMBERS_CREDENTIAL`
+    (server only), `limit` ≤ 100 / `offset`, `display_name` is included (may be null), `updated_since` misses
+    removals, so a full read at least daily. Rate limits and error codes are in the doc.
+  - USR-31 (invitations read), USR-32 (`name` claim) and USR-33 (display names) are merged.
+  - Still needed from Ming: M-42 (key), M-98 (org owner role), M-99 (origin).
 
 ## Handoff
