@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-11-30 |
-| Claimed by | claude@2026-11-30T02:10Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -72,3 +72,9 @@ editor has no floor control.
 - 2026-11-30 Ming: choose option S (one floor per room picked in the editor).
 
 ## Handoff
+
+### 2026-11-30 — claude — PLANNING (plan READY, waiting for approval)
+- Agent calls: 1 (planner×1 sonnet, ~54k total, 34 tool uses)
+- Done: fast-lane plan (no consult), batch 2026-11-30-2 with --plan-only; predicted tier medium.
+- In progress / next: Ming answers the approval round (plan + "cho merge"), then `/run-batch --resume` builds it.
+- Gotchas: build after SIM-074 merges (LayoutEditor.tsx side panel, copy/roomlayout.ts).

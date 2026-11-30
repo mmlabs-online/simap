@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-11-30 |
-| Claimed by | claude@2026-11-30T02:10Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -60,3 +60,9 @@ through every group.
 - 2026-11-30 Ming: allow searching items on the room layout edit page.
 
 ## Handoff
+
+### 2026-11-30 — claude — PLANNING (plan READY, waiting for approval)
+- Agent calls: 1 (planner×1 sonnet, ~33k total, 18 tool uses)
+- Done: fast-lane plan (no consult), batch 2026-11-30-2 with --plan-only; predicted tier medium.
+- In progress / next: Ming answers the approval round (plan + "cho merge"), then `/run-batch --resume` builds it.
+- Gotchas: SIM-075 shares LayoutEditor.tsx and copy/roomlayout.ts with this ticket; build this one first.
