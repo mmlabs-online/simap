@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux, architecture |
@@ -63,5 +63,6 @@ Let a member zoom the room maps finely, in steps of 0.1 (x1 → x1.1 → x1.2 �
 ## Notes / answers from Ming
 - 2026-11-30 Ming: zoom steps of 0.1 (x1 → x1.1 → x1.2 …), not fixed x1/x2.
 - 2026-11-30 Ming: "M-100 đồng ý" — recorded as D88 (0.1 steps, 1.0–4.0 capped by the canvas budget, stepper on every map, nearest-neighbour). This ticket also amends LAY-05 in `docs/spec-v1.md` with a change-log line.
+- 2026-11-30 Ming (batch 2026-11-30-4): "duyệt, theo mặc định, cho merge SIM-078" — Plan approved (2026-11-30, batch 2026-11-30-4). Merge approved (2026-11-30, batch 2026-11-30-4). Questions 3–7: defaults.
 
 ## Handoff
