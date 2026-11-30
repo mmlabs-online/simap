@@ -19,6 +19,10 @@ export function EntityFormDialog({
   submitLabel,
   cancelLabel = kitCopy.cancel,
   submitting = false,
+  submittingLabel = kitCopy.saving,
+  dismissible = true,
+  showCancel = true,
+  scrollable = false,
   error,
   onClose,
   onSubmit,
@@ -30,6 +34,13 @@ export function EntityFormDialog({
   submitLabel: string;
   cancelLabel?: string;
   submitting?: boolean;
+  /** Submit button text while `submitting`. */
+  submittingLabel?: string;
+  /** `false`: Esc and a press on the scrim do nothing and Cancel is disabled (e.g. while a request is in flight). */
+  dismissible?: boolean;
+  showCancel?: boolean;
+  /** Long forms: the dialog fits the viewport, the fields scroll and the footer stays pinned. */
+  scrollable?: boolean;
   error?: string | null;
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
@@ -60,20 +71,22 @@ export function EntityFormDialog({
       aria-describedby={subtitle ? subtitleId : undefined}
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        if (dismissible) onClose();
       }}
       onPointerDown={(e) => {
         pressedOnScrim.current = e.target === e.currentTarget;
       }}
       onPointerUp={(e) => {
-        if (pressedOnScrim.current && e.target === e.currentTarget) onClose();
+        if (dismissible && pressedOnScrim.current && e.target === e.currentTarget) onClose();
         pressedOnScrim.current = false;
       }}
-      className="m-auto w-[calc(100%_-_2*var(--space-5))] max-w-md overflow-hidden rounded-2xl bg-surface p-0 text-text-primary shadow-dialog"
+      className={`m-auto w-[calc(100%_-_2*var(--space-5))] max-w-md overflow-hidden rounded-2xl bg-surface p-0 text-text-primary shadow-dialog${
+        scrollable ? " max-h-[calc(100dvh_-_2*var(--space-5))]" : ""
+      }`}
       style={{ animation: "popin var(--duration-ui) ease-out" }}
     >
-      <div className="flex flex-col">
-        <div className="px-6 pt-6 pb-3">
+      <div className={`flex flex-col${scrollable ? " max-h-[inherit]" : ""}`}>
+        <div className="flex-none px-6 pt-6 pb-3">
           <h2 id={titleId} className="text-subtitle text-text-primary">
             {title}
           </h2>
@@ -84,7 +97,10 @@ export function EntityFormDialog({
           )}
         </div>
 
-        <form onSubmit={onSubmit} className="flex flex-col gap-3 px-6 pb-2">
+        <form
+          onSubmit={onSubmit}
+          className={`flex flex-col gap-3 px-6 pb-2${scrollable ? " min-h-0 flex-1 overflow-y-auto" : ""}`}
+        >
           {children}
 
           {error && (
@@ -93,12 +109,18 @@ export function EntityFormDialog({
             </div>
           )}
 
-          <div className="flex justify-end gap-2 pt-3 pb-4">
-            <Button variant="tonal" onClick={onClose}>
-              {cancelLabel}
-            </Button>
+          <div
+            className={`flex justify-end gap-2 pt-3 pb-4${
+              scrollable ? " sticky bottom-0 border-t border-divider bg-surface" : ""
+            }`}
+          >
+            {showCancel && (
+              <Button variant="tonal" onClick={onClose} disabled={!dismissible}>
+                {cancelLabel}
+              </Button>
+            )}
             <Button type="submit" disabled={submitting}>
-              {submitting ? kitCopy.saving : submitLabel}
+              {submitting ? submittingLabel : submitLabel}
             </Button>
           </div>
         </form>
@@ -150,6 +172,41 @@ export function DialogSelect({
           {children}
         </select>
       </span>
+    </label>
+  );
+}
+
+/** Labelled multi-line text field mirroring `DialogField`. */
+export function DialogTextarea({
+  label,
+  ...rest
+}: { label: string } & React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className={FIELD_CAPTION}>{label}</span>
+      <span className={`${FIELD_BOX} items-start py-2`}>
+        <textarea
+          className="flex-1 min-w-0 resize-y bg-transparent outline-none text-label text-text-primary placeholder:text-text-secondary disabled:cursor-not-allowed disabled:opacity-50"
+          {...rest}
+        />
+      </span>
+    </label>
+  );
+}
+
+/** Checkbox with a wrapping label; the whole row is a 44 px target. */
+export function DialogCheckbox({
+  label,
+  ...rest
+}: { label: string } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "type">) {
+  return (
+    <label className="flex min-h-control cursor-pointer items-center gap-3 text-label text-text-primary">
+      <input
+        type="checkbox"
+        className="size-5 flex-none cursor-pointer accent-workspace-action"
+        {...rest}
+      />
+      <span>{label}</span>
     </label>
   );
 }

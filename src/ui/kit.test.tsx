@@ -6,7 +6,13 @@ import { shellCopy } from "./copy/shell";
 import { Button, IconButton } from "./Button";
 import { Card } from "./Card";
 import { Chip, FilterChips, Pill } from "./Chip";
-import { DialogField, DialogSelect, EntityFormDialog } from "./EntityFormDialog";
+import {
+  DialogCheckbox,
+  DialogField,
+  DialogSelect,
+  DialogTextarea,
+  EntityFormDialog,
+} from "./EntityFormDialog";
 import { FilledInput } from "./FilledInput";
 import { FormFooterBar } from "./FormFooterBar";
 import { PageHeader } from "./PageHeader";
@@ -59,6 +65,44 @@ describe("EntityFormDialog", () => {
     );
     expect(html).toContain(kitCopy.saving);
     expect(html).toMatch(/role="alert"[^>]*>Could not save\./);
+  });
+  it("submittingLabel, dismissible=false disables Cancel, showCancel=false, scrollable classes", () => {
+    const html = (props: Partial<Parameters<typeof EntityFormDialog>[0]>) =>
+      renderToStaticMarkup(
+        <EntityFormDialog open {...base} {...props}>
+          <span />
+        </EntityFormDialog>,
+      );
+    expect(html({ submitting: true, submittingLabel: "Sending…" })).toContain("Sending…");
+    const cancelBtn = (h: string) =>
+      new RegExp(`<button[^>]*>${kitCopy.cancel}</button>`).exec(h)?.[0] ?? "";
+    expect(cancelBtn(html({ dismissible: false }))).toContain('disabled=""');
+    expect(cancelBtn(html({}))).not.toContain('disabled=""');
+    expect(html({ showCancel: false })).not.toContain(kitCopy.cancel);
+    const plain = html({});
+    expect(plain).not.toContain("overflow-y-auto");
+    expect(plain).not.toContain("sticky");
+    const scroll = html({ scrollable: true });
+    for (const c of [
+      "max-h-[calc(100dvh_-_2*var(--space-5))]",
+      "overflow-y-auto",
+      "sticky bottom-0",
+      "border-divider",
+    ])
+      expect(scroll).toContain(c);
+  });
+  it("DialogTextarea and DialogCheckbox render label and value", () => {
+    const t = renderToStaticMarkup(
+      <DialogTextarea label="Details" defaultValue="hello" rows={5} />,
+    );
+    expect(t).toContain("Details");
+    expect(t).toContain("<textarea");
+    expect(t).toContain("hello");
+    expect(t).toContain("resize-y");
+    const c = renderToStaticMarkup(<DialogCheckbox label="Include it" defaultChecked />);
+    expect(c).toContain("Include it");
+    expect(c).toMatch(/type="checkbox"[^>]*checked/);
+    expect(c).toContain("min-h-control");
   });
   it("renders nothing when closed", () => {
     expect(

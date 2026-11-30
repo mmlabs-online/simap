@@ -5,6 +5,7 @@ import type { DevBadge } from "@/lib/session";
 import type { Tier } from "@/lib/tier";
 import { AppShellView } from "./AppShellView";
 import { devTokenCopy } from "./copy/dev-token";
+import { reportCopy } from "./copy/report";
 import { shellCopy } from "./copy/shell";
 
 const render = (tier: Tier | null, pathname = "/") =>
@@ -57,6 +58,39 @@ describe("AppShellView", () => {
     const plain = shell(null);
     expect(plain).not.toContain('src="blob:');
     expect(plain).toContain("AN");
+  });
+
+  it("report button: shown for every tier, in the header not the nav, absent when signed out, before the theme toggle", () => {
+    const label = `aria-label="${reportCopy.open}"`;
+    for (const tier of ["user", "manager", "admin"] as const) {
+      const html = render(tier);
+      expect(html).toContain(label);
+      expect(/<nav[\s\S]*<\/nav>/.exec(html)?.[0]).not.toContain(label);
+      const header = /<header[\s\S]*<\/header>/.exec(html)?.[0] ?? "";
+      expect(header).toContain(label);
+      expect(header).toContain('<button type="button" aria-label="Report a problem"');
+      expect(header.indexOf(label)).toBeLessThan(
+        header.indexOf(shellCopy.actions.refreshPermissions),
+      );
+    }
+    expect(render(null)).not.toContain(label);
+  });
+
+  it("report button is enabled only when onReport is given", () => {
+    const shell = (onReport?: () => void) =>
+      renderToStaticMarkup(
+        <AppShellView
+          session={{ tier: "user", email: "a@example.invalid" }}
+          pathname="/"
+          actions={{}}
+          onReport={onReport}
+        >
+          <p>x</p>
+        </AppShellView>,
+      );
+    const btn = (html: string) => /<button[^>]*aria-label="Report a problem"[^>]*>/.exec(html)?.[0];
+    expect(btn(shell())).toContain('disabled=""');
+    expect(btn(shell(() => {}))).not.toContain('disabled=""');
   });
 
   it("devToken: badge shown, sign-out and switch absent; prod variant is red and says so", () => {

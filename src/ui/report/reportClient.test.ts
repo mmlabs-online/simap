@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import { IDENTITY_BASE_PROD } from "@/lib/identity/config";
+import { identityOriginFrom } from "@/lib/security/headers";
+import { createReportClient } from "./reportClient";
+
+const BASE = "https://id.example.invalid/api/v1";
+const body = { summary: "S", details: "", type: "broken" } as const;
+
+function fake(res: () => Response | Promise<Response>) {
+  const calls: { url: string; init: RequestInit }[] = [];
+  const fetchFn = async (url: string, init?: RequestInit) => {
+    calls.push({ url, init: init ?? {} });
+    return res();
+  };
+  return { calls, client: createReportClient({ baseUrl: BASE, app: "simap", fetchFn }) };
+}
+const json = (status: number, data: unknown, headers: HeadersInit = {}) =>
+  new Response(JSON.stringify(data), { status, headers });
+
+describe("reportClient", () => {
+  it("create: one call to baseUrl + /auth/bug-reports with POST, credentials include, X-MM-App simap, JSON content type, cache no-store, a signal, no Authorization header", async () => {
+    const { calls, client } = fake(() => json(201, { id: "i1", reference: "BR-1" }));
+    const out = await client.create(body);
+    expect(out).toEqual({ ok: true, created: { id: "i1", reference: "BR-1" } });
+    expect(calls).toHaveLength(1);
+    const { url, init } = calls[0];
+    expect(url).toBe(`${BASE}/auth/bug-reports`);
+    expect(init.method).toBe("POST");
+    expect(init.credentials).toBe("include");
+    expect(init.cache).toBe("no-store");
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(init.headers).toEqual({ "Content-Type": "application/json", "X-MM-App": "simap" });
+    expect(JSON.parse(init.body as string)).toEqual(body);
+  });
+  it("401 response: exactly one fetch call (no retry), error kind session", async () => {
+    const { calls, client } = fake(() => json(401, { error: { code: "session_invalid" } }));
+    expect(await client.create(body)).toEqual({ ok: false, error: { kind: "session" } });
+    expect(calls).toHaveLength(1);
+  });
+  it("fetch rejects (network / timeout) → kind network, no second call", async () => {
+    const { calls, client } = fake(() => Promise.reject(new TypeError("down")));
+    expect(await client.create(body)).toEqual({ ok: false, error: { kind: "network" } });
+    expect(calls).toHaveLength(1);
+  });
+  it("201 with an unreadable body → ok with null id and reference (never a failure that invites a resend)", async () => {
+    const { client } = fake(() => new Response("<html>", { status: 201 }));
+    expect(await client.create(body)).toEqual({ ok: true, created: { id: null, reference: null } });
+  });
+  it("429 carries Retry-After into the error", async () => {
+    const { client } = fake(() => json(429, null, { "Retry-After": "120" }));
+    expect(await client.create(body)).toEqual({
+      ok: false,
+      error: { kind: "rate_limited", retryAfterSeconds: 120 },
+    });
+  });
+  it("only calls the Identity base URL", async () => {
+    const { calls, client } = fake(() => json(201, {}));
+    await client.create(body);
+    expect(new URL(calls[0].url).origin).toBe(identityOriginFrom(BASE));
+  });
+  it("report origin equals identityOriginFrom(base) for IDENTITY_BASE_PROD and http://localhost:4000/api/v1", async () => {
+    for (const base of [IDENTITY_BASE_PROD, "http://localhost:4000/api/v1"]) {
+      const urls: string[] = [];
+      const client = createReportClient({
+        baseUrl: base,
+        app: "simap",
+        fetchFn: async (u) => {
+          urls.push(u);
+          return json(201, {});
+        },
+      });
+      await client.create(body);
+      expect(new URL(urls[0]).origin).toBe(identityOriginFrom(base));
+    }
+  });
+});
