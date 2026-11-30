@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-11-30 |
-| Claimed by | claude@2026-11-30T04:21Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/177 |
 
 ## Goal
 Let a member zoom a room map with Ctrl + mouse wheel (Cmd + wheel on macOS, and a trackpad pinch) instead of only the
@@ -70,3 +70,9 @@ browser page.
 - 2026-11-30 Ming (batch 2026-11-30-3): "Duyệt plan." — Plan approved (2026-11-30, batch 2026-11-30-3). Questions 1–3: defaults. No merge approval given.
 
 ## Handoff
+
+### 2026-11-30 — claude — DONE (waiting for Ming to merge)
+- Agent calls: 3, tokens ~167k total (planner×1 sonnet 33k, implementer×1 51k, reviewer×1 83k)
+- Done: fast-lane plan (batch 2026-11-30-3, plan approved), attempt 1 PASS (Playwright on the check-in map, SeatsPage Map tab and LayoutEditorPage); PR #177.
+- In progress / next: no "Merge approved" → WAITING-MERGE; Ming merges #177, then `/run-batch --resume` closes the batch.
+- Gotchas: wheel harness in the session scratchpad `r76/h/`.
