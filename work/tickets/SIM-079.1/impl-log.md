@@ -49,7 +49,7 @@ Harness: `s79/` in the session scratchpad. Vite bundle of the real `AppShellView
 - Not covered by the harness: the real `AppShell` (badge providers), real icon font, real DM Sans widths, the dev-token gate. Reviewer may re-check B1/B2 on `pnpm dev`.
 
 ### Out-of-plan files
-None. Inside `AppShellView.tsx` (a plan file) the plan's ordered 390 px fallbacks were needed (B2: header overflowed by 51 px without them) and a third, small one: the plan's two (left cluster wrapper `flex min-w-0 items-center gap-2 overflow-hidden`; version label `hidden sm:inline`) still clipped Credits by 10 px at 390, so the header gap is `gap-1 sm:gap-2`.
+None (attempt 1 note corrected: the following are within-file deviations in plan files, listed explicitly). Inside `AppShellView.tsx` (a plan file) the plan's ordered 390 px fallbacks were needed (B2: header overflowed by 51 px without them) and a third, small one: the plan's two (left cluster wrapper `flex min-w-0 items-center gap-2 overflow-hidden`; version label `hidden sm:inline`) still clipped Credits by 10 px at 390, so the header gap is `gap-1 sm:gap-2`.
 
 ### Follow-ups (noticed, not done)
 - Header is still tight for members with an org switch button (extra 52 px) at 390 and for any member at 360: Credits is clipped inside the left cluster. The header existed already overflowing at 390 with the switch (avatar off screen); a mobile header layout (e.g. overflow menu) is its own ticket.
@@ -59,3 +59,29 @@ None. Inside `AppShellView.tsx` (a plan file) the plan's ordered 390 px fallback
 ### Scope self-check
 - Could the diff be smaller? No: every file is in the plan; the extra header gap class is one token.
 - Diff size: see `git show --stat HEAD`.
+
+
+## Attempt 2 (REWORK)
+
+### Files touched
+- `src/ui/AppShellView.tsx`: dev-token badge and switch-org `IconButton` moved out of the `overflow-hidden` wrapper as `flex-none` siblings right after it, same order (review Issue 1). Required because the wrapper clipped them.
+- `src/ui/AppShellView.test.tsx`: case asserting switch-org button and dev badge are not inside the `overflow-hidden` wrapper.
+- `src/ui/EntityFormDialog.tsx`: optional `initialFocusRef` prop focused right after `showModal()` (default unchanged); `DialogField` props typed `ComponentPropsWithRef<"input">` so `ref` can be passed (Issue 2).
+- `src/ui/report/ReportDialog.tsx`: `summaryRef` passed to the Summary field and `initialFocusRef`; `autoFocus` removed.
+
+### Header re-measure (reviewer harness `h/hdr3.cjs`, admin, Chromium, icon font loaded; `document.fonts.check` for DM Sans returned false in this harness, so text widths are the harness fallback, as in the reviewer's run)
+For every width, all of Switch organization (when present), Report a problem, theme, refresh, sign-out are fully inside the viewport, and `scrollWidth == innerWidth`:
+- 1280 (switch / no switch): all ok, no clipping.
+- 414: no switch all ok; switch: Credits clipped, switch button x 114-158 ok.
+- 390: no switch all ok (Report 142-186); switch: Credits clipped, switch button x 90-134 ok (main had it at 182-226, still visible and now earlier).
+- 360: no switch: Credits clipped (as accepted); switch: Credits hidden, switch button x 60-104 ok.
+Only brand/Credits/org name shrink, as allowed. Avatar not probed (non-interactive). origin/main comparison: no multi-org action lost.
+
+### Focus
+Browser (harness): after clicking "Report a problem", `document.activeElement` is the Summary input.
+
+### Checks
+- format:check: `All matched files use the correct format.`; typecheck exit 0; check:layers: `1076 files, no violations`; test: `Test Files 418 passed | 1 skipped; Tests 4168 passed | 7 skipped`; build exit 0.
+
+### Scope self-check
+Four files, all required by the two review issues.

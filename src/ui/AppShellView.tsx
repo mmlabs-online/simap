@@ -143,28 +143,32 @@ export function AppShellView({
                 <span className="ml-2 min-w-0 max-w-[40vw] truncate text-label text-text-secondary">
                   {session.orgName}
                 </span>
-                {session.devToken && (
-                  <span
-                    title={session.devToken.tooltip}
-                    className={`inline-flex flex-none items-center whitespace-nowrap rounded-sm border px-2 text-caption font-semibold uppercase tracking-wide ${
-                      session.devToken.prod
-                        ? "border-danger bg-danger-tint text-danger"
-                        : "border-warning bg-warning-tint text-warning"
-                    }`}
-                  >
-                    {session.devToken.label}
-                  </span>
-                )}
-                {actions.switchOrg && (
-                  <IconButton
-                    icon="swap_horiz"
-                    label={shellCopy.actions.switchOrg}
-                    onClick={actions.switchOrg}
-                  />
-                )}
               </>
             )}
           </div>
+          {session && (
+            <>
+              {session.devToken && (
+                <span
+                  title={session.devToken.tooltip}
+                  className={`inline-flex flex-none items-center whitespace-nowrap rounded-sm border px-2 text-caption font-semibold uppercase tracking-wide ${
+                    session.devToken.prod
+                      ? "border-danger bg-danger-tint text-danger"
+                      : "border-warning bg-warning-tint text-warning"
+                  }`}
+                >
+                  {session.devToken.label}
+                </span>
+              )}
+              {actions.switchOrg && (
+                <IconButton
+                  icon="swap_horiz"
+                  label={shellCopy.actions.switchOrg}
+                  onClick={actions.switchOrg}
+                />
+              )}
+            </>
+          )}
 
           <div className="flex-1" />
 

@@ -52,6 +52,7 @@ export function ReportDialog({
   const [form, setForm] = useState<ReportForm>(initial?.form ?? INITIAL_FORM);
   const [phase, setPhase] = useState<ReportPhase>(initial?.phase ?? { name: "editing" });
   const busy = useRef(false);
+  const summaryRef = useRef<HTMLInputElement>(null);
 
   const sending = phase.name === "sending";
   const sent = phase.name === "sent";
@@ -88,6 +89,7 @@ export function ReportDialog({
       dismissible={!sending}
       showCancel={!sent}
       scrollable
+      initialFocusRef={summaryRef}
       error={error}
       onClose={onClose}
       onSubmit={(e) => {
@@ -130,7 +132,7 @@ export function ReportDialog({
               value={form.summary}
               maxLength={REPORT_LIMITS.summaryMax}
               required
-              autoFocus
+              ref={summaryRef}
               disabled={sending}
               placeholder={reportCopy.fields.summaryPlaceholder}
               aria-invalid={fieldErrors.summary ? true : undefined}

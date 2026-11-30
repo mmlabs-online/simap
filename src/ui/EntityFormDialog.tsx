@@ -23,6 +23,7 @@ export function EntityFormDialog({
   dismissible = true,
   showCancel = true,
   scrollable = false,
+  initialFocusRef,
   error,
   onClose,
   onSubmit,
@@ -41,6 +42,8 @@ export function EntityFormDialog({
   showCancel?: boolean;
   /** Long forms: the dialog fits the viewport, the fields scroll and the footer stays pinned. */
   scrollable?: boolean;
+  /** Focused right after `showModal()` (which otherwise focuses the first control). */
+  initialFocusRef?: React.RefObject<HTMLElement | null>;
   error?: string | null;
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
@@ -56,6 +59,7 @@ export function EntityFormDialog({
     if (!open || !el) return;
     const previous = document.activeElement as HTMLElement | null;
     el.showModal();
+    initialFocusRef?.current?.focus();
     return () => {
       el.close();
       previous?.focus?.();
@@ -138,7 +142,7 @@ export function DialogField({
   label,
   icon,
   ...rest
-}: { label: string; icon: IconName } & React.InputHTMLAttributes<HTMLInputElement>) {
+}: { label: string; icon: IconName } & React.ComponentPropsWithRef<"input">) {
   return (
     <label className="flex flex-col gap-1">
       <span className={FIELD_CAPTION}>{label}</span>

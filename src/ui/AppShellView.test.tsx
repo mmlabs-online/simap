@@ -25,6 +25,30 @@ const hrefs = (html: string) =>
   );
 
 describe("AppShellView", () => {
+  it("keeps the switch-org button and the dev badge outside the clipping header wrapper", () => {
+    const html = renderToStaticMarkup(
+      <AppShellView
+        session={{
+          tier: "user",
+          email: "a@example.invalid",
+          orgName: "Tổ chức",
+          devToken: { label: "PROD", tooltip: "t", prod: true },
+        }}
+        pathname="/"
+        actions={{ switchOrg: () => {} }}
+      >
+        <p>x</p>
+      </AppShellView>,
+    );
+    const header = /<header[\s\S]*<\/header>/.exec(html)![0];
+    const wrapper = /<div class="[^"]*overflow-hidden[^"]*">([\s\S]*?)<\/div>/.exec(header)![1];
+    expect(wrapper).toContain("Tổ chức");
+    expect(wrapper).not.toContain(shellCopy.actions.switchOrg);
+    expect(wrapper).not.toContain("PROD");
+    expect(header).toContain(shellCopy.actions.switchOrg);
+    expect(header).toContain("PROD");
+  });
+
   it("shows the org name; the switch button only when switchOrg is given", () => {
     const withAction = renderToStaticMarkup(
       <AppShellView
