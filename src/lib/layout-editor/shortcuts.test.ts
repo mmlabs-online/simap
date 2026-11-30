@@ -108,4 +108,10 @@ describe("isTextField", () => {
     );
     expect(new Set(SHORTCUTS).size).toBe(SHORTCUTS.length);
   });
+
+  it("keys typed in a text field are not editor actions", () => {
+    for (const key of ["r", "R", "Delete", "Backspace", "Escape", "ArrowLeft", "ArrowUp"]) {
+      expect(keyAction(input(key, { inTextField: true }), ctx({ armed: true }))).toBeNull();
+    }
+  });
 });

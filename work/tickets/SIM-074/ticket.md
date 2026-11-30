@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-11-30 |
-| Claimed by | claude@2026-11-30T02:47Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/175 |
 
 ## Goal
 Let an Admin find an item in the layout editor's "Add items" palette by typing part of its name, instead of scrolling
@@ -67,3 +67,9 @@ through every group.
 - Done: fast-lane plan (no consult), batch 2026-11-30-2 with --plan-only; predicted tier medium.
 - In progress / next: Ming answers the approval round (plan + "cho merge"), then `/run-batch --resume` builds it.
 - Gotchas: SIM-075 shares LayoutEditor.tsx and copy/roomlayout.ts with this ticket; build this one first.
+
+### 2026-11-30 — claude — DONE (waiting for Ming to merge)
+- Agent calls: 2 this run (implementer×1 31k, reviewer×1 59k); with the earlier planner×1 sonnet 33k: 3 calls, ~123k total.
+- Done: attempt 1 PASS (browser check of the real LayoutEditorPage in Playwright); PR #175.
+- In progress / next: no "Merge approved" from Ming in batch 2026-11-30-2, so the batch stops at WAITING-MERGE. Ming merges #175 (or says "cho merge SIM-074"), then `/run-batch --resume` builds SIM-075.
+- Gotchas: palette harness in the session scratchpad `pal/`.

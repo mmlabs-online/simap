@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { parseWhole } from "@/lib/layout-editor/place-tool";
 import type { PaletteEntry } from "@/lib/layout-editor/palette";
+import { filterPalette, paletteSearchKey } from "@/lib/layout-editor/palette-filter";
 import { Button } from "../Button";
 import { roomlayoutCopy } from "../copy/roomlayout";
 
@@ -20,10 +21,23 @@ type PaletteProps = {
   status: "loading" | "ready" | "error";
   onRetry: () => void;
   onArm: (entry: PaletteEntry) => void;
+  /** Starting search text (tests render a filtered state with it). */
+  initialQuery?: string;
 };
 
 /** The catalog's seat and fixture items by group; a pressed entry is the armed tool and a second press disarms it. */
-export function Palette({ groups, armed, disabled, status, onRetry, onArm }: PaletteProps) {
+export function Palette({
+  groups,
+  armed,
+  disabled,
+  status,
+  onRetry,
+  onArm,
+  initialQuery = "",
+}: PaletteProps) {
+  const [query, setQuery] = useState(initialQuery);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const shown = useMemo(() => filterPalette(groups, query), [groups, query]);
   return (
     <section className="flex flex-col gap-2 text-label font-normal text-text-primary">
       <h2 className="text-body font-semibold">{c.heading}</h2>
@@ -40,8 +54,45 @@ export function Palette({ groups, armed, disabled, status, onRetry, onArm }: Pal
           </div>
         </div>
       )}
+      <div className="flex flex-col gap-1">
+        <label htmlFor="palette-search" className="font-semibold">
+          {c.searchLabel}
+        </label>
+        <div className="flex items-center gap-1">
+          <input
+            ref={inputRef}
+            id="palette-search"
+            type="text"
+            autoComplete="off"
+            value={query}
+            placeholder={c.searchPlaceholder}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (paletteSearchKey(e.key, query) === "clear") {
+                e.stopPropagation();
+                setQuery("");
+              }
+            }}
+            className="min-h-control w-full min-w-0 rounded-lg border border-border-strong bg-surface px-2 text-label font-normal text-text-primary"
+          />
+          {query !== "" && (
+            <Button
+              variant="text"
+              size="sm"
+              aria-label={c.clear}
+              onClick={() => {
+                setQuery("");
+                inputRef.current?.focus();
+              }}
+            >
+              ×
+            </Button>
+          )}
+        </div>
+      </div>
+      {groups.length > 0 && shown.length === 0 && <p role="status">{c.noMatch}</p>}
       <div className="flex max-h-64 flex-col gap-2 overflow-auto rounded-md border border-divider p-2">
-        {groups.map((g) => (
+        {shown.map((g) => (
           <div key={g.group}>
             <h3 className="font-semibold">{g.group}</h3>
             <ul>
