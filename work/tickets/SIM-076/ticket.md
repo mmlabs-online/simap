@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
@@ -67,5 +67,6 @@ browser page.
 
 ## Notes / answers from Ming
 - 2026-11-30 Ming: Ctrl + wheel zoom on the check-in, room detail and layout editor maps.
+- 2026-11-30 Ming (batch 2026-11-30-3): "Duyệt plan." — Plan approved (2026-11-30, batch 2026-11-30-3). Questions 1–3: defaults. No merge approval given.
 
 ## Handoff
