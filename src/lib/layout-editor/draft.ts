@@ -229,3 +229,28 @@ export function resizeRoom(
   const floors = draft.floors.flatMap((z) => resizeFloor(z, draft, w, h) ?? []);
   return checked({ ...draft, w, h, floors }, lookup);
 }
+
+export type CurrentFloor =
+  | { kind: "single"; sprite: string }
+  | { kind: "mixed" }
+  | { kind: "none" };
+
+/** The room's floor: its one full-room zone, "mixed" for anything else, "none" without zones. */
+export function currentFloor(draft: Draft): CurrentFloor {
+  if (draft.floors.length === 0) return { kind: "none" };
+  const [z] = draft.floors;
+  const full = z.x === 0 && z.y === 0 && z.w === draft.w && z.h === draft.h;
+  return draft.floors.length === 1 && full
+    ? { kind: "single", sprite: z.sprite }
+    : { kind: "mixed" };
+}
+
+/** Replaces every floor zone with one zone of `sprite` over the whole room. */
+export function setFloor(
+  draft: Draft,
+  sprite: string,
+  lookup: FootprintLookup = registryFootprints,
+): OpResult {
+  const floors = [{ sprite, x: 0, y: 0, w: draft.w, h: draft.h }];
+  return checked({ ...draft, floors }, lookup);
+}

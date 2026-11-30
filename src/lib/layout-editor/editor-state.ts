@@ -10,11 +10,13 @@ import {
   type LayoutRuleCode,
 } from "@/lib/validate/layout";
 import {
+  currentFloor,
   deleteItems,
   draftFromLayout,
   moveItems,
   resizeRoom,
   rotateItems,
+  setFloor,
   withoutDeskFixtures,
 } from "./draft";
 import { canUndo, commit, replacePresent, startHistory, undo, type History } from "./history";
@@ -31,7 +33,7 @@ export type EditorNotice =
     }
   | {
       kind: "done";
-      what: "moved" | "rotated" | "deleted" | "undone" | "saved" | "placed" | "resized";
+      what: "moved" | "rotated" | "deleted" | "undone" | "saved" | "placed" | "resized" | "floored";
     }
   | { kind: "cleaned"; count: number };
 
@@ -68,6 +70,7 @@ export type EditorAction =
   | { type: "disarm" }
   | { type: "place"; x: number; y: number }
   | { type: "resize"; w: number; h: number }
+  | { type: "floor"; sprite: string }
   | { type: "catalog"; items: MapItemDto[] }
   | { type: "undo" }
   | { type: "saveStart" }
@@ -160,7 +163,7 @@ export function editorFlags(state: EditorState): {
 function applyEdit(
   state: EditorState,
   result: OpResult,
-  what: "moved" | "rotated" | "deleted" | "placed" | "resized",
+  what: "moved" | "rotated" | "deleted" | "placed" | "resized" | "floored",
   selection: string[] = state.selection,
 ): EditorState {
   if (!result.ok) return { ...state, notice: { kind: "refused", code: result.code } };
@@ -250,6 +253,11 @@ function reduce(state: EditorState, action: EditorAction): EditorState {
       const max = LAYOUT_LIMITS.grid;
       const inRange = [action.w, action.h].every((n) => Number.isInteger(n) && n >= 1 && n <= max);
       return { ...state, notice: { kind: "refused", code: inRange ? "resize_cut" : r.code } };
+    }
+    case "floor": {
+      const now = currentFloor(present);
+      if (frozen || (now.kind === "single" && now.sprite === action.sprite)) return state;
+      return applyEdit(state, setFloor(present, action.sprite, state.footprints), "floored");
     }
     case "catalog":
       return {
