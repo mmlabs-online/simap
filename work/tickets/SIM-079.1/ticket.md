@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux, api, security |
 | Gate | none |
 | Depends on | — |
 | Needs Ming | M-101 (done) |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-11-30 |
-| Claimed by | claude@2026-11-30T10:19Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/181 |
 
 ## Goal
 Let a signed-in member tell the team when something in simap is broken, from anywhere in the app, without simap
@@ -82,3 +82,9 @@ storing anything: the report goes to org-admin-api.
 - 2026-11-30 Ming (batch 2026-11-30-5): "duyệt, theo mặc định, cho merge SIM-079.1" — Plan approved (2026-11-30, batch 2026-11-30-5). Merge approved (2026-11-30, batch 2026-11-30-5). Questions 1–5 default: this ticket is slice 1 (text report); images → SIM-079.3, error-screen buttons + route error.tsx → SIM-079.4; contract assumptions A1–A5 in `src/lib/report/contract.ts`; no request id; success panel with the reference instead of a toast; error code follows the technical-details checkbox.
 
 ## Handoff
+
+### 2026-11-30 — claude — DONE
+- Agent calls: 8, tokens ~561k total (frontend-developer×1 49k, ux-architect×1 46k, planner×1 108k, implementer×2 121k+39k, reviewer×2 99k+63k, security-ai-generated-code-auditor×1 36k)
+- Done: consult, plan (slice 1; batch 2026-11-30-5, plan + merge approved), attempt 1 REWORK (header wrapper hid Switch organization on phones; focus on Type), attempt 2 PASS; security review clean; PR #181.
+- In progress / next: CI, then squash-merge under the merge rule; then SIM-079.3 / SIM-079.4 in a new batch.
+- Gotchas: review harness with real fonts in the session scratchpad `rev79/`; `gh api` REST replaces the retired GitHub MCP.

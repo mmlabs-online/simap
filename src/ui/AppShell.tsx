@@ -9,6 +9,7 @@ import { portalBadgeTotal } from "./portal/portal-state";
 import { OwnPhotoProvider, useOwnPhoto } from "./portal/useOwnPhoto";
 import { HandoffBadgeProvider, useHandoffBadge } from "./devices/useHandoffBadge";
 import { RequestBadgeProvider, useRequestBadge } from "./requests/useRequestBadge";
+import { ReportProvider, useReport } from "./report/ReportProvider";
 import { useSession, useShellActions } from "./session";
 
 function ShellWithBadge({ children }: { children: ReactNode }) {
@@ -18,6 +19,7 @@ function ShellWithBadge({ children }: { children: ReactNode }) {
   const count = useRequestBadge(pathname);
   const handoffs = useHandoffBadge(pathname);
   const photo = useOwnPhoto();
+  const { openReport } = useReport();
   return (
     <AppShellView
       session={session}
@@ -32,6 +34,7 @@ function ShellWithBadge({ children }: { children: ReactNode }) {
         portal: shellCopy.badge.portalBreakdown(handoffs, count),
       }}
       photoUrl={photo?.url ?? null}
+      onReport={() => openReport()}
     >
       {children}
     </AppShellView>
@@ -44,7 +47,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     <OwnPhotoProvider>
       <RequestBadgeProvider>
         <HandoffBadgeProvider>
-          <ShellWithBadge>{children}</ShellWithBadge>
+          <ReportProvider>
+            <ShellWithBadge>{children}</ShellWithBadge>
+          </ReportProvider>
         </HandoffBadgeProvider>
       </RequestBadgeProvider>
     </OwnPhotoProvider>

@@ -24,6 +24,7 @@ Staff side (Bearer `admin:*`, `app/modules/bug_reports/router.py`): `GET /api/v1
 - The request body of `POST /bug-reports` (field names, length limits, whether free-form context such as page, app
   version, browser or org is accepted) and the fields of `BugReportCreated` (id or reference to show the reporter).
 - The upload window after creating a report, and what "open" means.
+- Assumed by SIM-079.1 until confirmed: `src/lib/report/contract.ts` (plan A1-A5).
 - Whether simap's production origin (and localhost for dev) is in `apps.origins`, and whether every simap member is
   a member of the simap app.
 

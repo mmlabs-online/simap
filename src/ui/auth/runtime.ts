@@ -2,6 +2,7 @@
 
 import { createApiFetch, type ApiFetch } from "@/lib/api/fetch";
 import { APP_KEY, identityBaseFrom, turnstileSiteKeyFrom } from "@/lib/identity/config";
+import { createReportClient, type ReportClient } from "../report/reportClient";
 import { createIdentityClient, type IdentityClient } from "./identityClient";
 import { createTokenStore, type TokenStore } from "./tokenStore";
 
@@ -9,6 +10,7 @@ export type AuthRuntime = {
   client: IdentityClient;
   store: TokenStore;
   apiFetch: ApiFetch;
+  report: ReportClient;
   turnstileSiteKey: string;
 };
 
@@ -35,7 +37,8 @@ export function getAuthRuntime(): AuthRuntime {
     const client = createIdentityClient({ baseUrl, app: APP_KEY });
     const store = createTokenStore({ client });
     const apiFetch = createApiFetch({ getToken: store.getToken, onAuthLost: () => authLost() });
-    runtime = { client, store, apiFetch, turnstileSiteKey };
+    const report = createReportClient({ baseUrl, app: APP_KEY });
+    runtime = { client, store, apiFetch, report, turnstileSiteKey };
   }
   return runtime;
 }

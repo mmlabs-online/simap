@@ -7,6 +7,7 @@ export const ICON_NAMES = [
   "arrow_forward",
   "auto_awesome",
   "block",
+  "bug_report",
   "category",
   "chair",
   "check",
