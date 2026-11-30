@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux, api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | M-101 (done) |
 | Attempts | 0 |
 | Created | 2026-11-30 |
-| Claimed by | — |
+| Claimed by | claude@2026-11-30T10:19Z |
 | PR | — |
 
 ## Goal
