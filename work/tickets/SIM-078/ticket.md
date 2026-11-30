@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux, architecture |
 | Gate | none |
 | Depends on | SIM-077 |
-| Needs Ming | M-100 |
+| Needs Ming | M-100 (done) |
 | Attempts | 0 |
 | Created | 2026-11-30 |
-| Claimed by | — |
+| Claimed by | claude@2026-11-30T06:35Z |
 | PR | — |
 
 ## Goal
@@ -62,5 +62,6 @@ Let a member zoom the room maps finely, in steps of 0.1 (x1 → x1.1 → x1.2 �
 
 ## Notes / answers from Ming
 - 2026-11-30 Ming: zoom steps of 0.1 (x1 → x1.1 → x1.2 …), not fixed x1/x2.
+- 2026-11-30 Ming: "M-100 đồng ý" — recorded as D88 (0.1 steps, 1.0–4.0 capped by the canvas budget, stepper on every map, nearest-neighbour). This ticket also amends LAY-05 in `docs/spec-v1.md` with a change-log line.
 
 ## Handoff

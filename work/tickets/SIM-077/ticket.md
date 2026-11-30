@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
@@ -59,5 +59,6 @@ scroll bars and the wheel, on the check-in map, the room detail map and the layo
 
 ## Notes / answers from Ming
 - 2026-11-30 Ming: "thêm tính năng tôi muốn drag and drop bằng chuột để di chuyển map".
+- 2026-11-30 Ming (batch 2026-11-30-4): "duyệt, theo mặc định, cho merge SIM-077" — Plan approved (2026-11-30, batch 2026-11-30-4). Merge approved (2026-11-30, batch 2026-11-30-4). Questions 1–2: defaults (Space + drag and middle-button drag; no DOM test library, Playwright check at review).
 
 ## Handoff
