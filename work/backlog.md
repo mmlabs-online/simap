@@ -162,6 +162,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-072 | Check-in page: sidebar layout, stepper zoom defaulting to 1x, slower walk, "Home" nav label | PLANNING | P2 | M | ui, ux | — | none | 0 | 2026-11-30 |
 | SIM-073 | Room detail: "Seats" and "Map" tabs, map loads only when its tab opens | PLANNING | P2 | S | ui, ux | — | none | 0 | 2026-11-30 |
 | SIM-074 | Search the "Add items" palette in the room layout editor | BACKLOG | P2 | S | ui, ux | — | none | 0 | 2026-11-30 |
+| SIM-075 | Choose a room's floor in the layout editor | BACKLOG | P2 | S | ui, ux | — | none | 0 | 2026-11-30 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 
