@@ -32,6 +32,7 @@ function setup(options: PanOptions = {}) {
     pointerType: "mouse",
     isPrimary: true,
     button: 0,
+    buttons: 1,
     clientX: 200,
     clientY: 200,
     preventDefault: vi.fn(),
@@ -82,8 +83,8 @@ describe("createDragPan", () => {
     c.pan.down(c.ev({ button: 0 }));
     c.pan.move(c.ev({ clientX: 100 }));
     expect(c.frame.scrollLeft).toBe(100);
-    c.pan.down(c.ev({ button: 1 }));
-    c.pan.move(c.ev({ clientX: 150 }));
+    c.pan.down(c.ev({ button: 1, buttons: 4 }));
+    c.pan.move(c.ev({ clientX: 150, buttons: 4 }));
     expect(c.frame.scrollLeft).toBe(150);
   });
 
@@ -116,6 +117,36 @@ describe("createDragPan", () => {
     expect(pan.active).toBe(false);
     expect(setPanning).toHaveBeenLastCalledWith(false);
     expect(swallowClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("a move with the button gone (lost up) does not scroll and clears the press", () => {
+    const { frame, pan, swallowClick, ev } = setup();
+    pan.down(ev());
+    pan.move(ev({ clientX: 198, buttons: 0 }));
+    pan.move(ev({ clientX: 100, buttons: 0 }));
+    expect(frame.scrollLeft).toBe(100);
+    expect(pan.active).toBe(false);
+    expect(frame.setPointerCapture).not.toHaveBeenCalled();
+    expect(swallowClick).not.toHaveBeenCalled();
+  });
+
+  it("a running pan whose button is gone ends without swallowing a click", () => {
+    const { frame, pan, setPanning, swallowClick, ev } = setup();
+    pan.down(ev());
+    pan.move(ev({ clientX: 150 }));
+    pan.move(ev({ clientX: 120, buttons: 0 }));
+    expect(pan.active).toBe(false);
+    expect(frame.releasePointerCapture).toHaveBeenCalledWith(1);
+    expect(setPanning).toHaveBeenLastCalledWith(false);
+    expect(swallowClick).not.toHaveBeenCalled();
+  });
+
+  it("a second down after a lost up starts a fresh press from the new origin", () => {
+    const { frame, pan, ev } = setup();
+    pan.down(ev());
+    pan.down(ev({ clientX: 500, clientY: 500 }));
+    pan.move(ev({ clientX: 480, clientY: 500 }));
+    expect(frame.scrollLeft).toBe(120);
   });
 
   it("immediate: starts on the press and keeps it from the frame's children", () => {

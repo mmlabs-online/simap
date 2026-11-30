@@ -9,6 +9,8 @@ export type PanEvent = {
   pointerType: string;
   isPrimary: boolean;
   button: number;
+  /** Bitmask of the buttons held now (primary 1, secondary 2, middle 4). */
+  buttons: number;
   clientX: number;
   clientY: number;
   preventDefault: () => void;
@@ -33,6 +35,8 @@ export type PanOptions = {
   immediate?: boolean;
 };
 
+const BUTTON_BIT: Record<number, number> = { 0: 1, 1: 4, 2: 2 };
+
 /**
  * The mouse drag-pan logic on a scroll frame. A press records the origin; the pan starts once the pointer moved
  * past the click threshold (or at once when `immediate`), captures the pointer and scrolls the frame. A pan that
@@ -47,6 +51,7 @@ export function createDragPan(c: {
 }) {
   let press: {
     id: number;
+    bit: number;
     origin: { x: number; y: number };
     start: { left: number; top: number };
     active: boolean;
@@ -59,25 +64,30 @@ export function createDragPan(c: {
     c.setPanning(true);
   };
 
-  const end = () => {
+  /** Clear the press; `click` also swallows the click a finished drag ends with. */
+  const finish = (click: boolean) => {
     if (!press) return;
     const { id, active } = press;
     press = null;
     if (!active) return;
     c.getFrame()?.releasePointerCapture(id);
     c.setPanning(false);
-    c.swallowClick();
+    if (click) c.swallowClick();
   };
+  const end = () => finish(true);
 
   return {
     down(e: PanEvent) {
       const frame = c.getFrame();
-      if (!frame || press) return;
+      if (!frame) return;
+      // A new press replaces a stale one whose release was lost.
+      finish(false);
       if (e.pointerType !== "mouse" || !e.isPrimary) return;
       const o = c.getOptions();
       if (!(o.shouldStart ? o.shouldStart(e) : e.button === 0)) return;
       press = {
         id: e.pointerId,
+        bit: BUTTON_BIT[e.button] ?? 0,
         origin: { x: e.clientX, y: e.clientY },
         start: { left: frame.scrollLeft, top: frame.scrollTop },
         active: false,
@@ -91,6 +101,11 @@ export function createDragPan(c: {
     move(e: PanEvent) {
       const frame = c.getFrame();
       if (!frame || !press || e.pointerId !== press.id) return;
+      // The button is gone (released outside the frame): end the press, no click to swallow.
+      if (press.bit && !(e.buttons & press.bit)) {
+        finish(false);
+        return;
+      }
       const pointer = { x: e.clientX, y: e.clientY };
       if (!press.active) {
         if (!exceedsDragThreshold(press.origin, pointer)) return;
@@ -169,6 +184,7 @@ export function useDragPan(
     el.addEventListener("pointerdown", down, true);
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
+    window.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", cancel);
     el.addEventListener("lostpointercapture", cancel);
     window.addEventListener("blur", cancel);
@@ -176,6 +192,7 @@ export function useDragPan(
       el.removeEventListener("pointerdown", down, true);
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up);
+      window.removeEventListener("pointerup", up);
       el.removeEventListener("pointercancel", cancel);
       el.removeEventListener("lostpointercapture", cancel);
       window.removeEventListener("blur", cancel);

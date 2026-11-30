@@ -41,3 +41,30 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No.
 - Diff size: about +470 / -4 lines including tests.
+
+## Attempt 3 (REWORK 2) — review issue 1 (stuck press)
+
+### Files touched
+- `src/ui/roomlayout/useDragPan.ts` — required because the press could outlive its button. `PanEvent` gets `buttons`; the press stores its
+  button bit (0 -> 1, 1 -> 4, 2 -> 2); `move` clears the press (releases capture and panning if active, no `swallowClick`) when the bit is
+  gone from `e.buttons`; `down` replaces a stale press (`finish(false)`); `pointerup` is also listened for on `window`.
+- `src/ui/roomlayout/useDragPan.test.ts` — `buttons` in the event factory (middle-button test uses `buttons: 4`); three new tests: move with
+  `buttons: 0` does not scroll and clears the press; a running pan whose button is gone ends without swallowing a click; a second down after
+  a lost up starts a fresh press from the new origin.
+
+### Browser check (rev77 harness rebuilt, `rev2.cjs`, output `out3.json`)
+- Scenario E (press near the right edge, move out, release, hover back, click the seat): hover no longer scrolls (scroll stays 100,100, was
+  200,40), cursor `grab` (was stuck `grabbing`), the next seat click opens it (room detail and editor: `seat=C302-01`; check-in: seat selected).
+  Check-in and room detail both pass.
+- Scenarios A (drag, Ctrl+wheel mid-pan swallowed, idle zoom, plain wheel), B (edges), C (short press opens the seat), D (drag from a seat
+  pans, no open) unchanged from before the fix. No page errors on any map.
+
+### Checks
+- `pnpm typecheck` exit 0; `pnpm check:layers` no violations; `pnpm format:check` exit 0
+- `pnpm test`: `Tests 4065 passed | 7 skipped (4072)`
+
+### Out-of-plan files
+None.
+
+### Scope self-check
+- Smallest diff for the instructed fix (reset on missing button, replace stale press, window pointerup).
