@@ -122,3 +122,93 @@ None (no review trigger path changed).
 - Mobile header layout (e.g. an overflow menu) so Credits and the org name are not clipped at ≤ 390 px for multi-org
   members and at 360 px for everyone (already in impl-log follow-ups).
 - Ming: confirm A1-A5 against the real org-admin-api after merge.
+
+## Attempt 2 — 2026-11-30
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0. "All matched files use the correct format."
+- `pnpm typecheck`: exit 0.
+- `pnpm check:layers`: exit 0. "check-layers: 1076 files, no violations"
+- `pnpm test`: exit 0. "Test Files 418 passed | 1 skipped (419); Tests 4168 passed | 7 skipped (4175)" (matches
+  impl-log; +1 test, the new `AppShellView.test.tsx` case)
+- `pnpm build`: exit 0.
+- `pnpm test:db`: not run (CI only; still no DB code in the diff).
+- Attempt-2 delta (`git diff 87feb7a HEAD`): `src/ui/AppShellView.tsx`, `src/ui/AppShellView.test.tsx`,
+  `src/ui/EntityFormDialog.tsx`, `src/ui/report/ReportDialog.tsx`, plus impl-log / ticket. All four source files are in
+  the plan's file list and in Issue 1 / Issue 2's fix instructions. Whole branch vs `origin/main`: still no file under
+  `src/app/**`, `src/server/**`, `db/**`, and no High path.
+
+Browser re-check (reviewer). I rebuilt both Vite harnesses: `h/` from HEAD's `src`, `hm/` from `origin/main`'s `src`
+(snapshot verified identical to `origin/main` for `AppShellView.tsx`). Both used the CSS from this run's `pnpm build`
+(the old harness CSS was missing `sm:gap-2`), and the `next/font` woff2 files were copied to `dist/media`. The
+implementer's rebuild had emptied `dist/` and dropped them, which is why DM Sans fell back in their run. Both DM Sans
+font faces reported `status: "loaded"`, body `font-family` was `"DM Sans", "DM Sans Fallback"` and the Material
+Symbols check was true. Admin tier and a long Vietnamese org name. The probe intersects each control's box with every
+clipping ancestor and the viewport, and hit-tests the control's centre with `elementFromPoint`.
+
+| Width | Switch btn | HEAD: actions (Switch / Report / Theme / Refresh / Sign out) | HEAD `scrollWidth` | origin/main |
+|---|---|---|---|---|
+| 360 | no | Report 112-156, all full + hit; Credits clipped | 360 | all full |
+| 360 | yes | Switch 60-104, Report 112-156, all full + hit; Credits hidden | 360 | Switch 182-226 full; **Sign out 346-390 clipped, not hittable** |
+| 390 | no | Report 142-186, all full + hit; Credits full | 390 | all full |
+| 390 | yes | Switch 90-134, Report 142-186, all full + hit; Credits clipped | 390 | all full (Switch 182-226) |
+| 414 | no | Report 166-210, all full + hit | 414 | all full |
+| 414 | yes | Switch 114-158, all full + hit; Credits clipped | 414 | all full |
+| 1280 | no / yes | Switch 825-869, Report 942-986 directly before Theme 994-1038; nothing clipped | 1280 | same positions, no Report |
+
+The coordinates match the implementer's numbers exactly, so the font fallback in their run did not change the result.
+No action button is lost at any width. At 360 with the switch, HEAD fixes main's clipped Sign out. Only Credits shrinks
+(the brand/Credits clipping the attempt-1 fix instruction accepted). The dev-token badge is not in the harness, but the
+new unit test asserts it is outside the clipping wrapper, and it is `flex-none` (`src/ui/AppShellView.tsx:150-161`).
+
+Focus (`h/` harness, 1280 and 390): click "Report a problem" → `document.activeElement` is the Summary `<input>`.
+Esc closes and focus returns to "Report a problem". Enter reopens with focus on Summary again, and typing goes into
+Summary. 0 console messages and 0 page errors.
+
+### Acceptance criteria
+- [x] 1. Header button for every tier at desktop and 390 px, not in the sidebar. Evidence:
+  `AppShellView.test.tsx › report button: shown for every tier…` and `› keeps the switch-org button and the dev badge
+  outside the clipping header wrapper`, plus the real-font table above. The attempt-1 regression (Issue 1) is fixed.
+- [x] 2. Validation, preview, context only when ticked. Unchanged since attempt 1 (evidence there). Tests still green.
+- [x] 3. One `POST {identityBase}/auth/bug-reports`, cookie mode, no bearer, no simap route or DB. Unchanged since
+  attempt 1. Tests still green.
+- [x] 4. Success reference, plain-English errors that keep the text. Unchanged since attempt 1. Tests still green.
+- [x] 5. Nothing logged or sent elsewhere. Unchanged. 0 console messages in this run.
+- [x] 6. CSP unchanged. `src/proxy.ts` and `src/lib/security/**` are still not in the diff.
+
+Ming verification after merge (not reviewer's; carry into the PR):
+- Against the real org-admin-api, a report arrives in `GET /api/v1/bug-reports` with the right reporter, app `simap`,
+  summary, details, type and `context`, and the reference shown in simap matches (A1-A4, CORS / `apps.origins`, simap
+  app membership).
+- A real 429 after several quick reports shows the "try again later" message.
+
+### Issues
+None. Attempt-1 Issue 1 (switch-org hidden) and Issue 2 (initial focus) are both resolved, as verified above.
+
+Other `EntityFormDialog` callers are unchanged. `initialFocusRef` is optional, and its only use is
+`initialFocusRef?.current?.focus()` after `showModal()` (`src/ui/EntityFormDialog.tsx:62`), so it is a no-op when the
+prop is absent. The effect deps stay `[open]`. `rg initialFocusRef src` finds only `EntityFormDialog.tsx` and
+`ReportDialog.tsx`. `DialogField`'s prop type changed from `InputHTMLAttributes<HTMLInputElement>` to
+`ComponentPropsWithRef<"input">`, a superset that only adds `ref`. Typecheck and `kit.test.tsx` are green, and no
+other dialog uses `autoFocus` (only `OrgPickerView` / `ProfileView`, which are not dialogs).
+
+### Rules (CLAUDE.md)
+No violations. R1 `check:layers` clean. R3/R6/R7/R2 do not apply (no env, server, route or migration). R4: every
+attempt-2 change is in plan files and was required by the review. R5: checks green, and the header change has a unit
+test.
+
+### Blockers from review agents
+None (no review trigger path changed in attempt 2; security-review.md attempt 1 had no blockers).
+
+### Nits (do not block)
+- `initialFocusRef` has no unit test. The static-markup test setup cannot see focus, so the browser check above is the
+  evidence. A jsdom test with `showModal` stubbed would be nice later.
+- impl-log attempt 2 calls the font fallback "as in the reviewer's run". My attempt-1 run did have DM Sans loaded. The
+  harness `dist/media` was lost when they rebuilt. This does not change any result.
+- Attempt-1 nits (UTF-16 `maxLength` vs code points; whitespace-only summary) still stand.
+
+### Follow-ups (out of scope)
+- Mobile header layout (overflow menu) so Credits / org name are not clipped at ≤ 414 px for multi-org members and at
+  360 px for everyone.
+- Ming: confirm A1-A5 against the real org-admin-api after merge.
