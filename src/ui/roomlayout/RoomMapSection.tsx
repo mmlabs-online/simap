@@ -26,6 +26,12 @@ type Props = {
   notice?: ReactNode;
   /** From `lg`: the card fills its parent's height and the map scrolls inside (check-in). */
   fill?: boolean;
+  /** The zoom the map opens at (the room page: 2x). */
+  defaultZoom?: Zoom;
+  /** Zoom control variant: the 1x-4x buttons above the map, or the compact stepper over its corner. */
+  zoomControl?: "buttons" | "stepper";
+  /** No heading and pan hint row: the map takes the whole card (check-in). */
+  bare?: boolean;
 };
 
 /** The map card of the room page. A layout failure never hides the seat table. */
@@ -38,8 +44,11 @@ export function RoomMapSection({
   presenceView,
   notice,
   fill = false,
+  defaultZoom = 2,
+  zoomControl = "buttons",
+  bare = false,
 }: Props) {
-  const [zoom, setZoom] = useState<Zoom>(2);
+  const [zoom, setZoom] = useState<Zoom>(defaultZoom);
   const { view } = state;
   const failure =
     state.status === "error" ? (
@@ -71,26 +80,36 @@ export function RoomMapSection({
         catalogImages={catalogImages}
         presenceView={presenceView}
         fill={fill}
+        zoomControl={zoomControl}
       />
     );
   }
 
   return (
-    <Card as="section" className={`flex flex-col gap-3 p-4${fill ? " lg:h-full lg:min-h-0" : ""}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-body font-semibold text-text-primary">{roomlayoutCopy.heading}</h2>
-          <p className="text-label text-text-secondary">{roomlayoutCopy.panHint}</p>
+    <Card
+      as="section"
+      className={`flex flex-col gap-3 ${bare ? "p-2" : "p-4"}${fill ? " lg:h-full lg:min-h-0" : ""}`}
+    >
+      {(!bare || editHref) && (
+        <div className="flex items-start justify-between gap-3">
+          {!bare && (
+            <div>
+              <h2 className="text-body font-semibold text-text-primary">
+                {roomlayoutCopy.heading}
+              </h2>
+              <p className="text-label text-text-secondary">{roomlayoutCopy.panHint}</p>
+            </div>
+          )}
+          {editHref && !view?.truncated && (
+            <Link
+              href={editHref}
+              className="state-layer inline-flex min-h-control shrink-0 items-center justify-center rounded-lg border border-border bg-surface px-4 text-label text-text-primary hover:border-border-strong transition-[color,background-color,border-color,box-shadow,transform] duration-(--duration-ui) ease-out"
+            >
+              {roomlayoutCopy.editLayout}
+            </Link>
+          )}
         </div>
-        {editHref && !view?.truncated && (
-          <Link
-            href={editHref}
-            className="state-layer inline-flex min-h-control shrink-0 items-center justify-center rounded-lg border border-border bg-surface px-4 text-label text-text-primary hover:border-border-strong transition-[color,background-color,border-color,box-shadow,transform] duration-(--duration-ui) ease-out"
-          >
-            {roomlayoutCopy.editLayout}
-          </Link>
-        )}
-      </div>
+      )}
       {failure}
       {body}
       {notice}

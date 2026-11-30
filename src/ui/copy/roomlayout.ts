@@ -37,6 +37,11 @@ export const roomlayoutCopy = {
   },
   zoomLabel: "Zoom",
   zoomOption: (z: number) => `${z}x`,
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
+  zoomInSymbol: "+",
+  zoomOutSymbol: "-",
+  zoomStepLevel: (z: number) => `x${z}`,
   editLayout: "Edit layout",
   editor: {
     title: "Edit room layout",

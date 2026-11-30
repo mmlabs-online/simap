@@ -1,6 +1,6 @@
 /** English strings of the check-in room view (D36). Reused by the check-in popup and presence tickets. */
 export const checkinCopy = {
-  title: "Check in",
+  title: "Home",
   roomHeading: (code: string, name: string) => `${code} - ${name}`,
   switcherLabel: "Room",
   whosHereTitle: "Who's here",

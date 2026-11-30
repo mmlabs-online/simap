@@ -1,9 +1,21 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { MapLoadState, MapView } from "@/lib/sprites/map-view";
 import { apiErrorMessage } from "../copy/api";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import { RoomMapSection } from "./RoomMapSection";
+
+const seen: { zoom: number; zoomControl?: string }[] = [];
+vi.mock("./RoomMap", async (orig) => {
+  const actual = await orig<typeof import("./RoomMap")>();
+  return {
+    ...actual,
+    RoomMap: (p: Parameters<typeof actual.RoomMap>[0]) => {
+      seen.push({ zoom: p.zoom, zoomControl: p.zoomControl });
+      return actual.RoomMap(p);
+    },
+  };
+});
 
 const view = (over: Partial<MapView> = {}): MapView => ({
   layout: {
@@ -85,5 +97,32 @@ describe("RoomMapSection", () => {
     const empty = view({ empty: true });
     expect(withLink(ready(empty))).toContain(roomlayoutCopy.editLayout);
     expect(withLink(ready(view({ truncated: true })))).not.toContain(roomlayoutCopy.editLayout);
+  });
+});
+
+describe("RoomMapSection zoom props", () => {
+  const ok = ready(view());
+  it("defaults: RoomMap receives zoom 2 and zoomControl buttons; heading and panHint shown", () => {
+    seen.length = 0;
+    const html = render(ok);
+    expect(seen.at(-1)).toEqual({ zoom: 2, zoomControl: "buttons" });
+    expect(html).toContain(roomlayoutCopy.heading);
+    expect(html).toContain(roomlayoutCopy.panHint);
+  });
+  it("defaultZoom 1, zoomControl stepper, bare: RoomMap receives 1 and stepper; no heading row", () => {
+    seen.length = 0;
+    const html = renderToStaticMarkup(
+      <RoomMapSection
+        state={ok}
+        onRetry={() => {}}
+        onSelect={() => {}}
+        defaultZoom={1}
+        zoomControl="stepper"
+        bare
+      />,
+    );
+    expect(seen.at(-1)).toEqual({ zoom: 1, zoomControl: "stepper" });
+    expect(html).not.toContain(roomlayoutCopy.heading);
+    expect(html).not.toContain(roomlayoutCopy.panHint);
   });
 });

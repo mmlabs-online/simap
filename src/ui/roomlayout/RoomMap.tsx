@@ -25,7 +25,7 @@ import { useAtlas } from "./useAtlas";
 import { useReducedMotion } from "./useReducedMotion";
 import { useWalks } from "./useWalks";
 import { WalkLayer } from "./WalkLayer";
-import { ZoomControl } from "./ZoomControl";
+import { ZoomControl, ZoomStepper } from "./ZoomControl";
 
 const STATUS = "rounded-md border border-divider p-4 text-label font-normal text-text-primary";
 
@@ -75,6 +75,8 @@ type Props = {
   presenceView?: PresenceMapProps;
   /** From `lg`: grow to the parent's height (a flex column) and scroll inside, instead of the 70vh cap. */
   fill?: boolean;
+  /** "stepper": a compact `- x1 +` over the map's bottom-left corner instead of the buttons above it. */
+  zoomControl?: "buttons" | "stepper";
 };
 
 /** Canvas art plus an HTML seat overlay. Loads `/sprites/office.png|json`; a bad atlas shows an error view. */
@@ -89,6 +91,7 @@ export function RoomMap({
   items,
   presenceView,
   fill = false,
+  zoomControl = "buttons",
 }: Props) {
   const { atlas, failed, setFailed } = useAtlas();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -167,55 +170,68 @@ export function RoomMap({
 
   const width = list.bounds.w * effective;
   const height = list.bounds.h * effective;
+  const stepper = zoomControl === "stepper";
+  const scroll = (
+    <div
+      role="region"
+      tabIndex={0}
+      aria-label={roomlayoutCopy.regionLabel}
+      className={`${fill ? "max-h-[70vh] lg:max-h-none lg:min-h-0 lg:flex-1" : "max-h-[70vh]"}${stepper ? " isolate" : ""} overflow-auto overscroll-contain rounded-md border border-divider`}
+    >
+      <div ref={stageRef} className="relative" style={{ width, height }}>
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className="block"
+          style={{ width, height, imageRendering: "pixelated" }}
+        />
+        {(walks.length > 0 || idle.length > 0) && (
+          <WalkLayer
+            atlas={atlas}
+            walks={walks}
+            idle={idle}
+            bounds={list.bounds}
+            zoom={effective}
+            onDone={finish}
+            onIdleFail={() => setIdleFailed(true)}
+          />
+        )}
+        <SeatOverlay
+          list={list}
+          views={seatViews}
+          zoom={effective}
+          onSelect={onSelect}
+          {...(presenceView
+            ? {
+                tags: "always" as const,
+                presence,
+                openTags: presenceView.openTags,
+                onOpenTag: presenceView.onOpenTag,
+                openTagsBusy: presenceView.busy,
+              }
+            : {})}
+        />
+      </div>
+    </div>
+  );
   return (
     <div className={fill ? "flex flex-col gap-2 lg:min-h-0 lg:flex-1" : "space-y-2"}>
-      {onZoom && <ZoomControl zoom={effective} onZoom={onZoom} allowed={allowed} />}
+      {onZoom && !stepper && <ZoomControl zoom={effective} onZoom={onZoom} allowed={allowed} />}
       {allowed.length < ZOOM_LEVELS.length && (
         <p role="status" className="text-label font-normal text-text-secondary">
           {roomlayoutCopy.zoomLimited}
         </p>
       )}
-      <div
-        role="region"
-        tabIndex={0}
-        aria-label={roomlayoutCopy.regionLabel}
-        className={`${fill ? "max-h-[70vh] lg:max-h-none lg:min-h-0 lg:flex-1" : "max-h-[70vh]"} overflow-auto overscroll-contain rounded-md border border-divider`}
-      >
-        <div ref={stageRef} className="relative" style={{ width, height }}>
-          <canvas
-            ref={canvasRef}
-            aria-hidden="true"
-            className="block"
-            style={{ width, height, imageRendering: "pixelated" }}
-          />
-          {(walks.length > 0 || idle.length > 0) && (
-            <WalkLayer
-              atlas={atlas}
-              walks={walks}
-              idle={idle}
-              bounds={list.bounds}
-              zoom={effective}
-              onDone={finish}
-              onIdleFail={() => setIdleFailed(true)}
-            />
-          )}
-          <SeatOverlay
-            list={list}
-            views={seatViews}
-            zoom={effective}
-            onSelect={onSelect}
-            {...(presenceView
-              ? {
-                  tags: "always" as const,
-                  presence,
-                  openTags: presenceView.openTags,
-                  onOpenTag: presenceView.onOpenTag,
-                  openTagsBusy: presenceView.busy,
-                }
-              : {})}
-          />
+      {onZoom && stepper ? (
+        <div className={`relative${fill ? " flex min-h-0 flex-col lg:flex-1" : ""}`}>
+          {scroll}
+          <div className="absolute bottom-3 left-3 z-10">
+            <ZoomStepper zoom={effective} onZoom={onZoom} allowed={allowed} />
+          </div>
         </div>
-      </div>
+      ) : (
+        scroll
+      )}
     </div>
   );
 }

@@ -14,9 +14,9 @@ import { resolveLook, type PixelLook } from "./pixel-look";
 import type { SpriteManifest } from "./types";
 import { findPath, pathFromDoor, type Tile, type WalkGrid } from "./walk-path";
 
-/** Walk and fade timing (PRE-07): 250 ms per tile, a whole walk capped at 3 s, at most 8 walkers at once. */
-export const STEP_MS = 250;
-export const MAX_WALK_MS = 3000;
+/** Walk and fade timing (PRE-07): 357 ms per tile (0.7x speed, Ming 2026-11-30), a whole walk capped at 4.3 s, at most 8 walkers at once. */
+export const STEP_MS = 357;
+export const MAX_WALK_MS = 4300;
 export const FADE_MS = 250;
 export const MAX_WALKERS = 8;
 

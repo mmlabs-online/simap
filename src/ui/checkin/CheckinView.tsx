@@ -9,14 +9,17 @@ export type CheckinViewState =
   | { kind: "loading" }
   | { kind: "error"; code: string; onRetry: () => void }
   | { kind: "noSeat" }
-  | { kind: "room"; roomHeading: string; map: ReactNode };
+  | { kind: "room"; map: ReactNode };
 
-/** The slot for the floating Check in / Check out button (filled by `CheckinButton`, SIM-059). */
+/** What the check-in map section gets: opens at 1x, the stepper over the corner, no heading row (SIM-072). */
+export const CHECKIN_MAP = { defaultZoom: 1, zoomControl: "stepper", bare: true } as const;
+
+/** The slot for the Check in / Check out button (SIM-059): floating below lg, bottom of the sidebar from lg. */
 export function CheckinButtonSlot({ children }: { children?: ReactNode }) {
   return (
     <div
       data-slot="checkin-button"
-      className="pointer-events-none fixed right-4 z-20 bottom-[calc(--spacing(20)+env(safe-area-inset-bottom))] lg:bottom-6"
+      className="pointer-events-none fixed right-4 z-20 bottom-[calc(--spacing(20)+env(safe-area-inset-bottom))] lg:pointer-events-auto lg:static lg:z-auto lg:col-start-1 lg:row-start-3"
     >
       {children}
     </div>
@@ -68,33 +71,33 @@ export function CheckinView({
       </Card>
     );
   } else {
-    body = (
-      <>
-        <h2 className="text-subtitle text-text-primary">{state.roomHeading}</h2>
-        {/* From lg the page fits the viewport: this row takes the rest and the map scrolls inside. */}
-        <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_--spacing(75)] lg:grid-rows-[minmax(0,1fr)]">
-          <div className="min-w-0 lg:min-h-0">{state.map}</div>
-          <section aria-labelledby={headingId} className="lg:min-h-0 lg:overflow-auto">
-            <Card className="p-4">
-              <h2 id={headingId} className="text-subtitle text-text-primary">
-                {checkinCopy.whosHereTitle}
-              </h2>
-              {whosHere ?? (
-                <p className="mt-2 text-label font-normal text-text-secondary">
-                  {checkinCopy.whosHerePlaceholder}
-                </p>
-              )}
-            </Card>
-          </section>
-        </div>
-      </>
-    );
+    body = state.map;
   }
+  const room = state.kind === "room";
   return (
-    <div className="page-content max-w-none! flex flex-col gap-4 lg:h-full">
-      <h1 className="text-display text-text-primary">{checkinCopy.title}</h1>
-      <div className="flex items-center gap-2">{switcher}</div>
-      {body}
+    <div className="page-content max-w-none! grid grid-cols-[minmax(0,1fr)] content-start gap-4 lg:h-full lg:min-h-0 lg:grid-cols-[--spacing(75)_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:content-stretch">
+      <h1 className="sr-only">{checkinCopy.title}</h1>
+      <div className="min-w-0 lg:col-start-1 lg:row-start-1">{switcher}</div>
+      <div className="flex min-w-0 flex-col lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:min-h-0">
+        {body}
+      </div>
+      {room && (
+        <section
+          aria-labelledby={headingId}
+          className="min-w-0 lg:col-start-1 lg:row-start-2 lg:min-h-0 lg:overflow-auto"
+        >
+          <Card className="p-4">
+            <h2 id={headingId} className="text-subtitle text-text-primary">
+              {checkinCopy.whosHereTitle}
+            </h2>
+            {whosHere ?? (
+              <p className="mt-2 text-label font-normal text-text-secondary">
+                {checkinCopy.whosHerePlaceholder}
+              </p>
+            )}
+          </Card>
+        </section>
+      )}
       <CheckinButtonSlot>{button}</CheckinButtonSlot>
     </div>
   );

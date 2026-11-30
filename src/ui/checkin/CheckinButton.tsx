@@ -20,7 +20,7 @@ export function CheckinButton({ action, busy, errorCode, onPress }: CheckinButto
         ? checkinPopupCopy.button.retry
         : checkinPopupCopy.button.checkIn;
   return (
-    <span className="pointer-events-auto flex flex-col items-end gap-2">
+    <span className="pointer-events-auto flex flex-col items-end gap-2 lg:items-stretch">
       {errorCode !== null && (
         <span role="alert" className="text-label font-semibold text-danger">
           {apiErrorMessage(errorCode)}

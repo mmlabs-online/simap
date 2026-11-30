@@ -20,3 +20,13 @@ export function clampZoom(requested: number, allowed: readonly Zoom[]): Zoom | n
   const below = allowed.filter((z) => z <= requested);
   return below.length > 0 ? below[below.length - 1] : allowed[0];
 }
+
+/** The next lower (-1) or higher (1) allowed level than `zoom`, or null at the end or when none is allowed. */
+export function stepZoom(zoom: Zoom, allowed: readonly Zoom[], dir: -1 | 1): Zoom | null {
+  const sorted = [...allowed].sort((a, b) => a - b);
+  if (dir === -1) {
+    const lower = sorted.filter((z) => z < zoom);
+    return lower.length > 0 ? lower[lower.length - 1] : null;
+  }
+  return sorted.find((z) => z > zoom) ?? null;
+}

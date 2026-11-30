@@ -1,45 +1,134 @@
 "use client";
 
+import { useId, useState } from "react";
+import { filterRooms, pickerKey } from "@/lib/room-switcher";
 import type { RoomDto } from "@/lib/rooms/types";
-import { Button } from "./Button";
 import { shellCopy } from "./copy/shell";
 
-const SELECT_ID = "room-switcher-select";
+const copy = shellCopy.roomSwitcher;
 
-/** Presentational: label, native select and Go. Changing the select never navigates. Used on check-in only. */
-export function RoomSwitcherView({
+/** The open list of the picker: one option per room, the active one selected, or the no-match row. */
+export function RoomPickerOptions({
   rooms,
-  selected,
-  onSelect,
-  onGo,
+  active,
+  listId,
+  current,
+  onPick,
 }: {
   rooms: RoomDto[];
-  selected: string;
-  onSelect: (code: string) => void;
-  onGo: () => void;
+  active: number;
+  listId: string;
+  current?: string | null;
+  onPick?: (code: string) => void;
 }) {
-  const copy = shellCopy.roomSwitcher;
   return (
-    <>
-      <label htmlFor={SELECT_ID} className="sr-only">
+    <ul
+      id={listId}
+      role="listbox"
+      aria-label={copy.label}
+      className="absolute inset-x-0 top-full mt-1 max-h-72 overflow-auto rounded-lg border border-border bg-surface shadow-card"
+    >
+      {rooms.length === 0 && (
+        <li
+          role="presentation"
+          className="flex min-h-control items-center px-3 text-label text-text-secondary"
+        >
+          {copy.noMatch}
+        </li>
+      )}
+      {rooms.map((r, i) => (
+        <li
+          key={r.id}
+          id={`${listId}-${i}`}
+          role="option"
+          aria-selected={i === active}
+          aria-current={r.code === current ? "true" : undefined}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => onPick?.(r.code)}
+          className={`flex min-h-control cursor-pointer items-center px-3 text-label text-text-primary${i === active ? " bg-canvas" : ""}${r.code === current ? " font-semibold" : ""}`}
+        >
+          {copy.option(r.code, r.name)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Presentational: a searchable room picker (ARIA combobox). Picking a room calls `onPick`; no Go button. */
+export function RoomSwitcherView({
+  rooms,
+  current,
+  onPick,
+}: {
+  rooms: RoomDto[];
+  /** The code of the shown room, or null. */
+  current: string | null;
+  onPick: (code: string) => void;
+}) {
+  const id = useId();
+  const listId = `${id}-list`;
+  const [query, setQuery] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+
+  const currentRoom = rooms.find((r) => r.code === current);
+  const shown = filterRooms(rooms, query ?? "");
+  const close = () => {
+    setOpen(false);
+    setActive(-1);
+    setQuery(null);
+  };
+  const pick = (code: string) => {
+    close();
+    onPick(code);
+  };
+
+  return (
+    <div className="relative z-40 w-full min-w-0">
+      <label htmlFor={id} className="sr-only">
         {copy.label}
       </label>
-      <select
-        id={SELECT_ID}
-        value={selected}
-        onChange={(e) => onSelect(e.target.value)}
-        className="min-w-0 flex-1 md:max-w-xs min-h-control rounded-lg border border-border-strong bg-surface px-3 text-label text-text-primary cursor-pointer transition-[color,background-color,border-color,box-shadow,transform] duration-(--duration-ui) ease-out"
-      >
-        <option value="">{copy.placeholder}</option>
-        {rooms.map((r) => (
-          <option key={r.id} value={r.code}>
-            {r.code} - {r.name}
-          </option>
-        ))}
-      </select>
-      <Button type="button" size="sm" onClick={onGo}>
-        {copy.go}
-      </Button>
-    </>
+      <input
+        id={id}
+        type="text"
+        role="combobox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-activedescendant={open && active >= 0 ? `${listId}-${active}` : undefined}
+        autoComplete="off"
+        disabled={rooms.length === 0}
+        placeholder={copy.placeholder}
+        value={query ?? (currentRoom ? copy.option(currentRoom.code, currentRoom.name) : "")}
+        onFocus={() => setOpen(true)}
+        onClick={() => setOpen(true)}
+        onBlur={close}
+        onChange={(e) => {
+          const next = e.target.value;
+          setQuery(next);
+          setOpen(true);
+          setActive(filterRooms(rooms, next).length > 0 ? 0 : -1);
+        }}
+        onKeyDown={(e) => {
+          const step = pickerKey(e.key, { open, active }, shown.length);
+          if (!step) return;
+          if (e.key !== "Tab") e.preventDefault();
+          setOpen(step.open);
+          setActive(step.active);
+          if (step.reset) setQuery(null);
+          if (step.pick !== undefined) pick(shown[step.pick].code);
+        }}
+        className="min-h-control w-full min-w-0 rounded-lg border border-border-strong bg-surface px-3 text-label text-text-primary transition-[color,background-color,border-color,box-shadow,transform] duration-(--duration-ui) ease-out"
+      />
+      {open && (
+        <RoomPickerOptions
+          rooms={shown}
+          active={active}
+          listId={listId}
+          current={current}
+          onPick={pick}
+        />
+      )}
+    </div>
   );
 }

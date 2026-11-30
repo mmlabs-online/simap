@@ -182,7 +182,7 @@ describe("AppShellView", () => {
     expect(html.slice(html.indexOf("</header>"), html.indexOf("<main"))).not.toContain("<select");
   });
 
-  it("manager has /checkin with label Check in; user's first link is / labelled Check in and has /dashboard", () => {
+  it("every tier labels the check-in entry Home; user first link is /, manager and admin have /checkin", () => {
     const manager = render("manager");
     expect(hrefs(manager)).toContain("/checkin");
     expect(manager).toContain(`>${shellCopy.nav.checkin}<`);
@@ -190,7 +190,11 @@ describe("AppShellView", () => {
     expect(hrefs(user)[0]).toBe("/");
     expect(hrefs(user)).toContain("/dashboard");
     expect(hrefs(user)).not.toContain("/checkin");
-    expect(/<a [^>]*href="\/"[^>]*>[\s\S]*?Check in/.test(user)).toBe(true);
+    expect(/<a [^>]*href="\/"[^>]*>[\s\S]*?Home/.test(user)).toBe(true);
+    expect(shellCopy.nav.checkin).toBe("Home");
+    const admin = render("admin");
+    expect(hrefs(admin)).toContain("/checkin");
+    expect(admin).toContain(`>${shellCopy.nav.checkin}<`);
   });
 
   it("user has no approvals link; manager has it; no tier has a groups link (D65)", () => {

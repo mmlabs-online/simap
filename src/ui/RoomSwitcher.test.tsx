@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { RoomDto } from "@/lib/rooms/types";
 import { shellCopy } from "./copy/shell";
-import { RoomSwitcherView } from "./RoomSwitcher";
+import { RoomPickerOptions, RoomSwitcherView } from "./RoomSwitcher";
 
 const room = (code: string, name: string): RoomDto => ({
   id: code,
@@ -13,57 +13,67 @@ const room = (code: string, name: string): RoomDto => ({
   seatCount: 0,
   occupiedCount: 0,
 });
+const rooms = [room("C302", "Phòng <họp>"), room("A1", "Lab")];
 
-const render = (selected: string) =>
-  renderToStaticMarkup(
-    <RoomSwitcherView
-      rooms={[room("C302", "Phòng <họp>"), room("A1", "Lab")]}
-      selected={selected}
-      onSelect={() => {}}
-      onGo={() => {}}
-    />,
-  );
+const render = (current: string | null) =>
+  renderToStaticMarkup(<RoomSwitcherView rooms={rooms} current={current} onPick={() => {}} />);
 
 describe("RoomSwitcherView", () => {
-  it("has the placeholder plus one option per room, current selected", () => {
+  it("combobox markup: role, aria-expanded false, autocomplete list, controls the listbox", () => {
     const html = render("A1");
-    expect(html.match(/<option/g)).toHaveLength(3);
-    expect(html).toContain(shellCopy.roomSwitcher.placeholder);
-    expect(html).toMatch(/<option value="A1" selected="">/);
-    expect(html).not.toMatch(/<option value="C302" selected/);
+    expect(html).toContain('role="combobox"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('aria-autocomplete="list"');
+    const controls = /aria-controls="([^"]+)"/.exec(html)?.[1];
+    expect(controls).toBeDefined();
+    expect(html).not.toContain("<ul");
   });
-  it("escapes room names", () => {
-    const html = render("");
-    expect(html).toContain("Phòng &lt;họp&gt;");
-    expect(html).not.toContain("<họp>");
-  });
-  it("labels the select, visually hidden", () => {
-    const html = render("");
-    expect(html).toMatch(
-      new RegExp(`<label for="([^"]+)" class="sr-only">${shellCopy.roomSwitcher.label}</label>`),
+  it("has an sr-only label for the input", () => {
+    const html = render("A1");
+    const id = /<input id="([^"]+)"/.exec(html)?.[1];
+    expect(html).toContain(
+      `<label for="${id}" class="sr-only">${shellCopy.roomSwitcher.label}</label>`,
     );
-    const id = /<label for="([^"]+)"/.exec(html)?.[1];
-    expect(html).toContain(`<select id="${id}"`);
   });
-  it("Go is a plain button that is never disabled", () => {
-    const html = render("");
-    const btn = /<button[^>]*>/.exec(html)?.[0] ?? "";
-    expect(btn).toContain('type="button"');
-    expect(btn).not.toMatch(/ disabled[ =>]/);
+  it("closed value is CODE - Name of the current room, escaped; placeholder when null or not listed", () => {
+    expect(render("C302")).toContain('value="C302 - Phòng &lt;họp&gt;"');
+    for (const c of [null, "ZZ"]) {
+      const html = render(c);
+      expect(html).toContain('value=""');
+      expect(html).toContain(`placeholder="${shellCopy.roomSwitcher.placeholder}"`);
+    }
   });
-  it("select uses the control scale", () => {
-    const tag = /<select [^>]*>/.exec(render(""))![0];
+  it("has no select and no Go button", () => {
+    const html = render("A1");
+    expect(html).not.toContain("<select");
+    expect(html).not.toContain("<button");
+  });
+  it("control scale: min-h-control rounded-lg border-border-strong bg-surface text-label w-full", () => {
+    const html = render(null);
     for (const c of [
       "min-h-control",
       "rounded-lg",
       "border-border-strong",
       "bg-surface",
       "text-label",
-      "text-text-primary",
-      "md:max-w-xs",
+      "w-full",
     ]) {
-      expect(tag, c).toContain(c);
+      expect(html).toContain(c);
     }
-    expect(tag).not.toMatch(/\bh-10\b|rounded-md3|lg:/);
+  });
+});
+
+describe("RoomPickerOptions", () => {
+  it("one option per room; the active one is aria-selected and has an id", () => {
+    const html = renderToStaticMarkup(<RoomPickerOptions rooms={rooms} active={1} listId="L" />);
+    expect(html.match(/role="option"/g)).toHaveLength(2);
+    expect(html).toContain('id="L-0"');
+    expect(html).toMatch(/id="L-1"[^>]*aria-selected="true"/);
+    expect(html).toMatch(/id="L-0"[^>]*aria-selected="false"/);
+  });
+  it("an empty list shows the no-match row, no options", () => {
+    const html = renderToStaticMarkup(<RoomPickerOptions rooms={[]} active={-1} listId="L" />);
+    expect(html).toContain(shellCopy.roomSwitcher.noMatch);
+    expect(html).not.toContain('role="option"');
   });
 });
