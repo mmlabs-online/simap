@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-11-30 |
-| Claimed by | claude@2026-11-30T06:32Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/178 |
 
 ## Goal
 Let a member move the view of a zoomed room map by grabbing it with the mouse and dragging, instead of only the
@@ -62,3 +62,9 @@ scroll bars and the wheel, on the check-in map, the room detail map and the layo
 - 2026-11-30 Ming (batch 2026-11-30-4): "duyệt, theo mặc định, cho merge SIM-077" — Plan approved (2026-11-30, batch 2026-11-30-4). Merge approved (2026-11-30, batch 2026-11-30-4). Questions 1–2: defaults (Space + drag and middle-button drag; no DOM test library, Playwright check at review).
 
 ## Handoff
+
+### 2026-11-30 — claude — DONE
+- Agent calls: 5, tokens ~269k total (planner×1 sonnet 35k, implementer×2 69k+35k, reviewer×2 78k+52k)
+- Done: fast-lane plan (batch 2026-11-30-4, plan + merge approved), attempt 1 REWORK (lost press when released outside the frame), attempt 2 PASS; PR #178.
+- In progress / next: CI, then squash-merge under the merge rule; then plan SIM-078.
+- Gotchas: review harness in the session scratchpad `rev77/`.
