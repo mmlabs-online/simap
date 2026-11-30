@@ -70,6 +70,7 @@ type MemberRow = {
   email: string | null;
   employee_code: string | null;
   status: MemberStatus;
+  left_org_at: Date | null;
   sort_key: string;
   group_id: string | null;
   group_name: string | null;
@@ -99,6 +100,7 @@ const toDto = (r: MemberRow): MemberDto => ({
       ? null
       : { id: r.group_id, name: r.group_name as string, color: r.group_color as string },
   status: r.status,
+  leftOrgAt: r.left_org_at ? r.left_org_at.toISOString() : null,
   hasPhoto: r.has_photo,
   photoVersion: r.photo_version,
   seatCount: r.seat_count,
@@ -119,7 +121,7 @@ const toDto = (r: MemberRow): MemberDto => ({
  * `visible` is a SQL boolean for the device count and refs (a User sees only their own, D69); null = always.
  */
 const memberSelect = (refCap: number, visible: string | null) => `select m.id, m.display_name,
-    ${visible ? `case when ${visible} then m.email end` : "m.email"} as email, m.employee_code, m.status,
+    ${visible ? `case when ${visible} then m.email end` : "m.email"} as email, m.employee_code, m.status, m.left_org_at,
     lower(m.display_name) as sort_key, g.id as group_id, g.name as group_name, g.color as group_color,
     m.photo_drive_file_id is not null as has_photo, m.photo_version,
     (select count(*)::int from seats s where s.org_id = $1 and s.occupant_id = m.id) as seat_count,

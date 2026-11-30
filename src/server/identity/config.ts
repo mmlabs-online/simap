@@ -47,3 +47,18 @@ export function loadSuperAdminRole(env: Record<string, string | undefined>): str
   }
   return raw;
 }
+
+const ORG_MEMBERS_CREDENTIAL_RE = /^mmak_[0-9a-f]{16}_[A-Za-z0-9_-]{43}$/;
+
+/**
+ * MMLABS_ORG_MEMBERS_CREDENTIAL (SIM-020): the app key for the Identity members read, `mmak_<key_id>_<secret>`;
+ * unset or empty = member sync off. Server only; this is the only place the variable is read. Messages never carry the value.
+ */
+export function loadOrgMembersCredential(env: Record<string, string | undefined>): string | null {
+  const raw = env.MMLABS_ORG_MEMBERS_CREDENTIAL;
+  if (raw === undefined || raw === "") return null;
+  if (!ORG_MEMBERS_CREDENTIAL_RE.test(raw)) {
+    throw new IdentityConfigError("MMLABS_ORG_MEMBERS_CREDENTIAL is invalid");
+  }
+  return raw;
+}

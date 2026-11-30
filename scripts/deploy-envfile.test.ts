@@ -52,6 +52,9 @@ const DRIVE = {
 const DRIVE_NAMES = Object.keys(DRIVE) as (keyof typeof DRIVE)[];
 const DRIVE_LINES = DRIVE_NAMES.map((n) => `${n}=${DRIVE[n]}\n`).join("");
 
+const MEMBERS = `mmak_0123456789abcdef_${"F".repeat(43)}`;
+const MEMBERS_LINE = `MMLABS_ORG_MEMBERS_CREDENTIAL=${MEMBERS}\n`;
+
 const dirs: string[] = [];
 afterEach(() => {
   for (const x of dirs.splice(0)) fs.rmSync(x, { recursive: true, force: true });
@@ -176,6 +179,45 @@ d("envfile step (real run block)", () => {
     }
   });
 
+  it("org members secret unset or empty: no MMLABS_ORG_MEMBERS_CREDENTIAL line", () => {
+    const t = setup();
+    expect(t.exec(undefined, { MMLABS_ORG_MEMBERS_CREDENTIAL: "" }).status).toBe(0);
+    expect(fs.readFileSync(t.envFile, "utf8")).toBe(DB_LINE);
+  });
+
+  it("org members secret set and valid: line written after the Drive lines, mode 600, value never printed", () => {
+    const t = setup();
+    const r = t.exec(undefined, { ...DRIVE, MMLABS_ORG_MEMBERS_CREDENTIAL: MEMBERS });
+    expect(r.status).toBe(0);
+    expect(fs.readFileSync(t.envFile, "utf8")).toBe(DB_LINE + DRIVE_LINES + MEMBERS_LINE);
+    expect(fs.statSync(t.envFile).mode & 0o777).toBe(0o600);
+    expect(r.stdout + r.stderr).not.toContain(MEMBERS);
+    const alone = setup();
+    expect(alone.exec(undefined, { MMLABS_ORG_MEMBERS_CREDENTIAL: MEMBERS }).status).toBe(0);
+    expect(fs.readFileSync(alone.envFile, "utf8")).toBe(DB_LINE + MEMBERS_LINE);
+  });
+
+  it("org members secret malformed: exit 1, names only SIMAP_MMLABS_ORG_MEMBERS_CREDENTIAL, old file unchanged", () => {
+    for (const value of [
+      MEMBERS.slice(0, -1),
+      `${MEMBERS}A`,
+      MEMBERS.replace("mmak_", "mmax_"),
+      `${MEMBERS.slice(0, -1)}+`,
+      "0123456789abcdef",
+    ]) {
+      const t = setup();
+      t.seed("OLD=1\n");
+      const r = t.exec(undefined, { ...DRIVE, MMLABS_ORG_MEMBERS_CREDENTIAL: value });
+      const out = r.stdout + r.stderr;
+      expect(r.status).toBe(1);
+      expect(out).toContain("SIMAP_MMLABS_ORG_MEMBERS_CREDENTIAL");
+      expect(out).not.toContain(value);
+      for (const n of DRIVE_NAMES) expect(out).not.toContain(`SIMAP_${n}`);
+      expect(fs.readFileSync(t.envFile, "utf8")).toBe("OLD=1\n");
+      expect(t.dirFiles()).toEqual(["simap.env"]);
+    }
+  });
+
   it("changing one Drive value after a run gives changed=true", () => {
     const t = setup();
     expect(t.exec(undefined, DRIVE).output).toContain("changed=true");
@@ -208,7 +250,7 @@ d("envfile step (real run block)", () => {
 });
 
 describe("deploy-simap.yml static checks", () => {
-  it("job deploy runs only on main, has no environment key; the only secrets are the four SIMAP_* in the envfile env block", () => {
+  it("job deploy runs only on main, has no environment key; the only secrets are the five SIMAP_* in the envfile env block", () => {
     expect(yml).toMatch(/^ {2}deploy:\n {4}if: github\.ref == 'refs\/heads\/main'\n {4}runs-on:/m);
     expect(yml).not.toMatch(/^\s*environment:/m);
     const used = [...yml.matchAll(/\$\{\{\s*secrets\.([A-Za-z0-9_]+)\s*\}\}/g)].map((m) => m[1]);
@@ -217,12 +259,16 @@ describe("deploy-simap.yml static checks", () => {
       "SIMAP_GOOGLE_CLIENT_ID",
       "SIMAP_GOOGLE_CLIENT_SECRET",
       "SIMAP_GOOGLE_REFRESH_TOKEN",
+      "SIMAP_MMLABS_ORG_MEMBERS_CREDENTIAL",
     ]);
     const s = stepLines("envfile");
     const runAt = s.findIndex((l) => l === "        run: |");
     const envPart = s.slice(0, runAt).join("\n");
     for (const n of DRIVE_NAMES)
       expect(envPart).toContain(`          ${n}: \${{ secrets.SIMAP_${n} }}`);
+    expect(envPart).toContain(
+      "          MMLABS_ORG_MEMBERS_CREDENTIAL: ${{ secrets.SIMAP_MMLABS_ORG_MEMBERS_CREDENTIAL }}",
+    );
   });
   it("no run block contains ${{", () => {
     for (const name of [

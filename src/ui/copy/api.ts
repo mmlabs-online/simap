@@ -77,6 +77,11 @@ export const apiCopy = {
     no_seat_in_room: "You have no seat in this room.",
     already_checked_in: "You are already checked in to another room. Check out first.",
     not_checked_in: "You are not checked in.",
+    sync_disabled: "Member sync is not set up for this deployment.",
+    sync_in_progress: "A member sync is already running. Try again in a minute.",
+    identity_unavailable: "Could not read the member list from Identity. Try again later.",
+    identity_org_unavailable: "Identity does not list this organization for simap yet.",
+    rate_limited: "Identity is rate limiting requests. Try again in a minute.",
   } satisfies Record<ApiErrorCode, string>,
 } as const;
 

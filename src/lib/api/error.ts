@@ -67,6 +67,11 @@ export const API_ERROR_CODES = [
   "no_seat_in_room",
   "already_checked_in",
   "not_checked_in",
+  "sync_disabled",
+  "sync_in_progress",
+  "identity_unavailable",
+  "identity_org_unavailable",
+  "rate_limited",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
