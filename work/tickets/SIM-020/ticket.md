@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P3 |
 | Size | M |
 | Areas | api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | M-42, M-43, M-98, M-99 |
 | Attempts | 0 |
 | Created | 2026-11-20 |
-| Claimed by | claude@2026-11-30T08:34Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -66,4 +66,12 @@ spec MEM-01; D16 (b), D34.
   the host env file as `MMLABS_ORG_MEMBERS_CREDENTIAL` (like the `SIMAP_GOOGLE_*` secrets), name it in
   `.env.example` and add it to `docs/go-live.md` step 5. Then rerun deploy-simap (workflow_dispatch) after release.
 
+Waiting for Ming: plan approval (High tier) — M-102
+
 ## Handoff
+
+### 2026-11-30 — claude — BLOCKED
+- Agent calls: 2, tokens ~181k total (api-platform-engineer×1 default 57k, planner×1 default 123k)
+- Done: consult (api) saved; plan.md READY. Split: SIM-020 = members sync (migration `20261130120000_member_sync.sql`, credential loader, Identity reader, pure diff, `/api/members/sync`, Members page Sync button, deploy draft wiring); SIM-020.1 = remove from org (outlined in plan.md, ticket to create after approval).
+- In progress / next: Ming approves the plan and assumptions A1–A8 (M-102), then `/run SIM-020` resumes at IMPLEMENT.
+- Gotchas: High paths (migration, `src/server/identity/**`, `.env.example`, `deploy/deployment-repo/**`); no CSP/proxy change; ~550 production lines, top of one cycle.
