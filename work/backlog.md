@@ -116,7 +116,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-038 | Sync the deploy-simap draft with the deployment repo (Drive secrets) | MERGED | P2 | XS | security | — | plan-approval | 0 | 2026-11-25 |
 | SIM-021 | Go-live checklist and first production deploy | MERGED | P1 | S | architecture, security | SIM-004, SIM-009, SIM-015.2, SIM-016, SIM-017, SIM-018, SIM-019.2, SIM-027 | plan-approval | 2 | 2026-11-26 |
 | SIM-021.1 | Record the production flow run and file bugs | MERGED | P1 | XS | architecture | SIM-021 | none | 0 | 2026-11-26 |
-| SIM-020 | Sync members from Identity and remove from org | DONE | P3 | M | api, security | SIM-011 | plan-approval | 0 | 2026-11-20 |
+| SIM-020 | Sync members from Identity and remove from org | MERGED | P3 | M | api, security | SIM-011 | plan-approval | 0 | 2026-12-01 |
 | SIM-020.1 | Remove a member from the org (Admin) with the D34 release | BACKLOG | P3 | M | api, security, ui | SIM-020 | plan-approval | 0 | 2026-11-30 |
 | BUG-003 | devices.db test violates device_handoffs_decided_check (return flags test) | MERGED | P1 | XS | db | — | none | 0 | 2026-11-26 |
 | BUG-004 | manage.db deactivate test expects the old audit meta (no cancelledHandoffs) | MERGED | P1 | XS | db | — | none | 0 | 2026-11-26 |
@@ -167,7 +167,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-076 | Ctrl + mouse wheel (and trackpad pinch) zooms the room maps | MERGED | P2 | S | ui, ux | SIM-072, SIM-073, SIM-075 | none | 0 | 2026-11-30 |
 | SIM-077 | Drag with the mouse to pan the room maps | MERGED | P2 | S | ui, ux | SIM-076 | none | 1 | 2026-11-30 |
 | SIM-078 | Zoom the room maps in 0.1 steps instead of fixed 1x–4x levels | MERGED | P2 | M | ui, ux, architecture | SIM-077 | none | 0 | 2026-11-30 |
-| SIM-080 | Check-in map opens at per-map fit-to-screen zoom (D91) | DONE | P2 | M | ui, ux | SIM-078 | none | 0 | 2026-12-01 |
+| SIM-080 | Check-in map opens at per-map fit-to-screen zoom (D91) | MERGED | P2 | M | ui, ux | SIM-078 | none | 0 | 2026-12-01 |
 | SIM-081 | Room chat DB and API (messages, read state, rate limit, retention) | BACKLOG | P2 | L | db, api, security | — | plan-approval | 0 | 2026-12-01 |
 | SIM-082 | Room chat panel on the check-in view | BACKLOG | P2 | M | ui, ux | SIM-081 | none | 0 | 2026-12-01 |
 | SIM-083 | Chat speech bubbles on the room map | BACKLOG | P3 | S | ui, ux | SIM-082 | none | 0 | 2026-12-01 |

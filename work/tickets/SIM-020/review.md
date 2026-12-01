@@ -4,7 +4,7 @@
 Verdict: PASS
 
 Scope judged: slice 1 of `plan.md` (members sync, plan ACs 1-11 = ticket AC1 and AC3). Ticket AC2 (remove from org)
-is SIM-020.1 by the approved split (M-102) and is not judged here.
+is SIM-020.1 by the approved split (M-103) and is not judged here.
 
 ### Checks (run by reviewer)
 - `pnpm format:check` — exit 0, "Finished in 97ms on 1117 files".
@@ -47,7 +47,7 @@ No violations found.
 - R3: env name in `.env.example` with no value; read only in `config.ts`; errors carry no value.
 - R6: `org_member_sync.org_id` is the key; every statement in `sync.ts` is `orgQuery`-scoped by `ctx.scope`; `orgId` never taken from the request.
 - R7: the route returns only 400/409/429/502/503 itself; 401/403 come only from `withAuth`; upstream 401/403/404 are mapped to 502/409.
-- R4: every changed file is in the plan table, except `src/ui/members/member-form.test.ts` (justified in impl-log: fixture needs `leftOrgAt` to typecheck) and workflow bookkeeping (`work/ming-todo.md` M-102, ticket/plan/consult files).
+- R4: every changed file is in the plan table, except `src/ui/members/member-form.test.ts` (justified in impl-log: fixture needs `leftOrgAt` to typecheck) and workflow bookkeeping (`work/ming-todo.md` M-103, ticket/plan/consult files).
 - R5: checks green; new logic has unit, route and DB tests.
 
 ### Blockers from review agents
