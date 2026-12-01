@@ -1,8 +1,8 @@
-# SIM-082: Room chat panel on the check-in view
+# SIM-082: Room chat panel on the check-in view (tabs, list, polling, unread)
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
