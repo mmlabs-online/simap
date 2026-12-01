@@ -48,3 +48,42 @@ None
 
 ### Follow-ups (out of scope)
 - `ThemeToggle.tsx:19` has the same unguarded `writeStoredTheme(localStorage, …)` pattern (pre-existing). Under blocked storage the theme toggle would also throw and stop updating its state. Fix it with the same helper approach in a separate ticket or /solo.
+
+## Attempt 2 — 2026-12-01
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check` — pass
+- `pnpm typecheck && pnpm check:layers` — pass ("check-layers: 1162 files, no violations")
+- `pnpm test` — pass (451 files passed / 1 skipped; 4471 tests passed / 7 skipped), matches impl-log attempt 2 (+3 tests)
+- `pnpm build` — pass. In the compiled CSS, `md:rail:short:overflow-y-auto` is inside the `@media (min-width:800px)` wrapper as
+  `@media (max-height:720px){ html[data-nav=collapsed] .x }` and `@media (max-width:1279px){ @media (max-height:720px){ html:not([data-nav]) .x } }`.
+  It comes after `md:rail:overflow-visible` with the same specificity, so it wins on short viewports.
+- `pnpm test:db` — not run (CI-only, no schema change)
+
+### Acceptance criteria
+- [x] 1. Toggle with accessible name and `aria-expanded`; mouse or keyboard switches — `AppShellView.test.tsx › renders a toggle with an accessible name and aria-expanded` (pass). The click path is now `applySidebarChoice` (`src/lib/sidebar.ts:40-51`), tested by `sidebar.test.ts › applySidebarChoice › sets data-nav and stores the choice` (pass). `SidebarToggle.tsx:34-38` calls it, then `setState(next)`. It is an `IconButton`, so the keyboard works.
+- [x] 2. Rail keeps icon, badge and indicator; the label is a tooltip and the accessible name — unchanged since attempt 1 (pass)
+- [x] 3. No stored choice: collapsed below 1280, expanded from 1280 — unchanged since attempt 1 (pass)
+- [x] 4. The choice is kept and wins on reload; storage failure falls back without errors — `sidebar.test.ts › applySidebarChoice › does not throw and still sets data-nav when the storage getter throws` and `› … when setItem throws` (pass). The `localStorage` global is now read inside the try (`() => localStorage` thunk), so `setState` always runs. Read/init-script cases are unchanged and pass.
+- [x] 5. No flash; mobile bar unchanged — unchanged since attempt 1. The new `short:` rule is under `md:` only.
+- [x] 6. Copy in `src/ui/copy/` and spec SHL-03 — unchanged since attempt 1
+
+Ming verification after merge (from plan): on a real 1024 px laptop and a wide monitor, check the default state, the toggle and a reload, plus one private window. Also check a short desktop viewport (about 720 px tall): the rail scrolls.
+
+### Issues
+None. Attempt 1 Issue 1 is fixed as instructed. Attempt 1 Issue 2 is fixed with a named `@custom-variant short` (`src/app/globals.css:34-35`), because the token guard refuses px in arbitrary brackets. The trade-off (tooltips can clip while the rail scrolls) is noted in impl-log.
+
+### Rules (CLAUDE.md)
+No violations found. R1: `applySidebarChoice` is pure lib, and `check:layers` is clean. R4: the rework touches only the files of the two issues (diff `d993d89..HEAD`). R5: the new logic has tests.
+
+### Blockers from review agents
+None
+
+### Nits (do not block)
+- 💭 The hydration flip of the toggle icon and label (attempt 1 nit) is still there.
+- 💭 `applySidebarChoice`'s outer try wraps `writeStoredSidebar`, which already catches internally. That is harmless, and it is needed for the getter.
+- 💭 The import list in `SidebarToggle.tsx` is no longer alphabetical (`applySidebarChoice` comes after `SIDEBAR_EXPAND_MIN_WIDTH`). oxfmt accepts it.
+
+### Follow-ups (out of scope)
+- `ThemeToggle.tsx:19` has the same unguarded `localStorage` access (carried over from attempt 1).
