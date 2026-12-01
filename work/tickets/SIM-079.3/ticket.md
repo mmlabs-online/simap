@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-11-30 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/195 |
 
 ## Goal
 Let a member add up to 5 images (screenshots taken with their own tools) to a problem report, so the team sees what
