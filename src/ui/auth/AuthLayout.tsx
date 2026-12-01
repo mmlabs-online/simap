@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Card } from "../Card";
 import { authCopy } from "../copy/auth";
-import { Icon } from "../Icon";
 import { SignInScene } from "./SignInScene";
 import { CardAvatar, SmallWorld } from "./SmallWorld";
 
@@ -47,10 +46,7 @@ export function AuthLayout({
   return (
     <div className="aw-stage flex min-h-dvh flex-col overflow-x-clip">
       <header className="aw-header">
-        <div className="aw-logo" aria-hidden="true">
-          <Icon name="grid_view" filled size={24} />
-        </div>
-        <span className="aw-wordmark">{authCopy.brand}</span>
+        <img className="aw-logo" src="/brand/simap-logo.svg" alt={authCopy.brand} />
         <span className="aw-divider" aria-hidden="true" />
         <p className="aw-tagline">{w.tagline}</p>
       </header>

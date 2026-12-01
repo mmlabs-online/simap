@@ -84,37 +84,26 @@ describe("AppShellView", () => {
     expect(plain).toContain("AN");
   });
 
-  it("report button: shown for every tier, in the header not the nav, absent when signed out, before the theme toggle", () => {
-    const label = `aria-label="${reportCopy.open}"`;
+  it("help button: every tier, outside header and nav, absent when signed out; no report button, version or Credits link in the header", () => {
+    const fab = `aria-label="${shellCopy.help.open}"`;
     for (const tier of ["user", "manager", "admin"] as const) {
-      const html = render(tier);
-      expect(html).toContain(label);
-      expect(/<nav[\s\S]*<\/nav>/.exec(html)?.[0]).not.toContain(label);
+      const html = render(tier, "/rooms");
+      expect(html).toContain('data-slot="help-fab"');
+      expect(html).toContain(fab);
+      expect(html).toContain('aria-expanded="false"');
       const header = /<header[\s\S]*<\/header>/.exec(html)?.[0] ?? "";
-      expect(header).toContain(label);
-      expect(header).toContain('<button type="button" aria-label="Report a problem"');
-      expect(header.indexOf(label)).toBeLessThan(
-        header.indexOf(shellCopy.actions.refreshPermissions),
-      );
+      const nav = /<nav[\s\S]*<\/nav>/.exec(html)?.[0] ?? "";
+      for (const part of [header, nav]) {
+        expect(part).not.toContain(fab);
+        expect(part).not.toContain(reportCopy.open);
+        expect(part).not.toContain('href="/credits"');
+      }
+      expect(header).not.toContain("simap release");
+      expect(hrefs(html)).not.toContain("/credits");
     }
-    expect(render(null)).not.toContain(label);
-  });
-
-  it("report button is enabled only when onReport is given", () => {
-    const shell = (onReport?: () => void) =>
-      renderToStaticMarkup(
-        <AppShellView
-          session={{ tier: "user", email: "a@example.invalid" }}
-          pathname="/"
-          actions={{}}
-          onReport={onReport}
-        >
-          <p>x</p>
-        </AppShellView>,
-      );
-    const btn = (html: string) => /<button[^>]*aria-label="Report a problem"[^>]*>/.exec(html)?.[0];
-    expect(btn(shell())).toContain('disabled=""');
-    expect(btn(shell(() => {}))).not.toContain('disabled=""');
+    const out = render(null);
+    expect(out).not.toContain(fab);
+    expect(out).not.toContain('data-slot="help-fab"');
   });
 
   it("devToken: badge shown, sign-out and switch absent; prod variant is red and says so", () => {
@@ -147,48 +136,6 @@ describe("AppShellView", () => {
     expect(html).not.toContain(devTokenCopy.badge.label);
     expect(html).not.toContain("bg-warning-tint");
     expect(html).toContain(shellCopy.actions.signOut);
-  });
-
-  describe("version", () => {
-    const withVersion = (tier: Tier | null, version: string) =>
-      renderToStaticMarkup(
-        <AppShellView
-          session={tier ? { tier, email: "a@example.invalid", orgName: "Org" } : null}
-          pathname="/"
-          actions={{}}
-          version={version}
-        >
-          <p>x</p>
-        </AppShellView>,
-      );
-
-    it("shows the version for user, manager and admin; not when signed out", () => {
-      for (const tier of ["user", "manager", "admin"] as const) {
-        const html = withVersion(tier, "v1.2.3");
-        expect(html).toContain(">v1.2.3<");
-        expect(html).toContain('title="simap release v1.2.3"');
-      }
-      expect(withVersion(null, "v1.2.3")).not.toContain("v1.2.3");
-    });
-
-    it("dev version renders dev with the development title", () => {
-      const html = withVersion("user", "dev");
-      expect(html).toContain(">dev<");
-      expect(html).toContain('title="Development build (no release tag)"');
-    });
-  });
-
-  it("Credits link in the header for user, manager and admin; absent signed out; aria-current only on /credits; nav hrefs unchanged", () => {
-    const link = (html: string) => /<a [^>]*href="\/credits"[^>]*>/.exec(html)?.[0];
-    for (const tier of ["user", "manager", "admin"] as const) {
-      const html = render(tier, "/rooms");
-      expect(link(html)).toBeDefined();
-      expect(link(html)).not.toContain("aria-current");
-      expect(html).toContain(`>${shellCopy.credits}<`);
-      expect(link(render(tier, "/credits"))).toContain('aria-current="page"');
-      expect(hrefs(html)).not.toContain("/credits");
-    }
-    expect(render(null)).not.toContain('href="/credits"');
   });
 
   it("signed out shows the sign-in placeholder and no nav", () => {
@@ -450,10 +397,18 @@ describe("AppShellView slice 4: sidebar, controls, tokens", () => {
 
   it("header controls and skip link", () => {
     const html = render("user");
-    const credits = classesOf(html, /href="\/credits"/);
-    expect(credits).toContain("min-h-control");
-    expect(credits).toContain("min-w-control");
-    expect(html).toMatch(/<span class="text-subtitle /);
+    // Full logo at the top of the sidebar (md+); the header logo shows only below md, where the sidebar is the bottom bar.
+    const nav = /<nav[\s\S]*<\/nav>/.exec(html)![0];
+    expect(nav).toContain('<img src="/brand/simap-logo.svg" alt="simap" class="h-10 w-auto"/>');
+    const header = /<header[\s\S]*<\/header>/.exec(html)![0];
+    expect(header).toContain(
+      '<img src="/brand/simap-logo.svg" alt="simap" class="h-8 w-auto flex-none md:hidden"/>',
+    );
+    expect(html).not.toContain("simap-icon.svg");
+    const out = render(null);
+    expect(out).toContain(
+      '<img src="/brand/simap-logo.svg" alt="simap" class="h-8 w-auto flex-none"/>',
+    );
     expect(/<header [^>]*>/.exec(html)![0]).toContain("md:px-6 bg-surface border-b border-divider");
     const skip = classesOf(html, /href="#main"/);
     for (const c of [

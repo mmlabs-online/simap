@@ -207,9 +207,9 @@ describe("frame", () => {
     expect(outs[0]).toMatch(/<h1[^>]*>T<\/h1>/);
   });
 
-  it("header logo is decorative and the header has no control", () => {
+  it("header logo is the brand image and the header has no control", () => {
     const out = html(<AuthLayout title="T">x</AuthLayout>);
-    expect(out).toMatch(/<div class="aw-logo" aria-hidden="true"/);
+    expect(out).toMatch(/<img class="aw-logo" src="\/brand\/simap-logo.svg" alt="simap"/);
     const header = out.slice(out.indexOf("<header"), out.indexOf("</header>"));
     expect(header).not.toMatch(/<a |<button|<input|tabindex/);
   });

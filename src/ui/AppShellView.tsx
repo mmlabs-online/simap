@@ -6,8 +6,8 @@ import { Avatar } from "./Avatar";
 import { Button, IconButton } from "./Button";
 import { APP_VERSION } from "./app-version";
 import { Card } from "./Card";
-import { reportCopy } from "./copy/report";
 import { shellCopy } from "./copy/shell";
+import { HelpFab } from "./HelpFab";
 import { Icon } from "./Icon";
 import { badgeText } from "./requests/request-badge";
 import { RoleBadge } from "./RoleBadge";
@@ -37,11 +37,11 @@ export function AppShellView({
   badges?: Partial<Record<NavId, number>>;
   /** Screen-reader text per nav entry; it replaces the default text for the entry's count. */
   badgeLabels?: Partial<Record<NavId, string>>;
-  /** The release tag shown in the header (SIM-040); defaults to the build-time constant. */
+  /** The release tag shown in the help menu (SIM-040); defaults to the build-time constant. */
   version?: string;
   /** The member's own photo (blob URL); initials when null. */
   photoUrl?: string | null;
-  /** Opens the "Report a problem" dialog (SIM-079.1); the button is disabled without it. */
+  /** Opens the "Report a problem" dialog (SIM-079.1); the help-menu entry is disabled without it. */
   onReport?: () => void;
   children: ReactNode;
 }) {
@@ -65,9 +65,7 @@ export function AppShellView({
                      pb-[env(safe-area-inset-bottom)] bg-surface border-t md:border-t-0 md:border-r border-divider z-10"
         >
           <div className="hidden md:flex px-3 pb-2">
-            <div className="flex size-10 items-center justify-center rounded-lg bg-workspace-primary text-on-action shadow-card">
-              <Icon name="grid_view" filled size={24} />
-            </div>
+            <img src="/brand/simap-logo.svg" alt={shellCopy.brand} className="h-10 w-auto" />
           </div>
           <div className="flex md:flex-col gap-1 w-full overflow-x-auto md:overflow-visible">
             {navItems.map((item) => {
@@ -122,25 +120,14 @@ export function AppShellView({
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         <header className="h-16 flex-none flex items-center gap-1 sm:gap-2 px-4 md:px-6 bg-surface border-b border-divider z-[5]">
           <div className="flex min-w-0 items-center gap-2 overflow-hidden">
-            <span className="text-subtitle text-text-primary whitespace-nowrap">
-              {shellCopy.brand}
-            </span>
+            <img
+              src="/brand/simap-logo.svg"
+              alt={shellCopy.brand}
+              className={`h-8 w-auto flex-none${session ? " md:hidden" : ""}`}
+            />
             {session && (
               <>
-                <span
-                  title={shellCopy.version.title(version)}
-                  className="hidden flex-none whitespace-nowrap text-caption text-text-secondary sm:inline"
-                >
-                  {shellCopy.version.label(version)}
-                </span>
-                <Link
-                  href="/credits"
-                  aria-current={pathname === "/credits" ? "page" : undefined}
-                  className="inline-flex min-h-control min-w-control flex-none items-center justify-center whitespace-nowrap text-caption text-text-secondary underline hover:text-text-primary aria-[current=page]:text-text-primary"
-                >
-                  {shellCopy.credits}
-                </Link>
-                <span className="ml-2 min-w-0 max-w-[40vw] truncate text-label text-text-secondary">
+                <span className="max-md:ml-2 min-w-0 max-w-[40vw] truncate text-label text-text-secondary">
                   {session.orgName}
                 </span>
               </>
@@ -172,14 +159,6 @@ export function AppShellView({
 
           <div className="flex-1" />
 
-          {session && (
-            <IconButton
-              icon="bug_report"
-              label={reportCopy.open}
-              onClick={onReport}
-              disabled={!onReport}
-            />
-          )}
           <ThemeToggle />
 
           {session && (
@@ -231,6 +210,7 @@ export function AppShellView({
           )}
         </main>
       </div>
+      {session && <HelpFab version={version} pathname={pathname} onReport={onReport} />}
     </div>
   );
 }

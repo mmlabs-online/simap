@@ -669,8 +669,9 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   healthcheck uses readiness.
 
 **SYS-05 Report a problem** (D89, D90; Ming 2026-11-30)
-- [ ] Any signed-in member (every tier) can send a problem report from a "Report a problem" icon button
-  (`bug_report`) in the app header, next to the theme toggle, at every width (not in the sidebar), and from a
+- [ ] Any signed-in member (every tier) can send a problem report from the "Report a problem" entry of the floating
+  help button (a round "?" button at the bottom right of every signed-in page, above the mobile bottom bar; it also
+  holds the Credits link and the release version, which left the header; Ming 2026-12-01), and from a
   "Report this problem" button on error screens, which prefills the error code (simap has no request id).
 - [ ] The report form has a short summary, details, a type (something is broken / looks wrong / other), up to 5 images
   chosen from the device (PNG, JPEG, WebP or GIF, at most 5 MB each), and "Include technical details" (on by default,
@@ -1152,6 +1153,7 @@ New questions get the next free number (OQ-72).
 
 | Date | Change |
 |---|---|
+| 2026-12-01 | Ming: a floating help button (bottom right, every signed-in page) holds "Report a problem", the Credits link and the release version; the header no longer shows the report button, the version or the Credits link. SYS-05 amended. |
 | 2026-12-01 | D92: room chat on the check-in view (PRE-08), the first PRE P3 social extra. One channel per room; every member reads, only a member checked in to that room posts (422 `not_checked_in_here`); Chat (default) and Who's here tabs; 3–5 s polling while Chat is open (amends D24/D76 cadence for chat only); 7-day history with `after`/`before` cursors and cleanup on POST; server read state and unread count; author/Admin delete (audited, body cleared); 1–500 code points, emoji incl. ZWJ; 1/s and 20/min → 429 `too_many_messages`; speech bubbles on the map. PRE intro, PRE-01, PRE-06, phasing, §4 (Chat message, Chat read state), SYS-03, §10 and OQ-70 note updated. No new open question. |
 | 2026-12-01 | D91: check-in view opens each room at a per-map "fit to screen" zoom (whole map, may go below 1.0×, recomputed on room switch, not on resize; same at 390 px; check-in only). PRE-01 bullet and LAY "Visual style" note added; OQ-71 asked and answered the same day (removed). |
 | 2026-11-30 | SYS-05: "request id" dropped (simap has none; error code only), Ming in batch 2026-11-30-5. |
