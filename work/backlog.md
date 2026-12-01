@@ -167,6 +167,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-076 | Ctrl + mouse wheel (and trackpad pinch) zooms the room maps | MERGED | P2 | S | ui, ux | SIM-072, SIM-073, SIM-075 | none | 0 | 2026-11-30 |
 | SIM-077 | Drag with the mouse to pan the room maps | MERGED | P2 | S | ui, ux | SIM-076 | none | 1 | 2026-11-30 |
 | SIM-078 | Zoom the room maps in 0.1 steps instead of fixed 1x–4x levels | MERGED | P2 | M | ui, ux, architecture | SIM-077 | none | 0 | 2026-11-30 |
+| SIM-080 | Check-in map opens at per-map fit-to-screen zoom (D91) | PLANNING | P2 | M | ui, ux | SIM-078 | none | 0 | 2026-12-01 |
 | SIM-079.1 | Report a problem from inside the app | MERGED | P2 | M | ui, ux, api, security | — | none | 1 | 2026-11-30 |
 | SIM-079.2 | Report a problem from the sign-in screens | BACKLOG | P2 | S | ui, ux, api, security | SIM-079.1 | plan-approval | 0 | 2026-11-30 |
 | SIM-079.3 | Attach images to a problem report | BACKLOG | P2 | S | ui, ux, api | SIM-079.1 | none | 0 | 2026-11-30 |
