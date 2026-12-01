@@ -8,13 +8,20 @@ type Refresher = { refresh: () => Promise<boolean> };
 
 /**
  * Polls the room chat every 4 s (5 s after a failure) while the Chat tab is open and the browser tab visible, else at
- * the presence cadence of 45 s (60 s); paused while hidden (PRE-08). The first load comes from `useRoomChat`.
+ * the presence cadence of 45 s (60 s); paused while hidden (PRE-08). While the room event stream is live (D93) it is
+ * only a 3-min safety net. The first load comes from `useRoomChat`.
  * `stale` is true after repeated failures; `refreshNow` loads at once and restarts the wait.
  */
-export function useChatPoll(roomId: string | null, chat: Refresher, chatOpen: boolean) {
+export function useChatPoll(
+  roomId: string | null,
+  chat: Refresher,
+  chatOpen: boolean,
+  live: boolean,
+) {
   const [stale, setStale] = useState(false);
   const latest = useRef(chat);
   const open = useRef(chatOpen);
+  const liveRef = useRef(live);
   const poller = useRef<ReturnType<typeof createPoller> | null>(null);
   const firstRun = useRef(true);
 
@@ -22,6 +29,12 @@ export function useChatPoll(roomId: string | null, chat: Refresher, chatOpen: bo
     latest.current = chat;
     open.current = chatOpen;
   });
+
+  useEffect(() => {
+    if (liveRef.current === live) return;
+    liveRef.current = live;
+    poller.current?.reschedule();
+  }, [live]);
 
   useEffect(() => {
     setStale(false);
@@ -33,7 +46,8 @@ export function useChatPoll(roomId: string | null, chat: Refresher, chatOpen: bo
       setTimer: (fn, ms) => window.setTimeout(fn, ms),
       clearTimer: (h) => window.clearTimeout(h as number),
       onStale: setStale,
-      delay: (visible, failures) => chatPollDelay({ visible, chatOpen: open.current, failures }),
+      delay: (visible, failures) =>
+        chatPollDelay({ visible, chatOpen: open.current, failures, live: liveRef.current }),
     });
     poller.current = p;
     document.addEventListener("visibilitychange", p.visibilityChanged);
