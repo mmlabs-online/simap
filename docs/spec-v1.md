@@ -144,6 +144,8 @@ needs to show.
 | Project | org, code (unique), name | Label only. |
 | AuditLog | org, actor (Identity `sub`), action, entity, entity id, meta, time | One row per change (SYS-03). |
 | Presence (PRE, D76) | org, member, seat, work date (UTC+7 day, D35/D79), checked-in at, source (`self` / `provider`), checked-out at (optional), checked-out by (`self` / `provider` / `day_end` / `system`, optional) | One row per member per work date (unique (org, member, work date)); a second check-in that day reopens it (D81). Active = checked in today and not checked out; at most one active per member (PRE-03). A row of an earlier work date counts as ended (PRE-05). Display only, never an attendance record (D78); retention: OQ-70. |
+| Chat message (PRE-08, D92) | org, room, author (member), body (plain text, 1–500 code points, NFC; cleared on delete), created at, deleted at (optional), deleted by (optional) | One channel per room. Id ordered by creation (cursors `after` / `before`). Kept 7 days: reads skip older rows, each POST deletes the room's expired rows (bounded). Deleted with its room. Never in exports, search, DSH or audit (only deletions are audited). |
+| Chat read state (PRE-08, D92) | org, member, room, last read message id, updated at | Unique (org, member, room). The last read id is a plain value, not a foreign key (messages expire). Deleted with its room. Drives the unread count. |
 
 ## 5. Locked invariants (seatMGT, kept unchanged)
 
@@ -656,7 +658,8 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 
 **SYS-03 Audit log**
 - [ ] Every change writes an audit row in the same transaction: actor `sub`, action, entity, id, small meta. The row
-  holds no secrets and no tokens.
+  holds no secrets and no tokens. Exception: posting a room chat message is not audited; only chat deletions are
+  (PRE-08, D92).
 - [ ] Audit rows are kept indefinitely in v1 (D38).
 - [ ] Admins of the org see an audit-log screen: newest first, filter by actor, entity type and date range,
   paginated (D28).
@@ -706,7 +709,8 @@ EntityFormDialog), seat tiles, room cards, fonts and icons. UI copy is English b
 **Status: approved by Ming, 2026-11-26 (D76–D83).** Shaped in a brainstorm on 2026-11-26 from an approved interactive
 mockup. D76 brings it into scope: it changes the §9 non-goal "QR check-in", amends the OQ-54 answer (a User's home)
 and, for the presence view only, D24 (the view polls). D79 keeps D35 (UTC+7 for every org); D80 amends D50 for the
-presence view only (name tags always visible). Still open: OQ-69 (provider details), OQ-70 (retention).
+presence view only (name tags always visible). D92 (2026-12-01) adds room chat (PRE-08), the first P3 social extra.
+Still open: OQ-69 (provider details), OQ-70 (presence retention).
 
 **Problem.** The room map shows who *owns* each seat, not who is *in the office today*. A member who walks in has no
 quick way to say "I'm here", and colleagues cannot see who is around before walking over. PRE adds a light,
@@ -723,8 +727,8 @@ notifications.
   same behaviour. The check-in view's nav entry is labelled "Home" for every tier, with the same icon (Ming,
   2026-11-30; it was "Check in").
 - [ ] The view is a pixel end-user surface (D52): the room map (LAY-06 overlays, zoom, pan, seat detail on click),
-  a "Who's here" list beside the map (below it at 390 px), a room switcher, and a floating "Check in" or "Check out"
-  button. On desktop the view uses the full content width and fits the viewport: the map frame takes the remaining
+  a side panel beside the map (below it at 390 px) with two tabs, "Chat" (default, PRE-08) and "Who's here"
+  (PRE-06) (D92), a room switcher, and a floating "Check in" or "Check out" button. On desktop the view uses the full content width and fits the viewport: the map frame takes the remaining
   height and scrolls inside, the page itself does not scroll (Ming, 2026-11-27).
 - [ ] The map opens at a zoom chosen per map so the whole room fits the screen (D91; amends D88 for this view only).
   The "fit zoom" is the largest 0.1 step (rounded down) at which the whole map (layout bounds) fits inside the map
@@ -799,7 +803,8 @@ notifications.
 - [ ] Checked in: the character sits at their chair with a typing idle animation and the monitor on. Assigned but
   away: empty chair and a grey name tag. Unassigned seats look as today (LAY-06).
 - [ ] "Who's here" lists the members checked in to the shown room: pixel character head, display name, seat code,
-  check-in time, source. Selecting an entry focuses their seat on the map.
+  check-in time, source. Selecting an entry focuses their seat on the map. It is the second tab of the side panel;
+  its tab label shows the number of members present in the shown room (D92, PRE-08).
 - [ ] While checked in, each of the member's other seats in the same room shows an **open tag** on the desk; clicking
   it (or activating it by keyboard) moves their presence there (PRE-03 move seat) and the character walks to that
   chair (D77).
@@ -820,12 +825,87 @@ notifications.
 - [ ] The layout editor (LAY-05) may warn the Admin when a chair cannot be reached from any door, or a room with
   seats has no door (warning only, never blocks a save).
 
+**PRE-08 Room chat** (D92; Ming, 2026-12-01 brainstorm; first P3 social extra)
+
+*Problem.* Members checked in to the same room have no light way to say "lunch?" or "who has the projector key?"
+without leaving simap. Room chat gives each room one short-lived channel on the check-in view, readable by the whole
+org and writable by the people who are actually there. Display-only, in the spirit of D78: chat is never in exports,
+global search (DSH-02), the Dashboard or the audit log (except deletions). No notifications outside the view (§9).
+
+*Channel and access*
+- [ ] Each room has exactly one chat channel, org-scoped (R6). There are no other channels, threads or direct
+  messages. Deleting a room (ROO-01) deletes its messages and read states in the same transaction.
+- [ ] Every member of the org (every tier) reads every room's channel. Only a member with an **active check-in in that
+  room** (PRE-03) can post; otherwise the server refuses with 422 `not_checked_in_here`. This is a domain refusal: never
+  401/403 (R7). An Admin of another org never sees this org's chat (R6, SYS-01: 404 for another org's room).
+- [ ] No edit. A message can be deleted by its author or by an Admin; a Manager cannot delete other members' messages
+  (422 `not_allowed`). A deleted message keeps its row and position but its body is cleared; everyone sees
+  "Message deleted" with no content. Deleting an already deleted message returns 200 and writes nothing (idempotent).
+- [ ] Only deletions are audited (SYS-03: actor, room, message id; never the body). Posting a message writes no audit
+  row (D92 amends SYS-03 "every change" for chat posts only).
+- [ ] A D86 super-admin account (Admin with no member row) reads and deletes as Admin; it cannot post (it has no
+  check-in) and has no read state (unread count 0).
+
+*Message body and rate limit*
+- [ ] Plain text, 1–500 characters counted in code points after NFC normalisation and trimming; an empty or too long
+  body is refused with 422 (validator in `src/lib/validate/`). Newlines are kept. Emoji are allowed, including
+  VS16 and ZWJ sequences (unlike the display-name rule, which rejects format characters). Other control characters
+  are refused. No markdown, no link rendering (URLs show as plain text), no files or images.
+- [ ] Rate limit per member: at most 1 message per second and 20 per minute; above that the server refuses with
+  429 `too_many_messages` (a domain refusal, not an auth code; nothing is written). How the limit is counted is a
+  plan choice; it must hold across requests on the single instance.
+
+*History and retention*
+- [ ] Messages are kept for **7 days**. Every read returns only messages with `created_at` within the last 7 days.
+  Each successful POST also deletes that room's expired rows in the same transaction, bounded (about 500 rows per
+  POST). No cron or background job. Chat retention is separate from presence retention (OQ-70) and from audit rows
+  (D38).
+- [ ] Opening a room's chat loads the latest 50 messages. Scrolling up loads older ones (`before=<id>`, 50 per page)
+  until the 7-day limit. New messages are fetched with `after=<id>`. Message ids are ordered by creation so both
+  cursors work.
+- [ ] Day separators split the list by UTC+7 work date (D35, D79).
+- [ ] A message deleted after a viewer loaded it shows as "Message deleted" for that viewer by their next poll
+  (how the poll reports deletions is a plan choice).
+
+*Read state and unread count*
+- [ ] The server keeps one read state per (org, member, room): the id of the last message read. It is not a foreign
+  key to the message (messages expire). It is advanced when the Chat tab is visible and new messages arrive,
+  throttled to at most one call every few seconds; it never moves backwards.
+- [ ] Unread count for a room = messages after the member's last read id, within the 7 days, not their own. It is shown only for the room currently shown (no per-room list, no nav or My Portal badge, D74
+  unchanged).
+
+*Check-in view: side panel* (amends PRE-01, PRE-06)
+- [ ] The side panel has two tabs: **Chat** (default) and **Who's here** (PRE-06). The Chat tab label shows the
+  unread count of the shown room (hidden at 0); the Who's here tab label shows the number of members present in the
+  shown room. Tabs are keyboard-operable and screen-reader labelled; at 390 px the panel sits below the map.
+- [ ] Each message shows the sender's pixel avatar head (POR-06), display name and time (UTC+7). Own messages are
+  right-aligned. A deactivated member keeps their name on old messages. Status is never shown by colour alone.
+- [ ] Composer: Enter sends, Shift+Enter adds a newline. A member not checked in to the shown room sees the composer
+  disabled with "Check in to this room to chat" and a "Check in" button (PRE-03 for this room; refusals as PRE-03).
+  The author and Admin see a delete action on deletable messages.
+- [ ] Switching room switches the channel (history, unread count and composer state follow the shown room).
+
+*Polling* (no websockets or SSE; stack unchanged)
+- [ ] While the Chat tab is open and the browser tab is visible, chat polls every 3–5 s with `after=<id>`. Otherwise
+  (Who's here tab open) the unread count refreshes at the presence cadence, 30–60 s (PRE-06). Polling pauses while the
+  browser tab is hidden. This amends D24/D76 cadence for chat only; presence polling is unchanged.
+
+*Speech bubbles on the map*
+- [ ] A new message that arrives **by poll** (never on the initial load or when loading older history) shows a speech
+  bubble above the sender's character for about 5 s: the first ~40 characters, then "…". One bubble per person: a
+  newer message replaces it. No bubble if the sender is not present on the map (not checked in to this room or
+  checked out).
+- [ ] Bubbles stay readable at every zoom, including the fit zoom below 1.0× (D91), like name tags (D80). Bubbles are
+  decorative copies of chat text: screen readers get the message from the chat list, not from the bubble. With
+  `prefers-reduced-motion` bubbles appear and disappear without animation.
+
 **Phasing**
 - P0: role-based home and the room view with "Who's here" shell (PRE-01).
 - P1: presence record, self check-in/check-out/move-seat API, popup, present/away on the map, polling,
   simple walk (PRE-02, PRE-03, PRE-05, PRE-06, PRE-07 phase 1).
 - P2: multi-direction walking sprites, third-party provider interface with mock (PRE-04), unreachable-chair warning.
-- P3: social extras, later candidates only (§10).
+- P3: social extras. Room chat with speech bubbles (PRE-08, D92) is in scope; the other social extras stay later
+  candidates (§10).
 
 ### v1 done means
 - Every acceptance criterion above passes, except those waiting on an open question that Ming has deferred.
@@ -919,8 +999,10 @@ notifications.
 - From the non-authoritative draft PRD: bulk import of seats from CSV/Excel; in-app notification centre (for example
   when a request is decided); building/floor hierarchy; time-based booking with QR check-in and auto-release. None of
   these is in seatMGT, and none is in v1.
-- Presence social extras (PRE phase P3, from the 2026-11-26 brainstorm; only after PRE ships). Not specified yet;
-  each needs its own scope and Ming's decision.
+- Presence social extras (PRE phase P3, from the 2026-11-26 brainstorm; only after PRE ships), other than room chat.
+  Room chat with speech bubbles moved into scope as PRE-08 (D92, 2026-12-01). Each remaining extra needs its own
+  scope and Ming's decision; chat stays one channel per room (no direct messages, threads, edits, files or reactions)
+  unless Ming decides otherwise.
 
 ## 11. Open questions
 
@@ -1062,13 +1144,15 @@ Still open:
   the real provider adapter (the mock adapter can start).*
 - **OQ-70 Presence retention.** How long are old presence rows kept (presence is display-only, D78)? Proposal for
   Ming: delete rows older than a fixed number of days; audit rows still follow D38. *Blocks: nothing in P0/P1 (rows
-  are small); a cleanup step once answered.*
+  are small); a cleanup step once answered.* Room chat retention is separate and already decided: 7 days, cleaned up
+  on each POST (PRE-08, D92); it does not answer this question.
 New questions get the next free number (OQ-72).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-01 | D92: room chat on the check-in view (PRE-08), the first PRE P3 social extra. One channel per room; every member reads, only a member checked in to that room posts (422 `not_checked_in_here`); Chat (default) and Who's here tabs; 3–5 s polling while Chat is open (amends D24/D76 cadence for chat only); 7-day history with `after`/`before` cursors and cleanup on POST; server read state and unread count; author/Admin delete (audited, body cleared); 1–500 code points, emoji incl. ZWJ; 1/s and 20/min → 429 `too_many_messages`; speech bubbles on the map. PRE intro, PRE-01, PRE-06, phasing, §4 (Chat message, Chat read state), SYS-03, §10 and OQ-70 note updated. No new open question. |
 | 2026-12-01 | D91: check-in view opens each room at a per-map "fit to screen" zoom (whole map, may go below 1.0×, recomputed on room switch, not on resize; same at 390 px; check-in only). PRE-01 bullet and LAY "Visual style" note added; OQ-71 asked and answered the same day (removed). |
 | 2026-11-30 | SYS-05: "request id" dropped (simap has none; error code only), Ming in batch 2026-11-30-5. |
 | 2026-11-30 | D90 (amends D89): SYS-05 now matches the shipped org-admin-api contract (ADM-028/030): the browser sends reports straight to org-admin-api with the session cookie (no simap route, no app key); up to 5 images; the sign-in-screen entry is on hold until anonymous reports exist. |
