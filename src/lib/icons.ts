@@ -28,6 +28,8 @@ export const ICON_NAMES = [
   "inbox",
   "info",
   "lan",
+  "left_panel_close",
+  "left_panel_open",
   "light_mode",
   "lock",
   "login",

@@ -70,6 +70,7 @@ const BRIEF_TOKENS = [
   "--breakpoint-xl",
   "--size-control-min",
   "--size-sidebar",
+  "--size-sidebar-rail",
   "--width-content",
   "--width-library",
   "--duration-ui",
@@ -333,6 +334,7 @@ describe("compat layer removed (slice 7)", () => {
       "--container-library",
       "--spacing-control",
       "--spacing-sidebar",
+      "--spacing-sidebar-rail",
     ]);
   });
 

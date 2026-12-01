@@ -49,6 +49,7 @@ export const shellCopy = {
     version: (v: string) =>
       v === "dev" ? "Development build (no release tag)" : `simap release ${v}`,
   },
+  sidebar: { collapse: "Collapse menu", expand: "Expand menu" },
   navLabel: "Main navigation",
   skipLink: "Skip to main content",
   nav: {
