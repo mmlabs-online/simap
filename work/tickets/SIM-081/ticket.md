@@ -1,4 +1,4 @@
-# SIM-081: Room chat DB and API (messages, read state, rate limit, retention)
+# SIM-081: Room chat DB and API: migration, post and list (rate limit, retention)
 
 | Field | Value |
 |---|---|
@@ -68,6 +68,7 @@ D86, R6, R7.
 Ming agreed every PRE-08 point in the 2026-12-01 brainstorm (D92).
 
 Waiting for Ming: plan approval (High tier) — M-104.
+- Plan approved (2026-12-01): Ming "duyệt plan SIM-081 theo mặc định" — split (SIM-081 runs the plan's ".1" slice: migration for both tables, validator, rate limit, retention, GET/POST chat; delete, deletion reporting, mark read and unread move to SIM-081.2), assumptions A1–A14 and spec points S1–S3 take their defaults (M-104).
 
 ## Handoff
 
