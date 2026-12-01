@@ -117,7 +117,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-021 | Go-live checklist and first production deploy | MERGED | P1 | S | architecture, security | SIM-004, SIM-009, SIM-015.2, SIM-016, SIM-017, SIM-018, SIM-019.2, SIM-027 | plan-approval | 2 | 2026-11-26 |
 | SIM-021.1 | Record the production flow run and file bugs | MERGED | P1 | XS | architecture | SIM-021 | none | 0 | 2026-11-26 |
 | SIM-020 | Sync members from Identity and remove from org | MERGED | P3 | M | api, security | SIM-011 | plan-approval | 0 | 2026-12-01 |
-| SIM-020.1 | Remove a member from the org (Admin) with the D34 release | PLANNING | P3 | M | api, security, ui | SIM-020 | plan-approval | 0 | 2026-11-30 |
+| SIM-020.1 | Remove a member from the org (Admin) with the D34 release | BLOCKED | P3 | M | api, security, ui | SIM-020 | plan-approval | 0 | 2026-12-01 |
 | BUG-003 | devices.db test violates device_handoffs_decided_check (return flags test) | MERGED | P1 | XS | db | — | none | 0 | 2026-11-26 |
 | BUG-004 | manage.db deactivate test expects the old audit meta (no cancelledHandoffs) | MERGED | P1 | XS | db | — | none | 0 | 2026-11-26 |
 | BUG-005 | map-items list order differs between Postgres collation and the test's JS sort | MERGED | P1 | XS | db, api | — | none | 0 | 2026-11-26 |
