@@ -92,3 +92,81 @@ the PR as Ming's manual checks:
 - `now={new Date()}` per render: Today/Yesterday labels refresh only on re-render (impl-log follow-up).
 - Hooks (`useRoomChat`, `useChatPoll`, `useChatScroll`, `useChatPanel`) would benefit from a DOM test environment
   (jsdom/happy-dom project in Vitest); worth a separate ticket.
+
+## Attempt 2 — 2026-12-01
+Verdict: PASS
+
+Scope: slice A only (ticket criteria 1, 2, 4, 5). Composer, disabled state and delete are SIM-082.1 and were not judged.
+This attempt re-checks Attempt 1 Issue 1 (rework commit `4c3f625`) and re-runs all checks on the whole diff.
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0, "All matched files use the correct format."
+- `pnpm typecheck` — exit 0 (route types generated, tsc clean)
+- `pnpm check:layers` — exit 0, "check-layers: 1113 files, no violations"
+- `pnpm test` — exit 0, "Test Files 432 passed | 1 skipped (433); Tests 4287 passed | 7 skipped (4294)" (matches
+  impl-log Attempt 2; +2 tests over Attempt 1 = the two new `rollbackLastRead` cases)
+- `pnpm build` — exit 0
+- `pnpm test:db` — not run (CI-only, needs Postgres); no server or SQL change in this diff.
+
+### Attempt 1 Issue 1 — fixed
+- `src/lib/chat/read.ts:28-36` `rollbackLastRead(current, optimistic, before)`: rolls back only when the current
+  `lastReadId` is still the optimistic one and the optimistic one differs from the old one. Tests:
+  `read.test.ts` "restores the old id when the optimistic one is still current" (incl. `null` old id) and "keeps a
+  newer id and does nothing when the optimistic id equalled the old one" — pass.
+- `src/ui/checkin/useRoomChat.ts:175-186`: on `!r.ok` with the same epoch, restores `lastReadId` and `unread` to the
+  pre-call values. Traced the retry: `shouldMarkRead` (`read.ts:18-22`) needs `unread > 0` and
+  `newestId > lastReadId`; both hold again after the rollback (`before.unread` was > 0, since that is what triggered
+  the call), so `want` flips back to true and the `useChatPanel.ts` effect re-sends after `markReadWait` (≤ 3 s). The
+  throttle is unchanged: at most one `/read` per 3 s, also under repeated failure. A poll that brought a newer
+  `lastReadId` meanwhile is kept (no rollback). Room switch / unmount still drop the answer (epoch guard).
+- Hook behaviour is code-read only (no DOM test env, accepted in Attempt 1).
+
+### Acceptance criteria
+- [x] 1 — unchanged since Attempt 1; evidence as listed there (`CheckinSidePanel.test.tsx`, `kit.test.tsx`).
+- [x] 2 — unchanged since Attempt 1; evidence as listed there (`days.test.ts`, `merge.test.ts`, `chat-api.test.ts`,
+  `RoomChat.test.tsx`).
+- [x] 4 — unchanged since Attempt 1; evidence as listed there (`chat/poll.test.ts`, `presence/poll.test.ts`,
+  `merge.test.ts`, `RoomChat.test.tsx`).
+- [x] 5 — happy path as in Attempt 1 (`read.test.ts` `shouldMarkRead` / `markReadWait`, super-admin never calls
+  `/read`); failure path now fixed (see above, `read.test.ts` `rollbackLastRead`).
+
+### Scope
+Rework touched only `src/lib/chat/read.ts`, `src/lib/chat/read.test.ts`, `src/ui/checkin/useRoomChat.ts` and
+`impl-log.md`, all inside the plan's file list. Commit `5ff8f2e` only changes board/ticket state. No High path, no
+review-agent trigger path changed.
+
+### Rules (CLAUDE.md)
+No violations. R1: the new import in `useRoomChat.ts` is `@/lib/chat/read` (ui → lib); `check:layers` clean. R5: the
+new rule is a pure helper with tests. R6/R7/R3: no server, env or auth change.
+
+### Blockers from review agents
+None (no trigger path changed).
+
+### Manual checks for Ming (carry into the PR)
+Not verified in a browser (no dev token, no DB). Unchanged from Attempt 1, plus item 9:
+1. At 390 px and at desktop width: panel below the map on phone, beside it on lg; the Chat list scrolls inside its own
+   region (not the page) on lg; the floating Check in button never covers the last message (bottom clearance).
+2. Tabs: Chat selected on load, arrow keys switch tabs, Who's here list unchanged with the present count; unread count
+   hidden at 0.
+3. Two browsers, same org and room: a message posted via API appears within about 4 s with Chat open and the Who's
+   here tab's Chat count rises within about 45 s; a hidden browser tab makes no requests.
+4. Opening Chat at the bottom clears the count; the network panel shows at most one `/chat/read` per 3 s.
+5. With more than 50 messages: scroll up loads older ones and the reading position stays put; "That is all from the
+   last 7 days." at the end.
+6. A message deleted by API turns into "Message deleted" within one interval; switching rooms shows the other room's
+   history and count.
+7. A Zalgo body (many combining marks) and a long unbroken string stay inside the bubble on a real phone.
+8. Super-admin (D86): chat readable, no `/api/rooms/*/chat/read` call, no unread count.
+9. With `/chat/read` blocked in devtools (request blocking) while reading at the bottom of Chat: the count comes back,
+   and after unblocking it clears again within about 3 s, with no reload.
+
+### Nits (do not block)
+- 💭 `useRoomChat.ts:183`: the rollback restores `before.unread`, which may overwrite a fresher `unread` a poll brought
+  in while `/read` was in flight; the next poll corrects it.
+- 💭 Under a permanent `/read` failure the client retries every 3 s for as long as the reader stays at the bottom;
+  bounded by the throttle, but a backoff could be considered later.
+- Attempt 1 nits still open (duplicate `aria-label="Messages"`, repeated live-region text, `<li role="presentation">`
+  separators, older-page anchor drift).
+
+### Follow-ups (out of scope)
+- As in Attempt 1: Today/Yesterday refresh only on re-render; a DOM test environment for the chat hooks.

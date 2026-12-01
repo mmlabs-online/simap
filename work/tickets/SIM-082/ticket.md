@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-01 |
-| Claimed by | claude@2026-12-01T03:34Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -58,3 +58,9 @@ D76, D35/D79, D36.
 Ming agreed every PRE-08 point in the 2026-12-01 brainstorm (D92).
 
 ## Handoff
+
+### 2026-12-01 — claude — DONE
+- Agent calls: 8, tokens ~580k total (frontend-developer×1 default 52k, ux-architect×1 default 56k, planner×1 default 117k (one resume after a usage-limit stop), implementer×2 default 103k+29k, reviewer×2 default 76k+32k; in/out split not reported)
+- Done: slice A (criteria 1, 2, 4, 5): two-tab side panel (Chat default, unread and present counts with spoken labels), read-only message list (latest 50, load older with anchoring, UTC+7 day groups, own right-aligned, "Message deleted", clipped plain-text bodies), polling 4 s / 45 s with deletions, throttled mark read (never for a super-admin). Attempt 1 REWORK (optimistic lastReadId not rolled back on a failed /read); attempt 2 PASS. Composer, disabled state and delete split to SIM-082.1.
+- In progress / next: Ming does the 9 manual checks in review.md and merges the PR; then SIM-082.1.
+- Gotchas: no browser check was possible here (pnpm dev needs a dev token and a DB); hooks have no unit tests (no DOM env). Merged origin/main (#187–#190) before the PR; board conflict resolved by keeping both sides (SIM-084 row added). Checks re-run after the merge: all green (4286 tests).
