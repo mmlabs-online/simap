@@ -26,6 +26,7 @@ const item = (id: string): RequestListItemDto => ({
   createdAt: "2026-03-05T10:00:00.000000Z",
   decidedAt: null,
   decidedBy: null,
+  reason: null,
   currentOccupant: null,
 });
 

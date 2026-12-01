@@ -14,6 +14,7 @@ const item = (over: Partial<RequestListItemDto> = {}): RequestListItemDto => ({
   createdAt: "2026-03-05T17:30:00.000000Z",
   decidedAt: null,
   decidedBy: null,
+  reason: null,
   currentOccupant: null,
   ...over,
 });

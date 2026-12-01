@@ -18,7 +18,7 @@ export type Db = TxPool & Query;
 export type Refusal = {
   ok: false;
   status: 404 | 422 | 429;
-  code: "not_found" | "not_allowed" | "not_checked_in_here" | "too_many_messages";
+  code: "not_found" | "not_allowed" | "not_checked_in_here" | "too_many_messages" | "room_disabled";
   /** Whole seconds, set with 429. */
   retryAfterS?: number;
 };
@@ -117,13 +117,14 @@ export function postMessage(
       [sub],
     );
     const memberId = access === "super_admin" ? null : (me[0]?.id ?? null);
-    const { rows: room } = await orgQuery(
+    const { rows: room } = await orgQuery<{ disabled: boolean }>(
       c,
       scope,
-      "select id from rooms where org_id = $1 and id = $2 for share",
+      "select disabled_at is not null as disabled from rooms where org_id = $1 and id = $2 for share",
       [roomId],
     );
     if (!room[0]) throw new Abort(refusal(404, "not_found"));
+    if (room[0].disabled) throw new Abort(refusal(422, "room_disabled"));
     if (memberId === null) throw new Abort(refusal(422, "not_checked_in_here"));
     await lockRoom(c, scope, roomId);
     if (!(await isCheckedInHere(c, scope, memberId, roomId, now))) {

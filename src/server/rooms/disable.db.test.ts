@@ -11,10 +11,16 @@ import {
   assertTestDb,
   newOrg,
   testPool,
+  waitForLockWait,
 } from "@/test/db/fixtures";
 import { disableRoom, enableRoom, getDisableImpact } from "./disable";
 import { deleteRoom, listRooms, updateRoom } from "./rooms";
-import { addSeats } from "@/server/seats/seats";
+import { postMessage } from "@/server/chat/chat";
+import { placeDevice } from "@/server/devices/devices";
+import { deactivateMember } from "@/server/members/manage";
+import { applyProviderCheckIn, checkIn } from "@/server/presence/presence";
+import { approveRequest, createRequest } from "@/server/requests/requests";
+import { addSeats, setOccupant } from "@/server/seats/seats";
 
 let pool: pg.Pool;
 
@@ -333,5 +339,150 @@ describe("disable / enable room (db)", () => {
     const s = await addSeats(pool, f.scope, sub, f.roomId, 1);
     expect(s.ok).toBe(true);
     expect((await deleteRoom(pool, f.scope, sub, f.roomId, false)).ok).toBe(true);
+  });
+});
+
+describe("write guards and races (db)", () => {
+  async function disabledWorld() {
+    const f = await occupiedRoom();
+    await disableRoom(pool, f.scope, randomUUID(), f.roomId);
+    return f;
+  }
+  const refused = { ok: false, status: 422, code: "room_disabled" };
+
+  it("every writer is refused with 422 room_disabled", async () => {
+    const f = await disabledWorld();
+    const adminSub = await subOf(f.admin);
+    const m1Sub = await subOf(f.m1);
+    const m2Sub = await subOf(f.m2);
+    expect(
+      await setOccupant(pool, f.scope, adminSub, f.seat2, {
+        memberId: f.m2,
+        expectedOccupantId: null,
+      }),
+    ).toEqual(refused);
+    expect(await createRequest(pool, f.scope, m2Sub, f.seat1)).toEqual(refused);
+    const pending = await addPendingRequest(pool, f.orgId, f.seat1, f.m2);
+    expect(await approveRequest(pool, f.scope, adminSub, pending)).toEqual(refused);
+    for (const tier of ["manager", "admin"] as const) {
+      expect(
+        await placeDevice(pool, f.scope, adminSub, tier, f.secondary, {
+          seatId: f.seat1,
+          role: "secondary",
+          expectedSeatId: null,
+        }),
+      ).toEqual(refused);
+    }
+    expect(await checkIn(pool, f.scope, m1Sub, f.roomId)).toEqual(refused);
+    expect(await checkIn(pool, f.scope, adminSub, f.roomId)).toEqual(refused);
+    expect(
+      await applyProviderCheckIn(
+        pool,
+        f.scope,
+        { member: { kind: "sub", value: m1Sub }, roomCode: "D01" },
+        new Date(),
+        new Date(),
+        "mock",
+      ),
+    ).toBe("skip_room_disabled");
+    expect(await postMessage(pool, f.scope, m1Sub, "member", f.roomId, "hi")).toMatchObject(
+      refused,
+    );
+    expect(
+      await count(
+        "select count(*)::int as n from seats where room_id = $1 and occupant_id is not null",
+        [f.roomId],
+      ),
+    ).toBe(0);
+  });
+
+  it("removing an occupant and unplacing a device stay possible; seats can be added", async () => {
+    const f = await disabledWorld();
+    const adminSub = await subOf(f.admin);
+    expect(
+      await setOccupant(pool, f.scope, adminSub, f.seat2, {
+        memberId: null,
+        expectedOccupantId: null,
+      }),
+    ).toMatchObject({ ok: true });
+    expect(
+      await placeDevice(pool, f.scope, adminSub, "admin", f.secondary, {
+        seatId: null,
+        role: "secondary",
+        expectedSeatId: null,
+      }),
+    ).toMatchObject({ ok: true });
+  });
+
+  it("race (a): an assign holding the member and room share commits first, then the disable releases it", async () => {
+    const f = await occupiedRoom();
+    await pool.query(
+      `update devices set seat_id = null, role = 'secondary' where org_id = '${f.orgId}';
+       update seats set occupant_id = null where id = '${f.seat1}'`,
+    );
+    const holder = await pool.connect();
+    try {
+      await holder.query("begin");
+      await holder.query("select id from members where id = $1 for share", [f.m2]);
+      await holder.query("select id from rooms where id = $1 for share", [f.roomId]);
+      await holder.query("update seats set occupant_id = $2 where id = $1", [f.seat2, f.m2]);
+      const pending = disableRoom(pool, f.scope, randomUUID(), f.roomId);
+      expect(await waitForLockWait(pool, 3000)).toBe(true);
+      await holder.query("commit");
+      expect((await pending).ok).toBe(true);
+    } finally {
+      holder.release();
+    }
+    expect(
+      await count(
+        "select count(*)::int as n from seats where room_id = $1 and occupant_id is not null",
+        [f.roomId],
+      ),
+    ).toBe(0);
+  });
+
+  it("race (b): the disable holds the room first, the waiting assign gets room_disabled", async () => {
+    const f = await occupiedRoom();
+    await pool.query(
+      `update devices set seat_id = null, role = 'secondary' where org_id = '${f.orgId}';
+       update seats set occupant_id = null where id = '${f.seat1}'`,
+    );
+    const adminSub = await subOf(f.admin);
+    const holder = await pool.connect();
+    try {
+      await holder.query("begin");
+      await holder.query(
+        "update rooms set disabled_at = now(), disabled_by = 'x', updated_at = now() where id = $1",
+        [f.roomId],
+      );
+      const pending = setOccupant(pool, f.scope, adminSub, f.seat2, {
+        memberId: f.m2,
+        expectedOccupantId: null,
+      });
+      expect(await waitForLockWait(pool, 3000)).toBe(true);
+      await holder.query("commit");
+      expect(await pending).toEqual(refused);
+    } finally {
+      holder.release();
+    }
+    expect(
+      await count(
+        "select count(*)::int as n from seats where room_id = $1 and occupant_id is not null",
+        [f.roomId],
+      ),
+    ).toBe(0);
+  });
+
+  it("disable vs deactivateMember of the acting Admin: both finish, no deadlock", async () => {
+    for (let i = 0; i < 5; i++) {
+      const f = await occupiedRoom();
+      const adminSub = await subOf(f.admin);
+      const [d, m] = await Promise.all([
+        disableRoom(pool, f.scope, adminSub, f.roomId),
+        deactivateMember(pool, f.scope, randomUUID(), f.admin, true),
+      ]);
+      expect(d.ok).toBe(true);
+      expect(m.ok).toBe(true);
+    }
   });
 });

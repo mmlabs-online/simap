@@ -14,6 +14,8 @@ export type RequestDto = {
   createdAt: string;
   decidedAt: string | null;
   decidedBy: { id: string; displayName: string } | null;
+  /** Why the request was rejected, when the system did it (D96); null otherwise. */
+  reason: "room_disabled" | null;
 };
 
 export type RequestCreateResult = { created: boolean; request: RequestDto };
