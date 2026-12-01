@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-01 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/192 |
 
 ## Goal
 Checked-in members post in the shown room's chat, others see why they cannot, and authors and Admins delete messages.
