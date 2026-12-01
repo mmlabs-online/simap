@@ -15,8 +15,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-01 |
-| Claimed by | claude@2026-12-01T09:28Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/200 |
 
 ## Report
 Ming, 2026-12-01: "bug in collapse sidebar". Screenshot (described, not committed): check-in view at about
@@ -74,3 +74,9 @@ is pushed out to the left. The same rule makes the active `nav-indicator` (`abso
 2026-12-01 Plan approved (Ming, in session: "Duyệt plan"; P1 under the `high-paths+P1` gate). MapItemCard edit button pinning goes to a separate bug.
 
 ## Handoff
+
+### 2026-12-01 — claude — DONE
+- Agent calls: 3, tokens ~79k total (planner×1 sonnet 27k, implementer×1 29k, reviewer×1 sonnet 23k)
+- Done: recorded with confirmed root cause; Ming approved the plan in session (P1 gate); fix layers `.state-layer > *` in `@layer components`; regression test written first (failed before, passes after); review PASS; orchestrator re-ran the Chromium probe on real `AppShellView` markup with the fresh build (icons centred). Fix PR #200 (one PR with the record, per /bug option C).
+- In progress / next: Ming checks the collapsed rail, expanded sidebar (icons 16 px further left, intended) and mobile bar, then merges.
+- Gotchas: root `.state-layer { position: relative }` is still unlayered; it breaks `MapItemCard.tsx:63` edit button pinning — separate bug to record.
