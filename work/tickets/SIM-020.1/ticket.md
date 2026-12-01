@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | BLOCKED |
 | Priority | P3 |
 | Size | M |
 | Areas | api, security, ui |
@@ -61,4 +61,12 @@ contract: `docs/requests/org-admin-api-org-members.md` → "Answer from org-admi
 ## Notes / answers from Ming
 - 2026-11-30: split from SIM-020 (plan approved by Ming with the split).
 
+Waiting for Ming: plan approval (High tier)
+
 ## Handoff
+
+### 2026-12-01 — claude — BLOCKED
+- Agent calls: 3, tokens ~234k total (api-platform-engineer×1 43k, frontend-developer×1 51k, planner×1 140k; agents' default models)
+- Done: consult (api, frontend), plan.md Status READY.
+- In progress / next: Ming approves the plan (M-106; High tier: migration `20261201130000_member_removal.sql`), adds a dated "Plan approved" line under *Notes / answers from Ming*, then `/run SIM-020.1` implements it.
+- Gotchas: plan is ~450-520 production lines (A6) with a fallback split (A: server, client, pure flow; B: UI). Real Identity call only testable against a local org-admin-api (Ming verification after merge).
