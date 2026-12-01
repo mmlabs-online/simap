@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux, api |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-11-30 |
-| Claimed by | claude@2026-12-01T08:05Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -53,3 +53,9 @@ went wrong.
 - 2026-11-30 Ming: images included (D90); split into this ticket in batch 2026-11-30-5.
 
 ## Handoff
+
+### 2026-12-01 — claude — DONE
+- Agent calls: 3, tokens ~150k total (planner×1 sonnet 38k (fast lane, no consult), implementer×1 default 63k, reviewer×1 default ~49k est.; in/out split not reported)
+- Done: image attachments on the in-app problem report: picker with checks (count, type, size), sequential upload to the org-admin-api attachment path after create, partial phase that keeps the report id and retries only failed images (never re-creates), 429 / closed-window handling, object URLs revoked. PASS on attempt 1. Out-of-plan `image-list.ts` (pure helper, no DOM in Vitest).
+- In progress / next: Ming checks with the real org-admin-api (upload window and closed status, A2) and in a browser, then merges the PR.
+- Gotchas: no browser here; click interactions untested; mixed failures still offer retry for a closed-window image.
