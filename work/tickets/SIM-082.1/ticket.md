@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-01 |
-| Claimed by | claude@2026-12-01T06:44Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -53,3 +53,9 @@ Checked-in members post in the shown room's chat, others see why they cannot, an
 —
 
 ## Handoff
+
+### 2026-12-01 — claude — DONE
+- Agent calls: 5, tokens ~336k total (frontend-developer×1 default 55k, ux-architect×1 default 29k, planner×1 default 105k, implementer×1 default 79k, reviewer×1 default 68k; in/out split not reported)
+- Done: composer (Enter/Shift+Enter, IME guard, server-equal code point counter via `prepareChatBody`, in-flight guard, draft kept, 422/429 copy, Retry-After lock), disabled state with in-panel Check in (flow action `checkin` only) and super-admin read-only note, delete for author/Admin with inline two-step confirm, chat-api post/remove (no retries). PASS on attempt 1; test:db green for the shared validator refactor.
+- In progress / next: Ming does the manual checks listed in review.md and merges the PR; then SIM-083 (bubbles).
+- Gotchas: no browser check possible here. Nits: delete announcement can land in a new room after a fast room switch; 429 countdown timer keeps ticking after the lock; `pinNext` flag can stay set after a racing poll. Follow-up: idempotency key on chat POST.
