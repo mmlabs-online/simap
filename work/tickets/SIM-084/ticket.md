@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | L |
 | Areas | architecture, api, db, ui, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-01 |
-| Claimed by | claude@2026-12-01T07:41Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -88,3 +88,9 @@ Waiting for Ming: plan approval (High tier) — M-105.
 - Done: consult (architecture, api) saved; plan.md READY, one ticket / one PR as Ming asked. 15 defaults A1–A15 (6 marked [AC] change or clarify acceptance criteria). Commit order (a) notify → (b) exp in verify/with-auth (High) → (c) realtime server + route → (d) client → (e) D93 + spec.
 - In progress / next: Ming approves the plan and A1–A15 (M-105), then `/run SIM-084` resumes at IMPLEMENT.
 - Gotchas: second High path `src/server/identity/verify.ts` (A10); end of day is not a DB write, so a midnight boundary signal replaces it (A1); provider check-ins in a quiet room show at the 3-min safety net at worst (A2).
+
+### 2026-12-01 — claude — DONE
+- Agent calls: 3, tokens ~265k total (implementer×1 default 156k, reviewer×1 default ~56k est., security-ai-generated-code-auditor×1 default 53k; in/out split not reported)
+- Done: commits (a)–(e): pg_notify on every presence/chat write that changes a row; optional `exp`/`expiresAt` in verify/with-auth (High); realtime listener, hub (500 cap, 250 ms merge, midnight boundary signal), stream and `GET /api/rooms/[id]/events`; client SSE parser, connection state machine, poller safety net 180 s + reschedule + trailing re-run, `useRoomEvents` wired into the check-in page and chat; D93 and spec amendments. Review PASS on attempt 1; security no 🔴 (two 🟡: per-user stream cap, reconnect jitter).
+- In progress / next: Ming does the 8 manual checks in review.md (browser, curl, tunnel, Postgres connection limit) and merges the PR.
+- Gotchas: scripted smoke test against local Postgres (not committed) confirmed ready frame, cross-org isolation, ~260 ms signal latency, one listener connection and hub cleanup. No browser or tunnel check possible here.
