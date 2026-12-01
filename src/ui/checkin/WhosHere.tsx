@@ -4,7 +4,7 @@ import { Button } from "../Button";
 import { presenceCopy } from "../copy/presence";
 import { PixelHead } from "./PixelHead";
 
-/** The "Who's here" list of one room. Pure: rows, state and handlers come from props. */
+/** The "Online" list of one room (member cards). Pure: rows, state and handlers come from props. */
 export function WhosHere({
   status,
   rows,
@@ -49,7 +49,7 @@ export function WhosHere({
       {rows.length === 0 ? (
         <p className="text-label font-normal text-text-secondary">{presenceCopy.empty}</p>
       ) : (
-        <ul className="flex flex-col gap-1">
+        <ul className="flex flex-col gap-2">
           {rows.map((row) => {
             const name = row.unnamed ? presenceCopy.unnamed : row.name;
             return (
@@ -59,7 +59,7 @@ export function WhosHere({
                   disabled={!row.focusable}
                   aria-label={presenceCopy.focusLabel(name, row.seatCode)}
                   onClick={() => onFocus(row.seatCode)}
-                  className="flex min-h-control w-full items-center gap-3 rounded-lg px-2 text-left enabled:cursor-pointer enabled:hover:bg-canvas disabled:cursor-not-allowed transition-[color,background-color,border-color,box-shadow,transform] duration-(--duration-ui) ease-out"
+                  className="flex min-h-control w-full items-center gap-3 rounded-lg border border-border bg-surface p-2 text-left enabled:cursor-pointer enabled:hover:bg-canvas disabled:cursor-not-allowed transition-[color,background-color,border-color,box-shadow,transform] duration-(--duration-ui) ease-out"
                 >
                   <PixelHead atlas={atlas} look={row.look} />
                   <span className="flex min-w-0 flex-col">
@@ -71,6 +71,10 @@ export function WhosHere({
                       {presenceCopy.source[row.source]}
                       {row.focusable ? null : ` · ${presenceCopy.notOnMap}`}
                     </span>
+                  </span>
+                  <span className="ml-auto flex shrink-0 items-center gap-1 text-caption text-text-secondary">
+                    <span aria-hidden="true" className="size-2 rounded-full bg-success" />
+                    {presenceCopy.present}
                   </span>
                 </button>
               </li>

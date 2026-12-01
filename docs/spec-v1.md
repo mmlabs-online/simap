@@ -736,8 +736,8 @@ notifications.
   same behaviour. The check-in view's nav entry is labelled "Home" for every tier, with the same icon (Ming,
   2026-11-30; it was "Check in").
 - [ ] The view is a pixel end-user surface (D52): the room map (LAY-06 overlays, zoom, pan, seat detail on click),
-  a side panel beside the map (below it at 390 px) with two tabs, "Chat" (default, PRE-08) and "Who's here"
-  (PRE-06) (D92), a room switcher, and a floating "Check in" or "Check out" button. On desktop the view uses the full content width and fits the viewport: the map frame takes the remaining
+  a side panel beside the map (below it at 390 px) with two tabs, "Chat" (default, PRE-08) and "Online"
+  (PRE-06) (D92, D94), a room switcher, and a floating "Check in" or "Check out" button. On desktop the view uses the full content width and fits the viewport: the map frame takes the remaining
   height and scrolls inside, the page itself does not scroll (Ming, 2026-11-27).
 - [ ] The map opens at a zoom chosen per map so the whole room fits the screen (D91; amends D88 for this view only).
   The "fit zoom" is the largest 0.1 step (rounded down) at which the whole map (layout bounds) fits inside the map
@@ -806,14 +806,15 @@ notifications.
 - [ ] If the member loses the checked-in seat (released, reassigned) or is deactivated while checked in, the check-in
   ends in the same transaction (checked out by `system`) and is audited (D82).
 
-**PRE-06 Presence on the map and "Who's here"** (amends LAY-06; D76, D77, D80)
+**PRE-06 Presence on the map and the "Online" list** (amends LAY-06; D76, D77, D80, D94)
 - [ ] Every member of the org sees presence in every room: who is here, check-in time and source (self /
   third-party). There is no hidden presence.
 - [ ] Checked in: the character sits at their chair with a typing idle animation and the monitor on. Assigned but
   away: empty chair and a grey name tag. Unassigned seats look as today (LAY-06).
-- [ ] "Who's here" lists the members checked in to the shown room: pixel character head, display name, seat code,
-  check-in time, source. Selecting an entry focuses their seat on the map. It is the second tab of the side panel;
-  its tab label shows the number of members present in the shown room (D92, PRE-08).
+- [ ] The "Online" tab lists the members checked in to the shown room as cards: pixel character head, display name,
+  seat code, check-in time, source, and a present marker that is not colour alone. Selecting a card focuses their seat
+  on the map. It is the second tab of the side panel; its tab label shows the number of members present in the shown
+  room (D92, D94, PRE-08).
 - [ ] While checked in, each of the member's other seats in the same room shows an **open tag** on the desk; clicking
   it (or activating it by keyboard) moves their presence there (PRE-03 move seat) and the character walks to that
   chair (D77).
@@ -850,7 +851,7 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   401/403 (R7). An Admin of another org never sees this org's chat (R6, SYS-01: 404 for another org's room).
 - [ ] No edit. A message can be deleted by its author or by an Admin; a Manager cannot delete other members' messages
   (422 `not_allowed`). A deleted message keeps its row and position but its body is cleared; everyone sees
-  "Message deleted" with no content. Deleting an already deleted message returns 200 and writes nothing (idempotent).
+  "Message unsent" with no content (D94). Deleting an already deleted message returns 200 and writes nothing (idempotent).
 - [ ] Only deletions are audited (SYS-03: actor, room, message id; never the body). Posting a message writes no audit
   row (D92 amends SYS-03 "every change" for chat posts only).
 - [ ] A D86 super-admin account (Admin with no member row) reads and deletes as Admin; it cannot post (it has no
@@ -874,7 +875,7 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   until the 7-day limit. New messages are fetched with `after=<id>`. Message ids are ordered by creation so both
   cursors work.
 - [ ] Day separators split the list by UTC+7 work date (D35, D79).
-- [ ] A message deleted after a viewer loaded it shows as "Message deleted" for that viewer by their next refresh
+- [ ] A message deleted after a viewer loaded it shows as "Message unsent" for that viewer by their next refresh
   (how the poll reports deletions is a plan choice).
 
 *Read state and unread count*
@@ -885,20 +886,21 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   unchanged).
 
 *Check-in view: side panel* (amends PRE-01, PRE-06)
-- [ ] The side panel has two tabs: **Chat** (default) and **Who's here** (PRE-06). The Chat tab label shows the
-  unread count of the shown room (hidden at 0); the Who's here tab label shows the number of members present in the
+- [ ] The side panel has two tabs: **Chat** (default) and **Online** (PRE-06, D94). The Chat tab label shows the
+  unread count of the shown room (hidden at 0); the Online tab label shows the number of members present in the
   shown room. Tabs are keyboard-operable and screen-reader labelled; at 390 px the panel sits below the map.
 - [ ] Each message shows the sender's pixel avatar head (POR-06), display name and time (UTC+7). Own messages are
   right-aligned. A deactivated member keeps their name on old messages. Status is never shown by colour alone.
-- [ ] Composer: Enter sends, Shift+Enter adds a newline. A member not checked in to the shown room sees the composer
+- [ ] Composer: the field and Send sit on one row; Enter sends, Shift+Enter adds a newline. A member not checked in to the shown room sees the composer
   disabled with "Check in to this room to chat" and a "Check in" button (PRE-03 for this room; refusals as PRE-03).
-  The author and Admin see a delete action on deletable messages.
+  An "Unsend" action ("Unsend this message?" confirm) appears on hover, keyboard focus or tap of a message the viewer
+  may delete: their own, or any message for an Admin (D94; rights as above).
 - [ ] Switching room switches the channel (history, unread count and composer state follow the shown room).
 
 *Updates* (signal stream, D93; polling fallback)
 - [ ] While the room signal stream is up (PRE-06, D93), a chat post or deletion refetches the chat (`after=<id>`) and
   the unread count within about a second, on both tabs; a 3-min safety-net poll runs. While the stream is down: while
-  the Chat tab is open and the browser tab is visible, chat polls every 3–5 s with `after=<id>`; otherwise (Who's here
+  the Chat tab is open and the browser tab is visible, chat polls every 3–5 s with `after=<id>`; otherwise (Online
   tab open) the unread count refreshes at the presence cadence, 30–60 s (PRE-06). Polling and the stream pause while
   the browser tab is hidden. This amends D24/D76 cadence for chat only.
 

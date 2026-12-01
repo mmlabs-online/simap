@@ -23,13 +23,13 @@ const render = (
   );
 
 describe("CheckinSidePanel", () => {
-  it("Chat is selected by default, tabs in order Chat, Who's here", () => {
+  it("Chat is selected by default, tabs in order Chat, Online", () => {
     const html = render();
     const tabs = [...html.matchAll(/<button[^>]*role="tab"[^>]*>/g)].map((m) => m[0]);
     expect(tabs).toHaveLength(2);
     expect(tabs[0]).toContain('aria-selected="true"');
     expect(tabs[1]).toContain('aria-selected="false"');
-    expect(html.indexOf(chatCopy.tabChat)).toBeLessThan(html.indexOf("Who&#x27;s here"));
+    expect(html.indexOf(chatCopy.tabChat)).toBeLessThan(html.indexOf(chatCopy.tabOnline));
     expect(html).toContain('role="tablist"');
   });
   it("panels are tabpanels labelled by their tab and controlled by it", () => {
@@ -60,7 +60,7 @@ describe("CheckinSidePanel", () => {
     expect(render({ unread: 0 })).not.toContain("font-mono");
     expect(render()).not.toContain("font-mono");
   });
-  it("Who's here tab shows the present count, also 0, none while unknown", () => {
+  it("Online tab shows the present count, also 0, none while unknown", () => {
     expect(render({ present: 4 })).toContain(chatCopy.presentSr(4));
     expect(render({ present: 0 })).toContain(chatCopy.presentSr(0));
     expect(render()).not.toContain("font-mono");

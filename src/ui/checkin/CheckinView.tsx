@@ -45,7 +45,7 @@ export function CheckinView({
   state: CheckinViewState;
   switcher: ReactNode;
   button?: ReactNode;
-  /** The Chat / Who's here side panel (SIM-082); without it the card shows the placeholder. */
+  /** The Chat / Online side panel (SIM-082); without it the card shows the placeholder. */
   sidePanel?: ReactNode;
 }) {
   const headingId = useId();

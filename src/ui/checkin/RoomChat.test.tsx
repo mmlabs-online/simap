@@ -67,9 +67,13 @@ describe("RoomChat", () => {
     expect(html).not.toContain("Nguyễn An");
     expect(render()).not.toContain("flex-row-reverse");
   });
-  it("a deleted row shows Message deleted and no body", () => {
+  it("a deleted row shows Message unsent, name and time, dashed italic bubble, no body", () => {
     const html = render({ messages: [msg("1", { deleted: true, body: null })] });
     expect(html).toContain(chatCopy.deleted);
+    expect(html).toContain("Message unsent");
+    expect(html).toContain(">12:30</time>");
+    expect(html).toContain("border-dashed");
+    expect(html).toContain("italic");
     expect(html).toContain("Nguyễn An");
     expect(html).not.toContain("body 1");
   });
@@ -133,15 +137,56 @@ describe("RoomChat", () => {
       ...over,
     });
     const two = [msg("1"), msg("2")];
-    it("no Delete without actions", () => {
-      expect(render({ messages: two })).not.toContain(">Delete</button>");
+    it("no Unsend without actions", () => {
+      expect(render({ messages: two })).not.toContain(">Unsend</button>");
     });
-    it("Delete only where canDelete, with a contextual label", () => {
+    it("Unsend only where canDelete, hidden at rest with hover/focus-within/revealed reveal classes", () => {
       const html = render({ messages: two, actions: actions() });
-      expect(html.match(/>Delete<\/button>/g)).toHaveLength(1);
+      expect(html.match(/>Unsend<\/button>/g)).toHaveLength(1);
       expect(html).toContain(`aria-label="${chatCopy.deleteLabel("Nguyễn An", "12:30")}"`);
+      const wrapper = html.match(/<span class="([^"]*opacity-0[^"]*)"><button/)?.[1] ?? "";
+      for (const c of [
+        "opacity-0",
+        "pointer-events-none",
+        "group-hover/msg:opacity-100",
+        "group-focus-within/msg:opacity-100",
+        "group-data-[revealed]/msg:opacity-100",
+      ]) {
+        expect(wrapper).toContain(c);
+      }
+      expect(wrapper).not.toMatch(/(^| )hidden( |$)/);
+      expect(html).toContain("group/msg");
     });
-    it("confirming row shows the question, Delete and Cancel", () => {
+    it("own row and Admin-style canDelete on others' rows both get Unsend", () => {
+      const html = render({
+        messages: [
+          msg("1", { author: { memberId: "m1", displayName: "A", pixelLook: null } }),
+          msg("2"),
+        ],
+        ownMemberId: "m1",
+        actions: actions({ canDelete: () => true }),
+      });
+      expect(html.match(/>Unsend<\/button>/g)).toHaveLength(2);
+    });
+    it("no row is revealed at rest (no data-revealed)", () => {
+      expect(render({ messages: two, actions: actions() })).not.toContain("data-revealed");
+    });
+    it("the confirm group is not inside the opacity-0 wrapper", () => {
+      const html = render({
+        messages: two,
+        actions: actions({ state: { kind: "confirming", id: "1" } }),
+      });
+      expect(html).not.toContain("opacity-0");
+      expect(html).toContain(chatCopy.deleteConfirm);
+    });
+    it("after cancel the idle button has autofocus inside the reveal wrapper", () => {
+      const html = render({
+        messages: two,
+        actions: actions({ state: { kind: "idle", focusId: "1" } }),
+      });
+      expect(html).toMatch(/<span class="[^"]*opacity-0[^"]*"><button[^>]*autofocus/i);
+    });
+    it("confirming row shows the question, Unsend and Cancel", () => {
       const html = render({
         messages: two,
         actions: actions({ state: { kind: "confirming", id: "1" } }),
@@ -167,13 +212,13 @@ describe("RoomChat", () => {
       expect(html).toContain(apiErrorMessage("not_allowed"));
       expect(html).toMatch(/role="alert"[^>]*>[^<]*not|role="alert"/);
     });
-    it("a deleted row shows Message deleted and no Delete", () => {
+    it("a deleted row shows Message unsent and no Unsend", () => {
       const html = render({
         messages: [msg("1", { deleted: true, body: null })],
         actions: actions({ canDelete: (m) => !m.deleted }),
       });
       expect(html).toContain(chatCopy.deleted);
-      expect(html).not.toContain(">Delete</button>");
+      expect(html).not.toContain(">Unsend</button>");
     });
     it("the composer slot comes after the scroll region", () => {
       const html = render({ composer: <p id="slot">composer</p> });

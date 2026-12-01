@@ -59,3 +59,8 @@ export function deleteReducer(state: DeleteState, a: DeleteAction): DeleteState 
       return DELETE_IDLE;
   }
 }
+
+/** Tap-to-reveal of the Unsend control: tapping the revealed message hides it, another message moves the reveal. */
+export function toggleReveal(current: string | null, id: string): string | null {
+  return current === id ? null : id;
+}

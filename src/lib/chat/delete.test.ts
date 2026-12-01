@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canDelete, DELETE_IDLE, deleteReducer, type DeleteState } from "./delete";
+import { canDelete, DELETE_IDLE, deleteReducer, toggleReveal, type DeleteState } from "./delete";
 import type { ChatMessageDto } from "./types";
 
 const msg = (id: string, memberId = "m2", deleted = false): ChatMessageDto => ({
@@ -64,5 +64,17 @@ describe("deleteReducer", () => {
       DELETE_IDLE,
     );
     expect(deleteReducer(confirming, { type: "gone", messages: [msg("2")] })).toEqual(DELETE_IDLE);
+  });
+});
+
+describe("toggleReveal", () => {
+  it("reveals an id when none is revealed", () => {
+    expect(toggleReveal(null, "1")).toBe("1");
+  });
+  it("tapping the revealed id hides it (null)", () => {
+    expect(toggleReveal("1", "1")).toBeNull();
+  });
+  it("tapping another message moves the reveal", () => {
+    expect(toggleReveal("1", "2")).toBe("2");
   });
 });

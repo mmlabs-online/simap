@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-01 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/199 |
 
 ## Goal
 Make the check-in side panel lighter to use: a one-row composer that sends on Enter, an Unsend action that appears
@@ -75,3 +75,9 @@ side panel tabs, D94 (this refresh, amends D92 copy/tab label and the always-vis
 (4) own messages stay right-aligned. Quick-reply suggestions are ignored.
 
 ## Handoff
+
+### 2026-12-01 — claude — DONE
+- Agent calls: 5, tokens ~282k total (frontend-developer×1 44k, ux-architect×1 43k, planner×1 87k, implementer×1 56k, reviewer×1 51k; agents' default models)
+- Done: consult (frontend, ux), plan READY (no gate), attempt 1 implemented, review PASS with all checks green; PR #199 opened.
+- In progress / next: Ming confirms the planner choices (Unsend for Admin, no "(You)", "Present" wording, tap-to-reveal), does the manual phone and Telex/VNI checks, then merges.
+- Gotchas: the frontend consult wrongly said D94 was missing (it is at work/decisions.md:101). The session branch had to be merged with main first.

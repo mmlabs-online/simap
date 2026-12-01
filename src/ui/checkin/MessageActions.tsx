@@ -3,7 +3,10 @@ import { Button } from "../Button";
 import { apiErrorMessage } from "../copy/api";
 import { chatCopy } from "../copy/chat";
 
-/** Delete control of one message row: a button, or the inline confirm with its busy and error states. */
+const REVEAL =
+  "opacity-0 pointer-events-none transition-opacity duration-(--duration-ui) group-hover/msg:opacity-100 group-hover/msg:pointer-events-auto group-focus-within/msg:opacity-100 group-focus-within/msg:pointer-events-auto group-data-[revealed]/msg:opacity-100 group-data-[revealed]/msg:pointer-events-auto";
+
+/** Unsend control of one message row: a button, or the inline confirm with its busy and error states. */
 export function MessageActions({
   id,
   name,
@@ -24,15 +27,17 @@ export function MessageActions({
   const mine = state.kind !== "idle" && state.id === id;
   if (!mine) {
     return (
-      <Button
-        variant="text"
-        size="sm"
-        aria-label={chatCopy.deleteLabel(name, time)}
-        autoFocus={state.kind === "idle" && state.focusId === id}
-        onClick={() => onAsk(id)}
-      >
-        {chatCopy.delete}
-      </Button>
+      <span className={REVEAL}>
+        <Button
+          variant="text"
+          size="sm"
+          aria-label={chatCopy.deleteLabel(name, time)}
+          autoFocus={state.kind === "idle" && state.focusId === id}
+          onClick={() => onAsk(id)}
+        >
+          {chatCopy.delete}
+        </Button>
+      </span>
     );
   }
   const busy = state.kind === "deleting";

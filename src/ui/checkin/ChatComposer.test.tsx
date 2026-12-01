@@ -21,6 +21,16 @@ const render = (over: Partial<ChatComposerProps> = {}) =>
 const sendDisabled = (html: string) => /<button[^>]*disabled=""[^>]*>(Send|Sending)</.test(html);
 
 describe("ChatComposer compose", () => {
+  it("field and Send share one row; textarea has rows=1", () => {
+    const html = render({ draft: "hi" });
+    expect(html).toMatch(
+      /<div class="flex items-end[^"]*"><textarea[^>]*rows="1"[\s\S]*?<button type="submit"[\s\S]*?<\/button><\/div>/,
+    );
+  });
+  it("the second row is not rendered when empty (no counter, no lock, no Check in)", () => {
+    const html = render({ draft: "" });
+    expect(html).not.toContain('class="flex items-center gap-2"');
+  });
   it("has a labelled 16 px textarea with a send key hint, no maxlength, and a Send button", () => {
     const html = render({ draft: "hi" });
     expect(html).toContain(`>${chatCopy.composerLabel}</label>`);

@@ -82,6 +82,9 @@ export function ChatComposer({
   const blocked = disabledMode || !check.canSend || sending || left !== null;
   const shownError = errorCode ?? (check.hint !== null && !disabledMode ? check.hint : null);
 
+  const secondRow =
+    (disabledMode && checkIn !== null) || left !== null || (!disabledMode && check.showCount);
+
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     const action = composerKeyAction({
       key: e.key,
@@ -114,65 +117,76 @@ export function ChatComposer({
       <label className="sr-only" htmlFor={`${noteId}-field`}>
         {chatCopy.composerLabel}
       </label>
-      <textarea
-        id={`${noteId}-field`}
-        ref={field}
-        rows={2}
-        value={draft}
-        disabled={disabledMode}
-        aria-describedby={disabledMode ? noteId : undefined}
-        placeholder={chatCopy.composerPlaceholder}
-        enterKeyHint="send"
-        className={FIELD}
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={onKeyDown}
-        onCompositionStart={() => {
-          composing.current = true;
-        }}
-        onCompositionEnd={() => {
-          // Safari fires the committing Enter keydown after compositionend.
-          window.setTimeout(() => {
-            composing.current = false;
-          }, 0);
-        }}
-      />
+      <div className="flex items-end gap-2">
+        <textarea
+          id={`${noteId}-field`}
+          ref={field}
+          rows={1}
+          value={draft}
+          disabled={disabledMode}
+          aria-describedby={disabledMode ? noteId : undefined}
+          placeholder={chatCopy.composerPlaceholder}
+          enterKeyHint="send"
+          className={`${FIELD} flex-1`}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={onKeyDown}
+          onCompositionStart={() => {
+            composing.current = true;
+          }}
+          onCompositionEnd={() => {
+            // Safari fires the committing Enter keydown after compositionend.
+            window.setTimeout(() => {
+              composing.current = false;
+            }, 0);
+          }}
+        />
+        <Button
+          type="submit"
+          variant="filled"
+          size="sm"
+          className="shrink-0"
+          disabled={blocked}
+          aria-busy={sending}
+        >
+          {sending ? chatCopy.sending : chatCopy.send}
+        </Button>
+      </div>
       {shownError !== null && (
         <p role="alert" className="text-label font-semibold text-danger">
           {apiErrorMessage(shownError)}
         </p>
       )}
-      <div className="flex items-center gap-2">
-        <Button type="submit" variant="filled" size="sm" disabled={blocked} aria-busy={sending}>
-          {sending ? chatCopy.sending : chatCopy.send}
-        </Button>
-        {disabledMode && checkIn !== null && (
-          <Button
-            variant="tonal"
-            size="sm"
-            disabled={checkIn.busy}
-            aria-busy={checkIn.busy}
-            onClick={() => {
-              pressed.current = true;
-              checkIn.onPress();
-            }}
-          >
-            {checkinPopupCopy.button.checkIn}
-          </Button>
-        )}
-        {left !== null && (
-          <span aria-hidden="true" className="text-caption text-text-secondary">
-            {chatCopy.retryIn(left)}
-          </span>
-        )}
-        {!disabledMode && check.showCount && (
-          <span
-            aria-hidden="true"
-            className={`ml-auto text-caption ${check.over ? "font-semibold text-danger" : "text-text-secondary"}`}
-          >
-            {chatCopy.counter(check.count, CHAT_LIMITS.maxBodyCodePoints)}
-          </span>
-        )}
-      </div>
+      {secondRow && (
+        <div className="flex items-center gap-2">
+          {disabledMode && checkIn !== null && (
+            <Button
+              variant="tonal"
+              size="sm"
+              disabled={checkIn.busy}
+              aria-busy={checkIn.busy}
+              onClick={() => {
+                pressed.current = true;
+                checkIn.onPress();
+              }}
+            >
+              {checkinPopupCopy.button.checkIn}
+            </Button>
+          )}
+          {left !== null && (
+            <span aria-hidden="true" className="text-caption text-text-secondary">
+              {chatCopy.retryIn(left)}
+            </span>
+          )}
+          {!disabledMode && check.showCount && (
+            <span
+              aria-hidden="true"
+              className={`ml-auto text-caption ${check.over ? "font-semibold text-danger" : "text-text-secondary"}`}
+            >
+              {chatCopy.counter(check.count, CHAT_LIMITS.maxBodyCodePoints)}
+            </span>
+          )}
+        </div>
+      )}
       {disabledMode && checkIn?.errorCode != null && (
         <p role="alert" className="text-label font-semibold text-danger">
           {apiErrorMessage(checkIn.errorCode)}
