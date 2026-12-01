@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-01 |
-| Claimed by | claude@2026-12-01T01:10:24Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/182 |
 
 ## Goal
 On the check-in view ("Home"), each room's map opens at a zoom that fits the whole map inside the map frame, so a
@@ -66,3 +66,9 @@ member sees the full room without zooming or scrolling, whatever the room's size
   check-in only.
 
 ## Handoff
+
+### 2026-12-01 — claude — DONE
+- Agent calls: 5, ~277k subagent tokens (frontend-developer×1 40k, ux-architect×1 32k, planner×1 78k, implementer×1 55k, reviewer×1 71k; models per agent files).
+- Done: D91 fit-to-screen zoom on the check-in view; all checks green; reviewer PASS attempt 1 with a Playwright pass at 1280 and 390 px. PR https://github.com/mmlabs-online/simap/pull/182.
+- In progress / next: Ming reviews and merges; real-phone check after merge.
+- Gotchas: session could only push `claude/vibrant-einstein-pxol8c`, so the board row lives on this branch, not on `main`. Board row: DONE.
