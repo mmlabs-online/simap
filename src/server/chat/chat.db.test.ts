@@ -475,7 +475,7 @@ describe("chat (db): delete", () => {
     await del(w, w.xSub, theirs.id, { tier: "admin" });
     const { rows } = await pool.query(
       `select entity, entity_id, actor_sub, meta, meta::text as txt from audit_log
-       where org_id = $1 and action = 'chat.message.delete' order by id`,
+       where org_id = $1 and action = 'chat.message.delete' order by (meta->>'messageId')::bigint`,
       [w.orgId],
     );
     expect(rows).toHaveLength(2);

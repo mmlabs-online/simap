@@ -27,3 +27,22 @@ None.
 
 ## Scope self-check
 Only plan files touched; no migration; no refactor beyond `lockRoom`.
+
+# Impl log — SIM-081.2 — attempt 2 (REWORK)
+
+## Fix
+- Issue 1: `src/server/chat/chat.db.test.ts` audit test now orders by `(meta->>'messageId')::bigint` instead of the random uuid `id`. Test-only change.
+
+## Checks
+- format:check: exit 0
+- typecheck + check:layers: exit 0, "1092 files, no violations"
+- test: 424 files passed | 1 skipped; 4235 tests passed | 7 skipped
+- build: exit 0
+- test:db after fix: 6 runs, all exit 0, "Test Files 25 passed (25) / Tests 410 passed (410)" each time.
+- Before the fix (first mistaken edit hit the wrong line, no change), 5 of 6 runs failed: 4x the chat audit test, 1x once `manage.db.test.ts > members (db): device visibility > getMember as user ...` ("expected [ Array(1) ] to deeply equal [ …(2) ]"). That members failure did not recur in 6 runs after the fix; it is outside this ticket (possible separate flake).
+
+## Out-of-plan files
+None.
+
+## Scope self-check
+One test query line changed.
