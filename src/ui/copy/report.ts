@@ -1,5 +1,6 @@
 import type { ContextKey, ReportType } from "@/lib/report/contract";
-import type { ReportErrorKind } from "@/lib/report/errors";
+import type { ReportErrorKind, UploadErrorKind } from "@/lib/report/errors";
+import type { ImageRefusal } from "@/lib/report/images";
 
 /** English strings for the "Report a problem" flow (SYS-05, D36). */
 export const reportCopy = {
@@ -31,6 +32,48 @@ export const reportCopy = {
     tier: "Your role",
     error_code: "Error code",
   } satisfies Record<ContextKey, string>,
+  images: {
+    add: "Add images",
+    hint: "Up to 5 images, 5 MB each (PNG, JPEG, WebP or GIF).",
+    label: "Images",
+    remove: (name: string) => `Remove ${name}`,
+    refusedTitle: "These files were not added:",
+    refused: {
+      type: "not a PNG, JPEG, WebP or GIF image",
+      too_large: "larger than 5 MB",
+      empty: "the file is empty",
+      too_many: "no more than 5 images",
+    } satisfies Record<ImageRefusal, string>,
+    status: {
+      pending: "Waiting",
+      done: "Sent",
+      not_sent: "Not sent",
+      failed: {
+        session: "Session ended",
+        forbidden: "Not allowed",
+        window_closed: "Upload time has passed",
+        too_large: "Too large",
+        unsupported: "Not supported",
+        invalid: "Not accepted",
+        rate_limited: "Too many requests",
+        network: "Could not reach the service",
+        unknown: "Failed",
+      } satisfies Record<UploadErrorKind, string>,
+    },
+    partial: "Your report was sent, but some images were not uploaded.",
+    windowClosed:
+      "Your report was sent, but the images could not be added because the upload time has passed.",
+    session: "Your report was sent, but your session ended before the images were uploaded.",
+    rateLimited: (seconds?: number) =>
+      seconds === undefined
+        ? "Too many uploads. The remaining images were not sent. Try again later."
+        : `Too many uploads. The remaining images were not sent. Try again in ${Math.max(
+            1,
+            Math.ceil(seconds / 60),
+          )} ${seconds <= 60 ? "minute" : "minutes"}.`,
+    retry: "Retry failed images",
+    retrying: "Uploading…",
+  },
   send: "Send report",
   sending: "Sending…",
   cancel: "Cancel",

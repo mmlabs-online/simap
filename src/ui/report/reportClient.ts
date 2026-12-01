@@ -4,15 +4,28 @@ import {
   type ReportBody,
   type ReportCreated,
 } from "@/lib/report/contract";
-import { networkReportError, reportErrorFrom, type ReportError } from "@/lib/report/errors";
+import {
+  networkReportError,
+  networkUploadError,
+  reportErrorFrom,
+  uploadErrorFrom,
+  type ReportError,
+  type UploadError,
+} from "@/lib/report/errors";
 
 type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
 
 export type CreateResult = { ok: true; created: ReportCreated } | { ok: false; error: ReportError };
 
-export type ReportClient = { create: (body: ReportBody) => Promise<CreateResult> };
+export type UploadResult = { ok: true } | { ok: false; error: UploadError };
+
+export type ReportClient = {
+  create: (body: ReportBody) => Promise<CreateResult>;
+  upload: (reportId: string, file: File) => Promise<UploadResult>;
+};
 
 const CREATE_TIMEOUT_MS = 15000;
+const UPLOAD_TIMEOUT_MS = 60000;
 
 /**
  * The browser's call to org-admin-api (D90): Identity session cookie + `X-MM-App`, no bearer. Never throws, never
@@ -51,6 +64,24 @@ export function createReportClient({
       }
       if (!res.ok) return { ok: false, error: reportErrorFrom(res.status, res.headers, json) };
       return { ok: true, created: readCreated(json) };
+    },
+    /** One image, raw body; the browser sets `Content-Length`. Same rules as `create`: never throws, retries or logs. */
+    async upload(reportId, file) {
+      let res: Response;
+      try {
+        res = await fetchFn(baseUrl + REPORT_PATHS.attachment(reportId), {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": file.type, "X-MM-App": app },
+          body: file,
+          cache: "no-store",
+          signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
+        });
+      } catch {
+        return { ok: false, error: networkUploadError() };
+      }
+      if (res.status !== 201) return { ok: false, error: uploadErrorFrom(res.status, res.headers) };
+      return { ok: true };
     },
   };
 }
