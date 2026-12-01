@@ -2,7 +2,7 @@ import type { MapItemDto } from "@/lib/map-items/types";
 import type { DeviceKind } from "./device-slots";
 import type { PixelLook } from "./pixel-look";
 
-/** Room map zoom: 1.0-4.0 in tenths, always a value from `zoomLevels()` / `roundZoom` (D88). */
+/** Room map zoom: 1.0-4.0 in tenths, always a value from `zoomLevels()` / `roundZoom` (D88); the check-in view may go down to 0.1 (D91). */
 export type Zoom = number;
 
 export type Rotation = 0 | 90 | 180 | 270;

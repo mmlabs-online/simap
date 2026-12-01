@@ -59,6 +59,17 @@ describe("ctrl wheel", () => {
   });
 });
 
+describe("below 1.0 (check-in, D91)", () => {
+  it("wheel out from 1.0 goes to 0.9; at the floor 0.1 nothing steps but the page zoom is prevented", () => {
+    const a = setup({ zoom: 1, allowed: zoomLevels(0.1) });
+    a.wheel({ deltaY: 100 });
+    expect(a.onZoom).toHaveBeenLastCalledWith(0.9);
+    const b = setup({ zoom: 0.1, allowed: zoomLevels(0.1) });
+    expect(b.wheel({ deltaY: 100 })).toHaveBeenCalledTimes(1);
+    expect(b.onZoom).not.toHaveBeenCalled();
+  });
+});
+
 describe("plain wheel", () => {
   it("is left alone", () => {
     const a = setup();

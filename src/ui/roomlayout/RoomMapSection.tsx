@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Zoom } from "@/lib/sprites/layout";
 import type { MapLoadState } from "@/lib/sprites/map-view";
+import { CHECKIN_ZOOM_MIN, fitFloor } from "@/lib/sprites/zoom";
 import { LAYOUT_LIMITS } from "@/lib/validate/layout";
 import { Button } from "../Button";
 import { Card } from "../Card";
@@ -32,7 +33,18 @@ type Props = {
   zoomPlacement?: "above" | "corner";
   /** No heading and pan hint row: the map takes the whole card (check-in). */
   bare?: boolean;
+  /** Open each room at its fit-to-screen zoom, which may go below 1.0 (check-in, D91). Needs `fitKey`. */
+  fitToFrame?: boolean;
+  /** The room the shown layout belongs to; a new key re-fits. */
+  fitKey?: string;
 };
+
+type Fit = { key: string; floor: Zoom } | null;
+
+/** True while the map still has to be fitted: fit mode is on, a room is known and it is not the fitted one. */
+export function fitPending(fit: Fit, fitKey: string | undefined, fitToFrame: boolean): boolean {
+  return fitToFrame && fitKey !== undefined && fit?.key !== fitKey;
+}
 
 /** The map card of the room page. A layout failure never hides the seat table. */
 export function RoomMapSection({
@@ -47,8 +59,24 @@ export function RoomMapSection({
   defaultZoom = 2,
   zoomPlacement = "above",
   bare = false,
+  fitToFrame = false,
+  fitKey,
 }: Props) {
   const [zoom, setZoom] = useState<Zoom>(defaultZoom);
+  const [fit, setFit] = useState<Fit>(null);
+  const pending = fitPending(fit, fitKey, fitToFrame);
+  const fitProps =
+    !fitToFrame || fitKey === undefined
+      ? {}
+      : pending
+        ? {
+            minZoom: CHECKIN_ZOOM_MIN,
+            onFit: (z: Zoom | null) => {
+              setFit({ key: fitKey, floor: fitFloor(z) });
+              setZoom(z ?? defaultZoom);
+            },
+          }
+        : { minZoom: fit?.floor };
   const { view } = state;
   const failure =
     state.status === "error" ? (
@@ -81,6 +109,7 @@ export function RoomMapSection({
         presenceView={presenceView}
         fill={fill}
         zoomPlacement={zoomPlacement}
+        {...fitProps}
       />
     );
   }

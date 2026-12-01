@@ -424,7 +424,9 @@ devices in My Portal (POR-03).
 grid**, drawn from a sprite atlas (desks, chairs, devices, walls, floors, fixtures). Everything else in the app keeps
 the clean UI kit, with small pixel accents (logo, icons, empty states). The map zooms from 1.0× to 4.0× in 0.1 steps,
 capped by the canvas budget, nearest-neighbour (`image-rendering: pixelated`); at a non-integer zoom some source pixels
-draw one screen pixel wider than others (D88). No game engine or new library: DOM or plain canvas (stack unchanged). The art comes
+draw one screen pixel wider than others (D88). Each map surface sets its opening zoom: the check-in view opens each
+map at its "fit to screen" zoom, which may go below 1.0× on that view only (PRE-01, D91); `/rooms/<code>` opens at
+2.0× and the editor keeps D88. No game engine or new library: DOM or plain canvas (stack unchanged). The art comes
 from an atlas plus a manifest, so the art can be replaced without code changes (asset rules D45). Art style "modern
 office" (D46) in UI shell A: clean UI around the map. Quality bar: name tags as dark pills with crisp (non-pixel)
 text, soft shadows under furniture, pastel floors per zone, walls with a top face (3/4 view), rich decor (D46).
@@ -724,6 +726,14 @@ notifications.
   a "Who's here" list beside the map (below it at 390 px), a room switcher, and a floating "Check in" or "Check out"
   button. On desktop the view uses the full content width and fits the viewport: the map frame takes the remaining
   height and scrolls inside, the page itself does not scroll (Ming, 2026-11-27).
+- [ ] The map opens at a zoom chosen per map so the whole room fits the screen (D91; amends D88 for this view only).
+  The "fit zoom" is the largest 0.1 step (rounded down) at which the whole map (layout bounds) fits inside the map
+  frame in both width and height, measured when the room's map is first shown and again on every room switch. It
+  may go below 1.0× so a big map fits too (lowest step 0.1×); it never goes above the canvas-budget cap or 4.0×. A
+  window resize never changes the zoom. On this view the stepper and Ctrl/Cmd + wheel go down to the lower of 1.0×
+  and the fit zoom, and up to the D88 cap. Same rule at 390 px (the frame there is the full content width). Below
+  1.0× the map stays nearest-neighbour and name tags keep their normal size (they may overlap, D80). No stored value,
+  no DB change. `/rooms/<code>` and the layout editor are unchanged (D88).
 - [ ] The room shown first: the room of today's active check-in; else the room of the member's most recent check-in
   where they still have a seat; else their first assigned room by room code; a member with no seat sees the empty
   state of PRE-02.
@@ -1053,13 +1063,13 @@ Still open:
 - **OQ-70 Presence retention.** How long are old presence rows kept (presence is display-only, D78)? Proposal for
   Ming: delete rows older than a fixed number of days; audit rows still follow D38. *Blocks: nothing in P0/P1 (rows
   are small); a cleanup step once answered.*
-
-New questions get the next free number (OQ-71).
+New questions get the next free number (OQ-72).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-01 | D91: check-in view opens each room at a per-map "fit to screen" zoom (whole map, may go below 1.0×, recomputed on room switch, not on resize; same at 390 px; check-in only). PRE-01 bullet and LAY "Visual style" note added; OQ-71 asked and answered the same day (removed). |
 | 2026-11-30 | SYS-05: "request id" dropped (simap has none; error code only), Ming in batch 2026-11-30-5. |
 | 2026-11-30 | D90 (amends D89): SYS-05 now matches the shipped org-admin-api contract (ADM-028/030): the browser sends reports straight to org-admin-api with the session cookie (no simap route, no app key); up to 5 images; the sign-in-screen entry is on hold until anonymous reports exist. |
 | 2026-11-30 | D89: SYS-05 Report a problem added (in-app and on the sign-in screens; forwarded to org-admin-api, nothing stored in simap; SIM-079.1, SIM-079.2). |

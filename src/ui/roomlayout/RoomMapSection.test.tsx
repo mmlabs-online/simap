@@ -3,15 +3,20 @@ import { describe, expect, it, vi } from "vitest";
 import type { MapLoadState, MapView } from "@/lib/sprites/map-view";
 import { apiErrorMessage } from "../copy/api";
 import { roomlayoutCopy } from "../copy/roomlayout";
-import { RoomMapSection } from "./RoomMapSection";
+import { RoomMapSection, fitPending } from "./RoomMapSection";
 
-const seen: { zoom: number; zoomPlacement?: string }[] = [];
+const seen: { zoom: number; zoomPlacement?: string; minZoom?: number; pending: boolean }[] = [];
 vi.mock("./RoomMap", async (orig) => {
   const actual = await orig<typeof import("./RoomMap")>();
   return {
     ...actual,
     RoomMap: (p: Parameters<typeof actual.RoomMap>[0]) => {
-      seen.push({ zoom: p.zoom, zoomPlacement: p.zoomPlacement });
+      seen.push({
+        zoom: p.zoom,
+        zoomPlacement: p.zoomPlacement,
+        minZoom: p.minZoom,
+        pending: p.onFit !== undefined,
+      });
       return actual.RoomMap(p);
     },
   };
@@ -105,7 +110,7 @@ describe("RoomMapSection zoom props", () => {
   it("defaults: RoomMap receives zoom 2 and zoomPlacement above; heading and panHint shown", () => {
     seen.length = 0;
     const html = render(ok);
-    expect(seen.at(-1)).toEqual({ zoom: 2, zoomPlacement: "above" });
+    expect(seen.at(-1)).toMatchObject({ zoom: 2, zoomPlacement: "above" });
     expect(html).toContain(roomlayoutCopy.heading);
     expect(html).toContain(roomlayoutCopy.panHint);
   });
@@ -121,8 +126,28 @@ describe("RoomMapSection zoom props", () => {
         bare
       />,
     );
-    expect(seen.at(-1)).toEqual({ zoom: 1, zoomPlacement: "corner" });
+    expect(seen.at(-1)).toMatchObject({ zoom: 1, zoomPlacement: "corner" });
     expect(html).not.toContain(roomlayoutCopy.heading);
     expect(html).not.toContain(roomlayoutCopy.panHint);
+  });
+  it("without fitToFrame: not pending, no minZoom (default 1), zoom 2", () => {
+    seen.length = 0;
+    render(ok);
+    expect(seen.at(-1)).toMatchObject({ zoom: 2, pending: false, minZoom: undefined });
+  });
+  it("fitToFrame with a fitKey renders RoomMap pending with minZoom 0.1", () => {
+    seen.length = 0;
+    renderToStaticMarkup(
+      <RoomMapSection state={ok} onRetry={() => {}} onSelect={() => {}} fitToFrame fitKey="r1" />,
+    );
+    expect(seen.at(-1)).toMatchObject({ pending: true, minZoom: 0.1 });
+  });
+  it("fitPending: same key false, new key true, no key false, fitToFrame off false", () => {
+    const fit = { key: "r1", floor: 0.4 };
+    expect(fitPending(fit, "r1", true)).toBe(false);
+    expect(fitPending(fit, "r2", true)).toBe(true);
+    expect(fitPending(null, "r1", true)).toBe(true);
+    expect(fitPending(null, undefined, true)).toBe(false);
+    expect(fitPending(null, "r1", false)).toBe(false);
   });
 });

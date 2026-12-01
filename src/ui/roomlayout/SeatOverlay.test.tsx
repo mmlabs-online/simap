@@ -46,6 +46,27 @@ describe("SeatOverlay", () => {
       );
     }
   });
+  it("at zoom 0.5 and 0.1 the seat button box equals screenRect", () => {
+    const list = buildDrawList(layout, views, manifest);
+    for (const z of [0.5, 0.1]) {
+      const html = render(manifest, z);
+      for (const s of list.seats) {
+        const r = screenRect(s, list.bounds, z);
+        expect(html).toContain(
+          `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`,
+        );
+      }
+    }
+  });
+  it("tag classes at 0.5 and 0.1 equal those at 2", () => {
+    const tags = (z: number) =>
+      [...render(manifest, z).matchAll(/<span aria-hidden="true" class="([^"]*)"/g)].map(
+        // Size and style only; the edge anchoring (top/bottom, left) may differ with the seat position.
+        (m) => m[1].split(" top-full")[0].split(" bottom-full")[0],
+      );
+    expect(tags(0.5)).toEqual(tags(2));
+    expect(tags(0.1)).toEqual(tags(2));
+  });
   it("one button per seat in row, column order", () => {
     const labels = [...render().matchAll(/aria-label="([^"]*)"/g)].map((m) => m[1]);
     expect(labels).toHaveLength(3);
@@ -138,6 +159,10 @@ describe("SeatOverlay presence view (D80, D77)", () => {
     [...html.matchAll(/<span aria-hidden="true"( data-presence="[^"]*")? class="([^"]*)"/g)]
       .map((m) => m[2])
       .filter((c) => !c.includes("hidden"));
+
+  it("always mode renders at zoom 0.1 without throwing (3 px seats)", () => {
+    expect(() => renderAlways({ zoom: 0.1 })).not.toThrow();
+  });
 
   it("default mode (no tags prop): no always-visible tag, no open tag (D50)", () => {
     const html = render();

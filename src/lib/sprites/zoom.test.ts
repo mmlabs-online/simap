@@ -4,7 +4,10 @@ import {
   anchorScroll,
   canvasSize,
   clampZoom,
+  fitFloor,
+  fitZoom,
   fitsCanvas,
+  frameInner,
   formatZoom,
   isZoomLimited,
   roundZoom,
@@ -16,6 +19,107 @@ import {
 } from "./zoom";
 
 const ALL = zoomLevels();
+
+describe("zoomLevels with a lower bound (D91)", () => {
+  it("with min 0.1: 40 levels from 0.1 to 4.0, each equal to its literal", () => {
+    const l = zoomLevels(0.1);
+    expect(l).toHaveLength(40);
+    expect(l[0]).toBe(0.1);
+    expect(l[2]).toBe(0.3);
+    expect(l[6]).toBe(0.7);
+    expect(l.at(-1)).toBe(4);
+  });
+  it("default is unchanged (1.0 to 4.0)", () => {
+    expect(zoomLevels()).toHaveLength(31);
+    expect(zoomLevels()[0]).toBe(1);
+    expect(zoomLevels(1)).toEqual(zoomLevels());
+  });
+  it("allowedZooms with min 0.4 starts at 0.4; budget still cuts the top (2400x2400 -> last 1.7)", () => {
+    const a = allowedZooms({ w: 2400, h: 2400 }, 0.4);
+    expect(a[0]).toBe(0.4);
+    expect(a.at(-1)).toBe(1.7);
+  });
+  it("4096x4097 with min 0.1 is non-empty, last below 1.0", () => {
+    const a = allowedZooms({ w: 4096, h: 4097 }, 0.1);
+    expect(a.length).toBeGreaterThan(0);
+    expect(a.at(-1)).toBeLessThan(1);
+  });
+});
+
+describe("fitZoom", () => {
+  it("small room zooms in: 320x224 bounds in a 1000x700 frame -> 3.1", () => {
+    expect(fitZoom({ w: 320, h: 224 }, { w: 1000, h: 700 })).toBe(3.1);
+  });
+  it("big room goes below 1.0: 3200x2400 in 1000x700 -> 0.2", () => {
+    expect(fitZoom({ w: 3200, h: 2400 }, { w: 1000, h: 700 })).toBe(0.2);
+  });
+  it("wide room is width-bound; tall room is height-bound", () => {
+    expect(fitZoom({ w: 1000, h: 100 }, { w: 500, h: 500 })).toBe(0.5);
+    expect(fitZoom({ w: 100, h: 1000 }, { w: 500, h: 500 })).toBe(0.5);
+  });
+  it("caps at 4.0 for a tiny room and at the canvas budget (2400x2400, huge frame -> 1.7)", () => {
+    expect(fitZoom({ w: 10, h: 10 }, { w: 1000, h: 1000 })).toBe(4);
+    expect(fitZoom({ w: 2400, h: 2400 }, { w: 9000, h: 9000 })).toBe(1.7);
+  });
+  it("exact fit is not rounded down by float noise", () => {
+    expect(fitZoom({ w: 640, h: 480 }, { w: 640, h: 480 })).toBe(1);
+    expect(fitZoom({ w: 330, h: 10 }, { w: 1000, h: 1000 })).toBe(3);
+  });
+  it("floors at 0.1 when nothing fits", () => {
+    expect(fitZoom({ w: 10000, h: 10000 }, { w: 10, h: 10 })).toBe(0.1);
+  });
+  it("returns null for a zero frame or zero bounds", () => {
+    expect(fitZoom({ w: 100, h: 100 }, { w: 0, h: 500 })).toBeNull();
+    expect(fitZoom({ w: 100, h: 100 }, { w: 500, h: 0 })).toBeNull();
+    expect(fitZoom({ w: 0, h: 100 }, { w: 500, h: 500 })).toBeNull();
+  });
+  it("the result fits the frame and the next level does not", () => {
+    const cases = [
+      [
+        { w: 320, h: 224 },
+        { w: 1000, h: 700 },
+      ],
+      [
+        { w: 1234, h: 777 },
+        { w: 390, h: 590 },
+      ],
+      [
+        { w: 640, h: 480 },
+        { w: 800, h: 300 },
+      ],
+    ] as const;
+    for (const [b, f] of cases) {
+      const z = fitZoom(b, f);
+      expect(z).not.toBeNull();
+      const c = canvasSize(b, z!);
+      expect(c.w <= f.w && c.h <= f.h).toBe(true);
+      const next = allowedZooms(b, 0.1).find((x) => x > z!);
+      if (next !== undefined) {
+        const n = canvasSize(b, next);
+        expect(n.w <= f.w && n.h <= f.h).toBe(false);
+      }
+    }
+  });
+});
+
+describe("fitFloor", () => {
+  it("min(1, fit): 0.4 -> 0.4, 2.3 -> 1.0, null -> 1.0", () => {
+    expect(fitFloor(0.4)).toBe(0.4);
+    expect(fitFloor(2.3)).toBe(1);
+    expect(fitFloor(null)).toBe(1);
+  });
+});
+
+describe("frameInner", () => {
+  it("max-height none uses clientHeight; a px cap gives the floor minus borders; width is clientWidth", () => {
+    expect(
+      frameInner({ clientWidth: 300, clientHeight: 400, offsetHeight: 402, maxHeight: "none" }),
+    ).toEqual({ w: 300, h: 400 });
+    expect(
+      frameInner({ clientWidth: 300, clientHeight: 0, offsetHeight: 2, maxHeight: "590.4px" }),
+    ).toEqual({ w: 300, h: 588 });
+  });
+});
 
 describe("zoomLevels", () => {
   it("is 1.0 to 4.0 in 31 tenths, each equal to its literal", () => {
