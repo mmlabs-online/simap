@@ -3,7 +3,8 @@ import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addMember, addRoom, addSeat, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
 import { deleteRoom } from "@/server/rooms/rooms";
-import { listMessages, postMessage } from "./chat";
+import type { Tier } from "@/lib/auth/tier";
+import { deleteMessage, listMessages, markRead, postMessage } from "./chat";
 
 let pool: pg.Pool;
 const NOW = new Date("2026-12-01T05:00:00.000Z");
@@ -338,5 +339,301 @@ describe("chat (db): cascade", () => {
     expect(await count("chat_read where room_id = $1", [w.r1])).toBe(0);
     expect(await msgCount(w.r2)).toBe(1);
     expect(await count("chat_read where room_id = $1", [w.r2])).toBe(1);
+  });
+});
+
+const NOT_FOUND = { ok: false, status: 404, code: "not_found" };
+const NOT_ALLOWED = { ok: false, status: 422, code: "not_allowed" };
+const MISSING = "999999999999";
+
+type W = Awaited<ReturnType<typeof world>>;
+const del = (
+  w: W,
+  sub: string,
+  id: string,
+  o: {
+    tier?: Tier;
+    access?: "member" | "super_admin";
+    room?: string;
+    at?: Date;
+    scope?: W["scope"];
+  } = {},
+) =>
+  deleteMessage(
+    pool,
+    o.scope ?? w.scope,
+    sub,
+    o.access ?? "member",
+    o.tier ?? "user",
+    o.room ?? w.r1,
+    id,
+    o.at ?? NOW,
+  );
+const delAuditCount = (orgId: string) =>
+  count("audit_log where org_id = $1 and action = 'chat.message.delete'", [orgId]);
+const msgRow = (id: string) =>
+  one(
+    "select body, deleted_at, deleted_by, del_seq::text as del_seq from chat_message where id = $1",
+    [id],
+  );
+const list = async (
+  w: W,
+  q: { limit?: number; after?: string; before?: string; deletedAfter?: string } = {},
+  sub = w.ySub,
+  room = w.r1,
+  access: "member" | "super_admin" = "member",
+) => {
+  const r = await listMessages(pool, w.scope, sub, access, room, { limit: 50, ...q }, NOW);
+  if (!r.ok) throw new Error("refused");
+  return r.value;
+};
+
+describe("chat (db): delete", () => {
+  it("the author not checked in deletes; the row is cleared and the DTO is the deleted form", async () => {
+    const w = await world();
+    const m = await seed(w.orgId, w.r1, w.y, at(-1000), "secret");
+    const r = await del(w, w.ySub, m.id);
+    expect(r).toMatchObject({
+      ok: true,
+      value: { id: m.id, body: null, deleted: true, author: { memberId: w.y } },
+    });
+    const row = await msgRow(m.id);
+    expect(row.body).toBe("");
+    expect(row.deleted_at).not.toBeNull();
+    expect(row.deleted_by).toBe(w.ySub);
+    expect(row.del_seq).not.toBeNull();
+  });
+
+  it("an Admin and a super-admin delete another's message", async () => {
+    const w = await world();
+    const a = await seed(w.orgId, w.r1, w.y, at(-2000));
+    const b = await seed(w.orgId, w.r1, w.y, at(-1000));
+    expect(await del(w, w.xSub, a.id, { tier: "admin" })).toMatchObject({ ok: true });
+    const sa = randomUUID();
+    expect(await del(w, sa, b.id, { tier: "admin", access: "super_admin" })).toMatchObject({
+      ok: true,
+      value: { deleted: true },
+    });
+    expect((await msgRow(b.id)).deleted_by).toBe(sa);
+  });
+
+  it("Manager and User on another member's message -> 422 not_allowed; row and audit unchanged", async () => {
+    const w = await world();
+    const m = await seed(w.orgId, w.r1, w.y, at(-1000), "keep");
+    const before = await auditCount(w.orgId);
+    for (const tier of ["user", "manager"] as const) {
+      expect(await del(w, w.xSub, m.id, { tier })).toMatchObject(NOT_ALLOWED);
+    }
+    expect(await msgRow(m.id)).toMatchObject({ body: "keep", deleted_at: null, del_seq: null });
+    expect(await auditCount(w.orgId)).toBe(before);
+  });
+
+  it("second delete -> 200 deleted DTO; del_seq, deleted_at and audit unchanged", async () => {
+    const w = await world();
+    const m = await seed(w.orgId, w.r1, w.y, at(-1000));
+    expect(await del(w, w.ySub, m.id)).toMatchObject({ ok: true });
+    const first = await msgRow(m.id);
+    const n = await delAuditCount(w.orgId);
+    expect(await del(w, w.ySub, m.id, { at: at(5000) })).toMatchObject({
+      ok: true,
+      value: { deleted: true, body: null },
+    });
+    // idempotent even for a member who may not delete it
+    expect(await del(w, w.xSub, m.id)).toMatchObject({ ok: true });
+    expect(await msgRow(m.id)).toEqual(first);
+    expect(await delAuditCount(w.orgId)).toBe(n);
+  });
+
+  it("404 and nothing written: older than 7 days, other room, other org, unknown id", async () => {
+    const w = await world();
+    const other = await world();
+    const old = await seed(w.orgId, w.r1, w.y, new Date(NOW.getTime() - 8 * DAY));
+    const inR2 = await seed(w.orgId, w.r2, w.y, at(-1000));
+    const foreign = await seed(other.orgId, other.r1, other.y, at(-1000));
+    const before = await auditCount(w.orgId);
+    for (const [id, o] of [
+      [old.id, {}],
+      [inR2.id, {}],
+      [foreign.id, {}],
+      [MISSING, {}],
+      [foreign.id, { room: other.r1 }],
+    ] as const) {
+      expect(await del(w, w.ySub, id, { tier: "admin", ...o })).toMatchObject(NOT_FOUND);
+    }
+    for (const id of [old.id, inR2.id, foreign.id]) {
+      expect((await msgRow(id)).deleted_at).toBeNull();
+    }
+    expect(await auditCount(w.orgId)).toBe(before);
+    expect(await auditCount(other.orgId)).toBe(0);
+  });
+
+  it("exactly one chat.message.delete audit row with three meta keys and no body", async () => {
+    const w = await world();
+    const mine = await seed(w.orgId, w.r1, w.y, at(-2000), "topsecretbody");
+    const theirs = await seed(w.orgId, w.r1, w.y, at(-1000), "topsecretbody2");
+    await del(w, w.ySub, mine.id);
+    await del(w, w.xSub, theirs.id, { tier: "admin" });
+    const { rows } = await pool.query(
+      `select entity, entity_id, actor_sub, meta, meta::text as txt from audit_log
+       where org_id = $1 and action = 'chat.message.delete' order by id`,
+      [w.orgId],
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows[0].entity).toBe("room");
+    expect(rows[0].entity_id).toBe(w.r1);
+    expect(Object.keys(rows[0].meta).sort()).toEqual(["authorId", "messageId", "own"]);
+    expect(rows[0].meta).toEqual({ messageId: mine.id, authorId: w.y, own: true });
+    expect(rows[1].meta).toEqual({ messageId: theirs.id, authorId: w.y, own: false });
+    expect(rows.map((r) => r.txt).join()).not.toContain("topsecret");
+  });
+});
+
+describe("chat (db): list deletions", () => {
+  it("reports deleted ids in deletion order; cursors per rules", async () => {
+    const w = await world();
+    const a = await seed(w.orgId, w.r1, w.x, at(-3000));
+    const b = await seed(w.orgId, w.r1, w.x, at(-2000));
+    const c = await seed(w.orgId, w.r1, w.x, at(-1000));
+    const first = await list(w);
+    expect(first.deletedIds).toEqual([]);
+    expect(first.deletedCursor).toBe("0");
+    await del(w, w.xSub, c.id);
+    await del(w, w.xSub, a.id);
+    const noParam = await list(w);
+    expect(noParam.deletedIds).toEqual([]);
+    const d1 = await list(w, { deletedAfter: "0" });
+    expect(d1.deletedIds).toEqual([c.id, a.id]);
+    expect(d1.deletedCursor).toBe(noParam.deletedCursor);
+    const d2 = await list(w, { deletedAfter: d1.deletedCursor });
+    expect(d2.deletedIds).toEqual([]);
+    expect(d2.deletedCursor).toBe(d1.deletedCursor);
+    await del(w, w.xSub, b.id);
+    const d3 = await list(w, { deletedAfter: d1.deletedCursor });
+    expect(d3.deletedIds).toEqual([b.id]);
+    expect(BigInt(d3.deletedCursor)).toBeGreaterThan(BigInt(d1.deletedCursor));
+  });
+
+  it("201 deletions: first poll 200 ids, next poll from the cursor the last 1", async () => {
+    const w = await world();
+    await pool.query(
+      `insert into chat_message (org_id, room_id, author_id, body, created_at, deleted_at, deleted_by, del_seq)
+       select $1, $2, $3, '', $4::timestamptz, now(), 'x', nextval('chat_message_del_seq')
+       from generate_series(1, 201)`,
+      [w.orgId, w.r1, w.x, at(-1000).toISOString()],
+    );
+    const p1 = await list(w, { deletedAfter: "0" });
+    expect(p1.deletedIds).toHaveLength(200);
+    const p2 = await list(w, { deletedAfter: p1.deletedCursor });
+    expect(p2.deletedIds).toHaveLength(1);
+    expect(new Set([...p1.deletedIds, ...p2.deletedIds]).size).toBe(201);
+  });
+
+  it("expired and other rooms' deletions are not reported", async () => {
+    const w = await world();
+    const old = await seed(w.orgId, w.r1, w.x, new Date(NOW.getTime() - 8 * DAY));
+    const inR2 = await seed(w.orgId, w.r2, w.x, at(-1000));
+    await pool.query(
+      `update chat_message set body = '', deleted_at = now(), deleted_by = 'x',
+         del_seq = nextval('chat_message_del_seq') where id = any($1::bigint[])`,
+      [[old.id, inR2.id]],
+    );
+    const r = await list(w, { deletedAfter: "0" });
+    expect(r.deletedIds).toEqual([]);
+  });
+});
+
+describe("chat (db): read and unread", () => {
+  const mark = (
+    w: W,
+    sub: string,
+    id: string,
+    o: { room?: string; access?: "member" | "super_admin" } = {},
+  ) => markRead(pool, w.scope, sub, o.access ?? "member", o.room ?? w.r1, id, NOW);
+  const state = (w: W, memberId: string) =>
+    one(
+      "select last_read_id::text as v, updated_at from chat_read where member_id = $1 and room_id = $2",
+      [memberId, w.r1],
+    );
+
+  it("stores the id; lower id is a no-op; higher id clamps to the max (deleted and expired count)", async () => {
+    const w = await world();
+    const old = await seed(w.orgId, w.r1, w.x, new Date(NOW.getTime() - 8 * DAY));
+    const a = await seed(w.orgId, w.r1, w.x, at(-2000));
+    const b = await seed(w.orgId, w.r1, w.x, at(-1000));
+    expect(await mark(w, w.ySub, a.id)).toMatchObject({ ok: true, value: { lastReadId: a.id } });
+    const row = await state(w, w.y);
+    expect(row.v).toBe(a.id);
+    await new Promise((r) => setTimeout(r, 5));
+    expect(await mark(w, w.ySub, old.id)).toMatchObject({ ok: true, value: { lastReadId: a.id } });
+    expect(await state(w, w.y)).toEqual(row);
+    await del(w, w.xSub, b.id);
+    const big = "9223372036854775807";
+    expect(await mark(w, w.ySub, big)).toMatchObject({ ok: true, value: { lastReadId: b.id } });
+    const empty = await world();
+    expect(await mark(empty, empty.ySub, "5")).toMatchObject({
+      ok: true,
+      value: { lastReadId: null },
+    });
+    expect(await count("chat_read where room_id = $1", [empty.r1])).toBe(0);
+  });
+
+  it("super-admin and a sub without a member row -> 200 { null, 0 }, no row; unknown room -> 404", async () => {
+    const w = await world();
+    const m = await seed(w.orgId, w.r1, w.x, at(-1000));
+    const none = { ok: true, value: { lastReadId: null, unread: 0 } };
+    expect(await mark(w, w.ySub, m.id, { access: "super_admin" })).toMatchObject(none);
+    expect(await mark(w, randomUUID(), m.id)).toMatchObject(none);
+    expect(await count("chat_read where org_id = $1", [w.orgId])).toBe(0);
+    expect(await mark(w, w.ySub, m.id, { room: randomUUID() })).toMatchObject(NOT_FOUND);
+    const other = await world();
+    expect(await mark(w, w.ySub, m.id, { room: other.r1 })).toMatchObject(NOT_FOUND);
+    expect(await count("chat_read where org_id = $1", [other.orgId])).toBe(0);
+  });
+
+  it("unread counts the window of others' live messages after the read id; GET and mark-read agree", async () => {
+    const w = await world();
+    await seed(w.orgId, w.r1, w.x, new Date(NOW.getTime() - 8 * DAY)); // expired
+    const a = await seed(w.orgId, w.r1, w.x, at(-4000));
+    const b = await seed(w.orgId, w.r1, w.x, at(-3000));
+    const gone = await seed(w.orgId, w.r1, w.x, at(-2000));
+    await seed(w.orgId, w.r1, w.y, at(-1500)); // own
+    await seed(w.orgId, w.r2, w.x, at(-1000)); // other room
+    await del(w, w.xSub, gone.id);
+    const g0 = await list(w);
+    expect(g0).toMatchObject({ unread: 2, lastReadId: null });
+    const m = await mark(w, w.ySub, a.id);
+    expect(m).toMatchObject({ ok: true, value: { lastReadId: a.id, unread: 1 } });
+    const g1 = await list(w);
+    expect(g1).toMatchObject({ unread: 1, lastReadId: a.id });
+    expect(b.id).toBeDefined();
+    const sa = await list(w, {}, w.ySub, w.r1, "super_admin");
+    expect(sa).toMatchObject({ unread: 0, lastReadId: null });
+    const nm = await list(w, {}, randomUUID());
+    expect(nm).toMatchObject({ unread: 0, lastReadId: null });
+  });
+});
+
+describe("chat (db): org scope (delete, read, deletions)", () => {
+  it("another org's room or message -> 404, nothing written", async () => {
+    const w = await world();
+    const other = await world();
+    const m = await seed(other.orgId, other.r1, other.x, at(-1000));
+    expect(await del(w, w.xSub, m.id, { tier: "admin", room: other.r1 })).toMatchObject(NOT_FOUND);
+    expect(await markRead(pool, w.scope, w.xSub, "member", other.r1, m.id, NOW)).toMatchObject(
+      NOT_FOUND,
+    );
+    expect(
+      await listMessages(
+        pool,
+        w.scope,
+        w.xSub,
+        "member",
+        other.r1,
+        { limit: 50, deletedAfter: "0" },
+        NOW,
+      ),
+    ).toMatchObject(NOT_FOUND);
+    expect((await msgRow(m.id)).deleted_at).toBeNull();
+    expect(await count("chat_read where org_id = $1", [other.orgId])).toBe(0);
   });
 });

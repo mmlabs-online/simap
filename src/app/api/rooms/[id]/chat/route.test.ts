@@ -73,7 +73,16 @@ describe("GET /api/rooms/[id]/chat", () => {
     expect(listMessages).not.toHaveBeenCalled();
   });
   it("200 no-store, service called with ctx.scope, sub, access and the query", async () => {
-    const value = { roomId: ID, messages: [DTO], hasMore: false, canPost: true };
+    const value = {
+      roomId: ID,
+      messages: [DTO],
+      hasMore: false,
+      canPost: true,
+      deletedIds: ["3"],
+      deletedCursor: "9",
+      unread: 2,
+      lastReadId: "4",
+    };
     listMessages.mockResolvedValue({ ok: true, value });
     const r = await get(ID, "?after=5&limit=10");
     expect(r.status).toBe(200);
@@ -82,6 +91,12 @@ describe("GET /api/rooms/[id]/chat", () => {
     const a = listMessages.mock.calls[0]!;
     expect(a[1]).toEqual(expect.objectContaining({ orgId: "o1" }));
     expect(a.slice(2, 6)).toEqual(["s1", "member", ID, { limit: 10, after: "5" }]);
+  });
+  it("deletedAfter=0 is passed to the service; a bad one -> 400", async () => {
+    listMessages.mockResolvedValue({ ok: false, status: 404, code: "not_found" });
+    await get(ID, "?deletedAfter=0");
+    expect(listMessages.mock.calls[0]!.slice(5, 6)).toEqual([{ limit: 50, deletedAfter: "0" }]);
+    expect((await get(ID, "?deletedAfter=-1")).status).toBe(400);
   });
   it("404 passes through; 503 without a pool", async () => {
     listMessages.mockResolvedValue({ ok: false, status: 404, code: "not_found" });
