@@ -1,10 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { ApiFetch } from "@/lib/api/fetch";
+import { composerMode } from "@/lib/chat/composer";
+import { canDelete, DELETE_IDLE, deleteReducer } from "@/lib/chat/delete";
 import { markReadWait, shouldMarkRead } from "@/lib/chat/read";
+import { createSendGuard } from "@/lib/chat/sender";
+import type { ChatMessageDto } from "@/lib/chat/types";
+import type { Tier } from "@/lib/tier";
 import { chatCopy } from "../copy/chat";
 import { createChatApi, type ChatMe } from "./chat-api";
+import { useChatComposer } from "./useChatComposer";
 import { useChatPoll } from "./useChatPoll";
 import { useChatScroll } from "./useChatScroll";
 import { useRoomChat } from "./useRoomChat";
@@ -12,8 +18,14 @@ import { useRoomChat } from "./useRoomChat";
 /**
  * The Chat tab of the side panel for one room: data, polling, identity, scroll state and throttled read marking.
  * `/read` is never called for a super-admin or while the identity is unknown (each call would be audited).
+ * Also the composer (post) and the delete confirm; `tier` only decides which rows show Delete (the server decides).
  */
-export function useChatPanel(apiFetch: ApiFetch, roomId: string | null, chatOpen: boolean) {
+export function useChatPanel(
+  apiFetch: ApiFetch,
+  roomId: string | null,
+  chatOpen: boolean,
+  tier: Tier | null,
+) {
   const api = useMemo(() => createChatApi(apiFetch), [apiFetch]);
   const chat = useRoomChat(api, roomId);
 
@@ -103,10 +115,63 @@ export function useChatPanel(apiFetch: ApiFetch, roomId: string | null, chatOpen
   }, [chat.arrival, chatOpen, ownId]);
   useEffect(() => setAnnounce(null), [roomId]);
 
+  // Post: show the own message at once (scrolled to it), then let the poll catch up.
+  const { applyMessage, refresh: refreshChat } = chat;
+  const { refreshNow } = poll;
+  const post = useCallback(
+    async (id: string, body: string) => {
+      const r = await api.post(id, body);
+      if (r.ok) {
+        scroll.pinNext();
+        applyMessage(r.value.message);
+        void refreshNow();
+      }
+      return r;
+    },
+    [api, scroll, applyMessage, refreshNow],
+  );
+  const onNotCheckedIn = useCallback(() => void refreshChat(), [refreshChat]);
+  const composer = {
+    mode: composerMode({ status: chat.status, canPost: chat.canPost, access }),
+    ...useChatComposer({ roomId, post, onNotCheckedIn }),
+  };
+
+  // Delete: confirm inline, one request at a time.
+  const [del, dispatch] = useReducer(deleteReducer, DELETE_IDLE);
+  const delGuard = useMemo(() => createSendGuard(), []);
+  const scrollEl = scroll.ref;
+  const onConfirm = useCallback(
+    async (id: string) => {
+      if (roomId === null) return;
+      await delGuard.run(async () => {
+        dispatch({ type: "start", id });
+        const r = await api.remove(roomId, id);
+        if (r.ok) {
+          applyMessage(r.value.message);
+          dispatch({ type: "done" });
+          setAnnounce(chatCopy.deleted);
+          scrollEl.current?.focus();
+        } else if (r.code === "not_found") {
+          dispatch({ type: "cancel" });
+          void refreshChat();
+        } else {
+          dispatch({ type: "fail", code: r.code });
+        }
+      });
+    },
+    [roomId, api, delGuard, applyMessage, refreshChat, scrollEl],
+  );
+  useEffect(() => dispatch({ type: "reset" }), [roomId]);
+  useEffect(() => {
+    if (chat.status === "ready") dispatch({ type: "gone", messages: chat.messages });
+  }, [chat.status, chat.messages]);
+
   return {
     /** The Chat tab count; undefined = none (zero, super-admin or still loading). */
     unread: access === "super_admin" || chat.unread <= 0 ? undefined : chat.unread,
     refreshNow: poll.refreshNow,
+    /** Props of `ChatComposer`, minus `checkIn`. */
+    composer,
     view: {
       status: chat.status,
       messages: chat.messages,
@@ -117,6 +182,13 @@ export function useChatPanel(apiFetch: ApiFetch, roomId: string | null, chatOpen
       ownMemberId: ownId,
       scroll,
       announce,
+      actions: {
+        canDelete: (m: ChatMessageDto) => canDelete({ message: m, ownMemberId: ownId, tier }),
+        state: del,
+        onAsk: (id: string) => dispatch({ type: "ask", id }),
+        onCancel: () => dispatch({ type: "cancel" }),
+        onConfirm: (id: string) => void onConfirm(id),
+      },
       onRetry: () => void chat.refresh(),
       onLoadOlder: () => void chat.loadOlder(),
     },

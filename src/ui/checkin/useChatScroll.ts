@@ -14,6 +14,8 @@ export type ChatScroll = {
   /** Newer messages arrived while the reader is scrolled up. */
   newBelow: boolean;
   jumpToNew: () => void;
+  /** The next change of the newest message scrolls to the bottom and pins (an own post), even when scrolled up. */
+  pinNext: () => void;
 };
 
 /**
@@ -43,6 +45,7 @@ export function useChatScroll({
     newest: null as string | null,
     height: 0,
   });
+  const forceNext = useRef(false);
   const topFor = useRef<string | null>(null);
 
   const pin = useCallback((value: boolean) => {
@@ -69,7 +72,11 @@ export function useChatScroll({
       // An older page: keep what the reader looks at.
       el.scrollTop += el.scrollHeight - p.height;
     } else if (newest !== p.newest) {
-      if (pinned.current) toBottom();
+      if (forceNext.current) {
+        forceNext.current = false;
+        toBottom();
+        pin(true);
+      } else if (pinned.current) toBottom();
       else setNewBelow(true);
     }
     prev.current = { roomId, oldest, newest, height: el?.scrollHeight ?? 0 };
@@ -97,5 +104,9 @@ export function useChatScroll({
     pin(true);
   }, [pin]);
 
-  return { ref, onScroll, atBottom, newBelow, jumpToNew };
+  const pinNext = useCallback(() => {
+    forceNext.current = true;
+  }, []);
+
+  return { ref, onScroll, atBottom, newBelow, jumpToNew, pinNext };
 }

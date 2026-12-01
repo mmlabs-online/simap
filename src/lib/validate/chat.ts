@@ -28,9 +28,14 @@ export function parseMarkRead(json: unknown): { ok: true; lastReadId: string } |
 // ZWJ (U+200D) and the emoji tag characters (U+E0020-U+E007F). VS16 (Mn) and keycap (Me) need no exception.
 const REFUSED = /(?!\n)\p{Cc}|\p{Cs}|\p{Zl}|\p{Zp}|(?![‍\u{E0020}-\u{E007F}])\p{Cf}/u;
 
+/** The text PRE-08 counts and stores: CRLF/CR as LF, NFC, trimmed. No validation. */
+export function prepareChatBody(v: string): string {
+  return v.replace(/\r\n?/g, "\n").normalize("NFC").trim();
+}
+
 /** PRE-08: NFC, trimmed, 1-500 code points, newlines kept, emoji allowed, other control characters refused. */
 export function normalizeChatBody(v: string): ChatBodyResult {
-  const s = v.replace(/\r\n?/g, "\n").normalize("NFC").trim();
+  const s = prepareChatBody(v);
   if (REFUSED.test(s)) return { ok: false, reason: "invalid_char" };
   const n = [...s].length;
   if (n === 0) return { ok: false, reason: "empty" };

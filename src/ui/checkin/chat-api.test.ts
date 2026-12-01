@@ -91,4 +91,58 @@ describe("chat-api", () => {
       code: "internal",
     });
   });
+  const stored = { id: "9", author: { memberId: "m1" }, deleted: false, body: "hi" };
+  it("post sends the raw draft once and parses the message", async () => {
+    const a = fake(() => jsonRes({ message: stored }, 201));
+    const r = await a.api.post("r/1", "  hi\r\n");
+    expect(r).toEqual({ ok: true, value: { message: stored } });
+    expect(a.calls).toHaveLength(1);
+    expect(a.calls[0][0]).toBe("/api/rooms/r%2F1/chat");
+    expect(a.calls[0][1]?.method).toBe("POST");
+    expect(new Headers(a.calls[0][1]?.headers).get("content-type")).toBe("application/json");
+    expect(JSON.parse(String(a.calls[0][1]?.body))).toEqual({ body: "  hi\r\n" });
+  });
+  it("post failures: malformed, 422, 429 with and without Retry-After, network", async () => {
+    const run = async (respond: () => Response | Promise<Response>) => {
+      const a = fake(respond);
+      const r = await a.api.post("r1", "x");
+      expect(a.calls).toHaveLength(1);
+      return r;
+    };
+    expect(await run(() => jsonRes({ message: {} }, 201))).toEqual({ ok: false, code: "internal" });
+    expect(await run(() => jsonRes({ error: { code: "invalid_message" } }, 422))).toEqual({
+      ok: false,
+      code: "invalid_message",
+    });
+    const tooMany = { error: { code: "too_many_messages" } };
+    expect(
+      await run(
+        () =>
+          new Response(JSON.stringify(tooMany), { status: 429, headers: { "retry-after": "7" } }),
+      ),
+    ).toEqual({ ok: false, code: "too_many_messages", retryAfterS: 7 });
+    expect(await run(() => jsonRes(tooMany, 429))).toEqual({
+      ok: false,
+      code: "too_many_messages",
+      retryAfterS: 5,
+    });
+    expect(
+      await run(() => {
+        throw new Error("down");
+      }),
+    ).toEqual({ ok: false, code: "unavailable" });
+  });
+  it("remove DELETEs with both ids encoded and parses the message", async () => {
+    const a = fake(() => jsonRes({ message: { ...stored, deleted: true, body: null } }));
+    const r = await a.api.remove("r1", "9/9");
+    expect(r.ok).toBe(true);
+    expect(a.calls[0][0]).toBe("/api/rooms/r1/chat/9%2F9");
+    expect(a.calls[0][1]?.method).toBe("DELETE");
+    expect(
+      await fake(() => jsonRes({ error: { code: "not_allowed" } }, 422)).api.remove("r1", "9"),
+    ).toEqual({ ok: false, code: "not_allowed" });
+    expect(
+      await fake(() => jsonRes({ error: { code: "not_found" } }, 404)).api.remove("r1", "9"),
+    ).toEqual({ ok: false, code: "not_found" });
+  });
 });

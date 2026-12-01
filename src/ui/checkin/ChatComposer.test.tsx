@@ -1,0 +1,90 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { apiErrorMessage } from "../copy/api";
+import { chatCopy } from "../copy/chat";
+import { checkinPopupCopy } from "../copy/checkin-popup";
+import { ChatComposer, type ChatComposerProps } from "./ChatComposer";
+
+const render = (over: Partial<ChatComposerProps> = {}) =>
+  renderToStaticMarkup(
+    <ChatComposer
+      mode="compose"
+      draft=""
+      setDraft={() => {}}
+      sending={false}
+      errorCode={null}
+      lockedUntil={null}
+      send={() => {}}
+      {...over}
+    />,
+  );
+const sendDisabled = (html: string) => /<button[^>]*disabled=""[^>]*>(Send|Sending)</.test(html);
+
+describe("ChatComposer compose", () => {
+  it("has a labelled 16 px textarea with a send key hint, no maxlength, and a Send button", () => {
+    const html = render({ draft: "hi" });
+    expect(html).toContain(`>${chatCopy.composerLabel}</label>`);
+    expect(html).toContain('enterKeyHint="send"');
+    expect(html).toContain("text-base");
+    expect(html).not.toContain("maxLength");
+    expect(html).not.toContain("maxlength");
+    expect(html).toContain(">Send</button>");
+    expect(sendDisabled(html)).toBe(false);
+    expect(sendDisabled(render())).toBe(true);
+  });
+  it("shows the counter from 400, flags over-limit and disables Send", () => {
+    expect(render({ draft: "a".repeat(399) })).not.toContain("399 / 500");
+    expect(render({ draft: "a".repeat(450) })).toContain("450 / 500");
+    const over = render({ draft: "a".repeat(501) });
+    expect(over).toContain("501 / 500");
+    expect(over).toContain("text-danger");
+    expect(over).toContain(chatCopy.overLimitSr(500));
+    expect(sendDisabled(over)).toBe(true);
+  });
+  it.each(["invalid_message", "not_checked_in_here", "too_many_messages"])(
+    "error %s is an alert with the api copy",
+    (code) => {
+      const html = render({ draft: "hi", errorCode: code });
+      expect(html).toMatch(/role="alert"[^>]*>/);
+      expect(html).toContain(apiErrorMessage(code));
+    },
+  );
+  it("locked shows the countdown and disables Send; the draft stays", () => {
+    const html = render({ draft: "keep me", lockedUntil: Date.now() + 6500 });
+    expect(html).toContain(chatCopy.retryIn(7));
+    expect(sendDisabled(html)).toBe(true);
+    expect(html).toContain("keep me</textarea>");
+  });
+  it("sending disables Send but not the textarea", () => {
+    const html = render({ draft: "hi", sending: true });
+    expect(sendDisabled(html)).toBe(true);
+    expect(html).not.toMatch(/<textarea[^>]*disabled=""/);
+  });
+});
+
+describe("ChatComposer needsCheckin / readOnly / hidden", () => {
+  it("needsCheckin: disabled textarea tied to the note; Check in only with checkIn", () => {
+    const none = render({ mode: "needsCheckin" });
+    expect(none).toMatch(/<textarea[^>]*disabled=""/);
+    expect(none).toContain(chatCopy.notCheckedIn);
+    const id = /<p id="([^"]+)"[^>]*>Check in to this room to chat/.exec(none)?.[1];
+    expect(id).toBeDefined();
+    expect(none).toContain(`aria-describedby="${id}"`);
+    expect(none).not.toContain(`>${checkinPopupCopy.button.checkIn}</button>`);
+    const withBtn = render({
+      mode: "needsCheckin",
+      checkIn: { onPress: () => {}, busy: false, errorCode: "seat_taken" },
+    });
+    expect(withBtn).toContain(`>${checkinPopupCopy.button.checkIn}</button>`);
+    expect(withBtn).toContain(apiErrorMessage("seat_taken"));
+  });
+  it("readOnly: only the super-admin note", () => {
+    const html = render({ mode: "readOnly" });
+    expect(html).toContain(chatCopy.superAdminReadOnly);
+    expect(html).not.toContain("<textarea");
+    expect(html).not.toContain("<button");
+  });
+  it("hidden renders nothing", () => {
+    expect(render({ mode: "hidden" })).toBe("");
+  });
+});
