@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P2 |
 | Size | L |
 | Areas | architecture, db, api, ui, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-01 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-01T10:14Z |
 | PR | — |
 
 ## Goal
