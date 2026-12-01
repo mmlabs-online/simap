@@ -180,6 +180,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-079.2 | Report a problem from the sign-in screens | BACKLOG | P2 | S | ui, ux, api, security | SIM-079.1 | plan-approval | 0 | 2026-11-30 |
 | SIM-079.3 | Attach images to a problem report | MERGED | P2 | S | ui, ux, api | SIM-079.1 | none | 0 | 2026-11-30 |
 | SIM-079.4 | "Report this problem" on error screens | BACKLOG | P2 | S | ui, ux | SIM-079.1 | none | 0 | 2026-11-30 |
+| BUG-007 | Collapsed nav rail pushes the icons out of the rail (state-layer overrides absolute / sr-only) | BACKLOG | P1 | XS | ui | — | none | 0 | 2026-12-01 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 
