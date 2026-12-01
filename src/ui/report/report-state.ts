@@ -2,7 +2,8 @@ import { toRequestBody, type ReportBody, type ReportType } from "@/lib/report/co
 import type { ReportError } from "@/lib/report/errors";
 import type { TechLine } from "@/lib/report/tech-details";
 import { validateReport, type ReportFieldErrors } from "@/lib/validate/report";
-import type { CreateResult } from "./reportClient";
+import type { CreateResult, UploadResult } from "./reportClient";
+import { needsUpload, toItems, uploadImages, type UploadItem } from "./upload-state";
 
 export type ReportForm = {
   type: ReportType;
@@ -14,10 +15,28 @@ export type ReportForm = {
 export type ReportPhase =
   | { name: "editing"; fieldErrors?: ReportFieldErrors; error?: ReportError }
   | { name: "sending" }
-  | { name: "sent"; reference: string | null };
+  | { name: "sent"; reference: string | null }
+  /** The report exists but some images did not upload. `reportId` is kept so a retry never creates it again. */
+  | PartialPhase;
+
+export type PartialPhase = {
+  name: "partial";
+  /** `null` when org-admin-api returned no id: nothing can be retried. */
+  reportId: string | null;
+  reference: string | null;
+  items: UploadItem[];
+};
+
+type UploadFn = (reportId: string, file: File) => Promise<UploadResult>;
 
 /** What the dialog calls on Send; resolves to the next phase and never rejects. */
-export type SendReport = (form: ReportForm) => Promise<ReportPhase>;
+export type SendReport = (
+  form: ReportForm,
+  images: readonly { key: string; file: File }[],
+) => Promise<ReportPhase>;
+
+/** What the dialog calls on "Retry failed images"; resolves to the next phase and never rejects. */
+export type RetryImages = (phase: PartialPhase) => Promise<ReportPhase>;
 
 export const INITIAL_FORM: ReportForm = {
   type: "broken",
@@ -34,17 +53,52 @@ export async function submitReport({
   form,
   tech,
   accountId,
+  images = [],
   create,
+  upload,
 }: {
   form: ReportForm;
   tech: readonly TechLine[];
   accountId: string | null;
+  images?: readonly { key: string; file: File }[];
   create: (body: ReportBody) => Promise<CreateResult>;
+  upload?: UploadFn;
 }): Promise<ReportPhase> {
   const checked = validateReport(form);
   if (!checked.ok) return { name: "editing", fieldErrors: checked.errors };
   const body = toRequestBody(checked.value, form.includeTech ? tech : null, accountId);
   const out = await create(body);
   if (!out.ok) return { name: "editing", error: out.error };
-  return { name: "sent", reference: out.created.reference ?? out.created.id };
+  const reference = out.created.reference ?? out.created.id;
+  if (images.length === 0) return { name: "sent", reference };
+  const { id } = out.created;
+  if (!id || !upload) {
+    const error = { kind: "unknown" } as const;
+    const items = toItems(images).map((i) => ({
+      ...i,
+      status: { state: "not_sent", error } as const,
+    }));
+    return { name: "partial", reportId: null, reference, items };
+  }
+  return afterUpload(
+    id,
+    reference,
+    await uploadImages({ reportId: id, items: toItems(images), upload }),
+  );
+}
+
+function afterUpload(reportId: string, reference: string | null, items: UploadItem[]): ReportPhase {
+  return needsUpload(items)
+    ? { name: "partial", reportId, reference, items }
+    : { name: "sent", reference };
+}
+
+/** Uploads only the images that did not go through. Never calls `create`. */
+export async function retryImages(phase: PartialPhase, upload: UploadFn): Promise<ReportPhase> {
+  if (!phase.reportId) return phase;
+  return afterUpload(
+    phase.reportId,
+    phase.reference,
+    await uploadImages({ reportId: phase.reportId, items: phase.items, upload }),
+  );
 }

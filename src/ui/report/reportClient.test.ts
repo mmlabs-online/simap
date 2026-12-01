@@ -73,4 +73,29 @@ describe("reportClient", () => {
       expect(new URL(urls[0]).origin).toBe(identityOriginFrom(base));
     }
   });
+  it("upload: POST path with id, raw File body, Content-Type from file, credentials include, X-MM-App, no Content-Length, no Authorization", async () => {
+    const { calls, client } = fake(() => json(201, { id: "a1" }));
+    const file = new File(["abc"], "Ảnh.png", { type: "image/png" });
+    expect(await client.upload("r/1", file)).toEqual({ ok: true });
+    expect(calls).toHaveLength(1);
+    const { url, init } = calls[0];
+    expect(url).toBe(`${BASE}/auth/bug-reports/r%2F1/attachments`);
+    expect(init.method).toBe("POST");
+    expect(init.credentials).toBe("include");
+    expect(init.body).toBe(file);
+    expect(init.headers).toEqual({ "Content-Type": "image/png", "X-MM-App": "simap" });
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+  it("upload: error statuses map, network failure gives network error, no retry", async () => {
+    const file = new File(["abc"], "a.png", { type: "image/png" });
+    const closed = fake(() => json(409, null));
+    expect(await closed.client.upload("r1", file)).toEqual({
+      ok: false,
+      error: { kind: "window_closed" },
+    });
+    expect(closed.calls).toHaveLength(1);
+    const down = fake(() => Promise.reject(new TypeError("down")));
+    expect(await down.client.upload("r1", file)).toEqual({ ok: false, error: { kind: "network" } });
+    expect(down.calls).toHaveLength(1);
+  });
 });

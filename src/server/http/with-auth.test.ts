@@ -25,6 +25,7 @@ const okResult = (
     appRoles: string[];
     orgAccess: string | null;
     lifetimeS: number;
+    exp: number;
   }> = {},
 ): VerifyResult => ({
   ok: true,
@@ -134,6 +135,15 @@ describe("withAuth", () => {
     expect(Object.isFrozen(ctx.scope)).toBe(true);
     expect(Object.isFrozen(ctx)).toBe(true);
     expect(t.memberGate.mock.calls[0][0]).toBe(ctx.scope);
+  });
+
+  it("ctx.expiresAt is the token exp in ms; absent when the identity has no exp", async () => {
+    const t = setup(okResult(["simap:user"], { exp: 1_900_000_000 }));
+    await t.call("user");
+    expect(t.handler.mock.calls[0][1].expiresAt).toBe(1_900_000_000_000);
+    const u = setup(okResult(["simap:user"]));
+    await u.call("user");
+    expect("expiresAt" in u.handler.mock.calls[0][1]).toBe(false);
   });
 
   it("returned function carries a non-enumerable withAuth marker", () => {

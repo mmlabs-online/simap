@@ -5,7 +5,17 @@
 import type { TechLine } from "./tech-details";
 
 /** Relative to the Identity base URL, which already ends in `/api/v1`. */
-export const REPORT_PATHS = { create: "/auth/bug-reports" } as const;
+export const REPORT_PATHS = {
+  create: "/auth/bug-reports",
+  attachment: (id: string) => `/auth/bug-reports/${encodeURIComponent(id)}/attachments`,
+} as const;
+
+/** Image rules of the attachments endpoint (one image per request; org-admin-api checks the content). */
+export const IMAGE_LIMITS = {
+  maxCount: 5,
+  maxBytes: 5 * 1024 * 1024,
+  types: ["image/png", "image/jpeg", "image/webp", "image/gif"],
+} as const;
 
 export const REPORT_TYPES = ["broken", "looks_wrong", "other"] as const;
 export type ReportType = (typeof REPORT_TYPES)[number];

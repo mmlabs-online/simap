@@ -711,6 +711,7 @@ EntityFormDialog), seat tiles, room cards, fonts and icons. UI copy is English b
 mockup. D76 brings it into scope: it changes the §9 non-goal "QR check-in", amends the OQ-54 answer (a User's home)
 and, for the presence view only, D24 (the view polls). D79 keeps D35 (UTC+7 for every org); D80 amends D50 for the
 presence view only (name tags always visible). D92 (2026-12-01) adds room chat (PRE-08), the first P3 social extra.
+D93 (2026-12-01) adds realtime room signals over SSE (PRE-06, PRE-08).
 Still open: OQ-69 (provider details), OQ-70 (presence retention).
 
 **Problem.** The room map shows who *owns* each seat, not who is *in the office today*. A member who walks in has no
@@ -809,9 +810,10 @@ notifications.
 - [ ] While checked in, each of the member's other seats in the same room shows an **open tag** on the desk; clicking
   it (or activating it by keyboard) moves their presence there (PRE-03 move seat) and the character walks to that
   chair (D77).
-- [ ] Other members' check-ins, moves and check-outs appear by **polling** every 30–60 s (no websockets; stack
-  unchanged), with their walk-in or walk-out. This amends D24 for the presence view only (D76). Polling pauses while
-  the tab is hidden.
+- [ ] Other members' check-ins, moves and check-outs appear within about a second via a room signal stream (SSE,
+  D93), with their walk-in or walk-out; while the stream is up a 3-min safety-net poll runs, while it is down polling
+  every 30–60 s (D76) resumes. This amends D24 for the presence view only (D76, D93). The stream closes and polling
+  pauses while the tab is hidden.
 - [ ] Name tags are **always visible** in the presence view (D80 amends D50 for this view only) and stay readable
   when seats are adjacent (no overlap: offset, stack or truncate, with the full name on hover/focus).
 
@@ -865,7 +867,7 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   until the 7-day limit. New messages are fetched with `after=<id>`. Message ids are ordered by creation so both
   cursors work.
 - [ ] Day separators split the list by UTC+7 work date (D35, D79).
-- [ ] A message deleted after a viewer loaded it shows as "Message deleted" for that viewer by their next poll
+- [ ] A message deleted after a viewer loaded it shows as "Message deleted" for that viewer by their next refresh
   (how the poll reports deletions is a plan choice).
 
 *Read state and unread count*
@@ -886,13 +888,15 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   The author and Admin see a delete action on deletable messages.
 - [ ] Switching room switches the channel (history, unread count and composer state follow the shown room).
 
-*Polling* (no websockets or SSE; stack unchanged)
-- [ ] While the Chat tab is open and the browser tab is visible, chat polls every 3–5 s with `after=<id>`. Otherwise
-  (Who's here tab open) the unread count refreshes at the presence cadence, 30–60 s (PRE-06). Polling pauses while the
-  browser tab is hidden. This amends D24/D76 cadence for chat only; presence polling is unchanged.
+*Updates* (signal stream, D93; polling fallback)
+- [ ] While the room signal stream is up (PRE-06, D93), a chat post or deletion refetches the chat (`after=<id>`) and
+  the unread count within about a second, on both tabs; a 3-min safety-net poll runs. While the stream is down: while
+  the Chat tab is open and the browser tab is visible, chat polls every 3–5 s with `after=<id>`; otherwise (Who's here
+  tab open) the unread count refreshes at the presence cadence, 30–60 s (PRE-06). Polling and the stream pause while
+  the browser tab is hidden. This amends D24/D76 cadence for chat only.
 
 *Speech bubbles on the map*
-- [ ] A new message that arrives **by poll** (never on the initial load or when loading older history) shows a speech
+- [ ] A new message that arrives **by poll or stream signal** (never on the initial load or when loading older history) shows a speech
   bubble above the sender's character for about 5 s: the first ~40 characters, then "…". One bubble per person: a
   newer message replaces it. No bubble if the sender is not present on the map (not checked in to this room or
   checked out).
@@ -1153,6 +1157,7 @@ New questions get the next free number (OQ-72).
 
 | Date | Change |
 |---|---|
+| 2026-12-01 | D93: realtime room signals over SSE (SIM-084). PRE-06 and PRE-08 *Polling* (now *Updates*) amended: check-ins, moves, check-outs and chat show within about a second via `GET /api/rooms/[id]/events` (Postgres LISTEN/NOTIFY, no new service); 3-min safety-net poll while the stream is up, D76 (30–60 s) and D92 (3–5 s) cadences as fallback while it is down. PRE intro, "next refresh" and "poll or stream signal" wording follow. |
 | 2026-12-01 | Ming: a floating help button (bottom right, every signed-in page) holds "Report a problem", the Credits link and the release version; the header no longer shows the report button, the version or the Credits link. SYS-05 amended. |
 | 2026-12-01 | D92: room chat on the check-in view (PRE-08), the first PRE P3 social extra. One channel per room; every member reads, only a member checked in to that room posts (422 `not_checked_in_here`); Chat (default) and Who's here tabs; 3–5 s polling while Chat is open (amends D24/D76 cadence for chat only); 7-day history with `after`/`before` cursors and cleanup on POST; server read state and unread count; author/Admin delete (audited, body cleared); 1–500 code points, emoji incl. ZWJ; 1/s and 20/min → 429 `too_many_messages`; speech bubbles on the map. PRE intro, PRE-01, PRE-06, phasing, §4 (Chat message, Chat read state), SYS-03, §10 and OQ-70 note updated. No new open question. |
 | 2026-12-01 | D91: check-in view opens each room at a per-map "fit to screen" zoom (whole map, may go below 1.0×, recomputed on room switch, not on resize; same at 390 px; check-in only). PRE-01 bullet and LAY "Visual style" note added; OQ-71 asked and answered the same day (removed). |

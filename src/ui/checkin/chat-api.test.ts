@@ -1,0 +1,148 @@
+import { describe, expect, it } from "vitest";
+import { ApiAccessError, type ApiFetch } from "@/lib/api/fetch";
+import { createChatApi } from "./chat-api";
+
+type Call = [string, RequestInit | undefined];
+
+function fake(respond: () => Response | Promise<Response>) {
+  const calls: Call[] = [];
+  const fetcher = (async (path: string, init?: RequestInit) => {
+    calls.push([path, init]);
+    return respond();
+  }) as unknown as ApiFetch;
+  return { api: createChatApi(fetcher), calls };
+}
+const jsonRes = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+const list = {
+  roomId: "r1",
+  messages: [],
+  hasMore: false,
+  canPost: true,
+  deletedIds: [],
+  deletedCursor: "0",
+  unread: 0,
+  lastReadId: null,
+};
+
+describe("chat-api", () => {
+  it("list builds the query strings with an encoded room id", async () => {
+    const a = fake(() => jsonRes(list));
+    await a.api.list("r/1");
+    await a.api.list("r1", { after: "12", deletedAfter: "3" });
+    await a.api.list("r1", { before: "9" });
+    expect(a.calls.map((c) => c[0])).toEqual([
+      "/api/rooms/r%2F1/chat",
+      "/api/rooms/r1/chat?after=12&deletedAfter=3",
+      "/api/rooms/r1/chat?before=9",
+    ]);
+    expect(a.calls[0][1]?.method).toBe("GET");
+  });
+  it("list parses an ok body; a malformed body gives internal", async () => {
+    expect(await fake(() => jsonRes(list)).api.list("r1")).toEqual({ ok: true, value: list });
+    expect(await fake(() => jsonRes({ roomId: "r1" })).api.list("r1")).toEqual({
+      ok: false,
+      code: "internal",
+    });
+    expect(await fake(() => new Response("nope", { status: 200 })).api.list("r1")).toEqual({
+      ok: false,
+      code: "internal",
+    });
+  });
+  it("an HTTP error returns the body code, a network error unavailable, an access error its code", async () => {
+    expect(await fake(() => jsonRes({ error: { code: "not_found" } }, 404)).api.list("r1")).toEqual(
+      { ok: false, code: "not_found" },
+    );
+    expect(await fake(() => new Response("x", { status: 500 })).api.list("r1")).toEqual({
+      ok: false,
+      code: "internal",
+    });
+    const net = createChatApi((async () =>
+      Promise.reject(new TypeError("x"))) as unknown as ApiFetch);
+    expect(await net.list("r1")).toEqual({ ok: false, code: "unavailable" });
+    const acc = createChatApi((async () =>
+      Promise.reject(new ApiAccessError("forbidden"))) as unknown as ApiFetch);
+    expect(await acc.list("r1")).toEqual({ ok: false, code: "forbidden" });
+    const out = createChatApi((async () =>
+      Promise.reject(new ApiAccessError("signed_out"))) as unknown as ApiFetch);
+    expect(await out.list("r1")).toEqual({ ok: false, code: "unauthenticated" });
+  });
+  it("markRead POSTs {lastReadId}", async () => {
+    const a = fake(() => jsonRes({ lastReadId: "5", unread: 0 }));
+    expect(await a.api.markRead("r1", "5")).toEqual({
+      ok: true,
+      value: { lastReadId: "5", unread: 0 },
+    });
+    expect(a.calls[0][0]).toBe("/api/rooms/r1/chat/read");
+    expect(a.calls[0][1]?.method).toBe("POST");
+    expect(JSON.parse(String(a.calls[0][1]?.body))).toEqual({ lastReadId: "5" });
+  });
+  it("me reads member.id and access; a null member gives a null id", async () => {
+    expect(await fake(() => jsonRes({ access: "member", member: { id: "m1" } })).api.me()).toEqual({
+      ok: true,
+      value: { memberId: "m1", access: "member" },
+    });
+    expect(await fake(() => jsonRes({ access: "super_admin", member: null })).api.me()).toEqual({
+      ok: true,
+      value: { memberId: null, access: "super_admin" },
+    });
+    expect(await fake(() => jsonRes({ member: null })).api.me()).toEqual({
+      ok: false,
+      code: "internal",
+    });
+  });
+  const stored = { id: "9", author: { memberId: "m1" }, deleted: false, body: "hi" };
+  it("post sends the raw draft once and parses the message", async () => {
+    const a = fake(() => jsonRes({ message: stored }, 201));
+    const r = await a.api.post("r/1", "  hi\r\n");
+    expect(r).toEqual({ ok: true, value: { message: stored } });
+    expect(a.calls).toHaveLength(1);
+    expect(a.calls[0][0]).toBe("/api/rooms/r%2F1/chat");
+    expect(a.calls[0][1]?.method).toBe("POST");
+    expect(new Headers(a.calls[0][1]?.headers).get("content-type")).toBe("application/json");
+    expect(JSON.parse(String(a.calls[0][1]?.body))).toEqual({ body: "  hi\r\n" });
+  });
+  it("post failures: malformed, 422, 429 with and without Retry-After, network", async () => {
+    const run = async (respond: () => Response | Promise<Response>) => {
+      const a = fake(respond);
+      const r = await a.api.post("r1", "x");
+      expect(a.calls).toHaveLength(1);
+      return r;
+    };
+    expect(await run(() => jsonRes({ message: {} }, 201))).toEqual({ ok: false, code: "internal" });
+    expect(await run(() => jsonRes({ error: { code: "invalid_message" } }, 422))).toEqual({
+      ok: false,
+      code: "invalid_message",
+    });
+    const tooMany = { error: { code: "too_many_messages" } };
+    expect(
+      await run(
+        () =>
+          new Response(JSON.stringify(tooMany), { status: 429, headers: { "retry-after": "7" } }),
+      ),
+    ).toEqual({ ok: false, code: "too_many_messages", retryAfterS: 7 });
+    expect(await run(() => jsonRes(tooMany, 429))).toEqual({
+      ok: false,
+      code: "too_many_messages",
+      retryAfterS: 5,
+    });
+    expect(
+      await run(() => {
+        throw new Error("down");
+      }),
+    ).toEqual({ ok: false, code: "unavailable" });
+  });
+  it("remove DELETEs with both ids encoded and parses the message", async () => {
+    const a = fake(() => jsonRes({ message: { ...stored, deleted: true, body: null } }));
+    const r = await a.api.remove("r1", "9/9");
+    expect(r.ok).toBe(true);
+    expect(a.calls[0][0]).toBe("/api/rooms/r1/chat/9%2F9");
+    expect(a.calls[0][1]?.method).toBe("DELETE");
+    expect(
+      await fake(() => jsonRes({ error: { code: "not_allowed" } }, 422)).api.remove("r1", "9"),
+    ).toEqual({ ok: false, code: "not_allowed" });
+    expect(
+      await fake(() => jsonRes({ error: { code: "not_found" } }, 404)).api.remove("r1", "9"),
+    ).toEqual({ ok: false, code: "not_found" });
+  });
+});

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { firstRoomInputs } from "@/lib/checkin-popup";
 import { firstRoom, shownRoom, type FirstRoom } from "@/lib/checkin-room";
+import { bubbleSeats } from "@/lib/chat/bubbles";
 import { openTagSeats } from "@/lib/presence/open-tags";
 import { seatPresenceMap } from "@/lib/presence/seat-presence";
 import { whosHereRows } from "@/lib/presence/whos-here";
@@ -35,14 +36,21 @@ import { panelView, parseSeatParam } from "../seats/seat-view";
 import { createSeatsApi } from "../seats/seats-api";
 import { useRoomLayout } from "../seats/useRoomLayout";
 import { useRoomSeats } from "../seats/useRoomSeats";
+import { useSession } from "../session";
 import { CheckinButton } from "./CheckinButton";
 import { CheckinPopup } from "./CheckinPopup";
+import { CheckinSidePanel, type SidePanelTab } from "./CheckinSidePanel";
 import { CHECKIN_MAP, CheckinView, type CheckinViewState } from "./CheckinView";
+import { ChatComposer } from "./ChatComposer";
 import { createPresenceApi } from "./presence-api";
+import { RoomChat } from "./RoomChat";
+import { useChatBubbles } from "./useChatBubbles";
+import { useChatPanel } from "./useChatPanel";
 import { useCheckinFlow } from "./useCheckinFlow";
 import { useMyPresence } from "./useMyPresence";
 import { usePresenceMove } from "./usePresenceMove";
 import { usePresencePoll } from "./usePresencePoll";
+import { useRoomEvents } from "./useRoomEvents";
 import { useRoomPresence } from "./useRoomPresence";
 import { WhosHere } from "./WhosHere";
 
@@ -99,12 +107,31 @@ function CheckinPageInner() {
 
   // Presence (PRE-06): the room's check-ins, polled; own changes refresh at once.
   const roomPresence = useRoomPresence(presenceApi, roomId);
-  const poll = usePresencePoll(roomId, roomPresence, myPresence);
+  // Room signals (D93): a signal refetches at once; while the stream is live the polls only run as a safety net.
+  const refetch = useRef({ presence: () => {}, chat: () => {} });
+  const events = useRoomEvents(apiFetch, roomId, {
+    onPresence: () => refetch.current.presence(),
+    onChat: () => refetch.current.chat(),
+    onReady: () => {
+      refetch.current.presence();
+      refetch.current.chat();
+    },
+  });
+  const poll = usePresencePoll(roomId, roomPresence, myPresence, events.live);
   const mover = usePresenceMove({
     api: presenceApi,
     apply: myPresence.apply,
     refreshMine: myPresence.refresh,
     reloadLayout: () => void map.reload(),
+  });
+  const [tab, setTab] = useState<SidePanelTab>("chat");
+  const tier = useSession()?.tier ?? null;
+  const chatPanel = useChatPanel(apiFetch, roomId, tab === "chat", tier, events.live);
+  useEffect(() => {
+    refetch.current = {
+      presence: () => void poll.refreshNow(),
+      chat: () => void chatPanel.refreshNow(),
+    };
   });
   const { atlas } = useAtlas();
   const [focus, setFocus] = useState<{ code: string; n: number } | null>(null);
@@ -116,6 +143,7 @@ function CheckinPageInner() {
       return;
     }
     void poll.refreshNow();
+    void chatPanel.refreshNow();
     // Own check-in, check-out or move: show it now, not at the next poll.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mySeatId]);
@@ -127,6 +155,21 @@ function CheckinPageInner() {
     () => (mapView && members ? seatPresenceMap(mapView.seatViews, members) : undefined),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [mapView?.seatViews, memberKey],
+  );
+  const chatBubbles = useChatBubbles(chatPanel.arrival, roomId);
+  const bubbleText = useMemo(
+    () =>
+      mapView && members
+        ? bubbleSeats(
+            chatBubbles,
+            members,
+            new Set(mapView.layout.seats.map((s) => s.id)),
+            Date.now(),
+          )
+        : undefined,
+    // Keyed by value so a poll with the same answer does not redraw the map.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [chatBubbles, mapView?.seatViews, memberKey],
   );
   const presenceView =
     mapView && roomId !== null
@@ -142,6 +185,7 @@ function CheckinPageInner() {
           onOpenTag: (seatId: string) => void mover.move(seatId),
           busy: mover.busy,
           focusSeat: focus,
+          bubbles: bubbleText,
         }
       : undefined;
   // `useRoomPresence` stays "loading" for a null room id, so a room that did not resolve shows the error here.
@@ -219,18 +263,47 @@ function CheckinPageInner() {
       <CheckinView
         state={state}
         button={<CheckinButton {...flow.button} />}
-        whosHere={
-          <WhosHere
-            status={listStatus}
-            rows={whosHereRows({
-              members: members ?? [],
-              seatViews: mapView?.seatViews ?? {},
-              placedCodes: new Set(mapView?.layout.seats.map((s) => s.code)),
-            })}
-            stale={poll.stale}
-            atlas={atlas}
-            onFocus={(code) => setFocus((f) => ({ code, n: (f?.n ?? 0) + 1 }))}
-            onRetry={() => (roomId === null ? void reloadRooms() : void roomPresence.refresh())}
+        sidePanel={
+          <CheckinSidePanel
+            tab={tab}
+            onTab={setTab}
+            unread={chatPanel.unread}
+            present={members === null ? undefined : members.length}
+            chat={
+              <RoomChat
+                {...chatPanel.view}
+                atlas={atlas}
+                now={new Date()}
+                composer={
+                  <ChatComposer
+                    {...chatPanel.composer}
+                    checkIn={
+                      flow.button.action.kind === "checkin"
+                        ? {
+                            onPress: flow.button.onPress,
+                            busy: flow.button.busy,
+                            errorCode: flow.button.errorCode,
+                          }
+                        : null
+                    }
+                  />
+                }
+              />
+            }
+            whosHere={
+              <WhosHere
+                status={listStatus}
+                rows={whosHereRows({
+                  members: members ?? [],
+                  seatViews: mapView?.seatViews ?? {},
+                  placedCodes: new Set(mapView?.layout.seats.map((s) => s.code)),
+                })}
+                stale={poll.stale}
+                atlas={atlas}
+                onFocus={(code) => setFocus((f) => ({ code, n: (f?.n ?? 0) + 1 }))}
+                onRetry={() => (roomId === null ? void reloadRooms() : void roomPresence.refresh())}
+              />
+            }
           />
         }
         switcher={

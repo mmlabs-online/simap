@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeChatBody, parseChatPost, parseMarkRead } from "./chat";
+import { normalizeChatBody, parseChatPost, parseMarkRead, prepareChatBody } from "./chat";
 
 const ok = (v: string) => {
   const r = normalizeChatBody(v);
@@ -98,5 +98,13 @@ describe("parseMarkRead", () => {
     ]) {
       expect(parseMarkRead(v)).toEqual({ ok: false });
     }
+  });
+});
+
+describe("prepareChatBody", () => {
+  it("maps CRLF and CR to LF, normalises to NFC and trims", () => {
+    expect(prepareChatBody("a\r\nb\rc")).toBe("a\nb\nc");
+    expect(prepareChatBody("Nguye\u0302\u0303n")).toBe("Nguy\u1ec5n");
+    expect(prepareChatBody("  hi \n ")).toBe("hi");
   });
 });

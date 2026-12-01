@@ -109,8 +109,19 @@ describe("verifier", () => {
         appRoles: [],
         orgAccess: null,
         lifetimeS: 600,
+        exp: now() + 600,
       },
     });
+  });
+
+  it("the verified identity carries the token's exp claim (also without org)", async () => {
+    const { signed, check } = await setup();
+    const claims = goodClaims();
+    const r = await check(await signed(claims));
+    expect(r.ok && r.identity.exp).toBe(claims.exp);
+    const { org: _o, org_roles: _r, ...noOrg } = goodClaims();
+    const r2 = await check(await signed(noOrg));
+    expect(r2.ok && r2.identity.exp).toBe(noOrg.exp);
   });
 
   it("email absent, empty or non-string -> null", async () => {
@@ -265,7 +276,13 @@ describe("verifier", () => {
     const { signed, check } = await setup();
     expect(await check(await signed(goodClaims(), {}, ["org", "org_roles"]))).toEqual({
       ok: true,
-      identity: { sub: SUB, email: "someone@example.com", org: null, orgRoles: null },
+      identity: {
+        sub: SUB,
+        email: "someone@example.com",
+        org: null,
+        orgRoles: null,
+        exp: goodClaims().exp,
+      },
     });
   });
 
@@ -312,7 +329,13 @@ describe("verifier", () => {
     const r = await check(await signed(claims, {}, ["org", "org_roles"]));
     expect(r).toEqual({
       ok: true,
-      identity: { sub: SUB, email: "someone@example.com", org: null, orgRoles: null },
+      identity: {
+        sub: SUB,
+        email: "someone@example.com",
+        org: null,
+        orgRoles: null,
+        exp: goodClaims().exp,
+      },
     });
   });
 
