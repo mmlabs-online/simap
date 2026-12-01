@@ -11,6 +11,7 @@ import { Button } from "../Button";
 import { Card } from "../Card";
 import { apiErrorMessage } from "../copy/api";
 import { roomlayoutCopy } from "../copy/roomlayout";
+import { ReportProblemButton } from "../report/ReportProblemButton";
 import type { CatalogImages } from "./catalog-images";
 import { RoomMap, RoomMapStatus, type PresenceMapProps } from "./RoomMap";
 
@@ -84,9 +85,12 @@ export function RoomMapSection({
         <p role="alert" className="text-label font-semibold text-danger">
           {apiErrorMessage(state.errorCode ?? "internal")}
         </p>
-        <Button variant="tonal" size="sm" onClick={onRetry}>
-          {roomlayoutCopy.retry}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="tonal" size="sm" onClick={onRetry}>
+            {roomlayoutCopy.retry}
+          </Button>
+          <ReportProblemButton errorCode={state.errorCode ?? "internal"} />
+        </div>
       </div>
     ) : null;
 
