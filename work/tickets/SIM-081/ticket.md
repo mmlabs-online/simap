@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-01 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/185 |
 
 ## Goal
 Store and serve each room's chat per org: only members checked in to that room can post, messages are kept 7 days,
