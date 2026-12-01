@@ -37,8 +37,11 @@ import { useRoomLayout } from "../seats/useRoomLayout";
 import { useRoomSeats } from "../seats/useRoomSeats";
 import { CheckinButton } from "./CheckinButton";
 import { CheckinPopup } from "./CheckinPopup";
+import { CheckinSidePanel, type SidePanelTab } from "./CheckinSidePanel";
 import { CHECKIN_MAP, CheckinView, type CheckinViewState } from "./CheckinView";
 import { createPresenceApi } from "./presence-api";
+import { RoomChat } from "./RoomChat";
+import { useChatPanel } from "./useChatPanel";
 import { useCheckinFlow } from "./useCheckinFlow";
 import { useMyPresence } from "./useMyPresence";
 import { usePresenceMove } from "./usePresenceMove";
@@ -106,6 +109,8 @@ function CheckinPageInner() {
     refreshMine: myPresence.refresh,
     reloadLayout: () => void map.reload(),
   });
+  const [tab, setTab] = useState<SidePanelTab>("chat");
+  const chatPanel = useChatPanel(apiFetch, roomId, tab === "chat");
   const { atlas } = useAtlas();
   const [focus, setFocus] = useState<{ code: string; n: number } | null>(null);
   const mySeatId = myPresence.data?.presence?.seatId ?? "none";
@@ -219,18 +224,27 @@ function CheckinPageInner() {
       <CheckinView
         state={state}
         button={<CheckinButton {...flow.button} />}
-        whosHere={
-          <WhosHere
-            status={listStatus}
-            rows={whosHereRows({
-              members: members ?? [],
-              seatViews: mapView?.seatViews ?? {},
-              placedCodes: new Set(mapView?.layout.seats.map((s) => s.code)),
-            })}
-            stale={poll.stale}
-            atlas={atlas}
-            onFocus={(code) => setFocus((f) => ({ code, n: (f?.n ?? 0) + 1 }))}
-            onRetry={() => (roomId === null ? void reloadRooms() : void roomPresence.refresh())}
+        sidePanel={
+          <CheckinSidePanel
+            tab={tab}
+            onTab={setTab}
+            unread={chatPanel.unread}
+            present={members === null ? undefined : members.length}
+            chat={<RoomChat {...chatPanel.view} atlas={atlas} now={new Date()} />}
+            whosHere={
+              <WhosHere
+                status={listStatus}
+                rows={whosHereRows({
+                  members: members ?? [],
+                  seatViews: mapView?.seatViews ?? {},
+                  placedCodes: new Set(mapView?.layout.seats.map((s) => s.code)),
+                })}
+                stale={poll.stale}
+                atlas={atlas}
+                onFocus={(code) => setFocus((f) => ({ code, n: (f?.n ?? 0) + 1 }))}
+                onRetry={() => (roomId === null ? void reloadRooms() : void roomPresence.refresh())}
+              />
+            }
           />
         }
         switcher={

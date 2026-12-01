@@ -12,6 +12,8 @@ export type TabBarItem<T extends string> = {
   icon?: IconName;
   chip?: string;
   count?: number;
+  /** Spoken form of `count` ("3 unread messages"); the visible digit is then hidden from screen readers. */
+  countLabel?: string;
 };
 
 /** WAI-ARIA tabs with automatic activation, a roving tabIndex and an accent underline (or pills). Copy-free. */
@@ -86,7 +88,17 @@ export function TabBar<T extends string>({
           >
             {tab.icon && <Icon name={tab.icon} size={18} />}
             {tab.label}
-            {tab.count !== undefined && <span className="font-mono text-caption">{tab.count}</span>}
+            {tab.count !== undefined && (
+              <span
+                aria-hidden={tab.countLabel ? true : undefined}
+                className="font-mono text-caption"
+              >
+                {tab.count}
+              </span>
+            )}
+            {tab.count !== undefined && tab.countLabel && (
+              <span className="sr-only">{tab.countLabel}</span>
+            )}
             {tab.chip && <Pill tone="accent" decorative label={tab.chip} />}
           </button>
         );

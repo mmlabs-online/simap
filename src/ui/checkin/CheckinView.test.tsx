@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { chatCopy } from "../copy/chat";
 import { checkinCopy } from "../copy/checkin";
 import { CHECKIN_MAP, CheckinView, type CheckinViewState } from "./CheckinView";
 
@@ -16,15 +17,14 @@ describe("CheckinView", () => {
       fitToFrame: true,
     });
   });
-  it("room state: map slot, Who's here section labelled by its heading, switcher, button slot", () => {
+  it("room state: map slot, side panel section labelled by its sr-only heading, switcher, button slot", () => {
     const html = render(room);
     expect(html).toContain("map-marker");
     expect(html).toContain("switcher-marker");
     expect(html).toContain('data-slot="checkin-button"');
     const labelledBy = /<section aria-labelledby="([^"]+)"/.exec(html)?.[1];
     expect(labelledBy).toBeDefined();
-    expect(html).toContain(`<h2 id="${labelledBy}"`);
-    expect(html).toContain(checkinCopy.whosHereTitle.replace("'", "&#x27;"));
+    expect(html).toContain(`<h2 id="${labelledBy}" class="sr-only">${chatCopy.panelTitle}</h2>`);
   });
   it("lg grid: sidebar column then map column, map spans all rows", () => {
     const html = render(room);
@@ -32,10 +32,17 @@ describe("CheckinView", () => {
     expect(html).toContain("lg:grid-rows-[auto_minmax(0,1fr)_auto]");
     expect(html).toContain("lg:col-start-2 lg:row-span-3");
   });
-  it("root fits the viewport; the Who's here cell scrolls inside", () => {
+  it("root fits the viewport; the side panel cell does not scroll, its panels do", () => {
     const html = render(room);
     expect(html).toMatch(/class="page-content max-w-none! [^"]*lg:h-full lg:min-h-0/);
-    expect(html).toMatch(/<section [^>]*class="[^"]*lg:min-h-0 lg:overflow-auto/);
+    const section = /<section [^>]*class="([^"]*)"/.exec(html)?.[1] ?? "";
+    expect(section).toContain("lg:min-h-0");
+    expect(section).not.toContain("overflow-auto");
+  });
+  it("the side panel keeps clearance for the floating button below lg", () => {
+    expect(/<section [^>]*class="([^"]*)"/.exec(render(room))?.[1]).toMatch(
+      /pb-\[calc\(--spacing\(32\)\+env\(safe-area-inset-bottom\)\)\].*\blg:pb-0\b/,
+    );
   });
   it("h1 is sr-only with the title, no text-display, no room heading", () => {
     const html = render(room);
@@ -92,10 +99,10 @@ describe("CheckinView", () => {
   });
 });
 
-describe("CheckinView whosHere slot", () => {
-  it("whosHere prop replaces the placeholder inside the Who's here card", () => {
+describe("CheckinView sidePanel slot", () => {
+  it("sidePanel prop replaces the placeholder", () => {
     const html = renderToStaticMarkup(
-      <CheckinView state={room} switcher={<p>s</p>} whosHere={<ul>list-marker</ul>} />,
+      <CheckinView state={room} switcher={<p>s</p>} sidePanel={<ul>list-marker</ul>} />,
     );
     expect(html).toContain("list-marker");
     expect(html).not.toContain(checkinCopy.whosHerePlaceholder);

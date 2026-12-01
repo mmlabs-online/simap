@@ -5,7 +5,10 @@ const flush = async () => {
   for (let i = 0; i < 5; i++) await Promise.resolve();
 };
 
-function setup(results: boolean[] = []) {
+function setup(
+  results: boolean[] = [],
+  delay?: (visible: boolean, failures: number) => number | null,
+) {
   let time = 1_000_000;
   let visible = true;
   let nextId = 1;
@@ -32,6 +35,7 @@ function setup(results: boolean[] = []) {
     },
     clearTimer: (h) => void timers.delete(h as number),
     onStale: (s) => stale.push(s),
+    delay,
   });
   const only = () => [...timers.values()];
   return {
@@ -76,6 +80,20 @@ describe("createPoller", () => {
     await t.fire();
     expect(t.loads()).toBe(1);
     expect(t.only().map((x) => x.ms)).toEqual([POLL_BASE_MS]);
+  });
+
+  it("custom delay is used by schedule and visibilityChanged", async () => {
+    const t = setup([true], (visible) => (visible ? 4000 : null));
+    t.poller.start();
+    expect(t.only().map((x) => x.ms)).toEqual([4000]);
+    await t.fire();
+    expect(t.only().map((x) => x.ms)).toEqual([4000]);
+    t.advance(1000);
+    t.setVisible(false);
+    t.poller.visibilityChanged();
+    t.setVisible(true);
+    t.poller.visibilityChanged();
+    expect(t.only().map((x) => x.ms)).toEqual([3000]);
   });
 
   it("hidden clears the timer and no load runs while hidden", () => {

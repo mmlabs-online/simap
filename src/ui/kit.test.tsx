@@ -207,6 +207,30 @@ describe("FilterChips and Chip", () => {
   });
 });
 
+describe("TabBar countLabel", () => {
+  const bar = (tab: { count?: number; countLabel?: string }) =>
+    renderToStaticMarkup(
+      <TabBar
+        tabs={[{ id: "a", label: "A", ...tab }]}
+        active="a"
+        onSelect={() => {}}
+        ariaLabel="t"
+        tabIdOf={(i) => i}
+        panelIdOf={(i) => i}
+      />,
+    );
+  it("hides the digit from screen readers and adds an sr-only label", () => {
+    const html = bar({ count: 3, countLabel: "3 unread messages" });
+    expect(html).toContain('aria-hidden="true" class="font-mono text-caption">3<');
+    expect(html).toContain('<span class="sr-only">3 unread messages</span>');
+  });
+  it("without countLabel the count is unchanged", () => {
+    const html = bar({ count: 3 });
+    expect(html).toContain('<span class="font-mono text-caption">3</span>');
+    expect(html).not.toContain("sr-only");
+  });
+});
+
 describe("Card", () => {
   it("uses card tokens; interactive darkens the border", () => {
     const h = r(<Card>x</Card>);
@@ -360,6 +384,15 @@ describe("no legacy alias or weight in the kit", () => {
       <TabBar
         key="tb"
         tabs={[{ id: "a", label: "A" }]}
+        active="a"
+        onSelect={noop}
+        ariaLabel="t"
+        tabIdOf={(i) => i}
+        panelIdOf={(i) => i}
+      />,
+      <TabBar
+        key="tbc"
+        tabs={[{ id: "a", label: "A", count: 3, countLabel: "3 unread messages" }]}
         active="a"
         onSelect={noop}
         ariaLabel="t"

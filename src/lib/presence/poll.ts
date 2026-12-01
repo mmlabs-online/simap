@@ -18,6 +18,8 @@ export type PollerDeps = {
   setTimer: (fn: () => void, ms: number) => unknown;
   clearTimer: (handle: unknown) => void;
   onStale: (stale: boolean) => void;
+  /** Wait before the next load (null = paused); default `nextPollDelay`. Chat polls faster (SIM-082). */
+  delay?: (visible: boolean, failures: number) => number | null;
 };
 
 /** setTimeout chain with one load in flight. `start` only schedules: the first load is the caller's. */
@@ -41,7 +43,8 @@ export function createPoller(deps: PollerDeps) {
       void run();
     }, delay);
   };
-  const scheduleNormal = () => schedule(nextPollDelay(deps.isVisible(), failures));
+  const delayOf = deps.delay ?? nextPollDelay;
+  const scheduleNormal = () => schedule(delayOf(deps.isVisible(), failures));
   const run = (): Promise<void> => {
     if (inFlight) return inFlight;
     clear();
@@ -73,7 +76,7 @@ export function createPoller(deps: PollerDeps) {
         return;
       }
       if (inFlight) return;
-      const wait = nextPollDelay(true, failures)!;
+      const wait = delayOf(true, failures) ?? POLL_BASE_MS;
       const left = wait - (deps.now() - lastRun);
       if (left <= 0) void run();
       else schedule(left);

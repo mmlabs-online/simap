@@ -1,0 +1,184 @@
+import { Fragment } from "react";
+import { groupByDay, type DayLabel } from "@/lib/chat/days";
+import type { ChatMessageDto } from "@/lib/chat/types";
+import { checkinTime } from "@/lib/presence/whos-here";
+import { derivedChoice } from "@/lib/sprites/pixel-look";
+import type { Atlas } from "../roomlayout/loadAtlas";
+import { Button } from "../Button";
+import { chatCopy } from "../copy/chat";
+import { presenceCopy } from "../copy/presence";
+import { PixelHead } from "./PixelHead";
+import type { ChatScroll } from "./useChatScroll";
+
+function dayText(day: DayLabel): string {
+  if (day.kind === "today") return chatCopy.today;
+  if (day.kind === "yesterday") return chatCopy.yesterday;
+  return day.text;
+}
+
+/** The body is a plain text child (no markdown, no links, PRE-08) in a height-capped box, so a Zalgo message stays in its bubble. */
+const BODY_CLASS =
+  "max-h-[20lh] overflow-x-hidden overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere] [contain:paint] text-body leading-5 text-text-primary";
+
+function MessageRow({
+  message,
+  own,
+  atlas,
+}: {
+  message: ChatMessageDto;
+  own: boolean;
+  atlas: Atlas | null;
+}) {
+  const { author } = message;
+  const name = own
+    ? chatCopy.you
+    : author.displayName.trim() === ""
+      ? presenceCopy.unnamed
+      : author.displayName;
+  return (
+    <li className={`flex items-start gap-2 ${own ? "flex-row-reverse" : ""}`}>
+      <PixelHead atlas={atlas} look={author.pixelLook ?? derivedChoice(author.memberId)} />
+      <div
+        className={`flex min-w-0 max-w-[85%] flex-col gap-1 ${own ? "items-end" : "items-start"}`}
+      >
+        <p className="flex max-w-full items-baseline gap-2 text-caption text-text-secondary">
+          <bdi className="truncate font-semibold text-text-primary">{name}</bdi>
+          <time dateTime={message.createdAt} className="shrink-0">
+            {checkinTime(message.createdAt)}
+          </time>
+        </p>
+        <div
+          className={`min-w-0 max-w-full rounded-lg border px-3 py-2 ${
+            own ? "border-border-strong bg-tile" : "border-border bg-surface"
+          }`}
+        >
+          {message.deleted ? (
+            <p className="text-label italic text-text-secondary">{chatCopy.deleted}</p>
+          ) : (
+            <p className={BODY_CLASS}>{message.body}</p>
+          )}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+/** The Chat tab body: the room's messages, oldest first. Pure: data, scroll state and handlers come from props. */
+export function RoomChat({
+  status,
+  messages,
+  hasMore,
+  loadingOlder,
+  olderError,
+  stale,
+  ownMemberId,
+  atlas,
+  now,
+  scroll,
+  announce,
+  onRetry,
+  onLoadOlder,
+}: {
+  status: "loading" | "ready" | "error";
+  messages: readonly ChatMessageDto[];
+  hasMore: boolean;
+  loadingOlder: boolean;
+  olderError: string | null;
+  stale: boolean;
+  /** The viewer's member id; null for a super-admin or while unknown (no row is "own"). */
+  ownMemberId: string | null;
+  atlas: Atlas | null;
+  now: Date;
+  scroll: ChatScroll;
+  /** Text for the polite status region ("2 new messages"); null = silent. */
+  announce: string | null;
+  onRetry: () => void;
+  onLoadOlder: () => void;
+}) {
+  if (status === "loading") {
+    return (
+      <p aria-busy="true" role="status" className="text-label font-normal text-text-secondary">
+        {chatCopy.loading}
+      </p>
+    );
+  }
+  if (status === "error") {
+    return (
+      <div className="flex flex-col items-start gap-3">
+        <p role="alert" className="text-label font-semibold text-danger">
+          {chatCopy.error}
+        </p>
+        <Button variant="tonal" size="sm" onClick={onRetry}>
+          {chatCopy.retry}
+        </Button>
+      </div>
+    );
+  }
+  const groups = groupByDay(messages, now);
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      {stale && (
+        <p role="status" className="text-label font-semibold text-text-secondary">
+          {chatCopy.stale}
+        </p>
+      )}
+      <div
+        ref={scroll.ref}
+        onScroll={scroll.onScroll}
+        role="region"
+        aria-label={chatCopy.messagesLabel}
+        tabIndex={0}
+        className="min-h-48 max-h-[60dvh] overflow-y-auto overscroll-contain rounded-lg lg:max-h-none lg:flex-1"
+      >
+        <div className="flex flex-col items-start gap-2 pb-1">
+          {hasMore && (
+            <div className="flex flex-col items-start gap-1 self-center">
+              <Button variant="tonal" size="sm" onClick={onLoadOlder} disabled={loadingOlder}>
+                {loadingOlder ? chatCopy.loadingOlder : chatCopy.loadOlder}
+              </Button>
+              {olderError && (
+                <p role="alert" className="text-caption text-danger">
+                  {chatCopy.olderError}
+                </p>
+              )}
+            </div>
+          )}
+          {!hasMore && messages.length > 0 && (
+            <p className="self-center text-caption text-text-secondary">{chatCopy.endOfHistory}</p>
+          )}
+          {messages.length === 0 && (
+            <p className="text-label font-normal text-text-secondary">{chatCopy.empty}</p>
+          )}
+        </div>
+        <ol aria-label={chatCopy.messagesLabel} className="flex flex-col gap-3">
+          {groups.map((g) => (
+            <Fragment key={g.dayKey}>
+              <li
+                role="presentation"
+                className="self-center text-caption font-semibold text-text-secondary"
+              >
+                {dayText(g.day)}
+              </li>
+              {g.messages.map((m) => (
+                <MessageRow
+                  key={m.id}
+                  message={m}
+                  own={ownMemberId !== null && m.author.memberId === ownMemberId}
+                  atlas={atlas}
+                />
+              ))}
+            </Fragment>
+          ))}
+        </ol>
+      </div>
+      {scroll.newBelow && (
+        <Button variant="tonal" size="sm" onClick={scroll.jumpToNew} className="self-center">
+          {chatCopy.newMessages}
+        </Button>
+      )}
+      <p role="status" className="sr-only">
+        {announce}
+      </p>
+    </div>
+  );
+}
