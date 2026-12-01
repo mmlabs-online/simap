@@ -39,6 +39,7 @@ const roomRow = {
   floor: null,
   seat_count: 0,
   occupied_count: 0,
+  disabled: false,
 };
 
 const impactRow = (o: Partial<Record<string, number>> = {}) => ({

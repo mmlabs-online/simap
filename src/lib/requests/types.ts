@@ -3,6 +3,9 @@ import type { AuditCursor } from "@/lib/audit/cursor";
 export const REQUEST_STATUSES = ["pending", "approved", "rejected", "cancelled"] as const;
 export type RequestStatus = (typeof REQUEST_STATUSES)[number];
 
+/** The note stored on a pending request that disabling a room rejects (ROO-03, D96). */
+export const ROOM_DISABLED_NOTE = "Room disabled";
+
 export type RequestDto = {
   id: string;
   status: RequestStatus;
