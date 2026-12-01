@@ -18,6 +18,19 @@
 /* Class-based dark variant for later tickets: `dark:` utilities follow data-theme. */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
+/* Collapsed nav rail (SIM-086, SHL-03): a stored choice is <html data-nav="collapsed|expanded">; with no choice
+   the rail applies below 1280 px (--breakpoint-xl), so the first paint needs no script. Use as `md:rail:...`. */
+@custom-variant rail {
+  html[data-nav="collapsed"] & {
+    @slot;
+  }
+  @media (max-width: 1279px) {
+    html:not([data-nav]) & {
+      @slot;
+    }
+  }
+}
+
 /* Utilities that tokens.css @theme does not give: the pixel art outline (border-px-outline in
    checkin/RoomThumb.tsx) and the layout sizes max-w-content, max-w-library, min-h-control, w-sidebar. */
 @theme inline {
@@ -27,6 +40,7 @@
   --container-library: var(--width-library);
   --spacing-control: var(--size-control-min);
   --spacing-sidebar: var(--size-sidebar);
+  --spacing-sidebar-rail: var(--size-sidebar-rail);
 }
 
 * {

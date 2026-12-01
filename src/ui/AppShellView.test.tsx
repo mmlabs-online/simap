@@ -399,7 +399,9 @@ describe("AppShellView slice 4: sidebar, controls, tokens", () => {
     const html = render("user");
     // Full logo at the top of the sidebar (md+); the header logo shows only below md, where the sidebar is the bottom bar.
     const nav = /<nav[\s\S]*<\/nav>/.exec(html)![0];
-    expect(nav).toContain('<img src="/brand/simap-logo.svg" alt="simap" class="h-10 w-auto"/>');
+    expect(nav).toContain(
+      '<img src="/brand/simap-logo.svg" alt="simap" class="h-10 w-auto md:rail:hidden"/>',
+    );
     const header = /<header[\s\S]*<\/header>/.exec(html)![0];
     expect(header).toContain(
       '<img src="/brand/simap-logo.svg" alt="simap" class="h-8 w-auto flex-none md:hidden"/>',
@@ -477,5 +479,34 @@ describe("AppShellView slice 4: sidebar, controls, tokens", () => {
       }
       expect(navHtml(html)).not.toMatch(/style="[^"]*(?:background|color)/);
     }
+  });
+});
+
+describe("AppShellView sidebar rail (SIM-086)", () => {
+  const nav = (html: string) => /<nav[\s\S]*<\/nav>/.exec(html)?.[0] ?? "";
+
+  it("renders a toggle with an accessible name and aria-expanded in the sidebar", () => {
+    const html = nav(render("admin"));
+    expect(html).toMatch(/<button[^>]*aria-label="Collapse menu"[^>]*aria-expanded="true"/);
+    expect(html).toContain("md:rail:justify-center");
+  });
+
+  it("keeps label, indicator and a tooltip per entry for the rail", () => {
+    const html = nav(render("admin", "/rooms"));
+    const links = html.match(/<a [\s\S]*?<\/a>/g) ?? [];
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) {
+      expect(link).toContain("md:rail:sr-only");
+      expect(link).toMatch(
+        /data-slot="nav-tooltip"[^>]*aria-hidden|aria-hidden="true"[^>]*data-slot="nav-tooltip"/,
+      );
+      expect(link).toContain("group-hover:opacity-100");
+      expect(link).toContain("group-focus-visible:opacity-100");
+    }
+    expect(html).toContain('data-slot="nav-indicator"');
+  });
+
+  it("has no toggle when signed out", () => {
+    expect(render(null)).not.toContain("Collapse menu");
   });
 });

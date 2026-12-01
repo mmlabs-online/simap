@@ -12,6 +12,7 @@ import { Icon } from "./Icon";
 import { badgeText } from "./requests/request-badge";
 import { RoleBadge } from "./RoleBadge";
 import type { ShellActions } from "./session";
+import { SidebarToggle } from "./SidebarToggle";
 import { ThemeToggle } from "./ThemeToggle";
 
 /**
@@ -61,11 +62,16 @@ export function AppShellView({
       {session && (
         <nav
           aria-label={shellCopy.navLabel}
-          className="flex-none flex md:flex-col md:w-sidebar md:gap-2 md:px-3 md:pt-4 md:pb-4 md:overflow-y-auto
+          className="flex-none flex md:flex-col md:w-sidebar md:rail:w-sidebar-rail md:gap-2 md:px-3 md:rail:px-2 md:pt-4 md:pb-4 md:overflow-y-auto md:rail:overflow-visible
                      pb-[env(safe-area-inset-bottom)] bg-surface border-t md:border-t-0 md:border-r border-divider z-10"
         >
-          <div className="hidden md:flex px-3 pb-2">
-            <img src="/brand/simap-logo.svg" alt={shellCopy.brand} className="h-10 w-auto" />
+          <div className="hidden md:flex items-center justify-between gap-2 px-3 pb-2 md:rail:justify-center md:rail:px-0">
+            <img
+              src="/brand/simap-logo.svg"
+              alt={shellCopy.brand}
+              className="h-10 w-auto md:rail:hidden"
+            />
+            <SidebarToggle />
           </div>
           <div className="flex md:flex-col gap-1 w-full overflow-x-auto md:overflow-visible">
             {navItems.map((item) => {
@@ -77,8 +83,8 @@ export function AppShellView({
                   key={item.id}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className="state-layer relative flex flex-col md:flex-row items-center gap-1 md:gap-3 flex-1 md:flex-none
-                             min-w-16 md:w-full min-h-16 md:min-h-control px-1 py-2 md:px-3 md:py-0 rounded-lg no-underline
+                  className="group state-layer relative flex flex-col md:flex-row items-center gap-1 md:gap-3 flex-1 md:flex-none
+                             min-w-16 md:w-full min-h-16 md:min-h-control px-1 py-2 md:px-3 md:rail:px-0 md:rail:justify-center md:py-0 rounded-lg no-underline
                              text-text-secondary hover:text-text-primary aria-[current=page]:bg-canvas
                              aria-[current=page]:font-semibold aria-[current=page]:text-text-primary
                              transition-[color,background-color,border-color,box-shadow,transform] duration-(--duration-ui) ease-out"
@@ -101,7 +107,14 @@ export function AppShellView({
                       </span>
                     )}
                   </span>
-                  <span className="text-caption md:text-label whitespace-nowrap">
+                  <span className="text-caption md:text-label whitespace-nowrap md:rail:sr-only">
+                    {shellCopy.nav[item.id]}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    data-slot="nav-tooltip"
+                    className="pointer-events-none absolute left-full top-1/2 z-20 ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-sm border border-border bg-surface px-2 py-1 text-caption text-text-primary opacity-0 shadow-card md:rail:block group-hover:opacity-100 group-focus-visible:opacity-100"
+                  >
                     {shellCopy.nav[item.id]}
                   </span>
                   {text !== null && (
