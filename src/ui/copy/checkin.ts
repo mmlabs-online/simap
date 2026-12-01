@@ -3,7 +3,6 @@ export const checkinCopy = {
   title: "Home",
   roomHeading: (code: string, name: string) => `${code} - ${name}`,
   switcherLabel: "Room",
-  whosHereTitle: "Who's here",
   whosHerePlaceholder: "Nobody is listed yet.",
   noSeatTitle: "You don't have a seat yet",
   requestSeat: "Request a seat",

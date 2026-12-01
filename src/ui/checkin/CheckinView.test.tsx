@@ -57,7 +57,7 @@ describe("CheckinView", () => {
     expect(html).toContain("fixed");
     expect(html).toContain("lg:static lg:z-auto lg:col-start-1 lg:row-start-3");
   });
-  it("DOM order: switcher, map, Who's here, button; single column below lg", () => {
+  it("DOM order: switcher, map, Online, button; single column below lg", () => {
     const html = render(room);
     const at = (s: string) => html.indexOf(s);
     expect(at("switcher-marker")).toBeLessThan(at("map-marker"));
@@ -73,7 +73,7 @@ describe("CheckinView", () => {
       /<a [^>]*href="\/rooms"[^>]*min-h-control|<a [^>]*min-h-control[^>]*href="\/rooms"/,
     );
   });
-  it("loading, error and noSeat still render the switcher and the button slot, no Who's here", () => {
+  it("loading, error and noSeat still render the switcher and the button slot, no Online", () => {
     for (const s of [
       { kind: "loading" },
       { kind: "error", code: "internal", onRetry: () => {} },

@@ -42,6 +42,15 @@ describe("WhosHere", () => {
     expect(html).toContain("A1");
   });
 
+  it("each row is a card button: border, rounded, head, name, seat, time, source; the dot is aria-hidden and the Present text is visible", () => {
+    const html = render();
+    expect(html).toMatch(
+      /<button[^>]*border border-border[^>]*rounded-lg|<button[^>]*rounded-lg[^>]*border border-border/,
+    );
+    expect(html).toMatch(/<span aria-hidden="true" class="[^"]*rounded-full[^"]*"><\/span>Present/);
+    expect(html).toContain(presenceCopy.present);
+  });
+
   it("rows are 44 px with the global focus ring and a semibold name", () => {
     const html = render({ rows: [row()] });
     expect(html).toMatch(/<button[^>]*min-h-control/);

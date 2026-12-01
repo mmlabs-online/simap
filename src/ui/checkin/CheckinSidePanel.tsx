@@ -7,7 +7,7 @@ import { TabBar } from "../TabBar";
 
 export type SidePanelTab = "chat" | "whos";
 
-/** The check-in side panel: Chat (default) and Who's here (PRE-01, D92). Both panels stay mounted; the inactive one is hidden. */
+/** The check-in side panel: Chat (default) and Online (PRE-01, D92, D94). Both panels stay mounted; the inactive one is hidden. */
 export function CheckinSidePanel({
   tab,
   onTab,
@@ -45,7 +45,7 @@ export function CheckinSidePanel({
           },
           {
             id: "whos",
-            label: chatCopy.tabWhosHere,
+            label: chatCopy.tabOnline,
             ...(present !== undefined
               ? { count: present, countLabel: chatCopy.presentSr(present) }
               : {}),

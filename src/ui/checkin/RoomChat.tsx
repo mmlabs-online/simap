@@ -1,6 +1,6 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { groupByDay, type DayLabel } from "@/lib/chat/days";
-import type { DeleteState } from "@/lib/chat/delete";
+import { toggleReveal, type DeleteState } from "@/lib/chat/delete";
 import type { ChatMessageDto } from "@/lib/chat/types";
 import { checkinTime } from "@/lib/presence/whos-here";
 import { derivedChoice } from "@/lib/sprites/pixel-look";
@@ -22,7 +22,7 @@ function dayText(day: DayLabel): string {
 const BODY_CLASS =
   "max-h-[20lh] overflow-x-hidden overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere] [contain:paint] text-body leading-5 text-text-primary";
 
-/** Delete support of the rows; absent = no Delete anywhere. */
+/** Delete support of the rows; absent = no Unsend anywhere. */
 export type RoomChatActions = {
   canDelete: (m: ChatMessageDto) => boolean;
   state: DeleteState;
@@ -36,11 +36,15 @@ function MessageRow({
   own,
   atlas,
   actions,
+  revealed,
+  onReveal,
 }: {
   message: ChatMessageDto;
   own: boolean;
   atlas: Atlas | null;
   actions?: RoomChatActions;
+  revealed: boolean;
+  onReveal: (id: string) => void;
 }) {
   const { author } = message;
   const name = own
@@ -48,8 +52,12 @@ function MessageRow({
     : author.displayName.trim() === ""
       ? presenceCopy.unnamed
       : author.displayName;
+  const deletable = actions?.canDelete(message) === true;
   return (
-    <li className={`flex items-start gap-2 ${own ? "flex-row-reverse" : ""}`}>
+    <li
+      className={`group/msg flex items-start gap-2 ${own ? "flex-row-reverse" : ""}`}
+      data-revealed={revealed ? "" : undefined}
+    >
       <PixelHead atlas={atlas} look={author.pixelLook ?? derivedChoice(author.memberId)} />
       <div
         className={`flex min-w-0 max-w-[85%] flex-col gap-1 ${own ? "items-end" : "items-start"}`}
@@ -59,7 +67,7 @@ function MessageRow({
           <time dateTime={message.createdAt} className="shrink-0">
             {checkinTime(message.createdAt)}
           </time>
-          {actions?.canDelete(message) && (
+          {actions !== undefined && deletable && (
             <MessageActions
               id={message.id}
               name={name}
@@ -73,8 +81,9 @@ function MessageRow({
         </p>
         <div
           className={`min-w-0 max-w-full rounded-lg border px-3 py-2 ${
-            own ? "border-border-strong bg-tile" : "border-border bg-surface"
-          }`}
+            message.deleted ? "border-dashed " : ""
+          }${own ? "border-border-strong bg-tile" : "border-border bg-surface"}`}
+          onClick={deletable ? () => onReveal(message.id) : undefined}
         >
           {message.deleted ? (
             <p className="text-label italic text-text-secondary">{chatCopy.deleted}</p>
@@ -124,6 +133,7 @@ export function RoomChat({
   onRetry: () => void;
   onLoadOlder: () => void;
 }) {
+  const [revealedId, setRevealedId] = useState<string | null>(null);
   if (status === "loading") {
     return (
       <p aria-busy="true" role="status" className="text-label font-normal text-text-secondary">
@@ -195,6 +205,8 @@ export function RoomChat({
                   own={ownMemberId !== null && m.author.memberId === ownMemberId}
                   atlas={atlas}
                   actions={actions}
+                  revealed={revealedId === m.id}
+                  onReveal={(id) => setRevealedId((cur) => toggleReveal(cur, id))}
                 />
               ))}
             </Fragment>

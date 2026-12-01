@@ -1,11 +1,9 @@
-import { checkinCopy } from "./checkin";
-
 /** English strings of the room chat and the check-in side panel (D36). Names and message bodies come from data. */
 export const chatCopy = {
   panelTitle: "Room side panel",
   tabsLabel: "Room side panel tabs",
   tabChat: "Chat",
-  tabWhosHere: checkinCopy.whosHereTitle,
+  tabOnline: "Online",
   unreadSr: (n: number) => `${n} unread ${n === 1 ? "message" : "messages"}`,
   presentSr: (n: number) => `${n} ${n === 1 ? "person" : "people"} here`,
   messagesLabel: "Messages",
@@ -21,7 +19,7 @@ export const chatCopy = {
   newMessages: "New messages",
   announceNew: (n: number) => `${n} new ${n === 1 ? "message" : "messages"}`,
   you: "You",
-  deleted: "Message deleted",
+  deleted: "Message unsent",
   composerLabel: "Message",
   composerPlaceholder: "Write a message",
   send: "Send",
@@ -31,10 +29,10 @@ export const chatCopy = {
   retryIn: (s: number) => `Try again in ${s} s`,
   notCheckedIn: "Check in to this room to chat",
   superAdminReadOnly:
-    "You can read and delete messages as an admin, but you cannot post without a check-in.",
-  delete: "Delete",
-  deleteLabel: (name: string, time: string) => `Delete message from ${name} at ${time}`,
-  deleteConfirm: "Delete this message?",
+    "You can read and unsend messages as an admin, but you cannot post without a check-in.",
+  delete: "Unsend",
+  deleteLabel: (name: string, time: string) => `Unsend message from ${name} at ${time}`,
+  deleteConfirm: "Unsend this message?",
   deleteCancel: "Cancel",
   today: "Today",
   yesterday: "Yesterday",
