@@ -79,6 +79,7 @@ stays as is (Next.js route handlers, `pg`, no new dependency or service); R1, R6
 - 2026-12-01: one big ticket for all three items, open the PR only when everything is done.
 
 Waiting for Ming: plan approval (High tier) — M-105.
+- Plan approved (2026-12-01): Ming "duyệt plan SIM-084 theo mặc định" — defaults A1–A15 as proposed, including the [AC] changes (A1, A2, A6, A8, A9, A12) (M-105).
 
 ## Handoff
 
