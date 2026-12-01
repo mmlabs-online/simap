@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { workDateUtc7 } from "./work-date";
+import { msUntilNextWorkDate, workDateUtc7 } from "./work-date";
 
 describe("workDateUtc7", () => {
   it.each([
@@ -14,5 +14,20 @@ describe("workDateUtc7", () => {
 
   it("throws on an invalid Date", () => {
     expect(() => workDateUtc7(new Date("nope"))).toThrow();
+  });
+});
+
+describe("msUntilNextWorkDate", () => {
+  it.each([
+    ["2026-11-26T16:59:59.000Z", 1000],
+    ["2026-11-26T17:00:00.000Z", 86_400_000],
+    ["2026-11-26T05:00:00.000Z", 12 * 3600_000],
+    ["2026-11-26T17:00:00.001Z", 86_400_000 - 1],
+  ])("%s -> %d ms", (iso, ms) => {
+    expect(msUntilNextWorkDate(new Date(iso))).toBe(ms);
+  });
+
+  it("throws on an invalid Date", () => {
+    expect(() => msUntilNextWorkDate(new Date("x"))).toThrow(RangeError);
   });
 });
