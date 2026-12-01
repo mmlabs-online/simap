@@ -3,12 +3,12 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Severity | S2 |
 | Priority | P1 |
 | Size | XS |
 | Areas | ui |
-| Gate | none |
+| Gate | plan-approval |
 | Found in | v0.2.6 (production) |
 | Introduced in | v0.2.6 (SIM-086, 0e913ac7; the root rule `.state-layer > *` is older, the rail exposes it) |
 | Depends on | — |
@@ -71,5 +71,6 @@ is pushed out to the left. The same rule makes the active `nav-indicator` (`abso
   impl-log, plus a Vitest test if a source-level guard is possible (e.g. the state-layer rules sit in a layer).
 
 ## Notes / answers from Ming
+2026-12-01 Plan approved (Ming, in session: "Duyệt plan"; P1 under the `high-paths+P1` gate). MapItemCard edit button pinning goes to a separate bug.
 
 ## Handoff
