@@ -6,13 +6,16 @@ import { reportCopy } from "./copy/report";
 import { shellCopy } from "./copy/shell";
 import { Icon } from "./Icon";
 
-const ITEM =
-  "state-layer flex min-h-control w-full items-center gap-3 rounded-lg px-3 text-left text-label text-text-primary no-underline cursor-pointer " +
-  "enabled:hover:bg-canvas hover:bg-canvas aria-[current=page]:font-semibold disabled:cursor-not-allowed disabled:opacity-50";
+const PILL =
+  "inline-flex h-12 items-center gap-3 rounded-full border bg-surface pl-4 pr-1 text-label shadow-card whitespace-nowrap";
+const ACTION =
+  `${PILL} state-layer border-border text-text-primary no-underline cursor-pointer enabled:hover:border-border-strong hover:border-border-strong ` +
+  "aria-[current=page]:font-semibold disabled:cursor-not-allowed disabled:opacity-50";
+const CHIP = "inline-flex size-9 flex-none items-center justify-center rounded-full";
 
 /**
- * Floating help button, bottom right on every signed-in page: opens a small panel with "Report a problem", the
- * Credits link and the release version. Below md it sits above the bottom bar, and above the floating check-in button
+ * Floating help button, bottom right on every signed-in page: opens a stack of pills (release version, Credits link,
+ * "Report a problem") above it. Below md it sits above the bottom bar, and above the floating check-in button
  * on the check-in view. Disclosure pattern: Esc, an outside click or navigation closes it.
  */
 export function HelpFab({
@@ -58,38 +61,48 @@ export function HelpFab({
     <div
       ref={root}
       data-slot="help-fab"
-      className="fixed right-4 z-30 flex flex-col items-end gap-2 bottom-[calc(--spacing(20)+env(safe-area-inset-bottom))] max-md:[body:has([data-slot=checkin-button])_&]:bottom-[calc(--spacing(36)+env(safe-area-inset-bottom))] md:right-6 md:bottom-6"
+      className="fixed right-4 z-30 flex flex-col items-end gap-3 bottom-[calc(--spacing(20)+env(safe-area-inset-bottom))] max-md:[body:has([data-slot=checkin-button])_&]:bottom-[calc(--spacing(36)+env(safe-area-inset-bottom))] md:right-6 md:bottom-6"
     >
       {open && (
-        <div
-          id={panelId}
-          className="flex w-64 flex-col gap-1 rounded-xl border border-border bg-surface p-2 shadow-dialog"
-        >
+        <div id={panelId} className="flex flex-col items-end gap-3">
+          <p
+            title={shellCopy.help.version(version)}
+            className={`${PILL} border-success/30 bg-success-tint text-text-primary`}
+          >
+            <span aria-hidden="true" className="size-2 flex-none rounded-full bg-success" />
+            <span>
+              {shellCopy.help.versionLabel}{" "}
+              <span className="font-mono font-semibold">{version}</span>
+            </span>
+            <span className={`${CHIP} bg-success/15 text-success`}>
+              <Icon name="info" size={20} />
+            </span>
+          </p>
+          <Link
+            href="/credits"
+            aria-current={pathname === "/credits" ? "page" : undefined}
+            className={ACTION}
+            onClick={() => setOpen(false)}
+          >
+            {shellCopy.help.credits}
+            <span className={`${CHIP} bg-info/15 text-info`}>
+              <Icon name="description" size={20} />
+            </span>
+          </Link>
           <button
             type="button"
-            className={ITEM}
+            className={ACTION}
             disabled={!onReport}
             onClick={() => {
               setOpen(false);
               onReport?.();
             }}
           >
-            <Icon name="bug_report" size={20} className="text-text-secondary" />
             {reportCopy.open}
+            <span className={`${CHIP} bg-danger/15 text-danger`}>
+              <Icon name="bug_report" size={20} />
+            </span>
           </button>
-          <Link
-            href="/credits"
-            aria-current={pathname === "/credits" ? "page" : undefined}
-            className={ITEM}
-            onClick={() => setOpen(false)}
-          >
-            <Icon name="copyright" size={20} className="text-text-secondary" />
-            {shellCopy.help.credits}
-          </Link>
-          <p className="mt-1 flex items-center gap-3 border-t border-divider px-3 pt-3 pb-1 text-caption text-text-secondary">
-            <Icon name="info" size={20} />
-            {shellCopy.help.version(version)}
-          </p>
         </div>
       )}
       <button

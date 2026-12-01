@@ -22,26 +22,28 @@ describe("HelpFab", () => {
     expect(root).toContain("max-md:[body:has([data-slot=checkin-button])_&amp;]:bottom-");
   });
 
-  it("open: report entry, Credits link and the release version", () => {
+  it("open: version, Credits and report pills stacked above the trigger", () => {
     const html = render({ initialOpen: true, onReport: () => {} });
     expect(html).toContain(`aria-label="${shellCopy.help.close}"`);
     expect(html).toContain('aria-expanded="true"');
     const id = /aria-controls="([^"]+)"/.exec(html)![1];
     expect(html).toContain(`id="${id}"`);
-    expect(/<button[^>]*>[^]*?Report a problem<\/button>/.exec(html)![0]).not.toContain(
-      'disabled=""',
-    );
+    expect(/<button[^>]*>Report a problem/.exec(html)![0]).not.toContain('disabled=""');
     const link = /<a [^>]*href="\/credits"[^>]*>/.exec(html)![0];
     expect(link).not.toContain("aria-current");
-    expect(html).toContain(`>${shellCopy.help.credits}</a>`);
-    expect(html).toContain("simap release v1.2.3");
-    expect(html.indexOf(reportCopy.open)).toBeLessThan(html.indexOf(shellCopy.help.credits));
+    expect(html).toMatch(new RegExp(`href="/credits"[^>]*>${shellCopy.help.credits}<`));
+    expect(html).toContain('title="simap release v1.2.3"');
+    expect(html).toContain('<span class="font-mono font-semibold">v1.2.3</span>');
+    const at = (t: string) => html.indexOf(t);
+    expect(at(shellCopy.help.versionLabel)).toBeLessThan(at(shellCopy.help.credits));
+    expect(at(shellCopy.help.credits)).toBeLessThan(at(reportCopy.open));
+    expect(at(reportCopy.open)).toBeLessThan(at("aria-expanded"));
   });
 
   it("report entry disabled without onReport; aria-current on /credits; dev build text", () => {
     const html = render({ initialOpen: true, pathname: "/credits", version: "dev" });
     expect(/<button type="button" class="[^"]*" disabled=""/.test(html)).toBe(true);
     expect(/<a [^>]*href="\/credits"[^>]*>/.exec(html)![0]).toContain('aria-current="page"');
-    expect(html).toContain("Development build (no release tag)");
+    expect(html).toContain('title="Development build (no release tag)"');
   });
 });

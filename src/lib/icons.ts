@@ -14,6 +14,7 @@ export const ICON_NAMES = [
   "close",
   "copyright",
   "dark_mode",
+  "description",
   "desktop_windows",
   "edit",
   "edit_square",
