@@ -17,6 +17,7 @@ import {
   roomCodeFromQuery,
 } from "@/lib/room-switcher";
 import type { RoomDto } from "@/lib/rooms/types";
+import { offeredRooms } from "@/lib/rooms/visibility";
 import { placedArtEntries } from "@/lib/sprites/item-art";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { Card } from "../Card";
@@ -69,9 +70,11 @@ function CheckinPageInner() {
   const mySeats = useMySeats(apiFetch, seatsApi);
   const rooms = useRooms(roomsApi);
   const [goodRooms, setGoodRooms] = useState<RoomDto[]>([]);
+  // Disabled rooms are not offered in the switcher (ROO-03).
+  const offered = useMemo(() => offeredRooms(rooms.rooms), [rooms.rooms]);
   useEffect(() => {
-    setGoodRooms((prev) => keepGoodRooms(prev, rooms.status, rooms.rooms));
-  }, [rooms.status, rooms.rooms]);
+    setGoodRooms((prev) => keepGoodRooms(prev, rooms.status, offered));
+  }, [rooms.status, offered]);
 
   const presenceApi = useMemo(() => createPresenceApi(apiFetch), [apiFetch]);
   const myPresence = useMyPresence(presenceApi);
@@ -85,7 +88,7 @@ function CheckinPageInner() {
       : null;
   const shown = shownRoom({
     requested,
-    roomCodes: rooms.status === "ready" ? rooms.rooms.map((r) => r.code) : null,
+    roomCodes: rooms.status === "ready" ? offered.map((r) => r.code) : null,
     first,
   });
   const shownCode = shown.kind === "room" ? shown.code : null;
@@ -107,6 +110,15 @@ function CheckinPageInner() {
 
   // Presence (PRE-06): the room's check-ins, polled; own changes refresh at once.
   const roomPresence = useRoomPresence(presenceApi, roomId);
+  // The room turned into a 404 (disabled by an Admin): refetch the room list and seats, so this view leaves it.
+  // The seats 404 makes `roomId` null, which closes the event stream and stops the poll.
+  const reloadAllRooms = rooms.reload;
+  useEffect(() => {
+    if (!roomPresence.gone) return;
+    void reloadAllRooms();
+    void reloadRooms();
+    void reloadSeats();
+  }, [roomPresence.gone, reloadAllRooms, reloadRooms, reloadSeats]);
   // Room signals (D93): a signal refetches at once; while the stream is live the polls only run as a safety net.
   const refetch = useRef({ presence: () => {}, chat: () => {} });
   const events = useRoomEvents(apiFetch, roomId, {

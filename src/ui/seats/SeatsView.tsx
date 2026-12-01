@@ -2,10 +2,12 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { SEAT_LIMITS } from "@/lib/seats/types";
 import { apiErrorMessage } from "../copy/api";
+import { roomsCopy } from "../copy/rooms";
 import { seatsCopy } from "../copy/seats";
 import { Button } from "../Button";
 import { Card } from "../Card";
 import { CLIP } from "../clip";
+import { Pill } from "../Chip";
 import { Icon } from "../Icon";
 import { TabBar } from "../TabBar";
 import { TABLE_CELL, TABLE_HEAD, TABLE_ROW } from "../table";
@@ -68,6 +70,11 @@ export function SeatsView({
         <h1 className="text-display text-text-primary">
           <span>{room ? room.code : roomCode}</span>
           {room && <span className={`block text-label ${CLIP} max-h-12`}>{room.name}</span>}
+          {room?.disabled && (
+            <span className="mt-1 block">
+              <Pill tone="warning" icon="block" label={roomsCopy.disabledMark} />
+            </span>
+          )}
         </h1>
         {room && onAdd && (
           <Button icon="add" data-add-seats onClick={onAdd}>

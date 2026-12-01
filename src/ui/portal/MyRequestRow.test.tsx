@@ -93,4 +93,9 @@ describe("MyRequestRow", () => {
     expect(cancel).not.toContain("min-h-11");
     expect(pending).not.toContain("-container");
   });
+  it("a request the system rejected because the room was disabled shows the reason", () => {
+    const html = render({ ...decided("rejected", null), reason: "room_disabled" });
+    expect(html).toContain(requestsCopy.reasons.room_disabled);
+    expect(render(decided("rejected", "Mia"))).not.toContain(requestsCopy.reasons.room_disabled);
+  });
 });

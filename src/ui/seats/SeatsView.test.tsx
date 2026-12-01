@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { RoomDto } from "@/lib/rooms/types";
 import type { SeatDto } from "@/lib/seats/types";
 import { apiCopy } from "../copy/api";
+import { roomsCopy } from "../copy/rooms";
 import { seatsCopy } from "../copy/seats";
 import type { SeatListState } from "./seat-view";
 import { SeatsView, type SeatsViewProps } from "./SeatsView";
@@ -199,5 +200,16 @@ describe("SeatsView", () => {
     expect(region).not.toContain("focus-visible:");
     expect(region).not.toContain("outline-none");
     for (const bad of ["text-[", "max-w-[", "font-["]) expect(html).not.toContain(bad);
+  });
+});
+
+describe("SeatsView: disabled room (ROO-03)", () => {
+  it("shows the Disabled mark (text and icon) in the header", () => {
+    const html = render({ resolution: { kind: "found", room: { ...room, disabled: true } } });
+    expect(html).toContain(roomsCopy.disabledMark);
+    expect(html).toContain(">block<");
+  });
+  it("an enabled room has no mark", () => {
+    expect(render()).not.toContain(roomsCopy.disabledMark);
   });
 });

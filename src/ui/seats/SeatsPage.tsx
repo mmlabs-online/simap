@@ -247,6 +247,7 @@ function SeatsPageInner({ roomCode }: { roomCode: string }) {
           <SeatActions
             tier={tier}
             seat={view.kind === "ready" ? view.seat : null}
+            roomDisabled={resolution.kind === "found" && resolution.room.disabled}
             notice={panelNotice}
             info={actions.info && actions.info.seatCode === openCode ? actions.info.text : null}
             busy={actions.busy}

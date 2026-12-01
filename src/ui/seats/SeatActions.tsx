@@ -8,6 +8,7 @@ import { seatButtons } from "./seat-actions";
 export function SeatActions({
   tier,
   seat,
+  roomDisabled = false,
   notice,
   info,
   busy,
@@ -22,6 +23,8 @@ export function SeatActions({
 }: {
   tier: Tier | null | undefined;
   seat: SeatDto | null;
+  /** The room is disabled: read-only for occupancy (ROO-03). */
+  roomDisabled?: boolean;
   notice: string | null;
   /** A non-error line (a request was sent). */
   info: string | null;
@@ -35,7 +38,7 @@ export function SeatActions({
   onClearCannotSeat: (seat: SeatDto) => void;
   onTags: (seat: SeatDto) => void;
 }) {
-  const buttons = seat ? seatButtons(tier, seat) : null;
+  const buttons = seat ? seatButtons(tier, seat, roomDisabled) : null;
   return (
     <>
       {notice && (
