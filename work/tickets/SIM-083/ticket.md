@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-01 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/193 |
 
 ## Goal
 New chat messages appear briefly above the sender's character on the check-in map.
@@ -49,7 +49,7 @@ Ming agreed every PRE-08 point in the 2026-12-01 brainstorm (D92).
 ## Handoff
 
 ### 2026-12-01 — claude — DONE
-- Agent calls: 3, tokens ~165k total (planner×1 sonnet 55k (fast lane, no consult), implementer×1 default 46k, reviewer×1 default 64k est.; in/out split not reported)
+- Agent calls: 3, tokens ~150k total (planner×1 sonnet 55k (fast lane, no consult), implementer×1 default 46k, reviewer×1 default 49k; in/out split not reported)
 - Done: speech bubbles on the check-in map for poll arrivals: pure `src/lib/chat/bubbles.ts` (40 code points + "…", 5 s, one per person, sender must be present), `useChatBubbles` hook, `presenceView.bubbles` through RoomMap to a `Bubble` in SeatOverlay (screen-pixel size, aria-hidden, no pointer events, motion-safe only). PASS on attempt 1.
 - In progress / next: Ming does the manual checks in review.md and merges the PR. Then the PRE-08 chat feature is complete.
 - Gotchas: no hook test (no DOM env); bubble sits at the seat, not on a walking character; rare race can show a bubble over one's own character; fade class animates nothing.
