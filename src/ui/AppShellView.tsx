@@ -65,9 +65,12 @@ export function AppShellView({
                      pb-[env(safe-area-inset-bottom)] bg-surface border-t md:border-t-0 md:border-r border-divider z-10"
         >
           <div className="hidden md:flex px-3 pb-2">
-            <div className="flex size-10 items-center justify-center rounded-lg bg-workspace-primary text-on-action shadow-card">
-              <Icon name="grid_view" filled size={24} />
-            </div>
+            <img
+              src="/brand/simap-icon.svg"
+              alt={shellCopy.brand}
+              aria-hidden="true"
+              className="size-10 rounded-lg shadow-card"
+            />
           </div>
           <div className="flex md:flex-col gap-1 w-full overflow-x-auto md:overflow-visible">
             {navItems.map((item) => {
@@ -122,9 +125,11 @@ export function AppShellView({
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         <header className="h-16 flex-none flex items-center gap-1 sm:gap-2 px-4 md:px-6 bg-surface border-b border-divider z-[5]">
           <div className="flex min-w-0 items-center gap-2 overflow-hidden">
-            <span className="text-subtitle text-text-primary whitespace-nowrap">
-              {shellCopy.brand}
-            </span>
+            <img
+              src="/brand/simap-logo.svg"
+              alt={shellCopy.brand}
+              className="h-8 w-auto flex-none"
+            />
             {session && (
               <>
                 <span

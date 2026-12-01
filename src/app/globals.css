@@ -267,21 +267,9 @@ dialog::backdrop {
   }
 }
 .aw-logo {
-  display: flex;
   flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
+  width: auto;
   height: 40px;
-  border-radius: var(--radius-lg);
-  background: var(--color-workspace-primary);
-  color: var(--color-on-action);
-}
-.aw-wordmark {
-  font-size: var(--text-subtitle);
-  line-height: var(--text-subtitle--line-height);
-  font-weight: 600;
-  color: var(--color-text-pixel);
 }
 .aw-divider {
   width: 1px;
