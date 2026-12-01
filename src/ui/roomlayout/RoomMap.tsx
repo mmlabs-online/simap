@@ -14,7 +14,15 @@ import { idleOn } from "@/lib/sprites/idle";
 import { buildDrawList } from "@/lib/sprites/placement";
 import { drawPresence } from "@/lib/sprites/walk";
 import { walkGrid } from "@/lib/sprites/walk-path";
-import { allowedZooms, canvasSize, clampZoom, isZoomLimited } from "@/lib/sprites/zoom";
+import {
+  ZOOM_MIN,
+  allowedZooms,
+  canvasSize,
+  clampZoom,
+  fitZoom,
+  frameInner,
+  isZoomLimited,
+} from "@/lib/sprites/zoom";
 import { registryFootprints } from "@/lib/validate/layout";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import type { CatalogImages } from "./catalog-images";
@@ -78,6 +86,13 @@ type Props = {
   fill?: boolean;
   /** Where the `- x1.0 +` stepper sits: above the map, or over its bottom-left corner. */
   zoomPlacement?: "above" | "corner";
+  /** The lowest zoom level (default 1.0; the check-in view goes lower, D91). */
+  minZoom?: Zoom;
+  /**
+   * When given, the map is pending its fit: the frame renders an empty stage, is measured once before paint and
+   * this is called with the fit zoom (null when it cannot be measured). Never re-measured on resize (D91).
+   */
+  onFit?: (zoom: Zoom | null) => void;
 };
 
 /** Canvas art plus an HTML seat overlay. Loads `/sprites/office.png|json`; a bad atlas shows an error view. */
@@ -93,6 +108,8 @@ export function RoomMap({
   presenceView,
   fill = false,
   zoomPlacement = "above",
+  minZoom = ZOOM_MIN,
+  onFit,
 }: Props) {
   const { atlas, failed, setFailed } = useAtlas();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -126,6 +143,8 @@ export function RoomMap({
     failed: idleFailed,
   });
 
+  const fitting = onFit !== undefined;
+
   const list = useMemo(
     () =>
       atlas
@@ -140,7 +159,7 @@ export function RoomMap({
   );
   const idle = list?.idle ?? [];
 
-  const allowed = useMemo(() => (list ? allowedZooms(list.bounds) : []), [list]);
+  const allowed = useMemo(() => (list ? allowedZooms(list.bounds, minZoom) : []), [list, minZoom]);
   const effective = clampZoom(zoom, allowed);
 
   useLayoutEffect(() => {
@@ -149,7 +168,23 @@ export function RoomMap({
     if (!paintRoom(canvas, atlas, list, effective, undefined, catalogImages?.source)) {
       setFailed(true);
     }
-  }, [atlas, list, effective, setFailed, catalogImages]);
+  }, [atlas, list, effective, setFailed, catalogImages, fitting]);
+
+  const onFitRef = useRef(onFit);
+  onFitRef.current = onFit;
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!fitting || !list || !el) return;
+    const frame = frameInner({
+      clientWidth: el.clientWidth,
+      clientHeight: el.clientHeight,
+      offsetHeight: el.offsetHeight,
+      maxHeight: getComputedStyle(el).maxHeight,
+    });
+    el.scrollLeft = 0;
+    el.scrollTop = 0;
+    onFitRef.current?.(fitZoom(list.bounds, frame));
+  }, [fitting, list]);
 
   const { panning, isPanning } = useDragPan(scrollRef, {
     enabled: list !== null && effective !== null && !failed,
@@ -191,40 +226,44 @@ export function RoomMap({
       aria-label={roomlayoutCopy.regionLabel}
       className={`${fill ? "max-h-[70vh] lg:max-h-none lg:min-h-0 lg:flex-1" : "max-h-[70vh]"}${corner ? " isolate" : ""} overflow-auto overscroll-contain rounded-md border border-divider ${panning ? "cursor-grabbing select-none" : "cursor-grab"}`}
     >
-      <div ref={stageRef} className="relative" style={{ width, height }}>
-        <canvas
-          ref={canvasRef}
-          aria-hidden="true"
-          className="block"
-          style={{ width, height, imageRendering: "pixelated" }}
-        />
-        {(walks.length > 0 || idle.length > 0) && (
-          <WalkLayer
-            atlas={atlas}
-            walks={walks}
-            idle={idle}
-            bounds={list.bounds}
-            zoom={effective}
-            onDone={finish}
-            onIdleFail={() => setIdleFailed(true)}
+      {fitting ? (
+        <div ref={stageRef} className="relative" style={{ width: 0, height: 0 }} />
+      ) : (
+        <div ref={stageRef} className="relative" style={{ width, height }}>
+          <canvas
+            ref={canvasRef}
+            aria-hidden="true"
+            className="block"
+            style={{ width, height, imageRendering: "pixelated" }}
           />
-        )}
-        <SeatOverlay
-          list={list}
-          views={seatViews}
-          zoom={effective}
-          onSelect={onSelect}
-          {...(presenceView
-            ? {
-                tags: "always" as const,
-                presence,
-                openTags: presenceView.openTags,
-                onOpenTag: presenceView.onOpenTag,
-                openTagsBusy: presenceView.busy,
-              }
-            : {})}
-        />
-      </div>
+          {(walks.length > 0 || idle.length > 0) && (
+            <WalkLayer
+              atlas={atlas}
+              walks={walks}
+              idle={idle}
+              bounds={list.bounds}
+              zoom={effective}
+              onDone={finish}
+              onIdleFail={() => setIdleFailed(true)}
+            />
+          )}
+          <SeatOverlay
+            list={list}
+            views={seatViews}
+            zoom={effective}
+            onSelect={onSelect}
+            {...(presenceView
+              ? {
+                  tags: "always" as const,
+                  presence,
+                  openTags: presenceView.openTags,
+                  onOpenTag: presenceView.onOpenTag,
+                  openTagsBusy: presenceView.busy,
+                }
+              : {})}
+          />
+        </div>
+      )}
     </div>
   );
   return (

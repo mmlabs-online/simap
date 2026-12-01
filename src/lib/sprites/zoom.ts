@@ -19,10 +19,13 @@ export function roundZoom(z: number): Zoom {
   return Math.round(z * 10) / 10;
 }
 
-/** Every level from 1.0 to 4.0 in tenths; built from integer tenths so each equals its literal. */
-export function zoomLevels(): Zoom[] {
+/** The lowest level of the check-in view, which opens each map at its fit-to-screen zoom (D91). */
+export const CHECKIN_ZOOM_MIN = 0.1;
+
+/** Every level from `min` (default 1.0) to 4.0 in tenths; built from integer tenths so each equals its literal. */
+export function zoomLevels(min: Zoom = ZOOM_MIN): Zoom[] {
   const out: Zoom[] = [];
-  for (let t = ZOOM_MIN * 10; t <= ZOOM_MAX * 10; t++) out.push(t / 10);
+  for (let t = Math.round(min * 10); t <= ZOOM_MAX * 10; t++) out.push(t / 10);
   return out;
 }
 
@@ -57,12 +60,56 @@ export function formatZoom(z: Zoom): string {
   return z.toFixed(1);
 }
 
-/** The zoom levels whose canvas (rounded as painted) fits the budget for `bounds` (room px). A prefix of `zoomLevels()`. */
-export function allowedZooms(bounds: { w: number; h: number }): Zoom[] {
-  return zoomLevels().filter((z) => {
+/** The zoom levels (from `min`) whose canvas (rounded as painted) fits the budget for `bounds` (room px). A prefix of `zoomLevels(min)`. */
+export function allowedZooms(bounds: { w: number; h: number }, min: Zoom = ZOOM_MIN): Zoom[] {
+  return zoomLevels(min).filter((z) => {
     const c = canvasSize(bounds, z);
     return fitsCanvas(c.w, c.h);
   });
+}
+
+/**
+ * The fit-to-screen zoom (D91): the largest level whose painted canvas fits `frame` in width and height, within
+ * the allowed levels (so never above 4.0 or the canvas budget). The lowest allowed level when nothing fits; null
+ * for a zero-size frame or bounds, or when no level is allowed.
+ */
+export function fitZoom(
+  bounds: { w: number; h: number },
+  frame: { w: number; h: number },
+  min: Zoom = CHECKIN_ZOOM_MIN,
+): Zoom | null {
+  if (bounds.w <= 0 || bounds.h <= 0 || frame.w <= 0 || frame.h <= 0) return null;
+  const allowed = allowedZooms(bounds, min);
+  if (allowed.length === 0) return null;
+  let fit = allowed[0];
+  for (const z of allowed) {
+    const c = canvasSize(bounds, z);
+    if (c.w <= frame.w && c.h <= frame.h) fit = z;
+  }
+  return fit;
+}
+
+/** The lowest level of the check-in stepper and wheel: the lower of 1.0 and the fit zoom (1.0 when unmeasured). */
+export function fitFloor(fit: Zoom | null): Zoom {
+  return fit === null ? ZOOM_MIN : Math.min(ZOOM_MIN, fit);
+}
+
+/**
+ * The inner size the map must fit. Width is the scroll frame's `clientWidth`. Below `lg` the frame is
+ * content-sized with a `max-height` cap (an empty stage is 0 px tall), so a px `maxHeight` gives the height
+ * (minus the borders); otherwise (`none`, from `lg`) the laid-out `clientHeight` is used.
+ */
+export function frameInner(f: {
+  clientWidth: number;
+  clientHeight: number;
+  offsetHeight: number;
+  maxHeight: string;
+}): { w: number; h: number } {
+  const w = f.clientWidth;
+  if (/^\d+(\.\d+)?px$/.test(f.maxHeight)) {
+    return { w, h: Math.floor(parseFloat(f.maxHeight)) - (f.offsetHeight - f.clientHeight) };
+  }
+  return { w, h: f.clientHeight };
 }
 
 /** True when the budget stops the zoom before the maximum. */

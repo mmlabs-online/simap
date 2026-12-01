@@ -51,6 +51,13 @@ describe("ZoomStepper", () => {
     expect(h).toContain(">x1.0<");
     expect(html(1.3, ALL)).toContain(">x1.3<");
   });
+  it("allowed from 0.4: minus disabled at 0.4, label x0.4, plus enabled", () => {
+    const h = html(0.4, zoomLevels(0.4));
+    expect(h).toContain(">x0.4<");
+    const b = h.match(/<button[^>]*>/g) ?? [];
+    expect(b[0]).toContain('disabled=""');
+    expect(b[1]).not.toContain('disabled=""');
+  });
   it("minus is disabled at 1.0, plus at the last allowed (2.3), both enabled in between", () => {
     const cap = ALL.slice(0, 14);
     const low = html(1, cap).match(/<button[^>]*>/g) ?? [];

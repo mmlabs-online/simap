@@ -12,7 +12,11 @@ const LOADING: MapLoadState = { status: "loading", view: null, errorCode: null }
  * success the old map stays on screen during a reload and after a transient failure.
  */
 export function useRoomLayout(seatsApi: SeatsApi, roomId: string | null) {
-  const [state, setState] = useState<MapLoadState>(LOADING);
+  // The room the current `state.view` belongs to is kept with it (it lags `roomId` during a reload).
+  const [held, setHeld] = useState<{ roomId: string | null; state: MapLoadState }>({
+    roomId: null,
+    state: LOADING,
+  });
   const counter = useRef(0);
   const mounted = useRef(true);
 
@@ -28,13 +32,16 @@ export function useRoomLayout(seatsApi: SeatsApi, roomId: string | null) {
     const id = ++counter.current;
     const result = await seatsApi.layout(roomId);
     if (!mounted.current || id !== counter.current) return;
-    setState((prev) =>
+    setHeld((prev) =>
       result.ok
-        ? { status: "ready", view: result.value, errorCode: null }
+        ? { roomId, state: { status: "ready", view: result.value, errorCode: null } }
         : {
-            status: "error",
-            view: keepRowsOnError(result.code) ? prev.view : null,
-            errorCode: result.code,
+            roomId: keepRowsOnError(result.code) ? prev.roomId : null,
+            state: {
+              status: "error",
+              view: keepRowsOnError(result.code) ? prev.state.view : null,
+              errorCode: result.code,
+            },
           },
     );
   }, [roomId, seatsApi]);
@@ -43,5 +50,5 @@ export function useRoomLayout(seatsApi: SeatsApi, roomId: string | null) {
     void reload();
   }, [reload]);
 
-  return { state, reload };
+  return { state: held.state, roomId: held.roomId, reload };
 }

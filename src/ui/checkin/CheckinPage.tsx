@@ -200,6 +200,7 @@ function CheckinPageInner() {
           catalogImages={catalogImages}
           presenceView={presenceView}
           fill
+          fitKey={map.roomId ?? undefined}
           {...CHECKIN_MAP}
           notice={
             mover.errorCode ? (
