@@ -25,6 +25,10 @@ describe("validateReport", () => {
     const d = validateReport({ ...ok, details: s(REPORT_LIMITS.detailsMax + 1) });
     expect(!d.ok && d.errors.details).toBe("details_too_long");
   });
+  it("strips control characters, keeps newline, return and tab", () => {
+    const r = validateReport({ ...ok, summary: "a\x00b\x1bc", details: "x\ny\x7f\tz" });
+    expect(r.ok && r.value).toMatchObject({ summary: "abc", details: "x\ny\tz" });
+  });
   it("summary empty or whitespace-only is required; details may be empty", () => {
     for (const summary of ["", "   \n"]) {
       const r = validateReport({ ...ok, summary });

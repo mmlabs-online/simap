@@ -21,7 +21,7 @@ export type UploadResult = { ok: true } | { ok: false; error: UploadError };
 
 export type ReportClient = {
   create: (body: ReportBody) => Promise<CreateResult>;
-  upload: (reportId: string, file: File) => Promise<UploadResult>;
+  upload: (reportId: string, accountId: string, file: File) => Promise<UploadResult>;
 };
 
 const CREATE_TIMEOUT_MS = 15000;
@@ -66,10 +66,10 @@ export function createReportClient({
       return { ok: true, created: readCreated(json) };
     },
     /** One image, raw body; the browser sets `Content-Length`. Same rules as `create`: never throws, retries or logs. */
-    async upload(reportId, file) {
+    async upload(reportId, accountId, file) {
       let res: Response;
       try {
-        res = await fetchFn(baseUrl + REPORT_PATHS.attachment(reportId), {
+        res = await fetchFn(baseUrl + REPORT_PATHS.attachment(reportId, accountId), {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": file.type, "X-MM-App": app },
