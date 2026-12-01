@@ -6,8 +6,8 @@ import { Avatar } from "./Avatar";
 import { Button, IconButton } from "./Button";
 import { APP_VERSION } from "./app-version";
 import { Card } from "./Card";
-import { reportCopy } from "./copy/report";
 import { shellCopy } from "./copy/shell";
+import { HelpFab } from "./HelpFab";
 import { Icon } from "./Icon";
 import { badgeText } from "./requests/request-badge";
 import { RoleBadge } from "./RoleBadge";
@@ -37,11 +37,11 @@ export function AppShellView({
   badges?: Partial<Record<NavId, number>>;
   /** Screen-reader text per nav entry; it replaces the default text for the entry's count. */
   badgeLabels?: Partial<Record<NavId, string>>;
-  /** The release tag shown in the header (SIM-040); defaults to the build-time constant. */
+  /** The release tag shown in the help menu (SIM-040); defaults to the build-time constant. */
   version?: string;
   /** The member's own photo (blob URL); initials when null. */
   photoUrl?: string | null;
-  /** Opens the "Report a problem" dialog (SIM-079.1); the button is disabled without it. */
+  /** Opens the "Report a problem" dialog (SIM-079.1); the help-menu entry is disabled without it. */
   onReport?: () => void;
   children: ReactNode;
 }) {
@@ -132,19 +132,6 @@ export function AppShellView({
             />
             {session && (
               <>
-                <span
-                  title={shellCopy.version.title(version)}
-                  className="hidden flex-none whitespace-nowrap text-caption text-text-secondary sm:inline"
-                >
-                  {shellCopy.version.label(version)}
-                </span>
-                <Link
-                  href="/credits"
-                  aria-current={pathname === "/credits" ? "page" : undefined}
-                  className="inline-flex min-h-control min-w-control flex-none items-center justify-center whitespace-nowrap text-caption text-text-secondary underline hover:text-text-primary aria-[current=page]:text-text-primary"
-                >
-                  {shellCopy.credits}
-                </Link>
                 <span className="ml-2 min-w-0 max-w-[40vw] truncate text-label text-text-secondary">
                   {session.orgName}
                 </span>
@@ -177,14 +164,6 @@ export function AppShellView({
 
           <div className="flex-1" />
 
-          {session && (
-            <IconButton
-              icon="bug_report"
-              label={reportCopy.open}
-              onClick={onReport}
-              disabled={!onReport}
-            />
-          )}
           <ThemeToggle />
 
           {session && (
@@ -236,6 +215,7 @@ export function AppShellView({
           )}
         </main>
       </div>
+      {session && <HelpFab version={version} pathname={pathname} onReport={onReport} />}
     </div>
   );
 }

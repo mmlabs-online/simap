@@ -1,0 +1,47 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { reportCopy } from "./copy/report";
+import { shellCopy } from "./copy/shell";
+import { HelpFab } from "./HelpFab";
+
+const render = (props: Partial<Parameters<typeof HelpFab>[0]> = {}) =>
+  renderToStaticMarkup(<HelpFab version="v1.2.3" pathname="/rooms" {...props} />);
+
+describe("HelpFab", () => {
+  it("closed: only the round trigger, fixed bottom right above the bottom bar, md corner", () => {
+    const html = render();
+    expect(html).toContain(`aria-label="${shellCopy.help.open}"`);
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain("aria-controls");
+    expect(html).not.toContain(reportCopy.open);
+    expect(html).toContain("question_mark");
+    const root = /<div [^>]*data-slot="help-fab"[^>]*>/.exec(html)![0];
+    for (const c of ["fixed", "right-4", "md:right-6", "md:bottom-6", "z-30"])
+      expect(root).toContain(c);
+    expect(root).toContain("bottom-[calc(--spacing(20)+env(safe-area-inset-bottom))]");
+    expect(root).toContain("max-md:[body:has([data-slot=checkin-button])_&amp;]:bottom-");
+  });
+
+  it("open: report entry, Credits link and the release version", () => {
+    const html = render({ initialOpen: true, onReport: () => {} });
+    expect(html).toContain(`aria-label="${shellCopy.help.close}"`);
+    expect(html).toContain('aria-expanded="true"');
+    const id = /aria-controls="([^"]+)"/.exec(html)![1];
+    expect(html).toContain(`id="${id}"`);
+    expect(/<button[^>]*>[^]*?Report a problem<\/button>/.exec(html)![0]).not.toContain(
+      'disabled=""',
+    );
+    const link = /<a [^>]*href="\/credits"[^>]*>/.exec(html)![0];
+    expect(link).not.toContain("aria-current");
+    expect(html).toContain(`>${shellCopy.help.credits}</a>`);
+    expect(html).toContain("simap release v1.2.3");
+    expect(html.indexOf(reportCopy.open)).toBeLessThan(html.indexOf(shellCopy.help.credits));
+  });
+
+  it("report entry disabled without onReport; aria-current on /credits; dev build text", () => {
+    const html = render({ initialOpen: true, pathname: "/credits", version: "dev" });
+    expect(/<button type="button" class="[^"]*" disabled=""/.test(html)).toBe(true);
+    expect(/<a [^>]*href="\/credits"[^>]*>/.exec(html)![0]).toContain('aria-current="page"');
+    expect(html).toContain("Development build (no release tag)");
+  });
+});
