@@ -52,3 +52,28 @@ Not done. `pnpm dev` needs a dev token (`pnpm dev:token` signs in to Identity wi
 ### Scope self-check
 - Could the diff be smaller? No: each file is in the plan, plus the scroll hook.
 - Diff size: see the commit stat.
+
+## Attempt 2 (REWORK) — 2026-12-01
+Fixes review Attempt 1, Issue 1 only.
+
+### Files touched
+- `src/lib/chat/read.ts`: new pure helper `rollbackLastRead(current, optimistic, before)`; required because the rollback rule needed a testable home.
+- `src/lib/chat/read.test.ts`: tests for the helper.
+- `src/ui/checkin/useRoomChat.ts`: `markRead` now, on a failed `/read` (same room/epoch), restores `lastReadId` and `unread` to the pre-call values when `lastReadId` is still the optimistic value; a newer id from a poll is kept. The 3 s throttle is unchanged, so the next effect run retries.
+
+### Checks
+- format:check: exit 0, all files correct
+- typecheck: exit 0
+- check:layers: `check-layers: 1113 files, no violations`
+- test: exit 0 (see counts below)
+- build: exit 0
+- test:db: not run (CI-only, no server/SQL change)
+
+### Out-of-plan files
+None.
+
+### Follow-ups
+None.
+
+### Scope self-check
+Only the listed issue was changed.

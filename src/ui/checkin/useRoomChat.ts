@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { maxId } from "@/lib/chat/ids";
 import { mergeMessages } from "@/lib/chat/merge";
+import { rollbackLastRead } from "@/lib/chat/read";
 import type { ChatListResponse, ChatMessageDto } from "@/lib/chat/types";
 import type { ChatApi } from "./chat-api";
 
@@ -171,10 +172,18 @@ export function useRoomChat(api: ChatApi, roomId: string | null) {
       const mine = epoch.current;
       const before = ref.current;
       if (before.roomId !== roomId) return false;
-      commit({ ...before, unread: 0, lastReadId: maxId(before.lastReadId, upTo) });
+      const optimistic = maxId(before.lastReadId, upTo);
+      commit({ ...before, unread: 0, lastReadId: optimistic });
       const r = await api.markRead(roomId, upTo);
-      if (!mounted.current || mine !== epoch.current || !r.ok) return r.ok;
+      if (!mounted.current || mine !== epoch.current) return r.ok;
       const cur = ref.current;
+      if (!r.ok) {
+        const back = rollbackLastRead(cur.lastReadId, optimistic, before.lastReadId);
+        if (back.rolledBack) {
+          commit({ ...cur, lastReadId: back.lastReadId, unread: before.unread });
+        }
+        return false;
+      }
       commit({
         ...cur,
         unread: r.value.unread,

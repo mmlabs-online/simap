@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { markReadWait, shouldMarkRead } from "./read";
+import { markReadWait, rollbackLastRead, shouldMarkRead } from "./read";
 
 const ok = {
   chatOpen: true,
@@ -31,6 +31,17 @@ describe("shouldMarkRead", () => {
     expect(shouldMarkRead({ ...ok, newestId: "9", lastReadId: "10" })).toBe(false);
     expect(shouldMarkRead({ ...ok, newestId: "10", lastReadId: "9" })).toBe(true);
     expect(shouldMarkRead({ ...ok, unread: 0 })).toBe(false);
+  });
+});
+
+describe("rollbackLastRead", () => {
+  it("restores the old id when the optimistic one is still current", () => {
+    expect(rollbackLastRead("10", "10", "5")).toEqual({ lastReadId: "5", rolledBack: true });
+    expect(rollbackLastRead("10", "10", null)).toEqual({ lastReadId: null, rolledBack: true });
+  });
+  it("keeps a newer id and does nothing when the optimistic id equalled the old one", () => {
+    expect(rollbackLastRead("12", "10", "5")).toEqual({ lastReadId: "12", rolledBack: false });
+    expect(rollbackLastRead("5", "5", "5")).toEqual({ lastReadId: "5", rolledBack: false });
   });
 });
 

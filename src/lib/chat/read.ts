@@ -21,6 +21,20 @@ export function shouldMarkRead(s: {
   return s.lastReadId === null || compareIds(s.newestId, s.lastReadId) > 0;
 }
 
+/**
+ * After a failed `/read`: the optimistic `lastReadId` is undone only when nothing newer replaced it, so the next
+ * effect/poll can try again. Returns the id to keep and whether it was rolled back.
+ */
+export function rollbackLastRead(
+  current: string | null,
+  optimistic: string | null,
+  before: string | null,
+): { lastReadId: string | null; rolledBack: boolean } {
+  return current === optimistic && current !== before
+    ? { lastReadId: before, rolledBack: true }
+    : { lastReadId: current, rolledBack: false };
+}
+
 /** Milliseconds to wait before the next `/read` call; 0 = send now. */
 export function markReadWait(lastSentAt: number | null, now: number): number {
   if (lastSentAt === null) return 0;
