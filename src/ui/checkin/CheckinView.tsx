@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Button } from "../Button";
 import { Card } from "../Card";
 import { apiErrorMessage } from "../copy/api";
+import { chatCopy } from "../copy/chat";
 import { checkinCopy } from "../copy/checkin";
 
 export type CheckinViewState =
@@ -39,13 +40,13 @@ export function CheckinView({
   state,
   switcher,
   button,
-  whosHere,
+  sidePanel,
 }: {
   state: CheckinViewState;
   switcher: ReactNode;
   button?: ReactNode;
-  /** The "Who's here" list (SIM-060); without it the card shows the placeholder. */
-  whosHere?: ReactNode;
+  /** The Chat / Who's here side panel (SIM-082); without it the card shows the placeholder. */
+  sidePanel?: ReactNode;
 }) {
   const headingId = useId();
   let body: ReactNode;
@@ -92,18 +93,18 @@ export function CheckinView({
       {room && (
         <section
           aria-labelledby={headingId}
-          className="min-w-0 lg:col-start-1 lg:row-start-2 lg:min-h-0 lg:overflow-auto"
+          className="flex min-w-0 flex-col pb-[calc(--spacing(32)+env(safe-area-inset-bottom))] lg:col-start-1 lg:row-start-2 lg:min-h-0 lg:pb-0"
         >
-          <Card className="p-4">
-            <h2 id={headingId} className="text-subtitle text-text-primary">
-              {checkinCopy.whosHereTitle}
-            </h2>
-            {whosHere ?? (
-              <p className="mt-2 text-label font-normal text-text-secondary">
+          <h2 id={headingId} className="sr-only">
+            {chatCopy.panelTitle}
+          </h2>
+          {sidePanel ?? (
+            <Card className="p-4">
+              <p className="text-label font-normal text-text-secondary">
                 {checkinCopy.whosHerePlaceholder}
               </p>
-            )}
-          </Card>
+            </Card>
+          )}
         </section>
       )}
       <CheckinButtonSlot>{button}</CheckinButtonSlot>

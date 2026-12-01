@@ -1,0 +1,124 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ApiFetch } from "@/lib/api/fetch";
+import { markReadWait, shouldMarkRead } from "@/lib/chat/read";
+import { chatCopy } from "../copy/chat";
+import { createChatApi, type ChatMe } from "./chat-api";
+import { useChatPoll } from "./useChatPoll";
+import { useChatScroll } from "./useChatScroll";
+import { useRoomChat } from "./useRoomChat";
+
+/**
+ * The Chat tab of the side panel for one room: data, polling, identity, scroll state and throttled read marking.
+ * `/read` is never called for a super-admin or while the identity is unknown (each call would be audited).
+ */
+export function useChatPanel(apiFetch: ApiFetch, roomId: string | null, chatOpen: boolean) {
+  const api = useMemo(() => createChatApi(apiFetch), [apiFetch]);
+  const chat = useRoomChat(api, roomId);
+
+  const [me, setMe] = useState<ChatMe | null>(null);
+  const meRef = useRef<ChatMe | null>(null);
+  const meBusy = useRef(false);
+  const loadMe = useCallback(async () => {
+    if (meRef.current || meBusy.current) return;
+    meBusy.current = true;
+    const r = await api.me();
+    meBusy.current = false;
+    if (r.ok) {
+      meRef.current = r.value;
+      setMe(r.value);
+    }
+  }, [api]);
+  useEffect(() => {
+    void loadMe();
+  }, [loadMe]);
+
+  // The poll also retries an identity that is still unknown.
+  const refresher = useMemo(
+    () => ({
+      refresh: () => {
+        void loadMe();
+        return chat.refresh();
+      },
+    }),
+    [loadMe, chat.refresh],
+  );
+  const poll = useChatPoll(roomId, refresher, chatOpen);
+
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const sync = () => setVisible(document.visibilityState === "visible");
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, []);
+
+  const scroll = useChatScroll({
+    roomId,
+    messages: chat.messages,
+    active: chatOpen,
+    hasMore: chat.hasMore,
+    onNearTop: () => void chat.loadOlder(),
+  });
+
+  const access = me?.access ?? null;
+  const newestId = chat.messages.at(-1)?.id ?? null;
+  const want = shouldMarkRead({
+    chatOpen,
+    visible,
+    atBottom: scroll.atBottom,
+    access,
+    newestId,
+    lastReadId: chat.lastReadId,
+    unread: chat.unread,
+  });
+  const lastSent = useRef<number | null>(null);
+  const { markRead } = chat;
+  useEffect(() => {
+    if (!want || newestId === null) return;
+    const send = () => {
+      lastSent.current = Date.now();
+      void markRead(newestId);
+    };
+    const wait = markReadWait(lastSent.current, Date.now());
+    if (wait === 0) {
+      send();
+      return;
+    }
+    const t = window.setTimeout(send, wait);
+    return () => window.clearTimeout(t);
+  }, [want, newestId, markRead]);
+
+  // "N new messages" for others' messages that arrived by a poll while the Chat tab is shown.
+  const ownId = access === "member" ? (me?.memberId ?? null) : null;
+  const [announce, setAnnounce] = useState<string | null>(null);
+  const seen = useRef(0);
+  useEffect(() => {
+    if (chat.arrival.seq === seen.current) return;
+    seen.current = chat.arrival.seq;
+    if (!chatOpen) return;
+    const n = chat.arrival.messages.filter((m) => m.author.memberId !== ownId).length;
+    setAnnounce(n > 0 ? chatCopy.announceNew(n) : null);
+  }, [chat.arrival, chatOpen, ownId]);
+  useEffect(() => setAnnounce(null), [roomId]);
+
+  return {
+    /** The Chat tab count; undefined = none (zero, super-admin or still loading). */
+    unread: access === "super_admin" || chat.unread <= 0 ? undefined : chat.unread,
+    refreshNow: poll.refreshNow,
+    view: {
+      status: chat.status,
+      messages: chat.messages,
+      hasMore: chat.hasMore,
+      loadingOlder: chat.loadingOlder,
+      olderError: chat.olderError,
+      stale: poll.stale,
+      ownMemberId: ownId,
+      scroll,
+      announce,
+      onRetry: () => void chat.refresh(),
+      onLoadOlder: () => void chat.loadOlder(),
+    },
+  };
+}
