@@ -132,7 +132,7 @@ needs to show.
 
 | Entity | Key fields | Notes |
 |---|---|---|
-| Room | org, code (unique, e.g. `C302`), name, description, floor | Layout fixtures belong to the room (LAY-03); a placed fixture keeps its library `sprite_key`, which also names its map item (LAY-07). |
+| Room | org, code (unique, e.g. `C302`), name, description, floor, disabled at (optional), disabled by (optional) | Layout fixtures belong to the room (LAY-03); a placed fixture keeps its library `sprite_key`, which also names its map item (LAY-07). Disabled = `disabled at` set (ROO-03, D96); a disabled room has no occupied seat. |
 | Seat | org, code (unique, `<room code>-NN`), sequence no. (unique within the room), room, occupant (member, optional), group tag, project tag, layout geometry (x, y, rotation, width, height) | Status is **not stored** (invariant 6). |
 | Member | org, Identity `sub` (unique in the org, required), email (from the token), display name, employee code (unique, optional), group (optional), profile photo (optional; stored file reference, POR-05), pixel character look (optional; preset part per layer: skin, hair colour, hair style, shirt colour, POR-06) | Profile of one org account (D12). No photo = fallback (OQ-57); no stored look = look derived from the member id as before (D71). |
 | Device | org, name, type, inventory number (unique), MAC (unique, optional), serial number (unique, optional), manufacturer, brand, owner (member, optional; empty = org inventory, D63), expiry date and note of the current holding, seat (optional; empty = not placed), role at the seat (primary / secondary) | Owner changes only through assign, transfer and return (DEV-07 to DEV-09). |
@@ -233,6 +233,59 @@ depend on a 🟡 open decision link to their open question. "Manager+" means Man
 - [ ] If the room is empty, delete works directly. If not, the Admin must confirm a forced delete. A forced delete
   turns primary devices in the room into secondary, returns them to inventory, deletes the room's seats and drops
   their pending requests. This is seatMGT `deleteRoom(force)` behaviour.
+- [ ] A disabled room (ROO-03) can be edited and deleted like any other room.
+
+**ROO-03 Temporarily disable a room** (Admin; D96, 2026-12-01)
+
+*Problem.* A room goes out of use for a while (renovation, move, a team leaving). Today an Admin can only delete it,
+which loses its seats, codes and layout, or leave it visible, so Users keep seeing seats, requesting them and checking
+in there. Disabling hides the room from Users and frees its seats while keeping the room, its seats and its layout
+for later. There is no reason field and no planned end date: disabled is just disabled.
+
+*Disable*
+- [ ] Only an Admin (including the D86 super-admin grant) disables or re-enables a room. A Manager cannot
+  (422 `not_allowed`).
+- [ ] Before disabling, the Admin sees the impact, as for delete (ROO-01): occupied seats, members affected, devices
+  placed in the room, pending seat requests and members checked in there now.
+- [ ] On confirm, in one transaction (SYS-02), with the room row locked so no assign, approval, placement, check-in or
+  chat post slips in:
+  - every occupied seat of the room is released: occupant cleared, primary device demoted (invariant 8, DEV-06);
+  - every device placed at a seat of the room goes back to its owner's inventory (as D34); owners and pending
+    handoffs are unchanged;
+  - every pending seat request for a seat of the room is rejected with the note "Room disabled", decided by the
+    Admin, so it shows in the requester's My seat list and My Portal badge (D74);
+  - every active check-in in the room ends, checked out by `system` (D82, PRE-05);
+  - the room's chat messages and chat read states are deleted (PRE-08);
+  - the room is marked disabled (time, Admin `sub`).
+- [ ] Disabling an already disabled room returns 200 and writes nothing (idempotent; `apiFetch` may re-send, R7).
+- [ ] Audit (SYS-03): one `room.disable` row whose meta lists the released (seat code, member) pairs and the counts of
+  devices returned, requests rejected, check-ins ended and chat messages deleted, plus the rows the reused release,
+  device, request and check-out paths already write. Enough to put people back by hand after re-enable.
+- [ ] No notification is sent (§9). Affected members simply no longer see the seat in My Portal.
+
+*While disabled*
+- [ ] **Users** never see the room: it is absent from the Rooms page, the check-in view's room switcher and popup
+  (PRE-01, PRE-02), the room view, search results (DSH-02), the Dashboard (DSH-01) and every picker. Room, seat,
+  layout, presence, chat and room-event APIs answer 404 for a User, as for an id from another org (SYS-01).
+- [ ] **Manager and Admin** still see it on the Rooms page and room view, marked "Disabled" (text and icon, never
+  colour alone), read-only for occupancy. It is not offered in the check-in view.
+- [ ] Nothing new can land in the room, for any tier: assign (SEA-03), request (REG-01), approve (REG-02), device
+  placement (DEV-03 to DEV-05), check-in (PRE-03) and chat post (PRE-08) are refused with 422 `room_disabled`,
+  checked inside the write transaction. A disabled room never has an occupant (server check; a DB constraint where
+  feasible is a plan choice).
+- [ ] The Admin can still edit the room's fields and code (ROO-01), its seats and "cannot seat" flags (SEA-01) and
+  its layout (LAY-01 to LAY-05), and can delete it.
+- [ ] Dashboard: a disabled room is not counted at all, for every tier: its seats are left out of the seat, occupied
+  and occupancy totals and it has no room card. CSV export leaves its seats out too.
+
+*Re-enable*
+- [ ] An Admin re-enables the room; it shows again to every tier at the next load. Its seats come back **empty**:
+  released occupants, devices, rejected requests and deleted chat are not restored. Re-enabling an enabled room
+  returns 200 and writes nothing. Audited as `room.enable`.
+- [ ] There is no automatic re-enable and no background job.
+
+*Retention.* A disabled room is kept indefinitely with its seats, codes, sequence counter (ROO-02), layout and
+fixtures, until an Admin deletes it. Audit rows follow D38.
 
 **ROO-02 Automatic port codes**
 - [ ] A new seat's code is `<room code>-<NN>`. NN is the highest existing sequence number in the room plus 1, padded
@@ -326,7 +379,8 @@ devices in My Portal (POR-03).
 
 **DEV-06 Auto-demote when the occupant leaves**
 - [ ] Every path that removes or replaces an occupant turns the seat's primary device into secondary, in the same
-  transaction. Those paths are unassign, reassign, approving a request and a forced room delete.
+  transaction. Those paths are unassign, reassign, approving a request, a forced room delete and disabling a room
+  (ROO-03, D96).
 
 **DEV-07 Assign from the org inventory**
 - [ ] An Admin or Manager assigns a device in the org inventory to an active member, with an optional note (at most
@@ -630,6 +684,7 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   Everything is computed from the database when the page loads, with no cached counters (seatMGT's
   `layoutMeta.seatCount` is not carried over).
 - [ ] It breaks occupancy down per room, with room cards and an occupancy ring as in seatMGT.
+- [ ] Disabled rooms (ROO-03, D96) are not counted: left out of the totals, the room cards and the CSV export.
 
 **DSH-02 Search and filter** (all roles)
 - [ ] Search runs on the server across seats (code, occupant), devices (name, inventory no., MAC, owner) and members
@@ -803,8 +858,8 @@ notifications.
   the work day in UTC+7 (Asia/Ho_Chi_Minh) for every org (D35, D79; no per-org time zone).
 - [ ] The day boundary needs no background job: a record whose work date is before "today" (UTC+7) counts as ended
   when read. Check-in always writes today's UTC+7 work date.
-- [ ] If the member loses the checked-in seat (released, reassigned) or is deactivated while checked in, the check-in
-  ends in the same transaction (checked out by `system`) and is audited (D82).
+- [ ] If the member loses the checked-in seat (released, reassigned, or its room disabled, ROO-03) or is deactivated
+  while checked in, the check-in ends in the same transaction (checked out by `system`) and is audited (D82).
 
 **PRE-06 Presence on the map and the "Online" list** (amends LAY-06; D76, D77, D80, D94)
 - [ ] Every member of the org sees presence in every room: who is here, check-in time and source (self /
@@ -1160,12 +1215,15 @@ Still open:
   Ming: delete rows older than a fixed number of days; audit rows still follow D38. *Blocks: nothing in P0/P1 (rows
   are small); a cleanup step once answered.* Room chat retention is separate and already decided: 7 days, cleaned up
   on each POST (PRE-08, D92); it does not answer this question.
-New questions get the next free number (OQ-72).
+
+OQ-72 to OQ-78 (disable a room) were answered by Ming on 2026-12-01; see D96 and ROO-03.
+New questions get the next free number (OQ-79).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-01 | D96: new ROO-03, an Admin temporarily disables a room (SIM-087). Disabling releases every seat (DEV-06), returns placed devices to owners' inventory, rejects pending requests ("Room disabled"), ends active check-ins (D82) and deletes the room's chat; the room is hidden from Users (404), shown read-only to Manager+, closed to assign/request/placement/check-in/chat (422 `room_disabled`) and not counted on the Dashboard or in CSV; re-enable brings seats back empty. No reason, no end date. §4 Room entity, ROO-01, DEV-06, PRE-05 and DSH-01 amended. OQ-72 to OQ-78 opened and answered the same day. |
 | 2026-12-01 | D95: collapsible nav sidebar (SIM-086), new SHL-03. Icons-only rail with tooltips; default by viewport width (collapsed below 1280 px), the member's choice kept on the device. |
 | 2026-12-01 | D93: realtime room signals over SSE (SIM-084). PRE-06 and PRE-08 *Polling* (now *Updates*) amended: check-ins, moves, check-outs and chat show within about a second via `GET /api/rooms/[id]/events` (Postgres LISTEN/NOTIFY, no new service); 3-min safety-net poll while the stream is up, D76 (30–60 s) and D92 (3–5 s) cadences as fallback while it is down. PRE intro, "next refresh" and "poll or stream signal" wording follow. |
 | 2026-12-01 | Ming: a floating help button (bottom right, every signed-in page) holds "Report a problem", the Credits link and the release version; the header no longer shows the report button, the version or the Credits link. SYS-05 amended. |
