@@ -7,7 +7,7 @@ import { APP_VERSION } from "../app-version";
 import { getAuthRuntime } from "../auth/runtime";
 import { useSession } from "../session";
 import { ReportDialog } from "./ReportDialog";
-import { submitReport, type ReportForm } from "./report-state";
+import { retryImages, submitReport, type PartialPhase, type ReportForm } from "./report-state";
 
 export type ReportPrefill = { errorCode?: string };
 type ReportContextValue = { openReport: (prefill?: ReportPrefill) => void };
@@ -46,22 +46,37 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   const value = useMemo(() => ({ openReport }), [openReport]);
 
   const onSend = useCallback(
-    (form: ReportForm) => {
+    (form: ReportForm, images: readonly { key: string; file: File }[]) => {
       const rt = getAuthRuntime();
       return submitReport({
         form,
         tech: tech ?? [],
         accountId: rt.store.accountId(),
+        images,
         create: rt.report.create,
+        upload: rt.report.upload,
       });
     },
     [tech],
   );
 
+  const onRetry = useCallback(
+    (phase: PartialPhase) => retryImages(phase, getAuthRuntime().report.upload),
+    [],
+  );
+
   return (
     <ReportContext.Provider value={value}>
       {children}
-      {tech && <ReportDialog open tech={tech} onSend={onSend} onClose={() => setTech(null)} />}
+      {tech && (
+        <ReportDialog
+          open
+          tech={tech}
+          onSend={onSend}
+          onRetry={onRetry}
+          onClose={() => setTech(null)}
+        />
+      )}
     </ReportContext.Provider>
   );
 }

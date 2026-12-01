@@ -173,11 +173,11 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-082 | Room chat panel on the check-in view (tabs, list, polling, unread) | MERGED | P2 | M | ui, ux | SIM-081.2 | none | 1 | 2026-12-01 |
 | SIM-082.1 | Room chat composer and delete on the check-in view | MERGED | P2 | M | ui, ux | SIM-082 | none | 0 | 2026-12-01 |
 | SIM-085 | Chat panel UI refresh: one-row composer, Unsend on hover, "Online" tab | BACKLOG | P2 | M | ui, ux | SIM-082.1 | none | 0 | 2026-12-01 |
-| SIM-084 | Realtime room updates over SSE with Postgres LISTEN/NOTIFY | DONE | P2 | L | architecture, api, db, ui, security | SIM-082 | plan-approval | 0 | 2026-12-01 |
+| SIM-084 | Realtime room updates over SSE with Postgres LISTEN/NOTIFY | MERGED | P2 | L | architecture, api, db, ui, security | SIM-082 | plan-approval | 0 | 2026-12-01 |
 | SIM-083 | Chat speech bubbles on the room map | MERGED | P3 | S | ui, ux | SIM-082 | none | 0 | 2026-12-01 |
 | SIM-079.1 | Report a problem from inside the app | MERGED | P2 | M | ui, ux, api, security | — | none | 1 | 2026-11-30 |
 | SIM-079.2 | Report a problem from the sign-in screens | BACKLOG | P2 | S | ui, ux, api, security | SIM-079.1 | plan-approval | 0 | 2026-11-30 |
-| SIM-079.3 | Attach images to a problem report | BACKLOG | P2 | S | ui, ux, api | SIM-079.1 | none | 0 | 2026-11-30 |
+| SIM-079.3 | Attach images to a problem report | DONE | P2 | S | ui, ux, api | SIM-079.1 | none | 0 | 2026-11-30 |
 | SIM-079.4 | "Report this problem" on error screens | BACKLOG | P2 | S | ui, ux | SIM-079.1 | none | 0 | 2026-11-30 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.

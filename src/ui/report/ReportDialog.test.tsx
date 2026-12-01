@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import { REPORT_LIMITS } from "@/lib/report/contract";
 import { buildTechDetails } from "@/lib/report/tech-details";
 import { reportCopy } from "../copy/report";
-import { ReportDialog } from "./ReportDialog";
+import { ReportDialog, partialMessage } from "./ReportDialog";
 import { INITIAL_FORM, type ReportForm, type ReportPhase } from "./report-state";
+import type { UploadItem, UploadStatus } from "./upload-state";
 
 const tech = buildTechDetails({
   pathname: "/rooms",
@@ -22,6 +23,7 @@ const render = (initial?: { form?: ReportForm; phase?: ReportPhase }) =>
       open
       tech={tech}
       onSend={async () => ({ name: "sending" })}
+      onRetry={async (p) => p}
       onClose={() => {}}
       initial={initial}
     />,
@@ -80,5 +82,62 @@ describe("ReportDialog", () => {
     const html = render({ phase: { name: "sending" } });
     expect(html).toContain(reportCopy.sending);
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*disabled/);
+  });
+  it("image picker: hidden multiple input with the accept list, add button and hint, no rows yet", () => {
+    const html = render();
+    expect(html).toContain('accept="image/png,image/jpeg,image/webp,image/gif"');
+    expect(html).toMatch(/type="file"[^>]*multiple|multiple=""[^>]*type="file"/);
+    expect(html).toContain(reportCopy.images.add);
+    expect(html).toContain(reportCopy.images.hint);
+    expect(html).not.toContain("blob:");
+  });
+  describe("partial phase", () => {
+    const item = (name: string, status: UploadStatus): UploadItem => ({
+      key: name,
+      file: new File(["x"], name, { type: "image/png" }),
+      status,
+    });
+    const partial = (items: UploadItem[], reportId: string | null = "r1"): ReportPhase => ({
+      name: "partial",
+      reportId,
+      reference: "BR-7",
+      items,
+    });
+    it("failed image: retry button, Done as cancel, per-image status, reference kept", () => {
+      const html = render({
+        phase: partial([
+          item("Ảnh 1.png", { state: "done" }),
+          item("b.png", { state: "failed", error: { kind: "network" } }),
+        ]),
+      });
+      expect(html).toContain("BR-7");
+      expect(html).toContain(reportCopy.images.partial);
+      expect(html).toContain("Ảnh 1.png");
+      expect(html).toContain(reportCopy.images.status.done);
+      expect(html).toContain(reportCopy.images.status.failed.network);
+      expect(html).toContain(`>${reportCopy.images.retry}<`);
+      expect(html).toContain(`>${reportCopy.done}<`);
+    });
+    it("closed window: says the report was sent without the images, no retry", () => {
+      const html = render({
+        phase: partial([item("a.png", { state: "failed", error: { kind: "window_closed" } })]),
+      });
+      expect(html).toContain(reportCopy.images.windowClosed);
+      expect(html).not.toContain(reportCopy.images.retry);
+      expect(html).toContain(reportCopy.done);
+    });
+    it("429: message and retry offered", () => {
+      const items = [
+        item("a.png", { state: "failed", error: { kind: "rate_limited", retryAfterSeconds: 120 } }),
+        item("b.png", {
+          state: "not_sent",
+          error: { kind: "rate_limited", retryAfterSeconds: 120 },
+        }),
+      ];
+      expect(partialMessage(items)).toBe(reportCopy.images.rateLimited(120));
+      const html = render({ phase: partial(items) });
+      expect(html).toContain("Try again in 2 minutes");
+      expect(html).toContain(reportCopy.images.retry);
+    });
   });
 });
