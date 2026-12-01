@@ -4,7 +4,8 @@ import { identityOriginFrom } from "@/lib/security/headers";
 import { createReportClient } from "./reportClient";
 
 const BASE = "https://id.example.invalid/api/v1";
-const body = { summary: "S", details: "", type: "broken" } as const;
+const ACC = "7b0f6c1e-0000-4000-8000-000000000001";
+const body = { account_id: ACC, description: "[Other] S" };
 
 function fake(res: () => Response | Promise<Response>) {
   const calls: { url: string; init: RequestInit }[] = [];
@@ -19,9 +20,9 @@ const json = (status: number, data: unknown, headers: HeadersInit = {}) =>
 
 describe("reportClient", () => {
   it("create: one call to baseUrl + /auth/bug-reports with POST, credentials include, X-MM-App simap, JSON content type, cache no-store, a signal, no Authorization header", async () => {
-    const { calls, client } = fake(() => json(201, { id: "i1", reference: "BR-1" }));
+    const { calls, client } = fake(() => json(201, { id: "i1", status: "open", created_at: "t" }));
     const out = await client.create(body);
-    expect(out).toEqual({ ok: true, created: { id: "i1", reference: "BR-1" } });
+    expect(out).toEqual({ ok: true, created: { id: "i1" } });
     expect(calls).toHaveLength(1);
     const { url, init } = calls[0];
     expect(url).toBe(`${BASE}/auth/bug-reports`);
@@ -42,9 +43,9 @@ describe("reportClient", () => {
     expect(await client.create(body)).toEqual({ ok: false, error: { kind: "network" } });
     expect(calls).toHaveLength(1);
   });
-  it("201 with an unreadable body → ok with null id and reference (never a failure that invites a resend)", async () => {
+  it("201 with an unreadable body → ok with a null id (never a failure that invites a resend)", async () => {
     const { client } = fake(() => new Response("<html>", { status: 201 }));
-    expect(await client.create(body)).toEqual({ ok: true, created: { id: null, reference: null } });
+    expect(await client.create(body)).toEqual({ ok: true, created: { id: null } });
   });
   it("429 carries Retry-After into the error", async () => {
     const { client } = fake(() => json(429, null, { "Retry-After": "120" }));
@@ -76,10 +77,10 @@ describe("reportClient", () => {
   it("upload: POST path with id, raw File body, Content-Type from file, credentials include, X-MM-App, no Content-Length, no Authorization", async () => {
     const { calls, client } = fake(() => json(201, { id: "a1" }));
     const file = new File(["abc"], "Ảnh.png", { type: "image/png" });
-    expect(await client.upload("r/1", file)).toEqual({ ok: true });
+    expect(await client.upload("r/1", ACC, file)).toEqual({ ok: true });
     expect(calls).toHaveLength(1);
     const { url, init } = calls[0];
-    expect(url).toBe(`${BASE}/auth/bug-reports/r%2F1/attachments`);
+    expect(url).toBe(`${BASE}/auth/bug-reports/r%2F1/attachments?account_id=${ACC}`);
     expect(init.method).toBe("POST");
     expect(init.credentials).toBe("include");
     expect(init.body).toBe(file);
@@ -89,13 +90,16 @@ describe("reportClient", () => {
   it("upload: error statuses map, network failure gives network error, no retry", async () => {
     const file = new File(["abc"], "a.png", { type: "image/png" });
     const closed = fake(() => json(409, null));
-    expect(await closed.client.upload("r1", file)).toEqual({
+    expect(await closed.client.upload("r1", ACC, file)).toEqual({
       ok: false,
       error: { kind: "window_closed" },
     });
     expect(closed.calls).toHaveLength(1);
     const down = fake(() => Promise.reject(new TypeError("down")));
-    expect(await down.client.upload("r1", file)).toEqual({ ok: false, error: { kind: "network" } });
+    expect(await down.client.upload("r1", ACC, file)).toEqual({
+      ok: false,
+      error: { kind: "network" },
+    });
     expect(down.calls).toHaveLength(1);
   });
 });

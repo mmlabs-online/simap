@@ -13,6 +13,7 @@ const tech = buildTechDetails({
   openedAt: new Date("2026-11-30T03:00:00Z"),
   tier: "user",
 });
+const ORIGIN = "https://simap.example.invalid";
 const form: ReportForm = { ...INITIAL_FORM, summary: "Map fails", details: "d" };
 
 function run(f: ReportForm, result: CreateResult) {
@@ -21,12 +22,15 @@ function run(f: ReportForm, result: CreateResult) {
     bodies.push(b);
     return result;
   };
-  return { bodies, promise: submitReport({ form: f, tech, accountId: "acc", create }) };
+  return {
+    bodies,
+    promise: submitReport({ form: f, tech, accountId: "acc", pageOrigin: ORIGIN, create }),
+  };
 }
 
 describe("submitReport", () => {
   it("invalid form → editing with field errors, create not called", async () => {
-    const r = run({ ...form, summary: " " }, { ok: true, created: { id: null, reference: null } });
+    const r = run({ ...form, summary: " " }, { ok: true, created: { id: null } });
     expect(await r.promise).toEqual({
       name: "editing",
       fieldErrors: { summary: "summary_required" },
@@ -34,13 +38,14 @@ describe("submitReport", () => {
     expect(r.bodies).toHaveLength(0);
   });
   it("create called once with the built body; success → sent with reference", async () => {
-    const r = run(form, { ok: true, created: { id: "i1", reference: "BR-9" } });
-    expect(await r.promise).toEqual({ name: "sent", reference: "BR-9" });
+    const r = run(form, { ok: true, created: { id: "i1" } });
+    expect(await r.promise).toEqual({ name: "sent", reference: "i1" });
     expect(r.bodies).toHaveLength(1);
-    expect(r.bodies[0]).toMatchObject({ summary: "Map fails", type: "broken", account_id: "acc" });
-    const id = run(form, { ok: true, created: { id: "i1", reference: null } });
+    expect(r.bodies[0]).toMatchObject({ account_id: "acc" });
+    expect(r.bodies[0].description).toContain("Map fails");
+    const id = run(form, { ok: true, created: { id: "i1" } });
     expect(await id.promise).toEqual({ name: "sent", reference: "i1" });
-    const none = run(form, { ok: true, created: { id: null, reference: null } });
+    const none = run(form, { ok: true, created: { id: null } });
     expect(await none.promise).toEqual({ name: "sent", reference: null });
   });
   it("each failure kind → editing with that error and the form values unchanged", async () => {
@@ -59,23 +64,35 @@ describe("submitReport", () => {
       expect(copy).toEqual(form);
     }
   });
-  it("includeTech false → body has no context", async () => {
-    const off = run(
-      { ...form, includeTech: false },
-      { ok: true, created: { id: null, reference: null } },
-    );
+  it("no account id: no create call, editing with kind session", async () => {
+    const bodies: ReportBody[] = [];
+    const out = await submitReport({
+      form,
+      tech,
+      accountId: null,
+      pageOrigin: ORIGIN,
+      create: async (b) => {
+        bodies.push(b);
+        return { ok: true, created: { id: "x" } };
+      },
+    });
+    expect(out).toEqual({ name: "editing", error: { kind: "session" } });
+    expect(bodies).toHaveLength(0);
+  });
+  it("includeTech false → body has only account_id and description", async () => {
+    const off = run({ ...form, includeTech: false }, { ok: true, created: { id: null } });
     await off.promise;
-    expect("context" in off.bodies[0]).toBe(false);
-    const on = run(form, { ok: true, created: { id: null, reference: null } });
+    expect(Object.keys(off.bodies[0]).sort()).toEqual(["account_id", "description"]);
+    const on = run(form, { ok: true, created: { id: null } });
     await on.promise;
-    expect(on.bodies[0].context?.page_path).toBe("/rooms");
+    expect(on.bodies[0].page_url).toBe(`${ORIGIN}/rooms`);
   });
   describe("images", () => {
     const images = [0, 1].map((i) => ({
       key: `k${i}`,
       file: new File(["x"], `f${i}.png`, { type: "image/png" }),
     }));
-    const created = { ok: true, created: { id: "r1", reference: "BR-1" } } as const;
+    const created = { ok: true, created: { id: "r1" } } as const;
     const setup = (uploadResults: Record<string, UploadResult> = {}) => {
       const creates: ReportBody[] = [];
       const uploads: string[] = [];
@@ -95,12 +112,13 @@ describe("submitReport", () => {
       const out = await submitReport({
         form,
         tech,
-        accountId: null,
+        accountId: "acc",
+        pageOrigin: ORIGIN,
         images,
         create: t.create,
         upload: t.upload,
       });
-      expect(out).toEqual({ name: "sent", reference: "BR-1" });
+      expect(out).toEqual({ name: "sent", reference: "r1" });
       expect(t.creates).toHaveLength(1);
       expect(t.uploads).toEqual(["r1:f0.png", "r1:f1.png"]);
     });
@@ -109,16 +127,17 @@ describe("submitReport", () => {
       const out = await submitReport({
         form,
         tech,
-        accountId: null,
+        accountId: "acc",
+        pageOrigin: ORIGIN,
         images,
         create: t.create,
         upload: t.upload,
       });
-      expect(out).toMatchObject({ name: "partial", reportId: "r1", reference: "BR-1" });
+      expect(out).toMatchObject({ name: "partial", reportId: "r1", reference: "r1" });
       if (out.name !== "partial") throw new Error("expected partial");
       const retry = setup();
       const next = await retryImages(out, retry.upload);
-      expect(next).toEqual({ name: "sent", reference: "BR-1" });
+      expect(next).toEqual({ name: "sent", reference: "r1" });
       expect(retry.uploads).toEqual(["r1:f1.png"]);
       expect(retry.creates).toHaveLength(0);
     });
@@ -127,7 +146,8 @@ describe("submitReport", () => {
       const out = await submitReport({
         form,
         tech,
-        accountId: null,
+        accountId: "acc",
+        pageOrigin: ORIGIN,
         images,
         create: async () => ({ ok: false, error: { kind: "network" } }),
         upload: t.upload,
@@ -140,9 +160,10 @@ describe("submitReport", () => {
       const out = await submitReport({
         form,
         tech,
-        accountId: null,
+        accountId: "acc",
+        pageOrigin: ORIGIN,
         images,
-        create: async () => ({ ok: true, created: { id: null, reference: null } }),
+        create: async () => ({ ok: true, created: { id: null } }),
         upload: t.upload,
       });
       expect(out).toMatchObject({ name: "partial", reportId: null });

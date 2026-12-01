@@ -12,7 +12,7 @@ simap's `identityClient` already has this mode (`cookie` = credentials include +
 | Method | Path | Result | Notes |
 |---|---|---|---|
 | POST | `/api/v1/auth/bug-reports` | 201 `BugReportCreated` | Text report. The reporter comes from the session and the app from `X-MM-App`, never from the body. Rate limit `bug_report_create`. Errors: 401 / 403 / 422 / 429. |
-| POST | `/api/v1/auth/bug-reports/{report_id}/attachments` | 201 `BugReportAttachmentRead` | One image per request (PNG / JPEG / WebP / GIF, at most 5 MB, at most 5 per report). The body is the raw file; `Content-Length` is required. The type is checked from the content, not the header. Only the reporter may upload, while the report is open and inside its upload window. |
+| POST | `/api/v1/auth/bug-reports/{report_id}/attachments?account_id=<uuid>` | 201 `BugReportAttachmentRead` | One image per request (PNG / JPEG / WebP / GIF, at most 5 MB, at most 5 per report). The body is the raw file; `Content-Length` is required. The type is checked from the content, not the header. Only the reporter may upload, while the report is open and inside its upload window (about 15 minutes, a server setting). `account_id` is a required query parameter. |
 
 Code (org-admin-api): `app/modules/bug_reports/auth_router.py:35`, `:107`.
 
@@ -20,11 +20,22 @@ Staff side (Bearer `admin:*`, `app/modules/bug_reports/router.py`): `GET /api/v1
 `GET /api/v1/bug-reports/{report_id}`, `PATCH /api/v1/bug-reports/{report_id}` (done / reopen),
 `GET /api/v1/bug-reports/{report_id}/attachments/{attachment_id}/content`.
 
-## Not yet known in simap (planner reads org-admin-api `docs/consumers.md` if reachable, else assumes)
-- The request body of `POST /bug-reports` (field names, length limits, whether free-form context such as page, app
-  version, browser or org is accepted) and the fields of `BugReportCreated` (id or reference to show the reporter).
-- The upload window after creating a report, and what "open" means.
-- Assumed by SIM-079.1 until confirmed: `src/lib/report/contract.ts` (plan A1-A5).
+## Request body (confirmed against org-admin-api 9c369b6)
+`POST /auth/bug-reports` takes JSON; unknown fields are refused (422). The 201 body is `{ id, status, created_at }`
+(no reference). Source: `docs/consumers.md` "Reporting a bug", `app/modules/bug_reports/{schemas,text}.py`.
+
+| Field | Rules | simap sends |
+|---|---|---|
+| `account_id` | Required, UUID | `store.accountId()` (no request without it) |
+| `description` | Required, 1-5000 characters after trim; control characters other than `\n`, `\r`, `\t` refused | `[type] summary`, details, and with technical details on a "Technical details" block (viewport, occurred_at, tier, error_code) |
+| `org_id` | Optional UUID; only for apps with organizations (else 422 `org_not_supported`) | Not sent (BUG-009 A1) |
+| `page_url` | Optional, absolute http(s), at most 2048; the server keeps scheme, host and path | Origin + path, only with technical details on |
+| `app_version` | Optional, printable ASCII, 1-64 | Only with technical details on |
+| `user_agent` | Optional, 1-512, no control characters | Only with technical details on |
+
+Because `description` is folded from several form fields, simap limits the details field to 4500 characters.
+
+## Still to confirm
 - Whether simap's production origin (and localhost for dev) is in `apps.origins`, and whether every simap member is
   a member of the simap app.
 

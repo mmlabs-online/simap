@@ -6,6 +6,7 @@ import { buildTechDetails, type TechLine } from "@/lib/report/tech-details";
 import { APP_VERSION } from "../app-version";
 import { getAuthRuntime } from "../auth/runtime";
 import { useSession } from "../session";
+import type { UploadResult } from "./reportClient";
 import { ReportDialog } from "./ReportDialog";
 import { retryImages, submitReport, type PartialPhase, type ReportForm } from "./report-state";
 
@@ -18,6 +19,15 @@ const ReportContext = createContext<ReportContextValue>({ openReport: () => {} }
 export function useReport(): ReportContextValue {
   return useContext(ReportContext);
 }
+
+/** Binds the current account id (read when uploading); without one the upload fails as a session error. */
+const uploadWith =
+  (rt: ReturnType<typeof getAuthRuntime>) =>
+  async (reportId: string, file: File): Promise<UploadResult> => {
+    const accountId = rt.store.accountId();
+    if (!accountId) return { ok: false, error: { kind: "session" } };
+    return rt.report.upload(reportId, accountId, file);
+  };
 
 /** Owns the single report dialog. The technical details are snapshotted when it opens; closing discards the draft. */
 export function ReportProvider({ children }: { children: ReactNode }) {
@@ -52,16 +62,17 @@ export function ReportProvider({ children }: { children: ReactNode }) {
         form,
         tech: tech ?? [],
         accountId: rt.store.accountId(),
+        pageOrigin: window.location.origin,
         images,
         create: rt.report.create,
-        upload: rt.report.upload,
+        upload: uploadWith(rt),
       });
     },
     [tech],
   );
 
   const onRetry = useCallback(
-    (phase: PartialPhase) => retryImages(phase, getAuthRuntime().report.upload),
+    (phase: PartialPhase) => retryImages(phase, uploadWith(getAuthRuntime())),
     [],
   );
 
