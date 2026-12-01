@@ -1,8 +1,8 @@
-# SIM-081: Room chat DB and API (messages, read state, rate limit, retention)
+# SIM-081: Room chat DB and API: migration, post and list (rate limit, retention)
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | L |
 | Areas | db, api, security |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-01 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/185 |
 
 ## Goal
 Store and serve each room's chat per org: only members checked in to that room can post, messages are kept 7 days,
@@ -67,4 +67,19 @@ D86, R6, R7.
 ## Notes / answers from Ming
 Ming agreed every PRE-08 point in the 2026-12-01 brainstorm (D92).
 
+Waiting for Ming: plan approval (High tier) — M-104.
+- Plan approved (2026-12-01): Ming "duyệt plan SIM-081 theo mặc định" — split (SIM-081 runs the plan's ".1" slice: migration for both tables, validator, rate limit, retention, GET/POST chat; delete, deletion reporting, mark read and unread move to SIM-081.2), assumptions A1–A14 and spec points S1–S3 take their defaults (M-104).
+
 ## Handoff
+
+### 2026-12-01 — claude — BLOCKED
+- Agent calls: 3, tokens ~186k total (database-optimizer×1 default 33k, api-platform-engineer×1 default 48k, planner×1 default 106k; in/out split not reported)
+- Done: consult (db, api) saved; plan.md READY. Default split: this plan = SIM-081.1 (whole migration incl. `del_seq` and `chat_read`, validator, GET/POST `/api/rooms/[id]/chat`, schema-check section); SIM-081.2 (DELETE + audit, deletion reporting, mark read, unread) outlined with its full API contract.
+- In progress / next: Ming approves plan + assumptions A1–A14 and spec points S1–S3 (M-104), then `/run SIM-081` resumes at IMPLEMENT. If the split is approved, create SIM-081.2 on the board and make SIM-082 depend on it.
+- Gotchas: route path is by room uuid (`[id]`), not code; `audit_log.entity_id` is uuid so the delete audit uses entity `room` (A3); no Docker here, local Postgres 16 cluster exists for `pnpm test:db` / `schema:check`.
+
+### 2026-12-01 — claude — DONE
+- Agent calls: 3, tokens ~204k total (implementer×1 default 90k, reviewer×1 default 65k, security-ai-generated-code-auditor×1 default 50k; in/out split not reported)
+- Done: slice ".1" implemented in one attempt: migration `20261201120000_room_chat.sql` (chat_message, chat_read, del_seq sequence), validator, query parser, rate decision, post/list service, GET/POST `/api/rooms/[id]/chat`, 3 error codes, schema-check §16. Review PASS; security review no 🔴. All checks green incl. test:db (397) and schema:check.
+- In progress / next: Ming reviews and merges the PR; then SIM-081.2 (delete, deletion reporting, mark read, unread).
+- Gotchas: security 🟡 — bodies of only invisible characters (ZWJ, tag chars, Hangul fillers) pass the empty rule; fix as follow-up (SIM-081.2 or a small fix). Out-of-plan file `src/ui/copy/api.ts` (copy for the new codes). Local test DB here used a password-auth role set only in the shell.

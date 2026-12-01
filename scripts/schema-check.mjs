@@ -182,6 +182,10 @@ try {
     "1 later run applies member_sync",
     later.some((l) => l.includes("member_sync")),
   );
+  check(
+    "1 later run applies room_chat",
+    later.some((l) => l.includes("room_chat")),
+  );
   const second = await run();
   check("1 second run is up to date", second.length === 1 && second[0] === "up to date");
 
@@ -1310,6 +1314,155 @@ try {
       "23505",
       "org_member_sync_pkey",
     ),
+  );
+
+  // 16 room chat (SIM-081)
+  const chatIns = (
+    /** @type {string} */ org,
+    /** @type {string} */ room,
+    /** @type {string} */ author,
+    /** @type {string} */ body,
+  ) =>
+    q(`insert into chat_message (org_id, room_id, author_id, body) values ($1, $2, $3, $4)`, [
+      org,
+      room,
+      author,
+      body,
+    ]);
+  const b16 = seedRows(B);
+  check(
+    "16 valid message accepted",
+    (await tx(chatIns(A.org, roomA, m1.id, "Chào cả nhà"), false)) === null,
+  );
+  check(
+    "16 empty body refused (23514 chat_message_body_check)",
+    refused(await tx(chatIns(A.org, roomA, m1.id, "")), "23514", "chat_message_body_check"),
+  );
+  check(
+    "16 501 code points refused (23514 chat_message_body_check)",
+    refused(
+      await tx(chatIns(A.org, roomA, m1.id, "a".repeat(501))),
+      "23514",
+      "chat_message_body_check",
+    ),
+  );
+  check(
+    "16 500 two-UTF-16-unit emoji accepted",
+    (await tx(chatIns(A.org, roomA, m1.id, "\u{1F600}".repeat(500)), false)) === null,
+  );
+  check(
+    "16 deleted row with a non-empty body refused (23514 chat_message_body_check)",
+    refused(
+      await tx(
+        q(
+          `insert into chat_message (org_id, room_id, author_id, body, deleted_at, deleted_by, del_seq)
+           values ($1, $2, $3, 'x', now(), 's', nextval('chat_message_del_seq'))`,
+          [A.org, roomA, m1.id],
+        ),
+      ),
+      "23514",
+      "chat_message_body_check",
+    ),
+  );
+  check(
+    "16 deleted_at without deleted_by/del_seq refused (23514 chat_message_deleted_check)",
+    refused(
+      await tx(
+        q(
+          `insert into chat_message (org_id, room_id, author_id, body, deleted_at) values ($1, $2, $3, '', now())`,
+          [A.org, roomA, m1.id],
+        ),
+      ),
+      "23514",
+      "chat_message_deleted_check",
+    ),
+  );
+  check(
+    "16 explicit id refused (428C9, generated always)",
+    refused(
+      await tx(
+        q(
+          `insert into chat_message (id, org_id, room_id, author_id, body) values (1, $1, $2, $3, 'x')`,
+          [A.org, roomA, m1.id],
+        ),
+      ),
+      "428C9",
+      undefined,
+    ),
+  );
+  check(
+    "16 cross-org room refused (23503 chat_message_room_fkey)",
+    refused(
+      await tx(chatIns(A.org, b16.uid("5", 1), m1.id, "x")),
+      "23503",
+      "chat_message_room_fkey",
+    ),
+  );
+  check(
+    "16 cross-org author refused (23503 chat_message_author_fkey)",
+    refused(
+      await tx(chatIns(A.org, roomA, b16.members[0].id, "x")),
+      "23503",
+      "chat_message_author_fkey",
+    ),
+  );
+  const readIns = (
+    /** @type {string} */ org,
+    /** @type {string} */ member,
+    /** @type {number} */ last = 1,
+  ) =>
+    q(`insert into chat_read (org_id, member_id, room_id, last_read_id) values ($1, $2, $3, $4)`, [
+      org,
+      member,
+      roomA,
+      last,
+    ]);
+  check(
+    "16 duplicate chat_read (org, member, room) refused (23505 chat_read_org_member_room_key)",
+    refused(
+      await tx(async () => {
+        await readIns(A.org, m1.id)();
+        await readIns(A.org, m1.id)();
+      }),
+      "23505",
+      "chat_read_org_member_room_key",
+    ),
+  );
+  check(
+    "16 last_read_id = 0 refused (23514 chat_read_last_read_check)",
+    refused(await tx(readIns(A.org, m1.id, 0)), "23514", "chat_read_last_read_check"),
+  );
+  check(
+    "16 cross-org chat_read member refused (23503 chat_read_member_fkey)",
+    refused(await tx(readIns(A.org, b16.members[0].id)), "23503", "chat_read_member_fkey"),
+  );
+  check(
+    "16 room delete cascades chat_message and chat_read",
+    (await tx(async () => {
+      const room = (
+        await c.query(
+          `insert into rooms (org_id, code, name) values ($1, 'CHAT16', 'Chat check') returning id`,
+          [A.org],
+        )
+      ).rows[0].id;
+      await c.query(
+        `insert into chat_message (org_id, room_id, author_id, body) values ($1, $2, $3, 'x')`,
+        [A.org, room, m1.id],
+      );
+      await c.query(
+        `insert into chat_read (org_id, member_id, room_id, last_read_id) values ($1, $2, $3, 1)`,
+        [A.org, m1.id, room],
+      );
+      await c.query(`delete from rooms where org_id = $1 and id = $2`, [A.org, room]);
+      const n = (
+        await c.query(
+          `select (select count(*) from chat_message where room_id = $1)::int
+                + (select count(*) from chat_read where room_id = $1)::int as n`,
+          [room],
+        )
+      ).rows[0].n;
+      if (n !== 0) throw new Error("chat rows survived the room delete");
+    }, false)) === null,
   );
 
   // extras

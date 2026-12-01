@@ -7,7 +7,7 @@
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
-| Depends on | SIM-081 |
+| Depends on | SIM-081.2 |
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-01 |
