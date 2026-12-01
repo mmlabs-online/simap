@@ -453,7 +453,8 @@ describe("AppShellView slice 4: sidebar, controls, tokens", () => {
     const credits = classesOf(html, /href="\/credits"/);
     expect(credits).toContain("min-h-control");
     expect(credits).toContain("min-w-control");
-    expect(html).toMatch(/<span class="text-subtitle /);
+    expect(html).toContain('<img src="/brand/simap-logo.svg" alt="simap"');
+    expect(html).toContain('<img src="/brand/simap-icon.svg" alt="simap" aria-hidden="true"');
     expect(/<header [^>]*>/.exec(html)![0]).toContain("md:px-6 bg-surface border-b border-divider");
     const skip = classesOf(html, /href="#main"/);
     for (const c of [
