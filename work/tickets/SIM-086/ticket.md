@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 2 |
 | Created | 2026-12-01 |
-| Claimed by | claude@2026-12-01T08:52Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/198 |
 
 ## Goal
 On desktop, a member can collapse the app's left nav sidebar to a narrow icons-only rail, giving pages (especially
@@ -66,3 +66,17 @@ theme). Decision: D95 (this feature; new SHL-03).
 auto-collapsed on narrow desktop (below 1280 px) until the member chooses.
 
 ## Handoff
+
+### 2026-12-01 — claude — DONE
+- Agent calls: 5, about 178k subagent tokens in total (planner×1 sonnet 35k; implementer×2 default model 45k + 26k; reviewer×2 default model 43k + 30k). Consult was skipped (fast lane); no review-trigger agent matched.
+- Done:
+  - Plan READY.
+  - Attempt 1: REWORK, because the toggle broke when storage was blocked (unguarded `localStorage`) and the rail could not scroll on short viewports.
+  - Attempt 2: PASS, with all checks green.
+  - PR: https://github.com/mmlabs-online/simap/pull/198
+- In progress / next: Ming reviews and merges, then does the manual browser checks listed in the PR.
+- Gotchas:
+  - The session-mandated branch `claude/intelligent-ramanujan-tjwmi1` was used instead of `ticket/SIM-086`.
+  - Board updates ride in this branch.
+  - main was merged in to resolve a board-only conflict.
+  - The token guard rejects px values in arbitrary brackets, so use a named `@custom-variant`.
