@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | L |
 | Areas | db, api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-01 |
-| Claimed by | claude@2026-12-01T02:34Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -67,4 +67,12 @@ D86, R6, R7.
 ## Notes / answers from Ming
 Ming agreed every PRE-08 point in the 2026-12-01 brainstorm (D92).
 
+Waiting for Ming: plan approval (High tier) — M-104.
+
 ## Handoff
+
+### 2026-12-01 — claude — BLOCKED
+- Agent calls: 3, tokens ~186k total (database-optimizer×1 default 33k, api-platform-engineer×1 default 48k, planner×1 default 106k; in/out split not reported)
+- Done: consult (db, api) saved; plan.md READY. Default split: this plan = SIM-081.1 (whole migration incl. `del_seq` and `chat_read`, validator, GET/POST `/api/rooms/[id]/chat`, schema-check section); SIM-081.2 (DELETE + audit, deletion reporting, mark read, unread) outlined with its full API contract.
+- In progress / next: Ming approves plan + assumptions A1–A14 and spec points S1–S3 (M-104), then `/run SIM-081` resumes at IMPLEMENT. If the split is approved, create SIM-081.2 on the board and make SIM-082 depend on it.
+- Gotchas: route path is by room uuid (`[id]`), not code; `audit_log.entity_id` is uuid so the delete audit uses entity `room` (A3); no Docker here, local Postgres 16 cluster exists for `pnpm test:db` / `schema:check`.
