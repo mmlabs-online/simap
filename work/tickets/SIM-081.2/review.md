@@ -61,3 +61,43 @@ None.
 
 ### Follow-ups (out of scope)
 - Invisible-only chat bodies in `normalizeChatBody` (decision 3, already listed in impl-log).
+
+## Attempt 2 — 2026-12-01
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check && pnpm typecheck && pnpm check:layers` — exit 0; "check-layers: 1092 files, no violations".
+- `pnpm test` — exit 0; "Test Files 424 passed | 1 skipped (425)", "Tests 4235 passed | 7 skipped (4242)".
+- `pnpm build` — exit 0.
+- `pnpm test:db` (local Postgres), 8 runs: 7 runs exit 0, "Test Files 25 passed (25)", "Tests 410 passed (410)".
+  Run 6 exit 1: `FAIL src/server/members/manage.db.test.ts > members (db): device visibility > getMember as user: B
+  null/[]; A full; filters and paging pick the same ids as manager` (manage.db.test.ts:476, list of 1 id vs 2). This
+  branch changes no file under `src/server/members`, `src/server/devices` or `db/` (`git diff --stat
+  origin/main...HEAD` for those paths is empty), so the flake is in existing main code, not this ticket; impl-log
+  attempt 2 reports the same failure seen before its fix. Recorded under Follow-ups.
+- The chat audit test (`chat.db.test.ts` "exactly one chat.message.delete audit row …") passed in all 8 runs.
+
+### Issue 1 from Attempt 1 — resolved
+- `src/server/chat/chat.db.test.ts:478` now orders by `(meta->>'messageId')::bigint`; `mine` is seeded before
+  `theirs` (:472-473), so `rows[0]`/`rows[1]` are deterministic. Test-only, one-line change, matches the fix
+  instruction. impl-log attempt 2 matches my results.
+
+### Acceptance criteria
+- [x] AC1–AC6 — evidence as in Attempt 1 (code unchanged since; only the test query line changed). AC2 now has a
+  deterministic green DB test (8/8 runs).
+
+### Rules (CLAUDE.md)
+No violations. R4: attempt 2 touches only `chat.db.test.ts` plus impl-log and board/ticket bookkeeping. R5: checks
+green for this ticket's code; the only red was the unrelated pre-existing members flake above.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- Same as Attempt 1 (`expect(b.id).toBeDefined()` in the unread test).
+
+### Follow-ups (out of scope)
+- New BUG ticket: flaky `src/server/members/manage.db.test.ts:476` ("getMember as user … paging pick the same ids
+  as manager") — user and manager listings occasionally return different id pages; likely non-deterministic ordering
+  or a tie on the paging key. Not caused by SIM-081.2.
+- Invisible-only chat bodies in `normalizeChatBody` (decision 3, from Attempt 1).
