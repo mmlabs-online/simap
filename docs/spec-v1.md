@@ -702,6 +702,13 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 **SHL-02 Light/dark theme**
 - [ ] The user switches between light and dark, and the choice is kept on the device.
 
+**SHL-03 Collapsible nav sidebar (D95)**
+- [ ] On desktop (800 px and up) a toggle in the sidebar switches it between expanded and a narrow icons-only rail. The
+  rail keeps each entry's icon, count badge and active indicator; the label shows as a tooltip on hover and keyboard
+  focus and stays the accessible name. Without a stored choice the rail applies below 1280 px and the expanded sidebar
+  from 1280 px; once the member toggles, the choice is kept on the device (browser storage) and wins at every width.
+  The mobile bottom bar is unchanged.
+
 **Visual style:** follow seatMGT's look: its UI kit (Card, Button, Chip, Avatar, RoleBadge, FilledInput,
 EntityFormDialog), seat tiles, room cards, fonts and icons. UI copy is English by default (D36).
 
@@ -1159,7 +1166,7 @@ New questions get the next free number (OQ-72).
 
 | Date | Change |
 |---|---|
-| 2026-12-01 | D94: chat panel UI refresh (SIM-085). PRE-01, PRE-06 and PRE-08 side panel amended: "Who's here" tab renamed "Online" with member cards; one-row composer; the delete action is "Unsend", shown on hover/focus/tap only; deleted messages read "Message unsent". |
+| 2026-12-01 | D95: collapsible nav sidebar (SIM-086), new SHL-03. Icons-only rail with tooltips; default by viewport width (collapsed below 1280 px), the member's choice kept on the device. |
 | 2026-12-01 | D93: realtime room signals over SSE (SIM-084). PRE-06 and PRE-08 *Polling* (now *Updates*) amended: check-ins, moves, check-outs and chat show within about a second via `GET /api/rooms/[id]/events` (Postgres LISTEN/NOTIFY, no new service); 3-min safety-net poll while the stream is up, D76 (30–60 s) and D92 (3–5 s) cadences as fallback while it is down. PRE intro, "next refresh" and "poll or stream signal" wording follow. |
 | 2026-12-01 | Ming: a floating help button (bottom right, every signed-in page) holds "Report a problem", the Credits link and the release version; the header no longer shows the report button, the version or the Credits link. SYS-05 amended. |
 | 2026-12-01 | D92: room chat on the check-in view (PRE-08), the first PRE P3 social extra. One channel per room; every member reads, only a member checked in to that room posts (422 `not_checked_in_here`); Chat (default) and Who's here tabs; 3–5 s polling while Chat is open (amends D24/D76 cadence for chat only); 7-day history with `after`/`before` cursors and cleanup on POST; server read state and unread count; author/Admin delete (audited, body cleared); 1–500 code points, emoji incl. ZWJ; 1/s and 20/min → 429 `too_many_messages`; speech bubbles on the map. PRE intro, PRE-01, PRE-06, phasing, §4 (Chat message, Chat read state), SYS-03, §10 and OQ-70 note updated. No new open question. |

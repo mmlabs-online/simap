@@ -107,6 +107,7 @@
 
   --size-control-min: 44px;
   --size-sidebar: 216px;
+  --size-sidebar-rail: 72px; /* collapsed nav rail (SIM-086) */
   --width-content: 1320px; /* standard page max */
   --width-library: 1600px; /* library page max */
 
