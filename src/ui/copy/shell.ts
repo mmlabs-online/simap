@@ -41,12 +41,14 @@ const portalBreakdown = (c: HandoffCountDto, decisions: number) => {
 /** English strings for the app shell and the route skeletons (D36). */
 export const shellCopy = {
   brand: "simap",
-  version: {
-    label: (v: string) => v,
-    title: (v: string) =>
+  help: {
+    open: "Help and app info",
+    close: "Close help menu",
+    credits: "Credits",
+    versionLabel: "Version",
+    version: (v: string) =>
       v === "dev" ? "Development build (no release tag)" : `simap release ${v}`,
   },
-  credits: "Credits",
   navLabel: "Main navigation",
   skipLink: "Skip to main content",
   nav: {
