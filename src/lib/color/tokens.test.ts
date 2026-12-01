@@ -213,6 +213,13 @@ describe("globals.css", () => {
     expect(globalsCss).not.toContain(".status-dot");
   });
 
+  it("state layer child rule sits in a cascade layer", () => {
+    // Unlayered CSS beats Tailwind utilities (absolute, sr-only, z-*) on the children.
+    expect(globalsCss).toMatch(
+      /@layer components\s*\{\s*\.state-layer > \*\s*\{\s*position: relative;\s*z-index: 1;\s*\}\s*\}/,
+    );
+  });
+
   it("page containers cap the width and pad from the space scale", () => {
     const rule = (n: string) =>
       new RegExp(`@utility ${n}\\s*\\{([\\s\\S]*?\\n\\})`).exec(globalsCss)?.[1] ?? "";

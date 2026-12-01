@@ -191,9 +191,12 @@ dialog::backdrop {
 .state-layer:not(:disabled):active::after {
   opacity: 0.1;
 }
-.state-layer > * {
-  position: relative;
-  z-index: 1;
+/* Layered: unlayered CSS would beat the absolute / sr-only / z-* utilities on children. */
+@layer components {
+  .state-layer > * {
+    position: relative;
+    z-index: 1;
+  }
 }
 
 :where(button, a, [tabindex], input, select, summary):focus-visible {
