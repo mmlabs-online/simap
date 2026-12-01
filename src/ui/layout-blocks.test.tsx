@@ -47,6 +47,16 @@ describe("TabBar", () => {
     expect(b).toMatch(/<span[^>]*aria-hidden="true"[^>]*>You<\/span>/);
     expect(btn(bar("b"), "t-a")).not.toContain("You");
   });
+
+  it("underline tablist has no vertical overflow: overflow-y-hidden next to overflow-x-auto", () => {
+    const html = bar("b");
+    const wrap = html.match(/<div role="tablist"[^>]*>/)![0];
+    expect(wrap).toContain("overflow-x-auto");
+    expect(wrap).toContain("overflow-y-hidden");
+    expect(wrap).toContain("border-b border-divider");
+    expect(btn(html, "t-b")).toContain("border-b-2");
+    expect(btn(html, "t-b")).toContain("border-workspace-primary");
+  });
 });
 
 describe("TabBar pill", () => {
