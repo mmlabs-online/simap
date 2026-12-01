@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | L |
 | Areas | architecture, db, api, ui, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-01 |
-| Claimed by | claude@2026-12-01T10:14Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -123,4 +123,14 @@ D82, D86, D92, D93, R6, R7.
 - Chat is deleted.
 - One ticket.
 
+Waiting for Ming: plan approval (High tier)
+
 ## Handoff
+
+### 2026-12-01 — claude — BLOCKED (plan approval)
+- Agent calls: 3, about 310k subagent tokens in total (database-optimizer×1 default model 37k; software-architect×1 default model 92k; planner×1 default model 181k).
+- Done: consult notes from both agents. Plan READY: one PR in five ordered commits, about 2,000 lines, roughly 900 of them tests.
+- In progress / next: Ming approves the plan (M-107), then `/run SIM-087` continues from IMPLEMENT.
+- Gotchas:
+  - The High path is the migration `20261201150000_room_disable.sql`, which adds columns and 3 immediate backstop triggers.
+  - Existing unit-test mocks match the text `select id, code from rooms` and need updating.
