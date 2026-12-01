@@ -39,6 +39,8 @@ export type VerifiedIdentity = {
   appRoles?: readonly string[];
   orgAccess?: string | null;
   lifetimeS?: number;
+  /** Token expiry (epoch seconds), for closing long-lived streams (D93). */
+  exp?: number;
 };
 
 export type VerifyResult =
@@ -147,7 +149,10 @@ export function createIdentityVerifier({
         const { org, org_roles: orgRoles } = payload;
         if (org === undefined) {
           if (orgRoles !== undefined) return { ok: false, code: "org_roles_invalid" };
-          return { ok: true, identity: { sub, email, org: null, orgRoles: null } };
+          return {
+            ok: true,
+            identity: { sub, email, org: null, orgRoles: null, exp: payload.exp as number },
+          };
         }
         if (!isCanonicalUuid(org)) return { ok: false, code: "org_invalid" };
         if (orgRoles === undefined) return { ok: false, code: "org_roles_missing" };
@@ -168,6 +173,7 @@ export function createIdentityVerifier({
             appRoles,
             orgAccess: typeof orgAccess === "string" ? orgAccess : null,
             lifetimeS: (payload.exp as number) - (payload.iat as number),
+            exp: payload.exp as number,
           },
         };
       } catch (err) {
