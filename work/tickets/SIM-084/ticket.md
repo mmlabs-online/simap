@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-01 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/194 |
 
 ## Goal
 Members on the check-in view see others check in, check out, move seat and chat within about a second instead of
