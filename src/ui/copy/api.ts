@@ -82,6 +82,9 @@ export const apiCopy = {
     identity_unavailable: "Could not read the member list from Identity. Try again later.",
     identity_org_unavailable: "Identity does not list this organization for simap yet.",
     rate_limited: "Identity is rate limiting requests. Try again in a minute.",
+    not_checked_in_here: "Check in to this room to post a message.",
+    too_many_messages: "You are sending messages too fast. Wait a moment and try again.",
+    invalid_message: "A message must be 1 to 500 characters of plain text.",
   } satisfies Record<ApiErrorCode, string>,
 } as const;
 

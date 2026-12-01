@@ -72,6 +72,9 @@ export const API_ERROR_CODES = [
   "identity_unavailable",
   "identity_org_unavailable",
   "rate_limited",
+  "not_checked_in_here",
+  "too_many_messages",
+  "invalid_message",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

@@ -85,5 +85,12 @@ The app never migrates.
   `system`. Forward-only; rolling back to the previous image is safe (it ignores the table), but while it runs its
   `releaseSeat` / `deactivateMember` do not end presence, and the read guard (seat occupant must still be the member)
   hides such rows.
+- Room chat (SIM-081, `20261201120000_room_chat.sql`, PRE-08, D92): new tables `chat_message` and `chat_read`, plus
+  sequence `chat_message_del_seq`. Message ids are `bigint generated always as identity` (an exception to the uuid
+  rule: the after/before cursors need ids ordered by creation; the server serialises chat writes per room). Both room
+  FKs cascade (deleting a room removes its messages and read states); the member FKs do not. A deleted message keeps
+  its row with `body = ''` (`chat_message_body_check`, `chat_message_deleted_check`). `chat_read.last_read_id` is a
+  plain value, not a FK. Messages are kept 7 days: reads filter by `created_at`, each POST deletes up to 500 of the
+  room's expired rows. Forward-only; the previous image ignores the tables.
 - Dev seed: `pnpm seed:dev` loads fake data (fixed UUIDs, `@simap.example` emails, invented names) into a local
   database only; it refuses non-local hosts and `NODE_ENV=production`. Never put real data in the seed.

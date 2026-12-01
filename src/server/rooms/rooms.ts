@@ -219,6 +219,8 @@ export async function getDeleteImpact(
  *    `for share` when only changing an existing seat's occupant or placing/moving a device on it;
  * 2. then seat rows `for update`, in ascending id order when more than one;
  * 3. then devices / seat_requests.
+ * Chat writers (SIM-081): own member row `for no key update` -> room `for share` -> per-room advisory xact lock ->
+ * chat rows.
  * Never take a seat lock before the room row, never lock a room while holding a seat lock.
  * deleteRoom holds the room then all its seats, so a concurrent writer either committed before
  * (and is counted by the impact check) or waits and then fails the row check.
