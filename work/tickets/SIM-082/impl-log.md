@@ -65,7 +65,7 @@ Fixes review Attempt 1, Issue 1 only.
 - format:check: exit 0, all files correct
 - typecheck: exit 0
 - check:layers: `check-layers: 1113 files, no violations`
-- test: exit 0 (see counts below)
+- test: exit 0, `Test Files 432 passed | 1 skipped (433); Tests 4287 passed | 7 skipped (4294)`
 - build: exit 0
 - test:db: not run (CI-only, no server/SQL change)
 
