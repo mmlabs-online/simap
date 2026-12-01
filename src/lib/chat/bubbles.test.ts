@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import {
+  applyArrival,
+  BUBBLE_MS,
+  bubbleSeats,
+  bubbleText,
+  liveBubbles,
+  nextExpiry,
+} from "./bubbles";
+import type { ChatMessageDto } from "./types";
+
+const msg = (memberId: string, body: string | null, deleted = false): ChatMessageDto => ({
+  id: `${memberId}-${body}`,
+  author: { memberId, displayName: memberId, pixelLook: null },
+  createdAt: "2026-12-01T00:00:00Z",
+  body,
+  deleted,
+});
+
+describe("bubbleText", () => {
+  it("cuts at 40 code points and adds an ellipsis", () => {
+    expect(bubbleText("a".repeat(41))).toBe(`${"a".repeat(40)}…`);
+  });
+  it("keeps exactly 40 unchanged", () => {
+    expect(bubbleText("a".repeat(40))).toBe("a".repeat(40));
+  });
+  it("handles Vietnamese diacritics (NFC and NFD) and emoji without splitting", () => {
+    const nfd = "Nguyễn".normalize("NFD");
+    expect(bubbleText(nfd)).toBe("Nguyễn".normalize("NFC"));
+    const long = `${"ế".repeat(39)}😀😀`;
+    const out = bubbleText(long);
+    expect(out).toBe(`${"ế".repeat(39)}😀…`);
+    expect(Array.from(out)).toHaveLength(41);
+  });
+  it("collapses newlines and trims", () => {
+    expect(bubbleText("  hi\n\nthere \n")).toBe("hi there");
+  });
+});
+
+describe("applyArrival", () => {
+  it("one bubble per member, newest wins, expiry restarts", () => {
+    const first = applyArrival({}, [msg("a", "one"), msg("b", "two")], 1000);
+    expect(Object.keys(first).sort()).toEqual(["a", "b"]);
+    const second = applyArrival(first, [msg("a", "x"), msg("a", "newest")], 3000);
+    expect(second.a).toEqual({ text: "newest", expiresAt: 3000 + BUBBLE_MS });
+    expect(second.b).toEqual(first.b);
+  });
+  it("ignores deleted messages and null bodies", () => {
+    expect(applyArrival({}, [msg("a", "x", true), msg("b", null), msg("c", "  ")], 0)).toEqual({});
+  });
+});
+
+describe("liveBubbles", () => {
+  it("drops expired entries at exactly expiresAt", () => {
+    const b = applyArrival({}, [msg("a", "hi")], 0);
+    expect(liveBubbles(b, BUBBLE_MS - 1)).toBe(b);
+    expect(liveBubbles(b, BUBBLE_MS)).toEqual({});
+    expect(nextExpiry(b)).toBe(BUBBLE_MS);
+    expect(nextExpiry({})).toBeNull();
+  });
+});
+
+describe("bubbleSeats", () => {
+  it("maps present members to their seat, skips absent members and expired bubbles", () => {
+    const b = applyArrival({}, [msg("a", "hi"), msg("gone", "yo")], 0);
+    const members = [{ memberId: "a", seatId: "s1" }];
+    const seats = new Set(["s1", "s2"]);
+    expect(bubbleSeats(b, members, seats, 100)).toEqual({ s1: "hi" });
+    expect(bubbleSeats(b, [], seats, 100)).toEqual({});
+    expect(bubbleSeats(b, members, new Set(["s2"]), 100)).toEqual({});
+    expect(bubbleSeats(b, members, seats, BUBBLE_MS)).toEqual({});
+  });
+});

@@ -170,6 +170,8 @@ export function useChatPanel(
     /** The Chat tab count; undefined = none (zero, super-admin or still loading). */
     unread: access === "super_admin" || chat.unread <= 0 ? undefined : chat.unread,
     refreshNow: poll.refreshNow,
+    /** Messages that arrived by a poll (newest batch), for the map's speech bubbles. */
+    arrival: chat.arrival,
     /** Props of `ChatComposer`, minus `checkIn`. */
     composer,
     view: {

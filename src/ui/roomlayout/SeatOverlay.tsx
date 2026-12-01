@@ -72,6 +72,42 @@ function NameTag({
   );
 }
 
+const BUBBLE_MAX_W = 160;
+const BUBBLE_CHAR_W = 7;
+const BUBBLE_PAD = 16;
+const BUBBLE_GAP = 4;
+/** Room for two lines of caption text plus padding; a seat nearer the top gets its bubble below. */
+const BUBBLE_H = 44;
+
+/** A speech bubble (PRE-08) in screen px, so it keeps its size at every zoom. Decorative: the chat list is the readable copy. */
+function Bubble({
+  text,
+  box,
+  area,
+}: {
+  text: string;
+  box: { left: number; top: number; w: number; h: number };
+  area: { w: number; h: number };
+}) {
+  const width = Math.min(BUBBLE_MAX_W, text.length * BUBBLE_CHAR_W + BUBBLE_PAD);
+  const left = Math.max(0, Math.min(box.left + box.w / 2 - width / 2, area.w - width));
+  const above = box.top >= BUBBLE_H + BUBBLE_GAP;
+  return (
+    <span
+      aria-hidden="true"
+      data-bubble=""
+      className={`pointer-events-none absolute z-30 rounded-md border border-divider bg-surface px-2 py-1 text-center text-caption break-words text-text-primary shadow-card motion-safe:transition-opacity${above ? " -translate-y-full" : ""}`}
+      style={{
+        left,
+        top: above ? box.top - BUBBLE_GAP : box.top + box.h + BUBBLE_GAP,
+        width,
+      }}
+    >
+      {text}
+    </span>
+  );
+}
+
 /**
  * One real button per seat, in reading order, over the unscaled canvas. By default name tags show on hover or focus
  * only (D50). With `tags="always"` (the presence view, D80) occupied seats also carry a visible, non-overlapping tag,
@@ -87,6 +123,7 @@ export function SeatOverlay({
   openTags = [],
   onOpenTag,
   openTagsBusy = false,
+  bubbles,
 }: {
   list: DrawList;
   views: Readonly<Record<string, SeatView>>;
@@ -98,6 +135,8 @@ export function SeatOverlay({
   openTags?: readonly string[];
   onOpenTag?: (seatId: string) => void;
   openTagsBusy?: boolean;
+  /** Seat id to speech-bubble text. */
+  bubbles?: Readonly<Record<string, string>>;
 }) {
   const { bounds } = list;
   const size = canvasSize(bounds, zoom);
@@ -206,6 +245,18 @@ export function SeatOverlay({
           {roomlayoutCopy.presence.moveHere}
         </button>
       ))}
+      {always &&
+        bubbles &&
+        list.seats.map((seat) =>
+          bubbles[seat.id] ? (
+            <Bubble
+              key={`bubble:${seat.id}`}
+              text={bubbles[seat.id]}
+              box={rect(seat)}
+              area={area}
+            />
+          ) : null,
+        )}
     </>
   );
 }
