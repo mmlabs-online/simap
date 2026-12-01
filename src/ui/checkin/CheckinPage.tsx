@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { firstRoomInputs } from "@/lib/checkin-popup";
 import { firstRoom, shownRoom, type FirstRoom } from "@/lib/checkin-room";
+import { bubbleSeats } from "@/lib/chat/bubbles";
 import { openTagSeats } from "@/lib/presence/open-tags";
 import { seatPresenceMap } from "@/lib/presence/seat-presence";
 import { whosHereRows } from "@/lib/presence/whos-here";
@@ -43,6 +44,7 @@ import { CHECKIN_MAP, CheckinView, type CheckinViewState } from "./CheckinView";
 import { ChatComposer } from "./ChatComposer";
 import { createPresenceApi } from "./presence-api";
 import { RoomChat } from "./RoomChat";
+import { useChatBubbles } from "./useChatBubbles";
 import { useChatPanel } from "./useChatPanel";
 import { useCheckinFlow } from "./useCheckinFlow";
 import { useMyPresence } from "./useMyPresence";
@@ -137,6 +139,21 @@ function CheckinPageInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [mapView?.seatViews, memberKey],
   );
+  const chatBubbles = useChatBubbles(chatPanel.arrival, roomId);
+  const bubbleText = useMemo(
+    () =>
+      mapView && members
+        ? bubbleSeats(
+            chatBubbles,
+            members,
+            new Set(mapView.layout.seats.map((s) => s.id)),
+            Date.now(),
+          )
+        : undefined,
+    // Keyed by value so a poll with the same answer does not redraw the map.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [chatBubbles, mapView?.seatViews, memberKey],
+  );
   const presenceView =
     mapView && roomId !== null
       ? {
@@ -151,6 +168,7 @@ function CheckinPageInner() {
           onOpenTag: (seatId: string) => void mover.move(seatId),
           busy: mover.busy,
           focusSeat: focus,
+          bubbles: bubbleText,
         }
       : undefined;
   // `useRoomPresence` stays "loading" for a null room id, so a room that did not resolve shows the error here.

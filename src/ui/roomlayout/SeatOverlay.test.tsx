@@ -248,4 +248,47 @@ describe("SeatOverlay presence view (D80, D77)", () => {
     expect(html).not.toContain("bg-emerald-400");
     expect(visibleTags(html)).toHaveLength(2);
   });
+
+  describe("bubbles", () => {
+    const renderB = (zoom: number, bubbles: Record<string, string>) =>
+      renderToStaticMarkup(
+        <SeatOverlay
+          list={buildDrawList(layout, views, manifest)}
+          views={views}
+          zoom={zoom}
+          tags="always"
+          bubbles={bubbles}
+        />,
+      );
+    const bubbleOf = (html: string) => /<span[^>]*data-bubble[^>]*>[^<]*<\/span>/.exec(html)?.[0];
+
+    it("is aria-hidden and non-interactive", () => {
+      const b = bubbleOf(renderB(2, { a: "Xin chào" }));
+      expect(b).toContain('aria-hidden="true"');
+      expect(b).toContain("pointer-events-none");
+      expect(b).toContain("Xin chào");
+      expect(b).not.toContain("tabindex");
+    });
+    it("position follows zoom, class (font size) does not", () => {
+      const at = (z: number) => bubbleOf(renderB(z, { b: "hi" }))!;
+      const cls = (h: string) => /class="([^"]*)"/.exec(h)![1].replace(" -translate-y-full", "");
+      expect(cls(at(0.5))).toBe(cls(at(2)));
+      expect(/left:([\d.]+)px/.exec(at(0.5))![1]).not.toBe(/left:([\d.]+)px/.exec(at(2))![1]);
+    });
+    it("stays inside the area near edges", () => {
+      const html = renderB(2, { a: "x".repeat(40) });
+      const left = Number(/left:([\d.-]+)px/.exec(bubbleOf(html)!)![1]);
+      expect(left).toBeGreaterThanOrEqual(0);
+    });
+    it("uses only motion-safe animation classes", () => {
+      const cls = /class="([^"]*)"/.exec(bubbleOf(renderB(2, { a: "hi" }))!)![1].split(" ");
+      expect(cls.filter((c) => /animate|transition/.test(c))).toEqual([
+        "motion-safe:transition-opacity",
+      ]);
+    });
+    it("shows none without bubbles or for a seat without one", () => {
+      expect(renderB(2, {})).not.toContain("data-bubble");
+      expect(render()).not.toContain("data-bubble");
+    });
+  });
 });

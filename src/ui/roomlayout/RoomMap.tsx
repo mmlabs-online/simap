@@ -64,6 +64,8 @@ export type PresenceMapProps = {
   openTags: readonly string[];
   onOpenTag: (seatId: string) => void;
   busy: boolean;
+  /** Seat id to speech-bubble text (PRE-08); only for members present at their seat. */
+  bubbles?: Readonly<Record<string, string>>;
   /** Focus this seat's button and scroll it into view when `n` changes. */
   focusSeat: { code: string; n: number } | null;
 };
@@ -259,6 +261,7 @@ export function RoomMap({
                   openTags: presenceView.openTags,
                   onOpenTag: presenceView.onOpenTag,
                   openTagsBusy: presenceView.busy,
+                  bubbles: presenceView.bubbles,
                 }
               : {})}
           />
