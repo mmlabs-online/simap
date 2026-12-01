@@ -14,6 +14,15 @@ export type ChatListResponse = {
   messages: ChatMessageDto[];
   hasMore: boolean;
   canPost: boolean;
+  /** Ids deleted since `deletedAfter`, in deletion order (at most 200); `[]` without `deletedAfter`. */
+  deletedIds: string[];
+  /** Pass back as `deletedAfter` on the next poll. */
+  deletedCursor: string;
+  unread: number;
+  lastReadId: string | null;
 };
 
 export type ChatPostResponse = { message: ChatMessageDto };
+export type ChatDeleteResponse = { message: ChatMessageDto };
+
+export type ChatMarkReadResponse = { lastReadId: string | null; unread: number };

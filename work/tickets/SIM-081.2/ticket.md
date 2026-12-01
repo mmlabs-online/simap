@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | api, security |
 | Gate | none |
 | Depends on | SIM-081 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-01 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/186 |
 
 ## Goal
 Members and Admins can delete chat messages, pollers learn of deletions, and each member has a read state and an
@@ -55,3 +55,9 @@ contract in `work/tickets/SIM-081/plan.md` → `## API contract` and `## Split p
 Contract and defaults approved with the SIM-081 plan (2026-12-01, M-104).
 
 ## Handoff
+
+### 2026-12-01 — claude — DONE
+- Agent calls: 8, tokens ~343k total (api-platform-engineer×1 default 46k, planner×1 default 73k, implementer×2 default 66k+20k, reviewer×2 default 53k+24k, security-ai-generated-code-auditor×2 default 45k+16k; in/out split not reported)
+- Done: DELETE `/api/rooms/[id]/chat/[messageId]` (author/Admin/super-admin, Manager → 422, idempotent, audited on entity room), POST `/chat/read` (forward-only, clamped), deletion reporting (`deletedAfter`/`deletedIds`/`deletedCursor`) and unread in the list, shared `lockRoom`. Attempt 1 REWORK (audit test ordered by random uuid → flaky); attempt 2 PASS. Security: no 🔴/🟡.
+- In progress / next: Ming reviews and merges the PR; then SIM-082 (UI).
+- Gotchas: pre-existing intermittent failure in `src/server/members/manage.db.test.ts:476` (user vs manager paging) seen in 1 of 8 test:db runs — not this ticket; CI may hit it. Follow-ups: invisible-only chat body validator fix; SIM-082 must not call `/read` for a super-admin; optional mark-read throttle; shared del_seq counts deletions across orgs (low).

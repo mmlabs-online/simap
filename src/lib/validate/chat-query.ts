@@ -1,9 +1,15 @@
 import { CHAT_LIMITS } from "@/lib/chat/rate";
 
-export type ChatListQuery = { limit: number; after?: string; before?: string };
+export type ChatListQuery = {
+  limit: number;
+  after?: string;
+  before?: string;
+  deletedAfter?: string;
+};
 export type ChatListQueryResult = { ok: true; value: ChatListQuery } | { ok: false; field: string };
 
 const ID_RE = /^[1-9][0-9]{0,18}$/;
+const SEQ_RE = /^(0|[1-9][0-9]{0,18})$/;
 const LIMIT_RE = /^[1-9][0-9]{0,2}$/;
 const MAX_ID = 9223372036854775807n;
 
@@ -36,5 +42,10 @@ export function parseChatListQuery(params: URLSearchParams): ChatListQueryResult
   }
   if (value.after !== undefined && value.before !== undefined)
     return { ok: false, field: "before" };
+  const da = get("deletedAfter");
+  if (da === "dup" || (da !== undefined && !(SEQ_RE.test(da) && BigInt(da) <= MAX_ID))) {
+    return { ok: false, field: "deletedAfter" };
+  }
+  if (da !== undefined) value.deletedAfter = da;
   return { ok: true, value };
 }

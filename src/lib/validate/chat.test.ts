@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeChatBody, parseChatPost } from "./chat";
+import { normalizeChatBody, parseChatPost, parseMarkRead } from "./chat";
 
 const ok = (v: string) => {
   const r = normalizeChatBody(v);
@@ -75,6 +75,28 @@ describe("parseChatPost", () => {
   it("refuses other shapes", () => {
     for (const v of [null, "x", 1, [], {}, { body: 1 }, { body: "a", x: 1 }, { text: "a" }]) {
       expect(parseChatPost(v)).toEqual({ ok: false });
+    }
+  });
+});
+
+describe("parseMarkRead", () => {
+  it("accepts a message id string", () => {
+    expect(parseMarkRead({ lastReadId: "12" })).toEqual({ ok: true, lastReadId: "12" });
+  });
+  it("refuses other shapes and ids", () => {
+    for (const v of [
+      "x",
+      [],
+      null,
+      {},
+      { lastReadId: "1", x: 1 },
+      { lastReadId: 12 },
+      { lastReadId: "0" },
+      { lastReadId: "01" },
+      { lastReadId: "-1" },
+      { lastReadId: "9223372036854775808" },
+    ]) {
+      expect(parseMarkRead(v)).toEqual({ ok: false });
     }
   });
 });

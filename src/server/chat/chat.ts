@@ -1,9 +1,11 @@
 import "server-only";
+import { atLeast, type Tier } from "@/lib/auth/tier";
 import { decideChatRate, CHAT_LIMITS } from "@/lib/chat/rate";
 import type { ChatListResponse, ChatMessageDto } from "@/lib/chat/types";
 import { workDateUtc7 } from "@/lib/presence/work-date";
 import { parsePixelLook } from "@/lib/sprites/pixel-look";
 import type { ChatListQuery } from "@/lib/validate/chat-query";
+import { writeAudit } from "@/server/audit/write";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { activeWhere, PRESENCE_FROM } from "@/server/presence/sql";
@@ -15,7 +17,7 @@ export type Db = TxPool & Query;
 export type Refusal = {
   ok: false;
   status: 404 | 422 | 429;
-  code: "not_found" | "not_checked_in_here" | "too_many_messages";
+  code: "not_found" | "not_allowed" | "not_checked_in_here" | "too_many_messages";
   /** Whole seconds, set with 429. */
   retryAfterS?: number;
 };
@@ -82,6 +84,17 @@ async function isCheckedInHere(
   return rows.length > 0;
 }
 
+/** Per-room advisory xact lock; take it before `nextval` so ids and `del_seq` commit in order per room (A2, A8). */
+async function lockRoom(c: Query, scope: OrgScope, roomId: string): Promise<void> {
+  await orgQuery(
+    c,
+    scope,
+    `select pg_advisory_xact_lock(hashtextextended('simap.chat:' || r.id::text, 0))
+     from rooms r where r.org_id = $1 and r.id = $2`,
+    [roomId],
+  );
+}
+
 /**
  * PRE-08: post a message. Lock order (rooms.ts): own member row `for no key update` -> room `for share` -> per-room
  * advisory xact lock -> chat rows. Any refusal rolls back, so nothing is written. Posts are not audited (SYS-03).
@@ -111,13 +124,7 @@ export function postMessage(
     );
     if (!room[0]) throw new Abort(refusal(404, "not_found"));
     if (memberId === null) throw new Abort(refusal(422, "not_checked_in_here"));
-    await orgQuery(
-      c,
-      scope,
-      `select pg_advisory_xact_lock(hashtextextended('simap.chat:' || r.id::text, 0))
-       from rooms r where r.org_id = $1 and r.id = $2`,
-      [roomId],
-    );
+    await lockRoom(c, scope, roomId);
     if (!(await isCheckedInHere(c, scope, memberId, roomId, now))) {
       throw new Abort(refusal(422, "not_checked_in_here"));
     }
@@ -179,6 +186,30 @@ export async function listMessages(
   );
   if (!room[0]) return refusal(404, "not_found");
   const nowIso = now.toISOString();
+  // Deletions are read before the page: a delete landing in between is at worst reported again, never missed.
+  let deletedIds: string[] = [];
+  let deletedCursor: string;
+  if (q.deletedAfter !== undefined) {
+    const { rows: del } = await orgQuery<{ id: string; del_seq: string }>(
+      db,
+      scope,
+      `select m.id::text as id, m.del_seq::text as del_seq from chat_message m
+       where m.org_id = $1 and m.room_id = $2 and m.del_seq > $3::bigint and ${windowWhere("$4")}
+       order by m.del_seq asc limit ${DELETED_PAGE}`,
+      [roomId, q.deletedAfter, nowIso],
+    );
+    deletedIds = del.map((r) => r.id);
+    deletedCursor = del.length > 0 ? del[del.length - 1]!.del_seq : q.deletedAfter;
+  } else {
+    const { rows: cur } = await orgQuery<{ v: string }>(
+      db,
+      scope,
+      `select coalesce(max(del_seq), 0)::text as v from chat_message
+       where org_id = $1 and room_id = $2 and del_seq is not null`,
+      [roomId],
+    );
+    deletedCursor = cur[0]!.v;
+  }
   const forward = q.after !== undefined;
   const cursor = q.after ?? q.before;
   const { rows } = await orgQuery<MessageRow>(
@@ -201,8 +232,162 @@ export async function listMessages(
   );
   const memberId = access === "member" ? (me[0]?.id ?? null) : null;
   const canPost = memberId !== null && (await isCheckedInHere(db, scope, memberId, roomId, now));
+  const read =
+    memberId === null
+      ? { lastReadId: null, unread: 0 }
+      : await unreadState(db, scope, memberId, roomId, now);
   return {
     ok: true,
-    value: { roomId, messages: page.map(toDto), hasMore, canPost },
+    value: {
+      roomId,
+      messages: page.map(toDto),
+      hasMore,
+      canPost,
+      deletedIds,
+      deletedCursor,
+      unread: read.unread,
+      lastReadId: read.lastReadId,
+    },
   };
+}
+
+const DELETED_PAGE = 200;
+
+/** Last read id and the unread count (A4, spec PRE-08): after it, within 7 days, not own, not deleted. */
+async function unreadState(
+  c: Query,
+  scope: OrgScope,
+  memberId: string,
+  roomId: string,
+  now: Date,
+): Promise<{ lastReadId: string | null; unread: number }> {
+  const { rows: rd } = await orgQuery<{ last_read_id: string }>(
+    c,
+    scope,
+    `select last_read_id::text as last_read_id from chat_read
+     where org_id = $1 and member_id = $2 and room_id = $3`,
+    [memberId, roomId],
+  );
+  const lastReadId = rd[0]?.last_read_id ?? null;
+  const { rows } = await orgQuery<{ n: number }>(
+    c,
+    scope,
+    `select count(*)::int as n from chat_message m
+     where m.org_id = $1 and m.room_id = $2 and m.id > $3::bigint and m.author_id <> $4
+       and m.deleted_at is null and ${windowWhere("$5")}`,
+    [roomId, lastReadId ?? "0", memberId, now.toISOString()],
+  );
+  return { lastReadId, unread: rows[0]!.n };
+}
+
+/**
+ * PRE-08: delete a message (author or Admin). Lock order as in postMessage: room `for share` -> advisory lock (before
+ * `nextval`) -> message row. Already deleted -> 200, nothing written. Audited without the body (SYS-03).
+ */
+export function deleteMessage(
+  db: Db,
+  scope: OrgScope,
+  sub: string,
+  access: "member" | "super_admin",
+  tier: Tier,
+  roomId: string,
+  messageId: string,
+  now: Date = new Date(),
+): Promise<Result<ChatMessageDto>> {
+  return inTx(db, async (c) => {
+    const { rows: me } = await orgQuery<{ id: string }>(
+      c,
+      scope,
+      "select id from members where org_id = $1 and sub = $2",
+      [sub],
+    );
+    const memberId = access === "super_admin" ? null : (me[0]?.id ?? null);
+    const { rows: room } = await orgQuery(
+      c,
+      scope,
+      "select id from rooms where org_id = $1 and id = $2 for share",
+      [roomId],
+    );
+    if (!room[0]) throw new Abort(refusal(404, "not_found"));
+    await lockRoom(c, scope, roomId);
+    const { rows } = await orgQuery<MessageRow>(
+      c,
+      scope,
+      `select ${MESSAGE_COLUMNS} from ${MESSAGE_FROM}
+       where m.org_id = $1 and m.room_id = $2 and m.id = $3::bigint and ${windowWhere("$4")}
+       for update of m`,
+      [roomId, messageId, now.toISOString()],
+    );
+    const row = rows[0];
+    if (!row) throw new Abort(refusal(404, "not_found"));
+    if (row.deleted) return toDto(row);
+    const own = memberId !== null && row.author_id === memberId;
+    if (!own && !atLeast(tier, "admin")) throw new Abort(refusal(422, "not_allowed"));
+    await orgQuery(
+      c,
+      scope,
+      `update chat_message set body = '', deleted_at = $3::timestamptz, deleted_by = $4,
+         del_seq = nextval('chat_message_del_seq')
+       where org_id = $1 and id = $2::bigint and deleted_at is null`,
+      [messageId, now.toISOString(), sub],
+    );
+    await writeAudit(c, scope, {
+      actorSub: sub,
+      action: "chat.message.delete",
+      entity: "room",
+      entityId: roomId,
+      meta: { messageId, authorId: row.author_id, own },
+    });
+    const { rows: after } = await orgQuery<MessageRow>(
+      c,
+      scope,
+      `select ${MESSAGE_COLUMNS} from ${MESSAGE_FROM} where m.org_id = $1 and m.id = $2::bigint`,
+      [messageId],
+    );
+    return toDto(after[0]!);
+  });
+}
+
+/** PRE-08: advance the member's read state (forward only, clamped to the room's highest id). */
+export function markRead(
+  db: Db,
+  scope: OrgScope,
+  sub: string,
+  access: "member" | "super_admin",
+  roomId: string,
+  lastReadId: string,
+  now: Date = new Date(),
+): Promise<Result<{ lastReadId: string | null; unread: number }>> {
+  return inTx(db, async (c) => {
+    const { rows: me } = await orgQuery<{ id: string }>(
+      c,
+      scope,
+      "select id from members where org_id = $1 and sub = $2 for no key update",
+      [sub],
+    );
+    const memberId = access === "super_admin" ? null : (me[0]?.id ?? null);
+    const { rows: room } = await orgQuery(
+      c,
+      scope,
+      "select id from rooms where org_id = $1 and id = $2 for share",
+      [roomId],
+    );
+    if (!room[0]) throw new Abort(refusal(404, "not_found"));
+    if (memberId === null) return { lastReadId: null, unread: 0 };
+    await orgQuery(
+      c,
+      scope,
+      `insert into chat_read (org_id, member_id, room_id, last_read_id, updated_at)
+       select o.org_id, $2::uuid, $3::uuid, t.v, $5::timestamptz
+       from (select $1::uuid as org_id) o,
+         (select case when count(*) > 0 then least($4::bigint, max(id)) end as v
+           from chat_message where org_id = $1 and room_id = $3) t
+       where o.org_id = $1::uuid and t.v is not null
+       on conflict (org_id, member_id, room_id) do update
+         set last_read_id = excluded.last_read_id, updated_at = excluded.updated_at
+         where chat_read.last_read_id < excluded.last_read_id`,
+      [memberId, roomId, lastReadId, now.toISOString()],
+    );
+    return unreadState(c, scope, memberId, roomId, now);
+  });
 }

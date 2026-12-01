@@ -48,3 +48,30 @@ describe("isMessageId", () => {
     expect(isMessageId("9223372036854775808")).toBe(false);
   });
 });
+
+describe("parseChatListQuery deletedAfter", () => {
+  it("accepts 0, 5 and the bigint maximum; blank = absent; combines with after and before", () => {
+    expect(p("deletedAfter=0")).toEqual({ ok: true, value: { limit: 50, deletedAfter: "0" } });
+    expect(p("deletedAfter=5")).toEqual({ ok: true, value: { limit: 50, deletedAfter: "5" } });
+    expect(p("deletedAfter=9223372036854775807").ok).toBe(true);
+    expect(p("deletedAfter=")).toEqual({ ok: true, value: { limit: 50 } });
+    expect(p("after=3&deletedAfter=0")).toEqual({
+      ok: true,
+      value: { limit: 50, after: "3", deletedAfter: "0" },
+    });
+    expect(p("before=3&deletedAfter=0").ok).toBe(true);
+  });
+  it("refuses bad values and duplicates with field deletedAfter", () => {
+    for (const s of [
+      "deletedAfter=-1",
+      "deletedAfter=01",
+      "deletedAfter=00",
+      "deletedAfter=1.5",
+      "deletedAfter=abc",
+      "deletedAfter=9223372036854775808",
+      "deletedAfter=1&deletedAfter=2",
+    ]) {
+      expect(p(s)).toEqual({ ok: false, field: "deletedAfter" });
+    }
+  });
+});

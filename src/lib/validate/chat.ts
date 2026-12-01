@@ -1,4 +1,5 @@
 import { CHAT_LIMITS } from "@/lib/chat/rate";
+import { isMessageId } from "./chat-query";
 
 export type ChatPostParse = { ok: true; raw: string } | { ok: false };
 export type ChatBodyResult =
@@ -12,6 +13,15 @@ export function parseChatPost(json: unknown): ChatPostParse {
   if (keys.length !== 1 || keys[0] !== "body") return { ok: false };
   const body = (json as { body: unknown }).body;
   return typeof body === "string" ? { ok: true, raw: body } : { ok: false };
+}
+
+/** Shape of POST /api/rooms/[id]/chat/read: a plain object with exactly the key `lastReadId` (a message id). */
+export function parseMarkRead(json: unknown): { ok: true; lastReadId: string } | { ok: false } {
+  if (typeof json !== "object" || json === null || Array.isArray(json)) return { ok: false };
+  const keys = Object.keys(json);
+  if (keys.length !== 1 || keys[0] !== "lastReadId") return { ok: false };
+  const v = (json as { lastReadId: unknown }).lastReadId;
+  return typeof v === "string" && isMessageId(v) ? { ok: true, lastReadId: v } : { ok: false };
 }
 
 // Control characters other than "\n", lone surrogates, line/paragraph separators, and format characters other than
