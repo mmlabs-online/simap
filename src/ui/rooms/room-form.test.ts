@@ -19,6 +19,7 @@ const room: RoomDto = {
   floor: "3",
   seatCount: 4,
   occupiedCount: 1,
+  disabled: false,
 };
 const msg = (r: { kind: string; message?: string }) => (r.kind === "invalid" ? r.message : null);
 

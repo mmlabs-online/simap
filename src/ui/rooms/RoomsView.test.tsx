@@ -16,6 +16,7 @@ const rooms: RoomDto[] = [
     floor: "3",
     seatCount: 4,
     occupiedCount: 1,
+    disabled: false,
   },
   {
     id: "2",
@@ -25,6 +26,7 @@ const rooms: RoomDto[] = [
     floor: null,
     seatCount: 0,
     occupiedCount: 0,
+    disabled: false,
   },
 ];
 const render = (p: Partial<RoomsViewProps> = {}) =>

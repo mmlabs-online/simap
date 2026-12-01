@@ -73,6 +73,7 @@ export const API_ERROR_CODES = [
   "identity_org_unavailable",
   "rate_limited",
   "not_checked_in_here",
+  "room_disabled",
   "too_many_messages",
   "invalid_message",
 ] as const;

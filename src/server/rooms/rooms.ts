@@ -1,6 +1,7 @@
 import "server-only";
 import { canDeleteDirectly } from "@/lib/rooms/delete-impact";
 import { nextSeatSeq, renameSeatCodes } from "@/lib/rooms/seat-code";
+import type { Tier } from "@/lib/auth/tier";
 import type { DeleteImpact, RoomDto } from "@/lib/rooms/types";
 import type { RoomCreateValue, RoomPatchValue } from "@/lib/validate/room";
 import { writeAudit } from "@/server/audit/write";
@@ -8,6 +9,7 @@ import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { endPresenceForRoom } from "@/server/presence/end";
 import { roomConflict } from "./pg-error";
+import { COUNTED_ROOM_SQL, visibleRoomSql } from "./visibility";
 
 type Query = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
 export type Db = TxPool & Query;
@@ -28,7 +30,7 @@ class Abort extends Error {
   }
 }
 
-async function inTx<T>(pool: Db, fn: (c: TxClient) => Promise<T>): Promise<Result<T>> {
+export async function inTx<T>(pool: Db, fn: (c: TxClient) => Promise<T>): Promise<Result<T>> {
   try {
     return { ok: true, value: await withTx(pool, fn) };
   } catch (err) {
@@ -46,6 +48,7 @@ type RoomRow = {
   floor: string | null;
   seat_count: number;
   occupied_count: number;
+  disabled: boolean;
 };
 
 const toDto = (r: RoomRow): RoomDto => ({
@@ -56,23 +59,30 @@ const toDto = (r: RoomRow): RoomDto => ({
   floor: r.floor,
   seatCount: r.seat_count,
   occupiedCount: r.occupied_count,
+  disabled: r.disabled,
 });
 
-const ROOM_SELECT = `select r.id, r.code, r.name, r.description, r.floor,
+const ROOM_SELECT = `select r.id, r.code, r.name, r.description, r.floor, r.disabled_at is not null as disabled,
     count(s.id)::int as seat_count, count(s.occupant_id)::int as occupied_count
   from rooms r left join seats s on s.org_id = r.org_id and s.room_id = r.id
   where r.org_id = $1`;
 
-export async function listRooms(db: Query, scope: OrgScope): Promise<RoomDto[]> {
+/** `view`: the caller's tier (a User never gets a disabled room), or "counted" for the Dashboard (enabled rooms only). */
+export async function listRooms(
+  db: Query,
+  scope: OrgScope,
+  view: Tier | "counted",
+): Promise<RoomDto[]> {
+  const filter = view === "counted" ? COUNTED_ROOM_SQL("r") : visibleRoomSql("r", view);
   const { rows } = await orgQuery<RoomRow>(
     db,
     scope,
-    `${ROOM_SELECT} group by r.id order by r.code limit 500`,
+    `${ROOM_SELECT} and ${filter} group by r.id order by r.code limit 500`,
   );
   return rows.map(toDto);
 }
 
-async function loadRoom(db: Query, scope: OrgScope, id: string): Promise<RoomDto> {
+export async function loadRoom(db: Query, scope: OrgScope, id: string): Promise<RoomDto> {
   const { rows } = await orgQuery<RoomRow>(
     db,
     scope,

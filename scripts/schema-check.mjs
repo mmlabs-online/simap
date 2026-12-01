@@ -1465,6 +1465,111 @@ try {
     }, false)) === null,
   );
 
+  // 17 room disable (SIM-087)
+  const room17 = (
+    await c.query(
+      `insert into rooms (org_id, code, name) values ($1, 'DIS17', 'Disable check') returning id`,
+      [A.org],
+    )
+  ).rows[0].id;
+  const seat17 = (
+    await c.query(
+      `insert into seats (org_id, room_id, seq, code) values ($1, $2, 1, 'DIS17-1') returning id`,
+      [A.org, room17],
+    )
+  ).rows[0].id;
+  const disable17 = q(
+    `update rooms set disabled_at = now(), disabled_by = 'sub' where org_id = $1 and id = $2`,
+    [A.org, room17],
+  );
+  check(
+    "17 disabled_at without disabled_by refused (23514 rooms_disabled_pair_check)",
+    refused(
+      await tx(
+        q(`update rooms set disabled_at = now() where org_id = $1 and id = $2`, [A.org, room17]),
+      ),
+      "23514",
+      "rooms_disabled_pair_check",
+    ),
+  );
+  check(
+    "17 disabled_by without disabled_at refused (23514 rooms_disabled_pair_check)",
+    refused(
+      await tx(
+        q(`update rooms set disabled_by = 'sub' where org_id = $1 and id = $2`, [A.org, room17]),
+      ),
+      "23514",
+      "rooms_disabled_pair_check",
+    ),
+  );
+  check("17 empty room can be disabled", (await tx(disable17, false)) === null);
+  check(
+    "17 occupant in a disabled room refused (23514 seats_occupant_room_enabled)",
+    refused(
+      await tx(async () => {
+        await disable17();
+        await c.query(`update seats set occupant_id = $3 where org_id = $1 and id = $2`, [
+          A.org,
+          seat17,
+          m1.id,
+        ]);
+      }),
+      "23514",
+      "seats_occupant_room_enabled",
+    ),
+  );
+  check(
+    "17 placed device in a disabled room refused (23514 devices_seat_room_enabled)",
+    refused(
+      await tx(async () => {
+        await disable17();
+        await newDevice("T-D17", m1.id, seat17, "secondary")();
+      }),
+      "23514",
+      "devices_seat_room_enabled",
+    ),
+  );
+  check(
+    "17 disabling an occupied room refused (23514 rooms_disabled_empty)",
+    refused(
+      await tx(async () => {
+        await c.query(`update seats set occupant_id = $3 where org_id = $1 and id = $2`, [
+          A.org,
+          seat17,
+          m1.id,
+        ]);
+        await disable17();
+      }),
+      "23514",
+      "rooms_disabled_empty",
+    ),
+  );
+  check(
+    "17 disabling a room with a placed device refused (23514 rooms_disabled_empty)",
+    refused(
+      await tx(async () => {
+        await newDevice("T-D17B", m1.id, seat17, "secondary")();
+        await disable17();
+      }),
+      "23514",
+      "rooms_disabled_empty",
+    ),
+  );
+  check(
+    "17 release and seat insert in a disabled room accepted",
+    (await tx(async () => {
+      await disable17();
+      await c.query(`update seats set occupant_id = null where org_id = $1 and id = $2`, [
+        A.org,
+        seat17,
+      ]);
+      await c.query(
+        `insert into seats (org_id, room_id, seq, code) values ($1, $2, 2, 'DIS17-2')`,
+        [A.org, room17],
+      );
+    }, false)) === null,
+  );
+
   // extras
   const reqIns = q(
     `insert into seat_requests (org_id, seat_id, subject_id, created_by_id) values ($1, $2, $3, $3)`,

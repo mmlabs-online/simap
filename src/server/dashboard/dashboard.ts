@@ -74,7 +74,7 @@ export function getDashboard(
       devicesPlaced: t.devices_placed,
       devicesInventory: t.devices_inventory,
     };
-    const rooms = await listRooms(c, scope);
+    const rooms = await listRooms(c, scope, "counted");
     let deactivatedHolders: DashboardDto["deactivatedHolders"] = null;
     if (opts.includeHolders) {
       const { rows } = await orgQuery<HolderRow>(c, scope, HOLDERS_SQL);

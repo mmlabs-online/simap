@@ -62,7 +62,7 @@ describe("org scoping (R6)", () => {
       if (sql.startsWith("select id, seq")) return [{ id: "s1", seq: 1 }];
       return [];
     });
-    await listRooms(t.db, scope);
+    await listRooms(t.db, scope, "admin");
     await createRoom(t.db, scope, ACTOR, {
       code: "C302",
       name: "n",

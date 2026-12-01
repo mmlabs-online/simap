@@ -61,8 +61,8 @@ describe("rooms (db)", () => {
       const rb = await createRoom(pool, b.scope, actor(), create("C302"));
       expect(ra.ok).toBe(true);
       expect(rb.ok).toBe(true);
-      const listA = await listRooms(pool, a.scope);
-      const listB = await listRooms(pool, b.scope);
+      const listA = await listRooms(pool, a.scope, "admin");
+      const listB = await listRooms(pool, b.scope, "admin");
       expect(listA).toHaveLength(1);
       expect(listB).toHaveLength(1);
       expect(listA[0]).toMatchObject({
@@ -82,7 +82,7 @@ describe("rooms (db)", () => {
       expect((await createRoom(pool, a.scope, actor(), create("C302"))).ok).toBe(true);
       const dup = await createRoom(pool, a.scope, actor(), create("C302"));
       expect(dup).toEqual({ ok: false, status: 409, code: "room_code_taken" });
-      expect(await listRooms(pool, a.scope)).toHaveLength(1);
+      expect(await listRooms(pool, a.scope, "admin")).toHaveLength(1);
       expect(await auditCount(a.orgId, "room.create")).toBe(1);
     });
 
@@ -96,7 +96,7 @@ describe("rooms (db)", () => {
       const id = other.ok ? other.value.id : "";
       const upd = await updateRoom(pool, a.scope, actor(), id, patch({ code: "c302" }));
       expect(upd).toEqual({ ok: false, status: 409, code: "room_code_taken" });
-      const rows = await listRooms(pool, a.scope);
+      const rows = await listRooms(pool, a.scope, "admin");
       expect(rows.map((r) => r.code)).toEqual(["C302", "D101"]);
     });
   });
