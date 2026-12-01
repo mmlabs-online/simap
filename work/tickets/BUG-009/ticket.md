@@ -3,12 +3,12 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Severity | S1 |
 | Priority | P0 |
 | Size | S |
 | Areas | ui, api |
-| Gate | none |
+| Gate | plan-approval |
 | Found in | v0.2.6 (production) |
 | Introduced in | v0.2.2 (SIM-079.1, 1022f512: assumed contract in `src/lib/report/contract.ts`); attachments path from SIM-079.3 |
 | Depends on | — |
@@ -91,6 +91,7 @@ The attachment call also mismatches: it must be `POST /auth/bug-reports/{id}/att
 - Test level: Vitest (body builder, URL builder, client with a fake fetch). Real-API check is Ming's after merge.
 
 ## Notes / answers from Ming
+2026-12-01 Plan approved (Ming, in session: "Duyệt plan"; P0). A1 confirmed: do not send `org_id` ("Không gửi (an toàn)").
 2026-12-01 Ming allowed reading `mmlabs-online/org-admin-api` to confirm the contract.
 
 ## Handoff
