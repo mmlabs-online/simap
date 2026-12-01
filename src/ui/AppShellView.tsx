@@ -65,12 +65,7 @@ export function AppShellView({
                      pb-[env(safe-area-inset-bottom)] bg-surface border-t md:border-t-0 md:border-r border-divider z-10"
         >
           <div className="hidden md:flex px-3 pb-2">
-            <img
-              src="/brand/simap-icon.svg"
-              alt={shellCopy.brand}
-              aria-hidden="true"
-              className="size-10 rounded-lg shadow-card"
-            />
+            <img src="/brand/simap-logo.svg" alt={shellCopy.brand} className="h-10 w-auto" />
           </div>
           <div className="flex md:flex-col gap-1 w-full overflow-x-auto md:overflow-visible">
             {navItems.map((item) => {
@@ -128,11 +123,11 @@ export function AppShellView({
             <img
               src="/brand/simap-logo.svg"
               alt={shellCopy.brand}
-              className="h-8 w-auto flex-none"
+              className={`h-8 w-auto flex-none${session ? " md:hidden" : ""}`}
             />
             {session && (
               <>
-                <span className="ml-2 min-w-0 max-w-[40vw] truncate text-label text-text-secondary">
+                <span className="max-md:ml-2 min-w-0 max-w-[40vw] truncate text-label text-text-secondary">
                   {session.orgName}
                 </span>
               </>

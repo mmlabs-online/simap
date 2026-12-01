@@ -397,8 +397,18 @@ describe("AppShellView slice 4: sidebar, controls, tokens", () => {
 
   it("header controls and skip link", () => {
     const html = render("user");
-    expect(html).toContain('<img src="/brand/simap-logo.svg" alt="simap"');
-    expect(html).toContain('<img src="/brand/simap-icon.svg" alt="simap" aria-hidden="true"');
+    // Full logo at the top of the sidebar (md+); the header logo shows only below md, where the sidebar is the bottom bar.
+    const nav = /<nav[\s\S]*<\/nav>/.exec(html)![0];
+    expect(nav).toContain('<img src="/brand/simap-logo.svg" alt="simap" class="h-10 w-auto"/>');
+    const header = /<header[\s\S]*<\/header>/.exec(html)![0];
+    expect(header).toContain(
+      '<img src="/brand/simap-logo.svg" alt="simap" class="h-8 w-auto flex-none md:hidden"/>',
+    );
+    expect(html).not.toContain("simap-icon.svg");
+    const out = render(null);
+    expect(out).toContain(
+      '<img src="/brand/simap-logo.svg" alt="simap" class="h-8 w-auto flex-none"/>',
+    );
     expect(/<header [^>]*>/.exec(html)![0]).toContain("md:px-6 bg-surface border-b border-divider");
     const skip = classesOf(html, /href="#main"/);
     for (const c of [
