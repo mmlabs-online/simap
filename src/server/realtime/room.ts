@@ -1,14 +1,14 @@
 import "server-only";
-import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import type { Tier } from "@/lib/auth/tier";
+import type { OrgScope } from "@/server/http/org-scope";
+import { findVisibleRoom } from "@/server/rooms/visibility";
 
-/** True when the room exists in the caller's org (R6); another org's room looks like a missing one. */
+/** True when the caller's tier may see the room (R6): another org's room, and a disabled room for a User, look missing. */
 export async function roomInOrg(
-  db: { query(text: string, values: unknown[]): Promise<{ rows: unknown[] }> },
+  db: { query(text: string, values: unknown[]): Promise<{ rows: any[] }> },
   scope: OrgScope,
+  tier: Tier,
   roomId: string,
 ): Promise<boolean> {
-  const { rows } = await orgQuery(db, scope, "select 1 from rooms where org_id = $1 and id = $2", [
-    roomId,
-  ]);
-  return rows.length > 0;
+  return (await findVisibleRoom(db, scope, tier, roomId)) !== null;
 }

@@ -195,9 +195,9 @@ describe("presence (db): reads and the work day", () => {
     const before = new Date("2026-11-26T16:59:59.000Z");
     const after = new Date("2026-11-26T17:00:01.000Z");
     await checkIn(pool, w.scope, w.xSub, w.r1, before);
-    const inside = await listRoomPresence(pool, w.scope, w.r1, before);
+    const inside = await listRoomPresence(pool, w.scope, "user", w.r1, before);
     expect(inside).toMatchObject({ ok: true, value: { members: [{ memberId: w.x }] } });
-    const gone = await listRoomPresence(pool, w.scope, w.r1, after);
+    const gone = await listRoomPresence(pool, w.scope, "user", w.r1, after);
     expect(gone).toMatchObject({ ok: true, value: { workDate: "2026-11-27", members: [] } });
     expect((await getMyPresence(pool, w.scope, w.xSub, after)).presence).toBeNull();
     expect(await checkIn(pool, w.scope, w.xSub, w.r1, after)).toMatchObject({ ok: true });
@@ -212,13 +212,13 @@ describe("presence (db): reads and the work day", () => {
       ok: false,
       status: 404,
     });
-    expect(await listRoomPresence(pool, b.scope, w.r1, NOW)).toMatchObject({
+    expect(await listRoomPresence(pool, b.scope, "user", w.r1, NOW)).toMatchObject({
       ok: false,
       status: 404,
     });
     await checkIn(pool, w.scope, w.xSub, w.r1, NOW);
     await checkIn(pool, w.scope, w.ySub, w.r1, new Date(NOW.getTime() + 1000));
-    const r = await listRoomPresence(pool, w.scope, w.r1, NOW);
+    const r = await listRoomPresence(pool, w.scope, "user", w.r1, NOW);
     expect(r.ok && r.value.members.map((m) => m.memberId)).toEqual([w.x, w.y]);
   });
 
@@ -250,7 +250,7 @@ describe("presence (db): reads and the work day", () => {
     const w = await world();
     await checkIn(pool, w.scope, w.xSub, w.r1, NOW);
     await pool.query("update seats set occupant_id = $2 where id = $1", [w.s99, w.y]);
-    const r = await listRoomPresence(pool, w.scope, w.r1, NOW);
+    const r = await listRoomPresence(pool, w.scope, "user", w.r1, NOW);
     expect(r).toMatchObject({ ok: true, value: { members: [] } });
     expect(await checkIn(pool, w.scope, w.xSub, w.r1, NOW)).toMatchObject({
       ok: true,
@@ -442,7 +442,7 @@ describe("presence (db): provider check-in", () => {
   it("provider: room presence lists the member with source provider", async () => {
     const w = await world();
     await apply(w, { kind: "sub", value: w.xSub }, "R1");
-    const r = await listRoomPresence(pool, w.scope, w.r1, NOW);
+    const r = await listRoomPresence(pool, w.scope, "user", w.r1, NOW);
     expect(r).toMatchObject({
       ok: true,
       value: { members: [{ memberId: w.x, source: "provider" }] },

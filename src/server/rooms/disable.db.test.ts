@@ -15,12 +15,19 @@ import {
 } from "@/test/db/fixtures";
 import { disableRoom, enableRoom, getDisableImpact } from "./disable";
 import { deleteRoom, listRooms, updateRoom } from "./rooms";
-import { postMessage } from "@/server/chat/chat";
+import { listMessages, markRead, postMessage, deleteMessage } from "@/server/chat/chat";
+import { getDashboard } from "@/server/dashboard/dashboard";
+import { exportRows } from "@/server/export/export";
+import { getRoomLayout } from "@/server/layout/layout";
+import { listRoomPresence } from "@/server/presence/read";
+import { roomInOrg } from "@/server/realtime/room";
+import { search } from "@/server/search/search";
+import { parseSearchQuery } from "@/lib/validate/search-query";
 import { placeDevice } from "@/server/devices/devices";
 import { deactivateMember } from "@/server/members/manage";
 import { applyProviderCheckIn, checkIn } from "@/server/presence/presence";
 import { approveRequest, createRequest } from "@/server/requests/requests";
-import { addSeats, setOccupant } from "@/server/seats/seats";
+import { addSeats, getSeat, listRoomSeats, setOccupant } from "@/server/seats/seats";
 
 let pool: pg.Pool;
 
@@ -484,5 +491,81 @@ describe("write guards and races (db)", () => {
       expect(d.ok).toBe(true);
       expect(m.ok).toBe(true);
     }
+  });
+});
+
+describe("read paths of a disabled room (db)", () => {
+  const NOT_FOUND = { ok: false, status: 404, code: "not_found" };
+  const filter = () => {
+    const r = parseSearchQuery(new URLSearchParams("q=D01&kind=seat"));
+    if (!r.ok) throw new Error("bad query");
+    return r.value;
+  };
+
+  async function world() {
+    const f = await occupiedRoom();
+    const msg = Number(
+      (await pool.query("select id from chat_message where room_id = $1", [f.roomId])).rows[0].id,
+    );
+    await disableRoom(pool, f.scope, randomUUID(), f.roomId);
+    return { ...f, msg };
+  }
+
+  it("User: 404 or absent on every read; Manager and Admin still find the room", async () => {
+    const w = await world();
+    const sub = await subOf(w.m1);
+    for (const tier of ["user", "manager", "admin"] as const) {
+      const hidden = tier === "user";
+      const seats = await listRoomSeats(pool, w.scope, sub, tier, w.roomId);
+      const seat = await getSeat(pool, w.scope, sub, tier, w.seat1);
+      const presence = await listRoomPresence(pool, w.scope, tier, w.roomId);
+      const layout = await getRoomLayout(pool, w.scope, sub, w.roomId, tier);
+      const chat = await listMessages(pool, w.scope, sub, "member", tier, w.roomId, { limit: 50 });
+      const read = await markRead(pool, w.scope, sub, "member", tier, w.roomId, "1");
+      const del = await deleteMessage(pool, w.scope, sub, "member", tier, w.roomId, String(w.msg));
+      const events = await roomInOrg(pool, w.scope, tier, w.roomId);
+      const hits = await search(pool, w.scope, filter(), { sub, tier });
+      const found = hits.seats?.items.length ?? 0;
+      if (hidden) {
+        expect(seats).toMatchObject(NOT_FOUND);
+        expect(seat).toMatchObject(NOT_FOUND);
+        expect(presence).toMatchObject(NOT_FOUND);
+        expect(layout).toMatchObject({ ok: false });
+        expect(chat).toMatchObject(NOT_FOUND);
+        expect(read).toMatchObject(NOT_FOUND);
+        expect(del).toMatchObject(NOT_FOUND);
+        expect(events).toBe(false);
+        expect(found).toBe(0);
+      } else {
+        expect(seats.ok).toBe(true);
+        expect(seat.ok).toBe(true);
+        expect(presence.ok).toBe(true);
+        expect(layout.ok).toBe(true);
+        expect(chat.ok).toBe(true);
+        expect(events).toBe(true);
+        expect(found).toBe(2);
+      }
+    }
+  });
+
+  it("Dashboard totals and rooms, and the seats export, leave the room out for every tier", async () => {
+    const f = await occupiedRoom();
+    const other = await addRoom(pool, f.orgId, "D02", { seatCounter: 1 });
+    await addSeat(pool, f.orgId, other, "D02", 1);
+    await disableRoom(pool, f.scope, randomUUID(), f.roomId);
+    const dash = await getDashboard(pool, f.scope, { includeHolders: false });
+    expect(dash.totals).toMatchObject({ rooms: 1, seats: 1, occupied: 0 });
+    expect(dash.rooms.map((r) => r.code)).toEqual(["D02"]);
+    const csv = await exportRows(pool, f.scope, "seats");
+    expect(csv.rows.map((r) => r[0])).toEqual(["D02"]);
+  });
+
+  it("enable: a User sees the room again, with empty seats", async () => {
+    const w = await world();
+    const sub = await subOf(w.m1);
+    await enableRoom(pool, w.scope, randomUUID(), w.roomId);
+    const seats = await listRoomSeats(pool, w.scope, sub, "user", w.roomId);
+    expect(seats.ok && seats.value.items.every((s) => s.occupant === null)).toBe(true);
+    expect(await listRooms(pool, w.scope, "user")).toHaveLength(1);
   });
 });

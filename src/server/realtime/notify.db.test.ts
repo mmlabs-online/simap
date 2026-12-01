@@ -248,7 +248,9 @@ describe("notify (db): chat", () => {
         status: 422,
         code: "not_checked_in_here",
       });
-      expect(await markRead(pool, w.scope, w.xSub, "member", w.r1, id, at(5000))).toMatchObject({
+      expect(
+        await markRead(pool, w.scope, w.xSub, "member", "user", w.r1, id, at(5000)),
+      ).toMatchObject({
         ok: true,
       });
     });

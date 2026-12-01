@@ -9,6 +9,7 @@ import { writeAudit } from "@/server/audit/write";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { notifyRoom } from "@/server/realtime/notify";
+import { visibleRoomSql } from "@/server/rooms/visibility";
 import { activeWhere, PRESENCE_FROM } from "@/server/presence/sql";
 import { MESSAGE_COLUMNS, MESSAGE_FROM, windowWhere } from "./sql";
 
@@ -177,6 +178,7 @@ export async function listMessages(
   scope: OrgScope,
   sub: string,
   access: "member" | "super_admin",
+  tier: Tier,
   roomId: string,
   q: ChatListQuery,
   now: Date = new Date(),
@@ -184,7 +186,7 @@ export async function listMessages(
   const { rows: room } = await orgQuery(
     db,
     scope,
-    "select id from rooms where org_id = $1 and id = $2",
+    `select id from rooms where org_id = $1 and id = $2 and ${visibleRoomSql("rooms", tier)}`,
     [roomId],
   );
   if (!room[0]) return refusal(404, "not_found");
@@ -308,7 +310,7 @@ export function deleteMessage(
     const { rows: room } = await orgQuery(
       c,
       scope,
-      "select id from rooms where org_id = $1 and id = $2 for share",
+      `select id from rooms where org_id = $1 and id = $2 and ${visibleRoomSql("rooms", tier)} for share`,
       [roomId],
     );
     if (!room[0]) throw new Abort(refusal(404, "not_found"));
@@ -358,6 +360,7 @@ export function markRead(
   scope: OrgScope,
   sub: string,
   access: "member" | "super_admin",
+  tier: Tier,
   roomId: string,
   lastReadId: string,
   now: Date = new Date(),
@@ -373,7 +376,7 @@ export function markRead(
     const { rows: room } = await orgQuery(
       c,
       scope,
-      "select id from rooms where org_id = $1 and id = $2 for share",
+      `select id from rooms where org_id = $1 and id = $2 and ${visibleRoomSql("rooms", tier)} for share`,
       [roomId],
     );
     if (!room[0]) throw new Abort(refusal(404, "not_found"));

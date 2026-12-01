@@ -17,6 +17,7 @@ import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { endPresenceForSeat } from "@/server/presence/end";
 import { allocateSeatSeq } from "@/server/rooms/rooms";
+import { visibleRoomSql } from "@/server/rooms/visibility";
 import { roomDisabled, seatConflict } from "./pg-error";
 
 type Query = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
@@ -192,7 +193,7 @@ export async function getSeat(
     scope,
     sub,
     deviceVisibility(tier),
-    "s.id = $3",
+    `s.id = $3 and ${visibleRoomSql("r", tier)}`,
     [id],
     SEAT_LIMITS.detailDevices,
     1,
@@ -210,7 +211,7 @@ export async function listRoomSeats(
   const { rows } = await orgQuery<{ id: string; code: string; name: string }>(
     db,
     scope,
-    "select id, code, name from rooms where org_id = $1 and id = $2",
+    `select id, code, name from rooms where org_id = $1 and id = $2 and ${visibleRoomSql("rooms", tier)}`,
     [roomId],
   );
   if (!rows[0]) return notFound;

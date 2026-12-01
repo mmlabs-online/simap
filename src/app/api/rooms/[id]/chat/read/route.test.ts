@@ -72,7 +72,7 @@ describe("POST /api/rooms/[id]/chat/read", () => {
     expect(await r.json()).toEqual({ lastReadId: "5", unread: 2 });
     const a = markRead.mock.calls[0]!;
     expect(a[1]).toEqual(expect.objectContaining({ orgId: "o1" }));
-    expect(a.slice(2, 6)).toEqual(["s1", "member", ID, "5"]);
+    expect(a.slice(2, 7)).toEqual(["s1", "member", "user", ID, "5"]);
   });
   it("404 passes through", async () => {
     markRead.mockResolvedValue({ ok: false, status: 404, code: "not_found" });
