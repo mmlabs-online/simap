@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | REVIEW |
+| State | DONE |
 | Severity | S3 |
 | Priority | P2 |
 | Size | XS |
@@ -15,8 +15,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-01 |
-| Claimed by | claude@2026-12-01T09:43Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/200 |
 
 ## Report
 Ming, 2026-12-01: "fix 2 thành scroll ở đây, thanh ở trên k nên có scroll" (there are two scrollbars here; the top
@@ -69,3 +69,9 @@ vertical overflow gets a scrollbar. Every underline `TabBar` (5 users) is affect
 2026-12-01 Ming asked to fix it now ("fix"), together with BUG-007 on the same branch / PR.
 
 ## Handoff
+
+### 2026-12-01 — claude — DONE
+- Agent calls: 3, tokens ~80k total (planner×1 sonnet 22k, implementer×1 34k, reviewer×1 sonnet 23k)
+- Done: recorded with confirmed root cause; plan READY (P2, no gate); implementer used the plan's fallback (`overflow-y-hidden` on the underline tablist; the inset-shadow design tripped the token guard); regression test failed before, passes after (reviewer re-verified); Chromium check: no vertical scrollbar, horizontal scroll and underline pixels unchanged. Shares fix PR #200 with BUG-007.
+- In progress / next: Ming checks the check-in Chat / Online tab row on desktop, then merges.
+- Gotchas: none.
