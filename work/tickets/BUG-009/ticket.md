@@ -15,8 +15,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-01 |
-| Claimed by | claude@2026-12-01T10:00Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/203 |
 
 ## Report
 Ming, 2026-12-01: "bug khi send report" — `POST https://api.mmlabs.online/api/v1/auth/bug-reports` answers
@@ -95,3 +95,9 @@ The attachment call also mismatches: it must be `POST /auth/bug-reports/{id}/att
 2026-12-01 Ming allowed reading `mmlabs-online/org-admin-api` to confirm the contract.
 
 ## Handoff
+
+### 2026-12-01 — claude — DONE
+- Agent calls: 4, tokens ~209k total (planner×1 sonnet 59k, implementer×1 54k, reviewer×1 58k, security-ai-generated-code-auditor×1 37k)
+- Done: root cause confirmed from org-admin-api (Ming allowed the read); Ming approved the plan in session (P0, no org_id); regression test failed before, passes after (reviewer re-ran it on main's code); review PASS; security review no blockers. PR https://github.com/mmlabs-online/simap/pull/203.
+- In progress / next: Ming sends real reports (tech on / off / with an image) in production after merge, then merges follow-ups as tickets.
+- Gotchas: upload error mapping still guessed (errors.ts:60-75); org_id deferred until org mode is confirmed.
