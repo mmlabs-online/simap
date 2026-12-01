@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { networkReportError, reportErrorFrom } from "./errors";
+import { networkReportError, reportErrorFrom, uploadErrorFrom } from "./errors";
 
 const body = (code: string) => ({ error: { code } });
 
@@ -28,5 +28,21 @@ describe("reportErrorFrom", () => {
   it("never returns server-provided message text", () => {
     const out = reportErrorFrom(403, null, { error: { code: "x", message: "secret text" } });
     expect(JSON.stringify(out)).not.toContain("secret");
+  });
+});
+
+describe("uploadErrorFrom", () => {
+  it("maps each status", () => {
+    const h = (v: string) => new Headers({ "Retry-After": v });
+    expect(uploadErrorFrom(401, null)).toEqual({ kind: "session" });
+    expect(uploadErrorFrom(403, null)).toEqual({ kind: "forbidden" });
+    for (const s of [404, 409, 410])
+      expect(uploadErrorFrom(s, null)).toEqual({ kind: "window_closed" });
+    expect(uploadErrorFrom(413, null)).toEqual({ kind: "too_large" });
+    expect(uploadErrorFrom(415, null)).toEqual({ kind: "unsupported" });
+    expect(uploadErrorFrom(422, null)).toEqual({ kind: "invalid" });
+    expect(uploadErrorFrom(429, h("30"))).toEqual({ kind: "rate_limited", retryAfterSeconds: 30 });
+    expect(uploadErrorFrom(429, null)).toEqual({ kind: "rate_limited" });
+    expect(uploadErrorFrom(500, null)).toEqual({ kind: "unknown" });
   });
 });

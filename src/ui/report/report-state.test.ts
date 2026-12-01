@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { buildTechDetails } from "@/lib/report/tech-details";
 import type { ReportBody } from "@/lib/report/contract";
 import type { ReportErrorKind } from "@/lib/report/errors";
-import { INITIAL_FORM, submitReport, type ReportForm } from "./report-state";
-import type { CreateResult } from "./reportClient";
+import { INITIAL_FORM, retryImages, submitReport, type ReportForm } from "./report-state";
+import type { CreateResult, UploadResult } from "./reportClient";
 
 const tech = buildTechDetails({
   pathname: "/rooms",
@@ -69,5 +69,84 @@ describe("submitReport", () => {
     const on = run(form, { ok: true, created: { id: null, reference: null } });
     await on.promise;
     expect(on.bodies[0].context?.page_path).toBe("/rooms");
+  });
+  describe("images", () => {
+    const images = [0, 1].map((i) => ({
+      key: `k${i}`,
+      file: new File(["x"], `f${i}.png`, { type: "image/png" }),
+    }));
+    const created = { ok: true, created: { id: "r1", reference: "BR-1" } } as const;
+    const setup = (uploadResults: Record<string, UploadResult> = {}) => {
+      const creates: ReportBody[] = [];
+      const uploads: string[] = [];
+      const create = async (b: ReportBody) => {
+        creates.push(b);
+        return created;
+      };
+      const upload = async (id: string, f: File): Promise<UploadResult> => {
+        uploads.push(`${id}:${f.name}`);
+        return uploadResults[f.name] ?? { ok: true };
+      };
+      return { creates, uploads, create, upload };
+    };
+
+    it("images are uploaded after create; all ok → sent", async () => {
+      const t = setup();
+      const out = await submitReport({
+        form,
+        tech,
+        accountId: null,
+        images,
+        create: t.create,
+        upload: t.upload,
+      });
+      expect(out).toEqual({ name: "sent", reference: "BR-1" });
+      expect(t.creates).toHaveLength(1);
+      expect(t.uploads).toEqual(["r1:f0.png", "r1:f1.png"]);
+    });
+    it("a failed image gives partial with the report id; retry uploads only it and never creates", async () => {
+      const t = setup({ "f1.png": { ok: false, error: { kind: "unknown" } } });
+      const out = await submitReport({
+        form,
+        tech,
+        accountId: null,
+        images,
+        create: t.create,
+        upload: t.upload,
+      });
+      expect(out).toMatchObject({ name: "partial", reportId: "r1", reference: "BR-1" });
+      if (out.name !== "partial") throw new Error("expected partial");
+      const retry = setup();
+      const next = await retryImages(out, retry.upload);
+      expect(next).toEqual({ name: "sent", reference: "BR-1" });
+      expect(retry.uploads).toEqual(["r1:f1.png"]);
+      expect(retry.creates).toHaveLength(0);
+    });
+    it("create failure uploads nothing and keeps files", async () => {
+      const t = setup();
+      const out = await submitReport({
+        form,
+        tech,
+        accountId: null,
+        images,
+        create: async () => ({ ok: false, error: { kind: "network" } }),
+        upload: t.upload,
+      });
+      expect(out).toEqual({ name: "editing", error: { kind: "network" } });
+      expect(t.uploads).toHaveLength(0);
+    });
+    it("created without an id: partial with no report id, nothing uploaded", async () => {
+      const t = setup();
+      const out = await submitReport({
+        form,
+        tech,
+        accountId: null,
+        images,
+        create: async () => ({ ok: true, created: { id: null, reference: null } }),
+        upload: t.upload,
+      });
+      expect(out).toMatchObject({ name: "partial", reportId: null });
+      expect(t.uploads).toHaveLength(0);
+    });
   });
 });

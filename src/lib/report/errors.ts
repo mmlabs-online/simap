@@ -43,3 +43,35 @@ export function reportErrorFrom(
 }
 
 export const networkReportError = (): ReportError => ({ kind: "network" });
+
+export type UploadErrorKind =
+  | "session"
+  | "forbidden"
+  | "window_closed"
+  | "too_large"
+  | "unsupported"
+  | "invalid"
+  | "rate_limited"
+  | "network"
+  | "unknown";
+
+export type UploadError = { kind: UploadErrorKind; retryAfterSeconds?: number };
+
+/** Upload status mapping (SIM-079.3 A2: 404/409/410 are assumed to mean a closed window). Never returns server text. */
+export function uploadErrorFrom(status: number, headers: Headers | null): UploadError {
+  if (status === 401) return { kind: "session" };
+  if (status === 403) return { kind: "forbidden" };
+  if (status === 404 || status === 409 || status === 410) return { kind: "window_closed" };
+  if (status === 413) return { kind: "too_large" };
+  if (status === 415) return { kind: "unsupported" };
+  if (status === 422) return { kind: "invalid" };
+  if (status === 429) {
+    const wait = retryAfter(headers);
+    return wait === undefined
+      ? { kind: "rate_limited" }
+      : { kind: "rate_limited", retryAfterSeconds: wait };
+  }
+  return { kind: "unknown" };
+}
+
+export const networkUploadError = (): UploadError => ({ kind: "network" });
