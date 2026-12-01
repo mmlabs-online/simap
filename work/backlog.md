@@ -168,7 +168,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-077 | Drag with the mouse to pan the room maps | MERGED | P2 | S | ui, ux | SIM-076 | none | 1 | 2026-11-30 |
 | SIM-078 | Zoom the room maps in 0.1 steps instead of fixed 1x–4x levels | MERGED | P2 | M | ui, ux, architecture | SIM-077 | none | 0 | 2026-11-30 |
 | SIM-080 | Check-in map opens at per-map fit-to-screen zoom (D91) | MERGED | P2 | M | ui, ux | SIM-078 | none | 0 | 2026-12-01 |
-| SIM-081 | Room chat DB and API: migration, post and list (rate limit, retention) | REVIEW | P2 | L | db, api, security | — | plan-approval | 0 | 2026-12-01 |
+| SIM-081 | Room chat DB and API: migration, post and list (rate limit, retention) | DONE | P2 | L | db, api, security | — | plan-approval | 0 | 2026-12-01 |
 | SIM-081.2 | Room chat API: delete, deletion reporting, mark read, unread count | BACKLOG | P2 | M | api, security | SIM-081 | none | 0 | 2026-12-01 |
 | SIM-082 | Room chat panel on the check-in view | BACKLOG | P2 | M | ui, ux | SIM-081.2 | none | 0 | 2026-12-01 |
 | SIM-083 | Chat speech bubbles on the room map | BACKLOG | P3 | S | ui, ux | SIM-082 | none | 0 | 2026-12-01 |
