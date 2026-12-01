@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | L |
 | Areas | architecture, api, db, ui, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-01 |
-| Claimed by | claude@2026-12-01T07:26Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -78,4 +78,12 @@ stays as is (Next.js route handlers, `pg`, no new dependency or service); R1, R6
 ## Notes / answers from Ming
 - 2026-12-01: one big ticket for all three items, open the PR only when everything is done.
 
+Waiting for Ming: plan approval (High tier) — M-105.
+
 ## Handoff
+
+### 2026-12-01 — claude — BLOCKED
+- Agent calls: 3, tokens ~207k total (software-architect×1 default 70k, api-platform-engineer×1 default 31k, planner×1 default ~106k est.; in/out split not reported)
+- Done: consult (architecture, api) saved; plan.md READY, one ticket / one PR as Ming asked. 15 defaults A1–A15 (6 marked [AC] change or clarify acceptance criteria). Commit order (a) notify → (b) exp in verify/with-auth (High) → (c) realtime server + route → (d) client → (e) D93 + spec.
+- In progress / next: Ming approves the plan and A1–A15 (M-105), then `/run SIM-084` resumes at IMPLEMENT.
+- Gotchas: second High path `src/server/identity/verify.ts` (A10); end of day is not a DB write, so a midnight boundary signal replaces it (A1); provider check-ins in a quiet room show at the 3-min safety net at worst (A2).
