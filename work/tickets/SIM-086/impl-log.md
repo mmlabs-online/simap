@@ -36,3 +36,34 @@
 ### Scope self-check
 - Could the diff be smaller? No.
 - Diff size: see git diff --stat
+
+## Attempt 2 (REWORK) — 2026-12-01
+
+### Files touched
+- src/lib/sidebar.ts: new `applySidebarChoice(root, getStorage, next)`; sets `data-nav`, then reads the storage getter and writes inside one try/catch (Issue 1).
+- src/ui/SidebarToggle.tsx: `toggle` calls `applySidebarChoice(document.documentElement, () => localStorage, next)` then `setState(next)`, so blocked storage no longer stops the state update (Issue 1).
+- src/lib/sidebar.test.ts: 3 cases for `applySidebarChoice` (sets and stores; throwing getter; throwing `setItem`).
+- src/app/globals.css: `@custom-variant short (@media (max-height: 720px))`. An arbitrary `[@media(max-height:720px)]` variant is refused by the token test (no px in brackets), so a named variant is used (Issue 2).
+- src/ui/AppShellView.tsx: nav gets `md:rail:short:overflow-y-auto` after `md:rail:overflow-visible` (Issue 2).
+
+### Tests added
+- sidebar.test.ts › applySidebarChoice (3 cases).
+
+### Checks
+- format:check: pass; typecheck: pass; check:layers: pass (1162 files, no violations)
+- test: 451 files passed / 1 skipped; 4471 tests passed / 7 skipped
+- build: pass; compiled CSS has `@media (max-height:720px){html[data-nav=collapsed] .md\:rail\:short\:overflow-y-auto{...}}` and the `html:not([data-nav])` form, placed after `rail:overflow-visible`, so it wins.
+
+### Notes
+- Trade-off (Issue 2): on viewports 720 px or lower the rail nav scrolls, so tooltips can be clipped there; the accessible names stay.
+- Nit on reduced motion: no width transition was added, so nothing is needed.
+- Not done (nit): the hydration icon flip.
+
+### Out-of-plan files
+- None new.
+
+### Follow-ups
+- ThemeToggle.tsx has the same unguarded `localStorage` pattern (pre-existing, from review).
+
+### Scope self-check
+- Only the two review issues were fixed.

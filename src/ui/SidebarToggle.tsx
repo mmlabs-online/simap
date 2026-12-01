@@ -5,7 +5,7 @@ import {
   parseSidebar,
   resolveSidebar,
   SIDEBAR_EXPAND_MIN_WIDTH,
-  writeStoredSidebar,
+  applySidebarChoice,
   type Sidebar,
 } from "@/lib/sidebar";
 import { IconButton } from "./Button";
@@ -33,8 +33,7 @@ export function SidebarToggle() {
   const expanded = state !== "collapsed";
   const toggle = () => {
     const next: Sidebar = expanded ? "collapsed" : "expanded";
-    document.documentElement.dataset.nav = next;
-    writeStoredSidebar(localStorage, next);
+    applySidebarChoice(document.documentElement, () => localStorage, next);
     setState(next);
   };
 

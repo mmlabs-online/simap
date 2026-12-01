@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  applySidebarChoice,
   SIDEBAR_INIT_SCRIPT,
   SIDEBAR_STORAGE_KEY,
   defaultCollapsed,
@@ -78,5 +79,35 @@ describe("SIDEBAR_INIT_SCRIPT", () => {
     expect(run(null)).toBeUndefined();
     expect(run("nope")).toBeUndefined();
     expect(run("throw")).toBeUndefined();
+  });
+});
+
+describe("applySidebarChoice", () => {
+  it("sets data-nav and stores the choice", () => {
+    const root = { dataset: {} as Record<string, string | undefined> };
+    const set: [string, string][] = [];
+    applySidebarChoice(root, () => ({ setItem: (k, v) => void set.push([k, v]) }), "collapsed");
+    expect(root.dataset.nav).toBe("collapsed");
+    expect(set).toEqual([[SIDEBAR_STORAGE_KEY, "collapsed"]]);
+  });
+
+  it("does not throw and still sets data-nav when the storage getter throws", () => {
+    const root = { dataset: {} as Record<string, string | undefined> };
+    const getStorage = () => {
+      throw new Error("SecurityError");
+    };
+    expect(() => applySidebarChoice(root, getStorage, "expanded")).not.toThrow();
+    expect(root.dataset.nav).toBe("expanded");
+  });
+
+  it("does not throw and still sets data-nav when setItem throws", () => {
+    const root = { dataset: {} as Record<string, string | undefined> };
+    const storage = {
+      setItem: () => {
+        throw new Error("QuotaExceeded");
+      },
+    };
+    expect(() => applySidebarChoice(root, () => storage, "collapsed")).not.toThrow();
+    expect(root.dataset.nav).toBe("collapsed");
   });
 });

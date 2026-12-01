@@ -62,7 +62,7 @@ export function AppShellView({
       {session && (
         <nav
           aria-label={shellCopy.navLabel}
-          className="flex-none flex md:flex-col md:w-sidebar md:rail:w-sidebar-rail md:gap-2 md:px-3 md:rail:px-2 md:pt-4 md:pb-4 md:overflow-y-auto md:rail:overflow-visible
+          className="flex-none flex md:flex-col md:w-sidebar md:rail:w-sidebar-rail md:gap-2 md:px-3 md:rail:px-2 md:pt-4 md:pb-4 md:overflow-y-auto md:rail:overflow-visible md:rail:short:overflow-y-auto
                      pb-[env(safe-area-inset-bottom)] bg-surface border-t md:border-t-0 md:border-r border-divider z-10"
         >
           <div className="hidden md:flex items-center justify-between gap-2 px-3 pb-2 md:rail:justify-center md:rail:px-0">

@@ -31,6 +31,9 @@
   }
 }
 
+/* Short desktop viewport (SIM-086): the rail nav scrolls again, as the expanded sidebar does. Use as `short:...`. */
+@custom-variant short (@media (max-height: 720px));
+
 /* Utilities that tokens.css @theme does not give: the pixel art outline (border-px-outline in
    checkin/RoomThumb.tsx) and the layout sizes max-w-content, max-w-library, min-h-control, w-sidebar. */
 @theme inline {

@@ -36,6 +36,20 @@ export function writeStoredSidebar(storage: WriteStorage, value: Sidebar): void 
   }
 }
 
+/** Applies a toggle click: sets `data-nav`, then stores it. Reading the `localStorage` global can throw too, so it is fetched inside the try. */
+export function applySidebarChoice(
+  root: { dataset: Record<string, string | undefined> },
+  getStorage: () => WriteStorage,
+  next: Sidebar,
+): void {
+  root.dataset.nav = next;
+  try {
+    writeStoredSidebar(getStorage(), next);
+  } catch {
+    // Blocked storage: the choice lasts for this page only.
+  }
+}
+
 /** Inline script run in <head> before paint: sets `data-nav` from a stored choice; with none it sets nothing (CSS default). */
 export const SIDEBAR_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem(${JSON.stringify(
   SIDEBAR_STORAGE_KEY,
