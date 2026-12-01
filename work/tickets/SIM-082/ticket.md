@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-01 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/191 |
 
 ## Goal
 Members read and post in the shown room's chat from the check-in view, with history and an unread count.
