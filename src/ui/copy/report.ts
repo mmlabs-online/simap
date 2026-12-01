@@ -5,6 +5,12 @@ import type { ImageRefusal } from "@/lib/report/images";
 /** English strings for the "Report a problem" flow (SYS-05, D36). */
 export const reportCopy = {
   open: "Report a problem",
+  reportThis: "Report this problem",
+  routeError: {
+    title: "Something went wrong",
+    message: "This page could not be shown. Try again; if it keeps happening, report it.",
+    retry: "Try again",
+  },
   title: "Report a problem",
   subtitle: "Tell us what went wrong. The report goes to the mmlabs team.",
   fields: {
