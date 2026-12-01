@@ -25,6 +25,7 @@ export function useChatPanel(
   roomId: string | null,
   chatOpen: boolean,
   tier: Tier | null,
+  live: boolean,
 ) {
   const api = useMemo(() => createChatApi(apiFetch), [apiFetch]);
   const chat = useRoomChat(api, roomId);
@@ -56,7 +57,7 @@ export function useChatPanel(
     }),
     [loadMe, chat.refresh],
   );
-  const poll = useChatPoll(roomId, refresher, chatOpen);
+  const poll = useChatPoll(roomId, refresher, chatOpen, live);
 
   const [visible, setVisible] = useState(true);
   useEffect(() => {

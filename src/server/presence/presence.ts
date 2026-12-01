@@ -11,6 +11,7 @@ import type { ProviderCheckInInput } from "@/lib/validate/provider-checkin";
 import { writeAudit } from "@/server/audit/write";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { notifyRoom } from "@/server/realtime/notify";
 import { ACTIVE_COLUMNS, activeWhere, CHECKED_IN_AT, PRESENCE_FROM } from "./sql";
 
 type Query = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
@@ -212,6 +213,7 @@ export function checkIn(
       entityId: id,
       meta: { room: room[0].code, seat: seat!.code, reopened: decision === "reopen" },
     });
+    await notifyRoom(c, scope, roomId, "presence");
     return toDto((await loadActive(c, scope, memberId, today))!);
   });
 }
@@ -291,6 +293,7 @@ export async function applyProviderCheckIn(
       entityId: id,
       meta: { room: room[0].code, seat: seat!.code, reopened: false, source: "provider", provider },
     });
+    await notifyRoom(c, scope, room[0].id, "presence");
     return "applied";
   });
   if (!r.ok) throw new Error("applyProviderCheckIn: unexpected refusal");
@@ -317,10 +320,14 @@ export function checkOut(
       [memberId, now.toISOString(), today],
     );
     if (rows[0]) {
-      const { rows: codes } = await orgQuery<{ seat_code: string; room_code: string }>(
+      const { rows: codes } = await orgQuery<{
+        seat_code: string;
+        room_code: string;
+        room_id: string;
+      }>(
         c,
         scope,
-        `select s.code as seat_code, r.code as room_code from seats s
+        `select s.code as seat_code, r.code as room_code, r.id as room_id from seats s
          join rooms r on r.org_id = s.org_id and r.id = s.room_id
          where s.org_id = $1 and s.id = $2`,
         [rows[0].seat_id],
@@ -332,6 +339,7 @@ export function checkOut(
         entityId: rows[0].id,
         meta: { room: codes[0]?.room_code, seat: codes[0]?.seat_code },
       });
+      if (codes[0]) await notifyRoom(c, scope, codes[0].room_id, "presence");
     }
     return null;
   });
@@ -392,6 +400,7 @@ export function moveSeat(
         entityId: active.id,
         meta: { room: active.room_code, from: active.seat_code, to: to[0]?.code },
       });
+      await notifyRoom(c, scope, active.room_id, "presence");
     }
     return toDto((await loadActive(c, scope, memberId, today))!);
   });

@@ -15,6 +15,7 @@ export type AuthContext = Readonly<{
   tier: Tier;
   access: "member" | "super_admin"; // how the tier was granted (D86)
   scope: OrgScope; // the only way to reach org data; built once by withAuth from the verified token
+  expiresAt?: number; // verified token expiry, epoch ms; for long-lived responses (D93)
 }>;
 
 /** Runtime marker so tests can prove a route export went through `withAuth`. Non-enumerable on the wrapper. */
@@ -71,7 +72,7 @@ export function createWithAuth(deps: () => AuthDeps, configLog: Log = logEntry) 
           }
           return apiError(401, "unauthenticated");
         }
-        const { sub, email, org, orgRoles, appRoles, orgAccess, lifetimeS } = v.identity;
+        const { sub, email, org, orgRoles, appRoles, orgAccess, lifetimeS, exp } = v.identity;
         if (org === null) return apiError(403, "org_required");
         const granted = accessFromToken(
           { orgRoles: orgRoles ?? [], appRoles, orgAccess, lifetimeS },
@@ -87,6 +88,7 @@ export function createWithAuth(deps: () => AuthDeps, configLog: Log = logEntry) 
           tier,
           access,
           scope: scopeFor(org),
+          ...(exp !== undefined && { expiresAt: exp * 1000 }),
         });
         try {
           if ((await d.memberGate(ctx.scope, sub)) === "deactivated") {

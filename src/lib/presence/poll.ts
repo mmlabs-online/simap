@@ -4,10 +4,19 @@ export const POLL_FAILURE_MS = 60_000;
 /** Consecutive failed loads before the view shows a stale notice. */
 export const STALE_AFTER = 2;
 
+/** While the room event stream is up (D93) polling is only a safety net: every 3 min. */
+export const SAFETY_NET_MS = 180_000;
+
 /** Wait before the next load: none while hidden, 45 s normally, 60 s after a failure (always inside 30-60 s). */
 export function nextPollDelay(visible: boolean, failures: number): number | null {
   if (!visible) return null;
   return failures > 0 ? POLL_FAILURE_MS : POLL_BASE_MS;
+}
+
+/** `nextPollDelay`, or the 3-min safety net while the event stream is live. */
+export function livePollDelay(live: boolean, visible: boolean, failures: number): number | null {
+  if (!visible) return null;
+  return live ? SAFETY_NET_MS : nextPollDelay(true, failures);
 }
 
 export type PollerDeps = {
@@ -30,6 +39,7 @@ export function createPoller(deps: PollerDeps) {
   let inFlight: Promise<void> | null = null;
   let disposed = false;
   let stale = false;
+  let dirty = false;
 
   const clear = () => {
     if (timer !== null) deps.clearTimer(timer);
@@ -61,9 +71,24 @@ export function createPoller(deps: PollerDeps) {
           stale = next;
           deps.onStale(next);
         }
+        if (dirty) {
+          // A refresh was asked for during this load (a stream signal): its data may be older than the signal.
+          dirty = false;
+          void run();
+          return;
+        }
         scheduleNormal();
       });
     return inFlight;
+  };
+
+  /** Waits the remainder of the current delay (run now when due); no-op while hidden, disposed or loading. */
+  const reschedule = () => {
+    if (disposed || !deps.isVisible() || inFlight) return;
+    const wait = delayOf(true, failures) ?? POLL_BASE_MS;
+    const left = wait - (deps.now() - lastRun);
+    if (left <= 0) void run();
+    else schedule(left);
   };
 
   return {
@@ -75,14 +100,18 @@ export function createPoller(deps: PollerDeps) {
         clear();
         return;
       }
-      if (inFlight) return;
-      const wait = delayOf(true, failures) ?? POLL_BASE_MS;
-      const left = wait - (deps.now() - lastRun);
-      if (left <= 0) void run();
-      else schedule(left);
+      reschedule();
     },
-    /** Loads now (own check-in, check-out or move) and restarts the wait; joins a load already running. */
-    refreshNow: () => run(),
+    /** Call when the delay changed (the event stream went live or down): re-times the next load. */
+    reschedule,
+    /** Loads now and restarts the wait. During a load it runs exactly one more load after it, so a signal is never lost. */
+    refreshNow: () => {
+      if (inFlight) {
+        dirty = true;
+        return inFlight;
+      }
+      return run();
+    },
     dispose: () => {
       disposed = true;
       clear();

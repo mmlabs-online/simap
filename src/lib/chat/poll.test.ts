@@ -14,6 +14,19 @@ describe("chatPollDelay", () => {
     expect(chatPollDelay({ visible: true, chatOpen: false, failures: 0 })).toBe(45_000);
     expect(chatPollDelay({ visible: true, chatOpen: false, failures: 2 })).toBe(60_000);
   });
+  it("live stream: 180 s on both tabs, hidden still pauses", () => {
+    expect(chatPollDelay({ visible: true, chatOpen: true, failures: 0, live: true })).toBe(180_000);
+    expect(chatPollDelay({ visible: true, chatOpen: false, failures: 2, live: true })).toBe(
+      180_000,
+    );
+    expect(chatPollDelay({ visible: false, chatOpen: true, failures: 0, live: true })).toBeNull();
+  });
+  it("not live: unchanged", () => {
+    expect(chatPollDelay({ visible: true, chatOpen: true, failures: 0, live: false })).toBe(4000);
+    expect(chatPollDelay({ visible: true, chatOpen: false, failures: 1, live: false })).toBe(
+      60_000,
+    );
+  });
   it("values stay inside 3-5 s and 30-60 s", () => {
     for (const ms of [CHAT_POLL_OPEN_MS, CHAT_POLL_OPEN_FAILURE_MS]) {
       expect(ms).toBeGreaterThanOrEqual(3000);

@@ -50,6 +50,7 @@ import { useCheckinFlow } from "./useCheckinFlow";
 import { useMyPresence } from "./useMyPresence";
 import { usePresenceMove } from "./usePresenceMove";
 import { usePresencePoll } from "./usePresencePoll";
+import { useRoomEvents } from "./useRoomEvents";
 import { useRoomPresence } from "./useRoomPresence";
 import { WhosHere } from "./WhosHere";
 
@@ -106,7 +107,17 @@ function CheckinPageInner() {
 
   // Presence (PRE-06): the room's check-ins, polled; own changes refresh at once.
   const roomPresence = useRoomPresence(presenceApi, roomId);
-  const poll = usePresencePoll(roomId, roomPresence, myPresence);
+  // Room signals (D93): a signal refetches at once; while the stream is live the polls only run as a safety net.
+  const refetch = useRef({ presence: () => {}, chat: () => {} });
+  const events = useRoomEvents(apiFetch, roomId, {
+    onPresence: () => refetch.current.presence(),
+    onChat: () => refetch.current.chat(),
+    onReady: () => {
+      refetch.current.presence();
+      refetch.current.chat();
+    },
+  });
+  const poll = usePresencePoll(roomId, roomPresence, myPresence, events.live);
   const mover = usePresenceMove({
     api: presenceApi,
     apply: myPresence.apply,
@@ -115,7 +126,13 @@ function CheckinPageInner() {
   });
   const [tab, setTab] = useState<SidePanelTab>("chat");
   const tier = useSession()?.tier ?? null;
-  const chatPanel = useChatPanel(apiFetch, roomId, tab === "chat", tier);
+  const chatPanel = useChatPanel(apiFetch, roomId, tab === "chat", tier, events.live);
+  useEffect(() => {
+    refetch.current = {
+      presence: () => void poll.refreshNow(),
+      chat: () => void chatPanel.refreshNow(),
+    };
+  });
   const { atlas } = useAtlas();
   const [focus, setFocus] = useState<{ code: string; n: number } | null>(null);
   const mySeatId = myPresence.data?.presence?.seatId ?? "none";

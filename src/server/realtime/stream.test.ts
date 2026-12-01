@@ -1,0 +1,184 @@
+import { describe, expect, it } from "vitest";
+import { buildRoomSignal } from "@/lib/realtime/signal";
+import type { OrgScope } from "@/server/http/org-scope";
+import { createHub } from "./hub";
+import { openRoomStream } from "./stream";
+
+const O = "aaaaaaaa-1111-4111-8111-111111111111";
+const R = "cccccccc-2222-4222-8222-222222222222";
+const scope = { orgId: O } as unknown as OrgScope;
+const T0 = Date.parse("2026-11-26T05:00:00.000Z");
+
+function fakeTimers() {
+  let t = T0;
+  let id = 0;
+  const q = new Map<number, { at: number; fn: () => void }>();
+  return {
+    now: () => t,
+    setTimer: (fn: () => void, ms: number) => {
+      q.set(++id, { at: t + ms, fn });
+      return id;
+    },
+    clearTimer: (h: unknown) => void q.delete(h as number),
+    pending: () => q.size,
+    advance(ms: number) {
+      const end = t + ms;
+      for (;;) {
+        const next = [...q.entries()]
+          .filter(([, v]) => v.at <= end)
+          .sort((a, b) => a[1].at - b[1].at)[0];
+        if (!next) break;
+        q.delete(next[0]);
+        t = next[1].at;
+        next[1].fn();
+      }
+      t = end;
+    },
+  };
+}
+
+function setup(over: { expiresAt?: number; signal?: AbortSignal } = {}) {
+  const tm = fakeTimers();
+  const hub = createHub(tm);
+  const stream = openRoomStream({ hub, scope, roomId: R, ...tm, ...over })!;
+  const reader = stream.getReader();
+  const dec = new TextDecoder();
+  const frames: string[] = [];
+  let done = false;
+  const pump = (async () => {
+    for (;;) {
+      const r = await reader.read();
+      if (r.done) {
+        done = true;
+        return;
+      }
+      frames.push(dec.decode(r.value));
+    }
+  })();
+  const settle = async () => {
+    await new Promise((r) => setTimeout(r, 0));
+  };
+  return { tm, hub, reader, frames, isDone: () => done, pump, settle };
+}
+
+describe("openRoomStream", () => {
+  it("starts with retry and ready", async () => {
+    const s = setup();
+    await s.settle();
+    expect(s.frames).toEqual(["retry: 5000\nevent: ready\ndata: {}\n\n"]);
+    expect(s.hub.size()).toBe(1);
+  });
+
+  it("sends a signal frame for its room only", async () => {
+    const s = setup();
+    s.hub.deliver(buildRoomSignal(O, R, "chat"));
+    s.hub.deliver(buildRoomSignal(O, "dddddddd-2222-4222-8222-222222222222", "chat"));
+    s.tm.advance(300);
+    await s.settle();
+    expect(s.frames.slice(1)).toEqual(['event: signal\ndata: {"kind":"chat"}\n\n']);
+  });
+
+  it("pings every 25 s", async () => {
+    const s = setup();
+    s.tm.advance(25_000);
+    await s.settle();
+    s.tm.advance(25_000);
+    await s.settle();
+    expect(s.frames.slice(1)).toEqual([": ping\n\n", ": ping\n\n"]);
+  });
+
+  it("closes at the token exp and leaves nothing behind", async () => {
+    const s = setup({ expiresAt: T0 + 100_000 });
+    s.tm.advance(99_000);
+    await s.settle();
+    expect(s.isDone()).toBe(false);
+    s.tm.advance(1000);
+    await s.settle();
+    expect(s.isDone()).toBe(true);
+    expect(s.hub.size()).toBe(0);
+    expect(s.tm.pending()).toBe(0);
+  });
+
+  it("closes at 60 min when exp is later or missing", async () => {
+    for (const expiresAt of [undefined, T0 + 3 * 3600_000]) {
+      const s = setup({ expiresAt });
+      s.tm.advance(60 * 60_000 - 1);
+      await s.settle();
+      expect(s.isDone()).toBe(false);
+      s.tm.advance(1);
+      await s.settle();
+      expect(s.isDone()).toBe(true);
+      expect(s.hub.size()).toBe(0);
+      expect(s.tm.pending()).toBe(0);
+    }
+  });
+
+  it("an exp already past closes right after ready", async () => {
+    const s = setup({ expiresAt: T0 - 5000 });
+    await s.settle();
+    s.tm.advance(0);
+    await s.settle();
+    expect(s.frames).toEqual(["retry: 5000\nevent: ready\ndata: {}\n\n"]);
+    expect(s.isDone()).toBe(true);
+    expect(s.hub.size()).toBe(0);
+  });
+
+  it("cleanup runs once from client abort", async () => {
+    const ac = new AbortController();
+    const s = setup({ signal: ac.signal });
+    ac.abort();
+    ac.abort();
+    await s.settle();
+    expect(s.isDone()).toBe(true);
+    expect(s.hub.size()).toBe(0);
+    expect(s.tm.pending()).toBe(0);
+  });
+
+  it("an already aborted signal opens nothing", async () => {
+    const ac = new AbortController();
+    ac.abort();
+    const s = setup({ signal: ac.signal });
+    await s.settle();
+    expect(s.hub.size()).toBe(0);
+    expect(s.tm.pending()).toBe(0);
+  });
+
+  it("cleanup from cancel, idempotent with a later exp or abort", async () => {
+    const ac = new AbortController();
+    const s = setup({ signal: ac.signal, expiresAt: T0 + 1000 });
+    await s.reader.cancel();
+    expect(s.hub.size()).toBe(0);
+    expect(s.tm.pending()).toBe(0);
+    ac.abort();
+    s.tm.advance(5000);
+    expect(s.hub.size()).toBe(0);
+  });
+
+  it("a failed enqueue ends the stream", async () => {
+    const tm = fakeTimers();
+    const hub = createHub(tm);
+    const stream = openRoomStream({ hub, scope, roomId: R, ...tm })!;
+    const reader = stream.getReader();
+    // Error the stream under the producer: the next enqueue throws.
+    await reader.cancel();
+    expect(hub.size()).toBe(0);
+    expect(tm.pending()).toBe(0);
+  });
+
+  it("closeAll from the hub closes the stream", async () => {
+    const s = setup();
+    s.hub.closeAll();
+    await s.settle();
+    expect(s.isDone()).toBe(true);
+    expect(s.hub.size()).toBe(0);
+    expect(s.tm.pending()).toBe(0);
+  });
+
+  it("returns null at the hub cap", () => {
+    const tm = fakeTimers();
+    const hub = createHub({ ...tm, cap: 1 });
+    expect(openRoomStream({ hub, scope, roomId: R, ...tm })).not.toBeNull();
+    expect(openRoomStream({ hub, scope, roomId: R, ...tm })).toBeNull();
+    expect(hub.size()).toBe(1);
+  });
+});

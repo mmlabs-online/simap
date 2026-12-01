@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | L |
 | Areas | architecture, api, db, ui, security |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-01 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/194 |
 
 ## Goal
 Members on the check-in view see others check in, check out, move seat and chat within about a second instead of
@@ -78,4 +78,19 @@ stays as is (Next.js route handlers, `pg`, no new dependency or service); R1, R6
 ## Notes / answers from Ming
 - 2026-12-01: one big ticket for all three items, open the PR only when everything is done.
 
+Waiting for Ming: plan approval (High tier) — M-105.
+- Plan approved (2026-12-01): Ming "duyệt plan SIM-084 theo mặc định" — defaults A1–A15 as proposed, including the [AC] changes (A1, A2, A6, A8, A9, A12) (M-105).
+
 ## Handoff
+
+### 2026-12-01 — claude — BLOCKED
+- Agent calls: 3, tokens ~216k total (software-architect×1 default 70k, api-platform-engineer×1 default 31k, planner×1 default 115k; in/out split not reported)
+- Done: consult (architecture, api) saved; plan.md READY, one ticket / one PR as Ming asked. 15 defaults A1–A15 (6 marked [AC] change or clarify acceptance criteria). Commit order (a) notify → (b) exp in verify/with-auth (High) → (c) realtime server + route → (d) client → (e) D93 + spec.
+- In progress / next: Ming approves the plan and A1–A15 (M-105), then `/run SIM-084` resumes at IMPLEMENT.
+- Gotchas: second High path `src/server/identity/verify.ts` (A10); end of day is not a DB write, so a midnight boundary signal replaces it (A1); provider check-ins in a quiet room show at the 3-min safety net at worst (A2).
+
+### 2026-12-01 — claude — DONE
+- Agent calls: 3, tokens ~304k total (implementer×1 default 156k, reviewer×1 default 95k, security-ai-generated-code-auditor×1 default 53k; in/out split not reported)
+- Done: commits (a)–(e): pg_notify on every presence/chat write that changes a row; optional `exp`/`expiresAt` in verify/with-auth (High); realtime listener, hub (500 cap, 250 ms merge, midnight boundary signal), stream and `GET /api/rooms/[id]/events`; client SSE parser, connection state machine, poller safety net 180 s + reschedule + trailing re-run, `useRoomEvents` wired into the check-in page and chat; D93 and spec amendments. Review PASS on attempt 1; security no 🔴 (two 🟡: per-user stream cap, reconnect jitter).
+- In progress / next: Ming does the 8 manual checks in review.md (browser, curl, tunnel, Postgres connection limit) and merges the PR.
+- Gotchas: scripted smoke test against local Postgres (not committed) confirmed ready frame, cross-org isolation, ~260 ms signal latency, one listener connection and hub cleanup. No browser or tunnel check possible here.

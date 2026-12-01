@@ -8,6 +8,7 @@ import type { ChatListQuery } from "@/lib/validate/chat-query";
 import { writeAudit } from "@/server/audit/write";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { notifyRoom } from "@/server/realtime/notify";
 import { activeWhere, PRESENCE_FROM } from "@/server/presence/sql";
 import { MESSAGE_COLUMNS, MESSAGE_FROM, windowWhere } from "./sql";
 
@@ -149,6 +150,7 @@ export function postMessage(
        from (select $1::uuid as org_id) o where o.org_id = $1::uuid returning id::text as id`,
       [roomId, memberId, body, now.toISOString()],
     );
+    await notifyRoom(c, scope, roomId, "chat");
     await orgQuery(
       c,
       scope,
@@ -338,6 +340,7 @@ export function deleteMessage(
       entityId: roomId,
       meta: { messageId, authorId: row.author_id, own },
     });
+    await notifyRoom(c, scope, roomId, "chat");
     const { rows: after } = await orgQuery<MessageRow>(
       c,
       scope,
