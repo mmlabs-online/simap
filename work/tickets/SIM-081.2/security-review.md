@@ -65,3 +65,20 @@ No 🔴 blockers. No 🟡 should-fix items.
 - N2: server-side throttle for mark read.
 - N3: SIM-082 should not call `/read` for a super-admin.
 - The invisible-only chat body validator fix is still open from SIM-081 (plan decision 3).
+
+## Attempt 2
+
+## Findings
+No new findings. Nothing security-relevant changed in attempt 2.
+
+What I checked:
+- `/home/user/simap/src/server/chat/chat.db.test.ts:478` now reads `... where org_id = $1 and action = 'chat.message.delete' order by (meta->>'messageId')::bigint`. Only the ORDER BY changed. The query is still org-scoped (R6) and parameterized, and it runs only in the DB integration tests, not in production code.
+- `/home/user/simap/work/tickets/SIM-081.2/impl-log.md:31-38` (attempt-2 section) says the only fix is this test line ("Test-only change").
+- What the test asserts is unchanged. It still checks the audit row's entity, actor and meta for both the owner delete and the admin delete. The audit and authorization coverage from attempt 1 is intact.
+
+💭 Note: if `meta->>'messageId'` were ever missing or not numeric, the `::bigint` cast would make the test throw instead of passing quietly. That is fail-closed, so it is acceptable for a test.
+
+I did not run `git diff` to confirm that no other files changed. My check covered only this line and the impl log. The attempt-1 conclusion in `/home/user/simap/work/tickets/SIM-081.2/security-review.md` (no blockers) still holds.
+
+## Follow-ups
+None.
