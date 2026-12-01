@@ -2,7 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { ChatMessageDto } from "@/lib/chat/types";
 import { chatCopy } from "../copy/chat";
-import { RoomChat } from "./RoomChat";
+import { apiErrorMessage } from "../copy/api";
+import { RoomChat, type RoomChatActions } from "./RoomChat";
 import type { ChatScroll } from "./useChatScroll";
 
 const msg = (id: string, over: Partial<ChatMessageDto> = {}): ChatMessageDto => ({
@@ -19,6 +20,7 @@ const scroll = (over: Partial<ChatScroll> = {}): ChatScroll => ({
   atBottom: true,
   newBelow: false,
   jumpToNew: () => {},
+  pinNext: () => {},
   ...over,
 });
 type Props = Parameters<typeof RoomChat>[0];
@@ -120,5 +122,62 @@ describe("RoomChat", () => {
   });
   it("the list is a labelled, focusable region", () => {
     expect(render()).toMatch(/role="region" aria-label="Messages" tabindex="0"/);
+  });
+  describe("delete and composer slot", () => {
+    const actions = (over: Partial<RoomChatActions> = {}): RoomChatActions => ({
+      canDelete: (m) => m.id === "1",
+      state: { kind: "idle", focusId: null },
+      onAsk: () => {},
+      onCancel: () => {},
+      onConfirm: () => {},
+      ...over,
+    });
+    const two = [msg("1"), msg("2")];
+    it("no Delete without actions", () => {
+      expect(render({ messages: two })).not.toContain(">Delete</button>");
+    });
+    it("Delete only where canDelete, with a contextual label", () => {
+      const html = render({ messages: two, actions: actions() });
+      expect(html.match(/>Delete<\/button>/g)).toHaveLength(1);
+      expect(html).toContain(`aria-label="${chatCopy.deleteLabel("Nguyễn An", "12:30")}"`);
+    });
+    it("confirming row shows the question, Delete and Cancel", () => {
+      const html = render({
+        messages: two,
+        actions: actions({ state: { kind: "confirming", id: "1" } }),
+      });
+      expect(html).toContain(chatCopy.deleteConfirm);
+      expect(html).toContain(">Cancel</button>");
+      expect(html).toContain("text-danger");
+    });
+    it("deleting row disables both buttons with aria-busy", () => {
+      const html = render({
+        messages: two,
+        actions: actions({ state: { kind: "deleting", id: "1" } }),
+      });
+      expect(html.match(/disabled=""/g)?.length).toBeGreaterThanOrEqual(2);
+      expect(html).toContain('aria-busy="true"');
+    });
+    it("failed row keeps the confirm and shows an alert", () => {
+      const html = render({
+        messages: two,
+        actions: actions({ state: { kind: "failed", id: "1", code: "not_allowed" } }),
+      });
+      expect(html).toContain(chatCopy.deleteConfirm);
+      expect(html).toContain(apiErrorMessage("not_allowed"));
+      expect(html).toMatch(/role="alert"[^>]*>[^<]*not|role="alert"/);
+    });
+    it("a deleted row shows Message deleted and no Delete", () => {
+      const html = render({
+        messages: [msg("1", { deleted: true, body: null })],
+        actions: actions({ canDelete: (m) => !m.deleted }),
+      });
+      expect(html).toContain(chatCopy.deleted);
+      expect(html).not.toContain(">Delete</button>");
+    });
+    it("the composer slot comes after the scroll region", () => {
+      const html = render({ composer: <p id="slot">composer</p> });
+      expect(html.indexOf('id="slot"')).toBeGreaterThan(html.lastIndexOf("</ol>"));
+    });
   });
 });

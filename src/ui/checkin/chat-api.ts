@@ -1,22 +1,39 @@
 import { ApiAccessError, type ApiFetch } from "@/lib/api/fetch";
-import type { ChatListResponse, ChatMarkReadResponse } from "@/lib/chat/types";
+import { parseRetryAfter } from "@/lib/chat/composer";
+import type { ChatListResponse, ChatMarkReadResponse, ChatMessageDto } from "@/lib/chat/types";
 
-export type ChatResult<T> = { ok: true; value: T } | { ok: false; code: string };
+/** `retryAfterS` is set only on a 429 (seconds, from `Retry-After`). */
+export type ChatResult<T> =
+  | { ok: true; value: T }
+  | { ok: false; code: string; retryAfterS?: number };
 
 export type ChatMe = { memberId: string | null; access: "member" | "super_admin" };
 
 export type ChatListQuery = { before?: string; after?: string; deletedAfter?: string };
 
-const fail = (code: string): { ok: false; code: string } => ({ ok: false, code });
+const fail = (code: string): { ok: false; code: string; retryAfterS?: number } => ({
+  ok: false,
+  code,
+});
 const isObject = (b: unknown): b is Record<string, unknown> => typeof b === "object" && b !== null;
 
 async function failure(res: Response) {
+  let code = "internal";
   try {
-    const code = ((await res.json()) as { error?: { code?: unknown } } | null)?.error?.code;
-    return fail(typeof code === "string" ? code : "internal");
+    const c = ((await res.json()) as { error?: { code?: unknown } } | null)?.error?.code;
+    if (typeof c === "string") code = c;
   } catch {
-    return fail("internal");
+    // keep "internal"
   }
+  const out = fail(code);
+  if (res.status === 429) out.retryAfterS = parseRetryAfter(res.headers.get("retry-after"));
+  return out;
+}
+
+function messageOf(b: unknown): ChatResult<{ message: ChatMessageDto }> {
+  return isObject(b) && isObject(b.message) && typeof b.message.id === "string"
+    ? { ok: true, value: { message: b.message as unknown as ChatMessageDto } }
+    : fail("internal");
 }
 
 function listOf(b: unknown): ChatResult<ChatListResponse> {
@@ -34,8 +51,10 @@ function listOf(b: unknown): ChatResult<ChatListResponse> {
 }
 
 /**
- * Chat calls through the one bearer `apiFetch`. Every method resolves to a result and never throws. Only reads and
- * the idempotent `/read` are sent, so the single `apiFetch` re-send on 401/403 is safe (R7). No call retries itself.
+ * Chat calls through the one bearer `apiFetch`. Every method resolves to a result and never throws.
+ * No call retries itself. POST and DELETE are not idempotent; the single `apiFetch` re-send on 401/403 is safe only
+ * because the chat routes return auth codes from `withAuth` before any side effect, and domain refusals as
+ * 404/422/429 (R7).
  */
 export function createChatApi(fetcher: ApiFetch) {
   async function call<T>(
@@ -96,6 +115,22 @@ export function createChatApi(fetcher: ApiFetch) {
           (b.lastReadId === null || typeof b.lastReadId === "string")
             ? { ok: true, value: b as unknown as ChatMarkReadResponse }
             : fail("internal"),
+      ),
+    post: (roomId: string, body: string) =>
+      call(
+        `/api/rooms/${encodeURIComponent(roomId)}/chat`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ body }),
+        },
+        messageOf,
+      ),
+    remove: (roomId: string, messageId: string) =>
+      call(
+        `/api/rooms/${encodeURIComponent(roomId)}/chat/${encodeURIComponent(messageId)}`,
+        { method: "DELETE" },
+        messageOf,
       ),
   };
 }

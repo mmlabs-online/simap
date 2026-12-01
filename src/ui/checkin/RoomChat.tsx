@@ -1,5 +1,6 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { groupByDay, type DayLabel } from "@/lib/chat/days";
+import type { DeleteState } from "@/lib/chat/delete";
 import type { ChatMessageDto } from "@/lib/chat/types";
 import { checkinTime } from "@/lib/presence/whos-here";
 import { derivedChoice } from "@/lib/sprites/pixel-look";
@@ -7,6 +8,7 @@ import type { Atlas } from "../roomlayout/loadAtlas";
 import { Button } from "../Button";
 import { chatCopy } from "../copy/chat";
 import { presenceCopy } from "../copy/presence";
+import { MessageActions } from "./MessageActions";
 import { PixelHead } from "./PixelHead";
 import type { ChatScroll } from "./useChatScroll";
 
@@ -20,14 +22,25 @@ function dayText(day: DayLabel): string {
 const BODY_CLASS =
   "max-h-[20lh] overflow-x-hidden overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere] [contain:paint] text-body leading-5 text-text-primary";
 
+/** Delete support of the rows; absent = no Delete anywhere. */
+export type RoomChatActions = {
+  canDelete: (m: ChatMessageDto) => boolean;
+  state: DeleteState;
+  onAsk: (id: string) => void;
+  onCancel: () => void;
+  onConfirm: (id: string) => void;
+};
+
 function MessageRow({
   message,
   own,
   atlas,
+  actions,
 }: {
   message: ChatMessageDto;
   own: boolean;
   atlas: Atlas | null;
+  actions?: RoomChatActions;
 }) {
   const { author } = message;
   const name = own
@@ -46,6 +59,17 @@ function MessageRow({
           <time dateTime={message.createdAt} className="shrink-0">
             {checkinTime(message.createdAt)}
           </time>
+          {actions?.canDelete(message) && (
+            <MessageActions
+              id={message.id}
+              name={name}
+              time={checkinTime(message.createdAt)}
+              state={actions.state}
+              onAsk={actions.onAsk}
+              onCancel={actions.onCancel}
+              onConfirm={actions.onConfirm}
+            />
+          )}
         </p>
         <div
           className={`min-w-0 max-w-full rounded-lg border px-3 py-2 ${
@@ -76,6 +100,8 @@ export function RoomChat({
   now,
   scroll,
   announce,
+  composer,
+  actions,
   onRetry,
   onLoadOlder,
 }: {
@@ -92,6 +118,9 @@ export function RoomChat({
   scroll: ChatScroll;
   /** Text for the polite status region ("2 new messages"); null = silent. */
   announce: string | null;
+  /** The composer, rendered under the list and outside its scroll region. */
+  composer?: ReactNode;
+  actions?: RoomChatActions;
   onRetry: () => void;
   onLoadOlder: () => void;
 }) {
@@ -165,6 +194,7 @@ export function RoomChat({
                   message={m}
                   own={ownMemberId !== null && m.author.memberId === ownMemberId}
                   atlas={atlas}
+                  actions={actions}
                 />
               ))}
             </Fragment>
@@ -179,6 +209,7 @@ export function RoomChat({
       <p role="status" className="sr-only">
         {announce}
       </p>
+      {composer}
     </div>
   );
 }

@@ -35,10 +35,12 @@ import { panelView, parseSeatParam } from "../seats/seat-view";
 import { createSeatsApi } from "../seats/seats-api";
 import { useRoomLayout } from "../seats/useRoomLayout";
 import { useRoomSeats } from "../seats/useRoomSeats";
+import { useSession } from "../session";
 import { CheckinButton } from "./CheckinButton";
 import { CheckinPopup } from "./CheckinPopup";
 import { CheckinSidePanel, type SidePanelTab } from "./CheckinSidePanel";
 import { CHECKIN_MAP, CheckinView, type CheckinViewState } from "./CheckinView";
+import { ChatComposer } from "./ChatComposer";
 import { createPresenceApi } from "./presence-api";
 import { RoomChat } from "./RoomChat";
 import { useChatPanel } from "./useChatPanel";
@@ -110,7 +112,8 @@ function CheckinPageInner() {
     reloadLayout: () => void map.reload(),
   });
   const [tab, setTab] = useState<SidePanelTab>("chat");
-  const chatPanel = useChatPanel(apiFetch, roomId, tab === "chat");
+  const tier = useSession()?.tier ?? null;
+  const chatPanel = useChatPanel(apiFetch, roomId, tab === "chat", tier);
   const { atlas } = useAtlas();
   const [focus, setFocus] = useState<{ code: string; n: number } | null>(null);
   const mySeatId = myPresence.data?.presence?.seatId ?? "none";
@@ -121,6 +124,7 @@ function CheckinPageInner() {
       return;
     }
     void poll.refreshNow();
+    void chatPanel.refreshNow();
     // Own check-in, check-out or move: show it now, not at the next poll.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mySeatId]);
@@ -230,7 +234,27 @@ function CheckinPageInner() {
             onTab={setTab}
             unread={chatPanel.unread}
             present={members === null ? undefined : members.length}
-            chat={<RoomChat {...chatPanel.view} atlas={atlas} now={new Date()} />}
+            chat={
+              <RoomChat
+                {...chatPanel.view}
+                atlas={atlas}
+                now={new Date()}
+                composer={
+                  <ChatComposer
+                    {...chatPanel.composer}
+                    checkIn={
+                      flow.button.action.kind === "checkin"
+                        ? {
+                            onPress: flow.button.onPress,
+                            busy: flow.button.busy,
+                            errorCode: flow.button.errorCode,
+                          }
+                        : null
+                    }
+                  />
+                }
+              />
+            }
             whosHere={
               <WhosHere
                 status={listStatus}

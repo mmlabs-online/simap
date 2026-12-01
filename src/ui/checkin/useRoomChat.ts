@@ -194,6 +194,16 @@ export function useRoomChat(api: ChatApi, roomId: string | null) {
     [api, roomId, commit],
   );
 
+  /** Puts one message (own post, own delete answer) into the list without touching `arrival`, cursor or unread. */
+  const applyMessage = useCallback(
+    (m: ChatMessageDto) => {
+      const cur = ref.current;
+      if (roomId === null || cur.roomId !== roomId) return;
+      commit({ ...cur, messages: mergeMessages(cur.messages, [m]) });
+    },
+    [roomId, commit],
+  );
+
   const shown = state.roomId === roomId && roomId !== null ? state : INITIAL;
-  return { ...shown, refresh, loadOlder, markRead };
+  return { ...shown, refresh, loadOlder, markRead, applyMessage };
 }
