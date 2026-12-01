@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | L |
 | Areas | architecture, db, api, ui, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-01 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-01T10:42Z |
 | PR | — |
 
 ## Goal
@@ -123,7 +123,7 @@ D82, D86, D92, D93, R6, R7.
 - Chat is deleted.
 - One ticket.
 
-Waiting for Ming: plan approval (High tier)
+Plan approved (2026-12-01, Ming: "duyệt plan SIM-087 theo mặc định"): assumptions 1–10 as written; one PR.
 
 ## Handoff
 
