@@ -179,7 +179,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-079.1 | Report a problem from inside the app | MERGED | P2 | M | ui, ux, api, security | — | none | 1 | 2026-11-30 |
 | SIM-079.2 | Report a problem from the sign-in screens | BACKLOG | P2 | S | ui, ux, api, security | SIM-079.1 | plan-approval | 0 | 2026-11-30 |
 | SIM-079.3 | Attach images to a problem report | MERGED | P2 | S | ui, ux, api | SIM-079.1 | none | 0 | 2026-11-30 |
-| BUG-009 | Sending a problem report always fails with 422 (request body does not match org-admin-api) | BACKLOG | P0 | S | ui, api | — | none | 0 | 2026-12-01 |
+| BUG-009 | Sending a problem report always fails with 422 (request body does not match org-admin-api) | PLANNING | P0 | S | ui, api | — | none | 0 | 2026-12-01 |
 | SIM-079.4 | "Report this problem" on error screens | BACKLOG | P2 | S | ui, ux | SIM-079.1 | none | 0 | 2026-11-30 |
 | BUG-007 | Collapsed nav rail pushes the icons out of the rail (state-layer overrides absolute / sr-only) | MERGED | P1 | XS | ui | — | plan-approval | 0 | 2026-12-01 |
 | BUG-008 | Tab bar shows its own vertical scrollbar (1 px overflow from the tabs' -mb-px) | MERGED | P2 | XS | ui | — | none | 0 | 2026-12-01 |
