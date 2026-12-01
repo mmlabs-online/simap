@@ -43,7 +43,7 @@ export function TabBar<T extends string>({
       className={
         pill
           ? "flex min-w-0 gap-2 overflow-x-auto"
-          : "flex w-full overflow-x-auto border-b border-divider"
+          : "flex w-full overflow-x-auto overflow-y-hidden border-b border-divider"
       }
     >
       {tabs.map((tab, i) => {
