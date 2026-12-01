@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-11-30 |
-| Claimed by | claude@2026-12-01T13:21:24Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/204 |
 
 ## Goal
 When something fails, offer "Report this problem" right there, with the error code already filled in.
@@ -44,3 +44,9 @@ When something fails, offer "Report this problem" right there, with the error co
 - 2026-11-30 Ming: split into this ticket in batch 2026-11-30-5.
 
 ## Handoff
+
+### 2026-12-01 — claude — DONE
+- Agent calls: 3, tokens ~136k total (planner×1 sonnet 41k, implementer×1 default 35k, reviewer×1 default 61k; consult skipped, fast lane).
+- Done: plan READY (no High path); attempt 1 implemented; review PASS first time with all checks green and browser checks B1–B4; PR https://github.com/mmlabs-online/simap/pull/204.
+- In progress / next: Ming reviews and merges the PR; after merge, check in production that a forced load failure shows the button and the report carries `error_code`.
+- Gotchas: the real prop is `errorCode`, not `code` as the ticket says. `ReportProblemButtonView` was split out so the click is testable without a DOM library. An error thrown in `(app)/layout.tsx` is not caught; that needs `global-error.tsx` (follow-up).
