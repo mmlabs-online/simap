@@ -1,16 +1,11 @@
-/** English strings of the check-in popup and the floating Check in / Check out button (D36, PRE-01/02). */
+/** English strings of the check-in welcome card and the floating Check in / Check out button (D36, PRE-01/02, D98). */
 export const checkinPopupCopy = {
-  title: "Check in",
-  intro: "Pick the room you are working in today, or just look around.",
-  seatRoomsLegend: "Your rooms",
-  lockedHeading: "No seat in these rooms",
-  locked: "Locked",
-  selected: "Selected",
-  yourSeat: (code: string) => `Your seat: ${code}`,
-  count: (n: number | null) =>
-    n === null ? "Count unavailable" : n === 0 ? "Nobody here yet" : `${n} here now`,
-  lastCheckin: (when: string | null) => `Last check-in: ${when ?? "never"}`,
-  checkInTo: (code: string) => `Check in to ${code}`,
-  justLook: "Just look",
+  quest: "Your next quest: show up",
+  greeting: (name: string | null) => (name ? `Ready, ${name}?` : "Ready?"),
+  waiting: (room: string, seat: string) =>
+    `Your desk in room ${room} is waiting. Check in to unlock your room and watch your character walk to seat ${seat}.`,
+  roomLabel: "Room to check in to",
+  characterLabel: "Your pixel character",
+  checkInEnter: "Check in & enter room",
   button: { checkIn: "Check in", checkOut: "Check out", retry: "Try again" },
 } as const;

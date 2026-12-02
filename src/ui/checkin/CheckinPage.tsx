@@ -39,15 +39,18 @@ import { useRoomLayout } from "../seats/useRoomLayout";
 import { useRoomSeats } from "../seats/useRoomSeats";
 import { useSession } from "../session";
 import { CheckinButton } from "./CheckinButton";
-import { CheckinPopup } from "./CheckinPopup";
+import { CheckinWelcome } from "./CheckinWelcome";
 import { CheckinSidePanel, type SidePanelTab } from "./CheckinSidePanel";
 import { CHECKIN_MAP, CheckinView, type CheckinViewState } from "./CheckinView";
 import { ChatComposer } from "./ChatComposer";
+import { LookPreview } from "../portal/LookPreview";
+import { checkinPopupCopy } from "../copy/checkin-popup";
 import { createPresenceApi } from "./presence-api";
 import { RoomChat } from "./RoomChat";
 import { useChatBubbles } from "./useChatBubbles";
 import { useChatPanel } from "./useChatPanel";
 import { useCheckinFlow } from "./useCheckinFlow";
+import { useMyCharacter } from "./useMyCharacter";
 import { useMyPresence } from "./useMyPresence";
 import { usePresenceMove } from "./usePresenceMove";
 import { usePresencePoll } from "./usePresencePoll";
@@ -228,11 +231,32 @@ function CheckinPageInner() {
     rooms: goodRooms,
     myPresence,
     presenceApi,
-    seatsApi,
     shownCode,
     seatPanelOpen: openCode !== null,
     navigate: (code) => router.replace(checkinRoomHref(pathname, code, null), { scroll: false }),
   });
+
+  const me = useMyCharacter(apiFetch, flow.popup.open);
+  // Until the member checks in, the welcome card takes the room view's place (PRE-02, D98).
+  if (flow.popup.open) {
+    return (
+      <CheckinWelcome
+        {...flow.popup}
+        name={me.name}
+        character={
+          me.look ? (
+            <LookPreview
+              atlas={atlas}
+              look={me.look}
+              view="front"
+              scale={2}
+              label={checkinPopupCopy.characterLabel}
+            />
+          ) : null
+        }
+      />
+    );
+  }
 
   let state: CheckinViewState;
   if (mySeats.status === "error") {
@@ -329,7 +353,6 @@ function CheckinPageInner() {
           />
         }
       />
-      <CheckinPopup {...flow.popup} />
       {shown.kind === "room" && (
         <SeatDetailPanel
           view={view}

@@ -79,7 +79,7 @@ const MIGRATED = [
   "ui/auth/SmallWorld.tsx",
   "ui/RoomSwitcher.tsx",
   "ui/checkin/CheckinButton.tsx",
-  "ui/checkin/CheckinPopup.tsx",
+  "ui/checkin/CheckinWelcome.tsx",
   "ui/checkin/CheckinView.tsx",
   "ui/checkin/CheckinPage.tsx",
   "ui/checkin/WhosHere.tsx",
@@ -186,7 +186,7 @@ describe("migrated management screens", () => {
       "ui/deviceTypes/DeviceTypeImageField.tsx",
       "ui/seats/SeatsView.tsx",
       "ui/seats/MemberPickerDialog.tsx",
-      "ui/checkin/CheckinPopup.tsx",
+      "ui/checkin/CheckinWelcome.tsx",
       "ui/checkin/CheckinButton.tsx",
       "ui/checkin/CheckinView.tsx",
       "ui/portal/ProfilePhotoSection.tsx",
@@ -204,7 +204,7 @@ describe("migrated management screens", () => {
 
   it("check-in pixel chrome uses tokens and the kit pixel button", () => {
     for (const f of [
-      "ui/checkin/CheckinPopup.tsx",
+      "ui/checkin/CheckinWelcome.tsx",
       "ui/checkin/CheckinButton.tsx",
       "ui/checkin/CheckinView.tsx",
       "ui/checkin/WhosHere.tsx",
@@ -213,7 +213,7 @@ describe("migrated management screens", () => {
         /px-(card|outline|wall|floor|accent)|--px-|rounded-none|border-\[|opacity-\d/,
       );
     }
-    for (const f of ["ui/checkin/CheckinPopup.tsx", "ui/checkin/CheckinButton.tsx"]) {
+    for (const f of ["ui/checkin/CheckinWelcome.tsx", "ui/checkin/CheckinButton.tsx"]) {
       expect(read(f), f).toContain('variant="pixel"');
       expect(read(f), f).not.toContain('variant="filled"');
     }
