@@ -127,6 +127,7 @@ function MessageRow({
           {actions !== undefined && deletable && (
             // The visible group time is the first message's; the label time is this message's own.
             <MessageActions
+              own={own}
               id={message.id}
               name={name}
               time={checkinTime(message.createdAt)}
@@ -216,7 +217,7 @@ export function RoomChat({
         role="region"
         aria-label={chatCopy.messagesLabel}
         tabIndex={0}
-        className="min-h-48 max-h-[60dvh] overflow-y-auto overscroll-contain rounded-lg lg:max-h-none lg:flex-1"
+        className="min-h-48 max-h-[60dvh] overflow-x-hidden overflow-y-auto overscroll-contain rounded-lg lg:max-h-none lg:flex-1"
       >
         <div className="flex flex-col items-start gap-2 pb-1">
           {hasMore && (
@@ -238,7 +239,7 @@ export function RoomChat({
             <p className="text-label font-normal text-text-secondary">{chatCopy.empty}</p>
           )}
         </div>
-        <ol aria-label={chatCopy.messagesLabel} className="flex flex-col">
+        <ol aria-label={chatCopy.messagesLabel} className="flex flex-col px-1">
           {groups.map((g) => (
             <Fragment key={g.dayKey}>
               <li

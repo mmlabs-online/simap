@@ -265,12 +265,24 @@ describe("RoomChat", () => {
       const html = render({ messages: two, actions: actions() });
       const btn = /<button[^>]*aria-label="Unsend message[^"]*"[^>]*>/.exec(html)![0];
       expect(btn).toContain("size-6");
-      expect(btn).toContain("before:size-control");
+      expect(btn).toContain("before:h-control");
+      expect(btn).toContain("before:-inset-x-1");
       expect(btn).not.toMatch(/hover:bg-|state-layer|(?<!:)size-control /);
       expect(html).toContain('style="font-size:16px" aria-hidden="true">undo<');
       expect(html).toMatch(
         /data-slot="unsend-tooltip"[^>]*group-hover\/unsend:opacity-100[^>]*>Unsend<\/span>/,
       );
+    });
+    it("the chat never scrolls sideways: x overflow hidden, tooltip opens toward the bubble", () => {
+      const html = render({ messages: two, actions: actions() });
+      expect(html).toMatch(/class="[^"]*overflow-x-hidden overflow-y-auto overscroll-contain/);
+      expect(html).toMatch(/data-slot="unsend-tooltip" class="[^"]*bottom-full mb-1 right-0/);
+      const own = render({
+        messages: [msg("1", { author: { ...msg("1").author, memberId: "me" } })],
+        ownMemberId: "me",
+        actions: actions(),
+      });
+      expect(own).toMatch(/data-slot="unsend-tooltip" class="[^"]*bottom-full mb-1 left-0/);
     });
     it("the bubble row never wraps the Unsend button; only the confirm row wraps", () => {
       const idle = render({ messages: two, actions: actions() });

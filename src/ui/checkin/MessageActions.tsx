@@ -16,7 +16,10 @@ export function MessageActions({
   onAsk,
   onCancel,
   onConfirm,
+  own = false,
 }: {
+  /** Own rows are mirrored (button left of the bubble); the tooltip opens toward the bubble so it never overflows. */
+  own?: boolean;
   id: string;
   name: string;
   time: string;
@@ -29,20 +32,21 @@ export function MessageActions({
   if (!mine) {
     return (
       <span className={`group/unsend relative flex-none ${REVEAL}`}>
-        {/* A small icon with no hover fill; the invisible ::before keeps a 44 px touch target. */}
+        {/* A small icon with no hover fill; the invisible ::before gives a 44 px tall, 32 px wide touch target (wider would
+            stick out past the chat edge and let it scroll sideways). */}
         <button
           type="button"
           aria-label={chatCopy.deleteLabel(name, time)}
           autoFocus={state.kind === "idle" && state.focusId === id}
           onClick={() => onAsk(id)}
-          className="relative inline-flex size-6 cursor-pointer items-center justify-center rounded-sm text-text-secondary transition-colors duration-(--duration-ui) hover:text-text-primary before:absolute before:left-1/2 before:top-1/2 before:size-control before:-translate-x-1/2 before:-translate-y-1/2"
+          className="relative inline-flex size-6 cursor-pointer items-center justify-center rounded-sm text-text-secondary transition-colors duration-(--duration-ui) hover:text-text-primary before:absolute before:-inset-x-1 before:top-1/2 before:h-control before:-translate-y-1/2"
         >
           <Icon name="undo" size={16} />
         </button>
         <span
           aria-hidden="true"
           data-slot="unsend-tooltip"
-          className="pointer-events-none absolute bottom-full left-1/2 mb-1 -translate-x-1/2 whitespace-nowrap rounded-sm border border-border bg-surface px-2 py-1 text-caption text-text-primary opacity-0 shadow-card transition-opacity duration-(--duration-ui) group-hover/unsend:opacity-100 group-focus-within/unsend:opacity-100"
+          className={`pointer-events-none absolute bottom-full mb-1 ${own ? "left-0" : "right-0"} whitespace-nowrap rounded-sm border border-border bg-surface px-2 py-1 text-caption text-text-primary opacity-0 shadow-card transition-opacity duration-(--duration-ui) group-hover/unsend:opacity-100 group-focus-within/unsend:opacity-100`}
         >
           {chatCopy.delete}
         </span>
