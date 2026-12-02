@@ -184,7 +184,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-007 | Collapsed nav rail pushes the icons out of the rail (state-layer overrides absolute / sr-only) | MERGED | P1 | XS | ui | — | plan-approval | 0 | 2026-12-01 |
 | BUG-008 | Tab bar shows its own vertical scrollbar (1 px overflow from the tabs' -mb-px) | MERGED | P2 | XS | ui | — | none | 0 | 2026-12-01 |
 | SIM-087 | Admin temporarily disables a room (hide from Users, release all seats) | MERGED | P2 | L | architecture, db, api, ui, security | — | plan-approval | 2 | 2026-12-02 |
-| SIM-088 | Group room chat messages by author and show member photos as chat avatars | DONE | P2 | M | ui, ux, api | SIM-085 | none | 0 | 2026-12-02 |
+| SIM-088 | Group room chat messages by author and show member photos as chat avatars | MERGED | P2 | M | ui, ux, api | SIM-085 | none | 0 | 2026-12-02 |
 | SIM-089 | Presence status on the map (busy, in a meeting, at lunch) | BACKLOG | P3 | M | ui, ux, api, db | — | plan-approval | 0 | 2026-12-02 |
 | SIM-090 | Emote reactions over characters on the room map | BACKLOG | P3 | M | ui, ux, api | — | none | 0 | 2026-12-02 |
 | SIM-091 | Find a colleague on the room map | BACKLOG | P3 | S | ui, ux | — | none | 0 | 2026-12-02 |
@@ -197,7 +197,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-098 | Dashboard seat-usage history and trends | BACKLOG | P3 | L | architecture, db, api, ui, ux | — | plan-approval | 0 | 2026-12-02 |
 | SIM-099 | Playwright end-to-end smoke suite in CI | BACKLOG | P3 | M | architecture | — | none | 0 | 2026-12-02 |
 | SIM-100 | Emoji picker in the room chat composer | BACKLOG | P3 | S | ui, ux | — | none | 0 | 2026-12-02 |
-| SIM-101 | Mention members in room chat with @name | BACKLOG | P3 | M | ui, ux, api, db | — | plan-approval | 0 | 2026-12-02 |
+| SIM-101 | Mention members in room chat with @name | PLANNING | P3 | M | ui, ux, api, db | — | plan-approval | 0 | 2026-12-02 |
 | SIM-102.1 | Web Push for chat mentions: subscriptions, VAPID config and sending | BACKLOG | P3 | M | db, api, security | SIM-101 | plan-approval | 0 | 2026-12-02 |
 | SIM-102.2 | Web Push for chat mentions: service worker, opt-in and click to open the room | BACKLOG | P3 | M | ui, ux, security | SIM-102.1 | plan-approval | 0 | 2026-12-02 |
 | SIM-103 | Show the unread chat count in the browser tab title | BACKLOG | P3 | S | ui, ux | — | none | 0 | 2026-12-02 |
