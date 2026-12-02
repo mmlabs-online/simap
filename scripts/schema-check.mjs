@@ -1570,6 +1570,15 @@ try {
     }, false)) === null,
   );
 
+  // 18 member removal (SIM-020.1)
+  const removalCol = await rows(`
+    select is_nullable from information_schema.columns
+    where table_schema = 'public' and table_name = 'members' and column_name = 'removal_requested_at'`);
+  check(
+    "18 members.removal_requested_at exists and is nullable",
+    removalCol.length === 1 && removalCol[0].is_nullable === "YES",
+  );
+
   // extras
   const reqIns = q(
     `insert into seat_requests (org_id, seat_id, subject_id, created_by_id) values ($1, $2, $3, $3)`,

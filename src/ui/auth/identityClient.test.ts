@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createIdentityClient } from "./identityClient";
+import { identityOriginFrom, buildCsp } from "@/lib/security/headers";
 import type { AuthError } from "@/lib/identity/types";
 
 const ID = "11111111-1111-4111-8111-111111111111";
@@ -607,5 +608,60 @@ describe("acceptInvitation", () => {
     });
     const down = setup(() => Promise.reject(new TypeError("offline")));
     expect(await reject(down.client.acceptInvitation(args))).toEqual({ code: "network" });
+  });
+});
+
+describe("removeMember", () => {
+  const ORG = "33333333-3333-4333-8333-333333333333";
+  const USER = "44444444-4444-4444-8444-444444444444";
+  const args = { accountId: ID, orgId: ORG, userId: USER };
+
+  it("removeMember: cookie POST to /auth/orgs/{org}/members/{sub}/remove with {account_id}", async () => {
+    const { client, req } = setup(() => new Response(null, { status: 204 }));
+    await expect(client.removeMember(args)).resolves.toBeUndefined();
+    expect(req().url).toBe(`${BASE}/auth/orgs/${ORG}/members/${USER}/remove`);
+    expect(req().init.method).toBe("POST");
+    expect(req().init.credentials).toBe("include");
+    expect(req().headers).toEqual({ "Content-Type": "application/json", "X-MM-App": "simap" });
+    expect(req().body).toEqual({ account_id: ID });
+    expect(req().body.account_id).not.toBe(USER);
+  });
+
+  it("removeMember maps 404 member_not_found, 403 origin_not_allowed, 409 last_org_owner and 429 with Retry-After", async () => {
+    const codeOf = async (status: number, code: string, headers = {}) =>
+      reject(
+        setup(() => json({ error: { code, message: "x" } }, status, headers)).client.removeMember(
+          args,
+        ),
+      );
+    expect((await codeOf(404, "member_not_found")).code).toBe("member_not_found");
+    expect((await codeOf(403, "origin_not_allowed")).code).toBe("origin_not_allowed");
+    expect((await codeOf(409, "last_org_owner")).code).toBe("last_org_owner");
+    expect(await codeOf(429, "rate_limited", { "Retry-After": "30" })).toEqual({
+      code: "rate_limited",
+      retryAfterSeconds: 30,
+    });
+  });
+
+  it("removeMember rejects unknown for a non-UUID accountId, orgId or userId without fetching", async () => {
+    for (const bad of [{ accountId: "x" }, { orgId: "x" }, { userId: "../x" }]) {
+      const { client, fetchFn } = setup(() => new Response(null, { status: 204 }));
+      expect((await reject(client.removeMember({ ...args, ...bad }))).code).toBe("unknown");
+      expect(fetchFn).not.toHaveBeenCalled();
+    }
+  });
+
+  it("remove URL origin is in buildCsp connect-src", async () => {
+    const { client, req } = setup(() => new Response(null, { status: 204 }));
+    await client.removeMember(args);
+    const origin = new URL(req().url).origin;
+    expect(origin).toBe(identityOriginFrom(BASE));
+    const csp = buildCsp({
+      nonce: "abc123==",
+      identityOrigin: identityOriginFrom(BASE),
+      dev: false,
+    });
+    const connect = csp.split(";").find((d) => d.trim().startsWith("connect-src")) ?? "";
+    expect(connect).toContain(origin);
   });
 });

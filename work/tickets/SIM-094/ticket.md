@@ -1,47 +1,51 @@
-# SIM-094: Draw desk-only and chair-only seats on the room map
+# SIM-094: Bulk import rooms and seats from CSV/Excel
 
 | Field | Value |
 |---|---|
 | State | BACKLOG |
-| Priority | P2 |
-| Size | S |
-| Areas | ui |
-| Gate | none |
-| Depends on | SIM-090 |
-| Needs Ming | — |
+| Priority | P3 |
+| Size | L |
+| Areas | api, ui, ux, db |
+| Gate | plan-approval |
+| Depends on | — |
+| Needs Ming | M-113 |
 | Attempts | 0 |
 | Created | 2026-12-02 |
 | Claimed by | — |
 | PR | — |
 
+> **Idea, parked.** Recorded from the 2026-12-02 brainstorm session; not to be built yet. Ming decides scope (M-113),
+> then the ticket is refined (scope, acceptance criteria, possibly a split) before `/run`.
+
 ## Goal
-Room maps show each seat with its set's desk and chair, and a chair-only seat with devices shows a "devices here" marker.
+An Admin uploads a CSV (or .xlsx) file to create many rooms and seats at once, with a preview and per-row errors before anything is saved.
 
 ## Scope reference
-`docs/spec-v1.md` LAY-06 (D103 bullet), LAY-07 phase 2 *Chair-only seat*; D103 (5).
+§9 Non-goals: bulk CSV/Excel import is a later candidate (§10). Needs Ming's decision to move it up.
 
 ## Scope
-- Draw list per mode; seat state overlays anchored to the seat box.
-- "Devices here" marker for chair-only seats with devices.
+- A template file; upload; dry-run preview with row errors; confirm to apply in one transaction.
+- Uses the same validators as the single create forms (ROO, SEA).
 
 ## Out of scope
-- Presence visuals (SIM-095).
+- Importing members, devices or layouts; updating existing rows (create only unless Ming decides).
 
 ## Acceptance criteria
-- [ ] Desk-only seats draw only the desk; chair-only seats draw only the chair; Standard seats are unchanged.
-- [ ] Seat state overlays (empty, occupied, mine, cannot seat) show on every mode.
-- [ ] A chair-only seat with devices draws no device sprites and one marker that is not colour alone; without devices, no marker.
-- [ ] Click and keyboard focus open the seat detail on all modes.
+_Draft; refine after Ming's scope decision._
+- [ ] Admin-only; other roles get 403 from the auth wrapper.
+- [ ] A dry run reports every invalid row with the reason and writes nothing.
+- [ ] Confirming creates all rows in one transaction or none.
+- [ ] Seat codes follow ROO-02 sequence rules; duplicates are reported.
 
 ## Technical notes
-- Files: `src/lib/sprites/{placement,overlay}.ts`, `src/ui/roomlayout/**`.
-- Risks / open questions: none open (OQ-79 to OQ-88 answered, D103).
+- Size L: split before /run. .xlsx parsing needs a new dependency (stack change → Ming).
 
 ## Test plan
-- Unit: placement draw-list tests per mode.
-- Manual: check a Standard room is unchanged.
+- Unit: to define at refinement.
+- Manual: to define at refinement.
 
 ## Notes / answers from Ming
-- 2026-12-02: Ming accepted every default of OQ-79 to OQ-88 ("đồng ý tất cả"), D103.
+—
 
 ## Handoff
+- 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-113.

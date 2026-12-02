@@ -1,46 +1,49 @@
-# SIM-096: Per-set art per direction for a seat set's desk and chair
+# SIM-096: Floor-plan background image under a room map
 
 | Field | Value |
 |---|---|
 | State | BACKLOG |
 | Priority | P3 |
-| Size | M |
-| Areas | ui, api, db, security |
+| Size | L |
+| Areas | architecture, db, api, ui, ux |
 | Gate | plan-approval |
-| Depends on | SIM-092 |
-| Needs Ming | — |
+| Depends on | — |
+| Needs Ming | M-115 |
 | Attempts | 0 |
 | Created | 2026-12-02 |
 | Claimed by | — |
 | PR | — |
 
+> **Idea, parked.** Recorded from the 2026-12-02 brainstorm session; not to be built yet. Ming decides scope (M-115),
+> then the ticket is refined (scope, acceptance criteria, possibly a split) before `/run`.
+
 ## Goal
-An Admin can give a seat set its own desk and chair images per direction, so an org can have several seat looks.
+An Admin uploads a floor-plan image as the background of a room map, so the pixel layout can follow the real office.
 
 ## Scope reference
-`docs/spec-v1.md` LAY-07 phase 2 *Per-set art*; LAY-07 custom image rules; D103 (2); SIM-036.5 image serving.
+§10 Later candidates: floor-plan background image (D20). D43 replaced D20's free-form editor with a tile editor; the conflict with the pixel style needs Ming's decision.
 
 ## Scope
-- Store per-set art per direction (expand-only migration), upload/remove API with the LAY-07 image rules, Map items UI, map fallback set art → item art.
+- Upload one image per room, shown under the tile layer with adjustable opacity in the layout editor (and optionally on the room views).
 
 ## Out of scope
-- New item kinds; other desk sizes.
+- Auto-tracing the image into tiles, multiple images per room.
 
 ## Acceptance criteria
-- [ ] An Admin uploads or removes a PNG per direction for a set's desk and chair; same size, format and 64 KB rules as map item images, checked before any DB or Drive call.
-- [ ] Images are stored and served like map item images (org-scoped, bearer, ETag, `private, no-cache`).
-- [ ] Maps draw set art first, then the item's art, then the existing fallback.
-- [ ] Every change is audited; non-Admins get 403 from the auth wrapper.
+_Draft; refine after Ming's scope decision._
+- [ ] Admin can upload, replace and remove a room's background image (size and type limits).
+- [ ] The image is stored org-scoped and served only to members of that org.
+- [ ] The layout editor shows it under the tiles with an opacity control.
 
 ## Technical notes
-- Files: `db/migrations/**` (High), `src/server/seat-sets/**`, `src/app/api/seat-sets/**`, `src/ui/mapItems/**`, `src/lib/sprites/item-art.ts`.
-- Risks / open questions: none open (OQ-79 to OQ-88 answered, D103).
+- Reuse the profile photo storage (POR) if suitable. Size L: split before /run.
 
 ## Test plan
-- Unit: validators and fallback; DB tests for storage and scoping.
-- Manual: check a Standard room is unchanged.
+- Unit: to define at refinement.
+- Manual: to define at refinement.
 
 ## Notes / answers from Ming
-- 2026-12-02: Ming accepted every default of OQ-79 to OQ-88 ("đồng ý tất cả"), D103.
+—
 
 ## Handoff
+- 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-115.

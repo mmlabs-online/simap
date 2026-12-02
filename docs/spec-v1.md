@@ -140,7 +140,7 @@ needs to show.
 | SeatRequest | org, seat, subject member (who will sit there), created by, status (pending / approved / rejected / cancelled), note, decided by, decided at | |
 | DeviceType | org, name (unique, case- and space-insensitive), desk slot, optional image | Org catalog (D61); devices match it by name, no reference. |
 | MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). |
-| SeatSet | org, name (unique, case- and space-insensitive), mode (desk + chair / desk only / chair only), desk item (`desk` group, 2 × 1), chair item (`chair` group), art per direction for its desk and chair, hidden (yes/no), default (yes/no) | LAY-07 phase 2 (D103). Several per org; the seeded "Standard" set (`desk.single` + `chair.office`) is the default and cannot be hidden. Every seat stores its set. Never deleted. |
+| SeatSet | org, name (unique, case- and space-insensitive), mode (desk + chair / desk only / chair only), desk item (`desk` group, 2 × 1), chair item (`chair` group), art per direction for its desk and chair, hidden (yes/no), default (yes/no) | LAY-07 phase 2 (D107). Several per org; the seeded "Standard" set (`desk.single` + `chair.office`) is the default and cannot be hidden. Every seat stores its set. Never deleted. |
 | Group | org, name (unique), colour | Label only. |
 | Project | org, code (unique), name | Label only. |
 | AuditLog | org, actor (Identity `sub`), action, entity, entity id, meta, time | One row per change (SYS-03). |
@@ -512,7 +512,7 @@ and are not chosen per item. Every bundled third-party package is credited on th
 **LAY-02 Desk = seat**
 - [ ] Each desk on the grid is one seat record. Placing a desk creates a seat and its code (ROO-02). Removing a desk
   deletes the seat, with the SEA-01 guard.
-- [ ] (D103, LAY-07 phase 2) A seat is one placed **seat set** (desk and chair, desk only, or chair only), not only
+- [ ] (D107, LAY-07 phase 2) A seat is one placed **seat set** (desk and chair, desk only, or chair only), not only
   one `desk.single`. Everything above applies to every set; a chair-only seat is placed and removed by its chair.
 
 **LAY-03 Layout fixtures**
@@ -549,7 +549,7 @@ and are not chosen per item. Every bundled third-party package is credited on th
 - [ ] In the presence view (PRE-06, D76), an occupied seat also shows **present** (the occupant's character seated,
   typing idle, monitor on) or **away** (empty chair, grey name tag). Present/away is never shown by colour alone.
   There, name tags are always visible and stay readable when seats are adjacent (D80 amends D50 for that view only).
-- [ ] (D103) Each seat draws the desk and chair of its seat set; a desk-only seat draws no chair and a chair-only seat
+- [ ] (D107) Each seat draws the desk and chair of its seat set; a desk-only seat draws no chair and a chair-only seat
   draws no desk. A chair-only seat draws no device sprites and shows one small "devices here" marker when it has
   devices (not colour alone).
 
@@ -557,7 +557,7 @@ and are not chosen per item. Every bundled third-party package is credited on th
 vào sơ đồ phòng kèm ảnh cho item đó"; "idea là để admin có quyền điều chỉnh list items này và cách nó hiển thị (ảnh)
 trên layout")
 **Phase 1 (D66): the Admin manages the existing library items.** Creating new item kinds, several desk looks per
-org and a per-desk look choice are a later phase. Phase 2 "Seat sets" (D103) is below.
+org and a per-desk look choice are a later phase. Phase 2 "Seat sets" (D107) is below.
 - [ ] An Admin has a "Map items" management page (clean UI kit, D52), beside Device types, that controls the editor's
   "Add items" palette (LAY-03) and how each item looks on the map. Any member can read the catalog (the map needs
   it); only an Admin changes it.
@@ -591,7 +591,7 @@ org and a per-desk look choice are a later phase. Phase 2 "Seat sets" (D103) is 
 - [ ] Every catalog change is audited (SYS-03) and is refused for any org but the token's (R6). Item art changes show
   in open maps at the next layout load.
 
-**LAY-07 Phase 2: Seat sets** (D103; Ming 2026-12-02: "a feature to customize the seat set. Put it in Map items. It
+**LAY-07 Phase 2: Seat sets** (D107; Ming 2026-12-02: "a feature to customize the seat set. Put it in Map items. It
 has its own config, e.g. choose which item is the desk and which item is the chair, and allow desk only (no chair) or
 chair only (no desk)"; defaults of OQ-79 to OQ-88 accepted: "đồng ý tất cả"). Priority P2, after the current board.
 - [ ] **Where.** Seat sets are managed in a "Seat sets" section of the Admin "Map items" page (LAY-07). Any member
@@ -906,7 +906,7 @@ notifications.
 - [ ] Every member of the org sees presence in every room: who is here, check-in time and source (self /
   third-party). There is no hidden presence.
 - [ ] Checked in: the character sits at their chair with a typing idle animation and the monitor on. Assigned but
-  away: empty chair and a grey name tag. Unassigned seats look as today (LAY-06). Desk-only seat (D103): the character
+  away: empty chair and a grey name tag. Unassigned seats look as today (LAY-06). Desk-only seat (D107): the character
   stands on the reserved standing spot with typing idle and monitor on; away = no character, grey name tag and an
   "away" icon or text. Chair-only seat: the character sits on the chair with no typing idle and no monitor; away =
   empty chair and grey name tag; the open tag sits on the chair.
@@ -930,7 +930,7 @@ notifications.
 - [ ] A click or any key skips to the end state. With `prefers-reduced-motion`, the character is shown seated (or
   gone) with no walk.
 - [ ] A room with no door, or a chair with no path from a door, falls back to a short fade-in (fade-out) at the chair.
-  At a desk-only seat the walk ends on its standing spot (D103).
+  At a desk-only seat the walk ends on its standing spot (D107).
 - [ ] Phase 1 walks with the existing avatar frames; multi-direction walking frames for each POR-06 layer are new art
   (D45 asset rules, atlas + manifest, no code change to swap art).
 - [ ] The layout editor (LAY-05) may warn the Admin when a chair cannot be reached from any door, or a room with
@@ -941,7 +941,7 @@ notifications.
 *Problem.* Members checked in to the same room have no light way to say "lunch?" or "who has the projector key?"
 without leaving simap. Room chat gives each room one short-lived channel on the check-in view, readable by the whole
 org and writable by every member (D100). Display-only, in the spirit of D78: chat is never in exports,
-global search (DSH-02), the Dashboard or the audit log (except deletions). No notifications outside the view (§9).
+global search (DSH-02), the Dashboard or the audit log (except deletions). No notifications outside the view (§9), except the Web Push for a chat mention (D105).
 
 *Channel and access*
 - [ ] Each room has exactly one chat channel, org-scoped (R6). There are no other channels, threads or direct
@@ -966,6 +966,17 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   429 `too_many_messages` (a domain refusal, not an auth code; nothing is written). How the limit is counted is a
   plan choice; it must hold across requests on the single instance.
 
+*Mentions and push* (D105, D106)
+- [ ] Typing @ in the composer suggests the org's active members; a member of any tier may mention any active member.
+  Mentions are stored as member ids with the message (at most 5 distinct per message; unknown or deactivated ids are
+  refused with 422) and render as a highlighted @display name, the one rendered token in the plain-text body. A
+  mention of the viewer is highlighted for them. An unsent message drops its mentions.
+- [ ] A mentioned member (not the author) gets a Web Push notification on every browser where they turned push on
+  (My Portal → Profile, with a one-time hint in the chat panel): room name, sender, first ~80 characters; clicking
+  opens that room's Chat tab. No notification when a visible simap tab already shows that room's chat. Subscriptions
+  are org-scoped, kept until unsubscribed, expired (404/410) or the member is deactivated. VAPID keys come from env.
+  Sending happens after the post commits and never fails the post. No push for any other event (§9).
+
 *History and retention*
 - [ ] Messages are kept for **7 days**. Every read returns only messages with `created_at` within the last 7 days.
   Each successful POST also deletes that room's expired rows in the same transaction, bounded (about 500 rows per
@@ -984,6 +995,13 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   throttled to at most one call every few seconds; it never moves backwards.
 - [ ] Unread count for a room = messages after the member's last read id, within the 7 days, not their own. It is shown only for the room currently shown (no per-room list, no nav or My Portal badge, D74
   unchanged).
+- [ ] Browser tab title (D104, amends the line above and D74 for the title only): on every page of the signed-in
+  app, while the count is above 0 the document title starts with it, e.g. "(1) simap" ("(99+)" above 99); at 0 the
+  prefix disappears. The count is the same single-room count: the room last shown on the check-in view in this
+  browser tab, or, before the view was opened, the room the view would show first (PRE-01). No other room, nav
+  item or favicon gets a count. Off the check-in view and while the browser tab is hidden, the count refreshes
+  every 60 s (the chat list and signal stream stay paused while hidden, as below); on the visible check-in view it
+  follows the chat updates.
 
 *Check-in view: side panel* (amends PRE-01, PRE-06)
 - [ ] The side panel has two tabs: **Chat** (default) and **Online** (PRE-06, D94). The Chat tab label shows the
@@ -1107,7 +1125,8 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
 - Creating orgs, appointing org admins, billing or plans inside simap (the admin portal owns these). Entitlements
   (`ent`) are not read or enforced in v1 (D9).
 - Moving seatMGT data (D6).
-- Notifications (email, push, in-app), calendar integrations, visitor/guest flows.
+- Notifications (email, push, in-app), calendar integrations, visitor/guest flows. Exception (D105): a Web Push
+  notification to a member mentioned in room chat (SIM-101, SIM-102); push for any other event stays a non-goal.
 - Analytics beyond DSH-01 (utilisation history, trends, scheduled reports).
 - Native mobile apps or offline mode.
 - Bulk CSV/Excel import of rooms/seats (later candidate). `.xlsx` export (CSV is in v1, D27).
@@ -1273,7 +1292,7 @@ Still open:
 OQ-72 to OQ-78 (disable a room) were answered by Ming on 2026-12-01; see D96 and ROO-03.
 
 **Seat sets (LAY-07 phase 2, raised from Ming's idea on 2026-12-02).** Answered by Ming on 2026-12-02: every default
-below is accepted (D103, LAY-07 phase 2). Kept for the record.
+below is accepted (D107, LAY-07 phase 2). Kept for the record.
 - **OQ-79 Approve seat sets scope.** Seat sets amend LAY-02 (desk = seat), LAY-07 phase 1 (`chair.office` never
   placeable; one desk look per org, D66 (2)) and touch LAY-06, PRE-06 and PRE-07. Default: approve as LAY-07 phase 2,
   priority P2, after the work already on the board; first slice = model + default set with no visible change, then
@@ -1323,8 +1342,11 @@ New questions get the next free number (OQ-89).
 
 | Date | Change |
 |---|---|
-| 2026-12-02 | D103: seat sets approved (Ming accepted every default of OQ-79 to OQ-88). LAY-07 phase 2 written as requirements; LAY-02, LAY-06, PRE-06, PRE-07 and the §4 SeatSet row updated. Tickets SIM-089 to SIM-097. |
+| 2026-12-02 | D107: seat sets approved (Ming accepted every default of OQ-79 to OQ-88). LAY-07 phase 2 written as requirements; LAY-02, LAY-06, PRE-06, PRE-07 and the §4 SeatSet row updated. Tickets SIM-104 to SIM-112. |
 | 2026-12-02 | Seat sets proposed from Ming's idea (customize the seat set in Map items: choose the desk and chair items, allow desk only or chair only). New LAY-07 "Phase 2: Seat sets" (proposed, not approved); notes in LAY-02, LAY-06, PRE-06, PRE-07; proposed SeatSet row in §4. OQ-79 to OQ-88 opened with PM defaults. No decision recorded. |
+| 2026-12-02 | D106: PRE-08 'Mentions and push' added: @mentions of any active member (max 5 per message, stored as ids) and the Web Push rules (opt-in in Profile, suppress when the room's chat is visible, subscription retention). SIM-101, SIM-102.1, SIM-102.2. |
+| 2026-12-02 | D105: real Web Push (service worker, VAPID, `web-push` library) for a member mentioned in room chat; §9 and PRE-08 amended with this single exception. Mention and push details are specced when SIM-101/SIM-102 are refined. |
+| 2026-12-02 | D104: the unread chat count of the shown room also prefixes the browser tab title on every page, e.g. "(1) simap"; it refreshes every 60 s off the check-in view and while the tab is hidden. PRE-08 'Read state and unread count' amended; D74 amended for the title only (SIM-103). |
 | 2026-12-02 | D101: chat polish. Map bubbles become thought clouds and also show over the viewer's own character after a successful post (PRE-08 bubbles amended). UI only: smaller Unsend icon beside the message with a hover tooltip, 14 px message text, Online list label "Checked-in". |
 | 2026-12-02 | D100: room chat posting opens to every org member (no check-in or seat needed); a sender with no seat in the room shows a dimmed avatar. PRE-08 access, super-admin, message and composer bullets amended; D92 (2) amended. |
 | 2026-12-02 | D99: PRE-02 popup replaced by a welcome card in place of the room view (pixel character, "Ready, <name>?", one dropdown of seat rooms by name, "Check in & enter room"). Dropped: per-room thumbnail, count and last check-in, the locked rooms list and "Just look". |

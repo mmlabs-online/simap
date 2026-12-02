@@ -12,6 +12,7 @@ export const API_ERROR_CODES = [
   "employee_code_taken",
   "member_not_empty",
   "cannot_deactivate_self",
+  "removal_not_requested",
   "role_not_allowed",
   "seat_not_empty",
   "seat_cannot_seat",

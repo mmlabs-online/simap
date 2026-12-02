@@ -1,47 +1,49 @@
-# SIM-095: Presence at desk-only and chair-only seats
+# SIM-095: Export lists as .xlsx in addition to CSV
 
 | Field | Value |
 |---|---|
 | State | BACKLOG |
-| Priority | P2 |
-| Size | M |
-| Areas | ui, ux |
+| Priority | P3 |
+| Size | S |
+| Areas | api |
 | Gate | none |
-| Depends on | SIM-094 |
-| Needs Ming | — |
+| Depends on | — |
+| Needs Ming | M-114 |
 | Attempts | 0 |
 | Created | 2026-12-02 |
 | Claimed by | — |
 | PR | — |
 
+> **Idea, parked.** Recorded from the 2026-12-02 brainstorm session; not to be built yet. Ming decides scope (M-114),
+> then the ticket is refined (scope, acceptance criteria, possibly a split) before `/run`.
+
 ## Goal
-Checked-in members show correctly at seats with no chair or no desk.
+Users who export lists today as CSV (D27) can choose .xlsx so the file opens cleanly in Excel with Vietnamese text and column types.
 
 ## Scope reference
-`docs/spec-v1.md` PRE-06, PRE-07 (D103 notes), LAY-07 phase 2; D103 (4), (5); D77 (open tag).
+§9 Non-goals: `.xlsx` export (CSV is in v1, D27); §10 Later candidates. Needs Ming's decision.
 
 ## Scope
-- Avatar view, walk target and idle/monitor rules per mode; away cues; open tag anchor.
+- An .xlsx option next to every existing CSV export, same columns and permissions.
 
 ## Out of scope
-- New art (standing frames reuse existing avatar frames).
+- Styled reports, charts, scheduled exports.
 
 ## Acceptance criteria
-- [ ] Desk-only: walk ends on the standing spot; present = standing with typing idle and monitor on; away = no character, grey name tag and an "away" icon or text.
-- [ ] Chair-only: present = seated on the chair, no typing idle, no monitor glow; away = empty chair and grey name tag.
-- [ ] The open tag (PRE-06) shows on the desk, or on the chair for chair-only seats.
-- [ ] Reduced motion and the no-door fade fallback work on every mode.
-- [ ] Standard seats behave exactly as before.
+_Draft; refine after Ming's scope decision._
+- [ ] Each CSV export offers .xlsx with the same columns, filters and role checks.
+- [ ] Vietnamese text and dates open correctly in Excel.
+- [ ] Unit tests cover the sheet writer.
 
 ## Technical notes
-- Files: `src/lib/sprites/{avatar,placement,walk-path,walk}.ts`, `src/ui/roomlayout/**`, presence view components.
-- Risks / open questions: none open (OQ-79 to OQ-88 answered, D103).
+- Needs an .xlsx writer dependency (stack change → Ming); or check whether a UTF-8 BOM on the CSV is enough.
 
 ## Test plan
-- Unit: avatar view and walk target per mode.
-- Manual: check a Standard room is unchanged.
+- Unit: to define at refinement.
+- Manual: to define at refinement.
 
 ## Notes / answers from Ming
-- 2026-12-02: Ming accepted every default of OQ-79 to OQ-88 ("đồng ý tất cả"), D103.
+—
 
 ## Handoff
+- 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-114.

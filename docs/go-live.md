@@ -29,7 +29,7 @@ Runbooks (this checklist links to them and does not repeat their steps):
   - Owner: Ming (verifies; registered in M-1)
   - Check: origin `https://simap.mmlabs.online`; `org_mode=required`; roles per D14
     (`simap:member` app-scope default, `simap:admin` owner role, `simap:manager`,
-    `simap:user`; `simap:org:invite` on admin and manager); the email-link base for verify-email, reset-password and
+    `simap:user`; `simap:org:invite` on admin and manager; `simap:org:remove-member` on `simap:admin` (M-43); org owner role `simap:admin` (M-98)); the email-link base for verify-email, reset-password and
     accept-invitation is `https://simap.mmlabs.online` (A4). A forgot-password email for a test
     account opens `https://simap.mmlabs.online/reset-password#token=...`.
   - Refs: M-1, D5, D14

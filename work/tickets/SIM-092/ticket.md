@@ -1,49 +1,51 @@
-# SIM-092: Seat sets section on the Map items page
+# SIM-092: Browse room chat history by day
 
 | Field | Value |
 |---|---|
 | State | BACKLOG |
-| Priority | P2 |
-| Size | M |
-| Areas | ui, ux |
+| Priority | P3 |
+| Size | S |
+| Areas | ui, api |
 | Gate | none |
-| Depends on | SIM-091 |
-| Needs Ming | — |
+| Depends on | — |
+| Needs Ming | M-111 |
 | Attempts | 0 |
 | Created | 2026-12-02 |
 | Claimed by | — |
 | PR | — |
 
+> **Idea, parked.** Recorded from the 2026-12-02 brainstorm session; not to be built yet. Ming decides scope (M-111),
+> then the ticket is refined (scope, acceptance criteria, possibly a split) before `/run`.
+
 ## Goal
-Give Admins a place on the Map items page to name a seat set, pick its mode, desk and chair, and hide or show it.
+Members can scroll back through earlier days of a room's chat (within the chat retention), with a date divider per day, instead of seeing only recent messages.
 
 ## Scope reference
-`docs/spec-v1.md` LAY-07 phase 2 *Where*, *A set*, *Changing a set*; D103; D52 (clean UI kit), D36 (copy).
+PRE-08 Room chat, 'History and retention'. Needs Ming's decision on how far back the panel loads.
 
 ## Scope
-- "Seat sets" section on `/map-items`: list, create, edit form (name, mode, desk select, chair select), hide/show, Standard marked default.
-- Copy in `src/ui/copy/`.
+- Day dividers (UTC+7) in the chat list.
+- 'Load earlier' paging back to the retention limit.
 
 ## Out of scope
-- Per-set art (SIM-096).
-- Editor palette (SIM-093).
+- Search in chat, export, changing the retention period.
 
 ## Acceptance criteria
-- [ ] Admins see every set with its mode, desk and chair; non-Admins see the section read-only or not at all as for other Map items controls.
-- [ ] The desk and chair selects offer only eligible items; the field not used by the mode is hidden.
-- [ ] 409 `item_in_use` and 422 errors are shown inline with the server message.
-- [ ] The default set cannot be hidden (control disabled with a reason).
-- [ ] Works with keyboard and screen reader labels; clean UI kit styling.
+_Draft; refine after Ming's scope decision._
+- [ ] The chat list shows a divider for each UTC+7 day.
+- [ ] Scrolling to the top (or a 'Load earlier' button) loads older messages page by page, org- and room-scoped.
+- [ ] Paging stops at the retention limit with a clear end marker.
+- [ ] Unread count and mark-read keep working.
 
 ## Technical notes
-- Files: `src/ui/mapItems/**`, `src/app/(app)/map-items/page.tsx`, `src/ui/copy/map-items.ts`.
-- Risks / open questions: none open (OQ-79 to OQ-88 answered, D103).
+- Check the list API already supports a cursor; if not, add one (api).
 
 ## Test plan
-- Unit: component tests for the form states and errors.
-- Manual: check a Standard room is unchanged.
+- Unit: to define at refinement.
+- Manual: to define at refinement.
 
 ## Notes / answers from Ming
-- 2026-12-02: Ming accepted every default of OQ-79 to OQ-88 ("đồng ý tất cả"), D103.
+—
 
 ## Handoff
+- 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-111.

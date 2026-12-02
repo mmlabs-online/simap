@@ -30,6 +30,17 @@ export const SERVER_AUTH_ERROR_CODES: readonly AuthErrorCode[] = [
   "unknown_role",
 ];
 
+/** Extra codes accepted only from the remove-member call (`origin_not_allowed` stays unknown elsewhere). */
+export const REMOVE_MEMBER_ERROR_CODES: readonly AuthErrorCode[] = [
+  "org_remove_member_forbidden",
+  "self_removal_forbidden",
+  "member_outranks_caller",
+  "org_member_remove_unavailable",
+  "last_org_owner",
+  "member_not_found",
+  "origin_not_allowed",
+];
+
 const RETRY_MAX_SECONDS = 86400;
 
 function parseSeconds(value: unknown): number | undefined {
@@ -46,12 +57,19 @@ function parseSeconds(value: unknown): number | undefined {
 export const networkError = (): AuthError => ({ code: "network" });
 
 /** Normalises a server error response. Never throws; never echoes server-provided text. */
-export function toAuthError(_status: number, headers: Headers | null, json: unknown): AuthError {
+export function toAuthError(
+  _status: number,
+  headers: Headers | null,
+  json: unknown,
+  extra: readonly AuthErrorCode[] = [],
+): AuthError {
   try {
     const err = (json as { error?: { code?: unknown; details?: unknown } } | null)?.error;
     const raw = err?.code;
     const code: AuthErrorCode =
-      typeof raw === "string" && (SERVER_AUTH_ERROR_CODES as readonly string[]).includes(raw)
+      typeof raw === "string" &&
+      ((SERVER_AUTH_ERROR_CODES as readonly string[]).includes(raw) ||
+        (extra as readonly string[]).includes(raw))
         ? (raw as AuthErrorCode)
         : "unknown";
     const out: AuthError = { code };

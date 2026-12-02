@@ -117,7 +117,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-021 | Go-live checklist and first production deploy | MERGED | P1 | S | architecture, security | SIM-004, SIM-009, SIM-015.2, SIM-016, SIM-017, SIM-018, SIM-019.2, SIM-027 | plan-approval | 2 | 2026-11-26 |
 | SIM-021.1 | Record the production flow run and file bugs | MERGED | P1 | XS | architecture | SIM-021 | none | 0 | 2026-11-26 |
 | SIM-020 | Sync members from Identity and remove from org | MERGED | P3 | M | api, security | SIM-011 | plan-approval | 0 | 2026-12-01 |
-| SIM-020.1 | Remove a member from the org (Admin) with the D34 release | BLOCKED | P3 | M | api, security, ui | SIM-020 | plan-approval | 0 | 2026-12-01 |
+| SIM-020.1 | Remove a member from the org (Admin) with the D34 release | MERGED | P3 | M | api, security, ui | SIM-020 | plan-approval | 0 | 2026-12-02 |
 | BUG-003 | devices.db test violates device_handoffs_decided_check (return flags test) | MERGED | P1 | XS | db | — | none | 0 | 2026-11-26 |
 | BUG-004 | manage.db deactivate test expects the old audit meta (no cancelledHandoffs) | MERGED | P1 | XS | db | — | none | 0 | 2026-11-26 |
 | BUG-005 | map-items list order differs between Postgres collation and the test's JS sort | MERGED | P1 | XS | db, api | — | none | 0 | 2026-11-26 |
@@ -184,16 +184,32 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-007 | Collapsed nav rail pushes the icons out of the rail (state-layer overrides absolute / sr-only) | MERGED | P1 | XS | ui | — | plan-approval | 0 | 2026-12-01 |
 | BUG-008 | Tab bar shows its own vertical scrollbar (1 px overflow from the tabs' -mb-px) | MERGED | P2 | XS | ui | — | none | 0 | 2026-12-01 |
 | SIM-087 | Admin temporarily disables a room (hide from Users, release all seats) | MERGED | P2 | L | architecture, db, api, ui, security | — | plan-approval | 2 | 2026-12-02 |
-| SIM-088 | Group room chat messages by author and show member photos as chat avatars | DONE | P2 | M | ui, ux, api | SIM-085 | none | 0 | 2026-12-02 |
-| SIM-089 | Seat set model and default "Standard" set per org | BACKLOG | P2 | M | architecture, db, security | — | plan-approval | 0 | 2026-12-02 |
-| SIM-090 | Layout rules and placement take desk and chair from the seat's set | BACKLOG | P2 | M | architecture, api | SIM-089 | none | 0 | 2026-12-02 |
-| SIM-091 | Seat sets API for Admins | BACKLOG | P2 | M | api, security | SIM-089 | none | 0 | 2026-12-02 |
-| SIM-092 | Seat sets section on the Map items page | BACKLOG | P2 | M | ui, ux | SIM-091 | none | 0 | 2026-12-02 |
-| SIM-093 | Place seats by seat set in the layout editor | BACKLOG | P2 | M | ui, api | SIM-090, SIM-091 | none | 0 | 2026-12-02 |
-| SIM-094 | Draw desk-only and chair-only seats on the room map | BACKLOG | P2 | S | ui | SIM-090 | none | 0 | 2026-12-02 |
-| SIM-095 | Presence at desk-only and chair-only seats | BACKLOG | P2 | M | ui, ux | SIM-094 | none | 0 | 2026-12-02 |
-| SIM-096 | Per-set art per direction for a seat set's desk and chair | BACKLOG | P3 | M | ui, api, db, security | SIM-092 | plan-approval | 0 | 2026-12-02 |
-| SIM-097 | Switch a placed seat to another seat set in the editor | BACKLOG | P3 | M | ui, api | SIM-093 | none | 0 | 2026-12-02 |
+| SIM-088 | Group room chat messages by author and show member photos as chat avatars | MERGED | P2 | M | ui, ux, api | SIM-085 | none | 0 | 2026-12-02 |
+| SIM-089 | Presence status on the map (busy, in a meeting, at lunch) | BACKLOG | P3 | M | ui, ux, api, db | — | plan-approval | 0 | 2026-12-02 |
+| SIM-090 | Emote reactions over characters on the room map | BACKLOG | P3 | M | ui, ux, api | — | none | 0 | 2026-12-02 |
+| SIM-091 | Find a colleague on the room map | BACKLOG | P3 | S | ui, ux | — | none | 0 | 2026-12-02 |
+| SIM-092 | Browse room chat history by day | BACKLOG | P3 | S | ui, api | — | none | 0 | 2026-12-02 |
+| SIM-093 | In-app notification centre (seat request decided, seat changed) | BACKLOG | P3 | L | architecture, db, api, ui, ux | — | plan-approval | 0 | 2026-12-02 |
+| SIM-094 | Bulk import rooms and seats from CSV/Excel | BACKLOG | P3 | L | api, ui, ux, db | — | plan-approval | 0 | 2026-12-02 |
+| SIM-095 | Export lists as .xlsx in addition to CSV | BACKLOG | P3 | S | api | — | none | 0 | 2026-12-02 |
+| SIM-096 | Floor-plan background image under a room map | BACKLOG | P3 | L | architecture, db, api, ui, ux | — | plan-approval | 0 | 2026-12-02 |
+| SIM-097 | Only Admins can deactivate or reactivate an Admin | BACKLOG | P3 | S | api, security | — | none | 0 | 2026-12-02 |
+| SIM-098 | Dashboard seat-usage history and trends | BACKLOG | P3 | L | architecture, db, api, ui, ux | — | plan-approval | 0 | 2026-12-02 |
+| SIM-099 | Playwright end-to-end smoke suite in CI | BACKLOG | P3 | M | architecture | — | none | 0 | 2026-12-02 |
+| SIM-100 | Emoji picker in the room chat composer | BACKLOG | P3 | S | ui, ux | — | none | 0 | 2026-12-02 |
+| SIM-101 | Mention members in room chat with @name | BLOCKED | P3 | M | ui, ux, api, db | — | plan-approval | 0 | 2026-12-02 |
+| SIM-102.1 | Web Push for chat mentions: subscriptions, VAPID config and sending | BACKLOG | P3 | M | db, api, security | SIM-101 | plan-approval | 0 | 2026-12-02 |
+| SIM-102.2 | Web Push for chat mentions: service worker, opt-in and click to open the room | BACKLOG | P3 | M | ui, ux, security | SIM-102.1 | plan-approval | 0 | 2026-12-02 |
+| SIM-103 | Show the unread chat count in the browser tab title | BACKLOG | P3 | S | ui, ux | — | none | 0 | 2026-12-02 |
+| SIM-104 | Seat set model and default "Standard" set per org | BACKLOG | P2 | M | architecture, db, security | — | plan-approval | 0 | 2026-12-02 |
+| SIM-105 | Layout rules and placement take desk and chair from the seat's set | BACKLOG | P2 | M | architecture, api | SIM-104 | none | 0 | 2026-12-02 |
+| SIM-106 | Seat sets API for Admins | BACKLOG | P2 | M | api, security | SIM-104 | none | 0 | 2026-12-02 |
+| SIM-107 | Seat sets section on the Map items page | BACKLOG | P2 | M | ui, ux | SIM-106 | none | 0 | 2026-12-02 |
+| SIM-108 | Place seats by seat set in the layout editor | BACKLOG | P2 | M | ui, api | SIM-105, SIM-106 | none | 0 | 2026-12-02 |
+| SIM-109 | Draw desk-only and chair-only seats on the room map | BACKLOG | P2 | S | ui | SIM-105 | none | 0 | 2026-12-02 |
+| SIM-110 | Presence at desk-only and chair-only seats | BACKLOG | P2 | M | ui, ux | SIM-109 | none | 0 | 2026-12-02 |
+| SIM-111 | Per-set art per direction for a seat set's desk and chair | BACKLOG | P3 | M | ui, api, db, security | SIM-107 | plan-approval | 0 | 2026-12-02 |
+| SIM-112 | Switch a placed seat to another seat set in the editor | BACKLOG | P3 | M | ui, api | SIM-108 | none | 0 | 2026-12-02 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 
