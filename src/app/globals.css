@@ -170,8 +170,13 @@ dialog::backdrop {
 }
 
 /* ---- state layer + focus ring (shared by every primitive) ---- */
+/* Layered: unlayered CSS beats utilities, so `state-layer absolute` would stay relative. */
+@layer components {
+  .state-layer {
+    position: relative;
+  }
+}
 .state-layer {
-  position: relative;
   isolation: isolate;
 }
 .state-layer::after {
