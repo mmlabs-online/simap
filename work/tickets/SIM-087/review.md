@@ -62,3 +62,37 @@ None (filled in by the orchestrator if any).
 ### Follow-ups (out of scope)
 - A presence unit-test harness (impl-log follow-up).
 - Old-pod pending requests created in a disabled room during rollout (plan assumption 10).
+
+## Attempt 2 — 2026-12-02
+Verdict: PASS
+
+### Checks (run by reviewer, local DB, 2026-12-02 ~00:05 UTC: inside the UTC 17:00–07:00 window where attempt 1 failed)
+- `pnpm format:check` — exit 0, "All matched files use the correct format."
+- `pnpm typecheck` — exit 0; `pnpm check:layers` — exit 0, "check-layers: 1177 files, no violations".
+- `pnpm test` — exit 0, "Test Files 456 passed | 1 skipped (457)", "Tests 4528 passed | 7 skipped (4535)".
+- `pnpm build` — exit 0.
+- `pnpm migrate` — exit 0; `pnpm schema:check` — exit 0, "schema check ok".
+- `pnpm test:db` — exit 0, "Test Files 27 passed (27)", "Tests 435 passed (435)". Matches impl-log attempt 2.
+
+### Rework issues
+- Issue 1 (🔴) — fixed. `src/server/rooms/disable.db.test.ts:65-69` now passes `workDateUtc7(new Date())` as `$4::date`; no other `at time zone 'UTC+` / `'+07` use in the new tests (grep). The two tests that failed at 00:00 UTC in attempt 1 pass at 00:05 UTC.
+- Issue 2 (🟡) — fixed. New case `disable.db.test.ts:407-420` "moveSeat is refused with 422 room_disabled" disables the room with the trigger bypassed (`session_replication_role = replica` on a dedicated client, then reset) and asserts `refused`. The guard in `presence.ts:376-382` runs before the seat-ownership check, so the assertion pins the `room_disabled` branch, not a different refusal.
+
+### Acceptance criteria
+All 12 criteria from attempt 1 now have evidence: AC 2 and AC 3 (the impact-count and end-state DB tests) pass at the hour they failed before; AC 7 now has the `moveSeat` case as well. The other criteria are unchanged from attempt 1 (commit b6f7ff4 touches only the test file and impl-log).
+
+Ming verification after merge (from plan.md, carry into the PR):
+- On the deployed instance: disable a real occupied room, then check it as a User (room gone, seat gone from My Portal, request shows "Rejected · Room disabled"), as a Manager (marked Disabled) and after re-enable.
+- Confirm the migrate container applied `20261201150000_room_disable.sql` with no `lock_timeout` failure.
+
+### Scope
+The rework diff (b6f7ff4) touches only `src/server/rooms/disable.db.test.ts` and `impl-log.md`, which is within the plan. Commit 880c9d9 only flips the ticket state.
+
+### Rules (CLAUDE.md)
+No violations. R5: checks are green and the new guard has a test.
+
+### Nits (do not block)
+- The attempt 1 nits still apply: `getMyPresence` `recent` can include a disabled room id/code; the backlog row was edited on the branch; add a comment on the impact/audit `checkIns` count.
+
+### Follow-ups (out of scope)
+- Same as attempt 1 (presence unit-test harness; old-pod pending requests during rollout).
