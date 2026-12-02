@@ -15,8 +15,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-02T06:52Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/217 |
 
 ## Report
 Found by the BUG-007 planner and security reviewer; Ming, 2026-12-02: "ghi bug MapItemCard rồi sửa luôn". On the Map
@@ -68,3 +68,9 @@ layered only the `.state-layer > *` child rule; the root rule is the same proble
 2026-12-02 Ming asked to record and fix now (same batch as BUG-010, PR #217).
 
 ## Handoff
+
+### 2026-12-02 — claude — DONE
+- Agent calls: 3, tokens ~73k total (planner×1 sonnet 23k, implementer×1 25k, reviewer×1 sonnet 24k)
+- Done: reproduced in Chromium (edit button computed relative); `.state-layer` position moved into `@layer components`; regression guard failed before, passes after; reviewer re-ran the Chromium sweep; review PASS. Batch PR #217 with BUG-010.
+- In progress / next: Ming checks the Map items page and merges.
+- Gotchas: none.
