@@ -86,3 +86,77 @@ None
   - The group tabs scroll sideways.
   - The textarea, the emoji button and Send fit on one row.
 - Over 500 code points (for example by pasting, then adding emoji): the counter turns red and Send is blocked.
+
+## Attempt 2 — 2026-12-02
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0, "All matched files use the correct format."
+- `pnpm typecheck && pnpm check:layers`: exit 0, "check-layers: 1227 files, no violations"
+- `pnpm test`: exit 0, "Test Files 477 passed | 1 skipped (478); Tests 4710 passed | 7 skipped (4717)" (attempt 1 had 4705; the +5 are the new `emoji-keys.test.ts` (4) and `EmojiPicker.test.tsx` (1) tests)
+- `pnpm build`: exit 0, "Compiled successfully"
+- `pnpm test:db`: not run (CI-only; no DB change in this diff)
+
+### Attempt-1 blockers
+- Issue 1 (Enter in the search field sends the message): RESOLVED.
+  - `EmojiPicker.tsx:44-51` routes keys through `pickerKeyAction` (`src/lib/chat/emoji-keys.ts:7-15`).
+  - Enter on the search input either picks the first result or is swallowed. In both cases it calls `preventDefault` and `stopPropagation`, so implicit form submission is cancelled.
+  - Enter on group or grid buttons returns `none`. Those are `type="button"`, so they activate natively and do not submit.
+  - Tested by `emoji-keys.test.ts` › "Enter in the search field never falls through to the form".
+- Issue 2 (keyboard access): RESOLVED (statically; the browser flow is on Ming's list).
+  - The dialog has `tabIndex={-1}` and is focused on mount (`EmojiPicker.tsx:38-42, 57`), so Tab continues through search, groups and grid. Tested by `EmojiPicker.test.tsx` › "the dialog is a programmatic focus target".
+  - Esc in the panel closes it and focuses the field (`ChatComposer.tsx:259-262`).
+  - Esc while focus is on the emoji button is handled on the wrapper (`ChatComposer.tsx:234-241`).
+  - Focus leaving `box` closes the picker (`ChatComposer.tsx:242-252`, using `closesOnFocusOut`, tested).
+  - Focus moving between the button and the panel stays inside `box`, so the picker stays open.
+
+### @mention combobox regression check
+- The textarea `onKeyDown`, `onFocus`, `onBlur`, `onChange` and composition handlers are byte-identical to attempt 1 (`git diff 51f35c8b 67d66f57` touches only the wrapper div).
+- The new wrapper `onKeyDown` returns early unless `emojiOpen && key === "Escape"`. The picker cannot be open while the textarea has focus (`onFocus` closes it, line 302), so mention Esc, Enter, Tab and the arrows are unaffected.
+- The mention Esc path still calls `stopPropagation` itself.
+- The wrapper `onBlur` acts only when `emojiOpen`. The textarea's own `onBlur={() => suggest.close()}` is unchanged.
+- `ChatComposer.test.tsx` is unchanged in attempt 2, and its combobox tests are green.
+
+### Acceptance criteria
+- [x] 1. Emoji button labelled; picker opens and closes by mouse, keyboard and touch. Evidence: the attempt-1 tests, plus `emoji-keys.test.ts` (Esc closes; focus-out rule) and the focus-target test. The keyboard flow is wired as described above; the real-browser run is on Ming's list.
+- [x] 2. Insert at the cursor, focus kept, 500 code-point limit. Evidence: `emoji-insert.test.ts`. A keyboard pick is now reachable (grid buttons, or Enter in search → `onPick(shown[0].char)`). `composerCheck(draft)` is unchanged.
+- [x] 3. 390 px and both themes: static evidence as in attempt 1. The only class added is `outline-none` on the dialog, which receives focus only programmatically. Rendered result on Ming's list.
+- [x] 4. Copy in `src/ui/copy/chat.ts`. No new copy in attempt 2.
+- [x] 5. Coexists with the @mention combobox: see the regression check above.
+- [x] 6. The recent list persists and never throws: `emoji-recent.test.ts` (unchanged).
+
+### Issues
+None blocking.
+
+### Rules (CLAUDE.md)
+No violations found.
+- R1: `emoji-keys.ts` is pure lib with no imports. The ui imports go through `@/lib`, and `check:layers` is clean.
+- R4: `src/lib/chat/emoji-keys.ts` and its test are not in the plan's file list, but attempt-1 Issue 1 asked for exactly this helper. This is justified (see the nit about impl-log).
+- R5: the new decision logic has unit tests.
+- R2, R3, R6 and R7 are not touched.
+
+### Blockers from review agents
+None
+
+### Nits (do not block)
+- `work/tickets/SIM-100/impl-log.md` attempt 2 has two gaps:
+  - It says "Out-of-plan files: None", but it adds `src/lib/chat/emoji-keys.ts` and its test. These are justified by the review and should have been listed.
+  - The test line says "summary line below in the run output" instead of quoting the numbers.
+- `src/lib/chat/emoji-keys.ts:13` / `EmojiPicker.tsx:45`: Enter in the search field does not check `isComposing`. When an IME (for example, Vietnamese Telex on macOS or mobile) commits with Enter, the first result would be picked. The worst case is an unwanted emoji inserted; nothing is sent. Possible fix: pass `e.nativeEvent.isComposing` and return `none` while composing.
+- The Send button sits inside `box`. Tabbing from the emoji button to Send therefore keeps the picker open until focus leaves the row. This is harmless.
+- `EmojiPicker.tsx:61`: `outline-none` is placed mid-list in the className, which is cosmetic only.
+- The attempt-1 nits still stand: `since` defaults to 6, iOS refocus after a pick, and there is no `aria-modal`.
+
+### Follow-ups (out of scope)
+- IME-aware Enter in the emoji search (see nit).
+- Reconsider autofocusing the search field on desktop pointers only.
+
+### Ming verification after merge (no browser available to the loop)
+- Everything in the attempt-1 list (iOS, Android, desktop browsers, @mention coexistence, 390 px in both themes, over 500 code points).
+- Keyboard flow on desktop:
+  - Tab to the 🙂 button and press Enter. The panel opens and Tab moves to search, then the group tabs, then the grid.
+  - Enter on an emoji inserts it at the caret.
+  - Esc, both inside the panel and with focus on the button, closes the picker and focus returns to the field.
+  - Shift+Tab out of the panel closes it.
+- Type "coffee" in the search and press Enter: ☕ is inserted and the message is NOT sent. Search for nonsense and press Enter: nothing happens and nothing is sent.
+- On mobile: opening the picker does not raise the on-screen keyboard.
