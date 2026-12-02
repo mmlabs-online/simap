@@ -3,7 +3,13 @@ import type { PixelLook } from "@/lib/sprites/pixel-look";
 /** One chat message as the API sends it; `id` is a decimal string (bigint). `body` is null iff `deleted`. */
 export type ChatMessageDto = {
   id: string;
-  author: { memberId: string; displayName: string; pixelLook: PixelLook | null };
+  author: {
+    memberId: string;
+    displayName: string;
+    pixelLook: PixelLook | null;
+    /** The author occupies a seat in this room now (D99); false dims the avatar. Missing = treated as true. */
+    hasSeat?: boolean;
+  };
   createdAt: string;
   body: string | null;
   deleted: boolean;

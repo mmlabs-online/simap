@@ -58,7 +58,15 @@ function MessageRow({
       className={`group/msg flex items-start gap-2 ${own ? "flex-row-reverse" : ""}`}
       data-revealed={revealed ? "" : undefined}
     >
-      <PixelHead atlas={atlas} look={author.pixelLook ?? derivedChoice(author.memberId)} />
+      {author.hasSeat === false ? (
+        // Authors without a seat in this room post too; their avatar is dimmed, with a text cue (D99).
+        <span data-slot="no-seat" title={chatCopy.noSeatHere} className="flex-none opacity-50">
+          <PixelHead atlas={atlas} look={author.pixelLook ?? derivedChoice(author.memberId)} />
+          <span className="sr-only">{chatCopy.noSeatHere}</span>
+        </span>
+      ) : (
+        <PixelHead atlas={atlas} look={author.pixelLook ?? derivedChoice(author.memberId)} />
+      )}
       <div
         className={`flex min-w-0 max-w-[85%] flex-col gap-1 ${own ? "items-end" : "items-start"}`}
       >
