@@ -941,6 +941,13 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   throttled to at most one call every few seconds; it never moves backwards.
 - [ ] Unread count for a room = messages after the member's last read id, within the 7 days, not their own. It is shown only for the room currently shown (no per-room list, no nav or My Portal badge, D74
   unchanged).
+- [ ] Browser tab title (D104, amends the line above and D74 for the title only): on every page of the signed-in
+  app, while the count is above 0 the document title starts with it, e.g. "(1) simap" ("(99+)" above 99); at 0 the
+  prefix disappears. The count is the same single-room count: the room last shown on the check-in view in this
+  browser tab, or, before the view was opened, the room the view would show first (PRE-01). No other room, nav
+  item or favicon gets a count. Off the check-in view and while the browser tab is hidden, the count refreshes
+  every 60 s (the chat list and signal stream stay paused while hidden, as below); on the visible check-in view it
+  follows the chat updates.
 
 *Check-in view: side panel* (amends PRE-01, PRE-06)
 - [ ] The side panel has two tabs: **Chat** (default) and **Online** (PRE-06, D94). The Chat tab label shows the
@@ -1234,6 +1241,7 @@ New questions get the next free number (OQ-79).
 
 | Date | Change |
 |---|---|
+| 2026-12-02 | D104: the unread chat count of the shown room also prefixes the browser tab title on every page, e.g. "(1) simap"; it refreshes every 60 s off the check-in view and while the tab is hidden. PRE-08 'Read state and unread count' amended; D74 amended for the title only (SIM-103). |
 | 2026-12-02 | D101: chat polish. Map bubbles become thought clouds and also show over the viewer's own character after a successful post (PRE-08 bubbles amended). UI only: smaller Unsend icon beside the message with a hover tooltip, 14 px message text, Online list label "Checked-in". |
 | 2026-12-02 | D100: room chat posting opens to every org member (no check-in or seat needed); a sender with no seat in the room shows a dimmed avatar. PRE-08 access, super-admin, message and composer bullets amended; D92 (2) amended. |
 | 2026-12-02 | D99: PRE-02 popup replaced by a welcome card in place of the room view (pixel character, "Ready, <name>?", one dropdown of seat rooms by name, "Check in & enter room"). Dropped: per-room thumbnail, count and last check-in, the locked rooms list and "Just look". |
