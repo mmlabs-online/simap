@@ -49,6 +49,8 @@ type MessageRow = {
   author_id: string;
   display_name: string;
   pixel_look: unknown;
+  has_photo: boolean;
+  photo_version: number;
   body: string;
   created_at: string;
   deleted: boolean;
@@ -61,6 +63,8 @@ const toDto = (r: MessageRow): ChatMessageDto => ({
     memberId: r.author_id,
     displayName: r.display_name,
     pixelLook: parsePixelLook(r.pixel_look),
+    hasPhoto: r.has_photo,
+    photoVersion: r.photo_version,
     hasSeat: r.has_seat,
   },
   createdAt: r.created_at,
@@ -108,7 +112,7 @@ export function postMessage(
     );
     if (!room[0]) throw new Abort(refusal(404, "not_found"));
     if (room[0].disabled) throw new Abort(refusal(422, "room_disabled"));
-    // Any member of the org posts in any open room, checked in or not, seat or not (D99). No member row (the D86
+    // Any member of the org posts in any open room, checked in or not, seat or not (D100). No member row (the D86
     // super-admin grant) cannot post.
     if (memberId === null) throw new Abort(refusal(422, "not_allowed"));
     await lockRoom(c, scope, roomId);

@@ -1,5 +1,6 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { groupByDay, type DayLabel } from "@/lib/chat/days";
+import { markRuns } from "@/lib/chat/runs";
 import { toggleReveal, type DeleteState } from "@/lib/chat/delete";
 import type { ChatMessageDto } from "@/lib/chat/types";
 import { checkinTime } from "@/lib/presence/whos-here";
@@ -9,7 +10,7 @@ import { Button } from "../Button";
 import { chatCopy } from "../copy/chat";
 import { presenceCopy } from "../copy/presence";
 import { MessageActions } from "./MessageActions";
-import { PixelHead } from "./PixelHead";
+import { ChatAvatar } from "./ChatAvatar";
 import type { ChatScroll } from "./useChatScroll";
 
 function dayText(day: DayLabel): string {
@@ -34,14 +35,18 @@ export type RoomChatActions = {
 function MessageRow({
   message,
   own,
+  first,
   atlas,
+  photoUrl,
   actions,
   revealed,
   onReveal,
 }: {
   message: ChatMessageDto;
   own: boolean;
+  first: boolean;
   atlas: Atlas | null;
+  photoUrl?: (author: ChatMessageDto["author"]) => string | null;
   actions?: RoomChatActions;
   revealed: boolean;
   onReveal: (id: string) => void;
@@ -55,27 +60,67 @@ function MessageRow({
   const deletable = actions?.canDelete(message) === true;
   return (
     <li
-      className={`group/msg flex items-start gap-2 ${own ? "flex-row-reverse" : ""}`}
+      className={`group/msg flex items-start gap-2 ${own ? "flex-row-reverse" : ""} ${first ? "mt-3" : "mt-1"}`}
       data-revealed={revealed ? "" : undefined}
     >
-      {author.hasSeat === false ? (
-        // Authors without a seat in this room post too; their avatar is dimmed, with a text cue (D99).
-        <span data-slot="no-seat" title={chatCopy.noSeatHere} className="flex-none opacity-50">
-          <PixelHead atlas={atlas} look={author.pixelLook ?? derivedChoice(author.memberId)} />
-          <span className="sr-only">{chatCopy.noSeatHere}</span>
-        </span>
+      {first ? (
+        <div className="flex w-11 shrink-0 flex-col items-center gap-1">
+          {author.hasSeat === false ? (
+            // Authors without a seat in this room post too; their avatar is dimmed, with a text cue (D100).
+            <span data-slot="no-seat" title={chatCopy.noSeatHere} className="flex-none opacity-50">
+              <ChatAvatar
+                photoUrl={photoUrl?.(author) ?? null}
+                atlas={atlas}
+                look={author.pixelLook ?? derivedChoice(author.memberId)}
+              />
+              <span className="sr-only">{chatCopy.noSeatHere}</span>
+            </span>
+          ) : (
+            <ChatAvatar
+              photoUrl={photoUrl?.(author) ?? null}
+              atlas={atlas}
+              look={author.pixelLook ?? derivedChoice(author.memberId)}
+            />
+          )}
+          <time
+            dateTime={message.createdAt}
+            className="whitespace-nowrap text-center text-caption text-text-secondary"
+          >
+            {checkinTime(message.createdAt)}
+          </time>
+        </div>
       ) : (
-        <PixelHead atlas={atlas} look={author.pixelLook ?? derivedChoice(author.memberId)} />
+        <span aria-hidden className="w-11 shrink-0" />
       )}
       <div
         className={`flex min-w-0 max-w-[85%] flex-col gap-1 ${own ? "items-end" : "items-start"}`}
       >
-        <p className="flex max-w-full items-baseline gap-2 text-caption text-text-secondary">
-          <bdi className="truncate font-semibold text-text-primary">{name}</bdi>
-          <time dateTime={message.createdAt} className="shrink-0">
-            {checkinTime(message.createdAt)}
-          </time>
+        {first ? (
+          <p className="flex max-w-full items-baseline text-caption text-text-secondary">
+            <bdi className="truncate font-semibold text-text-primary">{name}</bdi>
+          </p>
+        ) : (
+          <span className="sr-only">
+            {name}, {checkinTime(message.createdAt)}
+          </span>
+        )}
+        <div
+          className={`flex max-w-full flex-wrap items-center gap-1 ${own ? "flex-row-reverse" : ""}`}
+        >
+          <div
+            className={`min-w-0 max-w-full rounded-lg border px-3 py-2 ${
+              message.deleted ? "border-dashed " : ""
+            }${own ? "border-border-strong bg-tile" : "border-border bg-surface"}`}
+            onClick={deletable ? () => onReveal(message.id) : undefined}
+          >
+            {message.deleted ? (
+              <p className="text-label italic text-text-secondary">{chatCopy.deleted}</p>
+            ) : (
+              <p className={BODY_CLASS}>{message.body}</p>
+            )}
+          </div>
           {actions !== undefined && deletable && (
+            // The visible group time is the first message's; the label time is this message's own.
             <MessageActions
               id={message.id}
               name={name}
@@ -85,18 +130,6 @@ function MessageRow({
               onCancel={actions.onCancel}
               onConfirm={actions.onConfirm}
             />
-          )}
-        </p>
-        <div
-          className={`min-w-0 max-w-full rounded-lg border px-3 py-2 ${
-            message.deleted ? "border-dashed " : ""
-          }${own ? "border-border-strong bg-tile" : "border-border bg-surface"}`}
-          onClick={deletable ? () => onReveal(message.id) : undefined}
-        >
-          {message.deleted ? (
-            <p className="text-label italic text-text-secondary">{chatCopy.deleted}</p>
-          ) : (
-            <p className={BODY_CLASS}>{message.body}</p>
           )}
         </div>
       </div>
@@ -119,6 +152,7 @@ export function RoomChat({
   announce,
   composer,
   actions,
+  photoUrl,
   onRetry,
   onLoadOlder,
 }: {
@@ -138,6 +172,8 @@ export function RoomChat({
   /** The composer, rendered under the list and outside its scroll region. */
   composer?: ReactNode;
   actions?: RoomChatActions;
+  /** The author's photo URL, or null; absent = the pixel head everywhere. */
+  photoUrl?: (author: ChatMessageDto["author"]) => string | null;
   onRetry: () => void;
   onLoadOlder: () => void;
 }) {
@@ -197,21 +233,23 @@ export function RoomChat({
             <p className="text-label font-normal text-text-secondary">{chatCopy.empty}</p>
           )}
         </div>
-        <ol aria-label={chatCopy.messagesLabel} className="flex flex-col gap-3">
+        <ol aria-label={chatCopy.messagesLabel} className="flex flex-col">
           {groups.map((g) => (
             <Fragment key={g.dayKey}>
               <li
                 role="presentation"
-                className="self-center text-caption font-semibold text-text-secondary"
+                className="mt-3 self-center text-caption font-semibold text-text-secondary first:mt-0"
               >
                 {dayText(g.day)}
               </li>
-              {g.messages.map((m) => (
+              {markRuns(g.messages).map(({ message: m, first }) => (
                 <MessageRow
                   key={m.id}
                   message={m}
                   own={ownMemberId !== null && m.author.memberId === ownMemberId}
+                  first={first}
                   atlas={atlas}
+                  photoUrl={photoUrl}
                   actions={actions}
                   revealed={revealedId === m.id}
                   onReveal={(id) => setRevealedId((cur) => toggleReveal(cur, id))}

@@ -19,7 +19,7 @@ export const chatCopy = {
   newMessages: "New messages",
   announceNew: (n: number) => `${n} new ${n === 1 ? "message" : "messages"}`,
   you: "You",
-  /** Screen-reader and tooltip text on a dimmed avatar (D99). */
+  /** Screen-reader and tooltip text on a dimmed avatar (D100). */
   noSeatHere: "No seat in this room",
   deleted: "Message unsent",
   composerLabel: "Message",

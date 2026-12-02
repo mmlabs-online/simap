@@ -1,5 +1,5 @@
 import type { DeleteState } from "@/lib/chat/delete";
-import { Button } from "../Button";
+import { Button, IconButton } from "../Button";
 import { apiErrorMessage } from "../copy/api";
 import { chatCopy } from "../copy/chat";
 
@@ -28,15 +28,12 @@ export function MessageActions({
   if (!mine) {
     return (
       <span className={REVEAL}>
-        <Button
-          variant="text"
-          size="sm"
-          aria-label={chatCopy.deleteLabel(name, time)}
+        <IconButton
+          icon="undo"
+          label={chatCopy.deleteLabel(name, time)}
           autoFocus={state.kind === "idle" && state.focusId === id}
           onClick={() => onAsk(id)}
-        >
-          {chatCopy.delete}
-        </Button>
+        />
       </span>
     );
   }
@@ -46,7 +43,7 @@ export function MessageActions({
       <span
         role="group"
         aria-label={chatCopy.deleteConfirm}
-        className="flex flex-wrap items-center gap-2"
+        className="flex basis-full flex-wrap items-center gap-2"
         onKeyDown={(e) => {
           if (e.key === "Escape" && !busy) onCancel();
         }}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { firstRoomInputs } from "@/lib/checkin-popup";
 import { firstRoom, shownRoom, type FirstRoom } from "@/lib/checkin-room";
+import { chatPhotoRefs } from "@/lib/chat/author-photos";
 import { bubbleSeats } from "@/lib/chat/bubbles";
 import { openTagSeats } from "@/lib/presence/open-tags";
 import { seatPresenceMap } from "@/lib/presence/seat-presence";
@@ -207,12 +208,15 @@ function CheckinPageInner() {
 
   const view = panelView(param, resolution, list, detail);
   const occupant = view.kind === "ready" ? view.seat.occupant : null;
-  const occupantItems = useMemo(
-    () => (occupant ? [occupant] : []),
-    // Keyed by value so a reload keeps the cache entry.
-    [occupant?.id, occupant?.hasPhoto, occupant?.photoVersion],
+  const chatPhotos = chatPhotoRefs(chatPanel.view.messages, occupant ? [occupant] : []);
+  const photoItems = useMemo(
+    () => chatPhotos.refs,
+    // Keyed by value so polls and reloads keep the cache entries.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [chatPhotos.key],
   );
-  const photoUrl = useMemberPhotos(membersApi, occupantItems);
+  // One call: `sync` drops ids not in the list, so a second list would evict the occupant.
+  const photoUrl = useMemberPhotos(membersApi, photoItems);
 
   const openSeat = (code: string) =>
     router.push(checkinRoomHref(pathname, requested, code), { scroll: false });
@@ -284,6 +288,10 @@ function CheckinPageInner() {
             chat={
               <RoomChat
                 {...chatPanel.view}
+                photoUrl={(a) => {
+                  const r = chatPhotos.byId.get(a.memberId);
+                  return r ? photoUrl(r) : null;
+                }}
                 atlas={atlas}
                 now={new Date()}
                 composer={
