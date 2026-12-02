@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 2 |
 | Created | 2026-12-01 |
-| Claimed by | claude@2026-12-01T10:42Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/205 |
 
 ## Goal
 An Admin can take a room out of use for a while without deleting it: the room disappears for Users, every seat is
@@ -134,3 +134,16 @@ Plan approved (2026-12-01, Ming: "duyệt plan SIM-087 theo mặc định"): ass
 - Gotchas:
   - The High path is the migration `20261201150000_room_disable.sql`, which adds columns and 3 immediate backstop triggers.
   - Existing unit-test mocks match the text `select id, code from rooms` and need updating.
+
+### 2026-12-02 — claude — DONE
+- Agent calls: 7 after approval, about 480k subagent tokens in total (implementer×2 default model 227k + 25k; reviewer×2 default model 100k + 28k; security-ai-generated-code-auditor×2 default model 77k + 24k). Planning-phase calls are in the entry above.
+- Done:
+  - Attempt 1 got REWORK: the `'UTC+7'` fixture made a DB test depend on the time of day, and the `moveSeat` guard had no test.
+  - Attempt 2 passed, with all checks green, including `test:db` 435/435.
+  - main was merged in (no conflicts), and typecheck and tests re-ran green.
+  - PR: https://github.com/mmlabs-online/simap/pull/205
+- In progress / next: Ming reviews and merges. After merge, check the migration and do the disable/enable walkthrough.
+- Gotchas:
+  - Postgres reads `'UTC+7'` as UTC−7; use `workDateUtc7()` in JS.
+  - The usage limit stopped both reviewers mid-run; they were resumed after the reset.
+  - The local Postgres was started in this container for `test:db`.
