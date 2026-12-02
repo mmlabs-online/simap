@@ -810,8 +810,9 @@ notifications.
   state of PRE-02.
 
 **PRE-02 Check-in welcome card** (D99 replaces the popup)
-- [ ] A member with no check-in today (from any source, PRE-04) sees a welcome card in place of the room view on
-  arrival; the room map shows only after check-in. The card shows a "Your next quest: show up" tag, the member's pixel
+- [ ] A member who has not checked in at all today (UTC+7 work date, from any source, PRE-04) sees a welcome card in
+  place of the room view on arrival; a member who checked in today, even if checked out since, opens straight to the
+  room view (the room of PRE-01) (Ming, 2026-12-02); the room map shows only after check-in. The card shows a "Your next quest: show up" tag, the member's pixel
   character (stored look, else the one derived from the member id), "Ready, <display name>?", and a line naming the
   selected room and the member's seat there. Body text stays in the normal (non-pixel) font (D52).
 - [ ] One dropdown lists every room where the member has an assigned seat, by room name only; the default is the
