@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux, api, db |
@@ -11,7 +11,7 @@
 | Needs Ming | M-120 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-02T06:47:14Z |
+| Claimed by | — |
 | PR | — |
 
 > Recorded from the 2026-12-02 brainstorm session. Scope decided by Ming (M-120, D106); spec PRE-08 amended. Runnable after plan approval.
@@ -46,8 +46,15 @@ PRE-08 Room chat. Requested by Ming in the 2026-12-02 brainstorm. PRE-08 'Mentio
 - Manual: to define at refinement.
 
 ## Notes / answers from Ming
+Waiting for Ming: plan approval (High tier)
 - 2026-12-02 Ming: "ok ghi ticket" — accepts: any active member can be mentioned, at most 5 mentions per message (D106).
 
 ## Handoff
 - 2026-12-02 — claude — BACKLOG; M-120 answered (D106), spec amended; Gate plan-approval (migration).
 - 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-120.
+
+### 2026-12-02 — claude — BLOCKED
+- Agent calls: 3, tokens about 188k total (frontend-developer×1 29k, ux-architect×1 44k, planner×1 114k; default models; in/out split not reported)
+- Done: consults saved (`consult-frontend-developer.md`, `consult-ux-architect.md`); `plan.md` Status READY for slice 1 (SIM-101.1: migration `chat_message_mention`, POST validation, DTO, unsend, rendering; AC2–AC4). Split proposed: slice 2 (SIM-101.2, composer @ autocomplete + `GET /api/chat/mentionable`, AC1) as a new ticket.
+- In progress / next: Ming approves the plan (M-124) and the split; then implement slice 1.
+- Gotchas: High path (migration). POST body limit 4096 → 8192 bytes. Error codes: 400 `invalid_request`, 422 `too_many_mentions`, 422 `invalid_mention` (one code for unknown/deactivated/other-org ids).
