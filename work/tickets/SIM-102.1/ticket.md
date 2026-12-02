@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P3 |
 | Size | M |
 | Areas | db, api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | M-121 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-02T10:53:16Z |
+| Claimed by | — |
 | PR | — |
 
 > Split from SIM-102 (D106). Server half of the mention push. Release needs M-123 (VAPID keys, outbound push hosts).
@@ -52,8 +52,15 @@ PRE-08 Room chat; D105 (real Web Push for a chat mention; amends §9 Non-goals a
 - Manual: with real VAPID keys locally, a mention reaches a subscribed Chrome profile.
 
 ## Notes / answers from Ming
+Waiting for Ming: plan approval (High tier)
 - 2026-12-02 Ming: "SIM-102 chọn Web Push thật" (D105), approving the `web-push` dependency and a service worker.
 - 2026-12-02 Ming: "ok ghi ticket" — split into SIM-102.1 / SIM-102.2 and the defaults (suppress when the room's chat is visible; opt-in in My Portal → Profile plus a one-time chat hint; subscriptions kept until unsubscribed, expired or the member is deactivated) accepted (D106).
 
 ## Handoff
 - 2026-12-02 — claude — BACKLOG; split from SIM-102 (D106); waits for SIM-101.
+
+### 2026-12-02 — claude — BLOCKED
+- Agent calls: 3 (database-optimizer×1 default 36k, api-platform-engineer×1 default 36k, planner×1 default; about 72k + planner, in/out split not reported).
+- Done: consults saved; plan.md READY (High tier: migration `20261202160000_push_subscriptions.sql`, `.env.example`, `src/server/push/config.ts`, `src/server/identity/sync.ts`, possibly `next.config.ts`).
+- In progress / next: Ming approves the plan (M-125), then implement; release still needs M-123.
+- Gotchas: consultants disagreed; the planner's choices are Assumptions A1–A5 (global endpoint unique key, no cascade, cap 10 replacing the oldest, `after()` sender with deadlines, https + M-123 host allow-list).
