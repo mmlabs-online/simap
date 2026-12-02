@@ -3,6 +3,7 @@ import { firstRoom } from "./checkin-room";
 import {
   autoOpen,
   buttonAction,
+  checkedInToday,
   checkInOutcome,
   firstRoomInputs,
   initialSelection,
@@ -24,6 +25,7 @@ const base = {
   seatCount: 1,
   presence: "ready",
   active: null,
+  today: false,
   seatPanelOpen: false,
 } as const;
 
@@ -44,6 +46,34 @@ describe("autoOpen", () => {
   });
   it("true with >=1 seat, presence loaded and null, no seat panel", () => {
     expect(autoOpen(base)).toBe(true);
+  });
+  it("false when the member already checked in today and checked out (no card after a check-out)", () => {
+    expect(autoOpen({ ...base, today: true })).toBe(false);
+  });
+});
+
+describe("checkedInToday", () => {
+  const res = (recent: string[], presence: MyPresenceDto | null = null) => ({
+    workDate: "2026-03-06",
+    presence,
+    recent: recent.map((at, i) => ({ roomId: `r${i}`, roomCode: `A${i}`, lastCheckedInAt: at })),
+  });
+  it("false without data, with no check-in, or only earlier days", () => {
+    expect(checkedInToday(null)).toBe(false);
+    expect(checkedInToday(res([]))).toBe(false);
+    expect(checkedInToday(res(["2026-03-05T10:00:00Z"]))).toBe(false);
+  });
+  it("true with an active check-in", () => {
+    expect(checkedInToday(res([], active()))).toBe(true);
+  });
+  it("true for a check-out today, judged by the UTC+7 date", () => {
+    // 2026-03-05T17:30Z is 00:30 on 2026-03-06 in UTC+7.
+    expect(checkedInToday(res(["2026-03-05T17:30:00Z"]))).toBe(true);
+    // 16:59Z is still 23:59 on 2026-03-05 in UTC+7.
+    expect(checkedInToday(res(["2026-03-05T16:59:00Z"]))).toBe(false);
+  });
+  it("ignores an unreadable time", () => {
+    expect(checkedInToday(res(["nope"]))).toBe(false);
   });
 });
 

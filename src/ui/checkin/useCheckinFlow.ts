@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useReducer, useState } from "react";
 import {
   autoOpen,
+  checkedInToday,
   buttonAction,
   checkInOutcome,
   initialSelection,
@@ -39,15 +40,17 @@ export function useCheckinFlow(input: {
   const active = myPresence.data?.presence ?? null;
   const seatCount = mySeats.seats.length;
   const loaded = mySeats.status === "ready" && myPresence.status === "ready";
+  const today = checkedInToday(myPresence.data ?? null);
   const wantsAuto = autoOpen({
     seats: mySeats.status,
     seatCount,
     presence: myPresence.status,
     active,
+    today,
     seatPanelOpen: input.seatPanelOpen,
   });
-  // Settled without a reason to open (checked in already, or no seat): never open later, e.g. after a check-out.
-  const wantsSkip = loaded && (active !== null || seatCount === 0);
+  // Settled without a reason to open (checked in today already, or no seat): never open later, e.g. after a check-out.
+  const wantsSkip = loaded && (today || seatCount === 0);
 
   const [phase, dispatch] = useReducer(popupReducer, "pending");
   const [busy, setBusy] = useState(false);
