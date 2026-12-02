@@ -20,3 +20,19 @@ No secrets/env exposure (R3); `RoomChat.tsx` imports only `@/lib` and ui modules
 
 ### Follow-ups (out of scope)
 - `src/server/chat/chat.ts:111-116`: `postMessage` does not apply `visibleRoomSql(tier)` to the room lookup, while `listMessages`, `deleteMessage` and `markRead` do. A user who knows a hidden (e.g. disabled) room's id may be able to post to it. Unclear whether pre-existing; check against the room-visibility rule and ticket it if unintended.
+
+## Attempt 2
+
+Verdict: **PASS for security; attempt 2 changes nothing in the attempt-1 verdict.** No 🔴, no 🟡; both 🟢 notes stand.
+
+Limit: no Bash; the auditor re-checked the lines cited in attempt 1 and found them unchanged: org-scoped member count (`src/server/chat/chat.ts:128`), composite FKs (`db/migrations/20261202150000_chat_mentions.sql:11-13`), org-scoped read join (`src/server/chat/sql.ts:13-17`), `readJson(req, 8192)` (`src/app/api/rooms/[id]/chat/route.ts:33`), no `dangerouslySetInnerHTML` in `src/ui/checkin/RoomChat.tsx`; `visibleRoomSql` still at `chat.ts:205,329,401`, not in the `postMessage` room lookup (attempt-1 follow-up).
+
+Changed test `src/server/chat/chat.db.test.ts:720-732` ("a rename after posting…"): test-only change; the current `display_name` comes from the org-scoped join (`sql.ts:16`); showing a deactivated member's name on an old message is intended display behaviour.
+
+### Findings
+- 🟢 (unchanged) Text inside a mention range is hidden from readers (`src/lib/validate/chat.ts:63-66`, `src/lib/chat/mentions.ts:31-33`). Optional: cap range length, or accept under D106.
+- 🟢 (unchanged) Race between the active-member check and the insert (`src/server/chat/chat.ts:125-131`). Optional: `select … for share` instead of `count(*)`.
+
+### Follow-ups (out of scope, carried over)
+- `postMessage` looks up the room without `visibleRoomSql(tier)`; check against the room-visibility rule.
+- Orchestrator: confirm the merge changed nothing in the SIM-101 files beyond the ticket's own changes.
