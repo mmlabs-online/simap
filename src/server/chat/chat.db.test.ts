@@ -96,8 +96,10 @@ describe("chat (db): post", () => {
 
   it("any org member posts without a check-in or a seat; hasSeat follows the room's seats (D100)", async () => {
     const w = await world();
+    // Each post is 2 s after the previous one so the 1-per-second rate limit never applies.
+    let t = 0;
     const post = (sub: string, room: string) =>
-      postMessage(pool, w.scope, sub, "member", room, "hi", NOW);
+      postMessage(pool, w.scope, sub, "member", room, "hi", at((t += 2000)));
     // x: seat and check-in in R1
     expect(await post(w.xSub, w.r1)).toMatchObject({
       ok: true,
@@ -122,7 +124,7 @@ describe("chat (db): post", () => {
       "user",
       w.r1,
       { limit: 50 },
-      at(5000),
+      at(10_000),
     );
     expect(list.ok && list.value.messages.map((m) => m.author.hasSeat)).toEqual([false, false]);
   });
@@ -240,8 +242,8 @@ describe("chat (db): retention", () => {
       [w.orgId, w.r2, w.x, old],
     );
     await seed(w.orgId, w.r1, w.y, at(-DAY));
-    // a refused post deletes nothing
-    expect(await postMessage(pool, w.scope, w.ySub, "member", w.r1, "hi", NOW)).toMatchObject({
+    // a refused post deletes nothing (any member may post since D100; the super-admin grant is refused)
+    expect(await postMessage(pool, w.scope, w.xSub, "super_admin", w.r1, "hi", NOW)).toMatchObject({
       ok: false,
       status: 422,
     });
