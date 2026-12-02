@@ -719,7 +719,8 @@ describe("chat (db): mentions", () => {
 
   it("a rename after posting shows the current name; a deactivated member still shows", async () => {
     const w = await world();
-    await postMessage(pool, w.scope, w.xSub, "member", w.r1, "@Bo", NOW, [mr(w.y, 0, 3)]);
+    const p = await postMessage(pool, w.scope, w.xSub, "member", w.r1, "@Bo", NOW, [mr(w.y, 0, 3)]);
+    expect(p).toMatchObject({ ok: true });
     await pool.query(
       "update members set display_name = 'Bảo Mới', status = 'deactivated' where id = $1",
       [w.y],
