@@ -243,10 +243,10 @@ describe("notify (db): chat", () => {
         await postMessage(pool, w.scope, w.xSub, "member", w.r1, "again", at(300)),
       ).toMatchObject({ status: 429 });
       expect(
-        await postMessage(pool, w.scope, w.ySub, "member", w.r1, "hi", at(5000)),
+        await postMessage(pool, w.scope, w.ySub, "super_admin", w.r1, "hi", at(5000)),
       ).toMatchObject({
         status: 422,
-        code: "not_checked_in_here",
+        code: "not_allowed",
       });
       expect(
         await markRead(pool, w.scope, w.xSub, "member", "user", w.r1, id, at(5000)),

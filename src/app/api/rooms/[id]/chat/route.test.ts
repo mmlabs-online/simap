@@ -137,10 +137,10 @@ describe("POST /api/rooms/[id]/chat", () => {
   it("maps refusals; 429 carries Retry-After; never 401/403 from the handler", async () => {
     postMessage.mockResolvedValue({ ok: false, status: 404, code: "not_found" });
     expect((await post({ body: "hi" })).status).toBe(404);
-    postMessage.mockResolvedValue({ ok: false, status: 422, code: "not_checked_in_here" });
+    postMessage.mockResolvedValue({ ok: false, status: 422, code: "not_allowed" });
     const n = await post({ body: "hi" });
     expect(n.status).toBe(422);
-    expect(await n.json()).toEqual({ error: { code: "not_checked_in_here" } });
+    expect(await n.json()).toEqual({ error: { code: "not_allowed" } });
     postMessage.mockResolvedValue({
       ok: false,
       status: 429,

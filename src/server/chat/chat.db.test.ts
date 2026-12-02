@@ -84,6 +84,7 @@ describe("chat (db): post", () => {
           pixelLook: null,
           hasPhoto: false,
           photoVersion: 0,
+          hasSeat: true,
         },
         createdAt: "2026-12-01T05:00:00.000000Z",
       },
@@ -93,37 +94,48 @@ describe("chat (db): post", () => {
     expect(await msgCount(w.r1)).toBe(2);
   });
 
-  it("is refused 422 not_checked_in_here with no row", async () => {
+  it("any org member posts without a check-in or a seat; hasSeat follows the room's seats (D100)", async () => {
     const w = await world();
-    const post = (sub: string, room = w.r1, access: "member" | "super_admin" = "member") =>
-      postMessage(pool, w.scope, sub, access, room, "hi", NOW);
-    const refused = { ok: false, status: 422, code: "not_checked_in_here" };
-    // no presence at all
-    expect(await post(w.ySub)).toMatchObject(refused);
-    // active in another room
-    expect(await post(w.xSub, w.r2)).toMatchObject(refused);
-    // super-admin access, even when its sub has a member row
-    expect(await post(w.xSub, w.r1, "super_admin")).toMatchObject(refused);
-    // a sub with no member row
-    expect(await post(randomUUID())).toMatchObject(refused);
-    // seat released
+    const post = (sub: string, room: string) =>
+      postMessage(pool, w.scope, sub, "member", room, "hi", NOW);
+    // x: seat and check-in in R1
+    expect(await post(w.xSub, w.r1)).toMatchObject({
+      ok: true,
+      value: { author: { hasSeat: true } },
+    });
+    // y: seat in R2, no check-in, posts in R2 (seat) and R1 (no seat)
+    expect(await post(w.ySub, w.r2)).toMatchObject({
+      ok: true,
+      value: { author: { hasSeat: true } },
+    });
+    expect(await post(w.ySub, w.r1)).toMatchObject({
+      ok: true,
+      value: { author: { hasSeat: false } },
+    });
+    // hasSeat is read now: releasing x's seat dims x's earlier message too
     await pool.query("update seats set occupant_id = null where id = $1", [w.s1]);
-    expect(await post(w.xSub)).toMatchObject(refused);
-    await pool.query("update seats set occupant_id = $2 where id = $1", [w.s1, w.x]);
-    expect(await post(w.xSub)).toMatchObject({ ok: true });
-    await pool.query("delete from chat_message where org_id = $1", [w.orgId]);
-    // checked out today
-    await pool.query(
-      "update presence set checked_out_at = $2, checked_out_by = 'self' where id = $1",
-      [w.p, NOW.toISOString()],
+    const list = await listMessages(
+      pool,
+      w.scope,
+      w.xSub,
+      "member",
+      "user",
+      w.r1,
+      { limit: 50 },
+      at(5000),
     );
-    expect(await post(w.xSub)).toMatchObject(refused);
-    // yesterday's open row (UTC+7 work date): 2026-12-01T05:00Z is 12:00 on 2026-12-01 in UTC+7
-    await pool.query(
-      "update presence set checked_out_at = null, checked_out_by = null, work_date = '2026-11-30' where id = $1",
-      [w.p],
+    expect(list.ok && list.value.messages.map((m) => m.author.hasSeat)).toEqual([false, false]);
+  });
+
+  it("is refused 422 not_allowed with no row for the super-admin grant or a sub with no member", async () => {
+    const w = await world();
+    const refused = { ok: false, status: 422, code: "not_allowed" };
+    expect(await postMessage(pool, w.scope, w.xSub, "super_admin", w.r1, "hi", NOW)).toMatchObject(
+      refused,
     );
-    expect(await post(w.xSub)).toMatchObject(refused);
+    expect(await postMessage(pool, w.scope, randomUUID(), "member", w.r1, "hi", NOW)).toMatchObject(
+      refused,
+    );
     expect(await count("chat_message where org_id = $1", [w.orgId])).toBe(0);
   });
 
@@ -311,6 +323,7 @@ describe("chat (db): list", () => {
           pixelLook: { skin: 1, hair: 2, style: 3, shirt: 4 },
           hasPhoto: true,
           photoVersion: 3,
+          hasSeat: true,
         },
         createdAt: "2026-12-01T04:59:59.000000Z",
         body: null,
@@ -319,15 +332,15 @@ describe("chat (db): list", () => {
     ]);
   });
 
-  it("canPost is true only for an active check-in in this room", async () => {
+  it("canPost is true for every member row, checked in or not (D100); never for the super-admin grant", async () => {
     const w = await world();
     const can = async (sub: string, room: string, access: "member" | "super_admin" = "member") => {
       const r = await listMessages(pool, w.scope, sub, access, "user", room, { limit: 50 }, NOW);
       return r.ok && r.value.canPost;
     };
     expect(await can(w.xSub, w.r1)).toBe(true);
-    expect(await can(w.xSub, w.r2)).toBe(false);
-    expect(await can(w.ySub, w.r2)).toBe(false);
+    expect(await can(w.xSub, w.r2)).toBe(true);
+    expect(await can(w.ySub, w.r2)).toBe(true);
     expect(await can(w.xSub, w.r1, "super_admin")).toBe(false);
     expect(await can(randomUUID(), w.r1, "super_admin")).toBe(false);
   });

@@ -896,22 +896,22 @@ notifications.
 
 *Problem.* Members checked in to the same room have no light way to say "lunch?" or "who has the projector key?"
 without leaving simap. Room chat gives each room one short-lived channel on the check-in view, readable by the whole
-org and writable by the people who are actually there. Display-only, in the spirit of D78: chat is never in exports,
+org and writable by every member (D100). Display-only, in the spirit of D78: chat is never in exports,
 global search (DSH-02), the Dashboard or the audit log (except deletions). No notifications outside the view (§9).
 
 *Channel and access*
 - [ ] Each room has exactly one chat channel, org-scoped (R6). There are no other channels, threads or direct
   messages. Deleting a room (ROO-01) deletes its messages and read states in the same transaction.
-- [ ] Every member of the org (every tier) reads every room's channel. Only a member with an **active check-in in that
-  room** (PRE-03) can post; otherwise the server refuses with 422 `not_checked_in_here`. This is a domain refusal: never
-  401/403 (R7). An Admin of another org never sees this org's chat (R6, SYS-01: 404 for another org's room).
+- [ ] Every member of the org (every tier) reads and posts in every open room's channel, checked in or not, with or
+  without a seat there (D100; was: active check-in only, 422 `not_checked_in_here`). A caller with no member row is
+  refused with 422 `not_allowed`, a domain refusal: never 401/403 (R7). An Admin of another org never sees this org's chat (R6, SYS-01: 404 for another org's room).
 - [ ] No edit. A message can be deleted by its author or by an Admin; a Manager cannot delete other members' messages
   (422 `not_allowed`). A deleted message keeps its row and position but its body is cleared; everyone sees
   "Message unsent" with no content (D94). Deleting an already deleted message returns 200 and writes nothing (idempotent).
 - [ ] Only deletions are audited (SYS-03: actor, room, message id; never the body). Posting a message writes no audit
   row (D92 amends SYS-03 "every change" for chat posts only).
 - [ ] A D86 super-admin account (Admin with no member row) reads and deletes as Admin; it cannot post (it has no
-  check-in) and has no read state (unread count 0).
+  member row; 422 `not_allowed`) and has no read state (unread count 0).
 
 *Message body and rate limit*
 - [ ] Plain text, 1–500 characters counted in code points after NFC normalisation and trimming; an empty or too long
@@ -950,9 +950,11 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   the avatar, the UTC+7 time of the group's first message. The avatar is the member's profile photo (D71), or their
   pixel avatar head (POR-06) when they have no photo or it fails to load. The room map stays photo-free (POR-05). Own
   messages are right-aligned with the avatar on the right. A deactivated member keeps their name and avatar on old
-  messages. Status is never shown by colour alone (D98).
-- [ ] Composer: the field and Send sit on one row; Enter sends, Shift+Enter adds a newline. A member not checked in to the shown room sees the composer
-  disabled with "Check in to this room to chat" and a "Check in" button (PRE-03 for this room; refusals as PRE-03).
+  messages. Status is never shown by colour alone (D98). The avatar is dimmed when the sender has no seat in that
+  room now (read at each load, so a released seat dims older messages too), with a "No seat in this room" tooltip and
+  screen-reader text (D100).
+- [ ] Composer: the field and Send sit on one row; Enter sends, Shift+Enter adds a newline. Every member can type in every open room (D100); the
+  disabled "Check in to this room to chat" state remains only as a fallback when the server reports `canPost` false.
   An icon-only Unsend action (a recall icon beside the message, labelled "Unsend message from <name> at <time>";
   "Unsend this message?" confirm) appears on hover, keyboard focus or tap of a message the viewer
   may delete: their own, or any message for an Admin (D94; rights as above).
@@ -1230,6 +1232,7 @@ New questions get the next free number (OQ-79).
 
 | Date | Change |
 |---|---|
+| 2026-12-02 | D100: room chat posting opens to every org member (no check-in or seat needed); a sender with no seat in the room shows a dimmed avatar. PRE-08 access, super-admin, message and composer bullets amended; D92 (2) amended. |
 | 2026-12-02 | D99: PRE-02 popup replaced by a welcome card in place of the room view (pixel character, "Ready, <name>?", one dropdown of seat rooms by name, "Check in & enter room"). Dropped: per-room thumbnail, count and last check-in, the locked rooms list and "Just look". |
 | 2026-12-02 | D98: room chat grouping and photo avatars (SIM-088). PRE-08 amended: consecutive same-author messages form a group with one avatar, name and time (the first message's); the avatar is the profile photo (D71) with the pixel head as fallback; Unsend is an icon-only button. |
 | 2026-12-02 | D97: sidebar fixes. The User nav drops the Dashboard and Members entries (nav only; pages and API stay open; amends SHL-01 and the OQ-58 answer). SHL-03: the collapse toggle moves to the bottom of the sidebar, the rail shows the short logo, and rail tooltips show above page content. |

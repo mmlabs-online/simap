@@ -319,3 +319,26 @@ describe("RoomChat", () => {
     });
   });
 });
+
+describe("RoomChat avatar without a seat (D100)", () => {
+  const author = (hasSeat?: boolean) => ({
+    memberId: "m2",
+    displayName: "B",
+    pixelLook: null,
+    hasPhoto: false,
+    photoVersion: 0,
+    ...(hasSeat === undefined ? {} : { hasSeat }),
+  });
+  it("dims the avatar and adds a text cue when the author has no seat in the room", () => {
+    const html = render({ messages: [msg("1", { author: author(false) })] });
+    expect(html).toMatch(/data-slot="no-seat"[^>]*class="flex-none opacity-50"/);
+    expect(html).toContain(`<span class="sr-only">${chatCopy.noSeatHere}</span>`);
+  });
+  it("keeps the avatar plain with a seat or when the flag is missing", () => {
+    for (const a of [author(true), author()]) {
+      const html = render({ messages: [msg("1", { author: a })] });
+      expect(html).not.toContain('data-slot="no-seat"');
+      expect(html).not.toContain(chatCopy.noSeatHere);
+    }
+  });
+});

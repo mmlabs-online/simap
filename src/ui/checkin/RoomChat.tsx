@@ -65,11 +65,23 @@ function MessageRow({
     >
       {first ? (
         <div className="flex w-11 shrink-0 flex-col items-center gap-1">
-          <ChatAvatar
-            photoUrl={photoUrl?.(author) ?? null}
-            atlas={atlas}
-            look={author.pixelLook ?? derivedChoice(author.memberId)}
-          />
+          {author.hasSeat === false ? (
+            // Authors without a seat in this room post too; their avatar is dimmed, with a text cue (D100).
+            <span data-slot="no-seat" title={chatCopy.noSeatHere} className="flex-none opacity-50">
+              <ChatAvatar
+                photoUrl={photoUrl?.(author) ?? null}
+                atlas={atlas}
+                look={author.pixelLook ?? derivedChoice(author.memberId)}
+              />
+              <span className="sr-only">{chatCopy.noSeatHere}</span>
+            </span>
+          ) : (
+            <ChatAvatar
+              photoUrl={photoUrl?.(author) ?? null}
+              atlas={atlas}
+              look={author.pixelLook ?? derivedChoice(author.memberId)}
+            />
+          )}
           <time
             dateTime={message.createdAt}
             className="whitespace-nowrap text-center text-caption text-text-secondary"
