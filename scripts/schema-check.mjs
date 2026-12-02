@@ -1465,6 +1465,60 @@ try {
     }, false)) === null,
   );
 
+  // 16b chat mentions (SIM-101)
+  const mentionIns = (
+    /** @type {string} */ org,
+    /** @type {number | string} */ message,
+    /** @type {string} */ member,
+    /** @type {number} */ start = 0,
+    /** @type {number} */ end = 3,
+  ) =>
+    q(
+      `insert into chat_message_mention (org_id, message_id, member_id, start_cp, end_cp) values ($1, $2, $3, $4, $5)`,
+      [org, message, member, start, end],
+    );
+  const newMsg = async () =>
+    (
+      await c.query(
+        `insert into chat_message (org_id, room_id, author_id, body) values ($1, $2, $3, '@an hi') returning id::text as id`,
+        [A.org, roomA, m1.id],
+      )
+    ).rows[0].id;
+  check(
+    "16b cross-org mention member refused (23503 chat_message_mention_member_fkey)",
+    refused(
+      await tx(async () => {
+        await mentionIns(A.org, await newMsg(), b16.members[0].id)();
+      }),
+      "23503",
+      "chat_message_mention_member_fkey",
+    ),
+  );
+  check(
+    "16b bad range refused (23514 chat_message_mention_range_check)",
+    refused(
+      await tx(async () => {
+        await mentionIns(A.org, await newMsg(), m1.id, 2, 3)();
+      }),
+      "23514",
+      "chat_message_mention_range_check",
+    ),
+  );
+  check(
+    "16b message delete cascades mentions",
+    (await tx(async () => {
+      const id = await newMsg();
+      await mentionIns(A.org, id, m1.id)();
+      await c.query(`delete from chat_message where org_id = $1 and id = $2`, [A.org, id]);
+      const n = (
+        await c.query(`select count(*)::int as n from chat_message_mention where message_id = $1`, [
+          id,
+        ])
+      ).rows[0].n;
+      if (n !== 0) throw new Error("mention rows survived the message delete");
+    }, false)) === null,
+  );
+
   // 17 room disable (SIM-087)
   const room17 = (
     await c.query(

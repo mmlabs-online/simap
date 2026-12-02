@@ -35,6 +35,11 @@ describe("mergeMessages", () => {
     expect(out[1]).toMatchObject({ id: "2", body: null, deleted: true });
     expect(out[0].deleted).toBe(false);
   });
+  it("a deletedIds hit clears body and mentions", () => {
+    const m = { memberId: "m2", displayName: "Bo", start: 0, end: 3 };
+    const out = mergeMessages([msg("1", { body: "@Bo", mentions: [m] })], [], ["1"]);
+    expect(out[0]).toMatchObject({ body: null, deleted: true, mentions: [] });
+  });
   it("deletedIds for unknown ids are ignored", () => {
     expect(ids(mergeMessages([msg("1")], [], ["7"]))).toEqual(["1"]);
   });

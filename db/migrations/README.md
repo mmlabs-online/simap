@@ -92,6 +92,13 @@ The app never migrates.
   its row with `body = ''` (`chat_message_body_check`, `chat_message_deleted_check`). `chat_read.last_read_id` is a
   plain value, not a FK. Messages are kept 7 days: reads filter by `created_at`, each POST deletes up to 500 of the
   room's expired rows. Forward-only; the previous image ignores the tables.
+- Chat mentions (SIM-101, `20261202150000_chat_mentions.sql`, PRE-08, D106): new table `chat_message_mention` (one row
+  per mention: `member_id` plus the code-point range `[start_cp, end_cp)` in the stored body) and a new unique
+  constraint `chat_message_org_id_key (org_id, id)` on `chat_message` as the org-scoped FK target. The message FK
+  cascades (room delete, the 7-day cleanup and any message delete remove the rows); the member FK does not (members
+  are never deleted). `chat_message_mention_range_check` bounds the range. Unsend deletes the rows in the same
+  transaction. Forward-only; the previous image ignores the table and the constraint. While it runs, its unsend does
+  not delete mention rows; harmless, because the DTO returns no mentions for a deleted message.
 - Dev seed: `pnpm seed:dev` loads fake data (fixed UUIDs, `@simap.example` emails, invented names) into a local
   database only; it refuses non-local hosts and `NODE_ENV=production`. Never put real data in the seed.
 - Room disable (SIM-087, `20261201150000_room_disable.sql`, ROO-03, D96): `rooms.disabled_at` and `rooms.disabled_by`

@@ -134,6 +134,55 @@ describe("POST /api/rooms/[id]/chat", () => {
     expect(await r.json()).toEqual({ message: DTO });
     expect(postMessage.mock.calls[0]!.slice(2, 6)).toEqual(["s1", "member", ID, "hi"]);
   });
+  it("bad mentions shape -> 400 invalid_request, service not called", async () => {
+    for (const mentions of [
+      "x",
+      [{ memberId: ID, start: 0 }],
+      [{ memberId: "nope", start: 0, end: 3 }],
+    ]) {
+      const r = await post({ body: "@An", mentions });
+      expect(r.status).toBe(400);
+      expect(await r.json()).toEqual({ error: { code: "invalid_request" } });
+    }
+    expect(postMessage).not.toHaveBeenCalled();
+  });
+  it("6 distinct mentions -> 422 too_many_mentions; bad range -> 422 invalid_mention; service not called", async () => {
+    const ids = [1, 2, 3, 4, 5, 6].map(
+      (n) => `${n}${n}${n}${n}${n}${n}${n}${n}-1111-4111-8111-111111111111`,
+    );
+    const many = await post({
+      body: "@a @a @a @a @a @a",
+      mentions: ids.map((memberId, i) => ({ memberId, start: i * 3, end: i * 3 + 2 })),
+    });
+    expect(many.status).toBe(422);
+    expect(await many.json()).toEqual({ error: { code: "too_many_mentions" } });
+    const bad = await post({ body: "hi An", mentions: [{ memberId: ID, start: 3, end: 5 }] });
+    expect(bad.status).toBe(422);
+    expect(await bad.json()).toEqual({ error: { code: "invalid_mention" } });
+    expect(postMessage).not.toHaveBeenCalled();
+  });
+  it("passes the validated, sorted mentions to postMessage", async () => {
+    postMessage.mockResolvedValue({ ok: true, value: DTO });
+    const other = "22222222-2222-4222-8222-222222222222";
+    const r = await post({
+      body: "@An @Bo",
+      mentions: [
+        { memberId: other, start: 4, end: 7 },
+        { memberId: ID, start: 0, end: 3 },
+      ],
+    });
+    expect(r.status).toBe(201);
+    expect(postMessage.mock.calls[0]![7]).toEqual([
+      { memberId: ID, start: 0, end: 3 },
+      { memberId: other, start: 4, end: 7 },
+    ]);
+  });
+  it("maps the service's 422 invalid_mention", async () => {
+    postMessage.mockResolvedValue({ ok: false, status: 422, code: "invalid_mention" });
+    const r = await post({ body: "@An", mentions: [{ memberId: ID, start: 0, end: 3 }] });
+    expect(r.status).toBe(422);
+    expect(await r.json()).toEqual({ error: { code: "invalid_mention" } });
+  });
   it("maps refusals; 429 carries Retry-After; never 401/403 from the handler", async () => {
     postMessage.mockResolvedValue({ ok: false, status: 404, code: "not_found" });
     expect((await post({ body: "hi" })).status).toBe(404);

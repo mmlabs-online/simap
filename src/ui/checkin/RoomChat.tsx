@@ -1,5 +1,6 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { groupByDay, type DayLabel } from "@/lib/chat/days";
+import { mentionSegments, mentionsMember } from "@/lib/chat/mentions";
 import { markRuns } from "@/lib/chat/runs";
 import { toggleReveal, type DeleteState } from "@/lib/chat/delete";
 import type { ChatMessageDto } from "@/lib/chat/types";
@@ -23,6 +24,34 @@ function dayText(day: DayLabel): string {
 const BODY_CLASS =
   "max-h-[20lh] overflow-x-hidden overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere] [contain:paint] text-label font-normal leading-5 text-text-primary";
 
+/** Mention tokens (D106): tinted for others, filled for the viewer, so the viewer's is not marked by colour alone. */
+const MENTION_CLASS = "rounded px-1 font-semibold text-info bg-info-tint";
+const MENTION_VIEWER_CLASS = "rounded px-1 font-semibold bg-info text-surface";
+
+/** Plain text nodes with each mention as a highlighted `@name` span (no markup from the body, no links). */
+function MessageBody({ message, viewerId }: { message: ChatMessageDto; viewerId: string | null }) {
+  return (
+    <>
+      {mentionSegments(message.body ?? "", message.mentions).map((seg, i) =>
+        seg.kind === "text" ? (
+          seg.text
+        ) : (
+          <span
+            key={i}
+            data-mention=""
+            className={seg.memberId === viewerId ? MENTION_VIEWER_CLASS : MENTION_CLASS}
+          >
+            @
+            <bdi>
+              {seg.displayName.trim() === "" ? presenceCopy.unnamed : seg.displayName.trim()}
+            </bdi>
+          </span>
+        ),
+      )}
+    </>
+  );
+}
+
 /** Delete support of the rows; absent = no Unsend anywhere. */
 export type RoomChatActions = {
   canDelete: (m: ChatMessageDto) => boolean;
@@ -35,6 +64,7 @@ export type RoomChatActions = {
 function MessageRow({
   message,
   own,
+  viewerId,
   first,
   atlas,
   photoUrl,
@@ -44,6 +74,7 @@ function MessageRow({
 }: {
   message: ChatMessageDto;
   own: boolean;
+  viewerId: string | null;
   first: boolean;
   atlas: Atlas | null;
   photoUrl?: (author: ChatMessageDto["author"]) => string | null;
@@ -57,6 +88,7 @@ function MessageRow({
     : author.displayName.trim() === ""
       ? presenceCopy.unnamed
       : author.displayName;
+  const forViewer = mentionsMember(message, viewerId);
   const deletable = actions?.canDelete(message) === true;
   const confirming =
     actions !== undefined && actions.state.kind !== "idle" && actions.state.id === message.id;
@@ -113,15 +145,25 @@ function MessageRow({
           } ${own ? "flex-row-reverse" : ""}`}
         >
           <div
+            data-mentions-viewer={forViewer ? "" : undefined}
             className={`min-w-0 max-w-full rounded-lg border px-3 py-2 ${
               message.deleted ? "border-dashed " : ""
-            }${own ? "border-border-strong bg-tile" : "border-border bg-surface"}`}
+            }${
+              forViewer
+                ? `border-info ${own ? "bg-tile" : "bg-surface"}`
+                : own
+                  ? "border-border-strong bg-tile"
+                  : "border-border bg-surface"
+            }`}
             onClick={deletable ? () => onReveal(message.id) : undefined}
           >
             {message.deleted ? (
               <p className="text-label italic text-text-secondary">{chatCopy.deleted}</p>
             ) : (
-              <p className={BODY_CLASS}>{message.body}</p>
+              <p className={BODY_CLASS}>
+                {forViewer && <span className="sr-only">{chatCopy.mentionsYou}</span>}
+                <MessageBody message={message} viewerId={viewerId} />
+              </p>
             )}
           </div>
           {actions !== undefined && deletable && (
@@ -253,6 +295,7 @@ export function RoomChat({
                   key={m.id}
                   message={m}
                   own={ownMemberId !== null && m.author.memberId === ownMemberId}
+                  viewerId={ownMemberId}
                   first={first}
                   atlas={atlas}
                   photoUrl={photoUrl}
