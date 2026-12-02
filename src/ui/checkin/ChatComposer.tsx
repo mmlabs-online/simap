@@ -1,17 +1,31 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type SyntheticEvent,
+} from "react";
 import {
   composerCheck,
   composerKeyAction,
   retryLeftS,
   type ComposerMode,
 } from "@/lib/chat/composer";
+import { mentionKeyAction } from "@/lib/chat/mention-picker";
+import { activeMentionQuery, applyPick, canAddPick, type MentionPick } from "@/lib/chat/mentions";
 import { CHAT_LIMITS } from "@/lib/chat/rate";
+import type { MentionableMember } from "@/lib/chat/types";
+import type { Atlas } from "../roomlayout/loadAtlas";
 import { Button } from "../Button";
 import { apiErrorMessage } from "../copy/api";
 import { chatCopy } from "../copy/chat";
 import { checkinPopupCopy } from "../copy/checkin-popup";
+import { MentionList, mentionOptionId } from "./MentionList";
+import { useMentionSuggest, type SearchMentions } from "./useMentionSuggest";
 
 export type ComposerCheckIn = { onPress: () => void; busy: boolean; errorCode: string | null };
 
@@ -25,6 +39,13 @@ export type ChatComposerProps = {
   send: () => unknown;
   /** The in-panel Check in button (PRE-03 for the shown room); null or absent = no button. */
   checkIn?: ComposerCheckIn | null;
+  /** SIM-101.2: @ suggestions. Absent = no suggestions. */
+  searchMentions?: SearchMentions;
+  /** Members picked so far (kept by the composer state). */
+  picks?: MentionPick[];
+  addPick?: (pick: MentionPick, draft: string) => void;
+  mentionPhotoUrl?: (memberId: string) => string | null;
+  atlas?: Atlas | null;
 };
 
 const FIELD =
@@ -54,12 +75,51 @@ export function ChatComposer({
   lockedUntil,
   send,
   checkIn = null,
+  searchMentions,
+  picks = [],
+  addPick,
+  mentionPhotoUrl,
+  atlas = null,
 }: ChatComposerProps) {
   const noteId = useId();
   const field = useRef<HTMLTextAreaElement | null>(null);
   const composing = useRef(false);
   const pressed = useRef(false);
   const left = useRetryLeft(lockedUntil);
+  const suggest = useMentionSuggest(searchMentions);
+  const { state: picker, view } = suggest;
+  const listId = `${noteId}-mentions`;
+  const caret = useRef<number | null>(null);
+
+  useLayoutEffect(() => {
+    if (caret.current === null) return;
+    field.current?.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
+  }, [draft]);
+
+  const refresh = (el: HTMLTextAreaElement | null) => {
+    const q =
+      el && mode === "compose"
+        ? activeMentionQuery(el.value, el.selectionStart, el.selectionEnd, composing.current)
+        : null;
+    suggest.update(q === null ? null : q.query);
+  };
+  const onCaret = (e: SyntheticEvent<HTMLTextAreaElement>) => refresh(e.currentTarget);
+
+  const pick = (m: MentionableMember) => {
+    const el = field.current;
+    const q = el && activeMentionQuery(el.value, el.selectionStart, el.selectionEnd, false);
+    if (!el || !q) return;
+    if (!canAddPick(el.value, picks, m.id)) {
+      suggest.dispatch({ type: "limit" });
+      return;
+    }
+    const r = applyPick(el.value, q, m.displayName);
+    caret.current = r.caret;
+    setDraft(r.text);
+    addPick?.({ memberId: m.id, ...r.pick }, r.text);
+    suggest.close();
+  };
 
   useEffect(() => {
     if (mode === "compose" && pressed.current) {
@@ -86,7 +146,7 @@ export function ChatComposer({
     (disabledMode && checkIn !== null) || left !== null || (!disabledMode && check.showCount);
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    const action = composerKeyAction({
+    const info = {
       key: e.key,
       shiftKey: e.shiftKey,
       altKey: e.altKey,
@@ -95,7 +155,19 @@ export function ChatComposer({
       isComposing: e.nativeEvent.isComposing,
       keyCode: e.keyCode,
       composing: composing.current,
-    });
+    };
+    const pending = picker.pending && picker.query !== null && !picker.dismissed;
+    const m = mentionKeyAction(info, { hasFreshOptions: view.fresh, pending });
+    if (m !== "none") {
+      if (m !== "closeNewline") e.preventDefault();
+      if (m === "close") e.stopPropagation();
+      if (m === "next" || m === "prev")
+        suggest.dispatch({ type: "move", delta: m === "next" ? 1 : -1 });
+      else if (m === "pick") pick(view.rows[picker.active]!);
+      else if (m === "close" || m === "closeNewline") suggest.dispatch({ type: "dismiss" });
+      return;
+    }
+    const action = composerKeyAction(info);
     if (action !== "send") return;
     e.preventDefault();
     if (!blocked) void send();
@@ -117,39 +189,67 @@ export function ChatComposer({
       <label className="sr-only" htmlFor={`${noteId}-field`}>
         {chatCopy.composerLabel}
       </label>
-      <div className="flex items-end gap-2">
-        <textarea
-          id={`${noteId}-field`}
-          ref={field}
-          rows={1}
-          value={draft}
-          disabled={disabledMode}
-          aria-describedby={disabledMode ? noteId : undefined}
-          placeholder={chatCopy.composerPlaceholder}
-          enterKeyHint="send"
-          className={`${FIELD} flex-1`}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={onKeyDown}
-          onCompositionStart={() => {
-            composing.current = true;
-          }}
-          onCompositionEnd={() => {
-            // Safari fires the committing Enter keydown after compositionend.
-            window.setTimeout(() => {
-              composing.current = false;
-            }, 0);
-          }}
-        />
-        <Button
-          type="submit"
-          variant="filled"
-          size="sm"
-          className="shrink-0"
-          disabled={blocked}
-          aria-busy={sending}
-        >
-          {sending ? chatCopy.sending : chatCopy.send}
-        </Button>
+      <div className="relative">
+        {mode === "compose" && view.visible && (
+          <MentionList
+            id={listId}
+            rows={view.rows}
+            active={picker.active}
+            loading={view.loading}
+            empty={view.empty}
+            limit={view.limit}
+            onPick={pick}
+            photoUrl={mentionPhotoUrl}
+            atlas={atlas}
+          />
+        )}
+        <div className="flex items-end gap-2">
+          <textarea
+            id={`${noteId}-field`}
+            ref={field}
+            rows={1}
+            value={draft}
+            disabled={disabledMode}
+            aria-describedby={disabledMode ? noteId : undefined}
+            placeholder={chatCopy.composerPlaceholder}
+            enterKeyHint={view.fresh ? "enter" : "send"}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={view.fresh}
+            aria-controls={view.fresh ? listId : undefined}
+            aria-activedescendant={view.fresh ? mentionOptionId(listId, picker.active) : undefined}
+            className={`${FIELD} flex-1`}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              onCaret(e);
+            }}
+            onSelect={onCaret}
+            onKeyUp={onCaret}
+            onClick={onCaret}
+            onBlur={() => suggest.close()}
+            onKeyDown={onKeyDown}
+            onCompositionStart={() => {
+              composing.current = true;
+            }}
+            onCompositionEnd={() => {
+              // Safari fires the committing Enter keydown after compositionend.
+              window.setTimeout(() => {
+                composing.current = false;
+                refresh(field.current);
+              }, 0);
+            }}
+          />
+          <Button
+            type="submit"
+            variant="filled"
+            size="sm"
+            className="shrink-0"
+            disabled={blocked}
+            aria-busy={sending}
+          >
+            {sending ? chatCopy.sending : chatCopy.send}
+          </Button>
+        </div>
       </div>
       {shownError !== null && (
         <p role="alert" className="text-label font-semibold text-danger">
@@ -192,6 +292,15 @@ export function ChatComposer({
           {apiErrorMessage(checkIn.errorCode)}
         </p>
       )}
+      <p role="status" className="sr-only">
+        {view.limit
+          ? chatCopy.mentionLimit
+          : view.fresh
+            ? chatCopy.mentionCountSr(view.rows.length)
+            : view.empty
+              ? chatCopy.mentionEmpty
+              : null}
+      </p>
       <p role="status" className="sr-only">
         {check.over ? chatCopy.overLimitSr(CHAT_LIMITS.maxBodyCodePoints) : null}
       </p>

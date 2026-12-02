@@ -98,3 +98,24 @@ describe("ChatComposer needsCheckin / readOnly / hidden", () => {
     expect(render({ mode: "hidden" })).toBe("");
   });
 });
+
+describe("ChatComposer mentions", () => {
+  it("the textarea is a closed combobox", () => {
+    const html = render({ draft: "@a" });
+    expect(html).toContain('role="combobox"');
+    expect(html).toContain('aria-autocomplete="list"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain("aria-activedescendant");
+    expect(html).not.toContain("aria-controls");
+    expect(html).toContain('enterKeyHint="send"');
+    expect(html).not.toContain('role="listbox"');
+  });
+  it.each(["invalid_mention", "too_many_mentions"])(
+    "%s shows the api copy and the draft stays in the field",
+    (code) => {
+      const html = render({ draft: "hi @An", errorCode: code });
+      expect(html).toContain(apiErrorMessage(code));
+      expect(html).toMatch(/<textarea[^>]*>hi @An<\/textarea>/);
+    },
+  );
+});

@@ -36,3 +36,12 @@ export type ChatPostResponse = { message: ChatMessageDto };
 export type ChatDeleteResponse = { message: ChatMessageDto };
 
 export type ChatMarkReadResponse = { lastReadId: string | null; unread: number };
+
+/** One suggestion for @ in the composer: an active member of the org, with the photo state and no contact data. */
+export type MentionableMember = {
+  id: string;
+  displayName: string;
+  pixelLook: PixelLook | null;
+} & MemberPhotoDto;
+
+export type MentionableResponse = { members: MentionableMember[] };

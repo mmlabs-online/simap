@@ -1,3 +1,4 @@
+import { MENTIONABLE_LIMITS } from "@/lib/chat/mentions";
 import { CHAT_LIMITS } from "@/lib/chat/rate";
 
 export type ChatListQuery = {
@@ -48,4 +49,15 @@ export function parseChatListQuery(params: URLSearchParams): ChatListQueryResult
   }
   if (da !== undefined) value.deletedAfter = da;
   return { ok: true, value };
+}
+
+/** `q` of GET /api/chat/mentionable: absent or blank = "" (all); NFC, trimmed, at most 50 code points; repeated = refused. */
+export function parseMentionableQuery(
+  params: URLSearchParams,
+): { ok: true; value: string } | { ok: false; field: "q" } {
+  const all = params.getAll("q");
+  if (all.length > 1) return { ok: false, field: "q" };
+  const q = (all[0] ?? "").normalize("NFC").trim();
+  if ([...q].length > MENTIONABLE_LIMITS.maxQuery) return { ok: false, field: "q" };
+  return { ok: true, value: q };
 }
