@@ -119,12 +119,18 @@ export function useChatPanel(
   // Post: show the own message at once (scrolled to it), then let the poll catch up.
   const { applyMessage, refresh: refreshChat } = chat;
   const { refreshNow } = poll;
+  // The own message skips `arrival` (it is already in the list), so it gets its own map bubble feed (D101).
+  const [ownArrival, setOwnArrival] = useState<{ seq: number; messages: ChatMessageDto[] }>({
+    seq: 0,
+    messages: [],
+  });
   const post = useCallback(
     async (id: string, body: string) => {
       const r = await api.post(id, body);
       if (r.ok) {
         scroll.pinNext();
         applyMessage(r.value.message);
+        setOwnArrival((cur) => ({ seq: cur.seq + 1, messages: [r.value.message] }));
         void refreshNow();
       }
       return r;
@@ -173,6 +179,8 @@ export function useChatPanel(
     refreshNow: poll.refreshNow,
     /** Messages that arrived by a poll (newest batch), for the map's speech bubbles. */
     arrival: chat.arrival,
+    /** The caller's own posts, one per send, for their own map bubble (D101). */
+    ownArrival,
     /** Props of `ChatComposer`, minus `checkIn`. */
     composer,
     view: {

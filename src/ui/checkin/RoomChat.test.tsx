@@ -261,6 +261,27 @@ describe("RoomChat", () => {
       });
       expect(html.match(UNSEND_RE)).toHaveLength(2);
     });
+    it("Unsend is a small icon with no hover fill, a 44 px hit area and a hover tooltip", () => {
+      const html = render({ messages: two, actions: actions() });
+      const btn = /<button[^>]*aria-label="Unsend message[^"]*"[^>]*>/.exec(html)![0];
+      expect(btn).toContain("size-6");
+      expect(btn).toContain("before:size-control");
+      expect(btn).not.toMatch(/hover:bg-|state-layer|(?<!:)size-control /);
+      expect(html).toContain('style="font-size:16px" aria-hidden="true">undo<');
+      expect(html).toMatch(
+        /data-slot="unsend-tooltip"[^>]*group-hover\/unsend:opacity-100[^>]*>Unsend<\/span>/,
+      );
+    });
+    it("the bubble row never wraps the Unsend button; only the confirm row wraps", () => {
+      const idle = render({ messages: two, actions: actions() });
+      expect(idle).not.toContain("flex-wrap");
+      expect(idle).toContain("flex-nowrap");
+      const confirm = render({
+        messages: two,
+        actions: actions({ state: { kind: "confirming", id: "1" } }),
+      });
+      expect(confirm.match(/flex max-w-full items-center gap-1 flex-wrap/g)).toHaveLength(1);
+    });
     it("no row is revealed at rest (no data-revealed)", () => {
       expect(render({ messages: two, actions: actions() })).not.toContain("data-revealed");
     });
@@ -340,5 +361,12 @@ describe("RoomChat avatar without a seat (D100)", () => {
       expect(html).not.toContain('data-slot="no-seat"');
       expect(html).not.toContain(chatCopy.noSeatHere);
     }
+  });
+});
+
+describe("RoomChat message text size", () => {
+  it("message text is 14 px (text-label) at normal weight", () => {
+    expect(render()).toMatch(/<p class="[^"]*text-label font-normal leading-5[^"]*">/);
+    expect(render()).not.toMatch(/<p class="[^"]*text-body[^"]*">/);
   });
 });

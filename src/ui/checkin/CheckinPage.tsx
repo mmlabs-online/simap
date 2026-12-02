@@ -172,7 +172,7 @@ function CheckinPageInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [mapView?.seatViews, memberKey],
   );
-  const chatBubbles = useChatBubbles(chatPanel.arrival, roomId);
+  const chatBubbles = useChatBubbles(chatPanel.arrival, roomId, chatPanel.ownArrival);
   const bubbleText = useMemo(
     () =>
       mapView && members

@@ -71,3 +71,16 @@ describe("bubbleSeats", () => {
     expect(bubbleSeats(b, members, seats, BUBBLE_MS)).toEqual({});
   });
 });
+
+describe("own post bubble (D101)", () => {
+  it("the poster's own message shows over their own seat while present, like anyone's", () => {
+    const now = 1_000;
+    const own = applyArrival({}, [msg("me", "lunch?")], now);
+    const seats = new Set(["s-me", "s-other"]);
+    expect(bubbleSeats(own, [{ memberId: "me", seatId: "s-me" }], seats, now)).toEqual({
+      "s-me": "lunch?",
+    });
+    // Not present on the map: no bubble.
+    expect(bubbleSeats(own, [], seats, now)).toEqual({});
+  });
+});
