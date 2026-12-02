@@ -23,7 +23,7 @@ type Seats = {
 };
 
 /**
- * The check-in welcome card and floating button behaviour (PRE-01/02/03, D98): card phase (once per page load),
+ * The check-in welcome card and floating button behaviour (PRE-01/02/03, D99): card phase (once per page load),
  * check-in and check-out calls, error and busy state. Returns the props of `CheckinWelcome` and `CheckinButton`.
  */
 export function useCheckinFlow(input: {
@@ -57,7 +57,7 @@ export function useCheckinFlow(input: {
     if (wantsAuto) dispatch("auto");
     else if (wantsSkip) dispatch("skip");
   }, [wantsAuto, wantsSkip]);
-  // The card lists seat rooms by name only (D98): no counts, thumbnails or locked rooms.
+  // The card lists seat rooms by name only (D99): no counts, thumbnails or locked rooms.
   const { seatRooms } = useMemo(
     () =>
       popupRooms({

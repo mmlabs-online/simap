@@ -51,6 +51,8 @@ type MessageRow = {
   author_id: string;
   display_name: string;
   pixel_look: unknown;
+  has_photo: boolean;
+  photo_version: number;
   body: string;
   created_at: string;
   deleted: boolean;
@@ -62,6 +64,8 @@ const toDto = (r: MessageRow): ChatMessageDto => ({
     memberId: r.author_id,
     displayName: r.display_name,
     pixelLook: parsePixelLook(r.pixel_look),
+    hasPhoto: r.has_photo,
+    photoVersion: r.photo_version,
   },
   createdAt: r.created_at,
   body: r.deleted ? null : r.body,

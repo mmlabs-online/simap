@@ -1,4 +1,4 @@
-/** English strings of the check-in welcome card and the floating Check in / Check out button (D36, PRE-01/02, D98). */
+/** English strings of the check-in welcome card and the floating Check in / Check out button (D36, PRE-01/02, D99). */
 export const checkinPopupCopy = {
   quest: "Your next quest: show up",
   greeting: (name: string | null) => (name ? `Ready, ${name}?` : "Ready?"),

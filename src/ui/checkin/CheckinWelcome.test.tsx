@@ -27,7 +27,7 @@ const base: Props = {
 const render = (over: Partial<Props> = {}) =>
   renderToStaticMarkup(<CheckinWelcome {...base} {...over} />);
 
-describe("CheckinWelcome (D98)", () => {
+describe("CheckinWelcome (D99)", () => {
   it("greets the member by name, with a plain fallback", () => {
     expect(render()).toContain(">Ready, Ming?</h1>");
     expect(render({ name: null })).toContain(">Ready?</h1>");

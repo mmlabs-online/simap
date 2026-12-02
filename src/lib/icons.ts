@@ -46,6 +46,7 @@ export const ICON_NAMES = [
   "space_dashboard",
   "swap_horiz",
   "sync",
+  "undo",
   "upload",
 ] as const;
 

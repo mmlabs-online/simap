@@ -23,7 +23,7 @@ const DOTS = {
 } as const;
 
 /**
- * The check-in welcome card (PRE-02 as amended by D98): shown in place of the room view until the member checks
+ * The check-in welcome card (PRE-02 as amended by D99): shown in place of the room view until the member checks
  * in. The member's pixel character, a greeting, one dropdown of the rooms where they have a seat, and one button.
  */
 export function CheckinWelcome({

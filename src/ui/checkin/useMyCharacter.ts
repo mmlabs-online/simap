@@ -9,7 +9,7 @@ import { createPixelLookApi } from "../portal/pixel-look-api";
 export type MyCharacter = { name: string | null; look: PixelLook | null };
 
 /**
- * The caller's display name and pixel character for the check-in welcome card (D98): `/api/me` for the name and
+ * The caller's display name and pixel character for the check-in welcome card (D99): `/api/me` for the name and
  * member id, `/api/me/pixel-look` for a stored look (else the look derived from the member id, as on the map).
  * Runs once while `enabled`; a failed read leaves the value null.
  */

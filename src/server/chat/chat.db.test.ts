@@ -78,7 +78,13 @@ describe("chat (db): post", () => {
       value: {
         body: "Chào cả nhà",
         deleted: false,
-        author: { memberId: w.x, displayName: "Test Member", pixelLook: null },
+        author: {
+          memberId: w.x,
+          displayName: "Test Member",
+          pixelLook: null,
+          hasPhoto: false,
+          photoVersion: 0,
+        },
         createdAt: "2026-12-01T05:00:00.000000Z",
       },
     });
@@ -291,7 +297,8 @@ describe("chat (db): list", () => {
     );
     await pool.query(
       `update members set display_name = 'Nguyễn Văn A', status = 'deactivated',
-         pixel_look = '{"skin":1,"hair":2,"style":3,"shirt":4}' where id = $1`,
+         pixel_look = '{"skin":1,"hair":2,"style":3,"shirt":4}',
+         photo_drive_file_id = 'abcdefghij12', photo_version = 3 where id = $1`,
       [w.x],
     );
     const r = await listMessages(pool, w.scope, w.ySub, "member", "user", w.r1, { limit: 50 }, NOW);
@@ -302,6 +309,8 @@ describe("chat (db): list", () => {
           memberId: w.x,
           displayName: "Nguyễn Văn A",
           pixelLook: { skin: 1, hair: 2, style: 3, shirt: 4 },
+          hasPhoto: true,
+          photoVersion: 3,
         },
         createdAt: "2026-12-01T04:59:59.000000Z",
         body: null,
@@ -395,7 +404,12 @@ describe("chat (db): delete", () => {
     const r = await del(w, w.ySub, m.id);
     expect(r).toMatchObject({
       ok: true,
-      value: { id: m.id, body: null, deleted: true, author: { memberId: w.y } },
+      value: {
+        id: m.id,
+        body: null,
+        deleted: true,
+        author: { memberId: w.y, hasPhoto: false, photoVersion: 0 },
+      },
     });
     const row = await msgRow(m.id);
     expect(row.body).toBe("");
