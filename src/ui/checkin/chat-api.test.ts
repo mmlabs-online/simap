@@ -102,6 +102,28 @@ describe("chat-api", () => {
     expect(new Headers(a.calls[0][1]?.headers).get("content-type")).toBe("application/json");
     expect(JSON.parse(String(a.calls[0][1]?.body))).toEqual({ body: "  hi\r\n" });
   });
+  it("post sends { body } without mentions and { body, mentions } with them", async () => {
+    const a = fake(() => jsonRes({ message: stored }, 201));
+    const m = [{ memberId: "11111111-1111-4111-8111-111111111111", start: 0, end: 3 }];
+    await a.api.post("r1", "@An", []);
+    await a.api.post("r1", "@An", m);
+    expect(JSON.parse(String(a.calls[0][1]?.body))).toEqual({ body: "@An" });
+    expect(JSON.parse(String(a.calls[1][1]?.body))).toEqual({ body: "@An", mentions: m });
+  });
+  it("mentionable encodes q and rejects a bad shape as internal", async () => {
+    const m = { id: "m1", displayName: "Đỗ", pixelLook: null, hasPhoto: false, photoVersion: 0 };
+    const a = fake(() => jsonRes({ members: [m] }));
+    expect(await a.api.mentionable("Đỗ a")).toEqual({ ok: true, value: [m] });
+    await a.api.mentionable("");
+    expect(a.calls.map((c) => c[0])).toEqual([
+      `/api/chat/mentionable?q=${encodeURIComponent("Đỗ a")}`,
+      "/api/chat/mentionable",
+    ]);
+    const bad = fake(() => jsonRes({ members: [{ id: 1 }] }));
+    expect(await bad.api.mentionable("a")).toEqual({ ok: false, code: "internal" });
+    const none = fake(() => jsonRes({}));
+    expect(await none.api.mentionable("a")).toEqual({ ok: false, code: "internal" });
+  });
   it("post failures: malformed, 422, 429 with and without Retry-After, network", async () => {
     const run = async (respond: () => Response | Promise<Response>) => {
       const a = fake(respond);

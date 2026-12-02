@@ -321,6 +321,11 @@ function CheckinPageInner() {
                 composer={
                   <ChatComposer
                     {...chatPanel.composer}
+                    atlas={atlas}
+                    mentionPhotoUrl={(id) => {
+                      const r = chatPhotos.byId.get(id);
+                      return r ? photoUrl(r) : null;
+                    }}
                     checkIn={
                       flow.button.action.kind === "checkin"
                         ? {

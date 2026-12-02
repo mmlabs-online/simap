@@ -2,6 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { composerCheck } from "@/lib/chat/composer";
+import {
+  buildMentionPost,
+  picksAfterSend,
+  type MentionPick,
+  type MentionRange,
+} from "@/lib/chat/mentions";
 import { createSendGuard, draftAfterSend } from "@/lib/chat/sender";
 import type { ChatResult } from "./chat-api";
 
@@ -15,7 +21,7 @@ export function useChatComposer({
   onNotCheckedIn,
 }: {
   roomId: string | null;
-  post: (roomId: string, body: string) => Promise<ChatResult<unknown>>;
+  post: (roomId: string, body: string, mentions: MentionRange[]) => Promise<ChatResult<unknown>>;
   onNotCheckedIn: () => void;
 }) {
   const [draft, setDraftState] = useState("");
@@ -26,15 +32,26 @@ export function useChatComposer({
   const draftRef = useRef("");
   const roomRef = useRef(roomId);
   const lockRef = useRef<number | null>(null);
+  const picksRef = useRef<MentionPick[]>([]);
+  const [picks, setPicks] = useState<MentionPick[]>([]);
 
   const setDraft = useCallback((v: string) => {
     draftRef.current = v;
     setDraftState(v);
   }, []);
 
+  /** Remember a picked member; picks whose text was edited away are dropped. `draft` is the text after the pick. */
+  const addPick = useCallback((p: MentionPick, draft: string) => {
+    const next = buildMentionPost(draft, [...picksRef.current, p]).kept;
+    picksRef.current = next;
+    setPicks(next);
+  }, []);
+
   useEffect(() => {
     roomRef.current = roomId;
     draftRef.current = "";
+    picksRef.current = [];
+    setPicks([]);
     lockRef.current = null;
     setDraftState("");
     setErrorCode(null);
@@ -50,11 +67,19 @@ export function useChatComposer({
     await guard.run(async () => {
       setErrorCode(null);
       setSending(true);
-      const r = await post(id, sent);
+      const r = await post(id, sent, buildMentionPost(sent, picksRef.current).mentions);
       if (roomRef.current !== id) return;
       setSending(false);
+      const draftNow = draftAfterSend({ current: draftRef.current, sent, ok: r.ok });
+      const nextPicks = picksAfterSend({
+        ok: r.ok,
+        draftCleared: draftNow === "",
+        picks: picksRef.current,
+      });
+      picksRef.current = nextPicks;
+      setPicks(nextPicks);
       if (r.ok) {
-        setDraft(draftAfterSend({ current: draftRef.current, sent, ok: true }));
+        setDraft(draftNow);
         return;
       }
       setErrorCode(r.code);
@@ -67,5 +92,5 @@ export function useChatComposer({
     });
   }, [roomId, guard, post, onNotCheckedIn, setDraft]);
 
-  return { draft, setDraft, sending, errorCode, lockedUntil, send };
+  return { draft, setDraft, sending, errorCode, lockedUntil, send, picks, addPick };
 }

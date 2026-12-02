@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import type { ApiFetch } from "@/lib/api/fetch";
 import { composerMode } from "@/lib/chat/composer";
 import { canDelete, DELETE_IDLE, deleteReducer } from "@/lib/chat/delete";
+import type { MentionRange } from "@/lib/chat/mentions";
 import { markReadWait, shouldMarkRead } from "@/lib/chat/read";
 import { createSendGuard } from "@/lib/chat/sender";
 import type { ChatMessageDto } from "@/lib/chat/types";
@@ -125,8 +126,8 @@ export function useChatPanel(
     messages: [],
   });
   const post = useCallback(
-    async (id: string, body: string) => {
-      const r = await api.post(id, body);
+    async (id: string, body: string, mentions: readonly MentionRange[] = []) => {
+      const r = await api.post(id, body, mentions);
       if (r.ok) {
         scroll.pinNext();
         applyMessage(r.value.message);
@@ -141,6 +142,7 @@ export function useChatPanel(
   const composer = {
     mode: composerMode({ status: chat.status, canPost: chat.canPost, access }),
     ...useChatComposer({ roomId, post, onNotCheckedIn }),
+    searchMentions: api.mentionable,
   };
 
   // Delete: confirm inline, one request at a time.

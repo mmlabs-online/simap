@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isMessageId, parseChatListQuery } from "./chat-query";
+import { isMessageId, parseChatListQuery, parseMentionableQuery } from "./chat-query";
 
 const p = (s: string) => parseChatListQuery(new URLSearchParams(s));
 
@@ -73,5 +73,27 @@ describe("parseChatListQuery deletedAfter", () => {
     ]) {
       expect(p(s)).toEqual({ ok: false, field: "deletedAfter" });
     }
+  });
+});
+
+describe("parseMentionableQuery", () => {
+  const m = (s: string) => parseMentionableQuery(new URLSearchParams(s));
+  it("absent or empty gives an empty string", () => {
+    expect(m("")).toEqual({ ok: true, value: "" });
+    expect(m("q=")).toEqual({ ok: true, value: "" });
+  });
+  it("normalises to NFC and trims", () => {
+    expect(m(`q=${encodeURIComponent("  Nguye\u0302\u0303n ")}`)).toEqual({
+      ok: true,
+      value: "Nguy\u1EC5n",
+    });
+  });
+  it("accepts 50 code points, refuses 51", () => {
+    expect(m(`q=${"a".repeat(50)}`).ok).toBe(true);
+    expect(m(`q=${"a".repeat(51)}`)).toEqual({ ok: false, field: "q" });
+    expect(m(`q=${encodeURIComponent("\u{1F600}".repeat(50))}`).ok).toBe(true);
+  });
+  it("refuses a repeated q", () => {
+    expect(m("q=a&q=b")).toEqual({ ok: false, field: "q" });
   });
 });

@@ -24,6 +24,11 @@ export const chatCopy = {
   deleted: "Message unsent",
   /** Screen-reader cue on a message that mentions the viewer. */
   mentionsYou: "Mentions you",
+  mentionListLabel: "Suggested members",
+  mentionEmpty: "No matching members",
+  mentionLoading: "Searching members",
+  mentionLimit: "You can mention up to 5 members per message.",
+  mentionCountSr: (n: number) => `${n} ${n === 1 ? "member" : "members"} suggested`,
   composerLabel: "Message",
   composerPlaceholder: "Write a message",
   send: "Send",

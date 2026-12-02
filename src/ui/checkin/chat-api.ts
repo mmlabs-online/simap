@@ -1,6 +1,12 @@
 import { ApiAccessError, type ApiFetch } from "@/lib/api/fetch";
 import { parseRetryAfter } from "@/lib/chat/composer";
-import type { ChatListResponse, ChatMarkReadResponse, ChatMessageDto } from "@/lib/chat/types";
+import type { MentionRange } from "@/lib/chat/mentions";
+import type {
+  ChatListResponse,
+  ChatMarkReadResponse,
+  ChatMessageDto,
+  MentionableMember,
+} from "@/lib/chat/types";
 
 /** `retryAfterS` is set only on a 429 (seconds, from `Retry-After`). */
 export type ChatResult<T> =
@@ -116,15 +122,29 @@ export function createChatApi(fetcher: ApiFetch) {
             ? { ok: true, value: b as unknown as ChatMarkReadResponse }
             : fail("internal"),
       ),
-    post: (roomId: string, body: string) =>
+    post: (roomId: string, body: string, mentions: readonly MentionRange[] = []) =>
       call(
         `/api/rooms/${encodeURIComponent(roomId)}/chat`,
         {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ body }),
+          body: JSON.stringify(mentions.length > 0 ? { body, mentions } : { body }),
         },
         messageOf,
+      ),
+    /** Active members of the org for @ suggestions (`q` is the text after the "@"). */
+    mentionable: (q: string, signal?: AbortSignal) =>
+      call<MentionableMember[]>(
+        `/api/chat/mentionable${q === "" ? "" : `?q=${encodeURIComponent(q)}`}`,
+        { method: "GET", signal },
+        (b) =>
+          isObject(b) &&
+          Array.isArray(b.members) &&
+          b.members.every(
+            (m) => isObject(m) && typeof m.id === "string" && typeof m.displayName === "string",
+          )
+            ? { ok: true, value: b.members as MentionableMember[] }
+            : fail("internal"),
       ),
     remove: (roomId: string, messageId: string) =>
       call(
