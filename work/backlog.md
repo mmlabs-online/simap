@@ -198,10 +198,10 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-099 | Playwright end-to-end smoke suite in CI | BACKLOG | P3 | M | architecture | — | none | 0 | 2026-12-02 |
 | SIM-100 | Emoji picker in the room chat composer | BACKLOG | P3 | S | ui, ux | — | none | 0 | 2026-12-02 |
 | SIM-101 | Mention members in room chat with @name | MERGED | P3 | M | ui, ux, api, db | — | plan-approval | 1 | 2026-12-02 |
-| SIM-101.2 | @ autocomplete in the room chat composer | DONE | P3 | M | ui, ux, api | SIM-101 | none | 0 | 2026-12-02 |
+| SIM-101.2 | @ autocomplete in the room chat composer | MERGED | P3 | M | ui, ux, api | SIM-101 | none | 0 | 2026-12-02 |
 | SIM-102.1 | Web Push for chat mentions: subscriptions, VAPID config and sending | BACKLOG | P3 | M | db, api, security | SIM-101 | plan-approval | 0 | 2026-12-02 |
 | SIM-102.2 | Web Push for chat mentions: service worker, opt-in and click to open the room | BACKLOG | P3 | M | ui, ux, security | SIM-102.1 | plan-approval | 0 | 2026-12-02 |
-| SIM-103 | Show the unread chat count in the browser tab title | BACKLOG | P3 | S | ui, ux | — | none | 0 | 2026-12-02 |
+| SIM-103 | Show the unread chat count in the browser tab title | PLANNING | P3 | S | ui, ux | — | none | 0 | 2026-12-02 |
 | BUG-010 | `pnpm test:db` red on main: two chat.db tests still assume the pre-D100 chat rules | MERGED | P1 | XS | db | — | plan-approval | 0 | 2026-12-02 |
 | BUG-011 | Map item card's edit button is not pinned to the art's bottom-right corner (state-layer overrides absolute) | MERGED | P2 | XS | ui | — | none | 0 | 2026-12-02 |
 | SIM-104 | Seat set model and default "Standard" set per org | BACKLOG | P2 | M | architecture, db, security | — | plan-approval | 0 | 2026-12-02 |
