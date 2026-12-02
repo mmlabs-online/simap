@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useReducer, useState } from "react";
 import {
   autoOpen,
+  checkedInToday,
   buttonAction,
   checkInOutcome,
   initialSelection,
@@ -11,13 +12,10 @@ import {
 } from "@/lib/checkin-popup";
 import type { RoomDto } from "@/lib/rooms/types";
 import type { SeatDto } from "@/lib/seats/types";
-import { roomThumb, type RoomThumb } from "@/lib/sprites/room-thumb";
-import type { SeatsApi } from "../seats/seats-api";
 import type { CheckinButtonProps } from "./CheckinButton";
-import type { CheckinPopupProps } from "./CheckinPopup";
+import type { CheckinWelcomeProps } from "./CheckinWelcome";
 import type { PresenceApi } from "./presence-api";
 import type { useMyPresence } from "./useMyPresence";
-import { usePopupExtras } from "./usePopupExtras";
 
 type Seats = {
   status: "loading" | "ready" | "error";
@@ -26,35 +24,35 @@ type Seats = {
 };
 
 /**
- * The check-in popup and floating button behaviour (PRE-01/02/03): popup phase (once per page load), check-in and
- * check-out calls, error and busy state. Returns the props of `CheckinPopup` and `CheckinButton`.
+ * The check-in welcome card and floating button behaviour (PRE-01/02/03, D99): card phase (once per page load),
+ * check-in and check-out calls, error and busy state. Returns the props of `CheckinWelcome` and `CheckinButton`.
  */
 export function useCheckinFlow(input: {
   mySeats: Seats;
   rooms: readonly RoomDto[];
   myPresence: ReturnType<typeof useMyPresence>;
   presenceApi: PresenceApi;
-  seatsApi: SeatsApi;
   shownCode: string | null;
   seatPanelOpen: boolean;
   navigate: (code: string) => void;
-}): { popup: CheckinPopupProps; button: CheckinButtonProps } {
-  const { mySeats, myPresence, presenceApi, seatsApi, shownCode } = input;
+}): { popup: CheckinWelcomeProps; button: CheckinButtonProps } {
+  const { mySeats, myPresence, presenceApi, shownCode } = input;
   const active = myPresence.data?.presence ?? null;
   const seatCount = mySeats.seats.length;
   const loaded = mySeats.status === "ready" && myPresence.status === "ready";
+  const today = checkedInToday(myPresence.data ?? null);
   const wantsAuto = autoOpen({
     seats: mySeats.status,
     seatCount,
     presence: myPresence.status,
     active,
+    today,
     seatPanelOpen: input.seatPanelOpen,
   });
-  // Settled without a reason to open (checked in already, or no seat): never open later, e.g. after a check-out.
-  const wantsSkip = loaded && (active !== null || seatCount === 0);
+  // Settled without a reason to open (checked in today already, or no seat): never open later, e.g. after a check-out.
+  const wantsSkip = loaded && (today || seatCount === 0);
 
   const [phase, dispatch] = useReducer(popupReducer, "pending");
-  const [openCount, setOpenCount] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -62,31 +60,17 @@ export function useCheckinFlow(input: {
     if (wantsAuto) dispatch("auto");
     else if (wantsSkip) dispatch("skip");
   }, [wantsAuto, wantsSkip]);
-  useEffect(() => {
-    if (phase === "open") setOpenCount((c) => c + 1);
-  }, [phase]);
-
-  const roomIds = useMemo(() => [...new Set(mySeats.seats.map((s) => s.roomId))], [mySeats.seats]);
-  const extras = usePopupExtras(presenceApi, seatsApi, roomIds, openCount);
-
-  const { seatRooms, locked } = useMemo(
+  // The card lists seat rooms by name only (D99): no counts, thumbnails or locked rooms.
+  const { seatRooms } = useMemo(
     () =>
       popupRooms({
         rooms: input.rooms,
         seats: mySeats.seats,
         recent: myPresence.data?.recent ?? [],
-        counts: extras.counts,
+        counts: {},
       }),
-    [input.rooms, mySeats.seats, myPresence.data, extras.counts],
+    [input.rooms, mySeats.seats, myPresence.data],
   );
-  const thumbs = useMemo(() => {
-    const out: Record<string, RoomThumb | null> = {};
-    for (const [id, layout] of Object.entries(extras.layouts)) {
-      const mine = mySeats.seats.filter((s) => s.roomId === id).map((s) => s.code);
-      out[id] = layout ? roomThumb(layout, mine) : null;
-    }
-    return out;
-  }, [extras.layouts, mySeats.seats]);
 
   async function checkIn(roomId: string) {
     setBusy(true);
@@ -132,17 +116,11 @@ export function useCheckinFlow(input: {
     popup: {
       open,
       seatRooms,
-      locked,
-      thumbs,
       selectedCode: initialSelection(seatRooms, shownCode),
       busy,
       errorCode: open ? error : null,
       onSelect: input.navigate,
       onCheckIn: (roomId) => void checkIn(roomId),
-      onJustLook: () => {
-        setError(null);
-        dispatch("justLook");
-      },
     },
     button: { action, busy, errorCode: open ? null : error, onPress: () => void press() },
   };

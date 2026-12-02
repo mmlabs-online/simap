@@ -631,3 +631,17 @@ describe("request", () => {
     expect(actionOutcome("release", { ok: true }).info).toBeUndefined();
   });
 });
+
+describe("seatButtons in a disabled room (ROO-03)", () => {
+  it("no assign and no request for any tier; the other buttons are unchanged", () => {
+    for (const tier of [null, undefined, "user", "manager", "admin"] as const) {
+      const b = seatButtons(tier, seatOf(), true);
+      expect(b.assign).toBeNull();
+      expect(b.request).toBe(false);
+      expect(b.tags).toBe(seatButtons(tier, seatOf()).tags);
+      expect(b.setCannotSeat).toBe(seatButtons(tier, seatOf()).setCannotSeat);
+      expect(b.deleteSeat).toBe(seatButtons(tier, seatOf()).deleteSeat);
+    }
+    expect(seatButtons("user", seatOf(), false).request).toBe(true);
+  });
+});

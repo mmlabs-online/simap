@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET as impactGET } from "./[id]/delete-impact/route";
+import { POST as disablePOST } from "./[id]/disable/route";
+import { GET as disableImpactGET } from "./[id]/disable-impact/route";
+import { POST as enablePOST } from "./[id]/enable/route";
 import { DELETE, PATCH } from "./[id]/route";
 import { GET, POST } from "./route";
 
@@ -98,5 +101,50 @@ describe("rooms routes: input", () => {
     vi.stubEnv("DATABASE_URL", "");
     const r = await POST(json("POST", { code: "A", name: "n" }), { params: Promise.resolve({}) });
     expect(r.status).toBe(503);
+  });
+});
+
+describe("rooms routes: disable, enable, disable-impact (ROO-03)", () => {
+  const handlers = () => [
+    (b: string) => disablePOST(plain("POST", b), idRoute),
+    (b: string) => enablePOST(plain("POST", b), idRoute),
+    (b: string) => disableImpactGET(plain("GET", b), idRoute),
+  ];
+
+  it("no Authorization -> 401", async () => {
+    vi.stubEnv("MM_IDENTITY_ISSUER", ISSUER);
+    const rs = [
+      await disablePOST(new Request("http://x/", { method: "POST" }), idRoute),
+      await enablePOST(new Request("http://x/", { method: "POST" }), idRoute),
+      await disableImpactGET(new Request("http://x/"), idRoute),
+    ];
+    expect(rs.map((r) => r.status)).toEqual([401, 401, 401]);
+  });
+
+  it("User 403, Manager 422 not_allowed with no database access", async () => {
+    fakeAuth(["simap:user"]);
+    for (const h of handlers()) expect((await h("http://x/")).status).toBe(403);
+    fakeAuth(["simap:manager"]);
+    vi.stubEnv("DATABASE_URL", "");
+    for (const h of handlers()) {
+      const r = await h("http://x/");
+      expect(r.status).toBe(422);
+      expect(await r.json()).toEqual({ error: { code: "not_allowed" } });
+    }
+  });
+
+  it("Admin passes the gate: 503 without a database, 404 for a non-UUID id", async () => {
+    fakeAuth(["simap:admin"]);
+    vi.stubEnv("DATABASE_URL", "");
+    for (const h of handlers()) expect((await h("http://x/")).status).toBe(503);
+    const bad = { params: Promise.resolve({ id: "not-a-uuid" }) };
+    for (const r of [
+      await disablePOST(plain("POST"), bad),
+      await enablePOST(plain("POST"), bad),
+      await disableImpactGET(plain("GET"), bad),
+    ]) {
+      expect(r.status).toBe(404);
+      expect(await r.json()).toEqual({ error: { code: "not_found" } });
+    }
   });
 });

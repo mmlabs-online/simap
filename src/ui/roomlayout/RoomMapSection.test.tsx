@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { MapLoadState, MapView } from "@/lib/sprites/map-view";
 import { apiErrorMessage } from "../copy/api";
+import { reportCopy } from "../copy/report";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import { RoomMapSection, fitPending } from "./RoomMapSection";
 
@@ -65,6 +66,16 @@ describe("RoomMapSection", () => {
     expect(html).toContain(apiErrorMessage("unavailable"));
     expect(html).toContain(roomlayoutCopy.retry);
     expect(html).not.toContain(roomlayoutCopy.loading);
+  });
+
+  it("error state: Report this problem next to Retry; ready/loading: absent", () => {
+    expect(render({ status: "error", view: null, errorCode: null })).toContain(
+      reportCopy.reportThis,
+    );
+    expect(render({ status: "loading", view: null, errorCode: null })).not.toContain(
+      reportCopy.reportThis,
+    );
+    expect(render(ready(view()))).not.toContain(reportCopy.reportThis);
   });
 
   it("empty map shows emptyMap copy", () => {

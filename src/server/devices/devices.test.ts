@@ -80,7 +80,7 @@ const base =
         { id: SEAT_A, room_id: ROOM_A },
         { id: SEAT_B, room_id: ROOM_B },
       ];
-    if (sql.startsWith("select id, code from rooms")) return [];
+    if (sql.startsWith("select id, disabled_at is not null as disabled from rooms")) return [];
     if (sql.startsWith("select id, code, room_id, occupant_id from seats"))
       return [
         { id: SEAT_A, code: "A-01", occupant_id: o.occupant === undefined ? ME : o.occupant },
@@ -120,7 +120,7 @@ describe("placeDevice lock order", () => {
     expect(r.ok).toBe(true);
     const s = t.sqls();
     const order = [
-      idx(s, "select id, code from rooms"),
+      idx(s, "select id, disabled_at is not null as disabled from rooms"),
       idx(s, "select id, code, room_id, occupant_id from seats"),
       idx(s, "select id, seat_id, role, owner_id from devices"),
       idx(s, "update devices"),
@@ -685,5 +685,73 @@ describe("updateDevice with serial, manufacturer and brand", () => {
     expect(upd[0]).toContain("serial = $3, manufacturer = $4");
     const audit = t.calls.find(([q]) => q.startsWith("insert into audit_log"))!;
     expect(audit[1][5]).toBe(JSON.stringify({ fields: ["serial", "manufacturer"] }));
+  });
+});
+
+describe("placeDevice in a disabled room (ROO-03)", () => {
+  const roomsScript =
+    (disabled: string[]): Script =>
+    (sql, v) =>
+      sql.startsWith("select id, disabled_at is not null as disabled from rooms")
+        ? [ROOM_A, ROOM_B].map((id) => ({ id, disabled: disabled.includes(id) }))
+        : base({ devSeat: SEAT_B })(sql, v);
+
+  it("room_disabled (422) after the room lock, nothing written", async () => {
+    const t = fakeDb(roomsScript([ROOM_A]));
+    const r = await placeDevice(
+      t.db,
+      scope,
+      ACTOR,
+      "manager",
+      DEV,
+      put({ seatId: SEAT_A, role: "secondary", expectedSeatId: SEAT_B }),
+    );
+    expect(r).toEqual({ ok: false, status: 422, code: "room_disabled" });
+    const s = t.sqls();
+    expect(s.some((q) => q.startsWith("update ") || q.startsWith("insert into"))).toBe(false);
+    expect(s).toContain("rollback");
+  });
+
+  it("a disabled source room does not block moving the device out", async () => {
+    const t = fakeDb(roomsScript([ROOM_B]));
+    const r = await placeDevice(
+      t.db,
+      scope,
+      ACTOR,
+      "manager",
+      DEV,
+      put({ seatId: SEAT_A, role: "secondary", expectedSeatId: SEAT_B }),
+    );
+    expect(r.ok).toBe(true);
+  });
+
+  it("unplacing from a disabled room is allowed", async () => {
+    const t = fakeDb(roomsScript([ROOM_B]));
+    const r = await placeDevice(
+      t.db,
+      scope,
+      ACTOR,
+      "manager",
+      DEV,
+      put({ seatId: null, role: "secondary", expectedSeatId: SEAT_B }),
+    );
+    expect(r.ok).toBe(true);
+  });
+
+  it("the DB backstop error maps to room_disabled, not a 500", async () => {
+    const t = fakeDb((sql, v) =>
+      sql.startsWith("update devices")
+        ? Object.assign(new Error("x"), { code: "23514", constraint: "devices_seat_room_enabled" })
+        : base({ devSeat: SEAT_B })(sql, v),
+    );
+    const r = await placeDevice(
+      t.db,
+      scope,
+      ACTOR,
+      "manager",
+      DEV,
+      put({ seatId: SEAT_A, role: "secondary", expectedSeatId: SEAT_B }),
+    );
+    expect(r).toEqual({ ok: false, status: 422, code: "room_disabled" });
   });
 });

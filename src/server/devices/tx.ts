@@ -3,6 +3,7 @@ import type { PlacementRefusalCode, DeleteRefusalCode } from "@/lib/devices/rule
 import type { TransferStartRefusalCode } from "@/lib/devices/handoff-rules";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { roomDisabled } from "@/server/seats/pg-error";
 import { deviceConflict, type DeviceConflictCode } from "./pg-error";
 
 export type Query = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
@@ -18,6 +19,7 @@ export type Refusal = {
     | "handoff_not_pending"
     | "handoff_stale"
     | "invalid_recipient"
+    | "room_disabled"
     | PlacementRefusalCode
     | TransferStartRefusalCode
     | DeviceConflictCode
@@ -42,6 +44,7 @@ export async function inTx<T>(pool: Db, fn: (c: TxClient) => Promise<T>): Promis
     // the deferred owner trigger fires at COMMIT, so this wraps withTx
     const code = deviceConflict(err);
     if (code) return { ok: false, status: code === "device_unowned" ? 422 : 409, code };
+    if (roomDisabled(err)) return { ok: false, status: 422, code: "room_disabled" };
     throw err;
   }
 }

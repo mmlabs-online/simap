@@ -193,7 +193,8 @@ describe("AppShellView", () => {
     expect(manager).toContain(`>${shellCopy.nav.checkin}<`);
     const user = render("user");
     expect(hrefs(user)[0]).toBe("/");
-    expect(hrefs(user)).toContain("/dashboard");
+    expect(hrefs(user)).not.toContain("/dashboard");
+    expect(hrefs(user)).not.toContain("/members");
     expect(hrefs(user)).not.toContain("/checkin");
     expect(/<a [^>]*href="\/"[^>]*>[\s\S]*?Home/.test(user)).toBe(true);
     expect(shellCopy.nav.checkin).toBe("Home");
@@ -406,7 +407,11 @@ describe("AppShellView slice 4: sidebar, controls, tokens", () => {
     expect(header).toContain(
       '<img src="/brand/simap-logo.svg" alt="simap" class="h-8 w-auto flex-none md:hidden"/>',
     );
-    expect(html).not.toContain("simap-icon.svg");
+    // The rail swaps the full logo for the short one instead of dropping it.
+    expect(nav).toContain(
+      '<img src="/brand/simap-icon.svg" alt="simap" class="hidden size-10 md:rail:block"/>',
+    );
+    expect(header).not.toContain("simap-icon.svg");
     const out = render(null);
     expect(out).toContain(
       '<img src="/brand/simap-logo.svg" alt="simap" class="h-8 w-auto flex-none"/>',
@@ -504,6 +509,19 @@ describe("AppShellView sidebar rail (SIM-086)", () => {
       expect(link).toContain("group-focus-visible:opacity-100");
     }
     expect(html).toContain('data-slot="nav-indicator"');
+  });
+
+  it("puts the toggle at the bottom, after the nav entries", () => {
+    const html = nav(render("admin"));
+    const lastLink = html.lastIndexOf("</a>");
+    const toggle = html.indexOf('aria-label="Collapse menu"');
+    expect(toggle).toBeGreaterThan(lastLink);
+    expect(html).toContain("md:mt-auto");
+  });
+
+  it("stacks the sidebar above main-page overlays so rail tooltips are not covered", () => {
+    // RoomSwitcher sits at z-40 on the check-in view; the dev banner (z-50) and skip link (z-70) stay above.
+    expect(/<nav [^>]*>/.exec(render("admin"))![0]).toContain("md:z-[45]");
   });
 
   it("has no toggle when signed out", () => {

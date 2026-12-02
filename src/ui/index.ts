@@ -43,3 +43,4 @@ export { DeviceDetailPage } from "./devices/DeviceDetailPage";
 export { SearchPage } from "./search/SearchPage";
 export { InvitePeople } from "./invitations/InvitePeople";
 export { MembersPage } from "./members/MembersPage";
+export { RouteErrorView } from "./report/RouteErrorView";

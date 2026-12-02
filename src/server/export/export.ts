@@ -3,6 +3,7 @@ import { EXPORT_MAX_ROWS, type ExportKind } from "@/lib/export/csv";
 import { withTx } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import type { Db } from "@/server/rooms/rooms";
+import { COUNTED_ROOM_SQL } from "@/server/rooms/visibility";
 
 export type ExportCell = string | null;
 export type ExportResult = { columns: string[]; rows: ExportCell[][]; truncated: boolean };
@@ -33,7 +34,7 @@ const SPECS: Record<ExportKind, Spec> = {
         left join members m on m.org_id = s.org_id and m.id = s.occupant_id
         left join groups g on g.org_id = s.org_id and g.id = s.group_id
         left join projects p on p.org_id = s.org_id and p.id = s.project_id
-      where s.org_id = $1
+      where s.org_id = $1 and ${COUNTED_ROOM_SQL("r")}
       order by lower(r.code), s.seq, s.id
       limit $2`,
     map: (r) => [

@@ -60,6 +60,9 @@ export function MyRequestRow({
             </time>
           </p>
         )}
+        {item.reason === "room_disabled" && (
+          <p className="text-caption text-text-secondary">{requestsCopy.reasons.room_disabled}</p>
+        )}
       </div>
       {item.status === "pending" && (
         <Button

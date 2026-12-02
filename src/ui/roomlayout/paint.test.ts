@@ -5,7 +5,7 @@ import { buildDrawList, type DrawOp } from "@/lib/sprites/placement";
 import { canvasSize, screenRect } from "@/lib/sprites/zoom";
 import type { SpriteManifest } from "@/lib/sprites/types";
 import type { Atlas } from "./loadAtlas";
-import { paintRoom, paintWalkers, smoothFor, tintedFrame } from "./paint";
+import { paintRoom, paintWalkers, smoothFor, TINT_ALPHA, tintedFrame } from "./paint";
 import { walkerOps } from "@/lib/sprites/walk";
 
 const manifest = JSON.parse(
@@ -364,5 +364,40 @@ describe("paintWalkers", () => {
     expect(paintWalkers(fakeCanvas([]), atlas(), { x: 0, y: 0, w: 1e6, h: 1e6 }, 4, [])).toBe(
       false,
     );
+  });
+});
+
+describe("paintRoom mine highlight (LAY-06)", () => {
+  it("draws each state.mine.tint frame see-through, then restores full opacity", () => {
+    const mineLayout: RoomLayout = {
+      w: 6,
+      h: 4,
+      floors: [],
+      fixtures: [],
+      seats: [{ id: "s", code: "A1", sprite: "desk.single", x: 2, y: 1, rotation: 0 }],
+    };
+    const views = { s: { state: "mine" as const, avatarSeed: "m", name: "Me", look: null } };
+    const list = buildDrawList(mineLayout, views, manifest);
+    const tints = list.ops.filter((o) => o.type === "frame" && o.key === "state.mine.tint");
+    expect(tints.length).toBeGreaterThan(0);
+    const log: Call[] = [];
+    paintRoom(fakeCanvas(log), atlas(), list, 2, () => fakeCanvas([]));
+    const f = manifest.frames["state.mine.tint"]!;
+    const at = log
+      .map((c, i) => [c, i] as const)
+      .filter(([c]) => c[0] === "drawImage" && c[2] === f.x && c[3] === f.y)
+      .map(([, i]) => i);
+    expect(at).toHaveLength(tints.length);
+    for (const i of at) {
+      expect(log.slice(i - 2, i + 2).map((c) => c[0])).toEqual([
+        "save",
+        "set globalAlpha",
+        "drawImage",
+        "restore",
+      ]);
+      expect(log[i - 1]).toEqual(["set globalAlpha", TINT_ALPHA]);
+    }
+    expect(TINT_ALPHA).toBeGreaterThan(0);
+    expect(TINT_ALPHA).toBeLessThan(1);
   });
 });

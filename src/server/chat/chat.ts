@@ -2,14 +2,13 @@ import "server-only";
 import { atLeast, type Tier } from "@/lib/auth/tier";
 import { decideChatRate, CHAT_LIMITS } from "@/lib/chat/rate";
 import type { ChatListResponse, ChatMessageDto } from "@/lib/chat/types";
-import { workDateUtc7 } from "@/lib/presence/work-date";
 import { parsePixelLook } from "@/lib/sprites/pixel-look";
 import type { ChatListQuery } from "@/lib/validate/chat-query";
 import { writeAudit } from "@/server/audit/write";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { notifyRoom } from "@/server/realtime/notify";
-import { activeWhere, PRESENCE_FROM } from "@/server/presence/sql";
+import { visibleRoomSql } from "@/server/rooms/visibility";
 import { MESSAGE_COLUMNS, MESSAGE_FROM, windowWhere } from "./sql";
 
 type Query = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
@@ -18,7 +17,7 @@ export type Db = TxPool & Query;
 export type Refusal = {
   ok: false;
   status: 404 | 422 | 429;
-  code: "not_found" | "not_allowed" | "not_checked_in_here" | "too_many_messages";
+  code: "not_found" | "not_allowed" | "too_many_messages" | "room_disabled";
   /** Whole seconds, set with 429. */
   retryAfterS?: number;
 };
@@ -50,9 +49,12 @@ type MessageRow = {
   author_id: string;
   display_name: string;
   pixel_look: unknown;
+  has_photo: boolean;
+  photo_version: number;
   body: string;
   created_at: string;
   deleted: boolean;
+  has_seat: boolean;
 };
 
 const toDto = (r: MessageRow): ChatMessageDto => ({
@@ -61,29 +63,14 @@ const toDto = (r: MessageRow): ChatMessageDto => ({
     memberId: r.author_id,
     displayName: r.display_name,
     pixelLook: parsePixelLook(r.pixel_look),
+    hasPhoto: r.has_photo,
+    photoVersion: r.photo_version,
+    hasSeat: r.has_seat,
   },
   createdAt: r.created_at,
   body: r.deleted ? null : r.body,
   deleted: r.deleted,
 });
-
-/** The member has an active check-in in this room (PRE-03, D79: UTC+7 work date). */
-async function isCheckedInHere(
-  c: Query,
-  scope: OrgScope,
-  memberId: string,
-  roomId: string,
-  now: Date,
-): Promise<boolean> {
-  const { rows } = await orgQuery(
-    c,
-    scope,
-    `select 1 from ${PRESENCE_FROM}
-     where p.org_id = $1 and p.member_id = $2 and s.room_id = $3 and ${activeWhere("$4")}`,
-    [memberId, roomId, workDateUtc7(now)],
-  );
-  return rows.length > 0;
-}
 
 /** Per-room advisory xact lock; take it before `nextval` so ids and `del_seq` commit in order per room (A2, A8). */
 async function lockRoom(c: Query, scope: OrgScope, roomId: string): Promise<void> {
@@ -117,18 +104,18 @@ export function postMessage(
       [sub],
     );
     const memberId = access === "super_admin" ? null : (me[0]?.id ?? null);
-    const { rows: room } = await orgQuery(
+    const { rows: room } = await orgQuery<{ disabled: boolean }>(
       c,
       scope,
-      "select id from rooms where org_id = $1 and id = $2 for share",
+      "select disabled_at is not null as disabled from rooms where org_id = $1 and id = $2 for share",
       [roomId],
     );
     if (!room[0]) throw new Abort(refusal(404, "not_found"));
-    if (memberId === null) throw new Abort(refusal(422, "not_checked_in_here"));
+    if (room[0].disabled) throw new Abort(refusal(422, "room_disabled"));
+    // Any member of the org posts in any open room, checked in or not, seat or not (D100). No member row (the D86
+    // super-admin grant) cannot post.
+    if (memberId === null) throw new Abort(refusal(422, "not_allowed"));
     await lockRoom(c, scope, roomId);
-    if (!(await isCheckedInHere(c, scope, memberId, roomId, now))) {
-      throw new Abort(refusal(422, "not_checked_in_here"));
-    }
     const { rows: recent } = await orgQuery<{ created_at: Date }>(
       c,
       scope,
@@ -176,6 +163,7 @@ export async function listMessages(
   scope: OrgScope,
   sub: string,
   access: "member" | "super_admin",
+  tier: Tier,
   roomId: string,
   q: ChatListQuery,
   now: Date = new Date(),
@@ -183,7 +171,7 @@ export async function listMessages(
   const { rows: room } = await orgQuery(
     db,
     scope,
-    "select id from rooms where org_id = $1 and id = $2",
+    `select id from rooms where org_id = $1 and id = $2 and ${visibleRoomSql("rooms", tier)}`,
     [roomId],
   );
   if (!room[0]) return refusal(404, "not_found");
@@ -233,7 +221,7 @@ export async function listMessages(
     [sub],
   );
   const memberId = access === "member" ? (me[0]?.id ?? null) : null;
-  const canPost = memberId !== null && (await isCheckedInHere(db, scope, memberId, roomId, now));
+  const canPost = memberId !== null;
   const read =
     memberId === null
       ? { lastReadId: null, unread: 0 }
@@ -307,7 +295,7 @@ export function deleteMessage(
     const { rows: room } = await orgQuery(
       c,
       scope,
-      "select id from rooms where org_id = $1 and id = $2 for share",
+      `select id from rooms where org_id = $1 and id = $2 and ${visibleRoomSql("rooms", tier)} for share`,
       [roomId],
     );
     if (!room[0]) throw new Abort(refusal(404, "not_found"));
@@ -357,6 +345,7 @@ export function markRead(
   scope: OrgScope,
   sub: string,
   access: "member" | "super_admin",
+  tier: Tier,
   roomId: string,
   lastReadId: string,
   now: Date = new Date(),
@@ -372,7 +361,7 @@ export function markRead(
     const { rows: room } = await orgQuery(
       c,
       scope,
-      "select id from rooms where org_id = $1 and id = $2 for share",
+      `select id from rooms where org_id = $1 and id = $2 and ${visibleRoomSql("rooms", tier)} for share`,
       [roomId],
     );
     if (!room[0]) throw new Abort(refusal(404, "not_found"));

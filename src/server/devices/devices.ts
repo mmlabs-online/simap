@@ -301,12 +301,18 @@ export function placeDevice(
       );
       if (v.seatId !== null && !found.some((s) => s.id === v.seatId)) throw new Abort(notFound);
       const roomIds = [...new Set(found.map((s) => s.room_id))];
-      await orgQuery(
+      const { rows: lockedRooms } = await orgQuery<{ id: string; disabled: boolean }>(
         c,
         scope,
-        "select id, code from rooms where org_id = $1 and id = any($2::uuid[]) order by id for share",
+        `select id, disabled_at is not null as disabled from rooms
+         where org_id = $1 and id = any($2::uuid[]) order by id for share`,
         [roomIds],
       );
+      // ROO-03: only the target room matters; taking a device out of a disabled room is fine.
+      const targetRoom = found.find((s) => s.id === v.seatId)?.room_id;
+      if (targetRoom && lockedRooms.some((r) => r.id === targetRoom && r.disabled)) {
+        throw refuse(422, "room_disabled");
+      }
       const { rows: locked } = await orgQuery<{
         id: string;
         code: string;

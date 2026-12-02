@@ -1,20 +1,37 @@
 import type { CheckinInputs } from "@/lib/checkin-room";
 import type { MyPresenceDto, MyPresenceResponse } from "@/lib/presence/types";
+import { workDateUtc7 } from "@/lib/presence/work-date";
 
 export type Load = "loading" | "ready" | "error";
 
-/** PRE-02: the popup opens on arrival only for a member with a seat and no check-in today (any source). */
+/**
+ * PRE-02: whether the member checked in at all on the response's work date (UTC+7, D79), from any source: an active
+ * check-in, or a check-in today that has since been checked out (Ming 2026-12-02).
+ */
+export function checkedInToday(data: MyPresenceResponse | null): boolean {
+  if (!data) return false;
+  if (data.presence) return true;
+  return data.recent.some((r) => {
+    const t = new Date(r.lastCheckedInAt);
+    return !Number.isNaN(t.getTime()) && workDateUtc7(t) === data.workDate;
+  });
+}
+
+/** PRE-02: the card opens on arrival only for a member with a seat who has not checked in at all today (any source). */
 export function autoOpen(input: {
   seats: Load;
   seatCount: number;
   presence: Load;
   active: MyPresenceDto | null;
+  /** `checkedInToday`: also true after a check-out today. */
+  today: boolean;
   seatPanelOpen: boolean;
 }): boolean {
   return (
     input.seats === "ready" &&
     input.presence === "ready" &&
     input.active === null &&
+    !input.today &&
     input.seatCount > 0 &&
     !input.seatPanelOpen
   );

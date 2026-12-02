@@ -78,7 +78,14 @@ describe("chat (db): post", () => {
       value: {
         body: "Chào cả nhà",
         deleted: false,
-        author: { memberId: w.x, displayName: "Test Member", pixelLook: null },
+        author: {
+          memberId: w.x,
+          displayName: "Test Member",
+          pixelLook: null,
+          hasPhoto: false,
+          photoVersion: 0,
+          hasSeat: true,
+        },
         createdAt: "2026-12-01T05:00:00.000000Z",
       },
     });
@@ -87,37 +94,48 @@ describe("chat (db): post", () => {
     expect(await msgCount(w.r1)).toBe(2);
   });
 
-  it("is refused 422 not_checked_in_here with no row", async () => {
+  it("any org member posts without a check-in or a seat; hasSeat follows the room's seats (D100)", async () => {
     const w = await world();
-    const post = (sub: string, room = w.r1, access: "member" | "super_admin" = "member") =>
-      postMessage(pool, w.scope, sub, access, room, "hi", NOW);
-    const refused = { ok: false, status: 422, code: "not_checked_in_here" };
-    // no presence at all
-    expect(await post(w.ySub)).toMatchObject(refused);
-    // active in another room
-    expect(await post(w.xSub, w.r2)).toMatchObject(refused);
-    // super-admin access, even when its sub has a member row
-    expect(await post(w.xSub, w.r1, "super_admin")).toMatchObject(refused);
-    // a sub with no member row
-    expect(await post(randomUUID())).toMatchObject(refused);
-    // seat released
+    const post = (sub: string, room: string) =>
+      postMessage(pool, w.scope, sub, "member", room, "hi", NOW);
+    // x: seat and check-in in R1
+    expect(await post(w.xSub, w.r1)).toMatchObject({
+      ok: true,
+      value: { author: { hasSeat: true } },
+    });
+    // y: seat in R2, no check-in, posts in R2 (seat) and R1 (no seat)
+    expect(await post(w.ySub, w.r2)).toMatchObject({
+      ok: true,
+      value: { author: { hasSeat: true } },
+    });
+    expect(await post(w.ySub, w.r1)).toMatchObject({
+      ok: true,
+      value: { author: { hasSeat: false } },
+    });
+    // hasSeat is read now: releasing x's seat dims x's earlier message too
     await pool.query("update seats set occupant_id = null where id = $1", [w.s1]);
-    expect(await post(w.xSub)).toMatchObject(refused);
-    await pool.query("update seats set occupant_id = $2 where id = $1", [w.s1, w.x]);
-    expect(await post(w.xSub)).toMatchObject({ ok: true });
-    await pool.query("delete from chat_message where org_id = $1", [w.orgId]);
-    // checked out today
-    await pool.query(
-      "update presence set checked_out_at = $2, checked_out_by = 'self' where id = $1",
-      [w.p, NOW.toISOString()],
+    const list = await listMessages(
+      pool,
+      w.scope,
+      w.xSub,
+      "member",
+      "user",
+      w.r1,
+      { limit: 50 },
+      at(5000),
     );
-    expect(await post(w.xSub)).toMatchObject(refused);
-    // yesterday's open row (UTC+7 work date): 2026-12-01T05:00Z is 12:00 on 2026-12-01 in UTC+7
-    await pool.query(
-      "update presence set checked_out_at = null, checked_out_by = null, work_date = '2026-11-30' where id = $1",
-      [w.p],
+    expect(list.ok && list.value.messages.map((m) => m.author.hasSeat)).toEqual([false, false]);
+  });
+
+  it("is refused 422 not_allowed with no row for the super-admin grant or a sub with no member", async () => {
+    const w = await world();
+    const refused = { ok: false, status: 422, code: "not_allowed" };
+    expect(await postMessage(pool, w.scope, w.xSub, "super_admin", w.r1, "hi", NOW)).toMatchObject(
+      refused,
     );
-    expect(await post(w.xSub)).toMatchObject(refused);
+    expect(await postMessage(pool, w.scope, randomUUID(), "member", w.r1, "hi", NOW)).toMatchObject(
+      refused,
+    );
     expect(await count("chat_message where org_id = $1", [w.orgId])).toBe(0);
   });
 
@@ -155,7 +173,7 @@ describe("chat (db): org scope", () => {
     ).toMatchObject(notFound);
     expect(await msgCount(other.r1)).toBe(0);
     expect(
-      await listMessages(pool, w.scope, w.xSub, "member", other.r1, { limit: 50 }, NOW),
+      await listMessages(pool, w.scope, w.xSub, "member", "user", other.r1, { limit: 50 }, NOW),
     ).toMatchObject(notFound);
   });
 });
@@ -251,7 +269,7 @@ describe("chat (db): list", () => {
       ids.push((await seed(w.orgId, w.r1, w.x, at(-1000 * (130 - i)), `m${i}`)).id);
     await seed(w.orgId, w.r2, w.x, NOW, "other room");
     const list = async (q: { limit: number; after?: string; before?: string }) => {
-      const r = await listMessages(pool, w.scope, w.xSub, "member", w.r1, q, NOW);
+      const r = await listMessages(pool, w.scope, w.xSub, "member", "user", w.r1, q, NOW);
       if (!r.ok) throw new Error("refused");
       return r.value;
     };
@@ -277,7 +295,7 @@ describe("chat (db): list", () => {
     const w = await world();
     await seed(w.orgId, w.r1, w.x, new Date(NOW.getTime() - 7 * DAY), "edge");
     const inside = await seed(w.orgId, w.r1, w.x, new Date(NOW.getTime() - 7 * DAY + 1000), "in");
-    const r = await listMessages(pool, w.scope, w.xSub, "member", w.r1, { limit: 50 }, NOW);
+    const r = await listMessages(pool, w.scope, w.xSub, "member", "user", w.r1, { limit: 50 }, NOW);
     expect(r.ok && r.value.messages.map((m) => m.id)).toEqual([inside.id]);
   });
 
@@ -291,10 +309,11 @@ describe("chat (db): list", () => {
     );
     await pool.query(
       `update members set display_name = 'Nguyễn Văn A', status = 'deactivated',
-         pixel_look = '{"skin":1,"hair":2,"style":3,"shirt":4}' where id = $1`,
+         pixel_look = '{"skin":1,"hair":2,"style":3,"shirt":4}',
+         photo_drive_file_id = 'abcdefghij12', photo_version = 3 where id = $1`,
       [w.x],
     );
-    const r = await listMessages(pool, w.scope, w.ySub, "member", w.r1, { limit: 50 }, NOW);
+    const r = await listMessages(pool, w.scope, w.ySub, "member", "user", w.r1, { limit: 50 }, NOW);
     expect(r.ok && r.value.messages).toEqual([
       {
         id: m.id,
@@ -302,6 +321,9 @@ describe("chat (db): list", () => {
           memberId: w.x,
           displayName: "Nguyễn Văn A",
           pixelLook: { skin: 1, hair: 2, style: 3, shirt: 4 },
+          hasPhoto: true,
+          photoVersion: 3,
+          hasSeat: true,
         },
         createdAt: "2026-12-01T04:59:59.000000Z",
         body: null,
@@ -310,15 +332,15 @@ describe("chat (db): list", () => {
     ]);
   });
 
-  it("canPost is true only for an active check-in in this room", async () => {
+  it("canPost is true for every member row, checked in or not (D100); never for the super-admin grant", async () => {
     const w = await world();
     const can = async (sub: string, room: string, access: "member" | "super_admin" = "member") => {
-      const r = await listMessages(pool, w.scope, sub, access, room, { limit: 50 }, NOW);
+      const r = await listMessages(pool, w.scope, sub, access, "user", room, { limit: 50 }, NOW);
       return r.ok && r.value.canPost;
     };
     expect(await can(w.xSub, w.r1)).toBe(true);
-    expect(await can(w.xSub, w.r2)).toBe(false);
-    expect(await can(w.ySub, w.r2)).toBe(false);
+    expect(await can(w.xSub, w.r2)).toBe(true);
+    expect(await can(w.ySub, w.r2)).toBe(true);
     expect(await can(w.xSub, w.r1, "super_admin")).toBe(false);
     expect(await can(randomUUID(), w.r1, "super_admin")).toBe(false);
   });
@@ -383,7 +405,7 @@ const list = async (
   room = w.r1,
   access: "member" | "super_admin" = "member",
 ) => {
-  const r = await listMessages(pool, w.scope, sub, access, room, { limit: 50, ...q }, NOW);
+  const r = await listMessages(pool, w.scope, sub, access, "user", room, { limit: 50, ...q }, NOW);
   if (!r.ok) throw new Error("refused");
   return r.value;
 };
@@ -395,7 +417,12 @@ describe("chat (db): delete", () => {
     const r = await del(w, w.ySub, m.id);
     expect(r).toMatchObject({
       ok: true,
-      value: { id: m.id, body: null, deleted: true, author: { memberId: w.y } },
+      value: {
+        id: m.id,
+        body: null,
+        deleted: true,
+        author: { memberId: w.y, hasPhoto: false, photoVersion: 0 },
+      },
     });
     const row = await msgRow(m.id);
     expect(row.body).toBe("");
@@ -548,7 +575,7 @@ describe("chat (db): read and unread", () => {
     sub: string,
     id: string,
     o: { room?: string; access?: "member" | "super_admin" } = {},
-  ) => markRead(pool, w.scope, sub, o.access ?? "member", o.room ?? w.r1, id, NOW);
+  ) => markRead(pool, w.scope, sub, o.access ?? "member", "user", o.room ?? w.r1, id, NOW);
   const state = (w: W, memberId: string) =>
     one(
       "select last_read_id::text as v, updated_at from chat_read where member_id = $1 and room_id = $2",
@@ -619,15 +646,16 @@ describe("chat (db): org scope (delete, read, deletions)", () => {
     const other = await world();
     const m = await seed(other.orgId, other.r1, other.x, at(-1000));
     expect(await del(w, w.xSub, m.id, { tier: "admin", room: other.r1 })).toMatchObject(NOT_FOUND);
-    expect(await markRead(pool, w.scope, w.xSub, "member", other.r1, m.id, NOW)).toMatchObject(
-      NOT_FOUND,
-    );
+    expect(
+      await markRead(pool, w.scope, w.xSub, "member", "user", other.r1, m.id, NOW),
+    ).toMatchObject(NOT_FOUND);
     expect(
       await listMessages(
         pool,
         w.scope,
         w.xSub,
         "member",
+        "user",
         other.r1,
         { limit: 50, deletedAfter: "0" },
         NOW,

@@ -4,7 +4,7 @@ import type { ChatMessageDto } from "./types";
 
 const msg = (id: string, over: Partial<ChatMessageDto> = {}): ChatMessageDto => ({
   id,
-  author: { memberId: "m1", displayName: "An", pixelLook: null },
+  author: { memberId: "m1", displayName: "An", pixelLook: null, hasPhoto: false, photoVersion: 0 },
   createdAt: "2026-12-01T01:00:00.000Z",
   body: `b${id}`,
   deleted: false,

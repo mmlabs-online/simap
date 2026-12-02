@@ -48,7 +48,7 @@ const post = (body: unknown, id = ID) =>
 
 const DTO = {
   id: "7",
-  author: { memberId: ID, displayName: "A", pixelLook: null },
+  author: { memberId: ID, displayName: "A", pixelLook: null, hasPhoto: false, photoVersion: 0 },
   createdAt: "2026-12-01T05:00:00.000000Z",
   body: "hi",
   deleted: false,
@@ -90,12 +90,12 @@ describe("GET /api/rooms/[id]/chat", () => {
     expect(await r.json()).toEqual(value);
     const a = listMessages.mock.calls[0]!;
     expect(a[1]).toEqual(expect.objectContaining({ orgId: "o1" }));
-    expect(a.slice(2, 6)).toEqual(["s1", "member", ID, { limit: 10, after: "5" }]);
+    expect(a.slice(2, 7)).toEqual(["s1", "member", "user", ID, { limit: 10, after: "5" }]);
   });
   it("deletedAfter=0 is passed to the service; a bad one -> 400", async () => {
     listMessages.mockResolvedValue({ ok: false, status: 404, code: "not_found" });
     await get(ID, "?deletedAfter=0");
-    expect(listMessages.mock.calls[0]!.slice(5, 6)).toEqual([{ limit: 50, deletedAfter: "0" }]);
+    expect(listMessages.mock.calls[0]!.slice(6, 7)).toEqual([{ limit: 50, deletedAfter: "0" }]);
     expect((await get(ID, "?deletedAfter=-1")).status).toBe(400);
   });
   it("404 passes through; 503 without a pool", async () => {
@@ -137,10 +137,10 @@ describe("POST /api/rooms/[id]/chat", () => {
   it("maps refusals; 429 carries Retry-After; never 401/403 from the handler", async () => {
     postMessage.mockResolvedValue({ ok: false, status: 404, code: "not_found" });
     expect((await post({ body: "hi" })).status).toBe(404);
-    postMessage.mockResolvedValue({ ok: false, status: 422, code: "not_checked_in_here" });
+    postMessage.mockResolvedValue({ ok: false, status: 422, code: "not_allowed" });
     const n = await post({ body: "hi" });
     expect(n.status).toBe(422);
-    expect(await n.json()).toEqual({ error: { code: "not_checked_in_here" } });
+    expect(await n.json()).toEqual({ error: { code: "not_allowed" } });
     postMessage.mockResolvedValue({
       ok: false,
       status: 429,

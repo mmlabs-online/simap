@@ -11,7 +11,8 @@ export type EndReason =
   | "seat_reassigned"
   | "seat_unassigned"
   | "member_deactivated"
-  | "room_deleted";
+  | "room_deleted"
+  | "room_disabled";
 
 /**
  * D82: ends today's open presence rows matching `cond` (checked out by `system`) and audits each one. Call inside the

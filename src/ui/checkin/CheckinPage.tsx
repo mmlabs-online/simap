@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { firstRoomInputs } from "@/lib/checkin-popup";
 import { firstRoom, shownRoom, type FirstRoom } from "@/lib/checkin-room";
+import { chatPhotoRefs } from "@/lib/chat/author-photos";
 import { bubbleSeats } from "@/lib/chat/bubbles";
 import { openTagSeats } from "@/lib/presence/open-tags";
 import { seatPresenceMap } from "@/lib/presence/seat-presence";
@@ -17,6 +18,7 @@ import {
   roomCodeFromQuery,
 } from "@/lib/room-switcher";
 import type { RoomDto } from "@/lib/rooms/types";
+import { offeredRooms } from "@/lib/rooms/visibility";
 import { placedArtEntries } from "@/lib/sprites/item-art";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { Card } from "../Card";
@@ -38,15 +40,18 @@ import { useRoomLayout } from "../seats/useRoomLayout";
 import { useRoomSeats } from "../seats/useRoomSeats";
 import { useSession } from "../session";
 import { CheckinButton } from "./CheckinButton";
-import { CheckinPopup } from "./CheckinPopup";
+import { CheckinWelcome } from "./CheckinWelcome";
 import { CheckinSidePanel, type SidePanelTab } from "./CheckinSidePanel";
 import { CHECKIN_MAP, CheckinView, type CheckinViewState } from "./CheckinView";
 import { ChatComposer } from "./ChatComposer";
+import { LookPreview } from "../portal/LookPreview";
+import { checkinPopupCopy } from "../copy/checkin-popup";
 import { createPresenceApi } from "./presence-api";
 import { RoomChat } from "./RoomChat";
 import { useChatBubbles } from "./useChatBubbles";
 import { useChatPanel } from "./useChatPanel";
 import { useCheckinFlow } from "./useCheckinFlow";
+import { useMyCharacter } from "./useMyCharacter";
 import { useMyPresence } from "./useMyPresence";
 import { usePresenceMove } from "./usePresenceMove";
 import { usePresencePoll } from "./usePresencePoll";
@@ -69,9 +74,11 @@ function CheckinPageInner() {
   const mySeats = useMySeats(apiFetch, seatsApi);
   const rooms = useRooms(roomsApi);
   const [goodRooms, setGoodRooms] = useState<RoomDto[]>([]);
+  // Disabled rooms are not offered in the switcher (ROO-03).
+  const offered = useMemo(() => offeredRooms(rooms.rooms), [rooms.rooms]);
   useEffect(() => {
-    setGoodRooms((prev) => keepGoodRooms(prev, rooms.status, rooms.rooms));
-  }, [rooms.status, rooms.rooms]);
+    setGoodRooms((prev) => keepGoodRooms(prev, rooms.status, offered));
+  }, [rooms.status, offered]);
 
   const presenceApi = useMemo(() => createPresenceApi(apiFetch), [apiFetch]);
   const myPresence = useMyPresence(presenceApi);
@@ -85,7 +92,7 @@ function CheckinPageInner() {
       : null;
   const shown = shownRoom({
     requested,
-    roomCodes: rooms.status === "ready" ? rooms.rooms.map((r) => r.code) : null,
+    roomCodes: rooms.status === "ready" ? offered.map((r) => r.code) : null,
     first,
   });
   const shownCode = shown.kind === "room" ? shown.code : null;
@@ -107,6 +114,15 @@ function CheckinPageInner() {
 
   // Presence (PRE-06): the room's check-ins, polled; own changes refresh at once.
   const roomPresence = useRoomPresence(presenceApi, roomId);
+  // The room turned into a 404 (disabled by an Admin): refetch the room list and seats, so this view leaves it.
+  // The seats 404 makes `roomId` null, which closes the event stream and stops the poll.
+  const reloadAllRooms = rooms.reload;
+  useEffect(() => {
+    if (!roomPresence.gone) return;
+    void reloadAllRooms();
+    void reloadRooms();
+    void reloadSeats();
+  }, [roomPresence.gone, reloadAllRooms, reloadRooms, reloadSeats]);
   // Room signals (D93): a signal refetches at once; while the stream is live the polls only run as a safety net.
   const refetch = useRef({ presence: () => {}, chat: () => {} });
   const events = useRoomEvents(apiFetch, roomId, {
@@ -156,7 +172,7 @@ function CheckinPageInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [mapView?.seatViews, memberKey],
   );
-  const chatBubbles = useChatBubbles(chatPanel.arrival, roomId);
+  const chatBubbles = useChatBubbles(chatPanel.arrival, roomId, chatPanel.ownArrival);
   const bubbleText = useMemo(
     () =>
       mapView && members
@@ -195,12 +211,15 @@ function CheckinPageInner() {
 
   const view = panelView(param, resolution, list, detail);
   const occupant = view.kind === "ready" ? view.seat.occupant : null;
-  const occupantItems = useMemo(
-    () => (occupant ? [occupant] : []),
-    // Keyed by value so a reload keeps the cache entry.
-    [occupant?.id, occupant?.hasPhoto, occupant?.photoVersion],
+  const chatPhotos = chatPhotoRefs(chatPanel.view.messages, occupant ? [occupant] : []);
+  const photoItems = useMemo(
+    () => chatPhotos.refs,
+    // Keyed by value so polls and reloads keep the cache entries.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [chatPhotos.key],
   );
-  const photoUrl = useMemberPhotos(membersApi, occupantItems);
+  // One call: `sync` drops ids not in the list, so a second list would evict the occupant.
+  const photoUrl = useMemberPhotos(membersApi, photoItems);
 
   const openSeat = (code: string) =>
     router.push(checkinRoomHref(pathname, requested, code), { scroll: false });
@@ -216,11 +235,32 @@ function CheckinPageInner() {
     rooms: goodRooms,
     myPresence,
     presenceApi,
-    seatsApi,
     shownCode,
     seatPanelOpen: openCode !== null,
     navigate: (code) => router.replace(checkinRoomHref(pathname, code, null), { scroll: false }),
   });
+
+  const me = useMyCharacter(apiFetch, flow.popup.open);
+  // Until the member checks in, the welcome card takes the room view's place (PRE-02, D99).
+  if (flow.popup.open) {
+    return (
+      <CheckinWelcome
+        {...flow.popup}
+        name={me.name}
+        character={
+          me.look ? (
+            <LookPreview
+              atlas={atlas}
+              look={me.look}
+              view="front"
+              scale={2}
+              label={checkinPopupCopy.characterLabel}
+            />
+          ) : null
+        }
+      />
+    );
+  }
 
   let state: CheckinViewState;
   if (mySeats.status === "error") {
@@ -272,6 +312,10 @@ function CheckinPageInner() {
             chat={
               <RoomChat
                 {...chatPanel.view}
+                photoUrl={(a) => {
+                  const r = chatPhotos.byId.get(a.memberId);
+                  return r ? photoUrl(r) : null;
+                }}
                 atlas={atlas}
                 now={new Date()}
                 composer={
@@ -317,7 +361,6 @@ function CheckinPageInner() {
           />
         }
       />
-      <CheckinPopup {...flow.popup} />
       {shown.kind === "room" && (
         <SeatDetailPanel
           view={view}

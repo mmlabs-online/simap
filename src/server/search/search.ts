@@ -16,6 +16,7 @@ import type { SearchFilter } from "@/lib/validate/search-query";
 import { withTx } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import type { Db } from "@/server/rooms/rooms";
+import { visibleRoomSql } from "@/server/rooms/visibility";
 
 type Query = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
 
@@ -92,14 +93,14 @@ async function page<R extends { id: string; sort_key: string }, T>(
   return { items: items.map(spec.map), nextCursor };
 }
 
-const seats = (c: Query, scope: OrgScope, f: SearchFilter) =>
+const seats = (c: Query, scope: OrgScope, f: SearchFilter, viewer: Viewer) =>
   page<SeatRow, SeatHit>(c, scope, f, "seat", {
     select: `select s.id, s.code, s.room_id, r.code as room_code, s.occupant_id,
         m.display_name as occupant_name, lower(s.code) as sort_key
       from seats s
         join rooms r on r.org_id = s.org_id and r.id = s.room_id
         left join members m on m.org_id = s.org_id and m.id = s.occupant_id
-      where s.org_id = $1`,
+      where s.org_id = $1 and ${visibleRoomSql("r", viewer.tier)}`,
     sortExpr: "lower(s.code)",
     idExpr: "s.id",
     match: (_b, p) => `(${like("s.code", p)} or ${like("m.display_name", p)})`,
@@ -189,7 +190,7 @@ export function search(
     await c.query("set transaction isolation level repeatable read, read only");
     const want = (k: SearchKind) => f.kind === "all" || f.kind === k;
     return {
-      seats: want("seat") ? await seats(c, scope, f) : null,
+      seats: want("seat") ? await seats(c, scope, f, viewer) : null,
       devices: want("device") ? await devices(c, scope, f, viewer) : null,
       members: want("member") ? await members(c, scope, f) : null,
     };

@@ -4,6 +4,7 @@ import { roomsCopy } from "../copy/rooms";
 import { shellCopy } from "../copy/shell";
 import { Button } from "../Button";
 import { Card } from "../Card";
+import { ReportProblemButton } from "../report/ReportProblemButton";
 import { RoomCard } from "./RoomCard";
 
 export type RoomsViewProps = {
@@ -15,6 +16,12 @@ export type RoomsViewProps = {
   onNew: () => void;
   onEdit: (room: RoomDto) => void;
   onDelete: (room: RoomDto) => void;
+  onDisable: (room: RoomDto) => void;
+  onEnable: (room: RoomDto) => void;
+  /** Id of the room whose enable call is running. */
+  enablingId?: string | null;
+  /** Message of a failed enable call. */
+  actionError?: string | null;
 };
 
 const GRID = "grid gap-4 sm:grid-cols-2 xl:grid-cols-3";
@@ -29,6 +36,10 @@ export function RoomsView({
   onNew,
   onEdit,
   onDelete,
+  onDisable,
+  onEnable,
+  enablingId = null,
+  actionError = null,
 }: RoomsViewProps) {
   return (
     <div className="page-content flex flex-col gap-4">
@@ -40,6 +51,12 @@ export function RoomsView({
           </Button>
         )}
       </div>
+
+      {actionError && (
+        <p role="alert" className="text-label font-semibold text-danger">
+          {actionError}
+        </p>
+      )}
 
       {status === "loading" && (
         <div aria-busy="true" className={GRID}>
@@ -56,9 +73,12 @@ export function RoomsView({
           <p role="alert" className="text-label font-semibold text-danger">
             {apiErrorMessage(errorCode ?? "internal")}
           </p>
-          <Button variant="tonal" size="sm" onClick={onRetry}>
-            {roomsCopy.retry}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="tonal" size="sm" onClick={onRetry}>
+              {roomsCopy.retry}
+            </Button>
+            <ReportProblemButton errorCode={errorCode ?? "internal"} />
+          </div>
         </Card>
       )}
 
@@ -85,6 +105,20 @@ export function RoomsView({
                       onClick={() => onEdit(room)}
                     >
                       {roomsCopy.edit}
+                    </Button>
+                    <Button
+                      variant="tonal"
+                      size="sm"
+                      icon="block"
+                      aria-label={
+                        room.disabled
+                          ? roomsCopy.enableLabel(room.code)
+                          : roomsCopy.disableLabel(room.code)
+                      }
+                      disabled={enablingId !== null}
+                      onClick={() => (room.disabled ? onEnable(room) : onDisable(room))}
+                    >
+                      {room.disabled ? roomsCopy.enable : roomsCopy.disable}
                     </Button>
                     <Button
                       variant="danger"

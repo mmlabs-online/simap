@@ -1,6 +1,11 @@
 import "server-only";
 import { decideApprove, decideCancel, decideCreate, nextStatus } from "@/lib/requests/rules";
-import type { RequestCreateResult, RequestDto, RequestStatus } from "@/lib/requests/types";
+import {
+  ROOM_DISABLED_NOTE,
+  type RequestCreateResult,
+  type RequestDto,
+  type RequestStatus,
+} from "@/lib/requests/types";
 import { inheritedGroup } from "@/lib/seats/rules";
 import { writeAudit } from "@/server/audit/write";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
@@ -49,6 +54,7 @@ export type RequestRow = {
   decided_at: string | null;
   decided_by_id: string | null;
   decided_by_name: string | null;
+  note: string | null;
 };
 
 export const ISO = `'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'`;
@@ -57,7 +63,7 @@ export const REQUEST_SELECT = `q.id, q.status, q.seat_id, s.code as seat_code, s
        q.subject_id, m.display_name as subject_name,
        to_char(q.created_at at time zone 'UTC', ${ISO}) as created_at,
        to_char(q.decided_at at time zone 'UTC', ${ISO}) as decided_at,
-       q.decided_by_id, d.display_name as decided_by_name`;
+       q.decided_by_id, d.display_name as decided_by_name, q.note`;
 
 /** Every join repeats org_id (R6). */
 export const REQUEST_FROM = `seat_requests q
@@ -74,6 +80,8 @@ export const toRequestDto = (r: RequestRow): RequestDto => ({
   createdAt: r.created_at,
   decidedAt: r.decided_at,
   decidedBy: r.decided_by_id ? { id: r.decided_by_id, displayName: r.decided_by_name! } : null,
+  // D96: a request that disabling a room rejected shows why; the note itself stays the spec literal.
+  reason: r.status === "rejected" && r.note === ROOM_DISABLED_NOTE ? "room_disabled" : null,
 });
 
 async function loadRequest(c: Query, scope: OrgScope, id: string): Promise<RequestDto> {
@@ -121,6 +129,7 @@ export function createRequest(
     );
     if (!found[0]) throw refuse(404, "not_found");
     const seat = await lockSeatIn(c, scope, found[0].room_id, seatId, "share");
+    if (seat.roomDisabled) throw refuse(422, "room_disabled");
     const decision = decideCreate({ occupantId: seat.occupant_id, cannotSeat: seat.cannot_seat });
     if (decision === "refuse_taken") throw refuse(409, "seat_taken");
     if (decision === "refuse_cannot_seat") throw refuse(409, "seat_cannot_seat");
@@ -195,6 +204,7 @@ export function approveRequest(
       cannotSeat: seat.cannot_seat,
     });
     if (decision === "noop") return loadRequest(c, scope, id);
+    if (seat.roomDisabled) throw refuse(422, "room_disabled");
     if (decision === "refuse_taken") throw refuse(409, "seat_taken");
     if (decision === "refuse_cannot_seat") throw refuse(409, "seat_cannot_seat");
 

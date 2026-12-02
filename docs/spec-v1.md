@@ -132,7 +132,7 @@ needs to show.
 
 | Entity | Key fields | Notes |
 |---|---|---|
-| Room | org, code (unique, e.g. `C302`), name, description, floor | Layout fixtures belong to the room (LAY-03); a placed fixture keeps its library `sprite_key`, which also names its map item (LAY-07). |
+| Room | org, code (unique, e.g. `C302`), name, description, floor, disabled at (optional), disabled by (optional) | Layout fixtures belong to the room (LAY-03); a placed fixture keeps its library `sprite_key`, which also names its map item (LAY-07). Disabled = `disabled at` set (ROO-03, D96); a disabled room has no occupied seat. |
 | Seat | org, code (unique, `<room code>-NN`), sequence no. (unique within the room), room, occupant (member, optional), group tag, project tag, layout geometry (x, y, rotation, width, height) | Status is **not stored** (invariant 6). |
 | Member | org, Identity `sub` (unique in the org, required), email (from the token), display name, employee code (unique, optional), group (optional), profile photo (optional; stored file reference, POR-05), pixel character look (optional; preset part per layer: skin, hair colour, hair style, shirt colour, POR-06) | Profile of one org account (D12). No photo = fallback (OQ-57); no stored look = look derived from the member id as before (D71). |
 | Device | org, name, type, inventory number (unique), MAC (unique, optional), serial number (unique, optional), manufacturer, brand, owner (member, optional; empty = org inventory, D63), expiry date and note of the current holding, seat (optional; empty = not placed), role at the seat (primary / secondary) | Owner changes only through assign, transfer and return (DEV-07 to DEV-09). |
@@ -233,6 +233,59 @@ depend on a 🟡 open decision link to their open question. "Manager+" means Man
 - [ ] If the room is empty, delete works directly. If not, the Admin must confirm a forced delete. A forced delete
   turns primary devices in the room into secondary, returns them to inventory, deletes the room's seats and drops
   their pending requests. This is seatMGT `deleteRoom(force)` behaviour.
+- [ ] A disabled room (ROO-03) can be edited and deleted like any other room.
+
+**ROO-03 Temporarily disable a room** (Admin; D96, 2026-12-01)
+
+*Problem.* A room goes out of use for a while (renovation, move, a team leaving). Today an Admin can only delete it,
+which loses its seats, codes and layout, or leave it visible, so Users keep seeing seats, requesting them and checking
+in there. Disabling hides the room from Users and frees its seats while keeping the room, its seats and its layout
+for later. There is no reason field and no planned end date: disabled is just disabled.
+
+*Disable*
+- [ ] Only an Admin (including the D86 super-admin grant) disables or re-enables a room. A Manager cannot
+  (422 `not_allowed`).
+- [ ] Before disabling, the Admin sees the impact, as for delete (ROO-01): occupied seats, members affected, devices
+  placed in the room, pending seat requests and members checked in there now.
+- [ ] On confirm, in one transaction (SYS-02), with the room row locked so no assign, approval, placement, check-in or
+  chat post slips in:
+  - every occupied seat of the room is released: occupant cleared, primary device demoted (invariant 8, DEV-06);
+  - every device placed at a seat of the room goes back to its owner's inventory (as D34); owners and pending
+    handoffs are unchanged;
+  - every pending seat request for a seat of the room is rejected with the note "Room disabled", decided by the
+    Admin, so it shows in the requester's My seat list and My Portal badge (D74);
+  - every active check-in in the room ends, checked out by `system` (D82, PRE-05);
+  - the room's chat messages and chat read states are deleted (PRE-08);
+  - the room is marked disabled (time, Admin `sub`).
+- [ ] Disabling an already disabled room returns 200 and writes nothing (idempotent; `apiFetch` may re-send, R7).
+- [ ] Audit (SYS-03): one `room.disable` row whose meta lists the released (seat code, member) pairs and the counts of
+  devices returned, requests rejected, check-ins ended and chat messages deleted, plus the rows the reused release,
+  device, request and check-out paths already write. Enough to put people back by hand after re-enable.
+- [ ] No notification is sent (§9). Affected members simply no longer see the seat in My Portal.
+
+*While disabled*
+- [ ] **Users** never see the room: it is absent from the Rooms page, the check-in view's room switcher and welcome card (D99)
+  (PRE-01, PRE-02), the room view, search results (DSH-02), the Dashboard (DSH-01) and every picker. Room, seat,
+  layout, presence, chat and room-event APIs answer 404 for a User, as for an id from another org (SYS-01).
+- [ ] **Manager and Admin** still see it on the Rooms page and room view, marked "Disabled" (text and icon, never
+  colour alone), read-only for occupancy. It is not offered in the check-in view.
+- [ ] Nothing new can land in the room, for any tier: assign (SEA-03), request (REG-01), approve (REG-02), device
+  placement (DEV-03 to DEV-05), check-in (PRE-03) and chat post (PRE-08) are refused with 422 `room_disabled`,
+  checked inside the write transaction. A disabled room never has an occupant (server check; a DB constraint where
+  feasible is a plan choice).
+- [ ] The Admin can still edit the room's fields and code (ROO-01), its seats and "cannot seat" flags (SEA-01) and
+  its layout (LAY-01 to LAY-05), and can delete it.
+- [ ] Dashboard: a disabled room is not counted at all, for every tier: its seats are left out of the seat, occupied
+  and occupancy totals and it has no room card. CSV export leaves its seats out too.
+
+*Re-enable*
+- [ ] An Admin re-enables the room; it shows again to every tier at the next load. Its seats come back **empty**:
+  released occupants, devices, rejected requests and deleted chat are not restored. Re-enabling an enabled room
+  returns 200 and writes nothing. Audited as `room.enable`.
+- [ ] There is no automatic re-enable and no background job.
+
+*Retention.* A disabled room is kept indefinitely with its seats, codes, sequence counter (ROO-02), layout and
+fixtures, until an Admin deletes it. Audit rows follow D38.
 
 **ROO-02 Automatic port codes**
 - [ ] A new seat's code is `<room code>-<NN>`. NN is the highest existing sequence number in the room plus 1, padded
@@ -326,7 +379,8 @@ devices in My Portal (POR-03).
 
 **DEV-06 Auto-demote when the occupant leaves**
 - [ ] Every path that removes or replaces an occupant turns the seat's primary device into secondary, in the same
-  transaction. Those paths are unassign, reassign, approving a request and a forced room delete.
+  transaction. Those paths are unassign, reassign, approving a request, a forced room delete and disabling a room
+  (ROO-03, D96).
 
 **DEV-07 Assign from the org inventory**
 - [ ] An Admin or Manager assigns a device in the org inventory to an active member, with an optional note (at most
@@ -630,6 +684,7 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   Everything is computed from the database when the page loads, with no cached counters (seatMGT's
   `layoutMeta.seatCount` is not carried over).
 - [ ] It breaks occupancy down per room, with room cards and an occupancy ring as in seatMGT.
+- [ ] Disabled rooms (ROO-03, D96) are not counted: left out of the totals, the room cards and the CSV export.
 
 **DSH-02 Search and filter** (all roles)
 - [ ] Search runs on the server across seats (code, occupant), devices (name, inventory no., MAC, owner) and members
@@ -698,16 +753,19 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   (incoming transfers, overdue devices, unseen request decisions): OQ-59, POR-01.
 - [ ] A User's home is the check-in room view instead of the Dashboard (PRE-01; D76 amends the OQ-54 answer);
   Manager and Admin keep the Dashboard as home and get an extra nav entry, "Check in", for the same view.
+- [ ] A User's nav has no Dashboard and no Members entry (D97). Hiding is UX only: the pages and their API stay open
+  to Users (DSH-01, MEM-02 unchanged).
 
 **SHL-02 Light/dark theme**
 - [ ] The user switches between light and dark, and the choice is kept on the device.
 
 **SHL-03 Collapsible nav sidebar (D95)**
-- [ ] On desktop (800 px and up) a toggle in the sidebar switches it between expanded and a narrow icons-only rail. The
+- [ ] On desktop (800 px and up) a toggle at the bottom of the sidebar (D97) switches it between expanded and a narrow icons-only rail. The
   rail keeps each entry's icon, count badge and active indicator; the label shows as a tooltip on hover and keyboard
   focus and stays the accessible name. Without a stored choice the rail applies below 1280 px and the expanded sidebar
   from 1280 px; once the member toggles, the choice is kept on the device (browser storage) and wins at every width.
-  The mobile bottom bar is unchanged.
+  The rail shows the short logo (`simap-icon.svg`) in place of the full logo, and its tooltips show above the page
+  content (D97). The mobile bottom bar is unchanged.
 
 **Visual style:** follow seatMGT's look: its UI kit (Card, Button, Chip, Avatar, RoleBadge, FilledInput,
 EntityFormDialog), seat tiles, room cards, fonts and icons. UI copy is English by default (D36).
@@ -751,22 +809,21 @@ notifications.
   where they still have a seat; else their first assigned room by room code; a member with no seat sees the empty
   state of PRE-02.
 
-**PRE-02 Check-in popup**
-- [ ] A member with no check-in today (from any source, PRE-04) sees a modal popup over the room view on arrival. It
-  uses the room's pixel style: pixel frame, title bar in the room's wall colour, 3D pixel buttons; body text in the
-  normal (non-pixel) font (D52).
-- [ ] It lists every room where the member has an assigned seat. Each entry shows a small layout thumbnail, the room
-  name and code, the member's seat code there, how many members are checked in there now, and the member's last
-  check-in to that room (date and time in UTC+7, D35, or "never").
-- [ ] Rooms where the member has no seat are listed below, locked, with "Request a seat", which opens that room's map
-  for the REG-01 flow. No hot-desking: a member never checks in to a seat they do not occupy.
-- [ ] Changing the selected room switches the room shown behind the popup.
-- [ ] "Check in to <room>" checks in (PRE-03) and closes the popup; the walk-in (PRE-07) plays. "Just look" closes the
-  popup without checking in; the floating "Check in" button stays. The popup shows once per page load; it does not
-  return after "Just look" until the next visit.
+**PRE-02 Check-in welcome card** (D99 replaces the popup)
+- [ ] A member who has not checked in at all today (UTC+7 work date, from any source, PRE-04) sees a welcome card in
+  place of the room view on arrival; a member who checked in today, even if checked out since, opens straight to the
+  room view (the room of PRE-01) (Ming, 2026-12-02); the room map shows only after check-in. The card shows a "Your next quest: show up" tag, the member's pixel
+  character (stored look, else the one derived from the member id), "Ready, <display name>?", and a line naming the
+  selected room and the member's seat there. Body text stays in the normal (non-pixel) font (D52).
+- [ ] One dropdown lists every room where the member has an assigned seat, by room name only; the default is the
+  room `firstRoom` picks (most recent check-in first). Changing it switches the room that opens after check-in.
+  Rooms without a seat are not listed and there is no "Just look"; a member never checks in to a seat they do not
+  occupy (no hot-desking).
+- [ ] "Check in & enter room" checks in (PRE-03) and opens the room view; the walk-in (PRE-07) plays. The card shows
+  once per page load; after a check-out the room view stays.
 - [ ] A member with no assigned seat at all sees an empty state: "You don't have a seat yet" with "Request a seat"
   (Rooms page). Nothing can be checked in.
-- [ ] Keyboard-operable and screen-reader labelled (focus trap, Escape = "Just look"); works at 390 px.
+- [ ] Keyboard-operable and screen-reader labelled (the dropdown has a label); works at 390 px.
 
 **PRE-03 Self check-in and check-out** (any member with a linked, active member record)
 - [ ] Check-in names a room. The server checks that the member occupies a seat in that room (422 `no_seat_in_room`
@@ -793,7 +850,7 @@ notifications.
   version ships only a **mock provider** for dev and tests; a real provider waits for OQ-69a–c.
 - [ ] A provider check-in counts exactly like a self check-in, with source `provider`. If the member is already
   checked in, nothing changes (first source wins).
-- [ ] If the member is already checked in by the provider when they open simap, the popup is skipped and their
+- [ ] If the member is already checked in by the provider when they open simap, the welcome card (D99) is skipped and their
   character is shown seated, without the walk-in.
 - [ ] Provider credentials and endpoints come from env only (R3), unless Ming decides otherwise for per-org
   credentials (OQ-69c). No provider payload, token or personal data is logged.
@@ -803,8 +860,8 @@ notifications.
   the work day in UTC+7 (Asia/Ho_Chi_Minh) for every org (D35, D79; no per-org time zone).
 - [ ] The day boundary needs no background job: a record whose work date is before "today" (UTC+7) counts as ended
   when read. Check-in always writes today's UTC+7 work date.
-- [ ] If the member loses the checked-in seat (released, reassigned) or is deactivated while checked in, the check-in
-  ends in the same transaction (checked out by `system`) and is audited (D82).
+- [ ] If the member loses the checked-in seat (released, reassigned, or its room disabled, ROO-03) or is deactivated
+  while checked in, the check-in ends in the same transaction (checked out by `system`) and is audited (D82).
 
 **PRE-06 Presence on the map and the "Online" list** (amends LAY-06; D76, D77, D80, D94)
 - [ ] Every member of the org sees presence in every room: who is here, check-in time and source (self /
@@ -840,22 +897,22 @@ notifications.
 
 *Problem.* Members checked in to the same room have no light way to say "lunch?" or "who has the projector key?"
 without leaving simap. Room chat gives each room one short-lived channel on the check-in view, readable by the whole
-org and writable by the people who are actually there. Display-only, in the spirit of D78: chat is never in exports,
-global search (DSH-02), the Dashboard or the audit log (except deletions). No notifications outside the view (§9).
+org and writable by every member (D100). Display-only, in the spirit of D78: chat is never in exports,
+global search (DSH-02), the Dashboard or the audit log (except deletions). No notifications outside the view (§9), except the Web Push for a chat mention (D105).
 
 *Channel and access*
 - [ ] Each room has exactly one chat channel, org-scoped (R6). There are no other channels, threads or direct
   messages. Deleting a room (ROO-01) deletes its messages and read states in the same transaction.
-- [ ] Every member of the org (every tier) reads every room's channel. Only a member with an **active check-in in that
-  room** (PRE-03) can post; otherwise the server refuses with 422 `not_checked_in_here`. This is a domain refusal: never
-  401/403 (R7). An Admin of another org never sees this org's chat (R6, SYS-01: 404 for another org's room).
+- [ ] Every member of the org (every tier) reads and posts in every open room's channel, checked in or not, with or
+  without a seat there (D100; was: active check-in only, 422 `not_checked_in_here`). A caller with no member row is
+  refused with 422 `not_allowed`, a domain refusal: never 401/403 (R7). An Admin of another org never sees this org's chat (R6, SYS-01: 404 for another org's room).
 - [ ] No edit. A message can be deleted by its author or by an Admin; a Manager cannot delete other members' messages
   (422 `not_allowed`). A deleted message keeps its row and position but its body is cleared; everyone sees
   "Message unsent" with no content (D94). Deleting an already deleted message returns 200 and writes nothing (idempotent).
 - [ ] Only deletions are audited (SYS-03: actor, room, message id; never the body). Posting a message writes no audit
   row (D92 amends SYS-03 "every change" for chat posts only).
 - [ ] A D86 super-admin account (Admin with no member row) reads and deletes as Admin; it cannot post (it has no
-  check-in) and has no read state (unread count 0).
+  member row; 422 `not_allowed`) and has no read state (unread count 0).
 
 *Message body and rate limit*
 - [ ] Plain text, 1–500 characters counted in code points after NFC normalisation and trimming; an empty or too long
@@ -865,6 +922,17 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
 - [ ] Rate limit per member: at most 1 message per second and 20 per minute; above that the server refuses with
   429 `too_many_messages` (a domain refusal, not an auth code; nothing is written). How the limit is counted is a
   plan choice; it must hold across requests on the single instance.
+
+*Mentions and push* (D105, D106)
+- [ ] Typing @ in the composer suggests the org's active members; a member of any tier may mention any active member.
+  Mentions are stored as member ids with the message (at most 5 distinct per message; unknown or deactivated ids are
+  refused with 422) and render as a highlighted @display name, the one rendered token in the plain-text body. A
+  mention of the viewer is highlighted for them. An unsent message drops its mentions.
+- [ ] A mentioned member (not the author) gets a Web Push notification on every browser where they turned push on
+  (My Portal → Profile, with a one-time hint in the chat panel): room name, sender, first ~80 characters; clicking
+  opens that room's Chat tab. No notification when a visible simap tab already shows that room's chat. Subscriptions
+  are org-scoped, kept until unsubscribed, expired (404/410) or the member is deactivated. VAPID keys come from env.
+  Sending happens after the post commits and never fails the post. No push for any other event (§9).
 
 *History and retention*
 - [ ] Messages are kept for **7 days**. Every read returns only messages with `created_at` within the last 7 days.
@@ -884,16 +952,30 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   throttled to at most one call every few seconds; it never moves backwards.
 - [ ] Unread count for a room = messages after the member's last read id, within the 7 days, not their own. It is shown only for the room currently shown (no per-room list, no nav or My Portal badge, D74
   unchanged).
+- [ ] Browser tab title (D104, amends the line above and D74 for the title only): on every page of the signed-in
+  app, while the count is above 0 the document title starts with it, e.g. "(1) simap" ("(99+)" above 99); at 0 the
+  prefix disappears. The count is the same single-room count: the room last shown on the check-in view in this
+  browser tab, or, before the view was opened, the room the view would show first (PRE-01). No other room, nav
+  item or favicon gets a count. Off the check-in view and while the browser tab is hidden, the count refreshes
+  every 60 s (the chat list and signal stream stay paused while hidden, as below); on the visible check-in view it
+  follows the chat updates.
 
 *Check-in view: side panel* (amends PRE-01, PRE-06)
 - [ ] The side panel has two tabs: **Chat** (default) and **Online** (PRE-06, D94). The Chat tab label shows the
   unread count of the shown room (hidden at 0); the Online tab label shows the number of members present in the
   shown room. Tabs are keyboard-operable and screen-reader labelled; at 390 px the panel sits below the map.
-- [ ] Each message shows the sender's pixel avatar head (POR-06), display name and time (UTC+7). Own messages are
-  right-aligned. A deactivated member keeps their name on old messages. Status is never shown by colour alone.
-- [ ] Composer: the field and Send sit on one row; Enter sends, Shift+Enter adds a newline. A member not checked in to the shown room sees the composer
-  disabled with "Check in to this room to chat" and a "Check in" button (PRE-03 for this room; refusals as PRE-03).
-  An "Unsend" action ("Unsend this message?" confirm) appears on hover, keyboard focus or tap of a message the viewer
+- [ ] Messages are grouped by author: consecutive messages from one member, with no other member's message between
+  them and within one day, form a group. The group's first message shows the sender's avatar, display name and, under
+  the avatar, the UTC+7 time of the group's first message. The avatar is the member's profile photo (D71), or their
+  pixel avatar head (POR-06) when they have no photo or it fails to load. The room map stays photo-free (POR-05). Own
+  messages are right-aligned with the avatar on the right. A deactivated member keeps their name and avatar on old
+  messages. Status is never shown by colour alone (D98). The avatar is dimmed when the sender has no seat in that
+  room now (read at each load, so a released seat dims older messages too), with a "No seat in this room" tooltip and
+  screen-reader text (D100).
+- [ ] Composer: the field and Send sit on one row; Enter sends, Shift+Enter adds a newline. Every member can type in every open room (D100); the
+  disabled "Check in to this room to chat" state remains only as a fallback when the server reports `canPost` false.
+  An icon-only Unsend action (a recall icon beside the message, labelled "Unsend message from <name> at <time>";
+  "Unsend this message?" confirm) appears on hover, keyboard focus or tap of a message the viewer
   may delete: their own, or any message for an Admin (D94; rights as above).
 - [ ] Switching room switches the channel (history, unread count and composer state follow the shown room).
 
@@ -904,11 +986,12 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   tab open) the unread count refreshes at the presence cadence, 30–60 s (PRE-06). Polling and the stream pause while
   the browser tab is hidden. This amends D24/D76 cadence for chat only.
 
-*Speech bubbles on the map*
-- [ ] A new message that arrives **by poll or stream signal** (never on the initial load or when loading older history) shows a speech
-  bubble above the sender's character for about 5 s: the first ~40 characters, then "…". One bubble per person: a
-  newer message replaces it. No bubble if the sender is not present on the map (not checked in to this room or
-  checked out).
+*Chat bubbles on the map*
+- [ ] A new message that arrives **by poll or stream signal** (never on the initial load or when loading older history),
+  and the viewer's own message once its post succeeds (D101), shows a bubble above the sender's character for about
+  5 s: the first ~40 characters, then "…". The bubble is a thought cloud (scalloped outline, two small circles as
+  the tail toward the character, D101). One bubble per person: a newer message replaces it. No bubble if the sender is
+  not present on the map (not checked in to this room or checked out).
 - [ ] Bubbles stay readable at every zoom, including the fit zoom below 1.0× (D91), like name tags (D80). Bubbles are
   decorative copies of chat text: screen readers get the message from the chat list, not from the bubble. With
   `prefers-reduced-motion` bubbles appear and disappear without animation.
@@ -999,7 +1082,8 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
 - Creating orgs, appointing org admins, billing or plans inside simap (the admin portal owns these). Entitlements
   (`ent`) are not read or enforced in v1 (D9).
 - Moving seatMGT data (D6).
-- Notifications (email, push, in-app), calendar integrations, visitor/guest flows.
+- Notifications (email, push, in-app), calendar integrations, visitor/guest flows. Exception (D105): a Web Push
+  notification to a member mentioned in room chat (SIM-101, SIM-102); push for any other event stays a non-goal.
 - Analytics beyond DSH-01 (utilisation history, trends, scheduled reports).
 - Native mobile apps or offline mode.
 - Bulk CSV/Excel import of rooms/seats (later candidate). `.xlsx` export (CSV is in v1, D27).
@@ -1107,6 +1191,7 @@ Still open (defaults stand until Ming answers; reversible):
   *Blocks: the profile photo ticket.*
 - **OQ-58 Members list for Users.** *Answered 2026-11-26: default approved by Ming (SIM-044/044.1/045/046/047 plans).* Do Users still see the Members page? Default: yes (names, employee code, seats),
   without other members' devices (MEM-02, D69); the member picker for transfers (DEV-08) stays either way.
+  *Amended 2026-12-02 by D97: the page stays open to Users, but their nav has no Members entry.*
   *Blocks: the device visibility ticket (MEM-02 API), the My Portal page ticket (nav).*
 - **OQ-59 Device badge in the nav for Users.** *Answered 2026-11-26: default approved by Ming (SIM-044/044.1/045/046/047 plans).* Default: Users have no Devices entry; the badge moves to the My Portal
   entry and counts transfers waiting for their confirmation plus their overdue devices. Manager+ keep the Devices badge
@@ -1160,12 +1245,23 @@ Still open:
   Ming: delete rows older than a fixed number of days; audit rows still follow D38. *Blocks: nothing in P0/P1 (rows
   are small); a cleanup step once answered.* Room chat retention is separate and already decided: 7 days, cleaned up
   on each POST (PRE-08, D92); it does not answer this question.
-New questions get the next free number (OQ-72).
+
+OQ-72 to OQ-78 (disable a room) were answered by Ming on 2026-12-01; see D96 and ROO-03.
+New questions get the next free number (OQ-79).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-02 | D106: PRE-08 'Mentions and push' added: @mentions of any active member (max 5 per message, stored as ids) and the Web Push rules (opt-in in Profile, suppress when the room's chat is visible, subscription retention). SIM-101, SIM-102.1, SIM-102.2. |
+| 2026-12-02 | D105: real Web Push (service worker, VAPID, `web-push` library) for a member mentioned in room chat; §9 and PRE-08 amended with this single exception. Mention and push details are specced when SIM-101/SIM-102 are refined. |
+| 2026-12-02 | D104: the unread chat count of the shown room also prefixes the browser tab title on every page, e.g. "(1) simap"; it refreshes every 60 s off the check-in view and while the tab is hidden. PRE-08 'Read state and unread count' amended; D74 amended for the title only (SIM-103). |
+| 2026-12-02 | D101: chat polish. Map bubbles become thought clouds and also show over the viewer's own character after a successful post (PRE-08 bubbles amended). UI only: smaller Unsend icon beside the message with a hover tooltip, 14 px message text, Online list label "Checked-in". |
+| 2026-12-02 | D100: room chat posting opens to every org member (no check-in or seat needed); a sender with no seat in the room shows a dimmed avatar. PRE-08 access, super-admin, message and composer bullets amended; D92 (2) amended. |
+| 2026-12-02 | D99: PRE-02 popup replaced by a welcome card in place of the room view (pixel character, "Ready, <name>?", one dropdown of seat rooms by name, "Check in & enter room"). Dropped: per-room thumbnail, count and last check-in, the locked rooms list and "Just look". |
+| 2026-12-02 | D98: room chat grouping and photo avatars (SIM-088). PRE-08 amended: consecutive same-author messages form a group with one avatar, name and time (the first message's); the avatar is the profile photo (D71) with the pixel head as fallback; Unsend is an icon-only button. |
+| 2026-12-02 | D97: sidebar fixes. The User nav drops the Dashboard and Members entries (nav only; pages and API stay open; amends SHL-01 and the OQ-58 answer). SHL-03: the collapse toggle moves to the bottom of the sidebar, the rail shows the short logo, and rail tooltips show above page content. |
+| 2026-12-01 | D96: new ROO-03, an Admin temporarily disables a room (SIM-087). Disabling releases every seat (DEV-06), returns placed devices to owners' inventory, rejects pending requests ("Room disabled"), ends active check-ins (D82) and deletes the room's chat; the room is hidden from Users (404), shown read-only to Manager+, closed to assign/request/placement/check-in/chat (422 `room_disabled`) and not counted on the Dashboard or in CSV; re-enable brings seats back empty. No reason, no end date. §4 Room entity, ROO-01, DEV-06, PRE-05 and DSH-01 amended. OQ-72 to OQ-78 opened and answered the same day. |
 | 2026-12-01 | D95: collapsible nav sidebar (SIM-086), new SHL-03. Icons-only rail with tooltips; default by viewport width (collapsed below 1280 px), the member's choice kept on the device. |
 | 2026-12-01 | D93: realtime room signals over SSE (SIM-084). PRE-06 and PRE-08 *Polling* (now *Updates*) amended: check-ins, moves, check-outs and chat show within about a second via `GET /api/rooms/[id]/events` (Postgres LISTEN/NOTIFY, no new service); 3-min safety-net poll while the stream is up, D76 (30–60 s) and D92 (3–5 s) cadences as fallback while it is down. PRE intro, "next refresh" and "poll or stream signal" wording follow. |
 | 2026-12-01 | Ming: a floating help button (bottom right, every signed-in page) holds "Report a problem", the Credits link and the release version; the header no longer shows the report button, the version or the Credits link. SYS-05 amended. |

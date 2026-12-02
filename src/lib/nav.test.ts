@@ -11,8 +11,8 @@ import {
 const ids = (tier: Parameters<typeof navItemsFor>[0]) => navItemsFor(tier).map((i) => i.id);
 
 describe("navItemsFor", () => {
-  it("user sees check in, dashboard, search, rooms, members, portal (no devices)", () => {
-    expect(ids("user")).toEqual(["checkin", "dashboard", "search", "rooms", "members", "portal"]);
+  it("user sees check in, search, rooms, portal (no devices, no dashboard or members: D97)", () => {
+    expect(ids("user")).toEqual(["checkin", "search", "rooms", "portal"]);
   });
   it("manager adds approvals but not the editor", () => {
     expect(ids("manager")).toEqual([
@@ -97,10 +97,10 @@ describe("home per tier", () => {
     expect(homeFor("manager")).toBe("dashboard");
     expect(homeFor("admin")).toBe("dashboard");
   });
-  it("user: check in at / first, dashboard at /dashboard; manager/admin: dashboard at /, check in at /checkin second", () => {
+  it("user: check in at / first, no dashboard entry (D97); manager/admin: dashboard at /, check in at /checkin second", () => {
     expect(ids("user")[0]).toBe("checkin");
     expect(href("user", "checkin")).toBe("/");
-    expect(href("user", "dashboard")).toBe("/dashboard");
+    expect(ids("user")).not.toContain("dashboard");
     for (const tier of ["manager", "admin"] as const) {
       expect(ids(tier).slice(0, 2)).toEqual(["dashboard", "checkin"]);
       expect(href(tier, "dashboard")).toBe("/");
@@ -111,7 +111,6 @@ describe("home per tier", () => {
     const find = (tier: Parameters<typeof navItemsFor>[0], id: string) =>
       navItemsFor(tier).find((i) => i.id === id)!;
     expect(isActive(find("user", "checkin"), "/")).toBe(true);
-    expect(isActive(find("user", "dashboard"), "/")).toBe(false);
     expect(isActive(find("manager", "checkin"), "/checkin")).toBe(true);
     expect(isActive(find("manager", "dashboard"), "/checkin")).toBe(false);
     expect(isActive(find("manager", "dashboard"), "/")).toBe(true);

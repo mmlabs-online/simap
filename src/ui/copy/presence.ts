@@ -7,7 +7,7 @@ export const presenceCopy = {
   error: "Who is here could not be loaded.",
   retry: "Try again",
   stale: "Could not refresh. The list may be out of date.",
-  present: "Present",
+  present: "Checked-in",
   notOnMap: "Not on the map",
   unnamed: "Unnamed",
   source: { self: "Self", provider: "Third-party" },

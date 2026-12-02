@@ -37,7 +37,7 @@ const del = (id: string, messageId: string, headers: Record<string, string> = au
 
 const DTO = {
   id: "7",
-  author: { memberId: ID, displayName: "A", pixelLook: null },
+  author: { memberId: ID, displayName: "A", pixelLook: null, hasPhoto: false, photoVersion: 0 },
   createdAt: "2026-12-01T05:00:00.000000Z",
   body: null,
   deleted: true,

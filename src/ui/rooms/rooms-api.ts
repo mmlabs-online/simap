@@ -1,5 +1,5 @@
 import { ApiAccessError, type ApiFetch } from "@/lib/api/fetch";
-import type { DeleteImpact, RoomDto } from "@/lib/rooms/types";
+import type { DeleteImpact, DisableImpact, RoomDto } from "@/lib/rooms/types";
 import type { RoomCreateValue, RoomPatchValue } from "@/lib/validate/room";
 
 export type RoomsResult<T> = { ok: true; value: T } | { ok: false; code: string };
@@ -62,6 +62,12 @@ export function createRoomsApi(fetcher: ApiFetch) {
       call<RoomDto>(roomPath(id), withBody("PATCH", patch), json<RoomDto>),
     impact: (id: string) =>
       call<DeleteImpact>(`${roomPath(id)}/delete-impact`, { method: "GET" }, json<DeleteImpact>),
+    disableImpact: (id: string) =>
+      call<DisableImpact>(`${roomPath(id)}/disable-impact`, { method: "GET" }, json<DisableImpact>),
+    disable: (id: string) =>
+      call<RoomDto>(`${roomPath(id)}/disable`, { method: "POST" }, json<RoomDto>),
+    enable: (id: string) =>
+      call<RoomDto>(`${roomPath(id)}/enable`, { method: "POST" }, json<RoomDto>),
     remove: (id: string, force: boolean) =>
       call<null>(
         `${roomPath(id)}${force ? "?force=true" : ""}`,

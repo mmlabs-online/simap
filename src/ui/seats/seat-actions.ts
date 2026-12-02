@@ -57,10 +57,17 @@ export type SeatButtons = {
   request: boolean;
 };
 
-/** Which panel buttons show. Assign and Replace are one button; a cannot-seat seat disables it. */
-export function seatButtons(tier: Tier | null | undefined, seat: SeatDto): SeatButtons {
+/**
+ * Which panel buttons show. Assign and Replace are one button; a cannot-seat seat disables it.
+ * A disabled room is read-only for occupancy (ROO-03): no assign and no request; the Admin edit buttons stay.
+ */
+export function seatButtons(
+  tier: Tier | null | undefined,
+  seat: SeatDto,
+  roomDisabled = false,
+): SeatButtons {
   return {
-    assign: canAssign(tier) ? (seat.occupant ? "replace" : "assign") : null,
+    assign: canAssign(tier) && !roomDisabled ? (seat.occupant ? "replace" : "assign") : null,
     assignDisabled: seat.cannotSeat,
     release: canRelease(seat),
     removeOccupant: canAssign(tier) && seat.occupant !== null && !seat.mine,
@@ -68,7 +75,7 @@ export function seatButtons(tier: Tier | null | undefined, seat: SeatDto): SeatB
     clearCannotSeat: canAssign(tier) && seat.cannotSeat,
     tags: canAssign(tier),
     deleteSeat: canManageSeats(tier),
-    request: tier === "user" && seat.occupant === null && !seat.cannotSeat,
+    request: tier === "user" && !roomDisabled && seat.occupant === null && !seat.cannotSeat,
   };
 }
 
