@@ -1,0 +1,48 @@
+# SIM-093: Place seats by seat set in the layout editor
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P2 |
+| Size | M |
+| Areas | ui, api |
+| Gate | none |
+| Depends on | SIM-090, SIM-091 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-02 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+The editor's seat group lists each visible seat set, and a placed seat stores its set.
+
+## Scope reference
+`docs/spec-v1.md` LAY-07 phase 2 *Editor*; LAY-02, LAY-03, LAY-05; D103.
+
+## Scope
+- Palette seat group: one entry per visible set (default first).
+- Draft and place-tool carry the set; layout save stores `seat_set_id` for new seats.
+
+## Out of scope
+- Switching a placed seat's set (SIM-097).
+
+## Acceptance criteria
+- [ ] Each visible set appears once in the palette with its preview; hidden sets do not.
+- [ ] Placing a set creates a seat with a code (ROO-02) and the chosen set, using the set's footprint for overlap and bounds.
+- [ ] A chair-only seat is placed, moved, rotated and removed by its chair tile; removal keeps the SEA-01 guard.
+- [ ] Save of a hidden set placed anew is refused (422) and shown in the editor warnings.
+- [ ] Existing rooms open and save unchanged.
+
+## Technical notes
+- Files: `src/lib/layout-editor/{draft,place-tool,palette}.ts`, `src/ui/roomlayout/{LayoutEditor,Palette}.tsx`, `src/server/layout/save.ts`.
+- Risks / open questions: none open (OQ-79 to OQ-88 answered, D103).
+
+## Test plan
+- Unit: draft/place-tool tests per mode; component test of the palette.
+- Manual: check a Standard room is unchanged.
+
+## Notes / answers from Ming
+- 2026-12-02: Ming accepted every default of OQ-79 to OQ-88 ("đồng ý tất cả"), D103.
+
+## Handoff

@@ -1,0 +1,46 @@
+# SIM-097: Switch a placed seat to another seat set in the editor
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P3 |
+| Size | M |
+| Areas | ui, api |
+| Gate | none |
+| Depends on | SIM-093 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-02 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+Let an Admin change a placed seat's set without losing its code, occupant or devices.
+
+## Scope reference
+`docs/spec-v1.md` LAY-07 phase 2 *Switching a placed seat's set*; D103 (7).
+
+## Scope
+- Editor control on a selected seat to pick another visible set; save keeps the seat record.
+
+## Out of scope
+- Bulk switching.
+
+## Acceptance criteria
+- [ ] Selecting a seat offers the other visible sets.
+- [ ] When the new set's footprint fits without overlap, save keeps the seat id, code, occupant and devices and stores the new set.
+- [ ] When it does not fit, the editor warns and the save is refused (422).
+- [ ] The change is audited.
+
+## Technical notes
+- Files: `src/ui/roomlayout/**`, `src/lib/layout-editor/**`, `src/server/layout/save.ts`.
+- Risks / open questions: none open (OQ-79 to OQ-88 answered, D103).
+
+## Test plan
+- Unit: draft swap tests; DB test that the seat record is kept.
+- Manual: check a Standard room is unchanged.
+
+## Notes / answers from Ming
+- 2026-12-02: Ming accepted every default of OQ-79 to OQ-88 ("đồng ý tất cả"), D103.
+
+## Handoff

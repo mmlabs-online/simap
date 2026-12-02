@@ -185,6 +185,15 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-008 | Tab bar shows its own vertical scrollbar (1 px overflow from the tabs' -mb-px) | MERGED | P2 | XS | ui | — | none | 0 | 2026-12-01 |
 | SIM-087 | Admin temporarily disables a room (hide from Users, release all seats) | MERGED | P2 | L | architecture, db, api, ui, security | — | plan-approval | 2 | 2026-12-02 |
 | SIM-088 | Group room chat messages by author and show member photos as chat avatars | DONE | P2 | M | ui, ux, api | SIM-085 | none | 0 | 2026-12-02 |
+| SIM-089 | Seat set model and default "Standard" set per org | BACKLOG | P2 | M | architecture, db, security | — | plan-approval | 0 | 2026-12-02 |
+| SIM-090 | Layout rules and placement take desk and chair from the seat's set | BACKLOG | P2 | M | architecture, api | SIM-089 | none | 0 | 2026-12-02 |
+| SIM-091 | Seat sets API for Admins | BACKLOG | P2 | M | api, security | SIM-089 | none | 0 | 2026-12-02 |
+| SIM-092 | Seat sets section on the Map items page | BACKLOG | P2 | M | ui, ux | SIM-091 | none | 0 | 2026-12-02 |
+| SIM-093 | Place seats by seat set in the layout editor | BACKLOG | P2 | M | ui, api | SIM-090, SIM-091 | none | 0 | 2026-12-02 |
+| SIM-094 | Draw desk-only and chair-only seats on the room map | BACKLOG | P2 | S | ui | SIM-090 | none | 0 | 2026-12-02 |
+| SIM-095 | Presence at desk-only and chair-only seats | BACKLOG | P2 | M | ui, ux | SIM-094 | none | 0 | 2026-12-02 |
+| SIM-096 | Per-set art per direction for a seat set's desk and chair | BACKLOG | P3 | M | ui, api, db, security | SIM-092 | plan-approval | 0 | 2026-12-02 |
+| SIM-097 | Switch a placed seat to another seat set in the editor | BACKLOG | P3 | M | ui, api | SIM-093 | none | 0 | 2026-12-02 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 
