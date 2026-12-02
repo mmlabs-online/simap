@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P3 |
 | Size | S |
 | Areas | ui, ux |
@@ -11,7 +11,7 @@
 | Needs Ming | M-122 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-02T10:11:23Z |
 | PR | — |
 
 > Recorded from the 2026-12-02 brainstorm session. Scope decided by Ming (M-122, D104); spec PRE-08 amended. Runnable.
