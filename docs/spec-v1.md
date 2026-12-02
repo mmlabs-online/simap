@@ -140,6 +140,7 @@ needs to show.
 | SeatRequest | org, seat, subject member (who will sit there), created by, status (pending / approved / rejected / cancelled), note, decided by, decided at | |
 | DeviceType | org, name (unique, case- and space-insensitive), desk slot, optional image | Org catalog (D61); devices match it by name, no reference. |
 | MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). |
+| SeatSet | org, name (unique, case- and space-insensitive), mode (desk + chair / desk only / chair only), desk item (`desk` group, 2 × 1), chair item (`chair` group), art per direction for its desk and chair, hidden (yes/no), default (yes/no) | LAY-07 phase 2 (D107). Several per org; the seeded "Standard" set (`desk.single` + `chair.office`) is the default and cannot be hidden. Every seat stores its set. Never deleted. |
 | Group | org, name (unique), colour | Label only. |
 | Project | org, code (unique), name | Label only. |
 | AuditLog | org, actor (Identity `sub`), action, entity, entity id, meta, time | One row per change (SYS-03). |
@@ -511,6 +512,8 @@ and are not chosen per item. Every bundled third-party package is credited on th
 **LAY-02 Desk = seat**
 - [ ] Each desk on the grid is one seat record. Placing a desk creates a seat and its code (ROO-02). Removing a desk
   deletes the seat, with the SEA-01 guard.
+- [ ] (D107, LAY-07 phase 2) A seat is one placed **seat set** (desk and chair, desk only, or chair only), not only
+  one `desk.single`. Everything above applies to every set; a chair-only seat is placed and removed by its chair.
 
 **LAY-03 Layout fixtures**
 - [ ] An Admin adds, moves, rotates and deletes fixtures from the editor's "Add items" palette. The palette is the
@@ -546,12 +549,15 @@ and are not chosen per item. Every bundled third-party package is credited on th
 - [ ] In the presence view (PRE-06, D76), an occupied seat also shows **present** (the occupant's character seated,
   typing idle, monitor on) or **away** (empty chair, grey name tag). Present/away is never shown by colour alone.
   There, name tags are always visible and stay readable when seats are adjacent (D80 amends D50 for that view only).
+- [ ] (D107) Each seat draws the desk and chair of its seat set; a desk-only seat draws no chair and a chair-only seat
+  draws no desk. A chair-only seat draws no device sprites and shows one small "devices here" marker when it has
+  devices (not colour alone).
 
 **LAY-07 Map item catalog (Admin)** (D64; Ming 2026-11-25: "admin có thêm nơi setup và lựa chọn các item được add
 vào sơ đồ phòng kèm ảnh cho item đó"; "idea là để admin có quyền điều chỉnh list items này và cách nó hiển thị (ảnh)
 trên layout")
 **Phase 1 (D66): the Admin manages the existing library items.** Creating new item kinds, several desk looks per
-org and a per-desk look choice are a later phase.
+org and a per-desk look choice are a later phase. Phase 2 "Seat sets" (D107) is below.
 - [ ] An Admin has a "Map items" management page (clean UI kit, D52), beside Device types, that controls the editor's
   "Add items" palette (LAY-03) and how each item looks on the map. Any member can read the catalog (the map needs
   it); only an Admin changes it.
@@ -584,6 +590,39 @@ org and a per-desk look choice are a later phase.
   palette): it only sets the art of the chair drawn at each seat.
 - [ ] Every catalog change is audited (SYS-03) and is refused for any org but the token's (R6). Item art changes show
   in open maps at the next layout load.
+
+**LAY-07 Phase 2: Seat sets** (D107; Ming 2026-12-02: "a feature to customize the seat set. Put it in Map items. It
+has its own config, e.g. choose which item is the desk and which item is the chair, and allow desk only (no chair) or
+chair only (no desk)"; defaults of OQ-79 to OQ-88 accepted: "đồng ý tất cả"). Priority P2, after the current board.
+- [ ] **Where.** Seat sets are managed in a "Seat sets" section of the Admin "Map items" page (LAY-07). Any member
+  reads them (the map needs them); only an Admin changes them. Every change is audited (SYS-03) and org-scoped (R6).
+- [ ] **Several sets per org.** An expand-only migration seeds one "Standard" set per org (`desk.single` +
+  `chair.office`, desk + chair) and points every existing seat at it; no map changes (OQ-87). Standard is the default
+  and cannot be hidden. Sets are never deleted, only hidden: hiding removes a set from the editor palette, placed
+  seats of a hidden set keep drawing and working, and a save that places a hidden set anew is refused (422).
+- [ ] **A set** has a name (unique in the org, case- and space-insensitive, at most 60 characters), a mode — **desk
+  and chair**, **desk only** or **chair only** — a desk item (catalog item of library group `desk` with the 2 × 1
+  footprint; required unless chair only) and a chair item (catalog item of group `chair`, 1 × 1; required unless
+  desk only) (OQ-81, OQ-82). Other desk sizes (e.g. `desk.pair` as two seats) are a later phase.
+- [ ] **Per-set art.** A set may carry its own art per direction for its desk and its chair, with the LAY-07 custom
+  image rules; fallback: set art → the item's art (then the "Art per item" order). This gives several looks per org
+  without new item kinds (D66 (1) stays).
+- [ ] **Chair position** is not configurable: one tile on the near side, centred, facing the desk, as today (OQ-86).
+- [ ] **Desk-only seat.** The tile where the chair would be stays reserved (bounds and overlap checked as chair tiles
+  are today) as the seat's standing spot. The seat box is the desk; devices draw on the desk as today (OQ-84).
+- [ ] **Chair-only seat.** The seat's anchor and footprint is the 1 × 1 chair tile, rotation = the way the chair faces;
+  the seat box is the chair tile. Devices can still be placed at it (DEV data, seat panel, CSV unchanged); the map
+  draws no device sprites there and shows one "devices here" marker (OQ-83, OQ-85).
+- [ ] **Editor.** Each visible set is one palette entry in the editor's seat group; placing it creates a seat (code,
+  ROO-02) that stores its set. Validation (bounds, overlap, no fixture on a desk) uses the set's footprints.
+- [ ] **Changing a set.** Changing a set's mode or its desk item is refused with 409 `item_in_use` while any seat uses
+  it (the message says how many rooms); rename, art, swapping the chair item and hide/show are allowed (OQ-88).
+- [ ] **Switching a placed seat's set** (later ticket, P3): in the editor the Admin picks another set for a placed seat;
+  the seat record (code, occupant, devices) is kept when the new footprint fits without overlap, else the save is
+  refused (422). Until then the Admin removes and re-places the seat (SEA-01 guard).
+- [ ] Constraints: one placed set = one seat record (seat codes, SEA-01 guard, assignment, requests, presence and
+  devices per seat; status not stored, invariant 6); auth refusals only from the auth wrapper, domain refusals 409/422
+  (R7); schema changes expand-only (R2).
 
 **Room view (all roles)**
 - [ ] `/rooms/<code>` shows the saved pixel layout read-only with LAY-06 overlays, zoom and pan (works at 390 px), and
@@ -867,7 +906,10 @@ notifications.
 - [ ] Every member of the org sees presence in every room: who is here, check-in time and source (self /
   third-party). There is no hidden presence.
 - [ ] Checked in: the character sits at their chair with a typing idle animation and the monitor on. Assigned but
-  away: empty chair and a grey name tag. Unassigned seats look as today (LAY-06).
+  away: empty chair and a grey name tag. Unassigned seats look as today (LAY-06). Desk-only seat (D107): the character
+  stands on the reserved standing spot with typing idle and monitor on; away = no character, grey name tag and an
+  "away" icon or text. Chair-only seat: the character sits on the chair with no typing idle and no monitor; away =
+  empty chair and grey name tag; the open tag sits on the chair.
 - [ ] The "Online" tab lists the members checked in to the shown room as cards: pixel character head, display name,
   seat code, check-in time, source, and a present marker that is not colour alone. Selecting a card focuses their seat
   on the map. It is the second tab of the side panel; its tab label shows the number of members present in the shown
@@ -888,6 +930,7 @@ notifications.
 - [ ] A click or any key skips to the end state. With `prefers-reduced-motion`, the character is shown seated (or
   gone) with no walk.
 - [ ] A room with no door, or a chair with no path from a door, falls back to a short fade-in (fade-out) at the chair.
+  At a desk-only seat the walk ends on its standing spot (D107).
 - [ ] Phase 1 walks with the existing avatar frames; multi-direction walking frames for each POR-06 layer are new art
   (D45 asset rules, atlas + manifest, no code change to swap art).
 - [ ] The layout editor (LAY-05) may warn the Admin when a chair cannot be reached from any door, or a room with
@@ -1247,12 +1290,60 @@ Still open:
   on each POST (PRE-08, D92); it does not answer this question.
 
 OQ-72 to OQ-78 (disable a room) were answered by Ming on 2026-12-01; see D96 and ROO-03.
-New questions get the next free number (OQ-79).
+
+**Seat sets (LAY-07 phase 2, raised from Ming's idea on 2026-12-02).** Answered by Ming on 2026-12-02: every default
+below is accepted (D107, LAY-07 phase 2). Kept for the record.
+- **OQ-79 Approve seat sets scope.** Seat sets amend LAY-02 (desk = seat), LAY-07 phase 1 (`chair.office` never
+  placeable; one desk look per org, D66 (2)) and touch LAY-06, PRE-06 and PRE-07. Default: approve as LAY-07 phase 2,
+  priority P2, after the work already on the board; first slice = model + default set with no visible change, then
+  desk-only/chair-only, then several looks. *Blocks: every seat set ticket.*
+- **OQ-80 One set per org or several.** Default: several sets per org. The seeded set "Standard" (`desk.single` +
+  `chair.office`) is the default; each visible set is one palette entry in the editor's seat group, and each placed
+  seat stores its set. Sets are never deleted, only hidden (as LAY-07 items); the default set cannot be hidden.
+  Alternative: one set per org (the whole org switches look and mode at once; desk-only/chair-only then applies to
+  every seat). *Blocks: the model ticket.*
+- **OQ-81 Which items can be a desk or a chair.** Today the catalog has one desk (`desk.single`) and one chair
+  (`chair.office`); `desk.pair` exists in the sprite library but is not a catalog row. So "choose the desk / chair"
+  only gives real choice with more items or per-set art. Default: desk = catalog items in library group "desk",
+  chair = group "chair"; each set may also carry its own art per direction for its desk and chair (LAY-07 art rules
+  and fallback, then the item's art), which gives several looks without new item kinds (D66 (1) stays). Alternative:
+  any placeable catalog item of a fitting size (e.g. a sofa as the chair). *Blocks: the Map items page ticket, the
+  per-set art ticket.*
+- **OQ-82 Desk size and device slots.** `desk.single` is a fixed 2 × 1 with fixed device slots (D61, D62). Default:
+  a set's desk must have the 2 × 1 footprint in this phase, so slots, the chair rule and the validator hold; other
+  desk sizes (e.g. `desk.pair` as two seats) are a later phase. *Blocks: the layout rules ticket.*
+- **OQ-83 Devices at a chair-only seat.** The seat has no desk to draw devices on. Default: devices can still be
+  placed at the seat (DEV data, seat panel, CSV unchanged); the map draws no device sprites there and shows one
+  small "devices here" marker (not colour alone). Alternative: refuse device placement at a chair-only seat (422
+  `no_desk`), which needs a rule for sets changed later. *Blocks: the map drawing ticket.*
+- **OQ-84 Presence at a desk-only seat.** Default: the near-side tile where the chair would be stays reserved
+  (bounds and overlap checked, as chair tiles are today) as the seat's standing spot; the walk ends there; present =
+  character standing with typing idle and monitor on; away = no character, grey name tag plus an "away" icon or text
+  (PRE-06 never by colour alone). Alternative: no reserved tile, the character is drawn at the desk edge. *Blocks:
+  the layout rules ticket, the presence ticket.*
+- **OQ-85 Presence at a chair-only seat.** Default: the chair tile is the seat's anchor and footprint (1 × 1,
+  rotation = the way the chair faces); present = character seated, no typing idle and no monitor; away = empty chair
+  and grey name tag as today. The open tag (PRE-06) sits on the chair. *Blocks: the layout rules ticket, the presence
+  ticket.*
+- **OQ-86 Chair position.** Default: not configurable; one tile on the near side, centred, facing the desk (today's
+  rule). Per-set side or offset is a later phase. *Blocks: nothing (default keeps the code path).*
+- **OQ-87 Existing seats.** Default: an expand-only migration seeds the "Standard" set per org and points every
+  existing seat at it; nothing changes on any map; no Admin action needed. *Blocks: the model ticket.*
+- **OQ-88 Changing a set, or a placed seat's set.** Default: changing a set's mode (desk + chair / desk only / chair
+  only) or its desk item is refused with 409 `item_in_use` while any seat uses it (as D66 (7) for resize); rename,
+  art, chair swap (both 1 × 1) and hide are allowed. Changing a placed seat to another set in the editor keeps the
+  seat record (code, occupant, devices) when the new footprint fits without overlap, else the save is refused (422);
+  this swap is a later ticket, and until then the Admin removes and re-places the desk (SEA-01 guard). *Blocks: the
+  seat sets API ticket, the editor swap ticket.*
+
+New questions get the next free number (OQ-89).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-02 | D107: seat sets approved (Ming accepted every default of OQ-79 to OQ-88). LAY-07 phase 2 written as requirements; LAY-02, LAY-06, PRE-06, PRE-07 and the §4 SeatSet row updated. Tickets SIM-104 to SIM-112. |
+| 2026-12-02 | Seat sets proposed from Ming's idea (customize the seat set in Map items: choose the desk and chair items, allow desk only or chair only). New LAY-07 "Phase 2: Seat sets" (proposed, not approved); notes in LAY-02, LAY-06, PRE-06, PRE-07; proposed SeatSet row in §4. OQ-79 to OQ-88 opened with PM defaults. No decision recorded. |
 | 2026-12-02 | D106: PRE-08 'Mentions and push' added: @mentions of any active member (max 5 per message, stored as ids) and the Web Push rules (opt-in in Profile, suppress when the room's chat is visible, subscription retention). SIM-101, SIM-102.1, SIM-102.2. |
 | 2026-12-02 | D105: real Web Push (service worker, VAPID, `web-push` library) for a member mentioned in room chat; §9 and PRE-08 amended with this single exception. Mention and push details are specced when SIM-101/SIM-102 are refined. |
 | 2026-12-02 | D104: the unread chat count of the shown room also prefixes the browser tab title on every page, e.g. "(1) simap"; it refreshes every 60 s off the check-in view and while the tab is hidden. PRE-08 'Read state and unread count' amended; D74 amended for the title only (SIM-103). |
