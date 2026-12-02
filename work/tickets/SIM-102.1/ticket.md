@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P3 |
 | Size | M |
 | Areas | db, api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | M-121 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-02T10:53:16Z |
 | PR | — |
 
 > Split from SIM-102 (D106). Server half of the mention push. Release needs M-123 (VAPID keys, outbound push hosts).
