@@ -15,6 +15,8 @@ import {
   retryLeftS,
   type ComposerMode,
 } from "@/lib/chat/composer";
+import { insertAtCaret } from "@/lib/chat/emoji-insert";
+import { pushRecent, readRecent, writeRecent } from "@/lib/chat/emoji-recent";
 import { mentionKeyAction } from "@/lib/chat/mention-picker";
 import { activeMentionQuery, applyPick, canAddPick, type MentionPick } from "@/lib/chat/mentions";
 import { CHAT_LIMITS } from "@/lib/chat/rate";
@@ -24,6 +26,7 @@ import { Button } from "../Button";
 import { apiErrorMessage } from "../copy/api";
 import { chatCopy } from "../copy/chat";
 import { checkinPopupCopy } from "../copy/checkin-popup";
+import { EmojiPicker } from "./EmojiPicker";
 import { MentionList, mentionOptionId } from "./MentionList";
 import { useMentionSuggest, type SearchMentions } from "./useMentionSuggest";
 
@@ -90,6 +93,10 @@ export function ChatComposer({
   const { state: picker, view } = suggest;
   const listId = `${noteId}-mentions`;
   const caret = useRef<number | null>(null);
+  const box = useRef<HTMLDivElement | null>(null);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [recent, setRecent] = useState<string[]>([]);
+  const emojiId = `${noteId}-emoji`;
 
   useLayoutEffect(() => {
     if (caret.current === null) return;
@@ -119,6 +126,37 @@ export function ChatComposer({
     setDraft(r.text);
     addPick?.({ memberId: m.id, ...r.pick }, r.text);
     suggest.close();
+  };
+
+  useEffect(() => {
+    setRecent(readRecent(() => window.localStorage));
+  }, []);
+
+  useEffect(() => {
+    if (!emojiOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setEmojiOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [emojiOpen]);
+
+  useEffect(() => {
+    if (mode !== "compose") setEmojiOpen(false);
+  }, [mode]);
+
+  const pickEmoji = (char: string) => {
+    const el = field.current;
+    if (!el) return;
+    const r = insertAtCaret(el.value, el.selectionStart, el.selectionEnd, char);
+    caret.current = r.caret;
+    setDraft(r.text);
+    setEmojiOpen(false);
+    const next = pushRecent(recent, char);
+    setRecent(next);
+    writeRecent(() => window.localStorage, next);
+    // Focus after the state flush so the caret restore (layout effect on draft) lands in a focused field.
+    window.requestAnimationFrame(() => field.current?.focus());
   };
 
   useEffect(() => {
@@ -189,7 +227,18 @@ export function ChatComposer({
       <label className="sr-only" htmlFor={`${noteId}-field`}>
         {chatCopy.composerLabel}
       </label>
-      <div className="relative">
+      <div className="relative" ref={box}>
+        {mode === "compose" && emojiOpen && (
+          <EmojiPicker
+            id={emojiId}
+            recent={recent}
+            onPick={pickEmoji}
+            onClose={() => {
+              setEmojiOpen(false);
+              field.current?.focus();
+            }}
+          />
+        )}
         {mode === "compose" && view.visible && (
           <MentionList
             id={listId}
@@ -220,12 +269,14 @@ export function ChatComposer({
             aria-activedescendant={view.fresh ? mentionOptionId(listId, picker.active) : undefined}
             className={`${FIELD} flex-1`}
             onChange={(e) => {
+              setEmojiOpen(false);
               setDraft(e.target.value);
               onCaret(e);
             }}
             onSelect={onCaret}
             onKeyUp={onCaret}
             onClick={onCaret}
+            onFocus={() => setEmojiOpen(false)}
             onBlur={() => suggest.close()}
             onKeyDown={onKeyDown}
             onCompositionStart={() => {
@@ -239,6 +290,22 @@ export function ChatComposer({
               }, 0);
             }}
           />
+          {mode === "compose" && (
+            <button
+              type="button"
+              aria-label={chatCopy.emojiButton}
+              aria-haspopup="dialog"
+              aria-expanded={emojiOpen}
+              aria-controls={emojiOpen ? emojiId : undefined}
+              className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-xl"
+              onClick={() => {
+                suggest.close();
+                setEmojiOpen((o) => !o);
+              }}
+            >
+              <span aria-hidden="true">🙂</span>
+            </button>
+          )}
           <Button
             type="submit"
             variant="filled"
