@@ -8,7 +8,13 @@ import type { ChatScroll } from "./useChatScroll";
 
 const msg = (id: string, over: Partial<ChatMessageDto> = {}): ChatMessageDto => ({
   id,
-  author: { memberId: "m2", displayName: "Nguyễn An", pixelLook: null },
+  author: {
+    memberId: "m2",
+    displayName: "Nguyễn An",
+    pixelLook: null,
+    hasPhoto: false,
+    photoVersion: 0,
+  },
   createdAt: "2026-12-01T05:30:00.000Z",
   body: `body ${id}`,
   deleted: false,
@@ -23,6 +29,8 @@ const scroll = (over: Partial<ChatScroll> = {}): ChatScroll => ({
   pinNext: () => {},
   ...over,
 });
+const UNSEND = 'aria-label="Unsend message from';
+const UNSEND_RE = /aria-label="Unsend message from/g;
 type Props = Parameters<typeof RoomChat>[0];
 const render = (over: Partial<Props> = {}) =>
   renderToStaticMarkup(
@@ -127,6 +135,81 @@ describe("RoomChat", () => {
   it("the list is a labelled, focusable region", () => {
     expect(render()).toMatch(/role="region" aria-label="Messages" tabindex="0"/);
   });
+  describe("grouping and avatars", () => {
+    const other = (id: string, who = "m3", over: Partial<ChatMessageDto> = {}) =>
+      msg(id, {
+        author: {
+          memberId: who,
+          displayName: "Lê Bình",
+          pixelLook: null,
+          hasPhoto: false,
+          photoVersion: 0,
+        },
+        ...over,
+      });
+    const heads = (html: string) =>
+      html.match(/<span aria-hidden="true" class="flex size-8/g)?.length;
+    it("a same-author run shows one avatar and one name", () => {
+      const html = render({ messages: [msg("1"), msg("2")] });
+      expect(html.match(/<bdi/g)).toHaveLength(1);
+      expect(heads(html)).toBe(1);
+    });
+    it("another author starts a new group", () => {
+      const html = render({ messages: [msg("1"), other("2"), msg("3")] });
+      expect(html.match(/<bdi/g)).toHaveLength(3);
+    });
+    it("a day separator starts a new group", () => {
+      const html = render({
+        messages: [msg("1", { createdAt: "2026-11-30T05:30:00.000Z" }), msg("2")],
+      });
+      expect(html.match(/<bdi/g)).toHaveLength(2);
+    });
+    it("a deleted message stays in its author's group", () => {
+      const html = render({
+        messages: [msg("1"), msg("2", { deleted: true, body: null }), msg("3")],
+      });
+      expect(html.match(/<bdi/g)).toHaveLength(1);
+    });
+    it("continuation rows keep an empty gutter of the same width", () => {
+      const html = render({ messages: [msg("1"), msg("2")] });
+      expect(html).toContain('<div class="flex w-11 shrink-0');
+      expect(html).toContain('<span aria-hidden="true" class="w-11 shrink-0"></span>');
+    });
+    it("one time per group, under the avatar, equal to the first message's time", () => {
+      const html = render({
+        messages: [msg("1"), msg("2", { createdAt: "2026-12-01T05:34:00.000Z" })],
+      });
+      expect(html.match(/<time/g)).toHaveLength(1);
+      expect(html).toContain(">12:30</time>");
+      expect(html).not.toContain(">12:34</time>");
+      expect(html.indexOf("<time")).toBeLessThan(html.indexOf("<bdi"));
+      expect(html).not.toMatch(/<p[^>]*>(?:(?!<\/p>).)*<time/);
+    });
+    it("continuation rows carry an sr-only name and their own time", () => {
+      const html = render({
+        messages: [msg("1"), msg("2", { createdAt: "2026-12-01T05:34:00.000Z" })],
+      });
+      expect(html).toMatch(/<span class="sr-only">Nguyễn An, (<!-- -->)?12:34/);
+    });
+    it("a continuation's Unsend label uses its own time", () => {
+      const html = render({
+        messages: [msg("1"), msg("2", { createdAt: "2026-12-01T05:34:00.000Z" })],
+        actions: {
+          canDelete: (m) => m.id === "2",
+          state: { kind: "idle", focusId: null },
+          onAsk: () => {},
+          onCancel: () => {},
+          onConfirm: () => {},
+        },
+      });
+      expect(html).toContain(`aria-label="${chatCopy.deleteLabel("Nguyễn An", "12:34")}"`);
+    });
+    it("photoUrl resolver drives the avatar", () => {
+      const withUrl = render({ photoUrl: () => "blob:x" });
+      expect(withUrl).toContain('<img src="blob:x"');
+      expect(render()).not.toContain("<img");
+    });
+  });
   describe("delete and composer slot", () => {
     const actions = (over: Partial<RoomChatActions> = {}): RoomChatActions => ({
       canDelete: (m) => m.id === "1",
@@ -138,12 +221,14 @@ describe("RoomChat", () => {
     });
     const two = [msg("1"), msg("2")];
     it("no Unsend without actions", () => {
-      expect(render({ messages: two })).not.toContain(">Unsend</button>");
+      expect(render({ messages: two })).not.toContain(UNSEND);
     });
-    it("Unsend only where canDelete, hidden at rest with hover/focus-within/revealed reveal classes", () => {
+    it("Unsend is an icon-only button with the per-message label inside the reveal wrapper", () => {
       const html = render({ messages: two, actions: actions() });
-      expect(html.match(/>Unsend<\/button>/g)).toHaveLength(1);
+      expect(html.match(UNSEND_RE)).toHaveLength(1);
+      expect(html).not.toContain(">Unsend</button>");
       expect(html).toContain(`aria-label="${chatCopy.deleteLabel("Nguyễn An", "12:30")}"`);
+      expect(html).toContain("undo");
       const wrapper = html.match(/<span class="([^"]*opacity-0[^"]*)"><button/)?.[1] ?? "";
       for (const c of [
         "opacity-0",
@@ -160,13 +245,21 @@ describe("RoomChat", () => {
     it("own row and Admin-style canDelete on others' rows both get Unsend", () => {
       const html = render({
         messages: [
-          msg("1", { author: { memberId: "m1", displayName: "A", pixelLook: null } }),
+          msg("1", {
+            author: {
+              memberId: "m1",
+              displayName: "A",
+              pixelLook: null,
+              hasPhoto: false,
+              photoVersion: 0,
+            },
+          }),
           msg("2"),
         ],
         ownMemberId: "m1",
         actions: actions({ canDelete: () => true }),
       });
-      expect(html.match(/>Unsend<\/button>/g)).toHaveLength(2);
+      expect(html.match(UNSEND_RE)).toHaveLength(2);
     });
     it("no row is revealed at rest (no data-revealed)", () => {
       expect(render({ messages: two, actions: actions() })).not.toContain("data-revealed");
@@ -218,7 +311,7 @@ describe("RoomChat", () => {
         actions: actions({ canDelete: (m) => !m.deleted }),
       });
       expect(html).toContain(chatCopy.deleted);
-      expect(html).not.toContain(">Unsend</button>");
+      expect(html).not.toContain(UNSEND);
     });
     it("the composer slot comes after the scroll region", () => {
       const html = render({ composer: <p id="slot">composer</p> });

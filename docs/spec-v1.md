@@ -947,11 +947,16 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
 - [ ] The side panel has two tabs: **Chat** (default) and **Online** (PRE-06, D94). The Chat tab label shows the
   unread count of the shown room (hidden at 0); the Online tab label shows the number of members present in the
   shown room. Tabs are keyboard-operable and screen-reader labelled; at 390 px the panel sits below the map.
-- [ ] Each message shows the sender's pixel avatar head (POR-06), display name and time (UTC+7). Own messages are
-  right-aligned. A deactivated member keeps their name on old messages. Status is never shown by colour alone.
+- [ ] Messages are grouped by author: consecutive messages from one member, with no other member's message between
+  them and within one day, form a group. The group's first message shows the sender's avatar, display name and, under
+  the avatar, the UTC+7 time of the group's first message. The avatar is the member's profile photo (D71), or their
+  pixel avatar head (POR-06) when they have no photo or it fails to load. The room map stays photo-free (POR-05). Own
+  messages are right-aligned with the avatar on the right. A deactivated member keeps their name and avatar on old
+  messages. Status is never shown by colour alone (D98).
 - [ ] Composer: the field and Send sit on one row; Enter sends, Shift+Enter adds a newline. A member not checked in to the shown room sees the composer
   disabled with "Check in to this room to chat" and a "Check in" button (PRE-03 for this room; refusals as PRE-03).
-  An "Unsend" action ("Unsend this message?" confirm) appears on hover, keyboard focus or tap of a message the viewer
+  An icon-only Unsend action (a recall icon beside the message, labelled "Unsend message from <name> at <time>";
+  "Unsend this message?" confirm) appears on hover, keyboard focus or tap of a message the viewer
   may delete: their own, or any message for an Admin (D94; rights as above).
 - [ ] Switching room switches the channel (history, unread count and composer state follow the shown room).
 
@@ -1227,6 +1232,7 @@ New questions get the next free number (OQ-79).
 
 | Date | Change |
 |---|---|
+| 2026-12-02 | D98: room chat grouping and photo avatars (SIM-088). PRE-08 amended: consecutive same-author messages form a group with one avatar, name and time (the first message's); the avatar is the profile photo (D71) with the pixel head as fallback; Unsend is an icon-only button. |
 | 2026-12-02 | D97: sidebar fixes. The User nav drops the Dashboard and Members entries (nav only; pages and API stay open; amends SHL-01 and the OQ-58 answer). SHL-03: the collapse toggle moves to the bottom of the sidebar, the rail shows the short logo, and rail tooltips show above page content. |
 | 2026-12-01 | D96: new ROO-03, an Admin temporarily disables a room (SIM-087). Disabling releases every seat (DEV-06), returns placed devices to owners' inventory, rejects pending requests ("Room disabled"), ends active check-ins (D82) and deletes the room's chat; the room is hidden from Users (404), shown read-only to Manager+, closed to assign/request/placement/check-in/chat (422 `room_disabled`) and not counted on the Dashboard or in CSV; re-enable brings seats back empty. No reason, no end date. §4 Room entity, ROO-01, DEV-06, PRE-05 and DSH-01 amended. OQ-72 to OQ-78 opened and answered the same day. |
 | 2026-12-01 | D95: collapsible nav sidebar (SIM-086), new SHL-03. Icons-only rail with tooltips; default by viewport width (collapsed below 1280 px), the member's choice kept on the device. |

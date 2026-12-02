@@ -11,7 +11,7 @@ import type { ChatMessageDto } from "./types";
 
 const msg = (memberId: string, body: string | null, deleted = false): ChatMessageDto => ({
   id: `${memberId}-${body}`,
-  author: { memberId, displayName: memberId, pixelLook: null },
+  author: { memberId, displayName: memberId, pixelLook: null, hasPhoto: false, photoVersion: 0 },
   createdAt: "2026-12-01T00:00:00Z",
   body,
   deleted,
