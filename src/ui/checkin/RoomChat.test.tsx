@@ -381,4 +381,46 @@ describe("RoomChat message text size", () => {
     expect(render()).toMatch(/<p class="[^"]*text-label font-normal leading-5[^"]*">/);
     expect(render()).not.toMatch(/<p class="[^"]*text-body[^"]*">/);
   });
+
+  describe("mentions", () => {
+    const withMention = (over: Partial<ChatMessageDto> = {}) =>
+      msg("1", {
+        body: "hi @An <b>x</b> https://a.b",
+        mentions: [{ memberId: "m9", displayName: "Nguyễn Văn An", start: 3, end: 6 }],
+        ...over,
+      });
+    it("renders mentions as highlighted @current names inside the plain-text body (no links, text nodes only)", () => {
+      const html = render({ messages: [withMention()] });
+      expect(html).toContain("@<bdi>Nguyễn Văn An</bdi>");
+      expect(html).toContain("text-info bg-info-tint");
+      expect(html).toContain("&lt;b&gt;x&lt;/b&gt; https://a.b");
+      expect(html).not.toContain("<a ");
+      expect(html).not.toContain("<b>");
+    });
+    it("a mention of the viewer has the viewer style and a 'Mentions you' cue on the bubble; others' mentions do not", () => {
+      const mine = render({ messages: [withMention()], ownMemberId: "m9" });
+      expect(mine).toContain("data-mentions-viewer");
+      expect(mine).toContain("bg-info text-surface");
+      expect(mine).toContain("border-info");
+      expect(mine).toContain(`>${chatCopy.mentionsYou}</span>`);
+      const others = render({ messages: [withMention()], ownMemberId: "m5" });
+      expect(others).not.toContain("data-mentions-viewer");
+      expect(others).not.toContain(chatCopy.mentionsYou);
+      expect(others).not.toContain("bg-info text-surface");
+    });
+    it("no viewer marking for a super-admin (ownMemberId null)", () => {
+      const html = render({ messages: [withMention()], ownMemberId: null });
+      expect(html).not.toContain("data-mentions-viewer");
+      expect(html).toContain("data-mention");
+    });
+    it("a deleted message shows 'Message unsent' and no mention", () => {
+      const html = render({
+        messages: [withMention({ deleted: true, body: null, mentions: [] })],
+        ownMemberId: "m9",
+      });
+      expect(html).toContain(chatCopy.deleted);
+      expect(html).not.toContain("data-mention");
+      expect(html).not.toContain(chatCopy.mentionsYou);
+    });
+  });
 });

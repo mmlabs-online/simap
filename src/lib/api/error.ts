@@ -77,6 +77,8 @@ export const API_ERROR_CODES = [
   "room_disabled",
   "too_many_messages",
   "invalid_message",
+  "invalid_mention",
+  "too_many_mentions",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

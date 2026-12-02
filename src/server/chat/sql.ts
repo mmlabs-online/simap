@@ -9,7 +9,12 @@ export const MESSAGE_COLUMNS = `m.id::text as id, m.author_id, a.display_name, a
   (a.photo_drive_file_id is not null) as has_photo, a.photo_version, m.body,
   to_char(m.created_at at time zone 'UTC', ${ISO}) as created_at, (m.deleted_at is not null) as deleted,
   exists (select 1 from seats s where s.org_id = m.org_id and s.room_id = m.room_id
-          and s.occupant_id = m.author_id) as has_seat`;
+          and s.occupant_id = m.author_id) as has_seat,
+  coalesce((select json_agg(json_build_object('memberId', x.member_id, 'displayName', xm.display_name,
+                                              'start', x.start_cp, 'end', x.end_cp) order by x.start_cp)
+            from chat_message_mention x
+            join members xm on xm.org_id = x.org_id and xm.id = x.member_id
+            where x.org_id = m.org_id and x.message_id = m.id), '[]'::json) as mentions`;
 
 /** Reads see only messages created within the retention window (`$n` is the injected `now`). */
 export const windowWhere = (nowParam: string) =>

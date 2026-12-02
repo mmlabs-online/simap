@@ -22,6 +22,8 @@ export const chatCopy = {
   /** Screen-reader and tooltip text on a dimmed avatar (D100). */
   noSeatHere: "No seat in this room",
   deleted: "Message unsent",
+  /** Screen-reader cue on a message that mentions the viewer. */
+  mentionsYou: "Mentions you",
   composerLabel: "Message",
   composerPlaceholder: "Write a message",
   send: "Send",

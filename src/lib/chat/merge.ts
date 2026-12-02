@@ -18,7 +18,7 @@ export function mergeMessages(
   }
   for (const id of deletedIds) {
     const m = byId.get(id);
-    if (m && !m.deleted) byId.set(id, { ...m, body: null, deleted: true });
+    if (m && !m.deleted) byId.set(id, { ...m, body: null, deleted: true, mentions: [] });
   }
   return [...byId.values()].sort((a, b) => compareIds(a.id, b.id));
 }

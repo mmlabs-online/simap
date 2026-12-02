@@ -1,3 +1,4 @@
+import type { ChatMention } from "./mentions";
 import type { MemberPhotoDto } from "@/lib/members/photo";
 import type { PixelLook } from "@/lib/sprites/pixel-look";
 
@@ -14,6 +15,8 @@ export type ChatMessageDto = {
   createdAt: string;
   body: string | null;
   deleted: boolean;
+  /** Mentions sorted by `start` with current display names; missing or `[]` = none (always `[]` once unsent). */
+  mentions?: ChatMention[];
 };
 
 export type ChatListResponse = {

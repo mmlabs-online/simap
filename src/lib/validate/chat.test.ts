@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { normalizeChatBody, parseChatPost, parseMarkRead, prepareChatBody } from "./chat";
+import {
+  checkChatMentions,
+  normalizeChatBody,
+  parseChatPost,
+  parseMarkRead,
+  prepareChatBody,
+} from "./chat";
 
 const ok = (v: string) => {
   const r = normalizeChatBody(v);
@@ -68,14 +74,90 @@ describe("normalizeChatBody", () => {
   });
 });
 
+const ID1 = "11111111-1111-4111-8111-111111111111";
+const ID2 = "22222222-2222-4222-8222-222222222222";
+const ids6 = [1, 2, 3, 4, 5, 6].map(
+  (n) => `${n}${n}${n}${n}${n}${n}${n}${n}-1111-4111-8111-111111111111`,
+);
+
 describe("parseChatPost", () => {
-  it("accepts exactly { body: string }", () => {
-    expect(parseChatPost({ body: "hi" })).toEqual({ ok: true, raw: "hi" });
+  it("{ body } alone gives mentions []", () => {
+    expect(parseChatPost({ body: "hi" })).toEqual({ ok: true, raw: "hi", mentions: [] });
+  });
+  it("accepts { body, mentions } with valid entries", () => {
+    const mentions = [{ memberId: ID1, start: 0, end: 3 }];
+    expect(parseChatPost({ body: "@An", mentions })).toEqual({ ok: true, raw: "@An", mentions });
+    expect(parseChatPost({ body: "x", mentions: [] })).toEqual({
+      ok: true,
+      raw: "x",
+      mentions: [],
+    });
   });
   it("refuses other shapes", () => {
     for (const v of [null, "x", 1, [], {}, { body: 1 }, { body: "a", x: 1 }, { text: "a" }]) {
       expect(parseChatPost(v)).toEqual({ ok: false });
     }
+  });
+  it("refuses a non-array mentions, bad entries and more than 20 entries", () => {
+    const e = { memberId: ID1, start: 0, end: 3 };
+    const bad: unknown[] = [
+      "x",
+      {},
+      [{ ...e, extra: 1 }],
+      [{ memberId: ID1, start: 0 }],
+      [{ ...e, memberId: "AAAAAAAA-1111-4111-8111-111111111111" }],
+      [{ ...e, memberId: "nope" }],
+      [{ ...e, start: 0.5 }],
+      [{ ...e, start: -1 }],
+      [{ ...e, end: "3" }],
+      [null],
+      Array.from({ length: 21 }, () => e),
+    ];
+    for (const mentions of bad)
+      expect(parseChatPost({ body: "@An", mentions })).toEqual({ ok: false });
+    expect(parseChatPost({ body: "x", mentions: Array.from({ length: 20 }, () => e) }).ok).toBe(
+      true,
+    );
+  });
+});
+
+describe("checkChatMentions", () => {
+  const r = (memberId: string, start: number, end: number) => ({ memberId, start, end });
+  const code = (body: string, ranges: ReturnType<typeof r>[]) => {
+    const c = checkChatMentions(body, ranges);
+    return c.ok ? null : c.code;
+  };
+  it("6 distinct ids -> too_many_mentions; 5 distinct with repeats -> ok", () => {
+    const body = "@a @a @a @a @a @a";
+    const six = ids6.map((id, i) => r(id, i * 3, i * 3 + 2));
+    expect(code(body, six)).toBe("too_many_mentions");
+    const five = [...ids6.slice(0, 5), ids6[0]!].map((id, i) => r(id, i * 3, i * 3 + 2));
+    expect(code(body, five)).toBeNull();
+  });
+  it("out of bounds, end-start < 2, overlap, not starting at '@' -> invalid_mention", () => {
+    expect(code("@An", [r(ID1, 0, 4)])).toBe("invalid_mention");
+    expect(code("@An", [r(ID1, 0, 1)])).toBe("invalid_mention");
+    expect(code("@An @Bo", [r(ID1, 0, 3), r(ID2, 2, 7)])).toBe("invalid_mention");
+    expect(code("hi An", [r(ID1, 3, 5)])).toBe("invalid_mention");
+    expect(code("@An", [r(ID1, 3, 2)])).toBe("invalid_mention");
+  });
+  it("ranges are code points of the normalised body (trim, CRLF, emoji/ZWJ before the mention)", () => {
+    const prepared = ok("  \u{1F468}\u200D\u{1F469}\r\n@An hi ");
+    expect(prepared).toBe("\u{1F468}\u200D\u{1F469}\n@An hi");
+    expect(code(prepared, [r(ID1, 4, 7)])).toBeNull();
+    // UTF-16 offsets (what a naive client would send) are refused
+    expect(code(prepared, [r(ID1, 6, 9)])).toBe("invalid_mention");
+  });
+  it("NFD raw body: ranges on the NFC body accepted; NFD-based ranges refused", () => {
+    const raw = "hi @Nguyễn".normalize("NFD");
+    const body = ok(raw);
+    expect([...body]).toHaveLength(10);
+    expect(code(body, [r(ID1, 3, 10)])).toBeNull();
+    expect(code(body, [r(ID1, 3, [...raw].length)])).toBe("invalid_mention");
+  });
+  it("returns ranges sorted by start; self id allowed", () => {
+    const c = checkChatMentions("@An @Bo", [r(ID2, 4, 7), r(ID1, 0, 3)]);
+    expect(c).toEqual({ ok: true, value: [r(ID1, 0, 3), r(ID2, 4, 7)] });
   });
 });
 

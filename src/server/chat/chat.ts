@@ -1,6 +1,7 @@
 import "server-only";
 import { atLeast, type Tier } from "@/lib/auth/tier";
 import { decideChatRate, CHAT_LIMITS } from "@/lib/chat/rate";
+import type { ChatMention, MentionRange } from "@/lib/chat/mentions";
 import type { ChatListResponse, ChatMessageDto } from "@/lib/chat/types";
 import { parsePixelLook } from "@/lib/sprites/pixel-look";
 import type { ChatListQuery } from "@/lib/validate/chat-query";
@@ -17,7 +18,7 @@ export type Db = TxPool & Query;
 export type Refusal = {
   ok: false;
   status: 404 | 422 | 429;
-  code: "not_found" | "not_allowed" | "too_many_messages" | "room_disabled";
+  code: "not_found" | "not_allowed" | "too_many_messages" | "room_disabled" | "invalid_mention";
   /** Whole seconds, set with 429. */
   retryAfterS?: number;
 };
@@ -55,6 +56,7 @@ type MessageRow = {
   created_at: string;
   deleted: boolean;
   has_seat: boolean;
+  mentions: ChatMention[];
 };
 
 const toDto = (r: MessageRow): ChatMessageDto => ({
@@ -70,6 +72,7 @@ const toDto = (r: MessageRow): ChatMessageDto => ({
   createdAt: r.created_at,
   body: r.deleted ? null : r.body,
   deleted: r.deleted,
+  mentions: r.deleted ? [] : r.mentions,
 });
 
 /** Per-room advisory xact lock; take it before `nextval` so ids and `del_seq` commit in order per room (A2, A8). */
@@ -95,6 +98,7 @@ export function postMessage(
   roomId: string,
   body: string,
   now: Date = new Date(),
+  mentions: readonly MentionRange[] = [],
 ): Promise<Result<ChatMessageDto>> {
   return inTx(db, async (c) => {
     const { rows: me } = await orgQuery<{ id: string }>(
@@ -115,6 +119,17 @@ export function postMessage(
     // Any member of the org posts in any open room, checked in or not, seat or not (D100). No member row (the D86
     // super-admin grant) cannot post.
     if (memberId === null) throw new Abort(refusal(422, "not_allowed"));
+    // D106: every mentioned id is an active member of this org; one code for unknown, other-org and deactivated.
+    const distinct = [...new Set(mentions.map((m) => m.memberId))];
+    if (distinct.length > 0) {
+      const { rows: active } = await orgQuery<{ n: number }>(
+        c,
+        scope,
+        "select count(*)::int as n from members where org_id = $1 and id = any($2::uuid[]) and status = 'active'",
+        [distinct],
+      );
+      if (active[0]!.n !== distinct.length) throw new Abort(refusal(422, "invalid_mention"));
+    }
     await lockRoom(c, scope, roomId);
     const { rows: recent } = await orgQuery<{ created_at: Date }>(
       c,
@@ -137,6 +152,22 @@ export function postMessage(
        from (select $1::uuid as org_id) o where o.org_id = $1::uuid returning id::text as id`,
       [roomId, memberId, body, now.toISOString()],
     );
+    if (mentions.length > 0) {
+      await orgQuery(
+        c,
+        scope,
+        `insert into chat_message_mention (org_id, message_id, member_id, start_cp, end_cp)
+         select o.org_id, $2::bigint, x.member_id, x.s, x.e
+         from (select $1::uuid as org_id) o, unnest($3::uuid[], $4::int[], $5::int[]) as x(member_id, s, e)
+         where o.org_id = $1::uuid`,
+        [
+          ins[0]!.id,
+          mentions.map((m) => m.memberId),
+          mentions.map((m) => m.start),
+          mentions.map((m) => m.end),
+        ],
+      );
+    }
     await notifyRoom(c, scope, roomId, "chat");
     await orgQuery(
       c,
@@ -320,6 +351,12 @@ export function deleteMessage(
          del_seq = nextval('chat_message_del_seq')
        where org_id = $1 and id = $2::bigint and deleted_at is null`,
       [messageId, now.toISOString(), sub],
+    );
+    await orgQuery(
+      c,
+      scope,
+      "delete from chat_message_mention where org_id = $1 and message_id = $2::bigint",
+      [messageId],
     );
     await writeAudit(c, scope, {
       actorSub: sub,

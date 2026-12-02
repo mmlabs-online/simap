@@ -328,6 +328,7 @@ describe("chat (db): list", () => {
         createdAt: "2026-12-01T04:59:59.000000Z",
         body: null,
         deleted: true,
+        mentions: [],
       },
     ]);
   });
@@ -663,5 +664,93 @@ describe("chat (db): org scope (delete, read, deletions)", () => {
     ).toMatchObject(NOT_FOUND);
     expect((await msgRow(m.id)).deleted_at).toBeNull();
     expect(await count("chat_read where org_id = $1", [other.orgId])).toBe(0);
+  });
+});
+
+describe("chat (db): mentions", () => {
+  const mr = (memberId: string, start: number, end: number) => ({ memberId, start, end });
+  const mentionRows = (orgId: string) => count("chat_message_mention where org_id = $1", [orgId]);
+
+  it("stores mentions with org_id; DTO lists them sorted with current names; self-mention allowed", async () => {
+    const w = await world();
+    await pool.query("update members set display_name = 'An' where id = $1", [w.x]);
+    await pool.query("update members set display_name = 'Bo' where id = $1", [w.y]);
+    const r = await postMessage(pool, w.scope, w.xSub, "member", w.r1, "@Bo hi @An", NOW, [
+      mr(w.x, 7, 10),
+      mr(w.y, 0, 3),
+    ]);
+    expect(r).toMatchObject({ ok: true });
+    if (!r.ok) return;
+    expect(r.value.mentions).toEqual([
+      { memberId: w.y, displayName: "Bo", start: 0, end: 3 },
+      { memberId: w.x, displayName: "An", start: 7, end: 10 },
+    ]);
+    expect(await mentionRows(w.orgId)).toBe(2);
+    const l = await listMessages(pool, w.scope, w.xSub, "member", "user", w.r1, { limit: 50 }, NOW);
+    expect(l.ok && l.value.messages[0]!.mentions).toEqual(r.value.mentions);
+  });
+
+  it("unknown, deactivated or other-org mention -> 422 invalid_mention, nothing written", async () => {
+    const w = await world();
+    const other = await world();
+    const gone = await addMember(pool, w.orgId);
+    await pool.query("update members set status = 'deactivated' where id = $1", [gone]);
+    for (const id of [randomUUID(), gone, other.x]) {
+      const r = await postMessage(pool, w.scope, w.xSub, "member", w.r1, "@Bo hi", NOW, [
+        mr(w.y, 0, 0 + 3),
+        mr(id, 4, 6),
+      ]);
+      expect(r).toEqual({ ok: false, status: 422, code: "invalid_mention" });
+    }
+    expect(await msgCount(w.r1)).toBe(0);
+    expect(await mentionRows(w.orgId)).toBe(0);
+    expect(await mentionRows(other.orgId)).toBe(0);
+  });
+
+  it("a rename after posting shows the current name; a deactivated member still shows", async () => {
+    const w = await world();
+    await postMessage(pool, w.scope, w.xSub, "member", w.r1, "@Bo", NOW, [mr(w.y, 0, 3)]);
+    await pool.query(
+      "update members set display_name = 'Bảo Mới', status = 'deactivated' where id = $1",
+      [w.y],
+    );
+    const l = await listMessages(pool, w.scope, w.xSub, "member", "user", w.r1, { limit: 50 }, NOW);
+    expect(l.ok && l.value.messages[0]!.mentions).toEqual([
+      { memberId: w.y, displayName: "Bảo Mới", start: 0, end: 3 },
+    ]);
+  });
+
+  it("unsend deletes the mention rows in the same transaction; DTO and list show mentions []", async () => {
+    const w = await world();
+    const p = await postMessage(pool, w.scope, w.xSub, "member", w.r1, "@Bo", NOW, [mr(w.y, 0, 3)]);
+    if (!p.ok) throw new Error("post failed");
+    expect(await mentionRows(w.orgId)).toBe(1);
+    const d = await del(w, w.xSub, p.value.id, { at: at(1000) });
+    expect(d).toMatchObject({ ok: true, value: { deleted: true, mentions: [] } });
+    expect(await mentionRows(w.orgId)).toBe(0);
+    const l = await listMessages(
+      pool,
+      w.scope,
+      w.xSub,
+      "member",
+      "user",
+      w.r1,
+      { limit: 50 },
+      at(2000),
+    );
+    expect(l.ok && l.value.messages[0]).toMatchObject({ deleted: true, mentions: [] });
+  });
+
+  it("7-day cleanup and deleteRoom(force) remove mention rows", async () => {
+    const w = await world();
+    const old = await seed(w.orgId, w.r1, w.x, at(-8 * DAY), "@Bo old");
+    await pool.query(
+      "insert into chat_message_mention (org_id, message_id, member_id, start_cp, end_cp) values ($1, $2, $3, 0, 3)",
+      [w.orgId, old.id, w.y],
+    );
+    await postMessage(pool, w.scope, w.xSub, "member", w.r1, "@Bo new", NOW, [mr(w.y, 0, 3)]);
+    expect(await mentionRows(w.orgId)).toBe(1);
+    expect(await deleteRoom(pool, w.scope, randomUUID(), w.r1, true)).toMatchObject({ ok: true });
+    expect(await mentionRows(w.orgId)).toBe(0);
   });
 });
