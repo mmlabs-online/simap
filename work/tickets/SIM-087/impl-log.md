@@ -64,3 +64,18 @@ None beyond the plan's "update mocks" clause. Small additions the plan implied b
 ### Scope self-check
 - Could the diff be smaller? No: the diff is mostly tests and the plan's per-path read filters; no unrelated edits.
 - Diff size: +2154 / -121 lines (87 files), measured from the plan-approved commit 797d33c.
+
+## Attempt 2 (REWORK)
+
+### Files touched
+- `src/server/rooms/disable.db.test.ts` — Issue 1: the `occupiedRoom()` presence row now takes its work date from `workDateUtc7(new Date())` as a parameter (the `'UTC+7'` zone literal was inverted by the POSIX rule). No other `at time zone` use in the new tests. Issue 2: new case "moveSeat is refused with 422 room_disabled": disables the room with `session_replication_role = replica` on a dedicated client (checked-in member stays), then asserts `moveSeat` returns 422 `room_disabled`.
+
+### Checks
+- test:db: `Test Files 27 passed (27)`, `Tests 435 passed (435)`
+- typecheck, format:check, test: exit 0 (see commit run)
+
+### Out-of-plan files / follow-ups
+None.
+
+### Scope self-check
+Only the two review issues were fixed, in one test file.

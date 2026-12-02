@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { workDateUtc7 } from "@/lib/presence/work-date";
 import { validateRoomPatch } from "@/lib/validate/room";
 import {
   addDevice,
@@ -25,7 +26,7 @@ import { search } from "@/server/search/search";
 import { parseSearchQuery } from "@/lib/validate/search-query";
 import { placeDevice } from "@/server/devices/devices";
 import { deactivateMember } from "@/server/members/manage";
-import { applyProviderCheckIn, checkIn } from "@/server/presence/presence";
+import { applyProviderCheckIn, checkIn, moveSeat } from "@/server/presence/presence";
 import { approveRequest, createRequest } from "@/server/requests/requests";
 import { addSeats, getSeat, listRoomSeats, setOccupant } from "@/server/seats/seats";
 
@@ -63,8 +64,8 @@ async function occupiedRoom() {
   const request = await addPendingRequest(pool, o.orgId, seat2, m2);
   await pool.query(
     `insert into presence (org_id, member_id, seat_id, work_date, checked_in_at, source)
-     values ($1, $2, $3, (now() at time zone 'UTC+7')::date, now(), 'self')`,
-    [o.orgId, m1, seat1],
+     values ($1, $2, $3, $4::date, now(), 'self')`,
+    [o.orgId, m1, seat1, workDateUtc7(new Date())],
   );
   await pool.query(
     "insert into chat_message (org_id, room_id, author_id, body) values ($1, $2, $3, 'hi')",
@@ -401,6 +402,21 @@ describe("write guards and races (db)", () => {
         [f.roomId],
       ),
     ).toBe(0);
+  });
+
+  it("moveSeat is refused with 422 room_disabled (raced disable, trigger bypassed)", async () => {
+    const f = await occupiedRoom();
+    const c = await pool.connect();
+    try {
+      await c.query("set session_replication_role = replica");
+      await c.query("update rooms set disabled_at = now(), disabled_by = 'x' where id = $1", [
+        f.roomId,
+      ]);
+      await c.query("set session_replication_role = origin");
+    } finally {
+      c.release();
+    }
+    expect(await moveSeat(pool, f.scope, await subOf(f.m1), f.seat2)).toEqual(refused);
   });
 
   it("removing an occupant and unplacing a device stay possible; seats can be added", async () => {
