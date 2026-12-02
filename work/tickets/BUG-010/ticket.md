@@ -3,12 +3,12 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Severity | S2 |
 | Priority | P1 |
 | Size | XS |
 | Areas | db |
-| Gate | none |
+| Gate | plan-approval |
 | Found in | main fd17bdc4 (local `pnpm test:db`; also reproduced by the SIM-020.1 reviewer on unmodified main) |
 | Introduced in | v0.2.8 (a8c66480, solo #209, D100 "room chat open to every member": rewrote `chat.db.test.ts`) |
 | Depends on | — |
@@ -67,6 +67,7 @@ Ming, 2026-12-02: "ghi BUG-010 rồi sửa luôn" — after SIM-020.1's review f
   binaries, cluster on a spare port, e.g. `postgres://simap@localhost:55433/simap`).
 
 ## Notes / answers from Ming
+2026-12-02 Plan approved (Ming, in session: "Duyệt plan"; P1 gate).
 2026-12-02 Ming asked to record and fix now.
 
 ## Handoff
