@@ -196,6 +196,10 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-097 | Only Admins can deactivate or reactivate an Admin | BACKLOG | P3 | S | api, security | — | none | 0 | 2026-12-02 |
 | SIM-098 | Dashboard seat-usage history and trends | BACKLOG | P3 | L | architecture, db, api, ui, ux | — | plan-approval | 0 | 2026-12-02 |
 | SIM-099 | Playwright end-to-end smoke suite in CI | BACKLOG | P3 | M | architecture | — | none | 0 | 2026-12-02 |
+| SIM-100 | Emoji picker in the room chat composer | BACKLOG | P3 | S | ui, ux | — | none | 0 | 2026-12-02 |
+| SIM-101 | Mention members in room chat with @name | BACKLOG | P3 | M | ui, ux, api, db | — | plan-approval | 0 | 2026-12-02 |
+| SIM-102 | Push notification when someone mentions you in room chat | BACKLOG | P3 | L | architecture, db, api, ui, ux, security | SIM-101 | plan-approval | 0 | 2026-12-02 |
+| SIM-103 | Show the unread chat count in the browser tab title | BACKLOG | P3 | S | ui, ux | — | none | 0 | 2026-12-02 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 
