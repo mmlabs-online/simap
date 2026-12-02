@@ -119,6 +119,12 @@ export function paintRoom(
 
 type FrameOp = Extract<DrawOp, { type: "frame" }>;
 
+/**
+ * Opacity of `*.tint` frames (the "mine" seat highlight, LAY-06). The sprite is a solid block, so it is drawn see-through
+ * to tint the desk instead of covering it.
+ */
+export const TINT_ALPHA = 0.3;
+
 /** One atlas frame, tinted when the op has a tint. A key missing from the atlas draws nothing. */
 function drawFrameOp(
   ctx: CanvasRenderingContext2D,
@@ -131,7 +137,22 @@ function drawFrameOp(
   const frame = atlas.manifest.frames[op.key];
   if (!frame) return;
   const d = screenRect({ x: op.x, y: op.y, w: frame.w, h: frame.h }, bounds, zoom);
-  if (op.tint) {
+  if (op.key.endsWith(".tint")) {
+    ctx.save();
+    ctx.globalAlpha = TINT_ALPHA;
+    ctx.drawImage(
+      atlas.image,
+      frame.x,
+      frame.y,
+      frame.w,
+      frame.h,
+      d.left,
+      d.top,
+      d.width,
+      d.height,
+    );
+    ctx.restore();
+  } else if (op.tint) {
     const tinted = tintedFrame(atlas, op.key, op.tint, createCanvas);
     if (tinted) ctx.drawImage(tinted, 0, 0, frame.w, frame.h, d.left, d.top, d.width, d.height);
   } else {
