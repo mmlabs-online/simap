@@ -898,7 +898,7 @@ notifications.
 *Problem.* Members checked in to the same room have no light way to say "lunch?" or "who has the projector key?"
 without leaving simap. Room chat gives each room one short-lived channel on the check-in view, readable by the whole
 org and writable by every member (D100). Display-only, in the spirit of D78: chat is never in exports,
-global search (DSH-02), the Dashboard or the audit log (except deletions). No notifications outside the view (§9).
+global search (DSH-02), the Dashboard or the audit log (except deletions). No notifications outside the view (§9), except the Web Push for a chat mention (D105).
 
 *Channel and access*
 - [ ] Each room has exactly one chat channel, org-scoped (R6). There are no other channels, threads or direct
@@ -923,6 +923,17 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   429 `too_many_messages` (a domain refusal, not an auth code; nothing is written). How the limit is counted is a
   plan choice; it must hold across requests on the single instance.
 
+*Mentions and push* (D105, D106)
+- [ ] Typing @ in the composer suggests the org's active members; a member of any tier may mention any active member.
+  Mentions are stored as member ids with the message (at most 5 distinct per message; unknown or deactivated ids are
+  refused with 422) and render as a highlighted @display name, the one rendered token in the plain-text body. A
+  mention of the viewer is highlighted for them. An unsent message drops its mentions.
+- [ ] A mentioned member (not the author) gets a Web Push notification on every browser where they turned push on
+  (My Portal → Profile, with a one-time hint in the chat panel): room name, sender, first ~80 characters; clicking
+  opens that room's Chat tab. No notification when a visible simap tab already shows that room's chat. Subscriptions
+  are org-scoped, kept until unsubscribed, expired (404/410) or the member is deactivated. VAPID keys come from env.
+  Sending happens after the post commits and never fails the post. No push for any other event (§9).
+
 *History and retention*
 - [ ] Messages are kept for **7 days**. Every read returns only messages with `created_at` within the last 7 days.
   Each successful POST also deletes that room's expired rows in the same transaction, bounded (about 500 rows per
@@ -941,6 +952,13 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   throttled to at most one call every few seconds; it never moves backwards.
 - [ ] Unread count for a room = messages after the member's last read id, within the 7 days, not their own. It is shown only for the room currently shown (no per-room list, no nav or My Portal badge, D74
   unchanged).
+- [ ] Browser tab title (D104, amends the line above and D74 for the title only): on every page of the signed-in
+  app, while the count is above 0 the document title starts with it, e.g. "(1) simap" ("(99+)" above 99); at 0 the
+  prefix disappears. The count is the same single-room count: the room last shown on the check-in view in this
+  browser tab, or, before the view was opened, the room the view would show first (PRE-01). No other room, nav
+  item or favicon gets a count. Off the check-in view and while the browser tab is hidden, the count refreshes
+  every 60 s (the chat list and signal stream stay paused while hidden, as below); on the visible check-in view it
+  follows the chat updates.
 
 *Check-in view: side panel* (amends PRE-01, PRE-06)
 - [ ] The side panel has two tabs: **Chat** (default) and **Online** (PRE-06, D94). The Chat tab label shows the
@@ -1064,7 +1082,8 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
 - Creating orgs, appointing org admins, billing or plans inside simap (the admin portal owns these). Entitlements
   (`ent`) are not read or enforced in v1 (D9).
 - Moving seatMGT data (D6).
-- Notifications (email, push, in-app), calendar integrations, visitor/guest flows.
+- Notifications (email, push, in-app), calendar integrations, visitor/guest flows. Exception (D105): a Web Push
+  notification to a member mentioned in room chat (SIM-101, SIM-102); push for any other event stays a non-goal.
 - Analytics beyond DSH-01 (utilisation history, trends, scheduled reports).
 - Native mobile apps or offline mode.
 - Bulk CSV/Excel import of rooms/seats (later candidate). `.xlsx` export (CSV is in v1, D27).
@@ -1234,6 +1253,9 @@ New questions get the next free number (OQ-79).
 
 | Date | Change |
 |---|---|
+| 2026-12-02 | D106: PRE-08 'Mentions and push' added: @mentions of any active member (max 5 per message, stored as ids) and the Web Push rules (opt-in in Profile, suppress when the room's chat is visible, subscription retention). SIM-101, SIM-102.1, SIM-102.2. |
+| 2026-12-02 | D105: real Web Push (service worker, VAPID, `web-push` library) for a member mentioned in room chat; §9 and PRE-08 amended with this single exception. Mention and push details are specced when SIM-101/SIM-102 are refined. |
+| 2026-12-02 | D104: the unread chat count of the shown room also prefixes the browser tab title on every page, e.g. "(1) simap"; it refreshes every 60 s off the check-in view and while the tab is hidden. PRE-08 'Read state and unread count' amended; D74 amended for the title only (SIM-103). |
 | 2026-12-02 | D101: chat polish. Map bubbles become thought clouds and also show over the viewer's own character after a successful post (PRE-08 bubbles amended). UI only: smaller Unsend icon beside the message with a hover tooltip, 14 px message text, Online list label "Checked-in". |
 | 2026-12-02 | D100: room chat posting opens to every org member (no check-in or seat needed); a sender with no seat in the room shows a dimmed avatar. PRE-08 access, super-admin, message and composer bullets amended; D92 (2) amended. |
 | 2026-12-02 | D99: PRE-02 popup replaced by a welcome card in place of the room view (pixel character, "Ready, <name>?", one dropdown of seat rooms by name, "Check in & enter room"). Dropped: per-room thumbnail, count and last check-in, the locked rooms list and "Just look". |
