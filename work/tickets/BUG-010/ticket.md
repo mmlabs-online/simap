@@ -15,8 +15,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-02T06:44Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/217 |
 
 ## Report
 Ming, 2026-12-02: "ghi BUG-010 rồi sửa luôn" — after SIM-020.1's review found 2 `pnpm test:db` failures in
@@ -71,3 +71,9 @@ Ming, 2026-12-02: "ghi BUG-010 rồi sửa luôn" — after SIM-020.1's review f
 2026-12-02 Ming asked to record and fix now.
 
 ## Handoff
+
+### 2026-12-02 — claude — DONE
+- Agent calls: 4, tokens ~86k total (planner×1 sonnet 20k, implementer×1 23k, reviewer×1 sonnet 22k, security-ai-generated-code-auditor×1 21k)
+- Done: reproduced on a throwaway local Postgres 16 (port 55433); Ming approved the plan (P1); test-only fix; regression evidence (main's test file: 2 failed); review PASS; security review no 🔴. PR https://github.com/mmlabs-online/simap/pull/217.
+- In progress / next: Ming merges; CI's test:db should then be green again.
+- Gotchas: non-member caller must be a uuid (a plain string raises a DB uuid error).
