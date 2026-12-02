@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createUnreadTitlePoll } from "@/lib/chat/unread-title-poll";
 import { isLiveCount, stripUnreadPrefix, withUnreadPrefix } from "@/lib/tab-title";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { createChatApi } from "../checkin/chat-api";
 import { useShownRoom } from "./ShownRoomProvider";
-
-const POLL_MS = 60_000;
 
 /**
  * Prefixes `document.title` with the shown room's unread chat count (PRE-08, D104). The visible check-in view
@@ -18,7 +17,7 @@ export function useTabTitle(): void {
   const chatApi = useMemo(() => createChatApi(apiFetch), [apiFetch]);
   const { roomId, unread, checkinMounted, setRoom } = useShownRoom();
   const [hidden, setHidden] = useState(false);
-  const [polled, setPolled] = useState(0);
+  const [count, setCount] = useState(0);
 
   useEffect(() => {
     const onChange = () => setHidden(document.visibilityState === "hidden");
@@ -29,24 +28,31 @@ export function useTabTitle(): void {
 
   const live = isLiveCount({ checkinMounted, hidden, published: unread });
 
-  useEffect(() => {
-    if (roomId === null || live) return;
-    let stop = false;
-    const fetchCount = async () => {
-      const r = await chatApi.list(roomId, { limit: 1 });
-      if (stop) return;
-      if (r.ok) setPolled(r.value.unread);
-      else if (r.code === "not_found") setRoom(null);
-    };
-    void fetchCount();
-    const timer = setInterval(() => void fetchCount(), POLL_MS);
-    return () => {
-      stop = true;
-      clearInterval(timer);
-    };
-  }, [chatApi, roomId, live, setRoom]);
+  const pollRef = useRef<ReturnType<typeof createUnreadTitlePoll> | null>(null);
 
-  const count = roomId === null ? 0 : live ? (unread ?? 0) : polled;
+  useEffect(() => {
+    const poll = createUnreadTitlePoll({
+      load: async (id) => {
+        const r = await chatApi.list(id, { limit: 1 });
+        return r.ok
+          ? { ok: true, unread: r.value.unread }
+          : { ok: false, gone: r.code === "not_found" };
+      },
+      setTimer: (fn, ms) => setTimeout(fn, ms),
+      clearTimer: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+      onCount: setCount,
+      onGone: () => setRoom(null),
+    });
+    pollRef.current = poll;
+    return () => {
+      pollRef.current = null;
+      poll.dispose();
+    };
+  }, [chatApi, setRoom]);
+
+  useEffect(() => {
+    pollRef.current?.update({ roomId, live, unread });
+  }, [roomId, live, unread]);
 
   useEffect(() => {
     const apply = () => {

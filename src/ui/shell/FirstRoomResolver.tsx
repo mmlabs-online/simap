@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { firstRoomInputs } from "@/lib/checkin-popup";
-import { firstRoom } from "@/lib/checkin-room";
-import { pickShownRoomId } from "@/lib/shown-room";
+import { pickShownRoomId, resolveFirstRoomId } from "@/lib/shown-room";
 import { offeredRooms } from "@/lib/rooms/visibility";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { createPresenceApi } from "../checkin/presence-api";
@@ -28,18 +26,16 @@ export function FirstRoomResolver() {
   const rooms = useRooms(roomsApi);
   const { setRoom } = useShownRoom();
 
-  const ready =
-    mySeats.status === "ready" && myPresence.status !== "loading" && rooms.status === "ready";
-  const first = ready
-    ? firstRoom({
-        ...firstRoomInputs(myPresence.data),
-        seatRoomCodes: mySeats.seats.map((s) => s.roomCode),
-      })
-    : null;
-  const code = first?.kind === "room" ? first.code : null;
-  const id =
-    code === null ? null : (offeredRooms(rooms.rooms).find((r) => r.code === code)?.id ?? null);
-  const picked = pickShownRoomId({ stored: null, firstRoomId: id });
+  const picked = pickShownRoomId({
+    stored: null,
+    firstRoomId: resolveFirstRoomId({
+      ready:
+        mySeats.status === "ready" && myPresence.status !== "loading" && rooms.status === "ready",
+      presence: myPresence.data,
+      seatRoomCodes: mySeats.status === "ready" ? mySeats.seats.map((s) => s.roomCode) : [],
+      offered: rooms.status === "ready" ? offeredRooms(rooms.rooms) : [],
+    }),
+  });
 
   useEffect(() => {
     if (picked !== null) setRoom(picked);
