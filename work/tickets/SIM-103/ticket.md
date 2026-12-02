@@ -11,8 +11,8 @@
 | Needs Ming | M-122 (done) |
 | Attempts | 1 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-02T10:11:23Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/221 |
 
 > Recorded from the 2026-12-02 brainstorm session. Scope decided by Ming (M-122, D104); spec PRE-08 amended. Runnable.
 
@@ -58,3 +58,9 @@ _Draft; refine after Ming's scope decision._
 ## Handoff
 - 2026-12-02 — claude — BACKLOG; M-122 answered (D104), spec amended, ticket runnable.
 - 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-122.
+
+### 2026-12-02 — claude — DONE
+- Agent calls: 5 (planner×1 sonnet 53k, implementer×2 default 50k + 34k, reviewer×2 default 51k + 33k; about 221k total, in/out split not reported). Fast lane: no consult.
+- Done: tab-title prefix on every signed-in page; attempt 1 REWORK (R5: hook logic untested), attempt 2 PASS after moving polling and first-room logic into tested pure modules. PR https://github.com/mmlabs-online/simap/pull/221.
+- In progress / next: Ming reviews and merges the PR and runs the 8 manual browser checks listed in it.
+- Gotchas: no DOM test environment in the repo (vitest node); hook wiring is covered only by code read.
