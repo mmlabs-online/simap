@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | REWORK |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux, api, db |
 | Gate | plan-approval |
 | Depends on | — |
 | Needs Ming | M-120 (done) |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-02 |
 | Claimed by | claude@2026-12-02T07:25:26Z |
 | PR | — |
