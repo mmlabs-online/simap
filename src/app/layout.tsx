@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { Fraunces, DM_Sans } from "next/font/google";
+import { Be_Vietnam_Pro, Fraunces } from "next/font/google";
 import { iconFontHref } from "@/lib/icons";
 import { SIDEBAR_INIT_SCRIPT } from "@/lib/sidebar";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { shellCopy } from "@/ui/copy/shell";
 import "./globals.css";
 
-// App font (variable, no weight list). next/font offers no vietnamese subset for DM Sans: latin-ext covers most
-// Vietnamese letters; stacked tone marks fall back per glyph to the system sans (SIM-071 Q9).
-const dmSans = DM_Sans({
-  subsets: ["latin", "latin-ext"],
-  variable: "--font-dm-sans",
+// App font: Be Vietnam Pro replaces DM Sans (D102), which lacks most Vietnamese letters (ơ, ư, ạ, ệ ...). It is not a
+// variable font, so the weights the UI uses are listed.
+const appSans = Be_Vietnam_Pro({
+  subsets: ["latin", "latin-ext", "vietnamese"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-app-sans",
   display: "swap",
 });
 
@@ -30,7 +31,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Reading the request header makes every page render per request, so the nonce reaches Next's own scripts.
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <html lang="en" className={`${dmSans.variable} ${serif.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${appSans.variable} ${serif.variable}`} suppressHydrationWarning>
       <head>
         {/* Sets data-theme before first paint (no flash). */}
         <script

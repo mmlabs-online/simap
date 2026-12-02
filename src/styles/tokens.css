@@ -91,8 +91,8 @@
 /* Tokens with no Tailwind namespace. Shadows stay here (not in @theme): Tailwind inlines theme shadows, so a
    dark override would not reach the utility; globals.css exposes them as @utility shadow-*. */
 :root {
-  /* next/font hashes the family name, so the brief's "DM Sans" literal resolves through its variable */
-  --font-family-sans: var(--font-dm-sans), sans-serif;
+  /* next/font hashes the family name, so the app font (Be Vietnam Pro, D102) resolves through its variable */
+  --font-family-sans: var(--font-app-sans), sans-serif;
   --font-family-mono: ui-monospace, monospace; /* coordinates, keys, code */
   --font-family-icon: "Material Symbols Outlined"; /* .i glyphs (stylesheet <link> in the layout head) */
 
