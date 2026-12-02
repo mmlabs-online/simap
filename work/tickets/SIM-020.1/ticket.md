@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | M |
 | Areas | api, security, ui |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-11-30 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-02T04:34Z |
 | PR | — |
 
 ## Goal
@@ -59,9 +59,9 @@ contract: `docs/requests/org-admin-api-org-members.md` → "Answer from org-admi
 - Manual: remove a test member against a local Identity.
 
 ## Notes / answers from Ming
+Plan approved (2026-12-02, Ming: "duyệt plan SIM-020.1 theo mặc định"): assumptions A1–A6 as written; one slice (A6).
 - 2026-11-30: split from SIM-020 (plan approved by Ming with the split).
 
-Waiting for Ming: plan approval (High tier)
 
 ## Handoff
 
