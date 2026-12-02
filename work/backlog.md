@@ -184,7 +184,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-007 | Collapsed nav rail pushes the icons out of the rail (state-layer overrides absolute / sr-only) | MERGED | P1 | XS | ui | — | plan-approval | 0 | 2026-12-01 |
 | BUG-008 | Tab bar shows its own vertical scrollbar (1 px overflow from the tabs' -mb-px) | MERGED | P2 | XS | ui | — | none | 0 | 2026-12-01 |
 | SIM-087 | Admin temporarily disables a room (hide from Users, release all seats) | MERGED | P2 | L | architecture, db, api, ui, security | — | plan-approval | 2 | 2026-12-02 |
-| SIM-088 | Group room chat messages by author and show member photos as chat avatars | PLANNING | P2 | M | ui, ux, api | SIM-085 | none | 0 | 2026-12-02 |
+| SIM-088 | Group room chat messages by author and show member photos as chat avatars | DONE | P2 | M | ui, ux, api | SIM-085 | none | 0 | 2026-12-02 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 
