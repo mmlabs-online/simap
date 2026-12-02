@@ -8,14 +8,14 @@
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | — |
-| Needs Ming | M-119 |
+| Needs Ming | M-119 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
 | Claimed by | — |
 | PR | — |
 
-> **Idea, parked.** Recorded from the 2026-12-02 brainstorm session; not to be built yet. Ming decides scope and the open questions (M-119),
-> the spec is amended where needed, then the ticket is refined (scope, acceptance criteria, possibly a split) before `/run`.
+> Recorded from the 2026-12-02 brainstorm session. Scope and approach decided by Ming (M-119, D103): option A,
+> a hand-built picker over Unicode emoji characters. Runnable.
 
 ## Goal
 Members can insert emoji into a chat message from a picker button next to the composer, instead of relying on the OS emoji keyboard.
@@ -38,14 +38,22 @@ _Draft; refine after Ming's scope decision._
 - [ ] UI copy lives in `src/ui/copy/`.
 
 ## Technical notes
-- Open: a hand-built small set (no dependency) vs an emoji picker library (new dependency = stack change, Ming decides). Recently used emoji could live in localStorage.
+- Decided (D103, option A): no library, no SVG/image assets. Emoji are Unicode characters kept in a static list,
+  e.g. `src/ui/chat/emoji-data.ts` (about 150–250 common office emoji, grouped, each with English search keywords;
+  about 5–10 KB). The picker inserts the character at the cursor; the OS emoji font renders it (Be Vietnam Pro has
+  no emoji glyphs, so the browser falls back). Server, DB and validator are unchanged (PRE-08 already allows emoji).
+- Recently used emoji in `localStorage` (try/catch; a per-viewer convenience only).
+- Prefer emoji that render on current Windows, macOS, iOS and Android (avoid the newest Unicode versions) so none
+  shows as a box. Look differs per OS; accepted. Upgrading later to bundled SVGs (Twemoji/Noto, option B) needs no
+  data change because messages keep plain Unicode.
 
 ## Test plan
 - Unit: to define at refinement.
 - Manual: to define at refinement.
 
 ## Notes / answers from Ming
-—
+- 2026-12-02 Ming: "ok chọn A, ghi vào SIM-100" — hand-built picker over Unicode emoji (option A), no dependency.
 
 ## Handoff
+- 2026-12-02 — claude — BACKLOG; M-119 answered (option A, D103), ticket runnable.
 - 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-119.
