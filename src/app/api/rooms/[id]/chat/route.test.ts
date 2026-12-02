@@ -3,6 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const getPool = vi.fn<() => unknown>(() => ({}));
 const listMessages = vi.fn();
 const postMessage = vi.fn();
+const after = vi.fn<(cb: () => unknown) => void>();
+const sendMentionPushes = vi.fn<(...a: unknown[]) => Promise<void>>();
+vi.mock("next/server", () => ({ after: (cb: () => unknown) => after(cb) }));
+vi.mock("@/server/push/send", () => ({
+  sendMentionPushes: (...a: unknown[]) => sendMentionPushes(...a),
+}));
 vi.mock("@/server/db/pool", () => ({ getPool: () => getPool() }));
 vi.mock("@/server/chat/chat", () => ({
   listMessages: (...a: unknown[]) => listMessages(...a),
@@ -58,6 +64,9 @@ beforeEach(() => {
   getPool.mockImplementation(() => ({}));
   listMessages.mockReset();
   postMessage.mockReset();
+  after.mockReset();
+  sendMentionPushes.mockReset();
+  sendMentionPushes.mockResolvedValue(undefined);
   fakeAuth();
 });
 afterEach(() => {
@@ -217,5 +226,54 @@ describe("POST /api/rooms/[id]/chat", () => {
   it("503 without a pool", async () => {
     getPool.mockImplementation(() => null);
     expect((await post({ body: "hi" })).status).toBe(503);
+  });
+  describe("mention pushes", () => {
+    const BOB = "6c1d0b5f-2a4e-4d7b-8e3f-8b9c2d3e4f50";
+    const withMentions = (mentions: unknown[]) => ({
+      ...DTO,
+      mentions,
+    });
+    const mention = (memberId: string) => ({ memberId, start: 0, end: 4, displayName: "Bob" });
+
+    it("201 with a mention schedules the push after the response with the right input", async () => {
+      const pool = {};
+      getPool.mockImplementation(() => pool);
+      postMessage.mockResolvedValue({ ok: true, value: withMentions([mention(BOB)]) });
+      const res = await post({ body: "@Bob hi", mentions: [{ memberId: BOB, start: 0, end: 4 }] });
+      expect(res.status).toBe(201);
+      expect(after).toHaveBeenCalledTimes(1);
+      expect(sendMentionPushes).not.toHaveBeenCalled();
+      await after.mock.calls[0][0]();
+      expect(sendMentionPushes).toHaveBeenCalledWith(
+        {
+          scope: expect.objectContaining({ orgId: "o1" }),
+          messageId: "7",
+          roomId: ID,
+          authorMemberId: ID,
+          senderName: "A",
+          body: "@Bob hi",
+          mentionedMemberIds: [BOB],
+        },
+        { db: pool },
+      );
+    });
+    it("no mentions or only a self mention: after is not called", async () => {
+      postMessage.mockResolvedValue({ ok: true, value: withMentions([]) });
+      expect((await post({ body: "hi" })).status).toBe(201);
+      postMessage.mockResolvedValue({ ok: true, value: withMentions([mention(ID)]) });
+      expect((await post({ body: "hi" })).status).toBe(201);
+      expect(after).not.toHaveBeenCalled();
+    });
+    it("a refusal does not schedule a push", async () => {
+      postMessage.mockResolvedValue({ ok: false, status: 422, code: "room_disabled" });
+      expect((await post({ body: "hi" })).status).toBe(422);
+      expect(after).not.toHaveBeenCalled();
+    });
+    it("the 201 does not wait for the push, and a rejecting push does not matter", async () => {
+      sendMentionPushes.mockImplementation(() => new Promise(() => {}));
+      postMessage.mockResolvedValue({ ok: true, value: withMentions([mention(BOB)]) });
+      expect((await post({ body: "hi" })).status).toBe(201);
+      expect(sendMentionPushes).not.toHaveBeenCalled();
+    });
   });
 });

@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { isCanonicalUuid } from "@/lib/validate/uuid";
 import { checkChatMentions, normalizeChatBody, parseChatPost } from "@/lib/validate/chat";
 import { parseChatListQuery } from "@/lib/validate/chat-query";
@@ -5,6 +6,7 @@ import { listMessages, postMessage } from "@/server/chat/chat";
 import { getPool } from "@/server/db/pool";
 import { apiError } from "@/server/http/respond";
 import { withAuth } from "@/server/http/with-auth";
+import { sendMentionPushes } from "@/server/push/send";
 import { readJson } from "@/server/request/read-json";
 
 export const dynamic = "force-dynamic";
@@ -55,7 +57,26 @@ export const POST = withAuth<{ id: string }>(
       if (r.status === 429) res.headers.set("Retry-After", String(r.retryAfterS ?? 1));
       return res;
     }
-    return Response.json({ message: r.value }, { status: 201, headers: NO_STORE });
+    const msg = r.value;
+    const mentions = msg.mentions ?? [];
+    if (mentions.some((x) => x.memberId !== msg.author.memberId)) {
+      // After the response and after commit; best effort, never fails or delays the post (PRE-08, D105).
+      after(() =>
+        sendMentionPushes(
+          {
+            scope: ctx.scope,
+            messageId: msg.id,
+            roomId: id,
+            authorMemberId: msg.author.memberId,
+            senderName: msg.author.displayName,
+            body: body.value,
+            mentionedMemberIds: mentions.map((x) => x.memberId),
+          },
+          { db: pool },
+        ),
+      );
+    }
+    return Response.json({ message: msg }, { status: 201, headers: NO_STORE });
   },
   { tier: "user" },
 );

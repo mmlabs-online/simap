@@ -208,6 +208,7 @@ try {
     join pg_class ic on ic.oid = i.indexrelid join pg_class t on t.oid = i.indrelid
     join pg_namespace n on n.oid = t.relnamespace
     where n.nspname = 'public' and i.indisunique and not i.indisprimary and t.relname <> 'schema_migrations'
+      and ic.relname <> 'push_subscriptions_endpoint_key' -- global on purpose (A1, SIM-102.1; see 16c)
       and coalesce((select attname from pg_attribute a where a.attrelid = t.oid and a.attnum = i.indkey[0]), '') <> 'org_id'`);
   check("2 every unique key/index except the id PK includes org_id", badUnique.length === 0);
 
@@ -1517,6 +1518,62 @@ try {
       ).rows[0].n;
       if (n !== 0) throw new Error("mention rows survived the message delete");
     }, false)) === null,
+  );
+
+  // 16c push subscriptions (SIM-102.1)
+  const pushIns = (
+    /** @type {string} */ org,
+    /** @type {string} */ member,
+    /** @type {string} */ endpoint,
+    /** @type {string} */ p256dh = "k",
+    /** @type {string} */ auth = "a",
+  ) =>
+    q(
+      `insert into push_subscriptions (org_id, member_id, endpoint, p256dh, auth) values ($1, $2, $3, $4, $5)`,
+      [org, member, endpoint, p256dh, auth],
+    );
+  check(
+    "16c cross-org push member refused (23503 push_subscriptions_member_fkey)",
+    refused(
+      await tx(pushIns(A.org, b16.members[0].id, "https://fcm.googleapis.com/x/1")),
+      "23503",
+      "push_subscriptions_member_fkey",
+    ),
+  );
+  check(
+    "16c same endpoint twice, also across orgs, refused (23505 push_subscriptions_endpoint_key)",
+    refused(
+      await tx(async () => {
+        await pushIns(A.org, m1.id, "https://fcm.googleapis.com/x/2")();
+        await pushIns(B.org, b16.members[0].id, "https://fcm.googleapis.com/x/2")();
+      }),
+      "23505",
+      "push_subscriptions_endpoint_key",
+    ),
+  );
+  check(
+    "16c http endpoint refused (23514 push_subscriptions_endpoint_check)",
+    refused(
+      await tx(pushIns(A.org, m1.id, "http://fcm.googleapis.com/x/3")),
+      "23514",
+      "push_subscriptions_endpoint_check",
+    ),
+  );
+  check(
+    "16c empty keys refused (23514 push_subscriptions_keys_check)",
+    refused(
+      await tx(pushIns(A.org, m1.id, "https://fcm.googleapis.com/x/4", "", "a")),
+      "23514",
+      "push_subscriptions_keys_check",
+    ),
+  );
+  check(
+    "16c push_subscriptions_member_idx on (org_id, member_id)",
+    (
+      await c.query(
+        `select indexdef from pg_indexes where tablename = 'push_subscriptions' and indexname = 'push_subscriptions_member_idx'`,
+      )
+    ).rows[0]?.indexdef.includes("(org_id, member_id)") === true,
   );
 
   // 17 room disable (SIM-087)

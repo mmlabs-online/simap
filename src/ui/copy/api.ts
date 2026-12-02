@@ -89,6 +89,9 @@ export const apiCopy = {
     invalid_message: "A message must be 1 to 500 characters of plain text.",
     invalid_mention: "A mentioned member is not an active member of this organization.",
     too_many_mentions: "A message can mention at most 5 members.",
+    push_disabled: "Push notifications are not available on this server.",
+    invalid_subscription: "This browser's push subscription is not valid.",
+    push_service_not_allowed: "This browser's push service is not supported.",
   } satisfies Record<ApiErrorCode, string>,
 } as const;
 

@@ -79,6 +79,9 @@ export const API_ERROR_CODES = [
   "invalid_message",
   "invalid_mention",
   "too_many_mentions",
+  "push_disabled",
+  "invalid_subscription",
+  "push_service_not_allowed",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
