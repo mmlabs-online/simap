@@ -196,7 +196,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-097 | Only Admins can deactivate or reactivate an Admin | BACKLOG | P3 | S | api, security | — | none | 0 | 2026-12-02 |
 | SIM-098 | Dashboard seat-usage history and trends | BACKLOG | P3 | L | architecture, db, api, ui, ux | — | plan-approval | 0 | 2026-12-02 |
 | SIM-099 | Playwright end-to-end smoke suite in CI | BACKLOG | P3 | M | architecture | — | none | 0 | 2026-12-02 |
-| SIM-100 | Emoji picker in the room chat composer | IN_PROGRESS | P3 | S | ui, ux | — | none | 0 | 2026-12-02 |
+| SIM-100 | Emoji picker in the room chat composer | DONE | P3 | S | ui, ux | — | none | 1 | 2026-12-02 |
 | SIM-101 | Mention members in room chat with @name | MERGED | P3 | M | ui, ux, api, db | — | plan-approval | 1 | 2026-12-02 |
 | SIM-101.2 | @ autocomplete in the room chat composer | MERGED | P3 | M | ui, ux, api | SIM-101 | none | 0 | 2026-12-02 |
 | SIM-102.1 | Web Push for chat mentions: subscriptions, VAPID config and sending | BACKLOG | P3 | M | db, api, security | SIM-101 | plan-approval | 0 | 2026-12-02 |
