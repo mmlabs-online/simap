@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-02T01:32:43Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/208 |
 
 ## Goal
 Make the room chat easier to scan: a run of messages from one person reads as one block with a single avatar and
@@ -83,3 +83,9 @@ time, the Unsend action is a compact icon, and people are recognised by their pr
   upload avatar thì mới dùng ảnh character như hiện tại."
 
 ## Handoff
+
+### 2026-12-02 — claude — DONE
+- Agent calls: 6, ~306k subagent tokens (frontend-developer×1 34k, ux-architect×1 27k, planner×1 80k, implementer×1 57k, reviewer×1 59k, security-ai-generated-code-auditor×1 49k; all on their default model)
+- Done: consult, plan (READY, Gate none), implement attempt 1, review PASS, security PASS; PR https://github.com/mmlabs-online/simap/pull/208.
+- In progress / next: Ming reviews and merges; check the look against the screenshot on the hosted app.
+- Gotchas: decision is D98 (D97 taken by the sidebar solo). Session-mandated branch `claude/upbeat-fermi-gj2r02`, so the board row (SIM-088 DONE) ships in this PR instead of a separate `main` commit. `pnpm test:db` runs in CI only.
