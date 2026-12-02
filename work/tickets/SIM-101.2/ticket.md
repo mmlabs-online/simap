@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-02T09:27:25Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/220 |
 
 ## Goal
 Typing @ in the chat composer suggests the org's active members; picking one inserts `@Name` and sends the mention with the message, so members can mention each other without knowing ids.
@@ -50,3 +50,9 @@ PRE-08 *Mentions and push* (D106): "Typing @ in the composer suggests the org's 
 
 ## Handoff
 - 2026-12-02 — claude — BACKLOG; created from the approved SIM-101 split.
+
+### 2026-12-02 — claude — DONE
+- Agent calls: 7 (frontend-developer×1 default 51k, ux-architect×1 default 29k, planner×1 default 100k, implementer×1 default 104k, reviewer×1 default 76k, security-ai-generated-code-auditor×1 default 35k; about 395k total, in/out split not reported).
+- Done: endpoint `GET /api/chat/mentionable`, mention helpers and picker state, combobox composer; review PASS on attempt 1; security no blockers (three 🟢 notes). PR https://github.com/mmlabs-online/simap/pull/220.
+- In progress / next: Ming reviews and merges PR 220 and runs the manual browser/device checks listed in the PR (also the SIM-101 light/dark highlight look).
+- Gotchas: no browser in this session (manual checks not run). Merge of main into the session branch once committed conflict markers in SIM-101/ticket.md; fixed in a follow-up commit.
