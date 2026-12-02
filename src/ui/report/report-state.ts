@@ -53,6 +53,7 @@ export async function submitReport({
   form,
   tech,
   accountId,
+  pageOrigin,
   images = [],
   create,
   upload,
@@ -60,18 +61,22 @@ export async function submitReport({
   form: ReportForm;
   tech: readonly TechLine[];
   accountId: string | null;
+  pageOrigin: string;
   images?: readonly { key: string; file: File }[];
   create: (body: ReportBody) => Promise<CreateResult>;
   upload?: UploadFn;
 }): Promise<ReportPhase> {
   const checked = validateReport(form);
   if (!checked.ok) return { name: "editing", fieldErrors: checked.errors };
-  const body = toRequestBody(checked.value, form.includeTech ? tech : null, accountId);
+  // `account_id` is required by the API; without it (e.g. mid sign-in) nothing is sent.
+  if (!accountId) return { name: "editing", error: { kind: "session" } };
+  const body = toRequestBody(checked.value, form.includeTech ? tech : null, accountId, pageOrigin);
   const out = await create(body);
   if (!out.ok) return { name: "editing", error: out.error };
-  const reference = out.created.reference ?? out.created.id;
-  if (images.length === 0) return { name: "sent", reference };
+  // The 201 has no reference, so the dialog shows the report id.
   const { id } = out.created;
+  const reference = id;
+  if (images.length === 0) return { name: "sent", reference };
   if (!id || !upload) {
     const error = { kind: "unknown" } as const;
     const items = toItems(images).map((i) => ({

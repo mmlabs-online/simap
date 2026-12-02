@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { RoomDto } from "@/lib/rooms/types";
 import { apiCopy } from "../copy/api";
+import { reportCopy } from "../copy/report";
 import { roomsCopy } from "../copy/rooms";
 import { shellCopy } from "../copy/shell";
 import { RoomsView, type RoomsViewProps } from "./RoomsView";
@@ -60,6 +61,13 @@ describe("RoomsView", () => {
     expect(html).toContain('role="alert"');
     expect(html).toContain(apiCopy.errors.unavailable);
     expect(html).toContain(roomsCopy.retry);
+  });
+  it("error state: Report this problem next to Retry; loading/ready: absent", () => {
+    expect(render({ status: "error", rooms: [], errorCode: null })).toContain(
+      reportCopy.reportThis,
+    );
+    expect(render({ status: "loading", rooms: [] })).not.toContain(reportCopy.reportThis);
+    expect(render()).not.toContain(reportCopy.reportThis);
   });
   it("ready renders a card and ring per room, 0-seat safe", () => {
     const html = render();

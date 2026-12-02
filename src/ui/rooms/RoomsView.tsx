@@ -4,6 +4,7 @@ import { roomsCopy } from "../copy/rooms";
 import { shellCopy } from "../copy/shell";
 import { Button } from "../Button";
 import { Card } from "../Card";
+import { ReportProblemButton } from "../report/ReportProblemButton";
 import { RoomCard } from "./RoomCard";
 
 export type RoomsViewProps = {
@@ -72,9 +73,12 @@ export function RoomsView({
           <p role="alert" className="text-label font-semibold text-danger">
             {apiErrorMessage(errorCode ?? "internal")}
           </p>
-          <Button variant="tonal" size="sm" onClick={onRetry}>
-            {roomsCopy.retry}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="tonal" size="sm" onClick={onRetry}>
+              {roomsCopy.retry}
+            </Button>
+            <ReportProblemButton errorCode={errorCode ?? "internal"} />
+          </div>
         </Card>
       )}
 
