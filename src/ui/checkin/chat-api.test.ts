@@ -38,6 +38,12 @@ describe("chat-api", () => {
     ]);
     expect(a.calls[0][1]?.method).toBe("GET");
   });
+  it("list passes limit", async () => {
+    const a = fake(() => jsonRes(list));
+    await a.api.list("r1", { limit: 1 });
+    expect(a.calls[0][0]).toBe("/api/rooms/r1/chat?limit=1");
+  });
+
   it("list parses an ok body; a malformed body gives internal", async () => {
     expect(await fake(() => jsonRes(list)).api.list("r1")).toEqual({ ok: true, value: list });
     expect(await fake(() => jsonRes({ roomId: "r1" })).api.list("r1")).toEqual({

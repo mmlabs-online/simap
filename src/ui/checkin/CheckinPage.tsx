@@ -39,6 +39,7 @@ import { createSeatsApi } from "../seats/seats-api";
 import { useRoomLayout } from "../seats/useRoomLayout";
 import { useRoomSeats } from "../seats/useRoomSeats";
 import { useSession } from "../session";
+import { useShownRoom } from "../shell/ShownRoomProvider";
 import { CheckinButton } from "./CheckinButton";
 import { CheckinWelcome } from "./CheckinWelcome";
 import { CheckinSidePanel, type SidePanelTab } from "./CheckinSidePanel";
@@ -143,6 +144,16 @@ function CheckinPageInner() {
   const [tab, setTab] = useState<SidePanelTab>("chat");
   const tier = useSession()?.tier ?? null;
   const chatPanel = useChatPanel(apiFetch, roomId, tab === "chat", tier, events.live);
+  // Tab title (PRE-08): tell the shell which room is shown and its unread count (null until the chat is ready).
+  const { publish, setCheckinMounted } = useShownRoom();
+  const publishedUnread = chatPanel.view.status === "ready" ? (chatPanel.unread ?? 0) : null;
+  useEffect(() => {
+    publish(roomId, publishedUnread);
+  }, [publish, roomId, publishedUnread]);
+  useEffect(() => {
+    setCheckinMounted(true);
+    return () => setCheckinMounted(false);
+  }, [setCheckinMounted]);
   useEffect(() => {
     refetch.current = {
       presence: () => void poll.refreshNow(),

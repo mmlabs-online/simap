@@ -11,6 +11,9 @@ import { HandoffBadgeProvider, useHandoffBadge } from "./devices/useHandoffBadge
 import { RequestBadgeProvider, useRequestBadge } from "./requests/useRequestBadge";
 import { ReportProvider, useReport } from "./report/ReportProvider";
 import { useSession, useShellActions } from "./session";
+import { FirstRoomResolver } from "./shell/FirstRoomResolver";
+import { ShownRoomProvider, useShownRoom } from "./shell/ShownRoomProvider";
+import { useTabTitle } from "./shell/useTabTitle";
 
 function ShellWithBadge({ children }: { children: ReactNode }) {
   const session = useSession();
@@ -20,24 +23,29 @@ function ShellWithBadge({ children }: { children: ReactNode }) {
   const handoffs = useHandoffBadge(pathname);
   const photo = useOwnPhoto();
   const { openReport } = useReport();
+  const { roomId } = useShownRoom();
+  useTabTitle();
   return (
-    <AppShellView
-      session={session}
-      pathname={pathname}
-      actions={actions}
-      badges={{
-        devices: badgeTotal(handoffs),
-        portal: portalBadgeTotal(handoffs, count),
-      }}
-      badgeLabels={{
-        devices: shellCopy.badge.devicesBreakdown(handoffs),
-        portal: shellCopy.badge.portalBreakdown(handoffs, count),
-      }}
-      photoUrl={photo?.url ?? null}
-      onReport={() => openReport()}
-    >
-      {children}
-    </AppShellView>
+    <>
+      {roomId === null && <FirstRoomResolver />}
+      <AppShellView
+        session={session}
+        pathname={pathname}
+        actions={actions}
+        badges={{
+          devices: badgeTotal(handoffs),
+          portal: portalBadgeTotal(handoffs, count),
+        }}
+        badgeLabels={{
+          devices: shellCopy.badge.devicesBreakdown(handoffs),
+          portal: shellCopy.badge.portalBreakdown(handoffs, count),
+        }}
+        photoUrl={photo?.url ?? null}
+        onReport={() => openReport()}
+      >
+        {children}
+      </AppShellView>
+    </>
   );
 }
 
@@ -48,7 +56,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       <RequestBadgeProvider>
         <HandoffBadgeProvider>
           <ReportProvider>
-            <ShellWithBadge>{children}</ShellWithBadge>
+            <ShownRoomProvider>
+              <ShellWithBadge>{children}</ShellWithBadge>
+            </ShownRoomProvider>
           </ReportProvider>
         </HandoffBadgeProvider>
       </RequestBadgeProvider>
