@@ -197,7 +197,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-098 | Dashboard seat-usage history and trends | BACKLOG | P3 | L | architecture, db, api, ui, ux | — | plan-approval | 0 | 2026-12-02 |
 | SIM-099 | Playwright end-to-end smoke suite in CI | BACKLOG | P3 | M | architecture | — | none | 0 | 2026-12-02 |
 | SIM-100 | Emoji picker in the room chat composer | BACKLOG | P3 | S | ui, ux | — | none | 0 | 2026-12-02 |
-| SIM-101 | Mention members in room chat with @name | PLANNING | P3 | M | ui, ux, api, db | — | plan-approval | 0 | 2026-12-02 |
+| SIM-101 | Mention members in room chat with @name | BLOCKED | P3 | M | ui, ux, api, db | — | plan-approval | 0 | 2026-12-02 |
 | SIM-102.1 | Web Push for chat mentions: subscriptions, VAPID config and sending | BACKLOG | P3 | M | db, api, security | SIM-101 | plan-approval | 0 | 2026-12-02 |
 | SIM-102.2 | Web Push for chat mentions: service worker, opt-in and click to open the room | BACKLOG | P3 | M | ui, ux, security | SIM-102.1 | plan-approval | 0 | 2026-12-02 |
 | SIM-103 | Show the unread chat count in the browser tab title | BACKLOG | P3 | S | ui, ux | — | none | 0 | 2026-12-02 |
