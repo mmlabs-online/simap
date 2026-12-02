@@ -15,6 +15,7 @@ import {
   retryLeftS,
   type ComposerMode,
 } from "@/lib/chat/composer";
+import { closesOnFocusOut } from "@/lib/chat/emoji-keys";
 import { insertAtCaret } from "@/lib/chat/emoji-insert";
 import { pushRecent, readRecent, writeRecent } from "@/lib/chat/emoji-recent";
 import { mentionKeyAction } from "@/lib/chat/mention-picker";
@@ -227,7 +228,29 @@ export function ChatComposer({
       <label className="sr-only" htmlFor={`${noteId}-field`}>
         {chatCopy.composerLabel}
       </label>
-      <div className="relative" ref={box}>
+      <div
+        className="relative"
+        ref={box}
+        onKeyDown={(e) => {
+          // Esc while focus is on the emoji button (the panel handles its own Esc and stops it).
+          if (!emojiOpen || e.key !== "Escape") return;
+          e.preventDefault();
+          e.stopPropagation();
+          setEmojiOpen(false);
+          field.current?.focus();
+        }}
+        onBlur={(e) => {
+          const next = e.relatedTarget;
+          if (
+            emojiOpen &&
+            closesOnFocusOut(
+              next instanceof Node,
+              next instanceof Node && !!box.current?.contains(next),
+            )
+          )
+            setEmojiOpen(false);
+        }}
+      >
         {mode === "compose" && emojiOpen && (
           <EmojiPicker
             id={emojiId}

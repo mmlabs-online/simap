@@ -18,6 +18,9 @@ describe("EmojiPicker", () => {
     expect(html).toContain('aria-label="grinning face"');
     expect(html).toContain("min-h-11");
   });
+  it("the dialog is a programmatic focus target", () => {
+    expect(render()).toMatch(/<div id="e" tabindex="-1" role="dialog"/);
+  });
   it("shows the Recent group first only when recent is non-empty", () => {
     expect(render()).not.toContain(`>${chatCopy.emojiRecent}</button>`);
     const html = render(["👍"]);

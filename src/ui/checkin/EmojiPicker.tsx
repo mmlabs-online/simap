@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { EMOJI_GROUPS, emojiByChar, searchEmoji, type Emoji } from "@/lib/chat/emoji-data";
+import { pickerKeyAction } from "@/lib/chat/emoji-keys";
 import { chatCopy } from "../copy/chat";
 
 const RECENT = "recent";
@@ -34,20 +35,30 @@ export function EmojiPicker({
       ? recentEmoji
       : (EMOJI_GROUPS.find((g) => g.key === active)?.emoji ?? []);
 
+  // Focus the panel (not the search field: that would raise the touch keyboard) so Tab continues inside it.
+  const panel = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    panel.current?.focus();
+  }, []);
+
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "Escape") return;
+    const action = pickerKeyAction(e.key, e.target instanceof HTMLInputElement, shown.length > 0);
+    if (action === "none") return;
     e.preventDefault();
     e.stopPropagation();
-    onClose();
+    if (action === "close") onClose();
+    else if (action === "pickFirst") onPick(shown[0]!.char);
   };
 
   return (
     <div
       id={id}
+      ref={panel}
+      tabIndex={-1}
       role="dialog"
       aria-label={chatCopy.emojiPickerLabel}
       onKeyDown={onKeyDown}
-      className="absolute inset-x-0 bottom-full z-10 mb-1 flex max-h-64 flex-col gap-2 overflow-y-auto rounded-lg border border-border bg-surface p-2 shadow-card"
+      className="absolute inset-x-0 outline-none bottom-full z-10 mb-1 flex max-h-64 flex-col gap-2 overflow-y-auto rounded-lg border border-border bg-surface p-2 shadow-card"
     >
       <input
         type="search"

@@ -34,3 +34,23 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No.
 - Diff size: ~+700 lines incl. tests and data.
+
+## Attempt 2 (REWORK) — 2026-12-02
+
+### Files touched
+- `src/lib/chat/emoji-keys.ts` (new): pure `pickerKeyAction` (Esc closes; Enter in the search field picks the first result or is swallowed) and `closesOnFocusOut`. Required by blockers 1 and 2.
+- `src/lib/chat/emoji-keys.test.ts` (new): tests for both helpers.
+- `src/ui/checkin/EmojiPicker.tsx`: dialog gets `tabIndex={-1}` and is focused on mount (search field not focused, so no touch keyboard); key handling via `pickerKeyAction` (Enter in search no longer submits the form).
+- `src/ui/checkin/ChatComposer.tsx`: wrapper `box` handles Esc while focus is on the emoji button (closes, refocuses field) and closes the picker on focus leaving the box (`onBlur` + `closesOnFocusOut`). Textarea `onKeyDown` untouched.
+- `src/ui/checkin/EmojiPicker.test.tsx`: static-markup test that the dialog has `tabindex="-1"`.
+
+### Checks
+- format:check, typecheck, check:layers ("1227 files, no violations"), build: exit 0
+- test: exit 0 (summary line below in the run output)
+- Not run: browser checks (no DOM); keyboard flow left for Ming's verification.
+
+### Out-of-plan files
+None. Follow-ups: none new.
+
+### Scope self-check
+Only the two review blockers were addressed.
