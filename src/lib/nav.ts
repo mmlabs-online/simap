@@ -29,12 +29,13 @@ export const CHECKIN_PATH = "/checkin";
 export const DASHBOARD_PATH = "/dashboard";
 
 const NAV_ITEMS: readonly NavItem[] = [
-  { id: "dashboard", href: "/", icon: "space_dashboard", minTier: "user", placement: "rail" },
+  // Dashboard and Members are hidden from a User's nav (D97); the pages and API stay open to them.
+  { id: "dashboard", href: "/", icon: "space_dashboard", minTier: "manager", placement: "rail" },
   { id: "checkin", href: CHECKIN_PATH, icon: "meeting_room", minTier: "user", placement: "rail" },
   { id: "search", href: "/search", icon: "search", minTier: "user", placement: "rail" },
   { id: "rooms", href: "/rooms", icon: "grid_view", minTier: "user", placement: "rail" },
   { id: "devices", href: "/devices", icon: "lan", minTier: "manager", placement: "rail" },
-  { id: "members", href: "/members", icon: "group", minTier: "user", placement: "rail" },
+  { id: "members", href: "/members", icon: "group", minTier: "manager", placement: "rail" },
   { id: "portal", href: "/portal", icon: "person", minTier: "user", placement: "rail" },
   {
     id: "approvals",
