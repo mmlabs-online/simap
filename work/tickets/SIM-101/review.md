@@ -80,3 +80,55 @@ orchestrator copies any 🔴 finding from it here.
 
 ### Follow-ups (out of scope)
 - Index `(org_id, member_id)` on `chat_message_mention` when SIM-102.1 needs per-member reads (as in the plan).
+
+## Attempt 2 — 2026-12-02
+Verdict: PASS
+
+Slice reviewed: SIM-101.1 (AC2–AC4), per the approved plan (M-124). AC1 is SIM-101.2.
+Reviewed head: 75513a81 (branch `claude/bold-hawking-amahul`); origin/main b6155df0 is now the merge base (branch
+contains main, 0 commits behind).
+
+### Issue 1 (attempt 1) — resolved
+- origin/main merged (e9773608, no conflicts). `git diff origin/main HEAD -- src db scripts` is identical to the
+  attempt-1 code diff (20e27e5d..2264f593) except the added `expect(p).toMatchObject({ ok: true })` in
+  `chat.db.test.ts` › "a rename after posting…" (attempt-1 nit, also addressed).
+- impl-log Attempt 1 test:db line corrected, "2 pre-existing failures" follow-up dropped; Attempt 2 Checks match the
+  reviewer's run below.
+
+### Checks (run by reviewer, on 75513a81)
+- `pnpm format:check` — exit 0, "All matched files use the correct format".
+- `pnpm typecheck` — exit 0. `pnpm check:layers` — exit 0, "1199 files, no violations".
+- `pnpm test` — exit 0, 466 files passed | 1 skipped; 4624 passed | 7 skipped.
+- `pnpm build` — exit 0.
+- `pnpm test:db` (local Postgres) — exit 0, 27 files, 451 passed (451).
+- `pnpm migrate` — up to date. `pnpm schema:check` — "schema check ok"; 16b: 3 pass (cross-org member 23503, bad
+  range 23514, message delete cascades). `pnpm migrate:smoke` — "migrate smoke ok".
+
+### Acceptance criteria
+- [x] AC1 — not in this slice (SIM-101.2, approved split).
+- [x] AC2 — evidence unchanged from attempt 1 (validate/chat.test.ts, route.test.ts, chat.db.test.ts › "chat (db):
+  mentions"; server check `src/server/chat/chat.ts:122-131`); all pass in this run.
+- [x] AC3 — evidence unchanged from attempt 1 (chat.db.test.ts rename test now also asserts the post succeeded;
+  mentions.test.ts; RoomChat.test.tsx › "mentions"); all pass.
+- [x] AC4 — evidence unchanged from attempt 1 (chat.db.test.ts unsend test, merge.test.ts, RoomChat.test.tsx);
+  all pass.
+- [x] Plan row 5 (R2/R6 storage, cascade) — schema:check 16b (3 pass); chat.db.test.ts cleanup/deleteRoom test pass.
+- [x] All checks green.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found. Attempt 1 findings for R1/R2/R4/R6/R7 stand; attempt 2 adds only the merge and one test
+assertion (no new out-of-plan files).
+
+### Blockers from review agents
+None. `security-review.md` (attempt 1, re-confirmed for attempt 2): no 🔴, no 🟡.
+
+### Nits (do not block)
+- Plan Approach step 10 (local `pnpm dev`, light/dark visual check of mention tokens and the `border-info` bubble)
+  still not run; carry it in the PR body as a check for Ming, or do it in SIM-101.2.
+- `ticket.md` table shows `Attempts | 1`; this is attempt 2.
+
+### Follow-ups (out of scope)
+- Index `(org_id, member_id)` on `chat_message_mention` when SIM-101.2/SIM-102.1 needs per-member reads (as in the plan).
