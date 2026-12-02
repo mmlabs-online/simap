@@ -753,16 +753,19 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   (incoming transfers, overdue devices, unseen request decisions): OQ-59, POR-01.
 - [ ] A User's home is the check-in room view instead of the Dashboard (PRE-01; D76 amends the OQ-54 answer);
   Manager and Admin keep the Dashboard as home and get an extra nav entry, "Check in", for the same view.
+- [ ] A User's nav has no Dashboard and no Members entry (D97). Hiding is UX only: the pages and their API stay open
+  to Users (DSH-01, MEM-02 unchanged).
 
 **SHL-02 Light/dark theme**
 - [ ] The user switches between light and dark, and the choice is kept on the device.
 
 **SHL-03 Collapsible nav sidebar (D95)**
-- [ ] On desktop (800 px and up) a toggle in the sidebar switches it between expanded and a narrow icons-only rail. The
+- [ ] On desktop (800 px and up) a toggle at the bottom of the sidebar (D97) switches it between expanded and a narrow icons-only rail. The
   rail keeps each entry's icon, count badge and active indicator; the label shows as a tooltip on hover and keyboard
   focus and stays the accessible name. Without a stored choice the rail applies below 1280 px and the expanded sidebar
   from 1280 px; once the member toggles, the choice is kept on the device (browser storage) and wins at every width.
-  The mobile bottom bar is unchanged.
+  The rail shows the short logo (`simap-icon.svg`) in place of the full logo, and its tooltips show above the page
+  content (D97). The mobile bottom bar is unchanged.
 
 **Visual style:** follow seatMGT's look: its UI kit (Card, Button, Chip, Avatar, RoleBadge, FilledInput,
 EntityFormDialog), seat tiles, room cards, fonts and icons. UI copy is English by default (D36).
@@ -1162,6 +1165,7 @@ Still open (defaults stand until Ming answers; reversible):
   *Blocks: the profile photo ticket.*
 - **OQ-58 Members list for Users.** *Answered 2026-11-26: default approved by Ming (SIM-044/044.1/045/046/047 plans).* Do Users still see the Members page? Default: yes (names, employee code, seats),
   without other members' devices (MEM-02, D69); the member picker for transfers (DEV-08) stays either way.
+  *Amended 2026-12-02 by D97: the page stays open to Users, but their nav has no Members entry.*
   *Blocks: the device visibility ticket (MEM-02 API), the My Portal page ticket (nav).*
 - **OQ-59 Device badge in the nav for Users.** *Answered 2026-11-26: default approved by Ming (SIM-044/044.1/045/046/047 plans).* Default: Users have no Devices entry; the badge moves to the My Portal
   entry and counts transfers waiting for their confirmation plus their overdue devices. Manager+ keep the Devices badge
@@ -1223,6 +1227,7 @@ New questions get the next free number (OQ-79).
 
 | Date | Change |
 |---|---|
+| 2026-12-02 | D97: sidebar fixes. The User nav drops the Dashboard and Members entries (nav only; pages and API stay open; amends SHL-01 and the OQ-58 answer). SHL-03: the collapse toggle moves to the bottom of the sidebar, the rail shows the short logo, and rail tooltips show above page content. |
 | 2026-12-01 | D96: new ROO-03, an Admin temporarily disables a room (SIM-087). Disabling releases every seat (DEV-06), returns placed devices to owners' inventory, rejects pending requests ("Room disabled"), ends active check-ins (D82) and deletes the room's chat; the room is hidden from Users (404), shown read-only to Manager+, closed to assign/request/placement/check-in/chat (422 `room_disabled`) and not counted on the Dashboard or in CSV; re-enable brings seats back empty. No reason, no end date. §4 Room entity, ROO-01, DEV-06, PRE-05 and DSH-01 amended. OQ-72 to OQ-78 opened and answered the same day. |
 | 2026-12-01 | D95: collapsible nav sidebar (SIM-086), new SHL-03. Icons-only rail with tooltips; default by viewport width (collapsed below 1280 px), the member's choice kept on the device. |
 | 2026-12-01 | D93: realtime room signals over SSE (SIM-084). PRE-06 and PRE-08 *Polling* (now *Updates*) amended: check-ins, moves, check-outs and chat show within about a second via `GET /api/rooms/[id]/events` (Postgres LISTEN/NOTIFY, no new service); 3-min safety-net poll while the stream is up, D76 (30–60 s) and D92 (3–5 s) cadences as fallback while it is down. PRE intro, "next refresh" and "poll or stream signal" wording follow. |
