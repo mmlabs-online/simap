@@ -75,7 +75,8 @@ const base =
     if (sql.startsWith("select id, status, group_id from members"))
       return [{ id: Y, status: "active", group_id: null }];
     if (sql.startsWith("select id from members")) return [{ id: X }];
-    if (sql.startsWith("select id, code from rooms")) return [{ id: ROOM, code: "C302" }];
+    if (sql.startsWith("select id, code, disabled_at is not null as disabled from rooms"))
+      return [{ id: ROOM, code: "C302", disabled: false }];
     if (sql.startsWith("select id, code, occupant_id")) return [seatLock(seat)];
     if (sql.startsWith("update rooms set seat_counter")) return [{ seat_counter: 4, code: "C302" }];
     if (sql.startsWith("insert into seats"))
@@ -119,7 +120,7 @@ describe("lock order", () => {
     const s = t.sqls();
     const order = [
       lockIdx(s, "select id, status, group_id from members"),
-      lockIdx(s, "select id, code from rooms"),
+      lockIdx(s, "select id, code, disabled_at is not null as disabled from rooms"),
       lockIdx(s, "select id, code, occupant_id"),
       lockIdx(s, "update devices"),
       lockIdx(s, "update seats"),
@@ -141,14 +142,22 @@ describe("lock order", () => {
     );
     const a = fakeDb(base());
     await addSeats(a.db, scope, ACTOR, ROOM, 1);
-    expect(a.sqls().find((s) => s.startsWith("select id, code from rooms"))).toMatch(/for update$/);
+    expect(
+      a
+        .sqls()
+        .find((s) =>
+          s.startsWith("select id, code, disabled_at is not null as disabled from rooms"),
+        ),
+    ).toMatch(/for update$/);
     const d = fakeDb(base());
     await deleteSeat(d.db, scope, ACTOR, SEAT);
     const s = d.sqls();
-    expect(s[lockIdx(s, "select id, code from rooms")]).toMatch(/for update$/);
-    expect(lockIdx(s, "select id, code from rooms")).toBeLessThan(
-      lockIdx(s, "select id, code, occupant_id"),
-    );
+    expect(
+      s[lockIdx(s, "select id, code, disabled_at is not null as disabled from rooms")],
+    ).toMatch(/for update$/);
+    expect(
+      lockIdx(s, "select id, code, disabled_at is not null as disabled from rooms"),
+    ).toBeLessThan(lockIdx(s, "select id, code, occupant_id"));
   });
 });
 
@@ -194,7 +203,13 @@ describe("transaction behaviour", () => {
       expectedOccupantId: null,
     });
     expect(r).toEqual({ ok: false, status: 422, code: "member_not_assignable" });
-    expect(t.sqls().some((s) => s.startsWith("select id, code from rooms"))).toBe(false);
+    expect(
+      t
+        .sqls()
+        .some((s) =>
+          s.startsWith("select id, code, disabled_at is not null as disabled from rooms"),
+        ),
+    ).toBe(false);
   });
 
   it("an error after the seat update issues ROLLBACK, no COMMIT", async () => {
@@ -317,5 +332,46 @@ describe("occupant photo fields (SIM-046.2)", () => {
     });
     expect(r.ok && r.value.items[1]?.occupant).toBeNull();
     expect(JSON.stringify(r).toLowerCase()).not.toContain("drive");
+  });
+});
+
+describe("disabled room (ROO-03)", () => {
+  const disabledRoom: Script = (sql, v) =>
+    sql.startsWith("select id, code, disabled_at is not null as disabled from rooms")
+      ? [{ id: ROOM, code: "C302", disabled: true }]
+      : base({ occupant_id: X })(sql, v);
+
+  it("assigning a member is refused with 422 room_disabled after the room lock, nothing written", async () => {
+    const t = fakeDb(disabledRoom);
+    const r = await setOccupant(t.db, scope, ACTOR, SEAT, { memberId: Y, expectedOccupantId: X });
+    expect(r).toEqual({ ok: false, status: 422, code: "room_disabled" });
+    const s = t.sqls();
+    expect(s.some((q) => q.startsWith("update ") || q.startsWith("insert into"))).toBe(false);
+    expect(s).toContain("rollback");
+  });
+
+  it("removing the occupant is not refused", async () => {
+    const t = fakeDb(disabledRoom);
+    const r = await setOccupant(t.db, scope, ACTOR, SEAT, {
+      memberId: null,
+      expectedOccupantId: X,
+    });
+    expect(r.ok).toBe(true);
+  });
+
+  it("the DB backstop error maps to 422 room_disabled", async () => {
+    const t = fakeDb((sql, v) =>
+      sql.startsWith("update seats set occupant_id")
+        ? Object.assign(new Error("x"), {
+            code: "23514",
+            constraint: "seats_occupant_room_enabled",
+          })
+        : base()(sql, v),
+    );
+    const r = await setOccupant(t.db, scope, ACTOR, SEAT, {
+      memberId: Y,
+      expectedOccupantId: null,
+    });
+    expect(r).toEqual({ ok: false, status: 422, code: "room_disabled" });
   });
 });

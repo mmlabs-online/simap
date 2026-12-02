@@ -16,6 +16,7 @@ const base: DashboardDto = {
       floor: "3",
       seatCount: 8,
       occupiedCount: 2,
+      disabled: false,
     },
     {
       id: "2",
@@ -25,6 +26,7 @@ const base: DashboardDto = {
       floor: null,
       seatCount: 0,
       occupiedCount: 0,
+      disabled: false,
     },
   ],
   roomsTruncated: false,

@@ -13,7 +13,7 @@ export const GET = withAuth(
   async (_req, ctx) => {
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
-    const rooms = await listRooms(pool, ctx.scope);
+    const rooms = await listRooms(pool, ctx.scope, ctx.tier);
     return Response.json({ rooms }, { headers: NO_STORE });
   },
   { tier: "user" },

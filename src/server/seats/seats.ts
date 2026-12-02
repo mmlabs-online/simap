@@ -17,7 +17,8 @@ import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { endPresenceForSeat } from "@/server/presence/end";
 import { allocateSeatSeq } from "@/server/rooms/rooms";
-import { seatConflict } from "./pg-error";
+import { visibleRoomSql } from "@/server/rooms/visibility";
+import { roomDisabled, seatConflict } from "./pg-error";
 
 type Query = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
 export type Db = TxPool & Query;
@@ -27,6 +28,7 @@ export type Refusal = {
   status: 404 | 409 | 422;
   code:
     | "not_found"
+    | "room_disabled"
     | "seat_not_empty"
     | "seat_cannot_seat"
     | "occupant_changed"
@@ -54,6 +56,8 @@ export async function inTx<T>(pool: Db, fn: (c: TxClient) => Promise<T>): Promis
   } catch (err) {
     if (err instanceof Abort) return err.refusal;
     if (seatConflict(err)) return { ok: false, status: 409, code: "seat_not_empty" };
+    // The DB backstop (an old pod, or a path without the guard): never a 500 (ROO-03).
+    if (roomDisabled(err)) return { ok: false, status: 422, code: "room_disabled" };
     throw err;
   }
 }
@@ -189,7 +193,7 @@ export async function getSeat(
     scope,
     sub,
     deviceVisibility(tier),
-    "s.id = $3",
+    `s.id = $3 and ${visibleRoomSql("r", tier)}`,
     [id],
     SEAT_LIMITS.detailDevices,
     1,
@@ -207,7 +211,7 @@ export async function listRoomSeats(
   const { rows } = await orgQuery<{ id: string; code: string; name: string }>(
     db,
     scope,
-    "select id, code, name from rooms where org_id = $1 and id = $2",
+    `select id, code, name from rooms where org_id = $1 and id = $2 and ${visibleRoomSql("rooms", tier)}`,
     [roomId],
   );
   if (!rows[0]) return notFound;
@@ -238,11 +242,11 @@ async function lockRoom(
   scope: OrgScope,
   id: string,
   mode: "update" | "share",
-): Promise<{ id: string; code: string }> {
-  const { rows } = await orgQuery<{ id: string; code: string }>(
+): Promise<{ id: string; code: string; disabled: boolean }> {
+  const { rows } = await orgQuery<{ id: string; code: string; disabled: boolean }>(
     c,
     scope,
-    `select id, code from rooms where org_id = $1 and id = $2 for ${mode}`,
+    `select id, code, disabled_at is not null as disabled from rooms where org_id = $1 and id = $2 for ${mode}`,
     [id],
   );
   if (!rows[0]) throw new Abort(notFound);
@@ -282,7 +286,7 @@ export async function lockSeatIn(
   roomId: string,
   seatId: string,
   roomMode: "update" | "share",
-): Promise<SeatLock & { roomCode: string }> {
+): Promise<SeatLock & { roomCode: string; roomDisabled: boolean }> {
   const room = await lockRoom(c, scope, roomId, roomMode);
   const { rows } = await orgQuery<SeatLock>(
     c,
@@ -292,7 +296,7 @@ export async function lockSeatIn(
     [seatId],
   );
   if (!rows[0]) throw new Abort(notFound);
-  return { ...rows[0], roomCode: room.code };
+  return { ...rows[0], roomCode: room.code, roomDisabled: room.disabled };
 }
 
 /** DEV-06: the primary device on the seat becomes secondary; returns how many were demoted. */
@@ -472,6 +476,8 @@ export function setOccupant(
       expected: v.expectedOccupantId,
       cannotSeat: seat.cannot_seat,
     });
+    // ROO-03: nobody can be seated in a disabled room; releasing a seat still works.
+    if (v.memberId !== null && seat.roomDisabled) throw refuse(422, "room_disabled");
     if (decision === "refuse_changed") throw refuse(409, "occupant_changed");
     if (decision === "refuse_cannot_seat") throw refuse(409, "seat_cannot_seat");
     if (decision === "noop") return loadSeat(c, scope, actorSub, "org", seatId);

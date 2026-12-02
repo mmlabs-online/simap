@@ -19,7 +19,7 @@ export const GET = withAuth<{ id: string }>(
     if (!isCanonicalUuid(id)) return apiError(404, "not_found");
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
-    if (!(await roomInOrg(pool, ctx.scope, id))) return apiError(404, "not_found");
+    if (!(await roomInOrg(pool, ctx.scope, ctx.tier, id))) return apiError(404, "not_found");
     const rt = getRealtime();
     if (!rt || !(await rt.listener.ensureUp(3000))) return apiError(503, "unavailable");
     const stream = openRoomStream({

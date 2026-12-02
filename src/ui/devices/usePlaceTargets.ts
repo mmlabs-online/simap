@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SeatDto } from "@/lib/seats/types";
+import { offeredRooms } from "@/lib/rooms/visibility";
 import type { RoomsApi } from "../rooms/rooms-api";
 import { useRooms } from "../rooms/useRooms";
 import type { SeatsApi } from "../seats/seats-api";
@@ -21,7 +22,10 @@ export function usePlaceTargets(
   seatsApi: SeatsApi,
   initialRoomId: string | null,
 ) {
-  const rooms = useRooms(roomsApi);
+  const allRooms = useRooms(roomsApi);
+  // A disabled room takes no device (ROO-03), so it is not offered. The array keeps its identity between renders.
+  const offered = useMemo(() => offeredRooms(allRooms.rooms), [allRooms.rooms]);
+  const rooms = { ...allRooms, rooms: offered };
   const [roomId, setRoomId] = useState<string | null>(initialRoomId);
   const [seats, setSeats] = useState<PlaceSeats>(IDLE);
   const counter = useRef(0);

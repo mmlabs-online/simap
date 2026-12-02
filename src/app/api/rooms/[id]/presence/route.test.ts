@@ -82,7 +82,8 @@ describe("/api/rooms/[id]/presence", () => {
     expect(await r.json()).toEqual(body);
     const a = listRoomPresence.mock.calls[0]!;
     expect(a[1]).toEqual(expect.objectContaining({ orgId: "o1" }));
-    expect(a[2]).toBe(ID);
+    expect(a[2]).toBe("user");
+    expect(a[3]).toBe(ID);
   });
 
   it("404 passes through; 503 without a pool", async () => {

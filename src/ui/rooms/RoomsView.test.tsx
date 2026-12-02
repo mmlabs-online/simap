@@ -17,6 +17,7 @@ const rooms: RoomDto[] = [
     floor: "3",
     seatCount: 4,
     occupiedCount: 1,
+    disabled: false,
   },
   {
     id: "2",
@@ -26,6 +27,7 @@ const rooms: RoomDto[] = [
     floor: null,
     seatCount: 0,
     occupiedCount: 0,
+    disabled: false,
   },
 ];
 const render = (p: Partial<RoomsViewProps> = {}) =>
@@ -39,6 +41,8 @@ const render = (p: Partial<RoomsViewProps> = {}) =>
       onNew={noop}
       onEdit={noop}
       onDelete={noop}
+      onDisable={noop}
+      onEnable={noop}
       {...p}
     />,
   );
@@ -105,5 +109,29 @@ describe("RoomsView", () => {
     const buttons = html.match(/<button[^>]*aria-label="(?:Edit|Delete)[^>]*>/g) ?? [];
     expect(buttons.length).toBeGreaterThan(0);
     for (const b of buttons) expect(b).toContain("min-h-control");
+  });
+});
+
+describe("RoomsView: disabled rooms (ROO-03)", () => {
+  const off: RoomDto[] = [{ ...rooms[0]!, disabled: true }, rooms[1]!];
+  it("Admin: Disable on an enabled room, Enable on a disabled one", () => {
+    const html = render({ canManage: true, rooms: off });
+    expect(html).toContain(roomsCopy.enableLabel("C302"));
+    expect(html).toContain(roomsCopy.disableLabel("C400"));
+    expect(html).not.toContain(roomsCopy.disableLabel("C302"));
+    expect(html).not.toContain(roomsCopy.enableLabel("C400"));
+  });
+  it("Manager: the Disabled mark has text and an icon, and no actions", () => {
+    const html = render({ canManage: false, rooms: off });
+    expect(html).toContain(roomsCopy.disabledMark);
+    expect(html).toContain(">block<");
+    expect(html).not.toContain(roomsCopy.enable);
+    expect(html).not.toContain(roomsCopy.disable);
+  });
+  it("an enabled room has no mark", () => {
+    expect(render({ rooms })).not.toContain(roomsCopy.disabledMark);
+  });
+  it("shows the enable error", () => {
+    expect(render({ actionError: roomsCopy.enableError })).toContain(roomsCopy.enableError);
   });
 });

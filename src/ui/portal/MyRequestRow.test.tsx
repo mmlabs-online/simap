@@ -14,6 +14,7 @@ const req = (over: Partial<MyRequestDto> = {}): MyRequestDto => ({
   createdAt: "2026-03-05T17:30:00.000000Z",
   decidedAt: null,
   decidedBy: null,
+  reason: null,
   isNew: false,
   ...over,
 });
@@ -91,5 +92,10 @@ describe("MyRequestRow", () => {
     expect(cancel).toContain("min-h-control");
     expect(cancel).not.toContain("min-h-11");
     expect(pending).not.toContain("-container");
+  });
+  it("a request the system rejected because the room was disabled shows the reason", () => {
+    const html = render({ ...decided("rejected", null), reason: "room_disabled" });
+    expect(html).toContain(requestsCopy.reasons.room_disabled);
+    expect(render(decided("rejected", "Mia"))).not.toContain(requestsCopy.reasons.room_disabled);
   });
 });

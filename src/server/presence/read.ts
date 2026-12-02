@@ -1,7 +1,9 @@
 import "server-only";
 import type { RoomPresenceResponse } from "@/lib/presence/types";
 import { workDateUtc7 } from "@/lib/presence/work-date";
+import type { Tier } from "@/lib/auth/tier";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { findVisibleRoom } from "@/server/rooms/visibility";
 import { activeWhere, CHECKED_IN_AT, PRESENCE_FROM } from "./sql";
 
 type Db = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
@@ -14,16 +16,12 @@ export type RoomPresenceResult =
 export async function listRoomPresence(
   db: Db,
   scope: OrgScope,
+  tier: Tier,
   roomId: string,
   now: Date = new Date(),
 ): Promise<RoomPresenceResult> {
-  const { rows: room } = await orgQuery(
-    db,
-    scope,
-    "select id from rooms where org_id = $1 and id = $2",
-    [roomId],
-  );
-  if (!room[0]) return { ok: false, status: 404, code: "not_found" };
+  if (!(await findVisibleRoom(db, scope, tier, roomId)))
+    return { ok: false, status: 404, code: "not_found" };
   const today = workDateUtc7(now);
   const { rows } = await orgQuery(
     db,

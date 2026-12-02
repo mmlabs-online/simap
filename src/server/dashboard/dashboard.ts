@@ -9,6 +9,7 @@ import {
 import { withTx } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { listRooms, type Db } from "@/server/rooms/rooms";
+import { COUNTED_ROOM_SQL } from "@/server/rooms/visibility";
 
 type TotalsRow = {
   rooms: number;
@@ -27,9 +28,11 @@ type HolderRow = {
 };
 
 const TOTALS_SQL = `select
-    (select count(*)::int from rooms where org_id = $1) as rooms,
-    (select count(*)::int from seats where org_id = $1) as seats,
-    (select count(*)::int from seats where org_id = $1 and occupant_id is not null) as occupied,
+    (select count(*)::int from rooms r where r.org_id = $1 and ${COUNTED_ROOM_SQL("r")}) as rooms,
+    (select count(*)::int from seats s join rooms r on r.org_id = s.org_id and r.id = s.room_id
+      where s.org_id = $1 and ${COUNTED_ROOM_SQL("r")}) as seats,
+    (select count(*)::int from seats s join rooms r on r.org_id = s.org_id and r.id = s.room_id
+      where s.org_id = $1 and s.occupant_id is not null and ${COUNTED_ROOM_SQL("r")}) as occupied,
     (select count(*)::int from devices where org_id = $1 and seat_id is not null) as devices_placed,
     (select count(*)::int from devices where org_id = $1 and seat_id is null) as devices_inventory`;
 
@@ -74,7 +77,7 @@ export function getDashboard(
       devicesPlaced: t.devices_placed,
       devicesInventory: t.devices_inventory,
     };
-    const rooms = await listRooms(c, scope);
+    const rooms = await listRooms(c, scope, "counted");
     let deactivatedHolders: DashboardDto["deactivatedHolders"] = null;
     if (opts.includeHolders) {
       const { rows } = await orgQuery<HolderRow>(c, scope, HOLDERS_SQL);

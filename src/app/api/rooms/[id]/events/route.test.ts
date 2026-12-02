@@ -119,6 +119,8 @@ describe("/api/rooms/[id]/events", () => {
     expect(subscribe.mock.calls[0]![0]).toBe("o1");
     expect(subscribe.mock.calls[0]![1]).toBe(ID);
     expect(roomInOrg.mock.calls[0]![1]).toEqual(expect.objectContaining({ orgId: "o1" }));
+    // the caller's tier goes to the lookup, so a User never gets a disabled room (ROO-03)
+    expect(roomInOrg.mock.calls[0]![2]).toBe("user");
   });
 
   it("a token that expires closes the stream right after ready", async () => {

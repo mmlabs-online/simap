@@ -27,7 +27,8 @@ export type Refusal = {
     | "no_seat_in_room"
     | "seat_not_yours"
     | "no_linked_member"
-    | "member_not_assignable";
+    | "member_not_assignable"
+    | "room_disabled";
   /** Code of the room the member is checked in to (409 `already_checked_in`). */
   room?: string;
 };
@@ -178,13 +179,15 @@ export function checkIn(
   return inTx(db, async (c) => {
     const memberId = await lockOwnMember(c, scope, sub, true);
     const active = await loadActive(c, scope, memberId, today);
-    const { rows: room } = await orgQuery<{ id: string; code: string }>(
+    const { rows: room } = await orgQuery<{ id: string; code: string; disabled: boolean }>(
       c,
       scope,
-      "select id, code from rooms where org_id = $1 and id = $2 for share",
+      `select id, code, disabled_at is not null as disabled from rooms
+       where org_id = $1 and id = $2 for share`,
       [roomId],
     );
     if (!room[0]) throw new Abort(refusal(404, "not_found"));
+    if (room[0].disabled) throw new Abort(refusal(422, "room_disabled"));
     const seat = await lowestSeat(c, scope, roomId, memberId);
     const today_ = await todayRow(c, scope, memberId, today);
     const decision = decideCheckIn({
@@ -226,7 +229,8 @@ export type ProviderOutcome =
   | "unknown_member"
   | "ambiguous_member"
   | "inactive_member"
-  | "unknown_room";
+  | "unknown_room"
+  | "skip_room_disabled";
 
 /**
  * PRE-04 / G1: records one provider check-in (source `provider`) for a member of the caller's org. It only inserts:
@@ -262,13 +266,15 @@ export async function applyProviderCheckIn(
     if (!locked[0]) return "unknown_member";
     if (locked[0].status !== "active") return "inactive_member";
     const memberId = locked[0].id;
-    const { rows: room } = await orgQuery<{ id: string; code: string }>(
+    const { rows: room } = await orgQuery<{ id: string; code: string; disabled: boolean }>(
       c,
       scope,
-      "select id, code from rooms where org_id = $1 and code = $2 for share",
+      `select id, code, disabled_at is not null as disabled from rooms
+       where org_id = $1 and code = $2 for share`,
       [item.roomCode],
     );
     if (!room[0]) return "unknown_room";
+    if (room[0].disabled) return "skip_room_disabled";
     const active = await loadActive(c, scope, memberId, today);
     const seat = await lowestSeat(c, scope, room[0].id, memberId);
     const today_ = await todayRow(c, scope, memberId, today);
@@ -367,9 +373,13 @@ export function moveSeat(
     const memberId = await lockOwnMember(c, scope, sub, false);
     const active = await loadActive(c, scope, memberId, today);
     if (!active) throw new Abort(refusal(409, "not_checked_in"));
-    await orgQuery(c, scope, "select id from rooms where org_id = $1 and id = $2 for share", [
-      active.room_id,
-    ]);
+    const { rows: lockedRoom } = await orgQuery<{ disabled: boolean }>(
+      c,
+      scope,
+      "select disabled_at is not null as disabled from rooms where org_id = $1 and id = $2 for share",
+      [active.room_id],
+    );
+    if (lockedRoom[0]?.disabled) throw new Abort(refusal(422, "room_disabled"));
     const { rows } = await seatsOf(c, [active.seat_id, seatId], true);
     const old = rows.find((r) => r.id === active.seat_id);
     if (!old || old.occupant_id !== memberId) throw new Abort(refusal(409, "not_checked_in"));

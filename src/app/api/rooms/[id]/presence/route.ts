@@ -14,7 +14,7 @@ export const GET = withAuth<{ id: string }>(
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
     await syncProviderCheckIns(pool, ctx.scope);
-    const r = await listRoomPresence(pool, ctx.scope, id);
+    const r = await listRoomPresence(pool, ctx.scope, ctx.tier, id);
     if (!r.ok) return apiError(r.status, r.code);
     return Response.json(r.value, { headers: { "Cache-Control": "no-store" } });
   },

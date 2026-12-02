@@ -90,12 +90,12 @@ describe("GET /api/rooms/[id]/chat", () => {
     expect(await r.json()).toEqual(value);
     const a = listMessages.mock.calls[0]!;
     expect(a[1]).toEqual(expect.objectContaining({ orgId: "o1" }));
-    expect(a.slice(2, 6)).toEqual(["s1", "member", ID, { limit: 10, after: "5" }]);
+    expect(a.slice(2, 7)).toEqual(["s1", "member", "user", ID, { limit: 10, after: "5" }]);
   });
   it("deletedAfter=0 is passed to the service; a bad one -> 400", async () => {
     listMessages.mockResolvedValue({ ok: false, status: 404, code: "not_found" });
     await get(ID, "?deletedAfter=0");
-    expect(listMessages.mock.calls[0]!.slice(5, 6)).toEqual([{ limit: 50, deletedAfter: "0" }]);
+    expect(listMessages.mock.calls[0]!.slice(6, 7)).toEqual([{ limit: 50, deletedAfter: "0" }]);
     expect((await get(ID, "?deletedAfter=-1")).status).toBe(400);
   });
   it("404 passes through; 503 without a pool", async () => {

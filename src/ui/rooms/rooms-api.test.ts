@@ -25,6 +25,7 @@ const room = {
   floor: null,
   seatCount: 0,
   occupiedCount: 0,
+  disabled: false,
 };
 
 describe("rooms-api requests", () => {
@@ -104,5 +105,25 @@ describe("rooms-api errors", () => {
       ok: false,
       code: "unavailable",
     });
+  });
+});
+
+describe("rooms-api disable / enable (ROO-03)", () => {
+  it("disableImpact GETs, disable and enable POST to the room path", async () => {
+    const a = fake(() => jsonRes({ occupiedSeats: 1 }));
+    expect(await a.api.disableImpact("a/b")).toEqual({ ok: true, value: { occupiedSeats: 1 } });
+    await a.api.disable("a/b");
+    await a.api.enable("a/b");
+    expect(a.calls.map(([p, i]) => [p, i?.method])).toEqual([
+      ["/api/rooms/a%2Fb/disable-impact", "GET"],
+      ["/api/rooms/a%2Fb/disable", "POST"],
+      ["/api/rooms/a%2Fb/enable", "POST"],
+    ]);
+  });
+  it("passes the error code through", async () => {
+    const a = fake(() => jsonRes({ error: { code: "not_allowed" } }, 422));
+    expect(await a.api.disable("x")).toEqual({ ok: false, code: "not_allowed" });
+    expect(await a.api.enable("x")).toEqual({ ok: false, code: "not_allowed" });
+    expect(await a.api.disableImpact("x")).toEqual({ ok: false, code: "not_allowed" });
   });
 });

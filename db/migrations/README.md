@@ -94,3 +94,11 @@ The app never migrates.
   room's expired rows. Forward-only; the previous image ignores the tables.
 - Dev seed: `pnpm seed:dev` loads fake data (fixed UUIDs, `@simap.example` emails, invented names) into a local
   database only; it refuses non-local hosts and `NODE_ENV=production`. Never put real data in the seed.
+- Room disable (SIM-087, `20261201150000_room_disable.sql`, ROO-03, D96): `rooms.disabled_at` and `rooms.disabled_by`
+  (actor `sub`), both null or both set (`rooms_disabled_pair_check`). Three immediate constraint triggers back the
+  rule "a disabled room has no occupant and no placed device": `seats_occupant_room_enabled`,
+  `devices_seat_room_enabled` (both raise 23514 on a write into a disabled room) and `rooms_disabled_empty` (raised when
+  a room that still has occupants or placed devices is marked disabled). Releases and unplacements are never refused.
+  Forward-only. Rollback note: the previous image ignores the columns, so it shows disabled rooms to Users again, and a
+  write into a disabled room gets a 500 from the trigger (never a silent occupant). Re-enable every disabled room
+  before rolling the app back.

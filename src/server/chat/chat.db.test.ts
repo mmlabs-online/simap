@@ -155,7 +155,7 @@ describe("chat (db): org scope", () => {
     ).toMatchObject(notFound);
     expect(await msgCount(other.r1)).toBe(0);
     expect(
-      await listMessages(pool, w.scope, w.xSub, "member", other.r1, { limit: 50 }, NOW),
+      await listMessages(pool, w.scope, w.xSub, "member", "user", other.r1, { limit: 50 }, NOW),
     ).toMatchObject(notFound);
   });
 });
@@ -251,7 +251,7 @@ describe("chat (db): list", () => {
       ids.push((await seed(w.orgId, w.r1, w.x, at(-1000 * (130 - i)), `m${i}`)).id);
     await seed(w.orgId, w.r2, w.x, NOW, "other room");
     const list = async (q: { limit: number; after?: string; before?: string }) => {
-      const r = await listMessages(pool, w.scope, w.xSub, "member", w.r1, q, NOW);
+      const r = await listMessages(pool, w.scope, w.xSub, "member", "user", w.r1, q, NOW);
       if (!r.ok) throw new Error("refused");
       return r.value;
     };
@@ -277,7 +277,7 @@ describe("chat (db): list", () => {
     const w = await world();
     await seed(w.orgId, w.r1, w.x, new Date(NOW.getTime() - 7 * DAY), "edge");
     const inside = await seed(w.orgId, w.r1, w.x, new Date(NOW.getTime() - 7 * DAY + 1000), "in");
-    const r = await listMessages(pool, w.scope, w.xSub, "member", w.r1, { limit: 50 }, NOW);
+    const r = await listMessages(pool, w.scope, w.xSub, "member", "user", w.r1, { limit: 50 }, NOW);
     expect(r.ok && r.value.messages.map((m) => m.id)).toEqual([inside.id]);
   });
 
@@ -294,7 +294,7 @@ describe("chat (db): list", () => {
          pixel_look = '{"skin":1,"hair":2,"style":3,"shirt":4}' where id = $1`,
       [w.x],
     );
-    const r = await listMessages(pool, w.scope, w.ySub, "member", w.r1, { limit: 50 }, NOW);
+    const r = await listMessages(pool, w.scope, w.ySub, "member", "user", w.r1, { limit: 50 }, NOW);
     expect(r.ok && r.value.messages).toEqual([
       {
         id: m.id,
@@ -313,7 +313,7 @@ describe("chat (db): list", () => {
   it("canPost is true only for an active check-in in this room", async () => {
     const w = await world();
     const can = async (sub: string, room: string, access: "member" | "super_admin" = "member") => {
-      const r = await listMessages(pool, w.scope, sub, access, room, { limit: 50 }, NOW);
+      const r = await listMessages(pool, w.scope, sub, access, "user", room, { limit: 50 }, NOW);
       return r.ok && r.value.canPost;
     };
     expect(await can(w.xSub, w.r1)).toBe(true);
@@ -383,7 +383,7 @@ const list = async (
   room = w.r1,
   access: "member" | "super_admin" = "member",
 ) => {
-  const r = await listMessages(pool, w.scope, sub, access, room, { limit: 50, ...q }, NOW);
+  const r = await listMessages(pool, w.scope, sub, access, "user", room, { limit: 50, ...q }, NOW);
   if (!r.ok) throw new Error("refused");
   return r.value;
 };
@@ -548,7 +548,7 @@ describe("chat (db): read and unread", () => {
     sub: string,
     id: string,
     o: { room?: string; access?: "member" | "super_admin" } = {},
-  ) => markRead(pool, w.scope, sub, o.access ?? "member", o.room ?? w.r1, id, NOW);
+  ) => markRead(pool, w.scope, sub, o.access ?? "member", "user", o.room ?? w.r1, id, NOW);
   const state = (w: W, memberId: string) =>
     one(
       "select last_read_id::text as v, updated_at from chat_read where member_id = $1 and room_id = $2",
@@ -619,15 +619,16 @@ describe("chat (db): org scope (delete, read, deletions)", () => {
     const other = await world();
     const m = await seed(other.orgId, other.r1, other.x, at(-1000));
     expect(await del(w, w.xSub, m.id, { tier: "admin", room: other.r1 })).toMatchObject(NOT_FOUND);
-    expect(await markRead(pool, w.scope, w.xSub, "member", other.r1, m.id, NOW)).toMatchObject(
-      NOT_FOUND,
-    );
+    expect(
+      await markRead(pool, w.scope, w.xSub, "member", "user", other.r1, m.id, NOW),
+    ).toMatchObject(NOT_FOUND);
     expect(
       await listMessages(
         pool,
         w.scope,
         w.xSub,
         "member",
+        "user",
         other.r1,
         { limit: 50, deletedAfter: "0" },
         NOW,

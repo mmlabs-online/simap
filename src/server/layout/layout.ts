@@ -14,6 +14,7 @@ import { LAYOUT_LIMITS, registryFootprints } from "@/lib/validate/layout";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { COLS, toDto, type Row as ItemRow } from "@/server/map-items/map-items";
+import { visibleRoomSql } from "@/server/rooms/visibility";
 
 export type LayoutRefusal = { ok: false; status: 404; code: "not_found" };
 export type LayoutResult<T> = { ok: true; value: T } | LayoutRefusal;
@@ -68,7 +69,7 @@ export async function readLayoutRows(
                 and octet_length(floor_zones::text) <= ${LAYOUT_LIMITS.bodyBytes}
               then floor_zones end as floor_zones,
          layout_version
-       from rooms where org_id = $1 and id = $2`,
+       from rooms where org_id = $1 and id = $2 and ${visibleRoomSql("rooms", tier)}`,
     [roomId],
   );
   const room = rooms[0];

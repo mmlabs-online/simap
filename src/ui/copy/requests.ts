@@ -23,6 +23,8 @@ export const requestsCopy = {
   seatEmpty: "Seat is empty",
   decidedLine: (status: RequestStatus, by: string | null, time: string) =>
     `${requestsCopy.statusLabel[status]}${by === null ? "" : ` by ${by}`} on ${time}`,
+  /** Why the system rejected a request (D96). */
+  reasons: { room_disabled: "Room disabled" },
   loadMore: "Load more",
   loadingMore: "Loading...",
   retry: "Try again",

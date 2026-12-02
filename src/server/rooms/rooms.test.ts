@@ -39,6 +39,7 @@ const roomRow = {
   floor: null,
   seat_count: 0,
   occupied_count: 0,
+  disabled: false,
 };
 
 const impactRow = (o: Partial<Record<string, number>> = {}) => ({
@@ -62,7 +63,7 @@ describe("org scoping (R6)", () => {
       if (sql.startsWith("select id, seq")) return [{ id: "s1", seq: 1 }];
       return [];
     });
-    await listRooms(t.db, scope);
+    await listRooms(t.db, scope, "admin");
     await createRoom(t.db, scope, ACTOR, {
       code: "C302",
       name: "n",

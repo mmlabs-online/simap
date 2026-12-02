@@ -20,7 +20,7 @@ export const POST = withAuth<{ id: string }>(
     if (!p.ok) return apiError(400, "invalid_request");
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
-    const r = await markRead(pool, ctx.scope, ctx.sub, ctx.access, id, p.lastReadId);
+    const r = await markRead(pool, ctx.scope, ctx.sub, ctx.access, ctx.tier, id, p.lastReadId);
     if (!r.ok) return apiError(r.status, r.code);
     return Response.json(r.value, { headers: NO_STORE });
   },

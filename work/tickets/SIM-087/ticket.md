@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | L |
 | Areas | architecture, db, api, ui, security |
 | Gate | plan-approval |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 2 |
 | Created | 2026-12-01 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/205 |
 
 ## Goal
 An Admin can take a room out of use for a while without deleting it: the room disappears for Users, every seat is
@@ -123,4 +123,27 @@ D82, D86, D92, D93, R6, R7.
 - Chat is deleted.
 - One ticket.
 
+Plan approved (2026-12-01, Ming: "duyệt plan SIM-087 theo mặc định"): assumptions 1–10 as written; one PR.
+
 ## Handoff
+
+### 2026-12-01 — claude — BLOCKED (plan approval)
+- Agent calls: 3, about 310k subagent tokens in total (database-optimizer×1 default model 37k; software-architect×1 default model 92k; planner×1 default model 181k).
+- Done: consult notes from both agents. Plan READY: one PR in five ordered commits, about 2,000 lines, roughly 900 of them tests.
+- In progress / next: Ming approves the plan (M-107), then `/run SIM-087` continues from IMPLEMENT.
+- Gotchas:
+  - The High path is the migration `20261201150000_room_disable.sql`, which adds columns and 3 immediate backstop triggers.
+  - Existing unit-test mocks match the text `select id, code from rooms` and need updating.
+
+### 2026-12-02 — claude — DONE
+- Agent calls: 7 after approval, about 480k subagent tokens in total (implementer×2 default model 227k + 25k; reviewer×2 default model 100k + 28k; security-ai-generated-code-auditor×2 default model 77k + 24k). Planning-phase calls are in the entry above.
+- Done:
+  - Attempt 1 got REWORK: the `'UTC+7'` fixture made a DB test depend on the time of day, and the `moveSeat` guard had no test.
+  - Attempt 2 passed, with all checks green, including `test:db` 435/435.
+  - main was merged in (no conflicts), and typecheck and tests re-ran green.
+  - PR: https://github.com/mmlabs-online/simap/pull/205
+- In progress / next: Ming reviews and merges. After merge, check the migration and do the disable/enable walkthrough.
+- Gotchas:
+  - Postgres reads `'UTC+7'` as UTC−7; use `workDateUtc7()` in JS.
+  - The usage limit stopped both reviewers mid-run; they were resumed after the reset.
+  - The local Postgres was started in this container for `test:db`.
