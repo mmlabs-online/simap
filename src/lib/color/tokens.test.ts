@@ -220,6 +220,14 @@ describe("globals.css", () => {
     );
   });
 
+  it("state layer root position sits in a cascade layer", () => {
+    // Unlayered CSS beats Tailwind utilities, so `state-layer absolute` would stay relative.
+    expect(globalsCss).toMatch(
+      /@layer components\s*\{\s*\.state-layer\s*\{\s*position: relative;\s*\}\s*\}/,
+    );
+    expect(globalsCss).not.toMatch(/^\.state-layer\s*\{[^}]*position:/m);
+  });
+
   it("page containers cap the width and pad from the space scale", () => {
     const rule = (n: string) =>
       new RegExp(`@utility ${n}\\s*\\{([\\s\\S]*?\\n\\})`).exec(globalsCss)?.[1] ?? "";

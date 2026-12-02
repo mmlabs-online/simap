@@ -96,8 +96,8 @@ describe("chat (db): post", () => {
 
   it("any org member posts without a check-in or a seat; hasSeat follows the room's seats (D100)", async () => {
     const w = await world();
-    const post = (sub: string, room: string) =>
-      postMessage(pool, w.scope, sub, "member", room, "hi", NOW);
+    const post = (sub: string, room: string, t = NOW) =>
+      postMessage(pool, w.scope, sub, "member", room, "hi", t);
     // x: seat and check-in in R1
     expect(await post(w.xSub, w.r1)).toMatchObject({
       ok: true,
@@ -108,7 +108,7 @@ describe("chat (db): post", () => {
       ok: true,
       value: { author: { hasSeat: true } },
     });
-    expect(await post(w.ySub, w.r1)).toMatchObject({
+    expect(await post(w.ySub, w.r1, at(2000))).toMatchObject({
       ok: true,
       value: { author: { hasSeat: false } },
     });
@@ -240,8 +240,18 @@ describe("chat (db): retention", () => {
       [w.orgId, w.r2, w.x, old],
     );
     await seed(w.orgId, w.r1, w.y, at(-DAY));
-    // a refused post deletes nothing
-    expect(await postMessage(pool, w.scope, w.ySub, "member", w.r1, "hi", NOW)).toMatchObject({
+    // a refused post deletes nothing (D100: the only refusal left is a caller with no member row)
+    expect(
+      await postMessage(
+        pool,
+        w.scope,
+        "00000000-0000-4000-8000-000000000000",
+        "member",
+        w.r1,
+        "hi",
+        NOW,
+      ),
+    ).toMatchObject({
       ok: false,
       status: 422,
     });
