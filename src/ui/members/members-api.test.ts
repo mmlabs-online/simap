@@ -152,4 +152,34 @@ describe("members-api photos (SIM-046.2)", () => {
       expect(await e.api.sync("now")).toEqual({ ok: false, code });
     }
   });
+
+  it("requestRemoval posts to /removal and validates {sub, member}; recordRemoved posts to /removed; error codes pass through", async () => {
+    const ok = fake(() => jsonRes({ sub: "s1", member: { id: "m1" } }));
+    expect(await ok.api.requestRemoval("m 1")).toEqual({
+      ok: true,
+      value: { sub: "s1", member: { id: "m1" } },
+    });
+    expect(ok.calls[0].path).toBe("/api/members/m%201/removal");
+    expect(ok.calls[0].init.method).toBe("POST");
+    for (const body of [{}, { sub: "s1" }, { sub: 1, member: { id: "m1" } }]) {
+      expect(await fake(() => jsonRes(body)).api.requestRemoval("m1")).toEqual({
+        ok: false,
+        code: "internal",
+      });
+    }
+    const rec = fake(() => jsonRes({ id: "m1" }));
+    expect(await rec.api.recordRemoved("m1")).toEqual({ ok: true, value: { id: "m1" } });
+    expect(rec.calls[0].path).toBe("/api/members/m1/removed");
+    expect(rec.calls[0].init.method).toBe("POST");
+    const refused = fake(() => jsonRes({ error: { code: "removal_not_requested" } }, 409));
+    expect(await refused.api.recordRemoved("m1")).toEqual({
+      ok: false,
+      code: "removal_not_requested",
+    });
+    const self = fake(() => jsonRes({ error: { code: "cannot_deactivate_self" } }, 409));
+    expect(await self.api.requestRemoval("m1")).toEqual({
+      ok: false,
+      code: "cannot_deactivate_self",
+    });
+  });
 });

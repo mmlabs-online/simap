@@ -40,6 +40,9 @@ export type MembersViewProps = {
   onEdit: (member: MemberDto) => void;
   onDeactivate: (member: MemberDto) => void;
   onReactivate: (member: MemberDto) => void;
+  /** Admin only (not in dev-token mode): offers "Remove from org" / "Retry removal". */
+  canRemove?: boolean;
+  onRemove?: (member: MemberDto) => void;
 };
 
 /** The Members page body. Pure: data and handlers come from props. */
@@ -191,6 +194,9 @@ function MemberRow({ m, p }: { m: MemberDto; p: MembersViewProps }) {
             label={membersCopy.statusLabels[m.status]}
           />
           {m.leftOrgAt !== null && <Pill tone="warning" label={membersCopy.leftOrg} />}
+          {p.canManage && m.removalPending && (
+            <Pill tone="warning" label={membersCopy.removalPending} />
+          )}
         </span>
       </td>
       <td className={TABLE_CELL}>
@@ -251,6 +257,20 @@ function MemberRow({ m, p }: { m: MemberDto; p: MembersViewProps }) {
                 onClick={() => p.onDeactivate(m)}
               >
                 {membersCopy.deactivate}
+              </Button>
+            )}
+            {p.canRemove && p.onRemove && m.leftOrgAt === null && (
+              <Button
+                variant="danger"
+                size="sm"
+                aria-label={
+                  m.removalPending
+                    ? membersCopy.retryRemoveLabel(m.displayName)
+                    : membersCopy.removeLabel(m.displayName)
+                }
+                onClick={() => p.onRemove?.(m)}
+              >
+                {m.removalPending ? membersCopy.retryRemove : membersCopy.remove}
               </Button>
             )}
           </div>

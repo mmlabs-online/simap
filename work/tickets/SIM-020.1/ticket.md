@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | MERGED |
 | Priority | P3 |
 | Size | M |
 | Areas | api, security, ui |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-11-30 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/216 |
 
 ## Goal
 Slice 2 of SIM-020: an Admin removes a person from the org from simap. Their seats and devices are released (D34),
@@ -59,9 +59,9 @@ contract: `docs/requests/org-admin-api-org-members.md` → "Answer from org-admi
 - Manual: remove a test member against a local Identity.
 
 ## Notes / answers from Ming
+Plan approved (2026-12-02, Ming: "duyệt plan SIM-020.1 theo mặc định"): assumptions A1–A6 as written; one slice (A6).
 - 2026-11-30: split from SIM-020 (plan approved by Ming with the split).
 
-Waiting for Ming: plan approval (High tier)
 
 ## Handoff
 
@@ -70,3 +70,9 @@ Waiting for Ming: plan approval (High tier)
 - Done: consult (api, frontend), plan.md Status READY.
 - In progress / next: Ming approves the plan (M-106; High tier: migration `20261201130000_member_removal.sql`), adds a dated "Plan approved" line under *Notes / answers from Ming*, then `/run SIM-020.1` implements it.
 - Gotchas: plan is ~450-520 production lines (A6) with a fallback split (A: server, client, pure flow; B: UI). Real Identity call only testable against a local org-admin-api (Ming verification after merge).
+
+### 2026-12-02 — claude — DONE
+- Agent calls: 3, tokens ~246k total (implementer×1 112k, reviewer×1 88k incl. resume after a rate-limit stop, security-ai-generated-code-auditor×1 47k incl. resume)
+- Done: Ming approved the plan; attempt 1 implemented (migration renamed after SIM-087's); review PASS with DB checks on a throwaway Postgres 16; security review no 🔴/🟡. PR https://github.com/mmlabs-online/simap/pull/216.
+- In progress / next: Ming verifies removal against the real Identity after merge; follow-ups listed in the PR.
+- Gotchas: 2 chat.db.test.ts failures already on main (reviewer reproduced on unmodified origin/main) — will show in CI.

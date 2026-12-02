@@ -36,7 +36,8 @@ export type Refusal = {
     | "not_found"
     | "employee_code_taken"
     | "member_not_empty"
-    | "cannot_deactivate_self";
+    | "cannot_deactivate_self"
+    | "removal_not_requested";
 };
 export type Result<T> = { ok: true; value: T } | Refusal;
 
@@ -71,6 +72,7 @@ type MemberRow = {
   employee_code: string | null;
   status: MemberStatus;
   left_org_at: Date | null;
+  removal_pending: boolean;
   sort_key: string;
   group_id: string | null;
   group_name: string | null;
@@ -101,6 +103,7 @@ const toDto = (r: MemberRow): MemberDto => ({
       : { id: r.group_id, name: r.group_name as string, color: r.group_color as string },
   status: r.status,
   leftOrgAt: r.left_org_at ? r.left_org_at.toISOString() : null,
+  removalPending: r.removal_pending,
   hasPhoto: r.has_photo,
   photoVersion: r.photo_version,
   seatCount: r.seat_count,
@@ -122,6 +125,7 @@ const toDto = (r: MemberRow): MemberDto => ({
  */
 const memberSelect = (refCap: number, visible: string | null) => `select m.id, m.display_name,
     ${visible ? `case when ${visible} then m.email end` : "m.email"} as email, m.employee_code, m.status, m.left_org_at,
+    (m.removal_requested_at is not null and m.left_org_at is null) as removal_pending,
     lower(m.display_name) as sort_key, g.id as group_id, g.name as group_name, g.color as group_color,
     m.photo_drive_file_id is not null as has_photo, m.photo_version,
     (select count(*)::int from seats s where s.org_id = $1 and s.occupant_id = m.id) as seat_count,
@@ -366,7 +370,23 @@ export function deactivateMember(
   id: string,
   release: boolean,
 ): Promise<Result<MemberDto>> {
-  return inTx(db, async (c) => {
+  return inTx(db, async (c) => (await deactivateLocked(c, scope, actorSub, id, release)).member);
+}
+
+type Deactivated = {
+  member: MemberDto;
+  sub: string;
+  decision: string;
+};
+
+async function deactivateLocked(
+  c: TxClient,
+  scope: OrgScope,
+  actorSub: string,
+  id: string,
+  release: boolean,
+): Promise<Deactivated> {
+  {
     const m = await lockMember<{ id: string; sub: string; status: MemberStatus }>(
       c,
       scope,
@@ -395,7 +415,12 @@ export function deactivateMember(
     if (decision === "refuse_self") {
       throw new Abort({ ok: false, status: 409, code: "cannot_deactivate_self" });
     }
-    if (decision === "noop") return mustLoad(c, scope, id);
+    const done = async (): Promise<Deactivated> => ({
+      member: await mustLoad(c, scope, id),
+      sub: m.sub,
+      decision,
+    });
+    if (decision === "noop") return done();
     if (decision === "refuse_not_empty") {
       throw new Abort({ ok: false, status: 409, code: "member_not_empty" });
     }
@@ -488,6 +513,75 @@ export function deactivateMember(
         cancelledHandoffs: cancelled.length,
       },
     });
+    return done();
+  }
+}
+
+/** Admin removal step 2: release and deactivate (one tx), mark "removal pending", return the sub for Identity. */
+export function requestMemberRemoval(
+  db: Db,
+  scope: OrgScope,
+  actorSub: string,
+  id: string,
+): Promise<Result<{ sub: string; member: MemberDto }>> {
+  return inTx(db, async (c) => {
+    const d = await deactivateLocked(c, scope, actorSub, id, true);
+    // The member row is still locked by deactivateLocked.
+    const { rows } = await orgQuery<{ removal_requested_at: Date | null }>(
+      c,
+      scope,
+      "select removal_requested_at from members where org_id = $1 and id = $2",
+      [id],
+    );
+    if (rows[0]!.removal_requested_at === null) {
+      await orgQuery(
+        c,
+        scope,
+        "update members set removal_requested_at = now(), updated_at = now() where org_id = $1 and id = $2",
+        [id],
+      );
+      await writeAudit(c, scope, {
+        actorSub,
+        action: "member.removal_requested",
+        entity: "member",
+        entityId: id,
+        meta: { released: d.decision === "release" },
+      });
+    }
+    return { sub: d.sub, member: await mustLoad(c, scope, id) };
+  });
+}
+
+/** Admin removal step 4: Identity confirmed the removal. Idempotent once the member has left. */
+export function markMemberRemoved(
+  db: Db,
+  scope: OrgScope,
+  actorSub: string,
+  id: string,
+): Promise<Result<MemberDto>> {
+  return inTx(db, async (c) => {
+    const m = await lockMember<{
+      id: string;
+      removal_requested_at: Date | null;
+      left_org_at: Date | null;
+    }>(c, scope, id, "id, removal_requested_at, left_org_at");
+    if (m.removal_requested_at !== null) {
+      await orgQuery(
+        c,
+        scope,
+        `update members set left_org_at = coalesce(left_org_at, now()), removal_requested_at = null, updated_at = now()
+         where org_id = $1 and id = $2`,
+        [id],
+      );
+      await writeAudit(c, scope, {
+        actorSub,
+        action: "member.removed",
+        entity: "member",
+        entityId: id,
+      });
+    } else if (m.left_org_at === null) {
+      throw new Abort({ ok: false, status: 409, code: "removal_not_requested" });
+    }
     return mustLoad(c, scope, id);
   });
 }
@@ -499,12 +593,17 @@ export function reactivateMember(
   id: string,
 ): Promise<Result<MemberDto>> {
   return inTx(db, async (c) => {
-    const m = await lockMember<{ id: string; status: MemberStatus }>(c, scope, id, "id, status");
+    const m = await lockMember<{
+      id: string;
+      status: MemberStatus;
+      removal_requested_at: Date | null;
+    }>(c, scope, id, "id, status, removal_requested_at");
     if (m.status === "active") return mustLoad(c, scope, id);
     await orgQuery(
       c,
       scope,
-      "update members set status = 'active', updated_at = now() where org_id = $1 and id = $2",
+      `update members set status = 'active', removal_requested_at = null, updated_at = now()
+       where org_id = $1 and id = $2`,
       [id],
     );
     await writeAudit(c, scope, {
@@ -512,6 +611,7 @@ export function reactivateMember(
       action: "member.reactivate",
       entity: "member",
       entityId: id,
+      ...(m.removal_requested_at ? { meta: { cancelledRemoval: true } } : {}),
     });
     return mustLoad(c, scope, id);
   });

@@ -24,6 +24,13 @@ export type AuthErrorCode =
   | "org_invite_unavailable"
   | "invitation_email_mismatch"
   | "unknown_role"
+  | "org_remove_member_forbidden"
+  | "self_removal_forbidden"
+  | "member_outranks_caller"
+  | "org_member_remove_unavailable"
+  | "last_org_owner"
+  | "member_not_found"
+  | "origin_not_allowed"
   /** Client-only: a fresh token still got 401. Never accepted from a server body. */
   | "no_access"
   | "unknown";
