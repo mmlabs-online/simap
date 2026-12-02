@@ -1,9 +1,10 @@
+import type { MemberPhotoDto } from "@/lib/members/photo";
 import type { PixelLook } from "@/lib/sprites/pixel-look";
 
 /** One chat message as the API sends it; `id` is a decimal string (bigint). `body` is null iff `deleted`. */
 export type ChatMessageDto = {
   id: string;
-  author: { memberId: string; displayName: string; pixelLook: PixelLook | null };
+  author: { memberId: string; displayName: string; pixelLook: PixelLook | null } & MemberPhotoDto;
   createdAt: string;
   body: string | null;
   deleted: boolean;
