@@ -898,7 +898,7 @@ notifications.
 *Problem.* Members checked in to the same room have no light way to say "lunch?" or "who has the projector key?"
 without leaving simap. Room chat gives each room one short-lived channel on the check-in view, readable by the whole
 org and writable by every member (D100). Display-only, in the spirit of D78: chat is never in exports,
-global search (DSH-02), the Dashboard or the audit log (except deletions). No notifications outside the view (§9).
+global search (DSH-02), the Dashboard or the audit log (except deletions). No notifications outside the view (§9), except the Web Push for a chat mention (D105).
 
 *Channel and access*
 - [ ] Each room has exactly one chat channel, org-scoped (R6). There are no other channels, threads or direct
@@ -1071,7 +1071,8 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
 - Creating orgs, appointing org admins, billing or plans inside simap (the admin portal owns these). Entitlements
   (`ent`) are not read or enforced in v1 (D9).
 - Moving seatMGT data (D6).
-- Notifications (email, push, in-app), calendar integrations, visitor/guest flows.
+- Notifications (email, push, in-app), calendar integrations, visitor/guest flows. Exception (D105): a Web Push
+  notification to a member mentioned in room chat (SIM-101, SIM-102); push for any other event stays a non-goal.
 - Analytics beyond DSH-01 (utilisation history, trends, scheduled reports).
 - Native mobile apps or offline mode.
 - Bulk CSV/Excel import of rooms/seats (later candidate). `.xlsx` export (CSV is in v1, D27).
@@ -1241,6 +1242,7 @@ New questions get the next free number (OQ-79).
 
 | Date | Change |
 |---|---|
+| 2026-12-02 | D105: real Web Push (service worker, VAPID, `web-push` library) for a member mentioned in room chat; §9 and PRE-08 amended with this single exception. Mention and push details are specced when SIM-101/SIM-102 are refined. |
 | 2026-12-02 | D104: the unread chat count of the shown room also prefixes the browser tab title on every page, e.g. "(1) simap"; it refreshes every 60 s off the check-in view and while the tab is hidden. PRE-08 'Read state and unread count' amended; D74 amended for the title only (SIM-103). |
 | 2026-12-02 | D101: chat polish. Map bubbles become thought clouds and also show over the viewer's own character after a successful post (PRE-08 bubbles amended). UI only: smaller Unsend icon beside the message with a hover tooltip, 14 px message text, Online list label "Checked-in". |
 | 2026-12-02 | D100: room chat posting opens to every org member (no check-in or seat needed); a sender with no seat in the room shows a dimmed avatar. PRE-08 access, super-admin, message and composer bullets amended; D92 (2) amended. |
