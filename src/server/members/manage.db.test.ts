@@ -20,7 +20,9 @@ import {
   getMember,
   listMembers,
   listPendingInvitations,
+  markMemberRemoved,
   reactivateMember,
+  requestMemberRemoval,
   updateMember,
 } from "./manage";
 
@@ -551,5 +553,143 @@ describe("members (db): photo fields (SIM-046.2)", () => {
       expect(json).not.toContain("file_abcdefghij");
       expect(json.toLowerCase()).not.toContain("drive");
     }
+  });
+});
+
+describe("members (db): removal (SIM-020.1)", () => {
+  const state = async (id: string) =>
+    one(
+      "select status, removal_requested_at is not null as requested, left_org_at from members where id = $1",
+      [id],
+    );
+  const noWrites = async (w: { orgId: string }) => {
+    expect(await audits(w.orgId, "member.removal_requested")).toHaveLength(0);
+    expect(await audits(w.orgId, "member.deactivate")).toHaveLength(0);
+  };
+
+  it("requestMemberRemoval releases seats and devices, deactivates, sets removal_requested_at and returns sub", async () => {
+    const w = await world();
+    const r = ok(await requestMemberRemoval(pool, w.scope, await subOf(w.actor), w.target));
+    expect(r.sub).toBe(await subOf(w.target));
+    expect(r.member).toMatchObject({
+      status: "deactivated",
+      seatCount: 0,
+      removalPending: true,
+      leftOrgAt: null,
+    });
+    expect(
+      (await one("select occupant_id from seats where id = $1", [w.seat])).occupant_id,
+    ).toBeNull();
+    expect(await one("select role, seat_id from devices where id = $1", [w.primary])).toEqual({
+      role: "secondary",
+      seat_id: null,
+    });
+    expect(await audits(w.orgId, "member.removal_requested")).toHaveLength(1);
+  });
+
+  it("requestMemberRemoval twice: second call returns sub, writes no second audit", async () => {
+    const w = await world();
+    const actorSub = await subOf(w.actor);
+    ok(await requestMemberRemoval(pool, w.scope, actorSub, w.target));
+    const again = ok(await requestMemberRemoval(pool, w.scope, actorSub, w.target));
+    expect(again.sub).toBe(await subOf(w.target));
+    expect(again.member.removalPending).toBe(true);
+    expect(await audits(w.orgId, "member.removal_requested")).toHaveLength(1);
+    expect(await audits(w.orgId, "member.deactivate")).toHaveLength(1);
+  });
+
+  it("self removal -> 409 cannot_deactivate_self; no status change, no marker, no audit", async () => {
+    const w = await world();
+    expect(
+      await requestMemberRemoval(pool, w.scope, await subOf(w.target), w.target),
+    ).toMatchObject({ ok: false, status: 409, code: "cannot_deactivate_self" });
+    expect(await state(w.target)).toMatchObject({ status: "active", requested: false });
+    await noWrites(w);
+  });
+
+  it("refused removal (self, other org, unknown id) leaves no marker and no audit", async () => {
+    const w = await world();
+    const actorSub = await subOf(w.actor);
+    await requestMemberRemoval(pool, w.scope, await subOf(w.target), w.target);
+    await requestMemberRemoval(pool, newOrg().scope, actorSub, w.target);
+    expect(await requestMemberRemoval(pool, w.scope, actorSub, randomUUID())).toMatchObject({
+      ok: false,
+      status: 404,
+    });
+    expect(await state(w.target)).toMatchObject({ status: "active", requested: false });
+    await noWrites(w);
+  });
+
+  it("removal pending survives: list DTO has removalPending true until markMemberRemoved", async () => {
+    const w = await world();
+    const actorSub = await subOf(w.actor);
+    ok(await requestMemberRemoval(pool, w.scope, actorSub, w.target));
+    const f = { status: "all", limit: 50 } as never;
+    const pendingOf = async () =>
+      (await listMembers(pool, w.scope, NOBODY, "admin", f)).items.find((m) => m.id === w.target)!
+        .removalPending;
+    expect(await pendingOf()).toBe(true);
+    ok(await markMemberRemoved(pool, w.scope, actorSub, w.target));
+    expect(await pendingOf()).toBe(false);
+  });
+
+  it("markMemberRemoved twice: one member.removed audit, left_org_at unchanged, removalPending false", async () => {
+    const w = await world();
+    const actorSub = await subOf(w.actor);
+    ok(await requestMemberRemoval(pool, w.scope, actorSub, w.target));
+    const first = ok(await markMemberRemoved(pool, w.scope, actorSub, w.target));
+    expect(first).toMatchObject({ removalPending: false, status: "deactivated" });
+    expect(first.leftOrgAt).not.toBeNull();
+    const second = ok(await markMemberRemoved(pool, w.scope, actorSub, w.target));
+    expect(second.leftOrgAt).toBe(first.leftOrgAt);
+    expect(await audits(w.orgId, "member.removed")).toHaveLength(1);
+  });
+
+  it("markMemberRemoved keeps an earlier left_org_at set by a sync", async () => {
+    const w = await world();
+    const actorSub = await subOf(w.actor);
+    ok(await requestMemberRemoval(pool, w.scope, actorSub, w.target));
+    await pool.query("update members set left_org_at = '2026-01-02T03:04:05Z' where id = $1", [
+      w.target,
+    ]);
+    const m = ok(await markMemberRemoved(pool, w.scope, actorSub, w.target));
+    expect(m.leftOrgAt).toBe("2026-01-02T03:04:05.000Z");
+    expect(m.removalPending).toBe(false);
+  });
+
+  it("markMemberRemoved without a request -> 409 removal_not_requested, no write", async () => {
+    const w = await world();
+    expect(await markMemberRemoved(pool, w.scope, await subOf(w.actor), w.target)).toMatchObject({
+      ok: false,
+      status: 409,
+      code: "removal_not_requested",
+    });
+    expect(await state(w.target)).toMatchObject({ requested: false, left_org_at: null });
+    expect(await audits(w.orgId, "member.removed")).toHaveLength(0);
+  });
+
+  it("other org id -> 404 for requestMemberRemoval and markMemberRemoved", async () => {
+    const w = await world();
+    const actorSub = await subOf(w.actor);
+    ok(await requestMemberRemoval(pool, w.scope, actorSub, w.target));
+    const foreign = newOrg();
+    for (const r of [
+      await requestMemberRemoval(pool, foreign.scope, actorSub, w.target),
+      await markMemberRemoved(pool, foreign.scope, actorSub, w.target),
+    ]) {
+      expect(r).toMatchObject({ ok: false, status: 404 });
+    }
+    expect(await state(w.target)).toMatchObject({ requested: true, left_org_at: null });
+  });
+
+  it("reactivate clears a pending removal (removalPending false, audit meta cancelledRemoval)", async () => {
+    const w = await world();
+    const actorSub = await subOf(w.actor);
+    ok(await requestMemberRemoval(pool, w.scope, actorSub, w.target));
+    const m = ok(await reactivateMember(pool, w.scope, actorSub, w.target));
+    expect(m).toMatchObject({ status: "active", removalPending: false });
+    expect((await audits(w.orgId, "member.reactivate"))[0].meta).toEqual({
+      cancelledRemoval: true,
+    });
   });
 });

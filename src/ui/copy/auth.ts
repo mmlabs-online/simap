@@ -149,6 +149,15 @@ export const authCopy = {
     invitation_email_mismatch:
       "This invitation was sent to a different email address. Sign in with the invited address.",
     unknown_role: "This role is not available. Reload the page and try again.",
+    org_remove_member_forbidden: "You are not allowed to remove people from this organization.",
+    self_removal_forbidden: "You can't remove yourself from the organization.",
+    member_outranks_caller: "This person has a higher role than you, so you can't remove them.",
+    org_member_remove_unavailable:
+      "Removing members isn't set up for simap yet. Contact the operator.",
+    last_org_owner: "This person is the organization's last owner and can't be removed.",
+    member_not_found: "This person is no longer in the organization.",
+    origin_not_allowed:
+      "This simap address isn't registered with mmlabs Identity. Contact the operator.",
     no_access:
       "This account has no access to simap. Sign in with another account or try again later.",
     unknown: "Something went wrong. Try again later.",

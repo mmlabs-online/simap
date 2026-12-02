@@ -1,5 +1,5 @@
-import { networkError, toAuthError } from "@/lib/identity/errors";
-import type { AuthError, OrgChoice } from "@/lib/identity/types";
+import { networkError, REMOVE_MEMBER_ERROR_CODES, toAuthError } from "@/lib/identity/errors";
+import type { AuthError, AuthErrorCode, OrgChoice } from "@/lib/identity/types";
 
 type FetchFn = typeof fetch;
 
@@ -43,6 +43,11 @@ export interface IdentityClient {
    * Call only from the Accept click. A 2xx is success whatever the body: `orgId` is null when it cannot be read.
    */
   acceptInvitation(v: { accountId: string; token: string }): Promise<{ orgId: string | null }>;
+  /**
+   * Removes `userId` from the org (`POST /auth/orgs/{org_id}/members/{user_id}/remove`, cookie mode; `accountId` is the
+   * caller's). Resolves on 204. A 404 `member_not_found` rejects like any refusal; the caller decides it counts as done.
+   */
+  removeMember(v: { accountId: string; orgId: string; userId: string }): Promise<void>;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -52,6 +57,7 @@ const ACCOUNTS_TIMEOUT_MS = 5000;
 const ORGS_TIMEOUT_MS = 5000;
 const INVITE_TIMEOUT_MS = 15000;
 const ACCEPT_TIMEOUT_MS = 15000;
+const REMOVE_TIMEOUT_MS = 15000;
 /** A hung /token would hold the cross-tab renewal lock for every tab. */
 const TOKEN_TIMEOUT_MS = 15000;
 const unknownError = (): AuthError => ({ code: "unknown" });
@@ -124,6 +130,7 @@ export function createIdentityClient({
     body: unknown,
     mode: PostMode,
     signal?: AbortSignal,
+    accept: readonly AuthErrorCode[] = [],
   ): Promise<unknown> => {
     let res: Response;
     try {
@@ -149,7 +156,7 @@ export function createIdentityClient({
         json = null;
       }
     }
-    if (!res.ok) throw toAuthError(res.status, res.headers, json);
+    if (!res.ok) throw toAuthError(res.status, res.headers, json, accept);
     return json;
   };
 
@@ -286,6 +293,18 @@ export function createIdentityClient({
         throw unknownError();
       }
       return { id: id.toLowerCase(), expiresAt: new Date(expires_at).toISOString() };
+    },
+    async removeMember({ accountId, orgId, userId }) {
+      if (!UUID_RE.test(accountId) || !UUID_RE.test(orgId) || !UUID_RE.test(userId)) {
+        throw unknownError();
+      }
+      await post(
+        `/auth/orgs/${encodeURIComponent(orgId)}/members/${encodeURIComponent(userId)}/remove`,
+        { account_id: accountId },
+        "cookie",
+        AbortSignal.timeout(REMOVE_TIMEOUT_MS),
+        REMOVE_MEMBER_ERROR_CODES,
+      );
     },
     async acceptInvitation({ accountId, token }) {
       if (!UUID_RE.test(accountId)) throw unknownError();

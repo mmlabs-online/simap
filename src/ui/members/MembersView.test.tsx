@@ -16,6 +16,7 @@ const base: MemberDto = {
   group: { id: "g1", name: "Dev", color: "#336699" },
   status: "active",
   leftOrgAt: null,
+  removalPending: false,
   hasPhoto: false,
   photoVersion: 0,
   seatCount: 1,
@@ -256,5 +257,34 @@ describe("MembersView photos (SIM-046.2)", () => {
     expect(render()).not.toContain(membersCopy.leftOrg);
     const html = render({ items: [{ ...base, leftOrgAt: "2026-11-30T03:00:00.000Z" }] });
     expect(html).toContain(membersCopy.leftOrg);
+  });
+
+  it("Remove from org shown only when canRemove; not on a row with leftOrgAt", () => {
+    const left = { ...base, id: "3", displayName: "Cường", leftOrgAt: "2026-11-30T03:00:00.000Z" };
+    const label = (n: string) => membersCopy.removeLabel(n);
+    const no = render({ canManage: true, onRemove: noop });
+    expect(no).not.toContain(label("Nguyễn Thị Ánh"));
+    const yes = render({
+      canManage: true,
+      canRemove: true,
+      onRemove: noop,
+      items: [base, gone, left],
+    });
+    expect(yes).toContain(label("Nguyễn Thị Ánh"));
+    expect(yes).toContain(label("Bình"));
+    expect(yes).not.toContain(label("Cường"));
+    expect(yes).toContain(`>${membersCopy.remove}<`);
+  });
+
+  it("Removal pending pill and Retry removal for Admin; pill without Retry for a Manager", () => {
+    const pending = { ...gone, removalPending: true };
+    const admin = render({ canManage: true, canRemove: true, onRemove: noop, items: [pending] });
+    expect(admin).toContain(membersCopy.removalPending);
+    expect(admin).toContain(membersCopy.retryRemoveLabel("Bình"));
+    expect(admin).not.toContain(`>${membersCopy.remove}<`);
+    const manager = render({ canManage: true, items: [pending] });
+    expect(manager).toContain(membersCopy.removalPending);
+    expect(manager).not.toContain(membersCopy.retryRemove);
+    expect(render({ items: [pending] })).not.toContain(membersCopy.removalPending);
   });
 });
