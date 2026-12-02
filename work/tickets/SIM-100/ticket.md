@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | — |
 | Needs Ming | M-119 (done) |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-02 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/222 |
 
 > Recorded from the 2026-12-02 brainstorm session. Scope and approach decided by Ming (M-119, D103): option A,
 > a hand-built picker over Unicode emoji characters. Runnable.
@@ -57,3 +57,9 @@ _Draft; refine after Ming's scope decision._
 ## Handoff
 - 2026-12-02 — claude — BACKLOG; M-119 answered (option A, D103), ticket runnable.
 - 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-119.
+
+### 2026-12-02 — claude — DONE
+- Agent calls: 5 (planner×1 sonnet 44k, implementer×2 default 52k + 32k, reviewer×2 default 52k + 39k; about 219k total, in/out split not reported). Fast lane: no consult.
+- Done: emoji picker (D103) with pure tested data/insert/recent/key modules; attempt 1 REWORK (Enter in search sent the message; no keyboard access), attempt 2 PASS. PR https://github.com/mmlabs-online/simap/pull/222.
+- In progress / next: Ming reviews and merges the PR and runs the manual browser/device checks listed in it.
+- Gotchas: the attempt-1 implementer created a stray empty file `/tmp.x` at the container root (outside the repo; harmless, not removed).

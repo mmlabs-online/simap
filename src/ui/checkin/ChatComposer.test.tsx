@@ -24,7 +24,7 @@ describe("ChatComposer compose", () => {
   it("field and Send share one row; textarea has rows=1", () => {
     const html = render({ draft: "hi" });
     expect(html).toMatch(
-      /<div class="flex items-end[^"]*"><textarea[^>]*rows="1"[\s\S]*?<button type="submit"[\s\S]*?<\/button><\/div>/,
+      /<div class="flex items-end[^"]*"><textarea[^>]*rows="1"[\s\S]*?<\/textarea><button type="button"[^>]*aria-label="Insert emoji"[\s\S]*?<\/button><button type="submit"[\s\S]*?<\/button><\/div>/,
     );
   });
   it("the second row is not rendered when empty (no counter, no lock, no Check in)", () => {
@@ -69,6 +69,20 @@ describe("ChatComposer compose", () => {
     const html = render({ draft: "hi", sending: true });
     expect(sendDisabled(html)).toBe(true);
     expect(html).not.toMatch(/<textarea[^>]*disabled=""/);
+  });
+});
+
+describe("ChatComposer emoji button", () => {
+  it("emoji button has aria-label, aria-haspopup, aria-expanded=false", () => {
+    const html = render({ draft: "hi" });
+    expect(html).toContain(`aria-label="${chatCopy.emojiButton}"`);
+    expect(html).toContain('aria-haspopup="dialog"');
+    expect(html).toMatch(/<button type="button"[^>]*aria-expanded="false"/);
+    expect(html).not.toContain('role="dialog"');
+  });
+  it("button is absent in needsCheckin, readOnly and hidden modes", () => {
+    for (const mode of ["needsCheckin", "readOnly", "hidden"] as const)
+      expect(render({ mode })).not.toContain(chatCopy.emojiButton);
   });
 });
 
