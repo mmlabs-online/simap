@@ -202,7 +202,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-102.2 | Web Push for chat mentions: service worker, opt-in and click to open the room | BACKLOG | P3 | M | ui, ux, security | SIM-102.1 | plan-approval | 0 | 2026-12-02 |
 | SIM-103 | Show the unread chat count in the browser tab title | BACKLOG | P3 | S | ui, ux | — | none | 0 | 2026-12-02 |
 | BUG-010 | `pnpm test:db` red on main: two chat.db tests still assume the pre-D100 chat rules | DONE | P1 | XS | db | — | plan-approval | 0 | 2026-12-02 |
-| BUG-011 | Map item card's edit button is not pinned to the art's bottom-right corner (state-layer overrides absolute) | BACKLOG | P2 | XS | ui | — | none | 0 | 2026-12-02 |
+| BUG-011 | Map item card's edit button is not pinned to the art's bottom-right corner (state-layer overrides absolute) | PLANNING | P2 | XS | ui | — | none | 0 | 2026-12-02 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 
