@@ -11,8 +11,8 @@
 | Needs Ming | M-120 (done) |
 | Attempts | 1 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-02T07:25:26Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/219 |
 
 > Recorded from the 2026-12-02 brainstorm session. Scope decided by Ming (M-120, D106); spec PRE-08 amended. Runnable after plan approval.
 
@@ -59,3 +59,9 @@ Waiting for Ming: plan approval (High tier)
 - Done: consults saved (`consult-frontend-developer.md`, `consult-ux-architect.md`); `plan.md` Status READY for slice 1 (SIM-101.1: migration `chat_message_mention`, POST validation, DTO, unsend, rendering; AC2–AC4). Split proposed: slice 2 (SIM-101.2, composer @ autocomplete + `GET /api/chat/mentionable`, AC1) as a new ticket.
 - In progress / next: Ming approves the plan (M-124) and the split; then implement slice 1.
 - Gotchas: High path (migration). POST body limit 4096 → 8192 bytes. Error codes: 400 `invalid_request`, 422 `too_many_mentions`, 422 `invalid_mention` (one code for unknown/deactivated/other-org ids).
+
+### 2026-12-02 — claude — DONE
+- Agent calls: 6 after plan approval (implementer×2 default model 82k + 19k, reviewer×2 default 80k + 27k, security-ai-generated-code-auditor×2 default 39k + 20k; in/out split not reported). Whole run incl. planning: 9 calls, about 455k tokens.
+- Done: slice 1 (AC2–AC4) implemented; review attempt 1 REWORK (branch behind main's chat test fix #217), attempt 2 PASS after merging main; security PASS with two 🟢 notes. PR https://github.com/mmlabs-online/simap/pull/219.
+- In progress / next: Ming reviews and merges PR 219; then SIM-101.2 (composer @ autocomplete, AC1) and the light/dark visual check.
+- Gotchas: no Docker here; tests ran on the system Postgres 16. `postMessage` room lookup lacks `visibleRoomSql` (pre-existing, follow-up).
