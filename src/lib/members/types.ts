@@ -46,6 +46,8 @@ export type MemberDto = MemberPhotoDto & {
   status: MemberStatus;
   /** Set when a members sync no longer lists the person in the org (display marker; seats stay, D34). */
   leftOrgAt: string | null;
+  /** Admin removal started (seats released, member deactivated) but Identity has not confirmed it yet. */
+  removalPending: boolean;
   seatCount: number;
   /** null: hidden from a User for another member (MEM-02, D69); `devices` is then []. */
   deviceCount: number | null;
@@ -73,6 +75,9 @@ export type DeactivationImpact = {
   primaryDevicesToDemote: number;
   pendingRequests: number;
 };
+
+/** `POST /api/members/[id]/removal`: the Identity user id to remove, plus the member after the release. */
+export type MemberRemovalResponse = { sub: string; member: MemberDto };
 
 export type MemberSyncResult =
   | "ok"

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { API_ERROR_CODES } from "@/lib/api/error";
 import type { AuthErrorCode } from "@/lib/identity/types";
+import { REMOVE_MEMBER_ERROR_CODES } from "@/lib/identity/errors";
 import { apiErrorMessage } from "./api";
 import { authCopy, authErrorMessage } from "./auth";
 
@@ -29,6 +30,13 @@ const CODES: AuthErrorCode[] = [
   "org_invite_unavailable",
   "invitation_email_mismatch",
   "unknown_role",
+  "org_remove_member_forbidden",
+  "self_removal_forbidden",
+  "member_outranks_caller",
+  "org_member_remove_unavailable",
+  "last_org_owner",
+  "member_not_found",
+  "origin_not_allowed",
   "no_access",
   "unknown",
 ];
@@ -37,6 +45,13 @@ describe("authErrorMessage", () => {
   it("returns a non-empty string for every AuthErrorCode", () => {
     expect(Object.keys(authCopy.errors).sort()).toEqual([...CODES].sort());
     for (const code of CODES) expect(authErrorMessage({ code }).trim()).not.toBe("");
+  });
+
+  it("removal error codes each have their own message", () => {
+    const codes = REMOVE_MEMBER_ERROR_CODES;
+    const texts = codes.map((code) => authErrorMessage({ code }));
+    expect(new Set(texts).size).toBe(codes.length);
+    for (const t of texts) expect(t).not.toBe(authCopy.errors.unknown);
   });
 
   it("invalid_credentials does not reveal whether the account exists", () => {

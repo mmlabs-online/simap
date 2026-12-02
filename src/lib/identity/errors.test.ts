@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { networkError, toAuthError } from "./errors";
+import { networkError, REMOVE_MEMBER_ERROR_CODES, toAuthError } from "./errors";
 
 const body = (code: unknown, details?: unknown) => ({ error: { code, message: "x", details } });
 const h = (retry?: string) => new Headers(retry === undefined ? {} : { "Retry-After": retry });
@@ -20,6 +20,20 @@ describe("toAuthError", () => {
     ]) {
       expect(toAuthError(403, h(), body(code)).code).toBe("unknown");
     }
+  });
+
+  it("removal codes are accepted only with REMOVE_MEMBER_ERROR_CODES; origin_not_allowed stays unknown on other calls", () => {
+    expect(REMOVE_MEMBER_ERROR_CODES).toHaveLength(7);
+    for (const code of REMOVE_MEMBER_ERROR_CODES) {
+      expect(toAuthError(403, h(), body(code)).code).toBe("unknown");
+      expect(toAuthError(403, h(), body(code), REMOVE_MEMBER_ERROR_CODES).code).toBe(code);
+    }
+    expect(toAuthError(403, h(), body("not_member"), REMOVE_MEMBER_ERROR_CODES).code).toBe(
+      "not_member",
+    );
+    expect(toAuthError(403, h(), body("__proto__"), REMOVE_MEMBER_ERROR_CODES).code).toBe(
+      "unknown",
+    );
   });
 
   it("non-JSON, empty and 500 bodies are unknown", () => {

@@ -3,6 +3,7 @@ import type {
   DeactivationImpact,
   MemberDto,
   MemberListResponse,
+  MemberRemovalResponse,
   MemberSyncMode,
   MemberSyncResponse,
   MemberSyncState,
@@ -83,6 +84,15 @@ export function createMembersApi(fetcher: ApiFetch) {
       call<MemberDto>(`${memberPath(id)}/deactivate`, withBody({ release }), json<MemberDto>),
     reactivate: (id: string) =>
       call<MemberDto>(`${memberPath(id)}/reactivate`, { method: "POST" }, json<MemberDto>),
+    requestRemoval: (id: string) =>
+      call<MemberRemovalResponse>(`${memberPath(id)}/removal`, { method: "POST" }, async (res) => {
+        const b = (await res.json()) as Partial<MemberRemovalResponse> | null;
+        return typeof b?.sub === "string" && typeof b.member?.id === "string"
+          ? { ok: true, value: b as MemberRemovalResponse }
+          : fail("internal");
+      }),
+    recordRemoved: (id: string) =>
+      call<MemberDto>(`${memberPath(id)}/removed`, { method: "POST" }, json<MemberDto>),
     syncState: () =>
       call<MemberSyncState>("/api/members/sync", { method: "GET" }, async (res) => {
         const b = (await res.json()) as Partial<MemberSyncState> | null;

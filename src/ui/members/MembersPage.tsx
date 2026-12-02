@@ -11,6 +11,7 @@ import { createMembersApi } from "./members-api";
 import { listQuery } from "./members-state";
 import { MembersView } from "./MembersView";
 import { ReactivateMemberDialog } from "./ReactivateMemberDialog";
+import { RemoveMemberDialog } from "./RemoveMemberDialog";
 import { useMemberPhotos } from "./useMemberPhotos";
 import { useMemberSync } from "./useMemberSync";
 import { useMembers } from "./useMembers";
@@ -18,13 +19,14 @@ import { usePendingInvitations } from "./usePendingInvitations";
 
 const SEARCH_DEBOUNCE_MS = 250;
 
-type Dialog = { kind: "edit" | "deactivate" | "reactivate"; member: MemberDto } | null;
+type Dialog = { kind: "edit" | "deactivate" | "reactivate" | "remove"; member: MemberDto } | null;
 
 /** Members page: list with search, status filter and (Manager+) edit, deactivate and reactivate. */
 export function MembersPage({ headerAction }: { headerAction?: ReactNode }) {
   const apiFetch = useApiFetch();
   const session = useSession();
   const canManage = session ? atLeastTier(session.tier, "manager") : false;
+  const canRemove = session ? atLeastTier(session.tier, "admin") && !session.devToken : false;
   const api = useMemo(() => createMembersApi(apiFetch), [apiFetch]);
 
   const [search, setSearch] = useState("");
@@ -77,6 +79,8 @@ export function MembersPage({ headerAction }: { headerAction?: ReactNode }) {
         onEdit={(member) => setDialog({ kind: "edit", member })}
         onDeactivate={(member) => setDialog({ kind: "deactivate", member })}
         onReactivate={(member) => setDialog({ kind: "reactivate", member })}
+        canRemove={canRemove}
+        onRemove={(member) => setDialog({ kind: "remove", member })}
       />
       <EditMemberDialog
         member={dialog?.kind === "edit" ? dialog.member : null}
@@ -89,6 +93,12 @@ export function MembersPage({ headerAction }: { headerAction?: ReactNode }) {
       />
       <DeactivateMemberDialog
         member={dialog?.kind === "deactivate" ? dialog.member : null}
+        api={api}
+        onClose={close}
+        onDone={done}
+      />
+      <RemoveMemberDialog
+        member={dialog?.kind === "remove" ? dialog.member : null}
         api={api}
         onClose={close}
         onDone={done}

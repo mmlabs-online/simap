@@ -18,6 +18,7 @@ export const apiCopy = {
     employee_code_taken: "This employee code is already used.",
     member_not_empty: "This member still has seats or devices.",
     cannot_deactivate_self: "You can't deactivate yourself.",
+    removal_not_requested: "This removal was not started. Reload the list and try again.",
     role_not_allowed: "You can't invite someone with this role.",
     seat_not_empty: "This seat still has an occupant or devices. Clear them first.",
     seat_cannot_seat: "This seat is marked as not available for seating.",

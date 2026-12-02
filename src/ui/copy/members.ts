@@ -3,7 +3,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 export const membersCopy = {
   accountsNote:
-    "Accounts are managed in mmlabs. Members can't be deleted here; deactivate them instead.",
+    "Accounts are managed in mmlabs. Members can't be deleted here; deactivate them or, as an Admin, remove them from the org.",
   search: { label: "Search members", placeholder: "Search by name, email or code" },
   statusFilterLabel: "Show members",
   statusFilters: { active: "Active", deactivated: "Deactivated", all: "All" },
@@ -19,6 +19,11 @@ export const membersCopy = {
   },
   statusLabels: { active: "Active", deactivated: "Deactivated" },
   leftOrg: "Left the org",
+  removalPending: "Removal pending",
+  remove: "Remove from org",
+  retryRemove: "Retry removal",
+  removeLabel: (name: string) => `Remove ${name} from the org`,
+  retryRemoveLabel: (name: string) => `Retry removing ${name} from the org`,
   sync: {
     button: "Sync from Identity",
     running: "Syncing...",
@@ -78,6 +83,26 @@ export const membersCopy = {
     devices: (n: number) => plural(n, "placed device", "placed devices"),
     primaries: (n: number) => plural(n, "primary device to demote", "primary devices to demote"),
     requests: (n: number) => plural(n, "pending request", "pending requests"),
+  },
+  removeDialog: {
+    title: "Remove member from the org",
+    submit: "Remove from org",
+    submitRelease: "Release and remove",
+    retry: "Retry removal",
+    close: "Close",
+    plainBody: (name: string) => `Remove ${name} from the org?`,
+    releaseIntro: (name: string) => `${name} still has:`,
+    releaseBody: "Confirming releases these seats and returns the devices to inventory.",
+    note: "Their org roles are removed in mmlabs Identity. The account itself is not deleted.",
+    working: "Removing...",
+    done: (name: string) =>
+      `${name} was removed from the org. They keep access until their current sign-in expires, up to 12 hours.`,
+    pendingNote:
+      "They are deactivated and marked 'Removal pending'. Retry the removal, or reactivate them.",
+    reactivateHint: "Retrying won't help. Reactivate them if they should stay.",
+    noSession: "Sign in again to remove members.",
+    selfRefused: "You can't remove yourself.",
+    generic: (name: string) => `Could not remove ${name} from the org.`,
   },
   reactivateDialog: {
     title: "Reactivate member",
