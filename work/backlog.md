@@ -185,6 +185,17 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-008 | Tab bar shows its own vertical scrollbar (1 px overflow from the tabs' -mb-px) | MERGED | P2 | XS | ui | — | none | 0 | 2026-12-01 |
 | SIM-087 | Admin temporarily disables a room (hide from Users, release all seats) | MERGED | P2 | L | architecture, db, api, ui, security | — | plan-approval | 2 | 2026-12-02 |
 | SIM-088 | Group room chat messages by author and show member photos as chat avatars | DONE | P2 | M | ui, ux, api | SIM-085 | none | 0 | 2026-12-02 |
+| SIM-089 | Presence status on the map (busy, in a meeting, at lunch) | BACKLOG | P3 | M | ui, ux, api, db | — | plan-approval | 0 | 2026-12-02 |
+| SIM-090 | Emote reactions over characters on the room map | BACKLOG | P3 | M | ui, ux, api | — | none | 0 | 2026-12-02 |
+| SIM-091 | Find a colleague on the room map | BACKLOG | P3 | S | ui, ux | — | none | 0 | 2026-12-02 |
+| SIM-092 | Browse room chat history by day | BACKLOG | P3 | S | ui, api | — | none | 0 | 2026-12-02 |
+| SIM-093 | In-app notification centre (seat request decided, seat changed) | BACKLOG | P3 | L | architecture, db, api, ui, ux | — | plan-approval | 0 | 2026-12-02 |
+| SIM-094 | Bulk import rooms and seats from CSV/Excel | BACKLOG | P3 | L | api, ui, ux, db | — | plan-approval | 0 | 2026-12-02 |
+| SIM-095 | Export lists as .xlsx in addition to CSV | BACKLOG | P3 | S | api | — | none | 0 | 2026-12-02 |
+| SIM-096 | Floor-plan background image under a room map | BACKLOG | P3 | L | architecture, db, api, ui, ux | — | plan-approval | 0 | 2026-12-02 |
+| SIM-097 | Only Admins can deactivate or reactivate an Admin | BACKLOG | P3 | S | api, security | — | none | 0 | 2026-12-02 |
+| SIM-098 | Dashboard seat-usage history and trends | BACKLOG | P3 | L | architecture, db, api, ui, ux | — | plan-approval | 0 | 2026-12-02 |
+| SIM-099 | Playwright end-to-end smoke suite in CI | BACKLOG | P3 | M | architecture | — | none | 0 | 2026-12-02 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 

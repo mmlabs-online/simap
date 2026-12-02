@@ -192,3 +192,14 @@ Never write a secret value here: name the secret and where Ming puts it.
     - A super-admin disable leaves the requests with no decider.
     - A Manager with the view open is not forced out.
   - Add a dated "Plan approved" line in the ticket's *Notes / answers from Ming*.
+- [ ] M-108 Scope decision for idea ticket SIM-089 (Presence status on the map (busy, in a meeting, at lunch)): build it (and when), change it, or drop it. Parked until ticked; see `work/tickets/SIM-089/ticket.md`.
+- [ ] M-109 Scope decision for idea ticket SIM-090 (Emote reactions over characters on the room map): build it (and when), change it, or drop it. Parked until ticked; see `work/tickets/SIM-090/ticket.md`.
+- [ ] M-110 Scope decision for idea ticket SIM-091 (Find a colleague on the room map): build it (and when), change it, or drop it. Parked until ticked; see `work/tickets/SIM-091/ticket.md`.
+- [ ] M-111 Scope decision for idea ticket SIM-092 (Browse room chat history by day): build it (and when), change it, or drop it. Parked until ticked; see `work/tickets/SIM-092/ticket.md`.
+- [ ] M-112 Scope decision for idea ticket SIM-093 (In-app notification centre (seat request decided, seat changed)): build it (and when), change it, or drop it. Parked until ticked; see `work/tickets/SIM-093/ticket.md`.
+- [ ] M-113 Scope decision for idea ticket SIM-094 (Bulk import rooms and seats from CSV/Excel): build it (and when), change it, or drop it. Parked until ticked; see `work/tickets/SIM-094/ticket.md`.
+- [ ] M-114 Scope decision for idea ticket SIM-095 (Export lists as .xlsx in addition to CSV): build it (and when), change it, or drop it. Parked until ticked; see `work/tickets/SIM-095/ticket.md`.
+- [ ] M-115 Scope decision for idea ticket SIM-096 (Floor-plan background image under a room map): build it (and when), change it, or drop it. Parked until ticked; see `work/tickets/SIM-096/ticket.md`.
+- [ ] M-116 Scope decision for idea ticket SIM-097 (Only Admins can deactivate or reactivate an Admin): build it (and when), change it, or drop it. Parked until ticked; see `work/tickets/SIM-097/ticket.md`.
+- [ ] M-117 Scope decision for idea ticket SIM-098 (Dashboard seat-usage history and trends): build it (and when), change it, or drop it. Parked until ticked; see `work/tickets/SIM-098/ticket.md`.
+- [ ] M-118 Scope decision for idea ticket SIM-099 (Playwright end-to-end smoke suite in CI): build it (and when), change it, or drop it. Parked until ticked; see `work/tickets/SIM-099/ticket.md`.
