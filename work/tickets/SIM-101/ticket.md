@@ -2,7 +2,11 @@
 
 | Field | Value |
 |---|---|
+<<<<<<< HEAD
 | State | DONE |
+=======
+| State | MERGED |
+>>>>>>> origin/main
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux, api, db |
