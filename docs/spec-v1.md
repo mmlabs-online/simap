@@ -923,6 +923,17 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   429 `too_many_messages` (a domain refusal, not an auth code; nothing is written). How the limit is counted is a
   plan choice; it must hold across requests on the single instance.
 
+*Mentions and push* (D105, D106)
+- [ ] Typing @ in the composer suggests the org's active members; a member of any tier may mention any active member.
+  Mentions are stored as member ids with the message (at most 5 distinct per message; unknown or deactivated ids are
+  refused with 422) and render as a highlighted @display name, the one rendered token in the plain-text body. A
+  mention of the viewer is highlighted for them. An unsent message drops its mentions.
+- [ ] A mentioned member (not the author) gets a Web Push notification on every browser where they turned push on
+  (My Portal → Profile, with a one-time hint in the chat panel): room name, sender, first ~80 characters; clicking
+  opens that room's Chat tab. No notification when a visible simap tab already shows that room's chat. Subscriptions
+  are org-scoped, kept until unsubscribed, expired (404/410) or the member is deactivated. VAPID keys come from env.
+  Sending happens after the post commits and never fails the post. No push for any other event (§9).
+
 *History and retention*
 - [ ] Messages are kept for **7 days**. Every read returns only messages with `created_at` within the last 7 days.
   Each successful POST also deletes that room's expired rows in the same transaction, bounded (about 500 rows per
@@ -1242,6 +1253,7 @@ New questions get the next free number (OQ-79).
 
 | Date | Change |
 |---|---|
+| 2026-12-02 | D106: PRE-08 'Mentions and push' added: @mentions of any active member (max 5 per message, stored as ids) and the Web Push rules (opt-in in Profile, suppress when the room's chat is visible, subscription retention). SIM-101, SIM-102.1, SIM-102.2. |
 | 2026-12-02 | D105: real Web Push (service worker, VAPID, `web-push` library) for a member mentioned in room chat; §9 and PRE-08 amended with this single exception. Mention and push details are specced when SIM-101/SIM-102 are refined. |
 | 2026-12-02 | D104: the unread chat count of the shown room also prefixes the browser tab title on every page, e.g. "(1) simap"; it refreshes every 60 s off the check-in view and while the tab is hidden. PRE-08 'Read state and unread count' amended; D74 amended for the title only (SIM-103). |
 | 2026-12-02 | D101: chat polish. Map bubbles become thought clouds and also show over the viewer's own character after a successful post (PRE-08 bubbles amended). UI only: smaller Unsend icon beside the message with a hover tooltip, 14 px message text, Online list label "Checked-in". |

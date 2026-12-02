@@ -8,20 +8,19 @@
 | Areas | ui, ux, api, db |
 | Gate | plan-approval |
 | Depends on | — |
-| Needs Ming | M-120 |
+| Needs Ming | M-120 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
 | Claimed by | — |
 | PR | — |
 
-> **Idea, parked.** Recorded from the 2026-12-02 brainstorm session; not to be built yet. Ming decides scope and the open questions (M-120),
-> the spec is amended where needed, then the ticket is refined (scope, acceptance criteria, possibly a split) before `/run`.
+> Recorded from the 2026-12-02 brainstorm session. Scope decided by Ming (M-120, D106); spec PRE-08 amended. Runnable after plan approval.
 
 ## Goal
 Typing @ in the chat composer suggests org members; a sent mention is highlighted in the message, and the mentioned member sees it highlighted for them, so a message can be aimed at someone.
 
 ## Scope reference
-PRE-08 Room chat. Requested by Ming in the 2026-12-02 brainstorm. Amends PRE-08 'Plain text, no markdown' (mentions become the one rendered token). Spec change needed.
+PRE-08 Room chat. Requested by Ming in the 2026-12-02 brainstorm. PRE-08 'Mentions' (D106; mentions are the one rendered token in an otherwise plain-text body).
 
 ## Scope
 - @ autocomplete over the org's active members (name, avatar).
@@ -32,21 +31,23 @@ PRE-08 Room chat. Requested by Ming in the 2026-12-02 brainstorm. Amends PRE-08 
 - @room / @everyone, mentions in other places, notifications (SIM-102).
 
 ## Acceptance criteria
-_Draft; refine after Ming's scope decision._
-- [ ] Typing @ plus letters lists matching active members of the org; keyboard (arrows, Enter, Esc) and touch work.
-- [ ] On post the server validates mentioned ids belong to the org (R6) and stores them; unknown ids are refused with 422.
+- [ ] Typing @ plus letters lists matching active members of the org (any tier may mention any active member, D106); keyboard (arrows, Enter, Esc) and touch work.
+- [ ] On post the server validates mentioned ids are active members of the org (R6) and stores them; unknown, deactivated or more than 5 distinct mentions are refused with 422.
 - [ ] Messages render mentions as highlighted @names from current display names; a mention of the viewer is highlighted differently.
 - [ ] An unsent message (D94) drops its mentions.
 
 ## Technical notes
-- Storage (table or column) needs a migration, hence High path. Open: limit of mentions per message; can a User mention any member (D69 visibility)?
+- Storage (table or column) needs a migration, hence High path.
+- Decided (D106): any member may mention any active member of the org (member names are already visible in chat and the Online list); at most 5 distinct mentions per message. Mentioning yourself is allowed but never notifies (SIM-102.1 excludes the author).
+- Mentions feed the push in SIM-102.1.
 
 ## Test plan
 - Unit: to define at refinement.
 - Manual: to define at refinement.
 
 ## Notes / answers from Ming
-—
+- 2026-12-02 Ming: "ok ghi ticket" — accepts: any active member can be mentioned, at most 5 mentions per message (D106).
 
 ## Handoff
+- 2026-12-02 — claude — BACKLOG; M-120 answered (D106), spec amended; Gate plan-approval (migration).
 - 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-120.
