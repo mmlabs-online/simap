@@ -15,7 +15,12 @@ export type ChatResult<T> =
 
 export type ChatMe = { memberId: string | null; access: "member" | "super_admin" };
 
-export type ChatListQuery = { before?: string; after?: string; deletedAfter?: string };
+export type ChatListQuery = {
+  before?: string;
+  after?: string;
+  deletedAfter?: string;
+  limit?: number;
+};
 
 const fail = (code: string): { ok: false; code: string; retryAfterS?: number } => ({
   ok: false,
@@ -100,6 +105,7 @@ export function createChatApi(fetcher: ApiFetch) {
       if (q.before !== undefined) params.set("before", q.before);
       if (q.after !== undefined) params.set("after", q.after);
       if (q.deletedAfter !== undefined) params.set("deletedAfter", q.deletedAfter);
+      if (q.limit !== undefined) params.set("limit", String(q.limit));
       const qs = params.toString();
       return call<ChatListResponse>(
         `/api/rooms/${encodeURIComponent(roomId)}/chat${qs ? `?${qs}` : ""}`,
