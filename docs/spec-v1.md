@@ -264,7 +264,7 @@ for later. There is no reason field and no planned end date: disabled is just di
 - [ ] No notification is sent (§9). Affected members simply no longer see the seat in My Portal.
 
 *While disabled*
-- [ ] **Users** never see the room: it is absent from the Rooms page, the check-in view's room switcher and popup
+- [ ] **Users** never see the room: it is absent from the Rooms page, the check-in view's room switcher and welcome card (D99)
   (PRE-01, PRE-02), the room view, search results (DSH-02), the Dashboard (DSH-01) and every picker. Room, seat,
   layout, presence, chat and room-event APIs answer 404 for a User, as for an id from another org (SYS-01).
 - [ ] **Manager and Admin** still see it on the Rooms page and room view, marked "Disabled" (text and icon, never
@@ -809,22 +809,20 @@ notifications.
   where they still have a seat; else their first assigned room by room code; a member with no seat sees the empty
   state of PRE-02.
 
-**PRE-02 Check-in popup**
-- [ ] A member with no check-in today (from any source, PRE-04) sees a modal popup over the room view on arrival. It
-  uses the room's pixel style: pixel frame, title bar in the room's wall colour, 3D pixel buttons; body text in the
-  normal (non-pixel) font (D52).
-- [ ] It lists every room where the member has an assigned seat. Each entry shows a small layout thumbnail, the room
-  name and code, the member's seat code there, how many members are checked in there now, and the member's last
-  check-in to that room (date and time in UTC+7, D35, or "never").
-- [ ] Rooms where the member has no seat are listed below, locked, with "Request a seat", which opens that room's map
-  for the REG-01 flow. No hot-desking: a member never checks in to a seat they do not occupy.
-- [ ] Changing the selected room switches the room shown behind the popup.
-- [ ] "Check in to <room>" checks in (PRE-03) and closes the popup; the walk-in (PRE-07) plays. "Just look" closes the
-  popup without checking in; the floating "Check in" button stays. The popup shows once per page load; it does not
-  return after "Just look" until the next visit.
+**PRE-02 Check-in welcome card** (D99 replaces the popup)
+- [ ] A member with no check-in today (from any source, PRE-04) sees a welcome card in place of the room view on
+  arrival; the room map shows only after check-in. The card shows a "Your next quest: show up" tag, the member's pixel
+  character (stored look, else the one derived from the member id), "Ready, <display name>?", and a line naming the
+  selected room and the member's seat there. Body text stays in the normal (non-pixel) font (D52).
+- [ ] One dropdown lists every room where the member has an assigned seat, by room name only; the default is the
+  room `firstRoom` picks (most recent check-in first). Changing it switches the room that opens after check-in.
+  Rooms without a seat are not listed and there is no "Just look"; a member never checks in to a seat they do not
+  occupy (no hot-desking).
+- [ ] "Check in & enter room" checks in (PRE-03) and opens the room view; the walk-in (PRE-07) plays. The card shows
+  once per page load; after a check-out the room view stays.
 - [ ] A member with no assigned seat at all sees an empty state: "You don't have a seat yet" with "Request a seat"
   (Rooms page). Nothing can be checked in.
-- [ ] Keyboard-operable and screen-reader labelled (focus trap, Escape = "Just look"); works at 390 px.
+- [ ] Keyboard-operable and screen-reader labelled (the dropdown has a label); works at 390 px.
 
 **PRE-03 Self check-in and check-out** (any member with a linked, active member record)
 - [ ] Check-in names a room. The server checks that the member occupies a seat in that room (422 `no_seat_in_room`
@@ -851,7 +849,7 @@ notifications.
   version ships only a **mock provider** for dev and tests; a real provider waits for OQ-69a–c.
 - [ ] A provider check-in counts exactly like a self check-in, with source `provider`. If the member is already
   checked in, nothing changes (first source wins).
-- [ ] If the member is already checked in by the provider when they open simap, the popup is skipped and their
+- [ ] If the member is already checked in by the provider when they open simap, the welcome card (D99) is skipped and their
   character is shown seated, without the walk-in.
 - [ ] Provider credentials and endpoints come from env only (R3), unless Ming decides otherwise for per-org
   credentials (OQ-69c). No provider payload, token or personal data is logged.
@@ -1232,6 +1230,7 @@ New questions get the next free number (OQ-79).
 
 | Date | Change |
 |---|---|
+| 2026-12-02 | D99: PRE-02 popup replaced by a welcome card in place of the room view (pixel character, "Ready, <name>?", one dropdown of seat rooms by name, "Check in & enter room"). Dropped: per-room thumbnail, count and last check-in, the locked rooms list and "Just look". |
 | 2026-12-02 | D98: room chat grouping and photo avatars (SIM-088). PRE-08 amended: consecutive same-author messages form a group with one avatar, name and time (the first message's); the avatar is the profile photo (D71) with the pixel head as fallback; Unsend is an icon-only button. |
 | 2026-12-02 | D97: sidebar fixes. The User nav drops the Dashboard and Members entries (nav only; pages and API stay open; amends SHL-01 and the OQ-58 answer). SHL-03: the collapse toggle moves to the bottom of the sidebar, the rail shows the short logo, and rail tooltips show above page content. |
 | 2026-12-01 | D96: new ROO-03, an Admin temporarily disables a room (SIM-087). Disabling releases every seat (DEV-06), returns placed devices to owners' inventory, rejects pending requests ("Room disabled"), ends active check-ins (D82) and deletes the room's chat; the room is hidden from Users (404), shown read-only to Manager+, closed to assign/request/placement/check-in/chat (422 `room_disabled`) and not counted on the Dashboard or in CSV; re-enable brings seats back empty. No reason, no end date. §4 Room entity, ROO-01, DEV-06, PRE-05 and DSH-01 amended. OQ-72 to OQ-78 opened and answered the same day. |
