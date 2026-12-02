@@ -60,3 +60,55 @@ None (no security trigger path in the diff).
 
 ### Follow-ups (out of scope)
 - A DOM test environment (jsdom + Testing Library) for hook tests would be a stack decision for Ming (D2), not part of this ticket.
+
+## Attempt 2 — 2026-12-02
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0, "All matched files use the correct format."
+- `pnpm typecheck && pnpm check:layers` — exit 0, "check-layers: 1217 files, no violations"
+- `pnpm test` — exit 0, "Test Files 472 passed | 1 skipped (473); Tests 4690 passed | 7 skipped (4697)"
+- `pnpm build` — exit 0
+- Ticket test files alone (`unread-title-poll`, `shown-room`, `tab-title`): 3 files, 20 tests passed
+- `pnpm test:db` — not run (CI-only; no DB change in this diff)
+
+Matches the impl-log attempt-2 claims.
+
+### Attempt-1 issues
+- Issue 1 (🔴 R5): resolved. The poll loop is now the injectable controller `createUnreadTitlePoll` in `src/lib/chat/unread-title-poll.ts`, and `useTabTitle.ts` is a thin adapter. `unread-title-poll.test.ts` has 10 tests covering: immediate load then a 60 s timer, no duplicate load, no load while live, live stops the timer, failed or throwing load keeps the count and retries, `not_found` leads to `onGone` and stop, room null makes no load, and a late answer after a room change or dispose is dropped. The count choice is folded into the controller. First-room resolution moved to `resolveFirstRoomId` (`src/lib/shown-room.ts:176-189`), tested for seat room, noSeat, not offered and not ready. `FirstRoomResolver.tsx` uses it. impl-log records that these tests replace the plan's hook-test rows.
+- Issue 2 (🟡): resolved. A room change calls `setCount(0)` (`unread-title-poll.ts:62-66`). Live to poll on the same room keeps the last live count until the first load returns (`:68-76`). Tests: "a room change resets the count…" and "live to poll on the same room keeps the last live count".
+
+### Acceptance criteria
+- [x] 1. "(n) <page title>", no prefix at 0 — `tab-title.test.ts` (pass); applied in `useTabTitle.ts:140-153`.
+- [x] 2. Every signed-in page — code trace as in attempt 1 (`AppShell` wraps every `(app)` page). Ming checks it in the browser.
+- [x] 3. Shown room only; no room means no prefix — `shown-room.test.ts › pickShownRoomId`, `› resolveFirstRoomId` (4 cases); `unread-title-poll.test.ts › room null makes no load and shows 0`; stale room via `not_found` leads to `onGone` and `setRoom(null)` (`useTabTitle.ts:127`), tested.
+- [x] 4. Live on the visible check-in view; 60 s elsewhere and while hidden — `unread-title-poll.test.ts` (cadence, live switch, failures); `isLiveCount` tested in `tab-title.test.ts`. Hidden leads to `live=false` leads to polling (`isLiveCount` + controller).
+- [x] 5. Reading clears the prefix — code trace as in attempt 1; the controller follows the published count while live (tested). Ming verifies this manually.
+- [x] 6. Above 99 shows (99+) — `tab-title.test.ts › formatUnread`.
+
+### Scope
+The changed files are in the plan, plus `src/lib/chat/unread-title-poll.ts` and its test. impl-log declares them as the attempt-1 fix, so they are justified. No High path touched.
+
+### Rules (CLAUDE.md)
+No violations. R1: the new lib files import only `@/lib` (check:layers green). R3, R6, R7: no config, server or API change. R5: the new logic has tests.
+
+### Blockers from review agents
+None (no security trigger path in the diff).
+
+### Nits (do not block)
+- `useTabTitle.ts:116-138`: if `chatApi` or `setRoom` ever changed identity, a new controller would be created, but the `update` effect (deps `[roomId, live, unread]`) would not re-run, so the new controller would stay idle. Both are stable today: `apiFetch` comes from the gate's one-time runtime and `setRoom` is a `useCallback` with no deps. Adding `chatApi` and `setRoom` to the update effect deps, or calling `update` right after creation, would remove the hazard.
+- After `onGone`, `polling` stays true in the controller until the room changes. This is harmless because `onGone` sets the room to null, but `stop()` there would be clearer.
+- The attempt-1 nits are still open by choice (impl-log Follow-ups): sessionStorage write in `setRoom`, the one-cycle publish on a room change, and no refetch on `visibilitychange`.
+
+### Ming verification after merge (no browser in this session)
+1. On `/seats` (or any non-check-in page) with unread messages in your shown room: the tab title reads "(n) simap". On a room with none, it reads "simap".
+2. Second account posts in the shown room while tab A is on `/devices` and in the background: within about 60 s tab A's title becomes "(1) simap".
+3. On the visible check-in view, a new message updates the title at the chat's own speed (stream/poll), not after 60 s. Opening the Chat tab and reading clears the prefix at once.
+4. Switch rooms on the check-in view (`?room=`), then go to another page: the title follows the last shown room, not the first room, and never shows the previous room's count.
+5. In a fresh tab that never opened the check-in view: the count is the PRE-01 first room's. With no seat and no presence: no prefix and no chat requests (DevTools Network).
+6. More than 99 unread (seed data): "(99+) simap".
+7. A super-admin (D86) never sees a prefix.
+8. Navigating between pages never shows a double prefix such as "(1) (1) simap", and signing out restores "simap".
+
+### Follow-ups (out of scope)
+- A DOM test environment (jsdom + Testing Library) for hook tests would be a stack decision for Ming (D2).
