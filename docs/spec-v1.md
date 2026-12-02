@@ -967,11 +967,12 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   tab open) the unread count refreshes at the presence cadence, 30–60 s (PRE-06). Polling and the stream pause while
   the browser tab is hidden. This amends D24/D76 cadence for chat only.
 
-*Speech bubbles on the map*
-- [ ] A new message that arrives **by poll or stream signal** (never on the initial load or when loading older history) shows a speech
-  bubble above the sender's character for about 5 s: the first ~40 characters, then "…". One bubble per person: a
-  newer message replaces it. No bubble if the sender is not present on the map (not checked in to this room or
-  checked out).
+*Chat bubbles on the map*
+- [ ] A new message that arrives **by poll or stream signal** (never on the initial load or when loading older history),
+  and the viewer's own message once its post succeeds (D101), shows a bubble above the sender's character for about
+  5 s: the first ~40 characters, then "…". The bubble is a thought cloud (scalloped outline, two small circles as
+  the tail toward the character, D101). One bubble per person: a newer message replaces it. No bubble if the sender is
+  not present on the map (not checked in to this room or checked out).
 - [ ] Bubbles stay readable at every zoom, including the fit zoom below 1.0× (D91), like name tags (D80). Bubbles are
   decorative copies of chat text: screen readers get the message from the chat list, not from the bubble. With
   `prefers-reduced-motion` bubbles appear and disappear without animation.
@@ -1232,6 +1233,7 @@ New questions get the next free number (OQ-79).
 
 | Date | Change |
 |---|---|
+| 2026-12-02 | D101: chat polish. Map bubbles become thought clouds and also show over the viewer's own character after a successful post (PRE-08 bubbles amended). UI only: smaller Unsend icon beside the message with a hover tooltip, 14 px message text, Online list label "Checked-in". |
 | 2026-12-02 | D100: room chat posting opens to every org member (no check-in or seat needed); a sender with no seat in the room shows a dimmed avatar. PRE-08 access, super-admin, message and composer bullets amended; D92 (2) amended. |
 | 2026-12-02 | D99: PRE-02 popup replaced by a welcome card in place of the room view (pixel character, "Ready, <name>?", one dropdown of seat rooms by name, "Check in & enter room"). Dropped: per-room thumbnail, count and last check-in, the locked rooms list and "Just look". |
 | 2026-12-02 | D98: room chat grouping and photo avatars (SIM-088). PRE-08 amended: consecutive same-author messages form a group with one avatar, name and time (the first message's); the avatar is the profile photo (D71) with the pixel head as fallback; Unsend is an icon-only button. |

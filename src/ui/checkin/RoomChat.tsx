@@ -21,7 +21,7 @@ function dayText(day: DayLabel): string {
 
 /** The body is a plain text child (no markdown, no links, PRE-08) in a height-capped box, so a Zalgo message stays in its bubble. */
 const BODY_CLASS =
-  "max-h-[20lh] overflow-x-hidden overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere] [contain:paint] text-body leading-5 text-text-primary";
+  "max-h-[20lh] overflow-x-hidden overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere] [contain:paint] text-label font-normal leading-5 text-text-primary";
 
 /** Delete support of the rows; absent = no Unsend anywhere. */
 export type RoomChatActions = {
@@ -58,6 +58,8 @@ function MessageRow({
       ? presenceCopy.unnamed
       : author.displayName;
   const deletable = actions?.canDelete(message) === true;
+  const confirming =
+    actions !== undefined && actions.state.kind !== "idle" && actions.state.id === message.id;
   return (
     <li
       className={`group/msg flex items-start gap-2 ${own ? "flex-row-reverse" : ""} ${first ? "mt-3" : "mt-1"}`}
@@ -105,7 +107,10 @@ function MessageRow({
           </span>
         )}
         <div
-          className={`flex max-w-full flex-wrap items-center gap-1 ${own ? "flex-row-reverse" : ""}`}
+          className={`flex max-w-full items-center gap-1 ${
+            // The Unsend button stays beside the bubble; only the inline confirm wraps to its own line.
+            confirming ? "flex-wrap" : "flex-nowrap"
+          } ${own ? "flex-row-reverse" : ""}`}
         >
           <div
             className={`min-w-0 max-w-full rounded-lg border px-3 py-2 ${

@@ -260,7 +260,9 @@ describe("SeatOverlay presence view (D80, D77)", () => {
           bubbles={bubbles}
         />,
       );
-    const bubbleOf = (html: string) => /<span[^>]*data-bubble[^>]*>[^<]*<\/span>/.exec(html)?.[0];
+    // The outer bubble span up to its text; the class and inline style sit on the opening tag.
+    const bubbleOf = (html: string) =>
+      /<span[^>]*data-bubble=""[\s\S]*?data-bubble-text=""[^>]*>[^<]*<\/span>/.exec(html)?.[0];
 
     it("is aria-hidden and non-interactive", () => {
       const b = bubbleOf(renderB(2, { a: "Xin chào" }));
@@ -285,6 +287,13 @@ describe("SeatOverlay presence view (D80, D77)", () => {
       expect(cls.filter((c) => /animate|transition/.test(c))).toEqual([
         "motion-safe:transition-opacity",
       ]);
+    });
+    it("draws a thought cloud with a two-circle tail toward the character (D101)", () => {
+      const b = bubbleOf(renderB(2, { a: "hi" }))!;
+      expect(b).toContain('vector-effect="non-scaling-stroke"');
+      expect(b).toContain('stroke="var(--color-text-primary)"');
+      const html = renderB(2, { a: "hi" });
+      expect(html.match(/rounded-full border-2 border-text-primary bg-surface/g)).toHaveLength(2);
     });
     it("shows none without bubbles or for a seat without one", () => {
       expect(renderB(2, {})).not.toContain("data-bubble");
