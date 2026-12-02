@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux, api, db |
@@ -11,7 +11,7 @@
 | Needs Ming | M-120 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-02T07:25:26Z |
 | PR | — |
 
 > Recorded from the 2026-12-02 brainstorm session. Scope decided by Ming (M-120, D106); spec PRE-08 amended. Runnable after plan approval.
@@ -47,6 +47,7 @@ PRE-08 Room chat. Requested by Ming in the 2026-12-02 brainstorm. PRE-08 'Mentio
 
 ## Notes / answers from Ming
 Waiting for Ming: plan approval (High tier)
+- Plan approved (2026-12-02), Ming: "duyệt plan SIM-101 theo mặc định" — plan, split and Assumptions as written. This ticket implements slice 1 (SIM-101.1 in plan.md: AC2–AC4); AC1 (composer autocomplete) moves to SIM-101.2.
 - 2026-12-02 Ming: "ok ghi ticket" — accepts: any active member can be mentioned, at most 5 mentions per message (D106).
 
 ## Handoff
