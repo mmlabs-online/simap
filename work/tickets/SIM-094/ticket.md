@@ -1,51 +1,55 @@
-# SIM-094: Bulk import rooms and seats from CSV/Excel
+# SIM-094: Bulk import rooms and seats from CSV: parse, dry run and apply API
 
 | Field | Value |
 |---|---|
 | State | BACKLOG |
-| Priority | P3 |
-| Size | L |
-| Areas | api, ui, ux, db |
-| Gate | plan-approval |
+| Priority | P2 |
+| Size | M |
+| Areas | api, security |
+| Gate | none |
 | Depends on | — |
-| Needs Ming | M-113 |
+| Needs Ming | M-113 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
 | Claimed by | — |
 | PR | — |
 
-> **Idea, parked.** Recorded from the 2026-12-02 brainstorm session; not to be built yet. Ming decides scope (M-113),
-> then the ticket is refined (scope, acceptance criteria, possibly a split) before `/run`.
-
 ## Goal
-An Admin uploads a CSV (or .xlsx) file to create many rooms and seats at once, with a preview and per-row errors before anything is saved.
+An Admin can create many rooms and their seats at once from a CSV file, seeing every row error before anything is
+saved.
 
 ## Scope reference
-§9 Non-goals: bulk CSV/Excel import is a later candidate (§10). Needs Ming's decision to move it up.
+- `docs/spec-v1.md` @IMP@ (D119); §9 Non-goals (amended).
+- ROO-01/ROO-02 (room create, seat codes), D30 (seat counter), R6, R7.
 
 ## Scope
-- A template file; upload; dry-run preview with row errors; confirm to apply in one transaction.
-- Uses the same validators as the single create forms (ROO, SEA).
+- CSV only (no .xlsx, no new dependency, D119); a downloadable template (code, name, floor, seats).
+- Parser and validator in `src/lib/` reusing the single-form validators (ROO, SEA); Vietnamese text kept; size and
+  row limits.
+- `POST` dry run: returns per-row errors (bad fields, duplicate codes in the file, room code already in the org) and
+  writes nothing.
+- `POST` apply: creates every room and its seats (codes from the room counter, D30; default geometry) in one
+  transaction or nothing; audited.
 
 ## Out of scope
-- Importing members, devices or layouts; updating existing rows (create only unless Ming decides).
+- Updating existing rooms, importing members/devices/layouts, .xlsx (D119); the page (SIM-094.2).
 
 ## Acceptance criteria
-_Draft; refine after Ming's scope decision._
-- [ ] Admin-only; other roles get 403 from the auth wrapper.
-- [ ] A dry run reports every invalid row with the reason and writes nothing.
-- [ ] Confirming creates all rows in one transaction or none.
-- [ ] Seat codes follow ROO-02 sequence rules; duplicates are reported.
+- [ ] Admin only; other tiers get 403 from the auth wrapper.
+- [ ] A dry run reports every invalid row with its reason and writes nothing.
+- [ ] Apply creates all rooms and seats in one transaction or none; an existing room code is a row error.
+- [ ] Seat codes follow ROO-02/D30; each created room and seat is audited.
 
 ## Technical notes
-- Size L: split before /run. .xlsx parsing needs a new dependency (stack change → Ming).
+- Split from the original L idea ticket. CSV parsing hand-written (quotes, CRLF, BOM).
 
 ## Test plan
-- Unit: to define at refinement.
-- Manual: to define at refinement.
+- Unit: CSV parser edge cases (BOM, quotes, CRLF, diacritics), row validation, duplicate detection.
+- DB: `pnpm test:db` for all-or-nothing apply.
 
 ## Notes / answers from Ming
-—
+- 2026-12-03 Ming (M-113, idea round SIM-093–099): build it, CSV only; one row = one room with a seat count; create-only (existing room = row error).
 
 ## Handoff
+- 2026-12-03 — claude — BACKLOG; M-113 answered, ticket rewritten from the decision; runnable when dependencies are merged.
 - 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-113.

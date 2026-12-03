@@ -3,49 +3,43 @@
 | Field | Value |
 |---|---|
 | State | BACKLOG |
-| Priority | P3 |
+| Priority | P2 |
 | Size | S |
 | Areas | api, security |
 | Gate | none |
 | Depends on | — |
-| Needs Ming | M-116 |
+| Needs Ming | M-116 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
 | Claimed by | — |
 | PR | — |
 
-> **Idea, parked.** Recorded from the 2026-12-02 brainstorm session; not to be built yet. Ming decides scope (M-116),
-> then the ticket is refined (scope, acceptance criteria, possibly a split) before `/run`.
-
 ## Goal
-Close the M-23 risk: a Manager can no longer deactivate an Admin, so the org cannot lose all its Manager+ members without a DB edit.
+Close the M-23 risk: a Manager can no longer deactivate (or reactivate) an Admin.
 
 ## Scope reference
-MEM-01 Manage members; SIM-011 security review (assumption A4), `work/ming-todo.md` M-23 option 'Admin-only'. Needs Ming to pick this option in M-23.
+- `docs/spec-v1.md` MEM-01 (amended by D122); SIM-011 security review (assumption A4); M-23.
 
 ## Scope
-- Server check on deactivate/reactivate: target is Admin → actor must be Admin.
+- Server check on deactivate/reactivate: target tier is Admin → actor must be Admin, else 409/422 `not_allowed`
+  before any write (R7).
 - UI hides the action for Managers on Admin rows.
 
 ## Out of scope
-- Last-Admin protection beyond this rule, a recovery runbook (the other M-23 options).
+- Last-Admin protection, a recovery runbook (the other M-23 options).
 
 ## Acceptance criteria
-_Draft; refine after Ming's scope decision._
-- [ ] A Manager deactivating or reactivating an Admin gets 409/422 `not_allowed` before any write.
-- [ ] An Admin can still deactivate and reactivate Admins.
-- [ ] The UI does not offer the action to Managers on Admin rows.
-- [ ] Tests cover both roles.
-
-## Technical notes
-- Spec MEM-01 text needs a one-line amendment if Ming chooses this.
+- [ ] A Manager deactivating or reactivating an Admin gets `not_allowed` and nothing changes.
+- [ ] An Admin can still deactivate and reactivate Admins and everyone else.
+- [ ] The Members page does not offer the action to Managers on Admin rows.
 
 ## Test plan
-- Unit: to define at refinement.
-- Manual: to define at refinement.
+- Unit: handler for both roles and target tiers.
+- Manual: Members page as Manager and as Admin.
 
 ## Notes / answers from Ming
-—
+- 2026-12-03 Ming (M-116, idea round SIM-093–099): build it, P2 (closes M-23 with the Admin-only option).
 
 ## Handoff
+- 2026-12-03 — claude — BACKLOG; M-116 answered, ticket rewritten from the decision; runnable when dependencies are merged.
 - 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-116.
