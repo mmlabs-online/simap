@@ -1231,14 +1231,18 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   key to the message (messages expire). It is advanced when the Chat tab is visible and new messages arrive,
   throttled to at most one call every few seconds; it never moves backwards.
 - [ ] Unread count for a room = messages after the member's last read id, within the 7 days, not their own. It is shown only for the room currently shown (no per-room list, no nav or My Portal badge, D74
-  unchanged).
-- [ ] Browser tab title (D104, amends the line above and D74 for the title only): on every page of the signed-in
-  app, while the count is above 0 the document title starts with it, e.g. "(1) simap" ("(99+)" above 99); at 0 the
-  prefix disappears. The count is the same single-room count: the room last shown on the check-in view in this
-  browser tab, or, before the view was opened, the room the view would show first (PRE-01). No other room, nav
-  item or favicon gets a count. Off the check-in view and while the browser tab is hidden, the count refreshes
-  every 60 s (the chat list and signal stream stay paused while hidden, as below); on the visible check-in view it
-  follows the chat updates.
+  unchanged except the browser tab title and favicon, D104, D130).
+- [ ] Browser tab title and favicon (D104, D130; amend the line above and D74 for the tab only): on every page of the
+  signed-in app, while the tab total is above 0 the document title starts with it, e.g. "(1) simap" ("(99+)" above
+  99), and the favicon shows a red dot (no number); at 0 the prefix and the dot disappear. The total is the sum of
+  (a) the unread count of the room last shown on the check-in view in this browser tab, or, before the view was
+  opened, the room the view would show first (PRE-01); (b) unread chat messages that mention the viewer in any other
+  room they can see (same read state, 7-day window, not their own, not unsent; the shown room's mentions are counted
+  once, inside (a)); (c) the viewer's unread bell notifications (NTF-01). No other room, nav item or My Portal gets a
+  count. Off the check-in view and while the browser tab is hidden, (a) and (b) refresh every 60 s (the chat list and
+  signal stream stay paused while hidden, as below), and (c) is fetched with them while hidden; on the visible
+  check-in view (a) follows the chat updates and (c) follows the bell. Browsers that cannot swap the favicon keep the
+  title prefix.
 
 *Check-in view: side panel* (amends PRE-01, PRE-06)
 - [ ] The side panel has two tabs: **Chat** (default) and **Online** (PRE-06, D94). The Chat tab label shows the
