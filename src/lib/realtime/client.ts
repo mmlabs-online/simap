@@ -2,24 +2,24 @@ import { ApiAccessError } from "@/lib/api/fetch";
 import type { RoomSignalKind } from "./signal";
 
 /** What the connection reports while a stream is open (the UI hook feeds these from the parsed SSE frames). */
-export type EventsSink = {
+export type EventsSink<K extends string = RoomSignalKind> = {
   /** The `ready` event: the stream is live. */
   onReady(): void;
-  onSignal(kind: RoomSignalKind): void;
+  onSignal(kind: K): void;
   /** Any bytes arrived, pings included (resets the silence watchdog). */
   onBytes(): void;
 };
 
-export type RoomEventsDeps = {
+export type RoomEventsDeps<K extends string = RoomSignalKind> = {
   /** Opens one stream; resolves when it ends cleanly, rejects on a non-200, a network error or `ApiAccessError`. */
-  open: (signal: AbortSignal, sink: EventsSink) => Promise<void>;
+  open: (signal: AbortSignal, sink: EventsSink<K>) => Promise<void>;
   isVisible: () => boolean;
   now: () => number;
   setTimer: (fn: () => void, ms: number) => unknown;
   clearTimer: (handle: unknown) => void;
   random: () => number;
   onLive: (live: boolean) => void;
-  onSignal: (kind: RoomSignalKind) => void;
+  onSignal: (kind: K) => void;
   /** Every `ready` (also after a reconnect): refetch once to cover signals missed while down. */
   onReady: () => void;
 };
@@ -39,7 +39,7 @@ export type RoomEventsState = "idle" | "connecting" | "live" | "backoff" | "hidd
  * Connection state machine for the room event stream (D93, A4-A6). Pure: timers, clock, visibility and the open call
  * are injected. The stream closes while the browser tab is hidden and reopens when it is visible again.
  */
-export function createRoomEventsClient(deps: RoomEventsDeps) {
+export function createRoomEventsClient<K extends string = RoomSignalKind>(deps: RoomEventsDeps<K>) {
   let state: RoomEventsState = "idle";
   let ac: AbortController | null = null;
   let liveSince: number | null = null;
@@ -78,7 +78,7 @@ export function createRoomEventsClient(deps: RoomEventsDeps) {
     state = "connecting";
     const mine = session;
     const own = (ac = new AbortController());
-    const sink: EventsSink = {
+    const sink: EventsSink<K> = {
       onReady: () => {
         if (mine !== session) return;
         liveSince = deps.now();
