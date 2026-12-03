@@ -15,8 +15,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T17:22:13Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/278 |
 
 ## Report
 Ming, 2026-12-03: "lỗi khi user đặt tên quá dài làm list member bị break UI, giới hạn lại số kí tự" (Members page).
