@@ -13,6 +13,7 @@ import {
   type FootprintLookup,
   type LayoutRulesInput,
 } from "./layout";
+import type { SeatShape } from "@/lib/seat-sets/shape";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const seat = (n: number, x: number, y: number, rotation = 0, sprite = "desk.single") => ({
@@ -571,6 +572,71 @@ describe("SIM-042 built-in items", () => {
     expect(rules({ seats: [desk], fixtures: [fx("lamp.desk", 2, 2)] })).toEqual({
       ok: false,
       code: "layout_fixture_on_desk",
+    });
+  });
+});
+
+describe("checkLayoutRules per seat shape", () => {
+  const DESK: SeatShape = { mode: "desk", deskKey: "desk.single", chairKey: null };
+  const CHAIR: SeatShape = { mode: "chair", deskKey: null, chairKey: "chair.office" };
+  const base = (over: Partial<LayoutRulesInput> = {}): LayoutRulesInput => ({
+    w: 12,
+    h: 8,
+    floors: [],
+    seats: [],
+    fixtures: [],
+    ...over,
+  });
+  const code = (l: LayoutRulesInput) => {
+    const r = checkLayoutRules(l);
+    return r.ok ? "ok" : r.code;
+  };
+
+  it("desk-only seat: spot off the grid is out of bounds; spot under a blocking fixture or another spot overlaps", () => {
+    const d = (n: number, x: number, y: number) => ({ ...seat(n, x, y), shape: DESK });
+    expect(code(base({ seats: [d(1, 0, 7)] }))).toBe("layout_out_of_bounds");
+    expect(code(base({ seats: [d(1, 0, 0)], fixtures: [fx("plant.large", 0, 1)] }))).toBe(
+      "layout_overlap",
+    );
+    expect(code(base({ seats: [d(1, 0, 0), d(2, 0, 0)] }))).toBe("layout_overlap");
+    expect(code(base({ seats: [d(1, 0, 0)] }))).toBe("ok");
+  });
+
+  it("chair-only seat: ok at the corners; a blocking fixture on its tile overlaps; a prop next to it is fine; never fixture on desk", () => {
+    const c = (n: number, x: number, y: number, rotation = 0) => ({
+      ...seat(n, x, y, rotation, "chair.office"),
+      shape: CHAIR,
+    });
+    expect(code(base({ seats: [c(1, 0, 0), c(2, 11, 7, 90)] }))).toBe("ok");
+    expect(code(base({ seats: [c(1, 3, 3)], fixtures: [fx("plant.large", 3, 3)] }))).toBe(
+      "layout_overlap",
+    );
+    expect(code(base({ seats: [c(1, 3, 3)], fixtures: [fx("plant.large", 4, 3)] }))).toBe("ok");
+    expect(code(base({ seats: [c(1, 3, 3), c(2, 3, 3)] }))).toBe("layout_overlap");
+    // a non-blocking fixture may lie on the chair tile (no layout_fixture_on_desk)
+    expect(code(base({ seats: [c(1, 3, 3)], fixtures: [fx("label.sign", 3, 3)] }))).toBe("ok");
+  });
+
+  it("a seat sprite must be the shape's anchor", () => {
+    expect(code(base({ seats: [{ ...seat(1, 2, 2), shape: CHAIR }] }))).toBe(
+      "layout_unknown_sprite",
+    );
+    expect(code(base({ seats: [{ ...seat(1, 2, 2, 0, "chair.office"), shape: DESK }] }))).toBe(
+      "layout_unknown_sprite",
+    );
+    expect(code(base({ seats: [seat(1, 2, 2, 0, "chair.office")] }))).toBe("layout_unknown_sprite");
+  });
+
+  it("parseLayoutSave accepts a chair-group seat sprite and still refuses sofa and unknown", () => {
+    const seatOf = (sprite: string) => ({ id: id(1), sprite, x: 1, y: 1, rotation: 0 });
+    expect(parseLayoutSave(save({ seats: [seatOf("chair.office")] })).ok).toBe(true);
+    expect(parseLayoutSave(save({ seats: [seatOf("sofa.two")] }))).toEqual({
+      ok: false,
+      code: "layout_unknown_sprite",
+    });
+    expect(parseLayoutSave(save({ seats: [seatOf("nope")] }))).toEqual({
+      ok: false,
+      code: "layout_unknown_sprite",
     });
   });
 });

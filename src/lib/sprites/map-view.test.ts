@@ -285,3 +285,23 @@ describe("toMapView items", () => {
     expect(view?.layout.w).toBe(12);
   });
 });
+
+describe("toMapView seatShapes", () => {
+  const shape = { setId: "set1", mode: "chair", deskKey: null, chairKey: "chair.office" };
+  it("keeps valid entries for placed and unplaced seats, drops invalid ones, missing gives {}", () => {
+    const v = toMapView(
+      body({
+        unplaced: [{ id: "u1", code: "U" }],
+        seatShapes: {
+          s1: shape,
+          u1: { ...shape, setId: null },
+          s2: { ...shape, mode: "desk" },
+          other: shape,
+        },
+      }),
+    );
+    expect(Object.keys(v!.seatShapes!).sort()).toEqual(["s1", "u1"]);
+    expect(v!.seatShapes!.u1).toEqual({ ...shape, setId: null });
+    expect(toMapView(body())!.seatShapes).toEqual({});
+  });
+});

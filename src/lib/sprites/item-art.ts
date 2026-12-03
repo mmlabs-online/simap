@@ -1,4 +1,5 @@
 import { MAP_ITEM_LIMITS } from "@/lib/map-items/types";
+import { STANDARD_SEAT_SHAPE, type SeatShape } from "@/lib/seat-sets/shape";
 import type { LayoutItem, RoomLayout, Rotation } from "./layout";
 import type { Direction, SpriteFrame } from "./types";
 
@@ -95,7 +96,11 @@ export function resolveItemArt(p: {
 }
 
 /** The images a layout needs: only placed directions with an image, deduplicated. */
-export function placedArtEntries(layout: RoomLayout, items: readonly LayoutItem[]): ItemArtEntry[] {
+export function placedArtEntries(
+  layout: RoomLayout,
+  items: readonly LayoutItem[],
+  shapes: Readonly<Record<string, SeatShape>> = {},
+): ItemArtEntry[] {
   const byKey = new Map(items.map((i) => [i.builtinKey, i]));
   const out = new Map<string, ItemArtEntry>();
   const add = (key: string, dir: Direction) => {
@@ -110,9 +115,11 @@ export function placedArtEntries(layout: RoomLayout, items: readonly LayoutItem[
     if (row) add(fx.sprite, itemArtDir(row, fx.rotation));
   }
   for (const seat of layout.seats) {
+    const shape = shapes[seat.id] ?? STANDARD_SEAT_SHAPE;
     const row = byKey.get(seat.sprite);
+    // The anchor is the desk, or the chair of a chair-only seat.
     if (row) add(seat.sprite, itemArtDir(row, seat.rotation));
-    add("chair.office", OPPOSITE[ROTATION_DIR[seat.rotation]]);
+    if (shape.mode === "desk_chair") add(shape.chairKey, OPPOSITE[ROTATION_DIR[seat.rotation]]);
   }
   return [...out.values()];
 }

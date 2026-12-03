@@ -1100,3 +1100,112 @@ describe("getRoomLayout seatDevices (db)", () => {
     expect((await value(o)).seatDevices[s]).toEqual([{ type: "Monitor", deviceType: null }]);
   });
 });
+
+describe("seat sets in the layout (db)", () => {
+  type O = Awaited<ReturnType<typeof room>>;
+  const save = (o: O, v: LayoutSaveValue) =>
+    saveRoomLayout(pool as never, o.scope, randomUUID(), o.roomId, v);
+  const val = (over: Partial<LayoutSaveValue> = {}): LayoutSaveValue => ({
+    baseVersion: 1,
+    w: 12,
+    h: 8,
+    floors: [{ sprite: "floor.wood", x: 0, y: 0, w: 12, h: 8 }],
+    seats: [],
+    fixtures: [],
+    ...over,
+  });
+  /** A room whose org has the seeded Standard set. */
+  async function setRoom() {
+    const o = await room("C302", { w: 12, h: 8 });
+    await run("select seat_sets_seed($1)", [o.orgId]);
+    return o;
+  }
+  const newSet = async (
+    o: O,
+    name: string,
+    mode: string,
+    desk: string | null,
+    chair: string | null,
+    hidden = false,
+  ) =>
+    (
+      await one(
+        `insert into seat_sets (org_id, name, mode, desk_key, chair_key, hidden)
+         values ($1, $2, $3, $4, $5, $6) returning id`,
+        [o.orgId, name, mode, desk, chair, hidden],
+      )
+    ).id as string;
+  const useSet = (seatId: string, setId: string) =>
+    run("update seats set seat_set_id = $2 where id = $1", [seatId, setId]);
+
+  it("seatShapes: seeded Standard has setId = the default set; no set and no default gives Standard with setId null", async () => {
+    const o = await setRoom();
+    const s = await addSeat(pool, o.orgId, o.roomId, "C302", 1);
+    const def = (await one("select id from seat_sets where org_id = $1 and is_default", [o.orgId]))
+      .id;
+    expect((await value(o)).seatShapes[s]).toEqual({
+      setId: def,
+      mode: "desk_chair",
+      deskKey: "desk.single",
+      chairKey: "chair.office",
+    });
+
+    const bare = await room("C303", { w: 12, h: 8 });
+    const b = await addSeat(pool, bare.orgId, bare.roomId, "C303", 1);
+    expect((await value(bare)).seatShapes[b]).toMatchObject({ setId: null, mode: "desk_chair" });
+  });
+
+  it("chair-only seat: sprite chair.office, items include chair.office and not desk.single; desk-only: items include desk.single and not chair.office", async () => {
+    const o = await setRoom();
+    const c = await addSeat(pool, o.orgId, o.roomId, "C302", 1);
+    await useSet(c, await newSet(o, "Chair", "chair", null, "chair.office"));
+    await place(c, "chair.office", 4, 2, 90);
+    const keys = async () => (await value(o)).items.map((i) => i.builtinKey);
+    const got = await value(o);
+    expect(got.layout.seats[0]).toMatchObject({ sprite: "chair.office", x: 4, y: 2, rotation: 90 });
+    expect(await keys()).toContain("chair.office");
+    expect(await keys()).not.toContain("desk.single");
+
+    const d = await addSeat(pool, o.orgId, o.roomId, "C302", 2);
+    await useSet(c, await newSet(o, "Desk", "desk", "desk.single", null));
+    await useSet(
+      d,
+      (await one("select id from seat_sets where org_id = $1 and name = 'Desk'", [o.orgId])).id,
+    );
+    await run(
+      "update seats set tile_x = null, tile_y = null, tile_rotation = null, sprite_key = null where id = $1",
+      [c],
+    );
+    await place(d, "desk.single", 4, 2, 0);
+    expect(await keys()).toContain("desk.single");
+    expect(await keys()).not.toContain("chair.office");
+  });
+
+  it("hidden seat set: placing a stored-unplaced seat gives 422 and the snapshot is unchanged; moving a placed seat saves", async () => {
+    const o = await setRoom();
+    const placed = await addSeat(pool, o.orgId, o.roomId, "C302", 1);
+    const waiting = await addSeat(pool, o.orgId, o.roomId, "C302", 2);
+    const hiddenSet = await newSet(o, "Old", "desk", "desk.single", null, true);
+    await useSet(placed, hiddenSet);
+    await useSet(waiting, hiddenSet);
+    await place(placed, "desk.single", 2, 2, 0);
+    const seatAt = (id: string, x: number) => ({
+      id,
+      sprite: "desk.single",
+      x,
+      y: 2,
+      rotation: 0 as const,
+    });
+
+    const before = await snapshotOf(o.orgId);
+    expect(await save(o, val({ seats: [seatAt(placed, 2), seatAt(waiting, 6)] }))).toEqual({
+      ok: false,
+      status: 422,
+      code: "layout_item_hidden",
+    });
+    expect(await snapshotOf(o.orgId)).toBe(before);
+
+    await place(waiting, "desk.single", 6, 2, 0);
+    expect((await save(o, val({ seats: [seatAt(placed, 3), seatAt(waiting, 6)] }))).ok).toBe(true);
+  });
+});

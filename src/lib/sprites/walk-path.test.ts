@@ -3,6 +3,7 @@ import { catalogFootprints } from "@/lib/map-items/footprints";
 import { registryFootprints } from "@/lib/validate/layout";
 import type { Placement, RoomLayout, Rotation } from "./layout";
 import { findPath, pathFromDoor, walkGrid, type Tile, type WalkGrid } from "./walk-path";
+import type { SeatShape } from "@/lib/seat-sets/shape";
 
 const room = (over: Partial<RoomLayout> = {}): RoomLayout => ({
   w: 7,
@@ -186,5 +187,46 @@ describe("walkGrid and pathFromDoor", () => {
       room({ seats, fixtures: [plant("a", 4, 2), plant("b", 6, 2), plant("c", 5, 3)] }),
     );
     expect(findPath(walled, [walled.chairs.a], walled.chairs.b)).toBeNull();
+  });
+});
+
+describe("walkGrid per seat shape", () => {
+  const DESK: SeatShape = { mode: "desk", deskKey: "desk.single", chairKey: null };
+  const CHAIR: SeatShape = { mode: "chair", deskKey: null, chairKey: "chair.office" };
+  const chairSeat = (id: string, x: number, y: number, rotation: Rotation = 180) => ({
+    ...desk(id, x, y, rotation),
+    sprite: "chair.office",
+  });
+
+  it("Standard spots equal the chair tiles", () => {
+    const g = grid(room({ seats: [desk("s", 3, 2), desk("t", 1, 3, 180)] }));
+    for (const id of ["s", "t"])
+      expect(g.spots[id]).toMatchObject({ x: g.chairs[id].x, y: g.chairs[id].y });
+    expect(g.spots.s.dir).toBe("n");
+  });
+
+  it("desk-only: the spot is the goal and there is no chairs entry", () => {
+    const g = walkGrid(room({ seats: [desk("s", 3, 2)], fixtures: [door] }), registryFootprints, {
+      s: DESK,
+    });
+    expect(g.chairs.s).toBeUndefined();
+    expect(g.spots.s).toMatchObject({ x: 3, y: 3 });
+    expect(isBlocked(g, { x: 3, y: 2 })).toBe(true);
+    expect(pathFromDoor(g, "s").ok).toBe(true);
+  });
+
+  it("chair-only: the anchor is the goal and is not blocked; pathFromDoor reaches it", () => {
+    const g = walkGrid(
+      room({ seats: [chairSeat("c", 3, 2, 90)], fixtures: [door] }),
+      registryFootprints,
+      {
+        c: CHAIR,
+      },
+    );
+    expect(g.spots.c).toEqual({ x: 3, y: 2, dir: "e" });
+    expect(g.chairs.c).toMatchObject({ x: 3, y: 2, key: "chair.office.e" });
+    expect(isBlocked(g, { x: 3, y: 2 })).toBe(false);
+    const r = pathFromDoor(g, "c");
+    expect(r.ok && r.path.at(-1)).toEqual({ x: 3, y: 2 });
   });
 });

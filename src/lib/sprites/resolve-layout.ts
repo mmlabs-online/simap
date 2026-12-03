@@ -6,13 +6,21 @@ import {
   registryFootprints,
   type FootprintLookup,
 } from "@/lib/validate/layout";
+import { STANDARD_SEAT_SHAPE, anchorKey, type SeatShape } from "@/lib/seat-sets/shape";
 import { defaultLayout } from "./default-layout";
 import type { FloorZone, LayoutResponse, Placement, Rotation } from "./layout";
-import { ROTATION_TO_DIR, chairFor, resolveFrameKey } from "./placement";
+import { ROTATION_TO_DIR, resolveFrameKey } from "./frame-key";
+import { seatParts } from "./seat-parts";
 import { REGISTRY } from "./registry";
 
 export type StoredPlacement = { sprite: string; x: number; y: number; rotation: number };
-export type StoredSeat = { id: string; code: string; placement: StoredPlacement | null };
+export type StoredSeat = {
+  id: string;
+  code: string;
+  placement: StoredPlacement | null;
+  /** Desk and chair of the seat's set; missing = Standard. */
+  shape?: SeatShape;
+};
 export type StoredFixture = StoredPlacement & { id: string };
 export type StoredRoom = { gridW: number | null; gridH: number | null; floorZones: unknown };
 
@@ -68,7 +76,11 @@ export function resolveLayout(
 
   // Cells held by blocking footprints and chair tiles; a non-blocking item conflicts with nothing.
   const occupied = new Set<number>();
-  const take = (kind: "seat" | "fixture", p: StoredPlacement): boolean => {
+  const take = (
+    kind: "seat" | "fixture",
+    p: StoredPlacement,
+    shape: SeatShape = STANDARD_SEAT_SHAPE,
+  ): boolean => {
     if (
       typeof p !== "object" ||
       p === null ||
@@ -80,22 +92,31 @@ export function resolveLayout(
       return false;
     }
     const one = [{ sprite: p.sprite, x: p.x, y: p.y, rotation: p.rotation }];
-    const rules = kind === "seat" ? { seats: one, fixtures: [] } : { seats: [], fixtures: one };
+    const rules =
+      kind === "seat"
+        ? { seats: [{ ...one[0], shape }], fixtures: [] }
+        : { seats: [], fixtures: one };
     if (!checkLayoutRules({ w, h, floors: [], ...rules }, lookup).ok) return false;
     const rot = p.rotation as Rotation;
     const key = resolveFrameKey(p.sprite, rot);
     const fp = footprintAt(p.sprite, rot, lookup);
     if (key === null || fp === null) return false;
     const cells: number[] = [];
-    if (REGISTRY[key].blocks) {
+    const parts =
+      kind === "seat"
+        ? seatParts(
+            p as StoredPlacement & { rotation: Rotation },
+            shape,
+            fp,
+            REGISTRY[key].dir ?? ROTATION_TO_DIR[rot],
+          )
+        : null;
+    if (REGISTRY[key].blocks && (!parts || parts.desk)) {
       for (let dy = 0; dy < fp[1]; dy++) {
         for (let dx = 0; dx < fp[0]; dx++) cells.push((p.y + dy) * w + p.x + dx);
       }
     }
-    if (kind === "seat") {
-      const c = chairFor(p, fp, REGISTRY[key].dir ?? ROTATION_TO_DIR[rot]);
-      cells.push(c.y * w + c.x);
-    }
+    if (parts) cells.push(parts.spot.y * w + parts.spot.x);
     if (cells.some((c) => occupied.has(c))) return false;
     for (const c of cells) occupied.add(c);
     return true;
@@ -104,8 +125,13 @@ export function resolveLayout(
   const placed = new Map<string, Placement & { code: string }>();
   const waiting: StoredSeat[] = [];
   for (const s of seats) {
-    if (s.placement != null && take("seat", s.placement)) {
-      const { sprite, x, y, rotation } = s.placement;
+    // A chair-only seat's sprite is its set's chair, whatever an older save stored (a chair swap).
+    const stored =
+      s.placement != null && s.shape?.mode === "chair"
+        ? { ...s.placement, sprite: s.shape.chairKey }
+        : s.placement;
+    if (stored != null && take("seat", stored, s.shape)) {
+      const { sprite, x, y, rotation } = stored;
       placed.set(s.id, { id: s.id, code: s.code, sprite, x, y, rotation: rotation as Rotation });
     } else {
       waiting.push(s);
@@ -137,15 +163,14 @@ export function resolveLayout(
         sy += 2;
         continue;
       }
-      if (take("seat", { sprite: "desk.single", x: sx, y: sy, rotation: 0 })) {
-        placed.set(s.id, {
-          id: s.id,
-          code: s.code,
-          sprite: "desk.single",
-          x: sx,
-          y: sy,
-          rotation: 0,
-        });
+      const slot = {
+        sprite: anchorKey(s.shape ?? STANDARD_SEAT_SHAPE),
+        x: sx,
+        y: sy,
+        rotation: s.shape?.mode === "chair" ? 180 : 0,
+      };
+      if (take("seat", slot, s.shape)) {
+        placed.set(s.id, { id: s.id, code: s.code, ...slot, rotation: slot.rotation as Rotation });
         found = true;
       }
       sx += 3;

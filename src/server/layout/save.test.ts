@@ -47,6 +47,15 @@ function fake(opts: {
   seatIds: string[];
   catalog?: Record<string, CatalogOverride>;
   stored?: Record<string, number>;
+  /** Rows of the seat-sets read; no row = the seat is Standard. */
+  sets?: {
+    seat_id: string;
+    unplaced: boolean;
+    mode: string;
+    desk_key: string | null;
+    chair_key: string | null;
+    hidden: boolean;
+  }[];
   room?: { grid_w: number | null; grid_h: number | null; floor_zones: unknown };
 }) {
   const calls: Call[] = [];
@@ -77,6 +86,7 @@ function fake(opts: {
       if (/select grid_w/.test(text)) {
         return { rows: [opts.room ?? { grid_w: null, grid_h: null, floor_zones: null }] };
       }
+      if (/join seat_sets/.test(text)) return { rows: opts.sets ?? [] };
       if (/from seats where/.test(text)) return { rows: opts.seatIds.map((id) => ({ id })) };
       if (/update rooms set/.test(text)) return { rows: [{ layout_version: 3 }] };
       return { rows: [] };
@@ -92,6 +102,7 @@ const kinds = (calls: Call[]) =>
     if (/^(begin|commit|rollback)$/.test(t)) return t;
     if (/^select layout_version/.test(t)) return "room lock";
     if (/^select id from seats/.test(t)) return "seat lock";
+    if (/^select s\.id as seat_id/.test(t)) return "seat sets";
     if (/^select map_items_seed/.test(t)) return "catalog seed";
     if (/^select builtin_key, w, h, hidden from map_items/.test(t)) return "catalog sizes";
     if (/^select sprite_key, count/.test(t)) return "hidden counts";
@@ -122,6 +133,7 @@ describe("saveRoomLayout", () => {
       "begin",
       "room lock",
       "seat lock",
+      "seat sets",
       "catalog seed",
       "catalog sizes",
       "seat update",
@@ -245,6 +257,7 @@ describe("saveRoomLayout", () => {
       "begin",
       "room lock",
       "seat lock",
+      "seat sets",
       "catalog seed",
       "catalog sizes",
       "rollback",
@@ -278,6 +291,7 @@ describe("saveRoomLayout", () => {
       "begin",
       "room lock",
       "seat lock",
+      "seat sets",
       "catalog seed",
       "catalog sizes",
       "hidden counts",
@@ -326,6 +340,62 @@ describe("saveRoomLayout", () => {
       ok: false,
       status: 422,
       code: "layout_item_hidden",
+    });
+  });
+
+  describe("seat sets (LAY-07 phase 2)", () => {
+    const set = (over: Partial<NonNullable<Parameters<typeof fake>[0]["sets"]>[number]> = {}) => ({
+      seat_id: sid(1),
+      unplaced: false,
+      mode: "desk_chair",
+      desk_key: "desk.single",
+      chair_key: "chair.office",
+      hidden: false,
+      ...over,
+    });
+    const chairOnly = { mode: "chair", desk_key: null, chair_key: "chair.office" };
+
+    it("hidden set on a stored-unplaced seat gives 422 layout_item_hidden with no seat update", async () => {
+      const f = fake({ seatIds: [sid(1)], sets: [set({ unplaced: true, hidden: true })] });
+      expect(await run(f, value(1, 0))).toEqual({
+        ok: false,
+        status: 422,
+        code: "layout_item_hidden",
+      });
+      expect(kinds(f.calls)).not.toContain("seat update");
+      expect(kinds(f.calls).at(-1)).toBe("rollback");
+    });
+
+    it("hidden set on a placed seat saves", async () => {
+      const f = fake({ seatIds: [sid(1)], sets: [set({ hidden: true })] });
+      expect((await run(f, value(1, 0))).ok).toBe(true);
+      expect(kinds(f.calls)).toContain("seat update");
+    });
+
+    it("chair-only seat saves with the chair key; desk.single for it gives 422 layout_unknown_sprite with no write", async () => {
+      const f = fake({ seatIds: [sid(1)], sets: [set(chairOnly)] });
+      const v = value(1, 0);
+      v.seats[0] = { ...v.seats[0]!, sprite: "chair.office" };
+      expect((await run(f, v)).ok).toBe(true);
+
+      const bad = fake({ seatIds: [sid(1)], sets: [set(chairOnly)] });
+      expect(await run(bad, value(1, 0))).toEqual({
+        ok: false,
+        status: 422,
+        code: "layout_unknown_sprite",
+      });
+      expect(kinds(bad.calls)).not.toContain("seat update");
+    });
+
+    it("the seat-sets read is scoped by org_id = $1, uses for share, and runs after the seat lock and before the catalog read", async () => {
+      const f = fake({ seatIds: [sid(1)] });
+      await run(f, value(1, 0));
+      const text = f.calls.find((c) => /join seat_sets/.test(c.text))!.text;
+      expect(text).toContain("s.org_id = $1");
+      expect(text).toMatch(/for share of ss/);
+      const k = kinds(f.calls);
+      expect(k.indexOf("seat sets")).toBe(k.indexOf("seat lock") + 1);
+      expect(k.indexOf("seat sets")).toBeLessThan(k.indexOf("catalog sizes"));
     });
   });
 });

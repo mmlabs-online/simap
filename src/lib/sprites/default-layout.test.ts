@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LAYOUT_LIMITS, checkLayoutRules, validateLayoutSave } from "@/lib/validate/layout";
 import { defaultLayout } from "./default-layout";
+import type { SeatShape } from "@/lib/seat-sets/shape";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const seatsOf = (n: number) =>
@@ -73,5 +74,16 @@ describe("defaultLayout", () => {
     const l = defaultLayout(seatsOf(501));
     expect(l.seats).toHaveLength(LAYOUT_LIMITS.seats);
     expect(l.seats.some((s) => s.id === id(501))).toBe(false);
+  });
+});
+
+describe("defaultLayout per seat shape", () => {
+  it("a chair-only seat gets its chair key at rotation 180 on the same pitch", () => {
+    const l = defaultLayout([
+      { id: id(1), code: "A" },
+      { id: id(2), code: "B", shape: { mode: "chair", deskKey: null, chairKey: "chair.office" } },
+    ]);
+    expect(l.seats[0]).toMatchObject({ sprite: "desk.single", x: 0, y: 0, rotation: 0 });
+    expect(l.seats[1]).toMatchObject({ sprite: "chair.office", x: 3, y: 0, rotation: 180 });
   });
 });

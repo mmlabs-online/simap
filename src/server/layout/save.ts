@@ -1,5 +1,6 @@
 import "server-only";
 import { catalogFootprints } from "@/lib/map-items/footprints";
+import { toSeatShape } from "@/lib/seat-sets/shape";
 import type { LayoutResponse, LayoutSaveValue } from "@/lib/sprites/layout";
 import { resolveLayout } from "@/lib/sprites/resolve-layout";
 import { LAYOUT_LIMITS, checkLayoutRules, type LayoutRuleCode } from "@/lib/validate/layout";
@@ -77,6 +78,33 @@ export async function saveRoomLayout(
       throw refuse(409, "layout_seats_changed");
     }
 
+    // The seats' sets, shared-locked after the seats and before the catalog rows (lock order: room, seats, sets, items).
+    const { rows: setRows } = await orgQuery<{
+      seat_id: string;
+      unplaced: boolean;
+      mode: string;
+      desk_key: string | null;
+      chair_key: string | null;
+      hidden: boolean;
+    }>(
+      c,
+      scope,
+      `select s.id as seat_id,
+              (s.tile_x is null or s.tile_y is null or s.tile_rotation is null or s.sprite_key is null) as unplaced,
+              ss.mode, ss.desk_key, ss.chair_key, ss.hidden
+         from seats s
+         join seat_sets ss on ss.org_id = s.org_id
+          and ss.id = coalesce(s.seat_set_id,
+                (select d.id from seat_sets d where d.org_id = $1 and d.is_default))
+        where s.org_id = $1 and s.room_id = $2
+        order by ss.id, s.id
+          for share of ss`,
+      [roomId],
+    );
+    const shapes = new Map(
+      setRows.map((r) => [r.seat_id, toSeatShape(r.mode, r.desk_key, r.chair_key)]),
+    );
+
     // FK safety net: an org whose catalog was never seeded must not fail the placements with 23503; a no-op otherwise
     await orgQuery(
       c,
@@ -105,22 +133,20 @@ export async function saveRoomLayout(
     );
     // No registry fallback: a key without a catalog row is refused, never an FK error or an unchecked size.
     const rules = checkLayoutRules(
-      value,
+      { ...value, seats: value.seats.map((s) => ({ ...s, shape: shapes.get(s.id) ?? undefined })) },
       catalogFootprints(catalog.map((r) => ({ builtinKey: r.builtin_key, w: r.w, h: r.h }))),
     );
     if (!rules.ok) {
       throw refuse(422, rules.code === "invalid_request" ? "layout_unknown_sprite" : rules.code);
     }
+    // LAY-07: a seat stored unplaced whose set is hidden cannot be placed anew.
+    if (setRows.some((r) => r.unplaced && r.hidden)) throw refuse(422, "layout_item_hidden");
     await refuseNewHidden(
       c,
       scope,
       roomId,
       value,
-      new Set(
-        catalog
-          .filter((r) => r.hidden && r.builtin_key !== "desk.single")
-          .map((r) => r.builtin_key),
-      ),
+      new Set(catalog.filter((r) => r.hidden).map((r) => r.builtin_key)),
     );
 
     if (value.seats.length > 0) {
@@ -198,7 +224,7 @@ export async function saveRoomLayout(
 
 /**
  * LAY-07: a hidden item may stay in a room but not be added. Fixtures: no more copies of a hidden key than
- * the room stores. Floors: a hidden floor must already be shown. Desks are exempt (seats are never created here).
+ * the room stores. Floors: a hidden floor must already be shown. Seats are checked by their set, not here.
  */
 async function refuseNewHidden(
   c: TxClient,

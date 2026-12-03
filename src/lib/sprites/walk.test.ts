@@ -26,6 +26,7 @@ import {
 } from "./walk";
 import { walkGrid } from "./walk-path";
 import { registryFootprints } from "@/lib/validate/layout";
+import type { SeatShape } from "@/lib/seat-sets/shape";
 
 const manifest = JSON.parse(
   readFileSync(new URL("../../../public/sprites/office.json", import.meta.url), "utf8"),
@@ -459,5 +460,20 @@ describe("finished walk-out", () => {
     expect(w.kind).toBe("walk");
     expect(walkFrame(w, T0).alpha).toBe(1);
     expect(walkFrame(w, T0 + w.duration)).toMatchObject({ done: true, alpha: 0 });
+  });
+});
+
+describe("walk-in to a desk-only seat", () => {
+  it("ends at its spot with the view from its direction", () => {
+    const DESK: SeatShape = { mode: "desk", deskKey: "desk.single", chairKey: null };
+    const l = layout();
+    const g = walkGrid(l, registryFootprints, { a: DESK });
+    expect(g.chairs.a).toBeUndefined();
+    expect(g.spots.a).toMatchObject({ x: 4, y: 2, dir: "n" });
+    const [w] = startWalks(NO_WALKS, [{ kind: "in", seat: "a", who: who("m1") }], g, T0, {
+      reduced: false,
+    }).walks;
+    expect(w.path.at(-1)).toMatchObject({ x: 4, y: 2 });
+    expect(w).toMatchObject({ mode: "in", endView: "back", hideSeat: "a" });
   });
 });

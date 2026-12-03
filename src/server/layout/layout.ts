@@ -2,6 +2,7 @@ import "server-only";
 import type { DeviceKind } from "@/lib/sprites/device-slots";
 import type { Tier } from "@/lib/auth/tier";
 import { catalogFootprints } from "@/lib/map-items/footprints";
+import { STANDARD_SEAT_SHAPE, toSeatShape, type SeatShapeRef } from "@/lib/seat-sets/shape";
 import type { LayoutItem, LayoutResponse, SeatDevice, SeatView } from "@/lib/sprites/layout";
 import {
   resolveLayout,
@@ -42,6 +43,10 @@ type SeatRow = Tile & {
   display_name: string | null;
   pixel_look: unknown;
   mine: boolean;
+  set_id: string | null;
+  set_mode: string | null;
+  set_desk_key: string | null;
+  set_chair_key: string | null;
 };
 type FixtureRow = Tile & { id: string };
 
@@ -80,9 +85,13 @@ export async function readLayoutRows(
     scope,
     `select s.id, s.code, s.cannot_seat, s.occupant_id, o.display_name, o.pixel_look,
          coalesce(o.sub = $3::uuid, false) as mine,
-         s.tile_x, s.tile_y, s.tile_rotation, left(s.sprite_key, 129) as sprite_key
+         s.tile_x, s.tile_y, s.tile_rotation, left(s.sprite_key, 129) as sprite_key,
+         ss.id as set_id, ss.mode as set_mode, ss.desk_key as set_desk_key, ss.chair_key as set_chair_key
        from seats s
          left join members o on o.org_id = s.org_id and o.id = s.occupant_id
+         left join seat_sets ss on ss.org_id = s.org_id
+           and ss.id = coalesce(s.seat_set_id,
+             (select d.id from seat_sets d where d.org_id = $1 and d.is_default))
        where s.org_id = $1 and s.room_id = $2
        order by s.seq, s.id limit ${LAYOUT_LIMITS.seats + 1}`,
     [roomId, sub],
@@ -97,6 +106,14 @@ export async function readLayoutRows(
     [roomId],
   );
 
+  const seatShapes: Record<string, SeatShapeRef> = {};
+  for (const s of seatRows.slice(0, LAYOUT_LIMITS.seats)) {
+    const shape = toSeatShape(s.set_mode, s.set_desk_key, s.set_chair_key);
+    seatShapes[s.id] = shape
+      ? { ...shape, setId: s.set_id }
+      : { ...STANDARD_SEAT_SHAPE, setId: null };
+  }
+
   // Catalog rows of every key the stored rows can use, hidden ones included; inside the caller's snapshot or lock.
   const floorKeys = Array.isArray(room.floor_zones)
     ? room.floor_zones.flatMap((z: unknown) =>
@@ -108,14 +125,15 @@ export async function readLayoutRows(
       )
     : [];
   const keys = [
-    ...new Set([
-      ...seatRows.flatMap((s) => (s.sprite_key === null ? [] : [s.sprite_key])),
-      ...fixtureRows.flatMap((f) => (f.sprite_key === null ? [] : [f.sprite_key])),
-      ...floorKeys,
-      "desk.single",
-      "floor.wood",
-      "chair.office",
-    ]),
+    ...new Set(
+      [
+        ...seatRows.flatMap((s) => (s.sprite_key === null ? [] : [s.sprite_key])),
+        ...fixtureRows.flatMap((f) => (f.sprite_key === null ? [] : [f.sprite_key])),
+        ...floorKeys,
+        "floor.wood",
+        ...Object.values(seatShapes).flatMap((sh) => [sh.deskKey, sh.chairKey]),
+      ].filter((k): k is string => k !== null),
+    ),
   ];
   const { rows: itemRows } = await orgQuery<ItemRow>(
     c,
@@ -179,6 +197,7 @@ export async function readLayoutRows(
     id: s.id,
     code: s.code,
     placement: placementOf(s),
+    shape: seatShapes[s.id],
   }));
   const fixtures = fixtureRows.flatMap((f): StoredFixture[] => {
     const p = placementOf(f);
@@ -197,7 +216,10 @@ export async function readLayoutRows(
     ...resolved.layout.seats.map((s) => s.sprite),
     ...resolved.layout.fixtures.map((f) => f.sprite),
     ...resolved.layout.floors.map((z) => z.sprite),
-    ...(resolved.layout.seats.length > 0 ? ["chair.office"] : []),
+    ...resolved.layout.seats.flatMap((s) => {
+      const shape = seatShapes[s.id];
+      return shape?.mode === "desk_chair" ? [shape.chairKey] : [];
+    }),
   ]);
   const items = itemRows.flatMap((r): LayoutItem[] => {
     const dto = used.has(r.builtin_key) ? toDto(r) : null;
@@ -222,6 +244,7 @@ export async function readLayoutRows(
     layout: resolved.layout,
     seatViews,
     seatDevices,
+    seatShapes,
     unplaced: resolved.unplaced,
     truncated,
     items,

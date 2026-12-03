@@ -1,7 +1,9 @@
 import type { ApiErrorCode } from "@/lib/api/error";
 import { SEAT_LIMITS } from "@/lib/seats/types";
 import type { FloorZone, LayoutSaveValue, Placement, Rotation } from "@/lib/sprites/layout";
-import { ROTATION_TO_DIR, chairFor, resolveFrameKey } from "@/lib/sprites/placement";
+import { STANDARD_SEAT_SHAPE, anchorKey, type SeatShape } from "@/lib/seat-sets/shape";
+import { ROTATION_TO_DIR, resolveFrameKey } from "@/lib/sprites/frame-key";
+import { seatParts } from "@/lib/sprites/seat-parts";
 import { REGISTRY } from "@/lib/sprites/registry";
 import { rotationAllowed } from "@/lib/sprites/rotations";
 import { isCanonicalUuid } from "./uuid";
@@ -38,12 +40,13 @@ export type LayoutRulesInput = {
   w: number;
   h: number;
   floors: readonly FloorZone[];
-  seats: readonly RulesItem[];
+  /** A seat without a `shape` is Standard (desk and chair). */
+  seats: readonly (RulesItem & { shape?: SeatShape })[];
   fixtures: readonly RulesItem[];
 };
 
 const ROTATIONS: readonly number[] = [0, 90, 180, 270];
-export const SEAT_SPRITES: readonly string[] = ["desk.single"];
+export const SEAT_SPRITES: readonly string[] = [STANDARD_SEAT_SHAPE.deskKey];
 export const FIXTURE_GROUPS: readonly string[] = [
   "bin",
   "cabinet",
@@ -121,10 +124,16 @@ const bad = (field: string): LayoutFailure => ({ ok: false, code: "invalid_reque
 
 type Kind = "seat" | "fixture" | "floor";
 
-function spriteOk(kind: Kind, sprite: string): boolean {
+/** Seat sprites by rule: the shape's anchor, or (no shapes known) any desk or chair. */
+type SeatRule = (item: { sprite: string; shape?: SeatShape }, info: SpriteInfo) => boolean;
+const anyDeskOrChair: SeatRule = (_item, info) => info.group === "desk" || info.group === "chair";
+const shapeAnchor: SeatRule = (item) =>
+  item.sprite === anchorKey(item.shape ?? STANDARD_SEAT_SHAPE);
+
+function spriteOk(kind: Kind, sprite: string, seatRule: SeatRule, item?: object): boolean {
   const info = SPRITES.get(sprite);
   if (!info) return false;
-  if (kind === "seat") return SEAT_SPRITES.includes(sprite);
+  if (kind === "seat") return seatRule({ sprite, ...item }, info);
   if (kind === "floor") return info.group === "floor" && !info.directional;
   return FIXTURE_GROUPS.includes(info.group);
 }
@@ -137,7 +146,8 @@ export function fixturesOnDesks(
   layout: LayoutRulesInput,
   lookup: FootprintLookup = registryFootprints,
 ): number[] {
-  const cells = (item: RulesItem): number[] => {
+  const cells = (item: RulesItem & { shape?: SeatShape }): number[] => {
+    if (item.shape?.mode === "chair") return [];
     const fp = footprintAt(item.sprite, item.rotation as Rotation, lookup);
     if (fp === null) return [];
     const out: number[] = [];
@@ -155,7 +165,10 @@ export function fixturesOnDesks(
 }
 
 /** Grid size, sprite names and rotations: the rules that do not depend on item sizes. */
-function checkGridSpritesRotations(layout: LayoutRulesInput): LayoutFailure | null {
+function checkGridSpritesRotations(
+  layout: LayoutRulesInput,
+  seatRule: SeatRule,
+): LayoutFailure | null {
   const { grid } = LAYOUT_LIMITS;
   if (!Number.isSafeInteger(layout.w) || layout.w < 1 || layout.w > grid) {
     return fail("layout_out_of_bounds");
@@ -164,13 +177,15 @@ function checkGridSpritesRotations(layout: LayoutRulesInput): LayoutFailure | nu
     return fail("layout_out_of_bounds");
   }
 
-  const groups: [Kind, readonly { sprite: string }[]][] = [
+  const groups: [Kind, readonly { sprite: string; shape?: SeatShape }[]][] = [
     ["floor", layout.floors],
     ["seat", layout.seats],
     ["fixture", layout.fixtures],
   ];
   for (const [kind, list] of groups) {
-    for (const item of list) if (!spriteOk(kind, item.sprite)) return fail("layout_unknown_sprite");
+    for (const item of list) {
+      if (!spriteOk(kind, item.sprite, seatRule, item)) return fail("layout_unknown_sprite");
+    }
   }
 
   for (const item of [...layout.seats, ...layout.fixtures]) {
@@ -185,7 +200,7 @@ function checkGridSpritesRotations(layout: LayoutRulesInput): LayoutFailure | nu
 
 /** The size-independent rules: grid, sprites, rotations, a frame per placed item, zones in bounds. */
 export function checkLayoutBasics(layout: LayoutRulesInput): { ok: true } | LayoutFailure {
-  const early = checkGridSpritesRotations(layout);
+  const early = checkGridSpritesRotations(layout, anyDeskOrChair);
   if (early) return early;
   for (const item of [...layout.seats, ...layout.fixtures]) {
     if (resolveFrameKey(item.sprite, item.rotation as Rotation) === null) {
@@ -206,7 +221,7 @@ export function checkLayoutRules(
   layout: LayoutRulesInput,
   lookup: FootprintLookup = registryFootprints,
 ): { ok: true } | LayoutFailure {
-  const early = checkGridSpritesRotations(layout);
+  const early = checkGridSpritesRotations(layout, shapeAnchor);
   if (early) return early;
 
   type Placed = { x: number; y: number; w: number; d: number; blocks: boolean };
@@ -220,14 +235,25 @@ export function checkLayoutRules(
       const key = resolveFrameKey(item.sprite, item.rotation as Rotation);
       const fp = footprintAt(item.sprite, item.rotation as Rotation, lookup);
       if (key === null || fp === null) return fail("layout_unknown_sprite");
-      if (!inGrid(item.x, item.y, fp[0], fp[1], layout.w, layout.h)) {
+      const shape =
+        kind === "seat" ? ((item as { shape?: SeatShape }).shape ?? STANDARD_SEAT_SHAPE) : null;
+      const parts = shape
+        ? seatParts(
+            { x: item.x, y: item.y, rotation: item.rotation as Rotation },
+            shape,
+            fp,
+            REGISTRY[key].dir ?? ROTATION_TO_DIR[item.rotation as Rotation],
+          )
+        : null;
+      const box = parts?.box ?? { w: fp[0], d: fp[1] };
+      if (!inGrid(item.x, item.y, box.w, box.d, layout.w, layout.h)) {
         return fail("layout_out_of_bounds");
       }
-      placed.push({ x: item.x, y: item.y, w: fp[0], d: fp[1], blocks: REGISTRY[key].blocks });
-      if (kind === "seat") {
-        const dir = REGISTRY[key].dir ?? ROTATION_TO_DIR[item.rotation as Rotation];
-        chairs.push(chairFor(item, fp, dir));
+      // A chair-only seat's tile is its spot below; it never claims the tile as a desk.
+      if (!parts || parts.desk) {
+        placed.push({ x: item.x, y: item.y, w: fp[0], d: fp[1], blocks: REGISTRY[key].blocks });
       }
+      if (parts) chairs.push(parts.spot);
     }
   }
   for (const z of layout.floors) {
