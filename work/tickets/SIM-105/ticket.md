@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | architecture, api |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-03T04:47:59Z |
+| Claimed by | claude@2026-12-03T06:03:24Z |
 | PR | — |
 
 ## Goal
@@ -44,6 +44,7 @@ Replace the hardcoded `desk.single` / implied `chair.office` with the seat's set
 - Manual: check a Standard room is unchanged.
 
 ## Notes / answers from Ming
+- 2026-12-03 Ming: "duyệt hết; cho merge cả 5; các câu theo mặc định" — Plan approved (2026-12-03, batch 2026-12-03-2). Merge approved (2026-12-03, batch 2026-12-03-2). Answers (defaults): Q1 yes (non-blocking fixture may sit on a chair-only seat's tile); Q2 yes (an unplaced seat of a hidden set blocks the save with 422 until removed).
 - 2026-12-02: Ming accepted every default of OQ-79 to OQ-88 ("đồng ý tất cả"), D107.
 
 ## Handoff

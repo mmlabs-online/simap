@@ -206,11 +206,12 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-093.3 | Notifications for device handoffs and Manager+ pending work | IN_PROGRESS | P2 | M | api, security | SIM-093 | none | 0 | 2026-12-03 |
 | SIM-093.6 | Notifications: Manager+ work waiting (members.tier snapshot, D126/D127) | BACKLOG | P2 | M | db, api, security | SIM-093.3 | plan-approval | 0 | 2026-12-03 |
 | SIM-093.5 | Notifications bell: live updates over the member SSE stream | BACKLOG | P2 | M | ui, api | SIM-093.2 | none | 0 | 2026-12-03 |
-| SIM-105 | Layout rules and placement take desk and chair from the seat's set | PLANNING | P2 | M | architecture, api | SIM-104 | none | 0 | 2026-12-02 |
+| SIM-105 | Layout rules and placement take desk and chair from the seat's set | IN_PROGRESS | P2 | M | architecture, api | SIM-104 | none | 0 | 2026-12-02 |
 | SIM-106 | Seat sets API for Admins | PLANNING | P2 | M | api, security | SIM-104 | none | 0 | 2026-12-02 |
 | SIM-107 | Seat sets section on the Map items page | PLANNING | P2 | M | ui, ux | SIM-106 | none | 0 | 2026-12-02 |
 | SIM-108 | Place seats by seat set in the layout editor | PLANNING | P2 | M | ui, api | SIM-105, SIM-106 | none | 0 | 2026-12-02 |
 | SIM-109 | Draw desk-only and chair-only seats on the room map | PLANNING | P2 | S | ui | SIM-105 | none | 0 | 2026-12-02 |
+| SIM-121 | Seat sets DB hardening: the default set cannot be deleted or un-defaulted, and the seed never re-creates it | BACKLOG | P2 | S | db, security | SIM-106 | plan-approval | 0 | 2026-12-03 |
 | SIM-110 | Presence at desk-only and chair-only seats | BACKLOG | P2 | M | ui, ux | SIM-109 | none | 0 | 2026-12-02 |
 | SIM-111 | Per-set art per direction for a seat set's desk and chair | BACKLOG | P3 | M | ui, api, db, security | SIM-107 | plan-approval | 0 | 2026-12-02 |
 | SIM-112 | Switch a placed seat to another seat set in the editor | BACKLOG | P3 | M | ui, api | SIM-108 | none | 0 | 2026-12-02 |
