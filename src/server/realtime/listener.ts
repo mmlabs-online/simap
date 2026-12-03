@@ -1,5 +1,5 @@
 import "server-only";
-import { ROOM_EVENTS_CHANNEL } from "@/lib/realtime/signal";
+import { MEMBER_EVENTS_CHANNEL, ROOM_EVENTS_CHANNEL } from "@/lib/realtime/signal";
 import type { Hub } from "./hub";
 
 type Timer = unknown;
@@ -13,7 +13,7 @@ export type ListenClient = {
 
 export type ListenerDeps = {
   connect: () => Promise<ListenClient>;
-  hub: Pick<Hub, "deliver" | "closeAll">;
+  hub: Pick<Hub, "deliver" | "deliverMember" | "closeAll">;
   setTimer: (fn: () => void, ms: number) => Timer;
   clearTimer: (t: Timer) => void;
   random: () => number;
@@ -98,12 +98,15 @@ export function createListener(deps: ListenerDeps) {
       client = await connect();
       const c = client;
       c.on("notification", (m: { channel?: string; payload?: string }) => {
-        if (c === current && m.channel === ROOM_EVENTS_CHANNEL) hub.deliver(m.payload ?? "");
+        if (c !== current) return;
+        if (m.channel === ROOM_EVENTS_CHANNEL) hub.deliver(m.payload ?? "");
+        else if (m.channel === MEMBER_EVENTS_CHANNEL) hub.deliverMember(m.payload ?? "");
       });
       c.on("error", () => lost(c, "listener_error"));
       c.on("end", () => lost(c, "listener_end"));
       current = c;
       await c.query(`LISTEN ${ROOM_EVENTS_CHANNEL}`);
+      await c.query(`LISTEN ${MEMBER_EVENTS_CHANNEL}`);
       if (gen !== generation || c !== current) return;
       up = true;
       failures = 0;

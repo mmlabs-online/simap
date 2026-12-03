@@ -68,7 +68,7 @@ function setup() {
     clients.push(c);
     return c;
   });
-  const hub = { deliver: vi.fn(), closeAll: vi.fn() };
+  const hub = { deliver: vi.fn(), deliverMember: vi.fn(), closeAll: vi.fn() };
   const log = vi.fn();
   const listener = createListener({ connect, hub, ...tm, random: () => 0, log });
   return { tm, clients, connect, hub, log, listener, failNext: (n: number) => (failConnect = n) };
@@ -81,7 +81,10 @@ describe("listener", () => {
     expect(await s.listener.ensureUp(3000)).toBe(true);
     expect(await s.listener.ensureUp(3000)).toBe(true);
     expect(s.connect).toHaveBeenCalledTimes(1);
-    expect(s.clients[0]!.queries).toEqual(["LISTEN simap_room_events"]);
+    expect(s.clients[0]!.queries).toEqual([
+      "LISTEN simap_room_events",
+      "LISTEN simap_member_events",
+    ]);
   });
 
   it("forwards notifications of its channel to the hub", async () => {
@@ -90,6 +93,39 @@ describe("listener", () => {
     s.clients[0]!.handlers.notification!({ channel: "simap_room_events", payload: "p" });
     s.clients[0]!.handlers.notification!({ channel: "other", payload: "q" });
     expect(s.hub.deliver.mock.calls).toEqual([["p"]]);
+  });
+
+  it("routes the member channel to deliverMember and the room channel to deliver", async () => {
+    const s = setup();
+    await s.listener.ensureUp(3000);
+    const h = s.clients[0]!.handlers;
+    h.notification!({ channel: "simap_member_events", payload: "m" });
+    h.notification!({ channel: "simap_room_events", payload: "r" });
+    h.notification!({ channel: "other", payload: "x" });
+    expect(s.hub.deliverMember.mock.calls).toEqual([["m"]]);
+    expect(s.hub.deliver.mock.calls).toEqual([["r"]]);
+  });
+
+  it("a failing second LISTEN leaves the listener down, closes all, reconnects and LISTENs both again", async () => {
+    const s = setup();
+    const bad = makeClient();
+    bad.query = async (text) => {
+      bad.queries.push(text);
+      if (text === "LISTEN simap_member_events") throw new Error("nope");
+    };
+    s.connect.mockImplementationOnce(async () => bad);
+    const up = s.listener.ensureUp(10);
+    await flush();
+    await s.tm.advance(10);
+    expect(await up).toBe(false);
+    expect(s.hub.closeAll).toHaveBeenCalledTimes(1);
+    expect(s.listener.isUp()).toBe(false);
+    await s.tm.advance(1100);
+    expect(s.listener.isUp()).toBe(true);
+    expect(s.clients[0]!.queries).toEqual([
+      "LISTEN simap_room_events",
+      "LISTEN simap_member_events",
+    ]);
   });
 
   it("error / end close all streams and reconnect after 1 s, then 2 s, doubling up to 30 s, LISTEN again", async () => {
@@ -113,7 +149,10 @@ describe("listener", () => {
     s.failNext(0);
     await s.tm.advance(30000);
     expect(s.listener.isUp()).toBe(true);
-    expect(s.clients[1]!.queries).toEqual(["LISTEN simap_room_events"]);
+    expect(s.clients[1]!.queries).toEqual([
+      "LISTEN simap_room_events",
+      "LISTEN simap_member_events",
+    ]);
     // a second drop starts at 1 s again
     s.clients[1]!.handlers.end!();
     expect(s.tm.nextDelay()).toBe(1000);
@@ -125,7 +164,7 @@ describe("listener", () => {
     const c = makeClient();
     const l = createListener({
       connect: async () => c,
-      hub: { deliver() {}, closeAll() {} },
+      hub: { deliver() {}, deliverMember() {}, closeAll() {} },
       ...tm,
       random: () => 0.5,
       log: () => {},
@@ -150,7 +189,11 @@ describe("listener", () => {
     const s = setup();
     await s.listener.ensureUp(3000);
     await s.tm.advance(60_000);
-    expect(s.clients[0]!.queries).toEqual(["LISTEN simap_room_events", "select 1"]);
+    expect(s.clients[0]!.queries).toEqual([
+      "LISTEN simap_room_events",
+      "LISTEN simap_member_events",
+      "select 1",
+    ]);
     expect(s.listener.isUp()).toBe(true);
     s.clients[0]!.hang = true;
     await s.tm.advance(60_000);

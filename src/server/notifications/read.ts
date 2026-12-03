@@ -21,7 +21,7 @@ const COLUMNS = `id, kind, entity_type, entity_id, payload,
   to_char(created_at at time zone 'UTC', ${ISO}) as created_at`;
 
 /** The caller's member id from the verified sub; none for the super-admin grant (as chat does). */
-async function myMemberId(
+export async function myMemberId(
   db: Db,
   scope: OrgScope,
   sub: string,
