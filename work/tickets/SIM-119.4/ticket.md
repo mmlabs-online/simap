@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | State | BACKLOG |
-| Priority | P1 |
+| Priority | P3 |
 | Size | M |
 | Areas | db, api, security |
 | Gate | plan-approval |
@@ -54,6 +54,7 @@ layout, recording every attempt.
 - DB: `pnpm test:db` for the migration, org scoping and run + audit rows.
 
 ## Notes / answers from Ming
+- 2026-12-03 Ming: "hạ ưu tiên có thể làm sau" — moved to the end of the board, priority lowered to P3.
 - 2026-12-01 user (brainstorm session): scope of LAY-08 settled (D110–D117). D111 (API keys stored in the DB) and D112
   (outbound REST calls) wait for Ming's OK (M-127, OQ-90).
 

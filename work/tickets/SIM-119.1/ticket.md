@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | State | BACKLOG |
-| Priority | P1 |
+| Priority | P3 |
 | Size | M |
 | Areas | db, api, ui, security |
 | Gate | plan-approval |
@@ -58,6 +58,7 @@ the provider with that org's key.
 - Manual: save, reload, replace, remove on Settings → AI.
 
 ## Notes / answers from Ming
+- 2026-12-03 Ming: "hạ ưu tiên có thể làm sau" — moved to the end of the board, priority lowered to P3.
 - 2026-12-01 user (brainstorm session): scope of LAY-08 settled (D110–D117). D111 (API keys stored in the DB) and D112
   (outbound REST calls) wait for Ming's OK (M-127, OQ-90).
 

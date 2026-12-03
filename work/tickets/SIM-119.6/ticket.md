@@ -39,6 +39,7 @@ layout editor (adjustable opacity) and is also input to the AI layout steps (D12
 - To be written with the plan.
 
 ## Notes / answers from Ming
+- 2026-12-03 Ming: "hạ ưu tiên có thể làm sau" — moved to the end of the board, priority lowered to P3.
 - 2026-12-01 user (brainstorm session): scope of LAY-08 settled (D110–D117). Image input is a later phase (D110).
 
 ## Handoff

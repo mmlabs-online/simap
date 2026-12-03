@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | State | BACKLOG |
-| Priority | P2 |
+| Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
@@ -39,6 +39,7 @@ Manager+ see how seat occupancy changed over time on the Dashboard.
 - Browser: Dashboard as Manager and as User.
 
 ## Notes / answers from Ming
+- 2026-12-03 Ming: "hạ ưu tiên có thể làm sau" — moved to the end of the board, priority lowered to P3.
 - 2026-12-03 Ming (M-117, idea round SIM-093–099): daily line chart, 30/90/365 days, org-wide and per room.
 
 ## Handoff

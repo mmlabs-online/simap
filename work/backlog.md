@@ -215,23 +215,23 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-116b | Export a room's layout as a PNG from the check-in map | BACKLOG | P3 | S | ui | SIM-116 | none | 0 | 2026-12-03 |
 | SIM-117 | Remove the Map tab from the room detail; Manager room pages hide Admin controls | MERGED | P2 | S | ui | SIM-115, SIM-116 | none | 2 | 2026-12-03 |
 | SIM-118 | Deep link to a room and seat for a member who has not checked in today | MERGED | P2 | S | ui, ux | SIM-114 | none | 1 | 2026-12-03 |
-| SIM-119.1 | AI settings: encrypted per-org provider key, keyring rotation and Settings → AI page | BACKLOG | P1 | M | db, api, ui, security | — | plan-approval | 0 | 2026-12-03 |
-| SIM-119.2 | AI provider adapters for Claude and Gemini, model listing and test connection | BACKLOG | P1 | M | architecture, api, security | SIM-119.1 | plan-approval | 0 | 2026-12-03 |
-| SIM-119.3 | AI layout plan schema, compiler and repair loop (pure lib) | BACKLOG | P1 | M | architecture | SIM-105 | plan-approval | 0 | 2026-12-03 |
-| SIM-119.4 | AI layout runs: prompt check, size suggestion and layout generation route handlers | BACKLOG | P1 | M | db, api, security | SIM-119.2, SIM-119.3 | plan-approval | 0 | 2026-12-03 |
-| SIM-119.5 | Layout editor: "Generate with AI" two-step dialog with draft and "Another option" | BACKLOG | P2 | M | ui, ux | SIM-119.4 | none | 0 | 2026-12-03 |
-| SIM-119.6 | AI layout generation from an uploaded floor-plan image (later phase) | BACKLOG | P3 | M | api, ui, security | SIM-119.5 | none | 0 | 2026-12-03 |
 | SIM-097 | Only Admins can deactivate or reactivate an Admin | BACKLOG | P2 | S | api, security | — | none | 0 | 2026-12-03 |
 | SIM-093 | Notifications: table, API and seat events (in-app notification centre, part 1) | MERGED | P2 | M | architecture, db, api, security | — | plan-approval | 0 | 2026-12-03 |
 | SIM-093.4 | Notifications: member SSE stream (`GET /api/me/events`) | MERGED | P2 | M | api, security | SIM-093 | none | 0 | 2026-12-03 |
 | SIM-093.2 | Notifications bell in the app shell: unread count, list, mark read | DONE | P2 | M | ui, ux | SIM-093, SIM-093.4 | none | 0 | 2026-12-03 |
 | SIM-093.5 | Notifications bell: live updates over the member SSE stream | BACKLOG | P2 | M | ui, api | SIM-093.2 | none | 0 | 2026-12-03 |
 | SIM-093.3 | Notifications for device handoffs and Manager+ pending work | BACKLOG | P2 | M | api, security | SIM-093 | none | 0 | 2026-12-03 |
-| SIM-094 | Bulk import rooms and seats from CSV: parse, dry run and apply API | BACKLOG | P2 | M | api, security | — | none | 0 | 2026-12-03 |
-| SIM-094.2 | Import rooms page: template download, upload, preview with row errors, confirm | BACKLOG | P2 | M | ui, ux | SIM-094 | none | 0 | 2026-12-03 |
-| SIM-120 | Write per-seat `seat.*` audit rows on every seat-changing path | BACKLOG | P2 | M | api, security | — | none | 0 | 2026-12-03 |
-| SIM-098 | Seat-usage history API rebuilt from the audit log | BACKLOG | P2 | M | architecture, api, db | SIM-120 | none | 0 | 2026-12-03 |
-| SIM-098.2 | Dashboard seat-usage trend chart for Manager+ | BACKLOG | P2 | M | ui, ux | SIM-098 | none | 0 | 2026-12-03 |
+| SIM-119.1 | AI settings: encrypted per-org provider key, keyring rotation and Settings → AI page | BACKLOG | P3 | M | db, api, ui, security | — | plan-approval | 0 | 2026-12-03 |
+| SIM-119.2 | AI provider adapters for Claude and Gemini, model listing and test connection | BACKLOG | P3 | M | architecture, api, security | SIM-119.1 | plan-approval | 0 | 2026-12-03 |
+| SIM-119.3 | AI layout plan schema, compiler and repair loop (pure lib) | BACKLOG | P3 | M | architecture | SIM-105 | plan-approval | 0 | 2026-12-03 |
+| SIM-119.4 | AI layout runs: prompt check, size suggestion and layout generation route handlers | BACKLOG | P3 | M | db, api, security | SIM-119.2, SIM-119.3 | plan-approval | 0 | 2026-12-03 |
+| SIM-119.5 | Layout editor: "Generate with AI" two-step dialog with draft and "Another option" | BACKLOG | P3 | M | ui, ux | SIM-119.4 | none | 0 | 2026-12-03 |
+| SIM-119.6 | AI layout generation from an uploaded floor-plan image (later phase) | BACKLOG | P3 | M | api, ui, security | SIM-119.5 | none | 0 | 2026-12-03 |
+| SIM-094 | Bulk import rooms and seats from CSV: parse, dry run and apply API | BACKLOG | P3 | M | api, security | — | none | 0 | 2026-12-03 |
+| SIM-094.2 | Import rooms page: template download, upload, preview with row errors, confirm | BACKLOG | P3 | M | ui, ux | SIM-094 | none | 0 | 2026-12-03 |
+| SIM-120 | Write per-seat `seat.*` audit rows on every seat-changing path | BACKLOG | P3 | M | api, security | — | none | 0 | 2026-12-03 |
+| SIM-098 | Seat-usage history API rebuilt from the audit log | BACKLOG | P3 | M | architecture, api, db | SIM-120 | none | 0 | 2026-12-03 |
+| SIM-098.2 | Dashboard seat-usage trend chart for Manager+ | BACKLOG | P3 | M | ui, ux | SIM-098 | none | 0 | 2026-12-03 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 
