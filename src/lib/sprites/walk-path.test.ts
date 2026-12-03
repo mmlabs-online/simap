@@ -203,6 +203,7 @@ describe("walkGrid per seat shape", () => {
     for (const id of ["s", "t"])
       expect(g.spots[id]).toMatchObject({ x: g.chairs[id].x, y: g.chairs[id].y });
     expect(g.spots.s.dir).toBe("n");
+    expect(g.spots.s.pose).toBe("sit");
   });
 
   it("desk-only: the spot is the goal and there is no chairs entry", () => {
@@ -210,7 +211,7 @@ describe("walkGrid per seat shape", () => {
       s: DESK,
     });
     expect(g.chairs.s).toBeUndefined();
-    expect(g.spots.s).toMatchObject({ x: 3, y: 3 });
+    expect(g.spots.s).toMatchObject({ x: 3, y: 3, pose: "stand" });
     expect(isBlocked(g, { x: 3, y: 2 })).toBe(true);
     expect(pathFromDoor(g, "s").ok).toBe(true);
   });
@@ -223,7 +224,7 @@ describe("walkGrid per seat shape", () => {
         c: CHAIR,
       },
     );
-    expect(g.spots.c).toEqual({ x: 3, y: 2, dir: "e" });
+    expect(g.spots.c).toEqual({ x: 3, y: 2, dir: "e", pose: "sit" });
     expect(g.chairs.c).toMatchObject({ x: 3, y: 2, key: "chair.office.e" });
     expect(isBlocked(g, { x: 3, y: 2 })).toBe(false);
     const r = pathFromDoor(g, "c");

@@ -1,6 +1,12 @@
 import { placeDevices, resolveDeviceArt } from "./device-slots";
-import { avatarFrames, facingView } from "./avatar";
-import { toFrameOps } from "./character";
+import { facingView, fnv1a } from "./avatar";
+import {
+  characterOps,
+  fromAvatarLook,
+  restPose,
+  toFrameOps,
+  type CharacterLook,
+} from "./character";
 import { ROTATION_TO_DIR, resolveFrameKey } from "./frame-key";
 import { chairFor, seatParts } from "./seat-parts";
 import { STANDARD_SEAT_SHAPE, type SeatShape } from "@/lib/seat-sets/shape";
@@ -46,8 +52,21 @@ export const DEVICE_IMAGE = 24;
 /** Desk footprint in pixels (room coordinates), for the seat buttons. */
 export type SeatBox = { id: string; code: string; tileX: number; tileY: number } & Rect;
 
-/** A present seat's avatar ops, drawn by the overlay canvas (typing idle) instead of the static layer. */
-export type IdleSeat = { seatId: string; ops: Extract<DrawOp, { type: "frame" }>[] };
+/**
+ * A present seat's character, drawn by the overlay canvas (type and blink, VIS-02) instead of the static layer.
+ * `seed` = `fnv1a` of the member's seed (the phase of its animation); `x`/`y` = the spot's pixel position; `mask` = the
+ * ops the overlay erases after drawing it (the desk of a character that sits behind it).
+ */
+export type IdleSeat = {
+  seatId: string;
+  seed: number;
+  look: CharacterLook;
+  mode: SeatShape["mode"];
+  dir: Direction;
+  x: number;
+  y: number;
+  mask: DrawOp[];
+};
 
 export type DrawList = {
   ops: DrawOp[];
@@ -100,6 +119,10 @@ type SeatItem = {
   dir: Direction;
   chairX: number;
   chairY: number;
+  /** The seat's mode, the pose at its spot (sit at a chair, stand at a desk-only seat) and whether it has a desk. */
+  mode: SeatShape["mode"];
+  pose: "sit" | "stand";
+  desk: boolean;
   /** Drawn rects of the seat's monitors (frame art or image box), for the presence screen glow. */
   monitors: Rect[];
 };
@@ -144,7 +167,7 @@ export function buildDrawList(
     image?: (key: string, dir: Direction, version: number) => ItemImageSize | null;
     /** Presence view only: `away` seats draw no character, `present` seats get the monitor screen on. Undefined = as always. */
     presence?: Readonly<Record<string, SeatPresence>>;
-    /** Presence view only: present seats with a monitor return their avatar ops in `idle` (drawn by the overlay canvas) instead of `ops`. */
+    /** Presence view only: present seats return their character in `idle` (drawn by the overlay canvas) instead of `ops`. */
     idle?: boolean;
     /** Per seat id: desk and chair of the seat's set. A seat without an entry is Standard (desk and chair). */
     shapes?: Readonly<Record<string, SeatShape>>;
@@ -196,6 +219,11 @@ export function buildDrawList(
     if (op) emit(op);
   };
   const idle: IdleSeat[] = [];
+  /** Item ids of each seat's desk group (its desk and devices), and the ops they emitted. */
+  const deskGroup = new Map<string, string>();
+  const groupOps = new Map<string, DrawOp[]>();
+  /** Ops that sort with the furniture tier although they are avatar ops (a character behind its desk). */
+  const furnitureRank = new Set<DrawOp>();
   const lookup = (sprite: string, rotation: Rotation) => {
     const key = resolveFrameKey(sprite, rotation);
     const frame = key ? manifest.frames[key] : undefined;
@@ -401,8 +429,12 @@ export function buildDrawList(
       dir: parts.spot.dir,
       chairX: parts.spot.x,
       chairY: parts.spot.y,
+      mode: shape.mode,
+      pose: parts.spot.pose,
+      desk: parts.desk !== null,
       monitors,
     });
+    if (parts.desk) deskGroup.set(seat.id, seat.id);
     // A chair-only seat draws no device sprites (LAY-06).
     const types = parts.desk
       ? (seatDevices[seat.id] ?? []).map((d) => resolveDeviceArt(d, imageReady))
@@ -412,6 +444,7 @@ export function buildDrawList(
         unknown.push(d.key);
         return;
       }
+      deskGroup.set(`${seat.id}:dev:${n}`, seat.id);
       addItem(`${seat.id}:dev:${n}`, d.key, d.x, d.y, {
         sub: true,
         offset: d.offset,
@@ -468,7 +501,27 @@ export function buildDrawList(
     )
     .map((e) => e.item);
 
-  for (const item of ordered) {
+  type Seated = { look: CharacterLook; ops: DrawOp[]; presence: SeatPresence | undefined };
+  const seated = new Map<string, Seated>();
+  const pendingBehind = new Map<string, DrawOp[]>();
+  for (const s of seatItems) {
+    const view = seatViews[s.id] ?? EMPTY_VIEW;
+    const presence = art.presence?.[s.id];
+    if (view.avatarSeed === null || presence === "away") continue;
+    const look = fromAvatarLook(resolveLook(view.look, view.avatarSeed));
+    const charOps = toFrameOps(
+      characterOps(look, restPose({ dir: s.dir, pose: s.pose }), manifest),
+      s.chairX * TILE,
+      s.chairY * TILE,
+    );
+    seated.set(s.id, { look, ops: charOps, presence });
+    const isIdle = art.idle === true && presence === "present";
+    if (isIdle) {
+      for (const op of charOps) bounds = union(bounds, op);
+    } else if (s.dir === "s" && s.desk) pendingBehind.set(s.id, charOps);
+  }
+
+  const emitItem = (item: Item) => {
     if (item.custom) {
       const { x, y } = { x: item.x * TILE, y: item.y * TILE };
       if (item.custom.type === "image") {
@@ -477,7 +530,7 @@ export function buildDrawList(
       } else {
         emit({ type: "placeholder", layer: item.layer, x, y, w: item.w * TILE, h: item.d * TILE });
       }
-      continue;
+      return;
     }
     if (REGISTRY[item.key].shadow) {
       emit({
@@ -503,30 +556,48 @@ export function buildDrawList(
     } else {
       emitFrame(item.layer, item.key, item.x, item.y, item.offset);
     }
+  };
+
+  for (const item of ordered) {
+    const group = deskGroup.get(item.id);
+    const behind = group === undefined ? undefined : pendingBehind.get(group);
+    if (behind) {
+      // A seat facing south: the character is drawn before its desk, so the desk hides the legs.
+      for (const op of behind) {
+        emit(op);
+        furnitureRank.add(op);
+      }
+      pendingBehind.delete(group!);
+    }
+    const from = ops.length;
+    emitItem(item);
+    if (group !== undefined) {
+      const list = groupOps.get(group) ?? [];
+      list.push(...ops.slice(from).filter((o) => o.type !== "shadow"));
+      groupOps.set(group, list);
+    }
   }
 
   for (const s of seatItems) {
     const view = seatViews[s.id] ?? EMPTY_VIEW;
-    const presence = art.presence?.[s.id];
-    if (view.avatarSeed !== null && presence !== "away") {
+    const c = seated.get(s.id);
+    if (c) {
       const avatar = facingView(s.dir);
-      const idleSeat = art.idle === true && presence === "present" && s.monitors.length > 0;
-      const idleOps: IdleSeat["ops"] = [];
-      const avatarOps = toFrameOps(
-        avatarFrames(resolveLook(view.look, view.avatarSeed), avatar, manifest),
-        s.chairX * TILE,
-        s.chairY * TILE,
-      );
-      for (const op of avatarOps) {
-        if (!idleSeat) {
-          emit(op);
-          continue;
-        }
-        bounds = union(bounds, op);
-        idleOps.push(op);
+      if (art.idle === true && c.presence === "present") {
+        idle.push({
+          seatId: s.id,
+          seed: fnv1a(view.avatarSeed!),
+          look: c.look,
+          mode: s.mode,
+          dir: s.dir,
+          x: s.chairX * TILE,
+          y: s.chairY * TILE,
+          mask: s.dir === "s" && s.desk ? (groupOps.get(s.id) ?? []) : [],
+        });
+      } else if (!c.ops.some((o) => furnitureRank.has(o))) {
+        for (const op of c.ops) emit(op);
       }
-      if (idleSeat) idle.push({ seatId: s.id, ops: idleOps });
-      if (presence === "present") {
+      if (c.presence === "present") {
         for (const m of s.monitors) {
           emit({ type: "screen", layer: "overlay", ...screenRect(m, avatar) });
         }
@@ -538,7 +609,9 @@ export function buildDrawList(
     }
   }
 
-  const rank = (op: DrawOp) => manifest.layers.indexOf(op.layer);
+  const furnitureAt = manifest.layers.indexOf("furniture");
+  const rank = (op: DrawOp) =>
+    furnitureRank.has(op) ? furnitureAt : manifest.layers.indexOf(op.layer);
   const sorted = ops
     .map((op, i) => ({ op, i }))
     .sort((a, b) => rank(a.op) - rank(b.op) || a.i - b.i)

@@ -1,46 +1,185 @@
 import { describe, expect, it } from "vitest";
-import { idleBob, idleOn, idlePainters, idleTicking, walksDone } from "./idle";
+import { fnv1a } from "./avatar";
+import { fromAvatarLook } from "./character";
+import {
+  BLINK_MS,
+  blinkOn,
+  idleFrameKey,
+  idleOn,
+  idlePainters,
+  idlePose,
+  idleTicking,
+  typeFrame,
+  walksDone,
+} from "./idle";
 import type { IdleSeat } from "./placement";
+import { resolveLook } from "./pixel-look";
+import type { SpriteManifest } from "./types";
 
-const op = (y: number) => ({
-  type: "frame" as const,
-  layer: "avatar" as const,
-  key: "avatar.body",
-  tint: null,
-  x: 10,
-  y,
-  w: 8,
-  h: 8,
+const SUBS = ["u1", "u2", "u3", "u4", "u5", "u6", "u7", "u8"];
+const seedOf = (sub: string) => fnv1a(sub);
+const seat = (
+  sub: string,
+  mode: IdleSeat["mode"] = "desk_chair",
+  dir: IdleSeat["dir"] = "s",
+): IdleSeat => ({
+  seatId: sub,
+  seed: seedOf(sub),
+  look: fromAvatarLook(resolveLook(null, sub)),
+  mode,
+  dir,
+  x: 64,
+  y: 32,
+  mask: [],
+});
+const frame = (w = 8, h = 8) => ({
+  x: 0,
+  y: 0,
+  w,
+  h,
+  anchor: [0, 0],
+  tiles: [1, 1],
+  blocks: false,
+});
+const manifestOf = (keys: string[]) =>
+  ({
+    tile: 32,
+    layers: [],
+    frames: Object.fromEntries(keys.map((k) => [k, frame()])),
+  }) as unknown as SpriteManifest;
+
+const first = (seed: number, f: (t: number) => boolean, from = 0) => {
+  for (let t = from; t < 60000; t++) if (f(t)) return t;
+  return -1;
+};
+
+describe("idle timing", () => {
+  it("typeFrame and blinkOn are deterministic per seed and accept any now", () => {
+    for (const now of [-1e6, -1, 0, 1, 1234.5, 1e9]) {
+      expect(typeFrame(now, 7)).toBe(typeFrame(now, 7));
+      expect([0, 1]).toContain(typeFrame(now, 7));
+      expect(blinkOn(now, 7)).toBe(blinkOn(now, 7));
+    }
+  });
+
+  it("typeFrame types in bursts of 250 ms frames (8-16 frames) separated by 1-4 s of frame 0", () => {
+    for (const sub of SUBS.slice(0, 3)) {
+      const seed = seedOf(sub);
+      const runs: { v: number; len: number }[] = [];
+      for (let t = 0; t < 30000; t += 50) {
+        const v = typeFrame(t, seed);
+        const last = runs.at(-1);
+        if (last && last.v === v) last.len += 50;
+        else runs.push({ v, len: 50 });
+      }
+      const inner = runs.slice(1, -1);
+      expect(inner.some((r) => r.v === 1)).toBe(true);
+      for (const r of inner.filter((x) => x.v === 1)) expect(r.len).toBe(250);
+      // A pause: zero runs longer than one frame.
+      const pauses = inner.filter((r) => r.v === 0 && r.len > 250);
+      expect(pauses.length).toBeGreaterThan(0);
+      for (const p of pauses) expect(p.len).toBeGreaterThanOrEqual(1000);
+      for (const p of pauses) expect(p.len).toBeLessThanOrEqual(4300);
+    }
+  });
+
+  it("blinkOn is on for 150 ms once every 3-6 s", () => {
+    for (const sub of SUBS.slice(0, 3)) {
+      const seed = seedOf(sub);
+      const starts: number[] = [];
+      for (let t = 0; t < 40000; t++) {
+        const b = blinkOn(t, seed);
+        if (b && !blinkOn(t - 1, seed)) starts.push(t);
+      }
+      expect(starts.length).toBeGreaterThanOrEqual(6);
+      const gaps = starts.slice(1).map((t, i) => t - starts[i]);
+      for (const g of gaps) {
+        expect(g).toBeGreaterThanOrEqual(3000);
+        expect(g).toBeLessThanOrEqual(6000);
+      }
+      expect(blinkOn(starts[1] + BLINK_MS - 1, seed)).toBe(true);
+      expect(blinkOn(starts[1] + BLINK_MS, seed)).toBe(false);
+    }
+  });
+
+  it("8 subs in one room: typeFrame sequences are pairwise different and their first blink times differ", () => {
+    const seqs = SUBS.map((sub) => {
+      let s = "";
+      for (let t = 0; t < 20000; t += 50) s += typeFrame(t, seedOf(sub));
+      return s;
+    });
+    expect(new Set(seqs).size).toBe(SUBS.length);
+    const blinks = SUBS.map((sub) => first(0, (t) => blinkOn(t, seedOf(sub))));
+    expect(new Set(blinks).size).toBe(SUBS.length);
+  });
+});
+
+describe("idlePose", () => {
+  it("desk_chair = type + blink, chair = sit + blink (never type), desk = stand + blink (never type)", () => {
+    for (const dir of ["n", "e", "s", "w"] as const) {
+      for (const now of [0, 300, 5000, 12345]) {
+        const seed = seedOf("u1");
+        const blink = blinkOn(now, seed);
+        expect(idlePose("desk_chair", dir, now, seed)).toEqual({
+          anim: "type",
+          dir,
+          frame: typeFrame(now, seed),
+          blink,
+        });
+        expect(idlePose("chair", dir, now, seed)).toEqual({ anim: "sit", dir, frame: 0, blink });
+        expect(idlePose("desk", dir, now, seed)).toEqual({ anim: "stand", dir, frame: 0, blink });
+      }
+    }
+  });
+
+  it("idlePainters draws type.<d>.1 and head.blink.<d> keys at the right times and returns the mask and alpha 1", () => {
+    const m = manifestOf([
+      "avatar.body.sit.e",
+      "avatar.body.type.e.1",
+      "avatar.head.e",
+      "avatar.head.blink.e",
+    ]);
+    const s = {
+      ...seat("u1", "desk_chair", "e"),
+      mask: [{ type: "placeholder" as const, layer: "furniture" as const, x: 0, y: 0, w: 1, h: 1 }],
+    };
+    const types = first(0, (t) => typeFrame(t, s.seed) === 1);
+    const rests = first(0, (t) => typeFrame(t, s.seed) === 0 && !blinkOn(t, s.seed));
+    const blinks = first(0, (t) => blinkOn(t, s.seed) && typeFrame(t, s.seed) === 0);
+    const keysAt = (t: number) => idlePainters([s], t, m)[0].ops.map((o) => o.key);
+    expect(keysAt(types)).toContain("avatar.body.type.e.1");
+    expect(keysAt(rests)).toContain("avatar.body.sit.e");
+    expect(keysAt(rests)).not.toContain("avatar.head.blink.e");
+    expect(keysAt(blinks)).toContain("avatar.head.blink.e");
+    expect(keysAt(rests)).toContain("avatar.head.e");
+    const [p] = idlePainters([s], rests, m);
+    expect(p.alpha).toBe(1);
+    expect(p.mask).toBe(s.mask);
+    expect(p.ops.every((o) => o.x >= 64 && o.y >= 32)).toBe(true);
+    expect(idlePainters([], 0, m)).toEqual([]);
+  });
+
+  it("idleFrameKey changes only at type/blink boundaries; a 50 ms tick over 60 s with 10 seats repaints as often as the key changes", () => {
+    const idle = Array.from({ length: 10 }, (_, i) => seat(`k${i}`));
+    let changes = 0;
+    let prev = idleFrameKey(idle, 0);
+    let ticks = 0;
+    for (let t = 50; t <= 60000; t += 50) {
+      ticks++;
+      const k = idleFrameKey(idle, t);
+      if (k !== prev) changes++;
+      prev = k;
+    }
+    expect(ticks).toBe(1200);
+    expect(changes).toBeGreaterThan(0);
+    expect(changes).toBeLessThanOrEqual(ticks);
+    expect(idleFrameKey(idle, 0)).toBe(idleFrameKey(idle, 0));
+    // chair seats never type
+    expect(idleFrameKey([seat("k1", "chair")], 0).startsWith("0")).toBe(true);
+  });
 });
 
 describe("idle", () => {
-  it("idleBob alternates 0/1 every 500 ms", () => {
-    expect([0, 499, 500, 999, 1000].map(idleBob)).toEqual([0, 0, 1, 1, 0]);
-  });
-
-  it("idlePainters lifts every op of every idle seat by the bob", () => {
-    const idle: IdleSeat[] = [
-      { seatId: "a", ops: [op(20), op(30)] },
-      { seatId: "b", ops: [op(40)] },
-    ];
-    const copy = structuredClone(idle);
-    expect(idlePainters(idle, 0)).toEqual([
-      { ops: idle[0].ops, alpha: 1 },
-      { ops: idle[1].ops, alpha: 1 },
-    ]);
-    const up = idlePainters(idle, 500);
-    expect(up.map((p) => p.ops.map((o) => [o.x, o.y]))).toEqual([
-      [
-        [10, 19],
-        [10, 29],
-      ],
-      [[10, 39]],
-    ]);
-    expect(up.every((p) => p.alpha === 1)).toBe(true);
-    expect(idlePainters([], 500)).toEqual([]);
-    expect(idle).toEqual(copy);
-  });
-
   it("idleOn is false under reduced motion", () => {
     expect(idleOn({ presenceView: true, reduced: true, failed: false })).toBe(false);
   });

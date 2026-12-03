@@ -19,7 +19,7 @@ export type WalkGrid = {
   /** Per seat id: the chair tile and its frame key. Only seats that draw a chair. */
   chairs: Record<string, Tile & { key: string }>;
   /** Per seat id: the tile a person walks to and the way they face (the chair tile, or a desk-only seat's standing tile). */
-  spots: Record<string, Tile & { dir: Direction }>;
+  spots: Record<string, Tile & { dir: Direction; pose: "sit" | "stand" }>;
 };
 
 export type DoorPath =
@@ -78,7 +78,12 @@ export function walkGrid(
     const parts = seatParts(seat, shapes[seat.id] ?? STANDARD_SEAT_SHAPE, fp, dir);
     if (REGISTRY[key].blocks && parts.desk) fill(seat.x, seat.y, fp[0], fp[1]);
     if (!inRoom({ w, h }, parts.spot.x, parts.spot.y)) continue;
-    spots[seat.id] = { x: parts.spot.x, y: parts.spot.y, dir: parts.spot.dir };
+    spots[seat.id] = {
+      x: parts.spot.x,
+      y: parts.spot.y,
+      dir: parts.spot.dir,
+      pose: parts.spot.pose,
+    };
     if (parts.chair) chairs[seat.id] = { x: parts.spot.x, y: parts.spot.y, key: parts.chair.key };
   }
 

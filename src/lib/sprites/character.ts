@@ -16,8 +16,9 @@ export const SLOTS = [
 ] as const;
 export type Slot = (typeof SLOTS)[number];
 
-export type Anim = "stand" | "walk" | "sit";
-export type Pose = { anim: Anim; dir: Direction; frame: number };
+export type Anim = "stand" | "walk" | "sit" | "type";
+/** `blink` draws the head layer's closed-eyes frame (VIS-02); it is a flag because it goes with `type`, `sit` or `stand`. */
+export type Pose = { anim: Anim; dir: Direction; frame: number; blink?: boolean };
 export type HairMode = "full" | "trim" | "hidden";
 
 /** What a character wears. `item: null` draws the base layer of the slot (today's art). */
@@ -57,6 +58,11 @@ export function fromAvatarLook(l: AvatarLook): CharacterLook {
   };
 }
 
+/** The still pose of a seat's spot: seated at a chair, standing at a desk-only seat's standing tile. */
+export function restPose(spot: { dir: Direction; pose: "sit" | "stand" }): Pose {
+  return { anim: spot.pose, dir: spot.dir, frame: 0 };
+}
+
 /** The seated pose of the old front/back views. */
 export function viewPose(view: AvatarView): Pose {
   return { anim: "sit", dir: view === "back" ? "n" : "s", frame: 0 };
@@ -65,7 +71,7 @@ export function viewPose(view: AvatarView): Pose {
 type Candidate = { key: string; flip: boolean };
 
 const poseSuffix = (p: Pose, dir: Direction) =>
-  p.anim === "walk" ? `walk.${dir}.${p.frame}` : `${p.anim}.${dir}`;
+  p.anim === "walk" || p.anim === "type" ? `${p.anim}.${dir}.${p.frame}` : `${p.anim}.${dir}`;
 
 /** A key built per direction; the `w` direction tries its own key, then the `e` key mirrored. */
 function perDir(dir: Direction, build: (d: Direction) => string): Candidate[] {
@@ -84,6 +90,17 @@ export function candidateKeys(
   base: string | null,
   itemPrefix: string | null,
 ): Candidate[] {
+  if (pose.anim === "type") {
+    // Type frame 0 is the sit frame; frame 1 falls back to it when no type art exists.
+    const sit: Pose = { ...pose, anim: "sit", frame: 0 };
+    if (pose.frame < 1) return candidateKeys(sit, item, base, itemPrefix);
+    const typed: Candidate[] = [];
+    if (item !== null && itemPrefix) {
+      typed.push(...perDir(pose.dir, (d) => `${itemPrefix}.${poseSuffix(pose, d)}`));
+    }
+    if (base) typed.push(...perDir(pose.dir, (d) => `${base}.${poseSuffix(pose, d)}`));
+    return [...typed, ...candidateKeys(sit, item, base, itemPrefix)];
+  }
   const out: Candidate[] = [];
   const base0 = pose.anim === "stand" ? null : (d: Direction) => `stand.${d}`;
   if (item !== null && itemPrefix) {
@@ -95,6 +112,8 @@ export function candidateKeys(
     if (pose.anim === "sit" && pose.dir === "s") out.push({ key: `${base}.front`, flip: false });
     if (pose.anim === "sit" && pose.dir === "n") out.push({ key: `${base}.back`, flip: false });
     if (base0) out.push(...perDir(pose.dir, (d) => `${base}.${base0(d)}`));
+    // The placeholder `stand.<d>` is the `walk.<d>.0` drawing, so that key is the legacy stand frame.
+    if (pose.anim !== "walk") out.push(...perDir(pose.dir, (d) => `${base}.walk.${d}.0`));
     out.push({ key: `${base}.${pose.dir === "n" ? "back" : "front"}`, flip: false });
   }
   return out;
@@ -105,7 +124,10 @@ function hairCandidates(look: CharacterLook, pose: Pose, mode: HairMode): Candid
   if (mode === "hidden") return [];
   if (mode === "trim") return perDir(pose.dir, (d) => `${p}.trim.${d}`);
   const out = perDir(pose.dir, (d) => `${p}.${d}`);
+  const seatedFront =
+    (pose.anim === "sit" || pose.anim === "type") && !["e", "w"].includes(pose.dir);
   if (pose.anim === "walk") out.push(...perDir(pose.dir, (d) => `${p}.walk.${d}.${pose.frame}`));
+  else if (!seatedFront) out.push(...perDir(pose.dir, (d) => `${p}.walk.${d}.0`));
   out.push({ key: `${p}.${pose.dir === "n" ? "back" : "front"}`, flip: false });
   return out;
 }
@@ -114,6 +136,14 @@ const own = (m: SpriteManifest | undefined, key: string): SpriteFrame | null => 
   const frames = m?.frames;
   return frames && Object.hasOwn(frames, key) ? frames[key] : null;
 };
+
+/** The art frame of a walk step: four-frame art (`walk.<d>.3` exists) uses the frame, two-key art uses `floor(frame / 2)`. */
+export function walkKeyFrame(m: SpriteManifest, dir: Direction, frame: number): number {
+  const f = ((frame % 4) + 4) % 4;
+  const four =
+    own(m, `avatar.body.walk.${dir}.3`) ?? (dir === "w" ? own(m, "avatar.body.walk.e.3") : null);
+  return four ? f : Math.floor(f / 2);
+}
 
 function firstFound(
   m: SpriteManifest,
@@ -149,7 +179,10 @@ export function resolveCharacter(
     top: look.top
       ? candidateKeys(pose, look.top.item, "avatar.shirt", `avatar.top.${look.top.item}`)
       : null,
-    head: perDir(pose.dir, (d) => `avatar.head.${d}`),
+    head: [
+      ...(pose.blink ? perDir(pose.dir, (d) => `avatar.head.blink.${d}`) : []),
+      ...perDir(pose.dir, (d) => `avatar.head.${d}`),
+    ],
     face: look.face ? perDir(pose.dir, (d) => `avatar.face.${look.face}.${d}`) : null,
     hair: hairCandidates(look, pose, mode),
     headwear: look.headwear

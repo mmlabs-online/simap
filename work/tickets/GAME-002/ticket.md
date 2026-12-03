@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | GAME-001 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-03 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/257 |
 
 Track: GAME (D136). Branch `ticket/GAME-002` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
@@ -53,3 +53,9 @@ Spec VIS-02 P1 (D129, D137), PRE-06, PRE-07.
 
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 5 (frontend-developer×1 55k, ux-architect×1 26k, planner×1 180k, implementer×1 110k, reviewer×1 71k; default models; total ≈ 442k)
+- Done: pose model with type/blink, seeded typing bursts and blink, 4-frame walk, rest poses per seat mode, seated draw order with desk mask, repaint only on frame change; review PASS on attempt 1.
+- In progress / next: browser checks after merge; live desk-only/chair-only needs SIM-109; type/blink become visible with GAME-006/007 art.
+- Gotchas: no new sprite keys, atlas unchanged; present characters are still (no bob) until the art lands.

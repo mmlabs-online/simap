@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import { IDLE_MS, idlePainters, idleTicking, walksDone } from "@/lib/sprites/idle";
+import {
+  IDLE_TICK_MS,
+  idleFrameKey,
+  idlePainters,
+  idleTicking,
+  walksDone,
+} from "@/lib/sprites/idle";
 import type { IdleSeat, Rect } from "@/lib/sprites/placement";
 import { canvasSize } from "@/lib/sprites/zoom";
 import { walkerOps, walkFrame, type ActiveWalk } from "@/lib/sprites/walk";
@@ -11,7 +17,7 @@ import { paintWalkers } from "./paint";
 type Props = {
   atlas: Atlas;
   walks: readonly ActiveWalk[];
-  /** Present seated characters that bob (typing idle, PRE-06). */
+  /** Present characters that type and blink (VIS-02). */
   idle: readonly IdleSeat[];
   bounds: Rect;
   zoom: number;
@@ -27,13 +33,15 @@ const subscribeVisibility = (cb: () => void) => {
 };
 
 /**
- * The walking and typing characters (PRE-07, PRE-06): a second canvas over the room. It repaints per frame while a
- * walk runs, and about twice a second (a 1 px bob) while a present character sits at a monitor. The tab hidden stops it.
+ * The walking, typing and blinking characters (PRE-07, VIS-02): a second canvas over the room. It repaints per frame
+ * while a walk runs, and otherwise only when a present character changes its type or blink frame. The tab hidden stops it.
  */
 export function WalkLayer({ atlas, walks, idle, bounds, zoom, onDone, onIdleFail }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const latest = useRef({ atlas, walks, idle, bounds, zoom, onDone, onIdleFail });
   latest.current = { atlas, walks, idle, bounds, zoom, onDone, onIdleFail };
+
+  const lastKey = useRef("");
 
   const draw = () => {
     const canvas = ref.current;
@@ -41,10 +49,11 @@ export function WalkLayer({ atlas, walks, idle, bounds, zoom, onDone, onIdleFail
     if (!canvas) return false;
     const now = performance.now();
     const frames = cur.walks.map((w) => ({ w, f: walkFrame(w, now) }));
+    lastKey.current = idleFrameKey(cur.idle, now);
     const ok = paintWalkers(canvas, cur.atlas, cur.bounds, cur.zoom, [
-      ...idlePainters(cur.idle, now),
+      ...idlePainters(cur.idle, now, cur.atlas.manifest),
       ...frames.map(({ w, f }) => ({
-        ops: walkerOps(cur.atlas.manifest, w.who, f.view, f.x, f.y, f.bob, f.walk),
+        ops: walkerOps(cur.atlas.manifest, w.who, f.pose, f.x, f.y, f.bob),
         alpha: f.alpha,
       })),
     ]);
@@ -87,10 +96,13 @@ export function WalkLayer({ atlas, walks, idle, bounds, zoom, onDone, onIdleFail
   useEffect(() => {
     if (!ticking) return;
     draw();
-    // While walking, the frame loop already paints the idle seats.
+    // While walking, the frame loop already paints the idle seats; otherwise paint only when a frame changed.
     const id = setInterval(() => {
-      if (latest.current.walks.length === 0) draw();
-    }, IDLE_MS);
+      const cur = latest.current;
+      if (cur.walks.length === 0 && idleFrameKey(cur.idle, performance.now()) !== lastKey.current) {
+        draw();
+      }
+    }, IDLE_TICK_MS);
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ticking]);
