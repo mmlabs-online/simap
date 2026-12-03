@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T02:54:21Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/230 |
 
 ## Goal
 Users stop landing on Rooms pages: the nav has no Rooms entry for them and old room links open the check-in view.
@@ -47,3 +47,9 @@ Users stop landing on Rooms pages: the nav has no Rooms entry for them and old r
 - 2026-12-03: Ming accepted the role split ("đồng ý tất cả"), D108.
 
 ## Handoff
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 5, ~212k tokens (planner×1 sonnet 34k, implementer×2 default 50k+33k, reviewer×2 default 58k+38k)
+- Done: fast lane (no consult). Rooms is hidden from the User nav; `/rooms*` redirects a User to check-in; in-app links are tier-aware. REWORK after attempt 1 (My Portal device placement link and Dashboard links), PASS on attempt 2. PR https://github.com/mmlabs-online/simap/pull/230.
+- In progress / next: Ming merges, then checks as User, Manager and Admin. Decide whether `/devices/<id>` should be open to Users.
+- Gotchas: `main` (#228, docs only) was merged into the branch instead of rebased, because the session cannot force-push. SIM-114/115 touch `CheckinView.tsx` and `CheckinPage.tsx` as well.
