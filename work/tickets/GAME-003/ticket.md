@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | REVIEW |
 | Priority | P2 |
 | Size | M |
 | Areas | architecture |
@@ -49,7 +49,7 @@ Spec VIS-03 (template sheet), D137 (tooling in this ticket); proposal §5.3.
 - Manual: open the generated template and a contact sheet.
 
 ## Notes / answers from Ming
-—
+- 2026-12-03: Ming approved the four plan assumptions A1–A4 (head guide constant [16, 8]; templates generated, not committed; no derive --check yet; required cells per VIS-07).
 
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
