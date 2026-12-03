@@ -1,7 +1,10 @@
 import { footprintAt, type FootprintLookup } from "@/lib/validate/layout";
 import type { RoomLayout, Rotation } from "./layout";
-import { chairFor, resolveFrameKey, ROTATION_TO_DIR } from "./placement";
+import { STANDARD_SEAT_SHAPE, type SeatShape } from "@/lib/seat-sets/shape";
+import { resolveFrameKey, ROTATION_TO_DIR } from "./frame-key";
 import { REGISTRY } from "./registry";
+import { seatParts } from "./seat-parts";
+import type { Direction } from "./types";
 
 export type Tile = { x: number; y: number };
 
@@ -13,8 +16,10 @@ export type WalkGrid = {
   blocked: Uint8Array;
   /** Free in-room tiles 4-adjacent to a door, in row-major order. */
   entries: Tile[];
-  /** Per seat id: the chair tile and its frame key (for the seated view). */
+  /** Per seat id: the chair tile and its frame key. Only seats that draw a chair. */
   chairs: Record<string, Tile & { key: string }>;
+  /** Per seat id: the tile a person walks to and the way they face (the chair tile, or a desk-only seat's standing tile). */
+  spots: Record<string, Tile & { dir: Direction }>;
 };
 
 export type DoorPath =
@@ -36,10 +41,15 @@ const inRoom = (grid: { w: number; h: number }, x: number, y: number) =>
  * Blocked tiles, door entry tiles and chair tiles of a layout. Sizes come from `lookup` (the org catalog first, like
  * the validator); blocking and chair direction come from the registry. Items without a frame are skipped.
  */
-export function walkGrid(layout: RoomLayout, lookup: FootprintLookup): WalkGrid {
+export function walkGrid(
+  layout: RoomLayout,
+  lookup: FootprintLookup,
+  shapes: Readonly<Record<string, SeatShape>> = {},
+): WalkGrid {
   const { w, h } = layout;
   const blocked = new Uint8Array(w * h);
   const chairs: WalkGrid["chairs"] = {};
+  const spots: WalkGrid["spots"] = {};
   const doorTiles: Tile[] = [];
 
   const fill = (x: number, y: number, fw: number, fd: number, into?: Tile[]) => {
@@ -64,10 +74,12 @@ export function walkGrid(layout: RoomLayout, lookup: FootprintLookup): WalkGrid 
     const key = resolveFrameKey(seat.sprite, seat.rotation);
     const fp = footprintAt(seat.sprite, seat.rotation, lookup);
     if (key === null || fp === null) continue;
-    if (REGISTRY[key].blocks) fill(seat.x, seat.y, fp[0], fp[1]);
     const dir = REGISTRY[key].dir ?? ROTATION_TO_DIR[seat.rotation as Rotation];
-    const chair = chairFor(seat, fp, dir);
-    if (inRoom({ w, h }, chair.x, chair.y)) chairs[seat.id] = chair;
+    const parts = seatParts(seat, shapes[seat.id] ?? STANDARD_SEAT_SHAPE, fp, dir);
+    if (REGISTRY[key].blocks && parts.desk) fill(seat.x, seat.y, fp[0], fp[1]);
+    if (!inRoom({ w, h }, parts.spot.x, parts.spot.y)) continue;
+    spots[seat.id] = { x: parts.spot.x, y: parts.spot.y, dir: parts.spot.dir };
+    if (parts.chair) chairs[seat.id] = { x: parts.spot.x, y: parts.spot.y, key: parts.chair.key };
   }
 
   const seen = new Set<number>();
@@ -79,7 +91,7 @@ export function walkGrid(layout: RoomLayout, lookup: FootprintLookup): WalkGrid 
     }
   }
   const entries = [...seen].sort((a, b) => a - b).map((i) => ({ x: i % w, y: Math.floor(i / w) }));
-  return { w, h, blocked, entries, chairs };
+  return { w, h, blocked, entries, chairs, spots };
 }
 
 /** Shortest 4-neighbour path from the nearest start to the goal (both included), or null. The goal is always allowed. */
@@ -121,9 +133,9 @@ export function findPath(
 
 /** The walk-in path of a seat: from the nearest door entry tile to its chair. */
 export function pathFromDoor(grid: WalkGrid, seatId: string): DoorPath {
-  const chair = grid.chairs[seatId];
-  if (!chair) return { ok: false, reason: "no_chair" };
+  const spot = grid.spots[seatId];
+  if (!spot) return { ok: false, reason: "no_chair" };
   if (grid.entries.length === 0) return { ok: false, reason: "no_door" };
-  const path = findPath(grid, grid.entries, chair);
+  const path = findPath(grid, grid.entries, spot);
   return path ? { ok: true, path } : { ok: false, reason: "unreachable" };
 }

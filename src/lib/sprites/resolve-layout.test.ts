@@ -10,6 +10,7 @@ import {
   type StoredRoom,
   type StoredSeat,
 } from "./resolve-layout";
+import type { SeatShape } from "@/lib/seat-sets/shape";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const at = (x: number, y: number, sprite = "desk.single", rotation = 0): StoredPlacement => ({
@@ -298,5 +299,42 @@ describe("catalog lookup", () => {
     const r = resolveLayout(room(), [seat(1, at(5, 0))], fixtures, big);
     expect(r.layout.fixtures.length).toBeLessThan(fixtures.length);
     expect(checkLayoutRules(r.layout, big)).toEqual({ ok: true });
+  });
+});
+
+describe("resolveLayout per seat shape", () => {
+  const room: StoredRoom = { gridW: 12, gridH: 8, floorZones: null };
+  const CHAIR: SeatShape = { mode: "chair", deskKey: null, chairKey: "chair.office" };
+  const DESK: SeatShape = { mode: "desk", deskKey: "desk.single", chairKey: null };
+
+  it("a chair-only stored seat keeps its tile; a stale stored sprite is replaced by the chair key", () => {
+    const r = resolveLayout(room, [{ ...seat(1, at(5, 4, "desk.single", 90)), shape: CHAIR }], []);
+    expect(r.layout.seats).toEqual([
+      { id: id(1), code: "S1", sprite: "chair.office", x: 5, y: 4, rotation: 90 },
+    ]);
+  });
+
+  it("a waiting chair-only seat takes the first slot with the chair key at rotation 180; desk-only takes the Standard slot", () => {
+    const r = resolveLayout(
+      room,
+      [
+        { ...seat(1, null), shape: CHAIR },
+        { ...seat(2, null), shape: DESK },
+      ],
+      [],
+    );
+    expect(r.layout.seats[0]).toMatchObject({ sprite: "chair.office", x: 0, y: 0, rotation: 180 });
+    expect(r.layout.seats[1]).toMatchObject({ sprite: "desk.single", x: 3, y: 0, rotation: 0 });
+    expect(r.unplaced).toEqual([]);
+  });
+
+  it("a desk-only seat's spot still blocks a blocking fixture on that tile", () => {
+    const r = resolveLayout(
+      room,
+      [{ ...seat(1, at(0, 0)), shape: DESK }],
+      [fixture(1, at(0, 1, "plant.large"))],
+    );
+    expect(r.layout.seats).toHaveLength(1);
+    expect(r.layout.fixtures).toEqual([]);
   });
 });

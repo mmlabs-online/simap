@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -44,6 +44,7 @@ Give Admins a place on the Map items page to name a seat set, pick its mode, des
 - Manual: check a Standard room is unchanged.
 
 ## Notes / answers from Ming
+- 2026-12-03 Ming: "duyệt hết; cho merge cả 5; các câu theo mặc định" — Plan approved (2026-12-03, batch 2026-12-03-2). Merge approved (2026-12-03, batch 2026-12-03-2). Answers (defaults): Q8 section under the page header; Q9 dialog (EntityFormDialog); Q10 hidden catalog items offered, labelled "(hidden)"; Q11 Hide/Show button per row; Q12 copy in src/ui/copy/mapItems.ts.
 - 2026-12-02: Ming accepted every default of OQ-79 to OQ-88 ("đồng ý tất cả"), D107.
 
 ## Handoff

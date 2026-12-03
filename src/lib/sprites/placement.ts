@@ -1,5 +1,8 @@
 import { placeDevices, resolveDeviceArt } from "./device-slots";
-import { avatarFrames, avatarView } from "./avatar";
+import { avatarFrames, facingView } from "./avatar";
+import { ROTATION_TO_DIR, resolveFrameKey } from "./frame-key";
+import { chairFor, seatParts } from "./seat-parts";
+import { STANDARD_SEAT_SHAPE, type SeatShape } from "@/lib/seat-sets/shape";
 import { itemArtDir, itemBox, resolveItemArt, type ItemArt, type ItemImageSize } from "./item-art";
 import type {
   LayoutItem,
@@ -17,7 +20,7 @@ import type { Direction, Layer, SpriteFrame, SpriteManifest } from "./types";
 
 export const TILE = 32;
 
-export const ROTATION_TO_DIR: Record<Rotation, Direction> = { 0: "s", 90: "e", 180: "n", 270: "w" };
+export { ROTATION_TO_DIR, chairFor, resolveFrameKey };
 
 export type Rect = { x: number; y: number; w: number; h: number };
 
@@ -49,35 +52,6 @@ export type DrawList = {
 const EMPTY_VIEW: SeatView = { state: "empty", avatarSeed: null, name: null, look: null };
 
 const byId = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-
-/** Frame key for a sprite and rotation: a real directional key, else the plain key, else null. */
-export function resolveFrameKey(sprite: string, rotation: Rotation): string | null {
-  const dir = ROTATION_TO_DIR[rotation];
-  const directional = `${sprite}.${dir}`;
-  if (Object.hasOwn(REGISTRY, directional) && REGISTRY[directional].dir === dir) return directional;
-  return Object.hasOwn(REGISTRY, sprite) ? sprite : null;
-}
-
-/** The chair a desk implies (nothing is stored): its tile and frame. The person sits on the near side. */
-export function chairFor(
-  desk: { x: number; y: number },
-  footprint: [number, number],
-  dir: Direction,
-): { x: number; y: number; key: string } {
-  const [w, d] = footprint;
-  const cx = desk.x + Math.floor((w - 1) / 2);
-  const cy = desk.y + Math.floor((d - 1) / 2);
-  switch (dir) {
-    case "s":
-      return { x: cx, y: desk.y + d, key: "chair.office.n" };
-    case "n":
-      return { x: cx, y: desk.y - 1, key: "chair.office.s" };
-    case "e":
-      return { x: desk.x + w, y: cy, key: "chair.office.w" };
-    case "w":
-      return { x: desk.x - 1, y: cy, key: "chair.office.e" };
-  }
-}
 
 /** Seats in reading order: row, column, id. */
 export function seatOrder<T extends { id: string; x: number; y: number }>(
@@ -113,7 +87,8 @@ type SeatItem = {
   x: number;
   y: number;
   footprint: [number, number];
-  chairKey: string;
+  /** The spot: the seat's chair tile (or the standing tile of a desk-only seat) and the way it faces. */
+  dir: Direction;
   chairX: number;
   chairY: number;
   /** Drawn rects of the seat's monitors (frame art or image box), for the presence screen glow. */
@@ -162,6 +137,8 @@ export function buildDrawList(
     presence?: Readonly<Record<string, SeatPresence>>;
     /** Presence view only: present seats with a monitor return their avatar ops in `idle` (drawn by the overlay canvas) instead of `ops`. */
     idle?: boolean;
+    /** Per seat id: desk and chair of the seat's set. A seat without an entry is Standard (desk and chair). */
+    shapes?: Readonly<Record<string, SeatShape>>;
   } = {},
 ): DrawList {
   const unknown: string[] = [];
@@ -387,32 +364,40 @@ export function buildDrawList(
       );
     } else addItem(seat.id, found.key, seat.x, seat.y);
     const dir = REGISTRY[found.key].dir ?? ROTATION_TO_DIR[seat.rotation];
-    const chair = chairFor(seat, footprint, dir);
-    const chairRow = rows.get("chair.office");
-    if (chairRow) {
-      addRowItem(
-        `${seat.id}:chair`,
-        chairRow,
-        chair.key,
-        chair.key.slice(-1) as Direction,
-        chair.x,
-        chair.y,
-        [1, 1],
-      );
-    } else if (manifest.frames[chair.key]) addItem(`${seat.id}:chair`, chair.key, chair.x, chair.y);
-    else unknown.push(chair.key);
+    const shape = art.shapes?.[seat.id] ?? STANDARD_SEAT_SHAPE;
+    const parts = seatParts(seat, shape, footprint, dir);
+    if (shape.mode === "desk_chair") {
+      const chair = parts.chair!;
+      const chairRow = rows.get(shape.chairKey);
+      if (chairRow) {
+        addRowItem(
+          `${seat.id}:chair`,
+          chairRow,
+          chair.key,
+          parts.spot.dir,
+          chair.x,
+          chair.y,
+          [1, 1],
+        );
+      } else if (manifest.frames[chair.key]) {
+        addItem(`${seat.id}:chair`, chair.key, chair.x, chair.y);
+      } else unknown.push(chair.key);
+    }
     const monitors: Rect[] = [];
     seatItems.push({
       id: seat.id,
       x: seat.x,
       y: seat.y,
-      footprint,
-      chairKey: chair.key,
-      chairX: chair.x,
-      chairY: chair.y,
+      footprint: [parts.box.w, parts.box.d],
+      dir: parts.spot.dir,
+      chairX: parts.spot.x,
+      chairY: parts.spot.y,
       monitors,
     });
-    const types = (seatDevices[seat.id] ?? []).map((d) => resolveDeviceArt(d, imageReady));
+    // A chair-only seat draws no device sprites (LAY-06).
+    const types = parts.desk
+      ? (seatDevices[seat.id] ?? []).map((d) => resolveDeviceArt(d, imageReady))
+      : [];
     placeDevices(seat, footprint, dir, types).forEach((d, n) => {
       if (!manifest.frames[d.key]) {
         unknown.push(d.key);
@@ -448,8 +433,8 @@ export function buildDrawList(
       tileY: seat.y,
       x: seat.x * TILE,
       y: seat.y * TILE,
-      w: footprint[0] * TILE,
-      h: footprint[1] * TILE,
+      w: parts.box.w * TILE,
+      h: parts.box.d * TILE,
     });
   }
 
@@ -515,7 +500,7 @@ export function buildDrawList(
     const view = seatViews[s.id] ?? EMPTY_VIEW;
     const presence = art.presence?.[s.id];
     if (view.avatarSeed !== null && presence !== "away") {
-      const avatar = avatarView(s.chairKey);
+      const avatar = facingView(s.dir);
       const idleSeat = art.idle === true && presence === "present" && s.monitors.length > 0;
       const idleOps: IdleSeat["ops"] = [];
       for (const f of avatarFrames(resolveLook(view.look, view.avatarSeed), avatar)) {

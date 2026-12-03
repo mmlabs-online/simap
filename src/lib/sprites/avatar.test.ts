@@ -96,3 +96,11 @@ describe("avatar frames", () => {
     expect(frames.map((f) => f.tint)).toEqual(avatarFrames(look, "front").map((f) => f.tint));
   });
 });
+
+describe("facingView", () => {
+  it("n gives back, s/e/w give front", async () => {
+    const { facingView } = await import("./avatar");
+    expect(facingView("n")).toBe("back");
+    for (const d of ["s", "e", "w"] as const) expect(facingView(d)).toBe("front");
+  });
+});

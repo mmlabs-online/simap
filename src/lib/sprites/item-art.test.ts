@@ -13,6 +13,7 @@ import {
 import type { LayoutItem, RoomLayout } from "./layout";
 import { ROTATION_TO_DIR, chairFor } from "./placement";
 import type { SpriteManifest } from "./types";
+import type { SeatShape } from "@/lib/seat-sets/shape";
 
 const manifest = JSON.parse(
   readFileSync(new URL("../../../public/sprites/office.json", import.meta.url), "utf8"),
@@ -200,5 +201,44 @@ describe("image ids", () => {
     });
     expect(parseItemImageId("0b6a1e55-2d6b-4a77-9d5b-7c1b3f0e2a11")).toBeNull();
     expect(parseItemImageId("item:x|q")).toBeNull();
+  });
+});
+
+describe("placedArtEntries per seat shape", () => {
+  const L = (sprite: string, rotation: 0 | 90 | 180 | 270 = 0): RoomLayout => ({
+    w: 10,
+    h: 10,
+    floors: [],
+    seats: [{ id: "a", code: "A", sprite, x: 1, y: 1, rotation }],
+    fixtures: [],
+  });
+  const items = [
+    rowOf("desk.single", { s: { sprite: null, hasImage: true, imageVersion: 1 } }),
+    rowOf("chair.office", {
+      n: { sprite: null, hasImage: true, imageVersion: 2 },
+      e: { sprite: null, hasImage: true, imageVersion: 3 },
+    }),
+  ];
+  const ids = (e: { id: string }[]) => e.map((x) => x.id).sort();
+
+  it("explicit Standard shapes give the same entries", () => {
+    const std: SeatShape = { mode: "desk_chair", deskKey: "desk.single", chairKey: "chair.office" };
+    expect(placedArtEntries(L("desk.single"), items, { a: std })).toEqual(
+      placedArtEntries(L("desk.single"), items),
+    );
+  });
+
+  it("desk-only: desk art only", () => {
+    const shape: SeatShape = { mode: "desk", deskKey: "desk.single", chairKey: null };
+    expect(ids(placedArtEntries(L("desk.single"), items, { a: shape }))).toEqual([
+      "item:desk.single|s",
+    ]);
+  });
+
+  it("chair-only: chair art at the rotation's direction, no desk", () => {
+    const shape: SeatShape = { mode: "chair", deskKey: null, chairKey: "chair.office" };
+    expect(ids(placedArtEntries(L("chair.office", 90), items, { a: shape }))).toEqual([
+      "item:chair.office|e",
+    ]);
   });
 });

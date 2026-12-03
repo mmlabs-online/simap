@@ -1,3 +1,4 @@
+import { toSeatShape, type SeatShapeRef } from "@/lib/seat-sets/shape";
 import { LAYOUT_LIMITS } from "@/lib/validate/layout";
 import { SPRITE_KEY_RE } from "@/lib/validate/map-item";
 import { DEVICE_KINDS } from "@/lib/device-types/types";
@@ -20,6 +21,8 @@ export type MapView = {
   seatViews: Record<string, SeatView>;
   /** Devices per placed seat, in draw order. */
   seatDevices: Record<string, SeatDevice[]>;
+  /** Desk and chair of each seat's set, by seat id (placed and unplaced). Missing = Standard. */
+  seatShapes?: Record<string, SeatShapeRef>;
   /** The catalog rows the layout references (hidden ones included), for sizes and names. */
   items: LayoutItem[];
   /** Seats without a placement, in server order. */
@@ -136,10 +139,19 @@ export function toMapView(body: unknown): MapView | null {
     const list = toSeatDevices(devices[seat.id]);
     if (list.length > 0) seatDevices[seat.id] = list;
   }
+  const shapes = isObject(body.seatShapes) ? body.seatShapes : {};
+  const seatShapes: Record<string, SeatShapeRef> = {};
+  for (const id of [...layout.seats.map((s) => s.id), ...body.unplaced.map((u) => u.id)]) {
+    const raw = shapes[id];
+    if (!isObject(raw) || !(raw.setId === null || isStr(raw.setId))) continue;
+    const shape = toSeatShape(raw.mode, raw.deskKey, raw.chairKey);
+    if (shape) seatShapes[id] = { ...shape, setId: raw.setId };
+  }
   return {
     layout,
     seatViews,
     seatDevices,
+    seatShapes,
     items: Array.isArray(body.items) ? body.items.filter(validItem) : [],
     unplaced: (body.unplaced as { id: string; code: string }[]).map((u) => ({
       id: u.id,

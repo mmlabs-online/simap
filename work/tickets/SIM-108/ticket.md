@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, api |
@@ -43,6 +43,7 @@ The editor's seat group lists each visible seat set, and a placed seat stores it
 - Manual: check a Standard room is unchanged.
 
 ## Notes / answers from Ming
+- 2026-12-03 Ming: "duyệt hết; cho merge cả 5; các câu theo mặc định" — Plan approved (2026-12-03, batch 2026-12-03-2). Merge approved (2026-12-03, batch 2026-12-03-2). Answers (defaults): Q13 palette thumbnail from desk and chair item art; Q14 blocking alert at the top of editor warnings + Save disabled; Q15 reuse layout_item_hidden; Q16 "Seats" heading first; Q17 accepted: the seat-create step (seats POST) stores the set, the PUT body is unchanged.
 - 2026-12-02: Ming accepted every default of OQ-79 to OQ-88 ("đồng ý tất cả"), D107.
 
 ## Handoff

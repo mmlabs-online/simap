@@ -18,6 +18,8 @@ import {
   type DrawOp,
 } from "./placement";
 import type { SpriteManifest } from "./types";
+import type { SeatShape } from "@/lib/seat-sets/shape";
+import { STANDARD_SEAT_SHAPE } from "@/lib/seat-sets/shape";
 
 const manifest = JSON.parse(
   readFileSync(new URL("../../../public/sprites/office.json", import.meta.url), "utf8"),
@@ -682,5 +684,85 @@ describe("presence view (PRE-06)", () => {
     );
     expect(off).toEqual(today);
     expect("idle" in off).toBe(false);
+  });
+});
+
+describe("buildDrawList per seat shape", () => {
+  const DESK: SeatShape = { mode: "desk", deskKey: "desk.single", chairKey: null };
+  const CHAIR: SeatShape = { mode: "chair", deskKey: null, chairKey: "chair.office" };
+  const seatAt = (sprite: string, rotation = 0) => ({
+    ...place("s1", sprite, 3, 2, rotation),
+    code: "A1",
+  });
+  const occupied = { s1: view({ state: "occupied", avatarSeed: "u" }) };
+  const devices = { s1: [{ type: "Laptop" }] as SeatDevice[] };
+
+  it("explicit Standard shapes give the same draw list as no shapes", () => {
+    const l = room({
+      seats: [seatAt("desk.single"), { ...seatAt("desk.single", 90), id: "s2", x: 7 }],
+    });
+    const a = buildDrawList(l, occupied, manifest, devices);
+    const b = buildDrawList(l, occupied, manifest, devices, undefined, {
+      shapes: { s1: STANDARD_SEAT_SHAPE, s2: STANDARD_SEAT_SHAPE },
+    });
+    expect(b).toEqual(a);
+  });
+
+  it("desk-only seat draws the desk and no chair frame; avatar at the spot; seat box is the desk", () => {
+    const list = buildDrawList(
+      room({ seats: [seatAt("desk.single")] }),
+      occupied,
+      manifest,
+      {},
+      undefined,
+      {
+        shapes: { s1: DESK },
+      },
+    );
+    expect(frames(list.ops).some((k) => k.startsWith("chair."))).toBe(false);
+    expect(frames(list.ops)).toContain("desk.single.s");
+    const body = list.ops.find((o) => o.type === "frame" && o.key.startsWith("avatar.body"))!;
+    expect(body.y).toBeGreaterThanOrEqual(3 * 32 - 32);
+    expect(list.seats[0]).toMatchObject({ w: 64, h: 32 });
+  });
+
+  it("chair-only seat draws one chair frame and no desk; no device ops even with seatDevices; seat box is 1x1", () => {
+    const list = buildDrawList(
+      room({ seats: [seatAt("chair.office", 90)] }),
+      occupied,
+      manifest,
+      devices,
+      undefined,
+      { shapes: { s1: CHAIR } },
+    );
+    const keys = frames(list.ops);
+    expect(keys.filter((k) => k.startsWith("chair."))).toEqual(["chair.office.e"]);
+    expect(keys.some((k) => k.startsWith("desk."))).toBe(false);
+    expect(
+      keys.some((k) => k.startsWith("device.") || k.startsWith("pc") || k.startsWith("laptop")),
+    ).toBe(false);
+    expect(list.seats[0]).toMatchObject({ tileX: 3, tileY: 2, w: 32, h: 32 });
+    expect(list.unknown).toEqual([]);
+  });
+
+  it("the chair uses the catalog row of shape.chairKey (custom art)", () => {
+    const lib = libraryItem("chair.office")!;
+    const blank = { sprite: null, hasImage: false, imageVersion: 0 };
+    const row: LayoutItem = {
+      builtinKey: "chair.office",
+      name: lib.name,
+      group: lib.group,
+      w: lib.w,
+      h: lib.h,
+      kind: lib.kind,
+      directional: lib.directional,
+      fixedSize: lib.fixedSize,
+      art: { n: { ...blank, sprite: "chair.office.e" }, e: blank, s: blank, w: blank },
+    };
+    const l = room({ seats: [seatAt("desk.single")] });
+    const art = { items: [row], shapes: { s1: STANDARD_SEAT_SHAPE } };
+    const list = buildDrawList(l, {}, manifest, {}, undefined, art);
+    expect(frames(list.ops)).toContain("chair.office.e");
+    expect(frames(list.ops)).not.toContain("chair.office.n");
   });
 });

@@ -1,3 +1,5 @@
+import type { Direction } from "./types";
+
 // Append-only: stored pixel looks (SIM-047) are indices into these ramps; widening also needs a migration that
 // replaces `members_pixel_look_check`.
 export const SKIN_RAMP = ["#f6d0b1", "#e8b48f", "#c98e66", "#8d5a3b"] as const;
@@ -51,6 +53,11 @@ export type AvatarView = "front" | "back";
 /** Back view when the chair frame faces north (the person sits behind the desk's near side), else front. */
 export function avatarView(chairKey: string): AvatarView {
   return chairKey.endsWith(".n") ? "back" : "front";
+}
+
+/** The view of a person facing `dir`: back when facing north, else front. */
+export function facingView(dir: Direction): AvatarView {
+  return dir === "n" ? "back" : "front";
 }
 
 /** Frames to draw, bottom to top: body, shirt, hair. */

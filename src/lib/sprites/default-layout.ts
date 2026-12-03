@@ -1,8 +1,11 @@
+import { STANDARD_SEAT_SHAPE, anchorKey, type SeatShape } from "@/lib/seat-sets/shape";
 import { LAYOUT_LIMITS } from "@/lib/validate/layout";
 import type { Placement, RoomLayout } from "./layout";
 
 /** The computed layout of a room with no saved one (D59): seats in input order on a 3 x 2 tile pitch. */
-export function defaultLayout(seats: readonly { id: string; code: string }[]): RoomLayout {
+export function defaultLayout(
+  seats: readonly { id: string; code: string; shape?: SeatShape }[],
+): RoomLayout {
   const list = seats.slice(0, LAYOUT_LIMITS.seats);
   const n = list.length;
   const cols = Math.min(21, Math.max(4, Math.ceil(Math.sqrt(n))));
@@ -16,10 +19,10 @@ export function defaultLayout(seats: readonly { id: string; code: string }[]): R
     seats: list.map((s, i): Placement & { code: string } => ({
       id: s.id,
       code: s.code,
-      sprite: "desk.single",
+      sprite: anchorKey(s.shape ?? STANDARD_SEAT_SHAPE),
       x: 3 * (i % cols),
       y: 2 * Math.floor(i / cols),
-      rotation: 0,
+      rotation: s.shape?.mode === "chair" ? 180 : 0,
     })),
     fixtures: [],
   };

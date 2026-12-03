@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P2 |
 | Size | M |
 | Areas | api, security |
@@ -44,6 +44,7 @@ Let an Admin list, create, edit and hide seat sets through the API, with the D10
 - Manual: check a Standard room is unchanged.
 
 ## Notes / answers from Ming
+- 2026-12-03 Ming: "duyệt hết; cho merge cả 5; các câu theo mặc định" — Plan approved (2026-12-03, batch 2026-12-03-2). Merge approved (2026-12-03, batch 2026-12-03-2). Answers (defaults): Q3 split the DB hardening migration into follow-up SIM-121 (High); SIM-106 stays API-only. Q4 hidden catalog item allowed as a desk. Q5 unused key left out → null, sent non-null → 422. Q6 cap 200 → 409 seat_set_limit. Q7 changing the default set out of scope.
 - 2026-12-02: Ming accepted every default of OQ-79 to OQ-88 ("đồng ý tất cả"), D107.
 
 ## Handoff

@@ -1,7 +1,7 @@
 import type { SeatPresence } from "@/lib/presence/seat-presence";
 import {
   avatarFrames,
-  avatarView,
+  facingView,
   avatarWalkFrames,
   walkDir,
   WALK_STEPS,
@@ -114,8 +114,8 @@ export function presenceStep(
 }
 
 function plan(intent: Intent, grid: WalkGrid, now: number): ActiveWalk[] {
-  const chair = (seat: string) => grid.chairs[seat];
-  const seated = (seat: string) => avatarView(chair(seat).key);
+  const chair = (seat: string) => grid.spots[seat];
+  const seated = (seat: string) => facingView(chair(seat).dir);
   const base = { seed: intent.who.seed, who: intent.who, t0: now };
   const walk = (mode: ActiveWalk["mode"], path: Tile[], v: Partial<ActiveWalk>): ActiveWalk => ({
     ...base,
