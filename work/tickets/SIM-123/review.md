@@ -57,3 +57,50 @@ None.
 ### Follow-ups (out of scope)
 - Same race as Issue 2 in `deleteRoom` (`src/server/rooms/rooms.ts:268-275`). It needs the same ` for update` on the dropped-requests select.
 - Process: impl-log "Environment note" says the implementer temporarily changed `/tmp/claude-0` permissions to `o+x` for test:db. The tree is unaffected, but future runs should build the cluster under `/var/tmp` instead.
+
+## Attempt 2 — 2026-12-03
+Verdict: PASS
+
+Scope of this attempt: the rework Ming ordered on PR #253 (ticket.md, "Notes / answers from Ming", 2026-12-03). Add `for update` to the pending-request select in `deleteSeat`, add a DB race test, and keep `droppedRequests` counting pending requests only. This settles attempt 1 Issue 2. Ming's answer settles Issue 1: the field means "pending requests dropped".
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0, "All matched files use the correct format." (1404 files).
+- `pnpm typecheck`: exit 0.
+- `pnpm check:layers`: exit 0, "1348 files, no violations".
+- `pnpm test`: exit 0. Test Files 524 passed, 1 skipped (525). Tests 5229 passed, 7 skipped (5236). Matches impl-log.
+- `pnpm build`: exit 0, "Compiled successfully".
+- `pnpm test:db`: exit 0. Test Files 33 passed (33). Tests 539 passed (539), which is attempt 1's 537 plus the 2 new cases. Matches impl-log. It ran on a throwaway Postgres 16.15 cluster (`initdb -E UTF8 --locale=C.UTF-8`, `mktemp -d /var/tmp/sim123-XXXX`, port 54393). The cluster was stopped and deleted afterwards, and `/var/tmp/simap-pg` was not touched. A verbose run filtered to `-t "delete vs request race"` shows both cases (`cancelled`, `rejected`) passing.
+- Test fails without the fix: I exported HEAD with `git archive` to the scratchpad, removed only ` for update` from `seats.ts:443` and re-ran the race test against the same cluster. Both cases failed at `seats.db.test.ts:324` with "expected 1 to be +0", meaning the cancelled or rejected requester still got a `seat_deleted` notification. So the test reproduces the race and the fix closes it. The scratch copy was deleted.
+
+### Acceptance criteria
+- [x] Race fix (Ming, PR #253). Evidence: `src/server/seats/seats.ts:443` now ends with `and status = 'pending' for update`. Under READ COMMITTED, a request that is cancelled or rejected while the delete waits fails the re-checked `status = 'pending'` and is skipped, so it gets no notification, no `request.reject` audit, and is not counted in `droppedRequests`.
+- [x] DB race test. Evidence: `src/server/seats/seats.db.test.ts:303-336` runs `it.each(["cancelled","rejected"])`. A holder transaction locks the request and updates its status. The test checks that `deleteSeat` blocks (`waitForLockWait` must be true), then commits the holder. It asserts the delete succeeds, there are 0 notifications, 0 `request.reject` audits and `droppedRequests: 0`. The holder is rolled back and released in `finally`. Each case builds its own `world()`. The test passes with the fix and fails without it (see Checks).
+- [x] `droppedRequests` is still pending-only, as Ming asked. Evidence: `seats.ts:461` still uses `req.length`.
+- [x] All attempt-1 criteria still hold. The other code is unchanged, and the attempt-1 unit and DB tests pass.
+
+No lock cycle. `deleteSeat` takes locks in this order: room `for update` and seat (`lockSeat`, `seats.ts:430`), then the seat's pending request rows. Before the fix, the `delete from seats` FK cascade already took row locks on those same request rows right after the select, so the fix only takes them one statement earlier and in the same order. This matches the documented order in `src/server/rooms/rooms.ts:228-233` (member, then room, then seat, then requests). The other transactions that lock requests use the same order:
+- `rejectRequest` and `cancelRequest` (`requests.ts:282-283`, `:326-329`): member `for share`, then request. They take no room or seat lock.
+- `approveRequest` (`requests.ts:205-211`): member `for share`, then room and seat `for share`, then request.
+- `deactivateMember` (`manage.ts:390-481`): member `for update`, then rooms and seats in SEAT_SET, then requests.
+- `deleteRoom` and `disableRoom`: room, then seats, then requests.
+
+`deleteSeat` takes no member lock. `writeNotifications` joins `members` with a plain select, and `notifications.member_id` has no FK on purpose, so the insert takes no KEY SHARE (see `db/migrations/20261203150000_notifications.sql:4-7`). That rules out a cycle with `deactivateMember`'s member `for update`.
+
+Nothing else changed: `git diff --stat 41ab9c2b HEAD` (the attempt-1 PR link to now) shows only `seats.ts` (1 line), `seats.db.test.ts` (+35), `impl-log.md` (Attempt 2 section) and `ticket.md` (state, attempts, claim, Ming's note). No High path is touched and there is no migration. The working tree was clean before and after my run.
+
+Ming verification after merge (carry to the PR, unchanged): as a User, request a seat. As an Admin, delete that seat. The User's bell should show "Your seat request for <seat> was rejected, because the seat was deleted."
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found. R1: no import change. R2: no schema change. R6: the query is still scoped through `orgQuery`. R7: no new refusal. R4: the change is exactly what Ming asked for. R5: checks are green, and the new behavior has a DB test that fails without the fix.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- The race test covers a holder that commits a decision. It does not cover a holder that rolls back, where the request stays pending and should still be rejected and notified. The `for update` makes that case correct as well, so it is optional coverage.
+
+### Follow-ups (out of scope)
+- Carried from attempt 1: `deleteRoom` (`src/server/rooms/rooms.ts:268-275`) still has the same unlocked pending-request select and needs the same ` for update`.
