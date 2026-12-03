@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | M-137 |
 | Attempts | 1 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T08:28:40Z |
+| Claimed by | — |
 | PR | https://github.com/mmlabs-online/simap/pull/253 |
 
 ## Goal
@@ -67,3 +67,9 @@ Depends on M-137:
 - Done: option A (M-137). `deleteSeat` rejects pending requests and notifies requesters (reason `seat_deleted`) with one audit per request, in the delete transaction. Spec SEA-01 and NTF-01 updated. Review and security both PASS on attempt 1. PR https://github.com/mmlabs-online/simap/pull/253.
 - In progress / next: Ming decides whether to fix the 🟡 race in this PR (`for update` on the pending select) or in a follow-up with `deleteRoom`, and confirms the `droppedRequests` meaning.
 - Gotchas: the implementer briefly set o+x on /tmp/claude-0 so postgres could reach a cluster in the scratchpad (restored to 700, verified). Put throwaway clusters under /var/tmp next time.
+
+### 2026-12-03 — claude — DONE (attempt 2)
+- Agent calls: 3 more, about 129k tokens (implementer×1 29k, reviewer×1 about 50k, security-ai-generated-code-auditor×1 50k).
+- Done: per Ming, fixed the 🟡 race in this PR. `for update` was added to the pending-request select in `deleteSeat`, with a DB race test for `cancelled` and `rejected`. The reviewer confirmed the test fails without the fix. `droppedRequests` was kept as pending-only. Review and security both PASS. PR https://github.com/mmlabs-online/simap/pull/253 updated.
+- In progress / next: Ming merges.
+- Gotchas: throwaway PG clusters now go in `mktemp -d /var/tmp/sim123-XXXX` (owned by postgres); no permission changes needed.
