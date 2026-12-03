@@ -6,7 +6,14 @@ export const checkinCopy = {
   whosHerePlaceholder: "Nobody is listed yet.",
   noSeatTitle: "You don't have a seat yet",
   requestSeat: "Request a seat",
-  openInRoom: "Open in room details",
+  seatActions: {
+    request: "Request this seat",
+    requestLabel: (code: string) => `Request seat ${code}`,
+    cancel: "Cancel request",
+    cancelLabel: (code: string) => `Cancel request for seat ${code}`,
+    manage: "Manage seat",
+    manageLabel: (code: string) => `Manage seat ${code}`,
+  },
   retry: "Try again",
   loading: "Loading",
 } as const;

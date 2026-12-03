@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-114 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T03:16:07Z |
-| PR | — |
+| Claimed by | |
+| PR | https://github.com/mmlabs-online/simap/pull/233 |
 
 ## Goal
 A User does everything they need with a seat from the check-in map: see full detail, request an empty seat, cancel their pending request.
@@ -48,3 +48,9 @@ A User does everything they need with a seat from the check-in map: see full det
 - 2026-12-03 Ming: "duyệt hết; cho merge cả 5; các câu theo mặc định" — Plan approved (2026-12-03, batch 2026-12-03-1). Merge approved (2026-12-03, batch 2026-12-03-1). Q1: Manager and Admin also get Request/Cancel on the check-in panel (REG-02 wording follow-up). Q2: pending request read client-side from `/api/requests/mine?limit=100`, no server change.
 
 ## Handoff
+
+### 2026-12-03 — claude — DONE (PR #233)
+- Agent calls: 2, tokens ~123k (implementer×1 opus 69k, reviewer×1 opus 53k); consult/plan in the batch PLAN phase.
+- Done: request/cancel in place and "Manage seat" on the check-in seat panel; review PASS attempt 1; PR https://github.com/mmlabs-online/simap/pull/233.
+- In progress / next: CI, then batch merge rule (medium, merge approved) → SIM-116.
+- Gotchas: no RTL/jsdom; component tests use renderToStaticMarkup. REG-02 wording follow-up. A2 paging limit (100).
