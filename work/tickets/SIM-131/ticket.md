@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-03 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/274 |
 
 ## Goal
 On the check-in view a member drags the divider between the side panel (Chat / Online) and the room map to make the
