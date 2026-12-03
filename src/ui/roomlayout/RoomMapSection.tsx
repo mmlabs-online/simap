@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Zoom } from "@/lib/sprites/layout";
 import type { MapLoadState } from "@/lib/sprites/map-view";
@@ -19,8 +18,6 @@ type Props = {
   state: MapLoadState;
   onRetry: () => void;
   onSelect: (seatCode: string) => void;
-  /** The editor link; given to admins only. */
-  editHref?: string;
   catalogImages?: CatalogImages;
   /** The check-in presence view (PRE-06); the room page passes none. */
   presenceView?: PresenceMapProps;
@@ -52,7 +49,6 @@ export function RoomMapSection({
   state,
   onRetry,
   onSelect,
-  editHref,
   catalogImages,
   presenceView,
   notice,
@@ -123,24 +119,12 @@ export function RoomMapSection({
       as="section"
       className={`flex flex-col gap-3 ${bare ? "p-2" : "p-4"}${fill ? " lg:h-full lg:min-h-0" : ""}`}
     >
-      {(!bare || editHref) && (
+      {!bare && (
         <div className="flex items-start justify-between gap-3">
-          {!bare && (
-            <div>
-              <h2 className="text-body font-semibold text-text-primary">
-                {roomlayoutCopy.heading}
-              </h2>
-              <p className="text-label text-text-secondary">{roomlayoutCopy.panHint}</p>
-            </div>
-          )}
-          {editHref && !view?.truncated && (
-            <Link
-              href={editHref}
-              className="state-layer inline-flex min-h-control shrink-0 items-center justify-center rounded-lg border border-border bg-surface px-4 text-label text-text-primary hover:border-border-strong transition-[color,background-color,border-color,box-shadow,transform] duration-(--duration-ui) ease-out"
-            >
-              {roomlayoutCopy.editLayout}
-            </Link>
-          )}
+          <div>
+            <h2 className="text-body font-semibold text-text-primary">{roomlayoutCopy.heading}</h2>
+            <p className="text-label text-text-secondary">{roomlayoutCopy.panHint}</p>
+          </div>
         </div>
       )}
       {failure}

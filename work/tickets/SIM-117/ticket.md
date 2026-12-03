@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | ui |
 | Gate | none |
 | Depends on | SIM-115, SIM-116 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T03:16:07Z |
-| PR | — |
+| Claimed by | |
+| PR | https://github.com/mmlabs-online/simap/pull/237 |
 
 ## Goal
 The room detail becomes a management page (seat list) with no duplicate map.
@@ -46,3 +46,9 @@ The room detail becomes a management page (seat list) with no duplicate map.
 - 2026-12-03 Ming: "duyệt hết; cho merge cả 5; các câu theo mặc định" — Plan approved (2026-12-03, batch 2026-12-03-1). Merge approved (2026-12-03, batch 2026-12-03-1). Q4: Admin-only "Edit layout" link in the room detail header; legacy `?tab=map` shows the seat list.
 
 ## Handoff
+
+### 2026-12-03 — claude — DONE (PR #237)
+- Agent calls: 4, tokens ~156k (implementer×2 opus 42k+27k, reviewer×2 opus 51k+37k); consult/plan in the batch PLAN phase.
+- Done: Map tab removed, Admin Edit layout link in header, legacy `?tab=map` shows the list; REWORK attempt 1 (dead `editHref` in RoomMapSection, duplicate href helper), PASS attempt 2; PR https://github.com/mmlabs-online/simap/pull/237.
+- In progress / next: CI, then batch merge rule (medium, merge approved) → batch DONE.
+- Gotchas: the attempt-2 reviewer would not commit review.md (role rule); the orchestrator committed it.

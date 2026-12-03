@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
 import Link from "next/link";
 import { SEAT_LIMITS } from "@/lib/seats/types";
 import { apiErrorMessage } from "../copy/api";
+import { roomlayoutCopy } from "../copy/roomlayout";
 import { roomsCopy } from "../copy/rooms";
 import { seatsCopy } from "../copy/seats";
 import { Button } from "../Button";
@@ -9,9 +9,7 @@ import { Card } from "../Card";
 import { CLIP } from "../clip";
 import { Pill } from "../Chip";
 import { Icon } from "../Icon";
-import { TabBar } from "../TabBar";
 import { TABLE_CELL, TABLE_HEAD, TABLE_ROW } from "../table";
-import { panelId, tabId, type RoomTab } from "./room-tabs";
 import { deviceSummary, statusView, type RoomResolution, type SeatListState } from "./seat-view";
 
 export type SeatsViewProps = {
@@ -22,10 +20,8 @@ export type SeatsViewProps = {
   onOpen: (seatCode: string) => void;
   onAdd?: () => void;
   notice?: string | null;
-  /** The pixel map card; the Map tab panel, given only once the map was opened. */
-  map?: ReactNode;
-  tab?: RoomTab;
-  onTabChange?: (tab: RoomTab) => void;
+  /** The layout editor URL; given to Admin only. */
+  editHref?: string;
 };
 
 function BackLink() {
@@ -48,9 +44,7 @@ export function SeatsView({
   onOpen,
   onAdd,
   notice,
-  map,
-  tab = "seats",
-  onTabChange,
+  editHref,
 }: SeatsViewProps) {
   const room = resolution.kind === "found" ? resolution.room : null;
   const loading =
@@ -76,10 +70,22 @@ export function SeatsView({
             </span>
           )}
         </h1>
-        {room && onAdd && (
-          <Button icon="add" data-add-seats onClick={onAdd}>
-            {seatsCopy.actions.add}
-          </Button>
+        {room && (onAdd || editHref) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {editHref && (
+              <Link
+                href={editHref}
+                className="state-layer inline-flex min-h-control shrink-0 items-center justify-center rounded-lg border border-border bg-surface px-4 text-label text-text-primary hover:border-border-strong transition-[color,background-color,border-color,box-shadow,transform] duration-(--duration-ui) ease-out"
+              >
+                {roomlayoutCopy.editLayout}
+              </Link>
+            )}
+            {onAdd && (
+              <Button icon="add" data-add-seats onClick={onAdd}>
+                {seatsCopy.actions.add}
+              </Button>
+            )}
+          </div>
         )}
       </div>
 
@@ -114,39 +120,7 @@ export function SeatsView({
         </Card>
       )}
 
-      {room && (
-        <TabBar
-          tabs={[
-            { id: "seats", label: seatsCopy.tabs.seats },
-            { id: "map", label: seatsCopy.tabs.map },
-          ]}
-          active={tab}
-          onSelect={(next) => onTabChange?.(next)}
-          ariaLabel={seatsCopy.tabs.label}
-          tabIdOf={tabId}
-          panelIdOf={panelId}
-        />
-      )}
-
-      {room && (
-        <div
-          role="tabpanel"
-          id={panelId("map")}
-          aria-labelledby={tabId("map")}
-          hidden={tab !== "map"}
-          className="flex flex-col gap-4"
-        >
-          {map}
-        </div>
-      )}
-
-      <div
-        role={room ? "tabpanel" : undefined}
-        id={room ? panelId("seats") : undefined}
-        aria-labelledby={room ? tabId("seats") : undefined}
-        hidden={room ? tab !== "seats" : undefined}
-        className="flex flex-col gap-4"
-      >
+      <div className="flex flex-col gap-4">
         {room && list.status === "ready" && list.truncated && (
           <p role="status" className="text-label font-semibold text-text-secondary">
             {seatsCopy.truncated(SEAT_LIMITS.list)}

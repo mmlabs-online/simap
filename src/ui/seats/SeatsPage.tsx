@@ -3,7 +3,6 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { roomEditorHref } from "@/lib/nav";
-import { placedArtEntries } from "@/lib/sprites/item-art";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { Card } from "../Card";
 import { seatsCopy } from "../copy/seats";
@@ -12,8 +11,6 @@ import { useMemberPhotos } from "../members/useMemberPhotos";
 import { createRequestsApi } from "../requests/requests-api";
 import { createGroupsApi } from "../groups/groups-api";
 import { createRoomsApi } from "../rooms/rooms-api";
-import { RoomMapSection } from "../roomlayout";
-import { useCatalogImages } from "../roomlayout/useCatalogImages";
 import { useSession } from "../session";
 import { AddSeatsDialog } from "./AddSeatsDialog";
 import { CannotSeatDialog } from "./CannotSeatDialog";
@@ -29,11 +26,9 @@ import {
 import { SeatActions } from "./SeatActions";
 import { SeatDetailPanel } from "./SeatDetailPanel";
 import { SeatTagsDialog } from "./SeatTagsDialog";
-import { panelView, parseSeatParam, retryTarget } from "./seat-view";
-import { mapEnabled, parseRoomTab, roomHref, type RoomTab } from "./room-tabs";
+import { panelView, parseSeatParam, retryTarget, seatHref } from "./seat-view";
 import { createSeatsApi } from "./seats-api";
 import { SeatsView } from "./SeatsView";
-import { useRoomLayout } from "./useRoomLayout";
 import { useRoomSeats } from "./useRoomSeats";
 import { useSeatActions } from "./useSeatActions";
 
@@ -49,13 +44,6 @@ function SeatsPageInner({ roomCode }: { roomCode: string }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const urlParam = parseSeatParam(searchParams.getAll("seat"));
-  const tab = parseRoomTab(searchParams.getAll("tab"));
-  // The map loads on the first visit to its tab and stays loaded after that.
-  const [mapOpened, setMapOpened] = useState(tab === "map");
-  const mapOn = mapEnabled(mapOpened, tab);
-  useEffect(() => {
-    if (tab === "map") setMapOpened(true);
-  }, [tab]);
   // A deleted seat counts as closed at once, so the reload cannot flash "Seat not found".
   const [dismissedCode, setDismissedCode] = useState<string | null>(null);
   const [focusAfter, setFocusAfter] = useState<{ code: string; codesBefore: string[] } | null>(
@@ -73,22 +61,7 @@ function SeatsPageInner({ roomCode }: { roomCode: string }) {
     openCode,
   );
   const roomId = resolution.kind === "found" ? resolution.room.id : null;
-  const map = useRoomLayout(seatsApi, mapOn ? roomId : null);
-  const mapView = map.state.view;
-  const art = useMemo(
-    () => (mapView ? placedArtEntries(mapView.layout, mapView.items) : undefined),
-    [mapView],
-  );
-  const catalogImages = useCatalogImages(mapView?.seatDevices, art);
-  const reloadMap = map.reload;
-  const refreshAll = useCallback(
-    () => Promise.all([refresh(), reloadMap()]).then(() => undefined),
-    [refresh, reloadMap],
-  );
-  const openSeat = (code: string) =>
-    router.push(roomHref(pathname, { tab, seat: code }), { scroll: false });
-  const onTabChange = (next: RoomTab) =>
-    router.replace(roomHref(pathname, { tab: next, seat: openCode }), { scroll: false });
+  const openSeat = (code: string) => router.push(seatHref(pathname, code), { scroll: false });
 
   useEffect(() => {
     if (dismissedCode !== null && !(urlParam.kind === "code" && urlParam.code === dismissedCode)) {
@@ -97,11 +70,11 @@ function SeatsPageInner({ roomCode }: { roomCode: string }) {
   }, [dismissedCode, urlParam]);
 
   // The latest URL, for a write that finishes after the user moved on.
-  const latest = useRef({ code: null as string | null, pathname, tab });
+  const latest = useRef({ code: null as string | null, pathname });
   const mounted = useRef(false);
   useEffect(() => {
-    latest.current = { code: urlParam.kind === "code" ? urlParam.code : null, pathname, tab };
-  }, [urlParam, pathname, tab]);
+    latest.current = { code: urlParam.kind === "code" ? urlParam.code : null, pathname };
+  }, [urlParam, pathname]);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -114,9 +87,7 @@ function SeatsPageInner({ roomCode }: { roomCode: string }) {
       setDismissedCode(code);
       setFocusAfter({ code, codesBefore: list.seats.map((s) => s.code) });
       if (shouldReplaceAfterDelete(mounted.current, latest.current.code, code)) {
-        router.replace(roomHref(latest.current.pathname, { tab: latest.current.tab, seat: null }), {
-          scroll: false,
-        });
+        router.replace(seatHref(latest.current.pathname, null), { scroll: false });
       }
     },
     [list.seats, router],
@@ -126,7 +97,7 @@ function SeatsPageInner({ roomCode }: { roomCode: string }) {
     requestsApi,
     roomId,
     openCode,
-    refresh: refreshAll,
+    refresh,
     onDeleted,
   });
 
@@ -220,26 +191,14 @@ function SeatsPageInner({ roomCode }: { roomCode: string }) {
         list={list}
         onRetry={onRetry}
         onOpen={openSeat}
-        tab={tab}
-        onTabChange={onTabChange}
-        map={
-          mapOn ? (
-            <RoomMapSection
-              state={map.state}
-              onRetry={() => void map.reload()}
-              onSelect={openSeat}
-              catalogImages={catalogImages}
-              editHref={canManageSeats(tier) ? roomEditorHref(roomCode) : undefined}
-            />
-          ) : undefined
-        }
+        editHref={canManageSeats(tier) ? roomEditorHref(roomCode) : undefined}
         onAdd={canManageSeats(tier) ? actions.openAdd : undefined}
         notice={pageNotice}
       />
       <SeatDetailPanel
         view={view}
         seatCode={openCode}
-        onClose={() => router.replace(roomHref(pathname, { tab, seat: null }), { scroll: false })}
+        onClose={() => router.replace(seatHref(pathname, null), { scroll: false })}
         onRetry={onPanelRetry}
         focusSignal={actions.focusSignal}
         occupantPhoto={occupant ? photoUrl(occupant) : null}

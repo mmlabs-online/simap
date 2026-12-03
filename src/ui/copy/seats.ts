@@ -2,7 +2,6 @@
 export const seatsCopy = {
   backToRooms: "All rooms",
   retry: "Try again",
-  tabs: { label: "Room sections", seats: "Seats", map: "Map" },
   roomNotFoundTitle: "Room not found",
   roomNotFoundBody: "This room does not exist or was deleted.",
   tableCaption: (roomCode: string) => `Seats in room ${roomCode}`,
