@@ -72,3 +72,63 @@ Rework items for attempt 2:
 1. **Security finding 1 (blocker):** require a strict hostname, make the raw authority equal `u.hostname`, store the normalized `u.href`, and add tests that refuse each special character.
 2. **Security finding 2 / reviewer should-fix 2:** stop the fan-out at the deadline.
 3. **Reviewer should-fix 1 / security finding 3:** odd-but-parseable endpoints must get a 422, not a 500.
+
+## Attempt 2 — 2026-12-03
+Verdict: PASS
+
+Diff reviewed: the whole `b3f6bdb3..HEAD` diff (33 files), focusing on the rework commit `87114ba6`. Since attempt 1, only these files changed: `src/lib/validate/push.ts`, `src/server/push/send.ts`, their tests, `push-routes.test.ts`, and the ticket work files.
+
+### Checks (run by reviewer, DATABASE_URL = local Postgres)
+- `pnpm format:check`: exit 0, "All matched files use the correct format."
+- `pnpm typecheck`: exit 0. `pnpm check:layers`: exit 0, "check-layers: 1242 files, no violations".
+- `pnpm test`: exit 0, "Test Files 483 passed | 1 skipped (484); Tests 4782 passed | 7 skipped (4789)". This matches impl-log Attempt 2.
+- `pnpm build` (VAPID_* unset): exit 0. `/api/me/push/key` and `/api/me/push/subscription` are dynamic. `grep -rl "VAPID\|web-push\|sendNotification" .next/static` finds nothing.
+- `pnpm test:db`: exit 0, "Test Files 29 passed (29); Tests 470 passed (470)".
+- `pnpm migrate`: "up to date". `pnpm migrate:smoke`: "migrate smoke ok". `pnpm schema:check`: "schema check ok".
+
+### Rework items
+1. **Strict endpoint host (security finding 1): fixed.**
+   - `src/lib/validate/push.ts:39`: the raw string must start with `https://`, have no surrounding whitespace and contain no `\`.
+   - `:40-42`: the raw authority must match `^([A-Za-z0-9.-]+)(?::443)?$`, so userinfo, `%`, `;`, `*`, `!`, `$`, `&`, `'`, `(`, `,`, `=`, `~` and tab are all refused.
+   - `:51`: that authority, lowercased, must equal the WHATWG `u.hostname`, and the hostname must pass `HOST_RE`.
+   - `:52-59`: legacy `url.parse(raw).hostname` must equal it as well.
+   - `:63`, `:92`: the normalized `u.href` is returned and stored.
+   - Tests:
+     - `src/lib/validate/push.test.ts:43-65` refuses 20 parser-mismatch strings, including the orchestrator's `attacker.example;.notify.windows.com` repro.
+     - `:67-79` shows the href is stored (mixed-case host, `:443` dropped, space encoded).
+   - I also fuzzed a copy of the validator with Node 22.23.5: 9396 endpoints, built from every byte 0-255 plus a few Unicode dot and case lookalikes in each URL position. None was accepted where the legacy `url.parse()` host (of the raw string or of the stored href) differs from the WHATWG host or falls outside the allow-list. Real endpoint shapes (FCM with `:` in the token, WNS `?token=…%2b%3d`, Apple, Mozilla) are still accepted unchanged.
+2. **Fan-out stops at the deadline: fixed.**
+   - `src/server/push/send.ts:111,113,136`: a `stopped` flag is set when the race ends on `"deadline"`, and the workers check it before taking the next row.
+   - `src/server/push/send.test.ts:135-153` uses fake timers: 12 rows, concurrency 5, sends that never resolve. After the deadline and after resolving the in-flight sends, `send` has still been called exactly 5 times. Without the flag the workers would pick up 5 more rows, so this test would fail.
+3. **Odd but parseable endpoints return 422, not 500: fixed.**
+   - `HTTPS://…`, a leading space and `https:fcm…` are refused with `field: "endpoint"`, and the route maps that to 422.
+   - Any accepted value is a WHATWG href, which always starts with `https://`, so the DB check `endpoint like 'https://%'` can no longer fail with 23514.
+   - `src/app/api/me/push/push-routes.test.ts:102-115` checks 422 and that `subscribeOwn` is never called.
+
+### Acceptance criteria
+AC1–AC6 stay met, with the same evidence as Attempt 1. The rework touches only the validator and the sender loop, and the tests above add to AC2, AC3 and AC5.
+- **AC5 `.env.example`**: as in attempt 1, I did not read it because permissions deny `.env*`. Ming's commit `53015736` adds the three VAPID names and a comment, with no values. `git show --numstat 53015736` gives `5 0 .env.example`. impl-log Attempt 2's note "`.env.example` … still open" is stale. Ming fixed it in `53015736`.
+- **Ming verification after merge** (for the PR): M-123 (VAPID keys in production secrets, outbound access to the 4 push hosts), and real-browser delivery once SIM-102.2 is merged (A11).
+
+### Scope (R4)
+Every file in the rework is a planned file or one of its tests. No new out-of-plan files, and no new High path is touched.
+
+### Rules (CLAUDE.md)
+No violations.
+- **R1**: `check:layers` is clean. `src/lib/validate/push.ts:1` now imports `node:url`. That is a pure Node built-in, the layer guard accepts it, and the module's only runtime importer is the route `src/app/api/me/push/subscription/route.ts:1` (`subscriptions.ts` imports only the type). See the nits.
+- **R2**: unchanged (one forward-only, expand-only migration).
+- **R3**: no VAPID value or `NEXT_PUBLIC_` VAPID name. The client bundle is clean. `.env.example` is as above.
+- **R5**: checks are green, and the new logic has tests.
+- **R6** and **R7**: unchanged from Attempt 1. The rework adds no query and no auth path.
+
+### Blockers from review agents
+None for the reviewer. The orchestrator copies in the security re-review result if one is run.
+
+### Nits (do not block)
+- `src/lib/validate/push.ts:1`: this is the first `node:` import under `src/lib`. If a client component ever imports this validator, the bundle would need `node:url`. Once the strict authority regex and `HOST_RE` have passed, the legacy-parse comparison at `:52-59` is only defence in depth. Keep it, but leave the module server-only by use.
+- `src/lib/validate/push.ts:101-106`: `validatePushUnsubscribe` deletes by the raw endpoint, while subscribe now stores `u.href`. For real browsers they are equal (`PushSubscription.endpoint` is already a serialized URL). A crafted endpoint like `https://FCM.googleapis.com/x` could not be unsubscribed by its raw form, but it would only affect the caller's own row. Normalizing with `new URL()` in the unsubscribe validator would make the two symmetric.
+- `send.ts:136`: `stopped` is set when the awaiting code resumes, not inside the timer callback. The gap is a few microtasks, and the test shows no new sends start.
+- The Attempt 1 nits (`send.ts:65` destructure, the route test "a rejecting push does not matter", the upsert using `c.query`) are unchanged.
+
+### Follow-ups (out of scope)
+- As in Attempt 1: the flaky `manage.db.test.ts:486-506` (it did not fail in this run), and a possible `web-push` 4.x upgrade.

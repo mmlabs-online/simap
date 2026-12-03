@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | db, api, security |
@@ -65,3 +65,18 @@ Waiting for Ming: plan approval (High tier)
 - Done: consults saved; plan.md READY (High tier: migration `20261202160000_push_subscriptions.sql`, `.env.example`, `src/server/push/config.ts`, `src/server/identity/sync.ts`, possibly `next.config.ts`).
 - In progress / next: Ming approves the plan (M-125), then implement; release still needs M-123.
 - Gotchas: consultants disagreed; the planner's choices are Assumptions A1–A5 (global endpoint unique key, no cascade, cap 10 replacing the oldest, `after()` sender with deadlines, https + M-123 host allow-list).
+
+### 2026-12-03 — claude — DONE
+- Agent calls: implementer×2, reviewer×2, security-ai-generated-code-auditor×2 (default model; token split not reported).
+- Done:
+  - Attempt 1 got REWORK. The reviewer passed it, but the security audit failed it on an SSRF allow-list bypass through the parser mismatch between WHATWG `new URL` and the legacy `url.parse` web-push uses (reproduced by the orchestrator).
+  - Attempt 2 got PASS from both the reviewer and the security audit, with all checks green. It adds a strict endpoint host check, stores the normalized href, stops the fan-out at the deadline, and returns 422 instead of 500.
+  - Ming added the `.env.example` VAPID names himself (commit 53015736), because agents are denied reading `.env*`.
+- Follow-ups (not in scope, proposed):
+  - N1: check `u.href.length` against 2048 after normalization (500 instead of 422 on percent-encoded paths).
+  - N3: normalize the endpoint on unsubscribe.
+  - N2: run the legacy check on `u.href`.
+  - N4: snapshot the `failed` count at the deadline.
+  - Review nit: `node:url` is imported in `src/lib/validate/push.ts`.
+  - Flaky paging test in `src/server/members/manage.db.test.ts:486-506`, one failure seen in 5 runs; needs a BUG ticket.
+- Next: Ming merges the PR. SIM-102.2 is unblocked after the merge. Release needs M-123 (VAPID secrets and push hosts).
