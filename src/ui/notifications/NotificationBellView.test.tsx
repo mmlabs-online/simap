@@ -27,6 +27,7 @@ const render = (props: Partial<NotificationBellViewProps> = {}) =>
       error={null}
       panelId="p1"
       headingId="h1"
+      announcement={null}
       {...props}
     />,
   );
@@ -111,5 +112,15 @@ describe("NotificationBellView", () => {
     expect(error).toContain(notificationsCopy.retry);
     const inline = render({ open: true, items: [item()], error: "markAll" });
     expect(inline).toContain(notificationsCopy.errors.markAll);
+  });
+
+  it("always renders a polite status region; it carries the announcement", () => {
+    for (const open of [false, true]) {
+      const empty = render({ open });
+      expect(empty).toMatch(/<p role="status" class="sr-only"><\/p>/);
+      const html = render({ open, announcement: "1 new notification" });
+      expect(html).toMatch(/<p role="status" class="sr-only">1 new notification<\/p>/);
+      expect(html).not.toContain('role="alert"');
+    }
   });
 });
