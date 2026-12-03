@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildRoomSignal } from "@/lib/realtime/signal";
+import { buildMemberSignal, buildRoomSignal } from "@/lib/realtime/signal";
 import type { OrgScope } from "@/server/http/org-scope";
 import { createHub } from "./hub";
-import { openRoomStream } from "./stream";
+import { openMemberStream, openRoomStream } from "./stream";
 
 const O = "aaaaaaaa-1111-4111-8111-111111111111";
 const R = "cccccccc-2222-4222-8222-222222222222";
@@ -180,5 +180,74 @@ describe("openRoomStream", () => {
     expect(openRoomStream({ hub, scope, roomId: R, ...tm })).not.toBeNull();
     expect(openRoomStream({ hub, scope, roomId: R, ...tm })).toBeNull();
     expect(hub.size()).toBe(1);
+  });
+});
+
+describe("openMemberStream", () => {
+  const M = "eeeeeeee-3333-4333-8333-333333333333";
+  const open = (tm: ReturnType<typeof fakeTimers>, hub: ReturnType<typeof createHub>, over = {}) =>
+    openMemberStream({ hub, scope, memberId: M, ...tm, ...over });
+  const drain = (stream: ReadableStream<Uint8Array>) => {
+    const reader = stream.getReader();
+    const dec = new TextDecoder();
+    const frames: string[] = [];
+    let done = false;
+    void (async () => {
+      for (;;) {
+        const r = await reader.read();
+        if (r.done) {
+          done = true;
+          return;
+        }
+        frames.push(dec.decode(r.value));
+      }
+    })();
+    return { frames, isDone: () => done };
+  };
+  const settle = () => new Promise((r) => setTimeout(r, 0));
+
+  it("sends retry + ready, then a signal frame for its member only", async () => {
+    const tm = fakeTimers();
+    const hub = createHub(tm);
+    const d = drain(open(tm, hub)!);
+    await settle();
+    hub.deliverMember(buildMemberSignal(O, M, "notification"));
+    hub.deliverMember(buildMemberSignal(O, "ffffffff-3333-4333-8333-333333333333", "notification"));
+    tm.advance(300);
+    await settle();
+    expect(d.frames).toEqual([
+      "retry: 5000\nevent: ready\ndata: {}\n\n",
+      'event: signal\ndata: {"kind":"notification"}\n\n',
+    ]);
+  });
+
+  it("closes at exp and at 60 min, leaving nothing behind", async () => {
+    for (const [expiresAt, at] of [
+      [T0 + 100_000, 100_000],
+      [undefined, 3600_000],
+    ] as const) {
+      const tm = fakeTimers();
+      const hub = createHub(tm);
+      const d = drain(open(tm, hub, { expiresAt })!);
+      tm.advance(at - 1);
+      await settle();
+      expect(d.isDone()).toBe(false);
+      tm.advance(1);
+      await settle();
+      expect(d.isDone()).toBe(true);
+      expect(hub.size()).toBe(0);
+      expect(tm.pending()).toBe(0);
+    }
+  });
+
+  it("returns null at the member cap; hub closeAll closes it", async () => {
+    const tm = fakeTimers();
+    const hub = createHub({ ...tm, memberCap: 1 });
+    const d = drain(open(tm, hub)!);
+    expect(open(tm, hub)).toBeNull();
+    await settle();
+    hub.closeAll();
+    await settle();
+    expect(d.isDone()).toBe(true);
   });
 });

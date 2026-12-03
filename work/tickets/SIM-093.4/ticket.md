@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | api, security |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-03 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/234 |
 
 ## Goal
 An open tab learns about a new notification at once: the `simap_member_events` signal that SIM-093 writes reaches the
@@ -50,4 +50,9 @@ recipient's browser over a per-member stream.
 - 2026-12-03 Ming: "duyệt plan SIM-093, tách SIM-093.4".
 
 ## Handoff
+### 2026-12-03 — claude — DONE
+- Agent calls: 5 (api-platform-engineer×1 52k, planner×1 68k, implementer×1 62k, reviewer×1 47k, security-auditor×1 43k; default models)
+- Done: member SSE stream `GET /api/me/events` (second LISTEN, hub member key space with its own cap 500, shared stream body, generic client). Review PASS attempt 1; security no 🔴. PR #234.
+- In progress / next: Ming merges PR #234, checks HTTP/1.1 vs HTTP/2 at the origin; then SIM-093.2 (bell UI).
+- Gotchas: 🟡 per-caller stream limit missing (room stream too) → follow-up; SIM-093.2 must treat stream 404 as poll-only and refetch on every `ready`.
 - 2026-12-03 — claude — BACKLOG; split from SIM-093 (slice 2).

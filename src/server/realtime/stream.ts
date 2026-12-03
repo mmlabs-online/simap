@@ -1,5 +1,6 @@
 import "server-only";
 import { encodeComment, encodeEvent, encodeRetry } from "@/lib/sse/encode";
+import type { MemberSignalKind, RoomSignalKind } from "@/lib/realtime/signal";
 import type { OrgScope } from "@/server/http/org-scope";
 import type { Hub } from "./hub";
 
@@ -28,6 +29,51 @@ export type StreamDeps = {
  * Problems after the Response is returned only close the stream; no status can follow (R7).
  */
 export function openRoomStream(d: StreamDeps): ReadableStream<Uint8Array> | null {
+  return openSignalStream<RoomSignalKind>({
+    subscribe: (sub) => d.hub.subscribe(d.scope.orgId, d.roomId, sub),
+    expiresAt: d.expiresAt,
+    now: d.now,
+    setTimer: d.setTimer,
+    clearTimer: d.clearTimer,
+    signal: d.signal,
+  });
+}
+
+export type MemberStreamDeps = {
+  hub: Pick<Hub, "subscribeMember">;
+  scope: OrgScope;
+  memberId: string;
+  expiresAt?: number;
+  now: () => number;
+  setTimer: (fn: () => void, ms: number) => Timer;
+  clearTimer: (t: Timer) => void;
+  signal?: AbortSignal;
+};
+
+/** The same SSE body as `openRoomStream`, for one member's `notification` signals (NTF-01). Null at the member cap. */
+export function openMemberStream(d: MemberStreamDeps): ReadableStream<Uint8Array> | null {
+  return openSignalStream<MemberSignalKind>({
+    subscribe: (sub) => d.hub.subscribeMember(d.scope.orgId, d.memberId, sub),
+    expiresAt: d.expiresAt,
+    now: d.now,
+    setTimer: d.setTimer,
+    clearTimer: d.clearTimer,
+    signal: d.signal,
+  });
+}
+
+type SignalStreamDeps<K extends string> = {
+  subscribe: (sub: { send(kind: K): void; close(): void }) => (() => void) | null;
+  expiresAt?: number;
+  now: () => number;
+  setTimer: (fn: () => void, ms: number) => Timer;
+  clearTimer: (t: Timer) => void;
+  signal?: AbortSignal;
+};
+
+function openSignalStream<K extends string>(
+  d: SignalStreamDeps<K>,
+): ReadableStream<Uint8Array> | null {
   const enc = new TextEncoder();
   let controller: ReadableStreamDefaultController<Uint8Array> | null = null;
   let closed = false;
@@ -58,7 +104,7 @@ export function openRoomStream(d: StreamDeps): ReadableStream<Uint8Array> | null
     }
   };
 
-  unsub = d.hub.subscribe(d.scope.orgId, d.roomId, {
+  unsub = d.subscribe({
     send: (kind) => write(encodeEvent("signal", JSON.stringify({ kind }))),
     close: cleanup,
   });

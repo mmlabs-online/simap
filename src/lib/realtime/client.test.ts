@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ApiAccessError } from "@/lib/api/fetch";
 import { createRoomEventsClient, type EventsSink } from "./client";
+import type { MemberSignalKind } from "./signal";
 
 type Open = {
   signal: AbortSignal;
@@ -234,5 +235,38 @@ describe("room events client", () => {
     expect(t.readies()).toBe(1);
     expect(t.opens).toHaveLength(1);
     expect(t.timers()).toEqual([]);
+  });
+
+  it("a member-kind client closes while hidden and reopens on visible, forwarding notification", () => {
+    let visible = true;
+    const signals: string[] = [];
+    const aborts: AbortSignal[] = [];
+    let sink: EventsSink<MemberSignalKind> | null = null;
+    const client = createRoomEventsClient<MemberSignalKind>({
+      open: (signal, s) => {
+        aborts.push(signal);
+        sink = s;
+        return new Promise<void>(() => {});
+      },
+      isVisible: () => visible,
+      now: () => 0,
+      setTimer: () => 1,
+      clearTimer: () => {},
+      random: () => 0,
+      onLive: () => {},
+      onSignal: (k) => signals.push(k),
+      onReady: () => {},
+    });
+    client.start();
+    sink!.onReady();
+    sink!.onSignal("notification");
+    expect(signals).toEqual(["notification"]);
+    visible = false;
+    client.visibilityChanged();
+    expect(aborts[0]!.aborted).toBe(true);
+    expect(client.state()).toBe("hidden");
+    visible = true;
+    client.visibilityChanged();
+    expect(aborts).toHaveLength(2);
   });
 });

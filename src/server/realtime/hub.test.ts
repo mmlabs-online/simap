@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildRoomSignal } from "@/lib/realtime/signal";
-import { createHub, type Subscriber } from "./hub";
+import { buildMemberSignal, buildRoomSignal } from "@/lib/realtime/signal";
+import { createHub, type MemberSubscriber, type Subscriber } from "./hub";
 
 const O1 = "aaaaaaaa-1111-4111-8111-111111111111";
 const O2 = "bbbbbbbb-1111-4111-8111-111111111111";
@@ -40,10 +40,23 @@ const sub = (): Subscriber & { sent: string[] } => {
   const sent: string[] = [];
   return { sent, send: (k) => void sent.push(k), close: vi.fn() };
 };
-const setup = (cap?: number) => {
+const setup = (cap?: number, memberCap?: number) => {
   const tm = fakeTimers();
-  return { tm, hub: createHub({ ...tm, ...(cap !== undefined && { cap }) }) };
+  return {
+    tm,
+    hub: createHub({
+      ...tm,
+      ...(cap !== undefined && { cap }),
+      ...(memberCap !== undefined && { memberCap }),
+    }),
+  };
 };
+const msub = (): MemberSubscriber & { sent: string[] } => {
+  const sent: string[] = [];
+  return { sent, send: (k) => void sent.push(k), close: vi.fn() };
+};
+const M1 = "eeeeeeee-3333-4333-8333-333333333333";
+const M2 = "ffffffff-3333-4333-8333-333333333333";
 
 describe("hub", () => {
   it("subscribe / unsubscribe: size back to 0, unsubscribe idempotent, no timers left", () => {
@@ -156,5 +169,101 @@ describe("hub", () => {
     hub.deliver(buildRoomSignal(O1, R1, "chat"));
     tm.advance(300);
     expect(good.sent).toEqual(["chat"]);
+  });
+
+  describe("member signals", () => {
+    it("member signal reaches only that member's subscribers", () => {
+      const { hub, tm } = setup();
+      const a = msub();
+      const b = msub();
+      hub.subscribeMember(O1, M1, a);
+      hub.subscribeMember(O1, M2, b);
+      hub.deliverMember(buildMemberSignal(O1, M1, "notification"));
+      tm.advance(300);
+      expect(a.sent).toEqual(["notification"]);
+      expect(b.sent).toEqual([]);
+    });
+
+    it("same member id in another org gets nothing; malformed payload dropped", () => {
+      const { hub, tm } = setup();
+      const a = msub();
+      hub.subscribeMember(O2, M1, a);
+      hub.deliverMember(buildMemberSignal(O1, M1, "notification"));
+      hub.deliverMember("nope");
+      hub.deliverMember(JSON.stringify({ org: O2, member: M1, kind: "presence" }));
+      tm.advance(300);
+      expect(a.sent).toEqual([]);
+    });
+
+    it("key spaces are separate", () => {
+      const { hub, tm } = setup();
+      const m = msub();
+      const r = sub();
+      hub.subscribeMember(O1, M1, m);
+      hub.subscribe(O1, M1, r);
+      hub.deliverMember(buildRoomSignal(O1, R1, "chat"));
+      hub.deliver(buildMemberSignal(O1, M1, "notification"));
+      tm.advance(300);
+      expect(m.sent).toEqual([]);
+      expect(r.sent).toEqual([]);
+      hub.deliverMember(buildMemberSignal(O1, M1, "notification"));
+      tm.advance(300);
+      expect(m.sent).toEqual(["notification"]);
+      expect(r.sent).toEqual([]);
+    });
+
+    it("a burst within 250 ms sends one per subscriber", () => {
+      const { hub, tm } = setup();
+      const a = msub();
+      hub.subscribeMember(O1, M1, a);
+      for (let i = 0; i < 5; i++) hub.deliverMember(buildMemberSignal(O1, M1, "notification"));
+      tm.advance(300);
+      expect(a.sent).toEqual(["notification"]);
+    });
+
+    it("room and member caps are separate", () => {
+      const { hub } = setup(2, 1);
+      expect(hub.subscribe(O1, R1, sub())).not.toBeNull();
+      expect(hub.subscribe(O1, R1, sub())).not.toBeNull();
+      expect(hub.subscribe(O1, R1, sub())).toBeNull();
+      const off = hub.subscribeMember(O1, M1, msub());
+      expect(off).not.toBeNull();
+      expect(hub.subscribeMember(O1, M2, msub())).toBeNull();
+      off!();
+      expect(hub.subscribeMember(O1, M2, msub())).not.toBeNull();
+      const d = setup();
+      for (let i = 0; i < 500; i++) expect(d.hub.subscribeMember(O1, M1, msub())).not.toBeNull();
+      expect(d.hub.subscribeMember(O1, M1, msub())).toBeNull();
+      expect(d.hub.subscribe(O1, R1, sub())).not.toBeNull();
+    });
+
+    it("midnight: member-only subscribers arm no timer; presence goes to room subscribers only", () => {
+      const { hub, tm } = setup();
+      const m = msub();
+      const off = hub.subscribeMember(O1, M1, m)!;
+      expect(tm.pending()).toBe(0);
+      const r = sub();
+      hub.subscribe(O1, R1, r);
+      tm.advance(12 * 3600_000 + 300);
+      expect(r.sent).toEqual(["presence"]);
+      expect(m.sent).toEqual([]);
+      off();
+      off();
+      hub.closeAll();
+      expect(tm.pending()).toBe(0);
+    });
+
+    it("closeAll closes member and room subscribers and size() is 0", () => {
+      const { hub } = setup();
+      const m = msub();
+      const r = sub();
+      hub.subscribeMember(O1, M1, m);
+      hub.subscribe(O1, R1, r);
+      expect(hub.size()).toBe(2);
+      hub.closeAll();
+      expect(m.close).toHaveBeenCalledTimes(1);
+      expect(r.close).toHaveBeenCalledTimes(1);
+      expect(hub.size()).toBe(0);
+    });
   });
 });
