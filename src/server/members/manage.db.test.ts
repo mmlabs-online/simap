@@ -156,6 +156,32 @@ describe("members manage (db)", () => {
     });
   });
 
+  it("deactivate deletes the member's push subscriptions, leaves others' rows; reactivate does not restore them", async () => {
+    const w = await world();
+    const ins = (member: string, ep: string) =>
+      pool.query(
+        "insert into push_subscriptions (org_id, member_id, endpoint, p256dh, auth) values ($1, $2, $3, 'k', 'a')",
+        [w.orgId, member, `https://fcm.googleapis.com/${randomUUID()}-${ep}`],
+      );
+    await ins(w.target, "a");
+    await ins(w.target, "b");
+    await ins(w.other, "c");
+    const actorSub = (await pool.query("select sub from members where id = $1", [w.actor])).rows[0]
+      .sub;
+    ok(await deactivateMember(pool, w.scope, actorSub, w.target, true));
+    const count = async (m: string) =>
+      (
+        await pool.query(
+          "select count(*)::int as n from push_subscriptions where org_id = $1 and member_id = $2",
+          [w.orgId, m],
+        )
+      ).rows[0].n;
+    expect(await count(w.target)).toBe(0);
+    expect(await count(w.other)).toBe(1);
+    ok(await reactivateMember(pool, w.scope, actorSub, w.target));
+    expect(await count(w.target)).toBe(0);
+  });
+
   it("deactivate without release on a non-empty member -> 409 member_not_empty, nothing changed; on an empty member -> deactivated and pending requests cancelled", async () => {
     const w = await world();
     const actorSub = await subOf(w.actor);
