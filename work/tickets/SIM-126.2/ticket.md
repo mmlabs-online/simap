@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-03 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/266 |
 
 ## Goal
 An Admin imports devices from the Devices page: downloads the template, uploads the filled file, reviews every error
@@ -60,4 +60,10 @@ and warning by row and column, then confirms.
 - Done: consults saved; plan.md READY (import dialog on the Devices page, import API client, pure flow state, additive `EntityFormDialog` props; decisions A1–A4).
 - In progress / next: Ming approves the plan (P1 gate); then IMPLEMENT.
 - Gotchas: no DOM test library — flow logic is tested in a pure `import-state.ts`; ~450 product lines kept as one slice (A7).
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 5 (frontend-developer×1 44k, ux-architect×1 33k, planner×1 85k, implementer×1 82k, reviewer×1 65k; default models)
+- Done: import dialog, API client, flow state, additive dialog props, copy, tests; review PASS attempt 1; PR opened.
+- In progress / next: Ming does the manual browser check and merges PR 266; then SIM-127.
+- Gotchas: no browser smoke test was possible (sign-in + DB); four non-blocking nits listed in the PR.
 
