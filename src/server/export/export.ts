@@ -10,6 +10,20 @@ export type ExportResult = { columns: string[]; rows: ExportCell[][]; truncated:
 
 type Spec = { columns: string[]; sql: string; map: (r: any) => ExportCell[] };
 
+/** DSH-02 device export SQL; `filter` is a constant fragment (ids are bound), never user text. */
+const deviceSql = (
+  filter: string,
+) => `select d.name, d.type, d.inventory_number, d.mac, d.serial, d.manufacturer, d.brand, d.role,
+    m.display_name as owner_name, m.employee_code as owner_code,
+    d.seat_id, s.code as seat_code, r.code as room_code
+  from devices d
+    left join members m on m.org_id = d.org_id and m.id = d.owner_id
+    left join seats s on s.org_id = d.org_id and s.id = d.seat_id
+    left join rooms r on r.org_id = s.org_id and r.id = s.room_id
+  where d.org_id = $1${filter}
+  order by lower(d.name), d.id
+  limit $2`;
+
 const SPECS: Record<ExportKind, Spec> = {
   seats: {
     columns: [
@@ -67,16 +81,7 @@ const SPECS: Record<ExportKind, Spec> = {
       "Room code",
       "Seat code",
     ],
-    sql: `select d.name, d.type, d.inventory_number, d.mac, d.serial, d.manufacturer, d.brand, d.role,
-        m.display_name as owner_name, m.employee_code as owner_code,
-        d.seat_id, s.code as seat_code, r.code as room_code
-      from devices d
-        left join members m on m.org_id = d.org_id and m.id = d.owner_id
-        left join seats s on s.org_id = d.org_id and s.id = d.seat_id
-        left join rooms r on r.org_id = s.org_id and r.id = s.room_id
-      where d.org_id = $1
-      order by lower(d.name), d.id
-      limit $2`,
+    sql: deviceSql(""),
     map: (r) => [
       r.name,
       r.type,
@@ -116,6 +121,28 @@ export function exportRows(
   return withTx(pool, async (c) => {
     await c.query("set transaction isolation level repeatable read, read only");
     const { rows } = await orgQuery<any>(c, scope, spec.sql, [cap + 1]);
+    return {
+      columns: spec.columns,
+      rows: rows.slice(0, cap).map(spec.map),
+      truncated: rows.length > cap,
+    };
+  });
+}
+
+/** DEV-14: the DSH-02 device export of only the selected ids of the org (unknown or other-org ids are absent). */
+export function exportSelectedDevices(
+  pool: Db,
+  scope: OrgScope,
+  ids: readonly string[],
+): Promise<ExportResult> {
+  const spec = SPECS.devices;
+  const cap = EXPORT_MAX_ROWS;
+  return withTx(pool, async (c) => {
+    await c.query("set transaction isolation level repeatable read, read only");
+    const { rows } = await orgQuery<any>(c, scope, deviceSql(" and d.id = any($3::uuid[])"), [
+      cap + 1,
+      ids,
+    ]);
     return {
       columns: spec.columns,
       rows: rows.slice(0, cap).map(spec.map),
