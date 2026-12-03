@@ -5,6 +5,9 @@ import type { RoomLayout, SeatView } from "@/lib/sprites/layout";
 import { buildDrawList } from "@/lib/sprites/placement";
 import type { SpriteManifest } from "@/lib/sprites/types";
 import { screenRect } from "@/lib/sprites/zoom";
+import { tagWidth } from "@/lib/sprites/tag-layout";
+import type { SeatShape } from "@/lib/seat-sets/shape";
+import { roomlayoutCopy } from "../copy/roomlayout";
 import { SeatOverlay } from "./SeatOverlay";
 
 const manifest = JSON.parse(
@@ -334,5 +337,114 @@ describe("SeatOverlay devices-here marker (D107)", () => {
     expect(html).not.toContain("data-devices-here");
     expect(html).toContain('data-map-seat="C1"');
     expect(html).toContain("<button");
+  });
+});
+
+describe("SeatOverlay presence per seat shape (D107)", () => {
+  const DESK: SeatShape = { mode: "desk", deskKey: "desk.single", chairKey: null };
+  const CHAIR: SeatShape = { mode: "chair", deskKey: null, chairKey: "chair.office" };
+  const NAME = "Lee";
+  const one = (sprite: string, shape?: SeatShape, crowd = 0) => {
+    const l: RoomLayout = {
+      w: 16,
+      h: 10,
+      floors: [],
+      fixtures: [],
+      seats: [
+        ...Array.from({ length: crowd }, (_, i) => ({
+          id: `e${i}`,
+          code: `E${i}`,
+          sprite: "desk.single",
+          x: 1 + i,
+          y: 4,
+          rotation: 0 as const,
+        })),
+        { id: "s", code: "A1", sprite, x: 6, y: 4, rotation: 0 as const },
+      ],
+    };
+    const v: Record<string, SeatView> = {
+      s: { state: "occupied", avatarSeed: "u", name: NAME, look: null },
+      ...Object.fromEntries(
+        Array.from({ length: crowd }, (_, i) => [
+          `e${i}`,
+          { state: "occupied", avatarSeed: `u${i}`, name: NAME, look: null } as SeatView,
+        ]),
+      ),
+    };
+    const list = buildDrawList(l, v, manifest, {}, undefined, {
+      shapes: shape ? { s: shape } : undefined,
+    });
+    return (zoom: number, presence: "present" | "away", extra: { openTags?: string[] } = {}) =>
+      renderToStaticMarkup(
+        <SeatOverlay
+          list={list}
+          views={v}
+          zoom={zoom}
+          tags="always"
+          presence={{
+            s: presence,
+            ...Object.fromEntries(Object.keys(v).map((k) => [k, presence])),
+          }}
+          {...extra}
+        />,
+      );
+  };
+
+  it("desk-only away tag shows the Away text, and the away glyph as a dot; present has no cue", () => {
+    const r = one("desk.single", DESK);
+    const crowded = one("desk.single", DESK, 8);
+    const away = r(3, "away");
+    expect(away).toContain('data-presence="away"');
+    expect(away).toContain('data-marker="ring"');
+    expect(away).toContain("data-away-cue");
+    expect(away).toContain(roomlayoutCopy.presence.away);
+    expect(away).toContain("bg-tile");
+    expect(r(3, "present")).not.toContain("data-away-cue");
+    const dot = crowded(0.1, "away");
+    expect(dot).toContain('data-marker="away"');
+    // Only the desk-only seat's dot swaps the ring for the glyph; the Standard crowd seats keep theirs.
+    expect(dot.match(/data-marker="away"/g)).toHaveLength(1);
+  });
+
+  it("desk-only away tag width includes the cue", () => {
+    const html = one("desk.single", DESK)(3, "away");
+    expect(html).toContain(`width:${tagWidth(`${NAME} Away`).width}px`);
+  });
+
+  it("chair-only away tag is grey with the ring and no away cue", () => {
+    const html = one("chair.office", CHAIR)(3, "away");
+    expect(html).toContain("bg-tile");
+    expect(html).toContain('data-marker="ring"');
+    expect(html).not.toContain("data-away-cue");
+    expect(html).not.toContain('data-marker="away"');
+  });
+
+  it("Standard away tag has no away cue and the same width as before", () => {
+    const html = one("desk.single")(3, "away");
+    expect(html).not.toContain("data-away-cue");
+    expect(html).toContain(`width:${tagWidth(NAME).width}px`);
+    expect(html).not.toContain(`width:${tagWidth(`${NAME} Away`).width}px`);
+  });
+
+  it("open tag is centred on the desk (desk-only) and on the 1x1 chair tile (chair-only)", () => {
+    for (const [sprite, shape] of [
+      ["desk.single", DESK],
+      ["chair.office", CHAIR],
+    ] as const) {
+      const html = one(sprite, shape)(3, "present", { openTags: ["s"] });
+      const box = (attr: string) => {
+        const m = html.match(
+          new RegExp(
+            `${attr}[^>]*style="left:([\\d.]+)px;top:([\\d.]+)px;width:([\\d.]+)px;height:([\\d.]+)px`,
+          ),
+        )!;
+        const [l, t, w, h] = m.slice(1).map(Number);
+        return { cx: l + w / 2, cy: t + h / 2 };
+      };
+      const seatBox = box('data-map-seat="A1"');
+      const open = box("data-open-tag");
+      expect(Math.abs(open.cx - seatBox.cx)).toBeLessThanOrEqual(1);
+      expect(Math.abs(open.cy - seatBox.cy)).toBeLessThanOrEqual(1);
+    }
   });
 });

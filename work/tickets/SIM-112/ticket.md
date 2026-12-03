@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, api |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-03T07:27:55Z |
 | PR | — |
 
 ## Goal
@@ -41,6 +41,7 @@ Let an Admin change a placed seat's set without losing its code, occupant or dev
 - Manual: check a Standard room is unchanged.
 
 ## Notes / answers from Ming
+- 2026-12-03 Ming: "duyệt hết; cho merge 110, 112; các câu theo mặc định" — Plan approved (2026-12-03, batch 2026-12-03-3). Merge approved (2026-12-03, batch 2026-12-03-3). Answers (defaults): Q13 keep the person's spot and facing; Q14 unsupported rotation falls back to 0; Q15 seatSetId only on changed seats; Q16 one seat.set_change audit row per switched seat; Q17 same set is a no-op; Q18 single selection; Q19 one PR.
 - 2026-12-02: Ming accepted every default of OQ-79 to OQ-88 ("đồng ý tất cả"), D107.
 
 ## Handoff

@@ -1,9 +1,37 @@
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import { RoomMap, RoomMapStatus } from "./RoomMap";
 import { zoomLevels } from "@/lib/sprites/zoom";
 import { ZoomStepper } from "./ZoomControl";
+import { buildDrawList } from "@/lib/sprites/placement";
+import { walkGrid } from "@/lib/sprites/walk-path";
+import type { SeatShapeRef } from "@/lib/seat-sets/shape";
+
+const loaded = vi.hoisted(() => ({ on: false }));
+vi.mock("./useAtlas", () => ({
+  useAtlas: () => ({
+    atlas: loaded.on
+      ? {
+          manifest: JSON.parse(
+            readFileSync(new URL("../../../public/sprites/office.json", import.meta.url), "utf8"),
+          ),
+          image: {},
+        }
+      : null,
+    failed: false,
+    setFailed: () => {},
+  }),
+}));
+vi.mock("@/lib/sprites/placement", async (importOriginal) => {
+  const m = await importOriginal<typeof import("@/lib/sprites/placement")>();
+  return { ...m, buildDrawList: vi.fn(m.buildDrawList) };
+});
+vi.mock("@/lib/sprites/walk-path", async (importOriginal) => {
+  const m = await importOriginal<typeof import("@/lib/sprites/walk-path")>();
+  return { ...m, walkGrid: vi.fn(m.walkGrid) };
+});
 
 describe("RoomMap", () => {
   it("first render shows loading", () => {
@@ -69,5 +97,37 @@ describe("ZoomStepper", () => {
     const mid = html(1.5, cap).match(/<button[^>]*>/g) ?? [];
     expect(mid[0]).not.toContain('disabled=""');
     expect(mid[1]).not.toContain('disabled=""');
+  });
+});
+
+describe("RoomMap seat shapes", () => {
+  it("seatShapes reaches buildDrawList and walkGrid", () => {
+    loaded.on = true;
+    const seatShapes: Record<string, SeatShapeRef> = {
+      s: { mode: "desk", deskKey: "desk.single", chairKey: null, setId: null },
+    };
+    renderToStaticMarkup(
+      <RoomMap
+        layout={{
+          w: 8,
+          h: 6,
+          floors: [],
+          fixtures: [],
+          seats: [{ id: "s", code: "A1", sprite: "desk.single", x: 3, y: 2, rotation: 0 }],
+        }}
+        seatViews={{}}
+        zoom={1}
+        seatShapes={seatShapes}
+        presenceView={{
+          roomId: "r",
+          openTags: [],
+          onOpenTag: () => {},
+          busy: false,
+          focusSeat: null,
+        }}
+      />,
+    );
+    expect(vi.mocked(walkGrid).mock.calls.at(-1)?.[2]).toBe(seatShapes);
+    expect(vi.mocked(buildDrawList).mock.calls.at(-1)?.[5]?.shapes).toBe(seatShapes);
   });
 });
