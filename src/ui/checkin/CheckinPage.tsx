@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { firstRoomInputs } from "@/lib/checkin-popup";
+import { firstRoomInputs, hasViewLink } from "@/lib/checkin-popup";
 import { firstRoom, shownRoom, type FirstRoom } from "@/lib/checkin-room";
 import { chatPhotoRefs } from "@/lib/chat/author-photos";
 import { bubbleSeats } from "@/lib/chat/bubbles";
@@ -279,7 +279,7 @@ function CheckinPageInner() {
     myPresence,
     presenceApi,
     shownCode,
-    seatPanelOpen: openCode !== null,
+    linked: hasViewLink({ requested, shownCode, openCode }),
     navigate: (code) => router.replace(checkinRoomHref(pathname, code, null), { scroll: false }),
   });
 

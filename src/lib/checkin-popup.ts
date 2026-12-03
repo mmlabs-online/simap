@@ -17,7 +17,7 @@ export function checkedInToday(data: MyPresenceResponse | null): boolean {
   });
 }
 
-/** PRE-02: the card opens on arrival only for a member with a seat who has not checked in at all today (any source). */
+/** PRE-02: the card opens on arrival only for a member with a seat who has not checked in at all today (any source), also on a `?room=`/`?seat=` link (D109). */
 export function autoOpen(input: {
   seats: Load;
   seatCount: number;
@@ -25,15 +25,27 @@ export function autoOpen(input: {
   active: MyPresenceDto | null;
   /** `checkedInToday`: also true after a check-out today. */
   today: boolean;
-  seatPanelOpen: boolean;
 }): boolean {
   return (
     input.seats === "ready" &&
     input.presence === "ready" &&
     input.active === null &&
     !input.today &&
-    input.seatCount > 0 &&
-    !input.seatPanelOpen
+    input.seatCount > 0
+  );
+}
+
+/**
+ * PRE-02 (D109): the URL carries a link (`?room=` naming the shown room, or `?seat=`) that the welcome card must keep,
+ * so the card's room pick must not rewrite the URL.
+ */
+export function hasViewLink(input: {
+  requested: string | null;
+  shownCode: string | null;
+  openCode: string | null;
+}): boolean {
+  return (
+    (input.requested !== null && input.requested === input.shownCode) || input.openCode !== null
   );
 }
 
