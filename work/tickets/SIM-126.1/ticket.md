@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P1 |
 | Size | M |
 | Areas | api, db, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T13:39Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -51,8 +51,16 @@ none, with audit rows and one notification per receiving member.
   deactivated member, audit counts and order, notifications per member, migration.
 
 ## Notes / answers from Ming
+Waiting for Ming: plan approval (High tier)
 - 2026-12-03 claude: renumbered from the SIM-124/125 range (those IDs were taken on `main` by another session); commits before the rename say SIM-124.
 - 2026-12-03 Ming: split of SIM-126 approved ("đồng ý chia"); A1 (422 `not_allowed`) approved.
 
 ## Handoff
 - 2026-12-03 — claude — BACKLOG; created from the SIM-126 split proposal.
+
+### 2026-12-03 — claude — BLOCKED
+- Agent calls: 3 (api-platform-engineer×1 29k, database-optimizer×1 40k, planner×1; default models)
+- Done: consults saved; plan.md READY (confirm route, migration `20261204090000_notification_device_import.sql`, bulk insert, audit, notifications, final row values; decisions D-1, D-3 to D-6).
+- In progress / next: Ming approves the plan; then IMPLEMENT.
+- Gotchas: SIM-127 edits the same notification files; 55P03 → 409 `import_busy`, 57014 → 503.
+
