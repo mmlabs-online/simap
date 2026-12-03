@@ -66,3 +66,58 @@ Files reviewed:
 ### Follow-ups (out of scope)
 - `deleteRoom` (`src/server/rooms/rooms.ts:268-275`) has the same race in its `dropped` read, which is also a plain `select`. Apply the same `for update`, or recheck under lock, in a separate ticket.
 - `rejectRequest` and `cancelRequest` take no seat lock. If more code paths start relying on "seat lock serialises request changes", document that in the lock-order comment in `rooms.ts:226-241`.
+
+## Attempt 2
+
+## Security review: SIM-123, attempt 2
+
+**Verdict: PASS on security. The race is closed and the change adds no deadlock risk.** I found no 🔴 or 🟡 issues, only two 💭 notes.
+
+I had no Bash in this run, so I did not run `git diff` or the check commands, and I have not confirmed that the checks or `pnpm test:db` pass. I reviewed the current files on the branch.
+
+Files reviewed:
+- /home/user/simap/src/server/seats/seats.ts:270-303 (`lockSeat` / `lockSeatIn`) and :424-479 (`deleteSeat`)
+- /home/user/simap/src/server/seats/seats.db.test.ts:238-336
+- /home/user/simap/src/server/requests/requests.ts:100-356 (`lockRequest`, create, approve, reject, cancel)
+- /home/user/simap/src/server/members/manage.ts:360-484 (`deactivateMember`)
+- /home/user/simap/src/server/rooms/disable.ts:95-161 and /home/user/simap/src/server/rooms/rooms.ts:226-283
+- Migrations: init.sql (FKs on seat_requests and audit_log), presence.sql, notifications.sql
+
+### The race is closed
+- seats.ts:443 now reads `... status = 'pending' for update`. Under READ COMMITTED it waits on a reject or cancel that holds the request row. After that commit, Postgres re-checks the new row version, which is no longer `pending`, so the row is skipped. The request gets no `request.reject` audit, no notification and is not counted in `droppedRequests`.
+- **Reverse order** (the delete gets there first): `lockRequest` in reject or cancel waits, the delete commits and the cascade removes the row, and the waiter then gets no row and returns 404 `not_found`. Before the lock, those paths have only taken `lockMembers ... for share`, so there is no side effect and R7 holds.
+- **Other ways a request could change under the delete:**
+  - A request cannot become pending again after the delete reads it, because no status goes back to `pending`.
+  - A new pending request cannot appear either, because `createRequest` needs the seat lock (`lockSeatIn` always takes the seat `for update`; `roomMode` only applies to the room).
+  - `approveRequest` and its auto-reject of rival requests run after room → seat, so the seat lock already serialises them against the delete.
+- **The new test catches the bug.** In seats.db.test.ts:303-336, without `for update` the plain select would see the request as pending, the cascade would wait, and the test would find one notification and one `request.reject` audit. So the test fails without the fix and passes with it. It covers both `cancelled` and `rejected`, and asserts `droppedRequests = 0`.
+
+### Lock order: no deadlock
+`deleteSeat` locks the room `for update`, then the seat `for update`, then the pending requests on that seat `for update`. Then it runs the delete, which cascades to the requests (already held) and to presence, and then writes the audit and notification rows.
+
+Each path that touches the same rows:
+- **approve and create:** these lock members (share), then the room (share), then the seat (update), then the request. That is the same order as the delete, and the room/seat locks serialise them before any request lock.
+- **reject and cancel:** these lock their own member row (share), then one request row, and never a seat or room. After that they only:
+  - update a status column that is not part of a foreign key, so Postgres runs no FK check against seats;
+  - set `decided_by_id`, which takes KEY SHARE on members (the delete takes no member lock);
+  - read seats and rooms without a lock;
+  - insert audit and notification rows, which have no FK.
+
+  So they never wait on anything the delete holds while they hold a request row, and no lock cycle can form.
+- **deactivateMember:** this locks the member `for update`, its seat set's rooms (share) and seats (update), and then the member's pending requests on *any* seat, including a seat S2 outside its seat set. That can make it wait on a delete of S2. The delete of S2 in turn never needs anything deactivation holds:
+  - It takes no member lock. `notifications.member_id` and `audit_log` have no FK, on purpose (notifications.sql:4-7).
+  - A presence or device row for that member on S2 would mean they occupy S2 or have a device there. The delete refuses that case, and it would also put S2 in deactivation's seat set, where the room lock orders the two.
+  - Only one request row can be shared between them (the partial unique index allows one pending request per seat and member), so no cycle is possible.
+- **disableRoom and deleteRoom:** both lock the room first, so the delete's room `for update` serialises them.
+- The delete locks several requests with no `ORDER BY`. That is harmless: every other path that locks more than one request on the same seat holds that seat's lock or its room's lock first.
+
+### Findings
+💭 **The reverse-order race is not tested.** In that case the delete holds the request lock and a reject or cancel waits, then returns 404 with no audit or notification. The code is correct; a test would only make this a regression guard. This is optional. Test: begin `deleteSeat` in a holder, start `rejectRequest` and `cancelRequest`, commit, and expect `not_found` and zero `request.reject` / `request.cancel` audits.
+
+💭 **The lock-order comment does not match the code.** rooms.ts:233 says seat_requests are locked after seats, but reject, cancel and deactivation (for seats outside its seat set) lock requests without the seat lock. It is safe today for the reasons above, but the comment overstates the guarantee. Fix: add a line saying "reject/cancel lock one request row with no seat lock; any path that locks requests while holding a seat must not then wait on a member or request row held by them."
+
+### Follow-ups (out of scope)
+- These are still open from attempt 1:
+  - `deleteRoom` (/home/user/simap/src/server/rooms/rooms.ts:268-275) has the same race in its `dropped` read, which is still a plain `select`. The fix there should use `for update of q`, because the query joins `seats`, and locking only `q` keeps the lock target explicit.
+  - The plan criterion 5 test still does not check the audit count or cover the device-only case (seats.db.test.ts:238-263).
+- Confirm that `pnpm test:db` passes on the branch. I could not run it.
