@@ -29,7 +29,7 @@ export const portalCopy = {
     requestSeat: (code: string) => `Seat ${code}`,
     requestRoom: (room: string) => `in room ${room}`,
     empty: "You do not have a seat yet.",
-    emptyAction: "Browse rooms",
+    emptyAction: "Request a seat",
     noSeat: "You do not have a seat.",
     loadFailed: "Could not load your seats.",
     retry: "Try again",

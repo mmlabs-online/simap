@@ -1,0 +1,65 @@
+import type { Load } from "./checkin-popup";
+import { checkinRoomHref } from "./room-switcher";
+import type { RoomDto } from "./rooms/types";
+
+/** PRE-02 (D109): the rooms the Request-a-seat dropdown offers: every open room, by room code. */
+export function requestCardRooms<T extends Pick<RoomDto, "code" | "disabled">>(
+  rooms: readonly T[],
+): T[] {
+  return rooms.filter((r) => !r.disabled).sort((a, b) => a.code.localeCompare(b.code));
+}
+
+/** The room selected first: the `?room=` room when it is offered, else the first by code, else null. */
+export function requestCardDefault(
+  rooms: readonly { code: string }[],
+  requested: string | null,
+): string | null {
+  if (requested !== null && rooms.some((r) => r.code === requested)) return requested;
+  return rooms[0]?.code ?? null;
+}
+
+export type PendingRequestLine = { id: string; seatCode: string; roomName: string };
+
+/** The member's pending requests for the card; a room missing from the list shows its code. */
+export function pendingRequestLines(
+  items: readonly {
+    id: string;
+    status: string;
+    seat: { code: string; roomCode: string };
+  }[],
+  rooms: readonly Pick<RoomDto, "code" | "name">[],
+): PendingRequestLine[] {
+  const nameOf = new Map(rooms.map((r) => [r.code, r.name]));
+  return items
+    .filter((i) => i.status === "pending")
+    .map((i) => ({
+      id: i.id,
+      seatCode: i.seat.code,
+      roomName: nameOf.get(i.seat.roomCode) ?? i.seat.roomCode,
+    }));
+}
+
+/**
+ * Whether the Request-a-seat card shows (PRE-02, D109): a member with no seat at all, once the seats and rooms are
+ * known, until "Choose a seat" opened a room that is still shown.
+ */
+export function requestCardOpen(input: {
+  seats: Load;
+  seatCount: number;
+  rooms: Load;
+  browsing: boolean;
+  shownIsRoom: boolean;
+}): boolean {
+  if (input.seats !== "ready" || input.seatCount > 0 || input.rooms !== "ready") return false;
+  return !input.browsing || !input.shownIsRoom;
+}
+
+/** Where "Choose a seat" goes: the chosen room; the `?seat=` seat stays only when the chosen room is the linked one. */
+export function chooseHref(
+  pathname: string,
+  code: string,
+  requested: string | null,
+  seatCode: string | null,
+): string {
+  return checkinRoomHref(pathname, code, code === requested ? seatCode : null);
+}

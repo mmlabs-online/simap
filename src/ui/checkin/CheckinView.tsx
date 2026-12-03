@@ -1,16 +1,13 @@
 import { useId, type ReactNode } from "react";
-import Link from "next/link";
 import { Button } from "../Button";
 import { Card } from "../Card";
 import { apiErrorMessage } from "../copy/api";
 import { chatCopy } from "../copy/chat";
 import { checkinCopy } from "../copy/checkin";
-import { useSession } from "../session";
 
 export type CheckinViewState =
   | { kind: "loading" }
   | { kind: "error"; code: string; onRetry: () => void }
-  | { kind: "noSeat" }
   | { kind: "room"; map: ReactNode };
 
 /**
@@ -50,7 +47,6 @@ export function CheckinView({
   sidePanel?: ReactNode;
 }) {
   const headingId = useId();
-  const tier = useSession()?.tier;
   let body: ReactNode;
   if (state.kind === "loading") {
     body = (
@@ -67,18 +63,6 @@ export function CheckinView({
         <Button variant="tonal" size="sm" onClick={state.onRetry}>
           {checkinCopy.retry}
         </Button>
-      </Card>
-    );
-  } else if (state.kind === "noSeat") {
-    body = (
-      <Card className="flex flex-col items-start gap-3 p-4">
-        <p className="text-body font-semibold text-text-primary">{checkinCopy.noSeatTitle}</p>
-        <Link
-          href={tier === "user" ? "/search" : "/rooms"}
-          className="inline-flex min-h-control items-center text-label font-semibold text-text-primary underline"
-        >
-          {checkinCopy.requestSeat}
-        </Link>
       </Card>
     );
   } else {

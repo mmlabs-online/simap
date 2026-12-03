@@ -32,9 +32,9 @@ describe("SeatCard", () => {
       "Nhóm Đổi Mới",
     );
   });
-  it("View on map links to /rooms/R1?seat=A1, with the grid_view and arrow_forward icons aria-hidden and the link text exactly portalCopy.seat.viewOnMap; no link when seatResultHref returns null", () => {
+  it("View on map links to /checkin?room=R1&seat=A1, with the grid_view and arrow_forward icons aria-hidden and the link text exactly portalCopy.seat.viewOnMap; no link when checkinSeatHref returns null", () => {
     const html = render();
-    const link = html.match(/<a[^>]*href="\/rooms\/R1\?seat=A1"[^>]*>.*?<\/a>/)![0];
+    const link = html.match(/<a[^>]*href="\/checkin\?room=R1&amp;seat=A1"[^>]*>.*?<\/a>/)![0];
     expect(link).toMatch(/aria-hidden="true"[^>]*>grid_view<\/span>/);
     expect(link).toMatch(/aria-hidden="true"[^>]*>arrow_forward<\/span>/);
     expect(
@@ -43,7 +43,7 @@ describe("SeatCard", () => {
         .replace("grid_view", "")
         .replace("arrow_forward", ""),
     ).toBe(portalCopy.seat.viewOnMap);
-    expect(render(seat({ roomCode: ".." }))).not.toContain(portalCopy.seat.viewOnMap);
+    expect(render(seat({ roomCode: "" }))).not.toContain(portalCopy.seat.viewOnMap);
   });
   it("Release is an outlined button with the kit 44 px height; disabled when busy", () => {
     const html = render();
@@ -56,7 +56,9 @@ describe("SeatCard", () => {
   });
   it("token classes: map link target, card title, no legacy classes", () => {
     const html = render();
-    expect(html.match(/<a[^>]*href="\/rooms\/R1\?seat=A1"[^>]*>/)![0]).toContain("min-h-control");
+    expect(html.match(/<a[^>]*href="\/checkin\?room=R1&amp;seat=A1"[^>]*>/)![0]).toContain(
+      "min-h-control",
+    );
     const h4 = html.match(/<h4[^>]*>/)![0];
     expect(h4).toContain("text-body");
     expect(h4).toContain("font-semibold");

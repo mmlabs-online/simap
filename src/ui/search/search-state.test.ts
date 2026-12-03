@@ -8,6 +8,7 @@ import {
   parseSearchParam,
   searchHref,
   searchReducer,
+  checkinSeatHref,
   seatResultHref,
   type AllGroups,
   type SearchEvent,
@@ -90,6 +91,20 @@ describe("hrefs", () => {
     expect(seatResultHref({ roomCode: "A 1", code: "A 1-01" }, "user")).toBe(
       "/checkin?room=A%201&seat=A%201-01",
     );
+  });
+});
+
+describe("checkinSeatHref", () => {
+  it("links to the check-in view with encoded codes, never /rooms", () => {
+    expect(checkinSeatHref({ roomCode: "C302", code: "C302-01" })).toBe(
+      "/checkin?room=C302&seat=C302-01",
+    );
+    expect(checkinSeatHref({ roomCode: "A 1", code: "A 1-01" })).toBe(
+      "/checkin?room=A+1&seat=A+1-01",
+    );
+  });
+  it("an empty room code gives null", () => {
+    expect(checkinSeatHref({ roomCode: "", code: "X-01" })).toBeNull();
   });
 });
 

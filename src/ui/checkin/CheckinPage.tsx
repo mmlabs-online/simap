@@ -9,6 +9,7 @@ import { bubbleSeats } from "@/lib/chat/bubbles";
 import { openTagSeats } from "@/lib/presence/open-tags";
 import { seatPresenceMap } from "@/lib/presence/seat-presence";
 import { whosHereRows } from "@/lib/presence/whos-here";
+import { chooseHref, requestCardOpen, requestCardRooms } from "@/lib/request-card";
 import { PUSH_ROOM_PARAM, pushRoomTarget, roomIdFromQuery } from "@/lib/push/open-room";
 import { chatOnScreen } from "@/lib/push/presence";
 import {
@@ -45,6 +46,7 @@ import { useShownRoom } from "../shell/ShownRoomProvider";
 import { CheckinButton } from "./CheckinButton";
 import { CheckinSeatActions } from "./CheckinSeatActions";
 import { CheckinWelcome } from "./CheckinWelcome";
+import { RequestSeatCardContainer } from "./RequestSeatCardContainer";
 import { CheckinSidePanel, type SidePanelTab } from "./CheckinSidePanel";
 import { CHECKIN_MAP, CheckinView, type CheckinViewState } from "./CheckinView";
 import { ChatComposer } from "./ChatComposer";
@@ -176,6 +178,8 @@ function CheckinPageInner() {
     };
   });
   const { atlas } = useAtlas();
+  // PRE-02 (D109): "Choose a seat" starts browse mode, which stays for the page load.
+  const [browsing, setBrowsing] = useState(false);
   const [focus, setFocus] = useState<{ code: string; n: number } | null>(null);
   const mySeatId = myPresence.data?.presence?.seatId ?? "none";
   const firstRun = useRef(true);
@@ -283,6 +287,27 @@ function CheckinPageInner() {
     }),
   );
   const me = useMyCharacter(apiFetch, flow.popup.open);
+  // A member with no seat gets the Request-a-seat card instead of the welcome card (PRE-02, D109).
+  if (
+    requestCardOpen({
+      seats: mySeats.status,
+      seatCount: mySeats.seats.length,
+      rooms: rooms.status,
+      browsing,
+      shownIsRoom: shown.kind === "room",
+    })
+  ) {
+    return (
+      <RequestSeatCardContainer
+        rooms={requestCardRooms(offered)}
+        requested={requested}
+        onChoose={(code) => {
+          setBrowsing(true);
+          router.replace(chooseHref(pathname, code, requested, openCode), { scroll: false });
+        }}
+      />
+    );
+  }
   // Until the member checks in, the welcome card takes the room view's place (PRE-02, D99).
   if (flow.popup.open) {
     return (
@@ -313,8 +338,8 @@ function CheckinPageInner() {
     };
   } else if (shown.kind === "loading") {
     state = { kind: "loading" };
-  } else if (shown.kind === "noSeat") {
-    state = { kind: "noSeat" };
+  } else if (shown.kind !== "room") {
+    state = { kind: "loading" };
   } else {
     state = {
       kind: "room",
