@@ -1,52 +1,59 @@
-# SIM-093: In-app notification centre (seat request decided, seat changed)
+# SIM-093: Notifications: table, API and seat events (in-app notification centre, part 1)
 
 | Field | Value |
 |---|---|
 | State | BACKLOG |
-| Priority | P3 |
-| Size | L |
-| Areas | architecture, db, api, ui, ux |
+| Priority | P2 |
+| Size | M |
+| Areas | architecture, db, api, security |
 | Gate | plan-approval |
 | Depends on | — |
-| Needs Ming | M-112 |
+| Needs Ming | M-112 (done), M-131 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
 | Claimed by | — |
 | PR | — |
 
-> **Idea, parked.** Recorded from the 2026-12-02 brainstorm session; not to be built yet. Ming decides scope (M-112),
-> then the ticket is refined (scope, acceptance criteria, possibly a split) before `/run`.
-
 ## Goal
-Members get an in-app notification (bell with unread count) when their seat request is approved or rejected, or when their seat is assigned, moved or released by someone else.
+Members get an in-app notification when their seat request is decided or their seat is changed by someone else,
+stored per org and member and readable through the API.
 
 ## Scope reference
-§9 Non-goals lists notifications; §10 Later candidates lists an in-app notification centre. Conflicts with v1 scope: needs Ming's decision to move it up (spec change).
+- `docs/spec-v1.md` NTF-01 (D118); §4 Notification; §9 Non-goals (amended).
+- D93 (SSE signal), D105 (push stays chat-mentions only), R6, R7, R2.
 
 ## Scope
-- A notifications table per org and member, written when REG requests are decided and seat assignments change.
-- A bell in the shell with unread count; a list with mark-read.
-- Delivered over the existing SSE signal (D93) with polling fallback.
+- Forward-only migration: notifications table (org, member, kind, entity ref, short payload, read at, created at),
+  org-scoped (R6).
+- Written in the same transaction as the domain change: seat request approved/rejected (to the requester); seat
+  assigned, moved or released by someone else (to that member), including releases and rejected requests caused by
+  room disable, forced room delete and member deactivation (D125). No notification for the actor's own action.
+- API: list my notifications (newest first, paginated), unread count, mark one / all read.
+- Retention 30 days: rows older than 30 days are deleted on write (no cron, like room chat retention).
+- Emits the existing SSE room/member signal (D93) so clients can refresh.
 
 ## Out of scope
-- Email or push, user notification preferences, digests.
+- The bell UI (SIM-093.2); device and Manager+ pending-work events (SIM-093.3); email, push, preferences, digests.
 
 ## Acceptance criteria
-_Draft; refine after Ming's scope decision._
-- [ ] Deciding a seat request creates a notification for the requester.
-- [ ] Assigning, moving or releasing a member's seat by someone else creates a notification for that member.
-- [ ] The bell shows the unread count; opening the list marks items read.
-- [ ] All rows are org-scoped (R6); writes happen in the same transaction as the domain change.
+- [ ] Deciding a seat request creates one notification for the requester in the same transaction.
+- [ ] Assigning, moving or releasing a member's seat by someone else creates one notification for that member; the
+      member's own action creates none.
+- [ ] A member reads only their own notifications in the token's org; unread count and mark-read work.
+- [ ] Rows older than 30 days are removed on write; auth refusals only from the auth wrapper (R7).
 
 ## Technical notes
-- Size L: split before /run (e.g. .1 DB + API, .2 bell UI, .3 more events). Retention to decide.
+- OQ-92 answered (D125): room disable (ROO-03), forced room delete and member-deactivation releases notify too.
+- High path: `db/migrations/**` → plan approval. Split from the original L idea ticket (D118).
 
 ## Test plan
-- Unit: to define at refinement.
-- Manual: to define at refinement.
+- Unit: kinds and payload builders, retention cutoff (UTC vs UTC+7 day boundaries), handler role/org checks.
+- DB: `pnpm test:db` for writes in the same transaction and org scoping.
 
 ## Notes / answers from Ming
-—
+- 2026-12-03 Ming (M-131, OQ-92): "có" — room disable, forced room delete and member deactivation notify (D125).
+- 2026-12-03 Ming (M-112, idea round SIM-093–099): build the in-app notification centre, P2; events: seat request decided, seat changed by someone else, devices (transfer/return/extension), Manager+ pending work; keep 30 days.
 
 ## Handoff
+- 2026-12-03 — claude — BACKLOG; M-112 answered, ticket rewritten from the decision; runnable when dependencies are merged.
 - 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-112.

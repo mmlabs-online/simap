@@ -15,12 +15,13 @@
 | PR | — |
 
 ## Goal
-An Admin can add a floor plan or sketch image as input to the AI layout steps, alongside the text description.
+An Admin can upload a floor plan or sketch image for a room: it shows as a reference background under the tiles in the
+layout editor (adjustable opacity) and is also input to the AI layout steps (D121, merged from SIM-096).
 
 ## Scope reference
 - `docs/spec-v1.md` LAY-08 AI layout generation (Admin); §4 OrgAiSetting / AiLayoutRun; §8 Config.
 - `work/decisions.md` D110–D117; R1, R3, R6, R7, R2.
-- LAY-08 "Later phase: image upload".
+- LAY-08 "Later phase: image upload"; D121 (floor-plan background merged from SIM-096).
 
 ## Scope
 - To be scoped when phase 1 has shipped (image limits, formats, whether the image is stored, size inference).

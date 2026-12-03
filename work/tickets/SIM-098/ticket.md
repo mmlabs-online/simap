@@ -1,50 +1,55 @@
-# SIM-098: Dashboard seat-usage history and trends
+# SIM-098: Seat-usage history API rebuilt from the audit log
 
 | Field | Value |
 |---|---|
 | State | BACKLOG |
-| Priority | P3 |
-| Size | L |
-| Areas | architecture, db, api, ui, ux |
-| Gate | plan-approval |
-| Depends on | — |
-| Needs Ming | M-117 |
+| Priority | P2 |
+| Size | M |
+| Areas | architecture, api, db |
+| Gate | none |
+| Depends on | SIM-120 |
+| Needs Ming | M-117 (done), M-130 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
 | Claimed by | — |
 | PR | — |
 
-> **Idea, parked.** Recorded from the 2026-12-02 brainstorm session; not to be built yet. Ming decides scope (M-117),
-> then the ticket is refined (scope, acceptance criteria, possibly a split) before `/run`.
-
 ## Goal
-Managers see how seat occupancy changed over time (daily snapshots, charts per room) to plan capacity.
+Manager+ can get the daily number of assigned seats and total seats over time, per room and for the org, without a
+cron or snapshot table.
 
 ## Scope reference
-§9 Non-goals: analytics beyond DSH-01; §10. Presence must never feed reporting (D78), so this uses seat assignment only. Needs Ming's decision.
+- `docs/spec-v1.md` DSH-03 (D123); §9 Non-goals (amended).
+- SYS-03 / D38 (audit kept forever), D78 (presence never used for reporting), R6.
 
 ## Scope
-- Daily snapshot of assigned/free seats per room (no cron today: decide how snapshots are taken).
-- A chart on the Dashboard for Manager+.
+- Rebuild daily series (UTC+7 days) from audit rows `seat.create`, `seat.delete`, `seat.assign`, `seat.unassign`,
+  `seat.release`, `seat.replace` (and room create/delete where needed), starting at the first audit row.
+- API for Manager+: ranges 30 / 90 / 365 days, org-wide and per room; Users get 403 from the auth wrapper.
+- Never reads presence data (D78). Seats of a disabled room are left out on the days it is disabled (D124).
 
 ## Out of scope
-- Presence-based attendance (forbidden by D78), scheduled reports, exports.
+- The chart (SIM-098.2); scheduled reports, exports.
 
 ## Acceptance criteria
-_Draft; refine after Ming's scope decision._
-- [ ] A daily snapshot of seats per room and status is stored org-scoped.
-- [ ] Manager+ see a trend chart per room and for the org; Users do not.
-- [ ] No presence data is read (D78).
+- [ ] For a seeded audit history the API returns the expected assigned/total counts per day, per room and org-wide.
+- [ ] Day boundaries use UTC+7; ranges 30/90/365 work; days before the first audit row are marked as no data.
+- [ ] Manager+ only; org-scoped (R6); no presence table is read.
 
 ## Technical notes
-- No background jobs exist (PRE-08 notes 'no cron'): snapshot strategy is the key open question. Size L: split before /run.
+- OQ-91 answered (D124): SIM-120 makes every seat-changing path write per-seat `seat.*` rows; history before that is
+  approximate. Disabled rooms do not count on the days they are disabled.
+- Query cost over audit grows with history; consider an index on (org, entity, time) — planner decides (migration →
+  plan approval if added).
 
 ## Test plan
-- Unit: to define at refinement.
-- Manual: to define at refinement.
+- Unit: series builder from synthetic audit events (replace, release, deleted seats, room deleted).
+- DB: `pnpm test:db` with a seeded audit log.
 
 ## Notes / answers from Ming
-—
+- 2026-12-03 Ming (M-130, OQ-91): option (a) per-seat audit rows from now on; disabled rooms not counted (D124).
+- 2026-12-03 Ming (M-117, idea round SIM-093–099): build it from the audit log; daily chart, 30/90/365 days, org-wide and per room.
 
 ## Handoff
+- 2026-12-03 — claude — BACKLOG; M-117 answered, ticket rewritten from the decision; runnable when dependencies are merged.
 - 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-117.

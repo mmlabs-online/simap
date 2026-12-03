@@ -43,7 +43,9 @@ _Draft; refine after Ming's scope decision._
 - Manual: to define at refinement.
 
 ## Notes / answers from Ming
+- 2026-12-03 Ming (M-114): drop it — CSV is enough (it already has a UTF-8 BOM, Excel opens Vietnamese correctly). D120. Removed from the board.
 —
 
 ## Handoff
+- 2026-12-03 — claude — dropped (D120); row removed from the board.
 - 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-114.
