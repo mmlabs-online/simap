@@ -1,4 +1,4 @@
-# SIM-113.1: AI settings: encrypted per-org provider key, keyring rotation and Settings → AI page
+# SIM-119.1: AI settings: encrypted per-org provider key, keyring rotation and Settings → AI page
 
 | Field | Value |
 |---|---|
@@ -8,7 +8,7 @@
 | Areas | db, api, ui, security |
 | Gate | plan-approval |
 | Depends on | — |
-| Needs Ming | M-126 |
+| Needs Ming | M-127 |
 | Attempts | 0 |
 | Created | 2026-12-03 |
 | Claimed by | — |
@@ -20,22 +20,22 @@ the provider with that org's key.
 
 ## Scope reference
 - `docs/spec-v1.md` LAY-08 AI layout generation (Admin); §4 OrgAiSetting / AiLayoutRun; §8 Config.
-- `work/decisions.md` D108–D115; R1, R3, R6, R7, R2.
+- `work/decisions.md` D110–D117; R1, R3, R6, R7, R2.
 
 ## Scope
 - Forward-only migration: `org_ai_settings` (org_id PK, provider, model, key_ciphertext, key_iv, key_version,
   key_last4, updated_by, updated_at).
 - Server crypto (`src/server/ai/keyring.ts`): AES-256-GCM with `node:crypto`, `org_id` as AAD; keyring from env
-  `SIMAP_AI_KEYRING` (ids + keys, first = current); decrypt by `key_version`, encrypt with current (D115).
+  `SIMAP_AI_KEYRING` (ids + keys, first = current); decrypt by `key_version`, encrypt with current (D117).
 - `pnpm ai-keys:rotate` script: re-encrypts every row with the current key.
 - API (Admin only, org-scoped, audited without the key value): read setting (`provider`, `model`, `configured`,
   `last4`, `needs_reentry`), set/replace, remove.
-- Settings → AI page (clean UI kit, D52): provider, model (free list until SIM-113.2 adds provider listing; curated
+- Settings → AI page (clean UI kit, D52): provider, model (free list until SIM-119.2 adds provider listing; curated
   fallback list), write-only key field, remove. Copy in `src/ui/copy/ai-settings.ts`.
 - `SIMAP_AI_KEYRING` name in `.env.example` (no value).
 
 ## Out of scope
-- Calling the providers, model listing and "Test connection" (SIM-113.2). The editor flow (SIM-113.4/.5).
+- Calling the providers, model listing and "Test connection" (SIM-119.2). The editor flow (SIM-119.4/.5).
 
 ## Acceptance criteria
 - [ ] An Admin saves provider, model and key; the API and page never return the key, only `…last4`; no log line
@@ -49,7 +49,7 @@ the provider with that org's key.
 
 ## Technical notes
 - High paths: `db/migrations/**`, `.env.example`, possibly `src/server/**/config.*` → plan approval, never auto-merged.
-- Secrets in the DB need Ming's OK (OQ-69 (c), D109) → M-126.
+- Secrets in the DB need Ming's OK (OQ-69 (c), D111) → M-127.
 
 ## Test plan
 - Unit: encrypt/decrypt round trip, wrong AAD (other org) fails, old version decrypts, rotate, bad keyring entry →
@@ -58,7 +58,7 @@ the provider with that org's key.
 - Manual: save, reload, replace, remove on Settings → AI.
 
 ## Notes / answers from Ming
-- 2026-12-01 user (brainstorm session): scope of LAY-08 settled (D108–D115). D109 (API keys stored in the DB) and D110
-  (outbound REST calls) wait for Ming's OK (M-126, OQ-89).
+- 2026-12-01 user (brainstorm session): scope of LAY-08 settled (D110–D117). D111 (API keys stored in the DB) and D112
+  (outbound REST calls) wait for Ming's OK (M-127, OQ-90).
 
 ## Handoff

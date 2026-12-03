@@ -213,12 +213,12 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-110 | Presence at desk-only and chair-only seats | BACKLOG | P2 | M | ui, ux | SIM-109 | none | 0 | 2026-12-02 |
 | SIM-111 | Per-set art per direction for a seat set's desk and chair | BACKLOG | P3 | M | ui, api, db, security | SIM-107 | plan-approval | 0 | 2026-12-02 |
 | SIM-112 | Switch a placed seat to another seat set in the editor | BACKLOG | P3 | M | ui, api | SIM-108 | none | 0 | 2026-12-02 |
-| SIM-113.1 | AI settings: encrypted per-org provider key, keyring rotation and Settings → AI page | BACKLOG | P1 | M | db, api, ui, security | — | plan-approval | 0 | 2026-12-03 |
-| SIM-113.2 | AI provider adapters for Claude and Gemini, model listing and test connection | BACKLOG | P1 | M | architecture, api, security | SIM-113.1 | plan-approval | 0 | 2026-12-03 |
-| SIM-113.3 | AI layout plan schema, compiler and repair loop (pure lib) | BACKLOG | P1 | M | architecture | SIM-105 | plan-approval | 0 | 2026-12-03 |
-| SIM-113.4 | AI layout runs: prompt check, size suggestion and layout generation route handlers | BACKLOG | P1 | M | db, api, security | SIM-113.2, SIM-113.3 | plan-approval | 0 | 2026-12-03 |
-| SIM-113.5 | Layout editor: "Generate with AI" two-step dialog with draft and "Another option" | BACKLOG | P2 | M | ui, ux | SIM-113.4 | none | 0 | 2026-12-03 |
-| SIM-113.6 | AI layout generation from an uploaded floor-plan image (later phase) | BACKLOG | P3 | M | api, ui, security | SIM-113.5 | none | 0 | 2026-12-03 |
+| SIM-119.1 | AI settings: encrypted per-org provider key, keyring rotation and Settings → AI page | BACKLOG | P1 | M | db, api, ui, security | — | plan-approval | 0 | 2026-12-03 |
+| SIM-119.2 | AI provider adapters for Claude and Gemini, model listing and test connection | BACKLOG | P1 | M | architecture, api, security | SIM-119.1 | plan-approval | 0 | 2026-12-03 |
+| SIM-119.3 | AI layout plan schema, compiler and repair loop (pure lib) | BACKLOG | P1 | M | architecture | SIM-105 | plan-approval | 0 | 2026-12-03 |
+| SIM-119.4 | AI layout runs: prompt check, size suggestion and layout generation route handlers | BACKLOG | P1 | M | db, api, security | SIM-119.2, SIM-119.3 | plan-approval | 0 | 2026-12-03 |
+| SIM-119.5 | Layout editor: "Generate with AI" two-step dialog with draft and "Another option" | BACKLOG | P2 | M | ui, ux | SIM-119.4 | none | 0 | 2026-12-03 |
+| SIM-119.6 | AI layout generation from an uploaded floor-plan image (later phase) | BACKLOG | P3 | M | api, ui, security | SIM-119.5 | none | 0 | 2026-12-03 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 

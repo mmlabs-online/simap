@@ -1,4 +1,4 @@
-# SIM-113.2: AI provider adapters for Claude and Gemini, model listing and test connection
+# SIM-119.2: AI provider adapters for Claude and Gemini, model listing and test connection
 
 | Field | Value |
 |---|---|
@@ -7,8 +7,8 @@
 | Size | M |
 | Areas | architecture, api, security |
 | Gate | plan-approval |
-| Depends on | SIM-113.1 |
-| Needs Ming | M-126 |
+| Depends on | SIM-119.1 |
+| Needs Ming | M-127 |
 | Attempts | 0 |
 | Created | 2026-12-03 |
 | Claimed by | — |
@@ -20,11 +20,11 @@ models an Admin can pick, and test the key before relying on it.
 
 ## Scope reference
 - `docs/spec-v1.md` LAY-08 AI layout generation (Admin); §4 OrgAiSetting / AiLayoutRun; §8 Config.
-- `work/decisions.md` D108–D115; R1, R3, R6, R7, R2.
+- `work/decisions.md` D110–D117; R1, R3, R6, R7, R2.
 
 ## Scope
 - `src/server/ai/` interface `LayoutAi` (`suggestSize`, `generatePlan`) plus `anthropic.ts` and `gemini.ts` adapters
-  over REST with `fetch` (no SDK, D110), structured JSON output with one shared JSON schema.
+  over REST with `fetch` (no SDK, D112), structured JSON output with one shared JSON schema.
 - Model listing from each provider with the org's key, filtered to models with JSON-schema output; curated fallback
   list when listing fails.
 - "Test connection" on Settings → AI: one minimal request with the entered key.
@@ -32,7 +32,7 @@ models an Admin can pick, and test the key before relying on it.
   never 401/403 (R7). Timeouts on every call.
 
 ## Out of scope
-- Prompts, plan schema and compiler (SIM-113.3); route handlers for generation (SIM-113.4).
+- Prompts, plan schema and compiler (SIM-119.3); route handlers for generation (SIM-119.4).
 
 ## Acceptance criteria
 - [ ] Both adapters send the org's decrypted key only server-side; the key never reaches the client or logs.
@@ -42,7 +42,7 @@ models an Admin can pick, and test the key before relying on it.
 - [ ] Adapter output is returned as `unknown` and parsed by a validator in `src/lib/` before use.
 
 ## Technical notes
-- Blocked until Ming answers OQ-89 (D110, stack change) → M-126.
+- Blocked until Ming answers OQ-90 (D112, stack change) → M-127.
 - Production needs outbound access to `api.anthropic.com` and `generativelanguage.googleapis.com`.
 
 ## Test plan
@@ -50,7 +50,7 @@ models an Admin can pick, and test the key before relying on it.
 - Manual: test connection with a real key of each provider.
 
 ## Notes / answers from Ming
-- 2026-12-01 user (brainstorm session): scope of LAY-08 settled (D108–D115). D109 (API keys stored in the DB) and D110
-  (outbound REST calls) wait for Ming's OK (M-126, OQ-89).
+- 2026-12-01 user (brainstorm session): scope of LAY-08 settled (D110–D117). D111 (API keys stored in the DB) and D112
+  (outbound REST calls) wait for Ming's OK (M-127, OQ-90).
 
 ## Handoff

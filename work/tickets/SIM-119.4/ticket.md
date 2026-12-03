@@ -1,4 +1,4 @@
-# SIM-113.4: AI layout runs: prompt check, size suggestion and layout generation route handlers
+# SIM-119.4: AI layout runs: prompt check, size suggestion and layout generation route handlers
 
 | Field | Value |
 |---|---|
@@ -7,8 +7,8 @@
 | Size | M |
 | Areas | db, api, security |
 | Gate | plan-approval |
-| Depends on | SIM-113.2, SIM-113.3 |
-| Needs Ming | M-126 |
+| Depends on | SIM-119.2, SIM-119.3 |
+| Needs Ming | M-127 |
 | Attempts | 0 |
 | Created | 2026-12-03 |
 | Claimed by | — |
@@ -20,21 +20,21 @@ layout, recording every attempt.
 
 ## Scope reference
 - `docs/spec-v1.md` LAY-08 AI layout generation (Admin); §4 OrgAiSetting / AiLayoutRun; §8 Config.
-- `work/decisions.md` D108–D115; R1, R3, R6, R7, R2.
+- `work/decisions.md` D110–D117; R1, R3, R6, R7, R2.
 
 ## Scope
 - Forward-only migration: `ai_layout_runs` (id, org_id, room_id, actor_sub, prompt ≤ 2,000, provider, model, step,
   outcome, reason, summary, created_at), plus one audit row per run (`ai_layout.generated` / `ai_layout.refused`).
 - `POST /api/rooms/[id]/layout/ai/size`: prompt classification (422 `ai_prompt_invalid` with reason) and size
   suggestion in one call.
-- Saving the confirmed size to `grid_w`/`grid_h` at once (D114), audited; 409 `layout_out_of_bounds` with the minimum.
+- Saving the confirmed size to `grid_w`/`grid_h` at once (D116), audited; 409 `layout_out_of_bounds` with the minimum.
 - `POST /api/rooms/[id]/layout/ai/generate`: plan from the model, compile, up to 2 repair rounds, return the draft
   layout, warnings and summary; previous summaries passed as "already tried". Nothing saved to the layout.
 - Guards: Admin only; 409 `room_occupied` when a seat has an occupant; 409 when a run is already in progress for the
   room; feature off when the org has no usable key.
 
 ## Out of scope
-- Editor UI (SIM-113.5); image input (SIM-113.6).
+- Editor UI (SIM-119.5); image input (SIM-119.6).
 
 ## Acceptance criteria
 - [ ] An invalid prompt returns 422 `ai_prompt_invalid`, records a refused run and an audit row, and changes nothing.
@@ -46,7 +46,7 @@ layout, recording every attempt.
       refusals after the auth wrapper use 409/422/502 (R7).
 
 ## Technical notes
-- High path: `db/migrations/**` → plan approval. Needs SIM-113.2 adapters and SIM-113.3 compiler.
+- High path: `db/migrations/**` → plan approval. Needs SIM-119.2 adapters and SIM-119.3 compiler.
 
 ## Test plan
 - Unit: handlers with a fake `LayoutAi` (invalid prompt, size save, out of bounds, occupied room, concurrent run,
@@ -54,7 +54,7 @@ layout, recording every attempt.
 - DB: `pnpm test:db` for the migration, org scoping and run + audit rows.
 
 ## Notes / answers from Ming
-- 2026-12-01 user (brainstorm session): scope of LAY-08 settled (D108–D115). D109 (API keys stored in the DB) and D110
-  (outbound REST calls) wait for Ming's OK (M-126, OQ-89).
+- 2026-12-01 user (brainstorm session): scope of LAY-08 settled (D110–D117). D111 (API keys stored in the DB) and D112
+  (outbound REST calls) wait for Ming's OK (M-127, OQ-90).
 
 ## Handoff

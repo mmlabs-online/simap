@@ -1,4 +1,4 @@
-# SIM-113.5: Layout editor: "Generate with AI" two-step dialog with draft and "Another option"
+# SIM-119.5: Layout editor: "Generate with AI" two-step dialog with draft and "Another option"
 
 | Field | Value |
 |---|---|
@@ -7,7 +7,7 @@
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
-| Depends on | SIM-113.4 |
+| Depends on | SIM-119.4 |
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
@@ -20,7 +20,7 @@ another option on demand.
 
 ## Scope reference
 - `docs/spec-v1.md` LAY-08 AI layout generation (Admin); §4 OrgAiSetting / AiLayoutRun; §8 Config.
-- `work/decisions.md` D108–D115; R1, R3, R6, R7, R2.
+- `work/decisions.md` D110–D117; R1, R3, R6, R7, R2.
 - LAY-05 editor controls (draft, undo, save).
 
 ## Scope
@@ -34,7 +34,7 @@ another option on demand.
 - Copy in `src/ui/copy/layout-ai.ts`.
 
 ## Out of scope
-- Image upload (SIM-113.6).
+- Image upload (SIM-119.6).
 
 ## Acceptance criteria
 - [ ] The button appears only for an Admin with a usable AI setting on a room with no occupant.
@@ -51,6 +51,6 @@ another option on demand.
 - Browser: full flow with a fake provider in dev; disabled states.
 
 ## Notes / answers from Ming
-- 2026-12-01 user (brainstorm session): scope of LAY-08 settled (D108–D115). Runs after SIM-113.4.
+- 2026-12-01 user (brainstorm session): scope of LAY-08 settled (D110–D117). Runs after SIM-119.4.
 
 ## Handoff
