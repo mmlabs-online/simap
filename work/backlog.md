@@ -248,6 +248,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-120 | Write per-seat `seat.*` audit rows on every seat-changing path | BACKLOG | P3 | M | api, security | — | none | 0 | 2026-12-03 |
 | SIM-098 | Seat-usage history API rebuilt from the audit log | BACKLOG | P3 | M | architecture, api, db | SIM-120 | none | 0 | 2026-12-03 |
 | SIM-098.2 | Dashboard seat-usage trend chart for Manager+ | BACKLOG | P3 | M | ui, ux | SIM-098 | none | 0 | 2026-12-03 |
+| BUG-012 | A long display name of very wide glyphs breaks the Members list row and avatar | BACKLOG | P2 | S | ui, ux | — | none | 0 | 2026-12-03 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 
