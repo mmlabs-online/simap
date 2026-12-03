@@ -42,3 +42,26 @@ Auditor: security-ai-generated-code-auditor. Read-only (no shell; no checks or b
 
 ### Follow-up (SIM-102.2)
 - After `pnpm build`, grep `.next/static` for `VAPID_PRIVATE_KEY` and `web-push`.
+
+## Attempt 2
+
+The review was read-only, of commit 87114ba6. **Verdict: PASS**
+
+- **Attempt 1, finding 1 (SSRF): FIXED.** `src/lib/validate/push.ts:36-64` now applies these checks:
+  - literal `https://`, no surrounding whitespace and no `\`;
+  - an ASCII authority with optional `:443`;
+  - the host must equal `u.hostname` and match `HOST_RE`;
+  - a legacy `url.parse` cross-check;
+  - the value stored is `u.href`.
+- **Inputs traced:** IDN or full-width dots, a trailing dot, IPv4 forms, IPv6, ports, userinfo, whitespace, `#`, a query string and `https:///`. Every one either is refused or resolves to the allow-listed host in web-push (`web-push-lib.js:274-276`, `:348-351`).
+- The orchestrator ran 13 adversarial endpoints through the validator, and the results agree.
+- **Attempt 1, finding 2 (deadline): FIXED.** The deadline uses a `stopped` flag (`send.ts:111-140`) and is tested in `send.test.ts:135-153`.
+- **Attempt 1, note 3 (500 vs 422): mostly fixed.** The case that remains is N1.
+
+### New findings
+- **N1 (should-fix):** the href is not checked against the 2048 limit after normalization (`push.ts:38`, `:92`). Percent-encoding the path makes it longer, so the DB check fails and the route returns a 500. Fix: check `u.href.length`.
+- **N2 (note):** run the legacy check on `u.href` rather than on `raw` (`push.ts:55`).
+- **N3 (note):** unsubscribe matches the raw string while subscribe stores the href (`push.ts:101-107`). Normalize in the unsubscribe path.
+- **N4 (note):** a late failure can be counted twice in the log (`send.ts:122`, `:164-165`).
+- **N5 (note, for the reviewer):** `node:url` is imported in `src/lib/validate/push.ts:1`. Decide whether that is "pure" under R1.
+- **Attempt 1 clean list:** no regressions.
