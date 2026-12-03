@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | M |
 | Areas | db, api, ui, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T15:52:18Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -72,7 +72,14 @@ their in-app bell (NTF-01) and links to that room's chat.
 - Manual: two accounts, A mentions B with push off: B's bell shows the item within seconds; clicking opens the room.
 
 ## Notes / answers from Ming
+Waiting for Ming: plan approval (High tier)
 - 2026-12-03, Ming: "tạo ticket thông báo chuông khi bị nhắc tên" (scope request; adds an NTF-01 event).
 
 ## Handoff
 - 2026-12-03 — /ticket — BACKLOG; next: /run SIM-130 (plan stops for Ming's approval, High path).
+
+### 2026-12-03 — claude — BLOCKED
+- Agent calls: 3 (database-optimizer×1 29k, api-platform-engineer×1 49k, planner×1 121k; default models; in/out split not reported)
+- Done: consult (db, api), plan.md READY with assumptions A1–A13 for Ming.
+- In progress / next: Ming approves the plan (M-142), then /run SIM-130 resumes at IMPLEMENT.
+- Gotchas: entity ref must be the room (new entity type `room`), message id in the payload (bigint vs uuid); schema-check.mjs check 20 uses `room` as its refused example and must change; re-check D132 and the migration timestamp at implement time.
