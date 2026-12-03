@@ -53,6 +53,16 @@ const render = (over: Partial<Props> = {}) =>
   );
 
 describe("RoomChat", () => {
+  it("the hint slot renders in the ready state, before the composer", () => {
+    const html = render({ hint: <i>HINT</i>, composer: <b>COMPOSER</b> });
+    expect(html).toContain("HINT");
+    expect(html.indexOf("HINT")).toBeLessThan(html.indexOf("COMPOSER"));
+  });
+  it("no hint prop renders nothing extra; loading and error do not render the hint", () => {
+    expect(render()).not.toContain("HINT");
+    expect(render({ status: "loading", hint: <i>HINT</i> })).not.toContain("HINT");
+    expect(render({ status: "error", hint: <i>HINT</i> })).not.toContain("HINT");
+  });
   it("loading is a status; error has an alert and Try again; empty text", () => {
     expect(render({ status: "loading" })).toMatch(/role="status"[^>]*>Loading messages/);
     const err = render({ status: "error" });

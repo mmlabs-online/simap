@@ -3,6 +3,7 @@ import { join } from "node:path";
 import vm from "node:vm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { roomIdFromQuery } from "@/lib/push/open-room";
+import { PRESENCE_REPLY, PRESENCE_REQUEST } from "@/lib/push/presence";
 import { shellCopy } from "../copy/shell";
 
 const ORIGIN = "https://simap.example";
@@ -24,6 +25,7 @@ type Fns = {
   notificationFromPayload: (d: unknown, o: string) => Notif;
   targetUrl: (id: unknown, o: string) => string;
   isRoomId: (s: unknown) => boolean;
+  shouldSuppress: (reply: unknown, roomId: unknown, vis: unknown) => boolean;
 };
 
 function load(clientsList: unknown[] = []) {
@@ -47,7 +49,7 @@ function load(clientsList: unknown[] = []) {
     console,
   });
   const fns = vm.runInContext(
-    `${SRC}\n;({notificationFromPayload, targetUrl, isRoomId})`,
+    `${SRC}\n;({notificationFromPayload, targetUrl, isRoomId, shouldSuppress})`,
     ctx,
   ) as Fns;
   return { listeners, self, showNotification, openWindow, ...fns };
@@ -230,5 +232,143 @@ describe("sw.js click", () => {
     await vi.advanceTimersByTimeAsync(1100);
     await cb.done;
     expect(wb.openWindow).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("sw.js shouldSuppress", () => {
+  const ok = { type: PRESENCE_REPLY, roomId: ID, chatOpen: true, visible: true };
+  it("true only for visible client + visible reply + same room + chatOpen true", () => {
+    expect(load().shouldSuppress(ok, ID, "visible")).toBe(true);
+  });
+  it("false for every other combination", () => {
+    const s = load().shouldSuppress;
+    const cases: [unknown, unknown, unknown][] = [
+      [ok, ID, "hidden"],
+      [ok, ID, undefined],
+      [{ ...ok, visible: false }, ID, "visible"],
+      [{ ...ok, visible: undefined }, ID, "visible"],
+      [{ ...ok, roomId: "0b9f2b7e-3c1a-4d55-9a0e-1f2e3d4c5b6b" }, ID, "visible"],
+      [{ ...ok, roomId: null }, ID, "visible"],
+      [{ ...ok, chatOpen: false }, ID, "visible"],
+      [{ ...ok, chatOpen: "true" }, ID, "visible"],
+      [{ ...ok, roomId: ID.toUpperCase() }, ID.toUpperCase(), "visible"],
+      [{ ...ok, type: "x" }, ID, "visible"],
+      [null, ID, "visible"],
+      ["str", ID, "visible"],
+      [{}, ID, "visible"],
+      [ok, null, "visible"],
+    ];
+    for (const [r, id, v] of cases) expect(s(r, id, v)).toBe(false);
+  });
+});
+
+describe("sw.js push presence", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  const ok = { type: PRESENCE_REPLY, roomId: ID, chatOpen: true, visible: true };
+  const client = (reply: unknown | "silent", visibilityState = "visible") => ({
+    visibilityState,
+    postMessage: vi.fn((msg: unknown, ports: MessagePort[]) => {
+      expect(msg).toEqual({ type: PRESENCE_REQUEST });
+      if (reply !== "silent") ports[0].postMessage(reply);
+    }),
+  });
+  const run = async (w: ReturnType<typeof load>, json: () => unknown = () => payload()) => {
+    let p: Promise<unknown> | undefined;
+    w.listeners.push({ data: { json }, waitUntil: (x: Promise<unknown>) => (p = x) });
+    await vi.advanceTimersByTimeAsync(10);
+    return p!;
+  };
+
+  it("a visible client on that room's chat: no notification", async () => {
+    const c = client(ok);
+    const w = load([c]);
+    await await run(w);
+    expect(c.postMessage).toHaveBeenCalled();
+    expect(w.showNotification).not.toHaveBeenCalled();
+  });
+  it("hidden client, other room, Online tab, null roomId reply: shown", async () => {
+    for (const c of [
+      client(ok, "hidden"),
+      client({ ...ok, visible: false }),
+      client({ ...ok, roomId: "0b9f2b7e-3c1a-4d55-9a0e-1f2e3d4c5b6b" }),
+      client({ ...ok, chatOpen: false }),
+      client({ ...ok, roomId: null }),
+    ]) {
+      const w = load([c]);
+      await await run(w);
+      expect(w.showNotification).toHaveBeenCalledTimes(1);
+    }
+  });
+  it("a silent client: not shown at 250 ms, shown by 350 ms", async () => {
+    const w = load([client("silent")]);
+    let p: Promise<unknown> | undefined;
+    w.listeners.push({
+      data: { json: () => payload() },
+      waitUntil: (x: Promise<unknown>) => (p = x),
+    });
+    await vi.advanceTimersByTimeAsync(250);
+    expect(w.showNotification).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(100);
+    await p;
+    expect(w.showNotification).toHaveBeenCalledTimes(1);
+  });
+  it("two clients, one confirms and one is silent: suppressed within the timeout", async () => {
+    const w = load([client("silent"), client(ok)]);
+    await await run(w);
+    expect(w.showNotification).not.toHaveBeenCalled();
+  });
+  it("malformed replies show", async () => {
+    for (const r of [
+      null,
+      "x",
+      {},
+      { ...ok, type: "x" },
+      { ...ok, chatOpen: "true" },
+      { ...ok, roomId: ID.toUpperCase() },
+      { type: PRESENCE_REPLY, roomId: ID, chatOpen: true },
+    ]) {
+      const w = load([client(r)]);
+      await await run(w);
+      expect(w.showNotification).toHaveBeenCalledTimes(1);
+    }
+  });
+  it("postMessage throws, matchAll rejects, no clients: shown", async () => {
+    const bad = {
+      visibilityState: "visible",
+      postMessage: () => {
+        throw new Error("x");
+      },
+    };
+    const a = load([bad]);
+    await await run(a);
+    expect(a.showNotification).toHaveBeenCalledTimes(1);
+
+    const b = load([]);
+    b.self.clients.matchAll.mockImplementation(() => Promise.reject(new Error("x")));
+    await await run(b);
+    expect(b.showNotification).toHaveBeenCalledTimes(1);
+
+    const c = load([]);
+    let p: Promise<unknown> | undefined;
+    c.listeners.push({
+      data: { json: () => payload() },
+      waitUntil: (x: Promise<unknown>) => (p = x),
+    });
+    await p;
+    expect(c.showNotification).toHaveBeenCalledTimes(1);
+  });
+  it("bad JSON is shown as the generic notification even with a confirming client", async () => {
+    const c = client(ok);
+    const w = load([c]);
+    await await run(w, () => {
+      throw new Error("bad");
+    });
+    expect(c.postMessage).not.toHaveBeenCalled();
+    expect(w.showNotification).toHaveBeenCalledWith(shellCopy.brand, expect.anything());
+  });
+  it("presence message strings match src/lib/push/presence.ts", () => {
+    expect(SRC).toContain(JSON.stringify(PRESENCE_REQUEST));
+    expect(SRC).toContain(JSON.stringify(PRESENCE_REPLY));
   });
 });
