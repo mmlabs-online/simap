@@ -1,4 +1,4 @@
-/** Red dot on the favicon (D130): swaps the href of the page's icon links. No globals, so it is testable with fakes. */
+/** Red dot on the favicon (D131): swaps the href of the page's icon links. No globals, so it is testable with fakes. */
 export const BADGE_ICON_HREF = "/icon-badge.svg";
 
 const BASE_ATTR = "data-simap-icon-base";

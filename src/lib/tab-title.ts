@@ -1,4 +1,4 @@
-/** Browser tab title prefix and favicon dot: one unread total (PRE-08, D104, D130). */
+/** Browser tab title prefix and favicon dot: one unread total (PRE-08, D104, D131). */
 
 /** "" at 0 (or an invalid count), "(n) " up to 99, "(99+) " above. */
 export function formatUnread(n: number): string {
@@ -26,7 +26,7 @@ export function isLiveCount(input: {
 
 const clamp = (n: number) => (Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
 
-/** D130: the shown room's unread chat + unread mentions in other rooms + unread bell notifications. */
+/** D131: the shown room's unread chat + unread mentions in other rooms + unread bell notifications. */
 export function tabUnreadTotal(input: { room: number; mentions: number; bell: number }): number {
   return clamp(input.room) + clamp(input.mentions) + clamp(input.bell);
 }

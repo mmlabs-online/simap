@@ -7,7 +7,7 @@ import { countMyUnread } from "@/server/notifications/read";
 
 export const dynamic = "force-dynamic";
 
-/** D130: the counts behind the tab title and favicon dot that the chat list does not give. Read only. */
+/** D131: the counts behind the tab title and favicon dot that the chat list does not give. Read only. */
 export const GET = withAuth(
   async (req, ctx) => {
     const q = parseUnreadSummaryQuery(new URL(req.url).searchParams);

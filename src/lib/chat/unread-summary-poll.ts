@@ -1,6 +1,6 @@
 import { TITLE_POLL_MS } from "./unread-title-poll";
 
-/** Counts behind the tab title and favicon dot besides the shown room's chat (D130). Pure; timers and load injected. */
+/** Counts behind the tab title and favicon dot besides the shown room's chat (D131). Pure; timers and load injected. */
 export type UnreadSummary = { mentions: number; notifications: number | null };
 
 export type SummaryLoad =

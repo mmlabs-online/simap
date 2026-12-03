@@ -14,8 +14,8 @@
 | `src/ui/shell/useFaviconBadge.ts` (new) | Hook with head observer and restore on cleanup |
 | `src/ui/shell/useTabTitle.ts` | One `total` drives title and favicon; summary poll and bell wired in |
 | `public/icon-badge.svg` (new) | Badge image |
-| `docs/spec-v1.md` | PRE-08 tab bullet and D74 pointer amended per M-140 |
-| `work/decisions.md` | D130 appended (D129 was the last row) |
+| `docs/spec-v1.md` | PRE-08 tab bullet and D74 pointer amended per M-141 |
+| `work/decisions.md` | D131 appended (D129 was the last row) |
 
 ### Tests added / changed
 - All tests listed in plan.md "Tests to write", in the files above (db test: 10 cases; the plan's "mention in disabled room" and "super_admin" included).

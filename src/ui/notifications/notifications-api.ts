@@ -70,7 +70,7 @@ export function createNotificationsApi(fetcher: ApiFetch) {
         const n = isObject(b) ? b.unread : undefined;
         return typeof n === "number" && Number.isFinite(n) ? n : null;
       }),
-    /** D130: unread mentions of the viewer outside `excludeRoom`, and unread bell notifications. */
+    /** D131: unread mentions of the viewer outside `excludeRoom`, and unread bell notifications. */
     unreadSummary: (excludeRoom: string | null) => {
       const q = excludeRoom ? `?excludeRoom=${encodeURIComponent(excludeRoom)}` : "";
       return call<{ mentions: number; notifications: number }>(

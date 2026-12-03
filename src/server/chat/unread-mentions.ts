@@ -8,7 +8,7 @@ import { windowWhere } from "./sql";
 type Db = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
 
 /**
- * D130: unread chat messages that mention the caller, in any room the tier may see except `excludeRoomId`
+ * D131: unread chat messages that mention the caller, in any room the tier may see except `excludeRoomId`
  * (the shown room counts inside its own unread count). Same read state as PRE-08: after the room's last read id,
  * within 7 days, not own, not unsent. Distinct messages. The super-admin grant has no member row: 0.
  */

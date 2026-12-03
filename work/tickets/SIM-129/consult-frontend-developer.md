@@ -1,6 +1,6 @@
-# SIM-128 consult — frontend-developer
+# SIM-129 consult — frontend-developer
 
-## Findings (SIM-128, M-140 = C)
+## Findings (SIM-129, M-141 = C)
 
 **Title hook today**
 - `src/ui/shell/useTabTitle.ts` is called once from `ShellWithBadge` (`src/ui/AppShell.tsx:30`). `AppShell` is mounted only by `src/app/(app)/layout.tsx`, inside `AuthGate`. So everything in the shell is signed-in only, and the sign-in and password pages never run it.
@@ -41,7 +41,7 @@
 5. **Mentions poll: fold it into the existing 60 s loop, not a new timer.** Preferably extend the load in `useTabTitle` (:36) or `createUnreadTitlePoll` to take a combined load. Better still, make the new endpoint return both numbers so one request covers it. Poll it even when there is no shown room: today `update` returns early when `room === null` (`unread-title-poll.ts:67`), so mentions would never show before a room is chosen. This needs a small restructure: keep the count of mentions separate from the room, and run the mention poll on its own, always, when signed in. Reuse the same `TITLE_POLL_MS`.
 6. **Live view.** While the check-in view is live and visible, the room count comes from `publish`. Mentions elsewhere and the bell still need their 60 s / provider refreshes. Chat read in the shown room should refetch mentions soon after, because reading it clears the mentions too.
 7. **Sign-out.** The hook's cleanup (like the title cleanup at :67-69) must restore the link `href`. `AppShell` unmounts on sign-out, so the effect cleanup restores it. Keep the original href captured on first apply. Next may re-render the icon link on navigation; add the head MutationObserver pattern or re-apply on `count` and pathname changes, as the title does. Avoid creating a second `<link rel="icon">`: mutate the existing one, or if absent create one and remove it on cleanup. Wrap all of it in try/catch so a browser that cannot swap does nothing (criterion 5).
-8. **Spec and decisions.** Amend PRE-08 "Browser tab title" bullet and D104 in `docs/spec-v1.md` and `work/decisions.md` per M-140. D74 ("no badges outside the shown room") is also affected for the tab only; note it. Per CLAUDE.md the spec wins, so amend it in the same PR.
+8. **Spec and decisions.** Amend PRE-08 "Browser tab title" bullet and D104 in `docs/spec-v1.md` and `work/decisions.md` per M-141. D74 ("no badges outside the shown room") is also affected for the tab only; note it. Per CLAUDE.md the spec wins, so amend it in the same PR.
 9. **Copy and tests.** No new UI copy is needed unless an aria text is added. Add jsdom tests for link swap and restore. Add server tests for the mentions query (retention, unsent, own-message, other-org, other member), and `pnpm test:db` coverage if it touches SQL.
 
 ## Risks

@@ -1,10 +1,10 @@
 Status: READY
 
-# Plan — SIM-128: Red dot badge on the favicon when something is unread (Messenger-style tab)
+# Plan — SIM-129: Red dot badge on the favicon when something is unread (Messenger-style tab)
 
 ## Scope summary
 Ticket goal: "the simap favicon gets a red dot while something is unread, next to the "(n) simap" title prefix from
-SIM-103." Ming's M-140 answer (ticket Notes, 2026-12-03): "chọn C" — "amend D104 / PRE-08: the favicon dot and the
+SIM-103." Ming's M-141 answer (ticket Notes, 2026-12-03): "chọn C" — "amend D104 / PRE-08: the favicon dot and the
 "(n)" title count cover the shown room's unread chat + unread mentions of the viewer in any room + unread bell
 notifications."
 
@@ -12,13 +12,13 @@ Sources this ticket implements or amends:
 - `docs/spec-v1.md:1235-1241` PRE-08 *Read state and unread count*, "Browser tab title" bullet (D104): "...The count is
   the same single-room count... No other room, nav item or favicon gets a count. Off the check-in view and while the
   browser tab is hidden, the count refreshes every 60 s ...; on the visible check-in view it follows the chat updates."
-  This ticket amends that bullet per M-140 (the spec currently conflicts with the ticket; the amendment ships in the
+  This ticket amends that bullet per M-141 (the spec currently conflicts with the ticket; the amendment ships in the
   same PR, CLAUDE.md "spec wins").
 - `work/decisions.md:111` D104: "Count = the single shown room only ... Refreshes every 60 s off the check-in view and
   while the tab is hidden ... Amends PRE-08 and D74 for the title only; no favicon or nav badge." Superseded in part
-  by a new D130 (decisions.md is append-only, line 3: "supersede an entry with a new one that names it").
+  by a new D131 (decisions.md is append-only, line 3: "supersede an entry with a new one that names it").
 - `work/decisions.md:81` D74 (badges limited to My Portal / nav rules) and `docs/spec-v1.md:1233` ("no nav or My
-  Portal badge, D74 unchanged"): D130 notes the tab title and favicon as the only additional exception; no nav or
+  Portal badge, D74 unchanged"): D131 notes the tab title and favicon as the only additional exception; no nav or
   My Portal badge changes.
 - `work/decisions.md:125` D118 / NTF-01: "Bell with unread count in the shell" — the bell count is one of the three
   sources.
@@ -30,7 +30,7 @@ Sources this ticket implements or amends:
 |---|---|---|
 | 1 | While the badge count is above 0, every signed-in page shows the simap favicon with a red dot in a corner; at 0 the original favicon (`src/app/icon.svg`) is shown again. | `favicon-badge.test.ts` › "on swaps every icon link to /icon-badge.svg and remembers the original", "off restores the original href", "badge svg contains the base icon path and a red circle"; `useFaviconBadge` is called from `useTabTitle`, which runs in `ShellWithBadge` on every (app) page (`src/ui/AppShell.tsx:30`). Local run: `pnpm dev`, unread > 0 → red dot on tab icon. |
 | 2 | The dot appears and clears at the same moments as the "(n)" title prefix (same count, same refresh timing). | Code review: one `total` value in `useTabTitle` drives both the title effect and `useFaviconBadge(faviconBadgeOn(total))`. `tab-title.test.ts` › "faviconBadgeOn is true exactly when formatUnread is non-empty" (0, 1, 99, 100, NaN, -1). `unread-summary-poll.test.ts` › 60 s cadence, also while hidden. |
-| 3 | What counts (M-140 = C): shown room's unread chat + unread mentions of the viewer in any room (after read state, within retention, not unsent) + unread bell notifications. | `tab-title.test.ts` › `tabUnreadTotal` cases; `unread-mentions.db.test.ts` (all cases listed under Tests, incl. "a mention in the excluded (shown) room is not counted" so the shown room counts once); `route.test.ts` for `/api/me/unread-summary`; `pnpm test:db` (CI). |
+| 3 | What counts (M-141 = C): shown room's unread chat + unread mentions of the viewer in any room (after read state, within retention, not unsent) + unread bell notifications. | `tab-title.test.ts` › `tabUnreadTotal` cases; `unread-mentions.db.test.ts` (all cases listed under Tests, incl. "a mention in the excluded (shown) room is not counted" so the shown room counts once); `route.test.ts` for `/api/me/unread-summary`; `pnpm test:db` (CI). |
 | 4 | Signed-out pages never show the dot; signing out restores the plain icon. | `AppShell` is mounted only in `src/app/(app)/layout.tsx:7-9` inside `AuthGate`; `useFaviconBadge` cleanup calls `applyFaviconBadge(head, false)` (test "off restores the original href" + code review of the effect cleanup). Local run: sign out with unread > 0 → plain icon on the sign-in page. |
 | 5 | Works in Chromium and Firefox; where the favicon cannot be swapped the title prefix still works and nothing errors. | `favicon-badge.test.ts` › "no icon link: does nothing", "a throwing head is swallowed"; local run in Chromium and Firefox (`pnpm dev`). |
 | 6 | Unit tests cover count → badge state (0, 1, 99+, failed fetch keeps the last state). | `tab-title.test.ts` (0, 1, 99+) and `unread-summary-poll.test.ts` › "failed or thrown load keeps the last summary"; existing `unread-title-poll.test.ts` keeps covering the room count. `pnpm test`. |
@@ -53,15 +53,15 @@ Sources this ticket implements or amends:
 | `src/ui/notifications/notifications-api.test.ts` | Tests for `unreadSummary` | R5 | No |
 | `src/lib/chat/unread-summary-poll.ts` (new) | Pure poll (timers + load injected), modelled on `src/lib/chat/unread-title-poll.ts:21-83`, reuses `TITLE_POLL_MS` | 60 s refresh incl. hidden, room exclusion, keep-last-on-failure | No |
 | `src/lib/chat/unread-summary-poll.test.ts` (new) | Poll tests (fake timers as in `unread-title-poll.test.ts:8-39`) | R5, criterion 6 | No |
-| `src/lib/tab-title.ts` | Add `tabUnreadTotal`, `bellForTab`, `faviconBadgeOn`; update the file doc comment (D130) | Pure count → badge logic (criteria 2, 3, 6) | No |
+| `src/lib/tab-title.ts` | Add `tabUnreadTotal`, `bellForTab`, `faviconBadgeOn`; update the file doc comment (D131) | Pure count → badge logic (criteria 2, 3, 6) | No |
 | `src/lib/tab-title.test.ts` | Tests for the new helpers | R5 | No |
 | `src/ui/shell/favicon-badge.ts` (new) | `BADGE_ICON_HREF = "/icon-badge.svg"`, `applyFaviconBadge(head, on)` over a minimal injected `HeadLike` interface (no globals) | DOM swap/restore testable without jsdom (no new dependency) | No |
 | `src/ui/shell/favicon-badge.test.ts` (new) | Fake-head tests + svg drift test (reads `src/app/icon.svg` and `public/icon-badge.svg` with `node:fs`) | R5, criteria 1, 4, 5 | No |
 | `src/ui/shell/useFaviconBadge.ts` (new) | `useFaviconBadge(on: boolean)`: apply, head MutationObserver (childList + subtree only), cleanup restores | Hook used by `useTabTitle` | No |
 | `src/ui/shell/useTabTitle.ts` | Add bell (`useNotifications()?.unread`), summary poll, `total`, drive title and favicon from `total`; update doc comment | Criteria 2, 3 | No |
 | `public/icon-badge.svg` (new) | Copy of `src/app/icon.svg` + red dot top-right (e.g. `<circle cx="400" cy="100" r="100" fill="#E5252A" stroke="#fff" stroke-width="24"/>`) | Badge image, same origin (CSP `img-src 'self'` already allows it) | No |
-| `docs/spec-v1.md` | Rewrite the PRE-08 "Browser tab title" bullet (:1235-1241) per M-140 / D130; adjust ":1233 ... D74 unchanged" to point at D130 for the tab exception | Spec conflict resolution (M-140) | No |
-| `work/decisions.md` | Append D130 (amends D104, notes D74) | Append-only decisions log | No |
+| `docs/spec-v1.md` | Rewrite the PRE-08 "Browser tab title" bullet (:1235-1241) per M-141 / D131; adjust ":1233 ... D74 unchanged" to point at D131 for the tab exception | Spec conflict resolution (M-141) | No |
+| `work/decisions.md` | Append D131 (amends D104, notes D74) | Append-only decisions log | No |
 
 Not modified (deliberately): `src/ui/AppShell.tsx` (`useTabTitle` already runs inside `NotificationsProvider` and
 `ShownRoomProvider`, :63-66; no change needed), `src/lib/chat/unread-title-poll.ts`, `src/ui/notifications/NotificationsProvider.tsx`,
@@ -119,15 +119,15 @@ A `chat_message_mention (org_id, member_id, message_id)` index is a follow-up on
 | › `public/icon-badge.svg` contains the `d` path of `src/app/icon.svg` and a `#E5252A` circle | drift guard |
 
 ## Approach
-1. **Decisions and spec first.** Append D130 to `work/decisions.md` (date 2026-12-03), e.g.: "Tab unread indicator
-   (SIM-128, M-140 = C): the "(n)" title prefix and a red dot on the favicon show the sum of the shown room's unread
+1. **Decisions and spec first.** Append D131 to `work/decisions.md` (date 2026-12-03), e.g.: "Tab unread indicator
+   (SIM-129, M-141 = C): the "(n)" title prefix and a red dot on the favicon show the sum of the shown room's unread
    chat (D104), unread chat messages that mention the viewer in any other visible room of the org (same read state,
    7-day window, not own, not unsent) and unread bell notifications (NTF-01). Dot only, no number. Supersedes D104's
    "single shown room only" and "no favicon"; D74 unchanged except that the browser tab title and favicon are the
    only indicators outside the shown room. | Ming 2026-12-03: "chọn C"". Rewrite the spec bullet at
    `docs/spec-v1.md:1235-1241` to match (keep the 60 s / live refresh text, add the favicon dot, the three sources,
    "the shown room's mentions are counted once, inside its unread count", and the bell's own refresh while the tab
-   is visible), and change ":1233 ... D74 unchanged" to "D74 unchanged except the tab title and favicon, D104, D130".
+   is visible), and change ":1233 ... D74 unchanged" to "D74 unchanged except the tab title and favicon, D104, D131".
 2. **Server.** `countMyUnreadMentions` in `src/server/chat/unread-mentions.ts`: resolve the member with `myMemberId`
    (`src/server/notifications/read.ts:24`), return 0 for null; one `orgQuery` (`$1` = org) of the shape
    `select count(*)::int from chat_message m join rooms r on r.org_id = m.org_id and r.id = m.room_id left join chat_read cr on cr.org_id = m.org_id and cr.member_id = $2 and cr.room_id = m.room_id where m.org_id = $1 and m.author_id <> $2 and m.deleted_at is null and ${windowWhere("$3")} and m.id > coalesce(cr.last_read_id, 0) and ($4::uuid is null or m.room_id <> $4::uuid) and ${visibleRoomSql("r", tier)} and exists (select 1 from chat_message_mention x where x.org_id = m.org_id and x.message_id = m.id and x.member_id = $2)`.
@@ -187,7 +187,7 @@ index, no bell changes). UI copy: none added (D36), so no `src/ui/copy` change.
 - frontend rec. 5 (poll even with no shown room): **adopted** in the new summary poll, leaving `unread-title-poll.ts` as is.
 - frontend rec. 7 (mutate existing link, restore on cleanup, MutationObserver, try/catch): **adopted**; we never create
   a link when none exists.
-- frontend rec. 8 / api risk (D104, PRE-08, D74 amendment in this PR): **adopted** (D130).
+- frontend rec. 8 / api risk (D104, PRE-08, D74 amendment in this PR): **adopted** (D131).
 - frontend open question 3 (disabled rooms): **adopted as "not counted for Users"** via `visibleRoomSql`; there is no
   archive state besides `disabled_at` (`visibility.ts:11-13`).
 - frontend open question 4 (mention read by the same `last_read_id`): **adopted** (ticket criterion 3 wording).
@@ -206,7 +206,7 @@ index, no bell changes). UI copy: none added (D36), so no `src/ui/copy` change.
   alone; the title prefix still works.
 - A6: The route makes two member lookups (one per count); both are indexed single-row reads. Acceptable.
 - A7: Hotspots: `docs/spec-v1.md` and `work/decisions.md` are edited by most tickets; SIM-126.1 (DONE) cites them but
-  edits other sections, so expect at most a trivial rebase (D130 number must be re-checked against the last D row at
+  edits other sections, so expect at most a trivial rebase (D131 number must be re-checked against the last D row at
   implement time). `src/ui/shell/useTabTitle.ts` and `src/lib/tab-title.ts` belong to SIM-103 (merged).
 - A8: `src/lib/tab-title.test.ts` exists; extend it.
 - A9: Size is M (Ming); estimate ~350 lines of source plus ~450 of tests. Kept as one ticket because every part is
@@ -216,5 +216,5 @@ index, no bell changes). UI copy: none added (D36), so no `src/ui/copy` change.
 None.
 
 ## Split proposal
-None. (Fallback if review finds it too large: slice 1 = server endpoint + validator + docs/D130; slice 2 = client poll,
+None. (Fallback if review finds it too large: slice 1 = server endpoint + validator + docs/D131; slice 2 = client poll,
 helpers, favicon.)

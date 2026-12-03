@@ -19,7 +19,7 @@ import { useShownRoom } from "./ShownRoomProvider";
 import { useFaviconBadge } from "./useFaviconBadge";
 
 /**
- * Prefixes `document.title` and puts a red dot on the favicon while the total is above 0 (PRE-08, D104, D130).
+ * Prefixes `document.title` and puts a red dot on the favicon while the total is above 0 (PRE-08, D104, D131).
  * Total = the shown room's unread chat (the visible check-in view publishes the live count; elsewhere and while the tab
  * is hidden it is fetched every 60 s) + unread mentions in other rooms and, while hidden, unread bell notifications
  * (both from the summary, every 60 s) + the bell's own count while visible. A failed fetch keeps the last count.

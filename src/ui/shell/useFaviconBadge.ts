@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { applyFaviconBadge } from "./favicon-badge";
 
-/** Shows the red dot favicon while `on`; restores the plain icon when it turns off or the shell unmounts (D130). */
+/** Shows the red dot favicon while `on`; restores the plain icon when it turns off or the shell unmounts (D131). */
 export function useFaviconBadge(on: boolean): void {
   useEffect(() => {
     if (!on) return;

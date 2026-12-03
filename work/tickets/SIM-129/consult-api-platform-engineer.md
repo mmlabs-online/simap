@@ -1,4 +1,4 @@
-# SIM-128 consult — api-platform-engineer
+# SIM-129 consult — api-platform-engineer
 
 **Findings**
 - Shown-room count (SIM-103): `useTabTitle` gets it from `useShownRoom().unread` (src/ui/shell/useTabTitle.ts:18). It is live while the check-in view is mounted and visible, and otherwise comes from a 60 s poll of `chatApi.list(id,{limit:1}).unread` (useTabTitle.ts:34-40). `unreadState` (src/server/chat/chat.ts:278-302) counts messages with `id > chat_read.last_read_id`, from other authors, not deleted, inside the 7-day `windowWhere` (src/server/chat/sql.ts:20).
@@ -9,7 +9,7 @@
 
 **Recommendations**
 1. New endpoint, not an extension of the bell route (that would break the pinned `{unread}` shape and mix domains): `GET /api/me/unread-summary?excludeRoom=<uuid>` (name open), returning `{ mentions, notifications }` with `Cache-Control: no-store`. One call serves the tab hook (one member lookup). The bell keeps its own fetch and SSE refresh. Hoisting the bell count into a shared context is a possible follow-up.
-2. Avoid double counting: a mention in the shown room is already in the SIM-103 `unread`. The mention count must skip the shown room via `excludeRoom`; the client computes `unread + mentions + notifications`. This equals M-140 = C. Pass the shown `roomId` from ShownRoomProvider, and refetch when it changes. A bad uuid returns 422 using the validator pattern in src/lib/validate/.
+2. Avoid double counting: a mention in the shown room is already in the SIM-103 `unread`. The mention count must skip the shown room via `excludeRoom`; the client computes `unread + mentions + notifications`. This equals M-141 = C. Pass the shown `roomId` from ShownRoomProvider, and refetch when it changes. A bad uuid returns 422 using the validator pattern in src/lib/validate/.
 3. Server:
    - New function under src/server/chat/ (`import "server-only"`), with a route under src/app/api/me/**.
    - Wrap it in `withAuth({tier:"user"})`. 401/403 then come only from the wrapper, before any side effect, and the endpoint is read-only (R7).
@@ -27,7 +27,7 @@
 **Risks**
 - Double counting if `excludeRoom` is skipped. Add a test: a mention in the shown room counts once.
 - Mention rules must match `unreadState` (read state, 7 days, not unsent, not own). Mentions in rooms the viewer cannot see must not count.
-- PRE-08 and D104 need the M-140 amendment in docs/spec-v1.md and work/decisions.md; D74 also needs a note.
+- PRE-08 and D104 need the M-141 amendment in docs/spec-v1.md and work/decisions.md; D74 also needs a note.
 - Run `pnpm check:layers` (R1) for the new route and server function.
 - The bell and the tab hook may briefly disagree on the bell count (cosmetic).
 

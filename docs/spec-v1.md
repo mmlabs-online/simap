@@ -1231,8 +1231,8 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   key to the message (messages expire). It is advanced when the Chat tab is visible and new messages arrive,
   throttled to at most one call every few seconds; it never moves backwards.
 - [ ] Unread count for a room = messages after the member's last read id, within the 7 days, not their own. It is shown only for the room currently shown (no per-room list, no nav or My Portal badge, D74
-  unchanged except the browser tab title and favicon, D104, D130).
-- [ ] Browser tab title and favicon (D104, D130; amend the line above and D74 for the tab only): on every page of the
+  unchanged except the browser tab title and favicon, D104, D131).
+- [ ] Browser tab title and favicon (D104, D131; amend the line above and D74 for the tab only): on every page of the
   signed-in app, while the tab total is above 0 the document title starts with it, e.g. "(1) simap" ("(99+)" above
   99), and the favicon shows a red dot (no number); at 0 the prefix and the dot disappear. The total is the sum of
   (a) the unread count of the room last shown on the check-in view in this browser tab, or, before the view was
