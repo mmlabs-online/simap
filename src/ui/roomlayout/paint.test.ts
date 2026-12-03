@@ -8,6 +8,7 @@ import type { Atlas } from "./loadAtlas";
 import {
   paintRoom,
   paintWalkers,
+  PULSE_FILL,
   smoothFor,
   TINT_ALPHA,
   TINT_CACHE_CAP,
@@ -521,6 +522,80 @@ describe("paintWalkers", () => {
     expect(paintWalkers(fakeCanvas([]), atlas(), { x: 0, y: 0, w: 1e6, h: 1e6 }, 4, [])).toBe(
       false,
     );
+  });
+});
+
+describe("paintWalkers ambient ops (GAME-009)", () => {
+  const bounds = { x: -8, y: -16, w: 100, h: 80 };
+
+  it("fills a pulse op at its whole-pixel screenRect with PULSE_FILL, frames unchanged", () => {
+    const log: Call[] = [];
+    const rect = { x: 5, y: 6, w: 7, h: 8 };
+    const steam = {
+      type: "frame" as const,
+      layer: "overlay" as const,
+      key: "fx.steam.0",
+      tint: null,
+      x: 10,
+      y: 12,
+      w: manifest.frames["fx.steam.0"].w,
+      h: manifest.frames["fx.steam.0"].h,
+    };
+    expect(
+      paintWalkers(
+        fakeCanvas(log),
+        atlas(),
+        bounds,
+        2,
+        [{ ops: [{ type: "pulse", ...rect }, steam], alpha: 1 }],
+        () => fakeCanvas([]),
+      ),
+    ).toBe(true);
+    const d = dest(rect, bounds, 2);
+    const at = log.findIndex((c) => c[0] === "fillRect" && c[1] === d[0] && c[2] === d[1]);
+    expect(at).toBeGreaterThan(0);
+    expect(log[at]).toEqual(["fillRect", ...d]);
+    expect(log[at - 1]).toEqual(["set fillStyle", PULSE_FILL]);
+    const draws = log.filter((c) => c[0] === "drawImage");
+    expect(draws).toHaveLength(1);
+    expect([draws[0][6], draws[0][7]]).toEqual(dest(steam, bounds, 2).slice(0, 2));
+  });
+
+  it("draws painters in order: an idle mask erases before ambient ops are drawn", () => {
+    const log: Call[] = [];
+    const mask: DrawOp[] = [{ type: "placeholder", layer: "furniture", x: 4, y: 4, w: 10, h: 6 }];
+    paintWalkers(
+      fakeCanvas(log),
+      atlas(),
+      bounds,
+      2,
+      [
+        { ops: [], alpha: 1, mask },
+        { ops: [{ type: "pulse", x: 5, y: 6, w: 7, h: 8 }], alpha: 1 },
+      ],
+      () => fakeCanvas([]),
+    );
+    const erase = log.findIndex(
+      (c) => c[0] === "set globalCompositeOperation" && c[1] === "destination-out",
+    );
+    const pulse = log.findIndex((c) => c[0] === "set fillStyle" && c[1] === PULSE_FILL);
+    expect(erase).toBeGreaterThan(0);
+    expect(pulse).toBeGreaterThan(erase);
+  });
+
+  it("paintRoom ignores `list.ambient`", () => {
+    const plain = buildDrawList(layout, {}, manifest);
+    const withAmbient = {
+      ...plain,
+      ambient: [
+        { kind: "pulse" as const, id: "a", seed: 1, ms: 500, n: 2, x: 5, y: 6, w: 7, h: 8 },
+      ],
+    };
+    const a: Call[] = [];
+    const b: Call[] = [];
+    expect(paintRoom(fakeCanvas(a), atlas(), plain, 2)).toBe(true);
+    expect(paintRoom(fakeCanvas(b), atlas(), withAmbient, 2)).toBe(true);
+    expect(b).toEqual(a);
   });
 });
 

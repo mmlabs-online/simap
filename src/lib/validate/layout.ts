@@ -4,7 +4,7 @@ import type { FloorZone, LayoutSaveValue, Placement, Rotation } from "@/lib/spri
 import { STANDARD_SEAT_SHAPE, anchorKey, type SeatShape } from "@/lib/seat-sets/shape";
 import { ROTATION_TO_DIR, resolveFrameKey } from "@/lib/sprites/frame-key";
 import { seatParts } from "@/lib/sprites/seat-parts";
-import { REGISTRY } from "@/lib/sprites/registry";
+import { PLACEABLE_ENTRIES, REGISTRY } from "@/lib/sprites/registry";
 import { rotationAllowed } from "@/lib/sprites/rotations";
 import { isCanonicalUuid } from "./uuid";
 
@@ -76,10 +76,10 @@ type SpriteInfo = { group: string; directional: boolean };
 /** Base keys only: a directional sprite is stored without its `.n/.e/.s/.w` suffix (A3). */
 const SPRITES: ReadonlyMap<string, SpriteInfo> = (() => {
   const map = new Map<string, SpriteInfo>();
-  for (const [key, entry] of Object.entries(REGISTRY)) {
+  for (const [key, entry] of PLACEABLE_ENTRIES) {
     if (entry.dir === null) map.set(key, { group: entry.group, directional: false });
   }
-  for (const [key, entry] of Object.entries(REGISTRY)) {
+  for (const [key, entry] of PLACEABLE_ENTRIES) {
     if (entry.dir !== null) map.set(key.slice(0, -2), { group: entry.group, directional: true });
   }
   return map;

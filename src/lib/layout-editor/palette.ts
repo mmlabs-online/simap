@@ -1,5 +1,5 @@
 import type { MapItemDto } from "@/lib/map-items/types";
-import { REGISTRY } from "@/lib/sprites/registry";
+import { PLACEABLE_ENTRIES } from "@/lib/sprites/registry";
 import { FIXTURE_GROUPS, SEAT_SPRITES, spriteInfo } from "@/lib/validate/layout";
 
 export type PaletteEntry = {
@@ -21,7 +21,7 @@ export function paletteEntries(): PaletteEntry[] {
     if (info) seats.push({ sprite, name: sprite, kind: "seat", ...info });
   }
   const bases = new Set<string>();
-  for (const [key, entry] of Object.entries(REGISTRY)) {
+  for (const [key, entry] of PLACEABLE_ENTRIES) {
     bases.add(entry.dir !== null ? key.slice(0, -2) : key);
   }
   const fixtures: PaletteEntry[] = [];

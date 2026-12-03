@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { bundledKeys } from "./bundled";
 
@@ -24,7 +24,11 @@ describe("bundledKeys", () => {
     const json = JSON.parse(readFileSync("public/sprites/office.json", "utf8"));
     const map = JSON.parse(readFileSync("assets/art/sprite-map.json", "utf8"));
     const set = bundledKeys(json)!;
-    expect([...set].sort()).toEqual(Object.keys(map.sprites).sort());
-    expect(set.size).toBe(Object.keys(map.sprites).length);
+    const exported = readdirSync("assets/art/export")
+      .filter((n) => n.endsWith(".png"))
+      .map((n) => n.slice(0, -4));
+    const want = [...Object.keys(map.sprites), ...exported].sort();
+    expect([...set].sort()).toEqual(want);
+    expect(set.size).toBe(want.length);
   });
 });

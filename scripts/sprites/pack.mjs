@@ -10,7 +10,7 @@ import { blit, create, crop, scaleNearest } from "./raster.mjs";
 import { recolourImg, tableFor } from "./recolour.mjs";
 
 /** @typedef {import("./raster.mjs").Img} Img */
-/** @typedef {{ group: string, dir: string | null, layer: string, tiles: [number, number] | null, blocks: boolean, shadow: boolean, optional?: boolean }} Entry */
+/** @typedef {{ group: string, dir: string | null, layer: string, tiles: [number, number] | null, blocks: boolean, shadow: boolean, optional?: boolean, variantOf?: string, states?: { on: string }, anim?: { mode: string, frames: string[], ms: number, offset?: [number, number] } }} Entry */
 /** @typedef {{ key: string, source: "export" | "map" | "placeholder", img: Img, anchor: [number, number], head?: [number, number] }} Resolved */
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -175,6 +175,7 @@ export function resolveSources({ root, registry, useMap, keep }) {
       });
       continue;
     }
+    if (registry[key].variantOf) continue; // a variant without art is left out, never a placeholder (GAME-009)
     items.push({ key, source: "placeholder", ...drawPlaceholder(key, registry[key]) });
   }
   const lost = [...missing].filter((f) => !kept.some((k) => keptFrom(map, k) === f));
@@ -210,12 +211,22 @@ export function shelfPack(frames, width = ATLAS_WIDTH) {
   return { pos, w: width, h: y + rowH };
 }
 
+/** `states` / `anim` of a base entry, only when every frame it names has map/export art (else the key draws as today). @param {string} key @param {Entry} e @param {Set<string>} real */
+function ambientOf(key, e, real) {
+  /** @type {Record<string, unknown>} */
+  const out = {};
+  if (e.states && real.has(e.states.on)) out.states = e.states;
+  if (e.anim && e.anim.frames.every((k) => k === key || real.has(k))) out.anim = e.anim;
+  return out;
+}
+
 /** @param {Resolved[]} items @param {Record<string, Entry>} registry @param {ReturnType<typeof shelfPack>} layout @param {string} version */
 export function buildManifest(items, registry, layout, version) {
   /** @type {Record<string, unknown>} */
   const frames = {};
   /** @type {Record<string, string>} */
   const sources = {};
+  const real = new Set(items.filter((i) => i.source !== "placeholder").map((i) => i.key));
   for (const it of [...items].sort((a, b) => (a.key < b.key ? -1 : 1))) {
     const { x, y } = layout.pos[it.key];
     const e = registry[it.key];
@@ -228,6 +239,7 @@ export function buildManifest(items, registry, layout, version) {
       ...(it.head ? { head: it.head } : {}),
       tiles: e.tiles ?? [1, 1],
       blocks: e.blocks,
+      ...ambientOf(it.key, e, real),
     };
     sources[it.key] = it.source;
   }
@@ -239,8 +251,46 @@ export function buildManifest(items, registry, layout, version) {
   };
 }
 
+/** GAME-009 states/anim rules, mirroring checkAmbient in the TS validator. @param {string} key @param {any} fr @param {Record<string, any>} frames @param {Record<string, Entry>} registry @param {string[]} errors */
+function ambientErrors(key, fr, frames, registry, errors) {
+  const isInt = Number.isInteger;
+  const variant = (/** @type {any} */ k) =>
+    typeof k === "string" && Object.hasOwn(frames, k) && registry[k]?.variantOf === key;
+  if (("states" in fr || "anim" in fr) && (registry[key].variantOf || key.startsWith("avatar."))) {
+    errors.push(`frame ${key}: states/anim not allowed on a variant or avatar key`);
+  }
+  if ("states" in fr) {
+    const ok = fr.states && typeof fr.states === "object" && Object.keys(fr.states).join() === "on";
+    if (!ok || !variant(fr.states.on))
+      errors.push(`frame ${key}: states.on must be a variant frame of this key`);
+  }
+  if ("anim" in fr) {
+    const a = fr.anim;
+    if (!a || typeof a !== "object")
+      return void errors.push(`frame ${key}: anim must be an object`);
+    for (const k of Object.keys(a))
+      if (!["mode", "frames", "ms", "offset"].includes(k))
+        errors.push(`frame ${key}: unknown anim field ${k}`);
+    if (a.mode !== "over" && a.mode !== "replace") errors.push(`frame ${key}: anim.mode`);
+    if (!Array.isArray(a.frames) || a.frames.length < 2 || a.frames.length > 8)
+      errors.push(`frame ${key}: anim.frames must be 2 to 8 keys`);
+    else
+      a.frames.forEach((/** @type {any} */ k, /** @type {number} */ i) => {
+        if (!variant(k) && !(a.mode === "replace" && i === 0 && k === key))
+          errors.push(`frame ${key}: anim frame ${i} must be a variant of this key`);
+      });
+    if (!isInt(a.ms) || a.ms < 125 || a.ms > 10000 || a.ms % 125 !== 0)
+      errors.push(`frame ${key}: anim.ms must be a multiple of 125 from 125 to 10000`);
+    if ("offset" in a) {
+      const o = a.offset;
+      if (!Array.isArray(o) || o.length !== 2 || !o.every((n) => isInt(n) && Math.abs(n) <= 64))
+        errors.push(`frame ${key}: anim.offset must be an integer pair within -64..64`);
+    }
+  }
+}
+
 /** Same bounds and key rules as the TS validator (src/lib/validate/sprite-manifest.ts), without importing TS. @param {any} manifest @param {Record<string, Entry>} registry @param {{w:number,h:number}} atlas */
-function selfCheck(manifest, registry, atlas) {
+export function selfCheck(manifest, registry, atlas) {
   const errors = [];
   for (const [key, entry] of Object.entries(registry))
     if (!entry.optional && !manifest.frames[key]) errors.push(`missing frame ${key}`);
@@ -255,6 +305,7 @@ function selfCheck(manifest, registry, atlas) {
       else if (!key.startsWith("avatar.body."))
         errors.push(`frame ${key} head only on avatar.body.*`);
     }
+    if (registry[key]) ambientErrors(key, fr, manifest.frames, registry, errors);
   }
   return errors;
 }

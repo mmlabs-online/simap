@@ -27,3 +27,13 @@ export const LAYERS: readonly Layer[] = [
 export function isFrameKey(key: string): boolean {
   return Object.hasOwn(REGISTRY, key);
 }
+
+/** A key a layout, palette or library may use: a registry key that is not a variant of another key. */
+export function isPlaceableKey(key: string): boolean {
+  return isFrameKey(key) && REGISTRY[key].variantOf === undefined;
+}
+
+/** `[key, entry]` of every placeable registry key. */
+export const PLACEABLE_ENTRIES: readonly (readonly [string, RegistryEntry])[] = Object.entries(
+  REGISTRY,
+).filter(([, e]) => e.variantOf === undefined);

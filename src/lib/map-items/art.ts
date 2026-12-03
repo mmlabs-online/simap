@@ -1,4 +1,4 @@
-import { REGISTRY, isFrameKey } from "@/lib/sprites/registry";
+import { REGISTRY, isPlaceableKey } from "@/lib/sprites/registry";
 import { allowedDirs } from "@/lib/sprites/rotations";
 import type { Direction } from "@/lib/sprites/types";
 import { LIBRARY_ITEMS, type LibraryItem } from "./library";
@@ -23,7 +23,7 @@ export const artDirAllowed = (
 
 /** Group and layer rule: a catalog group frame; floor frames only for floor items and only floor frames for floors. */
 export function spriteAllowedFor(item: Pick<LibraryItem, "kind">, frameKey: string): boolean {
-  if (!isFrameKey(frameKey)) return false;
+  if (!isPlaceableKey(frameKey)) return false;
   const e = REGISTRY[frameKey]!;
   return ALLOWED_GROUPS.has(e.group) && (e.layer === "floor") === (item.kind === "floor");
 }

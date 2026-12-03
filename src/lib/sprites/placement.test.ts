@@ -911,3 +911,172 @@ describe("seated draw order and rest poses (VIS-02)", () => {
     expect("idle" in l).toBe(false);
   });
 });
+
+describe("ambient items (GAME-009)", () => {
+  const blank = { sprite: null, hasImage: false, imageVersion: 0 };
+  const rowOf = (key: string, s: Partial<LayoutItem["art"]["s"]> = {}): LayoutItem => {
+    const lib = libraryItem(key)!;
+    return {
+      builtinKey: key,
+      name: lib.name,
+      group: lib.group,
+      w: lib.w,
+      h: lib.h,
+      kind: lib.kind,
+      directional: lib.directional,
+      fixedSize: lib.fixedSize,
+      art: { n: blank, e: blank, s: { ...blank, ...s }, w: blank },
+    };
+  };
+  const mugRoom = room({ fixtures: [place("mug", "prop.mug", 2, 2)] });
+  const mugOp = (ops: DrawOp[]) => ops.find((o) => o.type === "frame" && o.key === "prop.mug")!;
+  const desk = { ...place("s1", "desk.single", 2, 2), code: "A1" };
+  const occupied = { s1: view({ state: "occupied", avatarSeed: "u" }) };
+  const seatList = (
+    m: SpriteManifest,
+    presence: Record<string, "present" | "away"> | undefined,
+    ambient: boolean | undefined,
+    types = ["Monitor"],
+  ) =>
+    buildDrawList(
+      room({ seats: [desk] }),
+      occupied,
+      m,
+      { s1: types.map((type) => ({ type })) },
+      undefined,
+      { presence, ambient },
+    );
+  const withAnimStates = () => {
+    const m = clone();
+    const key = (
+      seatList(m, { s1: "present" }, false).ops.find(
+        (o) => o.type === "frame" && o.key.startsWith("device.monitor."),
+      ) as { key: string }
+    ).key;
+    m.frames[`${key}.on`] = { ...m.frames[key], w: m.frames[key].w + 1 };
+    m.frames[key].states = { on: `${key}.on` };
+    return { m, key };
+  };
+
+  it("AC1: without `ambient` the list is deep-equal with and without anim in the manifest (states.on is static, tested below)", () => {
+    const plain = clone();
+    for (const f of Object.values(plain.frames)) {
+      delete f.anim;
+      delete f.states;
+    }
+    // `states.on` is a static state (it stays under reduced motion), so only anim is added here.
+    const m = clone();
+    m.frames["device.monitor.s"].anim = {
+      mode: "over",
+      frames: ["fx.steam.0", "fx.steam.1"],
+      ms: 250,
+    };
+    for (const presence of [{ s1: "present" as const }, { s1: "away" as const }, undefined]) {
+      expect(seatList(m, presence, undefined)).toEqual(seatList(plain, presence, undefined));
+      expect(seatList(m, presence, false)).toEqual(seatList(plain, presence, undefined));
+    }
+    expect(buildDrawList(mugRoom, {}, manifest)).toEqual(buildDrawList(mugRoom, {}, plain));
+  });
+
+  it("no `ambient` option (editor, thumbnails, sign-in scene): no ambient items even with presence and anim in the manifest", () => {
+    expect("ambient" in seatList(manifest, { s1: "present" }, undefined)).toBe(false);
+    expect("ambient" in buildDrawList(mugRoom, {}, manifest)).toBe(false);
+  });
+
+  it("ambient:false gives no `ambient` field; the static mug and screen op stay", () => {
+    const list = seatList(manifest, { s1: "present" }, false);
+    expect("ambient" in list).toBe(false);
+    expect(list.ops.filter((o) => o.type === "screen")).toHaveLength(1);
+    expect(
+      mugOp(buildDrawList(mugRoom, {}, manifest, {}, undefined, { ambient: false }).ops),
+    ).toBeDefined();
+  });
+
+  it("ambient:true: a mug fixture gives one over item at its op top-left + offset, seed fnv1a(id); the static mug op stays", () => {
+    const list = buildDrawList(mugRoom, {}, manifest, {}, undefined, { ambient: true });
+    const op = mugOp(list.ops);
+    const anim = manifest.frames["prop.mug"].anim!;
+    expect(anim.mode).toBe("over");
+    expect(list.ambient).toEqual([
+      {
+        kind: "frames",
+        id: "mug",
+        seed: fnv1a("mug"),
+        ms: anim.ms,
+        n: 3,
+        keys: ["fx.steam.0", "fx.steam.1", "fx.steam.2"],
+        x: op.x + anim.offset![0],
+        y: op.y + anim.offset![1],
+      },
+    ]);
+    expect(list.ops).toEqual(buildDrawList(mugRoom, {}, manifest).ops);
+  });
+
+  it("ambient:true: a catalog row with custom image art, or a row remapped to a key without anim, gives no item; a row remapped to `prop.mug` animates", () => {
+    const at = (items: LayoutItem[], sprite = "prop.mug", image?: () => { w: number; h: number }) =>
+      buildDrawList(room({ fixtures: [place("f", sprite, 2, 2)] }), {}, manifest, {}, undefined, {
+        ambient: true,
+        items,
+        image,
+      }).ambient!;
+    expect(
+      at([rowOf("prop.mug", { hasImage: true, imageVersion: 1 })], "prop.mug", () => ({
+        w: 32,
+        h: 32,
+      })),
+    ).toEqual([]);
+    expect(at([rowOf("prop.mug", { sprite: "prop.papers" })])).toEqual([]);
+    expect(at([rowOf("prop.papers", { sprite: "prop.mug" })], "prop.papers")).toHaveLength(1);
+  });
+
+  it("ambient:true: an anim whose frame is missing from the manifest gives no item", () => {
+    const m = clone();
+    delete m.frames["fx.steam.1"];
+    const list = buildDrawList(mugRoom, {}, m, {}, undefined, { ambient: true });
+    expect(list.ambient).toEqual([]);
+    expect(mugOp(list.ops)).toBeDefined();
+  });
+
+  it("ambient:true: mode `replace` is ignored this ticket (base drawn static, no item)", () => {
+    const m = clone();
+    m.frames["prop.mug"].anim = { mode: "replace", frames: ["prop.mug", "fx.steam.0"], ms: 250 };
+    const list = buildDrawList(mugRoom, {}, m, {}, undefined, { ambient: true });
+    expect(list.ambient).toEqual([]);
+    expect(list.ops).toEqual(buildDrawList(mugRoom, {}, m).ops);
+  });
+
+  it("present seat: screen op per monitor plus one pulse ambient item each; away/undefined presence: neither", () => {
+    const list = seatList(manifest, { s1: "present" }, true, ["Monitor", "Monitor"]);
+    const screens = list.ops.flatMap((o) => (o.type === "screen" ? [o] : []));
+    expect(screens).toHaveLength(2);
+    const pulses = list.ambient!.filter((i) => i.kind === "pulse");
+    expect(pulses).toHaveLength(2);
+    pulses.forEach((p, i) => {
+      expect([p.x, p.y, (p as { w: number }).w, (p as { h: number }).h]).toEqual([
+        screens[i].x,
+        screens[i].y,
+        screens[i].w,
+        screens[i].h,
+      ]);
+      expect([p.ms, p.n, p.seed]).toEqual([500, 2, fnv1a(`s1:screen:${i}`)]);
+    });
+    for (const presence of [{ s1: "away" as const }, undefined]) {
+      const l = seatList(manifest, presence, true);
+      expect(l.ambient!.filter((i) => i.kind === "pulse")).toEqual([]);
+      expect(l.ops.some((o) => o.type === "screen")).toBe(false);
+    }
+  });
+
+  it("states.on (fixture manifest): a present seat draws the on frame instead of the base and emits no screen op or pulse; an away seat draws the base", () => {
+    const { m, key } = withAnimStates();
+    const present = seatList(m, { s1: "present" }, true);
+    const keys = frames(present.ops);
+    expect(keys).toContain(`${key}.on`);
+    expect(keys).not.toContain(key);
+    expect(present.ops.some((o) => o.type === "screen")).toBe(false);
+    expect(present.ambient!.filter((i) => i.kind === "pulse")).toEqual([]);
+    const away = frames(seatList(m, { s1: "away" }, true).ops);
+    expect(away).toContain(key);
+    expect(away).not.toContain(`${key}.on`);
+  });
+});

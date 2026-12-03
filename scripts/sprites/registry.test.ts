@@ -118,11 +118,46 @@ describe("sprite registry", () => {
       want.push(`avatar.${l}.sit.w`);
       for (const d of "nesw") want.push(`avatar.${l}.type.${d}.1`);
     }
+    const variants = FRAME_KEYS.filter((k) => REGISTRY[k].variantOf);
+    want.push(...variants);
     const optional = FRAME_KEYS.filter((k) => REGISTRY[k].optional);
     expect(optional).toEqual(want.sort());
     for (const k of optional) {
       expect(REGISTRY[k].dir, k).toBeNull();
-      expect(REGISTRY[k].layer, k).toBe("avatar");
+      if (!REGISTRY[k].variantOf) expect(REGISTRY[k].layer, k).toBe("avatar");
+    }
+  });
+
+  it("variant keys: variantOf names a non-variant key, optional, dir null, same layer and tiles as the base; base states/anim reference only its own variants", () => {
+    const variants = FRAME_KEYS.filter((k) => REGISTRY[k].variantOf);
+    expect(variants).toEqual([
+      "device.monitor.e.on",
+      "device.monitor.n.on",
+      "device.monitor.s.on",
+      "device.monitor.w.on",
+      "fx.steam.0",
+      "fx.steam.1",
+      "fx.steam.2",
+    ]);
+    for (const k of variants) {
+      const v = REGISTRY[k];
+      const base = REGISTRY[v.variantOf!];
+      expect(base, k).toBeDefined();
+      expect(base.variantOf, k).toBeUndefined();
+      expect([v.optional, v.dir, v.layer, v.tiles], k).toEqual([
+        true,
+        null,
+        base.layer,
+        base.tiles,
+      ]);
+      expect(v.states ?? v.anim, k).toBeUndefined();
+    }
+    for (const [k, e] of Object.entries(REGISTRY)) {
+      const named = [...(e.states ? [e.states.on] : []), ...(e.anim?.frames ?? [])];
+      for (const n of named) {
+        if (e.anim?.mode === "replace" && n === k) continue;
+        expect(REGISTRY[n]?.variantOf, `${k} -> ${n}`).toBe(k);
+      }
     }
   });
 });

@@ -1,15 +1,13 @@
-import { isFrameKey, REGISTRY } from "./registry";
+import { isFrameKey, PLACEABLE_ENTRIES } from "./registry";
 import type { Direction } from "./types";
 
 /** Sprite families a device type may pick (D66): the 1 x 1 `device` frames, directional ones by their base key. */
 export const DEVICE_SPRITE_FAMILIES: readonly string[] = [
   ...new Set(
-    Object.entries(REGISTRY)
-      .filter(
-        ([, e]) =>
-          e.group === "device" && (e.tiles === null || (e.tiles[0] === 1 && e.tiles[1] === 1)),
-      )
-      .map(([key, e]) => (e.dir ? key.slice(0, -(e.dir.length + 1)) : key)),
+    PLACEABLE_ENTRIES.filter(
+      ([, e]) =>
+        e.group === "device" && (e.tiles === null || (e.tiles[0] === 1 && e.tiles[1] === 1)),
+    ).map(([key, e]) => (e.dir ? key.slice(0, -(e.dir.length + 1)) : key)),
   ),
 ].sort();
 

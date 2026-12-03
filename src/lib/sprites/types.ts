@@ -5,6 +5,14 @@ export type Direction = "n" | "e" | "s" | "w";
 
 export type SpriteSource = "export" | "map" | "placeholder";
 
+/** Ambient animation of a base key (GAME-009). "over" draws the frames above the base at `offset`; "replace" swaps the base frame. */
+export type SpriteAnim = {
+  mode: "over" | "replace";
+  frames: string[];
+  ms: number;
+  offset?: [number, number];
+};
+
 /** One frame key in `keys.json`. `tiles` is `[w, d]` of the footprint; null means a sub-tile prop. */
 export type RegistryEntry = {
   group: string;
@@ -15,6 +23,10 @@ export type RegistryEntry = {
   shadow: boolean;
   /** Not required in the manifest (renderer falls back to older keys). */
   optional?: boolean;
+  /** Variant key of another (base) key; never placeable (GAME-009). */
+  variantOf?: string;
+  states?: { on: string };
+  anim?: SpriteAnim;
 };
 
 export type SpriteFrame = {
@@ -28,6 +40,8 @@ export type SpriteFrame = {
   head?: [number, number];
   tiles: [number, number];
   blocks: boolean;
+  states?: { on: string };
+  anim?: SpriteAnim;
 };
 
 export type ManifestMeta = {

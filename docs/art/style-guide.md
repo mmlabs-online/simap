@@ -138,7 +138,7 @@ Source column: **draw** = in-house; **adapt** = start from a free pack that pass
 | Desks | `desk.single`, `desk.pair` (back to back with screen) | 2×1, 2×2 | n/e/s/w | adapt |
 | Chairs | `chair.office` | 1×1 | n/e/s/w | adapt |
 | Devices (D37) | `device.monitor`, `device.monitor.dual`, `device.pc`, `device.laptop`, `device.phone`, `device.other` | sub-tile props | 1 (+ facing) | adapt / draw phone |
-| Desk props | `prop.keyboard`, `prop.mouse`, `prop.mug`, `prop.papers` | sub-tile | 1 | draw |
+| Desk props | `prop.keyboard`, `prop.mouse`, `prop.mug` (+ `fx.steam.0..2`, GAME-009), `prop.papers` | sub-tile | 1 | draw |
 | Storage | `cabinet.filing`, `shelf.books`, `rack.server` | 1×1–2×1 | 1 | adapt / draw rack |
 | Meeting / lounge | `table.meeting`, `table.coffee`, `sofa`, `whiteboard`, `lamp.floor` | various | 1–2 | adapt / draw whiteboard |
 | Plants | `plant.small`, `plant.large` | 1×1 | 1 | adapt |
@@ -285,6 +285,26 @@ mapping from `HAIR_ROW_MAP` (by source row; `HAIR_MAP` is never edited). Side an
 `HAIR_GRIDS` (paint fixes) is not needed today. Hair frames are clipped to the head box; rows 0 and 6 lose at most 4
 stray pixels. Styles 4 and up are art only: the picker and `avatarFor` still offer 1 to 3 until the v2 look
 (`pixel_look_v2`, D137). Review: `pnpm sprites:contact` writes `.cache/sprites/contact.png` (one sample look per style).
+
+### Ambient frames (GAME-009)
+
+Ambient animation is declared in `src/lib/sprites/keys.json` and copied to `office.json` by the pack.
+- **Variant keys**: `variantOf: "<base key>"`, `optional`, `dir: null`, same `layer` and `tiles` as the base. A variant is
+  never placeable (palette, library, device families, layouts and map-item art skip it) and is named `<base>.on` (the on
+  state) or `fx.<name>.<i>` (an "over" frame).
+- **`states: { on: "<variant key>" }`** on a base key: a lit monitor (checked-in member) draws that frame instead of the
+  base and gets no screen rect or pulse.
+- **`anim: { mode, frames, ms, offset? }`** on a base key: `mode` `"over"` draws the frames above the base at the base
+  op's top-left plus `offset` (the frame's own anchor is ignored); `"replace"` swaps the base frame (validated now, drawn
+  from GAME-009.1). 2 to 8 frames, each a variant of the base (frame 0 of `replace` may be the base); `ms` per frame is a
+  multiple of 125 from 125 to 10000 (frames tick on a global 125 ms grid, so at most 8 fps); `offset` is an integer pair
+  within -64..64.
+- **Pack**: a variant key with no `export`/`map` art is skipped (no placeholder). `states`/`anim` are copied only when
+  every frame they name has export/map art, otherwise the key draws as today. `selfCheck` mirrors the validator rules.
+- **Steam**: `assets/art/derive/fx-steam-{0,1,2}.json` (a CC0 2dPig cell, fully cleared, then a painted 8x10 wisp in
+  `#eef1f5` / `#dfe3ea`; no source pixels remain) export `fx.steam.0..2`; run
+  `pnpm sprites:derive assets/art/derive/fx-steam-*.json` (only those files), then `pnpm sprites:pack --keep-atlas`.
+  `prop.mug` uses `offset [6, -8]`.
 
 ### Recolour (GAME-004)
 

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FRAME_KEYS, REGISTRY } from "../../src/lib/sprites/registry";
 import { validateSpriteManifest } from "../../src/lib/validate/sprite-manifest";
-import { exportAnchor, mapAnchor, pack, shelfPack } from "./pack.mjs";
+import { exportAnchor, mapAnchor, pack, selfCheck, shelfPack } from "./pack.mjs";
 import { HAIR_STYLE_IDS } from "./metrocity.mjs";
 import { decodePng, encodePng, readPngSize } from "./png.mjs";
 import { crop, create, fillRect } from "./raster.mjs";
@@ -176,7 +176,9 @@ describe("sprite packer", () => {
     const manifest = readManifest(out);
     const v = validateSpriteManifest(manifest, readPngSize(png));
     expect(v.ok ? [] : v.errors).toEqual([]);
-    expect(Object.keys(manifest.frames).sort()).toEqual([...FRAME_KEYS]);
+    expect(Object.keys(manifest.frames).sort()).toEqual(
+      FRAME_KEYS.filter((k) => !REGISTRY[k].variantOf),
+    );
     expect(new Set(Object.values(manifest.meta.sources))).toEqual(new Set(["placeholder"]));
   });
 
@@ -444,5 +446,83 @@ describe("pack --keep-atlas", () => {
     const r = pack({ root, outDir: old });
     expect(r.ok).toBe(false);
     expect(r.errors.join("\n")).toContain("refusing to overwrite");
+  });
+
+  describe("ambient frames (GAME-009)", () => {
+    const entry = (extra: Record<string, unknown> = {}) => ({
+      group: "prop",
+      dir: null,
+      layer: "furniture",
+      tiles: null,
+      blocks: false,
+      shadow: false,
+      ...extra,
+    });
+    const variant = (of: string) => entry({ optional: true, variantOf: of });
+    const anim = (a: string) => ({
+      mode: "over",
+      frames: [`${a}.0`, `${a}.1`],
+      ms: 250,
+      offset: [1, -2],
+    });
+    const registry = () => ({
+      "prop.mug": entry({ anim: anim("fx.a"), states: { on: "prop.mug.on" } }),
+      "fx.a.0": variant("prop.mug"),
+      "fx.a.1": variant("prop.mug"),
+      "prop.mug.on": variant("prop.mug"),
+      "prop.papers": entry({ anim: anim("fx.b"), states: { on: "prop.papers.on" } }),
+      "fx.b.0": variant("prop.papers"),
+      "fx.b.1": variant("prop.papers"),
+      "prop.papers.on": variant("prop.papers"),
+    });
+    const packed = () => {
+      const root = tempRoot();
+      for (const k of ["fx.a.0", "fx.a.1", "prop.mug.on"])
+        write(root, `assets/art/export/${k}.png`, solid(6, 8, "#ffffff"));
+      const out = join(root, "out");
+      const r = pack({ root, outDir: out, registry: registry() });
+      return { r, manifest: readManifest(out) };
+    };
+
+    it("a variant key without export or map art is skipped, not a placeholder", () => {
+      const { r, manifest } = packed();
+      expect(r.errors).toEqual([]);
+      expect(Object.keys(manifest.frames).sort()).toEqual([
+        "fx.a.0",
+        "fx.a.1",
+        "prop.mug",
+        "prop.mug.on",
+        "prop.papers",
+      ]);
+      expect(manifest.meta.sources["fx.a.0"]).toBe("export");
+      expect(manifest.meta.sources["prop.papers"]).toBe("placeholder");
+    });
+
+    it("states/anim are copied to the base frame only when every referenced frame is map/export", () => {
+      const { manifest } = packed();
+      expect(manifest.frames["prop.mug"].anim).toEqual(anim("fx.a"));
+      expect(manifest.frames["prop.mug"].states).toEqual({ on: "prop.mug.on" });
+      expect(manifest.frames["prop.papers"]).not.toHaveProperty("anim");
+      expect(manifest.frames["prop.papers"]).not.toHaveProperty("states");
+    });
+
+    it("selfCheck rejects an anim with ms 100, a frame from another base, and anim on a variant", () => {
+      const reg = registry();
+      const frame = { x: 0, y: 0, w: 1, h: 1, anchor: [0, 0], tiles: [1, 1], blocks: false };
+      const frames = (patch: Record<string, unknown>) => ({
+        frames: Object.fromEntries(
+          Object.keys(reg).map((k) => [k, { ...frame, ...(patch[k] as object) }]),
+        ),
+      });
+      const at = { w: 64, h: 64 };
+      expect(selfCheck(frames({}), reg, at)).toEqual([]);
+      const good = anim("fx.a");
+      const bad = (a: object) => selfCheck(frames({ "prop.mug": { anim: a } }), reg, at);
+      expect(bad({ ...good, ms: 100 }).join()).toContain("anim.ms");
+      expect(bad({ ...good, frames: ["fx.a.0", "fx.b.0"] }).join()).toContain("anim frame 1");
+      expect(selfCheck(frames({ "fx.a.0": { anim: good } }), reg, at).join()).toContain(
+        "not allowed on a variant",
+      );
+    });
   });
 });
