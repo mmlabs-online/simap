@@ -25,6 +25,8 @@ export type MapItemsViewProps = {
   /** The sprite atlas, for the preview of items that have no custom image. */
   atlas?: Atlas | null;
   onRetry: () => void;
+  /** The Seat sets section; shown below the header when access is ok. */
+  seatSets?: React.ReactNode;
 };
 
 const { header, stats: statsCopy, tabs, search, grid, footer } = mapItemsCopy;
@@ -157,6 +159,7 @@ export function MapItemsView({
   thumbUrl,
   atlas,
   onRetry,
+  seatSets,
 }: MapItemsViewProps) {
   const [group, setGroup] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -164,6 +167,8 @@ export function MapItemsView({
   return (
     <div className="page-library flex flex-col gap-6">
       <Header />
+
+      {allowed && seatSets}
 
       {!allowed && (
         <Card className="px-6 py-12 text-center">

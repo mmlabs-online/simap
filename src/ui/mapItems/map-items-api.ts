@@ -23,29 +23,37 @@ async function errorOf(res: Response): Promise<{ ok: false; code: string; rooms?
   }
 }
 
+/** One call through the bearer `apiFetch`. Resolves to a result and never throws. */
+export async function apiCall<T>(
+  fetcher: ApiFetch,
+  path: string,
+  init: RequestInit,
+  read: (res: Response) => Promise<MapItemsResult<T>>,
+): Promise<MapItemsResult<T>> {
+  let res: Response;
+  try {
+    res = await fetcher(path, init);
+  } catch (e) {
+    if (e instanceof ApiAccessError) {
+      return fail(e.code === "signed_out" ? "unauthenticated" : e.code);
+    }
+    return fail("unavailable");
+  }
+  if (!res.ok) return errorOf(res);
+  try {
+    return await read(res);
+  } catch {
+    return fail("internal");
+  }
+}
+
 /** Map item catalog calls through the one bearer `apiFetch`. Every method resolves to a result and never throws. */
 export function createMapItemsApi(fetcher: ApiFetch) {
-  async function call<T>(
+  const call = <T>(
     path: string,
     init: RequestInit,
     read: (res: Response) => Promise<MapItemsResult<T>>,
-  ): Promise<MapItemsResult<T>> {
-    let res: Response;
-    try {
-      res = await fetcher(path, init);
-    } catch (e) {
-      if (e instanceof ApiAccessError) {
-        return fail(e.code === "signed_out" ? "unauthenticated" : e.code);
-      }
-      return fail("unavailable");
-    }
-    if (!res.ok) return errorOf(res);
-    try {
-      return await read(res);
-    } catch {
-      return fail("internal");
-    }
-  }
+  ) => apiCall<T>(fetcher, path, init, read);
 
   const json = (res: Response): Promise<MapItemsResult<MapItemDto>> =>
     res.json().then((value: MapItemDto) => ({ ok: true as const, value }));

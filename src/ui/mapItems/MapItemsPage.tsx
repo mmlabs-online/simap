@@ -7,7 +7,9 @@ import { useAtlas } from "../roomlayout/useAtlas";
 import { useSession } from "../session";
 import { MapItemEditor } from "./MapItemEditor";
 import { MapItemsView } from "./MapItemsView";
+import { SeatSetsSection } from "./SeatSetsSection";
 import { createMapItemsApi } from "./map-items-api";
+import { createSeatSetsApi } from "./seat-sets-api";
 import { findArtItem, thumbDir } from "./map-item-art";
 import { canManageMapItems } from "./map-items-state";
 import { useMapItemImages } from "./useMapItemImages";
@@ -29,6 +31,7 @@ export function MapItemsPage() {
 function MapItemsLoaded() {
   const apiFetch = useApiFetch();
   const api = useMemo(() => createMapItemsApi(apiFetch), [apiFetch]);
+  const seatSetsApi = useMemo(() => createSeatSetsApi(apiFetch), [apiFetch]);
   const items = useList(api.list);
   const imageUrl = useMapItemImages(api, items.items);
   const { atlas, failed } = useAtlas();
@@ -58,6 +61,7 @@ function MapItemsLoaded() {
         }}
         atlas={atlas}
         onRetry={() => void items.reload()}
+        seatSets={<SeatSetsSection api={seatSetsApi} items={items} />}
       />
       {dialog.kind === "editor" && editing && (
         <MapItemEditor

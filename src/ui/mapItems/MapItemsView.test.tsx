@@ -35,6 +35,24 @@ const list = (group: string | null = null, query = "") =>
   );
 
 describe("MapItemsView", () => {
+  it("seatSets slot renders after the header when access is ok, also while loading or errored", () => {
+    for (const items of [
+      ready([]),
+      { status: "loading", items: [], errorCode: null } as const,
+      { status: "error", items: [], errorCode: "internal" } as const,
+    ]) {
+      const html = render({ items, seatSets: <p id="slot">slot</p> });
+      expect(html.indexOf("slot")).toBeGreaterThan(html.indexOf("<h1"));
+      expect(html).toContain('id="slot"');
+    }
+  });
+
+  it("forbidden: the seatSets slot is not rendered", () => {
+    expect(render({ access: "forbidden", seatSets: <p id="slot">slot</p> })).not.toContain(
+      'id="slot"',
+    );
+  });
+
   it("forbidden: title, no-access alert, no tablist and no Edit buttons", () => {
     const html = render({ access: "forbidden", items: ready([dto("door")]) });
     expect(html).toContain(shellCopy.pages.mapItems.title);
