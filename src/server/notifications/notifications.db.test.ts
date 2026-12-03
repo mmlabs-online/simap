@@ -5,16 +5,28 @@ import { requestDecided } from "@/lib/notifications/build";
 import { NOTIFICATION_LIMITS } from "@/lib/notifications/types";
 import { parseNotificationCursor } from "@/lib/validate/notifications";
 import { withTx } from "@/server/db/tx";
+import {
+  cancelHandoff,
+  confirmHandoff,
+  declineHandoff,
+  startExtension,
+  startReturn,
+  startTransfer,
+  takeBack,
+} from "@/server/devices/handoffs";
 import { deactivateMember, requestMemberRemoval } from "@/server/members/manage";
 import { approveRequest, rejectRequest } from "@/server/requests/requests";
 import { disableRoom } from "@/server/rooms/disable";
 import { deleteRoom } from "@/server/rooms/rooms";
 import { releaseSeat, setOccupant } from "@/server/seats/seats";
 import {
+  addDevice,
+  addHandoff,
   addMember,
   addPendingRequest,
   addRoom,
   addSeat,
+  addTransfer,
   assertTestDb,
   newOrg,
   testPool,
@@ -486,5 +498,185 @@ describe("retention (AC4)", () => {
       status: 404,
     });
     expect(await markAllMyNotificationsRead(pool, w.scope, sub, "member", NOW)).toBe(1);
+  });
+});
+
+describe("device events (SIM-093.3)", () => {
+  const TODAY = new Date().toISOString().slice(0, 10);
+  const FUTURE = "2099-01-01";
+  const count = async (orgId: string) => (await rowsOf(orgId)).length;
+
+  it("device events: transfer start notifies the recipient only (owner actor and Manager+ actor)", async () => {
+    const w = await world();
+    const d1 = await addDevice(pool, w.orgId, w.a, null, "secondary");
+    const r1 = await startTransfer(pool, w.scope, await subOf(w.a), "user", d1, {
+      kind: "transfer",
+      toMemberId: w.b,
+      note: null,
+    });
+    expect(r1).toMatchObject({ ok: true });
+    const rows = await rowsOf(w.orgId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      member_id: w.b,
+      kind: "device_transfer_waiting",
+      entity_type: "device_handoff",
+      payload: {},
+    });
+    expect(rows[0]!.entity_id).toBe(
+      (await pool.query("select id from device_handoffs where org_id = $1", [w.orgId])).rows[0].id,
+    );
+    const d2 = await addDevice(pool, w.orgId, w.a, null, "secondary");
+    const r2 = await startTransfer(pool, w.scope, await subOf(w.c), "manager", d2, {
+      kind: "transfer",
+      toMemberId: w.d,
+      note: null,
+    });
+    expect(r2).toMatchObject({ ok: true });
+    expect(await rowsOf(w.orgId, w.d)).toHaveLength(1);
+    expect(await rowsOf(w.orgId, w.a)).toHaveLength(0);
+    expect(await rowsOf(w.orgId, w.c)).toHaveLength(0);
+  });
+
+  it("device events: return confirm notifies the former owner; transfer confirm/decline, cancels, take-back, start return/extension notify nobody", async () => {
+    const w = await world();
+    const adminSub = await subOf(w.c);
+    const aSub = await subOf(w.a);
+    const bSub = await subOf(w.b);
+    // start return / start extension by the owner: nobody
+    const dr = await addDevice(pool, w.orgId, w.a, null, "secondary");
+    const ret = await startReturn(pool, w.scope, aSub, "user", dr, { kind: "return", note: null });
+    expect(ret).toMatchObject({ ok: true });
+    const de = await addDevice(pool, w.orgId, w.b, null, "secondary");
+    const ext = await startExtension(pool, w.scope, bSub, "user", de, {
+      kind: "extension",
+      newExpiresOn: FUTURE,
+      note: null,
+    });
+    expect(ext).toMatchObject({ ok: true });
+    expect(await count(w.orgId)).toBe(0);
+    const pendingId = async (device: string) =>
+      (
+        await pool.query(
+          "select id from device_handoffs where org_id = $1 and device_id = $2 and status = 'pending'",
+          [w.orgId, device],
+        )
+      ).rows[0].id as string;
+    // cancels
+    expect(await cancelHandoff(pool, w.scope, aSub, "user", await pendingId(dr))).toMatchObject({
+      ok: true,
+    });
+    expect(await cancelHandoff(pool, w.scope, bSub, "user", await pendingId(de))).toMatchObject({
+      ok: true,
+    });
+    // transfer confirm and decline
+    const t1 = await addDevice(pool, w.orgId, w.a, null, "secondary");
+    const h1 = await addTransfer(pool, w.orgId, t1, w.a, w.b);
+    expect(await confirmHandoff(pool, w.scope, bSub, "user", h1, TODAY)).toMatchObject({
+      ok: true,
+    });
+    const t2 = await addDevice(pool, w.orgId, w.a, null, "secondary");
+    const h2 = await addTransfer(pool, w.orgId, t2, w.a, w.b);
+    expect(await declineHandoff(pool, w.scope, bSub, "user", h2)).toMatchObject({ ok: true });
+    // take-back
+    expect(await takeBack(pool, w.scope, adminSub, "admin", t1)).toMatchObject({ ok: true });
+    expect(await count(w.orgId)).toBe(0);
+    // return confirm: the former owner only
+    const d3 = await addDevice(pool, w.orgId, w.a, null, "secondary");
+    const h3 = await addHandoff(pool, w.orgId, d3, w.a, "pending");
+    expect(await confirmHandoff(pool, w.scope, adminSub, "admin", h3, TODAY)).toMatchObject({
+      ok: true,
+    });
+    const rows = await rowsOf(w.orgId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      member_id: w.a,
+      kind: "device_return_confirmed",
+      entity_type: "device_handoff",
+      entity_id: h3,
+    });
+  });
+
+  it("device events: extension approve and decline notify the requester; Manager approving their own extension -> none", async () => {
+    const w = await world();
+    const aSub = await subOf(w.a);
+    const mgrSub = await subOf(w.c);
+    const startExt = async (owner: string, sub: string, tier: "user" | "manager") => {
+      const d = await addDevice(pool, w.orgId, owner, null, "secondary");
+      const r = await startExtension(pool, w.scope, sub, tier, d, {
+        kind: "extension",
+        newExpiresOn: FUTURE,
+        note: null,
+      });
+      expect(r).toMatchObject({ ok: true });
+      const id = (
+        await pool.query(
+          "select id from device_handoffs where org_id = $1 and device_id = $2 and status = 'pending'",
+          [w.orgId, d],
+        )
+      ).rows[0].id as string;
+      return { d, id };
+    };
+    const x1 = await startExt(w.a, aSub, "user");
+    expect(await confirmHandoff(pool, w.scope, mgrSub, "manager", x1.id, TODAY)).toMatchObject({
+      ok: true,
+    });
+    const x2 = await startExt(w.a, aSub, "user");
+    expect(await declineHandoff(pool, w.scope, mgrSub, "manager", x2.id)).toMatchObject({
+      ok: true,
+    });
+    const rows = await rowsOf(w.orgId, w.a);
+    expect(rows.map((r) => [r.kind, r.entity_type, r.entity_id]).sort()).toEqual(
+      [
+        ["device_extension_approved", "device", x1.d],
+        ["device_extension_rejected", "device", x2.d],
+      ].sort(),
+    );
+    expect(await count(w.orgId)).toBe(2);
+    // the Manager's own extension, approved by themselves: nobody
+    const x3 = await startExt(w.c, mgrSub, "manager");
+    expect(await confirmHandoff(pool, w.scope, mgrSub, "manager", x3.id, TODAY)).toMatchObject({
+      ok: true,
+    });
+    expect(await rowsOf(w.orgId, w.c)).toHaveLength(0);
+    expect(await count(w.orgId)).toBe(2);
+  });
+
+  it("device events: rolled-back confirm (handoff_stale) writes nothing; second org untouched; expired row of the recipient deleted on next write", async () => {
+    const w = await world();
+    const other = await world();
+    // stale: the device is owned by b, the return was requested by a
+    const d = await addDevice(pool, w.orgId, w.b, null, "secondary");
+    const h = await addHandoff(pool, w.orgId, d, w.a, "pending");
+    expect(await confirmHandoff(pool, w.scope, await subOf(w.c), "admin", h, TODAY)).toMatchObject({
+      ok: false,
+      code: "handoff_stale",
+    });
+    expect(await count(w.orgId)).toBe(0);
+    expect(await count(other.orgId)).toBe(0);
+    // an old row of the recipient (and of another org's member) around a new device event
+    const old = new Date(Date.now() - 31 * DAY);
+    for (const [orgId, member] of [
+      [w.orgId, w.b],
+      [other.orgId, other.b],
+    ] as const) {
+      await pool.query(
+        `insert into notifications (org_id, member_id, kind, entity_type, entity_id, created_at)
+         values ($1, $2, 'device_transfer_waiting', 'device_handoff', $3, $4)`,
+        [orgId, member, randomUUID(), old],
+      );
+    }
+    const d2 = await addDevice(pool, w.orgId, w.a, null, "secondary");
+    expect(
+      await startTransfer(pool, w.scope, await subOf(w.a), "user", d2, {
+        kind: "transfer",
+        toMemberId: w.b,
+        note: null,
+      }),
+    ).toMatchObject({ ok: true });
+    const mine = await rowsOf(w.orgId, w.b);
+    expect(mine).toHaveLength(1);
+    expect(mine[0]!.kind).toBe("device_transfer_waiting");
+    expect(await rowsOf(other.orgId)).toHaveLength(1); // other org's old row untouched
   });
 });
