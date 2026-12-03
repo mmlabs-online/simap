@@ -253,7 +253,8 @@ function CheckinPageInner() {
     else if (list.status === "error") void reloadSeats();
     else retryDetail();
   };
-  const detailHref = shownCode !== null ? roomDetailHref(shownCode) : null;
+  // A User has no room detail page (D108).
+  const detailHref = shownCode !== null && tier !== "user" ? roomDetailHref(shownCode) : null;
 
   const flow = useCheckinFlow({
     mySeats,

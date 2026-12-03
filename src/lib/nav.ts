@@ -33,7 +33,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { id: "dashboard", href: "/", icon: "space_dashboard", minTier: "manager", placement: "rail" },
   { id: "checkin", href: CHECKIN_PATH, icon: "meeting_room", minTier: "user", placement: "rail" },
   { id: "search", href: "/search", icon: "search", minTier: "user", placement: "rail" },
-  { id: "rooms", href: "/rooms", icon: "grid_view", minTier: "user", placement: "rail" },
+  { id: "rooms", href: "/rooms", icon: "grid_view", minTier: "manager", placement: "rail" },
   { id: "devices", href: "/devices", icon: "lan", minTier: "manager", placement: "rail" },
   { id: "members", href: "/members", icon: "group", minTier: "manager", placement: "rail" },
   { id: "portal", href: "/portal", icon: "person", minTier: "user", placement: "rail" },

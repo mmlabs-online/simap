@@ -1,5 +1,6 @@
 import { roomDetailHref } from "@/lib/nav";
 import { foldText } from "@/lib/search/fold";
+import type { Tier } from "@/lib/tier";
 import {
   SEARCH_LIMITS,
   type DeviceHit,
@@ -156,8 +157,18 @@ export function searchHref(q: string): string {
   return q === "" ? "/search" : `/search?q=${encodeURIComponent(q)}`;
 }
 
-/** The seat's room page with `?seat=`, or null for a room code a browser would collapse. */
-export function seatResultHref(hit: Pick<SeatHit, "roomCode" | "code">): string | null {
+/**
+ * The seat's room page with `?seat=`, or null for a room code a browser would collapse.
+ * A User has no Rooms pages (D108): the link goes to check-in instead.
+ */
+export function seatResultHref(
+  hit: Pick<SeatHit, "roomCode" | "code">,
+  tier?: Tier,
+): string | null {
+  if (tier === "user") {
+    if (hit.roomCode === "") return null;
+    return `/checkin?room=${encodeURIComponent(hit.roomCode)}&seat=${encodeURIComponent(hit.code)}`;
+  }
   const room = roomDetailHref(hit.roomCode);
   return room === null ? null : seatHref(room, hit.code);
 }

@@ -6,6 +6,7 @@ import { Pill } from "../Chip";
 import { portalCopy } from "../copy/portal";
 import { Icon } from "../Icon";
 import { seatResultHref } from "../search/search-state";
+import { useSession } from "../session";
 
 /** One assigned seat: code, room, tags, View on map and Release. Pure: handlers come from props. */
 export function SeatCard({
@@ -18,7 +19,7 @@ export function SeatCard({
   onRelease: (seat: SeatDto) => void;
 }) {
   const t = portalCopy.seat;
-  const href = seatResultHref(seat);
+  const href = seatResultHref(seat, useSession()?.tier);
   return (
     <Card as="article" className="flex min-w-0 flex-col break-words">
       <div className="p-4 sm:p-5">
