@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -31,7 +31,8 @@ Every member sees a bell with an unread count in the app header and can open the
 - New event kinds (SIM-093.3); push.
 
 ## Acceptance criteria
-- [ ] The bell shows the unread count for the signed-in member in the current org and updates on the SSE signal.
+- [ ] The bell shows the unread count for the signed-in member in the current org and updates without a reload
+      (polling here; live updates on the SSE signal moved to SIM-093.5).
 - [ ] The list shows the member's notifications with links; opening the list marks them read; "Mark all read" works.
 - [ ] Works at 390 px and by keyboard.
 
@@ -43,6 +44,9 @@ Every member sees a bell with an unread count in the app header and can open the
 - Browser: approve a request as Manager, see the requester's bell update.
 
 ## Notes / answers from Ming
+- 2026-12-03 Ming: split approved — this ticket is slice 1 (bell, panel, links, mark read, polling); live updates over
+  the member SSE stream move to SIM-093.5, held until the public-origin protocol is confirmed (M-134).
+- 2026-12-03 Ming: opening the panel marks only the shown unread items read (per id); "Mark all read" uses `read-all`.
 - 2026-12-03 Ming: SIM-093.4 split out (member SSE stream); the bell uses it, with polling as fallback.
 - 2026-12-03 Ming (M-112, idea round SIM-093–099): build it, P2.
 
