@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-03T07:27:55Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/249 |
 
 ## Goal
 Checked-in members show correctly at seats with no chair or no desk.
@@ -46,3 +46,8 @@ Checked-in members show correctly at seats with no chair or no desk.
 - 2026-12-02: Ming accepted every default of OQ-79 to OQ-88 ("đồng ý tất cả"), D107.
 
 ## Handoff
+### 2026-12-03 — claude — DONE
+- Agent calls: 5 (consult frontend-developer×1 ~47k, ux-architect×1 ~67k, planner×1 ~102k, implementer×1 ~67k, reviewer×1 ~46k)
+- Done: desk-only away cue (Away text / crescent dot) via `SeatBox.standing`; per-mode presence tests; SIM-109's two skipped tests. Review PASS attempt 1. PR #249.
+- In progress / next: SIM-111 slice 1 (High), then SIM-112; SIM-111.3 depends on this merge.
+- Gotchas: tests run in node env (no jsdom), so click/memo tests are follow-ups.
