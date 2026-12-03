@@ -106,17 +106,44 @@ Animation cannot rescue placeholder art, so the first gap to close is art.
 - **Before use:** Ming saves the licence screenshot in `assets/art/licences/`, adds the `assets/art/CREDITS.md` row,
   and puts the original files in `assets/art/sources/metrocity/` (CC0, so they may be committed, like 2dPig).
 
-**What the pack has (from the page; the `.rar` files are not opened yet):**
-- 3 base character models, hair, outfits, shirts (v2.0 adds suits) listed as separate parts, so probably layered.
-- Top-down with a big head, 4 directions, a walk/run cycle of 6 frames per direction.
-- **No stand, sit or type animations.** Hair animates only when facing front (author's comment).
-- Frame size not stated; the preview suggests about 32 px wide, scaled 7×. To confirm from the files.
+**What the pack has (checked from the files, 2026-12-03):** `MetroCity.rar` (sha256 `fdfb5061…467d`) and
+`MetroCity 2.0.rar` (sha256 `efccbcdd…96ec`), both opened.
 
-**So the plan becomes a hybrid of A and C:** Metro City is the base (body, hair, outfits, the walk cycle), and
-Claude draws the missing frames in the same style: `stand`, `sit` in 4 directions, `type`, `blink`, hair for side
-and back walks, the `trim` hair variants, and any recut needed for the head/body split (5.1). The chibi proportions
-(Q1) fit the pack. Still to check from the files: the exact frame size against the 32 px grid, whether the layers
-match the slots in 6.1, and how close the style sits to the Imersa furniture (palette pass, style guide §3).
+| File | Size | Content |
+|---|---|---|
+| `CharacterModel/Character Model.png` | 768 × 192 | 6 rows = 6 skin tones; body **with the head** |
+| `CharacterModel/Shadow.png` | 32 × 32 | contact shadow |
+| `Hair/Hairs.png` (+ `Hair1–7.png`, single front frames) | 768 × 256 | 8 hair styles, one colour each |
+| `Outfits/Outfit1–6.png` | 768 × 32 each | 6 outfits, top and pants in one layer |
+| 2.0 `Hair.png` | 768 × 160 | 4 more hair styles + 1 row of beard/moustache |
+| 2.0 `Suit.png` | 768 × 128 | 4 uniforms, each **with a hat** in the same row (police, guard, cap, ...) |
+| 2.0 `Suit1.png` | 768 × 160 | 5 shirt-and-pants colourways |
+
+- **Frames are native 32 × 32**, matching simap's grid with no scaling. Each row has 24 frames = 4 directions × 6
+  walk frames, in the order front, side, back, other side. **Both sides are drawn**, so west needs no mirroring for
+  walking.
+- **Walk only.** The first frame of each direction is a neutral pose and can serve as `stand`. Hair has frames
+  for every direction and walk frame. There are no sit, type or blink frames.
+- **Colours are baked in**, not greyscale. Each layer uses few colours (hair 3–8, outfits 4–12), so Admin-chosen
+  colours (6.1b) can be done by remapping the palette per layer.
+- **Layers differ from simap's slots (6.1):**
+  - The head is part of the body sheet, so the head/body split (5.1) needs a recut.
+  - Outfits combine top and pants, so a separate pants layer means splitting them, or keeping "outfit = top +
+    pants" for Metro City items.
+  - The 2.0 uniforms carry their hats, which must be cut out into the headwear slot.
+- **Style:** a quick mock with the Imersa desks and carpet (a scratch composite, not committed) reads as one
+  world. Characters are about 24 px tall at 32 px cells, in a chibi look (Q1). Metro City outlines are a little
+  darker and its colours a little more saturated; the palette pass (style guide §3) can even that out.
+
+**To draw on top of Metro City:**
+- `sit` in 4 directions. Facing `s` or `n`, the desk hides the legs, so a seated frame can start from the stand
+  frame with the legs cut and the body lowered 3–4 px. Facing `e` or `w` needs bent legs drawn.
+- `type`: 1 extra frame per direction (arms).
+- `blink`: 1 head frame per direction.
+- Seated frames for each outfit (the same cut-and-lower trick for `s`/`n`).
+- Hair `trim` variants once headwear ships.
+
+The plan in section 4 stands: Metro City is the base and Claude draws the missing frames in its style.
 
 ### 4.1 Who draws: Claude, with tools (Q11)
 
