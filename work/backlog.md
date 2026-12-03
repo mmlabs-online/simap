@@ -218,6 +218,8 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-126.1 | Confirm device CSV import: transaction, audit, notification | BACKLOG | P1 | M | api, db, security | SIM-126 | plan-approval | 0 | 2026-12-03 |
 | SIM-126.2 | Import devices UI: template download, upload, preview with errors and warnings, confirm | BACKLOG | P1 | M | ui, ux | SIM-126.1 | plan-approval | 0 | 2026-12-03 |
 | SIM-127 | Notify the member on a manual device assign (DEV-07) | BACKLOG | P2 | S | api | SIM-126.1 | none | 0 | 2026-12-03 |
+| SIM-128 | Bulk device actions API: assign, take back, delete, export selected | BACKLOG | P2 | M | api, security | SIM-127 | none | 0 | 2026-12-03 |
+| SIM-128.1 | Devices page: select many devices and run bulk actions | BACKLOG | P2 | M | ui, ux | SIM-128 | none | 0 | 2026-12-03 |
 | SIM-121 | Seat sets DB hardening: the default set cannot be deleted or un-defaulted, and the seed never re-creates it | BACKLOG | P2 | S | db, security | SIM-106 | plan-approval | 0 | 2026-12-03 |
 | SIM-110 | Presence at desk-only and chair-only seats | MERGED | P2 | M | ui, ux | SIM-109 | none | 1 | 2026-12-03 |
 | SIM-111 | Per-set art per direction for a seat set's desk and chair (slice 1: storage, image API, DTO) | MERGED | P3 | M | ui, api, db, security | SIM-107 | plan-approval | 1 | 2026-12-03 |
