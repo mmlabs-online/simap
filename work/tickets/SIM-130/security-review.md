@@ -15,3 +15,16 @@
 - 💭 Optional: guard `(payload->>'messageId')::bigint` in `chat-mention.ts:48` with `payload->>'messageId' ~ '^[0-9]{1,19}$'`.
 
 Follow-ups: DB-backed tests must pass (CI or local); if the 🟡 fix is adopted, record it under D132.
+
+## Attempt 2
+
+**Verdict: no 🔴. The fixture change does not weaken security-relevant coverage; all attempt-1 findings still stand (including the 🟡 awaiting Ming).**
+
+- 🟢 Disabled-room case (`src/server/chat/chat.db.test.ts:837-851`): sets `disabled_by` with `disabled_at` as `rooms_disabled_pair_check` requires (`db/migrations/20261201150000_room_disable.sql:5`); fresh room R3; `room_disabled` is checked before the rate limit (`chat.ts:124` vs `:152`); exact `toEqual` and no-notification assertions kept; 429 branch unchanged.
+- 🟢 Posts ≥ 2 s apart (`:93`, `:112`, `:200`, `:875-876`, `:895-897`) only keep the 1/s limiter out of the way; rate-limit tests (`:183-206`, `:208-217`, `:219+`) still post at 500 ms / same instant and expect 429.
+- 🟢 Org scoping coverage unchanged (`:153-179`, `:486-506`, `:655-677`, `:704-718`, `:821-834`, `:854-870`).
+- 🟢 Unsend (`:872-891`) and markRead (`:893-918`) still assert own/target rows only.
+- 🟢 Failed posts write nothing (`:131-140`, `:187-193`, `:205`, `:216`, `:833-834`, `:851`).
+- 💭 Optional: also assert no message/mention rows in the disabled-room case.
+- 🟡 (still open, needs Ming, refines A1) Unsend keeps the excerpt in already-read bell items (`src/server/notifications/chat-mention.ts:22-24`); fix as in attempt 1.
+- 💭 Still open: guard the `::bigint` cast at `chat-mention.ts:48`.
