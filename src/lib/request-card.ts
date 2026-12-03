@@ -63,3 +63,17 @@ export function chooseHref(
 ): string {
   return checkinRoomHref(pathname, code, code === requested ? seatCode : null);
 }
+
+/**
+ * Which check-in view shows once the welcome and request cards are out of the way. A failed rooms list only blocks a
+ * member who has no room to show; one with a seat keeps the map.
+ */
+export function checkinViewChoice(input: {
+  seats: Load;
+  rooms: Load;
+  shownKind: "room" | "loading" | "noSeat";
+}): "seatsError" | "roomsError" | "loading" | "room" {
+  if (input.seats === "error") return "seatsError";
+  if (input.rooms === "error" && input.shownKind !== "room") return "roomsError";
+  return input.shownKind === "room" ? "room" : "loading";
+}

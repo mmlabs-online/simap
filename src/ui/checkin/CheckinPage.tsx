@@ -9,7 +9,12 @@ import { bubbleSeats } from "@/lib/chat/bubbles";
 import { openTagSeats } from "@/lib/presence/open-tags";
 import { seatPresenceMap } from "@/lib/presence/seat-presence";
 import { whosHereRows } from "@/lib/presence/whos-here";
-import { chooseHref, requestCardOpen, requestCardRooms } from "@/lib/request-card";
+import {
+  checkinViewChoice,
+  chooseHref,
+  requestCardOpen,
+  requestCardRooms,
+} from "@/lib/request-card";
 import { PUSH_ROOM_PARAM, pushRoomTarget, roomIdFromQuery } from "@/lib/push/open-room";
 import { chatOnScreen } from "@/lib/push/presence";
 import {
@@ -330,15 +335,24 @@ function CheckinPageInner() {
   }
 
   let state: CheckinViewState;
-  if (mySeats.status === "error") {
+  const choice = checkinViewChoice({
+    seats: mySeats.status,
+    rooms: rooms.status,
+    shownKind: shown.kind,
+  });
+  if (choice === "seatsError") {
     state = {
       kind: "error",
       code: mySeats.errorCode ?? "internal",
       onRetry: () => void mySeats.reload(),
     };
-  } else if (shown.kind === "loading") {
-    state = { kind: "loading" };
-  } else if (shown.kind !== "room") {
+  } else if (choice === "roomsError") {
+    state = {
+      kind: "error",
+      code: rooms.errorCode ?? "internal",
+      onRetry: () => void rooms.reload(),
+    };
+  } else if (choice === "loading") {
     state = { kind: "loading" };
   } else {
     state = {

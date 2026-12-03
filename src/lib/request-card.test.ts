@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  checkinViewChoice,
   chooseHref,
   pendingRequestLines,
   requestCardDefault,
@@ -93,5 +94,32 @@ describe("chooseHref", () => {
   });
   it("no seat in the link", () => {
     expect(chooseHref("/checkin", "B2", "B2", null)).toBe("/checkin?room=B2");
+  });
+});
+
+describe("checkinViewChoice", () => {
+  it("shows an error with retry for a member with no seat when the rooms list failed", () => {
+    expect(checkinViewChoice({ seats: "ready", rooms: "error", shownKind: "noSeat" })).toBe(
+      "roomsError",
+    );
+    expect(checkinViewChoice({ seats: "ready", rooms: "error", shownKind: "loading" })).toBe(
+      "roomsError",
+    );
+  });
+  it("keeps the map of a member with a seat when only the rooms list failed", () => {
+    expect(checkinViewChoice({ seats: "ready", rooms: "error", shownKind: "room" })).toBe("room");
+  });
+  it("shows the seats error first", () => {
+    expect(checkinViewChoice({ seats: "error", rooms: "error", shownKind: "noSeat" })).toBe(
+      "seatsError",
+    );
+  });
+  it("loads while rooms or the shown room are not known", () => {
+    expect(checkinViewChoice({ seats: "ready", rooms: "loading", shownKind: "loading" })).toBe(
+      "loading",
+    );
+    expect(checkinViewChoice({ seats: "ready", rooms: "ready", shownKind: "noSeat" })).toBe(
+      "loading",
+    );
   });
 });

@@ -46,3 +46,21 @@ AC5 (PNG export) is not built: moved to SIM-116b. Built on top of SIM-115 (`Chec
 ### Scope self-check
 - Could the diff be smaller? No.
 - Diff size: see git diff --shortstat of the commit.
+
+## Attempt 2 — 2026-12-03
+Fixes review Attempt 1, Issue 1 (rooms error left a member with no seat on an endless skeleton).
+
+### Files touched
+- `src/lib/request-card.ts` — new pure `checkinViewChoice`: seats error first, then rooms error when no room is shown (members with a seat keep the map), else room or loading. Required because the fix needs a testable view choice.
+- `src/lib/request-card.test.ts` — 4 tests: no seat + rooms error gives roomsError (noSeat and loading), has seat + rooms error + room gives room, seats error wins, loading cases. The roomsError tests fail without the fix (old code gave loading).
+- `src/ui/checkin/CheckinPage.tsx` — state derivation uses `checkinViewChoice`; the roomsError branch shows the error with `rooms.reload` as retry.
+
+### Checks
+- `pnpm format:check` exit 0; `pnpm typecheck` exit 0; `pnpm check:layers` exit 0 (1296 files, no violations); `pnpm build` exit 0.
+- `pnpm test` — "Test Files 502 passed | 1 skipped (503); Tests 4953 passed | 7 skipped (4960)". One earlier run exited 1 with no failure shown in the tail; the re-run was green.
+
+### Out-of-plan files
+None. Follow-ups: none new.
+
+### Scope self-check
+Only Issue 1 addressed; nits untouched.
