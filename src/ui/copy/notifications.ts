@@ -1,0 +1,70 @@
+import type {
+  NotificationKind,
+  NotificationPayload,
+  NotificationReason,
+} from "@/lib/notifications/types";
+
+const seatIn = (p: NotificationPayload) =>
+  p.seat && p.room ? `seat ${p.seat} in ${p.room}` : p.seat ? `seat ${p.seat}` : null;
+
+/** The sentence for a seat event: with the seat and room when known, a generic sentence otherwise. */
+const seatSentence =
+  (withSeat: (s: string) => string, generic: string) => (p: NotificationPayload) => {
+    const s = seatIn(p);
+    return s === null ? generic : withSeat(s);
+  };
+
+/** English strings for the notifications bell (D36, NTF-01). Seat and room codes are data, inserted as received. */
+export const notificationsCopy = {
+  bell: {
+    label: (n: number) => (n > 0 ? `Notifications, ${n} unread` : "Notifications"),
+  },
+  title: "Notifications",
+  markAll: "Mark all read",
+  loadMore: "Load more",
+  newChip: "New",
+  unreadSr: "Unread",
+  empty: "No notifications yet.",
+  retentionHint: "Notifications are kept for 30 days.",
+  loading: "Loading notifications",
+  retry: "Try again",
+  errors: {
+    list: "Could not load your notifications.",
+    markRead: "Could not mark some notifications as read.",
+    markAll: "Could not mark all notifications as read.",
+    loadMore: "Could not load more notifications.",
+  },
+  kinds: {
+    seat_request_approved: seatSentence(
+      (s) => `Your request for ${s} was approved.`,
+      "Your seat request was approved.",
+    ),
+    seat_request_rejected: seatSentence(
+      (s) => `Your request for ${s} was rejected.`,
+      "Your seat request was rejected.",
+    ),
+    seat_assigned: seatSentence((s) => `You were assigned ${s}.`, "You were assigned a seat."),
+    seat_released: seatSentence((s) => `Your ${s} was released.`, "Your seat was released."),
+    device_transfer_waiting: () => "A device transfer is waiting for you.",
+    device_return_confirmed: () => "Your device return was confirmed.",
+    device_extension_approved: () => "Your device extension request was approved.",
+    device_extension_rejected: () => "Your device extension request was rejected.",
+    work_seat_request: () => "A seat request is waiting for your decision.",
+    work_device_return: () => "A device return is waiting for your confirmation.",
+    work_device_extension: () => "A device extension request is waiting for your decision.",
+  } satisfies Record<NotificationKind, (p: NotificationPayload) => string>,
+  reasons: {
+    room_disabled: "the room was disabled",
+    room_deleted: "the room was deleted",
+    member_deactivated: "the member was deactivated",
+    other_request_approved: "another request for the seat was approved",
+    replaced: "the seat was replaced",
+  } satisfies Record<NotificationReason, string>,
+  unknown: "You have a new notification.",
+  time: {
+    justNow: "Just now",
+    minutes: (n: number) => `${n} min ago`,
+    hours: (n: number) => `${n} h ago`,
+    days: (n: number) => `${n} d ago`,
+  },
+} as const;

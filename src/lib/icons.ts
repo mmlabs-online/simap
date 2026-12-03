@@ -36,6 +36,7 @@ export const ICON_NAMES = [
   "logout",
   "mail",
   "meeting_room",
+  "notifications",
   "palette",
   "person",
   "qr_code",
