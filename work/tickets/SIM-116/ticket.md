@@ -32,7 +32,7 @@ A member with no seat gets a Request-a-seat card in place of the welcome card, t
 - [ ] "Choose a seat" opens the browse view of the chosen room (switcher, request, chat, no Check in), with the `?seat=` seat's detail open when the link named one.
 - [ ] With no open room, the card says "There are no rooms yet." with no dropdown or button.
 - [ ] My Portal "View on map" and the empty state, and search seat results, link to `/checkin?room=<code>&seat=<code>` for every tier (Users never to `/rooms`).
-- [ ] The PNG layout export (DSH-02) is offered from the check-in map.
+- [ ] ~~The PNG layout export (DSH-02) is offered from the check-in map.~~ Moved to SIM-116b (Ming, 2026-12-03, batch Q3).
 
 ## Technical notes
 - Files: `src/ui/checkin/CheckinWelcome.tsx`, `src/ui/portal/**`, `src/ui/search/**`.
@@ -45,5 +45,6 @@ A member with no seat gets a Request-a-seat card in place of the welcome card, t
 ## Notes / answers from Ming
 - 2026-12-03: Ming accepted the role split ("đồng ý tất cả"), D108.
 - 2026-12-03: D109 (2): Request-a-seat card replaces the no-seat empty state.
+- 2026-12-03 Ming: "duyệt hết; cho merge cả 5; các câu theo mặc định" — Plan approved (2026-12-03, batch 2026-12-03-1). Merge approved (2026-12-03, batch 2026-12-03-1). Q3: AC5 (PNG layout export from the check-in map) moves to follow-up ticket SIM-116b and is dropped from this ticket.
 
 ## Handoff

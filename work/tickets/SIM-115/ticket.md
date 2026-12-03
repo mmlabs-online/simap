@@ -45,5 +45,6 @@ A User does everything they need with a seat from the check-in map: see full det
 
 ## Notes / answers from Ming
 - 2026-12-03: Ming accepted the role split ("đồng ý tất cả"), D108.
+- 2026-12-03 Ming: "duyệt hết; cho merge cả 5; các câu theo mặc định" — Plan approved (2026-12-03, batch 2026-12-03-1). Merge approved (2026-12-03, batch 2026-12-03-1). Q1: Manager and Admin also get Request/Cancel on the check-in panel (REG-02 wording follow-up). Q2: pending request read client-side from `/api/requests/mine?limit=100`, no server change.
 
 ## Handoff

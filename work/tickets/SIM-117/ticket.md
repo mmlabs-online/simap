@@ -43,5 +43,6 @@ The room detail becomes a management page (seat list) with no duplicate map.
 
 ## Notes / answers from Ming
 - 2026-12-03: Ming accepted the role split ("đồng ý tất cả"), D108.
+- 2026-12-03 Ming: "duyệt hết; cho merge cả 5; các câu theo mặc định" — Plan approved (2026-12-03, batch 2026-12-03-1). Merge approved (2026-12-03, batch 2026-12-03-1). Q4: Admin-only "Edit layout" link in the room detail header; legacy `?tab=map` shows the seat list.
 
 ## Handoff
