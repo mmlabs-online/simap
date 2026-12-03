@@ -146,3 +146,7 @@ The app never migrates.
   on it, so there is no new lock order. A removal keeps the row (file id null, version bumped) so an ETag is never
   reused for different bytes. Forward-only, expand-only. Rollback note: the previous image ignores the table; if the
   feature is withdrawn, a later migration drops it (the Drive files become orphans, as with map item images).
+- Notification kind device_import_assigned (SIM-126.1, `20261204090000_notification_device_import.sql`, DEV-13, D128,
+  NTF-01): `notifications_kind_check` re-created with the 11 previous kinds plus `device_import_assigned`. Forward-only,
+  expand-only. Rollback note: the previous image never writes the kind and shows unknown kinds as generic text with no
+  link; if the feature is withdrawn, a later migration narrows the check after deleting those rows.

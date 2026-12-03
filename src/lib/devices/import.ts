@@ -63,6 +63,22 @@ export type ImportReport = {
   summary: { create: number; assign: number; inventory: number };
 };
 
+/** A row to write at confirm (DEV-13): the final values, with D129 duplicates and no-owner expiry/note already null. */
+export type ImportCreateRow = {
+  row: number;
+  name: string;
+  type: string;
+  inventoryNumber: string;
+  mac: string | null;
+  serial: string | null;
+  manufacturer: string | null;
+  brand: string | null;
+  ownerId: string | null;
+  expiresOn: string | null;
+  note: string | null;
+};
+export type ImportOutcome = { report: ImportReport; rows: ImportCreateRow[] };
+
 /** A row after the format checks (phase 1). `null` = no value (blank, or invalid and dropped). */
 export type ImportRow = {
   row: number;

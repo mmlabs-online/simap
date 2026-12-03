@@ -139,6 +139,21 @@ export function workDeviceExtension(
   }));
 }
 
+/** DEV-13 / D128: one per receiving member per import. Entity = the member's first imported device; `count` = how many. */
+export function deviceImportAssigned(
+  memberId: string,
+  deviceId: string,
+  count: number,
+): NotificationEvent {
+  return {
+    memberId,
+    kind: "device_import_assigned",
+    entityType: "device",
+    entityId: deviceId,
+    payload: { count },
+  };
+}
+
 /** Rolling window of `retentionDays` x 24 h before `now`; no work-date (UTC+7) rounding. */
 export function retentionCutoff(now: Date): Date {
   return new Date(now.getTime() - NOTIFICATION_LIMITS.retentionDays * 24 * 60 * 60 * 1000);
@@ -170,6 +185,9 @@ export function toNotificationDto(r: NotificationRow): NotificationDto {
   if (typeof p.room === "string") payload.room = p.room;
   if ((NOTIFICATION_REASONS as readonly unknown[]).includes(p.reason)) {
     payload.reason = p.reason as NotificationReason;
+  }
+  if (typeof p.count === "number" && Number.isInteger(p.count) && p.count > 0) {
+    payload.count = p.count;
   }
   return {
     id: r.id,

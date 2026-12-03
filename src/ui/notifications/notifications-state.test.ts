@@ -83,6 +83,13 @@ describe("notificationHref", () => {
       );
     }
   });
+  it("device_import_assigned links to the portal devices tab", () => {
+    for (const type of ["device", "seat"]) {
+      expect(
+        notificationHref(item({ kind: "device_import_assigned", entity: { type, id: "d1" } })),
+      ).toBe("/portal?tab=devices");
+    }
+  });
   it("an unknown kind has no link", () => {
     expect(notificationHref(item({ kind: "from_the_future" }))).toBeNull();
   });

@@ -93,6 +93,7 @@ export const API_ERROR_CODES = [
   "import_bad_header",
   "import_no_rows",
   "import_invalid",
+  "import_busy",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

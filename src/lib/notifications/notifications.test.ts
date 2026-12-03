@@ -4,6 +4,7 @@ import {
   parseNotificationCursor,
 } from "@/lib/validate/notifications";
 import {
+  deviceImportAssigned,
   encodeNotificationCursor,
   extensionDecided,
   requestDecided,
@@ -210,5 +211,31 @@ describe("toNotificationDto", () => {
   it("ignores an unknown reason and a non-object payload", () => {
     expect(toNotificationDto({ ...base, payload: { reason: "other" } }).payload).toEqual({});
     expect(toNotificationDto({ ...base, payload: null }).payload).toEqual({});
+  });
+});
+
+describe("deviceImportAssigned (SIM-126.1)", () => {
+  it("deviceImportAssigned: kind, device entity, payload {count}", () => {
+    expect(deviceImportAssigned(M, E, 3)).toEqual({
+      memberId: M,
+      kind: "device_import_assigned",
+      entityType: "device",
+      entityId: E,
+      payload: { count: 3 },
+    });
+  });
+  it("toNotificationDto keeps a positive integer count only (drops 0, -1, 1.5, '3')", () => {
+    const row = (count: unknown) =>
+      toNotificationDto({
+        id: E,
+        kind: "device_import_assigned",
+        entity_type: "device",
+        entity_id: M,
+        read_at: null,
+        created_at: "2026-12-03T10:00:00.000000Z",
+        payload: { count },
+      }).payload;
+    expect(row(3)).toEqual({ count: 3 });
+    for (const bad of [0, -1, 1.5, "3"]) expect(row(bad)).toEqual({});
   });
 });
