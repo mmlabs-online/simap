@@ -48,3 +48,10 @@ None. `NotificationBellView.tsx` needed no change.
 ### Scope self-check
 - Could the diff be smaller? No; every file is in the plan.
 - Diff size: see `git diff --stat` of the commit (product code well under the 450-line stop threshold).
+
+## Attempt 3 (REWORK 2)
+Fixes for the 3 failing tests in `src/server/chat/chat.db.test.ts` > "chat (db): mention notifications" (test-only change):
+- Room-disable update now sets `disabled_by` (pair check); it uses a fresh empty room (R3) because `world()`'s R2 has an occupant and the empty-room trigger refuses to disable it.
+- Posts by the same author spaced >= 2 s apart (unsend and markRead tests) so the 1/s chat rate limit is not hit; delete/read times moved after the posts.
+- Out-of-plan files: none. Follow-ups: none. Security-review warning left untouched (awaits Ming).
+- Checks: `pnpm test:db` 36 files, 589 passed; `pnpm test` 5374 passed, 7 skipped; format:check, typecheck, check:layers (no violations) green.

@@ -838,8 +838,12 @@ describe("chat (db): mention notifications", () => {
     const w = await world();
     for (let i = 0; i < 20; i++) await seed(w.orgId, w.r1, w.x, at(-1000), "m");
     expect(await post(w, "@y", [mr(w.y, 0, 2)])).toMatchObject({ ok: false, status: 429 });
-    await pool.query("update rooms set disabled_at = $2 where id = $1", [w.r2, NOW.toISOString()]);
-    expect(await post(w, "@y", [mr(w.y, 0, 2)], NOW, w.r2)).toEqual({
+    const empty = await addRoom(pool, w.orgId, "R3", { seatCounter: 1 });
+    await pool.query("update rooms set disabled_at = $2, disabled_by = 'sub-x' where id = $1", [
+      empty,
+      NOW.toISOString(),
+    ]);
+    expect(await post(w, "@y", [mr(w.y, 0, 2)], NOW, empty)).toEqual({
       ok: false,
       status: 422,
       code: "room_disabled",
@@ -868,14 +872,14 @@ describe("chat (db): mention notifications", () => {
   it("unsend deletes the recipients' unread chat_mention rows for that message and keeps read ones and other messages' rows", async () => {
     const w = await world();
     const z = await addMember(pool, w.orgId);
-    const m1 = await post(w, "@y @z", [mr(w.y, 0, 2), mr(z, 3, 5)], at(100));
-    const m2 = await post(w, "@y", [mr(w.y, 0, 2)], at(200));
+    const m1 = await post(w, "@y @z", [mr(w.y, 0, 2), mr(z, 3, 5)], at(2000));
+    const m2 = await post(w, "@y", [mr(w.y, 0, 2)], at(4000));
     if (!m1.ok || !m2.ok) throw new Error("post failed");
     await pool.query(
       "update notifications set read_at = $2 where member_id = $1 and payload->>'messageId' = $3",
       [z, NOW.toISOString(), m1.value.id],
     );
-    expect(await del(w, w.xSub, m1.value.id, { at: at(1000) })).toMatchObject({ ok: true });
+    expect(await del(w, w.xSub, m1.value.id, { at: at(10000) })).toMatchObject({ ok: true });
     const left = await bell(w.orgId);
     // y's unread row for m1 is gone; z's read row for m1 stays; y's row for m2 stays.
     expect(left.map((n) => [n.member_id, n.payload.messageId]).sort()).toEqual(
@@ -888,9 +892,9 @@ describe("chat (db): mention notifications", () => {
 
   it("markRead past the message marks its chat_mention read; a later message's row stays unread; a no-op read changes nothing; another room's rows stay", async () => {
     const w = await world();
-    const m1 = await post(w, "@y", [mr(w.y, 0, 2)], at(100));
-    const m2 = await post(w, "@y", [mr(w.y, 0, 2)], at(200));
-    const other = await post(w, "@y", [mr(w.y, 0, 2)], at(300), w.r2);
+    const m1 = await post(w, "@y", [mr(w.y, 0, 2)], at(2000));
+    const m2 = await post(w, "@y", [mr(w.y, 0, 2)], at(4000));
+    const other = await post(w, "@y", [mr(w.y, 0, 2)], at(6000), w.r2);
     if (!m1.ok || !m2.ok || !other.ok) throw new Error("post failed");
     const read = (id: string, t: Date) =>
       markRead(pool, w.scope, w.ySub, "member", "user", w.r1, id, t);
@@ -901,15 +905,15 @@ describe("chat (db): mention notifications", () => {
           n.read_at as Date | null,
         ]),
       );
-    expect(await read(m1.value.id, at(1000))).toMatchObject({ ok: true });
+    expect(await read(m1.value.id, at(10000))).toMatchObject({ ok: true });
     let st = await state();
-    expect(st.get(m1.value.id)).toEqual(at(1000));
+    expect(st.get(m1.value.id)).toEqual(at(10000));
     expect(st.get(m2.value.id)).toBeNull();
     expect(st.get(other.value.id)).toBeNull();
     // A repeat or lower id advances nothing: the first read_at is kept.
-    expect(await read(m1.value.id, at(5000))).toMatchObject({ ok: true });
+    expect(await read(m1.value.id, at(50000))).toMatchObject({ ok: true });
     st = await state();
-    expect(st.get(m1.value.id)).toEqual(at(1000));
+    expect(st.get(m1.value.id)).toEqual(at(10000));
     expect(st.get(m2.value.id)).toBeNull();
   });
 });
