@@ -32,6 +32,34 @@ describe("notifications api", () => {
     });
   });
 
+  it("unreadSummary adds excludeRoom only when given, reads both numbers, rejects a malformed body, maps errors", async () => {
+    const { api, calls } = fake(() => json({ mentions: 2, notifications: 3 }));
+    expect(await api.unreadSummary(null)).toEqual({
+      ok: true,
+      value: { mentions: 2, notifications: 3 },
+    });
+    await api.unreadSummary("r 1");
+    expect(calls.map((c) => c.path)).toEqual([
+      "/api/me/unread-summary",
+      "/api/me/unread-summary?excludeRoom=r%201",
+    ]);
+    expect(await fake(() => json({ mentions: 2 })).api.unreadSummary(null)).toEqual({
+      ok: false,
+      code: "internal",
+    });
+    expect(
+      await fake(() => json({ mentions: "2", notifications: 1 })).api.unreadSummary(null),
+    ).toEqual({ ok: false, code: "internal" });
+    const denied = fake(() => {
+      throw new ApiAccessError("signed_out");
+    });
+    expect(await denied.api.unreadSummary(null)).toEqual({ ok: false, code: "unauthenticated" });
+    expect(await fake(() => Promise.reject(new Error("x"))).api.unreadSummary(null)).toEqual({
+      ok: false,
+      code: "unavailable",
+    });
+  });
+
   it("list sends before= encoded and reads items/nextCursor; drops malformed items, keeps unknown kinds", async () => {
     const { api, calls } = fake(() =>
       json({ items: [dto("a"), { id: 1 }, dto("b", "from_the_future")], nextCursor: "c_1" }),
