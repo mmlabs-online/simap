@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux, security |
@@ -11,7 +11,7 @@
 | Needs Ming | M-121 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-03T01:55:15Z |
 | PR | — |
 
 > Split from SIM-102 (D106). Client half of the mention push.
@@ -53,7 +53,7 @@ PRE-08 Room chat; D105 (real Web Push for a chat mention; amends §9 Non-goals a
 - 2026-12-02 Ming: "SIM-102 chọn Web Push thật" (D105), approving the `web-push` dependency and a service worker.
 - 2026-12-02 Ming: "ok ghi ticket" — split into SIM-102.1 / SIM-102.2 and the defaults (suppress when the room's chat is visible; opt-in in My Portal → Profile plus a one-time chat hint; subscriptions kept until unsubscribed, expired or the member is deactivated) accepted (D106).
 
-Waiting for Ming: plan approval (High tier)
+- 2026-12-03 Ming: "Duyệt plan SIM-102.2, chạy tiếp" — Plan approved (plan.md slice 1: AC1, AC2, AC5, AC6; split, `?roomId=` room-code fix and Assumptions accepted; slice 2 AC3 + AC4 as a new ticket).
 
 ## Handoff
 - 2026-12-02 — claude — BACKLOG; split from SIM-102 (D106); waits for SIM-102.1.
