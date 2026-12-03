@@ -57,3 +57,46 @@ None. No review trigger path changed.
 - Should room streams also stop on 404.
 - `Retry-After` handling for 429.
 - If an org switch keeps the same `apiFetch` and session, a 404-stopped member stream stays stopped until reload (plan Assumptions).
+
+## Attempt 2 — 2026-12-03
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0, "All matched files use the correct format."
+- `pnpm typecheck`: exit 0, "Types generated successfully", tsc clean.
+- `pnpm check:layers`: exit 0, "check-layers: 1340 files, no violations".
+- `pnpm test`: exit 0. Test Files 521 passed, 1 skipped (522). Tests 5177 passed, 7 skipped (5184). That is attempt 1 plus the one new `countThenFirst` test.
+- `pnpm build`: exit 0, "Compiled successfully" on HEAD.
+- `pnpm test:db` / `pnpm schema:check`: not applicable. The diff still touches no `src/server/**`, `src/app/api/**`, SQL or `db/**` file.
+
+### Rework verification
+- Issue 1 (route effect bypassed the gate): fixed. `NotificationsProvider.tsx:190-192` is now `if (gate.current.request()) void refreshCount();`. A route change during a mark-read or mark-all batch sets `pending`. `gate.end()` then returns true, and the batch's closing `countThenFirst` (`:256`, `:302`) covers the deferred refresh. The panel is closed by then, so only the count is fetched. The doc comment at `:181` is now accurate.
+- Issue 2 (page 1 raced the count): fixed. `refresh` (`:182-185`) and both flush paths call `countThenFirst` (`notifications-state.ts:126-133`). It awaits `refreshCount` before `loadFirst`, so the auto-mark's `setUnread` can no longer bump `seq` under an in-flight count response. A signal-driven arrival is announced before the row is marked. The non-flush path still runs a lone `refreshCount`, as before. `refreshCount` and `loadFirst` never reject (`api.*` never throws), so the `void` promise cannot reject unhandled. Test: `notifications-state.test.ts` › "countThenFirst: page 1 loads only after the count settles, and only when open".
+- No regression: the rework diff (`7b016732..HEAD`) touches only `NotificationsProvider.tsx`, `notifications-state.ts` and its test. All three are in the plan's file list. Gate begin/end balance is unchanged.
+
+### Acceptance criteria
+- [x] AC1–AC5, AC7: evidence unchanged from attempt 1. The code those items cite was not touched, except where noted above.
+- [x] AC6 (race fix): every external trigger now goes through the gate: route/mount, poll, focus, visibility and stream (`:182-192`, `:202-211`). Evidence: `createRefreshGate…`, `mergeFirstPage keepRead…` and `countThenFirst…` tests, plus the wiring above.
+
+Ming verification after merge (carry into the PR):
+1. Approve a seat request as Manager. Without a reload, the requester's bell rises within about a second.
+2. In DevTools Network, each visible tab has exactly one pending `/api/me/events`. Hiding the tab cancels it, and showing the tab reopens it.
+3. A screen reader or the accessibility pane announces "1 new notification".
+4. `X-Accel-Buffering: no` holds through the real proxy, so the signal is not buffered.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found. R1: `check:layers` is clean. `countThenFirst` is a pure helper in the ui layer. R4: no out-of-plan files. R5: the new helper has a test.
+
+### Blockers from review agents
+None. No review trigger path changed.
+
+### Nits (do not block)
+- Remaining edge case, not a blocker: a count started by a signal can still be dropped if the user opens the panel during it. `setOpen` → `loadFirst` → auto-mark bumps `seq`. In that case the user is looking at the new row, so the missing announcement is harmless.
+- `loadFirst` on a signal now waits one extra round trip for the count. This is acceptable.
+- From attempt 1: `useMemberEvents.ts` copies the `useRoomEvents` client wiring.
+
+### Follow-ups (out of scope)
+- Same as attempt 1: per-member stream cap and backpressure, room streams stopping on 404, `Retry-After` for 429, and a 404-stopped member stream across an org switch.
