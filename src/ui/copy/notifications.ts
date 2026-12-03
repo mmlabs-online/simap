@@ -53,6 +53,12 @@ export const notificationsCopy = {
     work_seat_request: () => "A seat request is waiting for your decision.",
     work_device_return: () => "A device return is waiting for your confirmation.",
     work_device_extension: () => "A device extension request is waiting for your decision.",
+    device_import_assigned: (p) =>
+      p.count === 1
+        ? "1 device was assigned to you."
+        : p.count
+          ? `${p.count} devices were assigned to you.`
+          : "Devices were assigned to you.",
   } satisfies Record<NotificationKind, (p: NotificationPayload) => string>,
   reasons: {
     room_disabled: "the room was disabled",

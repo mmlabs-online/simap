@@ -2,9 +2,10 @@ import type { CsvRecord } from "@/lib/csv/parse";
 import {
   DEVICE_IMPORT_COLUMNS,
   type ImportColumn,
+  type ImportCreateRow,
   type ImportErrorCode,
   type ImportIssue,
-  type ImportReport,
+  type ImportOutcome,
   type ImportRow,
   type ImportWarningCode,
 } from "@/lib/devices/import";
@@ -153,15 +154,17 @@ const colOrder = (c: ImportColumn | null): number =>
 const byRowColumn = (a: ImportIssue, b: ImportIssue): number =>
   a.row - b.row || colOrder(a.column) - colOrder(b.column);
 
-/** Phase 2: duplicates (database and in-file), catalog, owner, holding; builds the report. */
-export function finalizeImportRows(phase1: NormalizedImport, facts: ImportFacts): ImportReport {
+/** Phase 2: duplicates (database and in-file), catalog, owner, holding; builds the report and the final rows to write. */
+export function finalizeImportRows(phase1: NormalizedImport, facts: ImportFacts): ImportOutcome {
   const errors = [...phase1.errors];
   const warnings = [...phase1.warnings];
   const inFileInv = counts(phase1.rows.map((r) => r.inventoryNumber));
   const inFileMac = counts(phase1.rows.map((r) => r.mac));
   const inFileSerial = counts(phase1.rows.map((r) => r.serial));
   const errorRows = new Set<number>();
-  const assigned = new Set<number>();
+  const ownerOf = new Map<number, string>();
+  const dupMac = new Set<number>();
+  const dupSerial = new Set<number>();
 
   for (const r of phase1.rows) {
     const { row } = r;
@@ -174,12 +177,14 @@ export function finalizeImportRows(phase1: NormalizedImport, facts: ImportFacts)
     }
     if (r.mac !== null && ((inFileMac.get(r.mac) ?? 0) > 1 || facts.takenMac.has(r.mac))) {
       warnings.push({ row, column: "mac", code: "duplicate" });
+      dupMac.add(row);
     }
     if (
       r.serial !== null &&
       ((inFileSerial.get(r.serial) ?? 0) > 1 || facts.takenSerial.has(r.serial))
     ) {
       warnings.push({ row, column: "serial", code: "duplicate" });
+      dupSerial.add(row);
     }
     if (r.type !== null && !facts.catalogTypes.has(r.type)) {
       warnings.push({ row, column: "type", code: "type_not_in_catalog" });
@@ -187,8 +192,10 @@ export function finalizeImportRows(phase1: NormalizedImport, facts: ImportFacts)
     let hasOwner = false;
     if (r.ownerEmail !== null) {
       const ids = facts.owners.get(r.ownerEmail) ?? [];
-      if (ids.length === 1) hasOwner = true;
-      else {
+      if (ids.length === 1) {
+        hasOwner = true;
+        ownerOf.set(row, ids[0]!);
+      } else {
         warnings.push({
           row,
           column: "owner_email",
@@ -196,22 +203,43 @@ export function finalizeImportRows(phase1: NormalizedImport, facts: ImportFacts)
         });
       }
     }
-    if (hasOwner) assigned.add(row);
-    else {
+    if (!hasOwner) {
       if (r.expiresOn !== null) warnings.push({ row, column: "expiry_date", code: "no_owner" });
       if (r.note !== null) warnings.push({ row, column: "note", code: "no_owner" });
     }
   }
   for (const e of errors) errorRows.add(e.row);
-  const create = phase1.rows.filter((r) => !errorRows.has(r.row));
-  const assign = create.filter((r) => assigned.has(r.row)).length;
+  const rows: ImportCreateRow[] = [];
+  for (const r of phase1.rows) {
+    if (errorRows.has(r.row)) continue;
+    // an error-free row has all three; the guard keeps a future change from writing null
+    if (r.name === null || r.type === null || r.inventoryNumber === null) continue;
+    const ownerId = ownerOf.get(r.row) ?? null;
+    rows.push({
+      row: r.row,
+      name: r.name,
+      type: r.type,
+      inventoryNumber: r.inventoryNumber,
+      mac: dupMac.has(r.row) ? null : r.mac,
+      serial: dupSerial.has(r.row) ? null : r.serial,
+      manufacturer: r.manufacturer,
+      brand: r.brand,
+      ownerId,
+      expiresOn: ownerId === null ? null : r.expiresOn,
+      note: ownerId === null ? null : r.note,
+    });
+  }
+  const assign = rows.filter((r) => r.ownerId !== null).length;
   errors.sort(byRowColumn);
   warnings.sort(byRowColumn);
   return {
-    okToImport: errors.length === 0,
-    rows: phase1.rows.length,
-    errors,
-    warnings,
-    summary: { create: create.length, assign, inventory: create.length - assign },
+    report: {
+      okToImport: errors.length === 0,
+      rows: phase1.rows.length,
+      errors,
+      warnings,
+      summary: { create: rows.length, assign, inventory: rows.length - assign },
+    },
+    rows,
   };
 }

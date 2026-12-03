@@ -11,6 +11,7 @@ export const NOTIFICATION_KINDS = [
   "work_seat_request",
   "work_device_return",
   "work_device_extension",
+  "device_import_assigned",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -40,7 +41,12 @@ export const NOTIFICATION_LIMITS = {
   cleanupBatch: 200,
 } as const;
 
-export type NotificationPayload = { seat?: string; room?: string; reason?: NotificationReason };
+export type NotificationPayload = {
+  seat?: string;
+  room?: string;
+  reason?: NotificationReason;
+  count?: number;
+};
 
 /** One event for one recipient, before it is written. */
 export type NotificationEvent = {

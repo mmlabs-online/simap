@@ -31,7 +31,8 @@ const FACTS: ImportFacts = {
 };
 const run = (records: CsvRecord[], facts: Partial<ImportFacts> = {}) => {
   const p1 = normalizeImportRows(records, H, TODAY);
-  return { p1, report: finalizeImportRows(p1, { ...FACTS, ...facts }) };
+  const { report, rows } = finalizeImportRows(p1, { ...FACTS, ...facts });
+  return { p1, report, rows };
 };
 const codes = (xs: { row: number; column: string | null; code: string }[]) =>
   xs.map((x) => `${x.row}:${x.column}:${x.code}`);
@@ -93,7 +94,7 @@ describe("row validator", () => {
   });
 
   it("mac or serial taken in the org or repeated in the file -> null + duplicate warning, row still imported (D129)", () => {
-    const { report } = run(
+    const { report, rows } = run(
       [
         good(2, { mac: "00:00:00:00:00:01", serial: "S1" }),
         good(3, { mac: "00:00:00:00:00:02", serial: "S2" }),
@@ -109,6 +110,11 @@ describe("row validator", () => {
     ]);
     expect(report.okToImport).toBe(true);
     expect(report.summary.create).toBe(3);
+    expect(rows.map((r) => [r.mac, r.serial])).toEqual([
+      [null, "S1"],
+      [null, "S2"],
+      [null, null],
+    ]);
   });
 
   it("manufacturer/brand/serial over max length -> null + invalid warning", () => {
@@ -211,5 +217,105 @@ describe("row validator", () => {
     expect(report.summary).toEqual({ create: 2, assign: 1, inventory: 1 });
     expect(codes(report.errors)).toEqual(["3:type:required", "3:inventory_no:required"]);
     expect(codes(report.warnings)).toEqual(["2:type:type_not_in_catalog"]);
+  });
+});
+
+describe("final rows", () => {
+  const OWNER = "33333333-3333-4333-8333-333333333333";
+  const owned = (emails: Record<string, string[]>) => ({ owners: new Map(Object.entries(emails)) });
+
+  it("final rows: rows with any error are excluded; name, type and inventory_no are non-null strings", () => {
+    const { rows } = run([good(2), rec(3, {}), good(4, { inventory_no: "INV-5", name: "" })]);
+    expect(rows.map((r) => r.row)).toEqual([2]);
+    expect(rows[0]).toMatchObject({ name: "Laptop", type: "Laptop", inventoryNumber: "INV-2" });
+  });
+
+  it("final rows: D129 duplicate mac/serial (org or file, every occurrence) are null; the row is still created", () => {
+    const { rows } = run(
+      [
+        good(2, { mac: "00:00:00:00:00:01", serial: "S1" }),
+        good(3, { mac: "00:00:00:00:00:02", serial: "S2" }),
+        good(4, { mac: "00:00:00:00:00:02", serial: "S2" }),
+      ],
+      { takenMac: new Set(["00:00:00:00:00:01"]) },
+    );
+    expect(rows.map((r) => [r.mac, r.serial])).toEqual([
+      [null, "S1"],
+      [null, null],
+      [null, null],
+    ]);
+  });
+
+  it("final rows: matched owner -> ownerId with expiry and note; unmatched, ambiguous or empty -> ownerId null, expiry and note null", () => {
+    const extra = { expiry_date: "2027-01-31", note: "n" };
+    const { rows } = run(
+      [
+        good(2, { owner_email: "a@x.com", ...extra }),
+        good(3, { owner_email: "none@x.com", ...extra }),
+        good(4, { owner_email: "dup@x.com", ...extra }),
+        good(5, extra),
+      ],
+      owned({ "a@x.com": [OWNER], "dup@x.com": [OWNER, "x"] }),
+    );
+    expect(rows.map((r) => [r.ownerId, r.expiresOn, r.note])).toEqual([
+      [OWNER, "2027-01-31", "n"],
+      [null, null, null],
+      [null, null, null],
+      [null, null, null],
+    ]);
+  });
+
+  it("final rows: invalid optional values are null (mac, serial, manufacturer, brand, expiry_date, note)", () => {
+    const long = "x".repeat(101);
+    const { rows } = run(
+      [
+        good(2, {
+          mac: "nope",
+          serial: long,
+          manufacturer: long,
+          brand: long,
+          owner_email: "a@x.com",
+          expiry_date: "not a date",
+          note: "x".repeat(2001),
+        }),
+      ],
+      owned({ "a@x.com": [OWNER] }),
+    );
+    expect(rows[0]).toMatchObject({
+      mac: null,
+      serial: null,
+      manufacturer: null,
+      brand: null,
+      ownerId: OWNER,
+      expiresOn: null,
+      note: null,
+    });
+  });
+
+  it("final rows: values kept as normalized (lower-case mac, note CRLF -> LF, unguarded name, type as typed)", () => {
+    const { rows } = run(
+      [
+        good(2, {
+          name: "  Mix Name  ",
+          type: "laptop",
+          mac: "00-1A-2B-3C-4D-5E",
+          owner_email: "a@x.com",
+          note: "a\r\nb",
+        }),
+      ],
+      owned({ "a@x.com": [OWNER] }),
+    );
+    expect(rows[0]).toMatchObject({ type: "laptop", mac: "00:1a:2b:3c:4d:5e", note: "a\nb" });
+    expect(rows[0]!.name).toBe(rows[0]!.name.trim());
+  });
+
+  it("final rows and summary agree: rows.length = summary.create; rows with ownerId = summary.assign", () => {
+    const { report, rows } = run(
+      [good(2, { owner_email: "a@x.com" }), good(3), rec(4, {})],
+      owned({ "a@x.com": [OWNER] }),
+    );
+    expect(rows.length).toBe(report.summary.create);
+    expect(rows.filter((r) => r.ownerId !== null).length).toBe(report.summary.assign);
+    expect(report.summary.inventory).toBe(rows.length - report.summary.assign);
   });
 });

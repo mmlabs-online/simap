@@ -38,6 +38,8 @@ export function notificationHref(
     case "device_extension_approved":
     case "device_extension_rejected":
       return isDevice(n) ? deviceDetailHref(n.entity.id) : portalTabHref(PORTAL, "devices");
+    case "device_import_assigned":
+      return portalTabHref(PORTAL, "devices");
     case "work_seat_request":
       return "/approvals";
     case "work_device_return":

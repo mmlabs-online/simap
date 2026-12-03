@@ -2005,6 +2005,36 @@ try {
     )) === null,
   );
 
+  // 23 notification device import (SIM-126.1)
+  check(
+    "23 device_import_assigned accepted",
+    (await tx(ntfIns("device_import_assigned", "device", '{"count":2}'), false)) === null,
+  );
+  check(
+    "23 every previous kind still accepted",
+    (await tx(async () => {
+      for (const k of [
+        "seat_request_approved",
+        "seat_request_rejected",
+        "seat_assigned",
+        "seat_released",
+        "device_transfer_waiting",
+        "device_return_confirmed",
+        "device_extension_approved",
+        "device_extension_rejected",
+        "work_seat_request",
+        "work_device_return",
+        "work_device_extension",
+      ]) {
+        await ntfIns(k)();
+      }
+    }, false)) === null,
+  );
+  check(
+    "23 unknown kind still refused (23514 notifications_kind_check)",
+    refused(await tx(ntfIns("device_import_other")), "23514", "notifications_kind_check"),
+  );
+
   // extras
   const reqIns = q(
     `insert into seat_requests (org_id, seat_id, subject_id, created_by_id) values ($1, $2, $3, $3)`,
