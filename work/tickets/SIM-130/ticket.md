@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T15:58:58Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/272 |
 
 ## Goal
 A member mentioned in room chat always finds out, even with Web Push off or not configured: the mention also lands in
