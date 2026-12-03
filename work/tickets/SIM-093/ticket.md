@@ -8,7 +8,7 @@
 | Areas | architecture, db, api, security |
 | Gate | plan-approval |
 | Depends on | — |
-| Needs Ming | M-112 (done), M-130 |
+| Needs Ming | M-112 (done), M-130 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
 | Claimed by | — |
@@ -26,7 +26,8 @@ stored per org and member and readable through the API.
 - Forward-only migration: notifications table (org, member, kind, entity ref, short payload, read at, created at),
   org-scoped (R6).
 - Written in the same transaction as the domain change: seat request approved/rejected (to the requester); seat
-  assigned, moved or released by someone else (to that member). No notification for the actor's own action.
+  assigned, moved or released by someone else (to that member), including releases and rejected requests caused by
+  room disable, forced room delete and member deactivation (D125). No notification for the actor's own action.
 - API: list my notifications (newest first, paginated), unread count, mark one / all read.
 - Retention 30 days: rows older than 30 days are deleted on write (no cron, like room chat retention).
 - Emits the existing SSE room/member signal (D93) so clients can refresh.
@@ -42,7 +43,7 @@ stored per org and member and readable through the API.
 - [ ] Rows older than 30 days are removed on write; auth refusals only from the auth wrapper (R7).
 
 ## Technical notes
-- Waits for OQ-92 (M-130): do room disable (ROO-03), forced room delete and member-deactivation releases notify?
+- OQ-92 answered (D125): room disable (ROO-03), forced room delete and member-deactivation releases notify too.
 - High path: `db/migrations/**` → plan approval. Split from the original L idea ticket (D118).
 
 ## Test plan
@@ -50,6 +51,7 @@ stored per org and member and readable through the API.
 - DB: `pnpm test:db` for writes in the same transaction and org scoping.
 
 ## Notes / answers from Ming
+- 2026-12-03 Ming (M-130, OQ-92): "có" — room disable, forced room delete and member deactivation notify (D125).
 - 2026-12-03 Ming (M-112, idea round SIM-093–099): build the in-app notification centre, P2; events: seat request decided, seat changed by someone else, devices (transfer/return/extension), Manager+ pending work; keep 30 days.
 
 ## Handoff

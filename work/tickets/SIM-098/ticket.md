@@ -7,8 +7,8 @@
 | Size | M |
 | Areas | architecture, api, db |
 | Gate | none |
-| Depends on | — |
-| Needs Ming | M-117 (done), M-129 |
+| Depends on | SIM-120 |
+| Needs Ming | M-117 (done), M-129 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
 | Claimed by | — |
@@ -26,9 +26,7 @@ cron or snapshot table.
 - Rebuild daily series (UTC+7 days) from audit rows `seat.create`, `seat.delete`, `seat.assign`, `seat.unassign`,
   `seat.release`, `seat.replace` (and room create/delete where needed), starting at the first audit row.
 - API for Manager+: ranges 30 / 90 / 365 days, org-wide and per room; Users get 403 from the auth wrapper.
-- Never reads presence data (D78).
-- Planner checks that every code path that changes a seat's occupant or existence writes one of these audit actions;
-  gaps go to follow-ups.
+- Never reads presence data (D78). Seats of a disabled room are left out on the days it is disabled (D124).
 
 ## Out of scope
 - The chart (SIM-098.2); scheduled reports, exports.
@@ -39,9 +37,8 @@ cron or snapshot table.
 - [ ] Manager+ only; org-scoped (R6); no presence table is read.
 
 ## Technical notes
-- Waits for OQ-91 (M-129): layout save, forced room delete, member deactivation and ROO-04 import change seats
-  without `seat.*` audit rows; choose per-seat rows from now on, read those rows' meta, or accept drift; disabled rooms
-  in or out of the history.
+- OQ-91 answered (D124): SIM-120 makes every seat-changing path write per-seat `seat.*` rows; history before that is
+  approximate. Disabled rooms do not count on the days they are disabled.
 - Query cost over audit grows with history; consider an index on (org, entity, time) — planner decides (migration →
   plan approval if added).
 
@@ -50,6 +47,7 @@ cron or snapshot table.
 - DB: `pnpm test:db` with a seeded audit log.
 
 ## Notes / answers from Ming
+- 2026-12-03 Ming (M-129, OQ-91): option (a) per-seat audit rows from now on; disabled rooms not counted (D124).
 - 2026-12-03 Ming (M-117, idea round SIM-093–099): build it from the audit log; daily chart, 30/90/365 days, org-wide and per room.
 
 ## Handoff

@@ -8,7 +8,7 @@
 | Areas | api, security |
 | Gate | none |
 | Depends on | SIM-093 |
-| Needs Ming | M-112 (done), M-131 |
+| Needs Ming | M-112 (done), M-131 (done) |
 | Attempts | 0 |
 | Created | 2026-12-03 |
 | Claimed by | — |
@@ -25,7 +25,7 @@ Members also hear about device transfers, returns and extensions, and Manager+ h
 ## Scope
 - Device events: a transfer to me; my return confirmed by an Admin; my extension approved or declined.
 - Manager+ pending work: a new seat request; a device return or extension waiting for a decision — one notification
-  per Manager+ member of the org (Admin-only confirmations go to Admins only).
+  per Manager and Admin of the org, returns included (D126).
 - Written in the same transaction as the domain change; no notification for the actor's own action.
 
 ## Out of scope
@@ -33,12 +33,12 @@ Members also hear about device transfers, returns and extensions, and Manager+ h
 
 ## Acceptance criteria
 - [ ] Each device event creates one notification for the affected member.
-- [ ] A new seat request, return or extension creates one notification per eligible Manager+ (Admins only where the
-      action is Admin-only), never for the actor.
+- [ ] A new seat request, return or extension creates one notification per Manager and Admin of the org (D126),
+      never for the actor.
 - [ ] All rows are org-scoped and respect the 30-day retention.
 
 ## Technical notes
-- Waits for OQ-93 (M-131): does "device return waiting" go to Managers too, or Admins only (DEV-09)?
+- OQ-93 answered (D126): "device return waiting" goes to every Manager and Admin.
 - Fan-out size per org is small (Manager+ count); still batch the insert.
 
 ## Test plan
@@ -46,6 +46,7 @@ Members also hear about device transfers, returns and extensions, and Manager+ h
 - DB: `pnpm test:db` for the same-transaction writes.
 
 ## Notes / answers from Ming
+- 2026-12-03 Ming (M-131, OQ-93): "cả admin và manager" (D126).
 - 2026-12-03 Ming (M-112, idea round SIM-093–099): events include devices (transfer/return/extension) and Manager+ pending work.
 
 ## Handoff

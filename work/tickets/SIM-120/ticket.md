@@ -1,0 +1,47 @@
+# SIM-120: Write per-seat `seat.*` audit rows on every seat-changing path
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P2 |
+| Size | M |
+| Areas | api, security |
+| Gate | none |
+| Depends on | — |
+| Needs Ming | M-129 (done) |
+| Attempts | 0 |
+| Created | 2026-12-03 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+Make the audit log hold one `seat.*` row for every seat that is created, deleted, filled or emptied, so the
+seat-usage history (DSH-03) is exact from now on.
+
+## Scope reference
+- `docs/spec-v1.md` DSH-03, SYS-03 (D124, answers OQ-91); LAY-02, ROO-01, ROO-03, MEM-01.
+
+## Scope
+- Layout save (and later AI generation): one `seat.create` / `seat.delete` row per seat created or deleted, besides
+  the existing `room.layout_save` row.
+- Forced room delete: one `seat.delete` (and `seat.release` for occupied seats) per seat, besides `room.delete`.
+- Member deactivation with release: one `seat.release` per released seat, besides `member.deactivate`.
+- Room disable (ROO-03): one `seat.release` per released seat.
+- Same transaction as the change; meta holds seat id/code and room id (no personal data beyond the existing rules).
+
+## Out of scope
+- Backfilling past history (stays approximate, D124); the import path (SIM-094 writes its own rows); the chart.
+
+## Acceptance criteria
+- [ ] Each listed path writes exactly one matching `seat.*` row per affected seat in the same transaction.
+- [ ] The existing room/member audit rows are unchanged.
+- [ ] Tests cover every listed path.
+
+## Test plan
+- DB: `pnpm test:db` for each path's audit rows.
+
+## Notes / answers from Ming
+- 2026-12-03 Ming (M-129, OQ-91): "(a) ghi audit từng seat từ nay"; disabled rooms not counted (D124).
+
+## Handoff
+- 2026-12-03 — claude — BACKLOG; created from D124.

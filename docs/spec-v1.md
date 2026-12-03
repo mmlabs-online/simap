@@ -265,8 +265,8 @@ for later. There is no reason field and no planned end date: disabled is just di
 - [ ] Audit (SYS-03): one `room.disable` row whose meta lists the released (seat code, member) pairs and the counts of
   devices returned, requests rejected, check-ins ended and chat messages deleted, plus the rows the reused release,
   device, request and check-out paths already write. Enough to put people back by hand after re-enable.
-- [ ] No notification is sent (§9). Affected members simply no longer see the seat in My Portal. (D118 now notifies
-  members whose seat is released or whose request is rejected by someone else; whether disabling a room does: OQ-92.)
+- [ ] Affected members are notified (NTF-01, D125, amends the earlier "no notification"): each released occupant
+  gets "seat released" and each requester whose pending request is rejected gets "request rejected".
 
 *While disabled*
 - [ ] **Users** never see the room: it is absent from the check-in view's room switcher, browse view and welcome card
@@ -841,8 +841,12 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   days (UTC+7 days, D35).
 - [ ] The history is rebuilt from the audit log (SYS-03; D38 keeps audit rows forever) from the seat actions
   `seat.create`, `seat.delete`, `seat.assign`, `seat.unassign`, `seat.release` and `seat.replace`. No cron, no
-  background job, and no snapshot table is required. Seat changes made through paths that do not write these rows
-  (layout save, forced room delete, member deactivation with release): OQ-91.
+  background job, and no snapshot table is required. From now on every path that creates, deletes, fills or empties a
+  seat writes per-seat `seat.*` rows (layout save and AI generation, forced room delete, member deactivation with
+  release, ROO-04 import, room disable), so the history is exact from then on; before that it stays approximate
+  (D124).
+- [ ] Seats of a disabled room (ROO-03) do not count in the history on the days the room is disabled, as in DSH-01
+  (D124).
 - [ ] It never reads presence (D78).
 - [ ] History starts at the org's first audit row; days before it show no data.
 - [ ] Org-scoped (R6); read-only, writes nothing.
@@ -944,11 +948,13 @@ the app, about the events that concern them.
 - [ ] **Seat request decided:** the requester's seat request is approved or rejected (REG-02).
 - [ ] **Seat changed by someone else:** a member's seat is assigned to them, moved, or released by another member
   (SEA-03, REG-02). A member's own action (e.g. releasing their own seat, REG-03) creates no notification for them.
-  Whether disabling a room (ROO-03) notifies: OQ-92.
+  This includes releases and rejected requests caused by disabling a room (ROO-03), a forced room delete (ROO-01) and
+  the release when a member is deactivated (MEM-01) (D125).
 - [ ] **Devices:** a transfer to me is waiting (DEV-08); my return was confirmed by an Admin (DEV-09); my extension
   request was decided (DEV-10).
 - [ ] **Work waiting for Manager+:** a new seat request (REG-01), a device return (DEV-09) or an extension request
-  (DEV-10) is waiting for a decision. Recipients for a return, which only an Admin can confirm: OQ-93.
+  (DEV-10) is waiting for a decision. Every Manager and Admin of the org is notified, including for a return, which
+  only an Admin can confirm (D126).
 
 *Rules*
 - [ ] Every row is org-scoped (R6); a member reads and marks only their own notifications; another member's id answers
@@ -1532,7 +1538,7 @@ below is accepted (D107, LAY-07 phase 2). Kept for the record.
   `fetch` (no SDK, no new dependency) to `api.anthropic.com` and `generativelanguage.googleapis.com`. Related: D111
   stores per-org secrets (AI API keys, encrypted) in the DB, which OQ-69 (c) notes needs Ming's decision under R3.
   *Blocks: the provider adapter ticket and every LAY-08 ticket after it.*
-- **OQ-91 Seat-usage history and seat changes without `seat.*` audit rows (DSH-03, D123).** D123 rebuilds the history
+- **OQ-91 Seat-usage history and seat changes without `seat.*` audit rows (DSH-03, D123).** *Answered 2026-12-03 (D124): (a), and disabled rooms do not count.* D123 rebuilds the history
   from `seat.create`, `seat.delete`, `seat.assign`, `seat.unassign`, `seat.release` and `seat.replace`. Today some
   paths change seats without writing those rows: the layout editor and AI generation create or delete seats under one
   `room.layout_save` row (LAY-02, LAY-08); a forced room delete removes its seats under one `room.delete` row (ROO-01);
@@ -1541,12 +1547,12 @@ below is accepted (D107, LAY-07 phase 2). Kept for the record.
   stays approximate), (b) the rebuild also read `room.layout_save` / `room.delete` / `member.deactivate` meta (which
   may not hold enough detail today), or (c) accept the drift? Also: do disabled rooms (ROO-03, left out of DSH-01)
   count in the history while disabled? *Blocks: the DSH-03 ticket.*
-- **OQ-92 Notifications when a room is disabled (ROO-03, NTF-01).** ROO-03 says no notification is sent when an Admin
+- **OQ-92 Notifications when a room is disabled (ROO-03, NTF-01).** *Answered 2026-12-03 (D125): notify; same for forced room delete and member deactivation.* ROO-03 says no notification is sent when an Admin
   disables a room, but disabling releases occupied seats and rejects pending requests, which D118 events (1) and (2)
   cover when done by someone else. Notify the affected members (amend ROO-03), or keep room disable silent? The same
   question applies to the forced room delete (ROO-01) and to the release offered when a member is deactivated (MEM-01).
   *Blocks: the NTF-01 event ticket for seat changes.*
-- **OQ-93 Who is notified of a waiting device return (NTF-01, D118 event 4).** D118 sends "work waiting" to Manager+,
+- **OQ-93 Who is notified of a waiting device return (NTF-01, D118 event 4).** *Answered 2026-12-03 (D126): every Manager and Admin.* D118 sends "work waiting" to Manager+,
   but only an Admin confirms a return (DEV-09); Managers can decide seat requests and extensions. Notify every Manager+
   of a waiting return (as D118 reads), or Admins only? *Blocks: the NTF-01 "work waiting" ticket.*
 
@@ -1556,6 +1562,7 @@ New questions get the next free number (OQ-94).
 
 | Date | Change |
 |---|---|
+| 2026-12-03 | D124–D126: OQ-91 to OQ-93 answered (Ming). Per-seat `seat.*` audit rows on every seat-changing path from now on; disabled rooms left out of DSH-03 history; room disable, forced room delete and member deactivation notify affected members (ROO-03 amended); waiting device returns notify every Manager and Admin. |
 | 2026-12-03 | D118–D123: idea round SIM-093–099 (Ming 2026-12-03, M-112 to M-117). New NTF-01 in-app notification centre (bell, list, mark read; D93 signal with polling fallback; request decided, seat changed by someone else, device events, work waiting for Manager+; kept 30 days, deleted on write; no email/push/preferences) and §4 Notification row (D118). New ROO-04 CSV create-only import of rooms and seats, dry run then all-or-nothing confirm (D119). No `.xlsx` export, CSV only; DSH-02 amended (D120). Floor-plan background image merged into the LAY-08 image-input later phase (D121). MEM-01: only an Admin deactivates or reactivates an Admin (D122, answers M-23). New DSH-03 seat-usage history for Manager+ rebuilt from the audit log (D123; numbered DSH-03 because DSH-02 is Search and filter). §9 and §10 amended; ROO-03 notes OQ-92. OQ-91 to OQ-93 opened. Playwright e2e (SIM-099) stays parked in §10. |
 | 2026-12-03 | D110–D117: LAY-08 AI layout generation (Admin) added: per-org BYOK AI setting (Claude / Gemini, key encrypted with a rotatable keyring `SIMAP_AI_KEYRING`), text prompt → prompt check → room size (saved at once) → semantic plan compiled into an unsaved draft, existing seats reused, one run per room, every run recorded. OrgAiSetting and AiLayoutRun entities, §8 Config and Availability touched; OQ-90 (D112 stack change, pending Ming's OK) added. Image input is a later phase. |
 | 2026-12-03 | D109: OQ-89 answered (the welcome card still shows before a `?room=`/`?seat=` link; the linked room and seat open after check-in). A member with no seat sees a Request-a-seat card (room dropdown, "Choose a seat" → browse view) in place of the welcome card. PRE-02 amended. |

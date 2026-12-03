@@ -29,7 +29,7 @@ saved.
 - `POST` dry run: returns per-row errors (bad fields, duplicate codes in the file, room code already in the org) and
   writes nothing.
 - `POST` apply: creates every room and its seats (codes from the room counter, D30; default geometry) in one
-  transaction or nothing; audited.
+  transaction or nothing; audited, with one `seat.create` row per seat (D124).
 
 ## Out of scope
 - Updating existing rooms, importing members/devices/layouts, .xlsx (D119); the page (SIM-094.2).
