@@ -270,7 +270,8 @@ export function deleteRoom(
       scope,
       `select q.id, q.subject_id, s.code from seat_requests q
        join seats s on s.org_id = q.org_id and s.id = q.seat_id
-       where q.org_id = $1 and s.room_id = $2 and q.status = 'pending'`,
+       where q.org_id = $1 and s.room_id = $2 and q.status = 'pending'
+       for update of q`,
       [id],
     );
     await orgQuery(
