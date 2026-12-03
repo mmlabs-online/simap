@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-03T07:57:16Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/252 |
 
 ## Goal
 An Admin can give a seat set its own desk and chair images per direction, so an org can have several seat looks.
@@ -45,3 +45,8 @@ An Admin can give a seat set its own desk and chair images per direction, so an 
 - 2026-12-02: Ming accepted every default of OQ-79 to OQ-88 ("đồng ý tất cả"), D107.
 
 ## Handoff
+### 2026-12-03 — claude — DONE (waiting for Ming's merge, High)
+- Agent calls: 6 (consult frontend-developer×1 ~59k, api-platform-engineer×1 ~54k, planner×1 ~155k, implementer×1 ~113k, reviewer×1 ~74k, security-ai-generated-code-auditor×1 ~65k)
+- Done: slice 1 — seat_set_art migration, image API (PUT/DELETE/GET), SeatSetDto.art, audit, tests. Review PASS attempt 1, security PASS. PR #252.
+- In progress / next: Ming merges #252 (High; agent never merges). Then SIM-112; SIM-111.2 and SIM-111.3 in a later batch.
+- Gotchas: schema-check `counts()` excludes seat_set_art (seed writes no art); migrate:smoke needs DATABASE_URL.
