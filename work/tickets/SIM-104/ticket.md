@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | M |
 | Areas | architecture, db, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-03T02:30:02Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -48,4 +48,12 @@ Store seat sets as org data and point every existing seat at a seeded "Standard"
 ## Notes / answers from Ming
 - 2026-12-02: Ming accepted every default of OQ-79 to OQ-88 ("đồng ý tất cả"), D107.
 
+Waiting for Ming: plan approval (High tier)
+
 ## Handoff
+
+### 2026-12-03 — claude — BLOCKED
+- Agent calls: 3, ~191k tokens (software-architect×1 consult default 52k, database-optimizer×1 consult default 44k, planner×1 default 95k)
+- Done: board sync (SIM-102.3 MERGED via #227); consult notes; plan.md READY (migration `20261203120000_seat_sets.sql`, read helper, tests, schema-check).
+- In progress / next: Ming approves the plan (M-129), then implement.
+- Gotchas: the consults disagreed on seeding and on seats inserted later. The plan picks a separate `seat_sets_seed` with a `members` trigger (`map_items_seed` is not redefined) and a before-insert trigger on `seats` that fills a null `seat_set_id`. No Docker here: the local Postgres 16 is started with `service postgresql start`, `DATABASE_URL=postgres://simap:simap@127.0.0.1:5432/simap` (inline only).
