@@ -1269,6 +1269,9 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
 - [ ] The side panel has two tabs: **Chat** (default) and **Online** (PRE-06, D94). The Chat tab label shows the
   unread count of the shown room (hidden at 0); the Online tab label shows the number of members present in the
   shown room. Tabs are keyboard-operable and screen-reader labelled; at 390 px the panel sits below the map.
+- [ ] On desktop the member drags a handle between the side panel and the map to resize the panel: at least today's
+  width (300 px), at most 50% of the viewport width; the map frame takes the rest. The handle is keyboard-operable.
+  No handle at 390 px (D131).
 - [ ] Messages are grouped by author: consecutive messages from one member, with no other member's message between
   them and within one day, form a group. The group's first message shows the sender's avatar, display name and, under
   the avatar, the UTC+7 time of the group's first message. The avatar is the member's profile photo (D71), or their
@@ -1655,6 +1658,7 @@ New questions get the next free number (OQ-96).
 
 | Date | Change |
 |---|---|
+| 2026-12-03 | D131: check-in side panel resizable on desktop (drag handle, min 300 px, max 50% of the viewport), *Check-in view: side panel* bullet added. |
 | 2026-12-03 | D130: DEV-14 Bulk actions on the Devices list added (Admin, P2): select many devices, then Assign to one member, Take back, Delete or Export selected; invalid devices are skipped with a reason, the rest apply; per-device audit; one NTF-01 per receiving member per bulk assign. |
 | 2026-12-03 | D129: OQ-94 and OQ-95 answered (Ming). A duplicate MAC or serial in a device import is stored as null with a warning (DEV-13); a manual assign from the org inventory notifies the member (DEV-07, NTF-01 Devices bullet amended). |
 | 2026-12-03 | D128: DEV-13 Bulk import of devices from CSV added (Admin, P1): template (UTF-8 BOM, CRLF), create-only, at most 1,000 rows / 1 MB, row errors for name/type/inventory number, invalid optional values stored as null with a warning, owner by active-member email (DEV-07 assign) else org inventory, dry run then all-or-nothing confirm, `device.create`/`device.assign` audit, one NTF-01 notification per member per import. NTF-01 Devices bullet and §9 import non-goal amended. OQ-94 (duplicate MAC/serial) and OQ-95 (notify on manual assign) opened. |
