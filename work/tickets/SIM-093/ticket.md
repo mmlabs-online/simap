@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | architecture, db, api, security |
 | Gate | plan-approval |
 | Depends on | — |
-| Needs Ming | M-112 (done), M-131 (done), M-133 |
+| Needs Ming | M-112 (done), M-131 (done), M-133 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-03T03:27:04Z |
 | PR | — |
 
 ## Goal
@@ -52,6 +52,7 @@ stored per org and member and readable through the API.
 
 ## Notes / answers from Ming
 Waiting for Ming: plan approval (High tier)
+- Plan approved (2026-12-03). Ming: "duyệt plan SIM-093, tách SIM-093.4" — slice 2 (member SSE stream) is SIM-093.4.
 - 2026-12-03 Ming (M-131, OQ-92): "có" — room disable, forced room delete and member deactivation notify (D125).
 - 2026-12-03 Ming (M-112, idea round SIM-093–099): build the in-app notification centre, P2; events: seat request decided, seat changed by someone else, devices (transfer/return/extension), Manager+ pending work; keep 30 days.
 
