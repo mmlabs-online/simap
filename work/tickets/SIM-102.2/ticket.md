@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux, security |
@@ -11,7 +11,7 @@
 | Needs Ming | M-121 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-03T01:41:56Z |
+| Claimed by | — |
 | PR | — |
 
 > Split from SIM-102 (D106). Client half of the mention push.
@@ -53,5 +53,13 @@ PRE-08 Room chat; D105 (real Web Push for a chat mention; amends §9 Non-goals a
 - 2026-12-02 Ming: "SIM-102 chọn Web Push thật" (D105), approving the `web-push` dependency and a service worker.
 - 2026-12-02 Ming: "ok ghi ticket" — split into SIM-102.1 / SIM-102.2 and the defaults (suppress when the room's chat is visible; opt-in in My Portal → Profile plus a one-time chat hint; subscriptions kept until unsubscribed, expired or the member is deactivated) accepted (D106).
 
+Waiting for Ming: plan approval (High tier)
+
 ## Handoff
 - 2026-12-02 — claude — BACKLOG; split from SIM-102 (D106); waits for SIM-102.1.
+
+### 2026-12-03 — claude — BLOCKED
+- Agent calls: 3, tokens ~203k total (frontend-developer×1 consult 44k, ux-architect×1 consult 57k, planner×1 102k; default models)
+- Done: board sync (SIM-102.1 MERGED via #223); consult notes saved; plan.md written (Status READY, slice 1 of 2: AC1, AC2, AC5, AC6).
+- In progress / next: Ming approves the plan (M-128); then implement slice 1. Slice 2 (AC3 suppress, AC4 chat hint) proposed as a new ticket (e.g. SIM-102.3).
+- Gotchas: push payload has roomId but no room code → plan opens `/checkin?roomId=<uuid>` and the page maps it to `?room=<code>` (no change to SIM-102.1). `'strict-dynamic'` means `worker-src 'self'` must be explicit. Real-browser tests need the VAPID keys (M-123).
