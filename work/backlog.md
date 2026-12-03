@@ -210,7 +210,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-106 | Seat sets API for Admins | MERGED | P2 | M | api, security | SIM-104 | none | 1 | 2026-12-03 |
 | SIM-107 | Seat sets section on the Map items page | MERGED | P2 | M | ui, ux | SIM-106 | none | 1 | 2026-12-03 |
 | SIM-108 | Place seats by seat set in the layout editor | MERGED | P2 | M | ui, api | SIM-105, SIM-106 | none | 1 | 2026-12-03 |
-| SIM-109 | Draw desk-only and chair-only seats on the room map | IN_PROGRESS | P2 | S | ui | SIM-105 | none | 0 | 2026-12-02 |
+| SIM-109 | Draw desk-only and chair-only seats on the room map | DONE | P2 | S | ui | SIM-105 | none | 1 | 2026-12-03 |
 | SIM-121 | Seat sets DB hardening: the default set cannot be deleted or un-defaulted, and the seed never re-creates it | BACKLOG | P2 | S | db, security | SIM-106 | plan-approval | 0 | 2026-12-03 |
 | SIM-110 | Presence at desk-only and chair-only seats | BACKLOG | P2 | M | ui, ux | SIM-109 | none | 0 | 2026-12-02 |
 | SIM-111 | Per-set art per direction for a seat set's desk and chair | BACKLOG | P3 | M | ui, api, db, security | SIM-107 | plan-approval | 0 | 2026-12-02 |
