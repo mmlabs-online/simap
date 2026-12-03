@@ -1,4 +1,4 @@
-# SIM-125: Notify the member on a manual device assign (DEV-07)
+# SIM-127: Notify the member on a manual device assign (DEV-07)
 
 | Field | Value |
 |---|---|
@@ -7,7 +7,7 @@
 | Size | S |
 | Areas | api |
 | Gate | none |
-| Depends on | SIM-124.1 |
+| Depends on | SIM-126.1 |
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
@@ -26,14 +26,14 @@ for devices from an import.
   My devices.
 
 ## Out of scope
-- Import notifications (SIM-124); notifications for expiry edits; email or push.
+- Import notifications (SIM-126); notifications for expiry edits; email or push.
 
 ## Acceptance criteria
 - [ ] Assigning a device from the org inventory to another member creates exactly one notification for that member in
   the same transaction as the assign.
 - [ ] Self-assign (the actor is the receiving member) creates no notification.
 - [ ] A refused assign (owned device, inactive member, other org) creates no notification.
-- [ ] Reuses the notification kind added by SIM-124 if it fits; no new migration unless the plan shows one is needed
+- [ ] Reuses the notification kind added by SIM-126 if it fits; no new migration unless the plan shows one is needed
   (that would make the gate `plan-approval`).
 
 ## Technical notes
@@ -43,6 +43,7 @@ for devices from an import.
 - Unit: notification payload; DB: assign writes one notification, self-assign and refused assign write none.
 
 ## Notes / answers from Ming
+- 2026-12-03 claude: renumbered from the SIM-124/125 range (those IDs were taken on `main` by another session); commits before the rename say SIM-124.
 - 2026-12-03 Ming: OQ-95 "có" — notify on manual assign too, as a separate ticket (D129).
 
 ## Handoff

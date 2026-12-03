@@ -1,10 +1,10 @@
 Status: READY
 
-# Plan — SIM-124: Bulk import devices from CSV: template, parse, dry run and apply API
+# Plan — SIM-126: Bulk import devices from CSV: template, parse, dry run and apply API
 
 > **Split (see `## Split proposal`).** This plan covers **slice 1 only**: shared CSV parser, row validator, template
 > endpoint and dry run endpoint (reads only, no schema change). Confirm, the migration, audit and notifications move to
-> a proposed follow-up **SIM-124.1**, outlined at the end so Ming approves the whole design in one round.
+> a proposed follow-up **SIM-126.1**, outlined at the end so Ming approves the whole design in one round.
 >
 > **Decision for Ming's approval (auth status for non-Admins):** a Manager or User gets **422 `not_allowed`**, as the
 > spec says. It is not the wrapper's 403 `forbidden`. See Approach step 1 and Assumption A1.
@@ -25,7 +25,7 @@ From `docs/spec-v1.md` **DEV-13** (D128, D129):
 - `work/decisions.md` D129: "a `mac` or `serial` in a device import that duplicates an existing device of the org or another row is stored as null with a warning, and the device is still created".
 - CLAUDE.md R7: "Route handlers return 401/403 auth codes ... only from the auth wrapper, before any side effect ... Domain refusals use 409/422 (e.g. `not_allowed`)."
 
-Slice 1 implements ticket AC 1 (template and dry run), 2, 3, 4. AC 5 and 6 (confirm, audit, notifications) are SIM-124.1.
+Slice 1 implements ticket AC 1 (template and dry run), 2, 3, 4. AC 5 and 6 (confirm, audit, notifications) are SIM-126.1.
 
 ## Acceptance criteria → verification
 | # | Criterion | How the reviewer verifies it |
@@ -39,7 +39,7 @@ Slice 1 implements ticket AC 1 (template and dry run), 2, 3, 4. AC 5 and 6 (conf
 | — | R6: every query is org-scoped; another org's devices/members/types do not count. | `import.db.test.ts` › "another org's inventory_no, MAC, email and type are ignored" |
 
 ## Ming verification after merge
-None. The import page is SIM-124.2. After SIM-124.2, Ming can try a real Excel-saved CSV (Windows, UTF-8 BOM) in the
+None. The import page is SIM-126.2. After SIM-126.2, Ming can try a real Excel-saved CSV (Windows, UTF-8 BOM) in the
 hosted app.
 
 ## Files to create / modify
@@ -47,23 +47,23 @@ hosted app.
 |---|---|---|---|
 | `src/lib/csv/parse.ts` (new) | `decodeCsv(bytes)` (UTF-8 `fatal: true`, strips BOM) and `parseCsv(text, {maxRows})`: RFC 4180 (quotes, `""`, quoted CR/LF, CRLF or LF line ends). Returns `{ok, header, records:{row, cells}[]}` or `{ok:false, code}`. Shared with SIM-094. | spec l.501 | no |
 | `src/lib/csv/parse.test.ts` (new) | Parser unit tests | R5 | no |
-| `src/lib/devices/import.ts` (new) | `DEVICE_IMPORT_COLUMNS`, `DEVICE_IMPORT_LIMITS {maxRows: 1000, maxBytes: 1_048_576}`, `deviceImportTemplate()` (via `toCsv` in `src/lib/export/csv.ts:24`), `DEVICE_IMPORT_FILENAME`, report types (`ImportIssue`, `ImportReport`, `ImportRow`) and issue code unions | template + shared types for SIM-124.1/.2 | no |
+| `src/lib/devices/import.ts` (new) | `DEVICE_IMPORT_COLUMNS`, `DEVICE_IMPORT_LIMITS {maxRows: 1000, maxBytes: 1_048_576}`, `deviceImportTemplate()` (via `toCsv` in `src/lib/export/csv.ts:24`), `DEVICE_IMPORT_FILENAME`, report types (`ImportIssue`, `ImportReport`, `ImportRow`) and issue code unions | template + shared types for SIM-126.1/.2 | no |
 | `src/lib/devices/import.test.ts` (new) | Template tests | R5 | no |
 | `src/lib/validate/device.ts` | Export the private single-value helpers `text` (l.86), `optText` (l.94), `noteText` (l.104), `expiry` (l.180) under the names `deviceText`, `deviceOptText`, `deviceNote`, `deviceExpiry`. Behaviour unchanged. | spec l.506: same validators as DEV-01/DEV-07 | no |
 | `src/lib/validate/device-import.ts` (new) | Pure row validator: `mapImportHeader(header)`, `normalizeImportRows(records, today)` (phase 1, format), `finalizeImportRows(rows, facts)` (phase 2, DB facts, in-file duplicates, owner, holding) → `ImportReport` | spec l.505-521 | no |
 | `src/lib/validate/device-import.test.ts` (new) | Row validator unit tests | R5 | no |
-| `src/server/devices/import.ts` (new) | `import "server-only"`. `loadImportFacts(c, scope, keys, {lock})` (org-scoped `orgQuery` reads; `lock` unused in slice 1, used by SIM-124.1) and `dryRunImport(pool, scope, bytes, now)` → `Result<ImportReport>` or a whole-file refusal | dry run | no |
+| `src/server/devices/import.ts` (new) | `import "server-only"`. `loadImportFacts(c, scope, keys, {lock})` (org-scoped `orgQuery` reads; `lock` unused in slice 1, used by SIM-126.1) and `dryRunImport(pool, scope, bytes, now)` → `Result<ImportReport>` or a whole-file refusal | dry run | no |
 | `src/server/devices/import.db.test.ts` (new) | `pnpm test:db` cases | R5 | no |
 | `src/app/api/devices/import/template/route.ts` (new) | `GET`, admin gate, CSV download | spec l.496 | no |
 | `src/app/api/devices/import/dry-run/route.ts` (new) | `POST`, admin gate, `readBytes` → `dryRunImport` | spec l.524 | no |
 | `src/app/api/devices/import/import-routes.test.ts` (new) | Route tests (auth, gate, caps, headers) | R5, R7 | no |
-| `src/lib/api/error.ts` | Add `import_not_csv`, `import_too_large`, `import_too_many_rows`, `import_bad_csv`, `import_bad_header`, `import_no_rows` (and `import_invalid` now, used by SIM-124.1) | single error shape | no |
+| `src/lib/api/error.ts` | Add `import_not_csv`, `import_too_large`, `import_too_many_rows`, `import_bad_csv`, `import_bad_header`, `import_no_rows` (and `import_invalid` now, used by SIM-126.1) | single error shape | no |
 | `src/ui/copy/api.ts` | English messages for the new codes (`satisfies Record<ApiErrorCode, string>` at l.99 forces it; `auth.test.ts:78` checks non-empty) | typecheck, D36 | no |
 
 No High path is touched in slice 1. `src/server/http/**` stays unchanged: the gate is in the route handlers.
 
 ## Data model / migration
-None in slice 1. SIM-124.1 adds `db/migrations/<ts>_notification_device_import.sql` (High path); see Split proposal.
+None in slice 1. SIM-126.1 adds `db/migrations/<ts>_notification_device_import.sql` (High path); see Split proposal.
 
 ## API contract
 | Method | Path | Request | Response | Codes | Permission |
@@ -82,7 +82,7 @@ Report details:
   to inventory).
 - `okToImport` = no errors. `summary` counts the rows without errors: `create` = all of them; `assign` = rows with a
   matched owner; `inventory` = `create - assign`. Issues are sorted by row, then column order. The UI supplies the text
-  for each code (SIM-124.2, D36).
+  for each code (SIM-126.2, D36).
 
 ## Tests to write
 | Test (file › name) | Covers |
@@ -173,7 +173,7 @@ Report details:
      - Owner: exactly one id → assign; otherwise inventory, with `owner_not_found` or `owner_ambiguous`.
      - No owner with a non-null expiry or note → null + `no_owner`.
      - Build the summary.
-   The same two functions serve confirm in SIM-124.1, so dry run and confirm cannot drift.
+   The same two functions serve confirm in SIM-126.1, so dry run and confirm cannot drift.
 6. **Service** `src/server/devices/import.ts`:
    - `dryRunImport` runs `decodeCsv` → `parseCsv` → `mapImportHeader` → phase 1.
    - It then opens one `withTx` transaction with `set transaction read only` and calls `loadImportFacts`. Every query
@@ -182,7 +182,7 @@ Report details:
      - the catalog via `select t from unnest($2::text[]) t where exists (select 1 from device_types d where d.org_id = $1 and device_type_key(d.name) = device_type_key(t))`, which reuses the DB key function, the same one used at `src/server/layout/layout.ts:172`;
      - members via `select e.raw, m.id from unnest($2::text[]) e(raw) join members m on m.org_id = $1 and m.status = 'active' and lower(btrim(m.email)) = lower(btrim(e.raw))`, so JS and PG case folding cannot disagree.
    - Then phase 2 runs. Nothing is written.
-   - `loadImportFacts` takes `{ lock: boolean }`. When true (SIM-124.1 only), the member select adds
+   - `loadImportFacts` takes `{ lock: boolean }`. When true (SIM-126.1 only), the member select adds
      `order by m.id for share`.
    - The whole-file codes are returned as `{ ok:false, status:422, code }`.
 7. **Routes.**
@@ -219,13 +219,13 @@ Report details:
     - Row numbering "header = row 0". The plan uses spreadsheet numbering (header = 1), so the number matches what the
       Admin sees in Excel.
     - The `?dry_run=1` option. Separate paths keep the read-only and write handlers distinct.
-- database-optimizer (most items apply to SIM-124.1):
+- database-optimizer (most items apply to SIM-126.1):
   - **Adopted now:**
     - Org-scoped `any($2)` lookups and the `lower(btrim(email))` member match.
     - DB duplicates pre-checked (D129) with the unique constraints as the backstop.
     - Test cases for org scoping and the 1,000-row size.
     - `loadImportFacts` built with the `for share` option, ready for confirm.
-  - **Deferred to SIM-124.1:** migration, advisory lock, `unnest` bulk inserts, `statement_timeout` / `lock_timeout`,
+  - **Deferred to SIM-126.1:** migration, advisory lock, `unnest` bulk inserts, `statement_timeout` / `lock_timeout`,
     audit and notification tests.
   - **Not needed for the dry run:** a raised `statement_timeout`. Its queries are indexed `any()` lookups.
 
@@ -245,12 +245,12 @@ Report details:
 - A6: For a D86 super-admin, the wrapper writes its `access.super_admin` row on every non-GET
   (`with-auth.ts:101-112`), including the dry-run POST. "Writes nothing" refers to domain data (devices, audit of
   devices, notifications).
-- A7: SIM-124.2 sends the file with an explicit `Content-Type: text/csv`, because Windows browsers may label `.csv` as
+- A7: SIM-126.2 sends the file with an explicit `Content-Type: text/csv`, because Windows browsers may label `.csv` as
   `application/vnd.ms-excel`.
 - A8: The row validator lives in a new `src/lib/validate/device-import.ts`, not in `device.ts` as the ticket's technical
   note says. This keeps `device.ts` (258 lines) small. It is the same layer and the same validators.
 - Hotspots: no ticket is `IN_PROGRESS`, `REVIEW` or `DONE` on the board. Later conflicts to expect:
-  - SIM-125 (BACKLOG) will edit `src/lib/notifications/types.ts` and the notification copy, as will SIM-124.1.
+  - SIM-127 (BACKLOG) will edit `src/lib/notifications/types.ts` and the notification copy, as will SIM-126.1.
   - SIM-094 will import `src/lib/csv/parse.ts`.
 
 ## Blocking questions
@@ -260,9 +260,9 @@ None. A1 is recorded for Ming's approval at the plan gate (Gate `plan-approval`)
 The full ticket is roughly 900 production lines plus a similar amount of tests: parser, validator, two services,
 three routes, migration, notification plumbing. That is well over one implement/review cycle.
 
-- **Slice 1 = this plan (SIM-124):** parser, template, row validator, dry run. ACs 1-4. No High path.
-- **Slice 2 = proposed SIM-124.1, "Confirm device CSV import: transaction, audit, notification":** ticket ACs 5-6, plus
-  AC1 for the confirm route. Depends on SIM-124. Gate `plan-approval`: High path `db/migrations/**`. Outline for
+- **Slice 1 = this plan (SIM-126):** parser, template, row validator, dry run. ACs 1-4. No High path.
+- **Slice 2 = proposed SIM-126.1, "Confirm device CSV import: transaction, audit, notification":** ticket ACs 5-6, plus
+  AC1 for the confirm route. Depends on SIM-126. Gate `plan-approval`: High path `db/migrations/**`. Outline for
   approval now:
   - `POST /api/devices/import` takes the same body and the same gate. It re-parses and re-validates inside one
     `inTx`:

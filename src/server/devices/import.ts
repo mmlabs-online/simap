@@ -25,7 +25,7 @@ const refuse = (code: ImportRefusalCode): ImportResult => ({ ok: false, status: 
 
 /**
  * The org's facts the row checks need (DEV-13). Every query is scoped by `org_id = $1` (R6). `lock` makes the member
- * match `for share` (confirm only, SIM-124.1); a dry run reads without locks.
+ * match `for share` (confirm only, SIM-126.1); a dry run reads without locks.
  */
 export async function loadImportFacts(
   c: Query,

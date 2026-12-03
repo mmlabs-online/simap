@@ -1,4 +1,4 @@
-# Implementation log — SIM-124 (slice 1)
+# Implementation log — SIM-126 (slice 1)
 
 ## Attempt 1 — 2026-12-03
 
@@ -41,7 +41,7 @@ None.
 
 ### Follow-ups (noticed, not done)
 - "1,001 rows -> too_many_rows; bad header" in the route test only checks the route's mapping of refusals (service mocked); the parser cap itself is covered in `parse.test.ts`.
-- `finalizeImportRows` returns the `ImportReport` only; SIM-124.1 needs the final per-row values (owner id, nulled fields), so it will extend the return value.
+- `finalizeImportRows` returns the `ImportReport` only; SIM-126.1 needs the final per-row values (owner id, nulled fields), so it will extend the return value.
 
 ### Scope self-check
 - Could the diff be smaller? No.

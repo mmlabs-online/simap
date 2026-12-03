@@ -1,4 +1,4 @@
-# Security review — SIM-124
+# Security review — SIM-126
 
 ## Attempt 1
 
@@ -41,14 +41,14 @@ The auditor had no Bash tool, so it could not run `git diff origin/main...HEAD -
   - Only the routes import the service.
 
 ### Findings
-- 🟢 **Stored values can start with `=` after the guard is stripped.** `src/lib/validate/device-import.ts:62-64` removes the leading `'` before `= + - @ \t \r`, so the confirm step in SIM-124.1 will store values such as `=HYPERLINK(...)`. The UI form can already store the same values, so this is not new risk.
-  - Fix: none needed now. SIM-124.1 and SIM-124.2 must keep every CSV output going through `csvCell`, and SIM-124.2 must render cell values only as React text, never as HTML.
+- 🟢 **Stored values can start with `=` after the guard is stripped.** `src/lib/validate/device-import.ts:62-64` removes the leading `'` before `= + - @ \t \r`, so the confirm step in SIM-126.1 will store values such as `=HYPERLINK(...)`. The UI form can already store the same values, so this is not new risk.
+  - Fix: none needed now. SIM-126.1 and SIM-126.2 must keep every CSV output going through `csvCell`, and SIM-126.2 must render cell values only as React text, never as HTML.
 - 🟢 **Very wide rows cost some memory.** A 1 MB file of commas makes about 1M empty cells (`src/lib/csv/parse.ts:42-46`). That is a few tens of MB, only for an Admin, and the 1 MB cap limits it. Not exploitable in practice.
   - Optional hardening in SIM-094 or a later ticket: a max column count in the parser (for example 256) that returns `bad_csv`.
 - 🟢 **The catalog query compares every file type with every catalog type.** In `src/server/devices/import.ts:50-52`, `device_type_key(d.name) = device_type_key(t)` runs for every pair, up to 1,000 times the catalog size, and cannot use an index. This is acceptable for small catalogs, and the plan's DB test "1,000-row dry run completes under the default statement timeout" covers it. Watch it if catalogs grow.
 - 🟢 **Accepting `text/plain` lets other sites send the request without a CORS preflight.** In production this is safe: the bearer token sits in browser memory, so no credential is sent automatically. In dev, `devAuthorization` (`src/server/http/dev-token.ts:43-47`) adds the token only to same-origin loopback requests. The dry run writes no domain data either way. No action.
-- 🟢 **The SQL column name is inserted into the query string.** `` `${column}` `` at `src/server/devices/import.ts:42` is limited to the TypeScript union `"inventory_number" | "mac" | "serial"`, and `opts.lock` (l.61) adds only a constant clause. Not injectable. Keep it that way in SIM-124.1: no column names from the CSV header.
+- 🟢 **The SQL column name is inserted into the query string.** `` `${column}` `` at `src/server/devices/import.ts:42` is limited to the TypeScript union `"inventory_number" | "mac" | "serial"`, and `opts.lock` (l.61) adds only a constant clause. Not injectable. Keep it that way in SIM-126.1: no column names from the CSV header.
 
 ### Follow-ups (out of scope)
-- SIM-124.1 (confirm): set a local `statement_timeout`/`lock_timeout` and take the advisory lock, as the plan outlines. Keep the same gate placement, including no 401/403 after the write starts (R7). Keep the bulk insert on bound `unnest` arrays.
+- SIM-126.1 (confirm): set a local `statement_timeout`/`lock_timeout` and take the advisory lock, as the plan outlines. Keep the same gate placement, including no 401/403 after the write starts (R7). Keep the bulk insert on bound `unnest` arrays.
 - A6: on a dry-run POST, the wrapper writes an `access.super_admin` audit row for a super-admin (documented). Fine, but the "writes nothing" DB test should count only domain tables, which the plan already says.

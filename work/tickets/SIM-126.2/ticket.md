@@ -1,4 +1,4 @@
-# SIM-124.2: Import devices UI: template download, upload, preview with errors and warnings, confirm
+# SIM-126.2: Import devices UI: template download, upload, preview with errors and warnings, confirm
 
 | Field | Value |
 |---|---|
@@ -7,7 +7,7 @@
 | Size | M |
 | Areas | ui, ux |
 | Gate | plan-approval |
-| Depends on | SIM-124.1 |
+| Depends on | SIM-126.1 |
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
@@ -28,7 +28,7 @@ and warning by row and column, then confirms.
   (created, assigned, in inventory).
 
 ## Out of scope
-- The API (SIM-124); `.xlsx`; editing rows in the browser.
+- The API (SIM-126); `.xlsx`; editing rows in the browser.
 
 ## Acceptance criteria
 - [ ] Only Admins see the import entry; Manager and User do not.
@@ -48,6 +48,7 @@ and warning by row and column, then confirms.
 - Manual: upload template, a file with errors, a file with only warnings; confirm and check Devices and My devices.
 
 ## Notes / answers from Ming
+- 2026-12-03 claude: renumbered from the SIM-124/125 range (those IDs were taken on `main` by another session); commits before the rename say SIM-124.
 - 2026-12-03 Ming: Admin imports from a downloadable template (D128); P1.
 
 ## Handoff

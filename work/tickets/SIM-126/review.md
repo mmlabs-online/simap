@@ -2,7 +2,7 @@
 Verdict: PASS
 
 Scope judged: slice 1 of the approved plan (parser, template, row validator, dry run; ticket AC 1-4). Confirm,
-migration, audit and notifications are SIM-124.1 (split approved by Ming; A1 = 422 `not_allowed` approved 2026-12-03).
+migration, audit and notifications are SIM-126.1 (split approved by Ming; A1 = 422 `not_allowed` approved 2026-12-03).
 
 ### Checks (run by reviewer)
 - `pnpm format:check` — exit 0, "All matched files use the correct format." (1417 files)
@@ -43,7 +43,7 @@ migration, audit and notifications are SIM-124.1 (split approved by Ming; A1 = 4
 - [x] R6. Org scoping — every query goes through `orgQuery` with `org_id = $1` (`src/server/devices/import.ts:37-64`);
   `import.db.test.ts` › "another org's inventory_no, MAC, email and type are ignored".
 
-Ming verification after merge: none (per plan; real Excel CSV check comes with SIM-124.2).
+Ming verification after merge: none (per plan; real Excel CSV check comes with SIM-126.2).
 
 ### Issues
 None.
@@ -55,8 +55,8 @@ No violations found.
 - R7: 422 `not_allowed` in-handler before any side effect; 401/403 only from `withAuth`.
 - R2: no schema change. R3: no new env, no logging of emails or cell values. R4: implementation commit `26dcc44`
   touches exactly the plan's file list. R5: checks green, new logic tested.
-- Diff note: `docs/spec-v1.md`, `work/decisions.md`, `work/ming-todo.md`, `work/backlog.md` and the SIM-124.1/.2 and
-  SIM-125 ticket files in `origin/main...HEAD` come from the pre-ticket commits `7cbd8ae` (spec DEV-13, D128/D129) and
+- Diff note: `docs/spec-v1.md`, `work/decisions.md`, `work/ming-todo.md`, `work/backlog.md` and the SIM-126.1/.2 and
+  SIM-127 ticket files in `origin/main...HEAD` come from the pre-ticket commits `7cbd8ae` (spec DEV-13, D128/D129) and
   `c6febdb` (ticket creation), not from the implementer. They will ride in this PR; Ming should know the PR carries
   the DEV-13 spec text.
 
@@ -72,5 +72,5 @@ None reported to the reviewer (`security-review.md` is triggered by `src/server/
   shifts both, which is consistent with Excel.
 
 ### Follow-ups (out of scope)
-- SIM-124.1: `finalizeImportRows` must return the final per-row values with D129 duplicates and `no_owner`
+- SIM-126.1: `finalizeImportRows` must return the final per-row values with D129 duplicates and `no_owner`
   expiry/note nulled (already noted in impl-log); add tests that assert the nulled values at that point.

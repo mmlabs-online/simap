@@ -1,4 +1,4 @@
-# SIM-124: Bulk import devices from CSV: template, parse, dry run and apply API
+# SIM-126: Bulk import devices from CSV: template, parse, dry run and apply API
 
 | Field | Value |
 |---|---|
@@ -34,7 +34,7 @@ row error and warning before anything is saved.
   migration adding the new notification kind.
 
 ## Out of scope
-- The import page (SIM-124.2); notification on manual assign (SIM-125); editing or deleting existing devices; `.xlsx`;
+- The import page (SIM-126.2); notification on manual assign (SIM-127); editing or deleting existing devices; `.xlsx`;
   adding device types to the catalog; placing devices at seats.
 
 ## Acceptance criteria
@@ -70,7 +70,8 @@ row error and warning before anything is saved.
   notifications per member, migration.
 
 ## Notes / answers from Ming
-- Plan approved (2026-12-03): Ming "duyệt plan SIM-124, đồng ý chia và A1" — slice 1 only; confirm/migration/audit/notifications moved to SIM-124.1; non-Admin gets 422 `not_allowed`.
+- 2026-12-03 claude: renumbered from the SIM-124/125 range (those IDs were taken on `main` by another session); commits before the rename say SIM-124.
+- Plan approved (2026-12-03): Ming "duyệt plan SIM-126, đồng ý chia và A1" — slice 1 only; confirm/migration/audit/notifications moved to SIM-126.1; non-Admin gets 422 `not_allowed`.
 - 2026-12-03 Ming: Admin imports; downloadable template; `owner_email` assigns, else inventory; unmatched email → inventory;
   invalid values → null; notify; P1 do now (D128). OQ-94 ok (duplicate MAC/serial → null), OQ-95 yes (D129).
 
@@ -79,7 +80,7 @@ row error and warning before anything is saved.
 
 ### 2026-12-03 — claude — BLOCKED
 - Agent calls: 3 (api-platform-engineer×1 25k, database-optimizer×1 24k, planner×1 108k; default models)
-- Done: consults saved; plan.md READY covering slice 1 (CSV parser, template, row validator, read-only dry run, template + dry-run routes; no migration). Slice 2 (confirm, migration, audit, notifications) proposed as SIM-124.1 in `## Split proposal`.
-- In progress / next: Ming approves the plan (incl. A1: non-Admin gets 422 `not_allowed` via in-handler check, and the split); then create SIM-124.1 and continue IMPLEMENT.
+- Done: consults saved; plan.md READY covering slice 1 (CSV parser, template, row validator, read-only dry run, template + dry-run routes; no migration). Slice 2 (confirm, migration, audit, notifications) proposed as SIM-126.1 in `## Split proposal`.
+- In progress / next: Ming approves the plan (incl. A1: non-Admin gets 422 `not_allowed` via in-handler check, and the split); then create SIM-126.1 and continue IMPLEMENT.
 - Gotchas: 1 MB body limit through Next.js/proxy must be tested; UI must send `Content-Type: text/csv`.
 

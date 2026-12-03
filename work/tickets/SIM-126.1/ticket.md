@@ -1,4 +1,4 @@
-# SIM-124.1: Confirm device CSV import: transaction, audit, notification
+# SIM-126.1: Confirm device CSV import: transaction, audit, notification
 
 | Field | Value |
 |---|---|
@@ -7,7 +7,7 @@
 | Size | M |
 | Areas | api, db, security |
 | Gate | plan-approval |
-| Depends on | SIM-124 |
+| Depends on | SIM-126 |
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
@@ -20,17 +20,17 @@ none, with audit rows and one notification per receiving member.
 
 ## Scope reference
 - `docs/spec-v1.md` DEV-13 (D128, D129) *Dry run and confirm*; DEV-07; NTF-01 Devices bullet; R2, R6, R7, SYS-02, SYS-03.
-- Split from SIM-124 (Ming approved 2026-12-03); design outline in `work/tickets/SIM-124/plan.md` → `## Split proposal`.
+- Split from SIM-126 (Ming approved 2026-12-03); design outline in `work/tickets/SIM-126/plan.md` → `## Split proposal`.
 
 ## Scope
-- `POST /api/devices/import` (same body and Admin gate as the SIM-124 dry run, 422 `not_allowed` per A1) re-parses
+- `POST /api/devices/import` (same body and Admin gate as the SIM-126 dry run, 422 `not_allowed` per A1) re-parses
   and re-validates inside one transaction (statement/lock timeouts, per-org advisory lock, matched members `for share`).
 - Bulk insert of devices (owner and holding inline), `device.create` / `device.assign` audit rows (assign after create
   in DEV-11 order), one `device_import_assigned` notification per receiving member (none for the importer).
 - Forward-only migration adding the notification kind; mirror it in notification types, DTO, copy and link to My devices.
 
 ## Out of scope
-- Parser, validator, template and dry run (SIM-124); the page (SIM-124.2); manual assign notification (SIM-125).
+- Parser, validator, template and dry run (SIM-126); the page (SIM-126.2); manual assign notification (SIM-127).
 
 ## Acceptance criteria
 - [ ] Only an Admin (incl. D86) confirms; a Manager or User gets 422 `not_allowed` before any write (A1).
@@ -44,14 +44,15 @@ none, with audit rows and one notification per receiving member.
 - [ ] The migration is expand-only (old kinds still pass, unknown kinds rejected) and has a README rollback note.
 
 ## Technical notes
-- See SIM-124 consult files and plan `## Split proposal`.
+- See SIM-126 consult files and plan `## Split proposal`.
 
 ## Test plan
 - DB (`pnpm test:db`): all-or-nothing, concurrent single create → 409, two imports serialize, owner vs inventory,
   deactivated member, audit counts and order, notifications per member, migration.
 
 ## Notes / answers from Ming
-- 2026-12-03 Ming: split of SIM-124 approved ("đồng ý chia"); A1 (422 `not_allowed`) approved.
+- 2026-12-03 claude: renumbered from the SIM-124/125 range (those IDs were taken on `main` by another session); commits before the rename say SIM-124.
+- 2026-12-03 Ming: split of SIM-126 approved ("đồng ý chia"); A1 (422 `not_allowed`) approved.
 
 ## Handoff
-- 2026-12-03 — claude — BACKLOG; created from the SIM-124 split proposal.
+- 2026-12-03 — claude — BACKLOG; created from the SIM-126 split proposal.
