@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T14:40:48Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/265 |
 
 Track: GAME (D136). Branch `ticket/GAME-006` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
@@ -50,3 +50,9 @@ Spec VIS-02, VIS-03 (D129, D132).
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
 2026-12-03 — Claude Code — IMPLEMENT attempt 1 done on ticket/GAME-006 (sit/type frames, paint step); see impl-log.md.
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 7 (frontend-developer×1 ~45k, ux-architect×1 ~28k, planner×1 ~151k, implementer×2 ~185k/~42k, reviewer×2 ~85k/~50k)
+- Done: sit/type frames for body + shirt in 4 directions via derive `paint`; SIT_LIFT anchors align with the Standard chair/desk; review REWORK on attempt 1 (alignment), PASS on attempt 2; PR #265 into feature/change-game-ui.
+- In progress / next: Ming approves the contact sheet and seated composite; GAME-011 (sit↔stand) and GAME-007 build on this.
+- Gotchas: Imersa chair is ~56 px tall vs ~30 px figure, so seated frames carry a per-direction lift anchor; pack only with `--keep-atlas`.
