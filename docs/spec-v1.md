@@ -141,6 +141,8 @@ needs to show.
 | DeviceType | org, name (unique, case- and space-insensitive), desk slot, optional image | Org catalog (D61); devices match it by name, no reference. |
 | MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). |
 | SeatSet | org, name (unique, case- and space-insensitive), mode (desk + chair / desk only / chair only), desk item (`desk` group, 2 × 1), chair item (`chair` group), art per direction for its desk and chair, hidden (yes/no), default (yes/no) | LAY-07 phase 2 (D107). Several per org; the seeded "Standard" set (`desk.single` + `chair.office`) is the default and cannot be hidden. Every seat stores its set. Never deleted. |
+| OrgAiSetting | org (one per org), provider (`anthropic` / `gemini`), model, key ciphertext, key IV, key version, key last 4, updated by, updated at | BYOK AI setting for LAY-08 (D109, D115). The key is encrypted with the current keyring key (`org_id` as AAD), never returned (only last 4) and never logged. No row, or a key that cannot be decrypted = feature off for the org. |
+| AiLayoutRun | org, room, actor (Identity `sub`), prompt (≤ 2,000 chars), provider, model, step (`size` / `layout`), outcome (`ok` / `prompt_invalid` / `provider_error` / `bad_output`), reason, summary, created at | One row per AI generation attempt (LAY-08, D113); keeps the prompt outside the audit `meta`, which SYS-03 keeps small. One audit row (`ai_layout.generated` / `ai_layout.refused`) points to it by id. Kept indefinitely like audit (D38). |
 | Group | org, name (unique), colour | Label only. |
 | Project | org, code (unique), name | Label only. |
 | AuditLog | org, actor (Identity `sub`), action, entity, entity id, meta, time | One row per change (SYS-03). |
@@ -624,6 +626,49 @@ chair only (no desk)"; defaults of OQ-79 to OQ-88 accepted: "đồng ý tất c�
   devices per seat; status not stored, invariant 6); auth refusals only from the auth wrapper, domain refusals 409/422
   (R7); schema changes expand-only (R2).
 
+**LAY-08 AI layout generation (Admin)** (D108–D115; user 2026-11-30 / 2026-12-01; D110 pending Ming's OK, OQ-89)
+**Phase 1: text prompt only.** Image upload is a later phase. Bring-your-own-key per org (D109): no working AI
+setting → the feature is off for that org. No usage quota; one generation per room at a time (D112).
+- [ ] Settings → AI (Admin, clean UI kit, D52): provider (Claude / Gemini), model (listed from the provider with the
+  org's key, filtered to models with JSON-schema output; fallback curated list), API key (write-only; shows `…last4`),
+  "Test connection", remove key. The key is stored encrypted (AES-256-GCM, `org_id` as AAD), never returned and never
+  logged (D109). Every set/change/remove is audited without the key value.
+- [ ] Key encryption uses a keyring (`SIMAP_AI_KEYRING`, ids + keys; first = current); each row stores its key version;
+  `pnpm ai-keys:rotate` re-encrypts every row with the current key (D115). A stored key that cannot be decrypted shows
+  "API key needs re-entry" on Settings → AI and the feature is off for that org until the Admin enters the key again;
+  never a 500.
+- [ ] In the room editor, "Generate with AI" shows only when the org has a working AI setting and no seat in the room
+  has an occupant (server: 409 `room_occupied`, D111). Only one generation runs per room at a time (UI lock + server
+  check, D112).
+- [ ] Step 0 (in the same call as step 1): the model classifies the prompt (a room-layout description the catalog can
+  satisfy?). Invalid → 422 `ai_prompt_invalid` with a short reason; recorded as a refused run; nothing else happens
+  (D113).
+- [ ] Step 1: for a valid prompt (≤ 2,000 chars) the model suggests a room size; the dialog shows `w × h` tiles and a
+  short reason. The Admin keeps or edits the size (within grid limits); confirming saves it to the room at once
+  (`grid_w`, `grid_h`), audited as a room change. A size smaller than the room's saved layout bounds is refused (409
+  `layout_out_of_bounds`, with the minimum size) (D114).
+- [ ] Step 2: the model returns a semantic plan (walls, doors, windows, floor zones, desk groups, furniture, decor,
+  summary) using only catalog items shown in the palette (LAY-07), with the minimum desk count from D111. A pure
+  compiler (`src/lib/layout-ai/`) turns the plan into a `RoomLayout`; `checkLayoutRules` validates it; errors go back
+  to the model up to 2 times; items that still fail are dropped with a warning.
+- [ ] **Seat sets (LAY-07 phase 2, D107).** Desks in the plan come only from the org's visible seat sets; each desk
+  group names a set (default "Standard") and the compiler uses that set's footprints. A reused seat (below) keeps its
+  current set; switching a placed seat's set follows the LAY-07 phase 2 rule and is not done by the generator.
+- [ ] **Seat reuse (D111, D30).** New desks take the room's existing seats in sequence order; extra desks create seats;
+  surplus seats are deleted only if they hold no device and no pending request (SEA-01), otherwise the draft must have
+  at least that many desks. Existing fixtures are replaced in the draft.
+- [ ] The result loads as an unsaved draft (D108). "Another option" generates a new plan with the previous summaries
+  sent as "already tried"; the dialog keeps the last few options in memory to switch back. Save uses the normal path
+  (LAY-01/02).
+- [ ] Provider errors map to 422/502 domain codes (`ai_key_invalid`, `ai_quota`, `ai_unavailable`, `ai_bad_output`),
+  never 401/403 (R7). Keys never reach logs or the client; prompts are stored only in AI layout runs (§4).
+- [ ] Every attempt is recorded as an AI layout run with its prompt and outcome, and one audit row
+  (`ai_layout.generated` / `ai_layout.refused`) points to it (D113). Admins see runs from the audit-log screen. No UI
+  warning that prompts are kept indefinitely (user, 2026-12-01).
+- [ ] Providers are called over REST with `fetch` (no SDK, no new dependency); outbound hosts `api.anthropic.com` and
+  `generativelanguage.googleapis.com` (D110, pending Ming's OK, OQ-89).
+- [ ] Later phase: image upload (floor plan, sketch) as input to steps 0–2.
+
 **Room view (all roles)**
 - [ ] `/rooms/<code>` shows the saved pixel layout read-only with LAY-06 overlays, zoom and pan (works at 390 px), and
   opens the seat detail (SEA-05) on click or keyboard focus.
@@ -1095,7 +1140,9 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   - No secrets, tokens, raw claims or personal data in logs or client bundles. Logs carry only fixed error codes.
   - Mutating requests are protected against cross-site use.
 - **Config:** from environment variables only. Names go in `.env.example` with no values (R3). The `DATABASE_URL`
-  secret comes from the deployment repo's env file, never from the image.
+  secret comes from the deployment repo's env file, never from the image. `SIMAP_AI_KEYRING` (LAY-08, D115) holds the
+  master keys that encrypt per-org AI API keys (ids + keys, first = current); it also comes from the deployment env
+  file. Per-org AI API keys are stored encrypted in the DB (D109), not in env.
 - **Database:**
   - Every schema change ships with a reviewed forward-only migration that keeps the previous image working
     (expand/contract). An applied migration is never edited (R2, D3). Rollback = previous image, or fix forward, or
@@ -1105,7 +1152,8 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
     device per seat.
   - All multi-row changes run in one transaction.
 - **Availability:** a single instance on the home server is acceptable. A short window during deploy is acceptable.
-  The app needs outbound network access to `api.mmlabs.online` (JWKS).
+  The app needs outbound network access to `api.mmlabs.online` (JWKS), and for LAY-08 to `api.anthropic.com` and
+  `generativelanguage.googleapis.com` (D110, pending Ming's OK, OQ-89).
 - **Size:** a handful of orgs at first, each with tens of rooms and hundreds of seats, members and devices. Lists are
   paginated or bounded.
 - **Accessibility:** forms and actions work by keyboard. Status is never shown by colour alone.
@@ -1336,12 +1384,20 @@ below is accepted (D107, LAY-07 phase 2). Kept for the record.
   this swap is a later ticket, and until then the Admin removes and re-places the desk (SEA-01 guard). *Blocks: the
   seat sets API ticket, the editor swap ticket.*
 
-New questions get the next free number (OQ-89).
+**AI layout generation (LAY-08).**
+- **OQ-89 Stack change for LAY-08 (D110).** LAY-08 has no open product questions (settled with the user 2026-11-30 /
+  2026-12-01, D108–D115). D110 is a stack change and needs Ming's explicit OK (CLAUDE.md): outbound REST calls with
+  `fetch` (no SDK, no new dependency) to `api.anthropic.com` and `generativelanguage.googleapis.com`. Related: D109
+  stores per-org secrets (AI API keys, encrypted) in the DB, which OQ-69 (c) notes needs Ming's decision under R3.
+  *Blocks: the provider adapter ticket and every LAY-08 ticket after it.*
+
+New questions get the next free number (OQ-90).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-03 | D108–D115: LAY-08 AI layout generation (Admin) added: per-org BYOK AI setting (Claude / Gemini, key encrypted with a rotatable keyring `SIMAP_AI_KEYRING`), text prompt → prompt check → room size (saved at once) → semantic plan compiled into an unsaved draft, existing seats reused, one run per room, every run recorded. OrgAiSetting and AiLayoutRun entities, §8 Config and Availability touched; OQ-89 (D110 stack change, pending Ming's OK) added. Image input is a later phase. |
 | 2026-12-02 | D107: seat sets approved (Ming accepted every default of OQ-79 to OQ-88). LAY-07 phase 2 written as requirements; LAY-02, LAY-06, PRE-06, PRE-07 and the §4 SeatSet row updated. Tickets SIM-104 to SIM-112. |
 | 2026-12-02 | Seat sets proposed from Ming's idea (customize the seat set in Map items: choose the desk and chair items, allow desk only or chair only). New LAY-07 "Phase 2: Seat sets" (proposed, not approved); notes in LAY-02, LAY-06, PRE-06, PRE-07; proposed SeatSet row in §4. OQ-79 to OQ-88 opened with PM defaults. No decision recorded. |
 | 2026-12-02 | D106: PRE-08 'Mentions and push' added: @mentions of any active member (max 5 per message, stored as ids) and the Web Push rules (opt-in in Profile, suppress when the room's chat is visible, subscription retention). SIM-101, SIM-102.1, SIM-102.2. |
