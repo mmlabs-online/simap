@@ -1,4 +1,5 @@
 import "server-only";
+import { emptySetArt } from "@/lib/seat-sets/art";
 import {
   SEAT_SET_LIMITS,
   type SeatSetCreateValue,
@@ -11,7 +12,7 @@ import { writeAudit } from "@/server/audit/write";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { seatSetConflict } from "./pg-error";
-import { COLS, toDto, type Row } from "./seat-sets";
+import { COLS, loadSetArt, toDto, withArt, type Row } from "./seat-sets";
 
 export type Db = TxPool;
 
@@ -118,7 +119,7 @@ export function createSeatSet(
        returning ${COLS}`,
       [n.name, n.mode, n.deskKey, n.chairKey, n.hidden],
     );
-    const dto = toDto(rows[0]!);
+    const dto = { ...toDto(rows[0]!), art: emptySetArt() };
     await writeAudit(c, scope, {
       actorSub,
       action: "seat_set.create",
@@ -139,7 +140,8 @@ export function createSeatSet(
 /**
  * Rename, mode, desk, chair, hide/show. Lock order (SIM-105 layout save: room, seats, seat_sets `for share`, map_items):
  * only the seat_sets row is locked here (`for update`: concurrent seat inserts and the layout save's `for share` wait),
- * seats are read without row locks. A request that changes nothing writes and audits nothing.
+ * seats are read without row locks; seat_set_art is only read (the art writer takes the set `for share` first, then its
+ * art row, so the order is seat_sets → seat_set_art). A request that changes nothing writes and audits nothing.
  */
 export function updateSeatSet(
   db: Db,
@@ -163,7 +165,7 @@ export function updateSeatSet(
     const changed = (["name", "mode", "deskKey", "chairKey", "hidden"] as const).filter(
       (k) => cur[k] !== next[k],
     );
-    if (changed.length === 0) return toDto(found[0]);
+    if (changed.length === 0) return withArt(toDto(found[0]), await loadSetArt(c, scope, [id]));
     await checkOrgItems(c, scope, [
       next.deskKey !== cur.deskKey ? next.deskKey : null,
       next.chairKey !== cur.chairKey ? next.chairKey : null,
@@ -187,7 +189,7 @@ export function updateSeatSet(
        where org_id = $1 and id = $2 returning ${COLS}`,
       [id, next.name, next.mode, next.deskKey, next.chairKey, next.hidden],
     );
-    const dto = toDto(rows[0]!);
+    const dto = withArt(toDto(rows[0]!), await loadSetArt(c, scope, [id]));
     await writeAudit(c, scope, {
       actorSub,
       action: "seat_set.update",

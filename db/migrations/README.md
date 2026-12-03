@@ -138,3 +138,11 @@ The app never migrates.
 - Member tier snapshot (SIM-093.6, `20261203180000_members_tier.sql`, D127): `members.tier` nullable
   `user`/`manager`/`admin` (`members_tier_check`). Only chooses Manager+ notification recipients; never authorizes.
   No backfill. Forward-only. Rollback note: the previous image ignores the column.
+- Seat set art (SIM-111, `20261203200000_seat_set_art.sql`, LAY-07 phase 2, D107 (2)): new table `seat_set_art`, one row
+  per seat set, role (`desk`/`chair`) and direction (`n`/`e`/`s`/`w`) that has or had a custom image (Drive file id,
+  `image_version`). Primary key `(org_id, seat_set_id, role, dir)`; check constraints on role, dir, file id (same
+  pattern as the map item images) and version; FK `(org_id, seat_set_id)` to `seat_sets (org_id, id)` `on delete
+  restrict` (sets are never deleted). The FK takes `FOR KEY SHARE` on the set row; the art writer already holds `FOR SHARE`
+  on it, so there is no new lock order. A removal keeps the row (file id null, version bumped) so an ETag is never
+  reused for different bytes. Forward-only, expand-only. Rollback note: the previous image ignores the table; if the
+  feature is withdrawn, a later migration drops it (the Drive files become orphans, as with map item images).
