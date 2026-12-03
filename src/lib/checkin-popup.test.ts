@@ -84,10 +84,9 @@ describe("popupReducer", () => {
     expect(popupReducer("open", "justLook")).toBe("closed");
     expect(popupReducer("open", "checkedIn")).toBe("closed");
   });
-  it("closed + auto stays closed (once per page load); closed + openFromButton -> open; open + auto is a no-op", () => {
+  it("closed + auto stays closed (once per page load); open + auto is a no-op", () => {
     expect(popupReducer("closed", "auto")).toBe("closed");
     expect(popupReducer("closed", "skip")).toBe("closed");
-    expect(popupReducer("closed", "openFromButton")).toBe("open");
     expect(popupReducer("open", "auto")).toBe("open");
     expect(popupReducer("open", "skip")).toBe("open");
   });
@@ -207,10 +206,10 @@ describe("buttonAction", () => {
       kind: "checkout",
     });
   });
-  it("presence null + shown is a seat room -> checkin {roomId}; shown not a seat room -> openPopup", () => {
+  it("presence null + shown is a seat room -> checkin {roomId}; shown not a seat room or null -> hidden", () => {
     expect(buttonAction(input)).toEqual({ kind: "checkin", roomId: "r1" });
-    expect(buttonAction({ ...input, shownCode: "B2" })).toEqual({ kind: "openPopup" });
-    expect(buttonAction({ ...input, shownCode: null })).toEqual({ kind: "openPopup" });
+    expect(buttonAction({ ...input, shownCode: "B2" })).toEqual({ kind: "hidden" });
+    expect(buttonAction({ ...input, shownCode: null })).toEqual({ kind: "hidden" });
   });
 });
 

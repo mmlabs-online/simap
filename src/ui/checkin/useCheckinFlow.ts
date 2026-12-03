@@ -96,9 +96,6 @@ export function useCheckinFlow(input: {
   async function press() {
     if (action.kind === "checkin") {
       await checkIn(action.roomId);
-    } else if (action.kind === "openPopup") {
-      setError(null);
-      dispatch("openFromButton");
     } else if (action.kind === "checkout") {
       setBusy(true);
       setError(null);
