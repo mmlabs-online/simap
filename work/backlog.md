@@ -238,8 +238,8 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-002 | Animation states on the map: stand, sit in 4 directions, 4-frame walk, type, blink | MERGED | P2 | M | ui, ux | GAME-001 | none | 1 | 2026-12-03 |
 | GAME-003 | Character template sheets and art tooling (derive, palette, contact sheet) | MERGED | P2 | M | architecture | GAME-001 | none | 1 | 2026-12-03 |
 | GAME-004 | Furniture palette pass | MERGED | P2 | M | ui | — | none | 2 | 2026-12-03 |
-| GAME-005 | Import the MetroCity base: body, head recut, hair, outfits, shadow | DONE | P2 | M | ui | GAME-003 | none | 1 | 2026-12-03 |
-| GAME-006 | Draw sit and type frames | BACKLOG | P2 | M | ui, ux | GAME-005, GAME-002 | none | 0 | 2026-12-03 |
+| GAME-005 | Import the MetroCity base: body, head recut, hair, outfits, shadow | MERGED | P2 | M | ui | GAME-003 | none | 1 | 2026-12-03 |
+| GAME-006 | Draw sit and type frames | PLANNING | P2 | M | ui, ux | GAME-005, GAME-002 | none | 0 | 2026-12-03 |
 | GAME-007 | Draw heads, blink and hair styles | BACKLOG | P2 | M | ui, ux | GAME-005 | none | 0 | 2026-12-03 |
 | GAME-008 | New character head off the map | BACKLOG | P2 | S | ui | GAME-007 | none | 0 | 2026-12-03 |
 | GAME-009 | Furniture states and ambient animation | BACKLOG | P3 | M | architecture, ui | GAME-004 | none | 0 | 2026-12-03 |
