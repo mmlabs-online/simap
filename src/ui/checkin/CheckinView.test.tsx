@@ -28,9 +28,25 @@ describe("CheckinView", () => {
   });
   it("lg grid: sidebar column then map column, map spans all rows", () => {
     const html = render(room);
-    expect(html).toContain("lg:grid-cols-[--spacing(75)_minmax(0,1fr)]");
+    expect(html).toContain("lg:grid-cols-[var(--checkin-panel)_minmax(0,1fr)]");
     expect(html).toContain("lg:grid-rows-[auto_minmax(0,1fr)_auto]");
     expect(html).toContain("lg:col-start-2 lg:row-span-3");
+  });
+  it("splitter: a focusable vertical separator in room state, hidden below lg, absent in loading/error", () => {
+    const html = render(room);
+    const tag = /<div role="separator"[^>]*>/.exec(html)?.[0] ?? "";
+    expect(tag).toContain('aria-orientation="vertical"');
+    expect(tag).toContain('tabindex="0"');
+    expect(tag).toContain('aria-valuenow="300"');
+    expect(tag).toContain('aria-valuemin="300"');
+    expect(tag).toContain(`aria-label="${checkinCopy.panelSplitter.label}"`);
+    expect(tag).toContain("hidden");
+    expect(tag).toContain("lg:block");
+    expect(html).toContain("--checkin-panel:300px");
+    expect(render({ kind: "loading" })).not.toContain('role="separator"');
+    expect(render({ kind: "error", code: "internal", onRetry: () => {} })).not.toContain(
+      'role="separator"',
+    );
   });
   it("root fits the viewport; the side panel cell does not scroll, its panels do", () => {
     const html = render(room);
