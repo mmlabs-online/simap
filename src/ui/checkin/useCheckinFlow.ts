@@ -33,7 +33,8 @@ export function useCheckinFlow(input: {
   myPresence: ReturnType<typeof useMyPresence>;
   presenceApi: PresenceApi;
   shownCode: string | null;
-  seatPanelOpen: boolean;
+  /** The URL holds a `?room=`/`?seat=` link to keep (`hasViewLink`). */
+  linked: boolean;
   navigate: (code: string) => void;
 }): { popup: CheckinWelcomeProps; button: CheckinButtonProps } {
   const { mySeats, myPresence, presenceApi, shownCode } = input;
@@ -47,7 +48,6 @@ export function useCheckinFlow(input: {
     presence: myPresence.status,
     active,
     today,
-    seatPanelOpen: input.seatPanelOpen,
   });
   // Settled without a reason to open (checked in today already, or no seat): never open later, e.g. after a check-out.
   const wantsSkip = loaded && (today || seatCount === 0);
@@ -55,6 +55,7 @@ export function useCheckinFlow(input: {
   const [phase, dispatch] = useReducer(popupReducer, "pending");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
 
   useEffect(() => {
     if (wantsAuto) dispatch("auto");
@@ -113,10 +114,13 @@ export function useCheckinFlow(input: {
     popup: {
       open,
       seatRooms,
-      selectedCode: initialSelection(seatRooms, shownCode),
+      selectedCode: picked ?? initialSelection(seatRooms, shownCode),
       busy,
       errorCode: open ? error : null,
-      onSelect: input.navigate,
+      onSelect: (code) => {
+        setPicked(code);
+        if (!input.linked) input.navigate(code);
+      },
       onCheckIn: (roomId) => void checkIn(roomId),
     },
     button: { action, busy, errorCode: open ? null : error, onPress: () => void press() },

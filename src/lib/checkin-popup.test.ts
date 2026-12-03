@@ -6,6 +6,7 @@ import {
   checkedInToday,
   checkInOutcome,
   firstRoomInputs,
+  hasViewLink,
   initialSelection,
   popupReducer,
   popupRooms,
@@ -26,7 +27,6 @@ const base = {
   presence: "ready",
   active: null,
   today: false,
-  seatPanelOpen: false,
 } as const;
 
 describe("autoOpen", () => {
@@ -38,13 +38,12 @@ describe("autoOpen", () => {
     expect(autoOpen({ ...base, active: active("self") })).toBe(false);
     expect(autoOpen({ ...base, active: active("provider") })).toBe(false);
   });
-  it("false on a presence or seats error; false with zero seats; false while the seat panel is open", () => {
+  it("false on a presence or seats error; false with zero seats", () => {
     expect(autoOpen({ ...base, presence: "error" })).toBe(false);
     expect(autoOpen({ ...base, seats: "error" })).toBe(false);
     expect(autoOpen({ ...base, seatCount: 0 })).toBe(false);
-    expect(autoOpen({ ...base, seatPanelOpen: true })).toBe(false);
   });
-  it("true with >=1 seat, presence loaded and null, no seat panel", () => {
+  it("true with >=1 seat, presence loaded and null (also on a room/seat link)", () => {
     expect(autoOpen(base)).toBe(true);
   });
   it("false when the member already checked in today and checked out (no card after a check-out)", () => {
@@ -255,5 +254,32 @@ describe("firstRoomInputs", () => {
       activeCheckinRoom: "A1",
       recentCheckins: [{ roomCode: "B2", at: "2026-03-05T01:00:00Z" }],
     });
+  });
+});
+
+describe("hasViewLink", () => {
+  it("true when ?room= names the shown room", () => {
+    expect(hasViewLink({ requested: "B2", shownCode: "B2", openCode: null })).toBe(true);
+  });
+  it("false without a link, or when an unknown ?room= fell back to another room", () => {
+    expect(hasViewLink({ requested: null, shownCode: "A1", openCode: null })).toBe(false);
+    expect(hasViewLink({ requested: "Q", shownCode: "A1", openCode: null })).toBe(false);
+    expect(hasViewLink({ requested: null, shownCode: null, openCode: null })).toBe(false);
+  });
+  it("true for a ?seat= code, whatever room shows", () => {
+    expect(hasViewLink({ requested: null, shownCode: "A1", openCode: "B2-03" })).toBe(true);
+    expect(hasViewLink({ requested: null, shownCode: null, openCode: "B2-03" })).toBe(true);
+  });
+});
+
+describe("welcome -> linked room flow", () => {
+  it("the card opens for a seat link, closes on check-in, and the link is kept throughout", () => {
+    const link = { requested: "B2", shownCode: "B2", openCode: "B2-03" };
+    expect(hasViewLink(link)).toBe(true);
+    expect(autoOpen(base)).toBe(true);
+    const open = popupReducer("pending", "auto");
+    expect(open).toBe("open");
+    expect(popupReducer(open, "checkedIn")).toBe("closed");
+    expect(hasViewLink(link)).toBe(true);
   });
 });
