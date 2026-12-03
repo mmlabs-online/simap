@@ -177,6 +177,10 @@ describe("DevicesView create and edit entries", () => {
     expect(render({ onNew: noop })).toContain(devicesCopy.newDevice);
     expect(render()).not.toContain(devicesCopy.newDevice);
   });
+  it("Import devices button only when onImport is set", () => {
+    expect(render({ onImport: noop })).toContain(devicesCopy.importDevices);
+    expect(render()).not.toContain(devicesCopy.importDevices);
+  });
   it("Edit buttons on canEdit rows", () => {
     const html = render({
       actions: { onEdit: noop },
