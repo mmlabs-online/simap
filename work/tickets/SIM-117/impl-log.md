@@ -30,3 +30,22 @@ None.
 
 ### Scope self-check
 Only plan files touched. Legacy `?tab=map` is ignored (seat list shown).
+
+## Attempt 2 — 2026-12-03
+Fixes review Attempt 1, Issues 1 and 2 only.
+
+### Files touched
+- `src/ui/roomlayout/RoomMapSection.tsx`: removed `editHref` prop, the Edit layout Link and the `next/link` import; header guard is now `!bare` (Issue 1).
+- `src/ui/roomlayout/RoomMapSection.test.tsx`: removed the "Edit layout link only with editHref" case (Issue 1).
+- `src/ui/seats/SeatsPage.tsx`: uses `seatHref` from `./seat-view` instead of `roomSeatHref` (Issue 2).
+- `src/ui/seats/room-href.ts`, `src/ui/seats/room-href.test.ts`: deleted (Issue 2).
+
+### Checks
+- format:check, typecheck, check:layers, test, build: all exit 0 (see test line below).
+
+### Out-of-plan files
+- `src/ui/roomlayout/RoomMapSection.tsx` and its test: required by AC4 and review Issue 1.
+- `src/ui/seats/room-href.ts` and its test: added in attempt 1 beyond the plan's list; deleted now per review Issue 2 (reuse `seatHref`).
+
+### Follow-ups
+None.

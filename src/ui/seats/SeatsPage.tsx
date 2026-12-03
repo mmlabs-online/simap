@@ -26,8 +26,7 @@ import {
 import { SeatActions } from "./SeatActions";
 import { SeatDetailPanel } from "./SeatDetailPanel";
 import { SeatTagsDialog } from "./SeatTagsDialog";
-import { panelView, parseSeatParam, retryTarget } from "./seat-view";
-import { roomSeatHref } from "./room-href";
+import { panelView, parseSeatParam, retryTarget, seatHref } from "./seat-view";
 import { createSeatsApi } from "./seats-api";
 import { SeatsView } from "./SeatsView";
 import { useRoomSeats } from "./useRoomSeats";
@@ -62,7 +61,7 @@ function SeatsPageInner({ roomCode }: { roomCode: string }) {
     openCode,
   );
   const roomId = resolution.kind === "found" ? resolution.room.id : null;
-  const openSeat = (code: string) => router.push(roomSeatHref(pathname, code), { scroll: false });
+  const openSeat = (code: string) => router.push(seatHref(pathname, code), { scroll: false });
 
   useEffect(() => {
     if (dismissedCode !== null && !(urlParam.kind === "code" && urlParam.code === dismissedCode)) {
@@ -88,7 +87,7 @@ function SeatsPageInner({ roomCode }: { roomCode: string }) {
       setDismissedCode(code);
       setFocusAfter({ code, codesBefore: list.seats.map((s) => s.code) });
       if (shouldReplaceAfterDelete(mounted.current, latest.current.code, code)) {
-        router.replace(roomSeatHref(latest.current.pathname, null), { scroll: false });
+        router.replace(seatHref(latest.current.pathname, null), { scroll: false });
       }
     },
     [list.seats, router],
@@ -199,7 +198,7 @@ function SeatsPageInner({ roomCode }: { roomCode: string }) {
       <SeatDetailPanel
         view={view}
         seatCode={openCode}
-        onClose={() => router.replace(roomSeatHref(pathname, null), { scroll: false })}
+        onClose={() => router.replace(seatHref(pathname, null), { scroll: false })}
         onRetry={onPanelRetry}
         focusSignal={actions.focusSignal}
         occupantPhoto={occupant ? photoUrl(occupant) : null}
