@@ -201,6 +201,27 @@ function drawBox(
   ctx.restore();
 }
 
+/** Erases the pixels of `mask` (a desk in front of a seated character): frames by their silhouette, images and placeholders by their box. */
+function eraseMask(
+  ctx: CanvasRenderingContext2D,
+  atlas: Atlas,
+  mask: readonly DrawOp[],
+  bounds: Rect,
+  zoom: number,
+  createCanvas: () => HTMLCanvasElement,
+): void {
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = "destination-out";
+  for (const op of mask) {
+    if (op.type === "frame") drawFrameOp(ctx, atlas, op, bounds, zoom, createCanvas);
+    else if (op.type === "image" || op.type === "placeholder") {
+      const d = screenRect(op, bounds, zoom);
+      ctx.fillRect(d.left, d.top, d.width, d.height);
+    }
+  }
+  ctx.globalCompositeOperation = "source-over";
+}
+
 /**
  * Draws the walking characters on their own canvas, over the room at the same zoom and origin. The canvas is resized
  * only when its size changed (a resize clears it anyway), then cleared. Returns false over the canvas budget or
@@ -211,7 +232,7 @@ export function paintWalkers(
   atlas: Atlas,
   bounds: Rect,
   zoom: number,
-  walkers: readonly { ops: readonly FrameOp[]; alpha: number }[],
+  walkers: readonly { ops: readonly FrameOp[]; alpha: number; mask?: readonly DrawOp[] }[],
   createCanvas: () => HTMLCanvasElement = defaultCanvas,
 ): boolean {
   const { w, h } = canvasSize(bounds, zoom);
@@ -229,6 +250,7 @@ export function paintWalkers(
   for (const walker of walkers) {
     ctx.globalAlpha = walker.alpha;
     for (const op of walker.ops) drawFrameOp(ctx, atlas, op, bounds, zoom, createCanvas);
+    if (walker.mask?.length) eraseMask(ctx, atlas, walker.mask, bounds, zoom, createCanvas);
   }
   ctx.globalAlpha = 1;
   return true;

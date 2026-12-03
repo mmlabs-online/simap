@@ -8,7 +8,7 @@ import {
   type SeatDevice,
   type SeatView,
 } from "./layout";
-import { avatarFor, HAIR_RAMP, SHIRT_RAMP, SKIN_RAMP } from "./avatar";
+import { avatarFor, fnv1a, HAIR_RAMP, SHIRT_RAMP, SKIN_RAMP } from "./avatar";
 import {
   ROTATION_TO_DIR,
   buildDrawList,
@@ -648,25 +648,46 @@ describe("presence view (PRE-06)", () => {
       idle: true,
     });
 
-  it("idle option: present seat with a monitor moves its avatar ops to list.idle and keeps the screen ops", () => {
+  it("idle option: a present seat is idle with its mode, dir, seed and pixel position; screen ops and bounds unchanged", () => {
     const off = draw({ s1: "present" }, ["Monitor"]);
     const list = drawIdle({ s1: "present" }, ["Monitor"]);
     expect(avatarKeys(list)).toEqual([]);
     expect(list.idle).toHaveLength(1);
-    expect(list.idle![0].seatId).toBe("s1");
-    expect(list.idle![0].ops).toEqual(off.ops.filter((o) => o.layer === "avatar"));
+    const [seat] = list.idle!;
+    expect(seat).toMatchObject({ seatId: "s1", mode: "desk_chair", seed: fnv1a("u"), mask: [] });
+    const first = off.ops.find((o) => o.layer === "avatar" && o.type === "frame")!;
+    expect(seat.x % 32).toBe(0);
+    expect(seat.y % 32).toBe(0);
+    expect(first.type).toBe("frame");
     expect(screens(list)).toEqual(screens(off));
     expect(list.bounds).toEqual(off.bounds);
   });
 
-  it("idle option: away, unassigned and present-without-monitor seats are not idle", () => {
+  it("idle option: away and unassigned seats are not idle; a present seat without a monitor is", () => {
     const away = drawIdle({ s1: "away" }, ["Monitor"]);
     expect(away.idle).toEqual([]);
     expect(avatarKeys(away)).toEqual([]);
     expect(drawIdle({}, ["Monitor"], { s1: view() }).idle).toEqual([]);
     const pc = drawIdle({ s1: "present" }, ["PC"]);
-    expect(pc.idle).toEqual([]);
-    expect(avatarKeys(pc)).not.toEqual([]);
+    expect(pc.idle).toHaveLength(1);
+    expect(avatarKeys(pc)).toEqual([]);
+  });
+
+  it("idle off (reduced motion): present seats draw only rest-pose keys and no idle field", () => {
+    const list = buildDrawList(
+      room({ seats: [desk] }),
+      occupied,
+      manifest,
+      devices("Monitor"),
+      undefined,
+      {
+        presence: { s1: "present" },
+        idle: false,
+      },
+    );
+    expect("idle" in list).toBe(false);
+    for (const k of avatarKeys(list)) expect(k).not.toMatch(/\.type\.|head\.blink/);
+    expect(avatarKeys(list)).not.toEqual([]);
   });
 
   it("idle option off gives exactly today's list", () => {
@@ -764,5 +785,127 @@ describe("buildDrawList per seat shape", () => {
     const list = buildDrawList(l, {}, manifest, {}, undefined, art);
     expect(frames(list.ops)).toContain("chair.office.e");
     expect(frames(list.ops)).not.toContain("chair.office.n");
+  });
+});
+
+describe("seated draw order and rest poses (VIS-02)", () => {
+  const occupied = { s1: view({ state: "occupied", avatarSeed: "u" }) };
+  const seatAt = (rotation: number) => ({
+    ...place("s1", "desk.single", 3, 3, rotation),
+    code: "A1",
+  });
+  const list = (rotation: number, art: Parameters<typeof buildDrawList>[5] = {}) =>
+    buildDrawList(room({ seats: [seatAt(rotation)] }), occupied, manifest, {}, undefined, art);
+  const at = (l: ReturnType<typeof list>, test: (o: DrawOp) => boolean) => l.ops.findIndex(test);
+  const isAvatar = (o: DrawOp) => o.layer === "avatar" && o.type === "frame";
+  const avatarAt = (l: ReturnType<typeof list>) => at(l, isAvatar);
+  const deskAt = (l: ReturnType<typeof list>) =>
+    at(l, (o) => o.type === "frame" && o.key.startsWith("desk.single."));
+  const chairAt = (l: ReturnType<typeof list>) =>
+    at(l, (o) => o.type === "frame" && o.key.startsWith("chair."));
+
+  it("a chair facing s draws the character after its chair and before its desk; n after the desk; e/w after all furniture", () => {
+    const south = list(180);
+    expect(chairAt(south)).toBeGreaterThanOrEqual(0);
+    expect(avatarAt(south)).toBeGreaterThan(chairAt(south));
+    expect(avatarAt(south)).toBeLessThan(deskAt(south));
+    for (const rotation of [0, 90, 270]) {
+      const l = list(rotation);
+      expect(avatarAt(l)).toBeGreaterThan(deskAt(l));
+    }
+  });
+
+  it("an idle seat facing s carries its desk (not shadows) as mask; n/e/w and chair-only carry none", () => {
+    const idleOf = (rotation: number) =>
+      list(rotation, { presence: { s1: "present" }, idle: true }).idle![0];
+    const south = idleOf(180);
+    expect(south.dir).toBe("s");
+    expect(south.mask.length).toBeGreaterThan(0);
+    expect(south.mask.some((o) => o.type === "shadow")).toBe(false);
+    expect(south.mask.some((o) => o.type === "frame" && o.key.startsWith("desk.single."))).toBe(
+      true,
+    );
+    for (const rotation of [0, 90, 270]) expect(idleOf(rotation).mask).toEqual([]);
+    const chairOnly = buildDrawList(
+      room({ seats: [{ ...place("s1", "chair.office", 3, 3, 180), code: "A1" }] }),
+      occupied,
+      manifest,
+      {},
+      undefined,
+      {
+        presence: { s1: "present" },
+        idle: true,
+        shapes: { s1: { mode: "chair", deskKey: null, chairKey: "chair.office" } },
+      },
+    );
+    expect(chairOnly.idle![0]).toMatchObject({ mode: "chair", mask: [] });
+  });
+
+  it("a character at an e/w chair uses the side frame (walk.<d>.0 with today's atlas), not the front", () => {
+    for (const [rotation, key] of [
+      [90, "avatar.body.walk.w.0"],
+      [270, "avatar.body.walk.e.0"],
+    ] as const) {
+      const l = list(rotation);
+      expect(frames(l.ops).filter((k) => k.startsWith("avatar.body."))).toEqual([key]);
+    }
+  });
+
+  it("an occupied character at an e/w chair uses sit.e when the manifest has it", () => {
+    const m = clone();
+    m.frames["avatar.body.sit.e"] = m.frames["avatar.body.walk.e.1"];
+    const l = buildDrawList(room({ seats: [seatAt(270)] }), occupied, m);
+    expect(frames(l.ops)).toContain("avatar.body.sit.e");
+    expect(frames(l.ops)).not.toContain("avatar.body.front");
+  });
+
+  it("two present seats in one room get different idle seeds", () => {
+    const l = buildDrawList(
+      room({
+        seats: [seatAt(0), { ...place("s2", "desk.single", 7, 3, 0), code: "A2" }],
+      }),
+      { s1: occupied.s1, s2: view({ state: "occupied", avatarSeed: "v" }) },
+      manifest,
+      {},
+      undefined,
+      { presence: { s1: "present", s2: "present" }, idle: true },
+    );
+    expect(new Set(l.idle!.map((i) => i.seed)).size).toBe(2);
+  });
+
+  it("per seat shape: desk-only present seats stand (idle, mode desk); idle off draws the stand chain; chair-only draws sit", () => {
+    const m = clone();
+    m.frames["avatar.body.stand.n"] = m.frames["avatar.body.walk.e.0"];
+    const shaped = (shape: SeatShape, sprite: string, idle: boolean) =>
+      buildDrawList(
+        room({ seats: [{ ...place("s1", sprite, 3, 3, 0), code: "A1" }] }),
+        occupied,
+        m,
+        {},
+        undefined,
+        { presence: { s1: "present" }, idle, shapes: { s1: shape } },
+      );
+    const DESK: SeatShape = { mode: "desk", deskKey: "desk.single", chairKey: null };
+    const on = shaped(DESK, "desk.single", true);
+    expect(on.idle![0]).toMatchObject({ mode: "desk", dir: "n" });
+    const off = shaped(DESK, "desk.single", false);
+    expect(frames(off.ops)).toContain("avatar.body.stand.n");
+    const CHAIR: SeatShape = { mode: "chair", deskKey: null, chairKey: "chair.office" };
+    const chair = shaped(CHAIR, "chair.office", false);
+    expect(frames(chair.ops).filter((k) => k.startsWith("avatar.body."))).toEqual([
+      "avatar.body.front",
+    ]);
+  });
+
+  it("idle off: no type.* or head.blink.* key even when the manifest has them", () => {
+    const m = clone();
+    m.frames["avatar.body.type.n.1"] = m.frames["avatar.body.back"];
+    m.frames["avatar.head.blink.n"] = m.frames["avatar.body.back"];
+    const l = buildDrawList(room({ seats: [seatAt(0)] }), occupied, m, {}, undefined, {
+      presence: { s1: "present" },
+      idle: false,
+    });
+    for (const k of frames(l.ops)) expect(k).not.toMatch(/\.type\.|head\.blink/);
+    expect("idle" in l).toBe(false);
   });
 });

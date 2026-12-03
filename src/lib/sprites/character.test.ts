@@ -13,7 +13,9 @@ import {
   characterOps,
   fromAvatarLook,
   resolveCharacter,
+  restPose,
   toFrameOps,
+  walkKeyFrame,
   viewPose,
   type CharacterLook,
   type Pose,
@@ -308,5 +310,111 @@ describe("with the committed manifest", () => {
     }
     expect(viewPose("front")).toEqual({ anim: "sit", dir: "s", frame: 0 });
     expect(fromAvatarLook(look).top).toEqual({ item: null, colour: "#3" });
+  });
+});
+
+describe("VIS-02 poses: type, blink, side sit, stand", () => {
+  const keysOf = (frames: Record<string, F>, look: CharacterLook, pose: Pose) =>
+    characterOps(look, pose, mf(frames)).map((o) => `${o.slot}:${o.key}${o.flip ? ":flip" : ""}`);
+  const SIT_FRAMES: Record<string, F> = {
+    "avatar.body.sit.e": {},
+    "avatar.head.e": {},
+    "avatar.hair.2.e": {},
+  };
+
+  it("type frame 0 resolves exactly like sit", () => {
+    const frames = { ...FULL_FRAMES, ...SIT_FRAMES, "avatar.body.type.e.1": {} };
+    for (const dir of ["n", "e", "s", "w"] as const) {
+      expect(keysOf(frames, FULL, { anim: "type", dir, frame: 0 })).toEqual(
+        keysOf(frames, FULL, { anim: "sit", dir, frame: 0 }),
+      );
+    }
+  });
+
+  it("type frame 1: base type key when present, else the sit chain; an item without type falls back to the base type key; w mirrors e", () => {
+    const sit = { anim: "sit", dir: "e", frame: 0 } as const;
+    const type1 = { anim: "type", dir: "e", frame: 1 } as const;
+    const base = { "avatar.body.sit.e": {}, "avatar.body.type.e.1": {} };
+    expect(keysOf(base, BASE, type1)).toContain("body:avatar.body.type.e.1");
+    expect(keysOf({ "avatar.body.sit.e": {} }, BASE, type1)).toEqual(
+      keysOf({ "avatar.body.sit.e": {} }, BASE, sit),
+    );
+    const tee = { "avatar.shirt.type.e.1": {}, "avatar.shirt.sit.e": {} };
+    const look: CharacterLook = { ...BASE, top: { item: "tee", colour: "#t" } };
+    expect(keysOf(tee, look, type1)).toContain("top:avatar.shirt.type.e.1");
+    expect(keysOf(base, look, type1)).toEqual(keysOf(base, BASE, type1));
+    expect(keysOf(base, BASE, { anim: "type", dir: "w", frame: 1 })).toContain(
+      "body:avatar.body.type.e.1:flip",
+    );
+  });
+
+  it("blink: the head slot uses avatar.head.blink.<d> when present, else avatar.head.<d>; body keys unchanged", () => {
+    const frames = { "avatar.body.sit.e": {}, "avatar.head.e": {}, "avatar.head.blink.e": {} };
+    const pose: Pose = { anim: "sit", dir: "e", frame: 0 };
+    expect(keysOf(frames, BASE, { ...pose, blink: true })).toContain("head:avatar.head.blink.e");
+    expect(keysOf(frames, BASE, pose)).toContain("head:avatar.head.e");
+    const noBlink = { "avatar.body.sit.e": {}, "avatar.head.e": {} };
+    expect(keysOf(noBlink, BASE, { ...pose, blink: true })).toContain("head:avatar.head.e");
+    const r = resolveCharacter(BASE, { ...pose, blink: true }, mf({ "avatar.body.sit.e": {} }));
+    expect(r.missing.some((k) => k.includes("head"))).toBe(false);
+    expect(keysOf(frames, BASE, { ...pose, blink: true })[0]).toBe(keysOf(frames, BASE, pose)[0]);
+  });
+
+  it("sit e/w: sit.<d>, then base stand, then legacy stand walk.<d>.0, then front; w mirrors e", () => {
+    const sitE: Pose = { anim: "sit", dir: "e", frame: 0 };
+    const chain = ["avatar.body.sit.e", "avatar.body.stand.e", "avatar.body.walk.e.0"];
+    const all = Object.fromEntries([...chain, "avatar.body.front"].map((k) => [k, {}]));
+    for (let n = 0; n < chain.length; n++) {
+      const left = { ...all };
+      for (const k of chain.slice(0, n)) delete left[k];
+      expect(keysOf(left, BASE, sitE)).toEqual([`body:${chain[n]}`]);
+    }
+    const front = { "avatar.body.front": {} };
+    expect(keysOf(front, BASE, sitE)).toEqual(["body:avatar.body.front"]);
+    expect(keysOf({ "avatar.body.walk.e.0": {} }, BASE, { ...sitE, dir: "w" })).toEqual([
+      "body:avatar.body.walk.e.0:flip",
+    ]);
+    expect(
+      keysOf({ "avatar.body.walk.e.0": {}, "avatar.hair.2.walk.e.0": {} }, BASE, sitE),
+    ).toEqual(["body:avatar.body.walk.e.0", "hair:avatar.hair.2.walk.e.0"]);
+  });
+
+  it("stand <d>: stand key, then legacy stand walk.<d>.0, for body and hair", () => {
+    const stand: Pose = { anim: "stand", dir: "s", frame: 0 };
+    expect(keysOf({ "avatar.body.stand.s": {}, "avatar.body.walk.s.0": {} }, BASE, stand)).toEqual([
+      "body:avatar.body.stand.s",
+    ]);
+    expect(
+      keysOf(
+        { "avatar.body.walk.s.0": {}, "avatar.hair.2.walk.s.0": {}, "avatar.body.front": {} },
+        BASE,
+        stand,
+      ),
+    ).toEqual(["body:avatar.body.walk.s.0", "hair:avatar.hair.2.walk.s.0"]);
+  });
+
+  it("sit s/n keep their front/back aliases before any walk.<d>.0 step", () => {
+    const frames = { "avatar.body.front": {}, "avatar.body.walk.s.0": {}, "avatar.body.back": {} };
+    expect(keysOf(frames, BASE, { anim: "sit", dir: "s", frame: 0 })).toEqual([
+      "body:avatar.body.front",
+    ]);
+    expect(keysOf(frames, BASE, { anim: "sit", dir: "n", frame: 0 })).toEqual([
+      "body:avatar.body.back",
+    ]);
+  });
+
+  it("walkKeyFrame: four-frame art uses the frame, 2-key art uses floor(frame / 2); w checks w then e", () => {
+    const two = mf({ "avatar.body.walk.e.1": {} });
+    const four = mf({ "avatar.body.walk.e.3": {}, "avatar.body.walk.w.3": {} });
+    expect([0, 1, 2, 3].map((f) => walkKeyFrame(two, "e", f))).toEqual([0, 0, 1, 1]);
+    expect([0, 1, 2, 3].map((f) => walkKeyFrame(four, "e", f))).toEqual([0, 1, 2, 3]);
+    expect(walkKeyFrame(mf({ "avatar.body.walk.e.3": {} }), "w", 3)).toBe(3);
+    expect(walkKeyFrame(four, "s", 3)).toBe(1);
+    expect(walkKeyFrame(four, "e", -1)).toBe(3);
+  });
+
+  it("restPose({dir, pose}) = {anim: pose, dir, frame: 0}", () => {
+    expect(restPose({ dir: "e", pose: "sit" })).toEqual({ anim: "sit", dir: "e", frame: 0 });
+    expect(restPose({ dir: "n", pose: "stand" })).toEqual({ anim: "stand", dir: "n", frame: 0 });
   });
 });

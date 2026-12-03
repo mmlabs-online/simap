@@ -439,7 +439,8 @@ describe("paintRoom screen op", () => {
 
 describe("paintWalkers", () => {
   const bounds = { x: -8, y: -16, w: 100, h: 80 };
-  const ops = (x: number) => walkerOps(manifest, { seed: "m1", look: null }, "front", x, 1);
+  const ops = (x: number) =>
+    walkerOps(manifest, { seed: "m1", look: null }, { anim: "sit", dir: "s", frame: 0 }, x, 1);
 
   it("draws every frame of each walker at its whole-pixel screen rect with a per-walker alpha", () => {
     const log: Call[] = [];
@@ -458,6 +459,33 @@ describe("paintWalkers", () => {
     for (const c of log.filter((c) => c[0] === "drawImage")) {
       expect(Number.isInteger(c[6]) && Number.isInteger(c[7])).toBe(true);
     }
+  });
+
+  it("erases a painter's mask with destination-out after its ops, then restores source-over", () => {
+    const log: Call[] = [];
+    const frameMask = ops(1)[0];
+    const mask: DrawOp[] = [
+      frameMask,
+      { type: "placeholder", layer: "furniture", x: 4, y: 4, w: 10, h: 6 },
+      { type: "shadow", layer: "shadow", x: 0, y: 0, w: 5, h: 5 },
+    ];
+    expect(
+      paintWalkers(fakeCanvas(log), atlas(), bounds, 2, [{ ops: ops(2), alpha: 0.5, mask }], () =>
+        fakeCanvas([]),
+      ),
+    ).toBe(true);
+    const out = log.findIndex(
+      (c) => c[0] === "set globalCompositeOperation" && c[1] === "destination-out",
+    );
+    const back = log.findIndex(
+      (c) => c[0] === "set globalCompositeOperation" && c[1] === "source-over",
+    );
+    expect(out).toBeGreaterThan(log.findLastIndex((c, i) => c[0] === "drawImage" && i < out));
+    expect(back).toBeGreaterThan(out);
+    const between = log.slice(out, back);
+    expect(between.filter((c) => c[0] === "drawImage")).toHaveLength(1);
+    expect(between.filter((c) => c[0] === "fillRect")).toHaveLength(1);
+    expect(log[out - 1]).toEqual(["set globalAlpha", 1]);
   });
 
   it("at 1.3 sizes the canvas with canvasSize and draws frames at screenRect", () => {
