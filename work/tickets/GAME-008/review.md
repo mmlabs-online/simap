@@ -39,3 +39,45 @@ None (no review trigger paths changed).
 
 ### Follow-ups (out of scope)
 - Ming's art check on the preview build (tinted colours, crop), as listed in plan `Ming verification after merge`.
+
+Verdict: PASS
+## Attempt 2 — 2026-12-03
+
+### Checks (run by reviewer)
+Diff base `origin/feature/change-game-ui...HEAD` (GAME track).
+- `pnpm format:check` — exit 0, "All matched files use the correct format" (1419 files).
+- `pnpm typecheck` — exit 0.
+- `pnpm check:layers` — exit 0, "1335 files, no violations".
+- `pnpm test` — exit 0, Test Files 528 passed | 1 skipped; Tests 5256 passed | 7 skipped (attempt 1: 5254, +2 new `headScale` tests). Targeted `pixel-look-preview.test.ts` + `src/ui/chat` + `src/ui/checkin`: 18 files, 161 tests passed.
+- `pnpm build` — exit 0.
+- `pnpm test:db` — skipped (no DATABASE_URL; no DB change).
+
+### Attempt 1 Issue 1 (head drawn at 1x) — fixed
+- `src/ui/portal/pixel-look-preview.ts:85` `headScale(box, size)` returns 2 when `box.width * 2 <= size`; `src/ui/checkin/PixelHead.tsx:20` uses it. Pure, exported, as instructed.
+- Test `headScale › draws the real 16x18 head group at 2x in a 32 px avatar` uses the real frame sizes (body 24x30 anchor [0,-8] head [8,4], head 16x17, hair 16x18), asserts box [16,18] and scale 2; `falls back to 1x when the width does not fit at 2x` covers width 17. Both pass. Frame sizes match `public/sprites/office.json`.
+- impl-log Attempt 2 corrects the Attempt 1 "2x, centred and uncropped" claim, states the browser render was not re-run, and justifies `items-center` (even 2 px top/bottom crop). Matches the code; no claim/run mismatch.
+
+### Real render (reviewer, Chromium via Playwright)
+Bundled the real `PixelHead` component (so `headOps` + `headScale` + `tintedFrame` palette remap from `src/ui/roomlayout/paint.ts`) with Vite in a scratch dir, served the committed `public/sprites/office.{json,png}`, rendered 12 looks (styles 1-3, varied skin/hair) with CSS equivalent to the component's Tailwind classes. Measured for every look: head box 16x18, scale 2, canvas 32x36, canvas top -2 px / left 0 px inside the 32 px circle.
+Seen: hair tints apply correctly (brown, navy, purple, blond, red, black), skin tones vary, the head fills the circle width. Top crop: styles 1 and 3 lose only background/outline above the hair, style 2 (rounded bob) loses the top 1 atlas px of the dome — reads fine. Bottom crop: the 1 atlas px chin row is cut and the round mask trims the lower cheeks, so the face shows as eyes plus one skin row; the face still reads clearly as a face. Not a blocker; hair dominates the avatar, which is an art call for Ming (listed below).
+
+### Acceptance criteria
+- [x] The four places render the new head and hair — Welcome card and POR-06 preview unchanged via `previewOps` (test `previewOps › includes the new head and hair layers`); chat avatar fallback and Online cards use `PixelHead` → `headOps` at 2x (test above + reviewer Chromium render with the real atlas).
+- [x] No management screen changes — diff source files: `PixelHead.tsx`, `pixel-look-preview.ts`, `pixel-look-preview.test.ts` only.
+- [x] Reduced motion: static — no timers in `PixelHead.tsx`; `headOps › never uses the blink frame and gives the same result on repeated calls` passes.
+- [x] Face/headwear appear when present — `headOps › includes face and headwear ops when the character look has them` passes.
+
+### Ming verification after merge
+- Preview build: tinted colours and the crop of the small round heads (chin row cut, hair-heavy); if Ming prefers more face, a follow-up can switch to `items-end` (crop 4 px of hair top instead).
+
+### Rules (CLAUDE.md)
+No violations. R1: ui imports lib and ui only; `check:layers` clean. R4: only planned files changed, no out-of-plan files. R5: checks green, new logic (`headScale`) tested.
+
+### Blockers from review agents
+None (no review trigger paths changed).
+
+### Nits (do not block)
+- Attempt 1 nit on `headOpsOf` doc comment still open; optional.
+
+### Follow-ups (out of scope)
+- Optional crop alignment change (`items-end`) if Ming's art check asks for more face.
