@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | M |
 | Areas | db, api, security |
 | Gate | plan-approval |
 | Depends on | SIM-093.3 |
-| Needs Ming | M-135 (done) |
+| Needs Ming | M-135 (done), M-136 |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T06:51:02Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -47,8 +47,14 @@ extension (D126).
 - DB: `pnpm test:db` fan-out, filters, duplicate request, rollback, stamp and sync refresh.
 
 ## Notes / answers from Ming
+Waiting for Ming: plan approval (High tier)
 - 2026-12-03 Ming (M-135): "A, tách SIM-093.6" (D127).
 
 ## Handoff
+### 2026-12-03 — claude — BLOCKED
+- Agent calls: 3 (database-optimizer×1 46k, api-platform-engineer×1 60k, planner×1; default models)
+- Done: consult (db, api); plan.md READY: migration `members.tier` (nullable text + named check, no index, no backfill), best-effort stamp on GET /api/me, sync refresh from `org_roles` (disabled → null; missing/malformed → unchanged; silent), `managerRecipientIds` (no locks), wiring in createRequest/startReturn/startExtension, tier-usage source-scan test, spec §2/§4/NTF-01 + changelog.
+- In progress / next: Ming approves the plan (M-136), incl. the proposed CLAUDE.md R6 sentence; then IMPLEMENT.
+- Gotchas: High tier (db/migrations, src/server/identity/sync.ts). After merge Ming presses Sync now once (no backfill).
 - 2026-12-03 — claude — BACKLOG; split from SIM-093.3 (slice 2). The SIM-093.3 plan.md already sketches its files,
   migration SQL and tests.
