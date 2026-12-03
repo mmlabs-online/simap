@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | REWORK |
 | Priority | P3 |
 | Size | S |
 | Areas | api, security |
 | Gate | none |
 | Depends on | SIM-093 |
 | Needs Ming | M-137 |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-03 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-03T08:28:40Z |
 | PR | https://github.com/mmlabs-online/simap/pull/253 |
 
 ## Goal
@@ -57,6 +57,7 @@ Depends on M-137:
 - Manual: request a seat as a User, delete it as an Admin, then check the User's bell (A) or the refusal (B).
 
 ## Notes / answers from Ming
+- 2026-12-03 (PR #253): Ming wants the 🟡 race fixed in this PR (`for update` on the pending-request select in `deleteSeat`, plus a DB race test), and keeps `droppedRequests` as it is now (pending requests only).
 - 2026-12-03 (M-137): Ming chose **A**: reject the pending requests of a deleted seat and notify each requester ("request rejected", reason seat deleted, like D125). Option B is dropped.
 
 ## Handoff
