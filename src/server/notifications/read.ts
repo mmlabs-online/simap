@@ -74,6 +74,26 @@ export async function listMyNotifications(
   };
 }
 
+/** Unread total and how many of those are `chat_mention` (D132: the tab counts those through the chat read state). */
+export async function countMyUnreadByKind(
+  db: Db,
+  scope: OrgScope,
+  sub: string,
+  access: Access,
+  now: Date = new Date(),
+): Promise<{ unread: number; chatMention: number }> {
+  const me = await myMemberId(db, scope, sub, access);
+  if (me === null) return { unread: 0, chatMention: 0 };
+  const { rows } = await orgQuery<{ n: number; m: number }>(
+    db,
+    scope,
+    `select count(*)::int as n, (count(*) filter (where kind = 'chat_mention'))::int as m from notifications
+     where org_id = $1 and member_id = $2 and read_at is null and created_at > $3::timestamptz`,
+    [me, retentionCutoff(now).toISOString()],
+  );
+  return { unread: rows[0]!.n, chatMention: rows[0]!.m };
+}
+
 export async function countMyUnread(
   db: Db,
   scope: OrgScope,
@@ -81,16 +101,7 @@ export async function countMyUnread(
   access: Access,
   now: Date = new Date(),
 ): Promise<number> {
-  const me = await myMemberId(db, scope, sub, access);
-  if (me === null) return 0;
-  const { rows } = await orgQuery<{ n: number }>(
-    db,
-    scope,
-    `select count(*)::int as n from notifications
-     where org_id = $1 and member_id = $2 and read_at is null and created_at > $3::timestamptz`,
-    [me, retentionCutoff(now).toISOString()],
-  );
-  return rows[0]!.n;
+  return (await countMyUnreadByKind(db, scope, sub, access, now)).unread;
 }
 
 /** Idempotent: a re-send keeps the first `read_at`. Another member's, another org's or an expired id is not_found. */

@@ -1828,7 +1828,11 @@ try {
   );
   check(
     "20 unknown entity type refused (23514 notifications_entity_type_check)",
-    refused(await tx(ntfIns("seat_assigned", "room")), "23514", "notifications_entity_type_check"),
+    refused(
+      await tx(ntfIns("seat_assigned", "bogus_type")),
+      "23514",
+      "notifications_entity_type_check",
+    ),
   );
   check(
     "20 array payload refused (23514 notifications_payload_check)",
@@ -2033,6 +2037,32 @@ try {
   check(
     "23 unknown kind still refused (23514 notifications_kind_check)",
     refused(await tx(ntfIns("device_import_other")), "23514", "notifications_kind_check"),
+  );
+
+  // 24 notification chat mention (SIM-130)
+  check(
+    "24 chat_mention with entity type room accepted",
+    (await tx(ntfIns("chat_mention", "room", '{"room":"R1","messageId":"42"}'), false)) === null,
+  );
+  check(
+    "24 every previous kind and entity type still accepted",
+    (await tx(async () => {
+      for (const t of ["seat", "seat_request", "device", "device_handoff"]) {
+        await ntfIns("seat_assigned", t)();
+      }
+      for (const k of ["seat_released", "work_device_extension", "device_import_assigned"]) {
+        await ntfIns(k)();
+      }
+    }, false)) === null,
+  );
+  check(
+    "24 unknown kind and entity type still refused (23514)",
+    refused(await tx(ntfIns("chat_mention_other", "room")), "23514", "notifications_kind_check") &&
+      refused(
+        await tx(ntfIns("chat_mention", "bogus_type")),
+        "23514",
+        "notifications_entity_type_check",
+      ),
   );
 
   // extras

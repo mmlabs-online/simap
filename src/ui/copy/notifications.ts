@@ -59,6 +59,13 @@ export const notificationsCopy = {
         : p.count
           ? `${p.count} devices were assigned to you.`
           : "Devices were assigned to you.",
+    chat_mention: (p) => {
+      const who = p.sender || "Someone";
+      const where = p.room ? ` in ${p.room}` : "";
+      return p.excerpt
+        ? `${who} mentioned you${where}: "${p.excerpt}"`
+        : `${who} mentioned you${where}.`;
+    },
   } satisfies Record<NotificationKind, (p: NotificationPayload) => string>,
   reasons: {
     room_disabled: "the room was disabled",

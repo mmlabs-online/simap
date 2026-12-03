@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addMember, addRoom, addSeat, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
+import { listMyNotifications } from "@/server/notifications/read";
 import { deleteRoom } from "@/server/rooms/rooms";
 import type { Tier } from "@/lib/auth/tier";
 import { deleteMessage, listMessages, markRead, postMessage } from "./chat";
@@ -763,5 +764,156 @@ describe("chat (db): mentions", () => {
     expect(await mentionRows(w.orgId)).toBe(1);
     expect(await deleteRoom(pool, w.scope, randomUUID(), w.r1, true)).toMatchObject({ ok: true });
     expect(await mentionRows(w.orgId)).toBe(0);
+  });
+});
+
+describe("chat (db): mention notifications", () => {
+  const mr = (memberId: string, start: number, end: number) => ({ memberId, start, end });
+  const bell = (orgId: string, memberId?: string) =>
+    pool
+      .query(
+        `select member_id, kind, entity_type, entity_id, payload, read_at from notifications
+         where org_id = $1 and kind = 'chat_mention' and ($2::uuid is null or member_id = $2)
+         order by created_at, id`,
+        [orgId, memberId ?? null],
+      )
+      .then((r) => r.rows);
+  const post = (
+    w: W,
+    body: string,
+    ms: { memberId: string; start: number; end: number }[],
+    t = NOW,
+    room = w.r1,
+  ) => postMessage(pool, w.scope, w.xSub, "member", room, body, t, ms);
+
+  it("fan-out: A and B get one chat_mention each, the author none; entity = (room, room id), payload has sender, room code, excerpt, messageId", async () => {
+    const w = await world();
+    const z = await addMember(pool, w.orgId);
+    await pool.query("update members set display_name = 'Lan' where id = $1", [w.x]);
+    const r = await post(w, "@a @b @x hi", [mr(w.y, 0, 2), mr(z, 3, 5), mr(w.x, 6, 8)]);
+    if (!r.ok) throw new Error("post failed");
+    const rows = await bell(w.orgId);
+    expect(rows.map((n) => n.member_id).sort()).toEqual([w.y, z].sort());
+    for (const n of rows) {
+      expect(n).toMatchObject({ entity_type: "room", entity_id: w.r1, read_at: null });
+      expect(n.payload).toEqual({
+        room: "R1",
+        sender: "Lan",
+        excerpt: "@a @b @x hi",
+        messageId: r.value.id,
+      });
+    }
+  });
+
+  it("a member mentioned twice in one message gets one notification", async () => {
+    const w = await world();
+    const r = await post(w, "@y and @y", [mr(w.y, 0, 2), mr(w.y, 7, 9)]);
+    expect(r).toMatchObject({ ok: true });
+    expect(await bell(w.orgId, w.y)).toHaveLength(1);
+  });
+
+  it("self-mention writes no notification", async () => {
+    const w = await world();
+    expect(await post(w, "@x", [mr(w.x, 0, 2)])).toMatchObject({ ok: true });
+    expect(await bell(w.orgId)).toHaveLength(0);
+  });
+
+  it("other-org or deactivated mention -> 422 invalid_mention and no notification row", async () => {
+    const w = await world();
+    const other = await world();
+    const gone = await addMember(pool, w.orgId);
+    await pool.query("update members set status = 'deactivated' where id = $1", [gone]);
+    for (const id of [gone, other.x]) {
+      expect(await post(w, "@y @z", [mr(w.y, 0, 2), mr(id, 3, 5)])).toEqual({
+        ok: false,
+        status: 422,
+        code: "invalid_mention",
+      });
+    }
+    expect(await bell(w.orgId)).toHaveLength(0);
+    expect(await bell(other.orgId)).toHaveLength(0);
+  });
+
+  it("a refused post (429, room_disabled) writes no notification", async () => {
+    const w = await world();
+    for (let i = 0; i < 20; i++) await seed(w.orgId, w.r1, w.x, at(-1000), "m");
+    expect(await post(w, "@y", [mr(w.y, 0, 2)])).toMatchObject({ ok: false, status: 429 });
+    const empty = await addRoom(pool, w.orgId, "R3", { seatCounter: 1 });
+    await pool.query("update rooms set disabled_at = $2, disabled_by = 'sub-x' where id = $1", [
+      empty,
+      NOW.toISOString(),
+    ]);
+    expect(await post(w, "@y", [mr(w.y, 0, 2)], NOW, empty)).toEqual({
+      ok: false,
+      status: 422,
+      code: "room_disabled",
+    });
+    expect(await bell(w.orgId)).toHaveLength(0);
+  });
+
+  it("the recipient lists the row; another member and another org do not see it", async () => {
+    const w = await world();
+    const other = await world();
+    expect(await post(w, "@y", [mr(w.y, 0, 2)])).toMatchObject({ ok: true });
+    const q = { limit: 20, before: null };
+    const mine = await listMyNotifications(pool, w.scope, w.ySub, "member", q, NOW);
+    expect(mine.items).toHaveLength(1);
+    expect(mine.items[0]).toMatchObject({
+      kind: "chat_mention",
+      entity: { type: "room", id: w.r1 },
+      payload: { room: "R1", excerpt: "@y" },
+    });
+    expect((await listMyNotifications(pool, w.scope, w.xSub, "member", q, NOW)).items).toEqual([]);
+    expect(
+      (await listMyNotifications(pool, other.scope, other.ySub, "member", q, NOW)).items,
+    ).toEqual([]);
+  });
+
+  it("unsend deletes the recipients' unread chat_mention rows for that message and keeps read ones and other messages' rows", async () => {
+    const w = await world();
+    const z = await addMember(pool, w.orgId);
+    const m1 = await post(w, "@y @z", [mr(w.y, 0, 2), mr(z, 3, 5)], at(2000));
+    const m2 = await post(w, "@y", [mr(w.y, 0, 2)], at(4000));
+    if (!m1.ok || !m2.ok) throw new Error("post failed");
+    await pool.query(
+      "update notifications set read_at = $2 where member_id = $1 and payload->>'messageId' = $3",
+      [z, NOW.toISOString(), m1.value.id],
+    );
+    expect(await del(w, w.xSub, m1.value.id, { at: at(10000) })).toMatchObject({ ok: true });
+    const left = await bell(w.orgId);
+    // y's unread row for m1 is gone; z's read row for m1 stays; y's row for m2 stays.
+    expect(left.map((n) => [n.member_id, n.payload.messageId]).sort()).toEqual(
+      [
+        [z, m1.value.id],
+        [w.y, m2.value.id],
+      ].sort(),
+    );
+  });
+
+  it("markRead past the message marks its chat_mention read; a later message's row stays unread; a no-op read changes nothing; another room's rows stay", async () => {
+    const w = await world();
+    const m1 = await post(w, "@y", [mr(w.y, 0, 2)], at(2000));
+    const m2 = await post(w, "@y", [mr(w.y, 0, 2)], at(4000));
+    const other = await post(w, "@y", [mr(w.y, 0, 2)], at(6000), w.r2);
+    if (!m1.ok || !m2.ok || !other.ok) throw new Error("post failed");
+    const read = (id: string, t: Date) =>
+      markRead(pool, w.scope, w.ySub, "member", "user", w.r1, id, t);
+    const state = async () =>
+      new Map(
+        (await bell(w.orgId, w.y)).map((n) => [
+          n.payload.messageId as string,
+          n.read_at as Date | null,
+        ]),
+      );
+    expect(await read(m1.value.id, at(10000))).toMatchObject({ ok: true });
+    let st = await state();
+    expect(st.get(m1.value.id)).toEqual(at(10000));
+    expect(st.get(m2.value.id)).toBeNull();
+    expect(st.get(other.value.id)).toBeNull();
+    // A repeat or lower id advances nothing: the first read_at is kept.
+    expect(await read(m1.value.id, at(50000))).toMatchObject({ ok: true });
+    st = await state();
+    expect(st.get(m1.value.id)).toEqual(at(10000));
+    expect(st.get(m2.value.id)).toBeNull();
   });
 });

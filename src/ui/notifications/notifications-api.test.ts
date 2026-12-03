@@ -24,8 +24,15 @@ function fake(res: () => Response | Promise<Response>) {
 }
 
 describe("notifications api", () => {
-  it("unreadCount reads {unread}; a non-number is internal", async () => {
-    expect(await fake(() => json({ unread: 3 })).api.unreadCount()).toEqual({ ok: true, value: 3 });
+  it("unreadCount reads {unread, chatMention}; a missing chatMention is 0; a non-number unread is internal", async () => {
+    expect(await fake(() => json({ unread: 3, chatMention: 2 })).api.unreadCount()).toEqual({
+      ok: true,
+      value: { unread: 3, chatMention: 2 },
+    });
+    expect(await fake(() => json({ unread: 3 })).api.unreadCount()).toEqual({
+      ok: true,
+      value: { unread: 3, chatMention: 0 },
+    });
     expect(await fake(() => json({ unread: "3" })).api.unreadCount()).toEqual({
       ok: false,
       code: "internal",

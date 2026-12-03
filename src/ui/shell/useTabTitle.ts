@@ -22,7 +22,7 @@ import { useFaviconBadge } from "./useFaviconBadge";
  * Prefixes `document.title` and puts a red dot on the favicon while the total is above 0 (PRE-08, D104, D131).
  * Total = the shown room's unread chat (the visible check-in view publishes the live count; elsewhere and while the tab
  * is hidden it is fetched every 60 s) + unread mentions in other rooms and, while hidden, unread bell notifications
- * (both from the summary, every 60 s) + the bell's own count while visible. A failed fetch keeps the last count.
+ * (both from the summary, every 60 s) + the bell's own count while visible; chat-mention bell rows are left out of both (D132). A failed fetch keeps the last count.
  */
 export function useTabTitle(): void {
   const apiFetch = useApiFetch();
@@ -30,7 +30,9 @@ export function useTabTitle(): void {
   const { roomId, unread, checkinMounted, setRoom } = useShownRoom();
   const [hidden, setHidden] = useState(false);
   const [count, setCount] = useState(0);
-  const bell = useNotifications()?.unread ?? 0;
+  const notifications = useNotifications();
+  const bell = notifications?.unread ?? 0;
+  const bellChatMention = notifications?.unreadChatMention ?? 0;
   const notificationsApi = useMemo(() => createNotificationsApi(apiFetch), [apiFetch]);
   const [summary, setSummary] = useState<UnreadSummary>({ mentions: 0, notifications: null });
 
@@ -95,7 +97,12 @@ export function useTabTitle(): void {
   const total = tabUnreadTotal({
     room: count,
     mentions: summary.mentions,
-    bell: bellForTab({ hidden, provider: bell, polled: summary.notifications }),
+    bell: bellForTab({
+      hidden,
+      provider: bell,
+      providerChatMention: bellChatMention,
+      polled: summary.notifications,
+    }),
   });
   useFaviconBadge(faviconBadgeOn(total));
 

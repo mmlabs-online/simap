@@ -10,6 +10,7 @@ import {
   appendPage,
   arrivalDelta,
   chunks,
+  countKind,
   countThenFirst,
   createRefreshGate,
   markAllLocal,
@@ -248,5 +249,33 @@ describe("time and polling", () => {
     log.length = 0;
     await countThenFirst(count, first, () => false);
     expect(log).toEqual(["count:start", "count:end"]);
+  });
+});
+
+describe("chat_mention (SIM-130)", () => {
+  const ROOM = "44444444-4444-4444-8444-444444444444";
+  const mention = (over: Partial<NotificationItem> = {}) =>
+    item({
+      kind: "chat_mention",
+      entity: { type: "room", id: ROOM },
+      payload: { room: "C302", sender: "Lan", excerpt: "hi there", messageId: "5" },
+      ...over,
+    });
+  it("chat_mention text names sender, room and excerpt; falls back without them", () => {
+    expect(notificationText(mention())).toBe('Lan mentioned you in C302: "hi there"');
+    expect(notificationText(mention({ payload: { room: "C302", sender: "Lan" } }))).toBe(
+      "Lan mentioned you in C302.",
+    );
+    expect(notificationText(mention({ payload: {} }))).toBe("Someone mentioned you.");
+  });
+  it("chat_mention links to /checkin?roomId=<entity id>; a non-room entity or a bad id falls back to /checkin", () => {
+    expect(notificationHref(mention())).toBe(`/checkin?roomId=${ROOM}`);
+    expect(notificationHref(mention({ entity: { type: "seat", id: ROOM } }))).toBe("/checkin");
+    expect(notificationHref(mention({ entity: { type: "room", id: "nope" } }))).toBe("/checkin");
+  });
+  it("countKind counts only the given ids of that kind", () => {
+    const items = [mention({ id: "m1" }), mention({ id: "m2" }), item({ id: "s1" })];
+    expect(countKind(items, ["m1", "s1", "zzz"], "chat_mention")).toBe(1);
+    expect(countKind(items, [], "chat_mention")).toBe(0);
   });
 });

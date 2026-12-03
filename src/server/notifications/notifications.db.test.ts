@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { requestDecided } from "@/lib/notifications/build";
+import { chatMention, requestDecided } from "@/lib/notifications/build";
 import { NOTIFICATION_LIMITS } from "@/lib/notifications/types";
 import { parseNotificationCursor } from "@/lib/validate/notifications";
 import { withTx } from "@/server/db/tx";
@@ -33,6 +33,7 @@ import {
 } from "@/test/db/fixtures";
 import {
   countMyUnread,
+  countMyUnreadByKind,
   listMyNotifications,
   markAllMyNotificationsRead,
   markMyNotificationRead,
@@ -410,6 +411,50 @@ describe("read side (AC3)", () => {
     expect(await markAllMyNotificationsRead(pool, w.scope, sub, "member", t2)).toBe(2);
     expect(await markAllMyNotificationsRead(pool, w.scope, sub, "member", t2)).toBe(0);
     expect(await countMyUnread(pool, w.scope, sub, "member", NOW)).toBe(0);
+  });
+});
+
+describe("chat mention count (SIM-130)", () => {
+  it("countMyUnreadByKind splits chat_mention from the total; read and expired rows are not counted", async () => {
+    const w = await world();
+    const NOW = new Date("2026-12-03T03:00:00.000Z");
+    const sub = await subOf(w.a);
+    const mention = (id: string) =>
+      chatMention([w.a], w.room, { room: "R1", sender: "S", body: "hi", messageId: id });
+    await withTx(pool, async (c) => {
+      await writeNotifications(
+        c,
+        w.scope,
+        randomUUID(),
+        [
+          ...mention("1"),
+          ...mention("2"),
+          requestDecided(w.a, randomUUID(), "rejected", { seat: "R1-1", room: "R1" }),
+        ],
+        NOW,
+      );
+      // An expired mention (older than 30 days) is not counted.
+      await writeNotifications(
+        c,
+        w.scope,
+        randomUUID(),
+        mention("3"),
+        new Date(NOW.getTime() - 31 * DAY),
+      );
+    });
+    expect(await countMyUnreadByKind(pool, w.scope, sub, "member", NOW)).toEqual({
+      unread: 3,
+      chatMention: 2,
+    });
+    await pool.query(
+      "update notifications set read_at = $2 where member_id = $1 and payload->>'messageId' = '1'",
+      [w.a, NOW.toISOString()],
+    );
+    expect(await countMyUnreadByKind(pool, w.scope, sub, "member", NOW)).toEqual({
+      unread: 2,
+      chatMention: 1,
+    });
+    expect(await countMyUnread(pool, w.scope, sub, "member", NOW)).toBe(2);
   });
 });
 

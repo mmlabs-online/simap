@@ -46,10 +46,24 @@ describe("tab-title", () => {
     expect(tabUnreadTotal({ room: Number.NaN, mentions: -4, bell: 2 })).toBe(2);
   });
 
-  it("bellForTab: visible uses the provider; hidden uses the polled value when there is one", () => {
-    expect(bellForTab({ hidden: false, provider: 1, polled: 5 })).toBe(1);
-    expect(bellForTab({ hidden: true, provider: 1, polled: 5 })).toBe(5);
-    expect(bellForTab({ hidden: true, provider: 1, polled: null })).toBe(1);
+  it("bellForTab subtracts the provider's chat_mention unread while visible; clamps at 0; hidden uses the polled value", () => {
+    expect(bellForTab({ hidden: false, provider: 3, providerChatMention: 1, polled: 5 })).toBe(2);
+    expect(bellForTab({ hidden: false, provider: 1, providerChatMention: 4, polled: 5 })).toBe(0);
+    expect(bellForTab({ hidden: true, provider: 3, providerChatMention: 1, polled: 5 })).toBe(5);
+    expect(bellForTab({ hidden: true, provider: 3, providerChatMention: 1, polled: null })).toBe(2);
+  });
+
+  it("one unread mention in another room counts once, visible and hidden (D132)", () => {
+    // Bell: 1 unread, which is the chat_mention. Server summary: mentions 1, notifications 0.
+    const visible = bellForTab({
+      hidden: false,
+      provider: 1,
+      providerChatMention: 1,
+      polled: null,
+    });
+    const hidden = bellForTab({ hidden: true, provider: 1, providerChatMention: 1, polled: 0 });
+    expect(tabUnreadTotal({ room: 0, mentions: 1, bell: visible })).toBe(1);
+    expect(tabUnreadTotal({ room: 0, mentions: 1, bell: hidden })).toBe(1);
   });
 
   it("faviconBadgeOn is true exactly when formatUnread is non-empty", () => {
