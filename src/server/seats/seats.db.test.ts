@@ -79,6 +79,67 @@ describe("seats (db): add", () => {
     expect(await auditCount(o.orgId, "seat.create")).toBe(5);
   });
 
+  it("seatSetId: absent gives the org default, a visible set is stored, audit carries it", async () => {
+    const o = newOrg();
+    await addMember(pool, o.orgId);
+    const roomId = await addRoom(pool, o.orgId, "C302");
+    const set = (
+      await one(
+        `insert into seat_sets (org_id, name, mode, desk_key, chair_key)
+         values ($1, 'Chair', 'chair', null, 'chair.office') returning id`,
+        [o.orgId],
+      )
+    ).id as string;
+    const def = (await one("select id from seat_sets where org_id = $1 and is_default", [o.orgId]))
+      .id;
+    const a = await addSeats(pool, o.scope, actor(), roomId, 1);
+    const b = await addSeats(pool, o.scope, actor(), roomId, 2, set);
+    expect(a.ok && b.ok && b.value.map((s) => s.code)).toEqual(["C302-02", "C302-03"]);
+    const rows = (
+      await pool.query("select code, seat_set_id from seats where room_id = $1 order by seq", [
+        roomId,
+      ])
+    ).rows;
+    expect(rows.map((r) => r.seat_set_id)).toEqual([def, set, set]);
+    expect(
+      await count(
+        "select count(*)::int as n from audit_log where org_id = $1 and meta->>'seatSetId' = $2",
+        [o.orgId, set],
+      ),
+    ).toBe(2);
+  });
+
+  it("hidden, unknown or other-org set: 422 layout_item_hidden, nothing written", async () => {
+    const o = newOrg();
+    const other = newOrg();
+    await addMember(pool, o.orgId);
+    await addMember(pool, other.orgId);
+    const roomId = await addRoom(pool, o.orgId, "C302");
+    const hidden = (
+      await one(
+        `insert into seat_sets (org_id, name, mode, desk_key, chair_key, hidden)
+         values ($1, 'Hid', 'chair', null, 'chair.office', true) returning id`,
+        [o.orgId],
+      )
+    ).id as string;
+    const foreign = (
+      await one("select id from seat_sets where org_id = $1 and is_default", [other.orgId])
+    ).id as string;
+    for (const id of [hidden, foreign, randomUUID()]) {
+      expect(await addSeats(pool, o.scope, actor(), roomId, 1, id)).toEqual({
+        ok: false,
+        status: 422,
+        code: "layout_item_hidden",
+      });
+    }
+    expect(await count("select count(*)::int as n from seats where room_id = $1", [roomId])).toBe(
+      0,
+    );
+    expect((await one("select seat_counter from rooms where id = $1", [roomId])).seat_counter).toBe(
+      0,
+    );
+  });
+
   it("default geometry; seq 100 -> C302-100; another org's room -> 404", async () => {
     const o = newOrg();
     const roomId = await addRoom(pool, o.orgId, "C302", { seatCounter: 99 });

@@ -46,7 +46,6 @@ export type LayoutRulesInput = {
 };
 
 const ROTATIONS: readonly number[] = [0, 90, 180, 270];
-export const SEAT_SPRITES: readonly string[] = [STANDARD_SEAT_SHAPE.deskKey];
 export const FIXTURE_GROUPS: readonly string[] = [
   "bin",
   "cabinet",
@@ -366,14 +365,21 @@ function parseShape(body: unknown): { ok: true; value: LayoutSaveValue } | Layou
   return { ok: true, value };
 }
 
-/** Shape (400), then the layout rules (422). Pure: the caller maps the failure to a response. */
+/** Shape (400), then the layout rules (422); `shapes` (by seat id) is the editor's per-seat shape. Pure: the caller maps the failure to a response. */
 export function validateLayoutSave(
   body: unknown,
   lookup: FootprintLookup = registryFootprints,
+  shapes: Readonly<Record<string, SeatShape>> = {},
 ): { ok: true; value: LayoutSaveValue } | LayoutFailure {
   const parsed = parseShape(body);
   if (!parsed.ok) return parsed;
-  const rules = checkLayoutRules(parsed.value, lookup);
+  const rules = checkLayoutRules(
+    {
+      ...parsed.value,
+      seats: parsed.value.seats.map((s) => (shapes[s.id] ? { ...s, shape: shapes[s.id] } : s)),
+    },
+    lookup,
+  );
   if (!rules.ok) return rules;
   if (!floorCellsWithinCap(parsed.value.floors, parsed.value.w, parsed.value.h)) {
     return bad("floors");

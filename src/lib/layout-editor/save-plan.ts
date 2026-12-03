@@ -1,5 +1,6 @@
 import type { LayoutSaveValue } from "@/lib/sprites/layout";
 import { placeFromTray } from "./draft";
+import { seatSetOf } from "./seat-sets";
 import type { Draft, EditorItem, SeatRef } from "./types";
 
 const isNewDesk = (i: EditorItem) => i.kind === "seat" && i.seatId === null;
@@ -34,6 +35,23 @@ export function planSave(draft: Draft): SavePlan {
     deletes: draft.removed,
     createKeys: draft.items.filter(isNewDesk).map((i) => i.key),
   };
+}
+
+/** The new desks grouped by set (first appearance order, add order inside), one create call per group. */
+export function createGroups(
+  draft: Draft,
+  createKeys: readonly string[],
+): { seatSetId: string | null; keys: string[] }[] {
+  const byKey = new Map(draft.items.map((i) => [i.key, i]));
+  const groups: { seatSetId: string | null; keys: string[] }[] = [];
+  for (const key of createKeys) {
+    const item = byKey.get(key);
+    const seatSetId = item ? seatSetOf(item).setId : null;
+    const g = groups.find((x) => x.seatSetId === seatSetId);
+    if (g) g.keys.push(key);
+    else groups.push({ seatSetId, keys: [key] });
+  }
+  return groups;
 }
 
 /** Map created seats, by ascending `seq`, onto the new desks in add order. */

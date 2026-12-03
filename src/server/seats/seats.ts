@@ -39,7 +39,8 @@ export type Refusal = {
     | "seat_taken"
     | "no_linked_member"
     | "invalid_group"
-    | "invalid_project";
+    | "invalid_project"
+    | "layout_item_hidden";
 };
 export type Result<T> = { ok: true; value: T } | Refusal;
 
@@ -366,9 +367,21 @@ export function addSeats(
   actorSub: string,
   roomId: string,
   count: number,
+  seatSetId: string | null = null,
 ): Promise<Result<SeatDto[]>> {
   return inTx(db, async (c) => {
     const room = await lockRoom(c, scope, roomId, "update");
+    if (seatSetId !== null) {
+      // After the room lock; never `for update` (SIM-106 edits lock the set, a hide waits for this share).
+      const { rows: sets } = await orgQuery<{ hidden: boolean }>(
+        c,
+        scope,
+        "select hidden from seat_sets where org_id = $1 and id = $2 for key share",
+        [seatSetId],
+      );
+      // Unknown, other-org and hidden sets are one refusal (no existence leak, R6).
+      if (!sets[0] || sets[0].hidden) throw refuse(422, "layout_item_hidden");
+    }
     const seqs: number[] = [];
     for (let i = 0; i < count; i++) {
       const a = await allocateSeatSeq(c, scope, roomId);
@@ -380,11 +393,11 @@ export function addSeats(
     const { rows } = await orgQuery<{ id: string; code: string }>(
       c,
       scope,
-      `insert into seats (org_id, room_id, seq, code)
-       select o.org_id, $2::uuid, v.seq, v.code
+      `insert into seats (org_id, room_id, seq, code, seat_set_id)
+       select o.org_id, $2::uuid, v.seq, v.code, $5::uuid
        from (select $1::uuid as org_id) o, unnest($3::int[], $4::text[]) as v(seq, code)
        where o.org_id = $1::uuid returning id, code`,
-      [roomId, seqs, codes],
+      [roomId, seqs, codes, seatSetId],
     );
     for (const r of rows) {
       await writeAudit(c, scope, {
@@ -392,7 +405,7 @@ export function addSeats(
         action: "seat.create",
         entity: "seat",
         entityId: r.id,
-        meta: { code: r.code, room: room.code },
+        meta: { code: r.code, room: room.code, seatSetId },
       });
     }
     return seatRows(

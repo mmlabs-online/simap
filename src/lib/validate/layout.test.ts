@@ -640,3 +640,33 @@ describe("checkLayoutRules per seat shape", () => {
     });
   });
 });
+
+describe("validateLayoutSave with shapes", () => {
+  const body = {
+    baseVersion: 1,
+    w: 6,
+    h: 6,
+    floors: [],
+    seats: [
+      {
+        id: "00000000-0000-4000-8000-00000000000a",
+        sprite: "chair.office",
+        x: 2,
+        y: 2,
+        rotation: 0,
+      },
+    ],
+    fixtures: [],
+  };
+  it("a chair-only seat passes with its shape and is layout_unknown_sprite without", () => {
+    const shapes = {
+      "00000000-0000-4000-8000-00000000000a": {
+        mode: "chair" as const,
+        deskKey: null,
+        chairKey: "chair.office",
+      },
+    };
+    expect(validateLayoutSave(body, undefined, shapes).ok).toBe(true);
+    expect(validateLayoutSave(body)).toMatchObject({ ok: false, code: "layout_unknown_sprite" });
+  });
+});

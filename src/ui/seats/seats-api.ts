@@ -89,13 +89,13 @@ export function createSeatsApi(fetcher: ApiFetch) {
         },
       ),
     get: (seatId: string) => call<SeatDto>(seatPath(seatId), { method: "GET" }, json(isSeat)),
-    add: (roomId: string, count: number) =>
+    add: (roomId: string, count: number, seatSetId?: string | null) =>
       call<SeatDto[]>(
         roomSeatsPath(roomId),
         {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ count }),
+          body: JSON.stringify(typeof seatSetId === "string" ? { count, seatSetId } : { count }),
         },
         async (res) => {
           const body: unknown = await res.json();

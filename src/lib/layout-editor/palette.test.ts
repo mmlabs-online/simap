@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import { REGISTRY } from "@/lib/sprites/registry";
 import { FIXTURE_GROUPS } from "@/lib/validate/layout";
 import type { MapItemDto } from "@/lib/map-items/types";
-import { catalogPalette, paletteEntries } from "./palette";
+import type { SeatSetDto } from "@/lib/seat-sets/types";
+import {
+  catalogPalette,
+  paletteEntries,
+  paletteEntryKey,
+  seatSetPalette,
+  toolPaletteKey,
+} from "./palette";
 
 describe("paletteEntries", () => {
   const entries = paletteEntries();
@@ -53,7 +60,7 @@ const row = (builtinKey: string, name: string, group: string, over: Partial<MapI
   }) as MapItemDto;
 
 describe("catalogPalette", () => {
-  it("keeps kind seat and fixture only and drops hidden rows", () => {
+  it("lists fixture rows only (a seat row is ignored) and drops hidden rows", () => {
     const groups = catalogPalette([
       row("desk.single", "Desk", "Desks", { kind: "seat", fixedSize: true }),
       row("floor.wood", "Wood", "Floors", { kind: "floor" }),
@@ -62,10 +69,7 @@ describe("catalogPalette", () => {
       row("desk.l", "L desk", "Desks", { kind: "seat", hidden: true }),
       row("plant.large", "Plant", "Props"),
     ]);
-    expect(groups.flatMap((g) => g.entries.map((e) => e.sprite))).toEqual([
-      "desk.single",
-      "plant.large",
-    ]);
+    expect(groups.flatMap((g) => g.entries.map((e) => e.sprite))).toEqual(["plant.large"]);
   });
 
   it("sorts groups and entries by name, case and accent insensitive, then by exact text and key, whatever the input order", () => {
@@ -98,16 +102,59 @@ describe("catalogPalette", () => {
     ]);
   });
 
-  it("an entry carries name, kind and directional from the DTO; desk.single is a seat entry", () => {
-    const [g] = catalogPalette([
-      row("desk.single", "Bàn đơn", "Desks", { kind: "seat", directional: true }),
-    ]);
+  it("an entry carries name, kind and directional from the DTO", () => {
+    const [g] = catalogPalette([row("plant.large", "Cây", "Decor", { directional: true })]);
     expect(g.entries[0]).toEqual({
-      sprite: "desk.single",
-      name: "Bàn đơn",
-      kind: "seat",
-      group: "Desks",
+      sprite: "plant.large",
+      name: "Cây",
+      kind: "fixture",
+      group: "Decor",
       directional: true,
     });
+  });
+});
+
+const set = (id: string, name: string, over: Partial<SeatSetDto> = {}): SeatSetDto => ({
+  id,
+  name,
+  mode: "desk_chair",
+  deskKey: "desk.single",
+  chairKey: "chair.office",
+  hidden: false,
+  isDefault: false,
+  ...over,
+});
+
+describe("seatSetPalette", () => {
+  it("visible sets only, default first then by name, one entry per id, bad shape dropped, empty is null", () => {
+    expect(seatSetPalette([], "Seats")).toBeNull();
+    expect(seatSetPalette([set("h", "Hid", { hidden: true })], "Seats")).toBeNull();
+    const g = seatSetPalette(
+      [
+        set("c", "Ghế", { mode: "chair", deskKey: null }),
+        set("a", "Bàn đứng", { mode: "desk", chairKey: null }),
+        set("d", "Standard", { isDefault: true }),
+        set("a", "Bàn đứng", { mode: "desk", chairKey: null }),
+        set("x", "Bad", { mode: "chair", deskKey: "desk.single" }),
+        set("h", "Hid", { hidden: true }),
+      ],
+      "Seats",
+    )!;
+    expect(g.group).toBe("Seats");
+    expect(g.entries.map((e) => e.name)).toEqual(["Standard", "Bàn đứng", "Ghế"]);
+    expect(g.entries.map((e) => e.sprite)).toEqual(["desk.single", "desk.single", "chair.office"]);
+    expect(g.entries.map((e) => e.set?.setId)).toEqual(["d", "a", "c"]);
+    expect(g.entries.every((e) => e.kind === "seat")).toBe(true);
+  });
+
+  it("paletteEntryKey and toolPaletteKey", () => {
+    const [e] = seatSetPalette([set("a", "A")], "Seats")!.entries;
+    expect(paletteEntryKey(e)).toBe("seat:a");
+    expect(paletteEntryKey({ ...e, set: undefined, sprite: "plant.large" })).toBe("plant.large");
+    expect(toolPaletteKey({ kind: "desk", set: e.set })).toBe("seat:a");
+    expect(toolPaletteKey({ kind: "desk" })).toBeNull();
+    expect(toolPaletteKey({ kind: "fixture", sprite: "plant.large" })).toBe("plant.large");
+    expect(toolPaletteKey({ kind: "tray", seatId: "t" })).toBeNull();
+    expect(toolPaletteKey(null)).toBeNull();
   });
 });

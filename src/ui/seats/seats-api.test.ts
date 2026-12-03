@@ -166,6 +166,13 @@ describe("seats-api writes", () => {
     expect(a.calls[0][1]?.body).toBe(JSON.stringify({ count: 3 }));
     expect(await fake(() => jsonRes({})).api.add("r", 1)).toEqual({ ok: false, code: "internal" });
   });
+  it("add: seatSetId goes in the body only when it is a string", async () => {
+    const a = fake(() => jsonRes({ items: [item] }, 201));
+    await a.api.add("r", 2, null);
+    await a.api.add("r", 2, "set-1");
+    expect(a.calls[0][1]?.body).toBe(JSON.stringify({ count: 2 }));
+    expect(a.calls[1][1]?.body).toBe(JSON.stringify({ count: 2, seatSetId: "set-1" }));
+  });
   it("remove: DELETE, 204 is null", async () => {
     const a = fake(() => new Response(null, { status: 204 }));
     expect(await a.api.remove("s/1")).toEqual({ ok: true, value: null });

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { draftFromLayout } from "@/lib/layout-editor/draft";
 import { apiErrorMessage } from "../copy/api";
 import { roomlayoutCopy } from "../copy/roomlayout";
-import { catalogPalette } from "@/lib/layout-editor/palette";
+import { catalogPalette, seatSetPalette } from "@/lib/layout-editor/palette";
 import type { MapItemDto } from "@/lib/map-items/types";
 import { EditorInspector } from "./EditorInspector";
 import { Palette, PlacePanel } from "./Palette";
@@ -199,7 +199,31 @@ describe("editor views", () => {
     row("plant.large", "Cây xanh", "Decor", "fixture"),
     row("desk.single", "Bàn", "Desks", "seat"),
     row("prop.mug", "Mug", "Decor", "fixture"),
+    row("cabinet.filing", "Tủ", "Storage", "fixture"),
   ]);
+  const seatGroup = seatSetPalette(
+    [
+      {
+        id: "set-1",
+        name: "Bàn đứng",
+        mode: "desk",
+        deskKey: "desk.single",
+        chairKey: null,
+        hidden: false,
+        isDefault: false,
+      },
+      {
+        id: "set-2",
+        name: "Ghế",
+        mode: "chair",
+        deskKey: null,
+        chairKey: "chair.office",
+        hidden: false,
+        isDefault: false,
+      },
+    ],
+    copy.palette.seatGroup,
+  )!;
   const pal = (over: Partial<Parameters<typeof Palette>[0]> = {}) =>
     renderToStaticMarkup(
       <Palette
@@ -216,12 +240,46 @@ describe("editor views", () => {
   it("palette renders catalog groups and names in the given order, Vietnamese name intact; pressed entry; disabled", () => {
     const html = pal({ armed: "plant.large" });
     expect(html.match(/<h3/g)).toHaveLength(2);
-    expect(html.indexOf(">Decor<")).toBeLessThan(html.indexOf(">Desks<"));
+    expect(html).not.toContain(">Desks<");
+    expect(html.indexOf(">Decor<")).toBeLessThan(html.indexOf(">Storage<"));
     expect(html.indexOf("Cây xanh")).toBeLessThan(html.indexOf(">Mug<"));
     expect(html).toMatch(/aria-pressed="true"[^>]*>Cây xanh/);
     const buttons = pal({ disabled: true }).match(/<button[^>]*>/g) ?? [];
     expect(buttons.length).toBe(3);
     expect(buttons.every((b) => b.includes('disabled=""'))).toBe(true);
+  });
+
+  it("palette lists the seat group first, then the catalog fixture groups (no seat catalog row)", () => {
+    const html = pal({ groups: [seatGroup, ...groups] });
+    expect(html.indexOf(">Seats<")).toBeLessThan(html.indexOf(">Decor<"));
+    expect(html).not.toContain(">Desks<");
+  });
+
+  it("seat set entries: one button per set named '<name>, <mode>', pressed by seat:<id>, preview aria-hidden with 1 swatch slot per part", () => {
+    const html = pal({ groups: [seatGroup], armed: "seat:set-2" });
+    expect(html).toContain('aria-label="Bàn đứng, desk only"');
+    expect(html).toContain('aria-label="Ghế, chair only"');
+    expect(html).toMatch(/aria-label="Ghế, chair only" aria-pressed="true"/);
+    expect(html).toMatch(/aria-label="Bàn đứng, desk only" aria-pressed="false"/);
+    expect(html.match(/<span aria-hidden="true" class="mr-2 flex gap-1">/g)).toHaveLength(2);
+  });
+
+  it("palette search finds a seat set by name", () => {
+    const html = pal({ groups: [seatGroup, ...groups], initialQuery: "bàn" });
+    expect(html).toContain("Bàn đứng");
+    expect(html).not.toContain(">Mug<");
+  });
+
+  it("inspector names a chair-only seat Seat <code> and a new one New seat", () => {
+    expect(
+      copy.itemName({ kind: "seat", sprite: "chair.office", code: "A-01", set: { mode: "chair" } }),
+    ).toBe("Seat A-01");
+    expect(
+      copy.itemName({ kind: "seat", sprite: "chair.office", code: null, set: { mode: "chair" } }),
+    ).toBe("New seat");
+    expect(
+      copy.itemName({ kind: "seat", sprite: "desk.single", code: null, set: { mode: "desk" } }),
+    ).toBe("New desk");
   });
 
   it("palette shows the loading line and the error line with a retry button", () => {
