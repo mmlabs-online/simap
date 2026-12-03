@@ -299,6 +299,41 @@ describe("seats (db): delete", () => {
       holder.release();
     }
   });
+
+  it.each(["cancelled", "rejected"])(
+    "delete vs request race: a request %s while delete waits is not notified or audited",
+    async (status) => {
+      const w = await world();
+      const rq = await addPendingRequest(pool, w.orgId, w.seatId, w.y);
+      const holder = await pool.connect();
+      try {
+        await holder.query("begin");
+        await holder.query("select id from seat_requests where id = $1 for update", [rq]);
+        await holder.query(
+          "update seat_requests set status = $2, decided_at = now() where id = $1",
+          [rq, status],
+        );
+        const pending = deleteSeat(pool, w.scope, actor(), w.seatId);
+        const waited = await waitForLockWait(pool, 3000);
+        await holder.query("commit");
+        const r = await pending;
+        expect(waited).toBe(true);
+        expect(r.ok).toBe(true);
+        expect(
+          await count("select count(*)::int as n from notifications where org_id = $1", [w.orgId]),
+        ).toBe(0);
+        expect(await auditCount(w.orgId, "request.reject")).toBe(0);
+        const del = await one(
+          "select meta from audit_log where org_id = $1 and action = 'seat.delete'",
+          [w.orgId],
+        );
+        expect(del.meta.droppedRequests).toBe(0);
+      } finally {
+        await holder.query("rollback").catch(() => {});
+        holder.release();
+      }
+    },
+  );
 });
 
 describe("seats (db): list and detail", () => {

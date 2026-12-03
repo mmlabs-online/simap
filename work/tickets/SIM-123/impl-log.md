@@ -29,3 +29,24 @@ The postgres user could not traverse `/tmp/claude-0` (mode 700), so I temporaril
 
 ### Scope self-check
 Only plan files changed; no migration, no API contract change.
+
+## Attempt 2 (REWORK, race from review.md / security-review.md)
+
+### Files touched
+- `src/server/seats/seats.ts`: pending-request select in `deleteSeat` now ends `for update`, so a concurrent cancel/reject commits first and the re-evaluated predicate drops that request (no `seat_deleted` notification, no extra `request.reject`). `droppedRequests` unchanged (pending only). Required by the review finding.
+- `src/server/seats/seats.db.test.ts`: `it.each(["cancelled","rejected"])` race test modelled on the delete-vs-assign race: holder locks the request and sets the status, `deleteSeat` waits (`waitForLockWait`), holder commits; asserts delete ok, 0 notifications, 0 `request.reject`, `droppedRequests` 0. Both cases failed without `for update` and pass with it.
+- `work/tickets/SIM-123/impl-log.md`: this section.
+
+### Checks (after the last change)
+- `pnpm format:check`, `pnpm typecheck && pnpm check:layers`, `pnpm test`: exit 0; Test Files 524 passed | 1 skipped (525), Tests 5229 passed | 7 skipped (5236).
+- `pnpm test:db` (throwaway Postgres 16 in `mktemp -d /var/tmp/sim123-XXXX`, port 54187, stopped and deleted): Test Files 33 passed (33), Tests 539 passed (539).
+- `pnpm build`: exit 0.
+
+### Out-of-plan files
+None.
+
+### Follow-ups
+None.
+
+### Scope self-check
+Only the one-clause SQL change and the new test; no permissions on /tmp/claude-0 changed; no shared DB touched.

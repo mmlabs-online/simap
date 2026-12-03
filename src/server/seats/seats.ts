@@ -440,7 +440,7 @@ export function deleteSeat(
     const { rows: req } = await orgQuery<{ id: string; subject_id: string }>(
       c,
       scope,
-      "select id, subject_id from seat_requests where org_id = $1 and seat_id = $2 and status = 'pending'",
+      "select id, subject_id from seat_requests where org_id = $1 and seat_id = $2 and status = 'pending' for update",
       [seatId],
     );
     await orgQuery(c, scope, "delete from seats where org_id = $1 and id = $2", [seatId]);
