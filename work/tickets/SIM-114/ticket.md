@@ -1,0 +1,50 @@
+# SIM-114: Check-in view: `?room=`/`?seat=` links, every open room, Check in only where the member has a seat
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P2 |
+| Size | S |
+| Areas | ui, ux |
+| Gate | none |
+| Depends on | — |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-03 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+The check-in view can open any open room by link, and only offers Check in where the member has a seat.
+
+## Scope reference
+`docs/spec-v1.md` D108 sections: PRE-01 (URL parameters, room switcher, Check in button); D108 (1).
+
+## Scope
+- Read `?room=` and `?seat=`; unknown or disabled room falls back to the first-room rule.
+- Hide the Check in button in rooms without the member's seat.
+
+## Out of scope
+- Seat panel actions (SIM-115).
+- Welcome card browse mode (SIM-116).
+- Deep link before today's check-in (SIM-118).
+
+## Acceptance criteria
+- [ ] `/checkin?room=<code>` opens that room; `&seat=<code>` also opens that seat's detail.
+- [ ] An unknown or disabled room code falls back to the existing first-room rule without an error screen.
+- [ ] The room switcher lists every open room of the org for every tier.
+- [ ] The Check in button shows only in a room where the member has an assigned seat; Check out and the open tag are unchanged.
+- [ ] Works at 390 px and by keyboard.
+
+## Technical notes
+- Files: `src/ui/checkin/{CheckinPage,CheckinView,CheckinButton}.tsx`, `src/lib/rooms/visibility.ts`.
+- Risks / open questions: none open.
+
+## Test plan
+- Unit: URL parsing and fallback; button visibility per room.
+- Manual: check User, Manager and Admin at desktop and 390 px.
+
+## Notes / answers from Ming
+- 2026-12-03: Ming accepted the role split ("đồng ý tất cả"), D108.
+
+## Handoff
