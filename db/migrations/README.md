@@ -99,6 +99,13 @@ The app never migrates.
   are never deleted). `chat_message_mention_range_check` bounds the range. Unsend deletes the rows in the same
   transaction. Forward-only; the previous image ignores the table and the constraint. While it runs, its unsend does
   not delete mention rows; harmless, because the DTO returns no mentions for a deleted message.
+- Push subscriptions (SIM-102.1, `20261202160000_push_subscriptions.sql`, PRE-08, D105/D106): new table
+  `push_subscriptions` (one row per member browser: endpoint, `p256dh`, `auth`, optional `user_agent`,
+  `last_success_at`). The endpoint key `push_subscriptions_endpoint_key` is global (exception to the org-leading key
+  convention): an endpoint belongs to one browser, so a subscribe from another member or org moves the row. The member
+  FK `(org_id, member_id)` does not cascade (members are never deleted); rows are deleted by service code on
+  deactivation, on sync leave, on a 404/410 from the push service and on unsubscribe. Forward-only; the previous image
+  ignores the table.
 - Dev seed: `pnpm seed:dev` loads fake data (fixed UUIDs, `@simap.example` emails, invented names) into a local
   database only; it refuses non-local hosts and `NODE_ENV=production`. Never put real data in the seed.
 - Room disable (SIM-087, `20261201150000_room_disable.sql`, ROO-03, D96): `rooms.disabled_at` and `rooms.disabled_by`

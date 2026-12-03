@@ -183,6 +183,28 @@ describe("member sync (db)", () => {
     expect(await audits(orgId, "member.returned_to_org")).toBe(1);
   });
 
+  it("sync leave deletes that member's push subscriptions; the staying member's are unaffected", async () => {
+    const { orgId, scope } = newOrg();
+    const stay = await addMember(pool, orgId);
+    const stayRow = (await pool.query("select sub, email from members where id = $1", [stay]))
+      .rows[0];
+    const leaver = await addMember(pool, orgId);
+    for (const [m, ep] of [
+      [stay, "s"],
+      [leaver, "l"],
+    ]) {
+      await pool.query(
+        "insert into push_subscriptions (org_id, member_id, endpoint, p256dh, auth) values ($1, $2, $3, 'k', 'a')",
+        [orgId, m, `https://fcm.googleapis.com/${randomUUID()}-${ep}`],
+      );
+    }
+    ok(await runMemberSync(pool, scope, ACTOR, "now", deps([up(stayRow.sub, stayRow.email)])));
+    const rows = (
+      await pool.query("select member_id from push_subscriptions where org_id = $1", [orgId])
+    ).rows;
+    expect(rows.map((r) => r.member_id)).toEqual([stay]);
+  });
+
   it("upstream failure on page 2 leaves members unchanged, records last_result, releases the lease", async () => {
     const { orgId, scope } = newOrg();
     const old = await addMember(pool, orgId);

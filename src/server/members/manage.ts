@@ -449,6 +449,12 @@ async function deactivateLocked(
       );
     }
     await endPresenceForMember(c, scope, actorSub, id, "member_deactivated");
+    await orgQuery(
+      c,
+      scope,
+      "delete from push_subscriptions where org_id = $1 and member_id = $2",
+      [id],
+    );
     const { rows: actor } = await orgQuery<{ id: string }>(
       c,
       scope,

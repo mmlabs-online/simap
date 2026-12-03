@@ -195,6 +195,14 @@ export async function runMemberSync(
            where org_id = $1 and id = any($2::uuid[])`,
           [rowsToMark.map((m) => m.id)],
         );
+        if (left) {
+          await orgQuery(
+            c,
+            scope,
+            "delete from push_subscriptions where org_id = $1 and member_id = any($2::uuid[])",
+            [rowsToMark.map((m) => m.id)],
+          );
+        }
         for (const m of rowsToMark) await audit(action, m.id, {});
       };
       await mark(diff.leave, true, "member.left_org");
