@@ -103,3 +103,78 @@ None.
 - Chair back occlusion for `n`/`e`/`w` (split chair sprite), plan A4 — for Ming if the lifted figure still reads oddly.
 - Other seat sets than Standard (plan A5): check visually once their frames are available.
 - `avatar.pants.*` / wardrobe seated frames: GAME-016/017 (plan A1).
+
+## Attempt 2 — 2026-12-03
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0, "All matched files use the correct format." (1417 files)
+- `pnpm typecheck` — exit 0
+- `pnpm check:layers` — exit 0, "check-layers: 1335 files, no violations"
+- `pnpm test` — exit 0, "Test Files 527 passed | 1 skipped (528)", "Tests 5237 passed | 7 skipped (5244)" (+1 vs attempt 1:
+  the new desk/eye test)
+- `pnpm build` — exit 0
+- `pnpm test:db` / `schema:check` / `migrate:smoke` — skipped (no `DATABASE_URL`; no schema change)
+- Extra (reviewer): base atlas from `origin/feature/change-game-ui` copied to a scratch dir,
+  `pnpm sprites:pack --keep-atlas --out <tmp>` → "218 frames (0 export, 157 map, 61 placeholder)"; `cmp` byte-identical to
+  the committed `public/sprites/office.png` and `office.json`. No `--force`.
+- Extra (reviewer): the only avatar frames with a non-zero anchor besides head/hair are the 16
+  `avatar.{body,shirt}.{sit.<d>,type.<d>.1}` keys: `[0,-8]` s, `[0,-9]` e/w, `[0,-7]` n (= `-SIT_LIFT`).
+
+### Attempt-1 blockers
+- Issue 1 (figure below the seat; `s` face hidden) — FIXED. `scripts/sprites/metrocity.mjs` `SIT_LIFT = {s:8,e:9,n:7,w:9}`
+  written as the anchor of the 16 seated entries; frame pixels unchanged (atlas png identical, only anchors moved).
+  Effective hips row 27 − lift = s 19, e/w 18, n 20, each inside `CHAIR_SEAT[d]`. Placement draws the character at
+  `chairX*TILE, chairY*TILE` (`placement.ts:514`, `:593`), the same origin the chair's tile-relative band uses, so the
+  test's coordinate system matches the renderer. Visual (`.cache/sprites/seated.png`, rewritten by my `pnpm test` run,
+  opened): in all 4 directions, desk+chair, type.1 and chair-only, the figure sits on the chair with the shadow under it;
+  at the `s` desk the hair and eyes show above the desk top (tight, 2 px margin, but readable at 2x/4x).
+- Issue 2 (trivial AC 2 assertions) — FIXED, and the new assertions are non-trivial:
+  - `seated.test.ts` "sit hips (frame row + frame anchor) lie in the Standard chair seat band, over >= 4 opaque chair
+    columns": `top <= SEAT_ROW + anchor.y <= bottom` for sit and type.1; with the attempt-1 anchor 0 the hips are 27 >
+    20/18 and it fails. The ≥ 4 overlapping chair columns check is evaluated at the effective hips row.
+  - "s chair at the Standard desk: the eye row of the seated head is above the desk top": end to end through
+    `buildDrawList` (rotation 180, `desk.single`), eye-white rows 14-15 of `avatar.head.s` vs the first opaque desk row
+    over the head columns. Reviewer arithmetic: with lift 8 the eye row is tile row 10 vs desk top 13 (pass); with no lift
+    it would be 18 (fail).
+  - e/w feet test now compares against `SEAT_ROW + 1` (frame coordinates), i.e. legs extend below the hips; no longer
+    the seat band bottom.
+
+### Out-of-plan change: `scripts/sprites/committed-atlas.test.ts` `composed()`
+Acceptable — necessary test correction, not a scope violation. The file is in the plan's file list (plan.md:63, head-gap
+test extended for sit/type), so it is not actually out of plan. The old helper blitted the body at `[0,0]` but the head at
+`body.anchor + body.head`, mixing frame and tile coordinates; it only worked because every body anchor was `[0,0]`. The
+renderer places body at `anchor` and head at `anchor + head` (`character.ts:219-232`), so in frame coordinates the head
+belongs at `body.head`, which the new helper does. For stand/walk (anchor `[0,0]`) the change is a no-op; it does not
+weaken the "one piece" or "touching" assertions. Same correction in `seated.test.ts` `figure()`.
+
+### Acceptance criteria
+- [x] 1 Every outfit has `sit` in 4 directions and `type` frame 1 — unchanged from attempt 1, tests green.
+- [x] 2 Seated characters align with Imersa chairs and desks in all directions (Standard set, A5) — `seated.test.ts`
+  (hips-in-band, desk eye row, feet, SIT_DROP, type.1 diff, draw-order/composite) and `committed-atlas.test.ts` head-gap
+  test, all green; visual check above.
+- [ ] 3 Ming approved the contact sheet — open for Ming (`.cache/sprites/contact.png`, `contact-before.png`,
+  `seated.png`; commands in impl-log). Carry on the PR.
+- [x] T1 Pre-existing frames pixel-identical — fixture test green; the 16 changed keys are the new/re-cut seated keys;
+  repack identical.
+- [x] T2 Derive `paint` step — unchanged; nit fixed (`derive.mjs:78` no double `cell N:` prefix; `derive.test.ts`
+  expectation updated).
+- [x] Checks green.
+
+### Rules (CLAUDE.md)
+No violations. R1: no `src/` change in this attempt. R4: all attempt-2 files are in the plan list. R5: green, new
+assertions cover the lift. R2/R3/R6/R7 n/a.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- impl-log lists `committed-atlas.test.ts` as out-of-plan; it is a planned file (plan.md:63).
+- `seated.test.ts` hips test takes `SEAT_ROW` as given (checks the row is opaque, not that it is the lowest torso row);
+  the measurement was accepted in attempt 1.
+- The `s`-at-desk face margin is 2 px (eyes at row 10, desk top 13); fine for the Standard desk, worth a look if desk
+  sets change.
+
+### Follow-ups (out of scope)
+- Chair back overlapping the figure for n/e/w (split chair sprite), plan A4 — for Ming after viewing `seated.png`.
+- Other seat sets than Standard (A5); `avatar.pants.*`/wardrobe seated frames (GAME-016/017).
