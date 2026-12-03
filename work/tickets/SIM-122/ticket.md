@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | api, security |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-03 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/251 |
 
 ## Goal
 One caller can no longer exhaust a process's realtime stream slots, so other members and orgs keep their live
@@ -63,3 +63,9 @@ updates. A reader that stops reading no longer builds up a server-side queue.
 ## Notes / answers from Ming
 
 ## Handoff
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 4, about 190k tokens (planner×1 sonnet 39k, implementer×1 50k, reviewer×1 55k, security-ai-generated-code-auditor×1 46k; fast lane, no consults).
+- Done: per-caller cap (8) in the hub for member (`org:member`) and room (`org:room:sub`) streams; backpressure close in the stream writer (`highWaterMark: 16`); room route passes `ctx.sub`. Review and security both PASS on attempt 1. PR https://github.com/mmlabs-online/simap/pull/251.
+- In progress / next: Ming merges and decides the proposed D93 (3) addendum (wording in plan.md and the PR).
+- Gotchas: two 60-minute stream tests now step fake time in 20 s increments, because a single jump queues unread pings and trips the backpressure close. Follow-ups: a cross-room per-caller limit; `controller.error` instead of `close` on backpressure.

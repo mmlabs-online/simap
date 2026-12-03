@@ -62,8 +62,8 @@ describe("hub", () => {
   it("subscribe / unsubscribe: size back to 0, unsubscribe idempotent, no timers left", () => {
     const { hub, tm } = setup();
     const a = sub();
-    const off = hub.subscribe(O1, R1, a)!;
-    const off2 = hub.subscribe(O1, R1, sub())!;
+    const off = hub.subscribe(O1, R1, "u1", a)!;
+    const off2 = hub.subscribe(O1, R1, "u1", sub())!;
     expect(hub.size()).toBe(2);
     hub.deliver(buildRoomSignal(O1, R1, "chat"));
     off();
@@ -81,9 +81,9 @@ describe("hub", () => {
     const mine = sub();
     const otherRoom = sub();
     const otherOrg = sub();
-    hub.subscribe(O1, R1, mine);
-    hub.subscribe(O1, R2, otherRoom);
-    hub.subscribe(O2, R1, otherOrg);
+    hub.subscribe(O1, R1, "u1", mine);
+    hub.subscribe(O1, R2, "u1", otherRoom);
+    hub.subscribe(O2, R1, "u1", otherOrg);
     hub.deliver(buildRoomSignal(O1, R1, "presence"));
     hub.deliver("not json");
     hub.deliver(JSON.stringify({ org: O1, room: R1, kind: "chat", extra: 1 }));
@@ -97,8 +97,8 @@ describe("hub", () => {
     const { hub, tm } = setup();
     const a = sub();
     const b = sub();
-    hub.subscribe(O1, R1, a);
-    hub.subscribe(O1, R1, b);
+    hub.subscribe(O1, R1, "u1", a);
+    hub.subscribe(O1, R1, "u1", b);
     for (let i = 0; i < 5; i++) {
       hub.deliver(buildRoomSignal(O1, R1, "presence"));
       hub.deliver(buildRoomSignal(O1, R1, "chat"));
@@ -115,8 +115,8 @@ describe("hub", () => {
 
   it("the 501st subscribe returns null", () => {
     const { hub } = setup(500);
-    for (let i = 0; i < 500; i++) expect(hub.subscribe(O1, R1, sub())).not.toBeNull();
-    expect(hub.subscribe(O1, R1, sub())).toBeNull();
+    for (let i = 0; i < 500; i++) expect(hub.subscribe(O1, R1, `u${i}`, sub())).not.toBeNull();
+    expect(hub.subscribe(O1, R1, "u-extra", sub())).toBeNull();
     expect(hub.size()).toBe(500);
   });
 
@@ -125,8 +125,8 @@ describe("hub", () => {
     expect(tm.pending()).toBe(0);
     const a = sub();
     const b = sub();
-    const offA = hub.subscribe(O1, R1, a)!;
-    hub.subscribe(O2, R2, b);
+    const offA = hub.subscribe(O1, R1, "u1", a)!;
+    hub.subscribe(O2, R2, "u1", b);
     expect(tm.pending()).toBe(1);
     tm.advance(12 * 3600_000 - 1000);
     expect(a.sent).toEqual([]);
@@ -144,8 +144,8 @@ describe("hub", () => {
     const { hub, tm } = setup();
     const a = sub();
     const b = sub();
-    hub.subscribe(O1, R1, a);
-    hub.subscribe(O2, R2, b);
+    hub.subscribe(O1, R1, "u1", a);
+    hub.subscribe(O2, R2, "u1", b);
     hub.deliver(buildRoomSignal(O1, R1, "chat"));
     hub.closeAll();
     expect(a.close).toHaveBeenCalledTimes(1);
@@ -159,13 +159,13 @@ describe("hub", () => {
   it("a throwing subscriber does not stop the others", () => {
     const { hub, tm } = setup();
     const good = sub();
-    hub.subscribe(O1, R1, {
+    hub.subscribe(O1, R1, "u1", {
       send: () => {
         throw new Error("x");
       },
       close: () => {},
     });
-    hub.subscribe(O1, R1, good);
+    hub.subscribe(O1, R1, "u1", good);
     hub.deliver(buildRoomSignal(O1, R1, "chat"));
     tm.advance(300);
     expect(good.sent).toEqual(["chat"]);
@@ -200,7 +200,7 @@ describe("hub", () => {
       const m = msub();
       const r = sub();
       hub.subscribeMember(O1, M1, m);
-      hub.subscribe(O1, M1, r);
+      hub.subscribe(O1, M1, "u1", r);
       hub.deliverMember(buildRoomSignal(O1, R1, "chat"));
       hub.deliver(buildMemberSignal(O1, M1, "notification"));
       tm.advance(300);
@@ -223,18 +223,19 @@ describe("hub", () => {
 
     it("room and member caps are separate", () => {
       const { hub } = setup(2, 1);
-      expect(hub.subscribe(O1, R1, sub())).not.toBeNull();
-      expect(hub.subscribe(O1, R1, sub())).not.toBeNull();
-      expect(hub.subscribe(O1, R1, sub())).toBeNull();
+      expect(hub.subscribe(O1, R1, "u1", sub())).not.toBeNull();
+      expect(hub.subscribe(O1, R1, "u1", sub())).not.toBeNull();
+      expect(hub.subscribe(O1, R1, "u1", sub())).toBeNull();
       const off = hub.subscribeMember(O1, M1, msub());
       expect(off).not.toBeNull();
       expect(hub.subscribeMember(O1, M2, msub())).toBeNull();
       off!();
       expect(hub.subscribeMember(O1, M2, msub())).not.toBeNull();
       const d = setup();
-      for (let i = 0; i < 500; i++) expect(d.hub.subscribeMember(O1, M1, msub())).not.toBeNull();
-      expect(d.hub.subscribeMember(O1, M1, msub())).toBeNull();
-      expect(d.hub.subscribe(O1, R1, sub())).not.toBeNull();
+      for (let i = 0; i < 500; i++)
+        expect(d.hub.subscribeMember(O1, `m${i}`, msub())).not.toBeNull();
+      expect(d.hub.subscribeMember(O1, "m-extra", msub())).toBeNull();
+      expect(d.hub.subscribe(O1, R1, "u1", sub())).not.toBeNull();
     });
 
     it("midnight: member-only subscribers arm no timer; presence goes to room subscribers only", () => {
@@ -243,7 +244,7 @@ describe("hub", () => {
       const off = hub.subscribeMember(O1, M1, m)!;
       expect(tm.pending()).toBe(0);
       const r = sub();
-      hub.subscribe(O1, R1, r);
+      hub.subscribe(O1, R1, "u1", r);
       tm.advance(12 * 3600_000 + 300);
       expect(r.sent).toEqual(["presence"]);
       expect(m.sent).toEqual([]);
@@ -258,12 +259,78 @@ describe("hub", () => {
       const m = msub();
       const r = sub();
       hub.subscribeMember(O1, M1, m);
-      hub.subscribe(O1, R1, r);
+      hub.subscribe(O1, R1, "u1", r);
       expect(hub.size()).toBe(2);
       hub.closeAll();
       expect(m.close).toHaveBeenCalledTimes(1);
       expect(r.close).toHaveBeenCalledTimes(1);
       expect(hub.size()).toBe(0);
+    });
+  });
+
+  describe("per-caller cap", () => {
+    const setupCaller = (perCallerCap = 2, cap?: number) => {
+      const tm = fakeTimers();
+      return { tm, hub: createHub({ ...tm, perCallerCap, ...(cap !== undefined && { cap }) }) };
+    };
+
+    it("member per-caller cap", () => {
+      const { hub } = setupCaller();
+      expect(hub.subscribeMember(O1, M1, msub())).not.toBeNull();
+      expect(hub.subscribeMember(O1, M1, msub())).not.toBeNull();
+      expect(hub.subscribeMember(O1, M1, msub())).toBeNull();
+      expect(hub.size()).toBe(2);
+      expect(hub.subscribeMember(O1, M2, msub())).not.toBeNull();
+      expect(hub.subscribeMember(O2, M1, msub())).not.toBeNull();
+      expect(hub.size()).toBe(4);
+    });
+
+    it("room per-caller cap", () => {
+      const { hub } = setupCaller();
+      expect(hub.subscribe(O1, R1, "u1", sub())).not.toBeNull();
+      expect(hub.subscribe(O1, R1, "u1", sub())).not.toBeNull();
+      expect(hub.subscribe(O1, R1, "u1", sub())).toBeNull();
+      expect(hub.subscribe(O1, R1, "u2", sub())).not.toBeNull();
+      expect(hub.subscribe(O1, R2, "u1", sub())).not.toBeNull();
+      expect(hub.subscribe(O2, R1, "u1", sub())).not.toBeNull();
+    });
+
+    it("unsubscribe frees the per-caller slot, twice frees only one", () => {
+      const { hub } = setupCaller();
+      const off = hub.subscribe(O1, R1, "u1", sub())!;
+      hub.subscribe(O1, R1, "u1", sub());
+      off();
+      off();
+      expect(hub.subscribe(O1, R1, "u1", sub())).not.toBeNull();
+      expect(hub.subscribe(O1, R1, "u1", sub())).toBeNull();
+      const offM = hub.subscribeMember(O1, M1, msub())!;
+      hub.subscribeMember(O1, M1, msub());
+      offM();
+      offM();
+      expect(hub.subscribeMember(O1, M1, msub())).not.toBeNull();
+      expect(hub.subscribeMember(O1, M1, msub())).toBeNull();
+    });
+
+    it("closeAll resets per-caller counts", () => {
+      const { hub } = setupCaller();
+      for (let i = 0; i < 2; i++) {
+        hub.subscribe(O1, R1, "u1", sub());
+        hub.subscribeMember(O1, M1, msub());
+      }
+      hub.closeAll();
+      for (let i = 0; i < 2; i++) {
+        expect(hub.subscribe(O1, R1, "u1", sub())).not.toBeNull();
+        expect(hub.subscribeMember(O1, M1, msub())).not.toBeNull();
+      }
+    });
+
+    it("a refused per-caller subscribe does not consume the process cap", () => {
+      const { hub } = setupCaller(1, 2);
+      expect(hub.subscribe(O1, R1, "u1", sub())).not.toBeNull();
+      expect(hub.subscribe(O1, R1, "u1", sub())).toBeNull();
+      expect(hub.subscribe(O1, R1, "u1", sub())).toBeNull();
+      expect(hub.size()).toBe(1);
+      expect(hub.subscribe(O1, R1, "u2", sub())).not.toBeNull();
     });
   });
 });
