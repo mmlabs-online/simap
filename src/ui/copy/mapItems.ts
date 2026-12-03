@@ -1,3 +1,4 @@
+import type { SeatSetMode } from "@/lib/seat-sets/types";
 import type { Direction } from "@/lib/sprites/types";
 
 /** English strings of the Map items page (D36). API error messages come from `apiErrorMessage`. */
@@ -63,6 +64,51 @@ export const mapItemsCopy = {
     confirmFirst: "Confirm the size change first.",
     fixedFootprint: "This item uses a fixed footprint.",
     keyNote: "Library key stays unchanged.",
+  },
+  seatSets: {
+    heading: "Seat sets",
+    intro: "A seat set is the desk and chair a seat is drawn with. Standard is the default.",
+    create: "New seat set",
+    createTitle: "New seat set",
+    submitCreate: "Create",
+    editTitle: (name: string) => `Edit ${name}`,
+    editLabel: (name: string) => `Edit seat set ${name}`,
+    hideLabel: (name: string) => `Hide seat set ${name}`,
+    showLabel: (name: string) => `Show seat set ${name}`,
+    edit: "Edit",
+    hide: "Hide",
+    show: "Show",
+    default: "Default",
+    hidden: "Hidden",
+    hiddenSuffix: " (hidden)",
+    none: "—",
+    choose: "Choose an item",
+    loading: "Loading seat sets",
+    modes: {
+      desk_chair: "Desk and chair",
+      desk: "Desk only",
+      chair: "Chair only",
+    } satisfies Record<SeatSetMode, string>,
+    fields: { name: "Name", mode: "Mode", desk: "Desk item", chair: "Chair item" },
+    summary: (mode: string, desk: string, chair: string) =>
+      `${mode} · Desk: ${desk} · Chair: ${chair}`,
+    defaultReason: (name: string) => `${name} is the default set and can't be hidden.`,
+    changeHint:
+      "Mode and desk can't change while seats use this set. Rename, chair swap and hide are always allowed.",
+    fieldErrors: {
+      name: "Enter a name of 1 to 60 characters.",
+      desk: "Choose a desk.",
+      chair: "Choose a chair.",
+    },
+    errors: {
+      inUse: (rooms: number) =>
+        `Seats in ${rooms} ${rooms === 1 ? "room use" : "rooms use"} this set. Its mode and desk can't change while seats use it.`,
+      inUseNoCount: "Seats use this set. Its mode and desk can't change while seats use it.",
+      defaultHidden: "The default seat set can't be hidden.",
+    },
+    hiddenStatus: (name: string) => `${name} is hidden from the palette.`,
+    shownStatus: (name: string) => `${name} is shown in the palette.`,
+    savedStatus: (name: string) => `${name} saved.`,
   },
   fieldErrors: {
     name: "Enter a name of 1 to 60 characters.",

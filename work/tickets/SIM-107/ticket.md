@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-106 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-02 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/243 |
 
 ## Goal
 Give Admins a place on the Map items page to name a seat set, pick its mode, desk and chair, and hide or show it.
@@ -48,3 +48,8 @@ Give Admins a place on the Map items page to name a seat set, pick its mode, des
 - 2026-12-02: Ming accepted every default of OQ-79 to OQ-88 ("đồng ý tất cả"), D107.
 
 ## Handoff
+### 2026-12-03 — claude — DONE
+- Agent calls: 2 in build (implementer×1 ~85k, reviewer×1 ~64k) + consult/plan in the batch plan phase
+- Done: Seat Sets section, dialog, client and state helpers, copy, tests. Review PASS attempt 1. PR #243.
+- In progress / next: SIM-108 (editor places seats by set).
+- Gotchas: no split needed (107a/107b fallback unused); manual check not run (no DB in review).
