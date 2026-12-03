@@ -205,7 +205,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-093.2 | Notifications bell in the app shell: unread count, list, mark read | MERGED | P2 | M | ui, ux | SIM-093, SIM-093.4 | none | 0 | 2026-12-03 |
 | SIM-093.3 | Notifications for device handoffs and Manager+ pending work | MERGED | P2 | M | api, security | SIM-093 | none | 0 | 2026-12-03 |
 | SIM-093.6 | Notifications: Manager+ work waiting (members.tier snapshot, D126/D127) | MERGED | P2 | M | db, api, security | SIM-093.3 | plan-approval | 0 | 2026-12-03 |
-| SIM-093.5 | Notifications bell: live updates over the member SSE stream | BACKLOG | P2 | M | ui, api | SIM-093.2 | none | 0 | 2026-12-03 |
+| SIM-093.5 | Notifications bell: live updates over the member SSE stream | PLANNING | P2 | M | ui, api | SIM-093.2 | none | 0 | 2026-12-03 |
 | SIM-105 | Layout rules and placement take desk and chair from the seat's set | MERGED | P2 | M | architecture, api | SIM-104 | none | 1 | 2026-12-03 |
 | SIM-106 | Seat sets API for Admins | MERGED | P2 | M | api, security | SIM-104 | none | 1 | 2026-12-03 |
 | SIM-107 | Seat sets section on the Map items page | MERGED | P2 | M | ui, ux | SIM-106 | none | 1 | 2026-12-03 |
