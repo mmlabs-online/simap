@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T13:25:11Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/261 |
 
 Track: GAME (D136). Branch `ticket/GAME-004` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
@@ -48,3 +48,9 @@ Spec VIS-04; style guide §3, §8b; D45 (both licences allow modification).
 
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 7 (frontend-developer×1 ~41k, planner×1 ~78k, implementer×2 ~75k/~41k, reviewer×2 ~64k/~38k)
+- Done: recolour table + pack-step recolour + in-place atlas remap tool; atlas recoloured; review REWORK on attempt 1 (glass, meeting-table grain, desk shading), PASS on attempt 2; PR #261 into feature/change-game-ui.
+- In progress / next: Ming reviews the before/after sheet (AC 3) and runs M-G1 (Imersa reproduction) on a machine with the sheets.
+- Gotchas: review.md line 1 still reads the attempt-1 verdict; the latest section is PASS. Re-run `pnpm sprites:recolour` from the base atlas after any table change.
