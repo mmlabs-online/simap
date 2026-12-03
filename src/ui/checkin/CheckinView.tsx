@@ -1,9 +1,11 @@
-import { useId, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { PANEL_MIN_PX, clampPanelWidth } from "@/lib/checkin-panel-width";
 import { Button } from "../Button";
 import { Card } from "../Card";
 import { apiErrorMessage } from "../copy/api";
 import { chatCopy } from "../copy/chat";
 import { checkinCopy } from "../copy/checkin";
+import { PanelSplitter } from "./PanelSplitter";
 
 export type CheckinViewState =
   | { kind: "loading" }
@@ -47,6 +49,19 @@ export function CheckinView({
   sidePanel?: ReactNode;
 }) {
   const headingId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [panel, setPanel] = useState(PANEL_MIN_PX);
+  // First render matches the server (min width, 2x min viewport = no extra room); the effect measures.
+  const [viewport, setViewport] = useState(PANEL_MIN_PX * 2);
+  useEffect(() => {
+    const onResize = () => {
+      setViewport(window.innerWidth);
+      setPanel((w) => clampPanelWidth(w, window.innerWidth));
+    };
+    onResize();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
   let body: ReactNode;
   if (state.kind === "loading") {
     body = (
@@ -70,10 +85,22 @@ export function CheckinView({
   }
   const room = state.kind === "room";
   return (
-    <div className="page-content max-w-none! grid grid-cols-[minmax(0,1fr)] content-start gap-4 lg:h-full lg:min-h-0 lg:grid-cols-[--spacing(75)_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:content-stretch">
+    <div
+      ref={rootRef}
+      style={{ "--checkin-panel": `${panel}px` } as CSSProperties}
+      className="page-content max-w-none! grid grid-cols-[minmax(0,1fr)] content-start gap-4 lg:h-full lg:min-h-0 lg:grid-cols-[var(--checkin-panel)_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:content-stretch"
+    >
       <h1 className="sr-only">{checkinCopy.title}</h1>
       <div className="min-w-0 lg:col-start-1 lg:row-start-1">{switcher}</div>
-      <div className="flex min-w-0 flex-col lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:min-h-0">
+      <div className="relative flex min-w-0 flex-col lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:min-h-0">
+        {room && (
+          <PanelSplitter
+            width={panel}
+            viewport={viewport}
+            containerRef={rootRef}
+            onChange={setPanel}
+          />
+        )}
         {body}
       </div>
       {room && (
