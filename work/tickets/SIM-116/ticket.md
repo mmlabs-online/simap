@@ -1,0 +1,49 @@
+# SIM-116: Request-a-seat card and browse view for members with no seat; My Portal and search links to the check-in map
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P2 |
+| Size | S |
+| Areas | ui, ux |
+| Gate | none |
+| Depends on | SIM-114 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-03 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+A member with no seat gets a Request-a-seat card in place of the welcome card, then browses a room and requests a seat from the map; every "view on map" link goes to the check-in view.
+
+## Scope reference
+`docs/spec-v1.md` D108 sections: PRE-02 (Request-a-seat card, browse view; D109 (2)), POR-02 ("View on map", empty state), DSH-02 (seat search result link); D108 (1).
+
+## Scope
+- PRE-02 Request-a-seat card (D109 (2)) replacing the no-seat empty state; "Choose a seat" opens the browse view of the chosen room.
+- POR-02 "View on map" and its empty state, DSH-02 seat result links → `/checkin?room=&seat=`.
+
+## Out of scope
+- The welcome card for members with a seat (D99 unchanged).
+
+## Acceptance criteria
+- [ ] A member with no seat sees the Request-a-seat card on arrival: "Your next quest: get a seat" tag, pixel character, "Welcome, <name>", a labelled dropdown of every open room (default: the `?room=` room when open, else the first open room by code), their pending requests, and "Choose a seat".
+- [ ] "Choose a seat" opens the browse view of the chosen room (switcher, request, chat, no Check in), with the `?seat=` seat's detail open when the link named one.
+- [ ] With no open room, the card says "There are no rooms yet." with no dropdown or button.
+- [ ] My Portal "View on map" and the empty state, and search seat results, link to `/checkin?room=<code>&seat=<code>` for every tier (Users never to `/rooms`).
+- [ ] The PNG layout export (DSH-02) is offered from the check-in map.
+
+## Technical notes
+- Files: `src/ui/checkin/CheckinWelcome.tsx`, `src/ui/portal/**`, `src/ui/search/**`.
+- Risks / open questions: none open.
+
+## Test plan
+- Unit: welcome state per seat/no seat; link targets.
+- Manual: check User, Manager and Admin at desktop and 390 px.
+
+## Notes / answers from Ming
+- 2026-12-03: Ming accepted the role split ("đồng ý tất cả"), D108.
+- 2026-12-03: D109 (2): Request-a-seat card replaces the no-seat empty state.
+
+## Handoff

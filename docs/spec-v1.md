@@ -267,10 +267,11 @@ for later. There is no reason field and no planned end date: disabled is just di
 - [ ] No notification is sent (§9). Affected members simply no longer see the seat in My Portal.
 
 *While disabled*
-- [ ] **Users** never see the room: it is absent from the Rooms page, the check-in view's room switcher and welcome card (D99)
-  (PRE-01, PRE-02), the room view, search results (DSH-02), the Dashboard (DSH-01) and every picker. Room, seat,
-  layout, presence, chat and room-event APIs answer 404 for a User, as for an id from another org (SYS-01).
-- [ ] **Manager and Admin** still see it on the Rooms page and room view, marked "Disabled" (text and icon, never
+- [ ] **Users** never see the room: it is absent from the check-in view's room switcher, browse view and welcome card
+  (D99, D108) (PRE-01, PRE-02), search results (DSH-02), the Dashboard (DSH-01) and every picker (Users have no Rooms
+  page, D108). Room, seat, layout, presence, chat and room-event APIs answer 404 for a User, as for an id from another
+  org (SYS-01).
+- [ ] **Manager and Admin** still see it on the Rooms page and room detail, marked "Disabled" (text and icon, never
   colour alone), read-only for occupancy. It is not offered in the check-in view.
 - [ ] Nothing new can land in the room, for any tier: assign (SEA-03), request (REG-01), approve (REG-02), device
   placement (DEV-03 to DEV-05), check-in (PRE-03) and chat post (PRE-08) are refused with 422 `room_disabled`,
@@ -294,6 +295,20 @@ fixtures, until an Admin deletes it. Audit rows follow D38.
 - [ ] A new seat's code is `<room code>-<NN>`. NN is the highest existing sequence number in the room plus 1, padded
   to 2 digits. Numbers are never reused: the room keeps a counter of the highest number ever issued (D30).
 - [ ] No API or form lets anyone type in a seat code.
+
+**Rooms page and room detail per tier** (D108, Ming 2026-12-03)
+- [ ] The Rooms pages (`/rooms`, `/rooms/<code>`, `/rooms/<code>/edit`) are for Manager and Admin only. Users have no
+  Rooms nav entry and see rooms only on the check-in view (PRE-01, SHL-01). A User who opens `/rooms` is redirected
+  client-side to `/checkin`; `/rooms/<code>` and `/rooms/<code>/edit` redirect to `/checkin?room=<code>`, keeping
+  `seat=<code>` when present (the D74 `/requests` pattern), so old links keep working. UX only: the room, seat and
+  layout APIs stay open to Users as today.
+- [ ] **Manager**: the room list and the room detail with its seat list, where a seat's detail (SEA-05, `?seat=<code>`)
+  offers assign / remove occupant (SEA-03), group/project tags (SEA-04) and "cannot seat" (SEA-01). No create, edit,
+  disable or delete room and no layout editor entry are shown (Admin-only: ROO-01, ROO-03, LAY).
+- [ ] **Admin**: everything the Manager has, plus create, edit, disable / re-enable and delete rooms (ROO-01, ROO-03),
+  add and delete seats (SEA-01) and the layout editor (`/rooms/<code>/edit`, LAY).
+- [ ] The room detail has no Map tab (and so no Seats | Map tabs) for any tier: the read-only room map lives only on
+  the check-in view (PRE-01, LAY "Room view"); the Admin edits the map in the layout editor.
 
 ### SEA — Seat
 
@@ -326,6 +341,13 @@ fixtures, until an Admin deletes it. Audit rows follow D38.
   shown in full; what the panel shows about other devices is OQ-55.
 - [ ] The detail is addressable by URL (seatMGT `?seat=<code>` drawer) and always shows current data.
 - [ ] Actions in the panel show only to roles allowed to use them.
+- [ ] Where it opens, per tier (D108): every tier opens the full seat detail by clicking (or keyboard-activating) a
+  seat on the check-in view's map (PRE-01); Manager and Admin also open it from the room detail's seat list
+  (`/rooms/<code>?seat=<code>`). The check-in panel never says "open in room page".
+- [ ] Check-in panel actions, in place: on an empty seat, "Request this seat" (REG-01); on a seat where the caller has
+  a pending request, "Cancel request" (D24). For Manager and Admin the check-in panel adds a "Manage seat" link to
+  `/rooms/<room code>?seat=<seat code>`; assign / remove occupant (SEA-03), tags (SEA-04) and "cannot seat" (SEA-01)
+  are not on the check-in panel and stay on the room detail.
 
 ### DEV — Device
 
@@ -484,8 +506,8 @@ grid**, drawn from a sprite atlas (desks, chairs, devices, walls, floors, fixtur
 the clean UI kit, with small pixel accents (logo, icons, empty states). The map zooms from 1.0× to 4.0× in 0.1 steps,
 capped by the canvas budget, nearest-neighbour (`image-rendering: pixelated`); at a non-integer zoom some source pixels
 draw one screen pixel wider than others (D88). Each map surface sets its opening zoom: the check-in view opens each
-map at its "fit to screen" zoom, which may go below 1.0× on that view only (PRE-01, D91); `/rooms/<code>` opens at
-2.0× and the editor keeps D88. No game engine or new library: DOM or plain canvas (stack unchanged). The art comes
+map at its "fit to screen" zoom, which may go below 1.0× on that view only (PRE-01, D91), and the editor keeps D88.
+`/rooms/<code>` has no map (D108; it used to open at 2.0×). No game engine or new library: DOM or plain canvas (stack unchanged). The art comes
 from an atlas plus a manifest, so the art can be replaced without code changes (asset rules D45). Art style "modern
 office" (D46) in UI shell A: clean UI around the map. Quality bar: name tags as dark pills with crisp (non-pixel)
 text, soft shadows under furniture, pastel floors per zone, walls with a top face (3/4 view), rich decor (D46).
@@ -669,14 +691,19 @@ setting → the feature is off for that org. No usage quota; one generation per 
   `generativelanguage.googleapis.com` (D112, pending Ming's OK, OQ-90).
 - [ ] Later phase: image upload (floor plan, sketch) as input to steps 0–2.
 
-**Room view (all roles)**
-- [ ] `/rooms/<code>` shows the saved pixel layout read-only with LAY-06 overlays, zoom and pan (works at 390 px), and
-  opens the seat detail (SEA-05) on click or keyboard focus.
+**Room view (all roles)** (amended by D108)
+- [ ] The read-only room map lives on the check-in view (`/checkin?room=<code>`, PRE-01) for every tier: the saved
+  pixel layout with LAY-06 and PRE-06 overlays, zoom and pan (works at 390 px); it opens the seat detail (SEA-05) on
+  click or keyboard focus. `/rooms/<code>` no longer has a read-only Map tab; the Admin edits the map in the layout
+  editor (`/rooms/<code>/edit`).
 
 ### REG — Seat requests
 
 **REG-01 Request a seat** (any signed-in user with a linked member)
-- [ ] From the detail of an empty seat, a user requests it, and a pending request is created.
+- [ ] From the detail of an empty seat, a user requests it, and a pending request is created. A User does this on the
+  check-in view: they open any open room in the room switcher (or the browse view, PRE-02), click the seat and use
+  "Request this seat" in the seat panel (SEA-05, D108); they can cancel their own pending request for that seat there
+  too (D24).
 - [ ] A second identical pending request (same seat and member) creates nothing new.
 - [ ] A request for an occupied seat is refused.
 - [ ] A User may request a seat in any room of the org (D21), for themselves only (D23).
@@ -714,14 +741,16 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 
 **POR-02 My seat**
 - [ ] Lists every seat the member occupies (one person may have several, invariant 2): seat code, room, group/project
-  tags, and "View on map", which opens `/rooms/<code>` with that seat selected (SEA-05 URL).
+  tags, and "View on map", which opens the check-in view at that room with that seat selected
+  (`/checkin?room=<room code>&seat=<seat code>`, SEA-05 URL; D108, for every tier, since `/rooms/<code>` has no map).
 - [ ] Lists the member's seat requests with status (REG-02): pending ones can be cancelled (D24). This is the only
   place a member sees their own requests (D74).
 - [ ] Opening the My seat tab (including landing on My Portal, whose default tab is My seat) marks the member's
   request decisions as seen, using the existing mark-seen API; this clears the decision part of the My Portal badge
   (D74). The other tabs do not mark decisions seen.
 - [ ] "Release seat" releases an occupied seat without approval after a confirmation (REG-03; DEV-06 runs).
-- [ ] With no seat and no request, an empty state links to Rooms to request a seat (REG-01).
+- [ ] With no seat and no request, an empty state "Request a seat" opens the check-in view in browse mode (PRE-02,
+  REG-01; D108, was: link to Rooms).
 
 **POR-03 My devices**
 - [ ] Lists the devices the member holds, from the "my devices" endpoint (DEV-12): name, type, inventory number,
@@ -778,7 +807,10 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 - [ ] Result lists have bounded page sizes.
 - [ ] Manager+ export CSV (opens in Excel, UTF-8 with BOM for Vietnamese) of seats with occupants, devices and
   members of the org (D27).
-- [ ] If feasible in v1, any user exports a room's layout as an image (PNG) from the room view (D27; Should).
+- [ ] If feasible in v1, any user exports a room's layout as an image (PNG) from the room map, which lives on the
+  check-in view (D27; Should; D108).
+- [ ] For a User, a seat result links to the check-in view (`/checkin?room=<room code>&seat=<seat code>`), never to
+  `/rooms` (D108).
 
 ### SYS — System
 
@@ -831,14 +863,19 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 - [ ] Nav rail on desktop and bottom bar on mobile, org name and switcher (AUT-06), avatar and role badge, "refresh
   permissions", sign-out. The room switcher lives only on the check-in room view (PRE-01), not in the shell (Ming,
   2026-11-27).
-- [ ] Pages: Dashboard, Rooms, Room detail, Room editor (Admin), Members (Users: OQ-58), Devices (Manager+, D69),
-  Approvals (Manager+), My Portal (every tier, D70). There is no "My requests" entry for any tier; own requests live
+- [ ] Pages: Dashboard, Rooms and Room detail (Manager+, D108), Room editor (Admin), Members (Users: OQ-58), Devices
+  (Manager+, D69), Approvals (Manager+), My Portal (every tier, D70). There is no "My requests" entry for any tier; own requests live
   in My Portal → My seat (D74). The home page stays the Dashboard unless OQ-54 changes it. The My Portal badge
   (incoming transfers, overdue devices, unseen request decisions): OQ-59, POR-01.
 - [ ] A User's home is the check-in room view instead of the Dashboard (PRE-01; D76 amends the OQ-54 answer);
   Manager and Admin keep the Dashboard as home and get an extra nav entry, "Check in", for the same view.
 - [ ] A User's nav has no Dashboard and no Members entry (D97). Hiding is UX only: the pages and their API stay open
   to Users (DSH-01, MEM-02 unchanged).
+- [ ] Role split (D108, Ming 2026-12-03): a User's nav is **Home** (check-in view), **Search** and **My Portal**; it has
+  no Rooms entry. The check-in view is the only place a User sees room maps (PRE-01). A User opening `/rooms`,
+  `/rooms/<code>` or `/rooms/<code>/edit` is redirected client-side to the check-in view (ROO "Rooms page and room
+  detail per tier"); this is UX only, the room, seat and layout APIs stay open to Users. Manager and Admin keep the Rooms entry
+  (Manager: list and room detail; Admin: also room and layout management). No in-app link sends a User to `/rooms`.
 
 **SHL-02 Light/dark theme**
 - [ ] The user switches between light and dark, and the choice is kept on the device.
@@ -888,15 +925,28 @@ notifications.
   window resize never changes the zoom. On this view the stepper and Ctrl/Cmd + wheel go down to the lower of 1.0×
   and the fit zoom, and up to the D88 cap. Same rule at 390 px (the frame there is the full content width). Below
   1.0× the map stays nearest-neighbour and name tags keep their normal size (they may overlap, D80). No stored value,
-  no DB change. `/rooms/<code>` and the layout editor are unchanged (D88).
+  no DB change. The layout editor is unchanged (D88); `/rooms/<code>` has no map (D108).
 - [ ] The room shown first: the room of today's active check-in; else the room of the member's most recent check-in
   where they still have a seat; else their first assigned room by room code; a member with no seat sees the empty
-  state of PRE-02.
+  state of PRE-02. A `?room=<code>` URL parameter (D108: redirects from `/rooms`, "View on map", search) shows that
+  room instead when it is an open room of the org, with `?seat=<code>` opening that seat's detail (SEA-05); an
+  unknown or disabled room code falls back to the rule above. For a member who has not checked in today, the
+  welcome card rule of PRE-02 applies first (OQ-89).
+- [ ] **Room switcher** (D108; was: rooms where the member has a seat; D21 unchanged): lists **every open (not
+  disabled, ROO-03) room of the org** by room code, for every tier, not only rooms where the member has a seat. A
+  User may browse, request a seat (REG-01) and chat (D100) in any of them.
+- [ ] The floating **"Check in"** button shows only in a room where the member has an assigned seat (PRE-03). In any
+  other room the view is view, request and chat only: no Check in button. The Check out button and the open tag
+  (PRE-06) are unchanged.
+- [ ] The view has no seat list or table tab for any tier; the map plus Search (DSH-02) suffice (D108). Clicking a
+  seat opens the full seat detail with actions in place (SEA-05): for a User, request an empty seat and cancel their
+  own pending request; for Manager and Admin, the same plus a "Manage seat" link to `/rooms/<code>?seat=<code>`.
 
 **PRE-02 Check-in welcome card** (D99 replaces the popup)
 - [ ] A member who has not checked in at all today (UTC+7 work date, from any source, PRE-04) sees a welcome card in
   place of the room view on arrival; a member who checked in today, even if checked out since, opens straight to the
-  room view (the room of PRE-01) (Ming, 2026-12-02); the room map shows only after check-in. The card shows a "Your next quest: show up" tag, the member's pixel
+  room view (the room of PRE-01) (Ming, 2026-12-02); the room map shows only after check-in, except the browse view
+  of a member with no seat (below, D108). The card shows a "Your next quest: show up" tag, the member's pixel
   character (stored look, else the one derived from the member id), "Ready, <display name>?", and a line naming the
   selected room and the member's seat there. Body text stays in the normal (non-pixel) font (D52).
 - [ ] One dropdown lists every room where the member has an assigned seat, by room name only; the default is the
@@ -905,8 +955,22 @@ notifications.
   occupy (no hot-desking).
 - [ ] "Check in & enter room" checks in (PRE-03) and opens the room view; the walk-in (PRE-07) plays. The card shows
   once per page load; after a check-out the room view stays.
-- [ ] A member with no assigned seat at all sees an empty state: "You don't have a seat yet" with "Request a seat"
-  (Rooms page). Nothing can be checked in.
+- [ ] **Request-a-seat card** (D109; replaces the no-seat empty state): a member with no assigned seat at all sees,
+  in place of the welcome card and on every arrival (once per page load), a card in the same style: a "Your next
+  quest: get a seat" tag, the member's pixel character, "Welcome, <display name>", the line "You don't have a seat
+  yet. Pick a room and choose an empty seat.", one dropdown of every open room of the org by room name (default: the
+  `?room=` room when given and open, else the first open room by room code), and a "Choose a seat" button. When the
+  member has pending seat requests, the card also lists them ("Request for <seat> in <room> is pending"). Nothing can
+  be checked in.
+- [ ] "Choose a seat" opens the check-in room view in **browse mode** (D108; was: the Rooms page) on the chosen room
+  (with the `?seat=` seat's detail open when the link named one): the map, the room switcher (every open room,
+  PRE-01), seat detail with "Request this seat" (SEA-05, REG-01), and chat (D100); no Check in button. After that the
+  browse view stays for the page load. With no open room at all, the card shows "There are no rooms yet." and no
+  dropdown or button.
+- [ ] The welcome card still shows for a member who has a seat and has not checked in today (D99 unchanged), also
+  when they arrive by a `?room=`/`?seat=` link (OQ-89, D109): after "Check in & enter room" the view opens the linked
+  room (not necessarily the checked-in room) with the linked seat's detail open; the member can switch back with the
+  room switcher. Browse mode is only for a member with no seat.
 - [ ] Keyboard-operable and screen-reader labelled (the dropdown has a label); works at 390 px.
 
 **PRE-03 Self check-in and check-out** (any member with a linked, active member record)
@@ -1383,6 +1447,14 @@ below is accepted (D107, LAY-07 phase 2). Kept for the record.
   seat record (code, occupant, devices) when the new footprint fits without overlap, else the save is refused (422);
   this swap is a later ticket, and until then the Admin removes and re-places the desk (SEA-01 guard). *Blocks: the
   seat sets API ticket, the editor swap ticket.*
+- **OQ-89 Deep link for a member with a seat who has not checked in today.** *Answered 2026-12-03 (D109): the default below.* D108 sends Users' old `/rooms` links,
+  "View on map" (POR-02) and search seat results to `/checkin?room=<code>&seat=<code>`. PRE-02 (D99) shows the
+  welcome card first to a member with a seat who has not checked in today, so such a link would not show the linked
+  room or seat. Default: the welcome card still shows (D99 kept); after "Check in & enter room" the view opens the
+  linked room (not the checked-in room) with the linked seat's detail open, and the member can switch back with the
+  room switcher. Alternative: a link with `?room=` skips the card and opens that room in browse mode, with the Check
+  in button where the member has a seat. *Blocks: the D108 check-in deep-link ticket only (the rest of D108 does not
+  depend on it).*
 
 **AI layout generation (LAY-08).**
 - **OQ-90 Stack change for LAY-08 (D112).** LAY-08 has no open product questions (settled with the user 2026-11-30 /
@@ -1398,6 +1470,8 @@ New questions get the next free number (OQ-91).
 | Date | Change |
 |---|---|
 | 2026-12-03 | D110–D117: LAY-08 AI layout generation (Admin) added: per-org BYOK AI setting (Claude / Gemini, key encrypted with a rotatable keyring `SIMAP_AI_KEYRING`), text prompt → prompt check → room size (saved at once) → semantic plan compiled into an unsaved draft, existing seats reused, one run per room, every run recorded. OrgAiSetting and AiLayoutRun entities, §8 Config and Availability touched; OQ-90 (D112 stack change, pending Ming's OK) added. Image input is a later phase. |
+| 2026-12-03 | D109: OQ-89 answered (the welcome card still shows before a `?room=`/`?seat=` link; the linked room and seat open after check-in). A member with no seat sees a Request-a-seat card (room dropdown, "Choose a seat" → browse view) in place of the welcome card. PRE-02 amended. |
+| 2026-12-03 | D108: role split between the check-in view and the Rooms pages (Ming: "đồng ý tất cả"). Users: nav Home, Search, My Portal (no Rooms); the check-in view is their only room map; room switcher lists every open room; seat panel requests / cancels in place; Check in only in seat rooms; PRE-02 "Request a seat" opens a browse view; `/rooms*` redirect to `/checkin?room=&seat=` (D74 pattern; UX only). Manager: Rooms list and room detail (assign, tags). Admin: also room and layout management. Room detail Map tab removed; check-in seat panel gets "Manage seat" for Manager+. ROO-03, new ROO "Rooms page and room detail per tier", SEA-05, LAY visual style and "Room view", REG-01, POR-02, DSH-02, SHL-01, PRE-01, PRE-02 amended. OQ-89 opened. |
 | 2026-12-02 | D107: seat sets approved (Ming accepted every default of OQ-79 to OQ-88). LAY-07 phase 2 written as requirements; LAY-02, LAY-06, PRE-06, PRE-07 and the §4 SeatSet row updated. Tickets SIM-104 to SIM-112. |
 | 2026-12-02 | Seat sets proposed from Ming's idea (customize the seat set in Map items: choose the desk and chair items, allow desk only or chair only). New LAY-07 "Phase 2: Seat sets" (proposed, not approved); notes in LAY-02, LAY-06, PRE-06, PRE-07; proposed SeatSet row in §4. OQ-79 to OQ-88 opened with PM defaults. No decision recorded. |
 | 2026-12-02 | D106: PRE-08 'Mentions and push' added: @mentions of any active member (max 5 per message, stored as ids) and the Web Push rules (opt-in in Profile, suppress when the room's chat is visible, subscription retention). SIM-101, SIM-102.1, SIM-102.2. |
