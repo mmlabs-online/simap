@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-03 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/260 |
 
 ## Goal
 An Admin creates many devices at once from a CSV file, optionally assigning each to a member by email, and sees every
@@ -83,4 +83,10 @@ row error and warning before anything is saved.
 - Done: consults saved; plan.md READY covering slice 1 (CSV parser, template, row validator, read-only dry run, template + dry-run routes; no migration). Slice 2 (confirm, migration, audit, notifications) proposed as SIM-126.1 in `## Split proposal`.
 - In progress / next: Ming approves the plan (incl. A1: non-Admin gets 422 `not_allowed` via in-handler check, and the split); then create SIM-126.1 and continue IMPLEMENT.
 - Gotchas: 1 MB body limit through Next.js/proxy must be tested; UI must send `Content-Type: text/csv`.
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 7 (api-platform-engineer×1 25k, database-optimizer×1 24k, planner×1 108k, implementer×1 91k, reviewer×1 68k, security-ai-generated-code-auditor×1 59k; default models)
+- Done: slice 1 implemented (parser, template, row validator, dry-run service, template + dry-run routes); review PASS attempt 1; security 0 🔴; PR opened.
+- In progress / next: Ming merges the PR; then SIM-126.1 (confirm, migration, audit, notifications; plan approval needed).
+- Gotchas: ticket renumbered from SIM-124 (ID collision with another session on main); SIM-126.1 must extend `finalizeImportRows` to return final row values.
 
