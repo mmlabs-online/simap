@@ -17,8 +17,10 @@ import type {
   HandoffStartValue,
   HandoffStatus,
 } from "@/lib/devices/types";
+import { extensionDecided, returnConfirmed, transferWaiting } from "@/lib/notifications/build";
 import { writeAudit } from "@/server/audit/write";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { writeNotifications } from "@/server/notifications/write";
 import { hiddenFromActor, hiddenHandoffFromActor } from "@/lib/devices/visibility";
 import { reload } from "./devices";
 import {
@@ -197,6 +199,7 @@ export function startTransfer(
         note: v.note,
       },
     });
+    await writeNotifications(c, scope, actorSub, [transferWaiting(v.toMemberId, id)]);
     return loadOne(c, scope, tier, me, id);
   });
 }
@@ -378,6 +381,11 @@ function closeHandoff(action: "cancel" | "decline") {
           byManager: me !== h.from_member_id && me !== h.to_member_id,
         },
       });
+      if (action === "decline" && h.kind === "extension") {
+        await writeNotifications(c, scope, actorSub, [
+          extensionDecided(h.from_member_id, dto.device.id, "rejected"),
+        ]);
+      }
       return dto;
     });
 }
@@ -548,6 +556,7 @@ function confirmReturnOnce(
       entityId: h0.device_id,
       meta: { handoffId: id, fromMemberId: h.from_member_id, ...placementMeta(p) },
     });
+    await writeNotifications(c, scope, actorSub, [returnConfirmed(h.from_member_id, id)]);
     return loadOne(c, scope, tier, me, id);
   });
 }
@@ -608,6 +617,9 @@ function confirmExtensionOnce(
         toExpiresOn: h.new_expires_on,
       },
     });
+    await writeNotifications(c, scope, actorSub, [
+      extensionDecided(h.from_member_id, h0.device_id, "approved"),
+    ]);
     return loadOne(c, scope, tier, me, id);
   });
 }

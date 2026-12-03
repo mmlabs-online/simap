@@ -59,6 +59,43 @@ export function seatReleased(
   };
 }
 
+/** DEV-08: a transfer to this member is waiting. Entity = the handoff (the device is not theirs yet). */
+export function transferWaiting(memberId: string, handoffId: string): NotificationEvent {
+  return {
+    memberId,
+    kind: "device_transfer_waiting",
+    entityType: "device_handoff",
+    entityId: handoffId,
+    payload: {},
+  };
+}
+
+/** DEV-09: this member's return was confirmed by an Admin. Entity = the handoff (the device has no owner now). */
+export function returnConfirmed(memberId: string, handoffId: string): NotificationEvent {
+  return {
+    memberId,
+    kind: "device_return_confirmed",
+    entityType: "device_handoff",
+    entityId: handoffId,
+    payload: {},
+  };
+}
+
+/** DEV-10: this member's extension request was approved or declined. Entity = the device (still theirs). */
+export function extensionDecided(
+  memberId: string,
+  deviceId: string,
+  decision: "approved" | "rejected",
+): NotificationEvent {
+  return {
+    memberId,
+    kind: decision === "approved" ? "device_extension_approved" : "device_extension_rejected",
+    entityType: "device",
+    entityId: deviceId,
+    payload: {},
+  };
+}
+
 /** Rolling window of `retentionDays` x 24 h before `now`; no work-date (UTC+7) rounding. */
 export function retentionCutoff(now: Date): Date {
   return new Date(now.getTime() - NOTIFICATION_LIMITS.retentionDays * 24 * 60 * 60 * 1000);
