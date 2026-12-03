@@ -11,8 +11,8 @@
 | Needs Ming | M-141 |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T15:16:33Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/268 |
 
 ## Goal
 Members notice unread activity from the browser tab strip alone, as in Messenger: the simap favicon gets a red dot
