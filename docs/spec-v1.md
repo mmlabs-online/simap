@@ -87,7 +87,8 @@ no `org_roles` is refused. Role keys registered in org-admin-api (D14):
 **Member = org account (D12).** Every person in simap is an mmlabs Identity account (the shared user service); simap
 keeps **no** person records without an account. A *Member* is simap's profile of one account in one org, keyed by
 (`org`, `sub`): email from the token, plus simap fields (display name, employee code, group). simap never stores
-passwords or Identity data beyond these. How simap learns about accounts (D16): a member appears on the account's first visit (now), and simap syncs the
+passwords or Identity data beyond these, except one role snapshot per member (`tier`), used only to choose who
+receives Manager+ notifications (NTF-01) and never to authorize (D127). How simap learns about accounts (D16): a member appears on the account's first visit (now), and simap syncs the
 org's member list from an app-facing Identity endpoint once org-admin-api ships it (requested). Display name (D17): the
 member fills it on first visit (default: email local part), Managers can edit it; an Identity display name becomes the
 default once the members endpoint or a token claim provides it.
@@ -134,7 +135,7 @@ needs to show.
 |---|---|---|
 | Room | org, code (unique, e.g. `C302`), name, description, floor, disabled at (optional), disabled by (optional) | Layout fixtures belong to the room (LAY-03); a placed fixture keeps its library `sprite_key`, which also names its map item (LAY-07). Disabled = `disabled at` set (ROO-03, D96); a disabled room has no occupied seat. |
 | Seat | org, code (unique, `<room code>-NN`), sequence no. (unique within the room), room, occupant (member, optional), group tag, project tag, layout geometry (x, y, rotation, width, height) | Status is **not stored** (invariant 6). |
-| Member | org, Identity `sub` (unique in the org, required), email (from the token), display name, employee code (unique, optional), group (optional), profile photo (optional; stored file reference, POR-05), pixel character look (optional; preset part per layer: skin, hair colour, hair style, shirt colour, POR-06) | Profile of one org account (D12). No photo = fallback (OQ-57); no stored look = look derived from the member id as before (D71). |
+| Member | org, Identity `sub` (unique in the org, required), email (from the token), display name, employee code (unique, optional), group (optional), profile photo (optional; stored file reference, POR-05), pixel character look (optional; preset part per layer: skin, hair colour, hair style, shirt colour, POR-06), role snapshot `tier` (optional: user / manager / admin) | Profile of one org account (D12). `tier` is stamped from the member's own token on `GET /api/me` (never from the D86 grant) and refreshed from Identity `org_roles` on member sync; it lags like token roles (D7), is not sent to clients and never authorizes (D127). No photo = fallback (OQ-57); no stored look = look derived from the member id as before (D71). |
 | Device | org, name, type, inventory number (unique), MAC (unique, optional), serial number (unique, optional), manufacturer, brand, owner (member, optional; empty = org inventory, D63), expiry date and note of the current holding, seat (optional; empty = not placed), role at the seat (primary / secondary) | Owner changes only through assign, transfer and return (DEV-07 to DEV-09). |
 | DeviceHandoff | org, device, kind (transfer / return / extension), from member, to member (transfer), requested by, note, new expiry (extension), status (pending / confirmed / declined / cancelled), decided by, decided at | At most one pending per device (DEV-08 to DEV-10). Device history (DEV-11) is read from these rows and the audit log. |
 | SeatRequest | org, seat, subject member (who will sit there), created by, status (pending / approved / rejected / cancelled), note, decided by, decided at | |
@@ -954,7 +955,10 @@ the app, about the events that concern them.
   request was decided (DEV-10).
 - [ ] **Work waiting for Manager+:** a new seat request (REG-01), a device return (DEV-09) or an extension request
   (DEV-10) is waiting for a decision. Every Manager and Admin of the org is notified, including for a return, which
-  only an Admin can confirm (D126).
+  only an Admin can confirm (D126). Recipients are the org's active members whose role snapshot is Manager or Admin
+  (§4, D127), except the actor and members who left or whose removal is pending; a promotion counts after the
+  member's next sign-in or member sync. A re-sent duplicate seat request notifies nobody; cancelling or deciding the
+  work does not remove these rows.
 
 *Rules*
 - [ ] Every row is org-scoped (R6); a member reads and marks only their own notifications; another member's id answers
@@ -1562,6 +1566,7 @@ New questions get the next free number (OQ-94).
 
 | Date | Change |
 |---|---|
+| 2026-12-03 | D127 (M-135): Manager+ work-waiting recipients come from a role snapshot `members.tier`, stamped on `GET /api/me` and refreshed on member sync; recipient choice only, never authorization. §2 *Member*, §4 Member row and NTF-01 amended (SIM-093.6). |
 | 2026-12-03 | D124–D126: OQ-91 to OQ-93 answered (Ming). Per-seat `seat.*` audit rows on every seat-changing path from now on; disabled rooms left out of DSH-03 history; room disable, forced room delete and member deactivation notify affected members (ROO-03 amended); waiting device returns notify every Manager and Admin. |
 | 2026-12-03 | D118–D123: idea round SIM-093–099 (Ming 2026-12-03, M-112 to M-117). New NTF-01 in-app notification centre (bell, list, mark read; D93 signal with polling fallback; request decided, seat changed by someone else, device events, work waiting for Manager+; kept 30 days, deleted on write; no email/push/preferences) and §4 Notification row (D118). New ROO-04 CSV create-only import of rooms and seats, dry run then all-or-nothing confirm (D119). No `.xlsx` export, CSV only; DSH-02 amended (D120). Floor-plan background image merged into the LAY-08 image-input later phase (D121). MEM-01: only an Admin deactivates or reactivates an Admin (D122, answers M-23). New DSH-03 seat-usage history for Manager+ rebuilt from the audit log (D123; numbered DSH-03 because DSH-02 is Search and filter). §9 and §10 amended; ROO-03 notes OQ-92. OQ-91 to OQ-93 opened. Playwright e2e (SIM-099) stays parked in §10. |
 | 2026-12-03 | D110–D117: LAY-08 AI layout generation (Admin) added: per-org BYOK AI setting (Claude / Gemini, key encrypted with a rotatable keyring `SIMAP_AI_KEYRING`), text prompt → prompt check → room size (saved at once) → semantic plan compiled into an unsaved draft, existing seats reused, one run per room, every run recorded. OrgAiSetting and AiLayoutRun entities, §8 Config and Availability touched; OQ-90 (D112 stack change, pending Ming's OK) added. Image input is a later phase. |

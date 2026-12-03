@@ -1,4 +1,4 @@
-/** NTF-01 / D118: every kind the table allows. SIM-093 writes the first four; SIM-093.3 the rest. */
+/** NTF-01 / D118: every kind the table allows. SIM-093 writes the first four; SIM-093.3 the device kinds, SIM-093.6 the work kinds. */
 export const NOTIFICATION_KINDS = [
   "seat_request_approved",
   "seat_request_rejected",

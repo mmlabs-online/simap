@@ -1871,6 +1871,44 @@ try {
     }, false)) === null,
   );
 
+  // 21 members tier (SIM-093.6)
+  check(
+    "21 members.tier exists, text, nullable",
+    (
+      await rows(
+        `select data_type, is_nullable from information_schema.columns
+         where table_name = 'members' and column_name = 'tier'`,
+      )
+    ).some((r) => r.data_type === "text" && r.is_nullable === "YES"),
+  );
+  check(
+    "21 unknown tier refused (23514 members_tier_check)",
+    refused(
+      await tx(q(`update members set tier = 'owner' where id = $1`, [m1.id])),
+      "23514",
+      "members_tier_check",
+    ),
+  );
+  check(
+    "21 user/manager/admin/null accepted",
+    (await tx(async () => {
+      for (const t of ["user", "manager", "admin", null]) {
+        await c.query(`update members set tier = $2 where id = $1`, [m1.id, t]);
+      }
+    }, false)) === null,
+  );
+  check(
+    "21 previous-image member insert (no tier) succeeds with tier null",
+    (await tx(async () => {
+      const r = await c.query(
+        `insert into members (org_id, sub, email, display_name)
+         values ($1, $2, 'tier21@simap.example', 'Tier21') returning tier`,
+        [A.org, randomUUID()],
+      );
+      if (r.rows[0].tier !== null) throw new Error("tier not null");
+    }, false)) === null,
+  );
+
   // extras
   const reqIns = q(
     `insert into seat_requests (org_id, seat_id, subject_id, created_by_id) values ($1, $2, $3, $3)`,

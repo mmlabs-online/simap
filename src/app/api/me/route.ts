@@ -2,7 +2,12 @@ import { validateMePatch } from "@/lib/validate/member";
 import { getPool } from "@/server/db/pool";
 import { apiError } from "@/server/http/respond";
 import { withAuth, type AuthContext } from "@/server/http/with-auth";
-import { getMember, getOrCreateMember, setOwnDisplayName } from "@/server/members/members";
+import {
+  getMember,
+  getOrCreateMember,
+  setOwnDisplayName,
+  stampTier,
+} from "@/server/members/members";
 import { readJson } from "@/server/request/read-json";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +27,12 @@ export const GET = withAuth(
     if (ctx.access === "super_admin") return body(ctx, await getMember(pool, ctx.scope, ctx.sub));
     const r = await getOrCreateMember(pool, ctx.scope, { sub: ctx.sub, email: ctx.email });
     if (!r.ok) return apiError(r.status, r.code);
+    // D127: best-effort role snapshot for notification recipients; never changes the response.
+    try {
+      await stampTier(pool, ctx.scope, ctx.sub, ctx.tier);
+    } catch {
+      console.error(JSON.stringify({ event: "member_tier_stamp_failed" }));
+    }
     return body(ctx, r.value);
   },
   { tier: "user" },

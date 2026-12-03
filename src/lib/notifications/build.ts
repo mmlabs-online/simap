@@ -96,6 +96,49 @@ export function extensionDecided(
   };
 }
 
+/** NTF-01 / D126: a new seat request is waiting for a decision (one event per Manager+ recipient id). */
+export function workSeatRequest(
+  memberIds: readonly string[],
+  requestId: string,
+  ref: SeatRef,
+): NotificationEvent[] {
+  return memberIds.map((memberId) => ({
+    memberId,
+    kind: "work_seat_request",
+    entityType: "seat_request",
+    entityId: requestId,
+    payload: payloadOf(ref),
+  }));
+}
+
+/** NTF-01 / D126: a device return is waiting for an Admin to confirm (every Manager+ is told). */
+export function workDeviceReturn(
+  memberIds: readonly string[],
+  deviceId: string,
+): NotificationEvent[] {
+  return memberIds.map((memberId) => ({
+    memberId,
+    kind: "work_device_return",
+    entityType: "device",
+    entityId: deviceId,
+    payload: {},
+  }));
+}
+
+/** NTF-01: an extension request is waiting for a decision. */
+export function workDeviceExtension(
+  memberIds: readonly string[],
+  deviceId: string,
+): NotificationEvent[] {
+  return memberIds.map((memberId) => ({
+    memberId,
+    kind: "work_device_extension",
+    entityType: "device",
+    entityId: deviceId,
+    payload: {},
+  }));
+}
+
 /** Rolling window of `retentionDays` x 24 h before `now`; no work-date (UTC+7) rounding. */
 export function retentionCutoff(now: Date): Date {
   return new Date(now.getTime() - NOTIFICATION_LIMITS.retentionDays * 24 * 60 * 60 * 1000);
