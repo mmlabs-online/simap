@@ -11,8 +11,8 @@
 | Needs Ming | M-135 (done), M-136 (done) |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T07:02:16Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/245 |
 
 ## Goal
 Every Manager and Admin of the org hears about work waiting for them: a new seat request, a device return or a device
@@ -52,6 +52,11 @@ Waiting for Ming: plan approval (High tier)
 - 2026-12-03 Ming (M-135): "A, tách SIM-093.6" (D127).
 
 ## Handoff
+### 2026-12-03 — claude — DONE
+- Agent calls: 6 (database-optimizer×1 46k, api-platform-engineer×1 60k, planner×1 118k, implementer×1 101k, reviewer×1 70k, security-auditor×1 62k; default models)
+- Done: members.tier snapshot (migration, /api/me stamp, sync refresh), managerRecipientIds, fan-out in createRequest/startReturn/startExtension, tier-usage guard, spec + CLAUDE.md R6 (approved). Review PASS attempt 1; security no 🔴/🟡; test:db 519/519 ×3. PR #245.
+- In progress / next: Ming merges PR #245, runs migrate before the image, presses Sync now once, does the bell check.
+- Gotchas: no backfill; possible manage.db.test.ts flake (not reproduced); sync `for update` lacks `order by id` (pre-existing).
 ### 2026-12-03 — claude — BLOCKED
 - Agent calls: 3 (database-optimizer×1 46k, api-platform-engineer×1 60k, planner×1; default models)
 - Done: consult (db, api); plan.md READY: migration `members.tier` (nullable text + named check, no index, no backfill), best-effort stamp on GET /api/me, sync refresh from `org_roles` (disabled → null; missing/malformed → unchanged; silent), `managerRecipientIds` (no locks), wiring in createRequest/startReturn/startExtension, tier-usage source-scan test, spec §2/§4/NTF-01 + changelog.
