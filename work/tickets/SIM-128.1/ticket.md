@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-03 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/276 |
 
 ## Goal
 An Admin selects many devices on the Devices page and assigns, takes back, deletes or exports them in one step, then
@@ -52,3 +52,9 @@ sees which devices were done and which were skipped and why.
 - 2026-12-03: Admin only; skip invalid devices; P2.
 
 ## Handoff
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 5 (frontend-developer×1 73k, ux-architect×1 62k, planner×1 85k, implementer×1 82k, reviewer×1; default models; in/out split not reported)
+- Done: consult (ui, ux), plan READY (UI only, no High path), attempt 1 implemented, review PASS (no review trigger matched: only src/ui and work/ changed).
+- In progress / next: Ming runs the plan's local checks (Manager sees no checkboxes, filter switch clears, Assign validation, mixed Assign skips, export rows, 390 px layout) and merges the PR.
+- Gotchas: branch ticket/SIM-128.1 also carries the board sync (SIM-127, SIM-128 → MERGED; SIM-128.1 row).

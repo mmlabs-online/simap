@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DeviceDto, HandoffBox, HandoffDto, PlacementFilter } from "@/lib/devices/types";
+import { canBulk } from "@/lib/devices/rules";
 import { atLeastTier } from "@/lib/tier";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { createRoomsApi } from "../rooms/rooms-api";
@@ -28,7 +29,9 @@ import { TakeBackDeviceDialog } from "./TakeBackDeviceDialog";
 import { bannerHandlers, type DeviceRowHandlers } from "./device-actions";
 import { filterAfterCreate } from "./device-form";
 import { createDeviceImportApi } from "./device-import-api";
+import { createBulkApi } from "./bulk-api";
 import { createDevicesApi } from "./devices-api";
+import { useBulkDevices } from "./useBulkDevices";
 import { ImportDevicesDialog } from "./ImportDevicesDialog";
 import { canImport, summaryNotice } from "./import-state";
 import type { PlaceMode } from "./place-device";
@@ -68,6 +71,8 @@ function DevicesPageContent() {
   const importApi = useMemo(() => createDeviceImportApi(apiFetch), [apiFetch]);
   const roomsApi = useMemo(() => createRoomsApi(apiFetch), [apiFetch]);
   const seatsApi = useMemo(() => createSeatsApi(apiFetch), [apiFetch]);
+  const bulkApi = useMemo(() => createBulkApi(apiFetch), [apiFetch]);
+  const bulkResultRef = useRef<HTMLHeadingElement>(null);
   const [filter, setFilter] = useState<PlacementFilter>("all");
   const [placing, setPlacing] = useState<{ device: DeviceDto; mode: PlaceMode } | null>(null);
   const [holding, setHolding] = useState<{ device: DeviceDto; mode: AssignMode } | null>(null);
@@ -118,6 +123,20 @@ function DevicesPageContent() {
     }
     setFocusTarget(null);
   }, [focusTarget]);
+
+  const bulk = useBulkDevices({
+    enabled: session ? canBulk(session.tier) : false,
+    filter,
+    items,
+    status,
+    truncated,
+    api: bulkApi,
+    seatsApi,
+    refreshAll,
+    setNotice,
+    headingRef,
+    resultRef: bulkResultRef,
+  });
 
   /** Refreshes the device list, the three handoff lists and the nav badge. Resolves to the three lists (null when one failed). */
   async function refreshAll() {
@@ -251,6 +270,9 @@ function DevicesPageContent() {
         headingRef={headingRef}
         busyId={cancellingId}
         notice={notice}
+        selection={bulk.selection}
+        bulkBar={bulk.bar}
+        bulkResult={bulk.result}
         incoming={
           <>
             <OverdueBanner
@@ -454,6 +476,7 @@ function DevicesPageContent() {
           void refreshDevices().then(() => headingRef.current?.focus());
         }}
       />
+      {bulk.dialogs}
       <ImportDevicesDialog
         open={importing}
         api={importApi}
