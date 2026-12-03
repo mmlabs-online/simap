@@ -104,3 +104,77 @@ None.
 - An optional guard test, e.g. the outline share per recoloured frame stays under a threshold, to catch ramp collapse
   to `#2a3140` automatically.
 - §4 outlines and new §3 colours (plan A1/A3), if Ming asks for them after the sheet review.
+
+Verdict: PASS
+
+## Attempt 2 — 2026-12-03
+Verdict: PASS
+
+Summary: all three blockers from attempt 1 are fixed in `assets/art/recolour-map.json` with per-key overrides only. The
+atlas is exactly the table applied to the base atlas. Only the 11 targeted frames changed since attempt 1, and every
+Check is green.
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0, "All matched files use the correct format."
+- `pnpm typecheck && pnpm check:layers`: exit 0; "check-layers: 1335 files, no violations".
+- `pnpm test`: exit 0; "Test Files 525 passed | 1 skipped (526); Tests 5204 passed | 7 skipped (5211)". This matches
+  impl-log attempt 2.
+- `pnpm build`: exit 0.
+- `pnpm test:db`: skipped (no DB change, no DATABASE_URL).
+- `node scripts/sprites/recolour-atlas.mjs --check`: exit 0, "0 off-palette colours (84 frames; 0 partial-alpha pixels, kept)".
+- `pnpm sprites:pack` was not run (the Imersa sources are absent). The working tree was clean after all runs.
+- Extra, independent (scratch script; imports `recolourImg`/`tableFor`/`decodePng`/`encodePng`; nothing written to the repo):
+  - The base atlas from `git show origin/feature/change-game-ui:public/sprites/office.png` is identical to
+    `.cache/sprites/recolour-before/office.png`.
+  - Re-applying the HEAD table to the base atlas over the 84 imersa/2dpig keys gives a PNG equal to the committed
+    `office.png` byte for byte. The version is `3b673c388640` (same as `office.json` `meta.version`), with 0 unmapped
+    colours.
+  - Base vs committed: same size (1024x300) and frames. 0 pixels changed outside the 84 map frames, 0 alpha changes,
+    0 off-palette pixels inside them.
+  - Attempt 1 atlas (a231f80e) vs HEAD: the only frames that changed are `desk.single.{s,n,e,w}`, `door.s`, `door.n`,
+    `table.meeting.{s,n,e,w}` and `window.double`. The only table changes are the overrides of those 11 keys; the
+    section tables are unchanged.
+
+### Attempt-1 blockers
+- Issue 1 (glass), fixed. After: `door.s`/`door.n` = `#bfe3f5` 35%, `#2a3140` 26%, `#7d8896` 20%, `#eaf7ff` 19%.
+  `window.double` = `#2a3140` 41%, `#bfe3f5` 27%, `#eaf7ff` 16%, `#7d8896` 15%. The 41% outline is the source frame
+  (`#1a1c2c` 41% before), not a collapsed ramp. On the sheet the panes read as light glass.
+- Issue 2 (meeting table), fixed. After: `.s` `#a5805c` 70% / `#c9a27a` 21% / outline 8%; `.n` 71/21/7; `.e` 68/21/11;
+  `.w` 69/21/10. Outline is at or near the ~10% target, and the sheet shows two-tone wood with no dark stripes.
+- Issue 3 (desk), fixed. After: `.s` `#c3bdb2` 31%, `#d8d3ca` 27%, `#f6f5f2` 17%, `#8c95a3` 16%, `#2a3140` 6%,
+  `#ffffff` 2% (`.n`/`.e`/`.w` are similar). The Desk top, front and shadow tones are all used. The sheet shows a light top
+  with a darker front and edge. impl-log records the "light desk vs floor" question for Ming, as asked.
+- All numbers above match impl-log attempt 2. I opened `.cache/sprites/recolour-before-after.png` and confirmed them
+  visually.
+
+### Acceptance criteria
+- [x] Every Imersa and 2dPig sprite uses only §3 palette colours. Evidence: `--check` reports 0 off-palette colours, my
+  scan finds 0 off-palette pixels, and `recolour.test.ts › committed atlas …` passes.
+- [x] Keys and frame geometry are unchanged. Evidence: the `office.json` diff against base is `meta.version` only,
+  frames are deep-equal, the size is the same, nothing changed outside the frames, and `committed-atlas.test.ts` plus the
+  pack reproduction test pass.
+- [ ] Ming has reviewed the before/after sheet. This is Ming's step and does not block. The sheet is regenerated and
+  current.
+
+Ming verification after merge (carry into the PR): AC 3 sheet review, including the light-desk question in impl-log;
+Imersa pack reproduction on a machine that has the sheets (M-G1); manual check of the check-in map and the editor at 1x
+and 2x.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations. R4: the attempt-2 diff touches only `recolour-map.json`, `office.png/json` and the work files. R5: the
+checks are green and no new logic was added (data only). R1/R2/R3/R6/R7 are not affected.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- Correction to the attempt-1 nit: `plant.large` after is 47% `#2a3140`, not 33% (`#337a4d` 33%). It is unchanged in
+  this attempt. On the sheet it still reads as a plant, but the dark leaf greens could go to `#337a4d` if Ming finds it
+  too dark.
+- Attempt-1 nits (placeholder case in `pack.test.ts`, apply-mode guard, `ming-todo.md` merge conflict) still stand.
+
+### Follow-ups (out of scope)
+- Same as attempt 1: an outline-share guard test, and §4 outlines/new §3 colours if Ming asks after the sheet review.
