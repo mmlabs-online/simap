@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-03T02:37:33Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/229 |
 
 ## Goal
 Store seat sets as org data and point every existing seat at a seeded "Standard" set, with no visible change, so later tickets can add desk-only and chair-only seats.
@@ -56,3 +56,9 @@ Store seat sets as org data and point every existing seat at a seeded "Standard"
 - Done: board sync (SIM-102.3 MERGED via #227); consult notes; plan.md READY (migration `20261203120000_seat_sets.sql`, read helper, tests, schema-check).
 - In progress / next: Ming approves the plan (M-129), then implement.
 - Gotchas: the consults disagreed on seeding and on seats inserted later. The plan picks a separate `seat_sets_seed` with a `members` trigger (`map_items_seed` is not redefined) and a before-insert trigger on `seats` that fills a null `seat_set_id`. No Docker here: the local Postgres 16 is started with `service postgresql start`, `DATABASE_URL=postgres://simap:simap@127.0.0.1:5432/simap` (inline only).
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 3 this run, ~153k tokens (implementer×1 default 53k, reviewer×1 default 54k, security-ai-generated-code-auditor×1 default 47k; planning run: 3 calls, ~191k)
+- Done: plan approved (M-129); migration, seed and default triggers, read helper, unit, DB and schema-check tests. Review PASS on attempt 1; security review has no 🔴. PR https://github.com/mmlabs-online/simap/pull/229.
+- In progress / next: before deploy, Ming runs the read-only check for orgs missing `desk.single`/`chair.office` (in the PR); after deploy, the null `seat_set_id` count and a room-map look. SIM-105 and SIM-106 become runnable once this is MERGED.
+- Gotchas: the before-insert trigger on `seats` fills a null `seat_set_id`; SIM-106 must lock down default-set deletion and un-defaulting, see security 🟡2.
