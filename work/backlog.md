@@ -213,7 +213,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-107 | Seat sets section on the Map items page | MERGED | P2 | M | ui, ux | SIM-106 | none | 1 | 2026-12-03 |
 | SIM-108 | Place seats by seat set in the layout editor | MERGED | P2 | M | ui, api | SIM-105, SIM-106 | none | 1 | 2026-12-03 |
 | SIM-109 | Draw desk-only and chair-only seats on the room map | MERGED | P2 | S | ui | SIM-105 | none | 1 | 2026-12-03 |
-| SIM-124 | Bulk import devices from CSV: template, parse, dry run and apply API | PLANNING | P1 | M | api, db, security | — | plan-approval | 0 | 2026-12-03 |
+| SIM-124 | Bulk import devices from CSV: template, parse, dry run and apply API | BLOCKED | P1 | M | api, db, security | — | plan-approval | 0 | 2026-12-03 |
 | SIM-124.2 | Import devices UI: template download, upload, preview with errors and warnings, confirm | BACKLOG | P1 | M | ui, ux | SIM-124 | plan-approval | 0 | 2026-12-03 |
 | SIM-125 | Notify the member on a manual device assign (DEV-07) | BACKLOG | P2 | S | api | SIM-124 | none | 0 | 2026-12-03 |
 | SIM-121 | Seat sets DB hardening: the default set cannot be deleted or un-defaulted, and the seed never re-creates it | BACKLOG | P2 | S | db, security | SIM-106 | plan-approval | 0 | 2026-12-03 |

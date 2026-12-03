@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P1 |
 | Size | M |
 | Areas | api, db, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T13:16Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -70,8 +70,16 @@ row error and warning before anything is saved.
   notifications per member, migration.
 
 ## Notes / answers from Ming
+Waiting for Ming: plan approval (High tier)
 - 2026-12-03 Ming: Admin imports; downloadable template; `owner_email` assigns, else inventory; unmatched email → inventory;
   invalid values → null; notify; P1 do now (D128). OQ-94 ok (duplicate MAC/serial → null), OQ-95 yes (D129).
 
 ## Handoff
 - 2026-12-03 — claude — BACKLOG; created from DEV-13 (D128, D129).
+
+### 2026-12-03 — claude — BLOCKED
+- Agent calls: 3 (api-platform-engineer×1 25k, database-optimizer×1 24k, planner×1 108k; default models)
+- Done: consults saved; plan.md READY covering slice 1 (CSV parser, template, row validator, read-only dry run, template + dry-run routes; no migration). Slice 2 (confirm, migration, audit, notifications) proposed as SIM-124.1 in `## Split proposal`.
+- In progress / next: Ming approves the plan (incl. A1: non-Admin gets 422 `not_allowed` via in-handler check, and the split); then create SIM-124.1 and continue IMPLEMENT.
+- Gotchas: 1 MB body limit through Next.js/proxy must be tested; UI must send `Content-Type: text/csv`.
+

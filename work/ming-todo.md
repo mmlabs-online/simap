@@ -224,3 +224,4 @@ Never write a secret value here: name the secret and where Ming puts it.
 - [x] M-137 (2026-12-03, Ming: "A"; SIM-123) Seat deletion with pending requests: today `deleteSeat` drops them silently. Choose **A** notify
   the requesters ("request rejected", reason seat deleted, like a forced room delete, D125), or **B** refuse deleting
   a seat that has a pending request (extend the SEA-01 guard, as the LAY-07 generator already does).
+- [ ] M-138 Approve plan for SIM-124: work/tickets/SIM-124/plan.md (slice 1 only; A1: non-Admin gets 422 `not_allowed`; split confirm/migration/audit/notifications into new SIM-124.1).
