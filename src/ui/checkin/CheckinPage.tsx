@@ -1,7 +1,6 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { firstRoomInputs } from "@/lib/checkin-popup";
 import { firstRoom, shownRoom, type FirstRoom } from "@/lib/checkin-room";
@@ -10,7 +9,6 @@ import { bubbleSeats } from "@/lib/chat/bubbles";
 import { openTagSeats } from "@/lib/presence/open-tags";
 import { seatPresenceMap } from "@/lib/presence/seat-presence";
 import { whosHereRows } from "@/lib/presence/whos-here";
-import { roomDetailHref } from "@/lib/nav";
 import { PUSH_ROOM_PARAM, pushRoomTarget, roomIdFromQuery } from "@/lib/push/open-room";
 import { chatOnScreen } from "@/lib/push/presence";
 import {
@@ -24,13 +22,13 @@ import { offeredRooms } from "@/lib/rooms/visibility";
 import { placedArtEntries } from "@/lib/sprites/item-art";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { Card } from "../Card";
-import { checkinCopy } from "../copy/checkin";
 import { presenceCopy } from "../copy/presence";
 import { createMembersApi } from "../members/members-api";
 import { useMemberPhotos } from "../members/useMemberPhotos";
 import { useMySeats } from "../portal/useMySeats";
 import { ChatPushHint } from "../push/ChatPushHint";
 import { usePushPresence } from "../push/usePushPresence";
+import { createRequestsApi } from "../requests/requests-api";
 import { createRoomsApi } from "../rooms/rooms-api";
 import { useRooms } from "../rooms/useRooms";
 import { RoomSwitcherView } from "../RoomSwitcher";
@@ -45,6 +43,7 @@ import { useRoomSeats } from "../seats/useRoomSeats";
 import { useSession } from "../session";
 import { useShownRoom } from "../shell/ShownRoomProvider";
 import { CheckinButton } from "./CheckinButton";
+import { CheckinSeatActions } from "./CheckinSeatActions";
 import { CheckinWelcome } from "./CheckinWelcome";
 import { CheckinSidePanel, type SidePanelTab } from "./CheckinSidePanel";
 import { CHECKIN_MAP, CheckinView, type CheckinViewState } from "./CheckinView";
@@ -56,6 +55,7 @@ import { RoomChat } from "./RoomChat";
 import { useChatBubbles } from "./useChatBubbles";
 import { useChatPanel } from "./useChatPanel";
 import { useCheckinFlow } from "./useCheckinFlow";
+import { useCheckinSeatRequest } from "./useCheckinSeatRequest";
 import { useMyCharacter } from "./useMyCharacter";
 import { useMyPresence } from "./useMyPresence";
 import { usePresenceMove } from "./usePresenceMove";
@@ -68,6 +68,7 @@ function CheckinPageInner() {
   const apiFetch = useApiFetch();
   const roomsApi = useMemo(() => createRoomsApi(apiFetch), [apiFetch]);
   const seatsApi = useMemo(() => createSeatsApi(apiFetch), [apiFetch]);
+  const requestsApi = useMemo(() => createRequestsApi(apiFetch), [apiFetch]);
   const membersApi = useMemo(() => createMembersApi(apiFetch), [apiFetch]);
   const router = useRouter();
   const pathname = usePathname() ?? "/";
@@ -103,7 +104,7 @@ function CheckinPageInner() {
   });
   const shownCode = shown.kind === "room" ? shown.code : null;
 
-  const { resolution, list, detail, reloadRooms, reloadSeats, retryDetail } = useRoomSeats(
+  const { resolution, list, detail, reloadRooms, reloadSeats, retryDetail, refresh } = useRoomSeats(
     roomsApi,
     seatsApi,
     shownCode ?? "",
@@ -253,8 +254,15 @@ function CheckinPageInner() {
     else if (list.status === "error") void reloadSeats();
     else retryDetail();
   };
-  // A User has no room detail page (D108).
-  const detailHref = shownCode !== null && tier !== "user" ? roomDetailHref(shownCode) : null;
+  const panelSeat = view.kind === "ready" ? view.seat : null;
+  const seatRequest = useCheckinSeatRequest({
+    requestsApi,
+    seatId: panelSeat?.id ?? null,
+    refresh: async () => {
+      await Promise.all([refresh(), map.reload()]);
+    },
+    onGone: () => router.replace(checkinRoomHref(pathname, requested, null), { scroll: false }),
+  });
 
   const flow = useCheckinFlow({
     mySeats,
@@ -410,15 +418,19 @@ function CheckinPageInner() {
           }
           onRetry={onPanelRetry}
           occupantPhoto={occupant ? photoUrl(occupant) : null}
+          focusSignal={seatRequest.focusSignal}
           actions={
-            detailHref && openCode ? (
-              <Link
-                href={`${detailHref}?seat=${encodeURIComponent(openCode)}`}
-                className="inline-flex min-h-control items-center text-label font-semibold text-text-primary underline"
-              >
-                {checkinCopy.openInRoom}
-              </Link>
-            ) : undefined
+            <CheckinSeatActions
+              tier={tier}
+              seat={panelSeat}
+              roomDisabled={resolution.kind === "found" && resolution.room.disabled}
+              pending={seatRequest.pending}
+              notice={seatRequest.notice}
+              info={seatRequest.info}
+              busy={seatRequest.busy}
+              onRequest={(seat) => void seatRequest.request(seat)}
+              onCancel={(id) => void seatRequest.cancel(id)}
+            />
           }
         />
       )}
