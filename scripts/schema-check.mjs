@@ -190,6 +190,10 @@ try {
     "1 later run applies seat_sets",
     later.some((l) => l.includes("seat_sets")),
   );
+  check(
+    "1 later run applies seat_set_art",
+    later.some((l) => l.includes("seat_set_art")),
+  );
   const second = await run();
   check("1 second run is up to date", second.length === 1 && second[0] === "up to date");
 
@@ -1907,6 +1911,98 @@ try {
       );
       if (r.rows[0].tier !== null) throw new Error("tier not null");
     }, false)) === null,
+  );
+
+  // 22 seat set art (SIM-111)
+  const art22 = (
+    /** @type {string} */ org,
+    /** @type {string} */ set,
+    /** @type {string} */ role,
+    /** @type {string} */ dir,
+    /** @type {string | null} */ file,
+    /** @type {number} */ version,
+  ) =>
+    q(
+      `insert into seat_set_art (org_id, seat_set_id, role, dir, drive_file_id, image_version)
+       values ($1, $2, $3, $4, $5, $6)`,
+      [org, set, role, dir, file, version],
+    );
+  const FILE22 = "file22_abcdefghij";
+  check(
+    "22 seat_set_art columns exist",
+    (
+      await rows(
+        `select column_name from information_schema.columns where table_name = 'seat_set_art'`,
+      )
+    ).length === 8,
+  );
+  check(
+    "22 valid rows accepted (an image, a removed image)",
+    (await tx(async () => {
+      await art22(A.org, std19, "desk", "n", FILE22, 1)();
+      await art22(A.org, std19, "chair", "s", null, 2)();
+    }, false)) === null,
+  );
+  check(
+    "22 role 'seat' refused (23514 seat_set_art_role_check)",
+    refused(
+      await tx(art22(A.org, std19, "seat", "n", FILE22, 1)),
+      "23514",
+      "seat_set_art_role_check",
+    ),
+  );
+  check(
+    "22 dir 'x' refused (23514 seat_set_art_dir_check)",
+    refused(
+      await tx(art22(A.org, std19, "desk", "x", FILE22, 1)),
+      "23514",
+      "seat_set_art_dir_check",
+    ),
+  );
+  check(
+    "22 bad file id refused (23514 seat_set_art_image_check)",
+    refused(
+      await tx(art22(A.org, std19, "desk", "n", "bad id", 1)),
+      "23514",
+      "seat_set_art_image_check",
+    ),
+  );
+  check(
+    "22 image_version -1 refused (23514 seat_set_art_image_version_check)",
+    refused(
+      await tx(art22(A.org, std19, "desk", "n", FILE22, -1)),
+      "23514",
+      "seat_set_art_image_version_check",
+    ),
+  );
+  check(
+    "22 duplicate (org, set, role, dir) refused (23505 seat_set_art_pkey)",
+    refused(
+      await tx(async () => {
+        await art22(A.org, std19, "desk", "n", FILE22, 1)();
+        await art22(A.org, std19, "desk", "n", FILE22, 2)();
+      }),
+      "23505",
+      "seat_set_art_pkey",
+    ),
+  );
+  check(
+    "22 cross-org seat_set_id refused (23503 seat_set_art_set_fkey)",
+    refused(
+      await tx(art22(A.org, stdB19, "desk", "n", FILE22, 1)),
+      "23503",
+      "seat_set_art_set_fkey",
+    ),
+  );
+  check(
+    "22 a previous-image seat_sets update (no art) still succeeds",
+    (await tx(
+      q(`update seat_sets set hidden = false, updated_at = now() where org_id = $1 and id = $2`, [
+        A.org,
+        std19,
+      ]),
+      false,
+    )) === null,
   );
 
   // extras

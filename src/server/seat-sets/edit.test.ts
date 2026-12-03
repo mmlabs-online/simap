@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { emptySetArt } from "@/lib/seat-sets/art";
 import type { OrgScope } from "@/server/http/org-scope";
 import { createSeatSet, updateSeatSet } from "./edit";
 
@@ -42,6 +43,32 @@ function fake(current: Record<string, unknown> | null, rooms = 0) {
 }
 const texts = (f: ReturnType<typeof fake>) => f.sql.map((s) => s.text);
 const writes = (f: ReturnType<typeof fake>) => texts(f).filter((t) => /^(insert|update)/.test(t));
+
+describe("create and patch responses carry art", () => {
+  it("create gives an empty art; patch reads the set's art inside the tx", async () => {
+    const f = fake(null);
+    const c = await createSeatSet(f.pool, scope, SUB, {
+      name: "Standard",
+      mode: "desk_chair",
+      deskKey: "desk.single",
+      chairKey: "chair.office",
+      hidden: false,
+    });
+    expect(c).toMatchObject({ ok: true, value: { art: emptySetArt() } });
+
+    const g = fake(row());
+    const p = await updateSeatSet(g.pool, scope, SUB, ID, { name: "Other" });
+    expect(p).toMatchObject({ ok: true, value: { art: emptySetArt() } });
+    const art = g.sql.find((q) => /from seat_set_art/.test(q.text))!;
+    expect(art.text).toMatch(/where org_id = \$1 and seat_set_id = any\(\$2::uuid\[\]\)/);
+    expect(art.values).toEqual([ORG, [ID]]);
+    expect(texts(g).some((t) => /seat_set_art/.test(t) && /^(insert|update)/.test(t))).toBe(false);
+
+    const n = fake(row());
+    const noop = await updateSeatSet(n.pool, scope, SUB, ID, { name: "Standard" });
+    expect(noop).toMatchObject({ ok: true, value: { art: emptySetArt() } });
+  });
+});
 
 describe("updateSeatSet (mocked db)", () => {
   it('the locked read is "... where org_id = $1 and id = $2 for update"; not found -> 404 and nothing else', async () => {
