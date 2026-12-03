@@ -793,6 +793,61 @@ describe("devices (db): assign and holding", () => {
     ).toEqual({ ok: false, status: 409, code: "handoff_pending" });
   });
 
+  const notificationRows = async (orgId: string) =>
+    (
+      await pool.query(
+        "select member_id, kind, entity_type, entity_id, payload from notifications where org_id = $1",
+        [orgId],
+      )
+    ).rows;
+  const assignValue = (memberId: string) => ({ memberId, note: null, expiresOn: null });
+
+  it("assign by another actor writes exactly one device_import_assigned notification {count:1} for the member, entity = the device", async () => {
+    const w = await world();
+    const d = await inventoryDevice(w.orgId);
+    const r = await assignDevice(pool, w.scope, await subOf(w.z), "admin", d, assignValue(w.x));
+    expect(r.ok).toBe(true);
+    const rows = await notificationRows(w.orgId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      member_id: w.x,
+      kind: "device_import_assigned",
+      entity_type: "device",
+      entity_id: d,
+      payload: { count: 1 },
+    });
+  });
+
+  it("self-assign (actor sub = the receiving member's sub) writes the device.assign audit row and no notification", async () => {
+    const w = await world();
+    const d = await inventoryDevice(w.orgId);
+    const r = await assignDevice(pool, w.scope, await subOf(w.x), "manager", d, assignValue(w.x));
+    expect(r.ok).toBe(true);
+    expect(await auditRows(w.orgId, "device.assign")).toHaveLength(1);
+    expect(await notificationRows(w.orgId)).toHaveLength(0);
+  });
+
+  it("refused assigns write no notification: owned device, inactive member, user tier, pending handoff, unknown device", async () => {
+    const w = await world();
+    const other = await world();
+    const actor = await subOf(w.z);
+    const free = await inventoryDevice(w.orgId);
+    const owned = await addDevice(pool, w.orgId, w.y, null, "secondary");
+    const pendingDev = await inventoryDevice(w.orgId);
+    await addHandoff(pool, w.orgId, pendingDev, w.x, "pending");
+    const refused = [
+      await assignDevice(pool, w.scope, actor, "admin", owned, assignValue(w.x)),
+      await assignDevice(pool, w.scope, actor, "user", free, assignValue(w.x)),
+      await assignDevice(pool, w.scope, actor, "admin", pendingDev, assignValue(w.x)),
+      await assignDevice(pool, w.scope, actor, "admin", randomUUID(), assignValue(w.x)),
+      await assignDevice(pool, w.scope, actor, "admin", free, assignValue(other.x)),
+    ];
+    await pool.query("update members set status = 'deactivated' where id = $1", [w.y]);
+    refused.push(await assignDevice(pool, w.scope, actor, "admin", free, assignValue(w.y)));
+    expect(refused.every((r) => !r.ok)).toBe(true);
+    expect(await notificationRows(w.orgId)).toHaveLength(0);
+  });
+
   it("holding edit: note and expiry change with one device.holding_update row (from/to); unchanged writes none; unowned -> 409 not_assigned", async () => {
     const w = await world();
     const actor = await subOf(w.z);

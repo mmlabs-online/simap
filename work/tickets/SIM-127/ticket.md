@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | api |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-03 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/267 |
 
 ## Goal
 A member learns in the app when an Admin or Manager assigns them a device from the org inventory, as they already do
@@ -48,3 +48,10 @@ for devices from an import.
 
 ## Handoff
 - 2026-12-03 — claude — BACKLOG; created from D129.
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 4 (planner×1 sonnet 47k, implementer×1 33k, reviewer×1 37k, security-ai-generated-code-auditor×1 36k; fast lane, no consult)
+- Done: manual DEV-07 assign writes one `device_import_assigned` notification (count 1) in the same transaction; DB tests; review PASS attempt 1; security 0 🔴/0 🟡; PR opened.
+- In progress / next: Ming merges PR 267; then SIM-128 (bulk device actions).
+- Gotchas: kind name now covers manual assigns (rename would need a migration); two 🟢 test-hardening follow-ups.
+
