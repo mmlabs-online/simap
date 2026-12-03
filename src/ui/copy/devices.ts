@@ -334,6 +334,53 @@ export const devicesCopy = {
     returnConfirm: (inv: string, seatCode: string) =>
       `Return ${inv} from seat ${seatCode} to inventory?`,
   },
+  bulk: {
+    selected: (n: number) => `${n} selected`,
+    selectAll: (n: number, truncated: boolean) =>
+      truncated ? `Select all ${n} shown` : `Select all ${n} devices`,
+    selectOne: (name: string, inv: string) => `Select ${name} (${inv})`,
+    clear: "Clear selection",
+    assign: "Assign",
+    takeBack: "Take back",
+    delete: "Delete",
+    exportSelected: "Export selected",
+    assignTitle: (n: number) => `Assign ${n} ${n === 1 ? "device" : "devices"}`,
+    assignSubmit: (n: number) => `Assign ${n} ${n === 1 ? "device" : "devices"}`,
+    takeBackTitle: (n: number) => `Take back ${n} ${n === 1 ? "device" : "devices"}?`,
+    takeBackSubmit: (n: number) => `Take back ${n} ${n === 1 ? "device" : "devices"}`,
+    takeBackBody: (n: number) =>
+      `${n} selected ${n === 1 ? "device returns" : "devices return"} to the org inventory and leave their seats.`,
+    deleteTitle: (n: number) => `Delete ${n} ${n === 1 ? "device" : "devices"}?`,
+    deleteSubmit: (n: number) => `Delete ${n} ${n === 1 ? "device" : "devices"}`,
+    deleteBody: (n: number) =>
+      `${n} selected ${n === 1 ? "device is" : "devices are"} deleted. This can't be undone.`,
+    skipHint: "Devices that can't be changed are skipped and listed afterwards.",
+    done: (action: "assign" | "take_back" | "delete", done: number, requested: number) =>
+      `${done} of ${requested} ${requested === 1 ? "device" : "devices"} ${
+        action === "assign" ? "assigned" : action === "take_back" ? "taken back" : "deleted"
+      }`,
+    skippedHeading: (n: number) => `${n} skipped`,
+    columns: { device: "Device", inventoryNumber: "Inventory number", reason: "Reason" },
+    skippedCaption: "Skipped devices and why",
+    showAllSkipped: (n: number) => `Show all ${n} skipped`,
+    dismiss: "Dismiss",
+    retrySafe: "Some devices may have changed. The list is refreshed; trying again is safe.",
+    exported: (n: number) => `Exported ${n} ${n === 1 ? "device" : "devices"}.`,
+    exportSkipped: (n: number) =>
+      `${n} selected ${n === 1 ? "device no longer exists" : "devices no longer exist"}.`,
+    reasonFallback: "Could not be changed.",
+    reasons: {
+      not_found: "Not found; it may have been deleted.",
+      device_owned: "Has an owner.",
+      device_unowned: "Already in the org inventory.",
+      device_placed: "At a seat; move it to inventory first.",
+      handoff_pending: "Has a pending transfer or return.",
+      placement_changed: "Moved by someone else; try again.",
+      member_not_assignable: "The member can no longer receive devices.",
+      busy: "Busy or out of time; try again in a moment.",
+      not_allowed: "Not allowed for this device.",
+    } as Record<string, string>,
+  },
   caption: "Devices and where they are",
   noMac: "—",
   you: "You",

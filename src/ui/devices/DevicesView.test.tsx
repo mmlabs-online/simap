@@ -390,3 +390,36 @@ describe("DevicesView tokens", () => {
     }
   });
 });
+
+describe("DevicesView bulk selection", () => {
+  const selection = {
+    ids: new Set(["d1", "d2"]),
+    header: "some" as const,
+    selectAllLabel: "Select all 3 devices",
+    disabled: false,
+    onToggle: noop,
+    onToggleAll: noop,
+  };
+
+  it("no selection: no bulk bar and no select-all", () => {
+    const html = render();
+    expect(html).not.toContain('type="checkbox"');
+    expect(html).not.toContain("Select all");
+    expect(html).not.toContain("selected");
+  });
+
+  it("with selection and a bar: shows the select-all, the bar and the result slot", () => {
+    const html = render({
+      selection,
+      bulkBar: <p>BAR-MARK</p>,
+      bulkResult: <p>RESULT-MARK</p>,
+    });
+    expect(html).toContain("Select all 3 devices");
+    expect(html.indexOf("BAR-MARK")).toBeGreaterThan(html.indexOf("radiogroup"));
+    expect(html.indexOf("RESULT-MARK")).toBeLessThan(html.indexOf("radiogroup"));
+  });
+
+  it("bulk bar absent when bulkBar is null", () => {
+    expect(render({ selection, bulkBar: null })).not.toContain("BAR-MARK");
+  });
+});

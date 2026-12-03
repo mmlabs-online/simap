@@ -39,7 +39,7 @@ export function AssignDeviceFields({
   onDate,
 }: {
   mode: AssignMode;
-  device: DeviceDto;
+  device?: DeviceDto;
   picker: ReactNode;
   form: AssignForm;
   min: string;
@@ -56,7 +56,7 @@ export function AssignDeviceFields({
         <div className="flex flex-col gap-1">
           <span className={CAPTION}>{copy.holder}</span>
           <span className="text-label font-normal text-text-primary">
-            {device.owner?.displayName}
+            {device?.owner?.displayName}
           </span>
         </div>
       )}
