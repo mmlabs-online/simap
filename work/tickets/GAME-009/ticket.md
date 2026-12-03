@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T16:08:04Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/275 |
 
 Track: GAME (D136). Branch `ticket/GAME-009` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
@@ -51,3 +51,9 @@ Spec VIS-05 (D78 kept).
 
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 5 (frontend-developer×1, software-architect×1 ~99k, planner×1 ~174k, implementer×1 ~140k, reviewer×1 ~76k)
+- Done: states/anim manifest model + variant filter, global 125 ms ambient picker, overlay wiring, original steam art, monitor pulse; PASS on attempt 1; PR #275 into feature/change-game-ui.
+- In progress / next: Ming confirms A1–A6 and the post-merge checks; GAME-009.1 (plant sway, monitor-on art).
+- Gotchas: pack only with --keep-atlas; variant keys must stay out of placeable lists (isPlaceableKey); fixture atlas-before-game-009.json.
