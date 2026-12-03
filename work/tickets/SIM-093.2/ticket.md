@@ -11,8 +11,8 @@
 | Needs Ming | M-112 (done) |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T04:01:42Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/238 |
 
 ## Goal
 Every member sees a bell with an unread count in the app header and can open the list of their notifications.
@@ -51,5 +51,10 @@ Every member sees a bell with an unread count in the app header and can open the
 - 2026-12-03 Ming (M-112, idea round SIM-093–099): build it, P2.
 
 ## Handoff
+### 2026-12-03 — claude — DONE
+- Agent calls: 5 (frontend-developer×1 55k, ux-architect×1 53k, planner×1, implementer×1 95k, reviewer×1 82k; default models; planner usage lost to a container restart)
+- Done: slice 1 — bell, panel, links per kind, per-id mark read on open, "Mark all read", 60 s polling. Review PASS attempt 1 with a Playwright check at 1280/390 px. PR #238. Slice 2 is SIM-093.5 (SSE), waiting on M-134.
+- In progress / next: Ming merges PR #238 and answers M-134; then SIM-093.5.
+- Gotchas: focus drops to body after "Mark all read" (should-fix follow-up); header at 390 px for multi-org accounts is a shell decision.
 - 2026-12-03 — claude — BACKLOG; M-112 answered, ticket rewritten from the decision; runnable when dependencies are merged.
 - 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-112.
