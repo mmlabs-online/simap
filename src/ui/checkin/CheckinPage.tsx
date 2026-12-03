@@ -11,6 +11,7 @@ import { openTagSeats } from "@/lib/presence/open-tags";
 import { seatPresenceMap } from "@/lib/presence/seat-presence";
 import { whosHereRows } from "@/lib/presence/whos-here";
 import { roomDetailHref } from "@/lib/nav";
+import { PUSH_ROOM_PARAM, pushRoomTarget, roomIdFromQuery } from "@/lib/push/open-room";
 import {
   checkinGoTarget,
   checkinRoomHref,
@@ -69,6 +70,7 @@ function CheckinPageInner() {
   const pathname = usePathname() ?? "/";
   const searchParams = useSearchParams();
   const requested = roomCodeFromQuery(searchParams.getAll("room"));
+  const pushRoomId = roomIdFromQuery(searchParams.getAll(PUSH_ROOM_PARAM));
   const param = parseSeatParam(searchParams.getAll("seat"));
   const openCode = param.kind === "code" ? param.code : null;
 
@@ -142,6 +144,15 @@ function CheckinPageInner() {
     reloadLayout: () => void map.reload(),
   });
   const [tab, setTab] = useState<SidePanelTab>("chat");
+  // A push click opens `?roomId=<uuid>`: resolve it against this org's offered rooms, show its chat, then use `?room=`.
+  // An id outside the list (other org, disabled, deleted) is dropped and the default room shows.
+  useEffect(() => {
+    if (pushRoomId === null) return;
+    const target = pushRoomTarget(pushRoomId, rooms.status === "ready" ? offered : null);
+    if (target.kind === "wait") return;
+    if (target.kind === "go") setTab("chat");
+    router.replace(checkinRoomHref(pathname, target.kind === "go" ? target.code : null, null));
+  }, [pushRoomId, rooms.status, offered, router, pathname]);
   const tier = useSession()?.tier ?? null;
   const chatPanel = useChatPanel(apiFetch, roomId, tab === "chat", tier, events.live);
   // Tab title (PRE-08): tell the shell which room is shown and its unread count (null until the chat is ready).

@@ -68,6 +68,8 @@ export function checkDocumentCsp(headers) {
     errors.push("frame-src lacks Turnstile");
   if (!(csp.get("connect-src") ?? []).includes(IDENTITY_ORIGIN))
     errors.push("connect-src lacks the Identity origin");
+  const ws = csp.get("worker-src") ?? [];
+  if (ws.length !== 1 || ws[0] !== "'self'") errors.push("worker-src is not 'self'");
   const fa = csp.get("frame-ancestors") ?? [];
   if (fa.length !== 1 || fa[0] !== "'none'") errors.push("frame-ancestors is not 'none'");
   return { errors, nonce };
@@ -110,7 +112,12 @@ export async function runChecks(baseUrl, fetchFn = fetch) {
   if (a !== null && a === b) errors.push("/sign-in: the nonce is the same on two requests");
 
   const asset = /\/_next\/static\/[^"]+\.(?:js|css)/.exec(home ?? "")?.[0];
-  const noCsp = [["/api/healthz"], ...(asset ? [[asset]] : [])];
+  const noCsp = [
+    ["/api/healthz"],
+    ["/sw.js"],
+    ["/manifest.webmanifest"],
+    ...(asset ? [[asset]] : []),
+  ];
   if (!asset) errors.push("no /_next/static asset referenced by /");
   for (const [path] of noCsp) {
     const res = await get(path);

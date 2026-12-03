@@ -13,6 +13,7 @@ import { ReportProvider, useReport } from "./report/ReportProvider";
 import { useSession, useShellActions } from "./session";
 import { FirstRoomResolver } from "./shell/FirstRoomResolver";
 import { ShownRoomProvider, useShownRoom } from "./shell/ShownRoomProvider";
+import { usePushOpenRoom } from "./push/usePushOpenRoom";
 import { useTabTitle } from "./shell/useTabTitle";
 
 function ShellWithBadge({ children }: { children: ReactNode }) {
@@ -25,6 +26,7 @@ function ShellWithBadge({ children }: { children: ReactNode }) {
   const { openReport } = useReport();
   const { roomId } = useShownRoom();
   useTabTitle();
+  usePushOpenRoom();
   return (
     <>
       {roomId === null && <FirstRoomResolver />}

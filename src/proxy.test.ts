@@ -17,11 +17,15 @@ describe("proxy", () => {
     expect(nonceOf(call())).not.toBe(nonceOf(call()));
   });
 
-  it("matcher excludes api, static, image and favicon but matches pages", () => {
+  it("matcher excludes api, static, image, favicon, worker, manifest and icons but matches pages", () => {
     const re = new RegExp(`^${config.matcher[0].source}$`);
     for (const p of ["/api/x", "/_next/static/x.js", "/_next/image", "/favicon.ico"]) {
       expect(re.test(p)).toBe(false);
     }
-    for (const p of ["/", "/sign-in", "/rooms/abc"]) expect(re.test(p)).toBe(true);
+    for (const p of ["/sw.js", "/manifest.webmanifest", "/icons/icon-192.png"]) {
+      expect(re.test(p)).toBe(false);
+    }
+    for (const p of ["/", "/sign-in", "/rooms/abc", "/checkin", "/portal"])
+      expect(re.test(p)).toBe(true);
   });
 });

@@ -20,6 +20,8 @@ export type ProfileTabViewProps = {
   photo: ReactNode;
   /** The pixel character card; null when the caller has no member id. */
   character: ReactNode | null;
+  /** The push notification card; null when the caller has no member id. */
+  push: ReactNode | null;
   footer: { status: FooterStatus; canSave: boolean; canCancel: boolean };
   onCancel: () => void;
 };
@@ -49,6 +51,7 @@ export function ProfileTabView(p: ProfileTabViewProps) {
             onNameChange={p.onNameChange}
           />
           <MembershipCard orgName={p.orgName} tier={p.tier} />
+          {p.push}
         </div>
         {p.character !== null && <div>{p.character}</div>}
       </div>

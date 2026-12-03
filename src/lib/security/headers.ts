@@ -37,6 +37,8 @@ export function buildCsp({
     "img-src 'self' data: blob:",
     `connect-src 'self' ${identityOrigin}`,
     `frame-src ${TURNSTILE_ORIGIN}`,
+    "worker-src 'self'",
+    "manifest-src 'self'",
     "frame-ancestors 'none'",
     "form-action 'self'",
     "base-uri 'none'",
