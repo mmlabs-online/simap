@@ -123,6 +123,7 @@ export const roomlayoutCopy = {
       placed: "Placed.",
       resized: "Room size changed.",
       floored: "Floor changed.",
+      switched: "Seat set changed.",
     },
     floor: {
       heading: "Floor",
@@ -182,6 +183,9 @@ export const roomlayoutCopy = {
       sizeBad: "Enter a whole number from 1 to 64.",
       itemsHeading: "Items",
       itemsEmpty: "This room has no items.",
+      seatSet: "Seat set",
+      seatSetCurrent: (label: string) => `${label} (current)`,
+      seatSetNote: "The seat keeps its code, occupant and devices.",
       deleteSeatNote:
         "Deleting a desk deletes its seat when you save. A seat with an occupant or devices is kept.",
     },

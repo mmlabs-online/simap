@@ -9,6 +9,7 @@ import {
   footprintOf,
   parseLayoutSave,
   registryFootprints,
+  seatPartsOf,
   validateLayoutSave,
   type FootprintLookup,
   type LayoutRulesInput,
@@ -668,5 +669,48 @@ describe("validateLayoutSave with shapes", () => {
     };
     expect(validateLayoutSave(body, undefined, shapes).ok).toBe(true);
     expect(validateLayoutSave(body)).toMatchObject({ ok: false, code: "layout_unknown_sprite" });
+  });
+});
+
+describe("seatSetId on a layout save (SIM-112)", () => {
+  const SET = "00000000-0000-4000-8000-0000000000c1";
+  const withSet = (v: unknown) => save({ seats: [{ ...seat(1, 2, 2), seatSetId: v }] });
+
+  it("a seat may carry seatSetId (canonical uuid); the output keeps it", () => {
+    const r = validateLayoutSave(withSet(SET));
+    expect(r.ok && r.value.seats[0]).toEqual({ ...seat(1, 2, 2), seatSetId: SET });
+  });
+
+  it("seatSetId null, a number, a non-canonical uuid, or a 7th key gives 400 field seats", () => {
+    for (const v of [null, 5, "set-1", SET.toUpperCase()]) {
+      expect(validateLayoutSave(withSet(v))).toEqual({
+        ok: false,
+        code: "invalid_request",
+        field: "seats",
+      });
+    }
+    const extra = save({ seats: [{ ...seat(1, 2, 2), seatSetId: SET, code: "x" }] });
+    expect(validateLayoutSave(extra)).toMatchObject({ ok: false, field: "seats" });
+  });
+
+  it("seats without seatSetId parse to objects without the key (body unchanged)", () => {
+    const r = validateLayoutSave(save());
+    expect(r.ok && Object.keys(r.value.seats[0]!).sort()).toEqual([
+      "id",
+      "rotation",
+      "sprite",
+      "x",
+      "y",
+    ]);
+  });
+
+  it("seatPartsOf: the chair-only spot is its own tile; a desk-only seat keeps the chair tile as its stand spot", () => {
+    const chair: SeatShape = { mode: "chair", deskKey: null, chairKey: "chair.office" };
+    const desk: SeatShape = { mode: "desk", deskKey: "desk.single", chairKey: null };
+    const c = seatPartsOf(seat(1, 3, 3, 90, "chair.office"), chair, registryFootprints);
+    expect(c?.spot).toMatchObject({ x: 3, y: 3, dir: "e", pose: "sit" });
+    const d = seatPartsOf(seat(1, 3, 3), desk, registryFootprints);
+    expect(d?.spot).toMatchObject({ x: 3, y: 4, pose: "stand" });
+    expect(seatPartsOf(seat(1, 3, 3, 0, "nope"), desk, registryFootprints)).toBeNull();
   });
 });

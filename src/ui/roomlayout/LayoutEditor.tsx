@@ -309,6 +309,8 @@ export function LayoutEditor({
             onSelect={(key, additive) => dispatch({ type: "select", key, additive })}
             onMove={(dx, dy) => dispatch({ type: "move", dx, dy })}
             onRotate={() => dispatch({ type: "rotate" })}
+            seatSets={state.seatSets}
+            onSwitchSet={(setId) => dispatch({ type: "switchSet", setId })}
             onDelete={() => dispatch({ type: "delete" })}
           />
           <FloorPicker

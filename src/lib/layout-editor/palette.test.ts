@@ -8,8 +8,10 @@ import {
   paletteEntries,
   paletteEntryKey,
   seatSetPalette,
+  switchOptions,
   toolPaletteKey,
 } from "./palette";
+import { toShapeRef } from "./seat-sets";
 
 describe("paletteEntries", () => {
   const entries = paletteEntries();
@@ -156,5 +158,43 @@ describe("seatSetPalette", () => {
     expect(toolPaletteKey({ kind: "fixture", sprite: "plant.large" })).toBe("plant.large");
     expect(toolPaletteKey({ kind: "tray", seatId: "t" })).toBeNull();
     expect(toolPaletteKey(null)).toBeNull();
+  });
+});
+
+describe("switchOptions (SIM-112)", () => {
+  const mk = (
+    id: string,
+    mode: "desk_chair" | "desk" | "chair",
+    over: Partial<SeatSetDto> = {},
+  ): SeatSetDto => ({
+    id,
+    name: id,
+    mode,
+    deskKey: mode === "chair" ? null : "desk.single",
+    chairKey: mode === "desk" ? null : "chair.office",
+    hidden: false,
+    isDefault: false,
+    ...over,
+  });
+  const sets = [
+    mk("b-desk", "desk", { name: "Bàn đứng" }),
+    mk("a-chair", "chair", { name: "Ghế" }),
+    mk("std", "desk_chair", { name: "Standard", isDefault: true }),
+    mk("hid", "desk", { name: "Hidden", hidden: true }),
+    mk("bad", "chair", { name: "Bad", deskKey: "desk.single" }),
+  ];
+
+  it("visible sets except the seat's own, palette order; hidden and invalid sets left out; a seat of a hidden set still gets the visible targets", () => {
+    // no set = the default set: it is the seat's own
+    expect(switchOptions(sets, {}).map((o) => o.id)).toEqual(["b-desk", "a-chair"]);
+    const own = toShapeRef(sets[0]!)!;
+    expect(switchOptions(sets, { set: own }).map((o) => o.id)).toEqual(["std", "a-chair"]);
+    const hiddenOwn = toShapeRef(sets[3]!)!;
+    expect(switchOptions(sets, { set: hiddenOwn }).map((o) => o.id)).toEqual([
+      "std",
+      "b-desk",
+      "a-chair",
+    ]);
+    expect(switchOptions([], {})).toEqual([]);
   });
 });

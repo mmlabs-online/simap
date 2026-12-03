@@ -18,6 +18,7 @@ import {
   resizeRoom,
   rotateItems,
   setFloor,
+  switchSeatSet,
   withoutDeskFixtures,
 } from "./draft";
 import { canUndo, commit, replacePresent, startHistory, undo, type History } from "./history";
@@ -25,7 +26,7 @@ import { nextTool, reconcileTool, sameTool, tryPlace, type Tool } from "./place-
 import { buildSavePayload, isDirty, planSave, withPlaceholderSeatIds } from "./save-plan";
 import { saveErrorKind } from "./save-errors";
 import type { SaveDetail, SaveProgress } from "./save-run";
-import { draftShapes, hiddenNewSeatSets } from "./seat-sets";
+import { draftShapes, hiddenNewSeatSets, seatSetOf, toShapeRef } from "./seat-sets";
 import type { Draft, OpResult } from "./types";
 
 export type EditorNotice =
@@ -35,7 +36,16 @@ export type EditorNotice =
     }
   | {
       kind: "done";
-      what: "moved" | "rotated" | "deleted" | "undone" | "saved" | "placed" | "resized" | "floored";
+      what:
+        | "moved"
+        | "rotated"
+        | "deleted"
+        | "undone"
+        | "saved"
+        | "placed"
+        | "resized"
+        | "floored"
+        | "switched";
     }
   | { kind: "cleaned"; count: number };
 
@@ -69,6 +79,7 @@ export type EditorAction =
   | { type: "nudge"; dx: number; dy: number }
   | { type: "move"; dx: number; dy: number }
   | { type: "rotate" }
+  | { type: "switchSet"; setId: string }
   | { type: "delete" }
   | { type: "arm"; tool: Tool }
   | { type: "disarm" }
@@ -146,7 +157,7 @@ export function savePayload(
     return { ok: false, reason: "invalid", code: "layout_item_hidden" };
   }
   const withIds = withPlaceholderSeatIds(draft);
-  const built = buildSavePayload(withIds, state.baseVersion);
+  const built = buildSavePayload(withIds, state.baseVersion, state.baseline);
   if (!built.ok) return { ok: false, reason: "invalid", code: built.reason };
   const checked = validateLayoutSave(built.value, state.footprints, draftShapes(withIds));
   if (!checked.ok) return { ok: false, reason: "invalid", code: checked.code };
@@ -177,7 +188,7 @@ export function editorFlags(state: EditorState): {
 function applyEdit(
   state: EditorState,
   result: OpResult,
-  what: "moved" | "rotated" | "deleted" | "placed" | "resized" | "floored",
+  what: "moved" | "rotated" | "deleted" | "placed" | "resized" | "floored" | "switched",
   selection: string[] = state.selection,
 ): EditorState {
   if (!result.ok) return { ...state, notice: { kind: "refused", code: result.code } };
@@ -241,6 +252,19 @@ function reduce(state: EditorState, action: EditorAction): EditorState {
     case "rotate":
       if (frozen || state.selection.length === 0) return state;
       return applyEdit(state, rotateItems(present, state.selection, state.footprints), "rotated");
+    case "switchSet": {
+      if (frozen || state.selection.length !== 1) return state;
+      const item = present.items.find((i) => i.key === state.selection[0]);
+      if (!item || item.kind !== "seat" || seatSetOf(item).setId === action.setId) return state;
+      const dto = state.seatSets.find((x) => x.id === action.setId && !x.hidden);
+      const ref = dto ? toShapeRef(dto) : null;
+      // A seat without a set is already in the default set.
+      if (!ref || (dto?.isDefault && seatSetOf(item).setId === null)) return state;
+      // The baseline's own object for the same set keeps a switch back clean (isDirty compares by value).
+      const own = state.baseline.items.find((i) => i.key === item.key)?.set;
+      const set = own?.setId === ref.setId ? own : ref;
+      return applyEdit(state, switchSeatSet(present, item.key, set, state.footprints), "switched");
+    }
     case "delete": {
       if (frozen || state.selection.length === 0) return state;
       return applyEdit(state, deleteItems(present, state.selection), "deleted", []);

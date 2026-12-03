@@ -1,11 +1,12 @@
 import { STANDARD_SEAT_SHAPE, anchorKey, type SeatShapeRef } from "@/lib/seat-sets/shape";
 import type { FloorZone, RoomLayout, Rotation } from "@/lib/sprites/layout";
-import { nextRotation } from "@/lib/sprites/rotations";
+import { nextRotation, rotationAllowed } from "@/lib/sprites/rotations";
 import {
   LAYOUT_LIMITS,
   checkLayoutRules,
   fixturesOnDesks,
   registryFootprints,
+  seatPartsOf,
   spriteInfo,
   type FootprintLookup,
   type LayoutRulesInput,
@@ -223,6 +224,47 @@ export function rotateItems(
     },
     lookup,
   );
+}
+
+const ROTATIONS: readonly Rotation[] = [0, 90, 180, 270];
+
+/**
+ * Switches one seat to another set and keeps the person's spot and facing (SIM-112): a chair-only seat sits on the
+ * old chair tile, a desk is placed so its chair tile is the old one. A rotation the new anchor does not allow
+ * falls back to 0. Refused like any edit when the new footprint does not fit; the same set is a no-op.
+ */
+export function switchSeatSet(
+  draft: Draft,
+  key: string,
+  set: SeatShapeRef,
+  lookup: FootprintLookup = registryFootprints,
+): OpResult {
+  const item = draft.items.find((i) => i.key === key);
+  if (!item || item.kind !== "seat") return { ok: false, code: "layout_unknown_sprite" };
+  if (seatSetOf(item).setId === set.setId) return { ok: true, draft };
+  const old = seatPartsOf(item, seatSetOf(item), lookup);
+  if (!old) return { ok: false, code: "layout_unknown_sprite" };
+
+  const sprite = anchorKey(set);
+  const at = (rotation: Rotation) => seatPartsOf({ sprite, x: 0, y: 0, rotation }, set, lookup);
+  const allowed = (r: Rotation) =>
+    spriteInfo(sprite)?.directional ? rotationAllowed(sprite, r) : r === 0;
+  const rotation =
+    [item.rotation, ...ROTATIONS].find((r) => allowed(r) && at(r)?.spot.dir === old.spot.dir) ?? 0;
+  const origin = at(rotation);
+  if (!origin) return { ok: false, code: "layout_unknown_sprite" };
+
+  const { set: _was, ...rest } = item;
+  const next: EditorItem = {
+    ...rest,
+    sprite,
+    x: old.spot.x - origin.spot.x,
+    y: old.spot.y - origin.spot.y,
+    rotation,
+    // Standard stays without `set`, as a seat loaded without shapes.
+    ...(set.setId === null ? {} : { set }),
+  };
+  return checked({ ...draft, items: draft.items.map((i) => (i === item ? next : i)) }, lookup);
 }
 
 /** Fixtures and new desks disappear; existing seats are recorded in `removed` for the save. */

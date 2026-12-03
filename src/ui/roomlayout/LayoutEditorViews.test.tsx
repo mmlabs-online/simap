@@ -143,6 +143,8 @@ describe("editor views", () => {
         onSelect={noop}
         onMove={noop}
         onRotate={noop}
+        seatSets={[]}
+        onSwitchSet={noop}
         onDelete={noop}
       />,
     );
@@ -176,6 +178,8 @@ describe("editor views", () => {
         onSelect={noop}
         onMove={noop}
         onRotate={noop}
+        seatSets={[]}
+        onSwitchSet={noop}
         onDelete={noop}
         {...over}
       />,
@@ -344,6 +348,7 @@ describe("editor views", () => {
       renderToStaticMarkup(<EditorStatusLine notice={notice} />);
     expect(line({ kind: "done", what: "placed" })).toContain(copy.done.placed);
     expect(line({ kind: "done", what: "resized" })).toContain(copy.done.resized);
+    expect(line({ kind: "done", what: "switched" })).toContain("Seat set changed.");
     expect(line({ kind: "refused", code: "fixture_limit" })).toContain(copy.refused.fixture_limit);
     expect(line({ kind: "refused", code: "resize_cut" })).toContain(copy.refused.resize_cut);
   });
@@ -446,6 +451,8 @@ describe("editor views", () => {
         onSelect={noop}
         onMove={noop}
         onRotate={noop}
+        seatSets={[]}
+        onSwitchSet={noop}
         onDelete={noop}
       />,
     );

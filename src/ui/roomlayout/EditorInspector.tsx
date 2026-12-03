@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { switchOptions } from "@/lib/layout-editor/palette";
 import { parseRoomSize, type Tool } from "@/lib/layout-editor/place-tool";
+import { seatSetOf } from "@/lib/layout-editor/seat-sets";
+import type { SeatSetDto } from "@/lib/seat-sets/types";
 import type { Draft, EditorItem } from "@/lib/layout-editor/types";
 import { Button } from "../Button";
 import { roomlayoutCopy } from "../copy/roomlayout";
@@ -23,6 +26,9 @@ type Props = {
   onSelect: (key: string, additive: boolean) => void;
   onMove: (dx: number, dy: number) => void;
   onRotate: () => void;
+  /** The org's seat sets (hidden ones included), for the seat set select. */
+  seatSets: readonly SeatSetDto[];
+  onSwitchSet: (setId: string) => void;
   onDelete: () => void;
 };
 
@@ -42,6 +48,8 @@ export function EditorInspector({
   onSelect,
   onMove,
   onRotate,
+  seatSets,
+  onSwitchSet,
   onDelete,
 }: Props) {
   const label = (i: EditorItem) => copy.itemAt(copy.itemName(i, names?.get(i.sprite)), i.x, i.y);
@@ -49,6 +57,16 @@ export function EditorInspector({
   const none = selected.length === 0;
   const hasSavedSeat = selected.some((i) => i.seatId !== null);
   const off = disabled || none;
+  const seat = selected.length === 1 && selected[0].kind === "seat" ? selected[0] : null;
+  const targets = seat ? switchOptions(seatSets, seat) : [];
+  const ownId = seat ? seatSetOf(seat).setId : null;
+  const own = seatSets.find((s) => (ownId === null ? s.isDefault : s.id === ownId));
+  const ownLabel = c.seatSetCurrent(
+    copy.palette.seatEntryLabel(
+      own?.name ?? "",
+      copy.palette.seatModes[seat ? seatSetOf(seat).mode : "desk_chair"],
+    ),
+  );
   const items = [...draft.items].sort(byReadingOrder);
   const moves: [string, number, number][] = [
     [c.up, 0, -1],
@@ -70,6 +88,31 @@ export function EditorInspector({
             <br />
             {c.position(selected[0].x, selected[0].y, selected[0].rotation)}
           </p>
+        )}
+        {seat && targets.length > 0 && (
+          <div className="flex flex-col gap-1">
+            <label htmlFor="editor-seat-set" className="font-semibold">
+              {c.seatSet}
+            </label>
+            <select
+              id="editor-seat-set"
+              className="min-h-control rounded-lg border border-border-strong bg-surface px-2 text-label font-normal text-text-primary"
+              value=""
+              disabled={disabled}
+              aria-describedby="editor-seat-set-note"
+              onChange={(e) => e.target.value && onSwitchSet(e.target.value)}
+            >
+              <option value="">{ownLabel}</option>
+              {targets.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {copy.palette.seatEntryLabel(t.name, copy.palette.seatModes[t.mode])}
+                </option>
+              ))}
+            </select>
+            <p id="editor-seat-set-note" className="text-text-secondary">
+              {c.seatSetNote}
+            </p>
+          </div>
         )}
         {selected.length > 1 && <p className="font-semibold">{c.count(selected.length)}</p>}
         <div className="flex flex-wrap gap-2">

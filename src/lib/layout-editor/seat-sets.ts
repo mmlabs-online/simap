@@ -30,8 +30,8 @@ export function draftShapes(draft: Draft): Record<string, SeatShape> {
 }
 
 /**
- * Names of hidden sets used by seats that would be placed anew: a new seat, or one taken from the stored
- * tray. A placed seat of a hidden set keeps working. Sorted, unique.
+ * Names of hidden sets used by seats that would be placed anew: a new seat, one taken from the stored
+ * tray, or a placed seat switched to the set. A placed seat that stays in a hidden set keeps working. Sorted, unique.
  */
 export function hiddenNewSeatSets(
   draft: Draft,
@@ -40,10 +40,17 @@ export function hiddenNewSeatSets(
 ): string[] {
   const hidden = new Map(sets.filter((s) => s.hidden).map((s) => [s.id, s.name]));
   const stored = new Set(baseline.tray.map((t) => t.id));
+  const was = new Map(
+    baseline.items.flatMap((b) =>
+      b.kind === "seat" && b.seatId ? [[b.seatId, b.set?.setId]] : [],
+    ),
+  );
   const names = new Set<string>();
   for (const i of draft.items) {
     if (i.kind !== "seat" || !i.set?.setId) continue;
-    if (i.seatId !== null && !stored.has(i.seatId)) continue;
+    // A placed seat is new here only when it was switched to this set (SIM-112).
+    const switched = i.seatId !== null && was.has(i.seatId) && was.get(i.seatId) !== i.set.setId;
+    if (i.seatId !== null && !stored.has(i.seatId) && !switched) continue;
     const name = hidden.get(i.set.setId);
     if (name !== undefined) names.add(name);
   }

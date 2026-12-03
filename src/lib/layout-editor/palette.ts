@@ -4,7 +4,7 @@ import { anchorKey, type SeatShapeRef } from "@/lib/seat-sets/shape";
 import type { SeatSetDto } from "@/lib/seat-sets/types";
 import { REGISTRY } from "@/lib/sprites/registry";
 import { FIXTURE_GROUPS, spriteInfo } from "@/lib/validate/layout";
-import { toShapeRef } from "./seat-sets";
+import { seatSetOf, toShapeRef } from "./seat-sets";
 import type { Tool } from "./place-tool";
 
 export type PaletteEntry = {
@@ -104,6 +104,23 @@ export function seatSetPalette(
       };
     }),
   };
+}
+
+/** The visible sets a placed seat can switch to: palette order, the seat's own set left out (SIM-112). */
+export function switchOptions(
+  sets: readonly SeatSetDto[],
+  item: { set?: SeatShapeRef },
+): { id: string; name: string; mode: SeatSetDto["mode"]; ref: SeatShapeRef }[] {
+  // A seat without a set is in the org's default set.
+  const own = seatSetOf(item).setId ?? sets.find((s) => s.isDefault)?.id ?? null;
+  const byId = new Map(sets.map((s) => [s.id, s]));
+  return (seatSetPalette(sets, "")?.entries ?? []).flatMap((e) => {
+    const ref = e.set;
+    const dto = ref?.setId ? byId.get(ref.setId) : undefined;
+    return ref && dto && ref.setId !== own
+      ? [{ id: dto.id, name: dto.name, mode: dto.mode, ref }]
+      : [];
+  });
 }
 
 /** The key that tells palette entries apart: `seat:<id>` for a set, the sprite for a fixture. */
