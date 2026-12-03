@@ -9,13 +9,20 @@ import {
   savePayload,
 } from "@/lib/layout-editor/editor-state";
 import { floorOptions } from "@/lib/layout-editor/floor-options";
-import { catalogPalette } from "@/lib/layout-editor/palette";
+import {
+  catalogPalette,
+  seatSetPalette,
+  toolPaletteKey,
+  type PaletteEntry,
+} from "@/lib/layout-editor/palette";
+import { draftShapes, hiddenNewSeatSets, seatSetOf } from "@/lib/layout-editor/seat-sets";
 import { runSave } from "@/lib/layout-editor/save-run";
 import { isTextField, keyAction } from "@/lib/layout-editor/shortcuts";
 import { currentFloor, draftToRoomLayout } from "@/lib/layout-editor/draft";
 import { draftWarnings } from "@/lib/layout-editor/reachability";
 import { roomDetailHref } from "@/lib/nav";
 import { placedArtEntries, type ItemArtEntry } from "@/lib/sprites/item-art";
+import type { SeatSetDto } from "@/lib/seat-sets/types";
 import type { Zoom } from "@/lib/sprites/layout";
 import type { MapView } from "@/lib/sprites/map-view";
 import { roomlayoutCopy } from "../copy/roomlayout";
@@ -41,6 +48,8 @@ type Props = {
   catalogImages?: CatalogImages;
   /** The org's map item catalog for the palette and the sizes. */
   palette: Pick<MapItemsState, "status" | "items" | "reload">;
+  /** The org's seat sets (hidden ones included) for the palette's seat group. */
+  seatSets: { status: "loading" | "ready" | "error"; items: SeatSetDto[]; reload: () => void };
   /** Refetches the layout; the page remounts this editor with the new view. */
   onReload: () => void;
   /** The custom images the draft shows, called when the set changes (the page loads them). */
@@ -55,17 +64,30 @@ export function LayoutEditor({
   seatsApi,
   catalogImages,
   palette,
+  seatSets,
   onReload,
   onArtEntries,
 }: Props) {
   const [state, dispatch] = useReducer(editorReducer, view, (v: MapView) =>
-    initEditor(v, palette.items),
+    initEditor(v, palette.items, seatSets.items),
   );
   const [zoom, setZoom] = useState<Zoom>(2);
   useEffect(() => {
     dispatch({ type: "catalog", items: palette.items });
   }, [palette.items]);
-  const groups = useMemo(() => catalogPalette(palette.items), [palette.items]);
+  useEffect(() => {
+    dispatch({ type: "seatSets", sets: seatSets.items });
+  }, [seatSets.items]);
+  const groups = useMemo(() => {
+    const seats = seatSetPalette(seatSets.items, roomlayoutCopy.editor.palette.seatGroup);
+    return [...(seats ? [seats] : []), ...catalogPalette(palette.items)];
+  }, [palette.items, seatSets.items]);
+  const paletteStatus =
+    palette.status === "error" || seatSets.status === "error"
+      ? "error"
+      : palette.status === "loading" || seatSets.status === "loading"
+        ? "loading"
+        : "ready";
   // Layout rows win over palette rows, so a placed hidden item keeps its name.
   const names = useMemo(
     () => new Map([...palette.items, ...view.items].map((i) => [i.builtinKey, i.name])),
@@ -84,7 +106,11 @@ export function LayoutEditor({
   const { atlas } = useAtlas();
   // The floor swatches need their custom images too, placed or not.
   const entries = useMemo(() => {
-    const placed = placedArtEntries(draftToRoomLayout(state.history.present), artItems);
+    const placed = placedArtEntries(
+      draftToRoomLayout(state.history.present),
+      artItems,
+      draftShapes(state.history.present),
+    );
     const have = new Set(placed.map((e) => e.id));
     const swatches = placedArtEntries(
       {
@@ -112,17 +138,31 @@ export function LayoutEditor({
   const { tool } = state;
   const frozen = state.readOnly || saving;
   const resizeRefused = state.notice?.kind === "refused" && state.notice.code === "resize_cut";
-  const trayCode =
-    tool?.kind === "tray" ? draft.tray.find((t) => t.id === tool.seatId)?.code : null;
+  const trayRef = tool?.kind === "tray" ? draft.tray.find((t) => t.id === tool.seatId) : undefined;
+  const seatTool = tool?.kind === "desk" ? tool : trayRef;
   const toolName =
     tool === null
       ? null
-      : roomlayoutCopy.editor.itemName(
-          tool.kind === "fixture"
-            ? { kind: "fixture", sprite: tool.sprite, code: null }
-            : { kind: "seat", sprite: "desk.single", code: trayCode ?? null },
-          tool.kind === "fixture" ? names.get(tool.sprite) : undefined,
-        );
+      : tool.kind === "desk" && tool.set
+        ? (seatSets.items.find((s) => s.id === tool.set?.setId)?.name ??
+          roomlayoutCopy.editor.itemName({
+            kind: "seat",
+            sprite: "",
+            code: null,
+            set: seatSetOf(tool),
+          }))
+        : roomlayoutCopy.editor.itemName(
+            tool.kind === "fixture"
+              ? { kind: "fixture", sprite: tool.sprite, code: null }
+              : {
+                  kind: "seat",
+                  sprite: "",
+                  code: trayRef?.code ?? null,
+                  set: seatSetOf(seatTool ?? {}),
+                },
+            tool.kind === "fixture" ? names.get(tool.sprite) : undefined,
+          );
+  const hiddenSets = hiddenNewSeatSets(draft, state.baseline, state.seatSets);
   const backHref = roomDetailHref(roomCode) ?? "/rooms";
 
   // Ctrl+S is a second trigger: the ref makes a duplicate PUT impossible before the next render.
@@ -145,13 +185,16 @@ export function LayoutEditor({
         seatsApi,
       );
       if (out.status === "saved") dispatch({ type: "saveDone", view: out.view });
-      else
+      else {
         dispatch({
           type: "saveFailed",
           code: out.code,
           detail: out.detail,
           progress: out.progress,
         });
+        // A stale palette: refresh the sets so the warning names the hidden one.
+        if (out.code === "layout_item_hidden") seatSets.reload();
+      }
     } finally {
       inFlight.current = false;
     }
@@ -209,7 +252,11 @@ export function LayoutEditor({
         />
       )}
       <EditorStatusLine notice={state.notice} />
-      <EditorWarnings noDoor={warnings.noDoor} unreachable={warnings.unreachable} />
+      <EditorWarnings
+        noDoor={warnings.noDoor}
+        unreachable={warnings.unreachable}
+        hiddenSets={hiddenSets}
+      />
       <div className="grid grid-cols-[minmax(0,1fr)_--spacing(72)] items-start gap-4">
         <EditorCanvas
           draft={draft}
@@ -233,18 +280,22 @@ export function LayoutEditor({
           />
           <Palette
             groups={groups}
-            status={palette.status}
-            onRetry={palette.reload}
-            armed={
-              tool?.kind === "fixture" ? tool.sprite : tool?.kind === "desk" ? "desk.single" : null
-            }
+            status={paletteStatus}
+            onRetry={() => {
+              palette.reload();
+              seatSets.reload();
+            }}
+            armed={toolPaletteKey(tool)}
             disabled={frozen}
-            onArm={(e) =>
+            onArm={(e: PaletteEntry) =>
               dispatch({
                 type: "arm",
-                tool: e.kind === "seat" ? { kind: "desk" } : { kind: "fixture", sprite: e.sprite },
+                tool: e.set ? { kind: "desk", set: e.set } : { kind: "fixture", sprite: e.sprite },
               })
             }
+            atlas={atlas}
+            catalogImages={catalogImages}
+            previewItems={artItems}
           />
           <EditorInspector
             draft={draft}

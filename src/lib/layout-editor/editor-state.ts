@@ -1,5 +1,6 @@
 import { catalogFootprints } from "@/lib/map-items/footprints";
 import type { MapItemDto } from "@/lib/map-items/types";
+import type { SeatSetDto } from "@/lib/seat-sets/types";
 import type { LayoutItem, LayoutSaveValue, SeatDevice } from "@/lib/sprites/layout";
 import type { MapView } from "@/lib/sprites/map-view";
 import {
@@ -24,6 +25,7 @@ import { nextTool, reconcileTool, sameTool, tryPlace, type Tool } from "./place-
 import { buildSavePayload, isDirty, planSave, withPlaceholderSeatIds } from "./save-plan";
 import { saveErrorKind } from "./save-errors";
 import type { SaveDetail, SaveProgress } from "./save-run";
+import { draftShapes, hiddenNewSeatSets } from "./seat-sets";
 import type { Draft, OpResult } from "./types";
 
 export type EditorNotice =
@@ -48,6 +50,8 @@ export type EditorState = {
   layoutItems: LayoutItem[];
   /** The palette's catalog rows (not part of the undo history). */
   palette: MapItemDto[];
+  /** The org's seat sets, hidden ones included (not part of the undo history). */
+  seatSets: SeatSetDto[];
   /** Footprints for every check: layout rows first, then the palette, then the registry. */
   footprints: FootprintLookup;
   selection: string[];
@@ -72,6 +76,7 @@ export type EditorAction =
   | { type: "resize"; w: number; h: number }
   | { type: "floor"; sprite: string }
   | { type: "catalog"; items: MapItemDto[] }
+  | { type: "seatSets"; sets: SeatSetDto[] }
   | { type: "undo" }
   | { type: "saveStart" }
   | { type: "saveDone"; view: MapView }
@@ -93,9 +98,13 @@ export function editorFootprints(
   return catalogFootprints([...palette, ...layoutItems], registryFootprints);
 }
 
-export function initEditor(view: MapView, palette: MapItemDto[] = []): EditorState {
+export function initEditor(
+  view: MapView,
+  palette: MapItemDto[] = [],
+  seatSets: SeatSetDto[] = [],
+): EditorState {
   const footprints = editorFootprints(view.items, palette);
-  const loaded = draftFromLayout(view.layout, view.unplaced);
+  const loaded = draftFromLayout(view.layout, view.unplaced, view.seatShapes ?? {});
   // Older layouts may hold a fixture on a desk: drop it from the draft (a read-only view keeps what is stored).
   const { draft, dropped } = view.truncated
     ? { draft: loaded, dropped: 0 }
@@ -108,6 +117,7 @@ export function initEditor(view: MapView, palette: MapItemDto[] = []): EditorSta
     seatDevices: view.seatDevices,
     layoutItems: view.items,
     palette,
+    seatSets,
     footprints,
     selection: [],
     nudge: null,
@@ -132,9 +142,13 @@ export function savePayload(
   const draft = state.history.present;
   const plan = planSave(draft);
   if (!plan.ok) return { ok: false, reason: "unplaced" };
-  const built = buildSavePayload(withPlaceholderSeatIds(draft), state.baseVersion);
+  if (hiddenNewSeatSets(draft, state.baseline, state.seatSets).length > 0) {
+    return { ok: false, reason: "invalid", code: "layout_item_hidden" };
+  }
+  const withIds = withPlaceholderSeatIds(draft);
+  const built = buildSavePayload(withIds, state.baseVersion);
   if (!built.ok) return { ok: false, reason: "invalid", code: built.reason };
-  const checked = validateLayoutSave(built.value, state.footprints);
+  const checked = validateLayoutSave(built.value, state.footprints, draftShapes(withIds));
   if (!checked.ok) return { ok: false, reason: "invalid", code: checked.code };
   return { ok: true, value: built.value };
 }
@@ -265,6 +279,14 @@ function reduce(state: EditorState, action: EditorAction): EditorState {
         palette: action.items,
         footprints: editorFootprints(state.layoutItems, action.items),
       };
+    case "seatSets": {
+      const visible = new Set(action.sets.filter((x) => !x.hidden).map((x) => x.id));
+      return {
+        ...state,
+        seatSets: action.sets,
+        tool: reconcileTool(state.tool, present, visible),
+      };
+    }
     case "undo": {
       if (frozen || !canUndo(state.history)) return state;
       const history = undo(state.history);
@@ -280,7 +302,10 @@ function reduce(state: EditorState, action: EditorAction): EditorState {
     case "saveStart":
       return state.save.status === "saving" ? state : { ...state, save: { status: "saving" } };
     case "saveDone":
-      return { ...initEditor(action.view, state.palette), notice: { kind: "done", what: "saved" } };
+      return {
+        ...initEditor(action.view, state.palette, state.seatSets),
+        notice: { kind: "done", what: "saved" },
+      };
     case "saveFailed": {
       const save = { status: "error" as const, code: action.code, detail: action.detail };
       const p = action.progress;

@@ -4,7 +4,9 @@ import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { roomDetailHref } from "@/lib/nav";
 import type { ItemArtEntry } from "@/lib/sprites/item-art";
 import type { MapView } from "@/lib/sprites/map-view";
+import { useList } from "../groups/useList";
 import { createMapItemsApi } from "../mapItems/map-items-api";
+import { createSeatSetsApi } from "../mapItems/seat-sets-api";
 import { useMapItems } from "../mapItems/useMapItems";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { roomlayoutCopy } from "../copy/roomlayout";
@@ -53,6 +55,8 @@ function AdminEditor({ roomCode, backHref }: { roomCode: string; backHref: strin
   const seatsApi = useMemo(() => createSeatsApi(apiFetch), [apiFetch]);
   const mapItemsApi = useMemo(() => createMapItemsApi(apiFetch), [apiFetch]);
   const palette = useMapItems(mapItemsApi);
+  const seatSetsApi = useMemo(() => createSeatSetsApi(apiFetch), [apiFetch]);
+  const seatSets = useList(seatSetsApi.list);
   const rooms = useRooms(roomsApi);
   const resolution = resolveRoom(rooms, roomCode);
   const roomId = resolution.kind === "found" ? resolution.room.id : null;
@@ -81,6 +85,7 @@ function AdminEditor({ roomCode, backHref }: { roomCode: string; backHref: strin
         roomCode={roomCode}
         seatsApi={seatsApi}
         palette={palette}
+        seatSets={seatSets}
         catalogImages={catalogImages}
         onReload={() => void map.reload()}
         onArtEntries={setEditorArt}

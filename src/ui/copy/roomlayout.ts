@@ -2,6 +2,7 @@ import { formatZoom } from "@/lib/sprites/zoom";
 import type { ShortcutId } from "@/lib/layout-editor/shortcuts";
 import type { SaveDetail } from "@/lib/layout-editor/save-run";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
+import type { SeatSetMode } from "@/lib/seat-sets/types";
 
 /** English strings of the room map (D36). Seat codes and names come from data and are not translated here. */
 export const roomlayoutCopy = {
@@ -141,6 +142,13 @@ export const roomlayoutCopy = {
       place: "Place",
       done: "Done placing",
       badTile: "Enter whole numbers for X and Y.",
+      seatGroup: "Seats",
+      seatModes: {
+        desk_chair: "desk and chair",
+        desk: "desk only",
+        chair: "chair only",
+      } satisfies Record<SeatSetMode, string>,
+      seatEntryLabel: (name: string, mode: string) => `${name}, ${mode}`,
     },
     leave: {
       title: "Leave without saving?",
@@ -178,6 +186,8 @@ export const roomlayoutCopy = {
       noDoor: "This room has seats but no usable door. Walkers fade in at the chair.",
       unreachable: (codes: readonly (string | null)[]) =>
         `No path from a door to: ${codes.map((c) => c ?? "a new desk").join(", ")}.`,
+      hiddenSets: (names: readonly string[]) =>
+        `Can't save: new seats use a hidden seat set (${names.join(", ")}). Remove them, or show the set again on the Map items page.`,
     },
     shortcuts: {
       summary: "Keyboard shortcuts",
@@ -200,13 +210,22 @@ export const roomlayoutCopy = {
       ],
     },
     itemName: (
-      item: { kind: "seat" | "fixture"; sprite: string; code: string | null },
+      item: {
+        kind: "seat" | "fixture";
+        sprite: string;
+        code: string | null;
+        set?: { mode: SeatSetMode };
+      },
       catalogName?: string,
     ) =>
       item.kind === "seat"
-        ? item.code === null
-          ? "New desk"
-          : `Desk ${item.code}`
+        ? item.set?.mode === "chair"
+          ? item.code === null
+            ? "New seat"
+            : `Seat ${item.code}`
+          : item.code === null
+            ? "New desk"
+            : `Desk ${item.code}`
         : (catalogName ?? item.sprite.replaceAll(".", " ")),
     itemAt: (name: string, x: number, y: number) => `${name} at ${x}, ${y}`,
   },

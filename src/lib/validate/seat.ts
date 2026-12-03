@@ -2,7 +2,7 @@ import { SEAT_LIMITS } from "@/lib/seats/types";
 import type { Validated } from "./room";
 import { isCanonicalUuid } from "./uuid";
 
-export type SeatAddValue = { count: number };
+export type SeatAddValue = { count: number; seatSetId: string | null };
 export type OccupantPutValue = { memberId: string | null; expectedOccupantId: string | null };
 export type CannotSeatValue = { cannotSeat: true; reason: string } | { cannotSeat: false };
 
@@ -17,13 +17,15 @@ const unknownKey = (body: Record<string, unknown>, keys: string[]) =>
 
 export function validateSeatAdd(body: unknown): Validated<SeatAddValue> {
   if (!isPlainObject(body)) return { ok: false, field: "body" };
-  const extra = unknownKey(body, ["count"]);
+  const extra = unknownKey(body, ["count", "seatSetId"]);
   if (extra !== undefined) return { ok: false, field: extra };
   const n = body.count;
   if (typeof n !== "number" || !Number.isInteger(n) || n < 1 || n > SEAT_LIMITS.addMax) {
     return { ok: false, field: "count" };
   }
-  return { ok: true, value: { count: n } };
+  const set = body.seatSetId ?? null;
+  if (set !== null && !isCanonicalUuid(set)) return { ok: false, field: "seatSetId" };
+  return { ok: true, value: { count: n, seatSetId: set } };
 }
 
 const uuidOrNull = (v: unknown): v is string | null => v === null || isCanonicalUuid(v);

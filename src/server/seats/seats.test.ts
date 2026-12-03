@@ -260,6 +260,44 @@ describe("addSeats", () => {
     const ins = t.calls.find(([q]) => q.startsWith("insert into seats"))!;
     expect(ins[1][2]).toEqual([4, 4]);
     expect(ins[1][3]).toEqual(["C302-04", "C302-04"]);
+    expect(ins[1][4]).toBeNull();
+    expect(s.some((q) => q.includes("seat_sets"))).toBe(false);
+  });
+
+  const setScript =
+    (row: Record<string, unknown> | null): Script =>
+    (sql, v) =>
+      sql.includes("from seat_sets") ? (row ? [row] : []) : base()(sql, v);
+
+  it("with a set: org-scoped key share read after the room lock, before the counter; insert carries the id", async () => {
+    const t = fakeDb(setScript({ hidden: false }));
+    expect((await addSeats(t.db, scope, ACTOR, ROOM, 2, X)).ok).toBe(true);
+    const s = t.sqls();
+    const read = s.findIndex((q) => q.includes("from seat_sets"));
+    expect(s[read]).toBe(
+      "select hidden from seat_sets where org_id = $1 and id = $2 for key share",
+    );
+    expect(t.calls[read]![1]).toEqual([scope.orgId, X]);
+    expect(read).toBeGreaterThan(lockIdx(s, "select id, code, disabled_at is not null"));
+    expect(read).toBeLessThan(lockIdx(s, "update rooms set seat_counter"));
+    expect(s.join("\n")).not.toMatch(/seat_sets[^\n]*for update/);
+    const ins = t.calls.find(([q]) => q.startsWith("insert into seats"))!;
+    expect(ins[1][4]).toBe(X);
+    const audit = t.calls.find(([q]) => q.startsWith("insert into audit_log"))!;
+    expect(JSON.stringify(audit[1])).toContain(X);
+  });
+
+  it("hidden or missing set: 422 layout_item_hidden, no counter update, insert or audit", async () => {
+    for (const row of [{ hidden: true }, null]) {
+      const t = fakeDb(setScript(row));
+      expect(await addSeats(t.db, scope, ACTOR, ROOM, 1, X)).toEqual({
+        ok: false,
+        status: 422,
+        code: "layout_item_hidden",
+      });
+      const s = t.sqls();
+      expect(s.some((q) => /^(update rooms set seat_counter|insert into)/.test(q))).toBe(false);
+    }
   });
 });
 
