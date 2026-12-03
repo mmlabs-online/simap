@@ -1,0 +1,37 @@
+{
+  "out": {
+    "export": "fx.steam.2"
+  },
+  "cells": [
+    {
+      "src": "assets/art/sources/2dpig-office/PixelOfficeAssets.png",
+      "rect": [0, 0, 8, 10],
+      "steps": [
+        {
+          "clear": [0, 0, 8, 10]
+        },
+        {
+          "paint": {
+            "at": [0, 0],
+            "rows": [
+              "........",
+              "...g....",
+              "...wg...",
+              "..gw....",
+              "...w....",
+              "....wg..",
+              "...gw...",
+              "...w....",
+              "....g...",
+              "........"
+            ],
+            "palette": {
+              "w": "#eef1f5",
+              "g": "#dfe3ea"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

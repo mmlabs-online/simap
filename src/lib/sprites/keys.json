@@ -1394,7 +1394,20 @@
     "layer": "furniture",
     "tiles": null,
     "blocks": false,
-    "shadow": false
+    "shadow": false,
+    "states": {
+      "on": "device.monitor.e.on"
+    }
+  },
+  "device.monitor.e.on": {
+    "group": "device",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true,
+    "variantOf": "device.monitor.e"
   },
   "device.monitor.n": {
     "group": "device",
@@ -1402,7 +1415,20 @@
     "layer": "furniture",
     "tiles": null,
     "blocks": false,
-    "shadow": false
+    "shadow": false,
+    "states": {
+      "on": "device.monitor.n.on"
+    }
+  },
+  "device.monitor.n.on": {
+    "group": "device",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true,
+    "variantOf": "device.monitor.n"
   },
   "device.monitor.s": {
     "group": "device",
@@ -1410,7 +1436,20 @@
     "layer": "furniture",
     "tiles": null,
     "blocks": false,
-    "shadow": false
+    "shadow": false,
+    "states": {
+      "on": "device.monitor.s.on"
+    }
+  },
+  "device.monitor.s.on": {
+    "group": "device",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true,
+    "variantOf": "device.monitor.s"
   },
   "device.monitor.w": {
     "group": "device",
@@ -1418,7 +1457,20 @@
     "layer": "furniture",
     "tiles": null,
     "blocks": false,
-    "shadow": false
+    "shadow": false,
+    "states": {
+      "on": "device.monitor.w.on"
+    }
+  },
+  "device.monitor.w.on": {
+    "group": "device",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true,
+    "variantOf": "device.monitor.w"
   },
   "device.other": {
     "group": "device",
@@ -1515,6 +1567,36 @@
     "tiles": [1, 1],
     "blocks": false,
     "shadow": false
+  },
+  "fx.steam.0": {
+    "group": "prop",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true,
+    "variantOf": "prop.mug"
+  },
+  "fx.steam.1": {
+    "group": "prop",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true,
+    "variantOf": "prop.mug"
+  },
+  "fx.steam.2": {
+    "group": "prop",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true,
+    "variantOf": "prop.mug"
   },
   "label.sign": {
     "group": "label",
@@ -1618,7 +1700,13 @@
     "layer": "furniture",
     "tiles": null,
     "blocks": false,
-    "shadow": false
+    "shadow": false,
+    "anim": {
+      "mode": "over",
+      "frames": ["fx.steam.0", "fx.steam.1", "fx.steam.2"],
+      "ms": 250,
+      "offset": [6, -8]
+    }
   },
   "prop.papers": {
     "group": "prop",

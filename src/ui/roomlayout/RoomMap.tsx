@@ -10,6 +10,7 @@ import {
   type SeatView,
   type Zoom,
 } from "@/lib/sprites/layout";
+import { ambientOn } from "@/lib/sprites/ambient";
 import { idleOn } from "@/lib/sprites/idle";
 import { buildDrawList } from "@/lib/sprites/placement";
 import { drawPresence } from "@/lib/sprites/walk";
@@ -145,6 +146,13 @@ export function RoomMap({
     failed: idleFailed,
   });
 
+  const [ambientFailed, setAmbientFailed] = useState(false);
+  const ambientEnabled = ambientOn({
+    presenceView: presenceView !== undefined,
+    reduced,
+    failed: ambientFailed,
+  });
+
   const fitting = onFit !== undefined;
 
   const list = useMemo(
@@ -155,11 +163,23 @@ export function RoomMap({
             image: catalogImages?.itemSize,
             presence: drawn,
             idle: idleEnabled,
+            ambient: ambientEnabled,
           })
         : null,
-    [atlas, layout, seatViews, seatDevices, items, drawn, idleEnabled, catalogImages?.version],
+    [
+      atlas,
+      layout,
+      seatViews,
+      seatDevices,
+      items,
+      drawn,
+      idleEnabled,
+      ambientEnabled,
+      catalogImages?.version,
+    ],
   );
   const idle = list?.idle ?? [];
+  const ambient = list?.ambient ?? [];
 
   const allowed = useMemo(() => (list ? allowedZooms(list.bounds, minZoom) : []), [list, minZoom]);
   const effective = clampZoom(zoom, allowed);
@@ -238,15 +258,17 @@ export function RoomMap({
             className="block"
             style={{ width, height, imageRendering: "pixelated" }}
           />
-          {(walks.length > 0 || idle.length > 0) && (
+          {(walks.length > 0 || idle.length > 0 || ambient.length > 0) && (
             <WalkLayer
               atlas={atlas}
               walks={walks}
               idle={idle}
+              ambient={ambient}
               bounds={list.bounds}
               zoom={effective}
               onDone={finish}
               onIdleFail={() => setIdleFailed(true)}
+              onAmbientFail={() => setAmbientFailed(true)}
             />
           )}
           <SeatOverlay

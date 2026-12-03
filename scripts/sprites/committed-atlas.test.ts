@@ -159,6 +159,40 @@ describe("committed atlas", () => {
     }
   });
 
+  // Fixture generated once from the base atlas (origin/feature/change-game-ui before GAME-009) with `frameDigest` of
+  // pack.mjs over every key (none excluded; work/tickets/GAME-009/impl-log.md, Commands). This ticket adds frames only.
+  it("every pre-GAME-009 frame is unchanged", () => {
+    const before = JSON.parse(
+      readFileSync("scripts/sprites/fixtures/atlas-before-game-009.json", "utf8"),
+    ) as Record<string, Frame & { tiles: number[]; blocks: boolean; source: string; sha: string }>;
+    expect(Object.keys(before)).toHaveLength(238);
+    for (const [key, b] of Object.entries(before)) {
+      const f = json.frames[key];
+      expect(f, key).toBeDefined();
+      expect([f.w, f.h, f.anchor, f.head, f.tiles, f.blocks], key).toEqual([
+        b.w,
+        b.h,
+        b.anchor,
+        b.head,
+        b.tiles,
+        b.blocks,
+      ]);
+      expect(json.meta.sources[key], key).toBe(b.source);
+      expect(frameDigest(atlas, f), key).toBe(b.sha);
+    }
+  });
+
+  it("prop.mug carries anim over fx.steam.0..2 (export); no device.monitor.*.on frame and no states in the committed manifest", () => {
+    expect(json.frames["prop.mug"].anim).toMatchObject({
+      mode: "over",
+      frames: ["fx.steam.0", "fx.steam.1", "fx.steam.2"],
+      ms: 250,
+    });
+    for (const i of [0, 1, 2]) expect(json.meta.sources[`fx.steam.${i}`]).toBe("export");
+    expect(Object.keys(json.frames).filter((k) => k.endsWith(".on"))).toEqual([]);
+    expect(Object.values(json.frames).some((f: any) => f.states)).toBe(false);
+  });
+
   it("blink keys are sized like the head of their direction", () => {
     for (const [i, k] of BLINK_KEYS.entries()) {
       const head = frames[`avatar.head.${DIRS[i]}`];

@@ -19,7 +19,7 @@ describe("paletteEntries", () => {
     // every fixture-group sprite of the registry is reachable
     const expected = new Set(
       Object.entries(REGISTRY)
-        .filter(([, v]) => FIXTURE_GROUPS.includes(v.group))
+        .filter(([, v]) => FIXTURE_GROUPS.includes(v.group) && v.variantOf === undefined)
         .map(([k, v]) => (v.dir !== null ? k.slice(0, -2) : k)),
     );
     expect(new Set(fixtures.map((e) => e.sprite))).toEqual(expected);

@@ -1,4 +1,4 @@
-import { REGISTRY } from "@/lib/sprites/registry";
+import { PLACEABLE_ENTRIES } from "@/lib/sprites/registry";
 import { FIXTURE_GROUPS, SEAT_SPRITES, footprintOf, spriteInfo } from "@/lib/validate/layout";
 import type { MapItemKind } from "./types";
 
@@ -22,7 +22,7 @@ export const mapItemName = (key: string): string => key.replace(/[._]/g, " ");
 
 function build(): readonly LibraryItem[] {
   const bases = new Set<string>();
-  for (const [key, entry] of Object.entries(REGISTRY)) {
+  for (const [key, entry] of PLACEABLE_ENTRIES) {
     bases.add(entry.dir !== null ? key.slice(0, -2) : key);
   }
   const make = (builtinKey: string, kind: MapItemKind): LibraryItem | null => {

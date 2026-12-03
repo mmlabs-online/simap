@@ -1,9 +1,12 @@
+import type { PulseOp } from "@/lib/sprites/ambient";
 import type { DrawList, DrawOp, Rect } from "@/lib/sprites/placement";
 import { INDEX_COLOURS, rampFor, remapRgba } from "@/lib/sprites/palette";
 import { canvasSize, fitsCanvas, screenRect } from "@/lib/sprites/zoom";
 import type { Atlas } from "./loadAtlas";
 
 const SHADOW_FILL = "rgba(32,42,58,.18)";
+/** The ambient monitor pulse (style guide section 3 glare `#d6e8ff`). */
+export const PULSE_FILL = "rgba(214,232,255,.35)";
 const SCREEN_FILL = "rgba(125,211,252,.7)";
 const PLACEHOLDER_FILL = "#c9ccd1";
 const PLACEHOLDER_LINE = "#8a8f98";
@@ -232,7 +235,11 @@ export function paintWalkers(
   atlas: Atlas,
   bounds: Rect,
   zoom: number,
-  walkers: readonly { ops: readonly FrameOp[]; alpha: number; mask?: readonly DrawOp[] }[],
+  walkers: readonly {
+    ops: readonly (FrameOp | PulseOp)[];
+    alpha: number;
+    mask?: readonly DrawOp[];
+  }[],
   createCanvas: () => HTMLCanvasElement = defaultCanvas,
 ): boolean {
   const { w, h } = canvasSize(bounds, zoom);
@@ -249,7 +256,13 @@ export function paintWalkers(
   ctx.imageSmoothingEnabled = false;
   for (const walker of walkers) {
     ctx.globalAlpha = walker.alpha;
-    for (const op of walker.ops) drawFrameOp(ctx, atlas, op, bounds, zoom, createCanvas);
+    for (const op of walker.ops) {
+      if (op.type === "pulse") {
+        const d = screenRect(op, bounds, zoom);
+        ctx.fillStyle = PULSE_FILL;
+        ctx.fillRect(d.left, d.top, d.width, d.height);
+      } else drawFrameOp(ctx, atlas, op, bounds, zoom, createCanvas);
+    }
     if (walker.mask?.length) eraseMask(ctx, atlas, walker.mask, bounds, zoom, createCanvas);
   }
   ctx.globalAlpha = 1;

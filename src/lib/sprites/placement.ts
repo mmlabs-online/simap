@@ -68,6 +68,20 @@ export type IdleSeat = {
   mask: DrawOp[];
 };
 
+/**
+ * An ambient animation drawn by the overlay canvas (GAME-009): `frames` = the "over" frames of a key's `anim` at `x`/`y`
+ * (the op's top-left plus the offset), `pulse` = a glow over a lit monitor's screen rect. `n` frames of `ms` each;
+ * `seed` = the phase.
+ */
+export type AmbientItem = {
+  id: string;
+  seed: number;
+  ms: number;
+  n: number;
+  x: number;
+  y: number;
+} & ({ kind: "frames"; keys: string[] } | { kind: "pulse"; w: number; h: number });
+
 export type DrawList = {
   ops: DrawOp[];
   bounds: Rect;
@@ -75,6 +89,8 @@ export type DrawList = {
   unknown: string[];
   /** Only when `art.idle` is on. */
   idle?: IdleSeat[];
+  /** Only when `art.ambient` is on. */
+  ambient?: AmbientItem[];
 };
 
 const EMPTY_VIEW: SeatView = { state: "empty", avatarSeed: null, name: null, look: null };
@@ -171,6 +187,8 @@ export function buildDrawList(
     idle?: boolean;
     /** Per seat id: desk and chair of the seat's set. A seat without an entry is Standard (desk and chair). */
     shapes?: Readonly<Record<string, SeatShape>>;
+    /** Presence view only: steam and screen pulses return in `ambient` (drawn by the overlay canvas). Off = nothing animated. */
+    ambient?: boolean;
   } = {},
 ): DrawList {
   const unknown: string[] = [];
@@ -219,6 +237,7 @@ export function buildDrawList(
     if (op) emit(op);
   };
   const idle: IdleSeat[] = [];
+  const ambient: AmbientItem[] = [];
   /** Item ids of each seat's desk group (its desk and devices), and the ops they emitted. */
   const deskGroup = new Map<string, string>();
   const groupOps = new Map<string, DrawOp[]>();
@@ -439,12 +458,27 @@ export function buildDrawList(
     const types = parts.desk
       ? (seatDevices[seat.id] ?? []).map((d) => resolveDeviceArt(d, imageReady))
       : [];
+    const lit = art.presence?.[seat.id] === "present" && seatViews[seat.id]?.avatarSeed != null;
     placeDevices(seat, footprint, dir, types).forEach((d, n) => {
       if (!manifest.frames[d.key]) {
         unknown.push(d.key);
         return;
       }
       deskGroup.set(`${seat.id}:dev:${n}`, seat.id);
+      // A manifest `states.on` frame replaces a lit monitor's base frame (and its screen rect).
+      const on =
+        lit && d.kind === "monitor" && d.art.type !== "image" && d.art.type !== "placeholder"
+          ? manifest.frames[d.key].states?.on
+          : undefined;
+      if (on !== undefined && manifest.frames[on]) {
+        addItem(`${seat.id}:dev:${n}`, on, d.x, d.y, {
+          sub: true,
+          offset: d.offset,
+          under: d.under,
+          hostRow: seat.y + footprint[1] - 1,
+        });
+        return;
+      }
       addItem(`${seat.id}:dev:${n}`, d.key, d.x, d.y, {
         sub: true,
         offset: d.offset,
@@ -554,7 +588,23 @@ export function buildDrawList(
         h: DEVICE_IMAGE,
       });
     } else {
-      emitFrame(item.layer, item.key, item.x, item.y, item.offset);
+      const op = frameOp(item.layer, item.key, item.x, item.y, item.offset);
+      if (!op) return;
+      emit(op);
+      // "over" frames (steam) ride on the overlay canvas; `replace` waits for GAME-009.1.
+      const anim = art.ambient ? manifest.frames[item.key].anim : undefined;
+      if (anim?.mode === "over" && anim.frames.every((k) => manifest.frames[k])) {
+        ambient.push({
+          kind: "frames",
+          id: item.id,
+          seed: fnv1a(item.id),
+          ms: anim.ms,
+          n: anim.frames.length,
+          keys: anim.frames,
+          x: op.x + (anim.offset?.[0] ?? 0),
+          y: op.y + (anim.offset?.[1] ?? 0),
+        });
+      }
     }
   };
 
@@ -598,9 +648,14 @@ export function buildDrawList(
         for (const op of c.ops) emit(op);
       }
       if (c.presence === "present") {
-        for (const m of s.monitors) {
-          emit({ type: "screen", layer: "overlay", ...screenRect(m, avatar) });
-        }
+        s.monitors.forEach((m, i) => {
+          const rect = screenRect(m, avatar);
+          emit({ type: "screen", layer: "overlay", ...rect });
+          if (art.ambient) {
+            const id = `${s.id}:screen:${i}`;
+            ambient.push({ kind: "pulse", id, seed: fnv1a(id), ms: 500, n: 2, ...rect });
+          }
+        });
       }
     }
     for (const o of overlayFor(view.state, s.footprint)) {
@@ -623,5 +678,6 @@ export function buildDrawList(
     seats: seatOrder(seatBoxes),
     unknown,
     ...(art.idle ? { idle } : {}),
+    ...(art.ambient ? { ambient } : {}),
   };
 }

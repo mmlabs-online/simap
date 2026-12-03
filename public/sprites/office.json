@@ -2813,6 +2813,51 @@
       ],
       "blocks": false
     },
+    "fx.steam.0": {
+      "x": 484,
+      "y": 335,
+      "w": 8,
+      "h": 10,
+      "anchor": [
+        12,
+        22
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "fx.steam.1": {
+      "x": 493,
+      "y": 335,
+      "w": 8,
+      "h": 10,
+      "anchor": [
+        12,
+        22
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "fx.steam.2": {
+      "x": 502,
+      "y": 335,
+      "w": 8,
+      "h": 10,
+      "anchor": [
+        12,
+        22
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
     "label.sign": {
       "x": 262,
       "y": 269,
@@ -2964,7 +3009,7 @@
       "blocks": true
     },
     "prop.keyboard": {
-      "x": 493,
+      "x": 520,
       "y": 335,
       "w": 18,
       "h": 8,
@@ -2979,7 +3024,7 @@
       "blocks": false
     },
     "prop.mouse": {
-      "x": 484,
+      "x": 511,
       "y": 335,
       "w": 8,
       "h": 10,
@@ -3006,7 +3051,20 @@
         1,
         1
       ],
-      "blocks": false
+      "blocks": false,
+      "anim": {
+        "mode": "over",
+        "frames": [
+          "fx.steam.0",
+          "fx.steam.1",
+          "fx.steam.2"
+        ],
+        "ms": 250,
+        "offset": [
+          6,
+          -8
+        ]
+      }
     },
     "prop.papers": {
       "x": 548,
@@ -3694,7 +3752,7 @@
   ],
   "meta": {
     "generator": "scripts/sprites-pack.mjs",
-    "version": "d9a04519e35a",
+    "version": "6115639cca4f",
     "sources": {
       "avatar.body.back": "placeholder",
       "avatar.body.front": "placeholder",
@@ -3876,6 +3934,9 @@
       "floor.carpet.alt": "map",
       "floor.lavender": "placeholder",
       "floor.wood": "map",
+      "fx.steam.0": "export",
+      "fx.steam.1": "export",
+      "fx.steam.2": "export",
       "label.sign": "placeholder",
       "lamp.desk.e": "map",
       "lamp.desk.n": "map",
