@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | PLANNING |
 | Priority | P2 |
 | Size | M |
 | Areas | api, security |
 | Gate | none |
 | Depends on | SIM-093 |
-| Needs Ming | M-112 (done), M-132 (done), M-135 |
+| Needs Ming | M-112 (done), M-132 (done), M-135 (done) |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-03T04:45:53Z |
 | PR | — |
 
 ## Goal
@@ -33,8 +33,8 @@ Members also hear about device transfers, returns and extensions, and Manager+ h
 
 ## Acceptance criteria
 - [ ] Each device event creates one notification for the affected member.
-- [ ] A new seat request, return or extension creates one notification per Manager and Admin of the org (D126),
-      never for the actor.
+- [ ] ~~A new seat request, return or extension creates one notification per Manager and Admin of the org (D126),
+      never for the actor.~~ Moved to SIM-093.6 (D127, Ming 2026-12-03).
 - [ ] All rows are org-scoped and respect the 30-day retention.
 
 ## Technical notes
@@ -46,7 +46,8 @@ Members also hear about device transfers, returns and extensions, and Manager+ h
 - DB: `pnpm test:db` for the same-transaction writes.
 
 ## Notes / answers from Ming
-Waiting for Ming: M-135 (Manager+ recipient source; split) — see plan.md "Blocking questions".
+- 2026-12-03 Ming (M-135): "A, tách SIM-093.6" — D127 (members.tier snapshot, recipients only). This ticket is slice 1:
+  member device notifications (AC1, AC3); the Manager+ fan-out (AC2) is SIM-093.6.
 - 2026-12-03 Ming (M-132, OQ-93): "cả admin và manager" (D126).
 - 2026-12-03 Ming (M-112, idea round SIM-093–099): events include devices (transfer/return/extension) and Manager+ pending work.
 
