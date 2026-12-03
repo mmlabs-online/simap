@@ -3,7 +3,7 @@ import { HAIR_RAMP, SHIRT_RAMP, SKIN_RAMP } from "@/lib/sprites/avatar";
 import { fromAvatarLook, type CharacterLook } from "@/lib/sprites/character";
 import { lookFromChoice } from "@/lib/sprites/pixel-look";
 import type { SpriteFrame, SpriteManifest } from "@/lib/sprites/types";
-import { headOps, headOpsOf, previewOps } from "./pixel-look-preview";
+import { headOps, headOpsOf, headScale, previewOps } from "./pixel-look-preview";
 
 const frame = (
   w: number,
@@ -93,5 +93,23 @@ describe("headOps", () => {
   it("returns null when a frame is missing", () => {
     const m = manifest({ "avatar.head.s": frame(16, 14, [0, 0]) });
     expect(headOps(m, look)).toBeNull();
+  });
+});
+
+describe("headScale", () => {
+  it("draws the real 16x18 head group at 2x in a 32 px avatar", () => {
+    const m = manifest({
+      "avatar.body.sit.s": frame(24, 30, [0, -8], [8, 4]),
+      "avatar.shirt.sit.s": frame(24, 10, [0, 0]),
+      "avatar.head.s": frame(16, 17, [0, 0]),
+      "avatar.hair.3.s": frame(16, 18, [0, 0]),
+    });
+    const out = headOps(m, look)!;
+    expect([out.width, out.height]).toEqual([16, 18]);
+    expect(headScale(out, 32)).toBe(2);
+  });
+
+  it("falls back to 1x when the width does not fit at 2x", () => {
+    expect(headScale({ width: 17 }, 32)).toBe(1);
   });
 });

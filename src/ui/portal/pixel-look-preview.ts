@@ -77,3 +77,11 @@ export function headOpsOf(manifest: SpriteManifest, look: CharacterLook): Boxed 
 export function headOps(manifest: SpriteManifest, look: PixelLook): Boxed | null {
   return headOpsOf(manifest, fromAvatarLook(lookFromChoice(look)));
 }
+
+/**
+ * Integer scale for a head box in a round avatar of `size` px: 2 when the width fits at 2x, else 1. Only the width
+ * counts; the round box crops extra height evenly top and bottom.
+ */
+export function headScale(box: { width: number }, size: number): 1 | 2 {
+  return box.width * 2 <= size ? 2 : 1;
+}

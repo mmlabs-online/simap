@@ -22,3 +22,23 @@ None.
 
 ### Scope self-check
 Only the three planned files changed; no atlas, sprite, management-screen or copy changes; no timers in PixelHead.
+
+## Attempt 2
+
+### Fix (review Issue 1: head drawn at 1x)
+- `src/ui/portal/pixel-look-preview.ts`: new pure `headScale(box, size)`, returns 2 when `box.width * 2 <= size`, else 1. Height is ignored on purpose.
+- `src/ui/checkin/PixelHead.tsx`: uses `headScale(preview, SIZE)`. Layout unchanged (`items-center`): the real head box is 16x18, so at 2x it is 32x36 and the round `overflow-hidden` box crops 2 px at the top and 2 px at the bottom. Chosen over `items-start` so hair top and chin are cropped evenly.
+- `src/ui/portal/pixel-look-preview.test.ts`: test with the real frame sizes (head 16x17, hair 16x18, body anchor [0,-8], head [8,4]) asserting box 16x18 and scale 2; a second test that width 17 gives scale 1.
+
+### Correction to the Attempt 1 browser note
+The Attempt 1 claim "2x, centred and uncropped" was wrong. The Attempt 1 code chose scale 1 for the real 16x18 head (it tested max(width, height) * 2), and 2x of 16x18 cannot be uncropped in 32 px (36 px tall). With this fix the real head is drawn at 2x with 2 px cropped top and bottom.
+
+### Browser render
+Not re-run in Chromium in this attempt. The change is a scale choice only (1 to 2) and is covered by the unit test with the real frame sizes. I did not observe the 2x render with the real atlas, so crop and tinted colours remain for Ming's preview check.
+
+### Checks
+- `pnpm typecheck`, `pnpm check:layers` (1335 files, no violations), `pnpm format:check`, `pnpm test`, `pnpm build`: all exit 0.
+- DB checks skipped (no DATABASE_URL, no DB change).
+
+### Out-of-plan files / Follow-ups
+None / unchanged.

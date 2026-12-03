@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { PixelLook } from "@/lib/sprites/pixel-look";
-import { headOps } from "../portal/pixel-look-preview";
+import { headOps, headScale } from "../portal/pixel-look-preview";
 import { tintedFrame } from "../roomlayout/paint";
 import type { Atlas } from "../roomlayout/loadAtlas";
 
@@ -17,8 +17,7 @@ export function PixelHead({ atlas, look }: { atlas: Atlas | null; look: PixelLoo
     const preview = headOps(atlas.manifest, look);
     const ctx = canvas.getContext("2d");
     if (!preview || !ctx) return;
-    // Scale 2 when the head box fits the circle, else 1.
-    const scale = Math.max(preview.width, preview.height) * 2 <= SIZE ? 2 : 1;
+    const scale = headScale(preview, SIZE);
     canvas.width = preview.width * scale;
     canvas.height = preview.height * scale;
     ctx.imageSmoothingEnabled = false;
