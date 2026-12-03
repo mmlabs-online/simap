@@ -1,6 +1,6 @@
 # Visual overhaul: a game-style world for simap
 
-**Status: proposal (brainstorm, 2026-12-03). Not scope yet.** `docs/spec-v1.md` stays the source of truth. Nothing
+**Status: proposal (brainstorm, 2026-12-03; questions 6–9 answered the same day). Not scope yet.** `docs/spec-v1.md` stays the source of truth. Nothing
 here is built or approved until Ming decides the open questions (section 10) and the parts are shaped into the spec
 with `/idea` and split into tickets. Where this file and the spec or `work/decisions.md` disagree, the spec and the
 decisions win.
@@ -163,8 +163,10 @@ Without head separation, hair would need every pose: about 100 drawings. Each ex
 
 ## 6. Wardrobe, hats and skins (later)
 
-Direction: members will later change outfits and wear hats, and may earn points to unlock skins. P1 must leave room
-for that now, while it is cheap.
+Direction: members will later change outfits and wear hats. P1 must leave room for that now, while it is cheap.
+
+**Points are a separate feature** (answered 2026-12-03). This feature delivers the look, the slots and the item
+catalog, and does not design points. Section 6.5 only lists what the points feature will need from this one.
 
 ### 6.1 Decide in P1
 
@@ -199,38 +201,50 @@ for that now, while it is cheap.
 More animations make outfits more expensive. So keep the animation set small, and draw the value of a wardrobe
 mostly from headwear, accessories and recolours.
 
-### 6.3 Data direction (not now)
+### 6.3 Admins upload the items (answered 2026-12-03)
+
+Admins own the wardrobe catalog: they upload items, like map item art today (D64, D66). Bundled built-in items
+(licence-checked, D45) can still ship as a starting set. Because an item is a set of frames, not one picture,
+the upload needs rules:
+
+- **Template sheet per slot:** a downloadable PNG with the grid, the head anchor guides and one cell per required
+  frame (for example headwear: one cell per direction, plus the hair mode; outfit: one cell per body pose).
+- **Validation on upload:** sheet size, cell grid, transparent background, and the three index colours when the
+  item is recolourable. A missing optional frame falls back to the base layer (6.1 rule 3); a missing required
+  frame is refused (422, not 401/403, R7).
+- **Preview before save:** the item on a sample character in every direction and animation.
+- **Licence:** the Admin confirms they have the right to use the art (D45 applies to the org's own uploads too).
+- **Storage:** the same image storage and limits as map item images (SIM-036.5, D68 precedent).
+
+### 6.4 Data direction (not now)
 
 - **Look storage:**
   - Extend `members.pixel_look` with the `headwear`, `face`, `outfit` and `hand` slots.
   - This needs an expand migration that widens `members_pixel_look_check` (R2). Existing looks stay valid.
-- **Item catalog:**
-  - Built-in items ship with the bundled art (D45).
-  - Org-uploaded items (like D64) only for headwear and static items. Admins cannot be expected to draw full
-    animated outfits.
-- **Ownership:** `member_items`, the items each member owns.
-- **Points:** an append-only `points_ledger` (amount, reason, source, actor), not a balance column, so every change
-  is auditable.
-- **Org scope (R6):** wallet and wardrobe are per org. The same person in two orgs has two of each.
+- **Item catalog:** built-in items with the bundled art; Admin-uploaded items as org catalog rows (`org_id`, R6).
+- **Ownership:** which items a member may wear. In this feature: every visible catalog item is free to wear.
+  Locking items behind points belongs to the points feature (6.5).
 
-### 6.4 Where points come from (the key tension)
+### 6.5 Handoff to the points feature (separate, later)
 
-Points for check-ins or attendance streaks would turn presence into an attendance incentive. A leaderboard would
-make it a public attendance report. That **conflicts with D78**, and the third-party check-in provider (D83) would
-then decide points.
+Answered 2026-12-03:
+- Points are a **separate feature**; this visual feature does not need them.
+- Points are counted **per account**.
+- Points are scored and ranked **per user** (a per-user score and ranking), later.
 
-| Source | Fit |
-|---|---|
-| **IT chores:** confirm a device inventory check, return a device on time, confirm a handoff quickly, complete the profile | **Strong.** Gamifies the dull part and makes asset data cleaner, which is simap's purpose. |
-| **Kudos** from Admin or Manager, or peer to peer with a weekly cap | Good; social and hard to abuse |
-| **Seasonal gifts** (Tết hat, year-end hat) given to the whole org | Cheap and fun; no points needed |
-| Check-ins or attendance streaks | **No**, unless Ming amends D78 |
-| Chat message counts | No; rewards spam |
-
-**Always:**
-- Points are never bought with or turned into money (billing belongs to the admin portal, spec §9).
-- No leaderboard by default.
-- Every source has a rate limit.
+Notes for whoever shapes that feature (not decided here):
+- **Per account vs R6.** Today every simap table is org data with `org_id`, scoped by the token's `org` claim
+  (R6). A per-account balance keyed by the Identity `sub` across orgs is a new kind of data:
+  - which org's Admin may grant or see points;
+  - whether a ranking shows people from other orgs (it would reveal who belongs to which org).
+  This needs Ming's decision and probably a rule next to R6.
+- **Items stay org data.** Admin-uploaded items belong to one org. If points are per account, decide whether an
+  item bought in org A can be worn in org B (proposed: no, items stay in their org).
+- **D78.** Points or rankings fed by check-ins or attendance streaks would conflict with D78 (presence is never
+  used for attendance or reporting). Sources that fit simap well: IT chores (inventory checks, timely returns and
+  handoffs, complete profile), kudos, seasonal gifts.
+- **Ledger:** an append-only `points_ledger` (amount, reason, source, actor), not a balance column.
+- **Never** buy points with money or turn them into money (billing belongs to the admin portal, spec §9).
 
 ## 7. A living office (environment, characters, camera)
 
@@ -253,21 +267,20 @@ repaints only while something moves, and stops when the tab is hidden.
    - the palette pass on furniture.
 2. **Character art P1:** Ming draws the ~54 drawings; pack and ship.
 3. **Living office:** tier 1 environment; P2 animations (`sit↔stand`, `wave`, `blink`); camera polish.
-4. **Free wardrobe:** members pick headwear, glasses and shirt recolours in their profile (extends POR-06 and D71).
-   This tests whether people want to dress up.
-5. **Unlocks without points:** seasonal gifts, kudos, achievements for IT chores.
-6. **Points and shop:** only if phases 4–5 show demand.
+4. **Wardrobe:** members pick headwear, glasses and shirt recolours from the built-in set in their profile
+   (extends POR-06 and D71). Every item is free to wear.
+5. **Admin-uploaded items:** template sheets, upload validation and preview (6.3).
 
-Each phase goes through `/idea` and then tickets. Phases 1–3 touch art and rendering only. Phases 4–6 add data:
-migrations, org scope, possibly High paths under `.github/risk-tiers.yml`.
+Points, unlocks and per-user ranking are a separate feature (6.5). Each phase goes through `/idea` and then
+tickets. Phases 1–3 touch art and rendering only. Phases 4–5 add data: migrations, org scope, uploads, possibly High
+paths under `.github/risk-tiers.yml`.
 
 ## 9. Not in this feature
 
 - A game engine or rendering library (D41).
 - Any art taken from the Pixel Agents repo (section 3).
 - Photos on the map (D44).
-- Points from presence (D78, unless amended).
-- Real-money purchases.
+- Points, unlocks, shop and rankings: a separate feature (6.5).
 - Pixel styling of management screens beyond Q12.
 
 ## 10. Open questions for Ming
@@ -277,10 +290,11 @@ migrations, org scope, possibly High paths under `.github/risk-tiers.yml`.
 3. **Pants and shoes layer:** fixed colour, or member-chosen (a new ramp and a `pixel_look` migration)?
 4. Number of hair styles in P1: keep 3?
 5. **P1 scope:** only `stand`/`walk`/`sit`/`type`, or also `wave` and `blink`?
-6. **Points from check-ins:** yes (amends D78) or no? Proposed: **no**; earn from IT chores and kudos.
-7. Wallet and wardrobe per org (proposed) or per Identity account across orgs?
-8. **Org-uploaded items:** proposed, headwear and static items only.
-9. Leaderboard: proposed none, or an org-level opt-in.
+6. ~~Points from check-ins~~ **Answered 2026-12-03:** points are a separate feature, not handled here (6.5).
+7. ~~Wallet per org or per account~~ **Answered 2026-12-03:** points per account. Still open for the points
+   feature: how this fits R6 and whether rankings cross orgs (6.5).
+8. ~~Org-uploaded items~~ **Answered 2026-12-03:** Admins upload the items (6.3).
+9. ~~Leaderboard~~ **Answered 2026-12-03:** yes, a per-user score and ranking, later, in the points feature.
 10. Option A: should Ming check the Metro City licence on itch.io before committing to drawing in-house?
 11. Who draws the art: Ming in Pixelorama, or a hired pixel artist? This sets the timeline.
 12. Should management screens get any visual polish from this feature, or stay on the clean kit as D52 says?
