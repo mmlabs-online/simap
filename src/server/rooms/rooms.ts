@@ -1,12 +1,14 @@
 import "server-only";
 import { canDeleteDirectly } from "@/lib/rooms/delete-impact";
 import { nextSeatSeq, renameSeatCodes } from "@/lib/rooms/seat-code";
+import { requestDecided, seatReleased } from "@/lib/notifications/build";
 import type { Tier } from "@/lib/auth/tier";
 import type { DeleteImpact, RoomDto } from "@/lib/rooms/types";
 import type { RoomCreateValue, RoomPatchValue } from "@/lib/validate/room";
 import { writeAudit } from "@/server/audit/write";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { writeNotifications } from "@/server/notifications/write";
 import { endPresenceForRoom } from "@/server/presence/end";
 import { roomConflict } from "./pg-error";
 import { COUNTED_ROOM_SQL, visibleRoomSql } from "./visibility";
@@ -231,6 +233,8 @@ export async function getDeleteImpact(
  * 3. then devices / seat_requests.
  * Chat writers (SIM-081): own member row `for no key update` -> room `for share` -> per-room advisory xact lock ->
  * chat rows.
+ * Notifications are written last (no FK, no lock) via `writeNotifications`; every new seat-changing path must call it
+ * (NTF-01).
  * Never take a seat lock before the room row, never lock a room while holding a seat lock.
  * deleteRoom holds the room then all its seats, so a concurrent writer either committed before
  * (and is counted by the impact check) or waits and then fails the row check.
@@ -254,6 +258,21 @@ export function deleteRoom(
     if (!force && !canDeleteDirectly(impact)) {
       throw new Abort({ ok: false, status: 409, code: "room_not_empty" });
     }
+    // NTF-01: read before the writes; `delete from seats` cascades the pending requests away.
+    const { rows: occupied } = await orgQuery<{ id: string; code: string; occupant_id: string }>(
+      c,
+      scope,
+      "select id, code, occupant_id from seats where org_id = $1 and room_id = $2 and occupant_id is not null",
+      [id],
+    );
+    const { rows: dropped } = await orgQuery<{ id: string; subject_id: string; code: string }>(
+      c,
+      scope,
+      `select q.id, q.subject_id, s.code from seat_requests q
+       join seats s on s.org_id = q.org_id and s.id = q.seat_id
+       where q.org_id = $1 and s.room_id = $2 and q.status = 'pending'`,
+      [id],
+    );
     await orgQuery(
       c,
       scope,
@@ -277,6 +296,20 @@ export function deleteRoom(
         forced: force,
       },
     });
+    await writeNotifications(c, scope, actorSub, [
+      ...occupied.map((s) =>
+        seatReleased(s.occupant_id, s.id, { seat: s.code, room: room.code }, "room_deleted"),
+      ),
+      ...dropped.map((r) =>
+        requestDecided(
+          r.subject_id,
+          r.id,
+          "rejected",
+          { seat: r.code, room: room.code },
+          "room_deleted",
+        ),
+      ),
+    ]);
     return null;
   });
 }

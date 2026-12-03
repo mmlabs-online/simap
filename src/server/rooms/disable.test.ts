@@ -97,6 +97,16 @@ describe("disableRoom", () => {
     expect(kinds.some((k) => k.includes("chat"))).toBe(true);
   });
 
+  it("the notifications insert runs after the last audit row, before the signals (NTF-01)", async () => {
+    const t = fakeDb(script());
+    await disableRoom(t.db, scope, ACTOR, RID);
+    const s = t.sqls();
+    const ntf = s.findIndex((q) => q.startsWith("insert into notifications"));
+    const lastAudit = s.map((q) => q.startsWith("insert into audit_log")).lastIndexOf(true);
+    expect(ntf).toBeGreaterThan(lastAudit);
+    expect(ntf).toBeLessThan(s.findIndex((q) => q.includes("pg_notify")));
+  });
+
   it("already disabled: only the lock statements run, no notify, no audit", async () => {
     const t = fakeDb(script({ disabledAt: "2026-12-01T00:00:00Z" }));
     const r = await disableRoom(t.db, scope, ACTOR, RID);

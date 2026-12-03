@@ -5,6 +5,7 @@ import { encodeMemberCursor } from "@/lib/members/cursor";
 import { decideDeactivation } from "@/lib/members/deactivation";
 import { changedFields } from "@/lib/members/profile";
 import { escapeLike } from "@/lib/members/search";
+import { seatReleased } from "@/lib/notifications/build";
 import { foldSql, foldText } from "@/lib/search/fold";
 import {
   MEMBER_LIMITS,
@@ -22,6 +23,7 @@ import type { MemberPatchValue } from "@/lib/validate/member";
 import { writeAudit } from "@/server/audit/write";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { writeNotifications } from "@/server/notifications/write";
 import { endPresenceForMember } from "@/server/presence/end";
 import { memberConflict } from "./pg-error";
 
@@ -424,7 +426,19 @@ async function deactivateLocked(
     if (decision === "refuse_not_empty") {
       throw new Abort({ ok: false, status: 409, code: "member_not_empty" });
     }
+    let released: { id: string; code: string; room_code: string }[] = [];
     if (decision === "release") {
+      // NTF-01: read before the seats are cleared.
+      released = (
+        await orgQuery<{ id: string; code: string; room_code: string }>(
+          c,
+          scope,
+          `select s.id, s.code, r.code as room_code from seats s
+           join rooms r on r.org_id = s.org_id and r.id = s.room_id
+           where s.org_id = $1 and s.occupant_id = $2`,
+          [id],
+        )
+      ).rows;
       // DEV-06: every primary on the member's seats becomes secondary, whoever owns it.
       await orgQuery(
         c,
@@ -519,6 +533,15 @@ async function deactivateLocked(
         cancelledHandoffs: cancelled.length,
       },
     });
+    // NTF-01: notifications last; the deactivated member is told about each released seat (D125).
+    await writeNotifications(
+      c,
+      scope,
+      actorSub,
+      released.map((s) =>
+        seatReleased(id, s.id, { seat: s.code, room: s.room_code }, "member_deactivated"),
+      ),
+    );
     return done();
   }
 }

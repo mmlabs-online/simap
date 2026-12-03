@@ -1,0 +1,134 @@
+import { describe, expect, it } from "vitest";
+import {
+  validateNotificationListQuery,
+  parseNotificationCursor,
+} from "@/lib/validate/notifications";
+import {
+  encodeNotificationCursor,
+  requestDecided,
+  retentionCutoff,
+  seatAssigned,
+  seatReleased,
+  toNotificationDto,
+} from "./build";
+
+const M = "11111111-1111-4111-8111-111111111111";
+const E = "22222222-2222-4222-8222-222222222222";
+const ref = { seat: "C302-1", room: "C302" };
+
+describe("builders", () => {
+  it("requestDecided: approved / rejected, with and without reason", () => {
+    expect(requestDecided(M, E, "approved", ref)).toEqual({
+      memberId: M,
+      kind: "seat_request_approved",
+      entityType: "seat_request",
+      entityId: E,
+      payload: { seat: "C302-1", room: "C302" },
+    });
+    const r = requestDecided(M, E, "rejected", ref, "room_disabled");
+    expect(r.kind).toBe("seat_request_rejected");
+    expect(r.payload).toEqual({ seat: "C302-1", room: "C302", reason: "room_disabled" });
+  });
+
+  it("seatAssigned and seatReleased (each reason) use the seat as entity", () => {
+    const a = seatAssigned(M, E, ref);
+    expect([a.kind, a.entityType, a.entityId]).toEqual(["seat_assigned", "seat", E]);
+    for (const reason of [
+      undefined,
+      "replaced",
+      "room_disabled",
+      "room_deleted",
+      "member_deactivated",
+    ] as const) {
+      const r = seatReleased(M, E, ref, reason);
+      expect([r.kind, r.entityType, r.entityId]).toEqual(["seat_released", "seat", E]);
+      expect(r.payload.reason).toBe(reason);
+      expect("reason" in r.payload).toBe(reason !== undefined);
+    }
+  });
+});
+
+describe("retentionCutoff", () => {
+  it("is exactly 30 x 24 h before now, with no UTC+7 work-date rounding", () => {
+    const a = retentionCutoff(new Date("2026-12-03T17:00:00.000Z"));
+    const b = retentionCutoff(new Date("2026-12-03T16:59:59.999Z"));
+    expect(a.toISOString()).toBe("2026-11-03T17:00:00.000Z");
+    expect(a.getTime() - b.getTime()).toBe(1);
+  });
+});
+
+describe("cursor", () => {
+  const at = "2026-12-03T10:00:00.123456Z";
+  it("round-trips", () => {
+    expect(parseNotificationCursor(encodeNotificationCursor({ at, id: E }))).toEqual({ at, id: E });
+  });
+  it("rejects a missing underscore, a bad ISO, a non-canonical uuid and over-long input", () => {
+    expect(parseNotificationCursor(`${at}${E}`)).toBeNull();
+    expect(parseNotificationCursor(`2026-12-03_${E}`)).toBeNull();
+    expect(parseNotificationCursor(`2026-13-45T10:00:00.123456Z_${E}`)).toBeNull();
+    expect(parseNotificationCursor(`${at}_AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA`)).toBeNull();
+    expect(parseNotificationCursor(`${at}_${"a".repeat(200)}`)).toBeNull();
+    expect(parseNotificationCursor("")).toBeNull();
+  });
+});
+
+describe("validateNotificationListQuery", () => {
+  const q = (s: string) => validateNotificationListQuery(new URLSearchParams(s));
+  it("defaults to 20 and no cursor; ignores unknown params", () => {
+    expect(q("")).toEqual({ ok: true, value: { limit: 20, before: null } });
+    expect(q("x=1")).toEqual({ ok: true, value: { limit: 20, before: null } });
+  });
+  it("limit 50 ok; 0, 51, -1, 1.5, abc and repeats are invalid", () => {
+    expect(q("limit=50")).toEqual({ ok: true, value: { limit: 50, before: null } });
+    for (const bad of [
+      "limit=0",
+      "limit=51",
+      "limit=-1",
+      "limit=1.5",
+      "limit=abc",
+      "limit=1&limit=2",
+    ]) {
+      expect(q(bad)).toEqual({ ok: false, field: "limit" });
+    }
+  });
+  it("before must be a valid cursor", () => {
+    const c = encodeNotificationCursor({ at: "2026-12-03T10:00:00.123456Z", id: E });
+    expect(q(`before=${c}`)).toMatchObject({ ok: true, value: { before: { id: E } } });
+    expect(q("before=nope")).toEqual({ ok: false, field: "before" });
+  });
+});
+
+describe("toNotificationDto", () => {
+  const base = {
+    id: E,
+    kind: "seat_released" as const,
+    entity_type: "seat" as const,
+    entity_id: M,
+    read_at: null,
+    created_at: "2026-12-03T10:00:00.000000Z",
+  };
+  it("drops unknown payload keys and keeps diacritic codes unchanged; null readAt", () => {
+    const d = toNotificationDto({
+      ...base,
+      payload: {
+        seat: "Phòng Họp-1",
+        room: "Phòng Họp",
+        reason: "replaced",
+        name: "x",
+        reason2: 1,
+      },
+    });
+    expect(d).toEqual({
+      id: E,
+      kind: "seat_released",
+      entity: { type: "seat", id: M },
+      payload: { seat: "Phòng Họp-1", room: "Phòng Họp", reason: "replaced" },
+      readAt: null,
+      createdAt: "2026-12-03T10:00:00.000000Z",
+    });
+  });
+  it("ignores an unknown reason and a non-object payload", () => {
+    expect(toNotificationDto({ ...base, payload: { reason: "other" } }).payload).toEqual({});
+    expect(toNotificationDto({ ...base, payload: null }).payload).toEqual({});
+  });
+});
