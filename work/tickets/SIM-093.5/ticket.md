@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | REWORK |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, api |
 | Gate | none |
 | Depends on | SIM-093.2 |
 | Needs Ming | M-134 (done) |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-03 |
 | Claimed by | claude@2026-12-03T07:22:47Z |
 | PR | — |
