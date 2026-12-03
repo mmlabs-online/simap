@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, api |
 | Gate | none |
 | Depends on | SIM-093.2 |
-| Needs Ming | M-134 |
+| Needs Ming | M-134 (done) |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-03T07:22:47Z |
 | PR | — |
 
 ## Goal
@@ -50,6 +50,7 @@ with polling kept as the fallback.
 - Browser: approve a request as Manager, the requester's bell updates.
 
 ## Notes / answers from Ming
+- 2026-12-03 M-134: https://simap.mmlabs.online/ serves HTTP/2 (ALPN h2, real Let's Encrypt cert; checked by Claude at Ming's request). One member stream per visible tab is fine; the cross-tab leader is not needed.
 - 2026-12-03 Ming: split from SIM-093.2.
 
 ## Handoff
