@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-03T06:51:41Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/244 |
 
 ## Goal
 The editor's seat group lists each visible seat set, and a placed seat stores its set.
@@ -47,3 +47,8 @@ The editor's seat group lists each visible seat set, and a placed seat stores it
 - 2026-12-02: Ming accepted every default of OQ-79 to OQ-88 ("đồng ý tất cả"), D107.
 
 ## Handoff
+### 2026-12-03 — claude — DONE
+- Agent calls: 3 in build (implementer×1 ~154k, reviewer×1 ~97k, security-ai-generated-code-auditor×1 ~60k) + consult/plan in the batch plan phase
+- Done: seats POST carries the set (422 for hidden/unknown/other-org), editor palette per set, grouped create, hidden-set warning, literals removed. Review PASS attempt 1, security PASS. PR #244.
+- In progress / next: SIM-109 (map draws per mode, "devices here" marker).
+- Gotchas: set read is `for key share` (safe only because updateSeatSet locks `for update`); test should-fixes listed in review.md.
