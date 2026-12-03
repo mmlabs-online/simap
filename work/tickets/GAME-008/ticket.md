@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P2 |
 | Size | S |
 | Areas | ui |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-03T15:50:09Z |
 | PR | — |
 
 Track: GAME (D136). Branch `ticket/GAME-008` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
