@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-03T02:17:45Z |
 | PR | — |
 
 > Slice 2 of SIM-102.2 (split approved by Ming with the SIM-102.2 plan, M-128). Covers SIM-102.2 AC3 and AC4.
