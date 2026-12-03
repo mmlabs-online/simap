@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T16:16:50Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -62,3 +62,9 @@ chat wider, so long conversations are easier to read without losing the map.
 - 2026-12-03 (chat): "Có thể resize giữa map và khung chat. Tối thiểu của khung chat bằng hiện tại và tối đa là 50% màn hình."
 
 ## Handoff
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 3, about 95k subagent tokens (planner×1 sonnet 28k, implementer×1 34k, reviewer×1 33k).
+- Done: drag handle, clamp helpers, keyboard support. Review PASS on attempt 1 (fast lane, no consult).
+- In progress / next: Ming reviews and merges the PR.
+- Gotchas: created as SIM-130/D131, renumbered to SIM-131/D133 after another session merged SIM-130 and D131/D132 to main. Session branch `claude/adoring-rubin-5rygcz`. The board row is fixed in this PR because the session cannot push `main`.
