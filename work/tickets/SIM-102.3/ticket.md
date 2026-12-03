@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T02:17:45Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/227 |
 
 > Slice 2 of SIM-102.2 (split approved by Ming with the SIM-102.2 plan, M-128). Covers SIM-102.2 AC3 and AC4.
 
@@ -51,3 +51,9 @@ PRE-08 Room chat; D105 (real Web Push for a chat mention), D106 (suppress when t
 
 ## Handoff
 - 2026-12-03 — claude — BACKLOG; created from the SIM-102.2 split; waits for SIM-102.2 to merge.
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 5, ~279k tokens (frontend-developer×1 consult default 50k, ux-architect×1 consult default 35k, planner×1 default 83k, implementer×1 default 56k, reviewer×1 default 55k)
+- Done: Suppress via a presence handshake between the worker and pages (300 ms, fail to show), and the one-time chat hint. Review PASS on attempt 1; no High path, no review-trigger agents. PR https://github.com/mmlabs-online/simap/pull/227.
+- In progress / next: Ming merges, then runs the real-device checks (VAPID keys, M-123), including whether the Firefox/Safari subscription survives suppressed pushes.
+- Gotchas: the session branch was re-created from main after #226 merged (old history joined with merge `-s ours`, no force push). Board edits ride on this branch because the session cannot push to main.
