@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P1 |
 | Size | M |
 | Areas | ui, ux |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T14:56Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -48,8 +48,16 @@ and warning by row and column, then confirms.
 - Manual: upload template, a file with errors, a file with only warnings; confirm and check Devices and My devices.
 
 ## Notes / answers from Ming
+Waiting for Ming: plan approval (High tier)
 - 2026-12-03 claude: renumbered from the SIM-124/125 range (those IDs were taken on `main` by another session); commits before the rename say SIM-124.
 - 2026-12-03 Ming: Admin imports from a downloadable template (D128); P1.
 
 ## Handoff
 - 2026-12-03 — claude — BACKLOG; created from DEV-13 (D128, D129).
+
+### 2026-12-03 — claude — BLOCKED
+- Agent calls: 3 (frontend-developer×1 44k, ux-architect×1 33k, planner×1; default models)
+- Done: consults saved; plan.md READY (import dialog on the Devices page, import API client, pure flow state, additive `EntityFormDialog` props; decisions A1–A4).
+- In progress / next: Ming approves the plan (P1 gate); then IMPLEMENT.
+- Gotchas: no DOM test library — flow logic is tested in a pure `import-state.ts`; ~450 product lines kept as one slice (A7).
+
