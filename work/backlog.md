@@ -226,7 +226,8 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-093.4 | Notifications: member SSE stream (`GET /api/me/events`) | MERGED | P2 | M | api, security | SIM-093 | none | 0 | 2026-12-03 |
 | SIM-093.2 | Notifications bell in the app shell: unread count, list, mark read | MERGED | P2 | M | ui, ux | SIM-093, SIM-093.4 | none | 0 | 2026-12-03 |
 | SIM-093.5 | Notifications bell: live updates over the member SSE stream | BACKLOG | P2 | M | ui, api | SIM-093.2 | none | 0 | 2026-12-03 |
-| SIM-093.3 | Notifications for device handoffs and Manager+ pending work | BLOCKED | P2 | M | api, security | SIM-093 | none | 0 | 2026-12-03 |
+| SIM-093.3 | Notifications for device handoffs and Manager+ pending work | PLANNING | P2 | M | api, security | SIM-093 | none | 0 | 2026-12-03 |
+| SIM-093.6 | Notifications: Manager+ work waiting (members.tier snapshot, D126/D127) | BACKLOG | P2 | M | db, api, security | SIM-093.3 | plan-approval | 0 | 2026-12-03 |
 | SIM-094 | Bulk import rooms and seats from CSV: parse, dry run and apply API | BACKLOG | P2 | M | api, security | — | none | 0 | 2026-12-03 |
 | SIM-094.2 | Import rooms page: template download, upload, preview with row errors, confirm | BACKLOG | P2 | M | ui, ux | SIM-094 | none | 0 | 2026-12-03 |
 | SIM-120 | Write per-seat `seat.*` audit rows on every seat-changing path | BACKLOG | P2 | M | api, security | — | none | 0 | 2026-12-03 |
