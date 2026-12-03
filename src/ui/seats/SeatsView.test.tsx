@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { RoomDto } from "@/lib/rooms/types";
 import type { SeatDto } from "@/lib/seats/types";
 import { apiCopy } from "../copy/api";
+import { roomlayoutCopy } from "../copy/roomlayout";
 import { roomsCopy } from "../copy/rooms";
 import { seatsCopy } from "../copy/seats";
 import type { SeatListState } from "./seat-view";
@@ -151,36 +152,30 @@ describe("SeatsView", () => {
     expect(html).toMatch(/role="alert"[^>]*>Seat gone</);
   });
 
-  it("Seats tab selected by default and shows the table; map panel hidden", () => {
-    const html = render({ map: <section>MAP</section> });
-    expect(html).toContain('role="tablist"');
-    expect(html).toMatch(/<button[^>]*id="room-tab-seats"[^>]*aria-selected="true"/);
-    expect(html).toMatch(/<button[^>]*id="room-tab-map"[^>]*aria-selected="false"/);
-    expect(html).toMatch(/<div[^>]*id="room-panel-map"[^>]*hidden=""/);
-    expect(html).not.toMatch(/<div[^>]*id="room-panel-seats"[^>]*hidden/);
+  it("no tabs and no Map panel; the seat table shows", () => {
+    const html = render();
+    expect(html).not.toContain("tablist");
+    expect(html).not.toContain("tabpanel");
+    expect(html).not.toContain("room-tab-");
+    expect(html).not.toContain("room-panel-");
+    expect(html).toContain("<table");
     for (const s of seats) expect(html).toContain(`data-seat-code="${s.code}"`);
   });
 
-  it("Map tab shows the map slot and hides the seats panel", () => {
-    const html = render({ tab: "map", map: <section>MAP</section> });
-    expect(html).toMatch(/<div[^>]*id="room-panel-seats"[^>]*hidden=""/);
-    expect(html).not.toMatch(/<div[^>]*id="room-panel-map"[^>]*hidden/);
-    expect(html).toContain("MAP");
+  it("Edit layout link only with editHref, also in an empty room, never without the room", () => {
+    expect(render()).not.toContain(roomlayoutCopy.editLayout);
+    const html = render({ editHref: "/rooms/C302/edit" });
+    const link = html.match(/<a[^>]*href="\/rooms\/C302\/edit"[^>]*>/)?.[0];
+    expect(link).toContain("min-h-control");
+    expect(html).toContain(roomlayoutCopy.editLayout);
+    expect(render({ editHref: "/rooms/C302/edit", list: ready({ seats: [] }) })).toContain(
+      roomlayoutCopy.editLayout,
+    );
+    expect(render({ editHref: "/rooms/C302/edit", resolution: { kind: "missing" } })).not.toContain(
+      roomlayoutCopy.editLayout,
+    );
   });
 
-  it("tab ids and aria-controls match panels", () => {
-    const html = render();
-    expect(html).toContain('aria-controls="room-panel-seats"');
-    expect(html).toContain('aria-controls="room-panel-map"');
-    expect(html).toContain('aria-labelledby="room-tab-map"');
-    expect(html).toContain('aria-labelledby="room-tab-seats"');
-  });
-
-  it("does not render the map slot when the room is missing", () => {
-    const html = render({ resolution: { kind: "missing" }, map: <p>MAP</p> });
-    expect(html).not.toContain("MAP");
-    expect(html).not.toContain("tablist");
-  });
   it("tokens: scale, 44 px targets, shared table classes, unclipped focus region", () => {
     const html = render();
     expect(html).toMatch(/<h1[^>]*text-display/);
