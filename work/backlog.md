@@ -208,7 +208,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-110 | Presence at desk-only and chair-only seats | BACKLOG | P2 | M | ui, ux | SIM-109 | none | 0 | 2026-12-02 |
 | SIM-111 | Per-set art per direction for a seat set's desk and chair | BACKLOG | P3 | M | ui, api, db, security | SIM-107 | plan-approval | 0 | 2026-12-02 |
 | SIM-112 | Switch a placed seat to another seat set in the editor | BACKLOG | P3 | M | ui, api | SIM-108 | none | 0 | 2026-12-02 |
-| SIM-113 | Hide Rooms from the User nav and redirect User room links to check-in | DONE | P2 | S | ui | — | none | 1 | 2026-12-03 |
+| SIM-113 | Hide Rooms from the User nav and redirect User room links to check-in | MERGED | P2 | S | ui | — | none | 1 | 2026-12-03 |
 | SIM-114 | Check-in view: `?room=`/`?seat=` links, every open room, Check in only where the member has a seat | BACKLOG | P2 | S | ui, ux | — | none | 0 | 2026-12-03 |
 | SIM-115 | Check-in seat panel: request and cancel in place, "Manage seat" for Manager+ | BACKLOG | P2 | M | ui, ux | SIM-114 | none | 0 | 2026-12-03 |
 | SIM-116 | Request-a-seat card and browse view for members with no seat; My Portal and search links to the check-in map | BACKLOG | P2 | S | ui, ux | SIM-114 | none | 0 | 2026-12-03 |
@@ -221,7 +221,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-119.5 | Layout editor: "Generate with AI" two-step dialog with draft and "Another option" | BACKLOG | P2 | M | ui, ux | SIM-119.4 | none | 0 | 2026-12-03 |
 | SIM-119.6 | AI layout generation from an uploaded floor-plan image (later phase) | BACKLOG | P3 | M | api, ui, security | SIM-119.5 | none | 0 | 2026-12-03 |
 | SIM-097 | Only Admins can deactivate or reactivate an Admin | BACKLOG | P2 | S | api, security | — | none | 0 | 2026-12-03 |
-| SIM-093 | Notifications: table, API and seat events (in-app notification centre, part 1) | BACKLOG | P2 | M | architecture, db, api, security | — | plan-approval | 0 | 2026-12-03 |
+| SIM-093 | Notifications: table, API and seat events (in-app notification centre, part 1) | PLANNING | P2 | M | architecture, db, api, security | — | plan-approval | 0 | 2026-12-03 |
 | SIM-093.2 | Notifications bell in the app shell: unread count, list, mark read | BACKLOG | P2 | M | ui, ux | SIM-093 | none | 0 | 2026-12-03 |
 | SIM-093.3 | Notifications for device handoffs and Manager+ pending work | BACKLOG | P2 | M | api, security | SIM-093 | none | 0 | 2026-12-03 |
 | SIM-094 | Bulk import rooms and seats from CSV: parse, dry run and apply API | BACKLOG | P2 | M | api, security | — | none | 0 | 2026-12-03 |
