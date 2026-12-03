@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | M |
 | Areas | architecture, ui |
 | Gate | none |
 | Depends on | GAME-004 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-03 |
 | Claimed by | claude@2026-12-03T16:08:04Z |
 | PR | — |
