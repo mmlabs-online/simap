@@ -14,6 +14,7 @@ import {
 } from "./contact-sheet.mjs";
 import { decodePng } from "./png.mjs";
 import { create, fillRect } from "./raster.mjs";
+import { HAIR_STYLE_IDS } from "./metrocity.mjs";
 
 type Img = { w: number; h: number; data: Uint8Array };
 const px = (img: Img, x: number, y: number) => [
@@ -117,11 +118,11 @@ describe("contact sheet", () => {
     expect([...got.data]).toEqual([...scaled.data]);
   });
 
-  it("sampleLooks finds hair styles 1..3 from the committed manifest keys, and top/face/headwear items from a fixture manifest", () => {
+  it("sampleLooks finds every hair style (HAIR_STYLE_IDS) from the committed manifest keys, and top/face/headwear items from a fixture manifest", () => {
     const committed = JSON.parse(
       readFileSync(join(__dirname, "../../public/sprites/office.json"), "utf8"),
     );
-    expect(sampleLooks(committed).map((l) => l.look.style)).toEqual([1, 2, 3]);
+    expect(sampleLooks(committed).map((l) => l.look.style)).toEqual(HAIR_STYLE_IDS);
     const looks = sampleLooks(
       manifest({
         "avatar.hair.2.s": {},

@@ -49,3 +49,4 @@ Spec VIS-02 (blink), VIS-03 (D130).
 
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-03 — Claude Code — IN_PROGRESS; GAME-007 attempt 1 implemented (7 hair styles, blink frames); checks green; AC 4 awaits Ming (contact sheet in .cache/sprites).

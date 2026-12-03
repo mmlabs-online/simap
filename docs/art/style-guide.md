@@ -99,7 +99,9 @@ Avatars use their own small ramps (section 5); they still take the outline colou
   and, seated (GAME-006), `sit` (1 per direction) and `type.1` (frame 0 of `type` is `sit`); the seated body is lowered
   `SIT_DROP` px (3) against `stand` and its `head` anchor follows;
   for the directions `n`, `e`, `s`, `w` (both sides are drawn). The head is its own layer, placed by the `head` anchor
-  of each body frame (the head bobs with the body).
+  of each body frame (the head bobs with the body). Blink (GAME-007) is a head-layer frame per direction
+  (`avatar.head.blink.<d>`, same size and anchor as the head): the eye closes to a 1 px lid line; `n` shows no eyes and
+  is a copy of the head. The renderer swaps it in for about 150 ms (VIS-02).
 - Recolourable layers are drawn in the three index greys `#e6e6e6 #bdbdbd #8f8f8f` (light, mid, dark); outlines are the
   fixed `#2a3140`, the shadow is `#202a3a`. Fixed colours (eye white, jeans, shoes of the default outfit) stay as drawn.
 - Colours are picked from fixed ramps by a hash of the Identity `sub` (stable per person):
@@ -143,7 +145,7 @@ Source column: **draw** = in-house; **adapt** = start from a free pack that pass
 | Circulation | `stairs`, `elevator` | 2×2 | 1 | draw |
 | Markers | `marker.blocked` (area), `label.sign` | 1×1 | 1 | draw |
 | Overlays | `state.cannot`, `state.pending`, `state.mine.tint` | sub-tile | 1 | draw |
-| Avatars | `avatar.shadow`; `avatar.body\|shirt.{stand.<d>, walk.<d>.{0..3}, sit.<d>, type.<d>.1}`; `avatar.head.<d>`, `avatar.head.blink.<d>`; `avatar.hair.{1..3}.<d>` (+ `trim.<d>`); legacy `front`/`back`/`walk.<d>.{0,1}` kept as aliases (32×32; head and hair are the head box) | 1×1 cell | layered | adapt (MetroCity, VIS-03) + draw |
+| Avatars | `avatar.shadow`; `avatar.body\|shirt.{stand.<d>, walk.<d>.{0..3}, sit.<d>, type.<d>.1}`; `avatar.head.<d>`, `avatar.head.blink.<d>`; `avatar.hair.{1..N}.<d>` (+ `trim.<d>`; N = 7 today); legacy `front`/`back`/`walk.<d>.{0,1}` kept as aliases (32×32; head and hair are the head box) | 1×1 cell | layered | adapt (MetroCity, VIS-03) + draw |
 | Sign-in scene | `scene.signin` (a small office vignette) | about 12×7 tiles | 1 | composed from the above |
 
 Accepted extra keys: the sprite map's `wall.*` tile keys (D55) as the wall set, `window.single` and
@@ -252,7 +254,7 @@ Never pack over `public/sprites/*` without it while a sheet is missing.
 and merges the `derived` source and the MetroCity `avatar.*` entries into `sprite-map.json`; then `pnpm sprites:derive`
 writes `assets/art/derived/metrocity-*.png`. Source: `assets/art/sources/metrocity/v1`; body = `Character Model.png` row 0
 (blocks of 6 frames: front `s`, side facing right `e`, back `n`, side facing left `w`), shirt = `Outfit5.png`
-(default dressing, jeans and shoes in fixed colours), hair = `Hairs.png` rows 3, 7, 5 for styles 1 to 3. Frame list:
+(default dressing, jeans and shoes in fixed colours), hair = `Hairs.png` rows 3, 7, 5 for styles 1 to 3 (styles 4 to 7: rows 0, 6, 2, 1, GAME-007). Frame list:
 `stand` = source frame 0; `walk.0..3` = source frames 1, 2, 4, 5 (source frame 3 is a second neutral pose and is
 dropped). Head box `[8, 1, 16, 18]`; each body frame has the head cleared out and `head = [8, 1 + bob]` (bob = -1 on
 walk frames). Head and hair sprites carry the anchor `[-8, -1]` (negated like every sprite-map anchor).
@@ -270,6 +272,19 @@ source `w` stand cell, so `sit.w` and `type.w.1` are their own keys, never a fli
 (`desk.single` + `chair.office`); `seated.test.ts` checks the constants against the chair frames and writes the review
 composite `.cache/sprites/seated.png` (`pnpm test scripts/sprites/seated.test.ts`), next to `pnpm sprites:contact`.
 Ming reviews every sheet before it ships (D132).
+
+### Heads, blink and hair (GAME-007)
+
+`metrocity-head.png` is 128 x 64: row 0 = the open head per direction, row 1 = `blink`. A blink cell is the head cell
+plus one `paint` step from `BLINK_GRIDS` (`metrocity.mjs`): the eye white and pupil become skin (`m`) and one 2 px lid
+line (`o`) is drawn at the eye's middle row; `s` has two eyes, `e` one, `w` = `mirrorPaint(e)` (the source `w` head is
+the mirrored `e` head), `n` has no paint (a copy of the head). Hair: `HAIR_ROWS` maps every style id to a `Hairs.png`
+row; `HAIR_STYLE_IDS` is the list, in `metrocity-hair.png` row order. A style keeps its slot for good: styles 1 to 3 (rows
+3, 7, 5) are never re-cut, so a stored look keeps its hair; styles 4 to 7 (rows 0, 6, 2, 1) get their strict colour
+mapping from `HAIR_ROW_MAP` (by source row; `HAIR_MAP` is never edited). Side and back frames are MetroCity's own cuts;
+`HAIR_GRIDS` (paint fixes) is not needed today. Hair frames are clipped to the head box; rows 0 and 6 lose at most 4
+stray pixels. Styles 4 and up are art only: the picker and `avatarFor` still offer 1 to 3 until the v2 look
+(`pixel_look_v2`, D137). Review: `pnpm sprites:contact` writes `.cache/sprites/contact.png` (one sample look per style).
 
 ### Recolour (GAME-004)
 

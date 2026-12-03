@@ -7,9 +7,11 @@ import { FRAME_KEYS, REGISTRY, REQUIRED_FRAME_KEYS } from "../../src/lib/sprites
 import { validateSpriteManifest } from "../../src/lib/validate/sprite-manifest";
 import { INDEX } from "./palette.mjs";
 import {
+  BLINK_KEYS,
   DIRS,
   DIR_COLUMNS,
   FIXED_COLOURS,
+  HAIR_STYLE_IDS,
   METROCITY_KEYS,
   SHADOW_COLOUR,
   SKIN_MAP,
@@ -134,9 +136,44 @@ describe("committed atlas", () => {
     }
   });
 
+  // Fixture generated once from the base atlas (origin/feature/change-game-ui before GAME-007) with `frameDigest` of
+  // pack.mjs over every key (none excluded; work/tickets/GAME-007/impl-log.md, Commands). This ticket re-cuts no frame.
+  it("every pre-GAME-007 frame is unchanged", () => {
+    const before = JSON.parse(
+      readFileSync("scripts/sprites/fixtures/atlas-before-game-007.json", "utf8"),
+    ) as Record<string, Frame & { tiles: number[]; blocks: boolean; source: string; sha: string }>;
+    expect(Object.keys(before)).toHaveLength(218);
+    for (const [key, b] of Object.entries(before)) {
+      const f = json.frames[key];
+      expect(f, key).toBeDefined();
+      expect([f.w, f.h, f.anchor, f.head, f.tiles, f.blocks], key).toEqual([
+        b.w,
+        b.h,
+        b.anchor,
+        b.head,
+        b.tiles,
+        b.blocks,
+      ]);
+      expect(json.meta.sources[key], key).toBe(b.source);
+      expect(frameDigest(atlas, f), key).toBe(b.sha);
+    }
+  });
+
+  it("blink keys are sized like the head of their direction", () => {
+    for (const [i, k] of BLINK_KEYS.entries()) {
+      const head = frames[`avatar.head.${DIRS[i]}`];
+      expect(k).toBe(`avatar.head.blink.${DIRS[i]}`);
+      expect([frames[k].w, frames[k].h, frames[k].anchor], k).toEqual([
+        head.w,
+        head.h,
+        head.anchor,
+      ]);
+    }
+  });
+
   it("every MetroCity key is a map frame of the derived source at scale 1, at most 32x32", () => {
     const map = JSON.parse(readFileSync("assets/art/sprite-map.json", "utf8"));
-    expect(METROCITY_KEYS).toHaveLength(73);
+    expect(METROCITY_KEYS).toHaveLength(73 + 4 + 4 * (HAIR_STYLE_IDS.length - 3));
     for (const key of METROCITY_KEYS) {
       expect(json.meta.sources[key], key).toBe("map");
       expect(map.sprites[key].source, key).toBe("derived");

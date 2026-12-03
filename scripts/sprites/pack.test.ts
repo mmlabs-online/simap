@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { FRAME_KEYS, REGISTRY } from "../../src/lib/sprites/registry";
 import { validateSpriteManifest } from "../../src/lib/validate/sprite-manifest";
 import { exportAnchor, mapAnchor, pack, shelfPack } from "./pack.mjs";
+import { HAIR_STYLE_IDS } from "./metrocity.mjs";
 import { decodePng, encodePng, readPngSize } from "./png.mjs";
 import { crop, create, fillRect } from "./raster.mjs";
 
@@ -337,6 +338,17 @@ describe("sprite packer", () => {
       expect(f.w * f.h).toBeGreaterThan(0);
     }
     expect(px("avatar.shadow").data.every((v: number) => v === 0)).toBe(true);
+    for (const d of "nesw") {
+      const f = frames[`avatar.head.blink.${d}`];
+      expect(
+        px(`avatar.head.blink.${d}`).data.every((v: number) => v === 0),
+        `head.blink.${d}`,
+      ).toBe(true);
+      expect(f.w * f.h).toBeGreaterThan(0);
+    }
+    for (const s of HAIR_STYLE_IDS.filter((i) => i > 3))
+      for (const d of "nesw")
+        expect(frames[`avatar.hair.${s}.${d}`], `hair.${s}.${d}`).toBeDefined();
     for (const s of [1, 2, 3]) {
       same(`avatar.hair.${s}.s`, `avatar.hair.${s}.front`);
       same(`avatar.hair.${s}.n`, `avatar.hair.${s}.back`);

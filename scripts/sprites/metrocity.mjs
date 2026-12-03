@@ -1,7 +1,7 @@
-// MetroCity generator (GAME-005 base, GAME-006 seated frames; VIS-03). Single home of the measured MetroCity constants. Writes the derive files
+// MetroCity generator (GAME-005 base, GAME-006 seated frames, GAME-007 blink and hair styles; VIS-03). Single home of the measured MetroCity constants. Writes the derive files
 // (assets/art/derive/metrocity-*.json) and merges the `derived` source and the MetroCity avatar sprites into
 // assets/art/sprite-map.json. Then run `pnpm sprites:derive` and `pnpm format`. Node built-ins only.
-// CLI: `node scripts/sprites/metrocity.mjs`. Measurements and choices: work/tickets/GAME-005/impl-log.md and GAME-006/impl-log.md.
+// CLI: `node scripts/sprites/metrocity.mjs`. Measurements and choices: work/tickets/GAME-005, GAME-006 and GAME-007 impl-log.md.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -61,8 +61,14 @@ export const HEAD_OFFSET = {
     [0, -1],
   ],
 };
-/** Hairs.png row of hair style 1 (short), 2 (medium bob), 3 (long). */
-export const HAIR_ROWS = { 1: 3, 2: 7, 3: 5 };
+/**
+ * Hairs.png row of every built-in hair style (GAME-007). Styles 1-3 keep their slot (short, medium bob, long) and are never
+ * re-cut; 4+ are the other rows that fit HEAD_BOX (row 4, a near-duplicate of 3, is left out): 4 spiky short, 5 curly long,
+ * 6 full layered, 7 close crop. Names are neutral; Admin data names them later.
+ */
+export const HAIR_ROWS = { 1: 3, 2: 7, 3: 5, 4: 0, 5: 6, 6: 2, 7: 1 };
+/** Style ids in sheet row order (styles 1-3 keep rows 0-2). */
+export const HAIR_STYLE_IDS = Object.keys(HAIR_ROWS).map(Number);
 
 const OUTLINE = "#2a3140";
 const WHITE = "#ffffff";
@@ -111,6 +117,31 @@ export const HAIR_MAP = mapOf({
   dark: ["#9f5413", "#9e510d", "#bd600f"],
   [OUTLINE]: ["#441319", "#451b1d", "#591a22", "#000000"],
 });
+/** Extra strict colour mappings of the Hairs.png rows of styles 4+ (by source row): merged over HAIR_MAP, never used for styles 1-3. Light / mid / dark / outline by luminance. */
+export const HAIR_ROW_MAP = {
+  0: mapOf({
+    mid: ["#641703"],
+    light: ["#7a2500"],
+    dark: ["#4b0802", "#4c0700", "#480714"],
+    [OUTLINE]: ["#320000"],
+  }),
+  1: mapOf({
+    light: ["#f0e1de", "#fff1ef"],
+    mid: ["#daccc9", "#e9d7d4"],
+    dark: ["#b0a6a3", "#bfb6b3"],
+  }),
+  2: mapOf({
+    light: ["#ff9b80", "#ffc199"],
+    mid: ["#f8774d"],
+    dark: ["#b12c23", "#d63429"],
+    [OUTLINE]: ["#891a21", "#8c1a22"],
+  }),
+  6: mapOf({
+    light: ["#606060"],
+    mid: ["#424242"],
+    dark: ["#242424"],
+  }),
+};
 export const SHIRT_MAP = {
   ...mapOf({
     light: ["#eeeeee"],
@@ -206,12 +237,25 @@ export const TYPE_GRIDS = {
   },
 };
 
+/** Blink grids (GAME-007) in head-cell coordinates: the eye (white and pupil) closes to a 1 px lid line, the rest of the eye box becomes skin. `n` shows no eyes (a copy of the head), `w` mirrors `e`. */
+const BLINK_E = { at: [18, 14], rows: ["mm", "oo", "mm"] };
+/** @type {Record<"s" | "e" | "n" | "w", Grid | null>} */
+export const BLINK_GRIDS = {
+  s: { at: [13, 14], rows: ["mm..mm", "oo..oo", "mm..mm"] },
+  e: BLINK_E,
+  n: null,
+  w: mirrorPaint(BLINK_E),
+};
+
 /** The seated keys (GAME-006): body and shirt `sit.<d>` and `type.<d>.1`. */
 export const SEATED_KEYS = [
   ...["body", "shirt"].flatMap((l) =>
     DIRS.flatMap((d) => [`avatar.${l}.sit.${d}`, `avatar.${l}.type.${d}.1`]),
   ),
 ].sort();
+
+/** The blink head keys (GAME-007), one per direction. */
+export const BLINK_KEYS = DIRS.map((d) => `avatar.head.blink.${d}`);
 
 /** Every MetroCity key of the atlas, in key order. */
 export const METROCITY_KEYS = (() => {
@@ -222,8 +266,9 @@ export const METROCITY_KEYS = (() => {
       keys.push(`avatar.${l}.stand.${d}`);
       for (let i = 0; i < 4; i++) keys.push(`avatar.${l}.walk.${d}.${i}`);
     }
+  keys.push(...BLINK_KEYS);
   for (const d of DIRS) keys.push(`avatar.head.${d}`);
-  for (const s of [1, 2, 3]) for (const d of DIRS) keys.push(`avatar.hair.${s}.${d}`);
+  for (const s of HAIR_STYLE_IDS) for (const d of DIRS) keys.push(`avatar.hair.${s}.${d}`);
   return keys.sort();
 })();
 
@@ -274,12 +319,28 @@ export function deriveSpecs() {
       rect: cellRect(DIR_COLUMNS[d] + STAND_SRC, SKIN_ROW),
       steps: [{ keepRects: [[BX, BY, BW, NECK_Y[d] - BY]] }, { map: SKIN_MAP, strict: true }],
     });
-    [1, 2, 3].forEach((style, s) => {
+    const blink = BLINK_GRIDS[d];
+    head.push({
+      at: [r * CELL, CELL],
+      src: SOURCES.body,
+      rect: cellRect(DIR_COLUMNS[d] + STAND_SRC, SKIN_ROW),
+      steps: [
+        { keepRects: [[BX, BY, BW, NECK_Y[d] - BY]] },
+        { map: SKIN_MAP, strict: true },
+        ...(blink ? [paintStep(blink)] : []),
+      ],
+    });
+    HAIR_STYLE_IDS.forEach((style, s) => {
+      const row = HAIR_ROWS[/** @type {keyof typeof HAIR_ROWS} */ (style)];
+      const map =
+        style <= 3
+          ? HAIR_MAP
+          : { ...HAIR_MAP, ...HAIR_ROW_MAP[/** @type {0 | 1 | 2 | 6} */ (row)] };
       hair.push({
         at: [r * CELL, s * CELL],
         src: SOURCES.hair,
-        rect: cellRect(DIR_COLUMNS[d] + STAND_SRC, HAIR_ROWS[/** @type {1 | 2 | 3} */ (style)]),
-        steps: [{ keepRects: [[BX, BY, BW, BH]] }, { map: HAIR_MAP, strict: true }],
+        rect: cellRect(DIR_COLUMNS[d] + STAND_SRC, row),
+        steps: [{ keepRects: [[BX, BY, BW, BH]] }, { map, strict: true }],
       });
     });
   });
@@ -319,9 +380,9 @@ export function deriveSpecs() {
     "metrocity-sit-body.json": spec("metrocity-sit-body", [2 * CELL, 4 * CELL], sit.body),
     "metrocity-sit-shirt.json": spec("metrocity-sit-shirt", [2 * CELL, 4 * CELL], sit.shirt),
     "metrocity-body.json": spec("metrocity-body", [w, 4 * CELL], body),
-    "metrocity-head.json": spec("metrocity-head", [4 * CELL, CELL], head),
+    "metrocity-head.json": spec("metrocity-head", [4 * CELL, 2 * CELL], head),
     "metrocity-shirt.json": spec("metrocity-shirt", [w, 4 * CELL], shirt),
-    "metrocity-hair.json": spec("metrocity-hair", [4 * CELL, 3 * CELL], hair),
+    "metrocity-hair.json": spec("metrocity-hair", [4 * CELL, HAIR_STYLE_IDS.length * CELL], hair),
     "metrocity-shadow.json": spec("metrocity-shadow", [CELL, CELL], shadow),
   };
 }
@@ -355,6 +416,12 @@ export function spriteMapEntries() {
     put(`avatar.head.${d}`, "metrocity-head", [r * CELL + BX, BY, BW, NECK_Y[d] - BY], {
       anchor: [-BX, -BY],
     });
+    put(
+      `avatar.head.blink.${d}`,
+      "metrocity-head",
+      [r * CELL + BX, CELL + BY, BW, NECK_Y[d] - BY],
+      { anchor: [-BX, -BY] },
+    );
     for (const [i, name] of ["sit", "type"].entries()) {
       const key = (/** @type {string} */ l) => `avatar.${l}.${name}.${d}${i === 1 ? ".1" : ""}`;
       const rect = [i * CELL, r * CELL, CELL, CELL];
@@ -364,7 +431,7 @@ export function spriteMapEntries() {
       });
       put(key("shirt"), "metrocity-sit-shirt", rect, { anchor: [0, SIT_LIFT[d]] });
     }
-    [1, 2, 3].forEach((s, i) => {
+    HAIR_STYLE_IDS.forEach((s, i) => {
       put(`avatar.hair.${s}.${d}`, "metrocity-hair", [r * CELL + BX, i * CELL + BY, BW, BH], {
         anchor: [-BX, -BY],
       });

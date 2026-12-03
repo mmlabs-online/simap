@@ -2,9 +2,16 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   DIRS,
+  BLINK_GRIDS,
+  BLINK_KEYS,
   DIR_COLUMNS,
   FIXED_COLOURS,
   HAIR_MAP,
+  HAIR_ROWS,
+  HAIR_ROW_MAP,
+  HAIR_STYLE_IDS,
+  HEAD_BOX,
+  NECK_Y,
   LEG_CUT,
   METROCITY_KEYS,
   PAINT_PALETTE,
@@ -62,21 +69,104 @@ describe("metrocity generator", () => {
 
   it("every map target is light/mid/dark or in FIXED_COLOURS; FIXED_COLOURS contains #2a3140 and #202a3a", () => {
     const ok = new Set(["light", "mid", "dark", ...FIXED_COLOURS]);
-    for (const m of [SKIN_MAP, HAIR_MAP, SHIRT_MAP])
+    for (const m of [SKIN_MAP, HAIR_MAP, ...Object.values(HAIR_ROW_MAP), SHIRT_MAP])
       for (const [from, to] of Object.entries(m)) expect(ok.has(to), `${from} -> ${to}`).toBe(true);
     expect(FIXED_COLOURS).toContain("#2a3140");
     expect(SHADOW_COLOUR).toBe("#202a3a");
     expect(Object.values(SHADOW_MAP)).toEqual([SHADOW_COLOUR]);
   });
 
-  it("METROCITY_KEYS = GAME-005 keys + body/shirt sit.{s,e,n,w} and type.{s,e,n,w}.1 (73)", () => {
-    expect(METROCITY_KEYS).toHaveLength(73);
+  it("METROCITY_KEYS = GAME-006 keys + head.blink.<d> + hair.<s>.<d> for every style in HAIR_ROWS (>= 6 styles)", () => {
+    expect(HAIR_STYLE_IDS.length).toBeGreaterThanOrEqual(6);
+    expect(HAIR_STYLE_IDS).toEqual(HAIR_STYLE_IDS.map((_, i) => i + 1));
+    expect(Object.keys(HAIR_ROWS).map(Number)).toEqual(HAIR_STYLE_IDS);
+    expect(METROCITY_KEYS).toHaveLength(73 + 4 + 4 * (HAIR_STYLE_IDS.length - 3));
+    expect(BLINK_KEYS).toEqual(DIRS.map((d) => `avatar.head.blink.${d}`));
+    for (const k of BLINK_KEYS) expect(METROCITY_KEYS, k).toContain(k);
+    for (const s of HAIR_STYLE_IDS)
+      for (const d of DIRS) expect(METROCITY_KEYS).toContain(`avatar.hair.${s}.${d}`);
     expect(SEATED_KEYS).toHaveLength(16);
     for (const l of ["body", "shirt"])
       for (const d of DIRS)
         for (const k of [`avatar.${l}.sit.${d}`, `avatar.${l}.type.${d}.1`])
           expect(METROCITY_KEYS, k).toContain(k);
     expect(spriteMapEntries().sprites).toHaveProperty(["avatar.body.type.w.1"]);
+  });
+
+  it("HAIR_ROWS keeps 1:3, 2:7, 3:5 and the style 1-3 hair cells use HAIR_MAP unchanged; new rows are distinct and not 3/5/7", () => {
+    expect([HAIR_ROWS[1], HAIR_ROWS[2], HAIR_ROWS[3]]).toEqual([3, 7, 5]);
+    const rows = Object.values(HAIR_ROWS);
+    expect(new Set(rows).size).toBe(rows.length);
+    const hair = deriveSpecs()["metrocity-hair.json"].cells as Cell[];
+    expect(hair).toHaveLength(4 * HAIR_STYLE_IDS.length);
+    DIRS.forEach((d, r) =>
+      HAIR_STYLE_IDS.forEach((style, i) => {
+        const c = hair[r * HAIR_STYLE_IDS.length + i];
+        expect(c.at, `${style}.${d}`).toEqual([r * 32, i * 32]);
+        const row = HAIR_ROWS[style as keyof typeof HAIR_ROWS];
+        expect(c.rect, `${style}.${d}`).toEqual([
+          (DIR_COLUMNS[d] + STAND_SRC) * 32,
+          row * 32,
+          32,
+          32,
+        ]);
+        const map = c.steps.find((x) => "map" in x)!.map;
+        if (style <= 3) expect(map).toEqual(HAIR_MAP);
+        else {
+          expect(map).toEqual({ ...HAIR_MAP, ...HAIR_ROW_MAP[row as keyof typeof HAIR_ROW_MAP] });
+          expect(HAIR_ROW_MAP, `row ${row}`).toHaveProperty([String(row)]);
+        }
+      }),
+    );
+  });
+
+  it("blink cells = the head cell steps plus one paint step (none for n); w grid = mirrorPaint(e); grids use only PAINT_PALETTE letters, no w", () => {
+    const head = deriveSpecs()["metrocity-head.json"].cells as Cell[];
+    expect(head).toHaveLength(8);
+    DIRS.forEach((d, r) => {
+      const open = head[r * 2];
+      const blink = head[r * 2 + 1];
+      expect(open.at).toEqual([r * 32, 0]);
+      expect(blink.at).toEqual([r * 32, 32]);
+      expect(blink.rect).toEqual(open.rect);
+      const paints = blink.steps.filter((x) => "paint" in x);
+      expect(blink.steps.slice(0, open.steps.length)).toEqual(open.steps);
+      const grid = BLINK_GRIDS[d];
+      if (grid === null) {
+        expect(blink.steps).toEqual(open.steps);
+        return;
+      }
+      expect(paints).toHaveLength(1);
+      expect(blink.steps).toHaveLength(open.steps.length + 1);
+      expect(paints[0].paint.rows).toEqual(grid.rows);
+      expect(paints[0].paint.at).toEqual(grid.at);
+      for (const ch of grid.rows.join(""))
+        if (ch !== ".") {
+          expect(Object.keys(PAINT_PALETTE), ch).toContain(ch);
+          expect(ch).not.toBe("w");
+        }
+    });
+    expect(BLINK_GRIDS.n).toBeNull();
+    expect(BLINK_GRIDS.w).toEqual(mirrorPaint(BLINK_GRIDS.e!));
+  });
+
+  it("head and hair sprite-map rects: blink at sheet row 1, hair row i = index in HAIR_STYLE_IDS, anchor [-BX, -BY]", () => {
+    const { sprites } = spriteMapEntries();
+    const [bx, by, bw, bh] = HEAD_BOX;
+    DIRS.forEach((d, r) => {
+      expect(sprites[`avatar.head.blink.${d}`]).toMatchObject({
+        sheet: "metrocity-head",
+        rect: [r * 32 + bx, 32 + by, bw, NECK_Y[d] - by],
+        anchor: [-bx, -by],
+      });
+      HAIR_STYLE_IDS.forEach((s, i) =>
+        expect(sprites[`avatar.hair.${s}.${d}`]).toMatchObject({
+          sheet: "metrocity-hair",
+          rect: [r * 32 + bx, i * 32 + by, bw, bh],
+          anchor: [-bx, -by],
+        }),
+      );
+    });
   });
 
   type Cell = { at: number[]; rect: number[]; steps: Record<string, any>[] };

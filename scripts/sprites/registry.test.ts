@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FRAME_KEYS, REGISTRY } from "../../src/lib/sprites/registry";
+import { HAIR_STYLE_IDS } from "./metrocity.mjs";
 
 // Style guide section 7 keys; directional groups are listed by their base key.
 const SECTION_7 = [
@@ -100,14 +101,16 @@ describe("sprite registry", () => {
     }
   });
 
-  it("optional keys are exactly the VIS-01, GAME-005 and GAME-006 keys, dir null, layer avatar", () => {
+  it("optional keys are exactly the VIS-01, GAME-005, GAME-006 and GAME-007 keys, dir null, layer avatar", () => {
     const want: string[] = ["avatar.shadow"];
     for (const l of ["body", "shirt"]) {
       want.push(`avatar.${l}.stand.w`);
       for (const d of "nesw") for (const f of [2, 3]) want.push(`avatar.${l}.walk.${d}.${f}`);
     }
-    for (const d of "nesw") want.push(`avatar.head.${d}`);
+    for (const d of "nesw") want.push(`avatar.head.${d}`, `avatar.head.blink.${d}`);
     for (const s of [1, 2, 3]) want.push(`avatar.hair.${s}.w`);
+    for (const s of HAIR_STYLE_IDS.filter((i) => i > 3))
+      for (const d of "nesw") want.push(`avatar.hair.${s}.${d}`);
     for (const l of ["body", "shirt"])
       for (const a of ["sit", "stand"]) for (const d of "nes") want.push(`avatar.${l}.${a}.${d}`);
     for (const s of [1, 2, 3]) for (const d of "nes") want.push(`avatar.hair.${s}.${d}`);
