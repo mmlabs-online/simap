@@ -57,5 +57,6 @@ Depends on M-137:
 - Manual: request a seat as a User, delete it as an Admin, then check the User's bell (A) or the refusal (B).
 
 ## Notes / answers from Ming
+- 2026-12-03 (M-137): Ming chose **A**: reject the pending requests of a deleted seat and notify each requester ("request rejected", reason seat deleted, like D125). Option B is dropped.
 
 ## Handoff
