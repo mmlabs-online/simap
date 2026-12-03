@@ -8,7 +8,7 @@
 | Areas | architecture, api, db |
 | Gate | none |
 | Depends on | — |
-| Needs Ming | M-117 (done) |
+| Needs Ming | M-117 (done), M-129 |
 | Attempts | 0 |
 | Created | 2026-12-02 |
 | Claimed by | — |
@@ -19,7 +19,7 @@ Manager+ can get the daily number of assigned seats and total seats over time, p
 cron or snapshot table.
 
 ## Scope reference
-- `docs/spec-v1.md` DSH-02 (D123); §9 Non-goals (amended).
+- `docs/spec-v1.md` DSH-03 (D123); §9 Non-goals (amended).
 - SYS-03 / D38 (audit kept forever), D78 (presence never used for reporting), R6.
 
 ## Scope
@@ -39,6 +39,9 @@ cron or snapshot table.
 - [ ] Manager+ only; org-scoped (R6); no presence table is read.
 
 ## Technical notes
+- Waits for OQ-91 (M-129): layout save, forced room delete, member deactivation and ROO-04 import change seats
+  without `seat.*` audit rows; choose per-seat rows from now on, read those rows' meta, or accept drift; disabled rooms
+  in or out of the history.
 - Query cost over audit grows with history; consider an index on (org, entity, time) — planner decides (migration →
   plan approval if added).
 

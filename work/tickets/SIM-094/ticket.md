@@ -19,7 +19,7 @@ An Admin can create many rooms and their seats at once from a CSV file, seeing e
 saved.
 
 ## Scope reference
-- `docs/spec-v1.md` @IMP@ (D119); §9 Non-goals (amended).
+- `docs/spec-v1.md` ROO-04 (D119); §9 Non-goals (amended).
 - ROO-01/ROO-02 (room create, seat codes), D30 (seat counter), R6, R7.
 
 ## Scope
@@ -35,7 +35,7 @@ saved.
 - Updating existing rooms, importing members/devices/layouts, .xlsx (D119); the page (SIM-094.2).
 
 ## Acceptance criteria
-- [ ] Admin only; other tiers get 403 from the auth wrapper.
+- [ ] Admin only (incl. the D86 grant); a Manager or User gets 422 `not_allowed` and nothing is written (ROO-04).
 - [ ] A dry run reports every invalid row with its reason and writes nothing.
 - [ ] Apply creates all rooms and seats in one transaction or none; an existing room code is a row error.
 - [ ] Seat codes follow ROO-02/D30; each created room and seat is audited.

@@ -18,7 +18,7 @@
 An Admin imports rooms from a CSV through a page that shows a preview with errors before confirming.
 
 ## Scope reference
-- `docs/spec-v1.md` @IMP@ (D119); §9 Non-goals (amended).
+- `docs/spec-v1.md` ROO-04 (D119); §9 Non-goals (amended).
 - ROO-01/ROO-02 (room create, seat codes), D30 (seat counter), R6, R7.
 
 ## Scope

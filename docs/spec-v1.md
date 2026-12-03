@@ -149,6 +149,7 @@ needs to show.
 | Presence (PRE, D76) | org, member, seat, work date (UTC+7 day, D35/D79), checked-in at, source (`self` / `provider`), checked-out at (optional), checked-out by (`self` / `provider` / `day_end` / `system`, optional) | One row per member per work date (unique (org, member, work date)); a second check-in that day reopens it (D81). Active = checked in today and not checked out; at most one active per member (PRE-03). A row of an earlier work date counts as ended (PRE-05). Display only, never an attendance record (D78); retention: OQ-70. |
 | Chat message (PRE-08, D92) | org, room, author (member), body (plain text, 1–500 code points, NFC; cleared on delete), created at, deleted at (optional), deleted by (optional) | One channel per room. Id ordered by creation (cursors `after` / `before`). Kept 7 days: reads skip older rows, each POST deletes the room's expired rows (bounded). Deleted with its room. Never in exports, search, DSH or audit (only deletions are audited). |
 | Chat read state (PRE-08, D92) | org, member, room, last read message id, updated at | Unique (org, member, room). The last read id is a plain value, not a foreign key (messages expire). Deleted with its room. Drives the unread count. |
+| Notification (NTF-01, D118) | org, member (recipient), kind, entity ref (entity type + id), payload summary, read at (optional), created at | One row per event per recipient. The entity ref is a plain value, not a foreign key (the entity may be gone). Kept 30 days: reads skip older rows, each write deletes the recipient's expired rows (bounded), no cron. Drives the bell's unread count. |
 
 ## 5. Locked invariants (seatMGT, kept unchanged)
 
@@ -264,7 +265,8 @@ for later. There is no reason field and no planned end date: disabled is just di
 - [ ] Audit (SYS-03): one `room.disable` row whose meta lists the released (seat code, member) pairs and the counts of
   devices returned, requests rejected, check-ins ended and chat messages deleted, plus the rows the reused release,
   device, request and check-out paths already write. Enough to put people back by hand after re-enable.
-- [ ] No notification is sent (§9). Affected members simply no longer see the seat in My Portal.
+- [ ] No notification is sent (§9). Affected members simply no longer see the seat in My Portal. (D118 now notifies
+  members whose seat is released or whose request is rejected by someone else; whether disabling a room does: OQ-92.)
 
 *While disabled*
 - [ ] **Users** never see the room: it is absent from the check-in view's room switcher, browse view and welcome card
@@ -295,6 +297,21 @@ fixtures, until an Admin deletes it. Audit rows follow D38.
 - [ ] A new seat's code is `<room code>-<NN>`. NN is the highest existing sequence number in the room plus 1, padded
   to 2 digits. Numbers are never reused: the room keeps a counter of the highest number ever issued (D30).
 - [ ] No API or form lets anyone type in a seat code.
+
+**ROO-04 Bulk import of rooms and seats from CSV** (Admin; D119, Ming 2026-12-03; P2)
+- [ ] Only an Admin (including the D86 super-admin grant) imports; a Manager or User cannot (422 `not_allowed`) and
+  sees no import entry.
+- [ ] Input is a CSV file only: no `.xlsx` and no new dependency. One row = one room: code, name, floor and number of
+  seats.
+- [ ] Each row creates one room and that number of seats. Seat codes come from the room counter (ROO-02, D30); seats
+  get default geometry (placed later in the layout editor, LAY-02).
+- [ ] Create-only: a row whose room code already exists in the org (or repeats another row's code) is a row error.
+  Import never edits or deletes an existing room.
+- [ ] Every row is checked with the same validators as the single room and seat forms (ROO-01, SEA-01; `src/lib/validate/`).
+- [ ] **Dry run** first: lists every invalid row (row number, field, reason) and writes nothing.
+- [ ] **Confirm** applies every row in one transaction, or nothing if any row fails at write time (SYS-02). Re-checks
+  run inside the transaction; domain refusals are 409/422, never 401/403 (R7).
+- [ ] Every created room and seat is audited (SYS-03) and org-scoped (R6).
 
 **Rooms page and room detail per tier** (D108, Ming 2026-12-03)
 - [ ] The Rooms pages (`/rooms`, `/rooms/<code>`, `/rooms/<code>/edit`) are for Manager and Admin only. Users have no
@@ -471,6 +488,8 @@ devices in My Portal (POR-03).
 - [ ] A Manager+ can **deactivate** a member in simap: the member keeps their history, cannot request seats or own new
   devices, is hidden from pickers, and simap refuses their calls to org data (app-local deny list, `consumers.md`
   item 11). Reactivation undoes it (D34).
+- [ ] Only an Admin deactivates or reactivates a member whose tier is Admin; a Manager is refused with 409/422
+  `not_allowed` before any write (R7) and the UI hides the action for them (D122, answers M-23).
 - [ ] An Admin can **remove a member from the org** (their org roles in Identity). This needs an Identity endpoint
   that does not exist yet (requested with the members endpoint, D16, D34); until then removal is done in the admin
   portal and simap offers deactivation.
@@ -689,7 +708,9 @@ setting → the feature is off for that org. No usage quota; one generation per 
   warning that prompts are kept indefinitely (user, 2026-12-01).
 - [ ] Providers are called over REST with `fetch` (no SDK, no new dependency); outbound hosts `api.anthropic.com` and
   `generativelanguage.googleapis.com` (D112, pending Ming's OK, OQ-90).
-- [ ] Later phase: image upload (floor plan, sketch) as input to steps 0–2.
+- [ ] Later phase (image input; D121 merges the floor-plan background image, D20, into it): an uploaded image (floor
+  plan, sketch) serves both as a reference background under the tiles in the layout editor (with opacity) and as input
+  to steps 0–2. Scope is written when that phase is scoped.
 
 **Room view (all roles)** (amended by D108)
 - [ ] The read-only room map lives on the check-in view (`/checkin?room=<code>`, PRE-01) for every tier: the saved
@@ -811,6 +832,20 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   check-in view (D27; Should; D108).
 - [ ] For a User, a seat result links to the check-in view (`/checkin?room=<room code>&seat=<seat code>`), never to
   `/rooms` (D108).
+- [ ] CSV is the only export format; there is no `.xlsx` export (D120).
+
+**DSH-03 Seat-usage history** (Manager+; D123, Ming 2026-12-03; P2)
+- [ ] Manager and Admin see a seat-usage history on the Dashboard. Users never see it: the UI does not show it and the
+  API refuses them (auth wrapper, SYS-01).
+- [ ] A line chart per day of assigned seats and total seats, org-wide and per room, with ranges of 30, 90 and 365
+  days (UTC+7 days, D35).
+- [ ] The history is rebuilt from the audit log (SYS-03; D38 keeps audit rows forever) from the seat actions
+  `seat.create`, `seat.delete`, `seat.assign`, `seat.unassign`, `seat.release` and `seat.replace`. No cron, no
+  background job, and no snapshot table is required. Seat changes made through paths that do not write these rows
+  (layout save, forced room delete, member deactivation with release): OQ-91.
+- [ ] It never reads presence (D78).
+- [ ] History starts at the org's first audit row; days before it show no data.
+- [ ] Org-scoped (R6); read-only, writes nothing.
 
 ### SYS — System
 
@@ -890,6 +925,37 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 
 **Visual style:** follow seatMGT's look: its UI kit (Card, Button, Chip, Avatar, RoleBadge, FilledInput,
 EntityFormDialog), seat tiles, room cards, fonts and icons. UI copy is English by default (D36).
+
+### NTF — Notifications
+
+**NTF-01 In-app notification centre** (every tier; D118, Ming 2026-12-03; P2)
+
+*Problem.* A member learns that their request was decided, their seat changed or a device needs them only by opening
+the right page. Managers learn that work is waiting only from badges. The notification centre tells each member, in
+the app, about the events that concern them.
+
+*Shell*
+- [ ] A bell in the shell (SHL-01) shows the member's unread count. Opening it shows a list of their notifications,
+  newest first, each with a short text and its time; the member marks them read.
+- [ ] New notifications reach an open tab over the D93 signal mechanism (Postgres LISTEN/NOTIFY + SSE); while the
+  stream is down the app falls back to polling.
+
+*Events* (one notification per recipient, written in the same transaction as the domain change, SYS-02)
+- [ ] **Seat request decided:** the requester's seat request is approved or rejected (REG-02).
+- [ ] **Seat changed by someone else:** a member's seat is assigned to them, moved, or released by another member
+  (SEA-03, REG-02). A member's own action (e.g. releasing their own seat, REG-03) creates no notification for them.
+  Whether disabling a room (ROO-03) notifies: OQ-92.
+- [ ] **Devices:** a transfer to me is waiting (DEV-08); my return was confirmed by an Admin (DEV-09); my extension
+  request was decided (DEV-10).
+- [ ] **Work waiting for Manager+:** a new seat request (REG-01), a device return (DEV-09) or an extension request
+  (DEV-10) is waiting for a decision. Recipients for a return, which only an Admin can confirm: OQ-93.
+
+*Rules*
+- [ ] Every row is org-scoped (R6); a member reads and marks only their own notifications; another member's id answers
+  404 (SYS-01). Mark-read is idempotent (`apiFetch` may re-send, R7).
+- [ ] Notifications are kept 30 days: reads skip older rows and each write deletes the recipient's expired rows
+  (bounded), as room chat retention does (PRE-08). No cron, no background job.
+- [ ] No email, no push (Web Push stays limited to chat mentions, D105), no notification preferences and no digests.
 
 ### PRE — Presence and check-in room view
 
@@ -1237,21 +1303,25 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
 - Creating orgs, appointing org admins, billing or plans inside simap (the admin portal owns these). Entitlements
   (`ent`) are not read or enforced in v1 (D9).
 - Moving seatMGT data (D6).
-- Notifications (email, push, in-app), calendar integrations, visitor/guest flows. Exception (D105): a Web Push
-  notification to a member mentioned in room chat (SIM-101, SIM-102); push for any other event stays a non-goal.
-- Analytics beyond DSH-01 (utilisation history, trends, scheduled reports).
+- Notifications by email or push, notification preferences and digests, calendar integrations, visitor/guest flows.
+  Exceptions: a Web Push notification to a member mentioned in room chat (D105; SIM-101, SIM-102), push for any other
+  event stays a non-goal; the **in-app notification centre is in scope** (NTF-01, D118).
+- Analytics beyond DSH-01 and the DSH-03 seat-usage history (D123): presence-based reporting, scheduled reports,
+  other trends.
 - Native mobile apps or offline mode.
-- Bulk CSV/Excel import of rooms/seats (later candidate). `.xlsx` export (CSV is in v1, D27).
+- Import from Excel (`.xlsx`) or any format other than CSV, and import that edits or deletes existing rooms. **CSV
+  create-only import of rooms and seats is in scope** (ROO-04, D119).
+- `.xlsx` export: CSV is the only export format (D27, D120).
 
 ## 10. Later candidates (not v1; need Ming's decision to move up)
 
-- From seatMGT open items: `.xlsx` export, Viewer tier (D25: not v1), floor-plan background
-  image (D20).
+- From seatMGT open items: Viewer tier (D25: not v1). `.xlsx` export was dropped (D120, now a non-goal); the floor-plan
+  background image (D20) is merged into the LAY-08 image-input later phase (D121).
 - Playwright e2e suite and DB integration tests (after the first phase, D2).
 - Plan limits from Identity entitlements (`ent.limits`, e.g. max seats per org) (D9: not now).
-- From the non-authoritative draft PRD: bulk import of seats from CSV/Excel; in-app notification centre (for example
-  when a request is decided); building/floor hierarchy; time-based booking with QR check-in and auto-release. None of
-  these is in seatMGT, and none is in v1.
+- From the non-authoritative draft PRD: building/floor hierarchy; time-based booking with QR check-in and
+  auto-release. None of these is in seatMGT, and none is in v1. (Bulk CSV import moved into scope as ROO-04, D119; the
+  in-app notification centre as NTF-01, D118.)
 - Presence social extras (PRE phase P3, from the 2026-11-26 brainstorm; only after PRE ships), other than room chat.
   Room chat with speech bubbles moved into scope as PRE-08 (D92, 2026-12-01). Each remaining extra needs its own
   scope and Ming's decision; chat stays one channel per room (no direct messages, threads, edits, files or reactions)
@@ -1462,13 +1532,31 @@ below is accepted (D107, LAY-07 phase 2). Kept for the record.
   `fetch` (no SDK, no new dependency) to `api.anthropic.com` and `generativelanguage.googleapis.com`. Related: D111
   stores per-org secrets (AI API keys, encrypted) in the DB, which OQ-69 (c) notes needs Ming's decision under R3.
   *Blocks: the provider adapter ticket and every LAY-08 ticket after it.*
+- **OQ-91 Seat-usage history and seat changes without `seat.*` audit rows (DSH-03, D123).** D123 rebuilds the history
+  from `seat.create`, `seat.delete`, `seat.assign`, `seat.unassign`, `seat.release` and `seat.replace`. Today some
+  paths change seats without writing those rows: the layout editor and AI generation create or delete seats under one
+  `room.layout_save` row (LAY-02, LAY-08); a forced room delete removes its seats under one `room.delete` row (ROO-01);
+  deactivating a member with release clears their seats under one `member.deactivate` row (MEM-01). The ROO-04 import
+  will also create seats. Should (a) those paths also write per-seat `seat.*` rows from now on (history before that
+  stays approximate), (b) the rebuild also read `room.layout_save` / `room.delete` / `member.deactivate` meta (which
+  may not hold enough detail today), or (c) accept the drift? Also: do disabled rooms (ROO-03, left out of DSH-01)
+  count in the history while disabled? *Blocks: the DSH-03 ticket.*
+- **OQ-92 Notifications when a room is disabled (ROO-03, NTF-01).** ROO-03 says no notification is sent when an Admin
+  disables a room, but disabling releases occupied seats and rejects pending requests, which D118 events (1) and (2)
+  cover when done by someone else. Notify the affected members (amend ROO-03), or keep room disable silent? The same
+  question applies to the forced room delete (ROO-01) and to the release offered when a member is deactivated (MEM-01).
+  *Blocks: the NTF-01 event ticket for seat changes.*
+- **OQ-93 Who is notified of a waiting device return (NTF-01, D118 event 4).** D118 sends "work waiting" to Manager+,
+  but only an Admin confirms a return (DEV-09); Managers can decide seat requests and extensions. Notify every Manager+
+  of a waiting return (as D118 reads), or Admins only? *Blocks: the NTF-01 "work waiting" ticket.*
 
-New questions get the next free number (OQ-91).
+New questions get the next free number (OQ-94).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-03 | D118–D123: idea round SIM-093–099 (Ming 2026-12-03, M-112 to M-117). New NTF-01 in-app notification centre (bell, list, mark read; D93 signal with polling fallback; request decided, seat changed by someone else, device events, work waiting for Manager+; kept 30 days, deleted on write; no email/push/preferences) and §4 Notification row (D118). New ROO-04 CSV create-only import of rooms and seats, dry run then all-or-nothing confirm (D119). No `.xlsx` export, CSV only; DSH-02 amended (D120). Floor-plan background image merged into the LAY-08 image-input later phase (D121). MEM-01: only an Admin deactivates or reactivates an Admin (D122, answers M-23). New DSH-03 seat-usage history for Manager+ rebuilt from the audit log (D123; numbered DSH-03 because DSH-02 is Search and filter). §9 and §10 amended; ROO-03 notes OQ-92. OQ-91 to OQ-93 opened. Playwright e2e (SIM-099) stays parked in §10. |
 | 2026-12-03 | D110–D117: LAY-08 AI layout generation (Admin) added: per-org BYOK AI setting (Claude / Gemini, key encrypted with a rotatable keyring `SIMAP_AI_KEYRING`), text prompt → prompt check → room size (saved at once) → semantic plan compiled into an unsaved draft, existing seats reused, one run per room, every run recorded. OrgAiSetting and AiLayoutRun entities, §8 Config and Availability touched; OQ-90 (D112 stack change, pending Ming's OK) added. Image input is a later phase. |
 | 2026-12-03 | D109: OQ-89 answered (the welcome card still shows before a `?room=`/`?seat=` link; the linked room and seat open after check-in). A member with no seat sees a Request-a-seat card (room dropdown, "Choose a seat" → browse view) in place of the welcome card. PRE-02 amended. |
 | 2026-12-03 | D108: role split between the check-in view and the Rooms pages (Ming: "đồng ý tất cả"). Users: nav Home, Search, My Portal (no Rooms); the check-in view is their only room map; room switcher lists every open room; seat panel requests / cancels in place; Check in only in seat rooms; PRE-02 "Request a seat" opens a browse view; `/rooms*` redirect to `/checkin?room=&seat=` (D74 pattern; UX only). Manager: Rooms list and room detail (assign, tags). Admin: also room and layout management. Room detail Map tab removed; check-in seat panel gets "Manage seat" for Manager+. ROO-03, new ROO "Rooms page and room detail per tier", SEA-05, LAY visual style and "Room view", REG-01, POR-02, DSH-02, SHL-01, PRE-01, PRE-02 amended. OQ-89 opened. |

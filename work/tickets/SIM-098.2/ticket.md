@@ -18,7 +18,7 @@
 Manager+ see how seat occupancy changed over time on the Dashboard.
 
 ## Scope reference
-- `docs/spec-v1.md` DSH-02 (D123); §9 Non-goals (amended).
+- `docs/spec-v1.md` DSH-03 (D123); §9 Non-goals (amended).
 - SYS-03 / D38 (audit kept forever), D78 (presence never used for reporting), R6.
 
 ## Scope

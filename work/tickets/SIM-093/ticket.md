@@ -8,7 +8,7 @@
 | Areas | architecture, db, api, security |
 | Gate | plan-approval |
 | Depends on | — |
-| Needs Ming | M-112 (done) |
+| Needs Ming | M-112 (done), M-130 |
 | Attempts | 0 |
 | Created | 2026-12-02 |
 | Claimed by | — |
@@ -19,7 +19,7 @@ Members get an in-app notification when their seat request is decided or their s
 stored per org and member and readable through the API.
 
 ## Scope reference
-- `docs/spec-v1.md` @NTF@ (D118); §4 Notification; §9 Non-goals (amended).
+- `docs/spec-v1.md` NTF-01 (D118); §4 Notification; §9 Non-goals (amended).
 - D93 (SSE signal), D105 (push stays chat-mentions only), R6, R7, R2.
 
 ## Scope
@@ -42,6 +42,7 @@ stored per org and member and readable through the API.
 - [ ] Rows older than 30 days are removed on write; auth refusals only from the auth wrapper (R7).
 
 ## Technical notes
+- Waits for OQ-92 (M-130): do room disable (ROO-03), forced room delete and member-deactivation releases notify?
 - High path: `db/migrations/**` → plan approval. Split from the original L idea ticket (D118).
 
 ## Test plan

@@ -8,7 +8,7 @@
 | Areas | api, security |
 | Gate | none |
 | Depends on | SIM-093 |
-| Needs Ming | M-112 (done) |
+| Needs Ming | M-112 (done), M-131 |
 | Attempts | 0 |
 | Created | 2026-12-03 |
 | Claimed by | — |
@@ -18,7 +18,7 @@
 Members also hear about device transfers, returns and extensions, and Manager+ hear about work waiting for them.
 
 ## Scope reference
-- `docs/spec-v1.md` @NTF@ (D118); §4 Notification; §9 Non-goals (amended).
+- `docs/spec-v1.md` NTF-01 (D118); §4 Notification; §9 Non-goals (amended).
 - D93 (SSE signal), D105 (push stays chat-mentions only), R6, R7, R2.
 - DEV-08 to DEV-10 (handoffs), REG-01/02 (requests).
 
@@ -38,6 +38,7 @@ Members also hear about device transfers, returns and extensions, and Manager+ h
 - [ ] All rows are org-scoped and respect the 30-day retention.
 
 ## Technical notes
+- Waits for OQ-93 (M-131): does "device return waiting" go to Managers too, or Admins only (DEV-09)?
 - Fan-out size per org is small (Manager+ count); still batch the insert.
 
 ## Test plan

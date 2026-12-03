@@ -18,7 +18,7 @@
 Every member sees a bell with an unread count in the app header and can open the list of their notifications.
 
 ## Scope reference
-- `docs/spec-v1.md` @NTF@ (D118); §4 Notification; §9 Non-goals (amended).
+- `docs/spec-v1.md` NTF-01 (D118); §4 Notification; §9 Non-goals (amended).
 - D93 (SSE signal), D105 (push stays chat-mentions only), R6, R7, R2.
 
 ## Scope
