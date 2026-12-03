@@ -207,7 +207,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-093.6 | Notifications: Manager+ work waiting (members.tier snapshot, D126/D127) | BACKLOG | P2 | M | db, api, security | SIM-093.3 | plan-approval | 0 | 2026-12-03 |
 | SIM-093.5 | Notifications bell: live updates over the member SSE stream | BACKLOG | P2 | M | ui, api | SIM-093.2 | none | 0 | 2026-12-03 |
 | SIM-105 | Layout rules and placement take desk and chair from the seat's set | MERGED | P2 | M | architecture, api | SIM-104 | none | 1 | 2026-12-03 |
-| SIM-106 | Seat sets API for Admins | IN_PROGRESS | P2 | M | api, security | SIM-104 | none | 0 | 2026-12-02 |
+| SIM-106 | Seat sets API for Admins | DONE | P2 | M | api, security | SIM-104 | none | 1 | 2026-12-03 |
 | SIM-107 | Seat sets section on the Map items page | PLANNING | P2 | M | ui, ux | SIM-106 | none | 0 | 2026-12-02 |
 | SIM-108 | Place seats by seat set in the layout editor | PLANNING | P2 | M | ui, api | SIM-105, SIM-106 | none | 0 | 2026-12-02 |
 | SIM-109 | Draw desk-only and chair-only seats on the room map | PLANNING | P2 | S | ui | SIM-105 | none | 0 | 2026-12-02 |
