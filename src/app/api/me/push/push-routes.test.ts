@@ -99,6 +99,20 @@ describe("PUT /api/me/push/subscription", () => {
     expect(await host.json()).toEqual({ error: { code: "push_service_not_allowed" } });
     expect(subscribeOwn).not.toHaveBeenCalled();
   });
+  it("odd but parseable endpoints: 422, never reach the service", async () => {
+    for (const endpoint of [
+      "HTTPS://fcm.googleapis.com/x",
+      " https://fcm.googleapis.com/x",
+      "https://evil.example;.notify.windows.com/x",
+    ]) {
+      const r = await send("PUT", { ...good, endpoint });
+      expect(r.status).toBe(422);
+      expect(["invalid_subscription", "push_service_not_allowed"]).toContain(
+        (await r.json()).error.code,
+      );
+    }
+    expect(subscribeOwn).not.toHaveBeenCalled();
+  });
   it("ok: 200 {ok:true}, service gets scope and sub; refusals map; 503 without a pool", async () => {
     const r = await send("PUT", good);
     expect(r.status).toBe(200);

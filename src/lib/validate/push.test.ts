@@ -40,6 +40,44 @@ describe("validatePushSubscription", () => {
     expect(validatePushSubscription(sub(url))).toEqual({ ok: false, field });
   });
 
+  it.each([
+    ["https://attacker.example;.notify.windows.com/x", "endpoint"],
+    ["https://a*.notify.windows.com/x", "endpoint"],
+    ["https://a!.notify.windows.com/x", "endpoint"],
+    ["https://a$.notify.windows.com/x", "endpoint"],
+    ["https://a&b.notify.windows.com/x", "endpoint"],
+    ["https://a'.notify.windows.com/x", "endpoint"],
+    ["https://a(.notify.windows.com/x", "endpoint"],
+    ["https://a,b.notify.windows.com/x", "endpoint"],
+    ["https://a=.notify.windows.com/x", "endpoint"],
+    ["https://a~.notify.windows.com/x", "endpoint"],
+    ["https://a\t.notify.windows.com/x", "endpoint"],
+    ["https://a\\.notify.windows.com/x", "endpoint"],
+    ["https://a%41.notify.windows.com/x", "endpoint"],
+    ["https://fcm.googleapis.com@evil.com/x", "endpoint"],
+    ["https://evil.com@fcm.googleapis.com/x", "endpoint"],
+    [" https://fcm.googleapis.com/x", "endpoint"],
+    ["https://fcm.googleapis.com/x ", "endpoint"],
+    ["HTTPS://fcm.googleapis.com/x", "endpoint"],
+    ["https:fcm.googleapis.com/x", "endpoint"],
+    ["https:/\\fcm.googleapis.com/x", "endpoint"],
+  ])("refuses a parser-mismatch endpoint %j", (url, field) => {
+    expect(validatePushSubscription(sub(url))).toEqual({ ok: false, field });
+  });
+
+  it("stores the normalized href; accepts a mixed-case host", () => {
+    const r = validatePushSubscription(sub("https://FCM.googleapis.com:443/a b?x=1"));
+    expect(r).toMatchObject({
+      ok: true,
+      value: { endpoint: "https://fcm.googleapis.com/a%20b?x=1" },
+    });
+    const w = validatePushSubscription(sub("https://wns2-xx.notify.windows.com/?token=abc"));
+    expect(w).toMatchObject({
+      ok: true,
+      value: { endpoint: "https://wns2-xx.notify.windows.com/?token=abc" },
+    });
+  });
+
   it("accepts padded and unpadded keys, refuses wrong ones", () => {
     const u = "https://fcm.googleapis.com/x";
     const r = validatePushSubscription(sub(u, {}, { p256dh: `${P}==`, auth: `${A}==` }));

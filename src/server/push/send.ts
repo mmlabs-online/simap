@@ -108,8 +108,9 @@ export async function sendMentionPushes(input: SendMentionInput, deps: SendDeps)
     const statuses = new Set<number>();
     let failed = 0;
     let next = 0;
+    let stopped = false;
     const worker = async () => {
-      while (next < rows.length) {
+      while (!stopped && next < rows.length) {
         const row = rows[next++];
         try {
           await send(row, json, vapid);
@@ -132,6 +133,7 @@ export async function sendMentionPushes(input: SendMentionInput, deps: SendDeps)
       deadline,
     ]);
     clearTimeout(timer);
+    if (outcome === "deadline") stopped = true;
     const timedOut = outcome === "deadline" ? rows.length - sent.length - gone.length - failed : 0;
     // Sends still running after the deadline are abandoned; they only push to their own arrays.
     const sentNow = [...sent];

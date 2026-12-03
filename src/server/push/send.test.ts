@@ -132,6 +132,26 @@ describe("sendMentionPushes", () => {
     expect(logs[0]).toMatchObject({ event: "push_sent", sent: 0, timedOut: 12 });
   });
 
+  it("no send starts after the deadline", async () => {
+    vi.useFakeTimers();
+    const db = fakeDb(Array.from({ length: 12 }, (_, i) => row(i)));
+    const resolvers: (() => void)[] = [];
+    const send = vi.fn(() => new Promise<void>((r) => resolvers.push(r)));
+    const p = sendMentionPushes(base, {
+      db,
+      config: () => on,
+      send,
+      log: () => {},
+      deadlineMs: 1000,
+    });
+    await vi.advanceTimersByTimeAsync(1001);
+    await p;
+    expect(send).toHaveBeenCalledTimes(5);
+    resolvers.forEach((r) => r());
+    await vi.advanceTimersByTimeAsync(10);
+    expect(send).toHaveBeenCalledTimes(5);
+  });
+
   it("a db error is caught and logged once; never rejects", async () => {
     const logs: Record<string, unknown>[] = [];
     const db = { query: vi.fn(async () => Promise.reject(new Error("boom ENDPOINT"))) };

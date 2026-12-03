@@ -1,3 +1,4 @@
+import { parse as parseLegacy } from "node:url";
 import type { Validated } from "./room";
 
 export type PushSubscriptionInput = {
@@ -24,21 +25,42 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
 /** `field` is "body" for a wrong shape (400), "endpoint"/"keys" for a bad value (422), "host" for a refused push service (422). */
 type Bad = { ok: false; field: "body" | "endpoint" | "keys" | "host" };
 
-/** True when the host is one of the known push services (SSRF guard: the server POSTs to this URL). */
-function checkEndpoint(raw: string): { ok: true } | Bad {
-  if (raw.length === 0 || raw.length > MAX_ENDPOINT) return { ok: false, field: "endpoint" };
+const HOST_RE = /^[a-z0-9-]+(?:\.[a-z0-9-]+)*$/;
+const AUTHORITY_RE = /^([A-Za-z0-9.-]+)(?::443)?$/;
+
+/**
+ * SSRF guard: the server POSTs to this URL. web-push parses it with the legacy `url.parse()`, which ends the hostname at
+ * characters (`;`, `*`, ...) that WHATWG `URL` keeps, so the raw authority must equal the WHATWG hostname and both
+ * parsers must agree. Returns the normalized href, which is what gets stored.
+ */
+function checkEndpoint(raw: string): { ok: true; href: string } | Bad {
+  const bad: Bad = { ok: false, field: "endpoint" };
+  if (raw.length === 0 || raw.length > MAX_ENDPOINT) return bad;
+  if (!raw.startsWith("https://") || raw !== raw.trim() || raw.includes("\\")) return bad;
+  const authority = raw.slice(8).split(/[/?#]/, 1)[0];
+  const m = AUTHORITY_RE.exec(authority);
+  if (!m) return bad;
   let u: URL;
   try {
     u = new URL(raw);
   } catch {
-    return { ok: false, field: "endpoint" };
+    return bad;
   }
-  if (u.protocol !== "https:" || u.username || u.password) return { ok: false, field: "endpoint" };
-  if (u.port !== "" && u.port !== "443") return { ok: false, field: "endpoint" };
-  const host = u.hostname.toLowerCase();
+  if (u.protocol !== "https:" || u.username || u.password) return bad;
+  if (u.port !== "") return bad;
+  if (m[1].toLowerCase() !== u.hostname || !HOST_RE.test(u.hostname)) return bad;
+  let legacyHost: string | null;
+  try {
+    // eslint-disable-next-line n/no-deprecated-api
+    legacyHost = parseLegacy(raw).hostname;
+  } catch {
+    return bad;
+  }
+  if (legacyHost !== u.hostname) return bad;
+  const host = u.hostname;
   const allowed =
     EXACT_HOSTS.has(host) || (host.endsWith(WNS_SUFFIX) && host.length > WNS_SUFFIX.length);
-  return allowed ? { ok: true } : { ok: false, field: "host" };
+  return allowed ? { ok: true, href: u.href } : { ok: false, field: "host" };
 }
 
 function cleanUserAgent(v: unknown): string | null {
@@ -67,7 +89,7 @@ export function validatePushSubscription(body: unknown): Validated<PushSubscript
   return {
     ok: true,
     value: {
-      endpoint: body.endpoint,
+      endpoint: e.href,
       p256dh: p,
       auth: a,
       userAgent: cleanUserAgent(body.userAgent),
