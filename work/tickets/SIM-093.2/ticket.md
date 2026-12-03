@@ -7,7 +7,7 @@
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
-| Depends on | SIM-093 |
+| Depends on | SIM-093, SIM-093.4 |
 | Needs Ming | M-112 (done) |
 | Attempts | 0 |
 | Created | 2026-12-03 |
@@ -43,6 +43,7 @@ Every member sees a bell with an unread count in the app header and can open the
 - Browser: approve a request as Manager, see the requester's bell update.
 
 ## Notes / answers from Ming
+- 2026-12-03 Ming: SIM-093.4 split out (member SSE stream); the bell uses it, with polling as fallback.
 - 2026-12-03 Ming (M-112, idea round SIM-093–099): build it, P2.
 
 ## Handoff
