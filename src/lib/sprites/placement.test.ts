@@ -843,9 +843,9 @@ describe("seated draw order and rest poses (VIS-02)", () => {
     expect(chairOnly.idle![0]).toMatchObject({ mode: "chair", mask: [] });
   });
 
-  it("a character at an e/w chair uses the side sit frame (sit.e, mirrored for w), not the front", () => {
+  it("a character at an e/w chair uses its own side sit frame (sit.e, sit.w), not the front or a mirror", () => {
     for (const [rotation, key] of [
-      [90, "avatar.body.sit.e"],
+      [90, "avatar.body.sit.w"],
       [270, "avatar.body.sit.e"],
     ] as const) {
       const l = list(rotation);

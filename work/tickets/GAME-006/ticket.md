@@ -49,3 +49,4 @@ Spec VIS-02, VIS-03 (D129, D132).
 
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-03 — Claude Code — IMPLEMENT attempt 1 done on ticket/GAME-006 (sit/type frames, paint step); see impl-log.md.

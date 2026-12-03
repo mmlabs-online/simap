@@ -42,6 +42,15 @@
     "shadow": false,
     "optional": true
   },
+  "avatar.body.sit.w": {
+    "group": "avatar",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
   "avatar.body.stand.e": {
     "group": "avatar",
     "dir": null,
@@ -70,6 +79,42 @@
     "optional": true
   },
   "avatar.body.stand.w": {
+    "group": "avatar",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "avatar.body.type.e.1": {
+    "group": "avatar",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "avatar.body.type.n.1": {
+    "group": "avatar",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "avatar.body.type.s.1": {
+    "group": "avatar",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "avatar.body.type.w.1": {
     "group": "avatar",
     "dir": null,
     "layer": "avatar",
@@ -650,6 +695,15 @@
     "shadow": false,
     "optional": true
   },
+  "avatar.shirt.sit.w": {
+    "group": "avatar",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
   "avatar.shirt.stand.e": {
     "group": "avatar",
     "dir": null,
@@ -678,6 +732,42 @@
     "optional": true
   },
   "avatar.shirt.stand.w": {
+    "group": "avatar",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "avatar.shirt.type.e.1": {
+    "group": "avatar",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "avatar.shirt.type.n.1": {
+    "group": "avatar",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "avatar.shirt.type.s.1": {
+    "group": "avatar",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "avatar.shirt.type.w.1": {
     "group": "avatar",
     "dir": null,
     "layer": "avatar",

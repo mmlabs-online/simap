@@ -1,0 +1,581 @@
+{
+  "out": { "sheet": "assets/art/derived/metrocity-sit-body.png", "size": [64, 128] },
+  "cells": [
+    {
+      "at": [0, 0],
+      "src": "assets/art/sources/metrocity/v1/CharacterModel/Character Model.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [8, 1, 16, 17] },
+        { "clear": [0, 29, 32, 3] },
+        { "shift": { "rect": [0, 0, 32, 29], "dx": 0, "dy": 3 } },
+        {
+          "map": {
+            "#ffecdb": "light",
+            "#fff2ec": "light",
+            "#fff7f4": "light",
+            "#fff6f2": "light",
+            "#ffd3aa": "mid",
+            "#d0d0d0": "mid",
+            "#e1ad95": "dark",
+            "#e1aa91": "dark",
+            "#ea9578": "dark",
+            "#c4a68e": "dark",
+            "#c1a496": "dark",
+            "#ba917e": "dark",
+            "#b48d7c": "dark",
+            "#b0886c": "dark",
+            "#ad8572": "dark",
+            "#705e56": "#2a3140",
+            "#594b45": "#2a3140",
+            "#564842": "#2a3140",
+            "#403632": "#2a3140",
+            "#5f4f3f": "#2a3140",
+            "#595959": "#2a3140",
+            "#4f4f4f": "#2a3140",
+            "#191919": "#2a3140",
+            "#000000": "#2a3140",
+            "#9b7462": "#2a3140",
+            "#7b6860": "#2a3140",
+            "#ffffff": "#ffffff"
+          },
+          "strict": true
+        },
+        {
+          "paint": {
+            "at": [12, 28],
+            "rows": ["oldmmdlo", "ollmmllo", "olddddlo", "........"],
+            "palette": {
+              "1": "#2d95ec",
+              "2": "#247cc6",
+              "3": "#1965a5",
+              "4": "#0f2e65",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "o": "#2a3140",
+              "w": "#ffffff",
+              "a": "#b45131",
+              "b": "#812238",
+              "c": "#da633d"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [32, 0],
+      "src": "assets/art/sources/metrocity/v1/CharacterModel/Character Model.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [8, 1, 16, 17] },
+        { "clear": [0, 29, 32, 3] },
+        { "shift": { "rect": [0, 0, 32, 29], "dx": 0, "dy": 3 } },
+        {
+          "map": {
+            "#ffecdb": "light",
+            "#fff2ec": "light",
+            "#fff7f4": "light",
+            "#fff6f2": "light",
+            "#ffd3aa": "mid",
+            "#d0d0d0": "mid",
+            "#e1ad95": "dark",
+            "#e1aa91": "dark",
+            "#ea9578": "dark",
+            "#c4a68e": "dark",
+            "#c1a496": "dark",
+            "#ba917e": "dark",
+            "#b48d7c": "dark",
+            "#b0886c": "dark",
+            "#ad8572": "dark",
+            "#705e56": "#2a3140",
+            "#594b45": "#2a3140",
+            "#564842": "#2a3140",
+            "#403632": "#2a3140",
+            "#5f4f3f": "#2a3140",
+            "#595959": "#2a3140",
+            "#4f4f4f": "#2a3140",
+            "#191919": "#2a3140",
+            "#000000": "#2a3140",
+            "#9b7462": "#2a3140",
+            "#7b6860": "#2a3140",
+            "#ffffff": "#ffffff"
+          },
+          "strict": true
+        },
+        {
+          "paint": {
+            "at": [12, 28],
+            "rows": ["oldmmdlo", "ollmmllo", "olddddlo", "........"],
+            "palette": {
+              "1": "#2d95ec",
+              "2": "#247cc6",
+              "3": "#1965a5",
+              "4": "#0f2e65",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "o": "#2a3140",
+              "w": "#ffffff",
+              "a": "#b45131",
+              "b": "#812238",
+              "c": "#da633d"
+            }
+          }
+        },
+        {
+          "paint": {
+            "at": [11, 26],
+            "rows": ["o........o", "-........-"],
+            "palette": {
+              "1": "#2d95ec",
+              "2": "#247cc6",
+              "3": "#1965a5",
+              "4": "#0f2e65",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "o": "#2a3140",
+              "w": "#ffffff",
+              "a": "#b45131",
+              "b": "#812238",
+              "c": "#da633d"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [0, 32],
+      "src": "assets/art/sources/metrocity/v1/CharacterModel/Character Model.png",
+      "rect": [192, 0, 32, 32],
+      "steps": [
+        { "clear": [8, 1, 16, 18] },
+        { "clear": [0, 25, 32, 7] },
+        { "shift": { "rect": [0, 0, 32, 29], "dx": 0, "dy": 3 } },
+        {
+          "map": {
+            "#ffecdb": "light",
+            "#fff2ec": "light",
+            "#fff7f4": "light",
+            "#fff6f2": "light",
+            "#ffd3aa": "mid",
+            "#d0d0d0": "mid",
+            "#e1ad95": "dark",
+            "#e1aa91": "dark",
+            "#ea9578": "dark",
+            "#c4a68e": "dark",
+            "#c1a496": "dark",
+            "#ba917e": "dark",
+            "#b48d7c": "dark",
+            "#b0886c": "dark",
+            "#ad8572": "dark",
+            "#705e56": "#2a3140",
+            "#594b45": "#2a3140",
+            "#564842": "#2a3140",
+            "#403632": "#2a3140",
+            "#5f4f3f": "#2a3140",
+            "#595959": "#2a3140",
+            "#4f4f4f": "#2a3140",
+            "#191919": "#2a3140",
+            "#000000": "#2a3140",
+            "#9b7462": "#2a3140",
+            "#7b6860": "#2a3140",
+            "#ffffff": "#ffffff"
+          },
+          "strict": true
+        },
+        {
+          "paint": {
+            "at": [12, 28],
+            "rows": [".ollllllllo.", ".oddddddmmo.", ".......omdo.", ".......odmlo"],
+            "palette": {
+              "1": "#2d95ec",
+              "2": "#247cc6",
+              "3": "#1965a5",
+              "4": "#0f2e65",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "o": "#2a3140",
+              "w": "#ffffff",
+              "a": "#b45131",
+              "b": "#812238",
+              "c": "#da633d"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [32, 32],
+      "src": "assets/art/sources/metrocity/v1/CharacterModel/Character Model.png",
+      "rect": [192, 0, 32, 32],
+      "steps": [
+        { "clear": [8, 1, 16, 18] },
+        { "clear": [0, 25, 32, 7] },
+        { "shift": { "rect": [0, 0, 32, 29], "dx": 0, "dy": 3 } },
+        {
+          "map": {
+            "#ffecdb": "light",
+            "#fff2ec": "light",
+            "#fff7f4": "light",
+            "#fff6f2": "light",
+            "#ffd3aa": "mid",
+            "#d0d0d0": "mid",
+            "#e1ad95": "dark",
+            "#e1aa91": "dark",
+            "#ea9578": "dark",
+            "#c4a68e": "dark",
+            "#c1a496": "dark",
+            "#ba917e": "dark",
+            "#b48d7c": "dark",
+            "#b0886c": "dark",
+            "#ad8572": "dark",
+            "#705e56": "#2a3140",
+            "#594b45": "#2a3140",
+            "#564842": "#2a3140",
+            "#403632": "#2a3140",
+            "#5f4f3f": "#2a3140",
+            "#595959": "#2a3140",
+            "#4f4f4f": "#2a3140",
+            "#191919": "#2a3140",
+            "#000000": "#2a3140",
+            "#9b7462": "#2a3140",
+            "#7b6860": "#2a3140",
+            "#ffffff": "#ffffff"
+          },
+          "strict": true
+        },
+        {
+          "paint": {
+            "at": [12, 28],
+            "rows": [".ollllllllo.", ".oddddddmmo.", ".......omdo.", ".......odmlo"],
+            "palette": {
+              "1": "#2d95ec",
+              "2": "#247cc6",
+              "3": "#1965a5",
+              "4": "#0f2e65",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "o": "#2a3140",
+              "w": "#ffffff",
+              "a": "#b45131",
+              "b": "#812238",
+              "c": "#da633d"
+            }
+          }
+        },
+        {
+          "paint": {
+            "at": [18, 27],
+            "rows": ["mo"],
+            "palette": {
+              "1": "#2d95ec",
+              "2": "#247cc6",
+              "3": "#1965a5",
+              "4": "#0f2e65",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "o": "#2a3140",
+              "w": "#ffffff",
+              "a": "#b45131",
+              "b": "#812238",
+              "c": "#da633d"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [0, 64],
+      "src": "assets/art/sources/metrocity/v1/CharacterModel/Character Model.png",
+      "rect": [384, 0, 32, 32],
+      "steps": [
+        { "clear": [8, 1, 16, 18] },
+        { "clear": [0, 28, 32, 4] },
+        { "shift": { "rect": [0, 0, 32, 29], "dx": 0, "dy": 3 } },
+        {
+          "map": {
+            "#ffecdb": "light",
+            "#fff2ec": "light",
+            "#fff7f4": "light",
+            "#fff6f2": "light",
+            "#ffd3aa": "mid",
+            "#d0d0d0": "mid",
+            "#e1ad95": "dark",
+            "#e1aa91": "dark",
+            "#ea9578": "dark",
+            "#c4a68e": "dark",
+            "#c1a496": "dark",
+            "#ba917e": "dark",
+            "#b48d7c": "dark",
+            "#b0886c": "dark",
+            "#ad8572": "dark",
+            "#705e56": "#2a3140",
+            "#594b45": "#2a3140",
+            "#564842": "#2a3140",
+            "#403632": "#2a3140",
+            "#5f4f3f": "#2a3140",
+            "#595959": "#2a3140",
+            "#4f4f4f": "#2a3140",
+            "#191919": "#2a3140",
+            "#000000": "#2a3140",
+            "#9b7462": "#2a3140",
+            "#7b6860": "#2a3140",
+            "#ffffff": "#ffffff"
+          },
+          "strict": true
+        },
+        {
+          "paint": {
+            "at": [12, 31],
+            "rows": ["oooooooo"],
+            "palette": {
+              "1": "#2d95ec",
+              "2": "#247cc6",
+              "3": "#1965a5",
+              "4": "#0f2e65",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "o": "#2a3140",
+              "w": "#ffffff",
+              "a": "#b45131",
+              "b": "#812238",
+              "c": "#da633d"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [32, 64],
+      "src": "assets/art/sources/metrocity/v1/CharacterModel/Character Model.png",
+      "rect": [384, 0, 32, 32],
+      "steps": [
+        { "clear": [8, 1, 16, 18] },
+        { "clear": [0, 28, 32, 4] },
+        { "shift": { "rect": [0, 0, 32, 29], "dx": 0, "dy": 3 } },
+        {
+          "map": {
+            "#ffecdb": "light",
+            "#fff2ec": "light",
+            "#fff7f4": "light",
+            "#fff6f2": "light",
+            "#ffd3aa": "mid",
+            "#d0d0d0": "mid",
+            "#e1ad95": "dark",
+            "#e1aa91": "dark",
+            "#ea9578": "dark",
+            "#c4a68e": "dark",
+            "#c1a496": "dark",
+            "#ba917e": "dark",
+            "#b48d7c": "dark",
+            "#b0886c": "dark",
+            "#ad8572": "dark",
+            "#705e56": "#2a3140",
+            "#594b45": "#2a3140",
+            "#564842": "#2a3140",
+            "#403632": "#2a3140",
+            "#5f4f3f": "#2a3140",
+            "#595959": "#2a3140",
+            "#4f4f4f": "#2a3140",
+            "#191919": "#2a3140",
+            "#000000": "#2a3140",
+            "#9b7462": "#2a3140",
+            "#7b6860": "#2a3140",
+            "#ffffff": "#ffffff"
+          },
+          "strict": true
+        },
+        {
+          "paint": {
+            "at": [12, 31],
+            "rows": ["oooooooo"],
+            "palette": {
+              "1": "#2d95ec",
+              "2": "#247cc6",
+              "3": "#1965a5",
+              "4": "#0f2e65",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "o": "#2a3140",
+              "w": "#ffffff",
+              "a": "#b45131",
+              "b": "#812238",
+              "c": "#da633d"
+            }
+          }
+        },
+        {
+          "paint": {
+            "at": [20, 26],
+            "rows": ["o", "-"],
+            "palette": {
+              "1": "#2d95ec",
+              "2": "#247cc6",
+              "3": "#1965a5",
+              "4": "#0f2e65",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "o": "#2a3140",
+              "w": "#ffffff",
+              "a": "#b45131",
+              "b": "#812238",
+              "c": "#da633d"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [0, 96],
+      "src": "assets/art/sources/metrocity/v1/CharacterModel/Character Model.png",
+      "rect": [576, 0, 32, 32],
+      "steps": [
+        { "clear": [8, 1, 16, 18] },
+        { "clear": [0, 25, 32, 7] },
+        { "shift": { "rect": [0, 0, 32, 29], "dx": 0, "dy": 3 } },
+        {
+          "map": {
+            "#ffecdb": "light",
+            "#fff2ec": "light",
+            "#fff7f4": "light",
+            "#fff6f2": "light",
+            "#ffd3aa": "mid",
+            "#d0d0d0": "mid",
+            "#e1ad95": "dark",
+            "#e1aa91": "dark",
+            "#ea9578": "dark",
+            "#c4a68e": "dark",
+            "#c1a496": "dark",
+            "#ba917e": "dark",
+            "#b48d7c": "dark",
+            "#b0886c": "dark",
+            "#ad8572": "dark",
+            "#705e56": "#2a3140",
+            "#594b45": "#2a3140",
+            "#564842": "#2a3140",
+            "#403632": "#2a3140",
+            "#5f4f3f": "#2a3140",
+            "#595959": "#2a3140",
+            "#4f4f4f": "#2a3140",
+            "#191919": "#2a3140",
+            "#000000": "#2a3140",
+            "#9b7462": "#2a3140",
+            "#7b6860": "#2a3140",
+            "#ffffff": "#ffffff"
+          },
+          "strict": true
+        },
+        {
+          "paint": {
+            "at": [8, 28],
+            "rows": [".ollllllllo.", ".ommddddddo.", ".odmo.......", "olmdo......."],
+            "palette": {
+              "1": "#2d95ec",
+              "2": "#247cc6",
+              "3": "#1965a5",
+              "4": "#0f2e65",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "o": "#2a3140",
+              "w": "#ffffff",
+              "a": "#b45131",
+              "b": "#812238",
+              "c": "#da633d"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "at": [32, 96],
+      "src": "assets/art/sources/metrocity/v1/CharacterModel/Character Model.png",
+      "rect": [576, 0, 32, 32],
+      "steps": [
+        { "clear": [8, 1, 16, 18] },
+        { "clear": [0, 25, 32, 7] },
+        { "shift": { "rect": [0, 0, 32, 29], "dx": 0, "dy": 3 } },
+        {
+          "map": {
+            "#ffecdb": "light",
+            "#fff2ec": "light",
+            "#fff7f4": "light",
+            "#fff6f2": "light",
+            "#ffd3aa": "mid",
+            "#d0d0d0": "mid",
+            "#e1ad95": "dark",
+            "#e1aa91": "dark",
+            "#ea9578": "dark",
+            "#c4a68e": "dark",
+            "#c1a496": "dark",
+            "#ba917e": "dark",
+            "#b48d7c": "dark",
+            "#b0886c": "dark",
+            "#ad8572": "dark",
+            "#705e56": "#2a3140",
+            "#594b45": "#2a3140",
+            "#564842": "#2a3140",
+            "#403632": "#2a3140",
+            "#5f4f3f": "#2a3140",
+            "#595959": "#2a3140",
+            "#4f4f4f": "#2a3140",
+            "#191919": "#2a3140",
+            "#000000": "#2a3140",
+            "#9b7462": "#2a3140",
+            "#7b6860": "#2a3140",
+            "#ffffff": "#ffffff"
+          },
+          "strict": true
+        },
+        {
+          "paint": {
+            "at": [8, 28],
+            "rows": [".ollllllllo.", ".ommddddddo.", ".odmo.......", "olmdo......."],
+            "palette": {
+              "1": "#2d95ec",
+              "2": "#247cc6",
+              "3": "#1965a5",
+              "4": "#0f2e65",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "o": "#2a3140",
+              "w": "#ffffff",
+              "a": "#b45131",
+              "b": "#812238",
+              "c": "#da633d"
+            }
+          }
+        },
+        {
+          "paint": {
+            "at": [12, 27],
+            "rows": ["om"],
+            "palette": {
+              "1": "#2d95ec",
+              "2": "#247cc6",
+              "3": "#1965a5",
+              "4": "#0f2e65",
+              "l": "light",
+              "m": "mid",
+              "d": "dark",
+              "o": "#2a3140",
+              "w": "#ffffff",
+              "a": "#b45131",
+              "b": "#812238",
+              "c": "#da633d"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

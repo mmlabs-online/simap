@@ -96,6 +96,8 @@ Avatars use their own small ramps (section 5); they still take the outline colou
   each a separate frame so colours can be swapped at runtime, drawn in slot order: `shadow`, `body`, `pants`,
   `top`/`outfit`, `head`, `face`, `hair`, `headwear`, `hand`. Frames follow VIS-02: `stand` (1 per direction) and
   `walk.0..3` (stand, left step, stand, right step in the spec; GAME-005 cuts four distinct MetroCity frames, see §8b),
+  and, seated (GAME-006), `sit` (1 per direction) and `type.1` (frame 0 of `type` is `sit`); the seated body is lowered
+  `SIT_DROP` px (3) against `stand` and its `head` anchor follows;
   for the directions `n`, `e`, `s`, `w` (both sides are drawn). The head is its own layer, placed by the `head` anchor
   of each body frame (the head bobs with the body).
 - Recolourable layers are drawn in the three index greys `#e6e6e6 #bdbdbd #8f8f8f` (light, mid, dark); outlines are the
@@ -221,12 +223,15 @@ written if any file has an error.
     "steps": [ { "clear": [x, y, w, h] }, { "keepRects": [[x, y, w, h]] },
                { "keepColours": ["#rrggbb"] }, { "dropColours": ["#rrggbb"] },
                { "map": { "#aabbcc": "light", "#ddeeff": "#202020" }, "strict": true },
-               { "shift": { "rect": [x, y, w, h], "dx": 0, "dy": 3 } } ] } ] }
+               { "shift": { "rect": [x, y, w, h], "dx": 0, "dy": 3 } },
+               { "paint": { "at": [x, y], "rows": ["..o.", ".l.-"], "palette": { "o": "#2a3140", "l": "light" } } } ] } ] }
 ```
 
 or `"out": { "export": "<registry key>" }` with one cell and no `at`. Steps run in order on the cell (cell-local
 coordinates); `map` targets are `light`/`mid`/`dark` (the index colours) or a `#rrggbb`, and `strict` makes an unmapped
-visible colour an error. Convention: derived sheets live in `assets/art/derived/`, are committed, and are cut by a
+visible colour an error. `paint` draws a pixel grid at `at`: `.` keeps the pixel, `-` clears it, any other character must
+be a palette key (one character, not `.` or `-`; value `light`/`mid`/`dark` or `#rrggbb`) and writes that colour with alpha 255;
+rows are non-empty and of equal length and the grid must lie inside the cell; errors name the cell, row and column. Convention: derived sheets live in `assets/art/derived/`, are committed, and are cut by a
 sprite-map source named `derived` (with `head` for body frames); other layers may use `export`. A missing derived sheet
 only warns in the pack, so commit it. An export key must not also be in the sprite map.
 
@@ -251,6 +256,20 @@ writes `assets/art/derived/metrocity-*.png`. Source: `assets/art/sources/metroci
 `stand` = source frame 0; `walk.0..3` = source frames 1, 2, 4, 5 (source frame 3 is a second neutral pose and is
 dropped). Head box `[8, 1, 16, 18]`; each body frame has the head cleared out and `head = [8, 1 + bob]` (bob = -1 on
 walk frames). Head and hair sprites carry the anchor `[-8, -1]` (negated like every sprite-map anchor).
+
+### Seated frames (GAME-006)
+
+`metrocity.mjs` also writes `assets/art/derive/metrocity-sit-{body,shirt}.json` (sheets 64 x 128: column 0 = `sit`,
+column 1 = `type.1`; rows `s`, `e`, `n`, `w`). Each cell is the `stand` cell of that layer and direction with the legs
+cut (`LEG_CUT`), the figure shifted `SIT_DROP` = 3 px down (`SIT_DX` = 0) and a `paint` step for the legs; the body also
+clears the head. `s`/`n` keep the stand torso with a short jeans stub (`s`: knees and shoe tops, `n`: seat edge, no
+shoes); `e`/`w` have a thigh forward, knee, shin and shoe. `type.1` repeats the sit steps and paints 2 to 4 px of arm
+(never head or torso). The pixel grids (`SIT_GRIDS`, `TYPE_GRIDS`) live in `metrocity.mjs`: the shirt layer draws jeans
+and shoes, the body layer the same silhouette in skin; `w` grids are the `e` grids mirrored (`mirrorPaint`) over the
+source `w` stand cell, so `sit.w` and `type.w.1` are their own keys, never a flip. Alignment reference: the Standard set
+(`desk.single` + `chair.office`); `seated.test.ts` checks the constants against the chair frames and writes the review
+composite `.cache/sprites/seated.png` (`pnpm test scripts/sprites/seated.test.ts`), next to `pnpm sprites:contact`.
+Ming reviews every sheet before it ships (D132).
 
 ### Recolour (GAME-004)
 

@@ -142,6 +142,55 @@ describe("derive", () => {
     expect(px(img, 5, 4)).toEqual([0, 255, 0, 255]);
   });
 
+  it("paint: `.` keeps, `-` clears, letters write palette colours (index names and #rrggbb) with alpha 255, at the given offset", () => {
+    const img = source();
+    applyStep(
+      img,
+      {
+        paint: {
+          at: [2, 1],
+          rows: [".ol-", "..d."],
+          palette: { o: "#2a3140", l: "light", d: "dark" },
+        },
+      },
+      0,
+    );
+    expect(px(img, 2, 1)).toEqual([255, 0, 0, 255]);
+    expect(px(img, 3, 1)).toEqual([0x2a, 0x31, 0x40, 255]);
+    expect(hex(px(img, 4, 1).slice(0, 3))).toBe(INDEX.light);
+    expect(px(img, 4, 1)[3]).toBe(255);
+    expect(px(img, 5, 1)[3]).toBe(0);
+    expect(hex(px(img, 4, 2).slice(0, 3))).toBe(INDEX.dark);
+    expect(px(img, 3, 2)).toEqual([0, 255, 0, 255]);
+  });
+
+  it("paint errors: unknown letter (cell/row/column named), ragged rows, grid outside the cell, bad palette value, palette key `.`/`-` or longer than one char", () => {
+    const run = (paint: unknown) => () => applyStep(source(), { paint }, 4);
+    const ok = { o: "#2a3140" };
+    expect(run({ at: [0, 0], rows: ["o.", ".x"], palette: ok })).toThrow(
+      'cell 4: paint: unknown letter "x" at row 1, column 1',
+    );
+    expect(run({ at: [0, 0], rows: ["o.", "."], palette: ok })).toThrow(/equal-length/);
+    expect(run({ at: [0, 0], rows: [], palette: ok })).toThrow(/equal-length/);
+    expect(run({ at: [5, 5], rows: ["o."], palette: ok })).toThrow(/outside the cell/);
+    expect(run({ at: [0, 0], rows: ["o"], palette: { o: "red" } })).toThrow(/bad palette value/);
+    expect(run({ at: [0, 0], rows: ["o"], palette: { ".": "#000000" } })).toThrow(/palette key/);
+    expect(run({ at: [0, 0], rows: ["o"], palette: { "-": "#000000" } })).toThrow(/palette key/);
+    expect(run({ at: [0, 0], rows: ["o"], palette: { oo: "#000000" } })).toThrow(/palette key/);
+    expect(run({ at: [0.5, 0], rows: ["o"], palette: ok })).toThrow(/bad "at"/);
+  });
+
+  it("paint after map is not checked by strict map (index colours pass)", () => {
+    const img = source();
+    applyStep(
+      img,
+      { map: { "#ff0000": "light", "#00ff00": "mid", "#0000ff": "dark" }, strict: true },
+      0,
+    );
+    applyStep(img, { paint: { at: [0, 0], rows: ["o"], palette: { o: "#2a3140" } } }, 0);
+    expect(px(img, 0, 0)).toEqual([0x2a, 0x31, 0x40, 255]);
+  });
+
   it("errors: bad input is reported and nothing is written when any error exists", () => {
     const { root, put } = repo();
     const bad = (spec: unknown, re: RegExp) =>

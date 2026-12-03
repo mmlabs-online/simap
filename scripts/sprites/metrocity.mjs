@@ -1,7 +1,7 @@
-// MetroCity generator (GAME-005, VIS-03). Single home of the measured MetroCity constants. Writes the derive files
+// MetroCity generator (GAME-005 base, GAME-006 seated frames; VIS-03). Single home of the measured MetroCity constants. Writes the derive files
 // (assets/art/derive/metrocity-*.json) and merges the `derived` source and the MetroCity avatar sprites into
 // assets/art/sprite-map.json. Then run `pnpm sprites:derive` and `pnpm format`. Node built-ins only.
-// CLI: `node scripts/sprites/metrocity.mjs`. Measurements and choices: work/tickets/GAME-005/impl-log.md.
+// CLI: `node scripts/sprites/metrocity.mjs`. Measurements and choices: work/tickets/GAME-005/impl-log.md and GAME-006/impl-log.md.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -122,10 +122,99 @@ export const SHIRT_MAP = {
 };
 export const SHADOW_MAP = { "#000000": SHADOW_COLOUR };
 
+/** Rows the seated figure is lowered against `stand` (VIS-03: 3-4 px), one value for every direction and layer. */
+export const SIT_DROP = 3;
+/** Horizontal shift of the seated figure per direction (0: the stand torso already sits on the chair centre). */
+export const SIT_DX = { s: 0, e: 0, n: 0, w: 0 };
+/** Full-width rows cut off the bottom of every seated cell before the drop (they would fall out of the cell). */
+const BOTTOM = [0, CELL - SIT_DROP, CELL, SIT_DROP];
+/** Rects of the stand cell cleared before the drop (legs); the union always covers BOTTOM. e/w: everything below the torso (row 25) is redrawn. */
+export const LEG_CUT = {
+  s: [BOTTOM],
+  e: [[0, 25, CELL, CELL - 25]],
+  n: [[0, 28, CELL, CELL - 28]],
+  w: [[0, 25, CELL, CELL - 25]],
+};
+/** Cell row of the hips' underside (lowest torso row) after the drop, per direction. */
+export const SEAT_ROW = { s: 27, e: 27, n: 27, w: 27 };
+/** Tile-relative `[top, bottom]` rows of the seat mass of the Standard chair `chair.office.<d>` (measured from the atlas). */
+export const CHAIR_SEAT = { s: [-7, 20], e: [-4, 18], n: [1, 20], w: [-4, 18] };
+
+/** Palette of every paint grid: index shades, outline, eye white, jeans 1-4, shoes a-c. */
+export const PAINT_PALETTE = {
+  l: "light",
+  m: "mid",
+  d: "dark",
+  o: OUTLINE,
+  w: WHITE,
+  1: JEANS[0],
+  2: JEANS[1],
+  3: JEANS[2],
+  4: JEANS[3],
+  a: SHOES[0],
+  b: SHOES[1],
+  c: SHOES[2],
+};
+/** Skin version of a shirt-layer grid: jeans shades -> skin shades, navy edge -> outline, shoes -> skin. */
+const SKIN_OF = { 1: "l", 2: "m", 3: "d", 4: "o", a: "m", b: "d", c: "l" };
+/** @param {string[]} rows */
+const skinRows = (rows) =>
+  rows.map((r) =>
+    [...r].map((c) => /** @type {Record<string, string>} */ (SKIN_OF)[c] ?? c).join(""),
+  );
+/** @typedef {{ at: [number, number], rows: string[] }} Grid */
+/** @param {Grid} g @returns {Grid} x -> 32 - x - width, every row reversed. */
+export const mirrorPaint = (g) => ({
+  at: [CELL - g.at[0] - g.rows[0].length, g.at[1]],
+  rows: g.rows.map((r) => [...r].reverse().join("")),
+});
+
+/** Shirt-layer sit grids (jeans and shoes; `.` keeps the stand pixel, `-` clears it). The body layer gets the same silhouette in skin. */
+const SIT_SHIRT = {
+  // Knees forward: the stand jeans block (rows 28-30) gets a darker band above the shoes.
+  s: { at: [12, 28], rows: ["41322314", "41122114", "41333314", "........"] },
+  // Seat edge under the shirt: no shoes, the jeans block is closed by an outline row.
+  n: { at: [12, 31], rows: ["oooooooo"] },
+  // Thigh forward from the hip (x13-21), shin and shoe at the knee (x19-23).
+  e: { at: [12, 28], rows: [".4111111114.", ".4333333224.", ".......4234.", ".......obaco"] },
+};
+/** @type {Record<"s" | "e" | "n" | "w", Grid>} */
+export const SIT_GRIDS = {
+  ...SIT_SHIRT,
+  w: mirrorPaint(SIT_SHIRT.e),
+};
+/** Type.1 grids: arms only (never head or torso). Body layer = skin arms, shirt layer = sleeves. `w` = `e` mirrored. */
+const TYPE_E = {
+  body: { at: [18, 27], rows: ["mo"] },
+  shirt: { at: [18, 27], rows: ["-"] },
+};
+/** @type {Record<"body" | "shirt", Record<"s" | "e" | "n" | "w", Grid>>} */
+export const TYPE_GRIDS = {
+  body: {
+    s: { at: [11, 26], rows: ["o........o", "-........-"] },
+    n: { at: [20, 26], rows: ["o", "-"] },
+    e: TYPE_E.body,
+    w: mirrorPaint(TYPE_E.body),
+  },
+  shirt: {
+    s: { at: [10, 25], rows: ["m..........m"] },
+    n: { at: [21, 25], rows: ["m"] },
+    e: TYPE_E.shirt,
+    w: mirrorPaint(TYPE_E.shirt),
+  },
+};
+
+/** The seated keys (GAME-006): body and shirt `sit.<d>` and `type.<d>.1`. */
+export const SEATED_KEYS = [
+  ...["body", "shirt"].flatMap((l) =>
+    DIRS.flatMap((d) => [`avatar.${l}.sit.${d}`, `avatar.${l}.type.${d}.1`]),
+  ),
+].sort();
+
 /** Every MetroCity key of the atlas, in key order. */
 export const METROCITY_KEYS = (() => {
   /** @type {string[]} */
-  const keys = ["avatar.shadow"];
+  const keys = ["avatar.shadow", ...SEATED_KEYS];
   for (const l of ["body", "shirt"])
     for (const d of DIRS) {
       keys.push(`avatar.${l}.stand.${d}`);
@@ -141,6 +230,11 @@ const [BX, BY, BW, BH] = HEAD_BOX;
 const FRAME_SRC = [STAND_SRC, ...WALK_SRC];
 /** @param {number} frame @param {number} row @returns {[number, number, number, number]} */
 const cellRect = (frame, row) => [frame * CELL, row * CELL, CELL, CELL];
+
+/** @param {Grid} g */
+const paintStep = (g) => ({ paint: { at: g.at, rows: g.rows, palette: PAINT_PALETTE } });
+/** @param {Grid} g @returns {Grid} */
+const skinGrid = (g) => ({ at: g.at, rows: skinRows(g.rows) });
 
 /** @param {string} sheet @param {[number, number]} size @param {any[]} cells */
 const spec = (sheet, size, cells) => ({
@@ -195,8 +289,33 @@ export function deriveSpecs() {
       steps: [{ map: SHADOW_MAP, strict: true }],
     },
   ];
+  const sit = { body: [], shirt: [] };
+  DIRS.forEach((d, r) => {
+    for (const layer of /** @type {const} */ (["body", "shirt"])) {
+      const src = layer === "body" ? SOURCES.body : SOURCES.outfit;
+      const rect = cellRect(DIR_COLUMNS[d] + STAND_SRC, layer === "body" ? SKIN_ROW : 0);
+      const steps = [
+        ...(layer === "body" ? [{ clear: [BX, BY, BW, NECK_Y[d] - BY] }] : []),
+        ...LEG_CUT[d].map((c) => ({ clear: c })),
+        { shift: { rect: [0, 0, CELL, CELL - SIT_DROP], dx: SIT_DX[d], dy: SIT_DROP } },
+        { map: layer === "body" ? SKIN_MAP : SHIRT_MAP, strict: true },
+      ];
+      const sitGrid = layer === "body" ? skinGrid(SIT_GRIDS[d]) : SIT_GRIDS[d];
+      const typeGrid = TYPE_GRIDS[layer][d];
+      const sitSteps = [...steps, paintStep(sitGrid)];
+      sit[layer].push({ at: [0, r * CELL], src, rect, steps: sitSteps });
+      sit[layer].push({
+        at: [CELL, r * CELL],
+        src,
+        rect,
+        steps: [...sitSteps, paintStep(typeGrid)],
+      });
+    }
+  });
   const w = FRAME_SRC.length * CELL;
   return {
+    "metrocity-sit-body.json": spec("metrocity-sit-body", [2 * CELL, 4 * CELL], sit.body),
+    "metrocity-sit-shirt.json": spec("metrocity-sit-shirt", [2 * CELL, 4 * CELL], sit.shirt),
     "metrocity-body.json": spec("metrocity-body", [w, 4 * CELL], body),
     "metrocity-head.json": spec("metrocity-head", [4 * CELL, CELL], head),
     "metrocity-shirt.json": spec("metrocity-shirt", [w, 4 * CELL], shirt),
@@ -209,7 +328,7 @@ export function deriveSpecs() {
 export function spriteMapEntries() {
   const source = {
     files: Object.fromEntries(
-      ["body", "head", "shirt", "hair", "shadow"].map((n) => [
+      ["body", "head", "shirt", "hair", "shadow", "sit-body", "sit-shirt"].map((n) => [
         `metrocity-${n}`,
         `assets/art/derived/metrocity-${n}.png`,
       ]),
@@ -234,6 +353,14 @@ export function spriteMapEntries() {
     put(`avatar.head.${d}`, "metrocity-head", [r * CELL + BX, BY, BW, NECK_Y[d] - BY], {
       anchor: [-BX, -BY],
     });
+    for (const [i, name] of ["sit", "type"].entries()) {
+      const key = (/** @type {string} */ l) => `avatar.${l}.${name}.${d}${i === 1 ? ".1" : ""}`;
+      const rect = [i * CELL, r * CELL, CELL, CELL];
+      put(key("body"), "metrocity-sit-body", rect, {
+        head: [BX + SIT_DX[d], BY + SIT_DROP],
+      });
+      put(key("shirt"), "metrocity-sit-shirt", rect);
+    }
     [1, 2, 3].forEach((s, i) => {
       put(`avatar.hair.${s}.${d}`, "metrocity-hair", [r * CELL + BX, i * CELL + BY, BW, BH], {
         anchor: [-BX, -BY],

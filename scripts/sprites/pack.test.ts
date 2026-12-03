@@ -170,7 +170,7 @@ describe("sprite packer", () => {
     const out = join(root, "out");
     const r = pack({ root, outDir: out });
     expect(r.ok).toBe(true);
-    expect(r.warnings).toHaveLength(16);
+    expect(r.warnings).toHaveLength(18);
     const png = readFileSync(join(out, "office.png"));
     const manifest = readManifest(out);
     const v = validateSpriteManifest(manifest, readPngSize(png));
@@ -321,6 +321,8 @@ describe("sprite packer", () => {
       same(`avatar.${l}.sit.e`, `avatar.${l}.walk.e.0`);
       for (const d of "nes") same(`avatar.${l}.stand.${d}`, `avatar.${l}.walk.${d}.0`);
       same(`avatar.${l}.stand.w`, `avatar.${l}.walk.w.0`);
+      same(`avatar.${l}.sit.w`, `avatar.${l}.walk.w.0`);
+      for (const d of "nesw") same(`avatar.${l}.type.${d}.1`, `avatar.${l}.sit.${d}`);
       for (const d of "nesw") {
         same(`avatar.${l}.walk.${d}.2`, `avatar.${l}.walk.${d}.0`);
         same(`avatar.${l}.walk.${d}.3`, `avatar.${l}.walk.${d}.1`);
