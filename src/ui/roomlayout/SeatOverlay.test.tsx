@@ -301,3 +301,38 @@ describe("SeatOverlay presence view (D80, D77)", () => {
     });
   });
 });
+
+describe("SeatOverlay devices-here marker (D107)", () => {
+  const chair = { ...seat("k", "C1", 3, 3), sprite: "chair.office" };
+  const lay: RoomLayout = { ...layout, seats: [chair, seat("a", "A1", 6, 1)] };
+  const draw = (devices: Record<string, { type: string }[]>, zoom = 2, onSelect?: () => void) =>
+    renderToStaticMarkup(
+      <SeatOverlay
+        list={buildDrawList(lay, {}, manifest, devices, undefined, {
+          shapes: { k: { mode: "chair", deskKey: null, chairKey: "chair.office" } },
+        })}
+        views={{}}
+        zoom={zoom}
+        onSelect={onSelect}
+      />,
+    );
+
+  it("one aria-hidden marker with a glyph and text inside the chair-only button; label ends with devices here", () => {
+    for (const zoom of [0.5, 2]) {
+      const html = draw({ k: [{ type: "Laptop" }], a: [{ type: "Laptop" }] }, zoom);
+      expect(html.match(/data-devices-here/g)).toHaveLength(1);
+      expect(html).toMatch(
+        /data-devices-here="" class="[^"]*"><svg[^>]*>.*<\/svg><span>Devices here<\/span>/,
+      );
+      expect(html).toContain('aria-label="Seat C1, empty, devices here"');
+      expect(html).toContain('aria-label="Seat A1, empty"');
+    }
+  });
+
+  it("no marker without devices; the 1x1 chair-only box is still a real button", () => {
+    const html = draw({});
+    expect(html).not.toContain("data-devices-here");
+    expect(html).toContain('data-map-seat="C1"');
+    expect(html).toContain("<button");
+  });
+});

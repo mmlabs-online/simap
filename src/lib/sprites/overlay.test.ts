@@ -27,6 +27,14 @@ describe("overlayFor", () => {
   });
 });
 
+describe("overlayFor on a 1x1 chair-only box", () => {
+  it("one tint, a centred cannot sign, pending on the chair", () => {
+    expect(overlayFor("mine", [1, 1]).map((o) => o.tile)).toEqual([[0, 0]]);
+    expect(overlayFor("cannot", [1, 1])[0]).toMatchObject({ tile: [0, 0], offset: [0, -8] });
+    expect(overlayFor("pending", [1, 1])[0].target).toBe("chair");
+  });
+});
+
 describe("tagPlacement", () => {
   it("tag flips below when tileY < 2", () => {
     expect(tagPlacement(0, 300, 600).side).toBe("below");

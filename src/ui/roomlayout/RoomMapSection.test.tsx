@@ -6,13 +6,20 @@ import { reportCopy } from "../copy/report";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import { RoomMapSection, fitPending } from "./RoomMapSection";
 
-const seen: { zoom: number; zoomPlacement?: string; minZoom?: number; pending: boolean }[] = [];
+const seen: {
+  shapes?: unknown;
+  zoom: number;
+  zoomPlacement?: string;
+  minZoom?: number;
+  pending: boolean;
+}[] = [];
 vi.mock("./RoomMap", async (orig) => {
   const actual = await orig<typeof import("./RoomMap")>();
   return {
     ...actual,
     RoomMap: (p: Parameters<typeof actual.RoomMap>[0]) => {
       seen.push({
+        shapes: p.seatShapes,
         zoom: p.zoom,
         zoomPlacement: p.zoomPlacement,
         minZoom: p.minZoom,
@@ -142,5 +149,18 @@ describe("RoomMapSection zoom props", () => {
     expect(fitPending(null, "r1", true)).toBe(true);
     expect(fitPending(null, undefined, true)).toBe(false);
     expect(fitPending(null, "r1", false)).toBe(false);
+  });
+});
+
+describe("RoomMapSection seat shapes", () => {
+  it("passes view.seatShapes to RoomMap; a view without them passes undefined", () => {
+    const shapes = {
+      s1: { mode: "chair" as const, deskKey: null, chairKey: "chair.office", setId: "x" },
+    };
+    seen.length = 0;
+    render(ready(view({ seatShapes: shapes })));
+    expect(seen.at(-1)?.shapes).toBe(shapes);
+    render(ready(view()));
+    expect(seen.at(-1)?.shapes).toBeUndefined();
   });
 });
