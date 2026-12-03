@@ -497,6 +497,61 @@ export function updateDevice(
 }
 
 /**
+ * The locked core of DEV-07 assign, shared with the bulk action: member row (for share), then the device (for update),
+ * checks, update, audit. Runs inside the caller's transaction; no notification, no reload.
+ */
+export async function assignLocked(
+  c: Query,
+  scope: OrgScope,
+  actorSub: string,
+  deviceId: string,
+  v: AssignValue,
+): Promise<void> {
+  const { rows: mem } = await orgQuery<{ id: string; status: string }>(
+    c,
+    scope,
+    "select id, status from members where org_id = $1 and id = $2 for share",
+    [v.memberId],
+  );
+  if (!mem[0] || mem[0].status !== "active") throw refuse(422, "member_not_assignable");
+  const { rows } = await orgQuery<{ owner_id: string | null; inventory_number: string }>(
+    c,
+    scope,
+    "select owner_id, inventory_number from devices where org_id = $1 and id = $2 for update",
+    [deviceId],
+  );
+  const cur = rows[0];
+  if (!cur) throw new Abort(notFound);
+  if (cur.owner_id !== null) throw refuse(409, "device_owned");
+  const { rows: pending } = await orgQuery(
+    c,
+    scope,
+    "select 1 from device_handoffs where org_id = $1 and device_id = $2 and status = 'pending'",
+    [deviceId],
+  );
+  if (pending.length > 0) throw refuse(409, "handoff_pending");
+  await orgQuery(
+    c,
+    scope,
+    `update devices set owner_id = $3, holding_note = $4, holding_expires_on = $5::date, updated_at = now()
+     where org_id = $1 and id = $2`,
+    [deviceId, v.memberId, v.note, v.expiresOn],
+  );
+  await writeAudit(c, scope, {
+    actorSub,
+    action: "device.assign",
+    entity: "device",
+    entityId: deviceId,
+    meta: {
+      memberId: v.memberId,
+      note: v.note,
+      expiresOn: v.expiresOn,
+      inventoryNumber: cur.inventory_number,
+    },
+  });
+}
+
+/**
  * DEV-07: an Admin or Manager assigns an org-inventory device to an active member. Lock order as in
  * deactivateMember: the member row (for share) first, then the device. The member gets one NTF-01 notification
  * (D129), none on a self-assign.
@@ -512,48 +567,7 @@ export function assignDevice(
   // before any query (R7): a domain refusal, never a late 401/403
   if (!canAssign(tier)) return Promise.resolve({ ok: false, status: 422, code: "not_allowed" });
   return inTx(db, async (c) => {
-    const { rows: mem } = await orgQuery<{ id: string; status: string }>(
-      c,
-      scope,
-      "select id, status from members where org_id = $1 and id = $2 for share",
-      [v.memberId],
-    );
-    if (!mem[0] || mem[0].status !== "active") throw refuse(422, "member_not_assignable");
-    const { rows } = await orgQuery<{ owner_id: string | null; inventory_number: string }>(
-      c,
-      scope,
-      "select owner_id, inventory_number from devices where org_id = $1 and id = $2 for update",
-      [deviceId],
-    );
-    const cur = rows[0];
-    if (!cur) throw new Abort(notFound);
-    if (cur.owner_id !== null) throw refuse(409, "device_owned");
-    const { rows: pending } = await orgQuery(
-      c,
-      scope,
-      "select 1 from device_handoffs where org_id = $1 and device_id = $2 and status = 'pending'",
-      [deviceId],
-    );
-    if (pending.length > 0) throw refuse(409, "handoff_pending");
-    await orgQuery(
-      c,
-      scope,
-      `update devices set owner_id = $3, holding_note = $4, holding_expires_on = $5::date, updated_at = now()
-       where org_id = $1 and id = $2`,
-      [deviceId, v.memberId, v.note, v.expiresOn],
-    );
-    await writeAudit(c, scope, {
-      actorSub,
-      action: "device.assign",
-      entity: "device",
-      entityId: deviceId,
-      meta: {
-        memberId: v.memberId,
-        note: v.note,
-        expiresOn: v.expiresOn,
-        inventoryNumber: cur.inventory_number,
-      },
-    });
+    await assignLocked(c, scope, actorSub, deviceId, v);
     await writeNotifications(c, scope, actorSub, [deviceImportAssigned(v.memberId, deviceId, 1)]);
     return reload(c, scope, actorSub, tier, deviceId);
   });
@@ -616,6 +630,52 @@ export function updateHolding(
   });
 }
 
+/** The locked core of DEV-01 delete, shared with the bulk action. Runs inside the caller's transaction. */
+export async function deleteLocked(
+  c: Query,
+  scope: OrgScope,
+  actorSub: string,
+  tier: Tier,
+  id: string,
+): Promise<void> {
+  // the device lock serialises this against placeDevice, which locks the device row too
+  const { rows } = await orgQuery<{
+    inventory_number: string;
+    owner_id: string | null;
+    seat_id: string | null;
+  }>(
+    c,
+    scope,
+    `select inventory_number, owner_id, seat_id from devices
+     where org_id = $1 and id = $2 for update`,
+    [id],
+  );
+  const cur = rows[0];
+  if (!cur) throw new Abort(notFound);
+  // read under the device lock; handoffs must be inserted under the same lock (SIM-037.3)
+  const { rows: pending } = await orgQuery(
+    c,
+    scope,
+    "select 1 from device_handoffs where org_id = $1 and device_id = $2 and status = 'pending'",
+    [id],
+  );
+  const decision = decideDelete({
+    tier,
+    ownerId: cur.owner_id,
+    seatId: cur.seat_id,
+    pendingHandoff: pending.length > 0,
+  });
+  if (decision.kind === "refuse") throw refuse(decision.status, decision.code);
+  await orgQuery(c, scope, "delete from devices where org_id = $1 and id = $2", [id]);
+  await writeAudit(c, scope, {
+    actorSub,
+    action: "device.delete",
+    entity: "device",
+    entityId: id,
+    meta: { inventoryNumber: cur.inventory_number, ownerId: cur.owner_id },
+  });
+}
+
 /** DEV-01, D31: only an Admin deletes a device, and only while it is in the org inventory with no pending handoff. */
 export function deleteDevice(
   db: Db,
@@ -626,42 +686,7 @@ export function deleteDevice(
 ): Promise<Result<null>> {
   if (tier !== "admin") return Promise.resolve(refuse(422, "not_allowed").refusal);
   return inTx(db, async (c) => {
-    // the device lock serialises this against placeDevice, which locks the device row too
-    const { rows } = await orgQuery<{
-      inventory_number: string;
-      owner_id: string | null;
-      seat_id: string | null;
-    }>(
-      c,
-      scope,
-      `select inventory_number, owner_id, seat_id from devices
-       where org_id = $1 and id = $2 for update`,
-      [id],
-    );
-    const cur = rows[0];
-    if (!cur) throw new Abort(notFound);
-    // read under the device lock; handoffs must be inserted under the same lock (SIM-037.3)
-    const { rows: pending } = await orgQuery(
-      c,
-      scope,
-      "select 1 from device_handoffs where org_id = $1 and device_id = $2 and status = 'pending'",
-      [id],
-    );
-    const decision = decideDelete({
-      tier,
-      ownerId: cur.owner_id,
-      seatId: cur.seat_id,
-      pendingHandoff: pending.length > 0,
-    });
-    if (decision.kind === "refuse") throw refuse(decision.status, decision.code);
-    await orgQuery(c, scope, "delete from devices where org_id = $1 and id = $2", [id]);
-    await writeAudit(c, scope, {
-      actorSub,
-      action: "device.delete",
-      entity: "device",
-      entityId: id,
-      meta: { inventoryNumber: cur.inventory_number, ownerId: cur.owner_id },
-    });
+    await deleteLocked(c, scope, actorSub, tier, id);
     return null;
   });
 }

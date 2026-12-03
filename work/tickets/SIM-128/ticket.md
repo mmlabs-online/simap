@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | api, security |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-03 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/271 |
 
 ## Goal
 An Admin runs one action (assign, take back, delete, export) on many selected devices through the API; devices the
@@ -61,3 +61,9 @@ action cannot apply to are skipped with a reason and the rest apply.
 - 2026-12-03: actions Assign, Take back, Delete, Export selected; Admin only; skip invalid devices; P2.
 
 ## Handoff
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 5, about 368k subagent tokens (api-platform-engineer×1 64k, planner×1 83k, implementer×1 98k, reviewer×1 76k, security-ai-generated-code-auditor×1 46k; default models).
+- Done: four Admin-only bulk routes (assign, take-back, delete, export), shared single-device cores, validator, pure driver, tests. Review PASS on attempt 1; security review has no 🔴.
+- In progress / next: Ming reviews and merges PR #271; then SIM-128.1 (UI).
+- Gotchas: the session branch is `claude/adoring-rubin-5rygcz`, not `ticket/SIM-128`. The board on `main` was not updated (this session cannot push `main`). The local Postgres for `test:db` crashed at teardown (sandbox permission on pg_control); CI runs `test:db`.

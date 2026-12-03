@@ -94,6 +94,8 @@ export const API_ERROR_CODES = [
   "import_no_rows",
   "import_invalid",
   "import_busy",
+  "bulk_empty",
+  "bulk_too_many",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
