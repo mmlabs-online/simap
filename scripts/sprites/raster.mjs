@@ -86,3 +86,24 @@ export function outline(img, hex) {
   }
   for (const o of ring) img.data.set(c, o);
 }
+
+/** A new image with the columns reversed. @param {Img} img @returns {Img} */
+export function flipX(img) {
+  const out = create(img.w, img.h);
+  for (let y = 0; y < img.h; y++) {
+    for (let x = 0; x < img.w; x++) {
+      const s = (y * img.w + x) * 4;
+      out.data.set(img.data.subarray(s, s + 4), (y * img.w + (img.w - 1 - x)) * 4);
+    }
+  }
+  return out;
+}
+
+/** Sets RGBA 0 inside the rect, clipped to the image. @param {Img} img @param {number} x @param {number} y @param {number} w @param {number} h */
+export function clearRect(img, x, y, w, h) {
+  for (let j = Math.max(0, y); j < Math.min(img.h, y + h); j++) {
+    for (let i = Math.max(0, x); i < Math.min(img.w, x + w); i++) {
+      img.data.fill(0, (j * img.w + i) * 4, (j * img.w + i) * 4 + 4);
+    }
+  }
+}

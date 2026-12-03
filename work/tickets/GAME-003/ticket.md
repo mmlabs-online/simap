@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | architecture |
 | Gate | none |
 | Depends on | GAME-001 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-03 |
-| Claimed by | — |
-| PR | — |
+| Claimed by | |
+| PR | https://github.com/mmlabs-online/simap/pull/258 |
 
 Track: GAME (D136). Branch `ticket/GAME-003` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
@@ -49,7 +49,13 @@ Spec VIS-03 (template sheet), D137 (tooling in this ticket); proposal §5.3.
 - Manual: open the generated template and a contact sheet.
 
 ## Notes / answers from Ming
-—
+- 2026-12-03: Ming approved the four plan assumptions A1–A4 (head guide constant [16, 8]; templates generated, not committed; no derive --check yet; required cells per VIS-07).
 
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 4 (software-architect×1 consult, planner×1 ~115k, implementer×1 ~89k, reviewer×1 ~67k)
+- Done: template, derive, palette and contact-sheet tooling; review PASS on attempt 1; PR #258 into feature/change-game-ui.
+- In progress / next: Ming merges; GAME-005 uses derive for the real MetroCity cuts and adds `derive --check`.
+- Gotchas: contact-sheet imports `character.ts`/`palette.ts` via a computed dynamic import under `--experimental-strip-types`; templates go to `.cache/` (not committed).
