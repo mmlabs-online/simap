@@ -234,7 +234,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-120 | Write per-seat `seat.*` audit rows on every seat-changing path | BACKLOG | P3 | M | api, security | — | none | 0 | 2026-12-03 |
 | SIM-098 | Seat-usage history API rebuilt from the audit log | BACKLOG | P3 | M | architecture, api, db | SIM-120 | none | 0 | 2026-12-03 |
 | SIM-098.2 | Dashboard seat-usage trend chart for Manager+ | BACKLOG | P3 | M | ui, ux | SIM-098 | none | 0 | 2026-12-03 |
-| GAME-001 | Character renderer core: layers, head anchors, palette remap, mirroring, fallback | PLANNING | P2 | M | architecture, ui | — | none | 0 | 2026-12-03 |
+| GAME-001 | Character renderer core: layers, head anchors, palette remap, mirroring, fallback | DONE | P2 | M | architecture, ui | — | none | 1 | 2026-12-03 |
 | GAME-002 | Animation states on the map: stand, sit in 4 directions, 4-frame walk, type, blink | BACKLOG | P2 | M | ui, ux | GAME-001 | none | 0 | 2026-12-03 |
 | GAME-003 | Character template sheets and art tooling (derive, palette, contact sheet) | BACKLOG | P2 | M | architecture | GAME-001 | none | 0 | 2026-12-03 |
 | GAME-004 | Furniture palette pass | BACKLOG | P2 | M | ui | — | none | 0 | 2026-12-03 |
