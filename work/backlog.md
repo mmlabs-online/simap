@@ -205,7 +205,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-103 | Show the unread chat count in the browser tab title | MERGED | P3 | S | ui, ux | — | none | 1 | 2026-12-02 |
 | BUG-010 | `pnpm test:db` red on main: two chat.db tests still assume the pre-D100 chat rules | MERGED | P1 | XS | db | — | plan-approval | 0 | 2026-12-02 |
 | BUG-011 | Map item card's edit button is not pinned to the art's bottom-right corner (state-layer overrides absolute) | MERGED | P2 | XS | ui | — | none | 0 | 2026-12-02 |
-| SIM-104 | Seat set model and default "Standard" set per org | DONE | P2 | M | architecture, db, security | — | plan-approval | 1 | 2026-12-03 |
+| SIM-104 | Seat set model and default "Standard" set per org | MERGED | P2 | M | architecture, db, security | — | plan-approval | 1 | 2026-12-03 |
 | SIM-105 | Layout rules and placement take desk and chair from the seat's set | BACKLOG | P2 | M | architecture, api | SIM-104 | none | 0 | 2026-12-02 |
 | SIM-106 | Seat sets API for Admins | BACKLOG | P2 | M | api, security | SIM-104 | none | 0 | 2026-12-02 |
 | SIM-107 | Seat sets section on the Map items page | BACKLOG | P2 | M | ui, ux | SIM-106 | none | 0 | 2026-12-02 |
@@ -214,7 +214,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-110 | Presence at desk-only and chair-only seats | BACKLOG | P2 | M | ui, ux | SIM-109 | none | 0 | 2026-12-02 |
 | SIM-111 | Per-set art per direction for a seat set's desk and chair | BACKLOG | P3 | M | ui, api, db, security | SIM-107 | plan-approval | 0 | 2026-12-02 |
 | SIM-112 | Switch a placed seat to another seat set in the editor | BACKLOG | P3 | M | ui, api | SIM-108 | none | 0 | 2026-12-02 |
-| SIM-113 | Hide Rooms from the User nav and redirect User room links to check-in | BACKLOG | P2 | S | ui | — | none | 0 | 2026-12-03 |
+| SIM-113 | Hide Rooms from the User nav and redirect User room links to check-in | PLANNING | P2 | S | ui | — | none | 0 | 2026-12-03 |
 | SIM-114 | Check-in view: `?room=`/`?seat=` links, every open room, Check in only where the member has a seat | BACKLOG | P2 | S | ui, ux | — | none | 0 | 2026-12-03 |
 | SIM-115 | Check-in seat panel: request and cancel in place, "Manage seat" for Manager+ | BACKLOG | P2 | M | ui, ux | SIM-114 | none | 0 | 2026-12-03 |
 | SIM-116 | Request-a-seat card and browse view for members with no seat; My Portal and search links to the check-in map | BACKLOG | P2 | S | ui, ux | SIM-114 | none | 0 | 2026-12-03 |
