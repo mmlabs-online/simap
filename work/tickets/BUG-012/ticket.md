@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | REVIEW |
+| State | DONE |
 | Severity | S3 |
 | Priority | P2 |
 | Size | S |
@@ -84,3 +84,9 @@ centred on that tall block, shows a huge "﷽" glyph spilling far outside the ci
 - 2026-12-03: reported on the Members page; asks to limit the number of characters.
 
 ## Handoff
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 3 (planner×1 sonnet 39k, implementer×1 38k, reviewer×1 sonnet; in/out split not reported)
+- Done: fast lane (no consult); regression tests failed on main (4) and pass after the fix; review PASS incl. test:db 596/596.
+- In progress / next: Ming checks the Members row in a browser and a 51-character name in Profile and member edit; merges the PR.
+- Gotchas: a Manager editing only the group/code of a member whose stored name is 51-80 code points must shorten the name first (follow-up: skip name validation when unchanged).
