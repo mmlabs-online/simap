@@ -137,6 +137,8 @@ export const LEG_CUT = {
 };
 /** Cell row of the hips' underside (lowest torso row) after the drop, per direction. */
 export const SEAT_ROW = { s: 27, e: 27, n: 27, w: 27 };
+/** Rows every seated frame (and its head) is drawn above the cell origin so the hips land in the chair seat band; written as the frame anchor (the pack negates it). Effective hips row = SEAT_ROW - SIT_LIFT. */
+export const SIT_LIFT = { s: 8, e: 9, n: 7, w: 9 };
 /** Tile-relative `[top, bottom]` rows of the seat mass of the Standard chair `chair.office.<d>` (measured from the atlas). */
 export const CHAIR_SEAT = { s: [-7, 20], e: [-4, 18], n: [1, 20], w: [-4, 18] };
 
@@ -358,8 +360,9 @@ export function spriteMapEntries() {
       const rect = [i * CELL, r * CELL, CELL, CELL];
       put(key("body"), "metrocity-sit-body", rect, {
         head: [BX + SIT_DX[d], BY + SIT_DROP],
+        anchor: [0, SIT_LIFT[d]],
       });
-      put(key("shirt"), "metrocity-sit-shirt", rect);
+      put(key("shirt"), "metrocity-sit-shirt", rect, { anchor: [0, SIT_LIFT[d]] });
     }
     [1, 2, 3].forEach((s, i) => {
       put(`avatar.hair.${s}.${d}`, "metrocity-hair", [r * CELL + BX, i * CELL + BY, BW, BH], {

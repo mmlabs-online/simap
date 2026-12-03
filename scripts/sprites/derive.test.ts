@@ -168,7 +168,7 @@ describe("derive", () => {
     const run = (paint: unknown) => () => applyStep(source(), { paint }, 4);
     const ok = { o: "#2a3140" };
     expect(run({ at: [0, 0], rows: ["o.", ".x"], palette: ok })).toThrow(
-      'cell 4: paint: unknown letter "x" at row 1, column 1',
+      'paint: unknown letter "x" at row 1, column 1',
     );
     expect(run({ at: [0, 0], rows: ["o.", "."], palette: ok })).toThrow(/equal-length/);
     expect(run({ at: [0, 0], rows: [], palette: ok })).toThrow(/equal-length/);

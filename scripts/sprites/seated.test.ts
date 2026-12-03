@@ -13,7 +13,7 @@ import { INDEX_COLOURS, rampFor, remapRgba } from "@/lib/sprites/palette";
 import { resolveLook } from "@/lib/sprites/pixel-look";
 import type { SpriteManifest } from "@/lib/sprites/types";
 import { renderOps } from "./contact-sheet.mjs";
-import { CHAIR_SEAT, DIRS, HEAD_BOX, SEAT_ROW, SIT_DROP, SIT_DX } from "./metrocity.mjs";
+import { CHAIR_SEAT, DIRS, HEAD_BOX, SEAT_ROW, SIT_DROP, SIT_DX, SIT_LIFT } from "./metrocity.mjs";
 import { decodePng, encodePng } from "./png.mjs";
 import { blit, create, crop } from "./raster.mjs";
 
@@ -33,19 +33,13 @@ const cut = (key: string): Img => {
 const opaque = (img: Img, x: number, y: number) =>
   x >= 0 && y >= 0 && x < img.w && y < img.h && img.data[(y * img.w + x) * 4 + 3] > 0;
 
-/** Body + shirt (+ head at body.head when `withHead`) composed on a 32x32 canvas. */
+/** Body + shirt (+ head at body.head when `withHead`) composed on a 32x32 canvas in frame coordinates (the frame anchor, a uniform lift, is not applied). */
 const figure = (dir: string, name: string, withHead = false) => {
   const out = create(32, 32);
   const body = manifest.frames[`avatar.body.${name}`];
   blit(out, cut(`avatar.body.${name}`), 0, 0);
   blit(out, cut(`avatar.shirt.${name}`), 0, 0);
-  if (withHead)
-    blit(
-      out,
-      cut(`avatar.head.${dir}`),
-      body.anchor[0] + body.head![0],
-      body.anchor[1] + body.head![1],
-    );
+  if (withHead) blit(out, cut(`avatar.head.${dir}`), body.head![0], body.head![1]);
   return out;
 };
 const rowsOf = (img: Img) => {
@@ -91,34 +85,85 @@ describe("seated frames", () => {
     }
   });
 
-  it("sit hips rest on the Standard chair: seat mass solid at the centre column, hips below the seat top, over the chair columns", () => {
+  it("sit hips (frame row + frame anchor) lie in the Standard chair seat band, over >= 4 opaque chair columns", () => {
     for (const d of DIRS) {
       const c = chair(d);
       const [top, bottom] = CHAIR_SEAT[d];
       for (let y = top; y <= bottom; y++) expect(c.at(16, y), `${d} chair row ${y}`).toBe(true);
-      const body = cut(`avatar.body.sit.${d}`);
-      const sitRows = rowsOf(body);
-      expect(sitRows, `${d} hips row`).toContain(SEAT_ROW[d]);
-      // The hips sit at or below the seat top and inside the chair's own vertical extent.
-      let chairBottom = 0;
-      for (let y = top; y < 40; y++) for (let x = -1; x < 33; x++) if (c.at(x, y)) chairBottom = y;
-      expect(SEAT_ROW[d]).toBeGreaterThanOrEqual(top);
-      expect(SEAT_ROW[d]).toBeLessThanOrEqual(chairBottom + 3);
-      // Horizontally the figure is centred on the chair (within 2 px).
-      const xs: number[] = [];
-      const fig = figure(d, `sit.${d}`);
-      for (let x = 0; x < 32; x++) if (opaque(fig, x, SEAT_ROW[d])) xs.push(x);
-      const mid = (Math.min(...xs) + Math.max(...xs)) / 2;
-      expect(Math.abs(mid - 15.5), `${d} centre`).toBeLessThanOrEqual(2);
+      for (const name of [`sit.${d}`, `type.${d}.1`]) {
+        const f = manifest.frames[`avatar.body.${name}`];
+        expect(f.anchor, name).toEqual([0, -SIT_LIFT[d]]);
+        const hips = SEAT_ROW[d] + f.anchor[1];
+        expect(hips, `${name} hips`).toBeGreaterThanOrEqual(top);
+        expect(hips, `${name} hips`).toBeLessThanOrEqual(bottom);
+        const fig = figure(d, name);
+        let overlap = 0;
+        const xs: number[] = [];
+        for (let x = 0; x < 32; x++)
+          if (opaque(fig, x, SEAT_ROW[d])) {
+            xs.push(x);
+            if (c.at(x + f.anchor[0], hips)) overlap++;
+          }
+        expect(xs.length, `${name} hips row opaque`).toBeGreaterThan(0);
+        expect(overlap, `${name} columns over the chair`).toBeGreaterThanOrEqual(4);
+        const mid = (Math.min(...xs) + Math.max(...xs)) / 2;
+        expect(Math.abs(mid - 15.5), `${name} centre`).toBeLessThanOrEqual(2);
+      }
     }
   });
 
-  it("e/w feet reach below the seat and stay inside the cell", () => {
-    for (const d of ["e", "w"]) {
+  it("e/w feet reach below the effective hips row and stay inside the cell", () => {
+    for (const d of ["e", "w"] as const) {
       const lowest = Math.max(...rowsOf(figure(d, `sit.${d}`)));
-      expect(lowest, d).toBeGreaterThan(CHAIR_SEAT[d as "e" | "w"][1]);
+      expect(lowest, d).toBeGreaterThan(SEAT_ROW[d] + 1);
       expect(lowest, d).toBeLessThanOrEqual(31);
     }
+  });
+
+  it("s chair at the Standard desk: the eye row of the seated head is above the desk top", () => {
+    const ops = buildDrawList(
+      {
+        w: 6,
+        h: 6,
+        floors: [],
+        fixtures: [],
+        seats: [{ id: "s1", sprite: "desk.single", x: 2, y: 2, rotation: 180, code: "A1" }],
+      },
+      { s1: { state: "occupied", avatarSeed: "seated-review", name: null, look: null } },
+      manifest,
+      {},
+    ).ops.filter((o): o is Extract<DrawOp, { type: "frame" }> => o.type === "frame");
+    const head = ops.find((o) => o.key === "avatar.head.s")!;
+    expect(head).toBeDefined();
+    const headImg = cut("avatar.head.s");
+    const eyeRows: number[] = [];
+    for (let y = 0; y < headImg.h; y++)
+      for (let x = 0; x < headImg.w; x++) {
+        const i = (y * headImg.w + x) * 4;
+        if (
+          headImg.data[i] === 255 &&
+          headImg.data[i + 1] === 255 &&
+          headImg.data[i + 2] === 255 &&
+          headImg.data[i + 3] > 0
+        )
+          eyeRows.push(y);
+      }
+    expect(eyeRows.length, "eye white pixels").toBeGreaterThan(0);
+    const eyeY = head.y + Math.min(...eyeRows);
+    const deskOps = ops.filter((o) => o.key.startsWith("desk.single"));
+    expect(deskOps.length).toBeGreaterThan(0);
+    let deskTop = Infinity;
+    for (const o of deskOps) {
+      const img = cut(o.key);
+      for (let y = 0; y < img.h; y++)
+        for (let x = 0; x < img.w; x++) {
+          const px = o.x + (o.flip ? img.w - 1 - x : x);
+          if (opaque(img, x, y) && px >= head.x && px < head.x + head.w)
+            deskTop = Math.min(deskTop, o.y + y);
+        }
+    }
+    expect(deskTop).toBeLessThan(Infinity);
+    expect(eyeY).toBeLessThan(deskTop);
   });
 
   it("type.1 differs from sit only in a few arm pixels; head anchor equal", () => {

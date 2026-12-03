@@ -75,10 +75,7 @@ function paint(img, v, cellIndex) {
       if (ch === "-") img.data.fill(0, p, p + 4);
       else {
         const c = colours.get(ch);
-        if (!c)
-          throw new Error(
-            `cell ${cellIndex}: paint: unknown letter "${ch}" at row ${y}, column ${x}`,
-          );
+        if (!c) throw new Error(`paint: unknown letter "${ch}" at row ${y}, column ${x}`);
         img.data.set([...c, 255], p);
       }
     }

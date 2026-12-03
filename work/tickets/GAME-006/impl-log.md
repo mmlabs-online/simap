@@ -52,3 +52,15 @@
 
 ### Scope self-check
 - Smaller diff? No: grids are small; the rest is generated sheets, atlas and tests.
+
+## Attempt 2
+
+REWORK fixes for review Issues 1 and 2 (+ derive nit).
+
+- Lifts (`SIT_LIFT` in `scripts/sprites/metrocity.mjs`, written as the `anchor` of the 16 `avatar.{body,shirt}.{sit.<d>,type.<d>.1}` entries; manifest anchors are `[0, -lift]`): s 8, e 9, n 7, w 9. Effective hips row = 27 - lift: s 19 (band -7..20), e/w 18 (band -4..18), n 20 (band 1..20). Frame content unchanged (SIT_DROP 3). Head follows through `head` offset (no `src/` change).
+- Regenerated with `node scripts/sprites/metrocity.mjs && pnpm sprites:derive && pnpm format`, `pnpm sprites:pack --keep-atlas` (atlas png unchanged; only anchors in `office.json` / `sprite-map.json`).
+- `seated.test.ts`: restored AC 2 (hips incl. anchor inside `CHAIR_SEAT[d]`, >= 4 hips columns over opaque chair pixels, centred, anchor equals `-SIT_LIFT`); e/w feet compare against the hips row; new test: s chair at `desk.single` (rotation 180), eye-white row of the head is above the first opaque desk row over the head columns.
+- Nit: dropped the duplicated `cell N:` prefix in `derive.mjs` paint unknown-letter error; `derive.test.ts` expectation adjusted.
+- Out-of-plan file: `scripts/sprites/committed-atlas.test.ts` (its `composed()` helper added the frame anchor to the head but not the body; now frame coordinates for both, otherwise the new anchor broke "one piece" test).
+- Visual check (`.cache/sprites/seated.png` opened): in all 4 directions, with desk and chair-only, the figure now sits on the chair seat; for the s desk the head and face show above the desk top; n/e/w with desk read correctly; type.1 identical in pose, subtle arm pixels. Chair back overlaps the figure for n/e/w (plan A4 follow-up, unchanged).
+- Checks: typecheck exit 0; check:layers "1335 files, no violations"; format:check clean; test exit 0 (0 failed); build exit 0.

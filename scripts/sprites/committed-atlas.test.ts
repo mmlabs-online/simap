@@ -176,12 +176,7 @@ describe("committed atlas", () => {
     const body = frames[`avatar.body.${name}`];
     const out = create(32, 32);
     blit(out, cut(`avatar.body.${name}`), 0, 0);
-    blit(
-      out,
-      cut(`avatar.head.${dir}`),
-      body.anchor[0] + body.head![0],
-      body.anchor[1] + body.head![1],
-    );
+    blit(out, cut(`avatar.head.${dir}`), body.head![0], body.head![1]);
     return out;
   };
   const names = (d: string) => [
