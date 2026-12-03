@@ -1,0 +1,165 @@
+{
+  "out": { "sheet": "assets/art/derived/metrocity-head.png", "size": [128, 32] },
+  "cells": [
+    {
+      "at": [0, 0],
+      "src": "assets/art/sources/metrocity/v1/CharacterModel/Character Model.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 17]] },
+        {
+          "map": {
+            "#ffecdb": "light",
+            "#fff2ec": "light",
+            "#fff7f4": "light",
+            "#fff6f2": "light",
+            "#ffd3aa": "mid",
+            "#d0d0d0": "mid",
+            "#e1ad95": "dark",
+            "#e1aa91": "dark",
+            "#ea9578": "dark",
+            "#c4a68e": "dark",
+            "#c1a496": "dark",
+            "#ba917e": "dark",
+            "#b48d7c": "dark",
+            "#b0886c": "dark",
+            "#ad8572": "dark",
+            "#705e56": "#2a3140",
+            "#594b45": "#2a3140",
+            "#564842": "#2a3140",
+            "#403632": "#2a3140",
+            "#5f4f3f": "#2a3140",
+            "#595959": "#2a3140",
+            "#4f4f4f": "#2a3140",
+            "#191919": "#2a3140",
+            "#000000": "#2a3140",
+            "#9b7462": "#2a3140",
+            "#7b6860": "#2a3140",
+            "#ffffff": "#ffffff"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [32, 0],
+      "src": "assets/art/sources/metrocity/v1/CharacterModel/Character Model.png",
+      "rect": [192, 0, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#ffecdb": "light",
+            "#fff2ec": "light",
+            "#fff7f4": "light",
+            "#fff6f2": "light",
+            "#ffd3aa": "mid",
+            "#d0d0d0": "mid",
+            "#e1ad95": "dark",
+            "#e1aa91": "dark",
+            "#ea9578": "dark",
+            "#c4a68e": "dark",
+            "#c1a496": "dark",
+            "#ba917e": "dark",
+            "#b48d7c": "dark",
+            "#b0886c": "dark",
+            "#ad8572": "dark",
+            "#705e56": "#2a3140",
+            "#594b45": "#2a3140",
+            "#564842": "#2a3140",
+            "#403632": "#2a3140",
+            "#5f4f3f": "#2a3140",
+            "#595959": "#2a3140",
+            "#4f4f4f": "#2a3140",
+            "#191919": "#2a3140",
+            "#000000": "#2a3140",
+            "#9b7462": "#2a3140",
+            "#7b6860": "#2a3140",
+            "#ffffff": "#ffffff"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [64, 0],
+      "src": "assets/art/sources/metrocity/v1/CharacterModel/Character Model.png",
+      "rect": [384, 0, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#ffecdb": "light",
+            "#fff2ec": "light",
+            "#fff7f4": "light",
+            "#fff6f2": "light",
+            "#ffd3aa": "mid",
+            "#d0d0d0": "mid",
+            "#e1ad95": "dark",
+            "#e1aa91": "dark",
+            "#ea9578": "dark",
+            "#c4a68e": "dark",
+            "#c1a496": "dark",
+            "#ba917e": "dark",
+            "#b48d7c": "dark",
+            "#b0886c": "dark",
+            "#ad8572": "dark",
+            "#705e56": "#2a3140",
+            "#594b45": "#2a3140",
+            "#564842": "#2a3140",
+            "#403632": "#2a3140",
+            "#5f4f3f": "#2a3140",
+            "#595959": "#2a3140",
+            "#4f4f4f": "#2a3140",
+            "#191919": "#2a3140",
+            "#000000": "#2a3140",
+            "#9b7462": "#2a3140",
+            "#7b6860": "#2a3140",
+            "#ffffff": "#ffffff"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [96, 0],
+      "src": "assets/art/sources/metrocity/v1/CharacterModel/Character Model.png",
+      "rect": [576, 0, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#ffecdb": "light",
+            "#fff2ec": "light",
+            "#fff7f4": "light",
+            "#fff6f2": "light",
+            "#ffd3aa": "mid",
+            "#d0d0d0": "mid",
+            "#e1ad95": "dark",
+            "#e1aa91": "dark",
+            "#ea9578": "dark",
+            "#c4a68e": "dark",
+            "#c1a496": "dark",
+            "#ba917e": "dark",
+            "#b48d7c": "dark",
+            "#b0886c": "dark",
+            "#ad8572": "dark",
+            "#705e56": "#2a3140",
+            "#594b45": "#2a3140",
+            "#564842": "#2a3140",
+            "#403632": "#2a3140",
+            "#5f4f3f": "#2a3140",
+            "#595959": "#2a3140",
+            "#4f4f4f": "#2a3140",
+            "#191919": "#2a3140",
+            "#000000": "#2a3140",
+            "#9b7462": "#2a3140",
+            "#7b6860": "#2a3140",
+            "#ffffff": "#ffffff"
+          },
+          "strict": true
+        }
+      ]
+    }
+  ]
+}

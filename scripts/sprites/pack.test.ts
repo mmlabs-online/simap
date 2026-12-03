@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -170,7 +170,7 @@ describe("sprite packer", () => {
     const out = join(root, "out");
     const r = pack({ root, outDir: out });
     expect(r.ok).toBe(true);
-    expect(r.warnings).toHaveLength(11);
+    expect(r.warnings).toHaveLength(16);
     const png = readFileSync(join(out, "office.png"));
     const manifest = readManifest(out);
     const v = validateSpriteManifest(manifest, readPngSize(png));
@@ -320,11 +320,115 @@ describe("sprite packer", () => {
       same(`avatar.${l}.sit.n`, `avatar.${l}.back`);
       same(`avatar.${l}.sit.e`, `avatar.${l}.walk.e.0`);
       for (const d of "nes") same(`avatar.${l}.stand.${d}`, `avatar.${l}.walk.${d}.0`);
+      same(`avatar.${l}.stand.w`, `avatar.${l}.walk.w.0`);
+      for (const d of "nesw") {
+        same(`avatar.${l}.walk.${d}.2`, `avatar.${l}.walk.${d}.0`);
+        same(`avatar.${l}.walk.${d}.3`, `avatar.${l}.walk.${d}.1`);
+      }
     }
+    for (const d of "nesw") {
+      const f = frames[`avatar.head.${d}`];
+      expect(
+        px(`avatar.head.${d}`).data.every((v: number) => v === 0),
+        `head.${d}`,
+      ).toBe(true);
+      expect(f.w * f.h).toBeGreaterThan(0);
+    }
+    expect(px("avatar.shadow").data.every((v: number) => v === 0)).toBe(true);
     for (const s of [1, 2, 3]) {
       same(`avatar.hair.${s}.s`, `avatar.hair.${s}.front`);
       same(`avatar.hair.${s}.n`, `avatar.hair.${s}.back`);
       same(`avatar.hair.${s}.e`, `avatar.hair.${s}.walk.e.0`);
+      same(`avatar.hair.${s}.w`, `avatar.hair.${s}.walk.w.0`);
     }
+  });
+});
+
+describe("pack --keep-atlas", () => {
+  const GONE = "assets/art/sources/t/gone.png";
+  /** A root with both sheets and a pack of it in <root>/old. */
+  function oldPack() {
+    const root = tempRoot();
+    writeMap(root);
+    write(root, SHEET, solid(4, 4, "#ff0000"));
+    write(root, GONE, solid(4, 4, "#00ff00"));
+    const old = join(root, "old");
+    expect(pack({ root, outDir: old }).ok).toBe(true);
+    return { root, old };
+  }
+  const frame = (dir: string, key: string) => {
+    const m = readManifest(dir);
+    const f = m.frames[key];
+    return {
+      f,
+      source: m.meta.sources[key],
+      px: crop(decodePng(readFileSync(join(dir, "office.png"))), f.x, f.y, f.w, f.h),
+    };
+  };
+
+  it("keepAtlas: a map frame whose sheet is missing is cropped from the old atlas byte for byte, with anchor and head, after the layout shifts", () => {
+    const { root, old } = oldPack();
+    const oldMap = JSON.parse(readFileSync(join(root, "assets/art/sprite-map.json"), "utf8"));
+    oldMap.sprites.whiteboard.anchor = [1, 2];
+    oldMap.sprites["avatar.body.walk.e.0"] = {
+      source: "t",
+      sheet: "gone",
+      rect: [0, 0, 4, 4],
+      scale: 1,
+      tiles: [1, 1],
+      head: [2, 3],
+    };
+    write(root, "assets/art/sprite-map.json", JSON.stringify(oldMap));
+    expect(pack({ root, outDir: old }).ok).toBe(true);
+    const before = frame(old, "whiteboard");
+    const beforeBody = frame(old, "avatar.body.walk.e.0");
+    rmSync(join(root, GONE));
+    oldMap.sprites.sofa.scale = 4; // a taller frame: every position moves
+    write(root, "assets/art/sprite-map.json", JSON.stringify(oldMap));
+    // A recolour that would reject the kept colour is present and must not be applied to kept frames.
+    write(root, "assets/art/recolour-map.json", JSON.stringify({ t: { "#ff0000": "#2a3140" } }));
+    const out = join(root, "out");
+    const r = pack({ root, outDir: out, keepAtlas: old });
+    expect(r.errors).toEqual([]);
+    const after = frame(out, "whiteboard");
+    expect([after.f.x, after.f.y]).not.toEqual([before.f.x, before.f.y]);
+    expect(after.px).toEqual(before.px);
+    expect(after.f.anchor).toEqual([-1, -2]);
+    expect(after.source).toBe("map");
+    const body = frame(out, "avatar.body.walk.e.0");
+    expect(body.px).toEqual(beforeBody.px);
+    expect(body.f.head).toEqual([2, 3]);
+    expect(r.warnings.join("\n")).toContain("kept 2 map frames");
+  });
+
+  it("keepAtlas keeps only old map frames: an old placeholder stays a placeholder, an undecodable sheet is still an error", () => {
+    const root = tempRoot();
+    writeMap(root);
+    write(root, SHEET, solid(4, 4, "#ff0000"));
+    const old = join(root, "old");
+    expect(pack({ root, outDir: old }).ok).toBe(true);
+    expect(frame(old, "whiteboard").source).toBe("placeholder");
+    const r = pack({ root, outDir: join(root, "out"), keepAtlas: old });
+    expect(r.sources.whiteboard).toBe("placeholder");
+    expect(r.sources.sofa).toBe("map");
+    write(root, SHEET, "not a png");
+    const bad = pack({ root, outDir: join(root, "out2"), keepAtlas: old });
+    expect(bad.ok).toBe(false);
+  });
+
+  it("keepAtlas fails when the old office.png or office.json is missing", () => {
+    const { root, old } = oldPack();
+    rmSync(join(old, "office.png"));
+    const r = pack({ root, outDir: join(root, "out"), keepAtlas: old });
+    expect(r.ok).toBe(false);
+    expect(r.errors.join("\n")).toContain("keep-atlas");
+  });
+
+  it("without keepAtlas a missing sheet still trips the overwrite guard", () => {
+    const { root, old } = oldPack();
+    rmSync(join(root, GONE));
+    const r = pack({ root, outDir: old });
+    expect(r.ok).toBe(false);
+    expect(r.errors.join("\n")).toContain("refusing to overwrite");
   });
 });

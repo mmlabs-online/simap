@@ -39,6 +39,9 @@ describe("CREDITS", () => {
     expect(CREDITS.find((c) => c.author === "2dPig")?.attribution).toBe(
       "Pixel Office by 2dPig (https://2dpig.itch.io/pixel-office)",
     );
+    expect(CREDITS.find((c) => c.author === "JIK-A-4")?.attribution).toBe(
+      "Character art: MetroCity by JIK-A-4 (jik-a-4.itch.io), CC0",
+    );
     for (const c of CREDITS) {
       expect(c.url.startsWith("https://")).toBe(true);
       for (const v of Object.values(c)) expect(v.trim()).not.toBe("");

@@ -22,6 +22,12 @@ describe("CreditsPage", () => {
     expect(html).not.toContain(creditsCopy.empty);
   });
 
+  it("lists MetroCity", () => {
+    const html = renderToStaticMarkup(<CreditsPage />);
+    expect(html).toContain("MetroCity");
+    expect(html).toContain("JIK-A-4");
+  });
+
   it("empty list shows the empty text", () => {
     const html = renderToStaticMarkup(<CreditsPage credits={[]} />);
     expect(html).toContain(creditsCopy.empty);

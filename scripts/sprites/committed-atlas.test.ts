@@ -1,9 +1,25 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FRAME_KEYS, REGISTRY, REQUIRED_FRAME_KEYS } from "../../src/lib/sprites/registry";
 import { validateSpriteManifest } from "../../src/lib/validate/sprite-manifest";
-import { readPngSize } from "./png.mjs";
+import { INDEX } from "./palette.mjs";
+import {
+  DIRS,
+  DIR_COLUMNS,
+  FIXED_COLOURS,
+  METROCITY_KEYS,
+  SHADOW_COLOUR,
+  SKIN_MAP,
+  SKIN_ROW,
+  SOURCES,
+  STAND_SRC,
+} from "./metrocity.mjs";
+import { frameDigest, pack } from "./pack.mjs";
+import { decodePng, readPngSize } from "./png.mjs";
+import { blit, create, crop } from "./raster.mjs";
 
 const json = JSON.parse(readFileSync("public/sprites/office.json", "utf8"));
 const size = readPngSize(readFileSync("public/sprites/office.png"));
@@ -43,5 +59,155 @@ describe("committed atlas", () => {
       else expect(["placeholder", "export"], key).toContain(source);
     }
     for (const key of mapKeys) expect(json.meta.sources[key], key).toBe("map");
+  });
+
+  const atlas = decodePng(readFileSync("public/sprites/office.png"));
+  type Frame = { x: number; y: number; w: number; h: number; anchor: number[]; head?: number[] };
+  const frames = json.frames as Record<string, Frame>;
+  const cut = (key: string) =>
+    crop(atlas, frames[key].x, frames[key].y, frames[key].w, frames[key].h);
+  const hex = (d: Uint8Array | Uint8ClampedArray, p: number) =>
+    `#${[d[p], d[p + 1], d[p + 2]].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+  const colours = (img: { data: Uint8Array }) => {
+    const set = new Set<string>();
+    for (let p = 0; p < img.data.length; p += 4) if (img.data[p + 3] > 0) set.add(hex(img.data, p));
+    return set;
+  };
+  const indexSet = new Set(Object.values(INDEX));
+
+  it("pack --keep-atlas over the committed atlas reproduces office.png and office.json byte for byte", () => {
+    const out = mkdtempSync(join(tmpdir(), "keep-"));
+    const r = pack({ outDir: out, keepAtlas: "public/sprites" });
+    expect(r.errors).toEqual([]);
+    for (const f of ["office.png", "office.json"])
+      expect(readFileSync(join(out, f)).equals(readFileSync(join("public/sprites", f)))).toBe(true);
+  });
+
+  // Fixture generated once from the base atlas (origin/feature/change-game-ui before GAME-005) with `frameDigest`
+  // of pack.mjs over every key not in METROCITY_KEYS. A later art ticket that changes these frames regenerates it.
+  it("every pre-GAME-005 frame that GAME-005 does not re-cut is unchanged", () => {
+    const before = JSON.parse(
+      readFileSync("scripts/sprites/fixtures/atlas-before-game-005.json", "utf8"),
+    ) as Record<string, Frame & { tiles: number[]; blocks: boolean; source: string; sha: string }>;
+    expect(Object.keys(before).length).toBeGreaterThan(100);
+    for (const [key, b] of Object.entries(before)) {
+      const f = json.frames[key];
+      expect(f, key).toBeDefined();
+      expect([f.w, f.h, f.anchor, f.head, f.tiles, f.blocks], key).toEqual([
+        b.w,
+        b.h,
+        b.anchor,
+        b.head,
+        b.tiles,
+        b.blocks,
+      ]);
+      expect(json.meta.sources[key], key).toBe(b.source);
+      expect(frameDigest(atlas, f), key).toBe(b.sha);
+    }
+  });
+
+  it("every MetroCity key is a map frame of the derived source at scale 1, at most 32x32", () => {
+    const map = JSON.parse(readFileSync("assets/art/sprite-map.json", "utf8"));
+    expect(METROCITY_KEYS).toHaveLength(57);
+    for (const key of METROCITY_KEYS) {
+      expect(json.meta.sources[key], key).toBe("map");
+      expect(map.sprites[key].source, key).toBe("derived");
+      expect(map.sprites[key].scale, key).toBe(1);
+      expect(frames[key].w, key).toBeLessThanOrEqual(32);
+      expect(frames[key].h, key).toBeLessThanOrEqual(32);
+    }
+    for (const l of ["body", "shirt"])
+      for (const d of DIRS) {
+        expect([frames[`avatar.${l}.stand.${d}`].w, frames[`avatar.${l}.stand.${d}`].h]).toEqual([
+          32, 32,
+        ]);
+        for (let i = 0; i < 4; i++) expect(frames[`avatar.${l}.walk.${d}.${i}`].w).toBe(32);
+      }
+  });
+
+  it("MetroCity layers use only the index colours plus the generator's fixed colours", () => {
+    const allowed = new Set([...indexSet, ...FIXED_COLOURS]);
+    for (const key of METROCITY_KEYS) {
+      const cs = colours(cut(key));
+      if (key === "avatar.shadow") {
+        expect([...cs], key).toEqual([SHADOW_COLOUR]);
+        continue;
+      }
+      for (const c of cs) expect(allowed.has(c), `${key} ${c}`).toBe(true);
+      expect(
+        [...cs].some((c) => indexSet.has(c)),
+        `${key} has an index colour`,
+      ).toBe(true);
+    }
+  });
+
+  /** Body with its head laid on a 32x32 canvas at body.head (the renderer's rule). */
+  const composed = (dir: string, name: string) => {
+    const body = frames[`avatar.body.${name}`];
+    const out = create(32, 32);
+    blit(out, cut(`avatar.body.${name}`), 0, 0);
+    blit(
+      out,
+      cut(`avatar.head.${dir}`),
+      body.anchor[0] + body.head![0],
+      body.anchor[1] + body.head![1],
+    );
+    return out;
+  };
+  const names = (d: string) => [`stand.${d}`, ...[0, 1, 2, 3].map((i) => `walk.${d}.${i}`)];
+
+  it("head attaches to every stand/walk body frame without a gap", () => {
+    for (const d of DIRS)
+      for (const name of names(d)) {
+        const body = cut(`avatar.body.${name}`);
+        const head = cut(`avatar.head.${d}`);
+        const at = [frames[`avatar.body.${name}`].head![0], frames[`avatar.body.${name}`].head![1]];
+        const img = composed(d, name);
+        const op = (im: { w: number; data: Uint8Array }, x: number, y: number) =>
+          im.data[(y * im.w + x) * 4 + 3] > 0;
+        // The head's last row touches the body: some column has both head and body pixels, and no row is empty between.
+        const last = at[1] + head.h - 1;
+        let touching = 0;
+        for (let x = 0; x < head.w; x++)
+          if (op(head, x, head.h - 1) && op(body, at[0] + x, last + 1)) touching++;
+        expect(touching, `${name} touching columns`).toBeGreaterThan(2);
+        // The composed figure is one 8-connected piece (a floating head would be a second one).
+        const seen = new Set<number>();
+        const start = [...Array(32 * 32).keys()].find((i) => img.data[i * 4 + 3] > 0)!;
+        const stack = [start];
+        seen.add(start);
+        while (stack.length > 0) {
+          const i = stack.pop()!;
+          for (let dy = -1; dy <= 1; dy++)
+            for (let dx = -1; dx <= 1; dx++) {
+              const x = (i % 32) + dx;
+              const y = Math.floor(i / 32) + dy;
+              if (x < 0 || y < 0 || x > 31 || y > 31 || !op(img, x, y) || seen.has(y * 32 + x))
+                continue;
+              seen.add(y * 32 + x);
+              stack.push(y * 32 + x);
+            }
+        }
+        let total = 0;
+        for (let i = 0; i < 1024; i++) if (img.data[i * 4 + 3] > 0) total++;
+        expect(seen.size, `${name} is one piece`).toBe(total);
+      }
+  });
+
+  it("stand frames recompose the colour-mapped source cell exactly (body + head at body.head)", () => {
+    const sheet = decodePng(readFileSync(SOURCES.body));
+    for (const d of DIRS) {
+      const src = crop(sheet, (DIR_COLUMNS[d] + STAND_SRC) * 32, SKIN_ROW * 32, 32, 32);
+      for (let p = 0; p < src.data.length; p += 4) {
+        if (src.data[p + 3] === 0) continue;
+        const to = (SKIN_MAP as Record<string, string>)[hex(src.data, p)];
+        const rgb = to in INDEX ? INDEX[to as keyof typeof INDEX] : to;
+        src.data.set(
+          [1, 3, 5].map((i) => parseInt(rgb.slice(i, i + 2), 16)),
+          p,
+        );
+      }
+      expect([...composed(d, `stand.${d}`).data]).toEqual([...src.data]);
+    }
   });
 });

@@ -52,3 +52,4 @@ Spec VIS-03 (D132), D45; `assets/art/sources/metrocity/`.
 
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-03 — Claude Code — IMPLEMENT attempt 1 done; checks green; ready for REVIEW (impl-log.md).

@@ -19,6 +19,13 @@ export const ATLAS_WIDTH = 1024;
 const TILE = 32;
 const HEADROOM = 16;
 
+/** sha256 (hex) of the RGBA pixels of one atlas frame. @param {Img} img @param {{ x: number, y: number, w: number, h: number }} frame */
+export function frameDigest(img, frame) {
+  return createHash("sha256")
+    .update(crop(img, frame.x, frame.y, frame.w, frame.h).data)
+    .digest("hex");
+}
+
 /** @param {string} p */
 const readJson = (p) => JSON.parse(readFileSync(p, "utf8"));
 
@@ -48,9 +55,10 @@ export function exportAnchor(entry, w, h) {
 
 /**
  * Resolves every registry key to pixels. Missing sheets warn; malformed input is an error.
- * @param {{ root: string, registry: Record<string, Entry>, useMap: boolean }} opts
+ * With `keep` (a decoded old atlas), a map frame whose sheet file is missing is cropped from it byte for byte.
+ * @param {{ root: string, registry: Record<string, Entry>, useMap: boolean, keep?: { img: Img, manifest: any } }} opts
  */
-export function resolveSources({ root, registry, useMap }) {
+export function resolveSources({ root, registry, useMap, keep }) {
   /** @type {Resolved[]} */
   const items = [];
   /** @type {string[]} */
@@ -85,6 +93,10 @@ export function resolveSources({ root, registry, useMap }) {
   const recolour = map && existsSync(recolourPath) ? readJson(recolourPath) : null;
   /** @type {Map<string, Img | null>} */
   const sheets = new Map();
+  /** @type {Set<string>} */
+  const missing = new Set();
+  /** @type {string[]} */
+  const kept = [];
   /** @param {any} m @param {string} key */
   const sheetOf = (m, key) => {
     const file = m.sources?.[m.sprites[key].source]?.files?.[m.sprites[key].sheet];
@@ -95,7 +107,7 @@ export function resolveSources({ root, registry, useMap }) {
     if (!sheets.has(file)) {
       const path = join(root, file);
       if (!existsSync(path)) {
-        warnings.push(`source sheet missing, using placeholders: ${file}`);
+        missing.add(file);
         sheets.set(file, null);
       } else {
         try {
@@ -128,6 +140,22 @@ export function resolveSources({ root, registry, useMap }) {
     }
     const m = map?.sprites?.[key];
     const sheet = m ? sheetOf(map, key) : null;
+    const old = keep?.manifest.frames?.[key];
+    if (m && !sheet && keep && keep.manifest.meta?.sources?.[key] === "map" && old) {
+      if (old.x < 0 || old.y < 0 || old.x + old.w > keep.img.w || old.y + old.h > keep.img.h) {
+        errors.push(`keep-atlas "${key}": frame outside the kept office.png`);
+        continue;
+      }
+      kept.push(key);
+      items.push({
+        key,
+        source: "map",
+        img: crop(keep.img, old.x, old.y, old.w, old.h),
+        anchor: old.anchor,
+        head: old.head,
+      });
+      continue;
+    }
     if (m && sheet) {
       const [x, y, w, h] = m.rect;
       let img = scaleNearest(crop(sheet, x, y, w, h), m.scale);
@@ -149,8 +177,17 @@ export function resolveSources({ root, registry, useMap }) {
     }
     items.push({ key, source: "placeholder", ...drawPlaceholder(key, registry[key]) });
   }
+  const lost = [...missing].filter((f) => !kept.some((k) => keptFrom(map, k) === f));
+  if (kept.length > 0)
+    warnings.push(
+      `kept ${kept.length} map frames from the old atlas; missing sheets: ${[...missing].join(", ")}`,
+    );
+  for (const f of lost) warnings.push(`source sheet missing, using placeholders: ${f}`);
   return { items, errors, warnings };
 }
+
+/** @param {any} m @param {string} key */
+const keptFrom = (m, key) => m.sources?.[m.sprites[key].source]?.files?.[m.sprites[key].sheet];
 
 /** Shelf packing: tallest first, then key; fixed width, 1 px gap between frames. @param {{ key: string, w: number, h: number }[]} frames */
 export function shelfPack(frames, width = ATLAS_WIDTH) {
@@ -243,11 +280,13 @@ function guard(outDir, sources, useMap, force) {
 }
 
 /**
- * @param {{ root?: string, outDir?: string, useMap?: boolean, force?: boolean, registry?: Record<string, Entry>, log?: (line: string) => void }} [opts]
+ * `keepAtlas`: a directory with office.png + office.json; map frames whose source sheet is missing are taken from it.
+ * @param {{ root?: string, outDir?: string, keepAtlas?: string, useMap?: boolean, force?: boolean, registry?: Record<string, Entry>, log?: (line: string) => void }} [opts]
  */
 export function pack({
   root = ROOT,
   outDir,
+  keepAtlas,
   useMap = true,
   force = false,
   registry,
@@ -255,7 +294,21 @@ export function pack({
 } = {}) {
   const out = outDir ?? join(root, "public/sprites");
   const reg = registry ?? loadRegistry();
-  const { items, errors, warnings } = resolveSources({ root, registry: reg, useMap });
+  /** @type {{ img: Img, manifest: any } | undefined} */
+  let keep;
+  if (keepAtlas) {
+    const png = join(keepAtlas, "office.png");
+    const json = join(keepAtlas, "office.json");
+    if (!existsSync(png) || !existsSync(json))
+      return {
+        ok: false,
+        errors: [`keep-atlas: office.png and office.json needed in ${keepAtlas}`],
+        warnings: [],
+        sources: {},
+      };
+    keep = { img: decodePng(readFileSync(png)), manifest: readJson(json) };
+  }
+  const { items, errors, warnings } = resolveSources({ root, registry: reg, useMap, keep });
   for (const w of warnings) log(`warning: ${w}`);
   /** @type {Record<string, string>} */
   const sources = Object.fromEntries(items.map((i) => [i.key, i.source]));

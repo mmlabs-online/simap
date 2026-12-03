@@ -455,7 +455,7 @@ describe("paintWalkers", () => {
     expect(names).toContain("clearRect");
     expect(log.some((c) => c[0] === "scale" || c[0] === "translate")).toBe(false);
     expect(log.filter((c) => c[0] === "set globalAlpha").map((c) => c[1])).toEqual([0.5, 1, 1]);
-    expect(names.filter((n) => n === "drawImage")).toHaveLength(6);
+    expect(names.filter((n) => n === "drawImage")).toHaveLength(10);
     for (const c of log.filter((c) => c[0] === "drawImage")) {
       expect(Number.isInteger(c[6]) && Number.isInteger(c[7])).toBe(true);
     }

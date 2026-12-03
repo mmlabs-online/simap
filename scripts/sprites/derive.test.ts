@@ -1,4 +1,11 @@
-import { mkdirSync, mkdtempSync, readFileSync, existsSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  existsSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -262,5 +269,15 @@ describe("derive", () => {
     const bytes = readFileSync(join(root, "assets/art/derived/a.png"));
     runDerive({ root });
     expect(readFileSync(join(root, "assets/art/derived/a.png")).equals(bytes)).toBe(true);
+  });
+
+  it("committed derived sheets equal a fresh derive", () => {
+    const sheets = new Map();
+    for (const f of readdirSync("assets/art/derive").filter((n) => n.endsWith(".json"))) {
+      const spec = JSON.parse(readFileSync(join("assets/art/derive", f), "utf8"));
+      const r = deriveFile(spec, { root: process.cwd(), name: f, sheets });
+      expect(r.errors, f).toEqual([]);
+      expect(Buffer.from(r.png!).equals(readFileSync(r.path!)), f).toBe(true);
+    }
   });
 });

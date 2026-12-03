@@ -78,9 +78,11 @@ describe("avatar frames", () => {
   it("paints body, shirt, hair in that order", () => {
     const look = { skin: "#1", hair: "#2", shirt: "#3", style: 2 as const };
     expect(keyTint(avatarFrames(look, "back", manifest))).toEqual([
-      { key: "avatar.body.back", tint: "#1" },
-      { key: "avatar.shirt.back", tint: "#3" },
-      { key: "avatar.hair.2.back", tint: "#2" },
+      { key: "avatar.shadow", tint: null },
+      { key: "avatar.body.sit.n", tint: "#1" },
+      { key: "avatar.shirt.sit.n", tint: "#3" },
+      { key: "avatar.head.n", tint: "#1" },
+      { key: "avatar.hair.2.n", tint: "#2" },
     ]);
   });
 
@@ -97,9 +99,11 @@ describe("avatar frames", () => {
     const look = { skin: "#1", hair: "#2", shirt: "#3", style: 3 as const };
     const frames = avatarWalkFrames(look, { dir: "e", step: 1 }, manifest);
     expect(keyTint(frames)).toEqual([
+      { key: "avatar.shadow", tint: null },
       { key: "avatar.body.walk.e.1", tint: "#1" },
       { key: "avatar.shirt.walk.e.1", tint: "#3" },
-      { key: "avatar.hair.3.walk.e.1", tint: "#2" },
+      { key: "avatar.head.e", tint: "#1" },
+      { key: "avatar.hair.3.e", tint: "#2" },
     ]);
     expect(frames.map((f) => f.tint)).toEqual(
       avatarFrames(look, "front", manifest).map((f) => f.tint),

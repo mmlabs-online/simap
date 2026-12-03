@@ -242,7 +242,7 @@ describe("chairs, shadows and avatars", () => {
       manifest,
     ).ops;
     const keys = frames(ops);
-    expect(keys.filter((k) => k.startsWith("avatar."))).toHaveLength(3);
+    expect(keys.filter((k) => k.startsWith("avatar."))).toHaveLength(5);
     expect(keys.filter((k) => k === "state.mine.tint")).toHaveLength(2);
     const none = buildDrawList(room({ seats: [seat] }), { s1: view() }, manifest).ops;
     expect(frames(none).some((k) => k.startsWith("avatar."))).toBe(false);
@@ -256,15 +256,17 @@ describe("chairs, shadows and avatars", () => {
         { s1: view({ state: "occupied", avatarSeed: "sub-1", look }) },
         manifest,
       )
-        .ops.flatMap((o) => (o.type === "frame" && o.key.startsWith("avatar.") ? [o.tint] : []))
+        .ops.flatMap((o) =>
+          o.type === "frame" && o.key.startsWith("avatar.") && o.tint ? [o.tint] : [],
+        )
         .sort();
     const stored = { skin: 3, hair: 4, style: 2, shirt: 5 } as const;
-    expect(tints(stored)).toEqual([SKIN_RAMP[3], HAIR_RAMP[4], SHIRT_RAMP[5]].sort());
+    expect(tints(stored)).toEqual([SKIN_RAMP[3], SKIN_RAMP[3], HAIR_RAMP[4], SHIRT_RAMP[5]].sort());
     const d = avatarFor("sub-1");
-    expect(tints(null)).toEqual([d.skin, d.hair, d.shirt].sort());
+    expect(tints(null)).toEqual([d.skin, d.skin, d.hair, d.shirt].sort());
   });
 
-  it("avatar uses back view on a .n chair, otherwise front", () => {
+  it("avatar uses the north sit frame on a .n chair, otherwise the south one", () => {
     const at = (rotation: number) =>
       frames(
         buildDrawList(
@@ -273,8 +275,8 @@ describe("chairs, shadows and avatars", () => {
           manifest,
         ).ops,
       );
-    expect(at(0)).toContain("avatar.body.back");
-    expect(at(180)).toContain("avatar.body.front");
+    expect(at(0)).toContain("avatar.body.sit.n");
+    expect(at(180)).toContain("avatar.body.sit.s");
   });
 });
 
@@ -841,10 +843,10 @@ describe("seated draw order and rest poses (VIS-02)", () => {
     expect(chairOnly.idle![0]).toMatchObject({ mode: "chair", mask: [] });
   });
 
-  it("a character at an e/w chair uses the side frame (walk.<d>.0 with today's atlas), not the front", () => {
+  it("a character at an e/w chair uses the side sit frame (sit.e, mirrored for w), not the front", () => {
     for (const [rotation, key] of [
-      [90, "avatar.body.walk.w.0"],
-      [270, "avatar.body.walk.e.0"],
+      [90, "avatar.body.sit.e"],
+      [270, "avatar.body.sit.e"],
     ] as const) {
       const l = list(rotation);
       expect(frames(l.ops).filter((k) => k.startsWith("avatar.body."))).toEqual([key]);
@@ -893,7 +895,7 @@ describe("seated draw order and rest poses (VIS-02)", () => {
     const CHAIR: SeatShape = { mode: "chair", deskKey: null, chairKey: "chair.office" };
     const chair = shaped(CHAIR, "chair.office", false);
     expect(frames(chair.ops).filter((k) => k.startsWith("avatar.body."))).toEqual([
-      "avatar.body.front",
+      "avatar.body.sit.s",
     ]);
   });
 
