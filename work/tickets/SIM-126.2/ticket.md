@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P1 |
 | Size | M |
 | Areas | ui, ux |
@@ -48,7 +48,7 @@ and warning by row and column, then confirms.
 - Manual: upload template, a file with errors, a file with only warnings; confirm and check Devices and My devices.
 
 ## Notes / answers from Ming
-Waiting for Ming: plan approval (High tier)
+- Plan approved (2026-12-03): Ming "duyệt plan SIM-126.2" (incl. A1–A4).
 - 2026-12-03 claude: renumbered from the SIM-124/125 range (those IDs were taken on `main` by another session); commits before the rename say SIM-124.
 - 2026-12-03 Ming: Admin imports from a downloadable template (D128); P1.
 
