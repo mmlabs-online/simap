@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T16:22:22Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/276 |
 
 ## Goal
 An Admin selects many devices on the Devices page and assigns, takes back, deletes or exports them in one step, then
