@@ -15,3 +15,6 @@ next-env.d.ts
 
 # Third-party art sheets whose licence forbids redistribution (assets/art/CREDITS.md)
 assets/art/sources/imersa-office/
+
+# Generated art-tooling output (pnpm sprites:template, sprites:contact)
+.cache/

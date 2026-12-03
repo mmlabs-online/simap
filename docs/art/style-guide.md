@@ -196,6 +196,40 @@ sprites overhang their footprint), not bottom-aligned: the manifest anchor is âˆ
 anchor gets [0, 0]. A missing source sheet falls back to the placeholder. The script then packs the atlas. Exported PNGs in `assets/art/export/` (drawn or recoloured
 art) override the map for the same key, so phase 2 replaces sprites one by one.
 
+### Templates, derive and review (GAME-003)
+
+**Template sheets** (`pnpm sprites:template [--out dir]`, default `.cache/sprites/templates/`, not committed): one PNG
+and one JSON sidecar per kind (`shadow`, `body`, `pants`, `top`, `outfit`, `head`, `face`, `hair`, `headwear`). Cell
+(c, r) is a transparent 32 x 32 square at `[c*40+4, r*48+12]`; the sheet is `cols*40` by `rows*48`. Columns are `s`,
+`e`, `n`, `w`. Body, pants, top and outfit rows: `stand`, `walk.0..3`, `sit`, `type.1` (28 cells). Head rows: `<d>`,
+`blink.<d>`; hair rows: `<d>`, `trim.<d>`; face and headwear: `<d>`; shadow: one cell. The label (3 x 5 font) is above
+the cell. A 1 px ring marks the cell: magenta `#ff00ff` = required (direction not `w`, not `trim.*`, VIS-07), grey
+`#808080` = optional. Blue `#00a0ff` ticks in the gutters mark the head guide (`[16, 8]`, left and top) and the feet
+guide (`[16, 31]`, bottom and left). Nothing is drawn inside a cell, so a cut of a cell never holds template pixels. The
+sidecar lists `suffix`, `rect`, `required` per cell.
+
+**Derive** (`pnpm sprites:derive [file...]`): every `assets/art/derive/*.json`, in name order, is rendered; nothing is
+written if any file has an error.
+
+```json
+{ "out": { "sheet": "assets/art/derived/<name>.png", "size": [w, h] },
+  "cells": [ { "at": [x, y], "src": "<repo path>", "rect": [x, y, w, h],
+    "steps": [ { "clear": [x, y, w, h] }, { "keepRects": [[x, y, w, h]] },
+               { "keepColours": ["#rrggbb"] }, { "dropColours": ["#rrggbb"] },
+               { "map": { "#aabbcc": "light", "#ddeeff": "#202020" }, "strict": true },
+               { "shift": { "rect": [x, y, w, h], "dx": 0, "dy": 3 } } ] } ] }
+```
+
+or `"out": { "export": "<registry key>" }` with one cell and no `at`. Steps run in order on the cell (cell-local
+coordinates); `map` targets are `light`/`mid`/`dark` (the index colours) or a `#rrggbb`, and `strict` makes an unmapped
+visible colour an error. Convention: derived sheets live in `assets/art/derived/`, are committed, and are cut by a
+sprite-map source named `derived` (with `head` for body frames); other layers may use `export`. A missing derived sheet
+only warns in the pack, so commit it. An export key must not also be in the sprite map.
+
+**Review**: `pnpm sprites:palette <png> [--rect x,y,w,h] [--cell N | --row N]` lists colours (`#rrggbbaa  count  tag`);
+`pnpm sprites:contact [--atlas png] [--manifest json] [--out png]` writes `.cache/sprites/contact.png`, every sample look
+in every direction and pose at 4x from the current atlas.
+
 ## 9. Licence workflow (D45)
 
 1. Only CC0, CC-BY, or a free pack whose page explicitly allows commercial use and modification (and does not limit
