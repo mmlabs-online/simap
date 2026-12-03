@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | db, api, security |
 | Gate | plan-approval |
 | Depends on | SIM-093.3 |
-| Needs Ming | M-135 (done), M-136 |
+| Needs Ming | M-135 (done), M-136 (done) |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-03T07:02:16Z |
 | PR | — |
 
 ## Goal
@@ -48,6 +48,7 @@ extension (D126).
 
 ## Notes / answers from Ming
 Waiting for Ming: plan approval (High tier)
+- Plan approved (2026-12-03). Ming: "duyệt plan SIM-093.6, ok R6" — the proposed CLAUDE.md R6 sentence is approved.
 - 2026-12-03 Ming (M-135): "A, tách SIM-093.6" (D127).
 
 ## Handoff
