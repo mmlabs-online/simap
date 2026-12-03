@@ -4,10 +4,14 @@ import { notificationsCopy } from "../copy/notifications";
 import type { NotificationItem } from "./notifications-api";
 import {
   MARK_CONCURRENCY,
+  POLL_LIVE_MS,
   POLL_MS,
   absoluteTime,
   appendPage,
+  arrivalDelta,
   chunks,
+  countThenFirst,
+  createRefreshGate,
   markAllLocal,
   markReadLocal,
   markUnreadLocal,
@@ -127,6 +131,20 @@ describe("merging pages", () => {
       ["b", null],
     ]);
   });
+  it("mergeFirstPage keeps a local read mark for keepRead ids the server still returns unread; server readAt wins otherwise", () => {
+    const prev = [
+      { ...a, readAt: "local" },
+      { ...b, readAt: "local" },
+    ];
+    const incoming = [a, b];
+    const merged = mergeFirstPage(prev, incoming, new Set(["a"]));
+    expect(merged.map((n) => [n.id, n.readAt])).toEqual([
+      ["a", "local"],
+      ["b", null],
+    ]);
+    const server = mergeFirstPage(prev, [{ ...a, readAt: "server" }], new Set(["a"]));
+    expect(server[0].readAt).toBe("server");
+  });
 });
 
 describe("read marks", () => {
@@ -160,15 +178,59 @@ describe("time and polling", () => {
     expect(absoluteTime("2026-03-05T17:30:00.000000Z")).toBe("06 Mar 2026, 00:30");
     expect(absoluteTime("bad")).toBe("bad");
   });
-  it("pollDelayMs: 60 s visible, null hidden", () => {
-    expect(pollDelayMs(true)).toBe(POLL_MS);
+  it("pollDelayMs: hidden null, live 180 s, down 60 s", () => {
     expect(POLL_MS).toBe(60_000);
-    expect(pollDelayMs(false)).toBeNull();
+    expect(POLL_LIVE_MS).toBe(180_000);
+    expect(pollDelayMs({ visible: true, live: true })).toBe(POLL_LIVE_MS);
+    expect(pollDelayMs({ visible: true, live: false })).toBe(POLL_MS);
+    expect(pollDelayMs({ visible: false, live: true })).toBeNull();
+    expect(pollDelayMs({ visible: false, live: false })).toBeNull();
+  });
+  it("arrivalDelta: no baseline -> 0, increase -> delta, equal/decrease -> 0", () => {
+    expect(arrivalDelta(null, 5)).toBe(0);
+    expect(arrivalDelta(2, 5)).toBe(3);
+    expect(arrivalDelta(5, 5)).toBe(0);
+    expect(arrivalDelta(5, 2)).toBe(0);
+  });
+  it("createRefreshGate: request runs when idle, defers while marking, end flushes once; nested begin/end", () => {
+    const g = createRefreshGate();
+    expect(g.request()).toBe(true);
+    expect(g.end()).toBe(false);
+    g.begin();
+    g.begin();
+    expect(g.request()).toBe(false);
+    expect(g.request()).toBe(false);
+    expect(g.end()).toBe(false);
+    expect(g.end()).toBe(true);
+    expect(g.end()).toBe(false);
+    expect(g.request()).toBe(true);
+    g.begin();
+    expect(g.end()).toBe(false);
+  });
+  it("announce copy is singular for 1, plural otherwise", () => {
+    expect(notificationsCopy.announce(1)).toBe("1 new notification");
+    expect(notificationsCopy.announce(3)).toBe("3 new notifications");
   });
   it("chunks splits ids into groups of MARK_CONCURRENCY", () => {
     const ids = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
     expect(MARK_CONCURRENCY).toBe(4);
     expect(chunks(ids)).toEqual([["1", "2", "3", "4"], ["5", "6", "7", "8"], ["9"]]);
     expect(chunks([])).toEqual([]);
+  });
+  it("countThenFirst: page 1 loads only after the count settles, and only when open", async () => {
+    const log: string[] = [];
+    const count = async () => {
+      log.push("count:start");
+      await Promise.resolve();
+      log.push("count:end");
+    };
+    const first = async () => {
+      log.push("first");
+    };
+    await countThenFirst(count, first, () => true);
+    expect(log).toEqual(["count:start", "count:end", "first"]);
+    log.length = 0;
+    await countThenFirst(count, first, () => false);
+    expect(log).toEqual(["count:start", "count:end"]);
   });
 });

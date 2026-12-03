@@ -5,7 +5,10 @@ import { notificationsCopy } from "../copy/notifications";
 import { portalTabHref } from "../portal/portal-state";
 import type { NotificationItem } from "./notifications-api";
 
+/** Count poll while the stream is down. */
 export const POLL_MS = 60_000;
+/** Safety-net count poll while the member stream is live (D93). */
+export const POLL_LIVE_MS = 180_000;
 export const MARK_CONCURRENCY = 4;
 
 const PORTAL = "/portal";
@@ -73,8 +76,61 @@ function upsert(prev: readonly NotificationItem[], incoming: readonly Notificati
   return [...byId.values()].sort(byNewest);
 }
 
-/** A refetched first page: its rows replace loaded rows with the same id; older loaded rows stay. */
-export const mergeFirstPage = upsert;
+/**
+ * A refetched first page: its rows replace loaded rows with the same id; older loaded rows stay. A row in `keepRead`
+ * that the server still returns unread keeps its local read mark (a mark-read request is in flight or done).
+ */
+export function mergeFirstPage(
+  prev: readonly NotificationItem[],
+  incoming: readonly NotificationItem[],
+  keepRead: ReadonlySet<string> = new Set(),
+): NotificationItem[] {
+  const local = new Map(prev.map((n) => [n.id, n.readAt]));
+  return upsert(prev, incoming).map((n) => {
+    const at = local.get(n.id);
+    return n.readAt === null && keepRead.has(n.id) && at != null ? { ...n, readAt: at } : n;
+  });
+}
+
+/** How many notifications arrived: the server count above the shown one; 0 without a baseline. */
+export function arrivalDelta(shown: number | null, server: number): number {
+  return shown === null || server <= shown ? 0 : server - shown;
+}
+
+/**
+ * Defers refreshes while mark-read batches run, so a refetch cannot flip a row just marked back to unread.
+ * `request()` is true when the refresh may run now; `end()` is true when the last batch ended with one deferred.
+ */
+export function createRefreshGate() {
+  let marking = 0;
+  let pending = false;
+  return {
+    begin() {
+      marking++;
+    },
+    end(): boolean {
+      marking = Math.max(0, marking - 1);
+      if (marking > 0 || !pending) return false;
+      pending = false;
+      return true;
+    },
+    request(): boolean {
+      if (marking === 0) return true;
+      pending = true;
+      return false;
+    },
+  };
+}
+
+/** Count first, then page 1 when the panel is open, so an auto-mark cannot drop the count response. */
+export async function countThenFirst(
+  refreshCount: () => Promise<void>,
+  loadFirst: () => Promise<void>,
+  isOpen: () => boolean,
+): Promise<void> {
+  await refreshCount();
+  if (isOpen()) await loadFirst();
+}
 
 /** A further page: rows already loaded are kept as they are (they may carry a local read mark). */
 export function appendPage(
@@ -144,9 +200,9 @@ export function absoluteTime(createdAt: string): string {
   return Number.isNaN(d.getTime()) ? createdAt : TIME_FORMAT.format(d);
 }
 
-/** Count poll delay: every 60 s while the tab is visible, none while hidden. */
-export function pollDelayMs(visible: boolean): number | null {
-  return visible ? POLL_MS : null;
+/** Count poll delay: 180 s while the stream is live, 60 s while it is down, none while the tab is hidden. */
+export function pollDelayMs({ visible, live }: { visible: boolean; live: boolean }): number | null {
+  return !visible ? null : live ? POLL_LIVE_MS : POLL_MS;
 }
 
 export function chunks<T>(ids: readonly T[], size: number = MARK_CONCURRENCY): T[][] {

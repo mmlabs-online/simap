@@ -19,6 +19,7 @@ export const notificationsCopy = {
   bell: {
     label: (n: number) => (n > 0 ? `Notifications, ${n} unread` : "Notifications"),
   },
+  announce: (n: number) => `${n} new ${n === 1 ? "notification" : "notifications"}`,
   title: "Notifications",
   markAll: "Mark all read",
   loadMore: "Load more",

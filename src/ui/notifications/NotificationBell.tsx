@@ -61,6 +61,7 @@ export function NotificationBell({ pathname }: { pathname: string }) {
         nextCursor={n.nextCursor}
         status={n.status}
         error={n.error}
+        announcement={n.announcement}
         panelId={panelId}
         headingId={headingId}
         rootRef={root}

@@ -25,3 +25,13 @@ export function buildMemberSignal(org: string, member: string, kind: MemberSigna
   }
   return JSON.stringify({ org, member, kind });
 }
+
+/** The kind of a member `signal` event's data, or null when it is malformed or unknown. */
+export function memberKindOf(data: string): MemberSignalKind | null {
+  try {
+    const k = (JSON.parse(data) as { kind?: unknown } | null)?.kind;
+    return (MEMBER_SIGNAL_KINDS as readonly unknown[]).includes(k) ? (k as MemberSignalKind) : null;
+  } catch {
+    return null;
+  }
+}
