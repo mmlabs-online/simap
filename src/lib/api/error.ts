@@ -86,6 +86,13 @@ export const API_ERROR_CODES = [
   "push_disabled",
   "invalid_subscription",
   "push_service_not_allowed",
+  "import_not_csv",
+  "import_too_large",
+  "import_too_many_rows",
+  "import_bad_csv",
+  "import_bad_header",
+  "import_no_rows",
+  "import_invalid",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
