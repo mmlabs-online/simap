@@ -226,3 +226,4 @@ Never write a secret value here: name the secret and where Ming puts it.
   a seat that has a pending request (extend the SEA-01 guard, as the LAY-07 generator already does).
 - [x] M-138 Approve plan for SIM-126: work/tickets/SIM-126/plan.md (slice 1 only; A1: non-Admin gets 422 `not_allowed`; split confirm/migration/audit/notifications into new SIM-126.1).
 - [x] M-139 Approve plan for SIM-126.1: work/tickets/SIM-126.1/plan.md (migration adds notification kind `device_import_assigned`; decisions D-1, D-3 to D-6: deactivated owner → `owner_not_found` warning, lock wait → 409 `import_busy`, statement timeout → 503, second concurrent import → 422 `import_invalid`).
+- [x] M-140 Approve plan for SIM-126.2: work/tickets/SIM-126.2/plan.md (import dialog on the Devices page; A1 template via API GET, A2 summary in dialog + page notice, A3 additive `EntityFormDialog` props, A4 only whole-file refusals return to file pick).
