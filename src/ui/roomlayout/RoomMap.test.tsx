@@ -1,8 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import { RoomMap, RoomMapStatus } from "./RoomMap";
 import { zoomLevels } from "@/lib/sprites/zoom";
+import { tintStyle } from "@/lib/sprites/time-tint";
 import { ZoomStepper } from "./ZoomControl";
 
 describe("RoomMap", () => {
@@ -69,5 +70,72 @@ describe("ZoomStepper", () => {
     const mid = html(1.5, cap).match(/<button[^>]*>/g) ?? [];
     expect(mid[0]).not.toContain('disabled=""');
     expect(mid[1]).not.toContain('disabled=""');
+  });
+});
+
+describe("RoomMap tint", () => {
+  const props = {
+    layout: { w: 1, h: 1, floors: [], seats: [], fixtures: [] },
+    seatViews: {},
+    zoom: 1,
+  };
+  const render = async (over: { reduced?: boolean; band?: string | null } = {}) => {
+    vi.resetModules();
+    vi.doMock("./useAtlas", () => ({
+      useAtlas: () => ({
+        atlas: { manifest: { tile: 32, frames: {}, layers: [] }, image: {} },
+        failed: false,
+        setFailed: () => {},
+      }),
+    }));
+    vi.doMock("./useReducedMotion", () => ({ useReducedMotion: () => over.reduced ?? false }));
+    vi.doMock("./useTimeTint", () => ({
+      useTimeTint: () => (over.band === undefined ? "evening" : over.band),
+    }));
+    const { RoomMap: Mapped } = await import("./RoomMap");
+    const presenceView = {
+      roomId: "r",
+      presence: {},
+      focusSeat: null,
+      openTags: [],
+      onOpenTag: () => {},
+      busy: false,
+    };
+    return (withPresence: boolean) =>
+      renderToStaticMarkup(
+        (<Mapped {...props} {...(withPresence ? { presenceView } : {})} />) as never,
+      );
+  };
+
+  afterEach(() => {
+    vi.doUnmock("./useAtlas");
+    vi.doUnmock("./useReducedMotion");
+    vi.doUnmock("./useTimeTint");
+  });
+
+  it("tint layer sits before the seat overlay in DOM order", async () => {
+    const html = (await render())(false);
+    const canvas = html.indexOf("<canvas");
+    const tint = html.indexOf("data-time-tint");
+    expect(canvas).toBeGreaterThan(-1);
+    expect(tint).toBeGreaterThan(canvas);
+    expect(html).toContain("pointer-events-none");
+    expect(html).toContain(`background-color:${tintStyle("evening")}`);
+  });
+
+  it("tint renders under prefers-reduced-motion", async () => {
+    const html = (await render({ reduced: true, band: "night" }))(false);
+    expect(html).toContain('data-time-tint="night"');
+    expect(html).toContain(tintStyle("night"));
+  });
+
+  it("tint shows on room page and presence view", async () => {
+    const r = await render({ band: "morning" });
+    expect(r(false)).toContain('data-time-tint="morning"');
+    expect(r(true)).toContain('data-time-tint="morning"');
+  });
+
+  it("no tint before hydration (null band)", async () => {
+    expect((await render({ band: null }))(false)).not.toContain("data-time-tint");
   });
 });

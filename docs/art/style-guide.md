@@ -78,6 +78,8 @@ Add a colour only by updating this table.
 
 Avatars use their own small ramps (section 5); they still take the outline colour.
 
+Time-of-day tint (VIS-05, GAME-010): a flat overlay over the room, UTC+7 hours. Morning 05-08 `#f2c14e` at 10%, day 09-16 `#fff6dc` at 4%, evening 17-19 `#e86a5a` at 14%, night 20-04 `#202a3a` at 20%. Source: `src/lib/sprites/time-tint.ts`.
+
 ## 4. Drawing rules
 
 - Light comes from the top-left: highlights on top and left edges (1–2 px), darker tone on bottom and right.
