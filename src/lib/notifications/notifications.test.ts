@@ -5,11 +5,14 @@ import {
 } from "@/lib/validate/notifications";
 import {
   encodeNotificationCursor,
+  extensionDecided,
   requestDecided,
   retentionCutoff,
+  returnConfirmed,
   seatAssigned,
   seatReleased,
   toNotificationDto,
+  transferWaiting,
 } from "./build";
 
 const M = "11111111-1111-4111-8111-111111111111";
@@ -45,6 +48,35 @@ describe("builders", () => {
       expect(r.payload.reason).toBe(reason);
       expect("reason" in r.payload).toBe(reason !== undefined);
     }
+  });
+
+  it("transferWaiting / returnConfirmed: device_handoff entity, handoff id, empty payload", () => {
+    expect(transferWaiting(M, E)).toEqual({
+      memberId: M,
+      kind: "device_transfer_waiting",
+      entityType: "device_handoff",
+      entityId: E,
+      payload: {},
+    });
+    expect(returnConfirmed(M, E)).toEqual({
+      memberId: M,
+      kind: "device_return_confirmed",
+      entityType: "device_handoff",
+      entityId: E,
+      payload: {},
+    });
+  });
+
+  it("extensionDecided: approved -> device_extension_approved, rejected -> device_extension_rejected", () => {
+    expect(extensionDecided(M, E, "approved")).toEqual({
+      memberId: M,
+      kind: "device_extension_approved",
+      entityType: "device",
+      entityId: E,
+      payload: {},
+    });
+    const r = extensionDecided(M, E, "rejected");
+    expect([r.kind, r.entityType, r.entityId]).toEqual(["device_extension_rejected", "device", E]);
   });
 });
 

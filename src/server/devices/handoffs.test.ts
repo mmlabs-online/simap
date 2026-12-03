@@ -73,6 +73,43 @@ describe("device_handoffs start inserts pass the orgQuery guard (BUG-002)", () =
     expect(values).toEqual([scope.orgId, DEVICE, ME, OTHER, ME, "n"]);
   });
 
+  it("startTransfer writes one notification insert after the audit; a refused start writes none", async () => {
+    const t = fakeDb();
+    const seen: string[] = [];
+    const wrap =
+      (q: (text: string, v?: unknown[]) => Promise<{ rows: unknown[] }>) =>
+      async (text: string, v: unknown[] = []) => {
+        seen.push(text.replace(/\s+/g, " ").trim());
+        return q(text, v);
+      };
+    const q0 = (t.db as any).query;
+    const db = {
+      query: wrap(q0),
+      connect: async () => ({ query: wrap(q0), release: () => {} }),
+    };
+    const input = { kind: "transfer", toMemberId: OTHER, note: "n" } as const;
+    const ok = await startTransfer(db, scope, ACTOR, "user", DEVICE, input);
+    expect(ok.ok).toBe(true);
+    const n = seen.filter((s) => s.startsWith("insert into notifications"));
+    expect(n).toHaveLength(1);
+    expect(seen.findIndex((s) => s.startsWith("insert into audit"))).toBeLessThan(
+      seen.indexOf(n[0]!),
+    );
+
+    seen.length = 0;
+    const pendingQ = async (text: string, v: unknown[] = []) =>
+      text.replace(/\s+/g, " ").trim().startsWith("select 1 from device_handoffs")
+        ? { rows: [{ "?column?": 1 }] }
+        : q0(text, v);
+    const db2 = {
+      query: wrap(pendingQ),
+      connect: async () => ({ query: wrap(pendingQ), release: () => {} }),
+    };
+    const refused = await startTransfer(db2, scope, ACTOR, "user", DEVICE, input);
+    expect(refused.ok).toBe(false);
+    expect(seen.some((s) => s.startsWith("insert into notifications"))).toBe(false);
+  });
+
   it("startReturn reaches the insert", async () => {
     const t = fakeDb();
     const r = await startReturn(t.db, scope, ACTOR, "user", DEVICE, { kind: "return", note: "n" });
