@@ -35,6 +35,7 @@ export const roomlayoutCopy = {
   /** The presence view (PRE-06): always-visible name tags, present/away and the open tag. */
   presence: {
     unnamed: "Unnamed",
+    away: "Away",
     moveHere: "Move here",
     moveHereLabel: (code: string) => `Move here, seat ${code}`,
     seatLabel: (code: string, state: string, name: string | null, presence: SeatPresence) =>

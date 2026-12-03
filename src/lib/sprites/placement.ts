@@ -42,6 +42,8 @@ export type SeatBox = {
   tileY: number;
   /** Chair-only seat with devices: the map shows one "devices here" marker (no device sprites). */
   devicesHere?: true;
+  /** Desk-only seat: the occupant stands; the presence view adds an away cue (PRE-06, D107). */
+  standing?: true;
 } & Rect;
 
 /** A present seat's avatar ops, drawn by the overlay canvas (typing idle) instead of the static layer. */
@@ -445,6 +447,7 @@ export function buildDrawList(
       ...(shape.mode === "chair" && (seatDevices[seat.id]?.length ?? 0) > 0
         ? { devicesHere: true as const }
         : {}),
+      ...(shape.mode === "desk" ? { standing: true as const } : {}),
     });
   }
 

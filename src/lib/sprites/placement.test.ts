@@ -804,3 +804,69 @@ describe("buildDrawList per seat shape", () => {
     }
   });
 });
+
+describe("presence per seat shape", () => {
+  const DESK: SeatShape = { mode: "desk", deskKey: "desk.single", chairKey: null };
+  const CHAIR: SeatShape = { mode: "chair", deskKey: null, chairKey: "chair.office" };
+  const occupied = { s1: view({ state: "occupied", avatarSeed: "u" }) };
+  const monitor = { s1: [{ type: "Monitor" }] as SeatDevice[] };
+  const draw = (
+    sprite: string,
+    rotation: number,
+    x: number,
+    y: number,
+    shape: SeatShape | undefined,
+    opts: { presence?: Record<string, "present" | "away">; idle?: boolean } = {},
+  ) =>
+    buildDrawList(
+      room({ seats: [{ ...place("s1", sprite, x, y, rotation), code: "A1" }] }),
+      occupied,
+      manifest,
+      monitor,
+      undefined,
+      { ...opts, shapes: shape ? { s1: shape } : undefined },
+    );
+  const avatarOps = (list: ReturnType<typeof draw>) =>
+    list.ops.filter((o) => o.type === "frame" && o.key.startsWith("avatar."));
+  const screens = (list: ReturnType<typeof draw>) => list.ops.filter((o) => o.type === "screen");
+
+  it("standing: set only on desk-only seats", () => {
+    expect(draw("desk.single", 0, 3, 2, DESK).seats[0].standing).toBe(true);
+    expect("standing" in draw("chair.office", 0, 3, 2, CHAIR).seats[0]).toBe(false);
+    expect("standing" in draw("desk.single", 0, 3, 2, STANDARD_SEAT_SHAPE).seats[0]).toBe(false);
+    expect("standing" in draw("desk.single", 0, 3, 2, undefined).seats[0]).toBe(false);
+  });
+
+  it("occupied avatar per mode: desk-only and chair-only reuse the Standard avatar at the spot", () => {
+    const standard = avatarOps(draw("desk.single", 0, 3, 2, STANDARD_SEAT_SHAPE));
+    expect(standard).not.toEqual([]);
+    expect(avatarOps(draw("desk.single", 0, 3, 2, DESK))).toEqual(standard);
+    expect(avatarOps(draw("chair.office", 180, 3, 3, CHAIR))).toEqual(standard);
+  });
+
+  it("desk-only present with a Monitor: idle entry and one screen op; away: no avatar, no screen, no idle", () => {
+    const present = draw("desk.single", 0, 3, 2, DESK, {
+      presence: { s1: "present" },
+      idle: true,
+    });
+    expect(present.idle).toHaveLength(1);
+    expect(screens(present)).toHaveLength(1);
+    const away = draw("desk.single", 0, 3, 2, DESK, { presence: { s1: "away" }, idle: true });
+    expect(avatarOps(away)).toEqual([]);
+    expect(screens(away)).toEqual([]);
+    expect(away.idle).toEqual([]);
+  });
+
+  it("chair-only present with a Monitor device: avatar in ops, no idle, no screen op; away: chair kept, no avatar", () => {
+    const present = draw("chair.office", 180, 3, 3, CHAIR, {
+      presence: { s1: "present" },
+      idle: true,
+    });
+    expect(avatarOps(present)).not.toEqual([]);
+    expect(present.idle).toEqual([]);
+    expect(screens(present)).toEqual([]);
+    const away = draw("chair.office", 180, 3, 3, CHAIR, { presence: { s1: "away" }, idle: true });
+    expect(avatarOps(away)).toEqual([]);
+    expect(frames(away.ops).some((k) => k.startsWith("chair.office."))).toBe(true);
+  });
+});
