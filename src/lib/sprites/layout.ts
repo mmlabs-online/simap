@@ -21,13 +21,16 @@ export type RoomLayout = {
   fixtures: Placement[];
 };
 
+/** A seat of a layout save: `seatSetId` is sent only when the seat switches to another set (SIM-112). */
+export type SeatPlacement = Placement & { seatSetId?: string };
+
 /** A validated layout save (SIM-015.1 API contract): the seats are exactly the room's, fixtures carry no id. */
 export type LayoutSaveValue = {
   baseVersion: number;
   w: number;
   h: number;
   floors: FloorZone[];
-  seats: Placement[];
+  seats: SeatPlacement[];
   fixtures: Omit<Placement, "id">[];
 };
 

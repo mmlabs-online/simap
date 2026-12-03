@@ -12,6 +12,7 @@ import {
   placeItem,
   placeSeat,
   rotateItems,
+  switchSeatSet,
 } from "./draft";
 import { editorFlags, editorReducer, initEditor, savePayload } from "./editor-state";
 import { placementPreview, reconcileTool, sameTool, tryPlace } from "./place-tool";
@@ -21,7 +22,7 @@ import { runSave, type SaveApi } from "./save-run";
 import { STANDARD_REF, draftShapes, hiddenNewSeatSets, seatSetOf, toShapeRef } from "./seat-sets";
 import { itemAt, footprintBox } from "./tiles";
 import type { Draft, OpResult } from "./types";
-import { registryFootprints } from "@/lib/validate/layout";
+import { registryFootprints, seatPartsOf } from "@/lib/validate/layout";
 
 const A = "00000000-0000-4000-8000-00000000000a";
 const T = "00000000-0000-4000-8000-0000000000f1";
@@ -104,13 +105,15 @@ describe("seat-sets helpers", () => {
       [{ id: T, code: "R-2" }],
     );
     const placed = { ...base, items: base.items.map((i) => ({ ...i, set: CHAIR })) };
-    expect(hiddenNewSeatSets(placed, base, sets)).toEqual([]);
+    // the stored seat is already in the hidden set: it keeps working
+    const stored = { ...base, items: placed.items };
+    expect(hiddenNewSeatSets(placed, stored, sets)).toEqual([]);
     const withNew = ok(placeSeat(ok(placeSeat(placed, DESK, 5, 5)), DESK, 7, 5));
-    expect(hiddenNewSeatSets(withNew, base, sets)).toEqual(["Alpha"]);
+    expect(hiddenNewSeatSets(withNew, stored, sets)).toEqual(["Alpha"]);
     const trayed = { ...placed, tray: [{ id: T, code: "R-2", set: CHAIR }] };
     const back = ok(placeFromTray(trayed, T, 6, 3));
     expect(hiddenNewSeatSets(back, trayed, sets)).toEqual(["Zeta"]);
-    expect(hiddenNewSeatSets(ok(placeSeat(placed, BOTH, 5, 5)), base, sets)).toEqual([]);
+    expect(hiddenNewSeatSets(ok(placeSeat(placed, BOTH, 5, 5)), stored, sets)).toEqual([]);
   });
 });
 
@@ -316,6 +319,7 @@ describe("save with sets", () => {
     await run(d, f);
     expect(f.added).toEqual([{ n: 1, seatSetId: null }]);
     expect(f.bodies[0]!.seats).toHaveLength(1);
+    expect(f.bodies[0]!.seats[0]).not.toHaveProperty("seatSetId");
   });
 
   it("a refused DELETE of a chair-only seat restores it with its set (map, else tray)", () => {
@@ -403,5 +407,240 @@ describe("reachability with shapes", () => {
       { [A]: CHAIR },
     );
     expect(draftWarnings(d, registryFootprints)).toEqual({ noDoor: false, unreachable: [] });
+  });
+});
+
+describe("switching a placed seat's set (SIM-112)", () => {
+  const ROTS = [0, 90, 180, 270] as const;
+  const seatLayout = (sprite: string, x: number, y: number, rotation: 0 | 90 | 180 | 270) =>
+    room({ seats: [{ id: A, code: "Phòng-01", sprite, x, y, rotation }] });
+  const fromSet = (set: SeatShapeRef, x = 4, y = 3, rotation: 0 | 90 | 180 | 270 = 0) =>
+    draftFromLayout(
+      seatLayout(set.mode === "chair" ? "chair.office" : "desk.single", x, y, rotation),
+      [],
+      { [A]: set },
+    );
+  const spotOf = (d: Draft) => {
+    const i = d.items[0]!;
+    return seatPartsOf(i, seatSetOf(i), registryFootprints)!.spot;
+  };
+  const sw = (d: Draft, set: SeatShapeRef) => switchSeatSet(d, `s:${A}`, set, registryFootprints);
+
+  it("desk+chair → desk-only keeps x, y, rotation, key, seatId, code; sprite = desk key; set = target", () => {
+    for (const rotation of ROTS) {
+      const d = ok(sw(fromSet(BOTH, 4, 3, rotation), DESK));
+      expect(d.items[0]).toEqual({
+        key: `s:${A}`,
+        kind: "seat",
+        sprite: "desk.single",
+        x: 4,
+        y: 3,
+        rotation,
+        seatId: A,
+        code: "Phòng-01",
+        set: DESK,
+      });
+    }
+  });
+
+  it("desk+chair → chair-only puts the chair on the old chair spot facing the way the person faced", () => {
+    for (const rotation of ROTS) {
+      const before = fromSet(BOTH, 4, 3, rotation);
+      const d = ok(sw(before, CHAIR));
+      const spot = spotOf(before);
+      expect(d.items[0]).toMatchObject({ sprite: "chair.office", x: spot.x, y: spot.y, seatId: A });
+      expect(spotOf(d)).toEqual({ ...spot, pose: "sit" });
+    }
+    expect(ok(sw(fromSet(BOTH), CHAIR)).items[0]).toMatchObject({ x: 4, y: 4, rotation: 180 });
+  });
+
+  it("chair-only → desk+chair places the desk so its chair spot is the old chair tile (90/270 use the swapped footprint)", () => {
+    for (const rotation of ROTS) {
+      const before = fromSet(CHAIR, 5, 4, rotation);
+      const d = ok(sw(before, BOTH));
+      expect(spotOf(d)).toEqual({ ...spotOf(before), pose: "sit" });
+      expect(d.items[0]).toMatchObject({ sprite: "desk.single", seatId: A, code: "Phòng-01" });
+    }
+    expect(ok(sw(fromSet(CHAIR, 5, 4, 0), BOTH)).items[0]).toMatchObject({
+      x: 5,
+      y: 5,
+      rotation: 180,
+    });
+  });
+
+  it("round trip A → B → A gives back x, y, rotation and the baseline set object; isDirty false", () => {
+    const base = fromSet(BOTH, 4, 3, 90);
+    const there = ok(sw(base, CHAIR));
+    expect(isDirty(base, there)).toBe(true);
+    const back = ok(sw(there, BOTH));
+    expect(back.items[0]).toMatchObject({ x: 4, y: 3, rotation: 90, sprite: "desk.single" });
+    expect(isDirty(base, back)).toBe(false);
+  });
+
+  it("chair-only → desk refused when the desk leaves the grid or overlaps a blocker or another seat's chair spot; draft unchanged", () => {
+    const edge = fromSet(CHAIR, 4, 7, 0);
+    expect(sw(edge, BOTH)).toEqual({ ok: false, code: "layout_out_of_bounds" });
+    const blocked = draftFromLayout(
+      room({
+        seats: [
+          { id: A, code: "R-1", sprite: "chair.office", x: 3, y: 3, rotation: 0 },
+          { id: T, code: "R-2", sprite: "desk.single", x: 3, y: 4, rotation: 0 },
+        ],
+      }),
+      [],
+      { [A]: CHAIR, [T]: DESK },
+    );
+    expect(sw(blocked, DESK)).toEqual({ ok: false, code: "layout_overlap" });
+    expect(blocked.items[0]).toMatchObject({ sprite: "chair.office", x: 3, y: 3 });
+    const spotTaken = draftFromLayout(
+      room({
+        seats: [
+          { id: A, code: "R-1", sprite: "chair.office", x: 3, y: 3, rotation: 0 },
+          { id: T, code: "R-2", sprite: "desk.single", x: 3, y: 5, rotation: 180 },
+        ],
+      }),
+      [],
+      { [A]: CHAIR, [T]: BOTH },
+    );
+    expect(sw(spotTaken, BOTH)).toEqual({ ok: false, code: "layout_overlap" });
+  });
+
+  it("desk → chair-only frees the desk tiles (a fixture placed there afterwards is allowed)", () => {
+    const d = ok(sw(fromSet(BOTH), CHAIR));
+    expect(placeItem(d, "plant.small", 4, 3).ok).toBe(true);
+    expect(placeItem(fromSet(BOTH), "plant.small", 4, 3).ok).toBe(false);
+  });
+
+  it("same set returns ok with the identical draft object; a fixture key and an unknown key are refused", () => {
+    const d = fromSet(BOTH);
+    expect(sw(d, BOTH)).toEqual({ ok: true, draft: d });
+    expect((sw(d, BOTH) as { draft: Draft }).draft).toBe(d);
+    const withFx = ok(placeItem(d, "plant.small", 0, 0));
+    expect(switchSeatSet(withFx, "f:0", CHAIR)).toEqual({
+      ok: false,
+      code: "layout_unknown_sprite",
+    });
+    expect(switchSeatSet(d, "s:nope", CHAIR)).toEqual({ ok: false, code: "layout_unknown_sprite" });
+  });
+
+  it("a new desk (seatId null) switches too; createGroups then groups it under the target set", () => {
+    const d = ok(placeSeat(empty(), BOTH, 4, 3));
+    const sw2 = ok(switchSeatSet(d, "n:0", DESK));
+    expect(sw2.items[0]).toMatchObject({ seatId: null, set: DESK });
+    expect(createGroups(sw2, ["n:0"])).toEqual([{ seatSetId: "set-desk", keys: ["n:0"] }]);
+  });
+
+  describe("in the editor state", () => {
+    const U_BOTH = "00000000-0000-4000-8000-0000000000b1";
+    const U_DESK = "00000000-0000-4000-8000-0000000000b2";
+    const U_CHAIR = "00000000-0000-4000-8000-0000000000b3";
+    const sets = [
+      dto(U_BOTH, "desk_chair", { isDefault: true, name: "Bàn đứng" }),
+      dto(U_DESK, "desk"),
+      dto(U_CHAIR, "chair"),
+    ];
+    const view = (): MapView =>
+      ({
+        layout: seatLayout("desk.single", 4, 3, 0),
+        version: 3,
+        unplaced: [],
+        items: [],
+        seatDevices: {},
+        truncated: false,
+        seatShapes: { [A]: ref(U_BOTH, "desk_chair") },
+      }) as unknown as MapView;
+    const picked = () =>
+      editorReducer(initEditor(view(), [], sets), {
+        type: "select",
+        key: `s:${A}`,
+        additive: false,
+      });
+
+    it("one selected seat: history +1, notice done switched, selection kept; undo restores sprite, x, y, rotation and set", () => {
+      const s0 = picked();
+      const s1 = editorReducer(s0, { type: "switchSet", setId: U_CHAIR });
+      expect(s1.history.past).toHaveLength(s0.history.past.length + 1);
+      expect(s1.notice).toEqual({ kind: "done", what: "switched" });
+      expect(s1.selection).toEqual([`s:${A}`]);
+      expect(s1.history.present.items[0]).toMatchObject({
+        sprite: "chair.office",
+        set: ref(U_CHAIR, "chair"),
+      });
+      const back = editorReducer(s1, { type: "undo" });
+      expect(back.history.present.items[0]).toEqual(s0.history.present.items[0]);
+    });
+
+    it("ignores: frozen, 0 or 2 selected, a fixture, an unknown or hidden target, the same set (state identical)", () => {
+      const s0 = picked();
+      const act = { type: "switchSet", setId: U_CHAIR } as const;
+      expect(editorReducer({ ...s0, readOnly: true }, act)).toEqual({ ...s0, readOnly: true });
+      expect(editorReducer({ ...s0, save: { status: "saving" } }, act)).toEqual({
+        ...s0,
+        save: { status: "saving" },
+      });
+      expect(editorReducer(editorReducer(s0, { type: "selectNone" }), act).history).toBe(
+        s0.history,
+      );
+      const two = { ...s0, selection: [`s:${A}`, "f:0"] };
+      expect(editorReducer(two, act)).toBe(two);
+      const fx = { ...s0, selection: ["f:0"] };
+      expect(editorReducer(fx, act)).toBe(fx);
+      expect(editorReducer(s0, { type: "switchSet", setId: "nope" })).toBe(s0);
+      const hidden = { ...s0, seatSets: [dto(U_CHAIR, "chair", { hidden: true })] };
+      expect(editorReducer(hidden, act)).toBe(hidden);
+      expect(editorReducer(s0, { type: "switchSet", setId: U_BOTH })).toBe(s0);
+    });
+
+    it("a refused fit: notice refused with the rule code; history, dirty and selection unchanged", () => {
+      const v = {
+        ...view(),
+        layout: seatLayout("chair.office", 4, 7, 0),
+        seatShapes: { [A]: ref(U_CHAIR, "chair") },
+      };
+      const s0 = editorReducer(initEditor(v, [], sets), {
+        type: "select",
+        key: `s:${A}`,
+        additive: false,
+      });
+      const s1 = editorReducer(s0, { type: "switchSet", setId: U_BOTH });
+      expect(s1.notice).toEqual({ kind: "refused", code: "layout_out_of_bounds" });
+      expect(s1.history).toBe(s0.history);
+      expect(s1.selection).toEqual(s0.selection);
+      expect(editorFlags(s1).dirty).toBe(false);
+    });
+
+    it("savePayload after a switch is ok and its body carries seatSetId only on the switched seat", () => {
+      const v = {
+        ...view(),
+        layout: room({
+          seats: [
+            { id: A, code: "R-1", sprite: "desk.single", x: 4, y: 3, rotation: 0 },
+            { id: T, code: "R-2", sprite: "desk.single", x: 8, y: 3, rotation: 0 },
+          ],
+        }),
+        seatShapes: { [A]: ref(U_BOTH, "desk_chair"), [T]: ref(U_BOTH, "desk_chair") },
+      } as MapView;
+      let s = editorReducer(initEditor(v, [], sets), {
+        type: "select",
+        key: `s:${A}`,
+        additive: false,
+      });
+      s = editorReducer(s, { type: "switchSet", setId: U_DESK });
+      const r = savePayload(s);
+      if (!r.ok) throw new Error(JSON.stringify(r));
+      expect(r.value.seats.map((x) => x.seatSetId)).toEqual([U_DESK, undefined]);
+      expect(Object.keys(r.value.seats[1]!).sort()).toEqual(["id", "rotation", "sprite", "x", "y"]);
+    });
+
+    it("hiddenNewSeatSets reports a placed seat switched to a set that is now hidden; an unswitched placed seat of a hidden set is not", () => {
+      const s = editorReducer(picked(), { type: "switchSet", setId: U_DESK });
+      const hiddenSets = [
+        dto(U_BOTH, "desk_chair", { hidden: true, name: "Old" }),
+        dto(U_DESK, "desk", { hidden: true, name: "Gone" }),
+      ];
+      const draft = s.history.present;
+      expect(hiddenNewSeatSets(draft, s.baseline, hiddenSets)).toEqual(["Gone"]);
+      expect(hiddenNewSeatSets(s.baseline, s.baseline, hiddenSets)).toEqual([]);
+    });
   });
 });

@@ -110,7 +110,7 @@ export async function runSave(input: SaveInput, api: SaveApi): Promise<SaveOutco
     }
 
     stage = "put";
-    const built = buildSavePayload(draft, input.baseVersion);
+    const built = buildSavePayload(draft, input.baseVersion, baseline);
     if (!built.ok) return fail(built.reason);
     const checked = validateLayoutSave(built.value, input.footprints, draftShapes(draft));
     if (!checked.ok) return fail(checked.code);
