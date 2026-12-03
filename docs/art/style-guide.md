@@ -7,7 +7,8 @@ quality, not final sprites.
 ## 0. Phase 1: reuse packs as they are (D54)
 
 To ship the map sooner, phase 1 uses objects cut from free packs **with their original colours**. Sections 3–5
-(palette, drawing rules) apply in phase 2, when Ming recolours and touches up the art.
+(palette, drawing rules) apply in phase 2, when Ming recolours and touches up the art. VIS-04 (GAME-004) recoloured
+the pack (map) frames of Imersa and 2dPig to the section 3 palette; see section 8b, *Recolour*.
 
 Phase 1 rules:
 - Licences still apply (D45, section 9): no pack is used before its licence row is in `assets/art/CREDITS.md`.
@@ -229,6 +230,24 @@ only warns in the pack, so commit it. An export key must not also be in the spri
 **Review**: `pnpm sprites:palette <png> [--rect x,y,w,h] [--cell N | --row N]` lists colours (`#rrggbbaa  count  tag`);
 `pnpm sprites:contact [--atlas png] [--manifest json] [--out png]` writes `.cache/sprites/contact.png`, every sample look
 in every direction and pose at 4x from the current atlas.
+
+### Recolour (GAME-004)
+
+`assets/art/recolour-map.json` maps source colours to section 3 colours: `{ "imersa-office": { "#from": "#to" },
+"2dpig-office": { … }, "overrides": { "<key>": { "#from": "#to" } } }`. `pack.mjs` applies it to the map frames of those
+two sources (after the cut and scale); other sources pass through. RGB is mapped, alpha is kept, alpha-0 pixels are
+skipped, colours already in the palette (section 3 without the State row, plus the shadow `#202a3a`) stay, and any other
+colour is a pack error. The table was drafted by role (desks to Desk, chairs to the Chair ramp, walls to Wall, ...),
+nearest colour only inside a role.
+
+The Imersa sheets are not redistributable, so the committed `public/sprites/office.png` was remapped **once in place**
+by `pnpm sprites:recolour` (same table, same pixels as a pack with the sheets). Re-run it after a table fix from the
+untouched base atlas, never over an already recoloured one:
+`mkdir -p .cache/sprites/recolour-before; git show <base>:public/sprites/office.png > .cache/sprites/recolour-before/office.png`
+(same for `office.json`), then `pnpm sprites:recolour`. It refuses if the frames differ from the committed manifest, writes
+the atlas, the manifest (`meta.version` only) and `.cache/sprites/recolour-before-after.png` (not committed; every map key,
+before and after at 2x). `--suggest` writes a draft table to `.cache/sprites/recolour-suggest.json`; `--check` lists
+off-palette colours of the committed atlas and exits 1 if any.
 
 ## 9. Licence workflow (D45)
 

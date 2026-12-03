@@ -18,6 +18,7 @@
     "sprites:template": "node scripts/sprites/template.mjs",
     "sprites:derive": "node scripts/sprites/derive.mjs",
     "sprites:palette": "node scripts/sprites/palette.mjs",
+    "sprites:recolour": "node scripts/sprites/recolour-atlas.mjs",
     "sprites:contact": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/sprites/contact-sheet.mjs",
     "migrate": "node --env-file-if-exists=.env.local scripts/migrate-dev.mjs",
     "migrate:smoke": "node --env-file-if-exists=.env.local scripts/migrate-smoke.mjs",

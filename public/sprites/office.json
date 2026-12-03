@@ -2427,7 +2427,7 @@
   ],
   "meta": {
     "generator": "scripts/sprites-pack.mjs",
-    "version": "eb0366276a1b",
+    "version": "72a3cfe18be5",
     "sources": {
       "avatar.body.back": "placeholder",
       "avatar.body.front": "placeholder",
