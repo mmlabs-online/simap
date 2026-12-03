@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P1 |
 | Size | M |
 | Areas | api, db, security |
@@ -51,7 +51,7 @@ none, with audit rows and one notification per receiving member.
   deactivated member, audit counts and order, notifications per member, migration.
 
 ## Notes / answers from Ming
-Waiting for Ming: plan approval (High tier)
+- Plan approved (2026-12-03): Ming "duyệt plan SIM-126.1" (incl. decisions D-1, D-3 to D-6).
 - 2026-12-03 claude: renumbered from the SIM-124/125 range (those IDs were taken on `main` by another session); commits before the rename say SIM-124.
 - 2026-12-03 Ming: split of SIM-126 approved ("đồng ý chia"); A1 (422 `not_allowed`) approved.
 

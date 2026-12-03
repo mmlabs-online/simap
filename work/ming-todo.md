@@ -225,4 +225,4 @@ Never write a secret value here: name the secret and where Ming puts it.
   the requesters ("request rejected", reason seat deleted, like a forced room delete, D125), or **B** refuse deleting
   a seat that has a pending request (extend the SEA-01 guard, as the LAY-07 generator already does).
 - [x] M-138 Approve plan for SIM-126: work/tickets/SIM-126/plan.md (slice 1 only; A1: non-Admin gets 422 `not_allowed`; split confirm/migration/audit/notifications into new SIM-126.1).
-- [ ] M-139 Approve plan for SIM-126.1: work/tickets/SIM-126.1/plan.md (migration adds notification kind `device_import_assigned`; decisions D-1, D-3 to D-6: deactivated owner → `owner_not_found` warning, lock wait → 409 `import_busy`, statement timeout → 503, second concurrent import → 422 `import_invalid`).
+- [x] M-139 Approve plan for SIM-126.1: work/tickets/SIM-126.1/plan.md (migration adds notification kind `device_import_assigned`; decisions D-1, D-3 to D-6: deactivated owner → `owner_not_found` warning, lock wait → 409 `import_busy`, statement timeout → 503, second concurrent import → 422 `import_invalid`).
