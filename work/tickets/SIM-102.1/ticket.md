@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P3 |
 | Size | M |
 | Areas | db, api, security |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-02 |
 | Claimed by | claude@2026-12-02T15:38:21Z |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/223 |
 
 > Split from SIM-102 (D106). Server half of the mention push. Release needs M-123 (VAPID keys, outbound push hosts).
 
