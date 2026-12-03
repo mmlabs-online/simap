@@ -17,9 +17,16 @@ import type {
   HandoffStartValue,
   HandoffStatus,
 } from "@/lib/devices/types";
-import { extensionDecided, returnConfirmed, transferWaiting } from "@/lib/notifications/build";
+import {
+  extensionDecided,
+  returnConfirmed,
+  transferWaiting,
+  workDeviceExtension,
+  workDeviceReturn,
+} from "@/lib/notifications/build";
 import { writeAudit } from "@/server/audit/write";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { managerRecipientIds } from "@/server/notifications/recipients";
 import { writeNotifications } from "@/server/notifications/write";
 import { hiddenFromActor, hiddenHandoffFromActor } from "@/lib/devices/visibility";
 import { reload } from "./devices";
@@ -257,6 +264,12 @@ export function startReturn(
         note: v.note,
       },
     });
+    await writeNotifications(
+      c,
+      scope,
+      actorSub,
+      workDeviceReturn(await managerRecipientIds(c, scope), deviceId),
+    );
     return loadOne(c, scope, tier, me, id);
   });
 }
@@ -315,6 +328,12 @@ export function startExtension(
         note: v.note,
       },
     });
+    await writeNotifications(
+      c,
+      scope,
+      actorSub,
+      workDeviceExtension(await managerRecipientIds(c, scope), deviceId),
+    );
     return loadOne(c, scope, tier, me, id);
   });
 }

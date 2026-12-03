@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | db, api, security |
 | Gate | plan-approval |
 | Depends on | SIM-093.3 |
-| Needs Ming | M-135 (done) |
+| Needs Ming | M-135 (done), M-136 (done) |
 | Attempts | 0 |
 | Created | 2026-12-03 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/245 |
 
 ## Goal
 Every Manager and Admin of the org hears about work waiting for them: a new seat request, a device return or a device
@@ -47,8 +47,20 @@ extension (D126).
 - DB: `pnpm test:db` fan-out, filters, duplicate request, rollback, stamp and sync refresh.
 
 ## Notes / answers from Ming
+Waiting for Ming: plan approval (High tier)
+- Plan approved (2026-12-03). Ming: "duyệt plan SIM-093.6, ok R6" — the proposed CLAUDE.md R6 sentence is approved.
 - 2026-12-03 Ming (M-135): "A, tách SIM-093.6" (D127).
 
 ## Handoff
+### 2026-12-03 — claude — DONE
+- Agent calls: 6 (database-optimizer×1 46k, api-platform-engineer×1 60k, planner×1 118k, implementer×1 101k, reviewer×1 70k, security-auditor×1 62k; default models)
+- Done: members.tier snapshot (migration, /api/me stamp, sync refresh), managerRecipientIds, fan-out in createRequest/startReturn/startExtension, tier-usage guard, spec + CLAUDE.md R6 (approved). Review PASS attempt 1; security no 🔴/🟡; test:db 519/519 ×3. PR #245.
+- In progress / next: Ming merges PR #245, runs migrate before the image, presses Sync now once, does the bell check.
+- Gotchas: no backfill; possible manage.db.test.ts flake (not reproduced); sync `for update` lacks `order by id` (pre-existing).
+### 2026-12-03 — claude — BLOCKED
+- Agent calls: 3 (database-optimizer×1 46k, api-platform-engineer×1 60k, planner×1; default models)
+- Done: consult (db, api); plan.md READY: migration `members.tier` (nullable text + named check, no index, no backfill), best-effort stamp on GET /api/me, sync refresh from `org_roles` (disabled → null; missing/malformed → unchanged; silent), `managerRecipientIds` (no locks), wiring in createRequest/startReturn/startExtension, tier-usage source-scan test, spec §2/§4/NTF-01 + changelog.
+- In progress / next: Ming approves the plan (M-136), incl. the proposed CLAUDE.md R6 sentence; then IMPLEMENT.
+- Gotchas: High tier (db/migrations, src/server/identity/sync.ts). After merge Ming presses Sync now once (no backfill).
 - 2026-12-03 — claude — BACKLOG; split from SIM-093.3 (slice 2). The SIM-093.3 plan.md already sketches its files,
   migration SQL and tests.

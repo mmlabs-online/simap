@@ -4,11 +4,13 @@ const getPool = vi.fn<() => unknown>(() => ({}));
 const getOrCreateMember = vi.fn();
 const setOwnDisplayName = vi.fn();
 const getMember = vi.fn();
+const stampTier = vi.fn();
 vi.mock("@/server/db/pool", () => ({ getPool: () => getPool() }));
 vi.mock("@/server/members/members", () => ({
   getMember: (...a: unknown[]) => getMember(...a),
   getOrCreateMember: (...a: unknown[]) => getOrCreateMember(...a),
   setOwnDisplayName: (...a: unknown[]) => setOwnDisplayName(...a),
+  stampTier: (...a: unknown[]) => stampTier(...a),
 }));
 
 const { GET, PATCH } = await import("./route");
@@ -60,6 +62,8 @@ beforeEach(() => {
   getOrCreateMember.mockReset();
   setOwnDisplayName.mockReset();
   getMember.mockReset();
+  stampTier.mockReset();
+  stampTier.mockResolvedValue(undefined);
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -90,6 +94,42 @@ describe("GET /api/me wiring", () => {
       member: MEMBER,
     });
     expect(getOrCreateMember.mock.calls[0]![2]).toEqual({ sub: "s1", email: "a@example.com" });
+  });
+
+  it("member GET stamps ctx.tier after getOrCreateMember (pool, scope, sub, tier)", async () => {
+    fakeAuth(["simap:manager"]);
+    const pool = {};
+    getPool.mockImplementation(() => pool);
+    getOrCreateMember.mockResolvedValue({ ok: true, value: MEMBER });
+    expect((await get()).status).toBe(200);
+    expect(stampTier).toHaveBeenCalledTimes(1);
+    const a = stampTier.mock.calls[0]!;
+    expect(a[0]).toBe(pool);
+    expect(a[2]).toBe("s1");
+    expect(a[3]).toBe("manager");
+  });
+
+  it("super_admin GET never stamps; a refusal never stamps", async () => {
+    fakeAuth([], true);
+    getMember.mockResolvedValue(null);
+    expect((await get()).status).toBe(200);
+    fakeAuth();
+    getOrCreateMember.mockResolvedValue({ ok: false, status: 403, code: "forbidden" });
+    expect((await get()).status).toBe(403);
+    expect(stampTier).not.toHaveBeenCalled();
+  });
+
+  it("stampTier rejects -> still 200 with the same body; one log line with event only", async () => {
+    fakeAuth();
+    getOrCreateMember.mockResolvedValue({ ok: true, value: MEMBER });
+    stampTier.mockRejectedValue(new Error("boom a@example.com"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const r = await get();
+    expect(r.status).toBe(200);
+    expect((await r.json()).member).toEqual(MEMBER);
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledWith(JSON.stringify({ event: "member_tier_stamp_failed" }));
+    log.mockRestore();
   });
 
   it("GET, user tier, DATABASE_URL unset -> 503 unavailable", async () => {

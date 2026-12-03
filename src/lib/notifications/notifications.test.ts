@@ -13,6 +13,9 @@ import {
   seatReleased,
   toNotificationDto,
   transferWaiting,
+  workDeviceExtension,
+  workDeviceReturn,
+  workSeatRequest,
 } from "./build";
 
 const M = "11111111-1111-4111-8111-111111111111";
@@ -77,6 +80,45 @@ describe("builders", () => {
     });
     const r = extensionDecided(M, E, "rejected");
     expect([r.kind, r.entityType, r.entityId]).toEqual(["device_extension_rejected", "device", E]);
+  });
+});
+
+describe("work builders (SIM-093.6)", () => {
+  it("workSeatRequest: one event per id, seat_request entity, {seat, room} payload; empty ids -> []", () => {
+    expect(workSeatRequest([M, E], "r1", ref)).toEqual([
+      {
+        memberId: M,
+        kind: "work_seat_request",
+        entityType: "seat_request",
+        entityId: "r1",
+        payload: ref,
+      },
+      {
+        memberId: E,
+        kind: "work_seat_request",
+        entityType: "seat_request",
+        entityId: "r1",
+        payload: ref,
+      },
+    ]);
+    expect(workSeatRequest([], "r1", ref)).toEqual([]);
+  });
+
+  it("workDeviceReturn / workDeviceExtension: one event per id, device entity, empty payload", () => {
+    expect(workDeviceReturn([M], "d1")).toEqual([
+      {
+        memberId: M,
+        kind: "work_device_return",
+        entityType: "device",
+        entityId: "d1",
+        payload: {},
+      },
+    ]);
+    expect(workDeviceExtension([M, E], "d1").map((e) => e.kind)).toEqual([
+      "work_device_extension",
+      "work_device_extension",
+    ]);
+    expect(workDeviceReturn([], "d1")).toEqual([]);
   });
 });
 

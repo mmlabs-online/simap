@@ -135,3 +135,6 @@ The app never migrates.
   `deactivateMember` (it holds that row FOR UPDATE first). Members are never deleted and the writer joins recipients
   through `members` of the same org. Rows are deleted by service code after 30 days (on write), no cron. Forward-only.
   Rollback note: the previous image ignores the table; if the feature is withdrawn, a later migration drops it.
+- Member tier snapshot (SIM-093.6, `20261203180000_members_tier.sql`, D127): `members.tier` nullable
+  `user`/`manager`/`admin` (`members_tier_check`). Only chooses Manager+ notification recipients; never authorizes.
+  No backfill. Forward-only. Rollback note: the previous image ignores the column.
