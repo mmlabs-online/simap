@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | M |
 | Areas | api, security |
 | Gate | none |
 | Depends on | SIM-093 |
-| Needs Ming | M-112 (done), M-132 (done) |
+| Needs Ming | M-112 (done), M-132 (done), M-135 |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T04:34:08Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -46,9 +46,15 @@ Members also hear about device transfers, returns and extensions, and Manager+ h
 - DB: `pnpm test:db` for the same-transaction writes.
 
 ## Notes / answers from Ming
+Waiting for Ming: M-135 (Manager+ recipient source; split) — see plan.md "Blocking questions".
 - 2026-12-03 Ming (M-132, OQ-93): "cả admin và manager" (D126).
 - 2026-12-03 Ming (M-112, idea round SIM-093–099): events include devices (transfer/return/extension) and Manager+ pending work.
 
 ## Handoff
+### 2026-12-03 — claude — BLOCKED
+- Agent calls: 2 (api-platform-engineer×1 76k, planner×1; default models)
+- Done: consult (api); plan.md BLOCKED with Q1 (Manager+ recipient source: A tier snapshot on members / B Identity at write time / C defer D126) and Q2 (split: member device notifications here, tier snapshot + Manager+ fan-out as SIM-093.6).
+- In progress / next: Ming answers M-135; re-plan.
+- Gotchas: Identity's members read does return `org_roles` (USR-29) but simap's parser drops it; storing a tier conflicts with spec §2 Member and R6 wording, so option A needs a decision entry.
 - 2026-12-03 — claude — BACKLOG; M-112 answered, ticket rewritten from the decision; runnable when dependencies are merged.
 - 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-112.
