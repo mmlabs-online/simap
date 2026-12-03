@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-03 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/263 |
 
 ## Goal
 An Admin confirms a device CSV import: every device is created (and assigned by owner email) in one transaction or
@@ -63,4 +63,10 @@ none, with audit rows and one notification per receiving member.
 - Done: consults saved; plan.md READY (confirm route, migration `20261204090000_notification_device_import.sql`, bulk insert, audit, notifications, final row values; decisions D-1, D-3 to D-6).
 - In progress / next: Ming approves the plan; then IMPLEMENT.
 - Gotchas: SIM-127 edits the same notification files; 55P03 → 409 `import_busy`, 57014 → 503.
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 7 (api-platform-engineer×1 29k, database-optimizer×1 40k, planner×1 133k, implementer×1 95k, reviewer×1 76k, security-ai-generated-code-auditor×1 52k; default models)
+- Done: confirm route, bulk insert, audit, notifications, migration, final row values; review PASS attempt 1; security 0 🔴/0 🟡; PR opened.
+- In progress / next: Ming merges PR 263; then SIM-126.2 (UI, plan approval as P1) and SIM-127.
+- Gotchas: SIM-127 touches the same notification files; branch could not be force-pushed, so it was restarted from main via a plain merge.
 
