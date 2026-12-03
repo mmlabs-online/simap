@@ -13,6 +13,8 @@ export type RegistryEntry = {
   tiles: [number, number] | null;
   blocks: boolean;
   shadow: boolean;
+  /** Not required in the manifest (renderer falls back to older keys). */
+  optional?: boolean;
 };
 
 export type SpriteFrame = {
@@ -22,6 +24,8 @@ export type SpriteFrame = {
   h: number;
   /** Offset in px from the footprint's top-left tile corner to the sprite's top-left; may be negative. */
   anchor: [number, number];
+  /** `avatar.body.*` only: offset in px from this frame's top-left to the top-left of the head layers. */
+  head?: [number, number];
   tiles: [number, number];
   blocks: boolean;
 };

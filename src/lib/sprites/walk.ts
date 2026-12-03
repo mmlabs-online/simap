@@ -1,13 +1,6 @@
 import type { SeatPresence } from "@/lib/presence/seat-presence";
-import {
-  avatarFrames,
-  facingView,
-  avatarWalkFrames,
-  walkDir,
-  WALK_STEPS,
-  type AvatarView,
-  type WalkPose,
-} from "./avatar";
+import { facingView, walkDir, WALK_STEPS, type AvatarView, type WalkPose } from "./avatar";
+import { characterOps, fromAvatarLook, toFrameOps, viewPose } from "./character";
 import type { SeatView } from "./layout";
 import { TILE, type DrawOp } from "./placement";
 import { resolveLook, type PixelLook } from "./pixel-look";
@@ -249,27 +242,13 @@ export function walkerOps(
   bob = 0,
   walk: WalkPose | null = null,
 ): Extract<DrawOp, { type: "frame" }>[] {
-  const ops: Extract<DrawOp, { type: "frame" }>[] = [];
-  const look = resolveLook(who.look, who.seed);
-  const seated = avatarFrames(look, view);
-  const frames = walk ? avatarWalkFrames(look, walk) : seated;
-  for (const [i, wanted] of frames.entries()) {
-    // A walk key missing from the manifest falls back to the layer's seated frame.
-    const f = manifest.frames[wanted.key] ? wanted : seated[i];
-    const frame = manifest.frames[f.key];
-    if (!frame) continue;
-    ops.push({
-      type: "frame",
-      layer: "avatar",
-      key: f.key,
-      tint: f.tint,
-      x: Math.round(x * TILE) + frame.anchor[0],
-      y: Math.round(y * TILE) + frame.anchor[1] - bob,
-      w: frame.w,
-      h: frame.h,
-    });
-  }
-  return ops;
+  const look = fromAvatarLook(resolveLook(who.look, who.seed));
+  const pose = walk ? { anim: "walk" as const, dir: walk.dir, frame: walk.step } : viewPose(view);
+  return toFrameOps(
+    characterOps(look, pose, manifest),
+    Math.round(x * TILE),
+    Math.round(y * TILE) - bob,
+  );
 }
 
 /** Seats whose character is still walking in, so the static layer must not draw it yet. */

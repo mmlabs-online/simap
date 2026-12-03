@@ -74,6 +74,24 @@ function table(/** @type {Img} */ img, w, h, top, dir, topC, faceC, legC) {
   ]);
 }
 
+/** The legacy key whose drawing a VIS-01 pose key must equal (placeholders only; real art differs per key). @param {string} key */
+function legacyAvatarKey(key) {
+  const m = /^avatar\.(body|shirt)\.(?:sit\.([nes])|stand\.([nes]))$/.exec(key);
+  if (m) {
+    const layer = `avatar.${m[1]}`;
+    if (m[2] === "s") return `${layer}.front`;
+    if (m[2] === "n") return `${layer}.back`;
+    return `${layer}.walk.${m[2] ?? m[3]}.0`;
+  }
+  const h = /^avatar\.hair\.(\d)\.([nes])$/.exec(key);
+  if (h) {
+    if (h[2] === "s") return `avatar.hair.${h[1]}.front`;
+    if (h[2] === "n") return `avatar.hair.${h[1]}.back`;
+    return `avatar.hair.${h[1]}.walk.e.0`;
+  }
+  return key;
+}
+
 /**
  * Standing, walking avatar rects for `avatar.<layer>[.<style>].walk.<dir>.<step>` (greys only). South and north are
  * front and back views, east a side profile and west its mirror; the step swaps the legs and the swinging arm.
@@ -414,7 +432,8 @@ const DRAW = {
       rects(img, [[1, 1, w - 2, h - 2, "#14b8a6"]]);
     }
   },
-  avatar: (img, w, h, _d, _t, key) => {
+  avatar: (img, w, h, _d, _t, drawKey) => {
+    const key = legacyAvatarKey(drawKey);
     if (key.includes(".walk.")) {
       rects(img, walkRects(key));
       return;

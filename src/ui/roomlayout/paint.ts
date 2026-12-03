@@ -1,4 +1,5 @@
 import type { DrawList, DrawOp, Rect } from "@/lib/sprites/placement";
+import { INDEX_COLOURS, rampFor, remapRgba } from "@/lib/sprites/palette";
 import { canvasSize, fitsCanvas, screenRect } from "@/lib/sprites/zoom";
 import type { Atlas } from "./loadAtlas";
 
@@ -7,15 +8,21 @@ const SCREEN_FILL = "rgba(125,211,252,.7)";
 const PLACEHOLDER_FILL = "#c9ccd1";
 const PLACEHOLDER_LINE = "#8a8f98";
 
+/** Recoloured frames kept per atlas image; the least recently used one is dropped beyond this. */
+export const TINT_CACHE_CAP = 512;
+
 const tintCaches = new WeakMap<HTMLImageElement, Map<string, HTMLCanvasElement>>();
 
 const defaultCanvas = () => document.createElement("canvas");
 
-/** A grey frame recoloured with `hex` (multiply, then keep only the frame pixels). Cached per atlas. */
+/**
+ * A frame with its three index colours remapped to the ramp of `hex` (other pixels keep their colour), or a plain
+ * copy for a null or invalid colour. If the pixels cannot be read, falls back to a multiply. Cached per atlas (LRU).
+ */
 export function tintedFrame(
   atlas: Atlas,
   key: string,
-  hex: string,
+  hex: string | null,
   createCanvas: () => HTMLCanvasElement = defaultCanvas,
 ): HTMLCanvasElement | null {
   const frame = atlas.manifest.frames[key];
@@ -25,23 +32,38 @@ export function tintedFrame(
     cache = new Map();
     tintCaches.set(atlas.image, cache);
   }
-  const id = `${key}|${hex}`;
+  const id = `${key}|${hex ?? ""}`;
   const hit = cache.get(id);
-  if (hit) return hit;
+  if (hit) {
+    cache.delete(id);
+    cache.set(id, hit);
+    return hit;
+  }
   const out = createCanvas();
   out.width = frame.w;
   out.height = frame.h;
-  const ctx = out.getContext("2d");
+  const ctx = out.getContext("2d", { willReadFrequently: true });
   if (!ctx) return null;
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(atlas.image, frame.x, frame.y, frame.w, frame.h, 0, 0, frame.w, frame.h);
-  ctx.globalCompositeOperation = "multiply";
-  ctx.fillStyle = hex;
-  ctx.fillRect(0, 0, frame.w, frame.h);
-  ctx.globalCompositeOperation = "destination-in";
-  ctx.drawImage(atlas.image, frame.x, frame.y, frame.w, frame.h, 0, 0, frame.w, frame.h);
-  ctx.globalCompositeOperation = "source-over";
+  const ramp = hex ? rampFor(hex) : null;
+  if (hex && ramp) {
+    try {
+      const img = ctx.getImageData(0, 0, frame.w, frame.h);
+      if (!img?.data) throw new Error("no pixel data");
+      remapRgba(img.data, INDEX_COLOURS, ramp);
+      ctx.putImageData(img, 0, 0);
+    } catch {
+      ctx.globalCompositeOperation = "multiply";
+      ctx.fillStyle = hex;
+      ctx.fillRect(0, 0, frame.w, frame.h);
+      ctx.globalCompositeOperation = "destination-in";
+      ctx.drawImage(atlas.image, frame.x, frame.y, frame.w, frame.h, 0, 0, frame.w, frame.h);
+      ctx.globalCompositeOperation = "source-over";
+    }
+  }
   cache.set(id, out);
+  if (cache.size > TINT_CACHE_CAP) cache.delete(cache.keys().next().value!);
   return out;
 }
 
@@ -154,20 +176,29 @@ function drawFrameOp(
     ctx.restore();
   } else if (op.tint) {
     const tinted = tintedFrame(atlas, op.key, op.tint, createCanvas);
-    if (tinted) ctx.drawImage(tinted, 0, 0, frame.w, frame.h, d.left, d.top, d.width, d.height);
+    if (tinted) drawBox(ctx, tinted, [0, 0, frame.w, frame.h], d, op.flip === true);
   } else {
-    ctx.drawImage(
-      atlas.image,
-      frame.x,
-      frame.y,
-      frame.w,
-      frame.h,
-      d.left,
-      d.top,
-      d.width,
-      d.height,
-    );
+    drawBox(ctx, atlas.image, [frame.x, frame.y, frame.w, frame.h], d, op.flip === true);
   }
+}
+
+/** Draws a source rect into the whole-pixel box `d`; `flip` mirrors it inside the box (integer translate, no resample). */
+function drawBox(
+  ctx: CanvasRenderingContext2D,
+  src: CanvasImageSource,
+  [sx, sy, sw, sh]: [number, number, number, number],
+  d: { left: number; top: number; width: number; height: number },
+  flip: boolean,
+): void {
+  if (!flip) {
+    ctx.drawImage(src, sx, sy, sw, sh, d.left, d.top, d.width, d.height);
+    return;
+  }
+  ctx.save();
+  ctx.translate(d.left + d.width, d.top);
+  ctx.scale(-1, 1);
+  ctx.drawImage(src, sx, sy, sw, sh, 0, 0, d.width, d.height);
+  ctx.restore();
 }
 
 /**

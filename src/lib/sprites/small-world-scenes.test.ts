@@ -133,9 +133,9 @@ describe("small world scenes", () => {
     expect(list.unknown).toEqual([]);
 
     const m = structuredClone(manifest);
-    delete m.frames["avatar.shirt.front"];
+    for (const k of Object.keys(m.frames)) if (k.startsWith("avatar.shirt.")) delete m.frames[k];
     const partial = avatarDrawList(CARD_LOOK, m);
-    expect(partial.unknown).toEqual(["avatar.shirt.front"]);
+    expect(partial.unknown).toEqual(["avatar.shirt.sit.s"]);
     expect(partial.ops).toHaveLength(2);
   });
 });

@@ -1,0 +1,312 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import {
+  HAIR_STYLES,
+  WALK_DIRS,
+  WALK_STEPS,
+  avatarFrames,
+  avatarWalkFrames,
+  type AvatarLook,
+} from "./avatar";
+import {
+  SLOTS,
+  characterOps,
+  fromAvatarLook,
+  resolveCharacter,
+  toFrameOps,
+  viewPose,
+  type CharacterLook,
+  type Pose,
+} from "./character";
+import type { SpriteFrame, SpriteManifest } from "./types";
+
+type F = Partial<SpriteFrame>;
+const frame = (f: F = {}): SpriteFrame => ({
+  x: 0,
+  y: 0,
+  w: 24,
+  h: 24,
+  anchor: [0, 0],
+  tiles: [1, 1],
+  blocks: false,
+  ...f,
+});
+const mf = (frames: Record<string, F>): SpriteManifest => ({
+  tile: 32,
+  layers: ["floor", "wall", "shadow", "furniture", "avatar", "overlay"],
+  frames: Object.fromEntries(Object.entries(frames).map(([k, v]) => [k, frame(v)])),
+});
+
+const FULL: CharacterLook = {
+  skin: "#s",
+  hair: "#h",
+  style: 2,
+  top: { item: "tee", colour: "#t" },
+  pants: { item: "jeans", colour: "#p" },
+  face: "smile",
+  headwear: { item: "cap", hairMode: "full" },
+  hand: "mug",
+};
+const SIT_S: Pose = { anim: "sit", dir: "s", frame: 0 };
+const BASE: CharacterLook = {
+  ...FULL,
+  pants: null,
+  face: null,
+  headwear: null,
+  hand: null,
+  top: null,
+};
+
+const FULL_FRAMES: Record<string, F> = {
+  "avatar.shadow": {},
+  "avatar.body.sit.s": {},
+  "avatar.pants.jeans.sit.s": {},
+  "avatar.top.tee.sit.s": {},
+  "avatar.head.s": {},
+  "avatar.face.smile.s": {},
+  "avatar.hair.2.s": {},
+  "avatar.headwear.cap.s": {},
+  "avatar.hand.mug.sit.s": {},
+};
+
+const keys = (m: SpriteManifest, look: CharacterLook, pose: Pose) =>
+  characterOps(look, pose, m).map((o) => o.key);
+
+describe("characterOps", () => {
+  it("draws slots in VIS-01 order", () => {
+    const ops = characterOps(FULL, SIT_S, mf(FULL_FRAMES));
+    expect(ops.map((o) => o.slot)).toEqual([...SLOTS]);
+  });
+
+  it("an empty slot or a slot with no frame draws nothing", () => {
+    const m = mf(FULL_FRAMES);
+    const r = resolveCharacter(
+      { ...FULL, pants: null, face: null, headwear: null, hand: null },
+      SIT_S,
+      m,
+    );
+    expect(r.ops.map((o) => o.slot)).toEqual(["shadow", "body", "top", "head", "hair"]);
+    delete m.frames["avatar.head.s"];
+    const r2 = resolveCharacter(BASE, SIT_S, m);
+    expect(r2.ops.map((o) => o.slot)).not.toContain("head");
+    expect(r2.missing).toEqual([]);
+  });
+
+  it("head layers sit at body top-left + head anchor", () => {
+    const m = mf({
+      ...FULL_FRAMES,
+      "avatar.body.sit.s": { anchor: [2, 1], w: 24, head: [5, -3] },
+      "avatar.head.s": { anchor: [9, 9] },
+      "avatar.face.smile.s": { anchor: [8, 8] },
+      "avatar.hair.2.s": { anchor: [7, 7] },
+      "avatar.headwear.cap.s": { anchor: [6, 6] },
+    });
+    const ops = characterOps(FULL, SIT_S, m);
+    for (const slot of ["head", "face", "hair", "headwear"]) {
+      const o = ops.find((x) => x.slot === slot)!;
+      expect([o.dx, o.dy], slot).toEqual([7, -2]);
+    }
+  });
+
+  it("no head anchor keeps each layer's own anchor (today's full-cell art)", () => {
+    const m = mf({
+      ...FULL_FRAMES,
+      "avatar.body.sit.s": { anchor: [2, 1] },
+      "avatar.head.s": { anchor: [9, 4] },
+      "avatar.hair.2.s": { anchor: [7, 3] },
+    });
+    const ops = characterOps(FULL, SIT_S, m);
+    expect(ops.find((o) => o.slot === "head")).toMatchObject({ dx: 9, dy: 4 });
+    expect(ops.find((o) => o.slot === "hair")).toMatchObject({ dx: 7, dy: 3 });
+  });
+
+  it("w mirrors e (flip, x = 32 - x - w)", () => {
+    const m = mf({ "avatar.body.walk.e.1": { anchor: [2, 2], w: 24 } });
+    const ops = characterOps(BASE, { anim: "walk", dir: "w", frame: 1 }, m);
+    expect(ops).toHaveLength(1);
+    expect(ops[0]).toMatchObject({ key: "avatar.body.walk.e.1", flip: true, dx: 6, dy: 2 });
+    const e = characterOps(BASE, { anim: "walk", dir: "e", frame: 1 }, m);
+    expect(e[0]).toMatchObject({ flip: false, dx: 2 });
+  });
+
+  it("mirrored head anchor", () => {
+    const m = mf({
+      "avatar.body.walk.e.1": { anchor: [2, 2], w: 24, head: [6, 1] },
+      "avatar.hair.2.e": { w: 12 },
+    });
+    const at = (dir: "e" | "w") =>
+      characterOps(BASE, { anim: "walk", dir, frame: 1 }, m).map((o) => [o.slot, o.dx, o.flip]);
+    expect(at("e")).toEqual([
+      ["body", 2, false],
+      ["hair", 8, false],
+    ]);
+    expect(at("w")).toEqual([
+      ["body", 6, true],
+      ["hair", 12, true],
+    ]);
+  });
+
+  it("a w override wins", () => {
+    const m = mf({
+      "avatar.body.walk.e.1": { anchor: [2, 2], w: 24, head: [6, 1] },
+      "avatar.body.walk.w.1": { anchor: [4, 2], w: 24, head: [3, 1] },
+      "avatar.hair.2.e": { w: 12 },
+    });
+    const ops = characterOps(BASE, { anim: "walk", dir: "w", frame: 1 }, m);
+    expect(ops[0]).toMatchObject({ key: "avatar.body.walk.w.1", flip: false, dx: 4 });
+    expect(ops[1]).toMatchObject({ key: "avatar.hair.2.e", flip: true, dx: 7 });
+  });
+
+  it("fallback chain: item pose -> item base pose -> base pose -> base stand", () => {
+    const frames: Record<string, F> = {
+      "avatar.top.tee.walk.e.1": {},
+      "avatar.top.tee.stand.e": {},
+      "avatar.shirt.walk.e.1": {},
+      "avatar.shirt.stand.e": {},
+    };
+    const walk: Pose = { anim: "walk", dir: "e", frame: 1 };
+    const top = (m: Record<string, F>) =>
+      resolveCharacter({ ...BASE, top: { item: "tee", colour: "#t" } }, walk, mf(m)).ops[0]?.key;
+    const order = Object.keys(frames);
+    for (const k of order) {
+      expect(top(frames)).toBe(k);
+      delete frames[k];
+    }
+    expect(top(frames)).toBeUndefined();
+  });
+
+  it("sit.s/sit.n alias front/back; new key wins when present", () => {
+    const m = mf({ "avatar.body.front": {}, "avatar.body.back": {} });
+    expect(keys(m, BASE, SIT_S)).toEqual(["avatar.body.front"]);
+    expect(keys(m, BASE, { anim: "sit", dir: "n", frame: 0 })).toEqual(["avatar.body.back"]);
+    m.frames["avatar.body.sit.s"] = frame();
+    expect(keys(m, BASE, SIT_S)).toEqual(["avatar.body.sit.s"]);
+  });
+
+  it("walk key missing falls back to stand, then to today's seated view (front, back for n)", () => {
+    const m = mf({ "avatar.body.front": {}, "avatar.body.back": {} });
+    const walk = (dir: "n" | "e" | "s"): Pose => ({ anim: "walk", dir, frame: 0 });
+    expect(keys(m, BASE, walk("e"))).toEqual(["avatar.body.front"]);
+    expect(keys(m, BASE, walk("n"))).toEqual(["avatar.body.back"]);
+    m.frames["avatar.body.stand.e"] = frame();
+    expect(keys(m, BASE, walk("e"))).toEqual(["avatar.body.stand.e"]);
+  });
+
+  it("direction-only hair: dir key -> legacy walk key -> front/back", () => {
+    const m = mf({ "avatar.hair.2.front": {}, "avatar.hair.2.back": {} });
+    const walk: Pose = { anim: "walk", dir: "e", frame: 1 };
+    const hair = (p: Pose) => characterOps(BASE, p, m).find((o) => o.slot === "hair")?.key;
+    expect(hair(walk)).toBe("avatar.hair.2.front");
+    expect(hair({ ...walk, dir: "n" })).toBe("avatar.hair.2.back");
+    m.frames["avatar.hair.2.walk.e.1"] = frame();
+    expect(hair(walk)).toBe("avatar.hair.2.walk.e.1");
+    m.frames["avatar.hair.2.e"] = frame();
+    expect(hair(walk)).toBe("avatar.hair.2.e");
+  });
+
+  it("exhausted body chain: no body op, missing = [avatar.body.sit.s], no throw", () => {
+    const look = { ...BASE, top: { item: null, colour: "#t" } };
+    const r = resolveCharacter(look, SIT_S, mf({ "avatar.shirt.sit.s": {} }));
+    expect(r.ops.map((o) => o.slot)).toEqual(["top"]);
+    expect(r.missing).toEqual(["avatar.body.sit.s", "avatar.hair.2.s"]);
+  });
+
+  it("an empty manifest returns no ops and never throws", () => {
+    const r = resolveCharacter(FULL, SIT_S, mf({}));
+    expect(r.ops).toEqual([]);
+    const bare = resolveCharacter(FULL, SIT_S, {} as SpriteManifest);
+    expect(bare.ops).toEqual([]);
+    expect(
+      characterOps(FULL, SIT_S, { tile: 32, frames: { constructor: frame() } } as never),
+    ).toEqual([]);
+  });
+
+  it("hair mode: full draws hair, trim draws the trim key, trim without a trim key draws no hair (not missing), hidden draws no hair", () => {
+    const m = mf({ "avatar.body.sit.s": {}, "avatar.hair.2.s": {}, "avatar.hair.2.trim.s": {} });
+    const mode = (hairMode: "full" | "trim" | "hidden") => ({
+      ...BASE,
+      headwear: { item: "cap", hairMode },
+    });
+    const hair = (look: CharacterLook, mm = m) =>
+      resolveCharacter(look, SIT_S, mm)
+        .ops.filter((o) => o.slot === "hair")
+        .map((o) => o.key);
+    expect(hair(mode("full"))).toEqual(["avatar.hair.2.s"]);
+    expect(hair(mode("trim"))).toEqual(["avatar.hair.2.trim.s"]);
+    delete m.frames["avatar.hair.2.trim.s"];
+    expect(hair(mode("trim"))).toEqual([]);
+    expect(resolveCharacter(mode("trim"), SIT_S, m).missing).not.toContain("avatar.hair.2.trim.s");
+    expect(hair(mode("hidden"))).toEqual([]);
+    expect(resolveCharacter(mode("hidden"), SIT_S, m).missing.some((k) => k.includes("hair"))).toBe(
+      false,
+    );
+  });
+
+  it("tints: skin on body/head, hair on hair, shirt on top, pants colour on pants; null on shadow/face/headwear/hand", () => {
+    const tints = Object.fromEntries(
+      characterOps(FULL, SIT_S, mf(FULL_FRAMES)).map((o) => [o.slot, o.tint]),
+    );
+    expect(tints).toEqual({
+      shadow: null,
+      body: "#s",
+      pants: "#p",
+      top: "#t",
+      head: "#s",
+      face: null,
+      hair: "#h",
+      headwear: null,
+      hand: null,
+    });
+  });
+
+  it("toFrameOps places ops at the pixel position and sets flip only when mirrored", () => {
+    const m = mf({ "avatar.body.walk.e.0": { anchor: [2, 3], w: 20, h: 10 } });
+    const ops = toFrameOps(characterOps(BASE, { anim: "walk", dir: "e", frame: 0 }, m), 64, 32);
+    expect(ops).toEqual([
+      {
+        type: "frame",
+        layer: "avatar",
+        key: "avatar.body.walk.e.0",
+        tint: "#s",
+        x: 66,
+        y: 35,
+        w: 20,
+        h: 10,
+      },
+    ]);
+    const w = toFrameOps(characterOps(BASE, { anim: "walk", dir: "w", frame: 0 }, m), 0, 0);
+    expect(w[0].flip).toBe(true);
+  });
+});
+
+describe("with the committed manifest", () => {
+  const committed = JSON.parse(
+    readFileSync(new URL("../../../public/sprites/office.json", import.meta.url), "utf8"),
+  ) as SpriteManifest;
+  const look: AvatarLook = { skin: "#1", hair: "#2", shirt: "#3", style: 1 };
+
+  it("the wrappers return today's keys, tints and positions", () => {
+    const check = (ops: ReturnType<typeof avatarFrames>, suffix: string, style: number) => {
+      const want = [
+        [`avatar.body.${suffix}`, "#1"],
+        [`avatar.shirt.${suffix}`, "#3"],
+        [`avatar.hair.${style}.${suffix}`, "#2"],
+      ];
+      expect(ops.map((o) => [o.key, o.tint])).toEqual(want);
+      for (const o of ops) {
+        const f = committed.frames[o.key];
+        expect([o.dx, o.dy, o.w, o.h, o.flip]).toEqual([f.anchor[0], f.anchor[1], f.w, f.h, false]);
+      }
+    };
+    for (const style of HAIR_STYLES) {
+      const l = { ...look, style };
+      check(avatarFrames(l, "front", committed), "front", style);
+      check(avatarFrames(l, "back", committed), "back", style);
+      for (const dir of WALK_DIRS)
+        for (let step = 0; step < WALK_STEPS; step++)
+          check(avatarWalkFrames(l, { dir, step }, committed), `walk.${dir}.${step}`, style);
+    }
+    expect(viewPose("front")).toEqual({ anim: "sit", dir: "s", frame: 0 });
+    expect(fromAvatarLook(look).top).toEqual({ item: null, colour: "#3" });
+  });
+});

@@ -1,4 +1,4 @@
-import { FRAME_KEYS, LAYERS, REGISTRY, isFrameKey } from "@/lib/sprites/registry";
+import { LAYERS, REGISTRY, REQUIRED_FRAME_KEYS, isFrameKey } from "@/lib/sprites/registry";
 import type { SpriteManifest } from "@/lib/sprites/types";
 
 export type ManifestError = { path: string; message: string };
@@ -8,7 +8,7 @@ export type ManifestResult =
   | { ok: false; errors: ManifestError[] };
 
 const TOP_KEYS = new Set(["tile", "frames", "layers", "meta"]);
-const FRAME_FIELDS = new Set(["x", "y", "w", "h", "anchor", "tiles", "blocks"]);
+const FRAME_FIELDS = new Set(["x", "y", "w", "h", "anchor", "head", "tiles", "blocks"]);
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -43,7 +43,7 @@ export function validateSpriteManifest(
     return { ok: false, errors };
   }
   for (const key of Object.keys(frames)) if (!isFrameKey(key)) err(`frames.${key}`, "unknown key");
-  for (const key of FRAME_KEYS) {
+  for (const key of REQUIRED_FRAME_KEYS) {
     if (Object.hasOwn(frames, key)) continue;
     const dir = REGISTRY[key].dir;
     err(
@@ -71,6 +71,11 @@ export function validateSpriteManifest(
       err(p, `y+h exceeds the atlas height ${atlas.h}`);
     }
     if (!isPair(f.anchor, false)) err(`${p}.anchor`, "must be a pair of integers");
+    if ("head" in f) {
+      if (!isPair(f.head, false)) err(`${p}.head`, "must be a pair of integers");
+      else if (!key.startsWith("avatar.body."))
+        err(`${p}.head`, "head is only allowed on avatar.body.*");
+    }
     if (!isPair(f.tiles, true)) err(`${p}.tiles`, "must be a pair of integers > 0");
     else {
       const want = REGISTRY[key].tiles ?? [1, 1];

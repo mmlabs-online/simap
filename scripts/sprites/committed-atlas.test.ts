@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FRAME_KEYS, REGISTRY } from "../../src/lib/sprites/registry";
+import { FRAME_KEYS, REGISTRY, REQUIRED_FRAME_KEYS } from "../../src/lib/sprites/registry";
 import { validateSpriteManifest } from "../../src/lib/validate/sprite-manifest";
 import { readPngSize } from "./png.mjs";
 
@@ -14,8 +14,10 @@ describe("committed atlas", () => {
     expect(r.ok ? [] : r.errors).toEqual([]);
   });
 
-  it("committed manifest keys equal the registry", () => {
-    expect(Object.keys(json.frames).sort()).toEqual([...FRAME_KEYS]);
+  it("committed manifest has every required key and only registry keys", () => {
+    const keys = Object.keys(json.frames);
+    for (const k of REQUIRED_FRAME_KEYS) expect(keys, k).toContain(k);
+    for (const k of keys) expect(FRAME_KEYS, k).toContain(k);
   });
 
   it("committed manifest blocks equal the registry", () => {

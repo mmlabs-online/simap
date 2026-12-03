@@ -99,4 +99,17 @@ describe("sprite registry", () => {
       expect(map.sprites[key].tiles, key).toEqual(REGISTRY[key].tiles ?? [1, 1]);
     }
   });
+
+  it("optional keys are exactly the 21 VIS-01 keys, dir null, layer avatar", () => {
+    const want: string[] = [];
+    for (const l of ["body", "shirt"])
+      for (const a of ["sit", "stand"]) for (const d of "nes") want.push(`avatar.${l}.${a}.${d}`);
+    for (const s of [1, 2, 3]) for (const d of "nes") want.push(`avatar.hair.${s}.${d}`);
+    const optional = FRAME_KEYS.filter((k) => REGISTRY[k].optional);
+    expect(optional).toEqual(want.sort());
+    for (const k of optional) {
+      expect(REGISTRY[k].dir, k).toBeNull();
+      expect(REGISTRY[k].layer, k).toBe("avatar");
+    }
+  });
 });

@@ -5,7 +5,14 @@ import { buildDrawList, type DrawOp } from "@/lib/sprites/placement";
 import { canvasSize, screenRect } from "@/lib/sprites/zoom";
 import type { SpriteManifest } from "@/lib/sprites/types";
 import type { Atlas } from "./loadAtlas";
-import { paintRoom, paintWalkers, smoothFor, TINT_ALPHA, tintedFrame } from "./paint";
+import {
+  paintRoom,
+  paintWalkers,
+  smoothFor,
+  TINT_ALPHA,
+  TINT_CACHE_CAP,
+  tintedFrame,
+} from "./paint";
 import { walkerOps } from "@/lib/sprites/walk";
 
 const manifest = JSON.parse(
@@ -291,6 +298,128 @@ describe("tintedFrame", () => {
     expect(tintedFrame(a, "avatar.body.front", "#000000", make)).not.toBe(first);
     expect(tintedFrame(atlas(), "avatar.body.front", "#e8b48f", make)).not.toBe(first);
     expect(tintedFrame(a, "nope", "#000000", make)).toBeNull();
+  });
+});
+
+/** A canvas whose context returns `pixels` from getImageData and records the other calls. */
+function pixelCanvas(log: Call[], pixels: () => unknown, opts: unknown[] = []) {
+  const ctx: Record<string, unknown> = {
+    getImageData: pixels,
+    putImageData: (...a: unknown[]) => log.push(["putImageData", ...a]),
+    drawImage: (...a: unknown[]) => log.push(["drawImage", ...a]),
+  };
+  return {
+    width: 0,
+    height: 0,
+    getContext: (_t: string, o?: unknown) => {
+      opts.push(o);
+      return new Proxy(ctx, {
+        get: (t, n: string) => (n in t ? t[n] : () => log.push([n])),
+        set: (t, n: string, v) => {
+          t[n] = v;
+          log.push([`set ${n}`, v]);
+          return true;
+        },
+      });
+    },
+  } as unknown as HTMLCanvasElement;
+}
+
+describe("tintedFrame remap", () => {
+  it("tintedFrame remaps via getImageData/putImageData", () => {
+    const log: Call[] = [];
+    const opts: unknown[] = [];
+    // light index, outline, transparent
+    const data = new Uint8ClampedArray([230, 230, 230, 255, 42, 49, 64, 255, 230, 230, 230, 0]);
+    const out = tintedFrame(atlas(), "avatar.body.front", "#ffffff", () =>
+      pixelCanvas(log, () => ({ data }), opts),
+    );
+    expect(out).not.toBeNull();
+    expect(opts).toEqual([{ willReadFrequently: true }]);
+    expect(log.some((c) => c[0] === "set globalCompositeOperation")).toBe(false);
+    const put = log.find((c) => c[0] === "putImageData")!;
+    expect(Array.from((put[1] as { data: Uint8ClampedArray }).data)).toEqual([
+      230, 230, 230, 255, 42, 49, 64, 255, 230, 230, 230, 0,
+    ]);
+    const red = new Uint8ClampedArray([230, 230, 230, 255, 42, 49, 64, 255]);
+    tintedFrame(atlas(), "avatar.body.front", "#ff0000", () =>
+      pixelCanvas([], () => ({ data: red })),
+    );
+    expect(Array.from(red)).toEqual([230, 0, 0, 255, 42, 49, 64, 255]);
+  });
+
+  it("getImageData throwing falls back to multiply without throwing", () => {
+    const log: Call[] = [];
+    const out = tintedFrame(atlas(), "avatar.body.front", "#ff0000", () =>
+      pixelCanvas(log, () => {
+        throw new Error("SecurityError");
+      }),
+    );
+    expect(out).not.toBeNull();
+    expect(log.filter((c) => c[0] === "set globalCompositeOperation").map((c) => c[1])).toEqual([
+      "multiply",
+      "destination-in",
+      "source-over",
+    ]);
+  });
+
+  it("a null tint returns the plain frame, no getImageData, no composite", () => {
+    const log: Call[] = [];
+    const getImage = () => {
+      throw new Error("must not read");
+    };
+    const out = tintedFrame(atlas(), "avatar.body.front", null, () => pixelCanvas(log, getImage));
+    expect(out).not.toBeNull();
+    expect(log.some((c) => c[0] === "set globalCompositeOperation")).toBe(false);
+    expect(log.filter((c) => c[0] === "drawImage")).toHaveLength(1);
+  });
+
+  it("the recolour cache is per atlas and capped (LRU, TINT_CACHE_CAP)", () => {
+    const a = atlas();
+    const make = () => pixelCanvas([], () => undefined);
+    const hex = (i: number) => `#${(i + 1).toString(16).padStart(6, "0")}`;
+    const first = tintedFrame(a, "avatar.body.front", hex(0), make);
+    const one = tintedFrame(a, "avatar.body.front", hex(1), make);
+    for (let i = 2; i < TINT_CACHE_CAP; i++) tintedFrame(a, "avatar.body.front", hex(i), make);
+    // a hit refreshes recency, so the next insert evicts hex(1) instead of hex(0)
+    expect(tintedFrame(a, "avatar.body.front", hex(0), make)).toBe(first);
+    tintedFrame(a, "avatar.body.front", hex(TINT_CACHE_CAP), make);
+    expect(tintedFrame(a, "avatar.body.front", hex(0), make)).toBe(first);
+    expect(tintedFrame(a, "avatar.body.front", hex(1), make)).not.toBe(one);
+  });
+});
+
+describe("flipped frame op", () => {
+  it("a flipped op draws inside its whole-pixel screenRect at 1, 1.3 and 2.5", () => {
+    const op: Extract<DrawOp, { type: "frame" }> = {
+      type: "frame",
+      layer: "avatar",
+      key: "avatar.body.front",
+      tint: null,
+      flip: true,
+      x: 3,
+      y: 5,
+      w: 32,
+      h: 32,
+    };
+    for (const zoom of [1, 1.3, 2.5]) {
+      const log: Call[] = [];
+      const bounds = { x: 0, y: 0, w: 64, h: 64 };
+      const list = { ops: [op], bounds, seats: [], unknown: [] };
+      expect(paintRoom(fakeCanvas(log), atlas(), list, zoom)).toBe(true);
+      const d = screenRect({ x: 3, y: 5, w: 32, h: 32 }, bounds, zoom);
+      const f = manifest.frames["avatar.body.front"];
+      expect(
+        log.filter((c) => ["save", "translate", "scale", "drawImage", "restore"].includes(c[0])),
+      ).toEqual([
+        ["save"],
+        ["translate", d.left + d.width, d.top],
+        ["scale", -1, 1],
+        ["drawImage", {}, f.x, f.y, f.w, f.h, 0, 0, d.width, d.height],
+        ["restore"],
+      ]);
+      expect(Number.isInteger(d.left + d.width) && Number.isInteger(d.top)).toBe(true);
+    }
   });
 });
 
