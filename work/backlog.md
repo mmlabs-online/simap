@@ -191,7 +191,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-102.2 | Web Push for chat mentions: service worker, opt-in and click to open the room | MERGED | P3 | M | ui, ux, security | SIM-102.1 | plan-approval | 1 | 2026-12-03 |
 | SIM-102.3 | Web Push for chat mentions: suppress when the room's chat is visible, one-time chat hint | MERGED | P3 | M | ui, ux | SIM-102.2 | none | 1 | 2026-12-03 |
 | SIM-103 | Show the unread chat count in the browser tab title | MERGED | P3 | S | ui, ux | — | none | 1 | 2026-12-02 |
-| SIM-129 | Red dot badge on the favicon when something is unread (Messenger-style tab) | DONE | P3 | M | api, ui, ux | SIM-103 | none | 0 | 2026-12-03 |
+| SIM-129 | Red dot badge on the favicon when something is unread (Messenger-style tab) | MERGED | P3 | M | api, ui, ux | SIM-103 | none | 0 | 2026-12-03 |
 | BUG-010 | `pnpm test:db` red on main: two chat.db tests still assume the pre-D100 chat rules | MERGED | P1 | XS | db | — | plan-approval | 0 | 2026-12-02 |
 | BUG-011 | Map item card's edit button is not pinned to the art's bottom-right corner (state-layer overrides absolute) | MERGED | P2 | XS | ui | — | none | 0 | 2026-12-02 |
 | SIM-104 | Seat set model and default "Standard" set per org | MERGED | P2 | M | architecture, db, security | — | plan-approval | 1 | 2026-12-03 |
@@ -204,6 +204,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-093 | Notifications: table, API and seat events (in-app notification centre, part 1) | MERGED | P2 | M | architecture, db, api, security | — | plan-approval | 0 | 2026-12-03 |
 | SIM-093.4 | Notifications: member SSE stream (`GET /api/me/events`) | MERGED | P2 | M | api, security | SIM-093 | none | 0 | 2026-12-03 |
 | SIM-093.2 | Notifications bell in the app shell: unread count, list, mark read | MERGED | P2 | M | ui, ux | SIM-093, SIM-093.4 | none | 0 | 2026-12-03 |
+| SIM-130 | Bell notification when a member is mentioned in room chat | BACKLOG | P2 | M | db, api, ui, security | SIM-101, SIM-093.2, SIM-129 | plan-approval | 0 | 2026-12-03 |
 | SIM-093.3 | Notifications for device handoffs and Manager+ pending work | MERGED | P2 | M | api, security | SIM-093 | none | 0 | 2026-12-03 |
 | SIM-093.6 | Notifications: Manager+ work waiting (members.tier snapshot, D126/D127) | MERGED | P2 | M | db, api, security | SIM-093.3 | plan-approval | 0 | 2026-12-03 |
 | SIM-093.5 | Notifications bell: live updates over the member SSE stream | MERGED | P2 | M | ui, api | SIM-093.2 | none | 1 | 2026-12-03 |
