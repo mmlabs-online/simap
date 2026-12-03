@@ -80,3 +80,4 @@ Waiting for Ming: plan approval (High tier)
   - Review nit: `node:url` is imported in `src/lib/validate/push.ts`.
   - Flaky paging test in `src/server/members/manage.db.test.ts:486-506`, one failure seen in 5 runs; needs a BUG ticket.
 - Next: Ming merges the PR. SIM-102.2 is unblocked after the merge. Release needs M-123 (VAPID secrets and push hosts).
+- PR: https://github.com/mmlabs-online/simap/pull/223
