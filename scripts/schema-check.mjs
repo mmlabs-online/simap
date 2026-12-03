@@ -186,6 +186,10 @@ try {
     "1 later run applies room_chat",
     later.some((l) => l.includes("room_chat")),
   );
+  check(
+    "1 later run applies seat_sets",
+    later.some((l) => l.includes("seat_sets")),
+  );
   const second = await run();
   check("1 second run is up to date", second.length === 1 && second[0] === "up to date");
 
@@ -231,6 +235,7 @@ try {
           "device_type_catalogs",
           "map_items",
           "map_item_catalogs",
+          "seat_sets",
         ].map(async (t) => (await rows(`select count(*)::int as n from ${t}`))[0].n),
       )
     ).join(",");
@@ -1688,6 +1693,118 @@ try {
   check(
     "18 members.removal_requested_at exists and is nullable",
     removalCol.length === 1 && removalCol[0].is_nullable === "YES",
+  );
+
+  // 19 seat sets (SIM-104)
+  const catalogOrgs = (await rows(`select org_id from map_item_catalogs`)).map((r) => r.org_id);
+  const stdOk = async (/** @type {string} */ org) => {
+    const r = await rows(
+      `select name, mode, desk_key, chair_key, hidden from seat_sets where org_id = $1 and is_default`,
+      [org],
+    );
+    return (
+      r.length === 1 &&
+      r[0].name === "Standard" &&
+      r[0].mode === "desk_chair" &&
+      r[0].desk_key === "desk.single" &&
+      r[0].chair_key === "chair.office" &&
+      r[0].hidden === false
+    );
+  };
+  let allStd = catalogOrgs.length > 0;
+  for (const o of catalogOrgs) allStd = allStd && (await stdOk(o));
+  check(
+    "19 every seeded org has exactly one default Standard set (desk_chair, desk.single, chair.office)",
+    allStd && (await stdOk(oldRoomOrg)) && (await stdOk(stage2Org)),
+  );
+  check(
+    "19 seats made before the migration reference their org's Standard set",
+    (
+      await rows(
+        `select 1 from seats s where s.seat_set_id is distinct from
+           (select d.id from seat_sets d where d.org_id = s.org_id and d.is_default)
+         union all select 1 where not exists (select 1 from seats where id = any($1))`,
+        [[oldSeatOk, oldSeatGone]],
+      )
+    ).length === 0,
+  );
+  check(
+    "19 old fixture seats are set",
+    (
+      await rows(`select 1 from seats where id = any($1) and seat_set_id is not null`, [
+        [oldSeatOk, oldSeatGone],
+      ])
+    ).length === 2,
+  );
+  const std19 = (
+    await rows(`select id from seat_sets where org_id = $1 and is_default`, [A.org])
+  )[0].id;
+  check(
+    "19 a second default set refused (23505 seat_sets_org_default_key)",
+    refused(
+      await tx(
+        q(
+          `insert into seat_sets (org_id, name, mode, desk_key, is_default) values ($1, 'Second', 'desk', 'desk.single', true)`,
+          [A.org],
+        ),
+      ),
+      "23505",
+      "seat_sets_org_default_key",
+    ),
+  );
+  check(
+    "19 desk-only without desk / chair-only without chair refused (23514 seat_sets_keys_check)",
+    refused(
+      await tx(
+        q(`insert into seat_sets (org_id, name, mode) values ($1, 'No desk', 'desk')`, [A.org]),
+      ),
+      "23514",
+      "seat_sets_keys_check",
+    ) &&
+      refused(
+        await tx(
+          q(`insert into seat_sets (org_id, name, mode) values ($1, 'No chair', 'chair')`, [A.org]),
+        ),
+        "23514",
+        "seat_sets_keys_check",
+      ),
+  );
+  const stdB19 = (
+    await rows(`select id from seat_sets where org_id = $1 and is_default`, [B.org])
+  )[0].id;
+  check(
+    "19 cross-org seat_set_id refused (23503 seats_seat_set_fkey)",
+    refused(
+      await tx(
+        q(`update seats set seat_set_id = $2 where org_id = $1 and id = $3`, [
+          A.org,
+          stdB19,
+          seatA,
+        ]),
+      ),
+      "23503",
+      "seats_seat_set_fkey",
+    ),
+  );
+  const newOrg19 = randomUUID();
+  await c.query(
+    `insert into members (org_id, sub, email, display_name) values ($1, $2, 'n19@simap.example', 'N19')`,
+    [newOrg19, randomUUID()],
+  );
+  check("19 an org created after the migration gets Standard", await stdOk(newOrg19));
+  check(
+    "19 previous-image seat insert (no seat_set_id) succeeds and gets Standard",
+    (await tx(async () => {
+      const r = await c.query(
+        `insert into seats (org_id, room_id, seq, code) values ($1, $2, 3, 'DIS17-3') returning seat_set_id`,
+        [A.org, room17],
+      );
+      if (r.rows[0].seat_set_id !== std19) throw new Error("seat did not get Standard");
+    }, false)) === null,
+  );
+  check(
+    "19 previous-image member insert succeeds",
+    (await rows(`select 1 from members where org_id = $1`, [newOrg19])).length === 1,
   );
 
   // extras

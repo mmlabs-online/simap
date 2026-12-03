@@ -116,3 +116,14 @@ The app never migrates.
   Forward-only. Rollback note: the previous image ignores the columns, so it shows disabled rooms to Users again, and a
   write into a disabled room gets a 500 from the trigger (never a silent occupant). Re-enable every disabled room
   before rolling the app back.
+- Seat sets (SIM-104, `20261203120000_seat_sets.sql`, LAY-07 phase 2, D107): table `seat_sets` (org, name unique
+  case- and space-insensitive via `device_type_key`, mode `desk_chair`/`desk`/`chair`, `desk_key`/`chair_key` with
+  org-scoped FKs to `map_items`, `hidden`, `is_default`). `seat_sets_keys_check` requires the keys the mode needs and
+  none other; one default per org (`seat_sets_org_default_key`), a default cannot be hidden. `seats.seat_set_id`
+  (nullable, FK `(org_id, seat_set_id)`, no NOT NULL yet: contract later). `seat_sets_seed(org)` wraps
+  `map_items_seed` and inserts "Standard" (`desk.single` + `chair.office`); do not redefine `map_items_seed` for seat
+  sets. A `members` after-insert trigger seeds new orgs; a `seats` before-insert trigger fills a null `seat_set_id`
+  with the org's default (lookup only, an explicit set is kept). The backfill seeds every org with a catalog, member or
+  seat and points existing seats at Standard. The desk group / 2x1 and chair group / 1x1 rules are app code (SIM-106),
+  not in the DB. Forward-only. Rollback note: the previous image ignores the table and column; its seat and member
+  inserts still get Standard through the triggers.
