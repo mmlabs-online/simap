@@ -1,6 +1,6 @@
 # Visual overhaul: a game-style world for simap
 
-**Status: proposal (brainstorm, 2026-12-03; questions 1–17 answered the same day, Q18 open, section 10). Not scope yet.** `docs/spec-v1.md` stays the source of truth. Nothing
+**Status: proposal (brainstorm, 2026-12-03; every question in section 10 answered the same day). Not scope yet.** `docs/spec-v1.md` stays the source of truth. Nothing
 here is built or approved until Ming decides the open questions (section 10) and the parts are shaped into the spec
 with `/idea` and split into tickets. Where this file and the spec or `work/decisions.md` disagree, the spec and the
 decisions win.
@@ -103,8 +103,9 @@ Animation cannot rescue placeholder art, so the first gap to close is art.
   modifying are allowed. Credit "not necessary but would be appreciated"; simap credits it anyway on the Credits page
   (D45): "Character art: MetroCity by JIK-A-4 (jik-a-4.itch.io), CC0".
 - Free ("Name your own price"), one edition. The page says "No generative AI was used".
-- **Before use:** Ming saves the licence screenshot in `assets/art/licences/`, adds the `assets/art/CREDITS.md` row,
-  and puts the original files in `assets/art/sources/metrocity/` (CC0, so they may be committed, like 2dPig).
+- **Recorded 2026-12-03:** licence screenshot `assets/art/licences/metrocity.png`, a "checked, not used yet" entry in
+  `assets/art/CREDITS.md` (it becomes a table row, with the in-app Credits entry, once a sprite uses it), and the original sheets in `assets/art/sources/metrocity/v1` and `v2` (CC0, committed
+  like 2dPig).
 
 **What the pack has (checked from the files, 2026-12-03):** `MetroCity.rar` (sha256 `fdfb5061…467d`) and
 `MetroCity 2.0.rar` (sha256 `efccbcdd…96ec`), both opened.
@@ -153,7 +154,7 @@ Claude draws the art; Ming reviews it. Candidate tools and sources, found 2026-1
 |---|---|---|
 | Pixel grids in code (Python or TypeScript writing PNGs) | Claude writes each frame as a grid of palette indices; a script renders and previews it | Works in any session, no extra install. Today's placeholders are already drawn by code. Full control of the palette (style guide §3). |
 | Aseprite MCP servers (for example `diivi/aseprite-mcp`, `willibrandon/pixel-mcp`, `aseprite-live-mcp`) | Claude drives Aseprite: layers, frames, animation, preview export | Community projects, unverified. Need Aseprite (paid, or built from source) on Ming's PC. |
-| AI pixel-art generators with an API or MCP (PixelLab, Sprite AI, others) | Text prompt to sprite or sprite sheet | Commercial terms differ per plan and must be read. Output style and layer split are hard to control. D45 says nothing about AI-generated art yet, so using one needs a decision (Q18). |
+| ~~AI pixel-art generators (PixelLab, Sprite AI, others)~~ | — | **Not used** (Q18, 2026-12-03). |
 | CC0 inventories: **Metro City (JIK-A-4, CC0, chosen as the base, section 4)**; OpenGameArt CC0, Kenney | Base parts and reference | Metro City covers walking only; the other poses are drawn to match it. |
 
 Proposed: draw in code (first row) as the default, since it needs nothing new and fits the layered, palette-indexed
@@ -364,7 +365,7 @@ paths under `.github/risk-tiers.yml`.
 
 ## 10. Questions for Ming
 
-All answered on 2026-12-03 except Q10 (licence check running) and Q18 (new).
+All answered on 2026-12-03.
 
 1. Proportions: **chibi, about 2.5 heads**, 26–28 px tall.
 2. West as mirrored east: **yes**, with a per-frame override.
@@ -387,8 +388,8 @@ All answered on 2026-12-03 except Q10 (licence check running) and Q18 (new).
 15. Ranking: **within one org only**, never across orgs.
 16. Admin-uploaded items: **belong to their org**, wearable only there.
 17. Point sources: **decided in the points feature.**
-18. *(new)* May AI pixel-art generators (PixelLab, Sprite AI and others) be used, or only art Claude draws itself
-    and licence-checked packs? This needs a line next to D45.
+18. AI pixel-art generators: **not used.** Art comes only from licence-checked packs (D45) and frames Claude draws
+    itself (pixel grids in code or an Aseprite MCP).
 
 ## 11. Sources
 
