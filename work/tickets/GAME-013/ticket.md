@@ -1,0 +1,52 @@
+# GAME-013: Character options model and seed
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P3 |
+| Size | M |
+| Areas | db, security |
+| Gate | plan-approval |
+| Depends on | GAME-007 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-03 |
+| Claimed by | — |
+| PR | — |
+
+Track: GAME (D136). Branch `ticket/GAME-013` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
+
+## Goal
+Store each org's colours and hair styles as options, seeded so nothing changes on any map.
+
+## Scope reference
+Spec VIS-06 (D130, D137 OQ-99), R2, R6.
+
+## Scope
+- Expand-only migration: org table(s) for colour options (skin, hair, shirt, pants and shoes) and hair styles; composite key with `org_id`; `hidden`, `sort`; seed function + trigger + backfill like `map_items_seed`.
+- Seeded rows match today's ramps (skin 4, hair 6, shirt 7), built-in hair styles and a starter pants list; all visible.
+- New nullable `members.pixel_look_v2` jsonb; `pixel_look` untouched.
+
+## Out of scope
+- API and UI (GAME-014, GAME-015).
+- Items (GAME-017).
+
+## Acceptance criteria
+- [ ] Migration is forward-only and the previous image keeps working.
+- [ ] Every existing and new org gets the seed.
+- [ ] Index looks map to the seeded rows one-to-one.
+- [ ] `pnpm schema:check` and `pnpm test:db` cover seed, hide and org scope.
+
+## Technical notes
+- Files: `db/migrations/`, `scripts/schema-check`, `*.db.test.ts`.
+- Risks / open questions: High path (migration).
+
+## Test plan
+- Unit: mapping table from indices to seeded rows.
+- Manual: migrate a dev DB with existing looks.
+
+## Notes / answers from Ming
+—
+
+## Handoff
+2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).

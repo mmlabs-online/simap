@@ -1,0 +1,50 @@
+# GAME-004: Furniture palette pass
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P2 |
+| Size | M |
+| Areas | ui |
+| Gate | none |
+| Depends on | — |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-03 |
+| Claimed by | — |
+| PR | — |
+
+Track: GAME (D136). Branch `ticket/GAME-004` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
+
+## Goal
+Recolour the Imersa and 2dPig furniture to the style guide §3 palette so furniture and characters read as one set.
+
+## Scope reference
+Spec VIS-04; style guide §3, §8b; D45 (both licences allow modification).
+
+## Scope
+- Colour map from each pack's colours to the §3 palette, applied in the pack step or as exported PNGs.
+- 2dPig keeps its 2× scale; no key changes.
+- Before/after contact sheet for Ming.
+
+## Out of scope
+- Drawing the 13 code-drawn furniture placeholders (OQ-98, D137).
+
+## Acceptance criteria
+- [ ] Every Imersa and 2dPig sprite uses only §3 palette colours (checked by a script or test).
+- [ ] Keys and frame geometry are unchanged.
+- [ ] Ming has reviewed the before/after sheet (noted in the ticket).
+
+## Technical notes
+- Files: `assets/art/sprite-map.json`, `scripts/sprites/pack.mjs` or `assets/art/export/`, `public/sprites/office.png/json`.
+- Risks / open questions: Imersa source sheets are git-ignored (licence); the packed atlas is the committed output.
+
+## Test plan
+- Unit: palette check over packed frames.
+- Manual: check-in map and editor at 1× and 2×.
+
+## Notes / answers from Ming
+—
+
+## Handoff
+2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).

@@ -134,7 +134,7 @@ needs to show.
 |---|---|---|
 | Room | org, code (unique, e.g. `C302`), name, description, floor, disabled at (optional), disabled by (optional) | Layout fixtures belong to the room (LAY-03); a placed fixture keeps its library `sprite_key`, which also names its map item (LAY-07). Disabled = `disabled at` set (ROO-03, D96); a disabled room has no occupied seat. |
 | Seat | org, code (unique, `<room code>-NN`), sequence no. (unique within the room), room, occupant (member, optional), group tag, project tag, layout geometry (x, y, rotation, width, height) | Status is **not stored** (invariant 6). |
-| Member | org, Identity `sub` (unique in the org, required), email (from the token), display name, employee code (unique, optional), group (optional), profile photo (optional; stored file reference, POR-05), pixel character look (optional; preset part per layer: skin, hair colour, hair style, shirt colour, POR-06; with VIS-06: references to the org's CharacterOption rows for skin, hair colour, hair style, shirt colour, pants and shoes colour, and optional WardrobeItem references for top or outfit, headwear and face) | Profile of one org account (D12). No photo = fallback (OQ-57); no stored look = look derived from the member id as before (D71; with configurable options: OQ-95). The index form of the look is converted and dropped by a contract migration after VIS-06 (R2). |
+| Member | org, Identity `sub` (unique in the org, required), email (from the token), display name, employee code (unique, optional), group (optional), profile photo (optional; stored file reference, POR-05), pixel character look (optional; preset part per layer: skin, hair colour, hair style, shirt colour, POR-06; with VIS-06, in `pixel_look_v2`: references to the org's CharacterOption rows for skin, hair colour, hair style, shirt colour, pants and shoes colour, and optional WardrobeItem references for top or outfit, headwear and face) | Profile of one org account (D12). No photo = fallback (OQ-57); no stored look = look derived from the member id as before (D71; with configurable options: OQ-95). The reference form is stored in `pixel_look_v2`; the index column `pixel_look` is converted and dropped by a contract migration after VIS-06 (R2, D137). |
 | Device | org, name, type, inventory number (unique), MAC (unique, optional), serial number (unique, optional), manufacturer, brand, owner (member, optional; empty = org inventory, D63), expiry date and note of the current holding, seat (optional; empty = not placed), role at the seat (primary / secondary) | Owner changes only through assign, transfer and return (DEV-07 to DEV-09). |
 | DeviceHandoff | org, device, kind (transfer / return / extension), from member, to member (transfer), requested by, note, new expiry (extension), status (pending / confirmed / declined / cancelled), decided by, decided at | At most one pending per device (DEV-08 to DEV-10). Device history (DEV-11) is read from these rows and the audit log. |
 | SeatRequest | org, seat, subject member (who will sit there), created by, status (pending / approved / rejected / cancelled), note, decided by, decided at | |
@@ -1369,11 +1369,14 @@ little, and characters that members dress from the options their Admin sets up.
   already wear it keep it until they change their look, and maps keep drawing it. Hiding the last visible option of a
   colour list or of hair styles is refused (409 `last_option`).
 - [ ] Every visible item is free to wear. No ownership, unlocks or points (§10).
-- [ ] **Look storage.** `members.pixel_look` moves from ramp indices to references to the org's option and item rows,
-  adding `pants` and the optional item slots `top`/`outfit`, `headwear` and `face`. An expand migration widens
-  `members_pixel_look_check` to accept the reference form; reads accept both forms; a later contract migration
-  converts the index form and drops it once no running image writes it (R2). A reference to another org's row is
-  refused (R6).
+- [ ] **Look storage** (D137). The reference form lives in a new nullable column `members.pixel_look_v2` (jsonb):
+  references to the org's option and item rows for skin, hair colour, hair style, shirt, pants and shoes, and the
+  optional item slots `top`/`outfit`, `headwear` and `face`. `members.pixel_look` (index form) and its check stay
+  untouched, so the previous image keeps reading and writing it (R2 expand). Reads use `pixel_look_v2` when set,
+  else map the index form to the seeded rows. A later contract migration copies remaining index looks into
+  `pixel_look_v2` and drops `pixel_look` once no running image writes it. A reference to another org's row is
+  refused (422 `not_allowed`, R6, R7); a reference to a hidden row still draws; an unknown reference draws the base
+  layer.
 - [ ] A member without a stored look gets a derived look (D71); how it is derived once options are configurable:
   OQ-95.
 
@@ -1738,25 +1741,25 @@ below is accepted (D107, LAY-07 phase 2). Kept for the record.
   of a waiting return (as D118 reads), or Admins only? *Blocks: the NTF-01 "work waiting" ticket.*
 
 **Visual overhaul (VIS, D128–D135, 2026-12-03).** The 18 brainstorm questions are answered (D128–D135); these are
-the points the answers leave open. Each has a PM default.
-- **OQ-95 Derived look once options are configurable (VIS-06, POR-06).** A member with no stored look gets a look
+the points the answers left open. All five were answered on 2026-12-03 with their defaults (D137).
+- **OQ-95 Derived look once options are configurable (VIS-06, POR-06).** *Answered 2026-12-03 (owner: "dùng mặc định", D137): the default below.* A member with no stored look gets a look
   derived from the member id (D51, D71). Default: the id picks from the org's **visible** options at draw time, so an
   Admin's lists apply to everyone who never chose; the look is stable while the lists do not change, and hiding an
   option re-derives the members who never chose. Alternative: derive only from the seeded built-in rows (hidden or
   not), so a derived look never changes but may show options the Admin hid. *Blocks: the member look ticket.*
-- **OQ-96 How Admins enter a colour (VIS-06).** Default: a free `#rrggbb` colour, with the light and dark tones
+- **OQ-96 How Admins enter a colour (VIS-06).** *Answered 2026-12-03 (owner: "dùng mặc định", D137): the default below.* Default: a free `#rrggbb` colour, with the light and dark tones
   derived and a live preview on a sample character; no contrast rule. Alternative: pick only from a curated palette
   (style guide §3 plus the avatar ramps), which keeps every org in one art style. *Blocks: the character options API
   ticket.*
-- **OQ-97 Which colour recolours a recolourable item (VIS-06, VIS-07).** Default: a recolourable top or outfit takes
+- **OQ-97 Which colour recolours a recolourable item (VIS-06, VIS-07).** *Answered 2026-12-03 (owner: "dùng mặc định", D137): the default below.* Default: a recolourable top or outfit takes
   the member's shirt colour (and an outfit's pants part their pants colour); headwear and face items are not
   recolourable in this feature (drawn as uploaded). Alternative: each item carries its own Admin-chosen colour, or the
   member picks an item colour from a list. *Blocks: the wardrobe items ticket.*
-- **OQ-98 Remaining furniture placeholders (VIS-04).** Phases 1–5 include only the furniture palette pass; 13 furniture
+- **OQ-98 Remaining furniture placeholders (VIS-04).** *Answered 2026-12-03 (owner: "dùng mặc định", D137): the default below.* Phases 1–5 include only the furniture palette pass; 13 furniture
   keys are still code-drawn (§10). Default: not in VIS; Admins can already give them custom art (D64), and drawing
   them stays a later candidate. Alternative: Claude draws them in VIS phase 3 with the same review step as the
   characters. *Blocks: nothing.*
-- **OQ-99 Visibility of the seeded options (VIS-06).** Default: every seeded option and bundled item starts visible
+- **OQ-99 Visibility of the seeded options (VIS-06).** *Answered 2026-12-03 (owner: "dùng mặc định", D137): the default below.* Default: every seeded option and bundled item starts visible
   (Admins hide what they do not want), so members see the new hair styles and pants colours at once. Alternative:
   today's choices visible, the new styles, pants colours and items hidden until an Admin shows them. *Blocks: the
   character options model ticket.*
@@ -1768,6 +1771,7 @@ New questions get the next free number (OQ-100).
 | Date | Change |
 |---|---|
 | 2026-12-03 | D128–D135: visual overhaul shaped from `docs/visual-overhaul/README.md` (phases 1–5; owner answered its 18 questions in the brainstorm). New §6 VIS: VIS-01 character renderer (head/body split with head anchors, three-tone palette remap, mirroring with override, slot layer order, item fallback, headwear hair mode), VIS-02 animation set (P1 `stand`/`walk`/`sit`/`type`/`blink`; P2 `sit↔stand`; `wave` with SIM-090), VIS-03 character art (MetroCity CC0 base, Claude draws missing frames, Ming reviews, ≥ 6 hair styles, own pants layer, template sheet), VIS-04 furniture palette pass, VIS-05 living office (environment animation, UTC+7 light, camera easing), VIS-06 Admin character options and wardrobe (`members.pixel_look` moves to catalog references by expand migration), VIS-07 Admin-uploaded wardrobe items. §4 Member amended, CharacterOption and WardrobeItem rows added; LAY-06, PRE-06 (desk-only seat stands with blink), PRE-07 and POR-06 amended; §9 VIS non-goals; §10 points feature handoff and remaining furniture placeholders. OQ-95 to OQ-99 opened with PM defaults. |
+| 2026-12-03 | D136–D137: VIS is built on `feature/change-game-ui` with `GAME` tickets (D136); OQ-95 to OQ-99 answered with their defaults, the reference look moves to a new `pixel_look_v2` column, desk-only seats stand and blink, ticket priorities P2 (phases 1–2) and P3 (phases 3–5) (D137). |
 | 2026-12-03 | D124–D126: OQ-91 to OQ-93 answered (Ming). Per-seat `seat.*` audit rows on every seat-changing path from now on; disabled rooms left out of DSH-03 history; room disable, forced room delete and member deactivation notify affected members (ROO-03 amended); waiting device returns notify every Manager and Admin. |
 | 2026-12-03 | D118–D123: idea round SIM-093–099 (Ming 2026-12-03, M-112 to M-117). New NTF-01 in-app notification centre (bell, list, mark read; D93 signal with polling fallback; request decided, seat changed by someone else, device events, work waiting for Manager+; kept 30 days, deleted on write; no email/push/preferences) and §4 Notification row (D118). New ROO-04 CSV create-only import of rooms and seats, dry run then all-or-nothing confirm (D119). No `.xlsx` export, CSV only; DSH-02 amended (D120). Floor-plan background image merged into the LAY-08 image-input later phase (D121). MEM-01: only an Admin deactivates or reactivates an Admin (D122, answers M-23). New DSH-03 seat-usage history for Manager+ rebuilt from the audit log (D123; numbered DSH-03 because DSH-02 is Search and filter). §9 and §10 amended; ROO-03 notes OQ-92. OQ-91 to OQ-93 opened. Playwright e2e (SIM-099) stays parked in §10. |
 | 2026-12-03 | D110–D117: LAY-08 AI layout generation (Admin) added: per-org BYOK AI setting (Claude / Gemini, key encrypted with a rotatable keyring `SIMAP_AI_KEYRING`), text prompt → prompt check → room size (saved at once) → semantic plan compiled into an unsaved draft, existing seats reused, one run per room, every run recorded. OrgAiSetting and AiLayoutRun entities, §8 Config and Availability touched; OQ-90 (D112 stack change, pending Ming's OK) added. Image input is a later phase. |
