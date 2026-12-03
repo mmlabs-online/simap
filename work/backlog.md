@@ -223,7 +223,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-119.6 | AI layout generation from an uploaded floor-plan image (later phase) | BACKLOG | P3 | M | api, ui, security | SIM-119.5 | none | 0 | 2026-12-03 |
 | SIM-097 | Only Admins can deactivate or reactivate an Admin | BACKLOG | P2 | S | api, security | — | none | 0 | 2026-12-03 |
 | SIM-093 | Notifications: table, API and seat events (in-app notification centre, part 1) | MERGED | P2 | M | architecture, db, api, security | — | plan-approval | 0 | 2026-12-03 |
-| SIM-093.4 | Notifications: member SSE stream (`GET /api/me/events`) | BACKLOG | P2 | M | api, security | SIM-093 | none | 0 | 2026-12-03 |
+| SIM-093.4 | Notifications: member SSE stream (`GET /api/me/events`) | PLANNING | P2 | M | api, security | SIM-093 | none | 0 | 2026-12-03 |
 | SIM-093.2 | Notifications bell in the app shell: unread count, list, mark read | BACKLOG | P2 | M | ui, ux | SIM-093, SIM-093.4 | none | 0 | 2026-12-03 |
 | SIM-093.3 | Notifications for device handoffs and Manager+ pending work | BACKLOG | P2 | M | api, security | SIM-093 | none | 0 | 2026-12-03 |
 | SIM-094 | Bulk import rooms and seats from CSV: parse, dry run and apply API | BACKLOG | P2 | M | api, security | — | none | 0 | 2026-12-03 |
