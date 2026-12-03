@@ -1,4 +1,4 @@
-# SIM-116: Browse a room with no seat from the welcome card; My Portal and search links to the check-in map
+# SIM-116: Request-a-seat card and browse view for members with no seat; My Portal and search links to the check-in map
 
 | Field | Value |
 |---|---|
@@ -15,22 +15,22 @@
 | PR | — |
 
 ## Goal
-A member with no seat can browse rooms and request one from the map; every "view on map" link goes to the check-in view.
+A member with no seat gets a Request-a-seat card in place of the welcome card, then browses a room and requests a seat from the map; every "view on map" link goes to the check-in view.
 
 ## Scope reference
-`docs/spec-v1.md` D108 sections: PRE-02 (browse exception), POR-02 ("View on map", empty state), DSH-02 (seat search result link); D108 (1).
+`docs/spec-v1.md` D108 sections: PRE-02 (Request-a-seat card, browse view; D109 (2)), POR-02 ("View on map", empty state), DSH-02 (seat search result link); D108 (1).
 
 ## Scope
-- PRE-02 no-seat state: "Request a seat" opens the browse view (first open room by code).
+- PRE-02 Request-a-seat card (D109 (2)) replacing the no-seat empty state; "Choose a seat" opens the browse view of the chosen room.
 - POR-02 "View on map" and its empty state, DSH-02 seat result links → `/checkin?room=&seat=`.
 
 ## Out of scope
 - The welcome card for members with a seat (D99 unchanged).
 
 ## Acceptance criteria
-- [ ] A member with no seat clicks "Request a seat" and sees the first open room's map with switcher, request and chat, and no Check in button.
-- [ ] A member with no seat arriving with `?room=` browses that room directly.
-- [ ] If the org has no open room, the empty state stays and "Request a seat" is hidden.
+- [ ] A member with no seat sees the Request-a-seat card on arrival: "Your next quest: get a seat" tag, pixel character, "Welcome, <name>", a labelled dropdown of every open room (default: the `?room=` room when open, else the first open room by code), their pending requests, and "Choose a seat".
+- [ ] "Choose a seat" opens the browse view of the chosen room (switcher, request, chat, no Check in), with the `?seat=` seat's detail open when the link named one.
+- [ ] With no open room, the card says "There are no rooms yet." with no dropdown or button.
 - [ ] My Portal "View on map" and the empty state, and search seat results, link to `/checkin?room=<code>&seat=<code>` for every tier (Users never to `/rooms`).
 - [ ] The PNG layout export (DSH-02) is offered from the check-in map.
 
@@ -44,5 +44,6 @@ A member with no seat can browse rooms and request one from the map; every "view
 
 ## Notes / answers from Ming
 - 2026-12-03: Ming accepted the role split ("đồng ý tất cả"), D108.
+- 2026-12-03: D109 (2): Request-a-seat card replaces the no-seat empty state.
 
 ## Handoff

@@ -216,7 +216,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-113 | Hide Rooms from the User nav and redirect User room links to check-in | BACKLOG | P2 | S | ui | — | none | 0 | 2026-12-03 |
 | SIM-114 | Check-in view: `?room=`/`?seat=` links, every open room, Check in only where the member has a seat | BACKLOG | P2 | S | ui, ux | — | none | 0 | 2026-12-03 |
 | SIM-115 | Check-in seat panel: request and cancel in place, "Manage seat" for Manager+ | BACKLOG | P2 | M | ui, ux | SIM-114 | none | 0 | 2026-12-03 |
-| SIM-116 | Browse a room with no seat from the welcome card; My Portal and search links to the check-in map | BACKLOG | P2 | S | ui, ux | SIM-114 | none | 0 | 2026-12-03 |
+| SIM-116 | Request-a-seat card and browse view for members with no seat; My Portal and search links to the check-in map | BACKLOG | P2 | S | ui, ux | SIM-114 | none | 0 | 2026-12-03 |
 | SIM-117 | Remove the Map tab from the room detail; Manager room pages hide Admin controls | BACKLOG | P2 | S | ui | SIM-115, SIM-116 | none | 0 | 2026-12-03 |
 | SIM-118 | Deep link to a room and seat for a member who has not checked in today | BACKLOG | P2 | S | ui, ux | SIM-114 | none | 0 | 2026-12-03 |
 

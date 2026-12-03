@@ -910,15 +910,22 @@ notifications.
   occupy (no hot-desking).
 - [ ] "Check in & enter room" checks in (PRE-03) and opens the room view; the walk-in (PRE-07) plays. The card shows
   once per page load; after a check-out the room view stays.
-- [ ] A member with no assigned seat at all sees an empty state: "You don't have a seat yet" with "Request a seat".
-  Nothing can be checked in.
-- [ ] "Request a seat" opens the check-in room view in **browse mode** (D108; was: the Rooms page): the map of a room,
-  by default the first open room of the org by room code, with the room switcher (every open room, PRE-01), seat
-  detail with "Request this seat" (SEA-05, REG-01), and chat (D100); no Check in button. With no open room at all,
-  the empty state stays and the button is not shown. A member with no seat who arrives with `?room=<code>` (PRE-01)
-  goes straight to the browse view of that room.
-- [ ] The welcome card still shows for a member who has a seat and has not checked in today (D99 unchanged); browse
-  mode is only for a member with no seat.
+- [ ] **Request-a-seat card** (D109; replaces the no-seat empty state): a member with no assigned seat at all sees,
+  in place of the welcome card and on every arrival (once per page load), a card in the same style: a "Your next
+  quest: get a seat" tag, the member's pixel character, "Welcome, <display name>", the line "You don't have a seat
+  yet. Pick a room and choose an empty seat.", one dropdown of every open room of the org by room name (default: the
+  `?room=` room when given and open, else the first open room by room code), and a "Choose a seat" button. When the
+  member has pending seat requests, the card also lists them ("Request for <seat> in <room> is pending"). Nothing can
+  be checked in.
+- [ ] "Choose a seat" opens the check-in room view in **browse mode** (D108; was: the Rooms page) on the chosen room
+  (with the `?seat=` seat's detail open when the link named one): the map, the room switcher (every open room,
+  PRE-01), seat detail with "Request this seat" (SEA-05, REG-01), and chat (D100); no Check in button. After that the
+  browse view stays for the page load. With no open room at all, the card shows "There are no rooms yet." and no
+  dropdown or button.
+- [ ] The welcome card still shows for a member who has a seat and has not checked in today (D99 unchanged), also
+  when they arrive by a `?room=`/`?seat=` link (OQ-89, D109): after "Check in & enter room" the view opens the linked
+  room (not necessarily the checked-in room) with the linked seat's detail open; the member can switch back with the
+  room switcher. Browse mode is only for a member with no seat.
 - [ ] Keyboard-operable and screen-reader labelled (the dropdown has a label); works at 390 px.
 
 **PRE-03 Self check-in and check-out** (any member with a linked, active member record)
@@ -1392,7 +1399,7 @@ below is accepted (D107, LAY-07 phase 2). Kept for the record.
   seat record (code, occupant, devices) when the new footprint fits without overlap, else the save is refused (422);
   this swap is a later ticket, and until then the Admin removes and re-places the desk (SEA-01 guard). *Blocks: the
   seat sets API ticket, the editor swap ticket.*
-- **OQ-89 Deep link for a member with a seat who has not checked in today.** D108 sends Users' old `/rooms` links,
+- **OQ-89 Deep link for a member with a seat who has not checked in today.** *Answered 2026-12-03 (D109): the default below.* D108 sends Users' old `/rooms` links,
   "View on map" (POR-02) and search seat results to `/checkin?room=<code>&seat=<code>`. PRE-02 (D99) shows the
   welcome card first to a member with a seat who has not checked in today, so such a link would not show the linked
   room or seat. Default: the welcome card still shows (D99 kept); after "Check in & enter room" the view opens the
@@ -1407,6 +1414,7 @@ New questions get the next free number (OQ-90).
 
 | Date | Change |
 |---|---|
+| 2026-12-03 | D109: OQ-89 answered (the welcome card still shows before a `?room=`/`?seat=` link; the linked room and seat open after check-in). A member with no seat sees a Request-a-seat card (room dropdown, "Choose a seat" → browse view) in place of the welcome card. PRE-02 amended. |
 | 2026-12-03 | D108: role split between the check-in view and the Rooms pages (Ming: "đồng ý tất cả"). Users: nav Home, Search, My Portal (no Rooms); the check-in view is their only room map; room switcher lists every open room; seat panel requests / cancels in place; Check in only in seat rooms; PRE-02 "Request a seat" opens a browse view; `/rooms*` redirect to `/checkin?room=&seat=` (D74 pattern; UX only). Manager: Rooms list and room detail (assign, tags). Admin: also room and layout management. Room detail Map tab removed; check-in seat panel gets "Manage seat" for Manager+. ROO-03, new ROO "Rooms page and room detail per tier", SEA-05, LAY visual style and "Room view", REG-01, POR-02, DSH-02, SHL-01, PRE-01, PRE-02 amended. OQ-89 opened. |
 | 2026-12-02 | D107: seat sets approved (Ming accepted every default of OQ-79 to OQ-88). LAY-07 phase 2 written as requirements; LAY-02, LAY-06, PRE-06, PRE-07 and the §4 SeatSet row updated. Tickets SIM-104 to SIM-112. |
 | 2026-12-02 | Seat sets proposed from Ming's idea (customize the seat set in Map items: choose the desk and chair items, allow desk only or chair only). New LAY-07 "Phase 2: Seat sets" (proposed, not approved); notes in LAY-02, LAY-06, PRE-06, PRE-07; proposed SeatSet row in §4. OQ-79 to OQ-88 opened with PM defaults. No decision recorded. |
