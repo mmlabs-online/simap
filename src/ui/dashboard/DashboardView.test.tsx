@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { DashboardDto } from "@/lib/dashboard/types";
 import { apiCopy } from "../copy/api";
 import { dashboardCopy as copy } from "../copy/dashboard";
+import { SessionProvider } from "../session";
 import { DashboardView, type DashboardViewProps } from "./DashboardView";
 
 const base: DashboardDto = {
@@ -156,5 +157,32 @@ describe("DashboardView", () => {
     expect(html).not.toContain("text-[");
     expect(html).not.toContain("font-extrabold");
     expect(html).not.toContain("text-on-surface");
+  });
+  it("a User gets no /rooms link: seats and room cards go to check-in", () => {
+    const html = renderToStaticMarkup(
+      <SessionProvider value={{ tier: "user", email: "a@example.invalid" }}>
+        <DashboardView
+          status="ready"
+          data={{
+            ...base,
+            deactivatedHolders: {
+              total: 1,
+              items: [
+                {
+                  member: { id: "m1", displayName: "An" },
+                  seatCount: 1,
+                  seats: [{ id: "s1", code: "C302-01", roomId: "1", roomCode: "C302" }],
+                },
+              ],
+            },
+          }}
+          errorCode={null}
+          onRetry={() => {}}
+        />
+      </SessionProvider>,
+    );
+    expect(html).not.toContain('href="/rooms');
+    expect(html).toContain('href="/checkin?room=C302&amp;seat=C302-01"');
+    expect(html).toContain('href="/checkin?room=C302"');
   });
 });

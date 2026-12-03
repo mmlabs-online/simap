@@ -4,6 +4,8 @@ import { deviceDetailHref, roomDetailHref } from "@/lib/nav";
 import { Chip, Pill } from "../Chip";
 import { CLIP } from "../clip";
 import { devicesCopy } from "../copy/devices";
+import { seatResultHref } from "../search/search-state";
+import { useSession } from "../session";
 import { detailsText, expiryText, pendingText, placementText } from "./devices-state";
 
 export function DeviceNameLink({ device }: { device: DeviceDto }) {
@@ -21,9 +23,14 @@ export function PlacementLabel({
   device: DeviceDto;
   inventoryLabel?: string;
 }) {
+  const tier = useSession()?.tier;
   const p = device.placement;
   if (!p) return <span className="text-text-secondary">{inventoryLabel}</span>;
-  const href = roomDetailHref(p.roomCode);
+  // A User has no Rooms pages (D108): the placement links to check-in.
+  const href =
+    tier === "user"
+      ? seatResultHref({ roomCode: p.roomCode, code: p.seatCode }, tier)
+      : roomDetailHref(p.roomCode);
   return (
     <span className="inline-flex flex-wrap items-center gap-1">
       {href ? (

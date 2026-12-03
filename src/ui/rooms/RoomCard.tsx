@@ -1,15 +1,21 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { roomDetailHref } from "@/lib/nav";
+import { CHECKIN_PATH, roomDetailHref } from "@/lib/nav";
 import type { RoomDto } from "@/lib/rooms/types";
 import { roomsCopy } from "../copy/rooms";
 import { Card } from "../Card";
 import { Pill } from "../Chip";
+import { useSession } from "../session";
 import { OccupancyRing } from "./OccupancyRing";
 
 /** One room: code, name, floor, seat summary and the occupancy ring. The code links to the room page (D47). */
 export function RoomCard({ room, actions }: { room: RoomDto; actions?: ReactNode }) {
-  const href = roomDetailHref(room.code);
+  const tier = useSession()?.tier;
+  // A User has no Rooms pages (D108): the code links to check-in.
+  const href =
+    tier === "user"
+      ? `${CHECKIN_PATH}?room=${encodeURIComponent(room.code)}`
+      : roomDetailHref(room.code);
   return (
     <Card as="article" className="flex flex-col gap-3 p-4">
       <div className="flex items-start justify-between gap-3">

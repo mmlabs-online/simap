@@ -9,6 +9,8 @@ import { shellCopy } from "../copy/shell";
 import { Button } from "../Button";
 import { Card } from "../Card";
 import { Icon } from "../Icon";
+import { seatResultHref } from "../search/search-state";
+import { useSession } from "../session";
 import { RoomCard } from "../rooms/RoomCard";
 import { ExportCard } from "./ExportCard";
 import { StatTile } from "./StatTile";
@@ -29,6 +31,7 @@ const TILES = "grid gap-4 grid-cols-2 lg:grid-cols-3";
 const GRID = "grid gap-4 sm:grid-cols-2 xl:grid-cols-3";
 
 function HoldersWarning({ holders }: { holders: NonNullable<DashboardDto["deactivatedHolders"]> }) {
+  const tier = useSession()?.tier;
   return (
     <Card className="flex flex-col gap-3 p-4">
       <div className="flex items-center gap-2 text-danger">
@@ -45,7 +48,10 @@ function HoldersWarning({ holders }: { holders: NonNullable<DashboardDto["deacti
             <span className="font-semibold text-text-primary">{h.member.displayName}</span>
             <span className="text-text-secondary">{copy.holders.seatCount(h.seatCount)}</span>
             {h.seats.map((s) => {
-              const href = roomDetailHref(s.roomCode);
+              const href =
+                tier === "user"
+                  ? seatResultHref({ roomCode: s.roomCode, code: s.code }, tier)
+                  : roomDetailHref(s.roomCode);
               return href ? (
                 <Link
                   key={s.id}

@@ -37,3 +37,27 @@ None. Spec D108 not re-read separately; no conflict noticed with the plan.
 ### Scope self-check
 - Could the diff be smaller? No.
 - Diff size: ~+96 / -16 tracked, plus 4 new files.
+
+## Attempt 2 — 2026-12-03 (REWORK: review Attempt 1 issues 1 and 2)
+
+### Files touched
+| File | Required because |
+|---|---|
+| src/ui/devices/device-labels.tsx | Issue 1: `PlacementLabel` links a User to `seatResultHref(...)` (`/checkin?room=&seat=`); Manager/Admin keep `roomDetailHref` |
+| src/ui/dashboard/DashboardView.tsx | Issue 2: seat-holder seat links use `seatResultHref` for a User |
+| src/ui/rooms/RoomCard.tsx | Same AC5 gap found while testing Dashboard: room-card code linked a User to `/rooms/<code>`; User now gets `/checkin?room=<code>` |
+| src/ui/portal/MyDevicesTable.test.tsx | placement link test: user has no `href="/rooms`, gets check-in href; manager keeps `/rooms/R1` |
+| src/ui/dashboard/DashboardView.test.tsx | User session: no `href="/rooms`, check-in hrefs for seat and room card |
+
+### Checks
+- format:check, typecheck, check:layers ("1273 files, no violations"): exit 0
+- test: 495 files passed | 1 skipped; 4879 passed | 7 skipped
+
+### Out-of-plan files
+- device-labels.tsx, DashboardView.tsx, RoomCard.tsx (+ the two tests): all were in the plan's "Not changed" list as assumed Manager/Admin-only; they render for Users (My Portal, Dashboard, per D97), so AC5 requires the change. RoomCard was not named in the review but has the same defect on the Dashboard.
+
+### Follow-ups
+- `DeviceNameLink` -> `/devices/<id>`: check whether open to Users (from review).
+
+### Scope self-check
+- Smallest diff: yes; no other files touched.
