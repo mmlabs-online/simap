@@ -49,3 +49,51 @@ None.
 ### Follow-ups (out of scope)
 - DSH-02 PNG layout export is still unbuilt (SIM-116b, as the plan notes). This ticket removed no export code.
 - Ming may want the old "hide Edit layout when the layout is truncated" rule back. The plan's Assumptions note that the editor has its own gate.
+
+## Attempt 2 — 2026-12-03
+Verdict: PASS
+
+Reviewed `git diff origin/main...HEAD` on `claude/amazing-faraday-pm9e1x` at 44fd7414 (rework commit 1e6a5ea6). `work/` changes for other batch tickets ignored.
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0, "All matched files use the correct format." (1355 files)
+- `pnpm typecheck`: exit 0
+- `pnpm check:layers`: exit 0, "check-layers: 1299 files, no violations"
+- `pnpm test`: exit 0, "Test Files 504 passed | 1 skipped (505)", "Tests 4976 passed | 7 skipped (4983)" (matches impl-log Attempt 2; -4 tests vs Attempt 1 = the 1 removed `RoomMapSection` case + the 3 deleted `room-href.test.ts` cases)
+- `pnpm build`: exit 0
+- `pnpm test:db`: CI only, not run (no DB or server change)
+
+### Attempt 1 issues
+- Issue 1 (dead `editHref`): fixed. `RoomMapSection.tsx` has no `editHref` prop, no Link block and no `next/link` import; the header guard is `{!bare && (...)}` (`RoomMapSection.tsx:122`). The test case "Edit layout link only with editHref…" is removed. Grep `editHref` under `src/`: only `SeatsView.tsx` and `SeatsPage.tsx:194` (the new Admin header link). `roomlayoutCopy.editLayout` is still used by `SeatsView.tsx`.
+- Issue 2 (duplicate helper): fixed. `room-href.ts` and its test are deleted; `SeatsPage.tsx:29` imports `seatHref` from `./seat-view` and uses it at L64, L90, L201. Grep `roomSeatHref|room-href` under `src/`: no hits.
+
+### seatHref test coverage after deleting room-href.test.ts
+`seat-view.test.ts:81-86` ("encodes the code and keeps the path") covers the bare path (`null`), a plain code and percent-encoding (`"A B"` gives `?seat=A%20B`), so the `encodeURIComponent` call is pinned. The deleted `&`/`#`/diacritic and "no `tab=`" cases were not moved (see Nits). `seatHref` cannot produce `tab=` by construction (it takes no tab argument). Coverage is sufficient for R5.
+
+### CheckinPage (SIM-114/115/116/118)
+`CheckinPage.tsx:361-377` passes `state`, `onRetry`, `onSelect`, `catalogImages`, `presenceView`, `fill`, `fitKey`, `CHECKIN_MAP` and `notice`; it never passed `editHref`. Before the change, with no `editHref`, the header rendered only when `!bare`, containing just the heading block; after the change it renders exactly that, so the check-in map output is unchanged. All `RoomMapSection` and `CheckinPage` tests pass. `useRoomLayout`, `useCatalogImages`, `placedArtEntries` remain used by CheckinPage.
+
+### Acceptance criteria
+- [x] AC1: as in Attempt 1; `?seat=` URLs now built by `seatHref` (tested). No `room-tabs|RoomTab|parseRoomTab|mapEnabled|ROOM_TABS|seatsCopy.tabs` hits under `src/`.
+- [x] AC2: unchanged from Attempt 1 (`editHref`/`onAdd` gated by `canManageSeats(tier)`, `SeatsPage.tsx:194-195`).
+- [x] AC3: unchanged from Attempt 1 (Edit layout link in `SeatsView` header, tested).
+- [x] AC4: now met (Issue 1 fixed; no unused imports left in `SeatsPage.tsx`, typecheck green).
+
+### Scope
+`RoomMapSection.tsx` and its test are out of the plan's list but justified in impl-log "Out-of-plan files" (AC4, review Issue 1; the plan's Assumptions anticipated this). `room-href.ts` and its test are gone. No High path touched.
+
+### Rules (CLAUDE.md)
+No violations. R1 clean (`check:layers`); R4 justified as above; R5 green and tested; D36 copy reused.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- `seat-view.test.ts` `seatHref` case could add `&`, `#` and a diacritic (e.g. `"A B&#ệ"`) to keep the cases from the deleted `room-href.test.ts`; Attempt 1 marked this optional.
+
+### Ming verification / PR notes
+- Manual browser run (Manager and Admin, desktop and 390 px; `?seat=` deep link; legacy `?tab=map`) was not done by the implementer; list it in the PR.
+
+### Follow-ups (out of scope)
+- DSH-02 PNG layout export still unbuilt (SIM-116b).
+- Ming may want the old "hide Edit layout when the layout is truncated" rule back.
