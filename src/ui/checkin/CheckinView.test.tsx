@@ -2,7 +2,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { chatCopy } from "../copy/chat";
 import { checkinCopy } from "../copy/checkin";
-import { SessionProvider } from "../session";
 import { CHECKIN_MAP, CheckinView, type CheckinViewState } from "./CheckinView";
 
 const render = (state: CheckinViewState) =>
@@ -66,28 +65,10 @@ describe("CheckinView", () => {
     expect(at("<section")).toBeLessThan(at('data-slot="checkin-button"'));
     expect(html).toContain("grid-cols-[minmax(0,1fr)]");
   });
-  it("noSeat state: a User is sent to /search, never /rooms", () => {
-    const html = renderToStaticMarkup(
-      <SessionProvider value={{ tier: "user", email: "a@example.invalid" }}>
-        <CheckinView state={{ kind: "noSeat" }} switcher={null} />
-      </SessionProvider>,
-    );
-    expect(html).not.toContain('href="/rooms"');
-    expect(html).toContain('href="/search"');
-  });
-  it("noSeat state shows the PRE-02 copy and a Request a seat link to /rooms, no map", () => {
-    const html = render({ kind: "noSeat" });
-    expect(html).toContain("You don&#x27;t have a seat yet");
-    expect(html).toMatch(/<a [^>]*href="\/rooms"[^>]*>Request a seat</);
-    expect(html).toMatch(
-      /<a [^>]*href="\/rooms"[^>]*min-h-control|<a [^>]*min-h-control[^>]*href="\/rooms"/,
-    );
-  });
-  it("loading, error and noSeat still render the switcher and the button slot, no Online", () => {
+  it("loading and error still render the switcher and the button slot, no Online", () => {
     for (const s of [
       { kind: "loading" },
       { kind: "error", code: "internal", onRetry: () => {} },
-      { kind: "noSeat" },
     ] as CheckinViewState[]) {
       const html = render(s);
       expect(html).toContain("switcher-marker");

@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-114 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T03:16:07Z |
-| PR | — |
+| Claimed by | |
+| PR | https://github.com/mmlabs-online/simap/pull/235 |
 
 ## Goal
 A member with no seat gets a Request-a-seat card in place of the welcome card, then browses a room and requests a seat from the map; every "view on map" link goes to the check-in view.
@@ -48,3 +48,9 @@ A member with no seat gets a Request-a-seat card in place of the welcome card, t
 - 2026-12-03 Ming: "duyệt hết; cho merge cả 5; các câu theo mặc định" — Plan approved (2026-12-03, batch 2026-12-03-1). Merge approved (2026-12-03, batch 2026-12-03-1). Q3: AC5 (PNG layout export from the check-in map) moves to follow-up ticket SIM-116b and is dropped from this ticket.
 
 ## Handoff
+
+### 2026-12-03 — claude — DONE (PR #235)
+- Agent calls: 4, tokens ~199k (implementer×2 opus 77k+31k, reviewer×2 opus 57k+33k); consult/plan in the batch PLAN phase.
+- Done: Request-a-seat card and browse view, check-in links for every tier; review REWORK attempt 1 (rooms error → endless skeleton), fixed with `checkinViewChoice`, PASS attempt 2; PR https://github.com/mmlabs-online/simap/pull/235.
+- In progress / next: CI, then batch merge rule (medium, merge approved) → SIM-118.
+- Gotchas: one unexplained `pnpm test` exit 1 during rework, not reproduced in 5 runs. AC5 moved to SIM-116b.

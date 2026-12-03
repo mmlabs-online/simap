@@ -42,6 +42,6 @@ describe("My seat tab empty state", () => {
     expect(html.split(portalCopy.seat.empty)).toHaveLength(2);
     expect(html).not.toContain(requestsCopy.mine.empty);
     expect(html).not.toContain(portalCopy.seat.requestsHeading);
-    expect(html.split('href="/rooms"')).toHaveLength(2);
+    expect(html.split('href="/checkin"')).toHaveLength(2);
   });
 });

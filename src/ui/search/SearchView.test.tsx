@@ -86,16 +86,17 @@ describe("SearchView", () => {
     expect(at).toEqual([...at].sort((a, b) => a - b));
   });
 
-  it("seat row links to /rooms/<room>?seat=<code>; occupant verbatim; no occupant -> empty-seat copy; room .. -> no link", () => {
+  it("seat row links to /checkin?room=<room>&seat=<code> for every tier; occupant verbatim; no occupant -> empty-seat copy; empty room code -> no link", () => {
     const html = render();
-    expect(html).toContain('href="/rooms/C302?seat=C302-01"');
+    expect(html).toContain('href="/checkin?room=C302&amp;seat=C302-01"');
+    expect(html).not.toContain('href="/rooms');
     expect(html).toContain("Nguyễn Văn An");
     const empty = render({
       state: ready({ seats: { ...INITIAL_SEARCH.seats, items: [{ ...seat, occupant: null }] } }),
     });
     expect(empty).toContain(copy.emptySeat);
     const dots = render({
-      state: ready({ seats: { ...INITIAL_SEARCH.seats, items: [{ ...seat, roomCode: ".." }] } }),
+      state: ready({ seats: { ...INITIAL_SEARCH.seats, items: [{ ...seat, roomCode: "" }] } }),
     });
     expect(dots).not.toContain("?seat=");
     expect(dots).toContain("C302-01");

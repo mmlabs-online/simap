@@ -9,6 +9,7 @@ import {
   type SearchKind,
   type SeatHit,
 } from "@/lib/search/types";
+import { checkinRoomHref } from "@/lib/room-switcher";
 import { seatHref } from "../seats/seat-view";
 
 export type GroupKey = "seats" | "devices" | "members";
@@ -171,4 +172,9 @@ export function seatResultHref(
   }
   const room = roomDetailHref(hit.roomCode);
   return room === null ? null : seatHref(room, hit.code);
+}
+
+/** The check-in view with the seat's detail open, for every tier (D108); null for an empty room code. */
+export function checkinSeatHref(hit: Pick<SeatHit, "roomCode" | "code">): string | null {
+  return hit.roomCode === "" ? null : checkinRoomHref("/checkin", hit.roomCode, hit.code);
 }
