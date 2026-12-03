@@ -211,10 +211,10 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-113 | Hide Rooms from the User nav and redirect User room links to check-in | MERGED | P2 | S | ui | — | none | 1 | 2026-12-03 |
 | SIM-114 | Check-in view: `?room=`/`?seat=` links, every open room, Check in only where the member has a seat | MERGED | P2 | S | ui, ux | — | none | 1 | 2026-12-03 |
 | SIM-115 | Check-in seat panel: request and cancel in place, "Manage seat" for Manager+ | MERGED | P2 | M | ui, ux | SIM-114 | none | 1 | 2026-12-03 |
-| SIM-116 | Request-a-seat card and browse view for members with no seat; My Portal and search links to the check-in map | DONE | P2 | S | ui, ux | SIM-114 | none | 2 | 2026-12-03 |
+| SIM-116 | Request-a-seat card and browse view for members with no seat; My Portal and search links to the check-in map | MERGED | P2 | S | ui, ux | SIM-114 | none | 2 | 2026-12-03 |
 | SIM-116b | Export a room's layout as a PNG from the check-in map | BACKLOG | P3 | S | ui | SIM-116 | none | 0 | 2026-12-03 |
 | SIM-117 | Remove the Map tab from the room detail; Manager room pages hide Admin controls | PLANNING | P2 | S | ui | SIM-115, SIM-116 | none | 0 | 2026-12-03 |
-| SIM-118 | Deep link to a room and seat for a member who has not checked in today | PLANNING | P2 | S | ui, ux | SIM-114 | none | 0 | 2026-12-03 |
+| SIM-118 | Deep link to a room and seat for a member who has not checked in today | IN_PROGRESS | P2 | S | ui, ux | SIM-114 | none | 0 | 2026-12-03 |
 | SIM-119.1 | AI settings: encrypted per-org provider key, keyring rotation and Settings → AI page | BACKLOG | P1 | M | db, api, ui, security | — | plan-approval | 0 | 2026-12-03 |
 | SIM-119.2 | AI provider adapters for Claude and Gemini, model listing and test connection | BACKLOG | P1 | M | architecture, api, security | SIM-119.1 | plan-approval | 0 | 2026-12-03 |
 | SIM-119.3 | AI layout plan schema, compiler and repair loop (pure lib) | BACKLOG | P1 | M | architecture | SIM-105 | plan-approval | 0 | 2026-12-03 |
