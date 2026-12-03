@@ -121,7 +121,8 @@ function CheckinPageInner() {
   const map = useRoomLayout(seatsApi, roomId);
   const mapView = map.state.view;
   const art = useMemo(
-    () => (mapView ? placedArtEntries(mapView.layout, mapView.items) : undefined),
+    () =>
+      mapView ? placedArtEntries(mapView.layout, mapView.items, mapView.seatShapes) : undefined,
     [mapView],
   );
   const catalogImages = useCatalogImages(mapView?.seatDevices, art);

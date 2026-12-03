@@ -29,6 +29,9 @@ export const roomlayoutCopy = {
   },
   seatLabel: (code: string, state: string, name: string | null) =>
     name ? `Seat ${code}, ${state}, ${name}` : `Seat ${code}, ${state}`,
+  /** Marker on a chair-only seat that has devices (LAY-06, D107). */
+  devicesHere: "Devices here",
+  devicesHereLabel: "devices here",
   /** The presence view (PRE-06): always-visible name tags, present/away and the open tag. */
   presence: {
     unnamed: "Unnamed",

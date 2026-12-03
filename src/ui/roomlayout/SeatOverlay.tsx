@@ -220,9 +220,12 @@ export function SeatOverlay({
         const state = roomlayoutCopy.seatStates[view.state];
         const seatPresence = always ? presence?.[seat.id] : undefined;
         const at = placed.get(seat.id);
-        const label = seatPresence
+        const baseLabel = seatPresence
           ? roomlayoutCopy.presence.seatLabel(seat.code, state, view.name, seatPresence)
           : roomlayoutCopy.seatLabel(seat.code, state, view.name);
+        const label = seat.devicesHere
+          ? `${baseLabel}, ${roomlayoutCopy.devicesHereLabel}`
+          : baseLabel;
         // The hover/focus tag of a placed seat sits where the visible tag is and shows the full name.
         const hoverPos =
           at && at.kind === "tag" ? { left: at.left - box.left, top: at.top - box.top } : null;
@@ -255,6 +258,25 @@ export function SeatOverlay({
                 <span className={always ? undefined : "truncate"}>{view.name}</span>
               ) : null}
             </span>
+            {seat.devicesHere ? (
+              <span
+                aria-hidden="true"
+                data-devices-here=""
+                className="pointer-events-none absolute -top-1 -right-1 z-10 flex items-center gap-1 rounded-full bg-text-primary px-1 text-caption font-semibold whitespace-nowrap text-surface"
+              >
+                <svg
+                  viewBox="0 0 16 16"
+                  className="size-3 shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.5}
+                >
+                  <rect x="2" y="3" width="12" height="8" rx="1" />
+                  <path d="M6 14h4M8 11v3" />
+                </svg>
+                <span>{roomlayoutCopy.devicesHere}</span>
+              </span>
+            ) : null}
           </button>
         );
       })}

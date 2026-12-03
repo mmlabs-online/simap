@@ -10,6 +10,7 @@ import {
   type SeatView,
   type Zoom,
 } from "@/lib/sprites/layout";
+import type { SeatShapeRef } from "@/lib/seat-sets/shape";
 import { idleOn } from "@/lib/sprites/idle";
 import { buildDrawList } from "@/lib/sprites/placement";
 import { drawPresence } from "@/lib/sprites/walk";
@@ -82,6 +83,8 @@ type Props = {
   catalogImages?: CatalogImages;
   /** The layout's catalog rows (`LayoutResponse.items`); without them every item draws its built-in frame. */
   items?: readonly LayoutItem[];
+  /** Seat id to its set's shape (`LayoutResponse.seatShapes`); a seat without an entry is Standard. */
+  seatShapes?: Readonly<Record<string, SeatShapeRef>>;
   /** The check-in presence view; without it the map is as on the room page. */
   presenceView?: PresenceMapProps;
   /** From `lg`: grow to the parent's height (a flex column) and scroll inside, instead of the 70vh cap. */
@@ -107,6 +110,7 @@ export function RoomMap({
   onSelect,
   catalogImages,
   items,
+  seatShapes,
   presenceView,
   fill = false,
   zoomPlacement = "above",
@@ -123,9 +127,11 @@ export function RoomMap({
   const reduced = useReducedMotion();
   const grid = useMemo(
     () =>
-      presenceView ? walkGrid(layout, catalogFootprints(items ?? [], registryFootprints)) : null,
+      presenceView
+        ? walkGrid(layout, catalogFootprints(items ?? [], registryFootprints), seatShapes)
+        : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [layout, items, presenceView !== undefined],
+    [layout, items, seatShapes, presenceView !== undefined],
   );
   const { walks, hidden, finish } = useWalks({
     roomId: presenceView?.roomId ?? "",
@@ -155,9 +161,20 @@ export function RoomMap({
             image: catalogImages?.itemSize,
             presence: drawn,
             idle: idleEnabled,
+            shapes: seatShapes,
           })
         : null,
-    [atlas, layout, seatViews, seatDevices, items, drawn, idleEnabled, catalogImages?.version],
+    [
+      atlas,
+      layout,
+      seatViews,
+      seatDevices,
+      items,
+      seatShapes,
+      drawn,
+      idleEnabled,
+      catalogImages?.version,
+    ],
   );
   const idle = list?.idle ?? [];
 

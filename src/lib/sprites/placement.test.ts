@@ -765,4 +765,42 @@ describe("buildDrawList per seat shape", () => {
     expect(frames(list.ops)).toContain("chair.office.e");
     expect(frames(list.ops)).not.toContain("chair.office.n");
   });
+
+  it("devicesHere: set only on a chair-only seat with devices", () => {
+    const run = (sprite: string, shape: SeatShape, dev: SeatDevice[]) =>
+      buildDrawList(room({ seats: [seatAt(sprite)] }), {}, manifest, { s1: dev }, undefined, {
+        shapes: { s1: shape },
+      }).seats[0];
+    expect(run("chair.office", CHAIR, [{ type: "Laptop" }]).devicesHere).toBe(true);
+    expect("devicesHere" in run("chair.office", CHAIR, [])).toBe(false);
+    expect("devicesHere" in run("desk.single", DESK, [{ type: "Laptop" }])).toBe(false);
+    expect("devicesHere" in run("desk.single", STANDARD_SEAT_SHAPE, [{ type: "Laptop" }])).toBe(
+      false,
+    );
+  });
+
+  it("overlays per mode: mine tints the seat box tiles, cannot and pending show on every mode", () => {
+    const keysFor = (sprite: string, shape: SeatShape, state: SeatView["state"]) =>
+      frames(
+        buildDrawList(
+          room({ seats: [seatAt(sprite)] }),
+          { s1: view({ state }) },
+          manifest,
+          {},
+          undefined,
+          { shapes: { s1: shape } },
+        ).ops,
+      ).filter((k) => k.startsWith("state."));
+    const modes: [string, SeatShape, number][] = [
+      ["desk.single", STANDARD_SEAT_SHAPE, 2],
+      ["desk.single", DESK, 2],
+      ["chair.office", CHAIR, 1],
+    ];
+    for (const [sprite, shape, tiles] of modes) {
+      expect(keysFor(sprite, shape, "mine")).toEqual(Array(tiles).fill("state.mine.tint"));
+      expect(keysFor(sprite, shape, "cannot")).toEqual(["state.cannot"]);
+      expect(keysFor(sprite, shape, "pending")).toEqual(["state.pending"]);
+      expect(keysFor(sprite, shape, "empty")).toEqual([]);
+    }
+  });
 });
