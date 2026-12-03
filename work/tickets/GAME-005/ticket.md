@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T13:44:49Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/262 |
 
 Track: GAME (D136). Branch `ticket/GAME-005` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
@@ -53,3 +53,9 @@ Spec VIS-03 (D132), D45; `assets/art/sources/metrocity/`.
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
 2026-12-03 — Claude Code — IMPLEMENT attempt 1 done; checks green; ready for REVIEW (impl-log.md).
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 4 (frontend-developer×1 ~90k, planner×1 ~149k, implementer×1 ~173k, reviewer×1 ~80k)
+- Done: keep-atlas pack option; MetroCity body/head/hair 1–3/shadow/default shirt; credits; docs; review PASS attempt 1; PR #262 into feature/change-game-ui.
+- In progress / next: Ming reviews the contact sheet and walk; follow-up ticket for extra hair, outfits and hats (plan Split proposal); GAME-006/007 build on this.
+- Gotchas: always pack with `--keep-atlas` where the Imersa sheets are missing; body/shirt/hair walk frames must stay in sync (`WALK_SRC`).
