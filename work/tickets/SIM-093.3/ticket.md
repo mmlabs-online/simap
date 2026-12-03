@@ -11,8 +11,8 @@
 | Needs Ming | M-112 (done), M-132 (done), M-135 (done) |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T04:45:53Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/240 |
 
 ## Goal
 Members also hear about device transfers, returns and extensions, and Manager+ hear about work waiting for them.
@@ -52,6 +52,11 @@ Members also hear about device transfers, returns and extensions, and Manager+ h
 - 2026-12-03 Ming (M-112, idea round SIM-093–099): events include devices (transfer/return/extension) and Manager+ pending work.
 
 ## Handoff
+### 2026-12-03 — claude — DONE
+- Agent calls: 7 (api-platform-engineer×1 76k, planner×2 107k+41k, implementer×1 55k, reviewer×1 47k, security-auditor×1 49k; default models)
+- Done: slice 1 — device handoff notifications (transfer waiting, return confirmed, extension approved/declined). Review PASS attempt 1; security no 🔴/🟡; test:db 501/501. PR #240.
+- In progress / next: Ming merges PR #240; then SIM-093.6 (members.tier snapshot + Manager+ fan-out, High, plan-approval).
+- Gotchas: SIM-093.6 edits the same files (handoffs.ts, build.ts, notifications.db.test.ts) — start it after #240 merges. test:db needs a UTF8 cluster (SQL_ASCII fails diacritics tests).
 ### 2026-12-03 — claude — BLOCKED
 - Agent calls: 2 (api-platform-engineer×1 76k, planner×1; default models)
 - Done: consult (api); plan.md BLOCKED with Q1 (Manager+ recipient source: A tier snapshot on members / B Identity at write time / C defer D126) and Q2 (split: member device notifications here, tier snapshot + Manager+ fan-out as SIM-093.6).
