@@ -1,4 +1,4 @@
-import { LayoutEditorPage } from "@/ui";
+import { LayoutEditorPage, RoomsRedirect } from "@/ui";
 
 export default async function RoomEditorPage({
   params,
@@ -6,5 +6,9 @@ export default async function RoomEditorPage({
   params: Promise<{ roomCode: string }>;
 }) {
   const { roomCode } = await params;
-  return <LayoutEditorPage key={roomCode} roomCode={roomCode} />;
+  return (
+    <RoomsRedirect>
+      <LayoutEditorPage key={roomCode} roomCode={roomCode} />
+    </RoomsRedirect>
+  );
 }

@@ -5,6 +5,7 @@ import { deviceDetailHref } from "@/lib/nav";
 import { devicesCopy } from "../copy/devices";
 import { portalCopy } from "../copy/portal";
 import { rowActions, type DeviceRowHandlers } from "../devices/device-actions";
+import { SessionProvider } from "../session";
 import { MyDevicesTable, type MyDevicesTableProps } from "./MyDevicesTable";
 
 const copy = portalCopy.devices;
@@ -204,5 +205,30 @@ describe("MyDevicesTable filter and footer", () => {
     expect(select).toContain("border-border-strong");
     expect(html).not.toContain("h-10!");
     expect(html).not.toContain("text-[");
+  });
+  it("placement link: a User goes to check-in, a manager to the room page", () => {
+    const table = (tier: "user" | "manager") =>
+      renderToStaticMarkup(
+        <SessionProvider value={{ tier, email: "a@example.invalid" }}>
+          <MyDevicesTable
+            devices={[dev(1, { placement: placed("primary") })]}
+            hasMore={false}
+            loadingMore={false}
+            errorCode={null}
+            actions={handlers}
+            busyId={null}
+            query=""
+            typeKey=""
+            onQueryChange={fn}
+            onTypeChange={fn}
+            onClear={fn}
+            onLoadMore={fn}
+          />
+        </SessionProvider>,
+      );
+    const user = table("user");
+    expect(user).not.toContain('href="/rooms');
+    expect(user).toContain('href="/checkin?room=R1&amp;seat=S-1"');
+    expect(table("manager")).toContain('href="/rooms/R1"');
   });
 });

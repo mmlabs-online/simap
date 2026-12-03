@@ -8,6 +8,7 @@ import { Button } from "../Button";
 import { Card } from "../Card";
 import { Pill } from "../Chip";
 import { FilledInput } from "../FilledInput";
+import { useSession } from "../session";
 import {
   GROUP_ORDER,
   MEMBERS_HREF,
@@ -28,7 +29,7 @@ const LINK = "font-semibold text-text-primary hover:underline";
 const META = "text-label text-text-secondary";
 
 function SeatRow({ hit }: { hit: SeatHit }) {
-  const href = seatResultHref(hit);
+  const href = seatResultHref(hit, useSession()?.tier);
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label font-normal">
       {href ? (

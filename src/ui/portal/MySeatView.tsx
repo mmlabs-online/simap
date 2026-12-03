@@ -7,6 +7,7 @@ import { Pill } from "../Chip";
 import { apiErrorMessage } from "../copy/api";
 import { portalCopy } from "../copy/portal";
 import { PageHeader } from "../PageHeader";
+import { useSession } from "../session";
 import { SeatCard } from "./SeatCard";
 
 export type MySeatViewProps = {
@@ -35,6 +36,7 @@ export function MySeatView({
   onRelease,
 }: MySeatViewProps) {
   const t = portalCopy.seat;
+  const tier = useSession()?.tier;
   return (
     <div className="flex flex-col gap-6">
       <h2 className="sr-only">{t.heading}</h2>
@@ -98,7 +100,7 @@ export function MySeatView({
         <Card className="flex flex-col items-center gap-3 px-6 py-12 text-center">
           <p className="text-label text-text-secondary">{t.empty}</p>
           <Link
-            href="/rooms"
+            href={tier === "user" ? "/search" : "/rooms"}
             className="inline-flex min-h-control items-center text-label font-semibold text-text-primary hover:underline"
           >
             {t.emptyAction}

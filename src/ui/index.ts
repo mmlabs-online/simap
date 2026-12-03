@@ -28,6 +28,7 @@ export { DashboardPage } from "./dashboard/DashboardPage";
 export { CheckinPage } from "./checkin/CheckinPage";
 export { HomePage } from "./checkin/HomePage";
 export { RoomsPage } from "./rooms/RoomsPage";
+export { RoomsRedirect } from "./rooms/RoomsRedirect";
 export { SeatsPage } from "./seats/SeatsPage";
 export { LayoutEditorPage } from "./roomlayout/LayoutEditorPage";
 export { AuditPage } from "./audit/AuditPage";

@@ -84,6 +84,12 @@ describe("hrefs", () => {
     expect(seatResultHref({ roomCode: "C302", code: "C302-01" })).toBe("/rooms/C302?seat=C302-01");
     expect(seatResultHref({ roomCode: "..", code: "..-01" })).toBeNull();
     expect(seatResultHref({ roomCode: "A 1", code: "A 1-01" })).toBe("/rooms/A%201?seat=A%201-01");
+    expect(seatResultHref({ roomCode: "C302", code: "C302-01" }, "manager")).toBe(
+      "/rooms/C302?seat=C302-01",
+    );
+    expect(seatResultHref({ roomCode: "A 1", code: "A 1-01" }, "user")).toBe(
+      "/checkin?room=A%201&seat=A%201-01",
+    );
   });
 });
 

@@ -146,6 +146,13 @@ describe("AppShellView", () => {
     expect(html).not.toContain("child-marker");
   });
 
+  it("rooms link: absent for a user (rail and bottom bar), present for manager and admin", () => {
+    expect(render("user")).not.toContain('href="/rooms"');
+    for (const tier of ["manager", "admin"] as const) {
+      expect(render(tier).split('href="/rooms"').length).toBeGreaterThan(1);
+    }
+  });
+
   it("admin on /rooms/A1: nav landmark, 11 links, one aria-current", () => {
     const html = render("admin", "/rooms/A1");
     expect(html).toContain(`<nav aria-label="${shellCopy.navLabel}"`);

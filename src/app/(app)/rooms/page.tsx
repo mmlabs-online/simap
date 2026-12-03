@@ -1,5 +1,9 @@
-import { RoomsPage } from "@/ui";
+import { RoomsPage, RoomsRedirect } from "@/ui";
 
 export default function Page() {
-  return <RoomsPage />;
+  return (
+    <RoomsRedirect>
+      <RoomsPage />
+    </RoomsRedirect>
+  );
 }

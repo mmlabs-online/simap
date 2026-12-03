@@ -11,8 +11,10 @@ import {
 const ids = (tier: Parameters<typeof navItemsFor>[0]) => navItemsFor(tier).map((i) => i.id);
 
 describe("navItemsFor", () => {
-  it("user sees check in, search, rooms, portal (no devices, no dashboard or members: D97)", () => {
-    expect(ids("user")).toEqual(["checkin", "search", "rooms", "portal"]);
+  it("user sees check in, search, portal (no rooms: D108; no devices, dashboard or members: D97)", () => {
+    expect(ids("user")).toEqual(["checkin", "search", "portal"]);
+    expect(ids("manager")).toContain("rooms");
+    expect(ids("admin")).toContain("rooms");
   });
   it("manager adds approvals but not the editor", () => {
     expect(ids("manager")).toEqual([

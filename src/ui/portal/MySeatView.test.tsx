@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { SeatDto } from "@/lib/seats/types";
 import { portalCopy } from "../copy/portal";
+import { SessionProvider } from "../session";
 import { MySeatView, type MySeatViewProps } from "./MySeatView";
 
 const noop = () => {};
@@ -54,6 +55,29 @@ describe("MySeatView", () => {
   });
   it("hides the link when the room code has no href", () => {
     expect(render({ seats: [seat({ roomCode: ".." })] })).not.toContain(portalCopy.seat.viewOnMap);
+  });
+  it("a User gets no /rooms link: empty state goes to /search, seat link to check-in", () => {
+    const asUser = (empty: boolean) =>
+      renderToStaticMarkup(
+        <SessionProvider value={{ tier: "user", email: "a@example.invalid" }}>
+          <MySeatView
+            status="ready"
+            seats={empty ? [] : [seat()]}
+            errorCode={null}
+            empty={empty}
+            busy={false}
+            notice={null}
+            onRetry={noop}
+            onRelease={noop}
+          />
+        </SessionProvider>,
+      );
+    const empty = asUser(true);
+    expect(empty).not.toContain('href="/rooms');
+    expect(empty).toContain('href="/search"');
+    const withSeat = asUser(false);
+    expect(withSeat).not.toContain('href="/rooms');
+    expect(withSeat).toContain('href="/checkin?room=R1&amp;seat=A1"');
   });
   it("empty state has a link to /rooms", () => {
     const html = render({ seats: [], empty: true });

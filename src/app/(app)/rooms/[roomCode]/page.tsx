@@ -1,4 +1,4 @@
-import { SeatsPage } from "@/ui";
+import { SeatsPage, RoomsRedirect } from "@/ui";
 
 export default async function RoomDetailPage({
   params,
@@ -6,5 +6,9 @@ export default async function RoomDetailPage({
   params: Promise<{ roomCode: string }>;
 }) {
   const { roomCode } = await params;
-  return <SeatsPage key={roomCode} roomCode={roomCode} />;
+  return (
+    <RoomsRedirect>
+      <SeatsPage key={roomCode} roomCode={roomCode} />
+    </RoomsRedirect>
+  );
 }
