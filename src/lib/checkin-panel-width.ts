@@ -1,4 +1,4 @@
-/** Width bounds and keyboard steps of the resizable check-in side panel (SIM-130, D131). */
+/** Width bounds and keyboard steps of the resizable check-in side panel (SIM-131, D133). */
 export const PANEL_MIN_PX = 300;
 export const PANEL_KEY_STEP_PX = 32;
 

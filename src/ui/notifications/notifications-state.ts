@@ -13,6 +13,8 @@ export const MARK_CONCURRENCY = 4;
 
 const PORTAL = "/portal";
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const isDevice = (n: Pick<NotificationItem, "entity">) => n.entity.type === "device";
 
 /**
@@ -40,6 +42,11 @@ export function notificationHref(
       return isDevice(n) ? deviceDetailHref(n.entity.id) : portalTabHref(PORTAL, "devices");
     case "device_import_assigned":
       return portalTabHref(PORTAL, "devices");
+    case "chat_mention": {
+      // The push click target (SIM-102.2): the check-in view on that room, Chat tab. A bad id falls back to check-in.
+      if (n.entity.type !== "room" || !UUID.test(n.entity.id)) return CHECKIN_PATH;
+      return `${CHECKIN_PATH}?roomId=${encodeURIComponent(n.entity.id)}`;
+    }
     case "work_seat_request":
       return "/approvals";
     case "work_device_return":
@@ -149,6 +156,16 @@ export function unreadToMark(
   attempted: ReadonlySet<string>,
 ): string[] {
   return items.filter((n) => n.readAt === null && !attempted.has(n.id)).map((n) => n.id);
+}
+
+/** How many of `ids` are rows of `kind` in `items` (the provider's chat_mention count follows the marks). */
+export function countKind(
+  items: readonly NotificationItem[],
+  ids: readonly string[],
+  kind: string,
+): number {
+  const set = new Set(ids);
+  return items.filter((n) => set.has(n.id) && n.kind === kind).length;
 }
 
 export function markReadLocal(

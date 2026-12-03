@@ -8,7 +8,7 @@ vi.mock("@/server/chat/unread-mentions", () => ({
   countMyUnreadMentions: (...a: unknown[]) => mentions(...a),
 }));
 vi.mock("@/server/notifications/read", () => ({
-  countMyUnread: (...a: unknown[]) => notifications(...a),
+  countMyUnreadByKind: (...a: unknown[]) => notifications(...a),
 }));
 
 const route = await import("./route");
@@ -45,7 +45,7 @@ beforeEach(() => {
   };
   getPool.mockImplementation(() => ({}));
   mentions.mockReset().mockResolvedValue(2);
-  notifications.mockReset().mockResolvedValue(3);
+  notifications.mockReset().mockResolvedValue({ unread: 3, chatMention: 0 });
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -75,6 +75,11 @@ describe("GET /api/me/unread-summary", () => {
       "user",
       null,
     );
+  });
+  it("notifications excludes chat_mention rows (unread 3, chatMention 1 -> 2)", async () => {
+    notifications.mockResolvedValue({ unread: 3, chatMention: 1 });
+    const r = await route.GET(get(), ctx);
+    expect(await r.json()).toEqual({ mentions: 2, notifications: 2 });
   });
   it("400 on a bad excludeRoom before any service call; 503 without a pool; 401 from the wrapper", async () => {
     expect((await route.GET(get("?excludeRoom=nope"), ctx)).status).toBe(400);

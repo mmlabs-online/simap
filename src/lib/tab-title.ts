@@ -26,18 +26,25 @@ export function isLiveCount(input: {
 
 const clamp = (n: number) => (Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
 
-/** D131: the shown room's unread chat + unread mentions in other rooms + unread bell notifications. */
+/** D131: the shown room's unread chat + unread mentions in other rooms + unread bell notifications other than chat mentions (D132). */
 export function tabUnreadTotal(input: { room: number; mentions: number; bell: number }): number {
   return clamp(input.room) + clamp(input.mentions) + clamp(input.bell);
 }
 
-/** The bell count for the tab: the polled one while hidden (the member stream is closed then), else the bell's own. */
+/**
+ * The bell count for the tab: the polled one while hidden (the member stream is closed then, and the server already
+ * excludes chat_mention rows), else the bell's own minus its chat_mention rows. D132: a mention counts once in the tab,
+ * through the chat read state (room term, mentions term), never again through the bell.
+ */
 export function bellForTab(input: {
   hidden: boolean;
   provider: number;
+  providerChatMention: number;
   polled: number | null;
 }): number {
-  return input.hidden && input.polled !== null ? input.polled : input.provider;
+  return input.hidden && input.polled !== null
+    ? input.polled
+    : Math.max(0, input.provider - input.providerChatMention);
 }
 
 /** The favicon dot is on exactly when the title shows a prefix. */

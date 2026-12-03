@@ -65,11 +65,19 @@ export function createNotificationsApi(fetcher: ApiFetch) {
   }
 
   return {
+    /** `chatMention` (D132) is 0 when an older server does not send it. */
     unreadCount: () =>
-      call<number>("/api/me/notifications/unread-count", { method: "GET" }, (b) => {
-        const n = isObject(b) ? b.unread : undefined;
-        return typeof n === "number" && Number.isFinite(n) ? n : null;
-      }),
+      call<{ unread: number; chatMention: number }>(
+        "/api/me/notifications/unread-count",
+        { method: "GET" },
+        (b) => {
+          if (!isObject(b)) return null;
+          const n = b.unread;
+          if (typeof n !== "number" || !Number.isFinite(n)) return null;
+          const m = b.chatMention;
+          return { unread: n, chatMention: typeof m === "number" && Number.isFinite(m) ? m : 0 };
+        },
+      ),
     /** D131: unread mentions of the viewer outside `excludeRoom`, and unread bell notifications. */
     unreadSummary: (excludeRoom: string | null) => {
       const q = excludeRoom ? `?excludeRoom=${encodeURIComponent(excludeRoom)}` : "";

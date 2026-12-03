@@ -10,7 +10,7 @@ import {
 import { checkinCopy } from "../copy/checkin";
 
 /**
- * The drag handle between the check-in side panel and the map (SIM-130). Desktop (lg) only. The pointer is
+ * The drag handle between the check-in side panel and the map (SIM-131). Desktop (lg) only. The pointer is
  * captured on the handle, so a drag needs no window listeners.
  */
 export function PanelSplitter({

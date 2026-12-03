@@ -21,6 +21,7 @@ import {
   chunks,
   countThenFirst,
   createRefreshGate,
+  countKind,
   markAllLocal,
   markReadLocal,
   markUnreadLocal,
@@ -35,6 +36,8 @@ export type NotificationsError = "markRead" | "markAll" | "loadMore" | null;
 
 type State = {
   unread: number;
+  /** Of `unread`, the chat_mention rows: the tab counts those through the chat read state (D132). */
+  unreadChatMention: number;
   items: NotificationItem[];
   nextCursor: string | null;
   open: boolean;
@@ -56,6 +59,7 @@ export type NotificationsValue = State & {
 
 const INITIAL: State = {
   unread: 0,
+  unreadChatMention: 0,
   items: [],
   nextCursor: null,
   open: false,
@@ -128,9 +132,13 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, [signedIn]);
 
   /** A local count change bumps `seq` first, so a fetch that started earlier never overwrites it. */
-  const setUnread = useCallback((fn: (n: number) => number) => {
+  const setUnread = useCallback((fn: (n: number) => number, mentionFn?: (n: number) => number) => {
     seq.current += 1;
-    setState((s) => ({ ...s, unread: fn(s.unread) }));
+    setState((s) => ({
+      ...s,
+      unread: fn(s.unread),
+      unreadChatMention: mentionFn ? mentionFn(s.unreadChatMention) : s.unreadChatMention,
+    }));
   }, []);
 
   const refreshCount = useCallback(async () => {
@@ -143,15 +151,20 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       return;
     }
     if (seq.current !== mine) return;
-    const d = arrivalDelta(baseline.current ? latest.current.unread : null, r.value);
+    const d = arrivalDelta(baseline.current ? latest.current.unread : null, r.value.unread);
     baseline.current = true;
     if (d === 0) {
-      setState((s) => ({ ...s, unread: r.value }));
+      setState((s) => ({ ...s, unread: r.value.unread, unreadChatMention: r.value.chatMention }));
       return;
     }
     burst.current += d;
     const text = copy.announce(burst.current);
-    setState((s) => ({ ...s, unread: r.value, announcement: text }));
+    setState((s) => ({
+      ...s,
+      unread: r.value.unread,
+      unreadChatMention: r.value.chatMention,
+      announcement: text,
+    }));
     clearTimeout(announceTimer.current);
     announceTimer.current = setTimeout(() => {
       burst.current = 0;
@@ -234,7 +247,11 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     }
     const at = new Date().toISOString();
     setState((s) => ({ ...s, items: markReadLocal(s.items, ids, at) }));
-    setUnread((n) => Math.max(0, n - ids.length));
+    const marked = countKind(items, ids, "chat_mention");
+    setUnread(
+      (n) => Math.max(0, n - ids.length),
+      (m) => Math.max(0, m - marked),
+    );
     gate.current.begin();
     void (async () => {
       const failed: string[] = [];
@@ -251,7 +268,11 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       // Failed ids stay in `attempted` until the panel closes, so a failure cannot loop.
       if (failed.length > 0) {
         setState((s) => ({ ...s, items: markUnreadLocal(s.items, failed), error: "markRead" }));
-        setUnread((n) => n + failed.length);
+        const back = countKind(items, failed, "chat_mention");
+        setUnread(
+          (n) => n + failed.length,
+          (m) => m + back,
+        );
       }
       if (flush) void countThenFirst(refreshCount, loadFirst, () => latest.current.open);
       else void refreshCount();
@@ -288,7 +309,10 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     const wasUnread = before.items.filter((n) => n.readAt === null).map((n) => n.id);
     const at = new Date().toISOString();
     setState((s) => ({ ...s, items: markAllLocal(s.items, at), error: null }));
-    setUnread(() => 0);
+    setUnread(
+      () => 0,
+      () => 0,
+    );
     for (const id of wasUnread) localReads.current.add(id);
     gate.current.begin();
     const r = await api.markAll();
@@ -297,7 +321,10 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     if (!r.ok) {
       for (const id of wasUnread) localReads.current.delete(id);
       setState((s) => ({ ...s, items: markUnreadLocal(s.items, wasUnread), error: "markAll" }));
-      setUnread(() => before.unread);
+      setUnread(
+        () => before.unread,
+        () => before.unreadChatMention,
+      );
     }
     if (flush) void countThenFirst(refreshCount, loadFirst, () => latest.current.open);
     else void refreshCount();
