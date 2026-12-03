@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -42,6 +42,7 @@ Checked-in members show correctly at seats with no chair or no desk.
 - Manual: check a Standard room is unchanged.
 
 ## Notes / answers from Ming
+- 2026-12-03 Ming: "duyệt hết; cho merge 110, 112; các câu theo mặc định" — Plan approved (2026-12-03, batch 2026-12-03-3). Merge approved (2026-12-03, batch 2026-12-03-3). Answers (defaults): Q1 "Away" text in full tag, crescent glyph in dot, desk-only only; Q2 idle/glow only with a monitor; Q3 open tag centred on the chair tile; Q4 standing spot not blocked (follow-up).
 - 2026-12-02: Ming accepted every default of OQ-79 to OQ-88 ("đồng ý tất cả"), D107.
 
 ## Handoff
