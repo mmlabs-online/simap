@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Tier } from "@/lib/auth/tier";
 import {
   canAssign,
+  canBulk,
   canCreate,
   canEdit,
   canManageHolding,
@@ -256,5 +257,15 @@ describe("canAssign / canManageHolding", () => {
   ] as [Tier, boolean][])("%s -> %s", (tier, ok) => {
     expect(canAssign(tier)).toBe(ok);
     expect(canManageHolding(tier)).toBe(ok);
+  });
+});
+
+describe("canBulk", () => {
+  it.each([
+    ["admin", true],
+    ["manager", false],
+    ["user", false],
+  ] as [Tier, boolean][])("%s -> %s", (tier, ok) => {
+    expect(canBulk(tier)).toBe(ok);
   });
 });

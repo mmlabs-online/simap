@@ -9,7 +9,7 @@ import {
   newOrg,
   testPool,
 } from "@/test/db/fixtures";
-import { exportRows } from "./export";
+import { exportRows, exportSelectedDevices } from "./export";
 
 let pool: pg.Pool;
 
@@ -88,5 +88,31 @@ describe("exportRows (db)", () => {
     const r = await exportRows(pool, a.scope, "seats", 1);
     expect(r.rows).toHaveLength(1);
     expect(r.truncated).toBe(true);
+  });
+});
+
+describe("exportSelectedDevices (db)", () => {
+  it("only the selected ids of the caller's org, same columns and order; other-org id excluded", async () => {
+    const a = await seed("a");
+    const b = await seed("b");
+    const idOf = async (orgId: string) =>
+      (await pool.query("select id from devices where org_id = $1", [orgId])).rows[0].id as string;
+    const da = await idOf(a.orgId);
+    const db = await idOf(b.orgId);
+    const { rows } = await pool.query(
+      `insert into devices (org_id, name, type, inventory_number) values ($1, 'Zed', 'laptop', 'Z-1')
+       returning id`,
+      [a.orgId],
+    );
+    const extra = rows[0].id as string;
+    const full = await exportRows(pool, a.scope, "devices");
+    const both = await exportSelectedDevices(pool, a.scope, [extra, da, db]);
+    expect(both.columns).toEqual(full.columns);
+    expect(both.rows).toEqual(full.rows);
+    expect(both.truncated).toBe(false);
+    const one = await exportSelectedDevices(pool, a.scope, [da]);
+    expect(one.rows).toHaveLength(1);
+    expect(one.rows[0]![colIndex(one.columns, "Location")]).toBe("placed");
+    expect((await exportSelectedDevices(pool, a.scope, [db])).rows).toHaveLength(0);
   });
 });

@@ -104,6 +104,8 @@ export const apiCopy = {
     import_no_rows: "The file has no device rows.",
     import_invalid: "The file has errors. Run the check again and fix the listed rows.",
     import_busy: "Another import or device change is in progress. Try again in a moment.",
+    bulk_empty: "Select at least one device.",
+    bulk_too_many: "Select at most 1,000 devices.",
   } satisfies Record<ApiErrorCode, string>,
 } as const;
 

@@ -683,6 +683,71 @@ export async function confirmHandoff(
   return r;
 }
 
+/**
+ * The locked core of DEV-09 Admin take-back, shared with the bulk action. Runs inside the caller's transaction;
+ * no reload.
+ */
+export async function takeBackLocked(
+  c: Query,
+  scope: OrgScope,
+  actorSub: string,
+  deviceId: string,
+  me: string,
+): Promise<void> {
+  const p = await lockPlacement(c, scope, deviceId);
+  if (p.d.owner_id === null) throw refuse(422, "device_unowned");
+  const { rows: pend } = await orgQuery<{
+    id: string;
+    kind: HandoffKind;
+    to_member_id: string | null;
+  }>(
+    c,
+    scope,
+    `select id, kind, to_member_id from device_handoffs
+     where org_id = $1 and device_id = $2 and status = 'pending' for update`,
+    [deviceId],
+  );
+  const h = pend[0];
+  if (h?.kind === "return") throw refuse(409, "handoff_pending");
+  if (p.d.seat_id !== p.seat0) throw refuse(409, "placement_changed");
+  if (h) {
+    await orgQuery(
+      c,
+      scope,
+      `update device_handoffs set status = 'cancelled', decided_by_id = $3, decided_at = now(),
+         updated_at = now()
+       where org_id = $1 and id = $2`,
+      [h.id, me],
+    );
+    await writeAudit(c, scope, {
+      actorSub,
+      action: `device.${h.kind}_cancel`,
+      entity: "device",
+      entityId: deviceId,
+      meta: {
+        handoffId: h.id,
+        fromMemberId: p.d.owner_id,
+        toMemberId: h.to_member_id,
+        inventoryNumber: p.d.inventory_number,
+        byTakeBack: true,
+      },
+    });
+  }
+  await clearDevice(c, scope, deviceId);
+  await writeAudit(c, scope, {
+    actorSub,
+    action: "device.return_take_back",
+    entity: "device",
+    entityId: deviceId,
+    meta: {
+      fromMemberId: p.d.owner_id,
+      ...placementMeta(p),
+      byAdmin: true,
+      cancelledHandoffId: h?.id ?? null,
+    },
+  });
+}
+
 /** DEV-09: an Admin takes an owned device back without a request; a pending transfer is cancelled. */
 function takeBackOnce(
   db: Db,
@@ -693,58 +758,7 @@ function takeBackOnce(
   me: string,
 ): Promise<Result<DeviceDto>> {
   return inTx(db, async (c) => {
-    const p = await lockPlacement(c, scope, deviceId);
-    if (p.d.owner_id === null) throw refuse(422, "device_unowned");
-    const { rows: pend } = await orgQuery<{
-      id: string;
-      kind: HandoffKind;
-      to_member_id: string | null;
-    }>(
-      c,
-      scope,
-      `select id, kind, to_member_id from device_handoffs
-       where org_id = $1 and device_id = $2 and status = 'pending' for update`,
-      [deviceId],
-    );
-    const h = pend[0];
-    if (h?.kind === "return") throw refuse(409, "handoff_pending");
-    if (p.d.seat_id !== p.seat0) throw refuse(409, "placement_changed");
-    if (h) {
-      await orgQuery(
-        c,
-        scope,
-        `update device_handoffs set status = 'cancelled', decided_by_id = $3, decided_at = now(),
-           updated_at = now()
-         where org_id = $1 and id = $2`,
-        [h.id, me],
-      );
-      await writeAudit(c, scope, {
-        actorSub,
-        action: `device.${h.kind}_cancel`,
-        entity: "device",
-        entityId: deviceId,
-        meta: {
-          handoffId: h.id,
-          fromMemberId: p.d.owner_id,
-          toMemberId: h.to_member_id,
-          inventoryNumber: p.d.inventory_number,
-          byTakeBack: true,
-        },
-      });
-    }
-    await clearDevice(c, scope, deviceId);
-    await writeAudit(c, scope, {
-      actorSub,
-      action: "device.return_take_back",
-      entity: "device",
-      entityId: deviceId,
-      meta: {
-        fromMemberId: p.d.owner_id,
-        ...placementMeta(p),
-        byAdmin: true,
-        cancelledHandoffId: h?.id ?? null,
-      },
-    });
+    await takeBackLocked(c, scope, actorSub, deviceId, me);
     return reload(c, scope, actorSub, tier, deviceId);
   });
 }
