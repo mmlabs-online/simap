@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T04:01:49Z |
-| PR | — |
+| Claimed by | |
+| PR | https://github.com/mmlabs-online/simap/pull/236 |
 
 ## Goal
 A link to `/checkin?room=&seat=` still reaches the linked room and seat for a member whose welcome card shows first.
@@ -46,3 +46,9 @@ A link to `/checkin?room=&seat=` still reaches the linked room and seat for a me
 - 2026-12-03 Ming: "duyệt hết; cho merge cả 5; các câu theo mặc định" — Plan approved (2026-12-03, batch 2026-12-03-1). Merge approved (2026-12-03, batch 2026-12-03-1).
 
 ## Handoff
+
+### 2026-12-03 — claude — DONE (PR #236)
+- Agent calls: 2, tokens ~63k (implementer×1 opus 35k, reviewer×1 sonnet 28k); consult/plan in the batch PLAN phase.
+- Done: welcome card kept for `?room=`/`?seat=` links, link survives check-in; review PASS attempt 1; PR https://github.com/mmlabs-online/simap/pull/236.
+- In progress / next: CI, then batch merge rule (medium, merge approved) → SIM-117.
+- Gotchas: none; plan held after SIM-114/115/116 merges.
