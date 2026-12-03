@@ -42,3 +42,41 @@ None (no review trigger path changed).
 ### Follow-ups (out of scope)
 - Spec POR-02 says "View on map" opens `/checkin?room=&seat=` for every tier and the empty state opens the check-in browse mode (D108); this ticket only changes the User case and uses `/search` as an interim empty-state target. SIM-116 owns the rest.
 - `DeviceNameLink` in My devices links to `/devices/<id>`; check whether that page is meant to be open to Users (not a `/rooms` link, so outside this ticket).
+
+## Attempt 2 — 2026-12-03
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0, "All matched files use the correct format."
+- `pnpm typecheck && pnpm check:layers`: exit 0, "check-layers: 1273 files, no violations"
+- `pnpm test`: exit 0, "Test Files 495 passed | 1 skipped (496); Tests 4879 passed | 7 skipped (4886)" (matches impl-log Attempt 2)
+- `pnpm build`: exit 0
+- `pnpm test:db`: CI-only, not run (no DB change in this diff)
+
+### Acceptance criteria
+- [x] User nav without Rooms; Manager/Admin keep it. Evidence unchanged from Attempt 1 (`src/lib/nav.ts:36`, `nav.test.ts`, `AppShellView.test.tsx`), still green.
+- [x] User on `/rooms` → `/checkin`. Evidence: `rooms-redirect.test.ts` › "rooms index"; `RoomsRedirect.test.tsx`.
+- [x] User on `/rooms/<code>[/edit]` → `/checkin?room=<code>`, `seat` kept. Evidence: `rooms-redirect.test.ts` › "room detail and edit", "encoding", "seat kept".
+- [x] Manager/Admin never redirected; rooms APIs unchanged. Evidence: `RoomsRedirect.test.tsx` › manager/admin case; diff touches nothing under `src/app/api/**` or `src/server/**`.
+- [x] No in-app link sends a User to `/rooms`. Evidence: Issue 1 fixed at `src/ui/devices/device-labels.tsx:26-33` (`PlacementLabel`, also covers `DeviceDetailView.tsx:152`), tested by `MyDevicesTable.test.tsx` › "placement link: a User goes to check-in, a manager to the room page"; Issue 2 fixed at `src/ui/dashboard/DashboardView.tsx:34,51-54`, plus `src/ui/rooms/RoomCard.tsx:13-18`, tested by `DashboardView.test.tsx` › "a User gets no /rooms link: seats and room cards go to check-in". Manager links still asserted (`DashboardView.test.tsx:73-74,102`, `RoomsView.test.tsx:85`, manager case in the MyDevicesTable test). Reviewer grep of non-test `src/ui` for `"/rooms` / `roomDetailHref(`: remaining hits are tier-guarded (`CheckinPage.tsx:257`, `CheckinView.tsx:77`, `MySeatView.tsx:103`, `search-state.ts:172`, `DashboardView.tsx:54`, `device-labels.tsx:33`, `RoomCard.tsx:18`) or live only under `/rooms/**` (`SeatsView.tsx:34`, `roomlayout/*`), which a User is redirected away from. `DeviceTable` renders only on `/devices`, which redirects a User (`DevicesPage.tsx:53`).
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found. R1: new imports are ui → ui/lib via relative/`@/` paths; `check:layers` green. R4: the three out-of-plan source files (`device-labels.tsx`, `DashboardView.tsx`, `RoomCard.tsx`) are justified in impl-log Attempt 2 under Out-of-plan files and are required by AC5. R5: each change has a test.
+
+### Blockers from review agents
+None (no review trigger path changed).
+
+### Nits (do not block)
+- 💭 `src/ui/rooms/RoomCard.tsx:16` builds `${CHECKIN_PATH}?room=…` inline while the other call sites use `seatResultHref`; a small `checkinRoomHref(code)` helper in `src/lib` would keep the format in one place.
+- 💭 Attempt 1 nits (`search-state.ts:168` collapse guard, `RoomsRedirect.tsx:22` fallback) still apply; harmless.
+- 💭 Diff still carries SIM-104 / board bookkeeping from merged session history (orchestrator housekeeping).
+
+### Follow-ups (out of scope)
+- `DeviceNameLink` → `/devices/<id>` from My devices: confirm whether the device detail page is meant to be open to Users (carried from Attempt 1).
+- SIM-116: POR-02 "View on map" / empty-state check-in browse mode for every tier (carried from Attempt 1).
+
+### Ming verification after merge
+- Check as User, Manager and Admin on desktop and at 390 px: nav, old `/rooms*` bookmarks, My Portal device placement links, Dashboard seat and room-card links. Needs a real Identity login.
