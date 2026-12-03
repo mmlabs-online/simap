@@ -38,7 +38,7 @@ export function autoOpen(input: {
 }
 
 export type PopupPhase = "pending" | "open" | "closed";
-export type PopupEvent = "auto" | "skip" | "justLook" | "checkedIn" | "openFromButton";
+export type PopupEvent = "auto" | "skip" | "justLook" | "checkedIn";
 
 /** Once per page load: `auto` and `skip` act only on `pending`, so a later check-out never reopens the popup. */
 export function popupReducer(phase: PopupPhase, event: PopupEvent): PopupPhase {
@@ -50,8 +50,6 @@ export function popupReducer(phase: PopupPhase, event: PopupEvent): PopupPhase {
     case "justLook":
     case "checkedIn":
       return phase === "open" ? "closed" : phase;
-    case "openFromButton":
-      return "open";
   }
 }
 
@@ -125,10 +123,9 @@ export type ButtonAction =
   | { kind: "hidden" }
   | { kind: "retry" }
   | { kind: "checkout" }
-  | { kind: "checkin"; roomId: string }
-  | { kind: "openPopup" };
+  | { kind: "checkin"; roomId: string };
 
-/** The floating button (PRE-01): never offers a check-in against unknown presence or without a seat. */
+/** The floating button (PRE-01): never offers a check-in against unknown presence or in a room without the member's seat. */
 export function buttonAction(input: {
   presence: Load;
   seatCount: number;
@@ -141,7 +138,7 @@ export function buttonAction(input: {
   if (input.presence === "error") return { kind: "retry" };
   if (input.active !== null) return { kind: "checkout" };
   const shown = input.seatRooms.find((r) => r.code === input.shownCode);
-  return shown ? { kind: "checkin", roomId: shown.roomId } : { kind: "openPopup" };
+  return shown ? { kind: "checkin", roomId: shown.roomId } : { kind: "hidden" };
 }
 
 /** What the flow does with a check-in answer. 409 means the member is checked in, so the popup closes. */

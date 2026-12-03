@@ -9,10 +9,9 @@ const render = (action: ButtonAction, busy = false, errorCode: string | null = n
   );
 
 describe("CheckinButton", () => {
-  it("checkin -> Check in, checkout -> Check out, openPopup -> Check in, retry -> Try again; pointer-events-auto, pixel variant", () => {
+  it("checkin -> Check in, checkout -> Check out, retry -> Try again; pointer-events-auto, pixel variant", () => {
     expect(render({ kind: "checkin", roomId: "r" })).toContain(">Check in<");
     expect(render({ kind: "checkout" })).toContain(">Check out<");
-    expect(render({ kind: "openPopup" })).toContain(">Check in<");
     const html = render({ kind: "retry" });
     expect(html).toContain(">Try again<");
     expect(html).toContain("pointer-events-auto");

@@ -10,3 +10,11 @@ export function canSeeRoom(tier: Tier, disabled: boolean): boolean {
 export function offeredRooms<T extends Pick<RoomDto, "disabled">>(rooms: readonly T[]): T[] {
   return rooms.filter((r) => !r.disabled);
 }
+
+/** True when the member has an assigned seat in the room with this code (PRE-03); false for a null code. */
+export function hasSeatInRoom(
+  seats: readonly { roomCode: string }[],
+  roomCode: string | null,
+): boolean {
+  return roomCode !== null && seats.some((s) => s.roomCode === roomCode);
+}

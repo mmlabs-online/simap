@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canSeeRoom, offeredRooms } from "./visibility";
+import { canSeeRoom, hasSeatInRoom, offeredRooms } from "./visibility";
 
 describe("canSeeRoom", () => {
   it("shows an enabled room to every tier", () => {
@@ -20,5 +20,18 @@ describe("offeredRooms", () => {
       { id: "c", disabled: false },
     ];
     expect(offeredRooms(rooms).map((r) => r.id)).toEqual(["a", "c"]);
+  });
+});
+
+describe("hasSeatInRoom", () => {
+  const seats = [{ roomCode: "A1" }, { roomCode: "B2" }];
+  it("is false for a null code and for no seats", () => {
+    expect(hasSeatInRoom(seats, null)).toBe(false);
+    expect(hasSeatInRoom([], "A1")).toBe(false);
+  });
+  it("matches a room code exactly (case-sensitive)", () => {
+    expect(hasSeatInRoom(seats, "B2")).toBe(true);
+    expect(hasSeatInRoom(seats, "C3")).toBe(false);
+    expect(hasSeatInRoom(seats, "b2")).toBe(false);
   });
 });

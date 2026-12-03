@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-03 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/231 |
 
 ## Goal
 The check-in view can open any open room by link, and only offers Check in where the member has a seat.
@@ -46,5 +46,12 @@ The check-in view can open any open room by link, and only offers Check in where
 
 ## Notes / answers from Ming
 - 2026-12-03: Ming accepted the role split ("đồng ý tất cả"), D108.
+- 2026-12-03 Ming: "duyệt hết; cho merge cả 5; các câu theo mặc định" — Plan approved (2026-12-03, batch 2026-12-03-1). Merge approved (2026-12-03, batch 2026-12-03-1).
 
 ## Handoff
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 3, ~106k tokens (planner×1 sonnet 47k, implementer×1 default 31k, reviewer×1 sonnet 27k)
+- Done: batch 2026-12-03-1 ticket 1. Check in is hidden outside the member's seat rooms; `hasSeatInRoom` helper added. Review PASS on attempt 1. PR https://github.com/mmlabs-online/simap/pull/231 (merge approved in the batch, tier medium).
+- In progress / next: CI, then the agent merges under the batch merge rule; then SIM-115.
+- Gotchas: the manual 390 px / tier pass was not run (no browser here).
