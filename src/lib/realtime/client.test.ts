@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiAccessError } from "@/lib/api/fetch";
-import { createRoomEventsClient, type EventsSink } from "./client";
+import { createRoomEventsClient, StreamUnavailableError, type EventsSink } from "./client";
 import type { MemberSignalKind } from "./signal";
 
 type Open = {
@@ -79,6 +79,33 @@ describe("room events client", () => {
     t.last().sink.onReady();
     expect(t.readies()).toBe(2);
     expect(t.live).toEqual([true]);
+  });
+
+  it("StreamUnavailableError stops for good: no timer, visibility ignored", async () => {
+    const t = setup();
+    t.client.start();
+    t.last().sink.onReady();
+    t.last().fail(new StreamUnavailableError());
+    await t.flush();
+    expect(t.live).toEqual([true, false]);
+    expect(t.client.state()).toBe("stopped");
+    expect(t.timers()).toEqual([]);
+    t.setVisible(false);
+    t.client.visibilityChanged();
+    t.setVisible(true);
+    t.client.visibilityChanged();
+    t.client.start();
+    await t.advance(60_000);
+    expect(t.opens).toHaveLength(1);
+  });
+
+  it("503 (plain error) backs off", async () => {
+    const t = setup();
+    t.client.start();
+    t.last().fail(new Error("events_503"));
+    await t.flush();
+    expect(t.client.state()).toBe("backoff");
+    expect(t.timers()).toEqual([1000]);
   });
 
   it("dispatches signals by kind", () => {

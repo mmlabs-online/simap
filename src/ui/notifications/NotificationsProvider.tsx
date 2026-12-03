@@ -13,10 +13,14 @@ import {
 import { usePathname } from "next/navigation";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { useSession } from "../session";
+import { notificationsCopy as copy } from "../copy/notifications";
 import { createNotificationsApi, type NotificationItem } from "./notifications-api";
 import {
   appendPage,
+  arrivalDelta,
   chunks,
+  countThenFirst,
+  createRefreshGate,
   markAllLocal,
   markReadLocal,
   markUnreadLocal,
@@ -24,6 +28,7 @@ import {
   pollDelayMs,
   unreadToMark,
 } from "./notifications-state";
+import { useMemberEvents } from "./useMemberEvents";
 
 export type NotificationsStatus = "idle" | "loading" | "ready" | "error";
 export type NotificationsError = "markRead" | "markAll" | "loadMore" | null;
@@ -38,6 +43,8 @@ type State = {
   /** Rows that were unread when loaded; they keep the "New" chip while the panel stays open. */
   newIds: ReadonlySet<string>;
   now: number;
+  /** Polite screen-reader text for new arrivals (cleared after a few seconds). */
+  announcement: string | null;
 };
 
 export type NotificationsValue = State & {
@@ -56,7 +63,11 @@ const INITIAL: State = {
   error: null,
   newIds: new Set(),
   now: 0,
+  announcement: null,
 };
+
+/** How long an announcement stays; arrivals inside this window are summed. */
+const ANNOUNCE_MS = 5000;
 
 /** Errors after which polling stops: `apiFetch` has already handled the session. */
 const ACCESS_CODES: readonly string[] = [
@@ -80,7 +91,8 @@ function withNewIds(prev: ReadonlySet<string>, rows: readonly NotificationItem[]
 
 /**
  * Holds the unread count and the list for the bell. The count refreshes on mount, on a route change, on focus, when
- * the tab becomes visible and every 60 s while it is visible (polling; the SSE signal comes later). Opening the panel
+ * the tab becomes visible, on every signal and `ready` of the member stream (D93), and by polling while the tab is
+ * visible (every 180 s while the stream is live, every 60 s while it is down). Opening the panel
  * marks the shown unread rows read, one request per row. A failed count refresh keeps the last count.
  */
 export function NotificationsProvider({ children }: { children: ReactNode }) {
@@ -93,6 +105,11 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const stopped = useRef(false);
   const seq = useRef(0);
   const attempted = useRef<Set<string>>(new Set());
+  const localReads = useRef<Set<string>>(new Set());
+  const gate = useRef(createRefreshGate());
+  const baseline = useRef(false);
+  const burst = useRef(0);
+  const announceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const paged = useRef(false);
   const busy = useRef(false);
   const latest = useRef(state);
@@ -102,8 +119,13 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     mounted.current = true;
     return () => {
       mounted.current = false;
+      clearTimeout(announceTimer.current);
     };
   }, []);
+
+  useEffect(() => {
+    baseline.current = false;
+  }, [signedIn]);
 
   /** A local count change bumps `seq` first, so a fetch that started earlier never overwrites it. */
   const setUnread = useCallback((fn: (n: number) => number) => {
@@ -121,7 +143,20 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       return;
     }
     if (seq.current !== mine) return;
-    setState((s) => ({ ...s, unread: r.value }));
+    const d = arrivalDelta(baseline.current ? latest.current.unread : null, r.value);
+    baseline.current = true;
+    if (d === 0) {
+      setState((s) => ({ ...s, unread: r.value }));
+      return;
+    }
+    burst.current += d;
+    const text = copy.announce(burst.current);
+    setState((s) => ({ ...s, unread: r.value, announcement: text }));
+    clearTimeout(announceTimer.current);
+    announceTimer.current = setTimeout(() => {
+      burst.current = 0;
+      setState((s) => ({ ...s, announcement: null }));
+    }, ANNOUNCE_MS);
   }, [api, signedIn]);
 
   const loadFirst = useCallback(async () => {
@@ -135,7 +170,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     const { items, nextCursor } = r.value;
     setState((s) => ({
       ...s,
-      items: mergeFirstPage(s.items, items),
+      items: mergeFirstPage(s.items, items, localReads.current),
       nextCursor: paged.current ? s.nextCursor : nextCursor,
       newIds: withNewIds(s.newIds, items),
       status: "ready",
@@ -143,8 +178,17 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     }));
   }, [api, signedIn]);
 
+  /** Every external trigger (route, poll, focus, visibility, stream) goes through the gate. */
+  const refresh = useCallback(() => {
+    if (!gate.current.request()) return;
+    void countThenFirst(refreshCount, loadFirst, () => latest.current.open);
+  }, [refreshCount, loadFirst]);
+
+  const { live } = useMemberEvents(apiFetch, signedIn, { onSignal: refresh, onReady: refresh });
+
+  // The route/mount trigger goes through the gate too; a deferred request is covered by the batch's closing refresh.
   useEffect(() => {
-    void refreshCount();
+    if (gate.current.request()) void refreshCount();
   }, [refreshCount, pathname]);
 
   useEffect(() => {
@@ -152,20 +196,19 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const arm = () => {
       clearTimeout(timer);
-      const delay = pollDelayMs(document.visibilityState === "visible");
+      const delay = pollDelayMs({ visible: document.visibilityState === "visible", live });
       if (delay === null || stopped.current) return;
       timer = setTimeout(() => {
-        void refreshCount();
-        if (latest.current.open) void loadFirst();
+        refresh();
         arm();
       }, delay);
     };
     const onFocus = () => {
-      void refreshCount();
+      refresh();
       arm();
     };
     const onVisibility = () => {
-      if (document.visibilityState === "visible") void refreshCount();
+      if (document.visibilityState === "visible") refresh();
       arm();
     };
     arm();
@@ -176,7 +219,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [signedIn, refreshCount, loadFirst]);
+  }, [signedIn, refresh, live]);
 
   const { open, items } = state;
 
@@ -185,10 +228,14 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     if (!open) return;
     const ids = unreadToMark(items, attempted.current);
     if (ids.length === 0) return;
-    for (const id of ids) attempted.current.add(id);
+    for (const id of ids) {
+      attempted.current.add(id);
+      localReads.current.add(id);
+    }
     const at = new Date().toISOString();
     setState((s) => ({ ...s, items: markReadLocal(s.items, ids, at) }));
     setUnread((n) => Math.max(0, n - ids.length));
+    gate.current.begin();
     void (async () => {
       const failed: string[] = [];
       for (const group of chunks(ids)) {
@@ -198,18 +245,23 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
           if (!r.ok && r.code !== "not_found") failed.push(group[i]);
         });
       }
+      const flush = gate.current.end();
       if (!mounted.current) return;
+      for (const id of failed) localReads.current.delete(id);
       // Failed ids stay in `attempted` until the panel closes, so a failure cannot loop.
       if (failed.length > 0) {
         setState((s) => ({ ...s, items: markUnreadLocal(s.items, failed), error: "markRead" }));
+        setUnread((n) => n + failed.length);
       }
-      void refreshCount();
+      if (flush) void countThenFirst(refreshCount, loadFirst, () => latest.current.open);
+      else void refreshCount();
     })();
-  }, [open, items, api, setUnread, refreshCount]);
+  }, [open, items, api, setUnread, refreshCount, loadFirst]);
 
   const setOpen = useCallback(
     (next: boolean) => {
       attempted.current = new Set();
+      localReads.current = new Set();
       if (next) {
         setState((s) => ({
           ...s,
@@ -237,14 +289,19 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     const at = new Date().toISOString();
     setState((s) => ({ ...s, items: markAllLocal(s.items, at), error: null }));
     setUnread(() => 0);
+    for (const id of wasUnread) localReads.current.add(id);
+    gate.current.begin();
     const r = await api.markAll();
+    const flush = gate.current.end();
     if (!mounted.current) return;
     if (!r.ok) {
+      for (const id of wasUnread) localReads.current.delete(id);
       setState((s) => ({ ...s, items: markUnreadLocal(s.items, wasUnread), error: "markAll" }));
       setUnread(() => before.unread);
     }
-    void refreshCount();
-  }, [api, setUnread, refreshCount]);
+    if (flush) void countThenFirst(refreshCount, loadFirst, () => latest.current.open);
+    else void refreshCount();
+  }, [api, setUnread, refreshCount, loadFirst]);
 
   const loadMore = useCallback(async () => {
     const cursor = latest.current.nextCursor;

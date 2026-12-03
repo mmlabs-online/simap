@@ -32,6 +32,8 @@ export type NotificationBellViewProps = {
   nextCursor: string | null;
   status: NotificationsStatus;
   error: NotificationsError;
+  /** Polite screen-reader text for new arrivals; null when there is none. */
+  announcement: string | null;
   panelId: string;
   headingId: string;
   rootRef?: Ref<HTMLDivElement>;
@@ -108,6 +110,7 @@ export function NotificationBellView({
   nextCursor,
   status,
   error,
+  announcement,
   panelId,
   headingId,
   rootRef,
@@ -212,6 +215,9 @@ export function NotificationBellView({
           )}
         </section>
       )}
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
     </div>
   );
 }
