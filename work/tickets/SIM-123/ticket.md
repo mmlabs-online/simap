@@ -1,0 +1,61 @@
+# SIM-123: Seat deletion: tell requesters when their pending request is dropped
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P3 |
+| Size | S |
+| Areas | api, security |
+| Gate | none |
+| Depends on | SIM-093 |
+| Needs Ming | M-137 |
+| Attempts | 0 |
+| Created | 2026-12-03 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+A member whose pending seat request disappears because an Admin deleted that seat finds out, instead of the request
+silently vanishing.
+
+## Scope reference
+- SEA-01 (seat deletion guard: refused when the seat has an occupant or a device) and LAY-02 (removing a desk deletes
+  the seat with the SEA-01 guard).
+- NTF-01 *Seat request decided* and D125 (a forced room delete rejects pending requests and notifies the requesters).
+- Gap found in the SIM-093 review: `deleteSeat` (`src/server/seats/seats.ts`) deletes the seat's pending requests
+  (cascade) with no notification. NTF-01 does not name this case, so Ming decides the behaviour (M-137).
+
+## Scope
+Depends on M-137:
+- **Option A (notify):** before the delete, reject each pending request for the seat and send the requester
+  "request rejected" with reason `seat_deleted`. This uses the D125 forced-delete path (`requestDecided`) in the same
+  transaction. The seat is deleted as today.
+- **Option B (refuse):** add "has a pending request" to the SEA-01 guard (409 `seat_not_empty`, or a new code). This
+  matches the LAY-07 generator rule ("surplus seats are deleted only if they hold no device and no pending request").
+  Nothing is notified, because nothing is dropped.
+
+## Out of scope
+- Room delete and disable (already notify, D125), and seat import (SIM-094 only creates seats).
+
+## Acceptance criteria
+- [ ] (A) Deleting a seat with pending requests rejects them and notifies each requester once, in the delete
+  transaction. The actor gets no notification. The audit shows the rejected requests.
+- [ ] (B) Deleting a seat with a pending request is refused with 409 and a clear message (API, seat list and layout
+  editor). A seat with none deletes as before.
+- [ ] Seats with no pending requests delete exactly as before.
+- [ ] Spec SEA-01 (and NTF-01 for A) updated to match.
+
+## Technical notes
+- Files: `src/server/seats/seats.ts` (+ db test). Option A: `src/lib/notifications/build.ts` reason. Option B:
+  layout save path and UI copy for the refusal.
+- Risks / open questions: M-137 (A or B). Under B, check that a layout save that removes a desk with a pending
+  request gets a readable error.
+
+## Test plan
+- Unit / DB: delete with and without pending requests; for A, rows in `notifications` for each requester and none for
+  the actor.
+- Manual: request a seat as a User, delete it as an Admin, then check the User's bell (A) or the refusal (B).
+
+## Notes / answers from Ming
+
+## Handoff
