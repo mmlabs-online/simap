@@ -217,6 +217,29 @@ describe("AppShellView", () => {
     expect(hrefs(render("manager"))).not.toContain("/groups");
   });
 
+  it("bell slot renders after the theme toggle and before the refresh button for every tier; not rendered signed out", () => {
+    const html = (tier: Tier | null) =>
+      renderToStaticMarkup(
+        <AppShellView
+          session={tier ? { tier, email: "a@example.invalid", orgName: "Org" } : null}
+          pathname="/"
+          actions={{}}
+          bell={<i data-bell="x" />}
+        >
+          <p>x</p>
+        </AppShellView>,
+      );
+    for (const tier of ["user", "manager", "admin"] as const) {
+      const header = /<header[\s\S]*<\/header>/.exec(html(tier))![0];
+      const bell = header.indexOf('data-bell="x"');
+      expect(bell).toBeGreaterThan(header.indexOf(shellCopy.actions.toggleTheme));
+      expect(header.indexOf(shellCopy.actions.toggleTheme)).toBeGreaterThan(-1);
+      expect(bell).toBeLessThan(header.indexOf(shellCopy.actions.refreshPermissions));
+      expect(header).toContain("has-[[data-slot=notification-panel]]:z-[35]");
+    }
+    expect(html(null)).not.toContain('data-bell="x"');
+  });
+
   describe("nav badge", () => {
     const withBadges = (
       tier: Tier,

@@ -1,0 +1,174 @@
+import { describe, expect, it } from "vitest";
+import { NOTIFICATION_KINDS, NOTIFICATION_REASONS } from "@/lib/notifications/types";
+import { notificationsCopy } from "../copy/notifications";
+import type { NotificationItem } from "./notifications-api";
+import {
+  MARK_CONCURRENCY,
+  POLL_MS,
+  absoluteTime,
+  appendPage,
+  chunks,
+  markAllLocal,
+  markReadLocal,
+  markUnreadLocal,
+  mergeFirstPage,
+  notificationHref,
+  notificationText,
+  pollDelayMs,
+  relativeTime,
+  unreadToMark,
+} from "./notifications-state";
+
+const item = (over: Partial<NotificationItem> = {}): NotificationItem => ({
+  id: "a",
+  kind: "seat_assigned",
+  entity: { type: "seat", id: "s1" },
+  payload: { seat: "A-01", room: "R1" },
+  readAt: null,
+  createdAt: "2026-12-03T10:00:00.000000Z",
+  ...over,
+});
+
+describe("notificationHref", () => {
+  it("seat_request_approved and seat_assigned go to /checkin?room=&seat= (encoded)", () => {
+    for (const kind of ["seat_request_approved", "seat_assigned"]) {
+      expect(notificationHref(item({ kind, payload: { seat: "A-01", room: "R1" } }))).toBe(
+        "/checkin?room=R1&seat=A-01",
+      );
+    }
+    const odd = notificationHref(item({ payload: { seat: "Ghế #1 & 2", room: "Phòng họp" } }));
+    const q = new URLSearchParams(odd!.split("?")[1]);
+    expect(odd!.startsWith("/checkin?")).toBe(true);
+    expect(q.get("room")).toBe("Phòng họp");
+    expect(q.get("seat")).toBe("Ghế #1 & 2");
+    expect(odd).not.toContain("#");
+    expect(odd).not.toContain(" ");
+  });
+  it("room missing or empty goes to /portal; seat missing keeps ?room= only", () => {
+    expect(notificationHref(item({ payload: {} }))).toBe("/portal");
+    expect(notificationHref(item({ payload: { room: "", seat: "A" } }))).toBe("/portal");
+    expect(notificationHref(item({ payload: { room: "R1" } }))).toBe("/checkin?room=R1");
+  });
+  it("seat_request_rejected and seat_released go to /portal", () => {
+    expect(notificationHref(item({ kind: "seat_request_rejected" }))).toBe("/portal");
+    expect(notificationHref(item({ kind: "seat_released" }))).toBe("/portal");
+  });
+  it("device_* with a device entity goes to /devices/<id> (encoded); other entity to the devices tab", () => {
+    for (const kind of [
+      "device_transfer_waiting",
+      "device_return_confirmed",
+      "device_extension_approved",
+      "device_extension_rejected",
+    ]) {
+      expect(notificationHref(item({ kind, entity: { type: "device", id: "d 1/x" } }))).toBe(
+        "/devices/d%201%2Fx",
+      );
+      expect(notificationHref(item({ kind, entity: { type: "device_handoff", id: "h" } }))).toBe(
+        "/portal?tab=devices",
+      );
+    }
+  });
+  it("work_seat_request goes to /approvals; work_device_* to the device, else /devices", () => {
+    expect(notificationHref(item({ kind: "work_seat_request" }))).toBe("/approvals");
+    for (const kind of ["work_device_return", "work_device_extension"]) {
+      expect(notificationHref(item({ kind, entity: { type: "device", id: "d1" } }))).toBe(
+        "/devices/d1",
+      );
+      expect(notificationHref(item({ kind, entity: { type: "device_handoff", id: "h" } }))).toBe(
+        "/devices",
+      );
+    }
+  });
+  it("an unknown kind has no link", () => {
+    expect(notificationHref(item({ kind: "from_the_future" }))).toBeNull();
+  });
+});
+
+describe("notificationText", () => {
+  it("every kind has text; seat and room codes are inserted as given", () => {
+    for (const kind of NOTIFICATION_KINDS) {
+      expect(notificationText(item({ kind })).length).toBeGreaterThan(5);
+    }
+    const t = notificationText(item({ payload: { seat: "Ghế-01", room: "Phòng Á" } }));
+    expect(t).toContain("Ghế-01");
+    expect(t).toContain("Phòng Á");
+  });
+  it("adds the reason, falls back without codes, and handles an unknown kind", () => {
+    for (const reason of NOTIFICATION_REASONS) {
+      const t = notificationText(
+        item({ kind: "seat_released", payload: { seat: "A", room: "R", reason } }),
+      );
+      expect(t).toContain(`, because ${notificationsCopy.reasons[reason]}.`);
+      expect(t.endsWith("..")).toBe(false);
+    }
+    expect(notificationText(item({ kind: "seat_request_approved", payload: {} }))).toBe(
+      "Your seat request was approved.",
+    );
+    expect(notificationText(item({ kind: "nope" }))).toBe(notificationsCopy.unknown);
+    expect(notificationText(item({ payload: undefined as never }))).toBe(
+      "You were assigned a seat.",
+    );
+  });
+});
+
+describe("merging pages", () => {
+  const a = item({ id: "a", createdAt: "2026-12-03T10:00:00.000000Z" });
+  const b = item({ id: "b", createdAt: "2026-12-03T09:00:00.000000Z" });
+  const c = item({ id: "c", createdAt: "2026-12-03T09:00:00.000000Z" });
+  it("dedupe by id and keep newest-first (createdAt desc, then id desc); appendPage keeps loaded rows", () => {
+    expect(appendPage([a, b], [c, b]).map((n) => n.id)).toEqual(["a", "c", "b"]);
+    const local = { ...a, readAt: "local" };
+    expect(appendPage([local], [a])[0].readAt).toBe("local");
+  });
+  it("mergeFirstPage keeps older loaded rows and takes the server's readAt for rows it returns", () => {
+    const merged = mergeFirstPage([{ ...a, readAt: "local" }, b], [{ ...a, readAt: "server" }]);
+    expect(merged.map((n) => [n.id, n.readAt])).toEqual([
+      ["a", "server"],
+      ["b", null],
+    ]);
+  });
+});
+
+describe("read marks", () => {
+  const rows = [item({ id: "a" }), item({ id: "b", readAt: "x" }), item({ id: "c" })];
+  it("unreadToMark: only unread rows, minus ids already attempted", () => {
+    expect(unreadToMark(rows, new Set())).toEqual(["a", "c"]);
+    expect(unreadToMark(rows, new Set(["a"]))).toEqual(["c"]);
+  });
+  it("markReadLocal sets readAt only for the given ids; markUnreadLocal restores null", () => {
+    const marked = markReadLocal(rows, ["a", "b"], "now");
+    expect(marked.map((n) => n.readAt)).toEqual(["now", "x", null]);
+    expect(markUnreadLocal(marked, ["a"]).map((n) => n.readAt)).toEqual([null, "x", null]);
+  });
+  it("markAllLocal sets readAt on every unread row and leaves read rows unchanged", () => {
+    expect(markAllLocal(rows, "now").map((n) => n.readAt)).toEqual(["now", "x", "now"]);
+  });
+});
+
+describe("time and polling", () => {
+  const now = Date.parse("2026-12-03T10:00:00.000Z");
+  it("relativeTime: just now, minutes, hours, days; future clamps; invalid returns itself", () => {
+    const at = (ms: number) => new Date(now - ms).toISOString();
+    expect(relativeTime(at(30_000), now)).toBe(notificationsCopy.time.justNow);
+    expect(relativeTime(at(5 * 60_000), now)).toBe(notificationsCopy.time.minutes(5));
+    expect(relativeTime(at(3 * 3_600_000), now)).toBe(notificationsCopy.time.hours(3));
+    expect(relativeTime(at(2 * 86_400_000), now)).toBe(notificationsCopy.time.days(2));
+    expect(relativeTime(at(-60_000), now)).toBe(notificationsCopy.time.justNow);
+    expect(relativeTime("not a date", now)).toBe("not a date");
+  });
+  it("absoluteTime formats in Asia/Ho_Chi_Minh (UTC 17:30 is 00:30 the next day)", () => {
+    expect(absoluteTime("2026-03-05T17:30:00.000000Z")).toBe("06 Mar 2026, 00:30");
+    expect(absoluteTime("bad")).toBe("bad");
+  });
+  it("pollDelayMs: 60 s visible, null hidden", () => {
+    expect(pollDelayMs(true)).toBe(POLL_MS);
+    expect(POLL_MS).toBe(60_000);
+    expect(pollDelayMs(false)).toBeNull();
+  });
+  it("chunks splits ids into groups of MARK_CONCURRENCY", () => {
+    const ids = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+    expect(MARK_CONCURRENCY).toBe(4);
+    expect(chunks(ids)).toEqual([["1", "2", "3", "4"], ["5", "6", "7", "8"], ["9"]]);
+    expect(chunks([])).toEqual([]);
+  });
+});

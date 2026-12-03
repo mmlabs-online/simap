@@ -177,7 +177,6 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-084 | Realtime room updates over SSE with Postgres LISTEN/NOTIFY | MERGED | P2 | L | architecture, api, db, ui, security | SIM-082 | plan-approval | 0 | 2026-12-01 |
 | SIM-083 | Chat speech bubbles on the room map | MERGED | P3 | S | ui, ux | SIM-082 | none | 0 | 2026-12-01 |
 | SIM-079.1 | Report a problem from inside the app | MERGED | P2 | M | ui, ux, api, security | — | none | 1 | 2026-11-30 |
-| SIM-079.2 | Report a problem from the sign-in screens | BACKLOG | P2 | S | ui, ux, api, security | SIM-079.1 | plan-approval | 0 | 2026-11-30 |
 | SIM-079.3 | Attach images to a problem report | MERGED | P2 | S | ui, ux, api | SIM-079.1 | none | 0 | 2026-11-30 |
 | BUG-009 | Sending a problem report always fails with 422 (request body does not match org-admin-api) | MERGED | P0 | S | ui, api | — | plan-approval | 0 | 2026-12-01 |
 | SIM-079.4 | "Report this problem" on error screens | MERGED | P2 | S | ui, ux | SIM-079.1 | none | 0 | 2026-12-01 |
@@ -185,11 +184,6 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-008 | Tab bar shows its own vertical scrollbar (1 px overflow from the tabs' -mb-px) | MERGED | P2 | XS | ui | — | none | 0 | 2026-12-01 |
 | SIM-087 | Admin temporarily disables a room (hide from Users, release all seats) | MERGED | P2 | L | architecture, db, api, ui, security | — | plan-approval | 2 | 2026-12-02 |
 | SIM-088 | Group room chat messages by author and show member photos as chat avatars | MERGED | P2 | M | ui, ux, api | SIM-085 | none | 0 | 2026-12-02 |
-| SIM-089 | Presence status on the map (busy, in a meeting, at lunch) | BACKLOG | P3 | M | ui, ux, api, db | — | plan-approval | 0 | 2026-12-02 |
-| SIM-090 | Emote reactions over characters on the room map | BACKLOG | P3 | M | ui, ux, api | — | none | 0 | 2026-12-02 |
-| SIM-091 | Find a colleague on the room map | BACKLOG | P3 | S | ui, ux | — | none | 0 | 2026-12-02 |
-| SIM-092 | Browse room chat history by day | BACKLOG | P3 | S | ui, api | — | none | 0 | 2026-12-02 |
-| SIM-099 | Playwright end-to-end smoke suite in CI | BACKLOG | P3 | M | architecture | — | none | 0 | 2026-12-02 |
 | SIM-100 | Emoji picker in the room chat composer | MERGED | P3 | S | ui, ux | — | none | 1 | 2026-12-02 |
 | SIM-101 | Mention members in room chat with @name | MERGED | P3 | M | ui, ux, api, db | — | plan-approval | 1 | 2026-12-02 |
 | SIM-101.2 | @ autocomplete in the room chat composer | MERGED | P3 | M | ui, ux, api | SIM-101 | none | 0 | 2026-12-02 |
@@ -200,6 +194,17 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-010 | `pnpm test:db` red on main: two chat.db tests still assume the pre-D100 chat rules | MERGED | P1 | XS | db | — | plan-approval | 0 | 2026-12-02 |
 | BUG-011 | Map item card's edit button is not pinned to the art's bottom-right corner (state-layer overrides absolute) | MERGED | P2 | XS | ui | — | none | 0 | 2026-12-02 |
 | SIM-104 | Seat set model and default "Standard" set per org | MERGED | P2 | M | architecture, db, security | — | plan-approval | 1 | 2026-12-03 |
+| SIM-113 | Hide Rooms from the User nav and redirect User room links to check-in | MERGED | P2 | S | ui | — | none | 1 | 2026-12-03 |
+| SIM-114 | Check-in view: `?room=`/`?seat=` links, every open room, Check in only where the member has a seat | MERGED | P2 | S | ui, ux | — | none | 1 | 2026-12-03 |
+| SIM-115 | Check-in seat panel: request and cancel in place, "Manage seat" for Manager+ | MERGED | P2 | M | ui, ux | SIM-114 | none | 1 | 2026-12-03 |
+| SIM-116 | Request-a-seat card and browse view for members with no seat; My Portal and search links to the check-in map | MERGED | P2 | S | ui, ux | SIM-114 | none | 2 | 2026-12-03 |
+| SIM-117 | Remove the Map tab from the room detail; Manager room pages hide Admin controls | MERGED | P2 | S | ui | SIM-115, SIM-116 | none | 2 | 2026-12-03 |
+| SIM-118 | Deep link to a room and seat for a member who has not checked in today | MERGED | P2 | S | ui, ux | SIM-114 | none | 1 | 2026-12-03 |
+| SIM-093 | Notifications: table, API and seat events (in-app notification centre, part 1) | MERGED | P2 | M | architecture, db, api, security | — | plan-approval | 0 | 2026-12-03 |
+| SIM-093.4 | Notifications: member SSE stream (`GET /api/me/events`) | MERGED | P2 | M | api, security | SIM-093 | none | 0 | 2026-12-03 |
+| SIM-093.2 | Notifications bell in the app shell: unread count, list, mark read | MERGED | P2 | M | ui, ux | SIM-093, SIM-093.4 | none | 0 | 2026-12-03 |
+| SIM-093.3 | Notifications for device handoffs and Manager+ pending work | BLOCKED | P2 | M | api, security | SIM-093 | none | 0 | 2026-12-03 |
+| SIM-093.5 | Notifications bell: live updates over the member SSE stream | BACKLOG | P2 | M | ui, api | SIM-093.2 | none | 0 | 2026-12-03 |
 | SIM-105 | Layout rules and placement take desk and chair from the seat's set | BACKLOG | P2 | M | architecture, api | SIM-104 | none | 0 | 2026-12-02 |
 | SIM-106 | Seat sets API for Admins | BACKLOG | P2 | M | api, security | SIM-104 | none | 0 | 2026-12-02 |
 | SIM-107 | Seat sets section on the Map items page | BACKLOG | P2 | M | ui, ux | SIM-106 | none | 0 | 2026-12-02 |
@@ -208,19 +213,14 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-110 | Presence at desk-only and chair-only seats | BACKLOG | P2 | M | ui, ux | SIM-109 | none | 0 | 2026-12-02 |
 | SIM-111 | Per-set art per direction for a seat set's desk and chair | BACKLOG | P3 | M | ui, api, db, security | SIM-107 | plan-approval | 0 | 2026-12-02 |
 | SIM-112 | Switch a placed seat to another seat set in the editor | BACKLOG | P3 | M | ui, api | SIM-108 | none | 0 | 2026-12-02 |
-| SIM-113 | Hide Rooms from the User nav and redirect User room links to check-in | MERGED | P2 | S | ui | — | none | 1 | 2026-12-03 |
-| SIM-114 | Check-in view: `?room=`/`?seat=` links, every open room, Check in only where the member has a seat | MERGED | P2 | S | ui, ux | — | none | 1 | 2026-12-03 |
-| SIM-115 | Check-in seat panel: request and cancel in place, "Manage seat" for Manager+ | MERGED | P2 | M | ui, ux | SIM-114 | none | 1 | 2026-12-03 |
-| SIM-116 | Request-a-seat card and browse view for members with no seat; My Portal and search links to the check-in map | MERGED | P2 | S | ui, ux | SIM-114 | none | 2 | 2026-12-03 |
-| SIM-116b | Export a room's layout as a PNG from the check-in map | BACKLOG | P3 | S | ui | SIM-116 | none | 0 | 2026-12-03 |
-| SIM-117 | Remove the Map tab from the room detail; Manager room pages hide Admin controls | MERGED | P2 | S | ui | SIM-115, SIM-116 | none | 2 | 2026-12-03 |
-| SIM-118 | Deep link to a room and seat for a member who has not checked in today | MERGED | P2 | S | ui, ux | SIM-114 | none | 1 | 2026-12-03 |
 | SIM-097 | Only Admins can deactivate or reactivate an Admin | BACKLOG | P2 | S | api, security | — | none | 0 | 2026-12-03 |
-| SIM-093 | Notifications: table, API and seat events (in-app notification centre, part 1) | MERGED | P2 | M | architecture, db, api, security | — | plan-approval | 0 | 2026-12-03 |
-| SIM-093.4 | Notifications: member SSE stream (`GET /api/me/events`) | MERGED | P2 | M | api, security | SIM-093 | none | 0 | 2026-12-03 |
-| SIM-093.2 | Notifications bell in the app shell: unread count, list, mark read | DONE | P2 | M | ui, ux | SIM-093, SIM-093.4 | none | 0 | 2026-12-03 |
-| SIM-093.5 | Notifications bell: live updates over the member SSE stream | BACKLOG | P2 | M | ui, api | SIM-093.2 | none | 0 | 2026-12-03 |
-| SIM-093.3 | Notifications for device handoffs and Manager+ pending work | BACKLOG | P2 | M | api, security | SIM-093 | none | 0 | 2026-12-03 |
+| SIM-079.2 | Report a problem from the sign-in screens | BACKLOG | P2 | S | ui, ux, api, security | SIM-079.1 | plan-approval | 0 | 2026-11-30 |
+| SIM-116b | Export a room's layout as a PNG from the check-in map | BACKLOG | P3 | S | ui | SIM-116 | none | 0 | 2026-12-03 |
+| SIM-089 | Presence status on the map (busy, in a meeting, at lunch) | BACKLOG | P3 | M | ui, ux, api, db | — | plan-approval | 0 | 2026-12-02 |
+| SIM-090 | Emote reactions over characters on the room map | BACKLOG | P3 | M | ui, ux, api | — | none | 0 | 2026-12-02 |
+| SIM-091 | Find a colleague on the room map | BACKLOG | P3 | S | ui, ux | — | none | 0 | 2026-12-02 |
+| SIM-092 | Browse room chat history by day | BACKLOG | P3 | S | ui, api | — | none | 0 | 2026-12-02 |
+| SIM-099 | Playwright end-to-end smoke suite in CI | BACKLOG | P3 | M | architecture | — | none | 0 | 2026-12-02 |
 | SIM-119.1 | AI settings: encrypted per-org provider key, keyring rotation and Settings → AI page | BACKLOG | P3 | M | db, api, ui, security | — | plan-approval | 0 | 2026-12-03 |
 | SIM-119.2 | AI provider adapters for Claude and Gemini, model listing and test connection | BACKLOG | P3 | M | architecture, api, security | SIM-119.1 | plan-approval | 0 | 2026-12-03 |
 | SIM-119.3 | AI layout plan schema, compiler and repair loop (pure lib) | BACKLOG | P3 | M | architecture | SIM-105 | plan-approval | 0 | 2026-12-03 |

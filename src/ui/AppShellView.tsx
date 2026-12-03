@@ -29,6 +29,7 @@ export function AppShellView({
   version = APP_VERSION,
   photoUrl,
   onReport,
+  bell,
   children,
 }: {
   session: Session | null;
@@ -44,6 +45,8 @@ export function AppShellView({
   photoUrl?: string | null;
   /** Opens the "Report a problem" dialog (SIM-079.1); the help-menu entry is disabled without it. */
   onReport?: () => void;
+  /** The notifications bell (SIM-093.2); rendered signed in, between the theme toggle and the refresh button. */
+  bell?: ReactNode;
   children: ReactNode;
 }) {
   const navItems = session
@@ -138,7 +141,7 @@ export function AppShellView({
       )}
 
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
-        <header className="h-16 flex-none flex items-center gap-1 sm:gap-2 px-4 md:px-6 bg-surface border-b border-divider z-[5]">
+        <header className="h-16 flex-none flex items-center gap-1 sm:gap-2 px-4 md:px-6 bg-surface border-b border-divider z-[5] has-[[data-slot=notification-panel]]:z-[35]">
           <div className="flex min-w-0 items-center gap-2 overflow-hidden">
             <img
               src="/brand/simap-logo.svg"
@@ -183,6 +186,7 @@ export function AppShellView({
 
           {session && (
             <>
+              {bell}
               <IconButton
                 icon="sync"
                 label={shellCopy.actions.refreshPermissions}
