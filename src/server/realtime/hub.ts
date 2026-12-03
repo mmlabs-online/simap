@@ -22,6 +22,8 @@ type Entry<K extends string = RoomSignalKind> = {
   key: string;
   pending: Set<K>;
   timer: Timer | null;
+  /** Room entries only: the per-caller count key. */
+  callerKey?: string;
 };
 
 export type HubDeps = {
@@ -34,13 +36,24 @@ export type HubDeps = {
   cap?: number;
   /** Open member subscribers per process, counted apart from `cap` (SIM-093.4). */
   memberCap?: number;
+  /** Open streams per caller: per `org:member` for members, per `org:room:caller` for rooms (SIM-122). */
+  perCallerCap?: number;
 };
 
 /** In-process fan-out of room signals, keyed `org:room` (R6). Holds no row data (D93). */
 export function createHub(deps: HubDeps) {
-  const { setTimer, clearTimer, now, mergeMs = 250, cap = 500, memberCap = 500 } = deps;
+  const {
+    setTimer,
+    clearTimer,
+    now,
+    mergeMs = 250,
+    cap = 500,
+    memberCap = 500,
+    perCallerCap = 8,
+  } = deps;
   const rooms = new Map<string, Set<Entry>>();
   const members = new Map<string, Set<Entry<MemberSignalKind>>>();
+  const callers = new Map<string, number>();
   let count = 0;
   let memberCount = 0;
   let midnight: Timer | null = null;
@@ -95,16 +108,24 @@ export function createHub(deps: HubDeps) {
     if (!set || !set.delete(e)) return;
     if (set.size === 0) rooms.delete(e.key);
     count--;
+    if (e.callerKey !== undefined) {
+      const n = (callers.get(e.callerKey) ?? 0) - 1;
+      if (n <= 0) callers.delete(e.callerKey);
+      else callers.set(e.callerKey, n);
+    }
     if (e.timer !== null) clearTimer(e.timer);
     e.timer = null;
     if (count === 0) disarm();
   };
 
   return {
-    /** Returns an idempotent unsubscribe, or null at the cap. */
-    subscribe(org: string, room: string, sub: Subscriber): (() => void) | null {
+    /** Returns an idempotent unsubscribe, or null at the per-caller cap or the process cap. `caller` is the verified token sub. */
+    subscribe(org: string, room: string, caller: string, sub: Subscriber): (() => void) | null {
+      const callerKey = `${org}:${room}:${caller}`;
+      if ((callers.get(callerKey) ?? 0) >= perCallerCap) return null;
       if (count >= cap) return null;
-      const e: Entry = { sub, key: `${org}:${room}`, pending: new Set(), timer: null };
+      const e: Entry = { sub, key: `${org}:${room}`, pending: new Set(), timer: null, callerKey };
+      callers.set(callerKey, (callers.get(callerKey) ?? 0) + 1);
       let set = rooms.get(e.key);
       if (!set) rooms.set(e.key, (set = new Set()));
       set.add(e);
@@ -115,6 +136,7 @@ export function createHub(deps: HubDeps) {
 
     /** Returns an idempotent unsubscribe, or null at the member cap. Keyed `org:member` (R6). */
     subscribeMember(org: string, member: string, sub: MemberSubscriber): (() => void) | null {
+      if ((members.get(`${org}:${member}`)?.size ?? 0) >= perCallerCap) return null;
       if (memberCount >= memberCap) return null;
       const e: Entry<MemberSignalKind> = {
         sub,
@@ -159,6 +181,7 @@ export function createHub(deps: HubDeps) {
       }
       rooms.clear();
       members.clear();
+      callers.clear();
       count = 0;
       memberCount = 0;
       disarm();

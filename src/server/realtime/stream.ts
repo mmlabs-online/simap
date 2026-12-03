@@ -14,6 +14,8 @@ export type StreamDeps = {
   hub: Pick<Hub, "subscribe">;
   scope: OrgScope;
   roomId: string;
+  /** Verified token sub; the per-caller stream limit counts by it (SIM-122). */
+  callerSub: string;
   /** Verified token expiry, epoch ms; absent -> only the 60-min cap applies (A6). */
   expiresAt?: number;
   now: () => number;
@@ -25,12 +27,13 @@ export type StreamDeps = {
 /**
  * One SSE body for a room (D93): `retry` + `ready` at open, `signal` frames from the hub, `: ping` every 25 s. It ends
  * at the token's expiry (at most 60 min after open), on client abort / cancel, a failed write, or when the hub closes
- * it. Every end goes through one idempotent `cleanup`. Returns null when the hub is at its cap.
+ * it. Every end goes through one idempotent `cleanup`. Returns null when the hub is at its cap or the caller is at the per-caller limit.
+ * A reader that stops reading is closed once its queue is full.
  * Problems after the Response is returned only close the stream; no status can follow (R7).
  */
 export function openRoomStream(d: StreamDeps): ReadableStream<Uint8Array> | null {
   return openSignalStream<RoomSignalKind>({
-    subscribe: (sub) => d.hub.subscribe(d.scope.orgId, d.roomId, sub),
+    subscribe: (sub) => d.hub.subscribe(d.scope.orgId, d.roomId, d.callerSub, sub),
     expiresAt: d.expiresAt,
     now: d.now,
     setTimer: d.setTimer,
@@ -50,7 +53,7 @@ export type MemberStreamDeps = {
   signal?: AbortSignal;
 };
 
-/** The same SSE body as `openRoomStream`, for one member's `notification` signals (NTF-01). Null at the member cap. */
+/** The same SSE body as `openRoomStream`, for one member's `notification` signals (NTF-01). Null at the member cap or per-member limit. */
 export function openMemberStream(d: MemberStreamDeps): ReadableStream<Uint8Array> | null {
   return openSignalStream<MemberSignalKind>({
     subscribe: (sub) => d.hub.subscribeMember(d.scope.orgId, d.memberId, sub),
@@ -97,6 +100,7 @@ function openSignalStream<K extends string>(
 
   const write = (frame: string) => {
     if (closed) return;
+    if (controller!.desiredSize !== null && controller!.desiredSize <= 0) return cleanup();
     try {
       controller!.enqueue(enc.encode(frame));
     } catch {
@@ -119,16 +123,19 @@ function openSignalStream<K extends string>(
     }, PING_MS);
   };
 
-  return new ReadableStream<Uint8Array>({
-    start(c) {
-      controller = c;
-      if (d.signal?.aborted) return cleanup();
-      d.signal?.addEventListener("abort", cleanup);
-      write(encodeRetry(RETRY_MS) + encodeEvent("ready", "{}"));
-      if (closed) return;
-      ping();
-      endTimer = d.setTimer(cleanup, Math.max(0, ends - d.now()));
+  return new ReadableStream<Uint8Array>(
+    {
+      start(c) {
+        controller = c;
+        if (d.signal?.aborted) return cleanup();
+        d.signal?.addEventListener("abort", cleanup);
+        write(encodeRetry(RETRY_MS) + encodeEvent("ready", "{}"));
+        if (closed) return;
+        ping();
+        endTimer = d.setTimer(cleanup, Math.max(0, ends - d.now()));
+      },
+      cancel: cleanup,
     },
-    cancel: cleanup,
-  });
+    { highWaterMark: 16 },
+  );
 }
