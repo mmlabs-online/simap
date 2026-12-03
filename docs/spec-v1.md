@@ -432,6 +432,8 @@ devices in My Portal (POR-03).
   500 characters) and an optional expiry date (empty = no expiry; a calendar date, not in the past). The device then
   belongs to that member and is in their inventory, not placed; the member places it themselves. No confirmation by
   the member is needed. An owned device cannot be assigned (it must be transferred or returned first).
+- [ ] The member gets an NTF-01 in-app notification for the assign, unless they assigned it to themselves (D129,
+  answers OQ-95).
 - [ ] An Admin or Manager edits the current assignment's note and expiry date (this is also how an extension is
   granted, DEV-10).
 
@@ -482,6 +484,52 @@ devices in My Portal (POR-03).
 - [ ] Admins and Managers keep the full org list and detail (DEV-01 to DEV-11) and also get their own list from the
   same "my devices" endpoint.
 - [ ] Unit tests cover the visibility rule per tier (list, detail, history, search).
+
+**DEV-13 Bulk import of devices from CSV** (Admin; D128, Ming 2026-12-03; P1)
+
+*Problem.* An Admin moving an org onto simap (or receiving a batch of new hardware) has to create devices one by one
+(DEV-01) and then assign each (DEV-07). DEV-13 does both from one CSV file, modelled on ROO-04.
+
+*Access and input*
+- [ ] Only an Admin (including the D86 super-admin grant) imports; a Manager or User gets 422 `not_allowed` and sees no
+  import entry on the Devices page.
+- [ ] A template is downloadable: CSV, UTF-8 with BOM and CRLF line endings (as the DSH-02 export, D27), a header row
+  and one example row. Columns, in order: `name`, `type`, `inventory_no`, `mac`, `serial`, `manufacturer`, `brand`,
+  `owner_email`, `expiry_date`, `note`.
+- [ ] Input is a CSV file only: no `.xlsx` and no new dependency (D119, D120). At most 1,000 data rows and 1 MB per
+  file; a larger file is refused as a whole (422) before any row is checked.
+- [ ] CSV parsing uses one shared helper in `src/lib/` (pure code, R1), shared with ROO-04 (SIM-094); whichever ticket
+  lands first writes it.
+
+*Rows*
+- [ ] Create-only: one row = one new device. Import never edits or deletes an existing device. Every value is checked
+  with the same validators as DEV-01 and DEV-07 (`src/lib/validate/`).
+- [ ] **Row errors** (the row cannot be imported): `name`, `type` or `inventory_no` missing or invalid; `inventory_no`
+  already used by a device of the org, or repeated in another row of the file.
+- [ ] **Lenient optional values** (Ming: "nhận hết mọi giá trị nếu không hợp thì để null"): an optional value
+  (`mac`, `serial`, `manufacturer`, `brand`, `expiry_date`, `note`) that fails its validator is stored as null and the
+  row gets a warning, not an error. A `mac` or `serial` that duplicates an existing device of the org or another row
+  of the file counts as invalid: null and a warning (D129, answers OQ-94). `expiry_date` and `note` on a row that ends with no owner
+  are stored as null with a warning (they belong to a holding, DEV-07).
+- [ ] A `type` not in the org's device type catalog is accepted as free text (D61) with a warning. Import never adds
+  catalog types.
+
+*Owner* (Ming: "nếu không match email thì để vào inventory")
+- [ ] An `owner_email` that matches an active member of the org (case-insensitive, trimmed) assigns the device to that
+  member exactly as DEV-07: in their inventory, not placed, no confirmation, with the row's expiry date and note.
+- [ ] An empty `owner_email`, or one that matches no active member (unknown, never visited simap, deactivated), puts the
+  device in the org inventory. A non-empty unmatched email gets a warning, not an error.
+
+*Dry run and confirm*
+- [ ] **Dry run** first: lists every row error and warning (row number, column, reason) and writes nothing.
+- [ ] **Confirm** applies every row in one transaction, or nothing if any row fails at write time (SYS-02). Re-checks
+  (uniqueness, member status) run inside the transaction; domain refusals are 409/422, never 401/403 (R7). Every
+  query is org-scoped (R6).
+- [ ] Audit (SYS-03): one `device.create` row per device and, for an assigned device, one `device.assign` row, so the
+  DEV-11 history reads as if the device had been created and assigned by hand.
+- [ ] Notifications (NTF-01): each member who receives devices from an import gets one in-app notification for that
+  import ("N devices assigned to you"), linking to My Portal → My devices (POR-03), written in the same transaction.
+  The importing Admin gets none for devices assigned to themselves.
 
 ### MEM — Member
 
@@ -954,7 +1002,9 @@ the app, about the events that concern them.
   This includes releases and rejected requests caused by disabling a room (ROO-03), a forced room delete (ROO-01), the delete of a single seat with a pending request (SEA-01) and
   the release when a member is deactivated (MEM-01) (D125).
 - [ ] **Devices:** a transfer to me is waiting (DEV-08); my return was confirmed by an Admin (DEV-09); my extension
-  request was decided (DEV-10).
+  request was decided (DEV-10); devices were assigned to me by a CSV import (DEV-13, D128: one notification per
+  member per import, "N devices assigned to you", linking to My devices); a device was assigned to me from the org
+  inventory by someone else (DEV-07, D129).
 - [ ] **Work waiting for Manager+:** a new seat request (REG-01), a device return (DEV-09) or an extension request
   (DEV-10) is waiting for a decision. Every Manager and Admin of the org is notified, including for a return, which
   only an Admin can confirm (D126). Recipients are the org's active members whose role snapshot is Manager or Admin
@@ -1321,8 +1371,9 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
 - Analytics beyond DSH-01 and the DSH-03 seat-usage history (D123): presence-based reporting, scheduled reports,
   other trends.
 - Native mobile apps or offline mode.
-- Import from Excel (`.xlsx`) or any format other than CSV, and import that edits or deletes existing rooms. **CSV
-  create-only import of rooms and seats is in scope** (ROO-04, D119).
+- Import from Excel (`.xlsx`) or any format other than CSV, and import that edits or deletes existing rooms or
+  devices. **CSV create-only import of rooms and seats** (ROO-04, D119) **and of devices** (DEV-13, D128) **is in
+  scope.**
 - `.xlsx` export: CSV is the only export format (D27, D120).
 
 ## 10. Later candidates (not v1; need Ming's decision to move up)
@@ -1562,12 +1613,25 @@ below is accepted (D107, LAY-07 phase 2). Kept for the record.
   but only an Admin confirms a return (DEV-09); Managers can decide seat requests and extensions. Notify every Manager+
   of a waiting return (as D118 reads), or Admins only? *Blocks: the NTF-01 "work waiting" ticket.*
 
-New questions get the next free number (OQ-94).
+- **OQ-94 Duplicate MAC or serial in a device import (DEV-13, D128).** *Answered 2026-12-03 (D129): null + warning,
+  the device is still created.* Ming said invalid optional values become null
+  ("nhận hết mọi giá trị nếu không hợp thì để null"). DEV-13 reads a `mac` or `serial` that duplicates an existing
+  device of the org or another row of the file as invalid, so it is stored as null with a warning and the device is
+  still created. Confirm this, or make a duplicate MAC/serial a row error (the device is not created)? Default: null
+  + warning. *Blocks: the DEV-13 API ticket (row rules).*
+- **OQ-95 Notify on a manual assign (DEV-07, NTF-01).** *Answered 2026-12-03 (D129): yes, as a separate ticket.* DEV-13 notifies members who receive devices from an import
+  (D128), but NTF-01 has no event for a manual assign from the org inventory (DEV-07). Notify the member on a manual
+  assign too, for consistency? Default: yes, as a separate small ticket, not inside the DEV-13 tickets. *Blocks: no
+  DEV-13 ticket; blocks only that follow-up.*
+
+New questions get the next free number (OQ-96).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-03 | D129: OQ-94 and OQ-95 answered (Ming). A duplicate MAC or serial in a device import is stored as null with a warning (DEV-13); a manual assign from the org inventory notifies the member (DEV-07, NTF-01 Devices bullet amended). |
+| 2026-12-03 | D128: DEV-13 Bulk import of devices from CSV added (Admin, P1): template (UTF-8 BOM, CRLF), create-only, at most 1,000 rows / 1 MB, row errors for name/type/inventory number, invalid optional values stored as null with a warning, owner by active-member email (DEV-07 assign) else org inventory, dry run then all-or-nothing confirm, `device.create`/`device.assign` audit, one NTF-01 notification per member per import. NTF-01 Devices bullet and §9 import non-goal amended. OQ-94 (duplicate MAC/serial) and OQ-95 (notify on manual assign) opened. |
 | 2026-12-03 | D127 (M-135): Manager+ work-waiting recipients come from a role snapshot `members.tier`, stamped on `GET /api/me` and refreshed on member sync; recipient choice only, never authorization. §2 *Member*, §4 Member row and NTF-01 amended (SIM-093.6). |
 | 2026-12-03 | D124–D126: OQ-91 to OQ-93 answered (Ming). Per-seat `seat.*` audit rows on every seat-changing path from now on; disabled rooms left out of DSH-03 history; room disable, forced room delete and member deactivation notify affected members (ROO-03 amended); waiting device returns notify every Manager and Admin. |
 | 2026-12-03 | D118–D123: idea round SIM-093–099 (Ming 2026-12-03, M-112 to M-117). New NTF-01 in-app notification centre (bell, list, mark read; D93 signal with polling fallback; request decided, seat changed by someone else, device events, work waiting for Manager+; kept 30 days, deleted on write; no email/push/preferences) and §4 Notification row (D118). New ROO-04 CSV create-only import of rooms and seats, dry run then all-or-nothing confirm (D119). No `.xlsx` export, CSV only; DSH-02 amended (D120). Floor-plan background image merged into the LAY-08 image-input later phase (D121). MEM-01: only an Admin deactivates or reactivates an Admin (D122, answers M-23). New DSH-03 seat-usage history for Manager+ rebuilt from the audit log (D123; numbered DSH-03 because DSH-02 is Search and filter). §9 and §10 amended; ROO-03 notes OQ-92. OQ-91 to OQ-93 opened. Playwright e2e (SIM-099) stays parked in §10. |

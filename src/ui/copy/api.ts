@@ -96,6 +96,13 @@ export const apiCopy = {
     push_disabled: "Push notifications are not available on this server.",
     invalid_subscription: "This browser's push subscription is not valid.",
     push_service_not_allowed: "This browser's push service is not supported.",
+    import_not_csv: "Choose a CSV file saved as UTF-8.",
+    import_too_large: "The file is larger than 1 MB. Split it into smaller files.",
+    import_too_many_rows: "The file has more than 1,000 rows. Split it into smaller files.",
+    import_bad_csv: "The file is not a valid CSV (check for an unclosed quote).",
+    import_bad_header: "The header row must have exactly the template columns, each once.",
+    import_no_rows: "The file has no device rows.",
+    import_invalid: "The file has errors. Run the check again and fix the listed rows.",
   } satisfies Record<ApiErrorCode, string>,
 } as const;
 
