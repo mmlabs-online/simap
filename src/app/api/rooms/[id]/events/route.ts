@@ -26,6 +26,7 @@ export const GET = withAuth<{ id: string }>(
       hub: rt.hub,
       scope: ctx.scope,
       roomId: id,
+      callerSub: ctx.sub,
       expiresAt: ctx.expiresAt,
       now: Date.now,
       setTimer: setTimeout,
