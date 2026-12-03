@@ -204,7 +204,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-093 | Notifications: table, API and seat events (in-app notification centre, part 1) | MERGED | P2 | M | architecture, db, api, security | — | plan-approval | 0 | 2026-12-03 |
 | SIM-093.4 | Notifications: member SSE stream (`GET /api/me/events`) | MERGED | P2 | M | api, security | SIM-093 | none | 0 | 2026-12-03 |
 | SIM-093.2 | Notifications bell in the app shell: unread count, list, mark read | MERGED | P2 | M | ui, ux | SIM-093, SIM-093.4 | none | 0 | 2026-12-03 |
-| SIM-130 | Bell notification when a member is mentioned in room chat | IN_PROGRESS | P2 | M | db, api, ui, security | SIM-101, SIM-093.2, SIM-129 | plan-approval | 0 | 2026-12-03 |
+| SIM-130 | Bell notification when a member is mentioned in room chat | DONE | P2 | M | db, api, ui, security | SIM-101, SIM-093.2, SIM-129 | plan-approval | 1 | 2026-12-03 |
 | SIM-093.3 | Notifications for device handoffs and Manager+ pending work | MERGED | P2 | M | api, security | SIM-093 | none | 0 | 2026-12-03 |
 | SIM-093.6 | Notifications: Manager+ work waiting (members.tier snapshot, D126/D127) | MERGED | P2 | M | db, api, security | SIM-093.3 | plan-approval | 0 | 2026-12-03 |
 | SIM-093.5 | Notifications bell: live updates over the member SSE stream | MERGED | P2 | M | ui, api | SIM-093.2 | none | 1 | 2026-12-03 |

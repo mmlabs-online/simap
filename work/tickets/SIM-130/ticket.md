@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | db, api, ui, security |
@@ -83,3 +83,9 @@ their in-app bell (NTF-01) and links to that room's chat.
 - Done: consult (db, api), plan.md READY with assumptions A1–A13 for Ming.
 - In progress / next: Ming approves the plan (M-142), then /run SIM-130 resumes at IMPLEMENT.
 - Gotchas: entity ref must be the room (new entity type `room`), message id in the payload (bigint vs uuid); schema-check.mjs check 20 uses `room` as its refused example and must change; re-check D132 and the migration timestamp at implement time.
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 10 (database-optimizer×1 29k, api-platform-engineer×1 49k, planner×1 121k, implementer×2 103k+25k, reviewer×2 67k+?, security-ai-generated-code-auditor×2 60k+37k; default models; in/out split not reported)
+- Done: plan approved (M-142); attempt 1 implemented; review 1 REWORK (3 db test fixture errors, found with a local Postgres 16); rework fixed tests only; review 2 PASS with test:db 589/589, schema:check and migrate:smoke ok; security no 🔴.
+- In progress / next: Ming decides the 🟡 (strip `excerpt` from already-read items on unsend); Ming merges the PR.
+- Gotchas: a throwaway Postgres 16 can run in this container (/usr/lib/postgresql/16, cluster under /var/tmp, port 55432) — use it for test:db instead of leaving it to CI.

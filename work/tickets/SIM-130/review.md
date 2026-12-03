@@ -52,3 +52,48 @@ None.
 
 ### Follow-ups (out of scope)
 - UI grouping of many unread mentions per room (A5), as already noted in impl-log.
+
+## Attempt 2 — 2026-12-03
+Verdict: PASS
+
+Scope of this attempt: commit 8ef4153 (impl-log "Attempt 3 (REWORK 2)"), a test-only change to `src/server/chat/chat.db.test.ts` (+ impl-log). Product code is unchanged since attempt 1, so the attempt-1 code review (R1/R2/R6/R7, AC1-AC6 except the failed items) still stands.
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0, "All matched files use the correct format."
+- `pnpm typecheck && pnpm check:layers` — exit 0, "Types generated successfully"; "check-layers: 1381 files, no violations".
+- `pnpm test` — exit 0, Test Files 537 passed | 1 skipped (538); Tests 5374 passed | 7 skipped (5381). Matches impl-log.
+- `pnpm build` — exit 0.
+- `pnpm test:db` (local Postgres, throwaway DB) — exit 0, Test Files 36 passed (36); Tests 589 passed (589). Same total as attempt 1 (586 + 3 failed), so the 3 previously failing tests now run and pass; no `.skip`/`.only` in the changed test files. Matches impl-log.
+- `pnpm schema:check` (local) — exit 0, "schema check ok".
+- `pnpm migrate:smoke` (local) — exit 0, "migrate smoke ok".
+
+### Acceptance criteria
+- [x] AC1 fan-out A and B, none for C, same transaction — unchanged from attempt 1 (chat.db.test.ts fan-out case passes; chat.ts:180).
+- [x] AC1 "a failed post creates none" — chat.db.test.ts:837 "a refused post (429, room_disabled) writes no notification" passes; fixture now sets `disabled_by` on a fresh empty room R3 (chat.db.test.ts:841-845), as instructed in Issue 1 (fresh room needed because the empty-room trigger refuses to disable occupied R2; justified).
+- [x] AC2 duplicate mention → one row — unchanged, passes.
+- [x] AC3 org scope / active members / own rows — unchanged, passes.
+- [x] AC4 bell text/time/link, read on open — unchanged (unit tests); manual part is Ming's.
+- [x] AC5 tab count once — unchanged, passes.
+- [x] AC6 unit + DB tests — all present and green.
+- [x] A1 unsend rule — chat.db.test.ts "unsend deletes the recipients' unread chat_mention rows …" passes; posts at at(2000)/at(4000), delete at at(10000) (>= 1 s spacing, Issue 2).
+- [x] A2 read rule — chat.db.test.ts "markRead past the message marks its chat_mention read; …" passes; posts at at(2000)/at(4000)/at(6000), reads at at(10000)/at(50000), `read_at` expectations updated to the first read.
+- [x] Migration expand-only and correct — schema:check and migrate:smoke green.
+
+Ming verification after merge (carry to PR): two accounts, push off, A mentions B → B's bell shows "A mentioned you in R: "…"" with time within seconds, click opens `/checkin` on R's Chat tab; with R's chat open at the bottom the item turns read by itself; tab title of B elsewhere counts the mention once.
+
+### Issues
+None. Attempt-1 Issues 1 and 2 are fixed as instructed.
+
+### Rules (CLAUDE.md)
+No violations found. Diff since attempt 1 is test-only (R4: no out-of-plan files); R5 now satisfied (all checks green, including test:db).
+
+### Blockers from review agents
+None. security-review.md attempt 1 has one 🟡 (unsend leaves `excerpt` in already-read bell rows, chat-mention.ts:22-24) that refines the approved A1 and needs Ming's decision; it is not a blocker and must be carried to the PR description for Ming.
+
+### Nits (do not block)
+- chat.db.test.ts:839: seeded messages at `at(-1000)` still trip the 1-per-second rule rather than the 20-per-minute rule (carried from attempt 1).
+- `countKind(items, ids, kind)` takes `kind: string`; `NotificationKind` would catch typos (carried from attempt 1).
+
+### Follow-ups (out of scope)
+- UI grouping of many unread mentions per room (A5).
+- Security 🟡: strip `excerpt` from read chat_mention rows on unsend, if Ming approves (record under D132).
