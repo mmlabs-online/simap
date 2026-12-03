@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | architecture, db, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-03T02:37:33Z |
 | PR | — |
 
 ## Goal
@@ -47,8 +47,7 @@ Store seat sets as org data and point every existing seat at a seeded "Standard"
 
 ## Notes / answers from Ming
 - 2026-12-02: Ming accepted every default of OQ-79 to OQ-88 ("đồng ý tất cả"), D107.
-
-Waiting for Ming: plan approval (High tier)
+- 2026-12-03 Ming: "Duyệt plan SIM-104, chạy tiếp" — Plan approved (plan.md: separate `seat_sets_seed` + members trigger, before-insert trigger on `seats`, modes `desk_chair`/`desk`/`chair`, follow-ups to SIM-106 and a later NOT NULL migration).
 
 ## Handoff
 
