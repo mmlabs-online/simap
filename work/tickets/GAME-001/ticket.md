@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T08:15:14Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/256 |
 
 Track: GAME (D136). Branch `ticket/GAME-001` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
@@ -56,3 +56,9 @@ Spec VIS-01 (D128, D137); proposal §5.1, §6.1.
 
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 5 (software-architect×1 54k, frontend-developer×1 34k, planner×1 161k, implementer×1 106k, reviewer×1 73k; default models; total ≈ 428k)
+- Done: character renderer core (character.ts, palette.ts, flip + remap in paint.ts, head anchors through sprite-map/pack/manifest/validator, 21 optional keys); review PASS on attempt 1; PR #256 into feature/change-game-ui.
+- In progress / next: Ming checks /dev/roommap and the unmultiplied avatar outline (A2) in a browser after merge; GAME-002 and GAME-003 depend on this.
+- Gotchas: do not run `pnpm sprites:pack` without the Imersa sheets (it would replace real furniture with placeholders); the atlas in public/sprites is unchanged.
