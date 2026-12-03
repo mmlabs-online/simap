@@ -1,4 +1,4 @@
-/** Browser tab title prefix with the unread chat count (PRE-08, D104). */
+/** Browser tab title prefix and favicon dot: one unread total (PRE-08, D104, D131). */
 
 /** "" at 0 (or an invalid count), "(n) " up to 99, "(99+) " above. */
 export function formatUnread(n: number): string {
@@ -22,4 +22,25 @@ export function isLiveCount(input: {
   published: number | null;
 }): boolean {
   return input.checkinMounted && !input.hidden && input.published !== null;
+}
+
+const clamp = (n: number) => (Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
+
+/** D131: the shown room's unread chat + unread mentions in other rooms + unread bell notifications. */
+export function tabUnreadTotal(input: { room: number; mentions: number; bell: number }): number {
+  return clamp(input.room) + clamp(input.mentions) + clamp(input.bell);
+}
+
+/** The bell count for the tab: the polled one while hidden (the member stream is closed then), else the bell's own. */
+export function bellForTab(input: {
+  hidden: boolean;
+  provider: number;
+  polled: number | null;
+}): number {
+  return input.hidden && input.polled !== null ? input.polled : input.provider;
+}
+
+/** The favicon dot is on exactly when the title shows a prefix. */
+export function faviconBadgeOn(total: number): boolean {
+  return formatUnread(total) !== "";
 }

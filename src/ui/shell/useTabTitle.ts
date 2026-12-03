@@ -2,15 +2,27 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createUnreadTitlePoll } from "@/lib/chat/unread-title-poll";
-import { isLiveCount, stripUnreadPrefix, withUnreadPrefix } from "@/lib/tab-title";
+import { createUnreadSummaryPoll, type UnreadSummary } from "@/lib/chat/unread-summary-poll";
+import {
+  bellForTab,
+  faviconBadgeOn,
+  isLiveCount,
+  stripUnreadPrefix,
+  tabUnreadTotal,
+  withUnreadPrefix,
+} from "@/lib/tab-title";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { createChatApi } from "../checkin/chat-api";
+import { useNotifications } from "../notifications/NotificationsProvider";
+import { createNotificationsApi } from "../notifications/notifications-api";
 import { useShownRoom } from "./ShownRoomProvider";
+import { useFaviconBadge } from "./useFaviconBadge";
 
 /**
- * Prefixes `document.title` with the shown room's unread chat count (PRE-08, D104). The visible check-in view
- * publishes the live count; elsewhere and while the tab is hidden the count is fetched every 60 s.
- * A failed fetch keeps the last count.
+ * Prefixes `document.title` and puts a red dot on the favicon while the total is above 0 (PRE-08, D104, D131).
+ * Total = the shown room's unread chat (the visible check-in view publishes the live count; elsewhere and while the tab
+ * is hidden it is fetched every 60 s) + unread mentions in other rooms and, while hidden, unread bell notifications
+ * (both from the summary, every 60 s) + the bell's own count while visible. A failed fetch keeps the last count.
  */
 export function useTabTitle(): void {
   const apiFetch = useApiFetch();
@@ -18,6 +30,9 @@ export function useTabTitle(): void {
   const { roomId, unread, checkinMounted, setRoom } = useShownRoom();
   const [hidden, setHidden] = useState(false);
   const [count, setCount] = useState(0);
+  const bell = useNotifications()?.unread ?? 0;
+  const notificationsApi = useMemo(() => createNotificationsApi(apiFetch), [apiFetch]);
+  const [summary, setSummary] = useState<UnreadSummary>({ mentions: 0, notifications: null });
 
   useEffect(() => {
     const onChange = () => setHidden(document.visibilityState === "hidden");
@@ -54,9 +69,39 @@ export function useTabTitle(): void {
     pollRef.current?.update({ roomId, live, unread });
   }, [roomId, live, unread]);
 
+  const summaryRef = useRef<ReturnType<typeof createUnreadSummaryPoll> | null>(null);
+
+  useEffect(() => {
+    const poll = createUnreadSummaryPoll({
+      load: async (excludeRoom) => {
+        const r = await notificationsApi.unreadSummary(excludeRoom);
+        return r.ok ? { ok: true, ...r.value } : { ok: false, code: r.code };
+      },
+      setTimer: (fn, ms) => setTimeout(fn, ms),
+      clearTimer: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+      onSummary: setSummary,
+    });
+    summaryRef.current = poll;
+    return () => {
+      summaryRef.current = null;
+      poll.dispose();
+    };
+  }, [notificationsApi]);
+
+  useEffect(() => {
+    summaryRef.current?.update({ roomId, hidden });
+  }, [notificationsApi, roomId, hidden]);
+
+  const total = tabUnreadTotal({
+    room: count,
+    mentions: summary.mentions,
+    bell: bellForTab({ hidden, provider: bell, polled: summary.notifications }),
+  });
+  useFaviconBadge(faviconBadgeOn(total));
+
   useEffect(() => {
     const apply = () => {
-      const next = withUnreadPrefix(stripUnreadPrefix(document.title), count);
+      const next = withUnreadPrefix(stripUnreadPrefix(document.title), total);
       if (document.title !== next) document.title = next;
     };
     apply();
@@ -67,5 +112,5 @@ export function useTabTitle(): void {
       observer.disconnect();
       document.title = stripUnreadPrefix(document.title);
     };
-  }, [count]);
+  }, [total]);
 }
