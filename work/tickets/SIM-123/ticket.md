@@ -11,8 +11,8 @@
 | Needs Ming | M-137 |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T08:14:37Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/253 |
 
 ## Goal
 A member whose pending seat request disappears because an Admin deleted that seat finds out, instead of the request
@@ -60,3 +60,9 @@ Depends on M-137:
 - 2026-12-03 (M-137): Ming chose **A**: reject the pending requests of a deleted seat and notify each requester ("request rejected", reason seat deleted, like D125). Option B is dropped.
 
 ## Handoff
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 4, about 199k tokens (planner×1 sonnet 51k, implementer×1 47k, reviewer×1 52k, security-ai-generated-code-auditor×1 48k; fast lane, no consults).
+- Done: option A (M-137). `deleteSeat` rejects pending requests and notifies requesters (reason `seat_deleted`) with one audit per request, in the delete transaction. Spec SEA-01 and NTF-01 updated. Review and security both PASS on attempt 1. PR https://github.com/mmlabs-online/simap/pull/253.
+- In progress / next: Ming decides whether to fix the 🟡 race in this PR (`for update` on the pending select) or in a follow-up with `deleteRoom`, and confirms the `droppedRequests` meaning.
+- Gotchas: the implementer briefly set o+x on /tmp/claude-0 so postgres could reach a cluster in the scratchpad (restored to 700, verified). Put throwaway clusters under /var/tmp next time.
