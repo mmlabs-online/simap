@@ -1807,6 +1807,70 @@ try {
     (await rows(`select 1 from members where org_id = $1`, [newOrg19])).length === 1,
   );
 
+  // 20 notifications (SIM-093)
+  const ntfIns = (
+    /** @type {string} */ kind,
+    /** @type {string} */ entityType = "seat",
+    /** @type {string} */ payload = "{}",
+  ) =>
+    q(
+      `insert into notifications (org_id, member_id, kind, entity_type, entity_id, payload)
+       values ($1, $2, $3, $4, gen_random_uuid(), $5::jsonb)`,
+      [A.org, m1.id, kind, entityType, payload],
+    );
+  check(
+    "20 unknown kind refused (23514 notifications_kind_check)",
+    refused(await tx(ntfIns("bogus")), "23514", "notifications_kind_check"),
+  );
+  check(
+    "20 unknown entity type refused (23514 notifications_entity_type_check)",
+    refused(await tx(ntfIns("seat_assigned", "room")), "23514", "notifications_entity_type_check"),
+  );
+  check(
+    "20 array payload refused (23514 notifications_payload_check)",
+    refused(
+      await tx(ntfIns("seat_assigned", "seat", "[]")),
+      "23514",
+      "notifications_payload_check",
+    ),
+  );
+  check(
+    "20 payload over 1024 bytes refused (23514 notifications_payload_check)",
+    refused(
+      await tx(ntfIns("seat_assigned", "seat", JSON.stringify({ seat: "x".repeat(1100) }))),
+      "23514",
+      "notifications_payload_check",
+    ),
+  );
+  check(
+    "20 notifications_member_created_idx on (org_id, member_id, created_at desc, id desc)",
+    (
+      await rows(
+        `select indexdef from pg_indexes where tablename = 'notifications' and indexname = 'notifications_member_created_idx'`,
+      )
+    )[0]?.indexdef.includes("(org_id, member_id, created_at DESC, id DESC)") === true,
+  );
+  check(
+    "20 notifications_member_unread_idx is partial on read_at is null",
+    (
+      await rows(
+        `select indexdef from pg_indexes where tablename = 'notifications' and indexname = 'notifications_member_unread_idx'`,
+      )
+    )[0]?.indexdef.includes("(org_id, member_id, created_at) WHERE (read_at IS NULL)") === true,
+  );
+  check(
+    "20 a notification survives a member status change (no FK)",
+    (await tx(async () => {
+      await ntfIns("seat_released", "seat", '{"seat":"A-1","room":"A"}')();
+      await c.query(`update members set status = 'deactivated' where id = $1`, [m3.id]);
+      await c.query(`update members set status = 'active' where id = $1`, [m3.id]);
+      const n = (
+        await c.query(`select count(*)::int as n from notifications where org_id = $1`, [A.org])
+      ).rows[0].n;
+      if (n !== 1) throw new Error("notification missing");
+    }, false)) === null,
+  );
+
   // extras
   const reqIns = q(
     `insert into seat_requests (org_id, seat_id, subject_id, created_by_id) values ($1, $2, $3, $3)`,

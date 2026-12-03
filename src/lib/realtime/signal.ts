@@ -11,3 +11,17 @@ export function buildRoomSignal(org: string, room: string, kind: RoomSignalKind)
   }
   return JSON.stringify({ org, room, kind });
 }
+
+/** Postgres NOTIFY channel for member signals (NTF-01). Own channel so `parseRoomSignal` stays as is. */
+export const MEMBER_EVENTS_CHANNEL = "simap_member_events";
+
+export const MEMBER_SIGNAL_KINDS = ["notification"] as const;
+export type MemberSignalKind = (typeof MEMBER_SIGNAL_KINDS)[number];
+
+/** The NOTIFY payload: only ids and the kind, never notification content. */
+export function buildMemberSignal(org: string, member: string, kind: MemberSignalKind): string {
+  if (!(MEMBER_SIGNAL_KINDS as readonly string[]).includes(kind)) {
+    throw new RangeError("buildMemberSignal: unknown kind");
+  }
+  return JSON.stringify({ org, member, kind });
+}

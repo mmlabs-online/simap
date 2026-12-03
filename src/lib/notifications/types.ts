@@ -1,0 +1,60 @@
+/** NTF-01 / D118: every kind the table allows. SIM-093 writes the first four; SIM-093.3 the rest. */
+export const NOTIFICATION_KINDS = [
+  "seat_request_approved",
+  "seat_request_rejected",
+  "seat_assigned",
+  "seat_released",
+  "device_transfer_waiting",
+  "device_return_confirmed",
+  "device_extension_approved",
+  "device_extension_rejected",
+  "work_seat_request",
+  "work_device_return",
+  "work_device_extension",
+] as const;
+export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
+export const NOTIFICATION_ENTITY_TYPES = [
+  "seat",
+  "seat_request",
+  "device",
+  "device_handoff",
+] as const;
+export type NotificationEntityType = (typeof NOTIFICATION_ENTITY_TYPES)[number];
+
+/** Why a seat event happened, when it is not the plain action (payload.reason). */
+export const NOTIFICATION_REASONS = [
+  "room_disabled",
+  "room_deleted",
+  "member_deactivated",
+  "other_request_approved",
+  "replaced",
+] as const;
+export type NotificationReason = (typeof NOTIFICATION_REASONS)[number];
+
+export const NOTIFICATION_LIMITS = {
+  pageDefault: 20,
+  pageMax: 50,
+  retentionDays: 30,
+  cleanupBatch: 200,
+} as const;
+
+export type NotificationPayload = { seat?: string; room?: string; reason?: NotificationReason };
+
+/** One event for one recipient, before it is written. */
+export type NotificationEvent = {
+  memberId: string;
+  kind: NotificationKind;
+  entityType: NotificationEntityType;
+  entityId: string;
+  payload: NotificationPayload;
+};
+
+export type NotificationDto = {
+  id: string;
+  kind: NotificationKind;
+  entity: { type: NotificationEntityType; id: string };
+  payload: NotificationPayload;
+  readAt: string | null;
+  createdAt: string;
+};

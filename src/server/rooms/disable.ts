@@ -1,9 +1,11 @@
 import "server-only";
 import { workDateUtc7 } from "@/lib/presence/work-date";
+import { requestDecided, seatReleased } from "@/lib/notifications/build";
 import { ROOM_DISABLED_NOTE } from "@/lib/requests/types";
 import type { DisableImpact, RoomDto } from "@/lib/rooms/types";
 import { writeAudit } from "@/server/audit/write";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { writeNotifications } from "@/server/notifications/write";
 import { endPresenceForRoom } from "@/server/presence/end";
 import { activeWhere } from "@/server/presence/sql";
 import { notifyRoom } from "@/server/realtime/notify";
@@ -137,7 +139,7 @@ export function disableRoom(
           },
         });
       }
-      const { rows: rejected } = await orgQuery<{ id: string; code: string }>(
+      const { rows: rejected } = await orgQuery<{ id: string; subject_id: string; code: string }>(
         c,
         scope,
         `update seat_requests q set status = 'rejected', note = $3, decided_by_id = $4::uuid,
@@ -145,7 +147,7 @@ export function disableRoom(
          from seats s
          where q.org_id = $1 and s.org_id = q.org_id and s.id = q.seat_id and s.room_id = $2
            and q.status = 'pending'
-         returning q.id, s.code`,
+         returning q.id, q.subject_id, s.code`,
         [id, ROOM_DISABLED_NOTE, actorId],
       );
       for (const r of rejected) {
@@ -186,6 +188,21 @@ export function disableRoom(
           chatMessages: chat[0]?.n ?? 0,
         },
       });
+      // NTF-01: notifications last; the insert drops the acting Admin's own seat and request.
+      await writeNotifications(c, scope, actorSub, [
+        ...released.map((s) =>
+          seatReleased(s.occupant_id!, s.id, { seat: s.code, room: room.code }, "room_disabled"),
+        ),
+        ...rejected.map((r) =>
+          requestDecided(
+            r.subject_id,
+            r.id,
+            "rejected",
+            { seat: r.code, room: room.code },
+            "room_disabled",
+          ),
+        ),
+      ]);
       await notifyRoom(c, scope, id, "presence");
       await notifyRoom(c, scope, id, "chat");
       return loadRoom(c, scope, id);

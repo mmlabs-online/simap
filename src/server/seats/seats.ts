@@ -8,6 +8,7 @@ import {
 } from "@/lib/seats/rules";
 import type { Tier } from "@/lib/auth/tier";
 import { deviceVisibility, type DeviceVisibility } from "@/lib/devices/visibility";
+import { seatAssigned, seatReleased } from "@/lib/notifications/build";
 import { SEAT_LIMITS, type RoomSeatsResponse, type SeatDto } from "@/lib/seats/types";
 import { formatSeatCode } from "@/lib/rooms/seat-code";
 import type { SeatTagsValue } from "@/lib/validate/group";
@@ -15,6 +16,7 @@ import type { CannotSeatValue, OccupantPutValue } from "@/lib/validate/seat";
 import { writeAudit } from "@/server/audit/write";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { writeNotifications } from "@/server/notifications/write";
 import { endPresenceForSeat } from "@/server/presence/end";
 import { allocateSeatSeq } from "@/server/rooms/rooms";
 import { visibleRoomSql } from "@/server/rooms/visibility";
@@ -496,6 +498,21 @@ export function setOccupant(
           ? "seat.replace"
           : "seat.unassign",
     );
+    // NTF-01: notifications last; the insert drops the actor's own row.
+    const ref = { seat: seat.code, room: seat.roomCode };
+    await writeNotifications(c, scope, actorSub, [
+      ...(v.memberId !== null ? [seatAssigned(v.memberId, seatId, ref)] : []),
+      ...(seat.occupant_id !== null
+        ? [
+            seatReleased(
+              seat.occupant_id,
+              seatId,
+              ref,
+              decision === "replace" ? "replaced" : undefined,
+            ),
+          ]
+        : []),
+    ]);
     return loadSeat(c, scope, actorSub, "org", seatId);
   });
 }

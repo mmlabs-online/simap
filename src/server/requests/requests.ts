@@ -6,9 +6,11 @@ import {
   type RequestDto,
   type RequestStatus,
 } from "@/lib/requests/types";
+import { requestDecided } from "@/lib/notifications/build";
 import { inheritedGroup } from "@/lib/seats/rules";
 import { writeAudit } from "@/server/audit/write";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { writeNotifications } from "@/server/notifications/write";
 import {
   inTx,
   lockSeatIn,
@@ -225,11 +227,11 @@ export function approveRequest(
        where org_id = $1 and id = $2`,
       [id, actor?.id ?? null],
     );
-    const { rows: rivals } = await orgQuery<{ id: string }>(
+    const { rows: rivals } = await orgQuery<{ id: string; subject_id: string }>(
       c,
       scope,
       `update seat_requests set status = 'rejected', decided_by_id = $4, decided_at = now(), updated_at = now()
-       where org_id = $1 and seat_id = $2 and status = 'pending' and id <> $3 returning id`,
+       where org_id = $1 and seat_id = $2 and status = 'pending' and id <> $3 returning id, subject_id`,
       [req.seat_id, id, actor?.id ?? null],
     );
     await writeAudit(c, scope, {
@@ -248,6 +250,14 @@ export function approveRequest(
         meta: { seat: seat.code, auto: true, approvedRequestId: id },
       });
     }
+    // NTF-01: notifications last; the approved subject and each auto-rejected rival (REG-02).
+    const ref = { seat: seat.code, room: seat.roomCode };
+    await writeNotifications(c, scope, actorSub, [
+      requestDecided(subject.id, id, "approved", ref),
+      ...rivals.map((r) =>
+        requestDecided(r.subject_id, r.id, "rejected", ref, "other_request_approved"),
+      ),
+    ]);
     return loadRequest(c, scope, id);
   });
 }
@@ -270,10 +280,11 @@ export function rejectRequest(
        where org_id = $1 and id = $2`,
       [id, actor?.id ?? null],
     );
-    const { rows } = await orgQuery<{ code: string }>(
+    const { rows } = await orgQuery<{ code: string; room_code: string }>(
       c,
       scope,
-      "select code from seats where org_id = $1 and id = $2",
+      `select s.code, r.code as room_code from seats s join rooms r on r.org_id = s.org_id and r.id = s.room_id
+       where s.org_id = $1 and s.id = $2`,
       [req.seat_id],
     );
     await writeAudit(c, scope, {
@@ -283,6 +294,14 @@ export function rejectRequest(
       entityId: id,
       meta: { seat: rows[0]?.code ?? null },
     });
+    if (rows[0]) {
+      await writeNotifications(c, scope, actorSub, [
+        requestDecided(req.subject_id, id, "rejected", {
+          seat: rows[0].code,
+          room: rows[0].room_code,
+        }),
+      ]);
+    }
     return loadRequest(c, scope, id);
   });
 }

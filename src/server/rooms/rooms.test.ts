@@ -258,20 +258,43 @@ describe("delete impact and deleteRoom", () => {
       "select id from seats where org_id = $1 and room_id = $2 order by id for update",
     );
     expect(s[3]).toMatch(/count\(\*\)::int as seats/);
-    expect(s[4]).toMatch(/^update devices set role = 'secondary', seat_id = null/);
-    expect(s[5]).toMatch(/^update presence p set/);
-    expect(s[6]).toMatch(/^delete from seats/);
-    expect(s[7]).toMatch(/^delete from rooms/);
-    expect(s[8]).toMatch(/^insert into audit_log/);
-    expect(s[9]).toBe("commit");
-    expect(t.calls[8]![1][2]).toBe("room.delete");
-    expect(JSON.parse(t.calls[8]![1][5] as string)).toEqual({
+    expect(s[4]).toMatch(/^select id, code, occupant_id from seats/);
+    expect(s[5]).toMatch(/^select q\.id, q\.subject_id, s\.code from seat_requests/);
+    expect(s[6]).toMatch(/^update devices set role = 'secondary', seat_id = null/);
+    expect(s[7]).toMatch(/^update presence p set/);
+    expect(s[8]).toMatch(/^delete from seats/);
+    expect(s[9]).toMatch(/^delete from rooms/);
+    expect(s[10]).toMatch(/^insert into audit_log/);
+    expect(s[11]).toBe("commit");
+    expect(t.calls[10]![1][2]).toBe("room.delete");
+    expect(JSON.parse(t.calls[10]![1][5] as string)).toEqual({
       code: "C302",
       seats: 3,
       devices: 2,
       pending: 0,
       forced: true,
     });
+  });
+
+  it("forced delete: reads occupants and requests before any write; notifications insert after the audit", async () => {
+    const MEMBER = "11111111-1111-4111-8111-111111111111";
+    const t = fakeDb((sql) => {
+      if (sql.startsWith("select id, code from rooms")) return [{ id: RID, code: "C302" }];
+      if (sql.includes("count(*)::int as seats")) return [impactRow({ seats: 1, occupied: 1 })];
+      if (sql.startsWith("select id, code, occupant_id from seats"))
+        return [{ id: "s1", code: "C302-1", occupant_id: MEMBER }];
+      if (sql.startsWith("insert into notifications")) return [{ member_id: MEMBER }];
+      return [];
+    });
+    await deleteRoom(t.db, scope, ACTOR, RID, true);
+    const s = t.sqls();
+    const audit = s.findIndex((q) => q.startsWith("insert into audit_log"));
+    const ntf = s.findIndex((q) => q.startsWith("insert into notifications"));
+    expect(ntf).toBeGreaterThan(audit);
+    expect(
+      s.findIndex((q) => q.startsWith("select id, code, occupant_id from seats")),
+    ).toBeLessThan(s.findIndex((q) => q.startsWith("delete from seats")));
+    expect(s[ntf + 1]).toMatch(/^delete from notifications/);
   });
 
   it("seats lock runs after the room lock and before the impact count, also without force", async () => {

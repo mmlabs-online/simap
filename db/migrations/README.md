@@ -127,3 +127,11 @@ The app never migrates.
   seat and points existing seats at Standard. The desk group / 2x1 and chair group / 1x1 rules are app code (SIM-106),
   not in the DB. Forward-only. Rollback note: the previous image ignores the table and column; its seat and member
   inserts still get Standard through the triggers.
+- Notifications (SIM-093, `20261203150000_notifications.sql`, NTF-01, D118, D125): new table `notifications` (one row
+  per event per recipient: kind, entity type and id, small `payload`, `read_at`, `created_at`), two indexes (newest
+  first per member; partial unread). The kind check already lists the device and work kinds of SIM-093.3 so that ticket
+  needs no migration. `member_id` and `entity_id` have no FK on purpose: an FK check would take KEY SHARE on the
+  recipient's `members` row while the writer holds room/seat/request locks, which deadlocks against
+  `deactivateMember` (it holds that row FOR UPDATE first). Members are never deleted and the writer joins recipients
+  through `members` of the same org. Rows are deleted by service code after 30 days (on write), no cron. Forward-only.
+  Rollback note: the previous image ignores the table; if the feature is withdrawn, a later migration drops it.

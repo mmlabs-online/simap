@@ -87,6 +87,21 @@ describe("deactivateMember", () => {
     expect(s.indexOf("rollback")).toBe(-1);
   });
 
+  it("release: reads the occupied seats before clearing them; notifications insert after the audit (NTF-01)", async () => {
+    const base = deactScript({ impact: { occupied: 1, placed: 1 } });
+    const t = fakeDb((sql) =>
+      sql.startsWith("select s.id, s.code, r.code as room_code")
+        ? [{ id: "s1", code: "C302-1", room_code: "C302" }]
+        : base(sql),
+    );
+    await deactivateMember(t.db, scope, ACTOR, MID, true);
+    const s = t.sqls();
+    const read = idx(s, /^select s\.id, s\.code, r\.code as room_code/);
+    expect(read).toBeGreaterThan(-1);
+    expect(read).toBeLessThan(idx(s, /^update seats set occupant_id = null/));
+    expect(idx(s, /^insert into notifications/)).toBeGreaterThan(idx(s, /^insert into audit_log/));
+  });
+
   it("every data statement is org scoped (R6)", async () => {
     const t = fakeDb(deactScript({ impact: { occupied: 1 } }));
     await deactivateMember(t.db, scope, ACTOR, MID, true);

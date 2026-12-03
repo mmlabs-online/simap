@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildRoomSignal, ROOM_EVENTS_CHANNEL } from "./signal";
+import {
+  buildMemberSignal,
+  buildRoomSignal,
+  MEMBER_EVENTS_CHANNEL,
+  ROOM_EVENTS_CHANNEL,
+} from "./signal";
 
 describe("buildRoomSignal", () => {
   it("builds {org, room, kind} only", () => {
@@ -15,5 +20,27 @@ describe("buildRoomSignal", () => {
 
   it("uses a fixed channel name", () => {
     expect(ROOM_EVENTS_CHANNEL).toBe("simap_room_events");
+  });
+});
+
+describe("buildMemberSignal", () => {
+  it("builds {org, member, kind} only", () => {
+    const text = buildMemberSignal("o", "m", "notification");
+    expect(Object.keys(JSON.parse(text))).toEqual(["org", "member", "kind"]);
+    expect(JSON.parse(text)).toEqual({ org: "o", member: "m", kind: "notification" });
+  });
+
+  it("rejects an unknown kind", () => {
+    expect(() => buildMemberSignal("o", "m", "chat" as never)).toThrow(RangeError);
+  });
+
+  it("uses its own channel; the room channel is unchanged", () => {
+    expect(MEMBER_EVENTS_CHANNEL).toBe("simap_member_events");
+    expect(ROOM_EVENTS_CHANNEL).toBe("simap_room_events");
+    expect(JSON.parse(buildRoomSignal("o", "r", "chat"))).toEqual({
+      org: "o",
+      room: "r",
+      kind: "chat",
+    });
   });
 });

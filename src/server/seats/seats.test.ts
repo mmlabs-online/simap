@@ -133,6 +133,15 @@ describe("lock order", () => {
     expect(s[order[2]!]).toMatch(/for update$/);
   });
 
+  it("setOccupant writes the notifications insert after the audit row (NTF-01)", async () => {
+    const t = fakeDb(base());
+    await setOccupant(t.db, scope, ACTOR, SEAT, { memberId: Y, expectedOccupantId: null });
+    const s = t.sqls();
+    expect(lockIdx(s, "insert into notifications")).toBeGreaterThan(
+      lockIdx(s, "insert into audit_log"),
+    );
+  });
+
   it("clear and release take no member lock; add and delete take the room for update before any seat", async () => {
     const t = fakeDb(base({ occupant_id: X }));
     await setOccupant(t.db, scope, ACTOR, SEAT, { memberId: null, expectedOccupantId: X });
