@@ -11,8 +11,8 @@
 | Needs Ming | M-112 (done), M-131 (done), M-133 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-03T03:27:04Z |
-| PR | — |
+| Claimed by | |
+| PR | https://github.com/mmlabs-online/simap/pull/232 |
 
 ## Goal
 Members get an in-app notification when their seat request is decided or their seat is changed by someone else,
@@ -57,6 +57,11 @@ Waiting for Ming: plan approval (High tier)
 - 2026-12-03 Ming (M-112, idea round SIM-093–099): build the in-app notification centre, P2; events: seat request decided, seat changed by someone else, devices (transfer/return/extension), Manager+ pending work; keep 30 days.
 
 ## Handoff
+### 2026-12-03 — claude — DONE
+- Agent calls: 6 (software-architect×1 61k, database-optimizer×1 50k, planner×1 126k, implementer×1 129k, reviewer×1 75k, security-auditor×1 61k; default models)
+- Done: slice 1 shipped in PR #232 (migration `notifications`, `writeNotifications` in 6 seat-change paths, 4 `/api/me/notifications` routes, unit + DB tests). Review PASS on attempt 1; security review no 🔴.
+- In progress / next: Ming reviews and merges PR #232; then SIM-093.4 (member SSE stream), SIM-093.2 (UI), SIM-093.3 (device + Manager kinds).
+- Gotchas: cursor validator accepts impossible dates (500 instead of 400, 🟡 follow-up); no FK from `member_id` by design; `pg_notify` on `simap_member_events` has no listener until SIM-093.4; test:db needs a superuser role locally for `disable.db.test.ts`.
 ### 2026-12-03 — claude — BLOCKED
 - Agent calls: 3 (software-architect×1 61k, database-optimizer×1 50k, planner×1 126k; default models)
 - Done: consult (architecture, db); plan.md READY for slice 1 (migration `notifications`, write helper, 6 write paths, 4 `/api/me/notifications` routes, tests).
