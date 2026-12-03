@@ -60,6 +60,7 @@ export const notificationsCopy = {
     member_deactivated: "the member was deactivated",
     other_request_approved: "another request for the seat was approved",
     replaced: "the seat was replaced",
+    seat_deleted: "the seat was deleted",
   } satisfies Record<NotificationReason, string>,
   unknown: "You have a new notification.",
   time: {

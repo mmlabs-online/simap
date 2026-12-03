@@ -97,6 +97,15 @@ describe("notificationText", () => {
     expect(t).toContain("Ghế-01");
     expect(t).toContain("Phòng Á");
   });
+  it("seat_deleted sentence", () => {
+    const t = notificationText(
+      item({
+        kind: "seat_request_rejected",
+        payload: { seat: "A", room: "R", reason: "seat_deleted" },
+      }),
+    );
+    expect(t).toContain(", because the seat was deleted.");
+  });
   it("adds the reason, falls back without codes, and handles an unknown kind", () => {
     for (const reason of NOTIFICATION_REASONS) {
       const t = notificationText(

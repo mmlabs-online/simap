@@ -36,6 +36,12 @@ describe("builders", () => {
     expect(r.payload).toEqual({ seat: "C302-1", room: "C302", reason: "room_disabled" });
   });
 
+  it("requestDecided: seat_deleted reason", () => {
+    const r = requestDecided(M, E, "rejected", ref, "seat_deleted");
+    expect(r.kind).toBe("seat_request_rejected");
+    expect(r.payload).toEqual({ seat: "C302-1", room: "C302", reason: "seat_deleted" });
+  });
+
   it("seatAssigned and seatReleased (each reason) use the seat as entity", () => {
     const a = seatAssigned(M, E, ref);
     expect([a.kind, a.entityType, a.entityId]).toEqual(["seat_assigned", "seat", E]);

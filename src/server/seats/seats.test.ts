@@ -248,6 +248,29 @@ describe("transaction behaviour", () => {
   });
 });
 
+describe("deleteSeat notifications", () => {
+  it("deleteSeat: notifications are written after the delete on the same client", async () => {
+    const t = fakeDb((sql, v) =>
+      sql.startsWith("select id, subject_id from seat_requests")
+        ? [{ id: X, subject_id: Y }]
+        : base()(sql, v),
+    );
+    expect((await deleteSeat(t.db, scope, ACTOR, SEAT)).ok).toBe(true);
+    const s = t.sqls();
+    const del = lockIdx(s, "delete from seats");
+    expect(lockIdx(s, "select id, subject_id from seat_requests")).toBeLessThan(del);
+    expect(lockIdx(s, "insert into notifications")).toBeGreaterThan(del);
+    expect(s.filter((q) => q.startsWith("insert into audit_log"))).toHaveLength(2);
+    expect(s.indexOf("commit")).toBeGreaterThan(lockIdx(s, "insert into notifications"));
+  });
+
+  it("deleteSeat without pending requests writes no notification", async () => {
+    const t = fakeDb(base());
+    await deleteSeat(t.db, scope, ACTOR, SEAT);
+    expect(lockIdx(t.sqls(), "insert into notifications")).toBe(-1);
+  });
+});
+
 describe("addSeats", () => {
   it("allocates through the room counter count times and writes one audit per seat", async () => {
     const t = fakeDb(base());
