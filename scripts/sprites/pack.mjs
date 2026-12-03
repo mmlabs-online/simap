@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { decodePng, encodePng } from "./png.mjs";
 import { drawPlaceholder } from "./placeholders.mjs";
 import { blit, create, crop, scaleNearest } from "./raster.mjs";
+import { recolourImg, tableFor } from "./recolour.mjs";
 
 /** @typedef {import("./raster.mjs").Img} Img */
 /** @typedef {{ group: string, dir: string | null, layer: string, tiles: [number, number] | null, blocks: boolean, shadow: boolean, optional?: boolean }} Entry */
@@ -80,6 +81,8 @@ export function resolveSources({ root, registry, useMap }) {
 
   const mapPath = join(root, "assets/art/sprite-map.json");
   const map = useMap && existsSync(mapPath) ? readJson(mapPath) : null;
+  const recolourPath = join(root, "assets/art/recolour-map.json");
+  const recolour = map && existsSync(recolourPath) ? readJson(recolourPath) : null;
   /** @type {Map<string, Img | null>} */
   const sheets = new Map();
   /** @param {any} m @param {string} key */
@@ -127,7 +130,14 @@ export function resolveSources({ root, registry, useMap }) {
     const sheet = m ? sheetOf(map, key) : null;
     if (m && sheet) {
       const [x, y, w, h] = m.rect;
-      const img = scaleNearest(crop(sheet, x, y, w, h), m.scale);
+      let img = scaleNearest(crop(sheet, x, y, w, h), m.scale);
+      const t = recolour ? tableFor(recolour, m.source, key) : null;
+      if (t) {
+        const r = recolourImg(img, t);
+        if (r.unmapped.length > 0)
+          errors.push(`recolour "${key}": unmapped ${r.unmapped.join(" ")}`);
+        img = r.img;
+      }
       items.push({
         key,
         source: "map",

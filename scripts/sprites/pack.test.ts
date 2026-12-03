@@ -90,6 +90,33 @@ describe("sprite packer", () => {
     expect([f.w, f.h]).toEqual([8, 8]);
   });
 
+  it("applies recolour-map.json to map frames only", () => {
+    const root = tempRoot();
+    writeMap(root);
+    write(root, SHEET, solid(4, 4, "#ff0000"));
+    write(root, "assets/art/export/plant.small.png", solid(32, 48, "#ff0000"));
+    write(root, "assets/art/recolour-map.json", JSON.stringify({ t: { "#ff0000": "#2a3140" } }));
+    const out = join(root, "out");
+    const r = pack({ root, outDir: out });
+    expect(r.errors).toEqual([]);
+    const atlas = decodePng(readFileSync(join(out, "office.png")));
+    const m = readManifest(out).frames;
+    expect([...crop(atlas, m.sofa.x, m.sofa.y, 1, 1).data]).toEqual([0x2a, 0x31, 0x40, 255]);
+    expect([...crop(atlas, m["plant.small"].x, m["plant.small"].y, 1, 1).data]).toEqual([
+      255, 0, 0, 255,
+    ]);
+  });
+
+  it("fails on a map colour missing from recolour-map.json", () => {
+    const root = tempRoot();
+    writeMap(root);
+    write(root, SHEET, solid(4, 4, "#ff0000"));
+    write(root, "assets/art/recolour-map.json", JSON.stringify({ t: {} }));
+    const r = pack({ root, outDir: join(root, "out") });
+    expect(r.ok).toBe(false);
+    expect(r.errors.join("\n")).toContain('recolour "sofa": unmapped #ff0000');
+  });
+
   it("an export PNG for an avatar walk key replaces its placeholder", () => {
     const root = tempRoot();
     write(root, "assets/art/export/avatar.body.walk.e.0.png", solid(32, 32, "#e6e6e6"));
