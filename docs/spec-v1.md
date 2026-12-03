@@ -334,6 +334,8 @@ fixtures, until an Admin deletes it. Audit rows follow D38.
 - [ ] An Admin adds seats to a room and deletes them through the API and a plain seat list on the room page (D47);
   the map editor (LAY-02) places existing seats and can also add new ones. Each seat belongs to exactly one room.
 - [ ] Deleting a seat that has an occupant or any device is refused with a clear message (seatMGT guard).
+- [ ] Deleting a seat that has pending seat requests drops them: each request is rejected with reason `seat_deleted`
+  and its requester is notified (NTF-01), in the same transaction. The audit shows each rejected request.
 - [ ] An Admin or Manager marks a seat "cannot seat" with a reason (broken, storage…). Such a seat cannot be
   assigned or requested and shows grey with the reason; its status is still derived (D26).
 
@@ -946,10 +948,10 @@ the app, about the events that concern them.
   stream is down the app falls back to polling.
 
 *Events* (one notification per recipient, written in the same transaction as the domain change, SYS-02)
-- [ ] **Seat request decided:** the requester's seat request is approved or rejected (REG-02).
+- [ ] **Seat request decided:** the requester's seat request is approved or rejected (REG-02), or dropped because the seat was deleted (SEA-01).
 - [ ] **Seat changed by someone else:** a member's seat is assigned to them, moved, or released by another member
   (SEA-03, REG-02). A member's own action (e.g. releasing their own seat, REG-03) creates no notification for them.
-  This includes releases and rejected requests caused by disabling a room (ROO-03), a forced room delete (ROO-01) and
+  This includes releases and rejected requests caused by disabling a room (ROO-03), a forced room delete (ROO-01), the delete of a single seat with a pending request (SEA-01) and
   the release when a member is deactivated (MEM-01) (D125).
 - [ ] **Devices:** a transfer to me is waiting (DEV-08); my return was confirmed by an Admin (DEV-09); my extension
   request was decided (DEV-10).

@@ -8,7 +8,7 @@ import {
 } from "@/lib/seats/rules";
 import type { Tier } from "@/lib/auth/tier";
 import { deviceVisibility, type DeviceVisibility } from "@/lib/devices/visibility";
-import { seatAssigned, seatReleased } from "@/lib/notifications/build";
+import { requestDecided, seatAssigned, seatReleased } from "@/lib/notifications/build";
 import { SEAT_LIMITS, type RoomSeatsResponse, type SeatDto } from "@/lib/seats/types";
 import { formatSeatCode } from "@/lib/rooms/seat-code";
 import type { SeatTagsValue } from "@/lib/validate/group";
@@ -437,20 +437,43 @@ export function deleteSeat(
     );
     const decision = decideDelete({ occupantId: seat.occupant_id, deviceCount: dev[0]!.n });
     if (decision === "refuse") throw refuse(409, "seat_not_empty");
-    const { rows: req } = await orgQuery<{ n: number }>(
+    const { rows: req } = await orgQuery<{ id: string; subject_id: string }>(
       c,
       scope,
-      "select count(*)::int as n from seat_requests where org_id = $1 and seat_id = $2",
+      "select id, subject_id from seat_requests where org_id = $1 and seat_id = $2 and status = 'pending'",
       [seatId],
     );
     await orgQuery(c, scope, "delete from seats where org_id = $1 and id = $2", [seatId]);
+    for (const r of req) {
+      await writeAudit(c, scope, {
+        actorSub,
+        action: "request.reject",
+        entity: "seat_request",
+        entityId: r.id,
+        meta: { seat: seat.code, auto: true, reason: "seat_deleted" },
+      });
+    }
     await writeAudit(c, scope, {
       actorSub,
       action: "seat.delete",
       entity: "seat",
       entityId: seatId,
-      meta: { code: seat.code, room: seat.roomCode, droppedRequests: req[0]!.n },
+      meta: { code: seat.code, room: seat.roomCode, droppedRequests: req.length },
     });
+    await writeNotifications(
+      c,
+      scope,
+      actorSub,
+      req.map((r) =>
+        requestDecided(
+          r.subject_id,
+          r.id,
+          "rejected",
+          { seat: seat.code, room: seat.roomCode },
+          "seat_deleted",
+        ),
+      ),
+    );
     return null;
   });
 }

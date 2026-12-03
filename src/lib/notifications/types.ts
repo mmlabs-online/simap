@@ -29,6 +29,7 @@ export const NOTIFICATION_REASONS = [
   "member_deactivated",
   "other_request_approved",
   "replaced",
+  "seat_deleted",
 ] as const;
 export type NotificationReason = (typeof NOTIFICATION_REASONS)[number];
 
