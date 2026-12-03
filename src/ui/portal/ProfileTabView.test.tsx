@@ -17,6 +17,7 @@ const base: ProfileTabViewProps = {
   busy: false,
   photo: <p>photo-marker</p>,
   character: <p>character-marker</p>,
+  push: null,
   footer: {
     status: { tone: "saved", text: copy.footer.saved, detail: copy.footer.savedDetail },
     canSave: false,
@@ -44,6 +45,12 @@ describe("ProfileTabView", () => {
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(html).toContain(copy.visibility);
     expect(html).not.toMatch(/autofocus/i);
+  });
+
+  it("renders the push slot under the membership card and hides it when null", () => {
+    const html = render({ push: <p>push-marker</p> });
+    expect(html.indexOf(copy.membership.title)).toBeLessThan(html.indexOf("push-marker"));
+    expect(render()).not.toContain("push-marker");
   });
 
   it("counter shows nameLength/DISPLAY_NAME_MAX and is in aria-describedby; required marker aria-hidden; input required and maxLength", () => {

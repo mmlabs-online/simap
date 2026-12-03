@@ -17,12 +17,19 @@ describe("buildCsp", () => {
         "img-src 'self' data: blob:",
         "connect-src 'self' https://api.mmlabs.online",
         "frame-src https://challenges.cloudflare.com",
+        "worker-src 'self'",
+        "manifest-src 'self'",
         "frame-ancestors 'none'",
         "form-action 'self'",
         "base-uri 'none'",
         "object-src 'none'",
       ].join("; "),
     );
+  });
+
+  it("worker-src and manifest-src are 'self' only", () => {
+    expect(directive(csp(), "worker-src")).toBe("worker-src 'self'");
+    expect(directive(csp(true), "manifest-src")).toBe("manifest-src 'self'");
   });
 
   it("connect-src carries the Identity origin only", () => {

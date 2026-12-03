@@ -13,6 +13,7 @@ import { canReset, isDerived, lookDirty } from "./pixel-look-state";
 import { PixelLookPicker } from "./PixelLookPicker";
 import { profileOutcome } from "./portal-state";
 import { footerStatus, nameDirty } from "./profile-draft";
+import { PushCard } from "../push/PushCard";
 import { ProfilePhoto } from "./ProfilePhoto";
 import { ProfileTabView } from "./ProfileTabView";
 import { usePixelLook } from "./usePixelLook";
@@ -211,6 +212,7 @@ function ProfileForm({
             />
           ) : null
         }
+        push={hasLook ? <PushCard /> : null}
         footer={{
           status: footerStatus({ busy, dirty, errors }),
           canSave: dirty,

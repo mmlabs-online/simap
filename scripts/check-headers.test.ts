@@ -23,7 +23,12 @@ function stub(over: Record<string, (path: string, n: number) => Response> = {}) 
     const path = url.pathname;
     n += 1;
     if (over[path]) return over[path](path, n);
-    if (path === "/api/healthz" || path.startsWith("/_next/static/")) {
+    if (
+      path === "/api/healthz" ||
+      path === "/sw.js" ||
+      path === "/manifest.webmanifest" ||
+      path.startsWith("/_next/static/")
+    ) {
       return new Response("ok", { headers: staticHeaders() });
     }
     const nonce = Buffer.from(`n${n}`).toString("base64");
@@ -65,6 +70,8 @@ describe("check-headers", () => {
     expect(
       h(csp().replace("frame-ancestors 'none'", "frame-ancestors 'self'")).errors,
     ).toHaveLength(1);
+    expect(h(csp().replace("worker-src 'self'; ", "")).errors).toHaveLength(1);
+    expect(h(csp().replace("worker-src 'self'", "worker-src 'self' blob:")).errors).toHaveLength(1);
     expect(h(csp().replace(`'nonce-${NONCE}'`, "")).errors.length).toBeGreaterThan(0);
   });
 
@@ -89,6 +96,8 @@ describe("check-headers", () => {
       new Response("ok", { headers: { ...staticHeaders(), "content-security-policy": csp() } });
     const e = await runChecks("http://x", stub({ "/api/healthz": withCsp }));
     expect(e.join("\n")).toContain("/api/healthz: must not carry");
+    const e3 = await runChecks("http://x", stub({ "/sw.js": withCsp }));
+    expect(e3.join("\n")).toContain("/sw.js: must not carry");
     const e2 = await runChecks(
       "http://x",
       stub({ "/rooms": () => new Response("x", { status: 500 }) }),

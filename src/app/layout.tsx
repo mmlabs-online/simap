@@ -25,7 +25,10 @@ const serif = Fraunces({
   variable: "--font-serif",
 });
 
-export const metadata: Metadata = { title: shellCopy.brand };
+export const metadata: Metadata = {
+  title: shellCopy.brand,
+  appleWebApp: { capable: true, title: shellCopy.brand },
+};
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Reading the request header makes every page render per request, so the nonce reaches Next's own scripts.
