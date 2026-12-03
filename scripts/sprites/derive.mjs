@@ -1,6 +1,7 @@
 // Derive step (VIS-03): cuts cells out of source sheets, masks them, maps their colours to the index colours and
 // writes a derived sheet (assets/art/derived/) or one export PNG (assets/art/export/). Node built-ins only.
-// Derive files: assets/art/derive/*.json (format in docs/art/style-guide.md section 8b). CLI: `pnpm sprites:derive [file...]`.
+// Steps: clear, keepRects, keepColours, dropColours, map, shift, paint (pixel grid: `.` keeps, `-` clears, a palette
+// letter writes its colour; GAME-006). Derive files: assets/art/derive/*.json (format in docs/art/style-guide.md section 8b). CLI: `pnpm sprites:derive [file...]`.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, normalize, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -15,7 +16,7 @@ export { INDEX };
 /** @typedef {[number, number, number, number]} Rect */
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
-const STEPS = ["clear", "keepRects", "keepColours", "dropColours", "map", "shift"];
+const STEPS = ["clear", "keepRects", "keepColours", "dropColours", "map", "shift", "paint"];
 
 /** @param {unknown} r @returns {r is Rect} */
 const isRect = (r) =>
@@ -34,6 +35,52 @@ const key = (img, p) => (img.data[p] << 16) | (img.data[p + 1] << 8) | img.data[
 const num = (hex) => parseInt(hex.slice(1), 16);
 /** @param {number} n */
 const hexOf = (n) => `#${n.toString(16).padStart(6, "0")}`;
+
+/**
+ * Draws a pixel grid: `.` keeps the pixel, `-` clears it, any other char writes its palette colour (alpha 255).
+ * @param {Img} img @param {any} v @param {number} cellIndex
+ */
+function paint(img, v, cellIndex) {
+  const { at, rows, palette } = v ?? {};
+  if (!Array.isArray(at) || at.length !== 2 || !at.every(Number.isInteger))
+    throw new Error(`paint: bad "at" ${JSON.stringify(at)}`);
+  if (
+    !Array.isArray(rows) ||
+    rows.length === 0 ||
+    !rows.every((r) => typeof r === "string" && r.length === rows[0].length) ||
+    rows[0].length === 0
+  )
+    throw new Error("paint: rows must be a non-empty list of equal-length strings");
+  if (!palette || typeof palette !== "object" || Array.isArray(palette))
+    throw new Error("paint: needs a palette object");
+  /** @type {Map<string, [number, number, number]>} */
+  const colours = new Map();
+  for (const [ch, to] of Object.entries(palette)) {
+    const hex =
+      typeof to === "string" && to in INDEX ? INDEX[/** @type {keyof typeof INDEX} */ (to)] : to;
+    if ([...ch].length !== 1 || ch === "." || ch === "-")
+      throw new Error(`paint: bad palette key "${ch}"`);
+    if (typeof hex !== "string" || !HEX.test(hex))
+      throw new Error(`paint: bad palette value for "${ch}": ${JSON.stringify(to)}`);
+    colours.set(ch, rgb(hex));
+  }
+  const w = rows[0].length;
+  if (!inside([at[0], at[1], w, rows.length], img.w, img.h))
+    throw new Error(`paint: grid ${w}x${rows.length} at ${at} is outside the cell`);
+  rows.forEach((row, y) => {
+    for (let x = 0; x < w; x++) {
+      const ch = row[x];
+      const p = ((at[1] + y) * img.w + at[0] + x) * 4;
+      if (ch === ".") continue;
+      if (ch === "-") img.data.fill(0, p, p + 4);
+      else {
+        const c = colours.get(ch);
+        if (!c) throw new Error(`paint: unknown letter "${ch}" at row ${y}, column ${x}`);
+        img.data.set([...c, 255], p);
+      }
+    }
+  });
+}
 
 /**
  * Applies one step to a cell image (cell-local coordinates). Throws on a bad step.
@@ -90,6 +137,8 @@ export function applyStep(img, step, cellIndex) {
           .join(", ")}`,
       );
     }
+  } else if (name === "paint") {
+    paint(img, v, cellIndex);
   } else {
     const { rect, dx, dy } = v ?? {};
     if (

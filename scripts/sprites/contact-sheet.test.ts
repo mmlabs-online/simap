@@ -5,7 +5,13 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { INDEX_COLOURS, rampFor, remapRgba } from "../../src/lib/sprites/palette";
 import { resolveCharacter, walkKeyFrame } from "../../src/lib/sprites/character";
-import { CONTACT_POSES, composite, contactSheet, sampleLooks } from "./contact-sheet.mjs";
+import {
+  CONTACT_POSES,
+  composite,
+  contactSheet,
+  renderOps,
+  sampleLooks,
+} from "./contact-sheet.mjs";
 import { decodePng } from "./png.mjs";
 import { create, fillRect } from "./raster.mjs";
 
@@ -37,6 +43,28 @@ const frame = (x: number) => ({
 const manifest = (frames: Record<string, unknown>) => ({ tile: 32, frames });
 
 describe("contact sheet", () => {
+  it("renderOps draws frame ops at x - bounds.x with tint and flip, skips other op types", () => {
+    const m = manifest({ a: frame(0), b: frame(8) });
+    const bounds = { x: 10, y: 20, w: 12, h: 6 };
+    const out = renderOps(
+      atlas(),
+      m,
+      [
+        { type: "frame", key: "a", x: 11, y: 21, tint: "#ff0000" },
+        { type: "frame", key: "b", x: 14, y: 20, flip: true, tint: null },
+        { type: "shadow", x: 10, y: 20 },
+        { type: "frame", key: "missing", x: 10, y: 20 },
+      ],
+      bounds,
+      { scale: 2, remap },
+    );
+    expect([out.w, out.h]).toEqual([24, 12]);
+    // "a" tinted: its 2x2 block starts at (1, 1) -> scaled (2, 2); the flipped "b" pixel lands at x 4 + 7 = 11 -> 22.
+    expect(px(out, 2, 2)).not.toEqual(px(out, 0, 0));
+    expect(px(out, 22, 0)).toEqual([255, 0, 0, 255]);
+    expect(px(out, 8, 0)).toEqual(px(out, 0, 0));
+  });
+
   it("composite places a tinted op remapped by rampFor, a flipped op mirrored, at dx/dy + headroom, scaled x4", () => {
     const m = manifest({ a: frame(0), b: frame(8) });
     const out = composite(

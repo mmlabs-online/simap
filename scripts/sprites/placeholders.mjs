@@ -78,8 +78,10 @@ function table(/** @type {Img} */ img, w, h, top, dir, topC, faceC, legC) {
 
 /** The legacy key whose drawing a VIS-01 pose key must equal (placeholders only; real art differs per key). @param {string} key */
 function legacyAvatarKey(key) {
-  const w = /^avatar\.(body|shirt)\.stand\.w$/.exec(key);
+  const w = /^avatar\.(body|shirt)\.(?:stand|sit)\.w$/.exec(key);
   if (w) return `avatar.${w[1]}.walk.w.0`;
+  const t = /^(avatar\.(?:body|shirt))\.type\.([nesw])\.1$/.exec(key);
+  if (t) return legacyAvatarKey(`${t[1]}.sit.${t[2]}`);
   const f = /^(avatar\.(?:body|shirt)\.walk\.[nesw])\.([23])$/.exec(key);
   if (f) return `${f[1]}.${Number(f[2]) - 2}`;
   const hw = /^avatar\.hair\.(\d)\.w$/.exec(key);

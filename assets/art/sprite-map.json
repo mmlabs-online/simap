@@ -35,7 +35,9 @@
         "metrocity-head": "assets/art/derived/metrocity-head.png",
         "metrocity-shirt": "assets/art/derived/metrocity-shirt.png",
         "metrocity-hair": "assets/art/derived/metrocity-hair.png",
-        "metrocity-shadow": "assets/art/derived/metrocity-shadow.png"
+        "metrocity-shadow": "assets/art/derived/metrocity-shadow.png",
+        "metrocity-sit-body": "assets/art/derived/metrocity-sit-body.png",
+        "metrocity-sit-shirt": "assets/art/derived/metrocity-sit-shirt.png"
       },
       "tile": 32,
       "pack": "MetroCity Free Top Down Character Pack, JIK-A-4 (CC0)"
@@ -1175,6 +1177,142 @@
       "rect": [0, 0, 32, 32],
       "scale": 1,
       "tiles": [1, 1]
+    },
+    "avatar.body.sit.s": {
+      "source": "derived",
+      "sheet": "metrocity-sit-body",
+      "rect": [0, 0, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "head": [8, 4],
+      "anchor": [0, 8]
+    },
+    "avatar.shirt.sit.s": {
+      "source": "derived",
+      "sheet": "metrocity-sit-shirt",
+      "rect": [0, 0, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 8]
+    },
+    "avatar.body.type.s.1": {
+      "source": "derived",
+      "sheet": "metrocity-sit-body",
+      "rect": [32, 0, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "head": [8, 4],
+      "anchor": [0, 8]
+    },
+    "avatar.shirt.type.s.1": {
+      "source": "derived",
+      "sheet": "metrocity-sit-shirt",
+      "rect": [32, 0, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 8]
+    },
+    "avatar.body.sit.e": {
+      "source": "derived",
+      "sheet": "metrocity-sit-body",
+      "rect": [0, 32, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "head": [8, 4],
+      "anchor": [0, 9]
+    },
+    "avatar.shirt.sit.e": {
+      "source": "derived",
+      "sheet": "metrocity-sit-shirt",
+      "rect": [0, 32, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 9]
+    },
+    "avatar.body.type.e.1": {
+      "source": "derived",
+      "sheet": "metrocity-sit-body",
+      "rect": [32, 32, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "head": [8, 4],
+      "anchor": [0, 9]
+    },
+    "avatar.shirt.type.e.1": {
+      "source": "derived",
+      "sheet": "metrocity-sit-shirt",
+      "rect": [32, 32, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 9]
+    },
+    "avatar.body.sit.n": {
+      "source": "derived",
+      "sheet": "metrocity-sit-body",
+      "rect": [0, 64, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "head": [8, 4],
+      "anchor": [0, 7]
+    },
+    "avatar.shirt.sit.n": {
+      "source": "derived",
+      "sheet": "metrocity-sit-shirt",
+      "rect": [0, 64, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 7]
+    },
+    "avatar.body.type.n.1": {
+      "source": "derived",
+      "sheet": "metrocity-sit-body",
+      "rect": [32, 64, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "head": [8, 4],
+      "anchor": [0, 7]
+    },
+    "avatar.shirt.type.n.1": {
+      "source": "derived",
+      "sheet": "metrocity-sit-shirt",
+      "rect": [32, 64, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 7]
+    },
+    "avatar.body.sit.w": {
+      "source": "derived",
+      "sheet": "metrocity-sit-body",
+      "rect": [0, 96, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "head": [8, 4],
+      "anchor": [0, 9]
+    },
+    "avatar.shirt.sit.w": {
+      "source": "derived",
+      "sheet": "metrocity-sit-shirt",
+      "rect": [0, 96, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 9]
+    },
+    "avatar.body.type.w.1": {
+      "source": "derived",
+      "sheet": "metrocity-sit-body",
+      "rect": [32, 96, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "head": [8, 4],
+      "anchor": [0, 9]
+    },
+    "avatar.shirt.type.w.1": {
+      "source": "derived",
+      "sheet": "metrocity-sit-shirt",
+      "rect": [32, 96, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 9]
     }
   },
   "extras": {

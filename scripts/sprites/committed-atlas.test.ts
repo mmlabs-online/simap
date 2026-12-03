@@ -106,9 +106,37 @@ describe("committed atlas", () => {
     }
   });
 
+  // Fixture generated once from the base atlas (origin/feature/change-game-ui before GAME-006) with `frameDigest`
+  // of pack.mjs over every key except the six placeholder `avatar.{body,shirt}.sit.{s,e,n}` that GAME-006 re-cut
+  // (see work/tickets/GAME-006/impl-log.md, Commands). A later art ticket that changes these frames regenerates it.
+  it("every pre-GAME-006 frame except the re-cut seated keys is unchanged", () => {
+    const before = JSON.parse(
+      readFileSync("scripts/sprites/fixtures/atlas-before-game-006.json", "utf8"),
+    ) as Record<string, Frame & { tiles: number[]; blocks: boolean; source: string; sha: string }>;
+    expect(Object.keys(before)).toHaveLength(202);
+    const recut = ["body", "shirt"].flatMap((l) =>
+      ["s", "e", "n"].map((d) => `avatar.${l}.sit.${d}`),
+    );
+    for (const k of recut) expect(before[k], k).toBeUndefined();
+    for (const [key, b] of Object.entries(before)) {
+      const f = json.frames[key];
+      expect(f, key).toBeDefined();
+      expect([f.w, f.h, f.anchor, f.head, f.tiles, f.blocks], key).toEqual([
+        b.w,
+        b.h,
+        b.anchor,
+        b.head,
+        b.tiles,
+        b.blocks,
+      ]);
+      expect(json.meta.sources[key], key).toBe(b.source);
+      expect(frameDigest(atlas, f), key).toBe(b.sha);
+    }
+  });
+
   it("every MetroCity key is a map frame of the derived source at scale 1, at most 32x32", () => {
     const map = JSON.parse(readFileSync("assets/art/sprite-map.json", "utf8"));
-    expect(METROCITY_KEYS).toHaveLength(57);
+    expect(METROCITY_KEYS).toHaveLength(73);
     for (const key of METROCITY_KEYS) {
       expect(json.meta.sources[key], key).toBe("map");
       expect(map.sprites[key].source, key).toBe("derived");
@@ -122,6 +150,8 @@ describe("committed atlas", () => {
           32, 32,
         ]);
         for (let i = 0; i < 4; i++) expect(frames[`avatar.${l}.walk.${d}.${i}`].w).toBe(32);
+        for (const k of [`avatar.${l}.sit.${d}`, `avatar.${l}.type.${d}.1`])
+          expect([frames[k].w, frames[k].h], k).toEqual([32, 32]);
       }
   });
 
@@ -146,17 +176,17 @@ describe("committed atlas", () => {
     const body = frames[`avatar.body.${name}`];
     const out = create(32, 32);
     blit(out, cut(`avatar.body.${name}`), 0, 0);
-    blit(
-      out,
-      cut(`avatar.head.${dir}`),
-      body.anchor[0] + body.head![0],
-      body.anchor[1] + body.head![1],
-    );
+    blit(out, cut(`avatar.head.${dir}`), body.head![0], body.head![1]);
     return out;
   };
-  const names = (d: string) => [`stand.${d}`, ...[0, 1, 2, 3].map((i) => `walk.${d}.${i}`)];
+  const names = (d: string) => [
+    `stand.${d}`,
+    ...[0, 1, 2, 3].map((i) => `walk.${d}.${i}`),
+    `sit.${d}`,
+    `type.${d}.1`,
+  ];
 
-  it("head attaches to every stand/walk body frame without a gap", () => {
+  it("head attaches to every stand/walk/sit/type body frame without a gap", () => {
     for (const d of DIRS)
       for (const name of names(d)) {
         const body = cut(`avatar.body.${name}`);

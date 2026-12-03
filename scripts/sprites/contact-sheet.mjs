@@ -56,6 +56,29 @@ export function composite(atlas, manifest, ops, { scale = 4, remap } = {}) {
 }
 
 /**
+ * Draws the `frame` ops of a draw list (room pixels) onto a canvas `bounds.w x bounds.h` at `x - bounds.x`,
+ * `y - bounds.y`, scaled; other op types are skipped (review aid for seated figures, GAME-006).
+ * @param {Img} atlas @param {{ frames: Record<string, any> }} manifest
+ * @param {{ type: string, key?: string, x: number, y: number, flip?: boolean, tint?: string | null }[]} ops
+ * @param {{ x: number, y: number, w: number, h: number }} bounds
+ * @param {{ scale?: number, remap?: (data: Uint8Array, hex: string) => void }} [opt]
+ */
+export function renderOps(atlas, manifest, ops, bounds, { scale = 1, remap } = {}) {
+  const canvas = create(bounds.w, bounds.h);
+  fillRect(canvas, 0, 0, bounds.w, bounds.h, BACKGROUND);
+  for (const op of ops) {
+    if (op.type !== "frame" || !op.key) continue;
+    const f = Object.hasOwn(manifest.frames, op.key) ? manifest.frames[op.key] : null;
+    if (!f) continue;
+    let img = crop(atlas, f.x, f.y, f.w, f.h);
+    if (op.tint && remap) remap(img.data, op.tint);
+    if (op.flip) img = flipX(img);
+    blit(canvas, img, op.x - bounds.x, op.y - bounds.y);
+  }
+  return scaleNearest(canvas, scale);
+}
+
+/**
  * Sample looks of a manifest: one per hair style, plus one per top / face / headwear item, worn on the first look.
  * @param {{ frames: Record<string, unknown> }} manifest
  */

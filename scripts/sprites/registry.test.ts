@@ -100,7 +100,7 @@ describe("sprite registry", () => {
     }
   });
 
-  it("optional keys are exactly the VIS-01 and GAME-005 keys, dir null, layer avatar", () => {
+  it("optional keys are exactly the VIS-01, GAME-005 and GAME-006 keys, dir null, layer avatar", () => {
     const want: string[] = ["avatar.shadow"];
     for (const l of ["body", "shirt"]) {
       want.push(`avatar.${l}.stand.w`);
@@ -111,6 +111,10 @@ describe("sprite registry", () => {
     for (const l of ["body", "shirt"])
       for (const a of ["sit", "stand"]) for (const d of "nes") want.push(`avatar.${l}.${a}.${d}`);
     for (const s of [1, 2, 3]) for (const d of "nes") want.push(`avatar.hair.${s}.${d}`);
+    for (const l of ["body", "shirt"]) {
+      want.push(`avatar.${l}.sit.w`);
+      for (const d of "nesw") want.push(`avatar.${l}.type.${d}.1`);
+    }
     const optional = FRAME_KEYS.filter((k) => REGISTRY[k].optional);
     expect(optional).toEqual(want.sort());
     for (const k of optional) {
