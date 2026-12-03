@@ -6,6 +6,25 @@ import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 
 type Db = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
 
+/** D93: one `pg_notify` per member (ids and kind only; delivered on commit, dropped on rollback). */
+export async function signalMembers(
+  c: Db,
+  scope: OrgScope,
+  memberIds: readonly string[],
+): Promise<void> {
+  if (memberIds.length === 0) return;
+  await orgQuery(
+    c,
+    scope,
+    `select pg_notify($2, x) from (select $1::uuid as org_id) o cross join unnest($3::text[]) x
+     where o.org_id = $1::uuid`,
+    [
+      MEMBER_EVENTS_CHANNEL,
+      memberIds.map((m) => buildMemberSignal(scope.orgId, m, "notification")),
+    ],
+  );
+}
+
 /**
  * NTF-01: call last inside the domain write's transaction (after the audit rows). One row per event; rows whose
  * recipient is the actor (same `sub`) are dropped, so a member's own action notifies nobody, while an actor with no
@@ -54,15 +73,6 @@ export async function writeNotifications(
        order by created_at, id limit ${NOTIFICATION_LIMITS.cleanupBatch} for update skip locked)`,
     [recipients, retentionCutoff(now).toISOString()],
   );
-  await orgQuery(
-    c,
-    scope,
-    `select pg_notify($2, x) from (select $1::uuid as org_id) o cross join unnest($3::text[]) x
-     where o.org_id = $1::uuid`,
-    [
-      MEMBER_EVENTS_CHANNEL,
-      recipients.map((m) => buildMemberSignal(scope.orgId, m, "notification")),
-    ],
-  );
+  await signalMembers(c, scope, recipients);
   return rows.length;
 }

@@ -4,6 +4,7 @@ import {
   parseNotificationCursor,
 } from "@/lib/validate/notifications";
 import {
+  chatMention,
   deviceImportAssigned,
   encodeNotificationCursor,
   extensionDecided,
@@ -237,5 +238,63 @@ describe("deviceImportAssigned (SIM-126.1)", () => {
       }).payload;
     expect(row(3)).toEqual({ count: 3 });
     for (const bad of [0, -1, 1.5, "3"]) expect(row(bad)).toEqual({});
+  });
+});
+
+describe("chatMention (SIM-130)", () => {
+  const A = "33333333-3333-4333-8333-333333333333";
+  const ROOM = "44444444-4444-4444-8444-444444444444";
+  const ref = { room: "C302", sender: "Lan", body: "hi  @Minh\nplease look", messageId: "42" };
+  it("chatMention: one event per distinct member, kind chat_mention, entity (room, roomId), payload room/sender/excerpt/messageId", () => {
+    expect(chatMention([M, A], ROOM, ref)).toEqual(
+      [M, A].map((memberId) => ({
+        memberId,
+        kind: "chat_mention",
+        entityType: "room",
+        entityId: ROOM,
+        payload: { room: "C302", sender: "Lan", excerpt: "hi @Minh please look", messageId: "42" },
+      })),
+    );
+  });
+  it("chatMention dedupes member ids", () => {
+    expect(chatMention([M, A, M], ROOM, ref).map((e) => e.memberId)).toEqual([M, A]);
+    expect(chatMention([], ROOM, ref)).toEqual([]);
+  });
+  it("chatMention excerpt collapses whitespace and cuts at 80 code points; sender capped at 80 code points", () => {
+    const [e] = chatMention([M], ROOM, { ...ref, sender: "S".repeat(120), body: "x".repeat(200) });
+    expect([...e!.payload.excerpt!].length).toBe(80);
+    expect(e!.payload.excerpt!.endsWith("…")).toBe(true);
+    expect([...e!.payload.sender!].length).toBe(80);
+  });
+  it("chatMention worst-case payload (4-byte characters, Vietnamese diacritics) stays under 1024 UTF-8 bytes as JSON", () => {
+    for (const ch of ["\u{1F600}", "ệ"]) {
+      const [e] = chatMention([M], ROOM, {
+        room: "R".repeat(32),
+        sender: ch.repeat(200),
+        body: ch.repeat(200),
+        messageId: "9223372036854775807",
+      });
+      expect(new TextEncoder().encode(JSON.stringify(e!.payload)).length).toBeLessThan(1024);
+    }
+  });
+  it("toNotificationDto keeps sender, excerpt and a numeric messageId; drops a non-numeric messageId and stray keys", () => {
+    const row = (payload: unknown) =>
+      toNotificationDto({
+        id: E,
+        kind: "chat_mention",
+        entity_type: "room",
+        entity_id: ROOM,
+        read_at: null,
+        created_at: "2026-12-03T10:00:00.000000Z",
+        payload,
+      }).payload;
+    expect(row({ room: "R", sender: "S", excerpt: "e", messageId: "42", extra: 1 })).toEqual({
+      room: "R",
+      sender: "S",
+      excerpt: "e",
+      messageId: "42",
+    });
+    expect(row({ messageId: "4x" })).toEqual({});
+    expect(row({ messageId: 42 })).toEqual({});
   });
 });

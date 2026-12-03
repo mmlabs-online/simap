@@ -150,7 +150,7 @@ needs to show.
 | Presence (PRE, D76) | org, member, seat, work date (UTC+7 day, D35/D79), checked-in at, source (`self` / `provider`), checked-out at (optional), checked-out by (`self` / `provider` / `day_end` / `system`, optional) | One row per member per work date (unique (org, member, work date)); a second check-in that day reopens it (D81). Active = checked in today and not checked out; at most one active per member (PRE-03). A row of an earlier work date counts as ended (PRE-05). Display only, never an attendance record (D78); retention: OQ-70. |
 | Chat message (PRE-08, D92) | org, room, author (member), body (plain text, 1–500 code points, NFC; cleared on delete), created at, deleted at (optional), deleted by (optional) | One channel per room. Id ordered by creation (cursors `after` / `before`). Kept 7 days: reads skip older rows, each POST deletes the room's expired rows (bounded). Deleted with its room. Never in exports, search, DSH or audit (only deletions are audited). |
 | Chat read state (PRE-08, D92) | org, member, room, last read message id, updated at | Unique (org, member, room). The last read id is a plain value, not a foreign key (messages expire). Deleted with its room. Drives the unread count. |
-| Notification (NTF-01, D118) | org, member (recipient), kind, entity ref (entity type + id), payload summary, read at (optional), created at | One row per event per recipient. The entity ref is a plain value, not a foreign key (the entity may be gone). Kept 30 days: reads skip older rows, each write deletes the recipient's expired rows (bounded), no cron. Drives the bell's unread count. |
+| Notification (NTF-01, D118) | org, member (recipient), kind, entity ref (entity type + id), payload summary, read at (optional), created at | One row per event per recipient. The entity ref is a plain value, not a foreign key (the entity may be gone). Kept 30 days: reads skip older rows, each write deletes the recipient's expired rows (bounded), no cron. Drives the bell's unread count. The entity ref may be a room (chat mention, D132; the message id is in the payload). |
 
 ## 5. Locked invariants (seatMGT, kept unchanged)
 
@@ -1032,6 +1032,12 @@ the app, about the events that concern them.
   (§4, D127), except the actor and members who left or whose removal is pending; a promotion counts after the
   member's next sign-in or member sync. A re-sent duplicate seat request notifies nobody; cancelling or deciding the
   work does not remove these rows.
+- [ ] **Chat mention (D132, SIM-130):** a member mentioned in room chat (PRE-08) gets one notification per message,
+  written in the same transaction as the message, for every mentioned member except the author, whether or not Web
+  Push is on. It reads "<Sender> mentioned you in <room code>: "<excerpt>"" and links to that room's Chat tab on the
+  check-in view. The entity ref is the room (the message id is in the payload). Unsending the message deletes the
+  recipients' unread notifications for it (read ones stay); reading the room's chat past the message marks it read.
+  The notification stays for 30 days even though the message is kept 7 days: an old item still opens the room.
 
 *Rules*
 - [ ] Every row is org-scoped (R6); a member reads and marks only their own notifications; another member's id answers
@@ -1234,6 +1240,9 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   opens that room's Chat tab. No notification when a visible simap tab already shows that room's chat. Subscriptions
   are org-scoped, kept until unsubscribed, expired (404/410) or the member is deactivated. VAPID keys come from env.
   Sending happens after the post commits and never fails the post. No push for any other event (§9).
+- [ ] A mentioned member (not the author) also gets an in-app bell notification (NTF-01, D132), independent of Web
+  Push: written in the post's transaction, removed (if unread) when the message is unsent, marked read when the
+  member's read state passes the message.
 
 *History and retention*
 - [ ] Messages are kept for **7 days**. Every read returns only messages with `created_at` within the last 7 days.
@@ -1259,7 +1268,7 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   (a) the unread count of the room last shown on the check-in view in this browser tab, or, before the view was
   opened, the room the view would show first (PRE-01); (b) unread chat messages that mention the viewer in any other
   room they can see (same read state, 7-day window, not their own, not unsent; the shown room's mentions are counted
-  once, inside (a)); (c) the viewer's unread bell notifications (NTF-01). No other room, nav item or My Portal gets a
+  once, inside (a)); (c) the viewer's unread bell notifications (NTF-01) except chat-mention notifications, which (a) and (b) already count (D132). No other room, nav item or My Portal gets a
   count. Off the check-in view and while the browser tab is hidden, (a) and (b) refresh every 60 s (the chat list and
   signal stream stay paused while hidden, as below), and (c) is fetched with them while hidden; on the visible
   check-in view (a) follows the chat updates and (c) follows the bell. Browsers that cannot swap the favicon keep the
@@ -1655,6 +1664,7 @@ New questions get the next free number (OQ-96).
 
 | Date | Change |
 |---|---|
+| 2026-12-03 | D132: NTF-01 gains a chat-mention event (bell notification for a mentioned member, SIM-130); PRE-08 and the tab total (c) amended so a mention counts once; §4 Notification row notes a room entity ref. |
 | 2026-12-03 | D130: DEV-14 Bulk actions on the Devices list added (Admin, P2): select many devices, then Assign to one member, Take back, Delete or Export selected; invalid devices are skipped with a reason, the rest apply; per-device audit; one NTF-01 per receiving member per bulk assign. |
 | 2026-12-03 | D129: OQ-94 and OQ-95 answered (Ming). A duplicate MAC or serial in a device import is stored as null with a warning (DEV-13); a manual assign from the org inventory notifies the member (DEV-07, NTF-01 Devices bullet amended). |
 | 2026-12-03 | D128: DEV-13 Bulk import of devices from CSV added (Admin, P1): template (UTF-8 BOM, CRLF), create-only, at most 1,000 rows / 1 MB, row errors for name/type/inventory number, invalid optional values stored as null with a warning, owner by active-member email (DEV-07 assign) else org inventory, dry run then all-or-nothing confirm, `device.create`/`device.assign` audit, one NTF-01 notification per member per import. NTF-01 Devices bullet and §9 import non-goal amended. OQ-94 (duplicate MAC/serial) and OQ-95 (notify on manual assign) opened. |

@@ -8,7 +8,7 @@ const markAll = vi.fn();
 vi.mock("@/server/db/pool", () => ({ getPool: () => getPool() }));
 vi.mock("@/server/notifications/read", () => ({
   listMyNotifications: (...a: unknown[]) => list(...a),
-  countMyUnread: (...a: unknown[]) => count(...a),
+  countMyUnreadByKind: (...a: unknown[]) => count(...a),
   markMyNotificationRead: (...a: unknown[]) => markOne(...a),
   markAllMyNotificationsRead: (...a: unknown[]) => markAll(...a),
 }));
@@ -51,7 +51,7 @@ beforeEach(() => {
   getPool.mockImplementation(() => ({}));
   for (const f of [list, count, markOne, markAll]) f.mockReset();
   list.mockResolvedValue({ items: [], nextCursor: null });
-  count.mockResolvedValue(3);
+  count.mockResolvedValue({ unread: 3, chatMention: 1 });
   markOne.mockResolvedValue({ ok: true, value: { id: ID } });
   markAll.mockResolvedValue(2);
 });
@@ -90,11 +90,11 @@ describe("GET /api/me/notifications", () => {
 });
 
 describe("GET /api/me/notifications/unread-count", () => {
-  it("200 {unread} no-store; 503 without a pool", async () => {
+  it("200 {unread, chatMention} no-store; 503 without a pool", async () => {
     const r = await countRoute.GET(get("/unread-count"), ctxFor());
     expect(r.status).toBe(200);
     expect(r.headers.get("cache-control")).toBe("no-store");
-    expect(await r.json()).toEqual({ unread: 3 });
+    expect(await r.json()).toEqual({ unread: 3, chatMention: 1 });
     expect(count).toHaveBeenCalledWith(
       {},
       expect.objectContaining({ orgId: "o1" }),

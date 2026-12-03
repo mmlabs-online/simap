@@ -7,6 +7,7 @@ import {
   type NotificationPayload,
   type NotificationReason,
 } from "./types";
+import { excerpt } from "@/lib/push/payload";
 
 type SeatRef = { seat: string; room: string };
 
@@ -154,6 +155,29 @@ export function deviceImportAssigned(
   };
 }
 
+const SENDER_MAX = 80;
+
+/** NTF-01 / D132: a chat message mentions these members (one event per distinct id). Entity = the room; the message id is in the payload (bigint does not fit entity_id). */
+export function chatMention(
+  memberIds: readonly string[],
+  roomId: string,
+  ref: { room: string; sender: string; body: string; messageId: string },
+): NotificationEvent[] {
+  const payload: NotificationPayload = {
+    room: ref.room,
+    sender: [...ref.sender].slice(0, SENDER_MAX).join(""),
+    excerpt: excerpt(ref.body),
+    messageId: ref.messageId,
+  };
+  return [...new Set(memberIds)].map((memberId) => ({
+    memberId,
+    kind: "chat_mention",
+    entityType: "room",
+    entityId: roomId,
+    payload: { ...payload },
+  }));
+}
+
 /** Rolling window of `retentionDays` x 24 h before `now`; no work-date (UTC+7) rounding. */
 export function retentionCutoff(now: Date): Date {
   return new Date(now.getTime() - NOTIFICATION_LIMITS.retentionDays * 24 * 60 * 60 * 1000);
@@ -185,6 +209,11 @@ export function toNotificationDto(r: NotificationRow): NotificationDto {
   if (typeof p.room === "string") payload.room = p.room;
   if ((NOTIFICATION_REASONS as readonly unknown[]).includes(p.reason)) {
     payload.reason = p.reason as NotificationReason;
+  }
+  if (typeof p.sender === "string") payload.sender = p.sender;
+  if (typeof p.excerpt === "string") payload.excerpt = p.excerpt;
+  if (typeof p.messageId === "string" && /^\d{1,19}$/.test(p.messageId)) {
+    payload.messageId = p.messageId;
   }
   if (typeof p.count === "number" && Number.isInteger(p.count) && p.count > 0) {
     payload.count = p.count;

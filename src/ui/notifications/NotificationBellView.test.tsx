@@ -83,6 +83,23 @@ describe("NotificationBellView", () => {
     expect(html.split(notificationsCopy.unreadSr).length - 1).toBe(1);
   });
 
+  it("a chat_mention row renders as a link with its text and time", () => {
+    const room = "44444444-4444-4444-8444-444444444444";
+    const html = render({
+      open: true,
+      items: [
+        item({
+          kind: "chat_mention",
+          entity: { type: "room", id: room },
+          payload: { room: "C302", sender: "Lan", excerpt: "hi" },
+        }),
+      ],
+    });
+    expect(html).toContain(`href="/checkin?roomId=${room}"`);
+    expect(html).toContain("Lan mentioned you in C302: &quot;hi&quot;");
+    expect(html).toContain("5 min ago");
+  });
+
   it("time element has dateTime and an absolute title", () => {
     const html = render({ open: true, items: [item()] });
     expect(html).toContain(

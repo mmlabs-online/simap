@@ -150,3 +150,9 @@ The app never migrates.
   NTF-01): `notifications_kind_check` re-created with the 11 previous kinds plus `device_import_assigned`. Forward-only,
   expand-only. Rollback note: the previous image never writes the kind and shows unknown kinds as generic text with no
   link; if the feature is withdrawn, a later migration narrows the check after deleting those rows.
+- Notification kind chat_mention (SIM-130, `20261204120000_notification_chat_mention.sql`, NTF-01, PRE-08, D132):
+  `notifications_kind_check` re-created with the 12 previous kinds plus `chat_mention`, and
+  `notifications_entity_type_check` with `room` added (the entity is the room; the chat message id is bigint and goes
+  in the payload). No new column, no data change, no new index. Forward-only, expand-only. Rollback note: the previous
+  image never writes the kind; it shows an unknown kind as "You have a new notification." with no link. If the feature
+  is withdrawn, a later migration deletes the `chat_mention` rows and narrows both checks.
