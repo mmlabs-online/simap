@@ -10,6 +10,7 @@ import {
   appendPage,
   arrivalDelta,
   chunks,
+  countThenFirst,
   createRefreshGate,
   markAllLocal,
   markReadLocal,
@@ -215,5 +216,21 @@ describe("time and polling", () => {
     expect(MARK_CONCURRENCY).toBe(4);
     expect(chunks(ids)).toEqual([["1", "2", "3", "4"], ["5", "6", "7", "8"], ["9"]]);
     expect(chunks([])).toEqual([]);
+  });
+  it("countThenFirst: page 1 loads only after the count settles, and only when open", async () => {
+    const log: string[] = [];
+    const count = async () => {
+      log.push("count:start");
+      await Promise.resolve();
+      log.push("count:end");
+    };
+    const first = async () => {
+      log.push("first");
+    };
+    await countThenFirst(count, first, () => true);
+    expect(log).toEqual(["count:start", "count:end", "first"]);
+    log.length = 0;
+    await countThenFirst(count, first, () => false);
+    expect(log).toEqual(["count:start", "count:end"]);
   });
 });

@@ -19,6 +19,7 @@ import {
   appendPage,
   arrivalDelta,
   chunks,
+  countThenFirst,
   createRefreshGate,
   markAllLocal,
   markReadLocal,
@@ -180,14 +181,14 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   /** Every external trigger (route, poll, focus, visibility, stream) goes through the gate. */
   const refresh = useCallback(() => {
     if (!gate.current.request()) return;
-    void refreshCount();
-    if (latest.current.open) void loadFirst();
+    void countThenFirst(refreshCount, loadFirst, () => latest.current.open);
   }, [refreshCount, loadFirst]);
 
   const { live } = useMemberEvents(apiFetch, signedIn, { onSignal: refresh, onReady: refresh });
 
+  // The route/mount trigger goes through the gate too; a deferred request is covered by the batch's closing refresh.
   useEffect(() => {
-    void refreshCount();
+    if (gate.current.request()) void refreshCount();
   }, [refreshCount, pathname]);
 
   useEffect(() => {
@@ -252,8 +253,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         setState((s) => ({ ...s, items: markUnreadLocal(s.items, failed), error: "markRead" }));
         setUnread((n) => n + failed.length);
       }
-      void refreshCount();
-      if (flush && latest.current.open) void loadFirst();
+      if (flush) void countThenFirst(refreshCount, loadFirst, () => latest.current.open);
+      else void refreshCount();
     })();
   }, [open, items, api, setUnread, refreshCount, loadFirst]);
 
@@ -298,8 +299,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       setState((s) => ({ ...s, items: markUnreadLocal(s.items, wasUnread), error: "markAll" }));
       setUnread(() => before.unread);
     }
-    void refreshCount();
-    if (flush && latest.current.open) void loadFirst();
+    if (flush) void countThenFirst(refreshCount, loadFirst, () => latest.current.open);
+    else void refreshCount();
   }, [api, setUnread, refreshCount, loadFirst]);
 
   const loadMore = useCallback(async () => {

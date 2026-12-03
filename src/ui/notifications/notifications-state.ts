@@ -122,6 +122,16 @@ export function createRefreshGate() {
   };
 }
 
+/** Count first, then page 1 when the panel is open, so an auto-mark cannot drop the count response. */
+export async function countThenFirst(
+  refreshCount: () => Promise<void>,
+  loadFirst: () => Promise<void>,
+  isOpen: () => boolean,
+): Promise<void> {
+  await refreshCount();
+  if (isOpen()) await loadFirst();
+}
+
 /** A further page: rows already loaded are kept as they are (they may carry a local read mark). */
 export function appendPage(
   prev: readonly NotificationItem[],

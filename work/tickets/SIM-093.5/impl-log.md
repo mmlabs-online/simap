@@ -43,3 +43,19 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No; hooks carry no tests by plan, pure helpers hold the logic.
 - Diff size:  12 files changed, 252 insertions(+), 47 deletions(-) (tracked files; new files extra)
+
+## Attempt 2 (REWORK)
+
+### Files touched
+- `src/ui/notifications/NotificationsProvider.tsx` — required because Issue 1 (route/mount effect now `if (gate.current.request()) void refreshCount()`) and Issue 2 (`refresh` and both flush paths use `countThenFirst`).
+- `src/ui/notifications/notifications-state.ts` — new pure `countThenFirst(refreshCount, loadFirst, isOpen)`: awaits the count, then loads page 1 only when open.
+- `src/ui/notifications/notifications-state.test.ts` — test "countThenFirst: page 1 loads only after the count settles, and only when open".
+
+### Checks
+- format:check, typecheck, check:layers, test, build: all exit 0 (build run after the last change).
+
+### Out-of-plan files
+None.
+
+### Scope self-check
+Only the two review issues were fixed.
