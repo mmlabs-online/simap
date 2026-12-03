@@ -34,8 +34,10 @@ import { deviceVisibility, hiddenFromActor } from "@/lib/devices/visibility";
 import type { MyDevicesQuery } from "@/lib/validate/my-devices-query";
 import { todayUtc7 } from "@/lib/devices/holding";
 import type { PlacementPutValue } from "@/lib/validate/device";
+import { deviceImportAssigned } from "@/lib/notifications/build";
 import { writeAudit } from "@/server/audit/write";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { writeNotifications } from "@/server/notifications/write";
 import {
   Abort,
   actorMemberId,
@@ -496,7 +498,8 @@ export function updateDevice(
 
 /**
  * DEV-07: an Admin or Manager assigns an org-inventory device to an active member. Lock order as in
- * deactivateMember: the member row (for share) first, then the device.
+ * deactivateMember: the member row (for share) first, then the device. The member gets one NTF-01 notification
+ * (D129), none on a self-assign.
  */
 export function assignDevice(
   db: Db,
@@ -551,6 +554,7 @@ export function assignDevice(
         inventoryNumber: cur.inventory_number,
       },
     });
+    await writeNotifications(c, scope, actorSub, [deviceImportAssigned(v.memberId, deviceId, 1)]);
     return reload(c, scope, actorSub, tier, deviceId);
   });
 }

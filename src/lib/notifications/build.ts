@@ -139,7 +139,7 @@ export function workDeviceExtension(
   }));
 }
 
-/** DEV-13 / D128: one per receiving member per import. Entity = the member's first imported device; `count` = how many. */
+/** DEV-13 / D128: one per receiving member per import. Entity = the member's first imported device; `count` = how many. Also `count` 1 for a manual DEV-07 assign (D129). */
 export function deviceImportAssigned(
   memberId: string,
   deviceId: string,
