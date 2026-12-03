@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-03T13:25:59Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/259 |
 
 ## Goal
 A member whose request is rejected or cancelled while an Admin force-deletes the room gets no second, contradictory
@@ -59,3 +59,9 @@ A member whose request is rejected or cancelled while an Admin force-deletes the
 ## Notes / answers from Ming
 
 ## Handoff
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 4, about 177k tokens in total (planner×1 sonnet 35k, implementer×1 32k, reviewer×1 54k, security-ai-generated-code-auditor×1 56k). Fast lane, no consults.
+- Done: added `for update of q` to the `deleteRoom` dropped-request read, plus a DB race test (`cancelled` and `rejected`). The test fails without the lock, which the implementer and reviewer each confirmed. Review and security review both PASS on attempt 1. PR https://github.com/mmlabs-online/simap/pull/259.
+- In progress / next: Ming merges.
+- Gotchas: none. Follow-up: a deterministic request lock order in `deleteRoom` and `deactivateMember` (security 💭 1, pre-existing).
