@@ -45,3 +45,46 @@ None.
 ### Follow-ups (out of scope)
 - Move `DashboardView.tsx` and `devices/device-labels.tsx` from `seatResultHref` to `checkinSeatHref` if Ming wants every seat link on the check-in map (impl-log).
 - SIM-116b: PNG layout export from the check-in map.
+
+## Attempt 2 — 2026-12-03
+Verdict: PASS
+
+Reviewed commit b40d3714 (rework of Attempt 1, Issue 1) on `claude/amazing-faraday-pm9e1x`, diff `origin/main...HEAD`.
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0
+- `pnpm typecheck` — exit 0, "Types generated successfully"
+- `pnpm check:layers` — exit 0, "check-layers: 1296 files, no violations"
+- `pnpm test` — run 5 times, all exit 0: "Test Files 502 passed | 1 skipped (503); Tests 4953 passed | 7 skipped (4960)" each time (matches impl-log). No flaky test reproduced; the implementer's one exit-1 run could not be reproduced and no failing test name is known.
+- `pnpm build` — exit 0
+- `pnpm test:db` — CI-only, not run (no schema or server change).
+
+### Attempt 1, Issue 1 (rooms error → endless skeleton) — fixed
+- `src/lib/request-card.ts:67-79` `checkinViewChoice`: seats error first; rooms error with no room shown gives `roomsError`; otherwise `room` or `loading`.
+- `src/ui/checkin/CheckinPage.tsx:338-362`: `roomsError` renders `{ kind: "error", code: rooms.errorCode ?? "internal", onRetry: rooms.reload }`, as instructed. A member with a seat whose room is shown keeps the map. A member with `?room=` and a failed rooms list (`shownRoom` gives `loading`) now also gets the error with retry instead of a skeleton.
+- New tests in `src/lib/request-card.test.ts › checkinViewChoice` (4 tests). Verified they guard the fix: in a scratch worktree with the `roomsError` line removed (old logic), `vitest run src/lib/request-card.test.ts` gave exit 1, "Tests 1 failed | 18 passed", failing test "shows an error with retry for a member with no seat when the rooms list failed".
+- The wiring in CheckinPage is not covered by a component test (only the pure choice is). It is a direct mapping and was checked by reading; acceptable for this phase.
+
+### Regression check
+- SIM-115 seat actions: `CheckinPage.tsx:451-474` unchanged since Attempt 1 (`SeatDetailPanel` with `CheckinSeatActions` when `shown.kind === "room"`). Since 8099e397 only `request-card.ts`, `request-card.test.ts` and `CheckinPage.tsx` (state block and import) changed in `src/`.
+- The order of the request card and the welcome card before the view state is unchanged.
+
+### Acceptance criteria
+- [x] AC1–AC4 — evidence as in Attempt 1 (unchanged code and tests, still green).
+- AC5 — moved to SIM-116b; not reviewed.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+- R1: `checkinViewChoice` is pure lib code; `check:layers` clean. R4: rework touches only the files named in the Attempt 1 fix instruction. R5: checks green, new logic tested. No violations found.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- Attempt 1 nits still stand (per-tier renders in `MySeatView.test.tsx`/`SearchView.test.tsx`, pending request in a disabled room shows its code, manual desktop/390 px run with User/Manager/Admin before merge).
+
+### Follow-ups (out of scope)
+- Possible intermittent `pnpm test` exit 1 reported by the implementer: not reproduced in 5 reviewer runs, no test named. If it recurs, capture the full log (`grep -n "FAIL\|Unhandled\|Error"`) to name the test.
+- Attempt 1 follow-ups (DashboardView/device-labels links, SIM-116b) unchanged.
