@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-03T08:13:47Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/254 |
 
 ## Goal
 Let an Admin change a placed seat's set without losing its code, occupant or devices.
@@ -45,3 +45,8 @@ Let an Admin change a placed seat's set without losing its code, occupant or dev
 - 2026-12-02: Ming accepted every default of OQ-79 to OQ-88 ("đồng ý tất cả"), D107.
 
 ## Handoff
+### 2026-12-03 — claude — DONE
+- Agent calls: 6 (consult frontend-developer×1 ~61k, api-platform-engineer×1 ~50k, planner×1 ~140k, implementer×1 ~140k, reviewer×1 ~76k, security-ai-generated-code-auditor×1 ~64k)
+- Done: switch a placed seat's set (inspector select, draft op, optional seatSetId on PUT, server checks, audit). Review PASS attempt 1, security PASS. PR #254.
+- In progress / next: batch done after merge; next SIM-111.2, SIM-111.3, SIM-121.
+- Gotchas: new client → old server gives 400 only for a save that switches a set (deploy window).
