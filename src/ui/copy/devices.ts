@@ -1,3 +1,4 @@
+import type { ImportColumn, ImportErrorCode, ImportWarningCode } from "@/lib/devices/import";
 import { DEVICE_LIMITS, type DeviceHistoryKind } from "@/lib/devices/types";
 
 /** English strings of the Devices page (D36). API error messages come from `apiErrorMessage`. */
@@ -183,6 +184,75 @@ export const devicesCopy = {
     confirmBody: (name: string, inv: string) => `Delete ${name} (${inv})? This can't be undone.`,
   },
   newDevice: "New device",
+  importDevices: "Import devices",
+  import: {
+    title: "Import devices",
+    subtitle: "Add many devices from a CSV file. Nothing is saved until you confirm.",
+    steps:
+      "1. Download the template. 2. Fill it in and choose the file. 3. Check the result and import.",
+    templateButton: "Download template",
+    templateNote:
+      "Columns: name, type, inventory_no, mac, serial, manufacturer, brand, owner_email, expiry_date, note. Up to 1,000 rows and 1 MB.",
+    fileLabel: "CSV file",
+    fileHint: "A .csv file saved as UTF-8, up to 1,000 rows and 1 MB.",
+    checking: "Checking the file…",
+    chooseAnother: "Choose another file",
+    checkAgain: "Check again",
+    fileName: (name: string) => `File: ${name}`,
+    counts: (errors: number, warnings: number, rows: number) =>
+      `${rows} ${rows === 1 ? "row" : "rows"} checked: ${errors} ${errors === 1 ? "error" : "errors"}, ${warnings} ${warnings === 1 ? "warning" : "warnings"}.`,
+    wouldDo: (create: number, assign: number, inventory: number) =>
+      `Importing would create ${create} ${create === 1 ? "device" : "devices"}: ${assign} assigned to a member, ${inventory} in the org inventory.`,
+    noIssues: "No errors or warnings.",
+    issuesCaption: "Errors and warnings found in the file",
+    headers: { row: "Row", column: "Column", severity: "Severity", reason: "Reason" },
+    severity: { error: "Error", warning: "Warning" },
+    wholeRow: "Whole row",
+    columns: {
+      name: "name",
+      type: "type",
+      inventory_no: "inventory_no",
+      mac: "mac",
+      serial: "serial",
+      manufacturer: "manufacturer",
+      brand: "brand",
+      owner_email: "owner_email",
+      expiry_date: "expiry_date",
+      note: "note",
+    } satisfies Record<ImportColumn, string>,
+    errors: {
+      required: "A value is required.",
+      invalid: "The value is not valid. Fix it in the file.",
+      inventory_taken: "Another device already has this inventory number.",
+      inventory_repeated: "This inventory number appears more than once in the file.",
+      bad_columns: "The columns of this row do not match the header.",
+    } satisfies Record<ImportErrorCode, string>,
+    warnings: {
+      invalid: "The value is not valid; it will be stored empty.",
+      duplicate: "Another device or row already has this value; it will be stored empty.",
+      type_not_in_catalog: "This type is not in the type list; it is kept as written.",
+      owner_not_found: "No active member has this email; the device goes to the org inventory.",
+      owner_ambiguous: "More than one member has this email; the device goes to the org inventory.",
+      no_owner: "Only kept for an assigned device; it will be stored empty.",
+    } satisfies Record<ImportWarningCode, string>,
+    unknownIssue: "This row has a problem. Check it in the file.",
+    blockedReason: (errors: number) =>
+      `Fix ${errors} ${errors === 1 ? "error" : "errors"} in the file, then choose it again.`,
+    confirm: (n: number) => `Import ${n} ${n === 1 ? "device" : "devices"}`,
+    importing: "Importing…",
+    showAll: (n: number) => `Show all (${n})`,
+    done: {
+      title: "Import finished",
+      created: "Created",
+      assigned: "Assigned to a member",
+      inventory: "In the org inventory",
+      notified: "Members who received a device were notified.",
+      close: "Close",
+    },
+    doneNotice: (create: number, assign: number, inventory: number) =>
+      `Imported ${create} ${create === 1 ? "device" : "devices"}: ${assign} assigned, ${inventory} in the org inventory.`,
+    close: "Close",
+  },
   typeSuggestions: ["PC", "Laptop", "Monitor", "IP phone", "Other"] as const,
   form: {
     createTitle: "New device",

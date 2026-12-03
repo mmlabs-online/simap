@@ -531,6 +531,27 @@ devices in My Portal (POR-03).
   import ("N devices assigned to you"), linking to My Portal → My devices (POR-03), written in the same transaction.
   The importing Admin gets none for devices assigned to themselves.
 
+**DEV-14 Bulk actions on the Devices list** (Admin; D130, Ming 2026-12-03; P2)
+
+*Problem.* An Admin handling many devices (a new hire's kit, a leaver's devices, a clean-up of the inventory) has to
+open each device and act one by one. DEV-14 runs one action on many selected devices at once.
+
+- [ ] Only an Admin (including the D86 super-admin grant) selects devices on the Devices page and runs a bulk action;
+  a Manager or User gets 422 `not_allowed` and sees no selection checkboxes or bulk action bar.
+- [ ] The Admin selects devices by row checkbox or "select all" of the current filtered list; at most 1,000 devices
+  per action (as DEV-13).
+- [ ] Bulk actions, each with the same rules as its single-device action: **Assign** the selected org-inventory
+  devices to one active member with one optional note and expiry date (DEV-07); **Take back** the selected owned
+  devices to the org inventory (DEV-09 Admin return); **Delete** the selected devices (DEV-01, D31); **Export selected**
+  as CSV with the DSH-02 device export columns and format (D27).
+- [ ] Skip invalid devices (Ming: "bỏ qua device lỗi"): a selected device the action cannot apply to (for example an
+  owned device for Assign, a placed device or one with a pending handoff for Delete, an unknown id) is skipped with a
+  reason; the action applies to every other device. The response lists done and skipped devices (id, reason).
+- [ ] Each device is written as its own single-device action would write it (seat release, audit row per device,
+  SYS-03); every query is org-scoped (R6); domain refusals are 409/422, never 401/403 (R7).
+- [ ] A member who receives devices from one bulk Assign gets one NTF-01 notification for it ("N devices assigned to
+  you"), as DEV-13; none when the Admin assigns to themselves.
+
 ### MEM — Member
 
 **MEM-01 Manage members** (Manager+)
@@ -1634,6 +1655,7 @@ New questions get the next free number (OQ-96).
 
 | Date | Change |
 |---|---|
+| 2026-12-03 | D130: DEV-14 Bulk actions on the Devices list added (Admin, P2): select many devices, then Assign to one member, Take back, Delete or Export selected; invalid devices are skipped with a reason, the rest apply; per-device audit; one NTF-01 per receiving member per bulk assign. |
 | 2026-12-03 | D129: OQ-94 and OQ-95 answered (Ming). A duplicate MAC or serial in a device import is stored as null with a warning (DEV-13); a manual assign from the org inventory notifies the member (DEV-07, NTF-01 Devices bullet amended). |
 | 2026-12-03 | D128: DEV-13 Bulk import of devices from CSV added (Admin, P1): template (UTF-8 BOM, CRLF), create-only, at most 1,000 rows / 1 MB, row errors for name/type/inventory number, invalid optional values stored as null with a warning, owner by active-member email (DEV-07 assign) else org inventory, dry run then all-or-nothing confirm, `device.create`/`device.assign` audit, one NTF-01 notification per member per import. NTF-01 Devices bullet and §9 import non-goal amended. OQ-94 (duplicate MAC/serial) and OQ-95 (notify on manual assign) opened. |
 | 2026-12-03 | D127 (M-135): Manager+ work-waiting recipients come from a role snapshot `members.tier`, stamped on `GET /api/me` and refreshed on member sync; recipient choice only, never authorization. §2 *Member*, §4 Member row and NTF-01 amended (SIM-093.6). |
