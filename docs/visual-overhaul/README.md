@@ -1,6 +1,6 @@
 # Visual overhaul: a game-style world for simap
 
-**Status: proposal (brainstorm, 2026-12-03; questions 6–9 answered the same day). Not scope yet.** `docs/spec-v1.md` stays the source of truth. Nothing
+**Status: proposal (brainstorm, 2026-12-03; every question except 10 answered the same day, section 10). Not scope yet.** `docs/spec-v1.md` stays the source of truth. Nothing
 here is built or approved until Ming decides the open questions (section 10) and the parts are shaped into the spec
 with `/idea` and split into tickets. Where this file and the spec or `work/decisions.md` disagree, the spec and the
 decisions win.
@@ -94,7 +94,22 @@ Animation cannot rescue placeholder art, so the first gap to close is art.
 | B. Another character pack with sit and type frames | Same D45 workflow as the furniture | Commercial and modify-allowed character packs are rare; LPC is out (CC-BY-SA/GPL) |
 | **C. Draw in-house** (the style guide already planned "layered avatars drawn in-house") | No licence risk. Fits the ramp system and `pixel_look`. We choose the frames. | Drawing effort (section 5.4) |
 
-**Recommendation:** C as the main path. A is a shortcut only if its licence is clean.
+**Recommendation (approved 2026-12-03):** C as the main path. A is a shortcut only if its licence is clean; the
+Metro City check is pending (Q10).
+
+### 4.1 Who draws: Claude, with tools (Q11)
+
+Claude draws the art; Ming reviews it. Candidate tools and sources, found 2026-12-03 and **not yet tried**:
+
+| Tool or source | How it works | Notes |
+|---|---|---|
+| Pixel grids in code (Python or TypeScript writing PNGs) | Claude writes each frame as a grid of palette indices; a script renders and previews it | Works in any session, no extra install. Today's placeholders are already drawn by code. Full control of the palette (style guide §3). |
+| Aseprite MCP servers (for example `diivi/aseprite-mcp`, `willibrandon/pixel-mcp`, `aseprite-live-mcp`) | Claude drives Aseprite: layers, frames, animation, preview export | Community projects, unverified. Need Aseprite (paid, or built from source) on Ming's PC. |
+| AI pixel-art generators with an API or MCP (PixelLab, Sprite AI, others) | Text prompt to sprite or sprite sheet | Commercial terms differ per plan and must be read. Output style and layer split are hard to control. D45 says nothing about AI-generated art yet, so using one needs a decision (Q18). |
+| CC0 inventories (OpenGameArt CC0, Kenney, small CC0 itch.io packs) | Reference or base parts | No CC0 pack found that is top-down 32 px, layered, and has sit and type poses. Useful as reference. |
+
+Proposed: draw in code (first row) as the default, since it needs nothing new and fits the layered, palette-indexed
+design. Try an Aseprite MCP if review shows the code-drawn frames lack quality.
 
 ## 5. Character frame set (option C)
 
@@ -121,11 +136,11 @@ Animation cannot rescue placeholder art, so the first gap to close is art.
 | `walk` | 4 | 4: stand, left step, stand, right step | Only 2 new drawings per direction. ~90 ms per frame, matching 357 ms per tile. |
 | `sit` | 4 | 1 | Adds east and west, fixing side-facing chairs |
 | `type` | 4 | 2 (frame 0 = `sit`) | 1 new drawing per direction. ~250 ms per frame with random pauses; phase offset from `sub` so a room never types in sync. |
+| `blink` | 4 (head layer) | 1 | Eyes closed for ~150 ms every few seconds, random per character |
 
 **P2, more life:**
 - `sit↔stand`: 1 transition frame per direction.
-- `wave`: 2 frames, front only. Used by emote reactions, SIM-090.
-- `blink`: 1 head frame.
+- `wave`: 2 frames, front only. Ships with emote reactions, SIM-090.
 
 **P3, tied to features:**
 - Hand props for statuses such as phone and coffee mug (SIM-089; display-only, D78).
@@ -133,8 +148,8 @@ Animation cannot rescue placeholder art, so the first gap to close is art.
 
 ### 5.3 Technical rules
 
-- **Cell and anchor:** 32 × 32 cell. Feet anchored at the bottom centre of the tile. Character height about 26–28 px;
-  the proportions are Q1.
+- **Cell and anchor:** 32 × 32 cell. Feet anchored at the bottom centre of the tile. Chibi proportions, about 2.5
+  heads, character height about 26–28 px (Q1).
 - **Seated draw order:**
   - Chair facing `s`: the character is drawn *before* the desk. The desk hides the legs, so `sit.s` needs detail
     only on the upper body.
@@ -144,7 +159,7 @@ Animation cannot rescue placeholder art, so the first gap to close is art.
   registry only, **no DB migration**.
 - **Reduced motion:** only static `sit`/`stand` frames.
 - **Workflow:**
-  1. Ming draws on one template sheet (grid and guides) in Pixelorama (D45).
+  1. Claude draws on one template sheet (grid and guides) with the tools in section 4.1; Ming reviews (Q11).
   2. `sprite-map.json` cuts the sheet.
   3. `pnpm sprites:pack` builds the atlas, the same pipeline as the furniture.
 
@@ -156,10 +171,12 @@ Animation cannot rescue placeholder art, so the first gap to close is art.
 | Shirt | follows the body | 15 |
 | Pants and shoes (new layer) | stand, walk, sit | ~12 |
 | Head (skin) | 3 directions | 3 |
-| Hair × 3 styles | 3 per style | 9 |
-| **Total** | | **~54 drawings of 32 × 32** |
+| Blink (head) | 3 directions | 3 |
+| Hair × 6 built-in styles (Q4) | 3 per style | 18 |
+| **Total** | | **~66 drawings of 32 × 32** |
 
-Without head separation, hair would need every pose: about 100 drawings. Each extra hair style costs 3.
+Without head separation, hair would need every pose: about 150 drawings. Each extra hair style costs 3 (plus 3
+`trim` drawings once headwear ships).
 
 ## 6. Wardrobe, hats and skins (later)
 
@@ -188,6 +205,17 @@ catalog, and does not design points. Section 6.5 only lists what the points feat
    - The rule is defined now; the `trim` drawings come with the first hat.
 3. **Every item falls back to the base layer** for any animation it lacks. Adding an animation later (e.g. `wave`)
    never breaks old items.
+
+### 6.1b Who chooses what (answered 2026-12-03)
+
+- **Admins set up every option:** the colour choices (skin, hair, shirt, pants and shoes), the hair styles offered,
+  and the items (outfits, headwear, accessories). Admins can add, hide, reorder and configure them.
+- **Users and Managers only pick from what the Admin set up** for their org. They cannot add colours, styles or
+  items. (Assumed: they still choose their own look among those options, as POR-06 does today.)
+- **Pants and shoes are their own layer from the start** (P1), with colours from the Admin's list.
+- **Hair styles:** more built-in styles than today's 3 (proposed 6 in P1), and the Admin chooses which are offered.
+- **Options are hidden, never deleted**, like seat sets (D107), so a stored look keeps rendering. A hidden option
+  stays on members who already wear it until they change their look.
 
 ### 6.2 Cost per kind of item
 
@@ -221,6 +249,9 @@ the upload needs rules:
 - **Look storage:**
   - Extend `members.pixel_look` with the `headwear`, `face`, `outfit` and `hand` slots.
   - This needs an expand migration that widens `members_pixel_look_check` (R2). Existing looks stay valid.
+  - Today `skin`, `hair`, `shirt` and `style` are indices into hard-coded ramps. With Admin-configured options they
+    become references to org catalog rows (colours, hair styles, items). Existing indices map to seeded built-in
+    rows, like the Standard seat set seed (D107).
 - **Item catalog:** built-in items with the bundled art; Admin-uploaded items as org catalog rows (`org_id`, R6).
 - **Ownership:** which items a member may wear. In this feature: every visible catalog item is free to wear.
   Locking items behind points belongs to the points feature (6.5).
@@ -232,14 +263,13 @@ Answered 2026-12-03:
 - Points are counted **per account**.
 - Points are scored and ranked **per user** (a per-user score and ranking), later.
 
-Notes for whoever shapes that feature (not decided here):
-- **Per account vs R6.** Today every simap table is org data with `org_id`, scoped by the token's `org` claim
-  (R6). A per-account balance keyed by the Identity `sub` across orgs is a new kind of data:
-  - which org's Admin may grant or see points;
-  - whether a ranking shows people from other orgs (it would reveal who belongs to which org).
-  This needs Ming's decision and probably a rule next to R6.
-- **Items stay org data.** Admin-uploaded items belong to one org. If points are per account, decide whether an
-  item bought in org A can be worn in org B (proposed: no, items stay in their org).
+Also answered 2026-12-03 (Q14–Q16), for the points feature to build on:
+- **Per account, org-aware:** one wallet per Identity account, but every grant records its org; an org's Admin sees
+  and grants only that org's part. This needs a written rule next to R6.
+- **Rankings stay inside one org**, never across orgs (a cross-org ranking would reveal who belongs to which org).
+- **Items stay org data:** an Admin-uploaded item belongs to its org and is worn only there.
+
+Notes for whoever shapes that feature (not decided here; Q17 leaves point sources to that feature):
 - **D78.** Points or rankings fed by check-ins or attendance streaks would conflict with D78 (presence is never
   used for attendance or reporting). Sources that fit simap well: IT chores (inventory checks, timely returns and
   handoffs, complete profile), kudos, seasonal gifts.
@@ -265,10 +295,10 @@ repaints only while something moves, and stops when the tab is hidden.
      4-frame walk, `type`, mirroring, slot-ready layer order;
    - the template sheet for Ming;
    - the palette pass on furniture.
-2. **Character art P1:** Ming draws the ~54 drawings; pack and ship.
+2. **Character art P1:** Claude draws the ~66 drawings (4.1); Ming reviews; pack and ship.
 3. **Living office:** tier 1 environment; P2 animations (`sit↔stand`, `wave`, `blink`); camera polish.
-4. **Wardrobe:** members pick headwear, glasses and shirt recolours from the built-in set in their profile
-   (extends POR-06 and D71). Every item is free to wear.
+4. **Character options for Admins, then the wardrobe:** Admins configure colours, hair styles and items (6.1b);
+   members pick from them in their profile (extends POR-06 and D71). Every item is free to wear.
 5. **Admin-uploaded items:** template sheets, upload validation and preview (6.3).
 
 Points, unlocks and per-user ranking are a separate feature (6.5). Each phase goes through `/idea` and then
@@ -283,21 +313,33 @@ paths under `.github/risk-tiers.yml`.
 - Points, unlocks, shop and rankings: a separate feature (6.5).
 - Pixel styling of management screens beyond Q12.
 
-## 10. Open questions for Ming
+## 10. Questions for Ming
 
-1. **Proportions:** chibi about 2.5 heads, or about 3.5 heads (taller, more hidden by desks)?
-2. West as mirrored east: yes or no?
-3. **Pants and shoes layer:** fixed colour, or member-chosen (a new ramp and a `pixel_look` migration)?
-4. Number of hair styles in P1: keep 3?
-5. **P1 scope:** only `stand`/`walk`/`sit`/`type`, or also `wave` and `blink`?
-6. ~~Points from check-ins~~ **Answered 2026-12-03:** points are a separate feature, not handled here (6.5).
-7. ~~Wallet per org or per account~~ **Answered 2026-12-03:** points per account. Still open for the points
-   feature: how this fits R6 and whether rankings cross orgs (6.5).
-8. ~~Org-uploaded items~~ **Answered 2026-12-03:** Admins upload the items (6.3).
-9. ~~Leaderboard~~ **Answered 2026-12-03:** yes, a per-user score and ranking, later, in the points feature.
-10. Option A: should Ming check the Metro City licence on itch.io before committing to drawing in-house?
-11. Who draws the art: Ming in Pixelorama, or a hired pixel artist? This sets the timeline.
-12. Should management screens get any visual polish from this feature, or stay on the clean kit as D52 says?
+All answered on 2026-12-03 except Q10 (licence check running) and Q18 (new).
+
+1. Proportions: **chibi, about 2.5 heads**, 26–28 px tall.
+2. West as mirrored east: **yes**, with a per-frame override.
+3. Pants and shoes: **their own layer from the start.** Only Admins set up colours and options; Users and Managers
+   only use what was set up (6.1b).
+4. Hair styles: **more choices** than today's 3, and **Admins configure** which are offered (6.1b).
+5. P1 scope: **`stand`, `walk`, `sit`, `type` and `blink`**; `wave` ships with emotes (SIM-090).
+6. Points from check-ins: **a separate feature**, not handled here (6.5).
+7. Wallet per org or per account: **per account** (6.5).
+8. Org-uploaded items: **Admins upload the items** (6.3).
+9. Leaderboard: **yes**, per-user score and ranking, later, in the points feature.
+10. Metro City licence: **check pending.** Ming asks Claude in Chrome to read the itch.io page; result to be
+    recorded here.
+11. Who draws: **Claude**, with tools or CC0 sources (4.1); Ming reviews.
+12. Management screens: **stay on the clean kit** (D52). Only places that already show the pixel head (chat, Who's
+    here, welcome card) get the new character.
+13. "Points per user": **points per account**, with a per-user score and ranking.
+14. Per account vs R6: **yes**, a wallet per account, but each grant records its org, and an org's Admin sees and
+    grants only that org's part.
+15. Ranking: **within one org only**, never across orgs.
+16. Admin-uploaded items: **belong to their org**, wearable only there.
+17. Point sources: **decided in the points feature.**
+18. *(new)* May AI pixel-art generators (PixelLab, Sprite AI and others) be used, or only art Claude draws itself
+    and licence-checked packs? This needs a line next to D45.
 
 ## 11. Sources
 
