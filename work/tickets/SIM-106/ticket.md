@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-03T06:25:19Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/242 |
 
 ## Goal
 Let an Admin list, create, edit and hide seat sets through the API, with the D107 rules.
@@ -48,3 +48,8 @@ Let an Admin list, create, edit and hide seat sets through the API, with the D10
 - 2026-12-02: Ming accepted every default of OQ-79 to OQ-88 ("đồng ý tất cả"), D107.
 
 ## Handoff
+### 2026-12-03 — claude — DONE
+- Agent calls: 3 in build (implementer×1 ~80k, reviewer×1 ~62k, security-ai-generated-code-auditor×1 ~58k) + consult/plan in the batch plan phase
+- Done: seat sets GET/POST/PATCH API, validators, service with audit, pg-error mapping, tests (unit, route, DB). Review PASS attempt 1, security PASS. PR #242.
+- In progress / next: SIM-107 (UI; needs its own `item_in_use` message with `rooms`); SIM-121 DB hardening awaits Ming's plan approval.
+- Gotchas: library has one 2×1 desk, so desk-change 409 is unit-tested only.
