@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | M |
 | Areas | architecture, db, api, security |
 | Gate | plan-approval |
 | Depends on | — |
-| Needs Ming | M-112 (done), M-131 (done) |
+| Needs Ming | M-112 (done), M-131 (done), M-133 |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-03T03:15:58Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -51,9 +51,15 @@ stored per org and member and readable through the API.
 - DB: `pnpm test:db` for writes in the same transaction and org scoping.
 
 ## Notes / answers from Ming
+Waiting for Ming: plan approval (High tier)
 - 2026-12-03 Ming (M-131, OQ-92): "có" — room disable, forced room delete and member deactivation notify (D125).
 - 2026-12-03 Ming (M-112, idea round SIM-093–099): build the in-app notification centre, P2; events: seat request decided, seat changed by someone else, devices (transfer/return/extension), Manager+ pending work; keep 30 days.
 
 ## Handoff
+### 2026-12-03 — claude — BLOCKED
+- Agent calls: 3 (software-architect×1 61k, database-optimizer×1 50k, planner×1 126k; default models)
+- Done: consult (architecture, db); plan.md READY for slice 1 (migration `notifications`, write helper, 6 write paths, 4 `/api/me/notifications` routes, tests).
+- In progress / next: Ming approves the plan (M-133), then IMPLEMENT. Planner proposes SIM-093.4 for the member SSE stream (`GET /api/me/events`); board change on main if accepted; SIM-093.2 would then depend on it or start with polling.
+- Gotchas: plan drops the `member_id` → members FK (deadlock with `deactivateLocked`), unlike chat/push tables; all D118 kinds are put in the check now (SIM-093.3 has no migration); assumptions A1 (kind names) and A5 (non-forced room delete notifies dropped requesters) need Ming's eye.
 - 2026-12-03 — claude — BACKLOG; M-112 answered, ticket rewritten from the decision; runnable when dependencies are merged.
 - 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-112.
