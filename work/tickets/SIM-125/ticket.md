@@ -7,7 +7,7 @@
 | Size | S |
 | Areas | api |
 | Gate | none |
-| Depends on | SIM-124 |
+| Depends on | SIM-124.1 |
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |

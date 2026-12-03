@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P1 |
 | Size | M |
 | Areas | api, db, security |
@@ -70,7 +70,7 @@ row error and warning before anything is saved.
   notifications per member, migration.
 
 ## Notes / answers from Ming
-Waiting for Ming: plan approval (High tier)
+- Plan approved (2026-12-03): Ming "duyệt plan SIM-124, đồng ý chia và A1" — slice 1 only; confirm/migration/audit/notifications moved to SIM-124.1; non-Admin gets 422 `not_allowed`.
 - 2026-12-03 Ming: Admin imports; downloadable template; `owner_email` assigns, else inventory; unmatched email → inventory;
   invalid values → null; notify; P1 do now (D128). OQ-94 ok (duplicate MAC/serial → null), OQ-95 yes (D129).
 
