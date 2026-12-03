@@ -8,7 +8,7 @@
 | Areas | architecture, api, db |
 | Gate | none |
 | Depends on | SIM-120 |
-| Needs Ming | M-117 (done), M-129 (done) |
+| Needs Ming | M-117 (done), M-130 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
 | Claimed by | — |
@@ -47,7 +47,7 @@ cron or snapshot table.
 - DB: `pnpm test:db` with a seeded audit log.
 
 ## Notes / answers from Ming
-- 2026-12-03 Ming (M-129, OQ-91): option (a) per-seat audit rows from now on; disabled rooms not counted (D124).
+- 2026-12-03 Ming (M-130, OQ-91): option (a) per-seat audit rows from now on; disabled rooms not counted (D124).
 - 2026-12-03 Ming (M-117, idea round SIM-093–099): build it from the audit log; daily chart, 30/90/365 days, org-wide and per room.
 
 ## Handoff

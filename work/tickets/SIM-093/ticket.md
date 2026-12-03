@@ -8,7 +8,7 @@
 | Areas | architecture, db, api, security |
 | Gate | plan-approval |
 | Depends on | — |
-| Needs Ming | M-112 (done), M-130 (done) |
+| Needs Ming | M-112 (done), M-131 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
 | Claimed by | — |
@@ -51,7 +51,7 @@ stored per org and member and readable through the API.
 - DB: `pnpm test:db` for writes in the same transaction and org scoping.
 
 ## Notes / answers from Ming
-- 2026-12-03 Ming (M-130, OQ-92): "có" — room disable, forced room delete and member deactivation notify (D125).
+- 2026-12-03 Ming (M-131, OQ-92): "có" — room disable, forced room delete and member deactivation notify (D125).
 - 2026-12-03 Ming (M-112, idea round SIM-093–099): build the in-app notification centre, P2; events: seat request decided, seat changed by someone else, devices (transfer/return/extension), Manager+ pending work; keep 30 days.
 
 ## Handoff

@@ -8,7 +8,7 @@
 | Areas | api, security |
 | Gate | none |
 | Depends on | — |
-| Needs Ming | M-129 (done) |
+| Needs Ming | M-130 (done) |
 | Attempts | 0 |
 | Created | 2026-12-03 |
 | Claimed by | — |
@@ -41,7 +41,7 @@ seat-usage history (DSH-03) is exact from now on.
 - DB: `pnpm test:db` for each path's audit rows.
 
 ## Notes / answers from Ming
-- 2026-12-03 Ming (M-129, OQ-91): "(a) ghi audit từng seat từ nay"; disabled rooms not counted (D124).
+- 2026-12-03 Ming (M-130, OQ-91): "(a) ghi audit từng seat từ nay"; disabled rooms not counted (D124).
 
 ## Handoff
 - 2026-12-03 — claude — BACKLOG; created from D124.

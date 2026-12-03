@@ -8,7 +8,7 @@
 | Areas | api, security |
 | Gate | none |
 | Depends on | SIM-093 |
-| Needs Ming | M-112 (done), M-131 (done) |
+| Needs Ming | M-112 (done), M-132 (done) |
 | Attempts | 0 |
 | Created | 2026-12-03 |
 | Claimed by | — |
@@ -46,7 +46,7 @@ Members also hear about device transfers, returns and extensions, and Manager+ h
 - DB: `pnpm test:db` for the same-transaction writes.
 
 ## Notes / answers from Ming
-- 2026-12-03 Ming (M-131, OQ-93): "cả admin và manager" (D126).
+- 2026-12-03 Ming (M-132, OQ-93): "cả admin và manager" (D126).
 - 2026-12-03 Ming (M-112, idea round SIM-093–099): events include devices (transfer/return/extension) and Manager+ pending work.
 
 ## Handoff
