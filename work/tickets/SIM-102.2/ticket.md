@@ -11,8 +11,8 @@
 | Needs Ming | M-121 (done) |
 | Attempts | 1 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-03T01:55:15Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/226 |
 
 > Split from SIM-102 (D106). Client half of the mention push.
 
@@ -63,3 +63,9 @@ PRE-08 Room chat; D105 (real Web Push for a chat mention; amends §9 Non-goals a
 - Done: board sync (SIM-102.1 MERGED via #223); consult notes saved; plan.md written (Status READY, slice 1 of 2: AC1, AC2, AC5, AC6).
 - In progress / next: Ming approves the plan (M-128); then implement slice 1. Slice 2 (AC3 suppress, AC4 chat hint) proposed as a new ticket (e.g. SIM-102.3).
 - Gotchas: push payload has roomId but no room code → plan opens `/checkin?roomId=<uuid>` and the page maps it to `?room=<code>` (no change to SIM-102.1). `'strict-dynamic'` means `worker-src 'self'` must be explicit. Real-browser tests need the VAPID keys (M-123).
+
+### 2026-12-03 — claude — DONE
+- Agent calls: 4 this run, ~324k tokens (implementer×1 default 99k, reviewer×1 default 64k, security-ai-generated-code-auditor×1 default 61k; earlier run: consult×2 101k, planner×1 102k)
+- Done: Ming approved the plan (M-128, renumbered from M-126 on rebase). Slice 1 implemented (AC1, AC2, AC5, AC6), review PASS on attempt 1, security review had no blockers. PR https://github.com/mmlabs-online/simap/pull/226.
+- In progress / next: Ming merges the PR, then does the real-device checks (needs the VAPID keys, M-123). Create the slice 2 ticket (AC3 suppress, AC4 chat hint).
+- Gotchas: three 🟡 follow-ups are in the PR: network error in `enablePush` leaves a local subscription; sign-out on a shared browser does not unsubscribe; resync reassigns the subscription to the next member.
