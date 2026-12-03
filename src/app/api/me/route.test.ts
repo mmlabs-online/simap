@@ -179,7 +179,7 @@ describe("PATCH /api/me", () => {
       patch({ displayName: "x" }, "text/plain"),
       patch({ displayName: "x", sub: "s2" }),
       patch({ displayName: "   " }),
-      patch({ displayName: "a".repeat(81) }),
+      patch({ displayName: "a".repeat(51) }),
     ];
     for (const p of bad) {
       const r = await p;

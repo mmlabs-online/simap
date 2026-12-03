@@ -27,4 +27,9 @@ describe("Avatar", () => {
     expect(html).toContain("background:var(--color-ink-tint)");
     expect(html).toContain("color:var(--color-text-primary)");
   });
+  it("root clips its content so a wide glyph stays inside the circle", () => {
+    const html = renderToStaticMarkup(<Avatar name={"Cao \uFDFD".repeat(1) + "\uFDFD"} />);
+    expect(html).toContain("overflow-hidden");
+    expect(html).toContain("flex-none");
+  });
 });

@@ -164,10 +164,12 @@ function MemberRow({ m, p }: { m: MemberDto; p: MembersViewProps }) {
   const deviceMore = m.deviceCount === null ? 0 : moreCount(m.deviceCount, m.devices.length);
   return (
     <tr className={`${TABLE_ROW} ${deactivated ? "bg-canvas" : ""}`}>
-      <td className={`${TABLE_CELL} font-semibold`}>
-        <span className="flex items-center gap-2">
+      <td className={`${TABLE_CELL} max-w-64 font-semibold`}>
+        <span className="flex min-w-0 items-center gap-2">
           <Avatar name={m.displayName} src={p.photoUrl?.(m) ?? null} size={32} />
-          {m.displayName}
+          <span className="min-w-0 truncate" title={m.displayName}>
+            {m.displayName}
+          </span>
         </span>
       </td>
       <td className={`${TABLE_CELL} break-all`}>{m.email ?? membersCopy.hiddenEmail}</td>
