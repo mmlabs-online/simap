@@ -1313,6 +1313,166 @@
       "scale": 1,
       "tiles": [1, 1],
       "anchor": [0, 9]
+    },
+    "avatar.head.blink.s": {
+      "source": "derived",
+      "sheet": "metrocity-head",
+      "rect": [8, 33, 16, 17],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
+    },
+    "avatar.hair.4.s": {
+      "source": "derived",
+      "sheet": "metrocity-hair",
+      "rect": [8, 97, 16, 18],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
+    },
+    "avatar.hair.5.s": {
+      "source": "derived",
+      "sheet": "metrocity-hair",
+      "rect": [8, 129, 16, 18],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
+    },
+    "avatar.hair.6.s": {
+      "source": "derived",
+      "sheet": "metrocity-hair",
+      "rect": [8, 161, 16, 18],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
+    },
+    "avatar.hair.7.s": {
+      "source": "derived",
+      "sheet": "metrocity-hair",
+      "rect": [8, 193, 16, 18],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
+    },
+    "avatar.head.blink.e": {
+      "source": "derived",
+      "sheet": "metrocity-head",
+      "rect": [40, 33, 16, 18],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
+    },
+    "avatar.hair.4.e": {
+      "source": "derived",
+      "sheet": "metrocity-hair",
+      "rect": [40, 97, 16, 18],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
+    },
+    "avatar.hair.5.e": {
+      "source": "derived",
+      "sheet": "metrocity-hair",
+      "rect": [40, 129, 16, 18],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
+    },
+    "avatar.hair.6.e": {
+      "source": "derived",
+      "sheet": "metrocity-hair",
+      "rect": [40, 161, 16, 18],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
+    },
+    "avatar.hair.7.e": {
+      "source": "derived",
+      "sheet": "metrocity-hair",
+      "rect": [40, 193, 16, 18],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
+    },
+    "avatar.head.blink.n": {
+      "source": "derived",
+      "sheet": "metrocity-head",
+      "rect": [72, 33, 16, 18],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
+    },
+    "avatar.hair.4.n": {
+      "source": "derived",
+      "sheet": "metrocity-hair",
+      "rect": [72, 97, 16, 18],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
+    },
+    "avatar.hair.5.n": {
+      "source": "derived",
+      "sheet": "metrocity-hair",
+      "rect": [72, 129, 16, 18],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
+    },
+    "avatar.hair.6.n": {
+      "source": "derived",
+      "sheet": "metrocity-hair",
+      "rect": [72, 161, 16, 18],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
+    },
+    "avatar.hair.7.n": {
+      "source": "derived",
+      "sheet": "metrocity-hair",
+      "rect": [72, 193, 16, 18],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
+    },
+    "avatar.head.blink.w": {
+      "source": "derived",
+      "sheet": "metrocity-head",
+      "rect": [104, 33, 16, 18],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
+    },
+    "avatar.hair.4.w": {
+      "source": "derived",
+      "sheet": "metrocity-hair",
+      "rect": [104, 97, 16, 18],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
+    },
+    "avatar.hair.5.w": {
+      "source": "derived",
+      "sheet": "metrocity-hair",
+      "rect": [104, 129, 16, 18],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
+    },
+    "avatar.hair.6.w": {
+      "source": "derived",
+      "sheet": "metrocity-hair",
+      "rect": [104, 161, 16, 18],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
+    },
+    "avatar.hair.7.w": {
+      "source": "derived",
+      "sheet": "metrocity-hair",
+      "rect": [104, 193, 16, 18],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [-8, -1]
     }
   },
   "extras": {

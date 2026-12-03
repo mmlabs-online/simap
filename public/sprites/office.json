@@ -1193,7 +1193,7 @@
       ],
       "blocks": false
     },
-    "avatar.head.e": {
+    "avatar.hair.4.e": {
       "x": 0,
       "y": 335,
       "w": 16,
@@ -1208,7 +1208,7 @@
       ],
       "blocks": false
     },
-    "avatar.head.n": {
+    "avatar.hair.4.n": {
       "x": 17,
       "y": 335,
       "w": 16,
@@ -1223,8 +1223,308 @@
       ],
       "blocks": false
     },
+    "avatar.hair.4.s": {
+      "x": 34,
+      "y": 335,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.4.w": {
+      "x": 51,
+      "y": 335,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.5.e": {
+      "x": 68,
+      "y": 335,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.5.n": {
+      "x": 85,
+      "y": 335,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.5.s": {
+      "x": 102,
+      "y": 335,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.5.w": {
+      "x": 119,
+      "y": 335,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.6.e": {
+      "x": 136,
+      "y": 335,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.6.n": {
+      "x": 153,
+      "y": 335,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.6.s": {
+      "x": 170,
+      "y": 335,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.6.w": {
+      "x": 187,
+      "y": 335,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.7.e": {
+      "x": 204,
+      "y": 335,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.7.n": {
+      "x": 221,
+      "y": 335,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.7.s": {
+      "x": 238,
+      "y": 335,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.7.w": {
+      "x": 255,
+      "y": 335,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.head.blink.e": {
+      "x": 272,
+      "y": 335,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.head.blink.n": {
+      "x": 289,
+      "y": 335,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.head.blink.s": {
+      "x": 393,
+      "y": 335,
+      "w": 16,
+      "h": 17,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.head.blink.w": {
+      "x": 306,
+      "y": 335,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.head.e": {
+      "x": 323,
+      "y": 335,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.head.n": {
+      "x": 340,
+      "y": 335,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
     "avatar.head.s": {
-      "x": 70,
+      "x": 410,
       "y": 335,
       "w": 16,
       "h": 17,
@@ -1239,7 +1539,7 @@
       "blocks": false
     },
     "avatar.head.w": {
-      "x": 34,
+      "x": 357,
       "y": 335,
       "w": 16,
       "h": 18,
@@ -2334,7 +2634,7 @@
       "blocks": false
     },
     "device.other": {
-      "x": 120,
+      "x": 460,
       "y": 335,
       "w": 14,
       "h": 12,
@@ -2364,7 +2664,7 @@
       "blocks": false
     },
     "device.phone": {
-      "x": 135,
+      "x": 475,
       "y": 335,
       "w": 8,
       "h": 12,
@@ -2664,7 +2964,7 @@
       "blocks": true
     },
     "prop.keyboard": {
-      "x": 153,
+      "x": 493,
       "y": 335,
       "w": 18,
       "h": 8,
@@ -2679,7 +2979,7 @@
       "blocks": false
     },
     "prop.mouse": {
-      "x": 144,
+      "x": 484,
       "y": 335,
       "w": 8,
       "h": 10,
@@ -2694,7 +2994,7 @@
       "blocks": false
     },
     "prop.mug": {
-      "x": 87,
+      "x": 427,
       "y": 335,
       "w": 15,
       "h": 17,
@@ -2844,7 +3144,7 @@
       "blocks": true
     },
     "state.cannot": {
-      "x": 103,
+      "x": 443,
       "y": 335,
       "w": 16,
       "h": 16,
@@ -2874,7 +3174,7 @@
       "blocks": false
     },
     "state.pending": {
-      "x": 51,
+      "x": 374,
       "y": 335,
       "w": 18,
       "h": 18,
@@ -3394,7 +3694,7 @@
   ],
   "meta": {
     "generator": "scripts/sprites-pack.mjs",
-    "version": "b394c7f3a562",
+    "version": "d9a04519e35a",
     "sources": {
       "avatar.body.back": "placeholder",
       "avatar.body.front": "placeholder",
@@ -3468,6 +3768,26 @@
       "avatar.hair.3.walk.s.1": "placeholder",
       "avatar.hair.3.walk.w.0": "placeholder",
       "avatar.hair.3.walk.w.1": "placeholder",
+      "avatar.hair.4.e": "map",
+      "avatar.hair.4.n": "map",
+      "avatar.hair.4.s": "map",
+      "avatar.hair.4.w": "map",
+      "avatar.hair.5.e": "map",
+      "avatar.hair.5.n": "map",
+      "avatar.hair.5.s": "map",
+      "avatar.hair.5.w": "map",
+      "avatar.hair.6.e": "map",
+      "avatar.hair.6.n": "map",
+      "avatar.hair.6.s": "map",
+      "avatar.hair.6.w": "map",
+      "avatar.hair.7.e": "map",
+      "avatar.hair.7.n": "map",
+      "avatar.hair.7.s": "map",
+      "avatar.hair.7.w": "map",
+      "avatar.head.blink.e": "map",
+      "avatar.head.blink.n": "map",
+      "avatar.head.blink.s": "map",
+      "avatar.head.blink.w": "map",
       "avatar.head.e": "map",
       "avatar.head.n": "map",
       "avatar.head.s": "map",
