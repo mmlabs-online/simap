@@ -2,7 +2,7 @@
 export const SEAT_SET_MODES = ["desk_chair", "desk", "chair"] as const;
 export type SeatSetMode = (typeof SEAT_SET_MODES)[number];
 
-export const SEAT_SET_LIMITS = { name: 60, list: 200 } as const;
+export const SEAT_SET_LIMITS = { name: 60, list: 200, bodyBytes: 1024 } as const;
 
 export type SeatSetDto = {
   id: string;
@@ -13,3 +13,17 @@ export type SeatSetDto = {
   hidden: boolean;
   isDefault: boolean;
 };
+
+export type SeatSetState = Omit<SeatSetDto, "id">;
+
+/** A create body after validation; absent keys are `null`, absent `hidden` is `false`. */
+export type SeatSetCreateValue = {
+  name: string;
+  mode: SeatSetMode;
+  deskKey: string | null;
+  chairKey: string | null;
+  hidden: boolean;
+};
+
+/** A non-empty partial of the editable fields. */
+export type SeatSetPatchValue = Partial<SeatSetCreateValue>;
