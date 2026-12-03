@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-03T06:03:24Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/241 |
 
 ## Goal
 Replace the hardcoded `desk.single` / implied `chair.office` with the seat's set, so desk-only and chair-only seats validate, resolve and place correctly; the Standard set gives exactly today's output.
@@ -48,3 +48,8 @@ Replace the hardcoded `desk.single` / implied `chair.office` with the seat's set
 - 2026-12-02: Ming accepted every default of OQ-79 to OQ-88 ("đồng ý tất cả"), D107.
 
 ## Handoff
+### 2026-12-03 — claude — DONE
+- Agent calls: 7 (consult software-architect×1, api-platform-engineer×1, planner×1 [plan phase, batch]; implementer×1 ~141k; reviewer×1 ~82k; security-ai-generated-code-auditor×1 ~55k)
+- Done: seat-shape model (`shape.ts`, `seat-parts.ts`, `frame-key.ts`); validator/resolve/default-layout/walk/draw/art use the seat's shape; layout GET `seatShapes`; save refuses an unplaced seat of a hidden set (422 `layout_item_hidden`). Review PASS attempt 1, security PASS. PR #241.
+- In progress / next: SIM-106 (keep lock order: seats before seat_sets); SIM-108 reads the set `for share` in the seats POST; SIM-109 wires seatShapes into the map.
+- Gotchas: UI passes no shapes until SIM-108/109, so every seat draws Standard; flaky `members/manage.db.test.ts:504` when test:db overlaps a build.
