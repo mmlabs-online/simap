@@ -72,6 +72,10 @@ export const apiCopy = {
     item_in_use:
       "This item is placed in one or more rooms. Remove it from every room before changing its size.",
     item_fixed_size: "This item's size can't be changed.",
+    seat_set_name_taken: "Another seat set already has this name.",
+    seat_set_item_required: "Choose the desk and chair items this mode needs.",
+    seat_set_item_invalid: "That item can't be used as the desk or chair of a seat set.",
+    seat_set_limit: "This organization has reached the limit of 200 seat sets.",
     item_name_taken: "Another map item already has this name.",
     sprite_not_allowed: "This sprite can't be used for this item or doesn't fit its size.",
     invalid_look: "Choose one of the offered options for each part.",

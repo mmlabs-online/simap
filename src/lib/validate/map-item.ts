@@ -22,7 +22,7 @@ export const artDir = (s: string): Direction | null =>
   (MAP_ITEM_DIRS as readonly string[]).includes(s) ? (s as Direction) : null;
 
 /** NFC, Unicode whitespace runs collapsed to one space, trimmed, 1..max code points, no control or format characters. */
-function text(v: unknown, max: number): string | null {
+export function text(v: unknown, max: number): string | null {
   if (typeof v !== "string") return null;
   const s = v.normalize("NFC").replace(/\s+/gu, " ").trim();
   if (s === "" || CONTROL_OR_FORMAT.test(s) || [...s].length > max) return null;
