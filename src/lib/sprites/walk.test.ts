@@ -358,7 +358,7 @@ describe("walkerOps", () => {
         chair.x,
         chair.y,
       );
-      expect(drawn).toHaveLength(3);
+      expect(drawn).toHaveLength(5);
       expect(ops).toEqual(drawn);
     }
   });
@@ -370,20 +370,20 @@ describe("walkerOps", () => {
     );
     const ops = walkerOps(manifest, who("m1"), pose, 2.25, 1, 1);
     expect(ops.map((o) => o.key)).toEqual(keys);
-    for (const o of ops) expect(o.key).toMatch(/^avatar\.(body|shirt|hair\.\d)\.(front|back)$/);
+    for (const o of ops)
+      expect(o.key).toMatch(
+        /^avatar\.(shadow|body\.sit\.[nes]|shirt\.sit\.[nes]|head\.[nesw]|hair\.\d\.[nesw])$/,
+      );
     const still = walkerOps(manifest, who("m1"), pose, 2.25, 1, 0);
     expect(ops[0].y).toBe(still[0].y - 1);
     expect(Number.isInteger(ops[0].x) && Number.isInteger(ops[0].y)).toBe(true);
   });
 
-  it("walkerOps with the committed manifest draws today's 2-step walk keys (step = floor(frame / 2))", () => {
+  it("walkerOps with the committed manifest draws walk.e.<frame> for the four MetroCity frames", () => {
     const keysAt = (frame: number) =>
       walkerOps(manifest, who("m1"), { anim: "walk", dir: "e", frame }, 2, 1).map((o) => o.key);
-    expect(keysAt(0)).toEqual(keysAt(1));
-    expect(keysAt(2)).toEqual(keysAt(3));
-    expect(keysAt(0)).toContain("avatar.body.walk.e.0");
-    expect(keysAt(2)).toContain("avatar.body.walk.e.1");
-    expect(walkKeyFrame(manifest, "e", 3)).toBe(1);
+    for (const f of [0, 1, 2, 3]) expect(keysAt(f)).toContain(`avatar.body.walk.e.${f}`);
+    expect(walkKeyFrame(manifest, "e", 3)).toBe(3);
   });
 
   it("walkerOps with a 4-frame fixture draws walk.e.<frame>", () => {

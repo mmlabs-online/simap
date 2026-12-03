@@ -287,26 +287,39 @@ describe("with the committed manifest", () => {
   ) as SpriteManifest;
   const look: AvatarLook = { skin: "#1", hair: "#2", shirt: "#3", style: 1 };
 
-  it("the wrappers return today's keys, tints and positions", () => {
-    const check = (ops: ReturnType<typeof avatarFrames>, suffix: string, style: number) => {
+  it("the wrappers return the committed shadow, body, shirt, head and hair ops at their positions", () => {
+    const check = (
+      ops: ReturnType<typeof avatarFrames>,
+      suffix: string,
+      dir: string,
+      style: number,
+    ) => {
       const want = [
+        ["avatar.shadow", null],
         [`avatar.body.${suffix}`, "#1"],
         [`avatar.shirt.${suffix}`, "#3"],
-        [`avatar.hair.${style}.${suffix}`, "#2"],
+        [`avatar.head.${dir}`, "#1"],
+        [`avatar.hair.${style}.${dir}`, "#2"],
       ];
       expect(ops.map((o) => [o.key, o.tint])).toEqual(want);
+      const body = committed.frames[ops[1].key];
       for (const o of ops) {
         const f = committed.frames[o.key];
-        expect([o.dx, o.dy, o.w, o.h, o.flip]).toEqual([f.anchor[0], f.anchor[1], f.w, f.h, false]);
+        const grouped = o.key.startsWith("avatar.head.") || o.key.startsWith("avatar.hair.");
+        const at =
+          grouped && body.head
+            ? [body.anchor[0] + body.head[0], body.anchor[1] + body.head[1]]
+            : f.anchor;
+        expect([o.dx, o.dy, o.w, o.h, o.flip]).toEqual([at[0], at[1], f.w, f.h, false]);
       }
     };
     for (const style of HAIR_STYLES) {
       const l = { ...look, style };
-      check(avatarFrames(l, "front", committed), "front", style);
-      check(avatarFrames(l, "back", committed), "back", style);
+      check(avatarFrames(l, "front", committed), "sit.s", "s", style);
+      check(avatarFrames(l, "back", committed), "sit.n", "n", style);
       for (const dir of WALK_DIRS)
         for (let step = 0; step < WALK_STEPS; step++)
-          check(avatarWalkFrames(l, { dir, step }, committed), `walk.${dir}.${step}`, style);
+          check(avatarWalkFrames(l, { dir, step }, committed), `walk.${dir}.${step}`, dir, style);
     }
     expect(viewPose("front")).toEqual({ anim: "sit", dir: "s", frame: 0 });
     expect(fromAvatarLook(look).top).toEqual({ item: null, colour: "#3" });

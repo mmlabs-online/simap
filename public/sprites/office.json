@@ -31,7 +31,7 @@
       ],
       "blocks": false
     },
-    "avatar.body.walk.e.0": {
+    "avatar.body.sit.e": {
       "x": 33,
       "y": 170,
       "w": 32,
@@ -46,7 +46,7 @@
       ],
       "blocks": false
     },
-    "avatar.body.walk.e.1": {
+    "avatar.body.sit.n": {
       "x": 66,
       "y": 170,
       "w": 32,
@@ -61,7 +61,7 @@
       ],
       "blocks": false
     },
-    "avatar.body.walk.n.0": {
+    "avatar.body.sit.s": {
       "x": 99,
       "y": 170,
       "w": 32,
@@ -76,13 +76,226 @@
       ],
       "blocks": false
     },
-    "avatar.body.walk.n.1": {
+    "avatar.body.stand.e": {
       "x": 132,
       "y": 170,
       "w": 32,
       "h": 32,
       "anchor": [
         0,
+        0
+      ],
+      "head": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.body.stand.n": {
+      "x": 165,
+      "y": 170,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "head": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.body.stand.s": {
+      "x": 198,
+      "y": 170,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "head": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.body.stand.w": {
+      "x": 231,
+      "y": 170,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "head": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.body.walk.e.0": {
+      "x": 264,
+      "y": 170,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "head": [
+        8,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.body.walk.e.1": {
+      "x": 297,
+      "y": 170,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "head": [
+        8,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.body.walk.e.2": {
+      "x": 330,
+      "y": 170,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "head": [
+        8,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.body.walk.e.3": {
+      "x": 363,
+      "y": 170,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "head": [
+        8,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.body.walk.n.0": {
+      "x": 396,
+      "y": 170,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "head": [
+        8,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.body.walk.n.1": {
+      "x": 429,
+      "y": 170,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "head": [
+        8,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.body.walk.n.2": {
+      "x": 462,
+      "y": 170,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "head": [
+        8,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.body.walk.n.3": {
+      "x": 495,
+      "y": 170,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "head": [
+        8,
         0
       ],
       "tiles": [
@@ -92,12 +305,16 @@
       "blocks": false
     },
     "avatar.body.walk.s.0": {
-      "x": 165,
+      "x": 528,
       "y": 170,
       "w": 32,
       "h": 32,
       "anchor": [
         0,
+        0
+      ],
+      "head": [
+        8,
         0
       ],
       "tiles": [
@@ -107,12 +324,54 @@
       "blocks": false
     },
     "avatar.body.walk.s.1": {
-      "x": 198,
+      "x": 561,
       "y": 170,
       "w": 32,
       "h": 32,
       "anchor": [
         0,
+        0
+      ],
+      "head": [
+        8,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.body.walk.s.2": {
+      "x": 594,
+      "y": 170,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "head": [
+        8,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.body.walk.s.3": {
+      "x": 627,
+      "y": 170,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "head": [
+        8,
         0
       ],
       "tiles": [
@@ -122,12 +381,16 @@
       "blocks": false
     },
     "avatar.body.walk.w.0": {
-      "x": 231,
+      "x": 660,
       "y": 170,
       "w": 32,
       "h": 32,
       "anchor": [
         0,
+        0
+      ],
+      "head": [
+        8,
         0
       ],
       "tiles": [
@@ -137,12 +400,54 @@
       "blocks": false
     },
     "avatar.body.walk.w.1": {
-      "x": 264,
+      "x": 693,
       "y": 170,
       "w": 32,
       "h": 32,
       "anchor": [
         0,
+        0
+      ],
+      "head": [
+        8,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.body.walk.w.2": {
+      "x": 726,
+      "y": 170,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "head": [
+        8,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.body.walk.w.3": {
+      "x": 759,
+      "y": 170,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "head": [
+        8,
         0
       ],
       "tiles": [
@@ -152,231 +457,6 @@
       "blocks": false
     },
     "avatar.hair.1.back": {
-      "x": 297,
-      "y": 170,
-      "w": 32,
-      "h": 32,
-      "anchor": [
-        0,
-        0
-      ],
-      "tiles": [
-        1,
-        1
-      ],
-      "blocks": false
-    },
-    "avatar.hair.1.front": {
-      "x": 330,
-      "y": 170,
-      "w": 32,
-      "h": 32,
-      "anchor": [
-        0,
-        0
-      ],
-      "tiles": [
-        1,
-        1
-      ],
-      "blocks": false
-    },
-    "avatar.hair.1.walk.e.0": {
-      "x": 363,
-      "y": 170,
-      "w": 32,
-      "h": 32,
-      "anchor": [
-        0,
-        0
-      ],
-      "tiles": [
-        1,
-        1
-      ],
-      "blocks": false
-    },
-    "avatar.hair.1.walk.e.1": {
-      "x": 396,
-      "y": 170,
-      "w": 32,
-      "h": 32,
-      "anchor": [
-        0,
-        0
-      ],
-      "tiles": [
-        1,
-        1
-      ],
-      "blocks": false
-    },
-    "avatar.hair.1.walk.n.0": {
-      "x": 429,
-      "y": 170,
-      "w": 32,
-      "h": 32,
-      "anchor": [
-        0,
-        0
-      ],
-      "tiles": [
-        1,
-        1
-      ],
-      "blocks": false
-    },
-    "avatar.hair.1.walk.n.1": {
-      "x": 462,
-      "y": 170,
-      "w": 32,
-      "h": 32,
-      "anchor": [
-        0,
-        0
-      ],
-      "tiles": [
-        1,
-        1
-      ],
-      "blocks": false
-    },
-    "avatar.hair.1.walk.s.0": {
-      "x": 495,
-      "y": 170,
-      "w": 32,
-      "h": 32,
-      "anchor": [
-        0,
-        0
-      ],
-      "tiles": [
-        1,
-        1
-      ],
-      "blocks": false
-    },
-    "avatar.hair.1.walk.s.1": {
-      "x": 528,
-      "y": 170,
-      "w": 32,
-      "h": 32,
-      "anchor": [
-        0,
-        0
-      ],
-      "tiles": [
-        1,
-        1
-      ],
-      "blocks": false
-    },
-    "avatar.hair.1.walk.w.0": {
-      "x": 561,
-      "y": 170,
-      "w": 32,
-      "h": 32,
-      "anchor": [
-        0,
-        0
-      ],
-      "tiles": [
-        1,
-        1
-      ],
-      "blocks": false
-    },
-    "avatar.hair.1.walk.w.1": {
-      "x": 594,
-      "y": 170,
-      "w": 32,
-      "h": 32,
-      "anchor": [
-        0,
-        0
-      ],
-      "tiles": [
-        1,
-        1
-      ],
-      "blocks": false
-    },
-    "avatar.hair.2.back": {
-      "x": 627,
-      "y": 170,
-      "w": 32,
-      "h": 32,
-      "anchor": [
-        0,
-        0
-      ],
-      "tiles": [
-        1,
-        1
-      ],
-      "blocks": false
-    },
-    "avatar.hair.2.front": {
-      "x": 660,
-      "y": 170,
-      "w": 32,
-      "h": 32,
-      "anchor": [
-        0,
-        0
-      ],
-      "tiles": [
-        1,
-        1
-      ],
-      "blocks": false
-    },
-    "avatar.hair.2.walk.e.0": {
-      "x": 693,
-      "y": 170,
-      "w": 32,
-      "h": 32,
-      "anchor": [
-        0,
-        0
-      ],
-      "tiles": [
-        1,
-        1
-      ],
-      "blocks": false
-    },
-    "avatar.hair.2.walk.e.1": {
-      "x": 726,
-      "y": 170,
-      "w": 32,
-      "h": 32,
-      "anchor": [
-        0,
-        0
-      ],
-      "tiles": [
-        1,
-        1
-      ],
-      "blocks": false
-    },
-    "avatar.hair.2.walk.n.0": {
-      "x": 759,
-      "y": 170,
-      "w": 32,
-      "h": 32,
-      "anchor": [
-        0,
-        0
-      ],
-      "tiles": [
-        1,
-        1
-      ],
-      "blocks": false
-    },
-    "avatar.hair.2.walk.n.1": {
       "x": 792,
       "y": 170,
       "w": 32,
@@ -391,7 +471,22 @@
       ],
       "blocks": false
     },
-    "avatar.hair.2.walk.s.0": {
+    "avatar.hair.1.e": {
+      "x": 441,
+      "y": 302,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.1.front": {
       "x": 825,
       "y": 170,
       "w": 32,
@@ -406,7 +501,52 @@
       ],
       "blocks": false
     },
-    "avatar.hair.2.walk.s.1": {
+    "avatar.hair.1.n": {
+      "x": 458,
+      "y": 302,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.1.s": {
+      "x": 475,
+      "y": 302,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.1.w": {
+      "x": 492,
+      "y": 302,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.1.walk.e.0": {
       "x": 858,
       "y": 170,
       "w": 32,
@@ -421,7 +561,7 @@
       ],
       "blocks": false
     },
-    "avatar.hair.2.walk.w.0": {
+    "avatar.hair.1.walk.e.1": {
       "x": 891,
       "y": 170,
       "w": 32,
@@ -436,7 +576,7 @@
       ],
       "blocks": false
     },
-    "avatar.hair.2.walk.w.1": {
+    "avatar.hair.1.walk.n.0": {
       "x": 924,
       "y": 170,
       "w": 32,
@@ -451,7 +591,7 @@
       ],
       "blocks": false
     },
-    "avatar.hair.3.back": {
+    "avatar.hair.1.walk.n.1": {
       "x": 957,
       "y": 170,
       "w": 32,
@@ -466,7 +606,7 @@
       ],
       "blocks": false
     },
-    "avatar.hair.3.front": {
+    "avatar.hair.1.walk.s.0": {
       "x": 990,
       "y": 170,
       "w": 32,
@@ -481,7 +621,7 @@
       ],
       "blocks": false
     },
-    "avatar.hair.3.walk.e.0": {
+    "avatar.hair.1.walk.s.1": {
       "x": 0,
       "y": 203,
       "w": 32,
@@ -496,7 +636,7 @@
       ],
       "blocks": false
     },
-    "avatar.hair.3.walk.e.1": {
+    "avatar.hair.1.walk.w.0": {
       "x": 33,
       "y": 203,
       "w": 32,
@@ -511,7 +651,7 @@
       ],
       "blocks": false
     },
-    "avatar.hair.3.walk.n.0": {
+    "avatar.hair.1.walk.w.1": {
       "x": 66,
       "y": 203,
       "w": 32,
@@ -526,7 +666,7 @@
       ],
       "blocks": false
     },
-    "avatar.hair.3.walk.n.1": {
+    "avatar.hair.2.back": {
       "x": 99,
       "y": 203,
       "w": 32,
@@ -541,7 +681,22 @@
       ],
       "blocks": false
     },
-    "avatar.hair.3.walk.s.0": {
+    "avatar.hair.2.e": {
+      "x": 509,
+      "y": 302,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.2.front": {
       "x": 132,
       "y": 203,
       "w": 32,
@@ -556,7 +711,52 @@
       ],
       "blocks": false
     },
-    "avatar.hair.3.walk.s.1": {
+    "avatar.hair.2.n": {
+      "x": 526,
+      "y": 302,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.2.s": {
+      "x": 543,
+      "y": 302,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.2.w": {
+      "x": 560,
+      "y": 302,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.2.walk.e.0": {
       "x": 165,
       "y": 203,
       "w": 32,
@@ -571,7 +771,7 @@
       ],
       "blocks": false
     },
-    "avatar.hair.3.walk.w.0": {
+    "avatar.hair.2.walk.e.1": {
       "x": 198,
       "y": 203,
       "w": 32,
@@ -586,7 +786,7 @@
       ],
       "blocks": false
     },
-    "avatar.hair.3.walk.w.1": {
+    "avatar.hair.2.walk.n.0": {
       "x": 231,
       "y": 203,
       "w": 32,
@@ -601,7 +801,7 @@
       ],
       "blocks": false
     },
-    "avatar.shirt.back": {
+    "avatar.hair.2.walk.n.1": {
       "x": 264,
       "y": 203,
       "w": 32,
@@ -616,7 +816,7 @@
       ],
       "blocks": false
     },
-    "avatar.shirt.front": {
+    "avatar.hair.2.walk.s.0": {
       "x": 297,
       "y": 203,
       "w": 32,
@@ -631,7 +831,7 @@
       ],
       "blocks": false
     },
-    "avatar.shirt.walk.e.0": {
+    "avatar.hair.2.walk.s.1": {
       "x": 330,
       "y": 203,
       "w": 32,
@@ -646,7 +846,7 @@
       ],
       "blocks": false
     },
-    "avatar.shirt.walk.e.1": {
+    "avatar.hair.2.walk.w.0": {
       "x": 363,
       "y": 203,
       "w": 32,
@@ -661,7 +861,7 @@
       ],
       "blocks": false
     },
-    "avatar.shirt.walk.n.0": {
+    "avatar.hair.2.walk.w.1": {
       "x": 396,
       "y": 203,
       "w": 32,
@@ -676,7 +876,7 @@
       ],
       "blocks": false
     },
-    "avatar.shirt.walk.n.1": {
+    "avatar.hair.3.back": {
       "x": 429,
       "y": 203,
       "w": 32,
@@ -691,7 +891,22 @@
       ],
       "blocks": false
     },
-    "avatar.shirt.walk.s.0": {
+    "avatar.hair.3.e": {
+      "x": 577,
+      "y": 302,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.3.front": {
       "x": 462,
       "y": 203,
       "w": 32,
@@ -706,7 +921,52 @@
       ],
       "blocks": false
     },
-    "avatar.shirt.walk.s.1": {
+    "avatar.hair.3.n": {
+      "x": 594,
+      "y": 302,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.3.s": {
+      "x": 611,
+      "y": 302,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.3.w": {
+      "x": 628,
+      "y": 302,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.3.walk.e.0": {
       "x": 495,
       "y": 203,
       "w": 32,
@@ -721,7 +981,7 @@
       ],
       "blocks": false
     },
-    "avatar.shirt.walk.w.0": {
+    "avatar.hair.3.walk.e.1": {
       "x": 528,
       "y": 203,
       "w": 32,
@@ -736,7 +996,7 @@
       ],
       "blocks": false
     },
-    "avatar.shirt.walk.w.1": {
+    "avatar.hair.3.walk.n.0": {
       "x": 561,
       "y": 203,
       "w": 32,
@@ -751,9 +1011,534 @@
       ],
       "blocks": false
     },
+    "avatar.hair.3.walk.n.1": {
+      "x": 594,
+      "y": 203,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.3.walk.s.0": {
+      "x": 627,
+      "y": 203,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.3.walk.s.1": {
+      "x": 660,
+      "y": 203,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.3.walk.w.0": {
+      "x": 693,
+      "y": 203,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.hair.3.walk.w.1": {
+      "x": 726,
+      "y": 203,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.head.e": {
+      "x": 645,
+      "y": 302,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.head.n": {
+      "x": 662,
+      "y": 302,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.head.s": {
+      "x": 715,
+      "y": 302,
+      "w": 16,
+      "h": 17,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.head.w": {
+      "x": 679,
+      "y": 302,
+      "w": 16,
+      "h": 18,
+      "anchor": [
+        8,
+        1
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shadow": {
+      "x": 759,
+      "y": 203,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shirt.back": {
+      "x": 792,
+      "y": 203,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shirt.front": {
+      "x": 825,
+      "y": 203,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shirt.sit.e": {
+      "x": 858,
+      "y": 203,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shirt.sit.n": {
+      "x": 891,
+      "y": 203,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shirt.sit.s": {
+      "x": 924,
+      "y": 203,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shirt.stand.e": {
+      "x": 957,
+      "y": 203,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shirt.stand.n": {
+      "x": 990,
+      "y": 203,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shirt.stand.s": {
+      "x": 0,
+      "y": 236,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shirt.stand.w": {
+      "x": 33,
+      "y": 236,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shirt.walk.e.0": {
+      "x": 66,
+      "y": 236,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shirt.walk.e.1": {
+      "x": 99,
+      "y": 236,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shirt.walk.e.2": {
+      "x": 132,
+      "y": 236,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shirt.walk.e.3": {
+      "x": 165,
+      "y": 236,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shirt.walk.n.0": {
+      "x": 198,
+      "y": 236,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shirt.walk.n.1": {
+      "x": 231,
+      "y": 236,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shirt.walk.n.2": {
+      "x": 264,
+      "y": 236,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shirt.walk.n.3": {
+      "x": 297,
+      "y": 236,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shirt.walk.s.0": {
+      "x": 330,
+      "y": 236,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shirt.walk.s.1": {
+      "x": 363,
+      "y": 236,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shirt.walk.s.2": {
+      "x": 396,
+      "y": 236,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shirt.walk.s.3": {
+      "x": 429,
+      "y": 236,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shirt.walk.w.0": {
+      "x": 462,
+      "y": 236,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shirt.walk.w.1": {
+      "x": 495,
+      "y": 236,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shirt.walk.w.2": {
+      "x": 528,
+      "y": 236,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
+    "avatar.shirt.walk.w.3": {
+      "x": 561,
+      "y": 236,
+      "w": 32,
+      "h": 32,
+      "anchor": [
+        0,
+        0
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": false
+    },
     "bin.trash.e": {
       "x": 911,
-      "y": 236,
+      "y": 269,
       "w": 20,
       "h": 31,
       "anchor": [
@@ -768,7 +1553,7 @@
     },
     "bin.trash.n": {
       "x": 932,
-      "y": 236,
+      "y": 269,
       "w": 20,
       "h": 31,
       "anchor": [
@@ -783,7 +1568,7 @@
     },
     "bin.trash.s": {
       "x": 953,
-      "y": 236,
+      "y": 269,
       "w": 20,
       "h": 31,
       "anchor": [
@@ -798,7 +1583,7 @@
     },
     "bin.trash.w": {
       "x": 974,
-      "y": 236,
+      "y": 269,
       "w": 20,
       "h": 31,
       "anchor": [
@@ -1008,7 +1793,7 @@
     },
     "clock.wall.n": {
       "x": 273,
-      "y": 269,
+      "y": 302,
       "w": 32,
       "h": 23,
       "anchor": [
@@ -1023,7 +1808,7 @@
     },
     "clock.wall.s": {
       "x": 306,
-      "y": 269,
+      "y": 302,
       "w": 32,
       "h": 23,
       "anchor": [
@@ -1233,7 +2018,7 @@
     },
     "device.laptop.e": {
       "x": 594,
-      "y": 203,
+      "y": 236,
       "w": 23,
       "h": 32,
       "anchor": [
@@ -1248,7 +2033,7 @@
     },
     "device.laptop.n": {
       "x": 416,
-      "y": 269,
+      "y": 302,
       "w": 24,
       "h": 19,
       "anchor": [
@@ -1263,7 +2048,7 @@
     },
     "device.laptop.s": {
       "x": 995,
-      "y": 236,
+      "y": 269,
       "w": 24,
       "h": 31,
       "anchor": [
@@ -1278,7 +2063,7 @@
     },
     "device.laptop.w": {
       "x": 618,
-      "y": 203,
+      "y": 236,
       "w": 23,
       "h": 32,
       "anchor": [
@@ -1293,7 +2078,7 @@
     },
     "device.monitor.dual": {
       "x": 370,
-      "y": 269,
+      "y": 302,
       "w": 32,
       "h": 20,
       "anchor": [
@@ -1323,7 +2108,7 @@
     },
     "device.monitor.n": {
       "x": 142,
-      "y": 269,
+      "y": 302,
       "w": 32,
       "h": 30,
       "anchor": [
@@ -1367,8 +2152,8 @@
       "blocks": false
     },
     "device.other": {
-      "x": 493,
-      "y": 269,
+      "x": 765,
+      "y": 302,
       "w": 14,
       "h": 12,
       "anchor": [
@@ -1383,7 +2168,7 @@
     },
     "device.pc": {
       "x": 403,
-      "y": 269,
+      "y": 302,
       "w": 12,
       "h": 20,
       "anchor": [
@@ -1397,8 +2182,8 @@
       "blocks": false
     },
     "device.phone": {
-      "x": 508,
-      "y": 269,
+      "x": 780,
+      "y": 302,
       "w": 8,
       "h": 12,
       "anchor": [
@@ -1413,7 +2198,7 @@
     },
     "door.e": {
       "x": 642,
-      "y": 203,
+      "y": 236,
       "w": 64,
       "h": 32,
       "anchor": [
@@ -1458,7 +2243,7 @@
     },
     "door.w": {
       "x": 707,
-      "y": 203,
+      "y": 236,
       "w": 64,
       "h": 32,
       "anchor": [
@@ -1488,7 +2273,7 @@
     },
     "floor.carpet": {
       "x": 772,
-      "y": 203,
+      "y": 236,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -1503,7 +2288,7 @@
     },
     "floor.carpet.alt": {
       "x": 805,
-      "y": 203,
+      "y": 236,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -1518,7 +2303,7 @@
     },
     "floor.lavender": {
       "x": 838,
-      "y": 203,
+      "y": 236,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -1533,7 +2318,7 @@
     },
     "floor.wood": {
       "x": 871,
-      "y": 203,
+      "y": 236,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -1548,7 +2333,7 @@
     },
     "label.sign": {
       "x": 904,
-      "y": 203,
+      "y": 236,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -1608,7 +2393,7 @@
     },
     "lamp.desk.w": {
       "x": 937,
-      "y": 203,
+      "y": 236,
       "w": 16,
       "h": 32,
       "anchor": [
@@ -1638,7 +2423,7 @@
     },
     "marker.blocked": {
       "x": 954,
-      "y": 203,
+      "y": 236,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -1653,7 +2438,7 @@
     },
     "partition.glass": {
       "x": 987,
-      "y": 203,
+      "y": 236,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -1697,8 +2482,8 @@
       "blocks": true
     },
     "prop.keyboard": {
-      "x": 526,
-      "y": 269,
+      "x": 798,
+      "y": 302,
       "w": 18,
       "h": 8,
       "anchor": [
@@ -1712,8 +2497,8 @@
       "blocks": false
     },
     "prop.mouse": {
-      "x": 517,
-      "y": 269,
+      "x": 789,
+      "y": 302,
       "w": 8,
       "h": 10,
       "anchor": [
@@ -1727,8 +2512,8 @@
       "blocks": false
     },
     "prop.mug": {
-      "x": 460,
-      "y": 269,
+      "x": 732,
+      "y": 302,
       "w": 15,
       "h": 17,
       "anchor": [
@@ -1743,7 +2528,7 @@
     },
     "prop.papers": {
       "x": 175,
-      "y": 269,
+      "y": 302,
       "w": 30,
       "h": 30,
       "anchor": [
@@ -1788,7 +2573,7 @@
     },
     "screen.projector.n": {
       "x": 0,
-      "y": 269,
+      "y": 302,
       "w": 70,
       "h": 31,
       "anchor": [
@@ -1803,7 +2588,7 @@
     },
     "screen.projector.s": {
       "x": 71,
-      "y": 269,
+      "y": 302,
       "w": 70,
       "h": 31,
       "anchor": [
@@ -1848,7 +2633,7 @@
     },
     "sofa": {
       "x": 206,
-      "y": 269,
+      "y": 302,
       "w": 66,
       "h": 30,
       "anchor": [
@@ -1877,8 +2662,8 @@
       "blocks": true
     },
     "state.cannot": {
-      "x": 476,
-      "y": 269,
+      "x": 748,
+      "y": 302,
       "w": 16,
       "h": 16,
       "anchor": [
@@ -1893,7 +2678,7 @@
     },
     "state.mine.tint": {
       "x": 339,
-      "y": 269,
+      "y": 302,
       "w": 30,
       "h": 22,
       "anchor": [
@@ -1907,8 +2692,8 @@
       "blocks": false
     },
     "state.pending": {
-      "x": 441,
-      "y": 269,
+      "x": 696,
+      "y": 302,
       "w": 18,
       "h": 18,
       "anchor": [
@@ -1923,7 +2708,7 @@
     },
     "table.coffee": {
       "x": 0,
-      "y": 236,
+      "y": 269,
       "w": 52,
       "h": 32,
       "anchor": [
@@ -1998,7 +2783,7 @@
     },
     "wall.base": {
       "x": 53,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2013,7 +2798,7 @@
     },
     "wall.corner.ne": {
       "x": 86,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2028,7 +2813,7 @@
     },
     "wall.corner.ne.face": {
       "x": 119,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2043,7 +2828,7 @@
     },
     "wall.corner.nw": {
       "x": 152,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2058,7 +2843,7 @@
     },
     "wall.corner.nw.face": {
       "x": 185,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2073,7 +2858,7 @@
     },
     "wall.corner.se": {
       "x": 218,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2088,7 +2873,7 @@
     },
     "wall.corner.sw": {
       "x": 251,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2103,7 +2888,7 @@
     },
     "wall.face": {
       "x": 284,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2118,7 +2903,7 @@
     },
     "wall.face.shade": {
       "x": 317,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2133,7 +2918,7 @@
     },
     "wall.front": {
       "x": 350,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2148,7 +2933,7 @@
     },
     "wall.front.end.e": {
       "x": 383,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2163,7 +2948,7 @@
     },
     "wall.front.end.w": {
       "x": 416,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2178,7 +2963,7 @@
     },
     "wall.inner.h.end.w": {
       "x": 449,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2193,7 +2978,7 @@
     },
     "wall.inner.h.end.w.face": {
       "x": 482,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2208,7 +2993,7 @@
     },
     "wall.inner.v": {
       "x": 515,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2223,7 +3008,7 @@
     },
     "wall.inner.v.end": {
       "x": 548,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2238,7 +3023,7 @@
     },
     "wall.side.e": {
       "x": 581,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2253,7 +3038,7 @@
     },
     "wall.side.w": {
       "x": 614,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2268,7 +3053,7 @@
     },
     "wall.side.w.end": {
       "x": 647,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2283,7 +3068,7 @@
     },
     "wall.side.w.start": {
       "x": 680,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2298,7 +3083,7 @@
     },
     "wall.t.e": {
       "x": 713,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2313,7 +3098,7 @@
     },
     "wall.t.s": {
       "x": 746,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2328,7 +3113,7 @@
     },
     "wall.t.s.face": {
       "x": 779,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2343,7 +3128,7 @@
     },
     "wall.top": {
       "x": 812,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2388,7 +3173,7 @@
     },
     "window.single": {
       "x": 845,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2403,7 +3188,7 @@
     },
     "window.single.top": {
       "x": 878,
-      "y": 236,
+      "y": 269,
       "w": 32,
       "h": 32,
       "anchor": [
@@ -2427,20 +3212,39 @@
   ],
   "meta": {
     "generator": "scripts/sprites-pack.mjs",
-    "version": "3b673c388640",
+    "version": "e9117b478c2a",
     "sources": {
       "avatar.body.back": "placeholder",
       "avatar.body.front": "placeholder",
-      "avatar.body.walk.e.0": "placeholder",
-      "avatar.body.walk.e.1": "placeholder",
-      "avatar.body.walk.n.0": "placeholder",
-      "avatar.body.walk.n.1": "placeholder",
-      "avatar.body.walk.s.0": "placeholder",
-      "avatar.body.walk.s.1": "placeholder",
-      "avatar.body.walk.w.0": "placeholder",
-      "avatar.body.walk.w.1": "placeholder",
+      "avatar.body.sit.e": "placeholder",
+      "avatar.body.sit.n": "placeholder",
+      "avatar.body.sit.s": "placeholder",
+      "avatar.body.stand.e": "map",
+      "avatar.body.stand.n": "map",
+      "avatar.body.stand.s": "map",
+      "avatar.body.stand.w": "map",
+      "avatar.body.walk.e.0": "map",
+      "avatar.body.walk.e.1": "map",
+      "avatar.body.walk.e.2": "map",
+      "avatar.body.walk.e.3": "map",
+      "avatar.body.walk.n.0": "map",
+      "avatar.body.walk.n.1": "map",
+      "avatar.body.walk.n.2": "map",
+      "avatar.body.walk.n.3": "map",
+      "avatar.body.walk.s.0": "map",
+      "avatar.body.walk.s.1": "map",
+      "avatar.body.walk.s.2": "map",
+      "avatar.body.walk.s.3": "map",
+      "avatar.body.walk.w.0": "map",
+      "avatar.body.walk.w.1": "map",
+      "avatar.body.walk.w.2": "map",
+      "avatar.body.walk.w.3": "map",
       "avatar.hair.1.back": "placeholder",
+      "avatar.hair.1.e": "map",
       "avatar.hair.1.front": "placeholder",
+      "avatar.hair.1.n": "map",
+      "avatar.hair.1.s": "map",
+      "avatar.hair.1.w": "map",
       "avatar.hair.1.walk.e.0": "placeholder",
       "avatar.hair.1.walk.e.1": "placeholder",
       "avatar.hair.1.walk.n.0": "placeholder",
@@ -2450,7 +3254,11 @@
       "avatar.hair.1.walk.w.0": "placeholder",
       "avatar.hair.1.walk.w.1": "placeholder",
       "avatar.hair.2.back": "placeholder",
+      "avatar.hair.2.e": "map",
       "avatar.hair.2.front": "placeholder",
+      "avatar.hair.2.n": "map",
+      "avatar.hair.2.s": "map",
+      "avatar.hair.2.w": "map",
       "avatar.hair.2.walk.e.0": "placeholder",
       "avatar.hair.2.walk.e.1": "placeholder",
       "avatar.hair.2.walk.n.0": "placeholder",
@@ -2460,7 +3268,11 @@
       "avatar.hair.2.walk.w.0": "placeholder",
       "avatar.hair.2.walk.w.1": "placeholder",
       "avatar.hair.3.back": "placeholder",
+      "avatar.hair.3.e": "map",
       "avatar.hair.3.front": "placeholder",
+      "avatar.hair.3.n": "map",
+      "avatar.hair.3.s": "map",
+      "avatar.hair.3.w": "map",
       "avatar.hair.3.walk.e.0": "placeholder",
       "avatar.hair.3.walk.e.1": "placeholder",
       "avatar.hair.3.walk.n.0": "placeholder",
@@ -2469,16 +3281,36 @@
       "avatar.hair.3.walk.s.1": "placeholder",
       "avatar.hair.3.walk.w.0": "placeholder",
       "avatar.hair.3.walk.w.1": "placeholder",
+      "avatar.head.e": "map",
+      "avatar.head.n": "map",
+      "avatar.head.s": "map",
+      "avatar.head.w": "map",
+      "avatar.shadow": "map",
       "avatar.shirt.back": "placeholder",
       "avatar.shirt.front": "placeholder",
-      "avatar.shirt.walk.e.0": "placeholder",
-      "avatar.shirt.walk.e.1": "placeholder",
-      "avatar.shirt.walk.n.0": "placeholder",
-      "avatar.shirt.walk.n.1": "placeholder",
-      "avatar.shirt.walk.s.0": "placeholder",
-      "avatar.shirt.walk.s.1": "placeholder",
-      "avatar.shirt.walk.w.0": "placeholder",
-      "avatar.shirt.walk.w.1": "placeholder",
+      "avatar.shirt.sit.e": "placeholder",
+      "avatar.shirt.sit.n": "placeholder",
+      "avatar.shirt.sit.s": "placeholder",
+      "avatar.shirt.stand.e": "map",
+      "avatar.shirt.stand.n": "map",
+      "avatar.shirt.stand.s": "map",
+      "avatar.shirt.stand.w": "map",
+      "avatar.shirt.walk.e.0": "map",
+      "avatar.shirt.walk.e.1": "map",
+      "avatar.shirt.walk.e.2": "map",
+      "avatar.shirt.walk.e.3": "map",
+      "avatar.shirt.walk.n.0": "map",
+      "avatar.shirt.walk.n.1": "map",
+      "avatar.shirt.walk.n.2": "map",
+      "avatar.shirt.walk.n.3": "map",
+      "avatar.shirt.walk.s.0": "map",
+      "avatar.shirt.walk.s.1": "map",
+      "avatar.shirt.walk.s.2": "map",
+      "avatar.shirt.walk.s.3": "map",
+      "avatar.shirt.walk.w.0": "map",
+      "avatar.shirt.walk.w.1": "map",
+      "avatar.shirt.walk.w.2": "map",
+      "avatar.shirt.walk.w.3": "map",
       "bin.trash.e": "map",
       "bin.trash.n": "map",
       "bin.trash.s": "map",

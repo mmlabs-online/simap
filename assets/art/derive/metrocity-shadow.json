@@ -1,0 +1,11 @@
+{
+  "out": { "sheet": "assets/art/derived/metrocity-shadow.png", "size": [32, 32] },
+  "cells": [
+    {
+      "at": [0, 0],
+      "src": "assets/art/sources/metrocity/v1/CharacterModel/Shadow.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [{ "map": { "#000000": "#202a3a" }, "strict": true }]
+    }
+  ]
+}

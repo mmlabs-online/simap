@@ -40,6 +40,8 @@ const SUB = {
   "avatar.body": [32, 32, 32],
   "avatar.hair": [32, 32, 32],
   "avatar.shirt": [32, 32, 32],
+  "avatar.head": [32, 32, 32],
+  "avatar.shadow": [32, 32, 32],
 };
 
 const FLOORS = {
@@ -76,6 +78,12 @@ function table(/** @type {Img} */ img, w, h, top, dir, topC, faceC, legC) {
 
 /** The legacy key whose drawing a VIS-01 pose key must equal (placeholders only; real art differs per key). @param {string} key */
 function legacyAvatarKey(key) {
+  const w = /^avatar\.(body|shirt)\.stand\.w$/.exec(key);
+  if (w) return `avatar.${w[1]}.walk.w.0`;
+  const f = /^(avatar\.(?:body|shirt)\.walk\.[nesw])\.([23])$/.exec(key);
+  if (f) return `${f[1]}.${Number(f[2]) - 2}`;
+  const hw = /^avatar\.hair\.(\d)\.w$/.exec(key);
+  if (hw) return `avatar.hair.${hw[1]}.walk.w.0`;
   const m = /^avatar\.(body|shirt)\.(?:sit\.([nes])|stand\.([nes]))$/.exec(key);
   if (m) {
     const layer = `avatar.${m[1]}`;
@@ -433,6 +441,7 @@ const DRAW = {
     }
   },
   avatar: (img, w, h, _d, _t, drawKey) => {
+    if (drawKey.startsWith("avatar.head.") || drawKey === "avatar.shadow") return;
     const key = legacyAvatarKey(drawKey);
     if (key.includes(".walk.")) {
       rects(img, walkRects(key));

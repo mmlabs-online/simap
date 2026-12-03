@@ -92,11 +92,14 @@ Avatars use their own small ramps (section 5); they still take the outline colou
 
 ## 5. Avatars (D44, D51)
 
-- Size 18 × 24 px drawn inside a 32 × 32 cell, two views: **front** (seen from the desk's far side) and **back** (seen
-  from behind the chair) for the seated pose, plus walking frames: 4 directions (`n`, `e`, `s`, `w`) × 2 steps per
-  layer, 32 × 32 each, standing (legs visible, no headroom). Side views `e` and `w` are drawn separately.
-- Layers, each a separate frame so colours can be swapped at runtime: `body` (skin), `hair` (3 styles × 2 views),
-  `shirt`, optional `accessory` (glasses, headphones) later.
+- MetroCity (JIK-A-4, CC0, VIS-03) is the base: a character is about 24 px tall inside a native 32 × 32 cell. Layers,
+  each a separate frame so colours can be swapped at runtime, drawn in slot order: `shadow`, `body`, `pants`,
+  `top`/`outfit`, `head`, `face`, `hair`, `headwear`, `hand`. Frames follow VIS-02: `stand` (1 per direction) and
+  `walk.0..3` (stand, left step, stand, right step in the spec; GAME-005 cuts four distinct MetroCity frames, see §8b),
+  for the directions `n`, `e`, `s`, `w` (both sides are drawn). The head is its own layer, placed by the `head` anchor
+  of each body frame (the head bobs with the body).
+- Recolourable layers are drawn in the three index greys `#e6e6e6 #bdbdbd #8f8f8f` (light, mid, dark); outlines are the
+  fixed `#2a3140`, the shadow is `#202a3a`. Fixed colours (eye white, jeans, shoes of the default outfit) stay as drawn.
 - Colours are picked from fixed ramps by a hash of the Identity `sub` (stable per person):
   skin `#f6d0b1 #e8b48f #c98e66 #8d5a3b`; hair `#2b2118 #5a3a22 #b07a3a #1f2a44 #a33b3b #3b2b4a`;
   shirt `#e05d5d #3a7bd5 #2fa36b #8e5bd6 #f0a03c #3fb5b0 #5a6b8c`.
@@ -138,7 +141,7 @@ Source column: **draw** = in-house; **adapt** = start from a free pack that pass
 | Circulation | `stairs`, `elevator` | 2×2 | 1 | draw |
 | Markers | `marker.blocked` (area), `label.sign` | 1×1 | 1 | draw |
 | Overlays | `state.cannot`, `state.pending`, `state.mine.tint` | sub-tile | 1 | draw |
-| Avatars | `avatar.body.front/back`, `avatar.hair.{1..3}.front/back`, `avatar.shirt.front/back`; walking: `avatar.body.walk.{n,e,s,w}.{0,1}`, `avatar.shirt.walk.*`, `avatar.hair.{1..3}.walk.*` (40 frames, 32×32) | 1×1 cell | layered | draw |
+| Avatars | `avatar.shadow`; `avatar.body\|shirt.{stand.<d>, walk.<d>.{0..3}, sit.<d>, type.<d>.1}`; `avatar.head.<d>`, `avatar.head.blink.<d>`; `avatar.hair.{1..3}.<d>` (+ `trim.<d>`); legacy `front`/`back`/`walk.<d>.{0,1}` kept as aliases (32×32; head and hair are the head box) | 1×1 cell | layered | adapt (MetroCity, VIS-03) + draw |
 | Sign-in scene | `scene.signin` (a small office vignette) | about 12×7 tiles | 1 | composed from the above |
 
 Accepted extra keys: the sprite map's `wall.*` tile keys (D55) as the wall set, `window.single` and
@@ -230,6 +233,24 @@ only warns in the pack, so commit it. An export key must not also be in the spri
 **Review**: `pnpm sprites:palette <png> [--rect x,y,w,h] [--cell N | --row N]` lists colours (`#rrggbbaa  count  tag`);
 `pnpm sprites:contact [--atlas png] [--manifest json] [--out png]` writes `.cache/sprites/contact.png`, every sample look
 in every direction and pose at 4x from the current atlas.
+
+### Keep atlas (GAME-005)
+
+`pnpm sprites:pack --keep-atlas` takes every map frame whose source sheet is missing (the Imersa sheets are not
+committed) from the atlas already in the output directory: pixels, `anchor` and `head` byte for byte, no recolour; the
+layout is rebuilt. It errors if the old `office.png` or `office.json` is absent, and the overwrite guard still applies.
+Never pack over `public/sprites/*` without it while a sheet is missing.
+
+### MetroCity (GAME-005)
+
+`node scripts/sprites/metrocity.mjs` (constants in that file) writes `assets/art/derive/metrocity-{body,head,shirt,hair,shadow}.json`
+and merges the `derived` source and the MetroCity `avatar.*` entries into `sprite-map.json`; then `pnpm sprites:derive`
+writes `assets/art/derived/metrocity-*.png`. Source: `assets/art/sources/metrocity/v1`; body = `Character Model.png` row 0
+(blocks of 6 frames: front `s`, side facing right `e`, back `n`, side facing left `w`), shirt = `Outfit5.png`
+(default dressing, jeans and shoes in fixed colours), hair = `Hairs.png` rows 3, 7, 5 for styles 1 to 3. Frame list:
+`stand` = source frame 0; `walk.0..3` = source frames 1, 2, 4, 5 (source frame 3 is a second neutral pose and is
+dropped). Head box `[8, 1, 16, 18]`; each body frame has the head cleared out and `head = [8, 1 + bob]` (bob = -1 on
+walk frames). Head and hair sprites carry the anchor `[-8, -1]` (negated like every sprite-map anchor).
 
 ### Recolour (GAME-004)
 

@@ -24,4 +24,11 @@ export const CREDITS: readonly CreditEntry[] = [
     licence: "CC0 1.0 (public domain): no attribution required, credited anyway.",
     attribution: "Pixel Office by 2dPig (https://2dpig.itch.io/pixel-office)",
   },
+  {
+    pack: "MetroCity Free Top Down Character Pack",
+    author: "JIK-A-4",
+    url: "https://jik-a-4.itch.io/metrocity-free-topdown-character-pack",
+    licence: "CC0 1.0 Universal (public domain): no attribution required, credited anyway.",
+    attribution: "Character art: MetroCity by JIK-A-4 (jik-a-4.itch.io), CC0",
+  },
 ];
