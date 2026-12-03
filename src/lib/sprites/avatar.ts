@@ -1,4 +1,5 @@
-import type { Direction } from "./types";
+import { characterOps, fromAvatarLook, viewPose, type CharacterOp } from "./character";
+import type { Direction, SpriteManifest } from "./types";
 
 // Append-only: stored pixel looks (SIM-047) are indices into these ramps; widening also needs a migration that
 // replaces `members_pixel_look_check`.
@@ -60,13 +61,13 @@ export function facingView(dir: Direction): AvatarView {
   return dir === "n" ? "back" : "front";
 }
 
-/** Frames to draw, bottom to top: body, shirt, hair. */
-export function avatarFrames(look: AvatarLook, view: AvatarView): { key: string; tint: string }[] {
-  return [
-    { key: `avatar.body.${view}`, tint: look.skin },
-    { key: `avatar.shirt.${view}`, tint: look.shirt },
-    { key: `avatar.hair.${look.style}.${view}`, tint: look.hair },
-  ];
+/** Layers to draw, bottom to top, for a seated view (body, shirt, hair with today's art). */
+export function avatarFrames(
+  look: AvatarLook,
+  view: AvatarView,
+  manifest: SpriteManifest,
+): CharacterOp[] {
+  return characterOps(fromAvatarLook(look), viewPose(view), manifest);
 }
 
 export const WALK_DIRS = ["n", "e", "s", "w"] as const;
@@ -85,17 +86,17 @@ export function walkDir(a: { x: number; y: number }, b: { x: number; y: number }
   return dx > 0 ? "e" : "w";
 }
 
-/** Walking frames to draw, bottom to top (same order and tints as `avatarFrames`). */
+/** Walking layers to draw, bottom to top (same slots and tints as `avatarFrames`). */
 export function avatarWalkFrames(
   look: AvatarLook,
   pose: WalkPose,
-): { key: string; tint: string }[] {
-  const suffix = `walk.${pose.dir}.${pose.step}`;
-  return [
-    { key: `avatar.body.${suffix}`, tint: look.skin },
-    { key: `avatar.shirt.${suffix}`, tint: look.shirt },
-    { key: `avatar.hair.${look.style}.${suffix}`, tint: look.hair },
-  ];
+  manifest: SpriteManifest,
+): CharacterOp[] {
+  return characterOps(
+    fromAvatarLook(look),
+    { anim: "walk", dir: pose.dir, frame: pose.step },
+    manifest,
+  );
 }
 
 /** Every walking frame key (5 layers x 4 directions x 2 steps), sorted. */

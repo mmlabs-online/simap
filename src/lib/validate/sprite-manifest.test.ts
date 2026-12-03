@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FRAME_KEYS, LAYERS, REGISTRY } from "@/lib/sprites/registry";
+import { FRAME_KEYS, LAYERS, REGISTRY, REQUIRED_FRAME_KEYS } from "@/lib/sprites/registry";
 import { validateSpriteManifest } from "./sprite-manifest";
 
 const ATLAS = { w: 1024, h: 1024 };
@@ -28,6 +28,33 @@ const errorsOf = (json: unknown) => {
 describe("validateSpriteManifest", () => {
   it("accepts a minimal manifest with every registry frame", () => {
     expect(validateSpriteManifest(build(), ATLAS).ok).toBe(true);
+  });
+
+  it("optional keys may be absent or present", () => {
+    const optional = FRAME_KEYS.filter((k) => REGISTRY[k].optional);
+    expect(optional.length).toBeGreaterThan(0);
+    const m = build();
+    for (const k of optional) delete m.frames[k];
+    expect(Object.keys(m.frames).sort()).toEqual([...REQUIRED_FRAME_KEYS]);
+    expect(validateSpriteManifest(m, ATLAS).ok).toBe(true);
+    expect(validateSpriteManifest(build(), ATLAS).ok).toBe(true);
+  });
+
+  it("head is accepted on avatar.body.*, refused elsewhere and when not a pair of integers", () => {
+    const m = build();
+    m.frames["avatar.body.sit.s"].head = [5, -3];
+    expect(validateSpriteManifest(m, ATLAS).ok).toBe(true);
+    m.frames["avatar.shirt.front"].head = [1, 1];
+    expect(errorsOf(m)).toEqual([
+      { path: "frames.avatar.shirt.front.head", message: "head is only allowed on avatar.body.*" },
+    ]);
+    for (const bad of [[1], [1.5, 2], "1,2", [1, 2, 3]]) {
+      const b = build();
+      b.frames["avatar.body.front"].head = bad;
+      expect(errorsOf(b)).toEqual([
+        { path: "frames.avatar.body.front.head", message: "must be a pair of integers" },
+      ]);
+    }
   });
 
   it("rejects an unknown frame key", () => {

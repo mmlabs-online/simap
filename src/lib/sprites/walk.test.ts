@@ -343,7 +343,7 @@ describe("walkerOps", () => {
   });
 
   it("uses only avatar frame keys and lifts the character by the bob", () => {
-    const keys = avatarFrames(resolveLook(null, "m1"), "front").map((f) => f.key);
+    const keys = avatarFrames(resolveLook(null, "m1"), "front", manifest).map((f) => f.key);
     const ops = walkerOps(manifest, who("m1"), "front", 2.25, 1, 1);
     expect(ops.map((o) => o.key)).toEqual(keys);
     for (const o of ops) expect(o.key).toMatch(/^avatar\.(body|shirt|hair\.\d)\.(front|back)$/);
@@ -355,15 +355,15 @@ describe("walkerOps", () => {
     const look = resolveLook(null, "m1");
     const pose = { dir: "e" as const, step: 0 };
     const ops = walkerOps(manifest, who("m1"), "front", 2, 1, 0, pose);
-    expect(ops.map((o) => o.key)).toEqual(avatarWalkFrames(look, pose).map((f) => f.key));
+    expect(ops.map((o) => o.key)).toEqual(avatarWalkFrames(look, pose, manifest).map((f) => f.key));
     const missing = structuredClone(manifest);
     delete missing.frames["avatar.shirt.walk.e.0"];
     const fb = walkerOps(missing, who("m1"), "front", 2, 1, 0, pose);
-    const seated = avatarFrames(look, "front");
+    const seated = avatarFrames(look, "front", manifest);
     expect(fb.map((o) => o.key)).toEqual([
-      avatarWalkFrames(look, pose)[0].key,
+      avatarWalkFrames(look, pose, manifest)[0].key,
       seated[1].key,
-      avatarWalkFrames(look, pose)[2].key,
+      avatarWalkFrames(look, pose, manifest)[2].key,
     ]);
   });
 });

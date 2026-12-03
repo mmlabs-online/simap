@@ -1,5 +1,6 @@
 import { placeDevices, resolveDeviceArt } from "./device-slots";
 import { avatarFrames, facingView } from "./avatar";
+import { toFrameOps } from "./character";
 import { ROTATION_TO_DIR, resolveFrameKey } from "./frame-key";
 import { chairFor, seatParts } from "./seat-parts";
 import { STANDARD_SEAT_SHAPE, type SeatShape } from "@/lib/seat-sets/shape";
@@ -25,7 +26,15 @@ export { ROTATION_TO_DIR, chairFor, resolveFrameKey };
 export type Rect = { x: number; y: number; w: number; h: number };
 
 export type DrawOp =
-  | ({ type: "frame"; layer: Layer; key: string; tint: string | null } & Rect)
+  | ({
+      type: "frame";
+      layer: Layer;
+      key: string;
+      /** The chosen colour; paint remaps the frame's three index colours to a ramp derived from it. */
+      tint: string | null;
+      /** Draw mirrored inside the op box. */
+      flip?: boolean;
+    } & Rect)
   | ({ type: "shadow"; layer: "shadow" } & Rect)
   | ({ type: "screen"; layer: "overlay" } & Rect)
   | ({ type: "image"; layer: Layer; src: string; version: number } & Rect)
@@ -503,13 +512,16 @@ export function buildDrawList(
       const avatar = facingView(s.dir);
       const idleSeat = art.idle === true && presence === "present" && s.monitors.length > 0;
       const idleOps: IdleSeat["ops"] = [];
-      for (const f of avatarFrames(resolveLook(view.look, view.avatarSeed), avatar)) {
+      const avatarOps = toFrameOps(
+        avatarFrames(resolveLook(view.look, view.avatarSeed), avatar, manifest),
+        s.chairX * TILE,
+        s.chairY * TILE,
+      );
+      for (const op of avatarOps) {
         if (!idleSeat) {
-          emitFrame("avatar", f.key, s.chairX, s.chairY, [0, 0], f.tint);
+          emit(op);
           continue;
         }
-        const op = frameOp("avatar", f.key, s.chairX, s.chairY, [0, 0], f.tint);
-        if (!op) continue;
         bounds = union(bounds, op);
         idleOps.push(op);
       }

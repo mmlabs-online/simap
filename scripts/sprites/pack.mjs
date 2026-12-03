@@ -9,8 +9,8 @@ import { drawPlaceholder } from "./placeholders.mjs";
 import { blit, create, crop, scaleNearest } from "./raster.mjs";
 
 /** @typedef {import("./raster.mjs").Img} Img */
-/** @typedef {{ group: string, dir: string | null, layer: string, tiles: [number, number] | null, blocks: boolean, shadow: boolean }} Entry */
-/** @typedef {{ key: string, source: "export" | "map" | "placeholder", img: Img, anchor: [number, number] }} Resolved */
+/** @typedef {{ group: string, dir: string | null, layer: string, tiles: [number, number] | null, blocks: boolean, shadow: boolean, optional?: boolean }} Entry */
+/** @typedef {{ key: string, source: "export" | "map" | "placeholder", img: Img, anchor: [number, number], head?: [number, number] }} Resolved */
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const ROOT = resolve(HERE, "../..");
@@ -128,7 +128,13 @@ export function resolveSources({ root, registry, useMap }) {
     if (m && sheet) {
       const [x, y, w, h] = m.rect;
       const img = scaleNearest(crop(sheet, x, y, w, h), m.scale);
-      items.push({ key, source: "map", img, anchor: mapAnchor(m.anchor, m.scale) });
+      items.push({
+        key,
+        source: "map",
+        img,
+        anchor: mapAnchor(m.anchor, m.scale),
+        head: m.head ? [m.head[0] * m.scale, m.head[1] * m.scale] : undefined,
+      });
       continue;
     }
     items.push({ key, source: "placeholder", ...drawPlaceholder(key, registry[key]) });
@@ -172,6 +178,7 @@ export function buildManifest(items, registry, layout, version) {
       w: it.img.w,
       h: it.img.h,
       anchor: it.anchor,
+      ...(it.head ? { head: it.head } : {}),
       tiles: e.tiles ?? [1, 1],
       blocks: e.blocks,
     };
@@ -188,13 +195,19 @@ export function buildManifest(items, registry, layout, version) {
 /** Same bounds and key rules as the TS validator (src/lib/validate/sprite-manifest.ts), without importing TS. @param {any} manifest @param {Record<string, Entry>} registry @param {{w:number,h:number}} atlas */
 function selfCheck(manifest, registry, atlas) {
   const errors = [];
-  for (const key of Object.keys(registry))
-    if (!manifest.frames[key]) errors.push(`missing frame ${key}`);
+  for (const [key, entry] of Object.entries(registry))
+    if (!entry.optional && !manifest.frames[key]) errors.push(`missing frame ${key}`);
   for (const [key, f] of Object.entries(manifest.frames)) {
     const fr = /** @type {any} */ (f);
     if (!registry[key]) errors.push(`unknown frame ${key}`);
     if (fr.x < 0 || fr.y < 0 || fr.x + fr.w > atlas.w || fr.y + fr.h > atlas.h)
       errors.push(`frame ${key} outside the atlas`);
+    if (fr.head !== undefined) {
+      const ok = Array.isArray(fr.head) && fr.head.length === 2 && fr.head.every(Number.isInteger);
+      if (!ok) errors.push(`frame ${key} head must be a pair of integers`);
+      else if (!key.startsWith("avatar.body."))
+        errors.push(`frame ${key} head only on avatar.body.*`);
+    }
   }
   return errors;
 }

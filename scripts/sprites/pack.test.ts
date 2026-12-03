@@ -6,7 +6,7 @@ import { FRAME_KEYS, REGISTRY } from "../../src/lib/sprites/registry";
 import { validateSpriteManifest } from "../../src/lib/validate/sprite-manifest";
 import { exportAnchor, mapAnchor, pack, shelfPack } from "./pack.mjs";
 import { decodePng, encodePng, readPngSize } from "./png.mjs";
-import { create, fillRect } from "./raster.mjs";
+import { crop, create, fillRect } from "./raster.mjs";
 
 const SHEET = "assets/art/sources/t/sheet.png";
 
@@ -240,5 +240,64 @@ describe("sprite packer", () => {
     const out2 = join(root2, "out");
     pack({ root: root2, outDir: out2 });
     expect(pack({ root: root2, outDir: out2, useMap: false }).ok).toBe(true);
+  });
+
+  it("a sprite-map head is scaled by m.scale and written on the frame; frames without head have no head field", () => {
+    const root = tempRoot();
+    write(
+      root,
+      "assets/art/sprite-map.json",
+      JSON.stringify({
+        sources: { t: { files: { s: SHEET } } },
+        sprites: {
+          "avatar.body.front": {
+            source: "t",
+            sheet: "s",
+            rect: [0, 0, 4, 4],
+            scale: 2,
+            tiles: [1, 1],
+            head: [1, -2],
+          },
+          "avatar.body.back": {
+            source: "t",
+            sheet: "s",
+            rect: [0, 0, 4, 4],
+            scale: 2,
+            tiles: [1, 1],
+          },
+        },
+      }),
+    );
+    write(root, SHEET, solid(4, 4, "#ff0000"));
+    const out = join(root, "out");
+    const r = pack({ root, outDir: out });
+    expect(r.errors).toEqual([]);
+    const frames = readManifest(out).frames;
+    expect(frames["avatar.body.front"].head).toEqual([2, -4]);
+    expect("head" in frames["avatar.body.back"]).toBe(false);
+  });
+
+  it("placeholders for the new optional keys equal the legacy pixels", () => {
+    const root = tempRoot();
+    const out = join(root, "out");
+    expect(pack({ root, outDir: out, useMap: false }).ok).toBe(true);
+    const atlas = decodePng(readFileSync(join(out, "office.png")));
+    const frames = readManifest(out).frames;
+    const px = (key: string) => {
+      const f = frames[key];
+      return crop(atlas, f.x, f.y, f.w, f.h);
+    };
+    const same = (a: string, b: string) => expect(px(a), `${a} = ${b}`).toEqual(px(b));
+    for (const l of ["body", "shirt"]) {
+      same(`avatar.${l}.sit.s`, `avatar.${l}.front`);
+      same(`avatar.${l}.sit.n`, `avatar.${l}.back`);
+      same(`avatar.${l}.sit.e`, `avatar.${l}.walk.e.0`);
+      for (const d of "nes") same(`avatar.${l}.stand.${d}`, `avatar.${l}.walk.${d}.0`);
+    }
+    for (const s of [1, 2, 3]) {
+      same(`avatar.hair.${s}.s`, `avatar.hair.${s}.front`);
+      same(`avatar.hair.${s}.n`, `avatar.hair.${s}.back`);
+      same(`avatar.hair.${s}.e`, `avatar.hair.${s}.walk.e.0`);
+    }
   });
 });
