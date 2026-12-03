@@ -1,6 +1,6 @@
 # Visual overhaul: a game-style world for simap
 
-**Status: proposal (brainstorm, 2026-12-03; every question except 10 answered the same day, section 10). Not scope yet.** `docs/spec-v1.md` stays the source of truth. Nothing
+**Status: proposal (brainstorm, 2026-12-03; questions 1–17 answered the same day, Q18 open, section 10). Not scope yet.** `docs/spec-v1.md` stays the source of truth. Nothing
 here is built or approved until Ming decides the open questions (section 10) and the parts are shaped into the spec
 with `/idea` and split into tickets. Where this file and the spec or `work/decisions.md` disagree, the spec and the
 decisions win.
@@ -94,8 +94,29 @@ Animation cannot rescue placeholder art, so the first gap to close is art.
 | B. Another character pack with sit and type frames | Same D45 workflow as the furniture | Commercial and modify-allowed character packs are rare; LPC is out (CC-BY-SA/GPL) |
 | **C. Draw in-house** (the style guide already planned "layered avatars drawn in-house") | No licence risk. Fits the ramp system and `pixel_look`. We choose the frames. | Drawing effort (section 5.4) |
 
-**Recommendation (approved 2026-12-03):** C as the main path. A is a shortcut only if its licence is clean; the
-Metro City check is pending (Q10).
+**Recommendation (approved 2026-12-03):** C as the main path. A is a shortcut only if its licence is clean.
+
+**Metro City licence check (Q10, 2026-12-03, read by Claude in Chrome from the itch.io page): passes D45.**
+- "More information": "Asset license — Creative Commons Zero v1.0 Universal". Description: "You can use it as you
+  wish." Author in the comments: "Yes you can also use it in a commercial project."
+- "Top down games" in the description is a description, not a condition; CC0 has no purpose limit. Bundling and
+  modifying are allowed. Credit "not necessary but would be appreciated"; simap credits it anyway on the Credits page
+  (D45): "Character art: MetroCity by JIK-A-4 (jik-a-4.itch.io), CC0".
+- Free ("Name your own price"), one edition. The page says "No generative AI was used".
+- **Before use:** Ming saves the licence screenshot in `assets/art/licences/`, adds the `assets/art/CREDITS.md` row,
+  and puts the original files in `assets/art/sources/metrocity/` (CC0, so they may be committed, like 2dPig).
+
+**What the pack has (from the page; the `.rar` files are not opened yet):**
+- 3 base character models, hair, outfits, shirts (v2.0 adds suits) listed as separate parts, so probably layered.
+- Top-down with a big head, 4 directions, a walk/run cycle of 6 frames per direction.
+- **No stand, sit or type animations.** Hair animates only when facing front (author's comment).
+- Frame size not stated; the preview suggests about 32 px wide, scaled 7×. To confirm from the files.
+
+**So the plan becomes a hybrid of A and C:** Metro City is the base (body, hair, outfits, the walk cycle), and
+Claude draws the missing frames in the same style: `stand`, `sit` in 4 directions, `type`, `blink`, hair for side
+and back walks, the `trim` hair variants, and any recut needed for the head/body split (5.1). The chibi proportions
+(Q1) fit the pack. Still to check from the files: the exact frame size against the 32 px grid, whether the layers
+match the slots in 6.1, and how close the style sits to the Imersa furniture (palette pass, style guide §3).
 
 ### 4.1 Who draws: Claude, with tools (Q11)
 
@@ -106,7 +127,7 @@ Claude draws the art; Ming reviews it. Candidate tools and sources, found 2026-1
 | Pixel grids in code (Python or TypeScript writing PNGs) | Claude writes each frame as a grid of palette indices; a script renders and previews it | Works in any session, no extra install. Today's placeholders are already drawn by code. Full control of the palette (style guide §3). |
 | Aseprite MCP servers (for example `diivi/aseprite-mcp`, `willibrandon/pixel-mcp`, `aseprite-live-mcp`) | Claude drives Aseprite: layers, frames, animation, preview export | Community projects, unverified. Need Aseprite (paid, or built from source) on Ming's PC. |
 | AI pixel-art generators with an API or MCP (PixelLab, Sprite AI, others) | Text prompt to sprite or sprite sheet | Commercial terms differ per plan and must be read. Output style and layer split are hard to control. D45 says nothing about AI-generated art yet, so using one needs a decision (Q18). |
-| CC0 inventories (OpenGameArt CC0, Kenney, small CC0 itch.io packs) | Reference or base parts | No CC0 pack found that is top-down 32 px, layered, and has sit and type poses. Useful as reference. |
+| CC0 inventories: **Metro City (JIK-A-4, CC0, chosen as the base, section 4)**; OpenGameArt CC0, Kenney | Base parts and reference | Metro City covers walking only; the other poses are drawn to match it. |
 
 Proposed: draw in code (first row) as the default, since it needs nothing new and fits the layered, palette-indexed
 design. Try an Aseprite MCP if review shows the code-drawn frames lack quality.
@@ -295,7 +316,8 @@ repaints only while something moves, and stops when the tab is hidden.
      4-frame walk, `type`, mirroring, slot-ready layer order;
    - the template sheet for Ming;
    - the palette pass on furniture.
-2. **Character art P1:** Claude draws the ~66 drawings (4.1); Ming reviews; pack and ship.
+2. **Character art P1:** import Metro City as the base (section 4), then Claude draws the missing frames (4.1);
+   Ming reviews; pack and ship. The count in 5.4 drops by whatever Metro City already covers.
 3. **Living office:** tier 1 environment; P2 animations (`sit↔stand`, `wave`, `blink`); camera polish.
 4. **Character options for Admins, then the wardrobe:** Admins configure colours, hair styles and items (6.1b);
    members pick from them in their profile (extends POR-06 and D71). Every item is free to wear.
@@ -327,8 +349,8 @@ All answered on 2026-12-03 except Q10 (licence check running) and Q18 (new).
 7. Wallet per org or per account: **per account** (6.5).
 8. Org-uploaded items: **Admins upload the items** (6.3).
 9. Leaderboard: **yes**, per-user score and ranking, later, in the points feature.
-10. Metro City licence: **check pending.** Ming asks Claude in Chrome to read the itch.io page; result to be
-    recorded here.
+10. Metro City licence: **passes D45 (CC0)**, checked 2026-12-03 (section 4). Use it as the base, and Claude
+    draws the missing poses. Screenshot, credits row and source files still to add before use.
 11. Who draws: **Claude**, with tools or CC0 sources (4.1); Ming reviews.
 12. Management screens: **stay on the clean kit** (D52). Only places that already show the pixel head (chat, Who's
     here, welcome card) get the new character.
