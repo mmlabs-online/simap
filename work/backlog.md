@@ -217,7 +217,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-126 | Bulk import devices from CSV: template, parse, dry run and apply API | MERGED | P1 | M | api, db, security | — | plan-approval | 0 | 2026-12-03 |
 | SIM-126.1 | Confirm device CSV import: transaction, audit, notification | MERGED | P1 | M | api, db, security | SIM-126 | plan-approval | 0 | 2026-12-03 |
 | SIM-126.2 | Import devices UI: template download, upload, preview with errors and warnings, confirm | MERGED | P1 | M | ui, ux | SIM-126.1 | plan-approval | 0 | 2026-12-03 |
-| SIM-127 | Notify the member on a manual device assign (DEV-07) | IN_PROGRESS | P2 | S | api | SIM-126.1 | none | 0 | 2026-12-03 |
+| SIM-127 | Notify the member on a manual device assign (DEV-07) | REVIEW | P2 | S | api | SIM-126.1 | none | 0 | 2026-12-03 |
 | SIM-128 | Bulk device actions API: assign, take back, delete, export selected | BACKLOG | P2 | M | api, security | SIM-127 | none | 0 | 2026-12-03 |
 | SIM-128.1 | Devices page: select many devices and run bulk actions | BACKLOG | P2 | M | ui, ux | SIM-128 | none | 0 | 2026-12-03 |
 | SIM-121 | Seat sets DB hardening: the default set cannot be deleted or un-defaulted, and the seed never re-creates it | BACKLOG | P2 | S | db, security | SIM-106 | plan-approval | 0 | 2026-12-03 |
