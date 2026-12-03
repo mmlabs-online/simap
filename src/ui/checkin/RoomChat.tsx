@@ -199,6 +199,7 @@ export function RoomChat({
   scroll,
   announce,
   composer,
+  hint,
   actions,
   photoUrl,
   onRetry,
@@ -219,6 +220,8 @@ export function RoomChat({
   announce: string | null;
   /** The composer, rendered under the list and outside its scroll region. */
   composer?: ReactNode;
+  /** A one-time tip shown in the ready state, between the list and the composer. */
+  hint?: ReactNode;
   actions?: RoomChatActions;
   /** The author's photo URL, or null; absent = the pixel head everywhere. */
   photoUrl?: (author: ChatMessageDto["author"]) => string | null;
@@ -316,6 +319,7 @@ export function RoomChat({
       <p role="status" className="sr-only">
         {announce}
       </p>
+      {hint}
       {composer}
     </div>
   );

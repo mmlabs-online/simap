@@ -12,6 +12,7 @@ import { seatPresenceMap } from "@/lib/presence/seat-presence";
 import { whosHereRows } from "@/lib/presence/whos-here";
 import { roomDetailHref } from "@/lib/nav";
 import { PUSH_ROOM_PARAM, pushRoomTarget, roomIdFromQuery } from "@/lib/push/open-room";
+import { chatOnScreen } from "@/lib/push/presence";
 import {
   checkinGoTarget,
   checkinRoomHref,
@@ -28,6 +29,8 @@ import { presenceCopy } from "../copy/presence";
 import { createMembersApi } from "../members/members-api";
 import { useMemberPhotos } from "../members/useMemberPhotos";
 import { useMySeats } from "../portal/useMySeats";
+import { ChatPushHint } from "../push/ChatPushHint";
+import { usePushPresence } from "../push/usePushPresence";
 import { createRoomsApi } from "../rooms/rooms-api";
 import { useRooms } from "../rooms/useRooms";
 import { RoomSwitcherView } from "../RoomSwitcher";
@@ -262,6 +265,14 @@ function CheckinPageInner() {
     navigate: (code) => router.replace(checkinRoomHref(pathname, code, null), { scroll: false }),
   });
 
+  usePushPresence(
+    roomId,
+    chatOnScreen({
+      tab,
+      popupOpen: flow.popup.open,
+      roomView: mySeats.status !== "error" && shown.kind === "room",
+    }),
+  );
   const me = useMyCharacter(apiFetch, flow.popup.open);
   // Until the member checks in, the welcome card takes the room view's place (PRE-02, D99).
   if (flow.popup.open) {
@@ -340,6 +351,7 @@ function CheckinPageInner() {
                 }}
                 atlas={atlas}
                 now={new Date()}
+                hint={<ChatPushHint />}
                 composer={
                   <ChatComposer
                     {...chatPanel.composer}

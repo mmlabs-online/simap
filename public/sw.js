@@ -1,9 +1,14 @@
-// simap service worker: shows a Web Push notification for a chat mention and opens the room on click.
+// simap service worker: shows a Web Push notification for a chat mention (unless a visible tab already shows that
+// room's chat, D106) and opens the room on click.
 // Plain JS, no imports, no token, no network and no caching (no fetch listener). Keep the fallback title in step
-// with shellCopy.brand and the id pattern with src/lib/push/open-room.ts (src/ui/push/service-worker.test.ts guards both).
+// with shellCopy.brand, the id pattern with src/lib/push/open-room.ts and the presence message types with
+// src/lib/push/presence.ts (src/ui/push/service-worker.test.ts guards all three).
 var FALLBACK_TITLE = "simap";
 var ROOM_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 var ACK_TIMEOUT_MS = 1000;
+var PRESENCE_TIMEOUT_MS = 300;
+var PRESENCE_REQUEST = "simap:presence-request";
+var PRESENCE_REPLY = "simap:presence";
 var TITLE_MAX = 100;
 var BODY_MAX = 200;
 
@@ -56,6 +61,69 @@ function waitForAck(port) {
   });
 }
 
+// True only for a visible client whose page says it shows this room's chat. Anything else means "show".
+function shouldSuppress(reply, roomId, clientVisibility) {
+  return (
+    isRoomId(roomId) &&
+    clientVisibility === "visible" &&
+    reply !== null &&
+    typeof reply === "object" &&
+    reply.type === PRESENCE_REPLY &&
+    reply.roomId === roomId &&
+    reply.chatOpen === true &&
+    reply.visible === true
+  );
+}
+
+// Asks one client for its presence; resolves the reply data, or null on timeout or error. Never rejects.
+function askPresence(client) {
+  return new Promise(function (resolve) {
+    var channel = new MessageChannel();
+    var timer = setTimeout(finish, PRESENCE_TIMEOUT_MS, null);
+    function finish(value) {
+      clearTimeout(timer);
+      channel.port1.close();
+      resolve(value);
+    }
+    channel.port1.onmessage = function (event) {
+      finish(event.data);
+    };
+    try {
+      client.postMessage({ type: PRESENCE_REQUEST }, [channel.port2]);
+    } catch (e) {
+      finish(null);
+    }
+  });
+}
+
+// Asks all clients at once (one shared deadline); true as soon as one confirms, false when all have settled.
+function anyShowsRoom(clients, roomId) {
+  return new Promise(function (resolve) {
+    var left = clients.length;
+    clients.forEach(function (client) {
+      askPresence(client).then(function (reply) {
+        if (shouldSuppress(reply, roomId, client.visibilityState)) resolve(true);
+        left -= 1;
+        if (left === 0) resolve(false);
+      });
+    });
+  });
+}
+
+async function handlePush(data) {
+  var n = notificationFromPayload(data, self.location.origin);
+  try {
+    var roomId = n.options.data.roomId;
+    if (isRoomId(roomId)) {
+      var clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      if (clients.length > 0 && (await anyShowsRoom(clients, roomId))) return undefined;
+    }
+  } catch (e) {
+    // fall through: show the notification
+  }
+  return self.registration.showNotification(n.title, n.options);
+}
+
 async function openRoom(data) {
   var url = data && typeof data.url === "string" ? data.url : targetUrl(null, self.location.origin);
   var roomId = data ? data.roomId : null;
@@ -103,8 +171,7 @@ self.addEventListener("push", function (event) {
   } catch (e) {
     data = null;
   }
-  var n = notificationFromPayload(data, self.location.origin);
-  event.waitUntil(self.registration.showNotification(n.title, n.options));
+  event.waitUntil(handlePush(data));
 });
 
 self.addEventListener("notificationclick", function (event) {

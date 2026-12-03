@@ -23,4 +23,10 @@ export const pushCopy = {
   retry: "Try again",
   busy: "Working...",
   failed: "Could not change push notifications. Try again.",
+  hint: {
+    label: "Push notifications tip",
+    text: "Get a notification when someone mentions you in a chat. You can turn it on in your profile.",
+    link: "Open profile",
+    dismiss: "Not now",
+  },
 } as const;
