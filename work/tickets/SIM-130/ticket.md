@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | db, api, ui, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-03T15:58:58Z |
 | PR | — |
 
 ## Goal
@@ -72,7 +72,7 @@ their in-app bell (NTF-01) and links to that room's chat.
 - Manual: two accounts, A mentions B with push off: B's bell shows the item within seconds; clicking opens the room.
 
 ## Notes / answers from Ming
-Waiting for Ming: plan approval (High tier)
+- Plan approved (2026-12-03, Ming: "duyệt plan SIM-130, chạy tiếp"): assumptions A1–A13 as written.
 - 2026-12-03, Ming: "tạo ticket thông báo chuông khi bị nhắc tên" (scope request; adds an NTF-01 event).
 
 ## Handoff
