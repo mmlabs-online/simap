@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | State | BACKLOG |
-| Priority | P2 |
+| Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
@@ -39,6 +39,7 @@ An Admin imports rooms from a CSV through a page that shows a preview with error
 - Browser: template → upload with one bad row → fix → confirm.
 
 ## Notes / answers from Ming
+- 2026-12-03 Ming: "hạ ưu tiên có thể làm sau" — moved to the end of the board, priority lowered to P3.
 - 2026-12-03 Ming (M-113, idea round SIM-093–099): build it, CSV only.
 
 ## Handoff

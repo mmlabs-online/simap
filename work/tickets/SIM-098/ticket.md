@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | State | BACKLOG |
-| Priority | P2 |
+| Priority | P3 |
 | Size | M |
 | Areas | architecture, api, db |
 | Gate | none |
@@ -47,6 +47,7 @@ cron or snapshot table.
 - DB: `pnpm test:db` with a seeded audit log.
 
 ## Notes / answers from Ming
+- 2026-12-03 Ming: "hạ ưu tiên có thể làm sau" — moved to the end of the board, priority lowered to P3.
 - 2026-12-03 Ming (M-130, OQ-91): option (a) per-seat audit rows from now on; disabled rooms not counted (D124).
 - 2026-12-03 Ming (M-117, idea round SIM-093–099): build it from the audit log; daily chart, 30/90/365 days, org-wide and per room.
 

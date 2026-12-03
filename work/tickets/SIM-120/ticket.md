@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | State | BACKLOG |
-| Priority | P2 |
+| Priority | P3 |
 | Size | M |
 | Areas | api, security |
 | Gate | none |
@@ -41,6 +41,7 @@ seat-usage history (DSH-03) is exact from now on.
 - DB: `pnpm test:db` for each path's audit rows.
 
 ## Notes / answers from Ming
+- 2026-12-03 Ming: "hạ ưu tiên có thể làm sau" — moved to the end of the board, priority lowered to P3.
 - 2026-12-03 Ming (M-130, OQ-91): "(a) ghi audit từng seat từ nay"; disabled rooms not counted (D124).
 
 ## Handoff
