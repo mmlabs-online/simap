@@ -41,7 +41,7 @@ Fixes review Attempt 1, Issues 1 and 2 only.
 - `src/ui/seats/room-href.ts`, `src/ui/seats/room-href.test.ts`: deleted (Issue 2).
 
 ### Checks
-- format:check, typecheck, check:layers, test, build: all exit 0 (see test line below).
+- format:check, typecheck, check:layers, test, build: all exit 0 ; test: Test Files 504 passed | 1 skipped; Tests 4976 passed | 7 skipped.
 
 ### Out-of-plan files
 - `src/ui/roomlayout/RoomMapSection.tsx` and its test: required by AC4 and review Issue 1.
