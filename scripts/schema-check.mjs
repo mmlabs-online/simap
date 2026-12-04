@@ -1871,6 +1871,186 @@ try {
     }, false)) === null,
   );
 
+  // 21 character options (GAME-013)
+  const seedExpect = [
+    ["skin", 4],
+    ["hair", 6],
+    ["shirt", 7],
+    ["pants", 6],
+  ];
+  const seedOk = async (/** @type {string} */ org) => {
+    const m = await rows(`select 1 from character_option_catalogs where org_id = $1`, [org]);
+    const cs = await rows(
+      `select kind, builtin_key, name, hex, sort, hidden from character_colours where org_id = $1`,
+      [org],
+    );
+    const st = await rows(
+      `select style_key, name, sort, hidden from character_hair_styles where org_id = $1 order by sort`,
+      [org],
+    );
+    const colourOk = seedExpect.every(([kind, n]) => {
+      const l = cs.filter((r) => r.kind === kind).sort((x, y) => x.sort - y.sort);
+      return (
+        l.length === n &&
+        l.every(
+          (r, i) =>
+            r.builtin_key === `${kind}.${i}` &&
+            r.name === `${String(kind)[0].toUpperCase()}${String(kind).slice(1)} ${i + 1}` &&
+            /^#[0-9a-f]{6}$/.test(r.hex) &&
+            r.sort === i &&
+            r.hidden === false,
+        )
+      );
+    });
+    return (
+      m.length === 1 &&
+      cs.length === 23 &&
+      colourOk &&
+      st.length === 7 &&
+      st.every(
+        (r, i) => r.style_key === i + 1 && r.name === `Style ${i + 1}` && r.sort === i && !r.hidden,
+      )
+    );
+  };
+  const orgs21 = (
+    await rows(
+      `select org_id from members union select org_id from rooms union select org_id from seats
+       union select org_id from devices union select org_id from groups
+       union select org_id from device_type_catalogs union select org_id from map_item_catalogs`,
+    )
+  ).map((r) => r.org_id);
+  let all21 = orgs21.length > 0;
+  for (const o of orgs21) all21 = all21 && (await seedOk(o));
+  check(
+    "21 every pre-existing org (union of org tables) and oldRoomOrg / stage2Org have a marker and the full seed",
+    all21 && (await seedOk(oldRoomOrg)) && (await seedOk(stage2Org)),
+  );
+  const newOrg21 = randomUUID();
+  const oldInsert21 = await tx(
+    q(
+      `insert into members (org_id, sub, email, display_name) values ($1, $2, 'n21@simap.example', 'N21')`,
+      [newOrg21, randomUUID()],
+    ),
+  );
+  check(
+    "21 previous-image member insert (old columns only) succeeds and seeds the org",
+    oldInsert21 === null && (await seedOk(newOrg21)),
+  );
+  await c.query(
+    `update character_colours set hidden = true, name = 'Kept' where org_id = $1 and builtin_key = 'hair.1'`,
+    [A.org],
+  );
+  await c.query(`select character_options_seed($1)`, [A.org]);
+  check(
+    "21 seed is idempotent; a hidden row stays hidden after a second character_options_seed",
+    (await rows(`select count(*)::int as n from character_colours where org_id = $1`, [A.org]))[0]
+      .n === 23 &&
+      (
+        await rows(
+          `select 1 from character_colours where org_id = $1 and builtin_key = 'hair.1' and hidden and name = 'Kept'`,
+          [A.org],
+        )
+      ).length === 1,
+  );
+  const col21 = (
+    /** @type {string} */ kind,
+    /** @type {string} */ name,
+    /** @type {string} */ hex = "#123456",
+    /** @type {string | null} */ key = null,
+  ) =>
+    q(
+      `insert into character_colours (org_id, kind, builtin_key, name, hex, sort) values ($1, $2, $3, $4, $5, 99)`,
+      [A.org, kind, key, name, hex],
+    );
+  check(
+    "21 duplicate name in one list, case and space insensitive (23505 character_colours_org_kind_name_key)",
+    refused(await tx(col21("skin", "  SKIN 1 ")), "23505", "character_colours_org_kind_name_key"),
+  );
+  check(
+    "21 same name in another list is allowed",
+    (await tx(col21("shirt", "Skin 1"), false)) === null,
+  );
+  check(
+    "21 bad kind refused (23514 character_colours_kind_check)",
+    refused(await tx(col21("eyes", "X")), "23514", "character_colours_kind_check"),
+  );
+  check(
+    "21 uppercase and short hex refused (23514 character_colours_hex_check)",
+    refused(await tx(col21("skin", "Up", "#FFFFFF")), "23514", "character_colours_hex_check") &&
+      refused(await tx(col21("skin", "Sh", "#fff")), "23514", "character_colours_hex_check"),
+  );
+  check(
+    "21 blank and 41-char name refused (23514 character_colours_name_check)",
+    refused(await tx(col21("skin", "  ")), "23514", "character_colours_name_check") &&
+      refused(await tx(col21("skin", "x".repeat(41))), "23514", "character_colours_name_check"),
+  );
+  check(
+    "21 duplicate builtin_key refused (23505 character_colours_org_builtin_key)",
+    refused(
+      await tx(col21("skin", "Dk", "#123456", "skin.0")),
+      "23505",
+      "character_colours_org_builtin_key",
+    ),
+  );
+  check(
+    "21 style 0 and duplicate style refused",
+    refused(
+      await tx(
+        q(
+          `insert into character_hair_styles (org_id, style_key, name, sort) values ($1, 0, 'Z', 9)`,
+          [A.org],
+        ),
+      ),
+      "23514",
+      "character_hair_styles_style_key_check",
+    ) &&
+      refused(
+        await tx(
+          q(
+            `insert into character_hair_styles (org_id, style_key, name, sort) values ($1, 1, 'Z', 9)`,
+            [A.org],
+          ),
+        ),
+        "23505",
+        "character_hair_styles_org_style_key",
+      ),
+  );
+  const v2 = (/** @type {string | null} */ v) =>
+    q(`update members set pixel_look_v2 = $2::jsonb where id = $1`, [m1.id, v]);
+  check(
+    "21 pixel_look_v2 null/object accepted, array/string refused; members_pixel_look_check unchanged",
+    (await tx(v2(null), false)) === null &&
+      (await tx(v2('{"skin":"skin.0"}'), false)) === null &&
+      refused(await tx(v2("[]")), "23514", "members_pixel_look_v2_check") &&
+      refused(await tx(v2('"x"')), "23514", "members_pixel_look_v2_check") &&
+      refused(
+        await tx(
+          q(
+            `update members set pixel_look = '{"skin":0,"hair":0,"style":4,"shirt":0}'::jsonb where id = $1`,
+            [m1.id],
+          ),
+        ),
+        "23514",
+        "members_pixel_look_check",
+      ),
+  );
+  check(
+    "21 catalogue: both tables have org_id not null and unique (org_id, id)",
+    (
+      await rows(
+        `select table_name from information_schema.columns
+         where table_schema = 'public' and column_name = 'org_id' and is_nullable = 'NO'
+           and table_name in ('character_colours', 'character_hair_styles')`,
+      )
+    ).length === 2 &&
+      (
+        await rows(
+          `select 1 from pg_constraint where contype = 'u'
+           and conname in ('character_colours_org_id_key', 'character_hair_styles_org_id_key')`,
+        )
+      ).length === 2,
+  );
+
   // extras
   const reqIns = q(
     `insert into seat_requests (org_id, seat_id, subject_id, created_by_id) values ($1, $2, $3, $3)`,
