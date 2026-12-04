@@ -11,9 +11,6 @@ import { createSeatsApi } from "../seats/seats-api";
 import { useSession } from "../session";
 import type { AssignMode } from "./assign-device";
 import { AssignDeviceDialog } from "./AssignDeviceDialog";
-import { BulkActionBar } from "./BulkActionBar";
-import { BulkConfirmDialog } from "./BulkConfirmDialog";
-import { BulkResultPanel } from "./BulkResultPanel";
 import { DeleteDeviceDialog } from "./DeleteDeviceDialog";
 import { DeviceFormDialog } from "./DeviceFormDialog";
 import { PlaceDeviceDialog } from "./PlaceDeviceDialog";
@@ -32,7 +29,9 @@ import { TakeBackDeviceDialog } from "./TakeBackDeviceDialog";
 import { bannerHandlers, type DeviceRowHandlers } from "./device-actions";
 import { filterAfterCreate } from "./device-form";
 import { createDeviceImportApi } from "./device-import-api";
+import { createBulkApi } from "./bulk-api";
 import { createDevicesApi } from "./devices-api";
+import { useBulkDevices } from "./useBulkDevices";
 import { ImportDevicesDialog } from "./ImportDevicesDialog";
 import { canImport, summaryNotice } from "./import-state";
 import type { PlaceMode } from "./place-device";
@@ -49,7 +48,6 @@ import {
   type IncomingResult,
 } from "./incoming-transfer";
 import { devicesPageRedirect } from "../portal/portal-state";
-import { useBulkActions } from "./useBulkActions";
 import { useDevices } from "./useDevices";
 import { useSetHandoffBadge } from "./useHandoffBadge";
 import { useHandoffList } from "./useIncomingHandoffs";
@@ -73,6 +71,8 @@ function DevicesPageContent() {
   const importApi = useMemo(() => createDeviceImportApi(apiFetch), [apiFetch]);
   const roomsApi = useMemo(() => createRoomsApi(apiFetch), [apiFetch]);
   const seatsApi = useMemo(() => createSeatsApi(apiFetch), [apiFetch]);
+  const bulkApi = useMemo(() => createBulkApi(apiFetch), [apiFetch]);
+  const bulkResultRef = useRef<HTMLHeadingElement>(null);
   const [filter, setFilter] = useState<PlacementFilter>("all");
   const [placing, setPlacing] = useState<{ device: DeviceDto; mode: PlaceMode } | null>(null);
   const [holding, setHolding] = useState<{ device: DeviceDto; mode: AssignMode } | null>(null);
@@ -124,6 +124,20 @@ function DevicesPageContent() {
     setFocusTarget(null);
   }, [focusTarget]);
 
+  const bulk = useBulkDevices({
+    enabled: session ? canBulk(session.tier) : false,
+    filter,
+    items,
+    status,
+    truncated,
+    api: bulkApi,
+    seatsApi,
+    refreshAll,
+    setNotice,
+    headingRef,
+    resultRef: bulkResultRef,
+  });
+
   /** Refreshes the device list, the three handoff lists and the nav badge. Resolves to the three lists (null when one failed). */
   async function refreshAll() {
     const [inc, ret, ext] = await Promise.all([
@@ -136,14 +150,6 @@ function DevicesPageContent() {
     const count = badgeCountAfter(await api.handoffCount(), inc, ret, ext);
     if (count !== null) setBadge(count);
     return { inc, ret, ext };
-  }
-
-  const bulk = useBulkActions({ api, items, truncated, acting, setNotice, refreshAll });
-  const bulkAllowed = session ? canBulk(session.tier) : false;
-  /** Every filter change goes through here: it clears the bulk selection. */
-  function changeFilter(next: PlacementFilter) {
-    if (next !== filter) bulk.filterChanged();
-    setFilter(next);
   }
 
   /** Refreshes the device list and the overdue list (an expiry edit can clear overdue). */
@@ -249,7 +255,7 @@ function DevicesPageContent() {
         truncated={truncated}
         errorCode={errorCode}
         filter={filter}
-        onFilter={changeFilter}
+        onFilter={setFilter}
         onRetry={() => void reload()}
         actions={actions}
         onNew={isAdmin ? () => setForm({ device: null }) : undefined}
@@ -261,20 +267,12 @@ function DevicesPageContent() {
               }
             : undefined
         }
-        selection={bulkAllowed ? bulk.selection : undefined}
-        bulkBar={bulkAllowed ? <BulkActionBar {...bulk.bar} /> : undefined}
-        bulkResult={
-          bulkAllowed && bulk.result ? (
-            <BulkResultPanel
-              view={bulk.result}
-              headingRef={bulk.resultHeadingRef}
-              onDismiss={bulk.dismissResult}
-            />
-          ) : undefined
-        }
         headingRef={headingRef}
         busyId={cancellingId}
         notice={notice}
+        selection={bulk.selection}
+        bulkBar={bulk.bar}
+        bulkResult={bulk.result}
         incoming={
           <>
             <OverdueBanner
@@ -282,7 +280,7 @@ function DevicesPageContent() {
               truncated={overdue.truncated}
               handlers={bannerHandlers(actions)}
               busyId={cancellingId}
-              onShowAll={() => changeFilter("overdue")}
+              onShowAll={() => setFilter("overdue")}
             />
             <IncomingTransfers
               items={incoming.items}
@@ -464,11 +462,10 @@ function DevicesPageContent() {
           const created = form?.device === null;
           const next = created ? filterAfterCreate(filter) : filter;
           setForm(null);
-          if (next !== filter) changeFilter(next);
+          if (next !== filter) setFilter(next);
           else void refreshDevices();
         }}
       />
-      <BulkConfirmDialog {...bulk.dialog} />
       <DeleteDeviceDialog
         device={deleting}
         api={api}
@@ -479,6 +476,7 @@ function DevicesPageContent() {
           void refreshDevices().then(() => headingRef.current?.focus());
         }}
       />
+      {bulk.dialogs}
       <ImportDevicesDialog
         open={importing}
         api={importApi}
@@ -487,7 +485,7 @@ function DevicesPageContent() {
           setNotice({ tone: "status", text: summaryNotice(report) });
           // Imported devices are unplaced, like a new device (DEV-01).
           const next = filterAfterCreate(filter);
-          if (next !== filter) changeFilter(next);
+          if (next !== filter) setFilter(next);
           else void refreshDevices();
         }}
       />

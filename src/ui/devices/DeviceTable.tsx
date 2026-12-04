@@ -4,8 +4,58 @@ import { devicesCopy } from "../copy/devices";
 import { hasAnyAction, type DeviceRowHandlers } from "./device-actions";
 import { DeviceNameLink, Details, Mac, OwnerLabel, PlacementLabel } from "./device-labels";
 import { DeviceRowActions } from "./DeviceRowActions";
-import { headerState } from "./bulk-selection";
 import { TABLE_CELL, TABLE_HEAD, TABLE_ROW } from "../table";
+
+export type DeviceSelection = {
+  ids: ReadonlySet<string>;
+  header: "none" | "some" | "all";
+  selectAllLabel: string;
+  disabled: boolean;
+  onToggle: (id: string) => void;
+  onToggleAll: () => void;
+};
+
+const CHECKBOX = "size-5 flex-none";
+const CHECK_LABEL = "flex min-h-control cursor-pointer items-center gap-2";
+
+function SelectAll({
+  selection,
+  visibleLabel,
+}: {
+  selection: DeviceSelection;
+  visibleLabel: boolean;
+}) {
+  return (
+    <label className={CHECK_LABEL}>
+      <input
+        type="checkbox"
+        className={CHECKBOX}
+        checked={selection.header === "all"}
+        ref={(el) => {
+          if (el) el.indeterminate = selection.header === "some";
+        }}
+        disabled={selection.disabled}
+        onChange={selection.onToggleAll}
+      />
+      <span className={visibleLabel ? "text-label text-text-primary" : "sr-only"}>
+        {selection.selectAllLabel}
+      </span>
+    </label>
+  );
+}
+
+function RowCheckbox({ device, selection }: { device: DeviceDto; selection: DeviceSelection }) {
+  return (
+    <input
+      type="checkbox"
+      className={CHECKBOX}
+      aria-label={devicesCopy.bulk.selectOne(device.name, device.inventoryNumber)}
+      checked={selection.ids.has(device.id)}
+      disabled={selection.disabled}
+      onChange={() => selection.onToggle(device.id)}
+    />
+  );
+}
 
 const COLUMNS = [
   "name",
@@ -17,15 +67,6 @@ const COLUMNS = [
   "placement",
 ] as const;
 
-export type DeviceSelection = {
-  selected: ReadonlySet<string>;
-  onToggle: (id: string) => void;
-  onToggleAll: () => void;
-};
-
-const CHECKBOX_LABEL =
-  "flex min-h-control cursor-pointer items-center gap-2 text-label text-text-primary";
-
 /** Devices as a table at `lg` (1024 px) and up and as a stacked list below, from one set of labels. Pure. */
 export function DeviceTable({
   devices,
@@ -36,16 +77,10 @@ export function DeviceTable({
   devices: DeviceDto[];
   actions?: DeviceRowHandlers;
   busyId?: string | null;
-  /** Admin bulk selection (DEV-14). Without it no checkbox is rendered. */
+  /** Admin only (DEV-14): adds the checkbox column and the select-all row. */
   selection?: DeviceSelection;
 }) {
   const showActions = hasAnyAction(devices, actions);
-  const state = selection
-    ? headerState(
-        selection.selected,
-        devices.map((d) => d.id),
-      )
-    : "none";
   return (
     <>
       <div className="hidden lg:block">
@@ -56,18 +91,7 @@ export function DeviceTable({
               <tr className="border-b border-divider">
                 {selection && (
                   <th scope="col" className={TABLE_HEAD}>
-                    <label className="flex min-h-control items-center">
-                      <input
-                        type="checkbox"
-                        className="size-5 flex-none"
-                        aria-label={devicesCopy.bulk.selectAll(devices.length)}
-                        checked={state === "all"}
-                        ref={(el) => {
-                          if (el) el.indeterminate = state === "some";
-                        }}
-                        onChange={selection.onToggleAll}
-                      />
-                    </label>
+                    <SelectAll selection={selection} visibleLabel={false} />
                   </th>
                 )}
                 {COLUMNS.map((c) => (
@@ -119,25 +143,16 @@ export function DeviceTable({
         </Card>
       </div>
       {selection && (
-        <label className={`${CHECKBOX_LABEL} lg:hidden`}>
-          <input
-            type="checkbox"
-            className="size-5 flex-none"
-            checked={state === "all"}
-            ref={(el) => {
-              if (el) el.indeterminate = state === "some";
-            }}
-            onChange={selection.onToggleAll}
-          />
-          {devicesCopy.bulk.selectAllShort}
-        </label>
+        <div className="lg:hidden">
+          <SelectAll selection={selection} visibleLabel />
+        </div>
       )}
       <ul className="flex flex-col gap-2 lg:hidden">
         {devices.map((d) => (
           <li key={d.id}>
             <Card className="flex flex-col gap-1 p-3 text-label font-normal text-text-primary">
-              {selection && <RowCheckbox device={d} selection={selection} />}
-              <span className="font-semibold">
+              <span className="flex items-center gap-2 font-semibold">
+                {selection && <RowCheckbox device={d} selection={selection} />}
                 <DeviceNameLink device={d} />
               </span>
               <span className="text-text-secondary">
@@ -153,19 +168,5 @@ export function DeviceTable({
         ))}
       </ul>
     </>
-  );
-}
-
-function RowCheckbox({ device, selection }: { device: DeviceDto; selection: DeviceSelection }) {
-  return (
-    <label className={CHECKBOX_LABEL}>
-      <input
-        type="checkbox"
-        className="size-5 flex-none"
-        aria-label={devicesCopy.bulk.selectRow(device.name, device.inventoryNumber)}
-        checked={selection.selected.has(device.id)}
-        onChange={() => selection.onToggle(device.id)}
-      />
-    </label>
   );
 }

@@ -221,8 +221,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-126.2 | Import devices UI: template download, upload, preview with errors and warnings, confirm | MERGED | P1 | M | ui, ux | SIM-126.1 | plan-approval | 0 | 2026-12-03 |
 | SIM-127 | Notify the member on a manual device assign (DEV-07) | MERGED | P2 | S | api | SIM-126.1 | none | 0 | 2026-12-03 |
 | SIM-128 | Bulk device actions API: assign, take back, delete, export selected | MERGED | P2 | M | api, security | SIM-127 | none | 0 | 2026-12-03 |
-| SIM-128.1 | Devices page: select many devices and run bulk actions | PLANNING | P2 | M | ui, ux | SIM-128 | none | 0 | 2026-12-03 |
-| SIM-128.2 | Devices page: bulk Assign | BACKLOG | P2 | S | ui, ux | SIM-128.1 | none | 0 | 2026-12-04 |
+| SIM-128.1 | Devices page: select many devices and run bulk actions | MERGED | P2 | M | ui, ux | SIM-128 | none | 0 | 2026-12-03 |
 | SIM-131 | Check-in view: drag to resize the side panel against the map | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-03 |
 | SIM-121 | Seat sets DB hardening: the default set cannot be deleted or un-defaulted, and the seed never re-creates it | BACKLOG | P2 | S | db, security | SIM-106 | plan-approval | 0 | 2026-12-03 |
 | SIM-110 | Presence at desk-only and chair-only seats | MERGED | P2 | M | ui, ux | SIM-109 | none | 1 | 2026-12-03 |
@@ -249,6 +248,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-120 | Write per-seat `seat.*` audit rows on every seat-changing path | BACKLOG | P3 | M | api, security | — | none | 0 | 2026-12-03 |
 | SIM-098 | Seat-usage history API rebuilt from the audit log | BACKLOG | P3 | M | architecture, api, db | SIM-120 | none | 0 | 2026-12-03 |
 | SIM-098.2 | Dashboard seat-usage trend chart for Manager+ | BACKLOG | P3 | M | ui, ux | SIM-098 | none | 0 | 2026-12-03 |
+| BUG-012 | A long display name of very wide glyphs breaks the Members list row and avatar | DONE | P2 | S | ui, ux | — | none | 0 | 2026-12-03 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 

@@ -1,58 +1,163 @@
+# SIM-128.1 consult — frontend-developer
+
+Consult report for SIM-128.1 (read-only; I ran no checks).
+
 ## Findings
 
-**Current Devices page**
-- `src/app/(app)/devices/page.tsx` only renders `DevicesPage` (`src/ui/devices/DevicesPage.tsx`). `DevicesPageContent` holds filter state (`PlacementFilter`), `useDevices(api, filter)` (items, truncated, reload, refresh), `isAdmin` (`atLeastTier(session.tier, "admin")`), a `notice` state (`{tone: "status"|"error", text}`) and every dialog. It renders `DevicesView` (pure) and then the dialogs.
-- `DevicesView` shows the notice in an `aria-live` div, then the filter chips and the list summary, then `DeviceTable` (a table from `lg` up and a stacked card list below). `DeviceTable` is pure and has no selection support. The row key is `d.id`, and the column list is a const `COLUMNS`.
-- The list is NOT paginated. `api.list(filter)` returns at most `DEVICE_LIMITS.list = 1000` items plus `truncated`. That equals `BULK_MAX_IDS = 1000`, so "select all" can never exceed the API cap. When `truncated` is true, "select all" covers only the loaded 1000 rows, not the whole filter. This answers the ticket's open question about pagination: there is none. The view already shows a `devicesCopy.truncated(1000)` line. The bulk bar should say "all N shown" or hide the "all" wording when `truncated`.
-- Reuse `useDevices.refresh()` (no skeleton flash) and `refreshAll()` or `refreshDevices()` (the overdue banner list and handoff badge also change after take-back, delete or assign). After the action, focus `headingRef` as the other flows do.
+**Page and list**
+- `src/app/(app)/devices/page.tsx:1-5` only renders `DevicesPage` from `@/ui`.
+- `src/ui/devices/DevicesPage.tsx:53-62` redirects Users away via `devicesPageRedirect`.
+- `DevicesPageContent` (`DevicesPage.tsx:65-471`) is the container. It owns filter state (`useState<PlacementFilter>("all")`, line 71), `useDevices(api, filter)` (line 81), a page `notice` (line 87), and every dialog.
+- `DevicesView.tsx:32-138` is the pure view. It takes `devices`, `filter`, `notice`, `onNew` and `onImport`. The `notice` area (lines 68-79) is a single line (`role=status` or `alert`). It is too small for a skipped list.
+- `DeviceTable.tsx:20-102` renders a table at `lg` and up and a stacked list below it, from the same `devices` array. A checkbox is needed in both layouts (table `<th>`/`<td>` near lines 37-47 and 53, `<li>` card near line 84).
 
-**Existing dialogs and the helpers they use**
-- `AssignDeviceDialog` has an exported prop-only `AssignDeviceFields` (picker, `NoteField`, no-expiry checkbox, date input). It takes `mode`, `device`, `picker`, `form`, `min`, `fieldsetRef` and the change handlers. It reads `device.owner` only in edit mode. For bulk, pass `mode="assign"` and a stub or optional `device`. The cleaner option is to relax the `device` prop to optional, since it is only needed in edit mode.
-- Assign validation lives in `src/ui/devices/assign-device.ts`: `emptyAssignForm`, `todayNow`, `toAssignBody(form, memberId, today)` and `settleAssign`. `toAssignBody` returns `{ids-free AssignValue}` with `memberId`, `note` and `expiresOn`. The bulk body is `{ids, ...assignValue}`, which matches `validateBulkAssign`. This gives the "same validation as single assign" for free.
-- The member picker comes from `useMemberPicker(seatsApi.activeMembers, reloadToken)`, `MemberPickerFields`, `selectedMember` and `canLoadMore`. On `member_not_assignable` the single dialog sets `reloadMembers` and bumps `reloadToken`. Do the same, because for bulk this is a whole-request 422, not a per-item skip.
-- `EntityFormDialog` takes `title`, `subtitle`, `submitLabel`, `submitting`, `error`, `onClose`, `onSubmit` and children. Use it for all three dialogs.
-- `TakeBackDeviceDialog` and `DeleteDeviceDialog` are single-device. Build small `BulkConfirmDialog`s on `EntityFormDialog` with the count in the text (and "this cannot be undone" for delete).
+**Admin tier client-side**
+- `DevicesPage.tsx:74-75`: `isAdmin = atLeastTier(session.tier, "admin")` from `useSession()`.
+- This is how `onNew` is gated (line 242). `canImport(session?.tier)` (`import-state.ts:30`, wraps `canCreate`) is how `onImport` is gated (lines 243-250).
+- The server gate is `canBulk` in `src/lib/devices/rules.ts` (SIM-128 plan). It is a pure lib function, so `src/ui` can import it. Use it, or `isAdmin`, for the UI gate. The D86 super-admin grant arrives as `tier === "admin"`.
+- Managers get 422 `not_allowed` from the bulk routes. The UI only has to hide the controls.
 
-**API client (`src/ui/devices/devices-api.ts`)**
-- `createDevicesApi` uses a private `call<T>(path, init, read)` that returns `{ok, value}` or `{ok:false, code}` and never throws. It maps `ApiAccessError` and network errors to codes. Add `bulkAssign(ids, body)`, `bulkTakeBack(ids)` and `bulkDelete(ids)` here. Validate the response shape as `{action: string, requested: number, done: array, skipped: array of {id, code}}`, as the `list` method does, and return `fail("internal")` otherwise.
-- Export needs a blob download. Follow `src/ui/dashboard/export-api.ts` (`createExportApi.download`, which reads `res.blob()` and `filenameFromDisposition`) and `src/ui/dashboard/save-blob.ts` (`saveBlob(blob, filename)`). Add `bulkExport(ids)` to the devices API, or a new `createDeviceBulkExportApi`. It sends `POST`, `content-type: application/json` and `{ids}`, and returns `{blob, filename, skipped: Number(headers.get("x-export-skipped") ?? 0)}`. Importing `saveBlob` from `../dashboard/` into `src/ui/devices` is allowed (ui to ui). Moving it to a shared place would be cleaner, but that goes in follow-ups (R4).
-- The export error path uses JSON `{error:{code}}`, so reuse the `errorCode(res)` helper.
-- R7 note: the routes return 422 `not_allowed` for non-Admins, so `apiFetch`'s re-send on 401/403 cannot repeat a write after a domain refusal.
+**Pagination and select-all**
+- There is no pagination. `api.list(filter)` calls `/api/devices?placement=<filter>` and returns `{items, truncated}` (`devices-api.ts:237-247`).
+- The server caps at `DEVICE_LIMITS.list = 1000` (`src/lib/devices/types.ts:1-2`, `truncated` set at `src/server/devices/devices.ts:219`). `DevicesView.tsx:127-131` already shows "Showing the first 1000 devices".
+- "Select all of the current filter" is therefore the same as "select all loaded rows". It is at most 1000, which equals `BULK_MAX_IDS` (`src/lib/devices/bulk.ts:2`), so it never trips `bulk_too_many`.
+- The one gap is when `truncated` is true. "Select all" then covers only the first 1000 rows. Say so in the copy, e.g. "Selected all 1000 shown".
+- `useDevices` (`useDevices.ts:9-41`) drops stale answers by request id. A filter change calls `reload`, which clears rows via `INITIAL_DEVICES`. `refresh` keeps rows until the answer.
 
-**Copy**
-- `src/ui/copy/devices.ts` has `assign`, `takeBack`, `truncated` and `typeLine(name, inv)`. Add a `bulk` section there (D36). `copy/no-literals.test.ts` likely forbids literals in components.
-- `src/ui/copy/api.ts` already has `bulk_empty`, `bulk_too_many`, `member_not_assignable`, `not_allowed`, `not_found`, `placement_changed`, `device_placed`, `device_unowned`, `device_owned` and `handoff_pending`. **There is no `busy` message**, and `apiErrorMessage("busy")` would fall back to the generic "internal" text. Skip codes are not `ApiErrorCode`s (see the comment in `bulk.ts`). Add a separate `devicesCopy.bulk.skipReasons: Record<string,string>`. It should cover at least `not_found` (already gone or not in this org), `device_owned` (for assign; for take-back, `device_unowned` means already in inventory), `device_unowned`, `handoff_pending`, `device_placed` (delete), `placement_changed`, `busy` (time budget; try again), `member_not_assignable`, plus a fallback for unknown codes (use the raw code in a generic "Skipped" line). Reuse the existing strings where the wording fits. The existing `device_unowned` text, "can't be placed at a seat", is wrong for take-back, so write bulk-specific text.
+**Existing single-assign dialog and validation (reuse)**
+- `AssignDeviceDialog.tsx:30-88` exports `AssignDeviceFields`. It is a props-only component with `mode`, `device`, `picker`, `form`, `min`, `onNote`, `onNoExpiry` and `onDate`.
+  - It reads `device` only for the edit-mode holder line (lines 53-62).
+  - For the bulk dialog, either call it with `mode="assign"` and a dummy device, or make `device` optional. Making it optional is cleaner.
+- The member picker is `MemberPickerFields` + `useMemberPicker(seatsApi.activeMembers, reloadToken)` + `selectedMember` + `canLoadMore` (`AssignDeviceDialog.tsx:129-189`).
+- The shell is `EntityFormDialog` (`title`, `subtitle`, `submitLabel`, `submitting`, `error`, `onSubmit`). `TakeBackDeviceDialog.tsx:63-76` and `DeleteDeviceDialog.tsx:58-70` use it for confirmations. Their `<Body>` components take a single device, so the bulk versions need new bodies that show the count.
+- Validation is in `assign-device.ts`:
+  - `emptyAssignForm`, `todayNow` (UTC+7, read once per dialog open) and `expiryMin("assign", null, today)`.
+  - `toAssignBody(form, memberId, today)` (lines 56-70) wraps `validateAssign` and returns `{kind:"ok", body: AssignValue}` or an invalid message. It is reusable as is. `AssignValue` is `{memberId, note, expiresOn}`, which matches the bulk body minus `ids`.
+  - The bulk validator (`src/lib/validate/device-bulk.ts`) delegates to `validateAssign`, so the UI and server rules match.
 
-**Tier gate**
-- `devicesPageRedirect` already sends Users to My Portal. Managers see the page, so gate selection, checkboxes and the bar on `isAdmin`, which includes the D86 super-admin because the session tier is derived from `withAuth`. `DevicesView` and `DeviceTable` should receive an optional `selection` prop (undefined for non-Admin). That leaves their markup and tests unchanged, which satisfies AC 1.
+**Bulk API (built in SIM-128)**
+- Files: `src/app/api/devices/bulk/{assign,take-back,delete,export}/route.ts`, with `src/lib/devices/bulk.ts` for the types.
+- Request bodies:
+  - assign: `{ids, memberId, note?, expiresOn?}`
+  - take-back: `{ids}`
+  - delete: `{ids}`
+  - export: `{ids}`
+- The response `BulkReport` is `{action: "assign"|"take_back"|"delete", requested, done: {id}[], skipped: {id, code}[]}` (`bulk.ts:6-16`).
+  - The report has no name or inventory number per skipped item. The plan rejected adding `inventoryNumber`. The UI must join `skipped[].id` to the loaded `items` to show name and inventory number, which the ticket requires.
+  - Do this join in a pure function in `src/ui/devices`. If an id is not in `items`, fall back to the bare id.
+  - Snapshot the selected devices (id to name and inventory number) when the action starts, because the list reloads after the action.
+- Skip codes:
+  - `not_found`, `device_owned`, `device_unowned`, `device_placed`, `handoff_pending`, `placement_changed`, `member_not_assignable`, `busy`, plus any other single-device refusal code.
+  - The plan (line 225) says UI copy for these is owed here.
+  - Fall back to a generic "Could not be changed" for unknown codes, as `issueText` does (`import-state.ts:75-79`).
+- Request-level 422 codes need no new copy: `not_allowed`, `invalid_request`, `member_not_assignable`, `bulk_empty` and `bulk_too_many` all exist in `apiErrorMessage` (SIM-128 added the last two).
+- Partial writes: a 500 mid-run can leave some devices changed. Refresh the list on any outcome that may have written, and tell the user a retry is safe, because done devices come back as skips.
+
+**CSV download today**
+- `src/ui/dashboard/export-api.ts:26-52` has `createExportApi(fetcher).download(kind)`. It calls GET `/api/export/${kind}` through `apiFetch`, reads `res.blob()`, parses the filename with `filenameFromDisposition` (exported, lines 11-14), and reads the `x-export-truncated` header.
+- It returns `{ok, blob, filename, truncated} | {ok:false, code}`.
+- `src/ui/dashboard/save-blob.ts:2-12` is `saveBlob(blob, filename)`. It uses an anchor click and `URL.revokeObjectURL`.
+- The bulk export is a POST with a JSON body, so `download(kind)` does not fit. Add a `bulkExport(ids)` call that does the same blob handling.
+  - Put it in `devices-api.ts` (it has the `call` helper, but that helper is JSON-oriented), or a small new function reusing `filenameFromDisposition`.
+  - The response also carries `X-Export-Skipped: <n>`, meaning requested ids not found in the org. Surface it in the notice when above 0.
+  - Importing `src/ui/dashboard/*` from `src/ui/devices` is fine under R1 (ui to ui).
+
+**Selection state (R1 layering)**
+- A pure reducer fits the existing pattern.
+  - `devices-state.ts`/`devices-state.test.ts` and `device-types-state.ts` already hold pure state in `src/ui/<feature>/`.
+  - Add `src/ui/devices/device-selection.ts` plus a test. It can live in `src/lib/devices/` too, but there is no need.
+  - The reducer is pure, with a `Set<string>` or sorted `string[]`.
+  - Events: `toggle(id)`, `selectAll(ids)`, `clear`, `filterChanged`, and `listLoaded(items)`.
+  - On `listLoaded`, prune ids that are no longer in the list (a device placed or deleted elsewhere).
+  - Derive the all/none/indeterminate state for the header checkbox as a pure selector.
+- Filter-change clearing:
+  - `onFilter={setFilter}` is passed straight to the view (`DevicesPage.tsx:239`).
+  - Other code also sets the filter: `setFilter("overdue")` from the banner (line 261), and `filterAfterCreate`/`setFilter(next)` after create and import (lines 441-445, 464-466).
+  - A `useEffect` keyed on `filter` would clear the selection for all of these, but that is a render behind. Safer to dispatch `clear` in a wrapped `setFilter`, or key the selection on filter inside the reducer.
+- Do not clear selection on `refresh`, only prune it. Only clear it after a bulk action completes, as the ticket says.
+
+**Result summary and refresh**
+- The existing `notice` is one line. For done and skipped, add a dedicated results panel:
+  - A new component, e.g. `BulkResult.tsx`, as a `Card` above the filter chips.
+  - It shows "N done", then a list of skipped devices (name, inventory number, reason).
+  - It is dismissible, with `role=status` or an `aria-live` region.
+  - It moves focus to the heading afterwards, via `headingRef.current?.focus()` (the pattern at `DevicesPage.tsx:362`, 376 and so on).
+  - Putting the summary where the table rows were, rather than in a toast, keeps it visible.
+- Skipped-result formatting (name, inventory number, reason code mapped to copy) goes in a pure function with a test. The ticket's test plan asks for this.
+- Reload: `refreshAll()` (lines 123-134) refreshes devices, overdue and the handoff lists and badge. `refreshDevices()` (line 137) refreshes only devices and overdue.
+  - Bulk take-back cancels pending transfers, and bulk assign affects handoff counts and the overdue banner. `refreshAll()` is the safer choice for take-back.
+  - Clear the selection after the refresh resolves.
+  - Do not leave the Assign dialog open while refreshing. Close it, then refresh.
+
+**Layout and state wiring**
+- `DevicesPage.tsx` is already 471 lines and at the point of needing extraction. Put bulk logic in `useBulkSelection.ts` and `useBulkActions.ts` hooks, with `BulkActionBar.tsx`, `BulkAssignDialog.tsx`, `BulkConfirmDialog.tsx` and `BulkResult.tsx` components, rather than growing the page further.
+- `bulk-api.ts` (or methods on `createDevicesApi`) provides `bulkAssign`, `bulkTakeBack`, `bulkDelete` and `bulkExport`. These return `DevicesResult<BulkReport>`, following the same `call` + `errorCode` shape.
+- Selection is passed down as props: `selectedIds`, `onToggle`, `onToggleAll`. `DevicesView` and `DeviceTable` stay pure.
+- The action bar needs room so it does not cover the last rows:
+  - Use a `sticky bottom-*` bar plus bottom padding on the table container, or place the bar above the table.
+  - The ticket flags this risk. A bar above the table, below the chips, avoids it entirely.
+
+**Copy (D36)**
+- `src/ui/copy/devices.ts` is a single exported object `devicesCopy` (line 5) with sub-objects: `delete` (line 181), `takeBack` (95), `assign` (284), `import` (188), `columns` (15), `filters` (8), `summary` (351) and `truncated` (353).
+- Add a `devicesCopy.bulk` sub-object:
+  - Bar: selected count (pluralised), Select all, Clear selection, and the four action labels.
+  - Row checkbox aria-label with the device name, and the header checkbox label.
+  - Dialog titles, a count-based confirmation body for Take back and Delete, and the submit labels.
+  - Result lines (done count, skipped heading, the skip reason map keyed by code, a generic fallback, and the `X-Export-Skipped` line).
+  - A note that Delete is permanent.
+- Reuse `devicesCopy.assign.*` for the member, note, expiry and error strings.
+- Extend `devicesCopy.columns` with a `select` header label (sr-only).
 
 ## Recommendations
-
-1. **Selection reducer (pure, tested)**: new `src/ui/devices/bulk-selection.ts` with a state `{filter, ids: Set<string>}` or a plain `string[]`. Actions: `toggle(id)`, `selectAll(visibleIds)`, `clear`, `filterChanged` (clears), `listRefreshed(visibleIds)` (drops ids no longer in the list, so a stale id is never sent). Derive `allSelected` and `someSelected` for the header checkbox state (indeterminate). Reset on filter change by dispatching in the `onFilter` handler, or by keying a child component on `filter`. Do not rely on the refresh.
-2. **Checkbox column in `DeviceTable`**: add a first `<th scope="col">` with a select-all checkbox (`aria-label` from copy, `indeterminate` set through a ref), and per-row `<td>` checkboxes labelled "Select {name} {inventoryNumber}". In the mobile list below `lg`, put the checkbox at the top of each card. Use a native `<input type="checkbox" className="size-5">` (the pattern in `AssignDeviceFields`) and keep the control at least `min-h-control`.
-3. **Bulk action bar** (`BulkActionBar.tsx`, pure): rendered only when `count > 0` and Admin. It is a `role="region"` or `toolbar` with `aria-label`, showing "N selected" in an `aria-live="polite"` region, a Clear button, and the four buttons (Assign, Take back, Delete, Export selected). Place it in flow above the table, or `sticky bottom-0` with matching bottom padding on the list so it never covers the last rows. Beware the fixed `HelpFab` (`z-30`, bottom right) and the mobile bottom bar and check-in button, so prefer a top-sticky bar under the heading, or in flow right under the filter chips. Disable all buttons while `busy`.
-4. **Calls and outcome (pure helper, tested)**: `bulk-result.ts` with `settleBulk(result, devicesById)`. It returns `{kind: "report", done: number, skipped: {name, inventoryNumber, reason}[], action}` or `{kind: "error", message, reloadMembers}`. Look up each skipped id in the pre-action `items` (taken before the refresh), and fall back to "Unknown device" when absent (`not_found`). Map `requested`, `done.length` and `skipped.length` into one summary line, and apply `skipReasons[code]` with a fallback. Whole-request errors (422 `bulk_empty`, `bulk_too_many`, `invalid_request`, `member_not_assignable`, `not_allowed`, 503 `unavailable`) become a dialog or notice error through `apiErrorMessage`. Network failure or timeout (the server budget is 25 s) shows a generic error and still refreshes the list, because some devices may have been written.
-5. **Result summary UI** (`BulkResultPanel.tsx`): add a `result` state in `DevicesPageContent`, separate from the one-line `notice`, since the skipped list can have up to 1000 rows. Render it near the top, in the `aria-live` area. Show "N of M devices done." and, if any were skipped, "K skipped" with a list or small table (name, inventory number, reason), a Dismiss button, and a scrollable container (`max-h-*`, `overflow-y-auto`) for long lists. Setting focus on the result heading or the page heading after the action follows the existing pattern (`headingRef.current?.focus()` after `refreshAll()`). Clear the result when the next action starts, as `setNotice(null)` does in the other handlers. The result and the cleared selection should be applied after the refresh promise resolves.
-6. **Flow order per AC**: submit, show `submitting` in the dialog, close on a 200 even when all were skipped, set the result, call `refreshAll()`, clear the selection (also drop it if the filter changed meanwhile), then focus the heading. With zero done and all skipped, still show the panel (tone "error" if `done = 0`, "status" otherwise).
-7. **Export** needs no dialog (AC: "downloads the CSV of the selected devices"). Call the API, `saveBlob`, and show a notice. If `X-Export-Skipped > 0`, add "K devices were not found and are not in the file." The selection stays after Export (it changes nothing), which is a reasonable reading of the AC, but confirm it (see Open questions). Do not use a GET with ids in the URL; the route is POST only, and the token stays in the header.
-8. **Tests (R5)**: unit tests for the selection reducer (toggle, select all, filter change, refresh pruning), `settleBulk` / skip formatting (all skip codes, unknown code, missing device, all-skipped), `toBulkAssignBody` if the page adds one (or reuse `toAssignBody` plus the ids), the API wrapper (shape check, header parsing for export), and light render tests (`renderToStaticMarkup`) for `DeviceTable` with and without `selection`, and for the bar hidden at 0. Add a no-checkbox assertion for the non-Admin path (AC 1). `pnpm check:layers`, `typecheck`, `format:check` and `test` are the checks.
-9. Keep the files small: put the page-level orchestration in a hook such as `useBulkActions.ts` (state, handlers), because `DevicesPage.tsx` is already about 470 lines.
+- AC1 (Admin only): gate the checkbox column, bar, and handlers on `isAdmin` or `canBulk(session.tier)`. Pass no selection props for a Manager, so `DeviceTable` renders unchanged. Add a `DeviceTable`/`DevicesView` test that a Manager gets no checkboxes.
+- AC2 (select-all and filter clear):
+  - Write the pure reducer `device-selection.ts` with a test, as above.
+  - Select all means every id in `items`. Disable it while status is not `ready`.
+  - Clear on any filter change.
+  - Show the bar only when the count is above 0.
+- AC3 (assign validation):
+  - Make `AssignDeviceFields`' `device` prop optional (or add a bulk variant).
+  - Add a `BulkAssignDialog` that uses `toAssignBody` + `useMemberPicker(seatsApi.activeMembers)` + `todayNow` + `expiryMin("assign", null, today)`, then calls `bulkAssign({ids, ...body})`.
+  - Settle request-level errors in the dialog, with `reloadMembers` on `member_not_assignable`.
+  - Take back and Delete use `EntityFormDialog` with count confirmation text.
+- AC4 (summary, reload, clear): follow the Result summary section. Do the id-to-device join at submit time from the snapshotted selection. Treat a 200 report as a successful call even when everything was skipped. Distinguish request-level failure (an error in the dialog) from item-level skips.
+- AC5 (export): add `bulkExport(ids)`, then `saveBlob(blob, filename)`. Export does not mutate, so it does not need a confirm dialog and need not clear the selection or refresh. Show an error notice on failure.
+- Test plan: add unit tests for the reducer and for skip formatting (including unknown-code and unknown-id fallbacks). Add `DevicesView`/`DeviceTable` tests for Admin versus Manager. Mock-based dialog tests can follow `AssignDeviceDialog.test.tsx`.
+- Per R4, do not touch the API. If a bulk report per-item name is wanted later, it is a SIM-128 follow-up. Consider flagging it, since the UI join is doable but loses names for devices that vanished.
 
 ## Risks
-- **Truncated list**: more than 1000 devices means "select all" does not cover the filter. Say so in the bar (for example "Selected all 1,000 shown"), and do not claim "all" as in "all devices in this filter" in the copy.
-- **Partial failure**: a request that times out or fails at the network level may have written some devices (each device runs in its own transaction). Always refresh after any outcome except a clear 422 refusal.
-- **Stale selection** after a background refresh: drop ids that left the list, and send only ids still present, or the user would act on rows they can no longer see.
-- **Large skipped lists** (up to 1000) can bloat the page. Use a scroll container, and avoid a fresh `aria-live` announcement of the whole list (announce only the summary line).
-- **Overlap with fixed elements** (`HelpFab`, mobile bottom bar) if the bar is sticky at the bottom.
-- **Assign dialog reuse**: `AssignDeviceFields` requires a `device`. Making it optional is a small change to an existing component; its tests (`AssignDeviceDialog.test.tsx`) must stay green.
-- **Delete is destructive** and irreversible: the confirm text must show the count and say so. The server only deletes devices that are not placed, not owned and have no pending handoff, but the user will not know in advance, so the result panel carries the reasons.
-- A single `busy` skip (25 s budget exceeded) leaves the remaining devices skipped, not failed. The reason text should say "Try again for these devices".
+- **Stale snapshot join:** after `refreshAll()` the loaded items change, so the id-to-name join must use the pre-action snapshot.
+- **Double submit:** the single-action handlers guard with `acting.current` (`DevicesPage.tsx:86,146,208`). Bulk actions must do the same, since a retried 401/403 re-sends a write (R7 note in CLAUDE.md). Disable the bar and the dialog submit while running. The actions are slow, up to a 25 s budget, so show a busy state and keep the dialog open until the response.
+- **Page size and truncation:** with `truncated` true, "select all" covers only the 1000 shown. The user may believe it covers all.
+- **Partial writes on 5xx** after a mid-run failure: refresh the list regardless, and tell the user a retry is safe.
+- **Selection drift:** devices changed elsewhere between select and action come back as skips. This is expected; prune on reload.
+- **Accessibility:**
+  - Each row checkbox needs a unique accessible name (device name and inventory number). The header checkbox needs `indeterminate`.
+  - Keep touch targets at `min-h-control` size, as the dialogs do.
+  - The results region should be announced once, not re-announced on every reload.
+- **Mobile layout:** the stacked-card view needs its own checkbox placement, and the sticky bar must not overflow the viewport.
+- **File size:** `DevicesPage.tsx` is large. Adding bulk state inline raises the review risk, hence the hook extraction.
 
 ## Open questions
-1. After Export selected, should the selection stay or clear? Recommended: stay (nothing changed), since the ticket says the selection clears only "after an action" in the sense of the writing actions. The AC wording is ambiguous.
-2. Should "Select all" be hidden or reworded when `truncated`? Recommended: keep it and word the count accordingly. Confirm with Ming.
-3. Bulk Assign accepts any state of the selected devices, and the server skips non-inventory ones. Should the bar disable Assign when the selection contains none of the right kind (for example, no unowned devices)? Recommended: no, keep the bar simple and let the server skip, because the spec says "skip invalid devices" (Ming, 2026-12-03).
-4. Placement of the result: a panel above the list (recommended) or a modal with the list? The AC says "the page shows", so a panel on the page.
-5. Is it acceptable to move `saveBlob` out of `src/ui/dashboard/` into a shared `src/ui/` file in this ticket, or import across features and leave the move as a follow-up (R4)?
+1. Should "select all" be disabled or labelled when `truncated` is true (only 1000 of more)? Suggest keeping it enabled with copy "Selected the first 1000 shown".
+2. Result panel versus a modal for the summary: the ticket says "the page shows", so I assumed an inline dismissible panel. Please confirm.
+3. Should Export selected also clear the selection and show a result line? I assumed no, because it changes nothing.
+4. Reason copy for `busy` and `placement_changed`: is "Try again in a moment" acceptable?
+5. Is changing `AssignDeviceFields`' `device` prop (optional) acceptable for reuse, or should the bulk dialog use a separate small field component? That is a plan-level decision.
 
-Files read: /home/user/simap/work/tickets/SIM-128.1/ticket.md, /home/user/simap/work/tickets/SIM-128/plan.md, /home/user/simap/src/ui/devices/{DevicesPage,DevicesView,DeviceTable,AssignDeviceDialog,TakeBackDeviceDialog,assign-device,devices-api,useDevices,devices-state}.ts(x), /home/user/simap/src/ui/dashboard/{export-api,save-blob}.ts, /home/user/simap/src/ui/copy/api.ts, /home/user/simap/src/app/api/devices/bulk/{assign,export}/route.ts, /home/user/simap/src/lib/devices/bulk.ts, /home/user/simap/src/lib/validate/device-bulk.ts.
+Key files:
+- `src/ui/devices/DevicesPage.tsx`
+- `src/ui/devices/DevicesView.tsx`
+- `src/ui/devices/DeviceTable.tsx`
+- `src/ui/devices/devices-api.ts`
+- `src/ui/devices/devices-state.ts`
+- `src/ui/devices/useDevices.ts`
+- `src/ui/devices/AssignDeviceDialog.tsx`
+- `src/ui/devices/assign-device.ts`
+- `src/ui/devices/TakeBackDeviceDialog.tsx`
+- `src/ui/devices/DeleteDeviceDialog.tsx`
+- `src/ui/dashboard/export-api.ts`
+- `src/ui/dashboard/save-blob.ts`
+- `src/ui/copy/devices.ts`
+- `src/lib/devices/bulk.ts`
+- `src/app/api/devices/bulk/`

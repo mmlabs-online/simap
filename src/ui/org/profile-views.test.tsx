@@ -15,12 +15,12 @@ const base = {
 const html = renderToStaticMarkup;
 
 describe("ProfileView", () => {
-  it("prefilled value, label, autocomplete nickname, maxlength 80, required", () => {
+  it("prefilled value, label, autocomplete nickname, maxlength 50, required", () => {
     const out = html(<ProfileView {...base} />);
     expect(out).toContain('value="ann &lt;b&gt;"');
     expect(out).toContain(profileCopy.label);
     expect(out).toContain('autoComplete="nickname"');
-    expect(out).toContain('maxLength="80"');
+    expect(out).toContain('maxLength="50"');
     expect(out).toContain('required=""');
     expect(out).not.toContain("aria-invalid");
   });

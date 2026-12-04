@@ -1,5 +1,4 @@
 import { ApiAccessError, type ApiFetch } from "@/lib/api/fetch";
-import type { BulkReport } from "@/lib/devices/bulk";
 import type {
   AssignValue,
   DeviceDto,
@@ -13,7 +12,6 @@ import type {
   MyDevicesPage,
   PlacementFilter,
 } from "@/lib/devices/types";
-import { filenameFromDisposition } from "../dashboard/export-api";
 import type { DeviceCreateBody } from "./device-form";
 import type { PlacementBody } from "./place-device";
 
@@ -64,23 +62,6 @@ export function createDevicesApi(fetcher: ApiFetch) {
     const body: unknown = await res.json();
     return isDevice(body) ? { ok: true, value: body as HandoffDto } : fail("internal");
   };
-  const bulkReport = async (res: Response): Promise<DevicesResult<BulkReport>> => {
-    const b = (await res.json()) as Partial<BulkReport> | null;
-    const ok =
-      typeof b === "object" &&
-      b !== null &&
-      typeof b.action === "string" &&
-      typeof b.requested === "number" &&
-      Array.isArray(b.done) &&
-      Array.isArray(b.skipped) &&
-      b.skipped.every((s) => typeof s?.id === "string" && typeof s.code === "string");
-    return ok ? { ok: true, value: b as BulkReport } : fail("internal");
-  };
-  const bulkPost = (ids: readonly string[]): RequestInit => ({
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ ids }),
-  });
   const devicePath = (id: string) => `/api/devices/${encodeURIComponent(id)}`;
   const listHandoffs = (box: HandoffBox) =>
     call<{ items: HandoffDto[]; truncated: boolean }>(
@@ -251,28 +232,6 @@ export function createDevicesApi(fetcher: ApiFetch) {
             (typeof body.nextCursor === "string" || body.nextCursor === null)
             ? { ok: true, value: { items: body.items as DeviceDto[], nextCursor: body.nextCursor } }
             : fail("internal");
-        },
-      ),
-    bulkTakeBack: (ids: readonly string[]) =>
-      call<BulkReport>("/api/devices/bulk/take-back", bulkPost(ids), bulkReport),
-    bulkDelete: (ids: readonly string[]) =>
-      call<BulkReport>("/api/devices/bulk/delete", bulkPost(ids), bulkReport),
-    bulkExport: (ids: readonly string[]) =>
-      call<{ blob: Blob; filename: string; skipped: number }>(
-        "/api/devices/bulk/export",
-        bulkPost(ids),
-        async (res) => {
-          const n = Number.parseInt(res.headers.get("x-export-skipped") ?? "0", 10);
-          return {
-            ok: true,
-            value: {
-              blob: await res.blob(),
-              filename:
-                filenameFromDisposition(res.headers.get("content-disposition")) ??
-                "simap-devices.csv",
-              skipped: Number.isFinite(n) ? n : 0,
-            },
-          };
         },
       ),
     list: (filter: PlacementFilter) =>

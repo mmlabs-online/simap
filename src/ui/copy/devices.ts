@@ -183,65 +183,6 @@ export const devicesCopy = {
     submit: "Delete device",
     confirmBody: (name: string, inv: string) => `Delete ${name} (${inv})? This can't be undone.`,
   },
-  bulk: {
-    selected: (n: number) => `${n} ${n === 1 ? "device" : "devices"} selected`,
-    selectAll: (n: number) => `Select all ${n} ${n === 1 ? "device" : "devices"} shown`,
-    selectAllShort: "Select all",
-    selectRow: (name: string, inv: string) => `Select ${name} (${inv})`,
-    barLabel: "Bulk actions",
-    truncatedHint: "Select all covers only the devices shown.",
-    takeBack: "Take back",
-    delete: "Delete",
-    export: "Export selected",
-    clear: "Clear selection",
-    confirm: {
-      take_back: {
-        title: "Take back devices",
-        body: (n: number) =>
-          `Take back ${n} ${n === 1 ? "device" : "devices"} to the org inventory? Devices already in the org inventory or with a pending return are skipped.`,
-        submit: (n: number) => `Take back ${n} ${n === 1 ? "device" : "devices"}`,
-      },
-      delete: {
-        title: "Delete devices",
-        body: (n: number) =>
-          `Delete ${n} ${n === 1 ? "device" : "devices"}? Devices that are assigned, at a seat or with a pending handoff are skipped. This can't be undone.`,
-        submit: (n: number) => `Delete ${n} ${n === 1 ? "device" : "devices"}`,
-      },
-    },
-    done: {
-      take_back: (done: number, requested: number) =>
-        `Took back ${done} of ${requested} ${requested === 1 ? "device" : "devices"}.`,
-      delete: (done: number, requested: number) =>
-        `Deleted ${done} of ${requested} ${requested === 1 ? "device" : "devices"}.`,
-    },
-    resultHeading: "Bulk action result",
-    skippedHeading: (n: number) => `${n} ${n === 1 ? "device" : "devices"} skipped`,
-    skippedCaption: "Devices that were skipped and why",
-    headers: { name: "Name", inventoryNumber: "Inventory no.", reason: "Reason" },
-    dismiss: "Dismiss",
-    unknownDevice: "Unknown device",
-    skip: {
-      common: {
-        not_found: "Device no longer exists",
-        device_owned: "Assigned to a member",
-        device_unowned: "Not assigned to a member",
-        device_placed: "At a seat",
-        handoff_pending: "Has a pending transfer, return or extension",
-        placement_changed: "Its placement changed. Try again for this device.",
-        member_not_assignable: "The member can no longer receive devices",
-        busy: "Not processed in time. Try again for this device.",
-      } as Record<string, string>,
-      take_back: { device_unowned: "Already in the org inventory" } as Record<string, string>,
-      delete: {
-        device_owned: "Assigned to a member. Take it back first.",
-        device_placed: "At a seat. Move it to inventory first.",
-      } as Record<string, string>,
-      unknown: "Skipped for another reason",
-    },
-    exportSaved: "Exported the selected devices.",
-    exportSkipped: (n: number) =>
-      `Exported the selected devices. ${n} ${n === 1 ? "device" : "devices"} not exported.`,
-  },
   newDevice: "New device",
   importDevices: "Import devices",
   import: {
@@ -392,6 +333,53 @@ export const devicesCopy = {
     primaryUnavailable: "Primary is not available for this seat.",
     returnConfirm: (inv: string, seatCode: string) =>
       `Return ${inv} from seat ${seatCode} to inventory?`,
+  },
+  bulk: {
+    selected: (n: number) => `${n} selected`,
+    selectAll: (n: number, truncated: boolean) =>
+      truncated ? `Select all ${n} shown` : `Select all ${n} devices`,
+    selectOne: (name: string, inv: string) => `Select ${name} (${inv})`,
+    clear: "Clear selection",
+    assign: "Assign",
+    takeBack: "Take back",
+    delete: "Delete",
+    exportSelected: "Export selected",
+    assignTitle: (n: number) => `Assign ${n} ${n === 1 ? "device" : "devices"}`,
+    assignSubmit: (n: number) => `Assign ${n} ${n === 1 ? "device" : "devices"}`,
+    takeBackTitle: (n: number) => `Take back ${n} ${n === 1 ? "device" : "devices"}?`,
+    takeBackSubmit: (n: number) => `Take back ${n} ${n === 1 ? "device" : "devices"}`,
+    takeBackBody: (n: number) =>
+      `${n} selected ${n === 1 ? "device returns" : "devices return"} to the org inventory and leave their seats.`,
+    deleteTitle: (n: number) => `Delete ${n} ${n === 1 ? "device" : "devices"}?`,
+    deleteSubmit: (n: number) => `Delete ${n} ${n === 1 ? "device" : "devices"}`,
+    deleteBody: (n: number) =>
+      `${n} selected ${n === 1 ? "device is" : "devices are"} deleted. This can't be undone.`,
+    skipHint: "Devices that can't be changed are skipped and listed afterwards.",
+    done: (action: "assign" | "take_back" | "delete", done: number, requested: number) =>
+      `${done} of ${requested} ${requested === 1 ? "device" : "devices"} ${
+        action === "assign" ? "assigned" : action === "take_back" ? "taken back" : "deleted"
+      }`,
+    skippedHeading: (n: number) => `${n} skipped`,
+    columns: { device: "Device", inventoryNumber: "Inventory number", reason: "Reason" },
+    skippedCaption: "Skipped devices and why",
+    showAllSkipped: (n: number) => `Show all ${n} skipped`,
+    dismiss: "Dismiss",
+    retrySafe: "Some devices may have changed. The list is refreshed; trying again is safe.",
+    exported: (n: number) => `Exported ${n} ${n === 1 ? "device" : "devices"}.`,
+    exportSkipped: (n: number) =>
+      `${n} selected ${n === 1 ? "device no longer exists" : "devices no longer exist"}.`,
+    reasonFallback: "Could not be changed.",
+    reasons: {
+      not_found: "Not found; it may have been deleted.",
+      device_owned: "Has an owner.",
+      device_unowned: "Already in the org inventory.",
+      device_placed: "At a seat; move it to inventory first.",
+      handoff_pending: "Has a pending transfer or return.",
+      placement_changed: "Moved by someone else; try again.",
+      member_not_assignable: "The member can no longer receive devices.",
+      busy: "Busy or out of time; try again in a moment.",
+      not_allowed: "Not allowed for this device.",
+    } as Record<string, string>,
   },
   caption: "Devices and where they are",
   noMac: "—",

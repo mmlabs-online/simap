@@ -1,73 +1,51 @@
 import { describe, expect, it } from "vitest";
 import type { BulkReport } from "@/lib/devices/bulk";
 import type { DeviceDto } from "@/lib/devices/types";
-import { exportNotice, settleBulk, skipReason } from "./bulk-result";
+import { devicesCopy } from "../copy/devices";
+import { bulkSummary, exportNotice, settleBulk, snapshotOf } from "./bulk-result";
 
 const dev = (id: string, name: string, inv: string) =>
   ({ id, name, inventoryNumber: inv }) as DeviceDto;
-const before = [dev("a", "Máy in tầng 2", "INV-1"), dev("b", "Laptop", "INV-2")];
-const report = (r: Partial<BulkReport>) => ({
-  ok: true as const,
-  value: { action: "take_back", requested: 2, done: [], skipped: [], ...r } as BulkReport,
+const items = [dev("a", "Máy trạm", "INV-1"), dev("b", "Laptop", "INV-2")];
+const snap = snapshotOf(items, new Set(["a", "b"]));
+const report = (done: string[], skipped: [string, string][]): BulkReport => ({
+  action: "assign",
+  requested: done.length + skipped.length,
+  done: done.map((id) => ({ id })),
+  skipped: skipped.map(([id, code]) => ({ id, code })),
 });
 
-describe("settleBulk", () => {
-  it("all done: status tone, headline 'N of N', no rows", () => {
-    const s = settleBulk("take_back", report({ done: [{ id: "a" }, { id: "b" }] }), before);
-    expect(s).toMatchObject({ kind: "report", view: { tone: "status", skipped: [] } });
-    if (s.kind === "report") expect(s.view.headline).toBe("Took back 2 of 2 devices.");
-  });
-
-  it("mixed: rows keep the report order with name and inventory number from the list before the action (incl. a Vietnamese name such as 'Máy in tầng 2')", () => {
-    const s = settleBulk(
-      "delete",
-      report({
-        action: "delete",
-        done: [{ id: "b" }],
-        skipped: [{ id: "a", code: "device_owned" }],
-      }),
-      before,
+describe("bulkSummary", () => {
+  it("joins skipped ids to the snapshot name and inventory number, in report order", () => {
+    const s = bulkSummary(
+      report(
+        ["x"],
+        [
+          ["b", "device_owned"],
+          ["a", "not_found"],
+        ],
+      ),
+      snap,
     );
-    if (s.kind !== "report") throw new Error("report expected");
-    expect(s.view.tone).toBe("status");
-    expect(s.view.skipped).toEqual([
-      {
-        id: "a",
-        name: "Máy in tầng 2",
-        inventoryNumber: "INV-1",
-        reason: "Assigned to a member. Take it back first.",
-      },
+    expect(s.done).toBe(1);
+    expect(s.skipped.map((r) => [r.name, r.inventoryNumber])).toEqual([
+      ["Laptop", "INV-2"],
+      ["Máy trạm", "INV-1"],
     ]);
   });
 
-  it("every skipped device done = 0 → error tone", () => {
-    const s = settleBulk(
-      "take_back",
-      report({
-        skipped: [
-          { id: "a", code: "device_unowned" },
-          { id: "b", code: "busy" },
-        ],
-      }),
-      before,
-    );
-    if (s.kind !== "report") throw new Error("report expected");
-    expect(s.view.tone).toBe("error");
-    expect(s.view.skipped.map((r) => r.id)).toEqual(["a", "b"]);
+  it("unknown id falls back to the id and a dash", () => {
+    const s = bulkSummary(report([], [["zz", "busy"]]), snap);
+    expect(s.skipped[0]).toMatchObject({ name: "zz", inventoryNumber: "—" });
   });
 
-  it("a skipped id missing from the list → unknown-device name and a dash", () => {
-    const s = settleBulk(
-      "take_back",
-      report({ skipped: [{ id: "x", code: "not_found" }] }),
-      before,
-    );
-    if (s.kind !== "report") throw new Error("report expected");
-    expect(s.view.skipped[0]).toMatchObject({ name: "Unknown device", inventoryNumber: "—" });
+  it("unknown skip code uses the generic reason", () => {
+    const s = bulkSummary(report([], [["a", "weird"]]), snap);
+    expect(s.skipped[0]!.reason).toBe(devicesCopy.bulk.reasonFallback);
   });
 
-  it("every known skip code has a reason for take_back and delete", () => {
-    const codes = [
+  it("each known code maps to its copy", () => {
+    for (const code of [
       "not_found",
       "device_owned",
       "device_unowned",
@@ -76,40 +54,48 @@ describe("settleBulk", () => {
       "placement_changed",
       "member_not_assignable",
       "busy",
-    ];
-    for (const action of ["take_back", "delete"] as const) {
-      for (const c of codes) {
-        expect(skipReason(action, c)).not.toBe(skipReason(action, "zzz_unknown"));
-      }
-    }
-    expect(skipReason("take_back", "device_unowned")).toBe("Already in the org inventory");
-  });
-
-  it("an unknown skip code gets the generic reason", () => {
-    expect(skipReason("delete", "weird")).toBe("Skipped for another reason");
-  });
-
-  it("request error 422 (bulk_empty, bulk_too_many, not_allowed, invalid_request): message from apiErrorMessage, refresh false", () => {
-    for (const code of ["bulk_empty", "bulk_too_many", "not_allowed", "invalid_request"]) {
-      const s = settleBulk("delete", { ok: false, code }, before);
-      expect(s).toMatchObject({ kind: "error", refresh: false });
-      if (s.kind === "error") expect(s.message.length).toBeGreaterThan(0);
+      "not_allowed",
+    ]) {
+      const s = bulkSummary(report([], [["a", code]]), snap);
+      expect(s.skipped[0]!.reason).toBe(devicesCopy.bulk.reasons[code]);
+      expect(s.skipped[0]!.reason).not.toBe(devicesCopy.bulk.reasonFallback);
     }
   });
 
-  it("unavailable or internal: generic message, refresh true", () => {
-    for (const code of ["unavailable", "internal"]) {
-      expect(settleBulk("delete", { ok: false, code }, before)).toMatchObject({
-        kind: "error",
-        refresh: true,
-      });
+  it("Vietnamese names keep their diacritics", () => {
+    expect(bulkSummary(report([], [["a", "busy"]]), snap).skipped[0]!.name).toBe("Máy trạm");
+  });
+
+  it("done 0 gives tone alert; otherwise status", () => {
+    expect(bulkSummary(report([], [["a", "busy"]]), snap).tone).toBe("alert");
+    expect(bulkSummary(report(["a"], []), snap).tone).toBe("status");
+  });
+});
+
+describe("settleBulk", () => {
+  const fail = (code: string) => settleBulk({ ok: false, code });
+  it("request-level refusals are errors with written false", () => {
+    for (const code of ["not_allowed", "invalid_request", "bulk_empty", "bulk_too_many"]) {
+      expect(fail(code)).toMatchObject({ kind: "error", written: false });
     }
+  });
+  it("member_not_assignable reloads the members, written false", () => {
+    expect(fail("member_not_assignable")).toMatchObject({ reloadMembers: true, written: false });
+  });
+  it("internal, unavailable and other codes are errors with written true", () => {
+    for (const code of ["internal", "unavailable", "other"]) {
+      expect(fail(code)).toMatchObject({ kind: "error", written: true, reloadMembers: false });
+    }
+  });
+  it("a report passes through", () => {
+    const r = report(["a"], []);
+    expect(settleBulk({ ok: true, value: r })).toEqual({ kind: "report", report: r });
   });
 });
 
 describe("exportNotice", () => {
-  it("0 skipped → saved text; N skipped → adds 'N not exported'", () => {
-    expect(exportNotice(0).text).toBe("Exported the selected devices.");
-    expect(exportNotice(3).text).toContain("3 devices not exported");
+  it("skipped 0 gives the count line only; skipped > 0 adds the not-found line", () => {
+    expect(exportNotice(3, 0)).toBe("Exported 3 devices.");
+    expect(exportNotice(3, 1)).toBe("Exported 2 devices. 1 selected device no longer exists.");
   });
 });

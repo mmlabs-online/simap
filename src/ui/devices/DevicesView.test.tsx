@@ -392,31 +392,34 @@ describe("DevicesView tokens", () => {
 });
 
 describe("DevicesView bulk selection", () => {
-  it("no selection prop: no checkbox and no bulk region", () => {
-    expect(render()).not.toContain('type="checkbox"');
-    expect(render()).not.toContain("Bulk actions");
+  const selection = {
+    ids: new Set(["d1", "d2"]),
+    header: "some" as const,
+    selectAllLabel: "Select all 3 devices",
+    disabled: false,
+    onToggle: noop,
+    onToggleAll: noop,
+  };
+
+  it("no selection: no bulk bar and no select-all", () => {
+    const html = render();
+    expect(html).not.toContain('type="checkbox"');
+    expect(html).not.toContain("Select all");
+    expect(html).not.toContain("selected");
   });
 
-  it("selection: header select-all and one checkbox per row (table and cards), checked for selected ids, labels name the device", () => {
+  it("with selection and a bar: shows the select-all, the bar and the result slot", () => {
     const html = render({
-      selection: { selected: new Set(["d1"]), onToggle: noop, onToggleAll: noop },
-    });
-    expect(html).toContain('aria-label="Select all 3 devices shown"');
-    // header + 3 table rows + 3 cards + the card-layout select-all row
-    expect(html.match(/type="checkbox"/g)).toHaveLength(8);
-    expect(html.match(/aria-label="Select Máy trạm \(INV-1\)"/g)).toHaveLength(2);
-    expect(html.match(/checked=""/g)).toHaveLength(2);
-  });
-
-  it("bulkBar renders after the filter chips and before the table; bulkResult renders after the notice", () => {
-    const html = render({
-      notice: { tone: "status", text: "NOTICE-MARK" },
+      selection,
       bulkBar: <p>BAR-MARK</p>,
       bulkResult: <p>RESULT-MARK</p>,
     });
-    const at = (s: string) => html.indexOf(s);
-    expect(at("RESULT-MARK")).toBeGreaterThan(at("NOTICE-MARK"));
-    expect(at("BAR-MARK")).toBeGreaterThan(at("radiogroup"));
-    expect(at("BAR-MARK")).toBeLessThan(at("<table"));
+    expect(html).toContain("Select all 3 devices");
+    expect(html.indexOf("BAR-MARK")).toBeGreaterThan(html.indexOf("radiogroup"));
+    expect(html.indexOf("RESULT-MARK")).toBeLessThan(html.indexOf("radiogroup"));
+  });
+
+  it("bulk bar absent when bulkBar is null", () => {
+    expect(render({ selection, bulkBar: null })).not.toContain("BAR-MARK");
   });
 });

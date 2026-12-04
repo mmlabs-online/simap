@@ -26,11 +26,11 @@ export type DevicesViewProps = {
   notice?: { tone: "status" | "error"; text: string } | null;
   /** The incoming-transfers section, rendered between the notice and the filter chips. */
   incoming?: React.ReactNode;
-  /** Admin only (DEV-14): row checkboxes. */
+  /** Admin only (DEV-14): row checkboxes and select-all. */
   selection?: DeviceSelection;
-  /** Admin only: the bulk action bar, after the filter chips. */
+  /** The bulk action bar, between the filter row and the list. */
   bulkBar?: React.ReactNode;
-  /** Admin only: the last bulk result, after the notice (outside the live region). */
+  /** The result of the last bulk action, inside the live region after the notice. */
   bulkResult?: React.ReactNode;
 };
 
@@ -85,9 +85,8 @@ export function DevicesView({
               {notice.text}
             </p>
           ))}
+        {bulkResult}
       </div>
-
-      {bulkResult}
 
       {incoming}
 
