@@ -50,6 +50,24 @@ export class Abort extends Error {
   }
 }
 
+/**
+ * Safety net for an org not seeded yet (colours, styles and items; no-op when seeded), then the org lock: it serialises
+ * every option write of the org, so the cap, max(sort)+1, last_option and the reorder set check cannot race. Anything
+ * that reads option rows and writes a member row takes this lock first (lock order: seed, catalog, option, member).
+ */
+export async function lockOptionCatalog(c: TxClient, scope: OrgScope): Promise<void> {
+  await orgQuery(
+    c,
+    scope,
+    `select wardrobe_items_seed(o.org_id) from (select $1::uuid as org_id) o where o.org_id = $1::uuid`,
+  );
+  await orgQuery(
+    c,
+    scope,
+    "select org_id from character_option_catalogs where org_id = $1 for update",
+  );
+}
+
 export async function inTx<T>(
   pool: Db,
   scope: OrgScope,
@@ -59,18 +77,7 @@ export async function inTx<T>(
     return {
       ok: true,
       value: await withTx(pool, async (c) => {
-        // Safety net for an org not seeded yet (colours, styles and items; no-op when seeded), then the org lock: it serialises every
-        // option write of the org, so the cap, max(sort)+1, last_option and the reorder set check cannot race.
-        await orgQuery(
-          c,
-          scope,
-          `select wardrobe_items_seed(o.org_id) from (select $1::uuid as org_id) o where o.org_id = $1::uuid`,
-        );
-        await orgQuery(
-          c,
-          scope,
-          "select org_id from character_option_catalogs where org_id = $1 for update",
-        );
+        await lockOptionCatalog(c, scope);
         return fn(c);
       }),
     };
