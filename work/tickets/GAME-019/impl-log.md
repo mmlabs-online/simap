@@ -26,3 +26,12 @@ None.
 ### Follow-ups
 - Manual checks (no jsdom): canvas drawing of the picked item, focus restore after an item move, Enter/Escape in the rename form.
 - Scope self-check: no server, API, migration, dependency, nav or route change; no upload.
+
+## Attempt 2
+
+Fixes review Attempt 1, Issue 1 and both nits.
+- `src/ui/characters/CharactersPage.tsx`: removed `!itemsData` from the focus-restore guard (dependency array unchanged).
+- `src/ui/characters/wardrobe-api.ts`: `call` returns `internal` when the keyed field is missing (so `reorderItems` validates `items`).
+- `CharactersView.tsx` nit not applied: narrowing is lost inside the `.map` closure (TS2345), so the `!` stays.
+- Manual checks added: items load error (or still loading), move a colour, focus lands on the moved row; a later Items Retry does not move focus.
+- Checks: format:check ok; typecheck clean; check:layers 1419 files, no violations; build ok; test `1 failed | 5540 passed | 7 skipped` (only the known `contact-sheet.test.ts` CLI timeout).

@@ -150,7 +150,7 @@ function CharactersLoaded() {
   // Restore focus to the moved row's button once the reloaded list is on screen.
   useEffect(() => {
     const key = focusAfter.current;
-    if (!key || !data || !itemsData || busy) return;
+    if (!key || !data || busy) return;
     focusAfter.current = null;
     const [id, dir] = key.split(":");
     const other = dir === "up" ? "down" : "up";

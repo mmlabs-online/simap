@@ -18,6 +18,7 @@ export function createWardrobeApi(fetcher: ApiFetch) {
     apiCall<T>(fetcher, path, init, async (res) => {
       const body = (await res.json()) as unknown;
       const value = key ? (body as Record<string, unknown> | null)?.[key] : body;
+      if (key && value === undefined) return { ok: false, code: "internal" };
       return { ok: true, value: value as T };
     });
 
