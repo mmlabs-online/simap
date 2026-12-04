@@ -3,8 +3,10 @@ import {
   fromAvatarLook,
   resolveCharacter,
   viewPose,
+  type Anim,
   type CharacterLook,
   type CharacterOp,
+  type Pose,
   type Slot,
 } from "@/lib/sprites/character";
 import { lookFromChoice, type PixelLook } from "@/lib/sprites/pixel-look";
@@ -62,8 +64,50 @@ export function previewOpsOfLook(
   look: CharacterLook,
   view: AvatarView,
 ): Boxed | null {
-  const { ops, missing } = resolveCharacter(look, viewPose(view), manifest);
+  return previewOpsOfPose(manifest, look, viewPose(view));
+}
+
+/** Directions of the picker preview; `w` is the mirrored `e` and is not shown (POR-06). */
+export const PREVIEW_DIRS = ["s", "e", "n"] as const;
+export type PreviewDir = (typeof PREVIEW_DIRS)[number];
+export type PreviewAnim = Extract<Anim, "stand" | "walk" | "sit" | "type">;
+/** Poses of the picker preview, in column order, each with its still frame (walk 0, type 1). */
+export const PREVIEW_POSES: readonly { anim: PreviewAnim; frame: number }[] = [
+  { anim: "stand", frame: 0 },
+  { anim: "walk", frame: 0 },
+  { anim: "sit", frame: 0 },
+  { anim: "type", frame: 1 },
+];
+export type PoseCell = { dir: PreviewDir; anim: PreviewAnim };
+
+/** The still pose of one cell of the preview grid. */
+export const poseOfCell = (c: PoseCell): Pose => ({
+  anim: c.anim,
+  dir: c.dir,
+  frame: PREVIEW_POSES.find((p) => p.anim === c.anim)?.frame ?? 0,
+});
+
+/** The boxed ops of a character in one pose. Null when a requested layer has no frame. */
+export function previewOpsOfPose(
+  manifest: SpriteManifest,
+  look: CharacterLook,
+  pose: Pose,
+): Boxed | null {
+  const { ops, missing } = resolveCharacter(look, pose, manifest);
   return missing.length > 0 ? null : boxOf(ops);
+}
+
+/** Like `previewOpsOfPose`; when the art has no pants layer, the look is drawn without pants and `pantsDrawn` is false. */
+export function posePreview(
+  manifest: SpriteManifest,
+  look: CharacterLook,
+  pose: Pose,
+): { box: Boxed; pantsDrawn: boolean } | null {
+  const full = previewOpsOfPose(manifest, look, pose);
+  if (full) return { box: full, pantsDrawn: look.pants !== null };
+  if (!look.pants) return null;
+  const box = previewOpsOfPose(manifest, { ...look, pants: null }, pose);
+  return box ? { box, pantsDrawn: false } : null;
 }
 
 const HEAD_SLOTS: readonly Slot[] = ["head", "face", "hair", "headwear"];

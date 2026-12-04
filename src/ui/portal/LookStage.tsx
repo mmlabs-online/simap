@@ -1,35 +1,28 @@
-import type { AvatarView } from "@/lib/sprites/avatar";
-import type { PixelLook } from "@/lib/sprites/pixel-look";
-import { FilterChips } from "../Chip";
+import type { CharacterLook } from "@/lib/sprites/character";
 import { portalCopy } from "../copy/portal";
 import type { Atlas } from "../roomlayout/loadAtlas";
-import { LookPreview } from "./LookPreview";
+import { LookGrid } from "./LookGrid";
+import { PreviewCanvas } from "./PreviewCanvas";
+import { posePreview, poseOfCell, type PoseCell } from "./pixel-look-preview";
 
 const copy = portalCopy.profile.character;
-
-const VIEW_OPTIONS = [
-  { value: "front" as const, label: copy.views.front },
-  { value: "back" as const, label: copy.views.back },
-];
 
 export type LookStageProps = {
   atlas: Atlas | null;
   atlasFailed: boolean;
-  look: PixelLook;
-  view: AvatarView;
-  onViewChange: (view: AvatarView) => void;
+  character: CharacterLook;
+  pose: PoseCell;
+  onPoseChange: (pose: PoseCell) => void;
 };
 
-/** The dotted "A little you" stage: one large figure, a Front/Back toggle and small 1x and 2x previews. Pure view. */
-export function LookStage({ atlas, atlasFailed, look, view, onViewChange }: LookStageProps) {
-  const preview = (scale: 1 | 2 | 4) => (
-    <LookPreview
-      atlas={atlas}
-      look={look}
-      view={view}
-      scale={scale}
-      label={copy.previewLabel(copy.views[view], scale)}
-    />
+/** The dotted "A little you" stage: the 3 x 4 preview grid and the selected pose large (4x) and at 1x. Pure view. */
+export function LookStage({ atlas, atlasFailed, character, pose, onPoseChange }: LookStageProps) {
+  const box = atlas
+    ? (posePreview(atlas.manifest, character, poseOfCell(pose))?.box ?? null)
+    : null;
+  const label = copy.cell(copy.dirs[pose.dir], copy.poses[pose.anim]);
+  const preview = (scale: 1 | 4) => (
+    <PreviewCanvas atlas={atlas} box={box} scale={scale} label={copy.previewLabel(label, scale)} />
   );
   return (
     <div className="overflow-hidden rounded-lg border border-divider bg-tile">
@@ -40,30 +33,22 @@ export function LookStage({ atlas, atlasFailed, look, view, onViewChange }: Look
           backgroundSize: "12px 12px",
         }}
       >
-        <div className="flex items-start justify-between gap-3">
-          <span className="text-caption font-semibold uppercase tracking-wide text-text-secondary">
-            {copy.stageLabel}
-          </span>
-          <FilterChips
-            ariaLabel={copy.viewToggleLabel}
-            options={VIEW_OPTIONS}
-            value={view}
-            onChange={onViewChange}
-          />
-        </div>
+        <span className="text-caption font-semibold uppercase tracking-wide text-text-secondary">
+          {copy.stageLabel}
+        </span>
         {atlasFailed ? (
           <p className="text-caption text-text-secondary">{copy.previewUnavailable}</p>
         ) : (
-          <div
-            className="flex items-end justify-between gap-3"
-            aria-busy={atlas ? undefined : true}
-          >
-            <div className="flex flex-1 justify-center">{preview(4)}</div>
-            <div className="flex flex-col items-center gap-2">
-              {preview(1)}
-              {preview(2)}
+          <>
+            <div
+              className="flex items-end justify-between gap-3"
+              aria-busy={atlas ? undefined : true}
+            >
+              <div className="flex flex-1 justify-center">{preview(4)}</div>
+              <div className="flex flex-col items-center gap-2">{preview(1)}</div>
             </div>
-          </div>
+            <LookGrid atlas={atlas} character={character} selected={pose} onSelect={onPoseChange} />
+          </>
         )}
       </div>
       <p className="border-t border-divider px-3 py-2 text-center text-caption text-text-secondary">

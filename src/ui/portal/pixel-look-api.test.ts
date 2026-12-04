@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ApiAccessError, type ApiFetch } from "@/lib/api/fetch";
+import { lookDtos, refs } from "./test-look";
 import { createPixelLookApi } from "./pixel-look-api";
 
 const api = (fn: (path: string, init?: RequestInit) => Promise<Response>) =>
@@ -7,62 +8,103 @@ const api = (fn: (path: string, init?: RequestInit) => Promise<Response>) =>
 const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 const err = (status: number, code: string) =>
   new Response(JSON.stringify({ error: { code } }), { status });
-const look = { skin: 1, hair: 2, style: 3 as const, shirt: 0 };
+const look = refs();
 
 describe("pixel look api", () => {
-  it("get 200 {look} returns the parsed look; {look:null} returns null; a non-preset look returns internal", async () => {
-    expect(await api(async () => ok({ look })).get()).toEqual({ ok: true, value: look });
+  it("get/save/reset call /api/me/look with GET/PUT/DELETE; PUT body is the canonical v2 JSON", async () => {
+    const fn = vi.fn(async (_p: string, _i?: RequestInit) => ok({ look }));
+    await api(fn).get();
+    await api(fn).save(look);
+    await api(fn).reset();
+    const [get, put, del] = fn.mock.calls;
+    expect(get![0]).toBe("/api/me/look");
+    expect(get![1]).toEqual({ method: "GET" });
+    expect(put![0]).toBe("/api/me/look");
+    expect(put![1]?.method).toBe("PUT");
+    expect(put![1]?.headers).toEqual({ "content-type": "application/json" });
+    expect(JSON.parse(put![1]?.body as string)).toEqual(look);
+    expect(del![1]).toEqual({ method: "DELETE" });
+  });
+
+  it("get: {look:null} -> null; a valid v2 -> value; a malformed look -> internal; network error -> unavailable; ApiAccessError signed_out -> unauthenticated", async () => {
     expect(await api(async () => ok({ look: null })).get()).toEqual({ ok: true, value: null });
-    expect(await api(async () => ok({ look: { ...look, skin: 99 } })).get()).toEqual({
+    expect(await api(async () => ok({ look })).get()).toEqual({ ok: true, value: look });
+    expect(await api(async () => ok({ look: { skin: 1 } })).get()).toEqual({
       ok: false,
       code: "internal",
     });
-  });
-
-  it("save sends PUT with content-type application/json and exactly the draft as JSON (extra keys on the input are not sent)", async () => {
-    const fn = vi.fn(async (_p: string, _i?: RequestInit) => ok({ look }));
-    await api(fn).save({ ...look, extra: 1 } as typeof look);
-    const [path, init] = fn.mock.calls[0]!;
-    expect(path).toBe("/api/me/pixel-look");
-    expect(init?.method).toBe("PUT");
-    expect(init?.headers).toEqual({ "content-type": "application/json" });
-    expect(JSON.parse(init?.body as string)).toEqual(look);
-    expect(Object.keys(JSON.parse(init?.body as string))).toHaveLength(4);
-  });
-
-  it("save 200 returns the parsed look; 422 invalid_look and 404 not_found return their codes", async () => {
-    expect(await api(async () => ok({ look })).save(look)).toEqual({ ok: true, value: look });
-    expect(await api(async () => err(422, "invalid_look")).save(look)).toEqual({
+    const thrower = (e: unknown) =>
+      api(async () => {
+        throw e;
+      });
+    expect(await thrower(new Error("offline")).get()).toEqual({ ok: false, code: "unavailable" });
+    expect(await thrower(new ApiAccessError("signed_out")).get()).toEqual({
       ok: false,
-      code: "invalid_look",
+      code: "unauthenticated",
+    });
+    expect(await thrower(new ApiAccessError("member_deactivated")).get()).toEqual({
+      ok: false,
+      code: "member_deactivated",
+    });
+  });
+
+  it("save: error body code passed through (not_allowed); a null reply -> internal", async () => {
+    expect(await api(async () => ok({ look })).save(look)).toEqual({ ok: true, value: look });
+    expect(await api(async () => err(422, "not_allowed")).save(look)).toEqual({
+      ok: false,
+      code: "not_allowed",
     });
     expect(await api(async () => err(404, "not_found")).save(look)).toEqual({
       ok: false,
       code: "not_found",
     });
+    expect(await api(async () => ok({ look: null })).save(look)).toEqual({
+      ok: false,
+      code: "internal",
+    });
   });
 
-  it("reset sends DELETE with no body; 200 returns ok null", async () => {
-    const fn = vi.fn(async (_p: string, _i?: RequestInit) => ok({ look: null }));
-    expect(await api(fn).reset()).toEqual({ ok: true, value: null });
-    const [path, init] = fn.mock.calls[0]!;
-    expect(path).toBe("/api/me/pixel-look");
-    expect(init).toEqual({ method: "DELETE" });
+  it("reset: 200 returns ok null", async () => {
+    expect(await api(async () => ok({ look: null })).reset()).toEqual({ ok: true, value: null });
   });
 
-  it("ApiAccessError member_deactivated returns that code; signed_out returns unauthenticated; a throwing fetcher returns unavailable", async () => {
-    const thrower = (e: unknown) =>
-      api(async () => {
-        throw e;
-      });
-    expect(await thrower(new ApiAccessError("member_deactivated")).get()).toEqual({
+  it("loadOptions / loadItems call the two GET routes; wrong shapes -> internal", async () => {
+    const dtos = lookDtos();
+    const fn = vi.fn(async (p: string, _i?: RequestInit) =>
+      ok(p === "/api/character-options" ? dtos.options : dtos.items),
+    );
+    expect(await api(fn).loadOptions()).toEqual({ ok: true, value: dtos.options });
+    expect(await api(fn).loadItems()).toEqual({ ok: true, value: dtos.items });
+    expect(fn.mock.calls.map((c) => c[0])).toEqual([
+      "/api/character-options",
+      "/api/wardrobe-items",
+    ]);
+    expect(await api(async () => ok({ colours: 1 })).loadOptions()).toEqual({
       ok: false,
-      code: "member_deactivated",
+      code: "internal",
     });
-    expect(await thrower(new ApiAccessError("signed_out")).get()).toEqual({
+    expect(await api(async () => ok({ items: { top: [] } })).loadItems()).toEqual({
       ok: false,
-      code: "unauthenticated",
+      code: "internal",
     });
-    expect(await thrower(new Error("offline")).get()).toEqual({ ok: false, code: "unavailable" });
+    expect(await api(async () => err(503, "unavailable")).loadItems()).toEqual({
+      ok: false,
+      code: "unavailable",
+    });
+  });
+
+  it("getIndexLook reads the legacy route and keeps only a valid index look", async () => {
+    const fn = vi.fn(async (_p: string, _i?: RequestInit) =>
+      ok({ look: { skin: 1, hair: 2, style: 3, shirt: 0 } }),
+    );
+    expect(await api(fn).getIndexLook()).toEqual({
+      ok: true,
+      value: { skin: 1, hair: 2, style: 3, shirt: 0 },
+    });
+    expect(fn.mock.calls[0]![0]).toBe("/api/me/pixel-look");
+    expect(await api(async () => ok({ look: { skin: 9 } })).getIndexLook()).toEqual({
+      ok: true,
+      value: null,
+    });
   });
 });

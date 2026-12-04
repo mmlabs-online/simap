@@ -3,7 +3,22 @@ import { HAIR_RAMP, SHIRT_RAMP, SKIN_RAMP } from "@/lib/sprites/avatar";
 import { fromAvatarLook, type CharacterLook } from "@/lib/sprites/character";
 import { lookFromChoice } from "@/lib/sprites/pixel-look";
 import type { SpriteFrame, SpriteManifest } from "@/lib/sprites/types";
-import { headOps, headOpsOf, headScale, previewOps, previewOpsOfLook } from "./pixel-look-preview";
+import {
+  headOps,
+  headOpsOf,
+  headScale,
+  poseOfCell,
+  posePreview,
+  PREVIEW_DIRS,
+  PREVIEW_POSES,
+  previewOps,
+  previewOpsOfLook,
+  previewOpsOfPose,
+} from "./pixel-look-preview";
+import { viewPose } from "@/lib/sprites/character";
+import { characterOfStored } from "@/lib/character-look/resolve";
+import { seededOptions } from "@/lib/character-look/test-options";
+import { realAtlas } from "./test-look";
 
 const frame = (
   w: number,
@@ -154,5 +169,82 @@ describe("previewOpsOfLook", () => {
     expect(previewOps(full(), look, "front")).toEqual(
       previewOpsOfLook(full(), fromAvatarLook(lookFromChoice(look)), "front"),
     );
+  });
+});
+
+describe("previewOpsOfPose", () => {
+  const poseFrames = () => {
+    const f: Record<string, SpriteFrame> = { "avatar.head.s": frame(16, 14, [0, 0]) };
+    for (const d of ["s", "e", "n"]) {
+      f[`avatar.body.stand.${d}`] = frame(10, 20, [0, 0]);
+      f[`avatar.body.sit.${d}`] = frame(10, 18, [0, 0]);
+      f[`avatar.body.walk.${d}.0`] = frame(10, 21, [0, 0]);
+      f[`avatar.body.type.${d}.1`] = frame(10, 19, [0, 0]);
+      f[`avatar.shirt.stand.${d}`] = frame(10, 8, [0, 0]);
+      f[`avatar.shirt.sit.${d}`] = frame(10, 8, [0, 0]);
+      f[`avatar.shirt.walk.${d}.0`] = frame(10, 8, [0, 0]);
+      f[`avatar.shirt.type.${d}.1`] = frame(10, 8, [0, 0]);
+      f[`avatar.head.${d}`] = frame(16, 14, [0, 0]);
+      f[`avatar.hair.1.${d}`] = frame(16, 6, [0, 0]);
+    }
+    return manifest(f);
+  };
+  const base = fromAvatarLook(lookFromChoice({ ...look, style: 1 }));
+
+  it("previewOpsOfPose: stand/walk 0/sit/type 1 for s, e, n (stub manifest); previewOpsOfLook still equals previewOpsOfPose(viewPose(view))", () => {
+    const m = poseFrames();
+    for (const dir of PREVIEW_DIRS) {
+      for (const { anim } of PREVIEW_POSES) {
+        const box = previewOpsOfPose(m, base, poseOfCell({ dir, anim }));
+        expect(box, `${dir} ${anim}`).not.toBeNull();
+        expect(box!.ops[0].key).toBe(
+          anim === "walk" || anim === "type"
+            ? `avatar.body.${anim}.${dir}.${anim === "walk" ? 0 : 1}`
+            : `avatar.body.${anim}.${dir}`,
+        );
+      }
+    }
+    expect(previewOpsOfLook(m, base, "front")).toEqual(
+      previewOpsOfPose(m, base, viewPose("front")),
+    );
+  });
+
+  it("posePreview draws without pants when the pants frame is missing (pantsDrawn false); null when the body is missing", () => {
+    const m = poseFrames();
+    const withPants = { ...base, pants: { item: null, colour: "#aabbcc" } };
+    const r = posePreview(m, withPants, poseOfCell({ dir: "s", anim: "sit" }));
+    expect(r?.pantsDrawn).toBe(false);
+    expect(r?.box.ops.some((o) => o.slot === "pants")).toBe(false);
+    expect(posePreview(m, base, poseOfCell({ dir: "s", anim: "sit" }))?.pantsDrawn).toBe(false);
+    expect(posePreview(manifest({}), withPants, poseOfCell({ dir: "s", anim: "sit" }))).toBeNull();
+  });
+
+  it("real atlas: all 12 cells have a box for a seeded look with a top, headwear and face item", () => {
+    const { opts, id } = seededOptions();
+    const c = characterOfStored(
+      {
+        v2: {
+          skin: id("skin.1"),
+          hair: id("hair.2"),
+          style: id("style.5"),
+          shirt: id("shirt.3"),
+          pants: id("pants.0"),
+          top: id("item.casual"),
+          headwear: id("item.peaked-cap"),
+          face: id("item.glasses"),
+        },
+        v1: null,
+        seed: "s",
+      },
+      opts,
+    );
+    for (const dir of PREVIEW_DIRS) {
+      for (const { anim } of PREVIEW_POSES) {
+        expect(
+          posePreview(realAtlas.manifest, c, poseOfCell({ dir, anim })),
+          `${dir} ${anim}`,
+        ).not.toBeNull();
+      }
+    }
   });
 });

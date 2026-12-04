@@ -1,164 +1,148 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { HAIR_RAMP, SHIRT_RAMP, SKIN_RAMP } from "@/lib/sprites/avatar";
-import type { SpriteFrame, SpriteManifest } from "@/lib/sprites/types";
 import { portalCopy } from "../copy/portal";
-import type { Atlas } from "../roomlayout/loadAtlas";
 import { PixelLookPicker, type PixelLookPickerProps } from "./PixelLookPicker";
+import {
+  canReset,
+  choose,
+  isDerived,
+  offered,
+  pickerLook,
+  pickerLookWith,
+  type PickerState,
+} from "./pixel-look-state";
+import { item, lookDtos, readyPicker, realAtlas, refs, U } from "./test-look";
 
 const copy = portalCopy.profile.character;
-const RADIOS = SKIN_RAMP.length + HAIR_RAMP.length + 3 + SHIRT_RAMP.length;
-const frame = (w: number, h: number): SpriteFrame => ({
-  x: 0,
-  y: 0,
-  w,
-  h,
-  anchor: [0, 0],
-  tiles: [1, 1],
-  blocks: false,
-});
-const frames: Record<string, SpriteFrame> = {};
-for (const v of ["front", "back"]) {
-  frames[`avatar.body.${v}`] = frame(10, 20);
-  frames[`avatar.shirt.${v}`] = frame(10, 10);
-  for (const s of [1, 2, 3]) frames[`avatar.hair.${s}.${v}`] = frame(10, 6);
-}
-const atlas = {
-  manifest: { tile: 32, frames, layers: [] } as SpriteManifest,
-  image: {} as HTMLImageElement,
-} as Atlas;
 
-const props = (p: Partial<PixelLookPickerProps> = {}): PixelLookPickerProps => ({
-  draft: { skin: 1, hair: 2, style: 3, shirt: 0 },
-  isDerived: false,
-  status: "ready",
+const propsOf = (s: PickerState, p: Partial<PixelLookPickerProps> = {}): PixelLookPickerProps => ({
+  groups: s.dtos ? offered(s.dtos, s.saved) : null,
+  draft: s.draft,
+  character: pickerLook(s),
+  lookWith: (key, id) => pickerLookWith(s, key, id),
+  isDerived: isDerived(s),
+  optionsStatus: s.optionsStatus,
+  lookFailed: s.lookStatus === "failed",
   locked: false,
-  canReset: true,
+  canReset: canReset(s),
   atlas: null,
   atlasFailed: false,
   onChoose: () => {},
   onReset: () => {},
+  onRetry: () => {},
   ...p,
 });
-const render = (p: Partial<PixelLookPickerProps> = {}) =>
-  renderToStaticMarkup(<PixelLookPicker {...props(p)} />);
+const render = (s: PickerState = readyPicker(refs()), p: Partial<PixelLookPickerProps> = {}) =>
+  renderToStaticMarkup(<PixelLookPicker {...propsOf(s, p)} />);
 const count = (html: string, re: RegExp) => (html.match(re) ?? []).length;
+const fieldset = (html: string, key: string) =>
+  html.match(new RegExp(`<fieldset(?:(?!</fieldset>).)*pixel-look-${key}.*?</fieldset>`, "s"))![0];
 
 describe("PixelLookPicker", () => {
-  it("one radio per preset per layer inside four fieldsets with legends; the draft's options are checked", () => {
+  it("renders 8 fieldsets with legends in order; swatches named by the org's names (aria-label), not 'Option n of m'", () => {
     const html = render();
-    expect(count(html, /<fieldset/g)).toBe(4);
-    expect(count(html, /<legend/g)).toBe(4);
-    for (const [key, n] of [
-      ["skin", SKIN_RAMP.length],
-      ["hair", HAIR_RAMP.length],
-      ["style", 3],
-      ["shirt", SHIRT_RAMP.length],
-    ] as const) {
-      expect(count(html, new RegExp(`name="pixel-look-${key}"`, "g"))).toBe(n);
+    expect(count(html, /<fieldset/g)).toBe(8);
+    const legends = [...html.matchAll(/<legend[^>]*>([^<]*)<\/legend>/g)].map((m) => m[1]);
+    expect(legends).toEqual(Object.values(copy.layers));
+    expect(html).toContain('aria-label="Skin 2"');
+    expect(html).not.toMatch(/ of \d/);
+    expect(count(fieldset(html, "skin"), /type="radio"/g)).toBe(3);
+    expect(count(fieldset(html, "style"), /type="radio"/g)).toBe(3);
+  });
+
+  it("hidden rows not worn are not rendered; the worn hidden one is, with its caption, and is checked", () => {
+    const dtos = lookDtos();
+    dtos.options.colours.skin[0].hidden = true;
+    dtos.options.colours.skin[1].hidden = true;
+    const html = render(readyPicker(refs(), dtos));
+    const skin = fieldset(html, "skin");
+    expect(skin).not.toContain('aria-label="Skin 1"');
+    expect(skin).toContain(`aria-label="Skin 2, ${copy.notOffered}"`);
+    expect(skin).toContain(copy.notOffered);
+    expect(count(skin, /type="radio"/g)).toBe(2);
+    expect(skin.match(/<input[^>]*aria-label="Skin 2[^>]*>/)![0]).toContain('checked=""');
+  });
+
+  it('item groups have "None" (checked when the slot is empty); an empty group shows only "None" and "No items offered yet"; outfit items carry the "Outfit" tag', () => {
+    const dtos = lookDtos();
+    dtos.items.items.face = [];
+    const html = render(readyPicker(refs(), dtos));
+    const face = fieldset(html, "face");
+    expect(count(face, /type="radio"/g)).toBe(1);
+    expect(face).toContain(copy.none);
+    expect(face).toContain(copy.noItems);
+    expect(face).toContain('checked=""');
+    const top = fieldset(html, "top");
+    expect(count(top, /type="radio"/g)).toBe(1 + 3);
+    expect(count(top, new RegExp(copy.outfitTag, "g"))).toBe(2);
+    const s = choose(readyPicker(refs(), dtos), "headwear", U("item-peaked-cap"));
+    const head = fieldset(render(s), "headwear");
+    expect(head.match(/<input[^>]*value=""[^>]*>/)![0]).not.toContain('checked=""');
+  });
+
+  it("options loading: aria-busy and no group is clickable; locked disables radios and Reset", () => {
+    const loading = render({ ...readyPicker(), optionsStatus: "loading", dtos: null, draft: null });
+    expect(loading).toContain('aria-busy="true"');
+    expect(count(loading, /type="radio"/g)).toBe(0);
+    const html = render(readyPicker(refs()), { locked: true });
+    const radios = html.match(/<input[^>]*type="radio"[^>]*>/g)!;
+    expect(radios.length).toBeGreaterThan(0);
+    for (const r of radios) expect(r).toContain('disabled=""');
+    expect(html.match(/<button[^>]*>/g)!.at(-1)).toContain('disabled=""');
+  });
+
+  it("options failed: the message and a Retry button, no option groups", () => {
+    const html = render({ ...readyPicker(), optionsStatus: "failed", dtos: null, draft: null });
+    expect(html).toContain(copy.optionsFailed);
+    expect(html).toContain(copy.retry);
+    expect(count(html, /<fieldset/g)).toBe(0);
+  });
+
+  it("the selected option carries the check icon (not colour alone); radios share a name per group", () => {
+    const html = render();
+    expect(count(fieldset(html, "skin"), />check<\/span>/g)).toBe(1);
+    expect(count(fieldset(html, "style"), />check<\/span>/g)).toBe(1);
+    expect(count(fieldset(html, "face"), />check<\/span>/g)).toBe(1);
+    for (const key of ["skin", "hair", "style", "shirt", "pants", "top", "headwear", "face"]) {
+      const names = new Set(fieldset(html, key).match(/name="[^"]*"/g));
+      expect(names).toEqual(new Set([`name="pixel-look-${key}"`]));
     }
-    expect(count(html, /type="radio"/g)).toBe(RADIOS);
-    expect(count(html, /checked=""/g)).toBe(4);
   });
 
-  it("swatch aria-labels say 'Skin 2 of 4'; hair styles have text labels", () => {
-    const html = render();
-    expect(html).toContain(`aria-label="${copy.option(copy.layers.skin, 2, SKIN_RAMP.length)}"`);
-    for (const n of [1, 2, 3]) expect(html).toContain(copy.styleName(n));
-  });
-
-  it("atlas ready: three stage canvases (4x, 1x, 2x) with role=img; width = box x scale", () => {
-    const html = render({ atlas });
-    expect(count(html, /<canvas/g)).toBe(3 + 3);
-    for (const scale of [1, 2, 4]) {
-      expect(html).toContain(`aria-label="${copy.previewLabel(copy.views.front, scale)}"`);
+  it("swatch and card labels carry the kit 44 px classes and the focus ring", () => {
+    const labels = render().match(/<label[^>]*>/g)!;
+    for (const l of labels) {
+      expect(l).toContain("min-h-control");
+      expect(l).toContain("min-w-control");
+      expect(l).toContain("has-[:focus-visible]:outline-focus");
+      expect(l).not.toContain("opacity-");
     }
-    expect(count(html, /role="img"/g)).toBe(3);
-    expect(html).toContain('width="10"');
-    expect(html).toContain('width="20"');
-    expect(html).toContain('width="40"');
   });
 
-  it("hairstyle cards: 3 radios, each card has a canvas with atlas", () => {
-    const html = render({ atlas });
-    const style = html.match(/<fieldset(?:(?!<\/fieldset>).)*pixel-look-style.*?<\/fieldset>/s)![0];
-    expect(count(style, /type="radio"/g)).toBe(3);
-    expect(count(style, /<canvas/g)).toBe(3);
-    expect(count(style, /<label/g)).toBe(3);
-  });
-
-  it("hairstyle cards without atlas: text names only, no canvas", () => {
-    const html = render();
-    const style = html.match(/<fieldset(?:(?!<\/fieldset>).)*pixel-look-style.*?<\/fieldset>/s)![0];
-    expect(style).not.toContain("<canvas");
-    for (const n of [1, 2, 3]) expect(style).toContain(copy.styleName(n));
-  });
-
-  it("selected swatch shows check icon; unselected do not; exactly 4 checks (3 swatches + the style card)", () => {
-    const html = render();
-    expect(count(html, />check<\/span>/g)).toBe(4);
-    const skin = html.match(/<fieldset(?:(?!<\/fieldset>).)*pixel-look-skin.*?<\/fieldset>/s)![0];
-    expect(count(skin, />check<\/span>/g)).toBe(1);
-  });
-
-  it("swatch and card labels carry the kit 44 px classes", () => {
-    const html = render();
-    const labels = html.match(/<label[^>]*>/g)!;
-    expect(labels).toHaveLength(RADIOS);
-    for (const l of labels) expect(l).toContain("min-h-control");
-    for (const l of labels) expect(l).toContain("min-w-control");
-  });
-
-  it("atlas missing: no canvas; atlasFailed shows previewUnavailable; the radios are still there", () => {
-    const html = render({ atlasFailed: true });
-    expect(html).not.toContain("<canvas");
-    expect(html).toContain(copy.previewUnavailable);
-    expect(count(html, /type="radio"/g)).toBe(RADIOS);
-  });
-
-  it("isDerived shows the automatic line; a saved look does not", () => {
-    expect(render({ isDerived: true })).toContain(copy.automatic);
-    expect(render({ isDerived: false })).not.toContain(copy.automatic);
+  it("isDerived shows the automatic line; the load failure line shows only when the look failed; the stage and the grid render with an atlas", () => {
+    expect(render(readyPicker(null), { isDerived: true })).toContain(copy.automatic);
+    expect(render()).not.toContain(copy.automatic);
+    expect(render()).not.toContain(copy.loadFailed);
+    expect(render(readyPicker(refs()), { lookFailed: true })).toContain(copy.loadFailed);
+    const html = render(readyPicker(refs()), { atlas: realAtlas });
+    expect(html).toContain(`aria-label="${copy.gridLabel}"`);
+    expect(html).toContain('aria-labelledby="pixel-look-heading"');
   });
 
   it("Reset character is disabled when !canReset or locked", () => {
     const reset = (p: Partial<PixelLookPickerProps>) =>
-      render(p)
+      render(readyPicker(refs()), p)
         .match(/<button[^>]*>/g)!
         .at(-1)!;
-    expect(reset({})).not.toContain('disabled=""');
+    expect(reset({ canReset: true })).not.toContain('disabled=""');
     expect(reset({ canReset: false })).toContain('disabled=""');
     expect(reset({ locked: true })).toContain('disabled=""');
-    expect(render()).toContain(copy.reset);
-    expect(render()).not.toContain("Save");
   });
 
-  it("the card is labelled by its heading; the load-failure line shows only when status is failed", () => {
-    const html = render();
-    expect(html).toContain('aria-labelledby="pixel-look-heading"');
-    expect(html).toContain('id="pixel-look-heading"');
-    expect(html).toContain(copy.heading);
-    expect(html).toContain(copy.mapsCaption);
-    expect(html).not.toContain(copy.loadFailed);
-    expect(render({ status: "failed" })).toContain(copy.loadFailed);
-  });
-
-  it("status loading shows aria-busy and disabled radios when locked", () => {
-    const html = render({ status: "loading", locked: true });
-    expect(html).toContain('aria-busy="true"');
-    expect(count(html, /<input[^>]*disabled=""/g)).toBe(RADIOS);
-  });
-  it("labels show the focus ring without fading; style cards and the card check use pixel green", () => {
-    const html = render();
-    const labels = html.match(/<label[^>]*>/g)!;
-    for (const l of labels) {
-      expect(l).toContain("has-[:focus-visible]:outline-focus");
-      expect(l).not.toContain("opacity-");
-    }
-    const cards = labels.filter((l) => l.includes("flex-col"));
-    expect(cards.length).toBeGreaterThan(0);
-    for (const l of cards) expect(l).toContain("has-[:checked]:border-pixel-primary");
-    const style = html.match(/<fieldset(?:(?!<\/fieldset>).)*pixel-look-style.*?<\/fieldset>/s)![0];
-    expect(style.match(/<span[^>]*>check<\/span>/)![0]).toContain("text-pixel-primary");
+  it("an item without art is not offered (uploads)", () => {
+    const dtos = lookDtos();
+    dtos.items.items.face.push(item("face", null));
+    const html = render(readyPicker(refs(), dtos));
+    expect(count(fieldset(html, "face"), /type="radio"/g)).toBe(2);
   });
 });

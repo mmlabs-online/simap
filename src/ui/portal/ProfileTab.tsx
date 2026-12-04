@@ -9,7 +9,15 @@ import { Card } from "../Card";
 import { portalCopy } from "../copy/portal";
 import { mapPatchResult, profilePatchInit, validateProfileName } from "../org/profile-form";
 import { useSession } from "../session";
-import { canReset, isDerived, lookDirty } from "./pixel-look-state";
+import {
+  canReset,
+  isDerived,
+  isLoading,
+  lookDirty,
+  offered,
+  pickerLook,
+  pickerLookWith,
+} from "./pixel-look-state";
 import { PixelLookPicker } from "./PixelLookPicker";
 import { profileOutcome } from "./portal-state";
 import { footerStatus, nameDirty } from "./profile-draft";
@@ -175,7 +183,7 @@ function ProfileForm({
       : null,
   ].filter((e): e is string => e !== null);
 
-  const locked = busy || look.state.busy !== null || look.state.status === "loading";
+  const locked = busy || look.state.busy !== null || isLoading(look.state);
 
   return (
     <form
@@ -200,15 +208,20 @@ function ProfileForm({
         character={
           hasLook ? (
             <PixelLookPicker
+              groups={look.state.dtos ? offered(look.state.dtos, look.state.saved) : null}
               draft={look.state.draft}
+              character={pickerLook(look.state)}
+              lookWith={(key, id) => pickerLookWith(look.state, key, id)}
               isDerived={isDerived(look.state)}
-              status={look.state.status}
+              optionsStatus={look.state.optionsStatus}
+              lookFailed={look.state.lookStatus === "failed"}
               locked={locked}
               canReset={canReset(look.state)}
               atlas={look.atlas}
               atlasFailed={look.atlasFailed}
               onChoose={look.choose}
               onReset={look.resetDraft}
+              onRetry={look.retryOptions}
             />
           ) : null
         }

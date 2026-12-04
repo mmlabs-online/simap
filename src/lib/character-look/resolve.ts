@@ -1,5 +1,10 @@
 import { fnv1a, avatarFor } from "@/lib/sprites/avatar";
-import { fromAvatarLook, type CharacterLook, type HairMode } from "@/lib/sprites/character";
+import {
+  fromAvatarLook,
+  NO_RECOLOUR,
+  type CharacterLook,
+  type HairMode,
+} from "@/lib/sprites/character";
 import {
   lookFromChoice,
   parsePixelLook,
@@ -9,7 +14,7 @@ import {
 import { parseStoredLookV2, v1Refs } from "./refs";
 import type { LookOptions, PixelLookV2 } from "./types";
 
-const WHITE = "#ffffff";
+const WHITE = NO_RECOLOUR;
 
 const visible = <T extends { hidden: boolean }>(rows: readonly T[]): T[] =>
   rows.filter((r) => !r.hidden);
