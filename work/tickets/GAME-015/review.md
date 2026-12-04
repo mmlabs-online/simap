@@ -1,4 +1,53 @@
-Verdict: REWORK
+Verdict: PASS
+
+## Attempt 2 — 2026-12-04
+Verdict: PASS
+
+Diff base: `origin/feature/change-game-ui...HEAD` (GAME track, D136). Rework commit `22a65297`.
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0, "All matched files use the correct format."
+- `pnpm typecheck`: exit 0, route types generated, no tsc errors.
+- `pnpm check:layers`: exit 0, "check-layers: 1383 files, no violations".
+- `pnpm test`: exit 0, "Test Files 545 passed | 1 skipped (546)", "Tests 5440 passed | 7 skipped (5447)". That is attempt 1's 5437 plus the 3 new tests, with nothing lost.
+- `pnpm build`: exit 0, `ƒ /characters` listed.
+- These match the impl-log Attempt 2 claim (all exit 0).
+
+### Attempt 1 issues
+- Issue 1 (blocker, reload lock): fixed.
+  - `CharactersPage.tsx:122-154`: `write` now runs inside `holdLock(() => setBusy(null), …)`. It awaits `reload()` on done, and on error when `settled.reload` is set. `busy` clears in a `finally` (`characters-state.ts:158-165`), so every mutating button stays disabled (`OptionList.tsx:150-180,234-260`, `AddColourForm.tsx:130`) until the reloaded DTO is in state. A failing `run()` or `load()` still releases the lock.
+  - `reload` (`useCharacterOptions.ts:26-35`) sets state before it resolves, so `data` is fresh when `busy` drops.
+  - The focus-restore effect returns early while `busy` and depends on `[data, busy]` (`CharactersPage.tsx:111-121`). It runs once the lock is released and the target button is enabled.
+  - Test: `characters-state.test.ts › holdLock › releases only after the work (the reload) finishes, and on failure too` passes.
+- Issue 2 (should-fix, draft hex without `#`): fixed.
+  - `draftOf` (`characters-state.ts:152-156`) uses `hexInput`, and the page passes `draftOf(adding)` to `sampleLook` (`CharactersPage.tsx:101-104`).
+  - Tests: `draftOf › normalises a hex typed without #` (`" A1B2C3 "` becomes `#a1b2c3`; invalid or closed gives null) and `draftOf › a hex typed without # is previewed` (pants colour `#a1b2c3`, part marked `draft`) pass.
+
+### Acceptance criteria
+- [x] Only Admins see the page. Unchanged since attempt 1 (`nav.ts`, `nav.test.ts`, `AppShellView.test.tsx`, forbidden view in `CharactersPage.tsx:60-77`), and the tests pass.
+- [x] Changes persist and show in the preview. Attempt 1 evidence still holds (API tests, reorder sends the full id list, reload after every write). Both gaps are now closed (see above).
+- [x] `last_option` refusal is shown clearly. Unchanged (`settleOption` tests, `OptionList.tsx` hint and row alert).
+- [x] Uses the clean UI kit, not pixel styling. Unchanged, and `CharactersView.test.tsx › clean UI kit: no pixel classes` passes.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+- R1: `check:layers` is clean.
+- R4: attempt 2 touches only `characters-state.ts`, `characters-state.test.ts`, `CharactersPage.tsx` and `AddColourForm.tsx`, all in the plan's file list. No out-of-plan files.
+- R5: the new logic (`holdLock`, `draftOf`) has tests.
+- No violations found.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- Attempt 1 nits addressed: `maxLength` now uses `CHARACTER_OPTION_LIMITS.name`, and `PICKER_FALLBACK` has a comment. The comment still does not say the `"0".repeat(6)` form is there to avoid the token guard's hex regex.
+- Still open from attempt 1: "limit of 100 colours" is hard-coded in `copy/characters.ts:66,96`, and the `flatNote` key name is misleading.
+- No component-level test drives `write` itself; the lock is tested through `holdLock`. That is acceptable at this phase's light unit-test level. The impl-log manual check (move twice quickly) is the remaining evidence of the wiring.
+
+### Follow-ups (out of scope)
+- Same as attempt 1: pants art (`avatar.pants.*`) and a per-row hair-style head thumbnail.
 
 ## Attempt 1 — 2026-12-04
 Verdict: REWORK
