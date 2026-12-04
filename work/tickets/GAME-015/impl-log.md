@@ -55,3 +55,15 @@ None. Deviations inside planned files:
 ### Scope self-check
 - Could the diff be smaller? No: the file list is the plan's; no extra files.
 - Diff size: see `git diff --shortstat origin/feature/change-game-ui..HEAD` (about +3,000 lines including tests).
+
+## Attempt 2
+
+Files touched (REWORK, review Attempt 1 issues 1 and 2):
+- `src/ui/characters/characters-state.ts`: added `holdLock` (release in finally after work settles) and `draftOf` (normalised draft hex). Required by issues 1 and 2.
+- `src/ui/characters/CharactersPage.tsx`: `write` now awaits `reload()` inside `holdLock`, so `busy` clears only after the reload; focus-restore effect skips while busy (deps `[data, busy]`); preview uses `draftOf(adding)`.
+- `src/ui/characters/characters-state.test.ts`: tests for `holdLock` (lock held until reload finishes, released on throw) and `draftOf` / preview of a hex typed without `#`.
+- `src/ui/characters/AddColourForm.tsx`: nits: name `maxLength` uses `CHARACTER_OPTION_LIMITS.name`; comment on `PICKER_FALLBACK`.
+
+Checks: format:check, typecheck, check:layers (no violations), test, build all exit 0.
+
+Out-of-plan files: none. Follow-ups: none.

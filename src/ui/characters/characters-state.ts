@@ -149,6 +149,21 @@ export type WriteOutcome = { done: boolean; message: string | null };
 export type PreviewPart = { name: string; mark: "hidden" | "draft" | null };
 export type Draft = { kind: ColourKind; hex: string };
 
+/** The preview draft of an open Add colour form: the normalised hex (typed with or without `#`), or null while invalid. */
+export function draftOf(adding: { kind: ColourKind; hex: string } | null): Draft | null {
+  const hex = adding ? hexInput(adding.hex) : null;
+  return adding && hex ? { kind: adding.kind, hex } : null;
+}
+
+/** Runs `work`, then releases the lock, even when it throws. The lock is held until `work` (the reload included) settles. */
+export async function holdLock<T>(release: () => void, work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } finally {
+    release();
+  }
+}
+
 /** The sample character for the current selection. A valid draft hex overrides its kind. Null when a list has nothing to show. */
 export function sampleLook(
   options: CharacterOptionsDto,

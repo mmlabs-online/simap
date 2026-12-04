@@ -1,5 +1,9 @@
 import { useId } from "react";
-import type { ColourKind, ColourTones } from "@/lib/character-options/types";
+import {
+  CHARACTER_OPTION_LIMITS,
+  type ColourKind,
+  type ColourTones,
+} from "@/lib/character-options/types";
 import { colourTones } from "@/lib/character-options/tones";
 import { charactersCopy } from "../copy/characters";
 import { Button } from "../Button";
@@ -8,7 +12,7 @@ import { hexInput } from "./characters-state";
 
 const copy = charactersCopy.add;
 
-/** The native picker needs a value even while the text is not a valid colour. */
+/** The native picker needs a value even while the text is not a valid colour; black is only a placeholder. */
 const PICKER_FALLBACK = `#${"0".repeat(6)}`;
 const TONE_ORDER = ["light", "mid", "dark"] as const;
 
@@ -77,7 +81,7 @@ export function AddColourForm({
         label={copy.nameLabel}
         icon="edit"
         value={name}
-        maxLength={40}
+        maxLength={CHARACTER_OPTION_LIMITS.name}
         autoComplete="off"
         aria-invalid={nameError ? true : undefined}
         aria-describedby={nameError ? `${id}-name` : undefined}

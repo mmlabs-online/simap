@@ -8,9 +8,11 @@ import {
   canManageCharacters,
   counts,
   defaultSelection,
+  draftOf,
   errorMessage,
   hexInput,
   hiddenToggle,
+  holdLock,
   isLastVisible,
   listOf,
   moveId,
@@ -274,5 +276,51 @@ describe("samplePreview", () => {
     const manifest = m();
     delete manifest.frames["avatar.body.sit.s"];
     expect(samplePreview(manifest, look, "front")).toBeNull();
+  });
+});
+
+describe("draftOf", () => {
+  it("normalises a hex typed without #; null while invalid or closed", () => {
+    expect(draftOf({ kind: "hair", hex: " A1B2C3 " })).toEqual({ kind: "hair", hex: "#a1b2c3" });
+    expect(draftOf({ kind: "hair", hex: "#" })).toBeNull();
+    expect(draftOf(null)).toBeNull();
+  });
+
+  it("a hex typed without # is previewed", () => {
+    const o = options();
+    const draft = draftOf({ kind: "pants", hex: "A1B2C3" });
+    const r = sampleLook(o, defaultSelection(o), draft)!;
+    expect(r.look.pants?.colour).toBe("#a1b2c3");
+    expect(r.parts[3].mark).toBe("draft");
+  });
+});
+
+describe("holdLock", () => {
+  it("releases only after the work (the reload) finishes, and on failure too", async () => {
+    let release!: () => void;
+    const reload = new Promise<void>((res) => (release = res));
+    let locked = true;
+    const p = holdLock(
+      () => (locked = false),
+      async () => {
+        await reload;
+        return 1;
+      },
+    );
+    await Promise.resolve();
+    expect(locked).toBe(true);
+    release();
+    expect(await p).toBe(1);
+    expect(locked).toBe(false);
+    locked = true;
+    await expect(
+      holdLock(
+        () => (locked = false),
+        async () => {
+          throw new Error("x");
+        },
+      ),
+    ).rejects.toThrow("x");
+    expect(locked).toBe(false);
   });
 });

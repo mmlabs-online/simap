@@ -14,7 +14,8 @@ import {
   addPlan,
   canManageCharacters,
   defaultSelection,
-  hexInput,
+  draftOf,
+  holdLock,
   hiddenToggle,
   listOf,
   moveId,
@@ -99,8 +100,7 @@ function CharactersLoaded() {
 
   const sample = useMemo(() => {
     if (!data) return null;
-    const draft = adding && hexInput(adding.hex) ? { kind: adding.kind, hex: adding.hex } : null;
-    return sampleLook(data, selection, draft);
+    return sampleLook(data, selection, draftOf(adding));
   }, [data, selection, adding]);
   const drawn = useMemo(
     () => (atlas && sample ? samplePreview(atlas.manifest, sample.look, view) : null),
@@ -110,7 +110,7 @@ function CharactersLoaded() {
   // Restore focus to the moved row's button once the reloaded list is on screen.
   useEffect(() => {
     const key = focusAfter.current;
-    if (!key || !data) return;
+    if (!key || !data || busy) return;
     focusAfter.current = null;
     const [id, dir] = key.split(":");
     const other = dir === "up" ? "down" : "up";
@@ -118,7 +118,7 @@ function CharactersLoaded() {
       document.querySelector(`[data-move="${id}:${d}"]`) as HTMLButtonElement | null;
     const el = find(dir);
     (el && !el.disabled ? el : find(other))?.focus();
-  }, [data]);
+  }, [data, busy]);
 
   /** One write at a time: clears the messages, runs it, then settles and reloads. Resolves true when it succeeded. */
   const write = useCallback(
@@ -132,18 +132,23 @@ function CharactersLoaded() {
       setBusy(key);
       setError(null);
       setStatus(null);
-      const settled = settleOption(await run(), list);
-      setBusy(null);
-      if (settled.kind === "done") {
-        setStatus(onDone);
-        void reload();
-        return { done: true, message: null };
-      }
-      if (settled.reload) {
-        setError({ list, rowId, message: settled.message });
-        void reload();
-      }
-      return { done: false, message: settled.message };
+      // Hold the lock until the reload finishes, so no write goes out with a stale order.
+      return holdLock(
+        () => setBusy(null),
+        async (): Promise<WriteOutcome> => {
+          const settled = settleOption(await run(), list);
+          if (settled.kind === "done") {
+            setStatus(onDone);
+            await reload();
+            return { done: true, message: null };
+          }
+          if (settled.reload) {
+            setError({ list, rowId, message: settled.message });
+            await reload();
+          }
+          return { done: false, message: settled.message };
+        },
+      );
     },
     [reload],
   );
