@@ -1,4 +1,5 @@
 import type { ColourKind } from "@/lib/character-options/types";
+import type { WardrobeSlot } from "@/lib/wardrobe/types";
 
 /** Copy for the Admin Characters page (D36). */
 export const charactersCopy = {
@@ -30,6 +31,21 @@ export const charactersCopy = {
     intro: "Built-in styles. You can rename, hide, show and reorder them.",
     listLabel: "Hair styles",
     lower: "hair style",
+  },
+  items: {
+    heading: "Items",
+    intro:
+      "Starter items members can wear. Hidden items are no longer offered to members. Members who already wear one keep it.",
+    loading: "Loading items",
+    slots: {
+      top: "Tops",
+      outfit: "Outfits",
+      headwear: "Headwear",
+      face: "Face",
+    } satisfies Record<WardrobeSlot, string>,
+    empty: "No items in this slot yet.",
+    recolourable: "Recolourable",
+    noPreview: "No preview for this item yet.",
   },
   counts: (visible: number, hidden: number) => `${visible} visible, ${hidden} hidden`,
   hidden: "Hidden",

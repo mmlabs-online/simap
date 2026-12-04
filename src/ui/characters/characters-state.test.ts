@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { characterOfStored } from "@/lib/character-look/resolve";
+import { seededOptions } from "@/lib/character-look/test-options";
+import { NO_RECOLOUR } from "@/lib/sprites/character";
+import { SEED_WARDROBE_ITEMS } from "@/lib/wardrobe/seed";
 import { CHARACTER_OPTION_LIMITS } from "@/lib/character-options/types";
 import type { SpriteFrame, SpriteManifest } from "@/lib/sprites/types";
 import { apiErrorMessage } from "../copy/api";
@@ -11,9 +15,14 @@ import {
   draftOf,
   errorMessage,
   hexInput,
+  canPreviewItem,
   hiddenToggle,
   holdLock,
   isLastVisible,
+  itemErrorMessage,
+  itemsOf,
+  lookWithItem,
+  settleItem,
   listOf,
   moveId,
   renamePlan,
@@ -22,6 +31,7 @@ import {
   settleOption,
 } from "./characters-state";
 import { colour, options, style } from "./test-options";
+import { item, wardrobeItems } from "./test-wardrobe";
 
 describe("canManageCharacters", () => {
   it("admin true; manager, user, null, undefined false", () => {
@@ -322,5 +332,111 @@ describe("holdLock", () => {
       ),
     ).rejects.toThrow("x");
     expect(locked).toBe(false);
+  });
+});
+
+describe("items", () => {
+  const o = options();
+  const sel = defaultSelection(o);
+  const base = sampleLook(o, sel, null)!.look;
+  const shirt = base.top!.colour;
+  const pants = base.pants!.colour;
+
+  it("itemsOf: returns the slot list in order; missing slot gives []", () => {
+    const w = wardrobeItems();
+    expect(itemsOf(w, "face")).toBe(w.items.face);
+    expect(itemsOf(w, "top")).toEqual([]);
+    expect(itemsOf({ items: {} } as never, "face")).toEqual([]);
+  });
+
+  it("canPreviewItem: builtinKey set true; null false; headwear without hairMode false", () => {
+    expect(canPreviewItem(item("face", 0))).toBe(true);
+    expect(canPreviewItem(item("face", 0, { builtinKey: null }))).toBe(false);
+    expect(canPreviewItem(item("headwear", 0, { hairMode: null }))).toBe(false);
+    expect(canPreviewItem(item("headwear", 0))).toBe(true);
+  });
+
+  it("lookWithItem: recolour rule per slot; other layers untouched", () => {
+    const top = lookWithItem(base, item("top", 0));
+    expect(top.top).toEqual({ item: "top.0", colour: shirt });
+    expect(top.pants).toEqual(base.pants);
+    expect(lookWithItem(base, item("top", 0, { recolourable: false })).top).toEqual({
+      item: "top.0",
+      colour: NO_RECOLOUR,
+    });
+    const outfit = lookWithItem(base, item("outfit", 0));
+    expect(outfit.top).toEqual({ item: "outfit.0", colour: shirt });
+    expect(outfit.pants).toEqual({ item: "outfit.0", colour: pants });
+    const plain = lookWithItem(base, item("outfit", 0, { recolourable: false }));
+    expect(plain.top?.colour).toBe(NO_RECOLOUR);
+    expect(plain.pants).toEqual({ item: "outfit.0", colour: NO_RECOLOUR });
+    const head = lookWithItem(base, item("headwear", 0, { hairMode: "hidden" }));
+    expect(head.headwear).toEqual({ item: "headwear.0", hairMode: "hidden" });
+    expect(head.top).toEqual(base.top);
+    expect(lookWithItem(base, item("face", 0)).face).toBe("face.0");
+  });
+
+  it("lookWithItem parity: every bundled item equals characterOfStored with that item", () => {
+    const { opts, id } = seededOptions();
+    const refs = {
+      skin: id("skin.0"),
+      hair: id("hair.0"),
+      style: id("style.1"),
+      shirt: id("shirt.0"),
+      pants: id("pants.0"),
+    };
+    const plain = characterOfStored({ v2: refs, v1: null, seed: "s" }, opts);
+    expect(SEED_WARDROBE_ITEMS.length).toBeGreaterThan(0);
+    for (const s of SEED_WARDROBE_ITEMS) {
+      const row = {
+        id: id(`item.${s.builtinKey}`),
+        slot: s.slot,
+        builtinKey: s.builtinKey,
+        name: s.name,
+        hairMode: s.hairMode,
+        recolourable: s.recolourable,
+        hidden: false,
+      };
+      const key = s.slot === "outfit" ? "top" : s.slot;
+      const expected = characterOfStored(
+        { v2: { ...refs, [key]: row.id }, v1: null, seed: "s" },
+        opts,
+      );
+      expect(lookWithItem(plain, row)).toEqual(expected);
+    }
+  });
+
+  it("sampleLook with an item: look and parts; hidden marked; uploaded ignored; draft tints; null unchanged", () => {
+    const r = sampleLook(o, sel, null, item("outfit", 0, { hidden: true }))!;
+    expect(r.look.top?.item).toBe("outfit.0");
+    expect(r.parts.at(-1)).toEqual({ name: "Outfit 1", mark: "hidden" });
+    const up = sampleLook(o, sel, null, item("face", 0, { builtinKey: null }))!;
+    expect(up).toEqual(sampleLook(o, sel, null));
+    const tinted = sampleLook(o, sel, { kind: "shirt", hex: "#a1b2c3" }, item("top", 0))!;
+    expect(tinted.look.top).toEqual({ item: "top.0", colour: "#a1b2c3" });
+    expect(sampleLook(o, sel, null, null)).toEqual(sampleLook(o, sel, null));
+  });
+
+  it("itemErrorMessage and settleItem: ok and not_found done; invalid_order reloads; invalid_option does not", () => {
+    expect(settleItem({ ok: true })).toEqual({ kind: "done" });
+    expect(settleItem({ ok: false, code: "not_found" })).toEqual({ kind: "done" });
+    expect(settleItem({ ok: false, code: "invalid_order" })).toEqual({
+      kind: "error",
+      message: charactersCopy.errors.staleOrder,
+      reload: true,
+    });
+    expect(settleItem({ ok: false, code: "invalid_option" })).toEqual({
+      kind: "error",
+      message: charactersCopy.errors.invalidOption,
+      reload: false,
+    });
+    expect(itemErrorMessage("internal")).toBe(apiErrorMessage("internal"));
+  });
+
+  it("moveId on item ids keeps hidden items in the full list", () => {
+    const ids = [item("face", 0), item("face", 1, { hidden: true }), item("face", 2)].map(
+      (i) => i.id,
+    );
+    expect(moveId(ids, "face-2", -1)).toEqual(["face-0", "face-2", "face-1"]);
   });
 });

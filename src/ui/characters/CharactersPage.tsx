@@ -8,8 +8,11 @@ import type { AvatarView } from "@/lib/sprites/avatar";
 import { useAtlas } from "../roomlayout/useAtlas";
 import { useSession } from "../session";
 import { CharacterPreview } from "./CharacterPreview";
-import { CharactersView, type CharactersHandlers } from "./CharactersView";
+import { CharactersView, type CharactersHandlers, type ItemsViewProps } from "./CharactersView";
+import { WARDROBE_SLOTS, type WardrobeItemDto } from "@/lib/wardrobe/types";
 import { createCharactersApi, type WriteRun } from "./characters-api";
+import { createWardrobeApi } from "./wardrobe-api";
+import { useLoaded } from "./useLoaded";
 import {
   addPlan,
   canManageCharacters,
@@ -17,14 +20,18 @@ import {
   draftOf,
   holdLock,
   hiddenToggle,
+  itemsOf,
   listOf,
   moveId,
   renamePlan,
   sampleLook,
   samplePreview,
+  settleItem,
   settleOption,
   type AddingState,
   type EditingState,
+  type ItemEditing,
+  type ItemError,
   type ListKey,
   type OptionError,
   type OptionRow,
@@ -41,6 +48,23 @@ const EMPTY_SELECTION: Selection = {
   hairStyles: null,
 };
 const noop = () => {};
+const NO_ITEMS: ItemsViewProps = {
+  load: { status: "ready", errorCode: null },
+  data: null,
+  selectedId: null,
+  error: null,
+  editing: null,
+  handlers: {
+    onPreview: noop,
+    onRenameStart: noop,
+    onRenameChange: noop,
+    onRenameSave: noop,
+    onRenameCancel: noop,
+    onToggleHidden: noop,
+    onMove: noop,
+    onRetry: noop,
+  },
+};
 const NO_HANDLERS: CharactersHandlers = {
   onSelect: noop,
   onRenameStart: noop,
@@ -72,6 +96,7 @@ export function CharactersPage() {
         adding={null}
         status={null}
         handlers={NO_HANDLERS}
+        items={NO_ITEMS}
       />
     );
   }
@@ -83,6 +108,12 @@ function CharactersLoaded() {
   const api = useMemo(() => createCharactersApi(apiFetch), [apiFetch]);
   const loaded = useCharacterOptions(api.load);
   const { data, reload } = loaded;
+  const wardrobeApi = useMemo(() => createWardrobeApi(apiFetch), [apiFetch]);
+  const items = useLoaded(wardrobeApi.load);
+  const { data: itemsData, reload: reloadItems } = items;
+  const [itemPick, setItemPick] = useState<string | null>(null);
+  const [itemEditing, setItemEditing] = useState<ItemEditing | null>(null);
+  const [itemError, setItemError] = useState<ItemError | null>(null);
   const [picked, setPicked] = useState<Partial<Selection>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<OptionError | null>(null);
@@ -98,10 +129,19 @@ function CharactersLoaded() {
     [data, picked],
   );
 
+  const pickedItem = useMemo<WardrobeItemDto | null>(() => {
+    if (!itemsData || !itemPick) return null;
+    for (const slot of WARDROBE_SLOTS) {
+      const found = itemsOf(itemsData, slot).find((i) => i.id === itemPick);
+      if (found) return found;
+    }
+    return null;
+  }, [itemsData, itemPick]);
+
   const sample = useMemo(() => {
     if (!data) return null;
-    return sampleLook(data, selection, draftOf(adding));
-  }, [data, selection, adding]);
+    return sampleLook(data, selection, draftOf(adding), pickedItem);
+  }, [data, selection, adding, pickedItem]);
   const drawn = useMemo(
     () => (atlas && sample ? samplePreview(atlas.manifest, sample.look, view) : null),
     [atlas, sample, view],
@@ -110,7 +150,7 @@ function CharactersLoaded() {
   // Restore focus to the moved row's button once the reloaded list is on screen.
   useEffect(() => {
     const key = focusAfter.current;
-    if (!key || !data || busy) return;
+    if (!key || !data || !itemsData || busy) return;
     focusAfter.current = null;
     const [id, dir] = key.split(":");
     const other = dir === "up" ? "down" : "up";
@@ -118,7 +158,7 @@ function CharactersLoaded() {
       document.querySelector(`[data-move="${id}:${d}"]`) as HTMLButtonElement | null;
     const el = find(dir);
     (el && !el.disabled ? el : find(other))?.focus();
-  }, [data, busy]);
+  }, [data, itemsData, busy]);
 
   /** One write at a time: clears the messages, runs it, then settles and reloads. Resolves true when it succeeded. */
   const write = useCallback(
@@ -131,6 +171,7 @@ function CharactersLoaded() {
     ): Promise<WriteOutcome> => {
       setBusy(key);
       setError(null);
+      setItemError(null);
       setStatus(null);
       // Hold the lock until the reload finishes, so no write goes out with a stale order.
       return holdLock(
@@ -153,6 +194,109 @@ function CharactersLoaded() {
     [reload],
   );
 
+  /** The item twin of `write`: same lock, reloads the items. */
+  const writeItem = useCallback(
+    async (
+      slot: WardrobeItemDto["slot"],
+      rowId: string | null,
+      key: string,
+      run: WriteRun,
+      onDone: string,
+    ): Promise<WriteOutcome> => {
+      setBusy(key);
+      setError(null);
+      setItemError(null);
+      setStatus(null);
+      return holdLock(
+        () => setBusy(null),
+        async (): Promise<WriteOutcome> => {
+          const settled = settleItem(await run());
+          if (settled.kind === "done") {
+            setStatus(onDone);
+            await reloadItems();
+            return { done: true, message: null };
+          }
+          if (settled.reload) {
+            setItemError({ slot, rowId, message: settled.message });
+            await reloadItems();
+          }
+          return { done: false, message: settled.message };
+        },
+      );
+    },
+    [reloadItems],
+  );
+
+  const itemHandlers: ItemsViewProps["handlers"] = {
+    onPreview: (item) => setItemPick((p) => (p === item.id ? null : item.id)),
+    onRenameStart: (item) => {
+      setError(null);
+      setItemError(null);
+      setEditing(null);
+      setItemEditing({ slot: item.slot, id: item.id, draft: item.name, error: null });
+    },
+    onRenameChange: (draft) => setItemEditing((e) => (e ? { ...e, draft, error: null } : e)),
+    onRenameCancel: () => setItemEditing(null),
+    onRenameSave: () => {
+      if (!itemEditing || !itemsData) return;
+      const { slot, id } = itemEditing;
+      const row = itemsOf(itemsData, slot).find((i) => i.id === id);
+      if (!row) return setItemEditing(null);
+      const plan = renamePlan(row.name, itemEditing.draft);
+      if (plan.kind === "invalid") {
+        return setItemEditing({ ...itemEditing, error: charactersCopy.row.nameError });
+      }
+      if (plan.kind === "noop") return setItemEditing(null);
+      void (async () => {
+        const r = await writeItem(
+          slot,
+          id,
+          id,
+          () => wardrobeApi.patchItem(id, plan.body),
+          charactersCopy.status.renamed(plan.body.name),
+        );
+        if (r.done) setItemEditing(null);
+        else if (r.message) setItemEditing((e) => (e ? { ...e, error: r.message } : e));
+      })();
+    },
+    onToggleHidden: (item) => {
+      const body = hiddenToggle(item);
+      void writeItem(
+        item.slot,
+        item.id,
+        item.id,
+        () => wardrobeApi.patchItem(item.id, body),
+        body.hidden
+          ? charactersCopy.status.hidden(item.name)
+          : charactersCopy.status.shown(item.name),
+      ).then((r) => {
+        if (!r.done && r.message)
+          setItemError({ slot: item.slot, rowId: item.id, message: r.message });
+      });
+    },
+    onMove: (item, delta) => {
+      if (!itemsData) return;
+      const ids = moveId(
+        itemsOf(itemsData, item.slot).map((i) => i.id),
+        item.id,
+        delta,
+      );
+      if (!ids) return;
+      focusAfter.current = `${item.id}:${delta < 0 ? "up" : "down"}`;
+      void writeItem(
+        item.slot,
+        null,
+        item.id,
+        () => wardrobeApi.reorderItems(item.slot, ids),
+        charactersCopy.status.moved(item.name, ids.indexOf(item.id) + 1, ids.length),
+      ).then((r) => {
+        if (!r.done && r.message)
+          setItemError({ slot: item.slot, rowId: null, message: r.message });
+      });
+    },
+    onRetry: () => void reloadItems(),
+  };
+
   const showRowError = (list: ListKey, rowId: string | null, message: string) =>
     setError({ list, rowId, message });
 
@@ -160,6 +304,7 @@ function CharactersLoaded() {
     onSelect: (list, id) => setPicked((p) => ({ ...p, [list]: id })),
     onRenameStart: (list, row) => {
       setError(null);
+      setItemEditing(null);
       setEditing({ list, id: row.id, draft: row.name, error: null });
     },
     onRenameChange: (draft) => setEditing((e) => (e ? { ...e, draft, error: null } : e)),
@@ -271,6 +416,14 @@ function CharactersLoaded() {
       adding={adding}
       status={status}
       handlers={handlers}
+      items={{
+        load: items,
+        data: itemsData,
+        selectedId: pickedItem?.id ?? null,
+        error: itemError,
+        editing: itemEditing,
+        handlers: itemHandlers,
+      }}
       preview={
         <CharacterPreview
           atlas={atlas}

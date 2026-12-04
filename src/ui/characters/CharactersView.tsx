@@ -5,11 +5,16 @@ import { charactersCopy } from "../copy/characters";
 import { groupsCopy } from "../copy/groups";
 import { Button } from "../Button";
 import { Card } from "../Card";
+import { WARDROBE_SLOTS, type WardrobeItemsDto } from "@/lib/wardrobe/types";
+import { ItemList, type ItemListHandlers } from "./ItemList";
 import { OptionList, type OptionListHandlers } from "./OptionList";
 import {
+  itemsOf,
   listOf,
   type AddingState,
   type EditingState,
+  type ItemEditing,
+  type ItemError,
   type ListKey,
   type OptionError,
   type OptionRow,
@@ -33,6 +38,17 @@ export type CharactersHandlers = {
   onRetry: () => void;
 };
 
+/** The Items section: loaded on its own, so a failed items load leaves the colour lists usable. */
+export type ItemsViewProps = {
+  load: { status: "loading" | "error" | "ready"; errorCode: string | null };
+  data: WardrobeItemsDto | null;
+  /** The previewed item id, if any. */
+  selectedId: string | null;
+  error: ItemError | null;
+  editing: ItemEditing | null;
+  handlers: ItemListHandlers & { onRetry: () => void };
+};
+
 export type CharactersViewProps = {
   access: "ok" | "forbidden";
   load: { status: "loading" | "error" | "ready"; errorCode: string | null };
@@ -44,6 +60,7 @@ export type CharactersViewProps = {
   adding: AddingState | null;
   status: string | null;
   handlers: CharactersHandlers;
+  items: ItemsViewProps;
   /** The live preview of the sample character; shown beside the lists. */
   preview?: ReactNode;
 };
@@ -91,6 +108,7 @@ export function CharactersView({
   adding,
   status,
   handlers,
+  items,
   preview,
 }: CharactersViewProps) {
   const list = (key: ListKey, title: string) => (
@@ -159,6 +177,43 @@ export function CharactersView({
                 <p className="text-label text-text-secondary">{copy.hairStyles.intro}</p>
               </div>
               {list("hairStyles", copy.hairStyles.listLabel)}
+            </section>
+            <section aria-labelledby="characters-items" className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1">
+                <h2 id="characters-items" className="text-subtitle text-text-primary">
+                  {copy.items.heading}
+                </h2>
+                <p className="text-label text-text-secondary">{copy.items.intro}</p>
+              </div>
+              {items.load.status === "loading" && (
+                <Card className="h-24 animate-pulse">
+                  <div aria-busy="true" aria-label={copy.items.loading} className="size-full" />
+                </Card>
+              )}
+              {items.load.status === "error" && (
+                <Card className="flex flex-col items-start gap-3 p-4">
+                  <p role="alert" className="text-label font-semibold text-danger">
+                    {apiErrorMessage(items.load.errorCode ?? "internal")}
+                  </p>
+                  <Button variant="tonal" size="sm" onClick={items.handlers.onRetry}>
+                    {groupsCopy.retry}
+                  </Button>
+                </Card>
+              )}
+              {items.load.status === "ready" &&
+                items.data &&
+                WARDROBE_SLOTS.map((slot) => (
+                  <ItemList
+                    key={slot}
+                    slot={slot}
+                    rows={itemsOf(items.data!, slot)}
+                    selectedId={items.selectedId}
+                    busy={busy}
+                    error={items.error?.slot === slot ? items.error : null}
+                    editing={items.editing?.slot === slot ? items.editing : null}
+                    handlers={items.handlers}
+                  />
+                ))}
             </section>
             <p role="status" className="text-caption text-text-secondary">
               {status}
