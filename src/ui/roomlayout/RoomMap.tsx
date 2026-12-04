@@ -13,6 +13,7 @@ import {
 import { ambientOn } from "@/lib/sprites/ambient";
 import { idleOn } from "@/lib/sprites/idle";
 import { buildDrawList } from "@/lib/sprites/placement";
+import { tintStyle } from "@/lib/sprites/time-tint";
 import { drawPresence } from "@/lib/sprites/walk";
 import { walkGrid } from "@/lib/sprites/walk-path";
 import {
@@ -31,6 +32,7 @@ import { paintRoom } from "./paint";
 import { SeatOverlay } from "./SeatOverlay";
 import { useAtlas } from "./useAtlas";
 import { useReducedMotion } from "./useReducedMotion";
+import { useTimeTint } from "./useTimeTint";
 import { useWalks } from "./useWalks";
 import { WalkLayer } from "./WalkLayer";
 import { useDragPan } from "./useDragPan";
@@ -122,6 +124,7 @@ export function RoomMap({
   const focusSeat = presenceView?.focusSeat ?? null;
 
   const reduced = useReducedMotion();
+  const tint = useTimeTint();
   const grid = useMemo(
     () =>
       presenceView ? walkGrid(layout, catalogFootprints(items ?? [], registryFootprints)) : null,
@@ -269,6 +272,14 @@ export function RoomMap({
               onDone={finish}
               onIdleFail={() => setIdleFailed(true)}
               onAmbientFail={() => setAmbientFailed(true)}
+            />
+          )}
+          {tint && (
+            <div
+              aria-hidden="true"
+              data-time-tint={tint}
+              className="pointer-events-none absolute top-0 left-0"
+              style={{ width, height, backgroundColor: tintStyle(tint) }}
             />
           )}
           <SeatOverlay
