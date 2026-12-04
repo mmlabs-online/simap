@@ -1,4 +1,39 @@
-Verdict: REWORK
+Verdict: PASS
+## Attempt 2 — 2026-12-04
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0, "All matched files use the correct format." (1516 files).
+- `pnpm typecheck` — exit 0 (next typegen + tsc clean).
+- `pnpm check:layers` — exit 0, "check-layers: 1419 files, no violations".
+- `pnpm test` — exit 1, "Test Files 1 failed | 555 passed | 1 skipped (557); Tests 1 failed | 5540 passed | 7 skipped". The one failure is `scripts/sprites/contact-sheet.test.ts > CLI renders the committed atlas into --out` ("Test timed out in 5000ms"), the known pre-existing flake; re-run alone with `--testTimeout=60000` it passes (8/8). The branch touches nothing under `scripts/` or `public/`. Matches impl-log Attempt 2.
+- `pnpm build` — exit 0.
+
+### Attempt 1 issues
+- Issue 1 (focus restore depended on items) — fixed. `src/ui/characters/CharactersPage.tsx:153` guard is now `if (!key || !data || busy) return;`; dependency array `[data, itemsData, busy]` kept (`:161`), so item-move focus restore still fires after the item reload. Diff vs attempt 1 is this one line only. Manual-check scenario (items load error/loading, move a colour, focus lands on the moved row; later Items Retry does not move focus) recorded in impl-log Attempt 2.
+
+### Nits from attempt 1
+- `reorderItems` validation — fixed: `wardrobe-api.ts:21` returns `{ ok: false, code: "internal" }` when the keyed field is missing. Only `reorderItems` passes a key (`:37`); `patchItem` (no key) and `load` (own validator) are unaffected. The GAME-017 route always returns `{ items }` (`src/app/api/wardrobe-items/order/route.ts:21`), so the happy path is unchanged; existing `reorderItems` test still passes.
+- `CharactersView.tsx:205` `items.data!` — not applied; explanation accepted: TypeScript does not keep property-access narrowing (`items.data`) inside the `.map` callback, so removing `!` gives TS2345. A hoisted local const would work but is cosmetic.
+
+### Acceptance criteria
+All five criteria from Attempt 1 now met; the previously failing one:
+- [x] Items failing to load do not break the colour lists — evidence: focus-restore guard no longer reads `itemsData` (`CharactersPage.tsx:153`); colour/hair moves restore focus independently of the items GET. The other four criteria rest on the Attempt 1 evidence; the only product-code changes since are the two lines above, and the full test suite (incl. `CharactersView.test.tsx`, `characters-state.test.ts`, `wardrobe-api.test.ts`) passes.
+
+### Regression check
+`git diff 6b6e1fbc HEAD -- src` = 2 lines (`CharactersPage.tsx`, `wardrobe-api.ts`). No new files, no High paths, no out-of-plan files.
+
+### Rules (CLAUDE.md)
+No violations. R1 `check:layers` clean; R4 changes stay inside the plan's files; R5 checks green apart from the known unrelated flake.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- `wardrobe-api.test.ts` has no case for `reorderItems` with a body lacking `items` (the new `internal` branch at `wardrobe-api.ts:21`); a one-line assertion like the `load` one at `:28-30` would cover it.
+
+### Follow-ups (out of scope)
+- Carried from Attempt 1: Items render only when the options GET is ready; revisit with GAME-023 if Items should stand alone.
+
 ## Attempt 1 — 2026-12-04
 
 ### Checks (run by reviewer)
