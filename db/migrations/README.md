@@ -135,3 +135,12 @@ The app never migrates.
   `deactivateMember` (it holds that row FOR UPDATE first). Members are never deleted and the writer joins recipients
   through `members` of the same org. Rows are deleted by service code after 30 days (on write), no cron. Forward-only.
   Rollback note: the previous image ignores the table; if the feature is withdrawn, a later migration drops it.
+- Character options (GAME-013, `20261204180000_character_options.sql`, VIS-06, VIS-03, D130, D137): new tables
+  `character_option_catalogs` (seed-once marker per org), `character_colours` (four lists by `kind`: skin, hair, shirt,
+  pants = "pants and shoes"; `builtin_key` for seeded rows; name unique per list via `device_type_key`; lowercase
+  `#rrggbb`; `hidden`, non-unique `sort`) and `character_hair_styles` (`style_key` = art id, `style_key >= 1`), plus
+  the nullable `members.pixel_look_v2` (jsonb, object check only; keys are validated by the API). `pixel_look` and its
+  check are untouched. `character_options_seed(org)` seeds today's ramps (skin 4, hair 6, shirt 7), a starter pants list
+  (6) and hair styles 1-7, all visible; a `members` after-insert trigger seeds new orgs and the backfill seeds every org
+  found in the union of the org tables. The 409 `last_option` rule is app code (GAME-014). Forward-only. Rollback note:
+  the previous image ignores the tables and column; its member inserts still get the seed through the trigger.

@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | db, security |
 | Gate | plan-approval |
 | Depends on | GAME-007 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-03 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/282 |
 
 Track: GAME (D136). Branch `ticket/GAME-013` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
@@ -46,7 +46,19 @@ Spec VIS-06 (D130, D137 OQ-99), R2, R6.
 - Manual: migrate a dev DB with existing looks.
 
 ## Notes / answers from Ming
-—
+Plan approved 2026-12-04 (Ming: "duyệt plan GAME-013"; assumptions A1–A9 accepted as written).
 
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+
+### 2026-12-04 — claude — BLOCKED
+- Agent calls: 2 (database-optimizer×1 ~39k, planner×1 ~99k)
+- Done: db consult; plan READY (migration 20261204180000_character_options.sql, sorts after main 20261204120000 and feature 20261203150000; assumptions A1–A9).
+- In progress / next: Ming approves the plan (write "Plan approved YYYY-MM-DD" under Notes), then /run GAME-013 resumes at IMPLEMENT.
+- Gotchas: SIM-093.6 on main may touch schema-check.mjs / migrations README; re-check migration ordering before the track merges (A8).
+
+### 2026-12-04 — claude — DONE
+- Agent calls: 5 total (database-optimizer×1 ~39k, planner×1 ~99k, implementer×1 ~64k, reviewer×1 ~69k, security-ai-generated-code-auditor×1 ~44k).
+- Done: plan approved by Ming; expand-only migration 20261204180000_character_options.sql + seed/trigger/backfill, pixel_look_v2, index-look mapping, drift/unit/db tests, schema-check stage 21; PASS on attempt 1, security no blockers; PR #282 into feature/change-game-ui.
+- In progress / next: GAME-014 (API) must validate pixel_look_v2 refs per org and scope every query by org_id.
+- Gotchas: host Postgres 16 (`pg_ctlcluster 16 main start`) works when docker is down; test role must be superuser for rooms/disable.db.test.ts; rename the migration at track merge if main gets a newer one (A8).
