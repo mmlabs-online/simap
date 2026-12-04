@@ -33,7 +33,7 @@ describe("navItemsFor", () => {
       expect(ids(tier)).not.toContain("groups");
   });
   it("admin sees all items incl. roomEditor", () => {
-    expect(ids("admin")).toHaveLength(12);
+    expect(ids("admin")).toHaveLength(13);
     expect(ids("admin")).toContain("roomEditor");
   });
   it("audit is admin only", () => {
@@ -51,6 +51,11 @@ describe("navItemsFor", () => {
     expect(ids("manager")).not.toContain("mapItems");
     expect(ids("user")).not.toContain("mapItems");
   });
+  it("characters is admin only", () => {
+    expect(ids("admin")).toContain("characters");
+    expect(ids("manager")).not.toContain("characters");
+    expect(ids("user")).not.toContain("characters");
+  });
   it("rail items keep seatMGT order", () => {
     const items = navItemsFor("admin");
     expect(items.filter((i) => i.placement === "rail").map((i) => i.id)).toEqual([
@@ -65,6 +70,7 @@ describe("navItemsFor", () => {
       "audit",
       "deviceTypes",
       "mapItems",
+      "characters",
     ]);
     expect(items.find((i) => i.id === "roomEditor")?.placement).toBe("room");
   });

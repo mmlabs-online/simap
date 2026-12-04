@@ -153,7 +153,7 @@ describe("AppShellView", () => {
     }
   });
 
-  it("admin on /rooms/A1: nav landmark, 11 links, one aria-current", () => {
+  it("admin on /rooms/A1: nav landmark, 12 links, one aria-current", () => {
     const html = render("admin", "/rooms/A1");
     expect(html).toContain(`<nav aria-label="${shellCopy.navLabel}"`);
     expect(hrefs(html)).toEqual([
@@ -168,6 +168,7 @@ describe("AppShellView", () => {
       "/audit",
       "/device-types",
       "/map-items",
+      "/characters",
     ]);
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
     expect(
