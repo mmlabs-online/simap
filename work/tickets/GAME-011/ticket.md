@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-04T00:16:49Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/279 |
 
 Track: GAME (D136). Branch `ticket/GAME-011` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
@@ -47,3 +47,9 @@ Spec VIS-02 P2 (D129).
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
 2026-12-04 — Claude Code — IN_PROGRESS; implement attempt 1 (transition frames, walk timeline, tests); preview written for Ming.
+
+### 2026-12-04 — claude — DONE
+- Agent calls: 3 (planner×1 sonnet ~74k, implementer×1 ~110k, reviewer×1 ~68k); fast lane, no consult.
+- Done: trans frames (8 keys) derived from MetroCity stand, walk timeline lead/tail 150 ms, hasTransition gate; PASS on attempt 1; PR #279 into feature/change-game-ui.
+- In progress / next: Ming approves the frames (AC3) and A1–A3; optional knee paint grid.
+- Gotchas: pack only with --keep-atlas; fixture atlas-before-game-011.json; sit sheets are now 96x128 (3 columns).
