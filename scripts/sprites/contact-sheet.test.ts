@@ -122,7 +122,11 @@ describe("contact sheet", () => {
     const committed = JSON.parse(
       readFileSync(join(__dirname, "../../public/sprites/office.json"), "utf8"),
     );
-    expect(sampleLooks(committed).map((l) => l.look.style)).toEqual(HAIR_STYLE_IDS);
+    expect(
+      sampleLooks(committed)
+        .filter((l) => l.name.startsWith("hair"))
+        .map((l) => l.look.style),
+    ).toEqual(HAIR_STYLE_IDS);
     const looks = sampleLooks(
       manifest({
         "avatar.hair.2.s": {},
@@ -132,11 +136,66 @@ describe("contact sheet", () => {
         "avatar.pants.jeans.stand.s": {},
       }),
     );
-    expect(looks.map((l) => l.name)).toEqual(["hair2", "top-polo", "face-glasses", "hat-cap"]);
+    expect(looks.map((l) => l.name)).toEqual([
+      "hair2",
+      "top-polo",
+      "top-polo-b",
+      "face-glasses",
+      "face-glasses-b",
+      "hat-cap",
+    ]);
     expect(looks[1].look.top.item).toBe("polo");
-    expect(looks[2].look.face).toBe("glasses");
-    expect(looks[3].look.headwear).toEqual({ item: "cap", hairMode: "full" });
+    expect(looks[2].look.top.item).toBe("polo");
+    expect(looks[2].look.skin).not.toBe(looks[1].look.skin);
+    expect(looks[3].look.face).toBe("glasses");
+    expect(looks[5].look.headwear).toEqual({ item: "cap", hairMode: "full" });
     expect(looks[0].look.pants).toEqual({ item: null, colour: expect.any(String) });
+  });
+
+  it("a headwear id in items uses its hairMode and gets one look per other hair style when not full; ids not in items keep full", () => {
+    const m = manifest({
+      "avatar.hair.1.s": {},
+      "avatar.hair.2.s": {},
+      "avatar.hair.3.s": {},
+      "avatar.headwear.brim.s": {},
+      "avatar.headwear.cap.s": {},
+    });
+    const looks = sampleLooks(m, [{ id: "brim", slot: "headwear", hairMode: "trim" }]);
+    expect(looks.map((l) => l.name)).toEqual([
+      "hair1",
+      "hair2",
+      "hair3",
+      "hat-brim",
+      "hat-brim-h2",
+      "hat-brim-h3",
+      "hat-cap",
+    ]);
+    expect(looks[3].look.headwear).toEqual({ item: "brim", hairMode: "trim" });
+    expect(looks[4].look.style).toBe(2);
+    expect(looks[5].look.style).toBe(3);
+    expect(looks[6].look.headwear).toEqual({ item: "cap", hairMode: "full" });
+  });
+
+  it("contactSheet with looks prefixes draws only matching looks; scale sets the cell size", () => {
+    const m = manifest({
+      "avatar.body.stand.s": frame(0),
+      "avatar.hair.1.s": frame(0),
+      "avatar.top.polo.stand.s": frame(0),
+    });
+    const o = {
+      atlas: atlas(),
+      manifest: m,
+      resolve: resolveCharacter as never,
+      walkKeyFrame: walkKeyFrame as never,
+      remap,
+    };
+    // 3 looks (hair1, top-polo, top-polo-b); the prefix keeps the two top looks
+    expect(contactSheet(o).h).toBe(16 + 3 * 4 * 192);
+    expect(contactSheet({ ...o, looks: ["top-"] }).h).toBe(16 + 2 * 4 * 192);
+    expect(contactSheet({ ...o, looks: ["top-", "hair"] }).h).toBe(16 + 3 * 4 * 192);
+    const small = contactSheet({ ...o, looks: ["hair"], scale: 1 });
+    expect(small.w).toBe(194 + 8 * 32);
+    expect(small.h).toBe(16 + 4 * 48);
   });
 
   it("contactSheet size = 8 pose columns x (looks x 4 directions) rows at 4x with label strips; walk poses use walkKeyFrame", () => {
@@ -153,7 +212,7 @@ describe("contact sheet", () => {
       remap,
     });
     expect(CONTACT_POSES).toHaveLength(8);
-    expect(sheet.w).toBe(98 + 8 * 128);
+    expect(sheet.w).toBe(194 + 8 * 128);
     expect(sheet.h).toBe(16 + 1 * 4 * 192);
     expect(seen).toEqual([0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3]);
   });

@@ -42,6 +42,9 @@ const SUB = {
   "avatar.shirt": [32, 32, 32],
   "avatar.head": [32, 32, 32],
   "avatar.shadow": [32, 32, 32],
+  "avatar.top": [32, 32, 32],
+  "avatar.headwear": [32, 32, 32],
+  "avatar.face": [32, 32, 32],
 };
 
 const FLOORS = {

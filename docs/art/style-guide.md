@@ -104,6 +104,13 @@ Time-of-day tint (VIS-05, GAME-010): a flat overlay over the room, UTC+7 hours. 
   of each body frame (the head bobs with the body). Blink (GAME-007) is a head-layer frame per direction
   (`avatar.head.blink.<d>`, same size and anchor as the head): the eye closes to a 1 px lid line; `n` shows no eyes and
   is a copy of the head. The renderer swaps it in for about 150 ms (VIS-02).
+- Items (GAME-016): outfits (slot `outfit`, keyed `avatar.top.<id>`) replace the base shirt and ride the body cell
+  (`stand`, `walk.0..3`, `sit`, `type.1`, `trans` per direction, same size and anchor as the base shirt of the pose);
+  headwear (`avatar.headwear.<id>.<d>`, `s`, `e`, `n`) and face items (`avatar.face.<id>.<d>`, all four) ride the head
+  anchor and are placed at the head origin. A head-anchored frame may extend right of the head box (an `e` visor, 19 px
+  wide) and is mirrored by its own width in `w` (`dx = 24 - w`), never left of the head origin; headwear therefore has
+  no own `w` frame. A hat's hair mode (`full`, `trim`, `hidden`) is metadata (`src/lib/sprites/wardrobe.ts`); a `trim`
+  hat draws `avatar.hair.<s>.trim.<d>`.
 - Recolourable layers are drawn in the three index greys `#e6e6e6 #bdbdbd #8f8f8f` (light, mid, dark); outlines are the
   fixed `#2a3140`, the shadow is `#202a3a`. Fixed colours (eye white, jeans, shoes of the default outfit) stay as drawn.
 - Colours are picked from fixed ramps by a hash of the Identity `sub` (stable per person):
@@ -147,7 +154,7 @@ Source column: **draw** = in-house; **adapt** = start from a free pack that pass
 | Circulation | `stairs`, `elevator` | 2×2 | 1 | draw |
 | Markers | `marker.blocked` (area), `label.sign` | 1×1 | 1 | draw |
 | Overlays | `state.cannot`, `state.pending`, `state.mine.tint` | sub-tile | 1 | draw |
-| Avatars | `avatar.shadow`; `avatar.body\|shirt.{stand.<d>, walk.<d>.{0..3}, sit.<d>, type.<d>.1}`; `avatar.head.<d>`, `avatar.head.blink.<d>`; `avatar.hair.{1..N}.<d>` (+ `trim.<d>`; N = 7 today); legacy `front`/`back`/`walk.<d>.{0,1}` kept as aliases (32×32; head and hair are the head box) | 1×1 cell | layered | adapt (MetroCity, VIS-03) + draw |
+| Avatars | `avatar.shadow`; `avatar.body\|shirt.{stand.<d>, walk.<d>.{0..3}, sit.<d>, type.<d>.1}`; `avatar.head.<d>`, `avatar.head.blink.<d>`; `avatar.hair.{1..N}.<d>` and `avatar.hair.{1..N}.trim.<d>` (N = 7 today, trim for every style since GAME-016); `avatar.top.<id>.{stand.<d>, walk.<d>.{0..3}, sit.<d>, type.<d>.1, trans.<d>}`, `avatar.headwear.<id>.{s,e,n}` (`w` mirrored), `avatar.face.<id>.<d>`; legacy `front`/`back`/`walk.<d>.{0,1}` kept as aliases (32×32; head and hair are the head box) | 1×1 cell | layered | adapt (MetroCity, VIS-03) + draw |
 | Sign-in scene | `scene.signin` (a small office vignette) | about 12×7 tiles | 1 | composed from the above |
 
 Accepted extra keys: the sprite map's `wall.*` tile keys (D55) as the wall set, `window.single` and
@@ -296,6 +303,30 @@ mapping from `HAIR_ROW_MAP` (by source row; `HAIR_MAP` is never edited). Side an
 `HAIR_GRIDS` (paint fixes) is not needed today. Hair frames are clipped to the head box; rows 0 and 6 lose at most 4
 stray pixels. Styles 4 and up are art only: the picker and `avatarFor` still offer 1 to 3 until the v2 look
 (`pixel_look_v2`, D137). Review: `pnpm sprites:contact` writes `.cache/sprites/contact.png` (one sample look per style).
+
+### Wardrobe (GAME-016)
+
+`scripts/sprites/wardrobe.mjs` is the single home of the wardrobe constants; `node scripts/sprites/wardrobe.mjs` writes
+`assets/art/derive/wardrobe-{outfits,headwear,face,hair-trim}.json` and the separate sprite-map source `wardrobe`
+(`metrocity.mjs` overwrites `derived`, so the wardrobe never shares it), then `pnpm sprites:derive` cuts the sheets.
+- Sources: each 32 px band of `v2/Suit.png` holds a hat (rows 1-16) and an outfit body (row 17 down); `v2/Suit1.png`
+  is one outfit in five colours. Outfits: `uniform-red` (Suit band 1), `uniform-orange` (band 3), `casual` (Suit1 band
+  0); caps: `peaked-cap` (band 0), `baseball-cap` (band 3). The hat part is cleared (`[0, 0, 32, 17]`) before an
+  outfit is mapped and the body part before a hat is cut.
+- Outfits: stand and walk cells as cut; `sit`, `type.1` and `trans` use the GAME-006 and GAME-011 grids with a per-item
+  paint palette (`OUTFITS[id].paint`: letters `1-4` legs, `a-c` shoes, `m` sleeves), so the seated legs match the outfit.
+  Fixed-colour outfits keep their own colours (near-black edges map to the outline `#2a3140`) and hold no index grey;
+  `casual` maps its shirt to `light/mid/dark` (recolourable, OQ-97), legs and shoes stay fixed.
+- Headwear: `s` and `n` in the head box, `e` in a 19 px box (x8-26) for the visor; fixed colours. `w` is the mirrored
+  `e` frame (the renderer places a flipped head-layer by its own width).
+- Hair trim: `avatar.hair.<s>.trim.<d>` is the full hair cell with `TRIM_CUT[d]` cleared: for each column of the hair
+  box the rows above the lower of the two caps' top rows in that column (a cap without pixels in a column counts with its
+  overall top; `w` from the mirrored `e` frame). One trim set serves both caps; `TRIM_GRIDS` (optional paint fixes) is
+  empty today. The tests check that no trim hair lies above a cap and that every cleared pixel is under or above it.
+- Glasses (`GLASSES`, drawn in code, D132): `s`/`e` frames over the `BLINK_GRIDS` eye rows, `n` temple stubs, `w` =
+  `mirrorPaint(e)`; colours from `FACE_PALETTE`.
+- Review: `pnpm sprites:contact --looks top-,hat-,face- --scale 2 --out <png>` (hats are drawn on every hair style with
+  their hair mode; each outfit and pair of glasses on two looks). Pack with `pnpm sprites:pack --keep-atlas` only.
 
 ### Ambient frames (GAME-009)
 

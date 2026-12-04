@@ -171,7 +171,7 @@ describe("sprite packer", () => {
     const out = join(root, "out");
     const r = pack({ root, outDir: out });
     expect(r.ok).toBe(true);
-    expect(r.warnings).toHaveLength(18);
+    expect(r.warnings).toHaveLength(22); // 18 + the four wardrobe-* sheets (GAME-016)
     const png = readFileSync(join(out, "office.png"));
     const manifest = readManifest(out);
     const v = validateSpriteManifest(manifest, readPngSize(png));

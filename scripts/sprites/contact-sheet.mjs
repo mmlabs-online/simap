@@ -1,6 +1,6 @@
 // Contact sheet: every sample look in every direction and pose, composited from the packed atlas with the same
 // resolve rules as the app (src/lib/sprites/character.ts), for art review. Node built-ins only.
-// CLI: `pnpm sprites:contact [--atlas <png>] [--manifest <json>] [--out <png>]` (default .cache/sprites/contact.png).
+// CLI: `pnpm sprites:contact [--atlas <png>] [--manifest <json>] [--out <png>] [--looks <prefix,...>] [--scale <1..8>]` (default .cache/sprites/contact.png, scale 4).
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -17,7 +17,7 @@ const HEADROOM = 16;
 const BACKGROUND = "#dcdcdc";
 const TEXT = "#202020";
 const DIRS = ["s", "e", "n", "w"];
-const LABEL_CHARS = 12;
+const LABEL_CHARS = 24;
 
 /** Pose columns of the sheet (VIS-02 P1 set). */
 export const CONTACT_POSES = [
@@ -80,9 +80,12 @@ export function renderOps(atlas, manifest, ops, bounds, { scale = 1, remap } = {
 
 /**
  * Sample looks of a manifest: one per hair style, plus one per top / face / headwear item, worn on the first look.
+ * Every top and face item gets a second look `<name>-b` on another skin, hair and shirt colour. A headwear item takes its
+ * hair mode from `items` (default `full`); a hat whose mode is not `full` also gets `hat-<id>-h<style>` on every other style.
  * @param {{ frames: Record<string, unknown> }} manifest
+ * @param {{ id: string, slot: string, hairMode?: "full" | "trim" | "hidden" }[]} [items] bundled item metadata
  */
-export function sampleLooks(manifest) {
+export function sampleLooks(manifest, items = []) {
   const keys = Object.keys(manifest.frames);
   /** @param {string} prefix */
   const ids = (prefix) => [
@@ -103,7 +106,7 @@ export function sampleLooks(manifest) {
     top: { item: /** @type {string | null} */ (null), colour: TOPS[n % TOPS.length] },
     pants: hasPants ? { item: /** @type {string | null} */ (null), colour: "#33415c" } : null,
     face: /** @type {string | null} */ (null),
-    headwear: /** @type {{ item: string, hairMode: "full" } | null} */ (null),
+    headwear: /** @type {{ item: string, hairMode: "full" | "trim" | "hidden" } | null} */ (null),
     hand: /** @type {string | null} */ (null),
   });
   const looks = (styles.length > 0 ? styles : [1]).map((s, n) => ({
@@ -114,14 +117,22 @@ export function sampleLooks(manifest) {
     const look = base(0);
     look.top.item = id;
     looks.push({ name: `top-${id}`, look });
+    const other = base(1);
+    other.top.item = id;
+    looks.push({ name: `top-${id}-b`, look: other });
   }
-  for (const id of ids("avatar.face."))
+  for (const id of ids("avatar.face.")) {
     looks.push({ name: `face-${id}`, look: { ...base(0), face: id } });
+    looks.push({ name: `face-${id}-b`, look: { ...base(1), face: id } });
+  }
   for (const id of ids("avatar.headwear.")) {
-    looks.push({
-      name: `hat-${id}`,
-      look: { ...base(0), headwear: { item: id, hairMode: "full" } },
-    });
+    const hairMode = items.find((i) => i.slot === "headwear" && i.id === id)?.hairMode ?? "full";
+    const headwear = { item: id, hairMode };
+    looks.push({ name: `hat-${id}`, look: { ...base(0), headwear } });
+    if (hairMode !== "full")
+      styles.slice(1).forEach((s, i) => {
+        looks.push({ name: `hat-${id}-h${s}`, look: { ...base(i + 1), headwear } });
+      });
   }
   return looks;
 }
@@ -142,7 +153,8 @@ function label(img, x, y, s) {
 
 /**
  * Renders the sheet: rows = look x direction, columns = CONTACT_POSES.
- * @param {{ atlas: Img, manifest: any, resolve: (look: any, pose: any, manifest: any) => { ops: any[] }, walkKeyFrame: (m: any, dir: string, frame: number) => number, remap?: (data: Uint8Array, hex: string) => void, scale?: number }} o
+ * `looks` (name prefixes) keeps only the matching looks; `items` is passed to `sampleLooks`.
+ * @param {{ atlas: Img, manifest: any, resolve: (look: any, pose: any, manifest: any) => { ops: any[] }, walkKeyFrame: (m: any, dir: string, frame: number) => number, remap?: (data: Uint8Array, hex: string) => void, scale?: number, items?: { id: string, slot: string, hairMode?: "full" | "trim" | "hidden" }[], looks?: string[] }} o
  */
 export function contactSheet({
   atlas,
@@ -151,8 +163,12 @@ export function contactSheet({
   walkKeyFrame,
   remap,
   scale = 4,
+  items = [],
+  looks: only,
 }) {
-  const looks = sampleLooks(manifest);
+  const looks = sampleLooks(manifest, items).filter(
+    (l) => !only || only.some((p) => l.name.startsWith(p)),
+  );
   const cw = CELL * scale;
   const ch = (CELL + HEADROOM) * scale;
   const left = textWidth("x".repeat(LABEL_CHARS)) * 2 + 4;
@@ -185,6 +201,12 @@ async function main() {
   const atlasPath = flag("--atlas", join(ROOT, "public/sprites/office.png"));
   const manifestPath = flag("--manifest", join(ROOT, "public/sprites/office.json"));
   const out = flag("--out", join(ROOT, ".cache/sprites/contact.png"));
+  const only = args.includes("--looks") ? (args[args.indexOf("--looks") + 1] ?? "") : "";
+  const scale = args.includes("--scale") ? Number(args[args.indexOf("--scale") + 1]) : 4;
+  if (!Number.isInteger(scale) || scale < 1 || scale > 8) {
+    console.error("sprites:contact: --scale must be an integer 1..8");
+    process.exit(1);
+  }
   if (!atlasPath || !manifestPath || !out) {
     console.error("sprites:contact: --atlas, --manifest and --out need a path");
     process.exit(1);
@@ -193,8 +215,10 @@ async function main() {
   const dir = new URL("../../src/lib/sprites/", import.meta.url);
   const characterUrl = new URL("character.ts", dir).href;
   const paletteUrl = new URL("palette.ts", dir).href;
+  const wardrobeUrl = new URL("wardrobe.ts", dir).href;
   const character = await import(characterUrl);
   const palette = await import(paletteUrl);
+  const wardrobe = await import(wardrobeUrl);
   const remap = (/** @type {Uint8Array} */ data, /** @type {string} */ hex) => {
     const ramp = palette.rampFor(hex);
     if (ramp) palette.remapRgba(data, palette.INDEX_COLOURS, ramp);
@@ -205,6 +229,9 @@ async function main() {
     resolve: character.resolveCharacter,
     walkKeyFrame: character.walkKeyFrame,
     remap,
+    scale,
+    items: wardrobe.BUNDLED_ITEMS,
+    looks: only ? only.split(",").filter(Boolean) : undefined,
   });
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, encodePng(sheet));

@@ -237,7 +237,8 @@ export function resolveCharacter(
     let dx: number;
     let dy: number;
     if (grouped && headAt) {
-      dx = headAt.flipped ? tile - headAt.x - frame.w : headAt.x;
+      // A flipped layer is mirrored by its own width, so a layer wider than the head box keeps its overhang in front.
+      dx = headAt.flipped || flip ? tile - headAt.x - frame.w : headAt.x;
       dy = headAt.y;
     } else {
       dx = flip ? tile - frame.anchor[0] - frame.w : frame.anchor[0];

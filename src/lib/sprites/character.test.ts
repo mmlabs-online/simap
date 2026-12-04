@@ -157,7 +157,28 @@ describe("characterOps", () => {
     });
     const ops = characterOps(BASE, { anim: "walk", dir: "w", frame: 1 }, m);
     expect(ops[0]).toMatchObject({ key: "avatar.body.walk.w.1", flip: false, dx: 4 });
-    expect(ops[1]).toMatchObject({ key: "avatar.hair.2.e", flip: true, dx: 7 });
+    expect(ops[1]).toMatchObject({ key: "avatar.hair.2.e", flip: true, dx: 13 });
+  });
+
+  it("a flipped wide head layer on an unflipped body mirrors by its own width", () => {
+    const m = mf({
+      "avatar.body.stand.e": { anchor: [0, 0], w: 32, head: [8, 1] },
+      "avatar.body.stand.w": { anchor: [0, 0], w: 32, head: [8, 1] },
+      "avatar.head.e": { w: 16 },
+      "avatar.head.w": { w: 16 },
+      "avatar.headwear.cap.e": { w: 19 },
+    });
+    const look: CharacterLook = { ...BASE, headwear: { item: "cap", hairMode: "full" } };
+    const at = (dir: "e" | "w") =>
+      resolveCharacter(look, { anim: "stand", dir, frame: 0 }, m).ops.filter(
+        (o) => o.slot === "head" || o.slot === "headwear",
+      );
+    const [headE, hatE] = at("e");
+    expect(headE).toMatchObject({ flip: false, dx: 8 });
+    expect(hatE).toMatchObject({ key: "avatar.headwear.cap.e", flip: false, dx: 8, dy: 1 });
+    const [headW, hatW] = at("w");
+    expect(headW).toMatchObject({ key: "avatar.head.w", flip: false, dx: 8 });
+    expect(hatW).toMatchObject({ key: "avatar.headwear.cap.e", flip: true, dx: 5, dy: 1 });
   });
 
   it("fallback chain: item pose -> item base pose -> base pose -> base stand", () => {

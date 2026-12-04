@@ -1,0 +1,128 @@
+{
+  "out": { "sheet": "assets/art/derived/wardrobe-headwear.png", "size": [96, 64] },
+  "cells": [
+    {
+      "at": [0, 0],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 17, 32, 15] },
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#343d5a": "#343d5a",
+            "#49557e": "#49557e",
+            "#111528": "#111528",
+            "#23294d": "#23294d",
+            "#fac14d": "#fac14d",
+            "#ffd683": "#ffd683"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [32, 0],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [192, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 17, 32, 15] },
+        { "keepRects": [[8, 1, 19, 18]] },
+        {
+          "map": {
+            "#343d5a": "#343d5a",
+            "#49557e": "#49557e",
+            "#111528": "#111528",
+            "#23294d": "#23294d",
+            "#fac14d": "#fac14d",
+            "#ffd683": "#ffd683"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [64, 0],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [384, 0, 32, 32],
+      "steps": [
+        { "clear": [0, 17, 32, 15] },
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#343d5a": "#343d5a",
+            "#49557e": "#49557e",
+            "#111528": "#111528",
+            "#23294d": "#23294d",
+            "#fac14d": "#fac14d",
+            "#ffd683": "#ffd683"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [0, 32],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [0, 96, 32, 32],
+      "steps": [
+        { "clear": [0, 17, 32, 15] },
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#ff8b31": "#ff8b31",
+            "#592700": "#592700",
+            "#f47b1e": "#f47b1e",
+            "#e1721d": "#e1721d",
+            "#9c2912": "#9c2912",
+            "#ed4320": "#ed4320",
+            "#d73c1c": "#d73c1c"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [32, 32],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [192, 96, 32, 32],
+      "steps": [
+        { "clear": [0, 17, 32, 15] },
+        { "keepRects": [[8, 1, 19, 18]] },
+        {
+          "map": {
+            "#ff8b31": "#ff8b31",
+            "#592700": "#592700",
+            "#f47b1e": "#f47b1e",
+            "#e1721d": "#e1721d",
+            "#9c2912": "#9c2912",
+            "#ed4320": "#ed4320",
+            "#d73c1c": "#d73c1c"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [64, 32],
+      "src": "assets/art/sources/metrocity/v2/Suit.png",
+      "rect": [384, 96, 32, 32],
+      "steps": [
+        { "clear": [0, 17, 32, 15] },
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#ff8b31": "#ff8b31",
+            "#592700": "#592700",
+            "#f47b1e": "#f47b1e",
+            "#e1721d": "#e1721d",
+            "#9c2912": "#9c2912",
+            "#ed4320": "#ed4320",
+            "#d73c1c": "#d73c1c"
+          },
+          "strict": true
+        }
+      ]
+    }
+  ]
+}
