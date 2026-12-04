@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | M |
 | Areas | db, security |
 | Gate | plan-approval |
 | Depends on | GAME-007 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-03 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-04T02:04:30Z |
 | PR | — |
 
 Track: GAME (D136). Branch `ticket/GAME-013` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
@@ -46,7 +46,7 @@ Spec VIS-06 (D130, D137 OQ-99), R2, R6.
 - Manual: migrate a dev DB with existing looks.
 
 ## Notes / answers from Ming
-Waiting for Ming: plan approval (High tier)
+Plan approved 2026-12-04 (Ming: "duyệt plan GAME-013"; assumptions A1–A9 accepted as written).
 
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
