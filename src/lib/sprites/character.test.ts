@@ -12,6 +12,7 @@ import {
   SLOTS,
   characterOps,
   fromAvatarLook,
+  hasTransition,
   resolveCharacter,
   restPose,
   toFrameOps,
@@ -429,5 +430,62 @@ describe("VIS-02 poses: type, blink, side sit, stand", () => {
   it("restPose({dir, pose}) = {anim: pose, dir, frame: 0}", () => {
     expect(restPose({ dir: "e", pose: "sit" })).toEqual({ anim: "sit", dir: "e", frame: 0 });
     expect(restPose({ dir: "n", pose: "stand" })).toEqual({ anim: "stand", dir: "n", frame: 0 });
+  });
+});
+
+describe("trans pose (GAME-011)", () => {
+  const keysOf = (frames: Record<string, F>, pose: Pose) =>
+    characterOps(BASE, pose, mf(frames)).map((o) => `${o.slot}:${o.key}${o.flip ? ":flip" : ""}`);
+  const all = (d: string) => ({
+    [`avatar.body.trans.${d}`]: {
+      head: [8, 3] as [number, number],
+      anchor: [0, -4] as [number, number],
+    },
+    [`avatar.shirt.trans.${d}`]: {},
+    [`avatar.head.${d}`]: {},
+    [`avatar.hair.2.${d}`]: {},
+    "avatar.body.stand.e": {},
+  });
+
+  it("trans resolves body and shirt trans.<d>; w uses its own key, else mirrors e; head and hair follow the body head anchor", () => {
+    const look: CharacterLook = { ...BASE, top: { item: null, colour: "#t" } };
+    const frames = { ...all("s"), "avatar.shirt.trans.s": {} };
+    const k = characterOps(look, { anim: "trans", dir: "s", frame: 0 }, mf(frames));
+    expect(k.map((o) => o.key)).toEqual(
+      expect.arrayContaining(["avatar.body.trans.s", "avatar.shirt.trans.s"]),
+    );
+    const body = k.find((o) => o.slot === "body")!;
+    for (const slot of ["head", "hair"])
+      expect(
+        k.find((o) => o.slot === slot),
+        slot,
+      ).toMatchObject({
+        dx: body.dx + 8,
+        dy: body.dy + 3,
+      });
+    const e = keysOf(all("e"), { anim: "trans", dir: "w", frame: 0 });
+    expect(e).toContain("body:avatar.body.trans.e:flip");
+    const own = keysOf(
+      { ...all("e"), "avatar.body.trans.w": {} },
+      { anim: "trans", dir: "w", frame: 0 },
+    );
+    expect(own).toContain("body:avatar.body.trans.w");
+  });
+
+  it("hasTransition is false for a manifest without the keys, true for the committed one", () => {
+    const committed = JSON.parse(
+      readFileSync("public/sprites/office.json", "utf8"),
+    ) as SpriteManifest;
+    expect(hasTransition(committed)).toBe(true);
+    expect(hasTransition(undefined)).toBe(false);
+    expect(hasTransition(mf({}))).toBe(false);
+    const part = Object.fromEntries(
+      Object.entries(committed.frames).filter(([k]) => k !== "avatar.shirt.trans.n"),
+    );
+    expect(hasTransition({ ...committed, frames: part })).toBe(false);
+    const noW = Object.fromEntries(
+      Object.entries(committed.frames).filter(([k]) => !k.endsWith(".trans.w")),
+    );
+    expect(hasTransition({ ...committed, frames: noW })).toBe(true);
   });
 });

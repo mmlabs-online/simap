@@ -263,8 +263,8 @@ walk frames). Head and hair sprites carry the anchor `[-8, -1]` (negated like ev
 
 ### Seated frames (GAME-006)
 
-`metrocity.mjs` also writes `assets/art/derive/metrocity-sit-{body,shirt}.json` (sheets 64 x 128: column 0 = `sit`,
-column 1 = `type.1`; rows `s`, `e`, `n`, `w`). Each cell is the `stand` cell of that layer and direction with the legs
+`metrocity.mjs` also writes `assets/art/derive/metrocity-sit-{body,shirt}.json` (sheets 96 x 128: column 0 = `sit`,
+column 1 = `type.1`, column 2 = `trans` (GAME-011); rows `s`, `e`, `n`, `w`). Each cell is the `stand` cell of that layer and direction with the legs
 cut (`LEG_CUT`), the figure shifted `SIT_DROP` = 3 px down (`SIT_DX` = 0) and a `paint` step for the legs; the body also
 clears the head. `s`/`n` keep the stand torso with a short jeans stub (`s`: knees and shoe tops, `n`: seat edge, no
 shoes); `e`/`w` have a thigh forward, knee, shin and shoe. `type.1` repeats the sit steps and paints 2 to 4 px of arm
@@ -274,6 +274,15 @@ source `w` stand cell, so `sit.w` and `type.w.1` are their own keys, never a fli
 (`desk.single` + `chair.office`); `seated.test.ts` checks the constants against the chair frames and writes the review
 composite `.cache/sprites/seated.png` (`pnpm test scripts/sprites/seated.test.ts`), next to `pnpm sprites:contact`.
 Ming reviews every sheet before it ships (D132).
+
+Transition frame (GAME-011): column 2 is `trans.<d>`, the half-crouch played between the walk and the seated pose in both
+directions (150 ms, `TRANSITION_MS` in `walk.ts`; skipped under reduced motion and when the atlas lacks the keys,
+`hasTransition`). Each cell is the `stand` cell with `TRANS_DROP` = 2 rows of the thigh band removed (`TRANS_CUT`, below
+the hips) and everything above it shifted down by `TRANS_DROP`, so the legs close up and the feet stay (the body also
+clears the head). The frame is drawn `TRANS_LIFT` (s 4, e 5, n 4, w 5) px above the cell origin, so its hips sit about
+midway between stand and sit; the head, face, hair and headwear ride the body `head` anchor (`[BX, BY + TRANS_DROP]`),
+so no layer other than body and shirt has a transition key. Keys: `avatar.{body,shirt}.trans.<d>`, optional, `w` is its own
+cell.
 
 ### Heads, blink and hair (GAME-007)
 

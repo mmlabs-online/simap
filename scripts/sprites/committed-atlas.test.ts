@@ -12,12 +12,18 @@ import {
   DIR_COLUMNS,
   FIXED_COLOURS,
   HAIR_STYLE_IDS,
+  HEAD_BOX,
   METROCITY_KEYS,
+  NECK_Y,
   SHADOW_COLOUR,
   SKIN_MAP,
   SKIN_ROW,
   SOURCES,
   STAND_SRC,
+  TRANS_CUT,
+  TRANS_DROP,
+  TRANS_KEYS,
+  TRANS_LIFT,
 } from "./metrocity.mjs";
 import { frameDigest, pack } from "./pack.mjs";
 import { decodePng, readPngSize } from "./png.mjs";
@@ -182,6 +188,55 @@ describe("committed atlas", () => {
     }
   });
 
+  // Fixture generated once from the base atlas (origin/feature/change-game-ui before GAME-011) with `frameDigest` of
+  // pack.mjs over every key (work/tickets/GAME-011/impl-log.md, Commands). This ticket adds frames only.
+  it("every pre-GAME-011 frame is unchanged", () => {
+    const before = JSON.parse(
+      readFileSync("scripts/sprites/fixtures/atlas-before-game-011.json", "utf8"),
+    ) as Record<string, Frame & { tiles: number[]; blocks: boolean; source: string; sha: string }>;
+    expect(Object.keys(before)).toHaveLength(241);
+    for (const [key, b] of Object.entries(before)) {
+      const f = json.frames[key];
+      expect(f, key).toBeDefined();
+      expect([f.w, f.h, f.anchor, f.head, f.tiles, f.blocks], key).toEqual([
+        b.w,
+        b.h,
+        b.anchor,
+        b.head,
+        b.tiles,
+        b.blocks,
+      ]);
+      expect(json.meta.sources[key], key).toBe(b.source);
+      expect(frameDigest(atlas, f), key).toBe(b.sha);
+    }
+  });
+
+  it("the 8 trans frames exist, each the size of its sit frame, with the head and lift anchors; each is the stand frame with the thigh band closed up", () => {
+    const px = (f: Frame, x: number, y: number) => {
+      const i = ((f.y + y) * atlas.w + f.x + x) * 4;
+      return [...atlas.data.slice(i, i + 4)];
+    };
+    expect(TRANS_KEYS).toHaveLength(8);
+    for (const l of ["body", "shirt"])
+      for (const d of DIRS) {
+        const t = frames[`avatar.${l}.trans.${d}`];
+        const sit = frames[`avatar.${l}.sit.${d}`];
+        const stand = frames[`avatar.${l}.stand.${d}`];
+        expect([t.w, t.h], `${l}.${d}`).toEqual([sit.w, sit.h]);
+        expect(t.anchor, `${l}.${d}`).toEqual([0, -TRANS_LIFT[d]]);
+        if (l === "body") expect(t.head).toEqual([HEAD_BOX[0], HEAD_BOX[1] + TRANS_DROP]);
+        else expect(t.head).toBeUndefined();
+        const cutY = TRANS_CUT[d][1];
+        // Below the head: rows above the cut are the stand rows lowered by TRANS_DROP, rows from cutY + TRANS_DROP are unchanged.
+        const top = l === "body" ? NECK_Y[d] + TRANS_DROP : TRANS_DROP;
+        for (let y = top; y < 32; y++) {
+          const src = y < cutY + TRANS_DROP ? y - TRANS_DROP : y;
+          for (let x = 0; x < 32; x++)
+            expect(px(t, x, y), `${l}.${d} ${x},${y}`).toEqual(px(stand, x, src));
+        }
+      }
+  });
+
   it("prop.mug carries anim over fx.steam.0..2 (export); no device.monitor.*.on frame and no states in the committed manifest", () => {
     expect(json.frames["prop.mug"].anim).toMatchObject({
       mode: "over",
@@ -207,7 +262,7 @@ describe("committed atlas", () => {
 
   it("every MetroCity key is a map frame of the derived source at scale 1, at most 32x32", () => {
     const map = JSON.parse(readFileSync("assets/art/sprite-map.json", "utf8"));
-    expect(METROCITY_KEYS).toHaveLength(73 + 4 + 4 * (HAIR_STYLE_IDS.length - 3));
+    expect(METROCITY_KEYS).toHaveLength(73 + 8 + 4 + 4 * (HAIR_STYLE_IDS.length - 3));
     for (const key of METROCITY_KEYS) {
       expect(json.meta.sources[key], key).toBe("map");
       expect(map.sprites[key].source, key).toBe("derived");

@@ -21,6 +21,8 @@ export const FADE_MS = 250;
 /** Frames of one walk cycle (VIS-02: stand, left step, stand, right step), one cycle per tile: about 89 ms a frame. */
 export const WALK_FRAMES = 4;
 export const MAX_WALKERS = 8;
+/** One sit<->stand transition frame (VIS-02, GAME-011), played at the chair before a walk out and after a walk in. */
+export const TRANSITION_MS = 150;
 
 export type Who = { seed: string; look: PixelLook | null };
 
@@ -45,7 +47,11 @@ export type ActiveWalk = {
   who: Who;
   path: Tile[];
   t0: number;
+  /** Total ms: `leadMs` + the walk + `tailMs` (a fade: its own length). */
   duration: number;
+  /** Transition ms before the first step (walk out of a seat) and after the last (walk into a seat); 0 without a transition. */
+  leadMs: number;
+  tailMs: number;
   /** The pose before the first step and after the last (null: stand facing the walking direction). */
   startPose: Pose | null;
   endPose: Pose | null;
@@ -115,22 +121,32 @@ export function presenceStep(
   return { baseline: next, intents: same ? diffPresence(baseline, next) : [] };
 }
 
-function plan(intent: Intent, grid: WalkGrid, now: number): ActiveWalk[] {
+function plan(intent: Intent, grid: WalkGrid, now: number, transition: boolean): ActiveWalk[] {
   const chair = (seat: string) => grid.spots[seat];
   const rest = (seat: string) => restPose(chair(seat));
   const base = { seed: intent.who.seed, who: intent.who, t0: now };
-  const walk = (mode: ActiveWalk["mode"], path: Tile[], v: Partial<ActiveWalk>): ActiveWalk => ({
-    ...base,
-    id: base.seed,
-    kind: "walk",
-    mode,
-    path,
-    duration: Math.min(MAX_WALK_MS, STEP_MS * (path.length - 1)),
-    startPose: null,
-    endPose: null,
-    hideSeat: null,
-    ...v,
-  });
+  const walk = (mode: ActiveWalk["mode"], path: Tile[], v: Partial<ActiveWalk>): ActiveWalk => {
+    const w: ActiveWalk = {
+      ...base,
+      id: base.seed,
+      kind: "walk",
+      mode,
+      path,
+      duration: Math.min(MAX_WALK_MS, STEP_MS * (path.length - 1)),
+      leadMs: 0,
+      tailMs: 0,
+      startPose: null,
+      endPose: null,
+      hideSeat: null,
+      ...v,
+    };
+    if (w.kind === "walk" && transition) {
+      w.leadMs = w.startPose?.anim === "sit" ? TRANSITION_MS : 0;
+      w.tailMs = w.endPose?.anim === "sit" ? TRANSITION_MS : 0;
+      w.duration += w.leadMs + w.tailMs;
+    }
+    return w;
+  };
   const fade = (mode: "in" | "out", seat: string, id: string): ActiveWalk =>
     walk(mode, [chair(seat)], {
       id,
@@ -170,12 +186,12 @@ export function startWalks(
   intents: readonly Intent[],
   grid: WalkGrid,
   now: number,
-  opts: { reduced: boolean },
+  opts: { reduced: boolean; transition?: boolean },
 ): WalkState {
   if (opts.reduced) return NO_WALKS;
   let walks = state.walks;
   for (const intent of intents) {
-    const added = plan(intent, grid, now);
+    const added = plan(intent, grid, now, opts.transition === true);
     if (added.length === 0) continue;
     const kept = walks.filter((w) => w.seed !== intent.who.seed);
     if (kept.length + added.length > MAX_WALKERS) continue;
@@ -198,13 +214,14 @@ export type WalkFrame = {
 
 /** Where one character is at `now`; time past the end is clamped (a hidden tab). */
 export function walkFrame(walk: ActiveWalk, now: number): WalkFrame {
-  const p = walk.duration <= 0 ? 1 : Math.min(1, Math.max(0, (now - walk.t0) / walk.duration));
-  const done = p >= 1;
+  const t = now - walk.t0;
+  const done = walk.duration <= 0 || t >= walk.duration;
   if (walk.kind === "fade") {
-    const t = walk.path[0];
+    const p = walk.duration <= 0 ? 1 : Math.min(1, Math.max(0, t / walk.duration));
+    const at = walk.path[0];
     return {
-      x: t.x,
-      y: t.y,
+      x: at.x,
+      y: at.y,
       pose: walk.endPose ?? { anim: "sit", dir: "s", frame: 0 },
       alpha: walk.mode === "in" ? p : 1 - p,
       bob: 0,
@@ -212,6 +229,19 @@ export function walkFrame(walk: ActiveWalk, now: number): WalkFrame {
     };
   }
   const segments = walk.path.length - 1;
+  const trans = (tile: Tile, pose: Pose | null): WalkFrame => ({
+    x: tile.x,
+    y: tile.y,
+    pose: { anim: "trans", dir: pose?.dir ?? "s", frame: 0 },
+    alpha: 1,
+    bob: 0,
+    done: false,
+  });
+  if (walk.leadMs > 0 && t < walk.leadMs) return trans(walk.path[0], walk.startPose);
+  if (walk.tailMs > 0 && !done && t >= walk.duration - walk.tailMs)
+    return trans(walk.path[segments], walk.endPose);
+  const walkMs = walk.duration - walk.leadMs - walk.tailMs;
+  const p = Math.min(1, Math.max(0, (t - walk.leadMs) / walkMs));
   const pos = p * segments;
   const i = Math.min(Math.floor(pos), segments - 1);
   const a = walk.path[i];
@@ -220,7 +250,7 @@ export function walkFrame(walk: ActiveWalk, now: number): WalkFrame {
   const dir = walkDir(a, b);
   const stand: Pose = { anim: "stand", dir, frame: 0 };
   let pose: Pose = { anim: "walk", dir, frame: Math.floor(pos * WALK_FRAMES + 0.5) % WALK_FRAMES };
-  if (p <= 0) pose = walk.startPose ?? stand;
+  if (p <= 0 && walk.leadMs === 0) pose = walk.startPose ?? stand;
   if (done) pose = walk.endPose ?? stand;
   return {
     x: a.x + (b.x - a.x) * f,

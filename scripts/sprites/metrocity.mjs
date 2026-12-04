@@ -1,4 +1,4 @@
-// MetroCity generator (GAME-005 base, GAME-006 seated frames, GAME-007 blink and hair styles; VIS-03). Single home of the measured MetroCity constants. Writes the derive files
+// MetroCity generator (GAME-005 base, GAME-006 seated frames, GAME-007 blink and hair styles, GAME-011 sit<->stand transition; VIS-03). Single home of the measured MetroCity constants. Writes the derive files
 // (assets/art/derive/metrocity-*.json) and merges the `derived` source and the MetroCity avatar sprites into
 // assets/art/sprite-map.json. Then run `pnpm sprites:derive` and `pnpm format`. Node built-ins only.
 // CLI: `node scripts/sprites/metrocity.mjs`. Measurements and choices: work/tickets/GAME-005, GAME-006 and GAME-007 impl-log.md.
@@ -173,6 +173,18 @@ export const SIT_LIFT = { s: 8, e: 9, n: 7, w: 9 };
 /** Tile-relative `[top, bottom]` rows of the seat mass of the Standard chair `chair.office.<d>` (measured from the atlas). */
 export const CHAIR_SEAT = { s: [-7, 20], e: [-4, 18], n: [1, 20], w: [-4, 18] };
 
+/** Rows the transition (half-crouch) figure is lowered against `stand`: about half of SIT_DROP, rounded up so it reads at 1x (GAME-011). */
+export const TRANS_DROP = 2;
+/** Rows the transition frame (and its head) is drawn above the cell origin, written as the frame anchor; about half of SIT_LIFT. Effective hips row = SEAT_ROW - SIT_DROP + TRANS_DROP - TRANS_LIFT. */
+export const TRANS_LIFT = { s: 4, e: 5, n: 4, w: 5 };
+/** Rect per direction of the stand cell removed (TRANS_DROP rows of the thigh band, just below the hips) before everything above it is shifted down by TRANS_DROP, so the legs close up and the feet stay. */
+export const TRANS_CUT = {
+  s: [0, 26, CELL, TRANS_DROP],
+  e: [0, 26, CELL, TRANS_DROP],
+  n: [0, 26, CELL, TRANS_DROP],
+  w: [0, 26, CELL, TRANS_DROP],
+};
+
 /** Palette of every paint grid: index shades, outline, eye white, jeans 1-4, shoes a-c. */
 export const PAINT_PALETTE = {
   l: "light",
@@ -254,13 +266,18 @@ export const SEATED_KEYS = [
   ),
 ].sort();
 
+/** The transition keys (GAME-011): body and shirt `trans.<d>`, one frame per direction (column 3 of the seated sheets). */
+export const TRANS_KEYS = ["body", "shirt"].flatMap((l) =>
+  DIRS.map((d) => `avatar.${l}.trans.${d}`),
+);
+
 /** The blink head keys (GAME-007), one per direction. */
 export const BLINK_KEYS = DIRS.map((d) => `avatar.head.blink.${d}`);
 
 /** Every MetroCity key of the atlas, in key order. */
 export const METROCITY_KEYS = (() => {
   /** @type {string[]} */
-  const keys = ["avatar.shadow", ...SEATED_KEYS];
+  const keys = ["avatar.shadow", ...SEATED_KEYS, ...TRANS_KEYS];
   for (const l of ["body", "shirt"])
     for (const d of DIRS) {
       keys.push(`avatar.${l}.stand.${d}`);
@@ -373,12 +390,24 @@ export function deriveSpecs() {
         rect,
         steps: [...sitSteps, paintStep(typeGrid)],
       });
+      // Transition (GAME-011): the stand cell with the thigh band closed up and the upper part lowered (feet unchanged).
+      sit[layer].push({
+        at: [2 * CELL, r * CELL],
+        src,
+        rect,
+        steps: [
+          ...(layer === "body" ? [{ clear: [BX, BY, BW, NECK_Y[d] - BY] }] : []),
+          { clear: TRANS_CUT[d] },
+          { shift: { rect: [0, 0, CELL, TRANS_CUT[d][1]], dx: 0, dy: TRANS_DROP } },
+          { map: layer === "body" ? SKIN_MAP : SHIRT_MAP, strict: true },
+        ],
+      });
     }
   });
   const w = FRAME_SRC.length * CELL;
   return {
-    "metrocity-sit-body.json": spec("metrocity-sit-body", [2 * CELL, 4 * CELL], sit.body),
-    "metrocity-sit-shirt.json": spec("metrocity-sit-shirt", [2 * CELL, 4 * CELL], sit.shirt),
+    "metrocity-sit-body.json": spec("metrocity-sit-body", [3 * CELL, 4 * CELL], sit.body),
+    "metrocity-sit-shirt.json": spec("metrocity-sit-shirt", [3 * CELL, 4 * CELL], sit.shirt),
     "metrocity-body.json": spec("metrocity-body", [w, 4 * CELL], body),
     "metrocity-head.json": spec("metrocity-head", [4 * CELL, 2 * CELL], head),
     "metrocity-shirt.json": spec("metrocity-shirt", [w, 4 * CELL], shirt),
@@ -431,6 +460,13 @@ export function spriteMapEntries() {
       });
       put(key("shirt"), "metrocity-sit-shirt", rect, { anchor: [0, SIT_LIFT[d]] });
     }
+    const trans = (/** @type {string} */ l) => `avatar.${l}.trans.${d}`;
+    const tRect = [2 * CELL, r * CELL, CELL, CELL];
+    put(trans("body"), "metrocity-sit-body", tRect, {
+      head: [BX, BY + TRANS_DROP],
+      anchor: [0, TRANS_LIFT[d]],
+    });
+    put(trans("shirt"), "metrocity-sit-shirt", tRect, { anchor: [0, TRANS_LIFT[d]] });
     HAIR_STYLE_IDS.forEach((s, i) => {
       put(`avatar.hair.${s}.${d}`, "metrocity-hair", [r * CELL + BX, i * CELL + BY, BW, BH], {
         anchor: [-BX, -BY],

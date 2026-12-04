@@ -46,3 +46,4 @@ Spec VIS-02 P2 (D129).
 
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-04 — Claude Code — IN_PROGRESS; implement attempt 1 (transition frames, walk timeline, tests); preview written for Ming.

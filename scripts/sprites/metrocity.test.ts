@@ -19,6 +19,12 @@ import {
   SIT_DROP,
   SIT_DX,
   SIT_GRIDS,
+  SIT_LIFT,
+  SEAT_ROW,
+  TRANS_CUT,
+  TRANS_DROP,
+  TRANS_KEYS,
+  TRANS_LIFT,
   TYPE_GRIDS,
   mirrorPaint,
   SHADOW_COLOUR,
@@ -80,7 +86,7 @@ describe("metrocity generator", () => {
     expect(HAIR_STYLE_IDS.length).toBeGreaterThanOrEqual(6);
     expect(HAIR_STYLE_IDS).toEqual(HAIR_STYLE_IDS.map((_, i) => i + 1));
     expect(Object.keys(HAIR_ROWS).map(Number)).toEqual(HAIR_STYLE_IDS);
-    expect(METROCITY_KEYS).toHaveLength(73 + 4 + 4 * (HAIR_STYLE_IDS.length - 3));
+    expect(METROCITY_KEYS).toHaveLength(73 + 8 + 4 + 4 * (HAIR_STYLE_IDS.length - 3));
     expect(BLINK_KEYS).toEqual(DIRS.map((d) => `avatar.head.blink.${d}`));
     for (const k of BLINK_KEYS) expect(METROCITY_KEYS, k).toContain(k);
     for (const s of HAIR_STYLE_IDS)
@@ -177,11 +183,11 @@ describe("metrocity generator", () => {
     expect(SIT_DROP >= 3 && SIT_DROP <= 4).toBe(true);
     const body = sitCells("body");
     const shirt = sitCells("shirt");
-    expect(body).toHaveLength(8);
+    expect(body).toHaveLength(12);
     DIRS.forEach((d, r) => {
       for (const c of [0, 1]) {
-        const b = body[r * 2 + c];
-        const s = shirt[r * 2 + c];
+        const b = body[r * 3 + c];
+        const s = shirt[r * 3 + c];
         expect(b.at).toEqual([c * 32, r * 32]);
         expect(b.rect[0]).toBe((DIR_COLUMNS[d] + STAND_SRC) * 32);
         expect(s.rect[0]).toBe(b.rect[0]);
@@ -204,13 +210,56 @@ describe("metrocity generator", () => {
     for (const layer of ["body", "shirt"] as const) {
       const cells = sitCells(layer);
       for (let r = 0; r < 4; r++) {
-        const sit = cells[r * 2].steps;
-        const type = cells[r * 2 + 1].steps;
+        const sit = cells[r * 3].steps;
+        const type = cells[r * 3 + 1].steps;
         expect(type.slice(0, sit.length)).toEqual(sit);
         expect(type).toHaveLength(sit.length + 1);
         expect(Object.keys(type[sit.length])).toEqual(["paint"]);
         expect(Object.keys(sit[sit.length - 1])).toEqual(["paint"]);
       }
+    }
+  });
+
+  it("TRANS_KEYS are 8 and in METROCITY_KEYS; sprite-map entries carry the head and lift anchors", () => {
+    expect(TRANS_KEYS).toHaveLength(8);
+    for (const k of TRANS_KEYS) expect(METROCITY_KEYS, k).toContain(k);
+    const sprites = spriteMapEntries().sprites;
+    for (const d of DIRS) {
+      expect(sprites[`avatar.body.trans.${d}`].head).toEqual([
+        HEAD_BOX[0],
+        HEAD_BOX[1] + TRANS_DROP,
+      ]);
+      expect(sprites[`avatar.body.trans.${d}`].anchor).toEqual([0, TRANS_LIFT[d]]);
+      expect(sprites[`avatar.shirt.trans.${d}`].anchor).toEqual([0, TRANS_LIFT[d]]);
+      expect(sprites[`avatar.shirt.trans.${d}`]).not.toHaveProperty("head");
+    }
+  });
+
+  it("trans cell = stand cell, body clears the head, TRANS_CUT removed, one shift of TRANS_DROP above it; sit and type cells keep their column", () => {
+    for (const layer of ["body", "shirt"] as const) {
+      const cells = sitCells(layer);
+      expect(cells).toHaveLength(12);
+      DIRS.forEach((d, r) => {
+        const c = cells[r * 3 + 2];
+        expect(c.at).toEqual([64, r * 32]);
+        expect(c.rect).toEqual(cells[r * 3].rect);
+        const pick = (name: string) => c.steps.filter((x) => name in x).map((x) => x[name]);
+        expect(pick("clear").slice(layer === "body" ? 1 : 0)).toEqual([TRANS_CUT[d]]);
+        expect(pick("shift")).toEqual([
+          { rect: [0, 0, 32, TRANS_CUT[d][1]], dx: 0, dy: TRANS_DROP },
+        ]);
+        expect(pick("paint")).toEqual([]);
+        expect(TRANS_CUT[d][3]).toBe(TRANS_DROP);
+      });
+    }
+  });
+
+  it("trans hips row is within 1 row of the midpoint of the stand and sit hips rows, per direction", () => {
+    for (const d of DIRS) {
+      const stand = SEAT_ROW[d] - SIT_DROP;
+      const sit = SEAT_ROW[d] - SIT_LIFT[d];
+      const trans = stand + TRANS_DROP - TRANS_LIFT[d];
+      expect(Math.abs(trans - (stand + sit) / 2), d).toBeLessThanOrEqual(1);
     }
   });
 

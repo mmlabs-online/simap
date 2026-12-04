@@ -1,7 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
-import { characterOps, fromAvatarLook, restPose, walkKeyFrame, type Pose } from "./character";
+import {
+  characterOps,
+  fromAvatarLook,
+  hasTransition,
+  restPose,
+  walkKeyFrame,
+  type Pose,
+} from "./character";
 import type { RoomLayout, Rotation, SeatView } from "./layout";
 import { buildDrawList } from "./placement";
 import { resolveLook } from "./pixel-look";
@@ -19,6 +26,7 @@ import {
   skipAll,
   startWalks,
   STEP_MS,
+  TRANSITION_MS,
   walkerOps,
   walkFrame,
   type Intent,
@@ -524,5 +532,126 @@ describe("walk-in to a desk-only seat", () => {
       endPose: { anim: "stand", dir: "n", frame: 0 },
       hideSeat: "a",
     });
+  });
+});
+
+describe("sit<->stand transition (GAME-011)", () => {
+  const withT = (intents: Intent[], transition = true, reduced = false) =>
+    startWalks(NO_WALKS, intents, gridOf(layout()), T0, { reduced, transition });
+  const [inPlain] = run([{ kind: "in", seat: "a", who: who("m1") }]).walks;
+  const [inT] = withT([{ kind: "in", seat: "a", who: who("m1") }]).walks;
+  const [outT] = withT([{ kind: "out", seat: "a", who: who("m1") }]).walks;
+  const [moveT] = withT([{ kind: "move", from: "a", to: "b", who: who("m1") }]).walks;
+  const walkMs = (w: typeof inT) => w.duration - w.leadMs - w.tailMs;
+
+  it("TRANSITION_MS is 150", () => {
+    expect(TRANSITION_MS).toBe(150);
+  });
+
+  it("in with transition: walkFrame is walk, then trans at the chair facing the chair direction for TRANSITION_MS, then done", () => {
+    expect(inT).toMatchObject({ leadMs: 0, tailMs: TRANSITION_MS });
+    expect(inT.duration).toBe(inPlain.duration + TRANSITION_MS);
+    const mid = walkFrame(inT, T0 + walkMs(inT) / 2);
+    expect(mid.pose.anim).toBe("walk");
+    const tail = walkFrame(inT, T0 + walkMs(inT) + 10);
+    expect(tail).toMatchObject({
+      x: 4,
+      y: 2,
+      pose: { anim: "trans", dir: "n" },
+      done: false,
+      bob: 0,
+      alpha: 1,
+    });
+    expect(walkFrame(inT, T0 + inT.duration - 1).pose.anim).toBe("trans");
+    expect(walkFrame(inT, T0 + inT.duration)).toMatchObject({
+      pose: { anim: "sit", dir: "n" },
+      done: true,
+    });
+  });
+
+  it("out with transition: trans at the chair first, then the walk, no sit pose during the walk", () => {
+    expect(outT).toMatchObject({ leadMs: TRANSITION_MS, tailMs: 0 });
+    const first = walkFrame(outT, T0);
+    expect(first).toMatchObject({ x: 4, y: 2, pose: { anim: "trans", dir: "n" }, done: false });
+    expect(walkFrame(outT, T0 + TRANSITION_MS - 1).pose.anim).toBe("trans");
+    for (let t = TRANSITION_MS; t < outT.duration; t += 25)
+      expect(walkFrame(outT, T0 + t).pose.anim, `t=${t}`).not.toMatch(/^(sit|trans)$/);
+    expect(walkFrame(outT, T0 + outT.duration)).toMatchObject({ done: true, alpha: 0 });
+  });
+
+  it("move has lead and tail", () => {
+    expect(moveT).toMatchObject({ leadMs: TRANSITION_MS, tailMs: TRANSITION_MS });
+    expect(walkFrame(moveT, T0).pose).toMatchObject({ anim: "trans", dir: "n" });
+    expect(walkFrame(moveT, T0 + moveT.duration - 1).pose.anim).toBe("trans");
+    expect(walkFrame(moveT, T0 + moveT.duration).done).toBe(true);
+    expect(moveT.duration).toBe(walkMs(moveT) + 2 * TRANSITION_MS);
+  });
+
+  it("without transition the timing and poses are unchanged", () => {
+    expect(inPlain).toMatchObject({ leadMs: 0, tailMs: 0 });
+    expect(withT([{ kind: "in", seat: "a", who: who("m1") }], false).walks).toEqual([inPlain]);
+    expect(walkFrame(inPlain, T0 + inPlain.duration - 1).pose.anim).toBe("walk");
+  });
+
+  it("fades and desk-only (stand pose) seats get no transition", () => {
+    const [fade] = startWalks(
+      NO_WALKS,
+      [{ kind: "in", seat: "a", who: who("m1") }],
+      gridOf(layout({ fixtures: [] })),
+      T0,
+      { reduced: false, transition: true },
+    ).walks;
+    expect(fade).toMatchObject({ kind: "fade", leadMs: 0, tailMs: 0, duration: FADE_MS });
+    const grid = gridOf(layout());
+    const standGrid = {
+      ...grid,
+      spots: { ...grid.spots, a: { ...grid.spots.a, pose: "stand" as const } },
+    };
+    const [w] = startWalks(NO_WALKS, [{ kind: "in", seat: "a", who: who("m1") }], standGrid, T0, {
+      reduced: false,
+      transition: true,
+    }).walks;
+    expect(w).toMatchObject({ leadMs: 0, tailMs: 0, duration: inPlain.duration });
+  });
+
+  it("the 4300 ms cap applies to the walking part", () => {
+    const long = layout({ w: 30, h: 30, seats: [desk("a", 28, 28)] });
+    const [w] = startWalks(
+      NO_WALKS,
+      [{ kind: "in", seat: "a", who: who("m1") }],
+      gridOf(long),
+      T0,
+      { reduced: false, transition: true },
+    ).walks;
+    expect(w.path.length - 1).toBeGreaterThan(MAX_WALK_MS / STEP_MS);
+    expect(w.duration).toBe(MAX_WALK_MS + TRANSITION_MS);
+  });
+
+  it("reduced motion starts nothing, with transition: true", () => {
+    expect(withT([{ kind: "in", seat: "a", who: who("m1") }], true, true)).toEqual(NO_WALKS);
+  });
+
+  it("walkerOps with the committed manifest draws avatar.body.trans.<d> and avatar.shirt.trans.<d>", () => {
+    expect(hasTransition(manifest)).toBe(true);
+    for (const dir of ["s", "e", "n", "w"] as const) {
+      const keys = walkerOps(manifest, who("m1"), { anim: "trans", dir, frame: 0 }, 2, 1).map(
+        (o) => o.key,
+      );
+      expect(keys).toContain(`avatar.body.trans.${dir === "w" ? "w" : dir}`);
+      expect(keys).toContain(`avatar.shirt.trans.${dir}`);
+    }
+  });
+
+  it("a manifest without the trans keys has no transition and a walk planned with transition:false never requests them", () => {
+    const frames = Object.fromEntries(
+      Object.entries(manifest.frames).filter(([k]) => !k.includes(".trans.")),
+    );
+    const bare = { ...manifest, frames };
+    expect(hasTransition(bare)).toBe(false);
+    for (let t = 0; t <= inPlain.duration; t += 50) {
+      const f = walkFrame(inPlain, T0 + t);
+      const keys = walkerOps(bare, inPlain.who, f.pose, f.x, f.y).map((o) => o.key);
+      expect(keys.some((k) => k.includes(".trans."))).toBe(false);
+    }
   });
 });
