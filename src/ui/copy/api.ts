@@ -96,6 +96,11 @@ export const apiCopy = {
     push_disabled: "Push notifications are not available on this server.",
     invalid_subscription: "This browser's push subscription is not valid.",
     push_service_not_allowed: "This browser's push service is not supported.",
+    last_option: "At least one option in this list must stay visible.",
+    option_name_taken: "Another colour in this list already has this name.",
+    option_limit: "This list has reached the limit of 100 colours.",
+    invalid_option: "Check the name and the colour.",
+    invalid_order: "The list changed. Reload and try again.",
   } satisfies Record<ApiErrorCode, string>,
 } as const;
 
