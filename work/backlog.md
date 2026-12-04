@@ -250,7 +250,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-014 | Character options API | MERGED | P3 | M | api, security | GAME-013 | none | 1 | 2026-12-04 |
 | GAME-015 | Characters page: Colours and Hair styles | MERGED | P3 | M | ui, ux | GAME-014 | none | 2 | 2026-12-04 |
 | GAME-016 | Starter wardrobe art | MERGED | P3 | M | ui | GAME-007 | none | 1 | 2026-12-04 |
-| GAME-017 | Wardrobe items model and API | PLANNING | P3 | M | db, api, security | GAME-013, GAME-016 | plan-approval | 0 | 2026-12-04 |
+| GAME-017 | Wardrobe items model and API | BLOCKED | P3 | M | db, api, security | GAME-013, GAME-016 | plan-approval | 0 | 2026-12-04 |
 | GAME-018 | Member look from org options | BACKLOG | P3 | M | api, ui, ux | GAME-014, GAME-017 | none | 0 | 2026-12-03 |
 | GAME-019 | Characters page: Items section | BACKLOG | P3 | S | ui | GAME-015, GAME-017 | none | 0 | 2026-12-03 |
 | GAME-020 | Contract migration: drop the index look | BACKLOG | P3 | S | db | GAME-018 | plan-approval | 0 | 2026-12-03 |
