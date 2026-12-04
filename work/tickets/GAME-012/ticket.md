@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-03 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/281 |
 
 Track: GAME (D136). Branch `ticket/GAME-012` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
@@ -46,3 +46,9 @@ Spec VIS-05 camera bullet (D88, D91).
 
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+
+### 2026-12-04 — claude — DONE
+- Agent calls: 3 (planner×1 sonnet ~48k, implementer×1 ~57k, reviewer×1 ~56k); fast lane, no consult.
+- Done: pure ease math + createCameraEase/useCameraEase (CSS-transform zoom ease, integer pan tween, drag snap, reduced-motion off); PASS on attempt 1 with two should-fix follow-ups; PR #281 into feature/change-game-ui.
+- In progress / next: follow-ups (zoom during pan ease drift; shouldEaseZoom tests); Ming feel-check on trackpad/wheel.
+- Gotchas: no DOM test env — hook logic tested through the factory; notch heuristic |delta| ≥ 50.
