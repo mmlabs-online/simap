@@ -6,11 +6,12 @@ import type {
   HairStyleDto,
 } from "@/lib/character-options/types";
 
-const HEXES = ["#c68642", "#8d5524", "#f1c27d", "#ffdbac", "#e0ac69", "#5c3a21"];
+/** Six distinct, valid colours. */
+const hexOf = (i: number): string => `#${(0x102030 + (i % 6) * 0x0a0b0c).toString(16)}`;
 
 /** A colour as the API returns it, with optional overrides (tests only). */
 export function colour(kind: ColourKind, i: number, over: Partial<ColourDto> = {}): ColourDto {
-  const hex = over.hex ?? HEXES[i % HEXES.length];
+  const hex = over.hex ?? hexOf(i);
   return {
     id: `${kind}-${i}`,
     kind,

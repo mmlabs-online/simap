@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CHARACTER_OPTION_LIMITS } from "@/lib/character-options/types";
+import type { SpriteFrame, SpriteManifest } from "@/lib/sprites/types";
 import { apiErrorMessage } from "../copy/api";
 import { charactersCopy } from "../copy/characters";
 import {
@@ -14,6 +15,8 @@ import {
   listOf,
   moveId,
   renamePlan,
+  sampleLook,
+  samplePreview,
   settleOption,
 } from "./characters-state";
 import { colour, options, style } from "./test-options";
@@ -173,5 +176,103 @@ describe("defaultSelection", () => {
     expect(sel.skin).toBe("skin-1");
     expect(sel.hair).toBe("hair-0");
     expect(sel.hairStyles).toBe("style-5");
+  });
+});
+
+describe("sampleLook", () => {
+  const o = options();
+  const sel = defaultSelection(o);
+
+  it("selected ids drive the hexes and the style", () => {
+    const r = sampleLook(o, { ...sel, skin: "skin-2", hairStyles: "style-3" }, null)!;
+    expect(r.look.skin).toBe(o.colours.skin[2].hex);
+    expect(r.look.hair).toBe(o.colours.hair[0].hex);
+    expect(r.look.top).toEqual({ item: null, colour: o.colours.shirt[0].hex });
+    expect(r.look.pants).toEqual({ item: null, colour: o.colours.pants[0].hex });
+    expect(r.look.style).toBe(3);
+    expect(r.parts.map((p) => p.name)).toEqual([
+      "Skin 3",
+      "Hair 1",
+      "Shirt 1",
+      "Pants 1",
+      "Style 3",
+    ]);
+  });
+
+  it("an unknown id falls back to the first visible row", () => {
+    const r = sampleLook(o, { ...sel, hair: "gone" }, null)!;
+    expect(r.look.hair).toBe(o.colours.hair[0].hex);
+  });
+
+  it("a hidden selected row is used and marked hidden", () => {
+    const h = options({
+      colours: { ...o.colours, shirt: [colour("shirt", 0), colour("shirt", 1, { hidden: true })] },
+    });
+    const r = sampleLook(h, { ...defaultSelection(h), shirt: "shirt-1" }, null)!;
+    expect(r.look.top?.colour).toBe(h.colours.shirt[1].hex);
+    expect(r.parts[2]).toEqual({ name: "Shirt 2", mark: "hidden" });
+  });
+
+  it("a valid draft overrides its kind and is marked draft; an invalid draft is ignored", () => {
+    const r = sampleLook(o, sel, { kind: "pants", hex: "#A1B2C3" })!;
+    expect(r.look.pants?.colour).toBe("#a1b2c3");
+    expect(r.parts[3].mark).toBe("draft");
+    const bad = sampleLook(o, sel, { kind: "pants", hex: "#abc" })!;
+    expect(bad.look.pants?.colour).toBe(o.colours.pants[0].hex);
+    expect(bad.parts[3].mark).toBeNull();
+  });
+
+  it("an empty list gives null", () => {
+    const e = options({ hairStyles: [] });
+    expect(sampleLook(e, defaultSelection(e), null)).toBeNull();
+  });
+
+  it("is rebuilt from a reloaded DTO: a renamed row shows its new name", () => {
+    const renamed = options({
+      colours: {
+        ...o.colours,
+        skin: [colour("skin", 0, { name: "Tan" }), ...o.colours.skin.slice(1)],
+      },
+    });
+    expect(sampleLook(renamed, defaultSelection(renamed), null)!.parts[0].name).toBe("Tan");
+  });
+});
+
+describe("samplePreview", () => {
+  const f = (w: number, h: number): SpriteFrame => ({
+    x: 0,
+    y: 0,
+    w,
+    h,
+    anchor: [0, 0],
+    tiles: [1, 1],
+    blocks: false,
+  });
+  const base: Record<string, SpriteFrame> = {
+    "avatar.body.sit.s": f(10, 20),
+    "avatar.shirt.sit.s": f(10, 10),
+    "avatar.head.s": f(16, 14),
+    "avatar.hair.1.s": f(18, 8),
+  };
+  const m = (extra: Record<string, SpriteFrame> = {}) =>
+    ({ tile: 32, frames: { ...base, ...extra }, layers: [] }) as SpriteManifest;
+  const look = sampleLook(options(), defaultSelection(options()), null)!.look;
+
+  it("with pants frames: pantsDrawn and a pants op tinted with the pants hex", () => {
+    const r = samplePreview(m({ "avatar.pants.sit.s": f(10, 8) }), look, "front")!;
+    expect(r.pantsDrawn).toBe(true);
+    expect(r.box.ops.find((o) => o.slot === "pants")?.tint).toBe(look.pants?.colour);
+  });
+
+  it("without pants frames: no pants op and pantsDrawn false", () => {
+    const r = samplePreview(m(), look, "front")!;
+    expect(r.pantsDrawn).toBe(false);
+    expect(r.box.ops.some((o) => o.slot === "pants")).toBe(false);
+  });
+
+  it("a missing body frame gives null", () => {
+    const manifest = m();
+    delete manifest.frames["avatar.body.sit.s"];
+    expect(samplePreview(manifest, look, "front")).toBeNull();
   });
 });

@@ -8,6 +8,8 @@ import { hexInput } from "./characters-state";
 
 const copy = charactersCopy.add;
 
+/** The native picker needs a value even while the text is not a valid colour. */
+const PICKER_FALLBACK = `#${"0".repeat(6)}`;
 const TONE_ORDER = ["light", "mid", "dark"] as const;
 
 /** The three tones as small swatches, each with its hex as text (colour is never the only signal). */
@@ -103,7 +105,7 @@ export function AddColourForm({
           type="color"
           aria-label={copy.pickerLabel}
           className="h-control w-12 cursor-pointer rounded-lg border border-border-strong bg-surface p-1"
-          value={valid ?? "#000000"}
+          value={valid ?? PICKER_FALLBACK}
           onChange={(e) => onChange({ hex: e.target.value })}
         />
       </div>

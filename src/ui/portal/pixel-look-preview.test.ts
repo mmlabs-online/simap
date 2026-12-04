@@ -3,7 +3,7 @@ import { HAIR_RAMP, SHIRT_RAMP, SKIN_RAMP } from "@/lib/sprites/avatar";
 import { fromAvatarLook, type CharacterLook } from "@/lib/sprites/character";
 import { lookFromChoice } from "@/lib/sprites/pixel-look";
 import type { SpriteFrame, SpriteManifest } from "@/lib/sprites/types";
-import { headOps, headOpsOf, headScale, previewOps } from "./pixel-look-preview";
+import { headOps, headOpsOf, headScale, previewOps, previewOpsOfLook } from "./pixel-look-preview";
 
 const frame = (
   w: number,
@@ -111,5 +111,48 @@ describe("headScale", () => {
 
   it("falls back to 1x when the width does not fit at 2x", () => {
     expect(headScale({ width: 17 }, 32)).toBe(1);
+  });
+});
+
+describe("previewOpsOfLook", () => {
+  const withStyles = () => {
+    const m = full();
+    m.frames["avatar.hair.5.s"] = frame(18, 8, [0, 0]);
+    m.frames["avatar.pants.sit.s"] = frame(10, 8, [-4, 8]);
+    return m;
+  };
+  const hexLook: CharacterLook = {
+    skin: "#112233",
+    hair: "#445566",
+    style: 3,
+    top: { item: null, colour: "#778899" },
+    pants: { item: null, colour: "#aabbcc" },
+    face: null,
+    headwear: null,
+    hand: null,
+  };
+
+  it("tints equal the look's hexes (body and head skin, top shirt, hair hair, pants pants)", () => {
+    const out = previewOpsOfLook(withStyles(), hexLook, "front")!;
+    expect(out.ops.map((o) => [o.slot, o.tint])).toEqual([
+      ["body", "#112233"],
+      ["pants", "#aabbcc"],
+      ["top", "#778899"],
+      ["head", "#112233"],
+      ["hair", "#445566"],
+    ]);
+  });
+
+  it("style 5 selects the avatar.hair.5 frames", () => {
+    const out = previewOpsOfLook(withStyles(), { ...hexLook, style: 5 }, "front")!;
+    expect(out.ops.find((o) => o.slot === "hair")?.key).toBe("avatar.hair.5.s");
+  });
+
+  it("pants set but no pants frame gives null; previewOps is unchanged for an index look", () => {
+    expect(previewOpsOfLook(full(), hexLook, "front")).toBeNull();
+    expect(previewOpsOfLook(full(), { ...hexLook, pants: null }, "front")).not.toBeNull();
+    expect(previewOps(full(), look, "front")).toEqual(
+      previewOpsOfLook(full(), fromAvatarLook(lookFromChoice(look)), "front"),
+    );
   });
 });

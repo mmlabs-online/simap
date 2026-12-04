@@ -57,7 +57,7 @@ export const charactersCopy = {
     nameLabel: "Name",
     hexLabel: "Colour (#rrggbb)",
     pickerLabel: "Pick a colour",
-    hexError: "Enter a colour like #a1b2c3.",
+    hexError: "Enter a colour like #rrggbb.",
     nameError: "Enter a name of 1 to 40 characters.",
     tonesLabel: "Derived tones",
     tones: { light: "Light", mid: "Mid", dark: "Dark" },

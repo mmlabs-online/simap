@@ -137,11 +137,11 @@ export function CharactersView({
       )}
 
       {access === "ok" && load.status === "ready" && options && (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="grid gap-6 lg:grid-cols-3">
           {preview && (
             <aside className="lg:order-2 lg:sticky lg:top-4 lg:self-start">{preview}</aside>
           )}
-          <div className="flex min-w-0 flex-col gap-8">
+          <div className="flex min-w-0 flex-col gap-8 lg:col-span-2">
             <section aria-labelledby="characters-colours" className="flex flex-col gap-4">
               <div className="flex flex-col gap-1">
                 <h2 id="characters-colours" className="text-subtitle text-text-primary">

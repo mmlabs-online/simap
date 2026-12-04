@@ -4,17 +4,23 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ColourKind } from "@/lib/character-options/types";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { charactersCopy } from "../copy/characters";
+import type { AvatarView } from "@/lib/sprites/avatar";
+import { useAtlas } from "../roomlayout/useAtlas";
 import { useSession } from "../session";
+import { CharacterPreview } from "./CharacterPreview";
 import { CharactersView, type CharactersHandlers } from "./CharactersView";
 import { createCharactersApi, type WriteRun } from "./characters-api";
 import {
   addPlan,
   canManageCharacters,
   defaultSelection,
+  hexInput,
   hiddenToggle,
   listOf,
   moveId,
   renamePlan,
+  sampleLook,
+  samplePreview,
   settleOption,
   type AddingState,
   type EditingState,
@@ -82,11 +88,23 @@ function CharactersLoaded() {
   const [status, setStatus] = useState<string | null>(null);
   const [editing, setEditing] = useState<EditingState | null>(null);
   const [adding, setAdding] = useState<AddingState | null>(null);
+  const [view, setView] = useState<AvatarView>("front");
+  const { atlas, failed } = useAtlas();
   const focusAfter = useRef<string | null>(null);
 
   const selection = useMemo<Selection>(
     () => (data ? { ...defaultSelection(data), ...picked } : EMPTY_SELECTION),
     [data, picked],
+  );
+
+  const sample = useMemo(() => {
+    if (!data) return null;
+    const draft = adding && hexInput(adding.hex) ? { kind: adding.kind, hex: adding.hex } : null;
+    return sampleLook(data, selection, draft);
+  }, [data, selection, adding]);
+  const drawn = useMemo(
+    () => (atlas && sample ? samplePreview(atlas.manifest, sample.look, view) : null),
+    [atlas, sample, view],
   );
 
   // Restore focus to the moved row's button once the reloaded list is on screen.
@@ -248,6 +266,16 @@ function CharactersLoaded() {
       adding={adding}
       status={status}
       handlers={handlers}
+      preview={
+        <CharacterPreview
+          atlas={atlas}
+          atlasFailed={failed}
+          sample={drawn}
+          parts={sample?.parts ?? []}
+          view={view}
+          onViewChange={setView}
+        />
+      }
     />
   );
 }

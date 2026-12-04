@@ -8,9 +8,13 @@ import {
   type HairStyleDto,
   type OptionPatchValue,
 } from "@/lib/character-options/types";
+import type { AvatarView } from "@/lib/sprites/avatar";
+import type { CharacterLook } from "@/lib/sprites/character";
+import type { SpriteManifest } from "@/lib/sprites/types";
 import { atLeastTier, type Tier } from "@/lib/tier";
 import { normaliseHex } from "@/lib/validate/character-options";
 import { text } from "@/lib/validate/map-item";
+import { previewOpsOfLook, type Boxed } from "../portal/pixel-look-preview";
 import { apiErrorMessage } from "../copy/api";
 import { charactersCopy } from "../copy/characters";
 
@@ -141,3 +145,63 @@ export type OptionError = { list: ListKey; rowId: string | null; message: string
 
 /** What a write came to: `message` is set when it was refused. */
 export type WriteOutcome = { done: boolean; message: string | null };
+
+export type PreviewPart = { name: string; mark: "hidden" | "draft" | null };
+export type Draft = { kind: ColourKind; hex: string };
+
+/** The sample character for the current selection. A valid draft hex overrides its kind. Null when a list has nothing to show. */
+export function sampleLook(
+  options: CharacterOptionsDto,
+  selection: Selection,
+  draft: Draft | null,
+): { look: CharacterLook; parts: PreviewPart[] } | null {
+  const pick = (list: ListKey): OptionRow | null => {
+    const rows = listOf(options, list);
+    return rows.find((r) => r.id === selection[list]) ?? firstVisible(rows);
+  };
+  const draftHex = draft ? normaliseHex(draft.hex) : null;
+  const parts: PreviewPart[] = [];
+  const hexOf = (kind: ColourKind): string | null => {
+    if (draft && draftHex && draft.kind === kind) {
+      parts.push({ name: charactersCopy.preview.draftName, mark: "draft" });
+      return draftHex;
+    }
+    const row = pick(kind) as ColourDto | null;
+    if (!row) return null;
+    parts.push({ name: row.name, mark: row.hidden ? "hidden" : null });
+    return row.hex;
+  };
+  const skin = hexOf("skin");
+  const hair = hexOf("hair");
+  const shirt = hexOf("shirt");
+  const pants = hexOf("pants");
+  const style = pick("hairStyles") as HairStyleDto | null;
+  if (!skin || !hair || !shirt || !pants || !style) return null;
+  parts.push({ name: style.name, mark: style.hidden ? "hidden" : null });
+  return {
+    look: {
+      skin,
+      hair,
+      style: style.styleKey,
+      top: { item: null, colour: shirt },
+      pants: { item: null, colour: pants },
+      face: null,
+      headwear: null,
+      hand: null,
+    },
+    parts,
+  };
+}
+
+/** The boxed ops of the sample. When the art has no pants layer, it is drawn without pants and `pantsDrawn` is false. */
+export function samplePreview(
+  manifest: SpriteManifest,
+  look: CharacterLook,
+  view: AvatarView,
+): { box: Boxed; pantsDrawn: boolean } | null {
+  const full = previewOpsOfLook(manifest, look, view);
+  if (full) return { box: full, pantsDrawn: look.pants !== null };
+  if (!look.pants) return null;
+  const box = previewOpsOfLook(manifest, { ...look, pants: null }, view);
+  return box ? { box, pantsDrawn: false } : null;
+}
