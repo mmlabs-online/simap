@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P3 |
 | Size | M |
 | Areas | db, api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-04T10:55:56Z |
+| Claimed by | |
 | PR | — |
 
 Track: GAME (D136). Branch `ticket/GAME-017` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
@@ -46,7 +46,13 @@ Spec VIS-06 items (D131, D137 OQ-97), R2, R6, R7.
 - Manual: API as Admin and User.
 
 ## Notes / answers from Ming
-—
+Waiting for Ming: plan approval (High tier)
 
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+
+### 2026-12-04 — claude — BLOCKED
+- Agent calls: 3 (database-optimizer×1 ~40k, api-platform-engineer×1 ~54k, planner×1; default models)
+- Done: consults saved, plan READY (migration `20261204200000_wardrobe_items.sql`, marker column `wardrobe_seeded_at` on `character_option_catalogs`, 3 routes, assumptions A1–A11).
+- In progress / next: Ming approves the plan (M-G3); then implement.
+- Gotchas: the wardrobe seed must call `character_options_seed` first and never insert the marker itself; re-check the migration timestamp against main and the track branch.
