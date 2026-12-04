@@ -89,3 +89,66 @@ None changed. Option 2 would need `src/lib/sprites/character.ts` and `src/lib/sp
 
 ### Scope self-check
 - Could the diff be smaller? Yes: this attempt changes only the log.
+
+## Attempt 1 (continued after plan Revision 2) — 2026-12-04
+
+### Commands
+- Step 2a: `character.ts` grouped branch `dx = headAt.flipped || flip ? tile - headAt.x - frame.w : headAt.x` (plus a one-line comment); `character.test.ts`: "a w override wins" hair dx 7 -> 13, new "a flipped wide head layer on an unflipped body mirrors by its own width". `pnpm test src/lib/sprites`: 30 files, 418 tests green; no other test changed expectation.
+- Art: `node scripts/sprites/wardrobe.mjs && pnpm sprites:derive assets/art/derive/wardrobe-*.json && pnpm format` (138 sprites, 4 derive files, 4 sheets).
+- Keys: one-off script (scratchpad, not committed): import `WARDROBE_KEYS` from `wardrobe.mjs`, add each to `src/lib/sprites/keys.json` as `{ group: "avatar", dir: null, layer: "avatar", tiles: null, blocks: false, shadow: false, optional: true }`, re-sort the keys, write, `pnpm format`.
+- Pack: `pnpm sprites:pack --keep-atlas` only (never `--force`, never plain pack): `387 frames (3 export, 323 map, 61 placeholder)` = 249 + 138.
+- Sheets: `pnpm sprites:contact --looks top-,hat-,face- --scale 2 --out work/tickets/GAME-016/contact-wardrobe.png` (706x9232) and `--scale 1 ... contact-wardrobe-1x.png` (450x4624), rendered from the committed atlas.
+
+### Measurements and results
+- Mapping as in plan Revision 2: `uniform-red` = Suit band 1 body, `uniform-orange` = band 3 body, `casual` = Suit1 band 0 body (white shirt, black trousers: shirt `#ededed/#c2c2c2/#676767` -> light/mid/dark, legs and shoes fixed), `peaked-cap` = band 0 hat, `baseball-cap` = band 3 hat. One hat clear rect `[0, 0, 32, 17]` (outfits) and `[0, 17, 32, 15]` (hats) for every band, direction and frame; strict maps passed on all frames. Near-black edge colours of the fixed outfits map to the outline `#2a3140`; casual's `#000000` and `#595959` map to the outline.
+- Hat boxes: `s`/`n` = HEAD_BOX, `e` = x8-26 (19 wide) for both caps. No pixel left of x8 or above y1 in s/e/n (the test "hat cuts are not clipped" checks every source pixel of rows 0-16).
+- Composited `w` hat (mirrored `e` at dx 5, resolver value): peaked x5-23, baseball x5-22, equal to the source `w` blocks (test "the mirrored e hat in w covers the columns of the source w block").
+- `top_d(x)` (x = 8..23 in cell coordinates, the lower of the two caps' top rows; a cap without a pixel in a column counts with its overall top; `w` from the mirrored `e` frame):
+  - s: 4,7,5,4,4,3,3,3,3,3,3,4,4,5,7,4
+  - e: 6,8,6,5,5,4,4,4,4,4,4,5,5,6,8,9
+  - n: 5,7,5,4,4,3,3,3,3,3,3,4,4,5,7,5
+  - w: 9,8,6,5,5,4,4,4,4,4,4,5,5,6,8,6
+  (per cap overall tops: peaked s1 e3 n2 w3; baseball s3 e4 n3 w4). `TRIM_CUT[d]` stores these as merged one-row-start rects `[x, 1, run, top - 1]`; the test recomputes them from the derived hat sheet.
+- Hair above the caps (cleared pixels / full hair pixels per style, s | e | n | w): style 1: 2/128 | 16/134 | 2/156 | 16/134; style 2: 30/166 | 37/164 | 30/190 | 37/164; style 3: 1/151 | 15/155 | 1/176 | 15/155; style 4: 12/147 | 8/124 | 12/186 | 8/124; style 5: 0/179 | 14/174 | 0/206 | 14/174; style 6: 0/173 | 11/165 | 0/202 | 11/165; style 7: 1/123 | 15/136 | 1/169 | 15/136. Findings as in the orchestrator note: for most styles the hair top rows equal the baseball cap's top, so little is cleared in s/n; styles 2 (medium bob) and 4 (spiky short) poke above the caps and lose the most; bare scalp (cleared pixel neither under nor above a cap) is 0 everywhere, so `TRIM_GRIDS` stays empty. No frame came out empty (A4 not needed). Side hair of style 2 below the cap tops is kept (viewed on the 2x sheet).
+- Glasses: first design (5-row lens frames over the whole face) read as a dark mask, redrawn as 3-row half rims on rows 14-16 (top bar on the eye outline row, sides around each eye; `FACE_PALETTE` frame `#3a4258`, dark lens `#1c2230`, glint `#7f8fb0`).
+
+### Files touched
+| File | Required because |
+|---|---|
+| `src/lib/sprites/character.ts`, `character.test.ts` | Step 2a, A13 (Ming option 2) |
+| `src/lib/sprites/wardrobe.ts`, `wardrobe.test.ts` (new) | `BUNDLED_ITEMS`, `itemKeys`, `hairModeOf` |
+| `scripts/sprites/wardrobe.mjs`, `wardrobe.test.ts` (new) | generator and atlas/pixel tests |
+| `assets/art/derive/wardrobe-*.json`, `assets/art/derived/wardrobe-*.png`, `assets/art/sprite-map.json` | generated art, `wardrobe` source |
+| `src/lib/sprites/keys.json` | 138 registry keys |
+| `public/sprites/office.png`, `office.json` | repacked with `--keep-atlas` (387 frames) |
+| `scripts/sprites/committed-atlas.test.ts`, `registry.test.ts`, `pack.test.ts` | T1 test (249 fixture keys, + 138 frames), registry list, warning count 18 -> 22 |
+| `scripts/sprites/contact-sheet.mjs`, `contact-sheet.test.ts` | hair modes, extra looks, `--looks`, `--scale`, LABEL_CHARS 24 |
+| `docs/art/style-guide.md`, `assets/art/CREDITS.md` | §5, §7, §8b, credits |
+| `work/tickets/GAME-016/contact-wardrobe.png`, `contact-wardrobe-1x.png` | review sheets for Ming |
+
+### Tests added / changed
+- New: `src/lib/sprites/wardrobe.test.ts` (4), `scripts/sprites/wardrobe.test.ts` (15: keys, resolution in every pose/direction incl. hats in `w`, outfit anchors, trim draws, no poke-out, no bare scalp, TRIM_CUT rule, `w` hat columns, hat cuts, colours, glasses, drift), `character.test.ts` wide-layer case, `committed-atlas.test.ts` "every pre-GAME-016 frame is unchanged" (+ frame count 249 + 138), `contact-sheet.test.ts` (items/hair modes, `looks` and `scale`).
+- Updated: `character.test.ts` "a w override wins" (dx 7 -> 13); `registry.test.ts` optional list + WARDROBE_KEYS; `pack.test.ts` warnings 18 -> 22; `contact-sheet.test.ts` committed sampleLooks (filter `hair*` names), sheet width 98 -> 194 (LABEL_CHARS 24); `avatar-walk.test.ts` (an avatar expectation enumerating all `.walk.` registry keys: excludes `avatar.top.` item keys).
+
+### Checks (actual output)
+- `pnpm format:check`: `All matched files use the correct format. Finished in 89ms on 1482 files`.
+- `pnpm typecheck`: green. `pnpm check:layers`: `1385 files, no violations`.
+- `pnpm test`: `Test Files 547 passed | 1 skipped (548)`, `Tests 5463 passed | 7 skipped (5470)`.
+- `pnpm build`: exit 0.
+- DB checks n/a.
+
+### Deviations from the plan
+- `scripts/sprites/placeholders.mjs` (out of plan file list): `drawPlaceholder` threw on the new `avatar.top/headwear/face` keys in `--no-map`/missing-sheet packs (no `SUB` entry), which broke 17 `pack.test.ts` tests. Added three `SUB` lines (`avatar.top`, `avatar.headwear`, `avatar.face` = 32x32). Items get the generic grey placeholder as A9 expected; A9's "placeholders.mjs not changed" was wrong.
+- `src/lib/sprites/avatar-walk.test.ts` (out of plan file list, an avatar expectation enumerating all `.walk.` keys of the registry): excludes `avatar.top.` keys (candidate list in the plan named other tests).
+- `TRIM_CUT` rects are merged runs of equal columns (allowed by the plan), `TRIM_GRIDS` empty.
+- Plain glasses carry no lens glint, so the glasses test checks opaque pixels in the eye rect grown by 1 px (the rim) instead of inside the rect.
+
+### Follow-ups (noticed, not done)
+- Walk frames of `uniform-*` and `casual` in e/w show MetroCity's own limb poses; nothing to fix, noted for Ming's review.
+- Own `w` hat frames need anchor support for grouped layers in `character.ts` (A8).
+- A body with head x != 8 would shift a flipped grouped layer (A13); none exists.
+- Extras from A1 (navy uniform, red helmet, blue uniform) remain out of scope.
+
+### Scope self-check
+- Could the diff be smaller? The two out-of-plan test/placeholder lines are the minimum needed to keep existing checks green; the rest is plan scope (generated art dominates the diff, A12).
+- AC 3 (Ming approves the contact sheets) stays open.
