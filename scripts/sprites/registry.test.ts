@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FRAME_KEYS, REGISTRY } from "../../src/lib/sprites/registry";
 import { HAIR_STYLE_IDS } from "./metrocity.mjs";
+import { WARDROBE_KEYS } from "./wardrobe.mjs";
 
 // Style guide section 7 keys; directional groups are listed by their base key.
 const SECTION_7 = [
@@ -101,7 +102,7 @@ describe("sprite registry", () => {
     }
   });
 
-  it("optional keys are exactly the VIS-01, GAME-005, GAME-006, GAME-007 and GAME-011 keys, dir null, layer avatar", () => {
+  it("optional keys are exactly the VIS-01, GAME-005, GAME-006, GAME-007, GAME-011 and GAME-016 keys, dir null, layer avatar", () => {
     const want: string[] = ["avatar.shadow"];
     for (const l of ["body", "shirt"]) {
       want.push(`avatar.${l}.stand.w`);
@@ -118,6 +119,7 @@ describe("sprite registry", () => {
       want.push(`avatar.${l}.sit.w`);
       for (const d of "nesw") want.push(`avatar.${l}.type.${d}.1`, `avatar.${l}.trans.${d}`);
     }
+    want.push(...WARDROBE_KEYS);
     const variants = FRAME_KEYS.filter((k) => REGISTRY[k].variantOf);
     want.push(...variants);
     const optional = FRAME_KEYS.filter((k) => REGISTRY[k].optional);

@@ -28,6 +28,7 @@ import {
 import { frameDigest, pack } from "./pack.mjs";
 import { decodePng, readPngSize } from "./png.mjs";
 import { blit, create, crop } from "./raster.mjs";
+import { WARDROBE_KEYS } from "./wardrobe.mjs";
 
 const json = JSON.parse(readFileSync("public/sprites/office.json", "utf8"));
 const size = readPngSize(readFileSync("public/sprites/office.png"));
@@ -209,6 +210,30 @@ describe("committed atlas", () => {
       expect(json.meta.sources[key], key).toBe(b.source);
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
+  });
+
+  // Fixture generated once from the base atlas (origin/feature/change-game-ui before GAME-016) with `frameDigest` of
+  // pack.mjs over every key (work/tickets/GAME-016/impl-log.md, Commands). This ticket adds frames only.
+  it("every pre-GAME-016 frame is unchanged", () => {
+    const before = JSON.parse(
+      readFileSync("scripts/sprites/fixtures/atlas-before-game-016.json", "utf8"),
+    ) as Record<string, Frame & { tiles: number[]; blocks: boolean; source: string; sha: string }>;
+    expect(Object.keys(before)).toHaveLength(249);
+    for (const [key, b] of Object.entries(before)) {
+      const f = json.frames[key];
+      expect(f, key).toBeDefined();
+      expect([f.w, f.h, f.anchor, f.head, f.tiles, f.blocks], key).toEqual([
+        b.w,
+        b.h,
+        b.anchor,
+        b.head,
+        b.tiles,
+        b.blocks,
+      ]);
+      expect(json.meta.sources[key], key).toBe(b.source);
+      expect(frameDigest(atlas, f), key).toBe(b.sha);
+    }
+    expect(Object.keys(json.frames)).toHaveLength(249 + WARDROBE_KEYS.length);
   });
 
   it("the 8 trans frames exist, each the size of its sit frame, with the head and lift anchors; each is the stand frame with the thigh band closed up", () => {

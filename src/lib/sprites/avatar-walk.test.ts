@@ -31,7 +31,11 @@ describe("avatar walking frames", () => {
     expect(keys).toHaveLength(40);
     const registered = Object.keys(REGISTRY)
       .filter(
-        (k) => k.startsWith("avatar.") && k.includes(".walk.") && !/\.walk\.[nesw]\.[23]$/.test(k),
+        (k) =>
+          k.startsWith("avatar.") &&
+          !k.startsWith("avatar.top.") && // wardrobe items (GAME-016) have their own walk frames
+          k.includes(".walk.") &&
+          !/\.walk\.[nesw]\.[23]$/.test(k),
       )
       .sort();
     expect(keys).toEqual(registered);
