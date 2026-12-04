@@ -58,3 +58,4 @@ Spec POR-06 (amended), VIS-06 (D130, D137 OQ-95).
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
 2026-12-04 — Claude Code — note added from GAME-014 (GAME-013 security follow-up 1).
+2026-12-04 — Claude Code — note added from GAME-017: items are org rows in `wardrobe_items` (`src/server/wardrobe/wardrobe.ts`). Lock order for the look save: `wardrobe_items_seed` safety net, then the single `character_option_catalogs` row `for update` (reuse `inTx` from `src/server/character-options/edit.ts`), then option/item/member rows. Resolve item refs with `org_id = $1` (never by id alone); accept visible or a hidden item the member already wears; check the ref's slot; take the hair mode from the item row, not the client.
