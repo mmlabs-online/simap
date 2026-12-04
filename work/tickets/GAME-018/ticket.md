@@ -53,7 +53,7 @@ Spec POR-06 (amended), VIS-06 (D130, D137 OQ-95).
 - Manual: change a look as User; view it on the map.
 
 ## Notes / answers from Ming
-—
+2026-12-04 — Ming: do not split; implement the whole ticket (server, save rules, maps and the member picker with the 3 directions × 4 poses preview) in one PR.
 
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
