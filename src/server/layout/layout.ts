@@ -1,4 +1,5 @@
 import "server-only";
+import { characterOfStored } from "@/lib/character-look/resolve";
 import type { DeviceKind } from "@/lib/sprites/device-slots";
 import type { Tier } from "@/lib/auth/tier";
 import { catalogFootprints } from "@/lib/map-items/footprints";
@@ -14,6 +15,7 @@ import { seatViewOf } from "@/lib/sprites/seat-view";
 import { LAYOUT_LIMITS, registryFootprints } from "@/lib/validate/layout";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { readLookOptions } from "@/server/character-options/look-options";
 import { COLS, toDto, type Row as ItemRow } from "@/server/map-items/map-items";
 import { visibleRoomSql } from "@/server/rooms/visibility";
 
@@ -42,6 +44,7 @@ type SeatRow = Tile & {
   occupant_id: string | null;
   display_name: string | null;
   pixel_look: unknown;
+  pixel_look_v2: unknown;
   mine: boolean;
   set_id: string | null;
   set_mode: string | null;
@@ -83,7 +86,7 @@ export async function readLayoutRows(
   const { rows: seatRows } = await orgQuery<SeatRow>(
     c,
     scope,
-    `select s.id, s.code, s.cannot_seat, s.occupant_id, o.display_name, o.pixel_look,
+    `select s.id, s.code, s.cannot_seat, s.occupant_id, o.display_name, o.pixel_look, o.pixel_look_v2,
          coalesce(o.sub = $3::uuid, false) as mine,
          s.tile_x, s.tile_y, s.tile_rotation, left(s.sprite_key, 129) as sprite_key,
          ss.id as set_id, ss.mode as set_mode, ss.desk_key as set_desk_key, ss.chair_key as set_chair_key
@@ -228,14 +231,28 @@ export async function readLayoutRows(
     return [item];
   });
   const seatViews: Record<string, SeatView> = {};
+  // One options read per layout, only when a seat has an occupant (VIS-06: v2 refs and derived looks need the org's rows).
+  const lookOpts = seats.some((s) => s.occupant_id !== null)
+    ? await readLookOptions(c, scope)
+    : null;
   for (const s of seats) {
-    seatViews[s.id] = seatViewOf({
+    const view = seatViewOf({
       cannotSeat: s.cannot_seat,
       mine: s.mine,
       occupantId: s.occupant_id,
       occupantName: s.display_name,
       occupantLook: s.pixel_look,
     });
+    seatViews[s.id] =
+      s.occupant_id !== null && lookOpts
+        ? {
+            ...view,
+            character: characterOfStored(
+              { v2: s.pixel_look_v2, v1: s.pixel_look, seed: s.occupant_id },
+              lookOpts,
+            ),
+          }
+        : view;
   }
   return {
     room: { id: room.id, code: room.code, name: room.name },

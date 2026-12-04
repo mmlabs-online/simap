@@ -9,6 +9,7 @@ import {
   type SeatView,
 } from "./layout";
 import { avatarFor, fnv1a, HAIR_RAMP, SHIRT_RAMP, SKIN_RAMP } from "./avatar";
+import { fromAvatarLook } from "./character";
 import {
   ROTATION_TO_DIR,
   buildDrawList,
@@ -264,6 +265,20 @@ describe("chairs, shadows and avatars", () => {
     expect(tints(stored)).toEqual([SKIN_RAMP[3], SKIN_RAMP[3], HAIR_RAMP[4], SHIRT_RAMP[5]].sort());
     const d = avatarFor("sub-1");
     expect(tints(null)).toEqual([d.skin, d.skin, d.hair, d.shirt].sort());
+  });
+
+  it("seated character uses view.character (top item key in the ops)", () => {
+    const seat = { ...place("s1", "desk.single", 2, 2), code: "A1" };
+    const character = {
+      ...fromAvatarLook(avatarFor("sub-1")),
+      top: { item: "casual", colour: "#e05d5d" },
+    };
+    const ops = buildDrawList(
+      room({ seats: [seat] }),
+      { s1: view({ state: "occupied", avatarSeed: "sub-1", character }) },
+      manifest,
+    ).ops;
+    expect(ops.some((o) => o.type === "frame" && o.key.startsWith("avatar.top.casual"))).toBe(true);
   });
 
   it("avatar uses the north sit frame on a .n chair, otherwise the south one", () => {

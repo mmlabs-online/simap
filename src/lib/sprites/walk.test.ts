@@ -371,6 +371,23 @@ describe("walkerOps", () => {
     }
   });
 
+  it("walkerOps uses who.character; present() carries it", () => {
+    const pose = restPose({ dir: "s", pose: "sit" });
+    const character = {
+      ...fromAvatarLook(resolveLook(null, "m1")),
+      top: { item: "casual", colour: "#e05d5d" },
+    };
+    const ops = walkerOps(manifest, { seed: "m1", look: null, character }, pose, 2, 1);
+    expect(ops.map((o) => o.key)).toEqual(
+      characterOps(character, pose, manifest).map((o) => o.key),
+    );
+    expect(ops.some((o) => o.key.startsWith("avatar.top.casual"))).toBe(true);
+    const v = { a: { ...view("m1"), character } };
+    expect(
+      diffPresence({ presence: { a: "away" }, views: v }, { presence: { a: "present" }, views: v }),
+    ).toEqual([{ kind: "in", seat: "a", who: { seed: "m1", look: null, character } }]);
+  });
+
   it("uses only avatar frame keys and lifts the character by the bob", () => {
     const pose = restPose({ dir: "s", pose: "sit" });
     const keys = characterOps(fromAvatarLook(resolveLook(null, "m1")), pose, manifest).map(
