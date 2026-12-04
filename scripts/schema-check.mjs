@@ -2051,6 +2051,162 @@ try {
       ).length === 2,
   );
 
+  // 22 wardrobe items (GAME-017)
+  const seed22 = [
+    ["outfit", "uniform-red", "Red uniform", null, false, 0],
+    ["outfit", "uniform-orange", "Orange uniform", null, false, 1],
+    ["outfit", "casual", "Casual", null, true, 2],
+    ["headwear", "peaked-cap", "Peaked cap", "trim", false, 0],
+    ["headwear", "baseball-cap", "Baseball cap", "trim", false, 1],
+    ["face", "glasses", "Glasses", null, false, 0],
+    ["face", "sunglasses", "Sunglasses", null, false, 1],
+  ];
+  const itemsOk = async (/** @type {string} */ org) => {
+    const m = await rows(
+      `select wardrobe_seeded_at from character_option_catalogs where org_id = $1`,
+      [org],
+    );
+    const it = await rows(
+      `select slot, builtin_key, name, hair_mode, recolourable, sort, hidden from wardrobe_items
+       where org_id = $1 order by builtin_key`,
+      [org],
+    );
+    const want = [...seed22].sort((x, y) => String(x[1]).localeCompare(String(y[1])));
+    return (
+      m.length === 1 &&
+      m[0].wardrobe_seeded_at !== null &&
+      it.length === 7 &&
+      it.every(
+        (r, i) =>
+          r.slot === want[i][0] &&
+          r.builtin_key === want[i][1] &&
+          r.name === want[i][2] &&
+          r.hair_mode === want[i][3] &&
+          r.recolourable === want[i][4] &&
+          r.sort === want[i][5] &&
+          r.hidden === false,
+      )
+    );
+  };
+  const orgs22 = (
+    await rows(
+      `select org_id from members union select org_id from rooms union select org_id from seats
+       union select org_id from devices union select org_id from groups
+       union select org_id from device_type_catalogs union select org_id from map_item_catalogs
+       union select org_id from character_option_catalogs`,
+    )
+  ).map((r) => r.org_id);
+  let all22 = orgs22.length > 0;
+  for (const o of orgs22) all22 = all22 && (await itemsOk(o));
+  check(
+    "22 every pre-existing org (marker present before this migration) and oldRoomOrg / stage2Org have wardrobe_seeded_at and the 7 items",
+    all22 && (await itemsOk(oldRoomOrg)) && (await itemsOk(stage2Org)),
+  );
+  const newOrg22 = randomUUID();
+  const oldInsert22 = await tx(
+    q(
+      `insert into members (org_id, sub, email, display_name) values ($1, $2, 'n22@simap.example', 'N22')`,
+      [newOrg22, randomUUID()],
+    ),
+  );
+  check(
+    "22 previous-image member insert seeds 23 colours and 7 items",
+    oldInsert22 === null && (await seedOk(newOrg22)) && (await itemsOk(newOrg22)),
+  );
+  const bareOrg22 = randomUUID();
+  await c.query(`select wardrobe_items_seed($1)`, [bareOrg22]);
+  check(
+    "22 wardrobe_items_seed on an org with no marker seeds colours and items",
+    (await seedOk(bareOrg22)) && (await itemsOk(bareOrg22)),
+  );
+  await c.query(
+    `update wardrobe_items set hidden = true, name = 'Kept' where org_id = $1 and builtin_key = 'casual'`,
+    [A.org],
+  );
+  await c.query(`select wardrobe_items_seed($1)`, [A.org]);
+  await c.query(`select character_options_seed($1)`, [A.org]);
+  check(
+    "22 a hidden, renamed item survives a second wardrobe_items_seed and character_options_seed",
+    (await rows(`select count(*)::int as n from wardrobe_items where org_id = $1`, [A.org]))[0]
+      .n === 7 &&
+      (
+        await rows(
+          `select 1 from wardrobe_items where org_id = $1 and builtin_key = 'casual' and hidden and name = 'Kept'`,
+          [A.org],
+        )
+      ).length === 1,
+  );
+  const item22 = (/** @type {Record<string, unknown>} */ o) => {
+    const v = {
+      slot: "face",
+      key: "x-1",
+      file: null,
+      name: "N",
+      mode: null,
+      recol: false,
+      ...o,
+    };
+    return q(
+      `insert into wardrobe_items (org_id, slot, builtin_key, image_drive_file_id, name, hair_mode, recolourable, sort)
+       values ($1, $2, $3, $4, $5, $6, $7, 99)`,
+      [A.org, v.slot, v.key, v.file, v.name, v.mode, v.recol],
+    );
+  };
+  const refuse22 = async (
+    /** @type {Record<string, unknown>} */ o,
+    /** @type {string} */ code,
+    /** @type {string} */ name,
+  ) => refused(await tx(item22(o)), code, name);
+  check(
+    "22 constraint refusals: slot, key format, source (neither / both), hair mode, recolour, name, duplicate key",
+    (await refuse22({ slot: "hat" }, "23514", "wardrobe_items_slot_check")) &&
+      (await refuse22({ key: "Bad_Key" }, "23514", "wardrobe_items_builtin_key_check")) &&
+      (await refuse22({ key: null }, "23514", "wardrobe_items_source_check")) &&
+      (await refuse22({ file: "f1" }, "23514", "wardrobe_items_source_check")) &&
+      (await refuse22({ mode: "trim" }, "23514", "wardrobe_items_slot_hair_mode_check")) &&
+      (await refuse22({ slot: "headwear" }, "23514", "wardrobe_items_slot_hair_mode_check")) &&
+      (await refuse22(
+        { slot: "headwear", mode: "bald" },
+        "23514",
+        "wardrobe_items_hair_mode_check",
+      )) &&
+      (await refuse22(
+        { slot: "headwear", mode: "full", recol: true },
+        "23514",
+        "wardrobe_items_recolour_check",
+      )) &&
+      (await refuse22({ recol: true }, "23514", "wardrobe_items_recolour_check")) &&
+      (await refuse22({ name: "  " }, "23514", "wardrobe_items_name_check")) &&
+      (await refuse22({ name: "x".repeat(41) }, "23514", "wardrobe_items_name_check")) &&
+      (await refuse22({ key: "glasses" }, "23505", "wardrobe_items_org_builtin_key")),
+  );
+  check(
+    "22 an uploaded-style row (image_drive_file_id, no builtin_key) is accepted",
+    (await tx(item22({ key: null, file: "drive-1" }), false)) === null,
+  );
+  check(
+    "22 catalogue: org_id not null, unique (org_id, id), wardrobe_seeded_at nullable timestamptz, members trigger",
+    (
+      await rows(
+        `select 1 from information_schema.columns
+         where table_schema = 'public' and table_name = 'wardrobe_items'
+           and column_name = 'org_id' and is_nullable = 'NO'`,
+      )
+    ).length === 1 &&
+      (await rows(`select 1 from pg_constraint where conname = 'wardrobe_items_org_id_key'`))
+        .length === 1 &&
+      (
+        await rows(
+          `select 1 from information_schema.columns
+           where table_schema = 'public' and table_name = 'character_option_catalogs'
+             and column_name = 'wardrobe_seeded_at' and is_nullable = 'YES'
+             and data_type = 'timestamp with time zone'`,
+        )
+      ).length === 1 &&
+      (await rows(`select 1 from pg_trigger where tgname = 'members_seed_wardrobe_items_trg'`))
+        .length === 1,
+  );
+
   // extras
   const reqIns = q(
     `insert into seat_requests (org_id, seat_id, subject_id, created_by_id) values ($1, $2, $3, $3)`,

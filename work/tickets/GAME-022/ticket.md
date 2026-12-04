@@ -50,3 +50,4 @@ Spec VIS-07 (D45, D131), R6, R7; SIM-036.5 storage pattern.
 
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-04 — Claude Code — note added from GAME-017: it created `image_drive_file_id`, `image_version` and `wardrobe_items_source_check` (exactly one of `builtin_key`, `image_drive_file_id`); create under `inTx` (`src/server/character-options/edit.ts`) with the per-slot cap `WARDROBE_LIMITS.perSlot`; audit entity `wardrobe_item`.

@@ -9,6 +9,7 @@ const CHECKS = [
   "character_colours_hex_check",
   "character_colours_kind_check",
   "character_hair_styles_name_check",
+  "wardrobe_items_name_check",
 ];
 
 /** DB backstops on `character_*` constraints as domain refusals. Anything else is not a domain refusal. */
