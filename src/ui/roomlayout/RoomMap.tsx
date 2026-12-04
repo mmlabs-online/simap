@@ -11,6 +11,7 @@ import {
   type Zoom,
 } from "@/lib/sprites/layout";
 import { ambientOn } from "@/lib/sprites/ambient";
+import { hasTransition } from "@/lib/sprites/character";
 import { idleOn } from "@/lib/sprites/idle";
 import { buildDrawList } from "@/lib/sprites/placement";
 import { tintStyle } from "@/lib/sprites/time-tint";
@@ -138,6 +139,7 @@ export function RoomMap({
     seatViews,
     grid,
     reduced,
+    transition: hasTransition(atlas?.manifest),
   });
   // The static layer shows a character walking in as away until it has sat down.
   const drawn = useMemo(() => drawPresence(presence, hidden), [presence, hidden]);

@@ -16,7 +16,8 @@ export const SLOTS = [
 ] as const;
 export type Slot = (typeof SLOTS)[number];
 
-export type Anim = "stand" | "walk" | "sit" | "type";
+/** `trans` is the one-frame sit<->stand half-crouch (GAME-011). */
+export type Anim = "stand" | "walk" | "sit" | "type" | "trans";
 /** `blink` draws the head layer's closed-eyes frame (VIS-02); it is a flag because it goes with `type`, `sit` or `stand`. */
 export type Pose = { anim: Anim; dir: Direction; frame: number; blink?: boolean };
 export type HairMode = "full" | "trim" | "hidden";
@@ -61,6 +62,17 @@ export function fromAvatarLook(l: AvatarLook): CharacterLook {
 /** The still pose of a seat's spot: seated at a chair, standing at a desk-only seat's standing tile. */
 export function restPose(spot: { dir: Direction; pose: "sit" | "stand" }): Pose {
   return { anim: spot.pose, dir: spot.dir, frame: 0 };
+}
+
+/** True when the manifest has its own body and shirt `trans` frame for every direction (`w` may mirror `e`); without them the transition is skipped. */
+export function hasTransition(manifest: SpriteManifest | undefined): boolean {
+  return (["s", "e", "n", "w"] as const).every((d) =>
+    ["body", "shirt"].every(
+      (l) =>
+        own(manifest, `avatar.${l}.trans.${d}`) ||
+        (d === "w" && own(manifest, `avatar.${l}.trans.e`)),
+    ),
+  );
 }
 
 /** The seated pose of the old front/back views. */

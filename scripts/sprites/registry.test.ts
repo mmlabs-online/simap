@@ -101,7 +101,7 @@ describe("sprite registry", () => {
     }
   });
 
-  it("optional keys are exactly the VIS-01, GAME-005, GAME-006 and GAME-007 keys, dir null, layer avatar", () => {
+  it("optional keys are exactly the VIS-01, GAME-005, GAME-006, GAME-007 and GAME-011 keys, dir null, layer avatar", () => {
     const want: string[] = ["avatar.shadow"];
     for (const l of ["body", "shirt"]) {
       want.push(`avatar.${l}.stand.w`);
@@ -116,7 +116,7 @@ describe("sprite registry", () => {
     for (const s of [1, 2, 3]) for (const d of "nes") want.push(`avatar.hair.${s}.${d}`);
     for (const l of ["body", "shirt"]) {
       want.push(`avatar.${l}.sit.w`);
-      for (const d of "nesw") want.push(`avatar.${l}.type.${d}.1`);
+      for (const d of "nesw") want.push(`avatar.${l}.type.${d}.1`, `avatar.${l}.trans.${d}`);
     }
     const variants = FRAME_KEYS.filter((k) => REGISTRY[k].variantOf);
     want.push(...variants);

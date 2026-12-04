@@ -1473,6 +1473,74 @@
       "scale": 1,
       "tiles": [1, 1],
       "anchor": [-8, -1]
+    },
+    "avatar.body.trans.s": {
+      "source": "derived",
+      "sheet": "metrocity-sit-body",
+      "rect": [64, 0, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "head": [8, 3],
+      "anchor": [0, 4]
+    },
+    "avatar.shirt.trans.s": {
+      "source": "derived",
+      "sheet": "metrocity-sit-shirt",
+      "rect": [64, 0, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 4]
+    },
+    "avatar.body.trans.e": {
+      "source": "derived",
+      "sheet": "metrocity-sit-body",
+      "rect": [64, 32, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "head": [8, 3],
+      "anchor": [0, 5]
+    },
+    "avatar.shirt.trans.e": {
+      "source": "derived",
+      "sheet": "metrocity-sit-shirt",
+      "rect": [64, 32, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 5]
+    },
+    "avatar.body.trans.n": {
+      "source": "derived",
+      "sheet": "metrocity-sit-body",
+      "rect": [64, 64, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "head": [8, 3],
+      "anchor": [0, 4]
+    },
+    "avatar.shirt.trans.n": {
+      "source": "derived",
+      "sheet": "metrocity-sit-shirt",
+      "rect": [64, 64, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 4]
+    },
+    "avatar.body.trans.w": {
+      "source": "derived",
+      "sheet": "metrocity-sit-body",
+      "rect": [64, 96, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "head": [8, 3],
+      "anchor": [0, 5]
+    },
+    "avatar.shirt.trans.w": {
+      "source": "derived",
+      "sheet": "metrocity-sit-shirt",
+      "rect": [64, 96, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 5]
     }
   },
   "extras": {
