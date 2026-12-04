@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | PLANNING |
 | Priority | P3 |
 | Size | M |
 | Areas | ui |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | |
+| Claimed by | claude@2026-12-04T04:11:21Z |
 | PR | — |
 
 Track: GAME (D136). Branch `ticket/GAME-016` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
@@ -45,6 +45,8 @@ Spec VIS-03, VIS-06 items (D45, D132).
 
 ## Notes / answers from Ming
 Waiting for Ming: hat width decision. Option 1 = clip hats to the 16 px head box (side visors lost, no renderer change). Option 2 = one-line `character.ts` change so a flipped wide hat lands correctly in `w` (keeps visors; outside the original file list). See impl-log `## Attempt 1` stop records.
+
+2026-12-04 — Ming: option 2 (one-line `character.ts` change: a flipped grouped layer is mirrored by its own width, so wide hats keep their visor in `w`).
 
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
