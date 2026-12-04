@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-04T13:05:23Z |
-| PR | — |
+| Claimed by | |
+| PR | https://github.com/mmlabs-online/simap/pull/286 |
 
 Track: GAME (D136). Branch `ticket/GAME-017` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
@@ -58,3 +58,9 @@ Plan approved 2026-12-04 by Ming ("duyệt plan GAME-017"), assumptions A1–A11
 - Done: consults saved, plan READY (migration `20261204200000_wardrobe_items.sql`, marker column `wardrobe_seeded_at` on `character_option_catalogs`, 3 routes, assumptions A1–A11).
 - In progress / next: Ming approves the plan (M-G3); then implement.
 - Gotchas: the wardrobe seed must call `character_options_seed` first and never insert the marker itself; re-check the migration timestamp against main and the track branch.
+
+### 2026-12-04 — claude — DONE
+- Agent calls: 6 (database-optimizer×1 ~40k, api-platform-engineer×1 ~54k, planner×1 ~118k, implementer×1 ~90k, reviewer×1 ~72k, security-ai-generated-code-auditor×1 ~55k; default models)
+- Done: PR https://github.com/mmlabs-online/simap/pull/286 into `feature/change-game-ui`. Plan approved by Ming; attempt 1 PASS; security PASS (notes only).
+- In progress / next: Ming reviews and merges; GAME-018 can start after merge.
+- Gotchas: `contact-sheet.test.ts` CLI test times out at 5 s on this container (pre-existing, also on base); migration timestamp must stay after main's newest at the track merge.
