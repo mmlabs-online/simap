@@ -40,6 +40,13 @@ Spec POR-06 (amended), VIS-06 (D130, D137 OQ-95).
 ## Technical notes
 - Files: `src/app/api/me/**` or members route, `src/server/members/`, `src/ui/portal/`.
 - Risks / open questions: Old image keeps writing `pixel_look`; new image must read both.
+- Security follow-up from GAME-013 (security-review.md follow-up 1, carried by GAME-014's plan): the
+  `pixel_look_v2` write must (a) confirm every referenced colour, hair-style and item id belongs to the verified
+  token's org (`orgQuery`, `org_id = $1`, never by id alone), (b) accept only visible rows or a hidden row the member
+  already wears, (c) allow only the known keys (skin, hair, style, shirt, pants, top/outfit, headwear, face) and
+  refuse extra fields, (d) cap the JSON size; foreign, unknown or hidden-not-worn refs -> 422 `not_allowed` (POR-06,
+  VIS-06). GAME-014 provides the org-scoped option rows (`src/server/character-options/character-options.ts`); lock
+  order if the save locks options: `character_option_catalogs` row before option rows.
 
 ## Test plan
 - Unit: ref resolution (v2, v1 mapping, hidden, foreign).
@@ -50,3 +57,4 @@ Spec POR-06 (amended), VIS-06 (D130, D137 OQ-95).
 
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-04 — Claude Code — note added from GAME-014 (GAME-013 security follow-up 1).

@@ -86,6 +86,11 @@ export const API_ERROR_CODES = [
   "push_disabled",
   "invalid_subscription",
   "push_service_not_allowed",
+  "last_option",
+  "option_name_taken",
+  "option_limit",
+  "invalid_option",
+  "invalid_order",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
