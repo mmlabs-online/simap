@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P3 |
 | Size | M |
 | Areas | db, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-04T01:56:45Z |
+| Claimed by | — |
 | PR | — |
 
 Track: GAME (D136). Branch `ticket/GAME-013` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
@@ -46,7 +46,13 @@ Spec VIS-06 (D130, D137 OQ-99), R2, R6.
 - Manual: migrate a dev DB with existing looks.
 
 ## Notes / answers from Ming
-—
+Waiting for Ming: plan approval (High tier)
 
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+
+### 2026-12-04 — claude — BLOCKED
+- Agent calls: 2 (database-optimizer×1 ~39k, planner×1 ~99k)
+- Done: db consult; plan READY (migration 20261204180000_character_options.sql, sorts after main 20261204120000 and feature 20261203150000; assumptions A1–A9).
+- In progress / next: Ming approves the plan (write "Plan approved YYYY-MM-DD" under Notes), then /run GAME-013 resumes at IMPLEMENT.
+- Gotchas: SIM-093.6 on main may touch schema-check.mjs / migrations README; re-check migration ordering before the track merges (A8).
