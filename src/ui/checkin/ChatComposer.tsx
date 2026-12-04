@@ -17,7 +17,6 @@ import {
 } from "@/lib/chat/composer";
 import { closesOnFocusOut } from "@/lib/chat/emoji-keys";
 import { insertAtCaret } from "@/lib/chat/emoji-insert";
-import { pushRecent, readRecent, writeRecent } from "@/lib/chat/emoji-recent";
 import { mentionKeyAction } from "@/lib/chat/mention-picker";
 import { activeMentionQuery, applyPick, canAddPick, type MentionPick } from "@/lib/chat/mentions";
 import { CHAT_LIMITS } from "@/lib/chat/rate";
@@ -96,7 +95,6 @@ export function ChatComposer({
   const caret = useRef<number | null>(null);
   const box = useRef<HTMLDivElement | null>(null);
   const [emojiOpen, setEmojiOpen] = useState(false);
-  const [recent, setRecent] = useState<string[]>([]);
   const emojiId = `${noteId}-emoji`;
 
   useLayoutEffect(() => {
@@ -130,10 +128,6 @@ export function ChatComposer({
   };
 
   useEffect(() => {
-    setRecent(readRecent(() => window.localStorage));
-  }, []);
-
-  useEffect(() => {
     if (!emojiOpen) return;
     const onDown = (e: PointerEvent) => {
       if (!box.current?.contains(e.target as Node)) setEmojiOpen(false);
@@ -153,9 +147,6 @@ export function ChatComposer({
     caret.current = r.caret;
     setDraft(r.text);
     setEmojiOpen(false);
-    const next = pushRecent(recent, char);
-    setRecent(next);
-    writeRecent(() => window.localStorage, next);
     // Focus after the state flush so the caret restore (layout effect on draft) lands in a focused field.
     window.requestAnimationFrame(() => field.current?.focus());
   };
@@ -254,7 +245,6 @@ export function ChatComposer({
         {mode === "compose" && emojiOpen && (
           <EmojiPicker
             id={emojiId}
-            recent={recent}
             onPick={pickEmoji}
             onClose={() => {
               setEmojiOpen(false);
