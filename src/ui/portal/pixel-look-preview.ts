@@ -20,7 +20,7 @@ export type PreviewOp = {
   h: number;
 };
 
-type Boxed = { width: number; height: number; ops: PreviewOp[] };
+export type Boxed = { width: number; height: number; ops: PreviewOp[] };
 
 /** The ops placed in a box that just fits them, so the minimum offset is 0. Null when there are none. */
 function boxOf(ops: readonly CharacterOp[]): Boxed | null {
@@ -53,11 +53,16 @@ export function previewOps(
   look: PixelLook,
   view: AvatarView,
 ): Boxed | null {
-  const { ops, missing } = resolveCharacter(
-    fromAvatarLook(lookFromChoice(look)),
-    viewPose(view),
-    manifest,
-  );
+  return previewOpsOfLook(manifest, fromAvatarLook(lookFromChoice(look)), view);
+}
+
+/** `previewOps` for a character look (any hex tints, a style id). Null when a requested layer has no frame. */
+export function previewOpsOfLook(
+  manifest: SpriteManifest,
+  look: CharacterLook,
+  view: AvatarView,
+): Boxed | null {
+  const { ops, missing } = resolveCharacter(look, viewPose(view), manifest);
   return missing.length > 0 ? null : boxOf(ops);
 }
 

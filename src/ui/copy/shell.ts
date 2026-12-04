@@ -65,6 +65,7 @@ export const shellCopy = {
     audit: "Audit log",
     deviceTypes: "Device types",
     mapItems: "Map items",
+    characters: "Characters",
     roomEditor: "Edit room layout",
   } satisfies Record<NavId, string>,
   tiers: {

@@ -14,6 +14,7 @@ export type NavId =
   | "audit"
   | "deviceTypes"
   | "mapItems"
+  | "characters"
   | "roomEditor";
 
 export type NavItem = {
@@ -54,6 +55,13 @@ const NAV_ITEMS: readonly NavItem[] = [
     placement: "rail",
   },
   { id: "mapItems", href: "/map-items", icon: "chair", minTier: "admin", placement: "rail" },
+  {
+    id: "characters",
+    href: "/characters",
+    icon: "palette",
+    minTier: "admin",
+    placement: "rail",
+  },
   {
     id: "roomEditor",
     href: "/rooms/[roomCode]/edit",
