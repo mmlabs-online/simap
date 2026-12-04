@@ -25,7 +25,7 @@ export function Avatar({
   const showPhoto = !!src && failed !== src;
   return (
     <span
-      className="inline-flex items-center justify-center rounded-full font-semibold flex-none"
+      className="overflow-hidden inline-flex items-center justify-center rounded-full font-semibold flex-none"
       style={{
         width: size,
         height: size,
