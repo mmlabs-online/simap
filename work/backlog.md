@@ -244,8 +244,8 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-008 | New character head off the map | MERGED | P2 | S | ui | GAME-007 | none | 2 | 2026-12-03 |
 | GAME-009 | Furniture states and ambient animation | MERGED | P3 | M | architecture, ui | GAME-004 | none | 1 | 2026-12-03 |
 | GAME-010 | UTC+7 time-of-day light tint | MERGED | P3 | S | ui, ux | GAME-009 | none | 1 | 2026-12-03 |
-| GAME-011 | sit↔stand transition | DONE | P3 | S | ui | GAME-006 | none | 1 | 2026-12-04 |
-| GAME-012 | Camera easing | BACKLOG | P3 | S | ui, ux | — | none | 0 | 2026-12-03 |
+| GAME-011 | sit↔stand transition | MERGED | P3 | S | ui | GAME-006 | none | 1 | 2026-12-04 |
+| GAME-012 | Camera easing | PLANNING | P3 | S | ui, ux | — | none | 0 | 2026-12-03 |
 | GAME-013 | Character options model and seed | BACKLOG | P3 | M | db, security | GAME-007 | plan-approval | 0 | 2026-12-03 |
 | GAME-014 | Character options API | BACKLOG | P3 | M | api, security | GAME-013 | none | 0 | 2026-12-03 |
 | GAME-015 | Characters page: Colours and Hair styles | BACKLOG | P3 | M | ui, ux | GAME-014 | none | 0 | 2026-12-03 |
