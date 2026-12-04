@@ -77,5 +77,6 @@ A member who is assigned devices by an Admin's CSV import also gets one summary 
 
 ## Notes / answers from Ming
 - 2026-12-04 Ming: "tạo ticket gửi email khi import device, dùng mail của Identity".
+- 2026-12-04 Ming: "note lại kêu tôi tạo 1 email service" — Ming will create an email service; SIM-133 waits for it (M-143). The plan uses its API once it exists.
 
 ## Handoff
