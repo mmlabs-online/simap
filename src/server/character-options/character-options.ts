@@ -68,11 +68,25 @@ export async function listHairStyles(db: Query, scope: OrgScope): Promise<HairSt
   return rows.map(styleToDto);
 }
 
+/** Seeds colours, styles and items of an org that has none yet (no-op once seeded). */
+export async function seedIfMissing(db: Query, scope: OrgScope): Promise<void> {
+  await orgQuery(
+    db,
+    scope,
+    `select wardrobe_items_seed(o.org_id) from (select $1::uuid as org_id) o
+     where o.org_id = $1::uuid
+       and not exists (select 1 from character_option_catalogs k
+                       where k.org_id = $1 and k.wardrobe_seeded_at is not null)`,
+    [],
+  );
+}
+
 /** Every option of the org, hidden ones flagged; callers filter for pickers. */
 export async function listCharacterOptions(
   db: Query,
   scope: OrgScope,
 ): Promise<CharacterOptionsDto> {
+  await seedIfMissing(db, scope);
   const { rows } = await orgQuery<ColourRow>(
     db,
     scope,

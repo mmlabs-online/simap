@@ -63,6 +63,7 @@ function patch(body: unknown): OptionResult<OptionPatchValue> {
   return { ok: true, value };
 }
 
+export const validateOptionPatch = patch;
 export const validateColourPatch = patch;
 /** VIS-06 states name uniqueness only for colour lists, so hair styles have none. */
 export const validateHairStylePatch = patch;
@@ -79,6 +80,8 @@ function ids(v: unknown): OptionResult<string[]> {
   }
   return { ok: true, value: v as string[] };
 }
+
+export const validateOrderIds = ids;
 
 export function validateColourOrder(body: unknown): OptionResult<ColourOrderValue> {
   if (!isPlainObject(body) || !onlyKeys(body, ["kind", "ids"])) return bad;

@@ -297,4 +297,15 @@ describe("character options edit (db)", () => {
     expect(c.name).toBe("Solo");
     expect((await listCharacterOptions(pool, o.scope)).hairStyles).toHaveLength(7);
   });
+
+  it("org without a marker row: listCharacterOptions seeds it (23 colours, 7 styles) and the org has 7 items", async () => {
+    const o = newOrg();
+    const l = await listCharacterOptions(pool, o.scope);
+    expect(Object.values(l.colours).flat()).toHaveLength(23);
+    expect(l.hairStyles).toHaveLength(7);
+    const n = await run("select count(*)::int as n from wardrobe_items where org_id = $1", [
+      o.orgId,
+    ]);
+    expect(n.rows[0].n).toBe(7);
+  });
 });
