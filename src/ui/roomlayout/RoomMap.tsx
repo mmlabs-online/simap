@@ -36,6 +36,7 @@ import { useReducedMotion } from "./useReducedMotion";
 import { useTimeTint } from "./useTimeTint";
 import { useWalks } from "./useWalks";
 import { WalkLayer } from "./WalkLayer";
+import { useCameraEase } from "./useCameraEase";
 import { useDragPan } from "./useDragPan";
 import { useWheelZoom } from "./useWheelZoom";
 import { ZoomStepper } from "./ZoomControl";
@@ -222,6 +223,12 @@ export function RoomMap({
     onZoom: (z) => onZoom?.(z),
     enabled: onZoom !== undefined && list !== null && effective !== null && !failed,
     canStep: () => !isPanning(),
+  });
+  useCameraEase(scrollRef, stageRef, {
+    zoom: effective ?? 1,
+    resetKey: `${fitting}:${JSON.stringify(list?.bounds)}`,
+    enabled: list !== null && effective !== null && !failed,
+    reduced,
   });
 
   const focusN = focusSeat?.n;
