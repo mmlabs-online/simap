@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DeviceDto, HandoffBox, HandoffDto, PlacementFilter } from "@/lib/devices/types";
+import { canBulk } from "@/lib/devices/rules";
 import { atLeastTier } from "@/lib/tier";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { createRoomsApi } from "../rooms/rooms-api";
@@ -10,6 +11,9 @@ import { createSeatsApi } from "../seats/seats-api";
 import { useSession } from "../session";
 import type { AssignMode } from "./assign-device";
 import { AssignDeviceDialog } from "./AssignDeviceDialog";
+import { BulkActionBar } from "./BulkActionBar";
+import { BulkConfirmDialog } from "./BulkConfirmDialog";
+import { BulkResultPanel } from "./BulkResultPanel";
 import { DeleteDeviceDialog } from "./DeleteDeviceDialog";
 import { DeviceFormDialog } from "./DeviceFormDialog";
 import { PlaceDeviceDialog } from "./PlaceDeviceDialog";
@@ -45,6 +49,7 @@ import {
   type IncomingResult,
 } from "./incoming-transfer";
 import { devicesPageRedirect } from "../portal/portal-state";
+import { useBulkActions } from "./useBulkActions";
 import { useDevices } from "./useDevices";
 import { useSetHandoffBadge } from "./useHandoffBadge";
 import { useHandoffList } from "./useIncomingHandoffs";
@@ -131,6 +136,14 @@ function DevicesPageContent() {
     const count = badgeCountAfter(await api.handoffCount(), inc, ret, ext);
     if (count !== null) setBadge(count);
     return { inc, ret, ext };
+  }
+
+  const bulk = useBulkActions({ api, items, truncated, acting, setNotice, refreshAll });
+  const bulkAllowed = session ? canBulk(session.tier) : false;
+  /** Every filter change goes through here: it clears the bulk selection. */
+  function changeFilter(next: PlacementFilter) {
+    if (next !== filter) bulk.filterChanged();
+    setFilter(next);
   }
 
   /** Refreshes the device list and the overdue list (an expiry edit can clear overdue). */
@@ -236,7 +249,7 @@ function DevicesPageContent() {
         truncated={truncated}
         errorCode={errorCode}
         filter={filter}
-        onFilter={setFilter}
+        onFilter={changeFilter}
         onRetry={() => void reload()}
         actions={actions}
         onNew={isAdmin ? () => setForm({ device: null }) : undefined}
@@ -248,6 +261,17 @@ function DevicesPageContent() {
               }
             : undefined
         }
+        selection={bulkAllowed ? bulk.selection : undefined}
+        bulkBar={bulkAllowed ? <BulkActionBar {...bulk.bar} /> : undefined}
+        bulkResult={
+          bulkAllowed && bulk.result ? (
+            <BulkResultPanel
+              view={bulk.result}
+              headingRef={bulk.resultHeadingRef}
+              onDismiss={bulk.dismissResult}
+            />
+          ) : undefined
+        }
         headingRef={headingRef}
         busyId={cancellingId}
         notice={notice}
@@ -258,7 +282,7 @@ function DevicesPageContent() {
               truncated={overdue.truncated}
               handlers={bannerHandlers(actions)}
               busyId={cancellingId}
-              onShowAll={() => setFilter("overdue")}
+              onShowAll={() => changeFilter("overdue")}
             />
             <IncomingTransfers
               items={incoming.items}
@@ -440,10 +464,11 @@ function DevicesPageContent() {
           const created = form?.device === null;
           const next = created ? filterAfterCreate(filter) : filter;
           setForm(null);
-          if (next !== filter) setFilter(next);
+          if (next !== filter) changeFilter(next);
           else void refreshDevices();
         }}
       />
+      <BulkConfirmDialog {...bulk.dialog} />
       <DeleteDeviceDialog
         device={deleting}
         api={api}
@@ -462,7 +487,7 @@ function DevicesPageContent() {
           setNotice({ tone: "status", text: summaryNotice(report) });
           // Imported devices are unplaced, like a new device (DEV-01).
           const next = filterAfterCreate(filter);
-          if (next !== filter) setFilter(next);
+          if (next !== filter) changeFilter(next);
           else void refreshDevices();
         }}
       />

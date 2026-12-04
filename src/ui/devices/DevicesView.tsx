@@ -5,7 +5,7 @@ import { shellCopy } from "../copy/shell";
 import { Button } from "../Button";
 import { Card } from "../Card";
 import { FilterChips } from "../Chip";
-import { DeviceTable } from "./DeviceTable";
+import { DeviceTable, type DeviceSelection } from "./DeviceTable";
 import type { DeviceRowHandlers } from "./device-actions";
 import { emptyText, filterOptions, listSummary } from "./devices-state";
 
@@ -26,6 +26,12 @@ export type DevicesViewProps = {
   notice?: { tone: "status" | "error"; text: string } | null;
   /** The incoming-transfers section, rendered between the notice and the filter chips. */
   incoming?: React.ReactNode;
+  /** Admin only (DEV-14): row checkboxes. */
+  selection?: DeviceSelection;
+  /** Admin only: the bulk action bar, after the filter chips. */
+  bulkBar?: React.ReactNode;
+  /** Admin only: the last bulk result, after the notice (outside the live region). */
+  bulkResult?: React.ReactNode;
 };
 
 /** The Devices page body. Pure: data and handlers come from props. */
@@ -44,6 +50,9 @@ export function DevicesView({
   busyId,
   notice,
   incoming,
+  selection,
+  bulkBar,
+  bulkResult,
 }: DevicesViewProps) {
   return (
     <div className="page-content flex flex-col gap-4">
@@ -78,6 +87,8 @@ export function DevicesView({
           ))}
       </div>
 
+      {bulkResult}
+
       {incoming}
 
       <div className="flex flex-wrap items-center gap-3">
@@ -91,6 +102,8 @@ export function DevicesView({
           {status === "ready" ? listSummary(devices.length, filter) : null}
         </p>
       </div>
+
+      {bulkBar}
 
       {status === "loading" && (
         <div aria-busy="true" className="flex flex-col gap-2">
@@ -131,7 +144,7 @@ export function DevicesView({
       )}
 
       {status === "ready" && devices.length > 0 && (
-        <DeviceTable devices={devices} actions={actions} busyId={busyId} />
+        <DeviceTable devices={devices} actions={actions} busyId={busyId} selection={selection} />
       )}
     </div>
   );
