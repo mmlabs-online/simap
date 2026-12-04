@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-04 |
-| Claimed by | claude@2026-12-04T00:39:25Z |
-| PR | — |
+| Claimed by | |
+| PR | https://github.com/mmlabs-online/simap/pull/280 |
 
 ## Goal
 The chat emoji picker is quicker and lighter: opening it shows only a compact, scrollable grid of emoji to click,
@@ -58,3 +58,9 @@ without a search box or category tabs.
 - 2026-12-04, Ming: "bỏ những tính năng này, chỉ show list emoji cho chọn thôi" (search and tabs).
 
 ## Handoff
+
+### 2026-12-04 — claude — DONE
+- Agent calls: 3, tokens ~110k total (planner×1 sonnet, implementer×1 31k, reviewer×1 42k)
+- Done: picker reduced to one emoji grid (no search, tabs, Recent); recent-emoji storage and search helpers removed; all checks green; PR #280.
+- In progress / next: Ming reviews and merges PR #280; confirm Recent removal and Esc focus target.
+- Gotchas: Esc returns focus to the message field (SIM-100 behaviour), not the emoji button; every emoji is a Tab stop.
