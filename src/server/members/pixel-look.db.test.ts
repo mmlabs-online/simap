@@ -95,4 +95,45 @@ describe("own pixel look (db)", () => {
     expect(await updates(none.orgId)).toHaveLength(0);
     expect(await updates(b.orgId)).toHaveLength(0);
   });
+  it("legacy save writes pixel_look and sets pixel_look_v2 null", async () => {
+    const m = await member();
+    const { rows } = await pool.query(
+      "select id from character_colours where org_id = $1 and builtin_key = 'skin.0'",
+      [m.orgId],
+    );
+    await pool.query(
+      "update members set pixel_look_v2 = $3::jsonb where org_id = $1 and sub = $2",
+      [m.orgId, m.sub, JSON.stringify({ skin: rows[0].id })],
+    );
+    expect(await setOwnPixelLook(pool, m.scope, m.sub, LOOK)).toEqual({ ok: true, value: LOOK });
+    const r = await pool.query(
+      "select pixel_look, pixel_look_v2 from members where org_id = $1 and sub = $2",
+      [m.orgId, m.sub],
+    );
+    expect(r.rows[0]).toEqual({ pixel_look: LOOK, pixel_look_v2: null });
+    expect(await updates(m.orgId)).toHaveLength(1);
+  });
+
+  it("legacy save refuses a hidden seeded colour not worn (422 not_allowed); accepts it when worn", async () => {
+    const m = await member();
+    await pool.query(
+      "update character_colours set hidden = true where org_id = $1 and builtin_key = 'skin.3'",
+      [m.orgId],
+    );
+    expect(await setOwnPixelLook(pool, m.scope, m.sub, LOOK)).toEqual({
+      ok: false,
+      status: 422,
+      code: "not_allowed",
+    });
+    expect(await stored(m.orgId, m.sub)).toBeNull();
+    expect(await updates(m.orgId)).toHaveLength(0);
+    await pool.query("update members set pixel_look = $3::jsonb where org_id = $1 and sub = $2", [
+      m.orgId,
+      m.sub,
+      JSON.stringify(LOOK),
+    ]);
+    expect(await setOwnPixelLook(pool, m.scope, m.sub, { ...LOOK, hair: 1 })).toMatchObject({
+      ok: true,
+    });
+  });
 });

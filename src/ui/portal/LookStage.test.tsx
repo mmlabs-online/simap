@@ -1,75 +1,46 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { SpriteFrame, SpriteManifest } from "@/lib/sprites/types";
+import { avatarFor } from "@/lib/sprites/avatar";
+import { fromAvatarLook } from "@/lib/sprites/character";
 import { portalCopy } from "../copy/portal";
-import type { Atlas } from "../roomlayout/loadAtlas";
 import { LookStage, type LookStageProps } from "./LookStage";
+import { realAtlas } from "./test-look";
 
 const copy = portalCopy.profile.character;
-const frame = (w: number, h: number): SpriteFrame => ({
-  x: 0,
-  y: 0,
-  w,
-  h,
-  anchor: [0, 0],
-  tiles: [1, 1],
-  blocks: false,
-});
-const frames: Record<string, SpriteFrame> = {};
-for (const v of ["front", "back"]) {
-  frames[`avatar.body.${v}`] = frame(10, 20);
-  frames[`avatar.shirt.${v}`] = frame(10, 10);
-  for (const s of [1, 2, 3]) frames[`avatar.hair.${s}.${v}`] = frame(10, 6);
-}
-const atlas = {
-  manifest: { tile: 32, frames, layers: [] } as SpriteManifest,
-  image: {} as HTMLImageElement,
-} as Atlas;
+const character = { ...fromAvatarLook({ ...avatarFor("g"), style: 1 }), pants: null };
 
 const render = (p: Partial<LookStageProps> = {}) =>
   renderToStaticMarkup(
     <LookStage
-      atlas={atlas}
+      atlas={realAtlas}
       atlasFailed={false}
-      look={{ skin: 1, hair: 2, style: 3, shirt: 0 }}
-      view="front"
-      onViewChange={() => {}}
+      character={character}
+      pose={{ dir: "s", anim: "sit" }}
+      onPoseChange={() => {}}
       {...p}
     />,
   );
 const count = (html: string, re: RegExp) => (html.match(re) ?? []).length;
-const chip = (html: string, label: string) =>
-  html.match(new RegExp(`<button[^>]*>${label}</button>`))![0];
 
 describe("LookStage", () => {
-  it("front view: large 4x canvas, corner 1x and 2x, Front chip aria-checked", () => {
-    const html = render();
-    expect(count(html, /<canvas/g)).toBe(3);
-    for (const scale of [1, 2, 4]) {
-      expect(html).toContain(`aria-label="${copy.previewLabel(copy.views.front, scale)}"`);
+  it("large 4x and 1x canvases labelled with the selected cell; the grid is rendered", () => {
+    const html = render({ pose: { dir: "n", anim: "walk" } });
+    const label = copy.cell(copy.dirs.n, copy.poses.walk);
+    for (const scale of [1, 4]) {
+      expect(html).toContain(`aria-label="${copy.previewLabel(label, scale)}"`);
     }
-    expect(html).toContain('width="40"');
+    expect(count(html, /role="img"/g)).toBe(2);
+    expect(count(html, /<canvas/g)).toBe(2 + 12);
+    expect(html).toContain(`aria-label="${copy.gridLabel}"`);
     expect(html).toContain(copy.stageLabel);
     expect(html).toContain(copy.mapsCaption);
-    expect(chip(html, "Front")).toContain('aria-checked="true"');
-    expect(chip(html, "Back")).toContain('aria-checked="false"');
   });
 
-  it("back view: labels use 'Back'; Back chip aria-checked, Front not", () => {
-    const html = render({ view: "back" });
-    for (const scale of [1, 2, 4]) {
-      expect(html).toContain(`aria-label="${copy.previewLabel(copy.views.back, scale)}"`);
-    }
-    expect(html).not.toContain(copy.previewLabel(copy.views.front, 1));
-    expect(chip(html, "Back")).toContain('aria-checked="true"');
-    expect(chip(html, "Front")).toContain('aria-checked="false"');
-  });
-
-  it("atlasFailed: no canvas, previewUnavailable shown, toggle still present", () => {
+  it("atlasFailed shows previewUnavailable and no canvases", () => {
     const html = render({ atlas: null, atlasFailed: true });
     expect(html).not.toContain("<canvas");
     expect(html).toContain(copy.previewUnavailable);
-    expect(html).toContain(`aria-label="${copy.viewToggleLabel}"`);
+    expect(html).not.toContain(copy.gridLabel);
   });
 
   it("atlas null (loading): aria-busy placeholders, no canvas", () => {
@@ -77,6 +48,7 @@ describe("LookStage", () => {
     expect(html).not.toContain("<canvas");
     expect(html).toContain('aria-busy="true"');
   });
+
   it("tokens: stage on the sprite tile with a divider border, no legacy classes", () => {
     const html = render();
     expect(html).toMatch(/<div class="[^"]*bg-tile[^"]*"/);

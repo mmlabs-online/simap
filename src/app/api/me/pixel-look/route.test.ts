@@ -118,4 +118,11 @@ describe("/api/me/pixel-look", () => {
     expect((await get()).status).toBe(503);
     expect((await put(LOOK)).status).toBe(503);
   });
+
+  it("422 not_allowed from setOwnPixelLook passes through", async () => {
+    setOwnPixelLook.mockResolvedValue({ ok: false, status: 422, code: "not_allowed" });
+    const r = await put(LOOK);
+    expect(r.status).toBe(422);
+    expect(await r.json()).toEqual({ error: { code: "not_allowed" } });
+  });
 });

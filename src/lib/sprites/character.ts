@@ -22,6 +22,9 @@ export type Anim = "stand" | "walk" | "sit" | "type" | "trans";
 export type Pose = { anim: Anim; dir: Direction; frame: number; blink?: boolean };
 export type HairMode = "full" | "trim" | "hidden";
 
+/** Tint of an item that is not recolourable: the remap of white equals the art's own greys (identity). */
+export const NO_RECOLOUR = "#ffffff";
+
 /** What a character wears. `item: null` draws the base layer of the slot (today's art). */
 export type CharacterLook = {
   skin: string;

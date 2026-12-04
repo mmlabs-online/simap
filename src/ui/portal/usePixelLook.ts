@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { useAtlas } from "../roomlayout/useAtlas";
-import { createPixelLookApi } from "./pixel-look-api";
+import { createPixelLookApi, type PixelLookResult } from "./pixel-look-api";
 import {
   afterReset,
   afterSave,
@@ -12,13 +12,16 @@ import {
   initialPicker,
   loaded,
   lookSaveAction,
+  optionsLoaded,
   resetDraft,
+  retryOptions,
   startBusy,
+  type PickerDtos,
   type PickerState,
   type PixelLookKey,
 } from "./pixel-look-state";
 
-/** The pixel character draft and its `/api/me/pixel-look` calls. Inert while `memberId` is null. */
+/** The pixel character draft, its `/api/me/look` calls and the org's lists. Inert while `memberId` is null. */
 export function usePixelLook(memberId: string | null) {
   const apiFetch = useApiFetch();
   const api = useMemo(() => createPixelLookApi(apiFetch), [apiFetch]);
@@ -35,12 +38,32 @@ export function usePixelLook(memberId: string | null) {
     };
   }, []);
 
+  // A newer list load makes an older reply stale (Try again, the reload after `not_allowed`).
+  const listsGeneration = useRef(0);
+  const loadLists = useCallback(async () => {
+    const generation = ++listsGeneration.current;
+    const [options, items] = await Promise.all([api.loadOptions(), api.loadItems()]);
+    if (!mounted.current || generation !== listsGeneration.current) return;
+    const r: PixelLookResult<PickerDtos> = !options.ok
+      ? options
+      : !items.ok
+        ? items
+        : { ok: true, value: { options: options.value, items: items.value } };
+    setState((s) => optionsLoaded(s, r));
+  }, [api]);
+
   useEffect(() => {
     if (memberId === null) return;
     void api.get().then((r) => {
       if (mounted.current) setState((s) => loaded(s, r));
     });
-  }, [api, memberId]);
+    void loadLists();
+  }, [api, memberId, loadLists]);
+
+  const reloadOptions = state.reloadOptions;
+  useEffect(() => {
+    if (reloadOptions) void loadLists();
+  }, [reloadOptions, loadLists]);
 
   /** Sends the pending change; resolves to the error text, or null on success or when nothing is pending. */
   const persist = async (): Promise<string | null> => {
@@ -50,7 +73,7 @@ export function usePixelLook(memberId: string | null) {
     const busy = action === "save" ? "save" : "reset";
     setState(startBusy(current, busy));
     if (action === "save") {
-      const r = await api.save(current.draft);
+      const r = await api.save(current.draft!);
       const next = afterSave(startBusy(current, busy), r);
       if (mounted.current) setState((s) => afterSave(s, r));
       return r.ok ? null : (next.notice?.text ?? null);
@@ -65,7 +88,11 @@ export function usePixelLook(memberId: string | null) {
     state,
     atlas: atlas.atlas,
     atlasFailed: atlas.failed,
-    choose: (key: PixelLookKey, value: number) => setState((s) => choose(s, key, value)),
+    choose: (key: PixelLookKey, id: string | null) => setState((s) => choose(s, key, id)),
+    retryOptions: () => {
+      setState((s) => retryOptions(s));
+      void loadLists();
+    },
     resetDraft: () => setState((s) => resetDraft(s)),
     discard: () => setState((s) => discard(s)),
     persist,

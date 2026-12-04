@@ -1,17 +1,19 @@
 import "server-only";
+import { refusedKey, v1Refs } from "@/lib/character-look/refs";
 import { parsePixelLook, type PixelLook } from "@/lib/sprites/pixel-look";
 import { writeAudit } from "@/server/audit/write";
-import { withTx } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import {
+  LookAbort,
+  notAllowed,
+  notFound,
+  resetOwnLook,
+  withLookLock,
+  type LookRefusal,
+} from "./look";
 import type { Db } from "./members";
 
-export type LookResult =
-  | { ok: true; value: PixelLook | null }
-  | { ok: false; status: 404; code: "not_found" }
-  | { ok: false; status: 403; code: "member_deactivated" };
-
-const notFound = { ok: false, status: 404, code: "not_found" } as const;
-const deactivated = { ok: false, status: 403, code: "member_deactivated" } as const;
+export type LookResult = { ok: true; value: PixelLook | null } | LookRefusal;
 
 /** The caller's own stored look (null = derived). No member row is a 404; nothing is created here. */
 export async function getOwnPixelLook(db: Db, scope: OrgScope, sub: string): Promise<LookResult> {
@@ -24,39 +26,39 @@ export async function getOwnPixelLook(db: Db, scope: OrgScope, sub: string): Pro
   return rows[0] ? { ok: true, value: parsePixelLook(rows[0].pixel_look) } : notFound;
 }
 
-/** Sets (or, with null, resets) the caller's own look; one audit row only when the value changes. */
-export function setOwnPixelLook(
+/**
+ * Legacy route (index form, kept for old cached clients): sets the caller's own look, or with null resets both stored
+ * forms. The four chosen rows must be visible or already worn, like the reference form; one audit row only on change.
+ */
+export async function setOwnPixelLook(
   db: Db,
   scope: OrgScope,
   sub: string,
   look: PixelLook | null,
 ): Promise<LookResult> {
-  return withTx(db, async (c): Promise<LookResult> => {
-    const { rows: found } = await orgQuery<{ id: string; status: string }>(
-      c,
-      scope,
-      "select id, status from members where org_id = $1 and sub = $2 for update",
-      [sub],
-    );
-    const me = found[0];
-    if (!me) return notFound;
-    if (me.status === "deactivated") return deactivated;
+  if (look === null) return resetOwnLook(db, scope, sub) as Promise<LookResult>;
+  return withLookLock(db, scope, sub, async (c, { memberId, opts, worn }) => {
+    const refs = v1Refs(look, opts);
+    if (!refs || refusedKey(refs, worn, opts, ["skin", "hair", "style", "shirt"]) !== null) {
+      throw new LookAbort(notAllowed);
+    }
     const { rows } = await orgQuery<{ id: string }>(
       c,
       scope,
-      `update members set pixel_look = $3::jsonb, updated_at = now()
-       where org_id = $1 and sub = $2 and pixel_look is distinct from $3::jsonb returning id`,
-      [sub, look === null ? null : JSON.stringify(look)],
+      `update members set pixel_look = $3::jsonb, pixel_look_v2 = null, updated_at = now()
+       where org_id = $1 and sub = $2
+         and (pixel_look is distinct from $3::jsonb or pixel_look_v2 is not null) returning id`,
+      [sub, JSON.stringify(look)],
     );
     if (rows[0]) {
       await writeAudit(c, scope, {
         actorSub: sub,
         action: "member.update",
         entity: "member",
-        entityId: me.id,
+        entityId: memberId,
         meta: { fields: ["pixelLook"], self: true, look },
       });
     }
-    return { ok: true, value: look };
+    return look;
   });
 }

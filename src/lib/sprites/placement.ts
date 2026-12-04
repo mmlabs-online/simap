@@ -1,12 +1,7 @@
+import { characterOfView } from "@/lib/character-look/resolve";
 import { placeDevices, resolveDeviceArt } from "./device-slots";
 import { facingView, fnv1a } from "./avatar";
-import {
-  characterOps,
-  fromAvatarLook,
-  restPose,
-  toFrameOps,
-  type CharacterLook,
-} from "./character";
+import { characterOps, restPose, toFrameOps, type CharacterLook } from "./character";
 import { ROTATION_TO_DIR, resolveFrameKey } from "./frame-key";
 import { chairFor, seatParts } from "./seat-parts";
 import { STANDARD_SEAT_SHAPE, type SeatShape } from "@/lib/seat-sets/shape";
@@ -21,7 +16,6 @@ import type {
 } from "./layout";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
 import { overlayFor } from "./overlay";
-import { resolveLook } from "./pixel-look";
 import { REGISTRY } from "./registry";
 import type { Direction, Layer, SpriteFrame, SpriteManifest } from "./types";
 
@@ -542,7 +536,7 @@ export function buildDrawList(
     const view = seatViews[s.id] ?? EMPTY_VIEW;
     const presence = art.presence?.[s.id];
     if (view.avatarSeed === null || presence === "away") continue;
-    const look = fromAvatarLook(resolveLook(view.look, view.avatarSeed));
+    const look = characterOfView(view, view.avatarSeed);
     const charOps = toFrameOps(
       characterOps(look, restPose({ dir: s.dir, pose: s.pose }), manifest),
       s.chairX * TILE,

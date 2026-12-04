@@ -1,16 +1,17 @@
+import { characterOfView } from "@/lib/character-look/resolve";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
 import { walkDir } from "./avatar";
 import {
   characterOps,
-  fromAvatarLook,
   restPose,
   toFrameOps,
   walkKeyFrame,
+  type CharacterLook,
   type Pose,
 } from "./character";
 import type { SeatView } from "./layout";
 import { TILE, type DrawOp } from "./placement";
-import { resolveLook, type PixelLook } from "./pixel-look";
+import type { PixelLook } from "./pixel-look";
 import type { SpriteManifest } from "./types";
 import { findPath, pathFromDoor, type Tile, type WalkGrid } from "./walk-path";
 
@@ -24,7 +25,7 @@ export const MAX_WALKERS = 8;
 /** One sit<->stand transition frame (VIS-02, GAME-011), played at the chair before a walk out and after a walk in. */
 export const TRANSITION_MS = 150;
 
-export type Who = { seed: string; look: PixelLook | null };
+export type Who = { seed: string; look: PixelLook | null; character?: CharacterLook };
 
 /** What changed in a room's presence between two answers. */
 export type Intent =
@@ -72,7 +73,13 @@ function present(presence: Presence, views: Views): Map<string, { seat: string; 
   const out = new Map<string, { seat: string; who: Who }>();
   for (const seat of Object.keys(presence).sort()) {
     const seed = isHere(presence, views, seat);
-    if (seed !== null) out.set(`${seat}|${seed}`, { seat, who: { seed, look: views[seat].look } });
+    if (seed !== null) {
+      const { look, character } = views[seat];
+      out.set(`${seat}|${seed}`, {
+        seat,
+        who: { seed, look, ...(character ? { character } : {}) },
+      });
+    }
   }
   return out;
 }
@@ -271,7 +278,7 @@ export function walkerOps(
   y: number,
   bob = 0,
 ): Extract<DrawOp, { type: "frame" }>[] {
-  const look = fromAvatarLook(resolveLook(who.look, who.seed));
+  const look = characterOfView(who, who.seed);
   const keyed =
     pose.anim === "walk" ? { ...pose, frame: walkKeyFrame(manifest, pose.dir, pose.frame) } : pose;
   return toFrameOps(

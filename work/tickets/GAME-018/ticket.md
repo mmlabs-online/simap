@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | api, ui, ux |
@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | — |
-| PR | — |
+| Claimed by | |
+| PR | https://github.com/mmlabs-online/simap/pull/287 |
 
 Track: GAME (D136). Branch `ticket/GAME-018` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
@@ -53,9 +53,15 @@ Spec POR-06 (amended), VIS-06 (D130, D137 OQ-95).
 - Manual: change a look as User; view it on the map.
 
 ## Notes / answers from Ming
-—
+2026-12-04 — Ming: do not split; implement the whole ticket (server, save rules, maps and the member picker with the 3 directions × 4 poses preview) in one PR.
 
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
 2026-12-04 — Claude Code — note added from GAME-014 (GAME-013 security follow-up 1).
 2026-12-04 — Claude Code — note added from GAME-017: items are org rows in `wardrobe_items` (`src/server/wardrobe/wardrobe.ts`). Lock order for the look save: `wardrobe_items_seed` safety net, then the single `character_option_catalogs` row `for update` (reuse `inTx` from `src/server/character-options/edit.ts`), then option/item/member rows. Resolve item refs with `org_id = $1` (never by id alone); accept visible or a hidden item the member already wears; check the ref's slot; take the hair mode from the item row, not the client.
+
+### 2026-12-04 — claude — DONE
+- Agent calls: 7 (api-platform-engineer×1 ~57k, frontend-developer×1 ~69k, planner×2 ~?/~96k, implementer×1 ~221k, reviewer×1 ~110k, security-ai-generated-code-auditor×1 ~68k; default models)
+- Done: PR https://github.com/mmlabs-online/simap/pull/287 into `feature/change-game-ui`. Planner proposed an A/B split; Ming chose one PR. Attempt 1 PASS; security PASS (notes only).
+- In progress / next: Ming confirms assumptions A1, A3–A5, A8, A11–A17 and merges; GAME-019 and GAME-020 follow.
+- Gotchas: chat/presence/check-in still read `pixel_look`; the contact-sheet CLI test can time out on this container (pre-existing).
