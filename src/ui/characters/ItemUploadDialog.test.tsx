@@ -40,6 +40,8 @@ describe("ItemUploadDialog", () => {
     expect(html).toContain(copy.titleCreate("top"));
     expect(html).toMatch(/<a[^>]*href="\/wardrobe-templates\/top\.png"[^>]*download/);
     expect(html).toContain("160 × 336");
+    expect(html.match(/<a[^>]*download[^>]*>/)?.[0]).toContain("text-text-primary");
+    expect(html).not.toContain("text-workspace-action");
   });
 
   it("the file input is an image/png file input inside a label with visible text", () => {
@@ -59,6 +61,13 @@ describe("ItemUploadDialog", () => {
     expect(off).toContain(copy.blocked.licence);
     const on = render({ ...base, licence: true });
     expect(submit(on)).not.toContain('disabled=""');
+  });
+
+  it("while submitting, the submit button has no aria-describedby (the hint is hidden)", () => {
+    const base = { ...createForm("face"), name: "Glasses", file: readyFile() };
+    const html = render(base, { submitting: true });
+    expect(submit(html)).not.toContain("aria-describedby");
+    expect(html).not.toContain(copy.blocked.licence);
   });
 
   it("an invalid file shows role=alert referenced by the input, and Upload stays disabled", () => {

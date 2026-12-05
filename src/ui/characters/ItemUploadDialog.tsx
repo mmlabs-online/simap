@@ -61,7 +61,7 @@ export function ItemUploadDialog({
       submittingLabel={copy.submitting}
       dismissible={!submitting}
       submitDisabled={!gate.open}
-      submitDescribedBy={gate.open ? undefined : hintId}
+      submitDescribedBy={gate.open || submitting ? undefined : hintId}
       error={error}
       onClose={onClose}
       onSubmit={(e) => {
@@ -75,7 +75,7 @@ export function ItemUploadDialog({
         <a
           href={`/wardrobe-templates/${slot}.png`}
           download
-          className="w-fit text-label font-medium text-workspace-action underline"
+          className="w-fit text-label font-semibold text-text-primary underline"
         >
           {copy.template}
         </a>

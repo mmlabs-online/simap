@@ -45,3 +45,22 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No.
 - Diff size: about +900 lines including tests (new files and 8 modified files).
+
+## Attempt 2 (REWORK) — 2026-12-05
+
+### Files touched
+- src/ui/characters/ItemUploadDialog.tsx: template link now `text-text-primary` + `font-semibold` + underline (kit link style; Issue 1); `submitDescribedBy={gate.open || submitting ? undefined : hintId}` (Issue 2).
+- src/ui/characters/ItemUploadDialog.test.tsx: link class assertion in create mode; new test that the submit button has no `aria-describedby` while submitting.
+
+### Check results
+- format:check, typecheck, check:layers ("1511 files, no violations"), test, build: all exit 0.
+
+### Out-of-plan files
+None.
+
+### Follow-ups
+Nits not done (optional, not trivial or not requested).
+
+### Scope self-check
+Two one-line source changes plus tests.
+Status: READY
