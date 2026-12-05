@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-03 |
 | Claimed by | claude@2026-12-05T13:00:00Z |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/295 |
 
 Track: GAME (D142; since D144 runs on `main`). Branch `ticket/GAME-023` from `origin/main`; PR into `main`.
 
@@ -47,3 +47,8 @@ Plan approved (2026-12-05, batch 2026-12-05-1). Merge approved (2026-12-05, batc
 
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D134–D143).
+
+### 2026-12-05 — claude — DONE
+- Agent calls: 7 (frontend-developer×1 64k; ux-architect×1 50k; planner×1 169k; implementer×2 98k+25k; reviewer×2 76k+30k).
+- Done: attempt 1 REWORK (template link contrast in dark mode; describedby while submitting); attempt 2 PASS. PR https://github.com/mmlabs-online/simap/pull/295 (batch 2026-12-05-1, --auto-merge, Merge approved).
+- In progress / next: CI, then merge rule. Next: GAME-023.1, GAME-024.
