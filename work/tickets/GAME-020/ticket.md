@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-05T06:00:00Z |
-| PR | — |
+| Claimed by | |
+| PR | https://github.com/mmlabs-online/simap/pull/290 |
 
 Track: GAME (D136). Branch `ticket/GAME-020` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
@@ -58,3 +58,9 @@ Plan approved 2026-12-05 by Ming ("duyệt plan GAME-020"): defaults Q1–Q5 as 
 - Agent calls: 0 so far.
 - Done: plan approved (M-G4 ticked); ACs reworded; follow-up GAME-020.1 "Drop members.pixel_look" created, gated on Needs Ming M-G5 (release with GAME-018 + GAME-020 live in prod: date, image tag).
 - In progress / next: implement plan.md, attempt 1.
+
+### 2026-12-05 — claude — DONE
+- Agent calls: 5 total, about 529k tokens (database-optimizer×1 66k; planner×1 184k; implementer×1 130k; reviewer×1 86k; security-auditor×1 63k).
+- Done: attempt 1 PASS. Security: no 🔴/🟡. PR https://github.com/mmlabs-online/simap/pull/290 into `feature/change-game-ui`.
+- In progress / next: Ming merges. GAME-020.1 waits on M-G5 (release with GAME-018 + GAME-020 live in prod).
+- Gotchas: re-check that `20261205090000` still sorts after every `origin/main` migration before merging. The release carries a short write stall on `members`.
