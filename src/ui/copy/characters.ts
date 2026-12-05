@@ -1,5 +1,7 @@
 import type { ColourKind } from "@/lib/character-options/types";
-import type { WardrobeSlot } from "@/lib/wardrobe/types";
+import { WARDROBE_LIMITS, type WardrobeSlot } from "@/lib/wardrobe/types";
+
+const SHEET_KB = WARDROBE_LIMITS.sheetBytes / 1024;
 
 /** Copy for the Admin Characters page (D36). */
 export const charactersCopy = {
@@ -35,7 +37,7 @@ export const charactersCopy = {
   items: {
     heading: "Items",
     intro:
-      "Starter items members can wear. Hidden items are no longer offered to members. Members who already wear one keep it.",
+      "Starter and uploaded items members can wear. Hidden items are no longer offered to members. Members who already wear one keep it.",
     loading: "Loading items",
     slots: {
       top: "Tops",
@@ -46,6 +48,74 @@ export const charactersCopy = {
     empty: "No items in this slot yet.",
     recolourable: "Recolourable",
     noPreview: "No preview for this item yet.",
+  },
+  upload: {
+    button: "Upload item",
+    buttonLabel: (slot: string) => `Upload an item to ${slot}`,
+    capNote: (n: number) =>
+      `This slot has ${n} items, the limit. Hidden items count; items are never deleted.`,
+    slotOne: {
+      top: "top",
+      outfit: "outfit",
+      headwear: "headwear",
+      face: "face",
+    } satisfies Record<WardrobeSlot, string>,
+    titleCreate: (slot: string) => `Upload a ${slot} item`,
+    titleReplace: (name: string) => `Replace the sheet of ${name}`,
+    keepsNote:
+      "Replace keeps the slot, the name, the hair mode and whether the item is recolourable.",
+    template: "Download the template",
+    templateHint: (w: number, h: number) =>
+      `PNG, exactly ${w} × ${h} pixels, at most ${SHEET_KB} KB, transparent background. Draw in every cell marked as required; the w column is optional (it mirrors e).`,
+    fileLabel: "Sheet (PNG)",
+    choose: "Choose a file",
+    noFile: "No file chosen",
+    checking: (name: string) => `Checking ${name}…`,
+    ready: (name: string) => `${name} passed the checks. The server checks it again on upload.`,
+    unchecked: "This browser could not read the pixels. The server will check them on upload.",
+    previewCaption:
+      "Your sheet as uploaded. The preview on the sample character comes in a later update.",
+    previewAlt: (scale: number) => `Your sheet, ${scale}x`,
+    nameLabel: "Name",
+    recolourable:
+      "Recolourable: takes the member's shirt colour (an outfit's pants part takes the pants colour)",
+    hairMode: {
+      label: "Hair under this item",
+      choose: "Choose…",
+      full: "Full hair",
+      trim: "Trimmed hair (top rows cut)",
+      hidden: "No hair",
+    },
+    licence: "I confirm that I have the right to use this art in this organisation.",
+    licenceHelp:
+      "For example, you drew it yourself or its licence allows this use. Your confirmation is recorded with your account.",
+    submit: "Upload",
+    submitReplace: "Replace sheet",
+    submitting: "Uploading…",
+    blocked: {
+      file: "Choose a sheet that passes the checks.",
+      name: "Enter a name of 1 to 40 characters.",
+      hairMode: "Choose how the hair is drawn.",
+      licence: "Tick the licence confirmation to upload.",
+      busy: "Another change is being saved.",
+    },
+    errors: {
+      tooLarge: `The sheet is too large. The limit is ${SHEET_KB} KB.`,
+      notPng: "This file is not a valid PNG image. Animated PNG (APNG) is not accepted.",
+      readFailed: "The file could not be read. Choose it again.",
+      badSize: (w: number, h: number, got?: string) =>
+        `The sheet must be ${w} × ${h} pixels${got ? `; yours is ${got}` : ""}.`,
+      missingFrame: (list: string) =>
+        `These required frames are empty: ${list}. Draw something in every required cell; the w column is optional.`,
+      background: (list: string) =>
+        `These cells have no transparent pixel: ${list}. Clear the background around the drawing.`,
+      noIndex:
+        "A recolourable item must use the template's three index colours where it takes the member's colour. Use them, or untick Recolourable.",
+      more: (n: number) => `and ${n} more`,
+      limit: (n: number) => `This slot has reached the limit of ${n} items. Hidden items count.`,
+      changed: "Another admin replaced this sheet. The list has been reloaded; try again.",
+      gone: "This item no longer exists. The list has been reloaded.",
+    },
   },
   counts: (visible: number, hidden: number) => `${visible} visible, ${hidden} hidden`,
   hidden: "Hidden",
@@ -58,6 +128,8 @@ export const charactersCopy = {
     showLabel: (name: string) => `Show ${name}`,
     moveUpLabel: (name: string) => `Move ${name} up`,
     moveDownLabel: (name: string) => `Move ${name} down`,
+    replace: "Replace sheet",
+    replaceLabel: (name: string) => `Replace the sheet of ${name}`,
     preview: "Preview",
     previewLabel: (name: string) => `Preview ${name}`,
     previewing: "Previewing",
@@ -99,6 +171,8 @@ export const charactersCopy = {
   },
   status: {
     added: (name: string) => `Added ${name}.`,
+    replaced: (name: string) =>
+      `Replaced the sheet of ${name}. Open maps show it at the next layout load.`,
     renamed: (name: string) => `Renamed to ${name}.`,
     hidden: (name: string) => `Hid ${name}.`,
     shown: (name: string) => `Showed ${name}.`,

@@ -31,6 +31,8 @@ const itemHandlers = {
   onRenameCancel: noop,
   onToggleHidden: noop,
   onMove: noop,
+  onUpload: noop,
+  onReplace: noop,
   onRetry: noop,
 };
 const itemsProps = (over: Partial<ItemsViewProps> = {}): ItemsViewProps => ({
@@ -291,6 +293,31 @@ describe("CharactersView", () => {
       ].map((m) => m[0]);
       expect(mutating.length).toBe(24);
       for (const b of mutating) expect(off(b)).toBe(true);
+    });
+
+    it("each slot header has Upload item; disabled at 100 rows with the cap note; disabled while busy", () => {
+      const html = render();
+      const uploads = [...html.matchAll(/<button[^>]*aria-label="Upload an item to [^"]*"[^>]*>/g)];
+      expect(uploads.length).toBe(4);
+      for (const u of uploads) expect(off(u[0])).toBe(false);
+      expect(html).not.toContain(charactersCopy.upload.capNote(100));
+      const full = Array.from({ length: 100 }, (_, i) => item("top", i));
+      const capped = render({ items: itemsProps({ data: wardrobeItems({ top: full }) }) });
+      expect(off(button(capped, "Upload an item to top"))).toBe(true);
+      expect(capped).toContain(charactersCopy.upload.capNote(100));
+      expect(off(button(render({ busy: "x" }), "Upload an item to face"))).toBe(true);
+    });
+
+    it("Replace sheet shows on uploaded rows only and is disabled while busy", () => {
+      const data = wardrobeItems({
+        face: [item("face", 0), item("face", 1, { builtinKey: null })],
+      });
+      const html = render({ items: itemsProps({ data }) });
+      expect(count(html, /aria-label="Replace the sheet of /g)).toBe(1);
+      expect(button(html, "Replace the sheet of Glasses 2")).not.toBe("");
+      expect(off(button(html, "Replace the sheet of Glasses 2"))).toBe(false);
+      const busy = render({ busy: "x", items: itemsProps({ data }) });
+      expect(off(button(busy, "Replace the sheet of Glasses 2"))).toBe(true);
     });
   });
 });
