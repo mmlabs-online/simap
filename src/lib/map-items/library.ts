@@ -1,5 +1,5 @@
 import { PLACEABLE_ENTRIES } from "@/lib/sprites/registry";
-import { FIXTURE_GROUPS, SEAT_SPRITES, footprintOf, spriteInfo } from "@/lib/validate/layout";
+import { FIXTURE_GROUPS, footprintOf, spriteInfo } from "@/lib/validate/layout";
 import type { MapItemKind } from "./types";
 
 export type LibraryItem = {
@@ -13,6 +13,7 @@ export type LibraryItem = {
   fixedSize: boolean;
 };
 
+const DESK_ITEMS: readonly string[] = ["desk.single"];
 const CHAIR_ITEMS: readonly string[] = ["chair.office"];
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -54,9 +55,7 @@ function build(): readonly LibraryItem[] {
     }
     return out.sort((a, b) => cmp(a.group, b.group) || cmp(a.builtinKey, b.builtinKey));
   };
-  const seats = SEAT_SPRITES.map((k) => make(k, "seat")).filter(
-    (i): i is LibraryItem => i !== null,
-  );
+  const seats = DESK_ITEMS.map((k) => make(k, "seat")).filter((i): i is LibraryItem => i !== null);
   const fixtures = pick(bases, "fixture", (g) => FIXTURE_GROUPS.includes(g));
   const floors = pick(bases, "floor", (g, d) => g === "floor" && !d);
   const chairs = CHAIR_ITEMS.map((k) => make(k, "chair")).filter(

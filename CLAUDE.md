@@ -37,7 +37,8 @@ Do not change the stack without Ming's explicit decision.
   the previous image keeps working); never edit an applied migration (D3).
 - R6 Every org table has `org_id`; every query of org data is scoped by the verified token's `org` claim and roles come
   only from `org_roles`, except the D86 super-admin grant (`org_access == "super_admin"` + configured role in `roles`),
-  which gives Admin in the token's `org` only (D5, D75).
+  which gives Admin in the token's `org` only (D5, D75). `members.tier` is a role snapshot used only to choose
+  notification recipients; it is never read for authorization (D127).
 - R7 Route handlers return 401/403 auth codes (`unauthenticated`, `forbidden`, `member_deactivated`,
   `org_required`) only from the auth wrapper, before any side effect; never after a write or other side effect. Domain
   refusals use 409/422 (e.g. `not_allowed`). (`apiFetch` re-sends once on 401/403, so a late 401/403 can repeat a
@@ -66,7 +67,7 @@ One orchestrated loop per ticket. **The main session is the orchestrator** (suba
 /run-batch …    →  several tickets: plan all → one approval round → build + PR each (--auto-merge: merge Low / approved Medium, then continue)
 ```
 
-- Each ticket runs on branch `ticket/<ID>` (or the session's mandated branch). Feature tracks (`.claude/loop.config.md` → *Feature tracks*, D136) use their own prefix and base branch: GAME tickets branch from and PR into `feature/change-game-ui`, and their board rows change there. The board `work/backlog.md` changes only on `main`; tickets run in the pick order of `loop.config.md` (default: row order).
+- Each ticket runs on branch `ticket/<ID>` (or the session's mandated branch). Feature tracks (`.claude/loop.config.md` → *Feature tracks*, D142) use their own prefix and base branch: GAME tickets branch from and PR into `feature/change-game-ui`, and their board rows change there. The board `work/backlog.md` changes only on `main`; tickets run in the pick order of `loop.config.md` (default: row order).
 - A ticket is claimed with `Claimed by: claude@<timestamp>` and every run appends to `## Handoff` in its `ticket.md`.
 - **Ming approves and merges every PR.** The only exception is `/run-batch --auto-merge`: Low PRs when `Auto-merge Low` is on, Medium PRs Ming approved in the batch round; High never.
 - Project settings (ticket prefix, scope sources, checks, consult table, review triggers, High paths, guardrails): `.claude/loop.config.md`.

@@ -14,13 +14,13 @@
 | Claimed by | — |
 | PR | https://github.com/mmlabs-online/simap/pull/265 |
 
-Track: GAME (D136). Branch `ticket/GAME-006` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
+Track: GAME (D142). Branch `ticket/GAME-006` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
 ## Goal
 Characters can sit facing any direction and type, in MetroCity's style.
 
 ## Scope reference
-Spec VIS-02, VIS-03 (D129, D132).
+Spec VIS-02, VIS-03 (D135, D138).
 
 ## Scope
 - `sit` for body, pants and each outfit in 4 directions (`s`/`n` by cut-and-lower, `e`/`w` with bent legs).
@@ -29,7 +29,7 @@ Spec VIS-02, VIS-03 (D129, D132).
 
 ## Out of scope
 - `sit↔stand` (GAME-011).
-- Standing type frames (D137: none).
+- Standing type frames (D143: none).
 
 ## Acceptance criteria
 - [ ] Every outfit has `sit` in 4 directions and `type` frame 1.
@@ -48,7 +48,7 @@ Spec VIS-02, VIS-03 (D129, D132).
 —
 
 ## Handoff
-2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D134–D143).
 2026-12-03 — Claude Code — IMPLEMENT attempt 1 done on ticket/GAME-006 (sit/type frames, paint step); see impl-log.md.
 
 ### 2026-12-03 — claude — DONE

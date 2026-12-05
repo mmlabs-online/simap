@@ -1,7 +1,7 @@
 import type { Validated } from "./room";
 import { isCanonicalUuid } from "./uuid";
 
-export const DISPLAY_NAME_MAX = 80;
+export const DISPLAY_NAME_MAX = 50;
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -16,7 +16,7 @@ const INVISIBLE_G = new RegExp(INVISIBLE_SRC, "gu");
 const VISIBLE = /[\p{L}\p{N}\p{S}\p{P}]/u;
 
 /**
- * NFC, whitespace runs collapsed, trimmed, 1-80 code points. Rejects control, format (incl. ZWJ/ZWNJ, bidi
+ * NFC, whitespace runs collapsed, trimmed, 1-50 code points. Rejects control, format (incl. ZWJ/ZWNJ, bidi
  * overrides) and filler characters, and names without a letter, number, symbol or punctuation. null = invalid.
  */
 export function normalizeDisplayName(v: unknown): string | null {

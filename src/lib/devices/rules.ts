@@ -11,6 +11,9 @@ export const canEdit = (tier: Tier, isOwner: boolean): boolean => isOwner || tie
 /** DEV-07: an Admin or Manager assigns an org-inventory device to a member. */
 export const canAssign = (tier: Tier): boolean => atLeast(tier, "manager");
 
+/** DEV-14, D130: only an Admin (including the D86 super-admin grant) runs a bulk device action. */
+export const canBulk = (tier: Tier): boolean => tier === "admin";
+
 /** DEV-07: an Admin or Manager edits an assignment's note and expiry (not the owner). */
 export const canManageHolding = (tier: Tier): boolean => atLeast(tier, "manager");
 

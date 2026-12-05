@@ -14,13 +14,13 @@
 | Claimed by | — |
 | PR | https://github.com/mmlabs-online/simap/pull/283 |
 
-Track: GAME (D136). Branch `ticket/GAME-014` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
+Track: GAME (D142). Branch `ticket/GAME-014` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
 ## Goal
 Members read their org's options; Admins add, rename, reorder, hide and show them.
 
 ## Scope reference
-Spec VIS-06 (D130, D137 OQ-96), R6, R7.
+Spec VIS-06 (D136, D143 OQ-97), R6, R7.
 
 ## Scope
 - Read endpoint for any member; Admin write endpoints.
@@ -50,7 +50,7 @@ Spec VIS-06 (D130, D137 OQ-96), R6, R7.
 —
 
 ## Handoff
-2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D134–D143).
 
 ### 2026-12-04 — claude — DONE
 - Agent calls: 5 (api-platform-engineer×1 ~71k, planner×1 ~120k, implementer×1 ~78k, reviewer×1 ~81k, security-ai-generated-code-auditor×1 ~47k).

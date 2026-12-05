@@ -21,7 +21,7 @@
 - Many simultaneous typists with short pauses will look busy. Mitigate with long random idle gaps. Consider an optional cap on how many characters animate at once, but only if it is cheap.
 - Overlay repaint cost on a large room or when zoomed. Mitigate with the changed-frame-only repaint above.
 - The visible snap from stand to sit and back until GAME-011. Note it in the PR so reviewers do not file it as a bug.
-- Mirrored west frames (D128) may flip asymmetric details, but that is an art matter for later.
+- Mirrored west frames (D134) may flip asymmetric details, but that is an art matter for later.
 - The blink head layer must align with the type frame. Frame 1 of type may move the arms and not the head. If blink assumes the head moves, it will misalign once real art lands.
 
 **Open questions**

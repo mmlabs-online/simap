@@ -1,4 +1,5 @@
 import "server-only";
+import type { Tier } from "@/lib/auth/tier";
 import type { MeMemberDto, MemberStatus } from "@/lib/members/types";
 import { defaultDisplayName } from "@/lib/validate/member";
 import { writeAudit } from "@/server/audit/write";
@@ -31,6 +32,24 @@ const toDto = (r: Row): MeMemberDto => ({
   status: r.status,
   needsProfile: r.profile_confirmed_at === null,
 });
+
+/**
+ * D127: store the member's own token tier as a notification-recipient snapshot. Never read for authorization.
+ * One autocommit statement; writes nothing when the value is unchanged; no updated_at, no audit.
+ */
+export async function stampTier(
+  db: Query,
+  scope: OrgScope,
+  sub: string,
+  tier: Tier,
+): Promise<void> {
+  await orgQuery(
+    db,
+    scope,
+    `update members set tier = $3 where org_id = $1 and sub = $2 and tier is distinct from $3`,
+    [sub, tier],
+  );
+}
 
 async function find(
   db: Query,

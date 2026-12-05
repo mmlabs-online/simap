@@ -14,13 +14,13 @@
 | Claimed by | — |
 | PR | https://github.com/mmlabs-online/simap/pull/256 |
 
-Track: GAME (D136). Branch `ticket/GAME-001` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
+Track: GAME (D142). Branch `ticket/GAME-001` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
 ## Goal
 Draw a character from ordered layers with head anchors, three-tone colouring, west mirroring and per-layer fallback, so new art and animations drop in without renderer changes.
 
 ## Scope reference
-Spec VIS-01 (D128, D137); proposal §5.1, §6.1.
+Spec VIS-01 (D134, D143); proposal §5.1, §6.1.
 
 ## Scope
 - Pure `src/lib/sprites/character.ts`: `characterOps(look, pose, manifest)` in slot order shadow → body → pants → top/outfit → head → face → hair → headwear → hand.
@@ -55,7 +55,7 @@ Spec VIS-01 (D128, D137); proposal §5.1, §6.1.
 —
 
 ## Handoff
-2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D134–D143).
 
 ### 2026-12-03 — claude — DONE
 - Agent calls: 5 (software-architect×1 54k, frontend-developer×1 34k, planner×1 161k, implementer×1 106k, reviewer×1 73k; default models; total ≈ 428k)

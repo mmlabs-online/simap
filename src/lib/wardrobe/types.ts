@@ -20,7 +20,7 @@ export const WARDROBE_LIMITS = {
 } as const;
 
 /**
- * Recolour rule (OQ-97, D137): a `recolourable` top takes the member's shirt colour; a `recolourable` outfit takes the
+ * Recolour rule (OQ-98, D143): a `recolourable` top takes the member's shirt colour; a `recolourable` outfit takes the
  * shirt colour and, for its pants part, the pants colour. Headwear and face items are never recolourable and are drawn
  * as uploaded. No colour is stored on an item.
  */

@@ -1,4 +1,4 @@
-Consult report for GAME-017, `/api/wardrobe-items/**`. I read the ticket, the VIS-06/OQ-97/D131/D137 text, the GAME-014 precedent, `wardrobe.ts`, the GAME-013 migration, and the GAME-018 and GAME-022 tickets. I ran no checks and changed no files.
+Consult report for GAME-017, `/api/wardrobe-items/**`. I read the ticket, the VIS-06/OQ-98/D137/D143 text, the GAME-014 precedent, `wardrobe.ts`, the GAME-013 migration, and the GAME-018 and GAME-022 tickets. I ran no checks and changed no files.
 
 ## Findings
 
@@ -13,7 +13,7 @@ Consult report for GAME-017, `/api/wardrobe-items/**`. I read the ticket, the VI
 
 2. **The GAME-014 reviews left notes that apply here.**
    - Security note: `invalid_request` returns 400, while the ticket says "409/422". Keep 400 for malformed bodies and say so in the plan.
-   - Security note: ticket text and spec disagreed on name uniqueness, and the spec won. For items, VIS-06 only says "renames". D131/VIS-07 are silent on uniqueness.
+   - Security note: ticket text and spec disagreed on name uniqueness, and the spec won. For items, VIS-06 only says "renames". D137/VIS-07 are silent on uniqueness.
    - Review follow-up: the GET does not run the seed safety net, so an org with no catalog gets empty lists. Apply the fix here, because GAME-018 depends on non-empty lists.
    - Reorder audit stores up to 100 ids (~4 KB). Consider storing `count` plus the moved ids only.
 
@@ -24,7 +24,7 @@ Consult report for GAME-017, `/api/wardrobe-items/**`. I read the ticket, the VI
    - Frame keys come from `itemKeyPrefix(slot, id)`: top and outfit both use `avatar.top.<id>`, headwear uses `avatar.headwear.<id>`, and face uses `avatar.face.<id>`.
    - The id is a permanent slug. The `source` field (metrocity / in-house) is for licence tracking and is not user-facing.
 
-4. **Pants recolour for an outfit has no source in the current data.** `BUNDLED_ITEMS` has no "recolours pants" flag. OQ-97 says "an outfit's pants part takes their pants colour". This can be derived from slot (outfit is top plus pants) or stored per item. The art must actually have a pants-index region, which GAME-016 art defines.
+4. **Pants recolour for an outfit has no source in the current data.** `BUNDLED_ITEMS` has no "recolours pants" flag. OQ-98 says "an outfit's pants part takes their pants colour". This can be derived from slot (outfit is top plus pants) or stored per item. The art must actually have a pants-index region, which GAME-016 art defines.
 
 5. **Existing seeding pattern.** `character_options_seed(p_org)` is seed-once, guarded by the marker row. It runs from the `members` insert trigger, and the original migration backfilled existing orgs. A new items table needs the same seed-once guarantee, and the marker table cannot tell you whether items were seeded.
 
@@ -32,7 +32,7 @@ Consult report for GAME-017, `/api/wardrobe-items/**`. I read the ticket, the VI
 
 **Migration (High path, R2).**
 - Expand-only: `create table wardrobe_items`. It needs `id uuid`, `org_id`, `slot` (check in top/outfit/headwear/face), `builtin_key text null`, `sheet_ref`/`art_version` left for GAME-022, `hair_mode` (check in full/trim/hidden, required only for headwear), `recolourable bool`, `hidden`, `sort`, `name` (check ≤ 40, as the colours table), `created_at`, `updated_at`, and a unique `(org_id,id)`.
-- Constraints: add `check (recolourable = false or slot in ('top','outfit'))`, which is the OQ-97 rule at the DB level. Add `check (hair_mode is null or slot='headwear')` and `check (slot <> 'headwear' or hair_mode is not null)`. Add a unique partial index `(org_id, builtin_key) where builtin_key is not null`. Use the `character_colours_builtin_key_check` approach with `^<slot-prefix>\.[a-z0-9-]+$` so the bundled id and slot are tied.
+- Constraints: add `check (recolourable = false or slot in ('top','outfit'))`, which is the OQ-98 rule at the DB level. Add `check (hair_mode is null or slot='headwear')` and `check (slot <> 'headwear' or hair_mode is not null)`. Add a unique partial index `(org_id, builtin_key) where builtin_key is not null`. Use the `character_colours_builtin_key_check` approach with `^<slot-prefix>\.[a-z0-9-]+$` so the bundled id and slot are tied.
 - Do not enforce unique names for items in the DB unless the plan decides it. If you choose unique names, use the same `device_type_key(name)` index and the same 409 as colours (`item_name_taken` already exists in `API_ERROR_CODES` for map items, so use a new code like `option_name_taken`, which is reusable here). Recommended: unique per `(org, slot)`, since members read a picker with names.
 - Seed: do it in SQL (a function `wardrobe_items_seed(p_org)`) so it covers new orgs, and call it from the existing `character_options_seed` path or from the same members trigger. Do not re-seed on the existing marker: add a separate marker (for example `wardrobe_item_catalogs`) or a `wardrobe_seeded_at` column on `character_option_catalogs`. A column is an expand-only change, and one marker row then serialises all character and wardrobe writes with one lock. Recommended: add `wardrobe_seeded_at timestamptz null` to `character_option_catalogs`, because it keeps the single lock order (marker before rows) that GAME-018 was told about.
 - Backfill: re-use the org union query from GAME-013. Because the GAME-013 backfill already seeded org markers, the new seed must be callable for orgs whose marker exists (that is the point of the new column).
@@ -65,8 +65,8 @@ WardrobeItemsDto = { items: WardrobeItemDto[] }  // or { top:[], outfit:[], head
 ```
 - Tones and recolour info:
   - The member's colours do not belong in the item DTO. The item only says how it is recoloured; the client takes the shirt and pants tones from the member's chosen colour rows (`ColourDto.tones`, already derived by `colourTones` in `src/lib/character-options/tones.ts`). Do not duplicate tone maths for items.
-  - Return `recolour: null` for non-recolourable items and headwear/face. For top, `{shirt:true,pants:false}`; for an outfit, `{shirt:true,pants:true}`, derived from slot at read time (OQ-97 default). This keeps the contract stable if an Admin-chosen colour per item (OQ-97 alternative) is ever adopted: add a field, do not change one. A single boolean `recolourable` plus a slot-derived rule is enough for now, so decide between the two; `recolour` is optional sugar. Recommended: ship `recolourable` plus `slot`, and document the rule in the types file comment, to avoid a second source of truth.
-  - Not recolourable means "drawn as uploaded" (VIS-06 / OQ-97).
+  - Return `recolour: null` for non-recolourable items and headwear/face. For top, `{shirt:true,pants:false}`; for an outfit, `{shirt:true,pants:true}`, derived from slot at read time (OQ-98 default). This keeps the contract stable if an Admin-chosen colour per item (OQ-98 alternative) is ever adopted: add a field, do not change one. A single boolean `recolourable` plus a slot-derived rule is enough for now, so decide between the two; `recolour` is optional sugar. Recommended: ship `recolourable` plus `slot`, and document the rule in the types file comment, to avoid a second source of truth.
+  - Not recolourable means "drawn as uploaded" (VIS-06 / OQ-98).
 - Use camelCase, as GAME-014 does. Do not return `org_id`, `source`, licence or Drive ids. Do not return hex values of items.
 - Art addressing: for bundled items give clients a way to build frame keys from `itemKeyPrefix`. Either return `{slot,builtinKey}` and let the client call `itemKeyPrefix`, or return `keyPrefix`. For uploaded items (GAME-022) the art is not in the atlas, so the DTO needs a stable place to add `sheetUrl`/`artVersion`. Reserve `artVersion: number | null` now (null = bundled) so GAME-022 is purely additive.
 - Bundled `source` and licence: keep out of the member DTO. GAME-022 will store licence confirmation fields; surface them only to Admins later, as an additive field behind the admin tier if ever needed.
@@ -85,7 +85,7 @@ WardrobeItemsDto = { items: WardrobeItemDto[] }  // or { top:[], outfit:[], head
 
 **Seed safety net on GET.** Call `character_options_seed` (and the new wardrobe seed) in the read path, or make the read return the seeded set lazily. Without it, an org with no marker gets empty lists. This is the carried follow-up from the GAME-014 review.
 
-**Tests (R5).** Validators (unit); route tests for the guard matrix and refusal mapping; DB tests (`pnpm test:db`) for seed per org (every org seeded, counts match `BUNDLED_ITEMS`, all visible per OQ-99), seed-once (a second call does not unhide), hide and show, rename audit, reorder per slot (a foreign slot id gives 422), org isolation (other org id gives 404 on PATCH, 422 in reorder, nothing changes, no audit rows), no-op writes no audit row, check constraints (a recolourable headwear is refused by the DB), and concurrency if a unique name index is used.
+**Tests (R5).** Validators (unit); route tests for the guard matrix and refusal mapping; DB tests (`pnpm test:db`) for seed per org (every org seeded, counts match `BUNDLED_ITEMS`, all visible per OQ-100), seed-once (a second call does not unhide), hide and show, rename audit, reorder per slot (a foreign slot id gives 422), org isolation (other org id gives 404 on PATCH, 422 in reorder, nothing changes, no audit rows), no-op writes no audit row, check constraints (a recolourable headwear is refused by the DB), and concurrency if a unique name index is used.
 
 ## Risks
 
@@ -102,7 +102,7 @@ WardrobeItemsDto = { items: WardrobeItemDto[] }  // or { top:[], outfit:[], head
   - It must validate item ids against the org (`org_id = $1`) with the rule "visible, or hidden but already worn". It needs a server function `getItemsById(db, scope, ids)` returning slot, hidden, hairMode and recolourable. Export one from `src/server/wardrobe/wardrobe.ts` so GAME-018 does not write its own SQL.
   - Slot checking: a look's `top`/`outfit` slot must match the item's slot. The server derives `hairMode` from the item row, not from the client (the current `CharacterLook.headwear` carries `hairMode` from the client, and `hairModeOf` in `wardrobe.ts` is bundled-only). The stored look should reference the item uuid only.
   - Both `top` and `outfit` share one body slot (`avatar.top.<id>`), so a look holds one of them. Make sure the DTO's `slot` lets the picker enforce "top or outfit, not both".
-  - The derived look (OQ-95) reads visible items; the read endpoint's `hidden` flag supports that. Item ids must be permanent, so stored looks stay valid.
+  - The derived look (OQ-96) reads visible items; the read endpoint's `hidden` flag supports that. Item ids must be permanent, so stored looks stay valid.
 - **GAME-022:**
   - It will add `POST /api/wardrobe-items` (create from a sheet) and `PUT /api/wardrobe-items/[id]/sheet`. These only need additive columns (`art_version`, a Drive file ref, licence who and when) and an `artVersion` or `sheetUrl` field in the DTO. Build the table now with `builtin_key` nullable, and with a check that exactly one of `builtin_key` and (later) the sheet ref is set, added by GAME-022 as its own expand step.
   - `slot` and `hairMode` must be immutable in PATCH (the PATCH is `{name, hidden}` only), because the sheet is validated against a slot template.

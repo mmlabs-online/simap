@@ -26,7 +26,7 @@ Status: READY
 > see A1 and step 3). The T1 fixture `scripts/sprites/fixtures/atlas-before-game-016.json` (249 keys) is already
 > committed; steps 1-2 are done and the work continues from step 3.
 
-Track: GAME (D136). Branch `ticket/GAME-016` from `origin/feature/change-game-ui`; diff and PR base
+Track: GAME (D142). Branch `ticket/GAME-016` from `origin/feature/change-game-ui`; diff and PR base
 `origin/feature/change-game-ui` (GAME-001..015 merged). One PR.
 
 ## Scope summary
@@ -34,16 +34,16 @@ Track: GAME (D136). Branch `ticket/GAME-016` from `origin/feature/change-game-ui
   both; the 2.0 uniform hats are cut into the headwear slot. Each layer's colours are mapped to the three index colours."
   1313-1317: "Claude draws the missing frames in MetroCity's style: … seated frames per outfit, and `trim` hair variants
   together with the first brimmed hat. Default tool: pixel grids in code … Ming reviews every sheet before it ships
-  (D132)."
+  (D138)."
 - Spec VIS-06 (1361-1364): "Slots: top, outfit (top + pants), headwear (with its hair mode) and face (glasses and other
   face accessories). A starter set of bundled items (licence-checked, D45, or drawn by Claude) is seeded per org …
-  Hand-slot items come only with SIM-089. Which member colour recolours an item: OQ-97."
+  Hand-slot items come only with SIM-089. Which member colour recolours an item: OQ-98."
 - Spec VIS-07 (1385-1387), the frame set every item must meet: "Required: headwear and face, one frame per direction
   `s`, `e`, `n` (`w` mirrored), plus the headwear's hair mode; top and outfit, every P1 body pose (stand, walk steps,
   sit, type) for `s`, `e`, `n`. Optional: `w` overrides and P2 frames."
-- OQ-97 (1754-1756, answered, D137): "a recolourable top or outfit takes the member's shirt colour (and an outfit's pants
+- OQ-98 (1754-1756, answered, D143): "a recolourable top or outfit takes the member's shirt colour (and an outfit's pants
   part their pants colour); headwear and face items are not recolourable in this feature".
-- D45: only CC0 / CC-BY / explicit-commercial packs, `CREDITS.md` in `assets/art/`. D132: "Claude draws the missing
+- D45: only CC0 / CC-BY / explicit-commercial packs, `CREDITS.md` in `assets/art/`. D138: "Claude draws the missing
   frames … with pixel grids in code … and Ming reviews every sheet. AI pixel-art generators are not used."
 - Ticket: outfits and hats from MetroCity (2.0 hats cut out) and Claude-drawn items; `trim` variants for every hair
   style with the first brimmed hat; headwear hair modes set. Out: hand-slot items (SIM-089); the items DB/API and seed
@@ -54,7 +54,7 @@ Track: GAME (D136). Branch `ticket/GAME-016` from `origin/feature/change-game-ui
 |---|---|---|
 | 1 | Each item has all required frames or valid fallbacks. | `scripts/sprites/wardrobe.test.ts` › "every bundled item has all its keys in the committed atlas and the registry" (ticket unit test: key completeness per item, via `itemKeys` from `@/lib/sprites/wardrobe`); › "every item resolves to its own frame in every pose and direction, nothing missing" (resolveCharacter over stand, walk.0..3, sit, type.0/1, trans, blink × s/e/n/w × several looks: `missing` is `[]` and the item slot's op key is the item's own key, unflipped, except headwear in `w`, which is the item's own `e` key flipped at `dx = 24 - frame.w`, Revisions 1-2); `src/lib/sprites/character.test.ts` › "a flipped wide head layer on an unflipped body mirrors by its own width" (Revision 2); › "outfit seated/trans frames have the size and anchor of the base shirt frame of the same pose" (so the fallback-free seated art lines up with the lowered body). |
 | 2 | Brimmed hats draw trimmed hair. | `wardrobe.test.ts` › "every trim-mode hat draws `avatar.hair.<s>.trim.<d>` for every hair style, pose and direction"; › "no hair pokes out above a trim hat" and › "trim clears hair only under or above the hat (no bare scalp)" (pixel tests on the composited ops); `src/lib/sprites/wardrobe.test.ts` › "both brimmed caps have hairMode trim". |
-| 3 | Ming approved the contact sheet. | Not reviewer-verifiable (D132). Reviewer checks that `work/tickets/GAME-016/contact-wardrobe.png` and `contact-wardrobe-1x.png` exist, were rendered from the committed atlas with the commands in impl-log, and show every item (hats on all 7 hair styles; the hat in the `w` rows is the mirrored `e` frame, visor to the left of the head at x5-7). Ming approves them on the PR before merge (see *Ming verification*). |
+| 3 | Ming approved the contact sheet. | Not reviewer-verifiable (D138). Reviewer checks that `work/tickets/GAME-016/contact-wardrobe.png` and `contact-wardrobe-1x.png` exist, were rendered from the committed atlas with the commands in impl-log, and show every item (hats on all 7 hair styles; the hat in the `w` rows is the mirrored `e` frame, visor to the left of the head at x5-7). Ming approves them on the PR before merge (see *Ming verification*). |
 | T1 | (orchestrator) Every pre-existing frame is unchanged; atlas packed only with `--keep-atlas`. | `committed-atlas.test.ts` › "every pre-GAME-016 frame is unchanged" (fixture `atlas-before-game-016.json`, all 249 base keys, already committed) and › "pack --keep-atlas over the committed atlas reproduces office.png and office.json byte for byte" (existing). |
 | — | Checks | `pnpm format:check`, `pnpm typecheck && pnpm check:layers`, `pnpm test`, `pnpm build` green. DB checks n/a (no schema change). |
 
@@ -90,9 +90,9 @@ Track: GAME (D136). Branch `ticket/GAME-016` from `origin/feature/change-game-ui
 | `scripts/sprites/contact-sheet.mjs` | (a) `sampleLooks(manifest, items = [])`: `items` = `{ id, slot, hairMode? }[]`; a headwear look uses `hairMode` from `items` (default `"full"` for ids not in `items`, so the fixture behaviour stays); for a hat whose mode is not `full`, extra looks `hat-<id>-h<s>` on every other hair style (look `n` colours); for every top/outfit and face id a second look `<name>-b` on `base(1)` (other skin, hair and shirt colour). (b) `contactSheet({ …, items, looks, scale })`: `looks` = optional list of name prefixes; only matching looks are drawn. (c) `LABEL_CHARS` 12 → 24 (look names such as `hat-baseball-cap-h7.w` must not be cut). (d) CLI: `--looks <prefix,…>`, `--scale <1..8>` (default 4); `main()` imports `src/lib/sprites/wardrobe.ts` by the same computed URL as `character.ts` (193-197) and passes `BUNDLED_ITEMS`. | AC 2 visible on the sheet (consult §7: hats were always shown with `full` hair), AC 3 artefact, "several looks" | No |
 | `scripts/sprites/contact-sheet.test.ts` | 121-140: hair-mode lookup, extra looks, prefix filter; 156: width with `LABEL_CHARS` 24. | Contact-sheet change | No (low) |
 | Other tests reading `public/sprites/office.json` | Only if they fail on an avatar expectation that enumerates all `avatar.*` keys or hair keys (candidates: `hair-blink.test.ts`, `src/lib/sprites/character.test.ts`, `item-art.test.ts`). Never a non-avatar expectation. Each change listed in impl-log. | Intended atlas growth | No (low) |
-| `docs/art/style-guide.md` | §5 (95-112): items ride the head anchor (headwear, face) or the body cell (outfits); hair modes; a head-anchored frame may extend right of the head box (e.g. an `e` visor) and is mirrored by its own width in `w` (`dx = 24 - w`), never left of the head origin (Revision 2). §7 Avatars row (150): add `avatar.top.<id>.{stand.<d>, walk.<d>.{0..3}, sit.<d>, type.<d>.1, trans.<d>}`, `avatar.headwear.<id>.{s,e,n}` (`w` mirrored), `avatar.face.<id>.<d>`; trim now shipped for every style. §8b: new subsection "Wardrobe (GAME-016)" after "Heads, blink and hair (GAME-007)": sources and rows, sheets, `TRIM_CUT` rule, per-item paint palette, colour rules (OQ-97), review commands. | VIS-03 "style guide §5 and §7 updated" | No (low) |
+| `docs/art/style-guide.md` | §5 (95-112): items ride the head anchor (headwear, face) or the body cell (outfits); hair modes; a head-anchored frame may extend right of the head box (e.g. an `e` visor) and is mirrored by its own width in `w` (`dx = 24 - w`), never left of the head origin (Revision 2). §7 Avatars row (150): add `avatar.top.<id>.{stand.<d>, walk.<d>.{0..3}, sit.<d>, type.<d>.1, trans.<d>}`, `avatar.headwear.<id>.{s,e,n}` (`w` mirrored), `avatar.face.<id>.<d>`; trim now shipped for every style. §8b: new subsection "Wardrobe (GAME-016)" after "Heads, blink and hair (GAME-007)": sources and rows, sheets, `TRIM_CUT` rule, per-item paint palette, colour rules (OQ-98), review commands. | VIS-03 "style guide §5 and §7 updated" | No (low) |
 | `assets/art/CREDITS.md` | MetroCity row "Sprites derived": add the outfits (`v2/Suit.png` bands 1 and 3, `v2/Suit1.png` band 0), the two caps (`v2/Suit.png` bands 0 and 3) and "hair trim frames and glasses drawn in-house (GAME-016)". The note at 21-23: say the 2.0 sheets (`v2/`) are now used too. No `|` in cells (`credits.test.ts` parses the table; pack/author/URL/attribution unchanged). | D45 licence record | No |
-| `work/tickets/GAME-016/contact-wardrobe.png`, `contact-wardrobe-1x.png` (new, committed) | Review copies of the contact sheet for Ming (`.cache/` is git-ignored). | AC 3, D132 | No (low) |
+| `work/tickets/GAME-016/contact-wardrobe.png`, `contact-wardrobe-1x.png` (new, committed) | Review copies of the contact sheet for Ming (`.cache/` is git-ignored). | AC 3, D138 | No (low) |
 | `work/tickets/GAME-016/impl-log.md`, `ticket.md` (Handoff) | Measurements (row contents, hat boxes, brim rows, colours), commands, review image paths. | Workflow | No (low) |
 
 Not changed (deliberately): `scripts/sprites/metrocity.mjs` and every `metrocity-*` derive file and sheet (no re-cut; the
@@ -117,7 +117,7 @@ None.
 | `character.test.ts` › "a w override wins" (updated, Revision 2): flipped hair `e` (w 12) on own `w` body with head x 7 → `dx: 13` | Renderer change pinned |
 | `src/lib/sprites/wardrobe.test.ts` › "ids are unique slugs `^[a-z][a-z0-9-]{1,31}$`; names are non-empty and at most 40 characters" | Stable ids for GAME-017 (A2) |
 | `wardrobe.test.ts` (lib) › "every headwear item has a hairMode, no other slot has one; both brimmed caps are `trim`" | Ticket "headwear hair modes set", AC 2 |
-| `wardrobe.test.ts` (lib) › "headwear and face items are not recolourable; the starter set has ≥ 1 recolourable outfit" | OQ-97 |
+| `wardrobe.test.ts` (lib) › "headwear and face items are not recolourable; the starter set has ≥ 1 recolourable outfit" | OQ-98 |
 | `wardrobe.test.ts` (lib) › "itemKeyPrefix / itemKeys: outfit and top → `avatar.top.<id>` with 8 pose suffixes × 4 dirs (32 keys); headwear → s/e/n (3 keys, no `w`); face → 4 dirs (4 keys)" | Key naming matches character.ts; A8 |
 | `scripts/sprites/wardrobe.test.ts` › "generator ids equal BUNDLED_ITEMS ids per slot (OUTFITS = outfit/top, HATS = headwear, GLASSES = face)" | Metadata ↔ art drift |
 | `wardrobe.test.ts` › "WARDROBE_KEYS = ∪ itemKeys(BUNDLED_ITEMS) + `avatar.hair.<s>.trim.<d>` for every HAIR_STYLE_IDS style and dir (4 dirs)"; with the A1 set that is 3 outfits × 32 + 2 hats × 3 + 2 face × 4 + 7 styles × 4 = 96 + 6 + 8 + 28 = **138** keys (assert the computed count; record it in impl-log if the style count differs) | Drift |
@@ -129,7 +129,7 @@ None.
 | `wardrobe.test.ts` › "trim clears hair only under or above the hat (no bare scalp)": every pixel opaque in `avatar.hair.<s>.<d>` but transparent in `.trim.<d>` is covered by an opaque pixel of every trim hat (in `w`: the mirrored `e` frame as composited at dx 5) or lies above that hat's top in its column; pixels painted by `TRIM_GRIDS` are inside their grid rect | AC 2 (no gap), trim ⊆ full hair |
 | `wardrobe.test.ts` › "the mirrored `e` hat in `w` covers the source `w` block's columns": per cap, the opaque x-range of the composited `w` hat op equals the source `w` block's measured range (peaked x5-23, baseball x5-22, impl-log) | A8 placement (the defect the probe found) |
 | `wardrobe.test.ts` › "hat cuts are not clipped: for s, e and n, every opaque source pixel of the hat part (rows 1-16) of the band's cell lies inside the hat's rect; the rect starts at HEAD_BOX x/y" (grouped layers are placed at the head origin, character.ts:239-241); the source `w` block is not cut (A8) | Hat art complete |
-| `wardrobe.test.ts` › "colours: recolourable outfits hold ≥ 2 index tones plus only their ITEM_COLOURS and the outline; fixed-colour outfits, hats and glasses hold no index colour; trim frames hold only index colours and the outline" | OQ-97, VIS-03 index mapping |
+| `wardrobe.test.ts` › "colours: recolourable outfits hold ≥ 2 index tones plus only their ITEM_COLOURS and the outline; fixed-colour outfits, hats and glasses hold no index colour; trim frames hold only index colours and the outline" | OQ-98, VIS-03 index mapping |
 | `wardrobe.test.ts` › "glasses: the s and e frames have opaque pixels inside the BLINK_GRIDS eye rect of their direction; the n frame is non-empty; w equals e mirrored" | Face art placement (A5) |
 | `wardrobe.test.ts` › "generator output equals the committed wardrobe derive files and the sprite-map `wardrobe` source and entries" | Drift |
 | `committed-atlas.test.ts` › "every pre-GAME-016 frame is unchanged" | T1 |
@@ -199,9 +199,9 @@ None.
    is cut, so its trim may keep little hair (an empty frame in some direction is allowed, A4). Record per style and direction the number of cleared pixels and look at both on the 1x sheet.
 6a. A very short style may end up with an empty trim frame; that is allowed (A4). If no single trim set can satisfy
    both caps, stop and record (A3).
-7. **Glasses** (`wardrobe-face`, Claude-drawn, D132). Paint grids on a cleared head-box cell (`src` = the body sheet,
+7. **Glasses** (`wardrobe-face`, Claude-drawn, D138). Paint grids on a cleared head-box cell (`src` = the body sheet,
    `clear` the cell, then `paint`); s and e over the eye rows measured by GAME-007 (`BLINK_GRIDS` rects), n = temple
-   arm stubs at ear height, `w = mirrorPaint(e)`. Two styles (A1); fixed colours (OQ-97).
+   arm stubs at ear height, `w = mirrorPaint(e)`. Two styles (A1); fixed colours (OQ-98).
 8. **Generate**: `node scripts/sprites/wardrobe.mjs && pnpm sprites:derive && pnpm format`; add the keys to `keys.json`
    (one-off script, recorded).
 9. **Repack**: `pnpm sprites:pack --keep-atlas` only; never plain pack over `public/sprites/*`, never `--force`. If the
@@ -221,7 +221,7 @@ None.
 
 Rules: R1 `wardrobe.ts` is pure lib (type import from `./character` only); the `character.ts` change stays pure lib (no
 new import); `scripts/` tests import `@/lib/sprites/*` as
-`hair-blink.test.ts` does; R2/R6/R7 n/a (no schema, no API); R3 n/a; R4 stay in this file list; R5 tests above. D132:
+`hair-blink.test.ts` does; R2/R6/R7 n/a (no schema, no API); R3 n/a; R4 stay in this file list; R5 tests above. D138:
 no AI generator; all new pixels come from MetroCity cuts or code grids.
 
 ## Specialist input used
@@ -239,7 +239,7 @@ no AI generator; all new pixels come from MetroCity cuts or code grids.
     character.ts:85-86, 118-120), so `avatar.top.<id>.trans.<d>` is used when present.
   - Contact sheet uses the real hair mode, hats on all styles, items on several looks: adopted. Compact "wardrobe mode"
     layout: replaced by the smaller `--looks` filter and `--scale` flags.
-  - Fixed-colour hats/outfits (OQ4): resolved by OQ-97 (answered, D137): headwear and face not recolourable; uniforms
+  - Fixed-colour hats/outfits (OQ4): resolved by OQ-98 (answered, D143): headwear and face not recolourable; uniforms
     fixed, one recolourable outfit (A6).
   - Licence of 2.0 (OQ6): assumption A7, no block.
   - CREDITS and style-guide updates: adopted.
@@ -267,7 +267,7 @@ no AI generator; all new pixels come from MetroCity cuts or code grids.
   never reported missing.
 - **A5 (for Ming) Glasses from behind**: the `n` frame shows only the temple-arm stubs (VIS-07 requires a drawn `n`
   cell).
-- **A6 (for Ming) Colours (OQ-97).** The recolourable outfit's shirt takes the member's shirt colour; its trousers and
+- **A6 (for Ming) Colours (OQ-98).** The recolourable outfit's shirt takes the member's shirt colour; its trousers and
   shoes stay fixed colours (one tint per layer, and there is no pants layer yet). An outfit "pants part in the pants
   colour" waits for a pants layer (GAME-017/018 follow-up). The uniforms, caps and glasses are fixed colours.
 - **A7 (for Ming) Licence.** The MetroCity row (CC0) already records both RAR hashes, including `MetroCity 2.0.rar`

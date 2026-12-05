@@ -1,5 +1,6 @@
 "use client";
 
+import { draftShapes } from "@/lib/layout-editor/seat-sets";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { canvasCell } from "@/lib/layout-editor/canvas-point";
 import { draftToRoomLayout } from "@/lib/layout-editor/draft";
@@ -96,7 +97,7 @@ export function EditorCanvas({
             atlas.manifest,
             seatDevices,
             catalogImages?.ready,
-            { items, image: catalogImages?.itemSize },
+            { items, image: catalogImages?.itemSize, shapes: draftShapes(draft) },
           )
         : null,
     [atlas, draft, seatDevices, items, catalogImages?.version],

@@ -17,22 +17,22 @@ should commit in the order of `## Approach` (lib → server → maps → UI) so 
   skin, hair colour, hair style, shirt colour, pants and shoes colour, and optional top or outfit, headwear and face
   items. Users and Managers only pick from those" … "A live preview shows the character front and back at 1× and 2×
   before saving; with the VIS art, it shows `s`, `e` and `n` (`w` mirrored) in `stand`, `walk`, `sit` and `type`.
-  "Reset" goes back to the look derived from the member id (OQ-95)." … "A member without a stored look keeps the
+  "Reset" goes back to the look derived from the member id (OQ-96)." … "A member without a stored look keeps the
   derived look, so existing members change nothing until they choose. … with VIS-06, only the org's visible options
   and items, or a hidden one the member already wears (422 otherwise)." … "Open maps show the new look at the next
   layout load. Every change is audited (SYS-03)."
 - VIS-06 Seed, `:1365-1367`: "Existing stored looks map to the seeded rows; nothing changes on any map and no Admin
   action is needed."
 - VIS-06 Hidden, `:1368-1369`: "members who already wear it keep it until they change their look, and maps keep drawing it."
-- VIS-06 Look storage (D137), `:1372-1379`: "references to the org's option and item rows for skin, hair colour, hair
+- VIS-06 Look storage (D143), `:1372-1379`: "references to the org's option and item rows for skin, hair colour, hair
   style, shirt, pants and shoes, and the optional item slots `top`/`outfit`, `headwear` and `face`. `members.pixel_look`
   (index form) and its check stay untouched, so the previous image keeps reading and writing it (R2 expand). Reads use
   `pixel_look_v2` when set, else map the index form to the seeded rows. … A reference to another org's row is refused
   (422 `not_allowed`, R6, R7); a reference to a hidden row still draws; an unknown reference draws the base layer."
-- OQ-95 (D137), `:1745-1749`: "the id picks from the org's **visible** options at draw time, so an Admin's lists apply to
+- OQ-96 (D143), `:1745-1749`: "the id picks from the org's **visible** options at draw time, so an Admin's lists apply to
   everyone who never chose; the look is stable while the lists do not change, and hiding an option re-derives the
   members who never chose."
-- OQ-97 (D137), `:1754-1756`: "a recolourable top or outfit takes the member's shirt colour (and an outfit's pants part
+- OQ-98 (D143), `:1754-1756`: "a recolourable top or outfit takes the member's shirt colour (and an outfit's pants part
   their pants colour); headwear and face items are not recolourable in this feature (drawn as uploaded)."
 - Ticket Technical notes + Handoff (binding): org-scoped refs via `orgQuery` `org_id = $1`, visible or already worn, known
   keys only, refuse extra fields, cap JSON size, 422 `not_allowed`; lock order `wardrobe_items_seed` → the
@@ -64,7 +64,7 @@ stored look) picks from the org's visible options". Out of scope (ticket): Admin
 |---|---|---|---|
 | `src/lib/character-look/types.ts` (new) | `PixelLookV2` type (`skin, hair, style, shirt, pants` required uuid strings; `top?, headwear?, face?` uuid), `LOOK_V2_KEYS` (8, canonical order), `LOOK_V2_REQUIRED`, `LookV2Key`, `LOOK_V2_LIMITS = { bodyBytes: 1024 }`, `LookOptions` = `{ colours: Record<ColourKind, {id, builtinKey, hex, hidden}[]>, hairStyles: {id, styleKey, hidden}[], items: {id, slot, builtinKey, hairMode, recolourable, hidden}[] }` (structural subset of `ColourDto`/`HairStyleDto`/`WardrobeItemDto`) | one shared contract for server and UI; pure lib (R1) | no |
 | `src/lib/character-look/refs.ts` (new) | `parseStoredLookV2(unknown)` (tolerant, null on any defect), `v1Refs(PixelLook, LookOptions)` (via `indexLookKeys`, `src/lib/character-options/seed.ts:64-72`; null if a row is missing), `wornRefs(storedV2, storedV1, opts)`, `refusedKey(refs, worn, opts, keys)` → first refused key or null, `lookOptionsOf(CharacterOptionsDto, WardrobeItemsDto): LookOptions` (flattens `items` over `WARDROBE_SLOTS`, `src/lib/wardrobe/types.ts:7`) | pure, unit-testable ref resolution (ticket test plan "Unit: ref resolution (v2, v1 mapping, hidden, foreign)"); the UI builds `LookOptions` from the two member-readable DTOs | no |
-| `src/lib/character-look/resolve.ts` (new) | `derivedRefs(seed, opts): PixelLookV2 \| null`, `derivedCharacter(seed, opts)`, `characterOfStored({ v2, v1, seed }, opts)` → `CharacterLook`, `parseCharacterLook(unknown)` (tolerant wire check), `characterOfView({ look, character }, seed)` = `character ?? fromAvatarLook(resolveLook(look, seed))` | one resolver for v2 → v1 → derived (VIS-06, OQ-95, OQ-97), shared by maps and the picker so Reset and the map agree | no |
+| `src/lib/character-look/resolve.ts` (new) | `derivedRefs(seed, opts): PixelLookV2 \| null`, `derivedCharacter(seed, opts)`, `characterOfStored({ v2, v1, seed }, opts)` → `CharacterLook`, `parseCharacterLook(unknown)` (tolerant wire check), `characterOfView({ look, character }, seed)` = `character ?? fromAvatarLook(resolveLook(look, seed))` | one resolver for v2 → v1 → derived (VIS-06, OQ-96, OQ-98), shared by maps and the picker so Reset and the map agree | no |
 | `src/lib/validate/pixel-look-v2.ts` (new) | `validatePixelLookV2(body): Validated<PixelLookV2>` (pattern of `src/lib/validate/pixel-look.ts`; `isCanonicalUuid` from `src/lib/validate/uuid.ts`) | known keys only, refuse extras (ticket note c) | no |
 | `src/server/character-options/look-options.ts` (new) | `readLookOptions(db, scope): Promise<LookOptions>`: three `orgQuery` selects (`org_id = $1`), hidden rows included, display order (`kind, sort, name, id` / `sort, name, id` / `slot, sort, name, id`); **no seeding** (runs inside the read-only layout snapshot) | org-scoped option rows for the check and the maps (R6) | no |
 | `src/server/character-options/edit.ts` | Extract lines 62-73 into exported `lockOptionCatalog(c, scope)`; `inTx` calls it (no behaviour change) | single source of the lock order for the look save (Handoff note) | no |
@@ -138,13 +138,13 @@ seed safety net) rolls back: no side effect precedes any 4xx.
 | `src/lib/character-look/resolve.test.ts › derived for the seeded, unmodified options equals avatarFor (500 seeds; pants = pants.0 hex)` | "nothing changes" |
 | `… › derived ops equal today's ops for the seeded org (real atlas, poses sit s, stand e, walk n 1, type s 1, 100 seeds)` | pixel-identical maps |
 | `… › v1 looks draw the same ops as today (real atlas, all 4×6×3×7 index looks, sit s)` | AC 2 "old index looks still render" |
-| `… › derived follows visible lists: hiding skin.0 removes it from every derived look; adding a colour re-derives; same lists → same look` | AC 3, OQ-95 |
+| `… › derived follows visible lists: hiding skin.0 removes it from every derived look; adding a colour re-derives; same lists → same look` | AC 3, OQ-96 |
 | `… › derived style: pool is visible styles 1–3; hiding style 2 picks from 1 and 3; hiding 1–3 picks from the visible others` | style rule (Assumption 4) |
 | `… › derivedRefs: ids of the rows derivedCharacter draws, no item keys; null when a required list has no visible row` | picker/map agreement |
 | `… › no options (unseeded org) → fromAvatarLook(avatarFor(seed))` | fallback |
 | `… › v2 resolves hex, style key, pants colour; hidden rows still draw` | VIS-06 |
 | `… › unknown colour/style ref → the member's derived value for that key; unknown pants/item → base layer` | "unknown reference draws the base layer" |
-| `… › outfit → top and pants item key; recolourable takes shirt/pants hex; non-recolourable → "#ffffff"; headwear hairMode from the row; item without builtinKey → base layer` | OQ-97, Handoff (hair mode from row) |
+| `… › outfit → top and pants item key; recolourable takes shirt/pants hex; non-recolourable → "#ffffff"; headwear hairMode from the row; item without builtinKey → base layer` | OQ-98, Handoff (hair mode from row) |
 | `… › parseCharacterLook: valid round trip; bad hex, bad item key, bad hairMode, non-null hand, extra key → null` | wire safety |
 | `… › characterOfView: character wins; else look, else seed` | client fallback |
 | `src/server/members/look.db.test.ts › save visible refs: v2 stored canonical, pixel_look untouched, one member.update audit with meta {fields:["pixelLook"], self:true, look:<ids>}` | write + SYS-03 |
@@ -337,10 +337,10 @@ Non-blocking; listed for Ming.
 4. **Derived look:** skin, hair and shirt pick from the visible rows with today's salts; the hair style picks from the
    visible styles 1–3 (the three that stored styles map to, VIS-03), or from all visible styles when none of 1–3 is
    visible; pants = the first visible pants row; no items. Result: **for an org whose lists are unchanged, every derived
-   look is identical to today** (tested against the real atlas). The style rule is my reading of OQ-95 ("picks from the
+   look is identical to today** (tested against the real atlas). The style rule is my reading of OQ-96 ("picks from the
    org's visible options") together with POR-06 ("existing members change nothing until they choose"); picking over all
    7 visible styles would change about half of today's derived hair styles at deploy. Admin changes (hide, add,
-   reorder) re-derive members who never chose, as OQ-95 says.
+   reorder) re-derive members who never chose, as OQ-96 says.
 5. **Index looks** map to the seeded rows (`indexLookKeys`, pants `pants.0` = today's jeans colour). The atlas has no
    `avatar.pants*` frames today, so adding the pants layer draws nothing; the ops tests pin this, so a future pants art
    ticket sees the change explicitly. The picker still offers the pants colour (POR-06 lists it); the preview draws
@@ -365,7 +365,7 @@ Non-blocking; listed for Ming.
     listed first with the "No longer offered" mark so the radio state is truthful.
 13. **Reset clears everything:** Reset sets the draft to `derivedRefs` (derived colours and style, pants = first
     visible, no top, headwear or face); Save then sends DELETE, which clears both columns, so the member follows the
-    org's visible lists again (OQ-95).
+    org's visible lists again (OQ-96).
 14. **Hidden but worn (UI):** shown first in its group with "No longer offered", selectable and checked; once the member
     picks another option and saves, it disappears from the list (the server would refuse it again, AC 1).
 15. **Preview layout:** a 3 × 4 grid at 2× (rows Front `s`, Side `e`, Back `n`; columns Standing, Walking frame 0,

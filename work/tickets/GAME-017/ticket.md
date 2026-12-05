@@ -14,13 +14,13 @@
 | Claimed by | |
 | PR | https://github.com/mmlabs-online/simap/pull/286 |
 
-Track: GAME (D136). Branch `ticket/GAME-017` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
+Track: GAME (D142). Branch `ticket/GAME-017` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
 ## Goal
 Store each org's wardrobe items and let Admins rename, reorder, hide and show them.
 
 ## Scope reference
-Spec VIS-06 items (D131, D137 OQ-97), R2, R6, R7.
+Spec VIS-06 items (D137, D143 OQ-98), R2, R6, R7.
 
 ## Scope
 - Expand-only migration: org items table (slot top/outfit/headwear/face, builtin key or uploaded art, hair mode, recolourable flag, hidden, sort); seed of the starter set, visible.
@@ -51,7 +51,7 @@ Waiting for Ming: plan approval (High tier)
 Plan approved 2026-12-04 by Ming ("duyệt plan GAME-017"), assumptions A1–A11 as written.
 
 ## Handoff
-2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D134–D143).
 
 ### 2026-12-04 — claude — BLOCKED
 - Agent calls: 3 (database-optimizer×1 ~40k, api-platform-engineer×1 ~54k, planner×1; default models)

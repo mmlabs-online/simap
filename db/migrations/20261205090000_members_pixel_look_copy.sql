@@ -1,4 +1,4 @@
--- GAME-020 (VIS-06 look storage, D137, R2): copy every remaining index look (members.pixel_look) into
+-- GAME-020 (VIS-06 look storage, D143, R2): copy every remaining index look (members.pixel_look) into
 -- members.pixel_look_v2 as references to the org's seeded rows (the mapping GAME-018 reads: indexLookKeys/v1Refs).
 -- Non-destructive: pixel_look and members_pixel_look_check stay, so the previous image (it reads and writes
 -- pixel_look) keeps working; GAME-020.1 removes them in a later release. Only rows with pixel_look_v2 null are written

@@ -14,13 +14,13 @@
 | Claimed by | — |
 | PR | — |
 
-Track: GAME (D136). Branch `ticket/GAME-021` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
+Track: GAME (D142). Branch `ticket/GAME-021` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
 ## Goal
 Admins download a template per slot, and one pure validator checks sheets in the browser and on the server.
 
 ## Scope reference
-Spec VIS-07 template and checks (D131).
+Spec VIS-07 template and checks (D137).
 
 ## Scope
 - Template per slot (required cells marked) from the GAME-003 generator, served for download.
@@ -46,4 +46,4 @@ Spec VIS-07 template and checks (D131).
 —
 
 ## Handoff
-2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D134–D143).

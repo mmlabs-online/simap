@@ -1,7 +1,7 @@
 ## Attempt 1 — 2026-12-03
 Verdict: PASS
 
-Diff base: `origin/feature/change-game-ui` (GAME track, D136). Diff: 30 files, +1751/-140 (product code and tests +
+Diff base: `origin/feature/change-game-ui` (GAME track, D142). Diff: 30 files, +1751/-140 (product code and tests +
 work files); no High path touched; `public/sprites/*` unchanged (`git diff --stat origin/feature/change-game-ui...HEAD -- public/sprites` is empty).
 
 ### Checks (run by reviewer)
@@ -39,4 +39,4 @@ None (no review trigger path changed).
 
 ### Follow-ups (out of scope)
 - Register `w` override, `head`, `face`, `headwear`, `pants`, `shadow`, `hand` and hair `trim` keys with the art tickets (GAME-003/005), as impl-log notes.
-- An outfit taking both shirt and pants colours (OQ-97) needs more index colours (plan A8): wardrobe tickets.
+- An outfit taking both shirt and pants colours (OQ-98) needs more index colours (plan A8): wardrobe tickets.

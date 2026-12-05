@@ -10,7 +10,7 @@ export type BundledItem = {
   slot: WardrobeSlot;
   /** Default display name; Admins may rename it later. */
   name: string;
-  /** OQ-97: only a top or outfit can take the member's colours. */
+  /** OQ-98: only a top or outfit can take the member's colours. */
   recolourable: boolean;
   /** Headwear only: how the hair is drawn under it. */
   hairMode?: HairMode;

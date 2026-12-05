@@ -13,13 +13,13 @@ const me = (needsProfile: boolean) => ({
 });
 
 describe("validateProfileName", () => {
-  it("rejects blank, whitespace-only, ZWJ/control chars, 81 code points; accepts 80", () => {
+  it("rejects blank, whitespace-only, ZWJ/control chars, 51 code points; accepts 50", () => {
     expect(validateProfileName("")).toEqual({ ok: false, error: "required" });
     expect(validateProfileName("   ")).toEqual({ ok: false, error: "required" });
     expect(validateProfileName("a‍b")).toEqual({ ok: false, error: "invalid" });
     expect(validateProfileName("a\u0007b")).toEqual({ ok: false, error: "invalid" });
-    expect(validateProfileName("a".repeat(81))).toEqual({ ok: false, error: "invalid" });
-    expect(validateProfileName("a".repeat(80))).toEqual({ ok: true, value: "a".repeat(80) });
+    expect(validateProfileName("a".repeat(51))).toEqual({ ok: false, error: "invalid" });
+    expect(validateProfileName("a".repeat(50))).toEqual({ ok: true, value: "a".repeat(50) });
   });
 
   it("Vietnamese name: NFD `Nguyễn Văn An` returns NFC; trims and collapses spaces", () => {

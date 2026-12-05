@@ -2,7 +2,7 @@ import type { ColourKind } from "@/lib/character-options/types";
 import type { HairMode } from "@/lib/sprites/character";
 import type { WardrobeSlot } from "@/lib/wardrobe/types";
 
-/** A member's look in reference form (VIS-06, D137): ids of the org's option and item rows. */
+/** A member's look in reference form (VIS-06, D143): ids of the org's option and item rows. */
 export type PixelLookV2 = {
   skin: string;
   hair: string;

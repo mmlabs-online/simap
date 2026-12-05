@@ -186,3 +186,64 @@ describe("floor change in the save", () => {
     expect(p.ok && p.value.floors).toEqual([{ sprite: "floor.carpet", x: 0, y: 0, w: 12, h: 8 }]);
   });
 });
+
+describe("buildSavePayload seatSetId (SIM-112)", () => {
+  const S1 = "00000000-0000-4000-8000-0000000000e1";
+  const S2 = "00000000-0000-4000-8000-0000000000e2";
+  const ref = (setId: string) => ({
+    mode: "desk_chair" as const,
+    deskKey: "desk.single",
+    chairKey: "chair.office",
+    setId,
+  });
+  const base = draftFromLayout(layout(), [{ id: C, code: "R-03" }], { [A]: ref(S1), [B]: ref(S1) });
+  const swap = (d: Draft, id: string, set: ReturnType<typeof ref>) => ({
+    ...d,
+    items: d.items.map((i) => (i.seatId === id ? { ...i, set } : i)),
+  });
+
+  it("sends seatSetId only for seats whose set changed vs the baseline (items and tray); never for seats not in the baseline; never without a baseline", () => {
+    let d = swap(base, A, ref(S2));
+    d = { ...d, tray: [] };
+    d = {
+      ...d,
+      items: [
+        ...d.items,
+        {
+          key: `s:${C}`,
+          kind: "seat",
+          sprite: "desk.single",
+          x: 8,
+          y: 0,
+          rotation: 0,
+          seatId: C,
+          code: "R-03",
+          set: ref(S2),
+        },
+        {
+          key: `s:${D}`,
+          kind: "seat",
+          sprite: "desk.single",
+          x: 8,
+          y: 4,
+          rotation: 0,
+          seatId: D,
+          code: "R-04",
+          set: ref(S2),
+        },
+      ],
+    };
+    const r = buildSavePayload(d, 1, base);
+    if (!r.ok) throw new Error("payload");
+    const byId = Object.fromEntries(r.value.seats.map((s) => [s.id, s.seatSetId]));
+    // A switched (items); C came from the baseline tray with a stored Standard set, so it is a change too; D is new
+    expect(byId[A]).toBe(S2);
+    expect(byId[C]).toBe(S2);
+    expect(byId[B]).toBeUndefined();
+    expect(Object.keys(r.value.seats.find((s) => s.id === B)!)).not.toContain("seatSetId");
+    expect(Object.keys(r.value.seats.find((s) => s.id === D)!)).not.toContain("seatSetId");
+    const none = buildSavePayload(d, 1);
+    if (!none.ok) throw new Error("payload");
+    expect(none.value.seats.some((s) => "seatSetId" in s)).toBe(false);
+  });
+});

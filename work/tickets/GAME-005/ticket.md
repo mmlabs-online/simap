@@ -14,13 +14,13 @@
 | Claimed by | — |
 | PR | https://github.com/mmlabs-online/simap/pull/262 |
 
-Track: GAME (D136). Branch `ticket/GAME-005` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
+Track: GAME (D142). Branch `ticket/GAME-005` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
 ## Goal
 Bring the MetroCity character art into the atlas as the base layers for stand and walk, with heads recut and colours mapped to index colours.
 
 ## Scope reference
-Spec VIS-03 (D132), D45; `assets/art/sources/metrocity/`.
+Spec VIS-03 (D138), D45; `assets/art/sources/metrocity/`.
 
 ## Scope
 - Derive files cut body (6 skin tones → one base mapped to index colours), head out of the body sheet, hair, shadow, outfits (top/pants split or one `outfit` item), 2.0 hats into headwear.
@@ -51,7 +51,7 @@ Spec VIS-03 (D132), D45; `assets/art/sources/metrocity/`.
 —
 
 ## Handoff
-2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D134–D143).
 2026-12-03 — Claude Code — IMPLEMENT attempt 1 done; checks green; ready for REVIEW (impl-log.md).
 
 ### 2026-12-03 — claude — DONE

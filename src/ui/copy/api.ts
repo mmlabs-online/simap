@@ -101,6 +101,16 @@ export const apiCopy = {
     option_limit: "This list has reached the limit of 100 colours.",
     invalid_option: "Check the name and the colour.",
     invalid_order: "The list changed. Reload and try again.",
+    import_not_csv: "Choose a CSV file saved as UTF-8.",
+    import_too_large: "The file is larger than 1 MB. Split it into smaller files.",
+    import_too_many_rows: "The file has more than 1,000 rows. Split it into smaller files.",
+    import_bad_csv: "The file is not a valid CSV (check for an unclosed quote).",
+    import_bad_header: "The header row must have exactly the template columns, each once.",
+    import_no_rows: "The file has no device rows.",
+    import_invalid: "The file has errors. Run the check again and fix the listed rows.",
+    import_busy: "Another import or device change is in progress. Try again in a moment.",
+    bulk_empty: "Select at least one device.",
+    bulk_too_many: "Select at most 1,000 devices.",
   } satisfies Record<ApiErrorCode, string>,
 } as const;
 

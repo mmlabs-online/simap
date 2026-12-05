@@ -5,11 +5,13 @@ import { validateLayoutSave, type FootprintLookup } from "@/lib/validate/layout"
 import {
   assignCreatedSeats,
   buildSavePayload,
+  createGroups,
   dropSeat,
   forgetDeletedSeat,
   planSave,
   restoreRemovedSeat,
 } from "./save-plan";
+import { draftShapes } from "./seat-sets";
 import type { Draft } from "./types";
 
 type R<T> = { ok: true; value: T } | { ok: false; code: string };
@@ -17,7 +19,11 @@ type R<T> = { ok: true; value: T } | { ok: false; code: string };
 /** The three calls a save makes; the seats API fits it structurally (lib never imports ui). */
 export type SaveApi = {
   remove(seatId: string): Promise<R<null>>;
-  add(roomId: string, count: number): Promise<R<{ id: string; code: string; seq: number }[]>>;
+  add(
+    roomId: string,
+    count: number,
+    seatSetId?: string | null,
+  ): Promise<R<{ id: string; code: string; seq: number }[]>>;
   saveLayout(roomId: string, body: LayoutSaveValue): Promise<R<MapView>>;
 };
 
@@ -87,23 +93,26 @@ export async function runSave(input: SaveInput, api: SaveApi): Promise<SaveOutco
     }
 
     stage = "create";
-    for (let off = 0; off < plan.createKeys.length; off += SEAT_LIMITS.addMax) {
-      const keys = plan.createKeys.slice(off, off + SEAT_LIMITS.addMax);
-      const r = await api.add(input.roomId, keys.length);
-      if (!r.ok) return fail(r.code);
-      const assigned = assignCreatedSeats(draft, keys, r.value);
-      if (!assigned.ok) {
-        stage = "assign";
-        return fail("seats_unmatched");
+    // One call per set (and per 50 seats): each call's `seq` order maps onto its own keys only.
+    for (const group of createGroups(draft, plan.createKeys)) {
+      for (let off = 0; off < group.keys.length; off += SEAT_LIMITS.addMax) {
+        const keys = group.keys.slice(off, off + SEAT_LIMITS.addMax);
+        const r = await api.add(input.roomId, keys.length, group.seatSetId);
+        if (!r.ok) return fail(r.code);
+        const assigned = assignCreatedSeats(draft, keys, r.value);
+        if (!assigned.ok) {
+          stage = "assign";
+          return fail("seats_unmatched");
+        }
+        draft = assigned.draft;
+        created += keys.length;
       }
-      draft = assigned.draft;
-      created += keys.length;
     }
 
     stage = "put";
-    const built = buildSavePayload(draft, input.baseVersion);
+    const built = buildSavePayload(draft, input.baseVersion, baseline);
     if (!built.ok) return fail(built.reason);
-    const checked = validateLayoutSave(built.value, input.footprints);
+    const checked = validateLayoutSave(built.value, input.footprints, draftShapes(draft));
     if (!checked.ok) return fail(checked.code);
     const saved = await api.saveLayout(input.roomId, built.value);
     return saved.ok ? { status: "saved", view: saved.value } : fail(saved.code);

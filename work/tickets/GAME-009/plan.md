@@ -2,7 +2,7 @@ Status: READY
 
 # Plan — GAME-009: Furniture states and ambient animation
 
-Track GAME (D136): branch `ticket/GAME-009` from `origin/feature/change-game-ui`; diff base `origin/feature/change-game-ui`;
+Track GAME (D142): branch `ticket/GAME-009` from `origin/feature/change-game-ui`; diff base `origin/feature/change-game-ui`;
 one PR into `feature/change-game-ui`.
 
 ## Scope summary
@@ -19,8 +19,8 @@ Spec `docs/spec-v1.md` VIS-05 (lines 1336-1347):
 Decisions:
 - D78: "Presence is display-only: no location proof, and it is never used for attendance, time tracking, reporting or
   exports." The glow reads the presence the map already has, and nothing is recorded or sent.
-- D136: "each GAME ticket branches from `feature/change-game-ui` and its PR targets `feature/change-game-ui`".
-- D137: "Priorities: phases 1–2 P2, phases 3–5 P3." VIS-05 is phase 3, so the ticket is P3.
+- D142: "each GAME ticket branches from `feature/change-game-ui` and its PR targets `feature/change-game-ui`".
+- D143: "Priorities: phases 1–2 P2, phases 3–5 P3." VIS-05 is phase 3, so the ticket is P3.
 
 Style guide `docs/art/style-guide.md`:
 - §4 line 87: "Shadows: a soft band 3–4 px tall under the object's bottom edge, `#202a3a` at 18%, drawn on the floor
@@ -48,7 +48,7 @@ art; see Split proposal). The ticket's five ACs do not depend on it.
 - Busy room: the check-in view with 8 walkers plus mugs and present monitors stays smooth (Chrome Performance panel, main
   thread); steam and pulse visible; a background tab shows no repaints.
 - `prefers-reduced-motion`: no steam, no pulse, static glow stays.
-- Art review of the three `fx.steam.*` frames and the steam offset over `prop.mug` (D132: Ming reviews art before it ships).
+- Art review of the three `fx.steam.*` frames and the steam offset over `prop.mug` (D138: Ming reviews art before it ships).
 
 ## Files to create / modify
 | File | Change | Required because | High path? |

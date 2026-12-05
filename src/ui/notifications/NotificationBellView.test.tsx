@@ -27,6 +27,7 @@ const render = (props: Partial<NotificationBellViewProps> = {}) =>
       error={null}
       panelId="p1"
       headingId="h1"
+      announcement={null}
       {...props}
     />,
   );
@@ -82,6 +83,23 @@ describe("NotificationBellView", () => {
     expect(html.split(notificationsCopy.unreadSr).length - 1).toBe(1);
   });
 
+  it("a chat_mention row renders as a link with its text and time", () => {
+    const room = "44444444-4444-4444-8444-444444444444";
+    const html = render({
+      open: true,
+      items: [
+        item({
+          kind: "chat_mention",
+          entity: { type: "room", id: room },
+          payload: { room: "C302", sender: "Lan", excerpt: "hi" },
+        }),
+      ],
+    });
+    expect(html).toContain(`href="/checkin?roomId=${room}"`);
+    expect(html).toContain("Lan mentioned you in C302: &quot;hi&quot;");
+    expect(html).toContain("5 min ago");
+  });
+
   it("time element has dateTime and an absolute title", () => {
     const html = render({ open: true, items: [item()] });
     expect(html).toContain(
@@ -111,5 +129,15 @@ describe("NotificationBellView", () => {
     expect(error).toContain(notificationsCopy.retry);
     const inline = render({ open: true, items: [item()], error: "markAll" });
     expect(inline).toContain(notificationsCopy.errors.markAll);
+  });
+
+  it("always renders a polite status region; it carries the announcement", () => {
+    for (const open of [false, true]) {
+      const empty = render({ open });
+      expect(empty).toMatch(/<p role="status" class="sr-only"><\/p>/);
+      const html = render({ open, announcement: "1 new notification" });
+      expect(html).toMatch(/<p role="status" class="sr-only">1 new notification<\/p>/);
+      expect(html).not.toContain('role="alert"');
+    }
   });
 });

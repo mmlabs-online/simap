@@ -2,10 +2,14 @@
 
 import { useMemo, useRef, useState } from "react";
 import { parseWhole } from "@/lib/layout-editor/place-tool";
-import type { PaletteEntry } from "@/lib/layout-editor/palette";
+import { paletteEntryKey, type PaletteEntry } from "@/lib/layout-editor/palette";
 import { filterPalette, paletteSearchKey } from "@/lib/layout-editor/palette-filter";
 import { Button } from "../Button";
+import type { LayoutItem } from "@/lib/sprites/layout";
 import { roomlayoutCopy } from "../copy/roomlayout";
+import type { CatalogImages } from "./catalog-images";
+import { ItemSwatch } from "./ItemSwatch";
+import type { Atlas } from "./loadAtlas";
 
 const copy = roomlayoutCopy.editor;
 const c = copy.palette;
@@ -15,7 +19,7 @@ export const inputClass =
 
 type PaletteProps = {
   groups: { group: string; entries: PaletteEntry[] }[];
-  /** Sprite of the armed fixture tool, or "desk.single" while the desk tool is armed. */
+  /** `paletteEntryKey` of the armed entry: a fixture's sprite or `seat:<id>`; null for no entry. */
   armed: string | null;
   disabled: boolean;
   status: "loading" | "ready" | "error";
@@ -23,9 +27,42 @@ type PaletteProps = {
   onArm: (entry: PaletteEntry) => void;
   /** Starting search text (tests render a filtered state with it). */
   initialQuery?: string;
+  /** Art for the seat set previews; without an atlas the preview slots stay empty. */
+  atlas?: Atlas | null;
+  catalogImages?: CatalogImages;
+  /** Catalog rows by key (the editor's art items) the previews draw. */
+  previewItems?: readonly LayoutItem[];
 };
 
-/** The catalog's seat and fixture items by group; a pressed entry is the armed tool and a second press disarms it. */
+/** A seat set's small picture: its desk and/or its chair, from the item art. */
+function SeatPreview({
+  entry,
+  atlas,
+  catalogImages,
+  items,
+}: {
+  entry: PaletteEntry;
+  atlas: Atlas | null;
+  catalogImages?: CatalogImages;
+  items: readonly LayoutItem[];
+}) {
+  const set = entry.set!;
+  const keys = [set.deskKey, set.chairKey].filter((k): k is string => k !== null);
+  return (
+    <span aria-hidden="true" className="mr-2 flex gap-1">
+      {keys.map((k) => {
+        const item = items.find((i) => i.builtinKey === k);
+        return item ? (
+          <ItemSwatch key={k} item={item} atlas={atlas} catalogImages={catalogImages} label={k} />
+        ) : (
+          <span key={k} className="inline-block size-6" />
+        );
+      })}
+    </span>
+  );
+}
+
+/** The org's seat sets, then the catalog's fixtures, by group; a pressed entry is the armed tool and a second press disarms it. */
 export function Palette({
   groups,
   armed,
@@ -34,6 +71,9 @@ export function Palette({
   onRetry,
   onArm,
   initialQuery = "",
+  atlas = null,
+  catalogImages,
+  previewItems = [],
 }: PaletteProps) {
   const [query, setQuery] = useState(initialQuery);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -97,14 +137,25 @@ export function Palette({
             <h3 className="font-semibold">{g.group}</h3>
             <ul>
               {g.entries.map((e) => (
-                <li key={e.sprite}>
+                <li key={paletteEntryKey(e)}>
                   <button
                     type="button"
-                    aria-pressed={armed === e.sprite}
+                    aria-label={
+                      e.set ? c.seatEntryLabel(e.name, c.seatModes[e.set.mode]) : undefined
+                    }
+                    aria-pressed={armed === paletteEntryKey(e)}
                     disabled={disabled}
                     onClick={() => onArm(e)}
                     className="flex min-h-control w-full cursor-pointer items-center rounded-lg px-2 text-left text-label font-normal text-text-primary enabled:hover:bg-tile disabled:cursor-not-allowed aria-pressed:bg-tile aria-pressed:font-semibold border-l-4 border-transparent aria-pressed:border-pixel-primary transition-[color,background-color,border-color,box-shadow,transform] duration-(--duration-ui) ease-out"
                   >
+                    {e.set && (
+                      <SeatPreview
+                        entry={e}
+                        atlas={atlas}
+                        catalogImages={catalogImages}
+                        items={previewItems}
+                      />
+                    )}
                     {e.name}
                   </button>
                 </li>

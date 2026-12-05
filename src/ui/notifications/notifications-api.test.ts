@@ -24,11 +24,46 @@ function fake(res: () => Response | Promise<Response>) {
 }
 
 describe("notifications api", () => {
-  it("unreadCount reads {unread}; a non-number is internal", async () => {
-    expect(await fake(() => json({ unread: 3 })).api.unreadCount()).toEqual({ ok: true, value: 3 });
+  it("unreadCount reads {unread, chatMention}; a missing chatMention is 0; a non-number unread is internal", async () => {
+    expect(await fake(() => json({ unread: 3, chatMention: 2 })).api.unreadCount()).toEqual({
+      ok: true,
+      value: { unread: 3, chatMention: 2 },
+    });
+    expect(await fake(() => json({ unread: 3 })).api.unreadCount()).toEqual({
+      ok: true,
+      value: { unread: 3, chatMention: 0 },
+    });
     expect(await fake(() => json({ unread: "3" })).api.unreadCount()).toEqual({
       ok: false,
       code: "internal",
+    });
+  });
+
+  it("unreadSummary adds excludeRoom only when given, reads both numbers, rejects a malformed body, maps errors", async () => {
+    const { api, calls } = fake(() => json({ mentions: 2, notifications: 3 }));
+    expect(await api.unreadSummary(null)).toEqual({
+      ok: true,
+      value: { mentions: 2, notifications: 3 },
+    });
+    await api.unreadSummary("r 1");
+    expect(calls.map((c) => c.path)).toEqual([
+      "/api/me/unread-summary",
+      "/api/me/unread-summary?excludeRoom=r%201",
+    ]);
+    expect(await fake(() => json({ mentions: 2 })).api.unreadSummary(null)).toEqual({
+      ok: false,
+      code: "internal",
+    });
+    expect(
+      await fake(() => json({ mentions: "2", notifications: 1 })).api.unreadSummary(null),
+    ).toEqual({ ok: false, code: "internal" });
+    const denied = fake(() => {
+      throw new ApiAccessError("signed_out");
+    });
+    expect(await denied.api.unreadSummary(null)).toEqual({ ok: false, code: "unauthenticated" });
+    expect(await fake(() => Promise.reject(new Error("x"))).api.unreadSummary(null)).toEqual({
+      ok: false,
+      code: "unavailable",
     });
   });
 

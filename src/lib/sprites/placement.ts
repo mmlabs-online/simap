@@ -44,7 +44,16 @@ export type DrawOp =
 export const DEVICE_IMAGE = 24;
 
 /** Desk footprint in pixels (room coordinates), for the seat buttons. */
-export type SeatBox = { id: string; code: string; tileX: number; tileY: number } & Rect;
+export type SeatBox = {
+  id: string;
+  code: string;
+  tileX: number;
+  tileY: number;
+  /** Chair-only seat with devices: the map shows one "devices here" marker (no device sprites). */
+  devicesHere?: true;
+  /** Desk-only seat: the occupant stands; the presence view adds an away cue (PRE-06, D107). */
+  standing?: true;
+} & Rect;
 
 /**
  * A present seat's character, drawn by the overlay canvas (type and blink, VIS-02) instead of the static layer.
@@ -505,6 +514,10 @@ export function buildDrawList(
       y: seat.y * TILE,
       w: parts.box.w * TILE,
       h: parts.box.d * TILE,
+      ...(shape.mode === "chair" && (seatDevices[seat.id]?.length ?? 0) > 0
+        ? { devicesHere: true as const }
+        : {}),
+      ...(shape.mode === "desk" ? { standing: true as const } : {}),
     });
   }
 

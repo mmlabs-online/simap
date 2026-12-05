@@ -14,11 +14,11 @@ below assumes the defaults. With any listed alternative, the code plan stays the
 handling change (see each question).
 
 ## Scope summary
-- Spec VIS-06 Look storage (D137), `docs/spec-v1.md:1372-1377`: "`members.pixel_look` (index form) and its check stay
+- Spec VIS-06 Look storage (D143), `docs/spec-v1.md:1372-1377`: "`members.pixel_look` (index form) and its check stay
   untouched, so the previous image keeps reading and writing it (R2 expand). Reads use `pixel_look_v2` when set, else
   map the index form to the seeded rows. A later contract migration copies remaining index looks into `pixel_look_v2`
   and drops `pixel_look` once no running image writes it."
-- D137 (`work/decisions.md:144`): "`pixel_look` is dropped by a later contract migration."
+- D143 (`work/decisions.md:144`): "`pixel_look` is dropped by a later contract migration."
 - R2 (CLAUDE.md) and `db/migrations/README.md:11-13`: "Expand then contract: every prefix of the sequence must work with
   the previous app image, so a rollback to an older image stays safe. Add columns/tables first, remove them in a later
   release. Rollback = previous image, fix forward, or restore the pre-release backup."
@@ -66,7 +66,7 @@ Plus the standing Checks: `pnpm format:check`, `pnpm typecheck && pnpm check:lay
 | File | Change | Required because | High path? |
 |---|---|---|---|
 | `db/migrations/<ts>_members_pixel_look_copy.sql` (new) | Copy migration (see `## Data model / migration`). `<ts>` must sort after `20261204200000` and after every migration on `origin/main` when the PR is opened. Check with `git ls-tree --name-only origin/main db/migrations/`. | AC 2 (set-based, org-scoped, idempotent copy, record table, abort assert) | **yes** |
-| `db/migrations/README.md` | Add a bullet "Pixel look copy (GAME-020, `<ts>_members_pixel_look_copy.sql`, VIS-06, D137)". It says: the copy fills `pixel_look_v2` where it is null and leaves `pixel_look` and its check untouched; `members_pixel_look_copy` records each copied row; the app no longer reads or writes `pixel_look`; GAME-020.1 drops it; rollback note. Also edit line 142-143 ("`pixel_look` and its check are untouched") to add "until GAME-020.1". | README rule for every schema change; consult Rec 6 | **yes** |
+| `db/migrations/README.md` | Add a bullet "Pixel look copy (GAME-020, `<ts>_members_pixel_look_copy.sql`, VIS-06, D143)". It says: the copy fills `pixel_look_v2` where it is null and leaves `pixel_look` and its check untouched; `members_pixel_look_copy` records each copied row; the app no longer reads or writes `pixel_look`; GAME-020.1 drops it; rollback note. Also edit line 142-143 ("`pixel_look` and its check are untouched") to add "until GAME-020.1". | README rule for every schema change; consult Rec 6 | **yes** |
 | `scripts/schema-check.mjs` | New stage 3 in section 1 (data before `20261204180000`, lines 123-160). Fix the `laterOnly`/`later` checks that it moves. New section `// 23 pixel look copy (GAME-020)` after section 22. Stages 13 (`:1158-1196`) and 21 (`:2018-2036`) stay unchanged in this slice. | AC 2, AC 3 | no |
 | `src/server/members/look-copy.db.test.ts` (new) | Runs the migration file's SQL on arranged rows inside a rolled-back transaction | AC 2 | no |
 | `src/server/members/look.ts` | `withLookLock` (`:49-68`) selects `id, status, pixel_look_v2` and calls `wornRefs(me.pixel_look_v2, null, opts)`. `getOwnLook` (`:83-95`) selects only `pixel_look_v2` and returns the parsed v2 or null, with no v1 mapping and no options read. `resetOwnLook` (`:147-148`) does `set pixel_look_v2 = null, updated_at = now() … and pixel_look_v2 is not null`. Remove the `parsePixelLook` and `v1Refs` imports. | code stops reading and writing the column | no |
@@ -110,7 +110,7 @@ expand step and cannot be split further without an extra production release. See
 (migrator).
 
 ```sql
--- GAME-020 (VIS-06 look storage, D137, R2): copy every remaining index look (members.pixel_look) into
+-- GAME-020 (VIS-06 look storage, D143, R2): copy every remaining index look (members.pixel_look) into
 -- members.pixel_look_v2 as references to the org's seeded rows (the mapping GAME-018 reads: indexLookKeys/v1Refs).
 -- Non-destructive: pixel_look and members_pixel_look_check stay, so the previous image (it reads and writes
 -- pixel_look) keeps working; GAME-020.1 drops them in a later release. Only rows with pixel_look_v2 null are written
@@ -298,7 +298,7 @@ Source: `consult-database-optimizer.md`.
   GAME-020.1 is the drop.
 - Rec 2 (hold GAME-020 out of the track merge, using a draft PR or a retarget to `main`): **not the default**.
   - The copy and the code change are expand-only, so they are safe with the pre-track image as the previous image.
-  - Only the drop must wait. GAME-020.1's Needs Ming gate enforces that, so D136 stays unchanged for GAME-020.
+  - Only the drop must wait. GAME-020.1's Needs Ming gate enforces that, so D142 stays unchanged for GAME-020.
   - The consult's three-release sequence is offered as alternative B in Q1.
 - Rec 2 (record Ming's confirmation "GAME-018 live in prod, date, image tag" before the drop): **adopted** as
   GAME-020.1's Needs Ming item.

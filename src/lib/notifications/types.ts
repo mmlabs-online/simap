@@ -1,4 +1,4 @@
-/** NTF-01 / D118: every kind the table allows. SIM-093 writes the first four; SIM-093.3 the rest. */
+/** NTF-01 / D118: every kind the table allows. SIM-093 writes the first four; SIM-093.3 the device kinds, SIM-093.6 the work kinds, SIM-130 the chat mention. */
 export const NOTIFICATION_KINDS = [
   "seat_request_approved",
   "seat_request_rejected",
@@ -11,6 +11,8 @@ export const NOTIFICATION_KINDS = [
   "work_seat_request",
   "work_device_return",
   "work_device_extension",
+  "device_import_assigned",
+  "chat_mention",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -19,6 +21,7 @@ export const NOTIFICATION_ENTITY_TYPES = [
   "seat_request",
   "device",
   "device_handoff",
+  "room",
 ] as const;
 export type NotificationEntityType = (typeof NOTIFICATION_ENTITY_TYPES)[number];
 
@@ -29,6 +32,7 @@ export const NOTIFICATION_REASONS = [
   "member_deactivated",
   "other_request_approved",
   "replaced",
+  "seat_deleted",
 ] as const;
 export type NotificationReason = (typeof NOTIFICATION_REASONS)[number];
 
@@ -39,7 +43,16 @@ export const NOTIFICATION_LIMITS = {
   cleanupBatch: 200,
 } as const;
 
-export type NotificationPayload = { seat?: string; room?: string; reason?: NotificationReason };
+export type NotificationPayload = {
+  seat?: string;
+  room?: string;
+  reason?: NotificationReason;
+  count?: number;
+  /** chat_mention: sender display name, message excerpt and chat message id (bigint as a string). */
+  sender?: string;
+  excerpt?: string;
+  messageId?: string;
+};
 
 /** One event for one recipient, before it is written. */
 export type NotificationEvent = {

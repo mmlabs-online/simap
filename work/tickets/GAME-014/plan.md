@@ -2,7 +2,7 @@ Status: READY
 
 # Plan — GAME-014: Character options API
 
-Track: GAME (D136). Branch `ticket/GAME-014` from `origin/feature/change-game-ui`; diff base
+Track: GAME (D142). Branch `ticket/GAME-014` from `origin/feature/change-game-ui`; diff base
 `origin/feature/change-game-ui`; one PR into `feature/change-game-ui`.
 **Gate: none.** No file in this plan matches a High path (`loop.config.md` → High paths): no migration, no `*.sql`,
 nothing under `src/server/http/**`, `src/server/identity/**` or `src/server/**/auth*`, no config or `.env.example`.
@@ -12,22 +12,22 @@ The security review trigger still runs (Areas `security`, changed paths under `s
 - VIS-06 (docs/spec-v1.md:1353-1355): "Any member reads the org's options (the map needs them); only an Admin changes
   them. Every change is audited (SYS-03) and refused for any org but the token's (R6)."
 - VIS-06 (1356-1358): "**Colours.** Four lists: skin, hair, shirt, pants and shoes. The Admin adds a colour (name at
-  most 40 characters, unique within the list, case- and space-insensitive; colour input: OQ-96), renames, reorders,
+  most 40 characters, unique within the list, case- and space-insensitive; colour input: OQ-97), renames, reorders,
   hides or shows it. The three tones are derived from the colour and previewed on a sample character."
 - VIS-06 (1359-1360): "**Hair styles.** The built-in styles (VIS-03). The Admin chooses which are offered (hide/show),
   their names and order. Hair styles are not uploaded."
 - VIS-06 (1368-1370): "**Hidden, never deleted** (as D107). Hiding removes an option or item from the member picker;
   members who already wear it keep it until they change their look, and maps keep drawing it. Hiding the last visible
   option of a colour list or of hair styles is refused (409 `last_option`)."
-- OQ-96 (1750-1751), answered by D137: "a free `#rrggbb` colour, with the light and dark tones derived and a live
+- OQ-97 (1750-1751), answered by D143: "a free `#rrggbb` colour, with the light and dark tones derived and a live
   preview on a sample character; no contrast rule."
 - POR-06 (820-822) and VIS-06 (1377-1378): the member write accepts "only the org's visible options and items, or a
   hidden one the member already wears (422 otherwise)" and "A reference to another org's row is refused (422
   `not_allowed`, R6, R7)". That is the member save (GAME-018), not this ticket (see A8).
-- D130 (work/decisions.md:137): "Admins set up every character option of their org ... Users and Managers only pick
+- D136 (work/decisions.md:137): "Admins set up every character option of their org ... Users and Managers only pick
   from what the Admin set up ... Options are hidden, never deleted (as D107), so stored looks keep rendering."
-- D136 (decisions.md:143): GAME tickets branch from and PR into `feature/change-game-ui`.
-- D137 (decisions.md:144): "OQ-96 (free `#rrggbb`, tones derived, preview)"; the reference look is stored in
+- D142 (decisions.md:143): GAME tickets branch from and PR into `feature/change-game-ui`.
+- D143 (decisions.md:144): "OQ-97 (free `#rrggbb`, tones derived, preview)"; the reference look is stored in
   `members.pixel_look_v2`.
 - Ticket Scope: "Read endpoint for any member; Admin write endpoints. Colour input free `#rrggbb`; tones derived.
   Name ≤ 40 chars, unique per list (case- and space-insensitive). Hiding the last visible option → 409 `last_option`.
@@ -107,7 +107,7 @@ DTOs (`src/lib/character-options/types.ts`):
 | PATCH | `/api/character-options/hair-styles/[id]` | non-empty `{ name?, hidden? }`, no other key; ≤ 1024 bytes | 200 `HairStyleDto` | 404; 400; 422 `invalid_option`; 409 `last_option`; 503 | tier `admin` |
 | PUT | `/api/character-options/hair-styles/order` | `{ ids: uuid[] }` = exactly the org's style ids; ≤ 8192 bytes | 200 `{ hairStyles: HairStyleDto[] }` | 400; 422 `invalid_order`; 503 | tier `admin` |
 
-No DELETE (D130 hidden, never deleted). No POST for hair styles (VIS-06 "not uploaded"). No hex edit (A1).
+No DELETE (D136 hidden, never deleted). No POST for hair styles (VIS-06 "not uploaded"). No hex edit (A1).
 
 Status rules (A2):
 - 400 `invalid_request`: `readJson` fails (wrong content type, over the byte cap, bad JSON), body not a plain object,
@@ -146,7 +146,7 @@ Copy for `src/ui/copy/api.ts` (English, D36):
 | `src/lib/character-options/tones.test.ts` › "colourTones(#ffffff) is the index greys `#e6e6e6 #bdbdbd #8f8f8f`; #000000 is all `#000000`" | tone derivation |
 | › "equals rampFor (src/lib/sprites/palette.ts) as hex for every SEED_COLOURS hex and a few free colours, so API tones match the map paint" | A5, one formula |
 | › "pads channels (`#101010` → dark `#090909`), output lowercase; `#ABCDEF` gives the same tones as `#abcdef`; invalid input (`#fff`, `ffffff`, `#gggggg`, 8 digits, `""`) → null" | edge cases |
-| `src/lib/validate/character-options.test.ts` › "normaliseHex: `#FFFFFF` and ` #A1b2C3 ` → lowercase; `#fff`, `ffffff`, `#gggggg`, `#ffffffff`, 123 → null" | OQ-96 input |
+| `src/lib/validate/character-options.test.ts` › "normaliseHex: `#FFFFFF` and ` #A1b2C3 ` → lowercase; `#fff`, `ffffff`, `#gggggg`, `#ffffffff`, 123 → null" | OQ-97 input |
 | › "create: valid `{kind,name,hex}` normalises name (NFC, whitespace collapsed, trimmed) and hex; missing key / unknown key (`hidden`, `orgId`, `builtinKey`) / non-string → 400 invalid_request; kind `shoes`, blank name, 41 code points, control char, bad hex → 422 invalid_option; 40 code points and a Vietnamese NFD name (`Da nâu` decomposed) pass and come out NFC" | A2, name rule, Domain focus diacritics |
 | › "colour patch: `{}`, array, `{hex}`, `{kind}`, `{sort}`, `{name: 1}`, `{hidden: "true"}` → 400; `{name: "  "}` → 422; `{hidden:false}` and `{name, hidden}` ok" | A1, A2 |
 | › "hair-style patch: same rules; no uniqueness concept (comment)" | A3 |

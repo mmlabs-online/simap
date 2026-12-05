@@ -1,9 +1,15 @@
 import type { ApiErrorCode } from "@/lib/api/error";
 import { SEAT_LIMITS } from "@/lib/seats/types";
-import type { FloorZone, LayoutSaveValue, Placement, Rotation } from "@/lib/sprites/layout";
+import type {
+  FloorZone,
+  LayoutSaveValue,
+  Placement,
+  Rotation,
+  SeatPlacement,
+} from "@/lib/sprites/layout";
 import { STANDARD_SEAT_SHAPE, anchorKey, type SeatShape } from "@/lib/seat-sets/shape";
 import { ROTATION_TO_DIR, resolveFrameKey } from "@/lib/sprites/frame-key";
-import { seatParts } from "@/lib/sprites/seat-parts";
+import { seatParts, type SeatParts } from "@/lib/sprites/seat-parts";
 import { PLACEABLE_ENTRIES, REGISTRY } from "@/lib/sprites/registry";
 import { rotationAllowed } from "@/lib/sprites/rotations";
 import { isCanonicalUuid } from "./uuid";
@@ -46,7 +52,6 @@ export type LayoutRulesInput = {
 };
 
 const ROTATIONS: readonly number[] = [0, 90, 180, 270];
-export const SEAT_SPRITES: readonly string[] = [STANDARD_SEAT_SHAPE.deskKey];
 export const FIXTURE_GROUPS: readonly string[] = [
   "bin",
   "cabinet",
@@ -213,6 +218,23 @@ export function checkLayoutBasics(layout: LayoutRulesInput): { ok: true } | Layo
   return { ok: true };
 }
 
+/** Desk, chair, spot and box of a seat at its stored place; null without a frame or a size for the sprite and rotation. */
+export function seatPartsOf(
+  item: RulesItem,
+  shape: SeatShape,
+  lookup: FootprintLookup,
+): SeatParts | null {
+  const key = resolveFrameKey(item.sprite, item.rotation as Rotation);
+  const fp = footprintAt(item.sprite, item.rotation as Rotation, lookup);
+  if (key === null || fp === null) return null;
+  return seatParts(
+    { x: item.x, y: item.y, rotation: item.rotation as Rotation },
+    shape,
+    fp,
+    REGISTRY[key].dir ?? ROTATION_TO_DIR[item.rotation as Rotation],
+  );
+}
+
 /**
  * First failure in a fixed order: grid, sprite, rotation, bounds (items, zones, chairs), overlap, fixture on a desk.
  * Item sizes come from `lookup` (registry by default); blocking, direction and chairs stay on the registry.
@@ -235,16 +257,10 @@ export function checkLayoutRules(
       const key = resolveFrameKey(item.sprite, item.rotation as Rotation);
       const fp = footprintAt(item.sprite, item.rotation as Rotation, lookup);
       if (key === null || fp === null) return fail("layout_unknown_sprite");
-      const shape =
-        kind === "seat" ? ((item as { shape?: SeatShape }).shape ?? STANDARD_SEAT_SHAPE) : null;
-      const parts = shape
-        ? seatParts(
-            { x: item.x, y: item.y, rotation: item.rotation as Rotation },
-            shape,
-            fp,
-            REGISTRY[key].dir ?? ROTATION_TO_DIR[item.rotation as Rotation],
-          )
-        : null;
+      const parts =
+        kind === "seat"
+          ? seatPartsOf(item, (item as { shape?: SeatShape }).shape ?? STANDARD_SEAT_SHAPE, lookup)
+          : null;
       const box = parts?.box ?? { w: fp[0], d: fp[1] };
       if (!inGrid(item.x, item.y, box.w, box.d, layout.w, layout.h)) {
         return fail("layout_out_of_bounds");
@@ -330,18 +346,28 @@ function parseShape(body: unknown): { ok: true; value: LayoutSaveValue } | Layou
     outFloors.push({ sprite: z.sprite, x: z.x, y: z.y, w: z.w, h: z.h });
   }
 
-  const outSeats: Placement[] = [];
+  const outSeats: SeatPlacement[] = [];
   const seen = new Set<string>();
   for (const s of seats) {
-    if (!isPlainObject(s) || !hasExactKeys(s, ["id", "sprite", "x", "y", "rotation"])) {
+    const base = ["id", "sprite", "x", "y", "rotation"] as const;
+    if (!isPlainObject(s) || !(hasExactKeys(s, base) || hasExactKeys(s, [...base, "seatSetId"]))) {
       return bad("seats");
     }
+    const withSet = Object.hasOwn(s, "seatSetId");
+    if (withSet && !isCanonicalUuid(s.seatSetId)) return bad("seats");
     if (!isCanonicalUuid(s.id) || seen.has(s.id)) return bad("seats");
     seen.add(s.id);
     if (typeof s.sprite !== "string" || !isInt(s.x) || !isInt(s.y) || !isInt(s.rotation)) {
       return bad("seats");
     }
-    outSeats.push({ id: s.id, sprite: s.sprite, x: s.x, y: s.y, rotation: s.rotation as Rotation });
+    outSeats.push({
+      id: s.id,
+      sprite: s.sprite,
+      x: s.x,
+      y: s.y,
+      rotation: s.rotation as Rotation,
+      ...(withSet ? { seatSetId: s.seatSetId as string } : {}),
+    });
   }
 
   const outFixtures: Omit<Placement, "id">[] = [];
@@ -366,14 +392,21 @@ function parseShape(body: unknown): { ok: true; value: LayoutSaveValue } | Layou
   return { ok: true, value };
 }
 
-/** Shape (400), then the layout rules (422). Pure: the caller maps the failure to a response. */
+/** Shape (400), then the layout rules (422); `shapes` (by seat id) is the editor's per-seat shape. Pure: the caller maps the failure to a response. */
 export function validateLayoutSave(
   body: unknown,
   lookup: FootprintLookup = registryFootprints,
+  shapes: Readonly<Record<string, SeatShape>> = {},
 ): { ok: true; value: LayoutSaveValue } | LayoutFailure {
   const parsed = parseShape(body);
   if (!parsed.ok) return parsed;
-  const rules = checkLayoutRules(parsed.value, lookup);
+  const rules = checkLayoutRules(
+    {
+      ...parsed.value,
+      seats: parsed.value.seats.map((s) => (shapes[s.id] ? { ...s, shape: shapes[s.id] } : s)),
+    },
+    lookup,
+  );
   if (!rules.ok) return rules;
   if (!floorCellsWithinCap(parsed.value.floors, parsed.value.w, parsed.value.h)) {
     return bad("floors");

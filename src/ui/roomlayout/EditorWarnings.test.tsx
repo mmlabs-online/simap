@@ -24,4 +24,21 @@ describe("EditorWarnings", () => {
     expect(html).toContain("bg-warning-tint");
     expect(html).not.toContain("amber-");
   });
+
+  it("hiddenSets renders a role=alert block naming the sets, even without other warnings", () => {
+    const html = renderToStaticMarkup(
+      <EditorWarnings noDoor={false} unreachable={[]} hiddenSets={["Bàn đứng"]} />,
+    );
+    expect(html).toContain('role="alert"');
+    expect(html).toContain("Bàn đứng");
+    expect(html).not.toContain('role="status"');
+    const both = renderToStaticMarkup(
+      <EditorWarnings noDoor unreachable={[]} hiddenSets={["A"]} />,
+    );
+    expect(both).toContain('role="alert"');
+    expect(both).toContain('role="status"');
+    expect(
+      renderToStaticMarkup(<EditorWarnings noDoor={false} unreachable={[]} hiddenSets={[]} />),
+    ).toBe("");
+  });
 });

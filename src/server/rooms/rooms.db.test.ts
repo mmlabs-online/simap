@@ -300,6 +300,48 @@ describe("rooms (db)", () => {
         holder.release();
       }
     });
+
+    it.each(["cancelled", "rejected"])(
+      "delete vs request race: a request %s while forced room delete waits is not notified",
+      async (status) => {
+        const a = newOrg();
+        const roomId = await addRoom(pool, a.orgId, "C302", { seatCounter: 2 });
+        const seat1 = await addSeat(pool, a.orgId, roomId, "C302", 1);
+        const seat2 = await addSeat(pool, a.orgId, roomId, "C302", 2);
+        const memberA = await addMember(pool, a.orgId);
+        const memberB = await addMember(pool, a.orgId);
+        const r1 = await addPendingRequest(pool, a.orgId, seat1, memberA);
+        await addPendingRequest(pool, a.orgId, seat2, memberB);
+        const holder = await pool.connect();
+        try {
+          await holder.query("begin");
+          await holder.query("select id from seat_requests where id = $1 for update", [r1]);
+          await holder.query(
+            "update seat_requests set status = $2, decided_at = now() where id = $1",
+            [r1, status],
+          );
+          const pending = deleteRoom(pool, a.scope, actor(), roomId, true);
+          const waited = await waitForLockWait(pool, 3000);
+          await holder.query("commit");
+          const r = await pending;
+          expect(waited).toBe(true);
+          expect(r.ok).toBe(true);
+          expect(await count("select count(*)::int as n from rooms where id = $1", [roomId])).toBe(
+            0,
+          );
+          const notified = (member: string) =>
+            count(
+              "select count(*)::int as n from notifications where org_id = $1 and member_id = $2 and kind = 'seat_request_rejected'",
+              [a.orgId, member],
+            );
+          expect(await notified(memberA)).toBe(0);
+          expect(await notified(memberB)).toBe(1);
+        } finally {
+          await holder.query("rollback").catch(() => {});
+          holder.release();
+        }
+      },
+    );
   });
 
   describe("case 5: other org's room id", () => {

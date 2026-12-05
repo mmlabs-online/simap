@@ -2,7 +2,7 @@ Verdict: PASS
 ## Attempt 1 — 2026-12-03
 Verdict: PASS
 
-Diff base: `origin/feature/change-game-ui...HEAD` (GAME track, D136). Head commit `edf1ede7`.
+Diff base: `origin/feature/change-game-ui...HEAD` (GAME track, D142). Head commit `edf1ede7`.
 
 ### Checks (run by reviewer)
 - `pnpm format:check` — exit 0, "All matched files use the correct format." (1419 files)
@@ -27,7 +27,7 @@ Diff base: `origin/feature/change-game-ui...HEAD` (GAME track, D136). Head commi
 
 ### Judgement calls requested by the orchestrator
 - **Clipping up to 4 out-of-HEAD_BOX pixels (rows 0 and 6) instead of the plan's strict fit**: accepted, not a defect. The plan's alternative for a row that does not fit was to drop it and draw a bun/top-knot, which carries more art risk than losing a 1 px ear tuft (row 0: one pixel in `s` and `n`) or the last 1 px of curl tips (row 6: y=19, 2–4 px). HEAD_BOX is not widened (widening would move every existing head/hair rect and break T1). The deviation is measured in impl-log, recorded in `docs/art/style-guide.md` ("rows 0 and 6 lose at most 4 stray pixels") and bounded by the test ("at most 4 opaque source pixels … outside HEAD_BOX"). On the contact sheet the clipped edges are not visible as cuts. It is listed for Ming under A1.
-- **Styles 5 and 6 busy rib texture at 1x**: acceptable for Ming's review, not a defect. `hairs-all.png` shows the ribbing is MetroCity's own drawing of source rows 6 and 2 (the same treatment as row 5, already shipped as style 3), mapped faithfully to the three-tone ramp plus outline. The silhouettes are distinct (5 fluffy with side curls, 6 straight curtain; distinctness test ≥ 10 px). Whether to redraw/drop is an aesthetic decision that belongs to AC 4 (D132), and the implementer already flagged it as a follow-up.
+- **Styles 5 and 6 busy rib texture at 1x**: acceptable for Ming's review, not a defect. `hairs-all.png` shows the ribbing is MetroCity's own drawing of source rows 6 and 2 (the same treatment as row 5, already shipped as style 3), mapped faithfully to the three-tone ramp plus outline. The silhouettes are distinct (5 fluffy with side curls, 6 straight curtain; distinctness test ≥ 10 px). Whether to redraw/drop is an aesthetic decision that belongs to AC 4 (D138), and the implementer already flagged it as a follow-up.
 
 ### Issues
 None.
@@ -43,6 +43,6 @@ None.
 - `deriveSpecs` casts the row to `0 | 1 | 2 | 6`; adding a new row later needs that cast updated too (the strict map would fail loudly anyway).
 
 ### Follow-ups (out of scope)
-- Styles 4–7 selectable only with the v2 look (`pixel_look_v2`, D137; GAME-013/015/018).
+- Styles 4–7 selectable only with the v2 look (`pixel_look_v2`, D143; GAME-013/015/018).
 - `Hairs.png` row 4 unused (near-duplicate of style 1).
 - Possible redraw or drop of styles 5/6 if Ming finds the rib texture too busy at 1x.

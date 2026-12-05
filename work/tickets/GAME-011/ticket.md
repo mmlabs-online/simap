@@ -14,13 +14,13 @@
 | Claimed by | — |
 | PR | https://github.com/mmlabs-online/simap/pull/279 |
 
-Track: GAME (D136). Branch `ticket/GAME-011` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
+Track: GAME (D142). Branch `ticket/GAME-011` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
 ## Goal
 Play a short transition between walking and sitting in both directions.
 
 ## Scope reference
-Spec VIS-02 P2 (D129).
+Spec VIS-02 P2 (D135).
 
 ## Scope
 - Draw one transition frame per direction; play it between walk and seat both ways.
@@ -45,7 +45,7 @@ Spec VIS-02 P2 (D129).
 —
 
 ## Handoff
-2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D134–D143).
 2026-12-04 — Claude Code — IN_PROGRESS; implement attempt 1 (transition frames, walk timeline, tests); preview written for Ming.
 
 ### 2026-12-04 — claude — DONE

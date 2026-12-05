@@ -5,11 +5,17 @@ import type { ChatMention, MentionRange } from "@/lib/chat/mentions";
 import type { ChatListResponse, ChatMessageDto } from "@/lib/chat/types";
 import type { LookOptions } from "@/lib/character-look/types";
 import { characterOfStored } from "@/lib/character-look/resolve";
+import { chatMention } from "@/lib/notifications/build";
 import type { ChatListQuery } from "@/lib/validate/chat-query";
 import { writeAudit } from "@/server/audit/write";
 import { readLookOptions } from "@/server/character-options/look-options";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import {
+  dropUnsentMentionNotifications,
+  readMentionNotificationsUpTo,
+} from "@/server/notifications/chat-mention";
+import { writeNotifications } from "@/server/notifications/write";
 import { notifyRoom } from "@/server/realtime/notify";
 import { visibleRoomSql } from "@/server/rooms/visibility";
 import { MESSAGE_COLUMNS, MESSAGE_FROM, windowWhere } from "./sql";
@@ -103,17 +109,17 @@ export function postMessage(
   mentions: readonly MentionRange[] = [],
 ): Promise<Result<ChatMessageDto>> {
   return inTx(db, async (c) => {
-    const { rows: me } = await orgQuery<{ id: string }>(
+    const { rows: me } = await orgQuery<{ id: string; display_name: string }>(
       c,
       scope,
-      "select id from members where org_id = $1 and sub = $2 for no key update",
+      "select id, display_name from members where org_id = $1 and sub = $2 for no key update",
       [sub],
     );
     const memberId = access === "super_admin" ? null : (me[0]?.id ?? null);
-    const { rows: room } = await orgQuery<{ disabled: boolean }>(
+    const { rows: room } = await orgQuery<{ disabled: boolean; code: string }>(
       c,
       scope,
-      "select disabled_at is not null as disabled from rooms where org_id = $1 and id = $2 for share",
+      "select disabled_at is not null as disabled, code from rooms where org_id = $1 and id = $2 for share",
       [roomId],
     );
     if (!room[0]) throw new Abort(refusal(404, "not_found"));
@@ -168,6 +174,22 @@ export function postMessage(
           mentions.map((m) => m.start),
           mentions.map((m) => m.end),
         ],
+      );
+    }
+    // D132: the bell row of every mentioned member (the author's own is dropped by writeNotifications); in this
+    // transaction (SYS-02), so a failure here rolls the post back.
+    if (distinct.length > 0) {
+      await writeNotifications(
+        c,
+        scope,
+        sub,
+        chatMention(distinct, roomId, {
+          room: room[0].code,
+          sender: me[0]!.display_name,
+          body,
+          messageId: ins[0]!.id,
+        }),
+        now,
       );
     }
     await notifyRoom(c, scope, roomId, "chat");
@@ -356,11 +378,18 @@ export function deleteMessage(
        where org_id = $1 and id = $2::bigint and deleted_at is null`,
       [messageId, now.toISOString(), sub],
     );
-    await orgQuery(
+    const { rows: dropped } = await orgQuery<{ member_id: string }>(
       c,
       scope,
-      "delete from chat_message_mention where org_id = $1 and message_id = $2::bigint",
+      "delete from chat_message_mention where org_id = $1 and message_id = $2::bigint returning member_id",
       [messageId],
+    );
+    await dropUnsentMentionNotifications(
+      c,
+      scope,
+      roomId,
+      messageId,
+      dropped.map((r) => r.member_id),
     );
     await writeAudit(c, scope, {
       actorSub: sub,
@@ -407,7 +436,7 @@ export function markRead(
     );
     if (!room[0]) throw new Abort(refusal(404, "not_found"));
     if (memberId === null) return { lastReadId: null, unread: 0 };
-    await orgQuery(
+    const { rows: advanced } = await orgQuery<{ last_read_id: string }>(
       c,
       scope,
       `insert into chat_read (org_id, member_id, room_id, last_read_id, updated_at)
@@ -418,9 +447,14 @@ export function markRead(
        where o.org_id = $1::uuid and t.v is not null
        on conflict (org_id, member_id, room_id) do update
          set last_read_id = excluded.last_read_id, updated_at = excluded.updated_at
-         where chat_read.last_read_id < excluded.last_read_id`,
+         where chat_read.last_read_id < excluded.last_read_id
+       returning last_read_id::text as last_read_id`,
       [memberId, roomId, lastReadId, now.toISOString()],
     );
+    // D132 (A2): reading past a message clears its mention notification, in the same transaction.
+    if (advanced[0]) {
+      await readMentionNotificationsUpTo(c, scope, memberId, roomId, advanced[0].last_read_id, now);
+    }
     return unreadState(c, scope, memberId, roomId, now);
   });
 }

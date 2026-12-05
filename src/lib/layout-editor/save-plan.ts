@@ -1,5 +1,6 @@
 import type { LayoutSaveValue } from "@/lib/sprites/layout";
 import { placeFromTray } from "./draft";
+import { seatSetOf } from "./seat-sets";
 import type { Draft, EditorItem, SeatRef } from "./types";
 
 const isNewDesk = (i: EditorItem) => i.kind === "seat" && i.seatId === null;
@@ -36,6 +37,23 @@ export function planSave(draft: Draft): SavePlan {
   };
 }
 
+/** The new desks grouped by set (first appearance order, add order inside), one create call per group. */
+export function createGroups(
+  draft: Draft,
+  createKeys: readonly string[],
+): { seatSetId: string | null; keys: string[] }[] {
+  const byKey = new Map(draft.items.map((i) => [i.key, i]));
+  const groups: { seatSetId: string | null; keys: string[] }[] = [];
+  for (const key of createKeys) {
+    const item = byKey.get(key);
+    const seatSetId = item ? seatSetOf(item).setId : null;
+    const g = groups.find((x) => x.seatSetId === seatSetId);
+    if (g) g.keys.push(key);
+    else groups.push({ seatSetId, keys: [key] });
+  }
+  return groups;
+}
+
 /** Map created seats, by ascending `seq`, onto the new desks in add order. */
 export function assignCreatedSeats(
   draft: Draft,
@@ -57,17 +75,35 @@ export function assignCreatedSeats(
   };
 }
 
-/** The PUT body. Refused while a desk has no seat id or a seat is still in the tray. */
+/**
+ * The PUT body. Refused while a desk has no seat id or a seat is still in the tray. With a `baseline`, a seat whose
+ * set differs from its baseline entry (items, else tray) also sends `seatSetId`; other seats send the usual five keys.
+ */
 export function buildSavePayload(
   draft: Draft,
   baseVersion: number,
+  baseline?: Draft,
 ): { ok: true; value: LayoutSaveValue } | { ok: false; reason: "unplaced" | "missing_seat_id" } {
   if (draft.tray.length > 0) return { ok: false, reason: "unplaced" };
   const seats: LayoutSaveValue["seats"] = [];
+  const before = new Map<string, string | null>();
+  for (const t of baseline?.tray ?? []) before.set(t.id, seatSetOf(t).setId);
+  for (const b of baseline?.items ?? []) {
+    if (b.kind === "seat" && b.seatId !== null) before.set(b.seatId, seatSetOf(b).setId);
+  }
   for (const i of draft.items) {
     if (i.kind !== "seat") continue;
     if (i.seatId === null) return { ok: false, reason: "missing_seat_id" };
-    seats.push({ id: i.seatId, sprite: i.sprite, x: i.x, y: i.y, rotation: i.rotation });
+    const setId = seatSetOf(i).setId;
+    const switched = setId !== null && before.has(i.seatId) && before.get(i.seatId) !== setId;
+    seats.push({
+      id: i.seatId,
+      sprite: i.sprite,
+      x: i.x,
+      y: i.y,
+      rotation: i.rotation,
+      ...(switched ? { seatSetId: setId } : {}),
+    });
   }
   return {
     ok: true,

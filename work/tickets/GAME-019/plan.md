@@ -2,7 +2,7 @@ Status: READY
 
 # Plan: GAME-019: Characters page: Items section
 
-Track: GAME (D136). Branch `ticket/GAME-019` from `origin/feature/change-game-ui`. Diff base `origin/feature/change-game-ui`. One PR into `feature/change-game-ui`. Fast lane (Size S, Gate none, no consult files). **UI only:** no server, API, migration, dependency, nav, route or shell change. **No High path** is touched. GAME-015 (page), GAME-017 (items API) and GAME-018 (`previewOpsOfPose`, `LookGrid`, `src/lib/character-look/**`) are merged.
+Track: GAME (D142). Branch `ticket/GAME-019` from `origin/feature/change-game-ui`. Diff base `origin/feature/change-game-ui`. One PR into `feature/change-game-ui`. Fast lane (Size S, Gate none, no consult files). **UI only:** no server, API, migration, dependency, nav, route or shell change. **No High path** is touched. GAME-015 (page), GAME-017 (items API) and GAME-018 (`previewOpsOfPose`, `LookGrid`, `src/lib/character-look/**`) are merged.
 
 ## Scope summary
 - Ticket (`work/tickets/GAME-019/ticket.md`):
@@ -10,8 +10,8 @@ Track: GAME (D136). Branch `ticket/GAME-019` from `origin/feature/change-game-ui
   - Out of scope: "Upload (GAME-023)."
   - Acceptance: "Only Admins see the section." / "Changes persist and preview correctly." / "Plain UI kit."
 - Spec VIS-06 (docs/spec-v1.md:1352-1370), as quoted in GAME-015 plan: "An Admin has a "Characters" management page (clean UI kit, D52) with sections Colours, Hair styles and Items. Any member reads the org's options (the map needs them); only an Admin changes them." and "**Hidden, never deleted** (as D107). Hiding removes an option or item from the member picker; members who already wear it keep it [...]." Hiding the last visible option is refused only for colour lists and hair styles (409 `last_option`). Items have no such rule (GAME-017: hiding all items is allowed).
-- OQ-97 / D137 recolour rule (`src/lib/wardrobe/types.ts:22-26`): "a `recolourable` top takes the member's shirt colour; a `recolourable` outfit takes the shirt colour and, for its pants part, the pants colour. Headwear and face items are never recolourable". No colour is stored on an item.
-- D133 / D52: management screens use the clean UI kit; pixel art only inside the preview canvas.
+- OQ-98 / D143 recolour rule (`src/lib/wardrobe/types.ts:22-26`): "a `recolourable` top takes the member's shirt colour; a `recolourable` outfit takes the shirt colour and, for its pants part, the pants colour. Headwear and face items are never recolourable". No colour is stored on an item.
+- D139 / D52: management screens use the clean UI kit; pixel art only inside the preview canvas.
 - CLAUDE.md R1 (ui imports lib only; `check:layers`), D36 (copy in `src/ui/copy/characters.ts`), R4 (no upload, no extra scope).
 - API (GAME-017), read from `src/app/api/wardrobe-items/**`: `GET /api/wardrobe-items` (user+) returns `WardrobeItemsDto` = `{items: Record<slot, WardrobeItemDto[]>}`, display order, hidden included. `PATCH /api/wardrobe-items/{id}` `{name?, hidden?}` (admin; 404 `not_found`, 422 `invalid_option`). `PUT /api/wardrobe-items/order` `{slot, ids}` (admin, full slot list) answers `{items: WardrobeItemDto[]}`; 422 `invalid_order`. Item names carry no uniqueness rule (grep `src/server/wardrobe`: no `name_taken`).
 
@@ -20,7 +20,7 @@ Track: GAME (D136). Branch `ticket/GAME-019` from `origin/feature/change-game-ui
 |---|---|---|
 | 1 | Only Admins see the section. | Code read: the Items section is rendered only in the `access === "ok"` ready branch of `CharactersView`, and `CharactersPage` returns the forbidden view before mounting `CharactersLoaded` (so no `GET /api/wardrobe-items` for a non-Admin; `CharactersPage.tsx:60-79`). The nav entry is already Admin-only (GAME-015, `nav.test.ts`). `CharactersView.test.tsx › forbidden: no Items heading, no item rows, no wardrobe fetch props`. Local run: as User or Manager, `/characters` shows only the no-access card. |
 | 2 | Changes persist and preview correctly. | `wardrobe-api.test.ts` (method, path, body, result per call). `characters-state.test.ts › lookWithItem` (per slot, recolour rule, parity with `characterOfStored` for every bundled item) and `› sampleLook with an item`. `CharactersView.test.tsx › items: Preview aria-pressed …`. Code read: every successful item write ends in `await reloadItems()` inside `holdLock`, and the preview is derived from the reloaded DTO. Local run (`pnpm dev`, seeded org): rename, hide, show and move an item, reload the browser, confirm it persisted. Preview "Red uniform", "Casual" (recolours with the selected shirt and pants), "Peaked cap" (hair trimmed) and "Glasses" on the sticky sample, front and back. |
-| 3 | Plain UI kit. | `CharactersView.test.tsx › clean UI kit: no pixel classes` extended to the ready markup with the Items section (no `class` containing `pixel` or `px-outline`; `Card`/`Button`/`Pill` markers present). Code read: only kit components. Pixel art only inside `CharacterPreview` (D133). |
+| 3 | Plain UI kit. | `CharactersView.test.tsx › clean UI kit: no pixel classes` extended to the ready markup with the Items section (no `class` containing `pixel` or `px-outline`; `Card`/`Button`/`Pill` markers present). Code read: only kit components. Pixel art only inside `CharacterPreview` (D139). |
 | 4 | List by slot, rename, reorder, hide/show (ticket scope). | `CharactersView.test.tsx › items: four slot lists (Tops, Outfits, Headwear, Face) in `WARDROBE_SLOTS` order, empty slot note`, `› items rows`, `› items move buttons`, `› items inline rename`, `› items busy`, `› items row error`. |
 
 ## Ming verification after merge
@@ -61,7 +61,7 @@ None changed. GAME-017 endpoints as used:
 |---|---|
 | `characters-state.test.ts › itemsOf: returns the slot list in order; missing slot → []` | list by slot |
 | `characters-state.test.ts › canPreviewItem: builtinKey set → true; builtinKey null → false; headwear with hairMode null → false` | uploaded or incomplete items |
-| `characters-state.test.ts › lookWithItem: top recolourable takes shirt hex, non-recolourable gets NO_RECOLOUR; outfit sets top and pants (pants takes pants hex when recolourable, else NO_RECOLOUR); headwear sets {item, hairMode}; face sets key; other layers untouched` | AC2, OQ-97 |
+| `characters-state.test.ts › lookWithItem: top recolourable takes shirt hex, non-recolourable gets NO_RECOLOUR; outfit sets top and pants (pants takes pants hex when recolourable, else NO_RECOLOUR); headwear sets {item, hairMode}; face sets key; other layers untouched` | AC2, OQ-98 |
 | `characters-state.test.ts › lookWithItem parity: for every bundled item, lookWithItem(sample look, row) equals characterOfStored({v2 refs incl. the item}, lookOptionsOf(options, items))` | preview equals what members see (uses `seededOptions()` from `src/lib/character-look/test-options.ts`; guards drift from `resolve.ts:66-89`) |
 | `characters-state.test.ts › sampleLook with an item: look includes the item, parts end with the item name; hidden item marked "hidden"; an uploaded (no builtinKey) item is ignored; a valid draft hex still tints the recolourable item; item null → unchanged result` | AC2, existing behaviour kept |
 | `characters-state.test.ts › itemErrorMessage / settleItem: ok → done; not_found → done; invalid_order → error staleOrder + reload; invalid_option → error, no reload; unknown code → apiErrorMessage` | error mapping |

@@ -18,14 +18,15 @@ const loc = (o: Partial<LocalMember> = {}): LocalMember => ({
   displayName: "hanh",
   profileConfirmed: false,
   leftOrgAt: null,
+  tier: null,
   ...o,
 });
-const empty = { create: [], update: [], leave: [], returned: [] };
+const empty = { create: [], update: [], leave: [], returned: [], tier: [] };
 
 describe("diffMembers", () => {
   it("upstream active user with no row -> create with the Identity name", () => {
     expect(diffMembers([up()], []).create).toEqual([
-      { sub: S1, email: "hanh@example.com", displayName: "Nguyễn Thị Hạnh" },
+      { sub: S1, email: "hanh@example.com", displayName: "Nguyễn Thị Hạnh", tier: null },
     ]);
   });
 
@@ -109,6 +110,40 @@ describe("diffMembers", () => {
         [loc({ email: email.normalize("NFC"), displayName: "nguyễn".normalize("NFC") })],
       ),
     ).toEqual(empty);
+  });
+
+  it("create carries the upstream tier (undefined -> null)", () => {
+    expect(diffMembers([up({ tier: "manager" })], []).create[0].tier).toBe("manager");
+    expect(diffMembers([up()], []).create[0].tier).toBeNull();
+  });
+
+  it("tier list: changed listed; equal not listed; undefined never listed; tier-only adds nothing to update", () => {
+    const changed = diffMembers(
+      [up({ tier: "admin", displayName: null })],
+      [loc({ tier: "user" })],
+    );
+    expect(changed.tier).toEqual([{ id: "m1", tier: "admin" }]);
+    expect(changed.update).toEqual([]);
+    expect(diffMembers([up({ tier: "user" })], [loc({ tier: "user" })]).tier).toEqual([]);
+    expect(diffMembers([up({ tier: undefined })], [loc({ tier: "user" })]).tier).toEqual([]);
+    expect(diffMembers([up({ tier: null })], [loc({ tier: "user" })]).tier).toEqual([
+      { id: "m1", tier: null },
+    ]);
+  });
+
+  it("disabled upstream with a non-null local tier -> tier null listed; with null -> nothing", () => {
+    const d = up({ status: "disabled", email: null, displayName: null, tier: "admin" });
+    expect(diffMembers([d], [loc({ tier: "manager" })]).tier).toEqual([{ id: "m1", tier: null }]);
+    expect(diffMembers([d], [loc({ tier: null })]).tier).toEqual([]);
+  });
+
+  it("left member listed again gets returned and its tier refreshed", () => {
+    const r = diffMembers(
+      [up({ tier: "manager" })],
+      [loc({ leftOrgAt: "2026-01-01T00:00:00.000Z", tier: "user" })],
+    );
+    expect(r.returned).toEqual([{ id: "m1", sub: S1 }]);
+    expect(r.tier).toEqual([{ id: "m1", tier: "manager" }]);
   });
 
   it("empty upstream list -> every non-left local member leaves", () => {

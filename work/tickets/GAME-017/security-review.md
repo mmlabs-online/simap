@@ -11,7 +11,7 @@ I found no blockers. I read the files directly because I had no Bash in this run
 **🟢 Note: authorization is correct.**
 - `GET /api/wardrobe-items` uses `withAuth(..., {tier:"user"})` (`/home/user/simap/src/app/api/wardrobe-items/route.ts:8-17`).
 - `PATCH /api/wardrobe-items/[id]` (`/home/user/simap/src/app/api/wardrobe-items/[id]/route.ts:12-27`) and `PUT /api/wardrobe-items/order` (`/home/user/simap/src/app/api/wardrobe-items/order/route.ts:11-24`) both use `tier:"admin"`.
-- No POST or DELETE exists, which matches D130.
+- No POST or DELETE exists, which matches D136.
 - `org_id` comes only from `ctx.scope`. The request body never carries an org: the PATCH validator takes only `name` and `hidden` (`/home/user/simap/src/lib/validate/character-options.ts:50`), and the order validator takes only `slot` and `ids` (`/home/user/simap/src/lib/validate/wardrobe.ts:18`).
 
 **🟢 Note: org scoping (R6) holds, and there is no SQL injection.**

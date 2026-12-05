@@ -14,13 +14,13 @@
 | Claimed by | |
 | PR | https://github.com/mmlabs-online/simap/pull/290 |
 
-Track: GAME (D136). Branch `ticket/GAME-020` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
+Track: GAME (D142). Branch `ticket/GAME-020` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
 ## Goal
 Once no running image writes `pixel_look`, copy remaining index looks into `pixel_look_v2` and drop the old column.
 
 ## Scope reference
-Spec VIS-06 look storage (D137), R2.
+Spec VIS-06 look storage (D143), R2.
 
 ## Scope
 - Contract migration: convert remaining index looks, drop `pixel_look` and its check; code stops reading it.
@@ -46,7 +46,7 @@ Reworded by the approved plan (Q1/Q2 defaults, 2026-12-05). The column drop move
 Plan approved 2026-12-05 by Ming ("duyệt plan GAME-020"): defaults Q1–Q5 as written in plan.md (two slices; copy-only migration with `members_pixel_look_copy` record table + abort assert; legacy `/api/me/pixel-look` removed now; size S → M). Column drop is follow-up GAME-020.1 (Needs Ming M-G5).
 
 ## Handoff
-2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D134–D143).
 
 ### 2026-12-05 — claude — BLOCKED
 - Agent calls: 2 (database-optimizer×1 consult 66k; planner×1 184k).

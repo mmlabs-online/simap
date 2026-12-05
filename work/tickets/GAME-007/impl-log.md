@@ -71,7 +71,7 @@ Not changed: `avatar.ts`, `pixel-look.ts`, `character.ts`, `placeholders.mjs`, `
 None.
 
 ### Follow-ups (noticed, not done)
-- Styles 4 to 7 are art only until the v2 look (D137); `HAIR_STYLES`/`avatarFor` still pick 1 to 3.
+- Styles 4 to 7 are art only until the v2 look (D143); `HAIR_STYLES`/`avatarFor` still pick 1 to 3.
 - Row 4 of `Hairs.png` (orange, near-duplicate of style 1) is unused; a later ticket could add it.
 - Styles 5 and 6 have a busy rib texture at 1x; Ming may want them redrawn or one dropped.
 

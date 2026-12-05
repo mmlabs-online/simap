@@ -2,7 +2,7 @@ Status: READY
 
 # Plan — GAME-007: Draw heads, blink and hair styles
 
-Track: GAME (D136). Branch `ticket/GAME-007` from `origin/feature/change-game-ui`; diff and PR base
+Track: GAME (D142). Branch `ticket/GAME-007` from `origin/feature/change-game-ui`; diff and PR base
 `origin/feature/change-game-ui` (GAME-001..006 merged). One PR (orchestrator instruction).
 
 ## Scope summary
@@ -10,11 +10,11 @@ Track: GAME (D136). Branch `ticket/GAME-007` from `origin/feature/change-game-ui
   random per character". 1298-1299: "Present at a desk-and-chair seat = `type` with blink … Chair-only seat = `sit` with
   blink … Desk-only seat = `stand` with blink".
 - Spec VIS-03 (docs/spec-v1.md:1313-1317): "Claude draws the missing frames in MetroCity's style: … `blink`, side or back
-  hair frames where missing … Default tool: pixel grids in code … Ming reviews every sheet before it ships (D132)."
-  1318-1319: "At least 6 built-in hair styles (today 3) (D130). Stored styles 1–3 map to three of them, so existing looks
+  hair frames where missing … Default tool: pixel grids in code … Ming reviews every sheet before it ships (D138)."
+  1318-1319: "At least 6 built-in hair styles (today 3) (D136). Stored styles 1–3 map to three of them, so existing looks
   keep a style."
-- D130: "Admins set up … the hair styles offered (more built-in styles than today's 3)". D136: GAME branch rules.
-  D137: "the reference look moves to a new `pixel_look_v2` column instead of widening `members_pixel_look_check`" (so
+- D136: "Admins set up … the hair styles offered (more built-in styles than today's 3)". D142: GAME branch rules.
+  D143: "the reference look moves to a new `pixel_look_v2` column instead of widening `members_pixel_look_check`" (so
   styles 4+ are not made selectable here).
 - Style guide §5 (docs/art/style-guide.md:93-104), §7 Avatars row (146: `avatar.head.<d>`, `avatar.head.blink.<d>`;
   `avatar.hair.{1..3}.<d>`), §8b derive/`paint` (217-236), MetroCity (249-258), Seated (260-272); template head rows
@@ -63,7 +63,7 @@ Track: GAME (D136). Branch `ticket/GAME-007` from `origin/feature/change-game-ui
 | `scripts/sprites/pack.test.ts` | Placeholders test (340-345): loop over `HAIR_STYLE_IDS`; add: `avatar.head.blink.<d>` placeholders are empty like `head.<d>`. Warning count (173) stays 18 (no new derived sheet; if it changes, record why). | `--no-map` pack covers the new registry keys | No |
 | Other tests reading `public/sprites/office.json` | Only if they fail on avatar expectations that encode "blink falls back to head" or the 3-style list (candidates: `src/lib/sprites/idle.test.ts`, `placement.test.ts` 902-910, `character.test.ts`, `small-world-scenes.test.ts`, `src/ui/portal/*.test.tsx`). Never a non-avatar expectation. | Intended behaviour change | No |
 | `docs/art/style-guide.md` | §5 (97-102): blink = head-layer frame per direction (1 px closed lid, `n` = copy of the head); §7 row (146): `avatar.hair.{1..N}.<d>`; §8b MetroCity (255): hair rows for styles 1–N; new paragraph "Heads, blink and hair (GAME-007)" after "Seated frames": head sheet row 1 = blink, `BLINK_GRIDS`, `HAIR_ROW_MAP`/`HAIR_GRIDS`, the rule that styles keep their slot (1–3 never re-cut), styles 4+ not selectable until the v2 look, review commands. | VIS-03 "style guide §5 and §7 updated" | No |
-| `assets/art/CREDITS.md` | MetroCity row "Sprites derived": add "blink drawn in-house over the MetroCity head; hair styles 4–N from `Hairs.png` rows … (GAME-007)". No `|` in cells. | Licence record accuracy (D45, D132) | No |
+| `assets/art/CREDITS.md` | MetroCity row "Sprites derived": add "blink drawn in-house over the MetroCity head; hair styles 4–N from `Hairs.png` rows … (GAME-007)". No `|` in cells. | Licence record accuracy (D45, D138) | No |
 | `work/tickets/GAME-007/impl-log.md`, `ticket.md` (Handoff) | Measurements (eye pixels, row bboxes, colours), chosen rows, commands, review image paths. | Workflow | No |
 
 Not changed (deliberately): `src/lib/sprites/avatar.ts` (ticket "Files" names it for the style mapping; the mapping is
@@ -167,7 +167,7 @@ schema, no API; A2); R3 n/a; R4 stay in this file list; R5 tests above.
   reasons in impl-log. A drawn bun/ponytail is not part of this ticket unless fewer than 6 MetroCity rows qualify.
 - **A2 (for Ming) Identity mapping, no DB change.** Stored `PixelLook.style` 1–3 and `avatar.hair.1..3` are unchanged
   (rows 3, 7, 5), so existing looks show exactly what they show today. Styles 4+ are art keys only: not selectable in the
-  POR-06 picker, `avatarFor`/derived looks still pick 1–3, until the v2 look tickets (`pixel_look_v2`, D137;
+  POR-06 picker, `avatarFor`/derived looks still pick 1–3, until the v2 look tickets (`pixel_look_v2`, D143;
   GAME-013/015/018).
 - **A3 (for Ming) `w` and side/back frames** come from MetroCity's own `w`/`e`/`n` blocks (as GAME-005); paint fixes only
   where a frame is weak, recorded per style.

@@ -14,7 +14,7 @@
 | Claimed by | |
 | PR | https://github.com/mmlabs-online/simap/pull/288 |
 
-Track: GAME (D136). Branch `ticket/GAME-019` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
+Track: GAME (D142). Branch `ticket/GAME-019` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
 ## Goal
 Admins manage wardrobe items on the Characters page.
@@ -45,7 +45,7 @@ Spec VIS-06 items.
 —
 
 ## Handoff
-2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D134–D143).
 
 ### 2026-12-04 — claude — DONE
 - Agent calls: 5 (planner×1 sonnet ~90k, implementer×2 ~78k/~24k, reviewer×2 ~68k/~28k; fast lane, no consult)

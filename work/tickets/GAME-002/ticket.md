@@ -14,13 +14,13 @@
 | Claimed by | — |
 | PR | https://github.com/mmlabs-online/simap/pull/257 |
 
-Track: GAME (D136). Branch `ticket/GAME-002` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
+Track: GAME (D142). Branch `ticket/GAME-002` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
 ## Goal
 Characters stand, walk with a 4-frame cycle, sit facing any chair direction, type and blink, instead of the 1 px bob.
 
 ## Scope reference
-Spec VIS-02 P1 (D129, D137), PRE-06, PRE-07.
+Spec VIS-02 P1 (D135, D143), PRE-06, PRE-07.
 
 ## Scope
 - Pose model `{anim: stand|walk|sit|type|blink, dir, frame}`; walk 4 frames at about 90 ms keeping 357 ms per tile.
@@ -52,7 +52,7 @@ Spec VIS-02 P1 (D129, D137), PRE-06, PRE-07.
 —
 
 ## Handoff
-2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D134–D143).
 
 ### 2026-12-03 — claude — DONE
 - Agent calls: 5 (frontend-developer×1 55k, ux-architect×1 26k, planner×1 180k, implementer×1 110k, reviewer×1 71k; default models; total ≈ 442k)

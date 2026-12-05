@@ -87,7 +87,8 @@ no `org_roles` is refused. Role keys registered in org-admin-api (D14):
 **Member = org account (D12).** Every person in simap is an mmlabs Identity account (the shared user service); simap
 keeps **no** person records without an account. A *Member* is simap's profile of one account in one org, keyed by
 (`org`, `sub`): email from the token, plus simap fields (display name, employee code, group). simap never stores
-passwords or Identity data beyond these. How simap learns about accounts (D16): a member appears on the account's first visit (now), and simap syncs the
+passwords or Identity data beyond these, except one role snapshot per member (`tier`), used only to choose who
+receives Manager+ notifications (NTF-01) and never to authorize (D127). How simap learns about accounts (D16): a member appears on the account's first visit (now), and simap syncs the
 org's member list from an app-facing Identity endpoint once org-admin-api ships it (requested). Display name (D17): the
 member fills it on first visit (default: email local part), Managers can edit it; an Identity display name becomes the
 default once the members endpoint or a token claim provides it.
@@ -134,15 +135,15 @@ needs to show.
 |---|---|---|
 | Room | org, code (unique, e.g. `C302`), name, description, floor, disabled at (optional), disabled by (optional) | Layout fixtures belong to the room (LAY-03); a placed fixture keeps its library `sprite_key`, which also names its map item (LAY-07). Disabled = `disabled at` set (ROO-03, D96); a disabled room has no occupied seat. |
 | Seat | org, code (unique, `<room code>-NN`), sequence no. (unique within the room), room, occupant (member, optional), group tag, project tag, layout geometry (x, y, rotation, width, height) | Status is **not stored** (invariant 6). |
-| Member | org, Identity `sub` (unique in the org, required), email (from the token), display name, employee code (unique, optional), group (optional), profile photo (optional; stored file reference, POR-05), pixel character look (optional; preset part per layer: skin, hair colour, hair style, shirt colour, POR-06; with VIS-06, in `pixel_look_v2`: references to the org's CharacterOption rows for skin, hair colour, hair style, shirt colour, pants and shoes colour, and optional WardrobeItem references for top or outfit, headwear and face) | Profile of one org account (D12). No photo = fallback (OQ-57); no stored look = look derived from the member id as before (D71; with configurable options: OQ-95). The reference form is stored in `pixel_look_v2`; the index column `pixel_look` is converted and dropped by a contract migration after VIS-06 (R2, D137). |
+| Member | org, Identity `sub` (unique in the org, required), email (from the token), display name, employee code (unique, optional), group (optional), profile photo (optional; stored file reference, POR-05), pixel character look (optional; preset part per layer: skin, hair colour, hair style, shirt colour, POR-06; with VIS-06, in `pixel_look_v2`: references to the org's CharacterOption rows for skin, hair colour, hair style, shirt colour, pants and shoes colour, and optional WardrobeItem references for top or outfit, headwear and face), role snapshot `tier` (optional: user / manager / admin) | Profile of one org account (D12). `tier` is stamped from the member's own token on `GET /api/me` (never from the D86 grant) and refreshed from Identity `org_roles` on member sync; it lags like token roles (D7), is not sent to clients and never authorizes (D127). No photo = fallback (OQ-57); no stored look = look derived from the member id as before (D71; with configurable options: OQ-96). The reference form is stored in `pixel_look_v2`; the index column `pixel_look` is converted and dropped by a contract migration after VIS-06 (R2, D143). |
 | Device | org, name, type, inventory number (unique), MAC (unique, optional), serial number (unique, optional), manufacturer, brand, owner (member, optional; empty = org inventory, D63), expiry date and note of the current holding, seat (optional; empty = not placed), role at the seat (primary / secondary) | Owner changes only through assign, transfer and return (DEV-07 to DEV-09). |
 | DeviceHandoff | org, device, kind (transfer / return / extension), from member, to member (transfer), requested by, note, new expiry (extension), status (pending / confirmed / declined / cancelled), decided by, decided at | At most one pending per device (DEV-08 to DEV-10). Device history (DEV-11) is read from these rows and the audit log. |
 | SeatRequest | org, seat, subject member (who will sit there), created by, status (pending / approved / rejected / cancelled), note, decided by, decided at | |
 | DeviceType | org, name (unique, case- and space-insensitive), desk slot, optional image | Org catalog (D61); devices match it by name, no reference. |
 | MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). |
 | SeatSet | org, name (unique, case- and space-insensitive), mode (desk + chair / desk only / chair only), desk item (`desk` group, 2 × 1), chair item (`chair` group), art per direction for its desk and chair, hidden (yes/no), default (yes/no) | LAY-07 phase 2 (D107). Several per org; the seeded "Standard" set (`desk.single` + `chair.office`) is the default and cannot be hidden. Every seat stores its set. Never deleted. |
-| CharacterOption | org, kind (skin / hair colour / shirt colour / pants and shoes colour / hair style), name (unique within its kind, case- and space-insensitive), colour (colour kinds) or built-in style key (hair style), built-in key (seeded rows only), order, hidden (yes/no) | VIS-06 (D130). Seeded per org from today's ramps and the built-in hair styles; existing looks map to these rows. Admins add colours; hair styles are built-in only. Never deleted; a hidden option stays on members who wear it. |
-| WardrobeItem | org, slot (top / outfit / headwear / face; hand later with SIM-089), name (unique within the slot, case- and space-insensitive), art (bundled sprite key or uploaded sheet file reference), hair mode (headwear: full / trim / hidden), recolourable (yes/no), order, hidden (yes/no), licence confirmed by and at (uploads) | VIS-06, VIS-07 (D131). Bundled starter items seeded per org; Admin uploads belong to their org and are worn only there. Free to wear; no ownership in v1. Never deleted. |
+| CharacterOption | org, kind (skin / hair colour / shirt colour / pants and shoes colour / hair style), name (unique within its kind, case- and space-insensitive), colour (colour kinds) or built-in style key (hair style), built-in key (seeded rows only), order, hidden (yes/no) | VIS-06 (D136). Seeded per org from today's ramps and the built-in hair styles; existing looks map to these rows. Admins add colours; hair styles are built-in only. Never deleted; a hidden option stays on members who wear it. |
+| WardrobeItem | org, slot (top / outfit / headwear / face; hand later with SIM-089), name (unique within the slot, case- and space-insensitive), art (bundled sprite key or uploaded sheet file reference), hair mode (headwear: full / trim / hidden), recolourable (yes/no), order, hidden (yes/no), licence confirmed by and at (uploads) | VIS-06, VIS-07 (D137). Bundled starter items seeded per org; Admin uploads belong to their org and are worn only there. Free to wear; no ownership in v1. Never deleted. |
 | OrgAiSetting | org (one per org), provider (`anthropic` / `gemini`), model, key ciphertext, key IV, key version, key last 4, updated by, updated at | BYOK AI setting for LAY-08 (D111, D117). The key is encrypted with the current keyring key (`org_id` as AAD), never returned (only last 4) and never logged. No row, or a key that cannot be decrypted = feature off for the org. |
 | AiLayoutRun | org, room, actor (Identity `sub`), prompt (≤ 2,000 chars), provider, model, step (`size` / `layout`), outcome (`ok` / `prompt_invalid` / `provider_error` / `bad_output`), reason, summary, created at | One row per AI generation attempt (LAY-08, D115); keeps the prompt outside the audit `meta`, which SYS-03 keeps small. One audit row (`ai_layout.generated` / `ai_layout.refused`) points to it by id. Kept indefinitely like audit (D38). |
 | Group | org, name (unique), colour | Label only. |
@@ -151,7 +152,7 @@ needs to show.
 | Presence (PRE, D76) | org, member, seat, work date (UTC+7 day, D35/D79), checked-in at, source (`self` / `provider`), checked-out at (optional), checked-out by (`self` / `provider` / `day_end` / `system`, optional) | One row per member per work date (unique (org, member, work date)); a second check-in that day reopens it (D81). Active = checked in today and not checked out; at most one active per member (PRE-03). A row of an earlier work date counts as ended (PRE-05). Display only, never an attendance record (D78); retention: OQ-70. |
 | Chat message (PRE-08, D92) | org, room, author (member), body (plain text, 1–500 code points, NFC; cleared on delete), created at, deleted at (optional), deleted by (optional) | One channel per room. Id ordered by creation (cursors `after` / `before`). Kept 7 days: reads skip older rows, each POST deletes the room's expired rows (bounded). Deleted with its room. Never in exports, search, DSH or audit (only deletions are audited). |
 | Chat read state (PRE-08, D92) | org, member, room, last read message id, updated at | Unique (org, member, room). The last read id is a plain value, not a foreign key (messages expire). Deleted with its room. Drives the unread count. |
-| Notification (NTF-01, D118) | org, member (recipient), kind, entity ref (entity type + id), payload summary, read at (optional), created at | One row per event per recipient. The entity ref is a plain value, not a foreign key (the entity may be gone). Kept 30 days: reads skip older rows, each write deletes the recipient's expired rows (bounded), no cron. Drives the bell's unread count. |
+| Notification (NTF-01, D118) | org, member (recipient), kind, entity ref (entity type + id), payload summary, read at (optional), created at | One row per event per recipient. The entity ref is a plain value, not a foreign key (the entity may be gone). Kept 30 days: reads skip older rows, each write deletes the recipient's expired rows (bounded), no cron. Drives the bell's unread count. The entity ref may be a room (chat mention, D132; the message id is in the payload). |
 
 ## 5. Locked invariants (seatMGT, kept unchanged)
 
@@ -335,6 +336,8 @@ fixtures, until an Admin deletes it. Audit rows follow D38.
 - [ ] An Admin adds seats to a room and deletes them through the API and a plain seat list on the room page (D47);
   the map editor (LAY-02) places existing seats and can also add new ones. Each seat belongs to exactly one room.
 - [ ] Deleting a seat that has an occupant or any device is refused with a clear message (seatMGT guard).
+- [ ] Deleting a seat that has pending seat requests drops them: each request is rejected with reason `seat_deleted`
+  and its requester is notified (NTF-01), in the same transaction. The audit shows each rejected request.
 - [ ] An Admin or Manager marks a seat "cannot seat" with a reason (broken, storage…). Such a seat cannot be
   assigned or requested and shows grey with the reason; its status is still derived (D26).
 
@@ -431,6 +434,8 @@ devices in My Portal (POR-03).
   500 characters) and an optional expiry date (empty = no expiry; a calendar date, not in the past). The device then
   belongs to that member and is in their inventory, not placed; the member places it themselves. No confirmation by
   the member is needed. An owned device cannot be assigned (it must be transferred or returned first).
+- [ ] The member gets an NTF-01 in-app notification for the assign, unless they assigned it to themselves (D129,
+  answers OQ-95).
 - [ ] An Admin or Manager edits the current assignment's note and expiry date (this is also how an extension is
   granted, DEV-10).
 
@@ -481,6 +486,73 @@ devices in My Portal (POR-03).
 - [ ] Admins and Managers keep the full org list and detail (DEV-01 to DEV-11) and also get their own list from the
   same "my devices" endpoint.
 - [ ] Unit tests cover the visibility rule per tier (list, detail, history, search).
+
+**DEV-13 Bulk import of devices from CSV** (Admin; D128, Ming 2026-12-03; P1)
+
+*Problem.* An Admin moving an org onto simap (or receiving a batch of new hardware) has to create devices one by one
+(DEV-01) and then assign each (DEV-07). DEV-13 does both from one CSV file, modelled on ROO-04.
+
+*Access and input*
+- [ ] Only an Admin (including the D86 super-admin grant) imports; a Manager or User gets 422 `not_allowed` and sees no
+  import entry on the Devices page.
+- [ ] A template is downloadable: CSV, UTF-8 with BOM and CRLF line endings (as the DSH-02 export, D27), a header row
+  and one example row. Columns, in order: `name`, `type`, `inventory_no`, `mac`, `serial`, `manufacturer`, `brand`,
+  `owner_email`, `expiry_date`, `note`.
+- [ ] Input is a CSV file only: no `.xlsx` and no new dependency (D119, D120). At most 1,000 data rows and 1 MB per
+  file; a larger file is refused as a whole (422) before any row is checked.
+- [ ] CSV parsing uses one shared helper in `src/lib/` (pure code, R1), shared with ROO-04 (SIM-094); whichever ticket
+  lands first writes it.
+
+*Rows*
+- [ ] Create-only: one row = one new device. Import never edits or deletes an existing device. Every value is checked
+  with the same validators as DEV-01 and DEV-07 (`src/lib/validate/`).
+- [ ] **Row errors** (the row cannot be imported): `name`, `type` or `inventory_no` missing or invalid; `inventory_no`
+  already used by a device of the org, or repeated in another row of the file.
+- [ ] **Lenient optional values** (Ming: "nhận hết mọi giá trị nếu không hợp thì để null"): an optional value
+  (`mac`, `serial`, `manufacturer`, `brand`, `expiry_date`, `note`) that fails its validator is stored as null and the
+  row gets a warning, not an error. A `mac` or `serial` that duplicates an existing device of the org or another row
+  of the file counts as invalid: null and a warning (D129, answers OQ-94). `expiry_date` and `note` on a row that ends with no owner
+  are stored as null with a warning (they belong to a holding, DEV-07).
+- [ ] A `type` not in the org's device type catalog is accepted as free text (D61) with a warning. Import never adds
+  catalog types.
+
+*Owner* (Ming: "nếu không match email thì để vào inventory")
+- [ ] An `owner_email` that matches an active member of the org (case-insensitive, trimmed) assigns the device to that
+  member exactly as DEV-07: in their inventory, not placed, no confirmation, with the row's expiry date and note.
+- [ ] An empty `owner_email`, or one that matches no active member (unknown, never visited simap, deactivated), puts the
+  device in the org inventory. A non-empty unmatched email gets a warning, not an error.
+
+*Dry run and confirm*
+- [ ] **Dry run** first: lists every row error and warning (row number, column, reason) and writes nothing.
+- [ ] **Confirm** applies every row in one transaction, or nothing if any row fails at write time (SYS-02). Re-checks
+  (uniqueness, member status) run inside the transaction; domain refusals are 409/422, never 401/403 (R7). Every
+  query is org-scoped (R6).
+- [ ] Audit (SYS-03): one `device.create` row per device and, for an assigned device, one `device.assign` row, so the
+  DEV-11 history reads as if the device had been created and assigned by hand.
+- [ ] Notifications (NTF-01): each member who receives devices from an import gets one in-app notification for that
+  import ("N devices assigned to you"), linking to My Portal → My devices (POR-03), written in the same transaction.
+  The importing Admin gets none for devices assigned to themselves.
+
+**DEV-14 Bulk actions on the Devices list** (Admin; D130, Ming 2026-12-03; P2)
+
+*Problem.* An Admin handling many devices (a new hire's kit, a leaver's devices, a clean-up of the inventory) has to
+open each device and act one by one. DEV-14 runs one action on many selected devices at once.
+
+- [ ] Only an Admin (including the D86 super-admin grant) selects devices on the Devices page and runs a bulk action;
+  a Manager or User gets 422 `not_allowed` and sees no selection checkboxes or bulk action bar.
+- [ ] The Admin selects devices by row checkbox or "select all" of the current filtered list; at most 1,000 devices
+  per action (as DEV-13).
+- [ ] Bulk actions, each with the same rules as its single-device action: **Assign** the selected org-inventory
+  devices to one active member with one optional note and expiry date (DEV-07); **Take back** the selected owned
+  devices to the org inventory (DEV-09 Admin return); **Delete** the selected devices (DEV-01, D31); **Export selected**
+  as CSV with the DSH-02 device export columns and format (D27).
+- [ ] Skip invalid devices (Ming: "bỏ qua device lỗi"): a selected device the action cannot apply to (for example an
+  owned device for Assign, a placed device or one with a pending handoff for Delete, an unknown id) is skipped with a
+  reason; the action applies to every other device. The response lists done and skipped devices (id, reason).
+- [ ] Each device is written as its own single-device action would write it (seat release, audit row per device,
+  SYS-03); every query is org-scoped (R6); domain refusals are 409/422, never 401/403 (R7).
+- [ ] A member who receives devices from one bulk Assign gets one NTF-01 notification for it ("N devices assigned to
+  you"), as DEV-13; none when the Admin assigns to themselves.
 
 ### MEM — Member
 
@@ -591,7 +663,7 @@ and are not chosen per item. Every bundled third-party package is credited on th
   else colours derived from the member id, stable per person (D51, amended by D71). The map never shows the profile photo
   (D44 kept for the map; where the photo shows: OQ-57). Name tags appear only on hover or keyboard focus, at every
   zoom (D50).
-- [ ] (VIS-01 to VIS-03, D128–D130) Occupants become layered characters (shadow, body, pants and shoes, top or outfit,
+- [ ] (VIS-01 to VIS-03, D134–D136) Occupants become layered characters (shadow, body, pants and shoes, top or outfit,
   head, face, hair, headwear) with `stand`, `walk`, `sit` (all 4 directions, so side-facing chairs draw the right
   pose), `type` and `blink` frames, coloured by three-tone ramps and dressed per POR-06 / VIS-06. Photos stay off the
   map (D44).
@@ -807,16 +879,16 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   photo is never drawn on the room map (LAY-06).
 - [ ] Every change is audited (SYS-03) without the image bytes.
 
-**POR-06 Pixel character** (D71; amended by D130, VIS-06)
+**POR-06 Pixel character** (D71; amended by D136, VIS-06)
 - [ ] The member customises the 32 px layered avatar used on the room map (LAY-06) from preset choices per layer:
   skin, hair colour, hair style, shirt colour (the existing avatar ramps and frames; more parts only with new art). No
   free colour input and no upload.
-- [ ] (D130, VIS-06) Once VIS-06 ships, the choices are the options the org's Admin set up: skin, hair colour, hair
+- [ ] (D136, VIS-06) Once VIS-06 ships, the choices are the options the org's Admin set up: skin, hair colour, hair
   style, shirt colour, pants and shoes colour, and optional top or outfit, headwear and face items. Users and Managers
   only pick from those; they never add colours, styles or items (an Admin picks for themselves the same way).
 - [ ] A live preview shows the character front and back at 1× and 2× before saving; with the VIS art, it shows
   `s`, `e` and `n` (`w` mirrored) in `stand`, `walk`, `sit` and `type`. "Reset" goes back to the look derived from
-  the member id (OQ-95).
+  the member id (OQ-96).
 - [ ] The choice is stored on the member (Member entity). A member without a stored look keeps the derived look, so
   existing members change nothing until they choose. The server accepts only preset values (422 otherwise); with
   VIS-06, only the org's visible options and items, or a hidden one the member already wears (422 otherwise).
@@ -957,16 +1029,27 @@ the app, about the events that concern them.
   stream is down the app falls back to polling.
 
 *Events* (one notification per recipient, written in the same transaction as the domain change, SYS-02)
-- [ ] **Seat request decided:** the requester's seat request is approved or rejected (REG-02).
+- [ ] **Seat request decided:** the requester's seat request is approved or rejected (REG-02), or dropped because the seat was deleted (SEA-01).
 - [ ] **Seat changed by someone else:** a member's seat is assigned to them, moved, or released by another member
   (SEA-03, REG-02). A member's own action (e.g. releasing their own seat, REG-03) creates no notification for them.
-  This includes releases and rejected requests caused by disabling a room (ROO-03), a forced room delete (ROO-01) and
+  This includes releases and rejected requests caused by disabling a room (ROO-03), a forced room delete (ROO-01), the delete of a single seat with a pending request (SEA-01) and
   the release when a member is deactivated (MEM-01) (D125).
 - [ ] **Devices:** a transfer to me is waiting (DEV-08); my return was confirmed by an Admin (DEV-09); my extension
-  request was decided (DEV-10).
+  request was decided (DEV-10); devices were assigned to me by a CSV import (DEV-13, D128: one notification per
+  member per import, "N devices assigned to you", linking to My devices); a device was assigned to me from the org
+  inventory by someone else (DEV-07, D129).
 - [ ] **Work waiting for Manager+:** a new seat request (REG-01), a device return (DEV-09) or an extension request
   (DEV-10) is waiting for a decision. Every Manager and Admin of the org is notified, including for a return, which
-  only an Admin can confirm (D126).
+  only an Admin can confirm (D126). Recipients are the org's active members whose role snapshot is Manager or Admin
+  (§4, D127), except the actor and members who left or whose removal is pending; a promotion counts after the
+  member's next sign-in or member sync. A re-sent duplicate seat request notifies nobody; cancelling or deciding the
+  work does not remove these rows.
+- [ ] **Chat mention (D132, SIM-130):** a member mentioned in room chat (PRE-08) gets one notification per message,
+  written in the same transaction as the message, for every mentioned member except the author, whether or not Web
+  Push is on. It reads "<Sender> mentioned you in <room code>: "<excerpt>"" and links to that room's Chat tab on the
+  check-in view. The entity ref is the room (the message id is in the payload). Unsending the message deletes the
+  recipients' unread notifications for it (read ones stay); reading the room's chat past the message marks it read.
+  The notification stays for 30 days even though the message is kept 7 days: an old item still opens the room.
 
 *Rules*
 - [ ] Every row is org-scoped (R6); a member reads and marks only their own notifications; another member's id answers
@@ -1171,6 +1254,9 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   opens that room's Chat tab. No notification when a visible simap tab already shows that room's chat. Subscriptions
   are org-scoped, kept until unsubscribed, expired (404/410) or the member is deactivated. VAPID keys come from env.
   Sending happens after the post commits and never fails the post. No push for any other event (§9).
+- [ ] A mentioned member (not the author) also gets an in-app bell notification (NTF-01, D132), independent of Web
+  Push: written in the post's transaction, removed (if unread) when the message is unsent, marked read when the
+  member's read state passes the message.
 
 *History and retention*
 - [ ] Messages are kept for **7 days**. Every read returns only messages with `created_at` within the last 7 days.
@@ -1189,19 +1275,26 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   key to the message (messages expire). It is advanced when the Chat tab is visible and new messages arrive,
   throttled to at most one call every few seconds; it never moves backwards.
 - [ ] Unread count for a room = messages after the member's last read id, within the 7 days, not their own. It is shown only for the room currently shown (no per-room list, no nav or My Portal badge, D74
-  unchanged).
-- [ ] Browser tab title (D104, amends the line above and D74 for the title only): on every page of the signed-in
-  app, while the count is above 0 the document title starts with it, e.g. "(1) simap" ("(99+)" above 99); at 0 the
-  prefix disappears. The count is the same single-room count: the room last shown on the check-in view in this
-  browser tab, or, before the view was opened, the room the view would show first (PRE-01). No other room, nav
-  item or favicon gets a count. Off the check-in view and while the browser tab is hidden, the count refreshes
-  every 60 s (the chat list and signal stream stay paused while hidden, as below); on the visible check-in view it
-  follows the chat updates.
+  unchanged except the browser tab title and favicon, D104, D131).
+- [ ] Browser tab title and favicon (D104, D131; amend the line above and D74 for the tab only): on every page of the
+  signed-in app, while the tab total is above 0 the document title starts with it, e.g. "(1) simap" ("(99+)" above
+  99), and the favicon shows a red dot (no number); at 0 the prefix and the dot disappear. The total is the sum of
+  (a) the unread count of the room last shown on the check-in view in this browser tab, or, before the view was
+  opened, the room the view would show first (PRE-01); (b) unread chat messages that mention the viewer in any other
+  room they can see (same read state, 7-day window, not their own, not unsent; the shown room's mentions are counted
+  once, inside (a)); (c) the viewer's unread bell notifications (NTF-01) except chat-mention notifications, which (a) and (b) already count (D132). No other room, nav item or My Portal gets a
+  count. Off the check-in view and while the browser tab is hidden, (a) and (b) refresh every 60 s (the chat list and
+  signal stream stay paused while hidden, as below), and (c) is fetched with them while hidden; on the visible
+  check-in view (a) follows the chat updates and (c) follows the bell. Browsers that cannot swap the favicon keep the
+  title prefix.
 
 *Check-in view: side panel* (amends PRE-01, PRE-06)
 - [ ] The side panel has two tabs: **Chat** (default) and **Online** (PRE-06, D94). The Chat tab label shows the
   unread count of the shown room (hidden at 0); the Online tab label shows the number of members present in the
   shown room. Tabs are keyboard-operable and screen-reader labelled; at 390 px the panel sits below the map.
+- [ ] On desktop the member drags a handle between the side panel and the map to resize the panel: at least today's
+  width (300 px), at most 50% of the viewport width; the map frame takes the rest. The handle is keyboard-operable.
+  No handle at 390 px (D133).
 - [ ] Messages are grouped by author: consecutive messages from one member, with no other member's message between
   them and within one day, form a group. The group's first message shows the sender's avatar, display name and, under
   the avatar, the UTC+7 time of the group's first message. The avatar is the member's profile photo (D71), or their
@@ -1244,7 +1337,7 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
 
 ### VIS — Visual overhaul (characters, living office, wardrobe)
 
-Source: `docs/visual-overhaul/README.md` (proposal, 2026-12-03), phases 1–5; owner answers D128–D135. Points, unlocks,
+Source: `docs/visual-overhaul/README.md` (proposal, 2026-12-03), phases 1–5; owner answers D134–D141. Points, unlocks,
 shop and rankings are a separate later feature (§10). Where the proposal and this spec disagree, this spec wins.
 
 *Problem.* The map's furniture is real art, but every character frame is a code-drawn placeholder: seated frames
@@ -1256,15 +1349,15 @@ little, and characters that members dress from the options their Admin sets up.
 *Constraints for every VIS requirement.*
 - Canvas 2D in `src/lib/sprites` and `src/ui/roomlayout`; no game engine or new rendering library (D41). Pixel Agents
   (MIT) ideas or code may be ported with its notice kept; none of its art is used.
-- Art only from licence-checked packs (D45) or frames Claude draws, reviewed by Ming; no AI pixel-art generators (D132).
+- Art only from licence-checked packs (D45) or frames Claude draws, reviewed by Ming; no AI pixel-art generators (D138).
 - Motion follows `prefers-reduced-motion`: static `sit`/`stand` frames, no ambient animation, instant camera.
 - Presence stays display-only (D78): nothing in VIS records, scores or reports presence.
-- Management screens keep the clean UI kit (D52, D133); only places that already show the pixel character (room
+- Management screens keep the clean UI kit (D52, D139); only places that already show the pixel character (room
   maps, chat avatar fallback, Online cards, welcome card, POR-06 preview) get the new one.
 - Data that VIS adds is org-scoped (R6); migrations are forward-only, expand then contract (R2); auth refusals come
   only from the auth wrapper and domain refusals are 409/422 (R7).
 
-**VIS-01 Character renderer** (phase 1; D128)
+**VIS-01 Character renderer** (phase 1; D134)
 - [ ] A character is drawn from layers, bottom to top: shadow → body (skin) → pants and shoes → top / outfit → head
   (skin) → face → hair → headwear → hand prop. An empty slot draws nothing.
 - [ ] Head split: body frames exist per pose (skin arms and hands); head, face, hair and headwear exist per direction
@@ -1272,20 +1365,20 @@ little, and characters that members dress from the options their Admin sets up.
 - [ ] Three-tone colouring: a recolourable layer is drawn in three index colours (light, mid, dark), which the renderer
   remaps to a ramp derived from the chosen colour. Pixels in any other colour (outline, fixed details) keep their
   colour. This replaces today's flat tints.
-- [ ] Mirroring: a `w` frame is the mirrored `e` frame unless the manifest has a `w` override for that frame (D128).
+- [ ] Mirroring: a `w` frame is the mirrored `e` frame unless the manifest has a `w` override for that frame (D134).
 - [ ] Fallback: a layer or item with no frame for an animation or direction draws the base layer's frame for it, so
   adding an animation later never breaks an item; a missing base frame falls back to `stand`, then to the placeholder.
 - [ ] Headwear sets the hair mode `full | trim | hidden`. `trim` draws the hair style's trim variant (top rows cut); a
   style with no trim variant draws as `hidden`.
 - [ ] Proportions: chibi, about 2.5 heads, 26–28 px tall in the 32 × 32 cell, feet at the bottom centre of the tile
-  (D128).
+  (D134).
 - [ ] Overlays are drawn by code, not as frames: bubbles, emotes, status icons, name tags.
 - [ ] Keys follow today's pattern (`avatar.body.sit.e`, `avatar.body.walk.e.0`, `avatar.body.type.s.1`,
   `avatar.head.e`, `avatar.hair.<style>.e`); the old `front`/`back` keys alias `sit.s`/`sit.n`. Swapping art stays
   atlas + manifest only. No DB change in phases 1–3.
 - [ ] Unit tests cover layer order, anchor maths, palette remap, mirroring and fallback (pure lib code).
 
-**VIS-02 Animation set** (P1 in phase 1, P2 in phase 3; D129)
+**VIS-02 Animation set** (P1 in phase 1, P2 in phase 3; D135)
 
 | Animation | Directions | Frames | Timing and use |
 |---|---|---|---|
@@ -1301,10 +1394,10 @@ little, and characters that members dress from the options their Admin sets up.
   facing `n` → after the desk.
 - [ ] Reduced motion: static `sit` or `stand`; no type, blink or walk frames (PRE-07 skip rules kept).
 - [ ] P2 (phase 3): a `sit↔stand` transition frame per direction, played between the walk and the seated pose in both
-  directions. `wave` (2 frames, front only) is drawn and ships with emote reactions (SIM-090), not here (D129).
+  directions. `wave` (2 frames, front only) is drawn and ships with emote reactions (SIM-090), not here (D135).
 - [ ] P3, outside VIS: hand props for statuses (SIM-089, display-only, D78) use the hand slot of VIS-01.
 
-**VIS-03 Character art** (phase 2; D130, D132)
+**VIS-03 Character art** (phase 2; D136, D138)
 - [ ] MetroCity (JIK-A-4, CC0, checked 2026-12-03; sheets in `assets/art/sources/metrocity/`) is the base. Its stand
   and walk frames, hair, outfits and shadow are cut by `assets/art/sprite-map.json` and packed by `pnpm sprites:pack`.
   Recuts: the head is cut out of the body sheet; outfits are split into top and pants, or kept as one `outfit` item
@@ -1314,24 +1407,24 @@ little, and characters that members dress from the options their Admin sets up.
   the legs cut and the body lowered 3–4 px; `e`/`w` with bent legs), `type` arms, `blink`, side or back hair frames
   where missing, seated frames per outfit, and `trim` hair variants together with the first brimmed hat. Default tool:
   pixel grids in code; an Aseprite MCP may be tried if review finds the quality short. Ming reviews every sheet
-  before it ships (D132).
-- [ ] At least 6 built-in hair styles (today 3) (D130). Stored styles 1–3 map to three of them, so existing looks keep
+  before it ships (D138).
+- [ ] At least 6 built-in hair styles (today 3) (D136). Stored styles 1–3 map to three of them, so existing looks keep
   a style.
-- [ ] Pants and shoes are their own layer from the start (D130).
+- [ ] Pants and shoes are their own layer from the start (D136).
 - [ ] Before the first MetroCity sprite ships: its `assets/art/CREDITS.md` row (moved out of "checked, not used yet")
   and the in-app Credits entry "Character art: MetroCity by JIK-A-4 (jik-a-4.itch.io), CC0" (D45).
 - [ ] Template sheet: a script generates one PNG per layer kind with the 32 × 32 grid, head-anchor and feet guides
   and one labelled cell per frame (labels outside the cells). Claude draws on it; Admin uploads reuse it (VIS-07).
   `docs/art/style-guide.md` §5 and §7 are updated to this frame set.
 - [ ] The new head and hair replace today's pixel head wherever it already shows outside the map: chat avatar
-  fallback (PRE-08), Online cards (PRE-06), the welcome card (PRE-02) and the POR-06 preview (D133).
+  fallback (PRE-08), Online cards (PRE-06), the welcome card (PRE-02) and the POR-06 preview (D139).
 
 **VIS-04 Furniture palette pass** (phase 1)
 - [ ] Imersa and 2dPig sprites are recoloured to the style guide §3 palette so they read as one set with the
   characters (both licences allow modification, `CREDITS.md`). The 2dPig 16 px art keeps its 2× scale (no redraw). The
   recolour is done in the pack step or as exported PNGs (style guide §8b); no key changes. Ming reviews before and
   after.
-- [ ] The remaining code-drawn furniture placeholders (rack server, phone, PC, whiteboard, ...): OQ-98.
+- [ ] The remaining code-drawn furniture placeholders (rack server, phone, PC, whiteboard, ...): OQ-99.
 
 **VIS-05 Living office** (phase 3)
 - [ ] Furniture manifest entries may declare on/off states and animation frames (frame list, ms per frame); keys
@@ -1349,27 +1442,27 @@ little, and characters that members dress from the options their Admin sets up.
   pointer as today. Zoom range and steps are unchanged (D88, D91). Reduced motion: instant. Flying to a colleague
   stays SIM-091.
 
-**VIS-06 Character options and wardrobe (Admin)** (phase 4; D130, D131; amends POR-06 and D71)
+**VIS-06 Character options and wardrobe (Admin)** (phase 4; D136, D137; amends POR-06 and D71)
 - [ ] An Admin has a "Characters" management page (clean UI kit, D52) with sections Colours, Hair styles and Items. Any
   member reads the org's options (the map needs them); only an Admin changes them. Every change is audited (SYS-03)
   and refused for any org but the token's (R6).
 - [ ] **Colours.** Four lists: skin, hair, shirt, pants and shoes. The Admin adds a colour (name at most 40
-  characters, unique within the list, case- and space-insensitive; colour input: OQ-96), renames, reorders, hides or
+  characters, unique within the list, case- and space-insensitive; colour input: OQ-97), renames, reorders, hides or
   shows it. The three tones are derived from the colour and previewed on a sample character.
 - [ ] **Hair styles.** The built-in styles (VIS-03). The Admin chooses which are offered (hide/show), their names and
   order. Hair styles are not uploaded.
 - [ ] **Items.** Slots: top, outfit (top + pants), headwear (with its hair mode) and face (glasses and other face
   accessories). A starter set of bundled items (licence-checked, D45, or drawn by Claude) is seeded per org;
   Admin-uploaded items follow VIS-07. The Admin renames, reorders, hides or shows items. Hand-slot items come only with
-  SIM-089. Which member colour recolours an item: OQ-97.
+  SIM-089. Which member colour recolours an item: OQ-98.
 - [ ] **Seed.** An expand-only migration seeds, per org, one option per entry of today's ramps (skin 4, hair 6,
-  shirt 7), the built-in hair styles, a starter pants and shoes list and the bundled items (visibility: OQ-99).
+  shirt 7), the built-in hair styles, a starter pants and shoes list and the bundled items (visibility: OQ-100).
   Existing stored looks map to the seeded rows; nothing changes on any map and no Admin action is needed.
 - [ ] **Hidden, never deleted** (as D107). Hiding removes an option or item from the member picker; members who
   already wear it keep it until they change their look, and maps keep drawing it. Hiding the last visible option of a
   colour list or of hair styles is refused (409 `last_option`).
 - [ ] Every visible item is free to wear. No ownership, unlocks or points (§10).
-- [ ] **Look storage** (D137). The reference form lives in a new nullable column `members.pixel_look_v2` (jsonb):
+- [ ] **Look storage** (D143). The reference form lives in a new nullable column `members.pixel_look_v2` (jsonb):
   references to the org's option and item rows for skin, hair colour, hair style, shirt, pants and shoes, and the
   optional item slots `top`/`outfit`, `headwear` and `face`. `members.pixel_look` (index form) and its check stay
   untouched, so the previous image keeps reading and writing it (R2 expand). Reads use `pixel_look_v2` when set,
@@ -1378,9 +1471,9 @@ little, and characters that members dress from the options their Admin sets up.
   refused (422 `not_allowed`, R6, R7); a reference to a hidden row still draws; an unknown reference draws the base
   layer.
 - [ ] A member without a stored look gets a derived look (D71); how it is derived once options are configurable:
-  OQ-95.
+  OQ-96.
 
-**VIS-07 Admin-uploaded wardrobe items** (phase 5; D131)
+**VIS-07 Admin-uploaded wardrobe items** (phase 5; D137)
 - [ ] **Template per slot.** The Admin downloads a PNG template for the slot (VIS-03 template: grid, head-anchor
   guides, one cell per frame, required cells marked). Required: headwear and face, one frame per direction `s`, `e`,
   `n` (`w` mirrored), plus the headwear's hair mode; top and outfit, every P1 body pose (stand, walk steps, sit,
@@ -1397,7 +1490,7 @@ little, and characters that members dress from the options their Admin sets up.
 - [ ] **Storage.** As map item images (SIM-036.5): Google Drive, server-chosen file name, org-scoped, served behind
   the bearer with ETag and `private, no-cache`. The Admin can replace an item's sheet (same checks); open maps show it
   at the next layout load.
-- [ ] Uploaded items belong to their org and are worn only there (D131); they are hidden, never deleted.
+- [ ] Uploaded items belong to their org and are worn only there (D137); they are hidden, never deleted.
 
 ### v1 done means
 - Every acceptance criterion above passes, except those waiting on an open question that Ming has deferred.
@@ -1486,12 +1579,13 @@ little, and characters that members dress from the options their Admin sets up.
 - Analytics beyond DSH-01 and the DSH-03 seat-usage history (D123): presence-based reporting, scheduled reports,
   other trends.
 - Native mobile apps or offline mode.
-- Import from Excel (`.xlsx`) or any format other than CSV, and import that edits or deletes existing rooms. **CSV
-  create-only import of rooms and seats is in scope** (ROO-04, D119).
+- Import from Excel (`.xlsx`) or any format other than CSV, and import that edits or deletes existing rooms or
+  devices. **CSV create-only import of rooms and seats** (ROO-04, D119) **and of devices** (DEV-13, D128) **is in
+  scope.**
 - `.xlsx` export: CSV is the only export format (D27, D120).
 - For the visual overhaul (VIS): a game engine or new rendering library (D41); any art from the Pixel Agents repo
-  (its art licence is unclear); AI pixel-art generators (D132); photos on the map (D44); pixel styling of management
-  screens (D52, D133); points, unlocks, a shop and rankings (a separate feature, §10).
+  (its art licence is unclear); AI pixel-art generators (D138); photos on the map (D44); pixel styling of management
+  screens (D52, D139); points, unlocks, a shop and rankings (a separate feature, §10).
 
 ## 10. Later candidates (not v1; need Ming's decision to move up)
 
@@ -1506,16 +1600,16 @@ little, and characters that members dress from the options their Admin sets up.
   Room chat with speech bubbles moved into scope as PRE-08 (D92, 2026-12-01). Each remaining extra needs its own
   scope and Ming's decision; chat stays one channel per room (no direct messages, threads, edits, files or reactions)
   unless Ming decides otherwise.
-- Points, unlocks, shop and rankings (separate feature after VIS; D134, D135; handoff notes from
+- Points, unlocks, shop and rankings (separate feature after VIS; D140, D141; handoff notes from
   `docs/visual-overhaul/README.md` §6.5). Already decided for it: one wallet per Identity account, but every grant
   records its org and an org's Admin sees and grants only that org's part (needs a written rule next to R6); a
-  per-user score and ranking, inside one org only, never across orgs; Admin-uploaded items stay org data (D131).
+  per-user score and ranking, inside one org only, never across orgs; Admin-uploaded items stay org data (D137).
   Point sources are decided by that feature. Notes for whoever shapes it: points or rankings fed by check-ins or
   attendance streaks would conflict with D78 (fitting sources: IT chores such as inventory checks, timely returns and
   handoffs, complete profile; kudos; seasonal gifts); an append-only ledger (amount, reason, source, actor), not a
   balance column; points are never bought with money or turned into money (billing stays in the admin portal, §9).
 - Drawing the remaining code-drawn furniture placeholders (rack server, phone, PC, dual monitor, whiteboard, glass
-  partition, stairs, elevator, bookshelf, floor lamp, `desk.pair`, keyboard, mouse): OQ-98.
+  partition, stairs, elevator, bookshelf, floor lamp, `desk.pair`, keyboard, mouse): OQ-99.
 
 ## 11. Open questions
 
@@ -1740,38 +1834,56 @@ below is accepted (D107, LAY-07 phase 2). Kept for the record.
   but only an Admin confirms a return (DEV-09); Managers can decide seat requests and extensions. Notify every Manager+
   of a waiting return (as D118 reads), or Admins only? *Blocks: the NTF-01 "work waiting" ticket.*
 
-**Visual overhaul (VIS, D128–D135, 2026-12-03).** The 18 brainstorm questions are answered (D128–D135); these are
-the points the answers left open. All five were answered on 2026-12-03 with their defaults (D137).
-- **OQ-95 Derived look once options are configurable (VIS-06, POR-06).** *Answered 2026-12-03 (owner: "dùng mặc định", D137): the default below.* A member with no stored look gets a look
+- **OQ-94 Duplicate MAC or serial in a device import (DEV-13, D128).** *Answered 2026-12-03 (D129): null + warning,
+  the device is still created.* Ming said invalid optional values become null
+  ("nhận hết mọi giá trị nếu không hợp thì để null"). DEV-13 reads a `mac` or `serial` that duplicates an existing
+  device of the org or another row of the file as invalid, so it is stored as null with a warning and the device is
+  still created. Confirm this, or make a duplicate MAC/serial a row error (the device is not created)? Default: null
+  + warning. *Blocks: the DEV-13 API ticket (row rules).*
+- **OQ-95 Notify on a manual assign (DEV-07, NTF-01).** *Answered 2026-12-03 (D129): yes, as a separate ticket.* DEV-13 notifies members who receive devices from an import
+  (D128), but NTF-01 has no event for a manual assign from the org inventory (DEV-07). Notify the member on a manual
+  assign too, for consistency? Default: yes, as a separate small ticket, not inside the DEV-13 tickets. *Blocks: no
+  DEV-13 ticket; blocks only that follow-up.*
+
+
+**Visual overhaul (VIS, D134–D141, 2026-12-03).** The 18 brainstorm questions are answered (D134–D141); these are
+the points the answers left open. All five were answered on 2026-12-03 with their defaults (D143).
+- **OQ-96 Derived look once options are configurable (VIS-06, POR-06).** *Answered 2026-12-03 (owner: "dùng mặc định", D143): the default below.* A member with no stored look gets a look
   derived from the member id (D51, D71). Default: the id picks from the org's **visible** options at draw time, so an
   Admin's lists apply to everyone who never chose; the look is stable while the lists do not change, and hiding an
   option re-derives the members who never chose. Alternative: derive only from the seeded built-in rows (hidden or
   not), so a derived look never changes but may show options the Admin hid. *Blocks: the member look ticket.*
-- **OQ-96 How Admins enter a colour (VIS-06).** *Answered 2026-12-03 (owner: "dùng mặc định", D137): the default below.* Default: a free `#rrggbb` colour, with the light and dark tones
+- **OQ-97 How Admins enter a colour (VIS-06).** *Answered 2026-12-03 (owner: "dùng mặc định", D143): the default below.* Default: a free `#rrggbb` colour, with the light and dark tones
   derived and a live preview on a sample character; no contrast rule. Alternative: pick only from a curated palette
   (style guide §3 plus the avatar ramps), which keeps every org in one art style. *Blocks: the character options API
   ticket.*
-- **OQ-97 Which colour recolours a recolourable item (VIS-06, VIS-07).** *Answered 2026-12-03 (owner: "dùng mặc định", D137): the default below.* Default: a recolourable top or outfit takes
+- **OQ-98 Which colour recolours a recolourable item (VIS-06, VIS-07).** *Answered 2026-12-03 (owner: "dùng mặc định", D143): the default below.* Default: a recolourable top or outfit takes
   the member's shirt colour (and an outfit's pants part their pants colour); headwear and face items are not
   recolourable in this feature (drawn as uploaded). Alternative: each item carries its own Admin-chosen colour, or the
   member picks an item colour from a list. *Blocks: the wardrobe items ticket.*
-- **OQ-98 Remaining furniture placeholders (VIS-04).** *Answered 2026-12-03 (owner: "dùng mặc định", D137): the default below.* Phases 1–5 include only the furniture palette pass; 13 furniture
+- **OQ-99 Remaining furniture placeholders (VIS-04).** *Answered 2026-12-03 (owner: "dùng mặc định", D143): the default below.* Phases 1–5 include only the furniture palette pass; 13 furniture
   keys are still code-drawn (§10). Default: not in VIS; Admins can already give them custom art (D64), and drawing
   them stays a later candidate. Alternative: Claude draws them in VIS phase 3 with the same review step as the
   characters. *Blocks: nothing.*
-- **OQ-99 Visibility of the seeded options (VIS-06).** *Answered 2026-12-03 (owner: "dùng mặc định", D137): the default below.* Default: every seeded option and bundled item starts visible
+- **OQ-100 Visibility of the seeded options (VIS-06).** *Answered 2026-12-03 (owner: "dùng mặc định", D143): the default below.* Default: every seeded option and bundled item starts visible
   (Admins hide what they do not want), so members see the new hair styles and pants colours at once. Alternative:
   today's choices visible, the new styles, pants colours and items hidden until an Admin shows them. *Blocks: the
   character options model ticket.*
 
-New questions get the next free number (OQ-100).
+New questions get the next free number (OQ-101).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
-| 2026-12-03 | D128–D135: visual overhaul shaped from `docs/visual-overhaul/README.md` (phases 1–5; owner answered its 18 questions in the brainstorm). New §6 VIS: VIS-01 character renderer (head/body split with head anchors, three-tone palette remap, mirroring with override, slot layer order, item fallback, headwear hair mode), VIS-02 animation set (P1 `stand`/`walk`/`sit`/`type`/`blink`; P2 `sit↔stand`; `wave` with SIM-090), VIS-03 character art (MetroCity CC0 base, Claude draws missing frames, Ming reviews, ≥ 6 hair styles, own pants layer, template sheet), VIS-04 furniture palette pass, VIS-05 living office (environment animation, UTC+7 light, camera easing), VIS-06 Admin character options and wardrobe (`members.pixel_look` moves to catalog references by expand migration), VIS-07 Admin-uploaded wardrobe items. §4 Member amended, CharacterOption and WardrobeItem rows added; LAY-06, PRE-06 (desk-only seat stands with blink), PRE-07 and POR-06 amended; §9 VIS non-goals; §10 points feature handoff and remaining furniture placeholders. OQ-95 to OQ-99 opened with PM defaults. |
-| 2026-12-03 | D136–D137: VIS is built on `feature/change-game-ui` with `GAME` tickets (D136); OQ-95 to OQ-99 answered with their defaults, the reference look moves to a new `pixel_look_v2` column, desk-only seats stand and blink, ticket priorities P2 (phases 1–2) and P3 (phases 3–5) (D137). |
+| 2026-12-03 | D134–D141: visual overhaul shaped from `docs/visual-overhaul/README.md` (phases 1–5; owner answered its 18 questions in the brainstorm). New §6 VIS: VIS-01 character renderer (head/body split with head anchors, three-tone palette remap, mirroring with override, slot layer order, item fallback, headwear hair mode), VIS-02 animation set (P1 `stand`/`walk`/`sit`/`type`/`blink`; P2 `sit↔stand`; `wave` with SIM-090), VIS-03 character art (MetroCity CC0 base, Claude draws missing frames, Ming reviews, ≥ 6 hair styles, own pants layer, template sheet), VIS-04 furniture palette pass, VIS-05 living office (environment animation, UTC+7 light, camera easing), VIS-06 Admin character options and wardrobe (`members.pixel_look` moves to catalog references by expand migration), VIS-07 Admin-uploaded wardrobe items. §4 Member amended, CharacterOption and WardrobeItem rows added; LAY-06, PRE-06 (desk-only seat stands with blink), PRE-07 and POR-06 amended; §9 VIS non-goals; §10 points feature handoff and remaining furniture placeholders. OQ-96 to OQ-100 opened with PM defaults. |
+| 2026-12-03 | D142–D143: VIS is built on `feature/change-game-ui` with `GAME` tickets (D142); OQ-96 to OQ-100 answered with their defaults, the reference look moves to a new `pixel_look_v2` column, desk-only seats stand and blink, ticket priorities P2 (phases 1–2) and P3 (phases 3–5) (D143). |
+| 2026-12-03 | D133: check-in side panel resizable on desktop (drag handle, min 300 px, max 50% of the viewport), *Check-in view: side panel* bullet added. |
+| 2026-12-03 | D132: NTF-01 gains a chat-mention event (bell notification for a mentioned member, SIM-130); PRE-08 and the tab total (c) amended so a mention counts once; §4 Notification row notes a room entity ref. |
+| 2026-12-03 | D130: DEV-14 Bulk actions on the Devices list added (Admin, P2): select many devices, then Assign to one member, Take back, Delete or Export selected; invalid devices are skipped with a reason, the rest apply; per-device audit; one NTF-01 per receiving member per bulk assign. |
+| 2026-12-03 | D129: OQ-94 and OQ-95 answered (Ming). A duplicate MAC or serial in a device import is stored as null with a warning (DEV-13); a manual assign from the org inventory notifies the member (DEV-07, NTF-01 Devices bullet amended). |
+| 2026-12-03 | D128: DEV-13 Bulk import of devices from CSV added (Admin, P1): template (UTF-8 BOM, CRLF), create-only, at most 1,000 rows / 1 MB, row errors for name/type/inventory number, invalid optional values stored as null with a warning, owner by active-member email (DEV-07 assign) else org inventory, dry run then all-or-nothing confirm, `device.create`/`device.assign` audit, one NTF-01 notification per member per import. NTF-01 Devices bullet and §9 import non-goal amended. OQ-94 (duplicate MAC/serial) and OQ-95 (notify on manual assign) opened. |
+| 2026-12-03 | D127 (M-135): Manager+ work-waiting recipients come from a role snapshot `members.tier`, stamped on `GET /api/me` and refreshed on member sync; recipient choice only, never authorization. §2 *Member*, §4 Member row and NTF-01 amended (SIM-093.6). |
 | 2026-12-03 | D124–D126: OQ-91 to OQ-93 answered (Ming). Per-seat `seat.*` audit rows on every seat-changing path from now on; disabled rooms left out of DSH-03 history; room disable, forced room delete and member deactivation notify affected members (ROO-03 amended); waiting device returns notify every Manager and Admin. |
 | 2026-12-03 | D118–D123: idea round SIM-093–099 (Ming 2026-12-03, M-112 to M-117). New NTF-01 in-app notification centre (bell, list, mark read; D93 signal with polling fallback; request decided, seat changed by someone else, device events, work waiting for Manager+; kept 30 days, deleted on write; no email/push/preferences) and §4 Notification row (D118). New ROO-04 CSV create-only import of rooms and seats, dry run then all-or-nothing confirm (D119). No `.xlsx` export, CSV only; DSH-02 amended (D120). Floor-plan background image merged into the LAY-08 image-input later phase (D121). MEM-01: only an Admin deactivates or reactivates an Admin (D122, answers M-23). New DSH-03 seat-usage history for Manager+ rebuilt from the audit log (D123; numbered DSH-03 because DSH-02 is Search and filter). §9 and §10 amended; ROO-03 notes OQ-92. OQ-91 to OQ-93 opened. Playwright e2e (SIM-099) stays parked in §10. |
 | 2026-12-03 | D110–D117: LAY-08 AI layout generation (Admin) added: per-org BYOK AI setting (Claude / Gemini, key encrypted with a rotatable keyring `SIMAP_AI_KEYRING`), text prompt → prompt check → room size (saved at once) → semantic plan compiled into an unsaved draft, existing seats reused, one run per room, every run recorded. OrgAiSetting and AiLayoutRun entities, §8 Config and Availability touched; OQ-90 (D112 stack change, pending Ming's OK) added. Image input is a later phase. |

@@ -30,9 +30,9 @@ describe("defaultDisplayName", () => {
     expect(defaultDisplayName(`${NFD}@x.vn`)).toBe("Nguyễn Văn A".normalize("NFC"));
   });
 
-  it("100-char local part -> 80 code points, no trailing space", () => {
+  it("100-char local part -> 50 code points, no trailing space", () => {
     const out = defaultDisplayName(`${"ab ".repeat(40)}${"c".repeat(20)}@x.vn`);
-    expect([...out].length).toBeLessThanOrEqual(80);
+    expect([...out].length).toBeLessThanOrEqual(50);
     expect(out).toBe(out.trimEnd());
     expect(out.startsWith("ab ab")).toBe(true);
   });
@@ -65,10 +65,16 @@ describe("normalizeDisplayName", () => {
     expect(normalizeDisplayName(v)).toBeNull();
   });
 
-  it("counts code points: 80 emoji ok, 81 rejected", () => {
-    expect(normalizeDisplayName("😀".repeat(80))).toBe("😀".repeat(80));
-    expect(normalizeDisplayName("😀".repeat(81))).toBeNull();
-    expect(normalizeDisplayName("a".repeat(81))).toBeNull();
+  it("counts code points: 50 emoji ok, 51 rejected", () => {
+    expect(normalizeDisplayName("😀".repeat(50))).toBe("😀".repeat(50));
+    expect(normalizeDisplayName("😀".repeat(51))).toBeNull();
+    expect(normalizeDisplayName("a".repeat(51))).toBeNull();
+  });
+
+  it("accepts a 50 code point Vietnamese name (NFC)", () => {
+    const name = "Nguyễn Thị Ánh ".repeat(4).slice(0, 49) + "ế";
+    expect([...name].length).toBe(50);
+    expect(normalizeDisplayName(name.normalize("NFD"))).toBe(name.normalize("NFC"));
   });
 });
 

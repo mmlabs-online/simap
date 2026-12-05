@@ -12,6 +12,7 @@ export const checkinCopy = {
     manage: "Manage seat",
     manageLabel: (code: string) => `Manage seat ${code}`,
   },
+  panelSplitter: { label: "Resize side panel" },
   retry: "Try again",
   loading: "Loading",
 } as const;

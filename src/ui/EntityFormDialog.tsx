@@ -23,6 +23,9 @@ export function EntityFormDialog({
   dismissible = true,
   showCancel = true,
   scrollable = false,
+  wide = false,
+  submitDisabled = false,
+  submitDescribedBy,
   initialFocusRef,
   error,
   onClose,
@@ -42,6 +45,12 @@ export function EntityFormDialog({
   showCancel?: boolean;
   /** Long forms: the dialog fits the viewport, the fields scroll and the footer stays pinned. */
   scrollable?: boolean;
+  /** Wider dialog (`max-w-3xl`), e.g. for a table. */
+  wide?: boolean;
+  /** Disables the submit button without showing the busy label. */
+  submitDisabled?: boolean;
+  /** Id of the element that says why the submit button is disabled. */
+  submitDescribedBy?: string;
   /** Focused right after `showModal()` (which otherwise focuses the first control). */
   initialFocusRef?: React.RefObject<HTMLElement | null>;
   error?: string | null;
@@ -84,7 +93,7 @@ export function EntityFormDialog({
         if (dismissible && pressedOnScrim.current && e.target === e.currentTarget) onClose();
         pressedOnScrim.current = false;
       }}
-      className={`m-auto w-[calc(100%_-_2*var(--space-5))] max-w-md overflow-hidden rounded-2xl bg-surface p-0 text-text-primary shadow-dialog${
+      className={`m-auto w-[calc(100%_-_2*var(--space-5))] ${wide ? "max-w-3xl" : "max-w-md"} overflow-hidden rounded-2xl bg-surface p-0 text-text-primary shadow-dialog${
         scrollable ? " max-h-[calc(100dvh_-_2*var(--space-5))]" : ""
       }`}
       style={{ animation: "popin var(--duration-ui) ease-out" }}
@@ -123,7 +132,11 @@ export function EntityFormDialog({
                 {cancelLabel}
               </Button>
             )}
-            <Button type="submit" disabled={submitting}>
+            <Button
+              type="submit"
+              disabled={submitting || submitDisabled}
+              aria-describedby={submitDescribedBy}
+            >
               {submitting ? submittingLabel : submitLabel}
             </Button>
           </div>

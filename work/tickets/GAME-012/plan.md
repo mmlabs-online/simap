@@ -4,7 +4,7 @@ Status: READY
 
 ## Scope summary
 Spec VIS-05 (`docs/spec-v1.md:1348-1350`): "Camera: zoom eases between the D88 steps and panning by buttons, keys or wheel eases; drag panning follows the pointer as today. Zoom range and steps are unchanged (D88, D91). Reduced motion: instant. Flying to a colleague stays SIM-091."
-Ticket scope: "Easing between D88 zoom steps and for button, key and wheel panning; drag follows the pointer as today." Out of scope: fly to a colleague (SIM-091). D88/D91 (zoom 1.0-4.0 in 0.1 steps, check-in fit zoom below 1.0) stay as is. D136: GAME track, branch `ticket/GAME-012` from `origin/feature/change-game-ui`, one PR into it.
+Ticket scope: "Easing between D88 zoom steps and for button, key and wheel panning; drag follows the pointer as today." Out of scope: fly to a colleague (SIM-091). D88/D91 (zoom 1.0-4.0 in 0.1 steps, check-in fit zoom below 1.0) stay as is. D142: GAME track, branch `ticket/GAME-012` from `origin/feature/change-game-ui`, one PR into it.
 
 How the camera works today (read from code):
 - Zoom is NOT a CSS transform. `zoom` is React state; `RoomMap.tsx:246` sizes the stage and canvas to `canvasSize(bounds, zoom)` (whole pixels, `zoom.ts:33`), and `paintRoom` repaints the canvas on each zoom change (`RoomMap.tsx:192-198`). Zoom comes from the `ZoomStepper` buttons and Ctrl/Cmd + wheel (`useWheelZoom.ts`).

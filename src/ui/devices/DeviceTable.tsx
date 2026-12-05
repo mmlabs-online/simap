@@ -6,6 +6,57 @@ import { DeviceNameLink, Details, Mac, OwnerLabel, PlacementLabel } from "./devi
 import { DeviceRowActions } from "./DeviceRowActions";
 import { TABLE_CELL, TABLE_HEAD, TABLE_ROW } from "../table";
 
+export type DeviceSelection = {
+  ids: ReadonlySet<string>;
+  header: "none" | "some" | "all";
+  selectAllLabel: string;
+  disabled: boolean;
+  onToggle: (id: string) => void;
+  onToggleAll: () => void;
+};
+
+const CHECKBOX = "size-5 flex-none";
+const CHECK_LABEL = "flex min-h-control cursor-pointer items-center gap-2";
+
+function SelectAll({
+  selection,
+  visibleLabel,
+}: {
+  selection: DeviceSelection;
+  visibleLabel: boolean;
+}) {
+  return (
+    <label className={CHECK_LABEL}>
+      <input
+        type="checkbox"
+        className={CHECKBOX}
+        checked={selection.header === "all"}
+        ref={(el) => {
+          if (el) el.indeterminate = selection.header === "some";
+        }}
+        disabled={selection.disabled}
+        onChange={selection.onToggleAll}
+      />
+      <span className={visibleLabel ? "text-label text-text-primary" : "sr-only"}>
+        {selection.selectAllLabel}
+      </span>
+    </label>
+  );
+}
+
+function RowCheckbox({ device, selection }: { device: DeviceDto; selection: DeviceSelection }) {
+  return (
+    <input
+      type="checkbox"
+      className={CHECKBOX}
+      aria-label={devicesCopy.bulk.selectOne(device.name, device.inventoryNumber)}
+      checked={selection.ids.has(device.id)}
+      disabled={selection.disabled}
+      onChange={() => selection.onToggle(device.id)}
+    />
+  );
+}
+
 const COLUMNS = [
   "name",
   "type",
@@ -21,10 +72,13 @@ export function DeviceTable({
   devices,
   actions = {},
   busyId = null,
+  selection,
 }: {
   devices: DeviceDto[];
   actions?: DeviceRowHandlers;
   busyId?: string | null;
+  /** Admin only (DEV-14): adds the checkbox column and the select-all row. */
+  selection?: DeviceSelection;
 }) {
   const showActions = hasAnyAction(devices, actions);
   return (
@@ -35,6 +89,11 @@ export function DeviceTable({
             <caption className="sr-only">{devicesCopy.caption}</caption>
             <thead>
               <tr className="border-b border-divider">
+                {selection && (
+                  <th scope="col" className={TABLE_HEAD}>
+                    <SelectAll selection={selection} visibleLabel={false} />
+                  </th>
+                )}
                 {COLUMNS.map((c) => (
                   <th key={c} scope="col" className={TABLE_HEAD}>
                     {devicesCopy.columns[c]}
@@ -50,6 +109,11 @@ export function DeviceTable({
             <tbody>
               {devices.map((d) => (
                 <tr key={d.id} className={TABLE_ROW}>
+                  {selection && (
+                    <td className={TABLE_CELL}>
+                      <RowCheckbox device={d} selection={selection} />
+                    </td>
+                  )}
                   <td className={TABLE_CELL}>
                     <DeviceNameLink device={d} />
                   </td>
@@ -78,11 +142,17 @@ export function DeviceTable({
           </table>
         </Card>
       </div>
+      {selection && (
+        <div className="lg:hidden">
+          <SelectAll selection={selection} visibleLabel />
+        </div>
+      )}
       <ul className="flex flex-col gap-2 lg:hidden">
         {devices.map((d) => (
           <li key={d.id}>
             <Card className="flex flex-col gap-1 p-3 text-label font-normal text-text-primary">
-              <span className="font-semibold">
+              <span className="flex items-center gap-2 font-semibold">
+                {selection && <RowCheckbox device={d} selection={selection} />}
                 <DeviceNameLink device={d} />
               </span>
               <span className="text-text-secondary">

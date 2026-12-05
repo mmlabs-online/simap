@@ -19,7 +19,7 @@ SIM-002 and the spec fill them.**
 For a track ticket, every place where `/run`, `/run-batch`, `/ticket`, `/bug` and `/status` say `main` or
 `origin/main` (switch, pull, rebase, diff base, board rule, PR base) means the track's base branch instead. Ticket
 numbers are counted per prefix (`GAME-001` is the first GAME ticket). `SIM` tickets keep using `main`. Ming merges
-the feature branch into the default branch when the track is done (D136).
+the feature branch into the default branch when the track is done (D142).
 
 ## Selection
 - Pick order: `board`

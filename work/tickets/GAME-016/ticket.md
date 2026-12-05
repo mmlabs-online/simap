@@ -14,13 +14,13 @@
 | Claimed by | |
 | PR | https://github.com/mmlabs-online/simap/pull/285 |
 
-Track: GAME (D136). Branch `ticket/GAME-016` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
+Track: GAME (D142). Branch `ticket/GAME-016` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
 ## Goal
 A bundled starter set of tops/outfits, headwear (with hair trim variants) and glasses.
 
 ## Scope reference
-Spec VIS-03, VIS-06 items (D45, D132).
+Spec VIS-03, VIS-06 items (D45, D138).
 
 ## Scope
 - Outfits and hats from MetroCity (2.0 hats cut out) and Claude-drawn items.
@@ -49,7 +49,7 @@ Waiting for Ming: hat width decision. Option 1 = clip hats to the 16 px head box
 2026-12-04 — Ming: option 2 (one-line `character.ts` change: a flipped grouped layer is mirrored by its own width, so wide hats keep their visor in `w`).
 
 ## Handoff
-2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D134–D143).
 
 ### 2026-12-04 — claude — BLOCKED
 - Agent calls: 6 (frontend-developer×1 ~68k, planner×2 ~134k/~45k, implementer×2 ~73k/?; default models)

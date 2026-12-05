@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ApiFetch } from "@/lib/api/fetch";
-import { createRoomEventsClient, type EventsSink } from "@/lib/realtime/client";
+import { createRoomEventsClient } from "@/lib/realtime/client";
+import { openEventStream } from "@/lib/realtime/open-stream";
 import type { RoomSignalKind } from "@/lib/realtime/signal";
-import { createSseParser } from "@/lib/sse/parse";
 
 type Handlers = {
   onPresence: () => void;
@@ -36,29 +36,11 @@ export function useRoomEvents(apiFetch: ApiFetch, roomId: string | null, handler
   useEffect(() => {
     setLive(false);
     if (roomId === null) return;
-    const open = async (signal: AbortSignal, sink: EventsSink) => {
-      const res = await apiFetch(`/api/rooms/${roomId}/events`, {
-        signal,
-        headers: { Accept: "text/event-stream" },
-      });
-      if (res.status !== 200 || !res.body) {
-        void res.body?.cancel().catch(() => {});
-        throw new Error(`events_${res.status}`);
-      }
-      const parser = createSseParser((e) => {
-        if (e.event === "ready") sink.onReady();
-        else if (e.event === "signal") {
-          const kind = kindOf(e.data);
-          if (kind) sink.onSignal(kind);
-        }
-      }, sink.onBytes);
-      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) return;
-        parser.push(value);
-      }
-    };
+    const open = openEventStream({
+      apiFetch,
+      url: `/api/rooms/${roomId}/events`,
+      parseKind: kindOf,
+    });
     const client = createRoomEventsClient({
       open,
       isVisible: () => document.visibilityState === "visible",

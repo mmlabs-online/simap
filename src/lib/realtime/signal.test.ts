@@ -3,6 +3,7 @@ import {
   buildMemberSignal,
   buildRoomSignal,
   MEMBER_EVENTS_CHANNEL,
+  memberKindOf,
   ROOM_EVENTS_CHANNEL,
 } from "./signal";
 
@@ -42,5 +43,16 @@ describe("buildMemberSignal", () => {
       room: "r",
       kind: "chat",
     });
+  });
+});
+
+describe("memberKindOf", () => {
+  it("accepts notification only; other kinds, non-JSON, null -> null", () => {
+    expect(memberKindOf('{"kind":"notification"}')).toBe("notification");
+    expect(memberKindOf('{"kind":"presence"}')).toBeNull();
+    expect(memberKindOf('{"kind":1}')).toBeNull();
+    expect(memberKindOf("{}")).toBeNull();
+    expect(memberKindOf("not json")).toBeNull();
+    expect(memberKindOf("null")).toBeNull();
   });
 });

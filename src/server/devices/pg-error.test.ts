@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deviceConflict } from "./pg-error";
+import { deviceConflict, txTimeout } from "./pg-error";
 
 const pgErr = (code: string, constraint: string) =>
   Object.assign(new Error("x"), { code, constraint });
@@ -30,5 +30,15 @@ describe("deviceConflict", () => {
     expect(deviceConflict(pgErr("23503", "devices_seat_fkey"))).toBeNull();
     expect(deviceConflict(new Error("boom"))).toBeNull();
     expect(deviceConflict(null)).toBeNull();
+  });
+});
+
+describe("txTimeout", () => {
+  it("maps 55P03 to lock and 57014 to statement; other codes and non-objects to null", () => {
+    expect(txTimeout(pgErr("55P03", "x"))).toBe("lock");
+    expect(txTimeout(pgErr("57014", "x"))).toBe("statement");
+    expect(txTimeout(pgErr("23505", "x"))).toBeNull();
+    expect(txTimeout(null)).toBeNull();
+    expect(txTimeout("55P03")).toBeNull();
   });
 });

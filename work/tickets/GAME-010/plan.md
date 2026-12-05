@@ -2,7 +2,7 @@ Status: READY
 
 # Plan — GAME-010: UTC+7 time-of-day light tint
 
-Track GAME (D136): branch `ticket/GAME-010` from `origin/feature/change-game-ui`, diff base that branch, one PR into it. Fast lane, no consult. Size S (~120 changed lines).
+Track GAME (D142): branch `ticket/GAME-010` from `origin/feature/change-game-ui`, diff base that branch, one PR into it. Fast lane, no consult. Size S (~120 changed lines).
 
 ## Scope summary
 - Spec VIS-05 (`docs/spec-v1.md` 1341-1347): "Light follows the UTC+7 time of day (D35): a soft morning, day, evening and night tint over the room, computed in the browser from the clock (no data). Name tags, bubbles and seat-state overlays are drawn above the tint and keep their contrast." "Reduced motion: static frames; the tint stays (it is not motion)." "The layout editor canvas stays static (no ambient animation, no tint)."
