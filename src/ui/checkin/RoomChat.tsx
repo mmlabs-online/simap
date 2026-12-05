@@ -5,7 +5,7 @@ import { markRuns } from "@/lib/chat/runs";
 import { toggleReveal, type DeleteState } from "@/lib/chat/delete";
 import type { ChatMessageDto } from "@/lib/chat/types";
 import { checkinTime } from "@/lib/presence/whos-here";
-import { derivedChoice } from "@/lib/sprites/pixel-look";
+import { characterOfWire } from "@/lib/character-look/resolve";
 import type { Atlas } from "../roomlayout/loadAtlas";
 import { Button } from "../Button";
 import { chatCopy } from "../copy/chat";
@@ -105,7 +105,7 @@ function MessageRow({
               <ChatAvatar
                 photoUrl={photoUrl?.(author) ?? null}
                 atlas={atlas}
-                look={author.pixelLook ?? derivedChoice(author.memberId)}
+                character={characterOfWire(author.character, author.memberId)}
               />
               <span className="sr-only">{chatCopy.noSeatHere}</span>
             </span>
@@ -113,7 +113,7 @@ function MessageRow({
             <ChatAvatar
               photoUrl={photoUrl?.(author) ?? null}
               atlas={atlas}
-              look={author.pixelLook ?? derivedChoice(author.memberId)}
+              character={characterOfWire(author.character, author.memberId)}
             />
           )}
           <time

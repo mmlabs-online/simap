@@ -109,6 +109,16 @@ describe("headOps", () => {
     const m = manifest({ "avatar.head.s": frame(16, 14, [0, 0]) });
     expect(headOps(m, look)).toBeNull();
   });
+
+  it("headOpsOf draws the head when the atlas has no pants frame and when the top item has no frame", () => {
+    const l: CharacterLook = {
+      ...fromAvatarLook(lookFromChoice(look)),
+      pants: { item: null, colour: "#336699" },
+      top: { item: "no-such-top", colour: "#aa0000" },
+    };
+    const out = headOpsOf(full(), l)!;
+    expect(out.ops.map((o) => o.slot)).toEqual(["head", "hair"]);
+  });
 });
 
 describe("headScale", () => {

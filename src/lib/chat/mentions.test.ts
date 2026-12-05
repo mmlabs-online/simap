@@ -1,3 +1,5 @@
+import { fromAvatarLook } from "@/lib/sprites/character";
+import { derivedChoice, lookFromChoice } from "@/lib/sprites/pixel-look";
 import { describe, expect, it } from "vitest";
 import { checkChatMentions, prepareChatBody } from "@/lib/validate/chat";
 import {
@@ -61,7 +63,13 @@ describe("mentionSegments", () => {
 describe("mentionsMember", () => {
   const msg = (over: Partial<ChatMessageDto>): ChatMessageDto => ({
     id: "1",
-    author: { memberId: ID2, displayName: "B", pixelLook: null, hasPhoto: false, photoVersion: 0 },
+    author: {
+      memberId: ID2,
+      displayName: "B",
+      character: fromAvatarLook(lookFromChoice(derivedChoice("t"))),
+      hasPhoto: false,
+      photoVersion: 0,
+    },
     createdAt: "2026-12-02T00:00:00.000Z",
     body: "@An",
     deleted: false,

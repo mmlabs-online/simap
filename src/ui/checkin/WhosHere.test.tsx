@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { WhosHereRow } from "@/lib/presence/whos-here";
+import { fromAvatarLook } from "@/lib/sprites/character";
+import { lookFromChoice } from "@/lib/sprites/pixel-look";
 import { presenceCopy } from "../copy/presence";
 import { WhosHere } from "./WhosHere";
 
@@ -12,7 +14,7 @@ const row = (p: Partial<WhosHereRow> = {}): WhosHereRow => ({
   checkedInAt: "2026-03-06T01:30:00Z",
   time: "08:30",
   source: "self",
-  look: { skin: 0, hair: 0, style: 1, shirt: 0 },
+  character: fromAvatarLook(lookFromChoice({ skin: 0, hair: 0, style: 1, shirt: 0 })),
   focusable: true,
   ...p,
 });

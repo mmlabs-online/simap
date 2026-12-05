@@ -92,19 +92,4 @@ describe("pixel look api", () => {
       code: "unavailable",
     });
   });
-
-  it("getIndexLook reads the legacy route and keeps only a valid index look", async () => {
-    const fn = vi.fn(async (_p: string, _i?: RequestInit) =>
-      ok({ look: { skin: 1, hair: 2, style: 3, shirt: 0 } }),
-    );
-    expect(await api(fn).getIndexLook()).toEqual({
-      ok: true,
-      value: { skin: 1, hair: 2, style: 3, shirt: 0 },
-    });
-    expect(fn.mock.calls[0]![0]).toBe("/api/me/pixel-look");
-    expect(await api(async () => ok({ look: { skin: 9 } })).getIndexLook()).toEqual({
-      ok: true,
-      value: null,
-    });
-  });
 });

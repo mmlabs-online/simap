@@ -1,3 +1,5 @@
+import { fromAvatarLook } from "@/lib/sprites/character";
+import { derivedChoice, lookFromChoice } from "@/lib/sprites/pixel-look";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { MentionableMember } from "@/lib/chat/types";
@@ -7,7 +9,7 @@ import { MentionList } from "./MentionList";
 const m = (id: string, displayName: string): MentionableMember => ({
   id,
   displayName,
-  pixelLook: null,
+  character: fromAvatarLook(lookFromChoice(derivedChoice("t"))),
   hasPhoto: false,
   photoVersion: 0,
 });

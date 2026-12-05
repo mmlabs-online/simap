@@ -1,3 +1,5 @@
+import { fromAvatarLook } from "@/lib/sprites/character";
+import { derivedChoice, lookFromChoice } from "@/lib/sprites/pixel-look";
 import { describe, expect, it } from "vitest";
 import type { KeyInfo } from "./composer";
 import {
@@ -62,7 +64,7 @@ describe("mentionKeyAction", () => {
 const member = (id: string): MentionableMember => ({
   id,
   displayName: id,
-  pixelLook: null,
+  character: fromAvatarLook(lookFromChoice(derivedChoice("t"))),
   hasPhoto: false,
   photoVersion: 0,
 });

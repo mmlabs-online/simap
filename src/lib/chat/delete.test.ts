@@ -1,10 +1,18 @@
+import { fromAvatarLook } from "@/lib/sprites/character";
+import { derivedChoice, lookFromChoice } from "@/lib/sprites/pixel-look";
 import { describe, expect, it } from "vitest";
 import { canDelete, DELETE_IDLE, deleteReducer, toggleReveal, type DeleteState } from "./delete";
 import type { ChatMessageDto } from "./types";
 
 const msg = (id: string, memberId = "m2", deleted = false): ChatMessageDto => ({
   id,
-  author: { memberId, displayName: "An", pixelLook: null, hasPhoto: false, photoVersion: 0 },
+  author: {
+    memberId,
+    displayName: "An",
+    character: fromAvatarLook(lookFromChoice(derivedChoice("t"))),
+    hasPhoto: false,
+    photoVersion: 0,
+  },
   createdAt: "2026-12-01T05:30:00.000Z",
   body: deleted ? null : "hi",
   deleted,

@@ -1,3 +1,5 @@
+import { fromAvatarLook } from "@/lib/sprites/character";
+import { derivedChoice, lookFromChoice } from "@/lib/sprites/pixel-look";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const listMentionable = vi.fn();
@@ -62,7 +64,13 @@ describe("GET /api/chat/mentionable", () => {
   });
   it("200 passes the folded q and returns { members } with no-store", async () => {
     const members = [
-      { id: "m1", displayName: "Đỗ An", pixelLook: null, hasPhoto: false, photoVersion: 0 },
+      {
+        id: "m1",
+        displayName: "Đỗ An",
+        character: fromAvatarLook(lookFromChoice(derivedChoice("t"))),
+        hasPhoto: false,
+        photoVersion: 0,
+      },
     ];
     listMentionable.mockResolvedValue(members);
     const r = await get(`?q=${encodeURIComponent(" ĐỖ ")}`);

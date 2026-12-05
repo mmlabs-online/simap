@@ -1,10 +1,18 @@
+import { fromAvatarLook } from "@/lib/sprites/character";
+import { derivedChoice, lookFromChoice } from "@/lib/sprites/pixel-look";
 import { describe, expect, it } from "vitest";
 import { groupByDay } from "./days";
 import type { ChatMessageDto } from "./types";
 
 const msg = (id: string, createdAt: string): ChatMessageDto => ({
   id,
-  author: { memberId: "m1", displayName: "An", pixelLook: null, hasPhoto: false, photoVersion: 0 },
+  author: {
+    memberId: "m1",
+    displayName: "An",
+    character: fromAvatarLook(lookFromChoice(derivedChoice("t"))),
+    hasPhoto: false,
+    photoVersion: 0,
+  },
   createdAt,
   body: "x",
   deleted: false,

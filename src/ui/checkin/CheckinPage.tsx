@@ -320,10 +320,10 @@ function CheckinPageInner() {
         {...flow.popup}
         name={me.name}
         character={
-          me.look ? (
+          me.character ? (
             <LookPreview
               atlas={atlas}
-              look={me.look}
+              character={me.character}
               view="front"
               scale={2}
               label={checkinPopupCopy.characterLabel}
