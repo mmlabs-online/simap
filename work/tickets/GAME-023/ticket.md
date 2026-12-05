@@ -30,7 +30,7 @@ Spec VIS-07 (preview, licence).
 
 ## Acceptance criteria
 - [ ] Invalid sheets are explained before upload.
-- [ ] ~~Preview shows the item on a sample character in every pose.
+- [ ] ~~Preview shows the item on a sample character in every pose.~~ Moved to GAME-023.1.
 - [ ] Upload is disabled until the licence box is ticked.
 - [ ] Plain UI kit.
 
