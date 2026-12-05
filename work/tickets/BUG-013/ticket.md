@@ -95,3 +95,4 @@ Ming, 2026-12-05 (summary of his report, measured in the browser):
 - 2026-12-05 Ming: full report above (current state, expected, fix direction, acceptance at three desktop sizes).
 
 ## Handoff
+- 2026-12-05 — claude — recorded; record PR https://github.com/mmlabs-online/simap/pull/294
