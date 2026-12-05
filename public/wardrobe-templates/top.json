@@ -1,0 +1,148 @@
+{
+  "kind": "top",
+  "cell": 32,
+  "headGuide": [16, 8],
+  "feet": [16, 31],
+  "cells": [
+    {
+      "suffix": "stand.s",
+      "rect": [4, 12, 32, 32],
+      "required": true
+    },
+    {
+      "suffix": "stand.e",
+      "rect": [44, 12, 32, 32],
+      "required": true
+    },
+    {
+      "suffix": "stand.n",
+      "rect": [84, 12, 32, 32],
+      "required": true
+    },
+    {
+      "suffix": "stand.w",
+      "rect": [124, 12, 32, 32],
+      "required": false
+    },
+    {
+      "suffix": "walk.s.0",
+      "rect": [4, 60, 32, 32],
+      "required": true
+    },
+    {
+      "suffix": "walk.e.0",
+      "rect": [44, 60, 32, 32],
+      "required": true
+    },
+    {
+      "suffix": "walk.n.0",
+      "rect": [84, 60, 32, 32],
+      "required": true
+    },
+    {
+      "suffix": "walk.w.0",
+      "rect": [124, 60, 32, 32],
+      "required": false
+    },
+    {
+      "suffix": "walk.s.1",
+      "rect": [4, 108, 32, 32],
+      "required": true
+    },
+    {
+      "suffix": "walk.e.1",
+      "rect": [44, 108, 32, 32],
+      "required": true
+    },
+    {
+      "suffix": "walk.n.1",
+      "rect": [84, 108, 32, 32],
+      "required": true
+    },
+    {
+      "suffix": "walk.w.1",
+      "rect": [124, 108, 32, 32],
+      "required": false
+    },
+    {
+      "suffix": "walk.s.2",
+      "rect": [4, 156, 32, 32],
+      "required": true
+    },
+    {
+      "suffix": "walk.e.2",
+      "rect": [44, 156, 32, 32],
+      "required": true
+    },
+    {
+      "suffix": "walk.n.2",
+      "rect": [84, 156, 32, 32],
+      "required": true
+    },
+    {
+      "suffix": "walk.w.2",
+      "rect": [124, 156, 32, 32],
+      "required": false
+    },
+    {
+      "suffix": "walk.s.3",
+      "rect": [4, 204, 32, 32],
+      "required": true
+    },
+    {
+      "suffix": "walk.e.3",
+      "rect": [44, 204, 32, 32],
+      "required": true
+    },
+    {
+      "suffix": "walk.n.3",
+      "rect": [84, 204, 32, 32],
+      "required": true
+    },
+    {
+      "suffix": "walk.w.3",
+      "rect": [124, 204, 32, 32],
+      "required": false
+    },
+    {
+      "suffix": "sit.s",
+      "rect": [4, 252, 32, 32],
+      "required": true
+    },
+    {
+      "suffix": "sit.e",
+      "rect": [44, 252, 32, 32],
+      "required": true
+    },
+    {
+      "suffix": "sit.n",
+      "rect": [84, 252, 32, 32],
+      "required": true
+    },
+    {
+      "suffix": "sit.w",
+      "rect": [124, 252, 32, 32],
+      "required": false
+    },
+    {
+      "suffix": "type.s.1",
+      "rect": [4, 300, 32, 32],
+      "required": true
+    },
+    {
+      "suffix": "type.e.1",
+      "rect": [44, 300, 32, 32],
+      "required": true
+    },
+    {
+      "suffix": "type.n.1",
+      "rect": [84, 300, 32, 32],
+      "required": true
+    },
+    {
+      "suffix": "type.w.1",
+      "rect": [124, 300, 32, 32],
+      "required": false
+    }
+  ]
+}

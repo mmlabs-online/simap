@@ -18,6 +18,7 @@ import {
   required,
   templateKinds,
   writeTemplates,
+  writeWardrobeTemplates,
 } from "./template.mjs";
 
 const KINDS = ["shadow", "body", "pants", "top", "outfit", "head", "face", "hair", "headwear"];
@@ -139,5 +140,21 @@ describe("template", () => {
     expect(px(img, x + FEET[0], y + 34)).toEqual(g);
     expect(px(img, x - 3, y + FEET[1])).toEqual(g);
     expect(px(img, x - 2, y + FEET[1])).toEqual(g);
+  });
+
+  it("writeWardrobeTemplates writes png and json for the four wardrobe slots only", () => {
+    const dir = tmp();
+    const out = writeWardrobeTemplates({ outDir: dir });
+    expect(out.map((w) => w.kind)).toEqual(["top", "outfit", "headwear", "face"]);
+    expect(readdirSync(dir).sort()).toEqual([
+      "face.json",
+      "face.png",
+      "headwear.json",
+      "headwear.png",
+      "outfit.json",
+      "outfit.png",
+      "top.json",
+      "top.png",
+    ]);
   });
 });

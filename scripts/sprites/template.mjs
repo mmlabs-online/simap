@@ -113,8 +113,26 @@ export function writeTemplates({ outDir = join(ROOT, ".cache/sprites/templates")
   });
 }
 
+export const WARDROBE_KINDS = ["top", "outfit", "headwear", "face"];
+
+/** Wardrobe slot templates (VIS-07), committed under public/ for download. @param {{ outDir?: string }} [opts] */
+export function writeWardrobeTemplates({ outDir = join(ROOT, "public/wardrobe-templates") } = {}) {
+  mkdirSync(outDir, { recursive: true });
+  return WARDROBE_KINDS.map((kind) => {
+    const { img, sidecar } = renderTemplate(kind);
+    writeFileSync(join(outDir, `${kind}.png`), encodePng(img));
+    writeFileSync(join(outDir, `${kind}.json`), `${JSON.stringify(sidecar, null, 2)}\n`);
+    return { kind, cells: sidecar.cells.length, path: join(outDir, `${kind}.png`) };
+  });
+}
+
 function main() {
   const args = process.argv.slice(2);
+  if (args.includes("--wardrobe")) {
+    for (const w of writeWardrobeTemplates())
+      console.log(`sprites:template:wardrobe: ${w.kind} (${w.cells} cells) -> ${w.path}`);
+    return;
+  }
   const i = args.indexOf("--out");
   if (i >= 0 && !args[i + 1]) {
     console.error("sprites:template: --out needs a directory");

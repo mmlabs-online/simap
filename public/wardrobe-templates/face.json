@@ -1,0 +1,28 @@
+{
+  "kind": "face",
+  "cell": 32,
+  "headGuide": [16, 8],
+  "feet": [16, 31],
+  "cells": [
+    {
+      "suffix": "s",
+      "rect": [4, 12, 32, 32],
+      "required": true
+    },
+    {
+      "suffix": "e",
+      "rect": [44, 12, 32, 32],
+      "required": true
+    },
+    {
+      "suffix": "n",
+      "rect": [84, 12, 32, 32],
+      "required": true
+    },
+    {
+      "suffix": "w",
+      "rect": [124, 12, 32, 32],
+      "required": false
+    }
+  ]
+}
