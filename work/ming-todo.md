@@ -234,4 +234,4 @@ Never write a secret value here: name the secret and where Ming puts it.
 - [x] M-G3 (GAME track) Approve plan for GAME-017: work/tickets/GAME-017/plan.md (High tier: migration; confirm assumptions A1–A11).
 - [x] M-G4 (GAME track) Approve plan for GAME-020: work/tickets/GAME-020/plan.md (High tier: migration; decide Q1–Q5 — default: two slices, copy-only now, drop in new ticket GAME-020.1 after prod release).
 - [ ] M-G5 (GAME track) Before GAME-020.1 runs: confirm the release carrying GAME-018 and GAME-020 is live in production — write the date and image tag in work/tickets/GAME-020.1/ticket.md (Notes). Take the pre-release DB backup before GAME-020.1 is deployed.
-- [ ] M-G6 (GAME track) Approve plan for GAME-022: work/tickets/GAME-022/plan.md (gate plan-approval; defaults: licence = audit row only, no migration; split replace into GAME-022.1; raw PNG + query metadata; cap 409 `option_limit`).
+- [x] M-G6 (GAME track) Approve plan for GAME-022: work/tickets/GAME-022/plan.md (gate plan-approval; defaults: licence = audit row only, no migration; split replace into GAME-022.1; raw PNG + query metadata; cap 409 `option_limit`).
