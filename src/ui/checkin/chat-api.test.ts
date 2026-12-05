@@ -1,3 +1,5 @@
+import { fromAvatarLook } from "@/lib/sprites/character";
+import { derivedChoice, lookFromChoice } from "@/lib/sprites/pixel-look";
 import { describe, expect, it } from "vitest";
 import { ApiAccessError, type ApiFetch } from "@/lib/api/fetch";
 import { createChatApi } from "./chat-api";
@@ -117,7 +119,13 @@ describe("chat-api", () => {
     expect(JSON.parse(String(a.calls[1][1]?.body))).toEqual({ body: "@An", mentions: m });
   });
   it("mentionable encodes q and rejects a bad shape as internal", async () => {
-    const m = { id: "m1", displayName: "Đỗ", pixelLook: null, hasPhoto: false, photoVersion: 0 };
+    const m = {
+      id: "m1",
+      displayName: "Đỗ",
+      character: fromAvatarLook(lookFromChoice(derivedChoice("t"))),
+      hasPhoto: false,
+      photoVersion: 0,
+    };
     const a = fake(() => jsonRes({ members: [m] }));
     expect(await a.api.mentionable("Đỗ a")).toEqual({ ok: true, value: [m] });
     await a.api.mentionable("");

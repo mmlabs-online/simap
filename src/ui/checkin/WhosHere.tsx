@@ -61,7 +61,7 @@ export function WhosHere({
                   onClick={() => onFocus(row.seatCode)}
                   className="flex min-h-control w-full items-center gap-3 rounded-lg border border-border bg-surface p-2 text-left enabled:cursor-pointer enabled:hover:bg-canvas disabled:cursor-not-allowed transition-[color,background-color,border-color,box-shadow,transform] duration-(--duration-ui) ease-out"
                 >
-                  <PixelHead atlas={atlas} look={row.look} />
+                  <PixelHead atlas={atlas} character={row.character} />
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate text-label font-semibold text-text-primary">
                       {name}

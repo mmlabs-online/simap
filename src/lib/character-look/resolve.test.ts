@@ -7,6 +7,7 @@ import type { SpriteManifest } from "@/lib/sprites/types";
 import {
   characterOfStored,
   characterOfView,
+  characterOfWire,
   derivedCharacter,
   derivedRefs,
   parseCharacterLook,
@@ -218,5 +219,12 @@ describe("wire", () => {
       fromAvatarLook(lookFromChoice({ skin: 1, hair: 1, style: 2, shirt: 1 })),
     );
     expect(characterOfView({ look: null }, "s")).toEqual(fromAvatarLook(avatarFor("s")));
+  });
+
+  it("characterOfWire: a valid character is kept; a bad or missing one falls back to the seed's", () => {
+    expect(characterOfWire(good, "s")).toEqual(good);
+    const derived = fromAvatarLook(avatarFor("s"));
+    expect(characterOfWire(undefined, "s")).toEqual(derived);
+    expect(characterOfWire({ ...good, skin: "red" }, "s")).toEqual(derived);
   });
 });

@@ -151,12 +151,59 @@ try {
     await rows("select * from map_items where org_id = $1 order by builtin_key", [stage2Org]),
   );
 
+  // Stage 3 (GAME-020): everything before the character options, so index looks exist (as in production, where
+  // they were stored before GAME-013) when the later run seeds the catalogs and then copies the looks.
+  const CHARACTER_OPTIONS_VERSION = "20261204180000";
+  const stage3Lines = [];
+  for (const f of (await readdir(dir)).filter(
+    (n) => n.endsWith(".sql") && n < CHARACTER_OPTIONS_VERSION,
+  )) {
+    await copyFile(path.join(dir, f), path.join(stageDir, f));
+  }
+  stage3Lines.push(...(await run(stageDir)));
+  const copyOrg1 = randomUUID();
+  const copyOrg2 = randomUUID();
+  /** @type {Record<string, string>} */
+  const copyMembers = {};
+  const addIndexMember = async (
+    /** @type {string} */ name,
+    /** @type {string} */ orgId,
+    /** @type {string | null} */ look,
+    status = "active",
+  ) => {
+    const { rows: r } = await c.query(
+      `insert into members (org_id, sub, email, display_name, status, pixel_look)
+       values ($1, $2, $3, $4, $5, $6::jsonb) returning id`,
+      [orgId, randomUUID(), `${name}@simap.example`, name, status, look],
+    );
+    copyMembers[name] = r[0].id;
+  };
+  await addIndexMember("c1a", copyOrg1, '{"skin":3,"hair":5,"style":3,"shirt":6}');
+  await addIndexMember("c1b", copyOrg1, '{"skin":0,"hair":0,"style":1,"shirt":0}');
+  await addIndexMember("c1c", copyOrg1, null);
+  await addIndexMember("c1d", copyOrg1, '{"skin":0,"hair":0,"style":1,"shirt":0}', "deactivated");
+  await addIndexMember("c2a", copyOrg2, '{"skin":1,"hair":2,"style":2,"shirt":3}');
+  const copyBefore = await rows(
+    "select id, pixel_look, updated_at from members where org_id = any($1) order by id",
+    [[copyOrg1, copyOrg2]],
+  );
+
   const laterOnly = await run();
-  const later = [...stage2Lines, ...laterOnly];
+  const later = [...stage2Lines, ...stage3Lines, ...laterOnly];
   check("1 stage 2 org was seeded with 53 map items", stage2Count === 53);
   check(
-    "1 later run applies map_items_new_builtin",
-    laterOnly.some((l) => l.includes("map_items_new_builtin")),
+    "1 stage 3 applies map_items_new_builtin",
+    stage3Lines.some((l) => l.includes("map_items_new_builtin")),
+  );
+  check(
+    "1 stage 3: looks stored before character options exist",
+    copyBefore.filter((m) => m.pixel_look !== null).length === 4,
+  );
+  check(
+    "1 later run applies character_options, wardrobe_items, members_pixel_look_copy",
+    ["character_options", "wardrobe_items", "members_pixel_look_copy"].every((n) =>
+      laterOnly.some((l) => l.includes(n)),
+    ),
   );
   check(
     "1 later run applies members_photo",
@@ -2399,6 +2446,88 @@ try {
       ).length === 1 &&
       (await rows(`select 1 from pg_trigger where tgname = 'members_seed_wardrobe_items_trg'`))
         .length === 1,
+  );
+
+  // 27 pixel look copy (GAME-020): the stage 3 index looks were copied in the same run that seeded the catalogs
+  const copyAfter = await rows(
+    "select id, org_id, pixel_look, pixel_look_v2, updated_at from members where org_id = any($1) order by id",
+    [[copyOrg1, copyOrg2]],
+  );
+  const seededId = async (/** @type {string} */ org, /** @type {string} */ key) =>
+    (
+      await rows("select id from character_colours where org_id = $1 and builtin_key = $2", [
+        org,
+        key,
+      ])
+    )[0]?.id;
+  const styleId = async (/** @type {string} */ org, /** @type {number} */ key) =>
+    (
+      await rows("select id from character_hair_styles where org_id = $1 and style_key = $2", [
+        org,
+        key,
+      ])
+    )[0]?.id;
+  let copiedOk = true;
+  for (const m of copyAfter.filter((r) => r.pixel_look !== null)) {
+    const l = m.pixel_look;
+    const want = {
+      skin: await seededId(m.org_id, `skin.${l.skin}`),
+      hair: await seededId(m.org_id, `hair.${l.hair}`),
+      style: await styleId(m.org_id, l.style),
+      shirt: await seededId(m.org_id, `shirt.${l.shirt}`),
+      pants: await seededId(m.org_id, "pants.0"),
+    };
+    copiedOk &&=
+      JSON.stringify(Object.entries(m.pixel_look_v2 ?? {}).sort()) ===
+      JSON.stringify(Object.entries(want).sort());
+  }
+  check("27 copied looks equal the org's seeded rows per key", copiedOk && copyAfter.length === 5);
+  check(
+    "27 null look stays null",
+    copyAfter.find((m) => m.id === copyMembers.c1c)?.pixel_look_v2 === null,
+  );
+  check(
+    "27 pixel_look values unchanged and members_pixel_look_check present",
+    JSON.stringify(copyAfter.map((m) => m.pixel_look)) ===
+      JSON.stringify(copyBefore.map((m) => m.pixel_look)) &&
+      (await rows(`select 1 from pg_constraint where conname = 'members_pixel_look_check'`))
+        .length === 1,
+  );
+  check(
+    "27 updated_at unchanged",
+    JSON.stringify(copyAfter.map((m) => m.updated_at)) ===
+      JSON.stringify(copyBefore.map((m) => m.updated_at)),
+  );
+  const copyRows = await rows(
+    "select member_id, pixel_look, pixel_look_v2_before, pixel_look_v2_after from members_pixel_look_copy where org_id = any($1)",
+    [[copyOrg1, copyOrg2]],
+  );
+  check(
+    "27 copy table rows = members with a look, after = v2",
+    copyRows.length === 4 &&
+      copyRows.every(
+        (r) =>
+          r.pixel_look_v2_before === null &&
+          JSON.stringify(r.pixel_look_v2_after) ===
+            JSON.stringify(copyAfter.find((m) => m.id === r.member_id)?.pixel_look_v2),
+      ),
+  );
+  check(
+    "27 members_pixel_look_copy has org_id not null and pk (org_id, member_id)",
+    (
+      await rows(
+        `select 1 from information_schema.columns
+         where table_schema = 'public' and table_name = 'members_pixel_look_copy'
+           and column_name = 'org_id' and is_nullable = 'NO'`,
+      )
+    ).length === 1 &&
+      (
+        await rows(
+          `select 1 from pg_constraint where conname = 'members_pixel_look_copy_pkey' and contype = 'p'
+             and (select array_agg(attname::text order by k.ord) from unnest(conkey) with ordinality k(attnum, ord)
+                  join pg_attribute a on a.attrelid = conrelid and a.attnum = k.attnum) = array['org_id', 'member_id']`,
+        )
+      ).length === 1,
   );
 
   // extras

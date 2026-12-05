@@ -161,6 +161,11 @@ export function parseCharacterLook(v: unknown): CharacterLook | null {
   return { skin, hair, style, top, pants, face, headwear: head, hand: null };
 }
 
+/** A character from the wire (chat, @ list): a valid one is kept, anything else falls back to the seed's. */
+export function characterOfWire(v: unknown, seed: string): CharacterLook {
+  return parseCharacterLook(v) ?? characterOfView({ look: null }, seed);
+}
+
 /** The character a seat view draws: the server's resolved one, else the index look or the seed (older answers). */
 export function characterOfView(
   view: { look: unknown; character?: CharacterLook },

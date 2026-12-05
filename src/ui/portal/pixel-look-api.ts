@@ -1,7 +1,6 @@
 import { parseStoredLookV2 } from "@/lib/character-look/refs";
 import type { PixelLookV2 } from "@/lib/character-look/types";
 import type { CharacterOptionsDto } from "@/lib/character-options/types";
-import { parsePixelLook, type PixelLook } from "@/lib/sprites/pixel-look";
 import { ApiAccessError, type ApiFetch } from "@/lib/api/fetch";
 import { WARDROBE_SLOTS, type WardrobeItemsDto } from "@/lib/wardrobe/types";
 
@@ -56,12 +55,6 @@ export function createPixelLookApi(fetcher: ApiFetch) {
 
   return {
     get: () => call<PixelLookV2 | null>(ME, { method: "GET" }, readLook),
-    /** The index-form look (legacy route) for the surfaces that still draw from it (check-in welcome card). */
-    getIndexLook: () =>
-      call<PixelLook | null>("/api/me/pixel-look", { method: "GET" }, async (res) => {
-        const look = ((await res.json()) as { look?: unknown } | null)?.look;
-        return { ok: true, value: parsePixelLook(look) };
-      }),
     save: (look: PixelLookV2) =>
       call<PixelLookV2>(
         ME,

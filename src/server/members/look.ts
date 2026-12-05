@@ -1,7 +1,6 @@
 import "server-only";
-import { parseStoredLookV2, refusedKey, v1Refs, wornRefs } from "@/lib/character-look/refs";
+import { parseStoredLookV2, refusedKey, wornRefs } from "@/lib/character-look/refs";
 import { LOOK_V2_KEYS, type LookOptions, type PixelLookV2 } from "@/lib/character-look/types";
-import { parsePixelLook } from "@/lib/sprites/pixel-look";
 import { writeAudit } from "@/server/audit/write";
 import { lockOptionCatalog } from "@/server/character-options/edit";
 import { readLookOptions } from "@/server/character-options/look-options";
@@ -29,7 +28,7 @@ export class LookAbort extends Error {
 export type LookLock = {
   memberId: string;
   opts: LookOptions;
-  /** What the member wears now, per key (stored v2, else the mapped index look). */
+  /** What the member wears now, per key (the stored v2). */
   worn: Partial<PixelLookV2>;
 };
 
@@ -49,12 +48,11 @@ export async function withLookLock<T>(
       const { rows } = await orgQuery<{
         id: string;
         status: string;
-        pixel_look: unknown;
         pixel_look_v2: unknown;
       }>(
         c,
         scope,
-        "select id, status, pixel_look, pixel_look_v2 from members where org_id = $1 and sub = $2 for update",
+        "select id, status, pixel_look_v2 from members where org_id = $1 and sub = $2 for update",
         [sub],
       );
       const me = rows[0];
@@ -64,7 +62,7 @@ export async function withLookLock<T>(
       return fn(c, {
         memberId: me.id,
         opts,
-        worn: wornRefs(me.pixel_look_v2, me.pixel_look, opts),
+        worn: wornRefs(me.pixel_look_v2, null, opts),
       });
     });
     return { ok: true, value };
@@ -74,25 +72,21 @@ export async function withLookLock<T>(
   }
 }
 
-/** The caller's own stored look as refs (null = derived); an index look is mapped to the seeded rows. */
+/** The caller's own stored look as refs (null = derived). */
 export async function getOwnLook(
   db: Db,
   scope: OrgScope,
   sub: string,
 ): Promise<LookOutcome<PixelLookV2 | null>> {
-  const { rows } = await orgQuery<{ pixel_look: unknown; pixel_look_v2: unknown }>(
+  const { rows } = await orgQuery<{ pixel_look_v2: unknown }>(
     db,
     scope,
-    "select pixel_look, pixel_look_v2 from members where org_id = $1 and sub = $2",
+    "select pixel_look_v2 from members where org_id = $1 and sub = $2",
     [sub],
   );
   const me = rows[0];
   if (!me) return notFound;
-  const v2 = parseStoredLookV2(me.pixel_look_v2);
-  if (v2) return { ok: true, value: v2 };
-  const v1 = parsePixelLook(me.pixel_look);
-  if (!v1) return { ok: true, value: null };
-  return { ok: true, value: v1Refs(v1, await readLookOptions(db, scope)) };
+  return { ok: true, value: parseStoredLookV2(me.pixel_look_v2) };
 }
 
 /** Saves the caller's own look; every ref must be a row of the org, visible or already worn. Audits only a change. */
@@ -124,7 +118,7 @@ export function saveOwnLook(
   });
 }
 
-/** Clears both stored forms (back to the look derived from the member id); audits only a change. */
+/** Clears the stored look (back to the look derived from the member id); audits only a change. */
 export async function resetOwnLook(
   db: Db,
   scope: OrgScope,
@@ -144,8 +138,8 @@ export async function resetOwnLook(
       const { rows } = await orgQuery<{ id: string }>(
         c,
         scope,
-        `update members set pixel_look = null, pixel_look_v2 = null, updated_at = now()
-         where org_id = $1 and sub = $2 and (pixel_look is not null or pixel_look_v2 is not null)
+        `update members set pixel_look_v2 = null, updated_at = now()
+         where org_id = $1 and sub = $2 and pixel_look_v2 is not null
          returning id`,
         [sub],
       );

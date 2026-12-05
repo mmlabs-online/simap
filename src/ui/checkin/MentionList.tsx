@@ -1,4 +1,4 @@
-import { derivedChoice } from "@/lib/sprites/pixel-look";
+import { characterOfWire } from "@/lib/character-look/resolve";
 import type { MentionableMember } from "@/lib/chat/types";
 import type { Atlas } from "../roomlayout/loadAtlas";
 import { chatCopy } from "../copy/chat";
@@ -54,7 +54,7 @@ export function MentionList({
               <ChatAvatar
                 photoUrl={photoUrl?.(m.id) ?? null}
                 atlas={atlas}
-                look={m.pixelLook ?? derivedChoice(m.id)}
+                character={characterOfWire(m.character, m.id)}
               />
               <span className="min-w-0 flex-1 truncate text-base text-text-primary">
                 {m.displayName}

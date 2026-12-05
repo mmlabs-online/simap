@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { PixelLook } from "@/lib/sprites/pixel-look";
+import type { CharacterLook } from "@/lib/sprites/character";
 import type { Atlas } from "../roomlayout/loadAtlas";
 import { PixelHead } from "./PixelHead";
 
@@ -17,14 +17,14 @@ export function showsPhoto(url: string | null, failedUrl: string | null): url is
 export function ChatAvatar({
   photoUrl,
   atlas,
-  look,
+  character,
 }: {
   photoUrl: string | null;
   atlas: Atlas | null;
-  look: PixelLook;
+  character: CharacterLook;
 }) {
   const [failed, setFailed] = useState<string | null>(null);
-  if (!showsPhoto(photoUrl, failed)) return <PixelHead atlas={atlas} look={look} />;
+  if (!showsPhoto(photoUrl, failed)) return <PixelHead atlas={atlas} character={character} />;
   return (
     <span aria-hidden className="flex size-8 shrink-0 overflow-hidden rounded-full bg-tile">
       <img

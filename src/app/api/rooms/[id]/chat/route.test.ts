@@ -1,3 +1,5 @@
+import { fromAvatarLook } from "@/lib/sprites/character";
+import { derivedChoice, lookFromChoice } from "@/lib/sprites/pixel-look";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const getPool = vi.fn<() => unknown>(() => ({}));
@@ -54,7 +56,13 @@ const post = (body: unknown, id = ID) =>
 
 const DTO = {
   id: "7",
-  author: { memberId: ID, displayName: "A", pixelLook: null, hasPhoto: false, photoVersion: 0 },
+  author: {
+    memberId: ID,
+    displayName: "A",
+    character: fromAvatarLook(lookFromChoice(derivedChoice("t"))),
+    hasPhoto: false,
+    photoVersion: 0,
+  },
   createdAt: "2026-12-01T05:00:00.000000Z",
   body: "hi",
   deleted: false,

@@ -126,7 +126,7 @@ describe("own look, reference form (db)", () => {
     expect(await saveOwnLook(pool, m.scope, m.sub, next)).toEqual({ ok: true, value: next });
   });
 
-  it("hidden worn through a v1 index look (Admin hid the member's skin.N) -> accepted", async () => {
+  it("an index look alone no longer counts as worn: hidden ref -> 422 not_allowed", async () => {
     const m = await member();
     const { id, look } = await ids(m.orgId);
     await pool.query(
@@ -134,13 +134,18 @@ describe("own look, reference form (db)", () => {
       [m.orgId],
     );
     await hide("character_colours", id("skin.1"));
-    expect(await saveOwnLook(pool, m.scope, m.sub, look({ style: id("style.3") }))).toMatchObject({
-      ok: true,
-    });
-    await hide("character_colours", id("hair.5"));
-    expect(await saveOwnLook(pool, m.scope, m.sub, look({ hair: id("hair.5") }))).toEqual(
+    expect(await saveOwnLook(pool, m.scope, m.sub, look({ skin: id("skin.1") }))).toEqual(
       NOT_ALLOWED,
     );
+    // A stored v2 look still counts as worn.
+    await pool.query("update members set pixel_look_v2 = $2::jsonb where org_id = $1", [
+      m.orgId,
+      JSON.stringify(look({ hair: id("hair.5") })),
+    ]);
+    await hide("character_colours", id("hair.5"));
+    expect(await saveOwnLook(pool, m.scope, m.sub, look({ hair: id("hair.5") }))).toMatchObject({
+      ok: true,
+    });
   });
 
   it("an id of another org's row (exists there) -> 422 not_allowed; a random uuid -> 422 not_allowed", async () => {
@@ -200,7 +205,7 @@ describe("own look, reference form (db)", () => {
     });
   });
 
-  it("reset clears both columns, one audit with look null; reset again writes none", async () => {
+  it("reset clears pixel_look_v2, leaves pixel_look, one audit; reset again writes none", async () => {
     const m = await member();
     const { look } = await ids(m.orgId);
     await pool.query(
@@ -209,7 +214,10 @@ describe("own look, reference form (db)", () => {
     );
     await saveOwnLook(pool, m.scope, m.sub, look());
     expect(await resetOwnLook(pool, m.scope, m.sub)).toEqual({ ok: true, value: null });
-    expect(await cols(m.orgId, m.sub)).toEqual({ pixel_look: null, pixel_look_v2: null });
+    expect(await cols(m.orgId, m.sub)).toEqual({
+      pixel_look: { skin: 0, hair: 0, style: 1, shirt: 0 },
+      pixel_look_v2: null,
+    });
     const rows = await updates(m.orgId);
     expect(rows).toHaveLength(2);
     expect(rows[1].meta).toEqual({ fields: ["pixelLook"], self: true, look: null });
@@ -263,7 +271,7 @@ describe("own look, reference form (db)", () => {
     expect(r).toEqual(NOT_ALLOWED);
   });
 
-  it("getOwnLook: v2 -> refs; v1 -> mapped refs; none -> null", async () => {
+  it("getOwnLook: v2 -> refs; only an index look -> null; none -> null", async () => {
     const m = await member();
     const { id, look } = await ids(m.orgId);
     expect(await getOwnLook(pool, m.scope, m.sub)).toEqual({ ok: true, value: null });
@@ -271,16 +279,7 @@ describe("own look, reference form (db)", () => {
       'update members set pixel_look = \'{"skin":1,"hair":2,"style":2,"shirt":3}\' where org_id = $1',
       [m.orgId],
     );
-    expect(await getOwnLook(pool, m.scope, m.sub)).toEqual({
-      ok: true,
-      value: {
-        skin: id("skin.1"),
-        hair: id("hair.2"),
-        style: id("style.2"),
-        shirt: id("shirt.3"),
-        pants: id("pants.0"),
-      },
-    });
+    expect(await getOwnLook(pool, m.scope, m.sub)).toEqual({ ok: true, value: null });
     const v2 = look({ face: id("item.glasses") });
     await saveOwnLook(pool, m.scope, m.sub, v2);
     expect(await getOwnLook(pool, m.scope, m.sub)).toEqual({ ok: true, value: v2 });

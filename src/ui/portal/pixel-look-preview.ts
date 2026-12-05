@@ -117,7 +117,12 @@ const HEAD_SLOTS: readonly Slot[] = ["head", "face", "hair", "headwear"];
  * fits it. Never the blink frame, so it is static. Null when a frame is missing or the group has no ops.
  */
 export function headOpsOf(manifest: SpriteManifest, look: CharacterLook): Boxed | null {
-  const { ops, missing } = resolveCharacter(look, viewPose("front"), manifest);
+  // Only head slots are kept; the atlas has no pants frames, so a look with pants must not count them as missing.
+  const { ops, missing } = resolveCharacter(
+    { ...look, top: null, pants: null },
+    viewPose("front"),
+    manifest,
+  );
   if (missing.length > 0) return null;
   return boxOf(ops.filter((o) => HEAD_SLOTS.includes(o.slot)));
 }
