@@ -69,3 +69,56 @@ None.
 
 ### Follow-ups (out of scope)
 - "Draw uploaded wardrobe items on maps and in the picker" (GAME-018 plan:351), as in impl-log.
+
+## Attempt 2
+Verdict: PASS
+
+Date: 2026-12-05. REWORK of attempt 1 (Issues 1 and 2). Base `origin/main`, diff `git diff origin/main...HEAD`. Since the attempt 1 review commit (`47263292`) the source changed only in `src/ui/characters/ItemUploadDialog.tsx` (2 lines) and `ItemUploadDialog.test.tsx` (+9).
+
+### Checks (run by reviewer)
+- `pnpm format:check` — "All matched files use the correct format." (exit 0)
+- `pnpm typecheck` — exit 0
+- `pnpm check:layers` — "check-layers: 1511 files, no violations" (exit 0)
+- `pnpm test` — "Test Files 594 passed | 1 skipped (595)", "Tests 5983 passed | 7 skipped (5990)" (exit 0). This is one more than attempt 1 (5982), which is the new submitting test. The known flake `scripts/sprites/contact-sheet.test.ts` passed.
+- `pnpm build` — exit 0
+- `pnpm test:db` — CI only, not run (no DB change).
+
+The results match impl-log.md attempt 2.
+
+### Attempt 1 issues
+- Issue 1 (🔴 contrast): fixed. `ItemUploadDialog.tsx:78` is now `w-fit text-label font-semibold text-text-primary underline`, which matches the kit `linkClass`. `text-primary` on `surface` is a verified text pair (`src/lib/color/tokens.test.ts:131`). No `text-workspace-action` is left in `src/ui`. The regression guard is `ItemUploadDialog.test.tsx:43-44` (the download `<a>` contains `text-text-primary` and the markup has no `text-workspace-action`). It would fail on the attempt 1 class.
+- Issue 2 (🟡 dangling aria-describedby): fixed. `ItemUploadDialog.tsx:64` is now `gate.open || submitting ? undefined : hintId`, which mirrors the hint condition `!gate.open && !submitting` at `:192`. The test "while submitting, the submit button has no aria-describedby (the hint is hidden)" (`ItemUploadDialog.test.tsx:66-71`) renders with the licence unticked and `submitting: true`. On attempt 1 code it would fail, because `hintId` was set. The existing test "Upload is disabled until the licence is ticked; the hint id is the submit's aria-describedby" still passes, so the non-submitting wiring is unchanged.
+
+### Acceptance criteria
+- [x] 1 Invalid sheets are explained before upload. Evidence is unchanged from attempt 1, and all those tests still pass.
+- [—] 2 Worn preview: moved to GAME-023.1 (plan U-A, approved). The slice 1 preview test passes.
+- [x] 3 Upload is disabled until the licence box is ticked. Evidence is unchanged, and the tests pass.
+- [x] 4 Plain UI kit: the link now uses the kit link style and a verified text token pair (Issue 1). The token guard and layers are green.
+- [x] Replace sheet (scope item): evidence is unchanged, and the tests pass.
+- [x] Checks are green (see above).
+
+Ming verification after merge (not verified here; carry these into the PR):
+- On a deployment with Google Drive configured: upload a valid recolourable top and a headwear item, then replace one sheet. Each appears in the Items list, and the audit log has `wardrobe_item.create` / `wardrobe_item.sheet_replace` with `licenceConfirmed: true`.
+- "Wear it": an uploaded item can be picked by a member, but the room map still draws the base layer for it.
+
+### Scope and rules
+- R4: the rework touched only the two files named in the issues (both in the plan's file list). There are no out-of-plan files.
+- R1, R3, R5, D36: no change from attempt 1. Layers are clean, there are no new strings, and the new behaviour has tests.
+- High paths touched: none.
+- Regressions: none found. The rest of the diff is identical to what attempt 1 reviewed.
+
+### Issues
+None.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+These are carried from attempt 1 and are still open (optional):
+- `charactersCopy.upload.choose` is unused.
+- The licence help line is not linked to the checkbox through `aria-describedby`.
+- `formVerdict` casts `f.code as "image_bad_size"`.
+- Re-picking the same file fires no `change` event (`e.target.value = ""` would fix it).
+
+### Follow-ups (out of scope)
+- "Draw uploaded wardrobe items on maps and in the picker" (GAME-018 plan:351).
