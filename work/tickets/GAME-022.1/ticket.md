@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-05 |
-| Claimed by | |
+| Claimed by | claude@2026-12-05T13:00:00Z |
 | PR | — |
 
 Track: GAME (runs on `main`, D144). Slice 2 of GAME-022. Branch `ticket/GAME-022.1` from `origin/main`; PR into `main`.
