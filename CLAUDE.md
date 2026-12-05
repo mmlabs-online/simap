@@ -67,7 +67,7 @@ One orchestrated loop per ticket. **The main session is the orchestrator** (suba
 /run-batch …    →  several tickets: plan all → one approval round → build + PR each (--auto-merge: merge Low / approved Medium, then continue)
 ```
 
-- Each ticket runs on branch `ticket/<ID>` (or the session's mandated branch). Feature tracks (`.claude/loop.config.md` → *Feature tracks*, D142) use their own prefix and base branch: GAME tickets branch from and PR into `feature/change-game-ui`, and their board rows change there. The board `work/backlog.md` changes only on `main`; tickets run in the pick order of `loop.config.md` (default: row order).
+- Each ticket runs on branch `ticket/<ID>` (or the session's mandated branch). Feature tracks (`.claude/loop.config.md` → *Feature tracks*, D142) use their own prefix and base branch. The GAME track has been merged into `main` (D144): GAME tickets keep their prefix but branch from and PR into `main`, like SIM tickets. The board `work/backlog.md` changes only on `main`; tickets run in the pick order of `loop.config.md` (default: row order).
 - A ticket is claimed with `Claimed by: claude@<timestamp>` and every run appends to `## Handoff` in its `ticket.md`.
 - **Ming approves and merges every PR.** The only exception is `/run-batch --auto-merge`: Low PRs when `Auto-merge Low` is on, Medium PRs Ming approved in the batch round; High never.
 - Project settings (ticket prefix, scope sources, checks, consult table, review triggers, High paths, guardrails): `.claude/loop.config.md`.

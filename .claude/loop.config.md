@@ -14,12 +14,15 @@ SIM-002 and the spec fill them.**
 <!-- Overrides of the kit's `main`-based rules for tickets of one feature branch. Project-owned. -->
 | Track | Ticket prefix | Base branch | Ticket branch | PR into | Board and decisions changed on |
 |---|---|---|---|---|---|
-| Visual overhaul (spec VIS) | `GAME` (`GAME-001`…) | `feature/change-game-ui` | `ticket/<ID>` from the latest `origin/feature/change-game-ui` | `feature/change-game-ui` | `feature/change-game-ui` |
+| Visual overhaul (spec VIS) | `GAME` (`GAME-001`…) | `main` | `ticket/<ID>` from the latest `origin/main` | `main` | `main` |
 
 For a track ticket, every place where `/run`, `/run-batch`, `/ticket`, `/bug` and `/status` say `main` or
 `origin/main` (switch, pull, rebase, diff base, board rule, PR base) means the track's base branch instead. Ticket
 numbers are counted per prefix (`GAME-001` is the first GAME ticket). `SIM` tickets keep using `main`. Ming merges
 the feature branch into the default branch when the track is done (D142).
+
+The GAME track was merged into `main` (#289, 2026-12-05) and no longer uses a feature branch (D144): GAME tickets
+keep the `GAME` prefix but run like `SIM` tickets, from and into `main`, with their board rows on `main`.
 
 ## Selection
 - Pick order: `board`

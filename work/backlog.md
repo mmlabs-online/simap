@@ -281,4 +281,4 @@ SIM-033 waits for M-63 (Ming packs the real atlas from a PC; deferred 2026-11-25
 
 SIM-095 dropped (D120, CSV stays the only export). SIM-096 merged into SIM-119.6 (D121). SIM-099 parked (M-118).
 
-GAME-001…GAME-023 are the visual overhaul track (spec VIS, D134–D143): they run on `feature/change-game-ui` (D142, `.claude/loop.config.md` → *Feature tracks*).
+GAME-001…GAME-023 are the visual overhaul track (spec VIS, D134–D143): they ran on `feature/change-game-ui` (D142) until the track merged into `main` (#289); from GAME-020.1 on they branch from and PR into `main` (D144).
