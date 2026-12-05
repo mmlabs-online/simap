@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | S |
 | Areas | api, security |
@@ -43,6 +43,7 @@ Spec VIS-07 (D137), R6, R7. Design approved with `work/tickets/GAME-022/plan.md`
 - DB: version bump, cross-org 404, builtin refusal, audit row.
 
 ## Notes / answers from Ming
+Plan approved (2026-12-05, batch 2026-12-05-1). Merge approved (2026-12-05, batch 2026-12-05-1). All defaults ("duyệt hết, theo mặc định").
 Design approved with the GAME-022 plan (2026-12-05).
 
 ## Handoff
