@@ -9,9 +9,14 @@ import {
   type OptionPatchValue,
 } from "@/lib/character-options/types";
 import type { AvatarView } from "@/lib/sprites/avatar";
-import type { CharacterLook } from "@/lib/sprites/character";
+import { NO_RECOLOUR, type CharacterLook } from "@/lib/sprites/character";
 import type { SpriteManifest } from "@/lib/sprites/types";
 import { atLeastTier, type Tier } from "@/lib/tier";
+import {
+  type WardrobeItemDto,
+  type WardrobeItemsDto,
+  type WardrobeSlot,
+} from "@/lib/wardrobe/types";
 import { normaliseHex } from "@/lib/validate/character-options";
 import { text } from "@/lib/validate/map-item";
 import { previewOpsOfLook, type Boxed } from "../portal/pixel-look-preview";
@@ -29,7 +34,7 @@ export function listOf(options: CharacterOptionsDto, list: ListKey): readonly Op
   return list === "hairStyles" ? options.hairStyles : options.colours[list];
 }
 
-export function counts(rows: readonly OptionRow[]): { visible: number; hidden: number } {
+export function counts(rows: readonly { hidden: boolean }[]): { visible: number; hidden: number } {
   const hidden = rows.filter((r) => r.hidden).length;
   return { visible: rows.length - hidden, hidden };
 }
@@ -40,7 +45,9 @@ export function isLastVisible(rows: readonly OptionRow[], id: string): boolean {
   return visible.length === 1 && visible[0].id === id;
 }
 
-export const hiddenToggle = (row: OptionRow): OptionPatchValue => ({ hidden: !row.hidden });
+export const hiddenToggle = (row: { hidden: boolean }): OptionPatchValue => ({
+  hidden: !row.hidden,
+});
 
 /** The full id list with `id` moved one place; null when it cannot move that way. Hidden ids stay in the list. */
 export function moveId(ids: readonly string[], id: string, delta: -1 | 1): string[] | null {
@@ -169,6 +176,7 @@ export function sampleLook(
   options: CharacterOptionsDto,
   selection: Selection,
   draft: Draft | null,
+  item: WardrobeItemDto | null = null,
 ): { look: CharacterLook; parts: PreviewPart[] } | null {
   const pick = (list: ListKey): OptionRow | null => {
     const rows = listOf(options, list);
@@ -193,19 +201,21 @@ export function sampleLook(
   const style = pick("hairStyles") as HairStyleDto | null;
   if (!skin || !hair || !shirt || !pants || !style) return null;
   parts.push({ name: style.name, mark: style.hidden ? "hidden" : null });
-  return {
-    look: {
-      skin,
-      hair,
-      style: style.styleKey,
-      top: { item: null, colour: shirt },
-      pants: { item: null, colour: pants },
-      face: null,
-      headwear: null,
-      hand: null,
-    },
-    parts,
+  const look: CharacterLook = {
+    skin,
+    hair,
+    style: style.styleKey,
+    top: { item: null, colour: shirt },
+    pants: { item: null, colour: pants },
+    face: null,
+    headwear: null,
+    hand: null,
   };
+  if (item && canPreviewItem(item)) {
+    parts.push({ name: item.name, mark: item.hidden ? "hidden" : null });
+    return { look: lookWithItem(look, item), parts };
+  }
+  return { look, parts };
 }
 
 /** The boxed ops of the sample. When the art has no pants layer, it is drawn without pants and `pantsDrawn` is false. */
@@ -219,4 +229,60 @@ export function samplePreview(
   if (!look.pants) return null;
   const box = previewOpsOfLook(manifest, { ...look, pants: null }, view);
   return box ? { box, pantsDrawn: false } : null;
+}
+
+// Items (wardrobe)
+
+export type ItemEditing = { slot: WardrobeSlot; id: string; draft: string; error: string | null };
+/** The last refused item write; `rowId` null means the slot list itself (reorder). */
+export type ItemError = { slot: WardrobeSlot; rowId: string | null; message: string };
+
+export const itemsOf = (dto: WardrobeItemsDto, slot: WardrobeSlot): readonly WardrobeItemDto[] =>
+  dto.items[slot] ?? [];
+
+/** False for an item the sample cannot draw yet: an uploaded one (no built-in key) or headwear without a hair mode. */
+export const canPreviewItem = (item: WardrobeItemDto): boolean =>
+  item.builtinKey !== null && (item.slot !== "headwear" || item.hairMode !== null);
+
+/** `base` wearing `item` by the recolour rule (OQ-97): the shirt and pants hexes come from `base`. Mirrors the item part of `resolve.ts`. */
+export function lookWithItem(base: CharacterLook, item: WardrobeItemDto): CharacterLook {
+  const key = item.builtinKey;
+  if (key === null) return base;
+  const shirt = base.top?.colour ?? NO_RECOLOUR;
+  const tint = (hex: string) => (item.recolourable ? hex : NO_RECOLOUR);
+  switch (item.slot) {
+    case "top":
+      return { ...base, top: { item: key, colour: tint(shirt) } };
+    case "outfit":
+      return {
+        ...base,
+        top: { item: key, colour: tint(shirt) },
+        pants: { item: key, colour: tint(base.pants?.colour ?? NO_RECOLOUR) },
+      };
+    case "headwear":
+      return item.hairMode ? { ...base, headwear: { item: key, hairMode: item.hairMode } } : base;
+    case "face":
+      return { ...base, face: key };
+  }
+}
+
+export function itemErrorMessage(code: string): string {
+  switch (code) {
+    case "invalid_option":
+      return charactersCopy.errors.invalidOption;
+    case "invalid_order":
+      return charactersCopy.errors.staleOrder;
+    default:
+      return apiErrorMessage(code);
+  }
+}
+
+/** `reload` is true when the list the Admin saw is stale (a refused order). */
+export function settleItem(result: { ok: true } | { ok: false; code: string }): Settled {
+  if (result.ok || result.code === "not_found") return { kind: "done" };
+  return {
+    kind: "error",
+    message: itemErrorMessage(result.code),
+    reload: result.code === "invalid_order",
+  };
 }

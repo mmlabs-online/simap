@@ -1,0 +1,217 @@
+import { useId } from "react";
+import type { WardrobeItemDto, WardrobeSlot } from "@/lib/wardrobe/types";
+import { WARDROBE_LIMITS } from "@/lib/wardrobe/types";
+import { charactersCopy } from "../copy/characters";
+import { Button } from "../Button";
+import { Card } from "../Card";
+import { Pill } from "../Chip";
+import { DialogField } from "../EntityFormDialog";
+import { canPreviewItem, counts, type ItemEditing, type ItemError } from "./characters-state";
+
+const copy = charactersCopy;
+
+export type ItemListHandlers = {
+  onPreview: (item: WardrobeItemDto) => void;
+  onRenameStart: (item: WardrobeItemDto) => void;
+  onRenameChange: (draft: string) => void;
+  onRenameSave: () => void;
+  onRenameCancel: () => void;
+  onToggleHidden: (item: WardrobeItemDto) => void;
+  onMove: (item: WardrobeItemDto, delta: -1 | 1) => void;
+};
+
+export type ItemListProps = {
+  slot: WardrobeSlot;
+  rows: readonly WardrobeItemDto[];
+  selectedId: string | null;
+  /** The id of the write in flight; every mutating button is disabled while it is set. */
+  busy: string | null;
+  error: ItemError | null;
+  editing: ItemEditing | null;
+  handlers: ItemListHandlers;
+};
+
+function Row({
+  row,
+  index,
+  total,
+  selected,
+  busy,
+  error,
+  editing,
+  handlers,
+}: {
+  row: WardrobeItemDto;
+  index: number;
+  total: number;
+  selected: boolean;
+  busy: boolean;
+  error: string | null;
+  editing: ItemEditing | null;
+  handlers: ItemListHandlers;
+}) {
+  const id = useId();
+  const r = copy.row;
+  const previewable = canPreviewItem(row);
+  return (
+    <li className="flex flex-col gap-2 px-5 py-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          {editing ? (
+            <form
+              className="flex flex-col gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                handlers.onRenameSave();
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") handlers.onRenameCancel();
+              }}
+            >
+              <DialogField
+                label={r.renameField}
+                icon="edit"
+                value={editing.draft}
+                maxLength={WARDROBE_LIMITS.name}
+                autoComplete="off"
+                autoFocus
+                aria-invalid={editing.error ? true : undefined}
+                aria-describedby={editing.error ? `${id}-edit` : undefined}
+                onChange={(e) => handlers.onRenameChange(e.target.value)}
+              />
+              {editing.error && (
+                <p id={`${id}-edit`} role="alert" className="text-caption text-danger">
+                  {editing.error}
+                </p>
+              )}
+              <div className="flex gap-2">
+                <Button type="submit" size="sm" disabled={busy}>
+                  {r.save}
+                </Button>
+                <Button variant="tonal" size="sm" onClick={handlers.onRenameCancel}>
+                  {r.cancel}
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <p className="flex flex-wrap items-center gap-2 text-label font-medium text-text-primary">
+              <span className="min-w-0 break-words">{row.name}</span>
+              {row.recolourable && <Pill label={copy.items.recolourable} />}
+              {row.hidden && <Pill label={copy.hidden} />}
+            </p>
+          )}
+          {!editing && !previewable && (
+            <p className="text-caption text-text-secondary">{copy.items.noPreview}</p>
+          )}
+        </div>
+        {!editing && (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant={selected ? "filled" : "tonal"}
+              size="sm"
+              icon={selected ? "check" : undefined}
+              aria-pressed={selected}
+              aria-label={r.previewLabel(row.name)}
+              disabled={!previewable}
+              onClick={() => handlers.onPreview(row)}
+            >
+              {r.preview}
+            </Button>
+            <Button
+              variant="tonal"
+              size="sm"
+              icon="edit"
+              aria-label={r.renameLabel(row.name)}
+              disabled={busy}
+              onClick={() => handlers.onRenameStart(row)}
+            >
+              {r.rename}
+            </Button>
+            <Button
+              variant="tonal"
+              size="sm"
+              aria-label={row.hidden ? r.showLabel(row.name) : r.hideLabel(row.name)}
+              disabled={busy}
+              onClick={() => handlers.onToggleHidden(row)}
+            >
+              {row.hidden ? r.show : r.hide}
+            </Button>
+            <Button
+              variant="tonal"
+              size="sm"
+              icon="arrow_upward"
+              aria-label={r.moveUpLabel(row.name)}
+              data-move={`${row.id}:up`}
+              disabled={busy || index === 0}
+              onClick={() => handlers.onMove(row, -1)}
+            />
+            <Button
+              variant="tonal"
+              size="sm"
+              icon="arrow_downward"
+              aria-label={r.moveDownLabel(row.name)}
+              data-move={`${row.id}:down`}
+              disabled={busy || index === total - 1}
+              onClick={() => handlers.onMove(row, 1)}
+            />
+          </div>
+        )}
+      </div>
+      {error && (
+        <p role="alert" className="text-caption text-danger">
+          {error}
+        </p>
+      )}
+    </li>
+  );
+}
+
+/** One slot's items with rename, hide, show, reorder and preview. Pure. */
+export function ItemList({
+  slot,
+  rows,
+  selectedId,
+  busy,
+  error,
+  editing,
+  handlers,
+}: ItemListProps) {
+  const headingId = useId();
+  const { visible, hidden } = counts(rows);
+  return (
+    <section aria-labelledby={headingId} className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 id={headingId} className="text-label font-semibold text-text-primary">
+          {copy.items.slots[slot]}
+        </h3>
+        <p className="text-caption text-text-secondary">{copy.counts(visible, hidden)}</p>
+      </div>
+      <Card>
+        {rows.length === 0 ? (
+          <p className="px-5 py-4 text-caption text-text-secondary">{copy.items.empty}</p>
+        ) : (
+          <ul role="list" className="divide-y divide-divider">
+            {rows.map((row, index) => (
+              <Row
+                key={row.id}
+                row={row}
+                index={index}
+                total={rows.length}
+                selected={row.id === selectedId}
+                busy={busy !== null}
+                error={error?.rowId === row.id ? error.message : null}
+                editing={editing?.id === row.id ? editing : null}
+                handlers={handlers}
+              />
+            ))}
+          </ul>
+        )}
+      </Card>
+      {error && error.rowId === null && (
+        <p role="alert" className="text-label text-danger">
+          {error.message}
+        </p>
+      )}
+    </section>
+  );
+}

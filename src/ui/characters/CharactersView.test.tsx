@@ -3,9 +3,10 @@ import { describe, expect, it } from "vitest";
 import { apiErrorMessage } from "../copy/api";
 import { charactersCopy } from "../copy/characters";
 import { groupsCopy } from "../copy/groups";
-import { CharactersView, type CharactersViewProps } from "./CharactersView";
+import { CharactersView, type CharactersViewProps, type ItemsViewProps } from "./CharactersView";
 import { defaultSelection } from "./characters-state";
 import { colour, options, style } from "./test-options";
+import { item, wardrobeItems } from "./test-wardrobe";
 
 const noop = () => {};
 const handlers = {
@@ -22,6 +23,25 @@ const handlers = {
   onAddCancel: noop,
   onRetry: noop,
 };
+const itemHandlers = {
+  onPreview: noop,
+  onRenameStart: noop,
+  onRenameChange: noop,
+  onRenameSave: noop,
+  onRenameCancel: noop,
+  onToggleHidden: noop,
+  onMove: noop,
+  onRetry: noop,
+};
+const itemsProps = (over: Partial<ItemsViewProps> = {}): ItemsViewProps => ({
+  load: { status: "ready", errorCode: null },
+  data: wardrobeItems(),
+  selectedId: null,
+  error: null,
+  editing: null,
+  handlers: itemHandlers,
+  ...over,
+});
 const base = (over: Partial<CharactersViewProps> = {}): CharactersViewProps => {
   const o = options();
   return {
@@ -35,6 +55,7 @@ const base = (over: Partial<CharactersViewProps> = {}): CharactersViewProps => {
     adding: null,
     status: null,
     handlers,
+    items: itemsProps(),
     ...over,
   };
 };
@@ -51,6 +72,8 @@ describe("CharactersView", () => {
     expect(html).toContain(charactersCopy.noAccess);
     expect(html).toContain('role="alert"');
     expect(html).not.toContain("<h3");
+    expect(html).not.toContain(charactersCopy.items.heading);
+    expect(html).not.toContain("Outfit 1");
     expect(html).not.toContain(charactersCopy.add.button);
     expect(html).not.toContain("PREVIEW");
   });
@@ -71,8 +94,8 @@ describe("CharactersView", () => {
     expect(html).toContain(charactersCopy.title);
     expect(html).toContain(charactersCopy.colours.heading);
     expect(html).toContain(charactersCopy.hairStyles.heading);
-    expect(count(html, /<h2/g)).toBe(2);
-    expect(count(html, /<h3/g)).toBe(5);
+    expect(count(html, /<h2/g)).toBe(3);
+    expect(count(html, /<h3/g)).toBe(9);
     for (const k of ["Skin", "Hair", "Shirt", "Pants and shoes"])
       expect(html).toContain(`>${k}</h3>`);
     expect(html).toContain("PREVIEW");
@@ -165,5 +188,109 @@ describe("CharactersView", () => {
     expect(html).not.toMatch(/class="[^"]*(pixel|px-outline)/);
     expect(html).toContain("rounded-xl");
     expect(html).toContain('data-variant="tonal"');
+  });
+
+  describe("items", () => {
+    const itemRow = (html: string, name: string) =>
+      html.split('<li class="flex flex-col gap-2').find((li) => li.includes(`>${name}<`)) ?? "";
+
+    it("h2 Items after Hair styles; four h3 lists in order; an empty slot shows its note", () => {
+      const html = render();
+      expect(html.indexOf(`>${charactersCopy.items.heading}</h2>`)).toBeGreaterThan(
+        html.indexOf(`>${charactersCopy.hairStyles.heading}</h2>`),
+      );
+      const names = Object.values(charactersCopy.items.slots);
+      const at = names.map((n) => html.indexOf(`>${n}</h3>`));
+      expect(at.every((i) => i > 0)).toBe(true);
+      expect([...at].sort((a, b) => a - b)).toEqual(at);
+      expect(count(html, new RegExp(charactersCopy.items.empty, "g"))).toBe(1);
+    });
+
+    it("loading: aria-busy inside the section only; error: alert with Retry, colours still render", () => {
+      const loading = render({
+        items: itemsProps({ load: { status: "loading", errorCode: null }, data: null }),
+      });
+      expect(loading).toContain(`aria-label="${charactersCopy.items.loading}"`);
+      expect(loading).toContain(">Skin</h3>");
+      expect(loading).not.toContain(">Outfits</h3>");
+      const err = render({
+        items: itemsProps({ load: { status: "error", errorCode: "internal" }, data: null }),
+      });
+      expect(err).toContain(apiErrorMessage("internal"));
+      expect(err).toContain(groupsCopy.retry);
+      expect(err).toContain(">Skin</h3>");
+    });
+
+    it("rows: name, Hidden and Recolourable pills, counts", () => {
+      const html = render({
+        items: itemsProps({
+          data: wardrobeItems({ face: [item("face", 0), item("face", 1, { hidden: true })] }),
+        }),
+      });
+      expect(itemRow(html, "Outfit 1")).toContain(`>${charactersCopy.items.recolourable}<`);
+      expect(itemRow(html, "Glasses 1")).not.toContain(`>${charactersCopy.items.recolourable}<`);
+      expect(itemRow(html, "Glasses 2")).toContain(`>${charactersCopy.hidden}<`);
+      expect(html).toContain(charactersCopy.counts(1, 1));
+    });
+
+    it("move buttons: first Up and last Down disabled; no last-visible hint", () => {
+      const html = render({
+        items: itemsProps({ data: wardrobeItems({ face: [item("face", 0)] }) }),
+      });
+      expect(off(button(html, "Move Outfit 1 up"))).toBe(true);
+      expect(off(button(html, "Move Outfit 2 down"))).toBe(true);
+      expect(off(button(html, "Move Outfit 1 down"))).toBe(false);
+      expect(off(button(html, "Move Outfit 2 up"))).toBe(false);
+      expect(off(button(html, "Hide Glasses 1"))).toBe(false);
+      expect(html).not.toContain("Last visible glasses");
+    });
+
+    it("Preview: aria-pressed true only on the picked item; disabled with a note when not previewable", () => {
+      const html = render({ items: itemsProps({ selectedId: "outfit-1" }) });
+      expect(button(html, "Preview Outfit 2")).toContain('aria-pressed="true"');
+      expect(button(html, "Preview Outfit 1")).toContain('aria-pressed="false"');
+      expect(count(html, /aria-pressed="true"/g)).toBe(6);
+      const up = render({
+        items: itemsProps({
+          data: wardrobeItems({ face: [item("face", 0, { builtinKey: null })] }),
+        }),
+      });
+      expect(off(button(up, "Preview Glasses 1"))).toBe(true);
+      expect(up).toContain(charactersCopy.items.noPreview);
+    });
+
+    it("inline rename: name input (maxLength 40) with Save, Cancel and its error", () => {
+      const html = render({
+        items: itemsProps({
+          editing: { slot: "face", id: "face-0", draft: "Glasses 1", error: "NAMEERR" },
+        }),
+      });
+      expect(html).toContain('value="Glasses 1"');
+      expect(html).toContain("NAMEERR");
+      expect(html).toContain(">Cancel<");
+    });
+
+    it("row error renders inside the clicked row; a slot error sits under the list", () => {
+      const rowHtml = render({
+        items: itemsProps({ error: { slot: "outfit", rowId: "outfit-0", message: "ROWERR" } }),
+      });
+      expect(itemRow(rowHtml, "Outfit 1")).toContain("ROWERR");
+      expect(count(rowHtml, /role="alert"/g)).toBe(1);
+      const listHtml = render({
+        items: itemsProps({ error: { slot: "face", rowId: null, message: "SLOTERR" } }),
+      });
+      expect(listHtml.indexOf("SLOTERR")).toBeGreaterThan(listHtml.indexOf("Glasses 2"));
+    });
+
+    it("busy: every mutating item button is disabled", () => {
+      const html = render({ busy: "outfit-0" });
+      const mutating = [
+        ...html.matchAll(
+          /<button[^>]*aria-label="(?:Rename|Hide|Show|Move) (?:Outfit|Cap|Glasses)[^"]*"[^>]*>/g,
+        ),
+      ].map((m) => m[0]);
+      expect(mutating.length).toBe(24);
+      for (const b of mutating) expect(off(b)).toBe(true);
+    });
   });
 });
