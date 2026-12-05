@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-05T08:00:00Z |
-| PR | — |
+| Claimed by | |
+| PR | https://github.com/mmlabs-online/simap/pull/291 |
 
 Track: GAME (D142; since D144 runs on `main`). Branch `ticket/GAME-021` from `origin/main`; PR into `main`.
 
@@ -47,3 +47,9 @@ Spec VIS-07 template and checks (D137).
 
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D134–D143).
+
+### 2026-12-05 — claude — DONE
+- Agent calls: 5 (planner×1 sonnet 52k; implementer×2 35k+24k; reviewer×2 46k+28k). Fast lane, no consult.
+- Done: attempt 1 REWORK (index-colour check scanned the gutter); attempt 2 PASS. PR https://github.com/mmlabs-online/simap/pull/291 into `main` (D144).
+- In progress / next: Ming merges; manual download check of the templates. Next: GAME-022 (Wardrobe upload API; plan-approval).
+- Gotchas: run `pnpm format` after `pnpm sprites:template:wardrobe` (generator JSON is unformatted).
