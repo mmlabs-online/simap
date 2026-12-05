@@ -30,7 +30,7 @@ Spec VIS-07 (preview, licence).
 
 ## Acceptance criteria
 - [ ] Invalid sheets are explained before upload.
-- [ ] Preview shows the item on a sample character in every pose.
+- [ ] ~~Preview shows the item on a sample character in every pose.
 - [ ] Upload is disabled until the licence box is ticked.
 - [ ] Plain UI kit.
 
@@ -43,7 +43,7 @@ Spec VIS-07 (preview, licence).
 - Manual: upload an item and wear it.
 
 ## Notes / answers from Ming
-—
+Plan approved (2026-12-05, batch 2026-12-05-1). Merge approved (2026-12-05, batch 2026-12-05-1). All defaults ("duyệt hết, theo mặc định"). Split: AC 2 (worn preview) moved to GAME-023.1.
 
 ## Handoff
 2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D134–D143).
