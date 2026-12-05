@@ -12,6 +12,12 @@ const send = (method: string, body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
+const png = (method: string, bytes: Uint8Array<ArrayBuffer>): RequestInit => ({
+  method,
+  headers: { "content-type": "image/png" },
+  body: new Blob([bytes], { type: "image/png" }),
+});
+
 /** Wardrobe item calls through the one bearer `apiFetch`. Every method resolves to a result and never throws. */
 export function createWardrobeApi(fetcher: ApiFetch) {
   const call = <T>(path: string, init: RequestInit, key?: string) =>
@@ -35,6 +41,13 @@ export function createWardrobeApi(fetcher: ApiFetch) {
       call<WardrobeItemDto>(`${base}/${encodeURIComponent(id)}`, send("PATCH", body)),
     reorderItems: (slot: WardrobeSlot, ids: string[]) =>
       call<WardrobeItemDto[]>(`${base}/order`, send("PUT", { slot, ids }), "items"),
+    createItem: (query: string, bytes: Uint8Array<ArrayBuffer>) =>
+      call<WardrobeItemDto>(`${base}?${query}`, png("POST", bytes)),
+    replaceSheet: (id: string, bytes: Uint8Array<ArrayBuffer>) =>
+      call<WardrobeItemDto>(
+        `${base}/${encodeURIComponent(id)}/sheet?licence=confirmed`,
+        png("PUT", bytes),
+      ),
   };
 }
 
