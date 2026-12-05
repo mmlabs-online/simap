@@ -275,6 +275,8 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-022 | Wardrobe upload API | MERGED | P3 | M | db, api, security | GAME-021 | plan-approval | 1 | 2026-12-05 |
 | GAME-022.1 | Wardrobe sheet replace API | PLANNING | P3 | S | api, security | GAME-022 | none | 0 | 2026-12-05 |
 | GAME-023 | Admin wardrobe upload UI | PLANNING | P3 | M | ui, ux | GAME-022 | none | 0 | 2026-12-05 |
+| GAME-023.1 | Wardrobe upload: worn preview | BACKLOG | P3 | M | ui | GAME-023 | none | 0 | 2026-12-05 |
+| GAME-024 | Draw uploaded wardrobe items on maps and in the member picker | BACKLOG | P3 | M | ui, architecture | GAME-023.1 | none | 0 | 2026-12-05 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 
