@@ -111,6 +111,10 @@ export const apiCopy = {
     import_busy: "Another import or device change is in progress. Try again in a moment.",
     bulk_empty: "Select at least one device.",
     bulk_too_many: "Select at most 1,000 devices.",
+    missing_frame: "Some required frames of the sheet are empty. Fill every required cell.",
+    background_not_transparent: "Some cells have no transparent background. Clear the background.",
+    no_index_colours: "A recolourable item must use the template's three index colours.",
+    licence_not_confirmed: "Confirm that you have the right to use this art.",
   } satisfies Record<ApiErrorCode, string>,
 } as const;
 

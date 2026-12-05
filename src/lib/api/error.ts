@@ -101,8 +101,14 @@ export const API_ERROR_CODES = [
   "import_busy",
   "bulk_empty",
   "bulk_too_many",
+  "missing_frame",
+  "background_not_transparent",
+  "no_index_colours",
+  "licence_not_confirmed",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 
-export type ApiErrorBody = { error: { code: ApiErrorCode; rooms?: number; room?: string } };
+export type ApiErrorBody = {
+  error: { code: ApiErrorCode; rooms?: number; room?: string; cells?: string[] };
+};

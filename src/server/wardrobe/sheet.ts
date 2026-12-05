@@ -1,0 +1,197 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import type { ApiErrorCode } from "@/lib/api/error";
+import { wardrobeTemplate } from "@/lib/sprites/wardrobe-template";
+import { parsePng } from "@/lib/validate/png";
+import { validateWardrobeSheet } from "@/lib/validate/wardrobe-sheet";
+import type { WardrobeCreateValue } from "@/lib/validate/wardrobe-upload";
+import { WARDROBE_LIMITS, type WardrobeItemDto, type WardrobeSlot } from "@/lib/wardrobe/types";
+import { writeAudit } from "@/server/audit/write";
+import { Abort, inTx, refuse, type Db as TxDb } from "@/server/character-options/edit";
+import {
+  IMAGE_DRIVE_ERROR,
+  IMAGE_NOT_FOUND,
+  etagMatches,
+  mapDriveFailure,
+  useDrive,
+  type DriveGetter,
+  type ImageGet,
+} from "@/server/drive/image-flow";
+import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { decodePng } from "@/server/sprites/decode";
+import { ITEM_COLS, itemToDto, type ItemRow } from "./wardrobe";
+
+export type SheetRefusal = {
+  ok: false;
+  status: 404 | 409 | 422 | 502 | 503;
+  code: ApiErrorCode;
+  /** Labels of the offending template cells (`missing_frame`, `background_not_transparent`). */
+  cells?: string[];
+};
+export type Db = TxDb & { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
+export type SheetResult<T> = { ok: true; value: T } | SheetRefusal;
+export type SheetCheck = { ok: true } | (SheetRefusal & { status: 422 });
+
+export type { DriveGetter, ImageGet };
+
+const log = (entry: Record<string, unknown>) => console.error(JSON.stringify(entry));
+const notPng: SheetCheck = { ok: false, status: 422, code: "image_not_png" };
+
+/**
+ * Pure checks of an uploaded sheet (VIS-07): PNG structure (no APNG), the slot's template size, decode, then the
+ * GAME-021 validator. Makes no DB or Drive call.
+ */
+export function checkSheetBytes(
+  bytes: Uint8Array,
+  slot: WardrobeSlot,
+  recolourable: boolean,
+): SheetCheck {
+  const png = parsePng(bytes);
+  if (!png.ok) return notPng;
+  const tpl = wardrobeTemplate(slot);
+  if (png.width !== tpl.width || png.height !== tpl.height) {
+    return { ok: false, status: 422, code: "image_bad_size" };
+  }
+  const img = decodePng(bytes, tpl);
+  if (!img.ok) return notPng;
+  const r = validateWardrobeSheet({
+    slot,
+    recolourable,
+    width: img.width,
+    height: img.height,
+    data: img.data,
+  });
+  if (r.ok) return r;
+  return {
+    ok: false,
+    status: 422,
+    code: r.code === "wrong_size" ? "image_bad_size" : r.code,
+    ...(r.cells && { cells: r.cells }),
+  };
+}
+
+/** Best-effort delete of a Drive file the DB did not take. Never throws; a failure leaves an orphan (logged). */
+export async function discardSheetFile(
+  drive: DriveGetter,
+  fileId: string,
+  itemId: string,
+): Promise<void> {
+  try {
+    await useDrive(drive).deleteFile(fileId);
+  } catch {
+    log({ event: "wardrobe_drive_orphan", itemId });
+  }
+}
+
+const countSlot = (db: { query: Db["query"] }, scope: OrgScope, slot: WardrobeSlot) =>
+  orgQuery<{ n: number }>(
+    db,
+    scope,
+    "select count(*)::int as n from wardrobe_items where org_id = $1 and slot = $2",
+    [slot],
+  );
+
+/**
+ * Admin creates an uploaded item (VIS-07, D137). Order: unlocked cap pre-check, Drive upload (no lock held), then one
+ * transaction (org lock, cap re-check, insert at version 1, audit row with the licence confirmation). A refused or
+ * failed transaction deletes the new file; an unknown COMMIT outcome keeps it and logs an orphan.
+ */
+export async function createWardrobeItem(
+  db: Db,
+  drive: DriveGetter,
+  scope: OrgScope,
+  actorSub: string,
+  v: WardrobeCreateValue,
+  bytes: Uint8Array,
+): Promise<SheetResult<WardrobeItemDto>> {
+  const atCap = (n: number) => n >= WARDROBE_LIMITS.perSlot;
+  if (atCap((await countSlot(db, scope, v.slot)).rows[0]!.n)) return refuse(409, "option_limit");
+
+  const id = randomUUID();
+  let fileId: string;
+  try {
+    const up = await useDrive(drive).uploadOrgFile(scope.orgId, {
+      name: `wardrobe-${id}-${randomUUID()}.png`,
+      mimeType: "image/png",
+      bytes,
+    });
+    fileId = up.id;
+  } catch (err) {
+    return mapDriveFailure(err, "upload", "wardrobe_sheet_drive");
+  }
+
+  let applied = false;
+  let res;
+  try {
+    res = await inTx(db, scope, async (c) => {
+      if (atCap((await countSlot(c, scope, v.slot)).rows[0]!.n)) {
+        throw new Abort(refuse(409, "option_limit"));
+      }
+      const { rows } = await orgQuery<ItemRow>(
+        c,
+        scope,
+        `insert into wardrobe_items
+           (id, org_id, slot, builtin_key, image_drive_file_id, image_version, name, hair_mode, recolourable, sort)
+         select $2, o.org_id, $3, null, $4, 1, $5, $6, $7,
+           (select coalesce(max(sort), -1) + 1 from wardrobe_items where org_id = $1 and slot = $3)
+         from (select $1::uuid as org_id) o where o.org_id = $1::uuid
+         returning ${ITEM_COLS}`,
+        [id, v.slot, fileId, v.name, v.hairMode, v.recolourable],
+      );
+      applied = true;
+      await writeAudit(c, scope, {
+        actorSub,
+        action: "wardrobe_item.create",
+        entity: "wardrobe_item",
+        entityId: id,
+        meta: {
+          slot: v.slot,
+          recolourable: v.recolourable,
+          hairMode: v.hairMode,
+          version: 1,
+          bytes: bytes.byteLength,
+          licenceConfirmed: true,
+        },
+      });
+      return itemToDto(rows[0]!);
+    });
+  } catch (err) {
+    // After the insert ran, a failed audit insert or COMMIT has an unknown outcome: keep the file.
+    if (applied) log({ event: "wardrobe_drive_orphan", itemId: id });
+    else await discardSheetFile(drive, fileId, id);
+    throw err;
+  }
+  if (res.ok) return res;
+  await discardSheetFile(drive, fileId, id);
+  return res;
+}
+
+/** Any member of the org loads an uploaded item's sheet (hidden items too, D-H). A matching ETag answers before Drive. */
+export async function getWardrobeSheet(
+  db: Db,
+  drive: DriveGetter,
+  scope: OrgScope,
+  id: string,
+  ifNoneMatch: string | null,
+): Promise<SheetResult<ImageGet>> {
+  const { rows } = await orgQuery<{ image_drive_file_id: string | null; image_version: number }>(
+    db,
+    scope,
+    "select image_drive_file_id, image_version from wardrobe_items where org_id = $1 and id = $2",
+    [id],
+  );
+  const row = rows[0];
+  if (!row?.image_drive_file_id) return IMAGE_NOT_FOUND;
+  const etag = `"${id}-${row.image_version}"`;
+  if (etagMatches(ifNoneMatch, etag)) return { ok: true, value: { kind: "not_modified", etag } };
+  try {
+    const f = await useDrive(drive).getFile(row.image_drive_file_id);
+    if (!parsePng(f.bytes).ok) {
+      log({ event: "wardrobe_sheet_drive", op: "get", code: "invalid_png" });
+      return IMAGE_DRIVE_ERROR;
+    }
+    return { ok: true, value: { kind: "bytes", bytes: f.bytes, etag } };
+  } catch (err) {
+    return mapDriveFailure(err, "get", "wardrobe_sheet_drive");
+  }
+}
