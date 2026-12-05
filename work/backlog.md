@@ -277,6 +277,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-023 | Admin wardrobe upload UI | PLANNING | P3 | M | ui, ux | GAME-022 | none | 0 | 2026-12-05 |
 | GAME-023.1 | Wardrobe upload: worn preview | BACKLOG | P3 | M | ui | GAME-023 | none | 0 | 2026-12-05 |
 | GAME-024 | Draw uploaded wardrobe items on maps and in the member picker | BACKLOG | P3 | M | ui, architecture | GAME-023.1 | none | 0 | 2026-12-05 |
+| BUG-013 | /checkin on desktop scrolls the whole page (chat sr-only spans stretch `main`) | BACKLOG | P1 | S | ui, ux | — | none | 0 | 2026-12-05 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 
