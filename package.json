@@ -16,6 +16,7 @@
     "check:dev-bundle": "node scripts/check-dev-bundle.mjs",
     "sprites:pack": "node scripts/sprites-pack.mjs",
     "sprites:template": "node scripts/sprites/template.mjs",
+    "sprites:template:wardrobe": "node scripts/sprites/template.mjs --wardrobe",
     "sprites:derive": "node scripts/sprites/derive.mjs",
     "sprites:palette": "node scripts/sprites/palette.mjs",
     "sprites:recolour": "node scripts/sprites/recolour-atlas.mjs",
