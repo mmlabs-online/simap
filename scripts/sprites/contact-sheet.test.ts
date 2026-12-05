@@ -217,6 +217,7 @@ describe("contact sheet", () => {
     expect(seen).toEqual([0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3]);
   });
 
+  // Spawns node and renders the whole committed atlas: about 6-7 s on CI, over the 5 s default.
   it("CLI renders the committed atlas into --out", () => {
     const out = join(mkdtempSync(join(tmpdir(), "contact-")), "c.png");
     const r = spawnSync(
@@ -233,5 +234,5 @@ describe("contact sheet", () => {
     expect(r.status, r.stderr).toBe(0);
     expect(decodePng(readFileSync(out)).w).toBeGreaterThan(0);
     expect(existsSync(out)).toBe(true);
-  });
+  }, 30_000);
 });
