@@ -22,7 +22,7 @@ const visible = <T extends { hidden: boolean }>(rows: readonly T[]): T[] =>
 /** Today's three styles (the ones a stored index look can name); used as the derived pool while any is visible. */
 const DERIVED_STYLE_KEYS = [1, 2, 3];
 
-/** The derived picks (OQ-95): each key from the org's visible rows with the salts of `avatarFor`; any list may be empty. */
+/** The derived picks (OQ-96): each key from the org's visible rows with the salts of `avatarFor`; any list may be empty. */
 function pickDerived(seed: string, opts: LookOptions) {
   const pick = <T>(list: readonly T[], key: string): T | undefined =>
     list.length === 0 ? undefined : list[fnv1a(`${seed}:${key}`) % list.length];

@@ -1,6 +1,6 @@
 ## GAME-016 consult (frontend/art): starter wardrobe art
 
-Read-only. I read the ticket, spec VIS-03/06/07, the style guide (§5, §7, §8b), CREDITS.md, character.ts, registry.ts, the contact-sheet and template scripts, committed-atlas.test.ts, and the three MetroCity v2 sheets. I could not read the D45/D132/D136 text in work/decisions.md: grep on those IDs returned only long lines it omitted. The spec cites them as: D45 licence check, D132 Ming reviews every sheet, D136 the GAME track.
+Read-only. I read the ticket, spec VIS-03/06/07, the style guide (§5, §7, §8b), CREDITS.md, character.ts, registry.ts, the contact-sheet and template scripts, committed-atlas.test.ts, and the three MetroCity v2 sheets. I could not read the D45/D138/D142 text in work/decisions.md: grep on those IDs returned only long lines it omitted. The spec cites them as: D45 licence check, D138 Ming reviews every sheet, D142 the GAME track.
 
 ### Findings
 
@@ -63,7 +63,7 @@ Read-only. I read the ticket, spec VIS-03/06/07, the style guide (§5, §7, §8b
 **5. Tooling and pipeline to follow** (GAME-005/006/007 pattern):
 - `scripts/sprites/metrocity.mjs` writes `assets/art/derive/metrocity-*.json` and merges entries into `sprite-map.json`. `pnpm sprites:derive` writes the sheets into `assets/art/derived/`. Then `pnpm sprites:pack --keep-atlas`.
 - Derive cell steps: `clear`, `keepRects`, `keepColours`, `dropColours`, `map` (strict), `shift`, `paint`. Recolourable parts use the three index greys `#e6e6e6 #bdbdbd #8f8f8f`; the outline is `#2a3140`. Every new item layer must be strictly mapped (`strict: true`) to index colours or fixed colours.
-- Source colours per hat (police navy and gold badge, orange cap) are fixed colours, not recolourable, unless the plan decides otherwise (OQ-97). `top` frames are recoloured by the member's shirt colour, so top art has to be mapped to the index greys in the recolourable parts.
+- Source colours per hat (police navy and gold badge, orange cap) are fixed colours, not recolourable, unless the plan decides otherwise (OQ-98). `top` frames are recoloured by the member's shirt colour, so top art has to be mapped to the index greys in the recolourable parts.
 - `pnpm sprites:palette <png> --rect ...` lists a source's colours so the map can be written.
 - Put the new generator in a new script (for example `scripts/sprites/wardrobe.mjs`) rather than growing `metrocity.mjs`. Its output must be deterministic.
 
@@ -81,7 +81,7 @@ Read-only. I read the ticket, spec VIS-03/06/07, the style guide (§5, §7, §8b
   - Items are worn only on look 0 (one hair style, one skin). The ticket's manual plan says "preview each item on several looks". Add each hat x all 7 hair styles (to prove trim frames) and tops on 2-3 skins and shirt colours.
   - `outfit` is not covered (`avatar.outfit.` prefix is never sampled, consistent with the missing prefix in `character.ts`).
   - The sheet has 28+ rows per look x 4 directions; for 7 styles x 2 hats plus tops and glasses it gets large. Consider a compact "wardrobe" mode: one row per look, columns directions x (stand, sit).
-- Per D132 Ming approves the contact sheet before it ships. Commit a copy somewhere reviewable (for example under `work/tickets/GAME-016/`) or attach the PNG to the PR; `.cache/` is not committed. This is a process step: it sets AC3 and probably a `Needs Ming` entry in `work/ming-todo.md`.
+- Per D138 Ming approves the contact sheet before it ships. Commit a copy somewhere reviewable (for example under `work/tickets/GAME-016/`) or attach the PNG to the PR; `.cache/` is not committed. This is a process step: it sets AC3 and probably a `Needs Ming` entry in `work/ming-todo.md`.
 
 **8. Licence, docs, in-app credits:**
 - The MetroCity row already exists in `assets/art/CREDITS.md`. Its "Sprites derived" cell must be extended with the new keys (`avatar.top.*`, `avatar.headwear.*`, hair trim) and the 2.0 sheets (`v2/Suit.png`, `Suit1.png`). The note under the table says the character layers are cut from `v1`, which must be updated to mention `v2`. The in-app Credits entry is generated from CREDITS.md (§9 step 4). Check that `licences/metrocity.png` covers 2.0: the screenshot is of the pack's itch.io page, and the repo holds both RARs' hashes.
@@ -117,7 +117,7 @@ Read-only. I read the ticket, spec VIS-03/06/07, the style guide (§5, §7, §8b
 1. Which and how many items make up the starter set? (Proposal: 2 caps, 3 tops/outfits, 2 glasses; Ming to confirm.)
 2. Is an outfit stored as `avatar.top.<id>` with `pants: null`, or does `character.ts` gain an `outfit` slot/prefix (a code change outside this ticket's plan, which touches only art)? The spec's outfit = top + pants wording leaves this open.
 3. Should hat hair mode live in the item metadata file (suggested) or in code in `src/lib/sprites/`? GAME-017 will turn it into a DB column. Decide the interim format so GAME-017 can seed from it.
-4. Are fixed-colour (non-recolourable) hats and outfits acceptable (police navy, orange cap), or must they take the member colour (OQ-97)?
+4. Are fixed-colour (non-recolourable) hats and outfits acceptable (police navy, orange cap), or must they take the member colour (OQ-98)?
 5. Should the existing sit-state frames for the item tops include `trans`, or is stand-frame fallback during the 150 ms transition accepted?
 6. Does the committed MetroCity licence screenshot cover version 2.0 (hats, Suit sheets)? CREDITS.md cites both RAR hashes, but only one page screenshot exists.
 

@@ -14,13 +14,13 @@
 | Claimed by | — |
 | PR | — |
 
-Track: GAME (D136). Branch `ticket/GAME-020` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
+Track: GAME (D142). Branch `ticket/GAME-020` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
 ## Goal
 Once no running image writes `pixel_look`, copy remaining index looks into `pixel_look_v2` and drop the old column.
 
 ## Scope reference
-Spec VIS-06 look storage (D137), R2.
+Spec VIS-06 look storage (D143), R2.
 
 ## Scope
 - Contract migration: convert remaining index looks, drop `pixel_look` and its check; code stops reading it.
@@ -45,4 +45,4 @@ Spec VIS-06 look storage (D137), R2.
 —
 
 ## Handoff
-2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D134–D143).

@@ -14,19 +14,19 @@
 | Claimed by | — |
 | PR | https://github.com/mmlabs-online/simap/pull/270 |
 
-Track: GAME (D136). Branch `ticket/GAME-008` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
+Track: GAME (D142). Branch `ticket/GAME-008` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
 ## Goal
 Show the new head and hair wherever the old pixel head already appears outside the map.
 
 ## Scope reference
-Spec VIS-03 last bullet (D133), PRE-02, PRE-06, PRE-08, POR-06.
+Spec VIS-03 last bullet (D139), PRE-02, PRE-06, PRE-08, POR-06.
 
 ## Scope
 - Chat avatar fallback, Online cards, welcome card, POR-06 preview use the new head renderer.
 
 ## Out of scope
-- Management screens (D52, D133).
+- Management screens (D52, D139).
 
 ## Acceptance criteria
 - [ ] The four places render the new head and hair for a member's look.
@@ -45,7 +45,7 @@ Spec VIS-03 last bullet (D133), PRE-02, PRE-06, PRE-08, POR-06.
 —
 
 ## Handoff
-2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D134–D143).
 
 ### 2026-12-03 — claude — DONE
 - Agent calls: 5 (planner×1 sonnet ~41k, implementer×2 ~35k/~26k, reviewer×2 ~46k/~44k)

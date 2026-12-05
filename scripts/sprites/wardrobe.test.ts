@@ -1,5 +1,5 @@
 // Wardrobe art (GAME-016) on the committed atlas: key completeness, resolution, trim hair against the caps, colours,
-// glasses and generator drift. The art itself is judged by Ming (D132).
+// glasses and generator drift. The art itself is judged by Ming (D138).
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {

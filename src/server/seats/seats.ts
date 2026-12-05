@@ -8,7 +8,7 @@ import {
 } from "@/lib/seats/rules";
 import type { Tier } from "@/lib/auth/tier";
 import { deviceVisibility, type DeviceVisibility } from "@/lib/devices/visibility";
-import { seatAssigned, seatReleased } from "@/lib/notifications/build";
+import { requestDecided, seatAssigned, seatReleased } from "@/lib/notifications/build";
 import { SEAT_LIMITS, type RoomSeatsResponse, type SeatDto } from "@/lib/seats/types";
 import { formatSeatCode } from "@/lib/rooms/seat-code";
 import type { SeatTagsValue } from "@/lib/validate/group";
@@ -39,7 +39,8 @@ export type Refusal = {
     | "seat_taken"
     | "no_linked_member"
     | "invalid_group"
-    | "invalid_project";
+    | "invalid_project"
+    | "layout_item_hidden";
 };
 export type Result<T> = { ok: true; value: T } | Refusal;
 
@@ -366,9 +367,21 @@ export function addSeats(
   actorSub: string,
   roomId: string,
   count: number,
+  seatSetId: string | null = null,
 ): Promise<Result<SeatDto[]>> {
   return inTx(db, async (c) => {
     const room = await lockRoom(c, scope, roomId, "update");
+    if (seatSetId !== null) {
+      // After the room lock; never `for update` (SIM-106 edits lock the set, a hide waits for this share).
+      const { rows: sets } = await orgQuery<{ hidden: boolean }>(
+        c,
+        scope,
+        "select hidden from seat_sets where org_id = $1 and id = $2 for key share",
+        [seatSetId],
+      );
+      // Unknown, other-org and hidden sets are one refusal (no existence leak, R6).
+      if (!sets[0] || sets[0].hidden) throw refuse(422, "layout_item_hidden");
+    }
     const seqs: number[] = [];
     for (let i = 0; i < count; i++) {
       const a = await allocateSeatSeq(c, scope, roomId);
@@ -380,11 +393,11 @@ export function addSeats(
     const { rows } = await orgQuery<{ id: string; code: string }>(
       c,
       scope,
-      `insert into seats (org_id, room_id, seq, code)
-       select o.org_id, $2::uuid, v.seq, v.code
+      `insert into seats (org_id, room_id, seq, code, seat_set_id)
+       select o.org_id, $2::uuid, v.seq, v.code, $5::uuid
        from (select $1::uuid as org_id) o, unnest($3::int[], $4::text[]) as v(seq, code)
        where o.org_id = $1::uuid returning id, code`,
-      [roomId, seqs, codes],
+      [roomId, seqs, codes, seatSetId],
     );
     for (const r of rows) {
       await writeAudit(c, scope, {
@@ -392,7 +405,7 @@ export function addSeats(
         action: "seat.create",
         entity: "seat",
         entityId: r.id,
-        meta: { code: r.code, room: room.code },
+        meta: { code: r.code, room: room.code, seatSetId },
       });
     }
     return seatRows(
@@ -424,20 +437,43 @@ export function deleteSeat(
     );
     const decision = decideDelete({ occupantId: seat.occupant_id, deviceCount: dev[0]!.n });
     if (decision === "refuse") throw refuse(409, "seat_not_empty");
-    const { rows: req } = await orgQuery<{ n: number }>(
+    const { rows: req } = await orgQuery<{ id: string; subject_id: string }>(
       c,
       scope,
-      "select count(*)::int as n from seat_requests where org_id = $1 and seat_id = $2",
+      "select id, subject_id from seat_requests where org_id = $1 and seat_id = $2 and status = 'pending' for update",
       [seatId],
     );
     await orgQuery(c, scope, "delete from seats where org_id = $1 and id = $2", [seatId]);
+    for (const r of req) {
+      await writeAudit(c, scope, {
+        actorSub,
+        action: "request.reject",
+        entity: "seat_request",
+        entityId: r.id,
+        meta: { seat: seat.code, auto: true, reason: "seat_deleted" },
+      });
+    }
     await writeAudit(c, scope, {
       actorSub,
       action: "seat.delete",
       entity: "seat",
       entityId: seatId,
-      meta: { code: seat.code, room: seat.roomCode, droppedRequests: req[0]!.n },
+      meta: { code: seat.code, room: seat.roomCode, droppedRequests: req.length },
     });
+    await writeNotifications(
+      c,
+      scope,
+      actorSub,
+      req.map((r) =>
+        requestDecided(
+          r.subject_id,
+          r.id,
+          "rejected",
+          { seat: seat.code, room: seat.roomCode },
+          "seat_deleted",
+        ),
+      ),
+    );
     return null;
   });
 }

@@ -276,6 +276,27 @@ describe("EntityFormDialog tokens", () => {
     );
     expect(busy).toMatch(/<button[^>]*type="submit"[^>]*disabled=""/);
   });
+  it("wide, submitDisabled and submitDescribedBy are additive; defaults are unchanged", () => {
+    const html = (props: Partial<Parameters<typeof EntityFormDialog>[0]>) =>
+      r(
+        <EntityFormDialog open {...base} {...props}>
+          <span />
+        </EntityFormDialog>,
+      );
+    const submit = (h: string) => /<button[^>]*type="submit"[^>]*>/.exec(h)?.[0] ?? "";
+    const plain = html({});
+    expect(plain).toContain("max-w-md");
+    expect(plain).not.toContain("max-w-3xl");
+    expect(submit(plain)).not.toContain('disabled=""');
+    expect(submit(plain)).not.toContain("aria-describedby");
+    const wide = html({ wide: true });
+    expect(wide).toContain("max-w-3xl");
+    expect(wide).not.toContain("max-w-md");
+    const blocked = submit(html({ submitDisabled: true, submitDescribedBy: "why" }));
+    expect(blocked).toContain('disabled=""');
+    expect(blocked).toContain('aria-describedby="why"');
+    expect(html({ submitDisabled: true })).toContain(kitCopy.save);
+  });
   it("fields: strong border, ring on the box, label captions", () => {
     const boxes = [
       r(<DialogField label="L" icon="search" />),

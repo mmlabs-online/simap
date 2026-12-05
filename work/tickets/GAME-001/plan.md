@@ -2,7 +2,7 @@ Status: READY
 
 # Plan — GAME-001: Character renderer core: layers, head anchors, palette remap, mirroring, fallback
 
-Track GAME (D136): branch `ticket/GAME-001` from `origin/feature/change-game-ui`; diff base and PR base
+Track GAME (D142): branch `ticket/GAME-001` from `origin/feature/change-game-ui`; diff base and PR base
 `origin/feature/change-game-ui` (not `main`). No High path is touched (gate `none`).
 
 ## Scope summary
@@ -14,7 +14,7 @@ Spec `docs/spec-v1.md` VIS-01 (lines 1267-1286), quoted:
 - "Three-tone colouring: a recolourable layer is drawn in three index colours (light, mid, dark), which the renderer
   remaps to a ramp derived from the chosen colour. Pixels in any other colour (outline, fixed details) keep their
   colour. This replaces today's flat tints."
-- "Mirroring: a `w` frame is the mirrored `e` frame unless the manifest has a `w` override for that frame (D128)."
+- "Mirroring: a `w` frame is the mirrored `e` frame unless the manifest has a `w` override for that frame (D134)."
 - "Fallback: a layer or item with no frame for an animation or direction draws the base layer's frame for it, so
   adding an animation later never breaks an item; a missing base frame falls back to `stand`, then to the placeholder."
 - "Headwear sets the hair mode `full | trim | hidden`. `trim` draws the hair style's trim variant (top rows cut); a
@@ -26,8 +26,8 @@ Spec `docs/spec-v1.md` VIS-01 (lines 1267-1286), quoted:
 - VIS constraints (line 1257): "Canvas 2D in `src/lib/sprites` and `src/ui/roomlayout`; no game engine or new
   rendering library (D41)."
 
-Decisions: D128 ("the west view is the mirrored east view by default, with a per-frame override in the manifest");
-D137 / OQ-97 ("top/outfit take the member's shirt and pants colours; headwear and face not recolourable"); D136 (track).
+Decisions: D134 ("the west view is the mirrored east view by default, with a per-frame override in the manifest");
+D143 / OQ-98 ("top/outfit take the member's shirt and pants colours; headwear and face not recolourable"); D142 (track).
 
 Ticket scope (ticket.md "Scope"): `characterOps(look, pose, manifest)` in slot order; optional `head: [dx, dy]` in
 `sprite-map.json` copied by the pack, accepted by `SpriteFrame` and the validator; frame op gains `flip` and a
@@ -268,7 +268,7 @@ frontend-developer (`consult-frontend-developer.md`):
   table are unaffected). No `w` override, `head`, `face`, `headwear`, `pants`, `shadow`, `hand` or hair `trim` keys are
   registered here; the renderer supports them and the tests use fixtures; the art tickets register them.
 - **A8 Slot prefixes.** The top slot's base layer is today's `avatar.shirt.*` (rename, if any, comes with GAME-005);
-  items use `avatar.<slot>.<item>.*`. An outfit taking both shirt and pants colours (OQ-97) needs more index colours and
+  items use `avatar.<slot>.<item>.*`. An outfit taking both shirt and pants colours (OQ-98) needs more index colours and
   is left to the wardrobe tickets; phase 1 tints the top with the shirt colour.
 - **A9 Size.** About 500 changed lines of product code plus tests and 21 `keys.json` entries; over the ~400 guide, kept
   as one PR as the ticket (Size M) and the orchestrator ask.

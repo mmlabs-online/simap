@@ -2,7 +2,7 @@ Status: READY
 
 # Plan — GAME-017: Wardrobe items model and API
 
-Track GAME (D136): branch `ticket/GAME-017` from `origin/feature/change-game-ui`, PR into `feature/change-game-ui`,
+Track GAME (D142): branch `ticket/GAME-017` from `origin/feature/change-game-ui`, PR into `feature/change-game-ui`,
 diff base `origin/feature/change-game-ui`. Gate: plan-approval (High path: `db/migrations/**`).
 
 ## Scope summary
@@ -10,16 +10,16 @@ diff base `origin/feature/change-game-ui`. Gate: plan-approval (High path: `db/m
   changes them. Every change is audited (SYS-03) and refused for any org but the token's (R6)."
 - VIS-06 Items (1361-1364): "Slots: top, outfit (top + pants), headwear (with its hair mode) and face (glasses and other
   face accessories). A starter set of bundled items … is seeded per org; Admin-uploaded items follow VIS-07. The Admin
-  renames, reorders, hides or shows items. … Which member colour recolours an item: OQ-97."
-- VIS-06 Seed (1365-1367): "An expand-only migration seeds, per org, … the bundled items (visibility: OQ-99)."
+  renames, reorders, hides or shows items. … Which member colour recolours an item: OQ-98."
+- VIS-06 Seed (1365-1367): "An expand-only migration seeds, per org, … the bundled items (visibility: OQ-100)."
 - VIS-06 Hidden (1368-1370): "Hidden, never deleted (as D107). Hiding removes an option or item from the member picker;
   members who already wear it keep it … maps keep drawing it. Hiding the last visible option of a colour list or of
   hair styles is refused (409 `last_option`)." (Items are not in that sentence: no `last_option` for items.)
-- OQ-97 / D137 (1754-1757): "a recolourable top or outfit takes the member's shirt colour (and an outfit's pants part
+- OQ-98 / D143 (1754-1757): "a recolourable top or outfit takes the member's shirt colour (and an outfit's pants part
   their pants colour); headwear and face items are not recolourable in this feature (drawn as uploaded)."
-- OQ-99 / D137 (1762): "every seeded option and bundled item starts visible".
-- D131: "An uploaded item belongs to its org and is worn only there" (uploads themselves are GAME-022).
-- D130: "Options are hidden, never deleted (as D107), so stored looks keep rendering."
+- OQ-100 / D143 (1762): "every seeded option and bundled item starts visible".
+- D137: "An uploaded item belongs to its org and is worn only there" (uploads themselves are GAME-022).
+- D136: "Options are hidden, never deleted (as D107), so stored looks keep rendering."
 - Ticket scope: expand-only migration (org items table: slot, builtin key or uploaded art, hair mode, recolourable flag,
   hidden, sort; starter set seeded, visible); read endpoint for members; Admin write endpoints; audit.
 - Carried follow-up (GAME-014 review.md:103-104): "The GET route does not run the seed safety net. An org with no
@@ -42,7 +42,7 @@ None (`feature/change-game-ui` is not deployed; the High-path approval is the pl
 | File | Change | Required because | High path? |
 |---|---|---|---|
 | `db/migrations/20261204200000_wardrobe_items.sql` | New: `wardrobe_seeded_at` column on `character_option_catalogs`, `wardrobe_items` table, `wardrobe_items_seed(p_org)`, members trigger, backfill | Ticket scope (model + seed) | **Yes** |
-| `src/lib/wardrobe/types.ts` | New: `WARDROBE_SLOTS`, `WARDROBE_LIMITS`, `WardrobeItemDto`, `WardrobeItemsDto`, `WardrobeOrderValue`; doc comment with the OQ-97 recolour rule | DTO and limits shared by server, validators, later UI | No |
+| `src/lib/wardrobe/types.ts` | New: `WARDROBE_SLOTS`, `WARDROBE_LIMITS`, `WardrobeItemDto`, `WardrobeItemsDto`, `WardrobeOrderValue`; doc comment with the OQ-98 recolour rule | DTO and limits shared by server, validators, later UI | No |
 | `src/lib/wardrobe/seed.ts` | New: `SEED_WARDROBE_ITEMS` derived from `BUNDLED_ITEMS` (`src/lib/sprites/wardrobe.ts:20-54`), sort per slot | Lib mirror of the SQL seed for the drift test | No |
 | `src/lib/wardrobe/seed.test.ts` | New unit test | R5 | No |
 | `src/lib/validate/character-options.ts` | Export the existing `patch` (l.49-64) as `validateOptionPatch` and `ids` (l.70-81) as `validateOrderIds`; no behaviour change | Reuse instead of copying | No |
@@ -76,7 +76,7 @@ File `db/migrations/20261204200000_wardrobe_items.sql`. Before naming it, run
 be later than the newest on both (today the newest is `20261204180000_character_options.sql`). Record the check in
 impl-log.
 
-Header comment: GAME-017 (VIS-06, OQ-97, OQ-99, D131, D137); expand-only; previous image ignores the new table and
+Header comment: GAME-017 (VIS-06, OQ-98, OQ-100, D137, D143); expand-only; previous image ignores the new table and
 column and its member inserts fire the new trigger; one transaction (migrator). Rollback: forward-only; to undo, a later
 migration drops the trigger, the two functions, the table and the column (nothing else references them).
 First statement: `set local lock_timeout = '5s';`.
@@ -121,7 +121,7 @@ Further constraints:
   or uploaded art (ticket: "builtin key or uploaded art").
 - `wardrobe_items_slot_hair_mode_check check ((slot = 'headwear') = (hair_mode is not null))` — headwear always has
   its hair mode (VIS-06 "headwear (with its hair mode)"), no other slot has one.
-- `wardrobe_items_recolour_check check (recolourable = false or slot in ('top','outfit'))` — OQ-97.
+- `wardrobe_items_recolour_check check (recolourable = false or slot in ('top','outfit'))` — OQ-98.
 - `create unique index wardrobe_items_org_builtin_key on wardrobe_items (org_id, builtin_key) where builtin_key is not null;`
 - No name-uniqueness index (A3). No `(org_id, slot, sort)` index: a handful of rows per org, and the colours table
   (same access pattern) has none.
@@ -148,7 +148,7 @@ begin
 end
 $$;
 ```
-Values are exactly `BUNDLED_ITEMS` (wardrobe.ts:20-54), sort 0.. within each slot in array order, all visible (OQ-99).
+Values are exactly `BUNDLED_ITEMS` (wardrobe.ts:20-54), sort 0.. within each slot in array order, all visible (OQ-100).
 Seed-once: a second call finds `wardrobe_seeded_at` set and does nothing (never unhides, renames or resorts). Race: two
 first-time callers serialise on the marker row (insert conflict wait, then the `update` re-checks the predicate after
 the first commits), so only one inserts; the partial unique index plus `on conflict do nothing` is the backstop. Nothing
@@ -180,7 +180,7 @@ hairMode: "full"|"trim"|"hidden" | null; recolourable: boolean; hidden: boolean 
 `sort, name, id` order; all four keys always present, `top` is empty today). No `org_id`, `source`, Drive id or image
 version in the DTO (GAME-022 adds its art field additively). Recolour rule documented in the types file: a
 `recolourable` top takes the member's shirt colour; a `recolourable` outfit takes shirt and, for its pants part, pants
-colour (OQ-97); everything else is drawn as is. No colour is stored on an item.
+colour (OQ-98); everything else is drawn as is. No colour is stored on an item.
 
 | Method | Path | Request | Response | Codes | Permission |
 |---|---|---|---|---|---|
@@ -188,7 +188,7 @@ colour (OQ-97); everything else is drawn as is. No colour is stored on an item.
 | PATCH | `/api/wardrobe-items/[id]` | `{ name?: string, hidden?: boolean }`, at least one key, no other keys; body ≤ 1024 bytes | 200 `WardrobeItemDto`, no-store | 404 `not_found` (non-uuid before `getPool`; unknown or other org's id — same body); 400 `invalid_request` (malformed JSON, too big, wrong types, extra keys incl. `orgId`, empty object); 422 `invalid_option` (name blank or > 40 after `text()`); 503 | `tier:"admin"` |
 | PUT | `/api/wardrobe-items/order` | `{ slot: WardrobeSlot, ids: uuid[] }` (1..100, unique); body ≤ 8192 bytes | 200 `{ items: WardrobeItemDto[] }` (that slot, new order), no-store | 400 `invalid_request` (shape); 422 `invalid_option` (unknown slot); 422 `invalid_order` (bad ids, or not exactly the slot's current id set); 503 | `tier:"admin"` |
 
-No POST/DELETE (creation is GAME-022; items are never deleted, D130). `slot`, `builtinKey`, `hairMode`,
+No POST/DELETE (creation is GAME-022; items are never deleted, D136). `slot`, `builtinKey`, `hairMode`,
 `recolourable` are immutable here. `order` is a static sibling of `[id]` (as `colours/order`); `[id]` 404s non-uuids.
 
 Audit (inside the transaction, `writeAudit`, entity `wardrobe_item`):
@@ -304,7 +304,7 @@ For Ming's approval with the plan (none blocks; each is the minimal reading of s
 - A6 Sort is per slot (0.. in `BUNDLED_ITEMS` order); top/outfit are separate lists even though they share one body
   layer (`itemKeyPrefix`, wardrobe.ts:59-63) — the picker (GAME-018) enforces "top or outfit, not both".
 - A7 No standalone `top` item is seeded (`BUNDLED_ITEMS` has none); `casual` is the only recolourable seed item, per
-  GAME-016 metadata. No separate "pants recolourable" flag: an outfit's pants part follows OQ-97 by slot.
+  GAME-016 metadata. No separate "pants recolourable" flag: an outfit's pants part follows OQ-98 by slot.
 - A8 GAME-018 note to append: "GAME-017: items are org rows in `wardrobe_items` (`src/server/wardrobe/wardrobe.ts`).
   Lock order for the look save: `wardrobe_items_seed` safety net, then the single `character_option_catalogs` row `for
   update` (reuse `inTx` from `src/server/character-options/edit.ts`), then option/item/member rows. Resolve item refs

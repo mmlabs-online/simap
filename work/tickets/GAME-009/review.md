@@ -19,7 +19,7 @@ Diff base `origin/feature/change-game-ui...HEAD` (GAME track). Branch `ticket/GA
 - Steam PNGs: 8x10 each, colours only `#eef1f5`, `#dfe3ea` and transparent (style guide §3 row 62); derive files clear
   the whole CC0 cell before painting, so no source pixels remain.
 - Steam preview (`game-009-steam.png`): the wisp sits on the mug's top edge, slightly right of centre, three distinct
-  frames. Looks right; final art sign-off is Ming's (D132).
+  frames. Looks right; final art sign-off is Ming's (D138).
 
 ### Acceptance criteria
 - [x] Keys without states draw as today — evidence: `placement.test.ts` › "AC1: without `ambient` the list is deep-equal
@@ -53,7 +53,7 @@ Ming verification after merge (not verified here; the PR must carry them):
 - Busy room (8 walkers, mugs, present monitors) stays smooth in the Chrome Performance panel; a background tab shows no
   repaints.
 - `prefers-reduced-motion`: no steam, no pulse, the static glow stays.
-- Art review of `fx.steam.0..2` and the `[6, -8]` offset over `prop.mug` (D132).
+- Art review of `fx.steam.0..2` and the `[6, -8]` offset over `prop.mug` (D138).
 
 ### Placeable-key filter (focus item)
 All enumerators of registry keys that feed placement or picking use the filter: palette.ts:24, library.ts:25,

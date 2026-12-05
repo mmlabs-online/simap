@@ -14,13 +14,13 @@
 | Claimed by | — |
 | PR | — |
 
-Track: GAME (D136). Branch `ticket/GAME-022` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
+Track: GAME (D142). Branch `ticket/GAME-022` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
 ## Goal
 Admins upload an item sheet that is checked, stored in Drive and audited.
 
 ## Scope reference
-Spec VIS-07 (D45, D131), R6, R7; SIM-036.5 storage pattern.
+Spec VIS-07 (D45, D137), R6, R7; SIM-036.5 storage pattern.
 
 ## Scope
 - PNG only (APNG refused), exact template size, ≤ 64 KB; header checked before any DB or Drive call.
@@ -49,5 +49,5 @@ Spec VIS-07 (D45, D131), R6, R7; SIM-036.5 storage pattern.
 —
 
 ## Handoff
-2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D134–D143).
 2026-12-04 — Claude Code — note added from GAME-017: it created `image_drive_file_id`, `image_version` and `wardrobe_items_source_check` (exactly one of `builtin_key`, `image_drive_file_id`); create under `inTx` (`src/server/character-options/edit.ts`) with the per-slot cap `WARDROBE_LIMITS.perSlot`; audit entity `wardrobe_item`.

@@ -1,21 +1,26 @@
+import { STANDARD_SEAT_SHAPE, anchorKey, type SeatShapeRef } from "@/lib/seat-sets/shape";
 import type { FloorZone, RoomLayout, Rotation } from "@/lib/sprites/layout";
-import { nextRotation } from "@/lib/sprites/rotations";
+import { nextRotation, rotationAllowed } from "@/lib/sprites/rotations";
 import {
   LAYOUT_LIMITS,
-  SEAT_SPRITES,
   checkLayoutRules,
   fixturesOnDesks,
   registryFootprints,
+  seatPartsOf,
   spriteInfo,
   type FootprintLookup,
   type LayoutRulesInput,
 } from "@/lib/validate/layout";
+import { seatSetOf } from "./seat-sets";
 import type { Draft, EditorItem, OpResult } from "./types";
 
 export function draftFromLayout(
   layout: RoomLayout,
   unplaced: readonly { id: string; code: string }[],
+  seatShapes: Readonly<Record<string, SeatShapeRef>> = {},
 ): Draft {
+  /** A seat with no entry stays without `set` (Standard), so a load without shapes is unchanged. */
+  const setOf = (id: string) => (seatShapes[id] ? { set: seatShapes[id] } : {});
   const items: EditorItem[] = layout.seats.map((s) => ({
     key: `s:${s.id}`,
     kind: "seat",
@@ -25,6 +30,7 @@ export function draftFromLayout(
     rotation: s.rotation,
     seatId: s.id,
     code: s.code,
+    ...setOf(s.id),
   }));
   layout.fixtures.forEach((f, k) =>
     items.push({
@@ -43,7 +49,7 @@ export function draftFromLayout(
     h: layout.h,
     floors: layout.floors.map((z) => ({ ...z })),
     items,
-    tray: unplaced.map((u) => ({ id: u.id, code: u.code })),
+    tray: unplaced.map((u) => ({ id: u.id, code: u.code, ...setOf(u.id) })),
     removed: [],
     nextKey: layout.fixtures.length,
   };
@@ -74,7 +80,7 @@ export function rulesInput(draft: Draft): LayoutRulesInput {
     w: draft.w,
     h: draft.h,
     floors: draft.floors,
-    seats: draft.items.filter((i) => i.kind === "seat"),
+    seats: draft.items.filter((i) => i.kind === "seat").map((i) => ({ ...i, shape: seatSetOf(i) })),
     fixtures: draft.items.filter((i) => i.kind === "fixture"),
   };
 }
@@ -99,6 +105,32 @@ function checked(next: Draft, lookup: FootprintLookup): OpResult {
   return { ok: false, code: r.code === "invalid_request" ? "layout_out_of_bounds" : r.code };
 }
 
+/** A new seat of `set` (no seat record yet; the save creates it). */
+export function placeSeat(
+  draft: Draft,
+  set: SeatShapeRef,
+  x: number,
+  y: number,
+  rotation: Rotation = 0,
+  lookup: FootprintLookup = registryFootprints,
+): OpResult {
+  const k = draft.nextKey;
+  const item: EditorItem = {
+    key: `n:${k}`,
+    kind: "seat",
+    sprite: anchorKey(set),
+    x,
+    y,
+    rotation,
+    seatId: null,
+    code: null,
+    // Standard stays without `set`, as a seat loaded without shapes.
+    ...(set.setId === null ? {} : { set }),
+  };
+  return checked({ ...draft, items: [...draft.items, item], nextKey: k + 1 }, lookup);
+}
+
+/** A fixture, or a Standard seat when `sprite` is the Standard desk. */
 export function placeItem(
   draft: Draft,
   sprite: string,
@@ -107,11 +139,13 @@ export function placeItem(
   rotation: Rotation = 0,
   lookup: FootprintLookup = registryFootprints,
 ): OpResult {
-  const seat = SEAT_SPRITES.includes(sprite);
+  if (sprite === STANDARD_SEAT_SHAPE.deskKey) {
+    return placeSeat(draft, seatSetOf({}), x, y, rotation, lookup);
+  }
   const k = draft.nextKey;
   const item: EditorItem = {
-    key: `${seat ? "n" : "f"}:${k}`,
-    kind: seat ? "seat" : "fixture",
+    key: `f:${k}`,
+    kind: "fixture",
     sprite,
     x,
     y,
@@ -135,12 +169,13 @@ export function placeFromTray(
   const item: EditorItem = {
     key: `s:${ref.id}`,
     kind: "seat",
-    sprite: "desk.single",
+    sprite: anchorKey(seatSetOf(ref)),
     x,
     y,
     rotation,
     seatId: ref.id,
     code: ref.code,
+    ...(ref.set ? { set: ref.set } : {}),
   };
   return checked(
     {
@@ -191,6 +226,47 @@ export function rotateItems(
   );
 }
 
+const ROTATIONS: readonly Rotation[] = [0, 90, 180, 270];
+
+/**
+ * Switches one seat to another set and keeps the person's spot and facing (SIM-112): a chair-only seat sits on the
+ * old chair tile, a desk is placed so its chair tile is the old one. A rotation the new anchor does not allow
+ * falls back to 0. Refused like any edit when the new footprint does not fit; the same set is a no-op.
+ */
+export function switchSeatSet(
+  draft: Draft,
+  key: string,
+  set: SeatShapeRef,
+  lookup: FootprintLookup = registryFootprints,
+): OpResult {
+  const item = draft.items.find((i) => i.key === key);
+  if (!item || item.kind !== "seat") return { ok: false, code: "layout_unknown_sprite" };
+  if (seatSetOf(item).setId === set.setId) return { ok: true, draft };
+  const old = seatPartsOf(item, seatSetOf(item), lookup);
+  if (!old) return { ok: false, code: "layout_unknown_sprite" };
+
+  const sprite = anchorKey(set);
+  const at = (rotation: Rotation) => seatPartsOf({ sprite, x: 0, y: 0, rotation }, set, lookup);
+  const allowed = (r: Rotation) =>
+    spriteInfo(sprite)?.directional ? rotationAllowed(sprite, r) : r === 0;
+  const rotation =
+    [item.rotation, ...ROTATIONS].find((r) => allowed(r) && at(r)?.spot.dir === old.spot.dir) ?? 0;
+  const origin = at(rotation);
+  if (!origin) return { ok: false, code: "layout_unknown_sprite" };
+
+  const { set: _was, ...rest } = item;
+  const next: EditorItem = {
+    ...rest,
+    sprite,
+    x: old.spot.x - origin.spot.x,
+    y: old.spot.y - origin.spot.y,
+    rotation,
+    // Standard stays without `set`, as a seat loaded without shapes.
+    ...(set.setId === null ? {} : { set }),
+  };
+  return checked({ ...draft, items: draft.items.map((i) => (i === item ? next : i)) }, lookup);
+}
+
 /** Fixtures and new desks disappear; existing seats are recorded in `removed` for the save. */
 export function deleteItems(draft: Draft, keys: readonly string[]): OpResult {
   const sel = new Set(keys);
@@ -202,7 +278,11 @@ export function deleteItems(draft: Draft, keys: readonly string[]): OpResult {
       items: draft.items.filter((i) => !sel.has(i.key)),
       removed: [
         ...draft.removed,
-        ...gone.flatMap((i) => (i.seatId !== null ? [{ id: i.seatId, code: i.code ?? "" }] : [])),
+        ...gone.flatMap((i) =>
+          i.seatId !== null
+            ? [{ id: i.seatId, code: i.code ?? "", ...(i.set ? { set: i.set } : {}) }]
+            : [],
+        ),
       ],
     },
   };

@@ -20,10 +20,10 @@ Repo facts I checked, and what they imply:
 - **Tone derivation exists.** `rampFor(hex)` in `src/lib/sprites/palette.ts` returns [light, mid, dark] by multiplying the index greys into the colour. It is pure `lib` code, so the UI can call it directly for the "derived tones" display. Use it and do not duplicate it.
 - **Hex handling.** `normaliseHex` (in `src/lib/validate/character-options.ts`) trims, lowercases and requires `#rrggbb`. The client should mirror this. The name limit is 40 characters (`CHARACTER_OPTION_LIMITS.name`). A bad name or hex returns 422 `invalid_option`. A PATCH needs `name` and/or `hidden`, and an empty body is 400.
 - **Spec constraints.**
-  - VIS-06 says clean UI kit (D52, D133). Pixel styling is allowed only in the preview, which is already the POR-06 pattern.
+  - VIS-06 says clean UI kit (D52, D139). Pixel styling is allowed only in the preview, which is already the POR-06 pattern.
   - The server never deletes; options are only hidden.
-  - OQ-96 default (D137): free `#rrggbb`, light and dark tones derived, live preview on a sample character, no contrast rule.
-  - OQ-99: seeded options start visible.
+  - OQ-97 default (D143): free `#rrggbb`, light and dark tones derived, live preview on a sample character, no contrast rule.
+  - OQ-100: seeded options start visible.
 
 ## Recommendations
 
@@ -58,7 +58,7 @@ Repo facts I checked, and what they imply:
 - Do client validation: trim, non-empty, at most 40 characters.
 - On 409 `option_name_taken`, show an inline field error: "Another colour in this list already uses that name."
 
-**4. Add-colour flow** (OQ-96)
+**4. Add-colour flow** (OQ-97)
 - Per-list "Add colour" opens an inline form row at the end of that list. A modal is not needed because the form is short. If the kit's dialog is the house style for creation (SeatSetDialog), either is acceptable, but inline keeps the preview visible, which matters here.
 - Fields:
   - Name, a text input, max 40, with a live counter only near the limit.
@@ -68,7 +68,7 @@ Repo facts I checked, and what they imply:
 - The native picker's value is always valid. Seed it from the text field when valid, else keep the last valid value.
 - Derived tones: show the three tones from `rampFor(hex)` as labelled chips ("Light", "Mid", "Dark", each with its hex) next to the input.
 - The preview card updates live to show the draft colour on the sample character, in the layer for the list being edited. This is the draft shown with a "Preview" label until saved. Cancel restores the saved look.
-- No contrast rule (OQ-96). Add a caption: "The colour is shaded into three tones, so very light or very dark colours may look flat."
+- No contrast rule (OQ-97). Add a caption: "The colour is shaded into three tones, so very light or very dark colours may look flat."
 - Submit "Add colour". Disable it while saving or while the name or hex is invalid.
 - On success, the new row appears at the end of the list, as visible. Show a status line "Added <name>." and move focus to the new row's heading or Add button.
 - Because there is no recolour after create (GAME-014), the edit surface for an existing row deliberately has no colour control. State this in a caption: "A colour cannot be changed after it is added. Add a new one instead." That avoids Admins hunting for it.
@@ -155,7 +155,7 @@ Repo facts I checked, and what they imply:
 ## Risks
 
 - **Preview renderer gap.** The POR-06 preview takes an index-based `PixelLook`. Admin colours are arbitrary hex plus a pants-and-shoes layer. Unless GAME-012/013 already exposes a hex-tinted `CharacterLook` path with the new art, the preview needs new adapter code, and the "pixel-art for pants and shoes" art may not exist yet. Confirm early, and keep the preview a progressive extra (text fallback) so the page ships regardless.
-- **Tone derivation fidelity.** `rampFor` multiplies fixed greys into the colour, so near-black colours produce nearly identical tones and near-white colours a washed-out dark. OQ-96 accepted no contrast rule, so show the tones honestly rather than correct them.
+- **Tone derivation fidelity.** `rampFor` multiplies fixed greys into the colour, so near-black colours produce nearly identical tones and near-white colours a washed-out dark. OQ-97 accepted no contrast rule, so show the tones honestly rather than correct them.
 - **Reorder races.** A full-list PUT can overwrite another Admin's concurrent change or fail as `invalid_order`. Mitigated by disabling reorder while busy and reloading on any failure.
 - **Hidden rows counting toward 100.** An Admin can hit `option_limit` with many hidden rows and cannot delete. State this in the limit message; do not hide it.
 - **R6/R7.** Nothing special on the client, but confirm the page shows no data when the token's org differs (handled by the API). Do not infer admin tier from client state beyond UX hiding.
@@ -171,4 +171,4 @@ Repo facts I checked, and what they imply:
 5. Are Add and Rename best as inline forms (my recommendation, keeps the preview visible) or a dialog like `SeatSetDialog`, for consistency? Either satisfies the ACs.
 6. Nav icon: needs a name from `IconName` in `src/lib/icons`; I did not check which exist (`face`, `palette` or `person` would suit).
 
-Files referenced: /home/user/simap/work/tickets/GAME-015/ticket.md, /home/user/simap/src/lib/nav.ts, /home/user/simap/src/ui/mapItems/SeatSetsSection.tsx, /home/user/simap/src/ui/portal/PixelLookPicker.tsx, /home/user/simap/src/ui/portal/LookStage.tsx, /home/user/simap/src/ui/portal/pixel-look-preview.ts, /home/user/simap/src/lib/sprites/palette.ts, /home/user/simap/src/lib/validate/character-options.ts, /home/user/simap/docs/spec-v1.md (VIS-06 at line 1352, OQ-96 at line 1750).
+Files referenced: /home/user/simap/work/tickets/GAME-015/ticket.md, /home/user/simap/src/lib/nav.ts, /home/user/simap/src/ui/mapItems/SeatSetsSection.tsx, /home/user/simap/src/ui/portal/PixelLookPicker.tsx, /home/user/simap/src/ui/portal/LookStage.tsx, /home/user/simap/src/ui/portal/pixel-look-preview.ts, /home/user/simap/src/lib/sprites/palette.ts, /home/user/simap/src/lib/validate/character-options.ts, /home/user/simap/docs/spec-v1.md (VIS-06 at line 1352, OQ-97 at line 1750).

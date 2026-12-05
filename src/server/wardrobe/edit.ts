@@ -13,7 +13,7 @@ import {
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { ITEM_COLS, itemToDto, listSlotItems, type ItemRow } from "./wardrobe";
 
-/** Rename and/or hide or show. Items are never deleted (D130); hiding the last visible item is allowed (A4). */
+/** Rename and/or hide or show. Items are never deleted (D136); hiding the last visible item is allowed (A4). */
 export function updateWardrobeItem(
   db: Db,
   scope: OrgScope,

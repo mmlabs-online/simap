@@ -53,7 +53,7 @@
    - The "before" input is the current committed atlas from git (`git show HEAD:public/sprites/office.png`), so no Imersa sources are needed.
    - Ming's review gets noted in the ticket (AC 3). The implementer can only produce the sheet. Mark the AC open until Ming says so.
 
-7. **Do not touch.** `assets/art/export/` (export overrides the map and is a separate flow), keys, `scale: 2` for 2dPig, `blocks`, and the 13 code-drawn placeholders (OQ-98).
+7. **Do not touch.** `assets/art/export/` (export overrides the map and is a separate flow), keys, `scale: 2` for 2dPig, `blocks`, and the 13 code-drawn placeholders (OQ-99).
 
 ## Risks
 

@@ -2,13 +2,13 @@ Status: READY
 
 # Plan — GAME-011: sit↔stand transition
 
-Track GAME (D136): branch `ticket/GAME-011` from `origin/feature/change-game-ui`, one PR into `feature/change-game-ui`. Fast lane, no consult.
+Track GAME (D142): branch `ticket/GAME-011` from `origin/feature/change-game-ui`, one PR into `feature/change-game-ui`. Fast lane, no consult.
 
 ## Scope summary
 - Ticket: "Draw one transition frame per direction; play it between walk and seat both ways." Out of scope: `wave` (SIM-090).
-- Spec VIS-02 (P2, phase 3): "a `sit↔stand` transition frame per direction, played between the walk and the seated pose in both directions. `wave` (2 frames, front only) ... ships with emote reactions (SIM-090), not here (D129)." Reduced motion (VIS-02): "static `sit` or `stand`; no type, blink or walk frames (PRE-07 skip rules kept)."
-- D129: "`sit↔stand` follows in VIS phase 3; `wave` ships with emote reactions (SIM-090)". D136: VIS is built on `feature/change-game-ui` with GAME tickets. D137: priorities P3 for phases 3–5.
-- Style guide §5 (layers, head anchored to the body frame), §7 (sprite inventory), §8b (MetroCity derive, seated frames GAME-006, keys hand-maintained, Ming reviews every sheet, D132).
+- Spec VIS-02 (P2, phase 3): "a `sit↔stand` transition frame per direction, played between the walk and the seated pose in both directions. `wave` (2 frames, front only) ... ships with emote reactions (SIM-090), not here (D135)." Reduced motion (VIS-02): "static `sit` or `stand`; no type, blink or walk frames (PRE-07 skip rules kept)."
+- D135: "`sit↔stand` follows in VIS phase 3; `wave` ships with emote reactions (SIM-090)". D142: VIS is built on `feature/change-game-ui` with GAME tickets. D143: priorities P3 for phases 3–5.
+- Style guide §5 (layers, head anchored to the body frame), §7 (sprite inventory), §8b (MetroCity derive, seated frames GAME-006, keys hand-maintained, Ming reviews every sheet, D138).
 
 ## Acceptance criteria → verification
 | # | Criterion | How the reviewer verifies it |

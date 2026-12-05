@@ -179,12 +179,23 @@ describe("seats routes: input and mapping", () => {
     const add = await roomPOST(json("POST", { count: 2 }), idRoute);
     expect(add.status).toBe(201);
     expect(await add.json()).toEqual({ items: [{ id: ID }] });
-    expect(svc.addSeats.mock.calls[0]!.slice(3)).toEqual([ID, 2]);
+    expect(svc.addSeats.mock.calls[0]!.slice(3)).toEqual([ID, 2, null]);
     const get = await GET(plain("GET"), idRoute);
     expect(get.status).toBe(404);
     for (const r of [occ, rel, del, add, get]) {
       expect(r.headers.get("Cache-Control")).toBe("no-store");
     }
+  });
+
+  it("POST seats passes seatSetId; a bad one is 400 before the service", async () => {
+    fakeAuth(["simap:admin"]);
+    svc.addSeats.mockClear();
+    svc.addSeats.mockResolvedValue({ ok: true, value: [] });
+    expect((await roomPOST(json("POST", { count: 1, seatSetId: M }), idRoute)).status).toBe(201);
+    expect(svc.addSeats.mock.calls[0]!.slice(3)).toEqual([ID, 1, M]);
+    const bad = await roomPOST(json("POST", { count: 1, seatSetId: "x" }), idRoute);
+    expect(bad.status).toBe(400);
+    expect(svc.addSeats).toHaveBeenCalledTimes(1);
   });
 
   it("successful delete is 204 with no-store", async () => {

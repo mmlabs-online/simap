@@ -2,7 +2,7 @@
 
 ## Findings
 
-Read-only consult for GAME-013. I did not run anything. I read the migrations, `scripts/schema-check.mjs` (grep only), `src/lib/sprites/avatar.ts`, `palette.ts`, and the VIS-06, POR-06 and OQ-99 spec text.
+Read-only consult for GAME-013. I did not run anything. I read the migrations, `scripts/schema-check.mjs` (grep only), `src/lib/sprites/avatar.ts`, `palette.ts`, and the VIS-06, POR-06 and OQ-100 spec text.
 
 **Existing patterns to copy**
 - `db/migrations/20261125200000_map_items.sql` is the seed pattern. It has a `map_item_catalogs(org_id pk, seeded_at)` marker table, and `map_items_seed(p_org)` inserts the marker `on conflict do nothing`, then `if found` inserts the rows.
@@ -51,7 +51,7 @@ Create one migration, for example `2026120x_character_options.sql`. Start with `
 
 **2. Seed, trigger, backfill (idempotent)**
 - `character_options_seed(p_org uuid)`
-  - Insert into the catalogs marker `on conflict do nothing`, then `if found` insert the colours and the 7 hair styles, all `hidden=false` (OQ-99), each with `on conflict do nothing`.
+  - Insert into the catalogs marker `on conflict do nothing`, then `if found` insert the colours and the 7 hair styles, all `hidden=false` (OQ-100), each with `on conflict do nothing`.
   - The marker alone does not make it idempotent if an Admin deletes rows. Hidden-never-deleted covers that, so the marker pattern is fine.
 - Trigger: `after insert on members for each row execute members_seed_character_options()`.
   - Do not edit `members_seed_map_items`. Add a separate trigger, as seat_sets did.
@@ -62,7 +62,7 @@ Create one migration, for example `2026120x_character_options.sql`. Start with `
 
 **3. One-to-one mapping of index looks to rows**
 - The mapping is deterministic: skin i → `builtin_key = 'skin.'||i`, hair i → `hair.i`, shirt i → `shirt.i`, style s → `style_key = s`. Styles 1 to 3 map to styles 1 to 3.
-- Hair styles 4 to 7 have art only. They are seeded visible per OQ-99 and VIS-03 (6 or more styles). They are not reachable by the current `^[1-3]$` check until `pixel_look_v2` is used.
+- Hair styles 4 to 7 have art only. They are seeded visible per OQ-100 and VIS-03 (6 or more styles). They are not reachable by the current `^[1-3]$` check until `pixel_look_v2` is used.
 - `pants` has no index source. Index looks map to a default pants row, for example `pants.0`. Pin which row in the spec or the mapping table, so GAME-014's reader and the avatar agree.
 - Deliver the mapping as a pure `src/lib/...` function with a Vitest unit test, as the ticket test plan says. The DB test asserts every index value 0..N resolves to exactly one seeded row per org.
 
@@ -109,7 +109,7 @@ Create one migration, for example `2026120x_character_options.sql`. Start with `
 ## Open questions
 1. Pants and shoes: one list, `pants`, or two? The spec says "pants and shoes colour" as a single list, but VIS-03 says "pants and shoes are their own layer". What are the starter entries and their hex values?
 2. Seeded display names: use neutral names ("Skin 1", "Hair 3") or descriptive ones ("Brown")? Ming or the product owner should choose.
-3. Which pants row do index looks map to (the default)? And should the derived look (`avatarFor(members.id)`) pick pants, i.e. OQ-95 (answered as default)?
+3. Which pants row do index looks map to (the default)? And should the derived look (`avatarFor(members.id)`) pick pants, i.e. OQ-96 (answered as default)?
 4. Hair styles 4 to 7: confirm the exact built-in count (6 or 7) and names. The ticket text says "built-in hair styles", but the art is 1 to 7.
 5. Surrogate uuid or natural key pk for the colour and style tables? I recommend a uuid `id` plus `unique (org_id, id)` for colours (renamable, extensible) and `(org_id, style_key)` for styles. If GAME-014 wants uniform references in `pixel_look_v2`, use ids for both.
 6. The migration filename timestamp must sort after `20261203150000_notifications.sql`. Also check that `feature/change-game-ui` has no newer migration that would clash.

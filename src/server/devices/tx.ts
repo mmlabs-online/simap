@@ -20,6 +20,7 @@ export type Refusal = {
     | "handoff_stale"
     | "invalid_recipient"
     | "room_disabled"
+    | "import_invalid"
     | PlacementRefusalCode
     | TransferStartRefusalCode
     | DeviceConflictCode

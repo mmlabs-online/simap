@@ -190,6 +190,10 @@ try {
     "1 later run applies seat_sets",
     later.some((l) => l.includes("seat_sets")),
   );
+  check(
+    "1 later run applies seat_set_art",
+    later.some((l) => l.includes("seat_set_art")),
+  );
   const second = await run();
   check("1 second run is up to date", second.length === 1 && second[0] === "up to date");
 
@@ -1824,7 +1828,11 @@ try {
   );
   check(
     "20 unknown entity type refused (23514 notifications_entity_type_check)",
-    refused(await tx(ntfIns("seat_assigned", "room")), "23514", "notifications_entity_type_check"),
+    refused(
+      await tx(ntfIns("seat_assigned", "bogus_type")),
+      "23514",
+      "notifications_entity_type_check",
+    ),
   );
   check(
     "20 array payload refused (23514 notifications_payload_check)",
@@ -1871,7 +1879,193 @@ try {
     }, false)) === null,
   );
 
-  // 21 character options (GAME-013)
+  // 21 members tier (SIM-093.6)
+  check(
+    "21 members.tier exists, text, nullable",
+    (
+      await rows(
+        `select data_type, is_nullable from information_schema.columns
+         where table_name = 'members' and column_name = 'tier'`,
+      )
+    ).some((r) => r.data_type === "text" && r.is_nullable === "YES"),
+  );
+  check(
+    "21 unknown tier refused (23514 members_tier_check)",
+    refused(
+      await tx(q(`update members set tier = 'owner' where id = $1`, [m1.id])),
+      "23514",
+      "members_tier_check",
+    ),
+  );
+  check(
+    "21 user/manager/admin/null accepted",
+    (await tx(async () => {
+      for (const t of ["user", "manager", "admin", null]) {
+        await c.query(`update members set tier = $2 where id = $1`, [m1.id, t]);
+      }
+    }, false)) === null,
+  );
+  check(
+    "21 previous-image member insert (no tier) succeeds with tier null",
+    (await tx(async () => {
+      const r = await c.query(
+        `insert into members (org_id, sub, email, display_name)
+         values ($1, $2, 'tier21@simap.example', 'Tier21') returning tier`,
+        [A.org, randomUUID()],
+      );
+      if (r.rows[0].tier !== null) throw new Error("tier not null");
+    }, false)) === null,
+  );
+
+  // 22 seat set art (SIM-111)
+  const art22 = (
+    /** @type {string} */ org,
+    /** @type {string} */ set,
+    /** @type {string} */ role,
+    /** @type {string} */ dir,
+    /** @type {string | null} */ file,
+    /** @type {number} */ version,
+  ) =>
+    q(
+      `insert into seat_set_art (org_id, seat_set_id, role, dir, drive_file_id, image_version)
+       values ($1, $2, $3, $4, $5, $6)`,
+      [org, set, role, dir, file, version],
+    );
+  const FILE22 = "file22_abcdefghij";
+  check(
+    "22 seat_set_art columns exist",
+    (
+      await rows(
+        `select column_name from information_schema.columns where table_name = 'seat_set_art'`,
+      )
+    ).length === 8,
+  );
+  check(
+    "22 valid rows accepted (an image, a removed image)",
+    (await tx(async () => {
+      await art22(A.org, std19, "desk", "n", FILE22, 1)();
+      await art22(A.org, std19, "chair", "s", null, 2)();
+    }, false)) === null,
+  );
+  check(
+    "22 role 'seat' refused (23514 seat_set_art_role_check)",
+    refused(
+      await tx(art22(A.org, std19, "seat", "n", FILE22, 1)),
+      "23514",
+      "seat_set_art_role_check",
+    ),
+  );
+  check(
+    "22 dir 'x' refused (23514 seat_set_art_dir_check)",
+    refused(
+      await tx(art22(A.org, std19, "desk", "x", FILE22, 1)),
+      "23514",
+      "seat_set_art_dir_check",
+    ),
+  );
+  check(
+    "22 bad file id refused (23514 seat_set_art_image_check)",
+    refused(
+      await tx(art22(A.org, std19, "desk", "n", "bad id", 1)),
+      "23514",
+      "seat_set_art_image_check",
+    ),
+  );
+  check(
+    "22 image_version -1 refused (23514 seat_set_art_image_version_check)",
+    refused(
+      await tx(art22(A.org, std19, "desk", "n", FILE22, -1)),
+      "23514",
+      "seat_set_art_image_version_check",
+    ),
+  );
+  check(
+    "22 duplicate (org, set, role, dir) refused (23505 seat_set_art_pkey)",
+    refused(
+      await tx(async () => {
+        await art22(A.org, std19, "desk", "n", FILE22, 1)();
+        await art22(A.org, std19, "desk", "n", FILE22, 2)();
+      }),
+      "23505",
+      "seat_set_art_pkey",
+    ),
+  );
+  check(
+    "22 cross-org seat_set_id refused (23503 seat_set_art_set_fkey)",
+    refused(
+      await tx(art22(A.org, stdB19, "desk", "n", FILE22, 1)),
+      "23503",
+      "seat_set_art_set_fkey",
+    ),
+  );
+  check(
+    "22 a previous-image seat_sets update (no art) still succeeds",
+    (await tx(
+      q(`update seat_sets set hidden = false, updated_at = now() where org_id = $1 and id = $2`, [
+        A.org,
+        std19,
+      ]),
+      false,
+    )) === null,
+  );
+
+  // 23 notification device import (SIM-126.1)
+  check(
+    "23 device_import_assigned accepted",
+    (await tx(ntfIns("device_import_assigned", "device", '{"count":2}'), false)) === null,
+  );
+  check(
+    "23 every previous kind still accepted",
+    (await tx(async () => {
+      for (const k of [
+        "seat_request_approved",
+        "seat_request_rejected",
+        "seat_assigned",
+        "seat_released",
+        "device_transfer_waiting",
+        "device_return_confirmed",
+        "device_extension_approved",
+        "device_extension_rejected",
+        "work_seat_request",
+        "work_device_return",
+        "work_device_extension",
+      ]) {
+        await ntfIns(k)();
+      }
+    }, false)) === null,
+  );
+  check(
+    "23 unknown kind still refused (23514 notifications_kind_check)",
+    refused(await tx(ntfIns("device_import_other")), "23514", "notifications_kind_check"),
+  );
+
+  // 24 notification chat mention (SIM-130)
+  check(
+    "24 chat_mention with entity type room accepted",
+    (await tx(ntfIns("chat_mention", "room", '{"room":"R1","messageId":"42"}'), false)) === null,
+  );
+  check(
+    "24 every previous kind and entity type still accepted",
+    (await tx(async () => {
+      for (const t of ["seat", "seat_request", "device", "device_handoff"]) {
+        await ntfIns("seat_assigned", t)();
+      }
+      for (const k of ["seat_released", "work_device_extension", "device_import_assigned"]) {
+        await ntfIns(k)();
+      }
+    }, false)) === null,
+  );
+  check(
+    "24 unknown kind and entity type still refused (23514)",
+    refused(await tx(ntfIns("chat_mention_other", "room")), "23514", "notifications_kind_check") &&
+      refused(
+        await tx(ntfIns("chat_mention", "bogus_type")),
+        "23514",
+        "notifications_entity_type_check",
+      ),
+  );
+
+  // 25 character options (GAME-013)
   const seedExpect = [
     ["skin", 4],
     ["hair", 6],
@@ -1912,29 +2106,29 @@ try {
       )
     );
   };
-  const orgs21 = (
+  const orgs25 = (
     await rows(
       `select org_id from members union select org_id from rooms union select org_id from seats
        union select org_id from devices union select org_id from groups
        union select org_id from device_type_catalogs union select org_id from map_item_catalogs`,
     )
   ).map((r) => r.org_id);
-  let all21 = orgs21.length > 0;
-  for (const o of orgs21) all21 = all21 && (await seedOk(o));
+  let all25 = orgs25.length > 0;
+  for (const o of orgs25) all25 = all25 && (await seedOk(o));
   check(
-    "21 every pre-existing org (union of org tables) and oldRoomOrg / stage2Org have a marker and the full seed",
-    all21 && (await seedOk(oldRoomOrg)) && (await seedOk(stage2Org)),
+    "25 every pre-existing org (union of org tables) and oldRoomOrg / stage2Org have a marker and the full seed",
+    all25 && (await seedOk(oldRoomOrg)) && (await seedOk(stage2Org)),
   );
-  const newOrg21 = randomUUID();
-  const oldInsert21 = await tx(
+  const newOrg25 = randomUUID();
+  const oldInsert25 = await tx(
     q(
-      `insert into members (org_id, sub, email, display_name) values ($1, $2, 'n21@simap.example', 'N21')`,
-      [newOrg21, randomUUID()],
+      `insert into members (org_id, sub, email, display_name) values ($1, $2, 'n25@simap.example', 'N25')`,
+      [newOrg25, randomUUID()],
     ),
   );
   check(
-    "21 previous-image member insert (old columns only) succeeds and seeds the org",
-    oldInsert21 === null && (await seedOk(newOrg21)),
+    "25 previous-image member insert (old columns only) succeeds and seeds the org",
+    oldInsert25 === null && (await seedOk(newOrg25)),
   );
   await c.query(
     `update character_colours set hidden = true, name = 'Kept' where org_id = $1 and builtin_key = 'hair.1'`,
@@ -1942,7 +2136,7 @@ try {
   );
   await c.query(`select character_options_seed($1)`, [A.org]);
   check(
-    "21 seed is idempotent; a hidden row stays hidden after a second character_options_seed",
+    "25 seed is idempotent; a hidden row stays hidden after a second character_options_seed",
     (await rows(`select count(*)::int as n from character_colours where org_id = $1`, [A.org]))[0]
       .n === 23 &&
       (
@@ -1952,7 +2146,7 @@ try {
         )
       ).length === 1,
   );
-  const col21 = (
+  const col25 = (
     /** @type {string} */ kind,
     /** @type {string} */ name,
     /** @type {string} */ hex = "#123456",
@@ -1963,37 +2157,37 @@ try {
       [A.org, kind, key, name, hex],
     );
   check(
-    "21 duplicate name in one list, case and space insensitive (23505 character_colours_org_kind_name_key)",
-    refused(await tx(col21("skin", "  SKIN 1 ")), "23505", "character_colours_org_kind_name_key"),
+    "25 duplicate name in one list, case and space insensitive (23505 character_colours_org_kind_name_key)",
+    refused(await tx(col25("skin", "  SKIN 1 ")), "23505", "character_colours_org_kind_name_key"),
   );
   check(
-    "21 same name in another list is allowed",
-    (await tx(col21("shirt", "Skin 1"), false)) === null,
+    "25 same name in another list is allowed",
+    (await tx(col25("shirt", "Skin 1"), false)) === null,
   );
   check(
-    "21 bad kind refused (23514 character_colours_kind_check)",
-    refused(await tx(col21("eyes", "X")), "23514", "character_colours_kind_check"),
+    "25 bad kind refused (23514 character_colours_kind_check)",
+    refused(await tx(col25("eyes", "X")), "23514", "character_colours_kind_check"),
   );
   check(
-    "21 uppercase and short hex refused (23514 character_colours_hex_check)",
-    refused(await tx(col21("skin", "Up", "#FFFFFF")), "23514", "character_colours_hex_check") &&
-      refused(await tx(col21("skin", "Sh", "#fff")), "23514", "character_colours_hex_check"),
+    "25 uppercase and short hex refused (23514 character_colours_hex_check)",
+    refused(await tx(col25("skin", "Up", "#FFFFFF")), "23514", "character_colours_hex_check") &&
+      refused(await tx(col25("skin", "Sh", "#fff")), "23514", "character_colours_hex_check"),
   );
   check(
-    "21 blank and 41-char name refused (23514 character_colours_name_check)",
-    refused(await tx(col21("skin", "  ")), "23514", "character_colours_name_check") &&
-      refused(await tx(col21("skin", "x".repeat(41))), "23514", "character_colours_name_check"),
+    "25 blank and 41-char name refused (23514 character_colours_name_check)",
+    refused(await tx(col25("skin", "  ")), "23514", "character_colours_name_check") &&
+      refused(await tx(col25("skin", "x".repeat(41))), "23514", "character_colours_name_check"),
   );
   check(
-    "21 duplicate builtin_key refused (23505 character_colours_org_builtin_key)",
+    "25 duplicate builtin_key refused (23505 character_colours_org_builtin_key)",
     refused(
-      await tx(col21("skin", "Dk", "#123456", "skin.0")),
+      await tx(col25("skin", "Dk", "#123456", "skin.0")),
       "23505",
       "character_colours_org_builtin_key",
     ),
   );
   check(
-    "21 style 0 and duplicate style refused",
+    "25 style 0 and duplicate style refused",
     refused(
       await tx(
         q(
@@ -2018,7 +2212,7 @@ try {
   const v2 = (/** @type {string | null} */ v) =>
     q(`update members set pixel_look_v2 = $2::jsonb where id = $1`, [m1.id, v]);
   check(
-    "21 pixel_look_v2 null/object accepted, array/string refused; members_pixel_look_check unchanged",
+    "25 pixel_look_v2 null/object accepted, array/string refused; members_pixel_look_check unchanged",
     (await tx(v2(null), false)) === null &&
       (await tx(v2('{"skin":"skin.0"}'), false)) === null &&
       refused(await tx(v2("[]")), "23514", "members_pixel_look_v2_check") &&
@@ -2035,7 +2229,7 @@ try {
       ),
   );
   check(
-    "21 catalogue: both tables have org_id not null and unique (org_id, id)",
+    "25 catalogue: both tables have org_id not null and unique (org_id, id)",
     (
       await rows(
         `select table_name from information_schema.columns
@@ -2051,8 +2245,8 @@ try {
       ).length === 2,
   );
 
-  // 22 wardrobe items (GAME-017)
-  const seed22 = [
+  // 26 wardrobe items (GAME-017)
+  const seed26 = [
     ["outfit", "uniform-red", "Red uniform", null, false, 0],
     ["outfit", "uniform-orange", "Orange uniform", null, false, 1],
     ["outfit", "casual", "Casual", null, true, 2],
@@ -2071,7 +2265,7 @@ try {
        where org_id = $1 order by builtin_key`,
       [org],
     );
-    const want = [...seed22].sort((x, y) => String(x[1]).localeCompare(String(y[1])));
+    const want = [...seed26].sort((x, y) => String(x[1]).localeCompare(String(y[1])));
     return (
       m.length === 1 &&
       m[0].wardrobe_seeded_at !== null &&
@@ -2088,7 +2282,7 @@ try {
       )
     );
   };
-  const orgs22 = (
+  const orgs26 = (
     await rows(
       `select org_id from members union select org_id from rooms union select org_id from seats
        union select org_id from devices union select org_id from groups
@@ -2096,28 +2290,28 @@ try {
        union select org_id from character_option_catalogs`,
     )
   ).map((r) => r.org_id);
-  let all22 = orgs22.length > 0;
-  for (const o of orgs22) all22 = all22 && (await itemsOk(o));
+  let all26 = orgs26.length > 0;
+  for (const o of orgs26) all26 = all26 && (await itemsOk(o));
   check(
-    "22 every pre-existing org (marker present before this migration) and oldRoomOrg / stage2Org have wardrobe_seeded_at and the 7 items",
-    all22 && (await itemsOk(oldRoomOrg)) && (await itemsOk(stage2Org)),
+    "26 every pre-existing org (marker present before this migration) and oldRoomOrg / stage2Org have wardrobe_seeded_at and the 7 items",
+    all26 && (await itemsOk(oldRoomOrg)) && (await itemsOk(stage2Org)),
   );
-  const newOrg22 = randomUUID();
-  const oldInsert22 = await tx(
+  const newOrg26 = randomUUID();
+  const oldInsert26 = await tx(
     q(
-      `insert into members (org_id, sub, email, display_name) values ($1, $2, 'n22@simap.example', 'N22')`,
-      [newOrg22, randomUUID()],
+      `insert into members (org_id, sub, email, display_name) values ($1, $2, 'n26@simap.example', 'N26')`,
+      [newOrg26, randomUUID()],
     ),
   );
   check(
-    "22 previous-image member insert seeds 23 colours and 7 items",
-    oldInsert22 === null && (await seedOk(newOrg22)) && (await itemsOk(newOrg22)),
+    "26 previous-image member insert seeds 23 colours and 7 items",
+    oldInsert26 === null && (await seedOk(newOrg26)) && (await itemsOk(newOrg26)),
   );
-  const bareOrg22 = randomUUID();
-  await c.query(`select wardrobe_items_seed($1)`, [bareOrg22]);
+  const bareOrg26 = randomUUID();
+  await c.query(`select wardrobe_items_seed($1)`, [bareOrg26]);
   check(
-    "22 wardrobe_items_seed on an org with no marker seeds colours and items",
-    (await seedOk(bareOrg22)) && (await itemsOk(bareOrg22)),
+    "26 wardrobe_items_seed on an org with no marker seeds colours and items",
+    (await seedOk(bareOrg26)) && (await itemsOk(bareOrg26)),
   );
   await c.query(
     `update wardrobe_items set hidden = true, name = 'Kept' where org_id = $1 and builtin_key = 'casual'`,
@@ -2126,7 +2320,7 @@ try {
   await c.query(`select wardrobe_items_seed($1)`, [A.org]);
   await c.query(`select character_options_seed($1)`, [A.org]);
   check(
-    "22 a hidden, renamed item survives a second wardrobe_items_seed and character_options_seed",
+    "26 a hidden, renamed item survives a second wardrobe_items_seed and character_options_seed",
     (await rows(`select count(*)::int as n from wardrobe_items where org_id = $1`, [A.org]))[0]
       .n === 7 &&
       (
@@ -2136,7 +2330,7 @@ try {
         )
       ).length === 1,
   );
-  const item22 = (/** @type {Record<string, unknown>} */ o) => {
+  const item26 = (/** @type {Record<string, unknown>} */ o) => {
     const v = {
       slot: "face",
       key: "x-1",
@@ -2152,40 +2346,40 @@ try {
       [A.org, v.slot, v.key, v.file, v.name, v.mode, v.recol],
     );
   };
-  const refuse22 = async (
+  const refuse26 = async (
     /** @type {Record<string, unknown>} */ o,
     /** @type {string} */ code,
     /** @type {string} */ name,
-  ) => refused(await tx(item22(o)), code, name);
+  ) => refused(await tx(item26(o)), code, name);
   check(
-    "22 constraint refusals: slot, key format, source (neither / both), hair mode, recolour, name, duplicate key",
-    (await refuse22({ slot: "hat" }, "23514", "wardrobe_items_slot_check")) &&
-      (await refuse22({ key: "Bad_Key" }, "23514", "wardrobe_items_builtin_key_check")) &&
-      (await refuse22({ key: null }, "23514", "wardrobe_items_source_check")) &&
-      (await refuse22({ file: "f1" }, "23514", "wardrobe_items_source_check")) &&
-      (await refuse22({ mode: "trim" }, "23514", "wardrobe_items_slot_hair_mode_check")) &&
-      (await refuse22({ slot: "headwear" }, "23514", "wardrobe_items_slot_hair_mode_check")) &&
-      (await refuse22(
+    "26 constraint refusals: slot, key format, source (neither / both), hair mode, recolour, name, duplicate key",
+    (await refuse26({ slot: "hat" }, "23514", "wardrobe_items_slot_check")) &&
+      (await refuse26({ key: "Bad_Key" }, "23514", "wardrobe_items_builtin_key_check")) &&
+      (await refuse26({ key: null }, "23514", "wardrobe_items_source_check")) &&
+      (await refuse26({ file: "f1" }, "23514", "wardrobe_items_source_check")) &&
+      (await refuse26({ mode: "trim" }, "23514", "wardrobe_items_slot_hair_mode_check")) &&
+      (await refuse26({ slot: "headwear" }, "23514", "wardrobe_items_slot_hair_mode_check")) &&
+      (await refuse26(
         { slot: "headwear", mode: "bald" },
         "23514",
         "wardrobe_items_hair_mode_check",
       )) &&
-      (await refuse22(
+      (await refuse26(
         { slot: "headwear", mode: "full", recol: true },
         "23514",
         "wardrobe_items_recolour_check",
       )) &&
-      (await refuse22({ recol: true }, "23514", "wardrobe_items_recolour_check")) &&
-      (await refuse22({ name: "  " }, "23514", "wardrobe_items_name_check")) &&
-      (await refuse22({ name: "x".repeat(41) }, "23514", "wardrobe_items_name_check")) &&
-      (await refuse22({ key: "glasses" }, "23505", "wardrobe_items_org_builtin_key")),
+      (await refuse26({ recol: true }, "23514", "wardrobe_items_recolour_check")) &&
+      (await refuse26({ name: "  " }, "23514", "wardrobe_items_name_check")) &&
+      (await refuse26({ name: "x".repeat(41) }, "23514", "wardrobe_items_name_check")) &&
+      (await refuse26({ key: "glasses" }, "23505", "wardrobe_items_org_builtin_key")),
   );
   check(
-    "22 an uploaded-style row (image_drive_file_id, no builtin_key) is accepted",
-    (await tx(item22({ key: null, file: "drive-1" }), false)) === null,
+    "26 an uploaded-style row (image_drive_file_id, no builtin_key) is accepted",
+    (await tx(item26({ key: null, file: "drive-1" }), false)) === null,
   );
   check(
-    "22 catalogue: org_id not null, unique (org_id, id), wardrobe_seeded_at nullable timestamptz, members trigger",
+    "26 catalogue: org_id not null, unique (org_id, id), wardrobe_seeded_at nullable timestamptz, members trigger",
     (
       await rows(
         `select 1 from information_schema.columns

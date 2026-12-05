@@ -1,7 +1,7 @@
 ## Attempt 1 — 2026-12-04
 Verdict: PASS
 
-Diff base: `origin/feature/change-game-ui...HEAD` (GAME track, D136). 24 files, all in the plan's file list.
+Diff base: `origin/feature/change-game-ui...HEAD` (GAME track, D142). 24 files, all in the plan's file list.
 
 ### Checks (run by reviewer)
 - `pnpm format:check` — exit 0, "All matched files use the correct format."

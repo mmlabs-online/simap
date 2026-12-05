@@ -14,7 +14,7 @@
 | Claimed by | — |
 | PR | https://github.com/mmlabs-online/simap/pull/261 |
 
-Track: GAME (D136). Branch `ticket/GAME-004` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
+Track: GAME (D142). Branch `ticket/GAME-004` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
 ## Goal
 Recolour the Imersa and 2dPig furniture to the style guide §3 palette so furniture and characters read as one set.
@@ -28,7 +28,7 @@ Spec VIS-04; style guide §3, §8b; D45 (both licences allow modification).
 - Before/after contact sheet for Ming.
 
 ## Out of scope
-- Drawing the 13 code-drawn furniture placeholders (OQ-98, D137).
+- Drawing the 13 code-drawn furniture placeholders (OQ-99, D143).
 
 ## Acceptance criteria
 - [ ] Every Imersa and 2dPig sprite uses only §3 palette colours (checked by a script or test).
@@ -47,7 +47,7 @@ Spec VIS-04; style guide §3, §8b; D45 (both licences allow modification).
 —
 
 ## Handoff
-2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D134–D143).
 
 ### 2026-12-03 — claude — DONE
 - Agent calls: 7 (frontend-developer×1 ~41k, planner×1 ~78k, implementer×2 ~75k/~41k, reviewer×2 ~64k/~38k)

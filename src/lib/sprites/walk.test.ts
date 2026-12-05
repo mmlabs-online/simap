@@ -672,3 +672,51 @@ describe("sit<->stand transition (GAME-011)", () => {
     }
   });
 });
+
+describe("desk-only and chair-only seats", () => {
+  const DESK: SeatShape = { mode: "desk", deskKey: "desk.single", chairKey: null };
+  const CHAIR: SeatShape = { mode: "chair", deskKey: null, chairKey: "chair.office" };
+  const chair = { ...desk("c", 1, 3), sprite: "chair.office" };
+  const shapes = { a: DESK, c: CHAIR };
+  const grid = (l = layout({ seats: [desk("a", 4, 1), chair] })) =>
+    walkGrid(l, registryFootprints, shapes);
+  const go = (intents: Intent[], g = grid(), reduced = false) =>
+    startWalks(NO_WALKS, intents, g, T0, { reduced });
+
+  it("no door: a fade at the spot with the spot's view, in and out", () => {
+    const g = grid(layout({ seats: [desk("a", 4, 1), chair], fixtures: [] }));
+    for (const seat of ["a", "c"]) {
+      const spot = g.spots[seat];
+      const [inFade] = go([{ kind: "in", seat, who: who("m1") }], g).walks;
+      expect(inFade).toMatchObject({ kind: "fade", mode: "in", hideSeat: seat });
+      expect(inFade.path).toEqual([spot]);
+      expect(inFade).toMatchObject({ endPose: restPose(spot) });
+      const [outFade] = go([{ kind: "out", seat, who: who("m1") }], g).walks;
+      expect(outFade).toMatchObject({ kind: "fade", mode: "out", hideSeat: null });
+      expect(outFade.path).toEqual([spot]);
+      expect(outFade).toMatchObject({ startPose: restPose(spot) });
+    }
+  });
+
+  it("reduced motion starts nothing", () => {
+    for (const seat of ["a", "c"]) {
+      for (const intent of [
+        { kind: "in", seat, who: who("m1") },
+        { kind: "out", seat, who: who("m1") },
+        { kind: "move", from: seat, to: seat === "a" ? "c" : "a", who: who("m1") },
+      ] as Intent[]) {
+        expect(go([intent], grid(), true)).toEqual(NO_WALKS);
+      }
+    }
+  });
+
+  it("out starts on the spot and move goes spot to spot", () => {
+    const g = grid();
+    const [out] = go([{ kind: "out", seat: "a", who: who("m1") }], g).walks;
+    expect(out.path[0]).toMatchObject({ x: g.spots.a.x, y: g.spots.a.y });
+    const [mv] = go([{ kind: "move", from: "a", to: "c", who: who("m1") }], g).walks;
+    expect(mv.path[0]).toMatchObject({ x: g.spots.a.x, y: g.spots.a.y });
+    expect(mv.path.at(-1)).toMatchObject({ x: g.spots.c.x, y: g.spots.c.y });
+    expect(mv).toMatchObject({ mode: "move", hideSeat: "c" });
+  });
+});

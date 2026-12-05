@@ -135,7 +135,28 @@ The app never migrates.
   `deactivateMember` (it holds that row FOR UPDATE first). Members are never deleted and the writer joins recipients
   through `members` of the same org. Rows are deleted by service code after 30 days (on write), no cron. Forward-only.
   Rollback note: the previous image ignores the table; if the feature is withdrawn, a later migration drops it.
-- Character options (GAME-013, `20261204180000_character_options.sql`, VIS-06, VIS-03, D130, D137): new tables
+- Member tier snapshot (SIM-093.6, `20261203180000_members_tier.sql`, D127): `members.tier` nullable
+  `user`/`manager`/`admin` (`members_tier_check`). Only chooses Manager+ notification recipients; never authorizes.
+  No backfill. Forward-only. Rollback note: the previous image ignores the column.
+- Seat set art (SIM-111, `20261203200000_seat_set_art.sql`, LAY-07 phase 2, D107 (2)): new table `seat_set_art`, one row
+  per seat set, role (`desk`/`chair`) and direction (`n`/`e`/`s`/`w`) that has or had a custom image (Drive file id,
+  `image_version`). Primary key `(org_id, seat_set_id, role, dir)`; check constraints on role, dir, file id (same
+  pattern as the map item images) and version; FK `(org_id, seat_set_id)` to `seat_sets (org_id, id)` `on delete
+  restrict` (sets are never deleted). The FK takes `FOR KEY SHARE` on the set row; the art writer already holds `FOR SHARE`
+  on it, so there is no new lock order. A removal keeps the row (file id null, version bumped) so an ETag is never
+  reused for different bytes. Forward-only, expand-only. Rollback note: the previous image ignores the table; if the
+  feature is withdrawn, a later migration drops it (the Drive files become orphans, as with map item images).
+- Notification kind device_import_assigned (SIM-126.1, `20261204090000_notification_device_import.sql`, DEV-13, D128,
+  NTF-01): `notifications_kind_check` re-created with the 11 previous kinds plus `device_import_assigned`. Forward-only,
+  expand-only. Rollback note: the previous image never writes the kind and shows unknown kinds as generic text with no
+  link; if the feature is withdrawn, a later migration narrows the check after deleting those rows.
+- Notification kind chat_mention (SIM-130, `20261204120000_notification_chat_mention.sql`, NTF-01, PRE-08, D132):
+  `notifications_kind_check` re-created with the 12 previous kinds plus `chat_mention`, and
+  `notifications_entity_type_check` with `room` added (the entity is the room; the chat message id is bigint and goes
+  in the payload). No new column, no data change, no new index. Forward-only, expand-only. Rollback note: the previous
+  image never writes the kind; it shows an unknown kind as "You have a new notification." with no link. If the feature
+  is withdrawn, a later migration deletes the `chat_mention` rows and narrows both checks.
+- Character options (GAME-013, `20261204180000_character_options.sql`, VIS-06, VIS-03, D136, D143): new tables
   `character_option_catalogs` (seed-once marker per org), `character_colours` (four lists by `kind`: skin, hair, shirt,
   pants = "pants and shoes"; `builtin_key` for seeded rows; name unique per list via `device_type_key`; lowercase
   `#rrggbb`; `hidden`, non-unique `sort`) and `character_hair_styles` (`style_key` = art id, `style_key >= 1`), plus

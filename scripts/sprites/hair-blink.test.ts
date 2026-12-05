@@ -1,4 +1,4 @@
-// Heads, blink and hair styles (GAME-007) on the committed atlas. The art itself is judged by Ming (D132).
+// Heads, blink and hair styles (GAME-007) on the committed atlas. The art itself is judged by Ming (D138).
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { avatarFor } from "@/lib/sprites/avatar";

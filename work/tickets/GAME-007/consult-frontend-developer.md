@@ -55,7 +55,7 @@ GAME-007 consult (read-only; I could not run commands, so I did not measure Hair
 - Keep `avatar.hair.1..3.<d>` exactly as they are. They are also bound to `Hair` row 3, 7 and 5, to the fixtures and to the existing looks. Add styles as `avatar.hair.4..6.<d>` (or up to 8).
   - Do not renumber the existing styles to make room: renumbering changes how existing members look.
   - `HAIR_ROWS` becomes `{1: 3, 2: 7, 3: 5, 4: <row>, 5: <row>, 6: <row>}`.
-- Exposing styles 4+ to users (picker, `PixelLook`, `isPixelLook`, `avatarFor`, `derivedChoice`) would need a widened check constraint and a migration under R2 (expand then contract). The ticket does not ask for it, and D137 says the reference look moves to a new `pixel_look_v2` column, which is where it belongs. So in GAME-007:
+- Exposing styles 4+ to users (picker, `PixelLook`, `isPixelLook`, `avatarFor`, `derivedChoice`) would need a widened check constraint and a migration under R2 (expand then contract). The ticket does not ask for it, and D143 says the reference look moves to a new `pixel_look_v2` column, which is where it belongs. So in GAME-007:
   - Leave `avatarFor`/`derivedChoice` `% 3` untouched. Changing it to `% 6` would restyle every member without a stored look.
   - Leave `PixelLook` and its validator at 1-3.
   - Only add the art keys.
@@ -101,7 +101,7 @@ GAME-007 consult (read-only; I could not run commands, so I did not measure Hair
 1. Which 3 of Hairs.png rows 0, 1, 2, 4 and 6 become styles 4-6, and do any of them need a painted `n` or side frame? This needs the contact sheet.
 2. Should the six be the minimum, or ship all 8 rows (styles 4-8)? Cost is 4 keys per extra style. The ticket says at least 6.
 3. Is `keys.json` generated from the sprite map or hand-maintained? I did not find the generator in my grep. If it is generated (`pnpm sprites:pack`), confirm that it picks up the new optional keys. If hand-edited, 16 entries to add.
-4. Are Ming and D137 expecting styles 4+ to be selectable in the picker in this ticket? I assumed not: that needs a migration and `pixel_look_v2`.
+4. Are Ming and D143 expecting styles 4+ to be selectable in the picker in this ticket? I assumed not: that needs a migration and `pixel_look_v2`.
 5. Should the blink eyes be one pixel row (`o`) or two rows? Ming's call at the contact sheet; propose a 1 px row at the eye height of the stand head.
 
 Files: /home/user/simap/scripts/sprites/metrocity.mjs, /home/user/simap/src/lib/sprites/character.ts, /home/user/simap/src/lib/sprites/avatar.ts, /home/user/simap/src/lib/sprites/pixel-look.ts, /home/user/simap/src/lib/sprites/keys.json, /home/user/simap/scripts/sprites/registry.test.ts, /home/user/simap/scripts/sprites/metrocity.test.ts, /home/user/simap/scripts/sprites/committed-atlas.test.ts, /home/user/simap/scripts/sprites/contact-sheet.mjs, /home/user/simap/db/migrations/20261126140000_members_pixel_look.sql.

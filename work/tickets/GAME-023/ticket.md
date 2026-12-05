@@ -14,7 +14,7 @@
 | Claimed by | — |
 | PR | — |
 
-Track: GAME (D136). Branch `ticket/GAME-023` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
+Track: GAME (D142). Branch `ticket/GAME-023` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
 ## Goal
 Admins add or replace an item by uploading a sheet, with checks and a full preview before saving.
@@ -46,4 +46,4 @@ Spec VIS-07 (preview, licence).
 —
 
 ## Handoff
-2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D134–D143).

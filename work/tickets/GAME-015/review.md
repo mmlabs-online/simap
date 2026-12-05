@@ -3,7 +3,7 @@ Verdict: PASS
 ## Attempt 2 — 2026-12-04
 Verdict: PASS
 
-Diff base: `origin/feature/change-game-ui...HEAD` (GAME track, D136). Rework commit `22a65297`.
+Diff base: `origin/feature/change-game-ui...HEAD` (GAME track, D142). Rework commit `22a65297`.
 
 ### Checks (run by reviewer)
 - `pnpm format:check`: exit 0, "All matched files use the correct format."
@@ -52,7 +52,7 @@ None.
 ## Attempt 1 — 2026-12-04
 Verdict: REWORK
 
-Diff base: `origin/feature/change-game-ui...HEAD` (GAME track, D136). Commits `beaa9cbc` (part A), `40f61b68` (part B).
+Diff base: `origin/feature/change-game-ui...HEAD` (GAME track, D142). Commits `beaa9cbc` (part A), `40f61b68` (part B).
 
 ### Checks (run by reviewer)
 - `pnpm format:check`: exit 0, "All matched files use the correct format."
@@ -81,7 +81,7 @@ Diff base: `origin/feature/change-game-ui...HEAD` (GAME track, D136). Commits `b
   - Seen in the reviewer's static render: "Keep at least one visible hair colour. Show another before hiding this one." appears in row Hair 1.
 - [x] Uses the clean UI kit, not pixel styling.
   - Only `Card`, `Button`, `Pill`, `FilterChips` and `DialogField` are used. Grepping `pixel|px-outline` in the non-test `src/ui/characters/*.tsx` finds only a type import.
-  - The dotted stage and canvas are limited to `CharacterPreview` (D133).
+  - The dotted stage and canvas are limited to `CharacterPreview` (D139).
   - `CharactersView.test.tsx › clean UI kit: no pixel classes` passes.
 
 Other focus points (verified):

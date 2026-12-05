@@ -14,13 +14,13 @@
 | Claimed by | |
 | PR | https://github.com/mmlabs-online/simap/pull/284 |
 
-Track: GAME (D136). Branch `ticket/GAME-015` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
+Track: GAME (D142). Branch `ticket/GAME-015` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
 ## Goal
 An Admin manages the org's colours and hair styles on a plain "Characters" page.
 
 ## Scope reference
-Spec VIS-06 (D52, D133).
+Spec VIS-06 (D52, D139).
 
 ## Scope
 - Admin nav entry "Characters"; sections Colours (four lists) and Hair styles.
@@ -48,7 +48,7 @@ Spec VIS-06 (D52, D133).
 —
 
 ## Handoff
-2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D134–D143).
 
 ### 2026-12-04 — claude — DONE
 - Agent calls: 7 (frontend-developer×1, ux-architect×1, planner×1, implementer×2, reviewer×2; default models; reviewer attempt 1 ~90k, implementer attempt 2 ~29k, reviewer attempt 2 ~31k tokens)

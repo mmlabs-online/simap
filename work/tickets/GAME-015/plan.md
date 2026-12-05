@@ -2,18 +2,18 @@ Status: READY
 
 # Plan: GAME-015: Characters page: Colours and Hair styles
 
-Track: GAME (D136). Branch `ticket/GAME-015` from `origin/feature/change-game-ui`. Diff base `origin/feature/change-game-ui`. One PR into `feature/change-game-ui`. **UI only:** no server, API, migration or dependency change. GAME-014 (the API) is merged. **No High path** is touched (checked against `.claude/loop.config.md` → High paths).
+Track: GAME (D142). Branch `ticket/GAME-015` from `origin/feature/change-game-ui`. Diff base `origin/feature/change-game-ui`. One PR into `feature/change-game-ui`. **UI only:** no server, API, migration or dependency change. GAME-014 (the API) is merged. **No High path** is touched (checked against `.claude/loop.config.md` → High paths).
 
 ## Scope summary
 - Spec VIS-06 (docs/spec-v1.md:1352-1370):
   - "An Admin has a "Characters" management page (clean UI kit, D52) with sections Colours, Hair styles and Items. Any member reads the org's options (the map needs them); only an Admin changes them."
-  - "**Colours.** Four lists: skin, hair, shirt, pants and shoes. The Admin adds a colour (name at most 40 characters, unique within the list, case- and space-insensitive; colour input: OQ-96), renames, reorders, hides or shows it. The three tones are derived from the colour and previewed on a sample character."
+  - "**Colours.** Four lists: skin, hair, shirt, pants and shoes. The Admin adds a colour (name at most 40 characters, unique within the list, case- and space-insensitive; colour input: OQ-97), renames, reorders, hides or shows it. The three tones are derived from the colour and previewed on a sample character."
   - "**Hair styles.** The built-in styles (VIS-03). The Admin chooses which are offered (hide/show), their names and order. Hair styles are not uploaded."
   - "**Hidden, never deleted** (as D107). Hiding removes an option or item from the member picker; members who already wear it keep it [...]. Hiding the last visible option of a colour list or of hair styles is refused (409 `last_option`)."
   - Items are out of scope (GAME-019).
 - POR-06 (docs/spec-v1.md:817): "A live preview shows the character front and back at 1× and 2× before saving". The Characters preview reuses this stage pattern: front/back, 1×/2× plus a large figure.
-- OQ-96, answered by D137 (docs/spec-v1.md:1750): "a free `#rrggbb` colour, with the light and dark tones derived and a live preview on a sample character; no contrast rule."
-- D133: "Management screens stay on the clean UI kit (D52 kept). Only places that already show the pixel character (room maps, chat avatar fallback, Online cards, welcome card, POR-06 preview) get the new character." So the page uses the clean kit, and pixel art appears only inside the preview canvas.
+- OQ-97, answered by D143 (docs/spec-v1.md:1750): "a free `#rrggbb` colour, with the light and dark tones derived and a live preview on a sample character; no contrast rule."
+- D139: "Management screens stay on the clean UI kit (D52 kept). Only places that already show the pixel character (room maps, chat avatar fallback, Online cards, welcome card, POR-06 preview) get the new character." So the page uses the clean kit, and pixel art appears only inside the preview canvas.
 - D52: "The pixel/game style is used only on end-user surfaces [...] Management screens [...]" use the clean kit.
 - CLAUDE.md:
   - R1: pages (`src/app/**`) import ui and lib; ui (`src/ui/**`) imports lib only.
@@ -29,7 +29,7 @@ Track: GAME (D136). Branch `ticket/GAME-015` from `origin/feature/change-game-ui
 | 1 | Only Admins see the page. | `nav.test.ts › characters is admin only` (present for admin, absent for manager and user) and the updated rail-order and count tests. `AppShellView.test.tsx › admin on /rooms/A1: nav landmark, 12 links, …` lists `/characters`. `characters-state.test.ts › canManageCharacters` (admin true; manager, user, null, undefined false). `CharactersView.test.tsx › forbidden: no-access alert, no lists, no add, no preview slot`. Code read: `CharactersPage` returns the forbidden view before mounting `CharactersLoaded`, so a non-Admin deep link makes no fetch (same split as `MapItemsPage.tsx:23-29`). Local run: as a User or Manager, `/characters` shows the no-access card and the nav has no entry. |
 | 2 | Changes persist and show in the preview. | `characters-api.test.ts`: every method sends the right method, path and JSON body and parses the result or error code. `characters-state.test.ts › sampleLook …`: the selected ids, the defaults, a hidden selection, the draft hex, and the look rebuilt from reloaded data. `characters-state.test.ts › samplePreview …` (pants fallback). `pixel-look-preview.test.ts › previewOpsOfLook …`. `CharacterPreview.test.tsx`. Code read: every successful write ends in `reload()` of the one options fetch, and the preview is derived from the reloaded DTO. Local run (`pnpm dev`): add, rename, hide, show and move, reload the browser, and confirm the change is still there and the preview reflects the selected or draft colour. |
 | 3 | `last_option` refusal is shown clearly. | `characters-state.test.ts › settleOption: last_option names the list and asks for a reload`. `CharactersView.test.tsx › last visible row: Hide stays enabled, hint linked by aria-describedby` and `› row error renders role=alert inside the row that was clicked`. Local run: hide every option of a list except one, then click Hide on the last one. The row shows the alert "Keep at least one visible skin colour. …", and the list reloads unchanged. |
-| 4 | Uses the clean UI kit, not pixel styling. | `CharactersView.test.tsx › clean UI kit: no pixel classes` (no `class` containing `pixel` or `px-outline` in the ready markup, plus `Card`/`Button` kit markers present). Code read: only kit components (`Card`, `Button`, `Pill`, `FilterChips`, `DialogField`) are used. The only pixel art is the preview canvas (D133). |
+| 4 | Uses the clean UI kit, not pixel styling. | `CharactersView.test.tsx › clean UI kit: no pixel classes` (no `class` containing `pixel` or `px-outline` in the ready markup, plus `Card`/`Button` kit markers present). Code read: only kit components (`Card`, `Button`, `Pill`, `FilterChips`, `DialogField`) are used. The only pixel art is the preview canvas (D139). |
 
 ## Ming verification after merge
 - None. Everything above is checkable in a local run, and nothing needs a hosted service or device. (Ming may still eyeball the page on the feature-branch preview.)
@@ -55,7 +55,7 @@ Track: GAME (D136). Branch `ticket/GAME-015` from `origin/feature/change-game-ui
 | `src/ui/characters/CharactersView.tsx` | Create. Pure view: header, forbidden, loading, error with Retry, and ready. The ready state renders the Colours h2 with four `OptionList`s, Hair styles h2 with one `OptionList`, the `preview` slot, and the `role="status"` line. | AC1, AC3, AC4. | No |
 | `src/ui/characters/CharactersView.test.tsx` | Create. `renderToStaticMarkup` view tests. | R5. | No |
 | `src/ui/characters/OptionList.tsx` | Create. Pure. One list `Card` with h3, counts, `ul` of rows, inline rename, the Add button or `AddColourForm`, and the list-level error. Row anatomy is in Approach step 6. | Lists UI. | No |
-| `src/ui/characters/AddColourForm.tsx` | Create. Pure controlled inline form: name, text hex, `<input type="color">`, derived-tone chips from `colourTones`, field errors and Add/Cancel. | Add colour (OQ-96). | No |
+| `src/ui/characters/AddColourForm.tsx` | Create. Pure controlled inline form: name, text hex, `<input type="color">`, derived-tone chips from `colourTones`, field errors and Add/Cancel. | Add colour (OQ-97). | No |
 | `src/ui/characters/AddColourForm.test.tsx` | Create. | R5. | No |
 | `src/ui/characters/CharacterPreview.tsx` | Create. Pure stage: dotted background, Front/Back `FilterChips`, a 4× figure plus 1× and 2× copies, a "Previewing …" caption and the pants note. It uses `PreviewCanvas`. | Live preview (AC2, POR-06 pattern). | No |
 | `src/ui/characters/CharacterPreview.test.tsx` | Create. Fake atlas, as `src/ui/portal/LookStage.test.tsx:9-27`. | R5. | No |
@@ -89,7 +89,7 @@ None changed. GAME-014 endpoints as used, read from `src/app/api/character-optio
 | `characters-state.test.ts › isLastVisible: true only for the single visible row; false for hidden rows and when 2+ visible` | AC3 hint |
 | `characters-state.test.ts › hiddenToggle: flips hidden` | hide and show body |
 | `characters-state.test.ts › moveId: middle up and down; first up null; last down null; unknown id null; hidden ids kept in place in the full list` | reorder |
-| `characters-state.test.ts › hexInput: "#A1B2C3" → "#a1b2c3"; "a1b2c3" → "#a1b2c3"; " #a1b2c3 " trimmed; "#abc", "zzzzzz", "" → null` | OQ-96 input. Uses `normaliseHex`. |
+| `characters-state.test.ts › hexInput: "#A1B2C3" → "#a1b2c3"; "a1b2c3" → "#a1b2c3"; " #a1b2c3 " trimmed; "#abc", "zzzzzz", "" → null` | OQ-97 input. Uses `normaliseHex`. |
 | `characters-state.test.ts › renamePlan: blank or >40 → invalid; same name (after trim/space collapse) → noop; "Da  nâu " → patch {name:"Da nâu"} NFC` | rename, diacritics (Domain focus) |
 | `characters-state.test.ts › addPlan: bad name → invalid name; bad hex → invalid hex; list at 100 → limit; valid → create {kind, name, hex lowercased}` | add, cap |
 | `characters-state.test.ts › errorMessage: last_option names the list (skin colour / hair style); option_name_taken names the list; option_limit; invalid_option; invalid_order; unknown code → apiErrorMessage` | AC3, error copy |
@@ -118,7 +118,7 @@ None changed. GAME-014 endpoints as used, read from `src/app/api/character-optio
 | `CharactersView.test.tsx › inline rename: editing row shows the name input (maxLength 40) with Save and Cancel and its field error` | rename |
 | `CharactersView.test.tsx › busy: every mutating button disabled while a write is in flight` | single in-flight lock |
 | `CharactersView.test.tsx › clean UI kit: no pixel classes` | AC4 |
-| `AddColourForm.test.tsx › renders name and hex inputs, colour picker synced to a valid hex, tone chips with hex text from colourTones; invalid hex shows the hex error and no tone chips; the fixed-colour note` | OQ-96 |
+| `AddColourForm.test.tsx › renders name and hex inputs, colour picker synced to a valid hex, tone chips with hex text from colourTones; invalid hex shows the hex error and no tone chips; the fixed-colour note` | OQ-97 |
 | `CharacterPreview.test.tsx › atlas null → aria-busy placeholders, no canvas; atlasFailed → unavailable text; ready → 3 canvases with front labels; back view labels; caption lists the parts with (hidden)/(draft); pants note shown when pantsDrawn is false` | AC2 preview |
 | `nav.test.ts › characters is admin only` plus the updated count and rail order | AC1 |
 | `AppShellView.test.tsx › admin on /rooms/A1: nav landmark, 12 links, one aria-current` | AC1 |
@@ -156,7 +156,7 @@ Not unit-testable (node env, no jsdom): canvas drawing, focus restore after a mo
      - `samplePreview` calls `previewOpsOfLook` with the full look. If that is null and `look.pants` is set, it retries with `pants: null` and returns `{ box, pantsDrawn: false }`.
      - Tones are never computed here except through `colourTones` (the add form). Rows use `ColourDto.tones` from the API.
 5. **Data hook** `useCharacterOptions(load)`: `{ status, data, errorCode, reload }` with the counter and mounted guard of `useList.ts`.
-6. **Views (clean kit only, D52/D133)**, modelled on `SeatSetsSection.tsx:35-188`:
+6. **Views (clean kit only, D52/D139)**, modelled on `SeatSetsSection.tsx:35-188`:
    - **`CharactersView`.** Header (h1 plus intro). Forbidden renders `Card` + `role="alert"` `noAccess` and nothing else. Loading is a pulsing `Card` with `aria-busy`. Error is `role="alert"` with `apiErrorMessage` and Retry. Ready renders:
      - a grid `lg:grid-cols-[minmax(0,1fr)_20rem]`;
      - the `preview` slot in an `<aside>` that comes first in the DOM, `lg:order-2 lg:sticky lg:top-4` (above the lists on narrow screens);
@@ -172,7 +172,7 @@ Not unit-testable (node env, no jsdom): canvas drawing, focus restore after a mo
      - The rename-in-progress row replaces the name with `DialogField` (from `../EntityFormDialog`, `maxLength=40`), plus Save and Cancel in a `<form>` (Enter submits, Escape cancels) and its field error.
      - Colour lists end with "Add colour" (disabled with `limitNote` at 100 rows) or the open `AddColourForm`. Hair styles have no Add.
    - **`AddColourForm`.** A `DialogField` for the name and a `DialogField` for the hex text. An `<input type="color">` with `aria-label` from `pickerLabel`, whose value is the last valid hex and which writes back to the text field. Tone chips from `colourTones(hex)` (Light/Mid/Dark plus hex text), the `flatNote`, and the `fixed` note. Errors use `aria-describedby`, as `SeatSetDialog`. Submit and Cancel buttons.
-   - **`CharacterPreview`.** Mirrors `LookStage.tsx:24-73` (dotted `bg-tile` stage, `FilterChips` Front/Back, 4× plus 1× and 2× `PreviewCanvas`), but takes `sample: { box, pantsDrawn } | null` (the result of `samplePreview` for the current view; one box serves all three scales) and `parts`. Caption lines: "Previewing Skin 2 · Hair 1 (hidden) · Shirt 3 · Pants 1 (draft) · Style 4", then `pantsNote` when `!pantsDrawn`, then `caption`. Shows `unavailable` when the atlas failed or the sample is null. Pixel art lives only in this canvas (D133).
+   - **`CharacterPreview`.** Mirrors `LookStage.tsx:24-73` (dotted `bg-tile` stage, `FilterChips` Front/Back, 4× plus 1× and 2× `PreviewCanvas`), but takes `sample: { box, pantsDrawn } | null` (the result of `samplePreview` for the current view; one box serves all three scales) and `parts`. Caption lines: "Previewing Skin 2 · Hair 1 (hidden) · Shirt 3 · Pants 1 (draft) · Style 4", then `pantsNote` when `!pantsDrawn`, then `caption`. Shows `unavailable` when the atlas failed or the sample is null. Pixel art lives only in this canvas (D139).
 7. **Container `CharactersPage`.**
    - The guard is `useSession()` → `canManageCharacters`. Otherwise it renders `CharactersView access="forbidden"` with no hook mounted (as `MapItemsPage.tsx:23-29`).
    - `CharactersLoaded` holds: options (`useCharacterOptions(api.load)`), `selection`, `view`, `busy: string | null` (one page-wide lock, so moves stay serial and `ids` are never stale locally), `error: {list, rowId|null, message} | null`, `status`, `editing: {list, id, draft, error} | null` and `adding: {kind, name, hex, error} | null`.
@@ -240,7 +240,7 @@ Decisions for Ming. All are non-blocking and reversible in a follow-up.
 2. **Inline forms, not a dialog.**
    - Add colour opens an inline form at the end of its list, and Rename turns the row's name into an input with Save and Cancel.
    - Reason: the live preview must stay visible while the Admin types a hex, and `EntityFormDialog` is a modal that covers it. The forms are short: one or two fields.
-   - Consistency with `SeatSetDialog` is traded for the preview requirement in VIS-06 and OQ-96.
+   - Consistency with `SeatSetDialog` is traded for the preview requirement in VIS-06 and OQ-97.
 3. **One shared preview card.**
    - Each list has an explicit "Preview" toggle per row (`aria-pressed`). The default is the first visible option of each list.
    - While Add colour is open with a valid hex, that kind shows the draft live, marked "(draft)".

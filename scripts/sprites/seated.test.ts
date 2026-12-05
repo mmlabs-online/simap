@@ -1,5 +1,5 @@
 // Seated frames (GAME-006): alignment against the Standard chair and desk (A5) and the review composite
-// `.cache/sprites/seated.png` (git-ignored; rewritten on every run). The art itself is judged by Ming (D132).
+// `.cache/sprites/seated.png` (git-ignored; rewritten on every run). The art itself is judged by Ming (D138).
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {

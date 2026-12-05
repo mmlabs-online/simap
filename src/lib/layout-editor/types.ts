@@ -1,3 +1,4 @@
+import type { SeatShapeRef } from "@/lib/seat-sets/shape";
 import type { FloorZone, Rotation } from "@/lib/sprites/layout";
 import type { LayoutRuleCode } from "@/lib/validate/layout";
 
@@ -11,9 +12,11 @@ export type EditorItem = {
   rotation: Rotation;
   seatId: string | null;
   code: string | null;
+  /** The seat's set and shape (seats only); absent means Standard, no set. */
+  set?: SeatShapeRef;
 };
 
-export type SeatRef = { id: string; code: string };
+export type SeatRef = { id: string; code: string; set?: SeatShapeRef };
 
 /** Immutable editor state; every operation returns a new draft. */
 export type Draft = {

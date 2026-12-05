@@ -2,36 +2,36 @@ Status: READY
 
 # Plan — GAME-013: Character options model and seed
 
-Track: GAME (D136). Branch `ticket/GAME-013` from `origin/feature/change-game-ui`; diff base
+Track: GAME (D142). Branch `ticket/GAME-013` from `origin/feature/change-game-ui`; diff base
 `origin/feature/change-game-ui`; one PR into `feature/change-game-ui`.
 **Gate: plan-approval.** The ticket touches a High path (`db/migrations/**`, `**/*.sql`), so Ming approves this plan
 before implementation starts. Assumptions A1–A7 below are the choices Ming confirms when he approves.
 
 ## Scope summary
 - Spec VIS-06 (docs/spec-v1.md:1356-1358): "**Colours.** Four lists: skin, hair, shirt, pants and shoes. The Admin adds a
-  colour (name at most 40 characters, unique within the list, case- and space-insensitive; colour input: OQ-96), renames,
+  colour (name at most 40 characters, unique within the list, case- and space-insensitive; colour input: OQ-97), renames,
   reorders, hides or shows it."
 - VIS-06 (1359-1360): "**Hair styles.** The built-in styles (VIS-03). The Admin chooses which are offered (hide/show),
   their names and order. Hair styles are not uploaded."
 - VIS-06 (1365-1367): "**Seed.** An expand-only migration seeds, per org, one option per entry of today's ramps (skin 4,
-  hair 6, shirt 7), the built-in hair styles, a starter pants and shoes list and the bundled items (visibility: OQ-99).
+  hair 6, shirt 7), the built-in hair styles, a starter pants and shoes list and the bundled items (visibility: OQ-100).
   Existing stored looks map to the seeded rows; nothing changes on any map and no Admin action is needed."
   (The bundled items are GAME-016/017, out of scope here.)
 - VIS-06 (1368-1370): "**Hidden, never deleted** (as D107). ... Hiding the last visible option of a colour list or of
   hair styles is refused (409 `last_option`)." (The 409 is enforced by the GAME-014 API, not by the DB.)
-- VIS-06 (1372-1379), as amended by D137: "The reference form lives in a new nullable column `members.pixel_look_v2`
+- VIS-06 (1372-1379), as amended by D143: "The reference form lives in a new nullable column `members.pixel_look_v2`
   (jsonb) ... `members.pixel_look` (index form) and its check stay untouched, so the previous image keeps reading and
   writing it (R2 expand). Reads use `pixel_look_v2` when set, else map the index form to the seeded rows. ... a
   reference to a hidden row still draws; an unknown reference draws the base layer."
-- VIS-03 (1318-1320): "At least 6 built-in hair styles (today 3) (D130). Stored styles 1–3 map to three of them, so
-  existing looks keep a style." and "Pants and shoes are their own layer from the start (D130)."
+- VIS-03 (1318-1320): "At least 6 built-in hair styles (today 3) (D136). Stored styles 1–3 map to three of them, so
+  existing looks keep a style." and "Pants and shoes are their own layer from the start (D136)."
 - POR-06 (814-816): the member picks "skin, hair colour, hair style, shirt colour, pants and shoes colour, ..."
   (one pants-and-shoes colour per member).
-- OQ-99 / D137: "every seeded option and bundled item starts visible (Admins hide what they do not want)".
-- OQ-95 / D137: the derived look picks from the org's visible options at draw time (GAME-018; this ticket only has to
+- OQ-100 / D143: "every seeded option and bundled item starts visible (Admins hide what they do not want)".
+- OQ-96 / D143: the derived look picks from the org's visible options at draw time (GAME-018; this ticket only has to
   give it the rows).
-- D130: "Options are hidden, never deleted (as D107), so stored looks keep rendering."
-- D136: GAME track on `feature/change-game-ui`.
+- D136: "Options are hidden, never deleted (as D107), so stored looks keep rendering."
+- D142: GAME track on `feature/change-game-ui`.
 - CLAUDE.md R2 (forward-only, expand then contract, previous image keeps working) and R6 (every org table has
   `org_id`; queries scoped by the token's org).
 - `db/migrations/README.md:15`: "every org table has `org_id NOT NULL`, and every unique key and foreign key includes
@@ -83,7 +83,7 @@ File `db/migrations/20261204180000_character_options.sql`. One transaction (the 
 | `kind` | text | not null | — | `skin`, `hair`, `shirt`, `pants` (`pants` = the "pants and shoes" list, A1) |
 | `builtin_key` | text | null | — | `<kind>.<n>` for seeded rows; null for Admin-added rows (GAME-014) |
 | `name` | text | not null | — | |
-| `hex` | text | not null | — | `#rrggbb`, lowercase (OQ-96) |
+| `hex` | text | not null | — | `#rrggbb`, lowercase (OQ-97) |
 | `hidden` | boolean | not null | `false` | |
 | `sort` | integer | not null | — | not unique (reorders need no deferred constraint); readers order by `sort, name, id` |
 | `created_at` | timestamptz | not null | `now()` | |
@@ -126,7 +126,7 @@ Constraints:
   Light object check only (A7). The keys are validated by the GAME-014/018 API (422 `not_allowed`).
   Every existing row is null, so the validating scan is trivial.
 
-### Seed values (literal in the SQL; `sort` = 0-based position; all `hidden = false` per OQ-99)
+### Seed values (literal in the SQL; `sort` = 0-based position; all `hidden = false` per OQ-100)
 | kind | builtin_key | name | hex | source |
 |---|---|---|---|---|
 | skin | skin.0 … skin.3 | Skin 1 … Skin 4 | `#f6d0b1` `#e8b48f` `#c98e66` `#8d5a3b` | `SKIN_RAMP`, `src/lib/sprites/avatar.ts:6` |
@@ -139,7 +139,7 @@ Constraints:
 | pants | pants.4 | Pants 5 | `#a5805c` | style guide §3 "Wood furniture dark" (brown) |
 | pants | pants.5 | Pants 6 | `#236e6b` | style guide §3 "Chair dark" (dark teal) |
 
-Hair styles: `style_key` 1 … 7, name `Style 1` … `Style 7`, `sort` 0 … 6, all visible (OQ-99; art for 1-7 exists in
+Hair styles: `style_key` 1 … 7, name `Style 1` … `Style 7`, `sort` 0 … 6, all visible (OQ-100; art for 1-7 exists in
 `assets/art/sprite-map.json`, `HAIR_STYLE_IDS` in `scripts/sprites/metrocity.mjs`).
 
 Per org: 23 colour rows + 7 style rows + 1 marker row.
@@ -269,17 +269,17 @@ start with `org_id`, no cross-org FK possible), R3/R7 not affected (no config, n
 ## Assumptions
 For Ming to confirm when he approves the plan:
 - **A1 Pants and shoes are one list** (`kind = 'pants'`). The spec answers it: VIS-06 "Four lists: skin, hair, shirt,
-  pants and shoes" and POR-06 "pants and shoes colour" (one choice). "Their own layer" (VIS-03, D130) is about the art
+  pants and shoes" and POR-06 "pants and shoes colour" (one choice). "Their own layer" (VIS-03, D136) is about the art
   layer, not a separate colour list.
 - **A2 Pants starter list** (6 rows, table above): `pants.0` = today's jeans `#247cc6`, then charcoal `#353b45`, grey
   `#8b95a7`, khaki `#c9a27a`, brown `#a5805c`, dark teal `#236e6b` from style guide §3.
 - **A3 Neutral seeded names**: `Skin 1-4`, `Hair 1-6`, `Shirt 1-7`, `Pants 1-6`, `Style 1-7` (no names for skin tones;
   Admins rename in GAME-015).
 - **A4 Default pants row for index looks is `pants.0`** (the jeans colour drawn today), so a later pants layer looks the
-  same. The derived look (OQ-95, D137) picks from visible options at draw time in GAME-018.
+  same. The derived look (OQ-96, D143) picks from visible options at draw time in GAME-018.
 - **A5 uuid ids** for both tables (`id uuid` + `unique (org_id, id)`), natural keys as extra unique keys
   (`(org_id, builtin_key)`, `(org_id, style_key)`).
-- **A6 Hair styles 1-7 all seeded visible** (OQ-99); `style_key >= 1` without an upper bound. Index styles 1-3 map to
+- **A6 Hair styles 1-7 all seeded visible** (OQ-100); `style_key >= 1` without an upper bound. Index styles 1-3 map to
   style_key 1-3 (VIS-03); 4-7 become reachable only through `pixel_look_v2`.
 - **A7 Light object check** on `pixel_look_v2` (`null` or a JSON object); key validation is the API's job.
 - **A8 Timestamp across branches**: chosen per Approach step 1. If `main` gets a newer migration before the track is

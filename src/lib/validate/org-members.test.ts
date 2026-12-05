@@ -25,8 +25,14 @@ describe("parseOrgMembersPage", () => {
     );
     expect(r).toEqual({
       items: [
-        { sub: U1, email: "a@example.com", displayName: "Nguyễn Thị Hạnh", status: "active" },
-        { sub: U2, email: null, displayName: null, status: "disabled" },
+        {
+          sub: U1,
+          email: "a@example.com",
+          displayName: "Nguyễn Thị Hạnh",
+          status: "active",
+          tier: undefined,
+        },
+        { sub: U2, email: null, displayName: null, status: "disabled", tier: undefined },
       ],
     });
   });
@@ -72,5 +78,47 @@ describe("parseOrgMembersPage", () => {
     );
     expect(r?.items.map((i) => i.displayName)).toEqual(["Nguyễn Thị Hạnh", null, null, null]);
     expect(r?.items[0].sub).toBe(U1);
+  });
+
+  it("org_roles -> tier: highest simap key wins; unknown keys and simap:member ignored", () => {
+    const tiers = (roles: unknown) =>
+      parseOrgMembersPage({ items: [item({ org_roles: roles })] }, 10)?.items[0].tier;
+    expect(tiers(["simap:admin"])).toBe("admin");
+    expect(tiers(["simap:manager"])).toBe("manager");
+    expect(tiers(["simap:user"])).toBe("user");
+    expect(tiers(["simap:user", "simap:admin", "x"])).toBe("admin");
+    expect(tiers(["simap:member", "other"])).toBeNull();
+  });
+
+  it("org_roles [] -> null; absent, null, non-array or non-string entry -> undefined, page still parses", () => {
+    const one = (o: Record<string, unknown>) => parseOrgMembersPage({ items: [item(o)] }, 10);
+    expect(one({ org_roles: [] })?.items[0].tier).toBeNull();
+    expect(one({})?.items[0].tier).toBeUndefined();
+    expect(one({ org_roles: null })?.items[0].tier).toBeUndefined();
+    expect(one({ org_roles: "simap:admin" })?.items[0].tier).toBeUndefined();
+    expect(one({ org_roles: ["simap:admin", 1] })?.items[0].tier).toBeUndefined();
+  });
+
+  it("disabled item keeps its parsed tier; email and name still dropped", () => {
+    const r = parseOrgMembersPage(
+      {
+        items: [
+          item({
+            status: "disabled",
+            email: "x@example.com",
+            display_name: "X",
+            org_roles: ["simap:manager"],
+          }),
+        ],
+      },
+      10,
+    );
+    expect(r?.items[0]).toEqual({
+      sub: U1,
+      email: null,
+      displayName: null,
+      status: "disabled",
+      tier: "manager",
+    });
   });
 });

@@ -2,6 +2,7 @@ import { formatZoom } from "@/lib/sprites/zoom";
 import type { ShortcutId } from "@/lib/layout-editor/shortcuts";
 import type { SaveDetail } from "@/lib/layout-editor/save-run";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
+import type { SeatSetMode } from "@/lib/seat-sets/types";
 
 /** English strings of the room map (D36). Seat codes and names come from data and are not translated here. */
 export const roomlayoutCopy = {
@@ -28,9 +29,13 @@ export const roomlayoutCopy = {
   },
   seatLabel: (code: string, state: string, name: string | null) =>
     name ? `Seat ${code}, ${state}, ${name}` : `Seat ${code}, ${state}`,
+  /** Marker on a chair-only seat that has devices (LAY-06, D107). */
+  devicesHere: "Devices here",
+  devicesHereLabel: "devices here",
   /** The presence view (PRE-06): always-visible name tags, present/away and the open tag. */
   presence: {
     unnamed: "Unnamed",
+    away: "Away",
     moveHere: "Move here",
     moveHereLabel: (code: string) => `Move here, seat ${code}`,
     seatLabel: (code: string, state: string, name: string | null, presence: SeatPresence) =>
@@ -118,6 +123,7 @@ export const roomlayoutCopy = {
       placed: "Placed.",
       resized: "Room size changed.",
       floored: "Floor changed.",
+      switched: "Seat set changed.",
     },
     floor: {
       heading: "Floor",
@@ -141,6 +147,13 @@ export const roomlayoutCopy = {
       place: "Place",
       done: "Done placing",
       badTile: "Enter whole numbers for X and Y.",
+      seatGroup: "Seats",
+      seatModes: {
+        desk_chair: "desk and chair",
+        desk: "desk only",
+        chair: "chair only",
+      } satisfies Record<SeatSetMode, string>,
+      seatEntryLabel: (name: string, mode: string) => `${name}, ${mode}`,
     },
     leave: {
       title: "Leave without saving?",
@@ -170,6 +183,9 @@ export const roomlayoutCopy = {
       sizeBad: "Enter a whole number from 1 to 64.",
       itemsHeading: "Items",
       itemsEmpty: "This room has no items.",
+      seatSet: "Seat set",
+      seatSetCurrent: (label: string) => `${label} (current)`,
+      seatSetNote: "The seat keeps its code, occupant and devices.",
       deleteSeatNote:
         "Deleting a desk deletes its seat when you save. A seat with an occupant or devices is kept.",
     },
@@ -178,6 +194,8 @@ export const roomlayoutCopy = {
       noDoor: "This room has seats but no usable door. Walkers fade in at the chair.",
       unreachable: (codes: readonly (string | null)[]) =>
         `No path from a door to: ${codes.map((c) => c ?? "a new desk").join(", ")}.`,
+      hiddenSets: (names: readonly string[]) =>
+        `Can't save: new seats use a hidden seat set (${names.join(", ")}). Remove them, or show the set again on the Map items page.`,
     },
     shortcuts: {
       summary: "Keyboard shortcuts",
@@ -200,13 +218,22 @@ export const roomlayoutCopy = {
       ],
     },
     itemName: (
-      item: { kind: "seat" | "fixture"; sprite: string; code: string | null },
+      item: {
+        kind: "seat" | "fixture";
+        sprite: string;
+        code: string | null;
+        set?: { mode: SeatSetMode };
+      },
       catalogName?: string,
     ) =>
       item.kind === "seat"
-        ? item.code === null
-          ? "New desk"
-          : `Desk ${item.code}`
+        ? item.set?.mode === "chair"
+          ? item.code === null
+            ? "New seat"
+            : `Seat ${item.code}`
+          : item.code === null
+            ? "New desk"
+            : `Desk ${item.code}`
         : (catalogName ?? item.sprite.replaceAll(".", " ")),
     itemAt: (name: string, x: number, y: number) => `${name} at ${x}, ${y}`,
   },

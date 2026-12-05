@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { formatUnread, stripUnreadPrefix, isLiveCount, withUnreadPrefix } from "./tab-title";
+import {
+  bellForTab,
+  faviconBadgeOn,
+  formatUnread,
+  isLiveCount,
+  stripUnreadPrefix,
+  tabUnreadTotal,
+  withUnreadPrefix,
+} from "./tab-title";
 
 describe("tab-title", () => {
   it("formatUnread", () => {
@@ -30,5 +38,40 @@ describe("tab-title", () => {
     expect(isLiveCount({ checkinMounted: false, hidden: false, published: 2 })).toBe(false);
     expect(isLiveCount({ checkinMounted: true, hidden: true, published: 2 })).toBe(false);
     expect(isLiveCount({ checkinMounted: true, hidden: false, published: null })).toBe(false);
+  });
+
+  it("tabUnreadTotal sums room, mentions and bell; clamps NaN and negatives to 0", () => {
+    expect(tabUnreadTotal({ room: 1, mentions: 2, bell: 3 })).toBe(6);
+    expect(tabUnreadTotal({ room: 0, mentions: 0, bell: 0 })).toBe(0);
+    expect(tabUnreadTotal({ room: Number.NaN, mentions: -4, bell: 2 })).toBe(2);
+  });
+
+  it("bellForTab subtracts the provider's chat_mention unread while visible; clamps at 0; hidden uses the polled value", () => {
+    expect(bellForTab({ hidden: false, provider: 3, providerChatMention: 1, polled: 5 })).toBe(2);
+    expect(bellForTab({ hidden: false, provider: 1, providerChatMention: 4, polled: 5 })).toBe(0);
+    expect(bellForTab({ hidden: true, provider: 3, providerChatMention: 1, polled: 5 })).toBe(5);
+    expect(bellForTab({ hidden: true, provider: 3, providerChatMention: 1, polled: null })).toBe(2);
+  });
+
+  it("one unread mention in another room counts once, visible and hidden (D132)", () => {
+    // Bell: 1 unread, which is the chat_mention. Server summary: mentions 1, notifications 0.
+    const visible = bellForTab({
+      hidden: false,
+      provider: 1,
+      providerChatMention: 1,
+      polled: null,
+    });
+    const hidden = bellForTab({ hidden: true, provider: 1, providerChatMention: 1, polled: 0 });
+    expect(tabUnreadTotal({ room: 0, mentions: 1, bell: visible })).toBe(1);
+    expect(tabUnreadTotal({ room: 0, mentions: 1, bell: hidden })).toBe(1);
+  });
+
+  it("faviconBadgeOn is true exactly when formatUnread is non-empty", () => {
+    for (const n of [0, 1, 99, 100, 150, Number.NaN, -1]) {
+      expect(faviconBadgeOn(n)).toBe(formatUnread(n) !== "");
+    }
+    expect(faviconBadgeOn(0)).toBe(false);
+    expect(faviconBadgeOn(1)).toBe(true);
+    expect(faviconBadgeOn(150)).toBe(true);
   });
 });

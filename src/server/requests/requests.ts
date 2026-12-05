@@ -6,10 +6,11 @@ import {
   type RequestDto,
   type RequestStatus,
 } from "@/lib/requests/types";
-import { requestDecided } from "@/lib/notifications/build";
+import { requestDecided, workSeatRequest } from "@/lib/notifications/build";
 import { inheritedGroup } from "@/lib/seats/rules";
 import { writeAudit } from "@/server/audit/write";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { managerRecipientIds } from "@/server/notifications/recipients";
 import { writeNotifications } from "@/server/notifications/write";
 import {
   inTx,
@@ -154,6 +155,15 @@ export function createRequest(
         entityId: id,
         meta: { seat: seat.code, room: seat.roomCode },
       });
+      await writeNotifications(
+        c,
+        scope,
+        actorSub,
+        workSeatRequest(await managerRecipientIds(c, scope), id, {
+          seat: seat.code,
+          room: seat.roomCode,
+        }),
+      );
     } else {
       const { rows } = await orgQuery<{ id: string }>(
         c,

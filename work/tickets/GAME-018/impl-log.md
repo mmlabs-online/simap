@@ -5,7 +5,7 @@ Four commits in the plan's order so review can go in parts: lib, server, maps, U
 ### Files touched
 | File | Required because |
 |---|---|
-| `src/lib/character-look/{types,refs,resolve}.ts` (new) | V2 look contract, ref checks (visible or worn, kind/slot), one resolver v2 -> v1 -> derived (OQ-95, OQ-97) |
+| `src/lib/character-look/{types,refs,resolve}.ts` (new) | V2 look contract, ref checks (visible or worn, kind/slot), one resolver v2 -> v1 -> derived (OQ-96, OQ-98) |
 | `src/lib/validate/pixel-look-v2.ts` (new) | known keys only, strict uuids (note c) |
 | `src/lib/sprites/character.ts` | `NO_RECOLOUR` (`#ffffff`) constant: `scripts/check-tokens` forbids a hex literal outside the allowlist (`src/lib/sprites/**` is on it), and the script is not in the plan |
 | `src/server/character-options/look-options.ts` (new) | org-scoped read of all option and item rows, no seeding |

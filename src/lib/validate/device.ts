@@ -255,3 +255,11 @@ export function validateHoldingPatch(body: unknown, today: string): Validated<Ho
   }
   return { ok: true, value };
 }
+
+// The single-value checks, shared with the CSV import (DEV-13) so a row is held to the same rules as DEV-01 / DEV-07.
+export {
+  text as deviceText,
+  optText as deviceOptText,
+  noteText as deviceNote,
+  expiry as deviceExpiry,
+};

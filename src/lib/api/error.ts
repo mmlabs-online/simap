@@ -91,6 +91,16 @@ export const API_ERROR_CODES = [
   "option_limit",
   "invalid_option",
   "invalid_order",
+  "import_not_csv",
+  "import_too_large",
+  "import_too_many_rows",
+  "import_bad_csv",
+  "import_bad_header",
+  "import_no_rows",
+  "import_invalid",
+  "import_busy",
+  "bulk_empty",
+  "bulk_too_many",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

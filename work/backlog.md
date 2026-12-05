@@ -191,6 +191,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-102.2 | Web Push for chat mentions: service worker, opt-in and click to open the room | MERGED | P3 | M | ui, ux, security | SIM-102.1 | plan-approval | 1 | 2026-12-03 |
 | SIM-102.3 | Web Push for chat mentions: suppress when the room's chat is visible, one-time chat hint | MERGED | P3 | M | ui, ux | SIM-102.2 | none | 1 | 2026-12-03 |
 | SIM-103 | Show the unread chat count in the browser tab title | MERGED | P3 | S | ui, ux | — | none | 1 | 2026-12-02 |
+| SIM-129 | Red dot badge on the favicon when something is unread (Messenger-style tab) | MERGED | P3 | M | api, ui, ux | SIM-103 | none | 0 | 2026-12-03 |
 | BUG-010 | `pnpm test:db` red on main: two chat.db tests still assume the pre-D100 chat rules | MERGED | P1 | XS | db | — | plan-approval | 0 | 2026-12-02 |
 | BUG-011 | Map item card's edit button is not pinned to the art's bottom-right corner (state-layer overrides absolute) | MERGED | P2 | XS | ui | — | none | 0 | 2026-12-02 |
 | SIM-104 | Seat set model and default "Standard" set per org | MERGED | P2 | M | architecture, db, security | — | plan-approval | 1 | 2026-12-03 |
@@ -203,18 +204,31 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-093 | Notifications: table, API and seat events (in-app notification centre, part 1) | MERGED | P2 | M | architecture, db, api, security | — | plan-approval | 0 | 2026-12-03 |
 | SIM-093.4 | Notifications: member SSE stream (`GET /api/me/events`) | MERGED | P2 | M | api, security | SIM-093 | none | 0 | 2026-12-03 |
 | SIM-093.2 | Notifications bell in the app shell: unread count, list, mark read | MERGED | P2 | M | ui, ux | SIM-093, SIM-093.4 | none | 0 | 2026-12-03 |
+| SIM-130 | Bell notification when a member is mentioned in room chat | MERGED | P2 | M | db, api, ui, security | SIM-101, SIM-093.2, SIM-129 | plan-approval | 1 | 2026-12-03 |
 | SIM-093.3 | Notifications for device handoffs and Manager+ pending work | MERGED | P2 | M | api, security | SIM-093 | none | 0 | 2026-12-03 |
-| SIM-093.6 | Notifications: Manager+ work waiting (members.tier snapshot, D126/D127) | PLANNING | P2 | M | db, api, security | SIM-093.3 | plan-approval | 0 | 2026-12-03 |
-| SIM-093.5 | Notifications bell: live updates over the member SSE stream | BACKLOG | P2 | M | ui, api | SIM-093.2 | none | 0 | 2026-12-03 |
+| SIM-093.6 | Notifications: Manager+ work waiting (members.tier snapshot, D126/D127) | MERGED | P2 | M | db, api, security | SIM-093.3 | plan-approval | 0 | 2026-12-03 |
+| SIM-093.5 | Notifications bell: live updates over the member SSE stream | MERGED | P2 | M | ui, api | SIM-093.2 | none | 1 | 2026-12-03 |
+| SIM-122 | Realtime streams: per-caller stream cap and backpressure | MERGED | P2 | S | api, security | SIM-093.4 | none | 0 | 2026-12-03 |
+| SIM-123 | Seat deletion: tell requesters when their pending request is dropped | MERGED | P3 | S | api, security | SIM-093 | none | 1 | 2026-12-03 |
+| SIM-124 | Room deletion: lock the pending requests it drops (race with reject/cancel) | MERGED | P3 | XS | api, security | SIM-123 | none | 0 | 2026-12-03 |
 | SIM-105 | Layout rules and placement take desk and chair from the seat's set | MERGED | P2 | M | architecture, api | SIM-104 | none | 1 | 2026-12-03 |
 | SIM-106 | Seat sets API for Admins | MERGED | P2 | M | api, security | SIM-104 | none | 1 | 2026-12-03 |
-| SIM-107 | Seat sets section on the Map items page | DONE | P2 | M | ui, ux | SIM-106 | none | 1 | 2026-12-03 |
-| SIM-108 | Place seats by seat set in the layout editor | PLANNING | P2 | M | ui, api | SIM-105, SIM-106 | none | 0 | 2026-12-02 |
-| SIM-109 | Draw desk-only and chair-only seats on the room map | PLANNING | P2 | S | ui | SIM-105 | none | 0 | 2026-12-02 |
+| SIM-107 | Seat sets section on the Map items page | MERGED | P2 | M | ui, ux | SIM-106 | none | 1 | 2026-12-03 |
+| SIM-108 | Place seats by seat set in the layout editor | MERGED | P2 | M | ui, api | SIM-105, SIM-106 | none | 1 | 2026-12-03 |
+| SIM-109 | Draw desk-only and chair-only seats on the room map | MERGED | P2 | S | ui | SIM-105 | none | 1 | 2026-12-03 |
+| SIM-126 | Bulk import devices from CSV: template, parse, dry run and apply API | MERGED | P1 | M | api, db, security | — | plan-approval | 0 | 2026-12-03 |
+| SIM-126.1 | Confirm device CSV import: transaction, audit, notification | MERGED | P1 | M | api, db, security | SIM-126 | plan-approval | 0 | 2026-12-03 |
+| SIM-126.2 | Import devices UI: template download, upload, preview with errors and warnings, confirm | MERGED | P1 | M | ui, ux | SIM-126.1 | plan-approval | 0 | 2026-12-03 |
+| SIM-127 | Notify the member on a manual device assign (DEV-07) | MERGED | P2 | S | api | SIM-126.1 | none | 0 | 2026-12-03 |
+| SIM-128 | Bulk device actions API: assign, take back, delete, export selected | MERGED | P2 | M | api, security | SIM-127 | none | 0 | 2026-12-03 |
+| SIM-128.1 | Devices page: select many devices and run bulk actions | MERGED | P2 | M | ui, ux | SIM-128 | none | 0 | 2026-12-03 |
+| SIM-131 | Check-in view: drag to resize the side panel against the map | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-03 |
 | SIM-121 | Seat sets DB hardening: the default set cannot be deleted or un-defaulted, and the seed never re-creates it | BACKLOG | P2 | S | db, security | SIM-106 | plan-approval | 0 | 2026-12-03 |
-| SIM-110 | Presence at desk-only and chair-only seats | BACKLOG | P2 | M | ui, ux | SIM-109 | none | 0 | 2026-12-02 |
-| SIM-111 | Per-set art per direction for a seat set's desk and chair | BACKLOG | P3 | M | ui, api, db, security | SIM-107 | plan-approval | 0 | 2026-12-02 |
-| SIM-112 | Switch a placed seat to another seat set in the editor | BACKLOG | P3 | M | ui, api | SIM-108 | none | 0 | 2026-12-02 |
+| SIM-110 | Presence at desk-only and chair-only seats | MERGED | P2 | M | ui, ux | SIM-109 | none | 1 | 2026-12-03 |
+| SIM-111 | Per-set art per direction for a seat set's desk and chair (slice 1: storage, image API, DTO) | MERGED | P3 | M | ui, api, db, security | SIM-107 | plan-approval | 1 | 2026-12-03 |
+| SIM-112 | Switch a placed seat to another seat set in the editor | MERGED | P3 | M | ui, api | SIM-108 | none | 1 | 2026-12-03 |
+| SIM-111.2 | Seat set Art dialog on the Map items page | BACKLOG | P3 | M | ui | SIM-111 | none | 0 | 2026-12-03 |
+| SIM-111.3 | Maps draw a seat set's own art before the item's art | BACKLOG | P3 | M | ui, api | SIM-111, SIM-110 | none | 0 | 2026-12-03 |
 | SIM-097 | Only Admins can deactivate or reactivate an Admin | BACKLOG | P2 | S | api, security | — | none | 0 | 2026-12-03 |
 | SIM-079.2 | Report a problem from the sign-in screens | BACKLOG | P2 | S | ui, ux, api, security | SIM-079.1 | plan-approval | 0 | 2026-11-30 |
 | SIM-116b | Export a room's layout as a PNG from the check-in map | BACKLOG | P3 | S | ui | SIM-116 | none | 0 | 2026-12-03 |
@@ -234,6 +248,8 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-120 | Write per-seat `seat.*` audit rows on every seat-changing path | BACKLOG | P3 | M | api, security | — | none | 0 | 2026-12-03 |
 | SIM-098 | Seat-usage history API rebuilt from the audit log | BACKLOG | P3 | M | architecture, api, db | SIM-120 | none | 0 | 2026-12-03 |
 | SIM-098.2 | Dashboard seat-usage trend chart for Manager+ | BACKLOG | P3 | M | ui, ux | SIM-098 | none | 0 | 2026-12-03 |
+| BUG-012 | A long display name of very wide glyphs breaks the Members list row and avatar | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-03 |
+| SIM-132 | Simplify the chat emoji picker to one emoji grid (no search, no tabs) | DONE | P3 | S | ui, ux | SIM-100 | none | 1 | 2026-12-04 |
 | GAME-001 | Character renderer core: layers, head anchors, palette remap, mirroring, fallback | MERGED | P2 | M | architecture, ui | — | none | 1 | 2026-12-03 |
 | GAME-002 | Animation states on the map: stand, sit in 4 directions, 4-frame walk, type, blink | MERGED | P2 | M | ui, ux | GAME-001 | none | 1 | 2026-12-03 |
 | GAME-003 | Character template sheets and art tooling (derive, palette, contact sheet) | MERGED | P2 | M | architecture | GAME-001 | none | 1 | 2026-12-03 |
@@ -264,4 +280,4 @@ SIM-033 waits for M-63 (Ming packs the real atlas from a PC; deferred 2026-11-25
 
 SIM-095 dropped (D120, CSV stays the only export). SIM-096 merged into SIM-119.6 (D121). SIM-099 parked (M-118).
 
-GAME-001…GAME-023 are the visual overhaul track (spec VIS, D128–D137): they run on `feature/change-game-ui` (D136, `.claude/loop.config.md` → *Feature tracks*).
+GAME-001…GAME-023 are the visual overhaul track (spec VIS, D134–D143): they run on `feature/change-game-ui` (D142, `.claude/loop.config.md` → *Feature tracks*).

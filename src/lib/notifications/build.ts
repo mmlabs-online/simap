@@ -7,6 +7,7 @@ import {
   type NotificationPayload,
   type NotificationReason,
 } from "./types";
+import { excerpt } from "@/lib/push/payload";
 
 type SeatRef = { seat: string; room: string };
 
@@ -96,6 +97,87 @@ export function extensionDecided(
   };
 }
 
+/** NTF-01 / D126: a new seat request is waiting for a decision (one event per Manager+ recipient id). */
+export function workSeatRequest(
+  memberIds: readonly string[],
+  requestId: string,
+  ref: SeatRef,
+): NotificationEvent[] {
+  return memberIds.map((memberId) => ({
+    memberId,
+    kind: "work_seat_request",
+    entityType: "seat_request",
+    entityId: requestId,
+    payload: payloadOf(ref),
+  }));
+}
+
+/** NTF-01 / D126: a device return is waiting for an Admin to confirm (every Manager+ is told). */
+export function workDeviceReturn(
+  memberIds: readonly string[],
+  deviceId: string,
+): NotificationEvent[] {
+  return memberIds.map((memberId) => ({
+    memberId,
+    kind: "work_device_return",
+    entityType: "device",
+    entityId: deviceId,
+    payload: {},
+  }));
+}
+
+/** NTF-01: an extension request is waiting for a decision. */
+export function workDeviceExtension(
+  memberIds: readonly string[],
+  deviceId: string,
+): NotificationEvent[] {
+  return memberIds.map((memberId) => ({
+    memberId,
+    kind: "work_device_extension",
+    entityType: "device",
+    entityId: deviceId,
+    payload: {},
+  }));
+}
+
+/** DEV-13 / D128: one per receiving member per import. Entity = the member's first imported device; `count` = how many. Also `count` 1 for a manual DEV-07 assign (D129). */
+export function deviceImportAssigned(
+  memberId: string,
+  deviceId: string,
+  count: number,
+): NotificationEvent {
+  return {
+    memberId,
+    kind: "device_import_assigned",
+    entityType: "device",
+    entityId: deviceId,
+    payload: { count },
+  };
+}
+
+const SENDER_MAX = 80;
+
+/** NTF-01 / D132: a chat message mentions these members (one event per distinct id). Entity = the room; the message id is in the payload (bigint does not fit entity_id). */
+export function chatMention(
+  memberIds: readonly string[],
+  roomId: string,
+  ref: { room: string; sender: string; body: string; messageId: string },
+): NotificationEvent[] {
+  const payload: NotificationPayload = {
+    room: ref.room,
+    sender: [...ref.sender].slice(0, SENDER_MAX).join(""),
+    excerpt: excerpt(ref.body),
+    messageId: ref.messageId,
+  };
+  return [...new Set(memberIds)].map((memberId) => ({
+    memberId,
+    kind: "chat_mention",
+    entityType: "room",
+    entityId: roomId,
+    payload: { ...payload },
+  }));
+}
+
 /** Rolling window of `retentionDays` x 24 h before `now`; no work-date (UTC+7) rounding. */
 export function retentionCutoff(now: Date): Date {
   return new Date(now.getTime() - NOTIFICATION_LIMITS.retentionDays * 24 * 60 * 60 * 1000);
@@ -127,6 +209,14 @@ export function toNotificationDto(r: NotificationRow): NotificationDto {
   if (typeof p.room === "string") payload.room = p.room;
   if ((NOTIFICATION_REASONS as readonly unknown[]).includes(p.reason)) {
     payload.reason = p.reason as NotificationReason;
+  }
+  if (typeof p.sender === "string") payload.sender = p.sender;
+  if (typeof p.excerpt === "string") payload.excerpt = p.excerpt;
+  if (typeof p.messageId === "string" && /^\d{1,19}$/.test(p.messageId)) {
+    payload.messageId = p.messageId;
+  }
+  if (typeof p.count === "number" && Number.isInteger(p.count) && p.count > 0) {
+    payload.count = p.count;
   }
   return {
     id: r.id,

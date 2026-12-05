@@ -280,7 +280,7 @@ and shoes, the body layer the same silhouette in skin; `w` grids are the `e` gri
 source `w` stand cell, so `sit.w` and `type.w.1` are their own keys, never a flip. Alignment reference: the Standard set
 (`desk.single` + `chair.office`); `seated.test.ts` checks the constants against the chair frames and writes the review
 composite `.cache/sprites/seated.png` (`pnpm test scripts/sprites/seated.test.ts`), next to `pnpm sprites:contact`.
-Ming reviews every sheet before it ships (D132).
+Ming reviews every sheet before it ships (D138).
 
 Transition frame (GAME-011): column 2 is `trans.<d>`, the half-crouch played between the walk and the seated pose in both
 directions (150 ms, `TRANSITION_MS` in `walk.ts`; skipped under reduced motion and when the atlas lacks the keys,
@@ -302,7 +302,7 @@ row; `HAIR_STYLE_IDS` is the list, in `metrocity-hair.png` row order. A style ke
 mapping from `HAIR_ROW_MAP` (by source row; `HAIR_MAP` is never edited). Side and back frames are MetroCity's own cuts;
 `HAIR_GRIDS` (paint fixes) is not needed today. Hair frames are clipped to the head box; rows 0 and 6 lose at most 4
 stray pixels. Styles 4 and up are art only: the picker and `avatarFor` still offer 1 to 3 until the v2 look
-(`pixel_look_v2`, D137). Review: `pnpm sprites:contact` writes `.cache/sprites/contact.png` (one sample look per style).
+(`pixel_look_v2`, D143). Review: `pnpm sprites:contact` writes `.cache/sprites/contact.png` (one sample look per style).
 
 ### Wardrobe (GAME-016)
 
@@ -316,14 +316,14 @@ stray pixels. Styles 4 and up are art only: the picker and `avatarFor` still off
 - Outfits: stand and walk cells as cut; `sit`, `type.1` and `trans` use the GAME-006 and GAME-011 grids with a per-item
   paint palette (`OUTFITS[id].paint`: letters `1-4` legs, `a-c` shoes, `m` sleeves), so the seated legs match the outfit.
   Fixed-colour outfits keep their own colours (near-black edges map to the outline `#2a3140`) and hold no index grey;
-  `casual` maps its shirt to `light/mid/dark` (recolourable, OQ-97), legs and shoes stay fixed.
+  `casual` maps its shirt to `light/mid/dark` (recolourable, OQ-98), legs and shoes stay fixed.
 - Headwear: `s` and `n` in the head box, `e` in a 19 px box (x8-26) for the visor; fixed colours. `w` is the mirrored
   `e` frame (the renderer places a flipped head-layer by its own width).
 - Hair trim: `avatar.hair.<s>.trim.<d>` is the full hair cell with `TRIM_CUT[d]` cleared: for each column of the hair
   box the rows above the lower of the two caps' top rows in that column (a cap without pixels in a column counts with its
   overall top; `w` from the mirrored `e` frame). One trim set serves both caps; `TRIM_GRIDS` (optional paint fixes) is
   empty today. The tests check that no trim hair lies above a cap and that every cleared pixel is under or above it.
-- Glasses (`GLASSES`, drawn in code, D132): `s`/`e` frames over the `BLINK_GRIDS` eye rows, `n` temple stubs, `w` =
+- Glasses (`GLASSES`, drawn in code, D138): `s`/`e` frames over the `BLINK_GRIDS` eye rows, `n` temple stubs, `w` =
   `mirrorPaint(e)`; colours from `FACE_PALETTE`.
 - Review: `pnpm sprites:contact --looks top-,hat-,face- --scale 2 --out <png>` (hats are drawn on every hair style with
   their hair mode; each outfit and pair of glasses on two looks). Pack with `pnpm sprites:pack --keep-atlas` only.

@@ -5,7 +5,7 @@ import { shellCopy } from "../copy/shell";
 import { Button } from "../Button";
 import { Card } from "../Card";
 import { FilterChips } from "../Chip";
-import { DeviceTable } from "./DeviceTable";
+import { DeviceTable, type DeviceSelection } from "./DeviceTable";
 import type { DeviceRowHandlers } from "./device-actions";
 import { emptyText, filterOptions, listSummary } from "./devices-state";
 
@@ -19,11 +19,19 @@ export type DevicesViewProps = {
   onRetry: () => void;
   actions?: DeviceRowHandlers;
   onNew?: () => void;
+  /** Admin only: opens the import dialog (DEV-13). */
+  onImport?: () => void;
   headingRef?: React.Ref<HTMLHeadingElement>;
   busyId?: string | null;
   notice?: { tone: "status" | "error"; text: string } | null;
   /** The incoming-transfers section, rendered between the notice and the filter chips. */
   incoming?: React.ReactNode;
+  /** Admin only (DEV-14): row checkboxes and select-all. */
+  selection?: DeviceSelection;
+  /** The bulk action bar, between the filter row and the list. */
+  bulkBar?: React.ReactNode;
+  /** The result of the last bulk action, inside the live region after the notice. */
+  bulkResult?: React.ReactNode;
 };
 
 /** The Devices page body. Pure: data and handlers come from props. */
@@ -37,10 +45,14 @@ export function DevicesView({
   onRetry,
   actions,
   onNew,
+  onImport,
   headingRef,
   busyId,
   notice,
   incoming,
+  selection,
+  bulkBar,
+  bulkResult,
 }: DevicesViewProps) {
   return (
     <div className="page-content flex flex-col gap-4">
@@ -48,11 +60,18 @@ export function DevicesView({
         <h1 ref={headingRef} tabIndex={-1} className="text-display text-text-primary outline-none">
           {shellCopy.pages.devices.title}
         </h1>
-        {onNew && (
-          <Button icon="add" onClick={onNew}>
-            {devicesCopy.newDevice}
-          </Button>
-        )}
+        <div className="flex flex-wrap justify-end gap-2">
+          {onImport && (
+            <Button variant="tonal" icon="upload" onClick={onImport}>
+              {devicesCopy.importDevices}
+            </Button>
+          )}
+          {onNew && (
+            <Button icon="add" onClick={onNew}>
+              {devicesCopy.newDevice}
+            </Button>
+          )}
+        </div>
       </div>
 
       <div aria-live="polite">
@@ -66,6 +85,7 @@ export function DevicesView({
               {notice.text}
             </p>
           ))}
+        {bulkResult}
       </div>
 
       {incoming}
@@ -81,6 +101,8 @@ export function DevicesView({
           {status === "ready" ? listSummary(devices.length, filter) : null}
         </p>
       </div>
+
+      {bulkBar}
 
       {status === "loading" && (
         <div aria-busy="true" className="flex flex-col gap-2">
@@ -121,7 +143,7 @@ export function DevicesView({
       )}
 
       {status === "ready" && devices.length > 0 && (
-        <DeviceTable devices={devices} actions={actions} busyId={busyId} />
+        <DeviceTable devices={devices} actions={actions} busyId={busyId} selection={selection} />
       )}
     </div>
   );

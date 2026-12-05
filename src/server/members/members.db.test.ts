@@ -3,7 +3,7 @@ import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { normalizeDisplayName } from "@/lib/validate/member";
 import { assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
-import { getOrCreateMember, setOwnDisplayName } from "./members";
+import { getOrCreateMember, setOwnDisplayName, stampTier } from "./members";
 
 let pool: pg.Pool;
 
@@ -151,5 +151,39 @@ describe("members (db)", () => {
     const w2 = who();
     const m = ok(await getOrCreateMember(pool, scope, w2));
     expect(ok(await getOrCreateMember(pool, scope, { ...w2, email: null })).id).toBe(m.id);
+  });
+});
+
+describe("stampTier (db)", () => {
+  const tierOf = async (id: string) =>
+    (await pool.query("select tier from members where id = $1", [id])).rows[0].tier as
+      | string
+      | null;
+  const xminOf = async (id: string) =>
+    (await pool.query("select xmin::text as x from members where id = $1", [id])).rows[0]
+      .x as string;
+
+  it("stampTier sets the tier; the same tier again writes nothing (xmin unchanged); updated_at untouched; other sub and other org untouched", async () => {
+    const { scope } = newOrg();
+    const other = newOrg();
+    const w = who();
+    const m = ok(await getOrCreateMember(pool, scope, w));
+    const bystander = ok(await getOrCreateMember(pool, scope, who()));
+    const foreign = ok(await getOrCreateMember(pool, other.scope, w));
+    const upd0 = (await pool.query("select updated_at from members where id = $1", [m.id])).rows[0]
+      .updated_at;
+
+    await stampTier(pool, scope, w.sub, "manager");
+    expect(await tierOf(m.id)).toBe("manager");
+    const x1 = await xminOf(m.id);
+    await stampTier(pool, scope, w.sub, "manager");
+    expect(await xminOf(m.id)).toBe(x1);
+    await stampTier(pool, scope, w.sub, "admin");
+    expect(await tierOf(m.id)).toBe("admin");
+    expect(
+      (await pool.query("select updated_at from members where id = $1", [m.id])).rows[0].updated_at,
+    ).toEqual(upd0);
+    expect(await tierOf(bystander.id)).toBeNull();
+    expect(await tierOf(foreign.id)).toBeNull();
   });
 });

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { requestDecided } from "@/lib/notifications/build";
+import { chatMention, requestDecided } from "@/lib/notifications/build";
 import { NOTIFICATION_LIMITS } from "@/lib/notifications/types";
 import { parseNotificationCursor } from "@/lib/validate/notifications";
 import { withTx } from "@/server/db/tx";
@@ -15,7 +15,7 @@ import {
   takeBack,
 } from "@/server/devices/handoffs";
 import { deactivateMember, requestMemberRemoval } from "@/server/members/manage";
-import { approveRequest, rejectRequest } from "@/server/requests/requests";
+import { approveRequest, createRequest, rejectRequest } from "@/server/requests/requests";
 import { disableRoom } from "@/server/rooms/disable";
 import { deleteRoom } from "@/server/rooms/rooms";
 import { releaseSeat, setOccupant } from "@/server/seats/seats";
@@ -33,6 +33,7 @@ import {
 } from "@/test/db/fixtures";
 import {
   countMyUnread,
+  countMyUnreadByKind,
   listMyNotifications,
   markAllMyNotificationsRead,
   markMyNotificationRead,
@@ -413,6 +414,50 @@ describe("read side (AC3)", () => {
   });
 });
 
+describe("chat mention count (SIM-130)", () => {
+  it("countMyUnreadByKind splits chat_mention from the total; read and expired rows are not counted", async () => {
+    const w = await world();
+    const NOW = new Date("2026-12-03T03:00:00.000Z");
+    const sub = await subOf(w.a);
+    const mention = (id: string) =>
+      chatMention([w.a], w.room, { room: "R1", sender: "S", body: "hi", messageId: id });
+    await withTx(pool, async (c) => {
+      await writeNotifications(
+        c,
+        w.scope,
+        randomUUID(),
+        [
+          ...mention("1"),
+          ...mention("2"),
+          requestDecided(w.a, randomUUID(), "rejected", { seat: "R1-1", room: "R1" }),
+        ],
+        NOW,
+      );
+      // An expired mention (older than 30 days) is not counted.
+      await writeNotifications(
+        c,
+        w.scope,
+        randomUUID(),
+        mention("3"),
+        new Date(NOW.getTime() - 31 * DAY),
+      );
+    });
+    expect(await countMyUnreadByKind(pool, w.scope, sub, "member", NOW)).toEqual({
+      unread: 3,
+      chatMention: 2,
+    });
+    await pool.query(
+      "update notifications set read_at = $2 where member_id = $1 and payload->>'messageId' = '1'",
+      [w.a, NOW.toISOString()],
+    );
+    expect(await countMyUnreadByKind(pool, w.scope, sub, "member", NOW)).toEqual({
+      unread: 2,
+      chatMention: 1,
+    });
+    expect(await countMyUnread(pool, w.scope, sub, "member", NOW)).toBe(2);
+  });
+});
+
 describe("retention (AC4)", () => {
   const NOW = new Date("2026-12-03T03:00:00.000Z");
   const insertAt = async (orgId: string, member: string, at: Date, n = 1) => {
@@ -678,5 +723,152 @@ describe("device events (SIM-093.3)", () => {
     expect(mine).toHaveLength(1);
     expect(mine[0]!.kind).toBe("device_transfer_waiting");
     expect(await rowsOf(other.orgId)).toHaveLength(1); // other org's old row untouched
+  });
+});
+
+describe("work waiting (SIM-093.6)", () => {
+  const FUTURE = "2099-01-01";
+  const setTier = (id: string, tier: string | null) =>
+    pool.query("update members set tier = $2 where id = $1", [id, tier]);
+
+  /** Org with Admin A, Managers M1/M2, User U, and Managers who must never be notified. */
+  async function crowd() {
+    const w = await world();
+    const adm = await addMember(pool, w.orgId);
+    const m1 = await addMember(pool, w.orgId);
+    const m2 = await addMember(pool, w.orgId);
+    const user = await addMember(pool, w.orgId);
+    const deact = await addMember(pool, w.orgId);
+    const left = await addMember(pool, w.orgId);
+    const pending = await addMember(pool, w.orgId);
+    const nulltier = await addMember(pool, w.orgId);
+    for (const [id, t] of [
+      [adm, "admin"],
+      [m1, "manager"],
+      [m2, "manager"],
+      [user, "user"],
+      [deact, "manager"],
+      [left, "manager"],
+      [pending, "manager"],
+    ] as const) {
+      await setTier(id, t);
+    }
+    await pool.query("update members set status = 'deactivated' where id = $1", [deact]);
+    await pool.query("update members set left_org_at = now() where id = $1", [left]);
+    await pool.query("update members set removal_requested_at = now() where id = $1", [pending]);
+    const other = newOrg();
+    const otherAdmin = await addMember(pool, other.orgId);
+    await setTier(otherAdmin, "admin");
+    return { ...w, adm, m1, m2, user, other, otherAdmin, nulltier };
+  }
+  const idsOf = (rows: Row[]) => rows.map((r) => r.member_id).sort();
+
+  it("work waiting: new seat request notifies every active Manager and Admin once; never the actor, a User, tier null, deactivated, left, removal-pending, or another org", async () => {
+    const w = await crowd();
+    const r = await createRequest(pool, w.scope, await subOf(w.user), w.seats[0]);
+    expect(r).toMatchObject({ ok: true, value: { created: true } });
+    const rows = await rowsOf(w.orgId);
+    const reqId = (r as any).value.request.id as string;
+    expect(idsOf(rows)).toEqual([w.adm, w.m1, w.m2].sort());
+    for (const row of rows) {
+      expect(row).toMatchObject({
+        kind: "work_seat_request",
+        entity_type: "seat_request",
+        entity_id: reqId,
+        payload: { seat: "R1-1", room: "R1" },
+      });
+    }
+    expect(await rowsOf(w.other.orgId)).toEqual([]);
+  });
+
+  it("work waiting: return started by the owner and by a Manager (actor dropped); extension started by the owner", async () => {
+    const w = await crowd();
+    const d1 = await addDevice(pool, w.orgId, w.user, null, "secondary");
+    expect(
+      await startReturn(pool, w.scope, await subOf(w.user), "user", d1, {
+        kind: "return",
+        note: null,
+      }),
+    ).toMatchObject({ ok: true });
+    let rows = await rowsOf(w.orgId);
+    expect(idsOf(rows)).toEqual([w.adm, w.m1, w.m2].sort());
+    expect(
+      rows.every(
+        (x) => x.kind === "work_device_return" && x.entity_type === "device" && x.entity_id === d1,
+      ),
+    ).toBe(true);
+
+    const d2 = await addDevice(pool, w.orgId, w.user, null, "secondary");
+    expect(
+      await startReturn(pool, w.scope, await subOf(w.m1), "manager", d2, {
+        kind: "return",
+        note: null,
+      }),
+    ).toMatchObject({ ok: true });
+    rows = (await rowsOf(w.orgId)).filter((x) => x.entity_id === d2);
+    expect(idsOf(rows)).toEqual([w.adm, w.m2].sort());
+
+    const d3 = await addDevice(pool, w.orgId, w.user, null, "secondary");
+    expect(
+      await startExtension(pool, w.scope, await subOf(w.user), "user", d3, {
+        kind: "extension",
+        newExpiresOn: FUTURE,
+        note: null,
+      }),
+    ).toMatchObject({ ok: true });
+    rows = (await rowsOf(w.orgId)).filter((x) => x.entity_id === d3);
+    expect(idsOf(rows)).toEqual([w.adm, w.m1, w.m2].sort());
+    expect(rows.every((x) => x.kind === "work_device_extension")).toBe(true);
+  });
+
+  it("work waiting: duplicate seat request adds no row; failure after the fan-out rolls back every row; 31-day-old row deleted on next write", async () => {
+    const w = await crowd();
+    const sub = await subOf(w.user);
+    expect(await createRequest(pool, w.scope, sub, w.seats[1])).toMatchObject({
+      ok: true,
+      value: { created: true },
+    });
+    const before = (await rowsOf(w.orgId)).length;
+    expect(before).toBe(3);
+    expect(await createRequest(pool, w.scope, sub, w.seats[1])).toMatchObject({
+      ok: true,
+      value: { created: false },
+    });
+    expect((await rowsOf(w.orgId)).length).toBe(before);
+    expect(await rowsOf(w.other.orgId)).toEqual([]);
+
+    // a 31-day-old row of M1 goes with the next work notification to M1
+    await pool.query(
+      `insert into notifications (org_id, member_id, kind, entity_type, entity_id, created_at)
+       values ($1, $2, 'seat_assigned', 'seat', $3, now() - interval '31 days')`,
+      [w.orgId, w.m1, randomUUID()],
+    );
+    expect(await createRequest(pool, w.scope, sub, w.seats[2])).toMatchObject({ ok: true });
+    const m1rows = await rowsOf(w.orgId, w.m1);
+    expect(m1rows.map((x) => x.kind)).toEqual(["work_seat_request", "work_seat_request"]);
+
+    // failure after the fan-out: the post-write load throws, so nothing stays
+    const count0 = (await rowsOf(w.orgId)).length;
+    let notified = false;
+    const wrap = (c: any) => ({
+      query: async (text: string, v?: unknown[]) => {
+        const sql = String(text);
+        if (sql.startsWith("insert into notifications")) notified = true;
+        if (notified && /^\s*select/i.test(sql) && sql.includes("seat_requests")) {
+          throw new Error("forced");
+        }
+        return c.query(text, v);
+      },
+      release: () => c.release(),
+    });
+    const failing = {
+      query: pool.query.bind(pool),
+      connect: async () => wrap(await pool.connect()),
+    } as any;
+    const w2 = await addRoom(pool, w.orgId, "R2", { seatCounter: 1 });
+    const s2 = await addSeat(pool, w.orgId, w2, "R2", 1, { code: "R2-1" });
+    await expect(createRequest(failing, w.scope, sub, s2)).rejects.toThrow("forced");
+    expect(notified).toBe(true);
+    expect((await rowsOf(w.orgId)).length).toBe(count0);
   });
 });

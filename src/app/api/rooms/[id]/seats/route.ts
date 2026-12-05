@@ -33,7 +33,7 @@ export const POST = withAuth<{ id: string }>(
     if (!body.ok) return apiError(400, "invalid_request");
     const v = validateSeatAdd(body.body);
     if (!v.ok) return apiError(400, "invalid_request");
-    const r = await addSeats(pool, ctx.scope, ctx.sub, id, v.value.count);
+    const r = await addSeats(pool, ctx.scope, ctx.sub, id, v.value.count, v.value.seatSetId);
     if (!r.ok) return apiError(r.status, r.code);
     return Response.json({ items: r.value }, { status: 201, headers: NO_STORE });
   },

@@ -1,5 +1,5 @@
 // Wardrobe generator (GAME-016; VIS-03, VIS-06, VIS-07). Single home of the wardrobe art constants: the starter outfits and
-// caps cut from the MetroCity 2.0 sheets (`v2/`), the Claude-drawn glasses (D132) and the trimmed hair variants. Writes the derive
+// caps cut from the MetroCity 2.0 sheets (`v2/`), the Claude-drawn glasses (D138) and the trimmed hair variants. Writes the derive
 // files (assets/art/derive/wardrobe-*.json) and merges a separate `wardrobe` source and its entries into
 // assets/art/sprite-map.json (never touches the `derived` source, which scripts/sprites/metrocity.mjs overwrites). Then run
 // `pnpm sprites:derive` and `pnpm format`. Node built-ins only. CLI: `node scripts/sprites/wardrobe.mjs`.

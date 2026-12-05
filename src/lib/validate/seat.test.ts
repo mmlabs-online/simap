@@ -20,6 +20,23 @@ describe("validateSeatAdd", () => {
     ];
     for (const b of bad) expect(validateSeatAdd(b).ok).toBe(false);
   });
+  it("seatSetId: absent or null is null, a canonical uuid passes, anything else is the field", () => {
+    expect(validateSeatAdd({ count: 2 })).toEqual({
+      ok: true,
+      value: { count: 2, seatSetId: null },
+    });
+    expect(validateSeatAdd({ count: 2, seatSetId: null })).toEqual({
+      ok: true,
+      value: { count: 2, seatSetId: null },
+    });
+    expect(validateSeatAdd({ count: 2, seatSetId: U })).toEqual({
+      ok: true,
+      value: { count: 2, seatSetId: U },
+    });
+    for (const seatSetId of ["nope", 5, U.toUpperCase(), "", {}]) {
+      expect(validateSeatAdd({ count: 2, seatSetId })).toEqual({ ok: false, field: "seatSetId" });
+    }
+  });
 });
 
 describe("validateOccupantPut", () => {

@@ -2,7 +2,7 @@ Status: READY
 
 # Plan — GAME-004: Furniture palette pass
 
-Track: GAME (D136). Branch `ticket/GAME-004` from `origin/feature/change-game-ui`; diff and PR base
+Track: GAME (D142). Branch `ticket/GAME-004` from `origin/feature/change-game-ui`; diff and PR base
 `origin/feature/change-game-ui`.
 
 ## Scope summary
@@ -10,7 +10,7 @@ Track: GAME (D136). Branch `ticket/GAME-004` from `origin/feature/change-game-ui
   so they read as one set with the characters (both licences allow modification, `CREDITS.md`). The 2dPig 16 px art
   keeps its 2× scale (no redraw). The recolour is done in the pack step or as exported PNGs (style guide §8b); no key
   changes. Ming reviews before and after."
-- Spec VIS-04 second bullet (l. 1334) and OQ-98 / D137: the remaining code-drawn furniture placeholders stay **out of
+- Spec VIS-04 second bullet (l. 1334) and OQ-99 / D143: the remaining code-drawn furniture placeholders stay **out of
   scope**.
 - Style guide §3 (`docs/art/style-guide.md` l. 48–78): "One palette for every sprite. Art from other packs is recoloured
   to it (Pixelorama: Image → Palette → map to palette). Add a colour only by updating this table." The table rows
@@ -20,7 +20,7 @@ Track: GAME (D136). Branch `ticket/GAME-004` from `origin/feature/change-game-ui
   to the placeholder."
 - D45: "Sources and `CREDITS.md` in `assets/art/`, exported atlas in `public/sprites/`; the repo stays private." Sprite
   map `_doc` (`assets/art/sprite-map.json` l. 7): the Imersa sheets "must not be committed".
-- D136: GAME tickets branch from and PR into `feature/change-game-ui`. D137: GAME-003 delivered the art tooling
+- D142: GAME tickets branch from and PR into `feature/change-game-ui`. D143: GAME-003 delivered the art tooling
   ("derive/recut and palette-map, palette listing, contact sheet"), which this ticket reuses.
 - Ticket AC: only §3 colours (script or test); keys and frame geometry unchanged; Ming reviews the before/after sheet.
 

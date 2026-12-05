@@ -23,15 +23,20 @@ const TAG_LOOK: Record<SeatPresence, string> = {
 };
 const TAG_NEUTRAL = "bg-tile text-text-primary";
 
-/** The always-visible name tag (D80): a filled dot when present, a hollow ring when away, so the state is a shape and a word, not colour. */
+/**
+ * The always-visible name tag (D80): a filled dot when present, a hollow ring when away, so the state is a shape and a
+ * word, not colour. A desk-only seat that is away (`awayCue`) adds the word "Away", or a crescent glyph in a dot.
+ */
 function NameTag({
   placed,
   name,
   presence,
+  awayCue,
 }: {
   placed: PlacedTag;
   name: string;
   presence: SeatPresence | undefined;
+  awayCue: boolean;
 }) {
   const look = presence ? TAG_LOOK[presence] : TAG_NEUTRAL;
   // Before the first presence answer there is no marker: unknown is not "present".
@@ -42,6 +47,13 @@ function NameTag({
       <span data-marker="ring" className="size-2 shrink-0 rounded-full border-2 border-current" />
     ) : null;
   if (placed.kind === "dot") {
+    const dotMarker = awayCue ? (
+      <svg data-marker="away" viewBox="0 0 16 16" className="size-2 shrink-0" fill="currentColor">
+        <path d="M10 1a7 7 0 1 0 5 12A6 6 0 0 1 10 1Z" />
+      </svg>
+    ) : (
+      marker
+    );
     return (
       <span
         aria-hidden="true"
@@ -55,7 +67,7 @@ function NameTag({
           padding: 0,
         }}
       >
-        {marker}
+        {dotMarker}
       </span>
     );
   }
@@ -68,6 +80,11 @@ function NameTag({
     >
       {marker}
       <span className={placed.truncated ? "truncate" : undefined}>{name}</span>
+      {awayCue ? (
+        <span data-away-cue="" className="shrink-0">
+          {roomlayoutCopy.presence.away}
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -197,13 +214,15 @@ export function SeatOverlay({
         }))
     : [];
   const placed = new Map<string, PlacedTag>();
+  const awayCueOf = (s: DrawList["seats"][number]) =>
+    s.standing === true && presence?.[s.id] === "away";
   if (always) {
     const named = list.seats.filter((s) => (views[s.id] ?? EMPTY).avatarSeed !== null);
     const result = layoutTags({
       seats: named.map((s) => ({
         id: s.id,
         ...rect(s),
-        text: (views[s.id] ?? EMPTY).name ?? roomlayoutCopy.presence.unnamed,
+        text: `${(views[s.id] ?? EMPTY).name ?? roomlayoutCopy.presence.unnamed}${awayCueOf(s) ? ` ${roomlayoutCopy.presence.away}` : ""}`,
       })),
       area,
       obstacles: open.map((o) => o.rect),
@@ -220,9 +239,12 @@ export function SeatOverlay({
         const state = roomlayoutCopy.seatStates[view.state];
         const seatPresence = always ? presence?.[seat.id] : undefined;
         const at = placed.get(seat.id);
-        const label = seatPresence
+        const baseLabel = seatPresence
           ? roomlayoutCopy.presence.seatLabel(seat.code, state, view.name, seatPresence)
           : roomlayoutCopy.seatLabel(seat.code, state, view.name);
+        const label = seat.devicesHere
+          ? `${baseLabel}, ${roomlayoutCopy.devicesHereLabel}`
+          : baseLabel;
         // The hover/focus tag of a placed seat sits where the visible tag is and shows the full name.
         const hoverPos =
           at && at.kind === "tag" ? { left: at.left - box.left, top: at.top - box.top } : null;
@@ -255,6 +277,25 @@ export function SeatOverlay({
                 <span className={always ? undefined : "truncate"}>{view.name}</span>
               ) : null}
             </span>
+            {seat.devicesHere ? (
+              <span
+                aria-hidden="true"
+                data-devices-here=""
+                className="pointer-events-none absolute -top-1 -right-1 z-10 flex items-center gap-1 rounded-full bg-text-primary px-1 text-caption font-semibold whitespace-nowrap text-surface"
+              >
+                <svg
+                  viewBox="0 0 16 16"
+                  className="size-3 shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.5}
+                >
+                  <rect x="2" y="3" width="12" height="8" rx="1" />
+                  <path d="M6 14h4M8 11v3" />
+                </svg>
+                <span>{roomlayoutCopy.devicesHere}</span>
+              </span>
+            ) : null}
           </button>
         );
       })}
@@ -269,6 +310,7 @@ export function SeatOverlay({
               placed={at}
               name={view.name ?? roomlayoutCopy.presence.unnamed}
               presence={presence?.[seat.id]}
+              awayCue={awayCueOf(seat)}
             />
           );
         })}

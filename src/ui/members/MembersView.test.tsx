@@ -71,6 +71,14 @@ const render = (p: Partial<MembersViewProps> = {}) =>
   );
 
 describe("MembersView", () => {
+  it("a very wide long name is truncated with a title in its cell", () => {
+    const name = "Cao Vip Pro No 1 " + "\uFDFD".repeat(60);
+    const html = render({ items: [{ ...base, id: "5", displayName: name }] });
+    expect(html).toContain(`title="${name}"`);
+    expect(html).toMatch(/<span class="[^"]*\bmin-w-0\b[^"]*\btruncate\b[^"]*"/);
+    expect(html).toMatch(/<td class="[^"]*\bmax-w-/);
+  });
+
   it("deviceCount null renders a dash and Not shown, no device refs, no +N more", () => {
     const html = render({
       items: [{ ...base, id: "3", displayName: "Hidden", deviceCount: null, devices: [] }],

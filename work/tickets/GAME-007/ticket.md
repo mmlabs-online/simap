@@ -14,13 +14,13 @@
 | Claimed by | — |
 | PR | https://github.com/mmlabs-online/simap/pull/269 |
 
-Track: GAME (D136). Branch `ticket/GAME-007` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
+Track: GAME (D142). Branch `ticket/GAME-007` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
 ## Goal
 Heads per direction with blink, and at least 6 hair styles that cover every direction.
 
 ## Scope reference
-Spec VIS-02 (blink), VIS-03 (D130).
+Spec VIS-02 (blink), VIS-03 (D136).
 
 ## Scope
 - Head per direction and a `blink` head frame per direction.
@@ -48,7 +48,7 @@ Spec VIS-02 (blink), VIS-03 (D130).
 —
 
 ## Handoff
-2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D134–D143).
 2026-12-03 — Claude Code — IN_PROGRESS; GAME-007 attempt 1 implemented (7 hair styles, blink frames); checks green; AC 4 awaits Ming (contact sheet in .cache/sprites).
 
 ### 2026-12-03 — claude — DONE

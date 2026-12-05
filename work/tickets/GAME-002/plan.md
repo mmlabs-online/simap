@@ -2,7 +2,7 @@ Status: READY
 
 # Plan — GAME-002: Animation states on the map: stand, sit in 4 directions, 4-frame walk, type, blink
 
-Track GAME (D136): branch `ticket/GAME-002` from `origin/feature/change-game-ui` (already contains GAME-001); diff base
+Track GAME (D142): branch `ticket/GAME-002` from `origin/feature/change-game-ui` (already contains GAME-001); diff base
 and PR base `origin/feature/change-game-ui`. No High path is touched (gate `none`). Do not run `pnpm sprites:pack` and do
 not change `public/sprites/*` (the Imersa sheets are not in this environment); no new registry keys (see A3).
 
@@ -35,9 +35,9 @@ character stands with blink (no standing type frames)." PRE-07 (line 1124-1130):
 character is shown seated (or gone) with no walk." "At a desk-only seat the walk ends on its standing spot (D107)." "The
 VIS art supplies them: `stand` at the start and end, the 4-frame `walk`, and from VIS phase 3 a `sit↔stand` transition".
 
-Decisions: D129 (P1 set `stand`, `walk`, `sit`, `type`, `blink` in 4 directions; `sit↔stand` in phase 3); D137 ("A
+Decisions: D135 (P1 set `stand`, `walk`, `sit`, `type`, `blink` in 4 directions; `sit↔stand` in phase 3); D143 ("A
 member at a desk-only seat stands and blinks (no standing type frames)"); D107 (5) "Chair-only: ... present = seated, no
-typing, no monitor"; D128 (west = mirrored east, handled by GAME-001); D136 (track).
+typing, no monitor"; D134 (west = mirrored east, handled by GAME-001); D142 (track).
 
 Ticket scope: pose model with stand/walk/sit/type/blink; walk 4 frames at about 90 ms keeping 357 ms per tile; pure
 `typeFrame(now, seed)` and `blinkOn(now, seed)` in `idle.ts` with phase from `fnv1a(sub)`; pose per seat mode; seated

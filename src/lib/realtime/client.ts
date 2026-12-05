@@ -33,6 +33,14 @@ export const RESET_LIVE_MS = 60_000;
 /** No bytes (pings come every 25 s) for this long means a dead connection. */
 export const SILENCE_MS = 60_000;
 
+/** The stream endpoint answered 404: it is not available for this member, so the client stops for good. */
+export class StreamUnavailableError extends Error {
+  constructor() {
+    super("stream_unavailable");
+    this.name = "StreamUnavailableError";
+  }
+}
+
 export type RoomEventsState = "idle" | "connecting" | "live" | "backoff" | "hidden" | "stopped";
 
 /**
@@ -105,7 +113,7 @@ export function createRoomEventsClient<K extends string = RoomSignalKind>(deps: 
     const liveFor = liveSince === null ? 0 : deps.now() - liveSince;
     closeCurrent();
     setLive(false);
-    if (err instanceof ApiAccessError) {
+    if (err instanceof ApiAccessError || err instanceof StreamUnavailableError) {
       state = "stopped";
       return;
     }

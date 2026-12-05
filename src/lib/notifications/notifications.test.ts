@@ -4,6 +4,8 @@ import {
   parseNotificationCursor,
 } from "@/lib/validate/notifications";
 import {
+  chatMention,
+  deviceImportAssigned,
   encodeNotificationCursor,
   extensionDecided,
   requestDecided,
@@ -13,6 +15,9 @@ import {
   seatReleased,
   toNotificationDto,
   transferWaiting,
+  workDeviceExtension,
+  workDeviceReturn,
+  workSeatRequest,
 } from "./build";
 
 const M = "11111111-1111-4111-8111-111111111111";
@@ -31,6 +36,12 @@ describe("builders", () => {
     const r = requestDecided(M, E, "rejected", ref, "room_disabled");
     expect(r.kind).toBe("seat_request_rejected");
     expect(r.payload).toEqual({ seat: "C302-1", room: "C302", reason: "room_disabled" });
+  });
+
+  it("requestDecided: seat_deleted reason", () => {
+    const r = requestDecided(M, E, "rejected", ref, "seat_deleted");
+    expect(r.kind).toBe("seat_request_rejected");
+    expect(r.payload).toEqual({ seat: "C302-1", room: "C302", reason: "seat_deleted" });
   });
 
   it("seatAssigned and seatReleased (each reason) use the seat as entity", () => {
@@ -77,6 +88,45 @@ describe("builders", () => {
     });
     const r = extensionDecided(M, E, "rejected");
     expect([r.kind, r.entityType, r.entityId]).toEqual(["device_extension_rejected", "device", E]);
+  });
+});
+
+describe("work builders (SIM-093.6)", () => {
+  it("workSeatRequest: one event per id, seat_request entity, {seat, room} payload; empty ids -> []", () => {
+    expect(workSeatRequest([M, E], "r1", ref)).toEqual([
+      {
+        memberId: M,
+        kind: "work_seat_request",
+        entityType: "seat_request",
+        entityId: "r1",
+        payload: ref,
+      },
+      {
+        memberId: E,
+        kind: "work_seat_request",
+        entityType: "seat_request",
+        entityId: "r1",
+        payload: ref,
+      },
+    ]);
+    expect(workSeatRequest([], "r1", ref)).toEqual([]);
+  });
+
+  it("workDeviceReturn / workDeviceExtension: one event per id, device entity, empty payload", () => {
+    expect(workDeviceReturn([M], "d1")).toEqual([
+      {
+        memberId: M,
+        kind: "work_device_return",
+        entityType: "device",
+        entityId: "d1",
+        payload: {},
+      },
+    ]);
+    expect(workDeviceExtension([M, E], "d1").map((e) => e.kind)).toEqual([
+      "work_device_extension",
+      "work_device_extension",
+    ]);
+    expect(workDeviceReturn([], "d1")).toEqual([]);
   });
 });
 
@@ -162,5 +212,89 @@ describe("toNotificationDto", () => {
   it("ignores an unknown reason and a non-object payload", () => {
     expect(toNotificationDto({ ...base, payload: { reason: "other" } }).payload).toEqual({});
     expect(toNotificationDto({ ...base, payload: null }).payload).toEqual({});
+  });
+});
+
+describe("deviceImportAssigned (SIM-126.1)", () => {
+  it("deviceImportAssigned: kind, device entity, payload {count}", () => {
+    expect(deviceImportAssigned(M, E, 3)).toEqual({
+      memberId: M,
+      kind: "device_import_assigned",
+      entityType: "device",
+      entityId: E,
+      payload: { count: 3 },
+    });
+  });
+  it("toNotificationDto keeps a positive integer count only (drops 0, -1, 1.5, '3')", () => {
+    const row = (count: unknown) =>
+      toNotificationDto({
+        id: E,
+        kind: "device_import_assigned",
+        entity_type: "device",
+        entity_id: M,
+        read_at: null,
+        created_at: "2026-12-03T10:00:00.000000Z",
+        payload: { count },
+      }).payload;
+    expect(row(3)).toEqual({ count: 3 });
+    for (const bad of [0, -1, 1.5, "3"]) expect(row(bad)).toEqual({});
+  });
+});
+
+describe("chatMention (SIM-130)", () => {
+  const A = "33333333-3333-4333-8333-333333333333";
+  const ROOM = "44444444-4444-4444-8444-444444444444";
+  const ref = { room: "C302", sender: "Lan", body: "hi  @Minh\nplease look", messageId: "42" };
+  it("chatMention: one event per distinct member, kind chat_mention, entity (room, roomId), payload room/sender/excerpt/messageId", () => {
+    expect(chatMention([M, A], ROOM, ref)).toEqual(
+      [M, A].map((memberId) => ({
+        memberId,
+        kind: "chat_mention",
+        entityType: "room",
+        entityId: ROOM,
+        payload: { room: "C302", sender: "Lan", excerpt: "hi @Minh please look", messageId: "42" },
+      })),
+    );
+  });
+  it("chatMention dedupes member ids", () => {
+    expect(chatMention([M, A, M], ROOM, ref).map((e) => e.memberId)).toEqual([M, A]);
+    expect(chatMention([], ROOM, ref)).toEqual([]);
+  });
+  it("chatMention excerpt collapses whitespace and cuts at 80 code points; sender capped at 80 code points", () => {
+    const [e] = chatMention([M], ROOM, { ...ref, sender: "S".repeat(120), body: "x".repeat(200) });
+    expect([...e!.payload.excerpt!].length).toBe(80);
+    expect(e!.payload.excerpt!.endsWith("…")).toBe(true);
+    expect([...e!.payload.sender!].length).toBe(80);
+  });
+  it("chatMention worst-case payload (4-byte characters, Vietnamese diacritics) stays under 1024 UTF-8 bytes as JSON", () => {
+    for (const ch of ["\u{1F600}", "ệ"]) {
+      const [e] = chatMention([M], ROOM, {
+        room: "R".repeat(32),
+        sender: ch.repeat(200),
+        body: ch.repeat(200),
+        messageId: "9223372036854775807",
+      });
+      expect(new TextEncoder().encode(JSON.stringify(e!.payload)).length).toBeLessThan(1024);
+    }
+  });
+  it("toNotificationDto keeps sender, excerpt and a numeric messageId; drops a non-numeric messageId and stray keys", () => {
+    const row = (payload: unknown) =>
+      toNotificationDto({
+        id: E,
+        kind: "chat_mention",
+        entity_type: "room",
+        entity_id: ROOM,
+        read_at: null,
+        created_at: "2026-12-03T10:00:00.000000Z",
+        payload,
+      }).payload;
+    expect(row({ room: "R", sender: "S", excerpt: "e", messageId: "42", extra: 1 })).toEqual({
+      room: "R",
+      sender: "S",
+      excerpt: "e",
+      messageId: "42",
+    });
+    expect(row({ messageId: "4x" })).toEqual({});
+    expect(row({ messageId: 42 })).toEqual({});
   });
 });

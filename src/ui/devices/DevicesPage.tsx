@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DeviceDto, HandoffBox, HandoffDto, PlacementFilter } from "@/lib/devices/types";
+import { canBulk } from "@/lib/devices/rules";
 import { atLeastTier } from "@/lib/tier";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { createRoomsApi } from "../rooms/rooms-api";
@@ -27,7 +28,12 @@ import { OverdueBanner } from "./OverdueBanner";
 import { TakeBackDeviceDialog } from "./TakeBackDeviceDialog";
 import { bannerHandlers, type DeviceRowHandlers } from "./device-actions";
 import { filterAfterCreate } from "./device-form";
+import { createDeviceImportApi } from "./device-import-api";
+import { createBulkApi } from "./bulk-api";
 import { createDevicesApi } from "./devices-api";
+import { useBulkDevices } from "./useBulkDevices";
+import { ImportDevicesDialog } from "./ImportDevicesDialog";
+import { canImport, summaryNotice } from "./import-state";
 import type { PlaceMode } from "./place-device";
 import { IncomingTransfers } from "./IncomingTransfers";
 import {
@@ -62,8 +68,11 @@ export function DevicesPage() {
 function DevicesPageContent() {
   const apiFetch = useApiFetch();
   const api = useMemo(() => createDevicesApi(apiFetch), [apiFetch]);
+  const importApi = useMemo(() => createDeviceImportApi(apiFetch), [apiFetch]);
   const roomsApi = useMemo(() => createRoomsApi(apiFetch), [apiFetch]);
   const seatsApi = useMemo(() => createSeatsApi(apiFetch), [apiFetch]);
+  const bulkApi = useMemo(() => createBulkApi(apiFetch), [apiFetch]);
+  const bulkResultRef = useRef<HTMLHeadingElement>(null);
   const [filter, setFilter] = useState<PlacementFilter>("all");
   const [placing, setPlacing] = useState<{ device: DeviceDto; mode: PlaceMode } | null>(null);
   const [holding, setHolding] = useState<{ device: DeviceDto; mode: AssignMode } | null>(null);
@@ -72,6 +81,7 @@ function DevicesPageContent() {
   const isManager = session ? atLeastTier(session.tier, "manager") : false;
   const [form, setForm] = useState<{ device: DeviceDto | null } | null>(null);
   const [deleting, setDeleting] = useState<DeviceDto | null>(null);
+  const [importing, setImporting] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { status, items, truncated, errorCode, reload, refresh } = useDevices(api, filter);
   // A separate list, so the banner does not depend on the page filter.
@@ -113,6 +123,20 @@ function DevicesPageContent() {
     }
     setFocusTarget(null);
   }, [focusTarget]);
+
+  const bulk = useBulkDevices({
+    enabled: session ? canBulk(session.tier) : false,
+    filter,
+    items,
+    status,
+    truncated,
+    api: bulkApi,
+    seatsApi,
+    refreshAll,
+    setNotice,
+    headingRef,
+    resultRef: bulkResultRef,
+  });
 
   /** Refreshes the device list, the three handoff lists and the nav badge. Resolves to the three lists (null when one failed). */
   async function refreshAll() {
@@ -235,9 +259,20 @@ function DevicesPageContent() {
         onRetry={() => void reload()}
         actions={actions}
         onNew={isAdmin ? () => setForm({ device: null }) : undefined}
+        onImport={
+          canImport(session?.tier)
+            ? () => {
+                setNotice(null);
+                setImporting(true);
+              }
+            : undefined
+        }
         headingRef={headingRef}
         busyId={cancellingId}
         notice={notice}
+        selection={bulk.selection}
+        bulkBar={bulk.bar}
+        bulkResult={bulk.result}
         incoming={
           <>
             <OverdueBanner
@@ -439,6 +474,19 @@ function DevicesPageContent() {
         onDone={() => {
           setDeleting(null);
           void refreshDevices().then(() => headingRef.current?.focus());
+        }}
+      />
+      {bulk.dialogs}
+      <ImportDevicesDialog
+        open={importing}
+        api={importApi}
+        onClose={() => setImporting(false)}
+        onDone={(report) => {
+          setNotice({ tone: "status", text: summaryNotice(report) });
+          // Imported devices are unplaced, like a new device (DEV-01).
+          const next = filterAfterCreate(filter);
+          if (next !== filter) setFilter(next);
+          else void refreshDevices();
         }}
       />
     </>

@@ -14,13 +14,13 @@
 | Claimed by | |
 | PR | https://github.com/mmlabs-online/simap/pull/287 |
 
-Track: GAME (D136). Branch `ticket/GAME-018` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
+Track: GAME (D142). Branch `ticket/GAME-018` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
 ## Goal
 Members choose their look only from the options and items their Admin set up.
 
 ## Scope reference
-Spec POR-06 (amended), VIS-06 (D130, D137 OQ-95).
+Spec POR-06 (amended), VIS-06 (D136, D143 OQ-96).
 
 ## Scope
 - POR-06 picker lists visible options and items; preview in 3 directions × 4 poses.
@@ -56,7 +56,7 @@ Spec POR-06 (amended), VIS-06 (D130, D137 OQ-95).
 2026-12-04 — Ming: do not split; implement the whole ticket (server, save rules, maps and the member picker with the 3 directions × 4 poses preview) in one PR.
 
 ## Handoff
-2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D134–D143).
 2026-12-04 — Claude Code — note added from GAME-014 (GAME-013 security follow-up 1).
 2026-12-04 — Claude Code — note added from GAME-017: items are org rows in `wardrobe_items` (`src/server/wardrobe/wardrobe.ts`). Lock order for the look save: `wardrobe_items_seed` safety net, then the single `character_option_catalogs` row `for update` (reuse `inTx` from `src/server/character-options/edit.ts`), then option/item/member rows. Resolve item refs with `org_id = $1` (never by id alone); accept visible or a hidden item the member already wears; check the ref's slot; take the hair mode from the item row, not the client.
 

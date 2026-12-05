@@ -14,13 +14,13 @@
 | Claimed by | |
 | PR | https://github.com/mmlabs-online/simap/pull/258 |
 
-Track: GAME (D136). Branch `ticket/GAME-003` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
+Track: GAME (D142). Branch `ticket/GAME-003` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
 ## Goal
 Give Claude and Ming the tools to cut, recolour and review character art: template sheets, a declarative derive step, a palette lister and a contact sheet.
 
 ## Scope reference
-Spec VIS-03 (template sheet), D137 (tooling in this ticket); proposal §5.3.
+Spec VIS-03 (template sheet), D143 (tooling in this ticket); proposal §5.3.
 
 ## Scope
 - `scripts/sprites/template.mjs`: one PNG per layer kind with the 32 × 32 grid, head-anchor and feet guides, labelled cells (labels outside cells), required cells marked.
@@ -52,7 +52,7 @@ Spec VIS-03 (template sheet), D137 (tooling in this ticket); proposal §5.3.
 - 2026-12-03: Ming approved the four plan assumptions A1–A4 (head guide constant [16, 8]; templates generated, not committed; no derive --check yet; required cells per VIS-07).
 
 ## Handoff
-2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D134–D143).
 
 ### 2026-12-03 — claude — DONE
 - Agent calls: 4 (software-architect×1 consult, planner×1 ~115k, implementer×1 ~89k, reviewer×1 ~67k)

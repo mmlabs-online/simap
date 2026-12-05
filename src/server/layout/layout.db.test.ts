@@ -16,6 +16,7 @@ import type { LayoutSaveValue } from "@/lib/sprites/layout";
 import { resolveLayout } from "@/lib/sprites/resolve-layout";
 import type { TxClient, TxPool } from "@/server/db/tx";
 import type { Tier } from "@/lib/auth/tier";
+import { updateSeatSet } from "@/server/seat-sets/edit";
 import { getRoomLayout } from "./layout";
 import { saveRoomLayout } from "./save";
 
@@ -1305,5 +1306,137 @@ describe("seat sets in the layout (db)", () => {
 
     await place(waiting, "desk.single", 6, 2, 0);
     expect((await save(o, val({ seats: [seatAt(placed, 3), seatAt(waiting, 6)] }))).ok).toBe(true);
+  });
+
+  describe("switching a placed seat's set (SIM-112)", () => {
+    const defaultId = async (o: O) =>
+      (await one("select id from seat_sets where org_id = $1 and is_default", [o.orgId]))
+        .id as string;
+    const seatOf = (id: string, over: Record<string, unknown> = {}) => ({
+      id,
+      sprite: "desk.single",
+      x: 4,
+      y: 2,
+      rotation: 0 as const,
+      ...over,
+    });
+    const audits = async (o: O, action: string) =>
+      (await run("select * from audit_log where org_id = $1 and action = $2", [o.orgId, action]))
+        .rows;
+
+    it("switch: id, code, occupant and devices are kept and seat_set_id is the target (desk+chair → chair-only at the old chair spot)", async () => {
+      const o = await setRoom();
+      const m = await addMember(pool, o.orgId);
+      const s = await addSeat(pool, o.orgId, o.roomId, "C302", 1, { occupantId: m });
+      const dev = await addDevice(pool, o.orgId, m, s, "primary");
+      await place(s, "desk.single", 4, 2, 0);
+      const chair = await newSet(o, "Ghế", "chair", null, "chair.office");
+      const before = await one("select code, occupant_id from seats where id = $1", [s]);
+
+      // the desk's chair spot is (4, 3), the person faced north: the chair goes there turned 180
+      const r = await save(
+        o,
+        val({
+          seats: [seatOf(s, { sprite: "chair.office", y: 3, rotation: 180, seatSetId: chair })],
+        }),
+      );
+      expect(r.ok).toBe(true);
+      const after = await one("select * from seats where id = $1", [s]);
+      expect(after).toMatchObject({
+        code: before.code,
+        occupant_id: before.occupant_id,
+        seat_set_id: chair,
+        sprite_key: "chair.office",
+        tile_x: 4,
+        tile_y: 3,
+        tile_rotation: 180,
+      });
+      expect((await one("select count(*)::int as n from devices where id = $1", [dev])).n).toBe(1);
+      expect((await value(o)).seatShapes[s]).toMatchObject({ setId: chair, mode: "chair" });
+    });
+
+    it("switch that does not fit gives 422 and the snapshot is unchanged", async () => {
+      const o = await setRoom();
+      const s = await addSeat(pool, o.orgId, o.roomId, "C302", 1);
+      const chair = await newSet(o, "Ghế", "chair", null, "chair.office");
+      await useSet(s, chair);
+      await place(s, "chair.office", 4, 7, 0);
+      const before = await snapshotOf(o.orgId);
+      // the Standard desk would sit on row 8, below the grid
+      const r = await save(
+        o,
+        val({ seats: [seatOf(s, { y: 8, rotation: 180, seatSetId: await defaultId(o) })] }),
+      );
+      expect(r).toEqual({ ok: false, status: 422, code: "layout_out_of_bounds" });
+      expect(await snapshotOf(o.orgId)).toBe(before);
+    });
+
+    it("hidden target and other-org target give 422 layout_item_hidden; snapshot unchanged", async () => {
+      const o = await setRoom();
+      const other = await setRoom();
+      const s = await addSeat(pool, o.orgId, o.roomId, "C302", 1);
+      await place(s, "desk.single", 4, 2, 0);
+      const hidden = await newSet(o, "Old", "desk", "desk.single", null, true);
+      const foreign = await newSet(other, "Theirs", "desk", "desk.single", null);
+      const before = await snapshotOf(o.orgId);
+      for (const seatSetId of [hidden, foreign, randomUUID()]) {
+        expect(await save(o, val({ seats: [seatOf(s, { seatSetId })] }))).toEqual({
+          ok: false,
+          status: 422,
+          code: "layout_item_hidden",
+        });
+      }
+      expect(await snapshotOf(o.orgId)).toBe(before);
+    });
+
+    it("switch writes exactly one seat.set_change audit row with from/to; a no-op seatSetId writes none", async () => {
+      const o = await setRoom();
+      const s = await addSeat(pool, o.orgId, o.roomId, "C302", 1);
+      await place(s, "desk.single", 4, 2, 0);
+      const def = await defaultId(o);
+      const stand = await newSet(o, "Bàn đứng", "desk", "desk.single", null);
+
+      expect((await save(o, val({ seats: [seatOf(s, { seatSetId: def })] }))).ok).toBe(true);
+      expect(await audits(o, "seat.set_change")).toHaveLength(0);
+
+      expect(
+        (await save(o, val({ baseVersion: 2, seats: [seatOf(s, { seatSetId: stand })] }))).ok,
+      ).toBe(true);
+      const rows = await audits(o, "seat.set_change");
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ entity: "seat", entity_id: s });
+      expect(rows[0].meta).toEqual({ code: "C302-01", room: "C302", from: def, to: stand });
+      const saves = await audits(o, "room.layout_save");
+      expect(saves.map((a) => a.meta.setSwitched)).toEqual([undefined, 1]);
+    });
+
+    it("a seat with NULL seat_set_id and seatSetId = the default stays NULL", async () => {
+      const o = await setRoom();
+      const s = await addSeat(pool, o.orgId, o.roomId, "C302", 1);
+      await run("update seats set seat_set_id = null where id = $1", [s]);
+      await place(s, "desk.single", 4, 2, 0);
+      expect(
+        (await save(o, val({ seats: [seatOf(s, { seatSetId: await defaultId(o) })] }))).ok,
+      ).toBe(true);
+      expect(
+        (await one("select seat_set_id from seats where id = $1", [s])).seat_set_id,
+      ).toBeNull();
+    });
+
+    it("after a switch commits, updateSeatSet changing the target's mode gives 409 item_in_use", async () => {
+      const o = await setRoom();
+      await addMember(pool, o.orgId);
+      const s = await addSeat(pool, o.orgId, o.roomId, "C302", 1);
+      await place(s, "desk.single", 4, 2, 0);
+      const stand = await newSet(o, "Bàn đứng", "desk", "desk.single", null);
+      expect((await save(o, val({ seats: [seatOf(s, { seatSetId: stand })] }))).ok).toBe(true);
+      expect(
+        await updateSeatSet(pool as never, o.scope, randomUUID(), stand, {
+          mode: "chair",
+          deskKey: null,
+          chairKey: "chair.office",
+        }),
+      ).toMatchObject({ code: "item_in_use" });
+    });
   });
 });

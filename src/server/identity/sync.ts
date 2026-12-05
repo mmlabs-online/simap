@@ -1,4 +1,5 @@
 import "server-only";
+import type { Tier } from "@/lib/auth/tier";
 import { diffMembers, type LocalMember } from "@/lib/members/sync-diff";
 import type {
   MemberSyncCounts,
@@ -115,10 +116,11 @@ export async function runMemberSync(
         display_name: string;
         profile_confirmed_at: Date | null;
         left_org_at: Date | null;
+        tier: Tier | null;
       }>(
         c,
         scope,
-        `select id, sub, email, display_name, profile_confirmed_at, left_org_at
+        `select id, sub, email, display_name, profile_confirmed_at, left_org_at, tier
          from members where org_id = $1 for update`,
       );
       const local: LocalMember[] = rows.map((r) => ({
@@ -128,6 +130,7 @@ export async function runMemberSync(
         displayName: r.display_name,
         profileConfirmed: r.profile_confirmed_at !== null,
         leftOrgAt: r.left_org_at ? r.left_org_at.toISOString() : null,
+        tier: r.tier,
       }));
       const diff = diffMembers(read.members, local);
       const audit = (action: string, entityId: string | null, meta: Record<string, unknown>) =>
@@ -145,16 +148,17 @@ export async function runMemberSync(
             await orgQuery<{ id: string }>(
               c,
               scope,
-              `insert into members (org_id, sub, email, display_name)
-               select o.org_id, x.sub, x.email, x.name
+              `insert into members (org_id, sub, email, display_name, tier)
+               select o.org_id, x.sub, x.email, x.name, x.tier
                from (select $1::uuid as org_id) o,
-                 unnest($2::uuid[], $3::text[], $4::text[]) as x(sub, email, name)
+                 unnest($2::uuid[], $3::text[], $4::text[], $5::text[]) as x(sub, email, name, tier)
                where o.org_id = $1::uuid
                on conflict (org_id, sub) do nothing returning id`,
               [
                 diff.create.map((m) => m.sub),
                 diff.create.map((m) => m.email),
                 diff.create.map((m) => m.displayName),
+                diff.create.map((m) => m.tier),
               ],
             )
           ).rows
@@ -184,6 +188,18 @@ export async function runMemberSync(
             ],
           });
         }
+      }
+
+      // Role snapshot only (D127): silent, no audit row, no updated_at, counts unchanged.
+      if (diff.tier.length) {
+        await orgQuery(
+          c,
+          scope,
+          `update members m set tier = x.tier
+           from unnest($2::uuid[], $3::text[]) as x(id, tier)
+           where m.org_id = $1 and m.id = x.id and m.tier is distinct from x.tier`,
+          [diff.tier.map((t) => t.id), diff.tier.map((t) => t.tier)],
+        );
       }
 
       const mark = async (rowsToMark: { id: string }[], left: boolean, action: string) => {

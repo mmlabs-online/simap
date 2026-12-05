@@ -14,7 +14,7 @@
 | Claimed by | — |
 | PR | https://github.com/mmlabs-online/simap/pull/275 |
 
-Track: GAME (D136). Branch `ticket/GAME-009` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
+Track: GAME (D142). Branch `ticket/GAME-009` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
 ## Goal
 Make the office feel alive: glowing monitors for checked-in members, swaying plants, steaming mugs and soft shadows.
@@ -50,7 +50,7 @@ Spec VIS-05 (D78 kept).
 —
 
 ## Handoff
-2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D134–D143).
 
 ### 2026-12-03 — claude — DONE
 - Agent calls: 5 (frontend-developer×1, software-architect×1 ~99k, planner×1 ~174k, implementer×1 ~140k, reviewer×1 ~76k)

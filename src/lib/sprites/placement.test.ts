@@ -803,6 +803,115 @@ describe("buildDrawList per seat shape", () => {
     expect(frames(list.ops)).toContain("chair.office.e");
     expect(frames(list.ops)).not.toContain("chair.office.n");
   });
+
+  it("devicesHere: set only on a chair-only seat with devices", () => {
+    const run = (sprite: string, shape: SeatShape, dev: SeatDevice[]) =>
+      buildDrawList(room({ seats: [seatAt(sprite)] }), {}, manifest, { s1: dev }, undefined, {
+        shapes: { s1: shape },
+      }).seats[0];
+    expect(run("chair.office", CHAIR, [{ type: "Laptop" }]).devicesHere).toBe(true);
+    expect("devicesHere" in run("chair.office", CHAIR, [])).toBe(false);
+    expect("devicesHere" in run("desk.single", DESK, [{ type: "Laptop" }])).toBe(false);
+    expect("devicesHere" in run("desk.single", STANDARD_SEAT_SHAPE, [{ type: "Laptop" }])).toBe(
+      false,
+    );
+  });
+
+  it("overlays per mode: mine tints the seat box tiles, cannot and pending show on every mode", () => {
+    const keysFor = (sprite: string, shape: SeatShape, state: SeatView["state"]) =>
+      frames(
+        buildDrawList(
+          room({ seats: [seatAt(sprite)] }),
+          { s1: view({ state }) },
+          manifest,
+          {},
+          undefined,
+          { shapes: { s1: shape } },
+        ).ops,
+      ).filter((k) => k.startsWith("state."));
+    const modes: [string, SeatShape, number][] = [
+      ["desk.single", STANDARD_SEAT_SHAPE, 2],
+      ["desk.single", DESK, 2],
+      ["chair.office", CHAIR, 1],
+    ];
+    for (const [sprite, shape, tiles] of modes) {
+      expect(keysFor(sprite, shape, "mine")).toEqual(Array(tiles).fill("state.mine.tint"));
+      expect(keysFor(sprite, shape, "cannot")).toEqual(["state.cannot"]);
+      expect(keysFor(sprite, shape, "pending")).toEqual(["state.pending"]);
+      expect(keysFor(sprite, shape, "empty")).toEqual([]);
+    }
+  });
+});
+
+describe("presence per seat shape", () => {
+  const DESK: SeatShape = { mode: "desk", deskKey: "desk.single", chairKey: null };
+  const CHAIR: SeatShape = { mode: "chair", deskKey: null, chairKey: "chair.office" };
+  const occupied = { s1: view({ state: "occupied", avatarSeed: "u" }) };
+  const monitor = { s1: [{ type: "Monitor" }] as SeatDevice[] };
+  const draw = (
+    sprite: string,
+    rotation: number,
+    x: number,
+    y: number,
+    shape: SeatShape | undefined,
+    opts: { presence?: Record<string, "present" | "away">; idle?: boolean } = {},
+  ) =>
+    buildDrawList(
+      room({ seats: [{ ...place("s1", sprite, x, y, rotation), code: "A1" }] }),
+      occupied,
+      manifest,
+      monitor,
+      undefined,
+      { ...opts, shapes: shape ? { s1: shape } : undefined },
+    );
+  const avatarOps = (list: ReturnType<typeof draw>) =>
+    list.ops.filter((o) => o.type === "frame" && o.key.startsWith("avatar."));
+  const screens = (list: ReturnType<typeof draw>) => list.ops.filter((o) => o.type === "screen");
+
+  it("standing: set only on desk-only seats", () => {
+    expect(draw("desk.single", 0, 3, 2, DESK).seats[0].standing).toBe(true);
+    expect("standing" in draw("chair.office", 0, 3, 2, CHAIR).seats[0]).toBe(false);
+    expect("standing" in draw("desk.single", 0, 3, 2, STANDARD_SEAT_SHAPE).seats[0]).toBe(false);
+    expect("standing" in draw("desk.single", 0, 3, 2, undefined).seats[0]).toBe(false);
+  });
+
+  it("occupied avatar per mode: chair-only reuses the Standard avatar at the spot; desk-only stands there (VIS-02)", () => {
+    const standard = avatarOps(draw("desk.single", 0, 3, 2, STANDARD_SEAT_SHAPE));
+    expect(standard).not.toEqual([]);
+    expect(avatarOps(draw("chair.office", 180, 3, 3, CHAIR))).toEqual(standard);
+    const desk = avatarOps(draw("desk.single", 0, 3, 2, DESK));
+    const bodyOf = (ops: typeof desk) =>
+      ops.find((o) => o.type === "frame" && o.key.startsWith("avatar.body."));
+    expect(bodyOf(standard)).toMatchObject({ key: "avatar.body.sit.n" });
+    expect(bodyOf(desk)).toMatchObject({ key: "avatar.body.stand.n", x: bodyOf(standard)!.x });
+  });
+
+  it("desk-only present with a Monitor: idle entry and one screen op; away: no avatar, no screen, no idle", () => {
+    const present = draw("desk.single", 0, 3, 2, DESK, {
+      presence: { s1: "present" },
+      idle: true,
+    });
+    expect(present.idle).toHaveLength(1);
+    expect(screens(present)).toHaveLength(1);
+    const away = draw("desk.single", 0, 3, 2, DESK, { presence: { s1: "away" }, idle: true });
+    expect(avatarOps(away)).toEqual([]);
+    expect(screens(away)).toEqual([]);
+    expect(away.idle).toEqual([]);
+  });
+
+  it("chair-only present with a Monitor device: one sitting idle entry (blink, no typing), no screen op; away: chair kept, no avatar", () => {
+    const present = draw("chair.office", 180, 3, 3, CHAIR, {
+      presence: { s1: "present" },
+      idle: true,
+    });
+    expect(avatarOps(present)).toEqual([]);
+    expect(present.idle).toHaveLength(1);
+    expect(present.idle![0]).toMatchObject({ seatId: "s1", mode: "chair" });
+    expect(screens(present)).toEqual([]);
+    const away = draw("chair.office", 180, 3, 3, CHAIR, { presence: { s1: "away" }, idle: true });
+    expect(avatarOps(away)).toEqual([]);
+    expect(frames(away.ops).some((k) => k.startsWith("chair.office."))).toBe(true);
+  });
 });
 
 describe("seated draw order and rest poses (VIS-02)", () => {

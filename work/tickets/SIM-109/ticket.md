@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | MERGED |
 | Priority | P2 |
 | Size | S |
 | Areas | ui |
 | Gate | none |
 | Depends on | SIM-105 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-02 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/246 |
 
 ## Goal
 Room maps show each seat with its set's desk and chair, and a chair-only seat with devices shows a "devices here" marker.
@@ -46,3 +46,8 @@ Room maps show each seat with its set's desk and chair, and a chair-only seat wi
 - 2026-12-02: Ming accepted every default of OQ-79 to OQ-88 ("đồng ý tất cả"), D107.
 
 ## Handoff
+### 2026-12-03 — claude — DONE
+- Agent calls: 2 in build (implementer×1 ~61k, reviewer×1 ~49k) + consult/plan in the batch plan phase
+- Done: map and check-in pass seatShapes; "Devices here" marker on chair-only seats with devices; overlays per mode. Review PASS attempt 1. PR #246.
+- In progress / next: SIM-110 (presence at desk-only and chair-only seats); add the skipped RoomMap spy and chair-only avatar tests there.
+- Gotchas: check-tokens guard rejects `gap-0.5`.

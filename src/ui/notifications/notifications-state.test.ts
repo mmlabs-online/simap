@@ -4,10 +4,15 @@ import { notificationsCopy } from "../copy/notifications";
 import type { NotificationItem } from "./notifications-api";
 import {
   MARK_CONCURRENCY,
+  POLL_LIVE_MS,
   POLL_MS,
   absoluteTime,
   appendPage,
+  arrivalDelta,
   chunks,
+  countKind,
+  countThenFirst,
+  createRefreshGate,
   markAllLocal,
   markReadLocal,
   markUnreadLocal,
@@ -79,6 +84,13 @@ describe("notificationHref", () => {
       );
     }
   });
+  it("device_import_assigned links to the portal devices tab", () => {
+    for (const type of ["device", "seat"]) {
+      expect(
+        notificationHref(item({ kind: "device_import_assigned", entity: { type, id: "d1" } })),
+      ).toBe("/portal?tab=devices");
+    }
+  });
   it("an unknown kind has no link", () => {
     expect(notificationHref(item({ kind: "from_the_future" }))).toBeNull();
   });
@@ -92,6 +104,15 @@ describe("notificationText", () => {
     const t = notificationText(item({ payload: { seat: "Ghế-01", room: "Phòng Á" } }));
     expect(t).toContain("Ghế-01");
     expect(t).toContain("Phòng Á");
+  });
+  it("seat_deleted sentence", () => {
+    const t = notificationText(
+      item({
+        kind: "seat_request_rejected",
+        payload: { seat: "A", room: "R", reason: "seat_deleted" },
+      }),
+    );
+    expect(t).toContain(", because the seat was deleted.");
   });
   it("adds the reason, falls back without codes, and handles an unknown kind", () => {
     for (const reason of NOTIFICATION_REASONS) {
@@ -127,6 +148,20 @@ describe("merging pages", () => {
       ["b", null],
     ]);
   });
+  it("mergeFirstPage keeps a local read mark for keepRead ids the server still returns unread; server readAt wins otherwise", () => {
+    const prev = [
+      { ...a, readAt: "local" },
+      { ...b, readAt: "local" },
+    ];
+    const incoming = [a, b];
+    const merged = mergeFirstPage(prev, incoming, new Set(["a"]));
+    expect(merged.map((n) => [n.id, n.readAt])).toEqual([
+      ["a", "local"],
+      ["b", null],
+    ]);
+    const server = mergeFirstPage(prev, [{ ...a, readAt: "server" }], new Set(["a"]));
+    expect(server[0].readAt).toBe("server");
+  });
 });
 
 describe("read marks", () => {
@@ -160,15 +195,87 @@ describe("time and polling", () => {
     expect(absoluteTime("2026-03-05T17:30:00.000000Z")).toBe("06 Mar 2026, 00:30");
     expect(absoluteTime("bad")).toBe("bad");
   });
-  it("pollDelayMs: 60 s visible, null hidden", () => {
-    expect(pollDelayMs(true)).toBe(POLL_MS);
+  it("pollDelayMs: hidden null, live 180 s, down 60 s", () => {
     expect(POLL_MS).toBe(60_000);
-    expect(pollDelayMs(false)).toBeNull();
+    expect(POLL_LIVE_MS).toBe(180_000);
+    expect(pollDelayMs({ visible: true, live: true })).toBe(POLL_LIVE_MS);
+    expect(pollDelayMs({ visible: true, live: false })).toBe(POLL_MS);
+    expect(pollDelayMs({ visible: false, live: true })).toBeNull();
+    expect(pollDelayMs({ visible: false, live: false })).toBeNull();
+  });
+  it("arrivalDelta: no baseline -> 0, increase -> delta, equal/decrease -> 0", () => {
+    expect(arrivalDelta(null, 5)).toBe(0);
+    expect(arrivalDelta(2, 5)).toBe(3);
+    expect(arrivalDelta(5, 5)).toBe(0);
+    expect(arrivalDelta(5, 2)).toBe(0);
+  });
+  it("createRefreshGate: request runs when idle, defers while marking, end flushes once; nested begin/end", () => {
+    const g = createRefreshGate();
+    expect(g.request()).toBe(true);
+    expect(g.end()).toBe(false);
+    g.begin();
+    g.begin();
+    expect(g.request()).toBe(false);
+    expect(g.request()).toBe(false);
+    expect(g.end()).toBe(false);
+    expect(g.end()).toBe(true);
+    expect(g.end()).toBe(false);
+    expect(g.request()).toBe(true);
+    g.begin();
+    expect(g.end()).toBe(false);
+  });
+  it("announce copy is singular for 1, plural otherwise", () => {
+    expect(notificationsCopy.announce(1)).toBe("1 new notification");
+    expect(notificationsCopy.announce(3)).toBe("3 new notifications");
   });
   it("chunks splits ids into groups of MARK_CONCURRENCY", () => {
     const ids = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
     expect(MARK_CONCURRENCY).toBe(4);
     expect(chunks(ids)).toEqual([["1", "2", "3", "4"], ["5", "6", "7", "8"], ["9"]]);
     expect(chunks([])).toEqual([]);
+  });
+  it("countThenFirst: page 1 loads only after the count settles, and only when open", async () => {
+    const log: string[] = [];
+    const count = async () => {
+      log.push("count:start");
+      await Promise.resolve();
+      log.push("count:end");
+    };
+    const first = async () => {
+      log.push("first");
+    };
+    await countThenFirst(count, first, () => true);
+    expect(log).toEqual(["count:start", "count:end", "first"]);
+    log.length = 0;
+    await countThenFirst(count, first, () => false);
+    expect(log).toEqual(["count:start", "count:end"]);
+  });
+});
+
+describe("chat_mention (SIM-130)", () => {
+  const ROOM = "44444444-4444-4444-8444-444444444444";
+  const mention = (over: Partial<NotificationItem> = {}) =>
+    item({
+      kind: "chat_mention",
+      entity: { type: "room", id: ROOM },
+      payload: { room: "C302", sender: "Lan", excerpt: "hi there", messageId: "5" },
+      ...over,
+    });
+  it("chat_mention text names sender, room and excerpt; falls back without them", () => {
+    expect(notificationText(mention())).toBe('Lan mentioned you in C302: "hi there"');
+    expect(notificationText(mention({ payload: { room: "C302", sender: "Lan" } }))).toBe(
+      "Lan mentioned you in C302.",
+    );
+    expect(notificationText(mention({ payload: {} }))).toBe("Someone mentioned you.");
+  });
+  it("chat_mention links to /checkin?roomId=<entity id>; a non-room entity or a bad id falls back to /checkin", () => {
+    expect(notificationHref(mention())).toBe(`/checkin?roomId=${ROOM}`);
+    expect(notificationHref(mention({ entity: { type: "seat", id: ROOM } }))).toBe("/checkin");
+    expect(notificationHref(mention({ entity: { type: "room", id: "nope" } }))).toBe("/checkin");
+  });
+  it("countKind counts only the given ids of that kind", () => {
+    const items = [mention({ id: "m1" }), mention({ id: "m2" }), item({ id: "s1" })];
+    expect(countKind(items, ["m1", "s1", "zzz"], "chat_mention")).toBe(1);
+    expect(countKind(items, [], "chat_mention")).toBe(0);
   });
 });

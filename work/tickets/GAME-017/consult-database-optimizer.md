@@ -43,7 +43,7 @@ Constraints:
 - `unique (org_id, id)`. This is needed for composite foreign keys later (GAME-018).
 - Source check: exactly one of builtin or uploaded: `(builtin_key is not null)::int + (art_ref is not null)::int = 1`.
 - Hair mode: `(slot = 'headwear') = (hair_mode is not null)`. Headwear always has a mode and no other slot has one.
-- Recolour (OQ-97): `recolourable = false or slot in ('top','outfit')`.
+- Recolour (OQ-98): `recolourable = false or slot in ('top','outfit')`.
 - `builtin_key` format check: `^[a-z0-9]+(-[a-z0-9]+)*$`.
 
 Decision for GAME-022: I would store the art reference as one nullable `art_ref` column now (or leave it for GAME-022 to add with `add column`, which is still expand-only). If you keep `art_ref` now, leave its format unconstrained beyond a length cap so GAME-022 does not need to change a check.
@@ -53,7 +53,7 @@ Indexes:
 - Name unique per org: `unique (org_id, slot, device_type_key(name))`, the same helper the colours table uses (case and space insensitive). Per slot is my reading of "name uniqueness", since VIS-06 only states per-list for colours. Cross-slot would also be defensible; confirm (see Open questions).
 - Read-path index `(org_id, slot, sort)`. The table is tiny per org (about 7 to a few dozen rows), so you could skip it, but it is cheap and matches the pattern. Any lookup by `id` must also filter `org_id` (R6).
 
-**4. Seed.** `wardrobe_items_seed(p_org)` has the same shape as `character_options_seed`: marker insert, `if found`, inserts with `on conflict do nothing` and no target. Use literal tuples for the 7 items, all visible (OQ-99), with `sort` 0.. within each slot (or global order; pick one and test it). Add a members AFTER INSERT trigger `members_seed_wardrobe_items`, then run the backfill after the trigger exists. Mirror the data in a `src/lib/` seed module or reuse `BUNDLED_ITEMS`, and add a drift test (SQL tuples vs `BUNDLED_ITEMS`) as GAME-013 did. If you add hex literals no token guard is needed, since items have no colours.
+**4. Seed.** `wardrobe_items_seed(p_org)` has the same shape as `character_options_seed`: marker insert, `if found`, inserts with `on conflict do nothing` and no target. Use literal tuples for the 7 items, all visible (OQ-100), with `sort` 0.. within each slot (or global order; pick one and test it). Add a members AFTER INSERT trigger `members_seed_wardrobe_items`, then run the backfill after the trigger exists. Mirror the data in a `src/lib/` seed module or reuse `BUNDLED_ITEMS`, and add a drift test (SQL tuples vs `BUNDLED_ITEMS`) as GAME-013 did. If you add hex literals no token guard is needed, since items have no colours.
 
 **5. Referencing items from looks (GAME-018, no break to `pixel_look_v2`).**
 - Keep the stored reference as the stable slug, not the row uuid: `{"top":{"item":"casual"}, "headwear":{"item":"peaked-cap"}, "face":"glasses"}`. That already matches `CharacterLook` and `builtin_key`.
@@ -81,11 +81,11 @@ Indexes:
 - **Cross-org references.** If the API does not check items against the org, one org's member can reference another org's uploaded item (security-review follow-up 1). Also, `id` alone must never be a lookup key (R6).
 - **Metadata drift.** Items live in three places (SQL seed, `BUNDLED_ITEMS`, the sprite atlas). Without the drift test they diverge; also add a test that every seeded builtin key has atlas frames (`itemKeys`).
 - **Late 401/403.** Because `apiFetch` re-sends once on 401/403, any auth refusal after a write would repeat the write (R7). Keep all auth checks in the wrapper.
-- **Recolour semantics.** `recolourable` is the seeded flag; the real colour comes from the member's look (shirt colour for top and outfit, and pants colour for the outfit's pants part, OQ-97). No colour is stored on the item.
+- **Recolour semantics.** `recolourable` is the seeded flag; the real colour comes from the member's look (shirt colour for top and outfit, and pants colour for the outfit's pants part, OQ-98). No colour is stored on the item.
 
 ### Open questions
 1. Name uniqueness: per slot (my recommendation) or across the org?
-2. Is an `outfit` seed item with `recolourable = true` (`casual`) meant to take both shirt and pants colours? OQ-97 says yes. Confirm that the item row needs no separate "pants recolourable" flag.
+2. Is an `outfit` seed item with `recolourable = true` (`casual`) meant to take both shirt and pants colours? OQ-98 says yes. Confirm that the item row needs no separate "pants recolourable" flag.
 3. Should `art_ref` be added now, or left for GAME-022 as a later `add column`? I prefer later (smaller migration), unless you want the source check enforced from day one.
 4. Is it acceptable for an Admin to hide every item in a slot (no `last_option` rule)?
 5. `sort`: per slot or global across the org? I recommend per slot, matching the "list per kind" colours pattern.
@@ -99,4 +99,4 @@ Files:
 - /home/user/simap/src/server/character-options/ (edit.ts, pg-error.ts, db tests)
 - /home/user/simap/scripts/schema-check.mjs (stage 21, lines ~1874-2052)
 - /home/user/simap/work/tickets/GAME-013/{plan,review,security-review}.md
-- /home/user/simap/docs/spec-v1.md (VIS-06 at line 1352, OQ-97 at 1754, OQ-99 at 1762)
+- /home/user/simap/docs/spec-v1.md (VIS-06 at line 1352, OQ-98 at 1754, OQ-100 at 1762)

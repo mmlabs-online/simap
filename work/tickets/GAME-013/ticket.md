@@ -14,13 +14,13 @@
 | Claimed by | — |
 | PR | https://github.com/mmlabs-online/simap/pull/282 |
 
-Track: GAME (D136). Branch `ticket/GAME-013` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
+Track: GAME (D142). Branch `ticket/GAME-013` from `origin/feature/change-game-ui`; PR into `feature/change-game-ui`.
 
 ## Goal
 Store each org's colours and hair styles as options, seeded so nothing changes on any map.
 
 ## Scope reference
-Spec VIS-06 (D130, D137 OQ-99), R2, R6.
+Spec VIS-06 (D136, D143 OQ-100), R2, R6.
 
 ## Scope
 - Expand-only migration: org table(s) for colour options (skin, hair, shirt, pants and shoes) and hair styles; composite key with `org_id`; `hidden`, `sort`; seed function + trigger + backfill like `map_items_seed`.
@@ -49,7 +49,7 @@ Spec VIS-06 (D130, D137 OQ-99), R2, R6.
 Plan approved 2026-12-04 (Ming: "duyệt plan GAME-013"; assumptions A1–A9 accepted as written).
 
 ## Handoff
-2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D128–D137).
+2026-12-03 — Claude Code — BACKLOG; created from the VIS spec (/idea, D134–D143).
 
 ### 2026-12-04 — claude — BLOCKED
 - Agent calls: 2 (database-optimizer×1 ~39k, planner×1 ~99k)

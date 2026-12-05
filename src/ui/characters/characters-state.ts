@@ -244,7 +244,7 @@ export const itemsOf = (dto: WardrobeItemsDto, slot: WardrobeSlot): readonly War
 export const canPreviewItem = (item: WardrobeItemDto): boolean =>
   item.builtinKey !== null && (item.slot !== "headwear" || item.hairMode !== null);
 
-/** `base` wearing `item` by the recolour rule (OQ-97): the shirt and pants hexes come from `base`. Mirrors the item part of `resolve.ts`. */
+/** `base` wearing `item` by the recolour rule (OQ-98): the shirt and pants hexes come from `base`. Mirrors the item part of `resolve.ts`. */
 export function lookWithItem(base: CharacterLook, item: WardrobeItemDto): CharacterLook {
   const key = item.builtinKey;
   if (key === null) return base;

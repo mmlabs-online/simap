@@ -3,8 +3,8 @@ Status: READY
 # Plan — GAME-008: New character head off the map
 
 ## Scope summary
-- Spec VIS-03 last bullet: "The new head and hair replace today's pixel head wherever it already shows outside the map: chat avatar fallback (PRE-08), Online cards (PRE-06), the welcome card (PRE-02) and the POR-06 preview (D133)."
-- D133: "Management screens stay on the clean UI kit (D52 kept). Only places that already show the pixel character (room maps, chat avatar fallback, Online cards, welcome card, POR-06 preview) get the new character."
+- Spec VIS-03 last bullet: "The new head and hair replace today's pixel head wherever it already shows outside the map: chat avatar fallback (PRE-08), Online cards (PRE-06), the welcome card (PRE-02) and the POR-06 preview (D139)."
+- D139: "Management screens stay on the clean UI kit (D52 kept). Only places that already show the pixel character (room maps, chat avatar fallback, Online cards, welcome card, POR-06 preview) get the new character."
 - Ticket: acceptance "The four places render the new head and hair for a member's look", "No management screen changes", "Reduced motion: static."
 
 Finding (current code, `origin/feature/change-game-ui`): all four places already go through `previewOps` (`src/ui/portal/pixel-look-preview.ts:19-46`) -> `resolveCharacter` (`src/lib/sprites/character.ts:163`) -> `tintedFrame` palette remap (`src/ui/roomlayout/paint.ts:22`).
@@ -24,7 +24,7 @@ So the smallest change: make `PixelHead` draw only the head-group layers (head, 
 | 6 | Checks green | `pnpm typecheck`, `pnpm check:layers`, `pnpm format:check`, `pnpm test`. |
 
 ## Ming verification after merge
-Look at the check-in view (Online cards, chat avatar without photo, welcome card) and My Portal look editor on the preview build to judge the head crop and art. Art review is Ming's (D132).
+Look at the check-in view (Online cards, chat avatar without photo, welcome card) and My Portal look editor on the preview build to judge the head crop and art. Art review is Ming's (D138).
 
 ## Files to create / modify
 | File | Change | Required because | High path? |

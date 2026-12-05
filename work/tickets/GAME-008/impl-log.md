@@ -18,7 +18,7 @@ Real Chromium (Playwright): a throwaway vitest dump computed `headOps` from the 
 None.
 
 ### Follow-ups
-- Look in the preview build for tinted colours and crop (Ming, D132).
+- Look in the preview build for tinted colours and crop (Ming, D138).
 
 ### Scope self-check
 Only the three planned files changed; no atlas, sprite, management-screen or copy changes; no timers in PixelHead.

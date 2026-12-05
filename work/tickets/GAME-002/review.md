@@ -1,7 +1,7 @@
 ## Attempt 1 — 2026-12-03
 Verdict: PASS
 
-Diff base: `origin/feature/change-game-ui...HEAD` (GAME track, D136). 13 source/test files plus GAME-002 work files.
+Diff base: `origin/feature/change-game-ui...HEAD` (GAME track, D142). 13 source/test files plus GAME-002 work files.
 No High path touched. `public/sprites/*`, `keys.json`, `registry.ts`, `RoomMap.tsx` untouched, as planned.
 
 ### Checks (run by reviewer)

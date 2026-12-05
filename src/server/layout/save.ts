@@ -1,6 +1,6 @@
 import "server-only";
 import { catalogFootprints } from "@/lib/map-items/footprints";
-import { toSeatShape } from "@/lib/seat-sets/shape";
+import { toSeatShape, type SeatShape } from "@/lib/seat-sets/shape";
 import type { LayoutResponse, LayoutSaveValue } from "@/lib/sprites/layout";
 import { resolveLayout } from "@/lib/sprites/resolve-layout";
 import { LAYOUT_LIMITS, checkLayoutRules, type LayoutRuleCode } from "@/lib/validate/layout";
@@ -45,8 +45,9 @@ async function inTx(
 
 /**
  * LAY-01/03: replaces a room's grid, floors, seat placement and placed fixtures in one transaction.
- * Lock order: room, then seats ascending, then the catalog rows it places `for key share` in key order.
- * Seats are never created or deleted here. Size rules run here, at the catalog sizes read under that lock.
+ * Lock order: room, then seats ascending, then the seat sets in use or targeted `for share` in id order (one
+ * statement), then the catalog rows it places `for key share` in key order.
+ * A seat may switch to another visible set (`seatSetId`); seats are never created or deleted here. Size rules run here, at the catalog sizes read under that lock.
  */
 export async function saveRoomLayout(
   pool: TxPool,
@@ -56,10 +57,10 @@ export async function saveRoomLayout(
   value: LayoutSaveValue,
 ): Promise<SaveResult> {
   return inTx(pool, async (c) => {
-    const { rows: rooms } = await orgQuery<{ layout_version: number }>(
+    const { rows: rooms } = await orgQuery<{ layout_version: number; code: string }>(
       c,
       scope,
-      "select layout_version from rooms where org_id = $1 and id = $2 for update",
+      "select layout_version, code from rooms where org_id = $1 and id = $2 for update",
       [roomId],
     );
     if (!rooms[0]) throw refuse(404, "not_found");
@@ -78,10 +79,16 @@ export async function saveRoomLayout(
       throw refuse(409, "layout_seats_changed");
     }
 
-    // The seats' sets, shared-locked after the seats and before the catalog rows (lock order: room, seats, sets, items).
+    // The seats' sets and the target sets of a switch, shared-locked in id order in one statement after the seats
+    // and before the catalog rows (lock order: room, seats, sets, items). A set is never locked `for update` here.
+    const targetIds = [
+      ...new Set(value.seats.flatMap((s) => (s.seatSetId ? [s.seatSetId] : []))),
+    ].sort();
     const { rows: setRows } = await orgQuery<{
-      seat_id: string;
-      unplaced: boolean;
+      seat_id: string | null;
+      code: string | null;
+      set_id: string;
+      unplaced: boolean | null;
       mode: string;
       desk_key: string | null;
       chair_key: string | null;
@@ -89,21 +96,47 @@ export async function saveRoomLayout(
     }>(
       c,
       scope,
-      `select s.id as seat_id,
+      `select s.id as seat_id, s.code, ss.id as set_id,
               (s.tile_x is null or s.tile_y is null or s.tile_rotation is null or s.sprite_key is null) as unplaced,
               ss.mode, ss.desk_key, ss.chair_key, ss.hidden
-         from seats s
-         join seat_sets ss on ss.org_id = s.org_id
+         from seat_sets ss
+         left join seats s on s.org_id = ss.org_id and s.room_id = $2
           and ss.id = coalesce(s.seat_set_id,
                 (select d.id from seat_sets d where d.org_id = $1 and d.is_default))
-        where s.org_id = $1 and s.room_id = $2
+        where ss.org_id = $1 and (s.id is not null or ss.id = any($3::uuid[]))
         order by ss.id, s.id
           for share of ss`,
-      [roomId],
+      [roomId, targetIds],
     );
-    const shapes = new Map(
-      setRows.map((r) => [r.seat_id, toSeatShape(r.mode, r.desk_key, r.chair_key)]),
+    const shapes = new Map<string, SeatShape | null>();
+    const currentSet = new Map<string, string>();
+    const setById = new Map<string, (typeof setRows)[number]>();
+    for (const r of setRows) {
+      setById.set(r.set_id, r);
+      if (r.seat_id === null) continue;
+      shapes.set(r.seat_id, toSeatShape(r.mode, r.desk_key, r.chair_key));
+      currentSet.set(r.seat_id, r.set_id);
+    }
+    const codes = new Map(
+      setRows.flatMap((r) => (r.seat_id ? [[r.seat_id, r.code] as const] : [])),
     );
+
+    // A switch to the set the seat already has is a no-op; an unknown, other-org or hidden target is one refusal.
+    const switches: { id: string; code: string | null; from: string | null; to: string }[] = [];
+    for (const s of value.seats) {
+      if (!s.seatSetId || s.seatSetId === currentSet.get(s.id)) continue;
+      const target = setById.get(s.seatSetId);
+      const shape = target ? toSeatShape(target.mode, target.desk_key, target.chair_key) : null;
+      if (!target || target.hidden || !shape) throw refuse(422, "layout_item_hidden");
+      shapes.set(s.id, shape);
+      switches.push({
+        id: s.id,
+        code: codes.get(s.id) ?? null,
+        from: currentSet.get(s.id) ?? null,
+        to: s.seatSetId,
+      });
+    }
+    const switched = new Set(switches.map((w) => w.id));
 
     // FK safety net: an org whose catalog was never seeded must not fail the placements with 23503; a no-op otherwise
     await orgQuery(
@@ -140,7 +173,9 @@ export async function saveRoomLayout(
       throw refuse(422, rules.code === "invalid_request" ? "layout_unknown_sprite" : rules.code);
     }
     // LAY-07: a seat stored unplaced whose set is hidden cannot be placed anew.
-    if (setRows.some((r) => r.unplaced && r.hidden)) throw refuse(422, "layout_item_hidden");
+    if (setRows.some((r) => r.seat_id && !switched.has(r.seat_id) && r.unplaced && r.hidden)) {
+      throw refuse(422, "layout_item_hidden");
+    }
     await refuseNewHidden(
       c,
       scope,
@@ -164,6 +199,17 @@ export async function saveRoomLayout(
           value.seats.map((s) => s.rotation),
           value.seats.map((s) => s.sprite),
         ],
+      );
+    }
+
+    if (switches.length > 0) {
+      await orgQuery(
+        c,
+        scope,
+        `update seats s set seat_set_id = v.sid, updated_at = now()
+         from unnest($3::uuid[], $4::uuid[]) as v(id, sid)
+         where s.org_id = $1 and s.room_id = $2 and s.id = v.id`,
+        [roomId, switches.map((w) => w.id), switches.map((w) => w.to)],
       );
     }
 
@@ -213,8 +259,18 @@ export async function saveRoomLayout(
         floors: value.floors.length,
         baseVersion: value.baseVersion,
         version: updated[0]!.layout_version,
+        ...(switches.length > 0 ? { setSwitched: switches.length } : {}),
       },
     });
+    for (const w of switches) {
+      await writeAudit(c, scope, {
+        actorSub: sub,
+        action: "seat.set_change",
+        entity: "seat",
+        entityId: w.id,
+        meta: { code: w.code, room: rooms[0].code, from: w.from, to: w.to },
+      });
+    }
 
     const out = await readLayoutRows(c, scope, sub, roomId, "admin");
     if (!out) throw refuse(404, "not_found");

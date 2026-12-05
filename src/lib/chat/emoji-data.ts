@@ -279,15 +279,3 @@ export const EMOJI_GROUPS: EmojiGroup[] = (Object.keys(RAW) as EmojiGroupKey[]).
     since: since ?? 6,
   })),
 }));
-
-const ALL: Emoji[] = EMOJI_GROUPS.flatMap((g) => g.emoji);
-const BY_CHAR = new Map(ALL.map((e) => [e.char, e]));
-
-export const emojiByChar = (char: string): Emoji | undefined => BY_CHAR.get(char);
-
-/** Case-insensitive match on name and keywords. A blank query returns []. */
-export function searchEmoji(query: string): Emoji[] {
-  const q = query.trim().toLowerCase();
-  if (q === "") return [];
-  return ALL.filter((e) => e.name.includes(q) || e.keywords.some((k) => k.includes(q)));
-}

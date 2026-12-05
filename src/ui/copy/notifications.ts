@@ -19,6 +19,7 @@ export const notificationsCopy = {
   bell: {
     label: (n: number) => (n > 0 ? `Notifications, ${n} unread` : "Notifications"),
   },
+  announce: (n: number) => `${n} new ${n === 1 ? "notification" : "notifications"}`,
   title: "Notifications",
   markAll: "Mark all read",
   loadMore: "Load more",
@@ -52,6 +53,19 @@ export const notificationsCopy = {
     work_seat_request: () => "A seat request is waiting for your decision.",
     work_device_return: () => "A device return is waiting for your confirmation.",
     work_device_extension: () => "A device extension request is waiting for your decision.",
+    device_import_assigned: (p) =>
+      p.count === 1
+        ? "1 device was assigned to you."
+        : p.count
+          ? `${p.count} devices were assigned to you.`
+          : "Devices were assigned to you.",
+    chat_mention: (p) => {
+      const who = p.sender || "Someone";
+      const where = p.room ? ` in ${p.room}` : "";
+      return p.excerpt
+        ? `${who} mentioned you${where}: "${p.excerpt}"`
+        : `${who} mentioned you${where}.`;
+    },
   } satisfies Record<NotificationKind, (p: NotificationPayload) => string>,
   reasons: {
     room_disabled: "the room was disabled",
@@ -59,6 +73,7 @@ export const notificationsCopy = {
     member_deactivated: "the member was deactivated",
     other_request_approved: "another request for the seat was approved",
     replaced: "the seat was replaced",
+    seat_deleted: "the seat was deleted",
   } satisfies Record<NotificationReason, string>,
   unknown: "You have a new notification.",
   time: {

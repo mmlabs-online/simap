@@ -2,7 +2,7 @@ Status: READY
 
 # Plan — GAME-005: Import the MetroCity base: body, head recut, hair, outfits, shadow
 
-Track: GAME (D136). Branch `ticket/GAME-005` from `origin/feature/change-game-ui`; diff and PR base
+Track: GAME (D142). Branch `ticket/GAME-005` from `origin/feature/change-game-ui`; diff and PR base
 `origin/feature/change-game-ui` (GAME-001..004 merged). One PR (orchestrator instruction); see *Split proposal* for
 what is deferred.
 
@@ -26,8 +26,8 @@ what is deferred.
 - Style guide §8b (docs/art/style-guide.md:224-228): "derived sheets live in `assets/art/derived/`, are committed, and
   are cut by a sprite-map source named `derived` (with `head` for body frames)". §9 (252-258): "Add a row to
   `assets/art/CREDITS.md` before using any pixel of the pack."
-- D45: "An in-app Credits page lists authors, sources and licences." D132: "MetroCity by JIK-A-4 (CC0 …) is the base;
-  … Ming reviews every sheet." D136: GAME branch rules. D137: "OQ-97 (top/outfit take the member's shirt and pants
+- D45: "An in-app Credits page lists authors, sources and licences." D138: "MetroCity by JIK-A-4 (CC0 …) is the base;
+  … Ming reviews every sheet." D142: GAME branch rules. D143: "OQ-98 (top/outfit take the member's shirt and pants
   colours …)".
 - Ticket scope kept here: body (one skin row → index colours), head recut with per-frame `head` anchors, hair (the 3
   existing registry styles), shadow, default dressing from a MetroCity outfit, 6 walk frames → stand + 4-frame walk,
@@ -216,7 +216,7 @@ stay in this file list; R5 tests above. CLAUDE.md "UI copy in `src/ui/copy/`": t
   `front`/`back`/`stand` fallbacks (character.ts:104-118) with the new MetroCity head and hair on top: those frames
   carry a manifest anchor at the natural head spot so they land there when the body frame has no `head`. Off-map
   heads (chat fallback, Online cards, welcome card, POR-06 preview) show the same mix until GAME-006/GAME-008. This
-  is on the feature branch only (D136); the contact sheet shows it.
+  is on the feature branch only (D142); the contact sheet shows it.
 - **A8** Shadow `avatar.shadow` maps to `#202a3a` (style guide §3 Shadow), source alpha kept; drawn under the body by
   the existing `shadow` slot, not tinted.
 - **A9** The 26 new keys are `optional: true`, like the VIS-01 keys, so other manifests stay valid; the committed

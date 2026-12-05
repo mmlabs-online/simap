@@ -31,3 +31,11 @@ export function deviceConflict(err: unknown): DeviceConflictCode | null {
   }
   return null;
 }
+
+/** Transaction-local timeouts: `lock_timeout` (55P03) or `statement_timeout` (57014); anything else is not one. */
+export function txTimeout(err: unknown): "lock" | "statement" | null {
+  const code = (err as { code?: unknown } | null)?.code;
+  if (code === "55P03") return "lock";
+  if (code === "57014") return "statement";
+  return null;
+}

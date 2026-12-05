@@ -102,6 +102,7 @@ export function RoomMapSection({
         seatViews={view.seatViews}
         seatDevices={view.seatDevices}
         items={view.items}
+        seatShapes={view.seatShapes}
         zoom={zoom}
         onZoom={setZoom}
         onSelect={onSelect}

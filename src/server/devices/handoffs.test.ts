@@ -132,3 +132,52 @@ describe("device_handoffs start inserts pass the orgQuery guard (BUG-002)", () =
     expect(values).toEqual([scope.orgId, DEVICE, ME, "n", "2027-01-01"]);
   });
 });
+
+describe("work waiting notifications (SIM-093.6)", () => {
+  const spy = (refuseStart = false) => {
+    const t = fakeDb();
+    const seen: string[] = [];
+    const q0 = (t.db as any).query;
+    const q = async (text: string, v: unknown[] = []) => {
+      const sql = text.replace(/\s+/g, " ").trim();
+      seen.push(sql);
+      if (refuseStart && sql.startsWith("select 1 from device_handoffs")) return { rows: [{}] };
+      return q0(text, v);
+    };
+    return { seen, db: { query: q, connect: async () => ({ query: q, release: () => {} }) } };
+  };
+  const order = (seen: string[]) => ({
+    audit: seen.findIndex((s) => s.startsWith("insert into audit")),
+    recipients: seen.findIndex((s) => s.includes("tier in ('manager', 'admin')")),
+    notify: seen.findIndex((s) => s.startsWith("insert into notifications")),
+  });
+
+  it("startReturn / startExtension: recipient select and one notifications insert after the audit", async () => {
+    const r = spy();
+    expect(
+      (await startReturn(r.db, scope, ACTOR, "user", DEVICE, { kind: "return", note: "n" })).ok,
+    ).toBe(true);
+    const o = order(r.seen);
+    expect(o.audit).toBeGreaterThan(-1);
+    expect(o.recipients).toBeGreaterThan(o.audit);
+    expect(o.notify).toBeGreaterThan(o.recipients);
+    expect(r.seen.filter((s) => s.startsWith("insert into notifications"))).toHaveLength(1);
+
+    const e = spy();
+    const ext = { kind: "extension", newExpiresOn: "2027-01-01", note: "n" } as const;
+    expect((await startExtension(e.db, scope, ACTOR, "user", DEVICE, ext)).ok).toBe(true);
+    const p = order(e.seen);
+    expect(p.recipients).toBeGreaterThan(p.audit);
+    expect(p.notify).toBeGreaterThan(p.recipients);
+  });
+
+  it("a refused start issues neither", async () => {
+    const r = spy(true);
+    expect(
+      (await startReturn(r.db, scope, ACTOR, "user", DEVICE, { kind: "return", note: "n" })).ok,
+    ).toBe(false);
+    const o = order(r.seen);
+    expect(o.recipients).toBe(-1);
+    expect(o.notify).toBe(-1);
+  });
+});

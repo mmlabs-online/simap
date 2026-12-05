@@ -2,7 +2,7 @@ Status: READY
 
 # Plan — GAME-006: Draw sit and type frames
 
-Track: GAME (D136). Branch `ticket/GAME-006` from `origin/feature/change-game-ui`; diff and PR base
+Track: GAME (D142). Branch `ticket/GAME-006` from `origin/feature/change-game-ui`; diff and PR base
 `origin/feature/change-game-ui` (GAME-001..005 merged). One PR (orchestrator instruction).
 
 ## Scope summary
@@ -13,12 +13,12 @@ Track: GAME (D136). Branch `ticket/GAME-006` from `origin/feature/change-game-ui
     facing `n` → after the desk."
 - Spec VIS-03 (docs/spec-v1.md:1313-1317): "Claude draws the missing frames in MetroCity's style: `sit` in 4 directions
   (`s`/`n` from the stand frame with the legs cut and the body lowered 3–4 px; `e`/`w` with bent legs), `type` arms, …
-  seated frames per outfit … Default tool: pixel grids in code; … Ming reviews every sheet before it ships (D132)."
+  seated frames per outfit … Default tool: pixel grids in code; … Ming reviews every sheet before it ships (D138)."
 - Spec VIS-01 (docs/spec-v1.md:1275): "Mirroring: a `w` frame is the mirrored `e` frame unless the manifest has a `w`
-  override for that frame (D128)." (docs/spec-v1.md:1283-1284): keys `avatar.body.sit.e`, `avatar.body.type.s.1`.
-- D129: "The first character animation set (P1) is `stand`, `walk`, `sit`, `type` and `blink`, each in 4 directions;
-  `sit↔stand` follows in VIS phase 3". D132: "Claude draws the missing frames (sit, type, …) with pixel grids in code …
-  and Ming reviews every sheet. AI pixel-art generators are not used". D136: GAME branch rules. D137: "A member at a
+  override for that frame (D134)." (docs/spec-v1.md:1283-1284): keys `avatar.body.sit.e`, `avatar.body.type.s.1`.
+- D135: "The first character animation set (P1) is `stand`, `walk`, `sit`, `type` and `blink`, each in 4 directions;
+  `sit↔stand` follows in VIS phase 3". D138: "Claude draws the missing frames (sit, type, …) with pixel grids in code …
+  and Ming reviews every sheet. AI pixel-art generators are not used". D142: GAME branch rules. D143: "A member at a
   desk-only seat stands and blinks (no standing type frames)."
 - Style guide §8b (docs/art/style-guide.md:215-231, derive format; 244-253 MetroCity); §7 Avatars row (line 144) already
   lists `avatar.body|shirt.{…, sit.<d>, type.<d>.1}`; §5 (93-100) lists only `stand`/`walk`.
@@ -27,7 +27,7 @@ Track: GAME (D136). Branch `ticket/GAME-006` from `origin/feature/change-game-ui
   `SHIRT_MAP` (Outfit5: grey tee → index, jeans `#2d95ec #247cc6 #1965a5 #0f2e65` and shoes `#b45131 #812238 #da633d`
   fixed), outline `#2a3140`.
 - Ticket scope: `sit` in 4 directions and `type` frame 1 per direction for body and each outfit; pixel grids in code via
-  the derive tooling; Ming reviews the sheet. Out: `sit↔stand` (GAME-011), standing type frames (D137).
+  the derive tooling; Ming reviews the sheet. Out: `sit↔stand` (GAME-011), standing type frames (D143).
 
 ## Acceptance criteria → verification
 | # | Criterion | How the reviewer verifies it |
@@ -51,7 +51,7 @@ Track: GAME (D136). Branch `ticket/GAME-006` from `origin/feature/change-game-ui
 ## Files to create / modify
 | File | Change | Required because | High path? |
 |---|---|---|---|
-| `scripts/sprites/derive.mjs` | New step `paint` (add to `STEPS`, line 18; new branch in `applyStep`, 42-108): `{ "paint": { "at": [x, y], "rows": ["..o.", …], "palette": { "o": "#2a3140", "l": "light" } } }`. `.` keeps the pixel, `-` clears it (RGBA 0), any other char must be a palette key and writes that colour with alpha 255; palette keys are single chars other than `.`/`-`, values are `light`/`mid`/`dark` (INDEX) or `#rrggbb`; rows non-empty and equal length; the grid must lie inside the cell. Errors name the cell, row and column. Update header comment. | Pixel grids in code via derive (VIS-03, D132); keeps `sprites:derive` the only writer of derived sheets | No |
+| `scripts/sprites/derive.mjs` | New step `paint` (add to `STEPS`, line 18; new branch in `applyStep`, 42-108): `{ "paint": { "at": [x, y], "rows": ["..o.", …], "palette": { "o": "#2a3140", "l": "light" } } }`. `.` keeps the pixel, `-` clears it (RGBA 0), any other char must be a palette key and writes that colour with alpha 255; palette keys are single chars other than `.`/`-`, values are `light`/`mid`/`dark` (INDEX) or `#rrggbb`; rows non-empty and equal length; the grid must lie inside the cell. Errors name the cell, row and column. Update header comment. | Pixel grids in code via derive (VIS-03, D138); keeps `sprites:derive` the only writer of derived sheets | No |
 | `scripts/sprites/metrocity.mjs` | Add seated constants and grids, and two derive files: `SIT_DROP` (3, A2), `SIT_DX[d]` (default 0), `LEG_CUT[d]` (clear rects; must include the full-width rows `[0, 32-SIT_DROP, 32, SIT_DROP]`), `SEAT_ROW[d]` (cell row of the hips' underside after the drop), `CHAIR_SEAT[d]` (`[top, bottom]` tile-relative seat band of `chair.office.<d>`, measured from the committed atlas), `SIT_PAINT.{body,shirt}[d]` and `TYPE_PAINT.{body,shirt}[d]` (pixel grids, palette letters for SKIN index + outline / SHIRT index + `JEANS`/`SHOES` + outline), `mirrorPaint(p)` (x → 32 − x − width, rows reversed per row) used to build `w` from `e` unless an explicit `w` grid is given. Sit cell (per layer, dir d): src = stand cell of that layer, steps body: `clear` head `[BX, BY, BW, NECK_Y[d]-BY]`, `clear` each `LEG_CUT[d]`, `shift {rect:[0,0,32,32-SIT_DROP], dx:SIT_DX[d], dy:SIT_DROP}`, `map` strict, `paint SIT_PAINT`; shirt the same without the head clear. Type.1 cell = sit cell steps + `paint TYPE_PAINT`. New derive files `metrocity-sit-body.json` / `metrocity-sit-shirt.json` → sheets `assets/art/derived/metrocity-sit-{body,shirt}.png`, 64×128 (column 0 = sit, 1 = type.1; rows s, e, n, w). `spriteMapEntries`: 2 new `derived` files; `avatar.{body,shirt}.sit.<d>` and `.type.<d>.1` entries (scale 1, tiles [1,1]); body entries `head: [BX + SIT_DX[d], BY + SIT_DROP]`. `METROCITY_KEYS` += 16 keys (57 → 73). Export `SEATED_KEYS` (the 16). Existing body/shirt/head/hair/shadow specs unchanged. | AC 1, AC 2; single home of the constants (GAME-005 pattern) | No |
 | `assets/art/derive/metrocity-sit-body.json`, `metrocity-sit-shirt.json` (new, generated) | Output of `node scripts/sprites/metrocity.mjs`. | AC 1 | No |
 | `assets/art/derived/metrocity-sit-body.png`, `metrocity-sit-shirt.png` (new, generated by `pnpm sprites:derive`) | Committed derived sheets (§8b). | AC 1 | No |
@@ -71,7 +71,7 @@ Track: GAME (D136). Branch `ticket/GAME-006` from `origin/feature/change-game-ui
 | `src/lib/sprites/placement.test.ts` | 846-854: rotation 270 now resolves `avatar.body.sit.w` (own frame) instead of mirrored `sit.e`; rename the test. | Intended behaviour change (authored `w`, A3) | No |
 | Other tests reading `public/sprites/office.json` | Update only avatar expectations that encode the placeholder seated look (conditional, as GAME-005 step 9): `character.test.ts` (wrappers ~290-320), `avatar.test.ts` (77-106), `small-world-scenes.test.ts`, `signin-scene.test.ts`, `src/ui/roomlayout/paint.test.ts`, `SeatOverlay.test.tsx`, `idle.test.ts`. Never a non-avatar expectation. | Intended behaviour change | No |
 | `docs/art/style-guide.md` | §5 (97-100): frames add `sit` (1 per direction) and `type.1` (frame 0 = sit), seated body lowered `SIT_DROP` px, head anchor follows; §8b derive block (218-224) adds the `paint` step and its rules; new paragraph "Seated frames (GAME-006)" after "MetroCity (GAME-005)": derive files, `SIT_DROP`, leg cut, paint grids in `metrocity.mjs`, `w` = mirrored `e` grids over the source `w` stand cell (authored), alignment reference, review commands (`pnpm sprites:contact`, `pnpm test scripts/sprites/seated.test.ts` → `.cache/sprites/seated.png`). | VIS-03 "style guide §5 and §7 updated to this frame set" | No |
-| `assets/art/CREDITS.md` | MetroCity row "Sprites derived": add "sit/type frames drawn in-house over MetroCity cuts (GAME-006, `metrocity-sit-*`)". No `|` in cells. | Licence record accuracy (D45, D132) | No |
+| `assets/art/CREDITS.md` | MetroCity row "Sprites derived": add "sit/type frames drawn in-house over MetroCity cuts (GAME-006, `metrocity-sit-*`)". No `|` in cells. | Licence record accuracy (D45, D138) | No |
 | `work/tickets/GAME-006/impl-log.md`, `ticket.md` (Handoff) | Measurements, constants, commands, review image paths, Ming follow-ups. | Workflow | No |
 
 No file matches a High path in `.claude/loop.config.md`.

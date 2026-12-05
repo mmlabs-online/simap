@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-109 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-02 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/249 |
 
 ## Goal
 Checked-in members show correctly at seats with no chair or no desk.
@@ -42,6 +42,12 @@ Checked-in members show correctly at seats with no chair or no desk.
 - Manual: check a Standard room is unchanged.
 
 ## Notes / answers from Ming
+- 2026-12-03 Ming: "duyệt hết; cho merge 110, 112; các câu theo mặc định" — Plan approved (2026-12-03, batch 2026-12-03-3). Merge approved (2026-12-03, batch 2026-12-03-3). Answers (defaults): Q1 "Away" text in full tag, crescent glyph in dot, desk-only only; Q2 idle/glow only with a monitor; Q3 open tag centred on the chair tile; Q4 standing spot not blocked (follow-up).
 - 2026-12-02: Ming accepted every default of OQ-79 to OQ-88 ("đồng ý tất cả"), D107.
 
 ## Handoff
+### 2026-12-03 — claude — DONE
+- Agent calls: 5 (consult frontend-developer×1 ~47k, ux-architect×1 ~67k, planner×1 ~102k, implementer×1 ~67k, reviewer×1 ~46k)
+- Done: desk-only away cue (Away text / crescent dot) via `SeatBox.standing`; per-mode presence tests; SIM-109's two skipped tests. Review PASS attempt 1. PR #249.
+- In progress / next: SIM-111 slice 1 (High), then SIM-112; SIM-111.3 depends on this merge.
+- Gotchas: tests run in node env (no jsdom), so click/memo tests are follow-ups.

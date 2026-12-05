@@ -2,7 +2,7 @@ Status: READY
 
 # Plan — GAME-003: Character template sheets and art tooling (derive, palette, contact sheet)
 
-Track GAME (D136): branch `ticket/GAME-003` from `origin/feature/change-game-ui` (contains GAME-001 and GAME-002); diff
+Track GAME (D142): branch `ticket/GAME-003` from `origin/feature/change-game-ui` (contains GAME-001 and GAME-002); diff
 base and PR base `origin/feature/change-game-ui`. No High path is touched (gate `none`). Do **not** run `pnpm sprites:pack`
 against the real atlas, do not change `public/sprites/*`, do not commit any derive file with real MetroCity cuts, any
 derived sheet or any export PNG (GAME-005). `public/sprites/office.png/json` are only **read** (contact sheet).
@@ -25,11 +25,11 @@ Spec VIS-03 (lines 1310-1314), what the derive step must support later: "the hea
 are split into top and pants ... Each layer's colours are mapped to the three index colours." and "`sit` ... `s`/`n` from
 the stand frame with the legs cut and the body lowered 3–4 px".
 
-VIS-02 P1 frame set (D129): `stand` ×4 dirs, `walk` 4 frames ×4, `sit` ×4, `type` 2 frames (frame 0 = `sit`) ×4,
+VIS-02 P1 frame set (D135): `stand` ×4 dirs, `walk` 4 frames ×4, `sit` ×4, `type` 2 frames (frame 0 = `sit`) ×4,
 `blink` (head layer) ×4.
 
-Decisions: D132 ("Claude draws the missing frames ... with pixel grids in code ... Ming reviews every sheet"); D137 ("The
-template ticket also delivers the art tooling (derive/recut and palette-map, palette listing, contact sheet)"); D136
+Decisions: D138 ("Claude draws the missing frames ... with pixel grids in code ... Ming reviews every sheet"); D143 ("The
+template ticket also delivers the art tooling (derive/recut and palette-map, palette listing, contact sheet)"); D142
 (track).
 
 Ticket scope: `template.mjs`, `derive.mjs` + `assets/art/derive/*.json`, `palette.mjs`, `contact-sheet.mjs`, package.json
@@ -51,7 +51,7 @@ All checks: `pnpm format:check`, `pnpm typecheck && pnpm check:layers`, `pnpm te
 - Open one template (e.g. `pnpm sprites:template` → `.cache/sprites/templates/body.png`) in an image viewer at 4–8×
   zoom: grid, labels above cells, guide ticks and required marks readable.
 - Open `pnpm sprites:contact` output: today's placeholder/legacy characters in every direction and pose at 4×.
-Both are visual sanity checks only; the real art review happens in GAME-005/006/007 (D132).
+Both are visual sanity checks only; the real art review happens in GAME-005/006/007 (D138).
 
 ## Files to create / modify
 | File | Change | Required because | High path? |
@@ -253,7 +253,7 @@ software-architect (`consult-software-architect.md`):
   P1 frame for `s`, `e`, `n`; `w` is optional (mirrored). The registry flag is the packer's transition tolerance (e.g.
   `avatar.body.sit.*` is optional today, `keys.json:18-44`) and would mark P1 poses optional. Hair `trim.<d>` is marked
   optional (only drawn with a brimmed hat; VIS-03 "trim hair variants together with the first brimmed hat"); `blink.<d>`
-  and `type.<d>.1` are P1 (D129) and required for `s`/`e`/`n`; the single shadow cell is required. GAME-021 reuses the same
+  and `type.<d>.1` are P1 (D135) and required for `s`/`e`/`n`; the single shadow cell is required. GAME-021 reuses the same
   `required` function for upload checks.
 - **A5 Pack unchanged.** Derived sheets are consumed by a normal sprite-map source (convention name `derived`, files under
   `assets/art/derived/`), exports by the existing `assets/art/export/` path. Since `pack.mjs:94-96` only warns on a missing

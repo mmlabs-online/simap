@@ -25,7 +25,7 @@ const isPlainObject = (v: unknown): v is Record<string, unknown> =>
 const isKind = (v: unknown): v is ColourKind =>
   typeof v === "string" && (COLOUR_KINDS as readonly string[]).includes(v);
 
-/** `#rrggbb` (any case, surrounding space allowed) as lowercase; null for anything else (OQ-96). */
+/** `#rrggbb` (any case, surrounding space allowed) as lowercase; null for anything else (OQ-97). */
 export function normaliseHex(v: unknown): string | null {
   if (typeof v !== "string") return null;
   const s = v.trim();

@@ -64,7 +64,7 @@ export const membersCopy = {
     codeHint: "Letters, digits, dot, dash or underscore. Leave empty for none.",
   },
   fieldErrors: {
-    displayName: "Enter a display name of up to 80 characters.",
+    displayName: "Enter a display name of up to 50 characters.",
     employeeCode: "Use 1-32 letters, digits, dot, dash or underscore, or leave it empty.",
     group: "Choose a group from the list.",
     employeeCodeTaken: "This employee code is already used.",

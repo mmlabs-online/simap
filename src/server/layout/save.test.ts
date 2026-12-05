@@ -49,8 +49,10 @@ function fake(opts: {
   stored?: Record<string, number>;
   /** Rows of the seat-sets read; no row = the seat is Standard. */
   sets?: {
-    seat_id: string;
-    unplaced: boolean;
+    seat_id: string | null;
+    code: string | null;
+    set_id: string;
+    unplaced: boolean | null;
     mode: string;
     desk_key: string | null;
     chair_key: string | null;
@@ -63,7 +65,9 @@ function fake(opts: {
     async query(text: string, values?: unknown[]) {
       calls.push({ text, values });
       if (/from rooms where/.test(text) && /for update/.test(text)) {
-        return { rows: opts.version === null ? [] : [{ layout_version: opts.version ?? 2 }] };
+        return {
+          rows: opts.version === null ? [] : [{ layout_version: opts.version ?? 2, code: "R" }],
+        };
       }
       if (/from map_items/.test(text)) {
         const keys = (values?.[1] ?? []) as string[];
@@ -86,7 +90,7 @@ function fake(opts: {
       if (/select grid_w/.test(text)) {
         return { rows: [opts.room ?? { grid_w: null, grid_h: null, floor_zones: null }] };
       }
-      if (/join seat_sets/.test(text)) return { rows: opts.sets ?? [] };
+      if (/from seat_sets ss/.test(text)) return { rows: opts.sets ?? [] };
       if (/from seats where/.test(text)) return { rows: opts.seatIds.map((id) => ({ id })) };
       if (/update rooms set/.test(text)) return { rows: [{ layout_version: 3 }] };
       return { rows: [] };
@@ -107,6 +111,7 @@ const kinds = (calls: Call[]) =>
     if (/^select builtin_key, w, h, hidden from map_items/.test(t)) return "catalog sizes";
     if (/^select sprite_key, count/.test(t)) return "hidden counts";
     if (/^select grid_w/.test(t)) return "hidden floors";
+    if (/^update seats s set seat_set_id/.test(t)) return "seat set update";
     if (/^update seats/.test(t)) return "seat update";
     if (/^delete from layout_fixtures/.test(t)) return "fixture delete";
     if (/^insert into layout_fixtures/.test(t)) return "fixture insert";
@@ -344,9 +349,13 @@ describe("saveRoomLayout", () => {
   });
 
   describe("seat sets (LAY-07 phase 2)", () => {
+    const SET_A = sid(901);
+    const SET_B = sid(902);
     const set = (over: Partial<NonNullable<Parameters<typeof fake>[0]["sets"]>[number]> = {}) => ({
-      seat_id: sid(1),
-      unplaced: false,
+      seat_id: sid(1) as string | null,
+      code: "R-1" as string | null,
+      set_id: SET_A,
+      unplaced: false as boolean | null,
       mode: "desk_chair",
       desk_key: "desk.single",
       chair_key: "chair.office",
@@ -387,15 +396,124 @@ describe("saveRoomLayout", () => {
       expect(kinds(bad.calls)).not.toContain("seat update");
     });
 
-    it("the seat-sets read is scoped by org_id = $1, uses for share, and runs after the seat lock and before the catalog read", async () => {
+    it("the seat-sets read is one statement: ss.org_id = $1, targets bound as $3 uuid[] (sorted, distinct), order by ss.id, for share of ss, and runs after the seat lock and before the catalog read", async () => {
       const f = fake({ seatIds: [sid(1)] });
       await run(f, value(1, 0));
-      const text = f.calls.find((c) => /join seat_sets/.test(c.text))!.text;
-      expect(text).toContain("s.org_id = $1");
+      const call = f.calls.find((c) => /from seat_sets ss/.test(c.text))!;
+      const text = call.text;
+      expect(call.values).toEqual([scope.orgId, ROOM, []]);
+      expect(text).toContain("ss.org_id = $1");
+      expect(text).toMatch(/\$3::uuid\[\]/);
+      expect(text).toMatch(/order by ss\.id/);
       expect(text).toMatch(/for share of ss/);
       const k = kinds(f.calls);
       expect(k.indexOf("seat sets")).toBe(k.indexOf("seat lock") + 1);
       expect(k.indexOf("seat sets")).toBeLessThan(k.indexOf("catalog sizes"));
+    });
+
+    describe("switching a seat's set (SIM-112)", () => {
+      const target = (over: Partial<ReturnType<typeof set>> = {}) =>
+        set({ seat_id: null, code: null, set_id: SET_B, unplaced: null, ...over });
+      const deskOnly = { mode: "desk", desk_key: "desk.single", chair_key: null };
+      const withTarget = (seatSetId: string) => {
+        const v = value(1, 0);
+        v.seats[0] = { ...v.seats[0]!, seatSetId };
+        return v;
+      };
+      const refusal = { ok: false, status: 422, code: "layout_item_hidden" };
+
+      it("one seat set update ($3 ids, $4 target ids) after the seat update; the targets are bound sorted and distinct", async () => {
+        const f = fake({ seatIds: [sid(1)], sets: [set(), target(deskOnly)] });
+        expect((await run(f, withTarget(SET_B))).ok).toBe(true);
+        const k = kinds(f.calls);
+        expect(k.indexOf("seat set update")).toBe(k.indexOf("seat update") + 1);
+        const call = f.calls.find((c) => /^\s*update seats s set seat_set_id/.test(c.text))!;
+        expect(call.text).toContain("s.org_id = $1 and s.room_id = $2");
+        expect(call.values).toEqual([scope.orgId, ROOM, [sid(1)], [SET_B]]);
+        expect(f.calls.find((c) => /from seat_sets ss/.test(c.text))!.values).toEqual([
+          scope.orgId,
+          ROOM,
+          [SET_B],
+        ]);
+      });
+
+      it("no seatSetId: no seat set update, audit meta without setSwitched, one audit row", async () => {
+        const f = fake({ seatIds: [sid(1)], sets: [set()] });
+        await run(f, value(1, 0));
+        expect(kinds(f.calls)).not.toContain("seat set update");
+        expect(f.calls.filter((c) => /insert into audit_log/.test(c.text))).toHaveLength(1);
+        const meta = JSON.parse(
+          f.calls.find((c) => /insert into audit_log/.test(c.text))!.values![5] as string,
+        );
+        expect(meta).not.toHaveProperty("setSwitched");
+      });
+
+      it("a target equal to the current set, or to the default of a seat with a NULL set, is a no-op", async () => {
+        const same = fake({ seatIds: [sid(1)], sets: [set()] });
+        expect((await run(same, withTarget(SET_A))).ok).toBe(true);
+        expect(kinds(same.calls)).not.toContain("seat set update");
+        expect(kinds(same.calls).filter((x) => x === "audit")).toHaveLength(1);
+        // a hidden current set stays allowed as a no-op target
+        const hidden = fake({ seatIds: [sid(1)], sets: [set({ hidden: true })] });
+        expect((await run(hidden, withTarget(SET_A))).ok).toBe(true);
+      });
+
+      it("an unknown or other-org target (no row) and a hidden target give 422 layout_item_hidden with no write and no audit", async () => {
+        for (const sets of [[set()], [set(), target({ hidden: true })]]) {
+          const f = fake({ seatIds: [sid(1)], sets });
+          expect(await run(f, withTarget(SET_B))).toEqual(refusal);
+          const k = kinds(f.calls);
+          expect(k).not.toContain("seat update");
+          expect(k).not.toContain("seat set update");
+          expect(k).not.toContain("audit");
+          expect(k.at(-1)).toBe("rollback");
+        }
+      });
+
+      it("a switched seat that does not fit the target shape gives 422 with no write", async () => {
+        // chair-only target: the old desk sprite is not the chair anchor
+        const f = fake({ seatIds: [sid(1)], sets: [set(), target(chairOnly)] });
+        expect(await run(f, withTarget(SET_B))).toEqual({
+          ok: false,
+          status: 422,
+          code: "layout_unknown_sprite",
+        });
+        expect(kinds(f.calls)).not.toContain("seat update");
+        // desk-only target at a blocked spot: another seat overlaps
+        const two = value(2, 0);
+        two.seats[0] = { ...two.seats[0]!, seatSetId: SET_B };
+        two.seats[1] = { ...two.seats[1]!, x: 0 };
+        const g = fake({
+          seatIds: [sid(1), sid(2)],
+          sets: [set(), set({ seat_id: sid(2), code: "R-2" }), target(deskOnly)],
+        });
+        expect(await run(g, two)).toEqual({ ok: false, status: 422, code: "layout_overlap" });
+        expect(kinds(g.calls)).not.toContain("seat set update");
+      });
+
+      it("a stored-unplaced seat of a hidden set switched to a visible set saves; unswitched stays 422", async () => {
+        const rows = [set({ unplaced: true, hidden: true }), target(deskOnly)];
+        const ok = fake({ seatIds: [sid(1)], sets: rows });
+        expect((await run(ok, withTarget(SET_B))).ok).toBe(true);
+        const no = fake({ seatIds: [sid(1)], sets: rows });
+        expect(await run(no, value(1, 0))).toEqual(refusal);
+      });
+
+      it("a switched seat writes one seat.set_change row (code, room, from, to) and setSwitched: 1 in room.layout_save", async () => {
+        const f = fake({ seatIds: [sid(1)], sets: [set(), target(deskOnly)] });
+        await run(f, withTarget(SET_B));
+        const rows = f.calls.filter((c) => /insert into audit_log/.test(c.text));
+        expect(rows).toHaveLength(2);
+        expect(rows[0]!.values![2]).toBe("room.layout_save");
+        expect(JSON.parse(rows[0]!.values![5] as string)).toMatchObject({ setSwitched: 1 });
+        expect(rows[1]!.values!.slice(2, 5)).toEqual(["seat.set_change", "seat", sid(1)]);
+        expect(JSON.parse(rows[1]!.values![5] as string)).toEqual({
+          code: "R-1",
+          room: "R",
+          from: SET_A,
+          to: SET_B,
+        });
+      });
     });
   });
 });

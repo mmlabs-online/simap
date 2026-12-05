@@ -25,7 +25,13 @@ afterAll(async () => {
 
 const CANARY = `mmak_0123456789abcdef_${"K".repeat(43)}`;
 const ACTOR = randomUUID();
-type Up = { user_id: string; email: string | null; display_name: string | null; status: string };
+type Up = {
+  user_id: string;
+  email: string | null;
+  display_name: string | null;
+  status: string;
+  org_roles?: string[];
+};
 const up = (
   sub: string,
   email: string | null,
@@ -365,5 +371,118 @@ describe("member sync (db)", () => {
       before + 1,
     );
     expect(await audits(orgId, "member.sync")).toBe(2);
+  });
+});
+
+describe("member sync tier refresh (db, SIM-093.6)", () => {
+  const withRoles = (u: Up, roles?: string[]): Up => (roles ? { ...u, org_roles: roles } : u);
+  const stale = (org: string) =>
+    pool.query(
+      "update org_member_sync set last_success_at = now() - interval '1 hour' where org_id = $1",
+      [org],
+    );
+  const tierOf = async (org: string, sub: string) =>
+    (await pool.query("select tier from members where org_id = $1 and sub = $2", [org, sub]))
+      .rows[0]?.tier as string | null | undefined;
+  const xminOf = async (org: string, sub: string) =>
+    (
+      await pool.query("select xmin::text as x from members where org_id = $1 and sub = $2", [
+        org,
+        sub,
+      ])
+    ).rows[0].x as string;
+
+  it("tier refresh: created rows get the upstream tier; promote and demote existing rows; org_roles absent leaves tier; [] clears it; disabled clears it", async () => {
+    const { orgId, scope } = newOrg();
+    const [a, b, c, d] = SUBS as [string, string, string, string];
+    const e = (s: string) => `${s.slice(-4)}@simap.example`;
+    ok(
+      await runMemberSync(
+        pool,
+        scope,
+        ACTOR,
+        "now",
+        deps([
+          withRoles(up(a, e(a)), ["simap:manager"]),
+          withRoles(up(b, e(b)), ["simap:user"]),
+          up(c, e(c)),
+          withRoles(up(d, e(d)), ["simap:admin", "simap:user"]),
+        ]),
+      ),
+    );
+    expect(await tierOf(orgId, a)).toBe("manager");
+    expect(await tierOf(orgId, b)).toBe("user");
+    expect(await tierOf(orgId, c)).toBeNull();
+    expect(await tierOf(orgId, d)).toBe("admin");
+
+    await stale(orgId);
+    ok(
+      await runMemberSync(
+        pool,
+        scope,
+        ACTOR,
+        "now",
+        deps([
+          withRoles(up(a, e(a)), ["simap:admin"]), // promote
+          withRoles(up(b, e(b)), []), // [] clears
+          withRoles(up(c, e(c)), ["simap:manager"]), // null -> manager
+          up(d, e(d)), // absent leaves tier
+        ]),
+      ),
+    );
+    expect(await tierOf(orgId, a)).toBe("admin");
+    expect(await tierOf(orgId, b)).toBeNull();
+    expect(await tierOf(orgId, c)).toBe("manager");
+    expect(await tierOf(orgId, d)).toBe("admin");
+
+    await stale(orgId);
+    ok(
+      await runMemberSync(
+        pool,
+        scope,
+        ACTOR,
+        "now",
+        deps([
+          withRoles(up(a, e(a)), ["simap:manager"]), // demote
+          withRoles(up(c, null, null, "disabled"), ["simap:manager"]), // disabled clears
+          up(d, e(d)),
+        ]),
+      ),
+    );
+    expect(await tierOf(orgId, a)).toBe("manager");
+    expect(await tierOf(orgId, c)).toBeNull();
+  });
+
+  it("tier refresh writes no audit row and leaves counts.updated unchanged; a second identical sync changes no tier (xmin)", async () => {
+    const { orgId, scope } = newOrg();
+    const a = SUBS[0]!;
+    const mail = "ta@simap.example";
+    ok(await runMemberSync(pool, scope, ACTOR, "now", deps([up(a, mail)])));
+    await stale(orgId);
+    const auditsBefore = await audits(orgId, "member.update");
+    const r = ok(
+      await runMemberSync(
+        pool,
+        scope,
+        ACTOR,
+        "now",
+        deps([withRoles(up(a, mail), ["simap:manager"])]),
+      ),
+    );
+    expect(await tierOf(orgId, a)).toBe("manager");
+    expect(await audits(orgId, "member.update")).toBe(auditsBefore);
+    expect(JSON.stringify(r)).not.toMatch(/"updated":[1-9]/);
+    const x = await xminOf(orgId, a);
+    await stale(orgId);
+    ok(
+      await runMemberSync(
+        pool,
+        scope,
+        ACTOR,
+        "now",
+        deps([withRoles(up(a, mail), ["simap:manager"])]),
+      ),
+    );
+    expect(await xminOf(orgId, a)).toBe(x);
   });
 });
