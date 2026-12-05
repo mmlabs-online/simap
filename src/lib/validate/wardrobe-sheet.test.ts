@@ -127,6 +127,12 @@ describe("validateWardrobeSheet", () => {
     expect(run("top", sheet("top"), true)).toEqual({ ok: false, code: "no_index_colours" });
   });
 
+  it("no_index_colours when the only index-colour pixel is outside every cell rect", () => {
+    const s = sheet("top");
+    s.put(0, 0, INDEX_COLOURS[0]);
+    expect(run("top", s, true)).toEqual({ ok: false, code: "no_index_colours" });
+  });
+
   it("index colours are not required for non-recolourable items, nor for headwear/face", () => {
     expect(run("top", sheet("top"), false)).toEqual({ ok: true });
     expect(run("headwear", sheet("headwear"), true)).toEqual({ ok: true });

@@ -31,12 +31,22 @@ export function validateWardrobeSheet(input: WardrobeSheetInput): WardrobeSheetR
     const [x0, y0, w, h] = c.rect;
     let opaque = 0;
     let transparent = 0;
+    let hasIndex = false;
     for (let y = y0; y < y0 + h; y++)
       for (let x = x0; x < x0 + w; x++) {
-        if (data[(y * width + x) * 4 + 3] > 0) opaque++;
+        const i = (y * width + x) * 4;
+        if (data[i + 3] > 0) opaque++;
         else transparent++;
+        if (
+          !hasIndex &&
+          data[i + 3] === 255 &&
+          INDEX_COLOURS.some(
+            (c) => c[0] === data[i] && c[1] === data[i + 1] && c[2] === data[i + 2],
+          )
+        )
+          hasIndex = true;
       }
-    return { cell: c, opaque, transparent };
+    return { cell: c, opaque, transparent, hasIndex };
   });
 
   const missing = stats.filter((s) => s.cell.required && s.opaque === 0);
@@ -52,14 +62,7 @@ export function validateWardrobeSheet(input: WardrobeSheetInput): WardrobeSheetR
     };
 
   if (input.recolourable && (slot === "top" || slot === "outfit")) {
-    let found = false;
-    for (let i = 0; i < data.length && !found; i += 4) {
-      if (data[i + 3] !== 255) continue;
-      found = INDEX_COLOURS.some(
-        (c) => c[0] === data[i] && c[1] === data[i + 1] && c[2] === data[i + 2],
-      );
-    }
-    if (!found) return { ok: false, code: "no_index_colours" };
+    if (!stats.some((s) => s.hasIndex)) return { ok: false, code: "no_index_colours" };
   }
   return { ok: true };
 }
