@@ -22,7 +22,7 @@ Do not change the stack without Ming's explicit decision.
 
 ## Commands
 - `pnpm install --frozen-lockfile`, `pnpm dev` (launcher: binds 127.0.0.1, server adds the dev token), `pnpm dev:token` (signs in to Identity, writes the dev token outside the repo; see README), `pnpm start` (runs the standalone server; static assets are served only after `.next/static` is copied next to it, done by the SIM-004 image), `pnpm build`.
-- `pnpm typecheck` (next typegen + tsc), `pnpm check:layers` (R1 import guard), `pnpm sprites:pack` (builds `public/sprites/office.png/json`; `--no-map` = placeholders only), `pnpm format` / `pnpm format:check`
+- `pnpm typecheck` (next typegen + tsc), `pnpm check:layers` (R1 import guard), `pnpm sprites:pack` (builds `public/sprites/office.png/json`; `--no-map` = placeholders only), `pnpm sprites:template` / `sprites:derive` / `sprites:palette <png>` / `sprites:contact` (art tooling, style guide §8b; output in `.cache/`), `pnpm format` / `pnpm format:check`
   (oxfmt), `pnpm test` (Vitest), `pnpm migrate` (applies `db/migrations`, needs `DATABASE_URL`), `pnpm migrate:smoke`
   (scripted migrator check), `pnpm schema:check` (scripted check of the real schema, needs a DB), `pnpm test:db` (DB integration tests in a throwaway database, needs a local `DATABASE_URL`; CI runs it), `pnpm seed:dev` (fake
   data, local DB only), `docker compose -f compose.dev.yml up -d` (local Postgres). There is no lint script (no ESLint, D2). Keep `.claude/loop.config.md` → Checks in sync.
@@ -67,7 +67,7 @@ One orchestrated loop per ticket. **The main session is the orchestrator** (suba
 /run-batch …    →  several tickets: plan all → one approval round → build + PR each (--auto-merge: merge Low / approved Medium, then continue)
 ```
 
-- Each ticket runs on branch `ticket/<ID>` (or the session's mandated branch). The board `work/backlog.md` changes only on `main`; tickets run in the pick order of `loop.config.md` (default: row order).
+- Each ticket runs on branch `ticket/<ID>` (or the session's mandated branch). Feature tracks (`.claude/loop.config.md` → *Feature tracks*, D142) use their own prefix and base branch: GAME tickets branch from and PR into `feature/change-game-ui`, and their board rows change there. The board `work/backlog.md` changes only on `main`; tickets run in the pick order of `loop.config.md` (default: row order).
 - A ticket is claimed with `Claimed by: claude@<timestamp>` and every run appends to `## Handoff` in its `ticket.md`.
 - **Ming approves and merges every PR.** The only exception is `/run-batch --auto-merge`: Low PRs when `Auto-merge Low` is on, Medium PRs Ming approved in the batch round; High never.
 - Project settings (ticket prefix, scope sources, checks, consult table, review triggers, High paths, guardrails): `.claude/loop.config.md`.

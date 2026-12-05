@@ -107,7 +107,7 @@ describe("small world scenes", () => {
       }
       for (const s of WORLD_STANDING[r.id]) expect(isPixelLook(s.look)).toBe(true);
       const list = r.drawList(manifest);
-      const expected = 3 * (views.length + WORLD_STANDING[r.id].length);
+      const expected = 5 * (views.length + WORLD_STANDING[r.id].length);
       expect(
         list.ops.filter((o) => o.layer === "avatar"),
         r.id,
@@ -119,23 +119,26 @@ describe("small world scenes", () => {
 
   it("avatarDrawList uses only manifest avatar frames, 32x32", () => {
     const list = avatarDrawList(CARD_LOOK, manifest);
-    expect(list.ops).toHaveLength(3);
+    expect(list.ops).toHaveLength(5);
     expect(list.ops.map((o) => (o.type === "frame" ? o.key : ""))).toEqual([
-      "avatar.body.front",
-      "avatar.shirt.front",
-      `avatar.hair.${CARD_LOOK.style}.front`,
+      "avatar.shadow",
+      "avatar.body.sit.s",
+      "avatar.shirt.sit.s",
+      "avatar.head.s",
+      `avatar.hair.${CARD_LOOK.style}.s`,
     ]);
     for (const o of list.ops) {
       expect(o.layer).toBe("avatar");
-      expect(o.type === "frame" && o.tint).toMatch(/^#[0-9a-f]{6}$/);
+      if (o.type === "frame" && o.key === "avatar.shadow") expect(o.tint).toBeNull();
+      else expect(o.type === "frame" && o.tint).toMatch(/^#[0-9a-f]{6}$/);
     }
     expect(list.bounds).toEqual({ x: 0, y: 0, w: 32, h: 32 });
     expect(list.unknown).toEqual([]);
 
     const m = structuredClone(manifest);
-    delete m.frames["avatar.shirt.front"];
+    for (const k of Object.keys(m.frames)) if (k.startsWith("avatar.shirt.")) delete m.frames[k];
     const partial = avatarDrawList(CARD_LOOK, m);
-    expect(partial.unknown).toEqual(["avatar.shirt.front"]);
-    expect(partial.ops).toHaveLength(2);
+    expect(partial.unknown).toEqual(["avatar.shirt.sit.s"]);
+    expect(partial.ops).toHaveLength(4);
   });
 });

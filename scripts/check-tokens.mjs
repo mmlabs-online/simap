@@ -15,6 +15,10 @@ export const ALLOWLIST = [
     reason: "web app manifest colours are literal values; the browser cannot read CSS tokens",
   },
   { pattern: "src/lib/sprites/**", reason: "pixel-art sprite data and art colours" },
+  {
+    pattern: "src/lib/character-options/seed.ts",
+    reason: "seeded character colour options are user data (GAME-013), mirrored in the migration",
+  },
   { pattern: "src/ui/roomlayout/paint.ts", reason: "canvas paint of the room layout, art colours" },
   { pattern: "src/ui/portal/photo-canvas.ts", reason: "canvas photo rendering colours" },
   {

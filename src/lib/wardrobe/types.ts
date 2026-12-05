@@ -1,0 +1,38 @@
+import { CHARACTER_OPTION_LIMITS } from "@/lib/character-options/types";
+import type { HairMode } from "@/lib/sprites/character";
+import type { WardrobeSlot } from "@/lib/sprites/wardrobe";
+
+export type { WardrobeSlot };
+
+export const WARDROBE_SLOTS = [
+  "top",
+  "outfit",
+  "headwear",
+  "face",
+] as const satisfies readonly WardrobeSlot[];
+
+export const WARDROBE_LIMITS = {
+  name: 40,
+  /** Items per slot: caps the order ids now and the upload create later (GAME-022). */
+  perSlot: CHARACTER_OPTION_LIMITS.perList,
+  bodyBytes: 1024,
+  orderBodyBytes: 8192,
+} as const;
+
+/**
+ * Recolour rule (OQ-98, D143): a `recolourable` top takes the member's shirt colour; a `recolourable` outfit takes the
+ * shirt colour and, for its pants part, the pants colour. Headwear and face items are never recolourable and are drawn
+ * as uploaded. No colour is stored on an item.
+ */
+export type WardrobeItemDto = {
+  id: string;
+  slot: WardrobeSlot;
+  builtinKey: string | null;
+  name: string;
+  hairMode: HairMode | null;
+  recolourable: boolean;
+  hidden: boolean;
+};
+export type WardrobeItemsDto = { items: Record<WardrobeSlot, WardrobeItemDto[]> };
+
+export type WardrobeOrderValue = { slot: WardrobeSlot; ids: string[] };

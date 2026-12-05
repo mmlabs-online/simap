@@ -1,6 +1,7 @@
 import type { SeatShapeRef } from "@/lib/seat-sets/shape";
 import type { MapItemDto } from "@/lib/map-items/types";
 import type { DeviceKind } from "./device-slots";
+import type { CharacterLook } from "./character";
 import type { PixelLook } from "./pixel-look";
 
 /** Room map zoom: 1.0-4.0 in tenths, always a value from `zoomLevels()` / `roundZoom` (D88); the check-in view may go down to 0.1 (D91). */
@@ -42,6 +43,8 @@ export type SeatView = {
   avatarSeed: string | null;
   name: string | null;
   look: PixelLook | null;
+  /** The occupant's resolved character (VIS-06, set by the server for an occupied seat); older answers lack it. */
+  character?: CharacterLook;
 };
 
 /** The catalog type a seat device resolves to (D61): its slot and image version, never the type name. */

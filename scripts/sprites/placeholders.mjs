@@ -40,6 +40,11 @@ const SUB = {
   "avatar.body": [32, 32, 32],
   "avatar.hair": [32, 32, 32],
   "avatar.shirt": [32, 32, 32],
+  "avatar.head": [32, 32, 32],
+  "avatar.shadow": [32, 32, 32],
+  "avatar.top": [32, 32, 32],
+  "avatar.headwear": [32, 32, 32],
+  "avatar.face": [32, 32, 32],
 };
 
 const FLOORS = {
@@ -72,6 +77,32 @@ function table(/** @type {Img} */ img, w, h, top, dir, topC, faceC, legC) {
     [x0 + 1, y1 - 3, 2, 3, legC],
     [x1 - 3, y1 - 3, 2, 3, legC],
   ]);
+}
+
+/** The legacy key whose drawing a VIS-01 pose key must equal (placeholders only; real art differs per key). @param {string} key */
+function legacyAvatarKey(key) {
+  const w = /^avatar\.(body|shirt)\.(?:stand|sit)\.w$/.exec(key);
+  if (w) return `avatar.${w[1]}.walk.w.0`;
+  const t = /^(avatar\.(?:body|shirt))\.type\.([nesw])\.1$/.exec(key);
+  if (t) return legacyAvatarKey(`${t[1]}.sit.${t[2]}`);
+  const f = /^(avatar\.(?:body|shirt)\.walk\.[nesw])\.([23])$/.exec(key);
+  if (f) return `${f[1]}.${Number(f[2]) - 2}`;
+  const hw = /^avatar\.hair\.(\d)\.w$/.exec(key);
+  if (hw) return `avatar.hair.${hw[1]}.walk.w.0`;
+  const m = /^avatar\.(body|shirt)\.(?:sit\.([nes])|stand\.([nes]))$/.exec(key);
+  if (m) {
+    const layer = `avatar.${m[1]}`;
+    if (m[2] === "s") return `${layer}.front`;
+    if (m[2] === "n") return `${layer}.back`;
+    return `${layer}.walk.${m[2] ?? m[3]}.0`;
+  }
+  const h = /^avatar\.hair\.(\d)\.([nes])$/.exec(key);
+  if (h) {
+    if (h[2] === "s") return `avatar.hair.${h[1]}.front`;
+    if (h[2] === "n") return `avatar.hair.${h[1]}.back`;
+    return `avatar.hair.${h[1]}.walk.e.0`;
+  }
+  return key;
 }
 
 /**
@@ -414,7 +445,9 @@ const DRAW = {
       rects(img, [[1, 1, w - 2, h - 2, "#14b8a6"]]);
     }
   },
-  avatar: (img, w, h, _d, _t, key) => {
+  avatar: (img, w, h, _d, _t, drawKey) => {
+    if (drawKey.startsWith("avatar.head.") || drawKey === "avatar.shadow") return;
+    const key = legacyAvatarKey(drawKey);
     if (key.includes(".walk.")) {
       rects(img, walkRects(key));
       return;

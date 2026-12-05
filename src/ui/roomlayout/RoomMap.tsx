@@ -11,8 +11,11 @@ import {
   type Zoom,
 } from "@/lib/sprites/layout";
 import type { SeatShapeRef } from "@/lib/seat-sets/shape";
+import { ambientOn } from "@/lib/sprites/ambient";
+import { hasTransition } from "@/lib/sprites/character";
 import { idleOn } from "@/lib/sprites/idle";
 import { buildDrawList } from "@/lib/sprites/placement";
+import { tintStyle } from "@/lib/sprites/time-tint";
 import { drawPresence } from "@/lib/sprites/walk";
 import { walkGrid } from "@/lib/sprites/walk-path";
 import {
@@ -31,8 +34,10 @@ import { paintRoom } from "./paint";
 import { SeatOverlay } from "./SeatOverlay";
 import { useAtlas } from "./useAtlas";
 import { useReducedMotion } from "./useReducedMotion";
+import { useTimeTint } from "./useTimeTint";
 import { useWalks } from "./useWalks";
 import { WalkLayer } from "./WalkLayer";
+import { useCameraEase } from "./useCameraEase";
 import { useDragPan } from "./useDragPan";
 import { useWheelZoom } from "./useWheelZoom";
 import { ZoomStepper } from "./ZoomControl";
@@ -125,6 +130,7 @@ export function RoomMap({
   const focusSeat = presenceView?.focusSeat ?? null;
 
   const reduced = useReducedMotion();
+  const tint = useTimeTint();
   const grid = useMemo(
     () =>
       presenceView
@@ -140,6 +146,7 @@ export function RoomMap({
     seatViews,
     grid,
     reduced,
+    transition: hasTransition(atlas?.manifest),
   });
   // The static layer shows a character walking in as away until it has sat down.
   const drawn = useMemo(() => drawPresence(presence, hidden), [presence, hidden]);
@@ -149,6 +156,13 @@ export function RoomMap({
     presenceView: presenceView !== undefined,
     reduced,
     failed: idleFailed,
+  });
+
+  const [ambientFailed, setAmbientFailed] = useState(false);
+  const ambientEnabled = ambientOn({
+    presenceView: presenceView !== undefined,
+    reduced,
+    failed: ambientFailed,
   });
 
   const fitting = onFit !== undefined;
@@ -161,6 +175,7 @@ export function RoomMap({
             image: catalogImages?.itemSize,
             presence: drawn,
             idle: idleEnabled,
+            ambient: ambientEnabled,
             shapes: seatShapes,
           })
         : null,
@@ -173,10 +188,12 @@ export function RoomMap({
       seatShapes,
       drawn,
       idleEnabled,
+      ambientEnabled,
       catalogImages?.version,
     ],
   );
   const idle = list?.idle ?? [];
+  const ambient = list?.ambient ?? [];
 
   const allowed = useMemo(() => (list ? allowedZooms(list.bounds, minZoom) : []), [list, minZoom]);
   const effective = clampZoom(zoom, allowed);
@@ -214,6 +231,12 @@ export function RoomMap({
     onZoom: (z) => onZoom?.(z),
     enabled: onZoom !== undefined && list !== null && effective !== null && !failed,
     canStep: () => !isPanning(),
+  });
+  useCameraEase(scrollRef, stageRef, {
+    zoom: effective ?? 1,
+    resetKey: `${fitting}:${JSON.stringify(list?.bounds)}`,
+    enabled: list !== null && effective !== null && !failed,
+    reduced,
   });
 
   const focusN = focusSeat?.n;
@@ -255,15 +278,25 @@ export function RoomMap({
             className="block"
             style={{ width, height, imageRendering: "pixelated" }}
           />
-          {(walks.length > 0 || idle.length > 0) && (
+          {(walks.length > 0 || idle.length > 0 || ambient.length > 0) && (
             <WalkLayer
               atlas={atlas}
               walks={walks}
               idle={idle}
+              ambient={ambient}
               bounds={list.bounds}
               zoom={effective}
               onDone={finish}
               onIdleFail={() => setIdleFailed(true)}
+              onAmbientFail={() => setAmbientFailed(true)}
+            />
+          )}
+          {tint && (
+            <div
+              aria-hidden="true"
+              data-time-tint={tint}
+              className="pointer-events-none absolute top-0 left-0"
+              style={{ width, height, backgroundColor: tintStyle(tint) }}
             />
           )}
           <SeatOverlay

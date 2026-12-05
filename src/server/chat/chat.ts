@@ -3,10 +3,12 @@ import { atLeast, type Tier } from "@/lib/auth/tier";
 import { decideChatRate, CHAT_LIMITS } from "@/lib/chat/rate";
 import type { ChatMention, MentionRange } from "@/lib/chat/mentions";
 import type { ChatListResponse, ChatMessageDto } from "@/lib/chat/types";
+import type { LookOptions } from "@/lib/character-look/types";
+import { characterOfStored } from "@/lib/character-look/resolve";
 import { chatMention } from "@/lib/notifications/build";
-import { parsePixelLook } from "@/lib/sprites/pixel-look";
 import type { ChatListQuery } from "@/lib/validate/chat-query";
 import { writeAudit } from "@/server/audit/write";
+import { readLookOptions } from "@/server/character-options/look-options";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import {
@@ -55,7 +57,7 @@ type MessageRow = {
   id: string;
   author_id: string;
   display_name: string;
-  pixel_look: unknown;
+  pixel_look_v2: unknown;
   has_photo: boolean;
   photo_version: number;
   body: string;
@@ -65,12 +67,12 @@ type MessageRow = {
   mentions: ChatMention[];
 };
 
-const toDto = (r: MessageRow): ChatMessageDto => ({
+const toDto = (r: MessageRow, opts: LookOptions): ChatMessageDto => ({
   id: r.id,
   author: {
     memberId: r.author_id,
     displayName: r.display_name,
-    pixelLook: parsePixelLook(r.pixel_look),
+    character: characterOfStored({ v2: r.pixel_look_v2, v1: null, seed: r.author_id }, opts),
     hasPhoto: r.has_photo,
     photoVersion: r.photo_version,
     hasSeat: r.has_seat,
@@ -206,7 +208,7 @@ export function postMessage(
       `select ${MESSAGE_COLUMNS} from ${MESSAGE_FROM} where m.org_id = $1 and m.id = $2::bigint`,
       [ins[0]!.id],
     );
-    return toDto(rows[0]!);
+    return toDto(rows[0]!, await readLookOptions(c, scope));
   });
 }
 
@@ -267,6 +269,7 @@ export async function listMessages(
   const hasMore = rows.length > q.limit;
   const page = rows.slice(0, q.limit);
   if (!forward) page.reverse();
+  const lookOpts = page.length > 0 ? await readLookOptions(db, scope) : null;
   const { rows: me } = await orgQuery<{ id: string }>(
     db,
     scope,
@@ -283,7 +286,7 @@ export async function listMessages(
     ok: true,
     value: {
       roomId,
-      messages: page.map(toDto),
+      messages: lookOpts ? page.map((r) => toDto(r, lookOpts)) : [],
       hasMore,
       canPost,
       deletedIds,
@@ -363,7 +366,8 @@ export function deleteMessage(
     );
     const row = rows[0];
     if (!row) throw new Abort(refusal(404, "not_found"));
-    if (row.deleted) return toDto(row);
+    const lookOpts = await readLookOptions(c, scope);
+    if (row.deleted) return toDto(row, lookOpts);
     const own = memberId !== null && row.author_id === memberId;
     if (!own && !atLeast(tier, "admin")) throw new Abort(refusal(422, "not_allowed"));
     await orgQuery(
@@ -401,7 +405,7 @@ export function deleteMessage(
       `select ${MESSAGE_COLUMNS} from ${MESSAGE_FROM} where m.org_id = $1 and m.id = $2::bigint`,
       [messageId],
     );
-    return toDto(after[0]!);
+    return toDto(after[0]!, lookOpts);
   });
 }
 

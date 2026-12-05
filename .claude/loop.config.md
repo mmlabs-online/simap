@@ -6,9 +6,20 @@ repo), then owned by this project: a kit upgrade never overwrites this file. **R
 SIM-002 and the spec fill them.**
 
 ## Identity
-- Ticket prefix: `SIM` (tickets `SIM-001`…; bugs `BUG-001`…).
+- Ticket prefix: `SIM` (tickets `SIM-001`…; bugs `BUG-001`…). Feature tracks have their own prefix (see *Feature tracks*).
 - Ticket IDs: `SIM-NNN` for every ticket that is not a bug.
 - Owner: Ming. Reports to Ming in Vietnamese. Ming merges every PR; agents never approve, merge or enable auto-merge.
+
+## Feature tracks
+<!-- Overrides of the kit's `main`-based rules for tickets of one feature branch. Project-owned. -->
+| Track | Ticket prefix | Base branch | Ticket branch | PR into | Board and decisions changed on |
+|---|---|---|---|---|---|
+| Visual overhaul (spec VIS) | `GAME` (`GAME-001`…) | `feature/change-game-ui` | `ticket/<ID>` from the latest `origin/feature/change-game-ui` | `feature/change-game-ui` | `feature/change-game-ui` |
+
+For a track ticket, every place where `/run`, `/run-batch`, `/ticket`, `/bug` and `/status` say `main` or
+`origin/main` (switch, pull, rebase, diff base, board rule, PR base) means the track's base branch instead. Ticket
+numbers are counted per prefix (`GAME-001` is the first GAME ticket). `SIM` tickets keep using `main`. Ming merges
+the feature branch into the default branch when the track is done (D142).
 
 ## Selection
 - Pick order: `board`

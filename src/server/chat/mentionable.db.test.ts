@@ -2,6 +2,8 @@ import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { foldText } from "@/lib/search/fold";
 import { addMember, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
+import { derivedCharacter } from "@/lib/character-look/resolve";
+import { readLookOptions } from "@/server/character-options/look-options";
 import { listMentionable } from "./mentionable";
 
 let pool: pg.Pool;
@@ -36,7 +38,7 @@ describe("listMentionable", () => {
     expect(await find(o, "an")).toEqual(["An Active"]);
   });
 
-  it("JSON keys are exactly id, displayName, pixelLook, hasPhoto, photoVersion", async () => {
+  it("JSON keys are exactly id, displayName, character, hasPhoto, photoVersion; no pixelLook key", async () => {
     const o = newOrg();
     const id = await member(o.orgId, "Key Check");
     await pool.query(
@@ -45,13 +47,41 @@ describe("listMentionable", () => {
     );
     const [m] = await listMentionable(pool, o.scope, "");
     expect(Object.keys(m!).sort()).toEqual([
+      "character",
       "displayName",
       "hasPhoto",
       "id",
       "photoVersion",
-      "pixelLook",
     ]);
-    expect(m).toMatchObject({ id, hasPhoto: true, photoVersion: 3, pixelLook: null });
+    expect(m).toMatchObject({ id, hasPhoto: true, photoVersion: 3 });
+    // No look stored: the character is derived from the member id.
+    expect(m!.character).toEqual(derivedCharacter(id, await readLookOptions(pool, o.scope)));
+  });
+
+  it("character is resolved from pixel_look_v2; the index column is ignored", async () => {
+    const o = newOrg();
+    const withV2 = await member(o.orgId, "Has Look");
+    const onlyV1 = await member(o.orgId, "Index Only");
+    await pool.query(
+      `update members set pixel_look_v2 = jsonb_build_object(
+         'skin', (select id::text from character_colours where org_id = $2 and builtin_key = 'skin.3'),
+         'hair', (select id::text from character_colours where org_id = $2 and builtin_key = 'hair.4'),
+         'style', (select id::text from character_hair_styles where org_id = $2 and style_key = 2),
+         'shirt', (select id::text from character_colours where org_id = $2 and builtin_key = 'shirt.5'),
+         'pants', (select id::text from character_colours where org_id = $2 and builtin_key = 'pants.0'))
+       where id = $1`,
+      [withV2, o.orgId],
+    );
+    await pool.query(
+      `update members set pixel_look = '{"skin":3,"hair":4,"style":2,"shirt":5}' where id = $1`,
+      [onlyV1],
+    );
+    const list = await listMentionable(pool, o.scope, "");
+    const byId = (id: string) => list.find((m) => m.id === id)!;
+    expect(byId(withV2).character).toMatchObject({ skin: "#8d5a3b", hair: "#a33b3b", style: 2 });
+    expect(byId(onlyV1).character).toEqual(
+      derivedCharacter(onlyV1, await readLookOptions(pool, o.scope)),
+    );
   });
 
   it("folds case and diacritics: do finds Đỗ, AN finds an", async () => {

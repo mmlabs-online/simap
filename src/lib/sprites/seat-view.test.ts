@@ -36,20 +36,16 @@ describe("seatViewOf", () => {
     expect(seatViewOf(base)).toEqual({ state: "empty", avatarSeed: null, name: null, look: null });
   });
 
-  it("passes the occupant look through; an invalid look is null; an empty seat has no look", () => {
-    const L = { skin: 1, hair: 2, style: 3, shirt: 4 };
-    expect(seatViewOf({ ...base, ...who, occupantLook: L }).look).toEqual(L);
-    expect(seatViewOf({ ...base, ...who, occupantLook: { ...L, shirt: 7 } }).look).toBeNull();
-    expect(seatViewOf({ ...base, occupantLook: L }).look).toBeNull();
+  it("look is always null (the occupant's character is resolved by the layout)", () => {
+    expect(seatViewOf({ ...base, ...who }).look).toBeNull();
+    expect(seatViewOf(base).look).toBeNull();
   });
 
   it("never emits pending", () => {
     for (const cannotSeat of [true, false]) {
       for (const mine of [true, false]) {
         for (const o of [who, { occupantId: null, occupantName: null }]) {
-          expect(seatViewOf({ cannotSeat, mine, occupantLook: null, ...o }).state).not.toBe(
-            "pending",
-          );
+          expect(seatViewOf({ cannotSeat, mine, ...o }).state).not.toBe("pending");
         }
       }
     }

@@ -1,4 +1,4 @@
-import { avatarFrames } from "./avatar";
+import { fromAvatarLook, resolveCharacter, toFrameOps, viewPose } from "./character";
 import type { Placement, RoomLayout, SeatDevice, SeatView } from "./layout";
 import { buildDrawList, TILE, type DrawList, type DrawOp } from "./placement";
 import { lookFromChoice, type PixelLook } from "./pixel-look";
@@ -167,26 +167,12 @@ export function standingAvatarOps(
   ty: number,
   manifest: SpriteManifest,
 ): { ops: DrawOp[]; missing: string[] } {
-  const ops: DrawOp[] = [];
-  const missing: string[] = [];
-  for (const f of avatarFrames(lookFromChoice(l), "front")) {
-    const fr = manifest.frames[f.key];
-    if (!fr) {
-      missing.push(f.key);
-      continue;
-    }
-    ops.push({
-      type: "frame",
-      layer: "avatar",
-      key: f.key,
-      tint: f.tint,
-      x: tx * TILE + fr.anchor[0],
-      y: ty * TILE + fr.anchor[1],
-      w: fr.w,
-      h: fr.h,
-    });
-  }
-  return { ops, missing };
+  const { ops, missing } = resolveCharacter(
+    fromAvatarLook(lookFromChoice(l)),
+    viewPose("front"),
+    manifest,
+  );
+  return { ops: toFrameOps(ops, tx * TILE, ty * TILE), missing };
 }
 
 /** One 32x32 avatar on its own canvas (path walkers, card avatar). */

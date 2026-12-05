@@ -1,3 +1,5 @@
+import { fromAvatarLook } from "@/lib/sprites/character";
+import { derivedChoice, lookFromChoice } from "@/lib/sprites/pixel-look";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { ChatMessageDto } from "@/lib/chat/types";
@@ -11,7 +13,7 @@ const msg = (id: string, over: Partial<ChatMessageDto> = {}): ChatMessageDto => 
   author: {
     memberId: "m2",
     displayName: "Nguyễn An",
-    pixelLook: null,
+    character: fromAvatarLook(lookFromChoice(derivedChoice("t"))),
     hasPhoto: false,
     photoVersion: 0,
   },
@@ -151,7 +153,7 @@ describe("RoomChat", () => {
         author: {
           memberId: who,
           displayName: "Lê Bình",
-          pixelLook: null,
+          character: fromAvatarLook(lookFromChoice(derivedChoice("t"))),
           hasPhoto: false,
           photoVersion: 0,
         },
@@ -259,7 +261,7 @@ describe("RoomChat", () => {
             author: {
               memberId: "m1",
               displayName: "A",
-              pixelLook: null,
+              character: fromAvatarLook(lookFromChoice(derivedChoice("t"))),
               hasPhoto: false,
               photoVersion: 0,
             },
@@ -367,7 +369,7 @@ describe("RoomChat avatar without a seat (D100)", () => {
   const author = (hasSeat?: boolean) => ({
     memberId: "m2",
     displayName: "B",
-    pixelLook: null,
+    character: fromAvatarLook(lookFromChoice(derivedChoice("t"))),
     hasPhoto: false,
     photoVersion: 0,
     ...(hasSeat === undefined ? {} : { hasSeat }),

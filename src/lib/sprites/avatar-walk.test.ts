@@ -26,11 +26,17 @@ describe("avatar walking frames", () => {
     }
   });
 
-  it("walkFrameKeys has 40 keys and equals the registry's .walk. avatar keys", () => {
+  it("walkFrameKeys has 40 keys and equals the registry's legacy .walk. avatar keys (steps 0 and 1)", () => {
     const keys = walkFrameKeys();
     expect(keys).toHaveLength(40);
     const registered = Object.keys(REGISTRY)
-      .filter((k) => k.startsWith("avatar.") && k.includes(".walk."))
+      .filter(
+        (k) =>
+          k.startsWith("avatar.") &&
+          !k.startsWith("avatar.top.") && // wardrobe items (GAME-016) have their own walk frames
+          k.includes(".walk.") &&
+          !/\.walk\.[nesw]\.[23]$/.test(k),
+      )
       .sort();
     expect(keys).toEqual(registered);
   });

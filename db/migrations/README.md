@@ -156,3 +156,21 @@ The app never migrates.
   in the payload). No new column, no data change, no new index. Forward-only, expand-only. Rollback note: the previous
   image never writes the kind; it shows an unknown kind as "You have a new notification." with no link. If the feature
   is withdrawn, a later migration deletes the `chat_mention` rows and narrows both checks.
+- Character options (GAME-013, `20261204180000_character_options.sql`, VIS-06, VIS-03, D136, D143): new tables
+  `character_option_catalogs` (seed-once marker per org), `character_colours` (four lists by `kind`: skin, hair, shirt,
+  pants = "pants and shoes"; `builtin_key` for seeded rows; name unique per list via `device_type_key`; lowercase
+  `#rrggbb`; `hidden`, non-unique `sort`) and `character_hair_styles` (`style_key` = art id, `style_key >= 1`), plus
+  the nullable `members.pixel_look_v2` (jsonb, object check only; keys are validated by the API). `pixel_look` and its
+  check are untouched until GAME-020.1. `character_options_seed(org)` seeds today's ramps (skin 4, hair 6, shirt 7), a starter pants list
+  (6) and hair styles 1-7, all visible; a `members` after-insert trigger seeds new orgs and the backfill seeds every org
+  found in the union of the org tables. The 409 `last_option` rule is app code (GAME-014). Forward-only. Rollback note:
+  the previous image ignores the tables and column; its member inserts still get the seed through the trigger.
+- Pixel look copy (GAME-020, `20261205090000_members_pixel_look_copy.sql`, VIS-06, D143): copies every index look
+  (`members.pixel_look`) into `pixel_look_v2` as refs to the org's seeded rows, only where `pixel_look_v2` is null (a
+  stored v2 wins), with no `updated_at` or audit change. `pixel_look` and `members_pixel_look_check` are untouched, so
+  the previous image (pre-track or GAME-018) keeps working. New table `members_pixel_look_copy` (org_id, member_id, the
+  index look, v2 before and after) records each copied row; no FK on purpose, the app never reads it. Any row left
+  unconverted raises and rolls the whole file back. The app no longer reads or writes `pixel_look` (legacy
+  `/api/me/pixel-look` removed). GAME-020.1 drops the column in a later release, after Ming confirms this release is
+  live. Rollback note: the previous image works as is; to undo the copy, restore `pixel_look_v2` from
+  `pixel_look_v2_before` (statement in the file header).

@@ -117,6 +117,29 @@ describe("toMapView", () => {
     expect(toMapView(body())?.seatViews.s1.look).toBeNull();
   });
 
+  it("character parsed; bad character dropped, look kept", () => {
+    const L = { skin: 1, hair: 2, style: 3, shirt: 4 };
+    const C = {
+      skin: "#f6d0b1",
+      hair: "#2b2118",
+      style: 2,
+      top: { item: "casual", colour: "#e05d5d" },
+      pants: null,
+      face: "glasses",
+      headwear: { item: "peaked-cap", hairMode: "trim" },
+      hand: null,
+    };
+    const seats = (character: unknown) => ({
+      s1: { state: "occupied", avatarSeed: "u1", name: "A", look: L, character },
+    });
+    expect(toMapView(body({ seatViews: seats(C) }))?.seatViews.s1.character).toEqual(C);
+    const bad = toMapView(body({ seatViews: seats({ ...C, skin: "red" }) }))?.seatViews.s1;
+    expect(bad).toBeDefined();
+    expect("character" in bad!).toBe(false);
+    expect(bad!.look).toEqual(L);
+    expect("character" in toMapView(body())!.seatViews.s1).toBe(false);
+  });
+
   it("unplaced seats are listed in server order and are not in layout.seats", () => {
     const view = toMapView(
       body({

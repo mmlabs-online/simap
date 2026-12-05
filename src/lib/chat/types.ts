@@ -1,6 +1,6 @@
 import type { ChatMention } from "./mentions";
 import type { MemberPhotoDto } from "@/lib/members/photo";
-import type { PixelLook } from "@/lib/sprites/pixel-look";
+import type { CharacterLook } from "@/lib/sprites/character";
 
 /** One chat message as the API sends it; `id` is a decimal string (bigint). `body` is null iff `deleted`. */
 export type ChatMessageDto = {
@@ -8,7 +8,8 @@ export type ChatMessageDto = {
   author: {
     memberId: string;
     displayName: string;
-    pixelLook: PixelLook | null;
+    /** Resolved by the server (derived from the member id when no look is stored). */
+    character: CharacterLook;
     /** The author occupies a seat in this room now (D100); false dims the avatar. Missing = treated as true. */
     hasSeat?: boolean;
   } & MemberPhotoDto;
@@ -41,7 +42,7 @@ export type ChatMarkReadResponse = { lastReadId: string | null; unread: number }
 export type MentionableMember = {
   id: string;
   displayName: string;
-  pixelLook: PixelLook | null;
+  character: CharacterLook;
 } & MemberPhotoDto;
 
 export type MentionableResponse = { members: MentionableMember[] };

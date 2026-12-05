@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SeatView } from "@/lib/sprites/layout";
-import { derivedChoice } from "@/lib/sprites/pixel-look";
+import { fromAvatarLook, type CharacterLook } from "@/lib/sprites/character";
+import { derivedChoice, lookFromChoice } from "@/lib/sprites/pixel-look";
 import { checkinTime, whosHereRows } from "./whos-here";
 import type { RoomPresenceMember } from "./types";
 
@@ -28,20 +29,23 @@ describe("whosHereRows", () => {
     ]);
   });
 
-  it("look comes from the seat view when its occupant is the member, else derived from the member id", () => {
-    const look = { skin: 1, hair: 2, style: 3 as const, shirt: 4 };
+  it("character is the seat view's character when its occupant is the member, else derived from the member id", () => {
+    const character: CharacterLook = fromAvatarLook(
+      lookFromChoice({ skin: 1, hair: 2, style: 3, shirt: 4 }),
+    );
+    const derived = (id: string) => fromAvatarLook(lookFromChoice(derivedChoice(id)));
     const seatViews: Record<string, SeatView> = {
-      s1: { state: "occupied", avatarSeed: "m1", name: "Lee", look },
-      s2: { state: "occupied", avatarSeed: "other", name: "X", look },
+      s1: { state: "occupied", avatarSeed: "m1", name: "Lee", look: null, character },
+      s2: { state: "occupied", avatarSeed: "other", name: "X", look: null, character },
     };
     const rows = whosHereRows({
       members: [member(), member({ memberId: "m2", seatId: "s2" }), member({ memberId: "m3" })],
       seatViews,
       placedCodes: none,
     });
-    expect(rows[0].look).toEqual(look);
-    expect(rows[1].look).toEqual(derivedChoice("m2"));
-    expect(rows[2].look).toEqual(derivedChoice("m3"));
+    expect(rows[0].character).toEqual(character);
+    expect(rows[1].character).toEqual(derived("m2"));
+    expect(rows[2].character).toEqual(derived("m3"));
   });
 
   it("source is passed through, an empty display name is flagged, Vietnamese names stay verbatim", () => {

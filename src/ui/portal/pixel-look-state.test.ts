@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avatarFor, HAIR_RAMP, SHIRT_RAMP, SKIN_RAMP } from "@/lib/sprites/avatar";
-import { derivedChoice, lookFromChoice, resolveLook } from "@/lib/sprites/pixel-look";
-import { apiErrorMessage } from "../copy/api";
+import { derivedRefs } from "@/lib/character-look/resolve";
 import { portalCopy } from "../copy/portal";
 import {
   afterReset,
@@ -9,150 +7,176 @@ import {
   canReset,
   choose,
   discard,
+  derivedOf,
   initialPicker,
   isDerived,
   loaded,
   lookDirty,
   lookSaveAction,
+  needsOptionsReload,
+  offered,
+  optionsLoaded,
+  optionsOf,
   pickerErrorMessage,
-  pickerOptions,
+  pickerLook,
   resetDraft,
   startBusy,
 } from "./pixel-look-state";
+import { item, lookDtos, MEMBER, readyPicker, refs, U } from "./test-look";
 
 const copy = portalCopy.profile.character;
-const ID = "3f2a9c1e-5b7d-4e8a-9c0f-1a2b3c4d5e6f";
-const stored = { skin: 0, hair: 1, style: 2 as const, shirt: 3 };
-const ready = (look: typeof stored | null = null) =>
-  loaded(initialPicker(ID), { ok: true, value: look });
-const otherStyle = ((derivedChoice(ID).style % 3) + 1) as 1 | 2 | 3;
+const ids = (xs: { id: string }[]) => xs.map((x) => x.id);
 
-describe("pixel look state", () => {
-  it("pickerOptions: exactly SKIN_RAMP, HAIR_RAMP, SHIRT_RAMP entries (index + hex) and styles 1..3", () => {
-    const o = pickerOptions();
-    expect(o.skin).toEqual(SKIN_RAMP.map((hex, index) => ({ index, hex })));
-    expect(o.hair).toEqual(HAIR_RAMP.map((hex, index) => ({ index, hex })));
-    expect(o.shirt).toEqual(SHIRT_RAMP.map((hex, index) => ({ index, hex })));
-    expect(o.style).toEqual([1, 2, 3]);
+describe("offered", () => {
+  it("lists visible rows in order plus the worn hidden one only (first, marked); a hidden row not worn is absent", () => {
+    const dtos = lookDtos();
+    dtos.options.colours.skin[0].hidden = true;
+    dtos.options.colours.skin[2].hidden = true;
+    expect(ids(offered(dtos, null).skin)).toEqual([U("skin-1")]);
+    const worn = offered(dtos, refs({ skin: U("skin-2") })).skin;
+    expect(ids(worn)).toEqual([U("skin-2"), U("skin-1")]);
+    expect(worn[0].mark).toBe("notOffered");
+    expect(worn[1].mark).toBeUndefined();
   });
 
-  it("initialPicker: loading, draft = derivedChoice(memberId), saved null", () => {
-    expect(initialPicker(ID)).toMatchObject({
-      status: "loading",
-      draft: derivedChoice(ID),
-      saved: null,
-      busy: null,
-      notice: null,
-    });
+  it("items without builtinKey are left out unless worn; top group = slot top + outfit", () => {
+    const dtos = lookDtos();
+    dtos.items.items.top.push(item("top", null));
+    expect(ids(offered(dtos, null).top)).toEqual([
+      U("item-tee"),
+      U("item-casual"),
+      U("item-uniform-red"),
+    ]);
+    const worn = offered(dtos, refs({ top: U("item-upload") })).top;
+    expect(worn[0]).toMatchObject({ id: U("item-upload"), mark: "notOffered" });
+    expect(offered(dtos, null).headwear.map((o) => o.name)).toEqual(["Peaked-cap"]);
+  });
+});
+
+describe("loading", () => {
+  it("a member without a stored look starts on derivedRefs; isDerived true; lookSaveAction null", () => {
+    const s = readyPicker(null);
+    expect(s.draft).toEqual(derivedRefs(MEMBER, optionsOf(s.dtos!)));
+    expect(isDerived(s)).toBe(true);
+    expect(lookSaveAction(s)).toBeNull();
+    expect(lookDirty(s)).toBe(false);
   });
 
-  it("loaded ok with a look: ready, saved and draft = look; ok null: draft = derived, isDerived true; failure: status failed, draft derived, loadFailed notice", () => {
-    expect(ready(stored)).toMatchObject({ status: "ready", saved: stored, draft: stored });
-    const b = ready();
-    expect(b).toMatchObject({ status: "ready", saved: null, draft: derivedChoice(ID) });
-    expect(isDerived(b)).toBe(true);
-    const c = loaded(initialPicker(ID), { ok: false, code: "unavailable" });
-    expect(c).toMatchObject({
-      status: "failed",
-      draft: derivedChoice(ID),
-      notice: { tone: "error", text: copy.loadFailed },
-    });
+  it("a stored look is the draft", () => {
+    const s = readyPicker(refs());
+    expect(s.draft).toEqual(refs());
+    expect(isDerived(s)).toBe(false);
   });
 
-  it("choose sets one layer and clears the notice; choose ignores an index outside its ramp, a style outside 1..3, and calls while busy", () => {
-    const s = { ...ready(), notice: { tone: "error" as const, text: "x" } };
-    const n = choose(s, "skin", 2);
-    expect(n.draft.skin).toBe(2);
-    expect(n.notice).toBeNull();
-    expect(choose(s, "skin", -1)).toBe(s);
-    expect(choose(s, "skin", SKIN_RAMP.length)).toBe(s);
-    expect(choose(s, "hair", HAIR_RAMP.length)).toBe(s);
-    expect(choose(s, "shirt", SHIRT_RAMP.length)).toBe(s);
-    expect(choose(s, "style", 0)).toBe(s);
-    expect(choose(s, "style", 4)).toBe(s);
-    const busy = startBusy(s, "save");
-    expect(choose(busy, "skin", 1)).toBe(busy);
+  it("look failure keeps the picker usable (loadFailed notice, draft derived); options failure -> failed, draft null, lookDirty false", () => {
+    let s = loaded(initialPicker(MEMBER), { ok: false, code: "unavailable" });
+    expect(s.notice?.text).toBe(copy.loadFailed);
+    s = optionsLoaded(s, { ok: true, value: lookDtos() });
+    expect(s.draft).not.toBeNull();
+    expect(s.optionsStatus).toBe("ready");
+    let f = loaded(initialPicker(MEMBER), { ok: true, value: null });
+    f = optionsLoaded(f, { ok: false, code: "unavailable" });
+    expect(f.optionsStatus).toBe("failed");
+    expect(f.draft).toBeNull();
+    expect(lookDirty(f)).toBe(false);
+    expect(pickerLook(f)).toBeNull();
   });
 
-  it("lookDirty: false after load (stored or derived); true after choose; false after choosing back; true after resetDraft with a stored look; false after resetDraft with none stored", () => {
-    expect(lookDirty(ready(stored))).toBe(false);
-    expect(lookDirty(ready())).toBe(false);
-    const changed = choose(ready(), "style", otherStyle);
+  it("options with no visible row for a required key count as failed", () => {
+    const dtos = lookDtos();
+    for (const c of dtos.options.colours.pants) c.hidden = true;
+    const s = readyPicker(null, dtos);
+    expect(s.optionsStatus).toBe("failed");
+    expect(s.draft).toBeNull();
+  });
+});
+
+describe("choose", () => {
+  it("ignores ids outside the offered set and any call while busy; choose(optional, null) clears the slot", () => {
+    const dtos = lookDtos();
+    dtos.options.colours.skin[2].hidden = true;
+    const s = readyPicker(null, dtos);
+    expect(choose(s, "skin", U("skin-2"))).toBe(s);
+    expect(choose(s, "skin", "unknown")).toBe(s);
+    expect(choose(s, "skin", null)).toBe(s);
+    expect(choose(s, "face", U("skin-0"))).toBe(s);
+    expect(choose(startBusy(s, "save"), "skin", U("skin-0")).draft).toBe(
+      startBusy(s, "save").draft,
+    );
+    const withFace = choose(s, "face", U("item-glasses"));
+    expect(withFace.draft!.face).toBe(U("item-glasses"));
+    expect("face" in choose(withFace, "face", null).draft!).toBe(false);
+  });
+
+  it('choose picks an outfit into "top"; picking a top replaces it', () => {
+    let s = readyPicker(null);
+    s = choose(s, "top", U("item-casual"));
+    expect(s.draft!.top).toBe(U("item-casual"));
+    s = choose(s, "top", U("item-tee"));
+    expect(s.draft!.top).toBe(U("item-tee"));
+  });
+});
+
+describe("save and reset", () => {
+  it("lookDirty / lookSaveAction: changed draft -> save; draft equal to derivedRefs with a stored look -> reset; unchanged -> null", () => {
+    const s = readyPicker(null);
+    const changed = choose(s, "face", U("item-glasses"));
     expect(lookDirty(changed)).toBe(true);
-    expect(lookDirty(choose(changed, "style", derivedChoice(ID).style))).toBe(false);
-    expect(lookDirty(resetDraft(ready(stored)))).toBe(true);
-    expect(lookDirty(resetDraft(ready()))).toBe(false);
+    expect(lookSaveAction(changed)).toBe("save");
+    const stored = readyPicker(refs());
+    expect(lookSaveAction(stored)).toBeNull();
+    expect(lookSaveAction(resetDraft(stored))).toBe("reset");
+    expect(canReset(stored)).toBe(true);
+    expect(canReset(s)).toBe(false);
   });
 
-  it('lookSaveAction: null when clean; "save" for a changed draft; "reset" when a look is stored and draft equals derived', () => {
-    expect(lookSaveAction(ready(stored))).toBeNull();
-    expect(lookSaveAction(ready())).toBeNull();
-    expect(lookSaveAction(choose(ready(stored), "skin", 3))).toBe("save");
-    expect(lookSaveAction(choose(ready(), "style", otherStyle))).toBe("save");
-    expect(lookSaveAction(resetDraft(ready(stored)))).toBe("reset");
+  it("resetDraft -> derivedRefs (no items); discard -> saved or derived", () => {
+    const stored = choose(readyPicker(refs()), "face", U("item-glasses"));
+    expect(resetDraft(stored).draft).toEqual(derivedOf(stored));
+    expect(discard(stored).draft).toEqual(refs());
+    expect(discard(choose(readyPicker(null), "face", U("item-glasses"))).draft).toEqual(
+      derivedOf(readyPicker(null)),
+    );
   });
 
-  it("resetDraft sets draft = derivedChoice(memberId) without touching saved; ignored while busy", () => {
-    const out = resetDraft(ready(stored));
-    expect(out.draft).toEqual(derivedChoice(ID));
-    expect(out.saved).toEqual(stored);
-    const busy = startBusy(ready(stored), "save");
-    expect(resetDraft(busy)).toBe(busy);
+  it("afterSave stores the look; afterReset returns to derived", () => {
+    const s = choose(readyPicker(null), "face", U("item-glasses"));
+    const saved = afterSave(startBusy(s, "save"), { ok: true, value: s.draft! });
+    expect(saved).toMatchObject({ busy: null, saved: s.draft });
+    const reset = afterReset(startBusy(saved, "reset"), { ok: true, value: null });
+    expect(reset.saved).toBeNull();
+    expect(reset.draft).toEqual(derivedOf(reset));
   });
 
-  it("discard sets draft = saved ?? derived and clears notice; ignored while busy", () => {
-    const withNotice = (s: ReturnType<typeof ready>) => ({
-      ...choose(s, "skin", 3),
-      notice: { tone: "error" as const, text: "x" },
-    });
-    expect(discard(withNotice(ready(stored)))).toMatchObject({ draft: stored, notice: null });
-    expect(discard(withNotice(ready()))).toMatchObject({ draft: derivedChoice(ID), notice: null });
-    const busy = startBusy(ready(stored), "save");
-    expect(discard(busy)).toBe(busy);
+  it("afterSave not_allowed -> notOffered message and needsOptionsReload true; optionsLoaded then replaces draft ids no longer offered (required -> derived value, optional -> null)", () => {
+    let s = choose(choose(readyPicker(null), "face", U("item-glasses")), "skin", U("skin-2"));
+    s = afterSave(startBusy(s, "save"), { ok: false, code: "not_allowed" });
+    expect(s.notice).toEqual({ tone: "error", text: copy.errors.notOffered });
+    expect(needsOptionsReload(s)).toBe(true);
+    const fresh = lookDtos();
+    fresh.options.colours.skin[2].hidden = true;
+    fresh.items.items.face[0].hidden = true;
+    const next = optionsLoaded(s, { ok: true, value: fresh });
+    expect(needsOptionsReload(next)).toBe(false);
+    expect(next.draft!.skin).toBe(derivedRefs(MEMBER, optionsOf(fresh))!.skin);
+    expect("face" in next.draft!).toBe(false);
+    expect(optionsLoaded(s, { ok: false, code: "unavailable" }).dtos).toBe(s.dtos);
   });
 
-  it("canReset: false while loading or busy, false when draft equals derived, true otherwise", () => {
-    expect(canReset(initialPicker(ID))).toBe(false);
-    expect(canReset(startBusy(ready(stored), "reset"))).toBe(false);
-    expect(canReset(ready())).toBe(false);
-    expect(canReset(ready(stored))).toBe(true);
-    expect(canReset(choose(ready(), "style", otherStyle))).toBe(true);
-    expect(canReset(resetDraft(ready(stored)))).toBe(false);
-  });
-
-  it("afterSave and afterReset success leave notice null; failures keep draft and set the error notice", () => {
-    const s = startBusy(choose(ready(), "style", otherStyle), "save");
-    expect(afterSave(s, { ok: true, value: stored })).toMatchObject({
-      busy: null,
-      saved: stored,
-      draft: stored,
-      notice: null,
-    });
-    expect(afterSave(s, { ok: false, code: "invalid_look" })).toMatchObject({
-      busy: null,
-      saved: null,
-      draft: s.draft,
-      notice: { tone: "error", text: copy.errors.invalidLook },
-    });
-    const out = afterReset(startBusy(ready(stored), "reset"), { ok: true, value: null });
-    expect(out).toMatchObject({ busy: null, saved: null, draft: derivedChoice(ID), notice: null });
-    expect(lookFromChoice(out.draft)).toEqual(resolveLook(null, ID));
-    expect(lookFromChoice(out.draft)).toEqual(avatarFor(ID));
-    const f = startBusy(choose(ready(stored), "skin", 3), "reset");
-    expect(afterReset(f, { ok: false, code: "unavailable" })).toMatchObject({
-      busy: null,
-      saved: stored,
-      draft: f.draft,
-      notice: { tone: "error", text: copy.errors.retry },
-    });
-  });
-
-  it("pickerErrorMessage: invalid_look and invalid_request use character.errors.invalidLook; unavailable uses character.errors.retry; member_deactivated, not_found and unknown codes use apiErrorMessage", () => {
+  it("pickerErrorMessage: invalid_look/invalid_request -> invalidLook; not_allowed -> notOffered; unavailable -> retry", () => {
     expect(pickerErrorMessage("invalid_look")).toBe(copy.errors.invalidLook);
     expect(pickerErrorMessage("invalid_request")).toBe(copy.errors.invalidLook);
+    expect(pickerErrorMessage("not_allowed")).toBe(copy.errors.notOffered);
     expect(pickerErrorMessage("unavailable")).toBe(copy.errors.retry);
-    for (const c of ["member_deactivated", "not_found", "nope"]) {
-      expect(pickerErrorMessage(c)).toBe(apiErrorMessage(c));
-    }
+  });
+});
+
+describe("pickerLook", () => {
+  it("resolves the draft with characterOfStored (outfit, recolourable top takes the shirt hex)", () => {
+    const s = choose(readyPicker(refs()), "top", U("item-casual"));
+    const c = pickerLook(s)!;
+    const shirt = s.dtos!.options.colours.shirt.find((x) => x.id === U("shirt-0"))!.hex;
+    expect(c.top).toEqual({ item: "casual", colour: shirt });
+    expect(c.pants?.item).toBe("casual");
   });
 });

@@ -1,12 +1,13 @@
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FRAME_KEYS, REGISTRY } from "../../src/lib/sprites/registry";
 import { validateSpriteManifest } from "../../src/lib/validate/sprite-manifest";
-import { exportAnchor, mapAnchor, pack, shelfPack } from "./pack.mjs";
+import { exportAnchor, mapAnchor, pack, selfCheck, shelfPack } from "./pack.mjs";
+import { HAIR_STYLE_IDS } from "./metrocity.mjs";
 import { decodePng, encodePng, readPngSize } from "./png.mjs";
-import { create, fillRect } from "./raster.mjs";
+import { crop, create, fillRect } from "./raster.mjs";
 
 const SHEET = "assets/art/sources/t/sheet.png";
 
@@ -90,6 +91,33 @@ describe("sprite packer", () => {
     expect([f.w, f.h]).toEqual([8, 8]);
   });
 
+  it("applies recolour-map.json to map frames only", () => {
+    const root = tempRoot();
+    writeMap(root);
+    write(root, SHEET, solid(4, 4, "#ff0000"));
+    write(root, "assets/art/export/plant.small.png", solid(32, 48, "#ff0000"));
+    write(root, "assets/art/recolour-map.json", JSON.stringify({ t: { "#ff0000": "#2a3140" } }));
+    const out = join(root, "out");
+    const r = pack({ root, outDir: out });
+    expect(r.errors).toEqual([]);
+    const atlas = decodePng(readFileSync(join(out, "office.png")));
+    const m = readManifest(out).frames;
+    expect([...crop(atlas, m.sofa.x, m.sofa.y, 1, 1).data]).toEqual([0x2a, 0x31, 0x40, 255]);
+    expect([...crop(atlas, m["plant.small"].x, m["plant.small"].y, 1, 1).data]).toEqual([
+      255, 0, 0, 255,
+    ]);
+  });
+
+  it("fails on a map colour missing from recolour-map.json", () => {
+    const root = tempRoot();
+    writeMap(root);
+    write(root, SHEET, solid(4, 4, "#ff0000"));
+    write(root, "assets/art/recolour-map.json", JSON.stringify({ t: {} }));
+    const r = pack({ root, outDir: join(root, "out") });
+    expect(r.ok).toBe(false);
+    expect(r.errors.join("\n")).toContain('recolour "sofa": unmapped #ff0000');
+  });
+
   it("an export PNG for an avatar walk key replaces its placeholder", () => {
     const root = tempRoot();
     write(root, "assets/art/export/avatar.body.walk.e.0.png", solid(32, 32, "#e6e6e6"));
@@ -143,12 +171,14 @@ describe("sprite packer", () => {
     const out = join(root, "out");
     const r = pack({ root, outDir: out });
     expect(r.ok).toBe(true);
-    expect(r.warnings).toHaveLength(11);
+    expect(r.warnings).toHaveLength(22); // 18 + the four wardrobe-* sheets (GAME-016)
     const png = readFileSync(join(out, "office.png"));
     const manifest = readManifest(out);
     const v = validateSpriteManifest(manifest, readPngSize(png));
     expect(v.ok ? [] : v.errors).toEqual([]);
-    expect(Object.keys(manifest.frames).sort()).toEqual([...FRAME_KEYS]);
+    expect(Object.keys(manifest.frames).sort()).toEqual(
+      FRAME_KEYS.filter((k) => !REGISTRY[k].variantOf),
+    );
     expect(new Set(Object.values(manifest.meta.sources))).toEqual(new Set(["placeholder"]));
   });
 
@@ -240,5 +270,259 @@ describe("sprite packer", () => {
     const out2 = join(root2, "out");
     pack({ root: root2, outDir: out2 });
     expect(pack({ root: root2, outDir: out2, useMap: false }).ok).toBe(true);
+  });
+
+  it("a sprite-map head is scaled by m.scale and written on the frame; frames without head have no head field", () => {
+    const root = tempRoot();
+    write(
+      root,
+      "assets/art/sprite-map.json",
+      JSON.stringify({
+        sources: { t: { files: { s: SHEET } } },
+        sprites: {
+          "avatar.body.front": {
+            source: "t",
+            sheet: "s",
+            rect: [0, 0, 4, 4],
+            scale: 2,
+            tiles: [1, 1],
+            head: [1, -2],
+          },
+          "avatar.body.back": {
+            source: "t",
+            sheet: "s",
+            rect: [0, 0, 4, 4],
+            scale: 2,
+            tiles: [1, 1],
+          },
+        },
+      }),
+    );
+    write(root, SHEET, solid(4, 4, "#ff0000"));
+    const out = join(root, "out");
+    const r = pack({ root, outDir: out });
+    expect(r.errors).toEqual([]);
+    const frames = readManifest(out).frames;
+    expect(frames["avatar.body.front"].head).toEqual([2, -4]);
+    expect("head" in frames["avatar.body.back"]).toBe(false);
+  });
+
+  it("placeholders for the new optional keys equal the legacy pixels", () => {
+    const root = tempRoot();
+    const out = join(root, "out");
+    expect(pack({ root, outDir: out, useMap: false }).ok).toBe(true);
+    const atlas = decodePng(readFileSync(join(out, "office.png")));
+    const frames = readManifest(out).frames;
+    const px = (key: string) => {
+      const f = frames[key];
+      return crop(atlas, f.x, f.y, f.w, f.h);
+    };
+    const same = (a: string, b: string) => expect(px(a), `${a} = ${b}`).toEqual(px(b));
+    for (const l of ["body", "shirt"]) {
+      same(`avatar.${l}.sit.s`, `avatar.${l}.front`);
+      same(`avatar.${l}.sit.n`, `avatar.${l}.back`);
+      same(`avatar.${l}.sit.e`, `avatar.${l}.walk.e.0`);
+      for (const d of "nes") same(`avatar.${l}.stand.${d}`, `avatar.${l}.walk.${d}.0`);
+      same(`avatar.${l}.stand.w`, `avatar.${l}.walk.w.0`);
+      same(`avatar.${l}.sit.w`, `avatar.${l}.walk.w.0`);
+      for (const d of "nesw") same(`avatar.${l}.type.${d}.1`, `avatar.${l}.sit.${d}`);
+      for (const d of "nesw") {
+        same(`avatar.${l}.walk.${d}.2`, `avatar.${l}.walk.${d}.0`);
+        same(`avatar.${l}.walk.${d}.3`, `avatar.${l}.walk.${d}.1`);
+      }
+    }
+    for (const d of "nesw") {
+      const f = frames[`avatar.head.${d}`];
+      expect(
+        px(`avatar.head.${d}`).data.every((v: number) => v === 0),
+        `head.${d}`,
+      ).toBe(true);
+      expect(f.w * f.h).toBeGreaterThan(0);
+    }
+    expect(px("avatar.shadow").data.every((v: number) => v === 0)).toBe(true);
+    for (const d of "nesw") {
+      const f = frames[`avatar.head.blink.${d}`];
+      expect(
+        px(`avatar.head.blink.${d}`).data.every((v: number) => v === 0),
+        `head.blink.${d}`,
+      ).toBe(true);
+      expect(f.w * f.h).toBeGreaterThan(0);
+    }
+    for (const s of HAIR_STYLE_IDS.filter((i) => i > 3))
+      for (const d of "nesw")
+        expect(frames[`avatar.hair.${s}.${d}`], `hair.${s}.${d}`).toBeDefined();
+    for (const s of [1, 2, 3]) {
+      same(`avatar.hair.${s}.s`, `avatar.hair.${s}.front`);
+      same(`avatar.hair.${s}.n`, `avatar.hair.${s}.back`);
+      same(`avatar.hair.${s}.e`, `avatar.hair.${s}.walk.e.0`);
+      same(`avatar.hair.${s}.w`, `avatar.hair.${s}.walk.w.0`);
+    }
+  });
+});
+
+describe("pack --keep-atlas", () => {
+  const GONE = "assets/art/sources/t/gone.png";
+  /** A root with both sheets and a pack of it in <root>/old. */
+  function oldPack() {
+    const root = tempRoot();
+    writeMap(root);
+    write(root, SHEET, solid(4, 4, "#ff0000"));
+    write(root, GONE, solid(4, 4, "#00ff00"));
+    const old = join(root, "old");
+    expect(pack({ root, outDir: old }).ok).toBe(true);
+    return { root, old };
+  }
+  const frame = (dir: string, key: string) => {
+    const m = readManifest(dir);
+    const f = m.frames[key];
+    return {
+      f,
+      source: m.meta.sources[key],
+      px: crop(decodePng(readFileSync(join(dir, "office.png"))), f.x, f.y, f.w, f.h),
+    };
+  };
+
+  it("keepAtlas: a map frame whose sheet is missing is cropped from the old atlas byte for byte, with anchor and head, after the layout shifts", () => {
+    const { root, old } = oldPack();
+    const oldMap = JSON.parse(readFileSync(join(root, "assets/art/sprite-map.json"), "utf8"));
+    oldMap.sprites.whiteboard.anchor = [1, 2];
+    oldMap.sprites["avatar.body.walk.e.0"] = {
+      source: "t",
+      sheet: "gone",
+      rect: [0, 0, 4, 4],
+      scale: 1,
+      tiles: [1, 1],
+      head: [2, 3],
+    };
+    write(root, "assets/art/sprite-map.json", JSON.stringify(oldMap));
+    expect(pack({ root, outDir: old }).ok).toBe(true);
+    const before = frame(old, "whiteboard");
+    const beforeBody = frame(old, "avatar.body.walk.e.0");
+    rmSync(join(root, GONE));
+    oldMap.sprites.sofa.scale = 4; // a taller frame: every position moves
+    write(root, "assets/art/sprite-map.json", JSON.stringify(oldMap));
+    // A recolour that would reject the kept colour is present and must not be applied to kept frames.
+    write(root, "assets/art/recolour-map.json", JSON.stringify({ t: { "#ff0000": "#2a3140" } }));
+    const out = join(root, "out");
+    const r = pack({ root, outDir: out, keepAtlas: old });
+    expect(r.errors).toEqual([]);
+    const after = frame(out, "whiteboard");
+    expect([after.f.x, after.f.y]).not.toEqual([before.f.x, before.f.y]);
+    expect(after.px).toEqual(before.px);
+    expect(after.f.anchor).toEqual([-1, -2]);
+    expect(after.source).toBe("map");
+    const body = frame(out, "avatar.body.walk.e.0");
+    expect(body.px).toEqual(beforeBody.px);
+    expect(body.f.head).toEqual([2, 3]);
+    expect(r.warnings.join("\n")).toContain("kept 2 map frames");
+  });
+
+  it("keepAtlas keeps only old map frames: an old placeholder stays a placeholder, an undecodable sheet is still an error", () => {
+    const root = tempRoot();
+    writeMap(root);
+    write(root, SHEET, solid(4, 4, "#ff0000"));
+    const old = join(root, "old");
+    expect(pack({ root, outDir: old }).ok).toBe(true);
+    expect(frame(old, "whiteboard").source).toBe("placeholder");
+    const r = pack({ root, outDir: join(root, "out"), keepAtlas: old });
+    expect(r.sources.whiteboard).toBe("placeholder");
+    expect(r.sources.sofa).toBe("map");
+    write(root, SHEET, "not a png");
+    const bad = pack({ root, outDir: join(root, "out2"), keepAtlas: old });
+    expect(bad.ok).toBe(false);
+  });
+
+  it("keepAtlas fails when the old office.png or office.json is missing", () => {
+    const { root, old } = oldPack();
+    rmSync(join(old, "office.png"));
+    const r = pack({ root, outDir: join(root, "out"), keepAtlas: old });
+    expect(r.ok).toBe(false);
+    expect(r.errors.join("\n")).toContain("keep-atlas");
+  });
+
+  it("without keepAtlas a missing sheet still trips the overwrite guard", () => {
+    const { root, old } = oldPack();
+    rmSync(join(root, GONE));
+    const r = pack({ root, outDir: old });
+    expect(r.ok).toBe(false);
+    expect(r.errors.join("\n")).toContain("refusing to overwrite");
+  });
+
+  describe("ambient frames (GAME-009)", () => {
+    const entry = (extra: Record<string, unknown> = {}) => ({
+      group: "prop",
+      dir: null,
+      layer: "furniture",
+      tiles: null,
+      blocks: false,
+      shadow: false,
+      ...extra,
+    });
+    const variant = (of: string) => entry({ optional: true, variantOf: of });
+    const anim = (a: string) => ({
+      mode: "over",
+      frames: [`${a}.0`, `${a}.1`],
+      ms: 250,
+      offset: [1, -2],
+    });
+    const registry = () => ({
+      "prop.mug": entry({ anim: anim("fx.a"), states: { on: "prop.mug.on" } }),
+      "fx.a.0": variant("prop.mug"),
+      "fx.a.1": variant("prop.mug"),
+      "prop.mug.on": variant("prop.mug"),
+      "prop.papers": entry({ anim: anim("fx.b"), states: { on: "prop.papers.on" } }),
+      "fx.b.0": variant("prop.papers"),
+      "fx.b.1": variant("prop.papers"),
+      "prop.papers.on": variant("prop.papers"),
+    });
+    const packed = () => {
+      const root = tempRoot();
+      for (const k of ["fx.a.0", "fx.a.1", "prop.mug.on"])
+        write(root, `assets/art/export/${k}.png`, solid(6, 8, "#ffffff"));
+      const out = join(root, "out");
+      const r = pack({ root, outDir: out, registry: registry() });
+      return { r, manifest: readManifest(out) };
+    };
+
+    it("a variant key without export or map art is skipped, not a placeholder", () => {
+      const { r, manifest } = packed();
+      expect(r.errors).toEqual([]);
+      expect(Object.keys(manifest.frames).sort()).toEqual([
+        "fx.a.0",
+        "fx.a.1",
+        "prop.mug",
+        "prop.mug.on",
+        "prop.papers",
+      ]);
+      expect(manifest.meta.sources["fx.a.0"]).toBe("export");
+      expect(manifest.meta.sources["prop.papers"]).toBe("placeholder");
+    });
+
+    it("states/anim are copied to the base frame only when every referenced frame is map/export", () => {
+      const { manifest } = packed();
+      expect(manifest.frames["prop.mug"].anim).toEqual(anim("fx.a"));
+      expect(manifest.frames["prop.mug"].states).toEqual({ on: "prop.mug.on" });
+      expect(manifest.frames["prop.papers"]).not.toHaveProperty("anim");
+      expect(manifest.frames["prop.papers"]).not.toHaveProperty("states");
+    });
+
+    it("selfCheck rejects an anim with ms 100, a frame from another base, and anim on a variant", () => {
+      const reg = registry();
+      const frame = { x: 0, y: 0, w: 1, h: 1, anchor: [0, 0], tiles: [1, 1], blocks: false };
+      const frames = (patch: Record<string, unknown>) => ({
+        frames: Object.fromEntries(
+          Object.keys(reg).map((k) => [k, { ...frame, ...(patch[k] as object) }]),
+        ),
+      });
+      const at = { w: 64, h: 64 };
+      expect(selfCheck(frames({}), reg, at)).toEqual([]);
+      const good = anim("fx.a");
+      const bad = (a: object) => selfCheck(frames({ "prop.mug": { anim: a } }), reg, at);
+      expect(bad({ ...good, ms: 100 }).join()).toContain("anim.ms");
+      expect(bad({ ...good, frames: ["fx.a.0", "fx.b.0"] }).join()).toContain("anim frame 1");
+      expect(selfCheck(frames({ "fx.a.0": { anim: good } }), reg, at).join()).toContain(
+        "not allowed on a variant",
+      );
+    });
   });
 });

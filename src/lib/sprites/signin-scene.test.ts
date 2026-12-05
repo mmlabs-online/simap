@@ -51,7 +51,7 @@ describe("sign-in scene", () => {
       expect(isPixelLook(v.look)).toBe(true);
     }
     const list = signinDrawList(manifest);
-    expect(list.ops.filter((o) => o.layer === "avatar")).toHaveLength(6);
+    expect(list.ops.filter((o) => o.layer === "avatar")).toHaveLength(10);
     expect(list.ops.some((o) => o.layer === "overlay")).toBe(false);
   });
 

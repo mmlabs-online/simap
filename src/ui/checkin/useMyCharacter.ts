@@ -3,19 +3,21 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ApiFetch } from "@/lib/api/fetch";
 import { readMeResult } from "@/lib/identity/flow";
-import { derivedChoice, type PixelLook } from "@/lib/sprites/pixel-look";
+import { lookOptionsOf } from "@/lib/character-look/refs";
+import { characterOfStored, characterOfView } from "@/lib/character-look/resolve";
+import type { CharacterLook } from "@/lib/sprites/character";
 import { createPixelLookApi } from "../portal/pixel-look-api";
 
-export type MyCharacter = { name: string | null; look: PixelLook | null };
+export type MyCharacter = { name: string | null; character: CharacterLook | null };
 
 /**
  * The caller's display name and pixel character for the check-in welcome card (D99): `/api/me` for the name and
- * member id, `/api/me/pixel-look` for a stored look (else the look derived from the member id, as on the map).
+ * member id, `/api/me/look` with the org's option lists (VIS-06) for the resolved character (the look derived from the member id when none is stored, as on the map).
  * Runs once while `enabled`; a failed read leaves the value null.
  */
 export function useMyCharacter(apiFetch: ApiFetch, enabled: boolean): MyCharacter {
   const lookApi = useMemo(() => createPixelLookApi(apiFetch), [apiFetch]);
-  const [out, setOut] = useState<MyCharacter>({ name: null, look: null });
+  const [out, setOut] = useState<MyCharacter>({ name: null, character: null });
 
   useEffect(() => {
     if (!enabled) return;
@@ -32,12 +34,22 @@ export function useMyCharacter(apiFetch: ApiFetch, enabled: boolean): MyCharacte
       } catch {
         // name and character stay unknown
       }
-      let look: PixelLook | null = null;
+      let character: CharacterLook | null = null;
       if (memberId !== null) {
-        const r = await lookApi.get();
-        look = r.ok && r.value ? r.value : derivedChoice(memberId);
+        const [own, options, items] = await Promise.all([
+          lookApi.get(),
+          lookApi.loadOptions(),
+          lookApi.loadItems(),
+        ]);
+        character =
+          options.ok && items.ok
+            ? characterOfStored(
+                { v2: own.ok ? own.value : null, v1: null, seed: memberId },
+                lookOptionsOf(options.value, items.value),
+              )
+            : characterOfView({ look: null }, memberId);
       }
-      if (live) setOut({ name, look });
+      if (live) setOut({ name, character });
     })();
     return () => {
       live = false;

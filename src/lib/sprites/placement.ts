@@ -1,5 +1,7 @@
+import { characterOfView } from "@/lib/character-look/resolve";
 import { placeDevices, resolveDeviceArt } from "./device-slots";
-import { avatarFrames, facingView } from "./avatar";
+import { facingView, fnv1a } from "./avatar";
+import { characterOps, restPose, toFrameOps, type CharacterLook } from "./character";
 import { ROTATION_TO_DIR, resolveFrameKey } from "./frame-key";
 import { chairFor, seatParts } from "./seat-parts";
 import { STANDARD_SEAT_SHAPE, type SeatShape } from "@/lib/seat-sets/shape";
@@ -14,7 +16,6 @@ import type {
 } from "./layout";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
 import { overlayFor } from "./overlay";
-import { resolveLook } from "./pixel-look";
 import { REGISTRY } from "./registry";
 import type { Direction, Layer, SpriteFrame, SpriteManifest } from "./types";
 
@@ -25,7 +26,15 @@ export { ROTATION_TO_DIR, chairFor, resolveFrameKey };
 export type Rect = { x: number; y: number; w: number; h: number };
 
 export type DrawOp =
-  | ({ type: "frame"; layer: Layer; key: string; tint: string | null } & Rect)
+  | ({
+      type: "frame";
+      layer: Layer;
+      key: string;
+      /** The chosen colour; paint remaps the frame's three index colours to a ramp derived from it. */
+      tint: string | null;
+      /** Draw mirrored inside the op box. */
+      flip?: boolean;
+    } & Rect)
   | ({ type: "shadow"; layer: "shadow" } & Rect)
   | ({ type: "screen"; layer: "overlay" } & Rect)
   | ({ type: "image"; layer: Layer; src: string; version: number } & Rect)
@@ -46,8 +55,35 @@ export type SeatBox = {
   standing?: true;
 } & Rect;
 
-/** A present seat's avatar ops, drawn by the overlay canvas (typing idle) instead of the static layer. */
-export type IdleSeat = { seatId: string; ops: Extract<DrawOp, { type: "frame" }>[] };
+/**
+ * A present seat's character, drawn by the overlay canvas (type and blink, VIS-02) instead of the static layer.
+ * `seed` = `fnv1a` of the member's seed (the phase of its animation); `x`/`y` = the spot's pixel position; `mask` = the
+ * ops the overlay erases after drawing it (the desk of a character that sits behind it).
+ */
+export type IdleSeat = {
+  seatId: string;
+  seed: number;
+  look: CharacterLook;
+  mode: SeatShape["mode"];
+  dir: Direction;
+  x: number;
+  y: number;
+  mask: DrawOp[];
+};
+
+/**
+ * An ambient animation drawn by the overlay canvas (GAME-009): `frames` = the "over" frames of a key's `anim` at `x`/`y`
+ * (the op's top-left plus the offset), `pulse` = a glow over a lit monitor's screen rect. `n` frames of `ms` each;
+ * `seed` = the phase.
+ */
+export type AmbientItem = {
+  id: string;
+  seed: number;
+  ms: number;
+  n: number;
+  x: number;
+  y: number;
+} & ({ kind: "frames"; keys: string[] } | { kind: "pulse"; w: number; h: number });
 
 export type DrawList = {
   ops: DrawOp[];
@@ -56,6 +92,8 @@ export type DrawList = {
   unknown: string[];
   /** Only when `art.idle` is on. */
   idle?: IdleSeat[];
+  /** Only when `art.ambient` is on. */
+  ambient?: AmbientItem[];
 };
 
 const EMPTY_VIEW: SeatView = { state: "empty", avatarSeed: null, name: null, look: null };
@@ -100,6 +138,10 @@ type SeatItem = {
   dir: Direction;
   chairX: number;
   chairY: number;
+  /** The seat's mode, the pose at its spot (sit at a chair, stand at a desk-only seat) and whether it has a desk. */
+  mode: SeatShape["mode"];
+  pose: "sit" | "stand";
+  desk: boolean;
   /** Drawn rects of the seat's monitors (frame art or image box), for the presence screen glow. */
   monitors: Rect[];
 };
@@ -144,10 +186,12 @@ export function buildDrawList(
     image?: (key: string, dir: Direction, version: number) => ItemImageSize | null;
     /** Presence view only: `away` seats draw no character, `present` seats get the monitor screen on. Undefined = as always. */
     presence?: Readonly<Record<string, SeatPresence>>;
-    /** Presence view only: present seats with a monitor return their avatar ops in `idle` (drawn by the overlay canvas) instead of `ops`. */
+    /** Presence view only: present seats return their character in `idle` (drawn by the overlay canvas) instead of `ops`. */
     idle?: boolean;
     /** Per seat id: desk and chair of the seat's set. A seat without an entry is Standard (desk and chair). */
     shapes?: Readonly<Record<string, SeatShape>>;
+    /** Presence view only: steam and screen pulses return in `ambient` (drawn by the overlay canvas). Off = nothing animated. */
+    ambient?: boolean;
   } = {},
 ): DrawList {
   const unknown: string[] = [];
@@ -196,6 +240,12 @@ export function buildDrawList(
     if (op) emit(op);
   };
   const idle: IdleSeat[] = [];
+  const ambient: AmbientItem[] = [];
+  /** Item ids of each seat's desk group (its desk and devices), and the ops they emitted. */
+  const deskGroup = new Map<string, string>();
+  const groupOps = new Map<string, DrawOp[]>();
+  /** Ops that sort with the furniture tier although they are avatar ops (a character behind its desk). */
+  const furnitureRank = new Set<DrawOp>();
   const lookup = (sprite: string, rotation: Rotation) => {
     const key = resolveFrameKey(sprite, rotation);
     const frame = key ? manifest.frames[key] : undefined;
@@ -401,15 +451,35 @@ export function buildDrawList(
       dir: parts.spot.dir,
       chairX: parts.spot.x,
       chairY: parts.spot.y,
+      mode: shape.mode,
+      pose: parts.spot.pose,
+      desk: parts.desk !== null,
       monitors,
     });
+    if (parts.desk) deskGroup.set(seat.id, seat.id);
     // A chair-only seat draws no device sprites (LAY-06).
     const types = parts.desk
       ? (seatDevices[seat.id] ?? []).map((d) => resolveDeviceArt(d, imageReady))
       : [];
+    const lit = art.presence?.[seat.id] === "present" && seatViews[seat.id]?.avatarSeed != null;
     placeDevices(seat, footprint, dir, types).forEach((d, n) => {
       if (!manifest.frames[d.key]) {
         unknown.push(d.key);
+        return;
+      }
+      deskGroup.set(`${seat.id}:dev:${n}`, seat.id);
+      // A manifest `states.on` frame replaces a lit monitor's base frame (and its screen rect).
+      const on =
+        lit && d.kind === "monitor" && d.art.type !== "image" && d.art.type !== "placeholder"
+          ? manifest.frames[d.key].states?.on
+          : undefined;
+      if (on !== undefined && manifest.frames[on]) {
+        addItem(`${seat.id}:dev:${n}`, on, d.x, d.y, {
+          sub: true,
+          offset: d.offset,
+          under: d.under,
+          hostRow: seat.y + footprint[1] - 1,
+        });
         return;
       }
       addItem(`${seat.id}:dev:${n}`, d.key, d.x, d.y, {
@@ -472,7 +542,27 @@ export function buildDrawList(
     )
     .map((e) => e.item);
 
-  for (const item of ordered) {
+  type Seated = { look: CharacterLook; ops: DrawOp[]; presence: SeatPresence | undefined };
+  const seated = new Map<string, Seated>();
+  const pendingBehind = new Map<string, DrawOp[]>();
+  for (const s of seatItems) {
+    const view = seatViews[s.id] ?? EMPTY_VIEW;
+    const presence = art.presence?.[s.id];
+    if (view.avatarSeed === null || presence === "away") continue;
+    const look = characterOfView(view, view.avatarSeed);
+    const charOps = toFrameOps(
+      characterOps(look, restPose({ dir: s.dir, pose: s.pose }), manifest),
+      s.chairX * TILE,
+      s.chairY * TILE,
+    );
+    seated.set(s.id, { look, ops: charOps, presence });
+    const isIdle = art.idle === true && presence === "present";
+    if (isIdle) {
+      for (const op of charOps) bounds = union(bounds, op);
+    } else if (s.dir === "s" && s.desk) pendingBehind.set(s.id, charOps);
+  }
+
+  const emitItem = (item: Item) => {
     if (item.custom) {
       const { x, y } = { x: item.x * TILE, y: item.y * TILE };
       if (item.custom.type === "image") {
@@ -481,7 +571,7 @@ export function buildDrawList(
       } else {
         emit({ type: "placeholder", layer: item.layer, x, y, w: item.w * TILE, h: item.d * TILE });
       }
-      continue;
+      return;
     }
     if (REGISTRY[item.key].shadow) {
       emit({
@@ -505,32 +595,74 @@ export function buildDrawList(
         h: DEVICE_IMAGE,
       });
     } else {
-      emitFrame(item.layer, item.key, item.x, item.y, item.offset);
+      const op = frameOp(item.layer, item.key, item.x, item.y, item.offset);
+      if (!op) return;
+      emit(op);
+      // "over" frames (steam) ride on the overlay canvas; `replace` waits for GAME-009.1.
+      const anim = art.ambient ? manifest.frames[item.key].anim : undefined;
+      if (anim?.mode === "over" && anim.frames.every((k) => manifest.frames[k])) {
+        ambient.push({
+          kind: "frames",
+          id: item.id,
+          seed: fnv1a(item.id),
+          ms: anim.ms,
+          n: anim.frames.length,
+          keys: anim.frames,
+          x: op.x + (anim.offset?.[0] ?? 0),
+          y: op.y + (anim.offset?.[1] ?? 0),
+        });
+      }
+    }
+  };
+
+  for (const item of ordered) {
+    const group = deskGroup.get(item.id);
+    const behind = group === undefined ? undefined : pendingBehind.get(group);
+    if (behind) {
+      // A seat facing south: the character is drawn before its desk, so the desk hides the legs.
+      for (const op of behind) {
+        emit(op);
+        furnitureRank.add(op);
+      }
+      pendingBehind.delete(group!);
+    }
+    const from = ops.length;
+    emitItem(item);
+    if (group !== undefined) {
+      const list = groupOps.get(group) ?? [];
+      list.push(...ops.slice(from).filter((o) => o.type !== "shadow"));
+      groupOps.set(group, list);
     }
   }
 
   for (const s of seatItems) {
     const view = seatViews[s.id] ?? EMPTY_VIEW;
-    const presence = art.presence?.[s.id];
-    if (view.avatarSeed !== null && presence !== "away") {
+    const c = seated.get(s.id);
+    if (c) {
       const avatar = facingView(s.dir);
-      const idleSeat = art.idle === true && presence === "present" && s.monitors.length > 0;
-      const idleOps: IdleSeat["ops"] = [];
-      for (const f of avatarFrames(resolveLook(view.look, view.avatarSeed), avatar)) {
-        if (!idleSeat) {
-          emitFrame("avatar", f.key, s.chairX, s.chairY, [0, 0], f.tint);
-          continue;
-        }
-        const op = frameOp("avatar", f.key, s.chairX, s.chairY, [0, 0], f.tint);
-        if (!op) continue;
-        bounds = union(bounds, op);
-        idleOps.push(op);
+      if (art.idle === true && c.presence === "present") {
+        idle.push({
+          seatId: s.id,
+          seed: fnv1a(view.avatarSeed!),
+          look: c.look,
+          mode: s.mode,
+          dir: s.dir,
+          x: s.chairX * TILE,
+          y: s.chairY * TILE,
+          mask: s.dir === "s" && s.desk ? (groupOps.get(s.id) ?? []) : [],
+        });
+      } else if (!c.ops.some((o) => furnitureRank.has(o))) {
+        for (const op of c.ops) emit(op);
       }
-      if (idleSeat) idle.push({ seatId: s.id, ops: idleOps });
-      if (presence === "present") {
-        for (const m of s.monitors) {
-          emit({ type: "screen", layer: "overlay", ...screenRect(m, avatar) });
-        }
+      if (c.presence === "present") {
+        s.monitors.forEach((m, i) => {
+          const rect = screenRect(m, avatar);
+          emit({ type: "screen", layer: "overlay", ...rect });
+          if (art.ambient) {
+            const id = `${s.id}:screen:${i}`;
+            ambient.push({ kind: "pulse", id, seed: fnv1a(id), ms: 500, n: 2, ...rect });
+          }
+        });
       }
     }
     for (const o of overlayFor(view.state, s.footprint)) {
@@ -539,7 +671,9 @@ export function buildDrawList(
     }
   }
 
-  const rank = (op: DrawOp) => manifest.layers.indexOf(op.layer);
+  const furnitureAt = manifest.layers.indexOf("furniture");
+  const rank = (op: DrawOp) =>
+    furnitureRank.has(op) ? furnitureAt : manifest.layers.indexOf(op.layer);
   const sorted = ops
     .map((op, i) => ({ op, i }))
     .sort((a, b) => rank(a.op) - rank(b.op) || a.i - b.i)
@@ -551,5 +685,6 @@ export function buildDrawList(
     seats: seatOrder(seatBoxes),
     unknown,
     ...(art.idle ? { idle } : {}),
+    ...(art.ambient ? { ambient } : {}),
   };
 }

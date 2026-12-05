@@ -2,7 +2,7 @@ import { LIBRARY_ITEMS } from "@/lib/map-items/library";
 import type { MapItemDto } from "@/lib/map-items/types";
 import { anchorKey, type SeatShapeRef } from "@/lib/seat-sets/shape";
 import type { SeatSetDto } from "@/lib/seat-sets/types";
-import { REGISTRY } from "@/lib/sprites/registry";
+import { PLACEABLE_ENTRIES } from "@/lib/sprites/registry";
 import { FIXTURE_GROUPS, spriteInfo } from "@/lib/validate/layout";
 import { seatSetOf, toShapeRef } from "./seat-sets";
 import type { Tool } from "./place-tool";
@@ -28,7 +28,7 @@ export function paletteEntries(): PaletteEntry[] {
     if (info) seats.push({ sprite, name: sprite, kind: "seat", ...info });
   }
   const bases = new Set<string>();
-  for (const [key, entry] of Object.entries(REGISTRY)) {
+  for (const [key, entry] of PLACEABLE_ENTRIES) {
     bases.add(entry.dir !== null ? key.slice(0, -2) : key);
   }
   const fixtures: PaletteEntry[] = [];

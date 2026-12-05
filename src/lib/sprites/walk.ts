@@ -1,16 +1,17 @@
+import { characterOfView } from "@/lib/character-look/resolve";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
+import { walkDir } from "./avatar";
 import {
-  avatarFrames,
-  facingView,
-  avatarWalkFrames,
-  walkDir,
-  WALK_STEPS,
-  type AvatarView,
-  type WalkPose,
-} from "./avatar";
+  characterOps,
+  restPose,
+  toFrameOps,
+  walkKeyFrame,
+  type CharacterLook,
+  type Pose,
+} from "./character";
 import type { SeatView } from "./layout";
 import { TILE, type DrawOp } from "./placement";
-import { resolveLook, type PixelLook } from "./pixel-look";
+import type { PixelLook } from "./pixel-look";
 import type { SpriteManifest } from "./types";
 import { findPath, pathFromDoor, type Tile, type WalkGrid } from "./walk-path";
 
@@ -18,9 +19,13 @@ import { findPath, pathFromDoor, type Tile, type WalkGrid } from "./walk-path";
 export const STEP_MS = 357;
 export const MAX_WALK_MS = 4300;
 export const FADE_MS = 250;
+/** Frames of one walk cycle (VIS-02: stand, left step, stand, right step), one cycle per tile: about 89 ms a frame. */
+export const WALK_FRAMES = 4;
 export const MAX_WALKERS = 8;
+/** One sit<->stand transition frame (VIS-02, GAME-011), played at the chair before a walk out and after a walk in. */
+export const TRANSITION_MS = 150;
 
-export type Who = { seed: string; look: PixelLook | null };
+export type Who = { seed: string; look: PixelLook | null; character?: CharacterLook };
 
 /** What changed in a room's presence between two answers. */
 export type Intent =
@@ -43,10 +48,14 @@ export type ActiveWalk = {
   who: Who;
   path: Tile[];
   t0: number;
+  /** Total ms: `leadMs` + the walk + `tailMs` (a fade: its own length). */
   duration: number;
-  /** The pose before the first step and after the last (null: face the walking direction). */
-  startView: AvatarView | null;
-  endView: AvatarView | null;
+  /** Transition ms before the first step (walk out of a seat) and after the last (walk into a seat); 0 without a transition. */
+  leadMs: number;
+  tailMs: number;
+  /** The pose before the first step and after the last (null: stand facing the walking direction). */
+  startPose: Pose | null;
+  endPose: Pose | null;
   /** The seat drawn as away on the static layer until this walk ends. */
   hideSeat: string | null;
 };
@@ -64,7 +73,13 @@ function present(presence: Presence, views: Views): Map<string, { seat: string; 
   const out = new Map<string, { seat: string; who: Who }>();
   for (const seat of Object.keys(presence).sort()) {
     const seed = isHere(presence, views, seat);
-    if (seed !== null) out.set(`${seat}|${seed}`, { seat, who: { seed, look: views[seat].look } });
+    if (seed !== null) {
+      const { look, character } = views[seat];
+      out.set(`${seat}|${seed}`, {
+        seat,
+        who: { seed, look, ...(character ? { character } : {}) },
+      });
+    }
   }
   return out;
 }
@@ -113,29 +128,39 @@ export function presenceStep(
   return { baseline: next, intents: same ? diffPresence(baseline, next) : [] };
 }
 
-function plan(intent: Intent, grid: WalkGrid, now: number): ActiveWalk[] {
+function plan(intent: Intent, grid: WalkGrid, now: number, transition: boolean): ActiveWalk[] {
   const chair = (seat: string) => grid.spots[seat];
-  const seated = (seat: string) => facingView(chair(seat).dir);
+  const rest = (seat: string) => restPose(chair(seat));
   const base = { seed: intent.who.seed, who: intent.who, t0: now };
-  const walk = (mode: ActiveWalk["mode"], path: Tile[], v: Partial<ActiveWalk>): ActiveWalk => ({
-    ...base,
-    id: base.seed,
-    kind: "walk",
-    mode,
-    path,
-    duration: Math.min(MAX_WALK_MS, STEP_MS * (path.length - 1)),
-    startView: null,
-    endView: null,
-    hideSeat: null,
-    ...v,
-  });
+  const walk = (mode: ActiveWalk["mode"], path: Tile[], v: Partial<ActiveWalk>): ActiveWalk => {
+    const w: ActiveWalk = {
+      ...base,
+      id: base.seed,
+      kind: "walk",
+      mode,
+      path,
+      duration: Math.min(MAX_WALK_MS, STEP_MS * (path.length - 1)),
+      leadMs: 0,
+      tailMs: 0,
+      startPose: null,
+      endPose: null,
+      hideSeat: null,
+      ...v,
+    };
+    if (w.kind === "walk" && transition) {
+      w.leadMs = w.startPose?.anim === "sit" ? TRANSITION_MS : 0;
+      w.tailMs = w.endPose?.anim === "sit" ? TRANSITION_MS : 0;
+      w.duration += w.leadMs + w.tailMs;
+    }
+    return w;
+  };
   const fade = (mode: "in" | "out", seat: string, id: string): ActiveWalk =>
     walk(mode, [chair(seat)], {
       id,
       kind: "fade",
       duration: FADE_MS,
-      startView: seated(seat),
-      endView: seated(seat),
+      startPose: rest(seat),
+      endPose: rest(seat),
       hideSeat: mode === "in" ? seat : null,
     });
 
@@ -145,8 +170,8 @@ function plan(intent: Intent, grid: WalkGrid, now: number): ActiveWalk[] {
     if (path && path.length > 1) {
       return [
         walk("move", path, {
-          startView: seated(intent.from),
-          endView: seated(intent.to),
+          startPose: rest(intent.from),
+          endPose: rest(intent.to),
           hideSeat: intent.to,
         }),
       ];
@@ -157,9 +182,9 @@ function plan(intent: Intent, grid: WalkGrid, now: number): ActiveWalk[] {
   const door = pathFromDoor(grid, intent.seat);
   if (!door.ok || door.path.length < 2) return [fade(intent.kind, intent.seat, base.seed)];
   if (intent.kind === "in") {
-    return [walk("in", door.path, { endView: seated(intent.seat), hideSeat: intent.seat })];
+    return [walk("in", door.path, { endPose: rest(intent.seat), hideSeat: intent.seat })];
   }
-  return [walk("out", [...door.path].reverse(), { startView: seated(intent.seat) })];
+  return [walk("out", [...door.path].reverse(), { startPose: rest(intent.seat) })];
 }
 
 /** Adds the animations of `intents` (replacing a member's running one). Reduced motion shows the end state at once (PRE-07). */
@@ -168,12 +193,12 @@ export function startWalks(
   intents: readonly Intent[],
   grid: WalkGrid,
   now: number,
-  opts: { reduced: boolean },
+  opts: { reduced: boolean; transition?: boolean },
 ): WalkState {
   if (opts.reduced) return NO_WALKS;
   let walks = state.walks;
   for (const intent of intents) {
-    const added = plan(intent, grid, now);
+    const added = plan(intent, grid, now, opts.transition === true);
     if (added.length === 0) continue;
     const kept = walks.filter((w) => w.seed !== intent.who.seed);
     if (kept.length + added.length > MAX_WALKERS) continue;
@@ -186,9 +211,8 @@ export type WalkFrame = {
   /** Tile units (fractional while walking). */
   x: number;
   y: number;
-  view: AvatarView;
-  /** The walking pose (direction of travel and step) while walking; null for the seated frames (fades, start, end). */
-  walk: WalkPose | null;
+  /** Stand at the start and end of a walk, the walk frame in between, the rest pose for fades. */
+  pose: Pose;
   alpha: number;
   /** Pixels to lift the character, 0 or 1 (a step bob). */
   bob: number;
@@ -197,42 +221,48 @@ export type WalkFrame = {
 
 /** Where one character is at `now`; time past the end is clamped (a hidden tab). */
 export function walkFrame(walk: ActiveWalk, now: number): WalkFrame {
-  const p = walk.duration <= 0 ? 1 : Math.min(1, Math.max(0, (now - walk.t0) / walk.duration));
-  const done = p >= 1;
+  const t = now - walk.t0;
+  const done = walk.duration <= 0 || t >= walk.duration;
   if (walk.kind === "fade") {
-    const t = walk.path[0];
+    const p = walk.duration <= 0 ? 1 : Math.min(1, Math.max(0, t / walk.duration));
+    const at = walk.path[0];
     return {
-      x: t.x,
-      y: t.y,
-      view: walk.endView ?? "front",
-      walk: null,
+      x: at.x,
+      y: at.y,
+      pose: walk.endPose ?? { anim: "sit", dir: "s", frame: 0 },
       alpha: walk.mode === "in" ? p : 1 - p,
       bob: 0,
       done,
     };
   }
   const segments = walk.path.length - 1;
+  const trans = (tile: Tile, pose: Pose | null): WalkFrame => ({
+    x: tile.x,
+    y: tile.y,
+    pose: { anim: "trans", dir: pose?.dir ?? "s", frame: 0 },
+    alpha: 1,
+    bob: 0,
+    done: false,
+  });
+  if (walk.leadMs > 0 && t < walk.leadMs) return trans(walk.path[0], walk.startPose);
+  if (walk.tailMs > 0 && !done && t >= walk.duration - walk.tailMs)
+    return trans(walk.path[segments], walk.endPose);
+  const walkMs = walk.duration - walk.leadMs - walk.tailMs;
+  const p = Math.min(1, Math.max(0, (t - walk.leadMs) / walkMs));
   const pos = p * segments;
   const i = Math.min(Math.floor(pos), segments - 1);
   const a = walk.path[i];
   const b = walk.path[i + 1];
   const f = pos - i;
   const dir = walkDir(a, b);
-  let view: AvatarView = dir === "n" ? "back" : "front";
-  let pose: WalkPose | null = { dir, step: Math.floor(pos * 2) % WALK_STEPS };
-  if (p <= 0 && walk.startView) {
-    view = walk.startView;
-    pose = null;
-  }
-  if (done && walk.endView) {
-    view = walk.endView;
-    pose = null;
-  }
+  const stand: Pose = { anim: "stand", dir, frame: 0 };
+  let pose: Pose = { anim: "walk", dir, frame: Math.floor(pos * WALK_FRAMES + 0.5) % WALK_FRAMES };
+  if (p <= 0 && walk.leadMs === 0) pose = walk.startPose ?? stand;
+  if (done) pose = walk.endPose ?? stand;
   return {
     x: a.x + (b.x - a.x) * f,
     y: a.y + (b.y - a.y) * f,
-    view,
-    walk: pose,
+    pose,
     alpha: walk.mode === "out" && done ? 0 : 1,
     bob: Math.floor(pos * 2) % 2,
     done,
@@ -243,33 +273,19 @@ export function walkFrame(walk: ActiveWalk, now: number): WalkFrame {
 export function walkerOps(
   manifest: SpriteManifest,
   who: Who,
-  view: AvatarView,
+  pose: Pose,
   x: number,
   y: number,
   bob = 0,
-  walk: WalkPose | null = null,
 ): Extract<DrawOp, { type: "frame" }>[] {
-  const ops: Extract<DrawOp, { type: "frame" }>[] = [];
-  const look = resolveLook(who.look, who.seed);
-  const seated = avatarFrames(look, view);
-  const frames = walk ? avatarWalkFrames(look, walk) : seated;
-  for (const [i, wanted] of frames.entries()) {
-    // A walk key missing from the manifest falls back to the layer's seated frame.
-    const f = manifest.frames[wanted.key] ? wanted : seated[i];
-    const frame = manifest.frames[f.key];
-    if (!frame) continue;
-    ops.push({
-      type: "frame",
-      layer: "avatar",
-      key: f.key,
-      tint: f.tint,
-      x: Math.round(x * TILE) + frame.anchor[0],
-      y: Math.round(y * TILE) + frame.anchor[1] - bob,
-      w: frame.w,
-      h: frame.h,
-    });
-  }
-  return ops;
+  const look = characterOfView(who, who.seed);
+  const keyed =
+    pose.anim === "walk" ? { ...pose, frame: walkKeyFrame(manifest, pose.dir, pose.frame) } : pose;
+  return toFrameOps(
+    characterOps(look, keyed, manifest),
+    Math.round(x * TILE),
+    Math.round(y * TILE) - bob,
+  );
 }
 
 /** Seats whose character is still walking in, so the static layer must not draw it yet. */

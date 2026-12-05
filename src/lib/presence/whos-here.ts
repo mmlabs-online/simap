@@ -1,5 +1,6 @@
 import type { SeatView } from "@/lib/sprites/layout";
-import { derivedChoice, parsePixelLook, type PixelLook } from "@/lib/sprites/pixel-look";
+import { characterOfView } from "@/lib/character-look/resolve";
+import type { CharacterLook } from "@/lib/sprites/character";
 import type { PresenceSource, RoomPresenceMember } from "./types";
 
 export type WhosHereRow = {
@@ -11,7 +12,7 @@ export type WhosHereRow = {
   checkedInAt: string;
   time: string;
   source: PresenceSource;
-  look: PixelLook;
+  character: CharacterLook;
   /** The seat is drawn on the map, so selecting the row can focus it. */
   focusable: boolean;
 };
@@ -41,7 +42,6 @@ export function whosHereRows({
 }): WhosHereRow[] {
   return members.map((m) => {
     const view = seatViews[m.seatId];
-    const own = view && view.avatarSeed === m.memberId ? parsePixelLook(view.look) : null;
     return {
       memberId: m.memberId,
       name: m.displayName,
@@ -50,7 +50,10 @@ export function whosHereRows({
       checkedInAt: m.checkedInAt,
       time: checkinTime(m.checkedInAt),
       source: m.source,
-      look: own ?? derivedChoice(m.memberId),
+      character: characterOfView(
+        view && view.avatarSeed === m.memberId ? view : { look: null },
+        m.memberId,
+      ),
       focusable: placedCodes.has(m.seatCode),
     };
   });

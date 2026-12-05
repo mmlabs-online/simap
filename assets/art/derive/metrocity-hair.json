@@ -1,0 +1,817 @@
+{
+  "out": { "sheet": "assets/art/derived/metrocity-hair.png", "size": [128, 224] },
+  "cells": [
+    {
+      "at": [0, 0],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [0, 96, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "mid",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [0, 32],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [0, 224, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "mid",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [0, 64],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [0, 160, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "mid",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [0, 96],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [0, 0, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "mid",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140",
+            "#641703": "mid",
+            "#7a2500": "light",
+            "#4b0802": "dark",
+            "#4c0700": "dark",
+            "#480714": "dark",
+            "#320000": "#2a3140"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [0, 128],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [0, 192, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "dark",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140",
+            "#606060": "light",
+            "#424242": "mid"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [0, 160],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [0, 64, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "mid",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140",
+            "#ff9b80": "light",
+            "#ffc199": "light",
+            "#f8774d": "mid",
+            "#b12c23": "dark",
+            "#d63429": "dark",
+            "#891a21": "#2a3140",
+            "#8c1a22": "#2a3140"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [0, 192],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [0, 32, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "mid",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140",
+            "#f0e1de": "light",
+            "#fff1ef": "light",
+            "#daccc9": "mid",
+            "#e9d7d4": "mid",
+            "#b0a6a3": "dark",
+            "#bfb6b3": "dark"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [32, 0],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [192, 96, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "mid",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [32, 32],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [192, 224, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "mid",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [32, 64],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [192, 160, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "mid",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [32, 96],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [192, 0, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "mid",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140",
+            "#641703": "mid",
+            "#7a2500": "light",
+            "#4b0802": "dark",
+            "#4c0700": "dark",
+            "#480714": "dark",
+            "#320000": "#2a3140"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [32, 128],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [192, 192, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "dark",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140",
+            "#606060": "light",
+            "#424242": "mid"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [32, 160],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [192, 64, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "mid",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140",
+            "#ff9b80": "light",
+            "#ffc199": "light",
+            "#f8774d": "mid",
+            "#b12c23": "dark",
+            "#d63429": "dark",
+            "#891a21": "#2a3140",
+            "#8c1a22": "#2a3140"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [32, 192],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [192, 32, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "mid",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140",
+            "#f0e1de": "light",
+            "#fff1ef": "light",
+            "#daccc9": "mid",
+            "#e9d7d4": "mid",
+            "#b0a6a3": "dark",
+            "#bfb6b3": "dark"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [64, 0],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [384, 96, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "mid",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [64, 32],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [384, 224, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "mid",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [64, 64],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [384, 160, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "mid",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [64, 96],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [384, 0, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "mid",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140",
+            "#641703": "mid",
+            "#7a2500": "light",
+            "#4b0802": "dark",
+            "#4c0700": "dark",
+            "#480714": "dark",
+            "#320000": "#2a3140"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [64, 128],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [384, 192, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "dark",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140",
+            "#606060": "light",
+            "#424242": "mid"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [64, 160],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [384, 64, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "mid",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140",
+            "#ff9b80": "light",
+            "#ffc199": "light",
+            "#f8774d": "mid",
+            "#b12c23": "dark",
+            "#d63429": "dark",
+            "#891a21": "#2a3140",
+            "#8c1a22": "#2a3140"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [64, 192],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [384, 32, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "mid",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140",
+            "#f0e1de": "light",
+            "#fff1ef": "light",
+            "#daccc9": "mid",
+            "#e9d7d4": "mid",
+            "#b0a6a3": "dark",
+            "#bfb6b3": "dark"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [96, 0],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [576, 96, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "mid",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [96, 32],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [576, 224, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "mid",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [96, 64],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [576, 160, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "mid",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [96, 96],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [576, 0, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "mid",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140",
+            "#641703": "mid",
+            "#7a2500": "light",
+            "#4b0802": "dark",
+            "#4c0700": "dark",
+            "#480714": "dark",
+            "#320000": "#2a3140"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [96, 128],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [576, 192, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "dark",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140",
+            "#606060": "light",
+            "#424242": "mid"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [96, 160],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [576, 64, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "mid",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140",
+            "#ff9b80": "light",
+            "#ffc199": "light",
+            "#f8774d": "mid",
+            "#b12c23": "dark",
+            "#d63429": "dark",
+            "#891a21": "#2a3140",
+            "#8c1a22": "#2a3140"
+          },
+          "strict": true
+        }
+      ]
+    },
+    {
+      "at": [96, 192],
+      "src": "assets/art/sources/metrocity/v1/Hair/Hairs.png",
+      "rect": [576, 32, 32, 32],
+      "steps": [
+        { "keepRects": [[8, 1, 16, 18]] },
+        {
+          "map": {
+            "#fba327": "light",
+            "#e8941e": "light",
+            "#fbf236": "light",
+            "#464646": "light",
+            "#cc741d": "mid",
+            "#242424": "mid",
+            "#9f5413": "dark",
+            "#9e510d": "dark",
+            "#bd600f": "dark",
+            "#441319": "#2a3140",
+            "#451b1d": "#2a3140",
+            "#591a22": "#2a3140",
+            "#000000": "#2a3140",
+            "#f0e1de": "light",
+            "#fff1ef": "light",
+            "#daccc9": "mid",
+            "#e9d7d4": "mid",
+            "#b0a6a3": "dark",
+            "#bfb6b3": "dark"
+          },
+          "strict": true
+        }
+      ]
+    }
+  ]
+}

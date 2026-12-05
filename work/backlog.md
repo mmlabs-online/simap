@@ -250,9 +250,35 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-098.2 | Dashboard seat-usage trend chart for Manager+ | BACKLOG | P3 | M | ui, ux | SIM-098 | none | 0 | 2026-12-03 |
 | BUG-012 | A long display name of very wide glyphs breaks the Members list row and avatar | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-03 |
 | SIM-132 | Simplify the chat emoji picker to one emoji grid (no search, no tabs) | DONE | P3 | S | ui, ux | SIM-100 | none | 1 | 2026-12-04 |
+| GAME-001 | Character renderer core: layers, head anchors, palette remap, mirroring, fallback | MERGED | P2 | M | architecture, ui | — | none | 1 | 2026-12-03 |
+| GAME-002 | Animation states on the map: stand, sit in 4 directions, 4-frame walk, type, blink | MERGED | P2 | M | ui, ux | GAME-001 | none | 1 | 2026-12-03 |
+| GAME-003 | Character template sheets and art tooling (derive, palette, contact sheet) | MERGED | P2 | M | architecture | GAME-001 | none | 1 | 2026-12-03 |
+| GAME-004 | Furniture palette pass | MERGED | P2 | M | ui | — | none | 2 | 2026-12-03 |
+| GAME-005 | Import the MetroCity base: body, head recut, hair, outfits, shadow | MERGED | P2 | M | ui | GAME-003 | none | 1 | 2026-12-03 |
+| GAME-006 | Draw sit and type frames | MERGED | P2 | M | ui, ux | GAME-005, GAME-002 | none | 2 | 2026-12-03 |
+| GAME-007 | Draw heads, blink and hair styles | MERGED | P2 | M | ui, ux | GAME-005 | none | 1 | 2026-12-03 |
+| GAME-008 | New character head off the map | MERGED | P2 | S | ui | GAME-007 | none | 2 | 2026-12-03 |
+| GAME-009 | Furniture states and ambient animation | MERGED | P3 | M | architecture, ui | GAME-004 | none | 1 | 2026-12-03 |
+| GAME-010 | UTC+7 time-of-day light tint | MERGED | P3 | S | ui, ux | GAME-009 | none | 1 | 2026-12-03 |
+| GAME-011 | sit↔stand transition | MERGED | P3 | S | ui | GAME-006 | none | 1 | 2026-12-04 |
+| GAME-012 | Camera easing | MERGED | P3 | S | ui, ux | — | none | 1 | 2026-12-04 |
+| GAME-013 | Character options model and seed | MERGED | P3 | M | db, security | GAME-007 | plan-approval | 1 | 2026-12-04 |
+| GAME-014 | Character options API | MERGED | P3 | M | api, security | GAME-013 | none | 1 | 2026-12-04 |
+| GAME-015 | Characters page: Colours and Hair styles | MERGED | P3 | M | ui, ux | GAME-014 | none | 2 | 2026-12-04 |
+| GAME-016 | Starter wardrobe art | MERGED | P3 | M | ui | GAME-007 | none | 1 | 2026-12-04 |
+| GAME-017 | Wardrobe items model and API | MERGED | P3 | M | db, api, security | GAME-013, GAME-016 | plan-approval | 1 | 2026-12-04 |
+| GAME-018 | Member look from org options | MERGED | P3 | M | api, ui, ux | GAME-014, GAME-017 | none | 1 | 2026-12-04 |
+| GAME-019 | Characters page: Items section | MERGED | P3 | S | ui | GAME-015, GAME-017 | none | 2 | 2026-12-04 |
+| GAME-020 | Contract migration: drop the index look (slice 1: copy + stop using pixel_look) | MERGED | P3 | M | db | GAME-018 | plan-approval | 1 | 2026-12-05 |
+| GAME-020.1 | Drop members.pixel_look | BACKLOG | P3 | S | db | GAME-020, M-G5 | plan-approval | 0 | 2026-12-05 |
+| GAME-021 | Wardrobe slot templates and sheet validator | BACKLOG | P3 | S | architecture, ui | GAME-003, GAME-017 | none | 0 | 2026-12-03 |
+| GAME-022 | Wardrobe upload API | BACKLOG | P3 | M | db, api, security | GAME-021 | plan-approval | 0 | 2026-12-03 |
+| GAME-023 | Admin wardrobe upload UI | BACKLOG | P3 | M | ui, ux | GAME-022 | none | 0 | 2026-12-03 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 
 SIM-033 waits for M-63 (Ming packs the real atlas from a PC; deferred 2026-11-25).
 
 SIM-095 dropped (D120, CSV stays the only export). SIM-096 merged into SIM-119.6 (D121). SIM-099 parked (M-118).
+
+GAME-001…GAME-023 are the visual overhaul track (spec VIS, D134–D143): they run on `feature/change-game-ui` (D142, `.claude/loop.config.md` → *Feature tracks*).

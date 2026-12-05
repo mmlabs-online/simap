@@ -1,3 +1,4 @@
+import { parseCharacterLook } from "@/lib/character-look/resolve";
 import { toSeatShape, type SeatShapeRef } from "@/lib/seat-sets/shape";
 import { LAYOUT_LIMITS } from "@/lib/validate/layout";
 import { SPRITE_KEY_RE } from "@/lib/validate/map-item";
@@ -100,11 +101,13 @@ function toSeatDevices(raw: unknown): SeatDevice[] {
 
 function toSeatView(raw: unknown): SeatView {
   if (!isObject(raw) || !STATES.includes(raw.state as SeatState)) return emptyView();
+  const character = parseCharacterLook(raw.character);
   return {
     state: raw.state as SeatState,
     avatarSeed: isStr(raw.avatarSeed) ? raw.avatarSeed : null,
     name: isStr(raw.name) ? raw.name : null,
     look: parsePixelLook(raw.look),
+    ...(character ? { character } : {}),
   };
 }
 

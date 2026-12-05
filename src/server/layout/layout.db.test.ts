@@ -16,6 +16,8 @@ import type { LayoutSaveValue } from "@/lib/sprites/layout";
 import { resolveLayout } from "@/lib/sprites/resolve-layout";
 import type { TxClient, TxPool } from "@/server/db/tx";
 import type { Tier } from "@/lib/auth/tier";
+import { derivedCharacter } from "@/lib/character-look/resolve";
+import { readLookOptions } from "@/server/character-options/look-options";
 import { updateSeatSet } from "@/server/seat-sets/edit";
 import { getRoomLayout } from "./layout";
 import { saveRoomLayout } from "./save";
@@ -179,13 +181,13 @@ describe("getRoomLayout (db)", () => {
     const mySub = await subOf(me);
     const res = await value(o, mySub);
     expect(res.seatViews[mine]).toMatchObject({ state: "mine", avatarSeed: me });
-    expect(res.seatViews[occ]).toEqual({
+    expect(res.seatViews[occ]).toMatchObject({
       state: "occupied",
       avatarSeed: other,
       name: "Other Person",
       look: null,
     });
-    expect(res.seatViews[cannot]).toEqual({
+    expect(res.seatViews[cannot]).toMatchObject({
       state: "cannot",
       avatarSeed: third,
       name: "Third Person",
@@ -201,25 +203,153 @@ describe("getRoomLayout (db)", () => {
     for (const m of [me, other, third]) expect(json).not.toContain(await subOf(m));
   });
 
-  it("stored pixel look is returned for every viewer", async () => {
+  it("seat views carry look null; the dressed occupant's character comes from pixel_look_v2", async () => {
     const o = await room();
     const viewer = await addMember(pool, o.orgId);
     const dressed = await addMember(pool, o.orgId);
     const plain = await addMember(pool, o.orgId);
-    const look = { skin: 3, hair: 4, style: 2, shirt: 5 };
     await run("update members set pixel_look = $2::jsonb where id = $1", [
-      dressed,
-      JSON.stringify(look),
+      plain,
+      JSON.stringify({ skin: 3, hair: 4, style: 2, shirt: 5 }),
     ]);
+    await run(
+      `update members set pixel_look_v2 = (select jsonb_build_object(
+         'skin', (select id::text from character_colours where org_id = $2 and builtin_key = 'skin.3'),
+         'hair', (select id::text from character_colours where org_id = $2 and builtin_key = 'hair.4'),
+         'style', (select id::text from character_hair_styles where org_id = $2 and style_key = 2),
+         'shirt', (select id::text from character_colours where org_id = $2 and builtin_key = 'shirt.5'),
+         'pants', (select id::text from character_colours where org_id = $2 and builtin_key = 'pants.0')))
+       where id = $1`,
+      [dressed, o.orgId],
+    );
     const sd = await addSeat(pool, o.orgId, o.roomId, "C302", 1, { occupantId: dressed });
     const sp = await addSeat(pool, o.orgId, o.roomId, "C302", 2, { occupantId: plain });
     const se = await addSeat(pool, o.orgId, o.roomId, "C302", 3);
     for (const who of [await subOf(viewer), await subOf(plain), await subOf(dressed)]) {
       const res = await value(o, who);
-      expect(res.seatViews[sd]!.look).toEqual(look);
+      expect(res.seatViews[sd]!.look).toBeNull();
       expect(res.seatViews[sp]!.look).toBeNull();
       expect(res.seatViews[se]!.look).toBeNull();
+      expect(res.seatViews[sd]!.character).toMatchObject({ skin: "#8d5a3b", style: 2 });
     }
+  });
+
+  describe("occupant character (VIS-06)", () => {
+    const ONE_OCCUPANT = async () => {
+      const o = await room();
+      const m = await addMember(pool, o.orgId);
+      const seat = await addSeat(pool, o.orgId, o.roomId, "C302", 1, { occupantId: m });
+      return { o, m, seat };
+    };
+    const idOf = async (orgId: string, key: string) =>
+      (
+        await one("select id from character_colours where org_id = $1 and builtin_key = $2", [
+          orgId,
+          key,
+        ])
+      ).id as string;
+
+    it("v2 occupant gets a resolved character (item key, hex)", async () => {
+      const { o, m, seat } = await ONE_OCCUPANT();
+      const refs = {
+        skin: await idOf(o.orgId, "skin.3"),
+        hair: await idOf(o.orgId, "hair.1"),
+        shirt: await idOf(o.orgId, "shirt.2"),
+        pants: await idOf(o.orgId, "pants.1"),
+        style: (
+          await one("select id from character_hair_styles where org_id = $1 and style_key = 5", [
+            o.orgId,
+          ])
+        ).id,
+        face: (
+          await one("select id from wardrobe_items where org_id = $1 and builtin_key = 'glasses'", [
+            o.orgId,
+          ])
+        ).id,
+        top: (
+          await one("select id from wardrobe_items where org_id = $1 and builtin_key = 'casual'", [
+            o.orgId,
+          ])
+        ).id,
+      };
+      await run("update members set pixel_look_v2 = $2::jsonb where id = $1", [
+        m,
+        JSON.stringify(refs),
+      ]);
+      const res = await value(o);
+      const c = res.seatViews[seat]!.character!;
+      expect(c.skin).toBe("#8d5a3b");
+      expect(c.style).toBe(5);
+      expect(c.face).toBe("glasses");
+      expect(c.top).toEqual({ item: "casual", colour: "#2fa36b" });
+      expect(c.pants).toEqual({ item: "casual", colour: "#353b45" });
+    });
+
+    it("a copied look (v2 = v1Refs of the index look) draws today's character (+ pants.0)", async () => {
+      const { o, m, seat } = await ONE_OCCUPANT();
+      await run("update members set pixel_look_v2 = $2::jsonb where id = $1", [
+        m,
+        JSON.stringify({
+          skin: await idOf(o.orgId, "skin.3"),
+          hair: await idOf(o.orgId, "hair.4"),
+          shirt: await idOf(o.orgId, "shirt.5"),
+          pants: await idOf(o.orgId, "pants.0"),
+          style: (
+            await one("select id from character_hair_styles where org_id = $1 and style_key = 2", [
+              o.orgId,
+            ])
+          ).id,
+        }),
+      ]);
+      const c = (await value(o)).seatViews[seat]!.character!;
+      expect(c).toEqual({
+        skin: "#8d5a3b",
+        hair: "#a33b3b",
+        style: 2,
+        top: { item: null, colour: "#3fb5b0" },
+        pants: { item: null, colour: "#247cc6" },
+        face: null,
+        headwear: null,
+        hand: null,
+      });
+    });
+
+    it("a row with only pixel_look draws the derived character (the column is ignored)", async () => {
+      const { o, m, seat } = await ONE_OCCUPANT();
+      await run("update members set pixel_look = $2::jsonb where id = $1", [
+        m,
+        JSON.stringify({ skin: 3, hair: 4, style: 2, shirt: 5 }),
+      ]);
+      const c = (await value(o)).seatViews[seat]!.character!;
+      expect(c).toEqual(derivedCharacter(m, await readLookOptions(pool, o.scope)));
+    });
+
+    it("derived occupant follows visible options (hide all skins but one -> that hex)", async () => {
+      const { o, seat } = await ONE_OCCUPANT();
+      await run(
+        "update character_colours set hidden = true where org_id = $1 and kind = 'skin' and builtin_key <> 'skin.2'",
+        [o.orgId],
+      );
+      expect((await value(o)).seatViews[seat]!.character!.skin).toBe("#c98e66");
+    });
+
+    it("empty seat has no character key; one options read per layout", async () => {
+      const o = await room();
+      const a = await addMember(pool, o.orgId);
+      const b = await addMember(pool, o.orgId);
+      const sa = await addSeat(pool, o.orgId, o.roomId, "C302", 1, { occupantId: a });
+      await addSeat(pool, o.orgId, o.roomId, "C302", 2, { occupantId: b });
+      const se = await addSeat(pool, o.orgId, o.roomId, "C302", 3);
+      const rec = recording();
+      const res = await value(o, randomUUID(), rec.pool);
+      expect("character" in res.seatViews[se]!).toBe(false);
+      expect(res.seatViews[sa]!.character).toBeDefined();
+      expect(rec.log.filter((l) => l.text.includes("from character_colours"))).toHaveLength(1);
+      const none = await room();
+      const rec2 = recording();
+      await value(none, randomUUID(), rec2.pool);
+      expect(rec2.log.some((l) => l.text.includes("from character_colours"))).toBe(false);
+    });
   });
 
   it("foreign org room is 404; random uuid is 404", async () => {

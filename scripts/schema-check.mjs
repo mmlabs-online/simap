@@ -151,12 +151,59 @@ try {
     await rows("select * from map_items where org_id = $1 order by builtin_key", [stage2Org]),
   );
 
+  // Stage 3 (GAME-020): everything before the character options, so index looks exist (as in production, where
+  // they were stored before GAME-013) when the later run seeds the catalogs and then copies the looks.
+  const CHARACTER_OPTIONS_VERSION = "20261204180000";
+  const stage3Lines = [];
+  for (const f of (await readdir(dir)).filter(
+    (n) => n.endsWith(".sql") && n < CHARACTER_OPTIONS_VERSION,
+  )) {
+    await copyFile(path.join(dir, f), path.join(stageDir, f));
+  }
+  stage3Lines.push(...(await run(stageDir)));
+  const copyOrg1 = randomUUID();
+  const copyOrg2 = randomUUID();
+  /** @type {Record<string, string>} */
+  const copyMembers = {};
+  const addIndexMember = async (
+    /** @type {string} */ name,
+    /** @type {string} */ orgId,
+    /** @type {string | null} */ look,
+    status = "active",
+  ) => {
+    const { rows: r } = await c.query(
+      `insert into members (org_id, sub, email, display_name, status, pixel_look)
+       values ($1, $2, $3, $4, $5, $6::jsonb) returning id`,
+      [orgId, randomUUID(), `${name}@simap.example`, name, status, look],
+    );
+    copyMembers[name] = r[0].id;
+  };
+  await addIndexMember("c1a", copyOrg1, '{"skin":3,"hair":5,"style":3,"shirt":6}');
+  await addIndexMember("c1b", copyOrg1, '{"skin":0,"hair":0,"style":1,"shirt":0}');
+  await addIndexMember("c1c", copyOrg1, null);
+  await addIndexMember("c1d", copyOrg1, '{"skin":0,"hair":0,"style":1,"shirt":0}', "deactivated");
+  await addIndexMember("c2a", copyOrg2, '{"skin":1,"hair":2,"style":2,"shirt":3}');
+  const copyBefore = await rows(
+    "select id, pixel_look, updated_at from members where org_id = any($1) order by id",
+    [[copyOrg1, copyOrg2]],
+  );
+
   const laterOnly = await run();
-  const later = [...stage2Lines, ...laterOnly];
+  const later = [...stage2Lines, ...stage3Lines, ...laterOnly];
   check("1 stage 2 org was seeded with 53 map items", stage2Count === 53);
   check(
-    "1 later run applies map_items_new_builtin",
-    laterOnly.some((l) => l.includes("map_items_new_builtin")),
+    "1 stage 3 applies map_items_new_builtin",
+    stage3Lines.some((l) => l.includes("map_items_new_builtin")),
+  );
+  check(
+    "1 stage 3: looks stored before character options exist",
+    copyBefore.filter((m) => m.pixel_look !== null).length === 4,
+  );
+  check(
+    "1 later run applies character_options, wardrobe_items, members_pixel_look_copy",
+    ["character_options", "wardrobe_items", "members_pixel_look_copy"].every((n) =>
+      laterOnly.some((l) => l.includes(n)),
+    ),
   );
   check(
     "1 later run applies members_photo",
@@ -2063,6 +2110,424 @@ try {
         "23514",
         "notifications_entity_type_check",
       ),
+  );
+
+  // 25 character options (GAME-013)
+  const seedExpect = [
+    ["skin", 4],
+    ["hair", 6],
+    ["shirt", 7],
+    ["pants", 6],
+  ];
+  const seedOk = async (/** @type {string} */ org) => {
+    const m = await rows(`select 1 from character_option_catalogs where org_id = $1`, [org]);
+    const cs = await rows(
+      `select kind, builtin_key, name, hex, sort, hidden from character_colours where org_id = $1`,
+      [org],
+    );
+    const st = await rows(
+      `select style_key, name, sort, hidden from character_hair_styles where org_id = $1 order by sort`,
+      [org],
+    );
+    const colourOk = seedExpect.every(([kind, n]) => {
+      const l = cs.filter((r) => r.kind === kind).sort((x, y) => x.sort - y.sort);
+      return (
+        l.length === n &&
+        l.every(
+          (r, i) =>
+            r.builtin_key === `${kind}.${i}` &&
+            r.name === `${String(kind)[0].toUpperCase()}${String(kind).slice(1)} ${i + 1}` &&
+            /^#[0-9a-f]{6}$/.test(r.hex) &&
+            r.sort === i &&
+            r.hidden === false,
+        )
+      );
+    });
+    return (
+      m.length === 1 &&
+      cs.length === 23 &&
+      colourOk &&
+      st.length === 7 &&
+      st.every(
+        (r, i) => r.style_key === i + 1 && r.name === `Style ${i + 1}` && r.sort === i && !r.hidden,
+      )
+    );
+  };
+  const orgs25 = (
+    await rows(
+      `select org_id from members union select org_id from rooms union select org_id from seats
+       union select org_id from devices union select org_id from groups
+       union select org_id from device_type_catalogs union select org_id from map_item_catalogs`,
+    )
+  ).map((r) => r.org_id);
+  let all25 = orgs25.length > 0;
+  for (const o of orgs25) all25 = all25 && (await seedOk(o));
+  check(
+    "25 every pre-existing org (union of org tables) and oldRoomOrg / stage2Org have a marker and the full seed",
+    all25 && (await seedOk(oldRoomOrg)) && (await seedOk(stage2Org)),
+  );
+  const newOrg25 = randomUUID();
+  const oldInsert25 = await tx(
+    q(
+      `insert into members (org_id, sub, email, display_name) values ($1, $2, 'n25@simap.example', 'N25')`,
+      [newOrg25, randomUUID()],
+    ),
+  );
+  check(
+    "25 previous-image member insert (old columns only) succeeds and seeds the org",
+    oldInsert25 === null && (await seedOk(newOrg25)),
+  );
+  await c.query(
+    `update character_colours set hidden = true, name = 'Kept' where org_id = $1 and builtin_key = 'hair.1'`,
+    [A.org],
+  );
+  await c.query(`select character_options_seed($1)`, [A.org]);
+  check(
+    "25 seed is idempotent; a hidden row stays hidden after a second character_options_seed",
+    (await rows(`select count(*)::int as n from character_colours where org_id = $1`, [A.org]))[0]
+      .n === 23 &&
+      (
+        await rows(
+          `select 1 from character_colours where org_id = $1 and builtin_key = 'hair.1' and hidden and name = 'Kept'`,
+          [A.org],
+        )
+      ).length === 1,
+  );
+  const col25 = (
+    /** @type {string} */ kind,
+    /** @type {string} */ name,
+    /** @type {string} */ hex = "#123456",
+    /** @type {string | null} */ key = null,
+  ) =>
+    q(
+      `insert into character_colours (org_id, kind, builtin_key, name, hex, sort) values ($1, $2, $3, $4, $5, 99)`,
+      [A.org, kind, key, name, hex],
+    );
+  check(
+    "25 duplicate name in one list, case and space insensitive (23505 character_colours_org_kind_name_key)",
+    refused(await tx(col25("skin", "  SKIN 1 ")), "23505", "character_colours_org_kind_name_key"),
+  );
+  check(
+    "25 same name in another list is allowed",
+    (await tx(col25("shirt", "Skin 1"), false)) === null,
+  );
+  check(
+    "25 bad kind refused (23514 character_colours_kind_check)",
+    refused(await tx(col25("eyes", "X")), "23514", "character_colours_kind_check"),
+  );
+  check(
+    "25 uppercase and short hex refused (23514 character_colours_hex_check)",
+    refused(await tx(col25("skin", "Up", "#FFFFFF")), "23514", "character_colours_hex_check") &&
+      refused(await tx(col25("skin", "Sh", "#fff")), "23514", "character_colours_hex_check"),
+  );
+  check(
+    "25 blank and 41-char name refused (23514 character_colours_name_check)",
+    refused(await tx(col25("skin", "  ")), "23514", "character_colours_name_check") &&
+      refused(await tx(col25("skin", "x".repeat(41))), "23514", "character_colours_name_check"),
+  );
+  check(
+    "25 duplicate builtin_key refused (23505 character_colours_org_builtin_key)",
+    refused(
+      await tx(col25("skin", "Dk", "#123456", "skin.0")),
+      "23505",
+      "character_colours_org_builtin_key",
+    ),
+  );
+  check(
+    "25 style 0 and duplicate style refused",
+    refused(
+      await tx(
+        q(
+          `insert into character_hair_styles (org_id, style_key, name, sort) values ($1, 0, 'Z', 9)`,
+          [A.org],
+        ),
+      ),
+      "23514",
+      "character_hair_styles_style_key_check",
+    ) &&
+      refused(
+        await tx(
+          q(
+            `insert into character_hair_styles (org_id, style_key, name, sort) values ($1, 1, 'Z', 9)`,
+            [A.org],
+          ),
+        ),
+        "23505",
+        "character_hair_styles_org_style_key",
+      ),
+  );
+  const v2 = (/** @type {string | null} */ v) =>
+    q(`update members set pixel_look_v2 = $2::jsonb where id = $1`, [m1.id, v]);
+  check(
+    "25 pixel_look_v2 null/object accepted, array/string refused; members_pixel_look_check unchanged",
+    (await tx(v2(null), false)) === null &&
+      (await tx(v2('{"skin":"skin.0"}'), false)) === null &&
+      refused(await tx(v2("[]")), "23514", "members_pixel_look_v2_check") &&
+      refused(await tx(v2('"x"')), "23514", "members_pixel_look_v2_check") &&
+      refused(
+        await tx(
+          q(
+            `update members set pixel_look = '{"skin":0,"hair":0,"style":4,"shirt":0}'::jsonb where id = $1`,
+            [m1.id],
+          ),
+        ),
+        "23514",
+        "members_pixel_look_check",
+      ),
+  );
+  check(
+    "25 catalogue: both tables have org_id not null and unique (org_id, id)",
+    (
+      await rows(
+        `select table_name from information_schema.columns
+         where table_schema = 'public' and column_name = 'org_id' and is_nullable = 'NO'
+           and table_name in ('character_colours', 'character_hair_styles')`,
+      )
+    ).length === 2 &&
+      (
+        await rows(
+          `select 1 from pg_constraint where contype = 'u'
+           and conname in ('character_colours_org_id_key', 'character_hair_styles_org_id_key')`,
+        )
+      ).length === 2,
+  );
+
+  // 26 wardrobe items (GAME-017)
+  const seed26 = [
+    ["outfit", "uniform-red", "Red uniform", null, false, 0],
+    ["outfit", "uniform-orange", "Orange uniform", null, false, 1],
+    ["outfit", "casual", "Casual", null, true, 2],
+    ["headwear", "peaked-cap", "Peaked cap", "trim", false, 0],
+    ["headwear", "baseball-cap", "Baseball cap", "trim", false, 1],
+    ["face", "glasses", "Glasses", null, false, 0],
+    ["face", "sunglasses", "Sunglasses", null, false, 1],
+  ];
+  const itemsOk = async (/** @type {string} */ org) => {
+    const m = await rows(
+      `select wardrobe_seeded_at from character_option_catalogs where org_id = $1`,
+      [org],
+    );
+    const it = await rows(
+      `select slot, builtin_key, name, hair_mode, recolourable, sort, hidden from wardrobe_items
+       where org_id = $1 order by builtin_key`,
+      [org],
+    );
+    const want = [...seed26].sort((x, y) => String(x[1]).localeCompare(String(y[1])));
+    return (
+      m.length === 1 &&
+      m[0].wardrobe_seeded_at !== null &&
+      it.length === 7 &&
+      it.every(
+        (r, i) =>
+          r.slot === want[i][0] &&
+          r.builtin_key === want[i][1] &&
+          r.name === want[i][2] &&
+          r.hair_mode === want[i][3] &&
+          r.recolourable === want[i][4] &&
+          r.sort === want[i][5] &&
+          r.hidden === false,
+      )
+    );
+  };
+  const orgs26 = (
+    await rows(
+      `select org_id from members union select org_id from rooms union select org_id from seats
+       union select org_id from devices union select org_id from groups
+       union select org_id from device_type_catalogs union select org_id from map_item_catalogs
+       union select org_id from character_option_catalogs`,
+    )
+  ).map((r) => r.org_id);
+  let all26 = orgs26.length > 0;
+  for (const o of orgs26) all26 = all26 && (await itemsOk(o));
+  check(
+    "26 every pre-existing org (marker present before this migration) and oldRoomOrg / stage2Org have wardrobe_seeded_at and the 7 items",
+    all26 && (await itemsOk(oldRoomOrg)) && (await itemsOk(stage2Org)),
+  );
+  const newOrg26 = randomUUID();
+  const oldInsert26 = await tx(
+    q(
+      `insert into members (org_id, sub, email, display_name) values ($1, $2, 'n26@simap.example', 'N26')`,
+      [newOrg26, randomUUID()],
+    ),
+  );
+  check(
+    "26 previous-image member insert seeds 23 colours and 7 items",
+    oldInsert26 === null && (await seedOk(newOrg26)) && (await itemsOk(newOrg26)),
+  );
+  const bareOrg26 = randomUUID();
+  await c.query(`select wardrobe_items_seed($1)`, [bareOrg26]);
+  check(
+    "26 wardrobe_items_seed on an org with no marker seeds colours and items",
+    (await seedOk(bareOrg26)) && (await itemsOk(bareOrg26)),
+  );
+  await c.query(
+    `update wardrobe_items set hidden = true, name = 'Kept' where org_id = $1 and builtin_key = 'casual'`,
+    [A.org],
+  );
+  await c.query(`select wardrobe_items_seed($1)`, [A.org]);
+  await c.query(`select character_options_seed($1)`, [A.org]);
+  check(
+    "26 a hidden, renamed item survives a second wardrobe_items_seed and character_options_seed",
+    (await rows(`select count(*)::int as n from wardrobe_items where org_id = $1`, [A.org]))[0]
+      .n === 7 &&
+      (
+        await rows(
+          `select 1 from wardrobe_items where org_id = $1 and builtin_key = 'casual' and hidden and name = 'Kept'`,
+          [A.org],
+        )
+      ).length === 1,
+  );
+  const item26 = (/** @type {Record<string, unknown>} */ o) => {
+    const v = {
+      slot: "face",
+      key: "x-1",
+      file: null,
+      name: "N",
+      mode: null,
+      recol: false,
+      ...o,
+    };
+    return q(
+      `insert into wardrobe_items (org_id, slot, builtin_key, image_drive_file_id, name, hair_mode, recolourable, sort)
+       values ($1, $2, $3, $4, $5, $6, $7, 99)`,
+      [A.org, v.slot, v.key, v.file, v.name, v.mode, v.recol],
+    );
+  };
+  const refuse26 = async (
+    /** @type {Record<string, unknown>} */ o,
+    /** @type {string} */ code,
+    /** @type {string} */ name,
+  ) => refused(await tx(item26(o)), code, name);
+  check(
+    "26 constraint refusals: slot, key format, source (neither / both), hair mode, recolour, name, duplicate key",
+    (await refuse26({ slot: "hat" }, "23514", "wardrobe_items_slot_check")) &&
+      (await refuse26({ key: "Bad_Key" }, "23514", "wardrobe_items_builtin_key_check")) &&
+      (await refuse26({ key: null }, "23514", "wardrobe_items_source_check")) &&
+      (await refuse26({ file: "f1" }, "23514", "wardrobe_items_source_check")) &&
+      (await refuse26({ mode: "trim" }, "23514", "wardrobe_items_slot_hair_mode_check")) &&
+      (await refuse26({ slot: "headwear" }, "23514", "wardrobe_items_slot_hair_mode_check")) &&
+      (await refuse26(
+        { slot: "headwear", mode: "bald" },
+        "23514",
+        "wardrobe_items_hair_mode_check",
+      )) &&
+      (await refuse26(
+        { slot: "headwear", mode: "full", recol: true },
+        "23514",
+        "wardrobe_items_recolour_check",
+      )) &&
+      (await refuse26({ recol: true }, "23514", "wardrobe_items_recolour_check")) &&
+      (await refuse26({ name: "  " }, "23514", "wardrobe_items_name_check")) &&
+      (await refuse26({ name: "x".repeat(41) }, "23514", "wardrobe_items_name_check")) &&
+      (await refuse26({ key: "glasses" }, "23505", "wardrobe_items_org_builtin_key")),
+  );
+  check(
+    "26 an uploaded-style row (image_drive_file_id, no builtin_key) is accepted",
+    (await tx(item26({ key: null, file: "drive-1" }), false)) === null,
+  );
+  check(
+    "26 catalogue: org_id not null, unique (org_id, id), wardrobe_seeded_at nullable timestamptz, members trigger",
+    (
+      await rows(
+        `select 1 from information_schema.columns
+         where table_schema = 'public' and table_name = 'wardrobe_items'
+           and column_name = 'org_id' and is_nullable = 'NO'`,
+      )
+    ).length === 1 &&
+      (await rows(`select 1 from pg_constraint where conname = 'wardrobe_items_org_id_key'`))
+        .length === 1 &&
+      (
+        await rows(
+          `select 1 from information_schema.columns
+           where table_schema = 'public' and table_name = 'character_option_catalogs'
+             and column_name = 'wardrobe_seeded_at' and is_nullable = 'YES'
+             and data_type = 'timestamp with time zone'`,
+        )
+      ).length === 1 &&
+      (await rows(`select 1 from pg_trigger where tgname = 'members_seed_wardrobe_items_trg'`))
+        .length === 1,
+  );
+
+  // 27 pixel look copy (GAME-020): the stage 3 index looks were copied in the same run that seeded the catalogs
+  const copyAfter = await rows(
+    "select id, org_id, pixel_look, pixel_look_v2, updated_at from members where org_id = any($1) order by id",
+    [[copyOrg1, copyOrg2]],
+  );
+  const seededId = async (/** @type {string} */ org, /** @type {string} */ key) =>
+    (
+      await rows("select id from character_colours where org_id = $1 and builtin_key = $2", [
+        org,
+        key,
+      ])
+    )[0]?.id;
+  const styleId = async (/** @type {string} */ org, /** @type {number} */ key) =>
+    (
+      await rows("select id from character_hair_styles where org_id = $1 and style_key = $2", [
+        org,
+        key,
+      ])
+    )[0]?.id;
+  let copiedOk = true;
+  for (const m of copyAfter.filter((r) => r.pixel_look !== null)) {
+    const l = m.pixel_look;
+    const want = {
+      skin: await seededId(m.org_id, `skin.${l.skin}`),
+      hair: await seededId(m.org_id, `hair.${l.hair}`),
+      style: await styleId(m.org_id, l.style),
+      shirt: await seededId(m.org_id, `shirt.${l.shirt}`),
+      pants: await seededId(m.org_id, "pants.0"),
+    };
+    copiedOk &&=
+      JSON.stringify(Object.entries(m.pixel_look_v2 ?? {}).sort()) ===
+      JSON.stringify(Object.entries(want).sort());
+  }
+  check("27 copied looks equal the org's seeded rows per key", copiedOk && copyAfter.length === 5);
+  check(
+    "27 null look stays null",
+    copyAfter.find((m) => m.id === copyMembers.c1c)?.pixel_look_v2 === null,
+  );
+  check(
+    "27 pixel_look values unchanged and members_pixel_look_check present",
+    JSON.stringify(copyAfter.map((m) => m.pixel_look)) ===
+      JSON.stringify(copyBefore.map((m) => m.pixel_look)) &&
+      (await rows(`select 1 from pg_constraint where conname = 'members_pixel_look_check'`))
+        .length === 1,
+  );
+  check(
+    "27 updated_at unchanged",
+    JSON.stringify(copyAfter.map((m) => m.updated_at)) ===
+      JSON.stringify(copyBefore.map((m) => m.updated_at)),
+  );
+  const copyRows = await rows(
+    "select member_id, pixel_look, pixel_look_v2_before, pixel_look_v2_after from members_pixel_look_copy where org_id = any($1)",
+    [[copyOrg1, copyOrg2]],
+  );
+  check(
+    "27 copy table rows = members with a look, after = v2",
+    copyRows.length === 4 &&
+      copyRows.every(
+        (r) =>
+          r.pixel_look_v2_before === null &&
+          JSON.stringify(r.pixel_look_v2_after) ===
+            JSON.stringify(copyAfter.find((m) => m.id === r.member_id)?.pixel_look_v2),
+      ),
+  );
+  check(
+    "27 members_pixel_look_copy has org_id not null and pk (org_id, member_id)",
+    (
+      await rows(
+        `select 1 from information_schema.columns
+         where table_schema = 'public' and table_name = 'members_pixel_look_copy'
+           and column_name = 'org_id' and is_nullable = 'NO'`,
+      )
+    ).length === 1 &&
+      (
+        await rows(
+          `select 1 from pg_constraint where conname = 'members_pixel_look_copy_pkey' and contype = 'p'
+             and (select array_agg(attname::text order by k.ord) from unnest(conkey) with ordinality k(attnum, ord)
+                  join pg_attribute a on a.attrelid = conrelid and a.attnum = k.attnum) = array['org_id', 'member_id']`,
+        )
+      ).length === 1,
   );
 
   // extras

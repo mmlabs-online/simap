@@ -5,6 +5,8 @@ import { addMember, addRoom, addSeat, assertTestDb, newOrg, testPool } from "@/t
 import { listMyNotifications } from "@/server/notifications/read";
 import { deleteRoom } from "@/server/rooms/rooms";
 import type { Tier } from "@/lib/auth/tier";
+import { derivedCharacter } from "@/lib/character-look/resolve";
+import { readLookOptions } from "@/server/character-options/look-options";
 import { deleteMessage, listMessages, markRead, postMessage } from "./chat";
 
 let pool: pg.Pool;
@@ -82,7 +84,7 @@ describe("chat (db): post", () => {
         author: {
           memberId: w.x,
           displayName: "Test Member",
-          pixelLook: null,
+          character: expect.any(Object),
           hasPhoto: false,
           photoVersion: 0,
           hasSeat: true,
@@ -90,6 +92,11 @@ describe("chat (db): post", () => {
         createdAt: "2026-12-01T05:00:00.000000Z",
       },
     });
+    // No look stored: the character is derived from the member id (no pixelLook key).
+    expect(a.ok && "pixelLook" in a.value.author).toBe(false);
+    expect(a.ok && a.value.author.character).toEqual(
+      derivedCharacter(w.x, await readLookOptions(pool, w.scope)),
+    );
     const b = await postMessage(pool, w.scope, w.xSub, "member", w.r1, "again", at(2000));
     expect(a.ok && b.ok && BigInt(b.value.id) > BigInt(a.value.id)).toBe(true);
     expect(await msgCount(w.r1)).toBe(2);
@@ -320,9 +327,14 @@ describe("chat (db): list", () => {
     );
     await pool.query(
       `update members set display_name = 'Nguyễn Văn A', status = 'deactivated',
-         pixel_look = '{"skin":1,"hair":2,"style":3,"shirt":4}',
+         pixel_look_v2 = (select jsonb_build_object(
+           'skin', (select id::text from character_colours where org_id = $2 and builtin_key = 'skin.1'),
+           'hair', (select id::text from character_colours where org_id = $2 and builtin_key = 'hair.2'),
+           'style', (select id::text from character_hair_styles where org_id = $2 and style_key = 3),
+           'shirt', (select id::text from character_colours where org_id = $2 and builtin_key = 'shirt.4'),
+           'pants', (select id::text from character_colours where org_id = $2 and builtin_key = 'pants.0'))),
          photo_drive_file_id = 'abcdefghij12', photo_version = 3 where id = $1`,
-      [w.x],
+      [w.x, w.orgId],
     );
     const r = await listMessages(pool, w.scope, w.ySub, "member", "user", w.r1, { limit: 50 }, NOW);
     expect(r.ok && r.value.messages).toEqual([
@@ -331,7 +343,7 @@ describe("chat (db): list", () => {
         author: {
           memberId: w.x,
           displayName: "Nguyễn Văn A",
-          pixelLook: { skin: 1, hair: 2, style: 3, shirt: 4 },
+          character: expect.objectContaining({ style: 3 }),
           hasPhoto: true,
           photoVersion: 3,
           hasSeat: true,

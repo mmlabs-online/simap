@@ -1,13 +1,16 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { derivedChoice } from "@/lib/sprites/pixel-look";
+import { fromAvatarLook } from "@/lib/sprites/character";
+import { derivedChoice, lookFromChoice } from "@/lib/sprites/pixel-look";
 import { ChatAvatar, showsPhoto } from "./ChatAvatar";
 
-const look = derivedChoice("m1");
+const character = fromAvatarLook(lookFromChoice(derivedChoice("m1")));
 
 describe("ChatAvatar", () => {
   it("renders an img when a URL is set", () => {
-    const html = renderToStaticMarkup(<ChatAvatar photoUrl="blob:a" atlas={null} look={look} />);
+    const html = renderToStaticMarkup(
+      <ChatAvatar photoUrl="blob:a" atlas={null} character={character} />,
+    );
     expect(html).toContain('<img src="blob:a" alt="" width="32" height="32"');
     expect(html).toContain("rounded-full");
     expect(html).toContain("object-cover");
@@ -15,7 +18,9 @@ describe("ChatAvatar", () => {
     expect(html).not.toContain("<canvas");
   });
   it("renders the pixel head without a URL", () => {
-    const html = renderToStaticMarkup(<ChatAvatar photoUrl={null} atlas={null} look={look} />);
+    const html = renderToStaticMarkup(
+      <ChatAvatar photoUrl={null} atlas={null} character={character} />,
+    );
     expect(html).toContain("bg-tile");
     expect(html).toContain('aria-hidden="true"');
     expect(html).not.toContain("<img");

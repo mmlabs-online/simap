@@ -5,7 +5,15 @@ import { buildDrawList, type DrawOp } from "@/lib/sprites/placement";
 import { canvasSize, screenRect } from "@/lib/sprites/zoom";
 import type { SpriteManifest } from "@/lib/sprites/types";
 import type { Atlas } from "./loadAtlas";
-import { paintRoom, paintWalkers, smoothFor, TINT_ALPHA, tintedFrame } from "./paint";
+import {
+  paintRoom,
+  paintWalkers,
+  PULSE_FILL,
+  smoothFor,
+  TINT_ALPHA,
+  TINT_CACHE_CAP,
+  tintedFrame,
+} from "./paint";
 import { walkerOps } from "@/lib/sprites/walk";
 
 const manifest = JSON.parse(
@@ -294,6 +302,128 @@ describe("tintedFrame", () => {
   });
 });
 
+/** A canvas whose context returns `pixels` from getImageData and records the other calls. */
+function pixelCanvas(log: Call[], pixels: () => unknown, opts: unknown[] = []) {
+  const ctx: Record<string, unknown> = {
+    getImageData: pixels,
+    putImageData: (...a: unknown[]) => log.push(["putImageData", ...a]),
+    drawImage: (...a: unknown[]) => log.push(["drawImage", ...a]),
+  };
+  return {
+    width: 0,
+    height: 0,
+    getContext: (_t: string, o?: unknown) => {
+      opts.push(o);
+      return new Proxy(ctx, {
+        get: (t, n: string) => (n in t ? t[n] : () => log.push([n])),
+        set: (t, n: string, v) => {
+          t[n] = v;
+          log.push([`set ${n}`, v]);
+          return true;
+        },
+      });
+    },
+  } as unknown as HTMLCanvasElement;
+}
+
+describe("tintedFrame remap", () => {
+  it("tintedFrame remaps via getImageData/putImageData", () => {
+    const log: Call[] = [];
+    const opts: unknown[] = [];
+    // light index, outline, transparent
+    const data = new Uint8ClampedArray([230, 230, 230, 255, 42, 49, 64, 255, 230, 230, 230, 0]);
+    const out = tintedFrame(atlas(), "avatar.body.front", "#ffffff", () =>
+      pixelCanvas(log, () => ({ data }), opts),
+    );
+    expect(out).not.toBeNull();
+    expect(opts).toEqual([{ willReadFrequently: true }]);
+    expect(log.some((c) => c[0] === "set globalCompositeOperation")).toBe(false);
+    const put = log.find((c) => c[0] === "putImageData")!;
+    expect(Array.from((put[1] as { data: Uint8ClampedArray }).data)).toEqual([
+      230, 230, 230, 255, 42, 49, 64, 255, 230, 230, 230, 0,
+    ]);
+    const red = new Uint8ClampedArray([230, 230, 230, 255, 42, 49, 64, 255]);
+    tintedFrame(atlas(), "avatar.body.front", "#ff0000", () =>
+      pixelCanvas([], () => ({ data: red })),
+    );
+    expect(Array.from(red)).toEqual([230, 0, 0, 255, 42, 49, 64, 255]);
+  });
+
+  it("getImageData throwing falls back to multiply without throwing", () => {
+    const log: Call[] = [];
+    const out = tintedFrame(atlas(), "avatar.body.front", "#ff0000", () =>
+      pixelCanvas(log, () => {
+        throw new Error("SecurityError");
+      }),
+    );
+    expect(out).not.toBeNull();
+    expect(log.filter((c) => c[0] === "set globalCompositeOperation").map((c) => c[1])).toEqual([
+      "multiply",
+      "destination-in",
+      "source-over",
+    ]);
+  });
+
+  it("a null tint returns the plain frame, no getImageData, no composite", () => {
+    const log: Call[] = [];
+    const getImage = () => {
+      throw new Error("must not read");
+    };
+    const out = tintedFrame(atlas(), "avatar.body.front", null, () => pixelCanvas(log, getImage));
+    expect(out).not.toBeNull();
+    expect(log.some((c) => c[0] === "set globalCompositeOperation")).toBe(false);
+    expect(log.filter((c) => c[0] === "drawImage")).toHaveLength(1);
+  });
+
+  it("the recolour cache is per atlas and capped (LRU, TINT_CACHE_CAP)", () => {
+    const a = atlas();
+    const make = () => pixelCanvas([], () => undefined);
+    const hex = (i: number) => `#${(i + 1).toString(16).padStart(6, "0")}`;
+    const first = tintedFrame(a, "avatar.body.front", hex(0), make);
+    const one = tintedFrame(a, "avatar.body.front", hex(1), make);
+    for (let i = 2; i < TINT_CACHE_CAP; i++) tintedFrame(a, "avatar.body.front", hex(i), make);
+    // a hit refreshes recency, so the next insert evicts hex(1) instead of hex(0)
+    expect(tintedFrame(a, "avatar.body.front", hex(0), make)).toBe(first);
+    tintedFrame(a, "avatar.body.front", hex(TINT_CACHE_CAP), make);
+    expect(tintedFrame(a, "avatar.body.front", hex(0), make)).toBe(first);
+    expect(tintedFrame(a, "avatar.body.front", hex(1), make)).not.toBe(one);
+  });
+});
+
+describe("flipped frame op", () => {
+  it("a flipped op draws inside its whole-pixel screenRect at 1, 1.3 and 2.5", () => {
+    const op: Extract<DrawOp, { type: "frame" }> = {
+      type: "frame",
+      layer: "avatar",
+      key: "avatar.body.front",
+      tint: null,
+      flip: true,
+      x: 3,
+      y: 5,
+      w: 32,
+      h: 32,
+    };
+    for (const zoom of [1, 1.3, 2.5]) {
+      const log: Call[] = [];
+      const bounds = { x: 0, y: 0, w: 64, h: 64 };
+      const list = { ops: [op], bounds, seats: [], unknown: [] };
+      expect(paintRoom(fakeCanvas(log), atlas(), list, zoom)).toBe(true);
+      const d = screenRect({ x: 3, y: 5, w: 32, h: 32 }, bounds, zoom);
+      const f = manifest.frames["avatar.body.front"];
+      expect(
+        log.filter((c) => ["save", "translate", "scale", "drawImage", "restore"].includes(c[0])),
+      ).toEqual([
+        ["save"],
+        ["translate", d.left + d.width, d.top],
+        ["scale", -1, 1],
+        ["drawImage", {}, f.x, f.y, f.w, f.h, 0, 0, d.width, d.height],
+        ["restore"],
+      ]);
+      expect(Number.isInteger(d.left + d.width) && Number.isInteger(d.top)).toBe(true);
+    }
+  });
+});
+
 describe("paintRoom screen op", () => {
   it("screen op fills its rect and draws no atlas frame", () => {
     const log: Call[] = [];
@@ -310,7 +440,8 @@ describe("paintRoom screen op", () => {
 
 describe("paintWalkers", () => {
   const bounds = { x: -8, y: -16, w: 100, h: 80 };
-  const ops = (x: number) => walkerOps(manifest, { seed: "m1", look: null }, "front", x, 1);
+  const ops = (x: number) =>
+    walkerOps(manifest, { seed: "m1", look: null }, { anim: "sit", dir: "s", frame: 0 }, x, 1);
 
   it("draws every frame of each walker at its whole-pixel screen rect with a per-walker alpha", () => {
     const log: Call[] = [];
@@ -325,10 +456,37 @@ describe("paintWalkers", () => {
     expect(names).toContain("clearRect");
     expect(log.some((c) => c[0] === "scale" || c[0] === "translate")).toBe(false);
     expect(log.filter((c) => c[0] === "set globalAlpha").map((c) => c[1])).toEqual([0.5, 1, 1]);
-    expect(names.filter((n) => n === "drawImage")).toHaveLength(6);
+    expect(names.filter((n) => n === "drawImage")).toHaveLength(10);
     for (const c of log.filter((c) => c[0] === "drawImage")) {
       expect(Number.isInteger(c[6]) && Number.isInteger(c[7])).toBe(true);
     }
+  });
+
+  it("erases a painter's mask with destination-out after its ops, then restores source-over", () => {
+    const log: Call[] = [];
+    const frameMask = ops(1)[0];
+    const mask: DrawOp[] = [
+      frameMask,
+      { type: "placeholder", layer: "furniture", x: 4, y: 4, w: 10, h: 6 },
+      { type: "shadow", layer: "shadow", x: 0, y: 0, w: 5, h: 5 },
+    ];
+    expect(
+      paintWalkers(fakeCanvas(log), atlas(), bounds, 2, [{ ops: ops(2), alpha: 0.5, mask }], () =>
+        fakeCanvas([]),
+      ),
+    ).toBe(true);
+    const out = log.findIndex(
+      (c) => c[0] === "set globalCompositeOperation" && c[1] === "destination-out",
+    );
+    const back = log.findIndex(
+      (c) => c[0] === "set globalCompositeOperation" && c[1] === "source-over",
+    );
+    expect(out).toBeGreaterThan(log.findLastIndex((c, i) => c[0] === "drawImage" && i < out));
+    expect(back).toBeGreaterThan(out);
+    const between = log.slice(out, back);
+    expect(between.filter((c) => c[0] === "drawImage")).toHaveLength(1);
+    expect(between.filter((c) => c[0] === "fillRect")).toHaveLength(1);
+    expect(log[out - 1]).toEqual(["set globalAlpha", 1]);
   });
 
   it("at 1.3 sizes the canvas with canvasSize and draws frames at screenRect", () => {
@@ -364,6 +522,80 @@ describe("paintWalkers", () => {
     expect(paintWalkers(fakeCanvas([]), atlas(), { x: 0, y: 0, w: 1e6, h: 1e6 }, 4, [])).toBe(
       false,
     );
+  });
+});
+
+describe("paintWalkers ambient ops (GAME-009)", () => {
+  const bounds = { x: -8, y: -16, w: 100, h: 80 };
+
+  it("fills a pulse op at its whole-pixel screenRect with PULSE_FILL, frames unchanged", () => {
+    const log: Call[] = [];
+    const rect = { x: 5, y: 6, w: 7, h: 8 };
+    const steam = {
+      type: "frame" as const,
+      layer: "overlay" as const,
+      key: "fx.steam.0",
+      tint: null,
+      x: 10,
+      y: 12,
+      w: manifest.frames["fx.steam.0"].w,
+      h: manifest.frames["fx.steam.0"].h,
+    };
+    expect(
+      paintWalkers(
+        fakeCanvas(log),
+        atlas(),
+        bounds,
+        2,
+        [{ ops: [{ type: "pulse", ...rect }, steam], alpha: 1 }],
+        () => fakeCanvas([]),
+      ),
+    ).toBe(true);
+    const d = dest(rect, bounds, 2);
+    const at = log.findIndex((c) => c[0] === "fillRect" && c[1] === d[0] && c[2] === d[1]);
+    expect(at).toBeGreaterThan(0);
+    expect(log[at]).toEqual(["fillRect", ...d]);
+    expect(log[at - 1]).toEqual(["set fillStyle", PULSE_FILL]);
+    const draws = log.filter((c) => c[0] === "drawImage");
+    expect(draws).toHaveLength(1);
+    expect([draws[0][6], draws[0][7]]).toEqual(dest(steam, bounds, 2).slice(0, 2));
+  });
+
+  it("draws painters in order: an idle mask erases before ambient ops are drawn", () => {
+    const log: Call[] = [];
+    const mask: DrawOp[] = [{ type: "placeholder", layer: "furniture", x: 4, y: 4, w: 10, h: 6 }];
+    paintWalkers(
+      fakeCanvas(log),
+      atlas(),
+      bounds,
+      2,
+      [
+        { ops: [], alpha: 1, mask },
+        { ops: [{ type: "pulse", x: 5, y: 6, w: 7, h: 8 }], alpha: 1 },
+      ],
+      () => fakeCanvas([]),
+    );
+    const erase = log.findIndex(
+      (c) => c[0] === "set globalCompositeOperation" && c[1] === "destination-out",
+    );
+    const pulse = log.findIndex((c) => c[0] === "set fillStyle" && c[1] === PULSE_FILL);
+    expect(erase).toBeGreaterThan(0);
+    expect(pulse).toBeGreaterThan(erase);
+  });
+
+  it("paintRoom ignores `list.ambient`", () => {
+    const plain = buildDrawList(layout, {}, manifest);
+    const withAmbient = {
+      ...plain,
+      ambient: [
+        { kind: "pulse" as const, id: "a", seed: 1, ms: 500, n: 2, x: 5, y: 6, w: 7, h: 8 },
+      ],
+    };
+    const a: Call[] = [];
+    const b: Call[] = [];
+    expect(paintRoom(fakeCanvas(a), atlas(), plain, 2)).toBe(true);
+    expect(paintRoom(fakeCanvas(b), atlas(), withAmbient, 2)).toBe(true);
+    expect(b).toEqual(a);
   });
 });
 

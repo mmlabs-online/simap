@@ -7,7 +7,8 @@ quality, not final sprites.
 ## 0. Phase 1: reuse packs as they are (D54)
 
 To ship the map sooner, phase 1 uses objects cut from free packs **with their original colours**. Sections 3–5
-(palette, drawing rules) apply in phase 2, when Ming recolours and touches up the art.
+(palette, drawing rules) apply in phase 2, when Ming recolours and touches up the art. VIS-04 (GAME-004) recoloured
+the pack (map) frames of Imersa and 2dPig to the section 3 palette; see section 8b, *Recolour*.
 
 Phase 1 rules:
 - Licences still apply (D45, section 9): no pack is used before its licence row is in `assets/art/CREDITS.md`.
@@ -77,6 +78,8 @@ Add a colour only by updating this table.
 
 Avatars use their own small ramps (section 5); they still take the outline colour.
 
+Time-of-day tint (VIS-05, GAME-010): a flat overlay over the room, UTC+7 hours. Morning 05-08 `#f2c14e` at 10%, day 09-16 `#fff6dc` at 4%, evening 17-19 `#e86a5a` at 14%, night 20-04 `#202a3a` at 20%. Source: `src/lib/sprites/time-tint.ts`.
+
 ## 4. Drawing rules
 
 - Light comes from the top-left: highlights on top and left edges (1–2 px), darker tone on bottom and right.
@@ -91,11 +94,25 @@ Avatars use their own small ramps (section 5); they still take the outline colou
 
 ## 5. Avatars (D44, D51)
 
-- Size 18 × 24 px drawn inside a 32 × 32 cell, two views: **front** (seen from the desk's far side) and **back** (seen
-  from behind the chair) for the seated pose, plus walking frames: 4 directions (`n`, `e`, `s`, `w`) × 2 steps per
-  layer, 32 × 32 each, standing (legs visible, no headroom). Side views `e` and `w` are drawn separately.
-- Layers, each a separate frame so colours can be swapped at runtime: `body` (skin), `hair` (3 styles × 2 views),
-  `shirt`, optional `accessory` (glasses, headphones) later.
+- MetroCity (JIK-A-4, CC0, VIS-03) is the base: a character is about 24 px tall inside a native 32 × 32 cell. Layers,
+  each a separate frame so colours can be swapped at runtime, drawn in slot order: `shadow`, `body`, `pants`,
+  `top`/`outfit`, `head`, `face`, `hair`, `headwear`, `hand`. Frames follow VIS-02: `stand` (1 per direction) and
+  `walk.0..3` (stand, left step, stand, right step in the spec; GAME-005 cuts four distinct MetroCity frames, see §8b),
+  and, seated (GAME-006), `sit` (1 per direction) and `type.1` (frame 0 of `type` is `sit`); the seated body is lowered
+  `SIT_DROP` px (3) against `stand` and its `head` anchor follows;
+  for the directions `n`, `e`, `s`, `w` (both sides are drawn). The head is its own layer, placed by the `head` anchor
+  of each body frame (the head bobs with the body). Blink (GAME-007) is a head-layer frame per direction
+  (`avatar.head.blink.<d>`, same size and anchor as the head): the eye closes to a 1 px lid line; `n` shows no eyes and
+  is a copy of the head. The renderer swaps it in for about 150 ms (VIS-02).
+- Items (GAME-016): outfits (slot `outfit`, keyed `avatar.top.<id>`) replace the base shirt and ride the body cell
+  (`stand`, `walk.0..3`, `sit`, `type.1`, `trans` per direction, same size and anchor as the base shirt of the pose);
+  headwear (`avatar.headwear.<id>.<d>`, `s`, `e`, `n`) and face items (`avatar.face.<id>.<d>`, all four) ride the head
+  anchor and are placed at the head origin. A head-anchored frame may extend right of the head box (an `e` visor, 19 px
+  wide) and is mirrored by its own width in `w` (`dx = 24 - w`), never left of the head origin; headwear therefore has
+  no own `w` frame. A hat's hair mode (`full`, `trim`, `hidden`) is metadata (`src/lib/sprites/wardrobe.ts`); a `trim`
+  hat draws `avatar.hair.<s>.trim.<d>`.
+- Recolourable layers are drawn in the three index greys `#e6e6e6 #bdbdbd #8f8f8f` (light, mid, dark); outlines are the
+  fixed `#2a3140`, the shadow is `#202a3a`. Fixed colours (eye white, jeans, shoes of the default outfit) stay as drawn.
 - Colours are picked from fixed ramps by a hash of the Identity `sub` (stable per person):
   skin `#f6d0b1 #e8b48f #c98e66 #8d5a3b`; hair `#2b2118 #5a3a22 #b07a3a #1f2a44 #a33b3b #3b2b4a`;
   shirt `#e05d5d #3a7bd5 #2fa36b #8e5bd6 #f0a03c #3fb5b0 #5a6b8c`.
@@ -130,14 +147,14 @@ Source column: **draw** = in-house; **adapt** = start from a free pack that pass
 | Desks | `desk.single`, `desk.pair` (back to back with screen) | 2×1, 2×2 | n/e/s/w | adapt |
 | Chairs | `chair.office` | 1×1 | n/e/s/w | adapt |
 | Devices (D37) | `device.monitor`, `device.monitor.dual`, `device.pc`, `device.laptop`, `device.phone`, `device.other` | sub-tile props | 1 (+ facing) | adapt / draw phone |
-| Desk props | `prop.keyboard`, `prop.mouse`, `prop.mug`, `prop.papers` | sub-tile | 1 | draw |
+| Desk props | `prop.keyboard`, `prop.mouse`, `prop.mug` (+ `fx.steam.0..2`, GAME-009), `prop.papers` | sub-tile | 1 | draw |
 | Storage | `cabinet.filing`, `shelf.books`, `rack.server` | 1×1–2×1 | 1 | adapt / draw rack |
 | Meeting / lounge | `table.meeting`, `table.coffee`, `sofa`, `whiteboard`, `lamp.floor` | various | 1–2 | adapt / draw whiteboard |
 | Plants | `plant.small`, `plant.large` | 1×1 | 1 | adapt |
 | Circulation | `stairs`, `elevator` | 2×2 | 1 | draw |
 | Markers | `marker.blocked` (area), `label.sign` | 1×1 | 1 | draw |
 | Overlays | `state.cannot`, `state.pending`, `state.mine.tint` | sub-tile | 1 | draw |
-| Avatars | `avatar.body.front/back`, `avatar.hair.{1..3}.front/back`, `avatar.shirt.front/back`; walking: `avatar.body.walk.{n,e,s,w}.{0,1}`, `avatar.shirt.walk.*`, `avatar.hair.{1..3}.walk.*` (40 frames, 32×32) | 1×1 cell | layered | draw |
+| Avatars | `avatar.shadow`; `avatar.body\|shirt.{stand.<d>, walk.<d>.{0..3}, sit.<d>, type.<d>.1}`; `avatar.head.<d>`, `avatar.head.blink.<d>`; `avatar.hair.{1..N}.<d>` and `avatar.hair.{1..N}.trim.<d>` (N = 7 today, trim for every style since GAME-016); `avatar.top.<id>.{stand.<d>, walk.<d>.{0..3}, sit.<d>, type.<d>.1, trans.<d>}`, `avatar.headwear.<id>.{s,e,n}` (`w` mirrored), `avatar.face.<id>.<d>`; legacy `front`/`back`/`walk.<d>.{0,1}` kept as aliases (32×32; head and hair are the head box) | 1×1 cell | layered | adapt (MetroCity, VIS-03) + draw |
 | Sign-in scene | `scene.signin` (a small office vignette) | about 12×7 tiles | 1 | composed from the above |
 
 Accepted extra keys: the sprite map's `wall.*` tile keys (D55) as the wall set, `window.single` and
@@ -195,6 +212,159 @@ About 45 sprites plus frames. Estimate for Ming (M-5): 3–4 days at 32 px.
 sprites overhang their footprint), not bottom-aligned: the manifest anchor is −(map anchor × scale), and a key with no map
 anchor gets [0, 0]. A missing source sheet falls back to the placeholder. The script then packs the atlas. Exported PNGs in `assets/art/export/` (drawn or recoloured
 art) override the map for the same key, so phase 2 replaces sprites one by one.
+
+### Templates, derive and review (GAME-003)
+
+**Template sheets** (`pnpm sprites:template [--out dir]`, default `.cache/sprites/templates/`, not committed): one PNG
+and one JSON sidecar per kind (`shadow`, `body`, `pants`, `top`, `outfit`, `head`, `face`, `hair`, `headwear`). Cell
+(c, r) is a transparent 32 x 32 square at `[c*40+4, r*48+12]`; the sheet is `cols*40` by `rows*48`. Columns are `s`,
+`e`, `n`, `w`. Body, pants, top and outfit rows: `stand`, `walk.0..3`, `sit`, `type.1` (28 cells). Head rows: `<d>`,
+`blink.<d>`; hair rows: `<d>`, `trim.<d>`; face and headwear: `<d>`; shadow: one cell. The label (3 x 5 font) is above
+the cell. A 1 px ring marks the cell: magenta `#ff00ff` = required (direction not `w`, not `trim.*`, VIS-07), grey
+`#808080` = optional. Blue `#00a0ff` ticks in the gutters mark the head guide (`[16, 8]`, left and top) and the feet
+guide (`[16, 31]`, bottom and left). Nothing is drawn inside a cell, so a cut of a cell never holds template pixels. The
+sidecar lists `suffix`, `rect`, `required` per cell.
+
+**Derive** (`pnpm sprites:derive [file...]`): every `assets/art/derive/*.json`, in name order, is rendered; nothing is
+written if any file has an error.
+
+```json
+{ "out": { "sheet": "assets/art/derived/<name>.png", "size": [w, h] },
+  "cells": [ { "at": [x, y], "src": "<repo path>", "rect": [x, y, w, h],
+    "steps": [ { "clear": [x, y, w, h] }, { "keepRects": [[x, y, w, h]] },
+               { "keepColours": ["#rrggbb"] }, { "dropColours": ["#rrggbb"] },
+               { "map": { "#aabbcc": "light", "#ddeeff": "#202020" }, "strict": true },
+               { "shift": { "rect": [x, y, w, h], "dx": 0, "dy": 3 } },
+               { "paint": { "at": [x, y], "rows": ["..o.", ".l.-"], "palette": { "o": "#2a3140", "l": "light" } } } ] } ] }
+```
+
+or `"out": { "export": "<registry key>" }` with one cell and no `at`. Steps run in order on the cell (cell-local
+coordinates); `map` targets are `light`/`mid`/`dark` (the index colours) or a `#rrggbb`, and `strict` makes an unmapped
+visible colour an error. `paint` draws a pixel grid at `at`: `.` keeps the pixel, `-` clears it, any other character must
+be a palette key (one character, not `.` or `-`; value `light`/`mid`/`dark` or `#rrggbb`) and writes that colour with alpha 255;
+rows are non-empty and of equal length and the grid must lie inside the cell; errors name the cell, row and column. Convention: derived sheets live in `assets/art/derived/`, are committed, and are cut by a
+sprite-map source named `derived` (with `head` for body frames); other layers may use `export`. A missing derived sheet
+only warns in the pack, so commit it. An export key must not also be in the sprite map.
+
+**Review**: `pnpm sprites:palette <png> [--rect x,y,w,h] [--cell N | --row N]` lists colours (`#rrggbbaa  count  tag`);
+`pnpm sprites:contact [--atlas png] [--manifest json] [--out png]` writes `.cache/sprites/contact.png`, every sample look
+in every direction and pose at 4x from the current atlas.
+
+### Keep atlas (GAME-005)
+
+`pnpm sprites:pack --keep-atlas` takes every map frame whose source sheet is missing (the Imersa sheets are not
+committed) from the atlas already in the output directory: pixels, `anchor` and `head` byte for byte, no recolour; the
+layout is rebuilt. It errors if the old `office.png` or `office.json` is absent, and the overwrite guard still applies.
+Never pack over `public/sprites/*` without it while a sheet is missing.
+
+### MetroCity (GAME-005)
+
+`node scripts/sprites/metrocity.mjs` (constants in that file) writes `assets/art/derive/metrocity-{body,head,shirt,hair,shadow}.json`
+and merges the `derived` source and the MetroCity `avatar.*` entries into `sprite-map.json`; then `pnpm sprites:derive`
+writes `assets/art/derived/metrocity-*.png`. Source: `assets/art/sources/metrocity/v1`; body = `Character Model.png` row 0
+(blocks of 6 frames: front `s`, side facing right `e`, back `n`, side facing left `w`), shirt = `Outfit5.png`
+(default dressing, jeans and shoes in fixed colours), hair = `Hairs.png` rows 3, 7, 5 for styles 1 to 3 (styles 4 to 7: rows 0, 6, 2, 1, GAME-007). Frame list:
+`stand` = source frame 0; `walk.0..3` = source frames 1, 2, 4, 5 (source frame 3 is a second neutral pose and is
+dropped). Head box `[8, 1, 16, 18]`; each body frame has the head cleared out and `head = [8, 1 + bob]` (bob = -1 on
+walk frames). Head and hair sprites carry the anchor `[-8, -1]` (negated like every sprite-map anchor).
+
+### Seated frames (GAME-006)
+
+`metrocity.mjs` also writes `assets/art/derive/metrocity-sit-{body,shirt}.json` (sheets 96 x 128: column 0 = `sit`,
+column 1 = `type.1`, column 2 = `trans` (GAME-011); rows `s`, `e`, `n`, `w`). Each cell is the `stand` cell of that layer and direction with the legs
+cut (`LEG_CUT`), the figure shifted `SIT_DROP` = 3 px down (`SIT_DX` = 0) and a `paint` step for the legs; the body also
+clears the head. `s`/`n` keep the stand torso with a short jeans stub (`s`: knees and shoe tops, `n`: seat edge, no
+shoes); `e`/`w` have a thigh forward, knee, shin and shoe. `type.1` repeats the sit steps and paints 2 to 4 px of arm
+(never head or torso). The pixel grids (`SIT_GRIDS`, `TYPE_GRIDS`) live in `metrocity.mjs`: the shirt layer draws jeans
+and shoes, the body layer the same silhouette in skin; `w` grids are the `e` grids mirrored (`mirrorPaint`) over the
+source `w` stand cell, so `sit.w` and `type.w.1` are their own keys, never a flip. Alignment reference: the Standard set
+(`desk.single` + `chair.office`); `seated.test.ts` checks the constants against the chair frames and writes the review
+composite `.cache/sprites/seated.png` (`pnpm test scripts/sprites/seated.test.ts`), next to `pnpm sprites:contact`.
+Ming reviews every sheet before it ships (D138).
+
+Transition frame (GAME-011): column 2 is `trans.<d>`, the half-crouch played between the walk and the seated pose in both
+directions (150 ms, `TRANSITION_MS` in `walk.ts`; skipped under reduced motion and when the atlas lacks the keys,
+`hasTransition`). Each cell is the `stand` cell with `TRANS_DROP` = 2 rows of the thigh band removed (`TRANS_CUT`, below
+the hips) and everything above it shifted down by `TRANS_DROP`, so the legs close up and the feet stay (the body also
+clears the head). The frame is drawn `TRANS_LIFT` (s 4, e 5, n 4, w 5) px above the cell origin, so its hips sit about
+midway between stand and sit; the head, face, hair and headwear ride the body `head` anchor (`[BX, BY + TRANS_DROP]`),
+so no layer other than body and shirt has a transition key. Keys: `avatar.{body,shirt}.trans.<d>`, optional, `w` is its own
+cell.
+
+### Heads, blink and hair (GAME-007)
+
+`metrocity-head.png` is 128 x 64: row 0 = the open head per direction, row 1 = `blink`. A blink cell is the head cell
+plus one `paint` step from `BLINK_GRIDS` (`metrocity.mjs`): the eye white and pupil become skin (`m`) and one 2 px lid
+line (`o`) is drawn at the eye's middle row; `s` has two eyes, `e` one, `w` = `mirrorPaint(e)` (the source `w` head is
+the mirrored `e` head), `n` has no paint (a copy of the head). Hair: `HAIR_ROWS` maps every style id to a `Hairs.png`
+row; `HAIR_STYLE_IDS` is the list, in `metrocity-hair.png` row order. A style keeps its slot for good: styles 1 to 3 (rows
+3, 7, 5) are never re-cut, so a stored look keeps its hair; styles 4 to 7 (rows 0, 6, 2, 1) get their strict colour
+mapping from `HAIR_ROW_MAP` (by source row; `HAIR_MAP` is never edited). Side and back frames are MetroCity's own cuts;
+`HAIR_GRIDS` (paint fixes) is not needed today. Hair frames are clipped to the head box; rows 0 and 6 lose at most 4
+stray pixels. Styles 4 and up are art only: the picker and `avatarFor` still offer 1 to 3 until the v2 look
+(`pixel_look_v2`, D143). Review: `pnpm sprites:contact` writes `.cache/sprites/contact.png` (one sample look per style).
+
+### Wardrobe (GAME-016)
+
+`scripts/sprites/wardrobe.mjs` is the single home of the wardrobe constants; `node scripts/sprites/wardrobe.mjs` writes
+`assets/art/derive/wardrobe-{outfits,headwear,face,hair-trim}.json` and the separate sprite-map source `wardrobe`
+(`metrocity.mjs` overwrites `derived`, so the wardrobe never shares it), then `pnpm sprites:derive` cuts the sheets.
+- Sources: each 32 px band of `v2/Suit.png` holds a hat (rows 1-16) and an outfit body (row 17 down); `v2/Suit1.png`
+  is one outfit in five colours. Outfits: `uniform-red` (Suit band 1), `uniform-orange` (band 3), `casual` (Suit1 band
+  0); caps: `peaked-cap` (band 0), `baseball-cap` (band 3). The hat part is cleared (`[0, 0, 32, 17]`) before an
+  outfit is mapped and the body part before a hat is cut.
+- Outfits: stand and walk cells as cut; `sit`, `type.1` and `trans` use the GAME-006 and GAME-011 grids with a per-item
+  paint palette (`OUTFITS[id].paint`: letters `1-4` legs, `a-c` shoes, `m` sleeves), so the seated legs match the outfit.
+  Fixed-colour outfits keep their own colours (near-black edges map to the outline `#2a3140`) and hold no index grey;
+  `casual` maps its shirt to `light/mid/dark` (recolourable, OQ-98), legs and shoes stay fixed.
+- Headwear: `s` and `n` in the head box, `e` in a 19 px box (x8-26) for the visor; fixed colours. `w` is the mirrored
+  `e` frame (the renderer places a flipped head-layer by its own width).
+- Hair trim: `avatar.hair.<s>.trim.<d>` is the full hair cell with `TRIM_CUT[d]` cleared: for each column of the hair
+  box the rows above the lower of the two caps' top rows in that column (a cap without pixels in a column counts with its
+  overall top; `w` from the mirrored `e` frame). One trim set serves both caps; `TRIM_GRIDS` (optional paint fixes) is
+  empty today. The tests check that no trim hair lies above a cap and that every cleared pixel is under or above it.
+- Glasses (`GLASSES`, drawn in code, D138): `s`/`e` frames over the `BLINK_GRIDS` eye rows, `n` temple stubs, `w` =
+  `mirrorPaint(e)`; colours from `FACE_PALETTE`.
+- Review: `pnpm sprites:contact --looks top-,hat-,face- --scale 2 --out <png>` (hats are drawn on every hair style with
+  their hair mode; each outfit and pair of glasses on two looks). Pack with `pnpm sprites:pack --keep-atlas` only.
+
+### Ambient frames (GAME-009)
+
+Ambient animation is declared in `src/lib/sprites/keys.json` and copied to `office.json` by the pack.
+- **Variant keys**: `variantOf: "<base key>"`, `optional`, `dir: null`, same `layer` and `tiles` as the base. A variant is
+  never placeable (palette, library, device families, layouts and map-item art skip it) and is named `<base>.on` (the on
+  state) or `fx.<name>.<i>` (an "over" frame).
+- **`states: { on: "<variant key>" }`** on a base key: a lit monitor (checked-in member) draws that frame instead of the
+  base and gets no screen rect or pulse.
+- **`anim: { mode, frames, ms, offset? }`** on a base key: `mode` `"over"` draws the frames above the base at the base
+  op's top-left plus `offset` (the frame's own anchor is ignored); `"replace"` swaps the base frame (validated now, drawn
+  from GAME-009.1). 2 to 8 frames, each a variant of the base (frame 0 of `replace` may be the base); `ms` per frame is a
+  multiple of 125 from 125 to 10000 (frames tick on a global 125 ms grid, so at most 8 fps); `offset` is an integer pair
+  within -64..64.
+- **Pack**: a variant key with no `export`/`map` art is skipped (no placeholder). `states`/`anim` are copied only when
+  every frame they name has export/map art, otherwise the key draws as today. `selfCheck` mirrors the validator rules.
+- **Steam**: `assets/art/derive/fx-steam-{0,1,2}.json` (a CC0 2dPig cell, fully cleared, then a painted 8x10 wisp in
+  `#eef1f5` / `#dfe3ea`; no source pixels remain) export `fx.steam.0..2`; run
+  `pnpm sprites:derive assets/art/derive/fx-steam-*.json` (only those files), then `pnpm sprites:pack --keep-atlas`.
+  `prop.mug` uses `offset [6, -8]`.
+
+### Recolour (GAME-004)
+
+`assets/art/recolour-map.json` maps source colours to section 3 colours: `{ "imersa-office": { "#from": "#to" },
+"2dpig-office": { … }, "overrides": { "<key>": { "#from": "#to" } } }`. `pack.mjs` applies it to the map frames of those
+two sources (after the cut and scale); other sources pass through. RGB is mapped, alpha is kept, alpha-0 pixels are
+skipped, colours already in the palette (section 3 without the State row, plus the shadow `#202a3a`) stay, and any other
+colour is a pack error. The table was drafted by role (desks to Desk, chairs to the Chair ramp, walls to Wall, ...),
+nearest colour only inside a role.
+
+The Imersa sheets are not redistributable, so the committed `public/sprites/office.png` was remapped **once in place**
+by `pnpm sprites:recolour` (same table, same pixels as a pack with the sheets). Re-run it after a table fix from the
+untouched base atlas, never over an already recoloured one:
+`mkdir -p .cache/sprites/recolour-before; git show <base>:public/sprites/office.png > .cache/sprites/recolour-before/office.png`
+(same for `office.json`), then `pnpm sprites:recolour`. It refuses if the frames differ from the committed manifest, writes
+the atlas, the manifest (`meta.version` only) and `.cache/sprites/recolour-before-after.png` (not committed; every map key,
+before and after at 2x). `--suggest` writes a draft table to `.cache/sprites/recolour-suggest.json`; `--check` lists
+off-palette colours of the committed atlas and exits 1 if any.
 
 ## 9. Licence workflow (D45)
 
