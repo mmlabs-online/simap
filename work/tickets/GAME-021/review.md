@@ -33,3 +33,39 @@ None.
 
 ### Follow-ups (out of scope)
 - Manual download check of `/wardrobe-templates/{top,outfit,headwear,face}.png` from `pnpm dev` (plan lists no Ming verification). The files are static under `public/` and the proxy does not block them.
+
+## Attempt 2 — 2026-12-05
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0, "All matched files use the correct format." (1597 files).
+- `pnpm typecheck` — exit 0. `pnpm check:layers` — exit 0, "check-layers: 1495 files, no violations".
+- `pnpm test` — exit 0, "Test Files 588 passed | 1 skipped (589)", "Tests 5895 passed | 7 skipped (5902)". That is attempt 1 plus the one new test. The known flake `scripts/sprites/contact-sheet.test.ts` did not fail in this run.
+- `pnpm build` — exit 0.
+
+### Rework of attempt 1 Issue 1 (🔴 index-colour scan outside cell rects) — resolved
+- Fix: `src/lib/validate/wardrobe-sheet.ts:34-49` sets `hasIndex` inside the per-cell loop, only for alpha-255 pixels that exactly match `INDEX_COLOURS`. Line 65 checks `stats.some((s) => s.hasIndex)`. The full-buffer scan is gone, so all pixel rules now run inside the 32 x 32 cell rects only (plan step 3).
+- Regression test: `wardrobe-sheet.test.ts:130` `no_index_colours when the only index-colour pixel is outside every cell rect`. Pixel (0,0) is outside every `top` cell; the first cell rect starts at [4, 12].
+- Failing-before evidence, re-run by the reviewer: I ran the new test file against the attempt-1 validator (commit 77b962c4) in a throwaway worktree. Result: "Tests 1 failed | 12 passed (13)", and the failing test was exactly the new one. With the current code all 13 tests pass. This matches impl-log attempt 2.
+
+### Acceptance criteria
+- [x] Templates match the frame set per slot — the evidence is unchanged from attempt 1, and those tests still pass.
+- [x] The validator names missing required cells — the evidence is unchanged and still passes.
+- [x] The same validator runs in browser and server — the file still imports only `@/lib/*`, and `check:layers` is clean.
+- [x] Index-colour check follows plan step 3 — see above.
+
+### Scope
+Attempt 2 changed only `src/lib/validate/wardrobe-sheet.ts`, `src/lib/validate/wardrobe-sheet.test.ts` and work files (`git diff 05f2c03b..HEAD --stat`). The full branch diff against `origin/main` is still inside the plan's file list. No High path is touched.
+
+### Rules (CLAUDE.md)
+No violations. R1 is clean. R4: the change stays within the rework instruction. R5: checks are green and the fix has a regression test.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- `wardrobe-sheet.ts:44`: the inner lambda parameter `c` shadows the outer cell `c` from line 30. This is harmless, but renaming it to `ic` would read more clearly.
+- The attempt 1 nits still apply: format after `sprites:template:wardrobe`, the loose width assertion, and the redundant `label`.
+
+### Follow-ups (out of scope)
+- Same as attempt 1: a manual download check of `/wardrobe-templates/*.png` from `pnpm dev`.
