@@ -272,7 +272,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-020 | Contract migration: drop the index look (slice 1: copy + stop using pixel_look) | MERGED | P3 | M | db | GAME-018 | plan-approval | 1 | 2026-12-05 |
 | GAME-020.1 | Drop members.pixel_look | BACKLOG | P3 | S | db | GAME-020, M-G5 | plan-approval | 0 | 2026-12-05 |
 | GAME-021 | Wardrobe slot templates and sheet validator | MERGED | P3 | S | architecture, ui | GAME-003, GAME-017 | none | 2 | 2026-12-05 |
-| GAME-022 | Wardrobe upload API | PLANNING | P3 | M | db, api, security | GAME-021 | plan-approval | 0 | 2026-12-05 |
+| GAME-022 | Wardrobe upload API | BLOCKED | P3 | M | db, api, security | GAME-021 | plan-approval | 0 | 2026-12-05 |
 | GAME-023 | Admin wardrobe upload UI | BACKLOG | P3 | M | ui, ux | GAME-022 | none | 0 | 2026-12-03 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
