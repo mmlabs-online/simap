@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-05T12:00:00Z |
-| PR | — |
+| Claimed by | |
+| PR | https://github.com/mmlabs-online/simap/pull/292 |
 
 Track: GAME (D142; since D144 runs on `main`). Branch `ticket/GAME-022` from `origin/main`; PR into `main`.
 
@@ -61,3 +61,9 @@ Plan approved 2026-12-05 by Ming ("duyệt plan GAME-022"): all defaults D-A…D
 ### 2026-12-05 — claude — IN_PROGRESS
 - Done: plan approved (M-G6 ticked); AC4 moved to new ticket GAME-022.1 (replace, design fixed in plan.md → Split proposal).
 - In progress / next: implement plan.md, attempt 1.
+
+### 2026-12-05 — claude — DONE
+- Agent calls: 6 (database-optimizer×1 49k; api-platform-engineer×1 50k; planner×1 93k; implementer×1 109k; reviewer×1 73k; security-auditor×1 46k).
+- Done: attempt 1 PASS; security no 🔴/🟡. PR https://github.com/mmlabs-online/simap/pull/292 into `main`.
+- In progress / next: Ming merges + manual Drive upload check. Next: GAME-022.1 (replace), then GAME-023.
+- Gotchas: GAME-023 must override `image_too_large` / `option_limit` copy for sheets.
