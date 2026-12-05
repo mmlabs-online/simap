@@ -13,10 +13,12 @@ export const WARDROBE_SLOTS = [
 
 export const WARDROBE_LIMITS = {
   name: 40,
-  /** Items per slot: caps the order ids now and the upload create later (GAME-022). */
+  /** Items per slot, hidden included: caps the order ids and the upload create (GAME-022). */
   perSlot: CHARACTER_OPTION_LIMITS.perList,
   bodyBytes: 1024,
   orderBodyBytes: 8192,
+  /** Largest uploaded wardrobe sheet PNG (VIS-07). */
+  sheetBytes: 65536,
 } as const;
 
 /**
