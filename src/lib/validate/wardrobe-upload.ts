@@ -55,3 +55,18 @@ export const isWardrobeTemplateSize = (w: number, h: number): boolean =>
     const t = wardrobeTemplate(s);
     return t.width === w && t.height === h;
   });
+
+export type WardrobeReplaceQueryResult =
+  | { ok: true }
+  | { ok: false; status: 400; code: "invalid_request" }
+  | { ok: false; status: 422; code: "licence_not_confirmed" };
+
+/** Query of `PUT /api/wardrobe-items/[id]/sheet` (D-J): only `licence=confirmed`; the slot and flags cannot change. */
+export function validateWardrobeReplaceQuery(params: URLSearchParams): WardrobeReplaceQueryResult {
+  const keys = [...params.keys()];
+  if (keys.some((k) => k !== "licence") || keys.length > 1) return bad;
+  if (params.get("licence") !== "confirmed") {
+    return { ok: false, status: 422, code: "licence_not_confirmed" };
+  }
+  return { ok: true };
+}
