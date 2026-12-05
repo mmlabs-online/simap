@@ -5,7 +5,7 @@ import { WARDROBE_LIMITS, type WardrobeSlot } from "@/lib/wardrobe/types";
 import type { OrgDrive } from "@/server/drive/drive";
 import { filledSheet } from "@/test/wardrobe-sheet-fixtures";
 import { addMember, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
-import { createWardrobeItem, getWardrobeSheet } from "./sheet";
+import { createWardrobeItem, getWardrobeSheet, replaceWardrobeSheet } from "./sheet";
 import { listWardrobeItems } from "./wardrobe";
 
 vi.mock("server-only", () => ({}));
@@ -207,5 +207,115 @@ describe("wardrobe sheet (db)", () => {
       value: { kind: "bytes", etag },
     });
     expect(d.calls.filter((c) => c.startsWith("get:"))).toEqual(["get:file_1_abcdefghij"]);
+  });
+});
+
+describe("replace wardrobe sheet (db)", () => {
+  const PLAIN = { ...V, recolourable: false };
+  const made = async () => {
+    const org = await seeded();
+    const d = fakeDrive();
+    const r = await createWardrobeItem(pool, d.getDrive, org.scope, SUB, PLAIN, png);
+    if (!r.ok) throw new Error("create failed");
+    return { org, d, id: r.value.id };
+  };
+  const row = async (id: string) =>
+    (
+      await pool.query(
+        "select image_drive_file_id as f, image_version as v, name, slot, hidden, sort, recolourable, hair_mode from wardrobe_items where id = $1",
+        [id],
+      )
+    ).rows[0];
+
+  it("bumps image_version, swaps the file id and deletes the old file after commit", async () => {
+    const { org, d, id } = await made();
+    const r = await replaceWardrobeSheet(pool, d.getDrive, org.scope, SUB, id, png);
+    expect(r).toMatchObject({ ok: true, value: { id, slot: "top", name: "Polo" } });
+    expect(await row(id)).toMatchObject({ f: "file_2_abcdefghij", v: 2 });
+    expect(d.calls.slice(1)).toEqual(["upload:file_2_abcdefghij", "delete:file_1_abcdefghij"]);
+    await replaceWardrobeSheet(pool, d.getDrive, org.scope, SUB, id, png);
+    expect(await row(id)).toMatchObject({ f: "file_3_abcdefghij", v: 3 });
+  });
+
+  it("keeps name, slot, hidden, sort, recolourable and hair_mode", async () => {
+    const { org, d, id } = await made();
+    await pool.query("update wardrobe_items set hidden = true where id = $1", [id]);
+    const before = await row(id);
+    await replaceWardrobeSheet(pool, d.getDrive, org.scope, SUB, id, png);
+    const { f, v, ...rest } = await row(id);
+    const { f: f0, v: v0, ...rest0 } = before;
+    expect(rest).toEqual(rest0);
+    expect([f === f0, v - v0]).toEqual([false, 1]);
+  });
+
+  it("another org's item is 404 with no Drive call and the row is untouched", async () => {
+    const { id } = await made();
+    const other = await seeded();
+    const d = fakeDrive();
+    const r = await replaceWardrobeSheet(pool, d.getDrive, other.scope, SUB, id, png);
+    expect(r).toEqual({ ok: false, status: 404, code: "not_found" });
+    expect(d.calls).toEqual([]);
+    expect(await row(id)).toMatchObject({ f: "file_1_abcdefghij", v: 1 });
+  });
+
+  it("a builtin item is 422 not_allowed with no Drive call and the row unchanged", async () => {
+    const org = await seeded();
+    const d = fakeDrive();
+    const builtin = (
+      await pool.query(
+        "select id from wardrobe_items where org_id = $1 and builtin_key is not null limit 1",
+        [org.orgId],
+      )
+    ).rows[0].id;
+    const before = await row(builtin);
+    const r = await replaceWardrobeSheet(pool, d.getDrive, org.scope, SUB, builtin, png);
+    expect(r).toMatchObject({ ok: false, status: 422, code: "not_allowed" });
+    expect(d.calls).toEqual([]);
+    expect(await row(builtin)).toEqual(before);
+  });
+
+  it("loses the compare-and-set when the file id changed after the read: 409, new file deleted", async () => {
+    const { org, d, id } = await made();
+    const racing: OrgDrive = {
+      uploadOrgFile: async (o, f) => {
+        await pool.query(
+          "update wardrobe_items set image_drive_file_id = 'raced_file_abcdef' where id = $1",
+          [id],
+        );
+        return d.getDrive().uploadOrgFile(o, f);
+      },
+      getFile: (x) => d.getDrive().getFile(x),
+      deleteFile: (x) => d.getDrive().deleteFile(x),
+    };
+    const r = await replaceWardrobeSheet(pool, () => racing, org.scope, SUB, id, png);
+    expect(r).toEqual({ ok: false, status: 409, code: "image_changed" });
+    expect(await row(id)).toMatchObject({ f: "raced_file_abcdef", v: 1 });
+    expect(d.calls).toEqual([
+      "upload:file_1_abcdefghij",
+      "upload:file_2_abcdefghij",
+      "delete:file_2_abcdefghij",
+    ]);
+  });
+
+  it("writes one wardrobe_item.sheet_replace audit row with licenceConfirmed true", async () => {
+    const { org, d, id } = await made();
+    await replaceWardrobeSheet(pool, d.getDrive, org.scope, SUB, id, png);
+    const rows = (
+      await pool.query(
+        `select actor_sub, entity, entity_id, meta, created_at from audit_log
+         where org_id = $1 and action = 'wardrobe_item.sheet_replace'`,
+        [org.orgId],
+      )
+    ).rows;
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ actor_sub: SUB, entity: "wardrobe_item", entity_id: id });
+    expect(rows[0].created_at).toBeInstanceOf(Date);
+    expect(rows[0].meta).toEqual({
+      slot: "top",
+      recolourable: false,
+      version: 2,
+      bytes: png.byteLength,
+      licenceConfirmed: true,
+    });
   });
 });

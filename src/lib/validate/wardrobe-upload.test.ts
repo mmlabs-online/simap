@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { isWardrobeTemplateSize, validateWardrobeCreateQuery } from "./wardrobe-upload";
+import {
+  isWardrobeTemplateSize,
+  validateWardrobeCreateQuery,
+  validateWardrobeReplaceQuery,
+} from "./wardrobe-upload";
 
 const q = (s: string) => validateWardrobeCreateQuery(new URLSearchParams(s));
 const code = (s: string) => {
@@ -63,5 +67,24 @@ describe("isWardrobeTemplateSize", () => {
     expect(isWardrobeTemplateSize(160, 48)).toBe(true);
     expect(isWardrobeTemplateSize(160, 100)).toBe(false);
     expect(isWardrobeTemplateSize(336, 160)).toBe(false);
+  });
+});
+
+describe("validateWardrobeReplaceQuery", () => {
+  const r = (s: string) => {
+    const v = validateWardrobeReplaceQuery(new URLSearchParams(s));
+    return v.ok ? "ok" : `${v.status} ${v.code}`;
+  };
+
+  it("accepts only licence=confirmed", () => {
+    expect(r("licence=confirmed")).toBe("ok");
+  });
+
+  it("extra key or repeated licence is 400; missing or other licence is 422 licence_not_confirmed", () => {
+    expect(r("licence=confirmed&slot=top")).toBe("400 invalid_request");
+    expect(r("licence=confirmed&licence=confirmed")).toBe("400 invalid_request");
+    expect(r("name=x")).toBe("400 invalid_request");
+    expect(r("")).toBe("422 licence_not_confirmed");
+    expect(r("licence=yes")).toBe("422 licence_not_confirmed");
   });
 });

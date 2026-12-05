@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { encodeRgba, filledSheet, sheetPixels } from "@/test/wardrobe-sheet-fixtures";
 
-const svc = vi.hoisted(() => ({ createWardrobeItem: vi.fn(), getWardrobeSheet: vi.fn() }));
+const svc = vi.hoisted(() => ({
+  createWardrobeItem: vi.fn(),
+  getWardrobeSheet: vi.fn(),
+  replaceWardrobeSheet: vi.fn(),
+}));
 vi.mock("@/server/wardrobe/sheet", async () => ({
   ...(await vi.importActual<object>("@/server/wardrobe/sheet")),
   ...svc,
@@ -64,6 +68,7 @@ const notCalled = () => {
 beforeEach(() => {
   svc.createWardrobeItem.mockReset();
   svc.getWardrobeSheet.mockReset();
+  svc.replaceWardrobeSheet.mockReset();
   pool.getPool.mockClear();
 });
 afterEach(() => {
@@ -228,5 +233,125 @@ describe("GET /api/wardrobe-items/[id]/sheet", () => {
     const r = await sheet.GET(new Request(`http://x/api/wardrobe-items/${ID}/sheet`), idRoute);
     expect(r.status).toBe(401);
     expect(svc.getWardrobeSheet).not.toHaveBeenCalled();
+  });
+});
+
+describe("PUT /api/wardrobe-items/[id]/sheet", () => {
+  const put = (
+    body: BodyInit | null,
+    o: { query?: string; type?: string | null; auth?: boolean } = {},
+  ) =>
+    new Request(`http://x/api/wardrobe-items/${ID}/sheet?${o.query ?? "licence=confirmed"}`, {
+      method: "PUT",
+      body,
+      headers: {
+        ...(o.type === null ? {} : { "content-type": o.type ?? "image/png" }),
+        ...(o.auth === false ? {} : { authorization: "Bearer t" }),
+      },
+    });
+  const untouched = () => {
+    expect(svc.replaceWardrobeSheet).not.toHaveBeenCalled();
+    expect(pool.getPool).not.toHaveBeenCalled();
+  };
+
+  it("requires the admin tier; no token is 401, a deactivated member 403", async () => {
+    for (const role of ["simap:user", "simap:manager"]) {
+      fakeAuth([role]);
+      expect(await codeOf(await sheet.PUT(put(png("top")), idRoute))).toEqual([403, "forbidden"]);
+    }
+    fakeAuth(["simap:admin"], "deactivated");
+    expect((await sheet.PUT(put(png("top")), idRoute)).status).toBe(403);
+    vi.stubEnv("MM_IDENTITY_ISSUER", ISSUER);
+    globalThis.__simapAuth = undefined;
+    expect((await sheet.PUT(put(png("top"), { auth: false }), idRoute)).status).toBe(401);
+    untouched();
+  });
+
+  it("a bad uuid is 404 before the pool", async () => {
+    fakeAuth(["simap:admin"]);
+    const r = await sheet.PUT(put(png("top")), { params: Promise.resolve({ id: "nope" }) });
+    expect(await codeOf(r)).toEqual([404, "not_found"]);
+    untouched();
+  });
+
+  it("query and body refusals never touch the pool or the service", async () => {
+    fakeAuth(["simap:admin"]);
+    const p = sheetPixels("top");
+    const apng = encodeRgba(p.width, p.height, p.data, { extra: [["acTL", new Uint8Array(8)]] });
+    const table: [Request, number, string][] = [
+      [put(png("top"), { query: "licence=confirmed&slot=face" }), 400, "invalid_request"],
+      [put(png("top"), { query: "licence=confirmed&licence=confirmed" }), 400, "invalid_request"],
+      [put(png("top"), { query: "" }), 422, "licence_not_confirmed"],
+      [put(png("top"), { query: "licence=yes" }), 422, "licence_not_confirmed"],
+      [put(png("top"), { type: "image/jpeg" }), 422, "image_not_png"],
+      [put(new Uint8Array(65537)), 422, "image_too_large"],
+      [put(new Uint8Array([1, 2, 3])), 422, "image_not_png"],
+      [put(new Uint8Array(apng)), 422, "image_not_png"],
+      [put(new Uint8Array(encodeRgba(8, 8, new Uint8Array(8 * 8 * 4)))), 422, "image_bad_size"],
+    ];
+    for (const [req, status, code] of table) {
+      expect(await codeOf(await sheet.PUT(req, idRoute))).toEqual([status, code]);
+    }
+    untouched();
+  });
+
+  it("a missing licence does not read the body", async () => {
+    fakeAuth(["simap:admin"]);
+    let pulled = false;
+    const body = new ReadableStream(
+      {
+        pull(c) {
+          pulled = true;
+          c.close();
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    const req = new Request(`http://x/api/wardrobe-items/${ID}/sheet`, {
+      method: "PUT",
+      body,
+      duplex: "half",
+      headers: { "content-type": "image/png", authorization: "Bearer t" },
+    } as RequestInit);
+    expect(await codeOf(await sheet.PUT(req, idRoute))).toEqual([422, "licence_not_confirmed"]);
+    expect(pulled).toBe(false);
+  });
+
+  it("maps service refusals to status and body, with cells when given", async () => {
+    fakeAuth(["simap:admin"]);
+    const cases: [object, number, string][] = [
+      [{ status: 404, code: "not_found" }, 404, "not_found"],
+      [{ status: 409, code: "image_changed" }, 409, "image_changed"],
+      [{ status: 422, code: "not_allowed" }, 422, "not_allowed"],
+    ];
+    for (const [refusal, status, code] of cases) {
+      svc.replaceWardrobeSheet.mockResolvedValueOnce({ ok: false, ...refusal });
+      expect(await codeOf(await sheet.PUT(put(png("top")), idRoute))).toEqual([status, code]);
+    }
+    svc.replaceWardrobeSheet.mockResolvedValueOnce({
+      ok: false,
+      status: 422,
+      code: "missing_frame",
+      cells: ["walk.e.2"],
+    });
+    const r = await sheet.PUT(put(png("top")), idRoute);
+    expect(r.status).toBe(422);
+    expect(await r.json()).toEqual({ error: { code: "missing_frame", cells: ["walk.e.2"] } });
+    pool.getPool.mockReturnValueOnce(null as never);
+    expect(await codeOf(await sheet.PUT(put(png("top")), idRoute))).toEqual([503, "unavailable"]);
+  });
+
+  it("200 returns the DTO with no-store; the service gets id, sub and the bytes", async () => {
+    fakeAuth(["simap:admin"]);
+    const dto = { id: ID, slot: "top", name: "Polo" };
+    svc.replaceWardrobeSheet.mockResolvedValue({ ok: true, value: dto });
+    const bytes = png("top");
+    const r = await sheet.PUT(put(bytes), idRoute);
+    expect(r.status).toBe(200);
+    expect(r.headers.get("Cache-Control")).toBe("no-store");
+    expect(await r.json()).toEqual(dto);
+    const [, , scope, sub, id, got] = svc.replaceWardrobeSheet.mock.calls[0]!;
+    expect([(scope as { orgId: string }).orgId, sub, id]).toEqual(["o1", "s1", ID]);
+    expect(Array.from(got as Uint8Array)).toEqual(Array.from(bytes));
   });
 });

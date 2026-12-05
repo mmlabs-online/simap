@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | api, security |
@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-05 |
-| Claimed by | |
-| PR | — |
+| Claimed by | claude@2026-12-05T13:00:00Z |
+| PR | https://github.com/mmlabs-online/simap/pull/293 |
 
 Track: GAME (runs on `main`, D144). Slice 2 of GAME-022. Branch `ticket/GAME-022.1` from `origin/main`; PR into `main`.
 
@@ -43,7 +43,14 @@ Spec VIS-07 (D137), R6, R7. Design approved with `work/tickets/GAME-022/plan.md`
 - DB: version bump, cross-org 404, builtin refusal, audit row.
 
 ## Notes / answers from Ming
+Plan approved (2026-12-05, batch 2026-12-05-1). Merge approved (2026-12-05, batch 2026-12-05-1). All defaults ("duyệt hết, theo mặc định").
 Design approved with the GAME-022 plan (2026-12-05).
 
 ## Handoff
 2026-12-05 — claude — BACKLOG; created from the approved GAME-022 split.
+
+### 2026-12-05 — claude — DONE
+- Agent calls: 4 (planner×1 sonnet 40k; implementer×1 65k; reviewer×1 46k; security-auditor×1 39k).
+- Done: attempt 1 PASS; security no 🔴/🟡. PR https://github.com/mmlabs-online/simap/pull/293 (batch 2026-12-05-1, --auto-merge, Merge approved).
+- In progress / next: CI, then merge rule (Medium + Merge approved).
+- Gotchas: lost CAS commits an empty tx then 409 (accepted; same as device types).

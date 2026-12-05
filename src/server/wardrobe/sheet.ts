@@ -35,6 +35,7 @@ export type SheetCheck = { ok: true } | (SheetRefusal & { status: 422 });
 export type { DriveGetter, ImageGet };
 
 const log = (entry: Record<string, unknown>) => console.error(JSON.stringify(entry));
+const imageChanged: SheetRefusal = { ok: false, status: 409, code: "image_changed" };
 const notPng: SheetCheck = { ok: false, status: 422, code: "image_not_png" };
 
 /**
@@ -194,4 +195,98 @@ export async function getWardrobeSheet(
   } catch (err) {
     return mapDriveFailure(err, "get", "wardrobe_sheet_drive");
   }
+}
+
+type ReplaceCur = {
+  slot: WardrobeSlot;
+  builtin_key: string | null;
+  recolourable: boolean;
+  image_drive_file_id: string | null;
+};
+
+const selectReplaceCur = (db: Db, scope: OrgScope, id: string) =>
+  orgQuery<ReplaceCur>(
+    db,
+    scope,
+    "select slot, builtin_key, recolourable, image_drive_file_id from wardrobe_items where org_id = $1 and id = $2",
+    [id],
+  );
+
+/**
+ * Admin replaces an uploaded item's sheet (VIS-07, D137). The slot and `recolourable` cannot change: the sheet is checked
+ * against the stored row. Order: org-scoped read (404, builtin 422), sheet check, Drive upload (no lock held), then one
+ * compare-and-set transaction (version + 1, audit). A lost race gives 409 `image_changed` and the new file is deleted;
+ * the old file is deleted best-effort after commit.
+ */
+export async function replaceWardrobeSheet(
+  db: Db,
+  drive: DriveGetter,
+  scope: OrgScope,
+  actorSub: string,
+  id: string,
+  bytes: Uint8Array,
+): Promise<SheetResult<WardrobeItemDto>> {
+  const cur = (await selectReplaceCur(db, scope, id)).rows[0];
+  if (!cur) return IMAGE_NOT_FOUND;
+  if (cur.builtin_key !== null) return { ok: false, status: 422, code: "not_allowed" };
+  const old = cur.image_drive_file_id;
+  if (!old) return IMAGE_NOT_FOUND;
+  const check = checkSheetBytes(bytes, cur.slot, cur.recolourable);
+  if (!check.ok) return check;
+
+  let fileId: string;
+  try {
+    const up = await useDrive(drive).uploadOrgFile(scope.orgId, {
+      name: `wardrobe-${id}-${randomUUID()}.png`,
+      mimeType: "image/png",
+      bytes,
+    });
+    fileId = up.id;
+  } catch (err) {
+    return mapDriveFailure(err, "upload", "wardrobe_sheet_drive");
+  }
+
+  let applied = false;
+  let res;
+  try {
+    res = await inTx(db, scope, async (c) => {
+      const { rows } = await orgQuery<ItemRow & { image_version: number }>(
+        c,
+        scope,
+        `update wardrobe_items
+         set image_drive_file_id = $3, image_version = image_version + 1, updated_at = now()
+         where org_id = $1 and id = $2 and builtin_key is null and image_drive_file_id = $4
+         returning ${ITEM_COLS}, image_version`,
+        [id, fileId, old],
+      );
+      if (!rows[0]) return null;
+      applied = true;
+      await writeAudit(c, scope, {
+        actorSub,
+        action: "wardrobe_item.sheet_replace",
+        entity: "wardrobe_item",
+        entityId: id,
+        meta: {
+          slot: cur.slot,
+          recolourable: cur.recolourable,
+          version: rows[0].image_version,
+          bytes: bytes.byteLength,
+          licenceConfirmed: true,
+        },
+      });
+      return itemToDto(rows[0]);
+    });
+  } catch (err) {
+    // After the update ran, a failed audit insert or COMMIT has an unknown outcome: keep the file.
+    if (applied) log({ event: "wardrobe_drive_orphan", itemId: id });
+    else await discardSheetFile(drive, fileId, id);
+    throw err;
+  }
+  if (!res.ok || !res.value) {
+    await discardSheetFile(drive, fileId, id);
+    if (!res.ok) return res;
+    return (await selectReplaceCur(db, scope, id)).rows[0] ? imageChanged : IMAGE_NOT_FOUND;
+  }
+  await discardSheetFile(drive, old, id);
+  return { ok: true, value: res.value };
 }
