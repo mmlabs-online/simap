@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | M |
 | Areas | ui |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-05 |
-| Claimed by | claude@2026-12-06T08:00:00Z |
+| Claimed by | claude@2026-12-06T02:07:42Z |
 | PR | — |
 
 Track: GAME (runs on `main`, D144). Slice 2 of GAME-023. Branch `ticket/GAME-023.1` from `origin/main`; PR into `main`.
@@ -42,6 +42,8 @@ Spec VIS-07 (preview). Design approved with `work/tickets/GAME-023/plan.md` → 
 
 ## Notes / answers from Ming
 Design approved with the GAME-023 plan (2026-12-05, batch 2026-12-05-1).
+Plan approved (2026-12-06, batch 2026-12-06-1); open questions answered "theo mặc định" (all defaults).
+Merge approved (2026-12-06, batch 2026-12-06-1).
 
 ## Handoff
 2026-12-05 — claude — BACKLOG; created from the approved GAME-023 split.
