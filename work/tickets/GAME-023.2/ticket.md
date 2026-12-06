@@ -40,7 +40,8 @@ Spec VIS-07 (preview). Design: `work/tickets/GAME-023.1/plan.md` → *Split prop
 - Unit: store (dedupe, version gate, failure, size mismatch, atomic publish); `canPreviewItem`; preview states.
 
 ## Notes / answers from Ming
-—
+Plan approved (2026-12-06, batch 2026-12-06-1); open questions answered "theo mặc định" (all defaults).
+Merge approved (2026-12-06, batch 2026-12-06-1).
 
 ## Handoff
 2026-12-06 — claude — PLANNING; created from the GAME-023.1 split proposal (W-A), pending Ming's approval in batch 2026-12-06-1.
