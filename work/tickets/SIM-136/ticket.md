@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-06 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/311 |
 
 ## Goal
 Let an org Admin turn one seasonal colour theme on or off for their org, stored per org, so every member's app can
