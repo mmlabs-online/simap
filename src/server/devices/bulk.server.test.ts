@@ -6,13 +6,24 @@ const core = vi.hoisted(() => ({
   assignLocked: vi.fn(),
   deleteLocked: vi.fn(),
   takeBackLocked: vi.fn(),
+  placeDeviceLocked: vi.fn(),
+  startReturnLocked: vi.fn(),
+  startTransferLocked: vi.fn(),
   writeNotifications: vi.fn(),
 }));
-vi.mock("./devices", () => ({ assignLocked: core.assignLocked, deleteLocked: core.deleteLocked }));
-vi.mock("./handoffs", () => ({ takeBackLocked: core.takeBackLocked }));
+vi.mock("./devices", () => ({
+  assignLocked: core.assignLocked,
+  deleteLocked: core.deleteLocked,
+  placeDeviceLocked: core.placeDeviceLocked,
+}));
+vi.mock("./handoffs", () => ({
+  takeBackLocked: core.takeBackLocked,
+  startReturnLocked: core.startReturnLocked,
+  startTransferLocked: core.startTransferLocked,
+}));
 vi.mock("@/server/notifications/write", () => ({ writeNotifications: core.writeNotifications }));
 
-import { bulkAssign, bulkDelete, bulkTakeBack } from "./bulk";
+import { bulkAssign, bulkDelete, bulkPlace, bulkReturn, bulkTakeBack, bulkTransfer } from "./bulk";
 
 const scope = { orgId: "11111111-1111-4111-8111-111111111111" } as OrgScope;
 const ACTOR = "22222222-2222-4222-8222-222222222222";
@@ -23,7 +34,13 @@ const B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const C = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const v = { memberId: MEMBER, note: null, expiresOn: null };
 
-function fakePool(opts: { memberStatus?: string | null; me?: string | null } = {}) {
+function fakePool(
+  opts: {
+    memberStatus?: string | null;
+    me?: string | null;
+    seat?: { occupant_id: string | null; disabled: boolean } | null;
+  } = {},
+) {
   const calls: string[] = [];
   const query = async (text: string) => {
     const sql = text.replace(/\s+/g, " ").trim();
@@ -32,6 +49,11 @@ function fakePool(opts: { memberStatus?: string | null; me?: string | null } = {
       return {
         rows: opts.memberStatus === null ? [] : [{ status: opts.memberStatus ?? "active" }],
       };
+    }
+    if (sql.includes("from seats s join rooms r")) {
+      const seat =
+        opts.seat === undefined ? { occupant_id: opts.me ?? ME, disabled: false } : opts.seat;
+      return { rows: seat === null ? [] : [seat] };
     }
     if (sql.startsWith("select id from members")) {
       return { rows: opts.me === null ? [] : [{ id: opts.me ?? ME }] };
@@ -198,5 +220,113 @@ describe("bulkDelete", () => {
       skipped: [{ id: B, code: "device_placed" }],
     });
     expect(core.deleteLocked.mock.calls[0]!.slice(1)).toEqual([scope, ACTOR, "admin", A]);
+  });
+});
+
+const SEAT = "66666666-6666-4666-8666-666666666666";
+const place = { seatId: SEAT, role: "secondary" as const };
+
+describe("holder bulk actions (SIM-134)", () => {
+  it("holder cores always run with tier user and the actor sub", async () => {
+    const { pool } = fakePool();
+    await bulkReturn(pool, scope, ACTOR, [A], { note: "n" });
+    await bulkTransfer(pool, scope, ACTOR, [A], { toMemberId: MEMBER, note: null });
+    await bulkPlace(pool, scope, ACTOR, [A], place);
+    expect(core.startReturnLocked.mock.calls[0]!.slice(2)).toEqual([
+      ACTOR,
+      "user",
+      A,
+      { kind: "return", note: "n" },
+    ]);
+    expect(core.startTransferLocked.mock.calls[0]!.slice(2)).toEqual([
+      ACTOR,
+      "user",
+      A,
+      { kind: "transfer", toMemberId: MEMBER, note: null },
+    ]);
+    expect(core.placeDeviceLocked.mock.calls[0]!.slice(2)).toEqual([
+      ACTOR,
+      "user",
+      A,
+      { seatId: SEAT, role: "secondary", expectedSeatId: null },
+      { expectFirstRead: true },
+    ]);
+  });
+
+  it("actor without member row is 422 not_allowed before any device tx", async () => {
+    const { pool, calls } = fakePool({ me: null });
+    const refusal = { ok: false, status: 422, code: "not_allowed" };
+    expect(await bulkReturn(pool, scope, ACTOR, [A], { note: null })).toEqual(refusal);
+    expect(await bulkTransfer(pool, scope, ACTOR, [A], { toMemberId: MEMBER, note: null })).toEqual(
+      refusal,
+    );
+    expect(await bulkPlace(pool, scope, ACTOR, [A], place)).toEqual(refusal);
+    expect(calls).not.toContain("begin");
+  });
+
+  it("bulkTransfer: recipient = caller is 422 invalid_recipient; inactive or unknown is 422 member_not_assignable; no device tx", async () => {
+    const own = fakePool();
+    expect(await bulkTransfer(own.pool, scope, ACTOR, [A], { toMemberId: ME, note: null })).toEqual(
+      {
+        ok: false,
+        status: 422,
+        code: "invalid_recipient",
+      },
+    );
+    for (const memberStatus of ["inactive", null]) {
+      const { pool, calls } = fakePool({ memberStatus });
+      expect(
+        await bulkTransfer(pool, scope, ACTOR, [A], { toMemberId: MEMBER, note: null }),
+      ).toEqual({ ok: false, status: 422, code: "member_not_assignable" });
+      expect(calls).not.toContain("begin");
+    }
+    expect(core.startTransferLocked).not.toHaveBeenCalled();
+  });
+
+  it("bulkTransfer: member_not_assignable from a device tx stops the run", async () => {
+    core.startTransferLocked.mockImplementation(async (_c, _s, _a, _t, id: string) => {
+      if (id === B) throw refuse(422, "member_not_assignable");
+    });
+    const { pool } = fakePool();
+    const r = await bulkTransfer(pool, scope, ACTOR, [A, B, C], { toMemberId: MEMBER, note: null });
+    expect(r.ok && r.value.done).toEqual([{ id: A }]);
+    expect(r.ok && r.value.skipped).toEqual([
+      { id: B, code: "member_not_assignable" },
+      { id: C, code: "member_not_assignable" },
+    ]);
+  });
+
+  it("bulkPlace: unknown seat 422 not_found, disabled room 422 room_disabled, seat occupied by someone else 422 seat_not_yours; no device tx", async () => {
+    const cases: [Parameters<typeof fakePool>[0], string][] = [
+      [{ seat: null }, "not_found"],
+      [{ seat: { occupant_id: ME, disabled: true } }, "room_disabled"],
+      [{ seat: { occupant_id: MEMBER, disabled: false } }, "seat_not_yours"],
+      [{ seat: { occupant_id: null, disabled: false } }, "seat_not_yours"],
+    ];
+    for (const [opts, code] of cases) {
+      const { pool, calls } = fakePool(opts);
+      expect(await bulkPlace(pool, scope, ACTOR, [A], place)).toEqual({
+        ok: false,
+        status: 422,
+        code,
+      });
+      expect(calls).not.toContain("begin");
+    }
+    expect(core.placeDeviceLocked).not.toHaveBeenCalled();
+  });
+
+  it("bulkPlace: unplace skips the seat check; placement_changed is retried once, then skipped", async () => {
+    const { pool, calls } = fakePool();
+    core.placeDeviceLocked.mockImplementation(async (_c, _s, _a, _t, id: string) => {
+      if (id === A) throw refuse(409, "placement_changed");
+    });
+    const r = await bulkPlace(pool, scope, ACTOR, [A, B], { seatId: null, role: "secondary" });
+    expect(calls.some((q) => q.includes("from seats s join rooms r"))).toBe(false);
+    expect(r.ok && r.value).toMatchObject({
+      action: "place",
+      done: [{ id: B }],
+      skipped: [{ id: A, code: "placement_changed" }],
+    });
+    expect(core.placeDeviceLocked.mock.calls.filter((c) => c[4] === A)).toHaveLength(2);
   });
 });

@@ -538,6 +538,8 @@ devices in My Portal (POR-03).
 *Problem.* An Admin handling many devices (a new hire's kit, a leaver's devices, a clean-up of the inventory) has to
 open each device and act one by one. DEV-14 runs one action on many selected devices at once.
 
+Holders run their own bulk return / transfer / placement from My Portal (POR-03, D145).
+
 - [ ] Only an Admin (including the D86 super-admin grant) selects devices on the Devices page and runs a bulk action;
   a Manager or User gets 422 `not_allowed` and sees no selection checkboxes or bulk action bar.
 - [ ] The Admin selects devices by row checkbox or "select all" of the current filtered list; at most 1,000 devices
@@ -859,6 +861,7 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   DEV-05), transfer to a member (DEV-08), return to the org inventory (DEV-09), request an extension (DEV-10), and
   cancel a pending handoff they started. Each action shows only when the rules allow it (e.g. none while a handoff is
   pending, except cancel).
+- [ ] Bulk on the member's own devices (D145): select several held devices, then Return to the org inventory, Transfer to one member (one optional note) or Place / move / back to my inventory at one seat the member occupies; each device follows its single action's rules; invalid ones are skipped with a reason (DEV-14 pattern).
 - [ ] A "Waiting for my confirmation" list shows transfers to the member (device name, type, inventory number,
   sender, note) with Confirm and Decline (DEV-08).
 - [ ] The overdue banner of DEV-10 shows here.
@@ -1876,6 +1879,7 @@ New questions get the next free number (OQ-101).
 
 | Date | Change |
 |---|---|
+| 2026-12-06 | D145: holder bulk device actions (return, transfer, place / move / unplace) on My devices; POR-03 amended, DEV-14 cross-reference. |
 | 2026-12-03 | D134–D141: visual overhaul shaped from `docs/visual-overhaul/README.md` (phases 1–5; owner answered its 18 questions in the brainstorm). New §6 VIS: VIS-01 character renderer (head/body split with head anchors, three-tone palette remap, mirroring with override, slot layer order, item fallback, headwear hair mode), VIS-02 animation set (P1 `stand`/`walk`/`sit`/`type`/`blink`; P2 `sit↔stand`; `wave` with SIM-090), VIS-03 character art (MetroCity CC0 base, Claude draws missing frames, Ming reviews, ≥ 6 hair styles, own pants layer, template sheet), VIS-04 furniture palette pass, VIS-05 living office (environment animation, UTC+7 light, camera easing), VIS-06 Admin character options and wardrobe (`members.pixel_look` moves to catalog references by expand migration), VIS-07 Admin-uploaded wardrobe items. §4 Member amended, CharacterOption and WardrobeItem rows added; LAY-06, PRE-06 (desk-only seat stands with blink), PRE-07 and POR-06 amended; §9 VIS non-goals; §10 points feature handoff and remaining furniture placeholders. OQ-96 to OQ-100 opened with PM defaults. |
 | 2026-12-03 | D142–D143: VIS is built on `feature/change-game-ui` with `GAME` tickets (D142); OQ-96 to OQ-100 answered with their defaults, the reference look moves to a new `pixel_look_v2` column, desk-only seats stand and blink, ticket priorities P2 (phases 1–2) and P3 (phases 3–5) (D143). |
 | 2026-12-03 | D133: check-in side panel resizable on desktop (drag handle, min 300 px, max 50% of the viewport), *Check-in view: side panel* bullet added. |
