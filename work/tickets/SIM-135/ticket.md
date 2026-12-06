@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-06 |
-| Claimed by | claude@2026-12-06T06:03:45Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/306 |
 
 ## Goal
 Give Admins more floors to choose from for a room, beyond today's four (`floor.wood`, `floor.carpet`,
@@ -100,4 +100,10 @@ Waiting for Ming: plan approval (High tier)
   18 keys frozen, FloorPicker scroll container, confetti teal → #4fb3ac, tiles code-drawn); then `/run SIM-135` implements.
 - Gotchas: this cloud session must push only to `claude/wizardly-edison-22ezdu`, so the board row lives on that branch,
   not on `main`; keys are permanent once released (layout_fixtures on delete restrict).
+
+### 2026-12-06 — claude — DONE
+- Agent calls: 3 this run (implementer×1 ~101k, reviewer×1 ~80k, security-ai-generated-code-auditor×1 ~40k; default models; in/out split not reported). Total ticket: 6 calls.
+- Done: implemented per plan (attempt 1), review PASS, security review no findings; merged origin/main (#302–#304; resolved board / ming-todo conflicts, renumbered SIM-135 items to M-144/M-145); checks re-run green; PR #306 opened.
+- In progress / next: Ming reviews and merges PR #306; after merge, check readability of the busy/dark floors and a manual floor pick + save.
+- Gotchas: Docker unavailable — test:db / schema:check ran on a throwaway local Postgres; spec §10 (D146) lists seasonal map tiles as later items, flagged in the PR.
 
