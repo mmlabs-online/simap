@@ -129,3 +129,87 @@ None.
 - `src/server/identity/verify.test.ts › happy path` flakes when the second rolls over between signing and the expected
   `exp`. Pin the clock or compare with a tolerance.
 - Bubble (D92) still uses the desk-box anchor and may collide with the new tag position (Ming verification).
+
+## Attempt 2 — 2026-12-06
+Verdict: PASS
+
+### Checks (run by reviewer)
+Run on `f7f0fe02` (rework commit `b9dc73a9`; diff base `fe425c92`). Working tree clean.
+- `pnpm format:check` — exit 0, all matched files use the correct format.
+- `pnpm typecheck && pnpm check:layers` — exit 0; check-layers: 1544 files, no violations.
+- `pnpm test` — exit 0; Test Files 607 passed | 1 skipped; Tests 6100 passed | 7 skipped. This matches impl-log. The
+  `verify.test.ts` timing flake did not occur this run.
+- `pnpm build` — exit 0.
+- `pnpm test:db` — CI only; no DB surface in this diff.
+
+### Attempt 1 issues
+- **Issue 1 (🔴 `crowded` truncate-first): fixed.** `src/lib/sprites/tag-layout.ts:81-116`. `crowded` is gone. `tries`
+  is now the plan order `[0,full] [1,full] [0,short] [1,short] [2,full] [2,short]`. A row-0 minimum slot at
+  `min(full, TAG_SHORT)` width is reserved for every seat not placed yet (`slots`, `reserved = slots.slice(i + 1)`).
+  Each tag takes the first of: a candidate free of placed tags and reserved slots, else a candidate free of placed
+  tags, else the forced least-overlap `short` candidate. Obstacles are still pre-seeded in `taken`, so "free of
+  obstacles" still holds. I probed the committed code in a scratch copy (deleted afterwards):
+  - Two seats 64 px apart, 640×480, "Nguyễn Văn An": both tags are 125 px (the full width), `truncated: false`, side by
+    side at the same row (left 153 and 298, top 216 = `ay - GAP - TAG_H`), no overlap, anchor inside each tag.
+  - Ticket 6×4 grid at 1x: 6 tags at `TAG_MAX` (160, the full width for these 23-char names; it is truncated only
+    because the name is longer than `TAG_MAX`), 18 at 64. 0 overlaps, 24/24 above the head, 24/24 anchors inside the
+    tag. Attempt 1 gave 0 full-width tags; this matches my attempt-1 prototype. 0.75x: same widths; 17 overlaps, which
+    the area forces (6 seats × 64 px minimum = 384 px in a 288 px row). No dots.
+  - Six-seat rows at 64 px and 32 px pitch with free room above: 6/6 full-width tags, no overlap. 6×4 grid of
+    realistic names (7–13 chars) with free room above: 24/24 full width, no overlap.
+  The new test `two seats 64 px apart with free room above both get full-width, untruncated tags, no overlap, above
+  their anchors` (`tag-layout.test.ts:90`) pins the pair case. `impossible density …` (`:128`) asserts that every tag
+  has text and is inside the area, that every forced tag is `TAG_SHORT`, and that the result is deterministic.
+- **Issue 2 (🟡 dot check hidden): fixed.** `tag-layout.test.ts:195` checks the dot ids right after
+  `toHaveLength(24)`. I re-ran the committed test file against `git show fe425c92:src/lib/sprites/tag-layout.ts` in a
+  scratch copy. Both `BUG-015 regression` cases fail on that line: `expected [ Array(5) ] to deeply equal []` (1x) and
+  `expected [ Array(6) ] to deeply equal []` (0.75x). So the red run now names the reported symptom. The dead
+  `t.top + TAG_H === 0 ||` term was dropped too (attempt-1 nit).
+- **Issue 3 (🟡 D146 Why cell): fixed.** `work/decisions.md:153` now has 4 cells, with Why =
+  `Ming 2026-12-06: "tên sẽ hiện trên đầu nhân vật"; plan approved ("duyệt plan BUG-015").`
+
+### Acceptance criteria
+- [x] The regression test fails on `main` before the fix and passes after. Evidence: my red run above (dots: 5 at 1x,
+  6 at 0.75x), and the file is green in the full `pnpm test` run.
+- [x] At 1.0x and at the fit zoom every seat has a name tag above the head, never a dot, and it stays readable when
+  seats are adjacent. Evidence: `tag-layout.test.ts › BUG-015 regression` (1x, 0.75x), `› two seats 64 px apart …`,
+  `SeatOverlay.test.tsx › crowded room at zoom 0.1 … no dot`, `› tag anchor follows zoom … at 0.5, 1 and 3`,
+  `placement.test.ts › seats carry spotX … headY`, plus the probes above. Tags are truncated only when no full-width
+  slot is free.
+- [x] All checks pass (above).
+- Plan AC 6 (away look, away cue, open tags, edge clamp): unchanged since attempt 1. SeatOverlay presence tests,
+  `tags are clamped inside the area …` and `tags never cover an obstacle` are green.
+- Ming verification after merge (from plan.md, carried to the PR): a visual check on `/` and `/checkin` at 1.0x and the
+  fit zoom; tags drawn over the row above; bubble (D92) collision with the new tag position.
+
+### Plan deviations (impl-log Attempt 2)
+- `TAG_SHORT = 64` (plan 76, marked tunable) and the extra `ax - 8` / `ax - w + 8` shifts: acceptable, as in attempt 1.
+- Reserved slots: an addition this review asked for. It keeps the plan's try order and only breaks ties between
+  candidates, so no plan approval is needed.
+
+### Issues
+None.
+
+### Scope
+- The rework touches only `tag-layout.ts`, `tag-layout.test.ts`, `decisions.md` and the work files. All are in the
+  plan's file list or carry state. No High path is touched.
+
+### Rules (CLAUDE.md)
+No violations found. R1: `tag-layout.ts` is pure lib code (type-only import from `./placement`), and `check:layers`
+is clean. R2/R3/R6/R7 are not touched. R4: within the plan. R5: green checks, and the new logic has tests.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- `impossible density …` widened its area from `4 * 32` to `8 * 32` so a full tag fits for the first seat. The old
+  128 px case, where even the first tag cannot fit at full width, is no longer covered. A second `it` at `4 * 32`
+  asserting all four tags are `TAG_SHORT` would keep it.
+- Attempt-1 nits still open: the loose `spotX` tolerance in `placement.test.ts` and the O(n²) `seatBoxes.find` in
+  `placement.ts:566`.
+- The 0.75x regression case does not assert no-overlap. The fixture cannot avoid overlap at that zoom, so this is
+  expected. A comment saying so would help the next reader.
+
+### Follow-ups (out of scope)
+- `src/server/identity/verify.test.ts › happy path` one-second `exp` flake (from attempt 1).
+- Bubble (D92) still anchors to the desk box and may collide with the new tag position (Ming verification).
