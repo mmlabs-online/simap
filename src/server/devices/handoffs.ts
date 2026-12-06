@@ -142,6 +142,73 @@ async function loadOne(
   return rows[0]!;
 }
 
+/** Locked core of the single action, shared with the holder bulk action: runs in the caller's transaction, no reload. */
+export async function startTransferLocked(
+  c: Query,
+  scope: OrgScope,
+  actorSub: string,
+  tier: Tier,
+  deviceId: string,
+  v: Extract<HandoffStartValue, { kind: "transfer" }>,
+): Promise<{ handoffId: string; me: string | null }> {
+  const me = await actorMemberId(c, scope, actorSub);
+  const { rows: rec } = await orgQuery<{ status: string }>(
+    c,
+    scope,
+    "select status from members where org_id = $1 and id = $2 for share",
+    [v.toMemberId],
+  );
+  const { rows: dev } = await orgQuery<{ owner_id: string | null; inventory_number: string }>(
+    c,
+    scope,
+    "select owner_id, inventory_number from devices where org_id = $1 and id = $2 for update",
+    [deviceId],
+  );
+  if (!dev[0]) throw new Abort(notFound);
+  if (hiddenFromActor(tier, dev[0].owner_id, me)) throw new Abort(notFound);
+  // read under the device lock, which every pending-handoff check and insert shares
+  const { rows: pending } = await orgQuery(
+    c,
+    scope,
+    "select 1 from device_handoffs where org_id = $1 and device_id = $2 and status = 'pending'",
+    [deviceId],
+  );
+  const decision = decideTransferStart({
+    tier,
+    actorMemberId: me,
+    ownerId: dev[0].owner_id,
+    toMemberId: v.toMemberId,
+    recipientActive: rec[0]?.status === "active",
+    pending: pending.length > 0,
+  });
+  if (decision.kind === "refuse") throw refuse(decision.status, decision.code);
+  const { rows: ins } = await orgQuery<{ id: string }>(
+    c,
+    scope,
+    // The select-from-subselect form satisfies orgQuery's org_id = $1 guard (as writeAudit).
+    `insert into device_handoffs (org_id, device_id, kind, from_member_id, to_member_id, requested_by_id, note)
+     select o.org_id, $2::uuid, 'transfer', $3::uuid, $4::uuid, $5::uuid, $6::text
+     from (select $1::uuid as org_id) o where o.org_id = $1::uuid returning id`,
+    [deviceId, dev[0].owner_id, v.toMemberId, me, v.note],
+  );
+  const id = ins[0]!.id;
+  await writeAudit(c, scope, {
+    actorSub,
+    action: "device.transfer_start",
+    entity: "device",
+    entityId: deviceId,
+    meta: {
+      handoffId: id,
+      fromMemberId: dev[0].owner_id,
+      toMemberId: v.toMemberId,
+      inventoryNumber: dev[0].inventory_number,
+      note: v.note,
+    },
+  });
+  await writeNotifications(c, scope, actorSub, [transferWaiting(v.toMemberId, id)]);
+  return { handoffId: id, me };
+}
+
 /** DEV-08: the owner, or a Manager+, starts a transfer. Lock order member (share), then device, as assignDevice. */
 export function startTransfer(
   db: Db,
@@ -152,63 +219,70 @@ export function startTransfer(
   v: Extract<HandoffStartValue, { kind: "transfer" }>,
 ): Promise<Result<HandoffDto>> {
   return inTx(db, async (c) => {
-    const me = await actorMemberId(c, scope, actorSub);
-    const { rows: rec } = await orgQuery<{ status: string }>(
-      c,
-      scope,
-      "select status from members where org_id = $1 and id = $2 for share",
-      [v.toMemberId],
-    );
-    const { rows: dev } = await orgQuery<{ owner_id: string | null; inventory_number: string }>(
-      c,
-      scope,
-      "select owner_id, inventory_number from devices where org_id = $1 and id = $2 for update",
-      [deviceId],
-    );
-    if (!dev[0]) throw new Abort(notFound);
-    if (hiddenFromActor(tier, dev[0].owner_id, me)) throw new Abort(notFound);
-    // read under the device lock, which every pending-handoff check and insert shares
-    const { rows: pending } = await orgQuery(
-      c,
-      scope,
-      "select 1 from device_handoffs where org_id = $1 and device_id = $2 and status = 'pending'",
-      [deviceId],
-    );
-    const decision = decideTransferStart({
-      tier,
-      actorMemberId: me,
-      ownerId: dev[0].owner_id,
-      toMemberId: v.toMemberId,
-      recipientActive: rec[0]?.status === "active",
-      pending: pending.length > 0,
-    });
-    if (decision.kind === "refuse") throw refuse(decision.status, decision.code);
-    const { rows: ins } = await orgQuery<{ id: string }>(
-      c,
-      scope,
-      // The select-from-subselect form satisfies orgQuery's org_id = $1 guard (as writeAudit).
-      `insert into device_handoffs (org_id, device_id, kind, from_member_id, to_member_id, requested_by_id, note)
-       select o.org_id, $2::uuid, 'transfer', $3::uuid, $4::uuid, $5::uuid, $6::text
-       from (select $1::uuid as org_id) o where o.org_id = $1::uuid returning id`,
-      [deviceId, dev[0].owner_id, v.toMemberId, me, v.note],
-    );
-    const id = ins[0]!.id;
-    await writeAudit(c, scope, {
-      actorSub,
-      action: "device.transfer_start",
-      entity: "device",
-      entityId: deviceId,
-      meta: {
-        handoffId: id,
-        fromMemberId: dev[0].owner_id,
-        toMemberId: v.toMemberId,
-        inventoryNumber: dev[0].inventory_number,
-        note: v.note,
-      },
-    });
-    await writeNotifications(c, scope, actorSub, [transferWaiting(v.toMemberId, id)]);
-    return loadOne(c, scope, tier, me, id);
+    const r = await startTransferLocked(c, scope, actorSub, tier, deviceId, v);
+    return loadOne(c, scope, tier, r.me, r.handoffId);
   });
+}
+
+/** Locked core of the single action, shared with the holder bulk action: runs in the caller's transaction, no reload. */
+export async function startReturnLocked(
+  c: Query,
+  scope: OrgScope,
+  actorSub: string,
+  tier: Tier,
+  deviceId: string,
+  v: Extract<HandoffStartValue, { kind: "return" }>,
+): Promise<{ handoffId: string; me: string | null }> {
+  const me = await actorMemberId(c, scope, actorSub);
+  const { rows: dev } = await orgQuery<{ owner_id: string | null; inventory_number: string }>(
+    c,
+    scope,
+    "select owner_id, inventory_number from devices where org_id = $1 and id = $2 for update",
+    [deviceId],
+  );
+  if (!dev[0]) throw new Abort(notFound);
+  if (hiddenFromActor(tier, dev[0].owner_id, me)) throw new Abort(notFound);
+  const { rows: pending } = await orgQuery(
+    c,
+    scope,
+    "select 1 from device_handoffs where org_id = $1 and device_id = $2 and status = 'pending'",
+    [deviceId],
+  );
+  const decision = decideReturnStart({
+    tier,
+    actorMemberId: me,
+    ownerId: dev[0].owner_id,
+    pending: pending.length > 0,
+  });
+  if (decision.kind === "refuse") throw refuse(decision.status, decision.code);
+  const { rows: ins } = await orgQuery<{ id: string }>(
+    c,
+    scope,
+    `insert into device_handoffs (org_id, device_id, kind, from_member_id, to_member_id, requested_by_id, note)
+     select o.org_id, $2::uuid, 'return', $3::uuid, null, $4::uuid, $5::text
+     from (select $1::uuid as org_id) o where o.org_id = $1::uuid returning id`,
+    [deviceId, dev[0].owner_id, me, v.note],
+  );
+  const id = ins[0]!.id;
+  await writeAudit(c, scope, {
+    actorSub,
+    action: "device.return_start",
+    entity: "device",
+    entityId: deviceId,
+    meta: {
+      handoffId: id,
+      fromMemberId: dev[0].owner_id,
+      inventoryNumber: dev[0].inventory_number,
+      note: v.note,
+    },
+  });
+  await writeNotifications(
+    c,
+    scope,
+    actorSub,
+    workDeviceReturn(await managerRecipientIds(c, scope), deviceId),
+  );
+  return { handoffId: id, me };
 }
 
 /** DEV-09: the owner, or a Manager+, starts a return. Lock order device, then handoff, as startTransfer. */
@@ -221,56 +295,8 @@ export function startReturn(
   v: Extract<HandoffStartValue, { kind: "return" }>,
 ): Promise<Result<HandoffDto>> {
   return inTx(db, async (c) => {
-    const me = await actorMemberId(c, scope, actorSub);
-    const { rows: dev } = await orgQuery<{ owner_id: string | null; inventory_number: string }>(
-      c,
-      scope,
-      "select owner_id, inventory_number from devices where org_id = $1 and id = $2 for update",
-      [deviceId],
-    );
-    if (!dev[0]) throw new Abort(notFound);
-    if (hiddenFromActor(tier, dev[0].owner_id, me)) throw new Abort(notFound);
-    const { rows: pending } = await orgQuery(
-      c,
-      scope,
-      "select 1 from device_handoffs where org_id = $1 and device_id = $2 and status = 'pending'",
-      [deviceId],
-    );
-    const decision = decideReturnStart({
-      tier,
-      actorMemberId: me,
-      ownerId: dev[0].owner_id,
-      pending: pending.length > 0,
-    });
-    if (decision.kind === "refuse") throw refuse(decision.status, decision.code);
-    const { rows: ins } = await orgQuery<{ id: string }>(
-      c,
-      scope,
-      `insert into device_handoffs (org_id, device_id, kind, from_member_id, to_member_id, requested_by_id, note)
-       select o.org_id, $2::uuid, 'return', $3::uuid, null, $4::uuid, $5::text
-       from (select $1::uuid as org_id) o where o.org_id = $1::uuid returning id`,
-      [deviceId, dev[0].owner_id, me, v.note],
-    );
-    const id = ins[0]!.id;
-    await writeAudit(c, scope, {
-      actorSub,
-      action: "device.return_start",
-      entity: "device",
-      entityId: deviceId,
-      meta: {
-        handoffId: id,
-        fromMemberId: dev[0].owner_id,
-        inventoryNumber: dev[0].inventory_number,
-        note: v.note,
-      },
-    });
-    await writeNotifications(
-      c,
-      scope,
-      actorSub,
-      workDeviceReturn(await managerRecipientIds(c, scope), deviceId),
-    );
-    return loadOne(c, scope, tier, me, id);
+    const r = await startReturnLocked(c, scope, actorSub, tier, deviceId, v);
+    return loadOne(c, scope, tier, r.me, r.handoffId);
   });
 }
 

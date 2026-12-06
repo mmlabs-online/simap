@@ -3,7 +3,7 @@ export const BULK_MAX_IDS = 1000;
 export const BULK_BODY_MAX_BYTES = 131_072;
 export const BULK_BUDGET_MS = 25_000;
 
-export type BulkAction = "assign" | "take_back" | "delete";
+export type BulkAction = "assign" | "take_back" | "delete" | "return" | "transfer" | "place";
 
 /** An item-level skip reason (not an `ApiErrorCode`): a single-device refusal code, or `busy`. */
 export type BulkSkip = { id: string; code: string };

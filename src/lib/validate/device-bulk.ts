@@ -1,6 +1,7 @@
 import { BULK_MAX_IDS } from "@/lib/devices/bulk";
 import type { AssignValue } from "@/lib/devices/types";
-import { validateAssign } from "./device";
+import type { HandoffStartValue } from "@/lib/devices/types";
+import { validateAssign, validateHandoffStart, validatePlacementPut } from "./device";
 import { isCanonicalUuid } from "./uuid";
 
 export type BulkIdsResult =
@@ -10,6 +11,27 @@ export type BulkIdsResult =
 export type BulkAssignResult =
   | { ok: true; value: { ids: string[]; assign: AssignValue } }
   | { ok: false; code: "invalid_request" | "bulk_empty" | "bulk_too_many"; field: string };
+
+type BulkFail = {
+  ok: false;
+  code: "invalid_request" | "bulk_empty" | "bulk_too_many";
+  field: string;
+};
+
+export type BulkReturnResult =
+  | { ok: true; value: { ids: string[]; note: string | null } }
+  | BulkFail;
+
+export type BulkTransferResult =
+  | { ok: true; value: { ids: string[]; toMemberId: string; note: string | null } }
+  | BulkFail;
+
+export type BulkPlaceResult =
+  | {
+      ok: true;
+      value: { ids: string[]; placement: { seatId: string | null; role: "primary" | "secondary" } };
+    }
+  | BulkFail;
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -46,4 +68,45 @@ export function validateBulkAssign(body: unknown, today: string): BulkAssignResu
   const a = validateAssign(rest, today);
   if (!a.ok) return bad(a.field);
   return { ok: true, value: { ids: list.value, assign: a.value } };
+}
+
+/** SIM-134 holder bulk return: `{ ids, note? }`; the note follows DEV-09. */
+export function validateBulkReturn(body: unknown, today: string): BulkReturnResult {
+  if (!isPlainObject(body)) return bad("body");
+  const { ids: rawIds, ...rest } = body;
+  const list = ids(rawIds);
+  if (!list.ok) return list;
+  if ("kind" in rest) return bad("kind");
+  const h = validateHandoffStart({ ...rest, kind: "return" }, today);
+  if (!h.ok) return bad(h.field);
+  const v = h.value as Extract<HandoffStartValue, { kind: "return" }>;
+  return { ok: true, value: { ids: list.value, note: v.note } };
+}
+
+/** SIM-134 holder bulk transfer: `{ ids, toMemberId, note? }`; the recipient and note follow DEV-08. */
+export function validateBulkTransfer(body: unknown, today: string): BulkTransferResult {
+  if (!isPlainObject(body)) return bad("body");
+  const { ids: rawIds, ...rest } = body;
+  const list = ids(rawIds);
+  if (!list.ok) return list;
+  if ("kind" in rest) return bad("kind");
+  const h = validateHandoffStart({ ...rest, kind: "transfer" }, today);
+  if (!h.ok) return bad(h.field);
+  const v = h.value as Extract<HandoffStartValue, { kind: "transfer" }>;
+  return { ok: true, value: { ids: list.value, toMemberId: v.toMemberId, note: v.note } };
+}
+
+/** SIM-134 holder bulk placement: `{ ids, seatId, role? }`; seat and role follow DEV-03 to DEV-05. */
+export function validateBulkPlace(body: unknown): BulkPlaceResult {
+  if (!isPlainObject(body)) return bad("body");
+  const { ids: rawIds, ...rest } = body;
+  const list = ids(rawIds);
+  if (!list.ok) return list;
+  if ("expectedSeatId" in rest) return bad("expectedSeatId");
+  const p = validatePlacementPut({ ...rest, expectedSeatId: null });
+  if (!p.ok) return bad(p.field);
+  return {
+    ok: true,
+    value: { ids: list.value, placement: { seatId: p.value.seatId, role: p.value.role } },
+  };
 }

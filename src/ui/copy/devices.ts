@@ -1,5 +1,15 @@
 import type { ImportColumn, ImportErrorCode, ImportWarningCode } from "@/lib/devices/import";
+import type { BulkAction } from "@/lib/devices/bulk";
 import { DEVICE_LIMITS, type DeviceHistoryKind } from "@/lib/devices/types";
+
+const BULK_DONE: Record<BulkAction, string> = {
+  assign: "assigned",
+  take_back: "taken back",
+  delete: "deleted",
+  return: "returned",
+  transfer: "transferred",
+  place: "placed",
+};
 
 /** English strings of the Devices page (D36). API error messages come from `apiErrorMessage`. */
 export const devicesCopy = {
@@ -355,10 +365,8 @@ export const devicesCopy = {
     deleteBody: (n: number) =>
       `${n} selected ${n === 1 ? "device is" : "devices are"} deleted. This can't be undone.`,
     skipHint: "Devices that can't be changed are skipped and listed afterwards.",
-    done: (action: "assign" | "take_back" | "delete", done: number, requested: number) =>
-      `${done} of ${requested} ${requested === 1 ? "device" : "devices"} ${
-        action === "assign" ? "assigned" : action === "take_back" ? "taken back" : "deleted"
-      }`,
+    done: (action: BulkAction, done: number, requested: number) =>
+      `${done} of ${requested} ${requested === 1 ? "device" : "devices"} ${BULK_DONE[action]}`,
     skippedHeading: (n: number) => `${n} skipped`,
     columns: { device: "Device", inventoryNumber: "Inventory number", reason: "Reason" },
     skippedCaption: "Skipped devices and why",

@@ -222,6 +222,8 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-127 | Notify the member on a manual device assign (DEV-07) | MERGED | P2 | S | api | SIM-126.1 | none | 0 | 2026-12-03 |
 | SIM-128 | Bulk device actions API: assign, take back, delete, export selected | MERGED | P2 | M | api, security | SIM-127 | none | 0 | 2026-12-03 |
 | SIM-128.1 | Devices page: select many devices and run bulk actions | MERGED | P2 | M | ui, ux | SIM-128 | none | 0 | 2026-12-03 |
+| SIM-134 | Bulk device actions API for the holder: return, transfer, place / move / unplace | DONE | P2 | M | api, security | SIM-128 | none | 0 | 2026-12-06 |
+| SIM-134.1 | My Portal → My devices: select many devices and run bulk actions | BACKLOG | P2 | M | ui, ux | SIM-134 | none | 0 | 2026-12-05 |
 | SIM-131 | Check-in view: drag to resize the side panel against the map | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-03 |
 | SIM-121 | Seat sets DB hardening: the default set cannot be deleted or un-defaulted, and the seed never re-creates it | BACKLOG | P2 | S | db, security | SIM-106 | plan-approval | 0 | 2026-12-03 |
 | SIM-110 | Presence at desk-only and chair-only seats | MERGED | P2 | M | ui, ux | SIM-109 | none | 1 | 2026-12-03 |

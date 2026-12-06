@@ -5,8 +5,8 @@ import { deviceImportAssigned } from "@/lib/notifications/build";
 import { withTx } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { writeNotifications } from "@/server/notifications/write";
-import { assignLocked, deleteLocked } from "./devices";
-import { takeBackLocked } from "./handoffs";
+import { assignLocked, deleteLocked, placeDeviceLocked } from "./devices";
+import { startReturnLocked, startTransferLocked, takeBackLocked } from "./handoffs";
 import { txTimeout } from "./pg-error";
 import { actorMemberId, inTx, refuse, type Db, type Query, type Result } from "./tx";
 
@@ -125,4 +125,95 @@ export async function bulkDelete(
 ): Promise<Result<BulkReport>> {
   const step = deviceStep(pool, "delete", (c, id) => deleteLocked(c, scope, actorSub, "admin", id));
   return { ok: true, value: await report("delete", ids, step) };
+}
+
+/**
+ * SIM-134 holder bulk actions. No tier parameter: every caller acts with the User rules, so a device the caller
+ * does not hold is `not_found` (SIM-051) and a placement needs a seat the caller occupies.
+ */
+export async function bulkReturn(
+  pool: Db,
+  scope: OrgScope,
+  actorSub: string,
+  ids: readonly string[],
+  v: { note: string | null },
+): Promise<Result<BulkReport>> {
+  const me = await actorMemberId(pool, scope, actorSub);
+  if (me === null) return { ok: false, status: 422, code: "not_allowed" };
+  const step = deviceStep(pool, "return", async (c, id) => {
+    await startReturnLocked(c, scope, actorSub, "user", id, { kind: "return", note: v.note });
+  });
+  return { ok: true, value: await report("return", ids, step) };
+}
+
+export async function bulkTransfer(
+  pool: Db,
+  scope: OrgScope,
+  actorSub: string,
+  ids: readonly string[],
+  v: { toMemberId: string; note: string | null },
+): Promise<Result<BulkReport>> {
+  const me = await actorMemberId(pool, scope, actorSub);
+  if (me === null) return { ok: false, status: 422, code: "not_allowed" };
+  if (v.toMemberId === me) return refuse(422, "invalid_recipient").refusal;
+  const { rows } = await orgQuery<{ status: string }>(
+    pool,
+    scope,
+    "select status from members where org_id = $1 and id = $2",
+    [v.toMemberId],
+  );
+  if (rows[0]?.status !== "active") return refuse(422, "member_not_assignable").refusal;
+  const step = deviceStep(
+    pool,
+    "transfer",
+    async (c, id) => {
+      await startTransferLocked(c, scope, actorSub, "user", id, {
+        kind: "transfer",
+        toMemberId: v.toMemberId,
+        note: v.note,
+      });
+    },
+    { stopOn: "member_not_assignable" },
+  );
+  return { ok: true, value: await report("transfer", ids, step) };
+}
+
+export async function bulkPlace(
+  pool: Db,
+  scope: OrgScope,
+  actorSub: string,
+  ids: readonly string[],
+  v: { seatId: string | null; role: "primary" | "secondary" },
+): Promise<Result<BulkReport>> {
+  const me = await actorMemberId(pool, scope, actorSub);
+  if (me === null) return { ok: false, status: 422, code: "not_allowed" };
+  if (v.seatId !== null) {
+    const { rows } = await orgQuery<{ occupant_id: string | null; disabled: boolean }>(
+      pool,
+      scope,
+      `select s.occupant_id, r.disabled_at is not null as disabled
+       from seats s join rooms r on r.org_id = s.org_id and r.id = s.room_id
+       where s.org_id = $1 and s.id = $2`,
+      [v.seatId],
+    );
+    if (!rows[0]) return refuse(422, "not_found").refusal;
+    if (rows[0].disabled) return refuse(422, "room_disabled").refusal;
+    if (rows[0].occupant_id !== me) return refuse(422, "seat_not_yours").refusal;
+  }
+  const step = deviceStep(
+    pool,
+    "place",
+    (c, id) =>
+      placeDeviceLocked(
+        c,
+        scope,
+        actorSub,
+        "user",
+        id,
+        { seatId: v.seatId, role: v.role, expectedSeatId: null },
+        { expectFirstRead: true },
+      ),
+    { retry: "placement_changed" },
+  );
+  return { ok: true, value: await report("place", ids, step) };
 }
