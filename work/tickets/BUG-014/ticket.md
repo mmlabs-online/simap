@@ -10,7 +10,7 @@
 | Areas | ui |
 | Gate | none |
 | Found in | unknown (Ming, 2026-12-06) |
-| Introduced in | SIM-124 era (per-tile `state.mine.tint` overlay + its placeholder art; commit 16a65e6 is the earliest board commit carrying it) |
+| Introduced in | SIM-024.1 (room map renderer: per-tile `state.mine.tint` overlay with placeholder art) |
 | Depends on | — |
 | Needs Ming | — |
 | Attempts | 0 |
