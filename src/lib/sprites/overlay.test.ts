@@ -11,25 +11,22 @@ describe("overlayFor", () => {
     expect(overlayFor("cannot", [2, 1])).toEqual([
       { key: "state.cannot", target: "desk", tile: [0, 0], offset: [0, -8] },
     ]);
-    expect(overlayFor("mine", [1, 1]).map((o) => o.key)).toEqual(["state.mine.tint"]);
+    expect(overlayFor("mine", [1, 1])).toEqual([]);
   });
 
-  it("mine emits one tint per desk tile", () => {
-    const tiles = overlayFor("mine", [2, 1]).map((o) => o.tile);
-    expect(tiles).toEqual([
-      [0, 0],
-      [1, 0],
-    ]);
-    expect(overlayFor("mine", [1, 2]).map((o) => o.tile)).toEqual([
-      [0, 0],
-      [0, 1],
-    ]);
+  it("mine has no sprite overlay (its tint is one rect op)", () => {
+    for (const fp of [
+      [1, 1],
+      [2, 1],
+      [1, 2],
+    ] as [number, number][]) {
+      expect(overlayFor("mine", fp)).toEqual([]);
+    }
   });
 });
 
 describe("overlayFor on a 1x1 chair-only box", () => {
-  it("one tint, a centred cannot sign, pending on the chair", () => {
-    expect(overlayFor("mine", [1, 1]).map((o) => o.tile)).toEqual([[0, 0]]);
+  it("a centred cannot sign, pending on the chair", () => {
     expect(overlayFor("cannot", [1, 1])[0]).toMatchObject({ tile: [0, 0], offset: [0, -8] });
     expect(overlayFor("pending", [1, 1])[0].target).toBe("chair");
   });

@@ -12,6 +12,7 @@ import { avatarFor, fnv1a, HAIR_RAMP, SHIRT_RAMP, SKIN_RAMP } from "./avatar";
 import { fromAvatarLook } from "./character";
 import {
   ROTATION_TO_DIR,
+  TILE,
   buildDrawList,
   chairFor,
   resolveFrameKey,
@@ -244,7 +245,8 @@ describe("chairs, shadows and avatars", () => {
     ).ops;
     const keys = frames(ops);
     expect(keys.filter((k) => k.startsWith("avatar."))).toHaveLength(5);
-    expect(keys.filter((k) => k === "state.mine.tint")).toHaveLength(2);
+    expect(ops.filter((o) => o.type === "tint")).toHaveLength(1);
+    expect(keys).not.toContain("state.mine.tint");
     const none = buildDrawList(room({ seats: [seat] }), { s1: view() }, manifest).ops;
     expect(frames(none).some((k) => k.startsWith("avatar."))).toBe(false);
   });
@@ -305,7 +307,29 @@ describe("seat state sprites with the real atlas", () => {
     );
     const keys = frames(list.ops);
     expect(keys).toContain("state.cannot");
-    expect(keys).toContain("state.mine.tint");
+    expect(list.ops.some((o) => o.type === "tint")).toBe(true);
+  });
+
+  it("mine tint is one continuous rect over the whole seat box", () => {
+    const run = (sprite: string, rotation: number, state: SeatView["state"]) => {
+      const seat = { ...place("s1", sprite, 3, 2, rotation), code: "A1" };
+      const list = buildDrawList(room({ seats: [seat] }), { s1: view({ state }) }, manifest);
+      return { ops: list.ops, box: list.seats[0] };
+    };
+    for (const [sprite, rotation] of [
+      ["desk.single", 0],
+      ["desk.single", 90],
+      ["chair.office", 0],
+    ] as const) {
+      const { ops, box } = run(sprite, rotation, "mine");
+      const tints = ops.filter((o) => o.type === "tint");
+      expect(tints).toHaveLength(1);
+      expect(tints[0]).toMatchObject({ layer: "overlay", x: box.x, y: box.y, w: box.w, h: box.h });
+      expect(frames(ops)).not.toContain("state.mine.tint");
+      for (const state of ["occupied", "empty", "cannot", "pending"] as const) {
+        expect(run(sprite, rotation, state).ops.some((o) => o.type === "tint")).toBe(false);
+      }
+    }
   });
 });
 
@@ -835,7 +859,17 @@ describe("buildDrawList per seat shape", () => {
       ["chair.office", CHAIR, 1],
     ];
     for (const [sprite, shape, tiles] of modes) {
-      expect(keysFor(sprite, shape, "mine")).toEqual(Array(tiles).fill("state.mine.tint"));
+      expect(keysFor(sprite, shape, "mine")).toEqual([]);
+      const tints = buildDrawList(
+        room({ seats: [seatAt(sprite)] }),
+        { s1: view({ state: "mine" }) },
+        manifest,
+        {},
+        undefined,
+        { shapes: { s1: shape } },
+      ).ops.filter((o) => o.type === "tint");
+      expect(tints).toHaveLength(1);
+      expect(tints[0].w * tints[0].h).toBe(tiles * TILE * TILE);
       expect(keysFor(sprite, shape, "cannot")).toEqual(["state.cannot"]);
       expect(keysFor(sprite, shape, "pending")).toEqual(["state.pending"]);
       expect(keysFor(sprite, shape, "empty")).toEqual([]);
