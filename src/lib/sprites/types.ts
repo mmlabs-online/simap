@@ -27,6 +27,8 @@ export type RegistryEntry = {
   variantOf?: string;
   states?: { on: string };
   anim?: SpriteAnim;
+  /** `desk.*` keys only: the tabletop `[x, y, w, h]` in px from the footprint's top-left tile corner (same space as `anchor`), where devices stand (BUG-016). */
+  top?: [number, number, number, number];
 };
 
 export type SpriteFrame = {
