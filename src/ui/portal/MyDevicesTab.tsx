@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { portalCopy } from "../copy/portal";
 import { bannerHandlers } from "../devices/device-actions";
+import { createBulkApi } from "../devices/bulk-api";
 import { createDevicesApi } from "../devices/devices-api";
 import {
   badgeCountAfter,
@@ -30,6 +31,7 @@ import {
   refreshFailureNotice,
   type StampedNotice,
 } from "./portal-state";
+import { useMyBulkDevices } from "./useMyBulkDevices";
 import { useMyDevices } from "./useMyDevices";
 
 /** The My devices tab: the caller's held devices, owner actions, incoming transfers and the overdue banner. */
@@ -39,10 +41,12 @@ export function MyDevicesTab() {
   const api = useMemo(() => createDevicesApi(apiFetch), [apiFetch]);
   const roomsApi = useMemo(() => createRoomsApi(apiFetch), [apiFetch]);
   const seatsApi = useMemo(() => createSeatsApi(apiFetch), [apiFetch]);
+  const bulkApi = useMemo(() => createBulkApi(apiFetch), [apiFetch]);
   const myDevices = useMyDevices(api);
   const incoming = useHandoffList(api, "incoming", true);
   const setBadge = useSetHandoffBadge();
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const resultRef = useRef<HTMLHeadingElement>(null);
   const incomingHeadingRef = useRef<HTMLHeadingElement>(null);
   const requestFocus = useCallback(() => headingRef.current?.focus(), []);
   const { handlers, busyId, notice, dialogs } = useDeviceDetailActions({
@@ -52,6 +56,24 @@ export function MyDevicesTab() {
     tier: session?.tier ?? "user",
     refresh: myDevices.refresh,
     requestFocus,
+  });
+  const refreshAll = () =>
+    Promise.all([
+      myDevices.refresh(),
+      api.handoffCount().then((c) => {
+        if (c.ok) setBadge(c.value);
+      }),
+    ]);
+  const bulk = useMyBulkDevices({
+    items: myDevices.items,
+    status: myDevices.status,
+    truncated: myDevices.nextCursor !== null,
+    api: bulkApi,
+    apiFetch,
+    seatsApi,
+    refreshAll,
+    headingRef,
+    resultRef,
   });
   const rowHandlers = useMemo(() => portalHandlers(handlers), [handlers]);
 
@@ -124,6 +146,9 @@ export function MyDevicesTab() {
         actions={rowHandlers}
         busyId={busyId}
         notice={shown}
+        selection={bulk.selection}
+        bar={bulk.bar}
+        result={bulk.result}
         headingRef={headingRef}
         onRetry={() => void myDevices.reload()}
         onLoadMore={() => void myDevices.loadMore()}
@@ -170,6 +195,7 @@ export function MyDevicesTab() {
         }
       />
       {dialogs}
+      {bulk.dialogs}
     </>
   );
 }

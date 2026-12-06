@@ -104,4 +104,9 @@ describe("MyDevicesView", () => {
       expect(html).not.toContain("<table");
     }
   });
+  it("renders the result slot before the tiles and the bar slot after the table", () => {
+    const html = render({ result: <p>RESULT-SLOT</p>, bar: <p>BAR-SLOT</p> });
+    expect(html.indexOf("RESULT-SLOT")).toBeLessThan(html.indexOf(portalCopy.devices.totalTile));
+    expect(html.indexOf("BAR-SLOT")).toBeGreaterThan(html.indexOf("</table>"));
+  });
 });

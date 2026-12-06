@@ -6,8 +6,8 @@ const BULK_DONE: Record<BulkAction, string> = {
   assign: "assigned",
   take_back: "taken back",
   delete: "deleted",
-  return: "returned",
-  transfer: "transferred",
+  return: "sent for return",
+  transfer: "sent for transfer",
   place: "placed",
 };
 

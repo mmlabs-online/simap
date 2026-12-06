@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-05 |
-| Claimed by | claude@2026-12-06T01:45:47Z |
+| Claimed by | — |
 | PR | https://github.com/mmlabs-online/simap/pull/296 |
 
 ## Goal
@@ -84,3 +84,4 @@ transfer them to one member, or place / move / remove them at a seat they occupy
 - Done: holder bulk return / transfer / placement API with extracted single-action cores; D145 + spec; all checks green incl. test:db; PR #296 (tier medium, merge pre-approved in batch).
 - In progress / next: CI on PR #296, then merge under the batch merge rule; SIM-134.1 (UI) next.
 - Gotchas: notifications per device (batched kind needs a migration); `src/ui/devices/bulk-api.ts` guard must accept the new actions in SIM-134.1.
+- 2026-12-06 — claude — MERGED by agent (batch merge rule: PASS, CI green, tier medium, merge pre-approved); checks green on main bd4733c.
