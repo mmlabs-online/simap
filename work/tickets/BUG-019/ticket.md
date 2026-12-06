@@ -15,8 +15,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-06 |
-| Claimed by | claude@2026-12-06T12:23:44Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/309 |
 
 ## Report
 Ming, 2026-12-06: "nền màu xanh biểu hiện chỗ ngồi đó thuộc về mình, k tô nền xanh, chỉ viền xanh mờ tầm 20% opacity."
@@ -70,3 +70,9 @@ opacity.
 ## Notes / answers from Ming
 
 ## Handoff
+
+### 2026-12-06 — claude — DONE
+- Agent calls: 3 (planner×1 sonnet 36k, implementer×1 default 36k, reviewer×1 default 34k; totals as reported by the Agent tool)
+- Done: mine highlight painted as four edge rects (teal, alpha 0.2, 2 px × zoom), no fill; DrawOp `tint` → `outline`; D150 + style guide §6; regression test failed on 671c030e and passes now. PR https://github.com/mmlabs-online/simap/pull/309.
+- In progress / next: Ming reviews and merges; confirms 20 % / 2 px look.
+- Gotchas: the 2 `scripts/ci-workflows.test.ts` failures come from `main` (#305).
