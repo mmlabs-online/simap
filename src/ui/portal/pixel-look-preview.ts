@@ -8,6 +8,7 @@ import {
   type CharacterOp,
   type Pose,
   type Slot,
+  walkKeyFrame,
 } from "@/lib/sprites/character";
 import { lookFromChoice, type PixelLook } from "@/lib/sprites/pixel-look";
 import type { SpriteManifest } from "@/lib/sprites/types";
@@ -24,16 +25,22 @@ export type PreviewOp = {
 
 export type Boxed = { width: number; height: number; ops: PreviewOp[] };
 
-/** The ops placed in a box that just fits them, so the minimum offset is 0. Null when there are none. */
-function boxOf(ops: readonly CharacterOp[]): Boxed | null {
+/** The extent a set of boxed ops is placed in: the min corner and the size, in atlas pixels. */
+export type BoxFrame = { minX: number; minY: number; width: number; height: number };
+
+/**
+ * The ops placed in a box. Without `frame` the box just fits them (minimum offset 0); with `frame` the offsets are
+ * relative to its corner and it keeps its size. Null when there are no ops.
+ */
+export function boxOps(ops: readonly CharacterOp[], frame?: BoxFrame): Boxed | null {
   if (ops.length === 0) return null;
-  const minX = Math.min(...ops.map((o) => o.dx));
-  const minY = Math.min(...ops.map((o) => o.dy));
+  const minX = frame?.minX ?? Math.min(...ops.map((o) => o.dx));
+  const minY = frame?.minY ?? Math.min(...ops.map((o) => o.dy));
   const maxX = Math.max(...ops.map((o) => o.dx + o.w));
   const maxY = Math.max(...ops.map((o) => o.dy + o.h));
   return {
-    width: maxX - minX,
-    height: maxY - minY,
+    width: frame?.width ?? maxX - minX,
+    height: frame?.height ?? maxY - minY,
     ops: ops.map((o) => ({
       key: o.key,
       slot: o.slot,
@@ -94,7 +101,7 @@ export function previewOpsOfPose(
   pose: Pose,
 ): Boxed | null {
   const { ops, missing } = resolveCharacter(look, pose, manifest);
-  return missing.length > 0 ? null : boxOf(ops);
+  return missing.length > 0 ? null : boxOps(ops);
 }
 
 /** Like `previewOpsOfPose`; when the art has no pants layer, the look is drawn without pants and `pantsDrawn` is false. */
@@ -124,7 +131,7 @@ export function headOpsOf(manifest: SpriteManifest, look: CharacterLook): Boxed 
     manifest,
   );
   if (missing.length > 0) return null;
-  return boxOf(ops.filter((o) => HEAD_SLOTS.includes(o.slot)));
+  return boxOps(ops.filter((o) => HEAD_SLOTS.includes(o.slot)));
 }
 
 /** The head group of a member's look, for the small round avatars (chat, Online cards). */
@@ -138,4 +145,57 @@ export function headOps(manifest: SpriteManifest, look: PixelLook): Boxed | null
  */
 export function headScale(box: { width: number }, size: number): 1 | 2 {
   return box.width * 2 <= size ? 2 : 1;
+}
+
+/** Rows of the worn-item grid: s, e, n and w (a missing `w` cell shows the mirrored `e`, as the renderer does). */
+export const WORN_DIRS = ["s", "e", "n", "w"] as const;
+export type WornDir = (typeof WORN_DIRS)[number];
+/** Columns of the worn-item grid, as in the wardrobe template: stand, walk 0 to 3, sit, type (frame 1). */
+export const WORN_POSES: readonly { id: string; anim: PreviewAnim; frame: number }[] = [
+  { id: "stand", anim: "stand", frame: 0 },
+  { id: "walk0", anim: "walk", frame: 0 },
+  { id: "walk1", anim: "walk", frame: 1 },
+  { id: "walk2", anim: "walk", frame: 2 },
+  { id: "walk3", anim: "walk", frame: 3 },
+  { id: "sit", anim: "sit", frame: 0 },
+  { id: "type", anim: "type", frame: 1 },
+];
+export type WornCell = { dir: WornDir; pose: number; box: Boxed | null };
+
+/**
+ * Every pose and direction of the worn-item grid, row by row (`WORN_DIRS` x `WORN_POSES`). All cells share one origin
+ * and size so the character does not jump between poses. A cell with a missing frame has a null box. Null when no
+ * cell could be drawn.
+ */
+export function wornGrid(
+  manifest: SpriteManifest,
+  look: CharacterLook,
+): { width: number; height: number; cells: WornCell[] } | null {
+  const resolved = WORN_DIRS.flatMap((dir) =>
+    WORN_POSES.map((p, pose) => {
+      const frame = p.anim === "walk" ? walkKeyFrame(manifest, dir, p.frame) : p.frame;
+      const at: Pose = { anim: p.anim, dir, frame };
+      let r = resolveCharacter(look, at, manifest);
+      if (r.missing.length > 0 && look.pants) {
+        r = resolveCharacter({ ...look, pants: null }, at, manifest);
+      }
+      return { dir, pose, ops: r.missing.length > 0 ? null : r.ops };
+    }),
+  );
+  const all = resolved.flatMap((c) => c.ops ?? []);
+  if (all.length === 0) return null;
+  const minX = Math.min(...all.map((o) => o.dx));
+  const minY = Math.min(...all.map((o) => o.dy));
+  const width = Math.max(...all.map((o) => o.dx + o.w)) - minX;
+  const height = Math.max(...all.map((o) => o.dy + o.h)) - minY;
+  const frame = { minX, minY, width, height };
+  return {
+    width,
+    height,
+    cells: resolved.map((c) => ({
+      dir: c.dir,
+      pose: c.pose,
+      box: c.ops ? boxOps(c.ops, frame) : null,
+    })),
+  };
 }

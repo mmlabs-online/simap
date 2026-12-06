@@ -7,6 +7,9 @@ import { charactersCopy } from "../copy/characters";
 import type { AvatarView } from "@/lib/sprites/avatar";
 import { useAtlas } from "../roomlayout/useAtlas";
 import { useSession } from "../session";
+import { ItemUploadDialog } from "./ItemUploadDialog";
+import { useItemUpload } from "./useItemUpload";
+import { useWornPreview } from "./useWornPreview";
 import { CharacterPreview } from "./CharacterPreview";
 import { CharactersView, type CharactersHandlers, type ItemsViewProps } from "./CharactersView";
 import { WARDROBE_SLOTS, type WardrobeItemDto } from "@/lib/wardrobe/types";
@@ -62,6 +65,8 @@ const NO_ITEMS: ItemsViewProps = {
     onRenameCancel: noop,
     onToggleHidden: noop,
     onMove: noop,
+    onUpload: noop,
+    onReplace: noop,
     onRetry: noop,
   },
 };
@@ -227,7 +232,23 @@ function CharactersLoaded() {
     [reloadItems],
   );
 
+  const upload = useItemUpload({
+    wardrobeApi,
+    reloadItems,
+    busy,
+    setBusy,
+    setStatus,
+    setItemError,
+  });
+  const baseSample = useMemo(
+    () => (data ? (sampleLook(data, selection, null)?.look ?? null) : null),
+    [data, selection],
+  );
+  const worn = useWornPreview(atlas, failed, baseSample, upload.form);
+
   const itemHandlers: ItemsViewProps["handlers"] = {
+    onUpload: upload.openCreate,
+    onReplace: upload.openReplace,
     onPreview: (item) => setItemPick((p) => (p === item.id ? null : item.id)),
     onRenameStart: (item) => {
       setError(null);
@@ -405,35 +426,48 @@ function CharactersLoaded() {
   };
 
   return (
-    <CharactersView
-      access="ok"
-      load={loaded}
-      options={data}
-      selection={selection}
-      busy={busy}
-      error={error}
-      editing={editing}
-      adding={adding}
-      status={status}
-      handlers={handlers}
-      items={{
-        load: items,
-        data: itemsData,
-        selectedId: pickedItem?.id ?? null,
-        error: itemError,
-        editing: itemEditing,
-        handlers: itemHandlers,
-      }}
-      preview={
-        <CharacterPreview
-          atlas={atlas}
-          atlasFailed={failed}
-          sample={drawn}
-          parts={sample?.parts ?? []}
-          view={view}
-          onViewChange={setView}
-        />
-      }
-    />
+    <>
+      <CharactersView
+        access="ok"
+        load={loaded}
+        options={data}
+        selection={selection}
+        busy={busy}
+        error={error}
+        editing={editing}
+        adding={adding}
+        status={status}
+        handlers={handlers}
+        items={{
+          load: items,
+          data: itemsData,
+          selectedId: pickedItem?.id ?? null,
+          error: itemError,
+          editing: itemEditing,
+          handlers: itemHandlers,
+        }}
+        preview={
+          <CharacterPreview
+            atlas={atlas}
+            atlasFailed={failed}
+            sample={drawn}
+            parts={sample?.parts ?? []}
+            view={view}
+            onViewChange={setView}
+          />
+        }
+      />
+      <ItemUploadDialog
+        form={upload.form}
+        error={upload.error}
+        submitting={upload.submitting}
+        busy={busy !== null}
+        onClose={upload.close}
+        onSubmit={() => void upload.submit()}
+        onPick={(file) => void upload.pick(file)}
+        onChange={upload.patch}
+        worn={worn}
+      />
+    </>
   );
 }

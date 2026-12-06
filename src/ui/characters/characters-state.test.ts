@@ -22,6 +22,7 @@ import {
   itemErrorMessage,
   itemsOf,
   lookWithItem,
+  previewItemKey,
   settleItem,
   listOf,
   moveId,
@@ -30,6 +31,7 @@ import {
   samplePreview,
   settleOption,
 } from "./characters-state";
+import { U } from "../portal/test-look";
 import { colour, options, style } from "./test-options";
 import { item, wardrobeItems } from "./test-wardrobe";
 
@@ -354,6 +356,25 @@ describe("items", () => {
     expect(canPreviewItem(item("face", 0, { builtinKey: null }))).toBe(false);
     expect(canPreviewItem(item("headwear", 0, { hairMode: null }))).toBe(false);
     expect(canPreviewItem(item("headwear", 0))).toBe(true);
+  });
+
+  it("previewItemKey: builtinKey wins; null builtinKey gives u-<id>-<version>", () => {
+    expect(previewItemKey(item("top", 0), 3)).toBe("top.0");
+    expect(previewItemKey(item("top", 0, { id: U("x"), builtinKey: null }), 3)).toBe(
+      `u-${U("x")}-3`,
+    );
+  });
+
+  it("lookWithItem with an uploaded row uses the uploaded key (top, headwear with hairMode)", () => {
+    const up = (slot: "top" | "headwear") => item(slot, 0, { id: U(slot), builtinKey: null });
+    expect(lookWithItem(base, up("top"), 2).top).toEqual({
+      item: `u-${U("top")}-2`,
+      colour: shirt,
+    });
+    expect(lookWithItem(base, up("headwear")).headwear).toEqual({
+      item: `u-${U("headwear")}-0`,
+      hairMode: "trim",
+    });
   });
 
   it("lookWithItem: recolour rule per slot; other layers untouched", () => {

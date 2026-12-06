@@ -265,6 +265,131 @@ export async function listMyDevices(
 
 // ---- writes ---------------------------------------------------------------------------------------------------
 
+/** The locked core of DEV-03 to DEV-05 placement, shared with the holder bulk action. Runs inside the caller's transaction; no reload. */
+export async function placeDeviceLocked(
+  c: Query,
+  scope: OrgScope,
+  actorSub: string,
+  tier: Tier,
+  deviceId: string,
+  v: PlacementPutValue,
+  opts: { expectFirstRead?: boolean } = {},
+): Promise<void> {
+  const { rows: me } = await orgQuery<{ id: string }>(
+    c,
+    scope,
+    "select id from members where org_id = $1 and sub = $2",
+    [actorSub],
+  );
+  // owner_id is read under the device lock below (SIM-037.1) so a later transfer cannot race placement.
+  const { rows: dev } = await orgQuery<{ seat_id: string | null }>(
+    c,
+    scope,
+    "select seat_id from devices where org_id = $1 and id = $2",
+    [deviceId],
+  );
+  if (!dev[0]) throw new Abort(notFound);
+  const seatIds = [dev[0].seat_id, v.seatId].filter((s): s is string => s !== null);
+  const seatById = new Map<string, { code: string; occupant_id: string | null }>();
+  if (seatIds.length > 0) {
+    const { rows: found } = await orgQuery<{ id: string; room_id: string }>(
+      c,
+      scope,
+      "select id, room_id from seats where org_id = $1 and id = any($2::uuid[])",
+      [seatIds],
+    );
+    if (v.seatId !== null && !found.some((s) => s.id === v.seatId)) throw new Abort(notFound);
+    const roomIds = [...new Set(found.map((s) => s.room_id))];
+    const { rows: lockedRooms } = await orgQuery<{ id: string; disabled: boolean }>(
+      c,
+      scope,
+      `select id, disabled_at is not null as disabled from rooms
+       where org_id = $1 and id = any($2::uuid[]) order by id for share`,
+      [roomIds],
+    );
+    // ROO-03: only the target room matters; taking a device out of a disabled room is fine.
+    const targetRoom = found.find((s) => s.id === v.seatId)?.room_id;
+    if (targetRoom && lockedRooms.some((r) => r.id === targetRoom && r.disabled)) {
+      throw refuse(422, "room_disabled");
+    }
+    const { rows: locked } = await orgQuery<{
+      id: string;
+      code: string;
+      occupant_id: string | null;
+    }>(
+      c,
+      scope,
+      `select id, code, room_id, occupant_id from seats
+       where org_id = $1 and id = any($2::uuid[]) order by id for update`,
+      [seatIds],
+    );
+    for (const s of locked) seatById.set(s.id, s);
+  }
+  const { rows: cur } = await orgQuery<{
+    seat_id: string | null;
+    role: DeviceRole;
+    owner_id: string | null;
+  }>(
+    c,
+    scope,
+    "select id, seat_id, role, owner_id from devices where org_id = $1 and id = $2 for update",
+    [deviceId],
+  );
+  // the old seat it now sits on (if any) is not locked: answer as a stale view
+  if (!cur[0]) throw new Abort(notFound); // deleted since the first read
+  if (hiddenFromActor(tier, cur[0].owner_id, me[0]?.id ?? null)) throw new Abort(notFound);
+  if (cur[0].seat_id !== dev[0].seat_id) throw refuse(409, "placement_changed");
+
+  let target: PlacementInput["target"] = null;
+  if (v.seatId !== null) {
+    const seat = seatById.get(v.seatId);
+    if (!seat) throw new Abort(notFound);
+    // stable: the seat lock serialises every placement and every demote on this seat
+    const { rows: prim } = await orgQuery<{ id: string }>(
+      c,
+      scope,
+      "select id from devices where org_id = $1 and seat_id = $2 and role = 'primary'",
+      [v.seatId],
+    );
+    target = { seatId: v.seatId, occupantId: seat.occupant_id, primaryId: prim[0]?.id ?? null };
+  }
+  const decision = decidePlacement({
+    tier,
+    isOwner: cur[0].owner_id !== null && me[0]?.id === cur[0].owner_id,
+    callerId: me[0]?.id ?? null,
+    deviceId,
+    ownerId: cur[0].owner_id,
+    current: { seatId: cur[0].seat_id, role: cur[0].role },
+    expectedSeatId: opts.expectFirstRead ? dev[0].seat_id : v.expectedSeatId,
+    target,
+    role: v.role,
+  });
+  if (decision.kind === "refuse") throw refuse(decision.status, decision.code);
+  if (decision.kind === "noop") return;
+
+  await orgQuery(
+    c,
+    scope,
+    "update devices set seat_id = $3, role = $4, updated_at = now() where org_id = $1 and id = $2",
+    [deviceId, v.seatId, v.role],
+  );
+  const from = cur[0].seat_id === null ? null : seatById.get(cur[0].seat_id);
+  await writeAudit(c, scope, {
+    actorSub,
+    action: `device.${decision.kind}`,
+    entity: "device",
+    entityId: deviceId,
+    meta: {
+      fromSeatId: cur[0].seat_id,
+      fromCode: from?.code ?? null,
+      toSeatId: v.seatId,
+      toCode: v.seatId === null ? null : (seatById.get(v.seatId)?.code ?? null),
+      role: v.role,
+      ownerId: cur[0].owner_id,
+    },
+  });
+}
+
 /**
  * Place, lend, move or return one device (DEV-03/04/05, REG-03). Lock order as in rooms.ts: rooms for share
  * (ascending id), seats for update (ascending id), then the device. No member row is locked.
@@ -278,119 +403,7 @@ export function placeDevice(
   v: PlacementPutValue,
 ): Promise<Result<DeviceDto>> {
   return inTx(db, async (c) => {
-    const { rows: me } = await orgQuery<{ id: string }>(
-      c,
-      scope,
-      "select id from members where org_id = $1 and sub = $2",
-      [actorSub],
-    );
-    // owner_id is read under the device lock below (SIM-037.1) so a later transfer cannot race placement.
-    const { rows: dev } = await orgQuery<{ seat_id: string | null }>(
-      c,
-      scope,
-      "select seat_id from devices where org_id = $1 and id = $2",
-      [deviceId],
-    );
-    if (!dev[0]) throw new Abort(notFound);
-    const seatIds = [dev[0].seat_id, v.seatId].filter((s): s is string => s !== null);
-    const seatById = new Map<string, { code: string; occupant_id: string | null }>();
-    if (seatIds.length > 0) {
-      const { rows: found } = await orgQuery<{ id: string; room_id: string }>(
-        c,
-        scope,
-        "select id, room_id from seats where org_id = $1 and id = any($2::uuid[])",
-        [seatIds],
-      );
-      if (v.seatId !== null && !found.some((s) => s.id === v.seatId)) throw new Abort(notFound);
-      const roomIds = [...new Set(found.map((s) => s.room_id))];
-      const { rows: lockedRooms } = await orgQuery<{ id: string; disabled: boolean }>(
-        c,
-        scope,
-        `select id, disabled_at is not null as disabled from rooms
-         where org_id = $1 and id = any($2::uuid[]) order by id for share`,
-        [roomIds],
-      );
-      // ROO-03: only the target room matters; taking a device out of a disabled room is fine.
-      const targetRoom = found.find((s) => s.id === v.seatId)?.room_id;
-      if (targetRoom && lockedRooms.some((r) => r.id === targetRoom && r.disabled)) {
-        throw refuse(422, "room_disabled");
-      }
-      const { rows: locked } = await orgQuery<{
-        id: string;
-        code: string;
-        occupant_id: string | null;
-      }>(
-        c,
-        scope,
-        `select id, code, room_id, occupant_id from seats
-         where org_id = $1 and id = any($2::uuid[]) order by id for update`,
-        [seatIds],
-      );
-      for (const s of locked) seatById.set(s.id, s);
-    }
-    const { rows: cur } = await orgQuery<{
-      seat_id: string | null;
-      role: DeviceRole;
-      owner_id: string | null;
-    }>(
-      c,
-      scope,
-      "select id, seat_id, role, owner_id from devices where org_id = $1 and id = $2 for update",
-      [deviceId],
-    );
-    // the old seat it now sits on (if any) is not locked: answer as a stale view
-    if (!cur[0]) throw new Abort(notFound); // deleted since the first read
-    if (hiddenFromActor(tier, cur[0].owner_id, me[0]?.id ?? null)) throw new Abort(notFound);
-    if (cur[0].seat_id !== dev[0].seat_id) throw refuse(409, "placement_changed");
-
-    let target: PlacementInput["target"] = null;
-    if (v.seatId !== null) {
-      const seat = seatById.get(v.seatId);
-      if (!seat) throw new Abort(notFound);
-      // stable: the seat lock serialises every placement and every demote on this seat
-      const { rows: prim } = await orgQuery<{ id: string }>(
-        c,
-        scope,
-        "select id from devices where org_id = $1 and seat_id = $2 and role = 'primary'",
-        [v.seatId],
-      );
-      target = { seatId: v.seatId, occupantId: seat.occupant_id, primaryId: prim[0]?.id ?? null };
-    }
-    const decision = decidePlacement({
-      tier,
-      isOwner: cur[0].owner_id !== null && me[0]?.id === cur[0].owner_id,
-      callerId: me[0]?.id ?? null,
-      deviceId,
-      ownerId: cur[0].owner_id,
-      current: { seatId: cur[0].seat_id, role: cur[0].role },
-      expectedSeatId: v.expectedSeatId,
-      target,
-      role: v.role,
-    });
-    if (decision.kind === "refuse") throw refuse(decision.status, decision.code);
-    if (decision.kind === "noop") return reload(c, scope, actorSub, tier, deviceId);
-
-    await orgQuery(
-      c,
-      scope,
-      "update devices set seat_id = $3, role = $4, updated_at = now() where org_id = $1 and id = $2",
-      [deviceId, v.seatId, v.role],
-    );
-    const from = cur[0].seat_id === null ? null : seatById.get(cur[0].seat_id);
-    await writeAudit(c, scope, {
-      actorSub,
-      action: `device.${decision.kind}`,
-      entity: "device",
-      entityId: deviceId,
-      meta: {
-        fromSeatId: cur[0].seat_id,
-        fromCode: from?.code ?? null,
-        toSeatId: v.seatId,
-        toCode: v.seatId === null ? null : (seatById.get(v.seatId)?.code ?? null),
-        role: v.role,
-        ownerId: cur[0].owner_id,
-      },
-    });
+    await placeDeviceLocked(c, scope, actorSub, tier, deviceId, v);
     return reload(c, scope, actorSub, tier, deviceId);
   });
 }

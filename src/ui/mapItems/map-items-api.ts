@@ -4,20 +4,31 @@ import type { Direction } from "@/lib/sprites/types";
 
 export type MapItemsResult<T> =
   | { ok: true; value: T }
-  | { ok: false; code: string; rooms?: number };
+  | { ok: false; code: string; rooms?: number; cells?: string[] };
 
 const fail = (code: string): { ok: false; code: string } => ({ ok: false, code });
 
-/** The error code, plus the room count a 409 `item_in_use` carries (only when it is a count). */
-async function errorOf(res: Response): Promise<{ ok: false; code: string; rooms?: number }> {
+/** The error code, plus the room count a 409 `item_in_use` carries and the cell names a 422 sheet refusal carries. */
+async function errorOf(
+  res: Response,
+): Promise<{ ok: false; code: string; rooms?: number; cells?: string[] }> {
   try {
-    const error = ((await res.json()) as { error?: { code?: unknown; rooms?: unknown } } | null)
-      ?.error;
+    const error = (
+      (await res.json()) as {
+        error?: { code?: unknown; rooms?: unknown; cells?: unknown };
+      } | null
+    )?.error;
     const code = typeof error?.code === "string" ? error.code : "internal";
     const rooms = error?.rooms;
-    return typeof rooms === "number" && Number.isInteger(rooms) && rooms >= 0
-      ? { ok: false, code, rooms }
-      : fail(code);
+    const cells = error?.cells;
+    return {
+      ok: false,
+      code,
+      ...(typeof rooms === "number" && Number.isInteger(rooms) && rooms >= 0 ? { rooms } : {}),
+      ...(Array.isArray(cells) && cells.every((c) => typeof c === "string")
+        ? { cells: cells as string[] }
+        : {}),
+    };
   } catch {
     return fail("internal");
   }

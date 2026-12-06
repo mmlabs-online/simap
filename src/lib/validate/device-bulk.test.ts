@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { validateBulkAssign, validateBulkIds } from "./device-bulk";
+import {
+  validateBulkAssign,
+  validateBulkIds,
+  validateBulkPlace,
+  validateBulkReturn,
+  validateBulkTransfer,
+} from "./device-bulk";
 
 const U = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const M = U(999);
@@ -77,5 +83,69 @@ describe("validateBulkAssign", () => {
       ok: true,
       value: { assign: { note: "Máy của Nguyễn Văn Ánh", expiresOn: "2026-12-31" } },
     });
+  });
+});
+
+describe("holder bulk validators (SIM-134)", () => {
+  it("validateBulkReturn: ids + optional note; extra key (incl. kind) invalid; note too long invalid", () => {
+    expect(validateBulkReturn({ ids: [U(1)] }, TODAY)).toEqual({
+      ok: true,
+      value: { ids: [U(1)], note: null },
+    });
+    expect(validateBulkReturn({ ids: [U(1)], note: "back" }, TODAY)).toMatchObject({
+      ok: true,
+      value: { note: "back" },
+    });
+    for (const extra of [{ kind: "return" }, { toMemberId: M }, { note: "x".repeat(501) }]) {
+      expect(validateBulkReturn({ ids: [U(1)], ...extra }, TODAY)).toMatchObject({
+        ok: false,
+        code: "invalid_request",
+      });
+    }
+  });
+  it("validateBulkTransfer: requires canonical toMemberId; note optional; extra key invalid", () => {
+    expect(validateBulkTransfer({ ids: [U(1)], toMemberId: M, note: "n" }, TODAY)).toEqual({
+      ok: true,
+      value: { ids: [U(1)], toMemberId: M, note: "n" },
+    });
+    for (const b of [
+      { ids: [U(1)] },
+      { ids: [U(1)], toMemberId: "not-a-uuid" },
+      { ids: [U(1)], toMemberId: M, kind: "transfer" },
+      { ids: [U(1)], toMemberId: M, expiresOn: "2030-01-01" },
+    ]) {
+      expect(validateBulkTransfer(b, TODAY)).toMatchObject({ ok: false, code: "invalid_request" });
+    }
+  });
+  it("validateBulkPlace: seatId uuid + role; seatId null -> role secondary; expectedSeatId key invalid; bad role invalid", () => {
+    expect(validateBulkPlace({ ids: [U(1)], seatId: U(5), role: "primary" })).toEqual({
+      ok: true,
+      value: { ids: [U(1)], placement: { seatId: U(5), role: "primary" } },
+    });
+    expect(validateBulkPlace({ ids: [U(1)], seatId: null })).toEqual({
+      ok: true,
+      value: { ids: [U(1)], placement: { seatId: null, role: "secondary" } },
+    });
+    for (const b of [
+      { ids: [U(1)], seatId: U(5) },
+      { ids: [U(1)], seatId: U(5), role: "boss" },
+      { ids: [U(1)], seatId: null, role: "primary" },
+      { ids: [U(1)], seatId: U(5), role: "primary", expectedSeatId: null },
+      { ids: [U(1)], role: "primary" },
+    ]) {
+      expect(validateBulkPlace(b)).toMatchObject({ ok: false, code: "invalid_request" });
+    }
+  });
+  it("empty -> bulk_empty, 1,001 -> bulk_too_many (before dedupe), bad uuid -> invalid_request, dedupe in first-seen order", () => {
+    for (const run of [
+      (ids: unknown) => validateBulkReturn({ ids }, TODAY),
+      (ids: unknown) => validateBulkTransfer({ ids, toMemberId: M }, TODAY),
+      (ids: unknown) => validateBulkPlace({ ids, seatId: null }),
+    ]) {
+      expect(run([])).toMatchObject({ ok: false, code: "bulk_empty" });
+      expect(run(Array(1001).fill(U(1)))).toMatchObject({ ok: false, code: "bulk_too_many" });
+      expect(run(["nope"])).toMatchObject({ ok: false, code: "invalid_request" });
+      expect(run([U(2), U(1), U(2)])).toMatchObject({ ok: true, value: { ids: [U(2), U(1)] } });
+    }
   });
 });

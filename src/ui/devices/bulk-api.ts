@@ -1,6 +1,6 @@
 import { ApiAccessError, type ApiFetch } from "@/lib/api/fetch";
-import type { BulkReport } from "@/lib/devices/bulk";
-import type { AssignValue } from "@/lib/devices/types";
+import type { BulkAction, BulkReport } from "@/lib/devices/bulk";
+import type { AssignValue, DeviceRole } from "@/lib/devices/types";
 import { filenameFromDisposition } from "../dashboard/export-api";
 
 export type BulkResult = { ok: true; value: BulkReport } | { ok: false; code: string };
@@ -22,11 +22,20 @@ async function errorCode(res: Response): Promise<string> {
   }
 }
 
+const BULK_ACTIONS: readonly BulkAction[] = [
+  "assign",
+  "take_back",
+  "delete",
+  "return",
+  "transfer",
+  "place",
+];
+
 export function isBulkReport(body: unknown): body is BulkReport {
   if (typeof body !== "object" || body === null) return false;
   const b = body as Record<string, unknown>;
   return (
-    (b.action === "assign" || b.action === "take_back" || b.action === "delete") &&
+    BULK_ACTIONS.includes(b.action as BulkAction) &&
     typeof b.requested === "number" &&
     Array.isArray(b.done) &&
     Array.isArray(b.skipped)
@@ -66,6 +75,15 @@ export function createBulkApi(fetcher: ApiFetch) {
     assign: (args: { ids: string[] } & AssignValue) => report("/api/devices/bulk/assign", args),
     takeBack: (ids: string[]) => report("/api/devices/bulk/take-back", { ids }),
     remove: (ids: string[]) => report("/api/devices/bulk/delete", { ids }),
+    mineReturn: (a: { ids: string[]; note: string | null }) =>
+      report("/api/devices/mine/bulk/return", a),
+    mineTransfer: (a: { ids: string[]; toMemberId: string; note: string | null }) =>
+      report("/api/devices/mine/bulk/transfer", a),
+    minePlace: (a: { ids: string[]; seatId: string | null; role?: DeviceRole }) =>
+      report(
+        "/api/devices/mine/bulk/placement",
+        a.seatId === null ? { ids: a.ids, seatId: null } : a,
+      ),
     async exportCsv(ids: string[]): Promise<BulkExport> {
       const res = await post("/api/devices/bulk/export", { ids });
       if (!(res instanceof Response)) return fail(res.code);

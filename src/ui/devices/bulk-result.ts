@@ -24,9 +24,14 @@ export type BulkSummary = {
   tone: "status" | "alert";
 };
 
-export const skipReason = (code: string): string => copy.reasons[code] ?? copy.reasonFallback;
+export const skipReason = (code: string, reasons: Record<string, string> = copy.reasons): string =>
+  reasons[code] ?? copy.reasonFallback;
 
-export function bulkSummary(report: BulkReport, snapshot: Snapshot): BulkSummary {
+export function bulkSummary(
+  report: BulkReport,
+  snapshot: Snapshot,
+  reasons: Record<string, string> = copy.reasons,
+): BulkSummary {
   return {
     action: report.action,
     requested: report.requested,
@@ -37,7 +42,7 @@ export function bulkSummary(report: BulkReport, snapshot: Snapshot): BulkSummary
         id: s.id,
         name: known?.name ?? s.id,
         inventoryNumber: known?.inventoryNumber ?? "—",
-        reason: skipReason(s.code),
+        reason: skipReason(s.code, reasons),
       };
     }),
     tone: report.done.length === 0 ? "alert" : "status",
@@ -50,6 +55,10 @@ const REQUEST_REFUSALS = new Set([
   "bulk_empty",
   "bulk_too_many",
   "member_not_assignable",
+  "invalid_recipient",
+  "seat_not_yours",
+  "room_disabled",
+  "not_found",
   "unauthenticated",
   "forbidden",
   "member_deactivated",

@@ -99,3 +99,22 @@ describe("exportNotice", () => {
     expect(exportNotice(3, 1)).toBe("Exported 2 devices. 1 selected device no longer exists.");
   });
 });
+
+describe("holder reasons and refusals", () => {
+  it("settleBulk: invalid_recipient, seat_not_yours, room_disabled, not_found are written false", () => {
+    for (const code of ["invalid_recipient", "seat_not_yours", "room_disabled", "not_found"]) {
+      expect(settleBulk({ ok: false, code })).toMatchObject({ kind: "error", written: false });
+    }
+  });
+  it("bulkSummary uses a passed reasons map; a code missing from it uses the generic reason", () => {
+    const r = report(
+      [],
+      [
+        ["a", "x"],
+        ["b", "y"],
+      ],
+    );
+    const s = bulkSummary(r, snap, { x: "Custom." });
+    expect(s.skipped.map((k) => k.reason)).toEqual(["Custom.", devicesCopy.bulk.reasonFallback]);
+  });
+});

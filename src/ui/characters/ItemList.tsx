@@ -18,6 +18,8 @@ export type ItemListHandlers = {
   onRenameCancel: () => void;
   onToggleHidden: (item: WardrobeItemDto) => void;
   onMove: (item: WardrobeItemDto, delta: -1 | 1) => void;
+  onUpload: (slot: WardrobeSlot) => void;
+  onReplace: (item: WardrobeItemDto) => void;
 };
 
 export type ItemListProps = {
@@ -117,6 +119,18 @@ function Row({
             >
               {r.preview}
             </Button>
+            {row.builtinKey === null && (
+              <Button
+                variant="tonal"
+                size="sm"
+                icon="upload"
+                aria-label={r.replaceLabel(row.name)}
+                disabled={busy}
+                onClick={() => handlers.onReplace(row)}
+              >
+                {r.replace}
+              </Button>
+            )}
             <Button
               variant="tonal"
               size="sm"
@@ -177,6 +191,8 @@ export function ItemList({
   handlers,
 }: ItemListProps) {
   const headingId = useId();
+  const capId = useId();
+  const full = rows.length >= WARDROBE_LIMITS.perSlot;
   const { visible, hidden } = counts(rows);
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
@@ -185,7 +201,23 @@ export function ItemList({
           {copy.items.slots[slot]}
         </h3>
         <p className="text-caption text-text-secondary">{copy.counts(visible, hidden)}</p>
+        <Button
+          variant="tonal"
+          size="sm"
+          icon="upload"
+          aria-label={copy.upload.buttonLabel(copy.upload.slotOne[slot])}
+          aria-describedby={full ? capId : undefined}
+          disabled={busy !== null || full}
+          onClick={() => handlers.onUpload(slot)}
+        >
+          {copy.upload.button}
+        </Button>
       </div>
+      {full && (
+        <p id={capId} className="text-caption text-text-secondary">
+          {copy.upload.capNote(WARDROBE_LIMITS.perSlot)}
+        </p>
+      )}
       <Card>
         {rows.length === 0 ? (
           <p className="px-5 py-4 text-caption text-text-secondary">{copy.items.empty}</p>

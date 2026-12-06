@@ -71,3 +71,39 @@ describe("createBulkApi", () => {
     expect(await mk("junk")).toMatchObject({ skipped: 0 });
   });
 });
+
+describe("holder bulk calls", () => {
+  it("isBulkReport accepts return / transfer / place and still rejects an unknown action", async () => {
+    for (const action of ["return", "transfer", "place"]) {
+      const r = { ...report, action };
+      expect(await createBulkApi((async () => json(r)) as never).remove(["a"])).toEqual({
+        ok: true,
+        value: r,
+      });
+    }
+    expect(
+      await createBulkApi((async () => json({ ...report, action: "nope" })) as never).remove(["a"]),
+    ).toEqual({ ok: false, code: "internal" });
+  });
+
+  it("mineReturn / mineTransfer / minePlace POST JSON to /api/devices/mine/bulk/{return,transfer,placement}", async () => {
+    const f = vi.fn(async () => json(report));
+    const api = createBulkApi(f as never);
+    await api.mineReturn({ ids: ["a"], note: null });
+    await api.mineTransfer({ ids: ["a"], toMemberId: "m", note: "n" });
+    await api.minePlace({ ids: ["a"], seatId: "s", role: "primary" });
+    await api.minePlace({ ids: ["a"], seatId: null, role: "primary" });
+    const calls = f.mock.calls as unknown as [string, RequestInit][];
+    expect(calls.map((c) => c[0])).toEqual([
+      "/api/devices/mine/bulk/return",
+      "/api/devices/mine/bulk/transfer",
+      "/api/devices/mine/bulk/placement",
+      "/api/devices/mine/bulk/placement",
+    ]);
+    const bodies = calls.map((c) => JSON.parse(c[1].body as string));
+    expect(bodies[0]).toEqual({ ids: ["a"], note: null });
+    expect(bodies[1]).toEqual({ ids: ["a"], toMemberId: "m", note: "n" });
+    expect(bodies[2]).toEqual({ ids: ["a"], seatId: "s", role: "primary" });
+    expect(bodies[3]).toEqual({ ids: ["a"], seatId: null });
+  });
+});

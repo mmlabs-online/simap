@@ -61,6 +61,41 @@ export const portalCopy = {
     noMatches: "No devices match your search.",
     clearFilters: "Clear filters",
     inMyInventory: "In my inventory",
+    // SIM-134.1: bulk actions on my devices
+    bulk: {
+      returnAction: "Return to inventory",
+      transferAction: "Transfer",
+      placeAction: "Place / move",
+      returnTitle: (n: number) => `Return ${n} ${n === 1 ? "device" : "devices"} to inventory?`,
+      returnSubmit: (n: number) => `Return ${n} ${n === 1 ? "device" : "devices"}`,
+      returnBody: (n: number) =>
+        `${n} selected ${n === 1 ? "device goes" : "devices go"} back to the org inventory once an Admin confirms. Until then ${n === 1 ? "it stays" : "they stay"} with you and keep their seats.`,
+      transferTitle: (n: number) => `Transfer ${n} ${n === 1 ? "device" : "devices"}`,
+      transferSubmit: (n: number) => `Send ${n} ${n === 1 ? "transfer" : "transfers"}`,
+      transferNextBefore:
+        'The recipient must confirm each device. Until then they stay with you, marked "Transfer pending".',
+      transferNextAfter: (name: string) =>
+        `${name} must confirm each device. After they confirm, the devices go into their inventory, not placed on a seat.`,
+      pendingSkip:
+        "Devices with a pending transfer, return or extension are skipped and listed afterwards.",
+      placeTitle: (n: number) => `Place or move ${n} ${n === 1 ? "device" : "devices"}`,
+      placeSubmit: (n: number) => `Place ${n} ${n === 1 ? "device" : "devices"}`,
+      target: "Where",
+      seatOption: (room: string, code: string) => `${room} · ${code}`,
+      noSeats: "You don't occupy a seat. You can still put the devices in your inventory.",
+      pickTarget: "Choose a seat or In my inventory.",
+      primaryHint:
+        "A seat has one primary device. Devices that would be a second primary are skipped.",
+      seatStale: "That seat is no longer available. Your seats are reloaded.",
+      reasons: {
+        not_found: "No longer one of your devices.",
+        handoff_pending: "Has a pending transfer, return or extension.",
+        seat_has_primary: "The seat already has a primary device.",
+        seat_not_yours: "You no longer occupy that seat.",
+        room_disabled: "The room is disabled.",
+        member_not_assignable: "The recipient can no longer receive devices.",
+      } as Record<string, string>,
+    },
   },
   profile: {
     title: "Profile settings",
