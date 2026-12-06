@@ -39,10 +39,11 @@ export async function readLookOptions(db: Query, scope: OrgScope): Promise<LookO
     hair_mode: LookOptions["items"][number]["hairMode"];
     recolourable: boolean;
     hidden: boolean;
+    image_version: number;
   }>(
     db,
     scope,
-    "select id, slot, builtin_key, hair_mode, recolourable, hidden from wardrobe_items where org_id = $1 order by slot, sort, name, id",
+    "select id, slot, builtin_key, hair_mode, recolourable, hidden, image_version from wardrobe_items where org_id = $1 order by slot, sort, name, id",
     [],
   );
   const out: LookOptions = {
@@ -57,6 +58,7 @@ export async function readLookOptions(db: Query, scope: OrgScope): Promise<LookO
       hairMode: r.hair_mode,
       recolourable: r.recolourable,
       hidden: r.hidden,
+      imageVersion: r.builtin_key === null ? r.image_version : null,
     })),
   };
   for (const r of colours) {

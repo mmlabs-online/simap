@@ -39,6 +39,7 @@ export function item(
     hairMode: slot === "headwear" ? ("trim" as HairMode) : null,
     recolourable: slot === "top" || key === "casual",
     hidden: false,
+    imageVersion: key === null ? 1 : null,
     ...over,
   };
 }

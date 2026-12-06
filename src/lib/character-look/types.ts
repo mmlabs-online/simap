@@ -52,5 +52,7 @@ export type LookOptions = {
     hairMode: HairMode | null;
     recolourable: boolean;
     hidden: boolean;
+    /** Sheet version of an uploaded item; null for a builtin item. */
+    imageVersion: number | null;
   }[];
 };

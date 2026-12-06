@@ -50,6 +50,7 @@ function harness(plan: Plan = {}, driveErr?: unknown) {
               hair_mode: null,
               recolourable: false,
               hidden: false,
+              image_version: 1,
             },
           ],
         };

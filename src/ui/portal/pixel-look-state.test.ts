@@ -19,6 +19,8 @@ import {
   optionsOf,
   pickerErrorMessage,
   pickerLook,
+  pickerLookWith,
+  pickerSheetRefs,
   resetDraft,
   startBusy,
 } from "./pixel-look-state";
@@ -39,17 +41,39 @@ describe("offered", () => {
     expect(worn[1].mark).toBeUndefined();
   });
 
-  it("items without builtinKey are left out unless worn; top group = slot top + outfit", () => {
+  it("items with art are offered (builtin key or uploaded sheet), others only when worn; top group = slot top + outfit", () => {
     const dtos = lookDtos();
     dtos.items.items.top.push(item("top", null));
+    dtos.items.items.top.push(item("top", null, { id: U("item-noart"), imageVersion: null }));
     expect(ids(offered(dtos, null).top)).toEqual([
       U("item-tee"),
+      U("item-upload"),
       U("item-casual"),
       U("item-uniform-red"),
     ]);
-    const worn = offered(dtos, refs({ top: U("item-upload") })).top;
-    expect(worn[0]).toMatchObject({ id: U("item-upload"), mark: "notOffered" });
+    const worn = offered(dtos, refs({ top: U("item-noart") })).top;
+    expect(worn[0]).toMatchObject({ id: U("item-noart"), mark: "notOffered" });
     expect(offered(dtos, null).headwear.map((o) => o.name)).toEqual(["Peaked-cap"]);
+  });
+});
+
+describe("pickerSheetRefs", () => {
+  it("lists offered and worn hidden uploaded items with versions; builtin excluded", () => {
+    const dtos = lookDtos();
+    dtos.items.items.top.push(item("top", null, { imageVersion: 3 }));
+    dtos.items.items.outfit.push(item("outfit", null, { id: U("o"), imageVersion: 2 }));
+    dtos.items.items.face.push(item("face", null, { id: U("f"), imageVersion: 5, hidden: true }));
+    const refsOf = (saved: Parameters<typeof refs>[0]) =>
+      pickerSheetRefs(readyPicker(refs(saved), dtos));
+    expect(refsOf({})).toEqual([
+      { id: U("item-upload"), version: 3, slot: "top" },
+      { id: U("o"), version: 2, slot: "outfit" },
+    ]);
+    expect(refsOf({ face: U("f") })).toContainEqual({ id: U("f"), version: 5, slot: "face" });
+  });
+
+  it("is empty without dtos", () => {
+    expect(pickerSheetRefs(initialPicker(MEMBER))).toEqual([]);
   });
 });
 
@@ -178,5 +202,14 @@ describe("pickerLook", () => {
     const shirt = s.dtos!.options.colours.shirt.find((x) => x.id === U("shirt-0"))!.hex;
     expect(c.top).toEqual({ item: "casual", colour: shirt });
     expect(c.pants?.item).toBe("casual");
+  });
+
+  it("an uploaded id gives the uploaded key (shirt tint when recolourable)", () => {
+    const dtos = lookDtos();
+    dtos.items.items.top.push(item("top", null, { imageVersion: 4, recolourable: true }));
+    const s = readyPicker(refs(), dtos);
+    const c = pickerLookWith(s, "top", U("item-upload"))!;
+    expect(c.top?.item).toBe(`u-${U("item-upload")}-4`);
+    expect(choose(s, "top", U("item-upload")).draft?.top).toBe(U("item-upload"));
   });
 });

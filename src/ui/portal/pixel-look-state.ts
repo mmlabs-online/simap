@@ -8,6 +8,7 @@ import {
 } from "@/lib/character-look/types";
 import type { CharacterOptionsDto, ColourKind } from "@/lib/character-options/types";
 import type { CharacterLook } from "@/lib/sprites/character";
+import type { WornRef } from "@/lib/sprites/worn-sheets";
 import type { WardrobeItemsDto } from "@/lib/wardrobe/types";
 import { apiErrorMessage } from "../copy/api";
 import { portalCopy } from "../copy/portal";
@@ -48,10 +49,25 @@ export type Offer = {
 };
 export type Offered = Record<PixelLookKey, Offer[]>;
 
+/** The uploaded sheets the picker draws: every offered top, outfit, headwear and face with a sheet, worn hidden rows included. */
+export function pickerSheetRefs(s: PickerState): WornRef[] {
+  if (!s.dtos) return [];
+  const list = offered(s.dtos, s.saved);
+  const rows = (["top", "outfit", "headwear", "face"] as const).flatMap(
+    (k) => s.dtos!.items.items[k],
+  );
+  const wanted = new Set([...list.top, ...list.headwear, ...list.face].map((o) => o.id));
+  return rows.flatMap((i) =>
+    wanted.has(i.id) && i.imageVersion !== null
+      ? [{ id: i.id, version: i.imageVersion, slot: i.slot }]
+      : [],
+  );
+}
+
 export const optionsOf = (dtos: PickerDtos): LookOptions => lookOptionsOf(dtos.options, dtos.items);
 
 /**
- * What each group lists: the visible rows in display order (items only when they have art), plus the member's worn
+ * What each group lists: the visible rows in display order (items only when they have art: a builtin key or an uploaded sheet), plus the member's worn
  * row of that key when it is hidden or has no art, placed first and marked. `top` lists tops, then outfits.
  */
 export function offered(dtos: PickerDtos, worn: PixelLookV2 | null): Offered {
@@ -81,7 +97,7 @@ export function offered(dtos: PickerDtos, worn: PixelLookV2 | null): Offered {
     place(
       key,
       slots.flatMap((s) => dtos.items.items[s]),
-      (i) => !i.hidden && i.builtinKey !== null,
+      (i) => !i.hidden && (i.builtinKey !== null || i.imageVersion !== null),
       (i) => ({ id: i.id, name: i.name, slot: i.slot }),
     );
   return {

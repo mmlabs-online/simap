@@ -168,6 +168,7 @@ export function draftPreview(form: UploadForm): {
       recolourable: form.recolourable && (slot === "top" || slot === "outfit"),
       hairMode: headwear ? (form.hairMode ?? "full") : null,
       hidden: false,
+      imageVersion: null,
     },
     present: presentCells(slot, f.pixels),
     url: f.url,

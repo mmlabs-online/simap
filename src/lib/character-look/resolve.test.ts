@@ -228,3 +228,72 @@ describe("wire", () => {
     expect(characterOfWire({ ...good, skin: "red" }, "s")).toEqual(derived);
   });
 });
+
+describe("uploaded items (GAME-024)", () => {
+  const UID = "00000000-0000-4000-8000-0000000000a1";
+  const row = (slot: "top" | "outfit" | "headwear" | "face", over: object = {}) => ({
+    id: UID,
+    slot,
+    builtinKey: null,
+    hairMode: slot === "headwear" ? ("trim" as const) : null,
+    recolourable: slot === "top" || slot === "outfit",
+    hidden: false,
+    imageVersion: 3 as number | null,
+    ...over,
+  });
+  const base = () => {
+    const o = fresh();
+    return {
+      o,
+      refs: {
+        skin: id("skin.3"),
+        hair: id("hair.1"),
+        style: id("style.5"),
+        shirt: id("shirt.2"),
+        pants: id("pants.4"),
+      },
+    };
+  };
+  const key = `u-${UID}-3`;
+
+  it("an uploaded top carries u-<id>-<version> and the shirt colour if recolourable, else white", () => {
+    const { o, refs } = base();
+    o.items.push(row("top"));
+    const c = characterOfStored({ v2: { ...refs, top: UID }, v1: null, seed: "s" }, o);
+    expect(c.top).toEqual({ item: key, colour: hexOf(o.colours.shirt, id("shirt.2")) });
+    o.items[o.items.length - 1] = row("top", { recolourable: false });
+    const w = characterOfStored({ v2: { ...refs, top: UID }, v1: null, seed: "s" }, o);
+    expect(w.top?.colour).toBe("#ffffff");
+  });
+
+  it("an uploaded outfit carries the key on top and pants (pants colour rule as builtin)", () => {
+    const { o, refs } = base();
+    o.items.push(row("outfit"));
+    const c = characterOfStored(
+      { v2: { ...refs, top: UID, pants: id("pants.4") }, v1: null, seed: "s" },
+      o,
+    );
+    expect(c.top?.item).toBe(key);
+    expect(c.pants).toEqual({ item: key, colour: hexOf(o.colours.pants, id("pants.4")) });
+  });
+
+  it("uploaded face and headwear (hair mode kept) carry the key", () => {
+    const { o, refs } = base();
+    const F = "00000000-0000-4000-8000-0000000000a2";
+    o.items.push(row("headwear"), row("face", { id: F, imageVersion: 5 }));
+    const c = characterOfStored(
+      { v2: { ...refs, headwear: UID, face: F }, v1: null, seed: "s" },
+      o,
+    );
+    expect(c.headwear).toEqual({ item: key, hairMode: "trim" });
+    expect(c.face).toBe(`u-${F}-5`);
+    expect(parseCharacterLook(c)).toEqual(c);
+  });
+
+  it("a row with imageVersion null (defensive) draws the base look", () => {
+    const { o, refs } = base();
+    o.items.push(row("face", { imageVersion: null }));
+    const c = characterOfStored({ v2: { ...refs, face: UID }, v1: null, seed: "s" }, o);
+    expect(c.face).toBeNull();
+  });
+});

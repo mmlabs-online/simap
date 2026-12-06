@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { useAtlas } from "../roomlayout/useAtlas";
+import { useWornSheets } from "../roomlayout/useWornSheets";
 import { createPixelLookApi, type PixelLookResult } from "./pixel-look-api";
 import {
   afterReset,
@@ -13,6 +14,7 @@ import {
   loaded,
   lookSaveAction,
   optionsLoaded,
+  pickerSheetRefs,
   resetDraft,
   retryOptions,
   startBusy,
@@ -27,6 +29,8 @@ export function usePixelLook(memberId: string | null) {
   const api = useMemo(() => createPixelLookApi(apiFetch), [apiFetch]);
   const atlas = useAtlas();
   const [state, setState] = useState<PickerState>(() => initialPicker(memberId ?? ""));
+  const refs = useMemo(() => pickerSheetRefs(state), [state.dtos, state.saved]); // eslint-disable-line react-hooks/exhaustive-deps
+  const drawn = useWornSheets(atlas.atlas, refs);
   const stateRef = useRef(state);
   stateRef.current = state;
   const mounted = useRef(true);
@@ -86,7 +90,7 @@ export function usePixelLook(memberId: string | null) {
 
   return {
     state,
-    atlas: atlas.atlas,
+    atlas: drawn,
     atlasFailed: atlas.failed,
     choose: (key: PixelLookKey, id: string | null) => setState((s) => choose(s, key, id)),
     retryOptions: () => {

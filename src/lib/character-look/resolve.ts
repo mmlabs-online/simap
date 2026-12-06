@@ -11,6 +11,7 @@ import {
   resolveLook,
   type PixelLook,
 } from "@/lib/sprites/pixel-look";
+import { uploadedItemKey } from "@/lib/sprites/wardrobe";
 import { parseStoredLookV2, v1Refs } from "./refs";
 import type { LookOptions, PixelLookV2 } from "./types";
 
@@ -66,9 +67,12 @@ function fromRefs(
   const item = (id: string | undefined, slots: readonly string[]) =>
     id === undefined ? undefined : opts.items.find((i) => i.id === id && slots.includes(i.slot));
   const topItem = item(refs.top, ["top", "outfit"]);
-  const topKey = topItem?.builtinKey ?? null;
+  const keyOf = (i: LookOptions["items"][number] | undefined) =>
+    i?.builtinKey ?? (i && i.imageVersion !== null ? uploadedItemKey(i.id, i.imageVersion) : null);
+  const topKey = keyOf(topItem);
   const isOutfit = topItem?.slot === "outfit" && topKey !== null;
   const head = item(refs.headwear, ["headwear"]);
+  const headKey = keyOf(head);
   const face = item(refs.face, ["face"]);
 
   return {
@@ -84,9 +88,8 @@ function fromRefs(
       : pantsHex
         ? { item: null, colour: pantsHex }
         : null,
-    face: face?.builtinKey ?? null,
-    headwear:
-      head?.builtinKey && head.hairMode ? { item: head.builtinKey, hairMode: head.hairMode } : null,
+    face: keyOf(face),
+    headwear: headKey && head?.hairMode ? { item: headKey, hairMode: head.hairMode } : null,
     hand: null,
   };
 }

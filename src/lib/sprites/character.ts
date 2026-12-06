@@ -171,15 +171,52 @@ function firstFound(
   return null;
 }
 
+// Same shape as `parseUploadedItemKey` (wardrobe.ts), inlined: this file is loaded by plain Node
+// (scripts/sprites/contact-sheet.mjs), so it must have type-only imports. character.test.ts checks they agree.
+const UPLOADED_KEY =
+  /^u-[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}-\d+$/;
+const DIR4 = ["s", "e", "n", "w"] as const;
+
+/** Whether an uploaded item key has a frame in the manifest (any direction of its first slot). */
+function hasFrames(m: SpriteManifest, prefix: string, stand: boolean): boolean {
+  return DIR4.some((d) => own(m, stand ? `${prefix}.stand.${d}` : `${prefix}.${d}`) !== null);
+}
+
+/**
+ * `look` with every uploaded item whose frames are not in `manifest` (sheet loading or failed) taken off: a top or
+ * pants item becomes the base layer (colour kept), a face or headwear becomes empty. The same object when nothing
+ * changes; builtin keys never match, so they are untouched.
+ */
+export function withLoadedItems(look: CharacterLook, manifest: SpriteManifest): CharacterLook {
+  const unloaded = (key: string | null | undefined, prefix: string, stand: boolean) =>
+    !!key &&
+    key.startsWith("u-") &&
+    UPLOADED_KEY.test(key) &&
+    !hasFrames(manifest, `${prefix}.${key}`, stand);
+  let out = look;
+  if (look.top && unloaded(look.top.item, "avatar.top", true)) {
+    out = { ...out, top: { ...look.top, item: null } };
+  }
+  if (look.pants && unloaded(look.pants.item, "avatar.top", true)) {
+    out = { ...out, pants: { ...look.pants, item: null } };
+  }
+  if (unloaded(look.face, "avatar.face", false)) out = { ...out, face: null };
+  if (look.headwear && unloaded(look.headwear.item, "avatar.headwear", false)) {
+    out = { ...out, headwear: null };
+  }
+  return out;
+}
+
 /**
  * The ops of a character in slot order, and the first candidate key of each requested slot that resolved to
  * nothing. A missing frame follows the fallback chain; the result never throws.
  */
 export function resolveCharacter(
-  look: CharacterLook,
+  wanted: CharacterLook,
   pose: Pose,
   manifest: SpriteManifest,
 ): { ops: CharacterOp[]; missing: string[] } {
+  const look = withLoadedItems(wanted, manifest);
   const ops: CharacterOp[] = [];
   const missing: string[] = [];
   const tile = manifest?.tile ?? 32;

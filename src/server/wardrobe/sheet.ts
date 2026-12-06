@@ -250,13 +250,13 @@ export async function replaceWardrobeSheet(
   let res;
   try {
     res = await inTx(db, scope, async (c) => {
-      const { rows } = await orgQuery<ItemRow & { image_version: number }>(
+      const { rows } = await orgQuery<ItemRow>(
         c,
         scope,
         `update wardrobe_items
          set image_drive_file_id = $3, image_version = image_version + 1, updated_at = now()
          where org_id = $1 and id = $2 and builtin_key is null and image_drive_file_id = $4
-         returning ${ITEM_COLS}, image_version`,
+         returning ${ITEM_COLS}`,
         [id, fileId, old],
       );
       if (!rows[0]) return null;

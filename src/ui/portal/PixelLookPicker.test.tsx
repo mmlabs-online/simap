@@ -141,7 +141,7 @@ describe("PixelLookPicker", () => {
 
   it("an item without art is not offered (uploads)", () => {
     const dtos = lookDtos();
-    dtos.items.items.face.push(item("face", null));
+    dtos.items.items.face.push(item("face", null, { imageVersion: null }));
     const html = render(readyPicker(refs(), dtos));
     expect(count(fieldset(html, "face"), /type="radio"/g)).toBe(2);
   });
