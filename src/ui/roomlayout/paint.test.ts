@@ -10,7 +10,6 @@ import {
   paintWalkers,
   PULSE_FILL,
   smoothFor,
-  TINT_ALPHA,
   TINT_CACHE_CAP,
   tintedFrame,
 } from "./paint";
@@ -653,45 +652,70 @@ describe("paintWalkers ambient ops (GAME-009)", () => {
 });
 
 describe("paintRoom mine highlight (LAY-06)", () => {
-  it("paints the mine tint as one see-through fill", () => {
-    const mineLayout: RoomLayout = {
-      w: 6,
-      h: 4,
-      floors: [],
-      fixtures: [],
-      seats: [{ id: "s", code: "A1", sprite: "desk.single", x: 2, y: 1, rotation: 0 }],
-    };
-    const views = { s: { state: "mine" as const, avatarSeed: "m", name: "Me", look: null } };
+  const mineLayout: RoomLayout = {
+    w: 6,
+    h: 4,
+    floors: [],
+    fixtures: [],
+    seats: [{ id: "s", code: "A1", sprite: "desk.single", x: 2, y: 1, rotation: 0 }],
+  };
+  const views = { s: { state: "mine" as const, avatarSeed: "m", name: "Me", look: null } };
+
+  it("paints the mine seat as a faint outline, no fill", () => {
     const list = buildDrawList(mineLayout, views, manifest);
-    const tint = list.ops.find((o) => o.type === "tint")!;
-    expect(list.ops.filter((o) => o.type === "tint")).toHaveLength(1);
+    const outline = list.ops.find((o) => (o.type as string) === "outline")!;
+    expect(outline).toBeDefined();
+    expect(list.ops.filter((o) => (o.type as string) === "outline")).toHaveLength(1);
     for (const zoom of [1, 2, 3.5]) {
       const log: Call[] = [];
       paintRoom(fakeCanvas(log), atlas(), list, zoom, () => fakeCanvas([]));
-      const d = dest(tint, list.bounds, zoom);
-      const at = log.findIndex(
-        (c) =>
-          c[0] === "fillRect" &&
-          c[5] === undefined &&
-          c[1] === d[0] &&
-          c[2] === d[1] &&
-          c[3] === d[2],
-      );
-      expect(at).toBeGreaterThan(2);
-      expect(log[at]).toEqual(["fillRect", ...d]);
-      expect(log.slice(at - 3, at + 2)).toEqual([
-        ["save"],
-        ["set globalAlpha", TINT_ALPHA],
-        ["set fillStyle", "#14b8a6"],
-        ["fillRect", ...d],
-        ["restore"],
+      const d = dest(outline, list.bounds, zoom);
+      const [x, y, w, h] = d;
+      const lw = Math.max(1, Math.round(2 * zoom));
+      // No fillRect covers the whole box.
+      expect(
+        log.some(
+          (c) => c[0] === "fillRect" && c[1] === x && c[2] === y && c[3] === w && c[4] === h,
+        ),
+      ).toBe(false);
+      const at = log.findIndex((c) => c[0] === "set globalAlpha" && c[1] === 0.2);
+      expect(at).toBeGreaterThan(0);
+      expect(log[at - 1]).toEqual(["save"]);
+      expect(log[at + 1]).toEqual(["set fillStyle", "#14b8a6"]);
+      const rects = log.slice(at + 2, at + 6);
+      expect(rects).toEqual([
+        ["fillRect", x, y, w, lw],
+        ["fillRect", x, y + h - lw, w, lw],
+        ["fillRect", x, y + lw, lw, h - 2 * lw],
+        ["fillRect", x + w - lw, y + lw, lw, h - 2 * lw],
       ]);
+      expect(log[at + 6]).toEqual(["restore"]);
+      for (const r of rects) for (const n of r.slice(1)) expect(Number.isInteger(n)).toBe(true);
       const mine = manifest.frames["state.mine.tint"]!;
       expect(log.some((c) => c[0] === "drawImage" && c[2] === mine.x && c[3] === mine.y)).toBe(
         false,
       );
     }
-    expect(TINT_ALPHA).toBeGreaterThan(0);
-    expect(TINT_ALPHA).toBeLessThan(1);
+  });
+
+  it("small box: line width clamps so the edges never overlap", () => {
+    const list: DrawList = {
+      ...buildDrawList(mineLayout, views, manifest),
+      ops: [{ type: "outline", x: 0, y: 0, w: 3, h: 2 } as unknown as DrawOp],
+      bounds: { x: 0, y: 0, w: 3, h: 2 },
+    } as DrawList;
+    const log: Call[] = [];
+    paintRoom(fakeCanvas(log), atlas(), list, 3.5, () => fakeCanvas([]));
+    const rects = log.filter((c) => c[0] === "fillRect");
+    const [bx, by, bw, bh] = dest(list.ops[0], list.bounds, 3.5);
+    for (const r of rects) {
+      expect(r[1]).toBeGreaterThanOrEqual(bx);
+      expect(r[2]).toBeGreaterThanOrEqual(by);
+      expect((r[1] as number) + (r[3] as number)).toBeLessThanOrEqual(bx + bw);
+      expect((r[2] as number) + (r[4] as number)).toBeLessThanOrEqual(by + bh);
+      expect(r[3]).toBeGreaterThan(0);
+      expect(r[4]).toBeGreaterThan(0);
+    }
+    expect(rects.length).toBeGreaterThan(0);
   });
 });

@@ -38,8 +38,8 @@ export type DrawOp =
     } & Rect)
   | ({ type: "shadow"; layer: "shadow" } & Rect)
   | ({ type: "screen"; layer: "overlay" } & Rect)
-  /** "My seat" highlight: one teal see-through fill over the whole seat box (BUG-014). */
-  | ({ type: "tint"; layer: "overlay" } & Rect)
+  /** "My seat" highlight: a faint teal outline around the whole seat box, no fill (BUG-019, D150). */
+  | ({ type: "outline"; layer: "overlay" } & Rect)
   | ({ type: "image"; layer: Layer; src: string; version: number } & Rect)
   | ({ type: "placeholder"; layer: Layer } & Rect);
 
@@ -733,7 +733,7 @@ export function buildDrawList(
     }
     if (view.state === "mine") {
       emit({
-        type: "tint",
+        type: "outline",
         layer: "overlay",
         x: s.x * TILE,
         y: s.y * TILE,
