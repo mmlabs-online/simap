@@ -15,8 +15,8 @@
 | Needs Ming | — |
 | Attempts | 2 |
 | Created | 2026-12-06 |
-| Claimed by | claude@2026-12-06T05:19:34Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/304 |
 
 ## Report
 Ming, 2026-12-06: "Khi hiển thị device trên desk đang có nhiều vấn đề" (displaying devices on a desk has many problems), with four room-map screenshots:
@@ -79,3 +79,8 @@ No personal data in the screenshots.
 ## Notes / answers from Ming
 
 ## Handoff
+### 2026-12-06 — claude — DONE
+- Agent calls: 9, tokens ~660k total (software-architect×1 53k, frontend-developer×1 47k, planner×1 102k, implementer×3 144k/87k/57k, reviewer×3 72k/59k/39k; agent-file default models).
+- Done: recorded as BUG-014, renumbered to BUG-016 because #302 took BUG-014/015 on `main`. Screen-space tabletop layout, PC avoids the chair and person, D62 A3 stacking kept. Review PASS on attempt 3 after 2 reworks (monitors above the desk on s, hidden PCs; then PC on the chair for n/e). Fix PR #304, together with BUG-017.
+- In progress / next: Ming reviews and merges #304, then checks it in a real room (list in the PR).
+- Gotchas: `/dev/roommap` returns 500 at HEAD (missing ApiFetchProvider), so the evidence is composited draw lists. The "+N" marker needs a D-row amending D62 A3.

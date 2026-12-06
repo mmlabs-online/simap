@@ -15,8 +15,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-06 |
-| Claimed by | claude@2026-12-06T06:00:53Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/304 |
 
 ## Report
 Ming, 2026-12-06, same report as BUG-016: in screenshots 1 and 3, small device images (a yellow item, a white round item) hang below the desk's bottom-left corner and cover neighbouring devices. Split out of the BUG-016 analysis.
@@ -59,3 +59,8 @@ Ming, 2026-12-06, same report as BUG-016: in screenshots 1 and 3, small device i
 ## Notes / answers from Ming
 
 ## Handoff
+### 2026-12-06 — claude — DONE
+- Agent calls: 3, tokens ~161k total (planner×1 sonnet 61k, implementer×1 60k, reviewer×1 40k). Fast lane, so no consult.
+- Done: recorded as BUG-015, renumbered to BUG-017 (see BUG-016). Per-kind image box `IMAGE_BOX` fed into the BUG-016 layout; draw op and monitor screen rect share it. Review PASS on attempt 1. Fix PR #304.
+- In progress / next: Ming merges #304 and judges the per-kind sizes in a real room.
+- Gotchas: depends on BUG-016 code on the same branch.
