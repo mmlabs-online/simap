@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | db, ui |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-06 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-06T06:03:45Z |
 | PR | — |
 
 ## Goal
@@ -87,6 +87,7 @@ seasonal Christmas / New Year 2027 floors.
 
 ## Notes / answers from Ming
 Waiting for Ming: plan approval (High tier)
+- Plan approved (2026-12-06), Ming: "duyệt plan SIM-135, chạy tiếp" — assumptions A1–A5 accepted as written.
 - 2026-12-06: Ming reviewed three preview rounds (`preview/floor-preview.png`, `floor-xmas-preview.png`,
   `floor-ref-preview.png`) and answered "làm tất cả": all 18 floors.
 
