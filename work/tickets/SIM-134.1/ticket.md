@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-05 |
 | Claimed by | claude@2026-12-06T02:09:31Z |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/298 |
 
 ## Goal
 On My Portal → My devices, a member ticks several of their devices and returns, transfers or places / moves them in
@@ -59,3 +59,9 @@ one step, with a clear result of what was done and what was skipped.
 - Merge approved (2026-12-06, same batch; Medium only, CI green, Verdict PASS).
 
 ## Handoff
+
+### 2026-12-06 — claude — DONE
+- Agent calls: 5 (frontend-developer×1 77k, ux-architect×1 60k, planner×1 128k, implementer×1 99k, reviewer×1 65k; total ~429k)
+- Done: My devices bulk UI (selection, bar, return/transfer/place dialogs, result) on the SIM-134 API; checks green; PR https://github.com/mmlabs-online/simap/pull/298 (tier medium, merge pre-approved in batch).
+- In progress / next: CI on the PR, then merge under the batch merge rule.
+- Gotchas: no DOM test library, so dialogs/hook are tested props-level and via pure helpers.
