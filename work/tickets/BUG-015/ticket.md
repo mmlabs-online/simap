@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | REWORK |
+| State | REVIEW |
 | Severity | S2 |
 | Priority | P1 |
 | Size | M |
