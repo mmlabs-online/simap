@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | PLANNING |
+| State | BLOCKED |
 | Severity | S2 |
 | Priority | P1 |
 | Size | M |
@@ -15,7 +15,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-06 |
-| Claimed by | claude@2026-12-06T05:35:41Z |
+| Claimed by | — |
 | PR | — |
 
 ## Report
@@ -79,5 +79,12 @@ tag cut off at the map edge.
 - Test level: Vitest unit test.
 
 ## Notes / answers from Ming
+Waiting for Ming: plan approval (P1 policy `high-paths+P1`; M-143)
 
 ## Handoff
+
+### 2026-12-06 — claude — BLOCKED
+- Agent calls: 3 (frontend-developer×1 consult 30k, ux-architect×1 consult 29k, planner×1 default model 82k; totals as reported by the Agent tool)
+- Done: consult (frontend, ux), plan.md READY (anchor tags above the character's head via new `SeatBox.spotX/headY`, remove the name-less dot, stack/truncate, D80 amendment row).
+- In progress / next: Ming approves the plan (M-143), then implement on top of BUG-014 (both touch `src/lib/sprites/placement.ts`).
+- Gotchas: shallow clone — `git log` cannot date the origin; tag widths are estimated (`CHAR_W`), wide glyphs may still overlap.
