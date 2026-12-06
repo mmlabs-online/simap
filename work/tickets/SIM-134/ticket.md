@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-05 |
 | Claimed by | claude@2026-12-06T01:45:47Z |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/296 |
 
 ## Goal
 A member who holds many devices can act on several at once instead of one by one: return them to the org inventory,
@@ -78,3 +78,9 @@ transfer them to one member, or place / move / remove them at a seat they occupy
 - Merge approved (2026-12-06, same batch; Medium only, CI green, Verdict PASS).
 
 ## Handoff
+
+### 2026-12-06 — claude — DONE
+- Agent calls: 5 (api-platform-engineer×1 54k, planner×1 73k, implementer×1 83k, reviewer×1 58k, security-ai-generated-code-auditor×1 56k; total ~324k)
+- Done: holder bulk return / transfer / placement API with extracted single-action cores; D145 + spec; all checks green incl. test:db; PR #296 (tier medium, merge pre-approved in batch).
+- In progress / next: CI on PR #296, then merge under the batch merge rule; SIM-134.1 (UI) next.
+- Gotchas: notifications per device (batched kind needs a migration); `src/ui/devices/bulk-api.ts` guard must accept the new actions in SIM-134.1.
