@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Severity | S2 |
 | Priority | P1 |
 | Size | M |
@@ -15,7 +15,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-06 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-06T06:12:39Z |
 | PR | — |
 
 ## Report
@@ -80,6 +80,7 @@ tag cut off at the map edge.
 
 ## Notes / answers from Ming
 Waiting for Ming: plan approval (P1 policy `high-paths+P1`; M-143)
+- 2026-12-06 Plan approved (Ming: "duyệt plan BUG-015"), including the three assumptions in the plan.
 
 ## Handoff
 
