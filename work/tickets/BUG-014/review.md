@@ -176,3 +176,81 @@ None.
 - A "+N" overflow marker needs a D-row amending D62 A3.
 - Ming to check screenshot 4 (real catalog desk with drawers) and the `hostRow` clipping suspicion in a real room.
 - In face-to-face desk clusters, a PC in the band below an n desk can be covered by the next desk row. Ming should judge this in a real room.
+
+## Attempt 3 — 2026-12-06
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0, "Finished in 143ms on 1648 files"
+- `pnpm typecheck && pnpm check:layers`: exit 0, "check-layers: 1546 files, no violations"
+- `pnpm test`: exit 0, "Test Files 608 passed | 1 skipped (609)", "Tests 6187 passed | 7 skipped (6194)" (same as impl-log)
+- `pnpm build`: exit 0, "Compiled successfully"
+- Negative check for the new test: in a scratch worktree at `ac739b9b`, `device-slots.ts` and `placement.ts` were restored to `ac739b9b~1` (Attempt 2 code), then `vitest run desk-devices.test.ts -t "attempt 3"` was run. Result: "Tests 4 failed | 4 passed". The failures are desk.single n/e and desk.pair n/e, which matches impl-log. The worktree was removed afterwards.
+- Regression evidence for the original bug: unchanged from Attempt 1 (62/72 fail on `origin/main` code, all pass on HEAD).
+- Commit `3d39cd01` ("review attempt 3") holds only orchestrator bookkeeping (`work/backlog.md`, `ticket.md`).
+
+### Attempt-2 blocker
+Issue 3 (the PC drawn on the chair for n and e desks) is **fixed as instructed**. Each step of the instruction maps to the code as follows:
+1. `avoid: Box[]` is on `DeskGeometry` (`device-slots.ts:123-124`).
+   - `placement.ts:453-478` fills it with the spot tile (`parts.spot` × TILE, 32×32).
+   - It also adds the chair's drawn box: `chairArt.drawn` for custom row art, or the manifest frame rect at the chair tile plus the anchor. This uses the same `+ anchor` convention as `addItem` (`placement.ts:226`).
+2. The PC candidate search tests the full drawn box (`x - s.x, y - s.y, box.w, box.h`) against `avoid` (`device-slots.ts:301-318`). Other kinds pass `[]`, so their layout is unchanged.
+3. The fallback order is: `underRect` first, then the band below the desk's drawn bottom (desk width less a 2 px inset, `PC_REACH` high, same `avoid` rule), then D62 A3 stacking (`device-slots.ts:319-330`).
+4. Tests:
+   - `desk-devices.test.ts` › "BUG-014 attempt 3: a PC never covers the chair or the person" covers desk.single and desk.pair in s/n/e/w, through `buildDrawList`. It fails on Attempt 2 code for n/e (my run) and is green now.
+   - The pure test "a PC falls back to the band below the desk when its occupant-side band is taken" covers n/e/w × 3 desks. It checks that the PC is not stacked, stays clear of the blocked band, and has its strip below the desk.
+   - The "at least half outside the drawn desk" test is still green.
+5. `roommap-after.png` was regenerated, and I viewed it:
+   - n (bottom-left): the PC now stands above the desk, right of the chair, on the floor behind the desk.
+   - e (middle-right): the PC stands right of the desk's lower part, below the chair.
+   - w: unchanged, PC below the chair at the desk's lower-left.
+   - s: unchanged, PC under the right-hand drawers.
+   - No PC overlaps a chair or an avatar.
+   - Monitors, laptops and phones look the same as in Attempt 2.
+
+No other regressions:
+- The diff of `ac739b9b` touches only `device-slots.ts`, `placement.ts`, the listed tests, impl-log and the image.
+- `ALLOW_UP`, `FRONT_BAND`, `keys.json`, the stacking rules and the layout of the other kinds are untouched.
+- The full suite is green.
+
+### Acceptance criteria
+- [x] 1 Regression test. Evidence: `desk-devices.test.ts` › "BUG-014 regression…" (fails on main, passes on HEAD; Attempt 1 re-run).
+- [x] 2 D62 A3 stacking past the room limit, with `deviceOverflow`. Evidence: "every case fits…" (exact stacked set) and "no room left…". Green.
+- [x] 3 Kinds in screen-space order, "a PC under the desk". Evidence: the ordering test, "at least half of its box lies outside the drawn desk", and the new "a PC never covers the chair or the person". All green, and the composite confirms it for s/n/e/w.
+- [x] 4 Default tabletop for undeclared art. Evidence: `defaultDeskTop` tests and `placement.test.ts` › "desk custom image…". Green.
+- [x] 5 Glow rects follow the monitors. Evidence: `placement.test.ts` › "screen rects equal the drawn monitor rects…". Green.
+- [x] 6 Screenshot situations look right. Evidence: the composite `roommap-after.png`, viewed this attempt (see above). `/dev/roommap` does not render (see the follow-up), so the composite is the accepted substitute.
+- [x] 7 `device-types-state.ts` and `SLOTS` values are unchanged. Evidence: not in the diff.
+- [x] 8 All checks green. Evidence: above.
+
+Ming verification after merge (not reviewer-verified; for the PR body):
+- Screenshot 4: a real org desk with drawers (catalog custom art). Devices should sit on the tabletop, not on the drawer front.
+- A general look at real rooms with many devices per seat:
+  - Does the D62 stacking past the room limit look acceptable, or is the "+N" follow-up wanted?
+  - Check the `hostRow` clipping suspicion.
+- On `desk.single.s` with six devices, the phone and printer stand behind the monitors (their boxes overlap, their strips do not). This is a documented limit of the ALLOW_UP bound.
+- Two monitors on e/w single desks overlap each other on screen. The art makes this unavoidable.
+- In face-to-face desk clusters, a PC in the band behind an n desk, or in the fallback band below a desk, can be covered by the next desk row. Judge this in a real room.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found.
+- R1: the new code is in `src/lib/sprites`, and check:layers is clean.
+- R4: every changed product/test file is in the plan.
+- R5: the new logic has tests, including a negative check.
+- R2, R3, R6, R7: not touched.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- 💭 impl-log Attempt 3 says "avatars are an overlay and not in the composite", but `roommap-after.png` does show avatar figures on the chairs. This is wording only and does not affect the result.
+- 💭 The attempt-3 test approximates the spot tile from the chair op box (centre column, bottom row), not from `parts.spot`. It matches the standard seat shape, but would drift if a chair frame's anchor changed.
+- 💭 Carried over: the candidate search is O(zone area × placed). With the second zone it can run twice for a PC, which is still fine at these sizes.
+- 💭 Carried over: the branch also carries orchestrator bookkeeping (`work/backlog.md` board edits, `work/tickets/BUG-015/ticket.md`). This comes from the session's mandated branch, not from the implementer.
+
+### Follow-ups (out of scope)
+- `/dev/roommap` throws "useApiFetch needs an ApiFetchProvider" (renders 500 at HEAD). File a separate bug.
+- A "+N" overflow marker needs a D-row amending D62 A3. `deviceOverflow` is ready for it.
