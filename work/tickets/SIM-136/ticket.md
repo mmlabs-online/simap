@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BACKLOG |
 | Priority | P1 |
 | Size | M |
 | Areas | db, api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-06 |
-| Claimed by | claude@2026-12-06T14:10Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -61,4 +61,7 @@ read it (no visual change in this ticket).
 ## Notes / answers from Ming
 Gate `plan-approval`: P1 (policy `high-paths+P1`).
 
+Plan approved (2026-12-06, batch 2026-12-06-2): Ming, in the `/run-batch` call ("Duyệt plan rồi mở PR") and the follow-up answer "Already approved, go on" (approve plans without a separate round; stop only if a plan is BLOCKED).
+
 ## Handoff
+- 2026-12-06 — claude (/run-batch 2026-12-06-2) — PLANNING → BACKLOG (plan READY, approved). Consults saved; plan.md committed; predicted tier high. Next: built on the session branch after the landing PR (tickets + plans) is merged; PRs one at a time in order SIM-136, SIM-137, SIM-138, SIM-139. Claim cleared while waiting.
