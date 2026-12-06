@@ -15,8 +15,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-06 |
-| Claimed by | claude@2026-12-06T05:33:54Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/302 |
 
 ## Report
 Ming, 2026-12-06: "chỗ seat của user lúc nào cũng có 2 ô mờ xanh" (the user's seat always shows two faint teal boxes).
@@ -75,3 +75,9 @@ separate see-through teal rectangles side by side, with a visible gap between th
 ## Notes / answers from Ming
 
 ## Handoff
+
+### 2026-12-06 — claude — DONE
+- Agent calls: 3 (planner×1 sonnet 41k, implementer×1 default 39k, reviewer×1 default 31k; totals as reported by the Agent tool)
+- Done: one `tint` rect op per mine seat over the seat box, painted once at 0.3 alpha; per-tile frames removed; regression test failed before / passes after; all checks green. PR https://github.com/mmlabs-online/simap/pull/302.
+- In progress / next: Ming reviews and merges the PR.
+- Gotchas: `state.mine.tint` atlas key is now unused (repack follow-up). BUG-015 also edits `placement.ts`; implement it on top of this change.
