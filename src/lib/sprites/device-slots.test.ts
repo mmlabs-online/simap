@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ALLOW_UP, baseStrip, deskTop, underRect, type Box } from "./desk-top";
 import {
   MAX_PER_KIND,
+  IMAGE_BOX,
   STACK,
   deviceKind,
   deviceOverflow,
@@ -282,5 +283,43 @@ describe("placeDevices packageSprite", () => {
       expect(s.y + s.h).toBeLessThanOrEqual(geo.under.y + geo.under.h);
     }
     expect(stripOf(a).h).toBe(10);
+  });
+});
+
+describe("imageBox (BUG-015)", () => {
+  const KINDS: DeviceKind[] = ["monitor", "laptop", "pc", "phone", "other"];
+
+  it("imageBox: every kind has a square box of at most 24 px", () => {
+    for (const k of KINDS) {
+      expect(Number.isInteger(IMAGE_BOX[k]), k).toBe(true);
+      expect(IMAGE_BOX[k], k).toBeGreaterThan(0);
+      expect(IMAGE_BOX[k], k).toBeLessThanOrEqual(24);
+    }
+  });
+
+  it("an image placement carries its box (size, dx, dy) centred on the kind's frame; a sprite placement has none", () => {
+    for (const dir of DIRS) {
+      for (const kind of KINDS) {
+        const geo = geoFor(dir);
+        const [img, spr] = placeDevices(
+          DESK,
+          footprint(dir),
+          dir,
+          [
+            { kind, art: { type: "image", typeId: "t", version: 1 } },
+            { kind, art: { type: "sprite" } },
+          ],
+          geo,
+        );
+        const f = manifest.frames[img.key];
+        const size = IMAGE_BOX[kind];
+        expect(img.image, `${dir} ${kind}`).toEqual({
+          size,
+          dx: Math.floor((f.w - size) / 2),
+          dy: Math.floor((f.h - size) / 2),
+        });
+        expect(spr.image, `${dir} ${kind}`).toBeUndefined();
+      }
+    }
   });
 });

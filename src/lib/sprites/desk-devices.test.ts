@@ -57,7 +57,23 @@ const deskRow = (): LayoutItem => {
   };
 };
 
-type Case = { desk: "desk.single" | "desk.pair" | "custom"; dir: Direction; count: number };
+type Case = {
+  desk: "desk.single" | "desk.pair" | "custom";
+  dir: Direction;
+  count: number;
+  /** Every device is a catalog type with an uploaded image (BUG-015); the image ops are returned as `imgs`. */
+  images?: boolean;
+  /** Which of SET to place (default: the first `count`). */
+  only?: number[];
+};
+
+const SLOT_OF: Record<string, DeviceKind> = {
+  Monitor: "monitor",
+  Laptop: "laptop",
+  PC: "pc",
+  "IP phone": "phone",
+  Printer: "other",
+};
 
 function drawCase(c: Case) {
   const sprite = c.desk === "custom" ? "desk.single" : c.desk;
@@ -70,18 +86,39 @@ function drawCase(c: Case) {
     code: "A1",
   };
   const layout: RoomLayout = { w: 10, h: 9, floors: [], seats: [seat], fixtures: [] };
+  const picked = c.only ? c.only.map((i) => SET[i]) : SET.slice(0, c.count);
   const devices: Record<string, SeatDevice[]> = {
-    s1: SET.slice(0, c.count).map((type) => ({ type })),
+    s1: picked.map((type, i) => ({
+      type,
+      ...(c.images
+        ? {
+            deviceType: {
+              id: `img-${SLOT_OF[type]}-${i}`,
+              slot: SLOT_OF[type],
+              hasImage: true,
+              imageVersion: 1,
+              sprite: null,
+            },
+          }
+        : {}),
+    })),
   };
   const long = c.dir === "s" || c.dir === "n";
   const art =
     c.desk === "custom"
       ? { items: [deskRow()], image: () => (long ? { w: 64, h: 48 } : { w: 32, h: 80 }) }
       : undefined;
-  const list = buildDrawList(layout, {}, manifest, devices, undefined, art);
+  const list = buildDrawList(layout, {}, manifest, devices, c.images ? () => true : undefined, art);
   const ops = list.ops;
   const devs: { key: string; box: Box }[] = [];
+  const imgs: { kind: DeviceKind; box: Box }[] = [];
   for (const o of ops) {
+    if (o.type === "image" && o.src.startsWith("img-")) {
+      imgs.push({
+        kind: o.src.split("-")[1] as DeviceKind,
+        box: { x: o.x, y: o.y, w: o.w, h: o.h },
+      });
+    }
     if (o.type === "frame" && o.key.startsWith("device.")) {
       devs.push({ key: o.key, box: { x: o.x, y: o.y, w: o.w, h: o.h } });
     }
@@ -107,12 +144,78 @@ function drawCase(c: Case) {
   const chair: Box | undefined = chairOp
     ? { x: chairOp.x, y: chairOp.y, w: chairOp.w, h: chairOp.h }
     : undefined;
-  return { devs, drawn: drawn!, top: top ?? drawn!, declared, chair };
+  return { devs, imgs, drawn: drawn!, top: top ?? drawn!, declared, chair };
 }
 
 /** Six-device cases that cannot all fit between the back edge limit (ALLOW_UP) and the tabletop: the laptop of an s desk with two monitors stacks per D62 A3 (desk.single and the custom image desk; desk.pair is wide enough). */
 const LAPTOP_STACKS = (desk: string, dir: Direction, count: number) =>
   dir === "s" && desk !== "desk.pair" && count >= 3;
+
+/** The oracle (BUG-015): the square box of an uploaded image per slot kind, in px (D68: never above the 24 px minimum upload). */
+const IMAGE_BOX_ORACLE: Record<DeviceKind, number> = {
+  monitor: 24,
+  laptop: 20,
+  pc: 16,
+  phone: 12,
+  other: 14,
+};
+
+describe("BUG-015 regression: an uploaded image is drawn in its kind's box and stays on the tabletop", () => {
+  const cases: { label: string; only: number[] }[] = [
+    { label: "monitor", only: [0] },
+    { label: "laptop", only: [2] },
+    { label: "pc", only: [3] },
+    { label: "phone", only: [4] },
+    { label: "other", only: [5] },
+    { label: "all six", only: [0, 1, 2, 3, 4, 5] },
+  ];
+  for (const desk of ["desk.single", "desk.pair", "custom"] as const) {
+    for (const dir of DIRS) {
+      for (const k of cases) {
+        it(`${desk} ${dir}, ${k.label}`, () => {
+          const { imgs, drawn, top, chair } = drawCase({
+            desk,
+            dir,
+            count: k.only.length,
+            only: k.only,
+            images: true,
+          });
+          expect(imgs).toHaveLength(k.only.length);
+          for (const i of imgs) {
+            expect(i.box.w, `${i.kind} is square`).toBe(i.box.h);
+            expect(i.box.w, `${i.kind} within its box`).toBeLessThanOrEqual(
+              IMAGE_BOX_ORACLE[i.kind],
+            );
+          }
+          const six = k.only.length === 6;
+          const onDesk = imgs.filter(
+            (i) => i.kind !== "pc" && !(six && LAPTOP_STACKS(desk, dir, 6) && i.kind === "laptop"),
+          );
+          for (const i of onDesk) {
+            expect(inside(strip(i.box), top), `${i.kind} image leaves the tabletop`).toBe(true);
+          }
+          for (let a = 0; a < onDesk.length; a++) {
+            for (let b = a + 1; b < onDesk.length; b++) {
+              expect(
+                hit(strip(onDesk[a].box), strip(onDesk[b].box)),
+                `${onDesk[a].kind} overlaps ${onDesk[b].kind}`,
+              ).toBe(false);
+            }
+          }
+          for (const pc of imgs.filter((i) => i.kind === "pc")) {
+            const b = pc.box;
+            const ox = Math.max(0, Math.min(b.x + b.w, drawn.x + drawn.w) - Math.max(b.x, drawn.x));
+            const oy = Math.max(0, Math.min(b.y + b.h, drawn.y + drawn.h) - Math.max(b.y, drawn.y));
+            expect(ox * oy, "PC image at least half outside the drawn desk").toBeLessThanOrEqual(
+              (b.w * b.h) / 2,
+            );
+            if (chair) expect(hit(b, chair), "PC image overlaps the chair").toBe(false);
+          }
+        });
+      }
+    }
+  }
+});
 
 describe("BUG-014 regression: devices stay on the tabletop and do not overlap", () => {
   for (const desk of ["desk.single", "desk.pair", "custom"] as const) {
@@ -211,29 +314,16 @@ const run = (desk: DeskKind, dir: Direction, list: readonly (string | ResolvedDe
   const geo = deskGeo(desk, dir);
   return { geo, out: placeDevices(SEAT, geo.footprint, dir, list, geo) };
 };
-const stripOf = (p: DevicePlacement): Box => {
-  const f = manifest.frames[p.key];
-  const image = p.art.type === "image";
-  const w = image ? 24 : f.w;
-  const h = image ? 24 : f.h;
-  return strip({
-    x: p.x * 32 + f.anchor[0] + p.offset[0] + (image ? Math.floor((f.w - 24) / 2) : 0),
-    y: p.y * 32 + f.anchor[1] + p.offset[1] + (image ? Math.floor((f.h - 24) / 2) : 0),
-    w,
-    h,
-  });
-};
-/** The drawn box of a placement (images: the 24 px box). */
+/** The drawn box of a placement (images: the box of the kind, from the placement's own `image` field). */
 const boxOf = (p: DevicePlacement): Box => {
   const f = manifest.frames[p.key];
-  const image = p.art.type === "image";
-  return {
-    x: p.x * 32 + f.anchor[0] + p.offset[0] + (image ? Math.floor((f.w - 24) / 2) : 0),
-    y: p.y * 32 + f.anchor[1] + p.offset[1] + (image ? Math.floor((f.h - 24) / 2) : 0),
-    w: image ? 24 : f.w,
-    h: image ? 24 : f.h,
-  };
+  const x = p.x * 32 + f.anchor[0] + p.offset[0];
+  const y = p.y * 32 + f.anchor[1] + p.offset[1];
+  return p.image
+    ? { x: x + p.image.dx, y: y + p.image.dy, w: p.image.size, h: p.image.size }
+    : { x, y, w: f.w, h: f.h };
 };
+const stripOf = (p: DevicePlacement): Box => strip(boxOf(p));
 const DESKS: DeskKind[] = ["desk.single", "desk.pair", "custom"];
 
 describe("pure layout", () => {

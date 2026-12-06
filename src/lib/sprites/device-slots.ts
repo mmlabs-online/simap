@@ -67,7 +67,7 @@ export function deviceKind(type: string): DeviceKind {
   return Object.hasOwn(KINDS, norm) ? KINDS[norm] : "other";
 }
 
-/** What is drawn for a device: the built-in sprite of its kind, the square placeholder, a picked package sprite family (D66), or the catalog image (24-100 px, drawn in the 24 px slot box, D68). */
+/** What is drawn for a device: the built-in sprite of its kind, the square placeholder, a picked package sprite family (D66), or the catalog image (24-100 px, drawn scaled into the square box of its slot kind, `IMAGE_BOX`, D68). */
 export type DeviceArt =
   | { type: "sprite" }
   | { type: "placeholder" }
@@ -113,6 +113,8 @@ export type DevicePlacement = {
   under: boolean;
   /** D62 A3: no room was left on the tabletop, so the device is stacked on its kind's last placed one. */
   stacked: boolean;
+  /** Catalog image only: its square box (`size`) and top-left (`dx`, `dy`) relative to the frame's top-left. */
+  image?: { size: number; dx: number; dy: number };
 };
 
 /** Where devices may stand, in room px (BUG-014): the tabletop, the band under it (PC) and the desk's drawn box. */
@@ -134,8 +136,14 @@ const AXES: Record<Direction, { right: [number, number]; back: [number, number] 
 };
 
 const TILE = 32;
-/** A catalog image is drawn in this box, centred in its kind's frame (D68; same value as `DEVICE_IMAGE`). */
-const IMAGE_BOX = 24;
+/** The square box a catalog image is drawn in, per slot kind, centred on the kind's frame. D68 images are square, 24-100 px, so no box is above 24: always a downscale, never an upscale. */
+export const IMAGE_BOX: Record<DeviceKind, number> = {
+  monitor: 24,
+  laptop: 20,
+  pc: 16,
+  phone: 12,
+  other: 14,
+};
 /** Order in which kinds claim room: the ones with the strictest place first. */
 const ORDER: DeviceKind[] = ["monitor", "laptop", "phone", "other", "pc"];
 /** Preferred depth per kind: 0 = the occupant's edge, 1 = the back edge. */
@@ -219,6 +227,7 @@ export function placeDevices(
       s?: Box;
       bx?: number;
       by?: number;
+      size?: number;
     }
   >();
   const placed: { top: Box[]; under: Box[] } = { top: [], under: [] };
@@ -240,14 +249,15 @@ export function placeDevices(
       continue;
     }
     const image = e.art.type === "image";
+    const size = IMAGE_BOX[e.kind];
     const box: Box = {
       x: 0,
       y: 0,
-      w: image ? IMAGE_BOX : f.w,
-      h: image ? IMAGE_BOX : f.h,
+      w: image ? size : f.w,
+      h: image ? size : f.h,
     };
-    const bx = image ? Math.floor((f.w - IMAGE_BOX) / 2) : 0;
-    const by = image ? Math.floor((f.h - IMAGE_BOX) / 2) : 0;
+    const bx = image ? Math.floor((f.w - size) / 2) : 0;
+    const by = image ? Math.floor((f.h - size) / 2) : 0;
     const s = baseStrip(box);
     const zone = e.under ? geo.under : geo.top;
     const list = e.under ? placed.under : placed.top;
@@ -342,7 +352,7 @@ export function placeDevices(
         y: clamp(from.y + k * STACK[1], zone.y, Math.max(zone.y, zone.y + zone.h - s.h)),
       };
     }
-    result.set(e, { at: stripAt, stacked: best === null, f, s, bx, by });
+    result.set(e, { at: stripAt, stacked: best === null, f, s, bx, by, size: image ? size : 0 });
   }
 
   // Monitor 1 stands on the occupant's right (D61): the search may have crowded it to the other side (ALLOW_UP bound), so
@@ -372,16 +382,20 @@ export function placeDevices(
     return [frameX - (desk.x * TILE + r.f.anchor[0]), frameY - (desk.y * TILE + r.f.anchor[1])];
   };
 
-  return entries.map((e) => ({
-    kind: e.kind,
-    art: e.art,
-    key: e.key,
-    x: desk.x,
-    y: desk.y,
-    offset: offsetOf(e),
-    under: e.under,
-    stacked: result.get(e)!.stacked,
-  }));
+  return entries.map((e) => {
+    const r = result.get(e)!;
+    return {
+      kind: e.kind,
+      art: e.art,
+      key: e.key,
+      x: desk.x,
+      y: desk.y,
+      offset: offsetOf(e),
+      under: e.under,
+      stacked: r.stacked,
+      ...(r.f && r.size ? { image: { size: r.size, dx: r.bx!, dy: r.by! } } : {}),
+    };
+  });
 }
 
 /** D62 A3: how many of `inputCount` devices did not get their own room on the tabletop (stacked or dropped past the cap). */

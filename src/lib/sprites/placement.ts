@@ -41,9 +41,6 @@ export type DrawOp =
   | ({ type: "image"; layer: Layer; src: string; version: number } & Rect)
   | ({ type: "placeholder"; layer: Layer } & Rect);
 
-/** The slot box: every catalog image (24-100 px, D68) is drawn scaled to this square. */
-export const DEVICE_IMAGE = 24;
-
 /** Desk footprint in pixels (room coordinates), for the seat buttons. */
 export type SeatBox = {
   id: string;
@@ -125,7 +122,7 @@ type Item = {
   /** Row of the desk a device sits on; null for ordinary items. */
   hostRow: number | null;
   /** A catalog image drawn instead of the frame, centred on the frame's box. */
-  image: { src: string; version: number } | null;
+  image: { src: string; version: number; size: number; dx: number; dy: number } | null;
   /** A map item's custom image or placeholder drawn instead of a frame (no painted shadow). */
   custom: Exclude<ItemArt, { type: "frame" }> | null;
 };
@@ -545,20 +542,18 @@ export function buildDrawList(
         offset: d.offset,
         under: d.under,
         hostRow: seat.y + footprint[1] - 1,
-        image: d.art.type === "image" ? { src: d.art.typeId, version: d.art.version } : null,
+        image:
+          d.art.type === "image" && d.image
+            ? { src: d.art.typeId, version: d.art.version, ...d.image }
+            : null,
       });
       if (d.kind === "monitor" && d.art.type !== "placeholder") {
         const f = manifest.frames[d.key];
         const fx = d.x * TILE + f.anchor[0] + d.offset[0];
         const fy = d.y * TILE + f.anchor[1] + d.offset[1];
         monitors.push(
-          d.art.type === "image"
-            ? {
-                x: fx + Math.floor((f.w - DEVICE_IMAGE) / 2),
-                y: fy + Math.floor((f.h - DEVICE_IMAGE) / 2),
-                w: DEVICE_IMAGE,
-                h: DEVICE_IMAGE,
-              }
+          d.art.type === "image" && d.image
+            ? { x: fx + d.image.dx, y: fy + d.image.dy, w: d.image.size, h: d.image.size }
             : { x: fx, y: fy, w: f.w, h: f.h },
         );
       }
@@ -643,14 +638,16 @@ export function buildDrawList(
     }
     if (item.image) {
       const f = manifest.frames[item.key];
+      const { src, version, size, dx, dy } = item.image;
       emit({
         type: "image",
         layer: item.layer,
-        ...item.image,
-        x: item.x * TILE + f.anchor[0] + item.offset[0] + Math.floor((f.w - DEVICE_IMAGE) / 2),
-        y: item.y * TILE + f.anchor[1] + item.offset[1] + Math.floor((f.h - DEVICE_IMAGE) / 2),
-        w: DEVICE_IMAGE,
-        h: DEVICE_IMAGE,
+        src,
+        version,
+        x: item.x * TILE + f.anchor[0] + item.offset[0] + dx,
+        y: item.y * TILE + f.anchor[1] + item.offset[1] + dy,
+        w: size,
+        h: size,
       });
     } else {
       const op = frameOp(item.layer, item.key, item.x, item.y, item.offset);

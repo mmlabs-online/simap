@@ -405,21 +405,21 @@ describe("catalog device images (SIM-036.4)", () => {
     buildDrawList(room({ seats: [desk(rotation)] }), {}, manifest, { s1: devices }, () => ready);
   const imgs = (ops: DrawOp[]) => ops.flatMap((o) => (o.type === "image" ? [o] : []));
 
-  it("catalog image op in the 24 px slot box, on the tabletop, instead of the slot frame", () => {
+  it("catalog image op in its kind's slot box (phone 12 px), on the tabletop, instead of the slot frame", () => {
     for (const rotation of [0, 90, 180, 270]) {
       const withImage = draw([{ type: "Headset", deviceType: type() }], true, rotation);
       const [img] = imgs(withImage.ops);
-      expect(img, String(rotation)).toMatchObject({ src: "t1", version: 2, w: 24, h: 24 });
+      expect(img, String(rotation)).toMatchObject({ src: "t1", version: 2, w: 12, h: 12 });
       const deskOp = withImage.ops.find((o) => o.type === "frame" && o.key.startsWith("desk."))!;
       const top = REGISTRY[(deskOp as { key: string }).key].top!;
       const [ax, ay] = manifest.frames[(deskOp as { key: string }).key].anchor;
       const tx = (deskOp as { x: number }).x - ax + top[0];
       const ty = (deskOp as { y: number }).y - ay + top[1];
-      // The base strip (bottom 10 px, 2 px in) lies inside the declared tabletop.
-      expect(img.x + 2).toBeGreaterThanOrEqual(tx);
-      expect(img.x + 22).toBeLessThanOrEqual(tx + top[2]);
-      expect(img.y + 14).toBeGreaterThanOrEqual(ty);
-      expect(img.y + 24).toBeLessThanOrEqual(ty + top[3]);
+      // The base strip (bottom 10 px, no inset under 16 px wide) lies inside the declared tabletop.
+      expect(img.x).toBeGreaterThanOrEqual(tx);
+      expect(img.x + 12).toBeLessThanOrEqual(tx + top[2]);
+      expect(img.y + 2).toBeGreaterThanOrEqual(ty);
+      expect(img.y + 12).toBeLessThanOrEqual(ty + top[3]);
       expect(frames(withImage.ops)).not.toContain("device.phone");
     }
   });
@@ -463,10 +463,7 @@ describe("catalog device images (SIM-036.4)", () => {
         const a = found[i];
         const b = found[j];
         const apart =
-          a.x + 22 <= b.x + 2 ||
-          b.x + 22 <= a.x + 2 ||
-          a.y + 24 <= b.y + 14 ||
-          b.y + 24 <= a.y + 14;
+          a.x + 12 <= b.x || b.x + 12 <= a.x || a.y + 12 <= b.y + 2 || b.y + 12 <= a.y + 2;
         expect(apart, `${i} and ${j}`).toBe(true);
       }
     }
@@ -718,6 +715,40 @@ describe("presence view (PRE-06)", () => {
       expect(sc.y + sc.h).toBeLessThanOrEqual(m.y + m.h);
     });
     expect(new Set(found.map((sc) => `${sc.x},${sc.y}`)).size).toBe(2);
+  });
+
+  it("BUG-015: the screen rect of an image monitor equals its drawn image box", () => {
+    const mon = (id: string) => ({
+      type: "Monitor",
+      deviceType: { id, slot: "monitor" as const, hasImage: true, imageVersion: 1, sprite: null },
+    });
+    for (const rotation of [0, 90, 180, 270]) {
+      for (const list of [[mon("m1")], [mon("m1"), mon("m2")]]) {
+        const seat = { ...place("s1", "desk.single", 2, 2, rotation), code: "A1" };
+        const out = buildDrawList(
+          room({ seats: [seat] }),
+          occupied,
+          manifest,
+          { s1: list },
+          () => true,
+          { presence: { s1: "present" } },
+        );
+        const boxes = out.ops.flatMap((o) =>
+          o.type === "image" ? [{ src: o.src, x: o.x, y: o.y, w: o.w, h: o.h }] : [],
+        );
+        const found = screens(out);
+        expect(boxes, String(rotation)).toHaveLength(list.length);
+        expect(found, String(rotation)).toHaveLength(list.length);
+        // The screen glow is the drawn rect inset by 2 px (placement.ts `screenRect`): same x range, on its top or bottom edge.
+        for (const b of boxes) {
+          const same = found.filter(
+            (sc) =>
+              sc.x === b.x + 2 && sc.w === b.w - 4 && (sc.y === b.y + b.h - 2 || sc.y === b.y + 2),
+          );
+          expect(same.length, `${rotation} ${b.src}`).toBeGreaterThanOrEqual(1);
+        }
+      }
+    }
   });
 
   it("unassigned seat unchanged; presence undefined gives the ops of a call without the option", () => {
