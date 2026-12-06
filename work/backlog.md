@@ -288,7 +288,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-135 | More built-in floors: pastel colours and Christmas / New Year 2027 themes | DONE | P2 | M | db, ui | — | plan-approval | 0 | 2026-12-06 |
 | BUG-018 | Check-in map: away seats show always-visible grey name tags; only present characters should | MERGED | P2 | S | ui, ux | BUG-015 | none | 0 | 2026-12-06 |
 | BUG-019 | "My seat" teal fill should be a faint teal outline (~20 % opacity), no fill | DONE | P2 | XS | ui | — | none | 0 | 2026-12-06 |
-| SIM-136 | Store the org season and serve it through the API | BACKLOG | P1 | M | db, api, security | — | plan-approval | 0 | 2026-12-06 |
+| SIM-136 | Store the org season and serve it through the API | IN_PROGRESS | P1 | M | db, api, security | — | plan-approval | 0 | 2026-12-06 |
 | SIM-137 | Season colour framework and the Christmas palette | BACKLOG | P1 | M | architecture, ui | SIM-136 | plan-approval | 0 | 2026-12-06 |
 | SIM-138 | Configurations nav group for Admin settings pages | BACKLOG | P1 | M | ui, ux | — | plan-approval | 0 | 2026-12-06 |
 | SIM-139 | Configurations → Theme page to set the org season | BACKLOG | P1 | S | ui, ux | SIM-136, SIM-137, SIM-138 | plan-approval | 0 | 2026-12-06 |
