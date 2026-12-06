@@ -1,4 +1,4 @@
-# Consult — software-architect (BUG-014)
+# Consult — software-architect (BUG-016)
 
 ## Findings
 - The desk's art is resolved in `addRowItem` / `addItem` (`src/lib/sprites/placement.ts:288-331`, `:258-286`). That code knows the drawn rect: a frame (anchor + w/h), an image (w/h, bottom-left in the box) or a placeholder (the box). It returns nothing, so `placeDevices` only gets the tile, footprint and direction (`placement.ts:465`). `device-slots.ts:116-162` then rotates the `s`-tuned offsets.

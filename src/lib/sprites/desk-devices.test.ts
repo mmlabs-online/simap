@@ -61,7 +61,7 @@ type Case = {
   desk: "desk.single" | "desk.pair" | "custom";
   dir: Direction;
   count: number;
-  /** Every device is a catalog type with an uploaded image (BUG-015); the image ops are returned as `imgs`. */
+  /** Every device is a catalog type with an uploaded image (BUG-017); the image ops are returned as `imgs`. */
   images?: boolean;
   /** Which of SET to place (default: the first `count`). */
   only?: number[];
@@ -151,7 +151,7 @@ function drawCase(c: Case) {
 const LAPTOP_STACKS = (desk: string, dir: Direction, count: number) =>
   dir === "s" && desk !== "desk.pair" && count >= 3;
 
-/** The oracle (BUG-015): the square box of an uploaded image per slot kind, in px (D68: never above the 24 px minimum upload). */
+/** The oracle (BUG-017): the square box of an uploaded image per slot kind, in px (D68: never above the 24 px minimum upload). */
 const IMAGE_BOX_ORACLE: Record<DeviceKind, number> = {
   monitor: 24,
   laptop: 20,
@@ -160,7 +160,7 @@ const IMAGE_BOX_ORACLE: Record<DeviceKind, number> = {
   other: 14,
 };
 
-describe("BUG-015 regression: an uploaded image is drawn in its kind's box and stays on the tabletop", () => {
+describe("BUG-017 regression: an uploaded image is drawn in its kind's box and stays on the tabletop", () => {
   const cases: { label: string; only: number[] }[] = [
     { label: "monitor", only: [0] },
     { label: "laptop", only: [2] },
@@ -217,7 +217,7 @@ describe("BUG-015 regression: an uploaded image is drawn in its kind's box and s
   }
 });
 
-describe("BUG-014 regression: devices stay on the tabletop and do not overlap", () => {
+describe("BUG-016 regression: devices stay on the tabletop and do not overlap", () => {
   for (const desk of ["desk.single", "desk.pair", "custom"] as const) {
     for (const dir of DIRS) {
       for (let count = 1; count <= SET.length; count++) {
@@ -254,7 +254,7 @@ describe("BUG-014 regression: devices stay on the tabletop and do not overlap", 
   }
 });
 
-describe("BUG-014 attempt 3: a PC never covers the chair or the person", () => {
+describe("BUG-016 attempt 3: a PC never covers the chair or the person", () => {
   for (const desk of ["desk.single", "desk.pair"] as const) {
     for (const dir of DIRS) {
       it(`${desk} ${dir}: the PC box overlaps neither the chair nor the spot tile`, () => {

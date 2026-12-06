@@ -1,6 +1,6 @@
 Status: READY
 
-# Plan — BUG-014: Devices on a desk spill off the tabletop and overlap (n/e/w desks, non-standard desk art)
+# Plan — BUG-016: Devices on a desk spill off the tabletop and overlap (n/e/w desks, non-standard desk art)
 
 ## Scope summary
 Scope reference is the bug report in `ticket.md` (Report, Steps, Expected, Actual, Root cause), limited by these decisions:
@@ -8,7 +8,7 @@ Scope reference is the bug report in `ticket.md` (Report, Steps, Expected, Actua
 - D61 (1): "Every device placed at a seat (`seat_id`) is drawn on its desk, one sprite per device, at its type's preferred slot (e.g. first monitor right, second left, PC under the desk, small items on the desk top)". The slot (kind) comes from the catalog type (D61 / `resolveDeviceArt`, `src/lib/sprites/device-slots.ts:80-100`). This does not change.
 - D62 A3: "Up to 2 slots per device kind; a 3rd or later device reuses the last slot shifted +3 px x, -3 px y; at most 4 drawn per kind, no "+n" marker." D62 A4: "A PC is painted before its desk (same row), offset toward the occupant." D62 A5: at most 8 devices per seat come from the API.
 - D66 (2): desk "footprint and device slots are unchanged". This is about admin configuration (no admin-editable slots). This plan changes no admin config.
-- D68: catalog images are drawn in the 24 px slot box (`DEVICE_IMAGE`, `src/lib/sprites/placement.ts:44`). Scaling them is BUG-015, out of scope here.
+- D68: catalog images are drawn in the 24 px slot box (`DEVICE_IMAGE`, `src/lib/sprites/placement.ts:44`). Scaling them is BUG-017, out of scope here.
 
 **Conflict, settled inside the decisions (orchestrator instruction):** the ticket's Expected/Scope/AC 2 asks for a "+N" marker. D62 A3 says "no "+n" marker", and per `CLAUDE.md` the decisions win over the ticket. So this plan keeps D62 A3:
 - devices that do not fit on the tabletop are stacked with the D62 offset (`STACK` = [+3, −3]), clamped inside the tabletop;
@@ -33,7 +33,7 @@ Root cause: **confirmed** as written in ticket.md, with corrected line numbers:
 
 | # | Criterion | How the reviewer verifies it |
 |---|---|---|
-| 1 | The regression test reproduces the bug. It fails on `main` before the fix and passes after. Matrix: directions s/n/e/w; desks `desk.single`, `desk.pair` and a desk with no declared tabletop (a catalog custom image, 64×48 for `s`/`n`, 32×80 for `e`/`w`); 1 to 6 devices, each a prefix of [Monitor, Monitor, Laptop, PC, IP phone, Printer]. For every case: every on-desk device's base strip lies inside the tabletop, no two on-desk base strips intersect, and every PC's base strip lies inside the desk's drawn rect, below the tabletop. | `pnpm test src/lib/sprites/desk-devices.test.ts` › "BUG-014 regression: devices stay on the tabletop and do not overlap". Impl-log records the test's output on the pre-fix code (via `git stash` of the product files), with at least the `n` overflow and the `w` overlap failing. |
+| 1 | The regression test reproduces the bug. It fails on `main` before the fix and passes after. Matrix: directions s/n/e/w; desks `desk.single`, `desk.pair` and a desk with no declared tabletop (a catalog custom image, 64×48 for `s`/`n`, 32×80 for `e`/`w`); 1 to 6 devices, each a prefix of [Monitor, Monitor, Laptop, PC, IP phone, Printer]. For every case: every on-desk device's base strip lies inside the tabletop, no two on-desk base strips intersect, and every PC's base strip lies inside the desk's drawn rect, below the tabletop. | `pnpm test src/lib/sprites/desk-devices.test.ts` › "BUG-016 regression: devices stay on the tabletop and do not overlap". Impl-log records the test's output on the pre-fix code (via `git stash` of the product files), with at least the `n` overflow and the `w` overlap failing. |
 | 2 | (Ticket AC 2, adjusted to D62 A3.) Past the room limit, extra devices stack with the D62 `STACK` step on the last placed device of their kind, with their base strip still inside the tabletop. At most 4 are drawn per kind. No "+N" marker. The result reports `overflow` (stacked + dropped). | `desk-devices.test.ts` › "no room left: extra devices stack per D62 A3 inside the tabletop; overflow counts stacked and dropped". `device-slots.test.ts` overflow test rewritten (see Tests). |
 | 3 | Monitors are on the back edge, laptop/phone on the occupant edge, PC under the desk, in screen space. Monitor 1 is on the occupant's right of monitor 2 (D61). | `desk-devices.test.ts` › "monitors behind laptop and phone; PC under; monitor 1 on the occupant's right", for all 4 directions on `desk.single` and `desk.pair`. |
 | 4 | Desk art without a declared tabletop (a catalog image, a package frame outside `desk.*`, the placeholder) gets a default tabletop from its drawn box (screenshot 4). | `desk-devices.test.ts` › "defaultDeskTop: inside the drawn box, front band removed; close to the declared top of desk.single.s". `placement.test.ts` › "desk custom image: devices sit inside the image's default tabletop, not the desk.single offsets". |
@@ -71,7 +71,7 @@ None.
 ## Tests to write
 | Test (file › name) | Covers |
 |---|---|
-| `src/lib/sprites/desk-devices.test.ts` › "BUG-014 regression: devices stay on the tabletop and do not overlap" | **Regression, first.** Uses `buildDrawList` with the real `office.json` (load like `placement.test.ts:26`). The tabletop oracle is local to the test: `REGISTRY[deskKey].top` (cast) when present, else the desk op's drawn rect. Base strips are computed in the test with the same 10 px / 2 px rule, so the test runs on `main` and fails there for the real reasons: `n` overflows the desk bottom, `w` monitors overlap, `e` crosses the left edge. Matrix as in AC 1. Device ops = frame ops with keys `device.*`; the PC is identified by `device.pc`. |
+| `src/lib/sprites/desk-devices.test.ts` › "BUG-016 regression: devices stay on the tabletop and do not overlap" | **Regression, first.** Uses `buildDrawList` with the real `office.json` (load like `placement.test.ts:26`). The tabletop oracle is local to the test: `REGISTRY[deskKey].top` (cast) when present, else the desk op's drawn rect. Base strips are computed in the test with the same 10 px / 2 px rule, so the test runs on `main` and fails there for the real reasons: `n` overflows the desk bottom, `w` monitors overlap, `e` crosses the left edge. Matrix as in AC 1. Device ops = frame ops with keys `device.*`; the PC is identified by `device.pc`. |
 | `desk-devices.test.ts` › "pure layout: every case fits inside `defaultDeskTop` / declared top, no overlap, no stacking" | `placeDevices` with `geo` on the same matrix plus 0 devices (empty list), one `null`-type placeholder device and one image device (24 px box). Asserts `stacked === false` for every case up to 6 mixed devices. |
 | `desk-devices.test.ts` › "no room left: extra devices stack per D62 A3 inside the tabletop; overflow counts stacked and dropped" | 6 monitors on `desk.single.e`: at most 4 drawn, the stacked ones are offset by k×`STACK` from the last placed monitor and clamped inside `top`, overflow = stacked + 2 dropped. Also 8 mixed devices on a tiny default tabletop (32×32 image). |
 | `desk-devices.test.ts` › "monitors behind laptop and phone; PC under; monitor 1 on the occupant's right" | Screen-space depth along `AXES[dir].back`: each monitor's base centre is further back than each laptop/phone. The PC is `under` and inside `underRect`. D61 order. All 4 directions, `desk.single` and `desk.pair`. |
@@ -148,7 +148,7 @@ Rules:
 - The "no overlap" AC is about base strips (the bottom 10 px of each device box). Monitor screens may overlap other device art visually above that strip, and they paint back to front. On a 37 px wide `e`/`w` single desk this is the only way to show two monitors. Ming judges the look after merge.
 - Seat-set desk art is not drawn on maps yet (SIM-111.3 BACKLOG). When it is, it gets the default tabletop through the same "no declared `top`" path. That ticket may add declared rects for seat sets.
 - A catalog row resized away from the library footprint (frame `shift` ≠ 0, `placement.ts:309-310`) uses the default tabletop of its drawn box, not the declared `top`.
-- Hotspots: no other open ticket (IN_PROGRESS/REVIEW/DONE) edits these files; the only DONE ticket is SIM-132, which is chat. BUG-015 (BACKLOG) will touch `DEVICE_IMAGE` handling in `placement.ts` and the 24 px image box in `device-slots.ts`, so expect a rebase there if it runs next.
+- Hotspots: no other open ticket (IN_PROGRESS/REVIEW/DONE) edits these files; the only DONE ticket is SIM-132, which is chat. BUG-017 (BACKLOG) will touch `DEVICE_IMAGE` handling in `placement.ts` and the 24 px image box in `device-slots.ts`, so expect a rebase there if it runs next.
 - Size: about 250 changed lines of product code plus about 250 lines of tests, borderline against the ~400 guide. It is kept as one slice because the geometry, layout and call site are not useful apart (see Split proposal).
 
 ## Blocking questions
@@ -159,4 +159,4 @@ None. If the implementer's diff grows well past the estimate, the fallback split
 - (a) `desk-top.ts`, the `keys.json` `top` rects and the registry test;
 - (b) the layout, call site and regression test.
 
-Only (b) fixes the bug, so the reviewer must not PASS (a) alone as BUG-014.
+Only (b) fixes the bug, so the reviewer must not PASS (a) alone as BUG-016.

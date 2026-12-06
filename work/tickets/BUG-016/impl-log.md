@@ -1,7 +1,7 @@
 ## Attempt 1 — 2026-12-06
 
 ### Regression test first (bug ticket)
-`src/lib/sprites/desk-devices.test.ts` › "BUG-014 regression: devices stay on the tabletop and do not overlap" (72 cases: desk.single / desk.pair / custom image desk x s,n,e,w x 1..6 devices) was written and run on the unchanged product code (no `desk-top.ts`, old `placeDevices`, no `top` in `keys.json`; the oracle then falls back to the desk's drawn rect). It failed:
+`src/lib/sprites/desk-devices.test.ts` › "BUG-016 regression: devices stay on the tabletop and do not overlap" (72 cases: desk.single / desk.pair / custom image desk x s,n,e,w x 1..6 devices) was written and run on the unchanged product code (no `desk-top.ts`, old `placeDevices`, no `top` in `keys.json`; the oracle then falls back to the desk's drawn rect). It failed:
 
 ```
  Test Files  1 failed (1)
@@ -42,11 +42,11 @@ Choices: `placeDevices`'s `geo` parameter is required, not defaulted (no sensibl
 - build: `Compiled successfully`, exit 0
 
 ### Screenshots
-`pnpm dev` starts without Identity, but `/dev/roommap` does not render at HEAD (unrelated to this change): `RoomMap` -> `useWornSheets` -> `useWardrobeSheets` -> `useApiFetch` throws "useApiFetch needs an ApiFetchProvider" (500). So no browser screenshot. Instead I dumped `buildDrawList` for the demo fixture (before: product files stashed; after: this change) and composited the frame ops from `public/sprites/office.png` with a one-off scratch script (images/overlays omitted): `work/tickets/BUG-014/roommap-before.png` and `roommap-after.png` (about 7 KB each). Before: n/e/w desks have devices piled on the front face and one column; after: every device stands on the tabletop, monitors along the back edge, no overlap; the A1 (s) PC sits under the desk behind the drawer sprite. Monitors stick up above the tabletop by design (base strip rule).
+`pnpm dev` starts without Identity, but `/dev/roommap` does not render at HEAD (unrelated to this change): `RoomMap` -> `useWornSheets` -> `useWardrobeSheets` -> `useApiFetch` throws "useApiFetch needs an ApiFetchProvider" (500). So no browser screenshot. Instead I dumped `buildDrawList` for the demo fixture (before: product files stashed; after: this change) and composited the frame ops from `public/sprites/office.png` with a one-off scratch script (images/overlays omitted): `work/tickets/BUG-016/roommap-before.png` and `roommap-after.png` (about 7 KB each). Before: n/e/w desks have devices piled on the front face and one column; after: every device stands on the tabletop, monitors along the back edge, no overlap; the A1 (s) PC sits under the desk behind the drawer sprite. Monitors stick up above the tabletop by design (base strip rule).
 - Screenshot 5 (hostRow draw-order clipping, plan step 5): not reproduced, not fixed. With devices on the tabletop the draw order of the demo looks right; a real catalog desk with a desk row directly above could not be checked here (see follow-ups).
 
 ### Out-of-plan files
-None. (`work/tickets/BUG-014/roommap-*.png` are evidence files for this ticket.)
+None. (`work/tickets/BUG-016/roommap-*.png` are evidence files for this ticket.)
 
 ### Follow-ups (noticed, not done)
 - `/dev/roommap` is broken at HEAD: needs an `ApiFetchProvider` around `RoomMapDemo` (separate bug ticket).
@@ -98,7 +98,7 @@ Only `desk-top.ts`, `device-slots.ts`, `placement.ts` (one call) and the listed 
 - Not touched: other kinds' layout, `ALLOW_UP`, `FRONT_BAND`, `keys.json`, stacking rules.
 
 ### Tests
-- `desk-devices.test.ts`: new "BUG-014 attempt 3: a PC never covers the chair or the person" (desk.single and desk.pair x s,n,e,w, six-device set, via `buildDrawList`, PC box vs the chair op box and the spot tile). Verified FAILING on HEAD (product files stashed) for n and e (4 failures: single n/e, pair n/e); s and w pass. Green with the change.
+- `desk-devices.test.ts`: new "BUG-016 attempt 3: a PC never covers the chair or the person" (desk.single and desk.pair x s,n,e,w, six-device set, via `buildDrawList`, PC box vs the chair op box and the spot tile). Verified FAILING on HEAD (product files stashed) for n and e (4 failures: single n/e, pair n/e); s and w pass. Green with the change.
 - `desk-devices.test.ts`: pure `placeDevices` test with an `avoid` box covering the whole occupant-side band (n, e, w x 3 desks): the PC falls back to the band below the desk (strip below the desk bottom, not stacked, clear of the blocked band).
 - `device-slots.test.ts`, `desk-devices.test.ts`: geometry helpers pass `avoid: []`.
 

@@ -286,7 +286,7 @@ describe("placeDevices packageSprite", () => {
   });
 });
 
-describe("imageBox (BUG-015)", () => {
+describe("imageBox (BUG-017)", () => {
   const KINDS: DeviceKind[] = ["monitor", "laptop", "pc", "phone", "other"];
 
   it("imageBox: every kind has a square box of at most 24 px", () => {

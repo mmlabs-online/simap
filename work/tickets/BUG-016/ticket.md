@@ -1,4 +1,4 @@
-# BUG-014: Devices on a desk spill off the tabletop and overlap (n/e/w desks, non-standard desk art)
+# BUG-016: Devices on a desk spill off the tabletop and overlap (n/e/w desks, non-standard desk art)
 
 | Field | Value |
 |---|---|
@@ -61,7 +61,7 @@ No personal data in the screenshots.
 - Check (and fix if confirmed) the draw-order clipping in screenshot 4.
 
 ## Out of scope
-- Scaling uploaded catalog device images to the slot size: BUG-015.
+- Scaling uploaded catalog device images to the slot size: BUG-017.
 - New device art or new desk art.
 - The Device types page preview (`src/ui/deviceTypes/device-types-state.ts` uses `SLOTS`): keep it working, do not redesign it.
 

@@ -704,7 +704,7 @@ describe("presence view (PRE-06)", () => {
     const found = screens(list);
     expect(mons).toHaveLength(2);
     expect(found).toHaveLength(2);
-    // The two monitors are apart (BUG-014) and each screen sits inside its own frame.
+    // The two monitors are apart (BUG-016) and each screen sits inside its own frame.
     expect(mons[0].y + mons[0].h).toBeLessThanOrEqual(mons[1].y + mons[1].h - 10);
     // Paint order is back to front, so screen i belongs to monitor i (frames may overlap above the base strip).
     found.forEach((sc, i) => {
@@ -717,7 +717,7 @@ describe("presence view (PRE-06)", () => {
     expect(new Set(found.map((sc) => `${sc.x},${sc.y}`)).size).toBe(2);
   });
 
-  it("BUG-015: the screen rect of an image monitor equals its drawn image box", () => {
+  it("BUG-017: the screen rect of an image monitor equals its drawn image box", () => {
     const mon = (id: string) => ({
       type: "Monitor",
       deviceType: { id, slot: "monitor" as const, hasImage: true, imageVersion: 1, sprite: null },

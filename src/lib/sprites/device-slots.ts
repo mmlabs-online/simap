@@ -26,7 +26,7 @@ const DIRECTIONAL: Record<DeviceKind, boolean> = {
   other: false,
 };
 
-/** Slot of each device kind, in the desk's own frame. `placeDevices` reads them as the preferred position along the occupant's right (BUG-014); the Device types preview draws them directly. Order within a kind is the API order (primary first). */
+/** Slot of each device kind, in the desk's own frame. `placeDevices` reads them as the preferred position along the occupant's right (BUG-016); the Device types preview draws them directly. Order within a kind is the API order (primary first). */
 export const SLOTS: Record<DeviceKind, Slot[]> = {
   monitor: [
     { u: 1, du: -4, dv: 8, under: false },
@@ -117,7 +117,7 @@ export type DevicePlacement = {
   image?: { size: number; dx: number; dy: number };
 };
 
-/** Where devices may stand, in room px (BUG-014): the tabletop, the band under it (PC) and the desk's drawn box. */
+/** Where devices may stand, in room px (BUG-016): the tabletop, the band under it (PC) and the desk's drawn box. */
 export type DeskGeometry = {
   top: Box;
   under: Box;
@@ -181,7 +181,7 @@ type Entry = {
 
 /**
  * Where each device of a desk is drawn, in the given order (primary first). Devices past the cap are dropped.
- * Screen-space layout (BUG-014): every device's base strip (`baseStrip`) lies on the tabletop (a PC: in the band under it),
+ * Screen-space layout (BUG-016): every device's base strip (`baseStrip`) lies on the tabletop (a PC: in the band under it),
  * strips do not overlap, and each kind stands where it belongs (monitors at the back edge, laptop and phone at the
  * occupant's edge). A device with no room left is stacked per D62 A3; `deviceOverflow` counts those and the dropped ones.
  */

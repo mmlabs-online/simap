@@ -1,4 +1,4 @@
-# BUG-015: Uploaded device type images are drawn at a fixed 24 px and overflow small slots
+# BUG-017: Uploaded device type images are drawn at a fixed 24 px and overflow small slots
 
 | Field | Value |
 |---|---|
@@ -11,7 +11,7 @@
 | Gate | none |
 | Found in | unknown (seen on current `main`, after v0.2.18) |
 | Introduced in | SIM-036.4 (catalog device images on the map); exact commit unknown (shallow history) |
-| Depends on | BUG-014 |
+| Depends on | BUG-016 |
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-06 |
@@ -19,7 +19,7 @@
 | PR | — |
 
 ## Report
-Ming, 2026-12-06, same report as BUG-014: in screenshots 1 and 3, small device images (a yellow item, a white round item) hang below the desk's bottom-left corner and cover neighbouring devices. Split out of the BUG-014 analysis.
+Ming, 2026-12-06, same report as BUG-016: in screenshots 1 and 3, small device images (a yellow item, a white round item) hang below the desk's bottom-left corner and cover neighbouring devices. Split out of the BUG-016 analysis.
 
 ## Environment
 - Room map, any browser. A device whose catalog device type has an uploaded image (24–100 px, D68), on a desk.
@@ -39,21 +39,21 @@ Ming, 2026-12-06, same report as BUG-014: in screenshots 1 and 3, small device i
 **Confirmed** (scripted check above): `src/lib/sprites/placement.ts:592` (draw) and `placement.ts:499` (monitor screen rect) use the fixed `DEVICE_IMAGE = 24` (`placement.ts:44`) whatever the slot kind.
 
 ## Scope
-- Size each uploaded device image to a per-kind box (code-defined, next to the BUG-014 layout), keeping aspect ratio and integer or nearest-neighbour scaling, and feed that box to the BUG-014 layout so it is clamped and packed like a sprite.
+- Size each uploaded device image to a per-kind box (code-defined, next to the BUG-016 layout), keeping aspect ratio and integer or nearest-neighbour scaling, and feed that box to the BUG-016 layout so it is clamped and packed like a sprite.
 - Keep the monitor screen rect in sync with the drawn image box.
 
 ## Out of scope
-- The tabletop layout itself (BUG-014).
+- The tabletop layout itself (BUG-016).
 - The upload size limits (24–100 px, D68) and the Device types page.
 
 ## Acceptance criteria
-- [ ] A regression test reproduces the bug: it fails on `main` before the fix and passes after (in the BUG-014 placement test file, name it in the plan). An image device of each slot kind is drawn no larger than its kind's box and stays inside the tabletop rect in all 4 directions.
+- [ ] A regression test reproduces the bug: it fails on `main` before the fix and passes after (in the BUG-016 placement test file, name it in the plan). An image device of each slot kind is drawn no larger than its kind's box and stays inside the tabletop rect in all 4 directions.
 - [ ] The monitor screen rect of an image monitor equals its drawn box (tested).
 - [ ] All checks pass.
 
 ## Technical notes
 - Files: `src/lib/sprites/placement.ts`, `src/lib/sprites/device-slots.ts` (per-kind boxes), their tests.
-- Depends on BUG-014 because both change the same placement code; run it after BUG-014 merges.
+- Depends on BUG-016 because both change the same placement code; run it after BUG-016 merges.
 - Test level: the bug test level in `.claude/loop.config.md` (Vitest unit test).
 
 ## Notes / answers from Ming

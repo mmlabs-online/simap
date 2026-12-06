@@ -6,11 +6,11 @@ Verdict: REWORK
 - `pnpm typecheck && pnpm check:layers`: exit 0, "check-layers: 1546 files, no violations"
 - `pnpm test`: exit 0, "Test Files 608 passed | 1 skipped (609)", "Tests 6176 passed | 7 skipped (6183)" (same as impl-log)
 - `pnpm build`: exit 0, "Compiled successfully"
-- Regression re-run on `origin/main` product code (`git archive origin/main` into a scratch dir, plus the new test and the pure `desk-top.ts` helper it imports): `vitest run desk-devices.test.ts -t "BUG-014 regression"`: "Tests 62 failed | 10 passed". Failures include `device.monitor.n leaves the tabletop`, `device.monitor.w overlaps device.laptop.w` and `device.phone leaves the tabletop`. This matches impl-log.
+- Regression re-run on `origin/main` product code (`git archive origin/main` into a scratch dir, plus the new test and the pure `desk-top.ts` helper it imports): `vitest run desk-devices.test.ts -t "BUG-016 regression"`: "Tests 62 failed | 10 passed". Failures include `device.monitor.n leaves the tabletop`, `device.monitor.w overlaps device.laptop.w` and `device.phone leaves the tabletop`. This matches impl-log.
 - Scripted probe (scratch Vitest file, not in the repo): `buildDrawList` for `desk.single` in s/n/e/w with the six-device set, compared with the desk frame's alpha mask from `public/sprites/office.png`. Results are used in Issues 1 and 2.
 
 ### Acceptance criteria
-- [x] 1 Regression test (base-strip oracle). Evidence: `desk-devices.test.ts` › "BUG-014 regression…". It fails 62/72 on main (my re-run) and passes on HEAD.
+- [x] 1 Regression test (base-strip oracle). Evidence: `desk-devices.test.ts` › "BUG-016 regression…". It fails 62/72 on main (my re-run) and passes on HEAD.
 - [x] 2 D62 A3 stacking past the room limit, with `overflow`. Evidence: `desk-devices.test.ts` › "no room left…", plus the rewritten `device-slots.test.ts` overflow case. Both green.
 - [x] 3 Kinds in screen-space order. Evidence: `desk-devices.test.ts` › "monitors behind laptop and phone; PC under; …". Green. In practice the "PC under" part is not visible: see Issue 2.
 - [x] 4 Default tabletop for undeclared art. Evidence: `desk-devices.test.ts` › "defaultDeskTop…" and `placement.test.ts` › "desk custom image…". Green.
@@ -81,7 +81,7 @@ None.
 ### Nits (do not block)
 - 💭 Two monitors overlap each other on e/w single desks. The art makes this unavoidable (see above). Keep it in "Ming verification after merge" in the PR.
 - 💭 `device-slots.ts`: the candidate search is O(zone area × placed) per device. That is fine at these sizes (≤ 8 devices, ≈ 62×64 zone), but worth a comment if zones grow.
-- 💭 The branch also carries orchestrator bookkeeping (the `work/backlog.md` board edits and `work/tickets/BUG-015/ticket.md`). Per CLAUDE.md the board changes only on `main`. This comes from the session's mandated branch, not from the implementer.
+- 💭 The branch also carries orchestrator bookkeeping (the `work/backlog.md` board edits and `work/tickets/BUG-017/ticket.md`). Per CLAUDE.md the board changes only on `main`. This comes from the session's mandated branch, not from the implementer.
 
 ### Follow-ups (out of scope)
 - `/dev/roommap` throws "useApiFetch needs an ApiFetchProvider" at HEAD (impl-log). It needs its own bug ticket; it blocks real browser screenshots.
@@ -110,7 +110,7 @@ Verdict: REWORK
   - Fix (b) from my Attempt-1 instruction ("past the desk's drawn edge on the occupant side") did not account for the chair. On the occupant side, that is where the chair stands. That gap was in my instruction; the implementer followed it.
 
 ### Acceptance criteria
-- [x] 1 Regression test. Evidence: `desk-devices.test.ts` › "BUG-014 regression…" (fails on main, passes on HEAD).
+- [x] 1 Regression test. Evidence: `desk-devices.test.ts` › "BUG-016 regression…" (fails on main, passes on HEAD).
 - [x] 2 D62 A3 stacking past the room limit, with `deviceOverflow`. Evidence: "every case fits…" with the exact stacked set, and "no room left…". Green.
 - [ ] 3 Kinds in screen-space order, "a PC under the desk". FAILED for n and e, see Issue 3.
 - [x] 4 Default tabletop for undeclared art. Evidence: `defaultDeskTop` tests and `placement.test.ts` › "desk custom image…". Green.
@@ -197,7 +197,7 @@ Issue 3 (the PC drawn on the chair for n and e desks) is **fixed as instructed**
 2. The PC candidate search tests the full drawn box (`x - s.x, y - s.y, box.w, box.h`) against `avoid` (`device-slots.ts:301-318`). Other kinds pass `[]`, so their layout is unchanged.
 3. The fallback order is: `underRect` first, then the band below the desk's drawn bottom (desk width less a 2 px inset, `PC_REACH` high, same `avoid` rule), then D62 A3 stacking (`device-slots.ts:319-330`).
 4. Tests:
-   - `desk-devices.test.ts` › "BUG-014 attempt 3: a PC never covers the chair or the person" covers desk.single and desk.pair in s/n/e/w, through `buildDrawList`. It fails on Attempt 2 code for n/e (my run) and is green now.
+   - `desk-devices.test.ts` › "BUG-016 attempt 3: a PC never covers the chair or the person" covers desk.single and desk.pair in s/n/e/w, through `buildDrawList`. It fails on Attempt 2 code for n/e (my run) and is green now.
    - The pure test "a PC falls back to the band below the desk when its occupant-side band is taken" covers n/e/w × 3 desks. It checks that the PC is not stacked, stays clear of the blocked band, and has its strip below the desk.
    - The "at least half outside the drawn desk" test is still green.
 5. `roommap-after.png` was regenerated, and I viewed it:
@@ -214,7 +214,7 @@ No other regressions:
 - The full suite is green.
 
 ### Acceptance criteria
-- [x] 1 Regression test. Evidence: `desk-devices.test.ts` › "BUG-014 regression…" (fails on main, passes on HEAD; Attempt 1 re-run).
+- [x] 1 Regression test. Evidence: `desk-devices.test.ts` › "BUG-016 regression…" (fails on main, passes on HEAD; Attempt 1 re-run).
 - [x] 2 D62 A3 stacking past the room limit, with `deviceOverflow`. Evidence: "every case fits…" (exact stacked set) and "no room left…". Green.
 - [x] 3 Kinds in screen-space order, "a PC under the desk". Evidence: the ordering test, "at least half of its box lies outside the drawn desk", and the new "a PC never covers the chair or the person". All green, and the composite confirms it for s/n/e/w.
 - [x] 4 Default tabletop for undeclared art. Evidence: `defaultDeskTop` tests and `placement.test.ts` › "desk custom image…". Green.
@@ -249,7 +249,7 @@ None.
 - 💭 impl-log Attempt 3 says "avatars are an overlay and not in the composite", but `roommap-after.png` does show avatar figures on the chairs. This is wording only and does not affect the result.
 - 💭 The attempt-3 test approximates the spot tile from the chair op box (centre column, bottom row), not from `parts.spot`. It matches the standard seat shape, but would drift if a chair frame's anchor changed.
 - 💭 Carried over: the candidate search is O(zone area × placed). With the second zone it can run twice for a PC, which is still fine at these sizes.
-- 💭 Carried over: the branch also carries orchestrator bookkeeping (`work/backlog.md` board edits, `work/tickets/BUG-015/ticket.md`). This comes from the session's mandated branch, not from the implementer.
+- 💭 Carried over: the branch also carries orchestrator bookkeeping (`work/backlog.md` board edits, `work/tickets/BUG-017/ticket.md`). This comes from the session's mandated branch, not from the implementer.
 
 ### Follow-ups (out of scope)
 - `/dev/roommap` throws "useApiFetch needs an ApiFetchProvider" (renders 500 at HEAD). File a separate bug.

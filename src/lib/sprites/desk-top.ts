@@ -1,4 +1,4 @@
-/** BUG-014: where devices may stand on a desk, in room px. Pure geometry, no sprite data. */
+/** BUG-016: where devices may stand on a desk, in room px. Pure geometry, no sprite data. */
 export type Box = { x: number; y: number; w: number; h: number };
 
 /** The part of a device's drawn box that touches the tabletop: its bottom `BASE_H` px, inset by `BASE_INSET` px per side when the box is at least 16 px wide. */
@@ -38,7 +38,7 @@ export function deskTop(
   return { x: origin.x + declared[0], y: origin.y + declared[1], w: declared[2], h: declared[3] };
 }
 
-/** How far (px) a device's drawn box may rise above the desk's drawn top (BUG-014: devices look seated on the desk). */
+/** How far (px) a device's drawn box may rise above the desk's drawn top (BUG-016: devices look seated on the desk). */
 export const ALLOW_UP = 4;
 /** How far (px) the PC zone reaches past the drawn desk on the occupant side, so the PC stays visible (it is painted before the desk, D62 A4). */
 export const PC_REACH = 14;

@@ -314,7 +314,7 @@ export function buildDrawList(
           w: frame.w,
           h: frame.h,
         },
-        // A row resized away from the library footprint has no declared tabletop (BUG-014).
+        // A row resized away from the library footprint has no declared tabletop (BUG-016).
         key: shift === 0 ? choice.key : undefined,
       };
     }
@@ -447,7 +447,7 @@ export function buildDrawList(
     const dir = REGISTRY[found.key].dir ?? ROTATION_TO_DIR[seat.rotation];
     const shape = art.shapes?.[seat.id] ?? STANDARD_SEAT_SHAPE;
     const parts = seatParts(seat, shape, footprint, dir);
-    // BUG-014: where a PC must not stand: the seat's spot tile (the person) and the chair's drawn box.
+    // BUG-016: where a PC must not stand: the seat's spot tile (the person) and the chair's drawn box.
     const avoid: Box[] = [{ x: parts.spot.x * TILE, y: parts.spot.y * TILE, w: TILE, h: TILE }];
     if (shape.mode === "desk_chair") {
       const chair = parts.chair!;

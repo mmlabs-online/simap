@@ -34,7 +34,7 @@ describe("variant keys are not placeable (GAME-009)", () => {
   });
 });
 
-describe("desk tabletops (BUG-014)", () => {
+describe("desk tabletops (BUG-016)", () => {
   const manifest = JSON.parse(
     readFileSync(new URL("../../../public/sprites/office.json", import.meta.url), "utf8"),
   ) as SpriteManifest;

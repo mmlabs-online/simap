@@ -35,7 +35,7 @@ export const DEMO_LAYOUT: RoomLayout = {
   ],
 };
 
-/** Devices per seat: the six-device set (BUG-014) on the s, n, e and w desks, a laptop and two PCs on others. */
+/** Devices per seat: the six-device set (BUG-016) on the s, n, e and w desks, a laptop and two PCs on others. */
 const SIX: SeatDevice[] = [
   { type: "Monitor" },
   { type: "Monitor" },
