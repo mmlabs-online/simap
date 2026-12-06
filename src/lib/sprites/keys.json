@@ -2604,7 +2604,8 @@
     "layer": "furniture",
     "tiles": [2, 2],
     "blocks": true,
-    "shadow": true
+    "shadow": true,
+    "top": [3, 2, 52, 50]
   },
   "desk.pair.n": {
     "group": "desk",
@@ -2612,7 +2613,8 @@
     "layer": "furniture",
     "tiles": [2, 2],
     "blocks": true,
-    "shadow": true
+    "shadow": true,
+    "top": [3, 6, 58, 46]
   },
   "desk.pair.s": {
     "group": "desk",
@@ -2620,7 +2622,8 @@
     "layer": "furniture",
     "tiles": [2, 2],
     "blocks": true,
-    "shadow": true
+    "shadow": true,
+    "top": [3, 2, 58, 50]
   },
   "desk.pair.w": {
     "group": "desk",
@@ -2628,7 +2631,8 @@
     "layer": "furniture",
     "tiles": [2, 2],
     "blocks": true,
-    "shadow": true
+    "shadow": true,
+    "top": [9, 2, 52, 50]
   },
   "desk.single.e": {
     "group": "desk",
@@ -2636,7 +2640,8 @@
     "layer": "furniture",
     "tiles": [1, 2],
     "blocks": true,
-    "shadow": true
+    "shadow": true,
+    "top": [0, -18, 30, 63]
   },
   "desk.single.n": {
     "group": "desk",
@@ -2644,7 +2649,8 @@
     "layer": "furniture",
     "tiles": [2, 1],
     "blocks": true,
-    "shadow": true
+    "shadow": true,
+    "top": [1, -17, 62, 31]
   },
   "desk.single.s": {
     "group": "desk",
@@ -2652,7 +2658,8 @@
     "layer": "furniture",
     "tiles": [2, 1],
     "blocks": true,
-    "shadow": true
+    "shadow": true,
+    "top": [1, -19, 62, 31]
   },
   "desk.single.w": {
     "group": "desk",
@@ -2660,7 +2667,8 @@
     "layer": "furniture",
     "tiles": [1, 2],
     "blocks": true,
-    "shadow": true
+    "shadow": true,
+    "top": [1, -18, 31, 64]
   },
   "device.laptop.e": {
     "group": "device",

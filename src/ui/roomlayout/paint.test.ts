@@ -653,7 +653,7 @@ describe("paintWalkers ambient ops (GAME-009)", () => {
 });
 
 describe("paintRoom mine highlight (LAY-06)", () => {
-  it("draws each state.mine.tint frame see-through, then restores full opacity", () => {
+  it("paints the mine tint as one see-through fill", () => {
     const mineLayout: RoomLayout = {
       w: 6,
       h: 4,
@@ -663,24 +663,33 @@ describe("paintRoom mine highlight (LAY-06)", () => {
     };
     const views = { s: { state: "mine" as const, avatarSeed: "m", name: "Me", look: null } };
     const list = buildDrawList(mineLayout, views, manifest);
-    const tints = list.ops.filter((o) => o.type === "frame" && o.key === "state.mine.tint");
-    expect(tints.length).toBeGreaterThan(0);
-    const log: Call[] = [];
-    paintRoom(fakeCanvas(log), atlas(), list, 2, () => fakeCanvas([]));
-    const f = manifest.frames["state.mine.tint"]!;
-    const at = log
-      .map((c, i) => [c, i] as const)
-      .filter(([c]) => c[0] === "drawImage" && c[2] === f.x && c[3] === f.y)
-      .map(([, i]) => i);
-    expect(at).toHaveLength(tints.length);
-    for (const i of at) {
-      expect(log.slice(i - 2, i + 2).map((c) => c[0])).toEqual([
-        "save",
-        "set globalAlpha",
-        "drawImage",
-        "restore",
+    const tint = list.ops.find((o) => o.type === "tint")!;
+    expect(list.ops.filter((o) => o.type === "tint")).toHaveLength(1);
+    for (const zoom of [1, 2, 3.5]) {
+      const log: Call[] = [];
+      paintRoom(fakeCanvas(log), atlas(), list, zoom, () => fakeCanvas([]));
+      const d = dest(tint, list.bounds, zoom);
+      const at = log.findIndex(
+        (c) =>
+          c[0] === "fillRect" &&
+          c[5] === undefined &&
+          c[1] === d[0] &&
+          c[2] === d[1] &&
+          c[3] === d[2],
+      );
+      expect(at).toBeGreaterThan(2);
+      expect(log[at]).toEqual(["fillRect", ...d]);
+      expect(log.slice(at - 3, at + 2)).toEqual([
+        ["save"],
+        ["set globalAlpha", TINT_ALPHA],
+        ["set fillStyle", "#14b8a6"],
+        ["fillRect", ...d],
+        ["restore"],
       ]);
-      expect(log[i - 1]).toEqual(["set globalAlpha", TINT_ALPHA]);
+      const mine = manifest.frames["state.mine.tint"]!;
+      expect(log.some((c) => c[0] === "drawImage" && c[2] === mine.x && c[3] === mine.y)).toBe(
+        false,
+      );
     }
     expect(TINT_ALPHA).toBeGreaterThan(0);
     expect(TINT_ALPHA).toBeLessThan(1);
