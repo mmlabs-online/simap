@@ -60,6 +60,40 @@ describe("wardrobe-api", () => {
     expect(await bad.api.reorderItems("face", [])).toEqual({ ok: false, code: "invalid_order" });
   });
 
+  it("createItem POSTs the query with an image/png Blob of the same size and returns the DTO", async () => {
+    const created = item("top", 5, { builtinKey: null });
+    const a = api(() => jsonRes(created, 201));
+    const bytes = new Uint8Array([1, 2, 3, 4]);
+    expect(await a.api.createItem("slot=top&name=x&licence=confirmed", bytes)).toEqual({
+      ok: true,
+      value: created,
+    });
+    expect(a.calls[0][0]).toBe("/api/wardrobe-items?slot=top&name=x&licence=confirmed");
+    expect(a.calls[0][1]?.method).toBe("POST");
+    expect(ctype(a.calls[0])).toBe("image/png");
+    const blob = a.calls[0][1]?.body as Blob;
+    expect(blob.size).toBe(4);
+    expect(blob.type).toBe("image/png");
+  });
+
+  it("replaceSheet PUTs the encoded id with licence=confirmed and an image/png Blob", async () => {
+    const a = api(() => jsonRes(item("top", 5, { builtinKey: null })));
+    await a.api.replaceSheet("a/b", new Uint8Array([9]));
+    expect(a.calls[0][0]).toBe("/api/wardrobe-items/a%2Fb/sheet?licence=confirmed");
+    expect(a.calls[0][1]?.method).toBe("PUT");
+    expect(ctype(a.calls[0])).toBe("image/png");
+    expect((a.calls[0][1]?.body as Blob).type).toBe("image/png");
+  });
+
+  it("a 422 missing_frame body keeps the server cells", async () => {
+    const a = api(() => jsonRes({ error: { code: "missing_frame", cells: ["s", "e"] } }, 422));
+    expect(await a.api.createItem("q", new Uint8Array(1))).toEqual({
+      ok: false,
+      code: "missing_frame",
+      cells: ["s", "e"],
+    });
+  });
+
   it("a thrown ApiAccessError resolves to its code and never throws", async () => {
     const a = api(() => {
       throw new ApiAccessError("signed_out");

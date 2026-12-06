@@ -275,10 +275,11 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-020.1 | Drop members.pixel_look | BACKLOG | P3 | S | db | GAME-020, M-G5 | plan-approval | 0 | 2026-12-05 |
 | GAME-021 | Wardrobe slot templates and sheet validator | MERGED | P3 | S | architecture, ui | GAME-003, GAME-017 | none | 2 | 2026-12-05 |
 | GAME-022 | Wardrobe upload API | MERGED | P3 | M | db, api, security | GAME-021 | plan-approval | 1 | 2026-12-05 |
-| GAME-022.1 | Wardrobe sheet replace API | PLANNING | P3 | S | api, security | GAME-022 | none | 0 | 2026-12-05 |
-| GAME-023 | Admin wardrobe upload UI | PLANNING | P3 | M | ui, ux | GAME-022 | none | 0 | 2026-12-05 |
+| GAME-022.1 | Wardrobe sheet replace API | MERGED | P3 | S | api, security | GAME-022 | none | 1 | 2026-12-05 |
+| GAME-023 | Admin wardrobe upload UI | MERGED | P3 | M | ui, ux | GAME-022 | none | 2 | 2026-12-05 |
 | GAME-023.1 | Wardrobe upload: worn preview | BACKLOG | P3 | M | ui | GAME-023 | none | 0 | 2026-12-05 |
 | GAME-024 | Draw uploaded wardrobe items on maps and in the member picker | BACKLOG | P3 | M | ui, architecture | GAME-023.1 | none | 0 | 2026-12-05 |
+| BUG-013 | /checkin on desktop scrolls the whole page (chat sr-only spans stretch `main`) | BACKLOG | P1 | S | ui, ux | — | none | 0 | 2026-12-05 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 

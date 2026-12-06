@@ -84,6 +84,19 @@ describe("map-items-api writes", () => {
     expect(await other.api.reset("k")).toEqual({ ok: false, code: "item_name_taken" });
   });
 
+  it("422 keeps an array-of-strings cells and drops any other cells", async () => {
+    const t = (cells: unknown) =>
+      api(() => jsonRes({ error: { code: "missing_frame", cells } }, 422)).api.reset("k");
+    expect(await t(["s", "walk.e.2"])).toEqual({
+      ok: false,
+      code: "missing_frame",
+      cells: ["s", "walk.e.2"],
+    });
+    for (const bad of ["s", [1], { a: 1 }]) {
+      expect(await t(bad)).toEqual({ ok: false, code: "missing_frame" });
+    }
+  });
+
   it("never throws: signed_out, fetch failure and a non-JSON 200", async () => {
     const t = (e: unknown) =>
       createMapItemsApi((async () => Promise.reject(e)) as unknown as ApiFetch);

@@ -4,7 +4,12 @@ import { DriveConfigError } from "@/server/drive/config";
 import type { OrgDrive } from "@/server/drive/drive";
 import type { OrgScope } from "@/server/http/org-scope";
 import { encodeRgba, filledSheet, rawPng, sheetPixels } from "@/test/wardrobe-sheet-fixtures";
-import { checkSheetBytes, createWardrobeItem, getWardrobeSheet } from "./sheet";
+import {
+  checkSheetBytes,
+  createWardrobeItem,
+  getWardrobeSheet,
+  replaceWardrobeSheet,
+} from "./sheet";
 
 vi.mock("server-only", () => ({}));
 
@@ -226,5 +231,185 @@ describe("getWardrobeSheet", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const r = await getWardrobeSheet(h.pool, () => drive, scope, ID, null);
     expect(r).toMatchObject({ ok: false, status: 502, code: "drive_error" });
+  });
+});
+
+describe("replaceWardrobeSheet", () => {
+  const ID = "33333333-3333-4333-8333-333333333333";
+  type Cur = {
+    slot: string;
+    builtin_key: string | null;
+    recolourable: boolean;
+    image_drive_file_id: string | null;
+  };
+  const CUR: Cur = {
+    slot: "top",
+    builtin_key: null,
+    recolourable: false,
+    image_drive_file_id: "OLD",
+  };
+  type RPlan = {
+    cur?: Cur | null;
+    gone?: boolean; // the row is gone on the re-read after a lost race
+    cas?: boolean; // the update matches no row
+    fail?: "update" | "audit";
+    deleteFails?: boolean;
+  };
+  function rh(plan: RPlan = {}, driveErr?: unknown) {
+    const calls: string[] = [];
+    let reads = 0;
+    const tx = {
+      async query(text: string) {
+        if (/^(begin|commit|rollback)$/.test(text)) {
+          calls.push(text);
+          return { rows: [] };
+        }
+        if (text.includes("wardrobe_items_seed") || text.includes("character_option_catalogs"))
+          return { rows: [] };
+        if (text.includes("update wardrobe_items")) {
+          calls.push("tx:update");
+          if (plan.fail === "update") throw new Error("update failed");
+          if (plan.cas) return { rows: [] };
+          return {
+            rows: [
+              {
+                id: ID,
+                slot: "top",
+                builtin_key: null,
+                name: "Polo",
+                hair_mode: null,
+                recolourable: false,
+                hidden: false,
+                image_version: 4,
+              },
+            ],
+          };
+        }
+        if (text.includes("insert into audit_log")) {
+          calls.push("tx:audit");
+          if (plan.fail === "audit") throw new Error("audit failed");
+          return { rows: [] };
+        }
+        throw new Error(`unexpected sql: ${text}`);
+      },
+      release() {},
+    };
+    const pool = {
+      async query() {
+        calls.push("select");
+        reads++;
+        const cur = plan.cur === undefined ? CUR : plan.cur;
+        if (reads > 1 && plan.gone) return { rows: [] };
+        return { rows: cur ? [cur] : [] };
+      },
+      connect: async () => tx,
+    };
+    const drive: OrgDrive = {
+      async uploadOrgFile(_o, f) {
+        calls.push("upload");
+        if (driveErr) throw driveErr;
+        return { id: "NEWFILE", size: f.bytes.length, mimeType: f.mimeType };
+      },
+      getFile: async () => ({ bytes: new Uint8Array(), contentType: null }),
+      async deleteFile(id) {
+        calls.push(`delete:${id}`);
+        if (plan.deleteFails) throw new Error("delete failed");
+      },
+    };
+    return { calls, pool, getDrive: () => drive };
+  }
+  const run = (h: ReturnType<typeof rh>, b: Uint8Array = filledSheet("top")) =>
+    replaceWardrobeSheet(h.pool, h.getDrive, scope, SUB, ID, b);
+
+  it("refuses before upload: missing 404, builtin 422 not_allowed, no file 404, sheet check 422", async () => {
+    for (const [plan, status, code] of [
+      [{ cur: null }, 404, "not_found"],
+      [{ cur: { ...CUR, builtin_key: "polo" } }, 422, "not_allowed"],
+      [{ cur: { ...CUR, image_drive_file_id: null } }, 404, "not_found"],
+    ] as [RPlan, number, string][]) {
+      const h = rh(plan);
+      expect(await run(h)).toMatchObject({ ok: false, status, code });
+      expect(h.calls).toEqual(["select"]);
+    }
+    const h = rh();
+    expect(await run(h, filledSheet("face"))).toMatchObject({
+      status: 422,
+      code: "image_bad_size",
+    });
+    expect(h.calls).toEqual(["select"]);
+  });
+
+  it("checks the sheet against the stored slot and recolourable", async () => {
+    const indexed = filledSheet("top", { index: true });
+    expect(await run(rh(), indexed)).toMatchObject({ ok: true });
+    const h = rh({ cur: { ...CUR, recolourable: true } });
+    expect(await run(h)).toMatchObject({ status: 422, code: "no_index_colours" });
+    expect(await run(rh({ cur: { ...CUR, recolourable: true } }), indexed)).toMatchObject({
+      ok: true,
+    });
+  });
+
+  it("uploads, then runs the CAS tx, then deletes the old file", async () => {
+    const h = rh();
+    expect(await run(h)).toMatchObject({ ok: true, value: { slot: "top", name: "Polo" } });
+    expect(h.calls).toEqual([
+      "select",
+      "upload",
+      "begin",
+      "tx:update",
+      "tx:audit",
+      "commit",
+      "delete:OLD",
+    ]);
+  });
+
+  it("CAS loss gives 409 image_changed, deletes the new file and keeps the old", async () => {
+    const h = rh({ cas: true });
+    expect(await run(h)).toMatchObject({ ok: false, status: 409, code: "image_changed" });
+    expect(h.calls).toEqual([
+      "select",
+      "upload",
+      "begin",
+      "tx:update",
+      "commit",
+      "delete:NEWFILE",
+      "select",
+    ]);
+  });
+
+  it("an item gone during the race gives 404 and deletes the new file", async () => {
+    const h = rh({ cas: true, gone: true });
+    expect(await run(h)).toMatchObject({ ok: false, status: 404 });
+    expect(h.calls).toContain("delete:NEWFILE");
+  });
+
+  it("Drive failures give 502 or 503 and open no transaction", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const [err, status] of [
+      [new DriveError("drive_forbidden"), 502],
+      [new DriveError("drive_unavailable"), 503],
+    ] as [unknown, number][]) {
+      const h = rh({}, err);
+      expect(await run(h)).toMatchObject({ ok: false, status });
+      expect(h.calls).toEqual(["select", "upload"]);
+    }
+  });
+
+  it("a throw before the update deletes the new file; after the update it logs an orphan and keeps it", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const before = rh({ fail: "update" });
+    await expect(run(before)).rejects.toThrow("update failed");
+    expect(before.calls.at(-1)).toBe("delete:NEWFILE");
+    const after = rh({ fail: "audit" });
+    await expect(run(after)).rejects.toThrow("audit failed");
+    expect(after.calls.some((c) => c.startsWith("delete:"))).toBe(false);
+    expect(log.mock.calls.at(-1)![0]).toContain("wardrobe_drive_orphan");
+  });
+
+  it("an old-file delete failure logs an orphan and the result is still ok", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const h = rh({ deleteFails: true });
+    expect(await run(h)).toMatchObject({ ok: true });
+    expect(log.mock.calls[0]![0]).toContain("wardrobe_drive_orphan");
   });
 });
