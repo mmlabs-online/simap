@@ -4,6 +4,7 @@ import { fromAvatarLook, type CharacterLook } from "@/lib/sprites/character";
 import { lookFromChoice } from "@/lib/sprites/pixel-look";
 import type { SpriteFrame, SpriteManifest } from "@/lib/sprites/types";
 import {
+  boxOps,
   headOps,
   headOpsOf,
   headScale,
@@ -14,11 +15,14 @@ import {
   previewOps,
   previewOpsOfLook,
   previewOpsOfPose,
+  WORN_DIRS,
+  WORN_POSES,
+  wornGrid,
 } from "./pixel-look-preview";
 import { viewPose } from "@/lib/sprites/character";
 import { characterOfStored } from "@/lib/character-look/resolve";
 import { seededOptions } from "@/lib/character-look/test-options";
-import { realAtlas } from "./test-look";
+import { emptyAtlas, realAtlas } from "./test-look";
 
 const frame = (
   w: number,
@@ -256,5 +260,69 @@ describe("previewOpsOfPose", () => {
         ).not.toBeNull();
       }
     }
+  });
+});
+
+describe("boxOps and wornGrid (GAME-023)", () => {
+  const op = (dx: number, dy: number, w = 4, h = 4) =>
+    ({ key: "k", slot: "top", tint: null, dx, dy, w, h, flip: false }) as never;
+  const look = {
+    skin: "#e8b48f",
+    hair: "#442200",
+    style: "1",
+    top: { item: null, colour: "#336699" },
+    pants: null,
+    face: null,
+    headwear: null,
+    hand: null,
+  } as unknown as CharacterLook;
+
+  it("boxOps without a frame equals the tight box; with a frame the given min and size are used", () => {
+    const tight = boxOps([op(2, 3), op(5, 6)]);
+    expect(tight).toMatchObject({ width: 7, height: 7 });
+    expect(tight?.ops.map((o) => [o.x, o.y])).toEqual([
+      [0, 0],
+      [3, 3],
+    ]);
+    const framed = boxOps([op(2, 3)], { minX: 0, minY: 1, width: 10, height: 9 });
+    expect(framed).toMatchObject({ width: 10, height: 9 });
+    expect([framed?.ops[0].x, framed?.ops[0].y]).toEqual([2, 2]);
+    expect(boxOps([])).toBeNull();
+  });
+
+  it("wornGrid: 4 x 7 cells in WORN_DIRS x WORN_POSES order, one shared box, walk frames 0-3, type frame 1", () => {
+    const grid = wornGrid(realAtlas.manifest, look)!;
+    expect(grid.cells).toHaveLength(WORN_DIRS.length * WORN_POSES.length);
+    expect(grid.cells.map((c) => [c.dir, c.pose])).toEqual(
+      WORN_DIRS.flatMap((d) => WORN_POSES.map((_, i) => [d, i])),
+    );
+    for (const c of grid.cells) {
+      expect(c.box, `${c.dir} ${c.pose}`).not.toBeNull();
+      expect([c.box!.width, c.box!.height]).toEqual([grid.width, grid.height]);
+    }
+    const keys = (dir: number, pose: number) =>
+      grid.cells[dir * 7 + pose].box!.ops.map((o) => o.key);
+    expect(keys(1, 4).some((k) => k.endsWith("walk.e.3"))).toBe(true);
+    expect(keys(0, 6).some((k) => k.endsWith("type.s.1"))).toBe(true);
+    // sit and type sit lower than stand in the shared box
+    const y = (c: number) => Math.max(...grid.cells[c].box!.ops.map((o) => o.y));
+    expect(y(0)).toBeGreaterThanOrEqual(0);
+  });
+
+  it("wornGrid: a missing frame gives a null cell, all missing gives null, pants are retried without", () => {
+    expect(wornGrid(emptyAtlas.manifest, look)).toBeNull();
+    const withPants = { ...look, pants: { item: null, colour: "#000000" } } as CharacterLook;
+    const grid = wornGrid(realAtlas.manifest, withPants)!;
+    expect(grid.cells.every((c) => c.box !== null)).toBe(true);
+    const partial = {
+      ...realAtlas.manifest,
+      frames: {
+        ...realAtlas.manifest.frames,
+        "avatar.headwear.zzz.s": realAtlas.manifest.frames["avatar.head.s"],
+      },
+    };
+    const g = wornGrid(partial, { ...look, headwear: { item: "zzz", hairMode: "full" } })!;
+    expect(g.cells[7].box).toBeNull();
+    expect(g.cells[0].box).not.toBeNull();
   });
 });

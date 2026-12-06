@@ -9,6 +9,7 @@ import { useAtlas } from "../roomlayout/useAtlas";
 import { useSession } from "../session";
 import { ItemUploadDialog } from "./ItemUploadDialog";
 import { useItemUpload } from "./useItemUpload";
+import { useWornPreview } from "./useWornPreview";
 import { CharacterPreview } from "./CharacterPreview";
 import { CharactersView, type CharactersHandlers, type ItemsViewProps } from "./CharactersView";
 import { WARDROBE_SLOTS, type WardrobeItemDto } from "@/lib/wardrobe/types";
@@ -239,6 +240,11 @@ function CharactersLoaded() {
     setStatus,
     setItemError,
   });
+  const baseSample = useMemo(
+    () => (data ? (sampleLook(data, selection, null)?.look ?? null) : null),
+    [data, selection],
+  );
+  const worn = useWornPreview(atlas, failed, baseSample, upload.form);
 
   const itemHandlers: ItemsViewProps["handlers"] = {
     onUpload: upload.openCreate,
@@ -460,6 +466,7 @@ function CharactersLoaded() {
         onSubmit={() => void upload.submit()}
         onPick={(file) => void upload.pick(file)}
         onChange={upload.patch}
+        worn={worn}
       />
     </>
   );

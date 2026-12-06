@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { RoomLayout } from "@/lib/sprites/layout";
-import { buildDrawList, type DrawOp } from "@/lib/sprites/placement";
+import { buildDrawList, type DrawList, type DrawOp } from "@/lib/sprites/placement";
 import { canvasSize, screenRect } from "@/lib/sprites/zoom";
 import type { SpriteManifest } from "@/lib/sprites/types";
 import type { Atlas } from "./loadAtlas";
@@ -299,6 +299,59 @@ describe("tintedFrame", () => {
     expect(tintedFrame(a, "avatar.body.front", "#000000", make)).not.toBe(first);
     expect(tintedFrame(atlas(), "avatar.body.front", "#e8b48f", make)).not.toBe(first);
     expect(tintedFrame(a, "nope", "#000000", make)).toBeNull();
+  });
+});
+
+describe("tintedFrame with sources", () => {
+  const fr = { x: 3, y: 4, w: 5, h: 6, anchor: [0, 0], tiles: [1, 1], blocks: false };
+  const sheetAtlas = (sheet: object): Atlas => ({
+    manifest: {
+      ...manifest,
+      frames: { ...manifest.frames, "avatar.top.u-x.stand.s": fr },
+    } as never,
+    image: {} as HTMLImageElement,
+    sources: new Map([["avatar.top.u-x.stand.s", sheet as CanvasImageSource]]),
+  });
+
+  it("draws an overlay key from its source image; tint caches are per resolved image", () => {
+    const sheet = {};
+    const a = sheetAtlas(sheet);
+    const log: Call[] = [];
+    const make = () => fakeCanvas(log);
+    const first = tintedFrame(a, "avatar.top.u-x.stand.s", "#e8b48f", make);
+    expect(log.find((c) => c[0] === "drawImage")?.slice(1, 6)).toEqual([sheet, 3, 4, 5, 6]);
+    expect(tintedFrame(a, "avatar.top.u-x.stand.s", "#e8b48f", make)).toBe(first);
+    expect(tintedFrame(sheetAtlas({}), "avatar.top.u-x.stand.s", "#e8b48f", make)).not.toBe(first);
+  });
+
+  it("atlas without sources draws from atlas.image and caches per image as before", () => {
+    const a = atlas();
+    const log: Call[] = [];
+    tintedFrame(a, "avatar.body.front", null, () => fakeCanvas(log));
+    expect(log.find((c) => c[0] === "drawImage")?.[1]).toBe(a.image);
+  });
+
+  it("paintRoom draws a frame op with an overlay key from the source image", () => {
+    const sheet = {};
+    const a = sheetAtlas(sheet);
+    const log: Call[] = [];
+    const list = {
+      bounds: { x: 0, y: 0, w: 32, h: 32 },
+      ops: [
+        {
+          type: "frame",
+          layer: "avatar",
+          key: "avatar.top.u-x.stand.s",
+          tint: null,
+          x: 0,
+          y: 0,
+          w: 5,
+          h: 6,
+        },
+      ],
+    } as unknown as DrawList;
+    expect(paintRoom(fakeCanvas(log), a, list, 10)).toBe(true);
+    expect(log.find((c) => c[0] === "drawImage")?.[1]).toBe(sheet);
   });
 });
 

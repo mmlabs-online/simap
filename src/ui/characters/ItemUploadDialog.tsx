@@ -4,6 +4,8 @@ import { wardrobeTemplate } from "@/lib/sprites/wardrobe-template";
 import { WARDROBE_LIMITS } from "@/lib/wardrobe/types";
 import { charactersCopy } from "../copy/characters";
 import { DialogCheckbox, DialogField, DialogSelect, EntityFormDialog } from "../EntityFormDialog";
+import { WornGrid } from "./WornGrid";
+import type { WornPreview } from "./useWornPreview";
 import { formVerdict, uploadErrorMessage, uploadGate, type UploadForm } from "./wardrobe-upload";
 
 const copy = charactersCopy.upload;
@@ -21,6 +23,8 @@ export type ItemUploadDialogProps = {
   onSubmit: () => void;
   onPick: (file: File | undefined) => void;
   onChange: (patch: Partial<UploadForm>) => void;
+  /** The picked sheet on the sample character (from `useWornPreview`). */
+  worn?: WornPreview;
 };
 
 /** Upload (create) and replace dialog for one wardrobe slot. Pure view; state lives in `useItemUpload`. */
@@ -33,6 +37,7 @@ export function ItemUploadDialog({
   onSubmit,
   onPick,
   onChange,
+  worn,
 }: ItemUploadDialogProps) {
   const id = useId();
   if (!form) return null;
@@ -138,6 +143,16 @@ export function ItemUploadDialog({
             {copy.previewCaption}
           </figcaption>
         </figure>
+      )}
+
+      {file.kind === "ready" && worn && (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-label font-semibold text-text-primary">{copy.worn.heading}</h3>
+          <WornGrid state={worn.state} atlas={worn.atlas} grid={worn.grid} />
+          {worn.hairDefaulted && (
+            <p className="text-caption text-text-secondary">{copy.worn.hairHint}</p>
+          )}
+        </section>
       )}
 
       {create && (
