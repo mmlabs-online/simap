@@ -44,3 +44,21 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No.
 - Diff size: see `git diff --stat` on the commit.
+
+## Attempt 2 (REWORK: review Attempt 1, Issue 1)
+
+### Fix
+- `src/lib/sprites/wardrobe.ts`: removed the runtime `@/lib/validate/uuid` import (it broke `pnpm sprites:contact`, which loads this file with plain Node type stripping and has no `@/` alias). Chose review option (b): the canonical-UUID regex is inlined in the file with a comment pointing at `isCanonicalUuid`. No new files, no out-of-plan files.
+
+### Correction
+- The Attempt 1 claim that the `contact-sheet.test.ts` failure was a "known flake" was wrong. This branch caused it (the runtime import above). It is fixed now.
+
+### Checks (actual)
+- `pnpm sprites:contact`: exit 0 ("1218x23824 -> .cache/sprites/contact.png")
+- `pnpm test`: exit 0 (all pass, including `scripts/sprites/contact-sheet.test.ts`)
+- `pnpm typecheck`: exit 0
+- `pnpm check:layers`: "check-layers: 1522 files, no violations"
+- `pnpm format:check`: "All matched files use the correct format."
+
+### Follow-ups
+- The regex is duplicated from `src/lib/validate/uuid.ts`; keep them in sync if the UUID rule changes.
