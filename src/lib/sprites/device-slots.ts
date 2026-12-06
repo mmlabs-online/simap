@@ -1,3 +1,4 @@
+import { baseStrip, type Box } from "./desk-top";
 import { deviceFrameKey } from "./device-sprites";
 import type { SeatDevice, SeatDeviceType } from "./layout";
 import type { Direction } from "./types";
@@ -25,7 +26,7 @@ const DIRECTIONAL: Record<DeviceKind, boolean> = {
   other: false,
 };
 
-/** Starting values, tuned by eye in /dev/roommap. Order within a kind is the API order (primary first). */
+/** Slot of each device kind, in the desk's own frame. `placeDevices` reads them as the preferred position along the occupant's right (BUG-014); the Device types preview draws them directly. Order within a kind is the API order (primary first). */
 export const SLOTS: Record<DeviceKind, Slot[]> = {
   monitor: [
     { u: 1, du: -4, dv: 8, under: false },
@@ -49,7 +50,7 @@ export const SLOTS: Record<DeviceKind, Slot[]> = {
   ],
 };
 
-/** A device past the kind's last slot is shifted by this many screen px per extra device. */
+/** D62 A3: a device with no room left is stacked on the kind's last placed device, shifted by this many screen px per extra device. */
 export const STACK: [number, number] = [3, -3];
 export const MAX_PER_KIND = 4;
 
@@ -104,12 +105,22 @@ export type DevicePlacement = {
   art: DeviceArt;
   /** Frame key (directional kinds carry the desk's direction). */
   key: string;
-  /** Tile the frame is anchored on. */
+  /** Tile the frame is anchored on (the desk's tile). */
   x: number;
   y: number;
-  /** Extra pixel offset in screen space. */
+  /** Pixel offset from that tile's frame position, in screen space. */
   offset: [number, number];
   under: boolean;
+  /** D62 A3: no room was left on the tabletop, so the device is stacked on its kind's last placed one. */
+  stacked: boolean;
+};
+
+/** Where devices may stand, in room px (BUG-014): the tabletop, the band under it (PC) and the desk's drawn box. */
+export type DeskGeometry = {
+  top: Box;
+  under: Box;
+  desk: Box;
+  frame: (key: string) => { w: number; h: number; anchor: [number, number] } | undefined;
 };
 
 // Screen-space unit vectors toward the occupant's right and toward the desk's back, per desk direction.
@@ -120,44 +131,199 @@ const AXES: Record<Direction, { right: [number, number]; back: [number, number] 
   w: { right: [0, 1], back: [1, 0] },
 };
 
-/** Where each device of a desk is drawn, in the given order (primary first). Extra devices past the cap are dropped. */
+const TILE = 32;
+/** A catalog image is drawn in this box, centred in its kind's frame (D68; same value as `DEVICE_IMAGE`). */
+const IMAGE_BOX = 24;
+/** Order in which kinds claim room: the ones with the strictest place first. */
+const ORDER: DeviceKind[] = ["monitor", "laptop", "phone", "other", "pc"];
+/** Preferred depth per kind: 0 = the occupant's edge, 1 = the back edge. */
+const DEPTH: Record<DeviceKind, number> = { monitor: 1, laptop: 0, phone: 0, other: 0.5, pc: 0 };
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const hit = (a: Box, b: Box) =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/** The strip centre on one screen axis: `f` of the way along the zone in direction `sign` (`edge`: along the range the strip can centre in, so 0 and 1 sit flush). */
+function along(
+  start: number,
+  len: number,
+  size: number,
+  f: number,
+  sign: number,
+  edge: boolean,
+): number {
+  const g = sign > 0 ? f : 1 - f;
+  const lo = start + size / 2;
+  const hi = start + len - size / 2;
+  if (hi < lo) return start + len / 2;
+  return clamp(edge ? lo + (hi - lo) * g : start + len * g, lo, hi);
+}
+
+type Entry = {
+  index: number;
+  kind: DeviceKind;
+  art: DeviceArt;
+  key: string;
+  under: boolean;
+  nth: number;
+  frame: ReturnType<DeskGeometry["frame"]>;
+};
+
+/**
+ * Where each device of a desk is drawn, in the given order (primary first). Devices past the cap are dropped.
+ * Screen-space layout (BUG-014): every device's base strip (`baseStrip`) lies on the tabletop (a PC: in the band under it),
+ * strips do not overlap, and each kind stands where it belongs (monitors at the back edge, laptop and phone at the
+ * occupant's edge). A device with no room left is stacked per D62 A3; `deviceOverflow` counts those and the dropped ones.
+ */
 export function placeDevices(
   desk: { x: number; y: number },
   footprint: readonly [number, number],
   dir: Direction,
   types: readonly (string | ResolvedDevice)[],
+  geo: DeskGeometry,
 ): DevicePlacement[] {
   const long = Math.max(footprint[0], footprint[1]);
   const { right, back } = AXES[dir];
   const seen: Record<DeviceKind, number> = { monitor: 0, laptop: 0, pc: 0, phone: 0, other: 0 };
-  const out: DevicePlacement[] = [];
-  for (const type of types) {
+  const entries: Entry[] = [];
+  types.forEach((type, index) => {
     const { kind, art }: ResolvedDevice =
       typeof type === "string" ? { kind: deviceKind(type), art: { type: "sprite" } } : type;
-    const n = seen[kind]++;
-    if (n >= MAX_PER_KIND) continue;
-    const slots = SLOTS[kind];
-    const slot = slots[Math.min(n, slots.length - 1)];
-    const extra = Math.max(0, n - (slots.length - 1));
-    const u = Math.min(slot.u, long - 1);
-    const x = dir === "s" ? desk.x + u : dir === "n" ? desk.x + long - 1 - u : desk.x;
-    const y = dir === "e" ? desk.y + long - 1 - u : dir === "w" ? desk.y + u : desk.y;
-    out.push({
+    const nth = seen[kind]++;
+    if (nth >= MAX_PER_KIND) return;
+    const key =
+      art.type === "placeholder"
+        ? DEVICE_SPRITE.other
+        : ((art.type === "packageSprite" ? deviceFrameKey(art.family, dir) : null) ??
+          (DIRECTIONAL[kind] ? `${DEVICE_SPRITE[kind]}.${dir}` : DEVICE_SPRITE[kind]));
+    entries.push({
+      index,
       kind,
       art,
-      key:
-        art.type === "placeholder"
-          ? DEVICE_SPRITE.other
-          : ((art.type === "packageSprite" ? deviceFrameKey(art.family, dir) : null) ??
-            (DIRECTIONAL[kind] ? `${DEVICE_SPRITE[kind]}.${dir}` : DEVICE_SPRITE[kind])),
-      x,
-      y,
-      offset: [
-        slot.du * right[0] + slot.dv * back[0] + extra * STACK[0],
-        slot.du * right[1] + slot.dv * back[1] + extra * STACK[1],
-      ],
-      under: slot.under,
+      key,
+      under: SLOTS[kind][0].under,
+      nth,
+      frame: geo.frame(key),
+    });
+  });
+  const kept = (kind: DeviceKind) => Math.min(seen[kind], MAX_PER_KIND);
+
+  const result = new Map<Entry, { offset: [number, number]; stacked: boolean }>();
+  const placed: { top: Box[]; under: Box[] } = { top: [], under: [] };
+  const last = new Map<DeviceKind, { x: number; y: number }>();
+  const stackedOf: Record<DeviceKind, number> = {
+    monitor: 0,
+    laptop: 0,
+    pc: 0,
+    phone: 0,
+    other: 0,
+  };
+  const order = [...entries].sort(
+    (a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.index - b.index,
+  );
+  for (const e of order) {
+    const f = e.frame;
+    if (!f) {
+      result.set(e, { offset: [0, 0], stacked: false });
+      continue;
+    }
+    const image = e.art.type === "image";
+    const box: Box = {
+      x: 0,
+      y: 0,
+      w: image ? IMAGE_BOX : f.w,
+      h: image ? IMAGE_BOX : f.h,
+    };
+    const bx = image ? Math.floor((f.w - IMAGE_BOX) / 2) : 0;
+    const by = image ? Math.floor((f.h - IMAGE_BOX) / 2) : 0;
+    const s = baseStrip(box);
+    const zone = e.under ? geo.under : geo.top;
+    const list = e.under ? placed.under : placed.top;
+
+    // Preferred strip centre.
+    const slots = SLOTS[e.kind];
+    const slot = slots[Math.min(e.nth, slots.length - 1)];
+    const total = kept(e.kind);
+    // Monitors stand side by side around the middle of the edge, the first one on the occupant's right (D61).
+    const fRight =
+      e.kind === "monitor"
+        ? 0.5
+        : clamp((Math.min(slot.u, long - 1) + 0.5) / long + slot.du / (TILE * long), 0, 1);
+    const spread =
+      e.kind === "monitor" ? ((total - 1) / 2 - e.nth) * (right[0] !== 0 ? s.w : s.h) : 0;
+    const fBack = DEPTH[e.kind];
+    const alongX = (fr: number, sign: number, edge: boolean) =>
+      along(zone.x, zone.w, s.w, fr, sign, edge);
+    const alongY = (fr: number, sign: number, edge: boolean) =>
+      along(zone.y, zone.h, s.h, fr, sign, edge);
+    let px: number;
+    let py: number;
+    if (e.kind === "pc") {
+      py = alongY(1, 1, true);
+      px = right[0] !== 0 ? alongX(fRight, right[0], false) : alongX(0, back[0], true);
+    } else if (right[0] !== 0) {
+      px = alongX(fRight, right[0], false);
+      py = alongY(fBack, back[1], true);
+    } else {
+      py = alongY(fRight, right[1], false);
+      px = alongX(fBack, back[0], true);
+    }
+    px += right[0] * spread;
+    py += right[1] * spread;
+
+    // Strip top-left range: the strip in the zone and the whole box inside the desk's drawn width.
+    const x0 = Math.max(zone.x, geo.desk.x + s.x);
+    const x1 = Math.min(zone.x + zone.w - s.w, geo.desk.x + geo.desk.w - box.w + s.x);
+    const y0 = zone.y;
+    const y1 = zone.y + zone.h - s.h;
+    let best: { x: number; y: number } | null = null;
+    let bestD = Infinity;
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const d = (x + s.w / 2 - px) ** 2 + (y + s.h / 2 - py) ** 2;
+        if (d >= bestD) continue;
+        const cand: Box = { x, y, w: s.w, h: s.h };
+        if (list.some((o) => hit(o, cand))) continue;
+        best = { x, y };
+        bestD = d;
+      }
+    }
+
+    let stripAt: { x: number; y: number };
+    if (best) {
+      stripAt = best;
+      list.push({ x: best.x, y: best.y, w: s.w, h: s.h });
+      last.set(e.kind, best);
+    } else {
+      const from = last.get(e.kind) ?? { x: Math.round(px - s.w / 2), y: Math.round(py - s.h / 2) };
+      const k = ++stackedOf[e.kind];
+      stripAt = {
+        x: clamp(from.x + k * STACK[0], zone.x, Math.max(zone.x, zone.x + zone.w - s.w)),
+        y: clamp(from.y + k * STACK[1], zone.y, Math.max(zone.y, zone.y + zone.h - s.h)),
+      };
+    }
+    // Strip -> box -> frame top-left -> offset from the desk tile's frame position.
+    const frameX = stripAt.x - s.x - bx;
+    const frameY = stripAt.y - s.y - by;
+    result.set(e, {
+      offset: [frameX - (desk.x * TILE + f.anchor[0]), frameY - (desk.y * TILE + f.anchor[1])],
+      stacked: best === null,
     });
   }
-  return out;
+
+  return entries.map((e) => ({
+    kind: e.kind,
+    art: e.art,
+    key: e.key,
+    x: desk.x,
+    y: desk.y,
+    offset: result.get(e)!.offset,
+    under: e.under,
+    stacked: result.get(e)!.stacked,
+  }));
+}
+
+/** D62 A3: how many of `inputCount` devices did not get their own room on the tabletop (stacked or dropped past the cap). */
+export function deviceOverflow(inputCount: number, placements: readonly DevicePlacement[]): number {
+  return inputCount - placements.length + placements.filter((p) => p.stacked).length;
 }

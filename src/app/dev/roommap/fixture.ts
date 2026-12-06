@@ -35,7 +35,15 @@ export const DEMO_LAYOUT: RoomLayout = {
   ],
 };
 
-/** Devices per seat: two monitors, a PC, a phone and a printer on one desk; one of each on others. */
+/** Devices per seat: the six-device set (BUG-014) on the s, n, e and w desks, a laptop and two PCs on others. */
+const SIX: SeatDevice[] = [
+  { type: "Monitor" },
+  { type: "Monitor" },
+  { type: "Laptop" },
+  { type: "PC" },
+  { type: "IP phone" },
+  { type: "Printer" },
+];
 export const DEMO_DEVICES: Record<string, SeatDevice[]> = {
   "seat-a1": [
     { type: "Monitor" },
@@ -44,8 +52,9 @@ export const DEMO_DEVICES: Record<string, SeatDevice[]> = {
     { type: "IP phone" },
     { type: "Printer" },
   ],
-  "seat-b2": [{ type: "Laptop" }],
-  "seat-b3": [{ type: "pc" }, { type: "pc" }],
+  "seat-b1": SIX,
+  "seat-b2": SIX,
+  "seat-b3": SIX,
 };
 
 /** One seat per state, with three different people (a Vietnamese name among them). */

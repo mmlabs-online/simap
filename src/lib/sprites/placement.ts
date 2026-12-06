@@ -1,4 +1,5 @@
 import { characterOfView } from "@/lib/character-look/resolve";
+import { deskTop, underRect, type Box } from "./desk-top";
 import { placeDevices, resolveDeviceArt } from "./device-slots";
 import { facingView, fnv1a } from "./avatar";
 import { characterOps, restPose, toFrameOps, type CharacterLook } from "./character";
@@ -293,7 +294,7 @@ export function buildDrawList(
     x: number,
     y: number,
     box: [number, number],
-  ) => {
+  ): { drawn: Box; key: string | undefined } => {
     const choice = resolveItemArt({
       item: row,
       dir,
@@ -309,7 +310,16 @@ export function buildDrawList(
       const shift =
         choice.library && row.w === lib[0] && row.h === lib[1] ? 0 : box[1] - frame.tiles[1];
       addItem(id, choice.key, x, y + shift, { layer: REGISTRY[libraryKey].layer });
-      return;
+      return {
+        drawn: {
+          x: x * TILE + frame.anchor[0],
+          y: (y + shift) * TILE + frame.anchor[1],
+          w: frame.w,
+          h: frame.h,
+        },
+        // A row resized away from the library footprint has no declared tabletop (BUG-014).
+        key: shift === 0 ? choice.key : undefined,
+      };
     }
     const lib = REGISTRY[libraryKey];
     items.push({
@@ -328,6 +338,8 @@ export function buildDrawList(
       image: null,
       custom: choice,
     });
+    const [w, h] = choice.type === "image" ? [choice.w, choice.h] : [box[0] * TILE, box[1] * TILE];
+    return { drawn: { x: x * TILE, y: y * TILE + box[1] * TILE - h, w, h }, key: undefined };
   };
 
   for (const zone of layout.floors) {
@@ -411,8 +423,9 @@ export function buildDrawList(
     if (!found) continue;
     const row = rows.get(seat.sprite);
     const footprint: [number, number] = row ? itemBox(row, seat.rotation) : found.frame!.tiles;
+    let deskArt: { drawn: Box; key: string | undefined };
     if (row) {
-      addRowItem(
+      deskArt = addRowItem(
         seat.id,
         row,
         found.key,
@@ -421,7 +434,19 @@ export function buildDrawList(
         seat.y,
         footprint,
       );
-    } else addItem(seat.id, found.key, seat.x, seat.y);
+    } else {
+      addItem(seat.id, found.key, seat.x, seat.y);
+      const f = found.frame!;
+      deskArt = {
+        drawn: {
+          x: seat.x * TILE + f.anchor[0],
+          y: seat.y * TILE + f.anchor[1],
+          w: f.w,
+          h: f.h,
+        },
+        key: found.key,
+      };
+    }
     const dir = REGISTRY[found.key].dir ?? ROTATION_TO_DIR[seat.rotation];
     const shape = art.shapes?.[seat.id] ?? STANDARD_SEAT_SHAPE;
     const parts = seatParts(seat, shape, footprint, dir);
@@ -462,7 +487,29 @@ export function buildDrawList(
       ? (seatDevices[seat.id] ?? []).map((d) => resolveDeviceArt(d, imageReady))
       : [];
     const lit = art.presence?.[seat.id] === "present" && seatViews[seat.id]?.avatarSeed != null;
-    placeDevices(seat, footprint, dir, types).forEach((d, n) => {
+    const top = deskTop(deskArt.drawn, deskArt.key ? REGISTRY[deskArt.key]?.top : undefined, {
+      x: seat.x * TILE,
+      y: seat.y * TILE,
+    });
+    const geo = {
+      top,
+      under: underRect(deskArt.drawn, top),
+      desk: deskArt.drawn,
+      frame: (key: string) => manifest.frames[key],
+    };
+    // Back to front (frame bottom, then left), so the `dev:n` ids paint overlapping devices in order.
+    const bottomOf = (d: { key: string; offset: [number, number] }) => {
+      const f = manifest.frames[d.key];
+      return f ? seat.y * TILE + f.anchor[1] + d.offset[1] + f.h : 0;
+    };
+    const leftOf = (d: { key: string; offset: [number, number] }) => {
+      const f = manifest.frames[d.key];
+      return f ? seat.x * TILE + f.anchor[0] + d.offset[0] : 0;
+    };
+    const placed = placeDevices(seat, footprint, dir, types, geo).sort(
+      (a, b) => bottomOf(a) - bottomOf(b) || leftOf(a) - leftOf(b),
+    );
+    placed.forEach((d, n) => {
       if (!manifest.frames[d.key]) {
         unknown.push(d.key);
         return;
