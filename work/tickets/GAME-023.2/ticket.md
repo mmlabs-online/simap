@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-06 |
-| Claimed by | claude@2026-12-06T02:27:46Z |
-| PR | — |
+| Claimed by | |
+| PR | https://github.com/mmlabs-online/simap/pull/300 |
 
 Track: GAME (runs on `main`, D144). Slice 2 of GAME-023.1 (proposed split W-A, batch 2026-12-06-1). Branch `ticket/GAME-023.2` from `origin/main`; PR into `main`.
 
@@ -45,3 +45,9 @@ Merge approved (2026-12-06, batch 2026-12-06-1).
 
 ## Handoff
 2026-12-06 — claude — PLANNING; created from the GAME-023.1 split proposal (W-A), pending Ming's approval in batch 2026-12-06-1.
+
+### 2026-12-06 — claude — DONE
+- Agent calls: 3, tokens ~167k (planner×1 sonnet 73k, implementer×1 opus 72k, reviewer×1 opus 49k)
+- Done: Items-list preview of uploaded items through the generic sheet store (`wardrobe-sheets.ts`, `wardrobe-sheet-api.ts`, `useWardrobeSheets.ts`); PASS on attempt 1; PR #300.
+- In progress / next: auto-merge (Merge approved, batch 2026-12-06-1), then GAME-024.
+- Gotchas: the store keeps old sheets until unmount; GAME-024 can call `drop(id)`.
