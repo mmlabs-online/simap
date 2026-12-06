@@ -178,6 +178,7 @@ export function sampleLook(
   selection: Selection,
   draft: Draft | null,
   item: WardrobeItemDto | null = null,
+  version = 0,
 ): { look: CharacterLook; parts: PreviewPart[] } | null {
   const pick = (list: ListKey): OptionRow | null => {
     const rows = listOf(options, list);
@@ -214,7 +215,7 @@ export function sampleLook(
   };
   if (item && canPreviewItem(item)) {
     parts.push({ name: item.name, mark: item.hidden ? "hidden" : null });
-    return { look: lookWithItem(look, item), parts };
+    return { look: lookWithItem(look, item, version), parts };
   }
   return { look, parts };
 }
@@ -241,9 +242,9 @@ export type ItemError = { slot: WardrobeSlot; rowId: string | null; message: str
 export const itemsOf = (dto: WardrobeItemsDto, slot: WardrobeSlot): readonly WardrobeItemDto[] =>
   dto.items[slot] ?? [];
 
-/** False for an item the sample cannot draw yet: an uploaded one (no built-in key) or headwear without a hair mode. */
+/** False for an item the sample cannot draw: headwear without a hair mode. Uploaded items draw from their sheet. */
 export const canPreviewItem = (item: WardrobeItemDto): boolean =>
-  item.builtinKey !== null && (item.slot !== "headwear" || item.hairMode !== null);
+  item.slot !== "headwear" || item.hairMode !== null;
 
 /** The frame key segment of an item: its built-in key, else the key of its uploaded sheet at `version`. */
 export const previewItemKey = (item: WardrobeItemDto, version = 0): string =>

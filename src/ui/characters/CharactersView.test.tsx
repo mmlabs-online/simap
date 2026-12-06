@@ -254,10 +254,12 @@ describe("CharactersView", () => {
       expect(count(html, /aria-pressed="true"/g)).toBe(6);
       const up = render({
         items: itemsProps({
-          data: wardrobeItems({ face: [item("face", 0, { builtinKey: null })] }),
+          data: wardrobeItems({
+            headwear: [item("headwear", 0, { builtinKey: null, hairMode: null })],
+          }),
         }),
       });
-      expect(off(button(up, "Preview Glasses 1"))).toBe(true);
+      expect(off(button(up, "Preview Cap 1"))).toBe(true);
       expect(up).toContain(charactersCopy.items.noPreview);
     });
 

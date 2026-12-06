@@ -189,6 +189,9 @@ export const charactersCopy = {
     draftName: "New colour",
     hiddenMark: "(hidden)",
     draftMark: "(draft)",
+    sheetLoading: "Loading the item sheet…",
+    sheetFailed:
+      "The sheet could not be loaded, so the item cannot be previewed. Reload the page to try again.",
     caption: "Preview only. Nothing is saved to a member.",
     pantsNote:
       "Pants and shoes are not drawn on the sample yet: the character art has no pants layer.",
