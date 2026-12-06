@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P1 |
 | Size | M |
 | Areas | db, api, security |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-06 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/311 |
 
 ## Goal
 Let an org Admin turn one seasonal colour theme on or off for their org, stored per org, so every member's app can
@@ -65,3 +65,8 @@ Plan approved (2026-12-06, batch 2026-12-06-2): Ming, in the `/run-batch` call (
 
 ## Handoff
 - 2026-12-06 — claude (/run-batch 2026-12-06-2) — PLANNING → BACKLOG (plan READY, approved). Consults saved; plan.md committed; predicted tier high. Next: built on the session branch after the landing PR (tickets + plans) is merged; PRs one at a time in order SIM-136, SIM-137, SIM-138, SIM-139. Claim cleared while waiting.
+### 2026-12-06 — claude — DONE
+- Agent calls: 7 (database-optimizer ×1 41k, api-platform-engineer ×1 38k, planner ×1 82k, implementer ×1 57k, reviewer ×1 56k, security-ai-generated-code-auditor ×1 37k; total ≈ 311k).
+- Done: attempt 1, Verdict PASS, security review no 🔴. `org_settings` migration, registry/validator, server module, GET/PUT /api/org/settings, season in /api/me; tests incl. DB tests (test:db 687/687 locally, migrate:smoke and schema:check green on a throwaway Postgres 16).
+- Next: Ming reviews and merges the PR (High tier: migration). Then /run-batch --resume builds SIM-137.
+- Gotchas: `scripts/ci-workflows.test.ts` has 2 failures that also fail on origin/main (release.yml runs-on), not from this ticket; `manage.db.test.ts` looked flaky once in the implementer's run.

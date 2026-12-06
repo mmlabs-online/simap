@@ -1,5 +1,6 @@
 import type { ApiErrorCode } from "@/lib/api/error";
 import { ApiAccessError } from "@/lib/api/fetch";
+import { parseSeason, type Season } from "@/lib/season";
 import { TIERS } from "@/lib/tier";
 import type { Tier } from "@/lib/tier";
 import type { AuthError } from "./types";
@@ -51,6 +52,7 @@ export type MeResult =
         tier: Tier;
         email: string;
         member?: { id?: string; displayName: string; needsProfile: boolean };
+        season?: Season | null;
       };
     };
 
@@ -129,7 +131,7 @@ export async function readMeResult(res: Response): Promise<MeResult> {
       : undefined;
   const me =
     res.status === 200 && tier && typeof obj.email === "string"
-      ? { tier, email: obj.email, member }
+      ? { tier, email: obj.email, member, season: parseSeason(obj.season) }
       : undefined;
   return {
     status: res.status,

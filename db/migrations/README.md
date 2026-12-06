@@ -174,3 +174,8 @@ The app never migrates.
   `/api/me/pixel-look` removed). GAME-020.1 drops the column in a later release, after Ming confirms this release is
   live. Rollback note: the previous image works as is; to undo the copy, restore `pixel_look_v2` from
   `pixel_look_v2_before` (statement in the file header).
+- Org settings (SIM-136, SHL-04, D146): new table `org_settings` (one row per org: `org_id` primary key, no FK because
+  orgs live in Identity; `season` text null, format check only, the key is checked against the season list in
+  `src/lib/season.ts` at the API so a new season needs no migration; `updated_at`; `updated_by` actor uuid, no FK). No
+  row, null or an unlisted key = no season. Expand-only: the previous image never reads the table. Rollback note: no
+  downgrade; the previous image ignores the table; if the feature is withdrawn, a later migration drops it.

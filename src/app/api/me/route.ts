@@ -1,3 +1,4 @@
+import type { Season } from "@/lib/season";
 import { validateMePatch } from "@/lib/validate/member";
 import { getPool } from "@/server/db/pool";
 import { apiError } from "@/server/http/respond";
@@ -8,23 +9,45 @@ import {
   setOwnDisplayName,
   stampTier,
 } from "@/server/members/members";
+import { getOrgSeason } from "@/server/org-settings/org-settings";
 import { readJson } from "@/server/request/read-json";
 
 export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
-const body = (ctx: AuthContext, member: unknown) =>
+const body = (ctx: AuthContext, member: unknown, season: Season | null) =>
   Response.json(
-    { sub: ctx.sub, email: ctx.email, org: ctx.org, tier: ctx.tier, access: ctx.access, member },
+    {
+      sub: ctx.sub,
+      email: ctx.email,
+      org: ctx.org,
+      tier: ctx.tier,
+      access: ctx.access,
+      member,
+      season,
+    },
     { headers: NO_STORE },
   );
+
+/** SHL-04: best-effort; a failed read never fails /api/me (no season). */
+async function readSeason(pool: Parameters<typeof getOrgSeason>[0], scope: AuthContext["scope"]) {
+  try {
+    return await getOrgSeason(pool, scope);
+  } catch {
+    console.error(JSON.stringify({ event: "org_season_read_failed" }));
+    return null;
+  }
+}
 
 export const GET = withAuth(
   async (_req, ctx) => {
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
-    if (ctx.access === "super_admin") return body(ctx, await getMember(pool, ctx.scope, ctx.sub));
+    if (ctx.access === "super_admin") {
+      const member = await getMember(pool, ctx.scope, ctx.sub);
+      return body(ctx, member, await readSeason(pool, ctx.scope));
+    }
     const r = await getOrCreateMember(pool, ctx.scope, { sub: ctx.sub, email: ctx.email });
     if (!r.ok) return apiError(r.status, r.code);
     // D127: best-effort role snapshot for notification recipients; never changes the response.
@@ -33,7 +56,7 @@ export const GET = withAuth(
     } catch {
       console.error(JSON.stringify({ event: "member_tier_stamp_failed" }));
     }
-    return body(ctx, r.value);
+    return body(ctx, r.value, await readSeason(pool, ctx.scope));
   },
   { tier: "user" },
 );
@@ -56,7 +79,7 @@ export const PATCH = withAuth(
       v.value.displayName,
     );
     if (!r.ok) return apiError(r.status, r.code);
-    return body(ctx, r.value);
+    return body(ctx, r.value, await readSeason(pool, ctx.scope));
   },
   { tier: "user" },
 );
