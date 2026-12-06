@@ -1069,8 +1069,10 @@ a while. It is a framework with a list of seasons, not a Christmas one-off (Ming
   entry (hiding is UX only; the APIs enforce permissions, SYS-01).
 - [ ] In the expanded sidebar Configurations is a group that opens and closes and shows its sub-entries indented; it
   opens by itself and shows the active indicator when the current page is one of them. On the icons-only rail
-  (SHL-03) and the mobile bottom bar, Configurations is one entry; how its sub-entries are reached there: OQ-107.
-- [ ] Later Admin settings pages (for example Settings → AI, LAY-08) go under Configurations: OQ-108.
+  (SHL-03) the Configurations icon opens a small menu beside it with the four sub-entries; on the mobile bottom bar
+  it opens a Configurations page that lists the four sub-pages as cards (OQ-107).
+- [ ] Later Admin-only org settings pages (for example Settings → AI, LAY-08) are added as Configurations
+  sub-entries, not as separate nav entries (OQ-108).
 
 **Visual style:** follow seatMGT's look: its UI kit (Card, Button, Chip, Avatar, RoleBadge, FilledInput,
 EntityFormDialog), seat tiles, room cards, fonts and icons. UI copy is English by default (D36).
@@ -1962,10 +1964,10 @@ open; each has a PM default.
 - **OQ-106 Priority and Christmas date (SHL-04).** *Answered 2026-12-06 (Ming: "P1", D146): P1.* Today is 2026-12-06. Default: P1, so Christmas can be turned on
   before 25 December. Alternative: P2, and Christmas 2026 may be missed. *Blocks: ticket order only.*
 
-- **OQ-107 Configurations on the rail and mobile bar (SHL-05).** Default: on the icons-only rail the Configurations icon
+- **OQ-107 Configurations on the rail and mobile bar (SHL-05).** *Answered 2026-12-06 (Ming: "mặc định", D147): the default below.* Default: on the icons-only rail the Configurations icon
   opens a small menu beside it with the four sub-entries; on the mobile bottom bar it opens a Configurations page that
   lists the four sub-pages as cards. *Blocks: the SHL-05 nav ticket.*
-- **OQ-108 Other Admin settings under Configurations (SHL-05).** Default: Settings → AI (LAY-08) and later Admin-only
+- **OQ-108 Other Admin settings under Configurations (SHL-05).** *Answered 2026-12-06 (Ming: "mặc định", D147): the default below.* Default: Settings → AI (LAY-08) and later Admin-only
   org settings pages are added as Configurations sub-entries, not as separate nav entries. *Blocks: nothing now.*
 
 New questions get the next free number (OQ-109).
@@ -1974,7 +1976,7 @@ New questions get the next free number (OQ-109).
 
 | Date | Change |
 |---|---|
-| 2026-12-06 | D146–D147: SHL-04 seasonal colour themes (Admin turns one season on/off per org in the DB, manual only, no member opt-out, 7 brand/accent tokens only, a general season list with Christmas first, sign-in screens show the device's last org season; P1) and SHL-05 Configurations nav group (Device types, Map items, Characters, Theme). §4 OrgSeason row; §10 seasonal decorations; OQ-101 to OQ-106 answered, OQ-107 and OQ-108 opened with PM defaults. |
+| 2026-12-06 | D146–D147: SHL-04 seasonal colour themes (Admin turns one season on/off per org in the DB, manual only, no member opt-out, 7 brand/accent tokens only, a general season list with Christmas first, sign-in screens show the device's last org season; P1) and SHL-05 Configurations nav group (Device types, Map items, Characters, Theme). §4 OrgSeason row; §10 seasonal decorations; OQ-101 to OQ-108 answered (OQ-107, OQ-108: defaults). |
 | 2026-12-06 | D145: holder bulk device actions (return, transfer, place / move / unplace) on My devices; POR-03 amended, DEV-14 cross-reference. |
 | 2026-12-03 | D134–D141: visual overhaul shaped from `docs/visual-overhaul/README.md` (phases 1–5; owner answered its 18 questions in the brainstorm). New §6 VIS: VIS-01 character renderer (head/body split with head anchors, three-tone palette remap, mirroring with override, slot layer order, item fallback, headwear hair mode), VIS-02 animation set (P1 `stand`/`walk`/`sit`/`type`/`blink`; P2 `sit↔stand`; `wave` with SIM-090), VIS-03 character art (MetroCity CC0 base, Claude draws missing frames, Ming reviews, ≥ 6 hair styles, own pants layer, template sheet), VIS-04 furniture palette pass, VIS-05 living office (environment animation, UTC+7 light, camera easing), VIS-06 Admin character options and wardrobe (`members.pixel_look` moves to catalog references by expand migration), VIS-07 Admin-uploaded wardrobe items. §4 Member amended, CharacterOption and WardrobeItem rows added; LAY-06, PRE-06 (desk-only seat stands with blink), PRE-07 and POR-06 amended; §9 VIS non-goals; §10 points feature handoff and remaining furniture placeholders. OQ-96 to OQ-100 opened with PM defaults. |
 | 2026-12-03 | D142–D143: VIS is built on `feature/change-game-ui` with `GAME` tickets (D142); OQ-96 to OQ-100 answered with their defaults, the reference look moves to a new `pixel_look_v2` column, desk-only seats stand and blink, ticket priorities P2 (phases 1–2) and P3 (phases 3–5) (D143). |
