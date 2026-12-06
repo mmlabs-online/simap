@@ -16,7 +16,7 @@
 | Attempts | 0 |
 | Created | 2026-12-06 |
 | Claimed by | — |
-| PR | https://github.com/mmlabs-online/simap/pull/307 |
+| PR | https://github.com/mmlabs-online/simap/pull/308 |
 
 ## Report
 Ming, 2026-12-06: "những badge tên này k hiện, chỉ khi hover vào seat mới hiện. Tức là không hiện badge tên trên seat
@@ -88,6 +88,6 @@ of the seat. Ming chose to record this as a new bug on top of BUG-015 (PR #307) 
 
 ### 2026-12-06 — claude — DONE
 - Agent calls: 3 (planner×1 sonnet 44k, implementer×1 default 46k, reviewer×1 default; totals as reported by the Agent tool)
-- Done: always-visible tags only for present seats; away/unknown seats get none, their hover/focus tag shows the ring + "Away"; D149; spec LAY-06 / PRE-06 updated; regression test failed on 62a6cecc (2 tags, expected 1) and passes now. PR https://github.com/mmlabs-online/simap/pull/307 (together with BUG-015).
+- Done: always-visible tags only for present seats; away/unknown seats get none, their hover/focus tag shows the ring + "Away"; D149; spec LAY-06 / PRE-06 updated; regression test failed on 62a6cecc (2 tags, expected 1) and passes now. PR https://github.com/mmlabs-online/simap/pull/308 (#307 merged before this fix).
 - In progress / next: Ming reviews and merges #307.
 - Gotchas: the 2 `scripts/ci-workflows.test.ts` failures come from `main` (#305), not this branch. OQ-84/85 spec text still mentions grey tags (history, superseded by D149).
