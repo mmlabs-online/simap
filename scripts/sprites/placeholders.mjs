@@ -1,6 +1,7 @@
 // Code-drawn placeholder art for every registry key, from simple shapes in the style guide section 3 palette.
 // Rules: 1 px outline on object sprites (not floors or walls, section 4), no baked shadow, avatar layers in greys.
 // Canvas and anchor follow the export rule (section 8), so a real export later moves nothing.
+import { drawFloorTile } from "./floors.mjs";
 import { create, fillRect, outline } from "./raster.mjs";
 
 /** @typedef {import("./raster.mjs").Img} Img */
@@ -52,6 +53,12 @@ const FLOORS = {
   "floor.carpet.alt": ["#d2d8e0", "#c6cdd7"],
   "floor.lavender": ["#d3cdea", "#bcb3db"],
   "floor.wood": ["#eadfca", "#d8c9ae"],
+  // SIM-135 pastels: [base, line]; the mid tone is listed in the style guide section 3 but not drawn (like lavender's alt).
+  "floor.mint": ["#d3ebdf", "#b4d5c5"],
+  "floor.sky": ["#d2e3f3", "#b1c9e2"],
+  "floor.sand": ["#efe4cb", "#d7c7a4"],
+  "floor.peach": ["#f4dbd1", "#dfbaab"],
+  "floor.grey": ["#e5e4e1", "#c9c6c0"],
 };
 
 /** @param {Img} img @param {Array<[number, number, number, number, string]>} rects */
@@ -170,6 +177,7 @@ function walkRects(key) {
 /** @type {Record<string, (img: Img, w: number, h: number, dir: string | null, top: number, key: string) => void>} */
 const DRAW = {
   floor: (img, w, h, _d, _t, key) => {
+    if (drawFloorTile(img, key)) return;
     const [base, line] = FLOORS[/** @type {keyof typeof FLOORS} */ (key)];
     rects(img, [
       [0, 0, w, h, base],

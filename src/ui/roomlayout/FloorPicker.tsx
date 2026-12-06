@@ -30,25 +30,27 @@ export function FloorPicker({
       {current.kind !== "single" && (
         <p role="status">{current.kind === "mixed" ? c.mixed : c.none}</p>
       )}
-      {options.map((o) => (
-        <label key={o.builtinKey} className="flex min-h-control items-center gap-2">
-          <input
-            type="radio"
-            name="room-floor"
-            value={o.builtinKey}
-            checked={current.kind === "single" && current.sprite === o.builtinKey}
-            disabled={disabled}
-            onChange={() => onPick(o.builtinKey)}
-          />
-          <ItemSwatch
-            item={o}
-            atlas={atlas}
-            catalogImages={catalogImages}
-            label={c.swatchLabel(o.name)}
-          />
-          <span>{o.name}</span>
-        </label>
-      ))}
+      <div className="flex max-h-64 flex-col gap-1 overflow-auto rounded-md border border-divider">
+        {options.map((o) => (
+          <label key={o.builtinKey} className="flex min-h-control items-center gap-2">
+            <input
+              type="radio"
+              name="room-floor"
+              value={o.builtinKey}
+              checked={current.kind === "single" && current.sprite === o.builtinKey}
+              disabled={disabled}
+              onChange={() => onPick(o.builtinKey)}
+            />
+            <ItemSwatch
+              item={o}
+              atlas={atlas}
+              catalogImages={catalogImages}
+              label={c.swatchLabel(o.name)}
+            />
+            <span>{o.name}</span>
+          </label>
+        ))}
+      </div>
     </fieldset>
   );
 }

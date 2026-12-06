@@ -58,4 +58,23 @@ describe("FloorPicker", () => {
     const h = html({ kind: "none" }, true);
     expect(h.match(/disabled=""/g)).toHaveLength(2);
   });
+
+  it("many floors render inside one scroll list with a radio each; the Mixed status stays outside the list", () => {
+    const many = Array.from({ length: 22 }, (_, n) => item(`floor.f${n}`, `Floor ${n}`));
+    const h = renderToStaticMarkup(
+      <FloorPicker
+        options={many}
+        current={{ kind: "mixed" }}
+        disabled={false}
+        atlas={null}
+        onPick={() => {}}
+      />,
+    );
+    const start = h.indexOf("max-h-64 flex-col") >= 0 ? h.indexOf("max-h-64") : -1;
+    expect(start).toBeGreaterThan(0);
+    expect(h.match(/overflow-auto/g)).toHaveLength(1);
+    expect(h.match(/type="radio"/g)).toHaveLength(22);
+    expect(h.indexOf("Mixed")).toBeLessThan(start);
+    expect(h.indexOf('type="radio"')).toBeGreaterThan(start);
+  });
 });

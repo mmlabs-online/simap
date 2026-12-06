@@ -9,19 +9,38 @@ import { MAP_ITEM_LIMITS } from "./types";
 const keys = LIBRARY_ITEMS.map((i) => i.builtinKey);
 
 describe("map item library", () => {
-  it("LIBRARY_ITEMS is desk.single, the palette fixtures, the floors, then chair.office (59 rows)", () => {
-    expect(LIBRARY_ITEMS).toHaveLength(59);
-    expect(new Set(keys).size).toBe(59);
+  it("LIBRARY_ITEMS is desk.single, the palette fixtures, the floors, then chair.office (77 rows)", () => {
+    expect(LIBRARY_ITEMS).toHaveLength(77);
+    expect(new Set(keys).size).toBe(77);
     expect(keys[0]).toBe("desk.single");
     expect(keys.slice(-5)).toEqual([
-      "floor.carpet",
-      "floor.carpet.alt",
-      "floor.lavender",
-      "floor.wood",
+      "floor.xmas.holly.sparse",
+      "floor.xmas.pine",
+      "floor.xmas.plaid",
+      "floor.xmas.snow",
       "chair.office",
     ]);
     expect(LIBRARY_ITEMS.filter((i) => i.kind === "fixture")).toHaveLength(53);
     expect(Object.isFrozen(LIBRARY_ITEMS)).toBe(true);
+  });
+
+  it("SIM-135 library keys: 18 floor items, kind floor, 1x1, fixedSize, not directional, name = mapItemName(key)", () => {
+    const added = LIBRARY_ITEMS.filter((i) =>
+      /^floor\.(mint|sky|sand|peach|grey|xmas\.|newyear\.|winter\.)/.test(i.builtinKey),
+    );
+    expect(added).toHaveLength(18);
+    for (const i of added) {
+      expect([i.kind, i.group, i.w, i.h, i.fixedSize, i.directional], i.builtinKey).toEqual([
+        "floor",
+        "floor",
+        1,
+        1,
+        true,
+        false,
+      ]);
+      expect(i.name).toBe(mapItemName(i.builtinKey));
+    }
+    expect(LIBRARY_ITEMS.filter((i) => i.kind === "floor")).toHaveLength(22);
   });
 
   it("the seat and fixture keys equal the keys of paletteEntries()", () => {
@@ -39,7 +58,7 @@ describe("map item library", () => {
   });
 
   it("names are unique under deviceTypeKey and at most 60 chars; groups at most 40", () => {
-    expect(new Set(LIBRARY_ITEMS.map((i) => deviceTypeKey(i.name))).size).toBe(59);
+    expect(new Set(LIBRARY_ITEMS.map((i) => deviceTypeKey(i.name))).size).toBe(77);
     for (const i of LIBRARY_ITEMS) {
       expect(i.name.length).toBeLessThanOrEqual(MAP_ITEM_LIMITS.name);
       expect(i.group.length).toBeGreaterThan(0);

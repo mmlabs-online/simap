@@ -15,6 +15,40 @@ const latestSeed = readdirSync(dir)
   .filter((s) => /function map_items_seed/.test(s))
   .pop()!;
 const backfill = readFileSync(path.join(dir, "20261126120000_map_items_new_builtin.sql"), "utf8");
+const backfill135 = readFileSync(
+  path.join(dir, "20261206120000_map_items_more_floors.sql"),
+  "utf8",
+);
+
+/** The 18 floors SIM-135 added; frozen here because keys are permanent once released. */
+const SIM_135_KEYS = [
+  "floor.grey",
+  "floor.mint",
+  "floor.newyear.confetti",
+  "floor.newyear.frost2027",
+  "floor.newyear.gold2027",
+  "floor.newyear.night",
+  "floor.peach",
+  "floor.sand",
+  "floor.sky",
+  "floor.winter.frost",
+  "floor.xmas.candycane",
+  "floor.xmas.gingerbread",
+  "floor.xmas.gingerbread.house",
+  "floor.xmas.holly",
+  "floor.xmas.holly.sparse",
+  "floor.xmas.pine",
+  "floor.xmas.plaid",
+  "floor.xmas.snow",
+];
+const backfillRows = (text: string) =>
+  [...text.matchAll(/\('([a-z0-9.]+)', '([^']+)', '([^']+)', (\d+), (\d+)\)/g)].map((m) => ({
+    builtinKey: m[1],
+    name: m[2],
+    group: m[3],
+    w: Number(m[4]),
+    h: Number(m[5]),
+  }));
 
 const seedRows = (text: string) =>
   [...text.matchAll(/\(p_org, '([^']+)', '([^']+)', '([^']+)', (\d+), (\d+)\)/g)].map((m) => ({
@@ -47,17 +81,18 @@ describe("map_items migration equals the TS constants", () => {
     expect(seedRows(latestSeed)).toEqual(libraryRows);
   });
 
-  it("the SIM-042 backfill rows equal LIBRARY_ITEMS minus the first migration's seed", () => {
+  it("the SIM-042 backfill rows equal LIBRARY_ITEMS minus the first migration's seed and minus the SIM-135 keys", () => {
     const first = new Set(seedRows(sql).map((r) => r.builtinKey));
-    const values = [
-      ...backfill.matchAll(/\('([a-z0-9.]+)', '([^']+)', '([^']+)', (\d+), (\d+)\)/g),
-    ].map((m) => ({
-      builtinKey: m[1],
-      name: m[2],
-      group: m[3],
-      w: Number(m[4]),
-      h: Number(m[5]),
-    }));
-    expect(values).toEqual(libraryRows.filter((r) => !first.has(r.builtinKey)));
+    const later = new Set(SIM_135_KEYS);
+    expect(backfillRows(backfill)).toEqual(
+      libraryRows.filter((r) => !first.has(r.builtinKey) && !later.has(r.builtinKey)),
+    );
+  });
+
+  it("the SIM-135 backfill rows equal the 18 SIM-135 LIBRARY_ITEMS rows, in order", () => {
+    expect(SIM_135_KEYS).toHaveLength(18);
+    expect(backfillRows(backfill135)).toEqual(
+      libraryRows.filter((r) => SIM_135_KEYS.includes(r.builtinKey)),
+    );
   });
 });
