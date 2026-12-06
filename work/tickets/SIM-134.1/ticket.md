@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-05 |
-| Claimed by | claude@2026-12-06T02:09:31Z |
+| Claimed by | — |
 | PR | https://github.com/mmlabs-online/simap/pull/298 |
 
 ## Goal
@@ -65,3 +65,4 @@ one step, with a clear result of what was done and what was skipped.
 - Done: My devices bulk UI (selection, bar, return/transfer/place dialogs, result) on the SIM-134 API; checks green; PR https://github.com/mmlabs-online/simap/pull/298 (tier medium, merge pre-approved in batch).
 - In progress / next: CI on the PR, then merge under the batch merge rule.
 - Gotchas: no DOM test library, so dialogs/hook are tested props-level and via pure helpers.
+- 2026-12-06 — claude — MERGED by agent (batch merge rule: PASS, CI green, tier medium, merge pre-approved); checks green on main 5ec2f78.
