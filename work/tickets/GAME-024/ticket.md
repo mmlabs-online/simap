@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, architecture |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-05 |
-| Claimed by | |
+| Claimed by | claude@2026-12-06T08:00:00Z |
 | PR | — |
 
 Track: GAME (runs on `main`, D144). Branch `ticket/GAME-024` from `origin/main`; PR into `main`.
