@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | M |
 | Areas | ui |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-06 |
-| Claimed by | claude@2026-12-06T10:00:00Z |
+| Claimed by | claude@2026-12-06T02:27:46Z |
 | PR | — |
 
 Track: GAME (runs on `main`, D144). Slice 2 of GAME-023.1 (proposed split W-A, batch 2026-12-06-1). Branch `ticket/GAME-023.2` from `origin/main`; PR into `main`.
