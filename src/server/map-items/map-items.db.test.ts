@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { LIBRARY_ITEMS } from "@/lib/map-items/library";
@@ -171,6 +172,71 @@ describe("map-items (db)", () => {
     for (const [key, [name, group, w, h]] of Object.entries(want)) {
       const i = items.find((x) => x.builtinKey === key)!;
       expect([i.name, i.group, i.w, i.h]).toEqual([name, group, w, h]);
+    }
+  });
+
+  const SIM_135 = LIBRARY_ITEMS.filter((i) =>
+    /^floor\.(mint|sky|sand|peach|grey|xmas\.|newyear\.|winter\.)/.test(i.builtinKey),
+  );
+
+  it("a new org gets the SIM-135 floors with library name, group floor, 1x1, hidden false, no art", async () => {
+    expect(SIM_135).toHaveLength(18);
+    const o = await seeded();
+    const items = await list(o);
+    expect(items).toHaveLength(77);
+    for (const lib of SIM_135) {
+      const i = items.find((x) => x.builtinKey === lib.builtinKey)!;
+      expect([i.name, i.group, i.w, i.h, i.hidden, i.kind]).toEqual([
+        lib.name,
+        "floor",
+        1,
+        1,
+        false,
+        "floor",
+      ]);
+      expect(i.art.n.hasImage).toBe(false);
+    }
+  });
+
+  it("the SIM-135 backfill adds the 18 floors once to an org seeded without them; a second run adds none; a name clash gets (built-in)", async () => {
+    const migration = readFileSync(
+      "db/migrations/20261206120000_map_items_more_floors.sql",
+      "utf8",
+    );
+    const backfill = migration.slice(
+      migration.indexOf("insert into map_items", migration.indexOf("-- 2.")),
+    );
+    const o = await seeded();
+    const keys = SIM_135.map((i) => i.builtinKey);
+    const c = await pool.connect();
+    try {
+      await c.query("begin");
+      await c.query("delete from map_items where org_id = $1 and builtin_key = any($2)", [
+        o.orgId,
+        keys,
+      ]);
+      await c.query(
+        "update map_items set name = 'floor mint' where org_id = $1 and builtin_key = 'plant.small'",
+        [o.orgId],
+      );
+      const before = (
+        await c.query("select count(*)::int as n from map_items where org_id = $1", [o.orgId])
+      ).rows[0].n;
+      await c.query(backfill);
+      await c.query(backfill);
+      const after = await c.query("select builtin_key, name from map_items where org_id = $1", [
+        o.orgId,
+      ]);
+      expect(before).toBe(59);
+      expect(after.rows).toHaveLength(77);
+      expect(after.rows.find((r) => r.builtin_key === "floor.mint").name).toBe(
+        "floor mint (built-in)",
+      );
+      expect(after.rows.find((r) => r.builtin_key === "floor.sky").name).toBe("floor sky");
+      expect(after.rows.find((r) => r.builtin_key === "plant.small").name).toBe("floor mint");
+    } finally {
+      await c.query("rollback");
+      c.release();
     }
   });
 });

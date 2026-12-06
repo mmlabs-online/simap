@@ -74,6 +74,22 @@ Add a colour only by updating this table.
 | Soft furniture / dark / light | `#5a7bd6` `#4462b5` `#7d98e3` | sofas |
 | Table / dark | `#ead9c0` `#cdb995` | meeting and coffee tables |
 | Accent warm | `#e86a5a` `#f2c14e` | mugs, books, lamp, small details |
+| Floor mint / alt / line | `#d3ebdf` `#c8e3d6` `#b4d5c5` | mint zone floor |
+| Floor sky blue / alt / line | `#d2e3f3` `#c6daee` `#b1c9e2` | sky blue zone floor |
+| Floor sand / alt / line | `#efe4cb` `#e7dabd` `#d7c7a4` | sand zone floor |
+| Floor peach / alt / line | `#f4dbd1` `#eccfc3` `#dfbaab` | peach zone floor |
+| Floor grey / alt / line | `#e5e4e1` `#dbd9d5` `#c9c6c0` | grey zone floor |
+| Floor (seasonal): Christmas plaid | `#d9837a` `#c96f66` `#7fae86` `#f3e6d0` `#5f9068` | `floor.xmas.plaid` |
+| Floor (seasonal): Christmas snow | `#eef3f8` `#c9d9ea` `#d8e4f0` | `floor.xmas.snow` |
+| Floor (seasonal): Candy cane | `#e58a80` `#f6efe6` `#9cc4a2` | `floor.xmas.candycane` |
+| Floor (seasonal): Pine and lights | `#b7d6b4` `#a6c9a3` | `floor.xmas.pine` |
+| Floor (seasonal): New Year night | `#3e4f78` `#c6d0e6` `#fff3c4` | `floor.newyear.night` |
+| Floor (seasonal): New Year confetti | `#f7efd9` | `floor.newyear.confetti` |
+| Floor (seasonal): Gold 2027 | `#f1dfae` `#e3cc8f` `#fff6d8` `#d4b46a` | `floor.newyear.gold2027` |
+| Floor (seasonal): Holly | `#faf6ee` `#8fa98a` `#7fa0a8` `#647f62` `#5f8088` `#d64a52` `#a8343c` | `floor.xmas.holly` |
+| Floor (seasonal): Winter frost | `#f4f6f8` `#a9c2d4` `#7b9bb2` `#c9d3db` | `floor.winter.frost` |
+| Floor (seasonal): Gingerbread | `#fbf7f0` `#a86d36` `#e9ecef` `#c98a4b` `#3a2a20` `#e8b8a0` `#fffaf2` | `floor.xmas.gingerbread` |
+| Floor (seasonal): Gingerbread house | `#b98450` `#d29a62` | `floor.xmas.gingerbread.house` |
 | State: mine / pending / cannot | `#14b8a6` `#f59e0b` `#ef4444` | overlays (section 6) |
 
 Avatars use their own small ramps (section 5); they still take the outline colour.
@@ -141,7 +157,7 @@ Source column: **draw** = in-house; **adapt** = start from a free pack that pass
 
 | Group | Key(s) | Tiles | Frames | Source |
 |---|---|---|---|---|
-| Floors | `floor.carpet`, `floor.carpet.alt`, `floor.lavender`, `floor.wood` | 1×1 | 1 each | draw (simple) |
+| Floors | `floor.carpet`, `floor.carpet.alt`, `floor.lavender`, `floor.wood`, `floor.mint`, `floor.sky`, `floor.sand`, `floor.peach`, `floor.grey`, `floor.xmas.plaid`, `floor.xmas.snow`, `floor.xmas.candycane`, `floor.xmas.pine`, `floor.newyear.night`, `floor.newyear.confetti`, `floor.newyear.gold2027`, `floor.xmas.holly`, `floor.xmas.holly.sparse`, `floor.winter.frost`, `floor.newyear.frost2027`, `floor.xmas.gingerbread`, `floor.xmas.gingerbread.house` | 1×1 | 1 each | draw (simple) |
 | Walls | `wall.top`, `wall.face`, `wall.face.shade`, `wall.base`, corners `wall.corner.*` | 1×1 / 1×2 | 9-slice set | draw |
 | Openings | `door`, `window.double`, `partition.glass` | 1×2, 2×1, 1×1 | n/e/s/w where needed | adapt or draw |
 | Desks | `desk.single`, `desk.pair` (back to back with screen) | 2×1, 2×2 | n/e/s/w | adapt |

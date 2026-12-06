@@ -2866,6 +2866,14 @@
     "blocks": false,
     "shadow": false
   },
+  "floor.grey": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
   "floor.lavender": {
     "group": "floor",
     "dir": null,
@@ -2874,7 +2882,143 @@
     "blocks": false,
     "shadow": false
   },
+  "floor.mint": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.newyear.confetti": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.newyear.frost2027": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.newyear.gold2027": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.newyear.night": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.peach": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.sand": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.sky": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.winter.frost": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
   "floor.wood": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.xmas.candycane": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.xmas.gingerbread": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.xmas.gingerbread.house": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.xmas.holly": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.xmas.holly.sparse": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.xmas.pine": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.xmas.plaid": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.xmas.snow": {
     "group": "floor",
     "dir": null,
     "layer": "floor",
