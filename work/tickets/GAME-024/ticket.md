@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-05 |
-| Claimed by | claude@2026-12-06T02:40:55Z |
-| PR | — |
+| Claimed by | |
+| PR | https://github.com/mmlabs-online/simap/pull/301 |
 
 Track: GAME (runs on `main`, D144). Branch `ticket/GAME-024` from `origin/main`; PR into `main`.
 
@@ -47,3 +47,9 @@ Merge approved (2026-12-06, batch 2026-12-06-1).
 
 ## Handoff
 2026-12-05 — claude — BACKLOG; created from the GAME-023 plan gap (batch 2026-12-05-1).
+
+### 2026-12-06 — claude — DONE
+- Agent calls: 5, tokens ~520k (software-architect×1 consult earlier, planner×1 opus 149k, implementer×1 opus 102k, reviewer×1 opus 71k, security-auditor×1 opus 48k)
+- Done: uploaded wardrobe items drawn on maps, check-in heads and the member picker, plus the server `imageVersion` in DTOs (org-scoped); PASS on attempt 1; security review found no blockers; PR #301.
+- In progress / next: auto-merge (Merge approved, batch 2026-12-06-1).
+- Gotchas: `character.ts` keeps type-only imports (inlined regex) for the plain-Node contact-sheet script; `test:db` locally needs a superuser role (`disable.db.test.ts:411`).
