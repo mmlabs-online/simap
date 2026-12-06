@@ -105,12 +105,26 @@ export function paintRoom(
   ctx.imageSmoothingEnabled = false;
   const { bounds } = list;
   for (const op of list.ops) {
-    if (op.type === "tint") {
+    if (op.type === "outline") {
       const d = screenRect(op, bounds, zoom);
+      const lw = Math.max(
+        1,
+        Math.min(
+          Math.max(1, Math.round(2 * zoom)),
+          Math.floor(d.width / 2),
+          Math.floor(d.height / 2),
+        ),
+      );
       ctx.save();
-      ctx.globalAlpha = TINT_ALPHA;
+      ctx.globalAlpha = OUTLINE_ALPHA;
       ctx.fillStyle = STATUS_DOT.mine;
-      ctx.fillRect(d.left, d.top, d.width, d.height);
+      // Four edge rects that do not overlap, so the see-through teal never doubles at the corners.
+      ctx.fillRect(d.left, d.top, d.width, lw);
+      ctx.fillRect(d.left, d.top + d.height - lw, d.width, lw);
+      if (d.height - 2 * lw > 0) {
+        ctx.fillRect(d.left, d.top + lw, lw, d.height - 2 * lw);
+        ctx.fillRect(d.left + d.width - lw, d.top + lw, lw, d.height - 2 * lw);
+      }
       ctx.restore();
       continue;
     }
@@ -156,11 +170,8 @@ export function paintRoom(
 
 type FrameOp = Extract<DrawOp, { type: "frame" }>;
 
-/**
- * Opacity of the `tint` op (the "mine" seat highlight, LAY-06): a solid teal rect drawn see-through so it tints the desk
- * instead of covering it.
- */
-export const TINT_ALPHA = 0.3;
+/** Opacity of the `outline` op (the "mine" seat highlight, LAY-06, D150): a faint teal outline, no fill. */
+export const OUTLINE_ALPHA = 0.2;
 
 /** One atlas frame, tinted when the op has a tint. A key missing from the atlas draws nothing. */
 function drawFrameOp(

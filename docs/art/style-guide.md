@@ -142,7 +142,7 @@ State is never shown by colour alone: each state has a shape.
 |---|---|---|
 | Occupied | avatar on the chair | green `#16a34a` |
 | Empty | empty chair | grey `#8a93a3` |
-| My seat | teal tint over the desk + teal outline when selected | teal `#14b8a6` |
+| My seat | faint teal outline (about 20 % opacity) around the seat box, no fill; the desk is not tinted | teal `#14b8a6` |
 | Request pending | amber speech bubble with "!" above the chair | amber `#f59e0b` |
 | Cannot seat | red round "no" sign on the desk | red `#ef4444` |
 | Selected / hover / focus | HTML outline (white 2 px + teal ring), not part of the sprite | — |

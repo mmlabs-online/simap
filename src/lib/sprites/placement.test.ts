@@ -247,7 +247,7 @@ describe("chairs, shadows and avatars", () => {
     ).ops;
     const keys = frames(ops);
     expect(keys.filter((k) => k.startsWith("avatar."))).toHaveLength(5);
-    expect(ops.filter((o) => o.type === "tint")).toHaveLength(1);
+    expect(ops.filter((o) => o.type === "outline")).toHaveLength(1);
     expect(keys).not.toContain("state.mine.tint");
     const none = buildDrawList(room({ seats: [seat] }), { s1: view() }, manifest).ops;
     expect(frames(none).some((k) => k.startsWith("avatar."))).toBe(false);
@@ -309,10 +309,10 @@ describe("seat state sprites with the real atlas", () => {
     );
     const keys = frames(list.ops);
     expect(keys).toContain("state.cannot");
-    expect(list.ops.some((o) => o.type === "tint")).toBe(true);
+    expect(list.ops.some((o) => o.type === "outline")).toBe(true);
   });
 
-  it("mine tint is one continuous rect over the whole seat box", () => {
+  it("mine outline is one rect over the whole seat box", () => {
     const run = (sprite: string, rotation: number, state: SeatView["state"]) => {
       const seat = { ...place("s1", sprite, 3, 2, rotation), code: "A1" };
       const list = buildDrawList(room({ seats: [seat] }), { s1: view({ state }) }, manifest);
@@ -324,12 +324,12 @@ describe("seat state sprites with the real atlas", () => {
       ["chair.office", 0],
     ] as const) {
       const { ops, box } = run(sprite, rotation, "mine");
-      const tints = ops.filter((o) => o.type === "tint");
+      const tints = ops.filter((o) => o.type === "outline");
       expect(tints).toHaveLength(1);
       expect(tints[0]).toMatchObject({ layer: "overlay", x: box.x, y: box.y, w: box.w, h: box.h });
       expect(frames(ops)).not.toContain("state.mine.tint");
       for (const state of ["occupied", "empty", "cannot", "pending"] as const) {
-        expect(run(sprite, rotation, state).ops.some((o) => o.type === "tint")).toBe(false);
+        expect(run(sprite, rotation, state).ops.some((o) => o.type === "outline")).toBe(false);
       }
     }
   });
@@ -970,7 +970,7 @@ describe("buildDrawList per seat shape", () => {
         {},
         undefined,
         { shapes: { s1: shape } },
-      ).ops.filter((o) => o.type === "tint");
+      ).ops.filter((o) => o.type === "outline");
       expect(tints).toHaveLength(1);
       expect(tints[0].w * tints[0].h).toBe(tiles * TILE * TILE);
       expect(keysFor(sprite, shape, "cannot")).toEqual(["state.cannot"]);
