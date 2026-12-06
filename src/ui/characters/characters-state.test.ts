@@ -351,9 +351,10 @@ describe("items", () => {
     expect(itemsOf({ items: {} } as never, "face")).toEqual([]);
   });
 
-  it("canPreviewItem: builtinKey set true; null false; headwear without hairMode false", () => {
+  it("canPreviewItem accepts uploaded rows; uploaded headwear without hairMode is false; builtin results unchanged", () => {
     expect(canPreviewItem(item("face", 0))).toBe(true);
-    expect(canPreviewItem(item("face", 0, { builtinKey: null }))).toBe(false);
+    expect(canPreviewItem(item("face", 0, { builtinKey: null }))).toBe(true);
+    expect(canPreviewItem(item("headwear", 0, { builtinKey: null, hairMode: null }))).toBe(false);
     expect(canPreviewItem(item("headwear", 0, { hairMode: null }))).toBe(false);
     expect(canPreviewItem(item("headwear", 0))).toBe(true);
   });
@@ -427,12 +428,21 @@ describe("items", () => {
     }
   });
 
-  it("sampleLook with an item: look and parts; hidden marked; uploaded ignored; draft tints; null unchanged", () => {
+  it("sampleLook with an uploaded item and version 3 carries u-<id>-3 on top, outfit (top and pants), face, headwear", () => {
+    const up = (slot: "top" | "outfit" | "face" | "headwear") =>
+      sampleLook(o, sel, null, item(slot, 0, { id: U(slot), builtinKey: null }), 3)!.look;
+    const key = (slot: string) => `u-${U(slot)}-3`;
+    expect(up("top").top?.item).toBe(key("top"));
+    expect(up("outfit").top?.item).toBe(key("outfit"));
+    expect(up("outfit").pants?.item).toBe(key("outfit"));
+    expect(up("face").face).toBe(key("face"));
+    expect(up("headwear").headwear?.item).toBe(key("headwear"));
+  });
+
+  it("sampleLook with an item: look and parts; hidden marked; draft tints; null unchanged", () => {
     const r = sampleLook(o, sel, null, item("outfit", 0, { hidden: true }))!;
     expect(r.look.top?.item).toBe("outfit.0");
     expect(r.parts.at(-1)).toEqual({ name: "Outfit 1", mark: "hidden" });
-    const up = sampleLook(o, sel, null, item("face", 0, { builtinKey: null }))!;
-    expect(up).toEqual(sampleLook(o, sel, null));
     const tinted = sampleLook(o, sel, { kind: "shirt", hex: "#a1b2c3" }, item("top", 0))!;
     expect(tinted.look.top).toEqual({ item: "top.0", colour: "#a1b2c3" });
     expect(sampleLook(o, sel, null, null)).toEqual(sampleLook(o, sel, null));

@@ -48,6 +48,24 @@ const render = (p: Partial<CharacterPreviewProps> = {}) =>
 const count = (html: string, re: RegExp) => (html.match(re) ?? []).length;
 
 describe("CharacterPreview", () => {
+  it('sheet "loading" shows aria-busy and no canvas', () => {
+    const html = render({ sheet: "loading", sample: null });
+    expect(html).toContain('aria-busy="true"');
+    expect(html).toContain(copy.sheetLoading);
+    expect(html).not.toContain("<canvas");
+  });
+
+  it('sheet "failed" shows the failed caption and no canvas', () => {
+    const html = render({ sheet: "failed", sample: null });
+    expect(html).toContain(copy.sheetFailed);
+    expect(html).not.toContain("<canvas");
+  });
+
+  it("sheet null draws as before with a merged atlas", () => {
+    expect(render({ sheet: null })).toBe(render());
+    expect(count(render({ sheet: null }), /<canvas/g)).toBe(3);
+  });
+
   it("atlas null: aria-busy placeholders, no canvas", () => {
     const html = render({ atlas: null, sample: null });
     expect(html).not.toContain("<canvas");

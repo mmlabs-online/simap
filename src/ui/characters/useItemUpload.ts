@@ -24,6 +24,8 @@ type Inputs = {
   setBusy: (key: string | null) => void;
   setStatus: (message: string | null) => void;
   setItemError: (error: ItemError | null) => void;
+  /** Called with the item id after a replace was saved, before the list reloads. */
+  onReplaced?: (id: string) => void;
 };
 
 /** Upload and replace dialog state. Logic lives in `wardrobe-upload.ts`; this wires it to the page's write lock. */
@@ -34,6 +36,7 @@ export function useItemUpload({
   setBusy,
   setStatus,
   setItemError,
+  onReplaced,
 }: Inputs) {
   const [form, setForm] = useState<UploadForm | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -106,6 +109,7 @@ export function useItemUpload({
               ? charactersCopy.status.replaced(o.item.name)
               : charactersCopy.status.added(o.item.name),
           );
+          if (form.mode === "replace" && form.itemId) onReplaced?.(form.itemId);
           await reloadItems();
           return close();
         }

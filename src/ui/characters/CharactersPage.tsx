@@ -9,6 +9,9 @@ import { useAtlas } from "../roomlayout/useAtlas";
 import { useSession } from "../session";
 import { ItemUploadDialog } from "./ItemUploadDialog";
 import { useItemUpload } from "./useItemUpload";
+import { useItemSheet } from "./useItemSheet";
+import { bumpGeneration } from "./item-sheet-state";
+import { withSheets } from "../roomlayout/frame-source";
 import { useWornPreview } from "./useWornPreview";
 import { CharacterPreview } from "./CharacterPreview";
 import { CharactersView, type CharactersHandlers, type ItemsViewProps } from "./CharactersView";
@@ -143,13 +146,22 @@ function CharactersLoaded() {
     return null;
   }, [itemsData, itemPick]);
 
+  const [generations, setGenerations] = useState<ReadonlyMap<string, number>>(new Map());
+  const sheet = useItemSheet(atlas, pickedItem, generations);
+  const merged = useMemo(
+    () => (atlas && sheet.layer ? withSheets(atlas, [sheet.layer]) : atlas),
+    [atlas, sheet.layer],
+  );
+  const generation = pickedItem ? (generations.get(pickedItem.id) ?? 0) : 0;
   const sample = useMemo(() => {
     if (!data) return null;
-    return sampleLook(data, selection, draftOf(adding), pickedItem);
-  }, [data, selection, adding, pickedItem]);
+    return sampleLook(data, selection, draftOf(adding), pickedItem, generation);
+  }, [data, selection, adding, pickedItem, generation]);
+  const sheetWait = sheet.status === "loading" || sheet.status === "failed";
   const drawn = useMemo(
-    () => (atlas && sample ? samplePreview(atlas.manifest, sample.look, view) : null),
-    [atlas, sample, view],
+    () =>
+      merged && sample && !sheetWait ? samplePreview(merged.manifest, sample.look, view) : null,
+    [merged, sample, view, sheetWait],
   );
 
   // Restore focus to the moved row's button once the reloaded list is on screen.
@@ -239,6 +251,7 @@ function CharactersLoaded() {
     setBusy,
     setStatus,
     setItemError,
+    onReplaced: (id) => setGenerations((g) => bumpGeneration(g, id)),
   });
   const baseSample = useMemo(
     () => (data ? (sampleLook(data, selection, null)?.look ?? null) : null),
@@ -448,8 +461,9 @@ function CharactersLoaded() {
         }}
         preview={
           <CharacterPreview
-            atlas={atlas}
+            atlas={merged}
             atlasFailed={failed}
+            sheet={sheet.status === "ready" ? null : sheet.status}
             sample={drawn}
             parts={sample?.parts ?? []}
             view={view}

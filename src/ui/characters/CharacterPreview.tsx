@@ -21,6 +21,8 @@ export type CharacterPreviewProps = {
   parts: readonly PreviewPart[];
   view: AvatarView;
   onViewChange: (view: AvatarView) => void;
+  /** The selected uploaded item's sheet while it is not drawable; null or absent draws the sample. */
+  sheet?: "loading" | "failed" | null;
 };
 
 const MARKS = { hidden: copy.hiddenMark, draft: copy.draftMark };
@@ -33,6 +35,7 @@ export function CharacterPreview({
   parts,
   view,
   onViewChange,
+  sheet = null,
 }: CharacterPreviewProps) {
   const canvas = (scale: 1 | 2 | 4) => (
     <PreviewCanvas
@@ -42,7 +45,7 @@ export function CharacterPreview({
       label={copy.label(copy.views[view], scale)}
     />
   );
-  const unavailable = atlasFailed || (atlas !== null && sample === null);
+  const unavailable = atlasFailed || (!sheet && atlas !== null && sample === null);
   return (
     <section
       aria-label={copy.heading}
@@ -68,6 +71,12 @@ export function CharacterPreview({
         </div>
         {unavailable ? (
           <p className="text-caption text-text-secondary">{copy.unavailable}</p>
+        ) : sheet === "failed" ? (
+          <p className="text-caption text-text-secondary">{copy.sheetFailed}</p>
+        ) : sheet === "loading" ? (
+          <div className="flex min-h-40 items-center justify-center" aria-busy="true">
+            <p className="text-caption text-text-secondary">{copy.sheetLoading}</p>
+          </div>
         ) : (
           <div
             className="flex items-end justify-between gap-3"
