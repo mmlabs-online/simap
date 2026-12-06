@@ -38,6 +38,8 @@ export type DrawOp =
     } & Rect)
   | ({ type: "shadow"; layer: "shadow" } & Rect)
   | ({ type: "screen"; layer: "overlay" } & Rect)
+  /** "My seat" highlight: one teal see-through fill over the whole seat box (BUG-014). */
+  | ({ type: "tint"; layer: "overlay" } & Rect)
   | ({ type: "image"; layer: Layer; src: string; version: number } & Rect)
   | ({ type: "placeholder"; layer: Layer } & Rect);
 
@@ -719,6 +721,16 @@ export function buildDrawList(
           }
         });
       }
+    }
+    if (view.state === "mine") {
+      emit({
+        type: "tint",
+        layer: "overlay",
+        x: s.x * TILE,
+        y: s.y * TILE,
+        w: s.footprint[0] * TILE,
+        h: s.footprint[1] * TILE,
+      });
     }
     for (const o of overlayFor(view.state, s.footprint)) {
       const [bx, by] = o.target === "chair" ? [s.chairX, s.chairY] : [s.x, s.y];

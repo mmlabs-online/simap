@@ -3,6 +3,7 @@ import type { DrawList, DrawOp, Rect } from "@/lib/sprites/placement";
 import { INDEX_COLOURS, rampFor, remapRgba } from "@/lib/sprites/palette";
 import { canvasSize, fitsCanvas, screenRect } from "@/lib/sprites/zoom";
 import { frameSource } from "./frame-source";
+import { STATUS_DOT } from "@/lib/sprites/overlay";
 import type { Atlas } from "./loadAtlas";
 
 const SHADOW_FILL = "rgba(32,42,58,.18)";
@@ -104,6 +105,15 @@ export function paintRoom(
   ctx.imageSmoothingEnabled = false;
   const { bounds } = list;
   for (const op of list.ops) {
+    if (op.type === "tint") {
+      const d = screenRect(op, bounds, zoom);
+      ctx.save();
+      ctx.globalAlpha = TINT_ALPHA;
+      ctx.fillStyle = STATUS_DOT.mine;
+      ctx.fillRect(d.left, d.top, d.width, d.height);
+      ctx.restore();
+      continue;
+    }
     if (op.type === "shadow" || op.type === "screen") {
       const d = screenRect(op, bounds, zoom);
       ctx.fillStyle = op.type === "shadow" ? SHADOW_FILL : SCREEN_FILL;
@@ -147,8 +157,8 @@ export function paintRoom(
 type FrameOp = Extract<DrawOp, { type: "frame" }>;
 
 /**
- * Opacity of `*.tint` frames (the "mine" seat highlight, LAY-06). The sprite is a solid block, so it is drawn see-through
- * to tint the desk instead of covering it.
+ * Opacity of the `tint` op (the "mine" seat highlight, LAY-06): a solid teal rect drawn see-through so it tints the desk
+ * instead of covering it.
  */
 export const TINT_ALPHA = 0.3;
 
@@ -165,12 +175,7 @@ function drawFrameOp(
   if (!src) return;
   const { frame, image } = src;
   const d = screenRect({ x: op.x, y: op.y, w: frame.w, h: frame.h }, bounds, zoom);
-  if (op.key.endsWith(".tint")) {
-    ctx.save();
-    ctx.globalAlpha = TINT_ALPHA;
-    ctx.drawImage(image, frame.x, frame.y, frame.w, frame.h, d.left, d.top, d.width, d.height);
-    ctx.restore();
-  } else if (op.tint) {
+  if (op.tint) {
     const tinted = tintedFrame(atlas, op.key, op.tint, createCanvas);
     if (tinted) drawBox(ctx, tinted, [0, 0, frame.w, frame.h], d, op.flip === true);
   } else {

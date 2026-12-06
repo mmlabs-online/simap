@@ -18,7 +18,7 @@ export type OverlayItem = {
   offset: [number, number];
 };
 
-/** Sprite overlays of one seat state. `footprint` is the desk's `[w, d]` in tiles. */
+/** Sprite overlays of one seat state (`mine` has none: its tint is one rect op, see placement).  `footprint` is the desk's `[w, d]` in tiles. */
 export function overlayFor(state: SeatState, footprint: [number, number]): OverlayItem[] {
   const [w, d] = footprint;
   switch (state) {
@@ -33,15 +33,6 @@ export function overlayFor(state: SeatState, footprint: [number, number]): Overl
           offset: [0, -8],
         },
       ];
-    case "mine": {
-      const items: OverlayItem[] = [];
-      for (let row = 0; row < d; row++) {
-        for (let col = 0; col < w; col++) {
-          items.push({ key: "state.mine.tint", target: "desk", tile: [col, row], offset: [0, 0] });
-        }
-      }
-      return items;
-    }
     default:
       return [];
   }
