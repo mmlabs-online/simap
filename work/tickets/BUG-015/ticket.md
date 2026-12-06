@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | REVIEW |
+| State | REWORK |
 | Severity | S2 |
 | Priority | P1 |
 | Size | M |
@@ -13,7 +13,7 @@
 | Introduced in | SIM-060 (presence view name tags, `src/lib/sprites/tag-layout.ts`) |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-06 |
 | Claimed by | claude@2026-12-06T06:12:39Z |
 | PR | — |
