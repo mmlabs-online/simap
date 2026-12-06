@@ -671,9 +671,10 @@ and are not chosen per item. Every bundled third-party package is credited on th
   pose), `type` and `blink` frames, coloured by three-tone ramps and dressed per POR-06 / VIS-06. Photos stay off the
   map (D44).
 - [ ] In the presence view (PRE-06, D76), an occupied seat also shows **present** (the occupant's character seated,
-  typing idle, monitor on; with VIS: `type` frames and a glowing monitor, VIS-02, VIS-05) or **away** (empty chair, grey
-  name tag). Present/away is never shown by colour alone.
-  There, name tags are always visible and stay readable when seats are adjacent (D80 amends D50 for that view only).
+  typing idle, monitor on; with VIS: `type` frames and a glowing monitor, VIS-02, VIS-05) or **away** (empty chair, no
+  always-visible name tag; the name shows on hover or focus with a ring and the word "Away", D149). Present/away is never
+  shown by colour alone. There, the name tag of a present member is always visible above the character's head and stays
+  readable when seats are adjacent (D80, D148, D149 amend D50 for that view only).
 - [ ] (D107) Each seat draws the desk and chair of its seat set; a desk-only seat draws no chair and a chair-only seat
   draws no desk. A chair-only seat draws no device sprites and shows one small "devices here" marker when it has
   devices (not colour alone).
@@ -1243,10 +1244,10 @@ notifications.
 - [ ] Every member of the org sees presence in every room: who is here, check-in time and source (self /
   third-party). There is no hidden presence.
 - [ ] Checked in: the character sits at their chair with a typing idle animation and the monitor on. Assigned but
-  away: empty chair and a grey name tag. Unassigned seats look as today (LAY-06). Desk-only seat (D107): the character
-  stands on the reserved standing spot with typing idle and monitor on; away = no character, grey name tag and an
-  "away" icon or text. Chair-only seat: the character sits on the chair with no typing idle and no monitor; away =
-  empty chair and grey name tag; the open tag sits on the chair. With the VIS art (VIS-02): typing idle = the `type`
+  away: empty chair and no always-visible name tag (name on hover or focus, D149). Unassigned seats look as today (LAY-06). Desk-only seat (D107): the character
+  stands on the reserved standing spot with typing idle and monitor on; away = no character and no always-visible tag; the
+  hover/focus tag shows the name with an "away" ring and word. Chair-only seat: the character sits on the chair with no typing idle and no monitor; away =
+  empty chair, no always-visible tag; the open tag sits on the chair. With the VIS art (VIS-02): typing idle = the `type`
   frames with blink; at a desk-only seat the character stands with blink (no standing type frames).
 - [ ] The "Online" tab lists the members checked in to the shown room as cards: pixel character head, display name,
   seat code, check-in time, source, and a present marker that is not colour alone. Selecting a card focuses their seat

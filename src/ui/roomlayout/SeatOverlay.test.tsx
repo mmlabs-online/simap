@@ -174,22 +174,52 @@ describe("SeatOverlay presence view (D80, D77)", () => {
     expect(html).not.toContain("data-presence");
   });
 
-  it("always mode: one visible tag per occupied seat, aria-hidden and pointer-events-none; empty seats keep only the hover tag", () => {
+  it("always mode: only a present seat gets an always-visible tag (BUG-018)", () => {
+    const html = renderAlways();
+    expect(visibleTags(html)).toHaveLength(1);
+    expect(html).toMatch(/data-presence="present"[^>]*>(?:(?!<\/span><\/span>).)*Lee/);
+    expect(html).not.toContain('data-presence="away"');
+    // The away member's name occurs only in its hidden hover/focus tag.
+    const name = html.replace(/aria-label="[^"]*"/g, "").match(/Nguyễn Thị Ánh/g) ?? [];
+    const inHover = [
+      ...html.matchAll(
+        /<span aria-hidden="true" class="[^"]*group-hover:flex[^"]*"[^>]*>(?:(?!<\/button>).)*?Nguyễn Thị Ánh/g,
+      ),
+    ];
+    expect(name.length).toBe(inHover.length);
+    expect(name.length).toBe(1);
+  });
+
+  it("always mode: an away seat's hover/focus tag carries the ring and the Away word (BUG-018)", () => {
+    const html = renderAlways();
+    const hovers = [
+      ...html.matchAll(
+        /<span aria-hidden="true" class="[^"]*group-hover:flex[^"]*"[^>]*>.*?<\/button>/g,
+      ),
+    ].map((m) => m[0]);
+    const awayHover = hovers.find((h) => h.includes("Nguyễn Thị Ánh"))!;
+    const presentHover = hovers.find((h) => h.includes("Lee"))!;
+    expect(awayHover).toContain('data-marker="ring"');
+    expect(awayHover).toContain("data-away-cue");
+    expect(awayHover).toContain(roomlayoutCopy.presence.away);
+    expect(presentHover).not.toContain('data-marker="ring"');
+    expect(presentHover).not.toContain("data-away-cue");
+    expect(html).toContain('aria-label="Seat A1, occupied, Nguyễn Thị Ánh, away"');
+  });
+
+  it("always mode: one visible tag per present seat, aria-hidden and pointer-events-none; away and empty seats keep only the hover tag", () => {
     const html = renderAlways();
     const tags = visibleTags(html);
-    expect(tags).toHaveLength(2);
+    expect(tags).toHaveLength(1);
     for (const c of tags) expect(c).toContain("pointer-events-none");
-    expect((html.match(/<span aria-hidden="true"/g) ?? []).length).toBe(5);
+    expect((html.match(/<span aria-hidden="true"/g) ?? []).length).toBe(4);
     expect(html).toContain("Nguyễn Thị Ánh");
   });
 
-  it("always mode: away tag has data-presence=away, the ring marker and the grey style; present has the filled dot; labels end here/away", () => {
+  it("always mode: the present tag has the filled dot and the dark style; no away tag exists; labels end here/away", () => {
     const html = renderAlways();
-    const away =
-      /<span aria-hidden="true" data-presence="away" class="([^"]*)"[^>]*><span data-marker="ring"/.exec(
-        html,
-      );
-    expect(away?.[1]).toContain("bg-tile");
+    expect(html).not.toContain('data-presence="away"');
+    expect(html).not.toContain("bg-tile");
     expect(html).toMatch(/data-presence="present"[^>]*><span data-marker="dot"/);
     expect(html).toContain('aria-label="Seat A1, occupied, Nguyễn Thị Ánh, away"');
     expect(html).toContain('aria-label="Seat A2, your seat, Lee, here"');
@@ -243,13 +273,13 @@ describe("SeatOverlay presence view (D80, D77)", () => {
     }
   });
 
-  it("before the first presence answer the tags show without a present/away split", () => {
+  it("before the first presence answer no always-visible tag is drawn (unknown is not present)", () => {
     const html = renderAlways({}, null);
     expect(html).not.toContain("data-presence");
     expect(html).not.toContain('data-marker="dot"');
     expect(html).not.toContain('data-marker="ring"');
-    expect(html).not.toContain("bg-emerald-400");
-    expect(visibleTags(html)).toHaveLength(2);
+    expect(visibleTags(html)).toHaveLength(0);
+    expect(html).toContain("Nguyễn Thị Ánh");
   });
 
   describe("bubbles", () => {
@@ -390,15 +420,12 @@ describe("SeatOverlay presence per seat shape (D107)", () => {
       );
   };
 
-  it("desk-only away tag shows the Away text; present has no cue", () => {
-    const r = one("desk.single", DESK);
-    const away = r(3, "away");
-    expect(away).toContain('data-presence="away"');
-    expect(away).toContain('data-marker="ring"');
-    expect(away).toContain("data-away-cue");
-    expect(away).toContain(roomlayoutCopy.presence.away);
-    expect(away).toContain("bg-tile");
-    expect(r(3, "present")).not.toContain("data-away-cue");
+  it("desk-only away: no visible tag; the Away cue appears only in the hover tag; present has no cue", () => {
+    const away = one("desk.single", DESK)(3, "away");
+    expect(away).not.toContain("data-presence");
+    expect(away).toMatch(/group-hover:flex[^"]*"[^>]*>(?:(?!<\/button>).)*data-away-cue/);
+    expect(away.match(/data-away-cue/g)).toHaveLength(1);
+    expect(one("desk.single", DESK)(3, "present")).not.toContain("data-away-cue");
   });
 
   const tagStyles = (html: string) =>
@@ -409,14 +436,14 @@ describe("SeatOverlay presence per seat shape (D107)", () => {
       height: Number(/height:(\d+)(?:px)?/.exec(m[1])![1]),
     }));
 
-  it("always mode: crowded room at zoom 0.1 renders a text tag per occupied seat and no dot", () => {
-    const html = one("desk.single", DESK, 8)(0.1, "away");
+  it("always mode: crowded room at zoom 0.1 renders a text tag per present seat and no dot", () => {
+    const html = one("desk.single", DESK, 8)(0.1, "present");
     const tags = tagStyles(html);
     expect(tags).toHaveLength(9);
     for (const t of tags) expect(t.height).toBe(TAG_H);
     // Each seat has the visible tag and the hover/focus tag, both holding the name.
     expect(html.match(new RegExp(`>${NAME}<`, "g"))).toHaveLength(18);
-    expect(html.match(/data-away-cue/g)).toHaveLength(1);
+    expect(html).not.toContain("data-away-cue");
     expect(html).not.toContain('data-marker="away"');
   });
 
@@ -446,24 +473,17 @@ describe("SeatOverlay presence per seat shape (D107)", () => {
     }
   });
 
-  it("desk-only away tag width includes the cue", () => {
-    const html = one("desk.single", DESK)(3, "away");
-    expect(html).toContain(`width:${tagWidth(`${NAME} Away`).width}px`);
-  });
-
-  it("chair-only away tag is grey with the ring and no away cue", () => {
-    const html = one("chair.office", CHAIR)(3, "away");
-    expect(html).toContain("bg-tile");
-    expect(html).toContain('data-marker="ring"');
-    expect(html).not.toContain("data-away-cue");
-    expect(html).not.toContain('data-marker="away"');
-  });
-
-  it("Standard away tag has no away cue and the same width as before", () => {
-    const html = one("desk.single")(3, "away");
-    expect(html).not.toContain("data-away-cue");
-    expect(html).toContain(`width:${tagWidth(NAME).width}px`);
-    expect(html).not.toContain(`width:${tagWidth(`${NAME} Away`).width}px`);
+  it("desk-only, chair-only and Standard away seats draw no visible tag", () => {
+    for (const html of [
+      one("desk.single", DESK)(3, "away"),
+      one("chair.office", CHAIR)(3, "away"),
+      one("desk.single")(3, "away"),
+    ]) {
+      expect(tagStyles(html)).toEqual([]);
+      expect(html).toContain('data-marker="ring"');
+      expect(html).toContain("data-away-cue");
+      expect(html).not.toContain(`width:${tagWidth(NAME).width}px`);
+    }
   });
 
   it("open tag is centred on the desk (desk-only) and on the 1x1 chair tile (chair-only)", () => {
