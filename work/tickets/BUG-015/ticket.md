@@ -8,7 +8,7 @@
 | Priority | P1 |
 | Size | M |
 | Areas | ui, ux |
-| Gate | none |
+| Gate | plan-approval |
 | Found in | unknown (Ming, 2026-12-06) |
 | Introduced in | SIM-060 (presence view name tags, `src/lib/sprites/tag-layout.ts`) |
 | Depends on | — |
