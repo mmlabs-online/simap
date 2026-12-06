@@ -26,6 +26,7 @@ import {
 import type { RoomDto } from "@/lib/rooms/types";
 import { offeredRooms } from "@/lib/rooms/visibility";
 import { placedArtEntries } from "@/lib/sprites/item-art";
+import { uploadedRefsOf } from "@/lib/sprites/worn-sheets";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { Card } from "../Card";
 import { presenceCopy } from "../copy/presence";
@@ -41,6 +42,7 @@ import { RoomSwitcherView } from "../RoomSwitcher";
 import { RoomMapSection } from "../roomlayout";
 import { useAtlas } from "../roomlayout/useAtlas";
 import { useCatalogImages } from "../roomlayout/useCatalogImages";
+import { useWornSheets } from "../roomlayout/useWornSheets";
 import { SeatDetailPanel } from "../seats/SeatDetailPanel";
 import { panelView, parseSeatParam } from "../seats/seat-view";
 import { createSeatsApi } from "../seats/seats-api";
@@ -183,7 +185,7 @@ function CheckinPageInner() {
       chat: () => void chatPanel.refreshNow(),
     };
   });
-  const { atlas } = useAtlas();
+  const { atlas: office } = useAtlas();
   // PRE-02 (D109): "Choose a seat" starts browse mode, which stays for the page load.
   const [browsing, setBrowsing] = useState(false);
   const [focus, setFocus] = useState<{ code: string; n: number } | null>(null);
@@ -293,6 +295,15 @@ function CheckinPageInner() {
     }),
   );
   const me = useMyCharacter(apiFetch, flow.popup.open);
+  // Worn uploaded items of seat occupants, chat authors and the member (their sheets load once per page).
+  const atlas = useWornSheets(
+    office,
+    uploadedRefsOf([
+      ...Object.values(mapView?.seatViews ?? {}).map((v) => v.character),
+      ...chatPanel.view.messages.map((m) => m.author.character),
+      me.character,
+    ]),
+  );
   // A member with no seat gets the Request-a-seat card instead of the welcome card (PRE-02, D109).
   if (
     requestCardOpen({

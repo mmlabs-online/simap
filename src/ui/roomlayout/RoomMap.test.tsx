@@ -11,6 +11,8 @@ import { walkGrid } from "@/lib/sprites/walk-path";
 import type { SeatShapeRef } from "@/lib/seat-sets/shape";
 
 const loaded = vi.hoisted(() => ({ on: false }));
+// The sheet store needs the signed-in provider; these tests draw the base atlas.
+vi.mock("./useWornSheets", () => ({ useWornSheets: (base: unknown) => base }));
 vi.mock("./useAtlas", () => ({
   useAtlas: () => ({
     atlas: loaded.on

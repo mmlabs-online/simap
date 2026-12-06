@@ -39,6 +39,7 @@ export function seededOptions(): { opts: LookOptions; id: (name: string) => stri
       hairMode: i.hairMode,
       recolourable: i.recolourable,
       hidden: false,
+      imageVersion: null,
     });
   }
   return { opts, id: (name) => ids.get(name)! };

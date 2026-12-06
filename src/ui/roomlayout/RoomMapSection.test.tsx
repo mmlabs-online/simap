@@ -13,6 +13,8 @@ const seen: {
   minZoom?: number;
   pending: boolean;
 }[] = [];
+// The sheet store needs the signed-in provider; these tests draw the base atlas.
+vi.mock("./useWornSheets", () => ({ useWornSheets: (base: unknown) => base }));
 vi.mock("./RoomMap", async (orig) => {
   const actual = await orig<typeof import("./RoomMap")>();
   return {

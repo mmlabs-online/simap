@@ -98,6 +98,7 @@ describe("refusedKey", () => {
       hairMode: null,
       recolourable: true,
       hidden: false,
+      imageVersion: null,
     });
     expect(refusedKey({ ...full, top: "t1" }, {}, o, ALL)).toBeNull();
   });
@@ -113,6 +114,7 @@ describe("lookOptionsOf", () => {
       hairMode: null,
       recolourable: false,
       hidden,
+      imageVersion: null,
     });
     const dto: WardrobeItemsDto = {
       items: {

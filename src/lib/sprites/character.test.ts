@@ -18,10 +18,12 @@ import {
   toFrameOps,
   walkKeyFrame,
   viewPose,
+  withLoadedItems,
   type CharacterLook,
   type Pose,
 } from "./character";
 import type { SpriteFrame, SpriteManifest } from "./types";
+import { DRAFT_SHEET_ID, parseUploadedItemKey } from "./wardrobe";
 
 type F = Partial<SpriteFrame>;
 const frame = (f: F = {}): SpriteFrame => ({
@@ -508,5 +510,73 @@ describe("trans pose (GAME-011)", () => {
       Object.entries(committed.frames).filter(([k]) => !k.endsWith(".trans.w")),
     );
     expect(hasTransition({ ...committed, frames: noW })).toBe(true);
+  });
+});
+
+describe("withLoadedItems (GAME-024)", () => {
+  const UP = "u-00000000-0000-4000-8000-000000000001-3";
+  const UPLOADED: CharacterLook = {
+    ...FULL,
+    top: { item: UP, colour: "#t" },
+    pants: { item: UP, colour: "#p" },
+    face: UP,
+    headwear: { item: UP, hairMode: "trim" },
+    hand: null,
+  };
+  const frames = (extra: Record<string, F> = {}) =>
+    mf({
+      "avatar.shadow": {},
+      "avatar.body.sit.s": {},
+      "avatar.shirt.sit.s": {},
+      "avatar.head.s": {},
+      "avatar.hair.2.s": {},
+      "avatar.hair.2.trim.s": {},
+      ...extra,
+    });
+
+  it("an uploaded key with no frames is dropped: face and headwear empty, top and pants base with colour kept", () => {
+    const m = frames();
+    const out = withLoadedItems(UPLOADED, m);
+    expect(out.face).toBeNull();
+    expect(out.headwear).toBeNull();
+    expect(out.top).toEqual({ item: null, colour: "#t" });
+    expect(out.pants).toEqual({ item: null, colour: "#p" });
+    const r = resolveCharacter(UPLOADED, SIT_S, m);
+    expect(r.missing.filter((k) => /face|headwear|hair/.test(k))).toEqual([]);
+    expect(r.ops.map((o) => o.key)).toContain("avatar.shirt.sit.s");
+    // headwear gone: the hair mode is full again, so full hair is looked for.
+    expect(r.missing).not.toContain("avatar.headwear.s");
+  });
+
+  it("a key with frames in the merged manifest resolves to the sheet key; the e frame serves w, flipped", () => {
+    const m = frames({
+      [`avatar.top.${UP}.stand.s`]: {},
+      [`avatar.top.${UP}.sit.s`]: {},
+      [`avatar.face.${UP}.s`]: {},
+      [`avatar.headwear.${UP}.e`]: {},
+    });
+    expect(withLoadedItems(UPLOADED, m)).toBe(UPLOADED);
+    const r = resolveCharacter(UPLOADED, SIT_S, m);
+    expect(r.ops.map((o) => o.key)).toEqual(
+      expect.arrayContaining([`avatar.top.${UP}.sit.s`, `avatar.face.${UP}.s`]),
+    );
+    const w = resolveCharacter(UPLOADED, { anim: "stand", dir: "w", frame: 0 }, m);
+    expect(w.ops.find((o) => o.slot === "headwear")).toMatchObject({
+      key: `avatar.headwear.${UP}.e`,
+      flip: true,
+    });
+  });
+
+  it("builtin keys are untouched: a builtin face with no frame is still reported missing; same object when unchanged", () => {
+    const m = frames();
+    expect(withLoadedItems(FULL, m)).toBe(FULL);
+    expect(resolveCharacter(FULL, SIT_S, m).missing).toContain("avatar.face.smile.s");
+  });
+
+  it("agrees with parseUploadedItemKey on what an uploaded key is", () => {
+    expect(parseUploadedItemKey(UP)).not.toBeNull();
+    const m = frames();
+    expect(withLoadedItems({ ...BASE, face: "u-nope" }, m).face).toBe("u-nope");
+    expect(withLoadedItems({ ...BASE, face: DRAFT_SHEET_ID }, m).face).toBe(DRAFT_SHEET_ID);
   });
 });

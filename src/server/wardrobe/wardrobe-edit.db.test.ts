@@ -78,6 +78,7 @@ describe("wardrobe items edit (db)", () => {
       hairMode: null,
       recolourable: false,
       hidden: true,
+      imageVersion: null,
     });
     expect(l.items.headwear[0]!.hairMode).toBe("trim");
     expect(l.items.outfit[2]!.recolourable).toBe(true);

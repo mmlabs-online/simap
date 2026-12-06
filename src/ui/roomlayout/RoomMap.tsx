@@ -17,6 +17,7 @@ import { idleOn } from "@/lib/sprites/idle";
 import { buildDrawList } from "@/lib/sprites/placement";
 import { tintStyle } from "@/lib/sprites/time-tint";
 import { drawPresence } from "@/lib/sprites/walk";
+import { uploadedRefsOf } from "@/lib/sprites/worn-sheets";
 import { walkGrid } from "@/lib/sprites/walk-path";
 import {
   ZOOM_MIN,
@@ -35,6 +36,7 @@ import { SeatOverlay } from "./SeatOverlay";
 import { useAtlas } from "./useAtlas";
 import { useReducedMotion } from "./useReducedMotion";
 import { useTimeTint } from "./useTimeTint";
+import { useWornSheets } from "./useWornSheets";
 import { useWalks } from "./useWalks";
 import { WalkLayer } from "./WalkLayer";
 import { useCameraEase } from "./useCameraEase";
@@ -122,7 +124,12 @@ export function RoomMap({
   minZoom = ZOOM_MIN,
   onFit,
 }: Props) {
-  const { atlas, failed, setFailed } = useAtlas();
+  const { atlas: office, failed, setFailed } = useAtlas();
+  const refs = useMemo(
+    () => uploadedRefsOf(Object.values(seatViews).map((v) => v.character)),
+    [seatViews],
+  );
+  const atlas = useWornSheets(office, refs);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);

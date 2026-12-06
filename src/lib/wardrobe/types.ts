@@ -34,6 +34,8 @@ export type WardrobeItemDto = {
   hairMode: HairMode | null;
   recolourable: boolean;
   hidden: boolean;
+  /** Sheet version of an uploaded item (part of its draw key); null for a builtin item. */
+  imageVersion: number | null;
 };
 export type WardrobeItemsDto = { items: Record<WardrobeSlot, WardrobeItemDto[]> };
 

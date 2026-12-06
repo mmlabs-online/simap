@@ -326,3 +326,31 @@ describe("boxOps and wornGrid (GAME-023)", () => {
     expect(g.cells[0].box).not.toBeNull();
   });
 });
+
+describe("uploaded head items (GAME-024)", () => {
+  const UP = "u-00000000-0000-4000-8000-0000000000a1-2";
+  const look = (): CharacterLook => ({
+    ...fromAvatarLook(lookFromChoice({ skin: 0, hair: 0, style: 1, shirt: 0 } as never)),
+    face: UP,
+    headwear: { item: UP, hairMode: "trim" },
+  });
+
+  it("unloaded uploaded face and headwear give the base head, not null", () => {
+    const base = headOpsOf(realAtlas.manifest, { ...look(), face: null, headwear: null });
+    expect(base).not.toBeNull();
+    expect(headOpsOf(realAtlas.manifest, look())).toEqual(
+      headOpsOf(realAtlas.manifest, { ...look(), headwear: null, face: null }),
+    );
+  });
+
+  it("a loaded headwear key from a merged manifest is drawn", () => {
+    const f = realAtlas.manifest.frames["avatar.head.s"];
+    const merged = {
+      ...realAtlas.manifest,
+      frames: { ...realAtlas.manifest.frames, [`avatar.headwear.${UP}.s`]: { ...f, w: 40 } },
+    };
+    const ops = headOpsOf(merged, look());
+    expect(ops).not.toBeNull();
+    expect(JSON.stringify(ops)).toContain(`avatar.headwear.${UP}.s`);
+  });
+});

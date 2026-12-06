@@ -21,6 +21,7 @@ export function item(
     hairMode: slot === "headwear" ? "trim" : null,
     recolourable: slot === "top" || slot === "outfit",
     hidden: false,
+    imageVersion: null,
     ...over,
   };
 }

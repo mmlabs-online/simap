@@ -418,6 +418,7 @@ describe("items", () => {
         hairMode: s.hairMode,
         recolourable: s.recolourable,
         hidden: false,
+        imageVersion: null,
       };
       const key = s.slot === "outfit" ? "top" : s.slot;
       const expected = characterOfStored(

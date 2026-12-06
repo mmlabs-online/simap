@@ -51,6 +51,20 @@ afterAll(async () => {
 });
 
 describe("wardrobe items (db)", () => {
+  it("listWardrobeItems: an uploaded item has imageVersion = image_version, a builtin item null", async () => {
+    const o = await seeded();
+    await pool.query(
+      `insert into wardrobe_items (org_id, slot, image_drive_file_id, image_version, name, sort)
+       values ($1, 'face', 'file_list_abcdefghij', 4, 'Mask', 99)`,
+      [o.orgId],
+    );
+    const face = (await listWardrobeItems(pool, o.scope)).items.face;
+    expect(face.filter((i) => i.builtinKey === null).map((i) => i.imageVersion)).toEqual([4]);
+    expect(face.filter((i) => i.builtinKey !== null).every((i) => i.imageVersion === null)).toBe(
+      true,
+    );
+  });
+
   it("seeds a new org on its first member: rows equal SEED_WARDROBE_ITEMS, all visible, marker set", async () => {
     const o = await seeded();
     const rows = await items(o.orgId);
