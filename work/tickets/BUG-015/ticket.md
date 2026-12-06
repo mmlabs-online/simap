@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | BLOCKED |
+| State | DONE |
 | Severity | S2 |
 | Priority | P1 |
 | Size | M |
@@ -13,10 +13,10 @@
 | Introduced in | SIM-060 (presence view name tags, `src/lib/sprites/tag-layout.ts`) |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-06 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/307 |
 
 ## Report
 Ming, 2026-12-06: "ở home checkin, trên map không luôn hiện tên user trên seat, chỉ khi hover vào mới thấy, còn tên
@@ -80,6 +80,7 @@ tag cut off at the map edge.
 
 ## Notes / answers from Ming
 Waiting for Ming: plan approval (P1 policy `high-paths+P1`; M-143)
+- 2026-12-06 Plan approved (Ming: "duyệt plan BUG-015"), including the three assumptions in the plan.
 
 ## Handoff
 
@@ -88,3 +89,9 @@ Waiting for Ming: plan approval (P1 policy `high-paths+P1`; M-143)
 - Done: consult (frontend, ux), plan.md READY (anchor tags above the character's head via new `SeatBox.spotX/headY`, remove the name-less dot, stack/truncate, D80 amendment row).
 - In progress / next: Ming approves the plan (M-143), then implement on top of BUG-014 (both touch `src/lib/sprites/placement.ts`).
 - Gotchas: shallow clone — `git log` cannot date the origin; tag widths are estimated (`CHAR_W`), wide glyphs may still overlap.
+
+### 2026-12-06 — claude — DONE
+- Agent calls: 4 after approval (implementer×2 default 71k + 41k, reviewer×2 default 59k + resumed run after a usage-limit stop; totals as reported by the Agent tool)
+- Done: tags anchored above the character's head (`SeatBox.spotX/headY`), name-less dot removed, plan try order with row-0 slot reservation, D148 (renumbered from D146 at merge: main took D146/D147 in #303); regression test fails on the old code on the dot check (5 dots at 1×, 6 at 0.75×) and passes now; all checks green. PR https://github.com/mmlabs-online/simap/pull/307 (#302 merged before the fix, with the record only).
+- In progress / next: Ming reviews and merges; visual check of tags vs the row above and D92 bubbles.
+- Gotchas: attempt 1's `crowded` rule truncated almost every tag (REWORK); `verify.test.ts` has a one-second `exp` timing flake (unrelated).

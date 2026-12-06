@@ -1005,6 +1005,32 @@ describe("presence per seat shape", () => {
     list.ops.filter((o) => o.type === "frame" && o.key.startsWith("avatar."));
   const screens = (list: ReturnType<typeof draw>) => list.ops.filter((o) => o.type === "screen");
 
+  it("seats carry spotX (spot centre) and headY (top of the character's art)", () => {
+    const headOf = (list: ReturnType<typeof draw>) => Math.min(...avatarOps(list).map((o) => o.y));
+    for (const [list, tileX, tileY] of [
+      [draw("desk.single", 0, 3, 2, STANDARD_SEAT_SHAPE), 3, 2],
+      [draw("desk.single", 0, 3, 2, DESK), 3, 2],
+      [draw("chair.office", 0, 3, 2, CHAIR), 3, 2],
+    ] as const) {
+      const [seat] = list.seats;
+      // The spot is the seat's chair or standing tile: spotX is its centre, headY the art top (above the tile top).
+      expect(seat.spotX % TILE).toBe(TILE / 2);
+      expect(Math.abs(seat.spotX - (tileX * TILE + TILE / 2))).toBeLessThanOrEqual(2 * TILE);
+      expect(seat.headY).toBe(headOf(list));
+      expect(seat.headY).toBeLessThan((tileY + 3) * TILE);
+    }
+    const away = draw("desk.single", 0, 3, 2, DESK, { presence: { s1: "away" } });
+    expect(avatarOps(away)).toEqual([]);
+    expect(away.seats[0].headY).toBe(headOf(draw("desk.single", 0, 3, 2, DESK)));
+    const empty = buildDrawList(
+      room({ seats: [{ ...place("s1", "desk.single", 3, 2, 0), code: "A1" }] }),
+      { s1: view({ state: "empty", avatarSeed: null }) },
+      manifest,
+      monitor,
+    );
+    expect(empty.seats[0].headY % TILE).toBe(0);
+  });
+
   it("standing: set only on desk-only seats", () => {
     expect(draw("desk.single", 0, 3, 2, DESK).seats[0].standing).toBe(true);
     expect("standing" in draw("chair.office", 0, 3, 2, CHAIR).seats[0]).toBe(false);

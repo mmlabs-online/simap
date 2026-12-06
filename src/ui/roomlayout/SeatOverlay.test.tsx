@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import type { RoomLayout, SeatView } from "@/lib/sprites/layout";
 import { buildDrawList } from "@/lib/sprites/placement";
 import type { SpriteManifest } from "@/lib/sprites/types";
-import { screenRect } from "@/lib/sprites/zoom";
-import { tagWidth } from "@/lib/sprites/tag-layout";
+import { screenEdge, screenRect } from "@/lib/sprites/zoom";
+import { GAP, TAG_H, tagWidth } from "@/lib/sprites/tag-layout";
 import type { SeatShape } from "@/lib/seat-sets/shape";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import { SeatOverlay } from "./SeatOverlay";
@@ -390,9 +390,8 @@ describe("SeatOverlay presence per seat shape (D107)", () => {
       );
   };
 
-  it("desk-only away tag shows the Away text, and the away glyph as a dot; present has no cue", () => {
+  it("desk-only away tag shows the Away text; present has no cue", () => {
     const r = one("desk.single", DESK);
-    const crowded = one("desk.single", DESK, 8);
     const away = r(3, "away");
     expect(away).toContain('data-presence="away"');
     expect(away).toContain('data-marker="ring"');
@@ -400,10 +399,51 @@ describe("SeatOverlay presence per seat shape (D107)", () => {
     expect(away).toContain(roomlayoutCopy.presence.away);
     expect(away).toContain("bg-tile");
     expect(r(3, "present")).not.toContain("data-away-cue");
-    const dot = crowded(0.1, "away");
-    expect(dot).toContain('data-marker="away"');
-    // Only the desk-only seat's dot swaps the ring for the glyph; the Standard crowd seats keep theirs.
-    expect(dot.match(/data-marker="away"/g)).toHaveLength(1);
+  });
+
+  const tagStyles = (html: string) =>
+    [...html.matchAll(/data-presence="[^"]*" class="[^"]*" style="([^"]*)"/g)].map((m) => ({
+      left: Number(/left:(-?\d+)(?:px)?/.exec(m[1])![1]),
+      top: Number(/top:(-?\d+)(?:px)?/.exec(m[1])![1]),
+      width: Number(/width:(\d+)(?:px)?/.exec(m[1])![1]),
+      height: Number(/height:(\d+)(?:px)?/.exec(m[1])![1]),
+    }));
+
+  it("always mode: crowded room at zoom 0.1 renders a text tag per occupied seat and no dot", () => {
+    const html = one("desk.single", DESK, 8)(0.1, "away");
+    const tags = tagStyles(html);
+    expect(tags).toHaveLength(9);
+    for (const t of tags) expect(t.height).toBe(TAG_H);
+    // Each seat has the visible tag and the hover/focus tag, both holding the name.
+    expect(html.match(new RegExp(`>${NAME}<`, "g"))).toHaveLength(18);
+    expect(html.match(/data-away-cue/g)).toHaveLength(1);
+    expect(html).not.toContain('data-marker="away"');
+  });
+
+  it("always mode: tag anchor follows zoom (screenEdge of spotX/headY) at 0.5, 1 and 3", () => {
+    const l: RoomLayout = {
+      w: 16,
+      h: 10,
+      floors: [],
+      fixtures: [],
+      seats: [{ id: "s", code: "A1", sprite: "desk.single", x: 6, y: 5, rotation: 0 as const }],
+    };
+    const v: Record<string, SeatView> = {
+      s: { state: "occupied", avatarSeed: "u", name: NAME, look: null },
+    };
+    const list = buildDrawList(l, v, manifest, {});
+    const seat = list.seats[0];
+    for (const z of [0.5, 1, 3]) {
+      const html = renderToStaticMarkup(
+        <SeatOverlay list={list} views={v} zoom={z} tags="always" presence={{ s: "present" }} />,
+      );
+      const [t] = tagStyles(html);
+      const ay = screenEdge(seat.headY, list.bounds.y, z);
+      expect(
+        Math.abs(t.left + t.width / 2 - screenEdge(seat.spotX, list.bounds.x, z)),
+      ).toBeLessThanOrEqual(1);
+      expect(t.top).toBe(Math.max(0, ay - GAP - TAG_H));
+    }
   });
 
   it("desk-only away tag width includes the cue", () => {
