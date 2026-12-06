@@ -1,3 +1,4 @@
+import { FRONT_BAND } from "./desk-top";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { LIBRARY_ITEMS, libraryItem } from "@/lib/map-items/library";
@@ -8,6 +9,7 @@ import {
   type SeatDevice,
   type SeatView,
 } from "./layout";
+import { REGISTRY } from "./registry";
 import { avatarFor, fnv1a, HAIR_RAMP, SHIRT_RAMP, SKIN_RAMP } from "./avatar";
 import { fromAvatarLook } from "./character";
 import {
@@ -427,15 +429,21 @@ describe("catalog device images (SIM-036.4)", () => {
     buildDrawList(room({ seats: [desk(rotation)] }), {}, manifest, { s1: devices }, () => ready);
   const imgs = (ops: DrawOp[]) => ops.flatMap((o) => (o.type === "image" ? [o] : []));
 
-  it("catalog image op at the slot position, centred on the slot frame", () => {
+  it("catalog image op in its kind's slot box (phone 12 px), on the tabletop, instead of the slot frame", () => {
     for (const rotation of [0, 90, 180, 270]) {
       const withImage = draw([{ type: "Headset", deviceType: type() }], true, rotation);
-      const builtin = draw([{ type: "IP phone" }], true, rotation);
       const [img] = imgs(withImage.ops);
-      const f = builtin.ops.find((o) => o.type === "frame" && o.key === "device.phone");
-      expect(img, String(rotation)).toMatchObject({ src: "t1", version: 2, w: 24, h: 24 });
-      expect(img.x).toBe((f?.x ?? 0) + Math.floor(((f?.w ?? 0) - 24) / 2));
-      expect(img.y).toBe((f?.y ?? 0) + Math.floor(((f?.h ?? 0) - 24) / 2));
+      expect(img, String(rotation)).toMatchObject({ src: "t1", version: 2, w: 12, h: 12 });
+      const deskOp = withImage.ops.find((o) => o.type === "frame" && o.key.startsWith("desk."))!;
+      const top = REGISTRY[(deskOp as { key: string }).key].top!;
+      const [ax, ay] = manifest.frames[(deskOp as { key: string }).key].anchor;
+      const tx = (deskOp as { x: number }).x - ax + top[0];
+      const ty = (deskOp as { y: number }).y - ay + top[1];
+      // The base strip (bottom 10 px, no inset under 16 px wide) lies inside the declared tabletop.
+      expect(img.x).toBeGreaterThanOrEqual(tx);
+      expect(img.x + 12).toBeLessThanOrEqual(tx + top[2]);
+      expect(img.y + 2).toBeGreaterThanOrEqual(ty);
+      expect(img.y + 12).toBeLessThanOrEqual(ty + top[3]);
       expect(frames(withImage.ops)).not.toContain("device.phone");
     }
   });
@@ -470,11 +478,19 @@ describe("catalog device images (SIM-036.4)", () => {
     expect(at).toBeLessThan(desk);
   });
 
-  it("images after the second slot stack and the cap is 4 per kind", () => {
+  it("the cap is 4 per kind; the images do not overlap", () => {
     const list = draw(Array.from({ length: 6 }, () => ({ type: "H", deviceType: type() })));
-    const xs = imgs(list.ops).map((o) => o.x);
-    expect(xs).toHaveLength(4);
-    expect(xs[3] - xs[2]).toBe(3);
+    const found = imgs(list.ops);
+    expect(found).toHaveLength(4);
+    for (let i = 0; i < found.length; i++) {
+      for (let j = i + 1; j < found.length; j++) {
+        const a = found[i];
+        const b = found[j];
+        const apart =
+          a.x + 12 <= b.x || b.x + 12 <= a.x || a.y + 12 <= b.y + 2 || b.y + 12 <= a.y + 2;
+        expect(apart, `${i} and ${j}`).toBe(true);
+      }
+    }
   });
 });
 
@@ -601,6 +617,32 @@ describe("catalog art per direction (SIM-039.8)", () => {
     expect(list.unknown).toEqual(["plant.large"]);
   });
 
+  it("desk custom image: devices sit inside the image's default tabletop, not the desk.single offsets", () => {
+    const set = ["Monitor", "Monitor", "Laptop", "PC", "IP phone", "Printer"].map((t) => ({
+      type: t,
+    }));
+    const items = [withArt("desk.single", { s: png(), e: png(), n: png(), w: png() })];
+    for (const rotation of [0, 90, 180, 270]) {
+      const long = rotation === 0 || rotation === 180;
+      const layout = room({ seats: [desk(rotation)] });
+      const image = () => (long ? { w: 64, h: 48 } : { w: 32, h: 80 });
+      const list = buildDrawList(layout, {}, manifest, { s1: set }, undefined, { items, image });
+      const img = imgs(list.ops).find((o) => o.src.startsWith("item:desk.single"))!;
+      // Default tabletop: 2 px in, minus the front band.
+      const topBottom = img.y + img.h - Math.round(img.h * FRONT_BAND);
+      const devs = list.ops.flatMap((o) =>
+        o.type === "frame" && o.key.startsWith("device.") ? [o] : [],
+      );
+      expect(devs, String(rotation)).toHaveLength(6);
+      for (const d of devs) {
+        if (d.key === "device.pc") continue; // stands outside the desk, on the occupant's side
+        expect(d.x, `${rotation} ${d.key}`).toBeGreaterThanOrEqual(img.x);
+        expect(d.x + d.w, `${rotation} ${d.key}`).toBeLessThanOrEqual(img.x + img.w);
+        expect(d.y + d.h, `${rotation} ${d.key}`).toBeLessThanOrEqual(topBottom);
+      }
+    }
+  });
+
   it("desk custom image keeps the seat box, chair and device slots; chair and floor images work", () => {
     const layout = room({
       seats: [desk()],
@@ -670,6 +712,67 @@ describe("presence view (PRE-06)", () => {
     expect(screen.y).toBeGreaterThanOrEqual(mon.y);
     expect(screen.x + screen.w).toBeLessThanOrEqual(mon.x + mon.w);
     expect(screen.y + screen.h).toBeLessThanOrEqual(mon.y + mon.h);
+  });
+
+  it("screen rects equal the drawn monitor rects after the layout (two monitors, desk w)", () => {
+    const west = { ...place("s1", "desk.single", 2, 2, 270), code: "A1" };
+    const list = buildDrawList(
+      room({ seats: [west] }),
+      occupied,
+      manifest,
+      devices("Monitor", "Monitor"),
+      undefined,
+      { presence: { s1: "present" } },
+    );
+    const mons = list.ops.filter((o) => o.type === "frame" && o.key.startsWith("device.monitor"));
+    const found = screens(list);
+    expect(mons).toHaveLength(2);
+    expect(found).toHaveLength(2);
+    // The two monitors are apart (BUG-016) and each screen sits inside its own frame.
+    expect(mons[0].y + mons[0].h).toBeLessThanOrEqual(mons[1].y + mons[1].h - 10);
+    // Paint order is back to front, so screen i belongs to monitor i (frames may overlap above the base strip).
+    found.forEach((sc, i) => {
+      const m = mons[i];
+      expect(sc.x).toBeGreaterThanOrEqual(m.x);
+      expect(sc.y).toBeGreaterThanOrEqual(m.y);
+      expect(sc.x + sc.w).toBeLessThanOrEqual(m.x + m.w);
+      expect(sc.y + sc.h).toBeLessThanOrEqual(m.y + m.h);
+    });
+    expect(new Set(found.map((sc) => `${sc.x},${sc.y}`)).size).toBe(2);
+  });
+
+  it("BUG-017: the screen rect of an image monitor equals its drawn image box", () => {
+    const mon = (id: string) => ({
+      type: "Monitor",
+      deviceType: { id, slot: "monitor" as const, hasImage: true, imageVersion: 1, sprite: null },
+    });
+    for (const rotation of [0, 90, 180, 270]) {
+      for (const list of [[mon("m1")], [mon("m1"), mon("m2")]]) {
+        const seat = { ...place("s1", "desk.single", 2, 2, rotation), code: "A1" };
+        const out = buildDrawList(
+          room({ seats: [seat] }),
+          occupied,
+          manifest,
+          { s1: list },
+          () => true,
+          { presence: { s1: "present" } },
+        );
+        const boxes = out.ops.flatMap((o) =>
+          o.type === "image" ? [{ src: o.src, x: o.x, y: o.y, w: o.w, h: o.h }] : [],
+        );
+        const found = screens(out);
+        expect(boxes, String(rotation)).toHaveLength(list.length);
+        expect(found, String(rotation)).toHaveLength(list.length);
+        // The screen glow is the drawn rect inset by 2 px (placement.ts `screenRect`): same x range, on its top or bottom edge.
+        for (const b of boxes) {
+          const same = found.filter(
+            (sc) =>
+              sc.x === b.x + 2 && sc.w === b.w - 4 && (sc.y === b.y + b.h - 2 || sc.y === b.y + 2),
+          );
+          expect(same.length, `${rotation} ${b.src}`).toBeGreaterThanOrEqual(1);
+        }
+      }
+    }
   });
 
   it("unassigned seat unchanged; presence undefined gives the ops of a call without the option", () => {

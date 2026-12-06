@@ -25,12 +25,16 @@ import {
   TRANS_KEYS,
   TRANS_LIFT,
 } from "./metrocity.mjs";
+import { SEASONAL_FLOORS } from "./floors.mjs";
 import { frameDigest, pack } from "./pack.mjs";
 import { decodePng, readPngSize } from "./png.mjs";
 import { blit, create, crop } from "./raster.mjs";
 import { WARDROBE_KEYS } from "./wardrobe.mjs";
 
 const json = JSON.parse(readFileSync("public/sprites/office.json", "utf8"));
+// 13 seasonal tiles (floors.mjs) + 5 pastel floors (FLOORS in placeholders.mjs).
+const SIM_135_FLOORS = Object.keys(SEASONAL_FLOORS).length + 5;
+
 const size = readPngSize(readFileSync("public/sprites/office.png"));
 
 describe("committed atlas", () => {
@@ -233,7 +237,34 @@ describe("committed atlas", () => {
       expect(json.meta.sources[key], key).toBe(b.source);
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
-    expect(Object.keys(json.frames)).toHaveLength(249 + WARDROBE_KEYS.length);
+    expect(Object.keys(json.frames)).toHaveLength(249 + WARDROBE_KEYS.length + SIM_135_FLOORS);
+  });
+
+  // Fixture generated once from the committed atlas before SIM-135 with `frameDigest` of pack.mjs over every frame
+  // (work/tickets/SIM-135/impl-log.md, Commands). This ticket adds the 18 new floor frames only.
+  it("every pre-SIM-135 frame is unchanged", () => {
+    const before = JSON.parse(
+      readFileSync("scripts/sprites/fixtures/atlas-before-sim-135.json", "utf8"),
+    ) as Record<string, Frame & { tiles: number[]; blocks: boolean; source: string; sha: string }>;
+    expect(Object.keys(before)).toHaveLength(387);
+    for (const [key, b] of Object.entries(before)) {
+      const f = json.frames[key];
+      expect(f, key).toBeDefined();
+      expect([f.w, f.h, f.anchor, f.head, f.tiles, f.blocks], key).toEqual([
+        b.w,
+        b.h,
+        b.anchor,
+        b.head,
+        b.tiles,
+        b.blocks,
+      ]);
+      expect(json.meta.sources[key], key).toBe(b.source);
+      expect(frameDigest(atlas, f), key).toBe(b.sha);
+    }
+    expect(Object.keys(json.frames)).toHaveLength(387 + SIM_135_FLOORS);
+    for (const k of Object.keys(json.frames)) {
+      if (!(k in before)) expect(k, k).toMatch(/^floor\./);
+    }
   });
 
   it("the 8 trans frames exist, each the size of its sit frame, with the head and lift anchors; each is the stand frame with the thigh band closed up", () => {

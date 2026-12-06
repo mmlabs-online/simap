@@ -2604,6 +2604,7 @@
   },
   "missing": [
     "floor.lavender",
+    "floor.mint, floor.sky, floor.sand, floor.peach, floor.grey and the 13 seasonal floors floor.xmas.*, floor.newyear.*, floor.winter.frost (SIM-135, drawn in scripts/sprites/placeholders.mjs and floors.mjs)",
     "wall.face.shade",
     "partition.glass (Premium)",
     "desk.pair (compose two desk.single back to back)",

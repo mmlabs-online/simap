@@ -2604,7 +2604,8 @@
     "layer": "furniture",
     "tiles": [2, 2],
     "blocks": true,
-    "shadow": true
+    "shadow": true,
+    "top": [3, 2, 52, 50]
   },
   "desk.pair.n": {
     "group": "desk",
@@ -2612,7 +2613,8 @@
     "layer": "furniture",
     "tiles": [2, 2],
     "blocks": true,
-    "shadow": true
+    "shadow": true,
+    "top": [3, 6, 58, 46]
   },
   "desk.pair.s": {
     "group": "desk",
@@ -2620,7 +2622,8 @@
     "layer": "furniture",
     "tiles": [2, 2],
     "blocks": true,
-    "shadow": true
+    "shadow": true,
+    "top": [3, 2, 58, 50]
   },
   "desk.pair.w": {
     "group": "desk",
@@ -2628,7 +2631,8 @@
     "layer": "furniture",
     "tiles": [2, 2],
     "blocks": true,
-    "shadow": true
+    "shadow": true,
+    "top": [9, 2, 52, 50]
   },
   "desk.single.e": {
     "group": "desk",
@@ -2636,7 +2640,8 @@
     "layer": "furniture",
     "tiles": [1, 2],
     "blocks": true,
-    "shadow": true
+    "shadow": true,
+    "top": [0, -18, 30, 63]
   },
   "desk.single.n": {
     "group": "desk",
@@ -2644,7 +2649,8 @@
     "layer": "furniture",
     "tiles": [2, 1],
     "blocks": true,
-    "shadow": true
+    "shadow": true,
+    "top": [1, -17, 62, 31]
   },
   "desk.single.s": {
     "group": "desk",
@@ -2652,7 +2658,8 @@
     "layer": "furniture",
     "tiles": [2, 1],
     "blocks": true,
-    "shadow": true
+    "shadow": true,
+    "top": [1, -19, 62, 31]
   },
   "desk.single.w": {
     "group": "desk",
@@ -2660,7 +2667,8 @@
     "layer": "furniture",
     "tiles": [1, 2],
     "blocks": true,
-    "shadow": true
+    "shadow": true,
+    "top": [1, -18, 31, 64]
   },
   "device.laptop.e": {
     "group": "device",
@@ -2866,6 +2874,14 @@
     "blocks": false,
     "shadow": false
   },
+  "floor.grey": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
   "floor.lavender": {
     "group": "floor",
     "dir": null,
@@ -2874,7 +2890,143 @@
     "blocks": false,
     "shadow": false
   },
+  "floor.mint": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.newyear.confetti": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.newyear.frost2027": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.newyear.gold2027": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.newyear.night": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.peach": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.sand": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.sky": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.winter.frost": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
   "floor.wood": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.xmas.candycane": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.xmas.gingerbread": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.xmas.gingerbread.house": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.xmas.holly": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.xmas.holly.sparse": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.xmas.pine": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.xmas.plaid": {
+    "group": "floor",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [1, 1],
+    "blocks": false,
+    "shadow": false
+  },
+  "floor.xmas.snow": {
     "group": "floor",
     "dir": null,
     "layer": "floor",

@@ -46,4 +46,13 @@ describe("floorOptions", () => {
   it("never adds a non-floor current sprite", () => {
     expect(keys(floorOptions(catalog, [], "desk.single"))).not.toContain("desk.single");
   });
+
+  it("lists all 22 non-hidden catalog floors in catalog order", () => {
+    const floors = Array.from({ length: 22 }, (_, n) =>
+      row(`floor.f${String(n).padStart(2, "0")}`, `Floor ${n}`),
+    );
+    expect(
+      keys(floorOptions([...floors, row("desk.single", "Desk", { kind: "seat" })], [], null)),
+    ).toEqual(floors.map((f) => f.builtinKey));
+  });
 });

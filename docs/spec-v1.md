@@ -145,6 +145,7 @@ needs to show.
 | CharacterOption | org, kind (skin / hair colour / shirt colour / pants and shoes colour / hair style), name (unique within its kind, case- and space-insensitive), colour (colour kinds) or built-in style key (hair style), built-in key (seeded rows only), order, hidden (yes/no) | VIS-06 (D136). Seeded per org from today's ramps and the built-in hair styles; existing looks map to these rows. Admins add colours; hair styles are built-in only. Never deleted; a hidden option stays on members who wear it. |
 | WardrobeItem | org, slot (top / outfit / headwear / face; hand later with SIM-089), name (unique within the slot, case- and space-insensitive), art (bundled sprite key or uploaded sheet file reference), hair mode (headwear: full / trim / hidden), recolourable (yes/no), order, hidden (yes/no), licence confirmed by and at (uploads) | VIS-06, VIS-07 (D137). Bundled starter items seeded per org; Admin uploads belong to their org and are worn only there. Free to wear; no ownership in v1. Never deleted. |
 | OrgAiSetting | org (one per org), provider (`anthropic` / `gemini`), model, key ciphertext, key IV, key version, key last 4, updated by, updated at | BYOK AI setting for LAY-08 (D111, D117). The key is encrypted with the current keyring key (`org_id` as AAD), never returned (only last 4) and never logged. No row, or a key that cannot be decrypted = feature off for the org. |
+| OrgSeason (SHL-04) | org (one per org), season key (optional; empty = off), updated by, updated at | Seasonal colour theme of the org (SHL-04, D146). No end date (OQ-103). The key is plain text checked against the season list in code at the API, not a DB enum, so adding a season needs no migration. No row, empty key or a key no longer in the list = no season. Not used for authorization. |
 | AiLayoutRun | org, room, actor (Identity `sub`), prompt (≤ 2,000 chars), provider, model, step (`size` / `layout`), outcome (`ok` / `prompt_invalid` / `provider_error` / `bad_output`), reason, summary, created at | One row per AI generation attempt (LAY-08, D115); keeps the prompt outside the audit `meta`, which SYS-03 keeps small. One audit row (`ai_layout.generated` / `ai_layout.refused`) points to it by id. Kept indefinitely like audit (D38). |
 | Group | org, name (unique), colour | Label only. |
 | Project | org, code (unique), name | Label only. |
@@ -1014,6 +1015,63 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   The rail shows the short logo (`simap-icon.svg`) in place of the full logo, and its tooltips show above the page
   content (D97). The mobile bottom bar is unchanged.
 
+**SHL-04 Seasonal colour themes (Admin; D146, Ming 2026-12-06; P1)**
+
+A season (Christmas first, later Tet, Halloween and others) changes a few brand and accent colours for a whole org for
+a while. It is a framework with a list of seasons, not a Christmas one-off (Ming, 2026-12-06).
+- [ ] **Season list in code.** simap keeps a list of seasons in code. Each season has a stable key (e.g.
+  `christmas`), an English display name and a light and a dark palette. Christmas is the only season in this scope.
+  To add a season you add a list entry and its palette file, with no schema change and no migration. Only one season
+  can be on for an org at a time.
+- [ ] **Org setting (Admin).** An org Admin (including the D86 super-admin grant, Admin in the token's `org` only)
+  turns a season on (picks one from the list) or off for their org (Ming, 2026-12-06). The setting is org data: it is
+  stored per org in the DB with `org_id`, read and written only for the verified token's `org`, and changed only by
+  roles from `org_roles` or D86 (R6). Managers and Users cannot change it (403 from the auth wrapper, R7). An unknown
+  season key is refused with 422 at the API. A stored key that is no longer in the list counts as off. Every change
+  writes one audit row (SYS-03) with the old and new key. The control is Configurations → Theme (SHL-05, OQ-101):
+  a season dropdown ("None" plus every season in the list), a light and dark preview of the season colours, Save.
+  The season stays on until an Admin turns it off; there is no automatic end date (OQ-103).
+- [ ] **Applies to every member, no opt-out.** When a season is on, every member of the org sees it on every
+  signed-in page, in light and in dark. Members cannot turn it off for themselves (Ming, 2026-12-06). Switching org
+  (AUT-06) shows the season of the new org, or none.
+- [ ] **A separate axis from light/dark (SHL-02).** The season never changes the member's light/dark choice. In each
+  mode it overrides only these brand and accent colour tokens (OQ-102): `--color-workspace-primary`,
+  `--color-workspace-hover`, `--color-workspace-action`, `--color-workspace-action-hover`, `--color-pixel-primary`,
+  `--color-pixel-hover` and `--color-focus`; the token test fails if a season sets any other token, and a season's
+  light and dark palettes set the same tokens. It never overrides text,
+  surface, border or status tokens (success, warning, danger, info), so status keeps its meaning and is still never
+  shown by colour alone (§8). Turning the season off shows the normal light or dark theme again with no code change or
+  deploy.
+- [ ] **Contrast.** Every season palette, in light and in dark, meets the same WCAG contrast rules as the base tokens
+  (text 4.5:1, non-text 3:1; WCAG 1.4.11). The same automated token test checks it, so a palette that fails cannot
+  ship.
+- [ ] **No flash.** A member with a season on does not see the base colours first and then the season colours on
+  page load. The season must already be applied at first paint, the same way the light/dark choice is (SHL-02). The
+  token lives only in browser memory (D4), so the server does not know the org when it sends the page; how the first
+  paint knows the season is a plan decision (for example, the last known season of the active org is kept on the
+  device and checked against the org setting after sign-in).
+- [ ] **Sign-in and pre-org screens (OQ-104).** The sign-in, sign-up and password-reset screens and the org picker
+  show the season of the org last used on this device, when that org has a season on (kept on the device from the
+  last signed-in visit). A device with no known org, or whose last org has no season, shows the base theme. Ming
+  accepts that a shared device may show the previous user's org season before sign-in.
+- [ ] **Change reaches members (OQ-105).** After an Admin changes the setting, the Admin sees the change at once, and
+  other tabs of the same browser follow at once. Other members' open tabs pick it up the next time they read
+  `GET /api/me` (page load, token or permission refresh) or when the tab becomes visible again (checked at most about
+  every 5 minutes). No realtime push.
+- [ ] **Out of scope (Ming, 2026-12-06; he tickets them later):** decorations of any kind: falling snow or other
+  effects, banners, seasonal sprite items (e.g. Santa hats on characters, Christmas trees on the map), seasonal map
+  tiles or furniture, seasonal copy or logos. A per-member opt-out is not built (decided above). See §10.
+
+**SHL-05 Configurations menu (Admin; D147, Ming 2026-12-06; P1)**
+- [ ] The nav has one Admin-only entry **Configurations** (in place of the separate Device types, Map items and
+  Characters entries) with four sub-entries, in this order: **Device types**, **Map items**, **Characters** and
+  **Theme** (SHL-04). The existing pages keep their URLs; Theme is a new Admin page. Managers and Users do not see the
+  entry (hiding is UX only; the APIs enforce permissions, SYS-01).
+- [ ] In the expanded sidebar Configurations is a group that opens and closes and shows its sub-entries indented; it
+  opens by itself and shows the active indicator when the current page is one of them. On the icons-only rail
+  (SHL-03) and the mobile bottom bar, Configurations is one entry; how its sub-entries are reached there: OQ-107.
+- [ ] Later Admin settings pages (for example Settings → AI, LAY-08) go under Configurations: OQ-108.
+
 **Visual style:** follow seatMGT's look: its UI kit (Card, Button, Chip, Avatar, RoleBadge, FilledInput,
 EntityFormDialog), seat tiles, room cards, fonts and icons. UI copy is English by default (D36).
 
@@ -1613,6 +1671,10 @@ little, and characters that members dress from the options their Admin sets up.
   balance column; points are never bought with money or turned into money (billing stays in the admin portal, §9).
 - Drawing the remaining code-drawn furniture placeholders (rack server, phone, PC, dual monitor, whiteboard, glass
   partition, stairs, elevator, bookshelf, floor lamp, `desk.pair`, keyboard, mouse): OQ-99.
+- Seasonal decorations on top of SHL-04 colour themes (Ming, 2026-12-06: out of SHL-04 scope, he tickets them later):
+  falling snow or other effects, banners, seasonal sprite items (Santa hats on characters, Christmas trees on the map),
+  seasonal map tiles or furniture, seasonal copy or logos. More seasons after Christmas (Tet, Halloween…) are list
+  entries on the SHL-04 framework, each with its own palette.
 
 ## 11. Open questions
 
@@ -1873,12 +1935,46 @@ the points the answers left open. All five were answered on 2026-12-03 with thei
   today's choices visible, the new styles, pants colours and items hidden until an Admin shows them. *Blocks: the
   character options model ticket.*
 
-New questions get the next free number (OQ-101).
+**Seasonal colour themes (SHL-04, Ming 2026-12-06).** Ming decided: Admin on/off per org in the DB, no member
+opt-out, colour tokens only (decorations later), a general season framework with Christmas first. These points are
+open; each has a PM default.
+- **OQ-101 Where the Admin control lives (SHL-04).** *Answered 2026-12-06 (Ming, D147): a new Admin nav group
+  Configurations with Device types, Map items, Characters and Theme; the season control is the Theme page (SHL-05).* Default: a new **Settings → Appearance** page next to Settings →
+  AI (LAY-08), Admin only, clean UI kit (D52): a season dropdown ("None" plus every season in the list), a light and
+  dark preview of the season colours, Save. Alternative: a toggle on the Dashboard or in the org switcher menu.
+  *Blocks: the SHL-04 Admin UI ticket.*
+- **OQ-102 Which tokens a season may override (SHL-04).** *Answered 2026-12-06 (Ming: "ok", D146): the default below.* Default: only the brand and accent group, in light and dark:
+  `--color-workspace-primary`, `--color-workspace-hover`, `--color-workspace-action`,
+  `--color-workspace-action-hover`, `--color-pixel-primary`, `--color-pixel-hover` and `--color-focus`. Never text,
+  surface, canvas, border, status, tint, map (`--color-room-*`) or radius/space tokens. The token test fails if a
+  season file sets any other token. Alternative: also `--color-canvas` / `--color-cream` for a stronger seasonal look
+  (more contrast pairs to check). *Blocks: the SHL-04 framework ticket and the Christmas palette ticket.*
+- **OQ-103 Manual only, or an optional automatic end date (SHL-04).** *Answered 2026-12-06 (Ming: "bằng tay", D146): manual on/off only.* Default: manual on/off only. The Admin turns the
+  season off. Alternative: an optional end date (a UTC+7 day, D35/D79); after that day the season counts as off with no
+  cron (checked when read), and the setting row keeps the key. *Blocks: the SHL-04 DB/API ticket (schema shape).*
+- **OQ-104 Sign-in and other pre-org screens (SHL-04).** *Answered 2026-12-06 (Ming, D146): the alternative, the season of the org last used on the device.* No org is known on the sign-in, sign-up and password-reset
+  screens (D53) or on the org picker. Default: no season there, always the base theme. Alternative: show the last season
+  kept on the device (may show one org's season to a person signing in to another org on a shared device).
+  *Blocks: the SHL-04 framework ticket (first-paint rule).*
+- **OQ-105 How members' open tabs pick up a change (SHL-04).** *Answered 2026-12-06 (Ming: "ok", D146): the default below.* Default: an open tab picks up the new setting the next
+  time it reads `GET /api/me` (every page load and the existing token or permission refresh); no push. Alternative: a
+  realtime signal (like D93) so open tabs change within seconds. *Blocks: the SHL-04 DB/API ticket.*
+- **OQ-106 Priority and Christmas date (SHL-04).** *Answered 2026-12-06 (Ming: "P1", D146): P1.* Today is 2026-12-06. Default: P1, so Christmas can be turned on
+  before 25 December. Alternative: P2, and Christmas 2026 may be missed. *Blocks: ticket order only.*
+
+- **OQ-107 Configurations on the rail and mobile bar (SHL-05).** Default: on the icons-only rail the Configurations icon
+  opens a small menu beside it with the four sub-entries; on the mobile bottom bar it opens a Configurations page that
+  lists the four sub-pages as cards. *Blocks: the SHL-05 nav ticket.*
+- **OQ-108 Other Admin settings under Configurations (SHL-05).** Default: Settings → AI (LAY-08) and later Admin-only
+  org settings pages are added as Configurations sub-entries, not as separate nav entries. *Blocks: nothing now.*
+
+New questions get the next free number (OQ-109).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-06 | D146–D147: SHL-04 seasonal colour themes (Admin turns one season on/off per org in the DB, manual only, no member opt-out, 7 brand/accent tokens only, a general season list with Christmas first, sign-in screens show the device's last org season; P1) and SHL-05 Configurations nav group (Device types, Map items, Characters, Theme). §4 OrgSeason row; §10 seasonal decorations; OQ-101 to OQ-106 answered, OQ-107 and OQ-108 opened with PM defaults. |
 | 2026-12-06 | D145: holder bulk device actions (return, transfer, place / move / unplace) on My devices; POR-03 amended, DEV-14 cross-reference. |
 | 2026-12-03 | D134–D141: visual overhaul shaped from `docs/visual-overhaul/README.md` (phases 1–5; owner answered its 18 questions in the brainstorm). New §6 VIS: VIS-01 character renderer (head/body split with head anchors, three-tone palette remap, mirroring with override, slot layer order, item fallback, headwear hair mode), VIS-02 animation set (P1 `stand`/`walk`/`sit`/`type`/`blink`; P2 `sit↔stand`; `wave` with SIM-090), VIS-03 character art (MetroCity CC0 base, Claude draws missing frames, Ming reviews, ≥ 6 hair styles, own pants layer, template sheet), VIS-04 furniture palette pass, VIS-05 living office (environment animation, UTC+7 light, camera easing), VIS-06 Admin character options and wardrobe (`members.pixel_look` moves to catalog references by expand migration), VIS-07 Admin-uploaded wardrobe items. §4 Member amended, CharacterOption and WardrobeItem rows added; LAY-06, PRE-06 (desk-only seat stands with blink), PRE-07 and POR-06 amended; §9 VIS non-goals; §10 points feature handoff and remaining furniture placeholders. OQ-96 to OQ-100 opened with PM defaults. |
 | 2026-12-03 | D142–D143: VIS is built on `feature/change-game-ui` with `GAME` tickets (D142); OQ-96 to OQ-100 answered with their defaults, the reference look moves to a new `pixel_look_v2` column, desk-only seats stand and blink, ticket priorities P2 (phases 1–2) and P3 (phases 3–5) (D143). |
