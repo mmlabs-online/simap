@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | REVIEW |
+| State | REWORK |
 | Severity | S3 |
 | Priority | P2 |
 | Size | M |
@@ -13,7 +13,7 @@
 | Introduced in | SIM-035 (desk device slots), worse since seat sets (SIM-104…SIM-111) added other desk art; exact commit unknown (shallow history) |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-06 |
 | Claimed by | claude@2026-12-06T05:19:34Z |
 | PR | — |
