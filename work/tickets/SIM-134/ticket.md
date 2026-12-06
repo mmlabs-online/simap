@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P2 |
 | Size | M |
 | Areas | api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-05 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-06T01:45:47Z |
 | PR | — |
 
 ## Goal
@@ -73,5 +73,8 @@ transfer them to one member, or place / move / remove them at a seat they occupy
 ## Notes / answers from Ming
 - 2026-12-05 Ming: "tôi muốn có bulk action trong page quản lí device của my portal"; actions picked: Trả về kho,
   Chuyển giao, Đặt / chuyển chỗ.
+
+- Plan approved (2026-12-06, run-batch SIM-134 SIM-134.1, Ming: "run batch 2 ticket vừa tạo với auto approve"; chose "Chạy nối tiếp").
+- Merge approved (2026-12-06, same batch; Medium only, CI green, Verdict PASS).
 
 ## Handoff

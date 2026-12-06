@@ -55,4 +55,7 @@ one step, with a clear result of what was done and what was skipped.
 ## Notes / answers from Ming
 - 2026-12-05 Ming: actions picked: Trả về kho, Chuyển giao, Đặt / chuyển chỗ.
 
+- Plan approved (2026-12-06, run-batch SIM-134 SIM-134.1, Ming: "run batch 2 ticket vừa tạo với auto approve"; chose "Chạy nối tiếp").
+- Merge approved (2026-12-06, same batch; Medium only, CI green, Verdict PASS).
+
 ## Handoff
