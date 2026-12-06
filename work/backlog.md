@@ -282,7 +282,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-024 | Draw uploaded wardrobe items on maps and in the member picker | MERGED | P3 | M | ui, architecture | GAME-023.2 | none | 0 | 2026-12-06 |
 | BUG-013 | /checkin on desktop scrolls the whole page (chat sr-only spans stretch `main`) | BACKLOG | P1 | S | ui, ux | — | none | 0 | 2026-12-05 |
 | BUG-014 | "My seat" tint shows as separate teal boxes, one per desk tile | MERGED | P2 | S | ui | — | none | 0 | 2026-12-06 |
-| BUG-015 | Check-in map: some names fall back to a dot (hover only); tags not above the character's head | DONE | P1 | M | ui, ux | — | plan-approval | 1 | 2026-12-06 |
+| BUG-015 | Check-in map: some names fall back to a dot (hover only); tags not above the character's head | MERGED | P1 | M | ui, ux | — | plan-approval | 1 | 2026-12-06 |
 | BUG-016 | Devices on a desk spill off the tabletop and overlap (n/e/w desks, non-standard desk art) | DONE | P2 | M | ui, architecture | — | none | 2 | 2026-12-06 |
 | BUG-017 | Uploaded device type images are drawn at a fixed 24 px and overflow small slots | DONE | P2 | S | ui | BUG-016 | none | 0 | 2026-12-06 |
 | SIM-135 | More built-in floors: pastel colours and Christmas / New Year 2027 themes | DONE | P2 | M | db, ui | — | plan-approval | 0 | 2026-12-06 |
