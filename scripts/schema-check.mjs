@@ -241,6 +241,10 @@ try {
     "1 later run applies seat_set_art",
     later.some((l) => l.includes("seat_set_art")),
   );
+  check(
+    "1 later run applies org_settings",
+    later.some((l) => l.includes("org_settings")),
+  );
   const second = await run();
   check("1 second run is up to date", second.length === 1 && second[0] === "up to date");
 
@@ -2539,6 +2543,44 @@ try {
                   join pg_attribute a on a.attrelid = conrelid and a.attnum = k.attnum) = array['org_id', 'member_id']`,
         )
       ).length === 1,
+  );
+
+  // 28 org settings (SIM-136)
+  const set28 = (/** @type {string | null} */ season, /** @type {string} */ org = randomUUID()) =>
+    q(`insert into org_settings (org_id, season) values ($1, $2)`, [org, season]);
+  check(
+    "28 org_settings columns exist",
+    (
+      await rows(
+        `select column_name from information_schema.columns where table_name = 'org_settings'`,
+      )
+    ).length === 4,
+  );
+  check(
+    "28 null, 'christmas' and 'new-year-2027' accepted",
+    (await tx(async () => {
+      await set28(null)();
+      await set28("christmas")();
+      await set28("new-year-2027")();
+    }, false)) === null,
+  );
+  for (const bad of ["Christmas", "", " christmas", "9tet", "snow_day", "a".repeat(33)]) {
+    check(
+      `28 season '${bad}' refused (23514 org_settings_season_check)`,
+      refused(await tx(set28(bad)), "23514", "org_settings_season_check"),
+    );
+  }
+  check(
+    "28 duplicate org_id refused (23505 org_settings_pkey)",
+    refused(
+      await tx(async () => {
+        const org = randomUUID();
+        await set28(null, org)();
+        await set28("christmas", org)();
+      }),
+      "23505",
+      "org_settings_pkey",
+    ),
   );
 
   // extras

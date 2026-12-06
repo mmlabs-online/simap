@@ -5,12 +5,17 @@ const getOrCreateMember = vi.fn();
 const setOwnDisplayName = vi.fn();
 const getMember = vi.fn();
 const stampTier = vi.fn();
+const getOrgSeason = vi.fn();
 vi.mock("@/server/db/pool", () => ({ getPool: () => getPool() }));
 vi.mock("@/server/members/members", () => ({
   getMember: (...a: unknown[]) => getMember(...a),
   getOrCreateMember: (...a: unknown[]) => getOrCreateMember(...a),
   setOwnDisplayName: (...a: unknown[]) => setOwnDisplayName(...a),
   stampTier: (...a: unknown[]) => stampTier(...a),
+}));
+
+vi.mock("@/server/org-settings/org-settings", () => ({
+  getOrgSeason: (...a: unknown[]) => getOrgSeason(...a),
 }));
 
 const { GET, PATCH } = await import("./route");
@@ -64,6 +69,8 @@ beforeEach(() => {
   getMember.mockReset();
   stampTier.mockReset();
   stampTier.mockResolvedValue(undefined);
+  getOrgSeason.mockReset();
+  getOrgSeason.mockResolvedValue(null);
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -92,6 +99,7 @@ describe("GET /api/me wiring", () => {
       tier: "user",
       access: "member",
       member: MEMBER,
+      season: null,
     });
     expect(getOrCreateMember.mock.calls[0]![2]).toEqual({ sub: "s1", email: "a@example.com" });
   });
@@ -208,6 +216,7 @@ describe("PATCH /api/me", () => {
       tier: "user",
       access: "member",
       member: m,
+      season: null,
     });
     expect(setOwnDisplayName.mock.calls[0]![2]).toEqual({ sub: "s1", email: "a@example.com" });
     expect(setOwnDisplayName.mock.calls[0]![3]).toBe("An");
@@ -235,6 +244,7 @@ describe("super admin (D86) on /api/me", () => {
       tier: "admin",
       access: "super_admin",
       member: null,
+      season: null,
     });
     expect(getOrCreateMember).not.toHaveBeenCalled();
   });
@@ -264,5 +274,50 @@ describe("super admin (D86) on /api/me", () => {
     expect((await r.json()).access).toBe("member");
     expect(getOrCreateMember).toHaveBeenCalledTimes(1);
     expect(getMember).not.toHaveBeenCalled();
+  });
+});
+
+describe("season field", () => {
+  it("GET returns the season from getOrgSeason, read with scope org o1", async () => {
+    fakeAuth();
+    getOrCreateMember.mockResolvedValue({ ok: true, value: MEMBER });
+    getOrgSeason.mockResolvedValue("christmas");
+    const r = await get();
+    expect((await r.json()).season).toBe("christmas");
+    expect(getOrgSeason.mock.calls[0]![1]).toMatchObject({ orgId: "o1" });
+  });
+
+  it("getOrgSeason throws -> 200 with season null and org_season_read_failed logged", async () => {
+    fakeAuth();
+    getOrCreateMember.mockResolvedValue({ ok: true, value: MEMBER });
+    getOrgSeason.mockRejectedValue(new Error("boom a@example.com"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const r = await get();
+    expect(r.status).toBe(200);
+    expect((await r.json()).season).toBeNull();
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledWith(JSON.stringify({ event: "org_season_read_failed" }));
+    log.mockRestore();
+  });
+
+  it("super-admin GET carries the season", async () => {
+    fakeAuth([], true);
+    getMember.mockResolvedValue(null);
+    getOrgSeason.mockResolvedValue("christmas");
+    expect((await (await get()).json()).season).toBe("christmas");
+  });
+
+  it("a getOrCreateMember refusal never reads the season", async () => {
+    fakeAuth();
+    getOrCreateMember.mockResolvedValue({ ok: false, status: 403, code: "forbidden" });
+    expect((await get()).status).toBe(403);
+    expect(getOrgSeason).not.toHaveBeenCalled();
+  });
+
+  it("PATCH response carries the season", async () => {
+    fakeAuth();
+    setOwnDisplayName.mockResolvedValue({ ok: true, value: MEMBER });
+    getOrgSeason.mockResolvedValue("christmas");
+    expect((await (await patch({ displayName: "An" })).json()).season).toBe("christmas");
   });
 });

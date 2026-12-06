@@ -181,7 +181,11 @@ describe("readMeResult", () => {
   it("200 with a valid body -> me", async () => {
     expect(
       await readMeResult(json({ sub: "s", email: "a@b.co", org: "o", tier: "admin" }, 200)),
-    ).toEqual({ status: 200, code: undefined, me: { tier: "admin", email: "a@b.co" } });
+    ).toEqual({
+      status: 200,
+      code: undefined,
+      me: { tier: "admin", email: "a@b.co", season: null },
+    });
   });
 
   it("readMeResult keeps a well-formed member and drops a malformed one", async () => {
@@ -195,6 +199,7 @@ describe("readMeResult", () => {
         tier: "user",
         email: "a@b.co",
         member: { id: "m", displayName: "a", needsProfile: true },
+        season: null,
       },
     });
     for (const bad of [{ displayName: "a" }, { displayName: 1, needsProfile: true }, "x", null]) {
@@ -213,6 +218,15 @@ describe("readMeResult", () => {
       );
       expect(out).toMatchObject({ me: { member: { displayName: "a", needsProfile: false } } });
       expect("id" in ((out as { me: { member: object } }).me.member as object)).toBe(false);
+    }
+  });
+
+  it("readMeResult season: a listed key is kept; missing, null, unlisted or non-string -> null", async () => {
+    const read = async (season?: unknown) =>
+      readMeResult(json({ sub: "s", email: "a@b.co", org: "o", tier: "user", season }, 200));
+    expect(await read("christmas")).toMatchObject({ me: { season: "christmas" } });
+    for (const v of [undefined, null, "easter", 7]) {
+      expect(await read(v)).toMatchObject({ me: { season: null } });
     }
   });
 
