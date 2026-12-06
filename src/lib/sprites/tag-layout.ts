@@ -49,9 +49,9 @@ export function openTagRect(
 
 /**
  * Places one tag per seat, in the given (reading) order, centred above the character's head (D80). Candidates: centred
- * on the anchor, then shifted either way, in rows stacking upward; full width first (truncated first when a
- * neighbour's anchor is within reach, `TAG_SHORT`).
- * The first that hits no placed tag and no obstacle wins. In an impossibly dense layout the truncated candidate with
+ * on the anchor, then shifted either way, in rows stacking upward; full width first, then `TAG_SHORT`.
+ * The first that hits no placed tag, no obstacle and no minimum slot reserved for a later seat wins (else the first
+ * that hits no placed tag and no obstacle). In an impossibly dense layout the truncated candidate with
  * the least overlap is used, so a tag never loses its text.
  */
 export function layoutTags({
@@ -70,16 +70,21 @@ export function layoutTags({
     w,
     h: TAG_H,
   });
-  const overlap = (r: Rect) =>
-    taken.reduce(
+  const overlapWith = (r: Rect, others: readonly Rect[]) =>
+    others.reduce(
       (sum, t) =>
         sum +
         Math.max(0, Math.min(r.x + r.w, t.x + t.w) - Math.max(r.x, t.x)) *
           Math.max(0, Math.min(r.y + r.h, t.y + t.h) - Math.max(r.y, t.y)),
       0,
     );
+  // Row-0 minimum slot of every seat: a tag that is not placed yet keeps this slot free for it.
+  const slots = seats.map((o) => {
+    const w = Math.min(tagWidth(o.text).width, TAG_SHORT);
+    return rect(o.ax - w / 2, o.ay - GAP - TAG_H, w);
+  });
 
-  return seats.map((s) => {
+  return seats.map((s, i) => {
     const full = tagWidth(s.text);
     const short = Math.min(full.width, TAG_SHORT);
     const step = TAG_H + GAP;
@@ -88,34 +93,25 @@ export function layoutTags({
       [s.ax - w / 2, s.ax - TAG_H, s.ax - w + TAG_H, s.ax - EDGE, s.ax - w + EDGE].map((x) =>
         rect(x, base - row * step, w),
       );
-    // A neighbour whose anchor is within reach of the full tag would be covered by it: truncate first, so the
-    // neighbours keep room (greedy full-width tags would otherwise push later ones into overlap).
-    const crowded = seats.some(
-      (o) =>
-        o !== s && Math.abs(o.ax - s.ax) < (full.width + short) / 2 && Math.abs(o.ay - s.ay) < step,
-    );
-    const tries: [number, number][] = crowded
-      ? [
-          [0, short],
-          [1, short],
-          [2, short],
-          [0, full.width],
-          [1, full.width],
-          [2, full.width],
-        ]
-      : [
-          [0, full.width],
-          [1, full.width],
-          [0, short],
-          [1, short],
-          [2, full.width],
-          [2, short],
-        ];
+    const tries: [number, number][] = [
+      [0, full.width],
+      [1, full.width],
+      [0, short],
+      [1, short],
+      [2, full.width],
+      [2, short],
+    ];
     const candidates = tries.flatMap(([row, w]) => at(row, w));
-    let r = candidates.find((c) => overlap(c) === 0);
+    const reserved = slots.slice(i + 1);
+    let r =
+      candidates.find((c) => overlapWith(c, taken) === 0 && overlapWith(c, reserved) === 0) ??
+      candidates.find((c) => overlapWith(c, taken) === 0);
     if (!r) {
       const forced = candidates.filter((c) => c.w === short);
-      r = forced.reduce((best, c) => (overlap(c) < overlap(best) ? c : best), forced[0]);
+      r = forced.reduce(
+        (best, c) => (overlapWith(c, taken) < overlapWith(best, taken) ? c : best),
+        forced[0],
+      );
     }
     taken.push(r);
     return {

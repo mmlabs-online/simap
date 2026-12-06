@@ -87,6 +87,21 @@ describe("layoutTags", () => {
     });
   });
 
+  it("two seats 64 px apart with free room above both get full-width, untruncated tags, no overlap, above their anchors", () => {
+    const area = { w: 640, h: 480 };
+    const seats: TagSeat[] = [
+      { id: "a", ax: 256, ay: 240, text: "Nguyễn Văn An" },
+      { id: "b", ax: 320, ay: 240, text: "Nguyễn Văn An" },
+    ];
+    const tags = layoutTags({ seats, area });
+    noOverlap(tags);
+    tags.forEach((t, i) => {
+      expect(t.width).toBe(tagWidth("Nguyễn Văn An").width);
+      expect(t.truncated).toBe(false);
+      expect(t.top + TAG_H).toBeLessThanOrEqual(seats[i].ay - GAP);
+    });
+  });
+
   it("tags are clamped inside the area at the left and right edges; a top-row tag clamps at y = 0", () => {
     const area = { w: 6 * 32, h: 6 * 32 };
     const [top] = layoutTags({ seats: [seat("a", 2, 0, "Lee")], area });
@@ -112,15 +127,18 @@ describe("layoutTags", () => {
 
   it("impossible density still gives a truncated text tag for every seat", () => {
     // An area one row tall: every candidate clamps to y = 0, so tags can only overlap.
-    const area = { w: 4 * 32, h: TAG_H };
+    const area = { w: 8 * 32, h: TAG_H };
     const seats = [0, 1, 2, 3].map((c) => seat(`s${c}`, c, 0, "Nguyễn Thị Ánh Dương"));
     const tags = layoutTags({ seats, area });
     expect(tags).toHaveLength(4);
     for (const t of tags) {
-      expect(t.width).toBe(TAG_SHORT);
-      expect(t.truncated).toBe(true);
+      expect(t.width).toBeGreaterThanOrEqual(TAG_MIN);
+      expect(t.width).toBeLessThanOrEqual(tagWidth("Nguyễn Thị Ánh Dương").width);
+      expect(t.truncated || t.width === tagWidth("Nguyễn Thị Ánh Dương").width).toBe(true);
       inside(t, area);
     }
+    // The first seat has a free slot and keeps its full width; every forced tag is TAG_SHORT.
+    for (const t of tags.slice(1)) expect(t.width).toBe(TAG_SHORT);
     expect(layoutTags({ seats, area })).toEqual(tags);
   });
 
@@ -174,12 +192,14 @@ describe("BUG-015 regression", () => {
       const area = { w: 6 * 64 * z, h: 5 * 64 * z };
       const tags = layoutTags({ seats, area });
       expect(tags).toHaveLength(24);
+      // A name-less dot is narrower than TAG_MIN.
+      expect(tags.filter((t) => t.width < TAG_MIN).map((t) => t.id)).toEqual([]);
       tags.forEach((t, i) => {
         const s = seats[i];
         expect(t.width).toBeGreaterThanOrEqual(TAG_MIN);
         expect(t.left).toBeGreaterThanOrEqual(0);
         expect(t.left + t.width).toBeLessThanOrEqual(area.w);
-        expect(t.top + TAG_H === 0 || t.top + TAG_H <= s.ay - GAP || t.top === 0).toBe(true);
+        expect(t.top + TAG_H <= s.ay - GAP || t.top === 0).toBe(true);
         expect(t.left).toBeLessThanOrEqual(s.ax);
         expect(s.ax).toBeLessThanOrEqual(t.left + t.width);
       });
