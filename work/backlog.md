@@ -281,7 +281,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-023.2 | Wardrobe upload: preview uploaded items in the Items list | MERGED | P3 | M | ui | GAME-023.1 | none | 0 | 2026-12-06 |
 | GAME-024 | Draw uploaded wardrobe items on maps and in the member picker | MERGED | P3 | M | ui, architecture | GAME-023.2 | none | 0 | 2026-12-06 |
 | BUG-013 | /checkin on desktop scrolls the whole page (chat sr-only spans stretch `main`) | BACKLOG | P1 | S | ui, ux | — | none | 0 | 2026-12-05 |
-| SIM-135 | More built-in floors: pastel colours and Christmas / New Year 2027 themes | PLANNING | P2 | M | db, ui | — | plan-approval | 0 | 2026-12-06 |
+| SIM-135 | More built-in floors: pastel colours and Christmas / New Year 2027 themes | BLOCKED | P2 | M | db, ui | — | plan-approval | 0 | 2026-12-06 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 

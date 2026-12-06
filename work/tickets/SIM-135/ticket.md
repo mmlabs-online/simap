@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | M |
 | Areas | db, ui |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-06 |
-| Claimed by | claude@2026-12-06T05:39:16Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -86,7 +86,17 @@ seasonal Christmas / New Year 2027 floors.
 - Manual: layout editor → pick each new floor → save → map shows it; check readability of furniture on each.
 
 ## Notes / answers from Ming
+Waiting for Ming: plan approval (High tier)
 - 2026-12-06: Ming reviewed three preview rounds (`preview/floor-preview.png`, `floor-xmas-preview.png`,
   `floor-ref-preview.png`) and answered "làm tất cả": all 18 floors.
 
 ## Handoff
+
+### 2026-12-06 — claude — BLOCKED
+- Agent calls: 3 (database-optimizer×1 ~33k, frontend-developer×1 ~79k, planner×1); per-call in/out split not reported.
+- Done: ticket refined with Ming over three preview rounds (`preview/`); consult (db, ui); plan.md READY.
+- In progress / next: Ming approves plan.md (M-144) and confirms assumptions A1–A5 (names key-derived per spec LAY-04,
+  18 keys frozen, FloorPicker scroll container, confetti teal → #4fb3ac, tiles code-drawn); then `/run SIM-135` implements.
+- Gotchas: this cloud session must push only to `claude/wizardly-edison-22ezdu`, so the board row lives on that branch,
+  not on `main`; keys are permanent once released (layout_fixtures on delete restrict).
+
