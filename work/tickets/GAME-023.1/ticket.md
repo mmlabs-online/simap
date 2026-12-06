@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | ui |
 | Gate | none |
 | Depends on | GAME-023 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-05 |
 | Claimed by | |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/297 |
 
 Track: GAME (runs on `main`, D144). Slice 2 of GAME-023. Branch `ticket/GAME-023.1` from `origin/main`; PR into `main`.
 
@@ -42,6 +42,14 @@ Spec VIS-07 (preview). Design approved with `work/tickets/GAME-023/plan.md` → 
 
 ## Notes / answers from Ming
 Design approved with the GAME-023 plan (2026-12-05, batch 2026-12-05-1).
+Plan approved (2026-12-06, batch 2026-12-06-1); open questions answered "theo mặc định" (all defaults).
+Merge approved (2026-12-06, batch 2026-12-06-1).
 
 ## Handoff
 2026-12-05 — claude — BACKLOG; created from the approved GAME-023 split.
+
+### 2026-12-06 — claude — DONE
+- Agent calls: 4, tokens ~215k (implementer×2 opus 96k + 21k, reviewer×2 opus 72k + 27k)
+- Done: worn preview grid, uploaded item keys, multi-image atlas (`Atlas.sources`, `frame-source.ts`). Attempt 1 REWORK: a runtime `@/` import in `wardrobe.ts` broke `sprites:contact`, fixed inline. PR #297.
+- In progress / next: auto-merge under batch 2026-12-06-1 (Merge approved), then GAME-023.2.
+- Gotchas: `src/lib/sprites/{character,palette,wardrobe}.ts` are loaded by plain Node in `scripts/sprites/contact-sheet.mjs`, so they must keep type-only imports.

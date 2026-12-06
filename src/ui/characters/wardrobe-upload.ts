@@ -1,4 +1,6 @@
 import type { HairMode } from "@/lib/sprites/character";
+import { DRAFT_SHEET_ID } from "@/lib/sprites/wardrobe";
+import { presentCells } from "@/lib/sprites/wardrobe-sheet-frames";
 import { wardrobeTemplate } from "@/lib/sprites/wardrobe-template";
 import { parsePng } from "@/lib/validate/png";
 import { text } from "@/lib/validate/map-item";
@@ -141,6 +143,36 @@ export function formVerdict(form: UploadForm): SheetVerdict | null {
   if (f.kind !== "ready") return null;
   const recolourable = form.recolourable && (form.slot === "top" || form.slot === "outfit");
   return sheetVerdict(form.slot, recolourable, f.pixels);
+}
+
+/**
+ * The item of a picked, readable and valid sheet as the sample character would wear it, with the template cells that
+ * have art. Headwear with no hair mode chosen yet previews with "full" (`hairDefaulted`). Null otherwise.
+ */
+export function draftPreview(form: UploadForm): {
+  item: WardrobeItemDto;
+  present: ReadonlySet<string>;
+  url: string;
+  hairDefaulted: boolean;
+} | null {
+  const f = form.file;
+  if (f.kind !== "ready" || !f.pixels || !formVerdict(form)?.ok) return null;
+  const { slot } = form;
+  const headwear = slot === "headwear";
+  return {
+    item: {
+      id: DRAFT_SHEET_ID,
+      slot,
+      builtinKey: null,
+      name: form.name,
+      recolourable: form.recolourable && (slot === "top" || slot === "outfit"),
+      hairMode: headwear ? (form.hairMode ?? "full") : null,
+      hidden: false,
+    },
+    present: presentCells(slot, f.pixels),
+    url: f.url,
+    hairDefaulted: headwear && form.hairMode === null,
+  };
 }
 
 export type UploadGate =

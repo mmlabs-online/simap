@@ -1,7 +1,12 @@
 import type { SpriteManifest } from "@/lib/sprites/types";
 import { validateSpriteManifest } from "@/lib/validate/sprite-manifest";
 
-export type Atlas = { manifest: SpriteManifest; image: HTMLImageElement };
+export type Atlas = {
+  manifest: SpriteManifest;
+  image: HTMLImageElement;
+  /** Frame keys cut from another image (uploaded wardrobe sheets); every other key comes from `image`. */
+  sources?: ReadonlyMap<string, CanvasImageSource>;
+};
 
 export type LoadResult = { ok: true; atlas: Atlas } | { ok: false };
 
@@ -23,7 +28,10 @@ function imageUrl(json: unknown): string {
   return typeof version === "string" ? `${IMAGE_URL}?v=${encodeURIComponent(version)}` : IMAGE_URL;
 }
 
-function loadImage(deps: LoadDeps, url: string): Promise<HTMLImageElement | null> {
+export function loadImage(
+  deps: Pick<LoadDeps, "createImage" | "signal">,
+  url: string,
+): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const image = deps.createImage();
     const done = (value: HTMLImageElement | null) => {

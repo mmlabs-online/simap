@@ -2,6 +2,7 @@ import type { PulseOp } from "@/lib/sprites/ambient";
 import type { DrawList, DrawOp, Rect } from "@/lib/sprites/placement";
 import { INDEX_COLOURS, rampFor, remapRgba } from "@/lib/sprites/palette";
 import { canvasSize, fitsCanvas, screenRect } from "@/lib/sprites/zoom";
+import { frameSource } from "./frame-source";
 import type { Atlas } from "./loadAtlas";
 
 const SHADOW_FILL = "rgba(32,42,58,.18)";
@@ -14,7 +15,7 @@ const PLACEHOLDER_LINE = "#8a8f98";
 /** Recoloured frames kept per atlas image; the least recently used one is dropped beyond this. */
 export const TINT_CACHE_CAP = 512;
 
-const tintCaches = new WeakMap<HTMLImageElement, Map<string, HTMLCanvasElement>>();
+const tintCaches = new WeakMap<object, Map<string, HTMLCanvasElement>>();
 
 const defaultCanvas = () => document.createElement("canvas");
 
@@ -28,12 +29,13 @@ export function tintedFrame(
   hex: string | null,
   createCanvas: () => HTMLCanvasElement = defaultCanvas,
 ): HTMLCanvasElement | null {
-  const frame = atlas.manifest.frames[key];
-  if (!frame) return null;
-  let cache = tintCaches.get(atlas.image);
+  const src = frameSource(atlas, key);
+  if (!src) return null;
+  const { frame, image } = src;
+  let cache = tintCaches.get(image);
   if (!cache) {
     cache = new Map();
-    tintCaches.set(atlas.image, cache);
+    tintCaches.set(image, cache);
   }
   const id = `${key}|${hex ?? ""}`;
   const hit = cache.get(id);
@@ -48,7 +50,7 @@ export function tintedFrame(
   const ctx = out.getContext("2d", { willReadFrequently: true });
   if (!ctx) return null;
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(atlas.image, frame.x, frame.y, frame.w, frame.h, 0, 0, frame.w, frame.h);
+  ctx.drawImage(image, frame.x, frame.y, frame.w, frame.h, 0, 0, frame.w, frame.h);
   const ramp = hex ? rampFor(hex) : null;
   if (hex && ramp) {
     try {
@@ -61,7 +63,7 @@ export function tintedFrame(
       ctx.fillStyle = hex;
       ctx.fillRect(0, 0, frame.w, frame.h);
       ctx.globalCompositeOperation = "destination-in";
-      ctx.drawImage(atlas.image, frame.x, frame.y, frame.w, frame.h, 0, 0, frame.w, frame.h);
+      ctx.drawImage(image, frame.x, frame.y, frame.w, frame.h, 0, 0, frame.w, frame.h);
       ctx.globalCompositeOperation = "source-over";
     }
   }
@@ -159,29 +161,20 @@ function drawFrameOp(
   zoom: number,
   createCanvas: () => HTMLCanvasElement,
 ): void {
-  const frame = atlas.manifest.frames[op.key];
-  if (!frame) return;
+  const src = frameSource(atlas, op.key);
+  if (!src) return;
+  const { frame, image } = src;
   const d = screenRect({ x: op.x, y: op.y, w: frame.w, h: frame.h }, bounds, zoom);
   if (op.key.endsWith(".tint")) {
     ctx.save();
     ctx.globalAlpha = TINT_ALPHA;
-    ctx.drawImage(
-      atlas.image,
-      frame.x,
-      frame.y,
-      frame.w,
-      frame.h,
-      d.left,
-      d.top,
-      d.width,
-      d.height,
-    );
+    ctx.drawImage(image, frame.x, frame.y, frame.w, frame.h, d.left, d.top, d.width, d.height);
     ctx.restore();
   } else if (op.tint) {
     const tinted = tintedFrame(atlas, op.key, op.tint, createCanvas);
     if (tinted) drawBox(ctx, tinted, [0, 0, frame.w, frame.h], d, op.flip === true);
   } else {
-    drawBox(ctx, atlas.image, [frame.x, frame.y, frame.w, frame.h], d, op.flip === true);
+    drawBox(ctx, image, [frame.x, frame.y, frame.w, frame.h], d, op.flip === true);
   }
 }
 

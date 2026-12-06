@@ -73,8 +73,32 @@ export const charactersCopy = {
     checking: (name: string) => `Checking ${name}…`,
     ready: (name: string) => `${name} passed the checks. The server checks it again on upload.`,
     unchecked: "This browser could not read the pixels. The server will check them on upload.",
-    previewCaption:
-      "Your sheet as uploaded. The preview on the sample character comes in a later update.",
+    previewCaption: "Your sheet as uploaded.",
+    worn: {
+      heading: "On the sample character",
+      caption: (scale: number) => `Every pose, ${scale}x`,
+      poses: {
+        stand: "Stand",
+        walk0: "Walk 1",
+        walk1: "Walk 2",
+        walk2: "Walk 3",
+        walk3: "Walk 4",
+        sit: "Sit",
+        type: "Type",
+      },
+      dirs: {
+        s: "Facing down",
+        e: "Facing right",
+        n: "Facing up",
+        w: "Facing left",
+      },
+      loading: "Drawing the preview…",
+      failed: "The item could not be drawn on the sample character.",
+      unavailable: "The item could not be drawn on the sample character.",
+      unchecked:
+        "This browser could not read the pixels, so the item cannot be shown on the sample character.",
+      hairHint: "Shown with full hair until you choose how the hair is drawn.",
+    },
     previewAlt: (scale: number) => `Your sheet, ${scale}x`,
     nameLabel: "Name",
     recolourable:

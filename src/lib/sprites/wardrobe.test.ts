@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { BUNDLED_ITEMS, hairModeOf, itemKeyPrefix, itemKeys } from "./wardrobe";
+import { SEED_WARDROBE_ITEMS } from "@/lib/wardrobe/seed";
+import {
+  BUNDLED_ITEMS,
+  DRAFT_SHEET_ID,
+  hairModeOf,
+  itemKeyPrefix,
+  itemKeys,
+  parseUploadedItemKey,
+  uploadedItemKey,
+} from "./wardrobe";
 
 const bySlot = (slot: string) => BUNDLED_ITEMS.filter((i) => i.slot === slot);
 
@@ -46,5 +55,45 @@ describe("bundled wardrobe items (GAME-016)", () => {
     ]);
     const face = bySlot("face")[0];
     expect(itemKeys(face)).toEqual(["s", "e", "n", "w"].map((d) => `avatar.face.${face.id}.${d}`));
+  });
+});
+
+describe("uploaded item keys (GAME-023)", () => {
+  const id = "aaaaaaaa-2222-4333-8444-bbbbbbbbbbbb";
+
+  it("uploadedItemKey/parseUploadedItemKey round-trip (version 0 and 123456789)", () => {
+    for (const version of [0, 123456789]) {
+      const key = uploadedItemKey(id, version);
+      expect(key).toBe(`u-${id}-${version}`);
+      expect(parseUploadedItemKey(key)).toEqual({ id, version });
+    }
+  });
+
+  it("parseUploadedItemKey rejects: uppercase uuid, non-uuid, missing version, negative, leading zero, extra segment, builtin ids, the draft", () => {
+    for (const bad of [
+      `u-${id.toUpperCase()}-1`,
+      "u-not-a-uuid-at-all-1",
+      `u-${id}`,
+      `u-${id}--1`,
+      `u-${id}-01`,
+      `u-${id}-1-2`,
+      `u-${id}-1234567890`,
+      "peaked-cap",
+      uploadedItemKey(DRAFT_SHEET_ID, 0),
+    ]) {
+      expect(parseUploadedItemKey(bad), bad).toBeNull();
+    }
+  });
+
+  it("no bundled id or seed builtinKey parses as an uploaded key; keys match the wire pattern", () => {
+    const wire = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+    for (const k of [
+      ...BUNDLED_ITEMS.map((i) => i.id),
+      ...SEED_WARDROBE_ITEMS.map((i) => i.builtinKey),
+    ]) {
+      expect(parseUploadedItemKey(k), k).toBeNull();
+    }
+    expect(uploadedItemKey(id, 999999999)).toMatch(wire);
+    expect(uploadedItemKey(DRAFT_SHEET_ID, 0)).toMatch(wire);
   });
 });

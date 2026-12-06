@@ -142,4 +142,18 @@ describe("ItemUploadDialog", () => {
     expect(html.match(/<input[^>]*type="file"[^>]*>/)?.[0]).toContain('disabled=""');
     expect(html.match(/<input[^>]*type="checkbox"[^>]*>/)?.[0]).toContain('disabled=""');
   });
+
+  it("a ready file shows the worn grid; an unchecked file shows the note; headwear without hair mode shows the hint", () => {
+    const form = { ...createForm("headwear"), file: readyFile() };
+    const worn = { state: "loading", atlas: null, grid: null, hairDefaulted: true } as const;
+    const html = render(form, { worn });
+    expect(html).toContain(copy.worn.heading);
+    expect(html).toContain(copy.worn.loading);
+    expect(html).toContain(copy.worn.hairHint);
+    const unchecked = render(form, { worn: { ...worn, state: "unchecked", hairDefaulted: false } });
+    expect(unchecked).toContain(copy.worn.unchecked);
+    expect(unchecked).not.toContain(copy.worn.hairHint);
+    expect(render(createForm("top"), { worn })).not.toContain(copy.worn.heading);
+    expect(render(form)).not.toContain(copy.worn.heading);
+  });
 });

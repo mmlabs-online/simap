@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { INDEX_COLOURS } from "@/lib/sprites/palette";
+import { DRAFT_SHEET_ID } from "@/lib/sprites/wardrobe";
 import { wardrobeTemplate } from "@/lib/sprites/wardrobe-template";
 import { validateWardrobeCreateQuery } from "@/lib/validate/wardrobe-upload";
 import type { WardrobeSlot } from "@/lib/wardrobe/types";
@@ -11,6 +12,7 @@ import {
   cellList,
   createForm,
   createQuery,
+  draftPreview,
   formVerdict,
   readSheetFile,
   replaceForm,
@@ -279,5 +281,53 @@ describe("uploadOutcome", () => {
     expect(m).toMatchObject({ kind: "error" });
     expect(m.kind === "error" && m.message).toContain("s, e");
     expect(uploadOutcome({ ok: false, code: "unavailable" }, "top").kind).toBe("error");
+  });
+});
+
+describe("draftPreview", () => {
+  it("null without a ready file, with null pixels or with a failing verdict", () => {
+    expect(draftPreview(createForm("top"))).toBeNull();
+    expect(draftPreview(ready(createForm("top"), null))).toBeNull();
+    const t = wardrobeTemplate("top");
+    const blank = {
+      width: t.width,
+      height: t.height,
+      data: new Uint8Array(t.width * t.height * 4),
+    };
+    expect(draftPreview(ready(createForm("top"), blank))).toBeNull();
+  });
+
+  it("slot, recolourable (top and outfit only) and present cells come from the form", () => {
+    const top = draftPreview(
+      ready(
+        { ...createForm("top"), name: "T", recolourable: true },
+        sheet("top", INDEX_COLOURS[0]),
+      ),
+    )!;
+    expect(top.item).toMatchObject({
+      id: DRAFT_SHEET_ID,
+      slot: "top",
+      builtinKey: null,
+      name: "T",
+    });
+    expect(top.item.recolourable).toBe(true);
+    expect(top.item.hairMode).toBeNull();
+    expect(top.url).toBe("blob:x");
+    expect(top.present.has("stand.s")).toBe(true);
+    expect(top.present.has("stand.w")).toBe(false);
+    const face = draftPreview(ready({ ...createForm("face"), recolourable: true }))!;
+    expect(face.item.recolourable).toBe(false);
+  });
+
+  it("headwear with hairMode null previews as full and flags it; a chosen mode is kept", () => {
+    const d = draftPreview(ready(createForm("headwear")))!;
+    expect(d.item.hairMode).toBe("full");
+    expect(d.hairDefaulted).toBe(true);
+    const chosen = draftPreview(ready({ ...createForm("headwear"), hairMode: "trim" }))!;
+    expect(chosen.item.hairMode).toBe("trim");
+    expect(chosen.hairDefaulted).toBe(false);
+    const replace = draftPreview(ready(replaceForm(item("headwear", 0, { hairMode: "hidden" }))))!;
+    expect(replace.item.hairMode).toBe("hidden");
+    expect(replace.hairDefaulted).toBe(false);
   });
 });

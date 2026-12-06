@@ -83,3 +83,26 @@ export function itemKeys(item: Pick<BundledItem, "id" | "slot">): string[] {
 export function hairModeOf(id: string): HairMode | null {
   return BUNDLED_ITEMS.find((i) => i.id === id && i.slot === "headwear")?.hairMode ?? null;
 }
+
+/** The id of the local draft sheet in the upload preview (no stored row has it; it is not a canonical UUID). */
+export const DRAFT_SHEET_ID = "00000000-0000-0000-0000-000000000000";
+
+/**
+ * The item key of an uploaded sheet: `u-<uuid>-<version>`. Precondition: `id` is a canonical lowercase UUID (or
+ * `DRAFT_SHEET_ID`) and `version` an integer 0 to 999 999 999. Dot-free, so it is one key segment; at most 48 characters.
+ */
+export function uploadedItemKey(id: string, version: number): string {
+  return `u-${id}-${version}`;
+}
+
+// Same rule as `isCanonicalUuid` (src/lib/validate/uuid.ts), inlined: this file is loaded by plain Node
+// (scripts/sprites/contact-sheet.mjs, no `@/` alias), so it must have no runtime imports.
+const CANONICAL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const UPLOADED_KEY = /^u-(.{36})-(0|[1-9][0-9]{0,8})$/;
+
+/** The id and version of an uploaded item key, or null for any other string (builtin ids, the draft key). */
+export function parseUploadedItemKey(key: string): { id: string; version: number } | null {
+  const m = UPLOADED_KEY.exec(key);
+  if (!m || !CANONICAL_UUID.test(m[1])) return null;
+  return { id: m[1], version: Number(m[2]) };
+}

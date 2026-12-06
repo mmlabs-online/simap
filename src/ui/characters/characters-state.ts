@@ -11,6 +11,7 @@ import {
 import type { AvatarView } from "@/lib/sprites/avatar";
 import { NO_RECOLOUR, type CharacterLook } from "@/lib/sprites/character";
 import type { SpriteManifest } from "@/lib/sprites/types";
+import { uploadedItemKey } from "@/lib/sprites/wardrobe";
 import { atLeastTier, type Tier } from "@/lib/tier";
 import {
   type WardrobeItemDto,
@@ -244,10 +245,17 @@ export const itemsOf = (dto: WardrobeItemsDto, slot: WardrobeSlot): readonly War
 export const canPreviewItem = (item: WardrobeItemDto): boolean =>
   item.builtinKey !== null && (item.slot !== "headwear" || item.hairMode !== null);
 
+/** The frame key segment of an item: its built-in key, else the key of its uploaded sheet at `version`. */
+export const previewItemKey = (item: WardrobeItemDto, version = 0): string =>
+  item.builtinKey ?? uploadedItemKey(item.id, version);
+
 /** `base` wearing `item` by the recolour rule (OQ-98): the shirt and pants hexes come from `base`. Mirrors the item part of `resolve.ts`. */
-export function lookWithItem(base: CharacterLook, item: WardrobeItemDto): CharacterLook {
-  const key = item.builtinKey;
-  if (key === null) return base;
+export function lookWithItem(
+  base: CharacterLook,
+  item: WardrobeItemDto,
+  version = 0,
+): CharacterLook {
+  const key = previewItemKey(item, version);
   const shirt = base.top?.colour ?? NO_RECOLOUR;
   const tint = (hex: string) => (item.recolourable ? hex : NO_RECOLOUR);
   switch (item.slot) {
