@@ -42,7 +42,8 @@ Spec VIS-06/VIS-07 (D137). Gap found while planning GAME-023 (no ticket renders 
 - Manual: wear an uploaded item and open a room map.
 
 ## Notes / answers from Ming
-—
+Plan approved (2026-12-06, batch 2026-12-06-1); open questions answered "theo mặc định" (all defaults).
+Merge approved (2026-12-06, batch 2026-12-06-1).
 
 ## Handoff
 2026-12-05 — claude — BACKLOG; created from the GAME-023 plan gap (batch 2026-12-05-1).
