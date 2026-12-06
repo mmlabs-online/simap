@@ -6,6 +6,7 @@ import { devicesCopy } from "../copy/devices";
 import { portalCopy } from "../copy/portal";
 import { rowActions, type DeviceRowHandlers } from "../devices/device-actions";
 import { SessionProvider } from "../session";
+import type { MyDevicesSelection } from "./my-bulk";
 import { MyDevicesTable, type MyDevicesTableProps } from "./MyDevicesTable";
 
 const copy = portalCopy.devices;
@@ -230,5 +231,45 @@ describe("MyDevicesTable filter and footer", () => {
     expect(user).not.toContain('href="/rooms');
     expect(user).toContain('href="/checkin?room=R1&amp;seat=S-1"');
     expect(table("manager")).toContain('href="/rooms/R1"');
+  });
+});
+
+describe("MyDevicesTable selection", () => {
+  const sel = (over: Partial<MyDevicesSelection> = {}): MyDevicesSelection => ({
+    ids: new Set(),
+    disabled: false,
+    truncated: false,
+    onChange: fn,
+    ...over,
+  });
+  it("without a selection: no checkbox (unchanged)", () => {
+    expect(render()).not.toContain('type="checkbox"');
+  });
+  it("with a selection: a checkbox column comes first with one labelled checkbox per row and a select-all header; empty-match row spans 9 columns with actions", () => {
+    const html = render({ selection: sel() });
+    expect(html.match(/type="checkbox"/g)).toHaveLength(4);
+    expect(html).toContain(`aria-label="${devicesCopy.bulk.selectOne("Dev 1", "INV-1")}"`);
+    expect(html).toContain(devicesCopy.bulk.selectAll(3, false));
+    expect(html).toContain("sticky left-0");
+    expect(html.indexOf('type="checkbox"')).toBeLessThan(html.indexOf(devicesCopy.columns.name));
+    expect(render({ selection: sel(), query: "zzz" })).toContain('colSpan="9"');
+  });
+  it("selected rows are checked; select-all header is checked when every filtered row is selected; label says 'shown' when hasMore", () => {
+    const some = render({ selection: sel({ ids: new Set(["d1"]) }) });
+    expect(some.match(/checked=""/g)).toHaveLength(1);
+    const all = render({ selection: sel({ ids: new Set(["d1", "d2", "d3"]), truncated: true }) });
+    expect(all.match(/checked=""/g)).toHaveLength(4);
+    expect(all).toContain(devicesCopy.bulk.selectAll(3, true));
+  });
+  it("a pending-handoff row shows its pending chip next to the name and its checkbox is enabled; disabled only while busy", () => {
+    const pending = dev(1, {
+      pendingHandoff: { kind: "return" } as DeviceDto["pendingHandoff"],
+    });
+    const html = render({ devices: [pending], selection: sel() });
+    expect(rowOf(html, "INV-1")).toContain(devicesCopy.pending.returnChip);
+    expect(rowOf(html, "INV-1")).not.toContain('disabled=""');
+    expect(
+      rowOf(render({ devices: [pending], selection: sel({ disabled: true }) }), "INV-1"),
+    ).toContain('disabled=""');
   });
 });

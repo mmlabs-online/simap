@@ -6,18 +6,15 @@ import { devicesCopy } from "../copy/devices";
 import { portalCopy } from "../copy/portal";
 import { hasAnyAction, type DeviceRowHandlers } from "../devices/device-actions";
 import { DeviceNameLink, Details, Mac, OwnerLabel, PlacementLabel } from "../devices/device-labels";
+import { pendingText } from "../devices/devices-state";
 import { DeviceRowActions } from "../devices/DeviceRowActions";
+import { RowCheckbox, SelectAll } from "../devices/DeviceTable";
 import { FilledInput } from "../FilledInput";
 import { Icon } from "../Icon";
 import { SectionCard } from "../SectionCard";
 import { TABLE_CELL, TABLE_HEAD, TABLE_ROW } from "../table";
-import {
-  effectiveType,
-  filterDevices,
-  tileValue,
-  typeIcon,
-  typeSummary,
-} from "./my-devices-filter";
+import { effectiveType, tileValue, typeIcon, typeSummary } from "./my-devices-filter";
+import { toDeviceSelection, visibleRows, type MyDevicesSelection } from "./my-bulk";
 
 const COLUMNS = [
   "name",
@@ -28,6 +25,7 @@ const COLUMNS = [
   "owner",
   "placement",
 ] as const;
+const STICKY = "sticky left-0 z-10 bg-surface";
 const TYPE_SELECT_ID = "my-devices-type";
 
 export type MyDevicesTableProps = {
@@ -44,6 +42,8 @@ export type MyDevicesTableProps = {
   onTypeChange: (key: string) => void;
   onClear: () => void;
   onLoadMore: () => void;
+  /** Adds the checkbox column and the select-all header (POR-03). */
+  selection?: MyDevicesSelection;
 };
 
 /** The "Your assigned devices" card: search, type filter, one scrollable table and a footer. Pure. */
@@ -60,13 +60,15 @@ export function MyDevicesTable({
   onTypeChange,
   onClear,
   onLoadMore,
+  selection,
 }: MyDevicesTableProps) {
   const copy = portalCopy.devices;
   const options = typeSummary(devices);
   const type = effectiveType(options, typeKey);
-  const rows = filterDevices(devices, query, type);
+  const rows = visibleRows(devices, query, typeKey);
+  const sel = selection && toDeviceSelection(selection, rows);
   const showActions = hasAnyAction(devices, actions);
-  const cols = showActions ? 8 : 7;
+  const cols = 7 + (showActions ? 1 : 0) + (sel ? 1 : 0);
   return (
     <SectionCard
       headingId="my-devices-card"
@@ -129,6 +131,11 @@ export function MyDevicesTable({
           <caption className="sr-only">{copy.tableCaption}</caption>
           <thead>
             <tr className="border-b border-divider">
+              {sel && (
+                <th scope="col" className={`${TABLE_HEAD} ${STICKY}`}>
+                  <SelectAll selection={sel} visibleLabel={false} />
+                </th>
+              )}
               {COLUMNS.map((c) => (
                 <th key={c} scope="col" className={TABLE_HEAD}>
                   {devicesCopy.columns[c]}
@@ -144,10 +151,16 @@ export function MyDevicesTable({
           <tbody>
             {rows.map((d) => (
               <tr key={d.id} className={TABLE_ROW}>
+                {sel && (
+                  <td className={`${TABLE_CELL} ${STICKY}`}>
+                    <RowCheckbox device={d} selection={sel} />
+                  </td>
+                )}
                 <td className={TABLE_CELL}>
                   <span className="inline-flex items-center gap-2">
                     <Icon name={typeIcon(d.type)} size={20} className="text-text-secondary" />
                     <DeviceNameLink device={d} />
+                    {pendingText(d) && <Pill dot tone="warning" label={pendingText(d)!.chip} />}
                   </span>
                 </td>
                 <td className={TABLE_CELL}>{d.type}</td>

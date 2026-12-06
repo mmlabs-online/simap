@@ -6,6 +6,7 @@ import { apiErrorMessage } from "../copy/api";
 import { portalCopy } from "../copy/portal";
 import type { DeviceRowHandlers } from "../devices/device-actions";
 import { PageHeader } from "../PageHeader";
+import { keepRows, visibleRows, type MyDevicesSelection } from "./my-bulk";
 import { MyDevicesTable } from "./MyDevicesTable";
 import { MyDevicesTiles } from "./MyDevicesTiles";
 
@@ -23,6 +24,12 @@ export type MyDevicesViewProps = {
   banner?: React.ReactNode;
   /** The "Waiting for my confirmation" section. */
   incoming?: React.ReactNode;
+  /** Bulk selection (POR-03); omit for no checkboxes. */
+  selection?: MyDevicesSelection;
+  /** The bulk bar, rendered sticky after the table. */
+  bar?: React.ReactNode;
+  /** The bulk result, rendered before the tiles. */
+  result?: React.ReactNode;
   onRetry: () => void;
   onLoadMore: () => void;
 };
@@ -40,11 +47,20 @@ export function MyDevicesView({
   headingRef,
   banner,
   incoming,
+  selection,
+  bar,
+  result,
   onRetry,
   onLoadMore,
 }: MyDevicesViewProps) {
   const [query, setQuery] = useState("");
   const [typeKey, setTypeKey] = useState("");
+  /** A filter change keeps only the selected devices that are still shown. */
+  function filter(q: string, t: string) {
+    setQuery(q);
+    setTypeKey(t);
+    selection?.onChange(keepRows(selection.ids, visibleRows(devices, q, t)));
+  }
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
@@ -68,6 +84,7 @@ export function MyDevicesView({
 
       {banner}
       {incoming}
+      {result}
 
       {status === "loading" && (
         <div aria-busy="true" className="flex flex-col gap-2">
@@ -108,14 +125,13 @@ export function MyDevicesView({
             busyId={busyId}
             query={query}
             typeKey={typeKey}
-            onQueryChange={setQuery}
-            onTypeChange={setTypeKey}
-            onClear={() => {
-              setQuery("");
-              setTypeKey("");
-            }}
+            onQueryChange={(q) => filter(q, typeKey)}
+            onTypeChange={(t) => filter(query, t)}
+            onClear={() => filter("", "")}
             onLoadMore={onLoadMore}
+            selection={selection}
           />
+          {bar && <div className="sticky bottom-0 z-20 pb-2">{bar}</div>}
         </>
       )}
     </div>

@@ -18,7 +18,7 @@ export type DeviceSelection = {
 const CHECKBOX = "size-5 flex-none";
 const CHECK_LABEL = "flex min-h-control cursor-pointer items-center gap-2";
 
-function SelectAll({
+export function SelectAll({
   selection,
   visibleLabel,
 }: {
@@ -44,7 +44,13 @@ function SelectAll({
   );
 }
 
-function RowCheckbox({ device, selection }: { device: DeviceDto; selection: DeviceSelection }) {
+export function RowCheckbox({
+  device,
+  selection,
+}: {
+  device: DeviceDto;
+  selection: DeviceSelection;
+}) {
   return (
     <input
       type="checkbox"
