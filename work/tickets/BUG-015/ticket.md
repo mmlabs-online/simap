@@ -16,7 +16,7 @@
 | Attempts | 1 |
 | Created | 2026-12-06 |
 | Claimed by | — |
-| PR | https://github.com/mmlabs-online/simap/pull/302 |
+| PR | https://github.com/mmlabs-online/simap/pull/307 |
 
 ## Report
 Ming, 2026-12-06: "ở home checkin, trên map không luôn hiện tên user trên seat, chỉ khi hover vào mới thấy, còn tên
@@ -92,6 +92,6 @@ Waiting for Ming: plan approval (P1 policy `high-paths+P1`; M-143)
 
 ### 2026-12-06 — claude — DONE
 - Agent calls: 4 after approval (implementer×2 default 71k + 41k, reviewer×2 default 59k + resumed run after a usage-limit stop; totals as reported by the Agent tool)
-- Done: tags anchored above the character's head (`SeatBox.spotX/headY`), name-less dot removed, plan try order with row-0 slot reservation, D148 (renumbered from D146 at merge: main took D146/D147 in #303); regression test fails on the old code on the dot check (5 dots at 1×, 6 at 0.75×) and passes now; all checks green. PR https://github.com/mmlabs-online/simap/pull/302.
+- Done: tags anchored above the character's head (`SeatBox.spotX/headY`), name-less dot removed, plan try order with row-0 slot reservation, D148 (renumbered from D146 at merge: main took D146/D147 in #303); regression test fails on the old code on the dot check (5 dots at 1×, 6 at 0.75×) and passes now; all checks green. PR https://github.com/mmlabs-online/simap/pull/307 (#302 merged before the fix, with the record only).
 - In progress / next: Ming reviews and merges; visual check of tags vs the row above and D92 bubbles.
 - Gotchas: attempt 1's `crowded` rule truncated almost every tag (REWORK); `verify.test.ts` has a one-second `exp` timing flake (unrelated).
