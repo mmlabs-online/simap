@@ -55,6 +55,10 @@ export type SeatBox = {
   devicesHere?: true;
   /** Desk-only seat: the occupant stands; the presence view adds an away cue (PRE-06, D107). */
   standing?: true;
+  /** Centre x of the character's spot tile (room px); the presence name tag is centred on it (D80). */
+  spotX: number;
+  /** Top of the character's rest-pose art (room px); the presence name tag sits above it (D80). */
+  headY: number;
 } & Rect;
 
 /**
@@ -516,6 +520,8 @@ export function buildDrawList(
       y: seat.y * TILE,
       w: parts.box.w * TILE,
       h: parts.box.d * TILE,
+      spotX: parts.spot.x * TILE + TILE / 2,
+      headY: parts.spot.y * TILE,
       ...(shape.mode === "chair" && (seatDevices[seat.id]?.length ?? 0) > 0
         ? { devicesHere: true as const }
         : {}),
@@ -550,13 +556,16 @@ export function buildDrawList(
   for (const s of seatItems) {
     const view = seatViews[s.id] ?? EMPTY_VIEW;
     const presence = art.presence?.[s.id];
-    if (view.avatarSeed === null || presence === "away") continue;
+    if (view.avatarSeed === null) continue;
     const look = characterOfView(view, view.avatarSeed);
     const charOps = toFrameOps(
       characterOps(look, restPose({ dir: s.dir, pose: s.pose }), manifest),
       s.chairX * TILE,
       s.chairY * TILE,
     );
+    const box = seatBoxes.find((b) => b.id === s.id);
+    if (box && charOps.length > 0) box.headY = Math.min(...charOps.map((o) => o.y));
+    if (presence === "away") continue;
     seated.set(s.id, { look, ops: charOps, presence });
     const isIdle = art.idle === true && presence === "present";
     if (isIdle) {

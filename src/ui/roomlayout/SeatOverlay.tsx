@@ -2,7 +2,7 @@ import type { SeatPresence } from "@/lib/presence/seat-presence";
 import type { SeatView } from "@/lib/sprites/layout";
 import { STATUS_DOT, tagPlacement } from "@/lib/sprites/overlay";
 import type { DrawList } from "@/lib/sprites/placement";
-import { canvasSize, screenRect } from "@/lib/sprites/zoom";
+import { canvasSize, screenEdge, screenRect } from "@/lib/sprites/zoom";
 import { layoutTags, openTagRect, TAG_H, type PlacedTag } from "@/lib/sprites/tag-layout";
 import { roomlayoutCopy } from "../copy/roomlayout";
 
@@ -25,7 +25,7 @@ const TAG_NEUTRAL = "bg-tile text-text-primary";
 
 /**
  * The always-visible name tag (D80): a filled dot when present, a hollow ring when away, so the state is a shape and a
- * word, not colour. A desk-only seat that is away (`awayCue`) adds the word "Away", or a crescent glyph in a dot.
+ * word, not colour. A desk-only seat that is away (`awayCue`) adds the word "Away".
  */
 function NameTag({
   placed,
@@ -46,31 +46,6 @@ function NameTag({
     ) : presence === "away" ? (
       <span data-marker="ring" className="size-2 shrink-0 rounded-full border-2 border-current" />
     ) : null;
-  if (placed.kind === "dot") {
-    const dotMarker = awayCue ? (
-      <svg data-marker="away" viewBox="0 0 16 16" className="size-2 shrink-0" fill="currentColor">
-        <path d="M10 1a7 7 0 1 0 5 12A6 6 0 0 1 10 1Z" />
-      </svg>
-    ) : (
-      marker
-    );
-    return (
-      <span
-        aria-hidden="true"
-        data-presence={presence}
-        className={`${TAG_BASE} z-10 flex justify-center ${look}`}
-        style={{
-          left: placed.left,
-          top: placed.top,
-          width: placed.width,
-          height: placed.width,
-          padding: 0,
-        }}
-      >
-        {dotMarker}
-      </span>
-    );
-  }
   return (
     <span
       aria-hidden="true"
@@ -221,7 +196,8 @@ export function SeatOverlay({
     const result = layoutTags({
       seats: named.map((s) => ({
         id: s.id,
-        ...rect(s),
+        ax: screenEdge(s.spotX, bounds.x, zoom),
+        ay: screenEdge(s.headY, bounds.y, zoom),
         text: `${(views[s.id] ?? EMPTY).name ?? roomlayoutCopy.presence.unnamed}${awayCueOf(s) ? ` ${roomlayoutCopy.presence.away}` : ""}`,
       })),
       area,
@@ -246,8 +222,7 @@ export function SeatOverlay({
           ? `${baseLabel}, ${roomlayoutCopy.devicesHereLabel}`
           : baseLabel;
         // The hover/focus tag of a placed seat sits where the visible tag is and shows the full name.
-        const hoverPos =
-          at && at.kind === "tag" ? { left: at.left - box.left, top: at.top - box.top } : null;
+        const hoverPos = at ? { left: at.left - box.left, top: at.top - box.top } : null;
         return (
           <button
             key={seat.id}
