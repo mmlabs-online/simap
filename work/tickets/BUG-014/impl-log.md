@@ -56,3 +56,36 @@ None. (`work/tickets/BUG-014/roommap-*.png` are evidence files for this ticket.)
 ### Scope self-check
 - Could the diff be smaller? No: geometry, layout and call site are one slice; tests are most of the added lines.
 - Diff size: product code about +270 / -35 lines (device-slots.ts +195/-29, placement.ts +52/-5, desk-top.ts +47, keys/types +26), tests about +500 / -40.
+
+## Attempt 2 — 2026-12-06 (REWORK, review Attempt 1 blockers)
+
+### Issue 1: monitors above the desk art
+- `desk-top.ts`: new `ALLOW_UP = 4` (documented). `placeDevices` only accepts a non-PC candidate whose drawn box top is at or below `geo.desk.y - ALLOW_UP` (the y counterpart of the x bound). Back-most spot the box allows is now the monitor's "back edge"; no fit -> D62 A3 stacking (unchanged).
+- `FRONT_BAND` 0.4 -> 0.3: with 0.4 the default tabletop of undeclared art (custom image desk) could not hold even one monitor under the new bound. Declared `top` rects are unchanged.
+- Monitor 1 stays on the occupant's right: the bound can crowd the first monitor to the other side on w desks, so after the search the placed monitor spots are handed out right to left (same-size monitors only; `device-slots.ts`, search otherwise unchanged).
+
+### Issue 2: PCs hidden under the desk
+- `underRect(drawn, dir)` (was `(drawn, top)`): the PC strip zone is now a `PC_REACH` = 14 px band just outside the drawn desk on the occupant's side (s: below, n: above, e: right, w: left). PC is still painted before the desk (D62 A4) and is no longer covered by desk pixels. The PC candidate is not held to the desk width or to `ALLOW_UP` (it stands outside the desk). No `keys.json` change (approach (b)).
+
+### Six-device cases that now fall back to D62 stacking
+Laptop stacks (`stacked: true`, counted by `deviceOverflow`) with 2 monitors + laptop (3 to 6 devices, MIXED order) on: `desk.single` s, and the custom image desk s (64x48 default tabletop). Nothing else stacks (all of desk.single/desk.pair/custom x n,e,w, and desk.pair s, place every device; custom e/w and custom s 1-2 monitors fit after the FRONT_BAND change). Known visual limit: on `desk.single.s` the bound puts the monitor bases at the front of the tabletop, so the phone and printer of the six-device set stand behind the monitors (strips do not overlap, boxes do); the "monitors behind laptop/phone" ordering test exempts that one desk/direction.
+
+### Tests
+- `desk-devices.test.ts`: new "no device box rises more than ALLOW_UP above the desk's drawn top" (desk.single, desk.pair, custom x s,n,e,w x 1..6 devices, PC excepted); new "a PC stays visible: at least half of its box lies outside the drawn desk" (3 desks x 4 dirs); regression block PC oracle now "at least half outside the drawn desk"; "every case fits..." now asserts the exact stacked set (only the laptop cases above) and `deviceOverflow`; tiny-tabletop case uses a 40x44 desk; ordering test uses non-stacked devices.
+- `device-slots.test.ts`, `placement.test.ts`: callers and expectations adjusted to the new bound/zone (monitor strip floor `minY`; default tabletop uses `FRONT_BAND`; PC skipped in the default-tabletop containment check).
+- Alpha check: not decoded in a test; instead the composite image shows the PCs next to the desks (below on s, above on n, beside on e/w).
+
+### Checks
+- format:check: `Finished in 128ms on 1648 files` (exit 0)
+- typecheck exit 0; check:layers: `check-layers: 1546 files, no violations`
+- test: `Test Files 608 passed | 1 skipped (609)`, `Tests 6178 passed | 7 skipped (6185)`
+- build: `Compiled successfully`, exit 0
+
+### Screenshot
+`roommap-after.png` regenerated (same method: `buildDrawList` of the demo fixture, frames composited from `public/sprites/office.png`, 3x). Viewed: s monitors sit on the desk top (at most 4 px above the top edge), n monitors on the far edge, e/w monitors stand on the desk, and every PC is visible beside or under its desk. Teal blocks are catalog-image placeholders (not drawn in the composite).
+
+### Out-of-plan files
+None.
+
+### Scope self-check
+Only `desk-top.ts`, `device-slots.ts`, `placement.ts` (one call) and the listed tests changed.

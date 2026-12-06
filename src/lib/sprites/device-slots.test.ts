@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { baseStrip, deskTop, underRect, type Box } from "./desk-top";
+import { ALLOW_UP, baseStrip, deskTop, underRect, type Box } from "./desk-top";
 import {
   MAX_PER_KIND,
   STACK,
@@ -37,7 +37,7 @@ const geoFor = (dir: Direction) => {
   const top = deskTop(drawn, REGISTRY[key].top, { x: DESK.x * 32, y: DESK.y * 32 });
   return {
     top,
-    under: underRect(drawn, top),
+    under: underRect(drawn, dir),
     desk: drawn,
     frame: (k: string) => manifest.frames[k],
   };
@@ -53,6 +53,9 @@ const stripOf = (p: DevicePlacement): Box => {
     h: f.h,
   });
 };
+/** The highest strip y a monitor may take on `geo`'s desk (its box top is at most ALLOW_UP above the desk). */
+const minY = (geo: ReturnType<typeof geoFor>) =>
+  geo.desk.y - ALLOW_UP + manifest.frames["device.monitor.s"].h - 10;
 const screen = (p: DevicePlacement) => [p.x * 32 + p.offset[0], p.y * 32 + p.offset[1]];
 const alongRight = (dir: Direction, p: DevicePlacement) =>
   screen(p)[0] * RIGHT[dir][0] + screen(p)[1] * RIGHT[dir][1];
@@ -112,7 +115,7 @@ describe("placeDevices", () => {
   it("monitor 1 is on the occupant's right of monitor 2, all 4 rotations", () => {
     for (const dir of DIRS) {
       const [m1, m2] = place(dir, ["Monitor", "Monitor"]);
-      expect(alongRight(dir, m1)).toBeGreaterThan(alongRight(dir, m2));
+      expect(alongRight(dir, m1), dir).toBeGreaterThan(alongRight(dir, m2));
     }
   });
 
@@ -125,7 +128,7 @@ describe("placeDevices", () => {
   it("D62 A3 overflow: with no room left a monitor stacks on the last placed one, inside the tabletop; at most 4 per kind", () => {
     // A tabletop with room for one monitor strip only.
     const full = geoFor("s");
-    const geo = { ...full, top: { ...full.top, w: 28, h: 10 } };
+    const geo = { ...full, top: { ...full.top, y: minY(full), w: 28, h: 10 } };
     const list = placeDevices(DESK, [2, 1], "s", Array(5).fill("Monitor"), geo);
     expect(list).toHaveLength(MAX_PER_KIND);
     expect(list.map((p) => p.stacked)).toEqual([false, true, true, true]);
@@ -140,7 +143,7 @@ describe("placeDevices", () => {
 
   it("D62 A3 overflow: the stack step is applied from the last placed device when the tabletop has slack", () => {
     const full = geoFor("s");
-    const geo = { ...full, top: { ...full.top, w: 40, h: 12 } };
+    const geo = { ...full, top: { ...full.top, y: minY(full), w: 40, h: 12 } };
     const list = placeDevices(DESK, [2, 1], "s", Array(3).fill("Monitor"), geo);
     expect(list.map((p) => p.stacked)).toEqual([false, true, true]);
     const base = stripOf(list[0]);

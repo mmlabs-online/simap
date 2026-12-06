@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { libraryItem } from "@/lib/map-items/library";
 import type { LayoutItem, Placement, RoomLayout, SeatDevice } from "./layout";
-import { baseStrip, defaultDeskTop, deskTop, underRect } from "./desk-top";
+import { ALLOW_UP, baseStrip, defaultDeskTop, deskTop, underRect } from "./desk-top";
 import {
   MAX_PER_KIND,
   STACK,
@@ -106,14 +106,22 @@ function drawCase(c: Case) {
   return { devs, drawn: drawn!, top: top ?? drawn!, declared };
 }
 
+/** Six-device cases that cannot all fit between the back edge limit (ALLOW_UP) and the tabletop: the laptop of an s desk with two monitors stacks per D62 A3 (desk.single and the custom image desk; desk.pair is wide enough). */
+const LAPTOP_STACKS = (desk: string, dir: Direction, count: number) =>
+  dir === "s" && desk !== "desk.pair" && count >= 3;
+
 describe("BUG-014 regression: devices stay on the tabletop and do not overlap", () => {
   for (const desk of ["desk.single", "desk.pair", "custom"] as const) {
     for (const dir of DIRS) {
       for (let count = 1; count <= SET.length; count++) {
         it(`${desk} ${dir}, ${count} device(s)`, () => {
-          const { devs, drawn, top, declared } = drawCase({ desk, dir, count });
+          const { devs, drawn, top } = drawCase({ desk, dir, count });
           expect(devs).toHaveLength(count);
-          const onDesk = devs.filter((d) => d.key !== "device.pc");
+          const onDesk = devs.filter(
+            (d) =>
+              d.key !== "device.pc" &&
+              !(LAPTOP_STACKS(desk, dir, count) && d.key.startsWith("device.laptop")),
+          );
           for (const d of onDesk) {
             expect(inside(strip(d.box), top), `${d.key} leaves the tabletop`).toBe(true);
           }
@@ -126,9 +134,12 @@ describe("BUG-014 regression: devices stay on the tabletop and do not overlap", 
             }
           }
           for (const pc of devs.filter((d) => d.key === "device.pc")) {
-            const s = strip(pc.box);
-            expect(inside(s, drawn), "PC inside the desk's drawn rect").toBe(true);
-            if (declared) expect(s.y >= top.y + top.h, "PC below the tabletop").toBe(true);
+            const b = pc.box;
+            const ox = Math.max(0, Math.min(b.x + b.w, drawn.x + drawn.w) - Math.max(b.x, drawn.x));
+            const oy = Math.max(0, Math.min(b.y + b.h, drawn.y + drawn.h) - Math.max(b.y, drawn.y));
+            expect(ox * oy, "PC at least half outside the drawn desk").toBeLessThanOrEqual(
+              (b.w * b.h) / 2,
+            );
           }
         });
       }
@@ -157,7 +168,7 @@ const deskGeo = (desk: DeskKind, dir: Direction) => {
   return {
     footprint,
     top,
-    under: underRect(drawn, top),
+    under: underRect(drawn, dir),
     desk: drawn,
     frame: (k: string) => manifest.frames[k],
   };
@@ -190,10 +201,21 @@ const stripOf = (p: DevicePlacement): Box => {
     h,
   });
 };
+/** The drawn box of a placement (images: the 24 px box). */
+const boxOf = (p: DevicePlacement): Box => {
+  const f = manifest.frames[p.key];
+  const image = p.art.type === "image";
+  return {
+    x: p.x * 32 + f.anchor[0] + p.offset[0] + (image ? Math.floor((f.w - 24) / 2) : 0),
+    y: p.y * 32 + f.anchor[1] + p.offset[1] + (image ? Math.floor((f.h - 24) / 2) : 0),
+    w: image ? 24 : f.w,
+    h: image ? 24 : f.h,
+  };
+};
 const DESKS: DeskKind[] = ["desk.single", "desk.pair", "custom"];
 
 describe("pure layout", () => {
-  it("every case fits inside the tabletop, no overlap, no stacking", () => {
+  it("every case fits inside the tabletop and does not overlap; only the named cases stack", () => {
     const image = rd("phone", { type: "image", typeId: "t", version: 1 });
     const placeholder = rd("other", { type: "placeholder" });
     for (const desk of DESKS) {
@@ -210,18 +232,18 @@ describe("pure layout", () => {
           const label = `${desk} ${dir} ${list.length}`;
           expect(out, label).toHaveLength(list.length);
           const strips = out.filter((p) => !p.under).map(stripOf);
+          const apart = out.filter((p) => !p.under && !p.stacked).map(stripOf);
           for (const s of strips) expect(inside(s, geo.top), label).toBe(true);
           for (const p of out.filter((q) => q.under)) {
             expect(inside(stripOf(p), geo.under), label).toBe(true);
           }
-          strips.forEach((a, i) => {
-            for (const b of strips.slice(i + 1)) expect(hit(a, b), label).toBe(false);
+          apart.forEach((a, i) => {
+            for (const b of apart.slice(i + 1)) expect(hit(a, b), label).toBe(false);
           });
-          expect(
-            out.every((p) => !p.stacked),
-            label,
-          ).toBe(true);
-          expect(deviceOverflow(list.length, out), label).toBe(0);
+          const stacks = LAPTOP_STACKS(desk, dir, list.length) && list === lists[list.length + 3];
+          const stacked = out.filter((p) => p.stacked).map((p) => p.kind);
+          expect(stacked, label).toEqual(stacks ? ["laptop"] : []);
+          expect(deviceOverflow(list.length, out), label).toBe(stacks ? 1 : 0);
         }
       }
     }
@@ -233,14 +255,14 @@ describe("pure layout", () => {
     expect(six.out).toHaveLength(MAX_PER_KIND);
     expect(deviceOverflow(6, six.out)).toBe(2 + six.out.filter((p) => p.stacked).length);
 
-    // 8 mixed devices on a tiny default tabletop (a 32 x 32 image): the rest stacks.
+    // 8 mixed devices on a tiny default tabletop (a 40 x 44 image): the rest stacks.
     const tiny = {
       footprint: [1, 1] as [number, number],
-      desk: { x: SEAT.x * 32, y: SEAT.y * 32, w: 32, h: 32 },
+      desk: { x: SEAT.x * 32, y: SEAT.y * 32, w: 40, h: 44 },
       frame: (k: string) => manifest.frames[k],
     };
     const top = defaultDeskTop(tiny.desk);
-    const geo = { ...tiny, top, under: underRect(tiny.desk, top) };
+    const geo = { ...tiny, top, under: underRect(tiny.desk, "s") };
     const kinds: DeviceKind[] = [
       "monitor",
       "monitor",
@@ -296,7 +318,12 @@ describe("pure layout", () => {
       for (const dir of DIRS) {
         const { geo, out } = run(desk, dir, MIXED);
         const monitors = out.filter((p) => p.kind === "monitor");
-        const near = out.filter((p) => p.kind === "laptop" || p.kind === "phone");
+        // On desk.single.s the ALLOW_UP bound pulls the monitors to the front of the tabletop (their base strips sit at its
+        // front edge), so a phone fits behind them: that case is exempt from the ordering.
+        const exempt = desk === "desk.single" && dir === "s";
+        const near = out.filter(
+          (p) => (p.kind === "laptop" || p.kind === "phone") && !p.stacked && !exempt,
+        );
         for (const m of monitors) {
           for (const n of near) {
             expect(along(back[dir], m), `${desk} ${dir} ${n.kind}`).toBeGreaterThan(
@@ -309,7 +336,40 @@ describe("pure layout", () => {
         );
         const pc = out.find((p) => p.kind === "pc")!;
         expect(pc.under).toBe(true);
-        expect(stripOf(pc).y).toBeGreaterThanOrEqual(geo.top.y + geo.top.h);
+        expect(inside(stripOf(pc), geo.under), `${desk} ${dir}`).toBe(true);
+      }
+    }
+  });
+
+  it("no device box rises more than ALLOW_UP above the desk's drawn top (PC excepted: it stands outside the desk)", () => {
+    for (const desk of DESKS) {
+      for (const dir of DIRS) {
+        for (const n of [1, 2, 3, 4, 5, 6]) {
+          const { geo, out } = run(desk, dir, MIXED.slice(0, n));
+          for (const p of out.filter((q) => q.kind !== "pc")) {
+            expect(boxOf(p).y, `${desk} ${dir} ${n} ${p.key}`).toBeGreaterThanOrEqual(
+              geo.desk.y - ALLOW_UP,
+            );
+          }
+        }
+      }
+    }
+  });
+
+  it("a PC stays visible: at least half of its box lies outside the drawn desk", () => {
+    for (const desk of ["desk.single", "desk.pair", "custom"] as const) {
+      for (const dir of DIRS) {
+        const { geo, out } = run(desk, dir, [rd("pc")]);
+        const b = boxOf(out[0]);
+        const ox = Math.max(
+          0,
+          Math.min(b.x + b.w, geo.desk.x + geo.desk.w) - Math.max(b.x, geo.desk.x),
+        );
+        const oy = Math.max(
+          0,
+          Math.min(b.y + b.h, geo.desk.y + geo.desk.h) - Math.max(b.y, geo.desk.y),
+        );
+        expect(ox * oy, `${desk} ${dir}`).toBeLessThanOrEqual((b.w * b.h) / 2);
       }
     }
   });
@@ -354,7 +414,7 @@ describe("defaultDeskTop", () => {
       expect(t.w).toBeGreaterThan(0);
       expect(t.h).toBeGreaterThan(0);
       expect(inside(t, drawn), `${w}x${h}`).toBe(true);
-      const u = underRect(drawn, t);
+      const u = underRect(drawn, "s");
       expect(u.w).toBeGreaterThan(0);
       expect(u.h).toBeGreaterThan(0);
       expect(baseStrip({ x: 0, y: 0, w, h }).h).toBeLessThanOrEqual(10);

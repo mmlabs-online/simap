@@ -1,4 +1,4 @@
-import { baseStrip, type Box } from "./desk-top";
+import { ALLOW_UP, baseStrip, type Box } from "./desk-top";
 import { deviceFrameKey } from "./device-sprites";
 import type { SeatDevice, SeatDeviceType } from "./layout";
 import type { Direction } from "./types";
@@ -208,7 +208,17 @@ export function placeDevices(
   });
   const kept = (kind: DeviceKind) => Math.min(seen[kind], MAX_PER_KIND);
 
-  const result = new Map<Entry, { offset: [number, number]; stacked: boolean }>();
+  const result = new Map<
+    Entry,
+    {
+      at?: { x: number; y: number };
+      stacked: boolean;
+      f?: NonNullable<Entry["frame"]>;
+      s?: Box;
+      bx?: number;
+      by?: number;
+    }
+  >();
   const placed: { top: Box[]; under: Box[] } = { top: [], under: [] };
   const last = new Map<DeviceKind, { x: number; y: number }>();
   const stackedOf: Record<DeviceKind, number> = {
@@ -224,7 +234,7 @@ export function placeDevices(
   for (const e of order) {
     const f = e.frame;
     if (!f) {
-      result.set(e, { offset: [0, 0], stacked: false });
+      result.set(e, { stacked: false });
       continue;
     }
     const image = e.art.type === "image";
@@ -259,8 +269,14 @@ export function placeDevices(
     let px: number;
     let py: number;
     if (e.kind === "pc") {
-      py = alongY(1, 1, true);
-      px = right[0] !== 0 ? alongX(fRight, right[0], false) : alongX(0, back[0], true);
+      // Next to the desk's drawn edge on the occupant's side.
+      if (right[0] !== 0) {
+        px = alongX(fRight, right[0], false);
+        py = alongY(back[1] > 0 ? 1 : 0, 1, true);
+      } else {
+        py = alongY(fRight, right[1], false);
+        px = alongX(back[0] < 0 ? 0 : 1, 1, true);
+      }
     } else if (right[0] !== 0) {
       px = alongX(fRight, right[0], false);
       py = alongY(fBack, back[1], true);
@@ -272,9 +288,13 @@ export function placeDevices(
     py += right[1] * spread;
 
     // Strip top-left range: the strip in the zone and the whole box inside the desk's drawn width.
-    const x0 = Math.max(zone.x, geo.desk.x + s.x);
-    const x1 = Math.min(zone.x + zone.w - s.w, geo.desk.x + geo.desk.w - box.w + s.x);
-    const y0 = zone.y;
+    // A PC stands outside the desk, so only the other kinds are held to the desk's width and may rise at most ALLOW_UP above it.
+    const x0 = e.kind === "pc" ? zone.x : Math.max(zone.x, geo.desk.x + s.x);
+    const x1 =
+      e.kind === "pc"
+        ? zone.x + zone.w - s.w
+        : Math.min(zone.x + zone.w - s.w, geo.desk.x + geo.desk.w - box.w + s.x);
+    const y0 = e.kind === "pc" ? zone.y : Math.max(zone.y, geo.desk.y - ALLOW_UP + s.y);
     const y1 = zone.y + zone.h - s.h;
     let best: { x: number; y: number } | null = null;
     let bestD = Infinity;
@@ -302,14 +322,35 @@ export function placeDevices(
         y: clamp(from.y + k * STACK[1], zone.y, Math.max(zone.y, zone.y + zone.h - s.h)),
       };
     }
-    // Strip -> box -> frame top-left -> offset from the desk tile's frame position.
-    const frameX = stripAt.x - s.x - bx;
-    const frameY = stripAt.y - s.y - by;
-    result.set(e, {
-      offset: [frameX - (desk.x * TILE + f.anchor[0]), frameY - (desk.y * TILE + f.anchor[1])],
-      stacked: best === null,
-    });
+    result.set(e, { at: stripAt, stacked: best === null, f, s, bx, by });
   }
+
+  // Monitor 1 stands on the occupant's right (D61): the search may have crowded it to the other side (ALLOW_UP bound), so
+  // hand the placed (not stacked) monitor spots out right to left, when the monitors are the same size.
+  const spots = entries.filter(
+    (e) => e.kind === "monitor" && result.get(e)!.f && !result.get(e)!.stacked,
+  );
+  if (
+    spots.length > 1 &&
+    spots.every(
+      (e) =>
+        result.get(e)!.s!.w === result.get(spots[0])!.s!.w &&
+        result.get(e)!.s!.h === result.get(spots[0])!.s!.h,
+    )
+  ) {
+    const rank = (at: { x: number; y: number }) => at.x * right[0] + at.y * right[1];
+    const sorted = spots.map((e) => result.get(e)!.at!).sort((a, b) => rank(b) - rank(a));
+    spots.sort((a, b) => a.nth - b.nth).forEach((e, i) => (result.get(e)!.at = sorted[i]));
+  }
+
+  const offsetOf = (e: Entry): [number, number] => {
+    const r = result.get(e)!;
+    if (!r.f || !r.at) return [0, 0];
+    // Strip -> box -> frame top-left -> offset from the desk tile's frame position.
+    const frameX = r.at.x - r.s!.x - r.bx!;
+    const frameY = r.at.y - r.s!.y - r.by!;
+    return [frameX - (desk.x * TILE + r.f.anchor[0]), frameY - (desk.y * TILE + r.f.anchor[1])];
+  };
 
   return entries.map((e) => ({
     kind: e.kind,
@@ -317,7 +358,7 @@ export function placeDevices(
     key: e.key,
     x: desk.x,
     y: desk.y,
-    offset: result.get(e)!.offset,
+    offset: offsetOf(e),
     under: e.under,
     stacked: result.get(e)!.stacked,
   }));

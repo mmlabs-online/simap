@@ -493,7 +493,7 @@ export function buildDrawList(
     });
     const geo = {
       top,
-      under: underRect(deskArt.drawn, top),
+      under: underRect(deskArt.drawn, dir),
       desk: deskArt.drawn,
       frame: (key: string) => manifest.frames[key],
     };

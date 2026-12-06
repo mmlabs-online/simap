@@ -5,7 +5,7 @@ export type Box = { x: number; y: number; w: number; h: number };
 export const BASE_H = 10;
 export const BASE_INSET = 2;
 /** Share of a desk's drawn height that is front face and legs (no default tabletop there); tuned against `desk.single.s`. */
-export const FRONT_BAND = 0.4;
+export const FRONT_BAND = 0.3;
 /** Desk art edge outline kept clear by the default tabletop. */
 const EDGE = 2;
 
@@ -38,10 +38,19 @@ export function deskTop(
   return { x: origin.x + declared[0], y: origin.y + declared[1], w: declared[2], h: declared[3] };
 }
 
-/** The band between the tabletop and the bottom of the drawn desk, where a PC stands under the desk. Never empty. */
-export function underRect(drawn: Box, top: Box): Box {
-  const bottom = drawn.y + drawn.h;
-  const y = Math.min(top.y + top.h, bottom - 1);
+/** How far (px) a device's drawn box may rise above the desk's drawn top (BUG-014: devices look seated on the desk). */
+export const ALLOW_UP = 4;
+/** How far (px) the PC zone reaches past the drawn desk on the occupant side, so the PC stays visible (it is painted before the desk, D62 A4). */
+export const PC_REACH = 14;
+
+/** Where a PC's base strip may stand: the band just outside the drawn desk on the occupant side (`dir` is the desk's direction). Never empty. */
+export function underRect(drawn: Box, dir: "s" | "n" | "e" | "w"): Box {
   const inset = Math.min(EDGE, Math.floor((drawn.w - 1) / 2));
-  return { x: drawn.x + inset, y, w: Math.max(1, drawn.w - 2 * inset), h: bottom - y };
+  const insetY = Math.min(EDGE, Math.floor((drawn.h - 1) / 2));
+  const w = Math.max(1, drawn.w - 2 * inset);
+  const h = Math.max(1, drawn.h - 2 * insetY);
+  if (dir === "s") return { x: drawn.x + inset, y: drawn.y + drawn.h, w, h: PC_REACH };
+  if (dir === "n") return { x: drawn.x + inset, y: drawn.y - PC_REACH, w, h: PC_REACH };
+  if (dir === "e") return { x: drawn.x + drawn.w, y: drawn.y + insetY, w: PC_REACH, h };
+  return { x: drawn.x - PC_REACH, y: drawn.y + insetY, w: PC_REACH, h };
 }

@@ -1,3 +1,4 @@
+import { FRONT_BAND } from "./desk-top";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { LIBRARY_ITEMS, libraryItem } from "@/lib/map-items/library";
@@ -606,17 +607,17 @@ describe("catalog art per direction (SIM-039.8)", () => {
       const image = () => (long ? { w: 64, h: 48 } : { w: 32, h: 80 });
       const list = buildDrawList(layout, {}, manifest, { s1: set }, undefined, { items, image });
       const img = imgs(list.ops).find((o) => o.src.startsWith("item:desk.single"))!;
-      // Default tabletop: 2 px in, minus the front band (40 % of the height).
-      const topBottom = img.y + img.h - Math.round(img.h * 0.4);
+      // Default tabletop: 2 px in, minus the front band.
+      const topBottom = img.y + img.h - Math.round(img.h * FRONT_BAND);
       const devs = list.ops.flatMap((o) =>
         o.type === "frame" && o.key.startsWith("device.") ? [o] : [],
       );
       expect(devs, String(rotation)).toHaveLength(6);
       for (const d of devs) {
+        if (d.key === "device.pc") continue; // stands outside the desk, on the occupant's side
         expect(d.x, `${rotation} ${d.key}`).toBeGreaterThanOrEqual(img.x);
         expect(d.x + d.w, `${rotation} ${d.key}`).toBeLessThanOrEqual(img.x + img.w);
-        if (d.key === "device.pc") expect(d.y + d.h).toBeLessThanOrEqual(img.y + img.h);
-        else expect(d.y + d.h, `${rotation} ${d.key}`).toBeLessThanOrEqual(topBottom);
+        expect(d.y + d.h, `${rotation} ${d.key}`).toBeLessThanOrEqual(topBottom);
       }
     }
   });
