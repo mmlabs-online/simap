@@ -82,3 +82,57 @@ None. No review trigger matches the changed paths.
 - The contact-sheet CLI test is the only guard that keeps `src/lib/sprites/{character,palette,wardrobe}.ts` runnable
   under plain Node. A short comment in those files ("loaded by scripts/sprites/contact-sheet.mjs under
   --experimental-strip-types: type-only imports only") would stop this from happening again.
+
+## Attempt 2 — 2026-12-06
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0, "Finished in 134ms on 1624 files" (no format errors).
+- `pnpm typecheck`: exit 0, "Types generated successfully", tsc clean. `pnpm check:layers`: exit 0,
+  "check-layers: 1522 files, no violations".
+- `pnpm test`: exit 0, "Test Files 598 passed | 1 skipped (599)", "Tests 6021 passed | 7 skipped (6028)". This includes
+  `scripts/sprites/contact-sheet.test.ts`, which failed in Attempt 1.
+- `pnpm build`: exit 0.
+- `pnpm sprites:contact`: exit 0, "sprites:contact: 1218x23824 -> /home/user/simap/.cache/sprites/contact.png".
+- `pnpm test:db`: CI-only. The diff touches no DB code.
+- impl-log Attempt 2 claims match my runs.
+
+### Attempt 1 Issue 1: fixed
+- `src/lib/sprites/wardrobe.ts` now has only the type-only import `import type { HairMode } from "./character";`
+  (line 3). Plain Node strips it at run time. The runtime `@/lib/validate/uuid` import is gone.
+- The fix uses option (b). `CANONICAL_UUID` (`wardrobe.ts:98-100`, with a comment pointing to
+  `src/lib/validate/uuid.ts`) is character-for-character the same regex as `src/lib/validate/uuid.ts:1`. The
+  `typeof` guard in `isCanonicalUuid` is not needed here because `m[1]` is always a string. Behaviour is unchanged, and
+  the existing `wardrobe.test.ts` cases for the round-trip, the rejects (uppercase, non-UUID, the draft) and the wire
+  pattern still pass.
+- impl-log corrects the wrong "known flake" claim from Attempt 1.
+
+### Acceptance criteria
+- [x] AC 1: worn grid in the dialog. The evidence is the same as in Attempt 1, and all of those tests still pass.
+- [ ] AC 2: deferred to GAME-023.2 by the approved split (W-A). It is not part of this PR.
+- [x] AC 3: builtin preview behaviour is unchanged. The evidence is the same as in Attempt 1, and the full suite is green.
+- Ming verification after merge (for the PR): upload a real top and a real headwear sheet on the deployed app, and
+  check every cell at 1x and 2x.
+
+### Issues
+None.
+
+### Rework scope
+- Commit `d2eb218f` changes only `src/lib/sprites/wardrobe.ts` (+4/-2, in the plan's file list) and `impl-log.md`.
+  Commit `f367e747` is the orchestrator's state change in `ticket.md`. There are no out-of-plan files and no High
+  paths.
+
+### Rules (CLAUDE.md)
+No violations found. R1: lib still imports only lib (`check:layers` is clean). R5: all checks are green.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- The Attempt 1 nits still apply: the `useWornPreview.ts:34` memo deps, the missing `dx` assertion in
+  `wardrobe-sheet-frames.test.ts`, and the duplicate `worn.unavailable`/`worn.failed` copy.
+- The UUID regex now exists in two places. The comment documents this, and impl-log lists it as a follow-up.
+
+### Follow-ups (out of scope)
+- Same as Attempt 1: add a "type-only imports only, loaded by contact-sheet.mjs under plain Node" comment to
+  `src/lib/sprites/{character,palette,wardrobe}.ts`.
