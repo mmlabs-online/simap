@@ -89,3 +89,30 @@ None.
 
 ### Scope self-check
 Only `desk-top.ts`, `device-slots.ts`, `placement.ts` (one call) and the listed tests changed.
+
+## Attempt 3 — 2026-12-06 (REWORK, review Attempt 2 Issue 3: the PC landed on the chair/occupant for n and e desks)
+
+### Change
+- `device-slots.ts`: `DeskGeometry.avoid: Box[]`. The PC candidate search rejects any candidate whose full drawn box overlaps an `avoid` box. If no candidate is free in `underRect`, a second zone is searched: the band just below the desk's drawn bottom (`PC_REACH` high, desk width less the 2 px inset), same `avoid` rule. Only then D62 A3 stacking. Other kinds: search unchanged (no `avoid`).
+- `placement.ts`: `avoid` = the seat's spot tile plus, for desk_chair seats, the chair's drawn box (the row item's drawn box for custom chair art, else the manifest frame rect at the chair tile + anchor). Chair-only seats draw no devices, so nothing changes for them.
+- Not touched: other kinds' layout, `ALLOW_UP`, `FRONT_BAND`, `keys.json`, stacking rules.
+
+### Tests
+- `desk-devices.test.ts`: new "BUG-014 attempt 3: a PC never covers the chair or the person" (desk.single and desk.pair x s,n,e,w, six-device set, via `buildDrawList`, PC box vs the chair op box and the spot tile). Verified FAILING on HEAD (product files stashed) for n and e (4 failures: single n/e, pair n/e); s and w pass. Green with the change.
+- `desk-devices.test.ts`: pure `placeDevices` test with an `avoid` box covering the whole occupant-side band (n, e, w x 3 desks): the PC falls back to the band below the desk (strip below the desk bottom, not stacked, clear of the blocked band).
+- `device-slots.test.ts`, `desk-devices.test.ts`: geometry helpers pass `avoid: []`.
+
+### Screenshot
+`roommap-after.png` regenerated (same method: `buildDrawList` of the demo fixture, frames composited from `public/sprites/office.png`, 3x; avatars are an overlay and not in the composite, they stand on the chair). Viewed: n desk (bottom-left) PC now stands above the desk to the right of the chair, e desk PC stands right of the desk's lower part below the chair; s and w unchanged; no PC overlaps a chair or the avatar position.
+
+### Checks
+- format:check: `Finished in 164ms on 1648 files` (exit 0)
+- typecheck exit 0; check:layers: `check-layers: 1546 files, no violations`
+- test: `Test Files 608 passed | 1 skipped (609)`, `Tests 6187 passed | 7 skipped (6194)`
+- build: `Compiled successfully`, exit 0
+
+### Out-of-plan files
+None.
+
+### Scope self-check
+Only `device-slots.ts`, `placement.ts` and the listed tests changed (plus the evidence image).

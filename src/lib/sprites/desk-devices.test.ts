@@ -103,7 +103,11 @@ function drawCase(c: Case) {
       drawn = { x: o.x, y: o.y, w: o.w, h: o.h };
     }
   }
-  return { devs, drawn: drawn!, top: top ?? drawn!, declared };
+  const chairOp = ops.find((o) => o.type === "frame" && o.key.startsWith("chair"));
+  const chair: Box | undefined = chairOp
+    ? { x: chairOp.x, y: chairOp.y, w: chairOp.w, h: chairOp.h }
+    : undefined;
+  return { devs, drawn: drawn!, top: top ?? drawn!, declared, chair };
 }
 
 /** Six-device cases that cannot all fit between the back edge limit (ALLOW_UP) and the tabletop: the laptop of an s desk with two monitors stacks per D62 A3 (desk.single and the custom image desk; desk.pair is wide enough). */
@@ -147,6 +151,23 @@ describe("BUG-014 regression: devices stay on the tabletop and do not overlap", 
   }
 });
 
+describe("BUG-014 attempt 3: a PC never covers the chair or the person", () => {
+  for (const desk of ["desk.single", "desk.pair"] as const) {
+    for (const dir of DIRS) {
+      it(`${desk} ${dir}: the PC box overlaps neither the chair nor the spot tile`, () => {
+        const { devs, chair } = drawCase({ desk, dir, count: SET.length });
+        expect(chair).toBeDefined();
+        const pc = devs.find((d) => d.key === "device.pc")!.box;
+        expect(hit(pc, chair!), "PC overlaps the chair").toBe(false);
+        // The spot tile: the tile under the chair's feet (centre column, bottom row).
+        const tx = Math.floor((chair!.x + chair!.w / 2) / 32) * 32;
+        const ty = Math.floor((chair!.y + chair!.h - 1) / 32) * 32;
+        expect(hit(pc, { x: tx, y: ty, w: 32, h: 32 }), "PC overlaps the spot tile").toBe(false);
+      });
+    }
+  }
+});
+
 // Pure layout: the geometry as the call site builds it.
 type DeskKind = Case["desk"];
 const deskGeo = (desk: DeskKind, dir: Direction) => {
@@ -170,6 +191,7 @@ const deskGeo = (desk: DeskKind, dir: Direction) => {
     top,
     under: underRect(drawn, dir),
     desk: drawn,
+    avoid: [],
     frame: (k: string) => manifest.frames[k],
   };
 };
@@ -262,7 +284,7 @@ describe("pure layout", () => {
       frame: (k: string) => manifest.frames[k],
     };
     const top = defaultDeskTop(tiny.desk);
-    const geo = { ...tiny, top, under: underRect(tiny.desk, "s") };
+    const geo = { ...tiny, avoid: [], top, under: underRect(tiny.desk, "s") };
     const kinds: DeviceKind[] = [
       "monitor",
       "monitor",
@@ -370,6 +392,24 @@ describe("pure layout", () => {
           Math.min(b.y + b.h, geo.desk.y + geo.desk.h) - Math.max(b.y, geo.desk.y),
         );
         expect(ox * oy, `${desk} ${dir}`).toBeLessThanOrEqual((b.w * b.h) / 2);
+      }
+    }
+  });
+
+  it("a PC falls back to the band below the desk when its occupant-side band is taken", () => {
+    for (const desk of ["desk.single", "desk.pair", "custom"] as const) {
+      for (const dir of ["n", "e", "w"] as const) {
+        const geo = deskGeo(desk, dir);
+        const free = placeDevices(SEAT, geo.footprint, dir, [rd("pc")], geo);
+        const blocked = { ...geo, avoid: [geo.under] };
+        const out = placeDevices(SEAT, geo.footprint, dir, [rd("pc")], blocked);
+        expect(out[0].stacked, `${desk} ${dir}`).toBe(false);
+        const b = boxOf(out[0]);
+        expect(hit(b, geo.under), `${desk} ${dir}: clear of the blocked band`).toBe(false);
+        expect(stripOf(out[0]).y, `${desk} ${dir}: below the desk`).toBeGreaterThanOrEqual(
+          geo.desk.y + geo.desk.h,
+        );
+        expect(out[0].offset).not.toEqual(free[0].offset);
       }
     }
   });

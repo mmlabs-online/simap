@@ -450,11 +450,13 @@ export function buildDrawList(
     const dir = REGISTRY[found.key].dir ?? ROTATION_TO_DIR[seat.rotation];
     const shape = art.shapes?.[seat.id] ?? STANDARD_SEAT_SHAPE;
     const parts = seatParts(seat, shape, footprint, dir);
+    // BUG-014: where a PC must not stand: the seat's spot tile (the person) and the chair's drawn box.
+    const avoid: Box[] = [{ x: parts.spot.x * TILE, y: parts.spot.y * TILE, w: TILE, h: TILE }];
     if (shape.mode === "desk_chair") {
       const chair = parts.chair!;
       const chairRow = rows.get(shape.chairKey);
       if (chairRow) {
-        addRowItem(
+        const chairArt = addRowItem(
           `${seat.id}:chair`,
           chairRow,
           chair.key,
@@ -463,8 +465,16 @@ export function buildDrawList(
           chair.y,
           [1, 1],
         );
+        avoid.push(chairArt.drawn);
       } else if (manifest.frames[chair.key]) {
         addItem(`${seat.id}:chair`, chair.key, chair.x, chair.y);
+        const cf = manifest.frames[chair.key];
+        avoid.push({
+          x: chair.x * TILE + cf.anchor[0],
+          y: chair.y * TILE + cf.anchor[1],
+          w: cf.w,
+          h: cf.h,
+        });
       } else unknown.push(chair.key);
     }
     const monitors: Rect[] = [];
@@ -495,6 +505,7 @@ export function buildDrawList(
       top,
       under: underRect(deskArt.drawn, dir),
       desk: deskArt.drawn,
+      avoid,
       frame: (key: string) => manifest.frames[key],
     };
     // Back to front (frame bottom, then left), so the `dev:n` ids paint overlapping devices in order.

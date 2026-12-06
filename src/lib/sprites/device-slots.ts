@@ -1,4 +1,4 @@
-import { ALLOW_UP, baseStrip, type Box } from "./desk-top";
+import { ALLOW_UP, PC_REACH, baseStrip, type Box } from "./desk-top";
 import { deviceFrameKey } from "./device-sprites";
 import type { SeatDevice, SeatDeviceType } from "./layout";
 import type { Direction } from "./types";
@@ -120,6 +120,8 @@ export type DeskGeometry = {
   top: Box;
   under: Box;
   desk: Box;
+  /** Boxes a PC must not overlap (the seat's spot tile and the chair's drawn box). */
+  avoid: Box[];
   frame: (key: string) => { w: number; h: number; anchor: [number, number] } | undefined;
 };
 
@@ -296,17 +298,35 @@ export function placeDevices(
         : Math.min(zone.x + zone.w - s.w, geo.desk.x + geo.desk.w - box.w + s.x);
     const y0 = e.kind === "pc" ? zone.y : Math.max(zone.y, geo.desk.y - ALLOW_UP + s.y);
     const y1 = zone.y + zone.h - s.h;
-    let best: { x: number; y: number } | null = null;
-    let bestD = Infinity;
-    for (let y = y0; y <= y1; y++) {
-      for (let x = x0; x <= x1; x++) {
-        const d = (x + s.w / 2 - px) ** 2 + (y + s.h / 2 - py) ** 2;
-        if (d >= bestD) continue;
-        const cand: Box = { x, y, w: s.w, h: s.h };
-        if (list.some((o) => hit(o, cand))) continue;
-        best = { x, y };
-        bestD = d;
+    const search = (x0: number, x1: number, y0: number, y1: number, avoid: readonly Box[]) => {
+      let found: { x: number; y: number } | null = null;
+      let foundD = Infinity;
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const d = (x + s.w / 2 - px) ** 2 + (y + s.h / 2 - py) ** 2;
+          if (d >= foundD) continue;
+          const cand: Box = { x, y, w: s.w, h: s.h };
+          if (list.some((o) => hit(o, cand))) continue;
+          // The whole drawn box (not just its base strip) stays clear of `avoid`.
+          const drawnBox: Box = { x: x - s.x, y: y - s.y, w: box.w, h: box.h };
+          if (avoid.some((o) => hit(o, drawnBox))) continue;
+          found = { x, y };
+          foundD = d;
+        }
       }
+      return found;
+    };
+    let best = search(x0, x1, y0, y1, e.kind === "pc" ? geo.avoid : []);
+    if (!best && e.kind === "pc") {
+      // Second zone: the band just below the desk's drawn bottom (a PC on the occupant side may be blocked by the chair).
+      const inset = Math.min(2, Math.floor((geo.desk.w - 1) / 2));
+      const below: Box = {
+        x: geo.desk.x + inset,
+        y: geo.desk.y + geo.desk.h,
+        w: Math.max(1, geo.desk.w - 2 * inset),
+        h: PC_REACH,
+      };
+      best = search(below.x, below.x + below.w - s.w, below.y, below.y + below.h - s.h, geo.avoid);
     }
 
     let stripAt: { x: number; y: number };

@@ -39,6 +39,7 @@ const geoFor = (dir: Direction) => {
     top,
     under: underRect(drawn, dir),
     desk: drawn,
+    avoid: [],
     frame: (k: string) => manifest.frames[k],
   };
 };
