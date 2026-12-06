@@ -7,7 +7,7 @@
 | Size | M |
 | Areas | ui, architecture |
 | Gate | none |
-| Depends on | GAME-023.1 |
+| Depends on | GAME-023.2 |
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-05 |
