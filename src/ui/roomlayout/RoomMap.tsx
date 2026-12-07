@@ -19,6 +19,7 @@ import type { PositionWrite } from "@/lib/realtime/position-queue";
 import { ownHiddenSeat } from "@/lib/sprites/move";
 import { remoteHiddenSeats, remoteWalking, type RemoteTarget } from "@/lib/sprites/remote";
 import { clickAction, tileAtPoint, type MoveHandle } from "@/lib/sprites/move-input";
+import { fallbackTile } from "@/lib/sprites/sit-fallback";
 import { buildDrawList, TILE } from "@/lib/sprites/placement";
 import { tintStyle } from "@/lib/sprites/time-tint";
 import { drawPresence } from "@/lib/sprites/walk";
@@ -35,6 +36,7 @@ import {
   isZoomLimited,
 } from "@/lib/sprites/zoom";
 import { Button } from "../Button";
+import { movementCopy } from "../copy/movement";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import { downloadRoomPng } from "./exportPng";
 import { useOwnMove, useOwnSync } from "./ownMove";
@@ -231,9 +233,33 @@ export function RoomMap({
     busy: walks.length,
   });
   const handle = move?.handle;
+  // The refusal handler reads the latest grid, motion and taken spots without re-filling the handle on every redraw.
+  const refusal = useRef({
+    grid,
+    ownMotion,
+    taken: move?.takenSitSpots,
+    ownSeatId: move?.ownSeatId,
+  });
+  refusal.current = { grid, ownMotion, taken: move?.takenSitSpots, ownSeatId: move?.ownSeatId };
+  const [cue, setCue] = useState<{ tile: Tile; n: number; label?: string } | null>(null);
   useEffect(() => {
     if (!handle) return;
-    handle.current = { intent: own.store.intent };
+    handle.current = {
+      intent: own.store.intent,
+      // GAME-033: the sit write was refused (`spot_taken`): stand beside the spot, or go back to the seat, with the cue.
+      spotTaken: (spot) => {
+        const r = refusal.current;
+        if (!r.grid) return;
+        const m = r.ownMotion;
+        const seat = r.ownSeatId ? r.grid.spots[r.ownSeatId] : undefined;
+        const from =
+          m?.walk?.path?.[0] ?? (m && m.rest.kind !== "seat" ? m.rest.tile : seat) ?? spot;
+        const tile = fallbackTile(r.grid, spot, from, r.taken);
+        const out = tile ? own.store.intent({ kind: "goto", tile }) : { ok: false as const };
+        if (!out.ok) own.store.intent({ kind: "seat" });
+        setCue((c) => ({ tile: spot, n: (c?.n ?? 0) + 1, label: movementCopy.spotTaken }));
+      },
+    };
     return () => {
       handle.current = null;
     };
@@ -353,7 +379,6 @@ export function RoomMap({
     onRelease: () => own.store.release(),
   });
 
-  const [cue, setCue] = useState<{ tile: Tile; n: number } | null>(null);
   useEffect(() => {
     if (!cue) return;
     const t = setTimeout(() => setCue(null), CUE_MS);
@@ -474,6 +499,7 @@ export function RoomMap({
           {cue && (
             <MoveCue
               key={cue.n}
+              label={cue.label}
               rect={screenRect(
                 { x: cue.tile.x * TILE, y: cue.tile.y * TILE, w: TILE, h: TILE },
                 list.bounds,

@@ -379,6 +379,133 @@ describe("listRoomPositions", () => {
   });
 });
 
+describe("sit spot occupancy (GAME-033)", () => {
+  const sit = (sub: string) => set(sub, { kind: "move", ...sitTile, sit: true });
+  const holderOf = () =>
+    deps.store
+      .list(scope.orgId, ROOM)
+      .filter((e) => e.sit && e.x === sitTile.x && e.y === sitTile.y)
+      .map((e) => e.memberId);
+
+  it("two sit writes run together: exactly one ok, the other 409 spot_taken, one holder", async () => {
+    await set("sub-b", { kind: "move", ...freeTile });
+    const rs = await Promise.all([sit("sub-a"), sit("sub-b")]);
+    expect(rs.filter((r) => r.ok)).toHaveLength(1);
+    const lost = rs.find((r) => !r.ok);
+    expect(lost).toEqual({ ok: false, status: 409, code: "spot_taken" });
+    expect(holderOf()).toHaveLength(1);
+  });
+
+  it("the loser keeps its previous position and no positions signal is sent", async () => {
+    await sit("sub-a");
+    await set("sub-b", { kind: "move", ...freeTile });
+    signalRoomLocal.mockClear();
+    expect(await sit("sub-b")).toEqual({ ok: false, status: 409, code: "spot_taken" });
+    expect(deps.store.get(scope.orgId, ROOM, B)).toMatchObject({ ...freeTile, sit: false });
+    expect(signalRoomLocal).not.toHaveBeenCalled();
+  });
+
+  it("the holder re-sitting on its own spot is ok", async () => {
+    await sit("sub-a");
+    expect((await sit("sub-a")).ok).toBe(true);
+  });
+
+  it("a free spot costs no extra read; a held one reads the active check-ins", async () => {
+    await sit("sub-a");
+    const reads = () => db.query.mock.calls.filter((c) => /join members m/.test(c[0])).length;
+    expect(reads()).toBe(0);
+    await sit("sub-b");
+    expect(reads()).toBe(1);
+  });
+
+  it("frees when the holder moves, resets or sits elsewhere", async () => {
+    await sit("sub-a");
+    await set("sub-a", { kind: "move", ...freeTile });
+    expect((await sit("sub-b")).ok).toBe(true);
+    await set("sub-b", { kind: "reset" });
+    expect((await sit("sub-a")).ok).toBe(true);
+  });
+
+  it("frees when the holder checked out or moved seat (stale fingerprint): the caller wins and the holder is cleared", async () => {
+    await sit("sub-a");
+    now += 1000;
+    world.active.set(A, { id: "pa2", seat: "s1", room: ROOM, at: "2026-12-01T02:00:00Z" });
+    expect((await sit("sub-b")).ok).toBe(true);
+    expect(holderOf()).toEqual([B]);
+    now += 1000;
+    world.active.delete(B);
+    world.active.set(A, { id: "pa2", seat: "s1", room: ROOM, at: "2026-12-01T02:00:00Z" });
+    expect((await sit("sub-a")).ok).toBe(true);
+    expect(holderOf()).toEqual([A]);
+  });
+
+  it("frees after 60 s without a stream and on a new work date", async () => {
+    deps.store = createPositionStore({
+      now: () => now,
+      streams: () => ({ open: false, closedAt: null }),
+    });
+    await sit("sub-a");
+    expect(await sit("sub-b")).toEqual({ ok: false, status: 409, code: "spot_taken" });
+    now += 61_000;
+    expect((await sit("sub-b")).ok).toBe(true);
+    deps.store = createPositionStore({
+      now: () => now,
+      streams: () => ({ open: true, closedAt: null }),
+    });
+    await sit("sub-a");
+    now += 24 * 3600_000;
+    expect(deps.store.list(scope.orgId, ROOM)).toEqual([]);
+  });
+
+  it("another room or org is not a holder", async () => {
+    await sit("sub-a");
+    expect(deps.store.list("org-2", ROOM)).toEqual([]);
+    expect(deps.store.list(scope.orgId, "room-2")).toEqual([]);
+  });
+
+  it("after a layout version bump a still-valid sitter keeps the spot and is re-keyed", async () => {
+    await sit("sub-a");
+    state.version = 2;
+    world.roomVersion = 2;
+    expect(await sit("sub-b")).toEqual({ ok: false, status: 409, code: "spot_taken" });
+    expect(deps.store.get(scope.orgId, ROOM, A)?.layoutVersion).toBe(2);
+  });
+
+  it("after the item moved away the sitter is cleared and does not block a sit on the new spot", async () => {
+    await sit("sub-a");
+    state.layout = layoutOf([{ ...SOFA, x: 0, y: 5 } as RoomLayout["fixtures"][number]]);
+    state.version = 2;
+    world.roomVersion = 2;
+    const g2 = gridOf(state.layout);
+    const spot = Object.keys(g2.sitSpots)[0]!.split(",").map(Number);
+    const r = await set("sub-b", { kind: "move", x: spot[0]!, y: spot[1]!, sit: true });
+    expect(r.ok).toBe(true);
+    expect(deps.store.get(scope.orgId, ROOM, A)).toBeNull();
+  });
+
+  it("a sitter whose tile is now a plain free tile is dropped at the next read, not kept as a floor sit", async () => {
+    await sit("sub-a");
+    state.layout = layoutOf([]);
+    state.version = 2;
+    world.roomVersion = 2;
+    const r = await list();
+    expect(r.ok && r.value.positions).toEqual([]);
+    expect(deps.store.get(scope.orgId, ROOM, A)).toBeNull();
+  });
+
+  it("spot_taken never logs", async () => {
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((k) =>
+      vi.spyOn(console, k).mockImplementation(() => {}),
+    );
+    await sit("sub-a");
+    await sit("sub-b");
+    for (const sp of spies) {
+      expect(sp).not.toHaveBeenCalled();
+      sp.mockRestore();
+    }
+  });
+});
+
 describe("privacy", () => {
   const spies = (["log", "info", "warn", "error", "debug"] as const).map((k) =>
     vi.spyOn(console, k).mockImplementation(() => {}),

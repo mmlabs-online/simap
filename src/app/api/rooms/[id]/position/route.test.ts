@@ -88,6 +88,7 @@ describe("POST /api/rooms/[id]/position", () => {
       [409, "not_checked_in"],
       [422, "not_checked_in_here"],
       [422, "position_invalid"],
+      [409, "spot_taken"],
     ] as const) {
       globalThis.__simapPositions = undefined;
       setOwnPosition.mockResolvedValueOnce({ ok: false, status, code });

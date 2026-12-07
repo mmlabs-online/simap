@@ -320,4 +320,75 @@ describe("positions (db)", () => {
     expect(tile).toBeDefined();
     expect(await set(w, d, w.ySub, tile!.x, tile!.y)).toMatchObject({ ok: true });
   });
+  describe("sit spot occupancy (GAME-033)", () => {
+    async function sofaWorld() {
+      const w = await world();
+      const seat = (id: string, x: number) => ({ id, sprite: "desk.single", x, y: 1, rotation: 0 });
+      const save = async (baseVersion: number, fixtures: unknown[]) => {
+        const v = parseLayoutSave(
+          { baseVersion, w: 10, h: 8, floors: [], seats: [seat(w.s1, 1), seat(w.s2, 5)], fixtures },
+          registrySpecs,
+          { defer: isCustomKey },
+        );
+        if (!v.ok) throw new Error(`invalid save: ${v.code}`);
+        const r = await saveRoomLayout(pool, w.scope, w.xSub, w.r1, v.value);
+        if (!r.ok) throw new Error(`save refused: ${r.code}`);
+      };
+      await save(0, [{ sprite: "sofa", x: 3, y: 5, rotation: 0 }]);
+      const g = await gridOf(w, w.r1);
+      const [sx, sy] = Object.keys(g.sitSpots)[0]!.split(",").map(Number);
+      return { w, save, spot: { x: sx!, y: sy! } };
+    }
+
+    it("two members POST the same sofa spot together: one ok, one 409 spot_taken", async () => {
+      const { w, spot } = await sofaWorld();
+      const d = newDeps();
+      const rs = await Promise.all([
+        set(w, d, w.xSub, spot.x, spot.y),
+        set(w, d, w.ySub, spot.x, spot.y),
+      ]);
+      expect(rs.filter((r) => r.ok)).toHaveLength(1);
+      expect(rs.find((r) => !r.ok)).toEqual({ ok: false, status: 409, code: "spot_taken" });
+      const r = await list(w, d);
+      expect(r.ok && r.value.positions.filter((p) => p.sit)).toHaveLength(1);
+    });
+
+    it("a holder who checked out or moved seat frees the spot", async () => {
+      for (const change of ["check-out", "move seat"] as const) {
+        const { w, spot } = await sofaWorld();
+        const d = newDeps();
+        expect(await set(w, d, w.xSub, spot.x, spot.y)).toMatchObject({ ok: true });
+        expect(await set(w, d, w.ySub, spot.x, spot.y)).toMatchObject({ status: 409 });
+        clock += 1000;
+        if (change === "check-out")
+          await pool.query(
+            "update presence set checked_out_at = $2, checked_out_by = 'self' where id = $1",
+            [w.px, new Date(clock)],
+          );
+        else await pool.query("update presence set seat_id = $2 where id = $1", [w.px, w.s2]);
+        expect(await set(w, d, w.ySub, spot.x, spot.y), change).toMatchObject({ ok: true });
+        clock = NOW.getTime();
+      }
+    });
+
+    it("the same room id and tile in another org is unaffected", async () => {
+      const a = await sofaWorld();
+      const b = await sofaWorld();
+      const d = newDeps();
+      expect(await set(a.w, d, a.w.xSub, a.spot.x, a.spot.y)).toMatchObject({ ok: true });
+      expect(await set(b.w, d, b.w.xSub, b.spot.x, b.spot.y)).toMatchObject({ ok: true });
+    });
+
+    it("a layout save removing the sofa drops the sitter and keeps a standing member", async () => {
+      const { w, save, spot } = await sofaWorld();
+      const d = newDeps();
+      const g = await gridOf(w, w.r1);
+      const stand = freeTiles(g)[0]!;
+      expect(await set(w, d, w.xSub, spot.x, spot.y)).toMatchObject({ ok: true });
+      expect(await set(w, d, w.ySub, stand.x, stand.y)).toMatchObject({ ok: true });
+      await save(1, []);
+      const r = await list(w, d);
+      expect(r.ok && r.value.positions.map((p) => p.memberId)).toEqual([w.y]);
+    });
+  });
 });

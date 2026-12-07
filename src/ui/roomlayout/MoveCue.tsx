@@ -3,7 +3,9 @@ import { movementCopy } from "../copy/movement";
 /** The "can't reach" cue on a tile (PRE-09): an outline and an X, plus text for screen readers; not colour alone. */
 export function MoveCue({
   rect,
+  label = movementCopy.cantReach,
 }: {
+  label?: string;
   rect: { left: number; top: number; width: number; height: number };
 }) {
   return (
@@ -24,7 +26,7 @@ export function MoveCue({
         <path d="M2.5 2.5 7.5 7.5M7.5 2.5 2.5 7.5" />
       </svg>
       <span role="status" className="sr-only">
-        {movementCopy.cantReach}
+        {label}
       </span>
     </div>
   );
