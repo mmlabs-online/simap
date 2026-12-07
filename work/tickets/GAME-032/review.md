@@ -50,3 +50,35 @@ None.
 
 ### Follow-ups (out of scope)
 - A member who checks in and moves at once can be drawn twice on other viewers (the presence walk-in walker of the seat plus the remote motion), because `reconcile` only checks `present`, not a running walk-in of that seat. Fold into GAME-035 (it already generalises the presence/remote split).
+
+## Attempt 2 — 2026-12-07
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0, "All matched files use the correct format." (1758 files)
+- `pnpm typecheck && pnpm check:layers` — exit 0; "check-layers: 1654 files, no violations"
+- `pnpm test` — exit 0; "Test Files 655 passed | 1 skipped (656)", "Tests 6784 passed | 7 skipped (6791)" (matches impl-log attempt 2)
+- `pnpm build` — exit 0
+- `pnpm test:db` — CI-only; no DB code changed.
+
+### Attempt 1 blockers
+- Issue 1 (reset when steer turns on after open): **fixed**. `src/ui/checkin/usePositions.ts:119-127` adds `steer(on)`: with an open room, `on` true and no reset yet (`Room.reset`, `:22-23`, set from `open` at `:108`), it queues `{kind:"reset"}`, sets the read gate and pumps, without re-opening (snapshot kept). The hook calls it from an effect on `[sync, roomId, o.steer]` (`:180-182`), declared after the `open` effect (`:177-179`), so on a room change with `steer` already true `open` resets and `steer` is a no-op (no double reset); with `steer` false nothing is sent. A read in flight when steering turns on can still deliver a pre-reset snapshot, but the gate clears after the reset settles and `refresh` re-reads (`:89-92`, `:50-52`), so the view converges. Test: `usePositions.test.ts:65` › "open not steering, then steering turns on: one POST reset, then one GET; again: no second reset" (also checks a later `open(…, true)` resets again).
+- Issue 2 (unreachable-target tests): **fixed**. `src/lib/sprites/remote.test.ts:159` › "an unreachable target snaps to the tile (no walk) when its kind matches, else is dropped" walls off a free tile and the sofa sit spot on a cloned grid (non-reduced ctx, so `walk: null` with `rest` at the target can only come from the `unreachable` branch at `remote.ts:68-77`), asserts `rest` `{kind:"stand", tile}` and `{kind:"sit", tile, dir: sofa.dir}`, and that the wrong-kind target is dropped in both cases.
+
+### Regressions
+- None found. The attempt-2 commit `3c52166` touches only `usePositions.ts`, `usePositions.test.ts`, `remote.test.ts` and the impl-log; all attempt-1 evidence for AC1-AC6 still holds and all checks are green. Caller unchanged: `CheckinPage.tsx:247`.
+
+### Acceptance criteria
+- [x] AC1-AC5 — evidence as in Attempt 1; AC2's reload case for the writer is now covered by the Issue 1 fix.
+- [x] AC6 Checks green — see above.
+- Ming verification after merge: end-to-end two-browser check (A walks, B sees it; reload clears; reconnect resyncs), as listed in the plan.
+
+### Scope / rules
+- No new out-of-plan files. No High path changed. R1 clean, R5 satisfied (both new behaviours tested). R3, R6, R7 not touched.
+
+### Nits (do not block)
+- Carried from Attempt 1 (`RoomMap.test.tsx:254-280` weak; `positionsOf` unchecked fields).
+- `steer(false)` after a check-out leaves `Room.reset` true, so a re-check-in in the same room without reopening sends no reset. Matches the attempt-1 fix instruction and the test; check-out clears the position server-side.
+
+### Follow-ups (out of scope)
+- Unchanged from Attempt 1 (double draw of a fresh walk-in plus remote motion → GAME-035).
