@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../styles/tokens.css";
+@import "../styles/seasons/christmas.css";
 
 /* ============================================================
    App-wide CSS on the Simap design tokens (src/styles/tokens.css, SIM-071). Every colour, shadow and
@@ -13,6 +14,10 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
 }
 
 /* Class-based dark variant for later tickets: `dark:` utilities follow data-theme. */

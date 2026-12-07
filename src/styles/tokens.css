@@ -1,7 +1,8 @@
 /* ============================================================
    Simap design tokens (SIM-071, D87). Every token is defined here once.
    Light values are the brief's; dark values (data-theme="dark") are derived and
-   checked for WCAG AA by src/lib/color/tokens.test.ts.
+   checked for WCAG AA by src/lib/color/tokens.test.ts. A last block (data-theme="light", zero specificity)
+   repeats the light values for scoped previews; the test keeps it equal to the dark block's token set.
    Keep this file free of nested rules and media queries: the test parses it.
    ============================================================ */
 
@@ -174,4 +175,51 @@
   --px-outline: #8b95a7;
   --px-floor: #1e2228;
   --px-wall: #2a2f37;
+}
+
+/* Light scope (SIM-139): the same tokens as the dark block, with the light values, so a light preview panel inside
+   a dark app (or under an active season) shows the light colours. :where() keeps specificity at 0, so a season rule
+   on the same element wins. On <html data-theme="light"> it repeats the base values. */
+:where([data-theme="light"]) {
+  --color-workspace-primary: #ed5b35;
+  --color-workspace-hover: #d94b26;
+  --color-workspace-action: #d3441f;
+  --color-workspace-action-hover: #b93b19;
+  --color-pixel-primary: #4d6540;
+  --color-pixel-hover: #3e5532;
+  --color-on-action: #ffffff;
+  --color-canvas: #f8f9fb;
+  --color-surface: #ffffff;
+  --color-cream: #f5f3e9;
+  --color-tile: #f0f2e9;
+  --color-text-primary: #272931;
+  --color-text-secondary: #475569;
+  --color-text-pixel: #354235;
+  --color-border: #e1e4de;
+  --color-border-strong: #889282;
+  --color-divider: #e8ece0;
+  --color-focus: #7a915c;
+  --color-success: #326646;
+  --color-warning: #855c15;
+  --color-danger: #b44c46;
+  --color-info: #45648f;
+  --color-success-tint: color-mix(in srgb, var(--color-success) 8%, var(--color-surface));
+  --color-warning-tint: color-mix(in srgb, var(--color-warning) 8%, var(--color-surface));
+  --color-danger-tint: color-mix(in srgb, var(--color-danger) 8%, var(--color-surface));
+  --color-info-tint: color-mix(in srgb, var(--color-info) 8%, var(--color-surface));
+  --color-ink-tint: color-mix(in srgb, var(--color-text-primary) 5%, var(--color-surface));
+  --color-room-floor: #e2c8a7;
+  --color-room-green: #e9eddf;
+  --color-scrim: rgba(28, 28, 28, 0.32);
+
+  --shadow-card: 0 4px 20px #53613e08;
+  --shadow-dialog: 0 24px 100px #16221340;
+  --shadow-pixel: 0 4px 0 #35492c;
+  --shadow-px-scene:
+    0 -2px 0 0 var(--px-outline), 0 2px 0 0 var(--px-outline), -2px 0 0 0 var(--px-outline),
+    2px 0 0 0 var(--px-outline);
+
+  --px-outline: #2a3140;
+  --px-floor: #d9dee5;
+  --px-wall: #eef1f5;
 }

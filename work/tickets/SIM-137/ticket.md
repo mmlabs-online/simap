@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | MERGED |
 | Priority | P1 |
 | Size | M |
 | Areas | architecture, ui |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-06 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/314 |
 
 ## Goal
 Show the org's season colours on every page, in light and dark, from the first paint, and return to the normal theme
@@ -69,3 +69,9 @@ Plan approved (2026-12-06, batch 2026-12-06-2): Ming, in the `/run-batch` call (
 
 ## Handoff
 - 2026-12-06 — claude (/run-batch 2026-12-06-2) — PLANNING → BACKLOG (plan READY, approved). Consults saved; plan.md committed; predicted tier medium. Next: built on the session branch after the landing PR (tickets + plans) is merged; PRs one at a time in order SIM-136, SIM-137, SIM-138, SIM-139. Claim cleared while waiting.
+
+### 2026-12-07 — claude — DONE
+- Agent calls: 3 (implementer×1 67k, reviewer×1 68k, security-ai-generated-code-auditor×1 42k; default models)
+- Done: attempt 1 PASS; security review no blockers; PR https://github.com/mmlabs-online/simap/pull/314 (real tier medium).
+- In progress / next: Ming reviews and merges #314; then `/run-batch --resume` builds SIM-138 (session branch only, one PR at a time).
+- Gotchas: 2 pre-existing failures in `scripts/ci-workflows.test.ts` on main (reproduced on origin/main); out-of-plan allowlist line in `scripts/check-tokens.mjs`; manual `pnpm dev` look not done.

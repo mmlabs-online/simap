@@ -3,20 +3,20 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | BACKLOG |
+| State | DONE |
 | Severity | S2 |
 | Priority | P1 |
 | Size | S |
 | Areas | ui, ux |
-| Gate | none |
+| Gate | plan-approval |
 | Found in | v0.2.17 (Ming, 2026-12-05) |
 | Introduced in | about v0.2.12 (per-message sr-only author line from chat grouping by author, SIM-088; first seen in commit d39489e) |
 | Depends on | — |
-| Needs Ming | — |
+| Needs Ming | M-146 |
 | Attempts | 0 |
 | Created | 2026-12-05 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/313 |
 
 ## Report
 Ming, 2026-12-05 (summary of his report, measured in the browser):
@@ -94,5 +94,20 @@ Ming, 2026-12-05 (summary of his report, measured in the browser):
 ## Notes / answers from Ming
 - 2026-12-05 Ming: full report above (current state, expected, fix direction, acceptance at three desktop sizes).
 
+- Waiting for Ming: plan approval (P1, gate policy high-paths+P1).
+- Plan approved (2026-12-07, Ming: "duyệt plan BUG-013").
+
 ## Handoff
 - 2026-12-05 — claude — recorded; record PR https://github.com/mmlabs-online/simap/pull/294
+
+### 2026-12-07 — claude — BLOCKED
+- Agent calls: 1 (planner×1 sonnet)
+- Done: plan READY (fix = `relative` on the chat scroller, RoomChat.tsx:265; AppShellView untouched; regression test + one-off Playwright check at 3 viewports).
+- In progress / next: Ming approves the plan (M-146), then implement.
+- Gotchas: P1 → plan-approval gate even though no High path.
+
+### 2026-12-07 — claude — DONE
+- Agent calls: 3 (planner×1 sonnet 35k, implementer×1 42k, reviewer×1 sonnet 29k)
+- Done: `relative` on the chat scroller; regression test (failed before, passes after); Playwright measurements at 3 viewports; PR https://github.com/mmlabs-online/simap/pull/313.
+- In progress / next: Ming merges; verify on production (map pan/zoom, long pages still scroll).
+- Gotchas: main CI red since #305 (scripts/ci-workflows.test.ts, D84 runner expression for release.yml) — not caused by this ticket.

@@ -10,6 +10,7 @@ import { pathToFileURL } from "node:url";
 /** @type {{ pattern: string; reason: string }[]} */
 export const ALLOWLIST = [
   { pattern: "src/styles/tokens.css", reason: "the one file that defines token values" },
+  { pattern: "src/styles/seasons/**", reason: "season palettes override token values (SHL-04)" },
   {
     pattern: "src/app/manifest.ts",
     reason: "web app manifest colours are literal values; the browser cannot read CSS tokens",

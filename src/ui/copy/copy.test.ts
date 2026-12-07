@@ -26,7 +26,10 @@ describe("copy", () => {
     }
   });
   it("labels cover every NavId and Tier", () => {
-    for (const item of navItemsFor("admin")) expect(shellCopy.nav[item.id]).toBeTruthy();
+    for (const item of navItemsFor("admin")) {
+      expect(shellCopy.nav[item.id]).toBeTruthy();
+      for (const child of item.children ?? []) expect(shellCopy.nav[child.id]).toBeTruthy();
+    }
     for (const t of TIERS) expect(shellCopy.tiers[t]).toBeTruthy();
   });
 });

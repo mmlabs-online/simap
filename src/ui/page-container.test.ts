@@ -22,6 +22,7 @@ const CONTENT = [
   "ui/audit/AuditView.tsx",
   "ui/checkin/CheckinPage.tsx",
   "ui/checkin/CheckinView.tsx",
+  "ui/configurations/ConfigurationsView.tsx",
   "ui/credits/CreditsPage.tsx",
   "ui/dashboard/DashboardView.tsx",
   "ui/devices/DeviceDetailView.tsx",
@@ -34,6 +35,7 @@ const CONTENT = [
   "ui/rooms/RoomsView.tsx",
   "ui/search/SearchPage.tsx",
   "ui/search/SearchView.tsx",
+  "ui/theme/ThemeSettingsView.tsx",
 ];
 
 describe("page container", () => {

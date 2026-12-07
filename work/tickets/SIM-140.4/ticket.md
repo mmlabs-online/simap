@@ -8,7 +8,7 @@
 | Areas | api, security |
 | Gate | none |
 | Depends on | SIM-140.3 |
-| Needs Ming | M-146 |
+| Needs Ming | M-147 |
 | Attempts | 0 |
 | Created | 2026-12-06 |
 | Claimed by | — |
@@ -40,7 +40,7 @@ Admins create a new map item kind (name, group, size, kind, blocks, directional,
 - [ ] All checks pass.
 
 ## Technical notes
-- Do not run before SIM-140.3 is live in production (M-146).
+- Do not run before SIM-140.3 is live in production (M-147).
 - Validators in `src/lib/validate/map-item.ts`; reuse the image pipeline (`src/server/map-items/image.ts`, Drive storage SIM-036.5).
 
 ## Test plan

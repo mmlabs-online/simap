@@ -251,7 +251,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-098 | Seat-usage history API rebuilt from the audit log | BACKLOG | P3 | M | architecture, api, db | SIM-120 | none | 0 | 2026-12-03 |
 | SIM-098.2 | Dashboard seat-usage trend chart for Manager+ | BACKLOG | P3 | M | ui, ux | SIM-098 | none | 0 | 2026-12-03 |
 | BUG-012 | A long display name of very wide glyphs breaks the Members list row and avatar | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-03 |
-| SIM-132 | Simplify the chat emoji picker to one emoji grid (no search, no tabs) | DONE | P3 | S | ui, ux | SIM-100 | none | 1 | 2026-12-04 |
+| SIM-132 | Simplify the chat emoji picker to one emoji grid (no search, no tabs) | MERGED | P3 | S | ui, ux | SIM-100 | none | 1 | 2026-12-04 |
 | GAME-001 | Character renderer core: layers, head anchors, palette remap, mirroring, fallback | MERGED | P2 | M | architecture, ui | — | none | 1 | 2026-12-03 |
 | GAME-002 | Animation states on the map: stand, sit in 4 directions, 4-frame walk, type, blink | MERGED | P2 | M | ui, ux | GAME-001 | none | 1 | 2026-12-03 |
 | GAME-003 | Character template sheets and art tooling (derive, palette, contact sheet) | MERGED | P2 | M | architecture | GAME-001 | none | 1 | 2026-12-03 |
@@ -280,18 +280,19 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-023.1 | Wardrobe upload: worn preview | MERGED | P3 | M | ui | GAME-023 | none | 1 | 2026-12-06 |
 | GAME-023.2 | Wardrobe upload: preview uploaded items in the Items list | MERGED | P3 | M | ui | GAME-023.1 | none | 0 | 2026-12-06 |
 | GAME-024 | Draw uploaded wardrobe items on maps and in the member picker | MERGED | P3 | M | ui, architecture | GAME-023.2 | none | 0 | 2026-12-06 |
-| BUG-013 | /checkin on desktop scrolls the whole page (chat sr-only spans stretch `main`) | BACKLOG | P1 | S | ui, ux | — | none | 0 | 2026-12-05 |
+| BUG-013 | /checkin on desktop scrolls the whole page (chat sr-only spans stretch `main`) | DONE | P1 | S | ui, ux | — | plan-approval | 1 | 2026-12-07 |
 | BUG-014 | "My seat" tint shows as separate teal boxes, one per desk tile | MERGED | P2 | S | ui | — | none | 0 | 2026-12-06 |
 | BUG-015 | Check-in map: some names fall back to a dot (hover only); tags not above the character's head | MERGED | P1 | M | ui, ux | — | plan-approval | 1 | 2026-12-06 |
-| BUG-016 | Devices on a desk spill off the tabletop and overlap (n/e/w desks, non-standard desk art) | DONE | P2 | M | ui, architecture | — | none | 2 | 2026-12-06 |
-| BUG-017 | Uploaded device type images are drawn at a fixed 24 px and overflow small slots | DONE | P2 | S | ui | BUG-016 | none | 0 | 2026-12-06 |
-| SIM-135 | More built-in floors: pastel colours and Christmas / New Year 2027 themes | DONE | P2 | M | db, ui | — | plan-approval | 0 | 2026-12-06 |
+| BUG-016 | Devices on a desk spill off the tabletop and overlap (n/e/w desks, non-standard desk art) | MERGED | P2 | M | ui, architecture | — | none | 2 | 2026-12-06 |
+| BUG-017 | Uploaded device type images are drawn at a fixed 24 px and overflow small slots | MERGED | P2 | S | ui | BUG-016 | none | 0 | 2026-12-06 |
+| SIM-135 | More built-in floors: pastel colours and Christmas / New Year 2027 themes | MERGED | P2 | M | db, ui | — | plan-approval | 0 | 2026-12-06 |
 | BUG-018 | Check-in map: away seats show always-visible grey name tags; only present characters should | MERGED | P2 | S | ui, ux | BUG-015 | none | 0 | 2026-12-06 |
-| BUG-019 | "My seat" teal fill should be a faint teal outline (~20 % opacity), no fill | DONE | P2 | XS | ui | — | none | 0 | 2026-12-06 |
-| SIM-136 | Store the org season and serve it through the API | DONE | P1 | M | db, api, security | — | plan-approval | 0 | 2026-12-06 |
-| SIM-137 | Season colour framework and the Christmas palette | BACKLOG | P1 | M | architecture, ui | SIM-136 | plan-approval | 0 | 2026-12-06 |
-| SIM-138 | Configurations nav group for Admin settings pages | BACKLOG | P1 | M | ui, ux | — | plan-approval | 0 | 2026-12-06 |
-| SIM-139 | Configurations → Theme page to set the org season | BACKLOG | P1 | S | ui, ux | SIM-136, SIM-137, SIM-138 | plan-approval | 0 | 2026-12-06 |
+| BUG-019 | "My seat" teal fill should be a faint teal outline (~20 % opacity), no fill | MERGED | P2 | XS | ui | — | none | 0 | 2026-12-06 |
+| SIM-136 | Store the org season and serve it through the API | MERGED | P1 | M | db, api, security | — | plan-approval | 0 | 2026-12-06 |
+| SIM-137 | Season colour framework and the Christmas palette | MERGED | P1 | M | architecture, ui | SIM-136 | plan-approval | 0 | 2026-12-07 |
+| SIM-138 | Configurations nav group for Admin settings pages | MERGED | P1 | M | ui, ux | — | plan-approval | 0 | 2026-12-07 |
+| SIM-139 | Configurations → Theme page to set the org season | MERGED | P1 | S | ui, ux | SIM-136, SIM-137, SIM-138 | plan-approval | 0 | 2026-12-07 |
+| BUG-020 | release.yml `release-log` job runs on `ubuntu-latest`, not the D84 runner expression (CI red on main) | DONE | P0 | XS | architecture | — | plan-approval | 0 | 2026-12-07 |
 | SIM-140.1 | Catalog-driven item spec for the validator, layout read and walk grid (no behaviour change) | BACKLOG | P2 | M | architecture | — | none | 0 | 2026-12-06 |
 | SIM-140.2 | Catalog-driven item spec for the renderer and the layout editor (no behaviour change) | BACKLOG | P2 | M | architecture, ui | SIM-140.1 | none | 0 | 2026-12-06 |
 | SIM-140.3 | Map items: expand migration and read/render support for Admin-created rows | BACKLOG | P2 | M | db, architecture | SIM-140.2 | plan-approval | 0 | 2026-12-06 |

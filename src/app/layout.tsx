@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { Be_Vietnam_Pro, Fraunces } from "next/font/google";
 import { iconFontHref } from "@/lib/icons";
+import { SEASON_INIT_SCRIPT } from "@/lib/season";
 import { SIDEBAR_INIT_SCRIPT } from "@/lib/sidebar";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { shellCopy } from "@/ui/copy/shell";
@@ -41,6 +42,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           nonce={nonce}
           suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
+        />
+        {/* Sets data-season from the device cache of the last used org before first paint (SHL-04). */}
+        <script
+          nonce={nonce}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: SEASON_INIT_SCRIPT }}
         />
         {/* Sets data-nav from the stored sidebar choice before first paint; no choice leaves the CSS width default. */}
         <script

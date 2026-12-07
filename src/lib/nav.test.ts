@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  configurationItemsFor,
   deviceDetailHref,
   homeFor,
   isActive,
+  isGroupActive,
   navItemsFor,
   roomDetailHref,
   roomEditorHref,
+  THEME_PATH,
 } from "./nav";
 
 const ids = (tier: Parameters<typeof navItemsFor>[0]) => navItemsFor(tier).map((i) => i.id);
@@ -33,7 +36,7 @@ describe("navItemsFor", () => {
       expect(ids(tier)).not.toContain("groups");
   });
   it("admin sees all items incl. roomEditor", () => {
-    expect(ids("admin")).toHaveLength(13);
+    expect(ids("admin")).toHaveLength(11);
     expect(ids("admin")).toContain("roomEditor");
   });
   it("audit is admin only", () => {
@@ -41,20 +44,35 @@ describe("navItemsFor", () => {
     expect(ids("manager")).not.toContain("audit");
     expect(ids("user")).not.toContain("audit");
   });
-  it("deviceTypes is admin only", () => {
-    expect(ids("admin")).toContain("deviceTypes");
-    expect(ids("manager")).not.toContain("deviceTypes");
-    expect(ids("user")).not.toContain("deviceTypes");
+  it("configurations and its children are admin only", () => {
+    expect(ids("admin")).toContain("configurations");
+    for (const tier of ["manager", "user"] as const)
+      for (const id of ["configurations", "deviceTypes", "mapItems", "characters", "theme"])
+        expect(ids(tier)).not.toContain(id);
+    for (const id of ["deviceTypes", "mapItems", "characters", "theme"])
+      expect(ids("admin")).not.toContain(id);
   });
-  it("mapItems is admin only", () => {
-    expect(ids("admin")).toContain("mapItems");
-    expect(ids("manager")).not.toContain("mapItems");
-    expect(ids("user")).not.toContain("mapItems");
+  it("configurations children in spec order", () => {
+    const group = navItemsFor("admin").find((i) => i.id === "configurations")!;
+    expect(group.href).toBe("/configurations");
+    expect(group.icon).toBe("tune");
+    expect(group.children!.map((c) => c.id)).toEqual([
+      "deviceTypes",
+      "mapItems",
+      "characters",
+      "theme",
+    ]);
+    expect(group.children!.at(-1)).toMatchObject({ href: THEME_PATH, icon: "contrast" });
+    expect(THEME_PATH).toBe("/configurations/theme");
   });
-  it("characters is admin only", () => {
-    expect(ids("admin")).toContain("characters");
-    expect(ids("manager")).not.toContain("characters");
-    expect(ids("user")).not.toContain("characters");
+  it("child hrefs keep their URLs", () => {
+    const hrefs = navItemsFor("admin").find((i) => i.id === "configurations")!.children!;
+    expect(hrefs.map((c) => c.href)).toEqual([
+      "/device-types",
+      "/map-items",
+      "/characters",
+      "/configurations/theme",
+    ]);
   });
   it("rail items keep seatMGT order", () => {
     const items = navItemsFor("admin");
@@ -68,9 +86,7 @@ describe("navItemsFor", () => {
       "portal",
       "approvals",
       "audit",
-      "deviceTypes",
-      "mapItems",
-      "characters",
+      "configurations",
     ]);
     expect(items.find((i) => i.id === "roomEditor")?.placement).toBe("room");
   });
@@ -94,6 +110,41 @@ describe("isActive", () => {
     expect(isActive(item("search"), "/search")).toBe(true);
     expect(isActive(item("search"), "/search/x")).toBe(true);
     expect(isActive(item("search"), "/searchx")).toBe(false);
+  });
+});
+
+describe("isGroupActive", () => {
+  const group = navItemsFor("admin").find((i) => i.id === "configurations")!;
+  it("is active on its own and its children's pages only", () => {
+    for (const p of [
+      "/device-types",
+      "/device-types/x",
+      "/map-items",
+      "/characters",
+      "/configurations",
+      "/configurations/theme",
+    ])
+      expect(isGroupActive(group, p), p).toBe(true);
+    for (const p of ["/device-typesx", "/configurationsx", "/rooms", "/"])
+      expect(isGroupActive(group, p), p).toBe(false);
+  });
+  it("a non-group item behaves as isActive", () => {
+    const rooms = navItemsFor("admin").find((i) => i.id === "rooms")!;
+    expect(isGroupActive(rooms, "/rooms/A1")).toBe(true);
+    expect(isGroupActive(rooms, "/roomsx")).toBe(false);
+  });
+});
+
+describe("configurationItemsFor", () => {
+  it("admin gets the children in order; manager and user get none", () => {
+    expect(configurationItemsFor("admin").map((i) => i.id)).toEqual([
+      "deviceTypes",
+      "mapItems",
+      "characters",
+      "theme",
+    ]);
+    expect(configurationItemsFor("manager")).toEqual([]);
+    expect(configurationItemsFor("user")).toEqual([]);
   });
 });
 

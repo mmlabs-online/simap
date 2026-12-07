@@ -1,5 +1,6 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { SEASONS } from "../season";
 import { contrastRatio, isOpaque, mixSrgb } from "./contrast";
 
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -12,16 +13,21 @@ type Decl = { name: string; value: string };
 function parseBlocks(css: string) {
   const light: Decl[] = [];
   const dark: Decl[] = [];
+  const lightScope: Decl[] = [];
   for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    const target = m[1].includes("data-theme") ? dark : light;
+    const target = m[1].includes('data-theme="dark"')
+      ? dark
+      : m[1].includes('data-theme="light"')
+        ? lightScope
+        : light;
     for (const d of m[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
       target.push({ name: d[1], value: d[2].trim() });
     }
   }
-  return { light, dark };
+  return { light, dark, lightScope };
 }
 
-const { light, dark } = parseBlocks(tokensCss);
+const { light, dark, lightScope } = parseBlocks(tokensCss);
 const lightMap = new Map(light.map((d) => [d.name, d.value]));
 const darkMap = new Map(dark.map((d) => [d.name, d.value]));
 
@@ -165,12 +171,8 @@ const NON_TEXT_PAIRS: [string, string][] = [
 // serif part of the sign-in headline, Display/Hero >= 24 px (WCAG large text)
 const LARGE_TEXT_PAIRS: [string, string][] = [["pixel-primary", "cream"]];
 
-describe.each([
-  ["light", lightMap],
-  ["dark", darkMap],
-] as const)("%s theme contrast", (theme, own) => {
-  // dark inherits any token it does not override (none today, but stay correct)
-  const map = new Map([...lightMap, ...own]);
+/** The AA pair checks on one resolved token map; shared by the base themes and the season overlays. */
+function checkPairs(theme: string, map: Map<string, string>) {
   const ratio = (a: string, b: string) => contrastRatio(resolve(map, t(a)), resolve(map, t(b)));
 
   it(`${theme} pairs pass AA (text 4.5:1)`, () => {
@@ -189,6 +191,88 @@ describe.each([
     for (const [fg, bg] of NON_TEXT_PAIRS) {
       expect(ratio(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(3);
     }
+  });
+}
+
+describe.each([
+  ["light", lightMap],
+  ["dark", darkMap],
+] as const)("%s theme contrast", (theme, own) => {
+  // dark inherits any token it does not override (none today, but stay correct)
+  checkPairs(theme, new Map([...lightMap, ...own]));
+});
+
+const SEASON_TOKENS = [
+  "--color-workspace-primary",
+  "--color-workspace-hover",
+  "--color-workspace-action",
+  "--color-workspace-action-hover",
+  "--color-pixel-primary",
+  "--color-pixel-hover",
+  "--color-focus",
+];
+const seasonDir = new URL("../../styles/seasons/", import.meta.url);
+
+describe("light scope", () => {
+  it('one :where([data-theme="light"]) block', () => {
+    const selectors = [...tokensCss.matchAll(/([^{}]+)\{/g)]
+      .map((m) => m[1].trim())
+      .filter((sel) => sel.includes('data-theme="light"'));
+    expect(selectors).toEqual(['@where([data-theme="light"])'.replace("@", ":")]);
+  });
+
+  it("sets exactly the tokens the dark block sets, each with the light value", () => {
+    expect(lightScope.map((d) => d.name).sort()).toEqual([...darkMap.keys()].sort());
+    for (const d of lightScope) expect(d.value, d.name).toBe(lightMap.get(d.name));
+  });
+});
+
+describe("seasons", () => {
+  const files = readdirSync(seasonDir)
+    .filter((f) => f.endsWith(".css"))
+    .map((f) => f.slice(0, -4))
+    .sort();
+
+  it("every SEASONS key has src/styles/seasons/<key>.css and every file is a SEASONS key", () => {
+    expect(files).toEqual(SEASONS.map((s) => s.key).sort());
+  });
+
+  describe.each(SEASONS.map((s) => s.key))("%s", (key) => {
+    const css = read(`../../styles/seasons/${key}.css`).replace(/\/\*[\s\S]*?\*\//g, "");
+    const blocks = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+      selector: m[1].trim(),
+      decls: [...m[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(
+        (d) => [d[1], d[2].trim()] as const,
+      ),
+    }));
+    const lightBlocks = blocks.filter((b) => !b.selector.includes("data-theme"));
+    const darkBlocks = blocks.filter((b) => b.selector.includes("data-theme"));
+
+    it("imported in globals.css after tokens.css", () => {
+      const tokensAt = globalsCss.indexOf('@import "../styles/tokens.css"');
+      const seasonAt = globalsCss.indexOf(`@import "../styles/seasons/${key}.css"`);
+      expect(tokensAt).toBeGreaterThanOrEqual(0);
+      expect(seasonAt).toBeGreaterThan(tokensAt);
+    });
+
+    it("light block selector is exactly [data-season], dark block adds [data-theme=dark]; one of each", () => {
+      expect(blocks.length).toBe(2);
+      expect(lightBlocks.map((b) => b.selector)).toEqual([`[data-season="${key}"]`]);
+      expect(darkBlocks.map((b) => b.selector)).toEqual([
+        `[data-season="${key}"][data-theme="dark"]`,
+      ]);
+    });
+
+    it("light and dark set only the 7 allowed tokens and the same set", () => {
+      const names = (b: (typeof blocks)[number]) => b.decls.map(([n]) => n).sort();
+      expect(names(lightBlocks[0])).toEqual([...SEASON_TOKENS].sort());
+      expect(names(darkBlocks[0])).toEqual([...SEASON_TOKENS].sort());
+    });
+
+    const seasonLight = new Map(lightBlocks[0].decls);
+    const seasonDark = new Map(darkBlocks[0].decls);
+    checkPairs(`${key} light`, new Map([...lightMap, ...seasonLight]));
+    checkPairs(`${key} dark`, new Map([...lightMap, ...darkMap, ...seasonLight, ...seasonDark]));
   });
 });
 
@@ -337,6 +421,12 @@ describe("compat layer removed (slice 7)", () => {
     expect(ws(/:root\s*\{([^}]*)\}/.exec(globalsCss)?.[1])).toBe("color-scheme: light;");
     expect(ws(/\[data-theme="dark"\]\s*\{([^}]*)\}/.exec(globalsCss)?.[1])).toBe(
       "color-scheme: dark;",
+    );
+  });
+
+  it('[data-theme="light"] sets only color-scheme: light', () => {
+    expect(ws(/\[data-theme="light"\]\s*\{([^}]*)\}/.exec(globalsCss)?.[1])).toBe(
+      "color-scheme: light;",
     );
   });
 
