@@ -10,6 +10,7 @@ import {
   type Rng,
   type SnowCtx,
   type SnowLook,
+  type SnowSprite,
 } from "@/lib/snow";
 
 export type SnowLoopDeps = {
@@ -19,11 +20,13 @@ export type SnowLoopDeps = {
   caf: (id: number) => void;
   rng: Rng;
   look: () => SnowLook | null;
+  /** The look's flake image once loaded, else null (squares are drawn meanwhile). */
+  sprite?: (look: SnowLook) => SnowSprite | null;
 };
 
 /** rAF loop at a fixed 30 fps step. No timers; hidden tab: no frame is requested. DOM is injected for tests. */
 export function createSnowLoop(deps: SnowLoopDeps) {
-  const { canvas, ctx, raf, caf, rng, look } = deps;
+  const { canvas, ctx, raf, caf, rng, look, sprite } = deps;
   let w = 0;
   let h = 0;
   let flakes: Flake[] = [];
@@ -60,7 +63,7 @@ export function createSnowLoop(deps: SnowLoopDeps) {
       for (let i = 0; i < c.steps; i++) stepFlakes(flakes, SNOW_STEP_MS / 1000, w, h, rng);
       if (c.steps > 0) {
         const l = look();
-        if (l) drawFlakes(ctx, flakes, w, h, l);
+        if (l) drawFlakes(ctx, flakes, w, h, l, sprite?.(l) ?? null);
         else ctx.clearRect(0, 0, w, h);
       }
     }

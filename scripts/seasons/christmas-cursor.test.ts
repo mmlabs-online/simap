@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { EFFECT_ATTR, EFFECT_ATTR_ON } from "@/lib/season";
 import { decodePng, encodePng } from "../sprites/png.mjs";
-import { HOTSPOT, ROOT, contactSheet, render } from "./stocking-cursor.mjs";
+import { HOTSPOT, ROOT, contactSheet, render } from "./christmas-cursor.mjs";
 
 const dir = join(ROOT, "public/seasons/christmas");
 const png1 = readFileSync(join(dir, "cursor.png"));
@@ -13,6 +13,7 @@ const x2 = decodePng(png2);
 const css = readFileSync(join(ROOT, "src/styles/seasons/christmas.css"), "utf8");
 const layerAt = css.indexOf("@layer base {");
 const cursorCss = css.slice(layerAt).replace(/\/\*[\s\S]*?\*\//g, "");
+const utilAt = cursorCss.indexOf("@layer utilities {");
 
 type Img = { w: number; h: number; data: Uint8Array };
 const px = (img: Img, x: number, y: number) => {
@@ -31,7 +32,7 @@ const OUTLINE = "3b1219";
 const neighbours = (img: Img, x: number, y: number) =>
   [-1, 0, 1].flatMap((j) => [-1, 0, 1].filter((i) => i || j).map((i) => [x + i, y + j] as const));
 
-describe("stocking cursor art", () => {
+describe("christmas cursor art", () => {
   it("cursor.png is 32x32, cursor@2x.png is 64x64, alpha only 0 or 255, at most 8 colours", () => {
     expect([x1.w, x1.h, x2.w, x2.h]).toEqual([32, 32, 64, 64]);
     for (const img of [x1, x2]) {
@@ -85,25 +86,20 @@ describe("stocking cursor art", () => {
       }
   });
 
-  it("art is tilted: toe tip is the top-left-most pixel and the cuff is the bottom-right-most region", () => {
-    let sumX = 0;
-    let sumY = 0;
-    let n = 0;
-    let maxY = 0;
-    let bottomWhite = 0;
-    for (let y = 0; y < 32; y++)
-      for (let x = 0; x < 32; x++)
-        if (opaque(x1, x, y)) {
-          sumX += x;
-          sumY += y;
-          n++;
-          maxY = Math.max(maxY, y);
-        }
-    expect(sumX / n).toBeGreaterThan(HOTSPOT.x + 6);
-    expect(sumY / n).toBeGreaterThan(HOTSPOT.y + 6);
-    for (let y = maxY - 6; y <= maxY; y++)
-      for (let x = 0; x < 32; x++) if (hex(x1, x, y) === "f5f1e6") bottomWhite++;
-    expect(bottomWhite).toBeGreaterThan(10);
+  it("art is an arrow: tip is the top-left-most pixel, red body down the left, gold bow in the bottom-right", () => {
+    const count = (left: number, top: number, right: number, bottom: number, colour: string) => {
+      let n = 0;
+      for (let y = top; y < bottom; y++)
+        for (let x = left; x < right; x++) if (hex(x1, x, y) === colour) n++;
+      return n;
+    };
+    // red body (incl. shade) left of x = 16, above y = 22
+    expect(count(0, 0, 16, 22, "c62839") + count(0, 0, 16, 22, "a6192e")).toBeGreaterThan(60);
+    // gold rim runs down the left edge next to the outline
+    for (let y = 5; y < 22; y++) expect(hex(x1, 4, y), `rim at 4,${y}`).toBe("e8b22e");
+    // the bow: gold, gold shade and highlight in the bottom-right quadrant
+    const bow = ["e8b22e", "b07a12", "fbe08a"].reduce((n, c) => n + count(16, 14, 32, 32, c), 0);
+    expect(bow).toBeGreaterThan(40);
   });
 
   it("committed PNGs equal the generator output byte for byte", () => {
@@ -126,15 +122,17 @@ describe("stocking cursor art", () => {
   });
 });
 
-describe("stocking cursor css", () => {
+describe("christmas cursor css", () => {
   const media = "@media (hover: hover) and (pointer: fine) and (not (forced-colors: active))";
   const selector = `html[${EFFECT_ATTR["season-cursor"]}="${EFFECT_ATTR_ON}"]`;
   const flat = cursorCss.replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")");
 
-  it("css: html[data-season-cursor=on] sets the stocking inside @media (hover:hover) and (pointer:fine) and (not (forced-colors: active))", () => {
+  it("css: html[data-season-cursor=on] sets the season arrow inside @media (hover:hover) and (pointer:fine) and (not (forced-colors: active))", () => {
     expect(flat).toContain(media);
     expect(flat.indexOf(media)).toBeLessThan(flat.indexOf(selector));
-    expect(flat).toMatch(/html\[data-season-cursor="on"\] \{ cursor: url\(/);
+    expect(flat).toMatch(
+      /html\[data-season-cursor="on"\], :where\(html\[data-season-cursor="on"\]\) :where\(a:any-link\) \{ cursor: url\(/,
+    );
   });
 
   it("css selector uses EFFECT_ATTR['season-cursor'] and EFFECT_ATTR_ON", () => {
@@ -150,16 +148,31 @@ describe("stocking cursor css", () => {
     );
     expect(url).toBeGreaterThan(-1);
     expect(set).toBeGreaterThan(url);
-    expect(flat.match(/cursor: [^;]*url\(/g)).toHaveLength(2);
+    // base (html + links) and utilities (cursor-pointer): two declarations each
+    expect(flat.match(/cursor: [^;]*url\(/g)).toHaveLength(4);
     for (const m of flat.matchAll(/cursor: ([^;]+);/g)) {
       if (m[1].includes("url(")) expect(m[1]).toMatch(/, auto$/);
     }
   });
 
-  it("css: reset rules are in @layer base so Tailwind cursor-* utilities win", () => {
+  it("css: arrow and reset rules are in @layer base so Tailwind cursor-* utilities win; only the hand override is in @layer utilities", () => {
     expect(cursorCss.startsWith("@layer base {")).toBe(true);
     expect(css.slice(0, layerAt)).not.toMatch(/cursor\s*:/);
-    expect(css.match(/@layer /g)).toHaveLength(1);
+    expect(css.match(/@layer /g)).toHaveLength(2);
+    expect(utilAt).toBeGreaterThan(0);
+  });
+
+  it("css: the hand becomes the season arrow: links (base) and Tailwind cursor-pointer / enabled:cursor-pointer (utilities, specificity 0,1,0 / 0,2,0 so disabled:cursor-* variants still win)", () => {
+    const util = cursorCss
+      .slice(utilAt)
+      .replace(/\s+/g, " ")
+      .replace(/\( /g, "(")
+      .replace(/ \)/g, ")");
+    expect(util).toContain(media);
+    expect(util).toContain(
+      ':where(html[data-season-cursor="on"]) .cursor-pointer, :where(html[data-season-cursor="on"]) .enabled\\:cursor-pointer:enabled { cursor: url("/seasons/christmas/cursor.png")',
+    );
+    expect(util).not.toMatch(/cursor-(not-allowed|wait|grab|grabbing|crosshair|text|move)/);
   });
 
   it("css: text-field reset uses :where (zero specificity) and cursor: text; covers input (text-like types), textarea, contenteditable", () => {
@@ -182,7 +195,7 @@ describe("stocking cursor css", () => {
       expect(m![1]).toContain(`[type="${t}"]`);
   });
 
-  it("css: arrow-by-default controls (button, select, summary, checkbox/radio/range/button-type inputs) inherit the stocking via :where(...) { cursor: inherit }", () => {
+  it("css: arrow-by-default controls (button, select, summary, checkbox/radio/range/button-type inputs) inherit the season arrow via :where(...) { cursor: inherit }", () => {
     const m = flat.match(/:where\(html\[[^\]]+\]\) :where\(button, ([^{]*)\{ cursor: inherit; \}/);
     expect(m).not.toBeNull();
     expect(m![1]).toContain("select, summary");
@@ -190,15 +203,15 @@ describe("stocking cursor css", () => {
       expect(m![1]).toContain(`input[type="${t}"]`);
   });
 
-  it("css: no stocking rule exists outside the media query; no rule targets a, [role=button] or sets cursor on anything but html and :where resets", () => {
+  it("css: no season cursor rule exists outside the media queries; base sets cursor only on html, links and :where resets", () => {
     expect(css.slice(0, layerAt)).not.toMatch(/cursor\s*:/);
-    const open = flat.indexOf(media) + media.length;
-    expect(flat.slice(open).match(/cursor:/g)).toHaveLength(4);
-    expect(cursorCss).not.toMatch(/role=|\ba\s*[,{]|cursor-/);
-    // every selector that sets cursor is html[...] or a zero-specificity :where(html[...]) :where(...) reset
-    for (const m of flat.slice(open).matchAll(/([^{}]+)\{ cursor:/g)) {
+    const base = flat.slice(0, flat.indexOf("@layer utilities {"));
+    const open = base.indexOf(media) + media.length;
+    expect(base.slice(open).match(/cursor:/g)).toHaveLength(4);
+    expect(base).not.toMatch(/role=|cursor-/);
+    for (const m of base.slice(open).matchAll(/([^{}]+)\{ cursor:/g)) {
       expect(m[1].trim()).toMatch(
-        /^(html\[data-season-cursor="on"\]|:where\(html\[data-season-cursor="on"\]\) :where\()/,
+        /^(html\[data-season-cursor="on"\], :where\(html\[data-season-cursor="on"\]\) :where\(a:any-link\)|:where\(html\[data-season-cursor="on"\]\) :where\()/,
       );
     }
   });
