@@ -299,6 +299,15 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-140.4 | Map items: create and duplicate API for new item kinds | BACKLOG | P2 | M | api, security | SIM-140.3 | none | 0 | 2026-12-06 |
 | SIM-140.5 | Map items page: New item and Duplicate | BACKLOG | P2 | M | ui, ux | SIM-140.4 | none | 0 | 2026-12-06 |
 | SIM-140.6 | AI layout (LAY-08) offers Admin-created items | BACKLOG | P3 | S | architecture | SIM-140.3 | none | 0 | 2026-12-06 |
+| GAME-025 | Walk grid: free tiles and sit targets | BACKLOG | P3 | S | architecture | — | none | 0 | 2026-12-07 |
+| GAME-026 | Sittable `chair.public` catalog item and sofa sit spots | BACKLOG | P3 | M | db, ui, architecture | GAME-025 | plan-approval | 0 | 2026-12-07 |
+| GAME-027 | Check-in map input model for free movement | BACKLOG | P3 | M | ui, ux | GAME-025 | none | 0 | 2026-12-07 |
+| GAME-028 | Own character movement controller | BACKLOG | P3 | M | ui, architecture | GAME-025, GAME-027 | none | 0 | 2026-12-07 |
+| GAME-029 | Depth-sorted character drawing with furniture | BACKLOG | P3 | M | ui, architecture | GAME-028 | none | 0 | 2026-12-07 |
+| GAME-030 | Ephemeral room position API | BACKLOG | P3 | M | api, security, architecture | GAME-025 | none | 0 | 2026-12-07 |
+| GAME-031 | `positions` room signal | BACKLOG | P3 | S | api, architecture, security | GAME-030 | none | 0 | 2026-12-07 |
+| GAME-032 | Other members' characters: drawing and sync | BACKLOG | P3 | M | ui, architecture | GAME-029, GAME-031 | none | 0 | 2026-12-07 |
+| GAME-033 | Sit spot occupancy: one sitter per spot | BACKLOG | P3 | S | api, ui | GAME-026, GAME-030, GAME-032 | none | 0 | 2026-12-07 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 
