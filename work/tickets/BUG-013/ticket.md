@@ -15,8 +15,8 @@
 | Needs Ming | M-146 |
 | Attempts | 0 |
 | Created | 2026-12-05 |
-| Claimed by | claude@2026-12-07T01:26:23Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/313 |
 
 ## Report
 Ming, 2026-12-05 (summary of his report, measured in the browser):
@@ -105,3 +105,9 @@ Ming, 2026-12-05 (summary of his report, measured in the browser):
 - Done: plan READY (fix = `relative` on the chat scroller, RoomChat.tsx:265; AppShellView untouched; regression test + one-off Playwright check at 3 viewports).
 - In progress / next: Ming approves the plan (M-146), then implement.
 - Gotchas: P1 → plan-approval gate even though no High path.
+
+### 2026-12-07 — claude — DONE
+- Agent calls: 3 (planner×1 sonnet 35k, implementer×1 42k, reviewer×1 sonnet 29k)
+- Done: `relative` on the chat scroller; regression test (failed before, passes after); Playwright measurements at 3 viewports; PR https://github.com/mmlabs-online/simap/pull/313.
+- In progress / next: Ming merges; verify on production (map pan/zoom, long pages still scroll).
+- Gotchas: main CI red since #305 (scripts/ci-workflows.test.ts, D84 runner expression for release.yml) — not caused by this ticket.
