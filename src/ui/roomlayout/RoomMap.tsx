@@ -14,17 +14,19 @@ import type { SeatShapeRef } from "@/lib/seat-sets/shape";
 import { ambientOn } from "@/lib/sprites/ambient";
 import { hasTransition } from "@/lib/sprites/character";
 import { idleOn } from "@/lib/sprites/idle";
-import { buildDrawList } from "@/lib/sprites/placement";
+import { clickAction, tileAtPoint, type MoveHandle } from "@/lib/sprites/move-input";
+import { buildDrawList, TILE } from "@/lib/sprites/placement";
 import { tintStyle } from "@/lib/sprites/time-tint";
 import { drawPresence } from "@/lib/sprites/walk";
 import { uploadedRefsOf } from "@/lib/sprites/worn-sheets";
-import { walkGrid } from "@/lib/sprites/walk-path";
+import { walkGrid, type Tile } from "@/lib/sprites/walk-path";
 import {
   ZOOM_MIN,
   allowedZooms,
   canvasSize,
   clampZoom,
   fitZoom,
+  screenRect,
   frameInner,
   isZoomLimited,
 } from "@/lib/sprites/zoom";
@@ -38,11 +40,14 @@ import { useTimeTint } from "./useTimeTint";
 import { useWornSheets } from "./useWornSheets";
 import { useWalks } from "./useWalks";
 import { WalkLayer } from "./WalkLayer";
+import { MoveCue } from "./MoveCue";
+import { useKeySteer } from "./useKeySteer";
 import { useCameraEase } from "./useCameraEase";
 import { useDragPan } from "./useDragPan";
 import { useWheelZoom } from "./useWheelZoom";
 import { ZoomStepper } from "./ZoomControl";
 
+const CUE_MS = 1200;
 const STATUS = "rounded-md border border-divider p-4 text-label font-normal text-text-primary";
 
 /** The loading, error and too-large views of the map. */
@@ -61,6 +66,17 @@ export function RoomMapStatus({ status }: { status: "loading" | "error" | "tooLa
   );
 }
 
+/** Free movement input of the map (PRE-09); given only while the viewer can steer (checked in to the shown room). */
+export type MoveInputProps = {
+  ownSeatId: string;
+  /** Tile keys "x,y" of sit spots others hold (GAME-030); default empty. */
+  takenSitSpots?: ReadonlySet<string>;
+  /** True while the own character's destination is not its seat ("Sit here" / "Back to my seat" show). */
+  onAwayChange: (away: boolean) => void;
+  /** The map's controller fills it (GAME-028); null until then, so every intent is a no-op. */
+  handle: { current: MoveHandle | null };
+};
+
 /** The presence view of the map (PRE-06): present/away, always-visible tags, open tags and a seat to focus. */
 export type PresenceMapProps = {
   /** The room shown; a change of room starts a new baseline for the walk animations (PRE-07). */
@@ -75,6 +91,8 @@ export type PresenceMapProps = {
   bubbles?: Readonly<Record<string, string>>;
   /** Focus this seat's button and scroll it into view when `n` changes. */
   focusSeat: { code: string; n: number } | null;
+  /** Click and arrow-key movement of the own character; absent for everyone who cannot move (PRE-09). */
+  move?: MoveInputProps;
 };
 
 type Props = {
@@ -239,12 +257,29 @@ export function RoomMap({
     enabled: onZoom !== undefined && list !== null && effective !== null && !failed,
     canStep: () => !isPanning(),
   });
+  const move = presenceView?.move;
   useCameraEase(scrollRef, stageRef, {
     zoom: effective ?? 1,
     resetKey: `${fitting}:${JSON.stringify(list?.bounds)}`,
     enabled: list !== null && effective !== null && !failed,
     reduced,
+    steering: move !== undefined,
   });
+  useKeySteer(scrollRef, {
+    enabled: move !== undefined && list !== null && effective !== null && !failed,
+    onStep: (dir) => {
+      move?.handle.current?.intent({ kind: "step", dir });
+    },
+    // GAME-028 wires the release to its controller.
+    onRelease: () => {},
+  });
+
+  const [cue, setCue] = useState<{ tile: Tile; n: number } | null>(null);
+  useEffect(() => {
+    if (!cue) return;
+    const t = setTimeout(() => setCue(null), CUE_MS);
+    return () => clearTimeout(t);
+  }, [cue]);
 
   const focusN = focusSeat?.n;
   const focusCode = focusSeat?.code;
@@ -267,6 +302,27 @@ export function RoomMap({
 
   const { w: width, h: height } = canvasSize(list.bounds, effective);
   const corner = zoomPlacement === "corner";
+  const onStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!move || !grid) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const tile = tileAtPoint(
+      { x: e.clientX - r.left, y: e.clientY - r.top },
+      { rectWidth: r.width, layoutWidth: width },
+      list.bounds,
+      effective,
+    );
+    const a = clickAction({
+      grid,
+      tile,
+      who: { ownSeatId: move.ownSeatId, takenSitSpots: move.takenSitSpots },
+      insideControl: (e.target as Element).closest("button, a, [role=button]") !== null,
+    });
+    if (a.kind === "cue") setCue({ tile: a.tile, n: (cue?.n ?? 0) + 1 });
+    else if (a.kind === "intent") {
+      const out = move.handle.current?.intent(a.intent);
+      if (out && !out.ok) setCue({ tile, n: (cue?.n ?? 0) + 1 });
+    }
+  };
   const scroll = (
     <div
       ref={scrollRef}
@@ -278,7 +334,12 @@ export function RoomMap({
       {fitting ? (
         <div ref={stageRef} className="relative" style={{ width: 0, height: 0 }} />
       ) : (
-        <div ref={stageRef} className="relative" style={{ width, height }}>
+        <div
+          ref={stageRef}
+          className="relative"
+          style={{ width, height }}
+          onClick={move ? onStageClick : undefined}
+        >
           <canvas
             ref={canvasRef}
             aria-hidden="true"
@@ -304,6 +365,16 @@ export function RoomMap({
               data-time-tint={tint}
               className="pointer-events-none absolute top-0 left-0"
               style={{ width, height, backgroundColor: tintStyle(tint) }}
+            />
+          )}
+          {cue && (
+            <MoveCue
+              key={cue.n}
+              rect={screenRect(
+                { x: cue.tile.x * TILE, y: cue.tile.y * TILE, w: TILE, h: TILE },
+                list.bounds,
+                effective,
+              )}
             />
           )}
           <SeatOverlay

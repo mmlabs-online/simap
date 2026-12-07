@@ -225,9 +225,9 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-134 | Bulk device actions API for the holder: return, transfer, place / move / unplace | MERGED | P2 | M | api, security | SIM-128 | none | 1 | 2026-12-06 |
 | SIM-134.1 | My Portal → My devices: select many devices and run bulk actions | MERGED | P2 | M | ui, ux | SIM-134 | none | 1 | 2026-12-06 |
 | SIM-131 | Check-in view: drag to resize the side panel against the map | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-03 |
-| GAME-025 | Walk grid: free tiles and sit targets | DONE | P1 | S | architecture | — | none | 1 | 2026-12-07 |
+| GAME-025 | Walk grid: free tiles and sit targets | MERGED | P1 | S | architecture | — | none | 1 | 2026-12-07 |
 | GAME-026 | Sittable `chair.public` catalog item and sofa sit spots | BACKLOG | P1 | M | db, ui, architecture | GAME-025 | plan-approval | 0 | 2026-12-07 |
-| GAME-027 | Check-in map input model for free movement | BACKLOG | P1 | M | ui, ux | GAME-025 | none | 0 | 2026-12-07 |
+| GAME-027 | Check-in map input model for free movement | DONE | P1 | M | ui, ux | GAME-025 | none | 1 | 2026-12-07 |
 | GAME-028 | Own character movement controller | BACKLOG | P1 | M | ui, architecture | GAME-025, GAME-027 | none | 0 | 2026-12-07 |
 | GAME-029 | Depth-sorted character drawing with furniture | BACKLOG | P1 | M | ui, architecture | GAME-028 | none | 0 | 2026-12-07 |
 | GAME-030 | Ephemeral room position API | BACKLOG | P1 | M | api, security, architecture | GAME-025 | none | 0 | 2026-12-07 |
@@ -307,8 +307,8 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-142 | Season effects on the device and the Theme page switches | MERGED | P1 | M | ui, ux, architecture | SIM-141 | none | 1 | 2026-12-07 |
 | SIM-143 | Snowfall overlay | MERGED | P1 | M | ui, ux, architecture | SIM-142 | none | 2 | 2026-12-07 |
 | SIM-144 | Christmas stocking cursor | MERGED | P1 | S | ui, ux | SIM-142 | none | 1 | 2026-12-07 |
-| SIM-140.2 | Catalog-driven item spec for the renderer and the layout editor (no behaviour change) | DONE | P2 | M | architecture, ui | SIM-140.1 | none | 0 | 2026-12-07 |
-| SIM-140.3 | Map items: expand migration and read/render support for Admin-created rows | BACKLOG | P2 | M | db, architecture | SIM-140.2 | plan-approval | 0 | 2026-12-06 |
+| SIM-140.2 | Catalog-driven item spec for the renderer and the layout editor (no behaviour change) | MERGED | P2 | M | architecture, ui | SIM-140.1 | none | 0 | 2026-12-07 |
+| SIM-140.3 | Map items: expand migration and read/render support for Admin-created rows | PLANNING | P2 | M | db, architecture | SIM-140.2 | plan-approval | 0 | 2026-12-07 |
 | SIM-140.4 | Map items: create and duplicate API for new item kinds | BACKLOG | P2 | M | api, security | SIM-140.3 | none | 0 | 2026-12-06 |
 | SIM-140.5 | Map items page: New item and Duplicate | BACKLOG | P2 | M | ui, ux | SIM-140.4 | none | 0 | 2026-12-06 |
 | SIM-140.6 | AI layout (LAY-08) offers Admin-created items | BACKLOG | P3 | S | architecture | SIM-140.3 | none | 0 | 2026-12-06 |

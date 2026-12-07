@@ -6,6 +6,7 @@ import { RoomMap, RoomMapStatus } from "./RoomMap";
 import { zoomLevels } from "@/lib/sprites/zoom";
 import { tintStyle } from "@/lib/sprites/time-tint";
 import { ZoomStepper } from "./ZoomControl";
+import { MoveCue } from "./MoveCue";
 import { buildDrawList } from "@/lib/sprites/placement";
 import { walkGrid } from "@/lib/sprites/walk-path";
 import type { SeatShapeRef } from "@/lib/seat-sets/shape";
@@ -207,5 +208,15 @@ describe("RoomMap tint", () => {
 
   it("no tint before hydration (null band)", async () => {
     expect((await render({ band: null }))(false)).not.toContain("data-time-tint");
+  });
+
+  it("the move cue has text and a glyph, not colour alone, and takes no pointer events", () => {
+    const html = renderToStaticMarkup(
+      <MoveCue rect={{ left: 0, top: 0, width: 32, height: 32 }} />,
+    );
+    expect(html).toContain('role="status"');
+    expect(html).toContain("Can&#x27;t reach");
+    expect(html).toContain("<path");
+    expect(html).toContain("pointer-events-none");
   });
 });

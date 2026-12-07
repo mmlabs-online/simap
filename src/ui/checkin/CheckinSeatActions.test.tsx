@@ -30,7 +30,7 @@ const render = (
   tier: Tier | null,
   s: SeatDto | null,
   pending: PendingLookup = none,
-  o: { notice?: string | null; info?: string | null; busy?: boolean } = {},
+  o: { notice?: string | null; info?: string | null; busy?: boolean; sitHere?: boolean } = {},
 ) =>
   renderToStaticMarkup(
     <CheckinSeatActions
@@ -42,6 +42,7 @@ const render = (
       busy={o.busy ?? false}
       onRequest={() => {}}
       onCancel={() => {}}
+      sitHere={o.sitHere ? { onPress: () => {}, seatCode: "B2-03" } : undefined}
     />,
   );
 
@@ -95,5 +96,12 @@ describe("CheckinSeatActions", () => {
     const html = render("user", seat(), none, { busy: true });
     expect(html).toContain('aria-disabled="true"');
     expect(html).not.toMatch(/<button[^>]*\sdisabled(=| )/);
+  });
+  it("Sit here is a labelled button only with the sitHere prop", () => {
+    const html = render("user", seat(), none, { sitHere: true });
+    expect(html).toContain('aria-label="Sit here at seat B2-03"');
+    expect(html).toContain(">Sit here<");
+    expect(html).toContain('type="button"');
+    expect(render("user", seat())).not.toContain("Sit here");
   });
 });
