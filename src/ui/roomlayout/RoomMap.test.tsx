@@ -197,6 +197,14 @@ describe("RoomMap tint", () => {
     expect(r(true)).toContain('data-time-tint="morning"');
   });
 
+  it("scroll region is isolate in every placement", async () => {
+    const html = (await render())(false);
+    expect(
+      /role="region"[^>]*class="[^"]*\bisolate\b/.test(html) ||
+        /class="[^"]*\bisolate\b[^"]*"[^>]*role="region"/.test(html),
+    ).toBe(true);
+  });
+
   it("no tint before hydration (null band)", async () => {
     expect((await render({ band: null }))(false)).not.toContain("data-time-tint");
   });

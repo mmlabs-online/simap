@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P1 |
 | Size | M |
 | Areas | ui, ux, architecture |
 | Gate | none |
 | Depends on | SIM-142 |
-| Needs Ming | — |
-| Attempts | 0 |
+| Needs Ming | [x] AC5 busy-room perf → Ming post-merge verification (2026-12-07) |
+| Attempts | 2 |
 | Created | 2026-12-07 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/323 |
 
 ## Goal
 When the org's Snowfall is on, light pixel snow falls over every page and the room map without getting in the way or slowing the app.
@@ -49,5 +49,18 @@ Spec SHL-06 *Snowfall*, *Snow stays light*, *Reduced motion*, *Accessibility*; O
 ## Notes / answers from Ming
 - Plan approved (2026-12-07, batch 2026-12-07-1). Ming: "duyệt hết; cho merge SIM-142, SIM-143; câu hỏi theo mặc định" (batch questions 1–5 at their defaults).
 - Merge approved (2026-12-07, batch 2026-12-07-1).
+- 2026-12-07 (batch question 6): "Ming kiểm sau merge" — the busy-room part of AC5 moves to Ming verification after merge; plan.md AC5 amended.
 
 ## Handoff
+
+### 2026-12-07 — claude — BLOCKED (waiting for Ming)
+- Agent calls: 7 in total (PLAN phase: frontend-developer×1 33k, ux-architect×1 40k, planner×1 opus 116k; build: implementer×2 62k + 35k, reviewer×2 64k + 40k).
+- Done: attempt 1 (snow overlay) → reviewer REWORK (AC5 unmeasured, MutationObserver path untested); attempt 2 (cc5520e3) fixed the test and nits and measured AC5 on the sign-in screen: mean ≤ 0.21 ms per frame, p95 ≤ 0.7 ms, 30 fps, 0 long tasks at 1440×900, 390×844 4× CPU, 3840×2160. Reviewer attempt 2: code OK, REWORK only on AC5's busy-room part.
+- Blocker: the signed-in check-in view needs `pnpm dev:token` with real Identity credentials, which this environment lacks; `/dev/roommap` has no walkers. Only Ming can move the busy-room run to post-merge verification (wording in review.md).
+- Next: Ming answers; if "move it", update plan.md AC5 and re-review (PASS expected with no code change), then PR and merge; then SIM-144.
+
+### 2026-12-07 — claude — DONE
+- Agent calls: 8 in total (PLAN phase 3; build: implementer×2 62k + 35k, reviewer×3 64k + 40k + ~10k).
+- Done: Ming moved the busy-room perf run to post-merge verification; plan AC5 amended; reviewer attempt 3 PASS (no code change since cc5520e3); PR https://github.com/mmlabs-online/simap/pull/323 (Medium, merge approved).
+- Next: CI, squash-merge under the batch merge rule; then SIM-144. Ming's post-merge checks are in plan.md "Ming verification after merge".
+- Follow-up idea: a dev-only busy-room demo page so perf can be measured without Identity sign-in.

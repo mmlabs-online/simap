@@ -40,7 +40,7 @@ export function EmojiPicker({
       role="dialog"
       aria-label={chatCopy.emojiPickerLabel}
       onKeyDown={onKeyDown}
-      className="absolute inset-x-0 outline-none bottom-full z-10 mb-1 max-h-64 overflow-y-auto rounded-lg border border-border bg-surface p-2 shadow-card"
+      className="absolute inset-x-0 outline-none bottom-full z-30 mb-1 max-h-64 overflow-y-auto rounded-lg border border-border bg-surface p-2 shadow-card"
     >
       <div className="grid grid-cols-8 gap-1">
         {ALL_EMOJI.map((e) => (

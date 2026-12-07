@@ -273,7 +273,7 @@ export function RoomMap({
       role="region"
       tabIndex={0}
       aria-label={roomlayoutCopy.regionLabel}
-      className={`${fill ? "max-h-[70vh] lg:max-h-none lg:min-h-0 lg:flex-1" : "max-h-[70vh]"}${corner ? " isolate" : ""} overflow-auto overscroll-contain rounded-md border border-divider ${panning ? "cursor-grabbing select-none" : "cursor-grab"}`}
+      className={`${fill ? "max-h-[70vh] lg:max-h-none lg:min-h-0 lg:flex-1" : "max-h-[70vh]"} isolate overflow-auto overscroll-contain rounded-md border border-divider ${panning ? "cursor-grabbing select-none" : "cursor-grab"}`}
     >
       {fitting ? (
         <div ref={stageRef} className="relative" style={{ width: 0, height: 0 }} />
