@@ -20,13 +20,15 @@
   --color-focus: #f2c14e;
 }
 
-/* SHL-06 Season cursor (SIM-144): the stocking replaces only the default arrow, on devices with a fine pointer that can
-   hover and not in forced-colors mode. In the base layer so Tailwind cursor-* utilities (layer utilities) always win.
-   Hotspot 2 2 is the toe tip of the 32 px art (scripts/seasons/stocking-cursor.mjs). The first declaration is the
+/* SHL-06 Season cursor (SIM-144; hand too: Ming 2026-12-07): the red arrow with a gold bow replaces the default arrow
+   and the hand (links and Tailwind cursor-pointer), on devices with a fine pointer that can hover and not in
+   forced-colors mode. Every other cursor (I-beam, grab, not-allowed, resize, wait, crosshair...) stays the browser's.
+   Hotspot 2 2 is the arrow tip of the 32 px art (scripts/seasons/christmas-cursor.mjs). The first declaration is the
    fallback for browsers without image-set in cursor; both end with auto. */
 @layer base {
   @media (hover: hover) and (pointer: fine) and (not (forced-colors: active)) {
-    html[data-season-cursor="on"] {
+    html[data-season-cursor="on"],
+    :where(html[data-season-cursor="on"]) :where(a:any-link) {
       cursor:
         url("/seasons/christmas/cursor.png") 2 2,
         auto;
@@ -57,7 +59,7 @@
       ) {
       cursor: text;
     }
-    /* Controls the browser draws with the arrow take the stocking; author cursor-* classes still win. */
+    /* Controls the browser draws with the arrow take the season arrow; author cursor-* classes still win. */
     :where(html[data-season-cursor="on"])
       :where(
         button,
@@ -74,6 +76,27 @@
         input[type="image"]
       ) {
       cursor: inherit;
+    }
+  }
+}
+
+/* The hand from Tailwind cursor-pointer becomes the season arrow. Same layer and specificity as the utility and later in
+   source, so it wins over it, while variant cursors (disabled:cursor-not-allowed, disabled:cursor-wait,
+   has-[:disabled]:cursor-not-allowed, all specificity 0,2,0) still win when they apply. */
+@layer utilities {
+  @media (hover: hover) and (pointer: fine) and (not (forced-colors: active)) {
+    :where(html[data-season-cursor="on"]) .cursor-pointer,
+    :where(html[data-season-cursor="on"]) .enabled\:cursor-pointer:enabled {
+      cursor:
+        url("/seasons/christmas/cursor.png") 2 2,
+        auto;
+      cursor:
+        image-set(
+            url("/seasons/christmas/cursor.png") 1x,
+            url("/seasons/christmas/cursor@2x.png") 2x
+          )
+          2 2,
+        auto;
     }
   }
 }

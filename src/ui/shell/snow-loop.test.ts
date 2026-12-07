@@ -2,13 +2,18 @@ import { describe, expect, it } from "vitest";
 import { snowLook } from "@/lib/snow";
 import { createSnowLoop } from "./snow-loop";
 
-const setup = (look: () => ReturnType<typeof snowLook> = () => snowLook("christmas", "dark")) => {
+const setup = (
+  look: () => ReturnType<typeof snowLook> = () => snowLook("christmas", "dark"),
+  sprite?: () => CanvasImageSource | null,
+) => {
   const canvas = { width: 0, height: 0 };
-  const calls = { clear: 0, rect: 0 };
+  const calls = { clear: 0, rect: 0, img: 0 };
   const ctx = {
     fillStyle: "",
+    globalAlpha: 1,
     clearRect: () => calls.clear++,
     fillRect: () => calls.rect++,
+    drawImage: () => calls.img++,
   };
   let next = 1;
   const cbs = new Map<number, (t: number) => void>();
@@ -22,7 +27,7 @@ const setup = (look: () => ReturnType<typeof snowLook> = () => snowLook("christm
     cancelled.push(id);
     cbs.delete(id);
   };
-  const loop = createSnowLoop({ canvas, ctx, raf, caf, rng: () => 0.5, look });
+  const loop = createSnowLoop({ canvas, ctx, raf, caf, rng: () => 0.5, look, sprite });
   /** Runs the one pending callback at time t; returns whether one was pending. */
   const tick = (t: number) => {
     const e = [...cbs.entries()][0];
@@ -85,6 +90,22 @@ describe("createSnowLoop", () => {
     expect([s.canvas.width, s.canvas.height]).toEqual([1920, 1080]);
     s.tick(120);
     expect(s.calls.rect).toBeGreaterThanOrEqual(120);
+  });
+
+  it("sprite loaded -> one drawImage per flake and no squares; sprite not loaded yet -> squares", () => {
+    const img = {} as CanvasImageSource;
+    const s = setup(undefined, () => img);
+    s.loop.start(390, 844, true);
+    s.tick(0);
+    s.tick(40);
+    expect(s.calls.img).toBe(22);
+    expect(s.calls.rect).toBe(0);
+    const n = setup(undefined, () => null);
+    n.loop.start(390, 844, true);
+    n.tick(0);
+    n.tick(40);
+    expect(n.calls.img).toBe(0);
+    expect(n.calls.rect).toBe(22);
   });
 
   it("look() null -> clears and draws no flake", () => {
