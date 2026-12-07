@@ -1,15 +1,9 @@
-import { catalogFootprints } from "@/lib/map-items/footprints";
 import type { MapItemDto } from "@/lib/map-items/types";
 import type { SeatSetDto } from "@/lib/seat-sets/types";
 import type { LayoutItem, LayoutSaveValue, SeatDevice } from "@/lib/sprites/layout";
+import { catalogSpecs, registrySpecs, type ItemSpecLookup } from "@/lib/sprites/item-spec";
 import type { MapView } from "@/lib/sprites/map-view";
-import {
-  LAYOUT_LIMITS,
-  registryFootprints,
-  validateLayoutSave,
-  type FootprintLookup,
-  type LayoutRuleCode,
-} from "@/lib/validate/layout";
+import { LAYOUT_LIMITS, validateLayoutSaveSpec, type LayoutRuleCode } from "@/lib/validate/layout";
 import {
   currentFloor,
   deleteItems,
@@ -62,8 +56,8 @@ export type EditorState = {
   palette: MapItemDto[];
   /** The org's seat sets, hidden ones included (not part of the undo history). */
   seatSets: SeatSetDto[];
-  /** Footprints for every check: layout rows first, then the palette, then the registry. */
-  footprints: FootprintLookup;
+  /** Item specs for every check: layout rows first, then the palette, then the registry. */
+  specs: ItemSpecLookup;
   selection: string[];
   /** Selection signature of the running arrow-key run (one undo step), else null. */
   nudge: string | null;
@@ -93,7 +87,7 @@ export type EditorAction =
   | { type: "saveDone"; view: MapView }
   | { type: "saveFailed"; code: string; detail?: SaveDetail; progress?: SaveProgress | null };
 
-/** The catalog rows the editor draws with: palette rows, then layout rows win per key (as for the footprints). */
+/** The catalog rows the editor draws with: palette rows, then layout rows win per key (as for the specs). */
 export function editorItems(
   layoutItems: readonly LayoutItem[],
   palette: readonly MapItemDto[],
@@ -102,11 +96,11 @@ export function editorItems(
 }
 
 /** Layout rows are listed last so they win over the palette rows for the same key. */
-export function editorFootprints(
+export function editorSpecs(
   layoutItems: readonly LayoutItem[],
   palette: readonly MapItemDto[],
-): FootprintLookup {
-  return catalogFootprints([...palette, ...layoutItems], registryFootprints);
+): ItemSpecLookup {
+  return catalogSpecs([...palette, ...layoutItems], registrySpecs);
 }
 
 export function initEditor(
@@ -114,12 +108,12 @@ export function initEditor(
   palette: MapItemDto[] = [],
   seatSets: SeatSetDto[] = [],
 ): EditorState {
-  const footprints = editorFootprints(view.items, palette);
+  const specs = editorSpecs(view.items, palette);
   const loaded = draftFromLayout(view.layout, view.unplaced, view.seatShapes ?? {});
   // Older layouts may hold a fixture on a desk: drop it from the draft (a read-only view keeps what is stored).
   const { draft, dropped } = view.truncated
     ? { draft: loaded, dropped: 0 }
-    : withoutDeskFixtures(loaded, footprints);
+    : withoutDeskFixtures(loaded, specs);
   return {
     history: startHistory(draft),
     baseline: loaded,
@@ -129,7 +123,7 @@ export function initEditor(
     layoutItems: view.items,
     palette,
     seatSets,
-    footprints,
+    specs,
     selection: [],
     nudge: null,
     tool: null,
@@ -159,7 +153,7 @@ export function savePayload(
   const withIds = withPlaceholderSeatIds(draft);
   const built = buildSavePayload(withIds, state.baseVersion, state.baseline);
   if (!built.ok) return { ok: false, reason: "invalid", code: built.reason };
-  const checked = validateLayoutSave(built.value, state.footprints, draftShapes(withIds));
+  const checked = validateLayoutSaveSpec(built.value, state.specs, draftShapes(withIds));
   if (!checked.ok) return { ok: false, reason: "invalid", code: checked.code };
   return { ok: true, value: built.value };
 }
@@ -230,7 +224,7 @@ function reduce(state: EditorState, action: EditorAction): EditorState {
       if (frozen || state.selection.length === 0 || (action.dx === 0 && action.dy === 0)) {
         return state;
       }
-      const r = moveItems(present, state.selection, action.dx, action.dy, state.footprints);
+      const r = moveItems(present, state.selection, action.dx, action.dy, state.specs);
       if (!r.ok) return { ...state, notice: { kind: "refused", code: r.code } };
       const sig = state.selection.join(",");
       if (state.nudge !== sig) return { ...applyEdit(state, r, "moved"), nudge: sig };
@@ -246,12 +240,12 @@ function reduce(state: EditorState, action: EditorAction): EditorState {
       }
       return applyEdit(
         state,
-        moveItems(present, state.selection, action.dx, action.dy, state.footprints),
+        moveItems(present, state.selection, action.dx, action.dy, state.specs),
         "moved",
       );
     case "rotate":
       if (frozen || state.selection.length === 0) return state;
-      return applyEdit(state, rotateItems(present, state.selection, state.footprints), "rotated");
+      return applyEdit(state, rotateItems(present, state.selection, state.specs), "rotated");
     case "switchSet": {
       if (frozen || state.selection.length !== 1) return state;
       const item = present.items.find((i) => i.key === state.selection[0]);
@@ -263,7 +257,7 @@ function reduce(state: EditorState, action: EditorAction): EditorState {
       // The baseline's own object for the same set keeps a switch back clean (isDirty compares by value).
       const own = state.baseline.items.find((i) => i.key === item.key)?.set;
       const set = own?.setId === ref.setId ? own : ref;
-      return applyEdit(state, switchSeatSet(present, item.key, set, state.footprints), "switched");
+      return applyEdit(state, switchSeatSet(present, item.key, set, state.specs), "switched");
     }
     case "delete": {
       if (frozen || state.selection.length === 0) return state;
@@ -279,14 +273,14 @@ function reduce(state: EditorState, action: EditorAction): EditorState {
       return state.tool === null ? state : { ...state, tool: null };
     case "place": {
       if (frozen || !state.tool) return state;
-      const r = tryPlace(present, state.tool, action.x, action.y, state.footprints);
+      const r = tryPlace(present, state.tool, action.x, action.y, state.specs);
       if (!r.ok) return { ...state, notice: { kind: "refused", code: r.code } };
       const next = applyEdit(state, { ok: true, draft: r.draft }, "placed", [r.key]);
       return { ...next, tool: nextTool(state.tool, r.draft) };
     }
     case "resize": {
       if (frozen || (action.w === present.w && action.h === present.h)) return state;
-      const r = resizeRoom(present, action.w, action.h, state.footprints);
+      const r = resizeRoom(present, action.w, action.h, state.specs);
       if (r.ok) return applyEdit(state, r, "resized");
       const max = LAYOUT_LIMITS.grid;
       const inRange = [action.w, action.h].every((n) => Number.isInteger(n) && n >= 1 && n <= max);
@@ -295,13 +289,13 @@ function reduce(state: EditorState, action: EditorAction): EditorState {
     case "floor": {
       const now = currentFloor(present);
       if (frozen || (now.kind === "single" && now.sprite === action.sprite)) return state;
-      return applyEdit(state, setFloor(present, action.sprite, state.footprints), "floored");
+      return applyEdit(state, setFloor(present, action.sprite, state.specs), "floored");
     }
     case "catalog":
       return {
         ...state,
         palette: action.items,
-        footprints: editorFootprints(state.layoutItems, action.items),
+        specs: editorSpecs(state.layoutItems, action.items),
       };
     case "seatSets": {
       const visible = new Set(action.sets.filter((x) => !x.hidden).map((x) => x.id));

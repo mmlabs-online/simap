@@ -5,7 +5,7 @@ import type { MapView } from "@/lib/sprites/map-view";
 import { LAYOUT_LIMITS, validateLayoutSave } from "@/lib/validate/layout";
 import {
   editorFlags,
-  editorFootprints,
+  editorSpecs,
   editorReducer,
   initEditor,
   savePayload,
@@ -594,16 +594,16 @@ describe("catalog sizes", () => {
   });
   const layoutRow = ({ hidden: _h, ...r }: MapItemDto) => r;
 
-  it("initEditor builds footprints from view.items; a catalog action adds palette sizes and keeps history and selection; layout rows win", () => {
+  it("initEditor builds specs from view.items; a catalog action adds palette sizes and keeps history and selection; layout rows win", () => {
     const s0 = initEditor(view({ items: [layoutRow(dto("plant.large", 3, 1))] }));
-    expect(s0.footprints("plant.large")).toEqual([3, 1]);
+    expect(s0.specs("plant.large")).toMatchObject({ w: 3, h: 1 });
     const s1 = run(s0, sel(`s:${S1}`), { type: "move", dx: 1, dy: 0 });
     const s2 = run(s1, {
       type: "catalog",
       items: [dto("prop.mug", 2, 1), dto("plant.large", 1, 1)],
     });
-    expect(s2.footprints("prop.mug")).toEqual([2, 1]);
-    expect(s2.footprints("plant.large")).toEqual([3, 1]);
+    expect(s2.specs("prop.mug")).toMatchObject({ w: 2, h: 1 });
+    expect(s2.specs("plant.large")).toMatchObject({ w: 3, h: 1 });
     expect(s2.history).toBe(s1.history);
     expect(s2.selection).toEqual(s1.selection);
   });
@@ -620,7 +620,7 @@ describe("catalog sizes", () => {
     s = run(s, { type: "place", x: 6, y: 5 });
     expect(s.notice).toEqual({ kind: "done", what: "placed" });
     expect(savePayload(s).ok).toBe(true);
-    const wider = { ...s, footprints: editorFootprints([], [dto(unit, 4, 1)]) };
+    const wider = { ...s, specs: editorSpecs([], [dto(unit, 4, 1)]) };
     expect(savePayload(wider).ok).toBe(false);
     expect(run(s, { type: "saveDone", view: view() }).palette).toBe(items);
   });

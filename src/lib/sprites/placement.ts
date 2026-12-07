@@ -7,6 +7,7 @@ import { ROTATION_TO_DIR, resolveFrameKey } from "./frame-key";
 import { chairFor, seatParts } from "./seat-parts";
 import { STANDARD_SEAT_SHAPE, type SeatShape } from "@/lib/seat-sets/shape";
 import { itemArtDir, itemBox, resolveItemArt, type ItemArt, type ItemImageSize } from "./item-art";
+import { catalogSpecs, registrySpecs, type ItemSpec, type ItemSpecLookup } from "./item-spec";
 import type {
   LayoutItem,
   RoomLayout,
@@ -187,6 +188,8 @@ export function buildDrawList(
   imageReady: (t: SeatDeviceType) => boolean = () => false,
   art: {
     items?: readonly LayoutItem[];
+    /** What a catalog row without a library frame needs (kind, layer, blocks). Default: the catalog rows over the registry. */
+    specs?: ItemSpecLookup;
     image?: (key: string, dir: Direction, version: number) => ItemImageSize | null;
     /** Presence view only: `away` seats draw no character, `present` seats get the monitor screen on. Undefined = as always. */
     presence?: Readonly<Record<string, SeatPresence>>;
@@ -205,6 +208,13 @@ export function buildDrawList(
   const seatBoxes: SeatBox[] = [];
   const rows = new Map((art.items ?? []).map((i) => [i.builtinKey, i]));
   const imageSize = art.image ?? (() => null);
+  const specs = art.specs ?? catalogSpecs(art.items ?? [], registrySpecs);
+  /** The spec of a catalog row that has no library entry (SIM-140); null for every library row and for a key without a row. */
+  const customSpec = (sprite: string): ItemSpec | null => {
+    if (!rows.has(sprite)) return null;
+    const spec = specs(sprite);
+    return spec?.libraryKey === null ? spec : null;
+  };
   let bounds: Rect = { x: 0, y: 0, w: layout.w * TILE, h: layout.h * TILE };
 
   const emit = (op: DrawOp) => {
@@ -265,7 +275,7 @@ export function buildDrawList(
     x: number,
     y: number,
     extra: Partial<
-      Pick<Item, "offset" | "under" | "hostRow" | "sub" | "image" | "layer" | "custom">
+      Pick<Item, "offset" | "under" | "hostRow" | "sub" | "image" | "layer" | "custom" | "blocks">
     > = {},
   ) => {
     const frame = manifest.frames[key];
@@ -345,21 +355,71 @@ export function buildDrawList(
     return { drawn: { x: x * TILE, y: y * TILE + box[1] * TILE - h, w, h }, key: undefined };
   };
 
+  /** A custom catalog item (no library frame): its image 1:1, else a package sprite, else the placeholder (LAY-06). */
+  const addCustomRowItem = (
+    id: string,
+    row: LayoutItem,
+    spec: ItemSpec,
+    dir: Direction,
+    x: number,
+    y: number,
+    box: [number, number],
+  ) => {
+    const choice = resolveItemArt({
+      item: row,
+      dir,
+      box,
+      libraryKey: null,
+      frames: manifest.frames,
+      image: imageSize,
+      unknown,
+    });
+    const own = { layer: spec.layer, sub: false, blocks: spec.blocks };
+    if (choice.type === "frame") {
+      addItem(id, choice.key, x, y + box[1] - manifest.frames[choice.key].tiles[1], own);
+      return;
+    }
+    items.push({
+      id,
+      key: row.builtinKey,
+      x,
+      y,
+      w: box[0],
+      d: box[1],
+      offset: [0, 0],
+      under: false,
+      hostRow: null,
+      image: null,
+      custom: choice,
+      ...own,
+    });
+  };
+
   for (const zone of layout.floors) {
     const zoneRow = rows.get(zone.sprite);
     const libraryKey = zoneRow ? resolveFrameKey(zone.sprite, 0) : null;
     const choice =
-      zoneRow && libraryKey
+      zoneRow && customSpec(zone.sprite)?.kind === "floor"
         ? resolveItemArt({
             item: zoneRow,
             dir: "s",
             box: [1, 1],
-            libraryKey,
+            libraryKey: null,
             frames: manifest.frames,
             image: imageSize,
             unknown,
           })
-        : null;
+        : zoneRow && libraryKey
+          ? resolveItemArt({
+              item: zoneRow,
+              dir: "s",
+              box: [1, 1],
+              libraryKey,
+              frames: manifest.frames,
+              image: imageSize,
+              unknown,
+            })
+          : null;
     const found = choice ? null : lookup(zone.sprite, 0);
     if (!choice && !found) continue;
     for (let row = 0; row < zone.h; row++) {
@@ -405,6 +465,22 @@ export function buildDrawList(
   };
 
   for (const fx of layout.fixtures) {
+    const custom = customSpec(fx.sprite);
+    if (custom) {
+      const row = rows.get(fx.sprite)!;
+      if (custom.kind === "fixture") {
+        addCustomRowItem(
+          fx.id,
+          row,
+          custom,
+          itemArtDir(row, fx.rotation),
+          fx.x,
+          fx.y,
+          itemBox(row, fx.rotation),
+        );
+      } else unknown.push(fx.sprite);
+      continue;
+    }
     const found = libraryOf(fx.sprite, fx.rotation);
     if (!found) continue;
     const row = rows.get(fx.sprite);
@@ -422,6 +498,11 @@ export function buildDrawList(
   }
 
   for (const seat of layout.seats) {
+    // Seats are library desks and chairs only (OQ-112).
+    if (customSpec(seat.sprite)) {
+      unknown.push(seat.sprite);
+      continue;
+    }
     const found = libraryOf(seat.sprite, seat.rotation);
     if (!found) continue;
     const row = rows.get(seat.sprite);

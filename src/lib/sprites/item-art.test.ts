@@ -12,7 +12,7 @@ import {
 } from "./item-art";
 import type { LayoutItem, RoomLayout } from "./layout";
 import { ROTATION_TO_DIR, chairFor } from "./placement";
-import type { SpriteManifest } from "./types";
+import type { SpriteFrame, SpriteManifest } from "./types";
 import type { SeatShape } from "@/lib/seat-sets/shape";
 
 const manifest = JSON.parse(
@@ -130,6 +130,53 @@ describe("resolveItemArt", () => {
     ]) {
       expect(run(row, size).art).toEqual({ type: "frame", key: "plant.large", library: true });
     }
+  });
+});
+
+describe("resolveItemArt with libraryKey null (SIM-140.2)", () => {
+  const run = (
+    row: LayoutItem,
+    size: { w: number; h: number } | null,
+    frames: Record<string, SpriteFrame> = manifest.frames,
+  ) => {
+    const unknown: string[] = [];
+    const art = resolveItemArt({
+      item: row,
+      dir: "s",
+      box: [1, 1],
+      libraryKey: null,
+      frames,
+      image: () => size,
+      unknown,
+    });
+    return { art, unknown };
+  };
+
+  it("A1 an image that fits wins and nothing is reported", () => {
+    const row = rowOf("plant.large", { s: png(3) });
+    const { art, unknown } = run(row, { w: 32, h: 48 });
+    expect(art).toEqual({ type: "image", src: "item:plant.large|s", version: 3, w: 32, h: 48 });
+    expect(unknown).toEqual([]);
+  });
+
+  it("A2 a package sprite, else the placeholder (only a missing sprite is reported)", () => {
+    const withSprite = rowOf("plant.large", { s: { ...blank, sprite: "plant.small" } });
+    expect(run(withSprite, null).art).toEqual({
+      type: "frame",
+      key: "plant.small",
+      library: false,
+    });
+    const missing = rowOf("plant.large", { s: { ...blank, sprite: "nope.sprite" } });
+    expect(run(missing, null)).toEqual({ art: { type: "placeholder" }, unknown: ["nope.sprite"] });
+    expect(run(rowOf("plant.large"), null)).toEqual({ art: { type: "placeholder" }, unknown: [] });
+  });
+
+  it("A3 never reads frames[null]", () => {
+    const frames = { ...manifest.frames, null: manifest.frames["plant.large"] };
+    expect(run(rowOf("plant.large"), null, frames)).toEqual({
+      art: { type: "placeholder" },
+      unknown: [],
+    });
   });
 });
 

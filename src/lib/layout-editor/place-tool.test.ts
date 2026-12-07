@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { specsWithSizes } from "@/lib/sprites/item-spec";
 import { REGISTRY } from "@/lib/sprites/registry";
-import {
-  LAYOUT_LIMITS,
-  footprintOf,
-  registryFootprints,
-  type FootprintLookup,
-} from "@/lib/validate/layout";
+import { LAYOUT_LIMITS, footprintOf, registryFootprints } from "@/lib/validate/layout";
 import { draftFromLayout } from "./draft";
 import { paletteEntries } from "./palette";
 import {
@@ -199,7 +195,7 @@ describe("place tool on desks (D61)", () => {
 });
 
 describe("catalog lookup", () => {
-  const wide: FootprintLookup = (k) => (k === unit ? [3, 1] : registryFootprints(k));
+  const wide = specsWithSizes((k) => (k === unit ? [3, 1] : registryFootprints(k)));
   const mug: Tool = { kind: "fixture", sprite: unit };
   const d = draftFromLayout(
     {

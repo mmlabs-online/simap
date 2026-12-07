@@ -21,7 +21,7 @@ import {
 } from "@/lib/layout-editor/pointer-gesture";
 import { footprintBox, type Point } from "@/lib/layout-editor/tiles";
 import type { Draft } from "@/lib/layout-editor/types";
-import type { FootprintLookup } from "@/lib/validate/layout";
+import type { ItemSpecLookup } from "@/lib/sprites/item-spec";
 import { type LayoutItem, type SeatDevice, type Zoom } from "@/lib/sprites/layout";
 import { buildDrawList, TILE } from "@/lib/sprites/placement";
 import { allowedZooms, canvasSize, clampZoom, isZoomLimited, screenRect } from "@/lib/sprites/zoom";
@@ -54,7 +54,7 @@ type Props = {
   /** Catalog rows for the art (layout rows merged with the palette); without them items draw built-in frames. */
   items?: readonly LayoutItem[];
   /** Catalog sizes for the ghost, outlines and hit areas (default: the registry). */
-  footprints?: FootprintLookup;
+  specs?: ItemSpecLookup;
 };
 
 /**
@@ -73,7 +73,7 @@ export function EditorCanvas({
   onAction,
   catalogImages,
   items,
-  footprints,
+  specs,
 }: Props) {
   const { atlas, failed, setFailed } = useAtlas();
   const [hover, setHover] = useState<Point | null>(null);
@@ -83,8 +83,8 @@ export function EditorCanvas({
   const gestureRef = useRef<Gesture>(gesture);
   const pending = useRef<PointerSample | null>(null);
   const frame = useRef(0);
-  const ctxRef = useRef<GestureCtx>({ draft, selection, tool, frozen, footprints });
-  ctxRef.current = { draft, selection, tool, frozen, footprints };
+  const ctxRef = useRef<GestureCtx>({ draft, selection, tool, frozen, specs });
+  ctxRef.current = { draft, selection, tool, frozen, specs };
   const onActionRef = useRef(onAction);
   onActionRef.current = onAction;
 
@@ -97,32 +97,27 @@ export function EditorCanvas({
             atlas.manifest,
             seatDevices,
             catalogImages?.ready,
-            { items, image: catalogImages?.itemSize, shapes: draftShapes(draft) },
+            { items, specs, image: catalogImages?.itemSize, shapes: draftShapes(draft) },
           )
         : null,
-    [atlas, draft, seatDevices, items, catalogImages?.version],
+    [atlas, draft, seatDevices, items, specs, catalogImages?.version],
   );
   const allowed = useMemo(() => (list ? allowedZooms(list.bounds) : []), [list]);
   const effective = clampZoom(zoom, allowed);
   const preview = useMemo(
-    () => placementPreview(draft, tool, hover, footprints),
-    [draft, tool, hover, footprints],
+    () => placementPreview(draft, tool, hover, specs),
+    [draft, tool, hover, specs],
   );
-  const ghost = useMemo(
-    () => dragPreview(draft, gesture, footprints),
-    [draft, gesture, footprints],
-  );
+  const ghost = useMemo(() => dragPreview(draft, gesture, specs), [draft, gesture, specs]);
   const marquee = useMemo(() => {
     const box = marqueeBox(gesture);
     if (!box) return null;
-    const keys = marqueeKeys(draft, gesture, footprints);
+    const keys = marqueeKeys(draft, gesture, specs);
     return {
       box,
-      items: draft.items
-        .filter((i) => keys.includes(i.key))
-        .map((i) => footprintBox(i, footprints)),
+      items: draft.items.filter((i) => keys.includes(i.key)).map((i) => footprintBox(i, specs)),
     };
-  }, [draft, gesture, footprints]);
+  }, [draft, gesture, specs]);
 
   const apply = useCallback((step: GestureStep) => {
     gestureRef.current = step.gesture;
@@ -306,7 +301,7 @@ export function EditorCanvas({
             {draft.items
               .filter((i) => selection.includes(i.key))
               .map((i) => {
-                const b = footprintBox(i, footprints);
+                const b = footprintBox(i, specs);
                 return (
                   <div
                     key={i.key}

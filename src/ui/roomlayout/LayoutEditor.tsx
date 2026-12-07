@@ -134,7 +134,7 @@ export function LayoutEditor({
   const saving = state.save.status === "saving";
   const guard = useLeaveGuard(flags.dirty);
   const draft = state.history.present;
-  const warnings = useMemo(() => draftWarnings(draft, state.footprints), [draft, state.footprints]);
+  const warnings = useMemo(() => draftWarnings(draft, state.specs), [draft, state.specs]);
   const { tool } = state;
   const frozen = state.readOnly || saving;
   const resizeRefused = state.notice?.kind === "refused" && state.notice.code === "resize_cut";
@@ -180,7 +180,7 @@ export function LayoutEditor({
           baseline: state.baseline,
           baseVersion: state.baseVersion,
           roomId,
-          footprints: state.footprints,
+          specs: state.specs,
         },
         seatsApi,
       );
@@ -269,7 +269,7 @@ export function LayoutEditor({
           onAction={dispatch}
           catalogImages={catalogImages}
           items={artItems}
-          footprints={state.footprints}
+          specs={state.specs}
         />
         <div className="flex flex-col gap-4">
           <PlacePanel
