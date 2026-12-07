@@ -3,6 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { artDirAllowed, mapItemImageFits } from "@/lib/map-items/art";
 import { libraryItem } from "@/lib/map-items/library";
 import { MAP_ITEM_DIRS, type MapItemDto } from "@/lib/map-items/types";
+import { isCustomKey } from "@/lib/sprites/item-spec";
 import type { Direction } from "@/lib/sprites/types";
 import { parsePng } from "@/lib/validate/png";
 import { writeAudit } from "@/server/audit/write";
@@ -192,7 +193,7 @@ export async function getMapItemImage(
   dir: Direction,
   ifNoneMatch: string | null,
 ): Promise<MapItemImageResult<ImageGet>> {
-  if (!libraryItem(key)) return notFound;
+  if (!libraryItem(key) && !isCustomKey(key)) return notFound;
   const row = (await selectImage(db, scope, key, dir)).rows[0];
   if (!row?.file) return notFound;
   const etag = mapItemEtag(scope, key, dir, row.version);

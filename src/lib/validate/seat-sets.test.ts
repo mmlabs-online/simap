@@ -150,3 +150,10 @@ describe("mayBreakSeats", () => {
     );
   });
 });
+
+describe("seatSetItemOk and custom keys", () => {
+  it("SS1 a custom key is never a desk or chair (OQ-112)", () => {
+    expect(seatSetItemOk("desk", "custom.1")).toBe(false);
+    expect(seatSetItemOk("chair", "custom.1")).toBe(false);
+  });
+});

@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | db, architecture |
 | Gate | plan-approval |
 | Depends on | SIM-140.2 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-06 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/334 |
 
 ## Goal
 Let a `map_items` row exist that is not a library item (key `custom.<n>`, D151), and make every read path (catalog list, layout read, save, walk, map, art routes) handle it — before any UI can create one, so a rollback or an older editor never meets unknown rows.
@@ -45,5 +45,19 @@ Let a `map_items` row exist that is not a library item (key `custom.<n>`, D151),
 - Manual: Ming checks after merge where the ticket changes what Admins or members see.
 
 ## Notes / answers from Ming
+Waiting for Ming: plan approval (High tier) — work/ming-todo.md M-148.
+- Plan approved (2026-12-07, Ming: "duyệt plan SIM-140.3, chạy tiếp"), assumptions A1–A7 as written.
 
 ## Handoff
+
+### 2026-12-07 — claude — BLOCKED
+- Agent calls: 3 (database-optimizer×1 opus 39k, software-architect×1 opus 120k, planner×1 opus 190k).
+- Done: consults (db, architecture) saved; plan.md Status READY with High paths `db/migrations/20261207120000_map_items_custom.sql` (new) and `db/migrations/README.md`.
+- In progress / next: Ming approves the plan (M-148, assumptions A1–A7); then /run SIM-140.3 → implement. Rollout gate M-147 (live one release before SIM-140.4) already exists.
+- Gotchas: DB consult's custom kind set incl. seat/chair rejected (D151, OQ-112); check constraints must be null-safe; schema-check stage-2 `select *` comparison must be fixed for the new columns.
+
+### 2026-12-07 — claude — DONE
+- Agent calls: 6 after approval (implementer×2 opus 111k + 34k, reviewer×2 opus 80k + 28k, security-ai-generated-code-auditor×2 opus 66k + 24k).
+- Done: plan approved (M-148); attempt 1 REWORK (C7 editor round-trip test missing), attempt 2 PASS; security review no findings; merged latest main (GAME-028) and re-ran all checks incl. migrate, schema:check and test:db (local Postgres 16) green; PR https://github.com/mmlabs-online/simap/pull/334.
+- In progress / next: Ming reviews and merges; release it and confirm it live (M-147) before SIM-140.4 runs.
+- Gotchas: local DB checks ran on Postgres 16 (compose uses 17); CI test:db is authoritative. SIM-140.4 notes in the PR follow-ups.
