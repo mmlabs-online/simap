@@ -20,8 +20,8 @@ No schema, no API, no High path. UI + pure lib. Builds on GAME-025's plan (`work
 ## Acceptance criteria → verification
 | # | Criterion | How the reviewer verifies it |
 |---|---|---|
-| 1 | A click on a free tile emits a move intent; a click on any seat opens its detail; a pan drag emits neither | `move-input.test.ts` › "clickAction" cases (free → goto, sit spot → sit, own seat spot → seat, taken/blocked/seat → cue, out of bounds → none, target inside a button → none, steering off → none); `tileAtPoint` cases; existing `useDragPan.test.ts` › "a short press keeps the click; a long drag swallows it" (the swallowed click never reaches the stage handler, so no intent and no detail); manual: desktop click a free tile with a logging stub `onIntent` (see Ming verification) |
-| 2 | Arrow keys emit one-tile intents only when the map has focus in the check-in room; Shift + arrows pan; typing in chat never moves | `move-input.test.ts` › "keyAction" table (steer on/off × shift × ctrl/alt/meta × arrows/PageUp/other); `move-input.test.ts` › "isTypingTarget"; `useKeySteer.test.ts` › "steps only for frame-target keydown", "ignores input/textarea/contenteditable targets", "emits a step on every arrow keydown incl. auto-repeat and onStepRelease on keyup/blur"; `useCameraEase` hook only pans on `keyAction(...).kind === "pan"` (code review) |
+| 1 | A click on a free tile emits a move intent; a click on any seat opens its detail; a pan drag emits neither | `move-input.test.ts` › "clickAction" cases (free → goto, sit spot → sit, own seat spot → seat, taken/blocked/seat → cue, out of bounds → none, target inside a button → none, steering off → none); `tileAtPoint` cases; existing `useDragPan.test.ts` › "a short press keeps the click; a long drag swallows it" (the swallowed click never reaches the stage handler, so no intent and no detail); manual: desktop click on a seat still opens detail; a click on a free tile does nothing visible until GAME-028 fills `handle` (see Ming verification) |
+| 2 | Arrow keys emit one-tile intents only when the map has focus in the check-in room; Shift + arrows pan; typing in chat never moves | `move-input.test.ts` › "keyAction" table (steer on/off × shift × ctrl/alt/meta × arrows/PageUp/other); `move-input.test.ts` › "isTypingTarget"; `useKeySteer.test.ts` › "steps only for frame-target keydown", "ignores input/textarea/contenteditable targets", "emits a step on every arrow keydown incl. auto-repeat and onRelease on keyup/blur"; `useCameraEase` hook only pans on `keyAction(...).kind === "pan"` (code review) |
 | 3 | Only Esc skips running walks; clicks, taps, arrows and drags never skip | `walk.test.ts` › "only Esc alone skips" (rewritten from l.461-470): Escape true; Escape+Shift/Ctrl/Alt/Meta false; Escape in input/textarea/contenteditable false; pointerdown, click, arrows, Enter, Space, "a" false; keyup Escape false. `useWalks.ts` has no `pointerdown` listener (code review) |
 | 4 | "Sit here" and "Back to my seat" show only in the stated conditions and are keyboard-operable and labelled | `CheckinSeatActions.test.tsx` › "Sit here only for the own checked-in seat while away"; `CheckinButton.test.tsx` › "Back to my seat only beside Check out while away"; both render real `<button type="button">` with `aria-label` from `movementCopy`; `move-input.test.ts` › "showSitHere / showBackToSeat" tables |
 | 5 | Members not checked in (or in another room) get no move intents | `move-input.test.ts` › "canSteer": no presence, presence in another room, browse mode (no presence), super-admin (no presence) → false; same room → true. `RoomMap` passes no click/keys handler when `presenceView.move` is absent (CheckinPage passes it only when `canSteer`) |
@@ -33,7 +33,7 @@ No schema, no API, no High path. UI + pure lib. Builds on GAME-025's plan (`work
 ## Files to create / modify
 | File | Change | Required because | High path? |
 |---|---|---|---|
-| `src/lib/sprites/move-input.ts` (new) | `MoveIntent`, `MoveOutcome`, `canSteer`, `isTypingTarget`, `keyAction`, `tileAtPoint`, `clickAction`, `showSitHere`, `showBackToSeat` (pure) | AC 1, 2, 4, 5 (R1: pure logic in lib) | No |
+| `src/lib/sprites/move-input.ts` (new) | `MoveIntent`, `MoveOutcome`, `MoveHandle`, `canSteer`, `isTypingTarget`, `keyAction`, `tileAtPoint`, `clickAction`, `showSitHere`, `showBackToSeat` (pure) | AC 1, 2, 4, 5 (R1: pure logic in lib) | No |
 | `src/lib/sprites/move-input.test.ts` (new) | Unit tables | AC 1, 2, 4, 5 | No |
 | `src/lib/sprites/walk.ts` (l.310-316) | `isSkipEvent` → Esc alone, not in a typing target; drop `MODIFIER_KEYS` if unused | AC 3 | No |
 | `src/lib/sprites/walk.test.ts` (l.461-470) | Rewrite the skip test | AC 3 | No |
@@ -42,13 +42,13 @@ No schema, no API, no High path. UI + pure lib. Builds on GAME-025's plan (`work
 | `src/ui/roomlayout/useKeySteer.test.ts` (new) | Factory tests | AC 2 | No |
 | `src/ui/roomlayout/useCameraEase.ts` (l.205-262) | New option `steering: boolean`; `onKey` routes through `keyAction`; on `pan` calls `e.key({...fields, shiftKey: false})`; on `step`/`none` does nothing. `createCameraEase` unchanged | AC 2 (Shift+arrows pan, plain arrows stop panning in the check-in room) | No |
 | `src/ui/roomlayout/MoveCue.tsx` (new) | The "can't reach" cue on a tile: outline + X glyph (SVG), `pointer-events-none`, auto-clears after 1200 ms; visually hidden `role="status"` text; no animation with reduced motion | PRE-09 cue, not colour alone | No |
-| `src/ui/roomlayout/RoomMap.tsx` | `PresenceMapProps.move?: MoveInputProps`; stage `onClick` → `tileAtPoint` + `clickAction`; calls `move.onIntent`; shows `MoveCue` on `cue` or `{ok:false}` outcome; wires `useKeySteer` and `useCameraEase({ steering })` | AC 1, 2, 5 | No |
+| `src/ui/roomlayout/RoomMap.tsx` | `PresenceMapProps.move?: MoveInputProps` (GAME-028 shape); stage `onClick` → `tileAtPoint` + `clickAction`; calls `move.handle.current?.intent(...)`; shows `MoveCue` on `cue` or a `{ok:false}` outcome; wires `useKeySteer` (`onStep` → `handle.current?.intent({ kind: "step", dir })`, outcome ignored; `onRelease` → no-op until GAME-028's internal `release()`) and `useCameraEase({ steering })`. RoomMap does not fill `handle` (GAME-028 does) | AC 1, 2, 5 | No |
 | `src/ui/roomlayout/RoomMap.test.tsx` | One static-render case: with `move` the frame keeps `tabIndex=0` + region label; cue markup has text, not colour only (render `MoveCue` directly) | AC 1, 4 a11y | No |
 | `src/ui/checkin/CheckinSeatActions.tsx` | Optional `sitHere?: { onPress: () => void; seatCode: string }` → real button | AC 4 | No |
 | `src/ui/checkin/CheckinSeatActions.test.tsx` | Sit-here render cases | AC 4 | No |
 | `src/ui/checkin/CheckinButton.tsx` | Optional `onBackToSeat?: () => void`; button beside Check out only when `action.kind === "checkout"` and given | AC 4 | No |
 | `src/ui/checkin/CheckinButton.test.tsx` | Back-to-seat render cases | AC 4 | No |
-| `src/ui/checkin/CheckinPage.tsx` (l.228-244, 398, 474-484) | Compute `steer = canSteer(...)`; pass `presenceView.move` only when steering; stub `onMoveIntent` (returns `{ ok: true }`) and `away = false`, `takenSitSpots = empty` (seams for GAME-028/GAME-030); wire `sitHere` / `onBackToSeat` with `{ kind: "seat" }` | AC 4, 5 | No |
+| `src/ui/checkin/CheckinPage.tsx` (l.228-244, 398, 474-484) | Compute `steer = canSteer(...)`; `const moveHandle = useRef<MoveHandle \| null>(null)`, `const [away, setAway] = useState(false)`; pass `presenceView.move = { ownSeatId, takenSitSpots: EMPTY_SET, onAwayChange: setAway, handle: moveHandle }` only when steering; "Sit here" / "Back to my seat" call `moveHandle.current?.intent({ kind: "seat" })` | AC 4, 5 | No |
 | `src/ui/copy/movement.ts` (new) | `movementCopy`: `sitHere`, `sitHereLabel(code)`, `backToSeat`, `backToSeatLabel`, `cantReach`, `mapHint` (none if unused) | D36 | No |
 
 `useDragPan.ts` and `SeatOverlay.tsx` (named in the ticket's technical notes) are NOT changed: the existing capture-phase click blocker (`useDragPan.ts:165-178`) already swallows the click after a pan drag, and seat buttons keep their own `onClick` (`SeatOverlay.tsx:203`); the stage handler ignores clicks whose target is inside a `button`/`a`. If the implementer finds either needs a change, record why in impl-log.
@@ -74,17 +74,26 @@ export type MoveIntent =
 /** What the controller answers; only "unreachable"/"invalid" show the cue. */
 export type MoveOutcome = { ok: true } | { ok: false; reason: "unreachable" | "invalid" };
 
-/** RoomMap prop (PresenceMapProps.move), present only while the viewer can steer. */
+/** Filled by RoomMap's controller (GAME-028); lets controls outside the map send intents. */
+export type MoveHandle = { intent: (i: MoveIntent) => MoveOutcome };
+
+/** RoomMap prop (PresenceMapProps.move), present only while the viewer can steer. Shape from GAME-028's plan. */
 export type MoveInputProps = {
-  onIntent: (intent: MoveIntent) => MoveOutcome | void;
-  /** Arrow key released, map/window lost focus, or steering turned off: drop any queued step. */
-  onStepRelease: () => void;
   ownSeatId: string;
   /** Tile keys "x,y" of sit spots others hold (GAME-030); default empty. */
   takenSitSpots?: ReadonlySet<string>;
+  /** True while the own character's destination is not its seat ("Sit here" / "Back to my seat" show). */
+  onAwayChange: (away: boolean) => void;
+  /** RoomMap fills it (GAME-028); null in GAME-027, so every intent is a no-op. */
+  handle: { current: MoveHandle | null };
 };
 ```
-(`MoveInputProps` lives in `src/ui/roomlayout/RoomMap.tsx` next to `PresenceMapProps` if the implementer prefers; the two intent/outcome types stay in lib.)
+(`MoveInputProps` lives in `src/ui/roomlayout/RoomMap.tsx` next to `PresenceMapProps` if the implementer prefers; `MoveIntent`, `MoveOutcome` and `MoveHandle` stay in lib.)
+
+The controller lives in RoomMap (GAME-028), because only RoomMap builds the walk grid. GAME-027 builds this prop shape directly:
+- Click handler: `const outcome = move.handle.current?.intent(intent)`; a `{ ok: false }` outcome shows `MoveCue`. While the handle is null (all of GAME-027), nothing happens and no cue shows. `cue` results from `clickAction` (taken/blocked/seat) show the cue whatever the handle is.
+- `useKeySteer({ onStep, onRelease })` keeps its shape: `onStep(dir)` → `move.handle.current?.intent({ kind: "step", dir })` (outcome ignored: no cue for steps); `onRelease` → no-op in GAME-027. GAME-028 wires it to its internal `own.release()` (GAME-028 plan, *Prop contract change*).
+- `onAwayChange` is never called in GAME-027 (no controller), so `away` stays `false`.
 
 ## Tests to write
 | Test (file › name) | Covers |
@@ -111,9 +120,9 @@ export type MoveInputProps = {
    - `showSitHere({ my, shownRoomId, detailSeatId, away })`, `showBackToSeat({ my, shownRoomId, checkoutShown, away })`.
 2. **Skip (AC 3):** `isSkipEvent(e: { type; key?; ctrlKey?; altKey?; metaKey?; shiftKey?; target? })` true only for `keydown` + `Escape` + no modifier + `!isTypingTarget(target)`. `useWalks` keeps a passive `window` keydown listener (Esc works with map or page focused), drops `pointerdown`, no `stopPropagation` (an open dialog still gets its Esc).
 3. **Keys (AC 2):** `createKeySteer({ onStep, onRelease, isFrame })` with `keydown(e)`: `if (!isFrame(e.target)) return; const a = keyAction(e, true); if (a.kind !== "step") return; e.preventDefault(); onStep(a.dir)` — auto-repeat keydowns also emit (cadence is GAME-028's: it drops steps while one is pending and chains the latest at 357 ms); `keyup` of an arrow → `onRelease()`; `blur` → `onRelease()`. `useKeySteer` attaches to the frame (`scrollRef`), only when `enabled`, independent of reduced motion (so reduced-motion users can still step). `useCameraEase` gets `steering` and routes its frame keydown through `keyAction(ev, steering)`; `pan` → `e.key({ ...fields, shiftKey: false, preventDefault })`. Plain arrows on a focused seat button do nothing new (frame-target only; Enter/Space on a seat still opens detail).
-4. **Pointer (AC 1):** a React `onClick` on the stage div (`stageRef`), only when `presenceView?.move` and `grid`: `insideControl = target.closest("button, a, [role=button]") !== null`; `tileAtPoint` from `e.clientX/Y - stage.getBoundingClientRect()`; `clickAction`; on `intent` call `move.onIntent`, show the cue at the tile when the returned outcome is `{ ok: false }`; on `cue` show it. The drag blocker in `useDragPan` (capture, `stopPropagation`) means a pan drag never reaches this handler; touch keeps native scroll and browsers send no click after a scroll; taps become clicks. Nothing here calls `finish`/skip.
+4. **Pointer (AC 1):** a React `onClick` on the stage div (`stageRef`), only when `presenceView?.move` and `grid`: `insideControl = target.closest("button, a, [role=button]") !== null`; `tileAtPoint` from `e.clientX/Y - stage.getBoundingClientRect()`; `clickAction`; on `intent` call `move.handle.current?.intent(intent)`, show the cue at the tile when the returned outcome is `{ ok: false }`; on `cue` show it. The drag blocker in `useDragPan` (capture, `stopPropagation`) means a pan drag never reaches this handler; touch keeps native scroll and browsers send no click after a scroll; taps become clicks. Nothing here calls `finish`/skip.
 5. **Cue:** `MoveCue` keyed by a counter so a repeat click restarts it; position via `screenRect` of the tile; outline + X SVG (`aria-hidden`), plus a visually hidden `role="status"` sibling with `movementCopy.cantReach`; cleared after 1200 ms (timer in RoomMap); `motion-safe:` fade only.
-6. **Controls (AC 4):** CheckinPage: `const my = myPresence.data?.presence ?? null; const steer = canSteer({ myRoomId: my?.roomId ?? null, shownRoomId: roomId })`. Seams for GAME-028/030 (one block, commented): `const onMoveIntent = (_: MoveIntent): MoveOutcome => ({ ok: true })`, `const onStepRelease = () => {}`, `const away = false`, `const takenSitSpots = EMPTY_SET`. `presenceView.move` set only when `steer && my`. `CheckinSeatActions sitHere` when `showSitHere(...)`; `CheckinButton onBackToSeat` when `showBackToSeat(...)`; both send `{ kind: "seat" }`. Buttons: `<Button type="button">` with visible text and `aria-label` (`Sit here at seat <code>`, `Walk back to my seat`).
+6. **Controls (AC 4):** CheckinPage: `const my = myPresence.data?.presence ?? null; const steer = canSteer({ myRoomId: my?.roomId ?? null, shownRoomId: roomId })`. `const moveHandle = useRef<MoveHandle | null>(null)`; `const [away, setAway] = useState(false)`; `presenceView.move = { ownSeatId: my.seatId, takenSitSpots: EMPTY_SET, onAwayChange: setAway, handle: moveHandle }`, set only when `steer && my` (`takenSitSpots` empty until GAME-030). `CheckinSeatActions sitHere` when `showSitHere(...)`; `CheckinButton onBackToSeat` when `showBackToSeat(...)`; both call `moveHandle.current?.intent({ kind: "seat" })`. Buttons: `<Button type="button">` with visible text and `aria-label` (`Sit here at seat <code>`, `Walk back to my seat`).
 7. Rules: R1 (lib pure, ui → lib only via `@/`; no server imports), D36 copy in `src/ui/copy/movement.ts`, R4 (no moving, no server writes), R5 (tests above).
 
 ## Specialist input used
@@ -130,12 +139,13 @@ export type MoveInputProps = {
 - ux-architect 4 (click handler, drag blocker unchanged, seat target → detail): adopted.
 - ux-architect 5 ("Sit here" only when not sitting on it; `awayFromSeat` default false): adopted as `away` in CheckinPage.
 - GAME-028 software-architect (via coordinator): intent type, `step` without tile, outcomes back from the controller, no cue for arrow steps, camera follow and "You are at …" are GAME-028's: all adopted.
+- GAME-028 plan, *Prop contract change* (via coordinator): `MoveInputProps = { ownSeatId, takenSitSpots?, onAwayChange, handle }` and `MoveHandle` adopted; GAME-027 builds this shape directly.
 
 ## Assumptions
 - **GAME-025 contract used as planned, not re-implemented:** `walkTarget(grid, dest, who?)` with `{ ok: true; kind: "free" | "sit" | "own_seat"; dir?; pose? } | { ok: false; reason: "out_of_bounds" | "blocked" | "seat" | "taken" }`, `WalkWho = { ownSeatId?, takenSitSpots? }`, `walkGrid(...).sitSpots`, `pathTo` (consumed by GAME-028, not here). If GAME-025 merges with a different shape, only `clickAction` adapts.
-- **Intent contract** is the one pinned above with GAME-028. GAME-027 emits; GAME-028 moves, computes the tile for `step`, chains held keys at 357 ms (STEP_MS), returns `MoveOutcome` (unreachable/invalid → GAME-027 shows the cue). No cue for arrow steps into walls. `onStepRelease` is an extra callback (not a `MoveIntent`) so a queued auto-repeat step is dropped on key release.
+- **Intent contract** is the one pinned above with GAME-028, including the GAME-028 plan's prop shape (`handle` + `onAwayChange`; no `onIntent`/`onStepRelease` on the prop). GAME-027 emits through `handle.current?.intent`; GAME-028 puts the controller in RoomMap, fills the handle, computes the tile for `step`, chains held keys at 357 ms (STEP_MS), handles key release internally (`own.release()` behind `useKeySteer`'s `onRelease`), and returns `MoveOutcome` (unreachable/invalid → GAME-027's click handler shows the cue). No cue for arrow steps into walls.
 - **Camera follow within 2 tiles of the frame edge (OQ-118)** and the "You are at <seat or 'room'>" live region are GAME-028's.
-- **Seams:** until GAME-028, `onMoveIntent` is a no-op returning `{ ok: true }` and `away` is `false` (so "Sit here"/"Back to my seat" never show in the running app; their tests force `away`). Until GAME-030, `takenSitSpots` is empty.
+- **Seams:** until GAME-028, `handle.current` stays `null` (every intent is a no-op, no outcome, no cue from the controller) and `away` stays `false` because nothing calls `onAwayChange` (so "Sit here"/"Back to my seat" never show in the running app; their tests force `away`). Until GAME-030, `takenSitSpots` is empty.
 - Arrows step only when the map frame itself is focused (`ev.target === frame`), not a seat button inside it.
 - Esc alone (no Shift/Ctrl/Alt/Meta) skips; Esc inside an input/textarea/select/contenteditable is ignored; Esc is not stopped, so an open dialog also closes.
 - "Sit here" shows only while away (no-op button otherwise); same for "Back to my seat" (spec wording).
