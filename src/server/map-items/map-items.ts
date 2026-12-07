@@ -6,6 +6,7 @@ import {
   type MapItemDto,
   type MapItemListResponse,
 } from "@/lib/map-items/types";
+import { customItemSpec, type CustomSpecInput } from "@/lib/sprites/item-spec";
 import type { Direction } from "@/lib/sprites/types";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 
@@ -22,6 +23,10 @@ export type Row = {
   w: number;
   h: number;
   hidden: boolean;
+  origin: string;
+  kind: string | null;
+  blocks: boolean | null;
+  directional: boolean | null;
 } & {
   [K in `art_${Direction}_${"sprite" | "has_image" | "image_version"}`]:
     | string
@@ -31,15 +36,66 @@ export type Row = {
 };
 
 /** Never selects a Drive file id: only whether an image exists and its version. */
-export const COLS = `builtin_key, name, group_name, w, h, hidden, ${DIRS.map(
+export const COLS = `builtin_key, name, group_name, w, h, hidden, origin, kind, blocks, directional, ${DIRS.map(
   (d) =>
     `art_${d}_sprite, (art_${d}_drive_file_id is not null) as art_${d}_has_image, art_${d}_image_version`,
 ).join(", ")}`;
 
-/** The DTO of a row, or null when its key is not a current library item (it cannot be drawn). */
+/** The columns of an Admin-created row (never `created_by`), or null for a library row or a malformed one. */
+export function customOf(r: {
+  origin: string;
+  kind: string | null;
+  blocks: boolean | null;
+  directional: boolean | null;
+}): CustomSpecInput | null {
+  if (r.origin !== "custom") return null;
+  const { kind, blocks, directional } = r;
+  if (kind !== "furniture" && kind !== "wall" && kind !== "floor") return null;
+  if (typeof blocks !== "boolean" || typeof directional !== "boolean") return null;
+  return { kind, blocks, directional };
+}
+
+/** The narrow projection the save path reads under lock: size plus the custom columns. */
+export const SPEC_COLS = "builtin_key, w, h, hidden, origin, kind, blocks, directional";
+
+export type SpecRow = Parameters<typeof customOf>[0] & {
+  builtin_key: string;
+  w: number;
+  h: number;
+};
+
+/** A `catalogSpecs` row from a `SPEC_COLS` row. */
+export function specRowOf(r: SpecRow): {
+  builtinKey: string;
+  w: number;
+  h: number;
+  custom?: CustomSpecInput;
+} {
+  const custom = customOf(r);
+  return { builtinKey: r.builtin_key, w: r.w, h: r.h, ...(custom ? { custom } : {}) };
+}
+
+/** The DTO of a row, or null when it cannot be drawn (a key that is neither a current library item nor a well-formed custom row). */
 export function toDto(r: Row): MapItemDto | null {
-  const lib = libraryItem(r.builtin_key);
-  if (!lib) return null;
+  let kind: MapItemDto["kind"];
+  let directional: boolean;
+  let fixedSize: boolean;
+  let custom: CustomSpecInput | undefined;
+  if (r.origin === "custom") {
+    const c = customOf(r);
+    const spec = c && customItemSpec({ builtinKey: r.builtin_key, w: r.w, h: r.h, custom: c });
+    if (!c || !spec || spec.kind === null) return null;
+    kind = spec.kind;
+    directional = spec.directional;
+    fixedSize = c.kind === "floor";
+    custom = c;
+  } else {
+    const lib = libraryItem(r.builtin_key);
+    if (!lib) return null;
+    kind = lib.kind;
+    directional = lib.directional;
+    fixedSize = lib.fixedSize;
+  }
   const art = {} as Record<Direction, MapItemArtDto>;
   for (const d of DIRS) {
     art[d] = {
@@ -55,9 +111,10 @@ export function toDto(r: Row): MapItemDto | null {
     w: r.w,
     h: r.h,
     hidden: r.hidden,
-    kind: lib.kind,
-    directional: lib.directional,
-    fixedSize: lib.fixedSize,
+    kind,
+    directional,
+    fixedSize,
+    ...(custom ? { custom } : {}),
     art,
   };
 }

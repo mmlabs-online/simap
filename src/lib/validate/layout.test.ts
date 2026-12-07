@@ -15,6 +15,7 @@ import {
   type LayoutRulesInput,
 } from "./layout";
 import type { SeatShape } from "@/lib/seat-sets/shape";
+import { isCustomKey, registrySpecs } from "@/lib/sprites/item-spec";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const seat = (n: number, x: number, y: number, rotation = 0, sprite = "desk.single") => ({
@@ -728,5 +729,62 @@ describe("seatSetId on a layout save (SIM-112)", () => {
     const d = seatPartsOf(seat(1, 3, 3), desk, registryFootprints);
     expect(d?.spot).toMatchObject({ x: 3, y: 4, pose: "stand" });
     expect(seatPartsOf(seat(1, 3, 3, 0, "nope"), desk, registryFootprints)).toBeNull();
+  });
+});
+
+describe("parseLayoutSave defer (SIM-140.3)", () => {
+  const body = (over: Record<string, unknown> = {}) => ({
+    baseVersion: 0,
+    w: 8,
+    h: 8,
+    floors: [],
+    seats: [],
+    fixtures: [],
+    ...over,
+  });
+  const opts = { defer: isCustomKey };
+  const parse = (b: unknown, o?: typeof opts) => parseLayoutSave(b, registrySpecs, o);
+  const code = (r: ReturnType<typeof parse>) => (r.ok ? null : r.code);
+
+  it("V1 defer lets custom floors and fixtures through; other rules stay", () => {
+    const ok = body({
+      fixtures: [{ sprite: "custom.4", x: 1, y: 1, rotation: 90 }],
+      floors: [{ sprite: "custom.5", x: 0, y: 0, w: 2, h: 2 }],
+    });
+    expect(parse(ok, opts).ok).toBe(true);
+    const oob = body({ floors: [{ sprite: "custom.5", x: 7, y: 7, w: 2, h: 2 }] });
+    expect(code(parse(oob, opts))).toBe("layout_out_of_bounds");
+    const rot = body({ fixtures: [{ sprite: "custom.4", x: 1, y: 1, rotation: 45 }] });
+    expect(code(parse(rot, opts))).toBe("layout_bad_rotation");
+    const many = body({
+      floors: Array.from({ length: LAYOUT_LIMITS.floors + 1 }, () => ({
+        sprite: "custom.5",
+        x: 0,
+        y: 0,
+        w: 1,
+        h: 1,
+      })),
+    });
+    expect(code(parse(many, opts))).toBe("invalid_request");
+  });
+
+  it("V2 defer never covers seats or malformed keys", () => {
+    const seatBody = body({
+      seats: [{ id: id(1), sprite: "custom.1", x: 0, y: 0, rotation: 0 }],
+    });
+    expect(code(parse(seatBody, opts))).toBe("layout_unknown_sprite");
+    const bad = body({ fixtures: [{ sprite: "custom.0", x: 0, y: 0, rotation: 0 }] });
+    expect(code(parse(bad, opts))).toBe("layout_unknown_sprite");
+  });
+
+  it("V3 without defer a custom key is unknown, library bodies are unchanged", () => {
+    const custom = body({ fixtures: [{ sprite: "custom.4", x: 1, y: 1, rotation: 0 }] });
+    expect(code(parse(custom))).toBe("layout_unknown_sprite");
+    const lib = body({ fixtures: [{ sprite: "plant.large", x: 1, y: 1, rotation: 0 }] });
+    expect(parse(lib)).toEqual(parse(lib, opts));
+    const unknown = body({ fixtures: [{ sprite: "nope", x: 1, y: 1, rotation: 0 }] });
+    expect(parse(unknown)).toEqual(parse(unknown, opts));
+    const rot = body({ fixtures: [{ sprite: "plant.large", x: 1, y: 1, rotation: 90 }] });
+    expect(parse(rot)).toEqual(parse(rot, opts));
   });
 });

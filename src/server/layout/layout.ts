@@ -16,7 +16,7 @@ import { LAYOUT_LIMITS } from "@/lib/validate/layout";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { readLookOptions } from "@/server/character-options/look-options";
-import { COLS, toDto, type Row as ItemRow } from "@/server/map-items/map-items";
+import { COLS, specRowOf, toDto, type Row as ItemRow } from "@/server/map-items/map-items";
 import { visibleRoomSql } from "@/server/rooms/visibility";
 
 export type LayoutRefusal = { ok: false; status: 404; code: "not_found" };
@@ -209,10 +209,7 @@ export async function readLayoutRows(
     { gridW: room.grid_w, gridH: room.grid_h, floorZones: room.floor_zones },
     stored,
     fixtures,
-    catalogSpecs(
-      itemRows.map((r) => ({ builtinKey: r.builtin_key, w: r.w, h: r.h })),
-      registrySpecs,
-    ),
+    catalogSpecs(itemRows.map(specRowOf), registrySpecs),
   );
   const used = new Set<string>([
     ...resolved.layout.seats.map((s) => s.sprite),

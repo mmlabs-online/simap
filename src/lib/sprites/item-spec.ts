@@ -11,7 +11,7 @@ import type { Layer } from "./types";
  * library row. This is a leaf module: it imports only the registry helpers and types, never `map-items`.
  *
  * Phase 3 "kind (furniture / wall / floor)" maps to `layer` (`furniture` / `wall` / `floor`) plus
- * `kind: "fixture" | "floor"`; it never maps to `kind` `"seat"` or `"chair"` (OQ-110, OQ-112). `group` is
+ * `kind: "fixture" | "floor"` (`customItemSpec`, SIM-140.3); it never maps to `kind` `"seat"` or `"chair"` (OQ-110, OQ-112). `group` is
  * information only: no rule reads it, and a catalog `group_name` never fills it.
  */
 
@@ -154,24 +154,66 @@ const REGISTRY_SPECS: ReadonlyMap<string, ItemSpec> = (() => {
 /** Library rows: built from the sprite registry exactly as the validator read it before SIM-140.1. */
 export const registrySpecs: ItemSpecLookup = (k) => REGISTRY_SPECS.get(k) ?? null;
 
+export type CustomItemKind = "furniture" | "wall" | "floor";
+
+/** The columns of an Admin-created catalog row that define its behaviour (D151). */
+export type CustomSpecInput = { kind: CustomItemKind; blocks: boolean; directional: boolean };
+
+/** A server-made key: `custom.` + 1-9 digits without a leading zero (same as `map_items_custom_key_check`). */
+export const CUSTOM_KEY_RE = /^custom\.[1-9][0-9]{0,8}$/;
+
+export function isCustomKey(key: string): boolean {
+  return CUSTOM_KEY_RE.test(key);
+}
+
+/**
+ * The spec of an Admin-created row, built from its columns. Fails closed (null) for a non-custom key, an unknown
+ * kind or a non-boolean flag; a floor must be 1x1, non-blocking and non-directional. It never yields kind `seat`
+ * or `chair` (OQ-112).
+ */
+export function customItemSpec(row: {
+  builtinKey: string;
+  w: number;
+  h: number;
+  custom?: CustomSpecInput | null;
+}): ItemSpec | null {
+  const c = row.custom;
+  if (!isCustomKey(row.builtinKey) || !c || typeof c !== "object") return null;
+  const { kind, blocks, directional } = c;
+  if (kind !== "furniture" && kind !== "wall" && kind !== "floor") return null;
+  if (typeof blocks !== "boolean" || typeof directional !== "boolean") return null;
+  if (kind === "floor" && (blocks || directional || row.w !== 1 || row.h !== 1)) return null;
+  return {
+    w: row.w,
+    h: row.h,
+    kind: kind === "floor" ? "floor" : "fixture",
+    group: "custom",
+    directional,
+    rotations: directional ? [0, 90, 180, 270] : [0],
+    blocks,
+    layer: kind,
+    libraryKey: null,
+  };
+}
+
 /**
  * A lookup over catalog rows: a row of a library key takes its size from the row and everything else from the
- * registry; a key without a row goes to `fallback`, else null. A row whose key has no registry spec is null in
- * SIM-140.1: `custom` is typed so SIM-140.3 can fill a custom row's kind, blocks, directional and layer.
+ * registry (registry first, so a malformed row never shadows a library key); a `custom.<n>` row with its `custom`
+ * columns builds its spec from them (`customItemSpec`), else null; a key without a row goes to `fallback`, else null.
  */
 export function catalogSpecs(
   rows: readonly {
     builtinKey: string;
     w: number;
     h: number;
-    custom?: { kind: ItemKind; blocks: boolean; directional: boolean; layer: Layer };
+    custom?: CustomSpecInput;
   }[],
   fallback?: ItemSpecLookup,
 ): ItemSpecLookup {
   const bySize = new Map<string, ItemSpec | null>();
   for (const r of rows) {
     const base = registrySpecs(r.builtinKey);
-    bySize.set(r.builtinKey, base ? { ...base, w: r.w, h: r.h } : null);
+    bySize.set(r.builtinKey, base ? { ...base, w: r.w, h: r.h } : customItemSpec(r));
   }
   return (key) => (bySize.has(key) ? bySize.get(key)! : (fallback?.(key) ?? null));
 }

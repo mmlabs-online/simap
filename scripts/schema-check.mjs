@@ -1020,9 +1020,14 @@ try {
   check(
     "11 SIM-042 backfill leaves existing rows unchanged",
     JSON.stringify(
-      await rows(
-        `select * from map_items where org_id = $1 and builtin_key not in (${newKeys}) order by builtin_key`,
-        [stage2Org],
+      (
+        await rows(
+          `select * from map_items where org_id = $1 and builtin_key not in (${newKeys}) order by builtin_key`,
+          [stage2Org],
+        )
+      ).map(
+        // the SIM-140.3 columns did not exist at stage 2
+        ({ origin: _o, kind: _k, blocks: _b, directional: _d, created_by: _c, ...r }) => r,
       ),
     ) === JSON.stringify(JSON.parse(stage2Snapshot)),
   );
@@ -2641,6 +2646,172 @@ try {
       `28 effects ${bad.slice(0, 40)} refused (23514 org_settings_effects_check)`,
       refused(await tx(setEff(bad)), "23514", "org_settings_effects_check"),
     );
+  }
+
+  // 29 map items custom (SIM-140.3)
+  {
+    const org = randomUUID();
+    await q(`select map_items_seed($1)`, [org])();
+    const cols = (
+      await rows(
+        `select table_name || '.' || column_name as c from information_schema.columns
+         where (table_name = 'map_items' and column_name in ('origin','kind','blocks','directional','created_by'))
+            or (table_name = 'map_item_catalogs' and column_name = 'custom_seq')`,
+      )
+    ).map((r) => r.c);
+    check("29 the five map_items columns and custom_seq exist", cols.length === 6);
+    check(
+      "29 existing library rows: origin library, custom columns null; catalogs custom_seq 0",
+      (
+        await rows(
+          `select 1 from map_items where org_id = $1 and (origin <> 'library' or kind is not null
+             or blocks is not null or directional is not null or created_by is not null)`,
+          [org],
+        )
+      ).length === 0 &&
+        (await rows(`select custom_seq from map_item_catalogs where org_id = $1`, [org]))[0]
+          ?.custom_seq === 0,
+    );
+    check(
+      "29 old-shape 6-column insert and an old-image update still succeed",
+      (await tx(async () => {
+        await c.query(
+          `insert into map_items (org_id, builtin_key, name, group_name, w, h) values ($1, 'old.shape', 'old shape', 'prop', 1, 1)`,
+          [org],
+        );
+        await c.query(
+          `update map_items set name = 'old shape 2' where org_id = $1 and builtin_key = 'old.shape'`,
+          [org],
+        );
+      }, false)) === null,
+    );
+    const custom = (
+      /** @type {string} */ key,
+      /** @type {string} */ origin,
+      /** @type {string} */ kind,
+      /** @type {string} */ blocks,
+      /** @type {string} */ dir,
+      /** @type {string} */ by,
+      w = 1,
+      h = 1,
+    ) =>
+      q(
+        `insert into map_items (org_id, builtin_key, name, group_name, w, h, origin, kind, blocks, directional, created_by)
+         values ($1, $2, $2, 'custom', $3, $4, $5, ${kind}, ${blocks}, ${dir}, ${by})`,
+        [org, key, w, h, origin],
+      );
+    const uid = `'${randomUUID()}'::uuid`;
+    check(
+      "29 a valid custom row of each kind is accepted",
+      (await tx(async () => {
+        await custom("custom.1", "custom", "'furniture'", "true", "false", uid, 2, 1)();
+        await custom("custom.2", "custom", "'wall'", "false", "true", uid)();
+        await custom("custom.3", "custom", "'floor'", "false", "false", uid)();
+      }, false)) === null,
+    );
+    /** @type {[string, ReturnType<typeof custom>, string][]} */
+    const bad = [
+      [
+        "origin other",
+        custom("other.1", "other", "null", "null", "null", "null"),
+        "map_items_origin_check",
+      ],
+      [
+        "library row custom.1",
+        custom("custom.1", "library", "null", "null", "null", "null"),
+        "map_items_custom_key_check",
+      ],
+      [
+        "custom row plant.x",
+        custom("plant.x", "custom", "'wall'", "false", "false", uid),
+        "map_items_custom_key_check",
+      ],
+      [
+        "custom.0",
+        custom("custom.0", "custom", "'wall'", "false", "false", uid),
+        "map_items_custom_key_check",
+      ],
+      [
+        "custom.01",
+        custom("custom.01", "custom", "'wall'", "false", "false", uid),
+        "map_items_custom_key_check",
+      ],
+      [
+        "library row with kind",
+        custom("lib.k", "library", "'wall'", "null", "null", "null"),
+        "map_items_custom_cols_check",
+      ],
+      [
+        "custom kind null",
+        custom("custom.5", "custom", "null", "false", "false", uid),
+        "map_items_custom_cols_check",
+      ],
+      [
+        "custom kind chair",
+        custom("custom.5", "custom", "'chair'", "false", "false", uid),
+        "map_items_custom_cols_check",
+      ],
+      [
+        "custom blocks null",
+        custom("custom.5", "custom", "'wall'", "null", "false", uid),
+        "map_items_custom_cols_check",
+      ],
+      [
+        "custom directional null",
+        custom("custom.5", "custom", "'wall'", "false", "null", uid),
+        "map_items_custom_cols_check",
+      ],
+      [
+        "custom created_by null",
+        custom("custom.5", "custom", "'wall'", "false", "false", "null"),
+        "map_items_custom_cols_check",
+      ],
+      [
+        "floor that blocks",
+        custom("custom.5", "custom", "'floor'", "true", "false", uid),
+        "map_items_custom_floor_check",
+      ],
+      [
+        "floor directional",
+        custom("custom.5", "custom", "'floor'", "false", "true", uid),
+        "map_items_custom_floor_check",
+      ],
+      [
+        "floor 2x1",
+        custom("custom.5", "custom", "'floor'", "false", "false", uid, 2, 1),
+        "map_items_custom_floor_check",
+      ],
+    ];
+    for (const [name, stmt, constraint] of bad) {
+      check(
+        `29 ${name} refused (23514 ${constraint})`,
+        refused(await tx(stmt), "23514", constraint),
+      );
+    }
+    for (const n of [-1, 1000000000]) {
+      check(
+        `29 custom_seq ${n} refused (23514)`,
+        refused(
+          await tx(q(`update map_item_catalogs set custom_seq = $2 where org_id = $1`, [org, n])),
+          "23514",
+          "map_item_catalogs_custom_seq_check",
+        ),
+      );
+    }
+    await custom("custom.1", "custom", "'furniture'", "true", "false", uid, 2, 1)();
+    await q(`select map_items_seed($1)`, [org])();
+    check(
+      "29 map_items_seed leaves a custom row untouched",
+      (
+        await rows(`select kind, w from map_items where org_id = $1 and builtin_key = 'custom.1'`, [
+          org,
+        ])
+      )
+        .map((r) => `${r.kind}${r.w}`)
+        .join() === "furniture2",
+    );
+    await q(`delete from map_items where org_id = $1`, [org])();
+    await q(`delete from map_item_catalogs where org_id = $1`, [org])();
   }
 
   // extras

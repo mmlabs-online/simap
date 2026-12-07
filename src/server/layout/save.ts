@@ -1,12 +1,13 @@
 import "server-only";
 import { toSeatShape, type SeatShape } from "@/lib/seat-sets/shape";
 import type { LayoutResponse, LayoutSaveValue } from "@/lib/sprites/layout";
-import { catalogSpecs } from "@/lib/sprites/item-spec";
+import { catalogSpecs, registrySpecs } from "@/lib/sprites/item-spec";
 import { resolveLayout } from "@/lib/sprites/resolve-layout";
 import { LAYOUT_LIMITS, checkLayoutRulesSpec, type LayoutRuleCode } from "@/lib/validate/layout";
 import { writeAudit } from "@/server/audit/write";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { SPEC_COLS, specRowOf, type SpecRow } from "@/server/map-items/map-items";
 import { readLayoutRows } from "./layout";
 
 export type SaveRefusal =
@@ -152,22 +153,17 @@ export async function saveRoomLayout(
         ...value.floors.map((z) => z.sprite),
       ]),
     ].sort();
-    const { rows: catalog } = await orgQuery<{
-      builtin_key: string;
-      w: number;
-      h: number;
-      hidden: boolean;
-    }>(
+    const { rows: catalog } = await orgQuery<SpecRow & { hidden: boolean }>(
       c,
       scope,
-      `select builtin_key, w, h, hidden from map_items
+      `select ${SPEC_COLS} from map_items
        where org_id = $1 and builtin_key = any($2::text[]) order by builtin_key for key share`,
       [keys],
     );
     // No registry fallback: a key without a catalog row is refused, never an FK error or an unchecked size.
     const rules = checkLayoutRulesSpec(
       { ...value, seats: value.seats.map((s) => ({ ...s, shape: shapes.get(s.id) ?? undefined })) },
-      catalogSpecs(catalog.map((r) => ({ builtinKey: r.builtin_key, w: r.w, h: r.h }))),
+      catalogSpecs(catalog.map(specRowOf)),
     );
     if (!rules.ok) {
       throw refuse(422, rules.code === "invalid_request" ? "layout_unknown_sprite" : rules.code);
@@ -176,13 +172,7 @@ export async function saveRoomLayout(
     if (setRows.some((r) => r.seat_id && !switched.has(r.seat_id) && r.unplaced && r.hidden)) {
       throw refuse(422, "layout_item_hidden");
     }
-    await refuseNewHidden(
-      c,
-      scope,
-      roomId,
-      value,
-      new Set(catalog.filter((r) => r.hidden).map((r) => r.builtin_key)),
-    );
+    await refuseNewHidden(c, scope, roomId, value, catalog);
 
     if (value.seats.length > 0) {
       await orgQuery(
@@ -287,8 +277,9 @@ async function refuseNewHidden(
   scope: OrgScope,
   roomId: string,
   value: LayoutSaveValue,
-  hidden: ReadonlySet<string>,
+  catalog: readonly (SpecRow & { hidden: boolean })[],
 ): Promise<void> {
+  const hidden = new Set(catalog.filter((r) => r.hidden).map((r) => r.builtin_key));
   if (hidden.size === 0) return;
 
   const submitted = new Map<string, number>();
@@ -327,11 +318,30 @@ async function refuseNewHidden(
       [roomId],
     );
     const room = rows[0]!;
+    // Custom floors in the stored zones need their catalog rows to resolve; read them (plain select, no lock).
+    const storedKeys = Array.isArray(room.floor_zones)
+      ? [
+          ...new Set(
+            room.floor_zones.flatMap((z: unknown) =>
+              typeof (z as { sprite?: unknown } | null)?.sprite === "string"
+                ? [(z as { sprite: string }).sprite]
+                : [],
+            ),
+          ),
+        ]
+      : [];
+    const { rows: storedRows } = await orgQuery<SpecRow & { hidden: boolean }>(
+      c,
+      scope,
+      `select ${SPEC_COLS} from map_items where org_id = $1 and builtin_key = any($2::text[])`,
+      [storedKeys],
+    );
     const kept = new Set(
       resolveLayout(
         { gridW: room.grid_w, gridH: room.grid_h, floorZones: room.floor_zones },
         [],
         [],
+        catalogSpecs([...storedRows, ...catalog].map(specRowOf), registrySpecs),
       ).layout.floors.map((z) => z.sprite),
     );
     for (const key of floors) if (!kept.has(key)) throw refuse(422, "layout_item_hidden");

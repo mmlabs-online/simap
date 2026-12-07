@@ -12,8 +12,10 @@ import { nextRotation } from "./rotations";
 import {
   FIXTURE_GROUPS,
   catalogSpecs,
+  customItemSpec,
   footprintAtSpec,
   footprintOfSpec,
+  isCustomKey,
   nextRotationOf,
   registrySpecs,
   specsWithSizes,
@@ -373,5 +375,101 @@ describe("footprintAtSpec and nextRotationOf (SIM-140.2)", () => {
     expect(nextRotationOf(custom({ directional: true, rotations: [0, 90, 180, 270] }), 270)).toBe(
       0,
     );
+  });
+});
+
+describe("custom items (SIM-140.3)", () => {
+  const row = (builtinKey: string, kind: unknown, over: Record<string, unknown> = {}) =>
+    ({
+      builtinKey,
+      w: 2,
+      h: 1,
+      custom: { kind, blocks: true, directional: false, ...over },
+    }) as { builtinKey: string; w: number; h: number; custom: any };
+
+  it("S3 furniture, wall and floor map to kind, layer and rotations", () => {
+    const f = customItemSpec(row("custom.1", "furniture"));
+    expect(f).toEqual({
+      w: 2,
+      h: 1,
+      kind: "fixture",
+      group: "custom",
+      directional: false,
+      rotations: [0],
+      blocks: true,
+      layer: "furniture",
+      libraryKey: null,
+    });
+    const w = customItemSpec({
+      builtinKey: "custom.2",
+      w: 1,
+      h: 3,
+      custom: { kind: "wall", blocks: false, directional: true },
+    });
+    expect(w).toMatchObject({ kind: "fixture", layer: "wall", blocks: false, w: 1, h: 3 });
+    expect(w?.rotations).toEqual([0, 90, 180, 270]);
+    const fl = customItemSpec({
+      builtinKey: "custom.3",
+      w: 1,
+      h: 1,
+      custom: { kind: "floor", blocks: false, directional: false },
+    });
+    expect(fl).toMatchObject({ kind: "floor", layer: "floor", libraryKey: null });
+  });
+
+  it("S4 fails closed", () => {
+    for (const key of ["plant.x", "custom.0", "custom.01", "custom.", "custom.1.2", "Custom.1"]) {
+      expect(customItemSpec(row(key, "furniture")), key).toBeNull();
+    }
+    for (const kind of ["seat", "chair", "fixture", "", "__proto__", undefined, 1]) {
+      expect(customItemSpec(row("custom.1", kind)), String(kind)).toBeNull();
+    }
+    const floor = (over: Record<string, unknown>, w = 1, h = 1) =>
+      customItemSpec({ ...row("custom.1", "floor", over), w, h });
+    expect(floor({ blocks: false })).not.toBeNull();
+    expect(floor({ blocks: true })).toBeNull();
+    expect(floor({ blocks: false, directional: true })).toBeNull();
+    expect(floor({ blocks: false }, 2, 1)).toBeNull();
+    expect(customItemSpec(row("custom.1", "wall", { blocks: "yes" }))).toBeNull();
+    expect(customItemSpec(row("custom.1", "wall", { directional: null }))).toBeNull();
+    expect(customItemSpec({ builtinKey: "custom.1", w: 1, h: 1 })).toBeNull();
+  });
+
+  it("S5 catalogSpecs: registry first, custom from its columns, else null, else fallback", () => {
+    const lookup = catalogSpecs(
+      [
+        {
+          builtinKey: "plant.large",
+          w: 3,
+          h: 3,
+          custom: { kind: "wall", blocks: false, directional: true },
+        },
+        {
+          builtinKey: "custom.1",
+          w: 2,
+          h: 1,
+          custom: { kind: "furniture", blocks: true, directional: false },
+        },
+        { builtinKey: "custom.2", w: 1, h: 1 },
+      ],
+      registrySpecs,
+    );
+    expect(lookup("plant.large")).toMatchObject({ w: 3, h: 3, libraryKey: "plant.large" });
+    expect(lookup("custom.1")).toMatchObject({ w: 2, libraryKey: null, layer: "furniture" });
+    expect(lookup("custom.2")).toBeNull();
+    expect(lookup("custom.3")).toBeNull();
+    expect(lookup("desk.single")).toEqual(registrySpecs("desk.single"));
+  });
+
+  it("S6 isCustomKey", () => {
+    for (const k of ["custom.1", "custom.999999999"]) expect(isCustomKey(k)).toBe(true);
+    for (const k of ["custom.0", "custom.1000000000", "custom.01", "xcustom.1", "custom.1 "]) {
+      expect(isCustomKey(k), k).toBe(false);
+    }
+  });
+
+  it("S7 no registry key starts with custom.", () => {
+    for (const [k] of PLACEABLE_ENTRIES) expect(k.startsWith("custom.")).toBe(false);
+    for (const k of Object.keys(REGISTRY)) expect(k.startsWith("custom.")).toBe(false);
   });
 });

@@ -130,6 +130,7 @@ function checkGridSpritesRotations(
   layout: LayoutRulesInput,
   seatRule: SeatRule,
   specs: ItemSpecLookup,
+  defer?: (sprite: string) => boolean,
 ): LayoutFailure | null {
   const { grid } = LAYOUT_LIMITS;
   if (!Number.isSafeInteger(layout.w) || layout.w < 1 || layout.w > grid) {
@@ -146,14 +147,20 @@ function checkGridSpritesRotations(
   ];
   for (const [kind, list] of groups) {
     for (const item of list) {
+      if (kind !== "seat" && defer?.(item.sprite)) continue;
       if (!spriteOk(kind, item.sprite, seatRule, specs, item)) {
         return fail("layout_unknown_sprite");
       }
     }
   }
 
-  for (const item of [...layout.seats, ...layout.fixtures]) {
+  const placed = [
+    ...layout.seats.map((i) => [i, false] as const),
+    ...layout.fixtures.map((i) => [i, true] as const),
+  ];
+  for (const [item, isFixture] of placed) {
     if (!ROTATIONS.includes(item.rotation)) return fail("layout_bad_rotation");
+    if (isFixture && defer?.(item.sprite)) continue;
     const spec = specs(item.sprite);
     if (item.rotation !== 0 && !spec?.directional) return fail("layout_bad_rotation");
     if (!spec?.rotations.includes(item.rotation as Rotation)) return fail("layout_bad_rotation");
@@ -161,14 +168,20 @@ function checkGridSpritesRotations(
   return null;
 }
 
-/** The size-independent rules: grid, sprites, rotations, a frame per placed item, zones in bounds. */
+/**
+ * The size-independent rules: grid, sprites, rotations, a frame per placed item, zones in bounds. `opts.defer`
+ * names sprites (Admin-created `custom.<n>` keys) whose spec-dependent checks are left to the save under lock,
+ * which reads the catalog; it covers floors and fixtures only, never seats.
+ */
 export function checkLayoutBasics(
   layout: LayoutRulesInput,
   specs: ItemSpecLookup = registrySpecs,
+  opts?: { defer?: (sprite: string) => boolean },
 ): { ok: true } | LayoutFailure {
-  const early = checkGridSpritesRotations(layout, anyDeskOrChair, specs);
+  const defer = opts?.defer;
+  const early = checkGridSpritesRotations(layout, anyDeskOrChair, specs, defer);
   if (early) return early;
-  for (const item of [...layout.seats, ...layout.fixtures]) {
+  for (const item of [...layout.seats, ...layout.fixtures.filter((f) => !defer?.(f.sprite))]) {
     const spec = specs(item.sprite);
     if (spec === null || !spec.rotations.includes(item.rotation as Rotation)) {
       return fail("layout_unknown_sprite");
@@ -411,10 +424,11 @@ export function validateLayoutSave(
 export function parseLayoutSave(
   body: unknown,
   specs: ItemSpecLookup = registrySpecs,
+  opts?: { defer?: (sprite: string) => boolean },
 ): { ok: true; value: LayoutSaveValue } | LayoutFailure {
   const parsed = parseShape(body);
   if (!parsed.ok) return parsed;
-  const rules = checkLayoutBasics(parsed.value, specs);
+  const rules = checkLayoutBasics(parsed.value, specs, opts);
   if (!rules.ok) return rules;
   if (!floorCellsWithinCap(parsed.value.floors, parsed.value.w, parsed.value.h)) {
     return bad("floors");

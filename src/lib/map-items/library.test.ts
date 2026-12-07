@@ -3,6 +3,7 @@ import { deviceTypeKey } from "@/lib/device-types/name";
 import { paletteEntries } from "@/lib/layout-editor/palette";
 import { REGISTRY } from "@/lib/sprites/registry";
 import { checkLayoutRules, footprintOf } from "@/lib/validate/layout";
+import { isCustomKey } from "@/lib/sprites/item-spec";
 import { LIBRARY_ITEMS, libraryItem, mapItemName } from "./library";
 import { MAP_ITEM_LIMITS } from "./types";
 
@@ -146,5 +147,19 @@ describe("SIM-042 library keys", () => {
       for (const d of ["n", "e", "s", "w"])
         expect(REGISTRY[`${key}.${d}`], `${key}.${d}`).toBeDefined();
     }
+  });
+
+  it("L1 no library key starts with custom.", () => {
+    for (const k of keys) {
+      expect(k.startsWith("custom."), k).toBe(false);
+      expect(isCustomKey(k), k).toBe(false);
+    }
+  });
+
+  it("L2 list limit covers library + customMax + headroom", () => {
+    expect(MAP_ITEM_LIMITS.customMax).toBe(200);
+    expect(MAP_ITEM_LIMITS.list).toBeGreaterThanOrEqual(
+      LIBRARY_ITEMS.length + MAP_ITEM_LIMITS.customMax + 100,
+    );
   });
 });

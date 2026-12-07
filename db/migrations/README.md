@@ -185,3 +185,13 @@ The app never migrates.
   migration). No backfill: existing orgs have no effects until an Admin turns them on (OQ-128). Expand-only: the
   previous image never reads or writes the column. Rollback note: no downgrade; if the feature is withdrawn, a later
   migration drops the column after that release is live.
+- Map items custom rows (SIM-140.3, D151): `map_items` gains `origin` (`library` | `custom`, not null default
+  `'library'`), `kind` (`furniture` | `wall` | `floor` = the draw layer), `blocks`, `directional` (all null for library
+  rows, required for custom rows) and `created_by` (actor uuid, no FK); `map_item_catalogs.custom_seq` (not null default
+  0) is the per-org never-reused `custom.<n>` counter. Named, null-safe checks: `map_items_origin_check`,
+  `map_items_custom_key_check` (a custom row has a `custom.<n>` key and no other row may use the `custom.` prefix),
+  `map_items_custom_cols_check`, `map_items_custom_floor_check` (a custom floor is 1x1, non-blocking, non-directional),
+  `map_item_catalogs_custom_seq_check`. `map_items_seed` is not redefined; no library key may start with `custom.`.
+  A future library-key backfill must handle a name clash with an Admin-created name (`map_items_org_name_key`).
+  Expand-only: the previous image's six-column inserts and updates keep working. Rollback note: no downgrade; rolling
+  back past this release once SIM-140.4 has created rows is unsafe (the old editor's save drops custom fixtures).

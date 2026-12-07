@@ -108,7 +108,10 @@ const kinds = (calls: Call[]) =>
     if (/^select id from seats/.test(t)) return "seat lock";
     if (/^select s\.id as seat_id/.test(t)) return "seat sets";
     if (/^select map_items_seed/.test(t)) return "catalog seed";
-    if (/^select builtin_key, w, h, hidden from map_items/.test(t)) return "catalog sizes";
+    if (
+      /^select builtin_key, w, h, hidden, origin, kind, blocks, directional from map_items/.test(t)
+    )
+      return "catalog sizes";
     if (/^select sprite_key, count/.test(t)) return "hidden counts";
     if (/^select grid_w/.test(t)) return "hidden floors";
     if (/^update seats s set seat_set_id/.test(t)) return "seat set update";

@@ -1,3 +1,4 @@
+import type { CustomSpecInput } from "@/lib/sprites/item-spec";
 import type { Direction } from "@/lib/sprites/types";
 
 export const MAP_ITEM_DIRS = ["n", "e", "s", "w"] as const;
@@ -7,7 +8,10 @@ export const MAP_ITEM_LIMITS = {
   group: 40,
   sizeMin: 1,
   sizeMax: 4,
-  list: 200,
+  /** 77+ library rows, up to `customMax` Admin-created rows, plus headroom. */
+  list: 400,
+  /** D151: at most 200 Admin-created items per org, hidden ones included. */
+  customMax: 200,
   bodyBytes: 1024,
   /** D66 7: custom image, at most 64 KB, 32 px per tile, up to 32 px of upward overhang. */
   imageBytes: 65536,
@@ -15,7 +19,7 @@ export const MAP_ITEM_LIMITS = {
   overhangPx: 32,
 } as const;
 
-/** Derived from the library, never stored. "Add items" palette = kind seat|fixture and !hidden. */
+/** Derived from the library, or from the custom row's kind (furniture/wall = fixture, floor = floor). Never stored for library rows. "Add items" palette = kind seat|fixture and !hidden. */
 export type MapItemKind = "seat" | "fixture" | "floor" | "chair";
 
 export type MapItemArtDto = { sprite: string | null; hasImage: boolean; imageVersion: number };
@@ -34,6 +38,8 @@ export type MapItemDto = {
   directional: boolean;
   /** Seat, floor and chair sizes are fixed (D66.7). */
   fixedSize: boolean;
+  /** Only on Admin-created rows (D151); omitted for library rows. */
+  custom?: CustomSpecInput;
   /** Always n/e/s/w; a non-directional item uses `s` only. */
   art: Record<Direction, MapItemArtDto>;
 };
