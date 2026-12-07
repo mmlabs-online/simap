@@ -37,3 +37,28 @@ None (screen-tokens.test.ts needed no change).
 ### Scope self-check
 - Could the diff be smaller? No.
 - Diff size: about +330 / -0 lines
+
+## Attempt 2 — 2026-12-07
+
+Fixes review Attempt 1 Issue 1 (blocker) and the dead-comment nit.
+
+### Files touched
+| File | Required because |
+|---|---|
+| src/ui/roomlayout/exportPng.test.ts | New: tests for downloadRoomPng (Issue 1), `./paint` mocked, document/URL stubbed |
+| src/lib/sprites/export.ts | Dropped dead eslint-disable comment (nit) |
+
+### Tests added
+- exportPng.test.ts: success (ok, `A-101.png`, one click, `image/png`, revoke after timer); toBlob null -> failed, no click; toBlob throws -> failed; bounds too large -> failed, no canvas created.
+- No RoomMap click test: button wiring (`RoomMap.tsx:469-472`) is checked by code reading.
+
+### Checks
+- format:check: All matched files use the correct format.
+- typecheck: pass; check:layers: 1624 files, no violations
+- test: Test Files 642 passed | 1 skipped (643); Tests 6655 passed | 7 skipped (6662)
+
+### Out-of-plan files
+exportPng.test.ts is a new test file for a planned file (exportPng.ts), as the review required.
+
+### Scope self-check
+- Could the diff be smaller? No.

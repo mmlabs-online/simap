@@ -13,7 +13,6 @@ const LABEL_GAP = 2;
 /** `<room code>.png` with characters that are unsafe in file names replaced; Vietnamese diacritics are kept. */
 export function exportFileName(roomCode: string): string {
   const clean = roomCode
-    // eslint-disable-next-line no-control-regex
     .replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, "_")
     .trim()
     .replace(/^\.+/, "")
