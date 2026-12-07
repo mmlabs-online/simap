@@ -29,39 +29,52 @@ type Active = { id: string; seatId: string; checkedInAt: string };
 const sameActive = (a: Active, b: Active) =>
   a.id === b.id && a.seatId === b.seatId && a.checkedInAt === b.checkedInAt;
 
+type RoomStamp = { version: number; key: string };
+
+/**
+ * The room's layout version and the grid cache key: the version plus a cheap stamp of the seats, seat sets and map
+ * items the grid is built from (they change without a version bump). All subqueries are scoped by org (R6).
+ */
 async function roomVersion(
   db: Db,
   scope: OrgScope,
   tier: Tier,
   roomId: string,
-): Promise<number | null> {
-  const { rows } = await orgQuery<{ layout_version: number }>(
+): Promise<RoomStamp | null> {
+  const { rows } = await orgQuery<{ layout_version: number; stamp: string }>(
     db,
     scope,
-    `select r.layout_version from rooms r where r.org_id = $1 and r.id = $2 and ${visibleRoomSql("r", tier)}`,
+    `select r.layout_version,
+       (select count(*) || ':' || coalesce(max(s.updated_at)::text, '') || ':'
+          || coalesce(md5(string_agg(s.id::text || ':' || coalesce(s.seat_set_id::text, ''), ',' order by s.id)), '')
+        from seats s where s.org_id = r.org_id and s.room_id = r.id)
+       || '|' || (select coalesce(max(q.updated_at)::text, '') from seat_sets q where q.org_id = r.org_id)
+       || '|' || (select coalesce(max(i.updated_at)::text, '') from map_items i where i.org_id = r.org_id) as stamp
+     from rooms r where r.org_id = $1 and r.id = $2 and ${visibleRoomSql("r", tier)}`,
     [roomId],
   );
-  return rows[0]?.layout_version ?? null;
+  const r = rows[0];
+  return r ? { version: r.layout_version, key: `${r.layout_version}|${r.stamp}` } : null;
 }
 
-/** The walk grid of the saved layout, built once per layout version per process. */
+/** The walk grid of the effective layout, built once per grid key per process. */
 async function gridFor(
   db: Db,
   scope: OrgScope,
   sub: string,
   tier: Tier,
   roomId: string,
-  version: number,
+  stamp: RoomStamp,
   deps: Positions,
-): Promise<{ grid: WalkGrid; version: number } | null> {
-  const hit = deps.grids.get(scope.orgId, roomId, version);
-  if (hit) return { grid: hit, version };
+): Promise<{ grid: WalkGrid; version: number; key: string } | null> {
+  const hit = deps.grids.get(scope.orgId, roomId, stamp.key);
+  if (hit) return { grid: hit, version: stamp.version, key: stamp.key };
   const r = await getRoomLayout(db, scope, sub, roomId, tier);
   if (!r.ok) return null;
   const v = r.value;
   const grid = walkGrid(v.layout, catalogSpecs(v.items, registrySpecs), v.seatShapes);
-  deps.grids.set(scope.orgId, roomId, v.version, grid);
-  return { grid, version: v.version };
+  deps.grids.set(scope.orgId, roomId, stamp.key, grid);
+  return { grid, version: v.version, key: stamp.key };
 }
 
 /**
@@ -79,8 +92,8 @@ export async function setOwnPosition(
   now: Date,
   deps: Positions = getPositions(),
 ): Promise<SetPositionResult> {
-  const version = await roomVersion(db, scope, tier, roomId);
-  if (version === null) return { ok: false, status: 404, code: "not_found" };
+  const stamp = await roomVersion(db, scope, tier, roomId);
+  if (stamp === null) return { ok: false, status: 404, code: "not_found" };
   if (access === "super_admin") return { ok: false, status: 409, code: "not_checked_in" };
 
   const { rows: me } = await orgQuery<{ id: string }>(
@@ -109,7 +122,7 @@ export async function setOwnPosition(
   if (!a) return { ok: false, status: 409, code: "not_checked_in" };
   if (a.room_id !== roomId) return { ok: false, status: 422, code: "not_checked_in_here" };
 
-  const g = await gridFor(db, scope, sub, tier, roomId, version, deps);
+  const g = await gridFor(db, scope, sub, tier, roomId, stamp, deps);
   if (!g) return { ok: false, status: 404, code: "not_found" };
 
   // No await from here to the end: validate and store in one tick.
@@ -134,6 +147,7 @@ export async function setOwnPosition(
     sit,
     workDate: workDateUtc7(now),
     layoutVersion: g.version,
+    gridKey: g.key,
     presence: { id: a.id, seatId: a.seat_id, checkedInAt: a.checked_in_at },
     updatedAt: now.getTime(),
   });
@@ -157,8 +171,9 @@ export async function listRoomPositions(
   now: Date,
   deps: Positions = getPositions(),
 ): Promise<ListPositionsResult> {
-  const version = await roomVersion(db, scope, tier, roomId);
-  if (version === null) return { ok: false, status: 404, code: "not_found" };
+  const stamp = await roomVersion(db, scope, tier, roomId);
+  if (stamp === null) return { ok: false, status: 404, code: "not_found" };
+  const version = stamp.version;
   const today = workDateUtc7(now);
   const entries = deps.store.list(scope.orgId, roomId);
   const empty = (): ListPositionsResult => ({
@@ -192,15 +207,21 @@ export async function listRoomPositions(
   }
 
   let current = version;
-  if (live.some((e) => e.layoutVersion !== version)) {
-    const g = await gridFor(db, scope, sub, tier, roomId, version, deps);
+  if (live.some((e) => e.gridKey !== stamp.key)) {
+    const g = await gridFor(db, scope, sub, tier, roomId, stamp, deps);
     if (g) {
       current = g.version;
-      // No await below: re-check each stale entry against the new grid.
+      // No await below: re-check each stale entry against the new grid. A write during the await above replaced the
+      // entry; keep the replacement as is and never overwrite or clear it with this stale decision.
       const kept: PositionEntry[] = [];
       for (const e of live) {
-        if (e.layoutVersion === g.version) {
+        if (e.gridKey === g.key) {
           kept.push(e);
+          continue;
+        }
+        const cur = deps.store.get(scope.orgId, roomId, e.memberId);
+        if (cur !== e) {
+          if (cur) kept.push(cur);
           continue;
         }
         const t = walkTarget(
@@ -209,7 +230,7 @@ export async function listRoomPositions(
           { ownSeatId: active.get(e.memberId)!.seatId },
         );
         if (t.ok && t.kind !== "own_seat" && (t.kind === "sit") === e.sit) {
-          const bumped = { ...e, layoutVersion: g.version };
+          const bumped = { ...e, layoutVersion: g.version, gridKey: g.key };
           deps.store.set(scope.orgId, roomId, bumped);
           kept.push(bumped);
         } else deps.store.clear(scope.orgId, roomId, e.memberId);

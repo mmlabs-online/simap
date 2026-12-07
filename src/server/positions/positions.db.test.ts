@@ -6,6 +6,7 @@ import { parseLayoutSave } from "@/lib/validate/layout";
 import type { OrgScope } from "@/server/http/org-scope";
 import { getRoomLayout } from "@/server/layout/layout";
 import { saveRoomLayout } from "@/server/layout/save";
+import { addSeats, deleteSeat } from "@/server/seats/seats";
 import {
   createGridCache,
   createMoveLimiter,
@@ -292,5 +293,31 @@ describe("positions (db)", () => {
       ),
     ).toMatchObject({ ok: true, value: { position: null } });
     expect(await ids(w, d)).toEqual([]);
+  });
+
+  it("a seat created or deleted without a layout save changes what a write accepts", async () => {
+    const w = await world();
+    const d = newDeps();
+    const t = freeTiles(w.grid)[0]!;
+    expect(await set(w, d, w.xSub, t.x, t.y)).toMatchObject({ ok: true }); // warms the grid cache
+    const added = await addSeats(pool, w.scope, w.xSub, w.r1, 1);
+    if (!added.ok) throw new Error("addSeats failed");
+    const newId = added.value[0]!.id;
+    const withSeat = await gridOf(w, w.r1);
+    const spot = withSeat.spots[newId]!;
+    expect(spot).toBeDefined();
+    // the new seat's spot is another member's seat spot: refused, although layout_version did not change
+    expect(await set(w, d, w.ySub, spot.x, spot.y)).toEqual({
+      ok: false,
+      status: 422,
+      code: "position_invalid",
+    });
+    expect((await deleteSeat(pool, w.scope, w.xSub, newId)).ok).toBe(true);
+    const without = await gridOf(w, w.r1);
+    const tile = freeTiles(without).find(
+      (f) => !freeTiles(withSeat).some((g) => g.x === f.x && g.y === f.y),
+    );
+    expect(tile).toBeDefined();
+    expect(await set(w, d, w.ySub, tile!.x, tile!.y)).toMatchObject({ ok: true });
   });
 });

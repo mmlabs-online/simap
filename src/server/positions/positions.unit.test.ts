@@ -51,6 +51,7 @@ const world = {
   members: new Map<string, string>(), // sub -> id
   active: new Map<string, { id: string; seat: string; room: string; at: string }>(), // member id -> row
   roomVersion: 1,
+  stamp: "a",
   roomExists: true,
 };
 
@@ -58,7 +59,9 @@ const db = {
   connect: vi.fn(),
   query: vi.fn(async (text: string, values: unknown[]): Promise<{ rows: Row[] }> => {
     if (/from rooms r\b/.test(text))
-      return { rows: world.roomExists ? [{ layout_version: world.roomVersion }] : [] };
+      return {
+        rows: world.roomExists ? [{ layout_version: world.roomVersion, stamp: world.stamp }] : [],
+      };
     if (/from members where/.test(text)) {
       const id = world.members.get(values[1] as string);
       return { rows: id ? [{ id }] : [] };
@@ -121,6 +124,7 @@ beforeEach(() => {
     [B, { id: "pb", seat: "s2", room: ROOM, at: "2026-12-01T01:00:00Z" }],
   ]);
   world.roomVersion = 1;
+  world.stamp = "a";
   world.roomExists = true;
   getRoomLayout.mockClear();
   db.query.mockClear();
@@ -279,6 +283,53 @@ describe("listRoomPositions", () => {
     world.roomVersion = 2;
     const r = await list();
     expect(r.ok && r.value.positions).toEqual([]);
+  });
+
+  it("a changed seat stamp at the same layout version rebuilds the grid and drops an invalid entry", async () => {
+    await set("sub-a", { kind: "move", ...freeTile });
+    await set("sub-b", { kind: "move", ...sitTile });
+    expect(getRoomLayout).toHaveBeenCalledTimes(1);
+    // a new seat now sits on A's tile; the version is unchanged
+    state.layout = {
+      ...state.layout,
+      seats: [
+        ...state.layout.seats,
+        {
+          id: "s3",
+          code: "R-03",
+          sprite: "desk.single",
+          x: freeTile.x,
+          y: freeTile.y,
+          rotation: 0,
+        },
+      ],
+    };
+    world.stamp = "b";
+    const r = await list();
+    expect(getRoomLayout).toHaveBeenCalledTimes(2);
+    expect(r.ok && r.value.positions.some((p) => p.memberId === A)).toBe(false);
+    expect(deps.store.get(scope.orgId, ROOM, A)).toBeNull();
+  });
+
+  it("a write made while the list rebuilds the grid is not undone", async () => {
+    await set("sub-a", { kind: "move", ...freeTile });
+    world.stamp = "b";
+    const other = { x: freeTile.x, y: freeTile.y };
+    getRoomLayout.mockImplementationOnce(async () => {
+      // the member moves during the await (new entry, validated against the new stamp)
+      deps.store.set(scope.orgId, ROOM, {
+        ...deps.store.get(scope.orgId, ROOM, A)!,
+        ...other,
+        gridKey: "1|b",
+      });
+      return {
+        ok: true as const,
+        value: { version: state.version, layout: state.layout, items: [], seatShapes: {} },
+      };
+    });
+    const r = await list();
+    expect(r.ok && r.value.positions).toHaveLength(1);
+    expect(deps.store.get(scope.orgId, ROOM, A)?.gridKey).toBe("1|b");
   });
 
   it("404 for a missing room", async () => {

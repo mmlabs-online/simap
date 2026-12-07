@@ -41,3 +41,28 @@ None.
 
 ### Scope self-check
 No migration, no `writeAudit`, no `console.*`, no `src/server/http/**`, no env names, no file with `auth`/`config` in its name. Layout save clears only invalid positions (spec), per plan.
+
+## Attempt 2 (REWORK) — 2026-12-07
+
+Fixes only review attempt 1: Issue 1 (stale walk grid) and the security 🟡 in `listRoomPositions`.
+
+### Files touched
+- `src/server/positions/positions.ts`: `roomVersion` now also selects an org-scoped stamp (seat count, max `updated_at`, md5 of seat id + seat_set_id in this room; max `updated_at` of `seat_sets` and `map_items`) and returns `{ version, key }`; `gridFor` caches by that key; `listRoomPositions` re-validates entries whose `gridKey` differs; before `set`/`clear` it re-reads the store and skips unless the entry is the same object (a newer entry is kept as is). Required by Issue 1 and the security 🟡.
+- `src/server/realtime/positions.ts`: `PositionEntry.gridKey`; `createGridCache` get/set take a string key. Required by Issue 1.
+- Tests: `positions.unit.test.ts` (stamp mock + 2 new cases: changed stamp at the same version rebuilds the grid and drops the invalid entry; a write during the rebuild is not undone), `positions.db.test.ts` (new case: after addSeats the new seat's spot is 422; after deleteSeat a former tile is accepted), `realtime/positions.test.ts` (string cache keys, `gridKey` in the fixture).
+
+### Checks
+- `pnpm format:check`: exit 0
+- `pnpm typecheck && pnpm check:layers`: exit 0; "check-layers: 1643 files, no violations"
+- `pnpm test`: exit 0; "Test Files 649 passed | 1 skipped (650)", "Tests 6731 passed | 7 skipped (6738)"
+- `pnpm build`: exit 0
+- `pnpm test:db`: exit 0; "Test Files 47 passed (47)", "Tests 716 passed (716)"
+
+### Out-of-plan files
+None.
+
+### Follow-ups
+- Nit (own_seat vs sit check order) left as is, optional.
+
+### Scope self-check
+Only the listed issues were changed; no new features.

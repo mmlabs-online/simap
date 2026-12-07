@@ -36,6 +36,7 @@ const entry = (memberId: string, over: Partial<PositionEntry> = {}): PositionEnt
   sit: false,
   workDate: "2026-12-01",
   layoutVersion: 1,
+  gridKey: "1|",
   presence: { id: "p", seatId: "s", checkedInAt: "2026-12-01T01:00:00Z" },
   updatedAt: T0,
   ...over,
@@ -146,21 +147,21 @@ describe("move limiter", () => {
 
 describe("grid cache", () => {
   const grid = (w: number) => ({ w }) as unknown as WalkGrid;
-  it("is keyed by org and room and replaced on a new version", () => {
+  it("is keyed by org and room and replaced on a new key", () => {
     const c = createGridCache();
-    c.set(O1, R1, 1, grid(1));
-    expect(c.get(O1, R1, 1)?.w).toBe(1);
-    expect(c.get(O1, R1, 2)).toBeNull();
-    expect(c.get(O2, R1, 1)).toBeNull();
-    c.set(O1, R1, 2, grid(2));
-    expect(c.get(O1, R1, 2)?.w).toBe(2);
+    c.set(O1, R1, "k1", grid(1));
+    expect(c.get(O1, R1, "k1")?.w).toBe(1);
+    expect(c.get(O1, R1, "k2")).toBeNull();
+    expect(c.get(O2, R1, "k1")).toBeNull();
+    c.set(O1, R1, "k2", grid(2));
+    expect(c.get(O1, R1, "k2")?.w).toBe(2);
     expect(c.size()).toBe(1);
   });
   it("evicts the oldest past the bound", () => {
     const c = createGridCache(3);
-    for (let i = 0; i < 4; i++) c.set(O1, `r${i}`, 1, grid(i));
+    for (let i = 0; i < 4; i++) c.set(O1, `r${i}`, "k", grid(i));
     expect(c.size()).toBe(3);
-    expect(c.get(O1, "r0", 1)).toBeNull();
-    expect(c.get(O1, "r3", 1)).not.toBeNull();
+    expect(c.get(O1, "r0", "k")).toBeNull();
+    expect(c.get(O1, "r3", "k")).not.toBeNull();
   });
 });

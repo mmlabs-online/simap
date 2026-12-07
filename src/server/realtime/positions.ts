@@ -22,6 +22,8 @@ export type PositionEntry = {
   /** UTC+7 work date at write. */
   workDate: string;
   layoutVersion: number;
+  /** The grid cache key (layout version + seat/seat-set/map-item stamp) the entry was validated against. */
+  gridKey: string;
   /** The active presence row at write; a different row means the position is stale. */
   presence: { id: string; seatId: string; checkedInAt: string };
   /** Epoch ms, server clock. */
@@ -138,18 +140,18 @@ export function createMoveLimiter(deps: { now: () => number }) {
 }
 export type MoveLimiter = ReturnType<typeof createMoveLimiter>;
 
-/** Walk grids by `org:room` at one layout version; the oldest is evicted past `max`. */
+/** Walk grids by `org:room` at one grid key (layout version + stamp); the oldest is evicted past `max`. */
 export function createGridCache(max = 256) {
-  const m = new Map<string, { version: number; grid: WalkGrid }>();
+  const m = new Map<string, { gridKey: string; grid: WalkGrid }>();
   return {
-    get(org: string, room: string, version: number): WalkGrid | null {
+    get(org: string, room: string, gridKey: string): WalkGrid | null {
       const e = m.get(`${org}:${room}`);
-      return e && e.version === version ? e.grid : null;
+      return e && e.gridKey === gridKey ? e.grid : null;
     },
-    set(org: string, room: string, version: number, grid: WalkGrid): void {
+    set(org: string, room: string, gridKey: string, grid: WalkGrid): void {
       const key = `${org}:${room}`;
       m.delete(key);
-      m.set(key, { version, grid });
+      m.set(key, { gridKey, grid });
       while (m.size > max) m.delete(m.keys().next().value as string);
     },
     size: () => m.size,
