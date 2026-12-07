@@ -1,5 +1,5 @@
 /* SHL-04 Christmas season: overrides only the brand and accent tokens, in light and in dark. Unlayered, imported after
-   tokens.css; the dark block (two attributes) wins over base dark whatever the order. */
+   tokens.css; the dark block (two attributes) wins over base dark whatever the order. The cursor block at the end is SHL-06. */
 [data-season="christmas"] {
   --color-workspace-primary: #c62839;
   --color-workspace-hover: #b01f30;
@@ -18,4 +18,62 @@
   --color-pixel-primary: #2c8049;
   --color-pixel-hover: #23693b;
   --color-focus: #f2c14e;
+}
+
+/* SHL-06 Season cursor (SIM-144): the stocking replaces only the default arrow, on devices with a fine pointer that can
+   hover and not in forced-colors mode. In the base layer so Tailwind cursor-* utilities (layer utilities) always win.
+   Hotspot 2 2 is the toe tip of the 32 px art (scripts/seasons/stocking-cursor.mjs). The first declaration is the
+   fallback for browsers without image-set in cursor; both end with auto. */
+@layer base {
+  @media (hover: hover) and (pointer: fine) and (not (forced-colors: active)) {
+    html[data-season-cursor="on"] {
+      cursor:
+        url("/seasons/christmas/cursor.png") 2 2,
+        auto;
+      cursor:
+        image-set(
+            url("/seasons/christmas/cursor.png") 1x,
+            url("/seasons/christmas/cursor@2x.png") 2x
+          )
+          2 2,
+        auto;
+    }
+    /* Zero specificity: editable text keeps the I-beam (OQ-133). */
+    :where(html[data-season-cursor="on"])
+      :where(
+        input:not(
+          [type="checkbox"],
+          [type="radio"],
+          [type="button"],
+          [type="submit"],
+          [type="reset"],
+          [type="range"],
+          [type="color"],
+          [type="file"],
+          [type="image"]
+        ),
+        textarea,
+        [contenteditable]:not([contenteditable="false"])
+      ) {
+      cursor: text;
+    }
+    /* Controls the browser draws with the arrow take the stocking; author cursor-* classes still win. */
+    :where(html[data-season-cursor="on"])
+      :where(
+        button,
+        select,
+        summary,
+        input[type="checkbox"],
+        input[type="radio"],
+        input[type="button"],
+        input[type="submit"],
+        input[type="reset"],
+        input[type="range"],
+        input[type="color"],
+        input[type="file"],
+        input[type="image"]
+      ) {
+      cursor: inherit;
+    }
+  }
 }
