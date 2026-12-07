@@ -12,6 +12,7 @@ import {
   panTarget,
   zoomEaseStart,
 } from "@/lib/sprites/ease";
+import { keyAction } from "@/lib/sprites/move-input";
 
 export type EaseFrame = {
   scrollLeft: number;
@@ -205,7 +206,14 @@ export function createCameraEase(c: {
 export function useCameraEase(
   frameRef: RefObject<HTMLElement | null>,
   stageRef: RefObject<HTMLElement | null>,
-  o: { zoom: number; resetKey: string; enabled: boolean; reduced: boolean },
+  o: {
+    zoom: number;
+    resetKey: string;
+    enabled: boolean;
+    reduced: boolean;
+    /** The viewer can steer their character: plain arrows step, Shift + arrows pan (PRE-09). */
+    steering?: boolean;
+  },
 ) {
   const ease = useRef<ReturnType<typeof createCameraEase> | null>(null);
   ease.current ??= createCameraEase({
@@ -218,6 +226,8 @@ export function useCameraEase(
   const prev = useRef<{ zoom: number; key: string } | null>(null);
   const scroll = useRef({ left: 0, top: 0 });
   const on = o.enabled && !o.reduced;
+  const steering = useRef(false);
+  steering.current = o.steering ?? false;
 
   useLayoutEffect(() => {
     const p = prev.current;
@@ -242,7 +252,18 @@ export function useCameraEase(
       scroll.current = { left: el.scrollLeft, top: el.scrollTop };
     };
     const onKey = (ev: KeyboardEvent) => {
-      if (ev.target === el) e.key(ev);
+      if (ev.target !== el) return;
+      const a = keyAction(ev, steering.current);
+      if (a.kind !== "pan") return;
+      e.key({
+        key: ev.key,
+        target: ev.target,
+        ctrlKey: false,
+        metaKey: false,
+        altKey: false,
+        shiftKey: false,
+        preventDefault: () => ev.preventDefault(),
+      });
     };
     const onWheel = (ev: WheelEvent) => e.wheel(ev);
     const onDown = (ev: PointerEvent) => {

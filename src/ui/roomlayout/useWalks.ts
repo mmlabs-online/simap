@@ -28,8 +28,8 @@ type Input = {
 
 /**
  * Walk-in, walk-out and move animations (PRE-07), derived from the changes between two presence answers. Runs in a
- * layout effect so the seats being walked to are hidden before the browser paints the new presence. A click or any key
- * ends every walk at once; reduced motion shows the end state.
+ * layout effect so the seats being walked to are hidden before the browser paints the new presence. Esc alone
+ * ends every walk at once (clicks, taps, arrows and drags do not); reduced motion shows the end state.
  */
 export function useWalks({
   roomId,
@@ -59,13 +59,11 @@ export function useWalks({
   const active = state.walks.length > 0;
   useEffect(() => {
     if (!active) return;
-    const skip = (e: Event) => {
-      if (isSkipEvent(e as { type: string; key?: string })) setState(skipAll);
+    const skip = (e: KeyboardEvent) => {
+      if (isSkipEvent(e)) setState(skipAll);
     };
-    window.addEventListener("pointerdown", skip, { passive: true });
     window.addEventListener("keydown", skip, { passive: true });
     return () => {
-      window.removeEventListener("pointerdown", skip);
       window.removeEventListener("keydown", skip);
     };
   }, [active]);

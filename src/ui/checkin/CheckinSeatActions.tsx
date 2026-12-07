@@ -3,6 +3,7 @@ import type { SeatDto } from "@/lib/seats/types";
 import type { Tier } from "@/lib/tier";
 import { Button } from "../Button";
 import { checkinCopy } from "../copy/checkin";
+import { movementCopy } from "../copy/movement";
 import { checkinSeatButtons, manageSeatHref, type PendingLookup } from "./checkin-seat-actions";
 
 /**
@@ -19,6 +20,7 @@ export function CheckinSeatActions({
   busy,
   onRequest,
   onCancel,
+  sitHere,
 }: {
   tier: Tier | null | undefined;
   seat: SeatDto | null;
@@ -29,6 +31,8 @@ export function CheckinSeatActions({
   busy: boolean;
   onRequest: (seat: SeatDto) => void;
   onCancel: (requestId: string) => void;
+  /** "Sit here" in the own seat's detail while away from it (PRE-09); given only then. */
+  sitHere?: { onPress: () => void; seatCode: string };
 }) {
   const buttons = seat ? checkinSeatButtons(tier, seat, pending, roomDisabled) : null;
   const copy = checkinCopy.seatActions;
@@ -45,6 +49,19 @@ export function CheckinSeatActions({
         <p role="status" className="text-label font-semibold text-text-primary">
           {info}
         </p>
+      )}
+      {sitHere && (
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          <Button
+            type="button"
+            variant="tonal"
+            className="w-full sm:w-auto"
+            aria-label={movementCopy.sitHereLabel(sitHere.seatCode)}
+            onClick={sitHere.onPress}
+          >
+            {movementCopy.sitHere}
+          </Button>
+        </div>
       )}
       {seat && buttons && (primary !== null || href !== null) && (
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">

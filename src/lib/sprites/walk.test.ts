@@ -458,15 +458,23 @@ describe("hidden seats, skip", () => {
     expect(hiddenSeats(skipAll(state)).size).toBe(0);
   });
 
-  it("a click or any key skips; a modifier alone does not", () => {
-    expect(isSkipEvent({ type: "pointerdown" })).toBe(true);
-    for (const key of ["a", "Tab", "Escape", " ", "Enter"]) {
-      expect(isSkipEvent({ type: "keydown", key })).toBe(true);
+  it("only Esc alone skips", () => {
+    expect(isSkipEvent({ type: "keydown", key: "Escape" })).toBe(true);
+    for (const m of ["shiftKey", "ctrlKey", "altKey", "metaKey"]) {
+      expect(isSkipEvent({ type: "keydown", key: "Escape", [m]: true })).toBe(false);
     }
-    for (const key of ["Shift", "Control", "Alt", "Meta"]) {
+    for (const tagName of ["INPUT", "TEXTAREA", "SELECT"]) {
+      expect(isSkipEvent({ type: "keydown", key: "Escape", target: { tagName } })).toBe(false);
+    }
+    expect(
+      isSkipEvent({ type: "keydown", key: "Escape", target: { isContentEditable: true } }),
+    ).toBe(false);
+    expect(isSkipEvent({ type: "pointerdown" })).toBe(false);
+    expect(isSkipEvent({ type: "click" })).toBe(false);
+    for (const key of ["a", "Tab", " ", "Enter", "ArrowUp"]) {
       expect(isSkipEvent({ type: "keydown", key })).toBe(false);
     }
-    expect(isSkipEvent({ type: "keyup", key: "a" })).toBe(false);
+    expect(isSkipEvent({ type: "keyup", key: "Escape" })).toBe(false);
   });
 });
 

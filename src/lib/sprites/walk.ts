@@ -1,3 +1,4 @@
+import { isTypingTarget } from "./move-input";
 import { characterOfView } from "@/lib/character-look/resolve";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
 import { walkDir } from "./avatar";
@@ -307,10 +308,17 @@ export function drawPresence(
 /** Everything jumps to its end state. */
 export const skipAll = (_state: WalkState): WalkState => NO_WALKS;
 
-const MODIFIER_KEYS = new Set(["Shift", "Control", "Alt", "Meta"]);
-
-/** A click or any key skips the walks (PRE-07); a modifier alone does not. */
-export function isSkipEvent(e: { type: string; key?: string }): boolean {
-  if (e.type === "pointerdown") return true;
-  return e.type === "keydown" && !MODIFIER_KEYS.has(e.key ?? "");
+/** Only Esc alone skips the walks (PRE-07, OQ-119); not while typing, and clicks, arrows and drags never do. */
+export function isSkipEvent(e: {
+  type: string;
+  key?: string;
+  ctrlKey?: boolean;
+  altKey?: boolean;
+  metaKey?: boolean;
+  shiftKey?: boolean;
+  target?: unknown;
+}): boolean {
+  if (e.type !== "keydown" || e.key !== "Escape") return false;
+  if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return false;
+  return !isTypingTarget(e.target);
 }

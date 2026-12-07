@@ -225,9 +225,9 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-134 | Bulk device actions API for the holder: return, transfer, place / move / unplace | MERGED | P2 | M | api, security | SIM-128 | none | 1 | 2026-12-06 |
 | SIM-134.1 | My Portal → My devices: select many devices and run bulk actions | MERGED | P2 | M | ui, ux | SIM-134 | none | 1 | 2026-12-06 |
 | SIM-131 | Check-in view: drag to resize the side panel against the map | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-03 |
-| GAME-025 | Walk grid: free tiles and sit targets | DONE | P1 | S | architecture | — | none | 1 | 2026-12-07 |
+| GAME-025 | Walk grid: free tiles and sit targets | MERGED | P1 | S | architecture | — | none | 1 | 2026-12-07 |
 | GAME-026 | Sittable `chair.public` catalog item and sofa sit spots | BACKLOG | P1 | M | db, ui, architecture | GAME-025 | plan-approval | 0 | 2026-12-07 |
-| GAME-027 | Check-in map input model for free movement | BACKLOG | P1 | M | ui, ux | GAME-025 | none | 0 | 2026-12-07 |
+| GAME-027 | Check-in map input model for free movement | DONE | P1 | M | ui, ux | GAME-025 | none | 1 | 2026-12-07 |
 | GAME-028 | Own character movement controller | BACKLOG | P1 | M | ui, architecture | GAME-025, GAME-027 | none | 0 | 2026-12-07 |
 | GAME-029 | Depth-sorted character drawing with furniture | BACKLOG | P1 | M | ui, architecture | GAME-028 | none | 0 | 2026-12-07 |
 | GAME-030 | Ephemeral room position API | BACKLOG | P1 | M | api, security, architecture | GAME-025 | none | 0 | 2026-12-07 |
