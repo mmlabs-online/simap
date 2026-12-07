@@ -45,3 +45,45 @@ None. No review trigger matched: no `src/server/`, auth, migration or workflow p
 
 ### Follow-ups (out of scope)
 - None.
+
+## Attempt 2 — 2026-12-07
+Verdict: REWORK
+
+**Decision on AC5**: the busy-room part is still a blocker, and only Ming's plan change can clear it. No code change is needed. The implementer cannot fix it (verified below), so the orchestrator should **not** send this back for another implement round. Ask Ming one question: may the busy-room measurement (8 walkers + ambient, snow on vs off, WalkLayer cadence) move from AC5 to "Ming verification after merge"? I recommend yes; the reasons are under AC5. If Ming agrees and plan.md is amended, a re-review can PASS with no code change. Every other criterion and issue is now met.
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0, "All matched files use the correct format."
+- `pnpm typecheck && pnpm check:layers`: exit 0, "check-layers: 1592 files, no violations".
+- `pnpm test`: exit 0, "Test Files 627 passed | 1 skipped (628); Tests 6442 passed | 7 skipped (6449)". Matches impl-log Attempt 2 (+1 test, the new observer test).
+- `pnpm build`: exit 0.
+
+### Attempt 1 issues
+- Issue 2 (default MutationObserver): **fixed**. `src/ui/shell/snow-gate.test.ts:51-78` stubs the global with `vi.stubGlobal`. It asserts `{ target: root, options: { attributes: true, attributeFilter: ["data-season-snow"] } }`, checks that the recorded callback notifies and that cleanup disconnects. `afterEach(() => vi.unstubAllGlobals())` is at line 81.
+- Nits: **fixed**. `src/lib/snow.test.ts:91-97` has the new test name and chains `b.acc`. `src/ui/shell/SeasonEffects.tsx:8-12` uses a lazy module-level `MediaQueryList` (`getMql`). It is only created on the client because `subscribe` and `getSnapshot` run only in the browser. The server snapshot path does not touch `window`, and the "server render is empty" test still passes.
+- Issue 1 (AC5): partly resolved; see below.
+
+### Acceptance criteria
+- [x] AC1 to AC4: unchanged from attempt 1, and the evidence still holds. The rework touched only the three files above.
+- [ ] AC5: **measured part met; busy-room part unmeasured, and that is blocked outside the implementer's control.**
+  - Evidence read: impl-log "Performance (AC5), measured". On the sign-in screen with the real gate path (`data-season-snow="on"`), at 1440×900 light/dark, 390×844 DPR 3 with 4× CPU throttle light/dark, and 3840×2160: mean 0.064–0.211 ms per rAF callback, p95 ≤ 0.7 ms, max 2.4 ms (one frame, 4× throttle). That is under about 2 ms (OQ-131). Draw rate: 240–241 draws in 8 s = 30 fps. Long tasks: 0 with snow on, 0 with snow off. Backing store is DPR 1 at 390 (DPR 3 device) and at 3840×2160. I read the harness (`/tmp/claude-0/-home-user-simap/e235f573-a2eb-5f50-a4b0-fb18e021cb33/scratchpad/perf.cjs:13-25`). It wraps `requestAnimationFrame` to time each callback, counts `clearRect` calls, observes `longtask` entries and uses CDP `Emulation.setCPUThrottlingRate`, which is a sound method for the snow's JS cost. Limits: raster and composite cost of the full-viewport canvas layer are not included, and the 120-flake count at 3840 was not read in the browser (it is covered by `snow.test.ts` › "snowCount …").
+  - Blocker claim verified: the signed-in check-in view needs a dev token from `pnpm dev:token`, which signs in to Identity with a real email and password (README.md:18-26). This environment has no `.env.local` (only `.env.example`), no `SIMAP_DEV_*` env and no token file at `~/.config/simap/dev-token` (`scripts/dev-token.mjs:109-111`). Tokens are checked against Identity's JWKS (`src/server/identity/jwks.ts`), so faking one would mean building an auth bypass, which is not reasonable. The one unauthenticated room view, `/dev/roommap` (`src/app/dev/roommap/fixture.ts:60-72`), has 6 static seats and no walkers or ambient items, so it cannot stand in for the busy room without new demo code, which is out of plan (R4). My attempt 1 suggestion that a seeded DB would be enough was wrong: the seed does not get past sign-in.
+  - Why I recommend moving the remainder to Ming: the snow runs its own rAF loop on a separate canvas, and at 4× throttle its JS cost is about 0.2 ms mean. In a 33 ms frame budget this leaves the WalkLayer most of the frame. What is left to check is visual and composite behaviour (the WalkLayer cadence with an extra fixed layer on top), and a real device answers that better than headless Chromium. Ming already has a post-merge phone check of the check-in map with snow (plan.md:53-56). Suggested wording to add there: "Check-in room with about 8 walkers + ambient, Christmas + Snowfall on: walkers stay smooth on desktop and phone; Chrome Performance shows no long tasks from the snow canvas."
+
+### Issues
+#### Issue 1: 🔴 blocker, needs Ming's plan decision (not an implementer fix)
+- **Where**: plan.md:49 (AC5 row) vs impl-log "Performance (AC5), measured" (busy room NOT measured).
+- **Expected**: AC5 measured in a check-in room with 8 walkers + ambient, snow on vs off, WalkLayer cadence unchanged.
+- **Actual**: snow cost measured on the sign-in screen only. The busy room cannot be reached without Identity credentials (verified above).
+- **Fix instruction (orchestrator)**: escalate one question to Ming: move the busy-room part of AC5 to "Ming verification after merge" (wording above), or provide dev Identity credentials so it can be measured here. With the first answer, amend plan.md (the AC5 row covers the measured scope, and the remainder goes under Ming verification) and re-run review. No code change is expected.
+
+### Rules (CLAUDE.md)
+No violations. The rework stays inside `src/lib/snow.test.ts`, `src/ui/shell/SeasonEffects.tsx` and `src/ui/shell/snow-gate.test.ts`, all in the plan. check:layers is clean. R5: the new logic (MQL cache) is covered by existing gate and component tests. The AC5 gap is Issue 1.
+
+### Blockers from review agents
+None (no trigger paths changed).
+
+### Nits (do not block)
+- The impl-log light/dark rows use Playwright `colorScheme`. If the app theme follows a stored preference rather than `prefers-color-scheme`, the "dark" rows may have measured the light theme. Snow colour does not change draw cost, so this does not matter for the numbers.
+
+### Follow-ups (out of scope)
+- Optional: a dev-only busy-room fixture (walkers + ambient) under `/dev/roommap`, so performance can be measured without Identity credentials.

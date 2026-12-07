@@ -296,7 +296,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-140.1 | Catalog-driven item spec for the validator, layout read and walk grid (no behaviour change) | PLANNING | P2 | M | architecture | — | none | 0 | 2026-12-07 |
 | SIM-141 | Store the season effects per org and serve them via the API | MERGED | P1 | M | db, api, security | — | plan-approval | 0 | 2026-12-07 |
 | SIM-142 | Season effects on the device and the Theme page switches | MERGED | P1 | M | ui, ux, architecture | SIM-141 | none | 1 | 2026-12-07 |
-| SIM-143 | Snowfall overlay | REWORK | P1 | M | ui, ux, architecture | SIM-142 | none | 1 | 2026-12-07 |
+| SIM-143 | Snowfall overlay | BLOCKED | P1 | M | ui, ux, architecture | SIM-142 | none | 2 | 2026-12-07 |
 | SIM-144 | Christmas stocking cursor | BACKLOG | P1 | S | ui, ux | SIM-142 | none | 0 | 2026-12-07 |
 | SIM-140.2 | Catalog-driven item spec for the renderer and the layout editor (no behaviour change) | BACKLOG | P2 | M | architecture, ui | SIM-140.1 | none | 0 | 2026-12-06 |
 | SIM-140.3 | Map items: expand migration and read/render support for Admin-created rows | BACKLOG | P2 | M | db, architecture | SIM-140.2 | plan-approval | 0 | 2026-12-06 |

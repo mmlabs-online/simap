@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | BLOCKED |
 | Priority | P1 |
 | Size | M |
 | Areas | ui, ux, architecture |
 | Gate | none |
 | Depends on | SIM-142 |
-| Needs Ming | — |
-| Attempts | 1 |
+| Needs Ming | [ ] AC5 busy-room perf (8 walkers, snow on/off) → move to Ming post-merge verification, or give dev Identity credentials |
+| Attempts | 2 |
 | Created | 2026-12-07 |
-| Claimed by | claude@2026-12-07T05:00Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -51,3 +51,9 @@ Spec SHL-06 *Snowfall*, *Snow stays light*, *Reduced motion*, *Accessibility*; O
 - Merge approved (2026-12-07, batch 2026-12-07-1).
 
 ## Handoff
+
+### 2026-12-07 — claude — BLOCKED (waiting for Ming)
+- Agent calls: 7 in total (PLAN phase: frontend-developer×1 33k, ux-architect×1 40k, planner×1 opus 116k; build: implementer×2 62k + 35k, reviewer×2 64k + 40k).
+- Done: attempt 1 (snow overlay) → reviewer REWORK (AC5 unmeasured, MutationObserver path untested); attempt 2 (cc5520e3) fixed the test and nits and measured AC5 on the sign-in screen: mean ≤ 0.21 ms per frame, p95 ≤ 0.7 ms, 30 fps, 0 long tasks at 1440×900, 390×844 4× CPU, 3840×2160. Reviewer attempt 2: code OK, REWORK only on AC5's busy-room part.
+- Blocker: the signed-in check-in view needs `pnpm dev:token` with real Identity credentials, which this environment lacks; `/dev/roommap` has no walkers. Only Ming can move the busy-room run to post-merge verification (wording in review.md).
+- Next: Ming answers; if "move it", update plan.md AC5 and re-review (PASS expected with no code change), then PR and merge; then SIM-144.
