@@ -3,9 +3,20 @@ import { describe, expect, it } from "vitest";
 import type { ButtonAction } from "@/lib/checkin-popup";
 import { CheckinButton } from "./CheckinButton";
 
-const render = (action: ButtonAction, busy = false, errorCode: string | null = null) =>
+const render = (
+  action: ButtonAction,
+  busy = false,
+  errorCode: string | null = null,
+  back?: () => void,
+) =>
   renderToStaticMarkup(
-    <CheckinButton action={action} busy={busy} errorCode={errorCode} onPress={() => {}} />,
+    <CheckinButton
+      action={action}
+      busy={busy}
+      errorCode={errorCode}
+      onPress={() => {}}
+      onBackToSeat={back}
+    />,
   );
 
 describe("CheckinButton", () => {
@@ -29,5 +40,16 @@ describe("CheckinButton", () => {
     const html = render({ kind: "checkout" }, true);
     expect(html).toContain("disabled");
     expect(html).toContain('aria-busy="true"');
+  });
+  it("Back to my seat shows only beside Check out, labelled", () => {
+    const html = render({ kind: "checkout" }, false, null, () => {});
+    expect(html).toContain(">Back to my seat<");
+    expect(html).toContain('aria-label="Walk back to my seat"');
+    expect(html).toContain('type="button"');
+    expect(render({ kind: "checkout" })).not.toContain("Back to my seat");
+    expect(render({ kind: "retry" }, false, null, () => {})).not.toContain("Back to my seat");
+    expect(render({ kind: "checkin", roomId: "r" }, false, null, () => {})).not.toContain(
+      "Back to my seat",
+    );
   });
 });

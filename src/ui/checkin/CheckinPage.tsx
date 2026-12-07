@@ -25,6 +25,7 @@ import {
 } from "@/lib/room-switcher";
 import type { RoomDto } from "@/lib/rooms/types";
 import { offeredRooms } from "@/lib/rooms/visibility";
+import { canSteer, showBackToSeat, showSitHere, type MoveHandle } from "@/lib/sprites/move-input";
 import { placedArtEntries } from "@/lib/sprites/item-art";
 import { uploadedRefsOf } from "@/lib/sprites/worn-sheets";
 import { useApiFetch } from "../auth/api-fetch-context";
@@ -72,6 +73,8 @@ import { usePresencePoll } from "./usePresencePoll";
 import { useRoomEvents } from "./useRoomEvents";
 import { useRoomPresence } from "./useRoomPresence";
 import { WhosHere } from "./WhosHere";
+
+const EMPTY_SET: ReadonlySet<string> = new Set();
 
 function CheckinPageInner() {
   const apiFetch = useApiFetch();
@@ -225,6 +228,11 @@ function CheckinPageInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [chatBubbles, mapView?.seatViews, memberKey],
   );
+  const my = myPresence.data?.presence ?? null;
+  const steer = canSteer({ myRoomId: my?.roomId ?? null, shownRoomId: roomId });
+  // PRE-09: the map's controller (GAME-028) fills the handle and reports `away`; until then both stay inert.
+  const moveHandle = useRef<MoveHandle | null>(null);
+  const [away, setAway] = useState(false);
   const presenceView =
     mapView && roomId !== null
       ? {
@@ -240,8 +248,20 @@ function CheckinPageInner() {
           busy: mover.busy,
           focusSeat: focus,
           bubbles: bubbleText,
+          move:
+            steer && my
+              ? {
+                  ownSeatId: my.seatId,
+                  takenSitSpots: EMPTY_SET,
+                  onAwayChange: setAway,
+                  handle: moveHandle,
+                }
+              : undefined,
         }
       : undefined;
+  const backToSeat = () => {
+    moveHandle.current?.intent({ kind: "seat" });
+  };
   // `useRoomPresence` stays "loading" for a null room id, so a room that did not resolve shows the error here.
   let listStatus: "loading" | "ready" | "error" = roomPresence.status;
   if (roomId === null) listStatus = resolution.kind === "loading" ? "loading" : "error";
@@ -395,7 +415,22 @@ function CheckinPageInner() {
     <>
       <CheckinView
         state={state}
-        button={<CheckinButton {...flow.button} />}
+        button={
+          <CheckinButton
+            {...flow.button}
+            onBackToSeat={
+              steer &&
+              showBackToSeat({
+                my,
+                shownRoomId: roomId,
+                checkoutShown: flow.button.action.kind === "checkout",
+                away,
+              })
+                ? backToSeat
+                : undefined
+            }
+          />
+        }
         sidePanel={
           <CheckinSidePanel
             tab={tab}
@@ -481,6 +516,12 @@ function CheckinPageInner() {
               busy={seatRequest.busy}
               onRequest={(seat) => void seatRequest.request(seat)}
               onCancel={(id) => void seatRequest.cancel(id)}
+              sitHere={
+                panelSeat &&
+                showSitHere({ my, shownRoomId: roomId, detailSeatId: panelSeat.id, away })
+                  ? { onPress: backToSeat, seatCode: panelSeat.code }
+                  : undefined
+              }
             />
           }
         />
