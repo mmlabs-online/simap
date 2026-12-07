@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | REWORK |
 | Priority | P2 |
 | Size | M |
 | Areas | db, architecture |
 | Gate | plan-approval |
 | Depends on | SIM-140.2 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-06 |
 | Claimed by | claude@2026-12-07T08:00:07Z |
 | PR | — |

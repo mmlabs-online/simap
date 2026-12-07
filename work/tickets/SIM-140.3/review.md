@@ -79,7 +79,7 @@ tag in `work/tickets/SIM-140.4/ticket.md`) before SIM-140.4 runs.
   C1-C6, C8-C12).
 
 ### Blockers from review agents
-<Filled by the orchestrator from security-review.md, if any.>
+- None: security-review.md (Attempt 1) has no 🔴 and no 🟡 findings.
 
 ### Nits (do not block)
 - C6 (`custom-items.db.test.ts:305`) asserts a `placeholder` op on layer `wall` but not the plan's "1×1 box at
