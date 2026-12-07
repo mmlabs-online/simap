@@ -1,0 +1,12 @@
+import type { ConfigChildId } from "@/lib/nav";
+
+export const configurationsCopy = {
+  title: "Configurations",
+  noAccess: "Only admins can change configurations.",
+  descriptions: {
+    deviceTypes: "Define the kinds of device your organization tracks.",
+    mapItems: "Manage the furniture and objects placed on room maps.",
+    characters: "Choose the colours and hair styles members can pick for their character.",
+    theme: "Turn a seasonal colour theme on or off for everyone.",
+  } satisfies Record<ConfigChildId, string>,
+};

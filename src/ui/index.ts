@@ -36,6 +36,7 @@ export { GroupsPage } from "./groups/GroupsPage";
 export { DeviceTypesPage } from "./deviceTypes/DeviceTypesPage";
 export { MapItemsPage } from "./mapItems/MapItemsPage";
 export { CharactersPage } from "./characters/CharactersPage";
+export { ConfigurationsPage } from "./configurations/ConfigurationsPage";
 export { CreditsPage } from "./credits/CreditsPage";
 export { ApprovalsPage } from "./requests/ApprovalsPage";
 export { RequestsRedirect } from "./requests/RequestsRedirect";

@@ -14,6 +14,7 @@ export const ICON_NAMES = [
   "chair",
   "check",
   "close",
+  "contrast",
   "copyright",
   "dark_mode",
   "description",
@@ -22,6 +23,7 @@ export const ICON_NAMES = [
   "edit_square",
   "event",
   "event_seat",
+  "expand_more",
   "fact_check",
   "factory",
   "grid_view",
@@ -49,6 +51,7 @@ export const ICON_NAMES = [
   "space_dashboard",
   "swap_horiz",
   "sync",
+  "tune",
   "undo",
   "upload",
 ] as const;

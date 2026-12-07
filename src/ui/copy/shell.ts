@@ -63,9 +63,11 @@ export const shellCopy = {
     approvals: "Approvals",
     groups: "Groups",
     audit: "Audit log",
+    configurations: "Configurations",
     deviceTypes: "Device types",
     mapItems: "Map items",
     characters: "Characters",
+    theme: "Theme",
     roomEditor: "Edit room layout",
   } satisfies Record<NavId, string>,
   tiers: {
