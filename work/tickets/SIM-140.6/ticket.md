@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P3 |
 | Size | S |
 | Areas | architecture |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-06 |
-| Claimed by | claude@2026-12-07T09:29:00Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -40,5 +40,12 @@ The LAY-08 AI layout generator offers new item kinds shown in palette to the mod
 - Manual: Ming checks after merge where the ticket changes what Admins or members see.
 
 ## Notes / answers from Ming
+Waiting for Ming: the LAY-08 prompt catalog and compiler do not exist yet (SIM-119.3, SIM-119.4 are BACKLOG). Choose: (a, default) add SIM-119.3 and SIM-119.4 to `Depends on` and re-plan once both are merged; or (b) fold the custom-row requirement into SIM-119.3 / SIM-119.4 as an extra acceptance criterion and close SIM-140.6. See plan.md (Status: BLOCKED, provisional design).
 
 ## Handoff
+
+### 2026-12-07 — claude — BLOCKED
+- Agent calls: 1 (planner×1 sonnet 39k; fast lane, no consult).
+- Done: plan.md written with Status BLOCKED and a provisional design (offer only shown rows; custom rows by name/group/size/kind, no purpose text; compiler resolves through `catalogSpecs`; hidden/unknown `custom.<n>` rejected; never desk/chair; 8 tests listed). Orchestrator confirmed `src/lib/layout-ai/` is absent and SIM-119.1–119.6 are BACKLOG.
+- In progress / next: Ming picks (a) or (b) in Notes; with (a) the ticket waits for SIM-119.3 and SIM-119.4, then /run SIM-140.6 re-plans with real file paths.
+- Gotchas: the ticket's `Depends on` (SIM-140.3 only) missed the LAY-08 tickets.
