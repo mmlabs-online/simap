@@ -166,6 +166,28 @@ describe("PUT /api/rooms/{id}/layout", () => {
     expect(svc.saveRoomLayout).toHaveBeenCalledTimes(1);
   });
 
+  it("RT1 a custom fixture and floor pass the pre-check; a custom seat sprite is 422", async () => {
+    fakeAuth("simap:admin");
+    svc.saveRoomLayout.mockResolvedValue({ ok: true, value: { version: 1 } });
+    const custom = {
+      ...SAVE,
+      floors: [{ sprite: "custom.7", x: 0, y: 0, w: 1, h: 1 }],
+      fixtures: [{ sprite: "custom.7", x: 2, y: 2, rotation: 0 }],
+    };
+    expect((await PUT(put(custom), route(ID))).status).toBe(200);
+    expect(svc.saveRoomLayout).toHaveBeenCalledTimes(1);
+    svc.saveRoomLayout.mockClear();
+    const seat = {
+      ...SAVE,
+      seats: [
+        { id: "00000000-0000-4000-8000-000000000001", sprite: "custom.1", x: 0, y: 0, rotation: 0 },
+      ],
+    };
+    const res = await PUT(put(seat), route(ID));
+    expect(res.status).toBe(422);
+    expect(svc.saveRoomLayout).not.toHaveBeenCalled();
+  });
+
   it("maps each refusal: 404, 409 stale, 409 seats changed, 422 too many seats, overlap, hidden", async () => {
     fakeAuth("simap:admin");
     const cases = [
