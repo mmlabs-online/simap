@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-07 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/339 |
 
 Track: GAME (runs on `main`, D144). Branch `ticket/GAME-031` from `origin/main`; PR into `main`.
 
