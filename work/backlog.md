@@ -280,7 +280,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-023.1 | Wardrobe upload: worn preview | MERGED | P3 | M | ui | GAME-023 | none | 1 | 2026-12-06 |
 | GAME-023.2 | Wardrobe upload: preview uploaded items in the Items list | MERGED | P3 | M | ui | GAME-023.1 | none | 0 | 2026-12-06 |
 | GAME-024 | Draw uploaded wardrobe items on maps and in the member picker | MERGED | P3 | M | ui, architecture | GAME-023.2 | none | 0 | 2026-12-06 |
-| BUG-013 | /checkin on desktop scrolls the whole page (chat sr-only spans stretch `main`) | DONE | P1 | S | ui, ux | — | plan-approval | 1 | 2026-12-07 |
+| BUG-013 | /checkin on desktop scrolls the whole page (chat sr-only spans stretch `main`) | MERGED | P1 | S | ui, ux | — | plan-approval | 1 | 2026-12-07 |
 | BUG-014 | "My seat" tint shows as separate teal boxes, one per desk tile | MERGED | P2 | S | ui | — | none | 0 | 2026-12-06 |
 | BUG-015 | Check-in map: some names fall back to a dot (hover only); tags not above the character's head | MERGED | P1 | M | ui, ux | — | plan-approval | 1 | 2026-12-06 |
 | BUG-016 | Devices on a desk spill off the tabletop and overlap (n/e/w desks, non-standard desk art) | MERGED | P2 | M | ui, architecture | — | none | 2 | 2026-12-06 |
@@ -292,7 +292,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-137 | Season colour framework and the Christmas palette | MERGED | P1 | M | architecture, ui | SIM-136 | plan-approval | 0 | 2026-12-07 |
 | SIM-138 | Configurations nav group for Admin settings pages | MERGED | P1 | M | ui, ux | — | plan-approval | 0 | 2026-12-07 |
 | SIM-139 | Configurations → Theme page to set the org season | MERGED | P1 | S | ui, ux | SIM-136, SIM-137, SIM-138 | plan-approval | 0 | 2026-12-07 |
-| BUG-020 | release.yml `release-log` job runs on `ubuntu-latest`, not the D84 runner expression (CI red on main) | DONE | P0 | XS | architecture | — | plan-approval | 0 | 2026-12-07 |
+| BUG-020 | release.yml `release-log` job runs on `ubuntu-latest`, not the D84 runner expression (CI red on main) | MERGED | P0 | XS | architecture | — | plan-approval | 0 | 2026-12-07 |
 | SIM-140.1 | Catalog-driven item spec for the validator, layout read and walk grid (no behaviour change) | BACKLOG | P2 | M | architecture | — | none | 0 | 2026-12-06 |
 | SIM-140.2 | Catalog-driven item spec for the renderer and the layout editor (no behaviour change) | BACKLOG | P2 | M | architecture, ui | SIM-140.1 | none | 0 | 2026-12-06 |
 | SIM-140.3 | Map items: expand migration and read/render support for Admin-created rows | BACKLOG | P2 | M | db, architecture | SIM-140.2 | plan-approval | 0 | 2026-12-06 |
