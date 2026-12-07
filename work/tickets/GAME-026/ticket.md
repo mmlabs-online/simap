@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | State | BACKLOG |
-| Priority | P3 |
+| Priority | P1 |
 | Size | M |
 | Areas | db, ui, architecture |
 | Gate | plan-approval |
