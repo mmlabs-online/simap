@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | db, architecture |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-06 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-07T08:00:07Z |
 | PR | — |
 
 ## Goal
@@ -46,6 +46,7 @@ Let a `map_items` row exist that is not a library item (key `custom.<n>`, D151),
 
 ## Notes / answers from Ming
 Waiting for Ming: plan approval (High tier) — work/ming-todo.md M-148.
+- Plan approved (2026-12-07, Ming: "duyệt plan SIM-140.3, chạy tiếp"), assumptions A1–A7 as written.
 
 ## Handoff
 
