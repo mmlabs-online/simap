@@ -129,7 +129,13 @@ export function presenceStep(
   return { baseline: next, intents: same ? diffPresence(baseline, next) : [] };
 }
 
-function plan(intent: Intent, grid: WalkGrid, now: number, transition: boolean): ActiveWalk[] {
+/** The animations of one presence change (PRE-07): a walk, or fades when there is no door or path. */
+export function planWalk(
+  intent: Intent,
+  grid: WalkGrid,
+  now: number,
+  transition: boolean,
+): ActiveWalk[] {
   const chair = (seat: string) => grid.spots[seat];
   const rest = (seat: string) => restPose(chair(seat));
   const base = { seed: intent.who.seed, who: intent.who, t0: now };
@@ -199,7 +205,7 @@ export function startWalks(
   if (opts.reduced) return NO_WALKS;
   let walks = state.walks;
   for (const intent of intents) {
-    const added = plan(intent, grid, now, opts.transition === true);
+    const added = planWalk(intent, grid, now, opts.transition === true);
     if (added.length === 0) continue;
     const kept = walks.filter((w) => w.seed !== intent.who.seed);
     if (kept.length + added.length > MAX_WALKERS) continue;

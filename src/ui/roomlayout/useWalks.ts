@@ -13,7 +13,9 @@ import {
   type Baseline,
   type WalkState,
 } from "@/lib/sprites/walk";
+import { splitOwn } from "@/lib/sprites/move";
 import type { WalkGrid } from "@/lib/sprites/walk-path";
+import type { OwnMove } from "./ownMove";
 
 type Input = {
   roomId: string;
@@ -24,12 +26,15 @@ type Input = {
   reduced: boolean;
   /** The atlas has the sit<->stand transition frames (GAME-011). */
   transition: boolean;
+  /** The own character's controller: it owns every walk of the member's own seat (GAME-028). */
+  own: OwnMove;
+  ownWalking: boolean;
 };
 
 /**
  * Walk-in, walk-out and move animations (PRE-07), derived from the changes between two presence answers. Runs in a
  * layout effect so the seats being walked to are hidden before the browser paints the new presence. Esc alone
- * ends every walk at once (clicks, taps, arrows and drags do not); reduced motion shows the end state.
+ * ends every walk at once (the own character's too) (clicks, taps, arrows and drags do not); reduced motion shows the end state.
  */
 export function useWalks({
   roomId,
@@ -39,6 +44,8 @@ export function useWalks({
   grid,
   reduced,
   transition,
+  own,
+  ownWalking,
 }: Input) {
   const [state, setState] = useState<WalkState>(NO_WALKS);
   const baseline = useRef<Baseline | null>(null);
@@ -47,7 +54,12 @@ export function useWalks({
     const step = presenceStep(baseline.current, { roomId, layout, presence, views: seatViews });
     baseline.current = step.baseline;
     if (step.intents.length === 0 || !grid) return;
-    setState((s) => startWalks(s, step.intents, grid, performance.now(), { reduced, transition }));
+    // The member's own seat never reaches the presence walks: the controller walks from where the character is.
+    const { own: mine, others } = splitOwn(step.intents, own.get().ownSeed);
+    if (mine.length > 0) own.presence(mine, { grid, reduced, transition });
+    if (others.length > 0) {
+      setState((s) => startWalks(s, others, grid, performance.now(), { reduced, transition }));
+    }
     // A walk starts only from a change of the answer; the grid, views and motion setting are read as of that change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roomId, layout, presence]);
@@ -56,17 +68,28 @@ export function useWalks({
     if (reduced) setState(skipAll);
   }, [reduced]);
 
-  const active = state.walks.length > 0;
+  // A walk of the member that started before the own seat was known continues as the own walk.
+  const ownSeed = own.get().ownSeed;
+  useLayoutEffect(() => {
+    if (ownSeed === null) return;
+    const mine = state.walks.filter((w) => w.seed === ownSeed);
+    if (mine.length === 0 || !own.adopt(mine[mine.length - 1])) return;
+    setState((s) => ({ walks: s.walks.filter((w) => w.seed !== ownSeed) }));
+  }, [ownSeed, state.walks, own]);
+
+  const active = state.walks.length > 0 || ownWalking;
   useEffect(() => {
     if (!active) return;
     const skip = (e: KeyboardEvent) => {
-      if (isSkipEvent(e)) setState(skipAll);
+      if (!isSkipEvent(e)) return;
+      setState(skipAll);
+      own.skip();
     };
     window.addEventListener("keydown", skip, { passive: true });
     return () => {
       window.removeEventListener("keydown", skip);
     };
-  }, [active]);
+  }, [active, own]);
 
   // Keyed by value so a walk that changes nothing for the static layer does not rebuild the draw list.
   const hiddenKey = [...hiddenSeats(state)].sort().join("|");

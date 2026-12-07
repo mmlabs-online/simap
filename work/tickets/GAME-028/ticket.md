@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P1 |
 | Size | M |
 | Areas | ui, architecture |
 | Gate | none |
 | Depends on | GAME-025, GAME-027 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 2 |
 | Created | 2026-12-07 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/332 |
 
 Track: GAME (runs on `main`, D144). Branch `ticket/GAME-028` from `origin/main`; PR into `main`.
 
@@ -53,3 +53,9 @@ Spec PRE-09 *Who can move, where*, *Drawing* (reduced motion), *Shared positions
 —
 
 ## Handoff
+
+### 2026-12-07 — claude — DONE
+- Agent calls: 7 (PLAN: frontend-developer×1 25k, software-architect×1 55k, planner×1 106k; build: implementer×2 139k + 11k, reviewer×2 90k + ~20k).
+- Done: attempt 1 (80b9448a) → REWORK (move seat while away walked from the old seat; live region announced presence walks; repeated text not re-announced under reduced motion); attempt 2 (66692cb6) fixed all three; reviewer PASS; PR https://github.com/mmlabs-online/simap/pull/332 (Medium, merge approved).
+- Next: CI, squash-merge; then GAME-026 (High, Ming merges).
+- Follow-ups: look captured at motion creation (mid-session look change not picked up); reduced-motion move to the current tile faces south; camera follow sets scroll directly (may fight the zoom ease); brief window after a move response where "Back to my seat" heads for the old seat. Size ~800 product lines accepted by the reviewer (no split).

@@ -230,9 +230,12 @@ function CheckinPageInner() {
   );
   const my = myPresence.data?.presence ?? null;
   const steer = canSteer({ myRoomId: my?.roomId ?? null, shownRoomId: roomId });
-  // PRE-09: the map's controller (GAME-028) fills the handle and reports `away`; until then both stay inert.
+  // PRE-09: the map's controller fills the handle and reports `away`.
   const moveHandle = useRef<MoveHandle | null>(null);
   const [away, setAway] = useState(false);
+  useEffect(() => {
+    if (!steer) setAway(false);
+  }, [steer]);
   const presenceView =
     mapView && roomId !== null
       ? {
