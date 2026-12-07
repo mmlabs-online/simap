@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { catalogFootprints } from "@/lib/map-items/footprints";
+import { specsWithSizes } from "@/lib/sprites/item-spec";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
 import {
   type LayoutItem,
@@ -141,7 +142,11 @@ export function RoomMap({
   const grid = useMemo(
     () =>
       presenceView
-        ? walkGrid(layout, catalogFootprints(items ?? [], registryFootprints), seatShapes)
+        ? walkGrid(
+            layout,
+            specsWithSizes(catalogFootprints(items ?? [], registryFootprints)),
+            seatShapes,
+          )
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [layout, items, seatShapes, presenceView !== undefined],

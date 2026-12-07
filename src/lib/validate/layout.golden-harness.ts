@@ -1,5 +1,5 @@
-import { catalogFootprints } from "@/lib/map-items/footprints";
 import type { SeatShape } from "@/lib/seat-sets/shape";
+import { catalogSpecs, registrySpecs } from "@/lib/sprites/item-spec";
 import type { RoomLayout } from "@/lib/sprites/layout";
 import {
   parseStoredFloors,
@@ -11,9 +11,8 @@ import {
 import { walkGrid } from "@/lib/sprites/walk-path";
 import {
   checkLayoutBasics,
-  checkLayoutRules,
-  registryFootprints,
-  validateLayoutSave,
+  checkLayoutRulesSpec,
+  validateLayoutSaveSpec,
   type LayoutRulesInput,
 } from "@/lib/validate/layout";
 
@@ -28,18 +27,18 @@ export type Mode = "registry" | { read: Rows } | { saveMode: Rows };
 
 const lookupOf = (mode: Mode) =>
   mode === "registry"
-    ? registryFootprints
+    ? registrySpecs
     : "read" in mode
-      ? catalogFootprints(mode.read, registryFootprints)
-      : catalogFootprints(mode.saveMode);
+      ? catalogSpecs(mode.read, registrySpecs)
+      : catalogSpecs(mode.saveMode);
 
 export const rules = (layout: LayoutRulesInput, mode: Mode) =>
-  checkLayoutRules(layout, lookupOf(mode));
+  checkLayoutRulesSpec(layout, lookupOf(mode));
 
 export const basics = (layout: LayoutRulesInput) => checkLayoutBasics(layout);
 
 export const save = (body: unknown, mode: Mode, shapes: Readonly<Record<string, SeatShape>> = {}) =>
-  validateLayoutSave(body, lookupOf(mode), shapes);
+  validateLayoutSaveSpec(body, lookupOf(mode), shapes);
 
 export const resolve = (
   room: StoredRoom,
