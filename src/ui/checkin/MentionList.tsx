@@ -34,7 +34,7 @@ export function MentionList({
   atlas: Atlas | null;
 }) {
   return (
-    <div className="absolute inset-x-0 bottom-full z-10 mb-1 max-h-44 overflow-y-auto rounded-lg border border-border bg-surface shadow-card">
+    <div className="absolute inset-x-0 bottom-full z-30 mb-1 max-h-44 overflow-y-auto rounded-lg border border-border bg-surface shadow-card">
       {rows.length > 0 && (
         <div
           id={id}

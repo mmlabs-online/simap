@@ -6,6 +6,7 @@ import { SEASON_INIT_SCRIPT } from "@/lib/season";
 import { SIDEBAR_INIT_SCRIPT } from "@/lib/sidebar";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { shellCopy } from "@/ui/copy/shell";
+import { SeasonEffects } from "@/ui/shell/SeasonEffects";
 import "./globals.css";
 
 // App font: Be Vietnam Pro replaces DM Sans (D102), which lacks most Vietnamese letters (ơ, ư, ạ, ệ ...). It is not a
@@ -60,7 +61,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {/* Icon font is global on purpose: the root layout loads it for every route. */}
         <link rel="stylesheet" href={iconFontHref()} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <SeasonEffects />
+      </body>
     </html>
   );
 }

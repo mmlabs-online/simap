@@ -16,6 +16,10 @@ import type { ShellActions } from "./session";
 import { SidebarToggle } from "./SidebarToggle";
 import { ThemeToggle } from "./ThemeToggle";
 
+// App z scale (root stacking context): map (isolated) < header 5 < mobile nav 10 / sticky 10-20 / check-in slot 20
+// < snow 25 (SNOW_Z, src/lib/snow.ts) < HelpFab and chat pickers 30 < header with notification panel 35
+// < RoomSwitcher 40 < nav rail 45 (tooltips 20, flyout 50 inside) < dev banner 50 < skip link 70 < native dialogs
+// (top layer). A future toast must sit above 25. snow-z.test.ts guards the order.
 /**
  * Presentational app shell: sidebar (>= 800 px) or bottom bar, header and main.
  * Takes the session as a prop so it renders without a router or context.
