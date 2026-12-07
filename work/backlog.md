@@ -293,6 +293,12 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-138 | Configurations nav group for Admin settings pages | MERGED | P1 | M | ui, ux | — | plan-approval | 0 | 2026-12-07 |
 | SIM-139 | Configurations → Theme page to set the org season | MERGED | P1 | S | ui, ux | SIM-136, SIM-137, SIM-138 | plan-approval | 0 | 2026-12-07 |
 | BUG-020 | release.yml `release-log` job runs on `ubuntu-latest`, not the D84 runner expression (CI red on main) | DONE | P0 | XS | architecture | — | plan-approval | 0 | 2026-12-07 |
+| SIM-140.1 | Catalog-driven item spec for the validator, layout read and walk grid (no behaviour change) | BACKLOG | P2 | M | architecture | — | none | 0 | 2026-12-06 |
+| SIM-140.2 | Catalog-driven item spec for the renderer and the layout editor (no behaviour change) | BACKLOG | P2 | M | architecture, ui | SIM-140.1 | none | 0 | 2026-12-06 |
+| SIM-140.3 | Map items: expand migration and read/render support for Admin-created rows | BACKLOG | P2 | M | db, architecture | SIM-140.2 | plan-approval | 0 | 2026-12-06 |
+| SIM-140.4 | Map items: create and duplicate API for new item kinds | BACKLOG | P2 | M | api, security | SIM-140.3 | none | 0 | 2026-12-06 |
+| SIM-140.5 | Map items page: New item and Duplicate | BACKLOG | P2 | M | ui, ux | SIM-140.4 | none | 0 | 2026-12-06 |
+| SIM-140.6 | AI layout (LAY-08) offers Admin-created items | BACKLOG | P3 | S | architecture | SIM-140.3 | none | 0 | 2026-12-06 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 

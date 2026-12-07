@@ -140,7 +140,7 @@ needs to show.
 | DeviceHandoff | org, device, kind (transfer / return / extension), from member, to member (transfer), requested by, note, new expiry (extension), status (pending / confirmed / declined / cancelled), decided by, decided at | At most one pending per device (DEV-08 to DEV-10). Device history (DEV-11) is read from these rows and the audit log. |
 | SeatRequest | org, seat, subject member (who will sit there), created by, status (pending / approved / rejected / cancelled), note, decided by, decided at | |
 | DeviceType | org, name (unique, case- and space-insensitive), desk slot, optional image | Org catalog (D61); devices match it by name, no reference. |
-| MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). |
+| MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). LAY-07 phase 3 (D151): Admin-created rows with a server key `custom.<n>`, plus kind (furniture / wall / floor), blocks (yes/no) and directional (yes/no), fixed after creation; never deleted. |
 | SeatSet | org, name (unique, case- and space-insensitive), mode (desk + chair / desk only / chair only), desk item (`desk` group, 2 × 1), chair item (`chair` group), art per direction for its desk and chair, hidden (yes/no), default (yes/no) | LAY-07 phase 2 (D107). Several per org; the seeded "Standard" set (`desk.single` + `chair.office`) is the default and cannot be hidden. Every seat stores its set. Never deleted. |
 | CharacterOption | org, kind (skin / hair colour / shirt colour / pants and shoes colour / hair style), name (unique within its kind, case- and space-insensitive), colour (colour kinds) or built-in style key (hair style), built-in key (seeded rows only), order, hidden (yes/no) | VIS-06 (D136). Seeded per org from today's ramps and the built-in hair styles; existing looks map to these rows. Admins add colours; hair styles are built-in only. Never deleted; a hidden option stays on members who wear it. |
 | WardrobeItem | org, slot (top / outfit / headwear / face; hand later with SIM-089), name (unique within the slot, case- and space-insensitive), art (bundled sprite key or uploaded sheet file reference), hair mode (headwear: full / trim / hidden), recolourable (yes/no), order, hidden (yes/no), licence confirmed by and at (uploads) | VIS-06, VIS-07 (D137). Bundled starter items seeded per org; Admin uploads belong to their org and are worn only there. Free to wear; no ownership in v1. Never deleted. |
@@ -683,7 +683,8 @@ and are not chosen per item. Every bundled third-party package is credited on th
 vào sơ đồ phòng kèm ảnh cho item đó"; "idea là để admin có quyền điều chỉnh list items này và cách nó hiển thị (ảnh)
 trên layout")
 **Phase 1 (D66): the Admin manages the existing library items.** Creating new item kinds, several desk looks per
-org and a per-desk look choice are a later phase. Phase 2 "Seat sets" (D107) is below.
+org and a per-desk look choice are a later phase. Phase 2 "Seat sets" (D107) is below; it gives several desk looks.
+Creating new item kinds is Phase 3 below (D151).
 - [ ] An Admin has a "Map items" management page (clean UI kit, D52), beside Device types, that controls the editor's
   "Add items" palette (LAY-03) and how each item looks on the map. Any member can read the catalog (the map needs
   it); only an Admin changes it.
@@ -749,6 +750,51 @@ chair only (no desk)"; defaults of OQ-79 to OQ-88 accepted: "đồng ý tất c�
 - [ ] Constraints: one placed set = one seat record (seat codes, SEA-01 guard, assignment, requests, presence and
   devices per seat; status not stored, invariant 6); auth refusals only from the auth wrapper, domain refusals 409/422
   (R7); schema changes expand-only (R2).
+
+**LAY-07 Phase 3: New item kinds** (D151) (Ming 2026-12-06: "Admin tự tạo item mới ngay trên trang
+Map items"; the Admin creates new map item kinds on the Map items page. Approved by Ming on 2026-12-06
+("đồng ý", D151) with OQ-109 to OQ-117 at their defaults; numbered Phase 3 because Phase 2 is Seat sets. Amends D66 (1) "no Admin-created item kinds".)
+- [ ] **Where.** A "New item" button on the Admin "Map items" page (Configurations → Map items, D147), clean UI kit
+  (D52). Only an Admin creates; any member reads the new items through the existing catalog read (hidden items as D67).
+  Every create is audited (SYS-03) and org-scoped (R6). Auth refusals only from the auth wrapper; domain refusals
+  409/422 (R7).
+- [ ] **Fields.** Name (the LAY-07 rules: unique in the org with library items, case- and space-insensitive, at most 60
+  characters), group (an existing group or a new group name, at most 40 characters; the item goes last in its group),
+  size `w × h` (1–4 × 1–4 tiles; floor items fixed at 1 × 1), **kind** (OQ-110): *furniture* (drawn on the furniture
+  layer), *wall* (drawn on the wall layer, like walls and windows) or *floor* (a floor tile, drawn under everything),
+  **blocks** (yes/no; default yes; a floor item never blocks; a non-blocking item, e.g. a rug, can be stood on and
+  overlapped as library non-blocking items are today), **directional** (yes/no; default no) and shown in palette
+  (default yes).
+- [ ] **Key.** The server gives each new item a key `custom.<n>` (`n` a per-org number, never reused), shown read only
+  where library items show their library key. Placed fixtures reference it exactly as they reference a library item
+  (D67), so saved layouts, the validator, `resolveLayout` and the editor treat it like any catalog row.
+- [ ] **Art at creation** (OQ-111). For each needed direction (n/e/s/w for a directional item, one image otherwise)
+  the Admin picks a bundled package sprite (its frame must fit the item's size for that direction, LAY-07) or uploads a
+  PNG under the LAY-07 custom image rules (32 px per tile, up to 32 px upward overhang, floors exactly 32 × 32, no
+  APNG, at most 64 KB, Drive storage and serving as SIM-036.5). An item cannot be saved without art for every needed
+  direction, since it has no library frame to fall back to. A preview at 1× and 2× shows before save, from the local
+  file.
+- [ ] **After creation** a new item is managed like a library item (rename, regroup, reorder, hide/show, resize with
+  the 409 `item_in_use` rule and OQ-52, change art), except: there is no "reset to library defaults", and its art can
+  be replaced but not removed (a direction always keeps one art source). Kind, blocks and directional are fixed after
+  creation (a change would break placed layouts); to change them the Admin creates another item. Items are never
+  deleted, only hidden (OQ-113).
+- [ ] **Duplicate** (OQ-114). Every row (library or new) has "Duplicate": it opens the New item form pre-filled with
+  the row's group, size, kind, blocks, directional and art (package sprites and custom images copied as new files), and
+  a name "<name> copy". This is the quick way to get a second look of an existing item (e.g. another plant).
+- [ ] **Not seats.** A new item has no device slots and is never a desk or chair: seat sets keep taking their desk and
+  chair from the library `desk` and `chair` groups (LAY-07 phase 2), whatever group name the Admin types (OQ-112).
+- [ ] **Map and editor.** A new item shown in palette appears in the editor's "Add items" palette under its group
+  (LAY-03); placement, rotation (directional items only, else rotation 0), bounds, overlap and "no fixture on a desk
+  tile" follow its catalog size, kind and blocks. The map draws it by the LAY-06 rules; art that cannot be loaded
+  draws the square placeholder.
+- [ ] **AI layout** (OQ-116). LAY-08 offers new items shown in palette to the model by name, group, size and kind,
+  like library items.
+- [ ] **Limit** (OQ-115). At most 200 Admin-created items per org (hidden ones count); one more is refused with 409
+  `item_limit`.
+- [ ] Constraints: expand-only migration (R2): library rows keep their behaviour from the sprite library, new rows
+  store kind, blocks and directional; no saved layout changes. Custom image uploads follow the LAY-07 rules (licence
+  confirmation: OQ-117).
 
 **LAY-08 AI layout generation (Admin)** (D110–D117; user 2026-11-30 / 2026-12-01; D112 pending Ming's OK, OQ-90)
 **Phase 1: text prompt only.** Image upload is a later phase. Bring-your-own-key per org (D111): no working AI
@@ -1971,13 +2017,41 @@ open; each has a PM default.
 - **OQ-108 Other Admin settings under Configurations (SHL-05).** *Answered 2026-12-06 (Ming: "mặc định", D147): the default below.* Default: Settings → AI (LAY-08) and later Admin-only
   org settings pages are added as Configurations sub-entries, not as separate nav entries. *Blocks: nothing now.*
 
-New questions get the next free number (OQ-109).
+**New map item kinds (LAY-07 phase 3, raised from Ming's idea on 2026-12-06).** *Answered 2026-12-06 (Ming: "đồng ý",
+D151): every default below.*
+- **OQ-109 Approve scope and priority.** Phase 3 amends D66 (1) ("no Admin-created item kinds") and touches LAY-03,
+  LAY-06, LAY-08 and the §4 MapItem row. Default: approve as written, priority P2, after the current board. *Blocks:
+  every phase 3 ticket.*
+- **OQ-110 Item behaviour fields.** A library item's layer, blocking and directions come from the sprite library; a new
+  item has none. Default: the Admin picks kind (furniture / wall / floor), blocks (default yes; floors never block) and
+  directional (default no) at creation, fixed afterwards. Alternative: one fixed behaviour (furniture, blocks,
+  non-directional) and no choice. *Blocks: the DB/API ticket.*
+- **OQ-111 Art required at creation.** Default: art for every needed direction (4 for directional, 1 otherwise) is
+  required to save, and a direction's art can be replaced but not removed. Alternative: only `s` (or the one image) is
+  required; a missing direction draws the square placeholder. *Blocks: the DB/API and page tickets.*
+- **OQ-112 New items as desks or chairs.** Default: no; seat sets keep library desks and chairs, and several desk looks
+  come from seat-set art (D107). Alternative: allow a new 2 × 1 desk or 1 × 1 chair kind (needs device slots and seat
+  rules; much larger). *Blocks: nothing if the default stands.*
+- **OQ-113 Deleting a new item.** Default: never deleted, only hidden, like library items and seat sets. Alternative:
+  delete allowed while the item was never placed. *Blocks: the DB/API ticket.*
+- **OQ-114 Duplicate.** Default: every row gets "Duplicate" (pre-filled New item form, images copied). Alternative: no
+  duplicate in this phase. *Blocks: the page ticket.*
+- **OQ-115 Limit per org.** Default: at most 200 Admin-created items per org, hidden ones included (409 `item_limit`).
+  Alternative: no limit. *Blocks: the DB/API ticket.*
+- **OQ-116 AI layout uses new items.** Default: yes, LAY-08 offers new items shown in palette like library items.
+  Alternative: library items only. *Blocks: the LAY-08 follow-up ticket only.*
+- **OQ-117 Licence confirmation on upload.** VIS-07 asks the Admin to confirm the right to use uploaded art; LAY-07
+  phase 1 uploads do not. Default: no confirmation, same as phase 1 map item uploads. Alternative: the VIS-07 rule
+  (422 `licence_not_confirmed`, who and when audited) for new items' uploads. *Blocks: the DB/API ticket.*
+
+New questions get the next free number (OQ-118).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
-| 2026-12-06 | D146–D147: SHL-04 seasonal colour themes (Admin turns one season on/off per org in the DB, manual only, no member opt-out, 7 brand/accent tokens only, a general season list with Christmas first, sign-in screens show the device's last org season; P1) and SHL-05 Configurations nav group (Device types, Map items, Characters, Theme). §4 OrgSeason row; §10 seasonal decorations; OQ-101 to OQ-108 answered (OQ-107, OQ-108: defaults). |
+| 2026-12-06 | New map item kinds proposed from Ming's idea (the Admin creates new items on the Map items page: name, group, size, art per direction by PNG upload or package sprite, placeable in rooms). New LAY-07 "Phase 3: New item kinds", approved the same day with OQ-109 to OQ-117 at their defaults (D151); LAY-07 phase 1 note and §4 MapItem row amended. OQ-109 to OQ-117 opened with PM defaults and answered at those defaults (D151). No decision recorded. |
+| 2026-12-06 | D146–D147: SHL-04 seasonal colour themes (Admin turns one season on/off per org in the DB, manual only, no member opt-out, 7 brand/accent tokens only, a general season list with Christmas first, sign-in screens show the device's last org season; P1) and SHL-05 Configurations nav group (Device types, Map items, Characters, Theme). §4 OrgSeason row; §10 seasonal decorations; OQ-101 to OQ-106 answered, OQ-107 and OQ-108 opened with PM defaults. |
 | 2026-12-06 | D145: holder bulk device actions (return, transfer, place / move / unplace) on My devices; POR-03 amended, DEV-14 cross-reference. |
 | 2026-12-03 | D134–D141: visual overhaul shaped from `docs/visual-overhaul/README.md` (phases 1–5; owner answered its 18 questions in the brainstorm). New §6 VIS: VIS-01 character renderer (head/body split with head anchors, three-tone palette remap, mirroring with override, slot layer order, item fallback, headwear hair mode), VIS-02 animation set (P1 `stand`/`walk`/`sit`/`type`/`blink`; P2 `sit↔stand`; `wave` with SIM-090), VIS-03 character art (MetroCity CC0 base, Claude draws missing frames, Ming reviews, ≥ 6 hair styles, own pants layer, template sheet), VIS-04 furniture palette pass, VIS-05 living office (environment animation, UTC+7 light, camera easing), VIS-06 Admin character options and wardrobe (`members.pixel_look` moves to catalog references by expand migration), VIS-07 Admin-uploaded wardrobe items. §4 Member amended, CharacterOption and WardrobeItem rows added; LAY-06, PRE-06 (desk-only seat stands with blink), PRE-07 and POR-06 amended; §9 VIS non-goals; §10 points feature handoff and remaining furniture placeholders. OQ-96 to OQ-100 opened with PM defaults. |
 | 2026-12-03 | D142–D143: VIS is built on `feature/change-game-ui` with `GAME` tickets (D142); OQ-96 to OQ-100 answered with their defaults, the reference look moves to a new `pixel_look_v2` column, desk-only seats stand and blink, ticket priorities P2 (phases 1–2) and P3 (phases 3–5) (D143). |
