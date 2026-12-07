@@ -19,6 +19,11 @@ vi.mock("@/server/layout/layout", () => ({
   getRoomLayout: (...a: unknown[]) => getRoomLayout(...(a as [])),
 }));
 
+const signalRoomLocal = vi.fn();
+vi.mock("@/server/realtime", () => ({
+  signalRoomLocal: (...a: unknown[]) => signalRoomLocal(...a),
+}));
+
 const { setOwnPosition, listRoomPositions } = await import("./positions");
 
 const T0 = new Date("2026-12-01T05:00:00.000Z");
@@ -127,6 +132,7 @@ beforeEach(() => {
   world.stamp = "a";
   world.roomExists = true;
   getRoomLayout.mockClear();
+  signalRoomLocal.mockClear();
   db.query.mockClear();
   deps = {
     store: createPositionStore({
@@ -220,6 +226,41 @@ describe("setOwnPosition", () => {
     await set("sub-a", { kind: "move", ...freeTile });
     expect(deps.store.get(scope.orgId, ROOM, B)).toBeNull();
     expect(getRoomLayout).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("positions signal", () => {
+  it("an accepted move signals once with (org, room, positions)", async () => {
+    await set("sub-a", { kind: "move", x: freeTile.x, y: freeTile.y });
+    expect(signalRoomLocal.mock.calls).toEqual([[scope.orgId, ROOM, "positions"]]);
+  });
+
+  it("a refused move does not signal", async () => {
+    await set("sub-a", { kind: "move", x: -1, y: 0 });
+    world.active.delete(B);
+    await set("sub-b", { kind: "move", ...freeTile });
+    expect(signalRoomLocal).not.toHaveBeenCalled();
+  });
+
+  it("reset and own-seat move signal only when an entry was removed", async () => {
+    await set("sub-a", { kind: "reset" });
+    await set("sub-a", { kind: "move", x: grid.spots.s1!.x, y: grid.spots.s1!.y });
+    expect(signalRoomLocal).not.toHaveBeenCalled();
+    await set("sub-a", { kind: "move", ...freeTile });
+    signalRoomLocal.mockClear();
+    await set("sub-a", { kind: "reset" });
+    expect(signalRoomLocal).toHaveBeenCalledTimes(1);
+    await set("sub-a", { kind: "move", ...freeTile });
+    signalRoomLocal.mockClear();
+    await set("sub-a", { kind: "move", x: grid.spots.s1!.x, y: grid.spots.s1!.y });
+    expect(signalRoomLocal).toHaveBeenCalledTimes(1);
+  });
+
+  it("listRoomPositions never signals", async () => {
+    await set("sub-a", { kind: "move", ...freeTile });
+    signalRoomLocal.mockClear();
+    await list();
+    expect(signalRoomLocal).not.toHaveBeenCalled();
   });
 });
 

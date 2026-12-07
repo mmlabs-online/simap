@@ -15,6 +15,14 @@ describe("buildRoomSignal", () => {
     expect(JSON.parse(buildRoomSignal("o", "r", "chat")).kind).toBe("chat");
   });
 
+  it("accepts positions: exactly {org, room, kind}", () => {
+    expect(JSON.parse(buildRoomSignal("o", "r", "positions"))).toEqual({
+      org: "o",
+      room: "r",
+      kind: "positions",
+    });
+  });
+
   it("rejects an unknown kind", () => {
     expect(() => buildRoomSignal("o", "r", "other" as never)).toThrow(RangeError);
   });

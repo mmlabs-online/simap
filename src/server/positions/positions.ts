@@ -8,6 +8,7 @@ import type { PositionWrite } from "@/lib/validate/position";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { getRoomLayout } from "@/server/layout/layout";
 import { activeWhere, CHECKED_IN_AT, PRESENCE_FROM } from "@/server/presence/sql";
+import { signalRoomLocal } from "@/server/realtime";
 import { getPositions, type PositionEntry, type Positions } from "@/server/realtime/positions";
 import { visibleRoomSql } from "@/server/rooms/visibility";
 import type { TxPool } from "@/server/db/tx";
@@ -77,6 +78,13 @@ async function gridFor(
   return { grid, version: v.version, key: stamp.key };
 }
 
+/** Clears the entry and signals the room only when an entry was removed (synchronous). */
+function clearAndSignal(deps: Positions, org: string, room: string, memberId: string) {
+  const had = deps.store.get(org, room, memberId) !== null;
+  deps.store.clear(org, room, memberId);
+  if (had) signalRoomLocal(org, room, "positions");
+}
+
 /**
  * PRE-09: the member's own position. Checks, in order: room visible (404), own active check-in (409), in this room
  * (422), destination valid on the saved layout (422). Validate and store happen in one synchronous block.
@@ -127,13 +135,13 @@ export async function setOwnPosition(
 
   // No await from here to the end: validate and store in one tick.
   if (input.kind === "reset") {
-    deps.store.clear(scope.orgId, roomId, memberId);
+    clearAndSignal(deps, scope.orgId, roomId, memberId);
     return { ok: true, value: { position: null, layoutVersion: g.version } };
   }
   const t = walkTarget(g.grid, { x: input.x, y: input.y }, { ownSeatId: a.seat_id });
   if (!t.ok) return { ok: false, status: 422, code: "position_invalid" };
   if (t.kind === "own_seat") {
-    deps.store.clear(scope.orgId, roomId, memberId);
+    clearAndSignal(deps, scope.orgId, roomId, memberId);
     return { ok: true, value: { position: null, layoutVersion: g.version } };
   }
   const sit = t.kind === "sit";
@@ -151,6 +159,7 @@ export async function setOwnPosition(
     presence: { id: a.id, seatId: a.seat_id, checkedInAt: a.checked_in_at },
     updatedAt: now.getTime(),
   });
+  signalRoomLocal(scope.orgId, roomId, "positions");
   return {
     ok: true,
     value: { position: { x: input.x, y: input.y, sit }, layoutVersion: g.version },
