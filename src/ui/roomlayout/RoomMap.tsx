@@ -32,7 +32,9 @@ import {
   frameInner,
   isZoomLimited,
 } from "@/lib/sprites/zoom";
+import { Button } from "../Button";
 import { roomlayoutCopy } from "../copy/roomlayout";
+import { downloadRoomPng } from "./exportPng";
 import { useOwnMove, useOwnSync } from "./ownMove";
 import type { CatalogImages } from "./catalog-images";
 import { paintRoom } from "./paint";
@@ -125,6 +127,8 @@ type Props = {
    * this is called with the fit zoom (null when it cannot be measured). Never re-measured on resize (D91).
    */
   onFit?: (zoom: Zoom | null) => void;
+  /** The room code: shows an "Export PNG" button under the map that downloads `<exportName>.png` (check-in). */
+  exportName?: string;
 };
 
 /** Canvas art plus an HTML seat overlay. Loads `/sprites/office.png|json`; a bad atlas shows an error view. */
@@ -143,6 +147,7 @@ export function RoomMap({
   zoomPlacement = "above",
   minZoom = ZOOM_MIN,
   onFit,
+  exportName,
 }: Props) {
   const { atlas: office, failed, setFailed } = useAtlas();
   const refs = useMemo(
@@ -323,6 +328,8 @@ export function RoomMap({
     return () => clearTimeout(t);
   }, [cue]);
 
+  const [exportFailed, setExportFailed] = useState(false);
+
   const focusN = focusSeat?.n;
   const focusCode = focusSeat?.code;
   const shown = list !== null && effective !== null;
@@ -456,6 +463,28 @@ export function RoomMap({
       )}
     </div>
   );
+  const exportControl = exportName !== undefined && !fitting && (
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <Button
+        variant="tonal"
+        size="sm"
+        className="w-full sm:w-auto"
+        onClick={() => {
+          setExportFailed(false);
+          void downloadRoomPng(exportName, atlas, list, seatViews, catalogImages?.source).then(
+            (r) => setExportFailed(r === "failed"),
+          );
+        }}
+      >
+        {roomlayoutCopy.exportPng}
+      </Button>
+      {exportFailed && (
+        <p role="alert" className="text-label font-semibold text-danger">
+          {roomlayoutCopy.exportFailed}
+        </p>
+      )}
+    </div>
+  );
   return (
     <div className={fill ? "flex flex-col gap-2 lg:min-h-0 lg:flex-1" : "space-y-2"}>
       {presenceView && (
@@ -480,6 +509,7 @@ export function RoomMap({
       ) : (
         scroll
       )}
+      {exportControl}
     </div>
   );
 }

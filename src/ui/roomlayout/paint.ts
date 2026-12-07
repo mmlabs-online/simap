@@ -1,6 +1,8 @@
 import type { PulseOp } from "@/lib/sprites/ambient";
 import type { DrawList, DrawOp, Rect } from "@/lib/sprites/placement";
 import { INDEX_COLOURS, rampFor, remapRgba } from "@/lib/sprites/palette";
+import type { SeatView } from "@/lib/sprites/layout";
+import { LABEL_LINE_H, LABEL_PAD, seatLabels } from "@/lib/sprites/export";
 import { canvasSize, fitsCanvas, screenRect } from "@/lib/sprites/zoom";
 import { frameSource } from "./frame-source";
 import { STATUS_DOT } from "@/lib/sprites/overlay";
@@ -145,6 +147,32 @@ export function paintRoom(
       continue;
     }
     drawFrameOp(ctx, atlas, op, bounds, zoom, createCanvas);
+  }
+  return true;
+}
+
+/** The room as `paintRoom` draws it plus a label plate (seat code, occupant name) under every seat, for the PNG export. */
+export function paintExport(
+  canvas: HTMLCanvasElement,
+  atlas: Atlas,
+  list: DrawList,
+  zoom: number,
+  views: Readonly<Record<string, SeatView>>,
+  images: (src: string, version: number) => CanvasImageSource | null = () => null,
+): boolean {
+  if (!paintRoom(canvas, atlas, list, zoom, undefined, images)) return false;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return false;
+  ctx.font = "12px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (const l of seatLabels(list.seats, views, list.bounds, zoom)) {
+    ctx.fillStyle = "rgba(255,255,255,.9)";
+    ctx.fillRect(l.left, l.top, l.w, l.h);
+    ctx.fillStyle = "#202a3a";
+    const cx = l.left + l.w / 2;
+    ctx.fillText(l.code, cx, l.top + LABEL_PAD + LABEL_LINE_H / 2, l.w);
+    if (l.name) ctx.fillText(l.name, cx, l.top + LABEL_PAD + LABEL_LINE_H * 1.5, l.w);
   }
   return true;
 }

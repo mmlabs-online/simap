@@ -12,6 +12,8 @@ export const roomlayoutCopy = {
   heading: "Room map",
   panHint: "Scroll or swipe to pan. Select a seat to open its details.",
   retry: "Try again",
+  exportPng: "Export PNG",
+  exportFailed: "The image could not be saved. Try again.",
   tooLarge: "This room is too large to draw as a map. Use the seat table below.",
   zoomLimited: "Larger zoom levels are off for this room because the map would be too big.",
   emptyMap: "This room has no layout yet.",
