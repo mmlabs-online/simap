@@ -2,7 +2,6 @@ import "server-only";
 import { characterOfStored } from "@/lib/character-look/resolve";
 import type { DeviceKind } from "@/lib/sprites/device-slots";
 import type { Tier } from "@/lib/auth/tier";
-import { catalogFootprints } from "@/lib/map-items/footprints";
 import { STANDARD_SEAT_SHAPE, toSeatShape, type SeatShapeRef } from "@/lib/seat-sets/shape";
 import type { LayoutItem, LayoutResponse, SeatDevice, SeatView } from "@/lib/sprites/layout";
 import {
@@ -11,8 +10,9 @@ import {
   type StoredPlacement,
   type StoredSeat,
 } from "@/lib/sprites/resolve-layout";
+import { catalogSpecs, registrySpecs } from "@/lib/sprites/item-spec";
 import { seatViewOf } from "@/lib/sprites/seat-view";
-import { LAYOUT_LIMITS, registryFootprints } from "@/lib/validate/layout";
+import { LAYOUT_LIMITS } from "@/lib/validate/layout";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { readLookOptions } from "@/server/character-options/look-options";
@@ -209,9 +209,9 @@ export async function readLayoutRows(
     { gridW: room.grid_w, gridH: room.grid_h, floorZones: room.floor_zones },
     stored,
     fixtures,
-    catalogFootprints(
+    catalogSpecs(
       itemRows.map((r) => ({ builtinKey: r.builtin_key, w: r.w, h: r.h })),
-      registryFootprints,
+      registrySpecs,
     ),
   );
   const used = new Set<string>([

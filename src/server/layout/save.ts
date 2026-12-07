@@ -1,9 +1,9 @@
 import "server-only";
-import { catalogFootprints } from "@/lib/map-items/footprints";
 import { toSeatShape, type SeatShape } from "@/lib/seat-sets/shape";
 import type { LayoutResponse, LayoutSaveValue } from "@/lib/sprites/layout";
+import { catalogSpecs } from "@/lib/sprites/item-spec";
 import { resolveLayout } from "@/lib/sprites/resolve-layout";
-import { LAYOUT_LIMITS, checkLayoutRules, type LayoutRuleCode } from "@/lib/validate/layout";
+import { LAYOUT_LIMITS, checkLayoutRulesSpec, type LayoutRuleCode } from "@/lib/validate/layout";
 import { writeAudit } from "@/server/audit/write";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
@@ -165,9 +165,9 @@ export async function saveRoomLayout(
       [keys],
     );
     // No registry fallback: a key without a catalog row is refused, never an FK error or an unchecked size.
-    const rules = checkLayoutRules(
+    const rules = checkLayoutRulesSpec(
       { ...value, seats: value.seats.map((s) => ({ ...s, shape: shapes.get(s.id) ?? undefined })) },
-      catalogFootprints(catalog.map((r) => ({ builtinKey: r.builtin_key, w: r.w, h: r.h }))),
+      catalogSpecs(catalog.map((r) => ({ builtinKey: r.builtin_key, w: r.w, h: r.h }))),
     );
     if (!rules.ok) {
       throw refuse(422, rules.code === "invalid_request" ? "layout_unknown_sprite" : rules.code);

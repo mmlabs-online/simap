@@ -1,3 +1,4 @@
+import { specsWithSizes } from "@/lib/sprites/item-spec";
 import { pathFromDoor, walkGrid } from "@/lib/sprites/walk-path";
 import type { FootprintLookup } from "@/lib/validate/layout";
 import { draftToRoomLayout } from "./draft";
@@ -16,7 +17,7 @@ export function draftWarnings(draft: Draft, lookup: FootprintLookup): DraftWarni
   const out: DraftWarnings = { noDoor: false, unreachable: [] };
   const seats = draft.items.filter((i) => i.kind === "seat");
   if (seats.length === 0) return out;
-  const grid = walkGrid(draftToRoomLayout(draft), lookup, draftShapes(draft));
+  const grid = walkGrid(draftToRoomLayout(draft), specsWithSizes(lookup), draftShapes(draft));
   for (const s of seats) {
     const r = pathFromDoor(grid, s.seatId ?? s.key);
     if (r.ok) continue;

@@ -1,8 +1,7 @@
-import { footprintAt, type FootprintLookup } from "@/lib/validate/layout";
 import type { RoomLayout, Rotation } from "./layout";
 import { STANDARD_SEAT_SHAPE, type SeatShape } from "@/lib/seat-sets/shape";
-import { resolveFrameKey, ROTATION_TO_DIR } from "./frame-key";
-import { REGISTRY } from "./registry";
+import { ROTATION_TO_DIR } from "./frame-key";
+import { footprintOfSpec, type ItemSpecLookup } from "./item-spec";
 import { seatParts } from "./seat-parts";
 import type { Direction } from "./types";
 
@@ -38,12 +37,12 @@ const inRoom = (grid: { w: number; h: number }, x: number, y: number) =>
   x >= 0 && y >= 0 && x < grid.w && y < grid.h;
 
 /**
- * Blocked tiles, door entry tiles and chair tiles of a layout. Sizes come from `lookup` (the org catalog first, like
- * the validator); blocking and chair direction come from the registry. Items without a frame are skipped.
+ * Blocked tiles, door entry tiles and chair tiles of a layout. Size, blocking and rotations come from `specs` (the
+ * org catalog first, like the validator); an item without a spec or with a rotation it refuses is skipped.
  */
 export function walkGrid(
   layout: RoomLayout,
-  lookup: FootprintLookup,
+  specs: ItemSpecLookup,
   shapes: Readonly<Record<string, SeatShape>> = {},
 ): WalkGrid {
   const { w, h } = layout;
@@ -63,20 +62,19 @@ export function walkGrid(
   };
 
   for (const fx of layout.fixtures) {
-    const key = resolveFrameKey(fx.sprite, fx.rotation);
-    const fp = footprintAt(fx.sprite, fx.rotation, lookup);
-    if (key === null || fp === null) continue;
+    const spec = specs(fx.sprite);
+    if (spec === null || !spec.rotations.includes(fx.rotation)) continue;
+    const fp = footprintOfSpec(spec, fx.rotation);
     const isDoor = fx.sprite === "door";
-    if (REGISTRY[key].blocks || isDoor)
-      fill(fx.x, fx.y, fp[0], fp[1], isDoor ? doorTiles : undefined);
+    if (spec.blocks || isDoor) fill(fx.x, fx.y, fp[0], fp[1], isDoor ? doorTiles : undefined);
   }
   for (const seat of layout.seats) {
-    const key = resolveFrameKey(seat.sprite, seat.rotation);
-    const fp = footprintAt(seat.sprite, seat.rotation, lookup);
-    if (key === null || fp === null) continue;
-    const dir = REGISTRY[key].dir ?? ROTATION_TO_DIR[seat.rotation as Rotation];
+    const spec = specs(seat.sprite);
+    if (spec === null || !spec.rotations.includes(seat.rotation)) continue;
+    const fp = footprintOfSpec(spec, seat.rotation);
+    const dir = ROTATION_TO_DIR[seat.rotation as Rotation];
     const parts = seatParts(seat, shapes[seat.id] ?? STANDARD_SEAT_SHAPE, fp, dir);
-    if (REGISTRY[key].blocks && parts.desk) fill(seat.x, seat.y, fp[0], fp[1]);
+    if (spec.blocks && parts.desk) fill(seat.x, seat.y, fp[0], fp[1]);
     if (!inRoom({ w, h }, parts.spot.x, parts.spot.y)) continue;
     spots[seat.id] = {
       x: parts.spot.x,
