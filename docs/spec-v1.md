@@ -1139,7 +1139,7 @@ a while. It is a framework with a list of seasons, not a Christmas one-off (Ming
 
 **SHL-06 Seasonal effects (Admin; Ming 2026-12-07; P1)**
 
-A season (SHL-04) may also define effects. Christmas defines two: falling snow and a stocking cursor. Effects are
+A season (SHL-04) may also define effects. Christmas defines two: falling snow and a season cursor (a red arrow with a gold bow, D154). Effects are
 decoration only: they never change colours, data, permissions or what a control does.
 - [ ] **Effects in the season list.** Each season entry in the code list (SHL-04) declares which effects it defines,
   from a fixed set of effect kinds: **Snowfall** and **Season cursor** (the cursor art and its hotspot come with the
@@ -1165,7 +1165,7 @@ decoration only: they never change colours, data, permissions or what a control 
   SHL-04 (OQ-105): the Admin and other tabs of the same browser at once; other members on their next `GET /api/me` or
   when the tab becomes visible again. No realtime push. Effects are not required at first paint (unlike the colours)
   but must not shift the layout when they start.
-- [ ] **Snowfall.** Pixel-style flakes (OQ-130) fall over the whole viewport, including over the room map on the
+- [ ] **Snowfall.** Snowflakes in the season's look (OQ-130; Christmas: a teal six-armed snowflake, D154) fall over the whole viewport, including over the room map on the
   check-in view, room detail and layout editor. The snow layer never takes clicks, taps, hover, focus, drag, wheel or
   text selection (pointer-events none), is hidden from assistive technology, is never focusable and never changes
   layout or scrolling. It draws above page content and the map (OQ-129) and below dialogs, menus, popovers, tooltips and
@@ -1178,14 +1178,15 @@ decoration only: they never change colours, data, permissions or what a control 
   390 px.
 - [ ] **Reduced motion (Ming, 2026-12-07).** With `prefers-reduced-motion: reduce` no snow is drawn at all (no static
   flakes). Changing the OS setting while the page is open applies without a reload.
-- [ ] **Season cursor (Ming, 2026-12-07).** On a device with a fine pointer that can hover, the season's cursor (for
-  Christmas a stocking) replaces only the default arrow cursor. Every other cursor stays the browser's normal one: the
-  hand on links and buttons, the I-beam in text fields (OQ-133), grab and grabbing on the map, not-allowed, resize,
-  move, wait or progress, crosshair, and any cursor a page sets on purpose. Touch and coarse-pointer devices are
-  unaffected. The art is original pixel art made for simap (no third-party art, no AI generator, D138): a 32 × 32 image
-  with a transparent background and a 64 × 64 variant for high-density screens where the browser supports it, with an
-  outline that reads on light and dark pages. The click lands on the hotspot pixel the art points with (OQ-132). If the
-  image cannot load, or the browser does not support custom cursors, the normal arrow shows.
+- [ ] **Season cursor (Ming, 2026-12-07; hand too: D154).** On a device with a fine pointer that can hover, the season's
+  cursor (for Christmas a red arrow with a gold rim and a gold bow, D154) replaces the default arrow and the hand on
+  links and buttons. Every other cursor stays the browser's normal one: the I-beam in text fields (OQ-133), grab and
+  grabbing on the map, not-allowed (also on disabled buttons), resize, move, wait or progress, crosshair, and any other
+  cursor a page sets on purpose. Touch and coarse-pointer devices are unaffected. The art is original pixel art made
+  for simap (no third-party art, no AI generator, D138): a 32 × 32 image with a transparent background and a 64 × 64
+  variant for high-density screens where the browser supports it, with an outline that reads on light and dark pages.
+  The click lands on the hotspot pixel the art points with (OQ-132). If the image cannot load, or the browser does not
+  support custom cursors, the normal arrow or hand shows.
 - [ ] **Accessibility.** Effects are decorative: no text, no announcements, never the only carrier of any meaning
   (§8). Focus rings and the focus colour (`--color-focus`) are unchanged. Forced colours: OQ-134. WCAG 2.2.2
   (pause, stop, hide) check: OQ-135.
@@ -2254,7 +2255,7 @@ standing overlap allowed. All answered 2026-12-07 with their defaults (D152).
 **Seasonal effects (SHL-06, Ming 2026-12-07).** Ming decided: two separate Admin switches (Snowfall, Season cursor)
 under the chosen season on Configurations → Theme, stored per org with the season, audited; no member opt-out;
 reduced motion hides the snow; snow on every page including the map and the pre-org screens, never blocking input,
-light on CPU; the stocking replaces only the default arrow; changes reach members as in SHL-04. All answered
+light on CPU; the stocking replaces only the default arrow (amended by D154: a red arrow with a bow, arrow and hand); changes reach members as in SHL-04. All answered
 2026-12-07 with their defaults (D153).
 - **OQ-127 How the switches are stored (SHL-06).** *Answered 2026-12-07 (Ming: "dùng mặc định", D153): the default below.* Default: one new column on `org_settings`, `effects text[] not null
   default '{}'`, each key format-checked in the DB like `season` and checked against the season list in code at the
@@ -2273,7 +2274,9 @@ light on CPU; the stocking replaces only the default arrow; changes reach member
 - **OQ-130 Flake look.** *Answered 2026-12-07 (Ming: "dùng mặc định", D153): the default below.* Default: square pixel flakes everywhere (one style; 2, 3 or 4 CSS px, snapped to whole
   pixels), at most 0.8 opacity; the season entry sets the flake colour per mode: dark mode white, light mode white with
   a 1 px pale slate edge so flakes show on light surfaces. Alternative: soft round flakes outside the map and pixel
-  flakes only inside the map frame (two layers, more code). *Blocks: the snowfall ticket.*
+  flakes only inside the map frame (two layers, more code). *Blocks: the snowfall ticket.* *Amended 2026-12-07 (D154): Christmas flakes are a teal six-armed snowflake image
+  (`public/seasons/christmas/snowflake.svg`, 12, 16 or 22 CSS px, opacity 0.6 to 0.8, no edge); the squares only show
+  until the image has loaded.*
 - **OQ-131 Density, speed and budget.** *Answered 2026-12-07 (Ming: "dùng mặc định", D153): the default below.* Default: about 1 flake per 15,000 CSS px² of viewport, at most 120 (about 25 at
   390 × 844); fall speed 20 to 60 px/s with a slow sideways drift, drawn at up to 30 fps; snow work at most about 2 ms
   per frame on the reference laptop, measured in the plan with the VIS-05 busy room. Alternative: a fixed 60 flakes at
@@ -2281,7 +2284,8 @@ light on CPU; the stocking replaces only the default arrow; changes reach member
 - **OQ-132 Stocking art and hotspot.** *Answered 2026-12-07 (Ming: "dùng mặc định", D153): the default below.* Default: the stocking is drawn tilted so its toe points up-left like an arrow;
   the hotspot is the toe tip pixel (about (2, 2) at 32 × 32, (4, 4) at 64 × 64); a test checks the declared hotspot
   matches an opaque pixel at the tip. Ming reviews the art before merge. Alternative: an upright stocking with the
-  hotspot at the top-left corner of its cuff. *Blocks: the season cursor ticket.*
+  hotspot at the top-left corner of its cuff. *Blocks: the season cursor ticket.* *Amended 2026-12-07 (D154): the art
+  is now a red arrow with a gold bow; the hotspot is its tip pixel, still (2, 2) at 32 × 32.*
 - **OQ-133 Cursor over plain page text.** *Answered 2026-12-07 (Ming: "dùng mặc định", D153): the default below.* Browsers show the I-beam over any text when nothing sets a cursor; a page-wide
   custom arrow would replace that. Default: the I-beam stays in text fields, text areas, the chat input and other
   editable text; over plain page text (labels, table cells, paragraphs) the stocking shows, like the arrow on
