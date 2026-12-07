@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P1 |
 | Size | M |
 | Areas | db, ui, architecture |
@@ -66,3 +66,7 @@ Spec LAY-03 seed list, LAY-07 *Sittable items*, §4 MapItem note; OQ-124 (D152).
 - Why: SIM-140.3 (#334) merged first with `20261207120000_map_items_custom.sql`, the same version as this ticket's migration; `db/migrator.js:49` rejects duplicate versions. Merged main (no conflicts) and renamed ours to `20261207150000_map_items_chair_public.sql` (body unchanged).
 - Reviewer attempt 2 PASS: migrate applies custom then chair_public; schema:check, migrate:smoke, test:db (708) and the Checks green; SIM-140.3's new columns and checks accept our library rows.
 - Next: Ming merges https://github.com/mmlabs-online/simap/pull/333.
+
+### 2026-12-07 — claude — MERGED
+- #333 merged by Ming (98d90e84, 12:32 UTC). Checks on main green (format, typecheck + check:layers 1620 files, 6636 tests, build).
+- Next (Ming, after deploy): the post-merge checks listed in the PR (migration in the deploy log, "chair public" in an existing org's "seating" group, chair art in 4 rotations on /checkin).
