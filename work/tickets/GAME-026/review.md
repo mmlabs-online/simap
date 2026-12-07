@@ -91,3 +91,57 @@ None.
 - Dedicated `chair.public` art: drop `artOf` and pack real frames (as impl-log notes).
 - `chair.public.*` frames become packaged-art choices for other catalog items once `seating` is a known group
   (plan Assumptions); harmless via the fallback, but worth a look when the packaged-art picker is next touched.
+
+## Attempt 2 — 2026-12-07
+Verdict: PASS
+
+Reviewed: merge c49bc996 (origin/main incl. SIM-140.3 #334, f9f356cd) and 46cd267e (migration rename). Scope since
+attempt 1 (`git diff 5b528309 HEAD -- . ':!work'`): SIM-140.3's own files plus the rename and two path references.
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0
+- `pnpm typecheck && pnpm check:layers` — exit 0, "check-layers: 1620 files, no violations"
+- `pnpm test` — exit 0, "Test Files 640 passed | 1 skipped (641)", "Tests 6636 passed | 7 skipped (6643)"
+- `pnpm build` — exit 0
+- Throwaway DB `simap_rev026b` (dropped afterwards): `pnpm migrate` — applied `20261207120000_map_items_custom` then
+  `20261207150000_map_items_chair_public`; `pnpm schema:check` — "schema check ok", incl. "pass: 11 orgs seeded before
+  SIM-042 get 78 map items", "pass: 11 GAME-026 chair.public on pre-existing orgs (...)", "pass: 29 existing library
+  rows: origin library, custom columns null; catalogs custom_seq 0"; `pnpm migrate:smoke` — "migrate smoke ok";
+  `pnpm test:db` — exit 0, "Test Files 46 passed (46)", "Tests 708 passed (708)" (matches impl-log attempt 2).
+
+### Verification of the coordinator's points
+1. Versions: `ls db/migrations/*.sql` version prefixes have no duplicates (`uniq -d` empty), so `db/migrator.js:47-51`
+   ("duplicate migration version") no longer trips. Ours (`20261207150000`) sorts after SIM-140.3's (`20261207120000`)
+   and is the newest. `git diff 5b528309:...20261207120000_map_items_chair_public.sql HEAD:...20261207150000_map_items_chair_public.sql`
+   is empty: body unchanged (attempt-1 migration review stands). No code reference to the old file name remains
+   (only historical mentions in work/ files); `sql-sync.test.ts:24` and `map-items.db.test.ts:194` point at the new name.
+2. SIM-140.3 (`20261207120000_map_items_custom.sql`) does not define `map_items_seed` (no `function` in it; `sql-sync`
+   "latest map_items_seed" still resolves to ours). Its new columns: `origin text not null default 'library'`, `kind`,
+   `blocks`, `directional`, `created_by` nullable. Our 6-column inserts take the defaults: origin 'library', rest null →
+   `map_items_origin_check` ok; `map_items_custom_key_check` ok ('chair.public' has no `custom.` prefix, origin library);
+   `map_items_custom_cols_check` else-branch (all null) ok; `map_items_custom_floor_check` ok (kind null). Confirmed by
+   schema:check check 29 over all seeded library rows and by migrate + test:db passing. Our backfill's rename guard
+   (`device_type_key` clash → " (built-in)") also covers Admin-created names, as SIM-140.3's README note asks of future
+   library backfills.
+3. Auto-merged consistency: `scripts/schema-check.mjs:971-1003` keeps 78/77 counts and the GAME-026 check, plus
+   SIM-140.3's section 29 (l.2651+), all passing. `MAP_ITEM_LIMITS.list` = 400 ≥ 78 + `customMax` 200 + 100
+   (`library.test.ts` "L2 list limit ..." passes; "L1 no library key starts with custom." passes for chair.public).
+   `custom-items.db.test.ts` C11 uses `LIBRARY_ITEMS.length`, no hard-coded 77. `item-spec.test.ts:56-57` and
+   `map-items.db.test.ts:286` say 78. Golden snapshots: no change since attempt 1 (`git diff 5b528309 HEAD -- '*.snap'`
+   is empty) and all pass. `seating` stays in `FIXTURE_GROUPS` (item-spec.ts:57) after SIM-140.3's item-spec changes.
+
+### Acceptance criteria
+Unchanged from attempt 1; re-verified by the green Checks, schema:check, migrate:smoke and test:db above.
+
+### Rules (CLAUDE.md)
+No violations found. R2: forward-only; the renamed file was never applied anywhere outside throwaway DBs (not merged).
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- plan.md and the attempt-1 review still name `20261207120000_map_items_chair_public.sql`; historical, fine.
+- Attempt-1 nits still apply (pack.mjs:178 comment; backfill test comment).
+
+### Follow-ups (out of scope)
+- As in attempt 1.

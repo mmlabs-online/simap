@@ -60,3 +60,9 @@ Spec LAY-03 seed list, LAY-07 *Sittable items*, §4 MapItem note; OQ-124 (D152).
 - Done: implemented attempt 1 (5b528309); reviewer PASS (incl. migrate, schema:check, migrate:smoke, test:db on a throwaway DB); security PASS; PR https://github.com/mmlabs-online/simap/pull/333 (High: Ming merges).
 - Next: Ming merges; after merge check an existing org lists "chair public" (group "seating") and a placed chair shows the office-chair art on /checkin in all 4 rotations.
 - Notes: SIM-140.3 (another session) also adds a map_items migration and touches map-items tests/schema-check — whichever merges second rebases. Follow-ups: dedicated chair art (then drop `artOf`); a test pinning that catalog `group_name` is never read for kind or seat eligibility.
+
+### 2026-12-07 — claude — DONE (attempt 2, High: Ming merges)
+- Agent calls: +2 (implementer×1 23k, reviewer×1 resumed ~40k).
+- Why: SIM-140.3 (#334) merged first with `20261207120000_map_items_custom.sql`, the same version as this ticket's migration; `db/migrator.js:49` rejects duplicate versions. Merged main (no conflicts) and renamed ours to `20261207150000_map_items_chair_public.sql` (body unchanged).
+- Reviewer attempt 2 PASS: migrate applies custom then chair_public; schema:check, migrate:smoke, test:db (708) and the Checks green; SIM-140.3's new columns and checks accept our library rows.
+- Next: Ming merges https://github.com/mmlabs-online/simap/pull/333.
