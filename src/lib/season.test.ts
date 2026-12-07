@@ -9,7 +9,13 @@ import {
   readSeasonSetting,
   recheckDue,
   SEASON_INIT_SCRIPT,
+  EFFECTS_MAX,
+  EFFECT_KEYS,
+  EFFECT_KEY_RE,
   SEASON_KEY_RE,
+  effectiveEffects,
+  parseEffects,
+  seasonEffects,
   SEASON_LAST_ORG_KEY,
   SEASON_RECHECK_MS,
   seasonCacheKey,
@@ -59,6 +65,52 @@ const boom = () => {
   throw new Error("blocked");
 };
 const throwing = { getItem: boom, setItem: boom, removeItem: boom };
+
+describe("season effects", () => {
+  it("EFFECT_KEYS are unique and match EFFECT_KEY_RE; every SEASONS[].effects entry is an EFFECT_KEYS member; christmas defines snowfall and season-cursor", () => {
+    expect(new Set(EFFECT_KEYS).size).toBe(EFFECT_KEYS.length);
+    for (const k of EFFECT_KEYS) expect(EFFECT_KEY_RE.test(k)).toBe(true);
+    for (const s of SEASONS) {
+      for (const e of s.effects) expect(EFFECT_KEYS as readonly string[]).toContain(e);
+    }
+    expect(seasonEffects("christmas")).toEqual(["snowfall", "season-cursor"]);
+  });
+
+  it("migration check uses EFFECT_KEY_RE (drift guard)", () => {
+    const sql = readFileSync("db/migrations/20261207090000_org_settings_effects.sql", "utf8");
+    const e = EFFECT_KEY_RE.source.slice(1, -1);
+    expect(sql).toContain(`'^\\{(${e}(,${e})*)?\\}$'`);
+    expect(sql).toContain(`cardinality(effects) <= ${EFFECTS_MAX}`);
+  });
+
+  it("parseEffects: non-array -> []; unknown/non-string dropped; deduped; EFFECT_KEYS order", () => {
+    expect(parseEffects(["season-cursor", "snowfall", "snowfall", "x", 1])).toEqual([
+      "snowfall",
+      "season-cursor",
+    ]);
+    for (const v of [null, "snowfall", {}]) expect(parseEffects(v)).toEqual([]);
+  });
+
+  it("effectiveEffects: listed season ∩ stored, canonical order", () => {
+    expect(effectiveEffects("christmas", ["season-cursor"])).toEqual(["season-cursor"]);
+    expect(effectiveEffects("christmas", ["season-cursor", "snowfall"])).toEqual([
+      "snowfall",
+      "season-cursor",
+    ]);
+  });
+
+  it("effectiveEffects: None, unlisted season, garbage -> []", () => {
+    expect(effectiveEffects(null, ["snowfall"])).toEqual([]);
+    expect(effectiveEffects("easter", ["snowfall"])).toEqual([]);
+    expect(effectiveEffects(undefined, undefined)).toEqual([]);
+    expect(effectiveEffects("christmas", "snowfall")).toEqual([]);
+  });
+
+  it("seasonEffects: christmas -> both; null -> []", () => {
+    expect(seasonEffects("christmas")).toEqual(["snowfall", "season-cursor"]);
+    expect(seasonEffects(null)).toEqual([]);
+  });
+});
 
 describe("season cache helpers", () => {
   it("seasonCacheKey lowercases the org id", () => {

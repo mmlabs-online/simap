@@ -1,4 +1,4 @@
-import type { Season } from "@/lib/season";
+import type { EffectKey, Season } from "@/lib/season";
 import { validateMePatch } from "@/lib/validate/member";
 import { getPool } from "@/server/db/pool";
 import { apiError } from "@/server/http/respond";
@@ -9,14 +9,16 @@ import {
   setOwnDisplayName,
   stampTier,
 } from "@/server/members/members";
-import { getOrgSeason } from "@/server/org-settings/org-settings";
+import { getOrgSettings } from "@/server/org-settings/org-settings";
 import { readJson } from "@/server/request/read-json";
 
 export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
-const body = (ctx: AuthContext, member: unknown, season: Season | null) =>
+type Settings = { season: Season | null; effects: EffectKey[] };
+
+const body = (ctx: AuthContext, member: unknown, settings: Settings) =>
   Response.json(
     {
       sub: ctx.sub,
@@ -25,18 +27,22 @@ const body = (ctx: AuthContext, member: unknown, season: Season | null) =>
       tier: ctx.tier,
       access: ctx.access,
       member,
-      season,
+      season: settings.season,
+      effects: settings.effects,
     },
     { headers: NO_STORE },
   );
 
-/** SHL-04: best-effort; a failed read never fails /api/me (no season). */
-async function readSeason(pool: Parameters<typeof getOrgSeason>[0], scope: AuthContext["scope"]) {
+/** SHL-04/06: best-effort; a failed read never fails /api/me (no season, no effects). */
+async function readSettings(
+  pool: Parameters<typeof getOrgSettings>[0],
+  scope: AuthContext["scope"],
+): Promise<Settings> {
   try {
-    return await getOrgSeason(pool, scope);
+    return await getOrgSettings(pool, scope);
   } catch {
     console.error(JSON.stringify({ event: "org_season_read_failed" }));
-    return null;
+    return { season: null, effects: [] };
   }
 }
 
@@ -46,7 +52,7 @@ export const GET = withAuth(
     if (!pool) return apiError(503, "unavailable");
     if (ctx.access === "super_admin") {
       const member = await getMember(pool, ctx.scope, ctx.sub);
-      return body(ctx, member, await readSeason(pool, ctx.scope));
+      return body(ctx, member, await readSettings(pool, ctx.scope));
     }
     const r = await getOrCreateMember(pool, ctx.scope, { sub: ctx.sub, email: ctx.email });
     if (!r.ok) return apiError(r.status, r.code);
@@ -56,7 +62,7 @@ export const GET = withAuth(
     } catch {
       console.error(JSON.stringify({ event: "member_tier_stamp_failed" }));
     }
-    return body(ctx, r.value, await readSeason(pool, ctx.scope));
+    return body(ctx, r.value, await readSettings(pool, ctx.scope));
   },
   { tier: "user" },
 );
@@ -79,7 +85,7 @@ export const PATCH = withAuth(
       v.value.displayName,
     );
     if (!r.ok) return apiError(r.status, r.code);
-    return body(ctx, r.value, await readSeason(pool, ctx.scope));
+    return body(ctx, r.value, await readSettings(pool, ctx.scope));
   },
   { tier: "user" },
 );

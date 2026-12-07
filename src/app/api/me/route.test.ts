@@ -5,7 +5,7 @@ const getOrCreateMember = vi.fn();
 const setOwnDisplayName = vi.fn();
 const getMember = vi.fn();
 const stampTier = vi.fn();
-const getOrgSeason = vi.fn();
+const getOrgSettings = vi.fn();
 vi.mock("@/server/db/pool", () => ({ getPool: () => getPool() }));
 vi.mock("@/server/members/members", () => ({
   getMember: (...a: unknown[]) => getMember(...a),
@@ -15,7 +15,7 @@ vi.mock("@/server/members/members", () => ({
 }));
 
 vi.mock("@/server/org-settings/org-settings", () => ({
-  getOrgSeason: (...a: unknown[]) => getOrgSeason(...a),
+  getOrgSettings: (...a: unknown[]) => getOrgSettings(...a),
 }));
 
 const { GET, PATCH } = await import("./route");
@@ -69,8 +69,8 @@ beforeEach(() => {
   getMember.mockReset();
   stampTier.mockReset();
   stampTier.mockResolvedValue(undefined);
-  getOrgSeason.mockReset();
-  getOrgSeason.mockResolvedValue(null);
+  getOrgSettings.mockReset();
+  getOrgSettings.mockResolvedValue({ season: null, effects: [] });
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -100,6 +100,7 @@ describe("GET /api/me wiring", () => {
       access: "member",
       member: MEMBER,
       season: null,
+      effects: [],
     });
     expect(getOrCreateMember.mock.calls[0]![2]).toEqual({ sub: "s1", email: "a@example.com" });
   });
@@ -217,6 +218,7 @@ describe("PATCH /api/me", () => {
       access: "member",
       member: m,
       season: null,
+      effects: [],
     });
     expect(setOwnDisplayName.mock.calls[0]![2]).toEqual({ sub: "s1", email: "a@example.com" });
     expect(setOwnDisplayName.mock.calls[0]![3]).toBe("An");
@@ -245,6 +247,7 @@ describe("super admin (D86) on /api/me", () => {
       access: "super_admin",
       member: null,
       season: null,
+      effects: [],
     });
     expect(getOrCreateMember).not.toHaveBeenCalled();
   });
@@ -277,47 +280,55 @@ describe("super admin (D86) on /api/me", () => {
   });
 });
 
-describe("season field", () => {
-  it("GET returns the season from getOrgSeason, read with scope org o1", async () => {
+describe("effects field", () => {
+  it("GET returns effects from getOrgSettings, read with scope org o1", async () => {
     fakeAuth();
     getOrCreateMember.mockResolvedValue({ ok: true, value: MEMBER });
-    getOrgSeason.mockResolvedValue("christmas");
+    getOrgSettings.mockResolvedValue({ season: "christmas", effects: ["snowfall"] });
     const r = await get();
-    expect((await r.json()).season).toBe("christmas");
-    expect(getOrgSeason.mock.calls[0]![1]).toMatchObject({ orgId: "o1" });
+    const j = await r.json();
+    expect(j.season).toBe("christmas");
+    expect(j.effects).toEqual(["snowfall"]);
+    expect(getOrgSettings.mock.calls[0]![1]).toMatchObject({ orgId: "o1" });
   });
 
-  it("getOrgSeason throws -> 200 with season null and org_season_read_failed logged", async () => {
+  it("getOrgSettings throws -> 200 with season null, effects [] and org_season_read_failed logged", async () => {
     fakeAuth();
     getOrCreateMember.mockResolvedValue({ ok: true, value: MEMBER });
-    getOrgSeason.mockRejectedValue(new Error("boom a@example.com"));
+    getOrgSettings.mockRejectedValue(new Error("boom a@example.com"));
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const r = await get();
     expect(r.status).toBe(200);
-    expect((await r.json()).season).toBeNull();
+    const j = await r.json();
+    expect(j.season).toBeNull();
+    expect(j.effects).toEqual([]);
     expect(log).toHaveBeenCalledTimes(1);
     expect(log).toHaveBeenCalledWith(JSON.stringify({ event: "org_season_read_failed" }));
     log.mockRestore();
   });
 
-  it("super-admin GET carries the season", async () => {
+  it("super-admin GET and PATCH carry effects", async () => {
     fakeAuth([], true);
     getMember.mockResolvedValue(null);
-    getOrgSeason.mockResolvedValue("christmas");
-    expect((await (await get()).json()).season).toBe("christmas");
+    getOrgSettings.mockResolvedValue({ season: "christmas", effects: ["snowfall"] });
+    const j = await (await get()).json();
+    expect(j.season).toBe("christmas");
+    expect(j.effects).toEqual(["snowfall"]);
   });
 
   it("a getOrCreateMember refusal never reads the season", async () => {
     fakeAuth();
     getOrCreateMember.mockResolvedValue({ ok: false, status: 403, code: "forbidden" });
     expect((await get()).status).toBe(403);
-    expect(getOrgSeason).not.toHaveBeenCalled();
+    expect(getOrgSettings).not.toHaveBeenCalled();
   });
 
-  it("PATCH response carries the season", async () => {
+  it("PATCH response and PATCH carry effects", async () => {
     fakeAuth();
     setOwnDisplayName.mockResolvedValue({ ok: true, value: MEMBER });
-    getOrgSeason.mockResolvedValue("christmas");
-    expect((await (await patch({ displayName: "An" })).json()).season).toBe("christmas");
+    getOrgSettings.mockResolvedValue({ season: "christmas", effects: ["snowfall"] });
+    const j = await (await patch({ displayName: "An" })).json();
+    expect(j.season).toBe("christmas");
+    expect(j.effects).toEqual(["snowfall"]);
   });
 });

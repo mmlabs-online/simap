@@ -3,14 +3,40 @@ import { ACCOUNT_ID_KEY, ORG_ID_KEY_PREFIX, UUID_RE } from "./identity/device-ke
 /** Format of a season key; the same expression is the check on `org_settings.season` (drift guard in season.test.ts). */
 export const SEASON_KEY_RE = /^[a-z][a-z0-9-]{0,31}$/;
 
+/** SHL-06: the fixed set of effect kinds. A new kind is new code (OQ-127). */
+export const EFFECT_KEYS = ["snowfall", "season-cursor"] as const;
+export type EffectKey = (typeof EFFECT_KEYS)[number];
+/** Format of an effect key; the same element expression is in org_settings_effects_check (drift guard). */
+export const EFFECT_KEY_RE = /^[a-z][a-z0-9-]{0,31}$/;
+export const EFFECTS_MAX = 8;
+
 /** SHL-04: the season list in code. To add a season, add an entry here (and its palette file); no migration. */
-export const SEASONS = [{ key: "christmas", name: "Christmas" }] as const;
+export const SEASONS = [
+  { key: "christmas", name: "Christmas", effects: ["snowfall", "season-cursor"] },
+] as const satisfies readonly { key: string; name: string; effects: readonly EffectKey[] }[];
 
 export type Season = (typeof SEASONS)[number]["key"];
 
 /** A listed key returns itself; anything else (unknown, empty, wrong type) is "no season". */
 export function parseSeason(v: unknown): Season | null {
   return SEASONS.find((s) => s.key === v)?.key ?? null;
+}
+
+/** The effects a listed season defines; none for no season. */
+export function seasonEffects(season: Season | null): readonly EffectKey[] {
+  return SEASONS.find((s) => s.key === season)?.effects ?? [];
+}
+
+/** Known keys only, deduped, EFFECT_KEYS order; anything that is not an array gives []. */
+export function parseEffects(v: unknown): EffectKey[] {
+  if (!Array.isArray(v)) return [];
+  return EFFECT_KEYS.filter((k) => v.includes(k));
+}
+
+/** SHL-06 effective rule: the season's effects that are also stored, in EFFECT_KEYS order; [] otherwise. */
+export function effectiveEffects(season: unknown, stored: unknown): EffectKey[] {
+  const defined = seasonEffects(parseSeason(season));
+  return parseEffects(stored).filter((k) => defined.includes(k));
 }
 
 /** Device cache of the season per org, so the first paint already has it (SHL-04). Not a secret. */

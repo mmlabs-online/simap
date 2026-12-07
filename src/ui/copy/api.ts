@@ -80,6 +80,7 @@ export const apiCopy = {
     sprite_not_allowed: "This sprite can't be used for this item or doesn't fit its size.",
     invalid_look: "Choose one of the offered options for each part.",
     invalid_season: "Choose a season from the list.",
+    invalid_effect: "Choose effects that the selected season offers.",
     no_seat_in_room: "You have no seat in this room.",
     already_checked_in: "You are already checked in to another room. Check out first.",
     not_checked_in: "You are not checked in.",

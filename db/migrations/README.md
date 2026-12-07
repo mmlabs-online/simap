@@ -179,3 +179,9 @@ The app never migrates.
   `src/lib/season.ts` at the API so a new season needs no migration; `updated_at`; `updated_by` actor uuid, no FK). No
   row, null or an unlisted key = no season. Expand-only: the previous image never reads the table. Rollback note: no
   downgrade; the previous image ignores the table; if the feature is withdrawn, a later migration drops it.
+- Org settings effects (SIM-141, SHL-06, D153): `org_settings.effects text[] not null default '{}'` plus
+  `org_settings_effects_check` (format only: at most 8 elements, no NULL element, each key like `season`; the keys are
+  checked against the season list in `src/lib/season.ts` at the API, so a season reusing an effect kind needs no
+  migration). No backfill: existing orgs have no effects until an Admin turns them on (OQ-128). Expand-only: the
+  previous image never reads or writes the column. Rollback note: no downgrade; if the feature is withdrawn, a later
+  migration drops the column after that release is live.
