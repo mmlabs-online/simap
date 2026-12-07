@@ -202,7 +202,7 @@ jobs:
   release-log:
     needs: release
     if: success()
-    runs-on: ubuntu-latest
+    runs-on: ${{ ((inputs.runner != 'default' && inputs.runner) || vars.SIMAP_RUNNER) == 'macbook' && fromJSON('["self-hosted","macbook-runner"]') || 'ubuntu-latest' }} # D84 (amends D60): SIMAP_RUNNER or the dispatch input; default GitHub-hosted
     timeout-minutes: 10
     environment: release
     continue-on-error: true
