@@ -145,7 +145,7 @@ needs to show.
 | CharacterOption | org, kind (skin / hair colour / shirt colour / pants and shoes colour / hair style), name (unique within its kind, case- and space-insensitive), colour (colour kinds) or built-in style key (hair style), built-in key (seeded rows only), order, hidden (yes/no) | VIS-06 (D136). Seeded per org from today's ramps and the built-in hair styles; existing looks map to these rows. Admins add colours; hair styles are built-in only. Never deleted; a hidden option stays on members who wear it. |
 | WardrobeItem | org, slot (top / outfit / headwear / face; hand later with SIM-089), name (unique within the slot, case- and space-insensitive), art (bundled sprite key or uploaded sheet file reference), hair mode (headwear: full / trim / hidden), recolourable (yes/no), order, hidden (yes/no), licence confirmed by and at (uploads) | VIS-06, VIS-07 (D137). Bundled starter items seeded per org; Admin uploads belong to their org and are worn only there. Free to wear; no ownership in v1. Never deleted. |
 | OrgAiSetting | org (one per org), provider (`anthropic` / `gemini`), model, key ciphertext, key IV, key version, key last 4, updated by, updated at | BYOK AI setting for LAY-08 (D111, D117). The key is encrypted with the current keyring key (`org_id` as AAD), never returned (only last 4) and never logged. No row, or a key that cannot be decrypted = feature off for the org. |
-| OrgSeason (SHL-04) | org (one per org), season key (optional; empty = off), updated by, updated at | Seasonal colour theme of the org (SHL-04, D146). No end date (OQ-103). The key is plain text checked against the season list in code at the API, not a DB enum, so adding a season needs no migration. No row, empty key or a key no longer in the list = no season. Not used for authorization. |
+| OrgSeason (SHL-04, SHL-06) | org (one per org), season key (optional; empty = off), effects (set of effect keys switched on, e.g. snowfall, season cursor; SHL-06), updated by, updated at | Seasonal colour theme and effect switches of the org (SHL-04, D146; SHL-06, Ming 2026-12-07); table `org_settings`. No end date (OQ-103). The season key and effect keys are plain text checked against the season list in code at the API, not a DB enum, so adding a season needs no migration (effects shape: OQ-127). No row, empty key or a key no longer in the list = no season and no effects; an effect counts only if the current season defines it. Not used for authorization. |
 | AiLayoutRun | org, room, actor (Identity `sub`), prompt (≤ 2,000 chars), provider, model, step (`size` / `layout`), outcome (`ok` / `prompt_invalid` / `provider_error` / `bad_output`), reason, summary, created at | One row per AI generation attempt (LAY-08, D115); keeps the prompt outside the audit `meta`, which SYS-03 keeps small. One audit row (`ai_layout.generated` / `ai_layout.refused`) points to it by id. Kept indefinitely like audit (D38). |
 | Group | org, name (unique), colour | Label only. |
 | Project | org, code (unique), name | Label only. |
@@ -1120,14 +1120,15 @@ a while. It is a framework with a list of seasons, not a Christmas one-off (Ming
   other tabs of the same browser follow at once. Other members' open tabs pick it up the next time they read
   `GET /api/me` (page load, token or permission refresh) or when the tab becomes visible again (checked at most about
   every 5 minutes). No realtime push.
-- [ ] **Out of scope (Ming, 2026-12-06; he tickets them later):** decorations of any kind: falling snow or other
-  effects, banners, seasonal sprite items (e.g. Santa hats on characters, Christmas trees on the map), seasonal map
-  tiles or furniture, seasonal copy or logos. A per-member opt-out is not built (decided above). See §10.
+- [ ] **Out of scope (Ming, 2026-12-06; he tickets them later):** decorations of any kind: banners, seasonal sprite
+  items (e.g. Santa hats on characters, Christmas trees on the map), seasonal map tiles or furniture, seasonal copy or
+  logos. Falling snow and the season cursor are now SHL-06 (Ming, 2026-12-07). A per-member opt-out is not built
+  (decided above). See §10.
 
 **SHL-05 Configurations menu (Admin; D147, Ming 2026-12-06; P1)**
 - [ ] The nav has one Admin-only entry **Configurations** (in place of the separate Device types, Map items and
   Characters entries) with four sub-entries, in this order: **Device types**, **Map items**, **Characters** and
-  **Theme** (SHL-04). The existing pages keep their URLs; Theme is a new Admin page. Managers and Users do not see the
+  **Theme** (SHL-04 season, SHL-06 effect switches). The existing pages keep their URLs; Theme is a new Admin page. Managers and Users do not see the
   entry (hiding is UX only; the APIs enforce permissions, SYS-01).
 - [ ] In the expanded sidebar Configurations is a group that opens and closes and shows its sub-entries indented; it
   opens by itself and shows the active indicator when the current page is one of them. On the icons-only rail
@@ -1135,6 +1136,62 @@ a while. It is a framework with a list of seasons, not a Christmas one-off (Ming
   it opens a Configurations page that lists the four sub-pages as cards (OQ-107).
 - [ ] Later Admin-only org settings pages (for example Settings → AI, LAY-08) are added as Configurations
   sub-entries, not as separate nav entries (OQ-108).
+
+**SHL-06 Seasonal effects (Admin; Ming 2026-12-07; P1)**
+
+A season (SHL-04) may also define effects. Christmas defines two: falling snow and a stocking cursor. Effects are
+decoration only: they never change colours, data, permissions or what a control does.
+- [ ] **Effects in the season list.** Each season entry in the code list (SHL-04) declares which effects it defines,
+  from a fixed set of effect kinds: **Snowfall** and **Season cursor** (the cursor art and its hotspot come with the
+  season). Christmas defines both. A season may define none. Giving an existing effect kind to another season is a
+  list change with no migration; a new effect kind is new code (OQ-127).
+- [ ] **Org setting (Admin).** On Configurations → Theme (SHL-05) the Admin sees, under the season dropdown, one switch
+  per effect the chosen season defines: **Snowfall** and **Season cursor** for Christmas (Ming, 2026-12-07). "None" or
+  a season without effects shows no switches. The switches are saved with the season by the same Save; their state when
+  the Admin picks a season: OQ-128. The effects are stored per org with the season (§4 OrgSeason, table
+  `org_settings`), read and written only for the verified token's `org`, and changed only by an Admin from `org_roles`
+  or the D86 grant (R6); Managers and Users get 403 from the auth wrapper (R7). An unknown effect, or one the chosen
+  season does not define, is refused with 422 at the API. A Save that changes the season or any effect writes one audit
+  row (SYS-03) with the old and new season key and effect list.
+- [ ] **Effective rule.** An effect shows only when the org's season is in the list, that season defines the effect and
+  its switch is on. Season "None", no row, or a key no longer in the list hides both effects, whatever is stored.
+  `GET /api/me` returns the effective effects next to the season.
+- [ ] **No member opt-out (Ming, 2026-12-07).** Same as the colours: every member of the org sees the org's effects.
+  The only exceptions are built in: reduced motion hides the snow, touch devices keep their normal behaviour, and
+  forced colours (OQ-134).
+- [ ] **Where and when.** Effects show on every signed-in page and on the sign-in, sign-up, password-reset and
+  org-picker screens, following the SHL-04 OQ-104 rule (the effects of the org last used on the device, kept on the
+  device with its season). Switching org (AUT-06) shows the new org's effects, or none. A change reaches members as in
+  SHL-04 (OQ-105): the Admin and other tabs of the same browser at once; other members on their next `GET /api/me` or
+  when the tab becomes visible again. No realtime push. Effects are not required at first paint (unlike the colours)
+  but must not shift the layout when they start.
+- [ ] **Snowfall.** Pixel-style flakes (OQ-130) fall over the whole viewport, including over the room map on the
+  check-in view, room detail and layout editor. The snow layer never takes clicks, taps, hover, focus, drag, wheel or
+  text selection (pointer-events none), is hidden from assistive technology, is never focusable and never changes
+  layout or scrolling. It draws above page content and the map (OQ-129) and below dialogs, menus, popovers, tooltips and
+  toasts. Flakes are small and partly transparent, so text, name tags (PRE-06), chat bubbles (PRE-08), seat-state
+  overlays and focus rings stay readable. Snow is not printed.
+- [ ] **Snow stays light.** The flake count scales with the viewport area and has a hard cap (OQ-131); one canvas for
+  the whole viewport, no DOM node per flake. When the tab is hidden it draws no frames and holds no timers, and it
+  resumes when the tab is visible again. With the switch off, or no season, there is no snow layer at all. With snow on,
+  a busy room still meets the VIS-05 performance bar (8 walkers plus ambient animation stay smooth) on desktop and at
+  390 px.
+- [ ] **Reduced motion (Ming, 2026-12-07).** With `prefers-reduced-motion: reduce` no snow is drawn at all (no static
+  flakes). Changing the OS setting while the page is open applies without a reload.
+- [ ] **Season cursor (Ming, 2026-12-07).** On a device with a fine pointer that can hover, the season's cursor (for
+  Christmas a stocking) replaces only the default arrow cursor. Every other cursor stays the browser's normal one: the
+  hand on links and buttons, the I-beam in text fields (OQ-133), grab and grabbing on the map, not-allowed, resize,
+  move, wait or progress, crosshair, and any cursor a page sets on purpose. Touch and coarse-pointer devices are
+  unaffected. The art is original pixel art made for simap (no third-party art, no AI generator, D138): a 32 × 32 image
+  with a transparent background and a 64 × 64 variant for high-density screens where the browser supports it, with an
+  outline that reads on light and dark pages. The click lands on the hotspot pixel the art points with (OQ-132). If the
+  image cannot load, or the browser does not support custom cursors, the normal arrow shows.
+- [ ] **Accessibility.** Effects are decorative: no text, no announcements, never the only carrier of any meaning
+  (§8). Focus rings and the focus colour (`--color-focus`) are unchanged. Forced colours: OQ-134. WCAG 2.2.2
+  (pause, stop, hide) check: OQ-135.
+- [ ] **Out of scope:** banners, Santa hats and other seasonal sprite items, Christmas trees and other seasonal map
+  items or tiles, seasonal copy and logos (§10); other effect kinds (e.g. fireworks for Tet) are later list entries
+  and code.
 
 **Visual style:** follow seatMGT's look: its UI kit (Card, Button, Chip, Avatar, RoleBadge, FilledInput,
 EntityFormDialog), seat tiles, room cards, fonts and icons. UI copy is English by default (D36).
@@ -1770,7 +1827,9 @@ little, and characters that members dress from the options their Admin sets up.
   `generativelanguage.googleapis.com` (D112, pending Ming's OK, OQ-90).
 - **Size:** a handful of orgs at first, each with tens of rooms and hundreds of seats, members and devices. Lists are
   paginated or bounded.
-- **Accessibility:** forms and actions work by keyboard. Status is never shown by colour alone.
+- **Accessibility:** forms and actions work by keyboard. Status is never shown by colour alone. Decorative motion
+  (VIS-05 ambient frames, SHL-06 snow) honours `prefers-reduced-motion`, never takes pointer or keyboard input and
+  never carries meaning.
 - **Browsers:** current desktop Chrome, Edge, Safari and Firefox. The room view and seat detail must work on mobile;
   the layout editor is desktop only.
 
@@ -1831,9 +1890,10 @@ little, and characters that members dress from the options their Admin sets up.
 - Drawing the remaining code-drawn furniture placeholders (rack server, phone, PC, dual monitor, whiteboard, glass
   partition, stairs, elevator, bookshelf, floor lamp, `desk.pair`, keyboard, mouse): OQ-99.
 - Seasonal decorations on top of SHL-04 colour themes (Ming, 2026-12-06: out of SHL-04 scope, he tickets them later):
-  falling snow or other effects, banners, seasonal sprite items (Santa hats on characters, Christmas trees on the map),
-  seasonal map tiles or furniture, seasonal copy or logos. More seasons after Christmas (Tet, Halloween…) are list
-  entries on the SHL-04 framework, each with its own palette.
+  banners, seasonal sprite items (Santa hats on characters, Christmas trees on the map), seasonal map tiles or
+  furniture, seasonal copy or logos, and effect kinds other than snowfall and the season cursor. Falling snow and the
+  season cursor moved into scope as SHL-06 (Ming, 2026-12-07). More seasons after Christmas (Tet, Halloween…) are list
+  entries on the SHL-04 framework, each with its own palette and, optionally, SHL-06 effects.
 
 ## 11. Open questions
 
@@ -2191,12 +2251,66 @@ standing overlap allowed. All answered 2026-12-07 with their defaults (D152).
   server position like any viewer; a reload in any tab resets the position to the seat. Alternative: only the newest
   tab may move, older tabs become view-only. *Blocks: the reconciliation ticket.*
 
+<<<<<<< HEAD
 New questions get the next free number (OQ-127).
+=======
+**Seasonal effects (SHL-06, Ming 2026-12-07).** Ming decided: two separate Admin switches (Snowfall, Season cursor)
+under the chosen season on Configurations → Theme, stored per org with the season, audited; no member opt-out;
+reduced motion hides the snow; snow on every page including the map and the pre-org screens, never blocking input,
+light on CPU; the stocking replaces only the default arrow; changes reach members as in SHL-04. All answered
+2026-12-07 with their defaults (D153).
+- **OQ-127 How the switches are stored (SHL-06).** *Answered 2026-12-07 (Ming: "dùng mặc định", D153): the default below.* Default: one new column on `org_settings`, `effects text[] not null
+  default '{}'`, each key format-checked in the DB like `season` and checked against the season list in code at the
+  API (keys `snowfall`, `season-cursor`), so a later season reusing an effect kind needs no migration; expand-only, the
+  previous image ignores it. Alternative: two boolean columns (`snowfall`, `season_cursor`), one migration per new
+  effect kind. *Blocks: the SHL-06 DB/API ticket.*
+- **OQ-128 Switch state when the Admin picks a season, and existing orgs.** *Answered 2026-12-07 (Ming: "dùng mặc định", D153): the default below.* Default: picking a season in the dropdown
+  turns on every effect it defines in the form (the Admin can turn them off before Save); nothing is applied until
+  Save. Saving "None" or a season that does not define an effect clears that effect from the stored list. Orgs that
+  already had Christmas on before SHL-06 ships have no effects until an Admin turns them on (no backfill, no surprise
+  snow). Alternative: the switches start off for every new pick. *Blocks: the Theme page ticket.*
+- **OQ-129 Snow layer order.** *Answered 2026-12-07 (Ming: "dùng mặc định", D153): the default below.* Default: one fixed full-viewport layer above page content, the room map and its name
+  tags, bubbles and overlays, and below dialogs, menus, popovers, tooltips, toasts and the nav rail tooltips (SHL-03).
+  Alternative: below the map's name tags and bubbles only (needs the snow inside the map canvas stack plus a second
+  layer for the rest of the page). *Blocks: the snowfall ticket.*
+- **OQ-130 Flake look.** *Answered 2026-12-07 (Ming: "dùng mặc định", D153): the default below.* Default: square pixel flakes everywhere (one style; 2, 3 or 4 CSS px, snapped to whole
+  pixels), at most 0.8 opacity; the season entry sets the flake colour per mode: dark mode white, light mode white with
+  a 1 px pale slate edge so flakes show on light surfaces. Alternative: soft round flakes outside the map and pixel
+  flakes only inside the map frame (two layers, more code). *Blocks: the snowfall ticket.*
+- **OQ-131 Density, speed and budget.** *Answered 2026-12-07 (Ming: "dùng mặc định", D153): the default below.* Default: about 1 flake per 15,000 CSS px² of viewport, at most 120 (about 25 at
+  390 × 844); fall speed 20 to 60 px/s with a slow sideways drift, drawn at up to 30 fps; snow work at most about 2 ms
+  per frame on the reference laptop, measured in the plan with the VIS-05 busy room. Alternative: a fixed 60 flakes at
+  every size. *Blocks: the snowfall ticket.*
+- **OQ-132 Stocking art and hotspot.** *Answered 2026-12-07 (Ming: "dùng mặc định", D153): the default below.* Default: the stocking is drawn tilted so its toe points up-left like an arrow;
+  the hotspot is the toe tip pixel (about (2, 2) at 32 × 32, (4, 4) at 64 × 64); a test checks the declared hotspot
+  matches an opaque pixel at the tip. Ming reviews the art before merge. Alternative: an upright stocking with the
+  hotspot at the top-left corner of its cuff. *Blocks: the season cursor ticket.*
+- **OQ-133 Cursor over plain page text.** *Answered 2026-12-07 (Ming: "dùng mặc định", D153): the default below.* Browsers show the I-beam over any text when nothing sets a cursor; a page-wide
+  custom arrow would replace that. Default: the I-beam stays in text fields, text areas, the chat input and other
+  editable text; over plain page text (labels, table cells, paragraphs) the stocking shows, like the arrow on
+  most app UIs. Alternative: the I-beam also over plain text (needs a rule on every text element; more risk of
+  missing places). *Blocks: the season cursor ticket.*
+- **OQ-134 Forced colours and high contrast.** *Answered 2026-12-07 (Ming: "dùng mặc định", D153): the default below.* Default: with `forced-colors: active` (Windows high contrast) no snow is
+  drawn and the normal arrow shows, since the art ignores the user's chosen colours. Alternative: keep both effects in
+  forced colours. *Blocks: the snowfall and season cursor tickets.*
+- **OQ-135 WCAG 2.2.2 (pause, stop, hide) risk check.** *Answered 2026-12-07 (Ming: "dùng mặc định", D153): the default below.* Snow is moving content shown next to other content for more
+  than 5 s; WCAG 2.2.2 (level A) expects a way to pause or hide it, and Ming decided no member opt-out (2026-12-07),
+  leaving the OS reduced-motion setting as the only way. Default: keep Ming's decision; the Admin switch and reduced
+  motion are the controls; note the gap in the accessibility notes. Alternative: a "Pause snow" item in the user menu
+  that lasts only for the browser session (not stored, not a setting). *Blocks: nothing if the default stands.*
+
+New questions get the next free number (OQ-136).
+>>>>>>> origin/main
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+<<<<<<< HEAD
+=======
+| 2026-12-07 | D153: OQ-127 to OQ-135 answered with their defaults (Ming: "dùng mặc định"): `effects text[]` column on `org_settings`; picking a season turns its effects on in the form; snow above content and the map, below dialogs and menus; square pixel flakes; about 1 flake per 15,000 px², cap 120, 30 fps; stocking toe hotspot; the stocking also shows over plain page text (I-beam only in text fields); forced colours: no snow, normal arrow; no "Pause snow" (reduced motion is the only stop). |
+| 2026-12-07 | SHL-06 seasonal effects added (Ming, 2026-12-07; P1): a season may define effects; Christmas defines Snowfall and a stocking Season cursor, each a separate Admin switch under the chosen season on Configurations → Theme, stored per org with the season (`org_settings`, R6), one audit row per change, no member opt-out; snow over every page including the room map and the pre-org screens (OQ-104 rule), never blocks input, capped, paused when the tab is hidden, hidden with reduced motion, meets the VIS-05 bar; the stocking replaces only the default arrow, touch unaffected; changes reach members as in SHL-04 (OQ-105). SHL-04 *Out of scope*, SHL-05 Theme, §4 OrgSeason row, §8 accessibility and §10 seasonal decorations amended. OQ-127 to OQ-135 opened with PM defaults. No decision recorded yet. |
+>>>>>>> origin/main
 | 2026-12-07 | D152: OQ-118 to OQ-126 answered with their defaults (owner: "dùng mặc định"); positions reach viewers as a data-free `positions` room signal plus a re-read (D93 kept), not a payload stream; item key `chair.public`. |
 | 2026-12-07 | PRE-09 free movement on the room map added (owner, 2026-12-07: run /idea with defaults, phases A and B together): a checked-in member walks their character tile by tile (4 directions, PRE-07 grid and pathfinding) in the room of today's check-in, sits on their own seat spot (visual only, no PRE-03 move) or on a free public chair or sofa spot; shared ephemeral positions over the room SSE stream (memory only, org-scoped, rate limited, server-arbitrated sit spots); depth-sorted characters; Esc replaces click/any-key walk skip. PRE intro, PRE-06, PRE-07, Phasing, LAY-01, LAY-03, LAY-07 (*Sittable items*: new `chair.public` fixture, sofa sit spots), §4 MapItem note and Room position row, §9, §10 amended. OQ-118 to OQ-126 opened with PM defaults. No decision recorded yet. |
 | 2026-12-06 | New map item kinds proposed from Ming's idea (the Admin creates new items on the Map items page: name, group, size, art per direction by PNG upload or package sprite, placeable in rooms). New LAY-07 "Phase 3: New item kinds", approved the same day with OQ-109 to OQ-117 at their defaults (D151); LAY-07 phase 1 note and §4 MapItem row amended. OQ-109 to OQ-117 opened with PM defaults and answered at those defaults (D151). No decision recorded. |

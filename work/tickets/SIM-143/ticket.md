@@ -1,0 +1,52 @@
+# SIM-143: Snowfall overlay
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P1 |
+| Size | M |
+| Areas | ui, ux, architecture |
+| Gate | none |
+| Depends on | SIM-142 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-07 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+When the org's Snowfall is on, light pixel snow falls over every page and the room map without getting in the way or slowing the app.
+
+## Scope reference
+Spec SHL-06 *Snowfall*, *Snow stays light*, *Reduced motion*, *Accessibility*; OQ-129, OQ-130, OQ-131, OQ-134 (D153); VIS-05 performance bar. Decision D153.
+
+## Scope
+- One fixed full-viewport canvas (`SeasonEffects`) mounted in the root layout `<body>`, shown only while `html[data-season-snow]` is set; pointer-events none, aria-hidden, not printed.
+- Above page content, map, name tags and nav; below menus, flyouts, tooltips, toasts and modal dialogs (top layer); z-value documented beside the shell's.
+- Square pixel flakes 2–4 px, opacity ≤ 0.8, white in dark mode and white with a pale slate edge in light mode.
+- About 1 flake per 15,000 px², hard cap 120; 20–60 px/s; ≤ 30 fps on a fixed time step; backing store at DPR 1; no frames or timers while the tab is hidden; nothing at all with reduced motion or `forced-colors: active`; live reaction to OS setting changes.
+- Pure flake model in `src/lib/` with tests.
+
+## Out of scope
+- The cursor (SIM-144).
+- Other effects or decorations (§10).
+
+## Acceptance criteria
+- [ ] With Snowfall on, flakes fall on signed-in pages, the sign-in screen and over the room map; every click, hover, drag, wheel, focus and text selection under the snow works as without it.
+- [ ] Dialogs, menus and toasts draw above the snow; text and name tags stay readable.
+- [ ] Flake count follows the viewport and never exceeds 120; a hidden tab runs no frames.
+- [ ] Reduced motion or forced colours: no snow layer; turning reduced motion on while open removes it without reload.
+- [ ] A busy room (8 walkers + ambient) with snow meets the VIS-05 bar on desktop and at 390 px (measured, recorded in impl-log).
+
+## Technical notes
+- Files: `src/ui/shell/SeasonEffects.tsx`, `src/lib/snow.ts`, `src/app/layout.tsx`, `useReducedMotion` (move to a shared ui hook if needed).
+- Risks: legibility over name tags; z-order drift; 4K screens (DPR capped at 1).
+
+## Test plan
+- Unit: flake model (count/cap, step, wrap), hidden-tab stop, reduced-motion gate.
+- Manual: check-in map with walkers, light and dark, 390 px.
+
+## Notes / answers from Ming
+—
+
+## Handoff
