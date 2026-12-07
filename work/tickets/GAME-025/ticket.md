@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P1 |
 | Size | S |
 | Areas | architecture |
 | Gate | none |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-07 |
-| Claimed by | claude@2026-12-07T07:16Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/PRNUM |
 
 Track: GAME (runs on `main`, D144). Branch `ticket/GAME-025` from `origin/main`; PR into `main`.
 
@@ -51,3 +51,9 @@ Spec PRE-09 *Who can move, where*; LAY-01 (walking block rules); LAY-07 *Sittabl
 —
 
 ## Handoff
+
+### 2026-12-07 — claude — DONE
+- Agent calls: 3 (planner×1 sonnet 39k, fast lane; implementer×1 35k; reviewer×1, resumed once after an API 529, ~40k).
+- Done: plan approved in batch 2026-12-07-2 (questions 1–3 default); implemented attempt 1 (ac365fa6); reviewer PASS; PR https://github.com/mmlabs-online/simap/pull/PRNUM (Medium, merge approved).
+- Next: CI, squash-merge; then GAME-027.
+- Nits for later tickets: `sit-spots.test.ts:22` mutates `SIT_RULES` to test rotation (use GAME-026's real `chair.public` entry); `walkTarget` scans all seat spots per call (fine unless called on pointer move).
