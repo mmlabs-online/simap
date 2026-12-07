@@ -230,9 +230,11 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-027 | Check-in map input model for free movement | MERGED | P1 | M | ui, ux | GAME-025 | none | 1 | 2026-12-07 |
 | GAME-028 | Own character movement controller | MERGED | P1 | M | ui, architecture | GAME-025, GAME-027 | none | 2 | 2026-12-07 |
 | GAME-029 | Depth-sorted character drawing with furniture | DONE | P1 | M | ui, architecture | GAME-028 | none | 1 | 2026-12-07 |
+| GAME-029.1 | Away-from-seat look and moving name tag and bubble | BACKLOG | P1 | S | ui, architecture | GAME-029 | none | 0 | 2026-12-07 |
+| GAME-029.2 | Check-in map performance: dirty-rect repaint and walker cap | BACKLOG | P1 | S | ui, architecture | GAME-029 | none | 0 | 2026-12-07 |
 | GAME-030 | Ephemeral room position API | BACKLOG | P1 | M | api, security, architecture | GAME-025 | none | 0 | 2026-12-07 |
 | GAME-031 | `positions` room signal | BACKLOG | P1 | S | api, architecture, security | GAME-030 | none | 0 | 2026-12-07 |
-| GAME-032 | Other members' characters: drawing and sync | BACKLOG | P1 | M | ui, architecture | GAME-029, GAME-031 | none | 0 | 2026-12-07 |
+| GAME-032 | Other members' characters: drawing and sync | BACKLOG | P1 | M | ui, architecture | GAME-029, GAME-029.1, GAME-031 | none | 0 | 2026-12-07 |
 | GAME-033 | Sit spot occupancy: one sitter per spot | BACKLOG | P1 | S | api, ui | GAME-026, GAME-030, GAME-032 | none | 0 | 2026-12-07 |
 | GAME-034 | Away-from-seat look: empty chair with monitor on; tag and bubble follow the character | BACKLOG | P1 | M | ui, ux | GAME-029, GAME-032 | none | 0 | 2026-12-07 |
 | GAME-035 | Positions re-sync hardening: multi-tab own position and walk-out from the current position | BACKLOG | P1 | M | ui, architecture | GAME-032, GAME-033 | none | 0 | 2026-12-07 |
