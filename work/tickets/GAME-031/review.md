@@ -26,7 +26,7 @@ None.
 No violations found. R1: service imports the hub via `@/server/realtime` (server → server), layers check clean. R6: signal key from verified `scope.orgId`. R7: no auth codes; signal is sent only after a successful store change. R3/R2: no env, no schema. R4: only plan files changed; `stream.ts` and route left unedited as the plan states. R5: new logic tested.
 
 ### Blockers from review agents
-None.
+None: `security-review.md` attempt 1 is **Security: PASS** (no 🔴, no 🟡).
 
 ### Nits (do not block)
 - The plan's "signal is called after store.set in the same tick" case has no dedicated test; it holds by code inspection (`positions.ts:136-162`, no await after the reset/move branch).
