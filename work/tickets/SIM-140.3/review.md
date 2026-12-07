@@ -94,3 +94,60 @@ tag in `work/tickets/SIM-140.4/ticket.md`) before SIM-140.4 runs.
 ### Follow-ups (out of scope)
 - FU2-FU4 from plan.md unchanged (client image cache across org switch; next library migration name clashes;
   SIM-140.4 allocator/limits/art-write rules).
+
+## Attempt 2 — 2026-12-07
+Verdict: PASS
+
+### Checks (run by reviewer)
+Local Postgres 16, `DATABASE_URL=postgres://simap@127.0.0.1:5432/simap` passed as an env var (no .env file).
+- `pnpm format:check` — exit 0, "All matched files use the correct format." (1716 files)
+- `pnpm typecheck && pnpm check:layers` — exit 0; "check-layers: 1612 files, no violations"
+- `CI=true pnpm test` — exit 0; "Test Files 636 passed | 1 skipped (637)", "Tests 6567 passed | 7 skipped (6574)"
+- `pnpm build` — exit 0
+- `pnpm test:db` — exit 0; "Test Files 46 passed (46)", "Tests 706 passed (706)" (one more than Attempt 1: C7).
+- C7 alone (`custom-items.db.test.ts -t C7`): "✓ … C7 round trip (R-I): the editor re-saves custom fixtures and
+  floors unchanged".
+- Migration, `scripts/schema-check.mjs` and all product code unchanged since Attempt 1, so the Attempt 1
+  `migrate:smoke` / `migrate` / `schema:check` results stand.
+- Reviewer results match impl-log.md Attempt 2.
+
+### Rework scope
+`git diff 284aeaa5 HEAD` (since review Attempt 1): `src/server/layout/custom-items.db.test.ts` (+41: one import of
+`initEditor`/`savePayload` from `@/lib/layout-editor/editor-state`, one new `it`), `impl-log.md` (Attempt 2 section),
+plus orchestrator bookkeeping (`review.md` blockers-from-agents line, `ticket.md` Attempts/claim). No product code,
+migration or other test changed.
+
+### Acceptance criteria
+- [x] 1 DB tests: list, save, read, walk, draw, R6 — now complete: C1-C12 all present and green. C7
+  (`custom-items.db.test.ts:235`) saves the C2 body, reads it, builds `initEditor(view, palette)` from the DB read and
+  the full palette, asserts both custom fixtures survive in the draft (`:262-263`, so `withoutDeskFixtures` drops
+  neither), runs `savePayload`, saves through the route pre-check + `saveRoomLayout`, re-reads, and asserts the same
+  fixtures (sprite, x, y, rotation) and floors (`:266-272`). Follows the Attempt 1 fix instruction.
+- [x] 2 Previous image keeps working (expand-only) — unchanged since Attempt 1 (evidence there).
+- [x] 3 Catalog list returns 77 library + 200 custom rows — unchanged since Attempt 1 (C11, L2 green).
+- [x] 4 All checks pass, incl. `pnpm test:db` — all green above.
+
+Ming verification after merge: none for this PR; after the release is deployed Ming does M-147 (record date and image
+tag in `work/tickets/SIM-140.4/ticket.md`) before SIM-140.4 runs.
+
+### Issues
+- Attempt 1 Issue 1 (missing C7): fixed.
+- None new.
+
+### Rules (CLAUDE.md)
+- R1: the server test imports `@/lib/layout-editor/editor-state` (server → lib, allowed); `check:layers` clean.
+- R4: rework touched only the test file named in the fix instruction.
+- R5: checks green; C7 now covers the editor round trip.
+- R2, R6, R7: unchanged since Attempt 1, no violations.
+
+### Blockers from review agents
+- None: security-review.md (Attempt 1) has no 🔴 and no 🟡 findings; the rework adds only a test.
+
+### Nits (do not block)
+- C7 does not itself assert `before.layout.floors` is non-empty before comparing; it relies on using the same body
+  as C2, which asserts the floor `custom.3` reads back. A one-line `expect(before.layout.floors).toHaveLength(1)`
+  would make C7 self-contained.
+- Attempt 1 nits (C6 detail, C3 `layout_version` check, `customOf` duplication, C10 org choice) still apply.
+
+### Follow-ups (out of scope)
+- FU2-FU4 from plan.md unchanged.
