@@ -185,6 +185,13 @@ export function createHub(deps: HubDeps) {
       for (const e of set) queue(e, s.kind);
     },
 
+    /** Routes a signal raised in this process (no NOTIFY, no parsing); org and room come from a verified scope. */
+    deliverLocal(org: string, room: string, kind: RoomSignalKind): void {
+      const set = rooms.get(`${org}:${room}`);
+      if (!set) return;
+      for (const e of set) queue(e, kind);
+    },
+
     /** Closes every subscriber (listener lost) and forgets them. */
     closeAll(): void {
       const all: Array<Entry<RoomSignalKind> | Entry<MemberSignalKind>> = [

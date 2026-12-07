@@ -1,5 +1,6 @@
 import "server-only";
 import pg from "pg";
+import type { RoomSignalKind } from "@/lib/realtime/signal";
 import { createHub, type Hub } from "./hub";
 import { createListener, type Listener, type ListenClient } from "./listener";
 
@@ -49,4 +50,9 @@ export function getRealtime(): Realtime | null {
     globalThis.__simapRealtime = { hub, listener };
   }
   return globalThis.__simapRealtime;
+}
+
+/** Signals a room's open streams on this process; a no-op when no hub exists (never creates one or a listener). */
+export function signalRoomLocal(org: string, room: string, kind: RoomSignalKind): void {
+  globalThis.__simapRealtime?.hub.deliverLocal(org, room, kind);
 }

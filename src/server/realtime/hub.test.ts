@@ -58,6 +58,72 @@ const msub = (): MemberSubscriber & { sent: string[] } => {
 const M1 = "eeeeeeee-3333-4333-8333-333333333333";
 const M2 = "ffffffff-3333-4333-8333-333333333333";
 
+describe("hub deliverLocal", () => {
+  it("reaches every subscriber of org:room, once per 250 ms window, and again after the flush", () => {
+    const { hub, tm } = setup();
+    const a = sub();
+    const b = sub();
+    hub.subscribe(O1, R1, "u1", a);
+    hub.subscribe(O1, R1, "u2", b);
+    hub.deliverLocal(O1, R1, "positions");
+    hub.deliverLocal(O1, R1, "positions");
+    hub.deliverLocal(O1, R1, "positions");
+    expect(a.sent).toEqual([]);
+    tm.advance(250);
+    expect(a.sent).toEqual(["positions"]);
+    expect(b.sent).toEqual(["positions"]);
+    hub.deliverLocal(O1, R1, "positions");
+    tm.advance(250);
+    expect(a.sent).toEqual(["positions", "positions"]);
+  });
+
+  it("merges per kind", () => {
+    const { hub, tm } = setup();
+    const a = sub();
+    hub.subscribe(O1, R1, "u1", a);
+    hub.deliverLocal(O1, R1, "positions");
+    hub.deliver(buildRoomSignal(O1, R1, "presence"));
+    hub.deliverLocal(O1, R1, "positions");
+    tm.advance(250);
+    expect([...a.sent].sort()).toEqual(["positions", "presence"]);
+  });
+
+  it("other room and other org get nothing; no subscribers arms no timer", () => {
+    const { hub, tm } = setup();
+    const a = sub();
+    const b = sub();
+    const c = sub();
+    hub.subscribe(O1, R2, "u1", a);
+    hub.subscribe(O2, R1, "u1", b);
+    hub.subscribe(O1, R1, "u1", c);
+    hub.deliverLocal(O1, R1, "positions");
+    tm.advance(1000);
+    expect(a.sent).toEqual([]);
+    expect(b.sent).toEqual([]);
+    expect(c.sent).toEqual(["positions"]);
+    const empty = setup();
+    empty.hub.deliverLocal(O1, R1, "positions");
+    expect(empty.tm.pending()).toBe(0);
+  });
+
+  it("a throwing subscriber does not stop the others; callerStreams is unchanged", () => {
+    const { hub, tm } = setup();
+    const bad: Subscriber = {
+      send: () => {
+        throw new Error("x");
+      },
+      close: vi.fn(),
+    };
+    const ok = sub();
+    hub.subscribe(O1, R1, "u1", bad);
+    hub.subscribe(O1, R1, "u2", ok);
+    hub.deliverLocal(O1, R1, "positions");
+    tm.advance(250);
+    expect(ok.sent).toEqual(["positions"]);
+    expect(hub.callerStreams(O1, R1, "u1")).toEqual({ open: true, closedAt: null });
+  });
+});
+
 describe("hub", () => {
   it("subscribe / unsubscribe: size back to 0, unsubscribe idempotent, no timers left", () => {
     const { hub, tm } = setup();

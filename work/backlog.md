@@ -230,8 +230,8 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-027 | Check-in map input model for free movement | MERGED | P1 | M | ui, ux | GAME-025 | none | 1 | 2026-12-07 |
 | GAME-028 | Own character movement controller | MERGED | P1 | M | ui, architecture | GAME-025, GAME-027 | none | 2 | 2026-12-07 |
 | GAME-029 | Depth-sorted character drawing with furniture | MERGED | P1 | M | ui, architecture | GAME-028 | none | 1 | 2026-12-07 |
-| GAME-030 | Ephemeral room position API | DONE | P1 | M | api, security, architecture | GAME-025 | none | 2 | 2026-12-07 |
-| GAME-031 | `positions` room signal | BACKLOG | P1 | S | api, architecture, security | GAME-030 | none | 0 | 2026-12-07 |
+| GAME-030 | Ephemeral room position API | MERGED | P1 | M | api, security, architecture | GAME-025 | none | 2 | 2026-12-07 |
+| GAME-031 | `positions` room signal | IN_PROGRESS | P1 | S | api, architecture, security | GAME-030 | none | 0 | 2026-12-07 |
 | GAME-032 | Other members' characters: drawing and sync | BACKLOG | P1 | M | ui, architecture | GAME-029, GAME-031 | none | 0 | 2026-12-07 |
 | GAME-033 | Sit spot occupancy: one sitter per spot | BACKLOG | P1 | S | api, ui | GAME-026, GAME-030, GAME-032 | none | 0 | 2026-12-07 |
 | GAME-034 | Away-from-seat look: empty chair with monitor on; tag and bubble follow the character | BACKLOG | P1 | M | ui, ux | GAME-029, GAME-032 | none | 0 | 2026-12-07 |

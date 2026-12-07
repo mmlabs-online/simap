@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P1 |
 | Size | M |
 | Areas | api, security, architecture |
@@ -67,3 +67,6 @@ Spec PRE-09 *Shared positions*; §4 Room position; OQ-120, OQ-125 (D152); R6, R7
 - Gotchas:
   - GAME-031 builds on `hub.callerStreams` and `setOwnPosition`.
   - Non-blocking should-fixes are listed in the PR (the positions.ts:206 guard, and a test that does not prove the guard).
+
+### 2026-12-07 — claude — MERGED
+- #338 green, tier medium, merge approved; squash-merged by the agent (6f182efd). Checks on main green (6731 tests, test:db 716).
