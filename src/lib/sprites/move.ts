@@ -1,0 +1,378 @@
+import { walkDir } from "./avatar";
+import { restPose, type Pose } from "./character";
+import type { MoveIntent, MoveOutcome } from "./move-input";
+import type { Direction } from "./types";
+import {
+  FADE_MS,
+  MAX_WALK_MS,
+  STEP_MS,
+  TRANSITION_MS,
+  planWalk,
+  walkFrame,
+  type ActiveWalk,
+  type Intent,
+  type WalkFrame,
+  type Who,
+} from "./walk";
+import { findPath, pathTo, walkTarget, type Tile, type WalkGrid } from "./walk-path";
+
+/** Where the own character is, or will be when its walk ends (PRE-09). The seat spot itself is `seat`. */
+export type Rest =
+  | { kind: "seat" }
+  | { kind: "stand"; tile: Tile; dir: Direction }
+  | { kind: "sit"; tile: Tile; dir: Direction };
+
+export type Motion = {
+  seatId: string;
+  who: Who;
+  rest: Rest;
+  walk: ActiveWalk | null;
+  /** The arrow key held now, and the one latched after a step that ended sitting (until release). */
+  held: Direction | null;
+  latched: Direction | null;
+  stepAt: number;
+};
+
+export type Ctx = {
+  grid: WalkGrid;
+  takenSitSpots?: ReadonlySet<string>;
+  now: number;
+  reduced: boolean;
+  transition: boolean;
+};
+
+export const atSeat = (seatId: string, who: Who): Motion => ({
+  seatId,
+  who,
+  rest: { kind: "seat" },
+  walk: null,
+  held: null,
+  latched: null,
+  stepAt: -Infinity,
+});
+
+const seatPose = (m: Motion, g: WalkGrid): Pose | null =>
+  m.rest.kind === "seat"
+    ? g.spots[m.seatId]
+      ? restPose(g.spots[m.seatId])
+      : null
+    : m.rest.kind === "sit"
+      ? { anim: "sit", dir: m.rest.dir, frame: 0 }
+      : null;
+
+type Origin = {
+  start: Tile;
+  /** The tile just left when the character is between two tiles (the new walk starts there). */
+  prefix: Tile | null;
+  f: number;
+  t0: number;
+  lead: number;
+  pose: Pose | null;
+  /** Standing up from a sit pose at rest. */
+  sitting: boolean;
+};
+
+/** The tile a new walk starts from: the tile being entered mid-walk, the walk's first tile in its lead, else the rest tile. */
+function origin(m: Motion, c: Ctx): Origin | null {
+  const w = m.walk;
+  if (w && w.kind === "walk" && w.path.length > 1) {
+    const t = c.now - w.t0;
+    const segs = w.path.length - 1;
+    if (t < w.leadMs) {
+      return {
+        start: w.path[0],
+        prefix: null,
+        f: 0,
+        t0: w.t0,
+        lead: w.leadMs,
+        pose: w.startPose,
+        sitting: false,
+      };
+    }
+    if (t < w.duration - w.tailMs) {
+      const walkMs = w.duration - w.leadMs - w.tailMs;
+      const pos = Math.min(1, Math.max(0, (t - w.leadMs) / walkMs)) * segs;
+      const i = Math.min(Math.floor(pos), segs - 1);
+      const f = pos - i;
+      const a = w.path[i];
+      const b = w.path[i + 1];
+      const base = { f, t0: c.now, lead: 0, pose: null, sitting: false };
+      return f > 0 ? { ...base, start: b, prefix: a } : { ...base, start: a, prefix: null };
+    }
+  }
+  const spot = c.grid.spots[m.seatId];
+  const start = m.rest.kind === "seat" ? spot : m.rest.tile;
+  if (!start) return null;
+  const pose = seatPose(m, c.grid);
+  const sitting = pose?.anim === "sit";
+  return {
+    start,
+    prefix: null,
+    f: 0,
+    t0: c.now,
+    lead: sitting && c.transition ? TRANSITION_MS : 0,
+    pose,
+    sitting,
+  };
+}
+
+/** A walk from `o` along `path` (starting at `o.start`); `cap` applies the 4.3 s presence cap. */
+function build(
+  m: Motion,
+  o: Origin,
+  path: Tile[],
+  v: { mode: ActiveWalk["mode"]; endPose: Pose | null; hideSeat: string | null },
+  c: Ctx,
+  cap: boolean,
+): ActiveWalk {
+  const full = o.prefix ? [o.prefix, ...path] : path;
+  const segs = full.length - 1;
+  const raw = STEP_MS * segs;
+  const walkMs = cap ? Math.min(MAX_WALK_MS, raw) : raw;
+  const tail = v.endPose?.anim === "sit" && c.transition ? TRANSITION_MS : 0;
+  return {
+    id: `${m.who.seed}#own`,
+    seed: m.who.seed,
+    kind: "walk",
+    mode: v.mode,
+    who: m.who,
+    path: full,
+    t0: o.prefix ? c.now - o.f * (walkMs / segs) : o.t0,
+    duration: o.lead + walkMs + tail,
+    leadMs: o.lead,
+    tailMs: tail,
+    startPose: o.pose,
+    endPose: v.endPose,
+    hideSeat: v.hideSeat,
+  };
+}
+
+type Result = {
+  motion: Motion;
+  outcome: MoveOutcome;
+  /** A walk to a real destination started (one presence write per walk, GAME-030/032); unused until then. */
+  started: { tile: Tile; sit: boolean } | null;
+};
+
+const walkRunning = (m: Motion, now: number) =>
+  m.walk !== null && now < m.walk.t0 + m.walk.duration;
+
+function go(m: Motion, intent: MoveIntent, c: Ctx, chain = false): Result {
+  const refuse = (reason: "unreachable" | "invalid"): Result => ({
+    motion: m,
+    outcome: { ok: false, reason },
+    started: null,
+  });
+  const same = (): Result => ({ motion: m, outcome: { ok: true }, started: null });
+  if (m.walk?.mode === "out") return refuse("invalid");
+  if (intent.kind === "step" && !chain) {
+    if (m.latched === intent.dir) return same();
+    if (m.held === intent.dir && (walkRunning(m, c.now) || c.now - m.stepAt < STEP_MS))
+      return same();
+  }
+  const o = origin(m, c);
+  const spot = c.grid.spots[m.seatId];
+  if (!o || !spot) return refuse("invalid");
+  const dest: Tile =
+    intent.kind === "goto"
+      ? intent.tile
+      : intent.kind === "sit"
+        ? intent.spot
+        : intent.kind === "seat"
+          ? spot
+          : {
+              x: o.start.x + (intent.dir === "e" ? 1 : intent.dir === "w" ? -1 : 0),
+              y: o.start.y + (intent.dir === "s" ? 1 : intent.dir === "n" ? -1 : 0),
+            };
+  const r = pathTo(c.grid, [o.start], dest, {
+    ownSeatId: m.seatId,
+    takenSitSpots: c.takenSitSpots,
+  });
+  if (r.path === null) return refuse(r.reason === "unreachable" ? "unreachable" : "invalid");
+  if (intent.kind === "sit" && r.target.kind !== "sit") return refuse("invalid");
+  const { path, target } = r;
+  const rest: Rest =
+    target.kind === "own_seat"
+      ? { kind: "seat" }
+      : target.kind === "sit"
+        ? { kind: "sit", tile: dest, dir: target.dir as Direction }
+        : {
+            kind: "stand",
+            tile: dest,
+            dir: walkDir(path.length > 1 ? path[path.length - 2] : (o.prefix ?? o.start), dest),
+          };
+  const stepping = intent.kind === "step";
+  const next: Motion = {
+    ...m,
+    rest,
+    walk: null,
+    held: stepping ? intent.dir : null,
+    latched: stepping && rest.kind !== "stand" ? intent.dir : m.latched,
+    stepAt: stepping ? c.now : m.stepAt,
+  };
+  const started = { tile: dest, sit: target.kind !== "free" };
+  if (c.reduced) return { motion: next, outcome: { ok: true }, started };
+  if (path.length < 2 && !o.prefix) {
+    // Already there: nothing to walk; a stand-up lead in progress is cancelled.
+    return m.walk && walkRunning(m, c.now)
+      ? { motion: next, outcome: { ok: true }, started: null }
+      : same();
+  }
+  const endPose: Pose | null =
+    target.kind === "own_seat"
+      ? restPose(spot)
+      : target.kind === "sit"
+        ? { anim: "sit", dir: target.dir as Direction, frame: 0 }
+        : null;
+  return {
+    motion: {
+      ...next,
+      walk: build(m, o, path, { mode: "move", endPose, hideSeat: null }, c, false),
+    },
+    outcome: { ok: true },
+    started,
+  };
+}
+
+/** A move intent of the member (PRE-09): re-routes from the tile being entered, sits on arrival, stands on the next one. */
+export const moveTo = (m: Motion, intent: MoveIntent, c: Ctx): Result => go(m, intent, c);
+
+/** The held key stops repeating; a step that ended sitting may be followed by a step again. */
+export const release = (m: Motion): Motion =>
+  m.held === null && m.latched === null ? m : { ...m, held: null, latched: null };
+
+/** A finished walk ends: a walk-out leaves (null), a held key chains the next step at the end time (no gap). */
+export function settle(m: Motion, c: Ctx): Motion | null {
+  const w = m.walk;
+  if (!w || c.now < w.t0 + w.duration) return m;
+  if (w.mode === "out") return null;
+  const done: Motion = { ...m, walk: null };
+  if (m.held && done.rest.kind === "stand") {
+    const at = Math.max(w.t0 + w.duration, c.now - STEP_MS);
+    const r = go(done, { kind: "step", dir: m.held }, { ...c, now: at }, true);
+    if (r.outcome.ok) return r.motion;
+  }
+  return done;
+}
+
+/** Esc and reduced motion: every walk ends now; the rest already holds the destination. */
+export const skip = (m: Motion): Motion | null =>
+  m.walk?.mode === "out" ? null : m.walk || m.held ? { ...m, walk: null, held: null } : m;
+
+/** Whether the character is somewhere other than its seat ("Sit here" / "Back to my seat" show). */
+export const isAway = (m: Motion | null): boolean => m !== null && m.rest.kind !== "seat";
+
+/** The seat the static layer draws as away: the character is away from it or walking to or from it. */
+export const ownHiddenSeat = (m: Motion | null): string | null =>
+  m && (isAway(m) || m.walk) ? m.seatId : null;
+
+export type RestLabel = { kind: "seat"; seatId: string } | { kind: "room" };
+export const restLabel = (m: Motion): RestLabel =>
+  m.rest.kind === "seat" ? { kind: "seat", seatId: m.seatId } : { kind: "room" };
+
+/** Where to draw the own character: the walk, a standing or sitting rest, or null at the seat (the static layer draws it). */
+export function motionFrame(m: Motion, now: number): WalkFrame | null {
+  if (m.walk) return walkFrame(m.walk, now);
+  if (m.rest.kind === "seat") return null;
+  return {
+    x: m.rest.tile.x,
+    y: m.rest.tile.y,
+    pose: { anim: m.rest.kind, dir: m.rest.dir, frame: 0 },
+    alpha: 1,
+    bob: 0,
+    done: true,
+  };
+}
+
+/** A layout change: a rest tile that is no longer allowed goes back to the seat; a missing own spot ends the motion. */
+export function revalidate(m: Motion, grid: WalkGrid): Motion | null {
+  if (!grid.spots[m.seatId]) return null;
+  if (m.rest.kind === "seat") return m;
+  const t = walkTarget(grid, m.rest.tile, { ownSeatId: m.seatId });
+  const ok = t.ok && (m.rest.kind === "sit" ? t.kind === "sit" : t.kind === "free");
+  return ok ? m : atSeat(m.seatId, m.who);
+}
+
+const fadeOut = (m: Motion, at: Tile, pose: Pose | null): ActiveWalk => ({
+  id: `${m.who.seed}#own`,
+  seed: m.who.seed,
+  kind: "fade",
+  mode: "out",
+  who: m.who,
+  path: [at],
+  t0: 0,
+  duration: FADE_MS,
+  leadMs: 0,
+  tailMs: 0,
+  startPose: pose,
+  endPose: pose ?? { anim: "stand", dir: "s", frame: 0 },
+  hideSeat: null,
+});
+
+/**
+ * A presence change of the own seat (PRE-09 shared positions): check-in resets to the seat and walks in; move seat walks from
+ * where the character is; check-out walks out from where it is (a fade without a door). Reduced motion: the end state.
+ */
+export function presenceMove(m: Motion | null, intent: Intent, c: Ctx): Motion | null {
+  const seat = intent.kind === "move" ? intent.to : intent.seat;
+  const spot = c.grid.spots[seat];
+  if (intent.kind === "out" && c.reduced) return null;
+  if (!spot) return intent.kind === "out" ? null : m;
+  const fresh = atSeat(seat, intent.who);
+  const atRest = !m || (m.rest.kind === "seat" && !m.walk);
+  const planned = () => {
+    const ws = planWalk(intent, c.grid, c.now, c.transition);
+    return { ...fresh, walk: ws.length ? ws[ws.length - 1] : null };
+  };
+  if (intent.kind === "in") return c.reduced ? fresh : planned();
+  if (intent.kind === "move" && (c.reduced || atRest)) return c.reduced ? fresh : planned();
+  if (intent.kind === "out" && atRest) return planned();
+  const o = m ? origin({ ...m, walk: m.walk?.mode === "out" ? null : m.walk }, c) : null;
+  if (!m || !o) return intent.kind === "out" ? null : fresh;
+  const standing: Pose = {
+    anim: "stand",
+    dir: m.rest.kind === "stand" ? m.rest.dir : "s",
+    frame: 0,
+  };
+  if (intent.kind === "move") {
+    const r = pathTo(c.grid, [o.start], spot, { ownSeatId: seat });
+    if (r.path === null) return fresh;
+    const w = build(
+      { ...m, who: intent.who },
+      o,
+      r.path,
+      { mode: "move", endPose: restPose(spot), hideSeat: seat },
+      c,
+      true,
+    );
+    return { ...fresh, walk: w };
+  }
+  const door = c.grid.entries.length > 0 ? findPath(c.grid, c.grid.entries, o.start) : null;
+  if (!door || door.length < 2) {
+    return {
+      ...m,
+      rest: { kind: "seat" },
+      walk: { ...fadeOut(m, o.start, o.pose ?? standing), t0: c.now },
+    };
+  }
+  const w = build(
+    m,
+    o,
+    [...door].reverse(),
+    { mode: "out", endPose: null, hideSeat: null },
+    c,
+    true,
+  );
+  return { ...m, walk: w };
+}
+
+/** Splits presence changes into the member's own (by avatar seed) and everyone else's. */
+export function splitOwn(
+  intents: readonly Intent[],
+  ownSeed: string | null,
+): { own: Intent[]; others: Intent[] } {
+  const own: Intent[] = [];
+  const others: Intent[] = [];
+  for (const i of intents) (ownSeed !== null && i.who.seed === ownSeed ? own : others).push(i);
+  return { own, others };
+}

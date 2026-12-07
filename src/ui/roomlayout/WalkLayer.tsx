@@ -11,6 +11,7 @@ import {
 import { ambientFrameKey, ambientPainters, ambientTicking } from "@/lib/sprites/ambient";
 import type { AmbientItem, IdleSeat, Rect } from "@/lib/sprites/placement";
 import { canvasSize } from "@/lib/sprites/zoom";
+import { motionFrame, type Motion } from "@/lib/sprites/move";
 import { walkerOps, walkFrame, type ActiveWalk } from "@/lib/sprites/walk";
 import type { Atlas } from "./loadAtlas";
 import { paintWalkers } from "./paint";
@@ -18,6 +19,12 @@ import { paintWalkers } from "./paint";
 type Props = {
   atlas: Atlas;
   walks: readonly ActiveWalk[];
+  /** The own character (GAME-028): drawn after the others, never ended by `onDone`; null at its seat. */
+  own: Motion | null;
+  /** Called when the own walk has reached its end; with `true` when the layer cannot paint (skip, never clear). */
+  onOwnSettle: (skip?: boolean) => void;
+  /** Called per frame of the own walk with its position in tile units (the camera follows it). */
+  onOwnFrame: (x: number, y: number) => void;
   /** Present characters that type and blink (VIS-02). */
   idle: readonly IdleSeat[];
   /** Steam and screen pulses (GAME-009), at most 8 repaints a second. */
@@ -44,6 +51,9 @@ const subscribeVisibility = (cb: () => void) => {
 export function WalkLayer({
   atlas,
   walks,
+  own,
+  onOwnSettle,
+  onOwnFrame,
   idle,
   ambient,
   bounds,
@@ -56,6 +66,9 @@ export function WalkLayer({
   const latest = useRef({
     atlas,
     walks,
+    own,
+    onOwnSettle,
+    onOwnFrame,
     idle,
     ambient,
     bounds,
@@ -64,7 +77,20 @@ export function WalkLayer({
     onIdleFail,
     onAmbientFail,
   });
-  latest.current = { atlas, walks, idle, ambient, bounds, zoom, onDone, onIdleFail, onAmbientFail };
+  latest.current = {
+    atlas,
+    walks,
+    own,
+    onOwnSettle,
+    onOwnFrame,
+    idle,
+    ambient,
+    bounds,
+    zoom,
+    onDone,
+    onIdleFail,
+    onAmbientFail,
+  };
 
   const lastKey = useRef("");
 
@@ -78,6 +104,7 @@ export function WalkLayer({
     if (!canvas) return false;
     const now = performance.now();
     const frames = cur.walks.map((w) => ({ w, f: walkFrame(w, now) }));
+    const mine = cur.own ? motionFrame(cur.own, now) : null;
     lastKey.current = timerKey(cur, now);
     const ok = paintWalkers(canvas, cur.atlas, cur.bounds, cur.zoom, [
       ...idlePainters(cur.idle, now, cur.atlas.manifest),
@@ -87,27 +114,44 @@ export function WalkLayer({
         ops: walkerOps(cur.atlas.manifest, w.who, f.pose, f.x, f.y, f.bob),
         alpha: f.alpha,
       })),
+      ...(cur.own && mine
+        ? [
+            {
+              ops: walkerOps(cur.atlas.manifest, cur.own.who, mine.pose, mine.x, mine.y, mine.bob),
+              alpha: mine.alpha,
+            },
+          ]
+        : []),
     ]);
     if (!ok) {
       if (cur.idle.length > 0) cur.onIdleFail();
       if (cur.ambient.length > 0) cur.onAmbientFail();
       if (cur.walks.length > 0) cur.onDone();
+      if (cur.own?.walk) cur.onOwnSettle(true);
       return false;
     }
-    if (walksDone(frames.map(({ f }) => f))) {
-      cur.onDone();
-      return false;
+    let again = false;
+    if (cur.walks.length > 0) {
+      if (walksDone(frames.map(({ f }) => f))) cur.onDone();
+      else again = true;
     }
-    return cur.walks.length > 0;
+    if (cur.own?.walk && mine) {
+      cur.onOwnFrame(mine.x, mine.y);
+      if (mine.done) cur.onOwnSettle();
+      else again = true;
+    }
+    return again;
   };
 
   // The first frame is painted before the browser paints, so the walker is there the moment the seat is hidden.
   useLayoutEffect(() => {
     draw();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [walks, idle, ambient, bounds, zoom]);
+  }, [walks, own, idle, ambient, bounds, zoom]);
 
-  const walking = walks.length > 0;
+  // The own walk object changes when a held key chains the next step, so the loop restarts with it.
+  const ownWalk = own?.walk ?? null;
+  const walking = walks.length > 0 || ownWalk !== null;
   useEffect(() => {
     if (!walking) return;
     let id = 0;
@@ -117,7 +161,7 @@ export function WalkLayer({
     id = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [walking]);
+  }, [walking, ownWalk]);
 
   const hidden = useSyncExternalStore(
     subscribeVisibility,
@@ -134,7 +178,11 @@ export function WalkLayer({
     // paint only when a frame changed. Ambient frames change on a 125 ms grid: at most 8 repaints a second from them.
     const id = setInterval(() => {
       const cur = latest.current;
-      if (cur.walks.length === 0 && timerKey(cur, performance.now()) !== lastKey.current) {
+      if (
+        cur.walks.length === 0 &&
+        !cur.own?.walk &&
+        timerKey(cur, performance.now()) !== lastKey.current
+      ) {
         draw();
       }
     }, IDLE_TICK_MS);
