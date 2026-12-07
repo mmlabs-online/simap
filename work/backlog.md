@@ -229,7 +229,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-026 | Sittable `chair.public` catalog item and sofa sit spots | MERGED | P1 | M | db, ui, architecture | GAME-025 | plan-approval | 1 | 2026-12-07 |
 | GAME-027 | Check-in map input model for free movement | MERGED | P1 | M | ui, ux | GAME-025 | none | 1 | 2026-12-07 |
 | GAME-028 | Own character movement controller | MERGED | P1 | M | ui, architecture | GAME-025, GAME-027 | none | 2 | 2026-12-07 |
-| GAME-029 | Depth-sorted character drawing with furniture | PLANNING | P1 | M | ui, architecture | GAME-028 | plan-approval | 0 | 2026-12-07 |
+| GAME-029 | Depth-sorted character drawing with furniture | BLOCKED | P1 | M | ui, architecture | GAME-028 | plan-approval | 0 | 2026-12-07 |
 | GAME-030 | Ephemeral room position API | BACKLOG | P1 | M | api, security, architecture | GAME-025 | none | 0 | 2026-12-07 |
 | GAME-031 | `positions` room signal | BACKLOG | P1 | S | api, architecture, security | GAME-030 | none | 0 | 2026-12-07 |
 | GAME-032 | Other members' characters: drawing and sync | BACKLOG | P1 | M | ui, architecture | GAME-029, GAME-031 | none | 0 | 2026-12-07 |
