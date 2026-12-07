@@ -311,7 +311,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-140.3 | Map items: expand migration and read/render support for Admin-created rows | MERGED | P2 | M | db, architecture | SIM-140.2 | plan-approval | 1 | 2026-12-07 |
 | SIM-140.4 | Map items: create and duplicate API for new item kinds | BACKLOG | P2 | M | api, security | SIM-140.3 | none | 0 | 2026-12-06 |
 | SIM-140.5 | Map items page: New item and Duplicate | BACKLOG | P2 | M | ui, ux | SIM-140.4 | none | 0 | 2026-12-06 |
-| SIM-140.6 | AI layout (LAY-08) offers Admin-created items | PLANNING | P3 | S | architecture | SIM-140.3 | none | 0 | 2026-12-07 |
+| SIM-140.6 | AI layout (LAY-08) offers Admin-created items | BLOCKED | P3 | S | architecture | SIM-140.3 | none | 0 | 2026-12-07 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 
