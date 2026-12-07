@@ -21,3 +21,12 @@ Agent: security-ai-generated-code-auditor (read-only, static read; did not run c
 
 ### Follow-ups
 - SIM-140.4 (create API): take `created_by` only from the verified token's subject, never the request body; keep it out of returned rows, audit metadata and logs (use `COLS`).
+
+## Attempt 2
+Agent: security-ai-generated-code-auditor (read-only, static read).
+
+**Result: no findings.**
+- Rework commit fa8f6948 adds test C7 only (`src/server/layout/custom-items.db.test.ts:235-273`) plus the impl-log; the orchestrator confirmed with `git show --stat fa8f6948` that no product code changed.
+- C7 calls only existing product functions (`parseLayoutSave`, `saveRoomLayout`, `getRoomLayout`, `listMapItems`, `initEditor`, `savePayload`); no SQL, DB URL, credentials or logging added.
+- R6: every read/write uses `o.scope` from `orgA()` (helpers :123, :157-166; `listMapItems` :246).
+- DB safety: pool from `testPool()` guarded by `assertTestDb(pool)` (:170-171). No `DATABASE_URL`, `postgres://`, `password` or `secret` in the file.
