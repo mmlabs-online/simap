@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Severity | S2 |
 | Priority | P0 |
 | Size | XS |
@@ -15,7 +15,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-07 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-07T03:37:11Z |
 | PR | — |
 
 ## Report
@@ -65,6 +65,7 @@ Seen by every ticket since #305 (BUG-018, BUG-019, SIM-137, SIM-138, SIM-139 rec
 
 ## Notes / answers from Ming
 Waiting for Ming: plan approval (High tier) — M-146.
+- 2026-12-07, Ming: "Duyệt, chạy tiếp" — Plan approved (2026-12-07).
 
 ## Handoff
 
