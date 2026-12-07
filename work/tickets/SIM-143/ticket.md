@@ -12,7 +12,7 @@
 | Attempts | 2 |
 | Created | 2026-12-07 |
 | Claimed by | — |
-| PR | https://github.com/mmlabs-online/simap/pull/PRNUM |
+| PR | https://github.com/mmlabs-online/simap/pull/323 |
 
 ## Goal
 When the org's Snowfall is on, light pixel snow falls over every page and the room map without getting in the way or slowing the app.
@@ -61,6 +61,6 @@ Spec SHL-06 *Snowfall*, *Snow stays light*, *Reduced motion*, *Accessibility*; O
 
 ### 2026-12-07 — claude — DONE
 - Agent calls: 8 in total (PLAN phase 3; build: implementer×2 62k + 35k, reviewer×3 64k + 40k + ~10k).
-- Done: Ming moved the busy-room perf run to post-merge verification; plan AC5 amended; reviewer attempt 3 PASS (no code change since cc5520e3); PR https://github.com/mmlabs-online/simap/pull/PRNUM (Medium, merge approved).
+- Done: Ming moved the busy-room perf run to post-merge verification; plan AC5 amended; reviewer attempt 3 PASS (no code change since cc5520e3); PR https://github.com/mmlabs-online/simap/pull/323 (Medium, merge approved).
 - Next: CI, squash-merge under the batch merge rule; then SIM-144. Ming's post-merge checks are in plan.md "Ming verification after merge".
 - Follow-up idea: a dev-only busy-room demo page so perf can be measured without Identity sign-in.
