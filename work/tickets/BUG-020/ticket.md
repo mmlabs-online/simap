@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | PLANNING |
+| State | BLOCKED |
 | Severity | S2 |
 | Priority | P0 |
 | Size | XS |
@@ -15,7 +15,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-07 |
-| Claimed by | claude@2026-12-07T03:34:22Z |
+| Claimed by | — |
 | PR | — |
 
 ## Report
@@ -64,5 +64,12 @@ Seen by every ticket since #305 (BUG-018, BUG-019, SIM-137, SIM-138, SIM-139 rec
 - Test level: Vitest (`scripts/ci-workflows.test.ts` is the static workflow check); a real release run cannot be exercised locally.
 
 ## Notes / answers from Ming
+Waiting for Ming: plan approval (High tier) — M-146.
 
 ## Handoff
+
+### 2026-12-07 — claude — BLOCKED
+- Agent calls: 2 (software-architect×1 38k, planner×1 25k; default models)
+- Done: recorded (bug batch on session branch `claude/lucid-dijkstra-i5vn9u`); consult; plan READY (option (a): copy the D84 expression from `release.yml:50` to `:205`).
+- In progress / next: Ming approves the plan (M-146), then implement → review → PR.
+- Gotchas: follow-up — `release_log.py` likely fails to load on the Mac's Python 3.9 (PEP 604 annotations); warning-only.
