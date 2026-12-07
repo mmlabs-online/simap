@@ -63,3 +63,42 @@ Add the same guard before `clear` at l.215.
 - Spec OQ-125: the 60-per-10 s limit never applies under the 5/s limit.
 
 Security: PASS
+
+## Attempt 2 — 2026-12-07
+
+The auditor read the changed code in `src/server/positions/positions.ts` and `src/server/realtime/positions.ts`, and checked the `seats`, `seat_sets` and `map_items` columns in `db/migrations`. It had no Bash, so it could not run `git diff` and did not re-run the checks.
+
+🟡 **positions.ts:206: one `clear` of an old snapshot entry is still unguarded.** This is the same race as the attempt-1 🟡, earlier in the function.
+- `entries` is read from the store at l.178, then the presence query at l.185-198 awaits.
+- The presence-mismatch branch at l.206 then calls `deps.store.clear` on the old entry without re-reading the store.
+- If the same member checks in again and POSTs during that await, their fresh, valid entry is deleted.
+- Impact: same member, same org key, cosmetic, and it heals on the next write. It is not blocking.
+- Fix: apply the same guard as l.222: `else if (deps.store.get(scope.orgId, roomId, e.memberId) === e) deps.store.clear(...)`.
+
+🟢 **The attempt-1 🟡 at l.211-237 is fixed.**
+- After the await, each entry is re-read (l.222) and skipped if `cur !== e`.
+- The `set` (l.234) or `clear` (l.236) follows in the same synchronous step.
+- A newer entry in another room is no longer removed.
+
+🟢 **R6: the new stamp query is org-scoped (positions.ts:47-54).**
+- It runs through `orgQuery`, which adds `r.org_id = $1`.
+- Its subqueries are scoped `s.org_id = r.org_id and s.room_id = r.id` and `org_id = r.org_id`.
+- Nothing is interpolated except the existing `visibleRoomSql(tier)`.
+- The stamp is used only in the cache key and is never returned to the client.
+
+🟢 **Grid cache is bounded:** one entry per `org:room`, a new key replaces the old one, and a 256 cap evicts the oldest.
+
+🟢 **Cost is acceptable:** per request, the query is O(seats in the room) plus two org-wide `max(updated_at)`.
+
+🟢 **Hard deletes of `seat_sets` or `map_items` do not change the stamp.** This is an integrity concern only. No production path hard-deletes these rows. Seats are covered by `count` and the md5 of the ids.
+
+🟢 **Nothing new leaks:**
+- There is no logging.
+- `sub` and `updatedAt` are still not returned.
+- R7 is unchanged.
+
+Follow-ups:
+- If a production path ever hard-deletes `map_items` or `seat_sets`, add `count(*)` to those stamp subqueries.
+- The attempt-1 follow-ups still apply.
+
+Security: PASS (the remaining 🟡 at positions.ts:206 does not block)
