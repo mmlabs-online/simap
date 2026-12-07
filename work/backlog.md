@@ -242,7 +242,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-111.3 | Maps draw a seat set's own art before the item's art | BACKLOG | P3 | M | ui, api | SIM-111, SIM-110 | none | 0 | 2026-12-03 |
 | SIM-097 | Only Admins can deactivate or reactivate an Admin | BACKLOG | P2 | S | api, security | — | none | 0 | 2026-12-03 |
 | SIM-079.2 | Report a problem from the sign-in screens | BACKLOG | P2 | S | ui, ux, api, security | SIM-079.1 | plan-approval | 0 | 2026-11-30 |
-| SIM-116b | Export a room's layout as a PNG from the check-in map | PLANNING | P3 | S | ui | SIM-116 | none | 0 | 2026-12-07 |
+| SIM-116b | Export a room's layout as a PNG from the check-in map | DONE | P3 | S | ui | SIM-116 | none | 2 | 2026-12-07 |
 | SIM-089 | Presence status on the map (busy, in a meeting, at lunch) | BACKLOG | P3 | M | ui, ux, api, db | — | plan-approval | 0 | 2026-12-02 |
 | SIM-090 | Emote reactions over characters on the room map | BACKLOG | P3 | M | ui, ux, api | — | none | 0 | 2026-12-02 |
 | SIM-091 | Find a colleague on the room map | BACKLOG | P3 | S | ui, ux | — | none | 0 | 2026-12-02 |
