@@ -15,8 +15,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-07 |
-| Claimed by | claude@2026-12-07T03:37:11Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/318 |
 
 ## Report
 Ming, 2026-12-07: "scripts/ci-workflows.test.ts: release.yml runs-on is ubuntu-latest, not the D84 runner expression".
@@ -74,3 +74,9 @@ Waiting for Ming: plan approval (High tier) — M-146.
 - Done: recorded (bug batch on session branch `claude/lucid-dijkstra-i5vn9u`); consult; plan READY (option (a): copy the D84 expression from `release.yml:50` to `:205`).
 - In progress / next: Ming approves the plan (M-146), then implement → review → PR.
 - Gotchas: follow-up — `release_log.py` likely fails to load on the Mac's Python 3.9 (PEP 604 annotations); warning-only.
+
+### 2026-12-07 — claude — DONE
+- Agent calls: 3 more (implementer×1 21k, reviewer×1 29k, security-ai-generated-code-auditor×1 33k; default models); ticket total 5, ~146k.
+- Done: attempt 1 PASS; security review no blockers; fix PR https://github.com/mmlabs-online/simap/pull/318 (tier high: Ming merges).
+- In progress / next: Ming merges #318; `pnpm test` and the `ci` check go green on main.
+- Gotchas: follow-ups — `release_log.py` on Python 3.9 (PEP 604), `python3 -I` and credential out of its env, temp files under `$RUNNER_TEMP`, check Environment `release` branch rule / no repo-level secret.
