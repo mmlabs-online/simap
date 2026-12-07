@@ -20,6 +20,10 @@ type Props = {
   onOwnSettle: (skip?: boolean) => void;
   /** Called per frame of the own walk with its position in tile units (the camera follows it). */
   onOwnFrame: (x: number, y: number) => void;
+  /** Other members' characters (GAME-032): walking, or standing or sitting away from their seat. */
+  remote: readonly Motion[];
+  /** Called when a remote walk has reached its end; with `true` when the layer cannot paint (skip, never clear). */
+  onRemoteSettle: (skip?: boolean) => void;
   /** Present characters that type and blink (VIS-02). */
   idle: readonly IdleSeat[];
   /** Steam and screen pulses (GAME-009), at most 8 repaints a second. */
@@ -54,6 +58,8 @@ export function WalkLayer({
   own,
   onOwnSettle,
   onOwnFrame,
+  remote,
+  onRemoteSettle,
   idle,
   ambient,
   occluders,
@@ -72,6 +78,8 @@ export function WalkLayer({
     own,
     onOwnSettle,
     onOwnFrame,
+    remote,
+    onRemoteSettle,
     idle,
     ambient,
     occluders,
@@ -89,6 +97,8 @@ export function WalkLayer({
     own,
     onOwnSettle,
     onOwnFrame,
+    remote,
+    onRemoteSettle,
     idle,
     ambient,
     occluders,
@@ -114,12 +124,14 @@ export function WalkLayer({
     const now = performance.now();
     const frames = cur.walks.map((w) => ({ w, f: walkFrame(w, now) }));
     const mine = cur.own ? motionFrame(cur.own, now) : null;
+    const theirs = cur.remote.flatMap((m) => (m.walk ? [walkFrame(m.walk, now)] : []));
     lastKey.current = timerKey(cur, now);
     const painters = layerPainters({
       idle: cur.idle,
       ambient: cur.ambient,
       walkers: frames.map(({ w, f }) => ({ id: w.id, who: w.who, frame: f })),
       own: cur.own && mine ? { who: cur.own.who, frame: mine } : null,
+      remote: cur.remote,
       occluders: cur.occluders,
       manifest: cur.atlas.manifest,
       now,
@@ -133,6 +145,7 @@ export function WalkLayer({
       if (cur.ambient.length > 0) cur.onAmbientFail();
       if (cur.walks.length > 0) cur.onDone();
       if (cur.own?.walk) cur.onOwnSettle(true);
+      if (theirs.length > 0) cur.onRemoteSettle(true);
       return false;
     }
     let again = false;
@@ -145,6 +158,10 @@ export function WalkLayer({
       if (mine.done) cur.onOwnSettle();
       else again = true;
     }
+    if (theirs.length > 0) {
+      if (theirs.some((f) => f.done)) cur.onRemoteSettle();
+      else again = true;
+    }
     return again;
   };
 
@@ -152,11 +169,12 @@ export function WalkLayer({
   useLayoutEffect(() => {
     draw();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [walks, own, idle, ambient, bounds, zoom]);
+  }, [walks, own, remote, idle, ambient, bounds, zoom]);
 
   // The own walk object changes when a held key chains the next step, so the loop restarts with it.
   const ownWalk = own?.walk ?? null;
-  const walking = walks.length > 0 || ownWalk !== null;
+  const remoteWalkKey = remote.map((m) => (m.walk ? `${m.seatId}:${m.walk.t0}` : "")).join("|");
+  const walking = walks.length > 0 || ownWalk !== null || remote.some((m) => m.walk !== null);
   useEffect(() => {
     if (!walking) return;
     let id = 0;
@@ -166,7 +184,7 @@ export function WalkLayer({
     id = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [walking, ownWalk]);
+  }, [walking, ownWalk, remoteWalkKey]);
 
   const hidden = useSyncExternalStore(
     subscribeVisibility,
@@ -186,6 +204,7 @@ export function WalkLayer({
       if (
         cur.walks.length === 0 &&
         !cur.own?.walk &&
+        !cur.remote.some((m) => m.walk) &&
         timerKey(cur, performance.now()) !== lastKey.current
       ) {
         draw();

@@ -144,6 +144,8 @@ export function BusyRoomDemo() {
             own={own}
             onOwnSettle={() => {}}
             onOwnFrame={() => {}}
+            remote={[]}
+            onRemoteSettle={() => {}}
             idle={list.idle ?? []}
             ambient={list.ambient ?? []}
             occluders={list.occluders ?? []}

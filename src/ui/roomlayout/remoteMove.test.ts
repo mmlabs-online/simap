@@ -1,0 +1,104 @@
+import { describe, expect, it } from "vitest";
+import { registrySpecs } from "@/lib/sprites/item-spec";
+import type { RoomLayout, SeatView } from "@/lib/sprites/layout";
+import { walkGrid } from "@/lib/sprites/walk-path";
+import { createRemoteMoves, type RemoteSync } from "./remoteMove";
+
+const desk = (id: string, x: number, y: number) => ({
+  id,
+  code: id.toUpperCase(),
+  sprite: "desk.single",
+  x,
+  y,
+  rotation: 0 as const,
+});
+const layout: RoomLayout = {
+  w: 9,
+  h: 5,
+  floors: [],
+  seats: [desk("a", 4, 1), desk("b", 1, 3)],
+  fixtures: [{ id: "d", sprite: "door", x: 0, y: 0, rotation: 0 }],
+};
+const grid = walkGrid(layout, registrySpecs);
+const view = (seed: string | null): SeatView => ({
+  state: seed ? "occupied" : "empty",
+  avatarSeed: seed,
+  name: seed,
+  look: null,
+});
+
+function setup() {
+  let t = 1000;
+  const store = createRemoteMoves({ now: () => t });
+  let emits = 0;
+  store.subscribe(() => (emits += 1));
+  const input = (o: Partial<RemoteSync> = {}): RemoteSync => ({
+    roomId: "r1",
+    targets: { a: { x: 6, y: 2, sit: false } },
+    presence: { a: "present" },
+    views: { a: view("ma"), b: view("mb") },
+    grid,
+    reduced: false,
+    transition: false,
+    busy: 0,
+    ...o,
+  });
+  return { store, input, at: (ms: number) => (t = ms), emits: () => emits };
+}
+
+describe("createRemoteMoves", () => {
+  it("sync emits the reconciled map; the same targets do not emit; settle settles done walks; skip ends all", () => {
+    const s = setup();
+    s.store.sync(s.input());
+    const m = s.store.get().get("a")!;
+    expect(m.walk).not.toBeNull();
+    expect(s.emits()).toBe(1);
+    s.store.sync(s.input({ busy: 1 }));
+    expect(s.emits()).toBe(1);
+    s.store.settle();
+    expect(s.store.get().get("a")!.walk).not.toBeNull();
+    s.at(m.walk!.t0 + m.walk!.duration);
+    s.store.settle();
+    expect(s.store.get().get("a")!.walk).toBeNull();
+    expect(s.store.get().get("a")!.rest.kind).toBe("stand");
+    s.store.sync(s.input({ targets: { a: { x: 3, y: 2, sit: false } } }));
+    expect(s.store.get().get("a")!.walk).not.toBeNull();
+    s.store.skip();
+    expect(s.store.get().get("a")!.walk).toBeNull();
+  });
+
+  it("presence without the seat drops its motion in the same sync", () => {
+    const s = setup();
+    s.store.sync(s.input());
+    s.store.sync(s.input({ presence: {} }));
+    expect(s.store.get().size).toBe(0);
+  });
+
+  it("reduced turning on skips running walks; a grid change revalidates", () => {
+    const s = setup();
+    s.store.sync(s.input());
+    s.store.sync(s.input({ reduced: true }));
+    const m = s.store.get().get("a")!;
+    expect(m.walk).toBeNull();
+    expect(m.rest.kind).toBe("stand");
+    const blocked = walkGrid(
+      {
+        ...layout,
+        fixtures: [...layout.fixtures, { id: "p", sprite: "plant.large", x: 6, y: 2, rotation: 0 }],
+      },
+      registrySpecs,
+    );
+    s.store.sync(s.input({ reduced: true, grid: blocked }));
+    expect(s.store.get().size).toBe(0);
+  });
+
+  it("a room change clears the motions; without a grid nothing is held", () => {
+    const s = setup();
+    s.store.sync(s.input());
+    s.store.sync(s.input({ roomId: "r2", targets: {} }));
+    expect(s.store.get().size).toBe(0);
+    s.store.sync(s.input({ roomId: "r2" }));
+    s.store.sync(s.input({ roomId: "r2", grid: null }));
+    expect(s.store.get().size).toBe(0);
+  });
+});

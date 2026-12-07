@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { PositionWrite } from "@/lib/realtime/position-queue";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
 import type { SeatView } from "@/lib/sprites/layout";
 import type { MoveIntent, MoveOutcome } from "@/lib/sprites/move-input";
@@ -44,17 +45,25 @@ export type OwnSync = {
 
 type PresenceCtx = { grid: WalkGrid; reduced: boolean; transition: boolean };
 
-const whoOf = (v: SeatView | undefined): Who | null =>
+export const whoOf = (v: SeatView | undefined): Who | null =>
   v?.avatarSeed
     ? { seed: v.avatarSeed, look: v.look, ...(v.character ? { character: v.character } : {}) }
     : null;
 
+const destKey = (m: Motion | null) =>
+  !m || m.rest.kind === "seat" ? "seat" : `${m.rest.kind}:${m.rest.tile.x},${m.rest.tile.y}`;
+
 /**
  * The own character's movement (PRE-09): one store per map. Presence walks of the member's own seat, intents from the
- * map and the controls outside it all land here; it never calls the API (sitting at the own seat writes nothing).
+ * map and the controls outside it all land here; it never calls the API: a walk the member starts is reported once through `onDestination`.
  * No timers: the clock is read per call, and the walk layer calls `settle` when a frame is done.
  */
-export function createOwnMove(o: { now: () => number; onAway: (away: boolean) => void }) {
+export function createOwnMove(o: {
+  now: () => number;
+  onAway: (away: boolean) => void;
+  /** One call per walk start of the member (GAME-032): the new destination; never for presence walks. */
+  onDestination?: (w: PositionWrite) => void;
+}) {
   let s: OwnSync | null = null;
   let roomId: string | null = null;
   let motion: Motion | null = null;
@@ -80,6 +89,16 @@ export function createOwnMove(o: { now: () => number; onAway: (away: boolean) =>
       away = isAway(next);
       o.onAway(away);
     }
+  };
+  // The destination the server holds for the own character: the rest of the motion (null and a seat rest: cleared).
+  const write = (before: Motion | null, after: Motion) => {
+    if (destKey(before) === destKey(after)) return;
+    const a = after.rest;
+    o.onDestination?.(
+      a.kind === "seat"
+        ? { kind: "reset" }
+        : { kind: "move", x: a.tile.x, y: a.tile.y, sit: a.kind === "sit" },
+    );
   };
   const say = (m: Motion) => {
     const l = restLabel(m);
@@ -151,7 +170,9 @@ export function createOwnMove(o: { now: () => number; onAway: (away: boolean) =>
       if (r.motion !== motion) {
         said = null;
         announce = true;
+        const before = motion;
         set(r.motion);
+        if (r.outcome.ok) write(before, r.motion);
         if (r.outcome.ok && c.reduced) {
           if (i.kind === "step") pending = true;
           else say(r.motion);
@@ -196,7 +217,9 @@ export function createOwnMove(o: { now: () => number; onAway: (away: boolean) =>
       if (!motion || !c) return;
       const next = settle(motion, c);
       if (next === motion) return;
+      const before = motion;
       set(next);
+      if (next) write(before, next);
       if (next && !next.walk && next.held === null && announce) say(next);
     },
     skip() {
@@ -208,11 +231,18 @@ export function createOwnMove(o: { now: () => number; onAway: (away: boolean) =>
 export type OwnMove = ReturnType<typeof createOwnMove>;
 
 /** The store of one map, and its current state. `onAway` is read per call (always the latest). */
-export function useOwnMove(onAway: (away: boolean) => void) {
-  const latest = useRef(onAway);
-  latest.current = onAway;
+export function useOwnMove(
+  onAway: (away: boolean) => void,
+  onDestination?: (w: PositionWrite) => void,
+) {
+  const latest = useRef({ onAway, onDestination });
+  latest.current = { onAway, onDestination };
   const [store] = useState(() =>
-    createOwnMove({ now: () => performance.now(), onAway: (a) => latest.current(a) }),
+    createOwnMove({
+      now: () => performance.now(),
+      onAway: (a) => latest.current.onAway(a),
+      onDestination: (w) => latest.current.onDestination?.(w),
+    }),
   );
   const snap = useSyncExternalStore(store.subscribe, store.get, store.get);
   return { store, snap };
