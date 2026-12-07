@@ -130,6 +130,8 @@ export default function DevGate({
           tier: v.tier,
           email: v.email,
           devToken: devBadge(prodData),
+          orgId: v.org ?? undefined,
+          season: v.season,
         },
       };
     });

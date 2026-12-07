@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../styles/tokens.css";
+@import "../styles/seasons/christmas.css";
 
 /* ============================================================
    App-wide CSS on the Simap design tokens (src/styles/tokens.css, SIM-071). Every colour, shadow and

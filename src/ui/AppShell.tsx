@@ -13,6 +13,7 @@ import { NotificationsProvider } from "./notifications/NotificationsProvider";
 import { RequestBadgeProvider, useRequestBadge } from "./requests/useRequestBadge";
 import { ReportProvider, useReport } from "./report/ReportProvider";
 import { useSession, useShellActions } from "./session";
+import { SeasonController } from "./shell/SeasonController";
 import { FirstRoomResolver } from "./shell/FirstRoomResolver";
 import { ShownRoomProvider, useShownRoom } from "./shell/ShownRoomProvider";
 import { usePushOpenRoom } from "./push/usePushOpenRoom";
@@ -31,6 +32,7 @@ function ShellWithBadge({ children }: { children: ReactNode }) {
   usePushOpenRoom();
   return (
     <>
+      <SeasonController />
       {roomId === null && <FirstRoomResolver />}
       <AppShellView
         session={session}

@@ -251,7 +251,13 @@ function Gate({
         setView({
           kind: "ready",
           generation: prev.kind === "ready" ? prev.generation : ++generation.current,
-          session: { tier: v.tier, email: v.email, orgName: orgNameOf(orgs) },
+          session: {
+            tier: v.tier,
+            email: v.email,
+            orgName: orgNameOf(orgs),
+            orgId: v.org ?? undefined,
+            season: v.season,
+          },
           orgs,
         });
         if (orgs === null) void fetchOrgs();

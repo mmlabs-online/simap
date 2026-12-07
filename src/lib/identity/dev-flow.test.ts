@@ -9,7 +9,13 @@ const me = (needsProfile: boolean) => ({
 
 describe("devViewForMe", () => {
   it("200 -> ready; needsProfile -> profile", () => {
-    expect(devViewForMe(me(false))).toEqual({ kind: "ready", tier: "user", email: "a@b.co" });
+    expect(devViewForMe(me(false))).toEqual({
+      kind: "ready",
+      tier: "user",
+      email: "a@b.co",
+      org: null,
+      season: null,
+    });
     expect(devViewForMe(me(true))).toEqual({
       kind: "profile",
       tier: "user",
@@ -62,7 +68,13 @@ describe("loadDevView", () => {
       new Response(JSON.stringify({ tier: "user", email: "a@b.co" }), {
         status: 200,
       })) as unknown as ApiFetch;
-    expect(await loadDevView(ok)).toEqual({ kind: "ready", tier: "user", email: "a@b.co" });
+    expect(await loadDevView(ok)).toEqual({
+      kind: "ready",
+      tier: "user",
+      email: "a@b.co",
+      org: null,
+      season: null,
+    });
     const bad = (async () => {
       throw new TypeError("x");
     }) as unknown as ApiFetch;

@@ -64,7 +64,16 @@ describe("viewForMe", () => {
       kind: "ready",
       tier: "manager",
       email: "a@b.co",
+      org: null,
+      season: null,
     });
+  });
+
+  it("viewForMe ready carries org and season (null when absent)", () => {
+    const org = "0a1b2c3d-1111-4222-8333-444455556666";
+    expect(
+      viewForMe({ status: 200, me: { tier: "user", email: "a@b.co", org, season: "christmas" } }),
+    ).toMatchObject({ kind: "ready", org, season: "christmas" });
   });
 
   it("viewForMe: needsProfile true -> profile view carrying tier, email, displayName", () => {
@@ -81,7 +90,12 @@ describe("viewForMe", () => {
     const base = { tier: "user", email: "a@b.co" } as const;
     const member = { displayName: "a", needsProfile: false };
     for (const me of [{ ...base, member }, base]) {
-      expect(viewForMe({ status: 200, me })).toEqual({ kind: "ready", ...base });
+      expect(viewForMe({ status: 200, me })).toEqual({
+        kind: "ready",
+        ...base,
+        org: null,
+        season: null,
+      });
     }
   });
 
@@ -228,6 +242,14 @@ describe("readMeResult", () => {
     for (const v of [undefined, null, "easter", 7]) {
       expect(await read(v)).toMatchObject({ me: { season: null } });
     }
+  });
+
+  it("readMeResult keeps a UUID org (lowercased) and drops a non-UUID org", async () => {
+    const org = "0A1B2C3D-1111-4222-8333-444455556666";
+    const read = async (o: unknown) =>
+      readMeResult(json({ sub: "s", email: "a@b.co", org: o, tier: "user" }, 200));
+    expect(await read(org)).toMatchObject({ me: { org: org.toLowerCase() } });
+    for (const v of ["o", 5, null]) expect((await read(v)) as object).not.toHaveProperty("me.org");
   });
 
   it("an error body gives its code; a 200 with an unknown tier has no me", async () => {
