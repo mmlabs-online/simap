@@ -238,7 +238,10 @@ describe("seasons", () => {
   });
 
   describe.each(SEASONS.map((s) => s.key))("%s", (key) => {
-    const css = read(`../../styles/seasons/${key}.css`).replace(/\/\*[\s\S]*?\*\//g, "");
+    // The season token blocks only; an effect block in `@layer base` (SIM-144 cursor) is tested by its own script.
+    const css = read(`../../styles/seasons/${key}.css`)
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/@layer base \{[\s\S]*\n\}\n?/, "");
     const blocks = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
       selector: m[1].trim(),
       decls: [...m[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(
