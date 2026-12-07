@@ -45,3 +45,6 @@ Security trigger fires (`src/server/` changed); the orchestrator fills this from
 
 ### Follow-ups (out of scope)
 - None.
+
+### Blockers from review agents (added by orchestrator)
+None. security-review.md Attempt 1: no 🔴; one 🟡 (a `spot_taken` write still tidies stale-layout entries without a signal) and two notes, carried as follow-ups.
