@@ -640,7 +640,18 @@ describe("paintWalkers ambient ops (GAME-009)", () => {
     const withAmbient = {
       ...plain,
       ambient: [
-        { kind: "pulse" as const, id: "a", seed: 1, ms: 500, n: 2, x: 5, y: 6, w: 7, h: 8 },
+        {
+          kind: "pulse" as const,
+          id: "a",
+          seed: 1,
+          ms: 500,
+          n: 2,
+          x: 5,
+          y: 6,
+          baseY: 32,
+          w: 7,
+          h: 8,
+        },
       ],
     };
     const a: Call[] = [];
@@ -717,5 +728,112 @@ describe("paintRoom mine highlight (LAY-06)", () => {
       expect(r[4]).toBeGreaterThan(0);
     }
     expect(rects.length).toBeGreaterThan(0);
+  });
+});
+
+describe("paintWalkers depth options (GAME-029)", () => {
+  const bounds = { x: -8, y: -16, w: 100, h: 80 };
+  const body = walkerOps(
+    manifest,
+    { seed: "m1", look: null },
+    { anim: "stand", dir: "s", frame: 0 },
+    1,
+    1,
+  );
+  const composite = (log: Call[]) =>
+    log.filter((c) => c[0] === "set globalCompositeOperation").map((c) => c[1]);
+
+  it("erases a loaded image mask by drawing it with destination-out; an unloaded one by its box", () => {
+    const image: DrawOp = {
+      type: "image",
+      layer: "furniture",
+      src: "k",
+      version: 1,
+      x: 4,
+      y: 4,
+      w: 10,
+      h: 6,
+    };
+    const sentinel = { sentinel: true } as unknown as CanvasImageSource;
+    const run = (images: (src: string, version: number) => CanvasImageSource | null) => {
+      const log: Call[] = [];
+      paintWalkers(
+        fakeCanvas(log),
+        atlas(),
+        bounds,
+        2,
+        [{ ops: body, alpha: 1, mask: [image] }],
+        () => fakeCanvas([]),
+        { images },
+      );
+      const out = log.findIndex(
+        (c) => c[0] === "set globalCompositeOperation" && c[1] === "destination-out",
+      );
+      const back = log.findIndex(
+        (c) =>
+          c[0] === "set globalCompositeOperation" && c[1] === "source-over" && log.indexOf(c) > out,
+      );
+      return log.slice(out, back);
+    };
+    const d = dest(image, bounds, 2);
+    const loaded = run(() => sentinel);
+    expect(loaded.filter((c) => c[0] === "fillRect")).toHaveLength(0);
+    expect(loaded.filter((c) => c[0] === "drawImage")).toEqual([["drawImage", sentinel, ...d]]);
+    const unloaded = run(() => null);
+    expect(unloaded.filter((c) => c[0] === "drawImage")).toHaveLength(0);
+    expect(unloaded.filter((c) => c[0] === "fillRect")).toEqual([["fillRect", ...d]]);
+  });
+
+  it("draws top ops after every painter with source-atop, then restores source-over", () => {
+    const log: Call[] = [];
+    const outline: DrawOp = { type: "outline", layer: "overlay", x: 8, y: 8, w: 64, h: 32 };
+    const state = manifest.frames["state.pending"];
+    const frame: DrawOp = {
+      type: "frame",
+      layer: "overlay",
+      key: "state.pending",
+      tint: null,
+      x: 20,
+      y: 20,
+      w: state.w,
+      h: state.h,
+    };
+    paintWalkers(
+      fakeCanvas(log),
+      atlas(),
+      bounds,
+      2,
+      [{ ops: body, alpha: 1 }],
+      () => fakeCanvas([]),
+      {
+        top: [outline, frame],
+      },
+    );
+    const atop = log.findIndex(
+      (c) => c[0] === "set globalCompositeOperation" && c[1] === "source-atop",
+    );
+    expect(atop).toBeGreaterThan(log.findLastIndex((c, i) => c[0] === "drawImage" && i < atop));
+    const after = log.slice(atop);
+    expect(after.filter((c) => c[0] === "fillRect")).toHaveLength(4);
+    expect(after.filter((c) => c[0] === "drawImage")).toHaveLength(1);
+    expect(composite(log).at(-1)).toBe("source-over");
+  });
+
+  it("without top, no source-atop call", () => {
+    const log: Call[] = [];
+    paintWalkers(fakeCanvas(log), atlas(), bounds, 2, [{ ops: body, alpha: 1 }], () =>
+      fakeCanvas([]),
+    );
+    expect(composite(log)).not.toContain("source-atop");
+    paintWalkers(
+      fakeCanvas(log),
+      atlas(),
+      bounds,
+      2,
+      [{ ops: body, alpha: 1 }],
+      () => fakeCanvas([]),
+      { top: [] },
+    );
+    expect(composite(log)).not.toContain("source-atop");
   });
 });

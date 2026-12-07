@@ -1,0 +1,99 @@
+import { ambientPainters, type PulseOp } from "./ambient";
+import { idlePainters } from "./idle";
+import { TILE, type AmbientItem, type DrawOp, type IdleSeat, type Rect } from "./placement";
+import type { SpriteManifest } from "./types";
+import { walkerOps, type Who, type WalkFrame } from "./walk";
+
+type FrameOp = Extract<DrawOp, { type: "frame" }>;
+
+/**
+ * A piece of furniture that may hide a character (GAME-029): `baseY` is the pixel line under its front row,
+ * `(row + 1) * TILE`. A character whose feet are above that line is behind it.
+ */
+export type Occluder = { baseY: number; op: DrawOp };
+
+/** One entry of the overlay canvas's depth order. `mask` is erased right after the entry is drawn. */
+export type DepthPainter = {
+  id: string;
+  kind: "character" | "ambient";
+  baseY: number;
+  ops: readonly (FrameOp | PulseOp)[];
+  alpha: number;
+  mask?: readonly DrawOp[];
+};
+
+/** The union of the ops' boxes, or null for no ops. */
+export function opsRect(ops: readonly Rect[]): Rect | null {
+  if (ops.length === 0) return null;
+  const x = Math.min(...ops.map((o) => o.x));
+  const y = Math.min(...ops.map((o) => o.y));
+  const right = Math.max(...ops.map((o) => o.x + o.w));
+  const bottom = Math.max(...ops.map((o) => o.y + o.h));
+  return { x, y, w: right - x, h: bottom - y };
+}
+
+const overlaps = (a: Rect, b: Rect) =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/**
+ * The occluders in front of a character: their line is strictly below the feet (on the same row the character is in
+ * front) and their box meets the character's box.
+ */
+export function masksFor(occluders: readonly Occluder[], feetY: number, rect: Rect): DrawOp[] {
+  return occluders.filter((o) => o.baseY > feetY && overlaps(o.op, rect)).map((o) => o.op);
+}
+
+/** A character at a tile position (`x`/`y` unrounded, so depth does not jump mid-step) as a depth painter. */
+export function characterPainter(
+  manifest: SpriteManifest,
+  id: string,
+  who: Who,
+  frame: Pick<WalkFrame, "pose" | "x" | "y" | "bob" | "alpha">,
+  occluders: readonly Occluder[],
+): DepthPainter {
+  const ops = walkerOps(manifest, who, frame.pose, frame.x, frame.y, frame.bob);
+  const rect = opsRect(ops);
+  const baseY = (frame.y + 1) * TILE;
+  return {
+    id,
+    kind: "character",
+    baseY,
+    ops,
+    alpha: frame.alpha,
+    mask: rect ? masksFor(occluders, baseY, rect) : [],
+  };
+}
+
+/** Back to front: by `baseY`, then characters before ambient (ambient lands on top on a tie), then id. */
+export function sortPainters<T extends Pick<DepthPainter, "id" | "kind" | "baseY">>(
+  painters: readonly T[],
+): T[] {
+  const kindRank = (p: T) => (p.kind === "character" ? 0 : 1);
+  return [...painters].sort(
+    (a, b) =>
+      a.baseY - b.baseY || kindRank(a) - kindRank(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+  );
+}
+
+/** Every painter of the overlay canvas in one depth order: idle seats, ambient items, walkers and the own character. */
+export function layerPainters(o: {
+  idle: readonly IdleSeat[];
+  ambient: readonly AmbientItem[];
+  walkers: readonly { id: string; who: Who; frame: WalkFrame }[];
+  own: { who: Who; frame: WalkFrame } | null;
+  occluders: readonly Occluder[];
+  manifest: SpriteManifest;
+  now: number;
+}): DepthPainter[] {
+  const { manifest, occluders } = o;
+  const all: DepthPainter[] = [
+    ...idlePainters(o.idle, o.now, manifest).map((p) => ({ ...p, kind: "character" as const })),
+    ...ambientPainters(o.ambient, o.now, manifest).map((p) => ({
+      ...p,
+      kind: "ambient" as const,
+    })),
+    ...o.walkers.map((w) => characterPainter(manifest, w.id, w.who, w.frame, occluders)),
+  ];
+  if (o.own) all.push(characterPainter(manifest, "own", o.own.who, o.own.frame, occluders));
+  return sortPainters(all);
+}

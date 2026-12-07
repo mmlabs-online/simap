@@ -17,6 +17,7 @@ import type {
   SeatView,
 } from "./layout";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
+import type { Occluder } from "./depth";
 import { overlayFor } from "./overlay";
 import { REGISTRY } from "./registry";
 import type { Direction, Layer, SpriteFrame, SpriteManifest } from "./types";
@@ -88,6 +89,8 @@ export type AmbientItem = {
   n: number;
   x: number;
   y: number;
+  /** Depth line (room px) under the item's front row, `(row + 1) * TILE`: the order among the characters (GAME-029). */
+  baseY: number;
 } & ({ kind: "frames"; keys: string[] } | { kind: "pulse"; w: number; h: number });
 
 export type DrawList = {
@@ -99,6 +102,10 @@ export type DrawList = {
   idle?: IdleSeat[];
   /** Only when `art.ambient` is on. */
   ambient?: AmbientItem[];
+  /** Only when `art.depth` is on: the furniture that may hide a character, with its depth line (GAME-029). */
+  occluders?: Occluder[];
+  /** Only when `art.depth` is on: the ops drawn again over character pixels (mine outline, seat state frames). */
+  top?: DrawOp[];
 };
 
 const EMPTY_VIEW: SeatView = { state: "empty", avatarSeed: null, name: null, look: null };
@@ -149,6 +156,8 @@ type SeatItem = {
   desk: boolean;
   /** Drawn rects of the seat's monitors (frame art or image box), for the presence screen glow. */
   monitors: Rect[];
+  /** Depth line under the seat's front row: its monitor pulses sort with the desk (GAME-029). */
+  deskBase: number;
 };
 
 function union(a: Rect, b: Rect): Rect {
@@ -199,6 +208,8 @@ export function buildDrawList(
     shapes?: Readonly<Record<string, SeatShape>>;
     /** Presence view only: steam and screen pulses return in `ambient` (drawn by the overlay canvas). Off = nothing animated. */
     ambient?: boolean;
+    /** Depth-sorted characters (GAME-029): also return `occluders` and `top`. Off = nothing added. */
+    depth?: boolean;
   } = {},
 ): DrawList {
   const unknown: string[] = [];
@@ -255,6 +266,8 @@ export function buildDrawList(
   };
   const idle: IdleSeat[] = [];
   const ambient: AmbientItem[] = [];
+  const occluders: Occluder[] = [];
+  const top: DrawOp[] = [];
   /** Item ids of each seat's desk group (its desk and devices), and the ops they emitted. */
   const deskGroup = new Map<string, string>();
   const groupOps = new Map<string, DrawOp[]>();
@@ -574,6 +587,7 @@ export function buildDrawList(
       pose: parts.spot.pose,
       desk: parts.desk !== null,
       monitors,
+      deskBase: (seat.y + parts.box.d) * TILE,
     });
     if (parts.desk) deskGroup.set(seat.id, seat.id);
     // A chair-only seat draws no device sprites (LAY-06).
@@ -673,7 +687,7 @@ export function buildDrawList(
     return rows.length > 0 ? Math.max(...rows) : i.y;
   };
   const tier = (i: Item) => (i.under ? 0 : i.sub ? 2 : 1);
-  const ordered = items
+  const entries = items
     .map((item) => ({ item, row: item.hostRow ?? sortRow(item) }))
     .sort(
       (a, b) =>
@@ -681,8 +695,7 @@ export function buildDrawList(
         tier(a.item) - tier(b.item) ||
         a.item.x - b.item.x ||
         byId(a.item.id, b.item.id),
-    )
-    .map((e) => e.item);
+    );
 
   type Seated = { look: CharacterLook; ops: DrawOp[]; presence: SeatPresence | undefined };
   const seated = new Map<string, Seated>();
@@ -707,7 +720,14 @@ export function buildDrawList(
     } else if (s.dir === "s" && s.desk) pendingBehind.set(s.id, charOps);
   }
 
-  const emitItem = (item: Item) => {
+  const chairBase = new Map(seatItems.map((s) => [s.id, (s.chairY + 1) * TILE]));
+  /** A static seated character hides what passes behind it, at its chair row. */
+  const occludeSeated = (seatId: string, charOps: readonly DrawOp[]) => {
+    if (art.depth !== true) return;
+    for (const op of charOps) occluders.push({ baseY: chairBase.get(seatId)!, op });
+  };
+
+  const emitItem = (item: Item, row: number) => {
     if (item.custom) {
       const { x, y } = { x: item.x * TILE, y: item.y * TILE };
       if (item.custom.type === "image") {
@@ -757,12 +777,13 @@ export function buildDrawList(
           keys: anim.frames,
           x: op.x + (anim.offset?.[0] ?? 0),
           y: op.y + (anim.offset?.[1] ?? 0),
+          baseY: (row + 1) * TILE,
         });
       }
     }
   };
 
-  for (const item of ordered) {
+  for (const { item, row } of entries) {
     const group = deskGroup.get(item.id);
     const behind = group === undefined ? undefined : pendingBehind.get(group);
     if (behind) {
@@ -771,10 +792,18 @@ export function buildDrawList(
         emit(op);
         furnitureRank.add(op);
       }
+      occludeSeated(group!, behind);
       pendingBehind.delete(group!);
     }
     const from = ops.length;
-    emitItem(item);
+    emitItem(item, row);
+    if (art.depth === true) {
+      for (const op of ops.slice(from)) {
+        if (op.layer !== "floor" && op.layer !== "shadow" && op.layer !== "overlay") {
+          occluders.push({ baseY: (row + 1) * TILE, op });
+        }
+      }
+    }
     if (group !== undefined) {
       const list = groupOps.get(group) ?? [];
       list.push(...ops.slice(from).filter((o) => o.type !== "shadow"));
@@ -800,6 +829,7 @@ export function buildDrawList(
         });
       } else if (!c.ops.some((o) => furnitureRank.has(o))) {
         for (const op of c.ops) emit(op);
+        occludeSeated(s.id, c.ops);
       }
       if (c.presence === "present") {
         s.monitors.forEach((m, i) => {
@@ -807,24 +837,37 @@ export function buildDrawList(
           emit({ type: "screen", layer: "overlay", ...rect });
           if (art.ambient) {
             const id = `${s.id}:screen:${i}`;
-            ambient.push({ kind: "pulse", id, seed: fnv1a(id), ms: 500, n: 2, ...rect });
+            ambient.push({
+              kind: "pulse",
+              id,
+              seed: fnv1a(id),
+              ms: 500,
+              n: 2,
+              baseY: s.deskBase,
+              ...rect,
+            });
           }
         });
       }
     }
     if (view.state === "mine") {
-      emit({
+      const outline: DrawOp = {
         type: "outline",
         layer: "overlay",
         x: s.x * TILE,
         y: s.y * TILE,
         w: s.footprint[0] * TILE,
         h: s.footprint[1] * TILE,
-      });
+      };
+      emit(outline);
+      top.push(outline);
     }
     for (const o of overlayFor(view.state, s.footprint)) {
       const [bx, by] = o.target === "chair" ? [s.chairX, s.chairY] : [s.x, s.y];
-      emitFrame("overlay", o.key, bx + o.tile[0], by + o.tile[1], o.offset);
+      const op = frameOp("overlay", o.key, bx + o.tile[0], by + o.tile[1], o.offset);
+      if (!op) continue;
+      emit(op);
+      top.push(op);
     }
   }
 
@@ -843,5 +886,6 @@ export function buildDrawList(
     unknown,
     ...(art.idle ? { idle } : {}),
     ...(art.ambient ? { ambient } : {}),
+    ...(art.depth ? { occluders, top } : {}),
   };
 }
