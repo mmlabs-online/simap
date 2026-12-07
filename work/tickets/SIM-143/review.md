@@ -87,3 +87,44 @@ None (no trigger paths changed).
 
 ### Follow-ups (out of scope)
 - Optional: a dev-only busy-room fixture (walkers + ambient) under `/dev/roommap`, so performance can be measured without Identity credentials.
+
+## Attempt 3 — 2026-12-07
+Verdict: PASS
+
+### Basis
+- Code unchanged since attempt 2: `git diff cc5520e3 -- src scripts` is empty (0 lines). HEAD d71ac306 and the working tree change only `work/` bookkeeping. The attempt 2 Checks therefore still apply, and I did not re-run them.
+- Plan change by Ming: on 2026-12-07 (batch question 6) Ming answered "Ming kiểm sau merge", recorded at ticket.md:52. Compared with cc5520e3, plan.md changes in only two places: the AC5 row (plan.md:49) and a new bullet under "Ming verification after merge" (plan.md:57), which carries the busy-room check with my suggested wording.
+
+### Checks (from attempt 2, code unchanged)
+- `pnpm format:check`: exit 0. `pnpm typecheck && pnpm check:layers`: exit 0, "check-layers: 1592 files, no violations". `pnpm test`: exit 0, "Test Files 627 passed | 1 skipped (628); Tests 6442 passed | 7 skipped (6449)". `pnpm build`: exit 0.
+
+### Acceptance criteria
+- [x] AC1 to AC4: evidence as in attempts 1 and 2. The Issue 2 fix is at `src/ui/shell/snow-gate.test.ts:51-78`.
+- [x] AC5 (amended): snow meets the OQ-131 bar on desktop and at 390 px, measured and recorded. The amended row requires these items, and impl-log "Performance (AC5), measured" covers each one:
+  - Reachable screen, snow on vs off: sign-in screen with the real gate (`data-season-snow="on"`). Snow off gives 0 callbacks and 0 long tasks.
+  - 1440×900 light and dark: mean 0.075 / 0.083 ms per callback, p95 0.2 ms, max 0.6 / 0.5 ms.
+  - 390×844 with 4× CPU throttle, light and dark: mean 0.208 / 0.211 ms, p95 0.7 ms, max 2.4 / 1.5 ms. The backing store is 390×844 at DPR 1 on a DPR 3 device.
+  - 3840×2160: mean 0.064 ms, backing store 3840×2160 at DPR 1. The 120-flake cap is unit-tested (`snow.test.ts` › "snowCount …").
+  - Snow JS time ≤ about 2 ms: met. The mean per actual draw is under 0.5 ms; the single 2.4 ms maximum is one throttled frame and is not a long task.
+  - Long tasks: none in any config.
+  - Draw rate ≤ 30 fps: 240–241 draws in 8 s = 30 fps.
+  - Method: I read the harness at `/tmp/claude-0/-home-user-simap/e235f573-a2eb-5f50-a4b0-fb18e021cb33/scratchpad/perf.cjs:13-25` (rAF timing wrapper, `clearRect` count, `longtask` observer, CDP CPU throttle). It is sound for the snow's JS cost.
+- Ming verification after merge (not verified by the reviewer; the PR must carry these):
+  - On a real phone (about 390 px) with Christmas + Snowfall saved: snow on the check-in map, seat taps and scrolling work, the bottom bar and check-in button stay usable, and phone Reduce Motion removes the snow without a reload.
+  - Optional: Windows high-contrast theme gives no snow.
+  - Check-in room with about 8 walkers + ambient, Christmas + Snowfall on: walkers stay smooth on desktop and phone, and Chrome Performance shows no long tasks from the snow canvas (moved from AC5, Ming 2026-12-07).
+
+### Issues
+None. Attempt 2 Issue 1 is resolved by Ming's plan change, and no code change was needed.
+
+### Rules (CLAUDE.md)
+No violations (see attempts 1 and 2). R4: the only out-of-plan file, `scripts/check-tokens.mjs`, was justified and accepted in attempt 1. R5: Checks green, every AC has evidence.
+
+### Blockers from review agents
+None (no trigger paths changed).
+
+### Nits (do not block)
+- Carried from attempt 2: the impl-log "dark" rows use Playwright `colorScheme`, which may not switch an app-controlled theme. This does not affect the cost numbers.
+
+### Follow-ups (out of scope)
+- Optional: a dev-only busy-room fixture (walkers + ambient) under `/dev/roommap`, so performance can be measured without Identity credentials.
