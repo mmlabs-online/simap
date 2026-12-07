@@ -14,6 +14,8 @@ export type LibraryItem = {
 };
 
 const DESK_ITEMS: readonly string[] = ["desk.single"];
+/** Fixtures whose size the Admin cannot change (LAY-07 *Sittable items*). */
+const FIXED_SIZE_FIXTURES: readonly string[] = ["chair.public"];
 const CHAIR_ITEMS: readonly string[] = ["chair.office"];
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -38,7 +40,7 @@ function build(): readonly LibraryItem[] {
       h,
       kind,
       directional: info.directional,
-      fixedSize: kind !== "fixture",
+      fixedSize: kind !== "fixture" || FIXED_SIZE_FIXTURES.includes(builtinKey),
     };
   };
   const pick = (

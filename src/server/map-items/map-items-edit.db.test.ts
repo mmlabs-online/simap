@@ -121,9 +121,9 @@ describe("map item edits (db)", () => {
     expect(await audits(o)).toEqual([]);
   });
 
-  it("fixed-size items (desk.single, chair.office, floor.wood) -> 422 item_fixed_size; same size accepted as no-op; rename of desk.single works", async () => {
+  it("fixed-size items (desk.single, chair.office, chair.public, floor.wood) -> 422 item_fixed_size; same size accepted as no-op; rename of desk.single works", async () => {
     const o = await seeded();
-    for (const key of ["desk.single", "chair.office", "floor.wood"]) {
+    for (const key of ["desk.single", "chair.office", "chair.public", "floor.wood"]) {
       expect(await upd(o, key, { w: 3 })).toMatchObject({ status: 422, code: "item_fixed_size" });
     }
     const desk = await rowOf(o, "desk.single");

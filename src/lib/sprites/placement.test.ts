@@ -21,13 +21,16 @@ import {
   seatOrder,
   type DrawOp,
 } from "./placement";
+import { withArtFallbacks } from "./art-fallback";
 import type { SpriteManifest } from "./types";
 import type { SeatShape } from "@/lib/seat-sets/shape";
 import { STANDARD_SEAT_SHAPE } from "@/lib/seat-sets/shape";
 
-const manifest = JSON.parse(
-  readFileSync(new URL("../../../public/sprites/office.json", import.meta.url), "utf8"),
-) as SpriteManifest;
+const manifest = withArtFallbacks(
+  JSON.parse(
+    readFileSync(new URL("../../../public/sprites/office.json", import.meta.url), "utf8"),
+  ) as SpriteManifest,
+);
 const clone = () => structuredClone(manifest);
 
 const place = (id: string, sprite: string, x: number, y: number, rotation = 0): Placement => ({
