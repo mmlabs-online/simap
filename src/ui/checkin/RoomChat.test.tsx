@@ -147,6 +147,17 @@ describe("RoomChat", () => {
   it("the list is a labelled, focusable region", () => {
     expect(render()).toMatch(/role="region" aria-label="Messages" tabindex="0"/);
   });
+  it("message scroller is a positioned containing block (BUG-013)", () => {
+    const html = render({ messages: [msg("1"), msg("2")] });
+    const open = /<div[^>]*role="region"[^>]*>/.exec(html);
+    expect(open).not.toBeNull();
+    const cls = /class="([^"]*)"/.exec(open![0])![1].split(" ");
+    expect(cls).toContain("overflow-y-auto");
+    expect(cls).toContain("relative");
+    // the absolute sr-only continuation span must sit inside that scroller
+    const inside = html.slice(html.indexOf(open![0]));
+    expect(inside).toContain('<span class="sr-only">');
+  });
   describe("grouping and avatars", () => {
     const other = (id: string, who = "m3", over: Partial<ChatMessageDto> = {}) =>
       msg(id, {
