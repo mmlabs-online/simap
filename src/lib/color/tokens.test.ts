@@ -13,16 +13,21 @@ type Decl = { name: string; value: string };
 function parseBlocks(css: string) {
   const light: Decl[] = [];
   const dark: Decl[] = [];
+  const lightScope: Decl[] = [];
   for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    const target = m[1].includes("data-theme") ? dark : light;
+    const target = m[1].includes('data-theme="dark"')
+      ? dark
+      : m[1].includes('data-theme="light"')
+        ? lightScope
+        : light;
     for (const d of m[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) {
       target.push({ name: d[1], value: d[2].trim() });
     }
   }
-  return { light, dark };
+  return { light, dark, lightScope };
 }
 
-const { light, dark } = parseBlocks(tokensCss);
+const { light, dark, lightScope } = parseBlocks(tokensCss);
 const lightMap = new Map(light.map((d) => [d.name, d.value]));
 const darkMap = new Map(dark.map((d) => [d.name, d.value]));
 
@@ -207,6 +212,20 @@ const SEASON_TOKENS = [
   "--color-focus",
 ];
 const seasonDir = new URL("../../styles/seasons/", import.meta.url);
+
+describe("light scope", () => {
+  it('one :where([data-theme="light"]) block', () => {
+    const selectors = [...tokensCss.matchAll(/([^{}]+)\{/g)]
+      .map((m) => m[1].trim())
+      .filter((sel) => sel.includes('data-theme="light"'));
+    expect(selectors).toEqual(['@where([data-theme="light"])'.replace("@", ":")]);
+  });
+
+  it("sets exactly the tokens the dark block sets, each with the light value", () => {
+    expect(lightScope.map((d) => d.name).sort()).toEqual([...darkMap.keys()].sort());
+    for (const d of lightScope) expect(d.value, d.name).toBe(lightMap.get(d.name));
+  });
+});
 
 describe("seasons", () => {
   const files = readdirSync(seasonDir)
@@ -402,6 +421,12 @@ describe("compat layer removed (slice 7)", () => {
     expect(ws(/:root\s*\{([^}]*)\}/.exec(globalsCss)?.[1])).toBe("color-scheme: light;");
     expect(ws(/\[data-theme="dark"\]\s*\{([^}]*)\}/.exec(globalsCss)?.[1])).toBe(
       "color-scheme: dark;",
+    );
+  });
+
+  it('[data-theme="light"] sets only color-scheme: light', () => {
+    expect(ws(/\[data-theme="light"\]\s*\{([^}]*)\}/.exec(globalsCss)?.[1])).toBe(
+      "color-scheme: light;",
     );
   });
 

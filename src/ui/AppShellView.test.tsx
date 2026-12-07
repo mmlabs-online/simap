@@ -450,8 +450,12 @@ describe("AppShellView slice 4: sidebar, controls, tokens", () => {
       expect(group(html, "nav-group-expanded")).toContain(`<ul id="${header[1]}"`);
       const subs = [...nav.matchAll(/<a [^>]*data-slot="nav-subitem"[^>]*>/g)].map((m) => m[0]);
       const subHrefs = subs.map((l) => /href="([^"]+)"/.exec(l)![1]);
-      expect(subHrefs.slice(0, 3)).toEqual(["/device-types", "/map-items", "/characters"]);
-      expect(subHrefs).not.toContain("/configurations/theme");
+      expect(subHrefs).toEqual([
+        "/device-types",
+        "/map-items",
+        "/characters",
+        "/configurations/theme",
+      ]);
       for (const l of subs)
         expect(l).toContain("pl-[calc(var(--space-3)+var(--space-8)+var(--space-3))]");
       expect(nav.match(/aria-current="page"/g)).toHaveLength(1);
@@ -462,6 +466,18 @@ describe("AppShellView slice 4: sidebar, controls, tokens", () => {
       ).toEqual(["/map-items"]);
       for (const slot of ["nav-group-mobile", "nav-group-expanded", "nav-group-rail"])
         expect(group(html, slot).match(/data-slot="nav-indicator"/g), slot).toHaveLength(1);
+    });
+
+    it("admin on /configurations/theme: the Theme sub-item is the current one in the expanded group", () => {
+      const html = render("admin", "/configurations/theme");
+      const subs = [...navHtml(html).matchAll(/<a [^>]*data-slot="nav-subitem"[^>]*>/g)].map(
+        (m) => m[0],
+      );
+      expect(
+        subs
+          .filter((l) => l.includes('aria-current="page"'))
+          .map((l) => /href="([^"]+)"/.exec(l)![1]),
+      ).toEqual(["/configurations/theme"]);
     });
 
     it("expanded group is closed off its pages", () => {

@@ -37,8 +37,8 @@ export const CHECKIN_PATH = "/checkin";
 export const DASHBOARD_PATH = "/dashboard";
 export const CONFIGURATIONS_PATH = "/configurations";
 export const THEME_PATH = "/configurations/theme";
-/** The Theme page (SHL-04) lands with SIM-139, which sets this to true; until then the entry is hidden. */
-export const THEME_PAGE_READY = false;
+/** The Theme page (SHL-04, SIM-139) exists, so its entry is shown. */
+export const THEME_PAGE_READY = true;
 
 const CONFIGURATION_CHILDREN: readonly NavItem[] = [
   {
