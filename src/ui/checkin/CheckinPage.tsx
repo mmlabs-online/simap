@@ -400,6 +400,7 @@ function CheckinPageInner() {
           catalogImages={catalogImages}
           presenceView={presenceView}
           fill
+          exportName={shownCode ?? undefined}
           fitKey={map.roomId ?? undefined}
           {...CHECKIN_MAP}
           notice={
