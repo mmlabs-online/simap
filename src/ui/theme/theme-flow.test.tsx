@@ -1,13 +1,24 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { ApiFetch } from "@/lib/api/fetch";
+import type { SeasonState } from "@/lib/season";
 import { apiErrorMessage } from "../copy/api";
 import { themeCopy } from "../copy/theme";
 import { createThemeApi } from "./theme-api";
-import { initialForm, runSave, selectDraft, startSave, type ThemeForm } from "./theme-state";
+import {
+  initialForm,
+  runSave,
+  selectDraft,
+  startSave,
+  toggleEffect,
+  type ThemeForm,
+} from "./theme-state";
 import { ThemeSettingsView } from "./ThemeSettingsView";
 
 const noop = () => {};
+const NONE: SeasonState = { season: null, effects: [] };
+const CH_ALL: SeasonState = { season: "christmas", effects: ["snowfall", "season-cursor"] };
+const CH_COLD: SeasonState = { season: "christmas", effects: ["season-cursor"] };
 const markup = (form: ThemeForm) =>
   renderToStaticMarkup(
     <ThemeSettingsView
@@ -15,6 +26,7 @@ const markup = (form: ThemeForm) =>
       state={{ status: "ready", form }}
       onRetry={noop}
       onSelect={noop}
+      onToggleEffect={noop}
       onSave={noop}
     />,
   );
@@ -43,23 +55,23 @@ describe("theme flow", () => {
   it("load: GET gives the saved season and the markup shows it", async () => {
     const t = setup(() => jsonRes({ season: "christmas" }));
     const r = await t.api.get();
-    expect(r.ok && r.value).toBe("christmas");
-    const html = markup(initialForm(r.ok ? r.value : null));
+    expect(r.ok && r.value).toEqual({ season: "christmas", effects: [] });
+    const html = markup(initialForm(r.ok ? r.value : NONE));
     expect(html).toContain('<option value="christmas" selected="">');
     expect(html).toContain(themeCopy.current("Christmas"));
   });
 
   it("preview: choosing a season on a None form shows it on both panels and enables Save", () => {
-    const html = markup(selectDraft(initialForm(null), "christmas"));
+    const html = markup(selectDraft(initialForm(NONE), "christmas"));
     expect(html.match(/data-season="christmas"/g)).toHaveLength(2);
     expect(html).not.toMatch(/<button[^>]*disabled=""/);
   });
 
   it("save success: PUT, form saved, publish once, status shown", async () => {
-    const t = setup(() => jsonRes({ season: "christmas" }));
-    const form = await save(t, selectDraft(initialForm(null), "christmas"));
+    const t = setup(() => jsonRes(CH_ALL));
+    const form = await save(t, selectDraft(initialForm(NONE), "christmas"));
     expect(t.calls[0][1]?.method).toBe("PUT");
-    expect(t.publish).toHaveBeenCalledExactlyOnceWith("org-1", "christmas");
+    expect(t.publish).toHaveBeenCalledExactlyOnceWith("org-1", CH_ALL);
     expect(form.status).toBe("saved");
     const html = markup(form);
     expect(html).toMatch(/role="status"[^>]*>Theme saved/);
@@ -67,10 +79,10 @@ describe("theme flow", () => {
   });
 
   it("save off: PUT null, publish null, off message", async () => {
-    const t = setup(() => jsonRes({ season: null }));
-    const form = await save(t, selectDraft(initialForm("christmas"), ""));
-    expect(t.calls[0][1]?.body).toBe('{"season":null}');
-    expect(t.publish).toHaveBeenCalledExactlyOnceWith("org-1", null);
+    const t = setup(() => jsonRes(NONE));
+    const form = await save(t, selectDraft(initialForm(CH_ALL), ""));
+    expect(t.calls[0][1]?.body).toBe('{"season":null,"effects":[]}');
+    expect(t.publish).toHaveBeenCalledExactlyOnceWith("org-1", NONE);
     expect(markup(form)).toContain(themeCopy.savedOff);
   });
 
@@ -80,11 +92,11 @@ describe("theme flow", () => {
     ["throw", () => Promise.reject(new Error("net")) as unknown as Response, "unavailable"],
   ])("save failure (%s): nothing published, saved kept, alert shown", async (_n, respond, code) => {
     const t = setup(respond);
-    const form = await save(t, selectDraft(initialForm("christmas"), ""));
+    const form = await save(t, selectDraft(initialForm(CH_ALL), ""));
     expect(t.publish).not.toHaveBeenCalled();
     expect(form).toMatchObject({
-      saved: "christmas",
-      draft: null,
+      saved: CH_ALL,
+      draft: NONE,
       status: "error",
       errorCode: code,
     });
@@ -94,9 +106,20 @@ describe("theme flow", () => {
     expect(html).toContain(themeCopy.current("Christmas"));
   });
 
+  it("save effects: pick christmas, turn snowfall off, PUT {season, effects}, publish with the server state", async () => {
+    const t = setup(() => jsonRes(CH_COLD));
+    const form = await save(
+      t,
+      toggleEffect(selectDraft(initialForm(NONE), "christmas"), "snowfall", false),
+    );
+    expect(t.calls[0][1]?.body).toBe('{"season":"christmas","effects":["season-cursor"]}');
+    expect(t.publish).toHaveBeenCalledExactlyOnceWith("org-1", CH_COLD);
+    expect(form).toMatchObject({ saved: CH_COLD, draft: CH_COLD, status: "saved" });
+  });
+
   it("no orgId: saves but does not publish", async () => {
-    const t = setup(() => jsonRes({ season: "christmas" }));
-    const form = await save(t, selectDraft(initialForm(null), "christmas"), null);
+    const t = setup(() => jsonRes(CH_ALL));
+    const form = await save(t, selectDraft(initialForm(NONE), "christmas"), null);
     expect(form.status).toBe("saved");
     expect(t.publish).not.toHaveBeenCalled();
   });

@@ -1,16 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { SEASONS } from "@/lib/season";
+import { SEASONS, type SeasonState } from "@/lib/season";
 import { themeCopy } from "../copy/theme";
 import {
   canManageTheme,
   initialForm,
   isDirty,
+  runSave,
   seasonName,
   seasonOptions,
   selectDraft,
   settleSave,
   startSave,
+  toggleEffect,
 } from "./theme-state";
+
+const NONE: SeasonState = { season: null, effects: [] };
+const CH_ALL: SeasonState = { season: "christmas", effects: ["snowfall", "season-cursor"] };
 
 describe("theme-state", () => {
   it("canManageTheme: admin true; manager, user, null, undefined false", () => {
@@ -28,42 +33,85 @@ describe("theme-state", () => {
     expect(seasonName("christmas")).toBe("Christmas");
     expect(seasonName(null)).toBe(themeCopy.none);
   });
-  it("initialForm: draft is the saved value, idle, not dirty", () => {
-    const f = initialForm("christmas");
-    expect(f).toEqual({ saved: "christmas", draft: "christmas", status: "idle", errorCode: null });
+  it("initialForm: saved and draft are the effective state, not dirty", () => {
+    const f = initialForm({
+      season: "christmas",
+      effects: ["season-cursor", "snowfall", "x" as never],
+    });
+    expect(f).toEqual({ saved: CH_ALL, draft: CH_ALL, status: "idle", errorCode: null });
     expect(isDirty(f)).toBe(false);
   });
-  it("selectDraft: '' and unknown are null, a key is kept; clears a saved or error status", () => {
-    const f = { ...initialForm(null), status: "error", errorCode: "forbidden" } as const;
+  it("selectDraft: picking a season turns all its effects on; None clears; same season keeps the draft effects", () => {
+    const f = { ...initialForm(NONE), status: "error", errorCode: "forbidden" } as const;
     expect(selectDraft(f, "christmas")).toMatchObject({
-      draft: "christmas",
+      draft: CH_ALL,
       status: "idle",
       errorCode: null,
     });
-    expect(selectDraft(initialForm("christmas"), "").draft).toBeNull();
-    expect(selectDraft(initialForm("christmas"), "easter").draft).toBeNull();
-    expect(selectDraft({ ...initialForm(null), status: "saved" }, "christmas").status).toBe("idle");
+    expect(selectDraft(initialForm(CH_ALL), "").draft).toEqual(NONE);
+    expect(selectDraft(initialForm(CH_ALL), "easter").draft).toEqual(NONE);
+    expect(selectDraft({ ...initialForm(NONE), status: "saved" }, "christmas").status).toBe("idle");
+    const off = initialForm({ season: "christmas", effects: [] });
+    expect(selectDraft(off, "christmas").draft.effects).toEqual([]);
+    expect(selectDraft(selectDraft(off, ""), "christmas").draft.effects).toEqual(CH_ALL.effects);
+  });
+  it("toggleEffect: sets/clears a defined effect in canonical order; ignored for an undefined effect or a None draft", () => {
+    const f = initialForm(CH_ALL);
+    const off = toggleEffect(f, "snowfall", false);
+    expect(off.draft.effects).toEqual(["season-cursor"]);
+    expect(toggleEffect(off, "snowfall", true).draft.effects).toEqual([
+      "snowfall",
+      "season-cursor",
+    ]);
+    const none = initialForm(NONE);
+    expect(toggleEffect(none, "snowfall", true)).toBe(none);
+    expect(toggleEffect(f, "bogus" as never, true)).toBe(f);
+  });
+  it("isDirty: season change, effect-only change; same set is clean", () => {
+    expect(isDirty(selectDraft(initialForm(NONE), "christmas"))).toBe(true);
+    expect(isDirty(toggleEffect(initialForm(CH_ALL), "snowfall", false))).toBe(true);
+    const f = toggleEffect(toggleEffect(initialForm(CH_ALL), "snowfall", false), "snowfall", true);
+    expect(isDirty(f)).toBe(false);
   });
   it("startSave: null when clean or saving, else status saving", () => {
-    expect(startSave(initialForm(null))).toBeNull();
-    const dirty = selectDraft(initialForm(null), "christmas");
+    expect(startSave(initialForm(NONE))).toBeNull();
+    const dirty = selectDraft(initialForm(NONE), "christmas");
     const saving = startSave(dirty);
     expect(saving?.status).toBe("saving");
     expect(startSave(saving!)).toBeNull();
   });
-  it("settleSave: ok sets saved and draft; failure keeps saved and draft with the code", () => {
-    const saving = startSave(selectDraft(initialForm(null), "christmas"))!;
-    expect(settleSave(saving, { ok: true, value: "christmas" })).toEqual({
-      saved: "christmas",
-      draft: "christmas",
+  it("settleSave / runSave: success stores and publishes the server state; failure publishes nothing", async () => {
+    const saving = startSave(selectDraft(initialForm(NONE), "christmas"))!;
+    expect(settleSave(saving, { ok: true, value: CH_ALL })).toEqual({
+      saved: CH_ALL,
+      draft: CH_ALL,
       status: "saved",
       errorCode: null,
     });
     expect(settleSave(saving, { ok: false, code: "forbidden" })).toEqual({
-      saved: null,
-      draft: "christmas",
+      saved: NONE,
+      draft: CH_ALL,
       status: "error",
       errorCode: "forbidden",
     });
+    const server: SeasonState = { season: "christmas", effects: ["season-cursor"] };
+    const published: unknown[] = [];
+    const publish = (...a: unknown[]) => void published.push(a);
+    const put = async (state: SeasonState) => {
+      expect(state).toEqual(CH_ALL);
+      return { ok: true as const, value: server };
+    };
+    const done = await runSave({ form: saving, put, publish, orgId: "org-1" });
+    expect(done.saved).toEqual(server);
+    expect(published).toEqual([["org-1", server]]);
+    published.length = 0;
+    const failed = await runSave({
+      form: saving,
+      put: async () => ({ ok: false as const, code: "invalid_effect" }),
+      publish,
+      orgId: "org-1",
+    });
+    expect(failed.status).toBe("error");
+    expect(published).toEqual([]);
   });
 });

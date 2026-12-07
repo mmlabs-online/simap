@@ -52,6 +52,51 @@ type SeasonRoot = { dataset: Record<string, string | undefined> };
 
 export const seasonCacheKey = (orgId: string) => SEASON_CACHE_PREFIX + orgId.toLowerCase();
 
+/** The season of an org and the effects that are on for it (effective: only effects the season defines). */
+export type SeasonState = { season: Season | null; effects: EffectKey[] };
+
+/**
+ * Attribute contract for the effect layers (SIM-143 snow, SIM-144 cursor): `<html data-season-snow="on">` and
+ * `<html data-season-cursor="on">`. Present only together with `data-season`; absent otherwise (never "off").
+ */
+export const EFFECT_ATTR = {
+  snowfall: "data-season-snow",
+  "season-cursor": "data-season-cursor",
+} as const satisfies Record<EffectKey, string>;
+/** The same attributes as `dataset` names. */
+export const EFFECT_DATASET = {
+  snowfall: "seasonSnow",
+  "season-cursor": "seasonCursor",
+} as const satisfies Record<EffectKey, string>;
+export const EFFECT_ATTR_ON = "on";
+
+/** Device cache of the effective effects per org: the keys joined with "," (no JSON). Not a secret. */
+export const EFFECTS_CACHE_PREFIX = "simap.effects:";
+export const effectsCacheKey = (orgId: string) => EFFECTS_CACHE_PREFIX + orgId.toLowerCase();
+
+/** A comma-joined list; known keys only, deduped, EFFECT_KEYS order. */
+export function parseEffectsList(raw: string | null | undefined): EffectKey[] {
+  return raw ? parseEffects(raw.split(",")) : [];
+}
+
+export function readCachedEffects(storage: ReadStorage, orgId: string): EffectKey[] {
+  try {
+    return parseEffectsList(storage.getItem(effectsCacheKey(orgId)));
+  } catch {
+    return [];
+  }
+}
+
+/** An empty list removes the entry, so the cache does not grow. */
+export function writeCachedEffects(storage: WriteStorage, orgId: string, effects: EffectKey[]) {
+  try {
+    if (effects.length === 0) storage.removeItem(effectsCacheKey(orgId));
+    else storage.setItem(effectsCacheKey(orgId), effects.join(","));
+  } catch {
+    // storage unavailable
+  }
+}
+
 export function readCachedSeason(storage: ReadStorage, orgId: string): Season | null {
   try {
     return parseSeason(storage.getItem(seasonCacheKey(orgId)));
@@ -94,43 +139,71 @@ export function applySeasonToRoot(root: SeasonRoot, season: Season | null) {
   else root.dataset.season = season;
 }
 
-/** Applies the season and remembers it for this org (and, when asked, as the device's last org). */
-export function commitSeason(
+/**
+ * The one place effect attributes are set: the season first, then each effect only when the season lists and defines
+ * it, so an effect attribute never exists without `data-season`.
+ */
+export function applySeasonStateToRoot(root: SeasonRoot, state: SeasonState) {
+  applySeasonToRoot(root, state.season);
+  const on = effectiveEffects(state.season, state.effects);
+  for (const k of EFFECT_KEYS) {
+    if (on.includes(k)) root.dataset[EFFECT_DATASET[k]] = EFFECT_ATTR_ON;
+    else delete root.dataset[EFFECT_DATASET[k]];
+  }
+}
+
+/** Applies the state and remembers it for this org (and, when asked, as the device's last org). */
+export function commitSeasonState(
   env: { storage: WriteStorage; root: SeasonRoot },
   orgId: string,
-  season: Season | null,
+  state: SeasonState,
   opts: { last?: boolean } = {},
 ) {
-  applySeasonToRoot(env.root, season);
+  const season = parseSeason(state.season);
+  const effects = effectiveEffects(season, state.effects);
+  applySeasonStateToRoot(env.root, { season, effects });
   writeCachedSeason(env.storage, orgId, season);
+  writeCachedEffects(env.storage, orgId, effects);
   if (opts.last) writeLastOrg(env.storage, orgId);
 }
 
 /**
- * What another tab's write to this org's cache entry means for this tab. `null` = ignore (other org, `.last`, `mm_*`
- * keys, a cleared storage or a non-local area).
+ * What another tab's write to this org's season or effects entry means for this tab: the fired key's value comes from
+ * the event, the other one is re-read from storage. `null` = ignore (other org, `.last`, `mm_*` keys, a cleared
+ * storage or a non-local area).
  */
-export function seasonFromStorageEvent(
+export function seasonStateFromStorageEvent(
   orgId: string,
   e: { key: string | null; newValue: string | null },
   fromLocal: boolean,
-): { season: Season | null } | null {
-  if (!fromLocal || e.key !== seasonCacheKey(orgId)) return null;
-  return { season: parseSeason(e.newValue) };
+  storage: ReadStorage,
+): SeasonState | null {
+  if (!fromLocal) return null;
+  if (e.key === seasonCacheKey(orgId)) {
+    const season = parseSeason(e.newValue);
+    return { season, effects: effectiveEffects(season, readCachedEffects(storage, orgId)) };
+  }
+  if (e.key === effectsCacheKey(orgId)) {
+    const season = readCachedSeason(storage, orgId);
+    return { season, effects: effectiveEffects(season, parseEffectsList(e.newValue)) };
+  }
+  return null;
 }
 
 export const recheckDue = (lastReadAt: number, now: number) =>
   now - lastReadAt >= SEASON_RECHECK_MS;
 
-/** Reads the `GET /api/org/settings` body: a season or `null` (off), `undefined` when the body is unusable. */
-export function readSeasonSetting(body: unknown): Season | null | undefined {
+/** Reads the `/api/org/settings` body: the effective state, `undefined` when the body is unusable. */
+export function readOrgSetting(body: unknown): SeasonState | undefined {
   if (typeof body !== "object" || body === null || !("season" in body)) return undefined;
-  return parseSeason((body as { season: unknown }).season);
+  const b = body as { season: unknown; effects?: unknown };
+  return { season: parseSeason(b.season), effects: effectiveEffects(b.season, b.effects) };
 }
 
 /**
  * Runs inline before first paint: sets `data-season` from the device cache of the org this account last entered, else
- * of the device's last org. A separate script from the theme one, so a failure here cannot drop `data-theme`. It only
- * sets the attribute (the server never renders it) and ignores anything that is not a listed key.
+ * of the device's last org. A separate script from the theme one, so a failure here cannot drop `data-theme`. It also
+ * sets the effect attributes the cached season defines. It only sets attributes (the server never renders them) and
+ * ignores anything that is not a listed key; a failing effects read keeps `data-season`.
  */
-export const SEASON_INIT_SCRIPT = `(function(){try{var s=localStorage,U=new RegExp(${JSON.stringify(UUID_RE.source)},"i"),o=null;try{var a=s.getItem(${JSON.stringify(ACCOUNT_ID_KEY)});if(a&&U.test(a)){var v=s.getItem(${JSON.stringify(ORG_ID_KEY_PREFIX)}+a.toLowerCase());if(v&&U.test(v))o=v.toLowerCase()}}catch(e){}if(!o){var l=s.getItem(${JSON.stringify(SEASON_LAST_ORG_KEY)});if(l&&U.test(l))o=l.toLowerCase()}if(!o)return;var x=s.getItem(${JSON.stringify(SEASON_CACHE_PREFIX)}+o);if(x&&${JSON.stringify(SEASONS.map((e) => e.key))}.indexOf(x)>=0)document.documentElement.dataset.season=x}catch(e){}})();`;
+export const SEASON_INIT_SCRIPT = `(function(){try{var s=localStorage,U=new RegExp(${JSON.stringify(UUID_RE.source)},"i"),o=null;try{var a=s.getItem(${JSON.stringify(ACCOUNT_ID_KEY)});if(a&&U.test(a)){var v=s.getItem(${JSON.stringify(ORG_ID_KEY_PREFIX)}+a.toLowerCase());if(v&&U.test(v))o=v.toLowerCase()}}catch(e){}if(!o){var l=s.getItem(${JSON.stringify(SEASON_LAST_ORG_KEY)});if(l&&U.test(l))o=l.toLowerCase()}if(!o)return;var x=s.getItem(${JSON.stringify(SEASON_CACHE_PREFIX)}+o);if(x&&${JSON.stringify(SEASONS.map((e) => e.key))}.indexOf(x)>=0){var d=document.documentElement.dataset;d.season=x;try{var f=s.getItem(${JSON.stringify(EFFECTS_CACHE_PREFIX)}+o),m=${JSON.stringify(Object.fromEntries(SEASONS.map((e) => [e.key, e.effects])))}[x]||[],A=${JSON.stringify(EFFECT_DATASET)};if(f){f=f.split(",");for(var i=0;i<f.length;i++)if(m.indexOf(f[i])>=0)d[A[f[i]]]=${JSON.stringify(EFFECT_ATTR_ON)}}}catch(e){}}}catch(e){}})();`;

@@ -1,4 +1,4 @@
-import type { Season } from "./season";
+import type { EffectKey, Season } from "./season";
 import type { Tier } from "./tier";
 
 /** What the shell knows about the signed-in user. `null` means signed out. */
@@ -10,6 +10,7 @@ export type Session = {
   /** The token's org id and its season (SHL-04); optional so existing literals compile. */
   orgId?: string;
   season?: Season | null;
+  effects?: EffectKey[];
 };
 /**
  * Set only by the dev-token gate (SIM-028.1). Carries its own text, so the shell holds no dev-only strings; `prod` is

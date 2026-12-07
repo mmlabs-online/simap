@@ -1,9 +1,9 @@
 import {
-  applySeasonToRoot,
-  commitSeason,
+  applySeasonStateToRoot,
+  commitSeasonState,
   recheckDue,
-  seasonFromStorageEvent,
-  type Season,
+  seasonStateFromStorageEvent,
+  type SeasonState,
 } from "@/lib/season";
 import { SEASON_PUBLISH_EVENT } from "./publishSeason";
 
@@ -19,13 +19,13 @@ export type SeasonSyncDeps = {
   root: { dataset: Record<string, string | undefined> };
   win: Target;
   doc: Target & { visibilityState: string };
-  /** `undefined` = no usable answer (error, bad body): keep the current season. */
-  fetchSetting: (signal: AbortSignal) => Promise<Season | null | undefined>;
+  /** `undefined` = no usable answer (error, bad body): keep the current state. */
+  fetchSetting: (signal: AbortSignal) => Promise<SeasonState | undefined>;
   now: () => number;
 };
 
 /**
- * Keeps this tab's season current for one org (OQ-105): follows other tabs through storage events and re-reads the
+ * Keeps this tab's season and effects current for one org (OQ-105): follows other tabs through storage events and re-reads the
  * setting when the tab becomes visible again, at most every 5 minutes. No retry, no polling.
  */
 export function createSeasonSync(deps: SeasonSyncDeps) {
@@ -40,8 +40,8 @@ export function createSeasonSync(deps: SeasonSyncDeps) {
   };
 
   const onStorage = (e: StorageEvent) => {
-    const hit = seasonFromStorageEvent(orgId, e, e.storageArea === storage);
-    if (hit) applySeasonToRoot(root, hit.season);
+    const hit = seasonStateFromStorageEvent(orgId, e, e.storageArea === storage, storage);
+    if (hit) applySeasonStateToRoot(root, hit);
   };
 
   const onPublish = (e: CustomEvent<{ orgId: string }>) => {
@@ -56,11 +56,11 @@ export function createSeasonSync(deps: SeasonSyncDeps) {
     const ctl = new AbortController();
     inflight = ctl;
     deps.fetchSetting(ctl.signal).then(
-      (season) => {
+      (state) => {
         if (dead || inflight !== ctl) return;
         inflight = null;
         lastReadAt = deps.now();
-        if (season !== undefined) commitSeason({ storage, root }, orgId, season);
+        if (state !== undefined) commitSeasonState({ storage, root }, orgId, state);
       },
       () => {
         if (inflight !== ctl) return;

@@ -132,6 +132,7 @@ export default function DevGate({
           devToken: devBadge(prodData),
           orgId: v.org ?? undefined,
           season: v.season,
+          effects: v.effects,
         },
       };
     });

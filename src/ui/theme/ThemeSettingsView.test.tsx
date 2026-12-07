@@ -1,12 +1,14 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { SEASONS } from "@/lib/season";
+import { SEASONS, type SeasonState } from "@/lib/season";
 import { apiErrorMessage } from "../copy/api";
 import { themeCopy } from "../copy/theme";
-import { initialForm, selectDraft, startSave, type ThemeForm } from "./theme-state";
+import { initialForm, selectDraft, startSave, toggleEffect, type ThemeForm } from "./theme-state";
 import { ThemeSettingsView, type ThemeViewState } from "./ThemeSettingsView";
 
 const noop = () => {};
+const NONE: SeasonState = { season: null, effects: [] };
+const CH_ALL: SeasonState = { season: "christmas", effects: ["snowfall", "season-cursor"] };
 const render = (state: ThemeViewState, access: "ok" | "forbidden" = "ok") =>
   renderToStaticMarkup(
     <ThemeSettingsView
@@ -14,6 +16,7 @@ const render = (state: ThemeViewState, access: "ok" | "forbidden" = "ok") =>
       state={state}
       onRetry={noop}
       onSelect={noop}
+      onToggleEffect={noop}
       onSave={noop}
     />,
   );
@@ -27,6 +30,7 @@ describe("ThemeSettingsView", () => {
     expect(html).toContain(themeCopy.noAccess);
     expect(html).not.toContain("<select");
     expect(html).not.toContain("<button");
+    expect(html).not.toContain('role="switch"');
   });
   it("loading: aria-busy, no select", () => {
     const html = render({ status: "loading" });
@@ -39,7 +43,7 @@ describe("ThemeSettingsView", () => {
     expect(html).toContain(themeCopy.retry);
   });
   it("ready with christmas saved: option selected, label for the select, current line, hint", () => {
-    const html = ready(initialForm("christmas"));
+    const html = ready(initialForm(CH_ALL));
     expect(html).toContain('<option value="christmas" selected="">Christmas</option>');
     const id = /<select id="([^"]+)"/.exec(html)![1];
     expect(html).toContain(`<label for="${id}"`);
@@ -47,18 +51,18 @@ describe("ThemeSettingsView", () => {
     expect(html).toContain(themeCopy.hint);
   });
   it("ready with null saved: None selected, Current: None", () => {
-    const html = ready(initialForm(null));
+    const html = ready(initialForm(NONE));
     expect(html).toContain(`<option value="" selected="">${themeCopy.none}</option>`);
     expect(html).toContain(themeCopy.current(themeCopy.none));
   });
   it("every SEASONS entry is an option labelled with its registry name, after None", () => {
-    const html = ready(initialForm(null));
+    const html = ready(initialForm(NONE));
     const labels = [...html.matchAll(/<option [^>]*>([^<]*)<\/option>/g)].map((m) => m[1]);
     expect(labels).toEqual([themeCopy.none, ...SEASONS.map((s) => s.name)]);
   });
   it("Save is disabled when clean, enabled when dirty; saving disables the select", () => {
-    expect(ready(initialForm(null))).toMatch(/<button[^>]*disabled=""[^>]*>Save<\/button>/);
-    const dirty = selectDraft(initialForm(null), "christmas");
+    expect(ready(initialForm(NONE))).toMatch(/<button[^>]*disabled=""[^>]*>Save<\/button>/);
+    const dirty = selectDraft(initialForm(NONE), "christmas");
     expect(ready(dirty)).not.toMatch(/<button[^>]*disabled=""/);
     const saving = ready(startSave(dirty)!);
     expect(saving).toContain(themeCopy.saving);
@@ -66,11 +70,36 @@ describe("ThemeSettingsView", () => {
     expect(saving).toMatch(/<select[^>]*disabled=""/);
   });
   it("preview follows the draft; a None draft has no data-season", () => {
-    const html = ready(selectDraft(initialForm(null), "christmas"));
+    const html = ready(selectDraft(initialForm(NONE), "christmas"));
     expect(html).toContain('data-theme="light" data-season="christmas"');
     expect(html).toContain('data-theme="dark" data-season="christmas"');
-    const none = ready(initialForm(null));
+    const none = ready(initialForm(NONE));
     expect(none).not.toContain("data-season");
     expect(none).toContain(themeCopy.previewNone);
+  });
+  it("christmas draft: fieldset with legend Effects and two role=switch inputs, labelled, checked per draft", () => {
+    const html = ready(initialForm({ season: "christmas", effects: ["season-cursor"] }));
+    expect(html).toMatch(/<fieldset[^>]*><legend[^>]*>Effects<\/legend>/);
+    const inputs = html.match(/<input[^>]*role="switch"[^>]*>/g)!;
+    expect(inputs).toHaveLength(2);
+    expect(inputs[0]).not.toContain('checked=""');
+    expect(inputs[1]).toContain('checked=""');
+    expect(inputs[0]).toContain("aria-describedby=");
+    expect(html).toContain(themeCopy.effects.snowfall.label);
+    expect(html).toContain(themeCopy.effects["season-cursor"].hint);
+    expect(html).toContain(themeCopy.effectsHint);
+  });
+  it("None draft: no fieldset, no role=switch", () => {
+    const html = ready(initialForm(NONE));
+    expect(html).not.toContain("<fieldset");
+    expect(html).not.toContain('role="switch"');
+  });
+  it("saving disables the switches; effect-only change enables Save", () => {
+    const f = toggleEffect(initialForm(CH_ALL), "snowfall", false);
+    expect(ready(f)).not.toMatch(/<button[^>]*disabled=""/);
+    expect(ready(initialForm(CH_ALL))).toMatch(/<button[^>]*disabled=""[^>]*>Save<\/button>/);
+    const saving = ready(startSave(f)!);
+    for (const i of saving.match(/<input[^>]*role="switch"[^>]*>/g)!)
+      expect(i).toContain('disabled=""');
   });
 });
