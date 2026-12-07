@@ -20,7 +20,7 @@ Track: GAME (runs on `main`, D144). Branch `ticket/GAME-030` from `origin/main`;
 The server holds each checked-in member's current room position in memory and lets members set their own and read the room's, safely and cheaply.
 
 ## Scope reference
-Spec PRE-09 *Shared positions*; §4 Room position; OQ-111, OQ-116 (D151); R6, R7; D78; SYS-03 amended for positions. Decision D151.
+Spec PRE-09 *Shared positions*; §4 Room position; OQ-120, OQ-125 (D152); R6, R7; D78; SYS-03 amended for positions. Decision D152.
 
 ## Scope
 - In-memory `PositionStore` behind a small interface (`src/server/realtime/positions.ts` or similar), keyed org + room, value: tile, sit spot, work date, layout version, updated at.

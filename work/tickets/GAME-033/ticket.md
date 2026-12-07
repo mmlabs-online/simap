@@ -20,7 +20,7 @@ Track: GAME (runs on `main`, D144). Branch `ticket/GAME-033` from `origin/main`;
 Two members never sit on the same public chair or sofa spot; the second one is turned away gracefully.
 
 ## Scope reference
-Spec PRE-09 *Sit spot occupancy*; LAY-07 *Sittable items* (removing an item clears sitters). Decision D151.
+Spec PRE-09 *Sit spot occupancy*; LAY-07 *Sittable items* (removing an item clears sitters). Decision D152.
 
 ## Scope
 - Claims in the position store keyed by org + room + layout version + tile (not fixture id); check-and-set with no await in between.

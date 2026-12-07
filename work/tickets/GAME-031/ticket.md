@@ -20,7 +20,7 @@ Track: GAME (runs on `main`, D144). Branch `ticket/GAME-031` from `origin/main`;
 Viewers of a room learn within about a second that someone moved, without the stream carrying member data.
 
 ## Scope reference
-Spec PRE-09 *Shared positions*; D93 (kept), D151. Decision D151.
+Spec PRE-09 *Shared positions*; D93 (kept), D152. Decision D152.
 
 ## Scope
 - Add `positions` to the room signal kinds (`src/lib/realtime/signal.ts`, validator).
@@ -38,7 +38,7 @@ Spec PRE-09 *Shared positions*; D93 (kept), D151. Decision D151.
 
 ## Technical notes
 - Files: `src/server/realtime/hub.ts`, `stream.ts`, `index.ts`, `src/lib/realtime/signal.ts`, tests.
-- Risks: hub per-caller limits; hidden tabs close the stream, so backgrounded tabs return to the seat after 60 s (accepted by D151).
+- Risks: hub per-caller limits; hidden tabs close the stream, so backgrounded tabs return to the seat after 60 s (accepted by D152).
 
 ## Test plan
 - Unit: hub fan-out and coalescing with fake timers.

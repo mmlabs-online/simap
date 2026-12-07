@@ -20,7 +20,7 @@ Track: GAME (runs on `main`, D144). Branch `ticket/GAME-026` from `origin/main`;
 Admins can place a public chair anywhere in a room, and members can sit on it and on sofas; the chair is never a seat and never owned.
 
 ## Scope reference
-Spec LAY-03 seed list, LAY-07 *Sittable items*, §4 MapItem note; OQ-115 (D151). R2 expand-only migration. Decision D151.
+Spec LAY-03 seed list, LAY-07 *Sittable items*, §4 MapItem note; OQ-124 (D152). R2 expand-only migration. Decision D152.
 
 ## Scope
 - New library key `chair.public` (n/e/s/w), fixture group "seating" added to the fixture groups, 1×1, directional, fixed size, one sit spot on its tile; art falls back to `chair.office` frames until it has its own.

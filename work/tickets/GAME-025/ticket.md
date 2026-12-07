@@ -20,7 +20,7 @@ Track: GAME (runs on `main`, D144). Branch `ticket/GAME-025` from `origin/main`;
 The shared lib can tell, for a room layout, which tiles a checked-in member may walk to and which spots they may sit on, and find a path to them, so the client and the server use one rule.
 
 ## Scope reference
-Spec PRE-09 *Who can move, where*; LAY-01 (walking block rules); LAY-07 *Sittable items*; OQ-114 (D151). Decision D151.
+Spec PRE-09 *Who can move, where*; LAY-01 (walking block rules); LAY-07 *Sittable items*; OQ-123 (D152). Decision D152.
 
 ## Scope
 - Extend `walkGrid` / `findPath` (`src/lib/sprites/walk-path.ts`): free-tile set (in room, not blocked, not a seat desk, chair or standing spot), sit spots of sittable items from library metadata (tile + facing), the member's own seat spot as an allowed goal, other members' seat spots excluded.

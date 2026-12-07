@@ -20,7 +20,7 @@ Track: GAME (runs on `main`, D144). Branch `ticket/GAME-028` from `origin/main`;
 The member's character actually walks, re-routes, sits and stands in response to move intents, and resets to the seat when it should.
 
 ## Scope reference
-Spec PRE-09 *Who can move, where*, *Drawing* (reduced motion), *Shared positions* (reset rules); PRE-07 (walk-out from the current position). Decision D151.
+Spec PRE-09 *Who can move, where*, *Drawing* (reduced motion), *Shared positions* (reset rules); PRE-07 (walk-out from the current position). Decision D152.
 
 ## Scope
 - Pure lib state machine: position, path following at PRE-07 speed, re-route from the current tile mid-walk, sit at a sit spot or own seat (facing), stand up on the next move.

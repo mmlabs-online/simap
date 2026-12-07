@@ -140,7 +140,7 @@ needs to show.
 | DeviceHandoff | org, device, kind (transfer / return / extension), from member, to member (transfer), requested by, note, new expiry (extension), status (pending / confirmed / declined / cancelled), decided by, decided at | At most one pending per device (DEV-08 to DEV-10). Device history (DEV-11) is read from these rows and the audit log. |
 | SeatRequest | org, seat, subject member (who will sit there), created by, status (pending / approved / rejected / cancelled), note, decided by, decided at | |
 | DeviceType | org, name (unique, case- and space-insensitive), desk slot, optional image | Org catalog (D61); devices match it by name, no reference. |
-| MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). Sit spots (PRE-09: `chair.public`, `sofa`) come from the library, not from a column; `chair.public` is a new library key seeded as a fixture row, not a new item kind. |
+| MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). LAY-07 phase 3 (D151): Admin-created rows with a server key `custom.<n>`, plus kind (furniture / wall / floor), blocks (yes/no) and directional (yes/no), fixed after creation; never deleted. Sit spots (PRE-09: `chair.public`, `sofa`) come from the library, not from a column; `chair.public` is a new library key seeded as a fixture row, not a new item kind. |
 | SeatSet | org, name (unique, case- and space-insensitive), mode (desk + chair / desk only / chair only), desk item (`desk` group, 2 × 1), chair item (`chair` group), art per direction for its desk and chair, hidden (yes/no), default (yes/no) | LAY-07 phase 2 (D107). Several per org; the seeded "Standard" set (`desk.single` + `chair.office`) is the default and cannot be hidden. Every seat stores its set. Never deleted. |
 | CharacterOption | org, kind (skin / hair colour / shirt colour / pants and shoes colour / hair style), name (unique within its kind, case- and space-insensitive), colour (colour kinds) or built-in style key (hair style), built-in key (seeded rows only), order, hidden (yes/no) | VIS-06 (D136). Seeded per org from today's ramps and the built-in hair styles; existing looks map to these rows. Admins add colours; hair styles are built-in only. Never deleted; a hidden option stays on members who wear it. |
 | WardrobeItem | org, slot (top / outfit / headwear / face; hand later with SIM-089), name (unique within the slot, case- and space-insensitive), art (bundled sprite key or uploaded sheet file reference), hair mode (headwear: full / trim / hidden), recolourable (yes/no), order, hidden (yes/no), licence confirmed by and at (uploads) | VIS-06, VIS-07 (D137). Bundled starter items seeded per org; Admin uploads belong to their org and are worn only there. Free to wear; no ownership in v1. Never deleted. |
@@ -153,7 +153,7 @@ needs to show.
 | Presence (PRE, D76) | org, member, seat, work date (UTC+7 day, D35/D79), checked-in at, source (`self` / `provider`), checked-out at (optional), checked-out by (`self` / `provider` / `day_end` / `system`, optional) | One row per member per work date (unique (org, member, work date)); a second check-in that day reopens it (D81). Active = checked in today and not checked out; at most one active per member (PRE-03). A row of an earlier work date counts as ended (PRE-05). Display only, never an attendance record (D78); retention: OQ-70. |
 | Chat message (PRE-08, D92) | org, room, author (member), body (plain text, 1–500 code points, NFC; cleared on delete), created at, deleted at (optional), deleted by (optional) | One channel per room. Id ordered by creation (cursors `after` / `before`). Kept 7 days: reads skip older rows, each POST deletes the room's expired rows (bounded). Deleted with its room. Never in exports, search, DSH or audit (only deletions are audited). |
 | Chat read state (PRE-08, D92) | org, member, room, last read message id, updated at | Unique (org, member, room). The last read id is a plain value, not a foreign key (messages expire). Deleted with its room. Drives the unread count. |
-| Room position (PRE-09; not stored) | org, room, member, tile (x, y), sit spot (optional), work date, updated at | Server memory only (no table, no audit, never in exports or logs); at most one per member; cleared on check-out, check-in, move seat, end of presence, reload, layout change that invalidates it, or 60 s without an open room stream (OQ-111). Sit spot occupancy (one sitter per spot) is derived from it. |
+| Room position (PRE-09; not stored) | org, room, member, tile (x, y), sit spot (optional), work date, updated at | Server memory only (no table, no audit, never in exports or logs); at most one per member; cleared on check-out, check-in, move seat, end of presence, reload, layout change that invalidates it, or 60 s without an open room stream (OQ-120). Sit spot occupancy (one sitter per spot) is derived from it. |
 | Notification (NTF-01, D118) | org, member (recipient), kind, entity ref (entity type + id), payload summary, read at (optional), created at | One row per event per recipient. The entity ref is a plain value, not a foreign key (the entity may be gone). Kept 30 days: reads skip older rows, each write deletes the recipient's expired rows (bounded), no cron. Drives the bell's unread count. The entity ref may be a room (chat mention, D132; the message id is in the payload). |
 
 ## 5. Locked invariants (seatMGT, kept unchanged)
@@ -688,7 +688,8 @@ and are not chosen per item. Every bundled third-party package is credited on th
 vào sơ đồ phòng kèm ảnh cho item đó"; "idea là để admin có quyền điều chỉnh list items này và cách nó hiển thị (ảnh)
 trên layout")
 **Phase 1 (D66): the Admin manages the existing library items.** Creating new item kinds, several desk looks per
-org and a per-desk look choice are a later phase. Phase 2 "Seat sets" (D107) is below.
+org and a per-desk look choice are a later phase. Phase 2 "Seat sets" (D107) is below; it gives several desk looks.
+Creating new item kinds is Phase 3 below (D151).
 - [ ] An Admin has a "Map items" management page (clean UI kit, D52), beside Device types, that controls the editor's
   "Add items" palette (LAY-03) and how each item looks on the map. Any member can read the catalog (the map needs
   it); only an Admin changes it.
@@ -723,10 +724,10 @@ org and a per-desk look choice are a later phase. Phase 2 "Seat sets" (D107) is 
   rotation); this is a library property, not an Admin setting. Two items have them:
   - `chair.public`, a new standalone public chair: a placeable fixture (shown in palette, group "seating"), 1 × 1,
     directional, fixed size (like `chair.office`), one sit spot on its own tile facing its direction. Its art falls
-    back to the `chair.office` sprite until it has its own (OQ-115). It is never a seat, never owned, assigned,
+    back to the `chair.office` sprite until it has its own (OQ-124). It is never a seat, never owned, assigned,
     requested or reserved, and is never offered as a seat-set chair (LAY-07 phase 2 lists only group `chair`).
   - `sofa` (all variants): one sit spot per tile of its seating row, facing the sofa's direction; a resized sofa gets
-    one per tile of its width; back-row tiles stay blocking (OQ-114).
+    one per tile of its width; back-row tiles stay blocking (OQ-123).
   Placement and overlap rules are those of any fixture (LAY-01). Removing or moving a sittable item clears its sitters
   (PRE-09).
 - [ ] Every catalog change is audited (SYS-03) and is refused for any org but the token's (R6). Item art changes show
@@ -764,6 +765,51 @@ chair only (no desk)"; defaults of OQ-79 to OQ-88 accepted: "đồng ý tất c�
 - [ ] Constraints: one placed set = one seat record (seat codes, SEA-01 guard, assignment, requests, presence and
   devices per seat; status not stored, invariant 6); auth refusals only from the auth wrapper, domain refusals 409/422
   (R7); schema changes expand-only (R2).
+
+**LAY-07 Phase 3: New item kinds** (D151) (Ming 2026-12-06: "Admin tự tạo item mới ngay trên trang
+Map items"; the Admin creates new map item kinds on the Map items page. Approved by Ming on 2026-12-06
+("đồng ý", D151) with OQ-109 to OQ-117 at their defaults; numbered Phase 3 because Phase 2 is Seat sets. Amends D66 (1) "no Admin-created item kinds".)
+- [ ] **Where.** A "New item" button on the Admin "Map items" page (Configurations → Map items, D147), clean UI kit
+  (D52). Only an Admin creates; any member reads the new items through the existing catalog read (hidden items as D67).
+  Every create is audited (SYS-03) and org-scoped (R6). Auth refusals only from the auth wrapper; domain refusals
+  409/422 (R7).
+- [ ] **Fields.** Name (the LAY-07 rules: unique in the org with library items, case- and space-insensitive, at most 60
+  characters), group (an existing group or a new group name, at most 40 characters; the item goes last in its group),
+  size `w × h` (1–4 × 1–4 tiles; floor items fixed at 1 × 1), **kind** (OQ-110): *furniture* (drawn on the furniture
+  layer), *wall* (drawn on the wall layer, like walls and windows) or *floor* (a floor tile, drawn under everything),
+  **blocks** (yes/no; default yes; a floor item never blocks; a non-blocking item, e.g. a rug, can be stood on and
+  overlapped as library non-blocking items are today), **directional** (yes/no; default no) and shown in palette
+  (default yes).
+- [ ] **Key.** The server gives each new item a key `custom.<n>` (`n` a per-org number, never reused), shown read only
+  where library items show their library key. Placed fixtures reference it exactly as they reference a library item
+  (D67), so saved layouts, the validator, `resolveLayout` and the editor treat it like any catalog row.
+- [ ] **Art at creation** (OQ-111). For each needed direction (n/e/s/w for a directional item, one image otherwise)
+  the Admin picks a bundled package sprite (its frame must fit the item's size for that direction, LAY-07) or uploads a
+  PNG under the LAY-07 custom image rules (32 px per tile, up to 32 px upward overhang, floors exactly 32 × 32, no
+  APNG, at most 64 KB, Drive storage and serving as SIM-036.5). An item cannot be saved without art for every needed
+  direction, since it has no library frame to fall back to. A preview at 1× and 2× shows before save, from the local
+  file.
+- [ ] **After creation** a new item is managed like a library item (rename, regroup, reorder, hide/show, resize with
+  the 409 `item_in_use` rule and OQ-52, change art), except: there is no "reset to library defaults", and its art can
+  be replaced but not removed (a direction always keeps one art source). Kind, blocks and directional are fixed after
+  creation (a change would break placed layouts); to change them the Admin creates another item. Items are never
+  deleted, only hidden (OQ-113).
+- [ ] **Duplicate** (OQ-114). Every row (library or new) has "Duplicate": it opens the New item form pre-filled with
+  the row's group, size, kind, blocks, directional and art (package sprites and custom images copied as new files), and
+  a name "<name> copy". This is the quick way to get a second look of an existing item (e.g. another plant).
+- [ ] **Not seats.** A new item has no device slots and is never a desk or chair: seat sets keep taking their desk and
+  chair from the library `desk` and `chair` groups (LAY-07 phase 2), whatever group name the Admin types (OQ-112).
+- [ ] **Map and editor.** A new item shown in palette appears in the editor's "Add items" palette under its group
+  (LAY-03); placement, rotation (directional items only, else rotation 0), bounds, overlap and "no fixture on a desk
+  tile" follow its catalog size, kind and blocks. The map draws it by the LAY-06 rules; art that cannot be loaded
+  draws the square placeholder.
+- [ ] **AI layout** (OQ-116). LAY-08 offers new items shown in palette to the model by name, group, size and kind,
+  like library items.
+- [ ] **Limit** (OQ-115). At most 200 Admin-created items per org (hidden ones count); one more is refused with 409
+  `item_limit`.
+- [ ] Constraints: expand-only migration (R2): library rows keep their behaviour from the sprite library, new rows
+  store kind, blocks and directional; no saved layout changes. Custom image uploads follow the LAY-07 rules (licence
+  confirmation: OQ-117).
 
 **LAY-08 AI layout generation (Admin)** (D110–D117; user 2026-11-30 / 2026-12-01; D112 pending Ming's OK, OQ-90)
 **Phase 1: text prompt only.** Image upload is a later phase. Bring-your-own-key per org (D111): no working AI
@@ -1145,7 +1191,7 @@ and, for the presence view only, D24 (the view polls). D79 keeps D35 (UTC+7 for 
 presence view only (name tags always visible). D92 (2026-12-01) adds room chat (PRE-08), the first P3 social extra.
 D93 (2026-12-01) adds realtime room signals over SSE (PRE-06, PRE-08).
 Free movement on the map (PRE-09; owner, 2026-12-07: run /idea with defaults, phases A and B together) amends PRE-06
-and PRE-07; its open points are OQ-109 to OQ-117.
+and PRE-07; its open points are OQ-118 to OQ-126.
 Still open: OQ-69 (provider details), OQ-70 (presence retention).
 
 **Problem.** The room map shows who *owns* each seat, not who is *in the office today*. A member who walks in has no
@@ -1278,7 +1324,7 @@ notifications.
   the member's own seat, never moves presence.
 - [ ] (PRE-09) A present member whose character stands or sits away from their seat still counts as present: the seat
   keeps the monitor on and shows the empty chair; the always-visible name tag follows the character, not the seat
-  (OQ-112). The Online list and its count are unchanged.
+  (OQ-121). The Online list and its count are unchanged.
 - [ ] Other members' check-ins, moves and check-outs appear within about a second via a room signal stream (SSE,
   D93), with their walk-in or walk-out; while the stream is up a 3-min safety-net poll runs, while it is down polling
   every 30–60 s (D76) resumes. This amends D24 for the presence view only (D76, D93). The stream closes and polling
@@ -1289,7 +1335,7 @@ notifications.
 **PRE-07 Walk-in and walk-out**
 - [ ] On check-in the member's character appears at the room's door and walks along a path on the tile grid that
   avoids blocking items (LAY-01 block rules) to their chair and sits. Check-out plays the reverse.
-- [ ] Esc (with the map or the page focused) skips every running walk to its end state (PRE-09, OQ-110; was: a click
+- [ ] Esc (with the map or the page focused) skips every running walk to its end state (PRE-09, OQ-119; was: a click
   or any key). Clicks, taps, arrow keys and drag-pan on the map never skip a walk, because they now steer the
   member's own character (PRE-09). With `prefers-reduced-motion`, the character is shown seated (or gone) with no walk.
 - [ ] (PRE-09) Walk-in ends on the member's seat spot; walk-out starts from the character's current free position
@@ -1444,10 +1490,10 @@ D78: never booking, never attendance, location proof, reporting or exports, and 
 - [ ] Click or keyboard activation of a seat (desk, chair or standing spot) still opens the seat detail (SEA-05), for
   every seat including the member's own. The member returns to their own seat with "Sit here" in their own
   checked-in seat's detail, or with a "Back to my seat" control beside Check out that shows while they are away from it
-  (OQ-113).
+  (OQ-122).
 - [ ] Arrow keys move one tile when the map is focused, in the room of the active check-in; holding a key repeats at
   the walk speed (357 ms per tile). Camera panning by keys moves to Shift + arrow keys there and the camera follows the
-  character near the frame edge; everywhere else arrow keys pan as today (OQ-109). Stepping onto a free sit spot or the
+  character near the frame edge; everywhere else arrow keys pan as today (OQ-118). Stepping onto a free sit spot or the
   own seat spot by arrow key sits; any arrow key from a sitting pose stands up and steps.
 - [ ] Drag-pan, wheel and stepper zoom stay. A drag that pans never also moves the character (a move needs a click
   without drag, as for seat detail today).
@@ -1467,14 +1513,14 @@ D78: never booking, never attendance, location proof, reporting or exports, and 
 - [ ] When the member starts a walk, the client sends the destination (tile and, when sitting, the sit spot) to the
   server; it never sends a time or a path. Others' clients walk that character along the same grid path at the same
   speed, so every viewer of the room sees free positions within about a second: the write sends a `positions` room
-  signal with no member data (D93, D151) and each viewer re-reads the room's positions. A
+  signal with no member data (D93, D152) and each viewer re-reads the room's positions. A
   viewer who opens the room reads the current positions once (one read for the room).
 - [ ] The server accepts a position only from the member themself, only while they have an active check-in in that
   room, and only for a destination that is valid on the room's saved layout: else 409 `not_checked_in` (no active
   check-in), 422 `not_checked_in_here` (another room), 422 `position_invalid` (blocked, out of bounds, or another
   member's seat). Domain refusals only, never 401/403 after the auth wrapper (R7). Every read and write is scoped by
   the token's `org` (R6); another org's room is 404 (SYS-01).
-- [ ] Rate limit per member: at most 5 position writes per second and 60 per 10 s (OQ-116); above that 429
+- [ ] Rate limit per member: at most 5 position writes per second and 60 per 10 s (OQ-125); above that 429
   `too_many_moves` and nothing changes. The client keeps its local walk and re-syncs from the next read.
 - [ ] Positions live in server memory only (single instance, §8): no DB table, no migration, no audit row (amends SYS-03
   "every change" for positions, as D92 did for chat posts), never in exports, search, DSH or logs (no member id plus
@@ -1483,7 +1529,7 @@ D78: never booking, never attendance, location proof, reporting or exports, and 
   checks out (the walk-out starts from it first), checks in or moves seat (PRE-03), when their check-in ends
   (PRE-05 day end, D82 seat loss or deactivation; a position whose work date is before today counts as cleared when
   read), when they reload the page or open the room in a new page load, and after the member has had no open signal
-  stream for that room for 60 s (OQ-111). Several tabs of one member: last write wins (OQ-117).
+  stream for that room for 60 s (OQ-120). Several tabs of one member: last write wins (OQ-126).
 - [ ] Saving a room's layout (LAY-01) clears every position in that room that the new layout makes invalid (tile now
   blocked or gone, sit spot removed); those characters return to their seats.
 
@@ -2081,52 +2127,80 @@ open; each has a PM default.
 - **OQ-108 Other Admin settings under Configurations (SHL-05).** *Answered 2026-12-06 (Ming: "mặc định", D147): the default below.* Default: Settings → AI (LAY-08) and later Admin-only
   org settings pages are added as Configurations sub-entries, not as separate nav entries. *Blocks: nothing now.*
 
+**New map item kinds (LAY-07 phase 3, raised from Ming's idea on 2026-12-06).** *Answered 2026-12-06 (Ming: "đồng ý",
+D151): every default below.*
+- **OQ-109 Approve scope and priority.** Phase 3 amends D66 (1) ("no Admin-created item kinds") and touches LAY-03,
+  LAY-06, LAY-08 and the §4 MapItem row. Default: approve as written, priority P2, after the current board. *Blocks:
+  every phase 3 ticket.*
+- **OQ-110 Item behaviour fields.** A library item's layer, blocking and directions come from the sprite library; a new
+  item has none. Default: the Admin picks kind (furniture / wall / floor), blocks (default yes; floors never block) and
+  directional (default no) at creation, fixed afterwards. Alternative: one fixed behaviour (furniture, blocks,
+  non-directional) and no choice. *Blocks: the DB/API ticket.*
+- **OQ-111 Art required at creation.** Default: art for every needed direction (4 for directional, 1 otherwise) is
+  required to save, and a direction's art can be replaced but not removed. Alternative: only `s` (or the one image) is
+  required; a missing direction draws the square placeholder. *Blocks: the DB/API and page tickets.*
+- **OQ-112 New items as desks or chairs.** Default: no; seat sets keep library desks and chairs, and several desk looks
+  come from seat-set art (D107). Alternative: allow a new 2 × 1 desk or 1 × 1 chair kind (needs device slots and seat
+  rules; much larger). *Blocks: nothing if the default stands.*
+- **OQ-113 Deleting a new item.** Default: never deleted, only hidden, like library items and seat sets. Alternative:
+  delete allowed while the item was never placed. *Blocks: the DB/API ticket.*
+- **OQ-114 Duplicate.** Default: every row gets "Duplicate" (pre-filled New item form, images copied). Alternative: no
+  duplicate in this phase. *Blocks: the page ticket.*
+- **OQ-115 Limit per org.** Default: at most 200 Admin-created items per org, hidden ones included (409 `item_limit`).
+  Alternative: no limit. *Blocks: the DB/API ticket.*
+- **OQ-116 AI layout uses new items.** Default: yes, LAY-08 offers new items shown in palette like library items.
+  Alternative: library items only. *Blocks: the LAY-08 follow-up ticket only.*
+- **OQ-117 Licence confirmation on upload.** VIS-07 asks the Admin to confirm the right to use uploaded art; LAY-07
+  phase 1 uploads do not. Default: no confirmation, same as phase 1 map item uploads. Alternative: the VIS-07 rule
+  (422 `licence_not_confirmed`, who and when audited) for new items' uploads. *Blocks: the DB/API ticket.*
+
 **Free movement (PRE-09; owner, 2026-12-07: run /idea with defaults, phases A and B together).** Owner already set:
 shared positions over SSE, `chair.public` plus sofa sit spots with server arbitration, own-seat sit is visual only,
-standing overlap allowed. All answered 2026-12-07 with their defaults (D151).
-- **OQ-109 Arrow keys: move or pan (PRE-09).** *Answered 2026-12-07 (owner: "dùng mặc định", D151): the default below.* Today arrow keys pan the camera (VIS-05). Default: in the room of the
+standing overlap allowed. All answered 2026-12-07 with their defaults (D152).
+- **OQ-118 Arrow keys: move or pan (PRE-09).** *Answered 2026-12-07 (owner: "dùng mặc định", D152): the default below.* Today arrow keys pan the camera (VIS-05). Default: in the room of the
   viewer's active check-in, plain arrows move the character one tile, Shift + arrows pan, and the camera follows the
   character when it comes within 2 tiles of the frame edge; everywhere else arrows pan as today. Alternative: arrows
   keep panning and a toggle ("Move mode") switches them to the character. *Blocks: the input model ticket.*
-- **OQ-110 What replaces "any click or key skips the walk" (PRE-07).** *Answered 2026-12-07 (owner: "dùng mặc định", D151): the default below.* Default: Esc skips every running walk; clicks,
+- **OQ-119 What replaces "any click or key skips the walk" (PRE-07).** *Answered 2026-12-07 (owner: "dùng mặc định", D152): the default below.* Default: Esc skips every running walk; clicks,
   taps, arrows and drag never skip. Alternative: a small "Skip" button over the map during a walk-in/walk-out (Esc
   too). *Blocks: the input model ticket.*
-- **OQ-111 How long a position lives without the member's page.** *Answered 2026-12-07 (owner: "dùng mặc định", D151): the default below.* Default: kept while the member has an open room
+- **OQ-120 How long a position lives without the member's page.** *Answered 2026-12-07 (owner: "dùng mặc định", D152): the default below.* Default: kept while the member has an open room
   signal stream for that room in any tab; 60 s after the last one closes (tab closed, hidden or network lost), the
   position is cleared and the character is back at the seat. Alternative: a fixed 15-min idle timeout since the last
   move (a long sofa meeting would snap back). *Blocks: the position API ticket.*
-- **OQ-112 Seat look while its present member is elsewhere (PRE-06).** *Answered 2026-12-07 (owner: "dùng mặc định", D151): the default below.* Default: empty chair, monitor stays on, no tag at
+- **OQ-121 Seat look while its present member is elsewhere (PRE-06).** *Answered 2026-12-07 (owner: "dùng mặc định", D152): the default below.* Default: empty chair, monitor stays on, no tag at
   the seat (the tag follows the character); the member stays "present" in the Online list. Alternative: a small "away
   from desk" marker on the seat (not colour alone). *Blocks: the depth-sorted rendering ticket.*
-- **OQ-113 How the member returns to their own seat.** *Answered 2026-12-07 (owner: "dùng mặc định", D151): the default below.* A click on a seat opens its detail, so a click cannot also walk
+- **OQ-122 How the member returns to their own seat.** *Answered 2026-12-07 (owner: "dùng mặc định", D152): the default below.* A click on a seat opens its detail, so a click cannot also walk
   there. Default: "Sit here" in the detail of the member's own checked-in seat, a "Back to my seat" control beside
   Check out while they are away from it, and arrow keys onto the seat spot. Alternative: a click on the own checked-in
   seat walks there and sits, and its detail opens from a second click or the keyboard. *Blocks: the input model ticket.*
-- **OQ-114 Sofa sit spots.** *Answered 2026-12-07 (owner: "dùng mặc định", D151): the default below.* Default: one spot per tile of the seating row facing the sofa's direction, one per tile of
+- **OQ-123 Sofa sit spots.** *Answered 2026-12-07 (owner: "dùng mặc định", D152): the default below.* Default: one spot per tile of the seating row facing the sofa's direction, one per tile of
   width when the Admin resized it; back-row tiles block. Alternative: sofas stay blocking fixtures, only `chair.public`
   is sittable. *Blocks: the grid and sit targets ticket.*
-- **OQ-115 `chair.public` catalog row.** *Answered 2026-12-07 (owner: "dùng mặc định", D151): the default below.* Default: library key `chair.public`, fixture group "seating", 1 × 1, directional,
+- **OQ-124 `chair.public` catalog row.** *Answered 2026-12-07 (owner: "dùng mặc định", D152): the default below.* Default: library key `chair.public`, fixture group "seating", 1 × 1, directional,
   fixed size, shown in palette for every org (seeded by an expand-only migration), art falls back to the `chair.office`
   sprite until a dedicated sprite or Admin custom art exists. Alternative: hidden in the palette until an Admin shows it.
   *Blocks: the sittable chair catalog ticket.*
-- **OQ-116 Position write payload and rate.** *Answered 2026-12-07 (owner: "dùng mặc định", D151): the default below.* Default: one write per walk start (destination tile + optional sit spot,
+- **OQ-125 Position write payload and rate.** *Answered 2026-12-07 (owner: "dùng mặc định", D152): the default below.* Default: one write per walk start (destination tile + optional sit spot,
   not every step); at most 5 per second and 60 per 10 s per member, 429 `too_many_moves` above that; a write sends a
   `positions` room signal that carries no member data (D93); viewers then re-read the room's positions (one read,
-  auth re-checked), coalesced per 250 ms like other signals (D151). Alternative: a write per step (simpler sync, about 3 writes per
+  auth re-checked), coalesced per 250 ms like other signals (D152). Alternative: a write per step (simpler sync, about 3 writes per
   second per walker). *Blocks: the position API and SSE payload tickets.*
-- **OQ-117 Several tabs of one member.** *Answered 2026-12-07 (owner: "dùng mặc định", D151): the default below.* Default: last write wins; the member's other tabs draw their character at the
+- **OQ-126 Several tabs of one member.** *Answered 2026-12-07 (owner: "dùng mặc định", D152): the default below.* Default: last write wins; the member's other tabs draw their character at the
   server position like any viewer; a reload in any tab resets the position to the seat. Alternative: only the newest
   tab may move, older tabs become view-only. *Blocks: the reconciliation ticket.*
 
-New questions get the next free number (OQ-118).
+New questions get the next free number (OQ-127).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
-| 2026-12-07 | D151: OQ-109 to OQ-117 answered with their defaults (owner: "dùng mặc định"); positions reach viewers as a data-free `positions` room signal plus a re-read (D93 kept), not a payload stream; item key `chair.public`. |
-| 2026-12-07 | PRE-09 free movement on the room map added (owner, 2026-12-07: run /idea with defaults, phases A and B together): a checked-in member walks their character tile by tile (4 directions, PRE-07 grid and pathfinding) in the room of today's check-in, sits on their own seat spot (visual only, no PRE-03 move) or on a free public chair or sofa spot; shared ephemeral positions over the room SSE stream (memory only, org-scoped, rate limited, server-arbitrated sit spots); depth-sorted characters; Esc replaces click/any-key walk skip. PRE intro, PRE-06, PRE-07, Phasing, LAY-01, LAY-03, LAY-07 (*Sittable items*: new `chair.public` fixture, sofa sit spots), §4 MapItem note and Room position row, §9, §10 amended. OQ-109 to OQ-117 opened with PM defaults. No decision recorded yet. |
-| 2026-12-06 | D146–D147: SHL-04 seasonal colour themes (Admin turns one season on/off per org in the DB, manual only, no member opt-out, 7 brand/accent tokens only, a general season list with Christmas first, sign-in screens show the device's last org season; P1) and SHL-05 Configurations nav group (Device types, Map items, Characters, Theme). §4 OrgSeason row; §10 seasonal decorations; OQ-101 to OQ-108 answered (OQ-107, OQ-108: defaults). |
+| 2026-12-07 | D152: OQ-118 to OQ-126 answered with their defaults (owner: "dùng mặc định"); positions reach viewers as a data-free `positions` room signal plus a re-read (D93 kept), not a payload stream; item key `chair.public`. |
+| 2026-12-07 | PRE-09 free movement on the room map added (owner, 2026-12-07: run /idea with defaults, phases A and B together): a checked-in member walks their character tile by tile (4 directions, PRE-07 grid and pathfinding) in the room of today's check-in, sits on their own seat spot (visual only, no PRE-03 move) or on a free public chair or sofa spot; shared ephemeral positions over the room SSE stream (memory only, org-scoped, rate limited, server-arbitrated sit spots); depth-sorted characters; Esc replaces click/any-key walk skip. PRE intro, PRE-06, PRE-07, Phasing, LAY-01, LAY-03, LAY-07 (*Sittable items*: new `chair.public` fixture, sofa sit spots), §4 MapItem note and Room position row, §9, §10 amended. OQ-118 to OQ-126 opened with PM defaults. No decision recorded yet. |
+| 2026-12-06 | New map item kinds proposed from Ming's idea (the Admin creates new items on the Map items page: name, group, size, art per direction by PNG upload or package sprite, placeable in rooms). New LAY-07 "Phase 3: New item kinds", approved the same day with OQ-109 to OQ-117 at their defaults (D151); LAY-07 phase 1 note and §4 MapItem row amended. OQ-109 to OQ-117 opened with PM defaults and answered at those defaults (D151). No decision recorded. |
+| 2026-12-06 | D146–D147: SHL-04 seasonal colour themes (Admin turns one season on/off per org in the DB, manual only, no member opt-out, 7 brand/accent tokens only, a general season list with Christmas first, sign-in screens show the device's last org season; P1) and SHL-05 Configurations nav group (Device types, Map items, Characters, Theme). §4 OrgSeason row; §10 seasonal decorations; OQ-101 to OQ-106 answered, OQ-107 and OQ-108 opened with PM defaults. |
 | 2026-12-06 | D145: holder bulk device actions (return, transfer, place / move / unplace) on My devices; POR-03 amended, DEV-14 cross-reference. |
 | 2026-12-03 | D134–D141: visual overhaul shaped from `docs/visual-overhaul/README.md` (phases 1–5; owner answered its 18 questions in the brainstorm). New §6 VIS: VIS-01 character renderer (head/body split with head anchors, three-tone palette remap, mirroring with override, slot layer order, item fallback, headwear hair mode), VIS-02 animation set (P1 `stand`/`walk`/`sit`/`type`/`blink`; P2 `sit↔stand`; `wave` with SIM-090), VIS-03 character art (MetroCity CC0 base, Claude draws missing frames, Ming reviews, ≥ 6 hair styles, own pants layer, template sheet), VIS-04 furniture palette pass, VIS-05 living office (environment animation, UTC+7 light, camera easing), VIS-06 Admin character options and wardrobe (`members.pixel_look` moves to catalog references by expand migration), VIS-07 Admin-uploaded wardrobe items. §4 Member amended, CharacterOption and WardrobeItem rows added; LAY-06, PRE-06 (desk-only seat stands with blink), PRE-07 and POR-06 amended; §9 VIS non-goals; §10 points feature handoff and remaining furniture placeholders. OQ-96 to OQ-100 opened with PM defaults. |
 | 2026-12-03 | D142–D143: VIS is built on `feature/change-game-ui` with `GAME` tickets (D142); OQ-96 to OQ-100 answered with their defaults, the reference look moves to a new `pixel_look_v2` column, desk-only seats stand and blink, ticket priorities P2 (phases 1–2) and P3 (phases 3–5) (D143). |

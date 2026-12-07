@@ -20,7 +20,7 @@ Track: GAME (runs on `main`, D144). Branch `ticket/GAME-027` from `origin/main`;
 On the check-in view a member can tell their character where to go by click, tap or arrow keys without breaking seat detail, panning or chat typing.
 
 ## Scope reference
-Spec PRE-09 *Input*; PRE-07 skip (Esc only); OQ-109, OQ-110, OQ-113 (D151). Decision D151.
+Spec PRE-09 *Input*; PRE-07 skip (Esc only); OQ-118, OQ-119, OQ-122 (D152). Decision D152.
 
 ## Scope
 - Click/tap on a free tile or free sit spot → move intent; click on a seat still opens seat detail; a drag that pans never moves.

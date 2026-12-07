@@ -20,7 +20,7 @@ Track: GAME (runs on `main`, D144). Branch `ticket/GAME-032` from `origin/main`;
 Everyone viewing a room sees other checked-in members walk and sit where they chose, smoothly and consistently.
 
 ## Scope reference
-Spec PRE-09 *Shared positions*, *Drawing*; OQ-117 (D151). Decision D151.
+Spec PRE-09 *Shared positions*, *Drawing*; OQ-126 (D152). Decision D152.
 
 ## Scope
 - Client sends its own move intents to the position API (one write per walk start, reset on room open).

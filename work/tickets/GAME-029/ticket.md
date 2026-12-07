@@ -20,7 +20,7 @@ Track: GAME (runs on `main`, D144). Branch `ticket/GAME-029` from `origin/main`;
 Characters anywhere in the room look right: hidden behind desks, sofas and wall tops when behind them, in front when in front, and a seat looks right while its member is away from it.
 
 ## Scope reference
-Spec PRE-09 *Drawing*; PRE-06 as amended (away-from-seat look); OQ-112 (D151); VIS-05 performance bar. Decision D151.
+Spec PRE-09 *Drawing*; PRE-06 as amended (away-from-seat look); OQ-121 (D152); VIS-05 performance bar. Decision D152.
 
 ## Scope
 - Sort all characters (idle, walking, standing, seated off-seat) by tile row; mask furniture in front of each character (extend the `eraseMask` approach in `paint.ts`) so the static canvas shows through.
