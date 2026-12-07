@@ -2,11 +2,21 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ACCOUNT_ID_KEY, ORG_ID_KEY_PREFIX } from "./identity/device-keys";
 import {
-  commitSeason,
+  EFFECTS_CACHE_PREFIX,
+  EFFECT_ATTR,
+  EFFECT_ATTR_ON,
+  EFFECT_DATASET,
+  applySeasonStateToRoot,
+  commitSeasonState,
+  effectsCacheKey,
+  parseEffectsList,
   parseSeason,
+  readCachedEffects,
+  readOrgSetting,
+  seasonStateFromStorageEvent,
+  writeCachedEffects,
   readCachedSeason,
   readLastOrg,
-  readSeasonSetting,
   recheckDue,
   SEASON_INIT_SCRIPT,
   EFFECTS_MAX,
@@ -19,7 +29,6 @@ import {
   SEASON_LAST_ORG_KEY,
   SEASON_RECHECK_MS,
   seasonCacheKey,
-  seasonFromStorageEvent,
   SEASONS,
   writeCachedSeason,
   writeLastOrg,
@@ -143,51 +152,160 @@ describe("season cache helpers", () => {
     expect(() => writeLastOrg(throwing, ORG)).not.toThrow();
   });
 
-  it("commitSeason sets/removes data-season and the cache, and writes .last when asked", () => {
+  it("attribute contract: EFFECT_ATTR snowfall = data-season-snow, season-cursor = data-season-cursor; EFFECT_DATASET is their camelCase dataset name; value is 'on'; every EFFECT_KEYS key mapped", () => {
+    expect(EFFECT_ATTR).toEqual({
+      snowfall: "data-season-snow",
+      "season-cursor": "data-season-cursor",
+    });
+    expect(EFFECT_DATASET).toEqual({ snowfall: "seasonSnow", "season-cursor": "seasonCursor" });
+    expect(EFFECT_ATTR_ON).toBe("on");
+    for (const k of EFFECT_KEYS) {
+      expect(EFFECT_ATTR[k]).toBeDefined();
+      expect(EFFECT_DATASET[k]).toBeDefined();
+    }
+  });
+
+  it("effectsCacheKey lowercases the org id and differs from seasonCacheKey", () => {
+    expect(effectsCacheKey(ORG.toUpperCase())).toBe(`simap.effects:${ORG}`);
+    expect(effectsCacheKey(ORG)).not.toBe(seasonCacheKey(ORG));
+  });
+
+  it("parseEffectsList: null/'' -> []; 'season-cursor,snowfall,snowfall,x' -> canonical [snowfall, season-cursor]", () => {
+    expect(parseEffectsList(null)).toEqual([]);
+    expect(parseEffectsList("")).toEqual([]);
+    expect(parseEffectsList("season-cursor,snowfall,snowfall,x")).toEqual([
+      "snowfall",
+      "season-cursor",
+    ]);
+  });
+
+  it("readCachedEffects / writeCachedEffects round-trip; [] removes the key; unknown keys dropped on read; throwing storage tolerated", () => {
+    const st = mem();
+    writeCachedEffects(st, ORG, ["snowfall", "season-cursor"]);
+    expect(st.map.get(effectsCacheKey(ORG))).toBe("snowfall,season-cursor");
+    expect(readCachedEffects(st, ORG)).toEqual(["snowfall", "season-cursor"]);
+    writeCachedEffects(st, ORG, []);
+    expect(st.map.size).toBe(0);
+    st.map.set(effectsCacheKey(ORG), "x,snowfall");
+    expect(readCachedEffects(st, ORG)).toEqual(["snowfall"]);
+    expect(readCachedEffects(throwing, ORG)).toEqual([]);
+    expect(() => writeCachedEffects(throwing, ORG, ["snowfall"])).not.toThrow();
+    expect(() => writeCachedEffects(throwing, ORG, [])).not.toThrow();
+  });
+
+  it("applySeasonStateToRoot: effect attributes only with a listed season that defines them; null season removes all; data-theme untouched", () => {
+    const root = { dataset: { theme: "dark" } as Record<string, string | undefined> };
+    applySeasonStateToRoot(root, { season: null, effects: ["snowfall"] });
+    expect("season" in root.dataset).toBe(false);
+    expect("seasonSnow" in root.dataset).toBe(false);
+    applySeasonStateToRoot(root, { season: "christmas", effects: ["snowfall"] });
+    expect(root.dataset.season).toBe("christmas");
+    expect(root.dataset.seasonSnow).toBe("on");
+    expect("seasonCursor" in root.dataset).toBe(false);
+    applySeasonStateToRoot(root, { season: "christmas", effects: [] });
+    expect("seasonSnow" in root.dataset).toBe(false);
+    applySeasonStateToRoot(root, { season: "christmas", effects: ["snowfall", "season-cursor"] });
+    applySeasonStateToRoot(root, { season: null, effects: ["snowfall", "season-cursor"] });
+    expect(root.dataset).toEqual({ theme: "dark" });
+  });
+
+  it("commitSeasonState writes the effective effects, leaves simap.season:<org> as the bare key, writes .last when asked", () => {
     const st = mem();
     const root = { dataset: { theme: "dark" } as Record<string, string | undefined> };
-    commitSeason({ storage: st, root }, ORG, "christmas");
+    const both = { season: "christmas", effects: ["season-cursor", "snowfall"] } as const;
+    commitSeasonState({ storage: st, root }, ORG, { ...both, effects: [...both.effects] });
     expect(root.dataset.season).toBe("christmas");
     expect(st.map.get(seasonCacheKey(ORG))).toBe("christmas");
+    expect(st.map.get(effectsCacheKey(ORG))).toBe("snowfall,season-cursor");
     expect(st.map.has(SEASON_LAST_ORG_KEY)).toBe(false);
-    commitSeason({ storage: st, root }, ORG, "christmas", { last: true });
+    commitSeasonState(
+      { storage: st, root },
+      ORG,
+      { season: "christmas", effects: [] },
+      { last: true },
+    );
     expect(st.map.get(SEASON_LAST_ORG_KEY)).toBe(ORG);
-    commitSeason({ storage: st, root }, ORG, null);
+    expect(st.map.has(effectsCacheKey(ORG))).toBe(false);
+    commitSeasonState({ storage: st, root }, ORG, { season: null, effects: ["snowfall"] });
     expect("season" in root.dataset).toBe(false);
     expect(st.map.has(seasonCacheKey(ORG))).toBe(false);
+    expect(st.map.has(effectsCacheKey(ORG))).toBe(false);
     expect(root.dataset.theme).toBe("dark");
   });
+
+  it("commitSeasonState for another org replaces or removes the attributes", () => {
+    const st = mem();
+    const root = { dataset: {} as Record<string, string | undefined> };
+    const env = { storage: st, root };
+    commitSeasonState(env, ORG, { season: "christmas", effects: ["snowfall", "season-cursor"] });
+    expect(root.dataset.seasonSnow).toBe("on");
+    expect(root.dataset.seasonCursor).toBe("on");
+    commitSeasonState(env, ORG2, { season: "christmas", effects: [] });
+    expect(root.dataset).toEqual({ season: "christmas" });
+    commitSeasonState(env, "eeeeeeee-1111-4222-8333-444455556666", { season: null, effects: [] });
+    expect(root.dataset).toEqual({});
+  });
 });
 
-describe("seasonFromStorageEvent", () => {
+describe("seasonStateFromStorageEvent", () => {
   const own = seasonCacheKey(ORG);
-  it("own org key gives the parsed season (removed -> null)", () => {
-    expect(seasonFromStorageEvent(ORG, { key: own, newValue: "christmas" }, true)).toEqual({
-      season: "christmas",
-    });
-    expect(seasonFromStorageEvent(ORG, { key: own, newValue: null }, true)).toEqual({
+  const fx = effectsCacheKey(ORG);
+  it("season key uses newValue + cached effects; effects key uses newValue + cached season; other org, .last, null key, non-local -> null", () => {
+    const st = mem();
+    st.map.set(fx, "snowfall");
+    expect(seasonStateFromStorageEvent(ORG, { key: own, newValue: "christmas" }, true, st)).toEqual(
+      {
+        season: "christmas",
+        effects: ["snowfall"],
+      },
+    );
+    expect(seasonStateFromStorageEvent(ORG, { key: own, newValue: null }, true, st)).toEqual({
       season: null,
+      effects: [],
     });
-  });
-  it("other org, .last, mm_* keys, null key and non-local area are ignored", () => {
+    st.map.set(own, "christmas");
+    expect(
+      seasonStateFromStorageEvent(ORG, { key: fx, newValue: "season-cursor,snowfall" }, true, st),
+    ).toEqual({ season: "christmas", effects: ["snowfall", "season-cursor"] });
+    st.map.delete(own);
+    expect(seasonStateFromStorageEvent(ORG, { key: fx, newValue: "snowfall" }, true, st)).toEqual({
+      season: null,
+      effects: [],
+    });
     const ev = (key: string | null) => ({ key, newValue: "christmas" });
-    for (const key of [seasonCacheKey(ORG2), SEASON_LAST_ORG_KEY, ACCOUNT_ID_KEY, null]) {
-      expect(seasonFromStorageEvent(ORG, ev(key), true)).toBeNull();
+    for (const key of [
+      seasonCacheKey(ORG2),
+      effectsCacheKey(ORG2),
+      SEASON_LAST_ORG_KEY,
+      ACCOUNT_ID_KEY,
+      null,
+    ]) {
+      expect(seasonStateFromStorageEvent(ORG, ev(key), true, st)).toBeNull();
     }
-    expect(seasonFromStorageEvent(ORG, ev(own), false)).toBeNull();
+    expect(seasonStateFromStorageEvent(ORG, ev(own), false, st)).toBeNull();
+    expect(seasonStateFromStorageEvent(ORG, ev(fx), false, st)).toBeNull();
   });
 });
 
-describe("recheckDue / readSeasonSetting", () => {
+describe("recheckDue / readOrgSetting", () => {
   it("recheckDue: false before 5 min, true at/after 5 min", () => {
     expect(recheckDue(1000, 1000 + SEASON_RECHECK_MS - 1)).toBe(false);
     expect(recheckDue(1000, 1000 + SEASON_RECHECK_MS)).toBe(true);
   });
-  it("readSeasonSetting parses the answer; unusable bodies are ignored", () => {
-    expect(readSeasonSetting({ season: "christmas" })).toBe("christmas");
-    expect(readSeasonSetting({ season: null })).toBeNull();
-    expect(readSeasonSetting({ season: "easter" })).toBeNull();
-    for (const v of [null, "x", 5, {}, { other: 1 }]) expect(readSeasonSetting(v)).toBeUndefined();
+  it("readOrgSetting: {season, effects} -> effective state; missing effects -> []; unusable bodies -> undefined", () => {
+    expect(
+      readOrgSetting({ season: "christmas", effects: ["season-cursor", "snowfall", "x"] }),
+    ).toEqual({
+      season: "christmas",
+      effects: ["snowfall", "season-cursor"],
+    });
+    expect(readOrgSetting({ season: "christmas" })).toEqual({ season: "christmas", effects: [] });
+    expect(readOrgSetting({ season: null, effects: ["snowfall"] })).toEqual({
+      season: null,
+      effects: [],
+    });
+    expect(readOrgSetting({ season: "easter" })).toEqual({ season: null, effects: [] });
+    for (const v of [null, "x", 5, {}, { other: 1 }]) expect(readOrgSetting(v)).toBeUndefined();
   });
 });
 
@@ -243,5 +361,47 @@ describe("SEASON_INIT_SCRIPT", () => {
 
   it("does not touch data-theme", () => {
     expect(run({ [SEASON_LAST_ORG_KEY]: ORG, ...cache }, { theme: "dark" }).theme).toBe("dark");
+  });
+
+  describe("effects", () => {
+    const last: Record<string, string> = { [SEASON_LAST_ORG_KEY]: ORG, ...cache };
+    const fx = effectsCacheKey(ORG);
+    it("sets data-season-snow / data-season-cursor = on from simap.effects:<org> (account org, then .last)", () => {
+      expect(EFFECTS_CACHE_PREFIX).toBe("simap.effects:");
+      const both = { ...last, [fx]: "snowfall,season-cursor" };
+      const viaLast = run(both);
+      expect(viaLast.seasonSnow).toBe("on");
+      expect(viaLast.seasonCursor).toBe("on");
+      const viaAccount = run({
+        [ACCOUNT_ID_KEY]: ACC,
+        [ORG_ID_KEY_PREFIX + ACC.toLowerCase()]: ORG,
+        ...cache,
+        [fx]: "snowfall",
+      });
+      expect(viaAccount.seasonSnow).toBe("on");
+      expect(viaAccount.seasonCursor).toBeUndefined();
+    });
+    it("no effects entry, empty entry, unknown keys, or a season lacking the effect -> no effect attribute", () => {
+      for (const v of [undefined, "", "x", "__proto__,constructor", "toString"]) {
+        const ds = run(v === undefined ? last : { ...last, [fx]: v });
+        expect(ds.season).toBe("christmas");
+        expect(ds.seasonSnow).toBeUndefined();
+        expect(ds.seasonCursor).toBeUndefined();
+      }
+    });
+    it("effects entry with no/unlisted season sets nothing", () => {
+      expect(run({ [SEASON_LAST_ORG_KEY]: ORG, [fx]: "snowfall" })).toEqual({});
+      expect(
+        run({ [SEASON_LAST_ORG_KEY]: ORG, [seasonCacheKey(ORG)]: "easter", [fx]: "snowfall" }),
+      ).toEqual({});
+    });
+    it("effects key getItem throws -> data-season still set, no effect attribute, no throw", () => {
+      const doc = { documentElement: { dataset: {} as Record<string, string> } };
+      const ls = {
+        getItem: (k: string) => (k.startsWith("simap.effects:") ? boom() : (last[k] ?? null)),
+      };
+      new Function("localStorage", "document", SEASON_INIT_SCRIPT)(ls, doc);
+      expect(doc.documentElement.dataset).toEqual({ season: "christmas" });
+    });
   });
 });

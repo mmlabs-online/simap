@@ -43,7 +43,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
         />
-        {/* Sets data-season from the device cache of the last used org before first paint (SHL-04). */}
+        {/* Sets data-season and the effect attributes (data-season-snow, data-season-cursor) from the device cache of the last used org before first paint (SHL-04, SHL-06). */}
         <script
           nonce={nonce}
           suppressHydrationWarning

@@ -15,6 +15,7 @@ describe("devViewForMe", () => {
       email: "a@b.co",
       org: null,
       season: null,
+      effects: [],
     });
     expect(devViewForMe(me(true))).toEqual({
       kind: "profile",
@@ -74,6 +75,7 @@ describe("loadDevView", () => {
       email: "a@b.co",
       org: null,
       season: null,
+      effects: [],
     });
     const bad = (async () => {
       throw new TypeError("x");

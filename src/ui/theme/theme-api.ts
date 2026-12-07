@@ -1,5 +1,5 @@
 import { ApiAccessError, type ApiFetch } from "@/lib/api/fetch";
-import { readSeasonSetting, type Season } from "@/lib/season";
+import { effectiveEffects, readOrgSetting, type SeasonState } from "@/lib/season";
 
 export type ThemeResult<T> = { ok: true; value: T } | { ok: false; code: string };
 
@@ -32,31 +32,37 @@ export function createThemeApi(fetcher: ApiFetch) {
     return { ok: true, value: res };
   }
 
-  async function readBody(res: Response): Promise<Season | null | undefined> {
+  async function readBody(res: Response): Promise<SeasonState | undefined> {
     try {
-      return readSeasonSetting(await res.json());
+      return readOrgSetting(await res.json());
     } catch {
       return undefined;
     }
   }
 
   return {
-    get: async (): Promise<ThemeResult<Season | null>> => {
+    get: async (): Promise<ThemeResult<SeasonState>> => {
       const r = await call({ method: "GET" });
       if (!r.ok) return r;
-      const season = await readBody(r.value);
-      return season === undefined ? fail("internal") : { ok: true, value: season };
+      const state = await readBody(r.value);
+      return state === undefined ? fail("internal") : { ok: true, value: state };
     },
-    /** A 2xx with an unreadable body still means the write happened, so the sent season is returned. */
-    put: async (season: Season | null): Promise<ThemeResult<Season | null>> => {
+    /** A 2xx with an unreadable body still means the write happened, so the sent state is returned. */
+    put: async (state: SeasonState): Promise<ThemeResult<SeasonState>> => {
       const r = await call({
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ season }),
+        body: JSON.stringify({ season: state.season, effects: state.effects }),
       });
       if (!r.ok) return r;
       const saved = await readBody(r.value);
-      return { ok: true, value: saved === undefined ? season : saved };
+      return {
+        ok: true,
+        value:
+          saved === undefined
+            ? { season: state.season, effects: effectiveEffects(state.season, state.effects) }
+            : saved,
+      };
     },
   };
 }

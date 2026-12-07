@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useLayoutEffect } from "react";
-import { commitSeason, readSeasonSetting } from "@/lib/season";
+import { commitSeasonState, parseEffectsList, readOrgSetting } from "@/lib/season";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { useSession } from "../session";
 import { createSeasonSync } from "./season-sync";
 
 /**
- * Applies the org's season from the session and keeps it current (SHL-04). It mounts per org generation, so an org
+ * Applies the org's season and effects from the session and keeps it current (SHL-04). It mounts per org generation, so an org
  * switch re-applies. It does not clear `data-season` on unmount: sign-in and the org picker keep the last org's season.
  */
 export function SeasonController() {
@@ -15,13 +15,17 @@ export function SeasonController() {
   const apiFetch = useApiFetch();
   const orgId = session?.orgId;
   const season = session?.season ?? null;
+  const effectsKey = (session?.effects ?? []).join(",");
 
   useLayoutEffect(() => {
     if (!orgId) return;
-    commitSeason({ storage: localStorage, root: document.documentElement }, orgId, season, {
-      last: true,
-    });
-  }, [orgId, season]);
+    commitSeasonState(
+      { storage: localStorage, root: document.documentElement },
+      orgId,
+      { season, effects: parseEffectsList(effectsKey) },
+      { last: true },
+    );
+  }, [orgId, season, effectsKey]);
 
   useEffect(() => {
     if (!orgId) return;
@@ -34,7 +38,7 @@ export function SeasonController() {
       now: Date.now,
       fetchSetting: (signal) =>
         apiFetch("/api/org/settings", { signal }).then((r) =>
-          r.ok ? r.json().then(readSeasonSetting) : undefined,
+          r.ok ? r.json().then(readOrgSetting) : undefined,
         ),
     });
     sync.start();

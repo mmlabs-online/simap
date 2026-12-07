@@ -1,6 +1,6 @@
 import type { ApiErrorCode } from "@/lib/api/error";
 import { ApiAccessError } from "@/lib/api/fetch";
-import { parseSeason, type Season } from "@/lib/season";
+import { effectiveEffects, parseSeason, type EffectKey, type Season } from "@/lib/season";
 import { UUID_RE } from "./device-keys";
 import { TIERS } from "@/lib/tier";
 import type { Tier } from "@/lib/tier";
@@ -55,11 +55,19 @@ export type MeResult =
         member?: { id?: string; displayName: string; needsProfile: boolean };
         org?: string;
         season?: Season | null;
+        effects?: EffectKey[];
       };
     };
 
 export type MeView =
-  | { kind: "ready"; tier: Tier; email: string; org: string | null; season: Season | null }
+  | {
+      kind: "ready";
+      tier: Tier;
+      email: string;
+      org: string | null;
+      season: Season | null;
+      effects: EffectKey[];
+    }
   | { kind: "profile"; tier: Tier; email: string; displayName: string }
   | { kind: "needOrg" }
   | { kind: "noAccess"; code: "forbidden" | "member_deactivated" }
@@ -84,6 +92,7 @@ export function viewForMe(result: MeResult): MeView {
       email: result.me.email,
       org: result.me.org ?? null,
       season: result.me.season ?? null,
+      effects: result.me.effects ?? [],
     };
   }
   if (result.status === 401) return { kind: "signedOut", error: { code: "no_access" } };
@@ -147,6 +156,7 @@ export async function readMeResult(res: Response): Promise<MeResult> {
             ? { org: obj.org.toLowerCase() }
             : {}),
           season: parseSeason(obj.season),
+          effects: effectiveEffects(obj.season, obj.effects),
         }
       : undefined;
   return {

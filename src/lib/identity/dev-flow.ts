@@ -1,12 +1,19 @@
 import { ApiAccessError, type ApiFetch } from "@/lib/api/fetch";
 import type { AuthError } from "./types";
 import { readMeResult, viewForMe, type MeResult } from "./flow";
-import type { Season } from "@/lib/season";
+import type { EffectKey, Season } from "@/lib/season";
 import type { Tier } from "@/lib/tier";
 
 /** What the dev-token gate shows (SIM-028.1). No Identity screen exists in this mode. */
 export type DevView =
-  | { kind: "ready"; tier: Tier; email: string; org: string | null; season: Season | null }
+  | {
+      kind: "ready";
+      tier: Tier;
+      email: string;
+      org: string | null;
+      season: Season | null;
+      effects: EffectKey[];
+    }
   | { kind: "profile"; tier: Tier; email: string; displayName: string }
   | { kind: "token"; reason: "invalid" | "needOrg" }
   | { kind: "noAccess"; code: "forbidden" | "member_deactivated" }

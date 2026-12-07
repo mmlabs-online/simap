@@ -257,6 +257,7 @@ function Gate({
             orgName: orgNameOf(orgs),
             orgId: v.org ?? undefined,
             season: v.season,
+            effects: v.effects,
           },
           orgs,
         });

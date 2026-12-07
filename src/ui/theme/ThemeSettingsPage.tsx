@@ -5,7 +5,7 @@ import { useApiFetch } from "../auth/api-fetch-context";
 import { useLoaded } from "../characters/useLoaded";
 import { useSession } from "../session";
 import { publishSeason } from "../shell/publishSeason";
-import type { Season } from "@/lib/season";
+import type { SeasonState } from "@/lib/season";
 import { createThemeApi, type ThemeApi } from "./theme-api";
 import {
   canManageTheme,
@@ -13,6 +13,7 @@ import {
   runSave,
   selectDraft,
   startSave,
+  toggleEffect,
   type ThemeForm,
 } from "./theme-state";
 import { ThemeSettingsView } from "./ThemeSettingsView";
@@ -29,6 +30,7 @@ export function ThemeSettingsPage() {
         state={{ status: "loading" }}
         onRetry={noop}
         onSelect={noop}
+        onToggleEffect={noop}
         onSave={noop}
       />
     );
@@ -41,10 +43,11 @@ function ThemeLoaded({ orgId }: { orgId: string | undefined }) {
   const api = useMemo(() => createThemeApi(apiFetch), [apiFetch]);
   const loaded = useLoaded(api.get);
   if (loaded.status === "ready") {
+    const data = loaded.data as SeasonState;
     return (
       <ThemeFormPanel
-        key={String(loaded.data)}
-        initial={loaded.data as Season | null}
+        key={`${data.season ?? ""}:${data.effects.join(",")}`}
+        initial={data}
         api={api}
         orgId={orgId}
       />
@@ -60,16 +63,13 @@ function ThemeLoaded({ orgId }: { orgId: string | undefined }) {
       }
       onRetry={() => void loaded.reload()}
       onSelect={noop}
+      onToggleEffect={noop}
       onSave={noop}
     />
   );
 }
 
-function ThemeFormPanel(props: {
-  initial: Season | null;
-  api: ThemeApi;
-  orgId: string | undefined;
-}) {
+function ThemeFormPanel(props: { initial: SeasonState; api: ThemeApi; orgId: string | undefined }) {
   const [form, setForm] = useState<ThemeForm>(() => initialForm(props.initial));
   const busy = useRef(false);
   const mounted = useRef(true);
@@ -105,6 +105,7 @@ function ThemeFormPanel(props: {
       state={{ status: "ready", form }}
       onRetry={noop}
       onSelect={(value) => setForm((f) => selectDraft(f, value))}
+      onToggleEffect={(k, on) => setForm((f) => toggleEffect(f, k, on))}
       onSave={() => void onSave()}
     />
   );

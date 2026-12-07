@@ -66,6 +66,22 @@ describe("viewForMe", () => {
       email: "a@b.co",
       org: null,
       season: null,
+      effects: [],
+    });
+  });
+
+  it("viewForMe ready carries effects ([] when absent)", () => {
+    const me = {
+      tier: "user",
+      email: "a@b.co",
+      season: "christmas",
+      effects: ["snowfall"],
+    } as const;
+    expect(viewForMe({ status: 200, me: { ...me, effects: ["snowfall"] } })).toMatchObject({
+      effects: ["snowfall"],
+    });
+    expect(viewForMe({ status: 200, me: { tier: "user", email: "a@b.co" } })).toMatchObject({
+      effects: [],
     });
   });
 
@@ -95,6 +111,7 @@ describe("viewForMe", () => {
         ...base,
         org: null,
         season: null,
+        effects: [],
       });
     }
   });
@@ -198,7 +215,7 @@ describe("readMeResult", () => {
     ).toEqual({
       status: 200,
       code: undefined,
-      me: { tier: "admin", email: "a@b.co", season: null },
+      me: { tier: "admin", email: "a@b.co", season: null, effects: [] },
     });
   });
 
@@ -214,6 +231,7 @@ describe("readMeResult", () => {
         email: "a@b.co",
         member: { id: "m", displayName: "a", needsProfile: true },
         season: null,
+        effects: [],
       },
     });
     for (const bad of [{ displayName: "a" }, { displayName: 1, needsProfile: true }, "x", null]) {
@@ -241,6 +259,24 @@ describe("readMeResult", () => {
     expect(await read("christmas")).toMatchObject({ me: { season: "christmas" } });
     for (const v of [undefined, null, "easter", 7]) {
       expect(await read(v)).toMatchObject({ me: { season: null } });
+    }
+  });
+
+  it("readMeResult effects: effective list; missing, garbage or season null -> []", async () => {
+    const read = async (season: unknown, effects?: unknown) =>
+      readMeResult(
+        json({ sub: "s", email: "a@b.co", org: "o", tier: "user", season, effects }, 200),
+      );
+    expect(await read("christmas", ["season-cursor", "snowfall", "x"])).toMatchObject({
+      me: { effects: ["snowfall", "season-cursor"] },
+    });
+    for (const [s, e] of [
+      ["christmas", undefined],
+      ["christmas", "snowfall"],
+      [null, ["snowfall"]],
+      ["easter", ["snowfall"]],
+    ] as const) {
+      expect(await read(s, e)).toMatchObject({ me: { effects: [] } });
     }
   });
 
