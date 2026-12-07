@@ -63,12 +63,15 @@ export function imageFits(
   );
 }
 
-/** Custom image, then chosen package sprite, then the library frame, then the placeholder (spec "Art per item"). */
+/**
+ * Custom image, then chosen package sprite, then the library frame, then the placeholder (spec "Art per item").
+ * A custom catalog item has no library frame (`libraryKey` null): it goes straight to the placeholder.
+ */
 export function resolveItemArt(p: {
   item: ArtItem;
   dir: Direction;
   box: readonly [number, number];
-  libraryKey: string;
+  libraryKey: string | null;
   frames: Readonly<Record<string, SpriteFrame>>;
   image: (key: string, dir: Direction, version: number) => ItemImageSize | null;
   unknown: string[];
@@ -90,8 +93,10 @@ export function resolveItemArt(p: {
     if (p.frames[art.sprite]) return { type: "frame", key: art.sprite, library: false };
     p.unknown.push(art.sprite);
   }
-  if (p.frames[p.libraryKey]) return { type: "frame", key: p.libraryKey, library: true };
-  p.unknown.push(p.libraryKey);
+  if (p.libraryKey !== null) {
+    if (p.frames[p.libraryKey]) return { type: "frame", key: p.libraryKey, library: true };
+    p.unknown.push(p.libraryKey);
+  }
   return { type: "placeholder" };
 }
 

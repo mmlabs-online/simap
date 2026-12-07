@@ -1,13 +1,6 @@
 import { anchorKey, type SeatShapeRef } from "@/lib/seat-sets/shape";
-import {
-  FIXTURE_GROUPS,
-  LAYOUT_LIMITS,
-  footprintAt,
-  registryFootprints,
-  type FootprintLookup,
-  spriteInfo,
-  type LayoutRuleCode,
-} from "@/lib/validate/layout";
+import { footprintAtSpec, registrySpecs, type ItemSpecLookup } from "@/lib/sprites/item-spec";
+import { LAYOUT_LIMITS, type LayoutRuleCode } from "@/lib/validate/layout";
 import { placeFromTray, placeItem, placeSeat } from "./draft";
 import { seatSetOf } from "./seat-sets";
 import type { Point } from "./tiles";
@@ -38,7 +31,7 @@ export function tryPlace(
   tool: Tool,
   x: number,
   y: number,
-  lookup: FootprintLookup = registryFootprints,
+  lookup: ItemSpecLookup = registrySpecs,
 ): PlaceResult {
   if (tool.kind === "tray") {
     const r = placeFromTray(draft, tool.seatId, x, y, 0, lookup);
@@ -50,7 +43,7 @@ export function tryPlace(
     const r = placeSeat(draft, seatSetOf(tool), x, y, 0, lookup);
     return r.ok ? { ok: true, draft: r.draft, key: `n:${draft.nextKey}` } : r;
   }
-  if (!FIXTURE_GROUPS.includes(spriteInfo(tool.sprite)?.group ?? "")) {
+  if (lookup(tool.sprite)?.kind !== "fixture") {
     return { ok: false, code: "layout_unknown_sprite" };
   }
   if (draft.items.filter((i) => i.kind === "fixture").length >= LAYOUT_LIMITS.fixtures) {
@@ -66,7 +59,7 @@ export function placementPreview(
   draft: Draft,
   tool: Tool | null,
   tile: Point | null,
-  lookup: FootprintLookup = registryFootprints,
+  lookup: ItemSpecLookup = registrySpecs,
 ): { x: number; y: number; w: number; h: number; ok: boolean } | null {
   if (!tool || !tile) return null;
   const sprite =
@@ -77,7 +70,7 @@ export function placementPreview(
             tool.kind === "desk" ? tool : (draft.tray.find((t) => t.id === tool.seatId) ?? {}),
           ),
         );
-  const [w, h] = footprintAt(sprite, 0, lookup) ?? [1, 1];
+  const [w, h] = footprintAtSpec(sprite, 0, lookup) ?? [1, 1];
   return { x: tile.x, y: tile.y, w, h, ok: tryPlace(draft, tool, tile.x, tile.y, lookup).ok };
 }
 

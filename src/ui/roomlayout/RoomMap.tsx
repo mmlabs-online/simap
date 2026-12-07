@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { catalogFootprints } from "@/lib/map-items/footprints";
-import { specsWithSizes } from "@/lib/sprites/item-spec";
+import { catalogSpecs, registrySpecs } from "@/lib/sprites/item-spec";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
 import {
   type LayoutItem,
@@ -29,7 +28,6 @@ import {
   frameInner,
   isZoomLimited,
 } from "@/lib/sprites/zoom";
-import { registryFootprints } from "@/lib/validate/layout";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import type { CatalogImages } from "./catalog-images";
 import { paintRoom } from "./paint";
@@ -139,17 +137,12 @@ export function RoomMap({
 
   const reduced = useReducedMotion();
   const tint = useTimeTint();
+  // One item spec lookup from the catalog read, for the walk grid and the draw list.
+  const specs = useMemo(() => catalogSpecs(items ?? [], registrySpecs), [items]);
   const grid = useMemo(
-    () =>
-      presenceView
-        ? walkGrid(
-            layout,
-            specsWithSizes(catalogFootprints(items ?? [], registryFootprints)),
-            seatShapes,
-          )
-        : null,
+    () => (presenceView ? walkGrid(layout, specs, seatShapes) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [layout, items, seatShapes, presenceView !== undefined],
+    [layout, specs, seatShapes, presenceView !== undefined],
   );
   const { walks, hidden, finish } = useWalks({
     roomId: presenceView?.roomId ?? "",
@@ -184,6 +177,7 @@ export function RoomMap({
       atlas
         ? buildDrawList(layout, seatViews, atlas.manifest, seatDevices, catalogImages?.ready, {
             items,
+            specs,
             image: catalogImages?.itemSize,
             presence: drawn,
             idle: idleEnabled,
@@ -197,6 +191,7 @@ export function RoomMap({
       seatViews,
       seatDevices,
       items,
+      specs,
       seatShapes,
       drawn,
       idleEnabled,

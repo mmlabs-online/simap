@@ -91,14 +91,24 @@ export function footprintOf(sprite: string, rotation: Rotation): [number, number
 /**
  * Size of a base key at rotation 0 in tiles, or null when unknown. Lives here, not in `map-items`,
  * because `map-items/library.ts` imports the validator (a back-import would be a load-order cycle).
+ *
+ * @deprecated Legacy size lookup, kept for tests; read an `ItemSpecLookup` instead (SIM-140.2).
  */
 export type FootprintLookup = (baseKey: string) => readonly [number, number] | null;
 
-/** The registry's sizes (a partial wall without a rotation-0 frame counts as 1x1, like the library seed). */
+/**
+ * The registry's sizes (a partial wall without a rotation-0 frame counts as 1x1, like the library seed).
+ *
+ * @deprecated Use `registrySpecs`.
+ */
 export const registryFootprints: FootprintLookup = (k) =>
   spriteInfo(k) ? (footprintOf(k, 0) ?? [1, 1]) : null;
 
-/** Footprint at a rotation from a lookup: null without a frame for the rotation or a size; 90/270 swap w and h. */
+/**
+ * Footprint at a rotation from a lookup: null without a frame for the rotation or a size; 90/270 swap w and h.
+ *
+ * @deprecated Use `footprintAtSpec`.
+ */
 export function footprintAt(
   sprite: string,
   rotation: Rotation,
@@ -165,7 +175,11 @@ export function catalogSpecs(
   return (key) => (bySize.has(key) ? bySize.get(key)! : (fallback?.(key) ?? null));
 }
 
-/** The legacy size lookup as a spec lookup: the base's spec with the lookup's size, null when either is null. */
+/**
+ * The legacy size lookup as a spec lookup: the base's spec with the lookup's size, null when either is null.
+ *
+ * @deprecated Build the lookup with `catalogSpecs` instead.
+ */
 export function specsWithSizes(
   sizes: FootprintLookup,
   base: ItemSpecLookup = registrySpecs,
@@ -180,4 +194,23 @@ export function specsWithSizes(
 /** Footprint at a rotation; 90/270 swap w and h. */
 export function footprintOfSpec(spec: ItemSpec, rotation: Rotation): [number, number] {
   return rotation === 90 || rotation === 270 ? [spec.h, spec.w] : [spec.w, spec.h];
+}
+
+/**
+ * Footprint at a rotation from a spec lookup: null for an unknown key or a rotation a directional item may not
+ * take; 90/270 swap w and h. A non-directional spec has a footprint at every rotation, like `footprintAt`.
+ */
+export function footprintAtSpec(
+  sprite: string,
+  rotation: Rotation,
+  specs: ItemSpecLookup,
+): [number, number] | null {
+  const spec = specs(sprite);
+  if (!spec || (spec.directional && !spec.rotations.includes(rotation))) return null;
+  return footprintOfSpec(spec, rotation);
+}
+
+/** The next rotation of a directional item (its allowed rotations in order, wrapping); 0 when not directional. */
+export function nextRotationOf(spec: ItemSpec, rotation: Rotation): Rotation {
+  return spec.rotations[(spec.rotations.indexOf(rotation) + 1) % spec.rotations.length];
 }

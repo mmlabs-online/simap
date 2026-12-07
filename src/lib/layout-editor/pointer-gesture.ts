@@ -4,7 +4,7 @@ import type { EditorAction } from "./editor-state";
 import type { Tool } from "./place-tool";
 import { footprintBox, itemAt, itemsInRect, type Point } from "./tiles";
 import type { Draft } from "./types";
-import { registryFootprints, type FootprintLookup } from "@/lib/validate/layout";
+import { registrySpecs, type ItemSpecLookup } from "@/lib/sprites/item-spec";
 
 /** Pointer travel (screen px) that turns a press into a drag or a marquee; a tile change also does. */
 export const DRAG_THRESHOLD_PX = 4;
@@ -17,7 +17,7 @@ export type GestureCtx = {
   selection: readonly string[];
   tool: Tool | null;
   frozen: boolean;
-  footprints?: FootprintLookup;
+  specs?: ItemSpecLookup;
 };
 
 export type Gesture =
@@ -56,7 +56,7 @@ export function gestureDown(g: Gesture, s: DownSample, ctx: GestureCtx): Gesture
     origin: s.offset,
     cell: s.cell,
     hit: inRoom(ctx.draft, s.cell)
-      ? (itemAt(ctx.draft, s.cell.x, s.cell.y, ctx.footprints)?.key ?? null)
+      ? (itemAt(ctx.draft, s.cell.x, s.cell.y, ctx.specs)?.key ?? null)
       : null,
     shift: s.shift,
     canDrag: !ctx.tool && !ctx.frozen && !touch,
@@ -122,7 +122,7 @@ export function gestureUp(g: Gesture, s: PointerSample, ctx: GestureCtx): Gestur
   } else if (end.kind === "marquee") {
     effects.push({
       type: "selectMany",
-      keys: marqueeKeys(ctx.draft, end, ctx.footprints),
+      keys: marqueeKeys(ctx.draft, end, ctx.specs),
       additive: end.additive,
     });
   }
@@ -135,7 +135,7 @@ export const gestureCancel = (): Gesture => IDLE;
 export function dragPreview(
   draft: Draft,
   g: Gesture,
-  lookup: FootprintLookup = registryFootprints,
+  lookup: ItemSpecLookup = registrySpecs,
 ): { ok: boolean; boxes: Box[] } | null {
   if (g.kind !== "drag") return null;
   const dx = g.cell.x - g.cell0.x;
@@ -161,7 +161,7 @@ export function marqueeBox(g: Gesture): Box | null {
 export function marqueeKeys(
   draft: Draft,
   g: Gesture,
-  lookup: FootprintLookup = registryFootprints,
+  lookup: ItemSpecLookup = registrySpecs,
 ): string[] {
   if (g.kind !== "marquee") return [];
   return itemsInRect(draft, g.cell0, g.cell, lookup).map((i) => i.key);

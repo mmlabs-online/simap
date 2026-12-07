@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { draftFromLayout } from "./draft";
-import { footprintAt, registryFootprints, type FootprintLookup } from "@/lib/validate/layout";
+import { registrySpecs, specsWithSizes } from "@/lib/sprites/item-spec";
+import { footprintAt, registryFootprints } from "@/lib/validate/layout";
 import { dragDelta, footprintBox, footprintCells, itemAt, itemsInRect, pointToTile } from "./tiles";
 
 const fx = (sprite: string, x: number, y: number) => ({
@@ -85,7 +86,7 @@ describe("hit tests", () => {
 });
 
 describe("catalog lookup", () => {
-  const wide: FootprintLookup = (k) => (k === "prop.mug" ? [3, 1] : registryFootprints(k));
+  const wide = specsWithSizes((k) => (k === "prop.mug" ? [3, 1] : registryFootprints(k)));
   const d = draftFromLayout(
     { w: 12, h: 8, floors: [], seats: [], fixtures: [fx("prop.mug", 2, 2)] },
     [],
@@ -108,7 +109,7 @@ describe("catalog lookup", () => {
   it("without a lookup the results equal the registry sizes", () => {
     const [w, h] = footprintAt("prop.mug", 0, registryFootprints) ?? [1, 1];
     expect(footprintBox(item)).toEqual({ x: 2, y: 2, w, h });
-    expect(footprintCells(item)).toEqual(footprintCells(item, registryFootprints));
+    expect(footprintCells(item)).toEqual(footprintCells(item, registrySpecs));
   });
 });
 
