@@ -74,3 +74,46 @@ None
 ### Follow-ups (out of scope)
 - The impl-log follow-ups stand: camera follow while the zoom ease transform runs; `who` captured at motion creation; reduced-motion goto to the current tile faces south.
 - Add a DOM-level test of the RoomMap/WalkLayer/useWalks ordering, once a DOM test environment exists. Issue 1 was only visible at that layer.
+
+## Attempt 2 — 2026-12-07
+Verdict: PASS
+
+Reviewed: commit 66692cb6 (`git show 66692cb6`), against the Attempt 1 issues.
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0, "All matched files use the correct format."
+- `pnpm typecheck && pnpm check:layers`: exit 0, "check-layers: 1617 files, no violations"
+- `pnpm test`: exit 0, "Test Files 639 passed | 1 skipped (640)", "Tests 6607 passed | 7 skipped (6614)" (4 new tests)
+- `pnpm build`: exit 0
+- I re-ran the reviewer scratch repro from Attempt 1 (outside the repo). After `sync({ ownSeatId: "b" })`, the motion stays on seat a, standing at `{x:6,y:2}`. After `presence([move a→b])`, `walk.path[0]` is `{x:6,y:2}`. It now PASSES; in attempt 1 it gave `{x:4,y:2}`.
+
+### Acceptance criteria
+- [x] 1, 2, 3, 5, 6, 7: unchanged since Attempt 1 and still met.
+- [x] 4. Reload, check-in or move seat puts the character at its seat; check-out walks out from where it stands.
+  - `ownMove.ts:129-135`: when `ownSeatId` changes, `sync` now keeps the motion. It snaps to `atSeat(new)` only when there is no motion, or when `presence[new] === "present"`. `useWalks` runs before `useOwnSync` in the same commit, so the presence `move` intent re-keys the motion before this fallback can run.
+  - Tests: `ownMove.test.ts` "move seat while away walks from the standing tile; sync keeps the motion until the move arrives" and "sync snaps to the new seat when the room already shows the member there".
+
+### Issues (Attempt 1) — resolved
+- **Issue 1 (🔴)**: resolved, see AC 4 above and the repro.
+- **Issue 2 (🟡)**: resolved. `announce` is set in `intent` and cleared in `presence` and in `adopt` (when that takes over the walk). `settle` says only when `announce` is set (`ownMove.ts` settle). A chained held step keeps the flag, as it should. Test: "presence walks (walk-in, move seat) are not announced".
+- **Issue 3 (🟡)**: resolved, with a different approach than the suggested re-key, and I accept it.
+  - `say` increments `saidN`. RoomMap appends a no-break space to the status text on odd counts (`RoomMap.tsx` live region), so repeated identical text still changes the DOM text of the same, already-mounted `role="status"` element.
+  - The implementer's reason holds: a live region that mounts fresh, which is what re-keying would do, is often not announced. Mutating the text of a region that is already mounted is the reliable pattern.
+  - Parity cancels only when two `say` calls land in one batch, and no code path does that (reduced `intent` says once).
+  - Test: "the same text is announced again (the counter changes)".
+
+### Rules (CLAUDE.md)
+No violations found. Every changed file is in the plan (R4), and the new logic has tests (R5).
+
+### Blockers from review agents
+None
+
+### Nits (do not block)
+- While `my` shows the new seat but the room presence has not caught up, the motion is still keyed to the old seat. A "Back to my seat" in that short window walks to the old seat, and the `move` intent then re-routes it to the new one. This is only visual and lasts about one poll or signal.
+- The Attempt 1 nits on `planned` dropping the fade-out and on `fadeOut`'s `t0: 0` are left as is. The fetch-test rename is done.
+
+### Ming verification after merge
+- Same as Attempt 1: the manual checks on desktop and at 390 px, including a move seat by open tag while standing away from the seat (it walks from the tile), and the screen reader hearing the same "You are in the room" twice for two moves in a row. The browser smoke test and the manual checks were not run by the implementer or the reviewer.
+
+### Follow-ups (out of scope)
+- As in Attempt 1.
