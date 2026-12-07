@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-06 |
-| Claimed by | claude@2026-12-07T06:55:03Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/330 |
 
 ## Goal
 Use the SIM-140.1 item spec lookup in the map renderer and the layout editor, so a catalog row without a library frame can later be drawn, placed and rotated. Existing maps and editor behaviour stay identical.
@@ -46,3 +46,9 @@ Use the SIM-140.1 item spec lookup in the map renderer and the layout editor, so
 ## Notes / answers from Ming
 
 ## Handoff
+
+### 2026-12-07 — claude — DONE
+- Agent calls: 6 (software-architect×1 opus 123k, frontend-developer×1 opus 66k, planner×1 opus 168k, implementer×1 opus 190k, reviewer×2 opus 82k + one run lost to API 529 before writing anything).
+- Done: consult → plan (READY, no High path) → implement attempt 1 → review PASS; merged latest main (GAME-025 walk grid, no conflicts) and re-ran all checks green with goldens unchanged; PR https://github.com/mmlabs-online/simap/pull/330.
+- In progress / next: Ming reviews and merges; then SIM-140.3 (Gate plan-approval: migration).
+- Gotchas: goldens from 4a0bc40e (old code) must never be regenerated; a sprite repack (`public/sprites/office.json`) would move the renderer golden. Follow-ups F1–F3 (delete legacy wrappers, nextRotation/rotationAllowed, paletteEntries).
