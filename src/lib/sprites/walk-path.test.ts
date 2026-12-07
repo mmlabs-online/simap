@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { catalogSpecs, registrySpecs } from "./item-spec";
 import type { Placement, RoomLayout, Rotation } from "./layout";
-import { findPath, pathFromDoor, walkGrid, type Tile, type WalkGrid } from "./walk-path";
+import {
+  findPath,
+  pathFromDoor,
+  pathTo,
+  walkGrid,
+  walkTarget,
+  type Tile,
+  type WalkGrid,
+} from "./walk-path";
 import type { SeatShape } from "@/lib/seat-sets/shape";
 
 const room = (over: Partial<RoomLayout> = {}): RoomLayout => ({
@@ -228,5 +236,80 @@ describe("walkGrid per seat shape", () => {
     expect(isBlocked(g, { x: 3, y: 2 })).toBe(false);
     const r = pathFromDoor(g, "c");
     expect(r.ok && r.path.at(-1)).toEqual({ x: 3, y: 2 });
+  });
+});
+
+describe("walk targets and sit spots (GAME-025)", () => {
+  const sofa = (x: number, y: number) => fx("sofa", "sofa", x, y);
+  const withSofa = () =>
+    grid(room({ seats: [desk("s", 4, 2)], fixtures: [door, sofa(1, 3), plant("p", 6, 0)] }));
+  const at = (g: WalkGrid, x: number, y: number) => g.free[y * g.w + x] === 1;
+
+  it("walkGrid: free excludes blocked, seat desk, chair tile, desk-only standing spot", () => {
+    const g = withSofa();
+    expect(at(g, 6, 0)).toBe(false); // plant
+    expect(at(g, 0, 0)).toBe(false); // door
+    expect(at(g, 4, 2)).toBe(false); // seat desk
+    expect(at(g, g.spots.s.x, g.spots.s.y)).toBe(false); // chair tile
+    expect(at(g, 1, 3)).toBe(false); // sit tile
+    expect(at(g, 3, 4)).toBe(true);
+    expect(Object.keys(g.sitSpots).sort()).toEqual(["1,3", "2,3"]);
+  });
+
+  it("walkTarget: kinds of destination", () => {
+    const g = withSofa();
+    const spot = g.spots.s;
+    expect(walkTarget(g, { x: 3, y: 4 })).toEqual({ ok: true, kind: "free" });
+    expect(walkTarget(g, { x: 6, y: 0 })).toEqual({ ok: false, reason: "blocked" });
+    expect(walkTarget(g, { x: -1, y: 0 })).toEqual({ ok: false, reason: "out_of_bounds" });
+    expect(walkTarget(g, spot, { ownSeatId: "s" })).toMatchObject({ ok: true, kind: "own_seat" });
+    expect(walkTarget(g, spot, { ownSeatId: "other" })).toEqual({ ok: false, reason: "seat" });
+    expect(walkTarget(g, { x: 1, y: 3 })).toEqual({ ok: true, kind: "sit", dir: "s", pose: "sit" });
+    expect(walkTarget(g, { x: 1, y: 3 }, { takenSitSpots: new Set(["1,3"]) })).toEqual({
+      ok: false,
+      reason: "taken",
+    });
+  });
+
+  it("pathTo ends on a sit spot with its facing; own seat gives its spot dir", () => {
+    const g = withSofa();
+    const r = pathTo(g, [{ x: 3, y: 0 }], { x: 2, y: 3 });
+    expect(r.path?.at(-1)).toEqual({ x: 2, y: 3 });
+    expect(r.path && "target" in r && r.target).toMatchObject({ kind: "sit", dir: "s" });
+    const own = pathTo(g, [{ x: 3, y: 0 }], g.spots.s, { ownSeatId: "s" });
+    expect("target" in own && own.target.dir).toBe(g.spots.s.dir);
+  });
+
+  it("pathTo never crosses a blocked tile, a sit tile or another seat spot", () => {
+    const g = withSofa();
+    const r = pathTo(g, [{ x: 3, y: 0 }], { x: 2, y: 3 });
+    for (const t of r.path!.slice(0, -1))
+      expect(at(g, t.x, t.y) || (t.x === 3 && t.y === 0)).toBe(true);
+    // Walled in by sit tiles and plants: unreachable.
+    const walled = grid(
+      room({
+        fixtures: [
+          plant("a", 4, 1),
+          plant("b", 6, 1),
+          plant("c", 4, 3),
+          plant("d", 6, 3),
+          plant("e", 5, 1),
+          plant("f", 5, 3),
+          plant("g", 4, 2),
+          plant("h", 6, 2),
+        ],
+      }),
+    );
+    expect(pathTo(walled, [{ x: 0, y: 4 }], { x: 5, y: 2 })).toEqual({
+      path: null,
+      reason: "unreachable",
+    });
+  });
+
+  it("pathTo from a start on a blocked or seat tile still works", () => {
+    const g = withSofa();
+    const spot = g.spots.s;
+    expect(pathTo(g, [spot], { x: 3, y: 4 }).path?.[0]).toEqual({ x: spot.x, y: spot.y });
+    expect(pathTo(g, [{ x: 1, y: 3 }], { x: 3, y: 4 }).path).not.toBeNull();
   });
 });

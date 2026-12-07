@@ -10,6 +10,8 @@ export const SNOW_Z = 25;
 export const SNOW_OFF_QUERY = "(prefers-reduced-motion: reduce), (forced-colors: active)";
 
 export type Flake = { x: number; y: number; size: 2 | 3 | 4; vy: number; vx: number };
+/** Drawn width and height in CSS px of the season's flake image for each size class. */
+export const SNOW_SPRITE_PX: Record<2 | 3 | 4, number> = { 2: 12, 3: 16, 4: 22 };
 export type Rng = () => number;
 
 export function snowCount(w: number, h: number): number {
@@ -49,7 +51,7 @@ export function stepFlakes(flakes: Flake[], dt: number, w: number, h: number, rn
     f.y += f.vy * dt;
     f.x += f.vx * dt;
     if (f.y > h) {
-      f.y = -f.size;
+      f.y = -SNOW_SPRITE_PX[f.size];
       f.x = rng() * w;
     }
     f.x = wrapX(f.x, w);
@@ -71,14 +73,24 @@ export function advanceClock(acc: number, elapsedMs: number): { steps: number; a
   return { steps, acc: total - steps * SNOW_STEP_MS };
 }
 
-/** Colour per flake size (2, 3, 4 px); `edge` is a 1 px outline drawn outside the flake (light mode). */
-export type SnowLook = { flake: readonly [string, string, string]; edge: string | null };
+/**
+ * Colour per flake size (2, 3, 4 px squares, drawn until the image loads); `edge` is a 1 px outline drawn outside a
+ * square (light mode). `sprite` is the flake image (public path), drawn at SNOW_SPRITE_PX with `alpha` per size.
+ */
+export type SnowLook = {
+  flake: readonly [string, string, string];
+  edge: string | null;
+  sprite: string | null;
+  alpha: readonly [number, number, number];
+};
 
-const WHITE = ["rgba(255,255,255,0.6)", "rgba(255,255,255,0.7)", "rgba(255,255,255,0.8)"] as const;
+const TEAL = ["rgba(95,211,202,0.6)", "rgba(95,211,202,0.7)", "rgba(95,211,202,0.8)"] as const;
+const ALPHA = [0.6, 0.7, 0.8] as const;
+const CHRISTMAS_FLAKE = "/seasons/christmas/snowflake.svg";
 export const SNOW_LOOKS: Partial<Record<Season, { dark: SnowLook; light: SnowLook }>> = {
   christmas: {
-    dark: { flake: WHITE, edge: null },
-    light: { flake: WHITE, edge: "rgba(100,116,139,0.45)" },
+    dark: { flake: TEAL, edge: null, sprite: CHRISTMAS_FLAKE, alpha: ALPHA },
+    light: { flake: TEAL, edge: null, sprite: CHRISTMAS_FLAKE, alpha: ALPHA },
   },
 };
 
@@ -88,8 +100,13 @@ export function snowLook(season: unknown, theme: unknown): SnowLook | null {
   return theme === "dark" ? looks.dark : theme === "light" ? looks.light : null;
 }
 
+/** A loaded flake image (an HTMLImageElement in the browser). */
+export type SnowSprite = CanvasImageSource;
+
 export type SnowCtx = {
   fillStyle: string | CanvasGradient | CanvasPattern;
+  globalAlpha: number;
+  drawImage(img: SnowSprite, x: number, y: number, w: number, h: number): void;
   fillRect(x: number, y: number, w: number, h: number): void;
   clearRect(x: number, y: number, w: number, h: number): void;
 };
@@ -100,8 +117,19 @@ export function drawFlakes(
   w: number,
   h: number,
   look: SnowLook,
+  sprite: SnowSprite | null = null,
 ): void {
   ctx.clearRect(0, 0, w, h);
+  if (sprite) {
+    for (const size of [2, 3, 4] as const) {
+      ctx.globalAlpha = look.alpha[size - 2]!;
+      const px = SNOW_SPRITE_PX[size];
+      for (const f of flakes)
+        if (f.size === size) ctx.drawImage(sprite, Math.round(f.x), Math.round(f.y), px, px);
+    }
+    ctx.globalAlpha = 1;
+    return;
+  }
   if (look.edge) {
     ctx.fillStyle = look.edge;
     for (const f of flakes) {

@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | State | BACKLOG |
-| Priority | P3 |
+| Priority | P1 |
 | Size | M |
 | Areas | ui, architecture |
 | Gate | none |

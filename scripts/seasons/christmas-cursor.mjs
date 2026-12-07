@@ -1,7 +1,8 @@
-// Christmas season cursor art (SIM-144, SHL-06, D138): an original 32 x 32 stocking, tilted so the toe points up-left
-// like an arrow, drawn as character rows below (one character per pixel). No third-party art, no generator.
-// Run `node scripts/seasons/stocking-cursor.mjs` to write public/seasons/christmas/cursor.png and cursor@2x.png
-// (64 x 64, nearest-neighbour 2x); add `--contact` to write the review sheet .cache/seasons/stocking-contact.png.
+// Christmas season cursor art (SIM-144, SHL-06, D138): an original 32 x 32 red arrow with a gold rim and a gold bow
+// tied at its lower right (Ming 2026-12-07, replaces the stocking), drawn as character rows below (one character per
+// pixel). No third-party art, no generator. Run `node scripts/seasons/christmas-cursor.mjs` to write
+// public/seasons/christmas/cursor.png and cursor@2x.png (64 x 64, nearest-neighbour 2x); add `--contact` to write the
+// review sheet .cache/seasons/christmas-cursor-contact.png.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -11,51 +12,52 @@ import { create, fillRect, blit, rgba, scaleNearest } from "../sprites/raster.mj
 /** @typedef {import("../sprites/raster.mjs").Img} Img */
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-/** The toe tip pixel, in 32 px coordinates (OQ-132). The 64 px art uses twice this. */
+/** The arrow tip pixel, in 32 px coordinates (OQ-132). The 64 px art uses twice this. */
 export const HOTSPOT = { x: 2, y: 2 };
 
-/** o outline, r red body, R red shade, w white (cuff and toe patch), g cuff shade, h light halo, . transparent. */
+/** o outline, r red body, R red shade, y gold (rim and bow), Y gold shade, l gold highlight, h light halo, . transparent. */
 export const PALETTE = {
   o: "#3b1219",
   r: "#c62839",
   R: "#a6192e",
-  w: "#f5f1e6",
-  g: "#cfc8b5",
+  y: "#e8b22e",
+  Y: "#b07a12",
+  l: "#fbe08a",
   h: "#ffffff",
 };
 
 export const ROWS = [
   "................................",
   "................................",
-  "..hhhhhhhhh.....................",
-  "..hooooooohh....................",
-  "..howwwwwoohh...................",
-  "..howwwwwRoohh..................",
-  "..howwwwrRRoohhh................",
-  "..howwwrrrRRooohh...............",
-  "..howwrrrrrRRRoohh..............",
-  "..hoorrrrrrrRRRoohh.............",
-  "..hhoorrrrrrrRRRoohh............",
-  "...hhoorrrrrrrRRRoohh...........",
-  "....hhoorrrrrrrRRRoohhhhh.......",
-  ".....hhorrrrrrrrRRRoooooh.......",
-  "......hoorrrrrrrrrrrRRRoh.......",
-  "......hhoorrrrrrrrrrRRRoh.......",
-  ".......hhoorrrrrrrrrRRRoh.......",
-  "........hhoorrrrrrrrRRRoh.......",
-  ".........hhoorrrrrrrRRRoh.......",
-  "..........hhoorrrrrrRRRoh.......",
-  "...........hhorrrrrrRRRoh.......",
-  "............horrrrrrRRRoh.......",
-  "............horrrrrrRRRoh.......",
-  "............hogggggggggoh.......",
-  "............howwwwwwwwwoh.......",
-  "............howwwwwwwwwoh.......",
-  "............hooowwwwwwwoh.......",
-  "............hhhowwwwwoooh.......",
-  "..............howwwwwohhh.......",
-  "..............hoooooooh.........",
-  "..............hhhhhhhhh.........",
+  "..hhh...........................",
+  "..hohh..........................",
+  "..hoohh.........................",
+  "..hoyohh........................",
+  "..hoyyohh.......................",
+  "..hoyRyohh......................",
+  "..hoyrRyohh.....................",
+  "..hoyrrRyohh....................",
+  "..hoyrrrRyohh...................",
+  "..hoyrrrrRyohh..................",
+  "..hoyrrrrrRyohh.................",
+  "..hoyrrrrrrRyohhhhh...hhhhh.....",
+  "..hoyrrrrrrrRyoooohh.hhooohh....",
+  "..hoyrrrrrrrrRoyyyohhhoyyyoh....",
+  "..hoyrrrrrrrRRoylyyohoyylyoh....",
+  "..hoyrrrRrrRyyoyyllyoyllyyoh....",
+  "..hoyrrRyRRyoooyyyYoyoYyyyoh....",
+  "..hoyrRyoyyohhoyyYoyyyoYyyoh....",
+  "..hoyRyohoyyohoyYYoyYyoYYyoh....",
+  "..hoyyohhoyyohhooooyyyoooohh....",
+  "..hoyohhhhoyyohhhoyoYoyohhh.....",
+  "..hoohh..hoyyohhoyyooooyyoh.....",
+  "..hohh...hhoyyohoyYohhoYyohh....",
+  "..hhh.....hoyyooyyohhhhoyyoh....",
+  "..........hhoyooyohh..hhoyoh....",
+  "...........hoohoohh....hhooh....",
+  "...........hhhhhhh......hhhh....",
+  "................................",
+  "................................",
   "................................",
 ];
 
@@ -114,6 +116,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   write(join(dir, "cursor.png"), x1);
   write(join(dir, "cursor@2x.png"), x2);
   if (process.argv.includes("--contact")) {
-    write(join(ROOT, ".cache/seasons/stocking-contact.png"), contactSheet());
+    write(join(ROOT, ".cache/seasons/christmas-cursor-contact.png"), contactSheet());
   }
 }

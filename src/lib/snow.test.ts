@@ -8,6 +8,7 @@ import {
   SNOW_LOOKS,
   SNOW_MAX,
   SNOW_OFF_QUERY,
+  SNOW_SPRITE_PX,
   snowCount,
   snowLook,
   stepFlakes,
@@ -23,8 +24,10 @@ const fakeCtx = () => {
   const calls: string[] = [];
   const ctx: SnowCtx = {
     fillStyle: "",
+    globalAlpha: 1,
     clearRect: () => calls.push("clear"),
     fillRect: (x, y, w, h) => calls.push(`${String(ctx.fillStyle)}|${x},${y},${w},${h}`),
+    drawImage: (_img, x, y, w, h) => calls.push(`img@${ctx.globalAlpha}|${x},${y},${w},${h}`),
   };
   return { ctx, calls };
 };
@@ -62,7 +65,7 @@ describe("snow model", () => {
     expect([size(0.49), size(0.5), size(0.84), size(0.85), size(0.99)]).toEqual([2, 3, 3, 4, 4]);
   });
 
-  it("stepFlakes: moves by v*dt; below h respawns at y = -size with a new x; x wraps modulo w (both sides)", () => {
+  it("stepFlakes: moves by v*dt; below h respawns at y = -SNOW_SPRITE_PX[size] (fully above the top) with a new x; x wraps modulo w (both sides)", () => {
     const fl: Flake[] = [
       { x: 10, y: 10, size: 2, vy: 30, vx: 5 },
       { x: 10, y: 99, size: 3, vy: 30, vx: 0 },
@@ -71,7 +74,7 @@ describe("snow model", () => {
     ];
     stepFlakes(fl, 1, 100, 100, () => 0.5);
     expect(fl[0]).toMatchObject({ x: 15, y: 40 });
-    expect(fl[1]).toMatchObject({ y: -3, x: 50 });
+    expect(fl[1]).toMatchObject({ y: -SNOW_SPRITE_PX[3], x: 50 });
     expect(fl[2]!.x).toBe(9);
     expect(fl[3]!.x).toBe(91);
   });
@@ -106,9 +109,9 @@ describe("snow model", () => {
     expect(calls).toEqual(["clear", `${look.flake[0]}|2,2,2,2`]);
   });
 
-  it("drawFlakes light: four 1 px edge strips around each flake (none under the white square), then the white square", () => {
+  it("drawFlakes with an edge colour (square fallback): four 1 px edge strips around each flake, then the square", () => {
     const { ctx, calls } = fakeCtx();
-    const look = snowLook("christmas", "light")!;
+    const look = { ...snowLook("christmas", "light")!, edge: "rgba(100,116,139,0.45)" };
     drawFlakes(ctx, [{ x: 5, y: 5, size: 3, vy: 0, vx: 0 }], 20, 20, look);
     const e = look.edge;
     expect(calls).toEqual([
@@ -121,9 +124,34 @@ describe("snow model", () => {
     ]);
   });
 
-  it("snowLook: christmas dark/light; null season, unknown season, unknown theme -> null; every alpha in the colour strings <= 0.8", () => {
-    expect(snowLook("christmas", "dark")!.edge).toBeNull();
-    expect(snowLook("christmas", "light")!.edge).not.toBeNull();
+  it("drawFlakes with a loaded sprite: clearRect once, one drawImage per flake at rounded coordinates and SNOW_SPRITE_PX, alpha per size, no squares; alpha reset to 1", () => {
+    const { ctx, calls } = fakeCtx();
+    const look = snowLook("christmas", "light")!;
+    const img = {} as CanvasImageSource;
+    drawFlakes(
+      ctx,
+      [
+        { x: 1.6, y: 2.4, size: 4, vy: 0, vx: 0 },
+        { x: 5, y: 5, size: 2, vy: 0, vx: 0 },
+      ],
+      100,
+      100,
+      look,
+      img,
+    );
+    expect(calls).toEqual([
+      "clear",
+      `img@${look.alpha[0]}|5,5,${SNOW_SPRITE_PX[2]},${SNOW_SPRITE_PX[2]}`,
+      `img@${look.alpha[2]}|2,2,${SNOW_SPRITE_PX[4]},${SNOW_SPRITE_PX[4]}`,
+    ]);
+    expect(ctx.globalAlpha).toBe(1);
+  });
+
+  it("snowLook: christmas dark/light use the snowflake image with alpha <= 0.8; null season, unknown season, unknown theme -> null; every alpha in the colour strings <= 0.8", () => {
+    expect(snowLook("christmas", "dark")!.sprite).toBe("/seasons/christmas/snowflake.svg");
+    expect(snowLook("christmas", "light")!.sprite).toBe("/seasons/christmas/snowflake.svg");
+    for (const t of ["dark", "light"])
+      for (const a of snowLook("christmas", t)!.alpha) expect(a).toBeLessThanOrEqual(0.8);
     expect(snowLook(null, "dark")).toBeNull();
     expect(snowLook("easter", "dark")).toBeNull();
     expect(snowLook("christmas", "sepia")).toBeNull();
