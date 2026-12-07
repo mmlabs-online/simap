@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P1 |
 | Size | M |
 | Areas | db, api, security |
@@ -47,6 +47,6 @@ Spec SHL-06 *Effects in the season list*, *Org setting (Admin)*, *Effective rule
 - DB: `pnpm test:db` for read/write/audit and the keep-on-missing case; `pnpm schema:check`.
 
 ## Notes / answers from Ming
-—
+- Plan approved (2026-12-07, batch 2026-12-07-1). Ming: "duyệt hết; cho merge SIM-142, SIM-143; câu hỏi theo mặc định" (batch questions 1–5 at their defaults).
 
 ## Handoff

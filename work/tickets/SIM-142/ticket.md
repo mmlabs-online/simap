@@ -45,6 +45,7 @@ Spec SHL-06 *Org setting (Admin)*, *Where and when*; SHL-05 Theme page; OQ-128 (
 - Manual: toggle on the Theme page with two tabs open.
 
 ## Notes / answers from Ming
-—
+- Plan approved (2026-12-07, batch 2026-12-07-1). Ming: "duyệt hết; cho merge SIM-142, SIM-143; câu hỏi theo mặc định" (batch questions 1–5 at their defaults).
+- Merge approved (2026-12-07, batch 2026-12-07-1).
 
 ## Handoff
