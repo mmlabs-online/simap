@@ -2251,9 +2251,6 @@ standing overlap allowed. All answered 2026-12-07 with their defaults (D152).
   server position like any viewer; a reload in any tab resets the position to the seat. Alternative: only the newest
   tab may move, older tabs become view-only. *Blocks: the reconciliation ticket.*
 
-<<<<<<< HEAD
-New questions get the next free number (OQ-127).
-=======
 **Seasonal effects (SHL-06, Ming 2026-12-07).** Ming decided: two separate Admin switches (Snowfall, Season cursor)
 under the chosen season on Configurations → Theme, stored per org with the season, audited; no member opt-out;
 reduced motion hides the snow; snow on every page including the map and the pre-org screens, never blocking input,
@@ -2300,17 +2297,13 @@ light on CPU; the stocking replaces only the default arrow; changes reach member
   that lasts only for the browser session (not stored, not a setting). *Blocks: nothing if the default stands.*
 
 New questions get the next free number (OQ-136).
->>>>>>> origin/main
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
-<<<<<<< HEAD
-=======
 | 2026-12-07 | D153: OQ-127 to OQ-135 answered with their defaults (Ming: "dùng mặc định"): `effects text[]` column on `org_settings`; picking a season turns its effects on in the form; snow above content and the map, below dialogs and menus; square pixel flakes; about 1 flake per 15,000 px², cap 120, 30 fps; stocking toe hotspot; the stocking also shows over plain page text (I-beam only in text fields); forced colours: no snow, normal arrow; no "Pause snow" (reduced motion is the only stop). |
 | 2026-12-07 | SHL-06 seasonal effects added (Ming, 2026-12-07; P1): a season may define effects; Christmas defines Snowfall and a stocking Season cursor, each a separate Admin switch under the chosen season on Configurations → Theme, stored per org with the season (`org_settings`, R6), one audit row per change, no member opt-out; snow over every page including the room map and the pre-org screens (OQ-104 rule), never blocks input, capped, paused when the tab is hidden, hidden with reduced motion, meets the VIS-05 bar; the stocking replaces only the default arrow, touch unaffected; changes reach members as in SHL-04 (OQ-105). SHL-04 *Out of scope*, SHL-05 Theme, §4 OrgSeason row, §8 accessibility and §10 seasonal decorations amended. OQ-127 to OQ-135 opened with PM defaults. No decision recorded yet. |
->>>>>>> origin/main
 | 2026-12-07 | D152: OQ-118 to OQ-126 answered with their defaults (owner: "dùng mặc định"); positions reach viewers as a data-free `positions` room signal plus a re-read (D93 kept), not a payload stream; item key `chair.public`. |
 | 2026-12-07 | PRE-09 free movement on the room map added (owner, 2026-12-07: run /idea with defaults, phases A and B together): a checked-in member walks their character tile by tile (4 directions, PRE-07 grid and pathfinding) in the room of today's check-in, sits on their own seat spot (visual only, no PRE-03 move) or on a free public chair or sofa spot; shared ephemeral positions over the room SSE stream (memory only, org-scoped, rate limited, server-arbitrated sit spots); depth-sorted characters; Esc replaces click/any-key walk skip. PRE intro, PRE-06, PRE-07, Phasing, LAY-01, LAY-03, LAY-07 (*Sittable items*: new `chair.public` fixture, sofa sit spots), §4 MapItem note and Room position row, §9, §10 amended. OQ-118 to OQ-126 opened with PM defaults. No decision recorded yet. |
 | 2026-12-06 | New map item kinds proposed from Ming's idea (the Admin creates new items on the Map items page: name, group, size, art per direction by PNG upload or package sprite, placeable in rooms). New LAY-07 "Phase 3: New item kinds", approved the same day with OQ-109 to OQ-117 at their defaults (D151); LAY-07 phase 1 note and §4 MapItem row amended. OQ-109 to OQ-117 opened with PM defaults and answered at those defaults (D151). No decision recorded. |
