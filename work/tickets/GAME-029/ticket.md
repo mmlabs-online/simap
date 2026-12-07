@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P1 |
 | Size | M |
 | Areas | ui, architecture |
@@ -45,6 +45,8 @@ Spec PRE-09 *Drawing*; PRE-06 as amended (away-from-seat look); OQ-121 (D152); V
 - Manual: walk around desks, sofas, walls at 1× and 2×; frame timing check.
 
 ## Notes / answers from Ming
-—
+- Plan approved (2026-12-07, batch 2026-12-07-3)
+- Merge approved (2026-12-07, batch 2026-12-07-3)
+- Batch questions 1–3: defaults (Ming, 2026-12-07: "duyệt hết; cho merge GAME-029…033; câu hỏi theo mặc định")
 
 ## Handoff

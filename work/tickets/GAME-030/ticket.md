@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BACKLOG |
 | Priority | P1 |
 | Size | M |
 | Areas | api, security, architecture |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-07 |
-| Claimed by | claude@2026-12-07T12:37:18Z |
+| Claimed by | — |
 | PR | — |
 
 Track: GAME (runs on `main`, D144). Branch `ticket/GAME-030` from `origin/main`; PR into `main`.
@@ -49,6 +49,8 @@ Spec PRE-09 *Shared positions*; §4 Room position; OQ-120, OQ-125 (D152); R6, R7
 - DB: route test for check-in checks (`pnpm test:db`).
 
 ## Notes / answers from Ming
-—
+- Plan approved (2026-12-07, batch 2026-12-07-3)
+- Merge approved (2026-12-07, batch 2026-12-07-3)
+- Batch questions 4–7: defaults (Ming, 2026-12-07: "duyệt hết; cho merge GAME-029…033; câu hỏi theo mặc định")
 
 ## Handoff
