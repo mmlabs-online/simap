@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P1 |
 | Size | M |
 | Areas | db, ui, architecture |
 | Gate | plan-approval |
 | Depends on | GAME-025 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-07 |
-| Claimed by | claude@2026-12-07T08:08Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/PRNUM |
 
 Track: GAME (runs on `main`, D144). Branch `ticket/GAME-026` from `origin/main`; PR into `main`.
 
@@ -54,3 +54,9 @@ Spec LAY-03 seed list, LAY-07 *Sittable items*, §4 MapItem note; OQ-124 (D152).
 —
 
 ## Handoff
+
+### 2026-12-07 — claude — DONE (High: Ming merges)
+- Agent calls: 6 (PLAN: database-optimizer×1 29k, frontend-developer×1 38k, planner×1 156k; build: implementer×1 92k, reviewer×1 ~80k, security-ai-generated-code-auditor×1 51k).
+- Done: implemented attempt 1 (5b528309); reviewer PASS (incl. migrate, schema:check, migrate:smoke, test:db on a throwaway DB); security PASS; PR https://github.com/mmlabs-online/simap/pull/PRNUM (High: Ming merges).
+- Next: Ming merges; after merge check an existing org lists "chair public" (group "seating") and a placed chair shows the office-chair art on /checkin in all 4 rotations.
+- Notes: SIM-140.3 (another session) also adds a map_items migration and touches map-items tests/schema-check — whichever merges second rebases. Follow-ups: dedicated chair art (then drop `artOf`); a test pinning that catalog `group_name` is never read for kind or seat eligibility.
