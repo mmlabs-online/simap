@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-07 |
-| Claimed by | claude@2026-12-07T04:05Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/321 |
 
 ## Goal
 An Admin's Snowfall and Season cursor choices are stored per org, validated against the season list, audited, and every member's client learns the effective effects.
@@ -50,3 +50,9 @@ Spec SHL-06 *Effects in the season list*, *Org setting (Admin)*, *Effective rule
 - Plan approved (2026-12-07, batch 2026-12-07-1). Ming: "duyệt hết; cho merge SIM-142, SIM-143; câu hỏi theo mặc định" (batch questions 1–5 at their defaults).
 
 ## Handoff
+
+### 2026-12-07 — claude — DONE
+- Agent calls: 7 (database-optimizer×1 36k, api-platform-engineer×1 36k, planner×1 opus 82k, implementer×1 64k, reviewer×1 62k, security-ai-generated-code-auditor×1 45k).
+- Done: plan approved in batch 2026-12-07-1; implemented attempt 1; reviewer PASS; security PASS; PR https://github.com/mmlabs-online/simap/pull/321 (High: Ming merges).
+- In progress / next: Ming merges #321, then `/run-batch --resume` builds SIM-142.
+- Gotchas: migration check drops `array_position` (0A000 on 2-D arrays); local `pnpm migrate` fails on a stale local DB history (unrelated).
