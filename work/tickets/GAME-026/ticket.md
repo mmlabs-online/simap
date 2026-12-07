@@ -9,7 +9,7 @@
 | Gate | plan-approval |
 | Depends on | GAME-025 |
 | Needs Ming | — |
-| Attempts | 1 |
+| Attempts | 2 |
 | Created | 2026-12-07 |
 | Claimed by | — |
 | PR | https://github.com/mmlabs-online/simap/pull/333 |

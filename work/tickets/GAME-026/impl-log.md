@@ -28,3 +28,24 @@ See Adaptations (goldens, harness, sprite-manifest test).
 
 ### Scope self-check
 Only plan files plus the golden/test files forced by the new library row. No server source, no atlas change (`public/sprites/office.*` untouched).
+
+## Attempt 2 (REWORK: version collision after merging main)
+
+SIM-140.3 (#334) landed `20261207120000_map_items_custom.sql`, the same version as this ticket's migration (`db/migrator.js` throws "duplicate migration version"). SIM-140.3's is on main, so ours moved.
+
+### Files touched
+- `db/migrations/20261207120000_map_items_chair_public.sql` -> `db/migrations/20261207150000_map_items_chair_public.sql` (git mv, body unchanged). Required because the version must be unique and sort after 20261207120000_map_items_custom.
+- `src/server/map-items/sql-sync.test.ts:24`, `src/server/map-items/map-items.db.test.ts:194`: file name reference only.
+
+### Consistency with SIM-140.3
+- It does not redefine `map_items_seed` (its header says so) and adds `origin` with default 'library' plus nullable columns, so our 6-column seed/backfill inserts stay valid and produce library rows. schema:check "29 map items custom" passes including "map_items_seed leaves a custom row untouched"; our check "11 GAME-026" still passes. No count/numbering conflict found.
+
+### Check results
+- Throwaway DB simap_g026b (dropped): `pnpm migrate` applied ..._map_items_custom then ..._map_items_chair_public; `pnpm schema:check` "schema check ok"; `pnpm migrate:smoke` "migrate smoke ok"; `pnpm test:db` 46 files, 708 tests passed.
+- `pnpm format:check` clean; `pnpm typecheck` ok; `pnpm check:layers` "1620 files, no violations"; `pnpm test` pass; `pnpm build` ok.
+
+### Out-of-plan files
+None. Follow-ups: none.
+
+### Scope self-check
+Rename plus two path references only.

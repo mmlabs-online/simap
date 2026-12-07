@@ -191,7 +191,7 @@ describe("map-items (db)", () => {
 
   it("GAME-026 backfill adds chair.public once to an org seeded without it; a second run adds none; a name clash gets (built-in)", async () => {
     const migration = readFileSync(
-      "db/migrations/20261207120000_map_items_chair_public.sql",
+      "db/migrations/20261207150000_map_items_chair_public.sql",
       "utf8",
     );
     const backfill = migration.slice(

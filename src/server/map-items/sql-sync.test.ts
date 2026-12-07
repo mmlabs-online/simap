@@ -21,7 +21,7 @@ const backfill135 = readFileSync(
 );
 
 const backfill026 = readFileSync(
-  path.join(dir, "20261207120000_map_items_chair_public.sql"),
+  path.join(dir, "20261207150000_map_items_chair_public.sql"),
   "utf8",
 );
 
