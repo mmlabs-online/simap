@@ -26,6 +26,8 @@ export type OwnSnap = {
   ownSeed: string | null;
   /** What the map's live region says after a move ends (PRE-09). */
   said: string | null;
+  /** Counts announcements, so the same text can be announced again. */
+  saidN: number;
 };
 
 export type OwnSync = {
@@ -60,11 +62,14 @@ export function createOwnMove(o: { now: () => number; onAway: (away: boolean) =>
   let said: string | null = null;
   let pending = false;
   let away = false;
-  let snap: OwnSnap = { motion, ownSeed, said };
+  let saidN = 0;
+  // Only a move of the member (not a presence walk) is announced when it ends.
+  let announce = false;
+  let snap: OwnSnap = { motion, ownSeed, said, saidN };
   const subs = new Set<() => void>();
 
   const emit = () => {
-    snap = { motion, ownSeed, said };
+    snap = { motion, ownSeed, said, saidN };
     subs.forEach((f) => f());
   };
   const set = (next: Motion | null) => {
@@ -78,6 +83,7 @@ export function createOwnMove(o: { now: () => number; onAway: (away: boolean) =>
   };
   const say = (m: Motion) => {
     const l = restLabel(m);
+    saidN += 1;
     said =
       l.kind === "seat"
         ? movementCopy.youAreAtSeat(s?.codes[l.seatId] ?? "")
@@ -120,8 +126,13 @@ export function createOwnMove(o: { now: () => number; onAway: (away: boolean) =>
         if (i.reduced && !wasReduced && m) m = skip(m);
         if (i.ownSeatId) {
           const who = whoOf(v);
-          if ((!m || m.seatId !== i.ownSeatId) && who) m = atSeat(i.ownSeatId, who);
-          else if (m) m = revalidate(m, i.grid);
+          if (!m) {
+            if (who) m = atSeat(i.ownSeatId, who);
+          } else if (m.seatId !== i.ownSeatId) {
+            // The move response updates `my` before the room presence: keep the character (it walks from where it
+            // stands when the presence move arrives) unless the room already shows the member at the new seat.
+            if (who && i.presence?.[i.ownSeatId] === "present") m = atSeat(i.ownSeatId, who);
+          } else m = revalidate(m, i.grid);
         } else if (m && m.walk?.mode !== "out") {
           // Checked out and the room no longer shows the member there: nothing left to walk out.
           const here =
@@ -139,6 +150,7 @@ export function createOwnMove(o: { now: () => number; onAway: (away: boolean) =>
       const r = moveTo(motion, i, c);
       if (r.motion !== motion) {
         said = null;
+        announce = true;
         set(r.motion);
         if (r.outcome.ok && c.reduced) {
           if (i.kind === "step") pending = true;
@@ -165,6 +177,7 @@ export function createOwnMove(o: { now: () => number; onAway: (away: boolean) =>
           now: o.now(),
         });
         said = null;
+        announce = false;
         set(next);
       }
     },
@@ -172,7 +185,10 @@ export function createOwnMove(o: { now: () => number; onAway: (away: boolean) =>
     adopt(walk: ActiveWalk): boolean {
       if (!s?.ownSeatId) return false;
       const base = motion ?? atSeat(s.ownSeatId, walk.who);
-      if (!motion?.walk) set({ ...base, walk });
+      if (!motion?.walk) {
+        announce = false;
+        set({ ...base, walk });
+      }
       return true;
     },
     settle() {
@@ -181,7 +197,7 @@ export function createOwnMove(o: { now: () => number; onAway: (away: boolean) =>
       const next = settle(motion, c);
       if (next === motion) return;
       set(next);
-      if (next && !next.walk && next.held === null) say(next);
+      if (next && !next.walk && next.held === null && announce) say(next);
     },
     skip() {
       if (motion) set(skip(motion));

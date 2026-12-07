@@ -140,6 +140,54 @@ describe("createOwnMove", () => {
     expect(s.away.at(-1)).toBe(false);
   });
 
+  it("move seat while away walks from the standing tile; sync keeps the motion until the move arrives", () => {
+    const s = setup();
+    s.store.intent({ kind: "goto", tile: { x: 6, y: 2 } });
+    s.store.skip();
+    s.store.sync(s.input({ ownSeatId: "b", views: { a: view("m1"), b: view("m1") } }));
+    expect(s.motion()).toMatchObject({
+      seatId: "a",
+      rest: { kind: "stand", tile: { x: 6, y: 2 } },
+    });
+    expect(s.away.at(-1)).toBe(true);
+    const move = { kind: "move" as const, from: "a", to: "b", who };
+    s.store.presence([move], { grid, reduced: false, transition: true });
+    expect(s.motion()).toMatchObject({ seatId: "b", rest: { kind: "seat" } });
+    expect(s.motion()!.walk!.path[0]).toEqual({ x: 6, y: 2 });
+  });
+
+  it("sync snaps to the new seat when the room already shows the member there", () => {
+    const s = setup();
+    s.store.intent({ kind: "goto", tile: { x: 6, y: 2 } });
+    s.store.sync(
+      s.input({
+        ownSeatId: "b",
+        views: { a: view(null), b: view("m1") },
+        presence: { b: "present" },
+      }),
+    );
+    expect(s.motion()).toMatchObject({ seatId: "b", rest: { kind: "seat" }, walk: null });
+  });
+
+  it("presence walks (walk-in, move seat) are not announced", () => {
+    const s = setup();
+    s.store.presence([{ kind: "in", seat: "a", who }], { grid, reduced: false, transition: true });
+    s.at(end(s.motion()!));
+    s.store.settle();
+    expect(s.motion()!.walk).toBeNull();
+    expect(s.store.get().said).toBeNull();
+  });
+
+  it("the same text is announced again (the counter changes)", () => {
+    const s = setup({ reduced: true });
+    s.store.intent({ kind: "goto", tile: { x: 3, y: 0 } });
+    const first = s.store.get();
+    s.store.intent({ kind: "goto", tile: { x: 2, y: 0 } });
+    const second = s.store.get();
+    expect(second.said).toBe(first.said);
+    expect(second.saidN).toBe(first.saidN + 1);
+  });
+
   it("a running presence walk of the own seed is adopted as the own walk", () => {
     const s = setup({ ownSeatId: null, views: { a: view(null), b: view(null) } });
     const [walk] = planWalk({ kind: "in", seat: "a", who }, grid, 1000, true);
@@ -192,7 +240,7 @@ describe("createOwnMove", () => {
     expect(s.store.intent({ kind: "seat" })).toEqual({ ok: false, reason: "invalid" });
   });
 
-  it("seat and sit intents make no fetch", () => {
+  it("goto and seat intents make no fetch", () => {
     const spy = vi.fn();
     vi.stubGlobal("fetch", spy);
     const s = setup();

@@ -9,7 +9,7 @@
 | Gate | none |
 | Depends on | GAME-025, GAME-027 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-07 |
 | Claimed by | claude@2026-12-07T07:46Z |
 | PR | — |

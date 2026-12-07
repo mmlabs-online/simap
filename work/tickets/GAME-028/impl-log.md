@@ -47,3 +47,29 @@ None. `move-input.ts` needed no change (GAME-027 already had `MoveInputProps` wi
 ### Scope self-check
 - Could the diff be smaller? Not without dropping planned behaviour; formatter expansion accounts for part of the size.
 - Diff size: +169 / -27 on modified files; new files move.ts 378, ownMove.ts 223, camera-follow.ts 48 lines (+ tests).
+
+## Attempt 2 — 2026-12-07
+
+### Files touched
+| File | Required because |
+|---|---|
+| `src/ui/roomlayout/ownMove.ts` | Issue 1: `sync` keeps the motion when `ownSeatId` changes (snaps to the new seat only with no motion, or when the room already shows the member there), so move seat while away walks from the standing tile. Issue 2: only a move of the member (`intent`) announces on settle; `presence`/`adopt` clear the flag. Issue 3: snapshot counter `saidN` |
+| `src/ui/roomlayout/RoomMap.tsx` | Issue 3: the live-region text gets a trailing no-break space on odd `saidN`, so identical text still changes in the DOM (the element is not re-mounted, which screen readers would not announce) |
+| `src/ui/roomlayout/ownMove.test.ts` | New tests below; nit: renamed the fetch test to "goto and seat intents make no fetch" |
+
+### Tests added / changed
+- ownMove.test: move seat while away walks from the standing tile (sync keeps the motion first); sync snaps to the new seat when the room already shows the member there; presence walks are not announced; the same text bumps `saidN`.
+
+### Checks (actual output summary)
+- format:check: exit 0; typecheck + check:layers: exit 0; test: see commit run, all passing; build: exit 0
+- Manual / browser checks: not run.
+
+### Out-of-plan files
+None.
+
+### Follow-ups (noticed, not done)
+- Review nits on `planned` dropping the fade-out and `fadeOut`'s `t0: 0` left as is (visual only / cosmetic).
+
+### Scope self-check
+- Could the diff be smaller? No.
+- Diff size: about +60 lines (mostly tests).

@@ -457,6 +457,7 @@ export function RoomMap({
       {presenceView && (
         <p role="status" className="sr-only">
           {own.snap.said}
+          {own.snap.saidN % 2 === 1 ? "\u00a0" : ""}
         </p>
       )}
       {onZoom && !corner && <ZoomStepper zoom={effective} onZoom={onZoom} allowed={allowed} />}
