@@ -62,6 +62,26 @@ describe("createPositionsSync", () => {
     }
   });
 
+  it("open not steering, then steering turns on: one POST reset, then one GET; again: no second reset", async () => {
+    const s = setup();
+    s.sync.open("r1", false);
+    expect(s.reads).toHaveLength(1);
+    s.reads[0].d.resolve(ok(snap("r1")));
+    await flush();
+    s.sync.steer(true);
+    expect(s.writes.map((w) => w.w)).toEqual([{ kind: "reset" }]);
+    expect(s.reads).toHaveLength(1);
+    s.writes[0].d.resolve(ok(null));
+    await flush();
+    expect(s.reads).toHaveLength(2);
+    s.sync.steer(false);
+    s.sync.steer(true);
+    await flush();
+    expect(s.writes).toHaveLength(1);
+    s.sync.open("r1", true);
+    expect(s.writes).toHaveLength(2);
+  });
+
   it("not steering: GET only, never POST", async () => {
     const s = setup();
     s.sync.open("r1", false);

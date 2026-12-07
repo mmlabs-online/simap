@@ -156,6 +156,33 @@ describe("reconcile", () => {
     expect(run({ a: { x: 5, y: 3, sit: true } }).size).toBe(0);
   });
 
+  it("an unreachable target snaps to the tile (no walk) when its kind matches, else is dropped", () => {
+    const wall = (c: { x: number; y: number }) => {
+      const free = Uint8Array.from(grid.free);
+      for (const [dx, dy] of [
+        [0, -1],
+        [-1, 0],
+        [1, 0],
+        [0, 1],
+      ])
+        free[(c.y + dy) * grid.w + c.x + dx] = 0;
+      return { ...grid, free };
+    };
+    const tile = { x: 5, y: 3 };
+    const freeCtx = ctx({ grid: wall(tile) });
+    const stand = run({ a: { ...tile, sit: false } }, new Map(), freeCtx).get("a")!;
+    expect(stand.walk).toBeNull();
+    expect(stand.rest).toMatchObject({ kind: "stand", tile });
+    expect(run({ a: { ...tile, sit: true } }, new Map(), freeCtx).size).toBe(0);
+
+    const spot = { x: sofa.x, y: sofa.y };
+    const sitCtx = ctx({ grid: wall(spot) });
+    const sat = run({ a: { ...spot, sit: true } }, new Map(), sitCtx).get("a")!;
+    expect(sat.walk).toBeNull();
+    expect(sat.rest).toMatchObject({ kind: "sit", tile: spot, dir: sofa.dir });
+    expect(run({ a: { ...spot, sit: false } }, new Map(), sitCtx).size).toBe(0);
+  });
+
   it("cap: busy 6 and 3 new walks give 2 walks, the third snaps; a re-route does not use a new slot", () => {
     const t = {
       a: { x: 5, y: 3, sit: false },

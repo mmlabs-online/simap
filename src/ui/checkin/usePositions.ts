@@ -19,6 +19,8 @@ type Room = {
   id: string;
   loading: boolean;
   again: boolean;
+  /** The own reset was queued for this room (on open, or when steering turned on later). */
+  reset: boolean;
   /** The member's reset on open is not settled yet: the first read waits for it. */
   gate: boolean;
   queue: QueueState;
@@ -103,6 +105,7 @@ export function createPositionsSync(o: {
         id,
         loading: false,
         again: false,
+        reset: steer,
         gate: steer,
         queue: steer ? queueWrite(EMPTY_QUEUE, { kind: "reset" }) : EMPTY_QUEUE,
         timer: null,
@@ -113,6 +116,15 @@ export function createPositionsSync(o: {
       else refresh();
     },
     refresh,
+    /** Steering turns on for the open room (the check-in arrived after the room): reset once, keep the snapshot. */
+    steer(on: boolean) {
+      const c = room;
+      if (!c || !on || c.reset) return;
+      c.reset = true;
+      c.gate = true;
+      c.queue = queueWrite(c.queue, { kind: "reset" });
+      pump(c);
+    },
     write(w: PositionWrite) {
       if (!room) return;
       room.queue = queueWrite(room.queue, w);
@@ -165,6 +177,9 @@ export function usePositions(
   useEffect(() => {
     sync.open(roomId, latest.current.steer);
   }, [sync, roomId]);
+  useEffect(() => {
+    sync.steer(o.steer);
+  }, [sync, roomId, o.steer]);
   useEffect(() => {
     sync.setLive(o.live);
   }, [sync, o.live]);

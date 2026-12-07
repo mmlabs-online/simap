@@ -40,3 +40,29 @@
 ### Scope self-check
 - Could the diff be smaller? No; reads, writes and drawing must land together.
 - Diff size: about +262 / -25 in modified files plus new files.
+
+## Attempt 2 — 2026-12-07 (REWORK)
+
+### Files touched
+- `src/ui/checkin/usePositions.ts` — review Issue 1: the controller gets `steer(on)`; when steering turns on for the open room and no reset was queued for it (`Room.reset`), it queues `{kind:"reset"}`, sets the read gate and pumps (same path as `open(id, true)`), keeping the snapshot. The hook calls it from an effect on `[sync, roomId, steer]`.
+- `src/ui/checkin/usePositions.test.ts` — new case "open not steering, then steering turns on: one POST reset, then one GET; again: no second reset".
+- `src/lib/sprites/remote.test.ts` — review Issue 2: new case for the `unreachable` branch (free tile and sit spot walled off on a cloned grid: snaps with `walk: null`, correct rest; wrong kind dropped).
+
+### Tests added
+- 2 (6784 passed now, was 6782).
+
+### Checks
+- `pnpm format:check` — exit 0, "All matched files use the correct format."
+- `pnpm typecheck` — exit 0
+- `pnpm check:layers` — exit 0, "check-layers: 1654 files, no violations"
+- `pnpm test` — exit 0, "Test Files 655 passed | 1 skipped (656)", "Tests 6784 passed | 7 skipped (6791)"
+- `pnpm build` — exit 0
+
+### Out-of-plan files
+- None new.
+
+### Follow-ups
+- None new.
+
+### Scope self-check
+- Only the two review blockers were fixed; no other changes.
