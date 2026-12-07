@@ -45,3 +45,43 @@ Also fix in this rework (security 🟡, `security-review.md` attempt 1): `src/se
 ### Follow-ups (out of scope)
 - Record the single-instance decision (plan Q3) in `work/decisions.md` (orchestrator).
 - GAME-031 planner: `hub.callerStreams` and the 60 s liveness are delivered here.
+
+## Attempt 2 — 2026-12-07
+Verdict: PASS
+
+Scope reviewed: attempt-2 commit 48f1c829 (5 code/test files) against the full `git diff origin/main...HEAD -- . ':!work'` (18 files, unchanged file list). Every file is still in the plan's list; no out-of-plan files.
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0, "All matched files use the correct format."
+- `pnpm typecheck && pnpm check:layers`: exit 0; "check-layers: 1643 files, no violations"
+- `pnpm test`: exit 0; "Test Files 649 passed | 1 skipped (650)", "Tests 6731 passed | 7 skipped (6738)" (matches impl-log)
+- `pnpm build`: exit 0
+- `DATABASE_URL=… pnpm test:db` (local throwaway Postgres): exit 0; "Test Files 47 passed (47)", "Tests 716 passed (716)" (matches impl-log)
+
+### Acceptance criteria
+- [x] AC1, AC2, AC4, AC5, AC6, AC7: unchanged since attempt 1 (evidence there); their tests still pass.
+- [x] AC3 invalid destination → 422 `position_invalid`, now also after seat / seat-set / map-item changes without a layout save. Evidence: `roomVersion` (`src/server/positions/positions.ts:38`) returns `layout_version` plus an org-scoped stamp (seat count, max `updated_at`, md5 of id + seat_set_id for the room's seats; max `updated_at` of `seat_sets` and `map_items`); `gridFor` (l.61) and `createGridCache` key on it. I checked the stamp against every input of `readLayoutRows` (`src/server/layout/layout.ts:63-140`): seat insert/delete/room change → count/md5; seat_set_id → md5; seat tile/sprite → layout save (version) and `updated_at`; seat-set edit (`seat-sets/edit.ts:188`) and map-item edit/image (`map-items/edit.ts:144`, `image.ts:98,160`) set `updated_at = now()`; seat-set and map-item deletes are `on delete restrict` while referenced; room grid/floors and `layout_fixtures` change only through layout save. A grid built after the stamp read is newer, never older, so caching it under that key is safe (next read misses and rebuilds). Tests: `positions.unit.test.ts:288` "a changed seat stamp at the same layout version rebuilds the grid and drops an invalid entry"; `positions.db.test.ts:298` "a seat created or deleted without a layout save changes what a write accepts" (addSeats → new seat's spot 422; deleteSeat → freed tile accepted).
+- [x] AC8 checks green (above).
+- Security 🟡 (attempt 1): fixed. `listRoomPositions` re-reads the store before `set`/`clear` and keeps a newer entry as is (`positions.ts:222-225`).
+
+### Issues
+#### Issue 1 — 🟡 should-fix — test does not prove the race guard
+- **Where**: `src/server/positions/positions.unit.test.ts:314` ("a write made while the list rebuilds the grid is not undone").
+- **Expected**: the test fails if the `cur !== e` guard at `positions.ts:222-225` is removed.
+- **Actual**: the in-await write uses the same coordinates as the old entry (`other = freeTile`) and `gridKey: "1|b"`, which is exactly what the unguarded `bumped` entry would carry too. Both assertions (`positions` length 1, `gridKey === "1|b"`) pass with or without the guard. The guard is correct by reading, so this does not block.
+- **Fix instruction**: in that test, move the member to a different free tile during the await (or `clear` the entry) and assert the store and the response hold the new tile (or no entry). Optionally add the clear-side case: the old entry becomes invalid under the new grid, the member moves to a valid tile during the await, the new entry survives.
+
+### Rules (CLAUDE.md)
+No violations found. R6: every new subquery is `org_id = r.org_id` with `r.org_id = $1` (`positions.ts:47-52`). R1/R7/R2/R3 unchanged from attempt 1. R5: green; new logic tested (with the 🟡 above).
+
+### Blockers from review agents
+None. The attempt-1 security 🟡 is fixed (see AC3 section).
+
+### Nits (do not block)
+- `positions.ts:203-207`: the presence loop clears from the `entries` snapshot taken before the presence query await, the same race class as the security 🟡 (a check-out, check-in and write inside one query round trip could be cleared). Cosmetic and self-healing; the same `store.get(...) === e` guard would close it.
+- The stamp includes `seats.updated_at`, which every occupant change also bumps (`seats.ts:334`, `:578`), so the next GET with live entries rebuilds the grid. Cost only; fine at simap's scale.
+- Attempt-1 nit (own_seat before sit check) still open, optional.
+
+### Follow-ups (out of scope)
+- Record the single-instance decision (plan Q3) in `work/decisions.md` (orchestrator).
+- GAME-031 planner: `hub.callerStreams` and the 60 s liveness are delivered here.
