@@ -1,0 +1,50 @@
+# SIM-144: Christmas stocking cursor
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P1 |
+| Size | S |
+| Areas | ui, ux |
+| Gate | none |
+| Depends on | SIM-142 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-07 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+When the org's Season cursor is on, the normal arrow becomes a pixel stocking, while every other cursor keeps its meaning.
+
+## Scope reference
+Spec SHL-06 *Season cursor*; OQ-132, OQ-133, OQ-134 (D153); D138 (original art). Decision D153.
+
+## Scope
+- Original pixel art: stocking tilted with the toe pointing up-left, 32×32 transparent PNG plus 64×64 (nearest-neighbour), outline readable on light and dark; under `public/seasons/christmas/`; Ming reviews the art.
+- CSS under `@media (hover:hover) and (pointer:fine)`: `html[data-season-cursor]` sets the cursor (1x with image-set 2x, hotspot at the toe tip ≈ (2,2)), fallback `auto`.
+- Zero-specificity resets so text fields keep the I-beam; explicit pointer, grab/grabbing, not-allowed, resize, move, wait, crosshair stay; plain page text shows the stocking (OQ-133).
+- `forced-colors: active`: normal arrow.
+
+## Out of scope
+- Cursors for other seasons.
+
+## Acceptance criteria
+- [ ] With Season cursor on, the default arrow is the stocking on desktop pages, the sign-in screen and the map background where no other cursor applies.
+- [ ] Links and buttons with a hand, text fields (I-beam), map grab/grabbing and editor cursors are unchanged.
+- [ ] The click lands on the toe tip (hotspot test against the art).
+- [ ] Touch devices, forced colours, or a failed image show the normal arrow.
+- [ ] Ming approved the art (recorded in the ticket).
+
+## Technical notes
+- Files: `public/seasons/christmas/cursor.png`, `cursor@2x.png`, `src/styles/seasons/christmas.css`, a hotspot test.
+- Risks: Safari `image-set` in `cursor`; Chrome refuses >32 px cursors near window edges (stay at 32).
+
+## Test plan
+- Unit: hotspot within the art and on an opaque pixel; CSS selector snapshot.
+- Manual: Chrome, Safari, Firefox, Windows; light and dark.
+
+## Notes / answers from Ming
+—
+
+## Handoff
