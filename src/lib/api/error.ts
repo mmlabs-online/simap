@@ -83,6 +83,7 @@ export const API_ERROR_CODES = [
   "room_disabled",
   "too_many_messages",
   "position_invalid",
+  "spot_taken",
   "too_many_moves",
   "invalid_message",
   "invalid_mention",

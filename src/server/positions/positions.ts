@@ -2,6 +2,7 @@ import "server-only";
 import type { Tier } from "@/lib/auth/tier";
 import { workDateUtc7 } from "@/lib/presence/work-date";
 import type { OwnPositionResponse, RoomPositionsResponse } from "@/lib/realtime/positions";
+import { decideSit } from "@/lib/realtime/sit-spots";
 import { catalogSpecs, registrySpecs } from "@/lib/sprites/item-spec";
 import { walkGrid, walkTarget, type WalkGrid } from "@/lib/sprites/walk-path";
 import type { PositionWrite } from "@/lib/validate/position";
@@ -17,7 +18,7 @@ type Db = TxPool & { query(text: string, values: unknown[]): Promise<{ rows: any
 
 export type PositionRefusal =
   | { ok: false; status: 404; code: "not_found" }
-  | { ok: false; status: 409; code: "not_checked_in" }
+  | { ok: false; status: 409; code: "not_checked_in" | "spot_taken" }
   | { ok: false; status: 422; code: "not_checked_in_here" | "position_invalid" };
 
 export type SetPositionResult = { ok: true; value: OwnPositionResponse } | PositionRefusal;
@@ -85,9 +86,32 @@ function clearAndSignal(deps: Positions, org: string, room: string, memberId: st
   if (had) signalRoomLocal(org, room, "positions");
 }
 
+/** The room's active check-ins by member id (same filter as the read); one org-scoped query. */
+async function activeInRoom(db: Db, scope: OrgScope, roomId: string, today: string) {
+  const { rows } = await orgQuery<{
+    member_id: string;
+    id: string;
+    seat_id: string;
+    checked_in_at: string;
+  }>(
+    db,
+    scope,
+    `select p.member_id, p.id, p.seat_id, ${CHECKED_IN_AT} as checked_in_at
+     from ${PRESENCE_FROM}
+       join members m on m.org_id = p.org_id and m.id = p.member_id
+     where p.org_id = $1 and s.room_id = $2 and ${activeWhere("$3")} and m.status = 'active'`,
+    [roomId, today],
+  );
+  return new Map<string, Active>(
+    rows.map((r) => [r.member_id, { id: r.id, seatId: r.seat_id, checkedInAt: r.checked_in_at }]),
+  );
+}
+
 /**
  * PRE-09: the member's own position. Checks, in order: room visible (404), own active check-in (409), in this room
- * (422), destination valid on the saved layout (422). Validate and store happen in one synchronous block.
+ * (422), destination valid on the saved layout (422), sit spot free (409 `spot_taken`). Validate, arbitrate and store
+ * happen in one synchronous block, so of two writes to one spot the first accepted wins. Occupancy is derived from the
+ * stored positions (memory only).
  */
 export async function setOwnPosition(
   db: Db,
@@ -130,6 +154,21 @@ export async function setOwnPosition(
   if (!a) return { ok: false, status: 409, code: "not_checked_in" };
   if (a.room_id !== roomId) return { ok: false, status: 422, code: "not_checked_in_here" };
 
+  // Another member on the destination tile, seen before the awaits: read who is still checked in so that a holder who
+  // left is not mistaken for a sitter. No holder (the usual case) costs no query. A holder written after this point is
+  // newer than `readAt` and counts as active.
+  let fresh: Map<string, Active> | null = null;
+  let readAt = 0;
+  if (
+    input.kind === "move" &&
+    deps.store
+      .list(scope.orgId, roomId)
+      .some((e) => e.memberId !== memberId && e.sit && e.x === input.x && e.y === input.y)
+  ) {
+    readAt = now.getTime();
+    fresh = await activeInRoom(db, scope, roomId, workDateUtc7(now));
+  }
+
   const g = await gridFor(db, scope, sub, tier, roomId, stamp, deps);
   if (!g) return { ok: false, status: 404, code: "not_found" };
 
@@ -147,6 +186,28 @@ export async function setOwnPosition(
   const sit = t.kind === "sit";
   if (input.sit !== undefined && input.sit !== sit)
     return { ok: false, status: 422, code: "position_invalid" };
+  if (sit) {
+    // Holders written for an older layout are re-checked against this grid first (a removed or moved item frees them).
+    const room = deps.store.list(scope.orgId, roomId);
+    for (const e of room) {
+      if (e.memberId === memberId || e.gridKey === g.key) continue;
+      const w = walkTarget(g.grid, { x: e.x, y: e.y }, { ownSeatId: e.presence.seatId });
+      if (w.ok && w.kind !== "own_seat" && (w.kind === "sit") === e.sit) {
+        deps.store.set(scope.orgId, roomId, { ...e, layoutVersion: g.version, gridKey: g.key });
+      } else deps.store.clear(scope.orgId, roomId, e.memberId);
+    }
+    const d = decideSit(
+      deps.store.list(scope.orgId, roomId),
+      { x: input.x, y: input.y, memberId },
+      (e) => {
+        if (fresh === null || e.updatedAt >= readAt) return false;
+        const a = fresh.get(e.memberId);
+        return !a || !sameActive(a, e.presence);
+      },
+    );
+    if (!d.ok) return { ok: false, status: 409, code: "spot_taken" };
+    for (const id of d.clear) deps.store.clear(scope.orgId, roomId, id);
+  }
   deps.store.set(scope.orgId, roomId, {
     memberId,
     sub,
@@ -191,23 +252,7 @@ export async function listRoomPositions(
   });
   if (entries.length === 0) return empty();
 
-  const { rows } = await orgQuery<{
-    member_id: string;
-    id: string;
-    seat_id: string;
-    checked_in_at: string;
-  }>(
-    db,
-    scope,
-    `select p.member_id, p.id, p.seat_id, ${CHECKED_IN_AT} as checked_in_at
-     from ${PRESENCE_FROM}
-       join members m on m.org_id = p.org_id and m.id = p.member_id
-     where p.org_id = $1 and s.room_id = $2 and ${activeWhere("$3")} and m.status = 'active'`,
-    [roomId, today],
-  );
-  const active = new Map(
-    rows.map((r) => [r.member_id, { id: r.id, seatId: r.seat_id, checkedInAt: r.checked_in_at }]),
-  );
+  const active = await activeInRoom(db, scope, roomId, today);
   let live: PositionEntry[] = [];
   for (const e of entries) {
     const a = active.get(e.memberId);

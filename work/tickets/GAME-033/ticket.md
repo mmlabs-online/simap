@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P1 |
 | Size | S |
 | Areas | api, ui |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-07 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/341 |
 
 Track: GAME (runs on `main`, D144). Branch `ticket/GAME-033` from `origin/main`; PR into `main`.
 
@@ -51,3 +51,9 @@ Spec PRE-09 *Sit spot occupancy*; LAY-07 *Sittable items* (removing an item clea
 - Batch questions 18–22: defaults (Ming, 2026-12-07: "duyệt hết; cho merge GAME-029…033; câu hỏi theo mặc định")
 
 ## Handoff
+
+### 2026-12-07 — claude — DONE
+- Agent calls: 3 build (+ planner sonnet 73k earlier), tokens ~203k build (implementer opus 92k; reviewer opus 73k; security auditor 38k)
+- Done: attempt 1 PASS, security no 🔴; test:db green on a local throwaway Postgres; PR https://github.com/mmlabs-online/simap/pull/341 (Medium, merge approved in batch 2026-12-07-3).
+- In progress / next: CI, merge rule; batch closes.
+- Gotchas: plan predated GAME-030/032 — adaptations in impl-log; pure decider is `src/lib/realtime/sit-spots.ts` (sprites/sit-spots.ts is geometry).

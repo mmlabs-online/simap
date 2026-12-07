@@ -69,6 +69,7 @@ import { useCheckinFlow } from "./useCheckinFlow";
 import { useCheckinSeatRequest } from "./useCheckinSeatRequest";
 import { useMyCharacter } from "./useMyCharacter";
 import { useMyPresence } from "./useMyPresence";
+import { takenSitKeys } from "@/lib/realtime/sit-spots";
 import { createPositionsApi } from "./positions-api";
 import { usePositions } from "./usePositions";
 import { usePresenceMove } from "./usePresenceMove";
@@ -77,7 +78,6 @@ import { useRoomEvents } from "./useRoomEvents";
 import { useRoomPresence } from "./useRoomPresence";
 import { WhosHere } from "./WhosHere";
 
-const EMPTY_SET: ReadonlySet<string> = new Set();
 const NO_POSITIONS = {};
 
 function CheckinPageInner() {
@@ -244,7 +244,16 @@ function CheckinPageInner() {
   const steer = canSteer({ myRoomId: my?.roomId ?? null, shownRoomId: roomId });
   // Shared positions (PRE-09): the own writes go out only while steering; every viewer reads and draws the others.
   const positionsApi = useMemo(() => createPositionsApi(apiFetch), [apiFetch]);
-  const positions = usePositions(positionsApi, roomId, { steer, live: events.live });
+  // GAME-033: a sit write the server refused as taken (the view was stale): stand beside the spot with the cue, no toast.
+  // `usePositions` re-reads the positions after any refusal.
+  const positions = usePositions(positionsApi, roomId, {
+    steer,
+    live: events.live,
+    onRefused: (code, w) => {
+      if (code === "spot_taken" && w.kind === "move")
+        moveHandle.current?.spotTaken({ x: w.x, y: w.y });
+    },
+  });
   refreshPositions.current = positions.refresh;
   const remoteNow =
     members && positions.snapshot
@@ -254,6 +263,8 @@ function CheckinPageInner() {
   const remoteKey = JSON.stringify(remoteNow);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const remote = useMemo(() => remoteNow, [remoteKey]);
+  // The sit spots others hold (the own seat is left out of `remote`): a click on one shows the cue and starts no walk.
+  const takenSitSpots = useMemo(() => takenSitKeys(Object.values(remote)), [remote]);
   // PRE-09: the map's controller fills the handle and reports `away`.
   const moveHandle = useRef<MoveHandle | null>(null);
   const [away, setAway] = useState(false);
@@ -280,7 +291,7 @@ function CheckinPageInner() {
             steer && my
               ? {
                   ownSeatId: my.seatId,
-                  takenSitSpots: EMPTY_SET,
+                  takenSitSpots,
                   onAwayChange: setAway,
                   onDestination: positions.write,
                   handle: moveHandle,
