@@ -88,12 +88,13 @@ describe("snow model", () => {
     expect(fl.every((f) => f.x >= 0 && f.x < 390)).toBe(true);
   });
 
-  it("advanceClock: 33.3 ms -> 1 step; 16 ms twice -> 0 then 1; 5000 ms gap clamps to 3 steps; remainder carried", () => {
+  it("advanceClock: 33.3 ms -> 1 step; 16 ms twice -> 0 then 0, 33.5 ms total -> 1; 5000 ms gap clamps to 3 steps; remainder carried", () => {
     expect(advanceClock(0, 33.4).steps).toBe(1);
     const a = advanceClock(0, 16);
     expect(a.steps).toBe(0);
-    expect(advanceClock(a.acc, 16).steps).toBe(0);
-    expect(advanceClock(a.acc, 17.5).steps).toBe(1);
+    const b = advanceClock(a.acc, 16);
+    expect(b.steps).toBe(0);
+    expect(advanceClock(b.acc, 1.5).steps).toBe(1);
     expect(advanceClock(0, 5000).steps).toBe(3);
     expect(advanceClock(0, 40).acc).toBeCloseTo(40 - 100 / 3, 5);
   });

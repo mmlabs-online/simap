@@ -40,3 +40,36 @@ SIM-142 names used as merged: `EFFECT_DATASET.snowfall` ("seasonSnow"), `EFFECT_
 
 ### Scope self-check
 - Could the diff be smaller? No.
+
+
+## Attempt 2 — 2026-12-07 (REWORK: review.md attempt 1)
+
+### Changes
+- Issue 2: `src/ui/shell/snow-gate.test.ts` — new test stubs the global `MutationObserver` (`vi.stubGlobal`, `afterEach` unstubs) and asserts target === root, options `{ attributes: true, attributeFilter: ["data-season-snow"] }`, callback notifies, cleanup disconnects.
+- Nit: `src/lib/snow.test.ts` advanceClock test renamed ("16 ms twice -> 0 then 0, 33.5 ms total -> 1") and the second call now chains `b.acc`.
+- Nit: `src/ui/shell/SeasonEffects.tsx` caches the `MediaQueryList` lazily at module level (`getMql`), used by `subscribe` and `getSnapshot`.
+- Issue 1 (AC5): measured below, with a blocker for the busy-room part.
+
+### Performance (AC5), measured
+Blocker for the busy check-in room: the signed-in view needs `pnpm dev:token`, which signs in to Identity with a real email and password; none exist in this environment (no `SIMAP_DEV_EMAIL`, no token file). So no busy room (8 walkers + ambient) was reached and the seeded DB was not used (not needed without a signed-in view). Walker cadence and "snow on vs off with 8 walkers" are NOT measured. Needs Ming's post-merge verification (only Ming can move that part of AC5).
+
+What was measured instead: the sign-in screen at `http://127.0.0.1:3000/` (dev server, `pnpm exec next dev`), headless Chromium via Playwright, snow forced on by setting `data-season-snow="on"` on `<html>` (the production gate path), 8 s window after a 1.5 s warm-up. CDP `Emulation.setCPUThrottlingRate` for 4x. Harness wraps `requestAnimationFrame` to time each callback (the snow loop is the only rAF user on this screen), counts `clearRect` calls (= snow draws) and records `longtask` entries. Cost is JS draw time per rAF callback; raster/composite cost is not included (not a Chrome trace). Dev build, so production would be equal or faster.
+
+| Config | Backing store | rAF callbacks / 8 s | Snow draws / 8 s | Mean ms per callback | p95 | max | Long tasks | Snow off: callbacks, long tasks |
+|---|---|---|---|---|---|---|---|---|
+| 1440x900 light | 1440x900 | 480 | 241 (30 fps) | 0.075 | 0.2 | 0.6 | 0 | 0, 0 |
+| 1440x900 dark | 1440x900 | 479 | 240 (30 fps) | 0.083 | 0.2 | 0.5 | 0 | 0, 0 |
+| 390x844 4x CPU light (DPR 3) | 390x844 (DPR 1) | 481 | 241 (30 fps) | 0.208 | 0.7 | 2.4 | 0 | 0, 0 |
+| 390x844 4x CPU dark (DPR 3) | 390x844 (DPR 1) | 473 | 240 (30 fps) | 0.211 | 0.7 | 1.5 | 0 | 0, 0 |
+| 3840x2160 DPR 1 | 3840x2160 | 477 | 240 (30 fps) | 0.064 | 0.2 | 1.0 | 0 | 0, 0 |
+
+Mean cost is well under the 2 ms target (a draw callback is every second rAF, so the mean per actual draw is about double the figure: under 0.5 ms). Draw rate 30 fps. Zero long tasks in every config. Flake count was not read in the browser (3840 cap 120 is unit-tested in `snow.test.ts`). Flake counts / flakes: n/a. Trace files not committed; scratch under the session scratchpad.
+
+### Checks
+- format:check: All matched files use the correct format.
+- typecheck + check:layers: exit 0; "check-layers: 1592 files, no violations".
+- test: Test Files 627 passed | 1 skipped (628); Tests 6442 passed | 7 skipped (6449).
+- build: exit 0.
+
+### Scope self-check
+- Only the review's issues were touched; no new files besides review.md being committed.

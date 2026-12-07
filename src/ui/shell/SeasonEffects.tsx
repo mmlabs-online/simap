@@ -5,9 +5,11 @@ import { SNOW_OFF_QUERY, snowLook } from "@/lib/snow";
 import { createSnowLoop } from "./snow-loop";
 import { snowGateOn, subscribeSnowGate } from "./snow-gate";
 
+let mql: MediaQueryList | undefined;
+const getMql = () => (mql ??= window.matchMedia(SNOW_OFF_QUERY));
 const subscribe = (cb: () => void) =>
-  subscribeSnowGate({ root: document.documentElement, mq: window.matchMedia(SNOW_OFF_QUERY) }, cb);
-const getSnapshot = () => snowGateOn(document.documentElement, window.matchMedia(SNOW_OFF_QUERY));
+  subscribeSnowGate({ root: document.documentElement, mq: getMql() }, cb);
+const getSnapshot = () => snowGateOn(document.documentElement, getMql());
 
 /** Decorative snow layer: no text, never focusable, never takes input; z-25 is SNOW_Z (drift test). */
 export function SnowCanvasView({ ref }: { ref?: React.Ref<HTMLCanvasElement> }) {

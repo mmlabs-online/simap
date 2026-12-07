@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { snowGateOn, subscribeSnowGate } from "./snow-gate";
 
 describe("snow gate", () => {
@@ -47,4 +47,35 @@ describe("snow gate", () => {
     expect(f.state().observed).toBe(root);
     expect(n).toBe(1);
   });
+
+  it("default observer watches the root's data-season-snow attribute only, notifies and disconnects", () => {
+    const calls: { target: unknown; options: unknown }[] = [];
+    let cb: () => void = () => {};
+    let disconnected = false;
+    class FakeMO {
+      constructor(c: () => void) {
+        cb = c;
+      }
+      observe(target: unknown, options: unknown) {
+        calls.push({ target, options });
+      }
+      disconnect() {
+        disconnected = true;
+      }
+    }
+    vi.stubGlobal("MutationObserver", FakeMO);
+    const f = fakes();
+    const root = {};
+    let n = 0;
+    const off = subscribeSnowGate({ root, mq: f.mq }, () => n++);
+    expect(calls).toEqual([
+      { target: root, options: { attributes: true, attributeFilter: ["data-season-snow"] } },
+    ]);
+    cb();
+    expect(n).toBe(1);
+    off();
+    expect(disconnected).toBe(true);
+  });
 });
+
+afterEach(() => vi.unstubAllGlobals());

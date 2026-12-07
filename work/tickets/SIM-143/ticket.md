@@ -9,7 +9,7 @@
 | Gate | none |
 | Depends on | SIM-142 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-07 |
 | Claimed by | claude@2026-12-07T05:00Z |
 | PR | — |
