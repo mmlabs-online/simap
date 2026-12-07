@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | REWORK |
 | Priority | P1 |
 | Size | M |
 | Areas | api, security, architecture |
 | Gate | none |
 | Depends on | GAME-025 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 2 |
 | Created | 2026-12-07 |
 | Claimed by | claude@2026-12-07T13:28:41Z |
 | PR | — |
