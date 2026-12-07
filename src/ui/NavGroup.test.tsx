@@ -33,7 +33,12 @@ describe("NavGroup", () => {
     const headingId = /<p id="([^"]+)"[^>]*>Configurations<\/p>/.exec(html)![1];
     expect(html).toContain(`<ul aria-labelledby="${headingId}"`);
     const links = [...html.matchAll(/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
-    expect(links.map((m) => m[1])).toEqual(["/device-types", "/map-items", "/characters"]);
+    expect(links.map((m) => m[1])).toEqual([
+      "/device-types",
+      "/map-items",
+      "/characters",
+      "/configurations/theme",
+    ]);
     for (const m of links) expect(m[2]).toContain('class="i');
   });
 

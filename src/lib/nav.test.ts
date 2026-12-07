@@ -52,16 +52,27 @@ describe("navItemsFor", () => {
     for (const id of ["deviceTypes", "mapItems", "characters", "theme"])
       expect(ids("admin")).not.toContain(id);
   });
-  it("configurations children in spec order; Theme hidden until SIM-139", () => {
+  it("configurations children in spec order", () => {
     const group = navItemsFor("admin").find((i) => i.id === "configurations")!;
     expect(group.href).toBe("/configurations");
     expect(group.icon).toBe("tune");
-    expect(group.children!.map((c) => c.id)).toEqual(["deviceTypes", "mapItems", "characters"]);
+    expect(group.children!.map((c) => c.id)).toEqual([
+      "deviceTypes",
+      "mapItems",
+      "characters",
+      "theme",
+    ]);
+    expect(group.children!.at(-1)).toMatchObject({ href: THEME_PATH, icon: "contrast" });
     expect(THEME_PATH).toBe("/configurations/theme");
   });
   it("child hrefs keep their URLs", () => {
     const hrefs = navItemsFor("admin").find((i) => i.id === "configurations")!.children!;
-    expect(hrefs.map((c) => c.href)).toEqual(["/device-types", "/map-items", "/characters"]);
+    expect(hrefs.map((c) => c.href)).toEqual([
+      "/device-types",
+      "/map-items",
+      "/characters",
+      "/configurations/theme",
+    ]);
   });
   it("rail items keep seatMGT order", () => {
     const items = navItemsFor("admin");
@@ -130,6 +141,7 @@ describe("configurationItemsFor", () => {
       "deviceTypes",
       "mapItems",
       "characters",
+      "theme",
     ]);
     expect(configurationItemsFor("manager")).toEqual([]);
     expect(configurationItemsFor("user")).toEqual([]);
