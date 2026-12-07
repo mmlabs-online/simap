@@ -15,7 +15,9 @@ import { ambientOn } from "@/lib/sprites/ambient";
 import { hasTransition } from "@/lib/sprites/character";
 import { idleOn } from "@/lib/sprites/idle";
 import { followScroll } from "@/lib/sprites/camera-follow";
+import type { PositionWrite } from "@/lib/realtime/position-queue";
 import { ownHiddenSeat } from "@/lib/sprites/move";
+import { remoteHiddenSeats, remoteWalking, type RemoteTarget } from "@/lib/sprites/remote";
 import { clickAction, tileAtPoint, type MoveHandle } from "@/lib/sprites/move-input";
 import { buildDrawList, TILE } from "@/lib/sprites/placement";
 import { tintStyle } from "@/lib/sprites/time-tint";
@@ -36,6 +38,7 @@ import { Button } from "../Button";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import { downloadRoomPng } from "./exportPng";
 import { useOwnMove, useOwnSync } from "./ownMove";
+import { useRemoteMoves, useRemoteSync } from "./remoteMove";
 import type { CatalogImages } from "./catalog-images";
 import { paintRoom } from "./paint";
 import { SeatOverlay } from "./SeatOverlay";
@@ -53,6 +56,7 @@ import { useWheelZoom } from "./useWheelZoom";
 import { ZoomStepper } from "./ZoomControl";
 
 const CUE_MS = 1200;
+const NO_TARGETS: Readonly<Record<string, RemoteTarget>> = {};
 const STATUS = "rounded-md border border-divider p-4 text-label font-normal text-text-primary";
 
 /** The loading, error and too-large views of the map. */
@@ -78,6 +82,8 @@ export type MoveInputProps = {
   takenSitSpots?: ReadonlySet<string>;
   /** True while the own character's destination is not its seat ("Sit here" / "Back to my seat" show). */
   onAwayChange: (away: boolean) => void;
+  /** One call per walk start of the own character: where it goes now (GAME-032); the page sends it to the server. */
+  onDestination?: (w: PositionWrite) => void;
   /** The map's controller fills it; null until it mounts, so every intent is a no-op. */
   handle: { current: MoveHandle | null };
 };
@@ -96,6 +102,8 @@ export type PresenceMapProps = {
   bubbles?: Readonly<Record<string, string>>;
   /** Focus this seat's button and scroll it into view when `n` changes. */
   focusSeat: { code: string; n: number } | null;
+  /** Other members' characters by seat id (GAME-032): drawn walking and standing or sitting away from their seat. */
+  positions?: Readonly<Record<string, RemoteTarget>>;
   /** Click and arrow-key movement of the own character; absent for everyone who cannot move (PRE-09). */
   move?: MoveInputProps;
 };
@@ -172,8 +180,13 @@ export function RoomMap({
   );
   const move = presenceView?.move;
   const transition = hasTransition(atlas?.manifest);
-  const own = useOwnMove((away) => presenceView?.move?.onAwayChange(away));
+  const own = useOwnMove(
+    (away) => presenceView?.move?.onAwayChange(away),
+    (w) => presenceView?.move?.onDestination?.(w),
+  );
   const ownMotion = own.snap.motion;
+  const remote = useRemoteMoves();
+  const remoteList = useMemo(() => [...remote.motions.values()], [remote.motions]);
   const {
     walks,
     hidden: walkHidden,
@@ -188,6 +201,8 @@ export function RoomMap({
     transition,
     own: own.store,
     ownWalking: ownMotion?.walk != null,
+    remote: remote.store,
+    remoteWalking: remoteWalking(remote.motions),
   });
   const codes = useMemo(
     () => Object.fromEntries(layout.seats.map((seat) => [seat.id, seat.code])),
@@ -205,6 +220,16 @@ export function RoomMap({
     transition,
     codes,
   });
+  useRemoteSync(remote.store, {
+    roomId: presenceView?.roomId ?? "",
+    targets: presenceView?.positions ?? NO_TARGETS,
+    presence,
+    views: seatViews,
+    grid,
+    reduced,
+    transition,
+    busy: walks.length,
+  });
   const handle = move?.handle;
   useEffect(() => {
     if (!handle) return;
@@ -215,9 +240,16 @@ export function RoomMap({
   }, [handle, own.store]);
   // The own seat draws as away while the character is away from it or walking to or from it.
   const ownHidden = ownHiddenSeat(ownMotion);
+  // Keyed by value so a settled remote walk that changes nothing for the static layer does not rebuild the draw list.
+  const remoteHiddenKey = remoteHiddenSeats(remote.motions).sort().join("|");
   const hidden = useMemo(
-    () => (ownHidden === null ? walkHidden : new Set([...walkHidden, ownHidden])),
-    [walkHidden, ownHidden],
+    () =>
+      new Set([
+        ...walkHidden,
+        ...(ownHidden === null ? [] : [ownHidden]),
+        ...(remoteHiddenKey ? remoteHiddenKey.split("|") : []),
+      ]),
+    [walkHidden, ownHidden, remoteHiddenKey],
   );
   // The static layer shows a character walking in as away until it has sat down.
   const drawn = useMemo(() => drawPresence(presence, hidden), [presence, hidden]);
@@ -406,13 +438,19 @@ export function RoomMap({
             className="block"
             style={{ width, height, imageRendering: "pixelated" }}
           />
-          {(walks.length > 0 || idle.length > 0 || ambient.length > 0 || ownShown) && (
+          {(walks.length > 0 ||
+            idle.length > 0 ||
+            ambient.length > 0 ||
+            ownShown ||
+            remoteList.length > 0) && (
             <WalkLayer
               atlas={atlas}
               walks={walks}
               own={ownMotion}
               onOwnSettle={(skip) => (skip ? own.store.skip() : own.store.settle())}
               onOwnFrame={followOwn}
+              remote={remoteList}
+              onRemoteSettle={(skip) => (skip ? remote.store.skip() : remote.store.settle())}
               idle={idle}
               ambient={ambient}
               occluders={list.occluders ?? []}

@@ -10,6 +10,7 @@ import {
   sortPainters,
   type Occluder,
 } from "./depth";
+import { atSeat, type Motion } from "./move";
 import { TILE, type AmbientItem, type IdleSeat } from "./placement";
 import { resolveLook } from "./pixel-look";
 import type { SpriteManifest } from "./types";
@@ -182,5 +183,14 @@ describe("layerPainters", () => {
     const own = { who: { seed: "me", look: null }, frame: stand(4, 1) };
     expect(ids({ ...base, idle: [], walkers: walkerAt(3), own })).toEqual(["own", "w1"]);
     expect(ids({ ...base, idle: [], walkers: walkerAt(0), own })).toEqual(["w1", "own"]);
+  });
+  it("remote motions are sorted by depth with the walkers; a standing rest is drawn; a seat rest is not", () => {
+    const m = (seatId: string, rest: Motion["rest"]): Motion => ({ ...atSeat(seatId, who), rest });
+    const remote = [
+      m("s1", { kind: "stand", tile: { x: 2, y: 3 }, dir: "s" }),
+      m("s2", { kind: "seat" }),
+    ];
+    expect(ids({ ...base, idle: [], walkers: walkerAt(5), remote })).toEqual(["remote:s1", "w1"]);
+    expect(ids({ ...base, idle: [], walkers: walkerAt(1), remote })).toEqual(["w1", "remote:s1"]);
   });
 });

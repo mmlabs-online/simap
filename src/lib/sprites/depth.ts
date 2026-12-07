@@ -1,5 +1,6 @@
 import { ambientPainters, type PulseOp } from "./ambient";
 import { idlePainters } from "./idle";
+import { motionFrame, type Motion } from "./move";
 import { TILE, type AmbientItem, type DrawOp, type IdleSeat, type Rect } from "./placement";
 import type { SpriteManifest } from "./types";
 import { walkerOps, type Who, type WalkFrame } from "./walk";
@@ -81,6 +82,8 @@ export function layerPainters(o: {
   ambient: readonly AmbientItem[];
   walkers: readonly { id: string; who: Who; frame: WalkFrame }[];
   own: { who: Who; frame: WalkFrame } | null;
+  /** Other members' characters (GAME-032): a walk, or a standing or sitting rest; a seat rest draws nothing. */
+  remote?: readonly Motion[];
   occluders: readonly Occluder[];
   manifest: SpriteManifest;
   now: number;
@@ -94,6 +97,10 @@ export function layerPainters(o: {
     })),
     ...o.walkers.map((w) => characterPainter(manifest, w.id, w.who, w.frame, occluders)),
   ];
+  for (const m of o.remote ?? []) {
+    const frame = motionFrame(m, o.now);
+    if (frame) all.push(characterPainter(manifest, `remote:${m.seatId}`, m.who, frame, occluders));
+  }
   if (o.own) all.push(characterPainter(manifest, "own", o.own.who, o.own.frame, occluders));
   return sortPainters(all);
 }

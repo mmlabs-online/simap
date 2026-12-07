@@ -250,3 +250,32 @@ describe("RoomMap export button", () => {
     loaded.on = true;
   });
 });
+
+describe("RoomMap remote positions (GAME-032)", () => {
+  it("without `move`, remote positions render the map for a viewer who cannot steer", () => {
+    loaded.on = true;
+    const html = renderToStaticMarkup(
+      <RoomMap
+        layout={{
+          w: 8,
+          h: 6,
+          floors: [],
+          fixtures: [],
+          seats: [{ id: "s", code: "A1", sprite: "desk.single", x: 3, y: 2, rotation: 0 }],
+        }}
+        seatViews={{}}
+        zoom={1}
+        presenceView={{
+          roomId: "r",
+          openTags: [],
+          onOpenTag: () => {},
+          busy: false,
+          focusSeat: null,
+          positions: { s: { x: 1, y: 1, sit: false } },
+        }}
+      />,
+    );
+    expect(html).toContain("<canvas");
+    expect(html).not.toContain('role="alert"');
+  });
+});
