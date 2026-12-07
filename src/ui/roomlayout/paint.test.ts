@@ -6,6 +6,7 @@ import { canvasSize, screenRect } from "@/lib/sprites/zoom";
 import type { SpriteManifest } from "@/lib/sprites/types";
 import type { Atlas } from "./loadAtlas";
 import {
+  paintExport,
   paintRoom,
   paintWalkers,
   PULSE_FILL,
@@ -717,5 +718,28 @@ describe("paintRoom mine highlight (LAY-06)", () => {
       expect(r[4]).toBeGreaterThan(0);
     }
     expect(rects.length).toBeGreaterThan(0);
+  });
+});
+
+describe("paintExport", () => {
+  const seated: RoomLayout = {
+    ...layout,
+    seats: [{ id: "s1", code: "A1", sprite: "desk.single", x: 1, y: 1, rotation: 0 }],
+  };
+  it("draws the labels after the ops", () => {
+    const log: Call[] = [];
+    const list = buildDrawList(seated, {}, manifest);
+    expect(paintExport(fakeCanvas(log), atlas(), list, 2, {})).toBe(true);
+    const text = log.findIndex((c) => c[0] === "fillText");
+    expect(text).toBeGreaterThan(-1);
+    expect(log[text]![1]).toBe("A1");
+    expect(log.slice(text).some((c) => c[0] === "drawImage")).toBe(false);
+    expect(log.slice(0, text).some((c) => c[0] === "drawImage")).toBe(true);
+  });
+  it("returns false over the canvas budget", () => {
+    const log: Call[] = [];
+    const list = buildDrawList(seated, {}, manifest);
+    expect(paintExport(fakeCanvas(log), atlas(), list, 4000, {})).toBe(false);
+    expect(log.some((c) => c[0] === "fillText")).toBe(false);
   });
 });

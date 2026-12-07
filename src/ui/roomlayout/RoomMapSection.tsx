@@ -35,6 +35,8 @@ type Props = {
   fitToFrame?: boolean;
   /** The room the shown layout belongs to; a new key re-fits. */
   fitKey?: string;
+  /** The room code: adds the "Export PNG" button to the loaded map (check-in only). */
+  exportName?: string;
 };
 
 type Fit = { key: string; floor: Zoom } | null;
@@ -58,6 +60,7 @@ export function RoomMapSection({
   bare = false,
   fitToFrame = false,
   fitKey,
+  exportName,
 }: Props) {
   const [zoom, setZoom] = useState<Zoom>(defaultZoom);
   const [fit, setFit] = useState<Fit>(null);
@@ -110,6 +113,7 @@ export function RoomMapSection({
         presenceView={presenceView}
         fill={fill}
         zoomPlacement={zoomPlacement}
+        exportName={exportName}
         {...fitProps}
       />
     );

@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | ui |
 | Gate | none |
 | Depends on | SIM-116 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-03 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/336 |
 
 > Split from SIM-116 AC5 (batch 2026-12-03-1, question 3, Ming: "các câu theo mặc định"). No layout export exists in the code yet.
 
@@ -47,3 +47,9 @@ Any member can save the room map they are looking at on the check-in view as a P
 
 ## Handoff
 - 2026-12-03 — claude — BACKLOG; split from SIM-116 AC5.
+
+### 2026-12-07 — claude — DONE
+- Agent calls: 5 (planner×1 sonnet 51k; implementer×2 default 61k + 22k; reviewer×2 default 41k + 25k; ~200k total, in/out split not reported)
+- Done: Export PNG on the check-in map (offscreen paint + seat labels, `<code>.png` download, gating, copy, tests). Attempt 1 REWORK (no test for `downloadRoomPng`); attempt 2 PASS. PR https://github.com/mmlabs-online/simap/pull/336.
+- In progress / next: Ming verifies download in Chrome/Firefox/Safari/Android Chrome and a very large room on iOS Safari, then merges.
+- Gotchas: session branch reset by force-push was refused, so the ticket runs on `claude/sim-116b-17966477384784`. Label width is a fixed 7 px/char estimate.
