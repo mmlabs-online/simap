@@ -1,0 +1,223 @@
+"use client";
+
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { SeatPresence } from "@/lib/presence/seat-presence";
+import type { SeatView } from "@/lib/sprites/layout";
+import type { MoveIntent, MoveOutcome } from "@/lib/sprites/move-input";
+import {
+  atSeat,
+  isAway,
+  moveTo,
+  presenceMove,
+  release,
+  restLabel,
+  revalidate,
+  settle,
+  skip,
+  type Motion,
+} from "@/lib/sprites/move";
+import type { ActiveWalk, Intent, Who } from "@/lib/sprites/walk";
+import type { WalkGrid } from "@/lib/sprites/walk-path";
+import { movementCopy } from "../copy/movement";
+
+export type OwnSnap = {
+  motion: Motion | null;
+  /** The member's avatar seed, remembered after check-out so the walk-out is still the controller's. */
+  ownSeed: string | null;
+  /** What the map's live region says after a move ends (PRE-09). */
+  said: string | null;
+};
+
+export type OwnSync = {
+  roomId: string;
+  ownSeatId: string | null;
+  views: Readonly<Record<string, SeatView>>;
+  presence: Readonly<Record<string, SeatPresence>> | undefined;
+  grid: WalkGrid | null;
+  takenSitSpots?: ReadonlySet<string>;
+  reduced: boolean;
+  transition: boolean;
+  codes: Readonly<Record<string, string>>;
+};
+
+type PresenceCtx = { grid: WalkGrid; reduced: boolean; transition: boolean };
+
+const whoOf = (v: SeatView | undefined): Who | null =>
+  v?.avatarSeed
+    ? { seed: v.avatarSeed, look: v.look, ...(v.character ? { character: v.character } : {}) }
+    : null;
+
+/**
+ * The own character's movement (PRE-09): one store per map. Presence walks of the member's own seat, intents from the
+ * map and the controls outside it all land here; it never calls the API (sitting at the own seat writes nothing).
+ * No timers: the clock is read per call, and the walk layer calls `settle` when a frame is done.
+ */
+export function createOwnMove(o: { now: () => number; onAway: (away: boolean) => void }) {
+  let s: OwnSync | null = null;
+  let roomId: string | null = null;
+  let motion: Motion | null = null;
+  let ownSeed: string | null = null;
+  let said: string | null = null;
+  let pending = false;
+  let away = false;
+  let snap: OwnSnap = { motion, ownSeed, said };
+  const subs = new Set<() => void>();
+
+  const emit = () => {
+    snap = { motion, ownSeed, said };
+    subs.forEach((f) => f());
+  };
+  const set = (next: Motion | null) => {
+    if (next === motion) return;
+    motion = next;
+    emit();
+    if (isAway(next) !== away) {
+      away = isAway(next);
+      o.onAway(away);
+    }
+  };
+  const say = (m: Motion) => {
+    const l = restLabel(m);
+    said =
+      l.kind === "seat"
+        ? movementCopy.youAreAtSeat(s?.codes[l.seatId] ?? "")
+        : movementCopy.youAreInRoom;
+    emit();
+  };
+  const ctx = () =>
+    s && s.grid
+      ? {
+          grid: s.grid,
+          takenSitSpots: s.takenSitSpots,
+          now: o.now(),
+          reduced: s.reduced,
+          transition: s.transition,
+        }
+      : null;
+
+  return {
+    subscribe(f: () => void) {
+      subs.add(f);
+      return () => {
+        subs.delete(f);
+      };
+    },
+    get: () => snap,
+    sync(i: OwnSync) {
+      const wasReduced = s?.reduced ?? false;
+      s = i;
+      if (i.roomId !== roomId) {
+        roomId = i.roomId;
+        ownSeed = null;
+        pending = false;
+        said = null;
+        set(null);
+      }
+      const v = i.ownSeatId ? i.views[i.ownSeatId] : undefined;
+      if (v?.avatarSeed) ownSeed = v.avatarSeed;
+      let m = motion;
+      if (i.grid) {
+        if (i.reduced && !wasReduced && m) m = skip(m);
+        if (i.ownSeatId) {
+          const who = whoOf(v);
+          if ((!m || m.seatId !== i.ownSeatId) && who) m = atSeat(i.ownSeatId, who);
+          else if (m) m = revalidate(m, i.grid);
+        } else if (m && m.walk?.mode !== "out") {
+          // Checked out and the room no longer shows the member there: nothing left to walk out.
+          const here =
+            i.presence?.[m.seatId] === "present" && i.views[m.seatId]?.avatarSeed === m.who.seed;
+          if (!here) m = null;
+        }
+      }
+      // The seed may have just become known or the room reset: publish that too.
+      if (m !== motion) set(m);
+      else if (ownSeed !== snap.ownSeed || said !== snap.said) emit();
+    },
+    intent(i: MoveIntent): MoveOutcome {
+      const c = ctx();
+      if (!motion || !c) return { ok: false, reason: "invalid" };
+      const r = moveTo(motion, i, c);
+      if (r.motion !== motion) {
+        said = null;
+        set(r.motion);
+        if (r.outcome.ok && c.reduced) {
+          if (i.kind === "step") pending = true;
+          else say(r.motion);
+        }
+      }
+      return r.outcome;
+    },
+    release() {
+      if (!motion) return;
+      const had = motion.held !== null;
+      const next = release(motion);
+      set(next);
+      if (pending || (had && !next.walk)) {
+        pending = false;
+        say(next);
+      }
+    },
+    presence(intents: readonly Intent[], p: PresenceCtx) {
+      for (const intent of intents) {
+        const next = presenceMove(motion, intent, {
+          ...p,
+          takenSitSpots: s?.takenSitSpots,
+          now: o.now(),
+        });
+        said = null;
+        set(next);
+      }
+    },
+    /** A presence walk of the member that started before the own seat was known: it continues as the own walk. */
+    adopt(walk: ActiveWalk): boolean {
+      if (!s?.ownSeatId) return false;
+      const base = motion ?? atSeat(s.ownSeatId, walk.who);
+      if (!motion?.walk) set({ ...base, walk });
+      return true;
+    },
+    settle() {
+      const c = ctx();
+      if (!motion || !c) return;
+      const next = settle(motion, c);
+      if (next === motion) return;
+      set(next);
+      if (next && !next.walk && next.held === null) say(next);
+    },
+    skip() {
+      if (motion) set(skip(motion));
+    },
+  };
+}
+
+export type OwnMove = ReturnType<typeof createOwnMove>;
+
+/** The store of one map, and its current state. `onAway` is read per call (always the latest). */
+export function useOwnMove(onAway: (away: boolean) => void) {
+  const latest = useRef(onAway);
+  latest.current = onAway;
+  const [store] = useState(() =>
+    createOwnMove({ now: () => performance.now(), onAway: (a) => latest.current(a) }),
+  );
+  const snap = useSyncExternalStore(store.subscribe, store.get, store.get);
+  return { store, snap };
+}
+
+/** Keeps the store in step with the map's room, grid, seat and motion setting. Declare it after `useWalks`. */
+export function useOwnSync(store: OwnMove, i: OwnSync) {
+  useLayoutEffect(() => {
+    store.sync(i);
+    // `i` is a fresh object every render; its parts are the dependencies.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    store,
+    i.roomId,
+    i.ownSeatId,
+    i.views,
+    i.presence,
+    i.grid,
+    i.takenSitSpots,
+    i.reduced,
+    i.transition,
+    i.codes,
+  ]);
+}

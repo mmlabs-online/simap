@@ -14,6 +14,8 @@ import type { SeatShapeRef } from "@/lib/seat-sets/shape";
 import { ambientOn } from "@/lib/sprites/ambient";
 import { hasTransition } from "@/lib/sprites/character";
 import { idleOn } from "@/lib/sprites/idle";
+import { followScroll } from "@/lib/sprites/camera-follow";
+import { ownHiddenSeat } from "@/lib/sprites/move";
 import { clickAction, tileAtPoint, type MoveHandle } from "@/lib/sprites/move-input";
 import { buildDrawList, TILE } from "@/lib/sprites/placement";
 import { tintStyle } from "@/lib/sprites/time-tint";
@@ -31,6 +33,7 @@ import {
   isZoomLimited,
 } from "@/lib/sprites/zoom";
 import { roomlayoutCopy } from "../copy/roomlayout";
+import { useOwnMove, useOwnSync } from "./ownMove";
 import type { CatalogImages } from "./catalog-images";
 import { paintRoom } from "./paint";
 import { SeatOverlay } from "./SeatOverlay";
@@ -73,7 +76,7 @@ export type MoveInputProps = {
   takenSitSpots?: ReadonlySet<string>;
   /** True while the own character's destination is not its seat ("Sit here" / "Back to my seat" show). */
   onAwayChange: (away: boolean) => void;
-  /** The map's controller fills it (GAME-028); null until then, so every intent is a no-op. */
+  /** The map's controller fills it; null until it mounts, so every intent is a no-op. */
   handle: { current: MoveHandle | null };
 };
 
@@ -162,15 +165,55 @@ export function RoomMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [layout, specs, seatShapes, presenceView !== undefined],
   );
-  const { walks, hidden, finish } = useWalks({
+  const move = presenceView?.move;
+  const transition = hasTransition(atlas?.manifest);
+  const own = useOwnMove((away) => presenceView?.move?.onAwayChange(away));
+  const ownMotion = own.snap.motion;
+  const {
+    walks,
+    hidden: walkHidden,
+    finish,
+  } = useWalks({
     roomId: presenceView?.roomId ?? "",
     layout,
     presence,
     seatViews,
     grid,
     reduced,
-    transition: hasTransition(atlas?.manifest),
+    transition,
+    own: own.store,
+    ownWalking: ownMotion?.walk != null,
   });
+  const codes = useMemo(
+    () => Object.fromEntries(layout.seats.map((seat) => [seat.id, seat.code])),
+    [layout],
+  );
+  // After useWalks: its presence intents of the own seat are handled before a reset can drop the motion.
+  useOwnSync(own.store, {
+    roomId: presenceView?.roomId ?? "",
+    ownSeatId: move?.ownSeatId ?? null,
+    views: seatViews,
+    presence,
+    grid,
+    takenSitSpots: move?.takenSitSpots,
+    reduced,
+    transition,
+    codes,
+  });
+  const handle = move?.handle;
+  useEffect(() => {
+    if (!handle) return;
+    handle.current = { intent: own.store.intent };
+    return () => {
+      handle.current = null;
+    };
+  }, [handle, own.store]);
+  // The own seat draws as away while the character is away from it or walking to or from it.
+  const ownHidden = ownHiddenSeat(ownMotion);
+  const hidden = useMemo(
+    () => (ownHidden === null ? walkHidden : new Set([...walkHidden, ownHidden])),
+    [walkHidden, ownHidden],
+  );
   // The static layer shows a character walking in as away until it has sat down.
   const drawn = useMemo(() => drawPresence(presence, hidden), [presence, hidden]);
 
@@ -257,7 +300,6 @@ export function RoomMap({
     enabled: onZoom !== undefined && list !== null && effective !== null && !failed,
     canStep: () => !isPanning(),
   });
-  const move = presenceView?.move;
   useCameraEase(scrollRef, stageRef, {
     zoom: effective ?? 1,
     resetKey: `${fitting}:${JSON.stringify(list?.bounds)}`,
@@ -268,10 +310,9 @@ export function RoomMap({
   useKeySteer(scrollRef, {
     enabled: move !== undefined && list !== null && effective !== null && !failed,
     onStep: (dir) => {
-      move?.handle.current?.intent({ kind: "step", dir });
+      own.store.intent({ kind: "step", dir });
     },
-    // GAME-028 wires the release to its controller.
-    onRelease: () => {},
+    onRelease: () => own.store.release(),
   });
 
   const [cue, setCue] = useState<{ tile: Tile; n: number } | null>(null);
@@ -319,10 +360,21 @@ export function RoomMap({
     });
     if (a.kind === "cue") setCue({ tile: a.tile, n: (cue?.n ?? 0) + 1 });
     else if (a.kind === "intent") {
-      const out = move.handle.current?.intent(a.intent);
-      if (out && !out.ok) setCue({ tile, n: (cue?.n ?? 0) + 1 });
+      const out = own.store.intent(a.intent);
+      if (!out.ok) setCue({ tile, n: (cue?.n ?? 0) + 1 });
     }
   };
+  const followOwn = (x: number, y: number) => {
+    const el = scrollRef.current;
+    if (!el || isPanning()) return;
+    const to = followScroll(el, { x, y }, list.bounds, effective);
+    if (to) {
+      el.scrollLeft = to.left;
+      el.scrollTop = to.top;
+    }
+  };
+  const ownShown =
+    ownMotion !== null && (ownMotion.walk !== null || ownMotion.rest.kind !== "seat");
   const scroll = (
     <div
       ref={scrollRef}
@@ -346,10 +398,13 @@ export function RoomMap({
             className="block"
             style={{ width, height, imageRendering: "pixelated" }}
           />
-          {(walks.length > 0 || idle.length > 0 || ambient.length > 0) && (
+          {(walks.length > 0 || idle.length > 0 || ambient.length > 0 || ownShown) && (
             <WalkLayer
               atlas={atlas}
               walks={walks}
+              own={ownMotion}
+              onOwnSettle={(skip) => (skip ? own.store.skip() : own.store.settle())}
+              onOwnFrame={followOwn}
               idle={idle}
               ambient={ambient}
               bounds={list.bounds}
@@ -399,6 +454,11 @@ export function RoomMap({
   );
   return (
     <div className={fill ? "flex flex-col gap-2 lg:min-h-0 lg:flex-1" : "space-y-2"}>
+      {presenceView && (
+        <p role="status" className="sr-only">
+          {own.snap.said}
+        </p>
+      )}
       {onZoom && !corner && <ZoomStepper zoom={effective} onZoom={onZoom} allowed={allowed} />}
       {isZoomLimited(allowed) && (
         <p role="status" className="text-label font-normal text-text-secondary">
