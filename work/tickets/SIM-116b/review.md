@@ -47,3 +47,51 @@ None.
 
 ### Follow-ups (out of scope)
 - None.
+
+## Attempt 2 — 2026-12-07
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0, "All matched files use the correct format."
+- `pnpm typecheck && pnpm check:layers`: exit 0, "check-layers: 1624 files, no violations"
+- `pnpm test`: exit 0, "Test Files 642 passed | 1 skipped (643); Tests 6655 passed | 7 skipped (6662)". This matches impl-log Attempt 2 (+1 file, +4 tests compared with Attempt 1).
+- `pnpm build`: exit 0
+- `pnpm test:db`: CI-only. Not applicable because there is no schema or server change.
+- `vitest run src/ui/roomlayout/exportPng.test.ts`: 4 passed
+
+### Attempt 1 issues
+- Issue 1 (🔴 untested `downloadRoomPng`): fixed in `src/ui/roomlayout/exportPng.test.ts`. `./paint` is mocked, and `document` and `URL` are stubbed with `vi.stubGlobal`.
+  - (a) `downloads <code>.png and revokes the URL after the timer`: the result is `"ok"`, `download === "A-101.png"`, there is one click, `toBlob` gets `"image/png"`, and revoke runs only after `vi.runAllTimers()`.
+  - (b) `fails without a click when toBlob gives null`.
+  - (c) `fails when toBlob throws a SecurityError`. It uses a plain Error, which the fix instruction allows.
+  - (d) `fails without creating a canvas when the bounds are too large`: `createElement` is not called.
+  - The impl-log records that the button wiring (`RoomMap.tsx:469-472`) is checked by code reading, as the review allowed.
+- Nit (dead `eslint-disable` comment): removed from `src/lib/sprites/export.ts`.
+
+### Acceptance criteria
+- [x] The check-in room map offers "Export PNG" for every tier and downloads a PNG of the shown room named after the room code. Evidence:
+  - `RoomMap.test.tsx › RoomMap export button › is a labelled button when exportName is set`
+  - `CheckinPage.tsx` passes `shownCode`, and the diff has no role gating
+  - `export.test.ts › exportFileName`
+  - `exportPng.test.ts` cases (a) to (d)
+- [x] The image shows the layout as drawn, with no UI chrome. The Attempt 1 evidence still holds: `paintExport` paints on an offscreen canvas, and `paint.test.ts › paintExport`.
+- [x] The action is keyboard reachable, labelled, and works at 390 px. The Attempt 1 evidence still holds: a real `<button type="button">` with visible text, and `w-full sm:w-auto`.
+- [x] A room whose map has not loaded does not offer the action. The Attempt 1 evidence still holds: `RoomMapSection.test.tsx › export gating` and `RoomMap.test.tsx › is absent without exportName and while the atlas loads`.
+
+Ming verification after merge (carry into the PR):
+- In Chrome, Firefox, Safari desktop and Android Chrome, the download works and the PNG opens.
+- A very large room (canvas near the 8192 px limit) on iOS Safari.
+
+### Scope and rules
+- R4: Attempt 2 touched only `exportPng.test.ts`, which is the test the review asked for, and `export.ts` (the nit). No High path was touched.
+- R1: `check:layers` is clean. R5: green, and the new logic has tests. R2, R3, R6 and R7 are not touched.
+- D36: the copy is in `src/ui/copy/roomlayout.ts`.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- `src/lib/sprites/export.ts`: label width uses a fixed 7 px per character, so wide glyphs get squeezed by `fillText` maxWidth. Carried from Attempt 1; acceptable.
+
+### Follow-ups (out of scope)
+- None.
