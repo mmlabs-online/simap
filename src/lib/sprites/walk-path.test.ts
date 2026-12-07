@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { catalogFootprints } from "@/lib/map-items/footprints";
 import { registryFootprints } from "@/lib/validate/layout";
+import { registrySpecs, specsWithSizes } from "./item-spec";
 import type { Placement, RoomLayout, Rotation } from "./layout";
 import { findPath, pathFromDoor, walkGrid, type Tile, type WalkGrid } from "./walk-path";
 import type { SeatShape } from "@/lib/seat-sets/shape";
@@ -28,7 +29,7 @@ const fx = (
   y: number,
   rotation: Rotation = 0,
 ): Placement => ({ id, sprite, x, y, rotation });
-const grid = (layout: RoomLayout) => walkGrid(layout, registryFootprints);
+const grid = (layout: RoomLayout) => walkGrid(layout, registrySpecs);
 const isBlocked = (g: WalkGrid, t: Tile) => g.blocked[t.y * g.w + t.x] === 1;
 const adjacent = (a: Tile, b: Tile) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
 const door = fx("door", "door", 0, 0);
@@ -153,7 +154,7 @@ describe("walkGrid and pathFromDoor", () => {
     );
     const g = walkGrid(
       room({ seats: [desk("s", 1, 1, 90)], fixtures: [plant("p", 4, 3)] }),
-      lookup,
+      specsWithSizes(lookup),
     );
     for (const [x, y] of [
       [4, 3],
@@ -173,7 +174,7 @@ describe("walkGrid and pathFromDoor", () => {
     for (const rotation of [0, 90, 180, 270] as const) {
       const layout = room({ fixtures: [fx("d", "door", 3, 2, rotation)] });
       expect(grid(layout).entries.length).toBeGreaterThan(0);
-      expect(walkGrid(layout, rows).entries.length).toBeGreaterThan(0);
+      expect(walkGrid(layout, specsWithSizes(rows)).entries.length).toBeGreaterThan(0);
     }
   });
 
@@ -207,7 +208,7 @@ describe("walkGrid per seat shape", () => {
   });
 
   it("desk-only: the spot is the goal and there is no chairs entry", () => {
-    const g = walkGrid(room({ seats: [desk("s", 3, 2)], fixtures: [door] }), registryFootprints, {
+    const g = walkGrid(room({ seats: [desk("s", 3, 2)], fixtures: [door] }), registrySpecs, {
       s: DESK,
     });
     expect(g.chairs.s).toBeUndefined();
@@ -219,7 +220,7 @@ describe("walkGrid per seat shape", () => {
   it("chair-only: the anchor is the goal and is not blocked; pathFromDoor reaches it", () => {
     const g = walkGrid(
       room({ seats: [chairSeat("c", 3, 2, 90)], fixtures: [door] }),
-      registryFootprints,
+      registrySpecs,
       {
         c: CHAIR,
       },

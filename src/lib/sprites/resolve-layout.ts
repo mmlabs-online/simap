@@ -1,17 +1,10 @@
-import {
-  LAYOUT_LIMITS,
-  checkLayoutRules,
-  floorCellsWithinCap,
-  footprintAt,
-  registryFootprints,
-  type FootprintLookup,
-} from "@/lib/validate/layout";
+import { LAYOUT_LIMITS, checkLayoutRulesSpec, floorCellsWithinCap } from "@/lib/validate/layout";
 import { STANDARD_SEAT_SHAPE, anchorKey, type SeatShape } from "@/lib/seat-sets/shape";
 import { defaultLayout } from "./default-layout";
 import type { FloorZone, LayoutResponse, Placement, Rotation } from "./layout";
-import { ROTATION_TO_DIR, resolveFrameKey } from "./frame-key";
+import { ROTATION_TO_DIR } from "./frame-key";
+import { footprintOfSpec, registrySpecs, type ItemSpecLookup } from "./item-spec";
 import { seatParts } from "./seat-parts";
-import { REGISTRY } from "./registry";
 
 export type StoredPlacement = { sprite: string; x: number; y: number; rotation: number };
 export type StoredSeat = {
@@ -29,7 +22,12 @@ const ZONE_KEYS = ["sprite", "x", "y", "w", "h"];
 const isInt = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v);
 
 /** Stored floors are untrusted: all-or-nothing, any problem gives the single default floor. */
-export function parseStoredFloors(raw: unknown, w: number, h: number): FloorZone[] {
+export function parseStoredFloors(
+  raw: unknown,
+  w: number,
+  h: number,
+  specs: ItemSpecLookup = registrySpecs,
+): FloorZone[] {
   const fallback: FloorZone[] = [{ sprite: "floor.wood", x: 0, y: 0, w, h }];
   if (!Array.isArray(raw) || raw.length > LAYOUT_LIMITS.floors) return fallback;
   const out: FloorZone[] = [];
@@ -46,7 +44,9 @@ export function parseStoredFloors(raw: unknown, w: number, h: number): FloorZone
       return fallback;
     }
     const zone: FloorZone = { sprite: o.sprite, x: o.x, y: o.y, w: o.w, h: o.h };
-    if (!checkLayoutRules({ w, h, floors: [zone], seats: [], fixtures: [] }).ok) return fallback;
+    if (!checkLayoutRulesSpec({ w, h, floors: [zone], seats: [], fixtures: [] }, specs).ok) {
+      return fallback;
+    }
     out.push(zone);
   }
   return floorCellsWithinCap(out, w, h) ? out : fallback;
@@ -61,7 +61,7 @@ export function resolveLayout(
   room: StoredRoom,
   seatRows: readonly StoredSeat[],
   fixtureRows: readonly StoredFixture[],
-  lookup: FootprintLookup = registryFootprints,
+  specs: ItemSpecLookup = registrySpecs,
 ): Pick<LayoutResponse, "saved" | "layout" | "unplaced"> {
   const seats = seatRows.slice(0, LAYOUT_LIMITS.seats);
   const fixtures = fixtureRows.slice(0, LAYOUT_LIMITS.fixtures);
@@ -69,7 +69,7 @@ export function resolveLayout(
   if (
     w === null ||
     h === null ||
-    !checkLayoutRules({ w, h, floors: [], seats: [], fixtures: [] }).ok
+    !checkLayoutRulesSpec({ w, h, floors: [], seats: [], fixtures: [] }, specs).ok
   ) {
     return { saved: false, layout: defaultLayout(seats), unplaced: [] };
   }
@@ -96,22 +96,17 @@ export function resolveLayout(
       kind === "seat"
         ? { seats: [{ ...one[0], shape }], fixtures: [] }
         : { seats: [], fixtures: one };
-    if (!checkLayoutRules({ w, h, floors: [], ...rules }, lookup).ok) return false;
+    if (!checkLayoutRulesSpec({ w, h, floors: [], ...rules }, specs).ok) return false;
     const rot = p.rotation as Rotation;
-    const key = resolveFrameKey(p.sprite, rot);
-    const fp = footprintAt(p.sprite, rot, lookup);
-    if (key === null || fp === null) return false;
+    const spec = specs(p.sprite);
+    if (spec === null || !spec.rotations.includes(rot)) return false;
+    const fp = footprintOfSpec(spec, rot);
     const cells: number[] = [];
     const parts =
       kind === "seat"
-        ? seatParts(
-            p as StoredPlacement & { rotation: Rotation },
-            shape,
-            fp,
-            REGISTRY[key].dir ?? ROTATION_TO_DIR[rot],
-          )
+        ? seatParts(p as StoredPlacement & { rotation: Rotation }, shape, fp, ROTATION_TO_DIR[rot])
         : null;
-    if (REGISTRY[key].blocks && (!parts || parts.desk)) {
+    if (spec.blocks && (!parts || parts.desk)) {
       for (let dy = 0; dy < fp[1]; dy++) {
         for (let dx = 0; dx < fp[0]; dx++) cells.push((p.y + dy) * w + p.x + dx);
       }
@@ -183,7 +178,7 @@ export function resolveLayout(
     layout: {
       w,
       h,
-      floors: parseStoredFloors(room.floorZones, w, h),
+      floors: parseStoredFloors(room.floorZones, w, h, specs),
       seats: seats.flatMap((s) => placed.get(s.id) ?? []),
       fixtures: outFixtures,
     },

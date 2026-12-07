@@ -8,10 +8,17 @@ import type {
   SeatPlacement,
 } from "@/lib/sprites/layout";
 import { STANDARD_SEAT_SHAPE, anchorKey, type SeatShape } from "@/lib/seat-sets/shape";
-import { ROTATION_TO_DIR, resolveFrameKey } from "@/lib/sprites/frame-key";
+import { ROTATION_TO_DIR } from "@/lib/sprites/frame-key";
+import {
+  footprintOfSpec,
+  registryFootprints,
+  registrySpecs,
+  specsWithSizes,
+  type FootprintLookup,
+  type ItemSpec,
+  type ItemSpecLookup,
+} from "@/lib/sprites/item-spec";
 import { seatParts, type SeatParts } from "@/lib/sprites/seat-parts";
-import { PLACEABLE_ENTRIES, REGISTRY } from "@/lib/sprites/registry";
-import { rotationAllowed } from "@/lib/sprites/rotations";
 import { isCanonicalUuid } from "./uuid";
 
 export const LAYOUT_LIMITS = {
@@ -52,77 +59,14 @@ export type LayoutRulesInput = {
 };
 
 const ROTATIONS: readonly number[] = [0, 90, 180, 270];
-export const FIXTURE_GROUPS: readonly string[] = [
-  "bin",
-  "cabinet",
-  "chart",
-  "circulation",
-  "clock",
-  "cooler",
-  "door",
-  "label",
-  "lamp",
-  "marker",
-  "partition",
-  "plant",
-  "prop",
-  "rack",
-  "screen",
-  "shelf",
-  "sofa",
-  "table",
-  "wall",
-  "whiteboard",
-  "window",
-];
-
-type SpriteInfo = { group: string; directional: boolean };
-
-/** Base keys only: a directional sprite is stored without its `.n/.e/.s/.w` suffix (A3). */
-const SPRITES: ReadonlyMap<string, SpriteInfo> = (() => {
-  const map = new Map<string, SpriteInfo>();
-  for (const [key, entry] of PLACEABLE_ENTRIES) {
-    if (entry.dir === null) map.set(key, { group: entry.group, directional: false });
-  }
-  for (const [key, entry] of PLACEABLE_ENTRIES) {
-    if (entry.dir !== null) map.set(key.slice(0, -2), { group: entry.group, directional: true });
-  }
-  return map;
-})();
-
-/** Group and directional flag of a base sprite key, or null when the registry has none. */
-export function spriteInfo(sprite: string): SpriteInfo | null {
-  return SPRITES.get(sprite) ?? null;
-}
-
-/** Footprint in tiles for a base key at a rotation, read from the registry (never swapped here). */
-export function footprintOf(sprite: string, rotation: Rotation): [number, number] | null {
-  const key = resolveFrameKey(sprite, rotation);
-  if (key === null) return null;
-  return REGISTRY[key].tiles ?? [1, 1];
-}
-
-/**
- * Size of a base key at rotation 0 in tiles, or null when unknown. Lives here, not in `map-items`,
- * because `map-items/library.ts` imports this module (a back-import would be a load-order cycle).
- */
-export type FootprintLookup = (baseKey: string) => readonly [number, number] | null;
-
-/** The registry's sizes (a partial wall without a rotation-0 frame counts as 1x1, like the library seed). */
-export const registryFootprints: FootprintLookup = (k) =>
-  spriteInfo(k) ? (footprintOf(k, 0) ?? [1, 1]) : null;
-
-/** Footprint at a rotation from a lookup: null without a frame for the rotation or a size; 90/270 swap w and h. */
-export function footprintAt(
-  sprite: string,
-  rotation: Rotation,
-  lookup: FootprintLookup,
-): [number, number] | null {
-  if (resolveFrameKey(sprite, rotation) === null) return null;
-  const size = lookup(sprite);
-  if (size === null) return null;
-  return rotation === 90 || rotation === 270 ? [size[1], size[0]] : [size[0], size[1]];
-}
+export {
+  FIXTURE_GROUPS,
+  footprintAt,
+  footprintOf,
+  registryFootprints,
+  spriteInfo,
+  type FootprintLookup,
+} from "@/lib/sprites/item-spec";
 
 const fail = (code: LayoutRuleCode): LayoutFailure => ({ ok: false, code });
 const bad = (field: string): LayoutFailure => ({ ok: false, code: "invalid_request", field });
@@ -130,31 +74,35 @@ const bad = (field: string): LayoutFailure => ({ ok: false, code: "invalid_reque
 type Kind = "seat" | "fixture" | "floor";
 
 /** Seat sprites by rule: the shape's anchor, or (no shapes known) any desk or chair. */
-type SeatRule = (item: { sprite: string; shape?: SeatShape }, info: SpriteInfo) => boolean;
-const anyDeskOrChair: SeatRule = (_item, info) => info.group === "desk" || info.group === "chair";
+type SeatRule = (item: { sprite: string; shape?: SeatShape }, spec: ItemSpec) => boolean;
+const anyDeskOrChair: SeatRule = (_item, spec) => spec.kind === "seat" || spec.kind === "chair";
 const shapeAnchor: SeatRule = (item) =>
   item.sprite === anchorKey(item.shape ?? STANDARD_SEAT_SHAPE);
 
-function spriteOk(kind: Kind, sprite: string, seatRule: SeatRule, item?: object): boolean {
-  const info = SPRITES.get(sprite);
-  if (!info) return false;
-  if (kind === "seat") return seatRule({ sprite, ...item }, info);
-  if (kind === "floor") return info.group === "floor" && !info.directional;
-  return FIXTURE_GROUPS.includes(info.group);
+function spriteOk(
+  kind: Kind,
+  sprite: string,
+  seatRule: SeatRule,
+  specs: ItemSpecLookup,
+  item?: object,
+): boolean {
+  const spec = specs(sprite);
+  if (!spec) return false;
+  if (kind === "seat") return seatRule({ sprite, ...item }, spec);
+  if (kind === "floor") return spec.kind === "floor";
+  return spec.kind === "fixture";
 }
 
 const inGrid = (x: number, y: number, w: number, h: number, gw: number, gh: number) =>
   x >= 0 && y >= 0 && w >= 1 && h >= 1 && x + w <= gw && y + h <= gh;
 
 /** Indices of fixtures whose footprint touches a desk tile (D61). Items that fail the sprite lookup are skipped. */
-export function fixturesOnDesks(
-  layout: LayoutRulesInput,
-  lookup: FootprintLookup = registryFootprints,
-): number[] {
+export function fixturesOnDesksSpec(layout: LayoutRulesInput, specs: ItemSpecLookup): number[] {
   const cells = (item: RulesItem & { shape?: SeatShape }): number[] => {
     if (item.shape?.mode === "chair") return [];
-    const fp = footprintAt(item.sprite, item.rotation as Rotation, lookup);
-    if (fp === null) return [];
+    const spec = specs(item.sprite);
+    if (spec === null || !spec.rotations.includes(item.rotation as Rotation)) return [];
+    const fp = footprintOfSpec(spec, item.rotation as Rotation);
     const out: number[] = [];
     for (let dy = 0; dy < fp[1]; dy++) {
       for (let dx = 0; dx < fp[0]; dx++) out.push((item.y + dy) * 1000 + item.x + dx);
@@ -169,10 +117,19 @@ export function fixturesOnDesks(
   return hits;
 }
 
+/** `fixturesOnDesksSpec` over a size lookup (the registry's by default). */
+export function fixturesOnDesks(
+  layout: LayoutRulesInput,
+  lookup: FootprintLookup = registryFootprints,
+): number[] {
+  return fixturesOnDesksSpec(layout, specsWithSizes(lookup));
+}
+
 /** Grid size, sprite names and rotations: the rules that do not depend on item sizes. */
 function checkGridSpritesRotations(
   layout: LayoutRulesInput,
   seatRule: SeatRule,
+  specs: ItemSpecLookup,
 ): LayoutFailure | null {
   const { grid } = LAYOUT_LIMITS;
   if (!Number.isSafeInteger(layout.w) || layout.w < 1 || layout.w > grid) {
@@ -189,26 +146,31 @@ function checkGridSpritesRotations(
   ];
   for (const [kind, list] of groups) {
     for (const item of list) {
-      if (!spriteOk(kind, item.sprite, seatRule, item)) return fail("layout_unknown_sprite");
+      if (!spriteOk(kind, item.sprite, seatRule, specs, item)) {
+        return fail("layout_unknown_sprite");
+      }
     }
   }
 
   for (const item of [...layout.seats, ...layout.fixtures]) {
     if (!ROTATIONS.includes(item.rotation)) return fail("layout_bad_rotation");
-    if (item.rotation !== 0 && !SPRITES.get(item.sprite)?.directional) {
-      return fail("layout_bad_rotation");
-    }
-    if (!rotationAllowed(item.sprite, item.rotation)) return fail("layout_bad_rotation");
+    const spec = specs(item.sprite);
+    if (item.rotation !== 0 && !spec?.directional) return fail("layout_bad_rotation");
+    if (!spec?.rotations.includes(item.rotation as Rotation)) return fail("layout_bad_rotation");
   }
   return null;
 }
 
 /** The size-independent rules: grid, sprites, rotations, a frame per placed item, zones in bounds. */
-export function checkLayoutBasics(layout: LayoutRulesInput): { ok: true } | LayoutFailure {
-  const early = checkGridSpritesRotations(layout, anyDeskOrChair);
+export function checkLayoutBasics(
+  layout: LayoutRulesInput,
+  specs: ItemSpecLookup = registrySpecs,
+): { ok: true } | LayoutFailure {
+  const early = checkGridSpritesRotations(layout, anyDeskOrChair, specs);
   if (early) return early;
   for (const item of [...layout.seats, ...layout.fixtures]) {
-    if (resolveFrameKey(item.sprite, item.rotation as Rotation) === null) {
+    const spec = specs(item.sprite);
+    if (spec === null || !spec.rotations.includes(item.rotation as Rotation)) {
       return fail("layout_unknown_sprite");
     }
   }
@@ -218,32 +180,40 @@ export function checkLayoutBasics(layout: LayoutRulesInput): { ok: true } | Layo
   return { ok: true };
 }
 
-/** Desk, chair, spot and box of a seat at its stored place; null without a frame or a size for the sprite and rotation. */
+/** Desk, chair, spot and box of a seat at its stored place; null without a spec for the sprite or one that refuses the rotation. */
+export function seatPartsOfSpec(
+  item: RulesItem,
+  shape: SeatShape,
+  specs: ItemSpecLookup,
+): SeatParts | null {
+  const spec = specs(item.sprite);
+  if (spec === null || !spec.rotations.includes(item.rotation as Rotation)) return null;
+  return seatParts(
+    { x: item.x, y: item.y, rotation: item.rotation as Rotation },
+    shape,
+    footprintOfSpec(spec, item.rotation as Rotation),
+    ROTATION_TO_DIR[item.rotation as Rotation],
+  );
+}
+
+/** `seatPartsOfSpec` over a size lookup. */
 export function seatPartsOf(
   item: RulesItem,
   shape: SeatShape,
   lookup: FootprintLookup,
 ): SeatParts | null {
-  const key = resolveFrameKey(item.sprite, item.rotation as Rotation);
-  const fp = footprintAt(item.sprite, item.rotation as Rotation, lookup);
-  if (key === null || fp === null) return null;
-  return seatParts(
-    { x: item.x, y: item.y, rotation: item.rotation as Rotation },
-    shape,
-    fp,
-    REGISTRY[key].dir ?? ROTATION_TO_DIR[item.rotation as Rotation],
-  );
+  return seatPartsOfSpec(item, shape, specsWithSizes(lookup));
 }
 
 /**
  * First failure in a fixed order: grid, sprite, rotation, bounds (items, zones, chairs), overlap, fixture on a desk.
- * Item sizes come from `lookup` (registry by default); blocking, direction and chairs stay on the registry.
+ * Size, blocking, rotations and kind of every item come from `specs`.
  */
-export function checkLayoutRules(
+export function checkLayoutRulesSpec(
   layout: LayoutRulesInput,
-  lookup: FootprintLookup = registryFootprints,
+  specs: ItemSpecLookup,
 ): { ok: true } | LayoutFailure {
-  const early = checkGridSpritesRotations(layout, shapeAnchor);
+  const early = checkGridSpritesRotations(layout, shapeAnchor, specs);
   if (early) return early;
 
   type Placed = { x: number; y: number; w: number; d: number; blocks: boolean };
@@ -254,12 +224,18 @@ export function checkLayoutRules(
     ["fixture", layout.fixtures],
   ] as const) {
     for (const item of list) {
-      const key = resolveFrameKey(item.sprite, item.rotation as Rotation);
-      const fp = footprintAt(item.sprite, item.rotation as Rotation, lookup);
-      if (key === null || fp === null) return fail("layout_unknown_sprite");
+      const spec = specs(item.sprite);
+      if (spec === null || !spec.rotations.includes(item.rotation as Rotation)) {
+        return fail("layout_unknown_sprite");
+      }
+      const fp = footprintOfSpec(spec, item.rotation as Rotation);
       const parts =
         kind === "seat"
-          ? seatPartsOf(item, (item as { shape?: SeatShape }).shape ?? STANDARD_SEAT_SHAPE, lookup)
+          ? seatPartsOfSpec(
+              item,
+              (item as { shape?: SeatShape }).shape ?? STANDARD_SEAT_SHAPE,
+              specs,
+            )
           : null;
       const box = parts?.box ?? { w: fp[0], d: fp[1] };
       if (!inGrid(item.x, item.y, box.w, box.d, layout.w, layout.h)) {
@@ -267,7 +243,7 @@ export function checkLayoutRules(
       }
       // A chair-only seat's tile is its spot below; it never claims the tile as a desk.
       if (!parts || parts.desk) {
-        placed.push({ x: item.x, y: item.y, w: fp[0], d: fp[1], blocks: REGISTRY[key].blocks });
+        placed.push({ x: item.x, y: item.y, w: fp[0], d: fp[1], blocks: spec.blocks });
       }
       if (parts) chairs.push(parts.spot);
     }
@@ -296,8 +272,16 @@ export function checkLayoutRules(
     if (taken.has(cell) || chairCells.has(cell)) return fail("layout_overlap");
     chairCells.add(cell);
   }
-  if (fixturesOnDesks(layout, lookup).length > 0) return fail("layout_fixture_on_desk");
+  if (fixturesOnDesksSpec(layout, specs).length > 0) return fail("layout_fixture_on_desk");
   return { ok: true };
+}
+
+/** `checkLayoutRulesSpec` over a size lookup (the registry's by default). */
+export function checkLayoutRules(
+  layout: LayoutRulesInput,
+  lookup: FootprintLookup = registryFootprints,
+): { ok: true } | LayoutFailure {
+  return checkLayoutRulesSpec(layout, specsWithSizes(lookup));
 }
 
 /** Total floor cells (overlaps counted) within `floorCells` times the grid area. Zones must be in bounds already. */
@@ -393,19 +377,19 @@ function parseShape(body: unknown): { ok: true; value: LayoutSaveValue } | Layou
 }
 
 /** Shape (400), then the layout rules (422); `shapes` (by seat id) is the editor's per-seat shape. Pure: the caller maps the failure to a response. */
-export function validateLayoutSave(
+export function validateLayoutSaveSpec(
   body: unknown,
-  lookup: FootprintLookup = registryFootprints,
+  specs: ItemSpecLookup,
   shapes: Readonly<Record<string, SeatShape>> = {},
 ): { ok: true; value: LayoutSaveValue } | LayoutFailure {
   const parsed = parseShape(body);
   if (!parsed.ok) return parsed;
-  const rules = checkLayoutRules(
+  const rules = checkLayoutRulesSpec(
     {
       ...parsed.value,
       seats: parsed.value.seats.map((s) => (shapes[s.id] ? { ...s, shape: shapes[s.id] } : s)),
     },
-    lookup,
+    specs,
   );
   if (!rules.ok) return rules;
   if (!floorCellsWithinCap(parsed.value.floors, parsed.value.w, parsed.value.h)) {
@@ -414,13 +398,23 @@ export function validateLayoutSave(
   return parsed;
 }
 
+/** `validateLayoutSaveSpec` over a size lookup (the registry's by default). */
+export function validateLayoutSave(
+  body: unknown,
+  lookup: FootprintLookup = registryFootprints,
+  shapes: Readonly<Record<string, SeatShape>> = {},
+): { ok: true; value: LayoutSaveValue } | LayoutFailure {
+  return validateLayoutSaveSpec(body, specsWithSizes(lookup), shapes);
+}
+
 /** Shape (400), then the size-independent rules (422) and the floor cap; sizes are checked in the save. */
 export function parseLayoutSave(
   body: unknown,
+  specs: ItemSpecLookup = registrySpecs,
 ): { ok: true; value: LayoutSaveValue } | LayoutFailure {
   const parsed = parseShape(body);
   if (!parsed.ok) return parsed;
-  const rules = checkLayoutBasics(parsed.value);
+  const rules = checkLayoutBasics(parsed.value, specs);
   if (!rules.ok) return rules;
   if (!floorCellsWithinCap(parsed.value.floors, parsed.value.w, parsed.value.h)) {
     return bad("floors");

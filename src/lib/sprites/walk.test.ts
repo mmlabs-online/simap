@@ -33,7 +33,7 @@ import {
   type WalkState,
 } from "./walk";
 import { walkGrid } from "./walk-path";
-import { registryFootprints } from "@/lib/validate/layout";
+import { registrySpecs } from "@/lib/sprites/item-spec";
 import type { SeatShape } from "@/lib/seat-sets/shape";
 
 const manifest = JSON.parse(
@@ -67,7 +67,7 @@ const layout = (over: Partial<RoomLayout> = {}): RoomLayout => ({
   fixtures: [door],
   ...over,
 });
-const gridOf = (l: RoomLayout) => walkGrid(l, registryFootprints);
+const gridOf = (l: RoomLayout) => walkGrid(l, registrySpecs);
 const plant = (id: string, x: number, y: number) => ({
   id,
   sprite: "plant.large",
@@ -537,7 +537,7 @@ describe("walk-in to a desk-only seat", () => {
   it("ends at its spot with the view from its direction", () => {
     const DESK: SeatShape = { mode: "desk", deskKey: "desk.single", chairKey: null };
     const l = layout();
-    const g = walkGrid(l, registryFootprints, { a: DESK });
+    const g = walkGrid(l, registrySpecs, { a: DESK });
     expect(g.chairs.a).toBeUndefined();
     expect(g.spots.a).toMatchObject({ x: 4, y: 2, dir: "n" });
     const [w] = startWalks(NO_WALKS, [{ kind: "in", seat: "a", who: who("m1") }], g, T0, {
@@ -679,7 +679,7 @@ describe("desk-only and chair-only seats", () => {
   const chair = { ...desk("c", 1, 3), sprite: "chair.office" };
   const shapes = { a: DESK, c: CHAIR };
   const grid = (l = layout({ seats: [desk("a", 4, 1), chair] })) =>
-    walkGrid(l, registryFootprints, shapes);
+    walkGrid(l, registrySpecs, shapes);
   const go = (intents: Intent[], g = grid(), reduced = false) =>
     startWalks(NO_WALKS, intents, g, T0, { reduced });
 
