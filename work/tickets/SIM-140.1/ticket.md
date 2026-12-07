@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-06 |
-| Claimed by | claude@2026-12-07T07:00:00Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/325 |
 
 ## Goal
 Replace the sprite-registry reads in the layout validator, `resolveLayout` and the walk grid with one catalog-driven item spec lookup, so a catalog row without a library entry (LAY-07 phase 3) can later be validated, read and walked. Behaviour for every existing layout stays identical.
@@ -48,3 +48,9 @@ Replace the sprite-registry reads in the layout validator, `resolveLayout` and t
 ## Notes / answers from Ming
 
 ## Handoff
+
+### 2026-12-07 — claude — DONE
+- Agent calls: 3 (implementer×1 opus 122k, reviewer×1 opus 65k, security-ai-generated-code-auditor×1 opus 47k; earlier session: software-architect×1, planner×1).
+- Done: implemented on the session branch `claude/epic-clarke-u95zsa` (plan commits cherry-picked from `ticket/SIM-140.1`); attempt 1 PASS; security review no findings; PR https://github.com/mmlabs-online/simap/pull/325.
+- In progress / next: Ming reviews and merges; then SIM-140.2. Board row on `main` not updated from this session (session may push only its own branch).
+- Gotchas: golden snapshot is from commit 468b5cb6 (old code) and must never be regenerated; follow-ups A2/A3 → SIM-140.3, A4 → SIM-140.2.
