@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-07 |
 | Claimed by | — |
-| PR | https://github.com/mmlabs-online/simap/pull/PRNUM |
+| PR | https://github.com/mmlabs-online/simap/pull/331 |
 
 Track: GAME (runs on `main`, D144). Branch `ticket/GAME-027` from `origin/main`; PR into `main`.
 
@@ -57,6 +57,6 @@ Spec PRE-09 *Input*; PRE-07 skip (Esc only); OQ-118, OQ-119, OQ-122 (D152). Deci
 
 ### 2026-12-07 — claude — DONE
 - Agent calls: 6 (PLAN: frontend-developer×1 33k, ux-architect×1 36k, planner×1 94k + amend 105k; build: implementer×1 73k, reviewer×1 ~60k).
-- Done: implemented attempt 1 (f3bbdf0e); reviewer PASS; PR https://github.com/mmlabs-online/simap/pull/PRNUM (Medium, merge approved).
+- Done: implemented attempt 1 (f3bbdf0e); reviewer PASS; PR https://github.com/mmlabs-online/simap/pull/331 (Medium, merge approved).
 - Next: CI, squash-merge; then GAME-028 (fills `handle.current`, wires `onRelease`, calls `onAwayChange`).
 - Notes for GAME-028: any arrow keyup triggers `onRelease` (also when its keydown was ignored); MoveCue's `role="status"` mounts with text (a persistent empty live region would announce more reliably).
