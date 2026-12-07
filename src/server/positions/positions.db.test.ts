@@ -131,7 +131,10 @@ describe("positions (db)", () => {
     const w = await world();
     const d = newDeps();
     const t = freeTiles(w.grid)[0]!;
-    await pool.query("update presence set checked_out_at = $2 where id = $1", [w.px, NOW]);
+    await pool.query(
+      "update presence set checked_out_at = $2, checked_out_by = 'self' where id = $1",
+      [w.px, NOW],
+    );
     expect(await set(w, d, w.xSub, t.x, t.y)).toMatchObject({
       status: 409,
       code: "not_checked_in",
@@ -164,7 +167,10 @@ describe("positions (db)", () => {
     const t = freeTiles(w.grid)[0]!;
     expect(await set(o, d, o.xSub, t.x, t.y, w.r1)).toMatchObject({ status: 404 });
     expect(await list(o, d, w.r1)).toMatchObject({ ok: false, status: 404 });
-    await pool.query("update rooms set disabled_at = now() where id = $1", [w.r1]);
+    await pool.query("update seats set occupant_id = null where room_id = $1", [w.r1]);
+    await pool.query("update rooms set disabled_at = now(), disabled_by = 'admin' where id = $1", [
+      w.r1,
+    ]);
     expect(await set(w, d, w.xSub, t.x, t.y)).toMatchObject({ status: 404 });
     expect(await list(w, d)).toMatchObject({ ok: false, status: 404 });
   });
@@ -201,7 +207,11 @@ describe("positions (db)", () => {
     const cases: Array<[string, (w: W) => Promise<unknown>]> = [
       [
         "check-out",
-        (w) => pool.query("update presence set checked_out_at = $2 where id = $1", [w.px, NOW]),
+        (w) =>
+          pool.query(
+            "update presence set checked_out_at = $2, checked_out_by = 'self' where id = $1",
+            [w.px, NOW],
+          ),
       ],
       [
         "reopen",

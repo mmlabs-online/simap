@@ -28,7 +28,7 @@ Validator, rate decider, store/limiter/grid cache, hub callerStreams (4 cases), 
 - `pnpm check:layers`: 1643 files, no violations
 - `pnpm test`: 6729 passed | 7 skipped
 - `pnpm build`: exit 0
-- `pnpm test:db`: NOT RUN. Docker daemon unavailable here (`docker compose up` failed: no docker.sock) and no local postgres. `positions.db.test.ts` is typechecked and formatted but never executed; CI must run it. Likely fragile points: the layout-save case (body shape, `sofa` fixture) and tile choice from the default layout.
+- `pnpm test:db`: 715 passed (local throwaway Postgres). First run failed 3 DB tests from fixture errors only (checkout/disabled pair constraints; fixed in tests, no product change).
 
 ### Out-of-plan files
 None.
