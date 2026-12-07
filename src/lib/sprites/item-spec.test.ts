@@ -8,10 +8,13 @@ import {
   type LayoutRulesInput,
 } from "@/lib/validate/layout";
 import { resolveFrameKey } from "./frame-key";
+import { nextRotation } from "./rotations";
 import {
   FIXTURE_GROUPS,
   catalogSpecs,
+  footprintAtSpec,
   footprintOfSpec,
+  nextRotationOf,
   registrySpecs,
   specsWithSizes,
   type ItemKind,
@@ -319,5 +322,56 @@ describe("intended edge changes", () => {
       catalogSpecs(LIB_ROWS),
     );
     expect(r).toEqual({ ok: false, code: "layout_unknown_sprite" });
+  });
+});
+
+describe("footprintAtSpec and nextRotationOf (SIM-140.2)", () => {
+  const custom = (over: Partial<ItemSpec>): ItemSpec => ({
+    w: 3,
+    h: 2,
+    kind: "fixture",
+    group: "custom",
+    directional: false,
+    rotations: [0],
+    blocks: true,
+    layer: "furniture",
+    libraryKey: null,
+    ...over,
+  });
+  const lookup: ItemSpecLookup = (k) =>
+    k === "c.plain"
+      ? custom({})
+      : k === "c.dir"
+        ? custom({ directional: true, rotations: [0, 90, 180, 270] })
+        : k === "c.ns"
+          ? custom({ directional: true, rotations: [0, 180] })
+          : registrySpecs(k);
+
+  it("S1 footprintAtSpec: swaps at 90/270, refuses a rotation a directional item may not take, null when unknown", () => {
+    expect(footprintAtSpec("c.plain", 0, lookup)).toEqual([3, 2]);
+    expect(footprintAtSpec("c.plain", 90, lookup)).toEqual([2, 3]);
+    for (const r of [0, 90, 180, 270] as const) {
+      expect(footprintAtSpec("c.dir", r, lookup)).toEqual(r % 180 === 0 ? [3, 2] : [2, 3]);
+    }
+    expect(footprintAtSpec("c.ns", 180, lookup)).toEqual([3, 2]);
+    expect(footprintAtSpec("c.ns", 90, lookup)).toBeNull();
+    expect(footprintAtSpec("nope", 0, lookup)).toBeNull();
+  });
+
+  it("S2 nextRotationOf equals nextRotation for every registry spec", () => {
+    let directional = 0;
+    for (const key of LIBRARY_ITEMS.map((i) => i.builtinKey)) {
+      const spec = registrySpecs(key)!;
+      for (const r of [0, 90, 180, 270] as const) {
+        if (spec.directional) {
+          directional++;
+          expect(nextRotationOf(spec, r), `${key} ${r}`).toBe(nextRotation(key, r));
+        } else expect(nextRotationOf(spec, r)).toBe(0);
+      }
+    }
+    expect(directional).toBeGreaterThan(40);
+    expect(nextRotationOf(custom({ directional: true, rotations: [0, 90, 180, 270] }), 270)).toBe(
+      0,
+    );
   });
 });

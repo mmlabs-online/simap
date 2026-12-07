@@ -1,6 +1,6 @@
 import type { Zoom } from "@/lib/sprites/layout";
 import { TILE } from "@/lib/sprites/placement";
-import { footprintAt, registryFootprints, type FootprintLookup } from "@/lib/validate/layout";
+import { footprintAtSpec, registrySpecs, type ItemSpecLookup } from "@/lib/sprites/item-spec";
 import type { Draft, EditorItem } from "./types";
 
 export type Point = { x: number; y: number };
@@ -26,11 +26,8 @@ export function dragDelta(start: Point, now: Point, zoom: Zoom): Point {
 }
 
 /** Tiles an item covers, from the lookup's footprint at its rotation. */
-export function footprintCells(
-  item: EditorItem,
-  lookup: FootprintLookup = registryFootprints,
-): Point[] {
-  const [fw, fh] = footprintAt(item.sprite, item.rotation, lookup) ?? [1, 1];
+export function footprintCells(item: EditorItem, lookup: ItemSpecLookup = registrySpecs): Point[] {
+  const [fw, fh] = footprintAtSpec(item.sprite, item.rotation, lookup) ?? [1, 1];
   const cells: Point[] = [];
   for (let dy = 0; dy < fh; dy++) {
     for (let dx = 0; dx < fw; dx++) cells.push({ x: item.x + dx, y: item.y + dy });
@@ -41,9 +38,9 @@ export function footprintCells(
 /** Top-left tile and size of an item's footprint. */
 export function footprintBox(
   item: EditorItem,
-  lookup: FootprintLookup = registryFootprints,
+  lookup: ItemSpecLookup = registrySpecs,
 ): { x: number; y: number; w: number; h: number } {
-  const [w, h] = footprintAt(item.sprite, item.rotation, lookup) ?? [1, 1];
+  const [w, h] = footprintAtSpec(item.sprite, item.rotation, lookup) ?? [1, 1];
   return { x: item.x, y: item.y, w, h };
 }
 
@@ -52,7 +49,7 @@ export function itemAt(
   draft: Draft,
   tx: number,
   ty: number,
-  lookup: FootprintLookup = registryFootprints,
+  lookup: ItemSpecLookup = registrySpecs,
 ): EditorItem | null {
   const covers = (i: EditorItem) => footprintCells(i, lookup).some((c) => c.x === tx && c.y === ty);
   for (const kind of ["seat", "fixture"] as const) {
@@ -69,7 +66,7 @@ export function itemsInRect(
   draft: Draft,
   a: Point,
   b: Point,
-  lookup: FootprintLookup = registryFootprints,
+  lookup: ItemSpecLookup = registrySpecs,
 ): EditorItem[] {
   const x0 = Math.min(a.x, b.x);
   const x1 = Math.max(a.x, b.x);

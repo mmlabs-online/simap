@@ -1,14 +1,11 @@
 import { STANDARD_SEAT_SHAPE, anchorKey, type SeatShapeRef } from "@/lib/seat-sets/shape";
 import type { FloorZone, RoomLayout, Rotation } from "@/lib/sprites/layout";
-import { nextRotation, rotationAllowed } from "@/lib/sprites/rotations";
+import { nextRotationOf, registrySpecs, type ItemSpecLookup } from "@/lib/sprites/item-spec";
 import {
   LAYOUT_LIMITS,
-  checkLayoutRules,
-  fixturesOnDesks,
-  registryFootprints,
-  seatPartsOf,
-  spriteInfo,
-  type FootprintLookup,
+  checkLayoutRulesSpec,
+  fixturesOnDesksSpec,
+  seatPartsOfSpec,
   type LayoutRulesInput,
 } from "@/lib/validate/layout";
 import { seatSetOf } from "./seat-sets";
@@ -88,9 +85,9 @@ export function rulesInput(draft: Draft): LayoutRulesInput {
 /** Drops fixtures that sit on a desk (older layouts, D61). Other items and keys are kept. */
 export function withoutDeskFixtures(
   draft: Draft,
-  lookup: FootprintLookup = registryFootprints,
+  lookup: ItemSpecLookup = registrySpecs,
 ): { draft: Draft; dropped: number } {
-  const hits = new Set(fixturesOnDesks(rulesInput(draft), lookup));
+  const hits = new Set(fixturesOnDesksSpec(rulesInput(draft), lookup));
   if (hits.size === 0) return { draft, dropped: 0 };
   let n = -1;
   const items = draft.items.filter((i) => i.kind !== "fixture" || !hits.has(++n));
@@ -98,8 +95,8 @@ export function withoutDeskFixtures(
 }
 
 /** Run the shared layout rules on a candidate; a refusal leaves the caller's draft untouched. */
-function checked(next: Draft, lookup: FootprintLookup): OpResult {
-  const r = checkLayoutRules(rulesInput(next), lookup);
+function checked(next: Draft, lookup: ItemSpecLookup): OpResult {
+  const r = checkLayoutRulesSpec(rulesInput(next), lookup);
   if (r.ok) return { ok: true, draft: next };
   // `invalid_request` is a shape error a draft cannot produce.
   return { ok: false, code: r.code === "invalid_request" ? "layout_out_of_bounds" : r.code };
@@ -112,7 +109,7 @@ export function placeSeat(
   x: number,
   y: number,
   rotation: Rotation = 0,
-  lookup: FootprintLookup = registryFootprints,
+  lookup: ItemSpecLookup = registrySpecs,
 ): OpResult {
   const k = draft.nextKey;
   const item: EditorItem = {
@@ -137,7 +134,7 @@ export function placeItem(
   x: number,
   y: number,
   rotation: Rotation = 0,
-  lookup: FootprintLookup = registryFootprints,
+  lookup: ItemSpecLookup = registrySpecs,
 ): OpResult {
   if (sprite === STANDARD_SEAT_SHAPE.deskKey) {
     return placeSeat(draft, seatSetOf({}), x, y, rotation, lookup);
@@ -162,7 +159,7 @@ export function placeFromTray(
   x: number,
   y: number,
   rotation: Rotation = 0,
-  lookup: FootprintLookup = registryFootprints,
+  lookup: ItemSpecLookup = registrySpecs,
 ): OpResult {
   const ref = draft.tray.find((t) => t.id === seatId);
   if (!ref) return { ok: false, code: "layout_unknown_sprite" };
@@ -193,7 +190,7 @@ export function moveItems(
   keys: readonly string[],
   dx: number,
   dy: number,
-  lookup: FootprintLookup = registryFootprints,
+  lookup: ItemSpecLookup = registrySpecs,
 ): OpResult {
   const sel = new Set(keys);
   return checked(
@@ -209,17 +206,17 @@ export function moveItems(
 export function rotateItems(
   draft: Draft,
   keys: readonly string[],
-  lookup: FootprintLookup = registryFootprints,
+  lookup: ItemSpecLookup = registrySpecs,
 ): OpResult {
   const sel = new Set(keys);
-  const turnable = (i: EditorItem) => sel.has(i.key) && spriteInfo(i.sprite)?.directional === true;
+  const turnable = (i: EditorItem) => sel.has(i.key) && lookup(i.sprite)?.directional === true;
   if (!draft.items.some(turnable)) return { ok: false, code: "layout_bad_rotation" };
   return checked(
     {
       ...draft,
       items: draft.items.map((i) => {
         if (!sel.has(i.key)) return i;
-        return { ...i, rotation: turnable(i) ? nextRotation(i.sprite, i.rotation) : 0 };
+        return { ...i, rotation: turnable(i) ? nextRotationOf(lookup(i.sprite)!, i.rotation) : 0 };
       }),
     },
     lookup,
@@ -237,18 +234,18 @@ export function switchSeatSet(
   draft: Draft,
   key: string,
   set: SeatShapeRef,
-  lookup: FootprintLookup = registryFootprints,
+  lookup: ItemSpecLookup = registrySpecs,
 ): OpResult {
   const item = draft.items.find((i) => i.key === key);
   if (!item || item.kind !== "seat") return { ok: false, code: "layout_unknown_sprite" };
   if (seatSetOf(item).setId === set.setId) return { ok: true, draft };
-  const old = seatPartsOf(item, seatSetOf(item), lookup);
+  const old = seatPartsOfSpec(item, seatSetOf(item), lookup);
   if (!old) return { ok: false, code: "layout_unknown_sprite" };
 
   const sprite = anchorKey(set);
-  const at = (rotation: Rotation) => seatPartsOf({ sprite, x: 0, y: 0, rotation }, set, lookup);
-  const allowed = (r: Rotation) =>
-    spriteInfo(sprite)?.directional ? rotationAllowed(sprite, r) : r === 0;
+  const at = (rotation: Rotation) => seatPartsOfSpec({ sprite, x: 0, y: 0, rotation }, set, lookup);
+  const anchor = lookup(sprite);
+  const allowed = (r: Rotation) => (anchor?.directional ? anchor.rotations.includes(r) : r === 0);
   const rotation =
     [item.rotation, ...ROTATIONS].find((r) => allowed(r) && at(r)?.spot.dir === old.spot.dir) ?? 0;
   const origin = at(rotation);
@@ -300,7 +297,7 @@ export function resizeRoom(
   draft: Draft,
   w: number,
   h: number,
-  lookup: FootprintLookup = registryFootprints,
+  lookup: ItemSpecLookup = registrySpecs,
 ): OpResult {
   const max = LAYOUT_LIMITS.grid;
   if (!Number.isInteger(w) || !Number.isInteger(h) || w < 1 || h < 1 || w > max || h > max) {
@@ -329,7 +326,7 @@ export function currentFloor(draft: Draft): CurrentFloor {
 export function setFloor(
   draft: Draft,
   sprite: string,
-  lookup: FootprintLookup = registryFootprints,
+  lookup: ItemSpecLookup = registrySpecs,
 ): OpResult {
   const floors = [{ sprite, x: 0, y: 0, w: draft.w, h: draft.h }];
   return checked({ ...draft, floors }, lookup);

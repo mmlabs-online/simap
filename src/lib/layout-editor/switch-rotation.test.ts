@@ -1,10 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { registrySpecs, type ItemSpecLookup } from "@/lib/sprites/item-spec";
 
 // A chair that only faces south: the way the person faced (north) is not allowed, so the switch falls back to 0.
-vi.mock("@/lib/sprites/rotations", async (orig) => ({
-  ...(await orig<typeof import("@/lib/sprites/rotations")>()),
-  rotationAllowed: (base: string, r: number) => (base === "chair.office" ? r === 0 : true),
-}));
+const southChair: ItemSpecLookup = (k) =>
+  k === "chair.office" ? { ...registrySpecs(k)!, rotations: [0] } : registrySpecs(k);
 
 import { toShapeRef } from "./seat-sets";
 import { draftFromLayout, switchSeatSet } from "./draft";
@@ -42,7 +41,7 @@ describe("switchSeatSet rotation fallback (SIM-112)", () => {
       [],
       { [A]: BOTH },
     );
-    const r = switchSeatSet(d, `s:${A}`, CHAIR);
+    const r = switchSeatSet(d, `s:${A}`, CHAIR, southChair);
     if (!r.ok) throw new Error(r.code);
     expect(r.draft.items[0]).toMatchObject({ sprite: "chair.office", x: 4, y: 4, rotation: 0 });
   });

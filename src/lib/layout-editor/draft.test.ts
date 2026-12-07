@@ -4,7 +4,8 @@ import { buildDrawList } from "@/lib/sprites/placement";
 import { defaultLayout } from "@/lib/sprites/default-layout";
 import type { RoomLayout } from "@/lib/sprites/layout";
 import type { SpriteManifest } from "@/lib/sprites/types";
-import { checkLayoutRules, registryFootprints, type FootprintLookup } from "@/lib/validate/layout";
+import { specsWithSizes } from "@/lib/sprites/item-spec";
+import { checkLayoutRules, registryFootprints } from "@/lib/validate/layout";
 import {
   currentFloor,
   deleteItems,
@@ -326,7 +327,7 @@ describe("fixtures and desks (D61)", () => {
 });
 
 describe("catalog lookup", () => {
-  const wide: FootprintLookup = (k) => (k === "prop.mug" ? [3, 1] : registryFootprints(k));
+  const wide = specsWithSizes((k) => (k === "prop.mug" ? [3, 1] : registryFootprints(k)));
   const d = empty({ fixtures: [{ id: "", sprite: "prop.mug", x: 8, y: 2, rotation: 0 }] });
   const code = (r: OpResult) => (r.ok ? "ok" : r.code);
 

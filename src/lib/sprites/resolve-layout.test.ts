@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { catalogFootprints } from "@/lib/map-items/footprints";
-import { checkLayoutRules, registryFootprints } from "@/lib/validate/layout";
-import { specsWithSizes } from "./item-spec";
+import { checkLayoutRules, checkLayoutRulesSpec } from "@/lib/validate/layout";
+import { catalogSpecs, registrySpecs } from "./item-spec";
 import { REGISTRY } from "./registry";
 import {
   parseStoredFloors,
@@ -270,12 +269,12 @@ describe("registry keys", () => {
 });
 
 describe("catalog lookup", () => {
-  const big = catalogFootprints([{ builtinKey: "plant.large", w: 2, h: 2 }], registryFootprints);
+  const big = catalogSpecs([{ builtinKey: "plant.large", w: 2, h: 2 }], registrySpecs);
 
   it("a stored fixture overlapping at the catalog size is dropped; at library size both stay", () => {
     const fixtures = [fixture(1, at(0, 4, "plant.large")), fixture(2, at(1, 5, "plant.large"))];
     expect(resolveLayout(room(), [], fixtures).layout.fixtures).toHaveLength(2);
-    const r = resolveLayout(room(), [], fixtures, specsWithSizes(big));
+    const r = resolveLayout(room(), [], fixtures, big);
     expect(r.layout.fixtures.map((f) => f.id)).toEqual([id(1001)]);
   });
 
@@ -284,7 +283,7 @@ describe("catalog lookup", () => {
       room(),
       [seat(1, at(2, 0))],
       [fixture(1, at(1, 0, "plant.large"))],
-      specsWithSizes(big),
+      big,
     );
     expect(r.layout.seats[0]).toMatchObject({ x: 2, y: 0 });
     expect(r.layout.fixtures).toEqual([]);
@@ -297,9 +296,9 @@ describe("catalog lookup", () => {
       fixture(3, at(11, 7, "plant.large")),
       fixture(4, at(4, 4, "plant.large")),
     ];
-    const r = resolveLayout(room(), [seat(1, at(5, 0))], fixtures, specsWithSizes(big));
+    const r = resolveLayout(room(), [seat(1, at(5, 0))], fixtures, big);
     expect(r.layout.fixtures.length).toBeLessThan(fixtures.length);
-    expect(checkLayoutRules(r.layout, big)).toEqual({ ok: true });
+    expect(checkLayoutRulesSpec(r.layout, big)).toEqual({ ok: true });
   });
 });
 

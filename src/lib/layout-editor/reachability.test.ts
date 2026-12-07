@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MapView } from "@/lib/sprites/map-view";
 import type { Placement, RoomLayout, Rotation } from "@/lib/sprites/layout";
-import { registryFootprints } from "@/lib/validate/layout";
+import { registrySpecs } from "@/lib/sprites/item-spec";
 import { draftFromLayout } from "./draft";
 import { editorFlags, editorReducer, initEditor, savePayload } from "./editor-state";
 import { draftWarnings } from "./reachability";
@@ -33,7 +33,7 @@ const fx = (id: string, sprite: string, x: number, y: number): Placement => ({
 const S = "11111111-1111-4111-8111-111111111111";
 const door = fx("door", "door", 0, 0);
 const plant = (id: string, x: number, y: number) => fx(id, "plant.large", x, y);
-const warn = (d: Draft) => draftWarnings(d, registryFootprints);
+const warn = (d: Draft) => draftWarnings(d, registrySpecs);
 const draftOf = (l: RoomLayout) => draftFromLayout(l, []);
 
 describe("draftWarnings", () => {

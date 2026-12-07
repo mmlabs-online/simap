@@ -14,7 +14,8 @@ import {
   type PointerSample,
 } from "./pointer-gesture";
 import type { Tool } from "./place-tool";
-import { registryFootprints, type FootprintLookup } from "@/lib/validate/layout";
+import { specsWithSizes } from "@/lib/sprites/item-spec";
+import { registryFootprints } from "@/lib/validate/layout";
 
 const draft = draftFromLayout(
   {
@@ -228,9 +229,9 @@ describe("dragPreview", () => {
 });
 
 describe("catalog lookup", () => {
-  const wide: FootprintLookup = (k) => (k === "plant.large" ? [4, 1] : registryFootprints(k));
+  const wide = specsWithSizes((k) => (k === "plant.large" ? [4, 1] : registryFootprints(k)));
 
-  it("gestureDown hit and marquee use ctx.footprints; dragPreview boxes have the catalog size", () => {
+  it("gestureDown hit and marquee use ctx.specs; dragPreview boxes have the catalog size", () => {
     const sample = (x: number): DownSample => ({
       id: 1,
       offset: { x: 0, y: 0 },
@@ -244,8 +245,8 @@ describe("catalog lookup", () => {
       const g = gestureDown(idle, sample(x), c).gesture;
       return g.kind === "press" ? g.hit : "none";
     };
-    expect(hit(ctx({ footprints: wide }), 12)).toBeNull();
-    expect(hit(ctx({ footprints: wide }), 11)).toBe(P);
+    expect(hit(ctx({ specs: wide }), 12)).toBeNull();
+    expect(hit(ctx({ specs: wide }), 11)).toBe(P);
     const m: Gesture = {
       kind: "marquee",
       id: 1,

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { SeatShape } from "@/lib/seat-sets/shape";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
+import { catalogSpecs, registrySpecs } from "./item-spec";
 import type { LayoutItem, RoomLayout, SeatDevice, SeatView } from "./layout";
 import { buildDrawList, type DrawList } from "./placement";
 import type { Direction, SpriteManifest } from "./types";
@@ -28,6 +29,7 @@ export function draw(layout: RoomLayout, opts: DrawOpts = {}): DrawList {
   const { items, image, presence, idle, ambient, shapes } = opts;
   return buildDrawList(layout, opts.views ?? {}, manifest, opts.devices ?? {}, undefined, {
     items,
+    specs: catalogSpecs(items ?? [], registrySpecs),
     image,
     presence,
     idle,

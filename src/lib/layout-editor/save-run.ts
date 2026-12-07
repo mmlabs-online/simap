@@ -1,7 +1,8 @@
 import type { LayoutSaveValue } from "@/lib/sprites/layout";
 import type { MapView } from "@/lib/sprites/map-view";
 import { SEAT_LIMITS } from "@/lib/seats/types";
-import { validateLayoutSave, type FootprintLookup } from "@/lib/validate/layout";
+import { registrySpecs, type ItemSpecLookup } from "@/lib/sprites/item-spec";
+import { validateLayoutSaveSpec } from "@/lib/validate/layout";
 import {
   assignCreatedSeats,
   buildSavePayload,
@@ -47,7 +48,7 @@ export type SaveInput = {
   baseline: Draft;
   baseVersion: number;
   roomId: string;
-  footprints?: FootprintLookup;
+  specs?: ItemSpecLookup;
 };
 
 /**
@@ -112,7 +113,11 @@ export async function runSave(input: SaveInput, api: SaveApi): Promise<SaveOutco
     stage = "put";
     const built = buildSavePayload(draft, input.baseVersion, baseline);
     if (!built.ok) return fail(built.reason);
-    const checked = validateLayoutSave(built.value, input.footprints, draftShapes(draft));
+    const checked = validateLayoutSaveSpec(
+      built.value,
+      input.specs ?? registrySpecs,
+      draftShapes(draft),
+    );
     if (!checked.ok) return fail(checked.code);
     const saved = await api.saveLayout(input.roomId, built.value);
     return saved.ok ? { status: "saved", view: saved.value } : fail(saved.code);

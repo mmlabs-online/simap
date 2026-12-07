@@ -23,6 +23,7 @@ import { STANDARD_REF, draftShapes, hiddenNewSeatSets, seatSetOf, toShapeRef } f
 import { itemAt, footprintBox } from "./tiles";
 import type { Draft, OpResult } from "./types";
 import { registryFootprints, seatPartsOf } from "@/lib/validate/layout";
+import { registrySpecs } from "@/lib/sprites/item-spec";
 
 const A = "00000000-0000-4000-8000-00000000000a";
 const T = "00000000-0000-4000-8000-0000000000f1";
@@ -183,9 +184,9 @@ describe("draft per mode", () => {
 
   it("tiles: a chair-only seat is hit and boxed by its one tile", () => {
     const d = ok(placeSeat(empty(), CHAIR, 4, 4));
-    expect(itemAt(d, 4, 4, registryFootprints)?.key).toBe(d.items[0]!.key);
-    expect(itemAt(d, 5, 4, registryFootprints)).toBeNull();
-    expect(footprintBox(d.items[0]!, registryFootprints)).toMatchObject({ w: 1, h: 1 });
+    expect(itemAt(d, 4, 4, registrySpecs)?.key).toBe(d.items[0]!.key);
+    expect(itemAt(d, 5, 4, registrySpecs)).toBeNull();
+    expect(footprintBox(d.items[0]!, registrySpecs)).toMatchObject({ w: 1, h: 1 });
   });
 });
 
@@ -406,7 +407,7 @@ describe("reachability with shapes", () => {
       [],
       { [A]: CHAIR },
     );
-    expect(draftWarnings(d, registryFootprints)).toEqual({ noDoor: false, unreachable: [] });
+    expect(draftWarnings(d, registrySpecs)).toEqual({ noDoor: false, unreachable: [] });
   });
 });
 
@@ -424,7 +425,7 @@ describe("switching a placed seat's set (SIM-112)", () => {
     const i = d.items[0]!;
     return seatPartsOf(i, seatSetOf(i), registryFootprints)!.spot;
   };
-  const sw = (d: Draft, set: SeatShapeRef) => switchSeatSet(d, `s:${A}`, set, registryFootprints);
+  const sw = (d: Draft, set: SeatShapeRef) => switchSeatSet(d, `s:${A}`, set, registrySpecs);
 
   it("desk+chair → desk-only keeps x, y, rotation, key, seatId, code; sprite = desk key; set = target", () => {
     for (const rotation of ROTS) {

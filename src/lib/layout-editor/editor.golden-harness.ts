@@ -1,7 +1,6 @@
-import { catalogFootprints } from "@/lib/map-items/footprints";
+import { catalogSpecs, registrySpecs } from "@/lib/sprites/item-spec";
 import type { LayoutSaveValue } from "@/lib/sprites/layout";
 import type { MapView } from "@/lib/sprites/map-view";
-import { registryFootprints } from "@/lib/validate/layout";
 import type { SeatShapeRef } from "@/lib/seat-sets/shape";
 import {
   moveItems,
@@ -28,7 +27,7 @@ export type Rows = readonly { builtinKey: string; w: number; h: number }[];
 export type Mode = "registry" | { catalog: Rows };
 
 const lookupOf = (mode: Mode) =>
-  mode === "registry" ? registryFootprints : catalogFootprints(mode.catalog, registryFootprints);
+  mode === "registry" ? registrySpecs : catalogSpecs(mode.catalog, registrySpecs);
 
 const API: SaveApi = {
   remove: async () => ({ ok: true, value: null }),
@@ -67,7 +66,7 @@ export function editor(mode: Mode) {
         },
       };
       const out = await runSave(
-        { draft: d, baseline: d, baseVersion: 1, roomId: "room", footprints: lk },
+        { draft: d, baseline: d, baseVersion: 1, roomId: "room", specs: lk },
         api,
       );
       return out.status === "saved" ? `saved(${calls.length})` : out.code;

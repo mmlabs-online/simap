@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { catalogFootprints } from "@/lib/map-items/footprints";
-import { registryFootprints } from "@/lib/validate/layout";
-import { registrySpecs, specsWithSizes } from "./item-spec";
+import { catalogSpecs, registrySpecs } from "./item-spec";
 import type { Placement, RoomLayout, Rotation } from "./layout";
 import { findPath, pathFromDoor, walkGrid, type Tile, type WalkGrid } from "./walk-path";
 import type { SeatShape } from "@/lib/seat-sets/shape";
@@ -145,16 +143,16 @@ describe("walkGrid and pathFromDoor", () => {
   });
 
   it("the catalog footprint wins and rotation 90 swaps width and height", () => {
-    const lookup = catalogFootprints(
+    const lookup = catalogSpecs(
       [
         { builtinKey: "plant.large", w: 2, h: 2 },
         { builtinKey: "desk.single", w: 3, h: 1 },
       ],
-      registryFootprints,
+      registrySpecs,
     );
     const g = walkGrid(
       room({ seats: [desk("s", 1, 1, 90)], fixtures: [plant("p", 4, 3)] }),
-      specsWithSizes(lookup),
+      lookup,
     );
     for (const [x, y] of [
       [4, 3],
@@ -170,11 +168,11 @@ describe("walkGrid and pathFromDoor", () => {
   });
 
   it("a door is found by its base sprite at every rotation, with or without a catalog row", () => {
-    const rows = catalogFootprints([{ builtinKey: "door", w: 1, h: 2 }], registryFootprints);
+    const rows = catalogSpecs([{ builtinKey: "door", w: 1, h: 2 }], registrySpecs);
     for (const rotation of [0, 90, 180, 270] as const) {
       const layout = room({ fixtures: [fx("d", "door", 3, 2, rotation)] });
       expect(grid(layout).entries.length).toBeGreaterThan(0);
-      expect(walkGrid(layout, specsWithSizes(rows)).entries.length).toBeGreaterThan(0);
+      expect(walkGrid(layout, rows).entries.length).toBeGreaterThan(0);
     }
   });
 
