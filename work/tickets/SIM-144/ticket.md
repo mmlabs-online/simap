@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-07 |
 | Claimed by | — |
-| PR | https://github.com/mmlabs-online/simap/pull/PRNUM |
+| PR | https://github.com/mmlabs-online/simap/pull/324 |
 
 ## Goal
 When the org's Season cursor is on, the normal arrow becomes a pixel stocking, while every other cursor keeps its meaning.
@@ -51,6 +51,6 @@ Spec SHL-06 *Season cursor*; OQ-132, OQ-133, OQ-134 (D153); D138 (original art).
 
 ### 2026-12-07 — claude — DONE (Ming merges after the art review)
 - Agent calls: 3 in total (planner×1 sonnet 61k, fast lane; implementer×1 71k; reviewer×1 50k).
-- Done: implemented attempt 1 (69be4abc); reviewer PASS; PR https://github.com/mmlabs-online/simap/pull/PRNUM. Contact sheet: work/tickets/SIM-144/stocking-contact.png.
+- Done: implemented attempt 1 (69be4abc); reviewer PASS; PR https://github.com/mmlabs-online/simap/pull/324. Contact sheet: work/tickets/SIM-144/stocking-contact.png.
 - Next: Ming reviews the art (AC5) and merges, or asks for a redraw (edit the rows in `scripts/seasons/stocking-cursor.mjs`, then `node scripts/seasons/stocking-cursor.mjs`).
 - Gotchas: out-of-plan edit to `src/lib/color/tokens.test.ts` (strips the `@layer base` block before counting season blocks); the hotspot is the white halo pixel, one pixel up-left of the dark tip; Safari `image-set` hotspot unverified.
