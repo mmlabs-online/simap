@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P3 |
 | Size | S |
 | Areas | ui |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-07T12:48:58Z |
 | PR | — |
 
 > Split from SIM-116 AC5 (batch 2026-12-03-1, question 3, Ming: "các câu theo mặc định"). No layout export exists in the code yet.
