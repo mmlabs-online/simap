@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BACKLOG |
 | Priority | P1 |
 | Size | M |
 | Areas | ui, architecture |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-07 |
-| Claimed by | claude@2026-12-07T06:59Z |
+| Claimed by | — |
 | PR | — |
 
 Track: GAME (runs on `main`, D144). Branch `ticket/GAME-028` from `origin/main`; PR into `main`.
@@ -48,6 +48,8 @@ Spec PRE-09 *Who can move, where*, *Drawing* (reduced motion), *Shared positions
 - Manual: walk, re-route, sit, reload.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-07, batch 2026-12-07-2). Ming: "duyệt hết; cho merge GAME-025, 027, 028; câu hỏi theo mặc định" (batch questions 1–14 at their defaults).
+- Merge approved (2026-12-07, batch 2026-12-07-2).
 —
 
 ## Handoff
