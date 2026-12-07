@@ -70,6 +70,7 @@ export const API_ERROR_CODES = [
   "layout_item_hidden",
   "invalid_look",
   "invalid_season",
+  "invalid_effect",
   "no_seat_in_room",
   "already_checked_in",
   "not_checked_in",

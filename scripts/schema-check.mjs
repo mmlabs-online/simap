@@ -245,6 +245,10 @@ try {
     "1 later run applies org_settings",
     later.some((l) => l.includes("org_settings")),
   );
+  check(
+    "1 later run applies org_settings_effects",
+    later.some((l) => l.includes("org_settings_effects")),
+  );
   const second = await run();
   check("1 second run is up to date", second.length === 1 && second[0] === "up to date");
 
@@ -2554,7 +2558,7 @@ try {
       await rows(
         `select column_name from information_schema.columns where table_name = 'org_settings'`,
       )
-    ).length === 4,
+    ).length === 5,
   );
   check(
     "28 null, 'christmas' and 'new-year-2027' accepted",
@@ -2582,6 +2586,52 @@ try {
       "org_settings_pkey",
     ),
   );
+
+  // 28b org settings effects (SIM-141)
+  const setEff = (/** @type {string} */ lit) =>
+    q(`insert into org_settings (org_id, effects) values ($1, ${lit}::text[])`, [randomUUID()]);
+  {
+    const org = randomUUID();
+    await q(`insert into org_settings (org_id) values ($1)`, [org])();
+    check(
+      "28 effects default '{}' for a row inserted without it",
+      (await rows(`select effects::text as e from org_settings where org_id = $1`, [org]))[0]?.e ===
+        "{}",
+    );
+    await q(`delete from org_settings where org_id = $1`, [org])();
+  }
+  check(
+    "28 effects null refused (23502)",
+    refused(
+      await tx(q(`insert into org_settings (org_id, effects) values ($1, null)`, [randomUUID()])),
+      "23502",
+    ),
+  );
+  check(
+    "28 effects '{}', '{snowfall,season-cursor}', '{future-kind}' accepted",
+    (await tx(async () => {
+      await setEff(`'{}'`)();
+      await setEff(`'{snowfall,season-cursor}'`)();
+      await setEff(`'{future-kind}'`)();
+    }, false)) === null,
+  );
+  for (const bad of [
+    `'{Snowfall}'`,
+    `'{""}'`,
+    `'{"a b"}'`,
+    `'{"a,b"}'`,
+    `'{NULL}'`,
+    `'{snow_fall}'`,
+    `'{9tet}'`,
+    `array['${"a".repeat(33)}']`,
+    `array['a','b','c','d','e','f','g','h','i']`,
+    `'{{snowfall}}'`,
+  ]) {
+    check(
+      `28 effects ${bad.slice(0, 40)} refused (23514 org_settings_effects_check)`,
+      refused(await tx(setEff(bad)), "23514", "org_settings_effects_check"),
+    );
+  }
 
   // extras
   const reqIns = q(
