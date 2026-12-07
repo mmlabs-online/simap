@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Severity | S2 |
 | Priority | P1 |
 | Size | S |
@@ -15,7 +15,7 @@
 | Needs Ming | M-146 |
 | Attempts | 0 |
 | Created | 2026-12-05 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-07T01:26:23Z |
 | PR | — |
 
 ## Report
@@ -95,6 +95,7 @@ Ming, 2026-12-05 (summary of his report, measured in the browser):
 - 2026-12-05 Ming: full report above (current state, expected, fix direction, acceptance at three desktop sizes).
 
 - Waiting for Ming: plan approval (P1, gate policy high-paths+P1).
+- Plan approved (2026-12-07, Ming: "duyệt plan BUG-013").
 
 ## Handoff
 - 2026-12-05 — claude — recorded; record PR https://github.com/mmlabs-online/simap/pull/294
