@@ -1,5 +1,4 @@
-const PREFIX = "mm_org_id:";
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { ORG_ID_KEY_PREFIX as PREFIX, UUID_RE } from "@/lib/identity/device-keys";
 
 const key = (accountId: string) => PREFIX + accountId.toLowerCase();
 

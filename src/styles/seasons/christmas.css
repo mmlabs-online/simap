@@ -1,0 +1,21 @@
+/* SHL-04 Christmas season: overrides only the brand and accent tokens, in light and in dark. Unlayered, imported after
+   tokens.css; the dark block (two attributes) wins over base dark whatever the order. */
+[data-season="christmas"] {
+  --color-workspace-primary: #c62839;
+  --color-workspace-hover: #b01f30;
+  --color-workspace-action: #a6192e;
+  --color-workspace-action-hover: #8c1426;
+  --color-pixel-primary: #1f6b3a;
+  --color-pixel-hover: #17562d;
+  --color-focus: #2e7d4f;
+}
+
+[data-season="christmas"][data-theme="dark"] {
+  --color-workspace-primary: #e5484d;
+  --color-workspace-hover: #d63a45;
+  --color-workspace-action: #d0293a;
+  --color-workspace-action-hover: #b81f30;
+  --color-pixel-primary: #2c8049;
+  --color-pixel-hover: #23693b;
+  --color-focus: #f2c14e;
+}

@@ -1,5 +1,4 @@
-const KEY = "mm_account_id";
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { ACCOUNT_ID_KEY as KEY, UUID_RE } from "@/lib/identity/device-keys";
 
 /** The only auth value kept on the device (consumers.md): the Identity account session id, not a secret. */
 export function readAccountId(): string | null {

@@ -1,6 +1,7 @@
 import type { ApiErrorCode } from "@/lib/api/error";
 import { ApiAccessError } from "@/lib/api/fetch";
 import { parseSeason, type Season } from "@/lib/season";
+import { UUID_RE } from "./device-keys";
 import { TIERS } from "@/lib/tier";
 import type { Tier } from "@/lib/tier";
 import type { AuthError } from "./types";
@@ -52,12 +53,13 @@ export type MeResult =
         tier: Tier;
         email: string;
         member?: { id?: string; displayName: string; needsProfile: boolean };
+        org?: string;
         season?: Season | null;
       };
     };
 
 export type MeView =
-  | { kind: "ready"; tier: Tier; email: string }
+  | { kind: "ready"; tier: Tier; email: string; org: string | null; season: Season | null }
   | { kind: "profile"; tier: Tier; email: string; displayName: string }
   | { kind: "needOrg" }
   | { kind: "noAccess"; code: "forbidden" | "member_deactivated" }
@@ -76,7 +78,13 @@ export function viewForMe(result: MeResult): MeView {
         email: result.me.email,
         displayName: member.displayName,
       };
-    return { kind: "ready", tier: result.me.tier, email: result.me.email };
+    return {
+      kind: "ready",
+      tier: result.me.tier,
+      email: result.me.email,
+      org: result.me.org ?? null,
+      season: result.me.season ?? null,
+    };
   }
   if (result.status === 401) return { kind: "signedOut", error: { code: "no_access" } };
   if (result.status === 403) {
@@ -131,7 +139,15 @@ export async function readMeResult(res: Response): Promise<MeResult> {
       : undefined;
   const me =
     res.status === 200 && tier && typeof obj.email === "string"
-      ? { tier, email: obj.email, member, season: parseSeason(obj.season) }
+      ? {
+          tier,
+          email: obj.email,
+          member,
+          ...(typeof obj.org === "string" && UUID_RE.test(obj.org)
+            ? { org: obj.org.toLowerCase() }
+            : {}),
+          season: parseSeason(obj.season),
+        }
       : undefined;
   return {
     status: res.status,
