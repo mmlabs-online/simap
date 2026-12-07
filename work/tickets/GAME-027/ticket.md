@@ -1,0 +1,54 @@
+# GAME-027: Check-in map input model for free movement
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P3 |
+| Size | M |
+| Areas | ui, ux |
+| Gate | none |
+| Depends on | GAME-025 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-07 |
+| Claimed by | — |
+| PR | — |
+
+Track: GAME (runs on `main`, D144). Branch `ticket/GAME-027` from `origin/main`; PR into `main`.
+
+## Goal
+On the check-in view a member can tell their character where to go by click, tap or arrow keys without breaking seat detail, panning or chat typing.
+
+## Scope reference
+Spec PRE-09 *Input*; PRE-07 skip (Esc only); OQ-109, OQ-110, OQ-113 (D151). Decision D151.
+
+## Scope
+- Click/tap on a free tile or free sit spot → move intent; click on a seat still opens seat detail; a drag that pans never moves.
+- Arrow keys move one tile when the map is focused in the room of the active check-in (repeat at 357 ms/tile); Shift + arrows pan there; arrows pan elsewhere as today; ignored while focus is in an input/textarea/contenteditable.
+- Replace the window-level skip in `useWalks.ts`: Esc alone skips PRE-07 walks.
+- "Sit here" in the own checked-in seat's detail; "Back to my seat" beside Check out while away; "can't reach" cue (not colour alone).
+- UI copy in `src/ui/copy/`.
+
+## Out of scope
+- Moving the character (GAME-028).
+- Server writes (GAME-030).
+
+## Acceptance criteria
+- [ ] A click on a free tile emits a move intent; a click on any seat opens its detail; a pan drag emits neither.
+- [ ] Arrow keys emit one-tile intents only when the map has focus in the check-in room; Shift + arrows pan; typing in chat never moves.
+- [ ] Only Esc skips running walks; clicks, taps, arrows and drags never skip.
+- [ ] "Sit here" and "Back to my seat" show only in the stated conditions and are keyboard-operable and labelled.
+- [ ] Members not checked in (or in another room) get no move intents.
+
+## Technical notes
+- Files: `src/ui/roomlayout/useWalks.ts`, `RoomMap.tsx`, `useDragPan.ts`, `SeatOverlay.tsx`, check-in view, copy file.
+- Risks: click vs drag on touch; keyboard focus handling.
+
+## Test plan
+- Unit: intent mapping (tile/seat/drag/key) and skip rule.
+- Manual: desktop + 390 px.
+
+## Notes / answers from Ming
+—
+
+## Handoff

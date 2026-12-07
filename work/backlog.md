@@ -292,6 +292,15 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-137 | Season colour framework and the Christmas palette | MERGED | P1 | M | architecture, ui | SIM-136 | plan-approval | 0 | 2026-12-07 |
 | SIM-138 | Configurations nav group for Admin settings pages | MERGED | P1 | M | ui, ux | — | plan-approval | 0 | 2026-12-07 |
 | SIM-139 | Configurations → Theme page to set the org season | MERGED | P1 | S | ui, ux | SIM-136, SIM-137, SIM-138 | plan-approval | 0 | 2026-12-07 |
+| GAME-025 | Walk grid: free tiles and sit targets | BACKLOG | P3 | S | architecture | — | none | 0 | 2026-12-07 |
+| GAME-026 | Sittable `chair.public` catalog item and sofa sit spots | BACKLOG | P3 | M | db, ui, architecture | GAME-025 | plan-approval | 0 | 2026-12-07 |
+| GAME-027 | Check-in map input model for free movement | BACKLOG | P3 | M | ui, ux | GAME-025 | none | 0 | 2026-12-07 |
+| GAME-028 | Own character movement controller | BACKLOG | P3 | M | ui, architecture | GAME-025, GAME-027 | none | 0 | 2026-12-07 |
+| GAME-029 | Depth-sorted character drawing with furniture | BACKLOG | P3 | M | ui, architecture | GAME-028 | none | 0 | 2026-12-07 |
+| GAME-030 | Ephemeral room position API | BACKLOG | P3 | M | api, security, architecture | GAME-025 | none | 0 | 2026-12-07 |
+| GAME-031 | `positions` room signal | BACKLOG | P3 | S | api, architecture, security | GAME-030 | none | 0 | 2026-12-07 |
+| GAME-032 | Other members' characters: drawing and sync | BACKLOG | P3 | M | ui, architecture | GAME-029, GAME-031 | none | 0 | 2026-12-07 |
+| GAME-033 | Sit spot occupancy: one sitter per spot | BACKLOG | P3 | S | api, ui | GAME-026, GAME-030, GAME-032 | none | 0 | 2026-12-07 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 
