@@ -82,6 +82,8 @@ export const API_ERROR_CODES = [
   "not_checked_in_here",
   "room_disabled",
   "too_many_messages",
+  "position_invalid",
+  "too_many_moves",
   "invalid_message",
   "invalid_mention",
   "too_many_mentions",
