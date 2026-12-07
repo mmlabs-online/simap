@@ -12,10 +12,15 @@ export type NavId =
   | "approvals"
   | "groups"
   | "audit"
+  | "configurations"
   | "deviceTypes"
   | "mapItems"
   | "characters"
+  | "theme"
   | "roomEditor";
+
+/** Ids of the Configurations sub-entries, in nav order. */
+export type ConfigChildId = "deviceTypes" | "mapItems" | "characters" | "theme";
 
 export type NavItem = {
   id: NavId;
@@ -24,10 +29,29 @@ export type NavItem = {
   minTier: Tier;
   /** `rail`: shown in the nav rail / bottom bar. `room`: contextual action on Room detail. */
   placement: "rail" | "room";
+  /** Sub-entries of a nav group (Configurations, SHL-05); the group itself is a top-level item. */
+  children?: readonly NavItem[];
 };
 
 export const CHECKIN_PATH = "/checkin";
 export const DASHBOARD_PATH = "/dashboard";
+export const CONFIGURATIONS_PATH = "/configurations";
+export const THEME_PATH = "/configurations/theme";
+/** The Theme page (SHL-04) lands with SIM-139, which sets this to true; until then the entry is hidden. */
+export const THEME_PAGE_READY = false;
+
+const CONFIGURATION_CHILDREN: readonly NavItem[] = [
+  {
+    id: "deviceTypes",
+    href: "/device-types",
+    icon: "category",
+    minTier: "admin",
+    placement: "rail",
+  },
+  { id: "mapItems", href: "/map-items", icon: "chair", minTier: "admin", placement: "rail" },
+  { id: "characters", href: "/characters", icon: "palette", minTier: "admin", placement: "rail" },
+  { id: "theme", href: THEME_PATH, icon: "contrast", minTier: "admin", placement: "rail" },
+].filter((item) => THEME_PAGE_READY || item.id !== "theme") as readonly NavItem[];
 
 const NAV_ITEMS: readonly NavItem[] = [
   // Dashboard and Members are hidden from a User's nav (D97); the pages and API stay open to them.
@@ -48,19 +72,12 @@ const NAV_ITEMS: readonly NavItem[] = [
   // "groups" (/groups) is hidden from the nav while Group/Project features are on hold (D65); the page stays.
   { id: "audit", href: "/audit", icon: "history", minTier: "admin", placement: "rail" },
   {
-    id: "deviceTypes",
-    href: "/device-types",
-    icon: "category",
+    id: "configurations",
+    href: CONFIGURATIONS_PATH,
+    icon: "tune",
     minTier: "admin",
     placement: "rail",
-  },
-  { id: "mapItems", href: "/map-items", icon: "chair", minTier: "admin", placement: "rail" },
-  {
-    id: "characters",
-    href: "/characters",
-    icon: "palette",
-    minTier: "admin",
-    placement: "rail",
+    children: CONFIGURATION_CHILDREN,
   },
   {
     id: "roomEditor",
@@ -94,6 +111,20 @@ export function homeFor(tier: Tier): "checkin" | "dashboard" {
 export function isActive(item: NavItem, pathname: string): boolean {
   if (item.href === "/") return pathname === "/";
   return pathname === item.href || pathname.startsWith(`${item.href}/`);
+}
+
+/** True on the item's own pages or on any page of one of its sub-entries. */
+export function isGroupActive(item: NavItem, pathname: string): boolean {
+  return isActive(item, pathname) || (item.children ?? []).some((c) => isActive(c, pathname));
+}
+
+/** The Configurations sub-entries an Admin sees, in order; none for lower tiers (SYS-01: UX only). */
+export function configurationItemsFor(tier: Tier): NavItem[] {
+  return (
+    navItemsFor(tier)
+      .find((i) => i.id === "configurations")
+      ?.children?.slice() ?? []
+  );
 }
 
 export function roomEditorHref(code: string): string {

@@ -153,7 +153,7 @@ describe("AppShellView", () => {
     }
   });
 
-  it("admin on /rooms/A1: nav landmark, 12 links, one aria-current", () => {
+  it("admin on /rooms/A1: nav landmark, 10 links, one aria-current", () => {
     const html = render("admin", "/rooms/A1");
     expect(html).toContain(`<nav aria-label="${shellCopy.navLabel}"`);
     expect(hrefs(html)).toEqual([
@@ -166,9 +166,7 @@ describe("AppShellView", () => {
       "/portal",
       "/approvals",
       "/audit",
-      "/device-types",
-      "/map-items",
-      "/characters",
+      "/configurations",
     ]);
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
     expect(
@@ -425,6 +423,65 @@ describe("AppShellView slice 4: sidebar, controls, tokens", () => {
         /<span aria-hidden="true" data-slot="nav-indicator" class="[^"]*bg-workspace-primary/,
       );
     }
+  });
+
+  describe("Configurations group", () => {
+    const group = (html: string, slot: string) =>
+      new RegExp(
+        `<div data-slot="${slot}"[^>]*>([\\s\\S]*?)(?=<div data-slot="nav-group-|</nav>)`,
+      ).exec(navHtml(html))![1];
+
+    it("manager and user have no Configurations entry or sub-entry links", () => {
+      for (const tier of ["manager", "user"] as const) {
+        const html = render(tier, "/");
+        for (const h of ["/configurations", "/device-types", "/map-items", "/characters"])
+          expect(hrefs(html)).not.toContain(h);
+        expect(navHtml(html)).not.toContain(shellCopy.nav.configurations);
+      }
+    });
+
+    it("expanded group is open on a child page with the child current", () => {
+      const html = render("admin", "/map-items");
+      const nav = navHtml(html);
+      const header = /<button[^>]*aria-controls="([^"]+)"[^>]*>/.exec(
+        group(html, "nav-group-expanded"),
+      )!;
+      expect(header[0]).toContain('aria-expanded="true"');
+      expect(group(html, "nav-group-expanded")).toContain(`<ul id="${header[1]}"`);
+      const subs = [...nav.matchAll(/<a [^>]*data-slot="nav-subitem"[^>]*>/g)].map((m) => m[0]);
+      const subHrefs = subs.map((l) => /href="([^"]+)"/.exec(l)![1]);
+      expect(subHrefs.slice(0, 3)).toEqual(["/device-types", "/map-items", "/characters"]);
+      expect(subHrefs).not.toContain("/configurations/theme");
+      for (const l of subs)
+        expect(l).toContain("pl-[calc(var(--space-3)+var(--space-8)+var(--space-3))]");
+      expect(nav.match(/aria-current="page"/g)).toHaveLength(1);
+      expect(
+        subs
+          .filter((l) => l.includes('aria-current="page"'))
+          .map((l) => /href="([^"]+)"/.exec(l)![1]),
+      ).toEqual(["/map-items"]);
+      for (const slot of ["nav-group-mobile", "nav-group-expanded", "nav-group-rail"])
+        expect(group(html, slot).match(/data-slot="nav-indicator"/g), slot).toHaveLength(1);
+    });
+
+    it("expanded group is closed off its pages", () => {
+      const html = render("admin", "/rooms");
+      const expanded = group(html, "nav-group-expanded");
+      expect(expanded).toContain('aria-expanded="false"');
+      expect(expanded).not.toContain("nav-subitem");
+      expect(expanded).not.toContain("nav-indicator");
+      expect(navHtml(html)).not.toContain("nav-subitem");
+    });
+
+    it("mobile Configurations entry links to /configurations and is current there", () => {
+      const onPage = group(render("admin", "/configurations"), "nav-group-mobile");
+      expect(/<a [^>]*>/.exec(onPage)![0]).toContain('href="/configurations"');
+      expect(onPage).toContain('aria-current="page"');
+      const onChild = group(render("admin", "/characters"), "nav-group-mobile");
+      expect(onChild).not.toContain("aria-current");
+      expect(onChild).toContain("nav-indicator");
+      expect(onChild).toContain("i f");
+    });
   });
 
   it("header controls and skip link", () => {
