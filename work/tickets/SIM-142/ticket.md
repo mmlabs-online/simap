@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P1 |
 | Size | M |
 | Areas | ui, ux, architecture |
 | Gate | none |
 | Depends on | SIM-141 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-07 |
-| Claimed by | claude@2026-12-07T04:44Z |
-| PR | — |
+| Claimed by | — |
+| PR | PR_URL |
 
 ## Goal
 Admins switch Snowfall and Season cursor on the Theme page, and every member's browser knows the org's effects from first load, on sign-in screens too, following changes like the season.
@@ -49,3 +49,9 @@ Spec SHL-06 *Org setting (Admin)*, *Where and when*; SHL-05 Theme page; OQ-128 (
 - Merge approved (2026-12-07, batch 2026-12-07-1).
 
 ## Handoff
+
+### 2026-12-07 — claude — DONE
+- Agent calls: 6 in total (consult and plan in the PLAN phase: frontend-developer×1 39k, ux-architect×1 34k, planner×1 opus 108k; build: implementer×1 92k, reviewer×1 67k, security-ai-generated-code-auditor×1 52k).
+- Done: implemented attempt 1 (cb96ff8a); reviewer PASS; security PASS; PR PR_URL (Medium, merge approved in batch 2026-12-07-1).
+- In progress / next: CI, then squash-merge under the batch merge rule; then SIM-143.
+- Gotchas: the switch is a native checkbox `role="switch"` + `appearance-none` (`screen-tokens.test.ts` bans `peer-focus-visible:`); `MeResult.me.effects` optional, defaulted to `[]`. Manual two-tab check not run (unit tests only).
