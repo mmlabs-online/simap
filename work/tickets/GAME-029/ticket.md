@@ -56,3 +56,7 @@ Spec PRE-09 *Drawing*; PRE-06 as amended (away-from-seat look); OQ-121 (D152); V
 - Done: attempt 1 PASS; merged origin/main (SIM-116b, paint.test.ts conflict: kept both); Checks green (6679 tests); PR https://github.com/mmlabs-online/simap/pull/337 (Medium, merge approved).
 - Next: CI, then the merge rule. AC2 → GAME-034.
 - Gotchas: another session put GAME-029 to PLANNING on main at 13:11 UTC (branch `claude/game-029-179664907032640`, consult only); flagged in the PR.
+
+### 2026-12-07 — claude — MERGED
+- #337 green, tier medium, merge approved; squash-merged by the agent (25a845d0). Checks on main green (6679 tests).
+- Ming after merge: re-run `/dev/roommap-busy` in desktop Chrome at 1× and 2×; walk around desks, a sofa and a wall in a real room. The other session's GAME-029 branch (`claude/game-029-179664907032640`, BLOCKED on plan approval, M-149 on that branch only) is superseded.
