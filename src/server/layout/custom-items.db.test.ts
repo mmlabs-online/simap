@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { deflateSync, crc32 } from "node:zlib";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { initEditor, savePayload } from "@/lib/layout-editor/editor-state";
 import { LIBRARY_ITEMS } from "@/lib/map-items/library";
 import { MAP_ITEM_LIMITS } from "@/lib/map-items/types";
 import { catalogSpecs, isCustomKey, registrySpecs } from "@/lib/sprites/item-spec";
@@ -229,6 +230,46 @@ describe("custom map items (db)", () => {
     expect(v.layout.floors).toEqual([{ sprite: "custom.3", x: 0, y: 0, w: 3, h: 2 }]);
     expect(v.items.map((i) => i.builtinKey).sort()).toEqual(["custom.1", "custom.2", "custom.3"]);
     expect(v.items.every((i) => i.custom !== undefined)).toBe(true);
+  });
+
+  it("C7 round trip (R-I): the editor re-saves custom fixtures and floors unchanged", async () => {
+    const o = await orgA();
+    const first = await save(
+      o,
+      body({
+        fixtures: [fx("custom.1", 1, 1), fx("custom.2", 5, 5, 90)],
+        floors: [{ sprite: "custom.3", x: 0, y: 0, w: 3, h: 2 }],
+      }),
+    );
+    expect(first.ok).toBe(true);
+    const before = await read(o);
+    const palette = (await listMapItems(pool, o.scope, { includeHidden: true })).value.items;
+    const state = initEditor(
+      {
+        layout: before.layout,
+        seatViews: {},
+        seatDevices: before.seatDevices,
+        seatShapes: before.seatShapes,
+        items: before.items,
+        unplaced: before.unplaced,
+        truncated: before.truncated,
+        saved: true,
+        version: before.version,
+        empty: false,
+      },
+      palette,
+    );
+    const drafted = state.history.present.items.filter((i) => i.kind === "fixture");
+    expect(drafted.map((i) => i.sprite).sort()).toEqual(["custom.1", "custom.2"]);
+    const p = savePayload(state);
+    if (!p.ok) throw new Error(`payload refused: ${p.reason}`);
+    expect((await save(o, p.value)).ok).toBe(true);
+    const after = await read(o);
+    const shape = (v: typeof before) => ({
+      fixtures: v.layout.fixtures.map((f) => [f.sprite, f.x, f.y, f.rotation]).sort(),
+      floors: v.layout.floors,
+    });
+    expect(shape(after)).toEqual(shape(before));
   });
 
   it("C3 rules come from the columns", async () => {

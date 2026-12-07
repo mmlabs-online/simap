@@ -56,3 +56,22 @@ Local Postgres 16, DATABASE_URL=postgres://simap@127.0.0.1:5432/simap (env var o
 ### Scope self-check
 - Could the diff be smaller? No; each file is in the plan's list (plus the one-line save.test.ts regex).
 - Diff size: see `git diff --stat` (product ~+230 lines, tests/schema-check the rest).
+
+## Attempt 2 (REWORK)
+
+Fixes review Attempt 1, Issue 1 (missing C7).
+
+### Files touched
+- src/server/layout/custom-items.db.test.ts: added "C7 round trip (R-I)". Required because plan.md:173 lists it. It saves the C2 body, reads it, builds `initEditor(view, palette)` from the read, asserts both custom fixtures stay in the draft, runs `savePayload`, saves it through the route pre-check plus `saveRoomLayout`, re-reads, and expects the same fixtures (sprite, x, y, rotation) and floors.
+
+### Result
+- C7 passed on the first run; it exposed no product bug. The "not written" deviation and follow-up above are resolved.
+
+### Checks
+- format:check: pass. typecheck: pass. check:layers: 1612 files, no violations.
+- `CI=true pnpm test`: Test Files 636 passed | 1 skipped; Tests 6567 passed | 7 skipped.
+- `pnpm build`: pass.
+- `pnpm test:db` (local DB, env var only): Test Files 46 passed; Tests 706 passed.
+
+### Out-of-plan files
+- None.
