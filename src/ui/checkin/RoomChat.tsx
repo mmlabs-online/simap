@@ -262,7 +262,7 @@ export function RoomChat({
         role="region"
         aria-label={chatCopy.messagesLabel}
         tabIndex={0}
-        className="min-h-48 max-h-[60dvh] overflow-x-hidden overflow-y-auto overscroll-contain rounded-lg lg:max-h-none lg:flex-1"
+        className="relative min-h-48 max-h-[60dvh] overflow-x-hidden overflow-y-auto overscroll-contain rounded-lg lg:max-h-none lg:flex-1"
       >
         <div className="flex flex-col items-start gap-2 pb-1">
           {hasMore && (
