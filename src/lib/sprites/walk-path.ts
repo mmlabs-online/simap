@@ -3,6 +3,7 @@ import { STANDARD_SEAT_SHAPE, type SeatShape } from "@/lib/seat-sets/shape";
 import { ROTATION_TO_DIR } from "./frame-key";
 import { footprintOfSpec, type ItemSpecLookup } from "./item-spec";
 import { seatParts } from "./seat-parts";
+import { sitSpotsOf, type SitSpot } from "./sit-spots";
 import type { Direction } from "./types";
 
 export type Tile = { x: number; y: number };
@@ -19,6 +20,10 @@ export type WalkGrid = {
   chairs: Record<string, Tile & { key: string }>;
   /** Per seat id: the tile a person walks to and the way they face (the chair tile, or a desk-only seat's standing tile). */
   spots: Record<string, Tile & { dir: Direction; pose: "sit" | "stand" }>;
+  /** One byte per tile, row-major; 1 = a tile a person may walk across: in the room, not blocked, not a seat spot. */
+  free: Uint8Array;
+  /** Sit spots of sittable items by tile key "x,y" (they block walking through; they are walk destinations). */
+  sitSpots: Record<string, SitSpot>;
 };
 
 export type DoorPath =
@@ -49,6 +54,7 @@ export function walkGrid(
   const blocked = new Uint8Array(w * h);
   const chairs: WalkGrid["chairs"] = {};
   const spots: WalkGrid["spots"] = {};
+  const sitSpots: WalkGrid["sitSpots"] = {};
   const doorTiles: Tile[] = [];
 
   const fill = (x: number, y: number, fw: number, fd: number, into?: Tile[]) => {
@@ -67,6 +73,11 @@ export function walkGrid(
     const fp = footprintOfSpec(spec, fx.rotation);
     const isDoor = fx.sprite === "door";
     if (spec.blocks || isDoor) fill(fx.x, fx.y, fp[0], fp[1], isDoor ? doorTiles : undefined);
+    for (const s of sitSpotsOf(spec.libraryKey, fx.x, fx.y, fp[0], fp[1], fx.rotation)) {
+      if (!inRoom({ w, h }, s.x, s.y)) continue;
+      sitSpots[`${s.x},${s.y}`] = s;
+      blocked[s.y * w + s.x] = 1;
+    }
   }
   for (const seat of layout.seats) {
     const spec = specs(seat.sprite);
@@ -94,7 +105,10 @@ export function walkGrid(
     }
   }
   const entries = [...seen].sort((a, b) => a - b).map((i) => ({ x: i % w, y: Math.floor(i / w) }));
-  return { w, h, blocked, entries, chairs, spots };
+  const free = new Uint8Array(w * h);
+  for (let i = 0; i < free.length; i++) free[i] = blocked[i] ? 0 : 1;
+  for (const s of Object.values(spots)) free[s.y * w + s.x] = 0;
+  return { w, h, blocked, entries, chairs, spots, free, sitSpots };
 }
 
 /** Shortest 4-neighbour path from the nearest start to the goal (both included), or null. The goal is always allowed. */
@@ -141,4 +155,48 @@ export function pathFromDoor(grid: WalkGrid, seatId: string): DoorPath {
   if (grid.entries.length === 0) return { ok: false, reason: "no_door" };
   const path = findPath(grid, grid.entries, spot);
   return path ? { ok: true, path } : { ok: false, reason: "unreachable" };
+}
+
+/** Who is walking: their own seat (its spot is allowed) and the sit-spot tile keys "x,y" other members hold. */
+export type WalkWho = { ownSeatId?: string | null; takenSitSpots?: ReadonlySet<string> };
+
+export type WalkTarget =
+  | { ok: true; kind: "free" | "sit" | "own_seat"; dir?: Direction; pose?: "sit" | "stand" }
+  | { ok: false; reason: "out_of_bounds" | "blocked" | "seat" | "taken" };
+
+/** Whether a person may walk to a tile: a free tile, a free sit spot or their own seat spot (LAY-01, PRE-09). */
+export function walkTarget(grid: WalkGrid, dest: Tile, who: WalkWho = {}): WalkTarget {
+  if (!inRoom(grid, dest.x, dest.y)) return { ok: false, reason: "out_of_bounds" };
+  const own = who.ownSeatId ? grid.spots[who.ownSeatId] : undefined;
+  if (own && own.x === dest.x && own.y === dest.y)
+    return { ok: true, kind: "own_seat", dir: own.dir, pose: own.pose };
+  if (Object.values(grid.spots).some((s) => s.x === dest.x && s.y === dest.y))
+    return { ok: false, reason: "seat" };
+  const sit = grid.sitSpots[`${dest.x},${dest.y}`];
+  if (sit) {
+    if (who.takenSitSpots?.has(`${dest.x},${dest.y}`)) return { ok: false, reason: "taken" };
+    return { ok: true, kind: "sit", dir: sit.dir, pose: "sit" };
+  }
+  if (grid.free[dest.y * grid.w + dest.x]) return { ok: true, kind: "free" };
+  return { ok: false, reason: "blocked" };
+}
+
+/**
+ * Path to a destination that `walkTarget` allows. Only free tiles are crossed; the goal (a sit spot or the own seat)
+ * is reached as the last step only. Starts are always allowed, so a person can leave a seat.
+ */
+export function pathTo(
+  grid: WalkGrid,
+  starts: readonly Tile[],
+  dest: Tile,
+  who: WalkWho = {},
+):
+  | { path: Tile[]; target: Extract<WalkTarget, { ok: true }> }
+  | { path: null; reason: Extract<WalkTarget, { ok: false }>["reason"] | "unreachable" } {
+  const target = walkTarget(grid, dest, who);
+  if (!target.ok) return { path: null, reason: target.reason };
+  const walls = new Uint8Array(grid.free.length);
+  for (let i = 0; i < walls.length; i++) walls[i] = grid.free[i] ? 0 : 1;
+  const path = findPath({ w: grid.w, h: grid.h, blocked: walls }, starts, dest);
+  return path ? { path, target } : { path: null, reason: "unreachable" };
 }

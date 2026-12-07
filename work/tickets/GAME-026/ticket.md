@@ -49,6 +49,8 @@ Spec LAY-03 seed list, LAY-07 *Sittable items*, §4 MapItem note; OQ-124 (D152).
 - Manual: place a chair in the editor, view it on /checkin.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-07, batch 2026-12-07-2). Ming: "duyệt hết; cho merge GAME-025, 027, 028; câu hỏi theo mặc định" (batch questions 1–14 at their defaults).
+- High tier (migration): Ming merges.
 —
 
 ## Handoff

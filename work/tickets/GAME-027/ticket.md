@@ -49,6 +49,8 @@ Spec PRE-09 *Input*; PRE-07 skip (Esc only); OQ-118, OQ-119, OQ-122 (D152). Deci
 - Manual: desktop + 390 px.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-07, batch 2026-12-07-2). Ming: "duyệt hết; cho merge GAME-025, 027, 028; câu hỏi theo mặc định" (batch questions 1–14 at their defaults).
+- Merge approved (2026-12-07, batch 2026-12-07-2).
 —
 
 ## Handoff
