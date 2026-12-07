@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | M |
 | Areas | db, architecture |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-06 |
-| Claimed by | claude@2026-12-07T07:44:45Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -45,5 +45,12 @@ Let a `map_items` row exist that is not a library item (key `custom.<n>`, D151),
 - Manual: Ming checks after merge where the ticket changes what Admins or members see.
 
 ## Notes / answers from Ming
+Waiting for Ming: plan approval (High tier) — work/ming-todo.md M-148.
 
 ## Handoff
+
+### 2026-12-07 — claude — BLOCKED
+- Agent calls: 3 (database-optimizer×1 opus 39k, software-architect×1 opus 120k, planner×1 opus 190k).
+- Done: consults (db, architecture) saved; plan.md Status READY with High paths `db/migrations/20261207120000_map_items_custom.sql` (new) and `db/migrations/README.md`.
+- In progress / next: Ming approves the plan (M-148, assumptions A1–A7); then /run SIM-140.3 → implement. Rollout gate M-147 (live one release before SIM-140.4) already exists.
+- Gotchas: DB consult's custom kind set incl. seat/chair rejected (D151, OQ-112); check constraints must be null-safe; schema-check stage-2 `select *` comparison must be fixed for the new columns.
