@@ -9,9 +9,23 @@ import { MAP_ITEM_LIMITS } from "./types";
 const keys = LIBRARY_ITEMS.map((i) => i.builtinKey);
 
 describe("map item library", () => {
-  it("LIBRARY_ITEMS is desk.single, the palette fixtures, the floors, then chair.office (77 rows)", () => {
-    expect(LIBRARY_ITEMS).toHaveLength(77);
-    expect(new Set(keys).size).toBe(77);
+  it("chair.public is a fixed-size 1 x 1 directional fixture in group seating (GAME-026)", () => {
+    expect(libraryItem("chair.public")).toEqual({
+      builtinKey: "chair.public",
+      name: "chair public",
+      group: "seating",
+      w: 1,
+      h: 1,
+      kind: "fixture",
+      directional: true,
+      fixedSize: true,
+    });
+    expect(libraryItem("cabinet.filing")?.fixedSize).toBe(false);
+  });
+
+  it("LIBRARY_ITEMS is desk.single, the palette fixtures, the floors, then chair.office (78 rows)", () => {
+    expect(LIBRARY_ITEMS).toHaveLength(78);
+    expect(new Set(keys).size).toBe(78);
     expect(keys[0]).toBe("desk.single");
     expect(keys.slice(-5)).toEqual([
       "floor.xmas.holly.sparse",
@@ -20,7 +34,7 @@ describe("map item library", () => {
       "floor.xmas.snow",
       "chair.office",
     ]);
-    expect(LIBRARY_ITEMS.filter((i) => i.kind === "fixture")).toHaveLength(53);
+    expect(LIBRARY_ITEMS.filter((i) => i.kind === "fixture")).toHaveLength(54);
     expect(Object.isFrozen(LIBRARY_ITEMS)).toBe(true);
   });
 
@@ -58,7 +72,7 @@ describe("map item library", () => {
   });
 
   it("names are unique under deviceTypeKey and at most 60 chars; groups at most 40", () => {
-    expect(new Set(LIBRARY_ITEMS.map((i) => deviceTypeKey(i.name))).size).toBe(77);
+    expect(new Set(LIBRARY_ITEMS.map((i) => deviceTypeKey(i.name))).size).toBe(78);
     for (const i of LIBRARY_ITEMS) {
       expect(i.name.length).toBeLessThanOrEqual(MAP_ITEM_LIMITS.name);
       expect(i.group.length).toBeGreaterThan(0);

@@ -54,6 +54,7 @@ export const FIXTURE_GROUPS: readonly string[] = [
   "prop",
   "rack",
   "screen",
+  "seating",
   "shelf",
   "sofa",
   "table",

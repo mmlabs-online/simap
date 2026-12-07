@@ -31,7 +31,7 @@ describe("validateSpriteManifest", () => {
   });
 
   it("optional keys may be absent or present", () => {
-    const optional = FRAME_KEYS.filter((k) => REGISTRY[k].optional);
+    const optional = FRAME_KEYS.filter((k) => REGISTRY[k].optional || REGISTRY[k].artOf);
     expect(optional.length).toBeGreaterThan(0);
     const m = build();
     for (const k of optional) delete m.frames[k];

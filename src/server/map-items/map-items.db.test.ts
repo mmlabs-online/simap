@@ -175,6 +175,61 @@ describe("map-items (db)", () => {
     }
   });
 
+  it("GAME-026: a new org gets chair.public (name, group seating, 1x1, not hidden, fixture, directional, fixed size)", async () => {
+    const i = (await list(await seeded())).find((x) => x.builtinKey === "chair.public")!;
+    expect([i.name, i.group, i.w, i.h, i.hidden, i.kind, i.directional, i.fixedSize]).toEqual([
+      "chair public",
+      "seating",
+      1,
+      1,
+      false,
+      "fixture",
+      true,
+      true,
+    ]);
+  });
+
+  it("GAME-026 backfill adds chair.public once to an org seeded without it; a second run adds none; a name clash gets (built-in)", async () => {
+    const migration = readFileSync(
+      "db/migrations/20261207120000_map_items_chair_public.sql",
+      "utf8",
+    );
+    const backfill = migration.slice(
+      migration.indexOf("insert into map_items", migration.indexOf("-- 2.")),
+    );
+    const o = await seeded();
+    const c = await pool.connect();
+    try {
+      await c.query("begin");
+      await c.query("delete from map_items where org_id = $1 and builtin_key = 'chair.public'", [
+        o.orgId,
+      ]);
+      await c.query(backfill);
+      await c.query(backfill);
+      const once = await c.query(
+        "select name from map_items where org_id = $1 and builtin_key = 'chair.public'",
+        [o.orgId],
+      );
+      expect(once.rows).toEqual([{ name: "chair public" }]);
+      await c.query("delete from map_items where org_id = $1 and builtin_key = 'chair.public'", [
+        o.orgId,
+      ]);
+      await c.query(
+        "update map_items set name = 'Chair Public' where org_id = $1 and builtin_key = 'plant.small'",
+        [o.orgId],
+      );
+      await c.query(backfill);
+      const clash = await c.query(
+        "select name from map_items where org_id = $1 and builtin_key = 'chair.public'",
+        [o.orgId],
+      );
+      expect(clash.rows).toEqual([{ name: "chair public (built-in)" }]);
+    } finally {
+      await c.query("rollback");
+      c.release();
+    }
+  });
+
   const SIM_135 = LIBRARY_ITEMS.filter((i) =>
     /^floor\.(mint|sky|sand|peach|grey|xmas\.|newyear\.|winter\.)/.test(i.builtinKey),
   );
@@ -183,7 +238,7 @@ describe("map-items (db)", () => {
     expect(SIM_135).toHaveLength(18);
     const o = await seeded();
     const items = await list(o);
-    expect(items).toHaveLength(77);
+    expect(items).toHaveLength(LIBRARY_ITEMS.length);
     for (const lib of SIM_135) {
       const i = items.find((x) => x.builtinKey === lib.builtinKey)!;
       expect([i.name, i.group, i.w, i.h, i.hidden, i.kind]).toEqual([
@@ -227,8 +282,8 @@ describe("map-items (db)", () => {
       const after = await c.query("select builtin_key, name from map_items where org_id = $1", [
         o.orgId,
       ]);
-      expect(before).toBe(59);
-      expect(after.rows).toHaveLength(77);
+      expect(before).toBe(60);
+      expect(after.rows).toHaveLength(78);
       expect(after.rows.find((r) => r.builtin_key === "floor.mint").name).toBe(
         "floor mint (built-in)",
       );

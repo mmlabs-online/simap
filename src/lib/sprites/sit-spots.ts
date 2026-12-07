@@ -12,7 +12,10 @@ export type SitSpot = { x: number; y: number; dir: Direction };
  * Sit rules by library key (LAY-07 *Sittable items*). Library metadata, not an Admin setting. `sofa` is non-directional
  * art, so it faces south and its seating row is the bottom row of the footprint (OQ-123).
  */
-export const SIT_RULES: Readonly<Record<string, SitRule>> = { sofa: { dir: "s" } };
+export const SIT_RULES: Readonly<Record<string, SitRule>> = {
+  "chair.public": { dir: "rotation" },
+  sofa: { dir: "s" },
+};
 
 /**
  * The sit spots of one placed item: one per tile of the footprint edge on the facing side. `fw`/`fh` is the rotated

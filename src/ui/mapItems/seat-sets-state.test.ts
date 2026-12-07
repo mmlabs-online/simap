@@ -30,6 +30,11 @@ describe("seat-sets-state", () => {
     expect([usesDesk("chair"), usesChair("chair")]).toEqual([false, true]);
   });
 
+  it("seatSetOptions(chair) excludes chair.public (GAME-026)", () => {
+    const all = [...items(), dto("chair.public")];
+    expect(seatSetOptions(all, "chair", null).map((o) => o.key)).toEqual(["chair.office"]);
+  });
+
   it("seatSetOptions offers only eligible items, even regrouped; hidden ones are labelled", () => {
     expect(seatSetOptions(items(), "desk", null)).toEqual([
       { key: "desk.single", label: items()[0].name },

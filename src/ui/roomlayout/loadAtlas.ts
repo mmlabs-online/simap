@@ -1,4 +1,5 @@
 import type { SpriteManifest } from "@/lib/sprites/types";
+import { withArtFallbacks } from "@/lib/sprites/art-fallback";
 import { validateSpriteManifest } from "@/lib/validate/sprite-manifest";
 
 export type Atlas = {
@@ -57,7 +58,9 @@ export async function loadAtlas(deps: LoadDeps): Promise<LoadResult> {
     const image = await loadImage(deps, imageUrl(json));
     if (!image) return { ok: false };
     const checked = validateSpriteManifest(json, { w: image.naturalWidth, h: image.naturalHeight });
-    return checked.ok ? { ok: true, atlas: { manifest: checked.value, image } } : { ok: false };
+    return checked.ok
+      ? { ok: true, atlas: { manifest: withArtFallbacks(checked.value), image } }
+      : { ok: false };
   } catch {
     return { ok: false };
   }

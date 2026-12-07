@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { specsWithSizes } from "@/lib/sprites/item-spec";
 import { REGISTRY } from "@/lib/sprites/registry";
 import { LAYOUT_LIMITS, footprintOf, registryFootprints } from "@/lib/validate/layout";
-import { draftFromLayout } from "./draft";
+import { draftFromLayout, rotateItems } from "./draft";
 import { paletteEntries } from "./palette";
 import {
   nextTool,
@@ -60,6 +60,24 @@ describe("place tool", () => {
       ok: false,
       code: "layout_unknown_sprite",
     });
+  });
+
+  it("chair.public is a placeable fixture in all 4 rotations (GAME-026)", () => {
+    expect(paletteEntries().some((e) => e.sprite === "chair.public" && e.kind === "fixture")).toBe(
+      true,
+    );
+    const placed = tryPlace(room(1, 12, 8), { kind: "fixture", sprite: "chair.public" }, 5, 5);
+    if (!placed.ok) throw new Error(placed.code);
+    let draft = placed.draft;
+    const seen: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      seen.push(draft.items.find((it) => it.key === placed.key)!.rotation);
+      const turned = rotateItems(draft, [placed.key]);
+      if (!turned.ok) throw new Error(turned.code);
+      draft = turned.draft;
+    }
+    expect(seen).toEqual([0, 90, 180, 270]);
+    expect(draft.items.find((it) => it.key === placed.key)!.rotation).toBe(0);
   });
 
   it("tryPlace refuses fixture_limit at LAYOUT_LIMITS.fixtures, allows at limit − 1", () => {

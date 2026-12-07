@@ -100,6 +100,14 @@ describe("nextSeatSet", () => {
     });
   });
 
+  it("chair.public is never a seat-set chair (GAME-026)", () => {
+    expect(seatSetItemOk("chair", "chair.public")).toBe(false);
+    expect(nextSeatSet(std, { mode: "chair", chairKey: "chair.public" })).toEqual({
+      ok: false,
+      code: "seat_set_item_invalid",
+    });
+  });
+
   it("mode change clears the unused stored key; an explicit non-null unused key is invalid", () => {
     const r = nextSeatSet(std, { mode: "desk" });
     expect(r.ok && r.value).toMatchObject({ mode: "desk", deskKey: "desk.single", chairKey: null });

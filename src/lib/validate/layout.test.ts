@@ -110,6 +110,22 @@ describe("validateLayoutSave", () => {
     });
   });
 
+  describe("chair.public (GAME-026)", () => {
+    it("validates as a fixture at every rotation and blocks overlap with a blocking fixture", () => {
+      for (const r of [0, 90, 180, 270])
+        expect(code(save({ fixtures: [fx("chair.public", 5, 5, r)] })), `r${r}`).toBe("ok");
+      expect(code(save({ fixtures: [fx("chair.public", 5, 5), fx("cabinet.filing", 5, 5)] }))).toBe(
+        "layout_overlap",
+      );
+    });
+
+    it("is refused as a seat", () => {
+      expect(code(save({ seats: [seat(1, 2, 2, 0, "chair.public")] }))).toBe(
+        "layout_unknown_sprite",
+      );
+    });
+  });
+
   describe("sprites", () => {
     it("refuses unknown key and prototype names (constructor, __proto__)", () => {
       for (const sprite of ["nope", "constructor", "__proto__", "toString", ""]) {

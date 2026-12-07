@@ -9,9 +9,9 @@ export const REGISTRY: Readonly<Record<string, RegistryEntry>> = keys as unknown
 /** Every registry frame key, sorted. */
 export const FRAME_KEYS: readonly string[] = Object.keys(REGISTRY).sort();
 
-/** Frame keys the manifest must contain (every registry key not marked `optional`), sorted. */
+/** Frame keys the manifest must contain (every registry key not marked `optional` or `artOf`), sorted. */
 export const REQUIRED_FRAME_KEYS: readonly string[] = FRAME_KEYS.filter(
-  (k) => !REGISTRY[k].optional,
+  (k) => !REGISTRY[k].optional && !REGISTRY[k].artOf,
 );
 
 /** Draw layers, bottom to top. */
