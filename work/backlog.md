@@ -292,7 +292,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-137 | Season colour framework and the Christmas palette | MERGED | P1 | M | architecture, ui | SIM-136 | plan-approval | 0 | 2026-12-07 |
 | SIM-138 | Configurations nav group for Admin settings pages | MERGED | P1 | M | ui, ux | — | plan-approval | 0 | 2026-12-07 |
 | SIM-139 | Configurations → Theme page to set the org season | MERGED | P1 | S | ui, ux | SIM-136, SIM-137, SIM-138 | plan-approval | 0 | 2026-12-07 |
-| BUG-020 | release.yml `release-log` job runs on `ubuntu-latest`, not the D84 runner expression (CI red on main) | BACKLOG | P0 | XS | architecture | — | plan-approval | 0 | 2026-12-07 |
+| BUG-020 | release.yml `release-log` job runs on `ubuntu-latest`, not the D84 runner expression (CI red on main) | PLANNING | P0 | XS | architecture | — | plan-approval | 0 | 2026-12-07 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 
