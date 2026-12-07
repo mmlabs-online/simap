@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P1 |
 | Size | M |
 | Areas | ui, ux, architecture |
 | Gate | none |
 | Depends on | SIM-142 |
-| Needs Ming | [ ] AC5 busy-room perf (8 walkers, snow on/off) → move to Ming post-merge verification, or give dev Identity credentials |
+| Needs Ming | [x] AC5 busy-room perf → Ming post-merge verification (2026-12-07) |
 | Attempts | 2 |
 | Created | 2026-12-07 |
 | Claimed by | — |
@@ -49,6 +49,7 @@ Spec SHL-06 *Snowfall*, *Snow stays light*, *Reduced motion*, *Accessibility*; O
 ## Notes / answers from Ming
 - Plan approved (2026-12-07, batch 2026-12-07-1). Ming: "duyệt hết; cho merge SIM-142, SIM-143; câu hỏi theo mặc định" (batch questions 1–5 at their defaults).
 - Merge approved (2026-12-07, batch 2026-12-07-1).
+- 2026-12-07 (batch question 6): "Ming kiểm sau merge" — the busy-room part of AC5 moves to Ming verification after merge; plan.md AC5 amended.
 
 ## Handoff
 
