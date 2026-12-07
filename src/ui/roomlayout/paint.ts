@@ -108,26 +108,7 @@ export function paintRoom(
   const { bounds } = list;
   for (const op of list.ops) {
     if (op.type === "outline") {
-      const d = screenRect(op, bounds, zoom);
-      const lw = Math.max(
-        1,
-        Math.min(
-          Math.max(1, Math.round(2 * zoom)),
-          Math.floor(d.width / 2),
-          Math.floor(d.height / 2),
-        ),
-      );
-      ctx.save();
-      ctx.globalAlpha = OUTLINE_ALPHA;
-      ctx.fillStyle = STATUS_DOT.mine;
-      // Four edge rects that do not overlap, so the see-through teal never doubles at the corners.
-      ctx.fillRect(d.left, d.top, d.width, lw);
-      ctx.fillRect(d.left, d.top + d.height - lw, d.width, lw);
-      if (d.height - 2 * lw > 0) {
-        ctx.fillRect(d.left, d.top + lw, lw, d.height - 2 * lw);
-        ctx.fillRect(d.left + d.width - lw, d.top + lw, lw, d.height - 2 * lw);
-      }
-      ctx.restore();
+      drawOutline(ctx, op, bounds, zoom);
       continue;
     }
     if (op.type === "shadow" || op.type === "screen") {
@@ -198,6 +179,25 @@ export function paintExport(
 
 type FrameOp = Extract<DrawOp, { type: "frame" }>;
 
+/** The "mine" seat outline: four non-overlapping edge rects at `OUTLINE_ALPHA`, so the see-through teal never doubles at the corners. */
+function drawOutline(ctx: CanvasRenderingContext2D, op: Rect, bounds: Rect, zoom: number): void {
+  const d = screenRect(op, bounds, zoom);
+  const lw = Math.max(
+    1,
+    Math.min(Math.max(1, Math.round(2 * zoom)), Math.floor(d.width / 2), Math.floor(d.height / 2)),
+  );
+  ctx.save();
+  ctx.globalAlpha = OUTLINE_ALPHA;
+  ctx.fillStyle = STATUS_DOT.mine;
+  ctx.fillRect(d.left, d.top, d.width, lw);
+  ctx.fillRect(d.left, d.top + d.height - lw, d.width, lw);
+  if (d.height - 2 * lw > 0) {
+    ctx.fillRect(d.left, d.top + lw, lw, d.height - 2 * lw);
+    ctx.fillRect(d.left + d.width - lw, d.top + lw, lw, d.height - 2 * lw);
+  }
+  ctx.restore();
+}
+
 /** Opacity of the `outline` op (the "mine" seat highlight, LAY-06, D150): a faint teal outline, no fill. */
 export const OUTLINE_ALPHA = 0.2;
 
@@ -241,7 +241,7 @@ function drawBox(
   ctx.restore();
 }
 
-/** Erases the pixels of `mask` (a desk in front of a seated character): frames by their silhouette, images and placeholders by their box. */
+/** Erases the pixels of `mask` (furniture in front of a character): frames and loaded images by their silhouette, placeholders and unloaded images by their box. */
 function eraseMask(
   ctx: CanvasRenderingContext2D,
   atlas: Atlas,
@@ -249,6 +249,7 @@ function eraseMask(
   bounds: Rect,
   zoom: number,
   createCanvas: () => HTMLCanvasElement,
+  images: (src: string, version: number) => CanvasImageSource | null,
 ): void {
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = "destination-out";
@@ -256,7 +257,9 @@ function eraseMask(
     if (op.type === "frame") drawFrameOp(ctx, atlas, op, bounds, zoom, createCanvas);
     else if (op.type === "image" || op.type === "placeholder") {
       const d = screenRect(op, bounds, zoom);
-      ctx.fillRect(d.left, d.top, d.width, d.height);
+      const src = op.type === "image" ? images(op.src, op.version) : null;
+      if (src) ctx.drawImage(src, d.left, d.top, d.width, d.height);
+      else ctx.fillRect(d.left, d.top, d.width, d.height);
     }
   }
   ctx.globalCompositeOperation = "source-over";
@@ -278,7 +281,14 @@ export function paintWalkers(
     mask?: readonly DrawOp[];
   }[],
   createCanvas: () => HTMLCanvasElement = defaultCanvas,
+  opts: {
+    /** Ops drawn over the character pixels only, after every painter (outline, seat state frames). */
+    top?: readonly DrawOp[];
+    /** Loaded custom images, to erase them by silhouette. */
+    images?: (src: string, version: number) => CanvasImageSource | null;
+  } = {},
 ): boolean {
+  const images = opts.images ?? (() => null);
   const { w, h } = canvasSize(bounds, zoom);
   if (!fitsCanvas(w, h)) return false;
   if (canvas.width !== w || canvas.height !== h) {
@@ -300,8 +310,16 @@ export function paintWalkers(
         ctx.fillRect(d.left, d.top, d.width, d.height);
       } else drawFrameOp(ctx, atlas, op, bounds, zoom, createCanvas);
     }
-    if (walker.mask?.length) eraseMask(ctx, atlas, walker.mask, bounds, zoom, createCanvas);
+    if (walker.mask?.length) eraseMask(ctx, atlas, walker.mask, bounds, zoom, createCanvas, images);
   }
   ctx.globalAlpha = 1;
+  if (opts.top?.length) {
+    ctx.globalCompositeOperation = "source-atop";
+    for (const op of opts.top) {
+      if (op.type === "outline") drawOutline(ctx, op, bounds, zoom);
+      else if (op.type === "frame") drawFrameOp(ctx, atlas, op, bounds, zoom, createCanvas);
+    }
+    ctx.globalCompositeOperation = "source-over";
+  }
   return true;
 }

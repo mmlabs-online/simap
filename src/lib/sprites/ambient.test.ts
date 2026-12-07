@@ -25,6 +25,7 @@ const steam = (over: Partial<AmbientItem> = {}): AmbientItem =>
     keys: ["fx.steam.0", "fx.steam.1", "fx.steam.2"],
     x: 10,
     y: 20,
+    baseY: 64,
     ...over,
   }) as AmbientItem;
 const pulse = (over: Partial<AmbientItem> = {}): AmbientItem =>
@@ -36,6 +37,7 @@ const pulse = (over: Partial<AmbientItem> = {}): AmbientItem =>
     n: 2,
     x: 1,
     y: 2,
+    baseY: 96,
     w: 3,
     h: 4,
     ...over,
@@ -110,6 +112,8 @@ describe("ambientPainters", () => {
     const f1 = manifest.frames["fx.steam.1"];
     const [p] = ambientPainters([steam()], 250, manifest);
     expect(p).toEqual({
+      id: "m",
+      baseY: 64,
       alpha: 1,
       ops: [
         {
@@ -126,7 +130,7 @@ describe("ambientPainters", () => {
     });
     expect(ambientPainters([pulse()], 0, manifest)).toEqual([]);
     expect(ambientPainters([pulse()], 500, manifest)).toEqual([
-      { alpha: 1, ops: [{ type: "pulse", x: 1, y: 2, w: 3, h: 4 }] },
+      { id: "p", baseY: 96, alpha: 1, ops: [{ type: "pulse", x: 1, y: 2, w: 3, h: 4 }] },
     ]);
     expect(
       ambientPainters([steam({ keys: ["fx.nope", "fx.nope", "fx.nope"] } as never)], 0, manifest),

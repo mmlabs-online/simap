@@ -46,6 +46,8 @@ Spec PRE-09 *Shared positions*, *Drawing*; OQ-126 (D152). Decision D152.
 - Manual: two browsers, same room.
 
 ## Notes / answers from Ming
-—
+- Plan approved (2026-12-07, batch 2026-12-07-3)
+- Merge approved (2026-12-07, batch 2026-12-07-3)
+- Batch questions 11–17: defaults (Ming, 2026-12-07: "duyệt hết; cho merge GAME-029…033; câu hỏi theo mặc định")
 
 ## Handoff

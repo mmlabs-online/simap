@@ -1,18 +1,13 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import {
-  IDLE_TICK_MS,
-  idleFrameKey,
-  idlePainters,
-  idleTicking,
-  walksDone,
-} from "@/lib/sprites/idle";
-import { ambientFrameKey, ambientPainters, ambientTicking } from "@/lib/sprites/ambient";
-import type { AmbientItem, IdleSeat, Rect } from "@/lib/sprites/placement";
+import { IDLE_TICK_MS, idleFrameKey, idleTicking, walksDone } from "@/lib/sprites/idle";
+import { ambientFrameKey, ambientTicking } from "@/lib/sprites/ambient";
+import { layerPainters, type Occluder } from "@/lib/sprites/depth";
+import type { AmbientItem, DrawOp, IdleSeat, Rect } from "@/lib/sprites/placement";
 import { canvasSize } from "@/lib/sprites/zoom";
 import { motionFrame, type Motion } from "@/lib/sprites/move";
-import { walkerOps, walkFrame, type ActiveWalk } from "@/lib/sprites/walk";
+import { walkFrame, type ActiveWalk } from "@/lib/sprites/walk";
 import type { Atlas } from "./loadAtlas";
 import { paintWalkers } from "./paint";
 
@@ -29,6 +24,11 @@ type Props = {
   idle: readonly IdleSeat[];
   /** Steam and screen pulses (GAME-009), at most 8 repaints a second. */
   ambient: readonly AmbientItem[];
+  /** The furniture that may hide a character, and the ops drawn over the characters (GAME-029). */
+  occluders: readonly Occluder[];
+  top: readonly DrawOp[];
+  /** Loaded custom images, to erase them by silhouette. */
+  images?: (src: string, version: number) => CanvasImageSource | null;
   bounds: Rect;
   zoom: number;
   /** Called once every walk has reached its end (or the layer cannot paint). */
@@ -56,6 +56,9 @@ export function WalkLayer({
   onOwnFrame,
   idle,
   ambient,
+  occluders,
+  top,
+  images,
   bounds,
   zoom,
   onDone,
@@ -71,6 +74,9 @@ export function WalkLayer({
     onOwnFrame,
     idle,
     ambient,
+    occluders,
+    top,
+    images,
     bounds,
     zoom,
     onDone,
@@ -85,6 +91,9 @@ export function WalkLayer({
     onOwnFrame,
     idle,
     ambient,
+    occluders,
+    top,
+    images,
     bounds,
     zoom,
     onDone,
@@ -106,23 +115,19 @@ export function WalkLayer({
     const frames = cur.walks.map((w) => ({ w, f: walkFrame(w, now) }));
     const mine = cur.own ? motionFrame(cur.own, now) : null;
     lastKey.current = timerKey(cur, now);
-    const ok = paintWalkers(canvas, cur.atlas, cur.bounds, cur.zoom, [
-      ...idlePainters(cur.idle, now, cur.atlas.manifest),
-      // After idle: an idle seat's desk mask would erase a pulse on that desk's monitor.
-      ...ambientPainters(cur.ambient, now, cur.atlas.manifest),
-      ...frames.map(({ w, f }) => ({
-        ops: walkerOps(cur.atlas.manifest, w.who, f.pose, f.x, f.y, f.bob),
-        alpha: f.alpha,
-      })),
-      ...(cur.own && mine
-        ? [
-            {
-              ops: walkerOps(cur.atlas.manifest, cur.own.who, mine.pose, mine.x, mine.y, mine.bob),
-              alpha: mine.alpha,
-            },
-          ]
-        : []),
-    ]);
+    const painters = layerPainters({
+      idle: cur.idle,
+      ambient: cur.ambient,
+      walkers: frames.map(({ w, f }) => ({ id: w.id, who: w.who, frame: f })),
+      own: cur.own && mine ? { who: cur.own.who, frame: mine } : null,
+      occluders: cur.occluders,
+      manifest: cur.atlas.manifest,
+      now,
+    });
+    const ok = paintWalkers(canvas, cur.atlas, cur.bounds, cur.zoom, painters, undefined, {
+      top: cur.top,
+      images: cur.images,
+    });
     if (!ok) {
       if (cur.idle.length > 0) cur.onIdleFail();
       if (cur.ambient.length > 0) cur.onAmbientFail();

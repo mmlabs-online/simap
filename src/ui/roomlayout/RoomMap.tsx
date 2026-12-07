@@ -248,6 +248,7 @@ export function RoomMap({
             presence: drawn,
             idle: idleEnabled,
             ambient: ambientEnabled,
+            depth: presenceView !== undefined,
             shapes: seatShapes,
           })
         : null,
@@ -414,6 +415,9 @@ export function RoomMap({
               onOwnFrame={followOwn}
               idle={idle}
               ambient={ambient}
+              occluders={list.occluders ?? []}
+              top={list.top ?? []}
+              images={catalogImages?.source}
               bounds={list.bounds}
               zoom={effective}
               onDone={finish}

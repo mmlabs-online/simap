@@ -46,6 +46,8 @@ Spec PRE-09 *Sit spot occupancy*; LAY-07 *Sittable items* (removing an item clea
 - Manual: two browsers on one sofa.
 
 ## Notes / answers from Ming
-—
+- Plan approved (2026-12-07, batch 2026-12-07-3)
+- Merge approved (2026-12-07, batch 2026-12-07-3)
+- Batch questions 18–22: defaults (Ming, 2026-12-07: "duyệt hết; cho merge GAME-029…033; câu hỏi theo mặc định")
 
 ## Handoff

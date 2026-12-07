@@ -1,0 +1,83 @@
+import type { Placement, RoomLayout, SeatDevice, SeatView } from "@/lib/sprites/layout";
+
+/** A large generated room (64 x 48 tiles, the validator's grid cap is 64): 105 desks, a wall run, sofas, mugs and plants. */
+export const BUSY_W = 64;
+export const BUSY_H = 48;
+
+const DESK_COLS = 15;
+const DESK_ROWS = 7;
+
+const seatId = (row: number, col: number) => `seat-${row}-${col}`;
+
+/** Desk columns every 4 tiles, desk rows every 6; odd rows face the other way, so characters sit on both sides. */
+export function busyLayout(): RoomLayout {
+  const seats: RoomLayout["seats"] = [];
+  const fixtures: Placement[] = [];
+  for (let x = 0; x < BUSY_W; x++) {
+    fixtures.push({ id: `wall-${x}`, sprite: "wall.top", x, y: 0, rotation: 0 });
+  }
+  for (let k = 0; k < 10; k++) {
+    fixtures.push({ id: `sofa-${k}`, sprite: "sofa", x: 2 + 6 * k, y: 2, rotation: 0 });
+  }
+  for (let row = 0; row < DESK_ROWS; row++) {
+    const y = 5 + 6 * row;
+    fixtures.push({ id: `plant-${row}`, sprite: "plant.large", x: 0, y, rotation: 0 });
+    for (let col = 0; col < DESK_COLS; col++) {
+      const x = 2 + 4 * col;
+      seats.push({
+        id: seatId(row, col),
+        code: `${String.fromCharCode(65 + row)}${col + 1}`,
+        sprite: "desk.single",
+        x,
+        y,
+        rotation: row % 2 === 0 ? 0 : 180,
+      });
+      if (col % 3 === 0) {
+        fixtures.push({ id: `mug-${row}-${col}`, sprite: "prop.mug", x: x + 2, y, rotation: 0 });
+      }
+    }
+  }
+  return {
+    w: BUSY_W,
+    h: BUSY_H,
+    floors: [{ sprite: "floor.wood", x: 0, y: 0, w: BUSY_W, h: BUSY_H }],
+    seats,
+    fixtures,
+  };
+}
+
+/** Every seat is occupied and present, with a monitor, so idle typing and screen pulses run everywhere. */
+export function busyViews(layout: RoomLayout): {
+  views: Record<string, SeatView>;
+  presence: Record<string, "present">;
+  devices: Record<string, SeatDevice[]>;
+} {
+  const views: Record<string, SeatView> = {};
+  const presence: Record<string, "present"> = {};
+  const devices: Record<string, SeatDevice[]> = {};
+  for (const s of layout.seats) {
+    views[s.id] = { state: "occupied", avatarSeed: `sub-${s.id}`, name: s.code, look: null };
+    presence[s.id] = "present";
+    devices[s.id] = [{ type: "Monitor" }];
+  }
+  return { views, presence, devices };
+}
+
+export const WINDOW_MS = 10_000;
+/** The VIS-05 bar used by the readout: a frame over this many ms counts as slow. */
+export const BAR_MS = 20;
+
+export type Stats = { frames: number; p50: number; p95: number; over: number };
+
+/** Median, 95th percentile and the share of frames over `BAR_MS`, from rAF intervals in ms. */
+export function frameStats(intervals: number[]): Stats {
+  const sorted = [...intervals].sort((a, b) => a - b);
+  const at = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] ?? 0;
+  const over = sorted.filter((d) => d > BAR_MS).length;
+  return { frames: sorted.length, p50: at(0.5), p95: at(0.95), over: over / (sorted.length || 1) };
+}
+
+/** Drops the samples older than the window ending at `now`. */
+export function pruneWindow(seen: { t: number }[], now: number): void {
+  while (seen.length > 0 && seen[0].t < now - WINDOW_MS) seen.shift();
+}
