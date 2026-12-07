@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-06 |
-| Claimed by | claude@2026-12-07T02:49:59Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/315 |
 
 ## Goal
 Group the Admin configuration pages under one Configurations nav entry so the nav stays short as settings grow.
@@ -58,3 +58,9 @@ Plan approved (2026-12-06, batch 2026-12-06-2): Ming, in the `/run-batch` call (
 
 ## Handoff
 - 2026-12-06 — claude (/run-batch 2026-12-06-2) — PLANNING → BACKLOG (plan READY, approved). Consults saved; plan.md committed; predicted tier medium. Next: built on the session branch after the landing PR (tickets + plans) is merged; PRs one at a time in order SIM-136, SIM-137, SIM-138, SIM-139. Claim cleared while waiting.
+
+### 2026-12-07 — claude — DONE
+- Agent calls: 2 (implementer×1 70k, reviewer×1 70k; default models)
+- Done: attempt 1 PASS; PR https://github.com/mmlabs-online/simap/pull/315 (real tier medium). Theme entry staged behind `THEME_PAGE_READY = false`.
+- In progress / next: Ming reviews and merges #315; then `/run-batch --resume` builds SIM-139 (flips the flag, adds `/configurations/theme`, updates the tests that assert 3 sub-entries).
+- Gotchas: token guard rejects `pl-14` and px calcs (use `--space-*` calc); no DOM test env for flyout key/click handlers; 2 pre-existing `scripts/ci-workflows.test.ts` failures on main.
