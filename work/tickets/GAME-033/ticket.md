@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | IN_PROGRESS |
 | Priority | P1 |
 | Size | S |
 | Areas | api, ui |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-07 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-07T15:32Z |
 | PR | — |
 
 Track: GAME (runs on `main`, D144). Branch `ticket/GAME-033` from `origin/main`; PR into `main`.

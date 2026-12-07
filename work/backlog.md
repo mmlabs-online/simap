@@ -232,8 +232,8 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-029 | Depth-sorted character drawing with furniture | MERGED | P1 | M | ui, architecture | GAME-028 | none | 1 | 2026-12-07 |
 | GAME-030 | Ephemeral room position API | MERGED | P1 | M | api, security, architecture | GAME-025 | none | 2 | 2026-12-07 |
 | GAME-031 | `positions` room signal | MERGED | P1 | S | api, architecture, security | GAME-030 | none | 0 | 2026-12-07 |
-| GAME-032 | Other members' characters: drawing and sync | DONE | P1 | M | ui, architecture | GAME-029, GAME-031 | none | 2 | 2026-12-07 |
-| GAME-033 | Sit spot occupancy: one sitter per spot | BACKLOG | P1 | S | api, ui | GAME-026, GAME-030, GAME-032 | none | 0 | 2026-12-07 |
+| GAME-032 | Other members' characters: drawing and sync | MERGED | P1 | M | ui, architecture | GAME-029, GAME-031 | none | 2 | 2026-12-07 |
+| GAME-033 | Sit spot occupancy: one sitter per spot | IN_PROGRESS | P1 | S | api, ui | GAME-026, GAME-030, GAME-032 | none | 0 | 2026-12-07 |
 | GAME-034 | Away-from-seat look: empty chair with monitor on; tag and bubble follow the character | BACKLOG | P1 | M | ui, ux | GAME-029, GAME-032 | none | 0 | 2026-12-07 |
 | GAME-035 | Positions re-sync hardening: multi-tab own position and walk-out from the current position | BACKLOG | P1 | M | ui, architecture | GAME-032, GAME-033 | none | 0 | 2026-12-07 |
 | SIM-121 | Seat sets DB hardening: the default set cannot be deleted or un-defaulted, and the seed never re-creates it | BACKLOG | P2 | S | db, security | SIM-106 | plan-approval | 0 | 2026-12-03 |
