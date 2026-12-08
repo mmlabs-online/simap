@@ -137,6 +137,41 @@ describe("RoomMap seat shapes", () => {
   });
 });
 
+describe("RoomMap jukebox", () => {
+  const base = {
+    layout: {
+      w: 8,
+      h: 6,
+      floors: [],
+      seats: [],
+      fixtures: [{ id: "j", sprite: "jukebox", x: 2, y: 2, rotation: 0 as const }],
+    },
+    seatViews: {},
+    zoom: 1 as const,
+  };
+  const view = {
+    roomId: "r",
+    openTags: [],
+    onOpenTag: () => {},
+    busy: false,
+    focusSeat: null,
+  };
+
+  it("the jukebox button renders only with presenceView.jukebox", () => {
+    loaded.on = true;
+    const without = renderToStaticMarkup(<RoomMap {...base} presenceView={view} />);
+    const withJb = renderToStaticMarkup(
+      <RoomMap
+        {...base}
+        presenceView={{ ...view, jukebox: { playing: false, onOpen: () => {} } }}
+      />,
+    );
+    expect(without).not.toContain("data-map-jukebox");
+    expect(withJb).toContain("data-map-jukebox");
+    expect(renderToStaticMarkup(<RoomMap {...base} />)).not.toContain("data-map-jukebox");
+  });
+});
+
 describe("RoomMap tint", () => {
   const props = {
     layout: { w: 1, h: 1, floors: [], seats: [], fixtures: [] },

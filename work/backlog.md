@@ -318,10 +318,10 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-140.5 | Map items page: New item and Duplicate | BACKLOG | P2 | M | ui, ux | SIM-140.4 | none | 0 | 2026-12-06 |
 | SIM-140.6 | AI layout (LAY-08) offers Admin-created items | BLOCKED | P3 | S | architecture | SIM-140.3 | none | 0 | 2026-12-07 |
 | SIM-153 | Music schema: tracks, jukebox playlists, lounge mark and the jukebox catalog row | MERGED | P3 | M | db, security, architecture | — | plan-approval | 1 | 2026-12-08 |
-| SIM-154 | Music library API: upload, list, rename, hide and serve audio | DONE | P3 | M | api, security | SIM-153 | none | 1 | 2026-12-08 |
+| SIM-154 | Music library API: upload, list, rename, hide and serve audio | MERGED | P3 | M | api, security | SIM-153 | none | 1 | 2026-12-08 |
 | SIM-162 | Music audio GET: streaming Drive path with ETag | BACKLOG | P3 | M | api, security | SIM-154 | none | 0 | 2026-12-08 |
 | SIM-155 | Configurations → Music library page | BACKLOG | P3 | M | ui, ux | SIM-154 | none | 0 | 2026-12-08 |
-| SIM-156 | Jukebox fixture on the map and in the layout editor | BACKLOG | P3 | S | ui, architecture | SIM-153 | none | 0 | 2026-12-08 |
+| SIM-156 | Jukebox fixture on the map and in the layout editor | DONE | P3 | S | ui, architecture | SIM-153 | none | 1 | 2026-12-08 |
 | SIM-157 | Jukebox playback state, playlist API and the music room signal | BACKLOG | P3 | M | api, architecture, security | SIM-153, SIM-154, SIM-162 | none | 0 | 2026-12-08 |
 | SIM-158 | Listening client: map mute button, opt-in, synced offset and distance falloff | BACKLOG | P3 | M | ui, architecture | SIM-157, SIM-162 | none | 0 | 2026-12-08 |
 | SIM-159 | Music panel: now playing, Admin controls and playlist editor | BACKLOG | P3 | M | ui, ux | SIM-157, SIM-158 | none | 0 | 2026-12-08 |

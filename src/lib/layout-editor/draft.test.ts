@@ -392,3 +392,11 @@ describe("setFloor / currentFloor", () => {
     expect(currentFloor(empty({ floors: [{ ...wood, w: 6 }] }))).toEqual({ kind: "mixed" });
   });
 });
+
+describe("jukebox (SIM-156)", () => {
+  it("a jukebox moves and is removed", () => {
+    const d = empty({ fixtures: [fx("jukebox", 2, 2)] });
+    expect(ok(moveItems(d, ["f:0"], 3, 1)).items.map((i) => [i.x, i.y])).toEqual([[5, 3]]);
+    expect(ok(deleteItems(d, ["f:0"])).items).toHaveLength(0);
+  });
+});

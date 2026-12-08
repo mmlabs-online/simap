@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | ui, architecture |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-08 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/364 |
 
 ## Goal
 Let an Admin place one jukebox per room in the layout editor and show it on the check-in map, ready to open the music panel and show a playing state.
@@ -46,3 +46,9 @@ Let an Admin place one jukebox per room in the layout editor and show it on the 
 Ming, 2026-12-08: music room is in scope (D173, D174) and runs ahead of the waiting points tickets.
 
 ## Handoff
+
+### 2026-12-08 — claude — DONE
+- Agent calls: 4 (planner×1 sonnet 98k, implementer×1 68k, reviewer×1 50k, security-ai-generated-code-auditor×1 42k)
+- Done: jukebox_limit rule (route, save, editor), JukeboxOverlay with stub hook, playing-state draw op; review PASS attempt 1; security PASS. PR https://github.com/mmlabs-online/simap/pull/364.
+- In progress / next: Ming merges. SIM-159 fills the panel hook; SIM-157 supplies `playing`.
+- Gotchas: rebase likely in RoomMap.tsx, CheckinPage.tsx and copy/music.ts with SIM-157/159.

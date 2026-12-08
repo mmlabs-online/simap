@@ -788,3 +788,18 @@ describe("parseLayoutSave defer (SIM-140.3)", () => {
     expect(parse(rot)).toEqual(parse(rot, opts));
   });
 });
+
+describe("jukebox limit (SIM-156)", () => {
+  it("one jukebox is ok, two give jukebox_limit (basics and rules); a different music item is not counted", () => {
+    expect(rules({ fixtures: [fx("jukebox", 0, 0)] }).ok).toBe(true);
+    expect(rules({ fixtures: [fx("jukebox", 0, 0), fx("plant.large", 4, 4)] }).ok).toBe(true);
+    expect(rules({ fixtures: [fx("jukebox", 0, 0), fx("jukebox", 3, 0)] })).toEqual({
+      ok: false,
+      code: "jukebox_limit",
+    });
+    expect(code(save({ fixtures: [fx("jukebox", 0, 0), fx("jukebox", 3, 0)] }))).toBe(
+      "jukebox_limit",
+    );
+    expect(code(save({ fixtures: [fx("jukebox", 0, 0)] }))).toBe("ok");
+  });
+});

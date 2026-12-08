@@ -347,3 +347,11 @@ describe("chair.public (GAME-026)", () => {
     expect(other.path!.some((t) => t.x === 2 && t.y === 3)).toBe(false);
   });
 });
+
+describe("jukebox (SIM-156)", () => {
+  it("a jukebox blocks its tiles and adds no sit spot", () => {
+    const g = grid(room({ fixtures: [fx("j", "jukebox", 3, 2)] }));
+    expect(isBlocked(g, { x: 3, y: 2 })).toBe(true);
+    expect(Object.keys(g.sitSpots)).toEqual([]);
+  });
+});

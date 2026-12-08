@@ -40,3 +40,9 @@ describe("saveErrorKind", () => {
     expect(saveErrorKind("layout_item_hidden")).toBe("invalid");
   });
 });
+
+describe("jukebox_limit", () => {
+  it("jukebox_limit is invalid", () => {
+    expect(saveErrorKind("jukebox_limit")).toBe("invalid");
+  });
+});
