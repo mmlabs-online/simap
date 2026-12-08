@@ -210,7 +210,6 @@ export async function setOwnPosition(
   }
   deps.store.set(scope.orgId, roomId, {
     memberId,
-    sub,
     x: input.x,
     y: input.y,
     sit,

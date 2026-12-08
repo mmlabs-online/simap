@@ -5,7 +5,6 @@ import {
   createMoveLimiter,
   createPositionStore,
   type PositionEntry,
-  type StreamState,
 } from "./positions";
 
 const T0 = Date.parse("2026-12-01T05:00:00.000Z"); // 12:00 UTC+7, work date 2026-12-01
@@ -16,21 +15,15 @@ const R2 = "r2";
 
 function setup() {
   let t = T0;
-  const streams = new Map<string, StreamState>();
-  const store = createPositionStore({
-    now: () => t,
-    streams: (o, r, s) => streams.get(`${o}:${r}:${s}`) ?? { open: false, closedAt: null },
-  });
+  const store = createPositionStore({ now: () => t });
   return {
     store,
-    streams,
     now: () => t,
     advance: (ms: number) => void (t += ms),
   };
 }
 const entry = (memberId: string, over: Partial<PositionEntry> = {}): PositionEntry => ({
   memberId,
-  sub: `sub-${memberId}`,
   x: 1,
   y: 2,
   sit: false,
@@ -83,39 +76,25 @@ describe("position store", () => {
     expect(store.get(O1, R1, "b")).toBeNull();
   });
 
-  it("an open stream keeps the entry past 60 s", () => {
-    const { store, streams, advance } = setup();
-    store.set(O1, R1, entry("a"));
-    streams.set(`${O1}:${R1}:sub-a`, { open: true, closedAt: null });
-    advance(10 * 60_000);
-    expect(store.get(O1, R1, "a")).not.toBeNull();
-  });
-
-  it("is gone 60 s after the last stream closed (59.999 s kept)", () => {
-    const { store, streams, advance, now } = setup();
-    store.set(O1, R1, entry("a"));
-    advance(120_000);
-    streams.set(`${O1}:${R1}:sub-a`, { open: false, closedAt: now() });
-    advance(59_999);
-    expect(store.get(O1, R1, "a")).not.toBeNull();
-    advance(1);
-    expect(store.get(O1, R1, "a")).toBeNull();
-  });
-
-  it("with no stream ever opened it is gone 60 s after the write", () => {
+  it("an entry stays alive with no open stream: 61 s and 10 min after the write (BUG-022)", () => {
     const { store, advance } = setup();
     store.set(O1, R1, entry("a"));
-    advance(59_999);
+    advance(61_000);
+    expect(store.get(O1, R1, "a")).not.toBeNull();
     expect(store.list(O1, R1)).toHaveLength(1);
-    advance(1);
-    expect(store.list(O1, R1)).toEqual([]);
+    advance(10 * 60_000);
+    expect(store.get(O1, R1, "a")).not.toBeNull();
+    expect(store.list(O1, R1)).toHaveLength(1);
   });
 
-  it("sweepAll drops dead entries and empties room maps", () => {
+  it("sweepAll keeps today's entries at +10 min and drops them on the next work date", () => {
     const { store, advance } = setup();
     store.set(O1, R1, entry("a"));
     store.set(O2, R2, entry("b"));
-    advance(61_000);
+    advance(10 * 60_000);
+    store.sweepAll();
+    expect(store.size()).toBe(2);
+    advance(24 * 3600_000);
     store.sweepAll();
     expect(store.size()).toBe(0);
     expect(store.list(O1, R1)).toEqual([]);

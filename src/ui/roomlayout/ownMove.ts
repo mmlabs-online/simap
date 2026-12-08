@@ -75,7 +75,10 @@ export function createOwnMove(o: {
   // Only a move of the member (not a presence walk) is announced when it ends.
   let announce = false;
   // An entry another tab wrote while a walk of this tab runs: applied when the walk has settled (GAME-035).
+  // Also the first adoption of a reloaded tab that arrived before the grid or motion existed (BUG-022).
   let queuedRemote: PositionWrite | null = null;
+  // The queued entry is placed at once with no walk (the server position after a reload, BUG-022).
+  let queuedInstant = false;
   let snap: OwnSnap = { motion, ownSeed, said, saidN };
   const subs = new Set<() => void>();
 
@@ -112,7 +115,7 @@ export function createOwnMove(o: {
     emit();
   };
   // Another tab's destination (OQ-126): shown here, never written back (no ping-pong), never announced.
-  const applyRemote = (w: PositionWrite) => {
+  const applyRemote = (w: PositionWrite, instant = false) => {
     const c = ctx();
     if (!motion || !c || !s?.ownSeatId || motion.seatId !== s.ownSeatId) return;
     if (w.kind === "reset") {
@@ -133,13 +136,15 @@ export function createOwnMove(o: {
     if (!r.outcome.ok || r.motion === motion) return;
     said = null;
     announce = false;
-    set(r.motion);
+    set(instant ? (skip(r.motion) ?? r.motion) : r.motion);
   };
   const flushRemote = () => {
     const w = queuedRemote;
     if (w && motion && !motion.walk && motion.held === null) {
+      const instant = queuedInstant;
       queuedRemote = null;
-      applyRemote(w);
+      queuedInstant = false;
+      applyRemote(w, instant);
     }
   };
   const ctx = () =>
@@ -168,6 +173,7 @@ export function createOwnMove(o: {
         roomId = i.roomId;
         ownSeed = null;
         queuedRemote = null;
+        queuedInstant = false;
         pending = false;
         said = null;
         set(null);
@@ -196,9 +202,11 @@ export function createOwnMove(o: {
       // The seed may have just become known or the room reset: publish that too.
       if (m !== motion) set(m);
       else if (ownSeed !== snap.ownSeed || said !== snap.said) emit();
+      if (queuedInstant && ctx() && motion?.seatId === i.ownSeatId) flushRemote();
     },
     intent(i: MoveIntent): MoveOutcome {
       queuedRemote = null;
+      queuedInstant = false;
       const c = ctx();
       if (!motion || !c) return { ok: false, reason: "invalid" };
       const r = moveTo(motion, i, c);
@@ -228,6 +236,7 @@ export function createOwnMove(o: {
     },
     presence(intents: readonly Intent[], p: PresenceCtx) {
       queuedRemote = null;
+      queuedInstant = false;
       for (const intent of intents) {
         const next = presenceMove(motion, intent, {
           ...p,
@@ -261,10 +270,21 @@ export function createOwnMove(o: {
       flushRemote();
     },
     /** The own entry another tab wrote: walk there (a reset jumps to the seat); held while a walk of this tab runs. */
-    adoptRemote(w: PositionWrite) {
-      if (!motion || !s?.ownSeatId || motion.seatId !== s.ownSeatId) return;
-      if (motion.walk || motion.held) queuedRemote = w;
-      else applyRemote(w);
+    adoptRemote(w: PositionWrite, opts?: { instant?: boolean }) {
+      const instant = opts?.instant === true;
+      if (!motion || !ctx()) {
+        // The grid or the own motion is not there yet: keep a first adoption until `sync` has both.
+        if (instant) {
+          queuedRemote = w;
+          queuedInstant = true;
+        }
+        return;
+      }
+      if (!s?.ownSeatId || motion.seatId !== s.ownSeatId) return;
+      if (motion.walk || motion.held) {
+        queuedRemote = w;
+        queuedInstant = instant;
+      } else applyRemote(w, instant);
     },
     skip() {
       if (motion) set(skip(motion));

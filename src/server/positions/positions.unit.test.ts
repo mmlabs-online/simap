@@ -135,10 +135,7 @@ beforeEach(() => {
   signalRoomLocal.mockClear();
   db.query.mockClear();
   deps = {
-    store: createPositionStore({
-      now: () => now,
-      streams: () => ({ open: true, closedAt: null }),
-    }),
+    store: createPositionStore({ now: () => now }),
     limiter: createMoveLimiter({ now: () => now }),
     grids: createGridCache(),
   };
@@ -439,20 +436,12 @@ describe("sit spot occupancy (GAME-033)", () => {
     expect(holderOf()).toEqual([A]);
   });
 
-  it("frees after 60 s without a stream and on a new work date", async () => {
-    deps.store = createPositionStore({
-      now: () => now,
-      streams: () => ({ open: false, closedAt: null }),
-    });
+  it("a sit spot stays taken 61 s and 10 min with no stream; frees on a new work date", async () => {
     await sit("sub-a");
-    expect(await sit("sub-b")).toEqual({ ok: false, status: 409, code: "spot_taken" });
-    now += 61_000;
-    expect((await sit("sub-b")).ok).toBe(true);
-    deps.store = createPositionStore({
-      now: () => now,
-      streams: () => ({ open: true, closedAt: null }),
-    });
-    await sit("sub-a");
+    for (const ms of [61_000, 10 * 60_000]) {
+      now += ms;
+      expect(await sit("sub-b")).toEqual({ ok: false, status: 409, code: "spot_taken" });
+    }
     now += 24 * 3600_000;
     expect(deps.store.list(scope.orgId, ROOM)).toEqual([]);
   });

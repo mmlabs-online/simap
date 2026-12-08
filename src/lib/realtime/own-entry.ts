@@ -25,18 +25,41 @@ const same = (a: PositionWrite, b: PositionWrite) =>
 
 /**
  * An own entry another tab wrote (last write wins, OQ-126): the write this tab should adopt, or null. Only a stable
- * read counts (no own write in flight or sent since it started) and only once this tab has an acknowledged write, so
- * its own echo and a stale read do nothing.
+ * read counts (no own write in flight or sent since it started), so its own echo and a stale read do nothing. A tab
+ * with no write yet (`ack` null, e.g. after a reload) is at its seat, so it compares against a reset and adopts the
+ * server entry (BUG-022).
  */
 export function ownForeign(i: {
   entry: RemoteTarget | null | undefined;
   ack: PositionWrite | null;
   stable: boolean;
 }): PositionWrite | null {
-  if (!i.stable || i.ack === null || i.entry === undefined) return null;
+  if (!i.stable || i.entry === undefined) return null;
+  const base: PositionWrite = i.ack ?? { kind: "reset" };
   const w: PositionWrite =
     i.entry === null
       ? { kind: "reset" }
       : { kind: "move", x: i.entry.x, y: i.entry.y, sit: i.entry.sit };
-  return same(w, i.ack) ? null : w;
+  return same(w, base) ? null : w;
+}
+
+/**
+ * The own entry to hand to the map, or null. Nothing is computed before the map that applies it is mounted, so the
+ * adoption (which sets the comparison base) is never spent while no map can receive it (BUG-022).
+ */
+export function ownRemoteFor(i: {
+  steer: boolean;
+  seatId: string | null;
+  members: readonly RoomPresenceMember[] | null;
+  positions: readonly RoomPositionDto[];
+  mapReady: boolean;
+  ack: PositionWrite | null;
+  stable: boolean;
+}): PositionWrite | null {
+  if (!i.steer || !i.seatId || !i.members || !i.mapReady) return null;
+  return ownForeign({
+    entry: ownPosition(i.positions, i.members, i.seatId),
+    ack: i.ack,
+    stable: i.stable,
+  });
 }

@@ -95,6 +95,8 @@ export type MoveInputProps = {
   onDestination?: (w: PositionWrite) => void;
   /** The own entry another tab of the member wrote (OQ-126): the character goes there without a write (GAME-035). */
   ownRemote?: PositionWrite | null;
+  /** Place `ownRemote` at once with no walk: the first adoption of a tab that has not written yet (reload, BUG-022). */
+  ownRemoteInstant?: boolean;
   /** The map's controller fills it; null until it mounts, so every intent is a no-op. */
   handle: { current: MoveHandle | null };
 };
@@ -244,10 +246,10 @@ export function RoomMap({
     codes,
   });
   // GAME-035: another tab's move of the own character; keyed by value, so a read with the same answer does nothing.
-  const ownRemoteKey = JSON.stringify(move?.ownRemote ?? null);
+  const ownRemoteKey = JSON.stringify([move?.ownRemote ?? null, move?.ownRemoteInstant ?? false]);
   useLayoutEffect(() => {
     const w = move?.ownRemote;
-    if (w) own.store.adoptRemote(w);
+    if (w) own.store.adoptRemote(w, { instant: move?.ownRemoteInstant });
     // The write is read as of its key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [own.store, ownRemoteKey]);

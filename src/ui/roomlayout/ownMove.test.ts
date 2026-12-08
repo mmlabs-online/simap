@@ -394,3 +394,46 @@ describe("adoptRemote (GAME-035)", () => {
     expect(s.motion()).toMatchObject({ seatId: "a", rest: { kind: "seat" } });
   });
 });
+
+describe("instant adoption (BUG-022)", () => {
+  const to = (x: number, y: number): PositionWrite => ({ kind: "move", x, y, sit: false });
+
+  it("instant adoption places the character at the tile with no walk and no write", () => {
+    const s = setup();
+    s.store.adoptRemote(to(6, 2), { instant: true });
+    expect(s.motion()).toMatchObject({ rest: { kind: "stand", tile: { x: 6, y: 2 } }, walk: null });
+    expect(s.writes).toEqual([]);
+    expect(s.store.get().said).toBeNull();
+  });
+
+  it("instant adoption before the grid or motion exists is applied once sync creates the motion", () => {
+    const s = setup({ grid: null });
+    expect(s.motion()).toBeNull();
+    s.store.adoptRemote(to(6, 2), { instant: true });
+    expect(s.motion()).toBeNull();
+    s.store.sync(s.input({ grid }));
+    expect(s.motion()).toMatchObject({ rest: { kind: "stand", tile: { x: 6, y: 2 } }, walk: null });
+    expect(s.writes).toEqual([]);
+    // A room change in between drops it.
+    const d = setup({ grid: null });
+    d.store.adoptRemote(to(6, 2), { instant: true });
+    d.store.sync(d.input({ roomId: "r2", grid: null }));
+    d.store.sync(d.input({ roomId: "r2", grid }));
+    expect(d.motion()).toMatchObject({ rest: { kind: "seat" } });
+  });
+
+  it("instant adoption to an invalid tile stays at the seat", () => {
+    const s = setup();
+    s.store.adoptRemote(to(40, 40), { instant: true });
+    expect(s.motion()).toMatchObject({ rest: { kind: "seat" } });
+    expect(s.writes).toEqual([]);
+  });
+
+  it("after an instant adoption a goto walks from the adopted tile", () => {
+    const s = setup();
+    s.store.adoptRemote(to(6, 2), { instant: true });
+    expect(s.store.intent({ kind: "goto", tile: { x: 6, y: 3 } })).toEqual({ ok: true });
+    expect(s.motion()!.walk).not.toBeNull();
+    expect(s.writes).toEqual([{ kind: "move", x: 6, y: 3, sit: false }]);
+  });
+});

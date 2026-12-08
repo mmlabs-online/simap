@@ -1,10 +1,6 @@
 import "server-only";
 import { workDateUtc7 } from "@/lib/presence/work-date";
-import {
-  decideMoveRate,
-  POSITION_LIMITS,
-  type MoveRateDecision,
-} from "@/lib/realtime/position-rate";
+import { decideMoveRate, type MoveRateDecision } from "@/lib/realtime/position-rate";
 import type { WalkGrid } from "@/lib/sprites/walk-path";
 
 /**
@@ -13,8 +9,6 @@ import type { WalkGrid } from "@/lib/sprites/walk-path";
  */
 export type PositionEntry = {
   memberId: string;
-  /** Only for the hub liveness lookup; never returned. */
-  sub: string;
   x: number;
   y: number;
   /** The destination is a sit spot. */
@@ -30,27 +24,19 @@ export type PositionEntry = {
   updatedAt: number;
 };
 
-export type StreamState = { open: boolean; closedAt: number | null };
-
 export type PositionStoreDeps = {
   now: () => number;
-  streams: (org: string, room: string, sub: string) => StreamState;
-  graceMs?: number;
 };
 
 export function createPositionStore(deps: PositionStoreDeps) {
-  const { now, streams, graceMs = POSITION_LIMITS.graceMs } = deps;
+  const { now } = deps;
   /** `org:room` -> memberId -> entry */
   const rooms = new Map<string, Map<string, PositionEntry>>();
   /** `org:member` -> room id: at most one position per member. */
   const where = new Map<string, string>();
 
-  const alive = (org: string, room: string, e: PositionEntry, today: string): boolean => {
-    if (e.workDate < today) return false;
-    const s = streams(org, room, e.sub);
-    if (s.open) return true;
-    return now() - Math.max(s.closedAt ?? -Infinity, e.updatedAt) < graceMs;
-  };
+  /** A position lives until a clear rule (PRE-09); an earlier work date counts as cleared. */
+  const alive = (e: PositionEntry, today: string): boolean => e.workDate >= today;
   const today = () => workDateUtc7(new Date(now()));
 
   const drop = (org: string, room: string, memberId: string) => {
@@ -64,7 +50,7 @@ export function createPositionStore(deps: PositionStoreDeps) {
     get(org: string, room: string, memberId: string): PositionEntry | null {
       const e = rooms.get(`${org}:${room}`)?.get(memberId);
       if (!e) return null;
-      if (alive(org, room, e, today())) return e;
+      if (alive(e, today())) return e;
       drop(org, room, memberId);
       return null;
     },
@@ -90,7 +76,7 @@ export function createPositionStore(deps: PositionStoreDeps) {
       const t = today();
       const out: PositionEntry[] = [];
       for (const e of [...m.values()]) {
-        if (alive(org, room, e, t)) out.push(e);
+        if (alive(e, t)) out.push(e);
         else drop(org, room, e.memberId);
       }
       return out;
@@ -106,7 +92,7 @@ export function createPositionStore(deps: PositionStoreDeps) {
         const i = key.indexOf(":");
         const org = key.slice(0, i);
         const room = key.slice(i + 1);
-        for (const e of [...m.values()]) if (!alive(org, room, e, t)) drop(org, room, e.memberId);
+        for (const e of [...m.values()]) if (!alive(e, t)) drop(org, room, e.memberId);
       }
     },
 
@@ -166,20 +152,12 @@ declare global {
 }
 
 /**
- * The per-process positions, limiter and grid cache. Reads the hub only if it already exists (it never creates the
- * listener). One unref'd timer sweeps dead entries.
+ * The per-process positions, limiter and grid cache. One unref'd timer sweeps entries of an earlier work date.
  */
 export function getPositions(): Positions {
   if (!globalThis.__simapPositions) {
     const now = Date.now;
-    const store = createPositionStore({
-      now,
-      streams: (org, room, sub) =>
-        globalThis.__simapRealtime?.hub.callerStreams(org, room, sub) ?? {
-          open: false,
-          closedAt: null,
-        },
-    });
+    const store = createPositionStore({ now });
     const limiter = createMoveLimiter({ now });
     setInterval(() => {
       store.sweepAll();

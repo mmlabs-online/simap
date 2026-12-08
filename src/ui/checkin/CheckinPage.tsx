@@ -10,7 +10,7 @@ import { emoteSeats } from "@/lib/realtime/emotes";
 import { openTagSeats } from "@/lib/presence/open-tags";
 import { seatPresenceMap } from "@/lib/presence/seat-presence";
 import { showStatusPicker, statusBySeat, statusKey } from "@/lib/presence/status";
-import { ownForeign, ownPosition } from "@/lib/realtime/own-entry";
+import { ownRemoteFor } from "@/lib/realtime/own-entry";
 import { EMPTY_HOLD, holdCleared, holdKey, type HoldState } from "@/lib/realtime/position-hold";
 import { positionsBySeat } from "@/lib/sprites/remote";
 import { whosHereRows } from "@/lib/presence/whos-here";
@@ -321,7 +321,6 @@ function CheckinPageInner() {
   // GAME-033: a sit write the server refused as taken (the view was stale): stand beside the spot with the cue, no toast.
   // `usePositions` re-reads the positions after any refusal.
   const positions = usePositions(positionsApi, roomId, {
-    steer,
     live: events.live,
     onRefused: (code, w) => {
       if (code === "spot_taken" && w.kind === "move")
@@ -360,13 +359,16 @@ function CheckinPageInner() {
       ? positionsBySeat(hold.positions, members, my?.seatId ?? null)
       : NO_POSITIONS;
   // GAME-035: the own entry another tab wrote (last write wins); only the tab that steers draws the own character.
-  const ownRemote =
-    steer && my && members
-      ? ownForeign({
-          entry: ownPosition(hold.positions, members, my.seatId),
-          ...positions.own,
-        })
-      : null;
+  const ownRemote = ownRemoteFor({
+    steer,
+    seatId: my?.seatId ?? null,
+    members,
+    positions: hold.positions,
+    mapReady: mapView !== null && mapView !== undefined,
+    ...positions.own,
+  });
+  // A tab with no write or adoption yet (a reload) places the character at the server position with no walk (BUG-022).
+  const ownRemoteInstant = positions.own.ack === null;
   // The adopted entry becomes the comparison base, so a later entry equal to the old own write is foreign again.
   const ownRemoteKey = JSON.stringify(ownRemote);
   const adoptOwn = positions.adopt;
@@ -429,6 +431,7 @@ function CheckinPageInner() {
                   onAwayChange: setAway,
                   onDestination: positions.write,
                   ownRemote,
+                  ownRemoteInstant,
                   handle: moveHandle,
                 }
               : undefined,
