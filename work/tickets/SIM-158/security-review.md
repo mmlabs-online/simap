@@ -30,3 +30,22 @@ Verdict: no blockers. One 🟡 (availability). All five focus areas pass. The au
 ### Follow-ups (out of scope)
 - A `media-src` assertion in `scripts/check-headers.mjs` (plan A15).
 - Optionally narrow to `media-src blob:`.
+
+## Attempt 2
+
+Verdict: the attempt 1 🟡 (retry loop) is fixed. No 🔴 and no new 🟡. Read-only; the auditor ran no checks.
+
+- Every path stops after one failure.
+  - A failed download sets `failedId` before `onStale()` (`player.ts:155-160`). `apply()` then returns early as `unavailable` for that track (`:207-213`). `cancelled` is not marked as failed.
+  - A decode or media error does the same (`:113-119`), and so does a `play()` reject other than `NotAllowedError` (`:186-194`).
+  - The drift timer stops through the early return.
+- `failedId` clears only on `setListening`, `unlock()` (user click or first gesture) or a different track id. So every retry needs a user action or a real track change.
+- The test at `player.test.ts:219-232` checks one fetch and one `onStale`, and that `unlock()` retries.
+
+### Findings
+- 💭 The decode and play-reject paths have no anti-loop test. Suggested test: after `errored()`, call `setState` with the same track and advance the timer by `DRIFT_CHECK_MS`; expect no second `play()` and no second `onStale`.
+- 💭 After a decode error, `unlock()` replays the same broken blob and never downloads it again (`loaded` is kept). This is functional, not security. Optional fix: `release()` in `unlock()` when `failedId === loaded?.trackId`.
+- 💭 No new issues in the toggle handling: the `closest` skip uses optional chaining (`useMusicListening.ts:45-46`), the `needs-gesture` branch writes no storage (`:64-68`), and `MuteButton.tsx:31` adds only a data attribute. `failedId` survives a silent room, which errs toward fewer requests.
+
+### Follow-ups (out of scope)
+- A `media-src` assertion in `scripts/check-headers.mjs`. Optionally narrow the CSP to `media-src blob:`.
