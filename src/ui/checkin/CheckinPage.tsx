@@ -9,7 +9,7 @@ import { bubbleSeats } from "@/lib/chat/bubbles";
 import { openTagSeats } from "@/lib/presence/open-tags";
 import { seatPresenceMap } from "@/lib/presence/seat-presence";
 import { showStatusPicker, statusBySeat, statusKey } from "@/lib/presence/status";
-import { ownForeign, ownPosition } from "@/lib/realtime/own-entry";
+import { ownRemoteFor } from "@/lib/realtime/own-entry";
 import { EMPTY_HOLD, holdCleared, holdKey, type HoldState } from "@/lib/realtime/position-hold";
 import { positionsBySeat } from "@/lib/sprites/remote";
 import { whosHereRows } from "@/lib/presence/whos-here";
@@ -312,13 +312,14 @@ function CheckinPageInner() {
       ? positionsBySeat(hold.positions, members, my?.seatId ?? null)
       : NO_POSITIONS;
   // GAME-035: the own entry another tab wrote (last write wins); only the tab that steers draws the own character.
-  const ownRemote =
-    steer && my && members
-      ? ownForeign({
-          entry: ownPosition(hold.positions, members, my.seatId),
-          ...positions.own,
-        })
-      : null;
+  const ownRemote = ownRemoteFor({
+    steer,
+    seatId: my?.seatId ?? null,
+    members,
+    positions: hold.positions,
+    mapReady: mapView !== null && mapView !== undefined,
+    ...positions.own,
+  });
   // A tab with no write or adoption yet (a reload) places the character at the server position with no walk (BUG-022).
   const ownRemoteInstant = positions.own.ack === null;
   // The adopted entry becomes the comparison base, so a later entry equal to the old own write is foreign again.

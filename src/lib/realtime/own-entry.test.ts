@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RoomPresenceMember } from "@/lib/presence/types";
-import { ownForeign, ownPosition } from "./own-entry";
+import { ownForeign, ownPosition, ownRemoteFor } from "./own-entry";
 
 const member = (memberId: string, seatId: string) =>
   ({ memberId, seatId, displayName: memberId, seatCode: seatId }) as unknown as RoomPresenceMember;
@@ -58,5 +58,25 @@ describe("ownForeign after an adoption", () => {
   it("ack Y, adopt X: an entry Y is the Y move again", () => {
     expect(ownForeign({ entry: X, ack: yw, stable: true })).toEqual(xw);
     expect(ownForeign({ entry: Y, ack: xw, stable: true })).toEqual(yw);
+  });
+});
+
+describe("ownRemoteFor (BUG-022)", () => {
+  const base = {
+    steer: true,
+    seatId: "s1",
+    members,
+    positions,
+    ack: null,
+    stable: true,
+  };
+  it("returns null until the map is mounted, then the entry", () => {
+    expect(ownRemoteFor({ ...base, mapReady: false })).toBeNull();
+    expect(ownRemoteFor({ ...base, mapReady: true })).toEqual(mv);
+  });
+  it("returns null without steering, a seat or members", () => {
+    expect(ownRemoteFor({ ...base, mapReady: true, steer: false })).toBeNull();
+    expect(ownRemoteFor({ ...base, mapReady: true, seatId: null })).toBeNull();
+    expect(ownRemoteFor({ ...base, mapReady: true, members: null })).toBeNull();
   });
 });

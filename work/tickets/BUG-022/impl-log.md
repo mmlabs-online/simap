@@ -56,3 +56,19 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No: mostly deletions and test rewrites.
 - Diff size: +176 / -272 lines (before this log).
+
+## Attempt 2 (REWORK: review Attempt 1, Issue 1)
+
+### Files touched
+- src/lib/realtime/own-entry.ts: new pure `ownRemoteFor` gate (returns null until `mapReady`); required because the adoption was spent before `RoomMap` mounted when the layout loads last.
+- src/ui/checkin/CheckinPage.tsx: `ownRemote` now computed by `ownRemoteFor` with `mapReady: mapView !== null`; the ack is set in the same commit in which `RoomMap` receives `ownRemote`.
+- src/lib/realtime/own-entry.test.ts: "ownRemoteFor (BUG-022)" tests: null without a map then the entry with it; null without steer/seat/members. The first test pins the ordering (the old gate had no map condition, so it returned the entry with no map).
+
+Choice: the reviewer's first option (gate on the map view), extracted as a pure helper with a unit test. Nits not done.
+
+### Checks
+- format:check, typecheck, check:layers ("1687 files, no violations"), test, build: all exit 0.
+- test:db not re-run (no DB code changed).
+
+### Out-of-plan files
+None.

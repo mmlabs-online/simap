@@ -42,3 +42,24 @@ export function ownForeign(i: {
       : { kind: "move", x: i.entry.x, y: i.entry.y, sit: i.entry.sit };
   return same(w, base) ? null : w;
 }
+
+/**
+ * The own entry to hand to the map, or null. Nothing is computed before the map that applies it is mounted, so the
+ * adoption (which sets the comparison base) is never spent while no map can receive it (BUG-022).
+ */
+export function ownRemoteFor(i: {
+  steer: boolean;
+  seatId: string | null;
+  members: readonly RoomPresenceMember[] | null;
+  positions: readonly RoomPositionDto[];
+  mapReady: boolean;
+  ack: PositionWrite | null;
+  stable: boolean;
+}): PositionWrite | null {
+  if (!i.steer || !i.seatId || !i.members || !i.mapReady) return null;
+  return ownForeign({
+    entry: ownPosition(i.positions, i.members, i.seatId),
+    ack: i.ack,
+    stable: i.stable,
+  });
+}
