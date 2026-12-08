@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | S |
 | Areas | db, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-08 |
-| Claimed by | claude@2026-12-08T07:30:00Z |
+| Claimed by |  |
 | PR | — |
 
 ## Goal
@@ -50,8 +50,16 @@ Adding the first members of a brand-new org at the same moment must never fail. 
 - Scripted: `pnpm migrate`, `pnpm schema:check`, `pnpm migrate:smoke` on a throwaway DB.
 - Manual: none.
 
+Waiting for Ming: plan approval (High tier)
+
 ## Notes / answers from Ming
 - 2026-12-08 Ming: "tạo ticket follow-up cho lỗi 🟡" (SIM-121 security review).
 
 ## Handoff
 - 2026-12-08 — claude — BACKLOG; created from the SIM-121 security review 🟡.
+
+### 2026-12-08 — claude — BLOCKED
+- Agent calls: 2, tokens ~93k (database-optimizer×1 opus 34k, planner×1 opus 59k)
+- Done: consult (database-optimizer) and plan.md (Status: READY). Plan: 5 DB tests run first against the current `seat_sets_seed` (results under `## Pre-lock run` in impl-log), then migration `<ts>_seat_sets_seed_lock.sql` (default ts 20261208140000) with `pg_advisory_xact_lock(hashtext('seat_sets_seed'), hashtext(p_org::text))` as the first statement, schema-check block 31, new README bullet worded "fix" or "hardening" by the test result.
+- In progress / next: Ming approves the plan (High tier: migration + `db/migrations/README.md`), then `/run SIM-150`.
+- Gotchas: the race likely does not reproduce for a brand-new org — `members_seed_map_items_trg` runs first and its `on conflict` already serializes first members; the stress case most likely to fail pre-lock is an org with a catalog but no default set (23505 on `seat_sets_org_name_key`).
