@@ -123,6 +123,10 @@ export const API_ERROR_CODES = [
   "playlist_empty",
   "playlist_full",
   "playlist_changed",
+  "not_a_lounge",
+  "queue_limit",
+  "queue_full",
+  "already_queued",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

@@ -9,6 +9,9 @@ export const MUSIC_LIMITS = {
   title: 100,
   artist: 100,
   playlistMax: 100,
+  /** Lounge queue (PRE-15): pending items in all, and per member. */
+  loungeQueueMax: 50,
+  loungePerMember: 10,
   /** Per file: 10 MB. */
   fileBytes: 10 * 1024 * 1024,
   /** Per file: 10 minutes. */
@@ -47,13 +50,20 @@ export type JukeboxTrackDto = {
   durationMs: number;
 };
 
+/** A pending item of a lounge queue; the adder's name is resolved by the server. */
+export type LoungeItemDto = {
+  id: string;
+  track: JukeboxTrackDto;
+  addedBy: { memberId: string; name: string };
+};
+
 /**
  * A room's music state (PRE-13, PRE-14). Times are epoch milliseconds on the server's clock: `startedAtMs` is the
  * server time at which offset 0 of the current track played (playing only), `serverTimeMs` is the server's now.
  */
 export type MusicStateDto = {
   roomId: string;
-  source: "jukebox";
+  source: "jukebox" | "lounge";
   /** A `jukebox` fixture is placed in the room. */
   hasJukebox: boolean;
   status: "stopped" | "playing" | "paused";
@@ -64,4 +74,6 @@ export type MusicStateDto = {
   serverTimeMs: number;
   /** In position order, shown tracks only. */
   playlist: JukeboxTrackDto[];
+  /** Lounge only (PRE-15), else empty: pending items, head first. `queue[0]` is the playing item and equals `track`. */
+  queue: LoungeItemDto[];
 };

@@ -209,6 +209,7 @@ describe("toMusicState", () => {
       pausedOffsetMs: null,
       serverTimeMs: 9,
       playlist: tracks,
+      queue: [],
     });
     expect(toMusicState("r", playing("b", 4), tracks, true, 9)).toMatchObject({
       status: "playing",

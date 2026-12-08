@@ -8,7 +8,7 @@ import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { writeNotifications } from "@/server/notifications/write";
 import { endPresenceForRoom } from "@/server/presence/end";
 import { activeWhere } from "@/server/presence/sql";
-import { stopJukebox } from "@/server/music/playback";
+import { stopRoomMusic } from "@/server/music/playback";
 import { notifyRoom } from "@/server/realtime/notify";
 import { inTx, loadRoom, type Db, type Result } from "./rooms";
 
@@ -210,7 +210,7 @@ export async function disableRoom(
     }),
   );
   // The room's music stops after the commit (ROO-03, D173); a repeat finds it stopped and signals nothing.
-  if (r.ok) await stopJukebox(scope.orgId, id);
+  if (r.ok) await stopRoomMusic(scope.orgId, id);
   return r;
 }
 
