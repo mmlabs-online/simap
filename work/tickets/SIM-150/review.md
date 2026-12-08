@@ -46,3 +46,38 @@ None.
 
 ### Follow-ups (out of scope)
 - None beyond the existing SIM-121 follow-ups: a truncate guard, an org-purge migration and `search_path` hardening.
+
+## Attempt 2 — 2026-12-08
+Verdict: PASS
+
+### Checks (run by reviewer)
+Local throwaway Postgres (`DATABASE_URL=postgres://simap@127.0.0.1:55432/simap`), HEAD `64f4df78`, diff vs `origin/main`.
+- `pnpm format:check`: exit 0, "All matched files use the correct format."
+- `pnpm typecheck`: exit 0. `pnpm check:layers`: exit 0, "check-layers: 1718 files, no violations".
+- `pnpm test`: exit 0, "Test Files 684 passed | 1 skipped (685)", "Tests 7028 passed | 7 skipped (7035)".
+- `pnpm build`: exit 0.
+- `pnpm test:db`: exit 0, "Test Files 47 passed (47)", "Tests 743 passed (743)".
+- `pnpm migrate:smoke`: exit 0, "migrate smoke ok".
+- `pnpm schema:check`: exit 0, "schema check ok"; `31 seat_sets_seed takes the per-org advisory lock`, `31 seed holds the org lock until the transaction ends` and `31 lock released after rollback` pass.
+
+### Change since attempt 1
+`git diff c7969803..HEAD --stat`: only `work/tickets/SIM-150/impl-log.md` (+21, commit `0e2a8778`) and `work/tickets/SIM-150/ticket.md` (State REWORK -> REVIEW, orchestrator commit `64f4df78`). No code, migration, test or script changed, so the attempt 1 code review, the AC evidence and the pre-lock race reproduction (45/100 failures with 23505 before the lock, 0/100 after) still hold.
+
+### Attempt 1 blocker
+- Issue 1 (impl-log check summaries): fixed. impl-log `## Attempt 2 (REWORK)` → `### Checks (re-run)` records `pnpm test` as "684 passed | 1 skipped (685)" / "7028 passed | 7 skipped (7035)" and `pnpm test:db` as "47 passed (47)" / "743 passed (743)". Both match my run exactly. It also records that the attempt 1 `pnpm test` line was wrong (those were the `test:db` numbers).
+
+### Acceptance criteria
+- [x] AC1 to AC5: unchanged from attempt 1, and the evidence was re-confirmed by this run (the `seat sets concurrency (db)` tests are green in `pnpm test:db`; schema-check blocks 30 and 31 pass; `migrate:smoke` is green). Ming verification after merge: none listed in plan.md.
+
+### Rules (CLAUDE.md)
+No violations (same as attempt 1; nothing in code changed).
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- 💭 The attempt 1 `### Checks` block in impl-log still has the wrong `pnpm test` line. The attempt 2 correction is enough, since the log is append-only.
+- 💭 The board edits (`work/backlog.md`, `work/ming-todo.md`, `work/tickets/BUG-022/ticket.md`) are in the diff vs `origin/main`. The orchestrator confirmed they are intended for the PR.
+
+### Follow-ups (out of scope)
+- None beyond the existing SIM-121 follow-ups (a truncate guard, an org-purge migration, `search_path` hardening).

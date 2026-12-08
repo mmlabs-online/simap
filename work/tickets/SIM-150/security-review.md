@@ -14,3 +14,6 @@ Agent: security-ai-generated-code-auditor (read-only). Verdict: no blockers (no 
 - 🟢 R3: no secrets or client code.
 
 Follow-ups: fast path (🟡 2) if Ming wants it; `revoke execute … from public` on `seat_sets_seed` / `map_items_seed`; lock-table guidance for multi-org backfills.
+
+## Attempt 2
+No re-run: attempt 2 changed only `work/tickets/SIM-150/impl-log.md` (no code, migration, test or script). The Attempt 1 findings stand (no 🔴).
