@@ -1,0 +1,48 @@
+# SIM-090.2: Wave animation for the `wave` emote
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P3 |
+| Size | M |
+| Areas | ui, ux |
+| Gate | none |
+| Depends on | SIM-090 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-08 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+When a member sends the `wave` emote, their character also plays a short 2-frame front-facing wave, so the emote feels alive on the map.
+
+## Scope reference
+`docs/spec-v1.md` PRE-11 (D157) wave part of AC 2; D135 / VIS-02 (`wave` frames ship with emote reactions); D45 (original art). Split from SIM-090 (batch 2026-12-08-2, question 1).
+
+## Scope
+- 2-frame front-facing `wave` frames for body and shirt drawn as original paint steps in `scripts/sprites/metrocity.mjs` (like `TYPE_GRIDS`), derived and packed (`pnpm sprites:derive`, `pnpm sprites:pack`).
+- `Anim` gains `"wave"` in `src/lib/sprites/character.ts`, falling back to `stand` keys.
+- While a `wave` emote is live, a standing character alternates the frames for ~1.2 s, then returns to its normal pose.
+
+## Out of scope
+- Wave for seated or walking characters (badge only), other emote animations, wardrobe tops without wave art (badge only).
+
+## Acceptance criteria
+- [ ] A standing character (desk-only seat or off-seat idle) whose member sent `wave` plays the 2-frame wave for about 1.2 s, then its normal pose; everyone viewing the room sees it.
+- [ ] Seated or walking characters, and characters wearing a top without wave art, show only the SIM-090 badge.
+- [ ] Reduced motion: frame 0 is shown static for the emote's lifetime, no alternation.
+- [ ] The frames are original art (D45), packed into `public/sprites/office.*` with keys in `src/lib/sprites/keys.json`; sprite tests updated.
+
+## Technical notes
+- Files: `scripts/sprites/metrocity.mjs`, `assets/art/derived/*`, `assets/art/sprite-map.json`, `public/sprites/office.*`, `src/lib/sprites/keys.json`, `src/lib/sprites/character.ts`, room map pose override.
+- Risks: atlas rebuild touches many keys; Ming reviews the sheet (D138).
+
+## Test plan
+- Unit: anim key fallback, pose override timing, reduced motion.
+- Manual: two browsers; standing vs seated character; reduced motion.
+
+## Notes / answers from Ming
+- 2026-12-08 Ming (batch 2026-12-08-2, questions 1 and 3 by default): split from SIM-090; only characters drawn standing wave.
+
+## Handoff
