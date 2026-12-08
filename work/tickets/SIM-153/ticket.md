@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P3 |
 | Size | M |
 | Areas | db, security, architecture |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-08 |
-| Claimed by | claude@2026-12-08T09:01:27Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -46,6 +46,14 @@ Lay the data base for music: an org-scoped music library and per-room jukebox pl
 - Manual: walk through the acceptance criteria in `pnpm dev` with an Admin and a User account.
 
 ## Notes / answers from Ming
+Waiting for Ming: plan approval (High tier)
 Ming, 2026-12-08: music room is in scope (D173, D174) and runs ahead of the waiting points tickets.
 
 ## Handoff
+
+### 2026-12-08 — claude — BLOCKED
+- Agent calls: 3 (database-optimizer×1 70k, software-architect×1 46k, planner×1 152k; default models)
+- Done: consults saved; plan.md READY (migration `20261208170000_music.sql`, jukebox registry key + placeholder art, `src/server/music/tracks.ts` helpers, schema:check §32, db tests). Assumptions A1–A11 for Ming.
+- In progress / next: Ming approves the plan (M-153), then `/run SIM-153` implements.
+- Gotchas: about 750 hand-written lines (copied 79-row seed body, schema checks); split fallback is in plan.md. Rebase expected on `scripts/schema-check.mjs` and `db/migrations/README.md` (SIM-150, SIM-152). Before release, check production for a "jukebox" map item name clash.
+
