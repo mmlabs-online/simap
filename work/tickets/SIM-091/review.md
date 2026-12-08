@@ -57,3 +57,48 @@ None (no review trigger path changed).
 
 ### Follow-ups (out of scope)
 - A dedicated org-scoped "seats of member" read would avoid the name-pattern seat search entirely (needs its own ticket and plan).
+
+## Attempt 2 — 2026-12-08
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0, "All matched files use the correct format. Finished in 122ms on 1822 files".
+- `pnpm typecheck` — exit 0 ("Types generated successfully", tsc clean).
+- `pnpm check:layers` — exit 0, "check-layers: 1718 files, no violations" (matches impl-log).
+- `pnpm test` — exit 0, "Test Files 684 passed | 1 skipped (685); Tests 7027 passed | 7 skipped (7034)" (+6 tests against attempt 1: 4 `focusMapSeat`, 2 `searchSeats`).
+- `pnpm build` — exit 0.
+- `pnpm test:db` — not run (CI-only, no Postgres here; no server/DB change in this diff).
+
+Extra reviewer checks (scratch, outside the repo):
+- Headless Chrome driven over CDP, same 390x300 scroll box with a button at (2500, 2500), running the new sequence `focus({preventScroll:true})` then `scrollIntoView({block:"center",inline:"center",behavior:"smooth"})`: `before 0,0` → after focus `0,0` (button is `document.activeElement`) → sync after scrollIntoView `0,0` → 50 ms `9,9` → 150 ms `254,259` → 300 ms `1591,1621` → 600 ms `2254,2298` → 1200 ms `2333,2378`. The move is now eased, with no instant jump.
+- Server contract for the paging: `src/lib/validate/search-query.ts` accepts `limit=50` and a `kind=seat` cursor (`search-query.test.ts` "1 and 50 ok", "kind=seat&cursor=…"), so `searchSeats` sends valid requests.
+- Still not verified: the full page at 390 px (no Identity dev token, no Postgres here). This is unchanged from attempt 1.
+
+### Attempt-1 issues
+- Issue 1 (eased centring): fixed. `src/ui/roomlayout/focus-map-seat.ts:29-34` calls `focus({ preventScroll: true })` and then `scrollIntoView` with `behavior: reduced ? "auto" : "smooth"`. The no-flash path (`:24-27`) keeps plain `focus()`. `RoomMap.tsx:448-462` calls the helper and returns its cleanup. The browser run above confirms it.
+- Issue 2 (false "No seat"): fixed. `src/ui/search/search-api.ts:61-80` `searchSeats` sends `limit=SEARCH_LIMITS.maxLimit` (50), follows `nextCursor`, returns the first failing page, and returns `too_many` after 10 pages. `useFindColleague.ts:39` turns any failed read into status "error" instead of a false "No seat". Tests: `search-api.test.ts` "searchSeats follows nextCursor so a seat on page 2 is found" (2 calls, page 2 carries `cursor=c1`) and "fails when the page cap is hit or a later page fails" (10 calls → `too_many`; page-2 500 → not ok).
+- Issue 3 (missing focus test): fixed. `focus-map-seat.test.ts` covers four cases: flash (`focus({preventScroll:true})`, smooth, `data-found` set, 3000 ms timer, removal on fire), flash with reduced motion (`auto`), cleanup (clears the timer, removes the mark) and no flash (plain `focus()`, no `behavior`, no cleanup).
+
+### Acceptance criteria
+- [x] 1 Diacritics-insensitive matching from org-scoped APIs. Unchanged from attempt 1 (`find-colleague.test.ts › matchesName`).
+- [x] 2 Opens the room, centres the seat eased and highlights it not by colour alone. Room switch: `focusPlan` / `readyToFocus` tests. Easing: `focus-map-seat.test.ts` plus the CDP run. Highlight: `data-found` set and removed per the test, with the dashed-outline cue in `globals.css`.
+- [x] 3 Several seats listed, checked-in first; a member with no seat shows "No seat". Ordering: `seatRows` / `FindList` tests. All pages are now read (`search-api.test.ts`, page-2 case), so "No seat" is no longer shown for a member whose seats sort past page 1.
+- [x] 4 "Checked in today" / "Not in today" from PRE-06 presence. Unchanged (`seatRows` presence test, `FindList` status text).
+- [x] 5 Nothing beyond the member directory and PRE-06. Unchanged, and attempt 2 adds no new endpoint (still `/api/search?kind=seat`).
+- [x] 6 Keyboard-operable combobox that works at 390 px. Unchanged from attempt 1 (static markup tests plus the headless key run from attempt 1).
+
+### Scope
+Attempt 2 changes only `RoomMap.tsx`, `search-api.ts` (+ test), the new `focus-map-seat.ts` (+ test) and workflow files. The new helper is listed under `Out-of-plan files` in impl-log and was asked for by Issue 3. `RoomMap.tsx` is not a High path. No unjustified change.
+
+### Rules (CLAUDE.md)
+No violations found. R1: `focus-map-seat.ts` has no imports (ui layer, check:layers clean). R3/R6/R7: no server, query or config change. R5: new logic has tests.
+
+### Blockers from review agents
+None (no review trigger path changed).
+
+### Nits (do not block)
+- `src/ui/roomlayout/RoomMap.tsx:103`: a stray JSDoc `/** How long a found seat (PRE-12) stays marked. */` is left above `PresenceMapProps`. It belonged to `FOUND_MS`, which moved to `focus-map-seat.ts`. Editors now show it as the doc of `PresenceMapProps`. Delete it.
+- Attempt-1 nits still stand: the `eslint-disable-next-line` comment in `CheckinPage.tsx`, the `active=0` setting on empty rows in `FindColleague.tsx`, the stale `pendingFind` after a manual room switch, and display names over 80 characters returning 400.
+
+### Follow-ups (out of scope)
+- Unchanged: a dedicated org-scoped "seats of member" read would replace the name-pattern seat search and its paging.
