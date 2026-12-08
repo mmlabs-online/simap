@@ -64,7 +64,7 @@ None.
 | `placement.test.ts › … › vacant seat: no idle entry with idle on; screen pulses equal present with ambient on` | AC1a; vacant must not type or blink |
 | `placement.test.ts › … › vacant without avatarSeed draws no screen` | edge: empty seat |
 | `follow.test.ts › followPoints: centre x and head top in screen px (bounds offset, zoom 1 and 2)` | AC1c positioning |
-| `follow.test.ts › followPoints: a standing frame's head is higher than a sitting frame's; bob lifts it` | AC1c |
+| `follow.test.ts › followPoints: the head top follows the pose (stand and sit differ); bob lifts it` | AC1c |
 | `follow.test.ts › applyFollow writes translate3d and visibility visible; unknown seats ignored; elements without a point hidden; bubble clamped inside the area` | AC1c, AC3b |
 | `FollowTags.test.tsx › one aria-hidden pointer-events-none tag per follower with the name (Vietnamese diacritics intact)` | AC1c, AC3 (display-only), Domain focus |
 | `FollowTags.test.tsx › a bubble only for a follower with text; z-index below the open tags (no z-30)` | AC1c, spec `:1564` |

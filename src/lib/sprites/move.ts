@@ -266,6 +266,17 @@ export const isAway = (m: Motion | null): boolean => m !== null && m.rest.kind !
 export const ownHiddenSeat = (m: Motion | null): string | null =>
   m && (isAway(m) || m.walk) ? m.seatId : null;
 
+/**
+ * How the static layer draws the own seat: `vacant` (empty chair, monitor on) while the character is away from it,
+ * including a free walk; `away` while it walks into the seat (hideSeat) or out of the room.
+ */
+export const seatLook = (m: Motion | null): { seat: string; look: "away" | "vacant" } | null => {
+  const seat = ownHiddenSeat(m);
+  if (seat === null || m === null) return null;
+  const arriving = m.walk !== null && (m.walk.hideSeat !== null || m.walk.mode === "out");
+  return { seat, look: arriving ? "away" : "vacant" };
+};
+
 export type RestLabel = { kind: "seat"; seatId: string } | { kind: "room" };
 export const restLabel = (m: Motion): RestLabel =>
   m.rest.kind === "seat" ? { kind: "seat", seatId: m.seatId } : { kind: "room" };
