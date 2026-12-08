@@ -158,6 +158,25 @@ describe("MusicPanelView", () => {
     expect(after.indexOf("Song c")).toBeLessThan(after.indexOf("Song a"));
   });
 
+  it("a lounge with a slot shows the lounge title and the slot, no jukebox controls", () => {
+    const html = render({
+      isAdmin: true,
+      state: st({ source: "lounge" }),
+      lounge: <p>LOUNGE SLOT</p>,
+    });
+    expect(html).toContain("LOUNGE SLOT");
+    expect(html).toContain(musicCopy.lounge.title);
+    expect(html).not.toContain(`>${copy.title}<`);
+    expect(html).not.toContain(copy.lounge);
+    expect(html).not.toContain(copy.skip);
+    expect(html).not.toContain(copy.addOpen);
+    expect(html).not.toContain("data-remove-track");
+    // The slot is ignored for a jukebox.
+    const jukebox = render({ lounge: <p>LOUNGE SLOT</p> });
+    expect(jukebox).not.toContain("LOUNGE SLOT");
+    expect(jukebox).toContain(`>${copy.title}<`);
+  });
+
   it("a lounge or a missing jukebox shows a notice and no controls", () => {
     const lounge = render({ isAdmin: true, state: st({ source: "lounge" }) });
     expect(lounge).toContain(copy.lounge);

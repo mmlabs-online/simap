@@ -30,10 +30,16 @@ describe("read", () => {
     expect(f).toHaveBeenCalledWith("/api/rooms/r%201/music", { method: "GET" });
   });
   it("accepts an unknown source string", async () => {
-    const r = await createRoomMusicApi(fx(async () => json({ ...state, source: "lounge" }))).read(
+    const r = await createRoomMusicApi(fx(async () => json({ ...state, source: "radio" }))).read(
       "r1",
     );
     expect(r.ok).toBe(true);
+  });
+  it("a lounge body needs a queue; a jukebox body does not", async () => {
+    const read = (body: unknown) => createRoomMusicApi(fx(async () => json(body))).read("r1");
+    expect(await read({ ...state, source: "lounge" })).toEqual({ ok: false, code: "internal" });
+    expect((await read({ ...state, source: "lounge", queue: [] })).ok).toBe(true);
+    expect((await read(state)).ok).toBe(true);
   });
   it("a bad body is internal, 404 is not_found, an access error keeps its code", async () => {
     expect(await createRoomMusicApi(fx(async () => json({ roomId: 1 }))).read("r1")).toEqual({

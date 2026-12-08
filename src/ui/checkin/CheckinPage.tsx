@@ -86,6 +86,8 @@ import { createPositionsApi } from "./positions-api";
 import { useEmotes } from "./useEmotes";
 import { usePositions } from "./usePositions";
 import { createJukeboxApi } from "../music/jukebox-api";
+import { createLoungeApi } from "../music/lounge-api";
+import { LoungePanel, LoungeQueueButton } from "../music/LoungePanel";
 import { MusicPanel } from "../music/MusicPanel";
 import { createMusicApi } from "../music/music-api";
 import { MuteButton } from "../music/MuteButton";
@@ -344,7 +346,7 @@ function CheckinPageInner() {
   // Music (PRE-13): the shown room's state, and the listening client (off until the member turns it on).
   const roomMusicApi = useMemo(() => createRoomMusicApi(apiFetch), [apiFetch]);
   const music = useRoomMusic(roomMusicApi, roomId, { live: events.live });
-  const listening = useMusicListening(roomMusicApi, roomId, music.snapshot, music.refresh);
+  const listening = useMusicListening(roomMusicApi, roomId, music.snapshot, music.refresh, steer);
   // GAME-035: a position cleared while its member is still in the room list is kept until a presence answer requested
   // after it arrives, so a check-out in between walks out from the tile instead of jumping to the seat first.
   const heldRef = useRef<HoldState>(EMPTY_HOLD);
@@ -425,6 +427,7 @@ function CheckinPageInner() {
   const [musicOpen, setMusicOpen] = useState(false);
   useEffect(() => setMusicOpen(false), [roomId]);
   const jukeboxApi = useMemo(() => createJukeboxApi(apiFetch), [apiFetch]);
+  const loungeApi = useMemo(() => createLoungeApi(apiFetch), [apiFetch]);
   const musicApi = useMemo(() => createMusicApi(apiFetch), [apiFetch]);
   const openMusicPanel = () => setMusicOpen(true);
   const presenceView =
@@ -647,6 +650,7 @@ function CheckinPageInner() {
                 onToggle={listening.toggle}
               />
               <NowPlaying state={music.snapshot?.state ?? null} />
+              <LoungeQueueButton state={music.snapshot?.state ?? null} onOpen={openMusicPanel} />
             </>
           }
           fitKey={map.roomId ?? undefined}
@@ -782,6 +786,18 @@ function CheckinPageInner() {
           musicApi={musicApi}
           refresh={music.refresh}
           onClose={() => setMusicOpen(false)}
+          lounge={
+            <LoungePanel
+              roomId={roomId}
+              state={music.snapshot?.state ?? null}
+              checkedInHere={steer}
+              isAdmin={tier !== null && atLeast(tier, "admin")}
+              loungeApi={loungeApi}
+              musicApi={musicApi}
+              refresh={music.refresh}
+              refreshPresence={() => void myPresence.refresh()}
+            />
+          }
         />
       )}
     </>

@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { anchorFrom, expectedOffsetMs, trackEndDelayMs, type Anchor } from "@/lib/music/sync";
+import {
+  anchorFrom,
+  dayEndDelayMs,
+  expectedOffsetMs,
+  trackEndDelayMs,
+  type Anchor,
+} from "@/lib/music/sync";
 import type { MusicStateDto } from "@/lib/music/types";
 import type { RoomMusicApi } from "./room-music-api";
 
@@ -57,6 +63,8 @@ export function createRoomMusicSync(o: {
     } else {
       c.staleTries = 0;
       delay = trackEndDelayMs(anchor, durationMs, receivedAtPerf);
+      // A lounge queue empties at the UTC+7 day end (PRE-15): read again then at the latest.
+      if (state.source === "lounge") delay = Math.min(delay, dayEndDelayMs(state.serverTimeMs));
     }
     c.endTimer = setTimeout(refresh, delay);
   }

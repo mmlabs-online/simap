@@ -84,6 +84,8 @@ export function useMusicListening(
   roomId: string | null,
   music: RoomMusicSnapshot | null,
   refresh: () => void,
+  /** Checked in to the shown room: only then is a lounge heard (PRE-15). */
+  hearLounge: boolean,
 ) {
   const on = useSyncExternalStore(listenStore.subscribe, listenStore.get, () => false);
   const [unlocked, setUnlocked] = useState(false);
@@ -120,10 +122,10 @@ export function useMusicListening(
   }, [player, on]);
   useEffect(() => {
     player?.setState(
-      music ? playbackPlan(music.state) : { kind: "silent" },
+      music ? playbackPlan(music.state, hearLounge) : { kind: "silent" },
       music ? music.anchor : null,
     );
-  }, [player, music]);
+  }, [player, music, hearLounge]);
 
   const waiting = on && (!unlocked || status === "needs-gesture");
   useEffect(() => {

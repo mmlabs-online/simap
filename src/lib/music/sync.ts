@@ -1,3 +1,4 @@
+import { msUntilNextWorkDate } from "@/lib/presence/work-date";
 import type { JukeboxTrackDto, MusicStateDto } from "./types";
 
 // Synced listening maths (PRE-13 Sync target). Pure: no DOM, no wall clock. Only the server's own difference
@@ -17,9 +18,13 @@ export type PlaybackPlan =
   | { kind: "paused"; track: JukeboxTrackDto; offsetMs: number }
   | { kind: "playing"; track: JukeboxTrackDto };
 
-/** What this client should do for a music state. Any source other than the jukebox, and a stopped room, is silent. */
-export function playbackPlan(dto: MusicStateDto): PlaybackPlan {
-  if ((dto.source as string) !== "jukebox" || dto.status === "stopped" || dto.track === null) {
+/**
+ * What this client should do for a music state. A stopped room and an unknown source are silent; a lounge is silent
+ * unless `hearLounge` (the member is checked in to it, PRE-15).
+ */
+export function playbackPlan(dto: MusicStateDto, hearLounge = false): PlaybackPlan {
+  const heard = dto.source === "lounge" ? hearLounge : (dto.source as string) === "jukebox";
+  if (!heard || dto.status === "stopped" || dto.track === null) {
     return { kind: "silent" };
   }
   if (dto.status === "paused") {
@@ -69,4 +74,9 @@ export function syncAction(i: {
 /** Milliseconds from now to the track-end re-read: the remaining time plus a margin, never negative. */
 export function trackEndDelayMs(anchor: Anchor, durationMs: number, nowPerf: number): number {
   return Math.max(0, durationMs - expectedOffsetMs(anchor, nowPerf)) + TRACK_END_MARGIN_MS;
+}
+
+/** Milliseconds from the server's now to the next UTC+7 midnight (a lounge queue empties then, PRE-15) plus a margin. */
+export function dayEndDelayMs(serverTimeMs: number): number {
+  return msUntilNextWorkDate(new Date(serverTimeMs)) + TRACK_END_MARGIN_MS;
 }

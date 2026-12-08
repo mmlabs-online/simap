@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, type RefObject } from "react";
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 import { panelControls } from "@/lib/music/panel";
 import { MUSIC_LIMITS, type MusicLibraryTrackDto, type MusicStateDto } from "@/lib/music/types";
 import { Button, IconButton } from "../Button";
@@ -43,6 +43,8 @@ export type MusicPanelViewProps = {
     onRetry: () => void;
   };
   headingRef?: RefObject<HTMLHeadingElement | null>;
+  /** The lounge body (PRE-15). When set and the state is a lounge, it replaces the jukebox body and the title. */
+  lounge?: ReactNode;
 };
 
 const Artist = ({ artist }: { artist: string | null }) => (
@@ -77,6 +79,7 @@ export function MusicPanelView(p: MusicPanelViewProps) {
   if (!p.open) return null;
 
   const s = p.state;
+  const loungeBody = s !== null && s.source === "lounge" ? (p.lounge ?? null) : null;
   const usable = s !== null && s.source === "jukebox" && s.hasJukebox;
   const controls = s && usable ? panelControls(s) : null;
   const admin = p.isAdmin && controls !== null && s !== null;
@@ -105,20 +108,21 @@ export function MusicPanelView(p: MusicPanelViewProps) {
       <div className="flex max-h-[inherit] flex-col">
         <div className="flex flex-none items-center justify-between gap-2 px-6 pt-4 pb-2">
           <h2 id={titleId} className="text-subtitle text-text-primary">
-            {copy.title}
+            {loungeBody ? musicCopy.lounge.title : copy.title}
           </h2>
           <IconButton icon="close" label={copy.close} onClick={p.onClose} />
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-6">
           {s === null && <p className="text-label text-text-secondary">{copy.loading}</p>}
-          {s !== null && !usable && (
+          {loungeBody}
+          {s !== null && !usable && !loungeBody && (
             <p className="text-label text-text-secondary">
               {s.source !== "jukebox" ? copy.lounge : copy.noJukebox}
             </p>
           )}
 
-          {s !== null && usable && (
+          {s !== null && usable && !loungeBody && (
             <>
               <section aria-label={copy.nowPlaying} className="flex flex-col gap-1">
                 <h3 className="text-caption text-text-secondary">{copy.nowPlaying}</h3>
@@ -336,6 +340,7 @@ export type MusicPanelProps = {
   musicApi: MusicApi;
   refresh: Refresh;
   onClose: () => void;
+  lounge?: ReactNode;
 };
 
 function OpenMusicPanel(p: Omit<MusicPanelProps, "open">) {
@@ -357,6 +362,7 @@ function OpenMusicPanel(p: Omit<MusicPanelProps, "open">) {
       onRemove={(id) => state && void m.remove(state, id)}
       onMove={(i, d) => state && void m.actions.move(state, i, d)}
       headingRef={m.headingRef}
+      lounge={p.lounge}
       add={{
         open: m.addOpen,
         onToggle: m.toggleAdd,

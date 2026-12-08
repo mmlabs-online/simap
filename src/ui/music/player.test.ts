@@ -258,4 +258,29 @@ describe("createMusicPlayer", () => {
     await t.advance(DRIFT_CHECK_MS * 2);
     expect(t.audio.currentTime).toBe(0);
   });
+
+  it("a silent plan after playing releases the audio at once (check-out of a lounge)", async () => {
+    const t = setup();
+    t.player.setListening(true);
+    t.player.setState(playing(), t.anchor(0));
+    await t.ok(0);
+    t.player.setState({ kind: "silent" }, null);
+    expect(t.audio.src).toBe("");
+    expect(t.revoked).toEqual(["blob:1"]);
+    expect(t.statuses.at(-1)).toBe("idle");
+  });
+
+  it("the same track with a new anchor seeks to the new offset and plays without a new fetch", async () => {
+    const t = setup();
+    t.player.setListening(true);
+    t.player.setState(playing(), t.anchor(0));
+    await t.ok(0);
+    t.audio.currentTime = 59.9;
+    t.audio.ended?.();
+    await t.advance(1000);
+    t.player.setState(playing(), t.anchor(900)); // queued again: offset 0 played at 900
+    expect(t.fetches).toHaveLength(1);
+    expect(t.audio.currentTime).toBeCloseTo(0.1, 2);
+    expect(t.audio.play).toHaveBeenCalledTimes(2);
+  });
 });
