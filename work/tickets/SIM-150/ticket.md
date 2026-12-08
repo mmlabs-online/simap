@@ -62,3 +62,6 @@ Adding the first members of a brand-new org at the same moment must never fail. 
 - Done: consult (database-optimizer) and plan.md (Status: READY). Plan: 5 DB tests run first against the current `seat_sets_seed` (results under `## Pre-lock run` in impl-log), then migration `<ts>_seat_sets_seed_lock.sql` (default ts 20261208140000) with `pg_advisory_xact_lock(hashtext('seat_sets_seed'), hashtext(p_org::text))` as the first statement, schema-check block 31, new README bullet worded "fix" or "hardening" by the test result.
 - In progress / next: Ming approves the plan (High tier: migration + `db/migrations/README.md`), then `/run SIM-150`.
 - Gotchas: the race likely does not reproduce for a brand-new org — `members_seed_map_items_trg` runs first and its `on conflict` already serializes first members; the stress case most likely to fail pre-lock is an org with a catalog but no default set (23505 on `seat_sets_org_name_key`).
+
+### 2026-12-08 — claude — IMPLEMENTED (attempt 1)
+- Done: tests, migration `20261208140000_seat_sets_seed_lock.sql`, schema-check block 31, README bullet. Pre-lock: race reproduced for catalog-but-no-default org (23505 4/4); first-member path already safe. All checks green (see impl-log.md).

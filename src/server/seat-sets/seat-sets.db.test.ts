@@ -325,3 +325,129 @@ describe("seat sets hardening (db)", () => {
     expect(rows).toEqual([{ name: "Standard" }]);
   });
 });
+
+describe("seat sets concurrency (db)", () => {
+  const defaults = async (org: string) =>
+    (await one("select count(*)::int n from seat_sets where org_id = $1 and is_default", [org])).n;
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  const twoClients = async (fn: (c1: pg.PoolClient, c2: pg.PoolClient) => Promise<void>) => {
+    const c1 = await pool.connect();
+    const c2 = await pool.connect();
+    try {
+      await fn(c1, c2);
+    } finally {
+      for (const c of [c1, c2]) {
+        await c.query("rollback").catch(() => undefined);
+        c.release();
+      }
+    }
+  };
+  const waitForLockWait = async (pid: number) => {
+    for (let i = 0; i < 150; i++) {
+      const r = await one("select wait_event_type from pg_stat_activity where pid = $1", [pid]);
+      if (r?.wait_event_type === "Lock") return;
+      await sleep(20);
+    }
+    throw new Error("second client never waited on a lock");
+  };
+  const describeErr = (i: number, r: PromiseSettledResult<unknown>) => {
+    if (r.status === "fulfilled") return "";
+    const e = r.reason as { code?: string; constraint?: string; message?: string };
+    return `round ${i}: ${e.code} ${e.constraint} ${e.message}`;
+  };
+
+  it("two first members of a new org on separate clients both succeed with one default (deterministic barrier)", async () => {
+    const o = newOrg();
+    await twoClients(async (c1, c2) => {
+      const pid2 = (await c2.query("select pg_backend_pid() as pid")).rows[0].pid as number;
+      await c1.query("begin");
+      await addMember(c1, o.orgId);
+      await c2.query("begin");
+      const p2 = addMember(c2, o.orgId);
+      p2.catch(() => undefined);
+      await waitForLockWait(pid2);
+      await c1.query("commit");
+      await p2;
+      await c2.query("commit");
+    });
+    expect(await defaults(o.orgId)).toBe(1);
+    expect((await one("select count(*)::int n from members where org_id = $1", [o.orgId])).n).toBe(
+      2,
+    );
+  });
+
+  it("parallel first members of fresh orgs never fail (20 rounds, Promise.all)", async () => {
+    await twoClients(async (c1, c2) => {
+      for (let i = 0; i < 20; i++) {
+        const o = newOrg();
+        await c1.query("begin");
+        await c2.query("begin");
+        // Each client commits right after its own insert; the second one waits for the first.
+        const res = await Promise.allSettled(
+          [c1, c2].map(async (c) => {
+            await addMember(c, o.orgId);
+            await c.query("commit");
+          }),
+        );
+        const errs = res.map((r) => describeErr(i, r)).filter(Boolean);
+        for (const c of [c1, c2]) await c.query("rollback").catch(() => undefined);
+        expect(errs, errs.join("; ")).toEqual([]);
+        expect(await defaults(o.orgId)).toBe(1);
+      }
+    });
+  });
+
+  it("concurrent seeds in an org with a catalog and no default end with one default (20 rounds)", async () => {
+    await twoClients(async (c1, c2) => {
+      for (let i = 0; i < 20; i++) {
+        const o = newOrg();
+        await pool.query("select map_items_seed($1)", [o.orgId]);
+        await c1.query("begin");
+        await c2.query("begin");
+        const res = await Promise.allSettled(
+          [c1, c2].map(async (c) => {
+            await c.query("select seat_sets_seed($1)", [o.orgId]);
+            await c.query("commit");
+          }),
+        );
+        const errs = res.map((r) => describeErr(i, r)).filter(Boolean);
+        for (const c of [c1, c2]) await c.query("rollback").catch(() => undefined);
+        expect(errs, errs.join("; ")).toEqual([]);
+        expect(await defaults(o.orgId)).toBe(1);
+      }
+    });
+  });
+
+  it("parallel member inserts in an org that has a default add no set", async () => {
+    const o = await seeded();
+    const before = (await pool.query("select * from seat_sets where org_id = $1", [o.orgId])).rows;
+    await twoClients(async (c1, c2) => {
+      await c1.query("begin");
+      await c2.query("begin");
+      await Promise.all(
+        [c1, c2].map(async (c) => {
+          await addMember(c, o.orgId);
+          await c.query("commit");
+        }),
+      );
+    });
+    const after = (await pool.query("select * from seat_sets where org_id = $1", [o.orgId])).rows;
+    expect(after).toHaveLength(1);
+    expect(after).toEqual(before);
+  });
+
+  it("seeds of different orgs do not wait on each other", async () => {
+    const a = newOrg();
+    const b = newOrg();
+    await twoClients(async (c1, c2) => {
+      await c1.query("begin");
+      await c1.query("select seat_sets_seed($1)", [a.orgId]);
+      const done = c2.query("select seat_sets_seed($1)", [b.orgId]).then(() => "done");
+      const winner = await Promise.race([done, sleep(2000).then(() => "timeout")]);
+      expect(winner).toBe("done");
+      await c1.query("rollback");
+    });
+    expect(await defaults(b.orgId)).toBe(1);
+  });
+});

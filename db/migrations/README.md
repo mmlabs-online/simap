@@ -209,3 +209,18 @@ The app never migrates.
   seed through the members trigger. Rollback note: forward-only, so a new migration runs `drop trigger
   seat_sets_guard_default_trg on seat_sets; drop function seat_sets_guard_default();` and restores the old seed body
   (`values (...) on conflict do nothing`, see `20261203120000_seat_sets.sql`); rolling the app back needs nothing.
+- Seat sets seed lock (SIM-150, `20261208140000_seat_sets_seed_lock.sql`): fixes the SIM-121 note above, which said
+  concurrent first members are safe. Without a lock, two concurrent seeds of one org that already had a map item
+  catalog but no default could both pass the `not exists` check, and the loser failed with 23505 on
+  `seat_sets_org_name_key` (reproduced before the migration by `seat-sets.db.test.ts › seat sets concurrency (db) ›
+  concurrent seeds in an org with a catalog and no default end with one default (20 rounds)`). The first members of a
+  brand-new org were already serialized by `members_seed_map_items_trg` (the `map_item_catalogs` insert waits on the
+  first transaction), and the tests `two first members of a new org on separate clients both succeed with one default
+  (deterministic barrier)` and `parallel first members of fresh orgs never fail (20 rounds, Promise.all)` passed
+  before the migration too. The seed now takes `pg_advisory_xact_lock(hashtext('seat_sets_seed'),
+  hashtext(org))` first, so correctness no longer depends on the trigger order. The key is per org, so other orgs
+  never wait. The lock is transaction-scoped and held until the member insert commits, so a long transaction that
+  creates many members of one org serializes other member inserts of that org. It holds under READ COMMITTED only
+  (the app never raises the isolation level). Expand-only: same signature, no table change, the previous image keeps
+  working. Rollback note: forward-only, so a new migration restores the SIM-121 body without the lock line; rolling
+  the app back needs nothing.

@@ -2940,6 +2940,35 @@ try {
     );
   }
 
+  // 31 seat sets seed lock (SIM-150)
+  {
+    const lockRows = (await c.query(`select prosrc from pg_proc where proname = 'seat_sets_seed'`))
+      .rows;
+    check(
+      "31 seat_sets_seed takes the per-org advisory lock",
+      lockRows.length === 1 &&
+        String(lockRows[0].prosrc).includes(
+          "pg_advisory_xact_lock(hashtext('seat_sets_seed'), hashtext(p_org::text))",
+        ),
+    );
+    const org31 = randomUUID();
+    const held = () =>
+      c.query(
+        `select count(*)::int n from pg_locks
+          where locktype = 'advisory' and pid = pg_backend_pid() and objsubid = 2
+            and classid::bigint = (hashtext('seat_sets_seed')::bigint & 4294967295)
+            and objid::bigint = (hashtext($1::text)::bigint & 4294967295)`,
+        [org31],
+      );
+    let heldInTx = -1;
+    await tx(async () => {
+      await c.query(`select seat_sets_seed($1)`, [org31]);
+      heldInTx = (await held()).rows[0].n;
+    }, false);
+    check("31 seed holds the org lock until the transaction ends", heldInTx === 1);
+    check("31 lock released after rollback", (await held()).rows[0].n === 0);
+  }
+
   // extras
   const reqIns = q(
     `insert into seat_requests (org_id, seat_id, subject_id, created_by_id) values ($1, $2, $3, $3)`,
