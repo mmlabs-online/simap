@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | REWORK |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, api |
 | Gate | none |
 | Depends on | SIM-111, SIM-110 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-03 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-08T03:00:00Z |
 | PR | https://github.com/mmlabs-online/simap/pull/350 |
 
 ## Goal

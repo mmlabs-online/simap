@@ -58,3 +58,6 @@ None. `security-review.md` (Attempt 1) is a PASS with no red or yellow findings.
 
 ### Follow-ups (out of scope)
 - None.
+
+### Blockers from CI (added by the orchestrator after PR #350)
+- 🔴 PR #350 CI `ci` job failed in `pnpm test:db` (run 47974350229): `src/server/layout/layout.db.test.ts › seat sets in the layout (db) › seatSetArt: …` throws 23514 `seat_set_art_image_check` on its fixture insert. Failing row: `(…, desk, s, file-1, 4, …)`. The fixture breaks the table's CHECK constraint. This turns the PASS into REWORK.
