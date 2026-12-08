@@ -15,6 +15,7 @@ import {
   type ItemImageSize,
   type SeatArtRef,
 } from "./item-art";
+import { JUKEBOX_KEY } from "./jukebox";
 import { catalogSpecs, registrySpecs, type ItemSpec, type ItemSpecLookup } from "./item-spec";
 import type {
   LayoutItem,
@@ -117,6 +118,8 @@ export type DrawList = {
   occluders?: Occluder[];
   /** Only when `art.depth` is on: the ops drawn again over character pixels (mine outline, seat state frames). */
   top?: DrawOp[];
+  /** Only when `art.jukebox` is given: the placed jukebox's footprint in room px, null when the room has none (SIM-156). */
+  jukebox?: Rect | null;
 };
 
 const EMPTY_VIEW: SeatView = { state: "empty", avatarSeed: null, name: null, look: null };
@@ -225,6 +228,8 @@ export function buildDrawList(
     ambient?: boolean;
     /** Depth-sorted characters (GAME-029): also return `occluders` and `top`. Off = nothing added. */
     depth?: boolean;
+    /** Check-in map only: return the jukebox's footprint box; `playing` adds a lit mark (and a pulse with `ambient`). */
+    jukebox?: { playing: boolean };
   } = {},
 ): DrawList {
   const unknown: string[] = [];
@@ -754,7 +759,11 @@ export function buildDrawList(
     for (const op of charOps) occluders.push({ baseY: chairBase.get(seatId)!, op });
   };
 
+  let jukeboxBox: Rect | null = null;
   const emitItem = (item: Item, row: number) => {
+    if (art.jukebox && item.key === JUKEBOX_KEY && !jukeboxBox) {
+      jukeboxBox = { x: item.x * TILE, y: item.y * TILE, w: item.w * TILE, h: item.d * TILE };
+    }
     if (item.custom) {
       const { x, y } = { x: item.x * TILE, y: item.y * TILE };
       if (item.custom.type === "image") {
@@ -902,6 +911,23 @@ export function buildDrawList(
     }
   }
 
+  if (art.jukebox?.playing && jukeboxBox) {
+    const lit: Rect = { ...(jukeboxBox as Rect), h: TILE };
+    emit({ type: "screen", layer: "overlay", ...lit });
+    if (art.ambient) {
+      const id = "jukebox:playing";
+      ambient.push({
+        kind: "pulse",
+        id,
+        seed: fnv1a(id),
+        ms: 500,
+        n: 2,
+        baseY: (jukeboxBox as Rect).y + (jukeboxBox as Rect).h,
+        ...lit,
+      });
+    }
+  }
+
   const furnitureAt = manifest.layers.indexOf("furniture");
   const rank = (op: DrawOp) =>
     furnitureRank.has(op) ? furnitureAt : manifest.layers.indexOf(op.layer);
@@ -918,5 +944,6 @@ export function buildDrawList(
     ...(art.idle ? { idle } : {}),
     ...(art.ambient ? { ambient } : {}),
     ...(art.depth ? { occluders, top } : {}),
+    ...(art.jukebox ? { jukebox: jukeboxBox } : {}),
   };
 }

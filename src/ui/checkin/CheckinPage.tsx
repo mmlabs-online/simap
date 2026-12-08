@@ -405,6 +405,7 @@ function CheckinPageInner() {
   useEffect(() => {
     if (!steer) setAway(false);
   }, [steer]);
+  const openMusicPanel = () => {};
   const presenceView =
     mapView && roomId !== null
       ? {
@@ -423,6 +424,8 @@ function CheckinPageInner() {
           statuses,
           emotes: emoteBySeat,
           positions: remote,
+          // SIM-159 fills the open hook; SIM-157 supplies `playing`.
+          jukebox: { playing: false, onOpen: openMusicPanel },
           move:
             steer && my
               ? {

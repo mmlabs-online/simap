@@ -30,6 +30,7 @@ export const apiCopy = {
     layout_bad_rotation: "An item in this layout has a rotation it can't use.",
     layout_unknown_sprite: "This layout uses an item that doesn't exist.",
     layout_fixture_on_desk: "An item sits on a desk. Desk tops are kept for the seat's devices.",
+    jukebox_limit: "A room can have only one jukebox.",
     layout_item_hidden:
       "This layout adds an item that is hidden from the palette. Remove the new copies, or show the item again.",
     layout_stale: "This room changed while you were editing. Reload to see the latest layout.",

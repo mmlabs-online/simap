@@ -240,3 +240,10 @@ describe("seat set swatches (SIM-111.3)", () => {
     expect(ids).toEqual(["set:a|desk|s", "set:b|desk|s", "set:b|chair|s"]);
   });
 });
+
+describe("jukebox in the palette (SIM-156)", () => {
+  it("the music group lists jukebox", () => {
+    const entry = paletteEntries().find((e) => e.kind === "fixture" && e.sprite === "jukebox");
+    expect(entry?.group).toBe("music");
+  });
+});

@@ -18,6 +18,7 @@ import {
   type ItemSpec,
   type ItemSpecLookup,
 } from "@/lib/sprites/item-spec";
+import { JUKEBOX_KEY } from "@/lib/sprites/jukebox";
 import { seatParts, type SeatParts } from "@/lib/sprites/seat-parts";
 import { isCanonicalUuid } from "./uuid";
 
@@ -39,6 +40,7 @@ export type LayoutRuleCode = Extract<
   | "layout_bad_rotation"
   | "layout_unknown_sprite"
   | "layout_fixture_on_desk"
+  | "jukebox_limit"
 >;
 
 /** 400 `invalid_request` carries the offending field; the 422 codes carry none. */
@@ -165,6 +167,8 @@ function checkGridSpritesRotations(
     if (item.rotation !== 0 && !spec?.directional) return fail("layout_bad_rotation");
     if (!spec?.rotations.includes(item.rotation as Rotation)) return fail("layout_bad_rotation");
   }
+  if (layout.fixtures.filter((f) => f.sprite === JUKEBOX_KEY).length > 1)
+    return fail("jukebox_limit");
   return null;
 }
 

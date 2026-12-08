@@ -1718,3 +1718,32 @@ describe("set art (SIM-111.3)", () => {
     expect(calls).toBe(0);
   });
 });
+
+describe("jukebox draw list (SIM-156)", () => {
+  const withJukebox = room({ fixtures: [place("j", "jukebox", 3, 2)] });
+  const run = (art: Parameters<typeof buildDrawList>[5]) =>
+    buildDrawList(withJukebox, {}, manifest, {}, undefined, art);
+  const lit = (l: ReturnType<typeof run>) => l.ops.filter((o) => o.type === "screen");
+
+  it("list.jukebox is the footprint box with art.jukebox, absent without, null in a room without one", () => {
+    expect(run({ jukebox: { playing: false } }).jukebox).toEqual({
+      x: 3 * TILE,
+      y: 2 * TILE,
+      w: TILE,
+      h: TILE,
+    });
+    expect(run({}).jukebox).toBeUndefined();
+    expect(
+      buildDrawList(room(), {}, manifest, {}, undefined, { jukebox: { playing: true } }).jukebox,
+    ).toBeNull();
+  });
+
+  it("playing adds the lit screen op; a pulse only with ambient on", () => {
+    expect(lit(run({ jukebox: { playing: false } }))).toEqual([]);
+    expect(lit(run({ jukebox: { playing: true } }))).toHaveLength(1);
+    expect(run({ jukebox: { playing: true } }).ambient).toBeUndefined();
+    const on = run({ jukebox: { playing: true }, ambient: true });
+    expect(on.ambient?.filter((a) => a.kind === "pulse")).toHaveLength(1);
+    expect(run({ jukebox: { playing: false }, ambient: true }).ambient ?? []).toEqual([]);
+  });
+});

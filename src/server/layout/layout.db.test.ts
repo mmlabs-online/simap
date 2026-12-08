@@ -799,6 +799,15 @@ describe("catalog footprints and hidden items (db)", () => {
     expect(good.ok).toBe(true);
   });
 
+  it("two jukeboxes: 422 jukebox_limit, layout_version and fixtures unchanged", async () => {
+    const o = await room();
+    const before = await snapshotOf(o.orgId);
+    const bad = await save(o, val({ fixtures: [fx("jukebox", 0, 0), fx("jukebox", 3, 0)] }));
+    expect(bad).toEqual(refused("jukebox_limit"));
+    expect(await snapshotOf(o.orgId)).toBe(before);
+    expect((await save(o, val({ fixtures: [fx("jukebox", 0, 0)] }))).ok).toBe(true);
+  });
+
   it("catalog sizes: table.meeting 4x1 at 90 degrees with y = h-3 gives layout_out_of_bounds", async () => {
     const o = await room();
     await resize(o, "table.meeting", 4, 1);

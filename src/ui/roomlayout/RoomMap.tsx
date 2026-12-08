@@ -49,6 +49,7 @@ import { useOwnMove, useOwnSync } from "./ownMove";
 import { useRemoteMoves, useRemoteSync } from "./remoteMove";
 import type { CatalogImages } from "./catalog-images";
 import { paintRoom } from "./paint";
+import { JukeboxOverlay } from "./JukeboxOverlay";
 import { SeatOverlay } from "./SeatOverlay";
 import { FollowTags, newFollowStore } from "./FollowTags";
 import { useAtlas } from "./useAtlas";
@@ -125,6 +126,8 @@ export type PresenceMapProps = {
   positions?: Readonly<Record<string, RemoteTarget>>;
   /** Click and arrow-key movement of the own character; absent for everyone who cannot move (PRE-09). */
   move?: MoveInputProps;
+  /** The jukebox button on the map (PRE-14): `playing` switches its drawn state, `onOpen` opens the music panel. */
+  jukebox?: { playing: boolean; onOpen: () => void };
 };
 
 type Props = {
@@ -349,6 +352,7 @@ export function RoomMap({
     () => seatArtBySeat(seatShapes ?? {}, seatSetArt),
     [seatShapes, seatSetArt],
   );
+  const jukeboxPlaying = presenceView?.jukebox?.playing;
   const list = useMemo(
     () =>
       atlas
@@ -360,6 +364,7 @@ export function RoomMap({
             idle: idleEnabled,
             ambient: ambientEnabled,
             depth: presenceView !== undefined,
+            jukebox: jukeboxPlaying === undefined ? undefined : { playing: jukeboxPlaying },
             shapes: seatShapes,
             seatArt,
             setImage: catalogImages?.sizeOf,
@@ -377,6 +382,7 @@ export function RoomMap({
       drawn,
       idleEnabled,
       ambientEnabled,
+      jukeboxPlaying,
       catalogImages?.version,
     ],
   );
@@ -600,6 +606,14 @@ export function RoomMap({
                 }
               : {})}
           />
+          {presenceView?.jukebox && (
+            <JukeboxOverlay
+              list={list}
+              zoom={effective}
+              playing={presenceView.jukebox.playing}
+              onOpen={presenceView.jukebox.onOpen}
+            />
+          )}
           {presenceView && vacant.size > 0 && (
             <FollowTags
               seats={list.seats

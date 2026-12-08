@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { specsWithSizes } from "@/lib/sprites/item-spec";
 import { REGISTRY } from "@/lib/sprites/registry";
 import { LAYOUT_LIMITS, footprintOf, registryFootprints } from "@/lib/validate/layout";
-import { draftFromLayout, rotateItems } from "./draft";
+import { deleteItems, draftFromLayout, rotateItems } from "./draft";
 import { paletteEntries } from "./palette";
 import {
   nextTool,
@@ -231,5 +231,19 @@ describe("catalog lookup", () => {
     expect(placementPreview(d, mug, { x: 3, y: 2 })?.ok).toBe(true);
     expect(tryPlace(d, mug, 3, 2, wide).ok).toBe(false);
     expect(tryPlace(d, mug, 3, 2).ok).toBe(true);
+  });
+});
+
+describe("jukebox placement (SIM-156)", () => {
+  it("placing a second jukebox is refused jukebox_limit; placing after removing the first works", () => {
+    const jb: Tool = { kind: "fixture", sprite: "jukebox" };
+    const first = tryPlace(room(0, 12, 8), jb, 0, 0);
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    expect(tryPlace(first.draft, jb, 5, 5)).toEqual({ ok: false, code: "jukebox_limit" });
+    const removed = deleteItems(first.draft, [first.key]);
+    expect(removed.ok).toBe(true);
+    if (!removed.ok) return;
+    expect(tryPlace(removed.draft, jb, 5, 5).ok).toBe(true);
   });
 });
