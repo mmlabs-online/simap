@@ -9,10 +9,10 @@
 | Gate | none |
 | Depends on | SIM-157 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-08 |
-| Claimed by | claude@2026-12-08T15:58:02Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/371 |
 
 ## Goal
 Turn a room into a music lounge where every member checked in there adds library tracks to a shared in-memory queue that plays strictly in order.
@@ -55,3 +55,9 @@ Ming, 2026-12-08: music room is in scope (D173, D174) and runs ahead of the wait
 - Done: consults and plan.md (Status READY, slice 1; Admin toggle split to SIM-166). Left batch 2026-12-08-3 when Ming narrowed it to `--next 2`.
 - In progress / next: Ming confirms plan Assumptions 1–4 ([confirm]) in the next batch round; then implement.
 - Gotchas: `MusicStateDto.source` widens to "jukebox" | "lounge"; SIM-158 stays silent for "lounge".
+
+### 2026-12-08 — claude — DONE (PR #371)
+- Agent calls: 3 this run, ~314k subagent tokens (implementer×1 default 120k, reviewer×1 default 76k, security-ai-generated-code-auditor×1 52k); earlier batch run: 3 calls ~266k (consults + planner).
+- Done: resumed the READY plan (slice 1); implemented the lounge queue API; review PASS attempt 1; security: no blockers; PR #371.
+- In progress / next: Ming confirms assumptions A2, A4, A5 in the PR, then merges; SIM-166 (Admin toggle) depends on this.
+- Gotchas: `stream.test.ts` 60-min timeout flake (pre-existing); `lounge.ts` imports `presence/sql` lazily to avoid an import cycle.
