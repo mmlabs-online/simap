@@ -5,7 +5,7 @@ import type { RoomDto } from "@/lib/rooms/types";
 import { apiErrorMessage } from "../copy/api";
 import { kitCopy } from "../copy/kit";
 import { roomsCopy } from "../copy/rooms";
-import { DialogField, EntityFormDialog } from "../EntityFormDialog";
+import { DialogCheckbox, DialogField, EntityFormDialog } from "../EntityFormDialog";
 import {
   codeInput,
   emptyForm,
@@ -57,7 +57,8 @@ function RoomFormInner({
   const [form, setForm] = useState<RoomForm>(room ? formFromRoom(room) : emptyForm());
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const set = (key: keyof RoomForm, value: string) => setForm((f) => ({ ...f, [key]: value }));
+  const set = (key: keyof RoomForm, value: string | boolean) =>
+    setForm((f) => ({ ...f, [key]: value }));
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -126,6 +127,16 @@ function RoomFormInner({
         onChange={(e) => set("floor", e.target.value)}
         autoComplete="off"
       />
+      {room && (
+        <>
+          <DialogCheckbox
+            label={roomsCopy.fields.musicLounge}
+            checked={form.musicLounge}
+            onChange={(e) => set("musicLounge", e.target.checked)}
+          />
+          <p className="text-label text-text-secondary">{roomsCopy.musicLoungeHint}</p>
+        </>
+      )}
     </EntityFormDialog>
   );
 }

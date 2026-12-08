@@ -8,7 +8,7 @@ import type { RoomCreateValue, RoomPatchValue } from "@/lib/validate/room";
 import { writeAudit } from "@/server/audit/write";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
-import { dropJukebox } from "@/server/music/playback";
+import { dropJukebox, setLoungeMark } from "@/server/music/playback";
 import { writeNotifications } from "@/server/notifications/write";
 import { endPresenceForRoom } from "@/server/presence/end";
 import { roomConflict } from "./pg-error";
@@ -52,6 +52,7 @@ type RoomRow = {
   seat_count: number;
   occupied_count: number;
   disabled: boolean;
+  music_lounge: boolean;
 };
 
 const toDto = (r: RoomRow): RoomDto => ({
@@ -63,9 +64,10 @@ const toDto = (r: RoomRow): RoomDto => ({
   seatCount: r.seat_count,
   occupiedCount: r.occupied_count,
   disabled: r.disabled,
+  musicLounge: r.music_lounge,
 });
 
-const ROOM_SELECT = `select r.id, r.code, r.name, r.description, r.floor, r.disabled_at is not null as disabled,
+const ROOM_SELECT = `select r.id, r.code, r.name, r.description, r.floor, r.disabled_at is not null as disabled, r.music_lounge,
     count(s.id)::int as seat_count, count(s.occupant_id)::int as occupied_count
   from rooms r left join seats s on s.org_id = r.org_id and s.room_id = r.id
   where r.org_id = $1`;
@@ -127,11 +129,11 @@ async function lockRoom(
   c: Query,
   scope: OrgScope,
   id: string,
-): Promise<{ id: string; code: string }> {
-  const { rows } = await orgQuery<{ id: string; code: string }>(
+): Promise<{ id: string; code: string; music_lounge: boolean }> {
+  const { rows } = await orgQuery<{ id: string; code: string; music_lounge: boolean }>(
     c,
     scope,
-    "select id, code from rooms where org_id = $1 and id = $2 for update",
+    "select id, code, music_lounge from rooms where org_id = $1 and id = $2 for update",
     [id],
   );
   if (!rows[0]) throw new Abort(notFound);
@@ -140,23 +142,33 @@ async function lockRoom(
 
 const COLUMNS = ["code", "name", "description", "floor"] as const;
 
-export function updateRoom(
+export async function updateRoom(
   db: Db,
   scope: OrgScope,
   actorSub: string,
   id: string,
   patch: RoomPatchValue,
 ): Promise<Result<RoomDto>> {
-  return inTx(db, async (c) => {
+  let markTo: boolean | undefined;
+  const r = await inTx(db, async (c) => {
     const current = await lockRoom(c, scope, id);
     const fields = COLUMNS.filter((k) => patch[k] !== undefined);
+    const flagChanged =
+      patch.musicLounge !== undefined && patch.musicLounge !== current.music_lounge;
     const sets = fields.map((k, i) => `${k} = $${i + 3}`);
-    await orgQuery(
-      c,
-      scope,
-      `update rooms set ${sets.join(", ")}, updated_at = now() where org_id = $1 and id = $2`,
-      [id, ...fields.map((k) => patch[k])],
-    );
+    const values: unknown[] = fields.map((k) => patch[k]);
+    if (flagChanged) {
+      sets.push(`music_lounge = $${values.length + 3}`);
+      values.push(patch.musicLounge);
+    }
+    if (sets.length > 0) {
+      await orgQuery(
+        c,
+        scope,
+        `update rooms set ${sets.join(", ")}, updated_at = now() where org_id = $1 and id = $2`,
+        [id, ...values],
+      );
+    }
     const meta: Record<string, unknown> = { fields };
     if (patch.code !== undefined && patch.code !== current.code) {
       const { rows: seats } = await orgQuery<{ id: string; seq: number }>(
@@ -178,15 +190,30 @@ export function updateRoom(
       }
       Object.assign(meta, { from: current.code, to: patch.code, seats: renamed.length });
     }
-    await writeAudit(c, scope, {
-      actorSub,
-      action: "room.update",
-      entity: "room",
-      entityId: id,
-      meta,
-    });
+    if (fields.length > 0) {
+      await writeAudit(c, scope, {
+        actorSub,
+        action: "room.update",
+        entity: "room",
+        entityId: id,
+        meta,
+      });
+    }
+    if (flagChanged) {
+      await writeAudit(c, scope, {
+        actorSub,
+        action: "room.music_lounge",
+        entity: "room",
+        entityId: id,
+        meta: { from: current.music_lounge, to: patch.musicLounge },
+      });
+      markTo = patch.musicLounge;
+    }
     return loadRoom(c, scope, id);
   });
+  // Memory follows the committed flag, never a rolled-back one (PRE-15).
+  if (r.ok && markTo !== undefined) await setLoungeMark(scope.orgId, id, markTo);
+  return r;
 }
 
 type ImpactRow = { seats: number; occupied: number; devices: number; pending: number };
