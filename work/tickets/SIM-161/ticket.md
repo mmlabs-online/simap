@@ -44,6 +44,7 @@ Show the lounge's now playing and queue to every viewer, let checked-in members 
 - Manual: walk through the acceptance criteria in `pnpm dev` with an Admin and a User account.
 
 ## Notes / answers from Ming
+Plan approved (2026-12-08, batch 2026-12-08-4). Merge approved (2026-12-08, batch 2026-12-08-4). Plan assumptions marked [confirm] take their defaults.
 Ming, 2026-12-08: music room is in scope (D173, D174) and runs ahead of the waiting points tickets.
 
 ## Handoff
