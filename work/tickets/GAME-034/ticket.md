@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P1 |
 | Size | M |
 | Areas | ui, ux |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-07 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-08T00:48:35Z |
 | PR | — |
 
 Track: GAME (runs on `main`, D144). Split from GAME-029 (AC2) in batch 2026-12-07-3, question 1 (Ming: default yes).
