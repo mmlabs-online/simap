@@ -46,3 +46,41 @@ None (no review trigger path changed).
 ### Follow-ups (out of scope)
 - Already in impl-log: the optional `layoutVersion` reload (ticket scope item 4), and the retry of an adoption ignored during a seat-change race.
 - Remote seat move while standing: if presence arrives before the cleared position, the old entry is mapped to the new seat for one read before it is held and released. This is a brief odd walk and was not in the ticket scope. Worth a look with the manual two-browser check.
+
+## Attempt 2 — 2026-12-08
+Verdict: PASS
+
+### Checks (run by reviewer)
+Run on `claude/admiring-rubin-i3zp9k` at `8c0c8b5` (diff base `origin/main`).
+- `pnpm format:check`: exit 0, "All matched files use the correct format." (1771 files)
+- `pnpm typecheck && pnpm check:layers`: exit 0, tsc clean; "check-layers: 1667 files, no violations"
+- `pnpm test`: exit 0, "Test Files 662 passed | 1 skipped (663)", "Tests 6862 passed | 7 skipped (6869)". This matches impl-log Attempt 3 (+3 tests since attempt 1).
+- `pnpm build`: exit 0, "Compiled successfully"
+- `pnpm test:db`: CI only. The ticket has no DB change.
+
+### Issue 1 (attempt 1) — fixed
+- `createPositionsSync.adopt(w)` (`src/ui/checkin/usePositions.ts:158-162`) sets `room.ack = w` and pushes it to hook state through `onAdopt`; a later ok own write still overwrites `ack` in `pump` (`if (r.ok) c.ack = w;`), so "an own write sent afterwards wins" holds. Later snapshots carry the adopted base in `meta.ack`.
+- `CheckinPage.tsx:298-304` calls `positions.adopt(ownRemote)` once per delivered value, keyed by `JSON.stringify(ownRemote)`. Ordering checked: the map applies the adoption in a `useLayoutEffect` (`RoomMap.tsx:231-236`, child), which runs before the page's `useEffect`, so `adoptRemote(X)` happens before `adopt(X)` makes `ownRemote` null. The map's key then goes to `"null"` (no-op), and a later foreign entry, including one equal to the old own write, changes the key again and is applied. Both concrete cases from attempt 1 now resolve: idle A adopts X, B resets, entry `null` vs base X gives `{kind:"reset"}`; A at Y adopts X, B goes to Y, entry Y vs base X gives the Y move. `adopt` is idempotent, so StrictMode double effects are harmless.
+- Tests (all pass): `usePositions.test.ts › adopt sets the base: a later snapshot with the adopted entry is no longer foreign` (also checks a later own write wins), `own-entry.test.ts › ownForeign after an adoption › ack reset, adopt X: an entry back to null is a reset again` and `› ack Y, adopt X: an entry Y is the Y move again`.
+
+### Acceptance criteria
+- [x] AC1: echo ignored, adoption in other tab, hold during a local walk, and now repeated adoptions. Evidence: the tests listed above plus the attempt 1 tests (`own-entry.test.ts › ignores an entry equal to the last ack`, `usePositions.test.ts › a read that overlaps a write is delivered unstable`, `ownMove.test.ts › adoptRemote walks to an adopted tile without calling onDestination`, `› adoptRemote during a walk is held and applied at settle, without a write`, `› a local intent drops a held adoption`), all passing.
+- [x] AC2: unchanged since attempt 1 (rework touched only `usePositions.ts`, `CheckinPage.tsx` and two test files); `remote.test.ts` / `remoteMove.test.ts` / `move.test.ts` still pass.
+- [x] AC3: unchanged since attempt 1; all 8 `position-hold.test.ts` tests pass.
+
+Ming verification after merge: none in plan.md. Carry in the PR as a suggested manual check (impl-log says it was not run, no browser here): two tabs of one member, A idle, B walks to a tile, then B reloads; A walks to the tile, then goes back to the seat.
+
+### Scope and rules
+- Rework files are all in the plan's file list; no out-of-plan product files. The `ticket.md` edits in `71a8f22` / `8c0c8b5` are orchestrator bookkeeping.
+- R1: `usePositions.ts` and `CheckinPage.tsx` are ui; no server import; `check:layers` clean. R2, R3, R6, R7: not touched. R5: new logic has tests. D36: no new copy. No High path changed.
+
+### Blockers from review agents
+None (no review trigger path changed).
+
+### Nits (do not block)
+- `CheckinPage.tsx:301-304`: `adopt` runs in a passive effect after the render that computed `ownRemote`. If an own write is sent and acknowledged between that render and the effect, `adopt` overwrites the newer `ack` with the adopted entry. The next stable read then sees the own write as foreign and "adopts" the tile the character already stands on, so it heals itself. A guard (skip `adopt` when `writeSeq` changed since the snapshot) would make it exact.
+- The two `own-entry.test.ts` sequence tests set `ack` by hand, so they show the pure rule, not the page wiring; the wiring is covered only by the `usePositions` test and the ordering reasoning above.
+- Attempt 1 nits (`nextSeq()` read during render, `presenceRemote` walking count) still apply.
+
+### Follow-ups (out of scope)
+- As in attempt 1: optional `layoutVersion` reload, retry of an adoption ignored during a seat-change race (with the base now updated on adopt, an ignored adoption is not re-offered; it was not re-offered before either, since the map's key did not change), and the remote seat move while standing.
