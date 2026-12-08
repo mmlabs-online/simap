@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | MERGED |
 | Priority | P3 |
 | Size | M |
 | Areas | api, architecture, security |
 | Gate | none |
 | Depends on | SIM-153, SIM-154, SIM-162 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-08 |
-| Claimed by | — |
-| PR | — |
+| Claimed by | |
+| PR | https://github.com/mmlabs-online/simap/pull/367 |
 
 ## Goal
 Run a room's jukebox: an Admin edits the stored playlist and plays, pauses, skips or picks tracks; the playback state lives in server memory and every change reaches viewers through a data-free `music` room signal.
@@ -22,7 +22,7 @@ Run a room's jukebox: an Admin edits the stored playlist and plays, pauses, skip
 
 ## Scope
 - In-memory playback state per (org, room): track, `started_at`, paused offset; track ends advanced lazily on read/write (no job).
-- Playlist API (add, remove, reorder; ≤ 100, no duplicates, no hidden tracks), audited.
+- ~~Playlist API (add, remove, reorder; ≤ 100, no duplicates, no hidden tracks), audited.~~ Moved to SIM-164 (planner split, 2026-12-08); this ticket reads the playlist and keeps playback in step with hides.
 - Admin-only play, pause, skip, pick; idempotent (skip/pick name the track the Admin saw).
 - Music read endpoint returning source, track, `started_at` or paused offset and the server time; new `music` signal kind.
 - Stops on jukebox removal, room disable (ROO-03), room delete and restart.
@@ -50,3 +50,9 @@ Run a room's jukebox: an Admin edits the stored playlist and plays, pauses, skip
 Ming, 2026-12-08: music room is in scope (D173, D174) and runs ahead of the waiting points tickets.
 
 ## Handoff
+
+### 2026-12-08 — claude — DONE
+- Agent calls: 6 (api-platform-engineer×1, software-architect×1, planner×1, implementer×1, reviewer×1, security-ai-generated-code-auditor×1; ~525k subagent tokens total)
+- Done: slice 1 (playback core, read + Admin controls, `music` signal, stop hooks, hide resync). Review PASS attempt 1; security no 🔴/🟡. Playlist edit API split to SIM-164. PR #367.
+- In progress / next: Ming confirms the planner assumptions; SIM-164 next for the playlist API.
+- Gotchas: `useRoomEvents.dispatchSignal` must route each kind explicitly; the board rides on this branch because the session cannot push to main.

@@ -535,3 +535,285 @@ describe("failure shape", () => {
     }
   });
 });
+
+describe("openFile", () => {
+  const url = `https://www.googleapis.com/drive/v3/files/${FILE}?alt=media`;
+  const withLen = (n: number, body: BodyInit | null, extra: Record<string, string> = {}) =>
+    new Response(body, { headers: { "content-length": String(n), ...extra } });
+  /** An upstream body that errors when the fetch signal aborts and counts pulls. */
+  const upstream = (
+    chunks: number[],
+    call: Call,
+    st: { pulls: number; cancelled: boolean; stall?: boolean },
+  ) => {
+    const q = [...chunks];
+    return new ReadableStream<Uint8Array>(
+      {
+        start(c) {
+          call.init.signal?.addEventListener("abort", () => c.error(new Error("aborted")));
+        },
+        pull(c) {
+          st.pulls++;
+          if (st.stall) return new Promise(() => {});
+          const n = q.shift();
+          if (n === undefined) c.close();
+          else c.enqueue(bytes(n));
+        },
+        cancel() {
+          st.cancelled = true;
+        },
+      },
+      { highWaterMark: 0 },
+    );
+  };
+  const drain = async (s: ReadableStream<Uint8Array>) => {
+    const out: number[] = [];
+    const r = s.getReader();
+    for (;;) {
+      const { done, value } = await r.read();
+      if (done) return out;
+      out.push(value.byteLength);
+    }
+  };
+  const open = (
+    s: ReturnType<typeof setup>,
+    o: Partial<Parameters<typeof s.client.openFile>[1]> = {},
+  ) => s.client.openFile(FILE, { expectedBytes: 6, ...o });
+
+  it("GETs files/<id>?alt=media with bearer, identity encoding, redirect follow, no-store", async () => {
+    const s = setup([tokenOk(), withLen(6, bytes(6))]);
+    await open(s);
+    const c = s.apiCalls()[0];
+    expect(c.url).toBe(url);
+    expect(c.init.method).toBe("GET");
+    expect(c.init.headers).toEqual({
+      authorization: `Bearer ${ACCESS}`,
+      "accept-encoding": "identity",
+    });
+    expect(c.init.redirect).toBe("follow");
+    expect(c.init.cache).toBe("no-store");
+  });
+
+  it("streams the exact bytes when the total equals expectedBytes", async () => {
+    const st = { pulls: 0, cancelled: false };
+    const s = setup([tokenOk(), (c) => withLen(6, upstream([2, 4], c, st))]);
+    expect(await drain((await open(s)).body)).toEqual([2, 4]);
+  });
+
+  it("upstream chunks are pulled only on downstream reads (no read-ahead)", async () => {
+    const st = { pulls: 0, cancelled: false };
+    const s = setup([tokenOk(), (c) => withLen(6, upstream([1, 1, 1, 1, 1, 1], c, st))]);
+    const { body } = await open(s);
+    await new Promise((r) => setTimeout(r, 5));
+    expect(st.pulls).toBeLessThanOrEqual(1);
+    const r = body.getReader();
+    for (let n = 1; n <= 3; n++) {
+      await r.read();
+      expect(st.pulls).toBeLessThanOrEqual(n + 1);
+    }
+  });
+
+  it("cancel on the returned stream cancels the upstream body and aborts the fetch signal", async () => {
+    const st = { pulls: 0, cancelled: false };
+    let signal: AbortSignal | null | undefined;
+    const s = setup([
+      tokenOk(),
+      (c) => {
+        signal = c.init.signal;
+        return withLen(6, upstream([3, 3], c, st));
+      },
+    ]);
+    const { body } = await open(s);
+    const r = body.getReader();
+    await r.read();
+    await r.cancel();
+    expect(st.cancelled).toBe(true);
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it("aborting the caller signal mid-stream aborts the upstream fetch and errors the stream", async () => {
+    const st = { pulls: 0, cancelled: false };
+    let signal: AbortSignal | null | undefined;
+    const s = setup([
+      tokenOk(),
+      (c) => {
+        signal = c.init.signal;
+        return withLen(6, upstream([3, 3], c, st));
+      },
+    ]);
+    const ctl = new AbortController();
+    const { body } = await open(s, { signal: ctl.signal });
+    const r = body.getReader();
+    await r.read();
+    ctl.abort();
+    expect(signal?.aborted).toBe(true);
+    await expect(r.read()).rejects.toMatchObject({ code: "drive_unavailable" });
+  });
+
+  it("caller signal already aborted → rejects drive_unavailable with no fetch", async () => {
+    const s = setup([]);
+    expect(await codeOf(open(s, { signal: AbortSignal.abort() }))).toBe("drive_unavailable");
+    expect(s.calls).toHaveLength(0);
+  });
+
+  it("more bytes than expectedBytes → stream errors drive_too_large and upstream is cancelled", async () => {
+    const st = { pulls: 0, cancelled: false };
+    const s = setup([tokenOk(), (c) => withLen(6, upstream([4, 4], c, st))]);
+    const { body } = await open(s);
+    await expect(drain(body)).rejects.toMatchObject({ code: "drive_too_large" });
+    expect(st.cancelled).toBe(true);
+  });
+
+  it("upstream ends short → stream errors drive_bad_response", async () => {
+    const st = { pulls: 0, cancelled: false };
+    const s = setup([tokenOk(), (c) => withLen(6, upstream([4], c, st))]);
+    await expect(drain((await open(s)).body)).rejects.toMatchObject({
+      code: "drive_bad_response",
+    });
+  });
+
+  it("missing or different content-length, or a null body → drive_bad_response, body cancelled, no retry", async () => {
+    const st = { pulls: 0, cancelled: false };
+    const cases: Reply[] = [
+      (c) => new Response(upstream([6], c, st)),
+      (c) => withLen(7, upstream([6], c, st)),
+      withLen(6, null),
+    ];
+    for (const reply of cases) {
+      const s = setup([tokenOk(), reply]);
+      expect(await codeOf(open(s))).toBe("drive_bad_response");
+      expect(s.apiCalls()).toHaveLength(1);
+    }
+    expect(st.cancelled).toBe(true);
+  });
+
+  it("idle timeout aborts upstream and errors drive_unavailable", async () => {
+    vi.useFakeTimers();
+    try {
+      const st = { pulls: 0, cancelled: false, stall: true };
+      let signal: AbortSignal | null | undefined;
+      const s = setup([
+        tokenOk(),
+        (c) => {
+          signal = c.init.signal;
+          return withLen(6, upstream([6], c, st));
+        },
+      ]);
+      const { body } = await open(s, { idleTimeoutMs: 1000 });
+      const read = body.getReader().read();
+      const assertion = expect(read).rejects.toMatchObject({ code: "drive_unavailable" });
+      await vi.advanceTimersByTimeAsync(1001);
+      await assertion;
+      expect(signal?.aborted).toBe(true);
+      expect(st.cancelled).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("header timeout aborts the attempt and retries; after 3 attempts drive_unavailable", async () => {
+    vi.useFakeTimers();
+    try {
+      const hang: Reply = (c) =>
+        new Promise<Response>((_, rej) =>
+          c.init.signal?.addEventListener("abort", () => rej(new Error("aborted"))),
+        );
+      const s = setup([tokenOk(), hang, hang, hang]);
+      const p = codeOf(open(s, { headerTimeoutMs: 1000 }));
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(await p).toBe("drive_unavailable");
+      expect(s.apiCalls()).toHaveLength(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("503 then 200 is retried and streams; 429 x3 → drive_rate_limited", async () => {
+    const a = setup([tokenOk(), json({}, 503), withLen(6, bytes(6))]);
+    expect(await drain((await open(a)).body)).toEqual([6]);
+    expect(a.apiCalls()).toHaveLength(2);
+    const b = setup([tokenOk(), json({}, 429), json({}, 429), json({}, 429)]);
+    expect(await codeOf(open(b))).toBe("drive_rate_limited");
+  });
+
+  it("no retry after headers: a mid-stream upstream error errors the stream and fetch is called once", async () => {
+    const body = new ReadableStream<Uint8Array>({
+      pull(c) {
+        c.error(new Error("boom"));
+      },
+    });
+    const s = setup([tokenOk(), withLen(6, body)]);
+    await expect(drain((await open(s)).body)).rejects.toMatchObject({ code: "drive_unavailable" });
+    expect(s.apiCalls()).toHaveLength(1);
+  });
+
+  it("401 refreshes the token and retries once; a second 401 → drive_auth", async () => {
+    const a = setup([tokenOk(), json({}, 401), tokenOk(), withLen(6, bytes(6))]);
+    await open(a);
+    expect(a.tokenCalls()).toHaveLength(2);
+    const b = setup([tokenOk(), json({}, 401), tokenOk(), json({}, 401)]);
+    expect(await codeOf(open(b))).toBe("drive_auth");
+  });
+
+  it("404 → drive_not_found; 403 rateLimitExceeded → drive_rate_limited; 403 other → drive_forbidden", async () => {
+    expect(await codeOf(open(setup([tokenOk(), gerr(404, "notFound")])))).toBe("drive_not_found");
+    expect(
+      await codeOf(
+        open(
+          setup([
+            tokenOk(),
+            gerr(403, "rateLimitExceeded"),
+            gerr(403, "rateLimitExceeded"),
+            gerr(403, "rateLimitExceeded"),
+          ]),
+        ),
+      ),
+    ).toBe("drive_rate_limited");
+    expect(await codeOf(open(setup([tokenOk(), gerr(403, "insufficientFilePermissions")])))).toBe(
+      "drive_forbidden",
+    );
+  });
+
+  it("an error body larger than 4 KiB is not read past the bound (body cancelled)", async () => {
+    let cancelled = false;
+    let pulls = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(c) {
+        pulls++;
+        c.enqueue(bytes(4096));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const s = setup([tokenOk(), new Response(body, { status: 404 })]);
+    expect(await codeOf(open(s))).toBe("drive_not_found");
+    expect(cancelled).toBe(true);
+    expect(pulls).toBeLessThanOrEqual(2);
+  });
+
+  it("input guards: invalid id, bad or too large expectedBytes → no fetch", async () => {
+    const s = setup([]);
+    expect(await codeOf(s.client.openFile("a/b", { expectedBytes: 6 }))).toBe("drive_invalid_id");
+    for (const n of [0, -1, 1.5, NaN, Infinity]) {
+      expect(await codeOf(open(s, { expectedBytes: n }))).toBe("drive_bad_response");
+    }
+    expect(await codeOf(open(s, { expectedBytes: DRIVE_LARGE_MAX_BYTES + 1 }))).toBe(
+      "drive_too_large",
+    );
+    expect(s.calls).toHaveLength(0);
+  });
+
+  it("log entries hold only event/op/code/status/reason (no URL, id or token)", async () => {
+    const s = setup([tokenOk(), gerr(503, "backendError"), gerr(404, "notFound")]);
+    await codeOf(open(s));
+    const text = JSON.stringify(s.logs);
+    for (const bad of [FILE, ACCESS, "https://", GOOGLE_MSG]) expect(text).not.toContain(bad);
+    expect(s.logs.length).toBeGreaterThan(0);
+    for (const l of s.logs) {
+      expect(
+        Object.keys(l).every((k) => ["event", "op", "status", "code", "reason"].includes(k)),
+      ).toBe(true);
+    }
+  });
+});

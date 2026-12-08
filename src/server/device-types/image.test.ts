@@ -113,6 +113,7 @@ function harness(o: Opts = {}) {
       if (o.getThrows) throw o.getThrows;
       return { bytes: o.getBytes ?? PNG, contentType: "text/html" };
     },
+    openFile: () => Promise.reject(new Error("not used")),
     async deleteFile(id) {
       calls.push(`delete:${id}`);
       if (o.deleteThrows) throw o.deleteThrows;
@@ -352,6 +353,7 @@ describe("removeDeviceTypeImage", () => {
       getFile: async () => {
         throw new Error("x");
       },
+      openFile: () => Promise.reject(new Error("not used")),
       deleteFile: async () => {
         throw new DriveError("drive_auth", 401);
       },

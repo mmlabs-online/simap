@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type pg from "pg";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { addRoom, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { addRoom, assertTestDb, newOrg, testPool, waitForLockWait } from "@/test/db/fixtures";
 import {
   listTracks,
   lockTrackForPlaylistAdd,
@@ -10,6 +10,7 @@ import {
   uploadTrack,
 } from "./library";
 import { withTx } from "@/server/db/tx";
+import { getPlayback } from "./playback-store";
 
 let pool: pg.Pool;
 
@@ -293,5 +294,63 @@ describe("lockTrackForPlaylistAdd", () => {
     expect(await run(newOrg().scope, shown)).toMatchObject({ status: 404 });
     expect(await run(o.scope, randomUUID())).toMatchObject({ status: 404 });
     expect(await run(o.scope, "nope")).toMatchObject({ status: 404 });
+  });
+});
+
+describe("setTrackHidden moves a playing jukebox on (db)", () => {
+  afterEach(() => {
+    globalThis.__simapPlayback = undefined;
+  });
+
+  it("hiding the playing track moves to the next entry, starting now; hiding another keeps the current one", async () => {
+    const o = newOrg();
+    const room = await addRoom(pool, o.orgId, "J01");
+    await pool.query("select map_items_seed($1)", [o.orgId]);
+    await pool.query(
+      `insert into layout_fixtures (org_id, room_id, kind, tile_x, tile_y, tile_rotation, sprite_key)
+       values ($1, $2, null, 1, 1, 0, 'jukebox')`,
+      [o.orgId, room],
+    );
+    const [t0, t1, t2] = await Promise.all([1, 2, 3].map(() => insertTrack(o.orgId)));
+    for (const [i, t] of [t0, t1, t2].entries()) await addEntry(o.orgId, room, t!, i);
+    const deps = getPlayback();
+    const list = [t0, t1, t2].map((t) => ({ trackId: t!, durationMs: 1000 }));
+    const started = Date.now() - 100;
+    deps.store.set(o.orgId, room, { status: "playing", trackId: t1!, startedAtMs: started, list });
+    await setTrackHidden(pool, o.scope, SUB, t2!, true);
+    expect(deps.store.get(o.orgId, room)).toMatchObject({ trackId: t1, startedAtMs: started });
+    const before = Date.now();
+    await setTrackHidden(pool, o.scope, SUB, t1!, true);
+    const s = deps.store.get(o.orgId, room);
+    expect(s).toMatchObject({ status: "playing", trackId: t0 });
+    expect(s?.status === "playing" && s.startedAtMs).toBeGreaterThanOrEqual(before);
+  });
+});
+
+describe("setTrackHidden takes the simap.jukebox lock", () => {
+  it("a hide waits on a held org lock and completes after release; a show does not wait", async () => {
+    const o = newOrg();
+    const t = await insertTrack(o.orgId);
+    const u = await insertTrack(o.orgId, { hidden: true });
+    const holder = await pool.connect();
+    try {
+      await holder.query("begin");
+      await holder.query(
+        "select pg_advisory_xact_lock(hashtextextended('simap.jukebox:' || $1::text, 0))",
+        [o.orgId],
+      );
+      expect((await setTrackHidden(pool, o.scope, SUB, u, false)).ok).toBe(true);
+      let done = false;
+      const hide = setTrackHidden(pool, o.scope, SUB, t, true).then((r) => {
+        done = true;
+        return r;
+      });
+      expect(await waitForLockWait(pool, 5000)).toBe(true);
+      expect(done).toBe(false);
+      await holder.query("commit");
+      expect((await hide).ok).toBe(true);
+    } finally {
+      holder.release();
+    }
   });
 });

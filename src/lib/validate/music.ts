@@ -1,5 +1,6 @@
 import { MUSIC_LIMITS } from "@/lib/music/types";
 import { text } from "./map-item";
+import { isCanonicalUuid } from "./uuid";
 
 /** Content types accepted for an audio upload; the byte sniff alone decides the real format (PRE-13). */
 export const UPLOAD_CONTENT_TYPES = [
@@ -86,4 +87,43 @@ export function validateHiddenBody(
   const keys = Object.keys(body);
   if (keys.length !== 1 || keys[0] !== "hidden" || typeof body.hidden !== "boolean") return bad;
   return { ok: true, value: body.hidden };
+}
+
+type BodyResult<T> = { ok: true; value: T } | { ok: false; status: 400; code: "invalid_request" };
+
+/** Body of `POST /api/rooms/[id]/music/skip`: exactly `{ trackId }`, the track the Admin saw as current. */
+export function validateSkipBody(body: unknown): BodyResult<{ trackId: string }> {
+  if (!isPlainObject(body)) return bad;
+  const keys = Object.keys(body);
+  if (keys.length !== 1 || keys[0] !== "trackId" || !isCanonicalUuid(body.trackId)) return bad;
+  return { ok: true, value: { trackId: body.trackId } };
+}
+
+/** Body of `POST /api/rooms/[id]/music/pick`: exactly `{ currentTrackId: uuid | null, trackId: uuid }`. */
+export function validatePickBody(
+  body: unknown,
+): BodyResult<{ currentTrackId: string | null; trackId: string }> {
+  if (!isPlainObject(body)) return bad;
+  const keys = Object.keys(body);
+  if (keys.length !== 2 || !("currentTrackId" in body) || !("trackId" in body)) return bad;
+  const { currentTrackId, trackId } = body;
+  if (!isCanonicalUuid(trackId)) return bad;
+  if (currentTrackId !== null && !isCanonicalUuid(currentTrackId)) return bad;
+  return { ok: true, value: { currentTrackId, trackId } };
+}
+
+/** Body of `POST /api/rooms/[id]/music/playlist`: exactly `{ trackId }`. */
+export function validatePlaylistAddBody(body: unknown): BodyResult<{ trackId: string }> {
+  return validateSkipBody(body);
+}
+
+/** Body of `PUT /api/rooms/[id]/music/playlist/order`: exactly `{ trackIds }`, 0-100 distinct canonical uuids. */
+export function validatePlaylistOrderBody(body: unknown): BodyResult<{ trackIds: string[] }> {
+  if (!isPlainObject(body)) return bad;
+  const keys = Object.keys(body);
+  if (keys.length !== 1 || keys[0] !== "trackIds") return bad;
+  const ids = body.trackIds;
+  if (!Array.isArray(ids) || ids.length > MUSIC_LIMITS.playlistMax) return bad;
+  if (!ids.every(isCanonicalUuid) || new Set(ids).size !== ids.length) return bad;
+  return { ok: true, value: { trackIds: ids as string[] } };
 }

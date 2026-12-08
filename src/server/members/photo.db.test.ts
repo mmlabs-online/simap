@@ -36,6 +36,7 @@ function fakeDrive(opts: { onUpload?: (n: number) => Promise<void>; failDelete?:
       calls.push(`get:${id}`);
       return { bytes: JPEG, contentType: "image/jpeg" };
     },
+    openFile: () => Promise.reject(new Error("not used")),
     async deleteFile(id) {
       calls.push(`delete:${id}`);
       if (opts.failDelete) throw new Error("delete failed");

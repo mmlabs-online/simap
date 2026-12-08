@@ -8,6 +8,7 @@ import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { writeNotifications } from "@/server/notifications/write";
 import { endPresenceForRoom } from "@/server/presence/end";
 import { activeWhere } from "@/server/presence/sql";
+import { stopJukebox } from "@/server/music/playback";
 import { notifyRoom } from "@/server/realtime/notify";
 import { inTx, loadRoom, type Db, type Result } from "./rooms";
 
@@ -77,13 +78,13 @@ async function lockRoomRow(c: Query, scope: OrgScope, id: string): Promise<Locke
  * deadlock with deactivateMember's `for update`), the room `for update`, its seats by id, then devices, presence,
  * seats, requests, chat. A second disable returns the room and writes nothing.
  */
-export function disableRoom(
+export async function disableRoom(
   db: Db,
   scope: OrgScope,
   actorSub: string,
   id: string,
 ): Promise<Result<RoomDto>> {
-  return finish(
+  const r = await finish(
     inTx(db, async (c) => {
       const { rows: actors } = await orgQuery<{ id: string }>(
         c,
@@ -208,6 +209,9 @@ export function disableRoom(
       return loadRoom(c, scope, id);
     }),
   );
+  // The room's music stops after the commit (ROO-03, D173); a repeat finds it stopped and signals nothing.
+  if (r.ok) await stopJukebox(scope.orgId, id);
+  return r;
 }
 
 /** ROO-03: re-enables a room. Seats come back empty; nothing is restored. Enabling an enabled room writes nothing. */

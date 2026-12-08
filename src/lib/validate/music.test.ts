@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { validateHiddenBody, validateTrackPatch, validateUploadQuery } from "./music";
+import {
+  validateHiddenBody,
+  validatePickBody,
+  validatePlaylistAddBody,
+  validatePlaylistOrderBody,
+  validateSkipBody,
+  validateTrackPatch,
+  validateUploadQuery,
+} from "./music";
 
 const q = (s: string) => validateUploadQuery(new URLSearchParams(s));
 const enc = (o: Record<string, string>) => new URLSearchParams(o).toString();
@@ -74,6 +82,79 @@ describe("validateHiddenBody", () => {
     expect(validateHiddenBody({ hidden: false })).toEqual({ ok: true, value: false });
     for (const b of [{}, { hidden: "true" }, { hidden: true, x: 1 }, null, []]) {
       expect(validateHiddenBody(b).ok).toBe(false);
+    }
+  });
+});
+
+describe("skip and pick bodies (SIM-157)", () => {
+  const U1 = "5b0c9a4e-1f3d-4c6a-9d2e-7a8b1c2d3e4f";
+  const U2 = "6b0c9a4e-1f3d-4c6a-9d2e-7a8b1c2d3e4f";
+  it("skip: exactly a canonical trackId", () => {
+    expect(validateSkipBody({ trackId: U1 })).toEqual({ ok: true, value: { trackId: U1 } });
+    for (const b of [
+      null,
+      [],
+      {},
+      { trackId: "x" },
+      { trackId: U1.toUpperCase() },
+      { trackId: U1, extra: 1 },
+    ]) {
+      expect(validateSkipBody(b)).toEqual({ ok: false, status: 400, code: "invalid_request" });
+    }
+  });
+  it("pick: currentTrackId may be null; anything else is 400", () => {
+    expect(validatePickBody({ currentTrackId: null, trackId: U1 })).toEqual({
+      ok: true,
+      value: { currentTrackId: null, trackId: U1 },
+    });
+    expect(validatePickBody({ currentTrackId: U2, trackId: U1 }).ok).toBe(true);
+    for (const b of [
+      { trackId: U1 },
+      { currentTrackId: U2 },
+      { currentTrackId: "x", trackId: U1 },
+      { currentTrackId: U2, trackId: null },
+      { currentTrackId: U2, trackId: U1, more: 1 },
+      "x",
+    ]) {
+      expect(validatePickBody(b).ok).toBe(false);
+    }
+  });
+});
+
+describe("playlist bodies", () => {
+  const U1 = "5b0c9a4e-1f3d-4c6a-9d2e-7a8b1c2d3e4f";
+  const BAD = { ok: false, status: 400, code: "invalid_request" };
+  const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  it("add: exactly {trackId} canonical uuid", () => {
+    expect(validatePlaylistAddBody({ trackId: U1 })).toEqual({ ok: true, value: { trackId: U1 } });
+    for (const b of [
+      null,
+      [],
+      "x",
+      { trackId: "x" },
+      { trackId: U1.toUpperCase() },
+      { trackId: U1, a: 1 },
+    ]) {
+      expect(validatePlaylistAddBody(b)).toEqual(BAD);
+    }
+  });
+  it("order: exactly {trackIds}; 0 and 100 ok; 101, duplicate, non-uuid, non-array, extra keys are 400", () => {
+    const ids = (n: number) => Array.from({ length: n }, (_, i) => uuid(i + 1));
+    expect(validatePlaylistOrderBody({ trackIds: [] })).toEqual({
+      ok: true,
+      value: { trackIds: [] },
+    });
+    expect(validatePlaylistOrderBody({ trackIds: ids(100) }).ok).toBe(true);
+    for (const b of [
+      { trackIds: ids(101) },
+      { trackIds: [U1, U1] },
+      { trackIds: ["x"] },
+      { trackIds: U1 },
+      { trackIds: [], extra: 1 },
+      {},
+      null,
+    ]) {
+      expect(validatePlaylistOrderBody(b)).toEqual(BAD);
     }
   });
 });

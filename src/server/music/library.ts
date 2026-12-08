@@ -11,12 +11,15 @@ import { writeAudit } from "@/server/audit/write";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import {
   IMAGE_DRIVE_ERROR,
+  etagMatches,
   mapDriveFailure,
   useDrive,
   type DriveGetter,
 } from "@/server/drive/image-flow";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
-import { libraryBytesUsed, toTrackDto, toTrackRecord } from "./tracks";
+import { syncJukeboxes } from "./playback";
+import { lockJukeboxPlaylists, renumberPlaylists } from "./playlist-sql";
+import { libraryBytesUsed, toTrackDto, toTrackRecord, trackById } from "./tracks";
 
 type Db = TxPool & { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
 
@@ -32,6 +35,8 @@ export type LibraryResult<T> = { ok: true; value: T } | LibraryRefusal;
 const NOT_FOUND: LibraryRefusal = { ok: false, status: 404, code: "not_found" };
 const LIBRARY_FULL: LibraryRefusal = { ok: false, status: 409, code: "library_full" };
 const UPLOAD_TIMEOUT_MS = 120_000;
+export const AUDIO_HEADER_TIMEOUT_MS = 15_000;
+export const AUDIO_IDLE_TIMEOUT_MS = 15_000;
 
 const log = (entry: Record<string, unknown>) => console.error(JSON.stringify(entry));
 
@@ -218,8 +223,8 @@ const lockRow = async (c: TxClient, scope: OrgScope, id: string) => {
  * UPDATE (the position key is deferrable, checked at statement end). Showing does not restore entries. Repeating
  * the current state returns the DTO with no write and no audit.
  *
- * Lock order (SIM-157, SIM-160): a transaction touching both tables locks the `music_tracks` row before any
- * `jukebox_playlist_entries` row.
+ * Lock order (SIM-157, SIM-160, SIM-164): the `music_tracks` row, then the `simap.jukebox` advisory lock, then any
+ * `jukebox_playlist_entries` row. Hiding takes the advisory lock so it serialises with playlist edits.
  */
 export async function setTrackHidden(
   db: Db,
@@ -228,11 +233,13 @@ export async function setTrackHidden(
   id: string,
   hidden: boolean,
 ): Promise<LibraryResult<MusicTrackDto>> {
-  return withTx(db, async (c) => {
+  let affected: string[] = [];
+  const result = await withTx(db, async (c) => {
     // Explicit row lock: a plain UPDATE of `hidden` does not block a concurrent playlist insert's FK check.
     const cur = await lockRow(c, scope, id);
     if (!cur) return NOT_FOUND;
     if (cur.hidden === hidden) return { ok: true as const, value: toTrackDto(cur) };
+    if (hidden) await lockJukeboxPlaylists(c, scope);
     const r = await orgQuery(
       c,
       scope,
@@ -248,17 +255,8 @@ export async function setTrackHidden(
         [id],
       );
       const rooms = [...new Set(del.rows.map((x) => x.room_id))];
-      if (rooms.length > 0) {
-        await orgQuery(
-          c,
-          scope,
-          `update jukebox_playlist_entries e set position = n.rn - 1
-           from (select room_id, track_id, row_number() over (partition by room_id order by position) as rn
-                 from jukebox_playlist_entries where org_id = $1 and room_id = any($2::uuid[])) n
-           where e.org_id = $1 and e.room_id = n.room_id and e.track_id = n.track_id and e.position <> n.rn - 1`,
-          [rooms],
-        );
-      }
+      affected = rooms;
+      await renumberPlaylists(c, scope, rooms);
       meta = { entriesRemoved: del.rows.length, rooms: rooms.length };
     }
     await writeAudit(c, scope, {
@@ -270,6 +268,9 @@ export async function setTrackHidden(
     });
     return { ok: true as const, value: toTrackDto(toTrackRecord(r.rows[0])) };
   });
+  // PRE-13: a source playing the hidden track moves on to its next entry (after the commit, best effort).
+  if (result.ok && affected.length > 0) await syncJukeboxes(db, scope, affected);
+  return result;
 }
 
 /**
@@ -292,4 +293,45 @@ export async function lockTrackForPlaylistAdd(
   if (!r.rows[0]) return NOT_FOUND;
   if (r.rows[0].hidden) return { ok: false, status: 422, code: "track_hidden" };
   return { ok: true, value: null };
+}
+
+export type TrackAudio =
+  | { kind: "not_modified"; etag: string }
+  | {
+      kind: "stream";
+      body: ReadableStream<Uint8Array>;
+      etag: string;
+      format: MusicFormat;
+      sizeBytes: number;
+    };
+
+/**
+ * The audio of one track of the org. Hidden tracks are 404 for non-Admins, checked before the ETag so a non-Admin
+ * never learns a hidden track's ETag. A matching `If-None-Match` is 304 with no Drive call. No audit row per GET.
+ */
+export async function getTrackAudio(
+  db: Db,
+  drive: DriveGetter,
+  scope: OrgScope,
+  id: string,
+  o: { isAdmin: boolean; ifNoneMatch: string | null; signal?: AbortSignal },
+): Promise<LibraryResult<TrackAudio>> {
+  const t = await trackById(db, scope, id);
+  if (!t || (t.hidden && !o.isAdmin)) return NOT_FOUND;
+  const etag = `"${t.etag}"`;
+  if (etagMatches(o.ifNoneMatch, etag)) return { ok: true, value: { kind: "not_modified", etag } };
+  try {
+    const { body } = await useDrive(drive).openFile(t.driveFileId, {
+      expectedBytes: t.sizeBytes,
+      signal: o.signal,
+      headerTimeoutMs: AUDIO_HEADER_TIMEOUT_MS,
+      idleTimeoutMs: AUDIO_IDLE_TIMEOUT_MS,
+    });
+    return {
+      ok: true,
+      value: { kind: "stream", body, etag, format: t.format, sizeBytes: t.sizeBytes },
+    };
+  } catch (err) {
+    return musicDriveFailure(err, "audio");
+  }
 }
