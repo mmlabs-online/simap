@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | api, architecture, security |
 | Gate | none |
 | Depends on | SIM-153, SIM-154, SIM-162 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-08 |
 | Claimed by | claude@2026-12-08T14:33:47Z |
 | PR | — |
