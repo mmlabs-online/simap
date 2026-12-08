@@ -54,6 +54,6 @@ Ming, 2026-12-08: music room is in scope (D173, D174) and runs ahead of the wait
 ### 2026-12-08 — claude — BLOCKED
 - Agent calls: 3 (database-optimizer×1 70k, software-architect×1 46k, planner×1 152k; default models)
 - Done: consults saved; plan.md READY (migration `20261208170000_music.sql`, jukebox registry key + placeholder art, `src/server/music/tracks.ts` helpers, schema:check §32, db tests). Assumptions A1–A11 for Ming.
-- In progress / next: Ming approves the plan (M-153), then `/run SIM-153` implements.
+- In progress / next: Ming approves the plan (M-152), then `/run SIM-153` implements.
 - Gotchas: about 750 hand-written lines (copied 79-row seed body, schema checks); split fallback is in plan.md. Rebase expected on `scripts/schema-check.mjs` and `db/migrations/README.md` (SIM-150, SIM-152). Before release, check production for a "jukebox" map item name clash.
 
