@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-08 |
-| Claimed by | claude@2026-12-08T06:49Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/360 |
 
 ## Goal
 Keep the room map's controls in one compact row: the emote palette and the presence status picker become dropdown buttons beside Capture and Back to my seat, instead of a separate "Send an emote" row and a picker in the Who's here panel.
@@ -48,3 +48,9 @@ Keep the room map's controls in one compact row: the emote palette and the prese
 - 2026-12-08 Ming: requested in chat with a screenshot of SIM-090 (see Scope reference); "làm ngay và screenshot cho tôi review".
 
 ## Handoff
+
+### 2026-12-08 — claude — DONE
+- Agent calls: 5 (planner×1 sonnet 34k, implementer×2 58k+31k, reviewer×2 62k+39k).
+- Done: ActionMenu + emote/status dropdowns in the map action row (D171); REWORK once (menus ran off-screen downward → open upward); PASS attempt 2; PR #360; screenshots sent to Ming in chat.
+- Next: Ming reviews and merges PR #360; then SIM-090.2.
+- Gotchas: status picker unreachable while the map loads/fails (follows D171); a11y name context for the status button (follow-up).
