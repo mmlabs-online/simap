@@ -38,3 +38,30 @@ export type MusicLibraryDto = {
   usedBytes: number;
   limitBytes: number;
 };
+
+/** A track in a room's jukebox playlist (PRE-14): shown tracks only. */
+export type JukeboxTrackDto = {
+  id: string;
+  title: string;
+  artist: string | null;
+  durationMs: number;
+};
+
+/**
+ * A room's music state (PRE-13, PRE-14). Times are epoch milliseconds on the server's clock: `startedAtMs` is the
+ * server time at which offset 0 of the current track played (playing only), `serverTimeMs` is the server's now.
+ */
+export type MusicStateDto = {
+  roomId: string;
+  source: "jukebox";
+  /** A `jukebox` fixture is placed in the room. */
+  hasJukebox: boolean;
+  status: "stopped" | "playing" | "paused";
+  /** Null when stopped. */
+  track: JukeboxTrackDto | null;
+  startedAtMs: number | null;
+  pausedOffsetMs: number | null;
+  serverTimeMs: number;
+  /** In position order, shown tracks only. */
+  playlist: JukeboxTrackDto[];
+};

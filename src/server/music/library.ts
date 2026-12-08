@@ -17,6 +17,7 @@ import {
   type DriveGetter,
 } from "@/server/drive/image-flow";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { syncJukeboxes } from "./playback";
 import { libraryBytesUsed, toTrackDto, toTrackRecord, trackById } from "./tracks";
 
 type Db = TxPool & { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
@@ -231,7 +232,8 @@ export async function setTrackHidden(
   id: string,
   hidden: boolean,
 ): Promise<LibraryResult<MusicTrackDto>> {
-  return withTx(db, async (c) => {
+  let affected: string[] = [];
+  const result = await withTx(db, async (c) => {
     // Explicit row lock: a plain UPDATE of `hidden` does not block a concurrent playlist insert's FK check.
     const cur = await lockRow(c, scope, id);
     if (!cur) return NOT_FOUND;
@@ -251,6 +253,7 @@ export async function setTrackHidden(
         [id],
       );
       const rooms = [...new Set(del.rows.map((x) => x.room_id))];
+      affected = rooms;
       if (rooms.length > 0) {
         await orgQuery(
           c,
@@ -273,6 +276,9 @@ export async function setTrackHidden(
     });
     return { ok: true as const, value: toTrackDto(toTrackRecord(r.rows[0])) };
   });
+  // PRE-13: a source playing the hidden track moves on to its next entry (after the commit, best effort).
+  if (result.ok && affected.length > 0) await syncJukeboxes(db, scope, affected);
+  return result;
 }
 
 /**

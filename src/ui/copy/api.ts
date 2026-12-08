@@ -93,6 +93,8 @@ export const apiCopy = {
     rate_limited: "Identity is rate limiting requests. Try again in a minute.",
     not_checked_in_here: "Check in to this room to post a message.",
     room_disabled: "This room is disabled.",
+    no_jukebox: "This room has no jukebox.",
+    playlist_empty: "The playlist is empty. Add a track first.",
     too_many_messages: "You are sending messages too fast. Wait a moment and try again.",
     position_invalid: "You cannot walk there.",
     spot_taken: "Someone else is sitting there.",

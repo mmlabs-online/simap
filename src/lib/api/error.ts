@@ -119,6 +119,8 @@ export const API_ERROR_CODES = [
   "audio_too_long",
   "library_full",
   "track_hidden",
+  "no_jukebox",
+  "playlist_empty",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
