@@ -170,5 +170,6 @@ export function toMusicState(
     pausedOffsetMs: track && p.status === "paused" ? p.pausedOffsetMs : null,
     serverTimeMs: now,
     playlist: tracks,
+    queue: [],
   };
 }

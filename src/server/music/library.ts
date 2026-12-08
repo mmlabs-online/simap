@@ -17,6 +17,7 @@ import {
   type DriveGetter,
 } from "@/server/drive/image-flow";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { syncLounges } from "./lounge";
 import { syncJukeboxes } from "./playback";
 import { lockJukeboxPlaylists, renumberPlaylists } from "./playlist-sql";
 import { libraryBytesUsed, toTrackDto, toTrackRecord, trackById } from "./tracks";
@@ -225,6 +226,7 @@ const lockRow = async (c: TxClient, scope: OrgScope, id: string) => {
  *
  * Lock order (SIM-157, SIM-160, SIM-164): the `music_tracks` row, then the `simap.jukebox` advisory lock, then any
  * `jukebox_playlist_entries` row. Hiding takes the advisory lock so it serialises with playlist edits.
+ * Lounge add: track, member, room; no advisory lock.
  */
 export async function setTrackHidden(
   db: Db,
@@ -270,6 +272,8 @@ export async function setTrackHidden(
   });
   // PRE-13: a source playing the hidden track moves on to its next entry (after the commit, best effort).
   if (result.ok && affected.length > 0) await syncJukeboxes(db, scope, affected);
+  // PRE-13 / PRE-15: the track leaves every lounge queue of the org (after the commit, best effort).
+  if (result.ok && hidden) await syncLounges(scope, id);
   return result;
 }
 
