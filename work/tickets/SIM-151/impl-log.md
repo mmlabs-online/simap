@@ -27,3 +27,25 @@ None.
 
 ### Scope self-check
 Within the plan file list; no API or hook changes.
+
+## Attempt 2 (REWORK)
+
+### Files touched
+- `src/ui/checkin/ActionMenu.tsx`: menu opens upward (`bottom-full ... mb-1` instead of `top-full mt-1`), as EmojiPicker/MentionList do; doc comment now says `aria-current` (matches code).
+
+### Checks
+`pnpm typecheck`, `check:layers`, `format:check` pass; `vitest run src/ui/checkin src/ui/roomlayout`: Test Files 53 passed, Tests 496 passed.
+
+### Browser run (full-height stand-in: shell h-dvh, main overflow-auto, card lg:h-full; 1280x800 and 390x800, scale 2)
+Each open menu box is inside the viewport; main does not scroll (scrollHeight 800 = clientHeight 800).
+- desktop status x=1002..1143, y=489..719; emote x=1123..1258, y=489..719
+- mobile status x=120..260, y=223..453; emote x=241..376, y=223..453
+Screenshots in /tmp/claude-0/s/530852725506/scratchpad/sim151/v2/:
+desktop-closed.png, desktop-status-open.png, desktop-emote-open.png, mobile-closed.png, mobile-status-open.png, mobile-emote-open.png
+(Stand-in map given h-96 on mobile so the row sits at a realistic position.)
+
+### Out-of-plan files
+None.
+
+### Scope self-check
+Only the listed blocker and the doc-comment nit.

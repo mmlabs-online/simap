@@ -6,7 +6,7 @@ export type ActionMenuItem = {
   key: string;
   label: string;
   icon?: ReactNode;
-  /** The chosen item: marked with `aria-checked` (menuitemradio). */
+  /** The chosen item: marked with `aria-current`. */
   current?: boolean;
   onSelect: () => void;
 };
@@ -125,7 +125,7 @@ export function ActionMenu({
           id={menuId}
           role="menu"
           aria-label={label}
-          className="absolute left-0 top-full z-20 mt-1 flex w-max min-w-full max-w-[90vw] flex-col rounded-lg border border-border bg-surface p-1 shadow-dialog"
+          className="absolute bottom-full left-0 z-20 mb-1 flex w-max min-w-full max-w-[90vw] flex-col rounded-lg border border-border bg-surface p-1 shadow-dialog"
         >
           {items.map((item, i) => (
             <button
