@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DriveError } from "@/server/drive/client";
 import type { OrgScope } from "@/server/http/org-scope";
-import { uploadTrack } from "./library";
+import { listTracks, uploadTrack } from "./library";
 
 const scope = { orgId: "11111111-1111-4111-8111-111111111111" } as unknown as OrgScope;
 const SUB = "22222222-2222-4222-8222-222222222222";
@@ -127,5 +127,35 @@ describe("uploadTrack", () => {
     expect(orphan).toBeDefined();
     expect(orphan).toContain("trackId");
     expect(orphan).not.toContain("DRIVEFILE12345");
+  });
+});
+
+describe("listTracks", () => {
+  it("joins members on org_id and sub, scopes t.org_id = $1, maps uploadedByName and null", async () => {
+    const calls: { text: string; values: unknown[] }[] = [];
+    const db = {
+      query: async (text: string, values: unknown[]) => {
+        calls.push({ text, values });
+        if (/sum\(size_bytes\)/.test(text)) return { rows: [{ n: "8" }] };
+        return {
+          rows: [
+            { ...trackRow, uploaded_by_name: "Nguyễn Văn Ánh" },
+            { ...trackRow, id: "44444444-4444-4444-8444-444444444444", uploaded_by_name: null },
+          ],
+        };
+      },
+      connect: async () => {
+        throw new Error("unused");
+      },
+    };
+    const r = await listTracks(db as never, scope, { includeHidden: true });
+    const list = calls[0]!;
+    expect(list.text).toMatch(
+      /left join members m on m\.org_id = t\.org_id and m\.sub = t\.uploaded_by/,
+    );
+    expect(list.text).toMatch(/where t\.org_id = \$1/);
+    expect(list.values[0]).toBe(scope.orgId);
+    expect(r.tracks.map((t) => t.uploadedByName)).toEqual(["Nguyễn Văn Ánh", null]);
+    expect(JSON.stringify(r)).not.toMatch(/driveFileId|etag/);
   });
 });

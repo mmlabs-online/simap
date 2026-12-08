@@ -30,4 +30,11 @@ export type MusicTrackDto = {
   hidden: boolean;
 };
 
-export type MusicLibraryDto = { tracks: MusicTrackDto[]; usedBytes: number; limitBytes: number };
+/** A track in the library list: the uploader's display name (null when no member row exists) is resolved by the server. */
+export type MusicLibraryTrackDto = MusicTrackDto & { uploadedByName: string | null };
+
+export type MusicLibraryDto = {
+  tracks: MusicLibraryTrackDto[];
+  usedBytes: number;
+  limitBytes: number;
+};
