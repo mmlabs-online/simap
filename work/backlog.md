@@ -321,7 +321,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-148 | Configurations → Points settings page | BACKLOG | P2 | S | ui, ux | SIM-146 | none | 0 | 2026-12-08 |
 | SIM-149 | My Portal Points tab and grant dialog | BACKLOG | P2 | M | ui, ux | SIM-146 | none | 0 | 2026-12-08 |
 | BUG-021 | "Back to my seat" sits under the chat beside Check out; "Export PNG" should be "Capture" | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-08 |
-| BUG-022 | Character position resets to the seat on reload and when the tab is hidden | REWORK | P2 | M | ui, architecture | — | none | 1 | 2026-12-08 |
+| BUG-022 | Character position resets to the seat on reload and when the tab is hidden | REVIEW | P2 | M | ui, architecture | — | none | 1 | 2026-12-08 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 
