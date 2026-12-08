@@ -15,8 +15,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-08 |
-| Claimed by | claude@2026-12-08T05:00:00Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/355 |
 
 ## Report
 Ming, 2026-12-08: "Nút back to my seat đặt kế bên nút export PNG. Nút export PNG đổi thành "Capture"."
@@ -78,3 +78,8 @@ Screenshot (desktop, check-in view, checked in and away from the seat):
 - 2026-12-08 Ming (screenshot): "Nút back to my seat đặt kế bên nút export PNG. Nút export PNG đổi thành "Capture"."
 
 ## Handoff
+### 2026-12-08 — claude — DONE
+- Agent calls: 3, about 129k tokens in total: planner×1 (sonnet) 45k, implementer×1 (default model) 41k, reviewer×1 (default model; the diff is over 100 lines) 43k.
+- Done: fixed directly through `/bug` option C. The regression test failed before the fix, attempt 1 review PASS, PR #355.
+- In progress / next: Ming merges and checks the layout at desktop width and at 390 px.
+- Gotchas: D169 is numbered after D168. If another decision lands first, renumber it when rebasing.
