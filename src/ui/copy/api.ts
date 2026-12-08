@@ -95,6 +95,8 @@ export const apiCopy = {
     room_disabled: "This room is disabled.",
     no_jukebox: "This room has no jukebox.",
     playlist_empty: "The playlist is empty. Add a track first.",
+    playlist_full: "The playlist is full (100 tracks). Remove a track first.",
+    playlist_changed: "The playlist changed. Reload and try again.",
     too_many_messages: "You are sending messages too fast. Wait a moment and try again.",
     position_invalid: "You cannot walk there.",
     spot_taken: "Someone else is sitting there.",

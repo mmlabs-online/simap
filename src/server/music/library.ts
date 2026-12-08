@@ -18,6 +18,7 @@ import {
 } from "@/server/drive/image-flow";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { syncJukeboxes } from "./playback";
+import { lockJukeboxPlaylists, renumberPlaylists } from "./playlist-sql";
 import { libraryBytesUsed, toTrackDto, toTrackRecord, trackById } from "./tracks";
 
 type Db = TxPool & { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
@@ -222,8 +223,8 @@ const lockRow = async (c: TxClient, scope: OrgScope, id: string) => {
  * UPDATE (the position key is deferrable, checked at statement end). Showing does not restore entries. Repeating
  * the current state returns the DTO with no write and no audit.
  *
- * Lock order (SIM-157, SIM-160): a transaction touching both tables locks the `music_tracks` row before any
- * `jukebox_playlist_entries` row.
+ * Lock order (SIM-157, SIM-160, SIM-164): the `music_tracks` row, then the `simap.jukebox` advisory lock, then any
+ * `jukebox_playlist_entries` row. Hiding takes the advisory lock so it serialises with playlist edits.
  */
 export async function setTrackHidden(
   db: Db,
@@ -238,6 +239,7 @@ export async function setTrackHidden(
     const cur = await lockRow(c, scope, id);
     if (!cur) return NOT_FOUND;
     if (cur.hidden === hidden) return { ok: true as const, value: toTrackDto(cur) };
+    if (hidden) await lockJukeboxPlaylists(c, scope);
     const r = await orgQuery(
       c,
       scope,
@@ -254,17 +256,7 @@ export async function setTrackHidden(
       );
       const rooms = [...new Set(del.rows.map((x) => x.room_id))];
       affected = rooms;
-      if (rooms.length > 0) {
-        await orgQuery(
-          c,
-          scope,
-          `update jukebox_playlist_entries e set position = n.rn - 1
-           from (select room_id, track_id, row_number() over (partition by room_id order by position) as rn
-                 from jukebox_playlist_entries where org_id = $1 and room_id = any($2::uuid[])) n
-           where e.org_id = $1 and e.room_id = n.room_id and e.track_id = n.track_id and e.position <> n.rn - 1`,
-          [rooms],
-        );
-      }
+      await renumberPlaylists(c, scope, rooms);
       meta = { entriesRemoved: del.rows.length, rooms: rooms.length };
     }
     await writeAudit(c, scope, {

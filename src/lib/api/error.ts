@@ -121,6 +121,8 @@ export const API_ERROR_CODES = [
   "track_hidden",
   "no_jukebox",
   "playlist_empty",
+  "playlist_full",
+  "playlist_changed",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
