@@ -11,8 +11,8 @@
 | Needs Ming | M-110 (done) |
 | Attempts | 1 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-08T04:23Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/357 |
 
 ## Goal
 From the check-in view, a member searches a colleague by name and the map switches to their room, pans to their seat and highlights it, showing whether they are checked in today.
@@ -53,3 +53,9 @@ From the check-in view, a member searches a colleague by name and the map switch
 ## Handoff
 - 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-110.
 - 2026-12-08 — claude — scope decided (M-110, D158); spec PRE-12 added; ticket refined, unparked, runnable.
+
+### 2026-12-08 — claude — DONE
+- Agent calls: 5 (planner×1 sonnet 84k, implementer×2 63k+36k, reviewer×2 76k+38k).
+- Done: find-a-colleague combobox, room switch + eased centring + highlight; REWORK once (no easing, false "No seat"); PASS on attempt 2; PR #357.
+- In progress / next: CI, then merge under batch 2026-12-08-2 rule (Merge approved).
+- Gotchas: full page flow at 390 px not run (needs Identity token + Postgres); leftover doc comment RoomMap.tsx:103 (nit).
