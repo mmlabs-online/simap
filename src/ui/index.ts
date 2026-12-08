@@ -37,6 +37,7 @@ export { DeviceTypesPage } from "./deviceTypes/DeviceTypesPage";
 export { MapItemsPage } from "./mapItems/MapItemsPage";
 export { CharactersPage } from "./characters/CharactersPage";
 export { ThemeSettingsPage } from "./theme/ThemeSettingsPage";
+export { MusicPage } from "./music/MusicPage";
 export { ConfigurationsPage } from "./configurations/ConfigurationsPage";
 export { CreditsPage } from "./credits/CreditsPage";
 export { ApprovalsPage } from "./requests/ApprovalsPage";

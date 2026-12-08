@@ -36,6 +36,7 @@ const CONTENT = [
   "ui/search/SearchPage.tsx",
   "ui/search/SearchView.tsx",
   "ui/theme/ThemeSettingsView.tsx",
+  "ui/music/MusicView.tsx",
 ];
 
 describe("page container", () => {

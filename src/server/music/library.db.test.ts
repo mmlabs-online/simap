@@ -164,6 +164,32 @@ describe("listTracks", () => {
   });
 });
 
+describe("listTracks uploadedByName", () => {
+  it("is the same org's member display name; null without a member; another org's same sub is ignored", async () => {
+    const a = newOrg();
+    const b = newOrg();
+    const named = await insertTrack(a.orgId, { title: "Named" });
+    await pool.query(
+      "insert into members (org_id, sub, email, display_name) values ($1, $2, $3, $4)",
+      [a.orgId, SUB, `${randomUUID()}@x.test`, "Nguyễn Văn Ánh"],
+    );
+    await pool.query(
+      "insert into members (org_id, sub, email, display_name) values ($1, $2, $3, $4)",
+      [b.orgId, SUB, `${randomUUID()}@x.test`, "Other Org Person"],
+    );
+    const orphan = await insertTrack(b.orgId, { title: "Orphan" });
+    await pool.query("delete from members where org_id = $1", [b.orgId]);
+    await pool.query(
+      "insert into members (org_id, sub, email, display_name) values ($1, $2, $3, $4)",
+      [b.orgId, randomUUID(), `${randomUUID()}@x.test`, "Someone Else"],
+    );
+    const la = await listTracks(pool, a.scope, { includeHidden: true });
+    expect(la.tracks.find((t) => t.id === named)?.uploadedByName).toBe("Nguyễn Văn Ánh");
+    const lb = await listTracks(pool, b.scope, { includeHidden: true });
+    expect(lb.tracks.find((t) => t.id === orphan)?.uploadedByName).toBeNull();
+  });
+});
+
 describe("renameTrack", () => {
   it("changes title/artist with an audit of field names only; equal values write no audit; another org is 404", async () => {
     const o = newOrg();
