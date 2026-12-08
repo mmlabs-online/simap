@@ -50,3 +50,12 @@ None.
 
 ### Scope self-check
 - Could the diff be smaller? No; every file is in the plan list.
+
+## Attempt 3 (REWORK 2) — 2026-12-08
+Fixes review Issue 1 (AC1): the comparison base is now the last own entry this tab knows about, including adoptions.
+- `src/ui/checkin/usePositions.ts`: `createPositionsSync.adopt(w)` sets `ack = w` and calls the new `onAdopt` callback (hook state `ack` updated); `usePositions` returns `adopt`. Required because the base was only updated by own writes.
+- `src/ui/checkin/CheckinPage.tsx`: an effect calls `positions.adopt(ownRemote)` once per delivered value (keyed by JSON). A later own ok write overwrites `ack` again.
+- Tests: `usePositions.test.ts` "adopt sets the base: ..."; `own-entry.test.ts` sequence tests (reset -> X -> null gives reset; Y -> X -> Y gives the Y move).
+- Manual two-tab check (A idle, B moves, B reloads, A goes back to the seat): not run here (no browser); covered by the sequence tests. Ming to confirm in two browsers.
+- Out-of-plan files: none. Follow-ups: none new.
+- Checks after last change: format:check ok; typecheck + check:layers ok (1667 files); test 662 files passed, 6862 tests passed | 7 skipped; build ok.

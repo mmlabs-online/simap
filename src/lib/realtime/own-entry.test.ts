@@ -40,3 +40,18 @@ describe("ownForeign", () => {
     expect(ownForeign({ entry: null, ack: mv, stable: true })).toEqual({ kind: "reset" });
   });
 });
+
+describe("ownForeign after an adoption", () => {
+  const X = { x: 4, y: 2, sit: false };
+  const Y = { x: 1, y: 1, sit: false };
+  const yw = { kind: "move", x: 1, y: 1, sit: false } as const;
+  const xw = { kind: "move", x: 4, y: 2, sit: false } as const;
+  it("ack reset, adopt X: an entry back to null is a reset again", () => {
+    expect(ownForeign({ entry: X, ack: { kind: "reset" }, stable: true })).toEqual(xw);
+    expect(ownForeign({ entry: null, ack: xw, stable: true })).toEqual({ kind: "reset" });
+  });
+  it("ack Y, adopt X: an entry Y is the Y move again", () => {
+    expect(ownForeign({ entry: X, ack: yw, stable: true })).toEqual(xw);
+    expect(ownForeign({ entry: Y, ack: xw, stable: true })).toEqual(yw);
+  });
+});

@@ -49,6 +49,8 @@ export function createPositionsSync(o: {
   onSnapshot: (s: RoomPositionsResponse | null, meta: SnapshotMeta | null) => void;
   /** Called on every send of an own write: a snapshot delivered before it is no longer stable. */
   onUnstable?: () => void;
+  /** Called when the comparison base changes by an adoption (not by an own write). */
+  onAdopt?: (w: PositionWrite) => void;
   onRefused: (code: string, w: PositionWrite) => void;
 }) {
   let room: Room | null = null;
@@ -152,6 +154,12 @@ export function createPositionsSync(o: {
       room.queue = queueWrite(room.queue, w);
       pump(room);
     },
+    /** This tab follows another tab's write (GAME-035): it becomes the last own entry this tab knows about. */
+    adopt(w: PositionWrite) {
+      if (!room) return;
+      room.ack = w;
+      o.onAdopt?.(w);
+    },
     /** While the stream is down and the tab visible, read every 30 s; while live, never. */
     setLive(live: boolean) {
       if (live) {
@@ -198,6 +206,7 @@ export function usePositions(
         onSnapshot: (snapshot, meta) =>
           setState({ snapshot, stable: meta?.stable ?? false, ack: meta?.ack ?? null }),
         onUnstable: () => setState((p) => (p.stable ? { ...p, stable: false } : p)),
+        onAdopt: (w) => setState((p) => ({ ...p, ack: w })),
         onRefused: (code, w) => latest.current.onRefused?.(code, w),
       }),
     [api],
@@ -218,5 +227,6 @@ export function usePositions(
     own: { stable: state.stable, ack: state.ack },
     refresh: sync.refresh,
     write: sync.write,
+    adopt: sync.adopt,
   };
 }

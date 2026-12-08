@@ -262,4 +262,28 @@ describe("createPositionsSync own writes (GAME-035)", () => {
     expect(s.reads).toHaveLength(2);
     expect(s.metas.at(-1)).toEqual({ stable: true, ack: mv });
   });
+
+  it("adopt sets the base: a later snapshot with the adopted entry is no longer foreign", async () => {
+    const s = setup();
+    s.sync.open("r1", true);
+    s.writes[0].d.resolve(ok(null));
+    await flush();
+    s.reads[0].d.resolve(ok(snap("r1")));
+    await flush();
+    expect(s.metas.at(-1)?.ack).toEqual({ kind: "reset" });
+    s.sync.adopt(mv);
+    s.sync.refresh();
+    s.reads[1].d.resolve(ok(snap("r1")));
+    await flush();
+    expect(s.metas.at(-1)).toEqual({ stable: true, ack: mv });
+    // An own write sent afterwards wins again.
+    const mv2: PositionWrite = { kind: "move", x: 5, y: 2, sit: false };
+    s.sync.write(mv2);
+    s.writes[1].d.resolve(ok(null));
+    await flush();
+    s.sync.refresh();
+    s.reads[2].d.resolve(ok(snap("r1")));
+    await flush();
+    expect(s.metas.at(-1)?.ack).toEqual(mv2);
+  });
 });

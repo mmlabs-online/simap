@@ -295,6 +295,13 @@ function CheckinPageInner() {
           ...positions.own,
         })
       : null;
+  // The adopted entry becomes the comparison base, so a later entry equal to the old own write is foreign again.
+  const ownRemoteKey = JSON.stringify(ownRemote);
+  const adoptOwn = positions.adopt;
+  useEffect(() => {
+    if (ownRemote) adoptOwn(ownRemote);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [adoptOwn, ownRemoteKey]);
   // Keyed by value so a read with the same answer does not redraw the map.
   const remoteKey = JSON.stringify(remoteNow);
   // eslint-disable-next-line react-hooks/exhaustive-deps
