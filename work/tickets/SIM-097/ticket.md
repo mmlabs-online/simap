@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | REWORK |
 | Priority | P2 |
 | Size | S |
 | Areas | api, security |
 | Gate | none |
 | Depends on | — |
 | Needs Ming | M-116 (done) |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-02 |
 | Claimed by | claude@2026-12-08T01:27:22Z |
 | PR | — |
