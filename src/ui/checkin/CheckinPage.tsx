@@ -30,6 +30,8 @@ import {
 } from "@/lib/room-switcher";
 import { focusPlan, readyToFocus, type FindTarget } from "@/lib/find-colleague";
 import { atLeast } from "@/lib/auth/tier";
+import { jukeboxRect } from "@/lib/music/falloff";
+import { catalogSpecs, registrySpecs } from "@/lib/sprites/item-spec";
 import type { RoomDto } from "@/lib/rooms/types";
 import { offeredRooms } from "@/lib/rooms/visibility";
 import { canSteer, showBackToSeat, showSitHere, type MoveHandle } from "@/lib/sprites/move-input";
@@ -346,7 +348,22 @@ function CheckinPageInner() {
   // Music (PRE-13): the shown room's state, and the listening client (off until the member turns it on).
   const roomMusicApi = useMemo(() => createRoomMusicApi(apiFetch), [apiFetch]);
   const music = useRoomMusic(roomMusicApi, roomId, { live: events.live });
-  const listening = useMusicListening(roomMusicApi, roomId, music.snapshot, music.refresh, steer);
+  // The jukebox footprint for the volume falloff; the held layout lags the room, so only the shown room's counts.
+  const jukebox = useMemo(
+    () =>
+      mapView && map.roomId === roomId
+        ? jukeboxRect(mapView.layout.fixtures, catalogSpecs(mapView.items ?? [], registrySpecs))
+        : null,
+    [mapView, map.roomId, roomId],
+  );
+  const listening = useMusicListening(
+    roomMusicApi,
+    roomId,
+    music.snapshot,
+    music.refresh,
+    steer,
+    jukebox,
+  );
   // GAME-035: a position cleared while its member is still in the room list is kept until a presence answer requested
   // after it arrives, so a check-out in between walks out from the tile instead of jumping to the seat first.
   const heldRef = useRef<HoldState>(EMPTY_HOLD);
@@ -463,6 +480,7 @@ function CheckinPageInner() {
                   onDestination: positions.write,
                   ownRemote,
                   ownRemoteInstant,
+                  onListenerTile: listening.onListenerTile,
                   handle: moveHandle,
                 }
               : undefined,

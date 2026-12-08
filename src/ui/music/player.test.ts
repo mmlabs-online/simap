@@ -28,6 +28,9 @@ function setup() {
     }),
     pause: vi.fn(() => void log.push("pause")),
     load: vi.fn(),
+    setGain: vi.fn<(g: number) => void>(),
+    resume: vi.fn(() => void log.push("resume")),
+    detach: vi.fn(),
     clear: vi.fn(() => {
       log.push("clear");
       audio.src = "";
@@ -282,5 +285,72 @@ describe("createMusicPlayer", () => {
     expect(t.fetches).toHaveLength(1);
     expect(t.audio.currentTime).toBeCloseTo(0.1, 2);
     expect(t.audio.play).toHaveBeenCalledTimes(2);
+  });
+
+  it("setGain before the element exists is applied when the element is created", async () => {
+    const t = setup();
+    t.player.setGain(0.4);
+    expect(t.audio.setGain).not.toHaveBeenCalled();
+    t.player.setListening(true);
+    t.player.setState(playing(), t.anchor(0));
+    await t.ok(0);
+    expect(t.audio.setGain).toHaveBeenCalledWith(0.4);
+  });
+
+  it("setGain is throttled to about 10 Hz and the last value always lands", async () => {
+    const t = setup();
+    t.player.setListening(true);
+    t.player.setState(playing(), t.anchor(0));
+    await t.ok(0);
+    t.audio.setGain.mockClear();
+    let last = 0;
+    for (let i = 1; i <= 60; i++) {
+      last = i / 60;
+      t.player.setGain(last);
+      await t.advance(1000 / 60);
+    }
+    await t.advance(200);
+    expect(t.audio.setGain.mock.calls.length).toBeLessThanOrEqual(11);
+    expect(t.audio.setGain.mock.calls.at(-1)![0]).toBe(last);
+    const n = t.audio.setGain.mock.calls.length;
+    t.player.setGain(last + 0.004); // inside the dead band
+    await t.advance(200);
+    expect(t.audio.setGain.mock.calls.length).toBe(n);
+  });
+
+  it("unlock() calls resume() before play()", () => {
+    const t = setup();
+    t.player.setListening(true);
+    t.player.unlock();
+    expect(t.log.indexOf("resume")).toBeGreaterThanOrEqual(0);
+    expect(t.log.indexOf("resume")).toBeLessThan(t.log.indexOf("play"));
+  });
+
+  it("gain 0 never pauses: the drift check still seeks while silent", async () => {
+    const t = setup();
+    t.player.setListening(true);
+    t.player.setGain(0);
+    t.player.setState(playing(), t.anchor(0));
+    await t.ok(0);
+    t.log.length = 0;
+    await t.advance(DRIFT_CHECK_MS);
+    t.audio.currentTime = 0; // expected 5 s: drift 5 s
+    await t.advance(DRIFT_CHECK_MS);
+    expect(t.audio.currentTime).toBeGreaterThan(9);
+    expect(t.log).not.toContain("pause");
+  });
+
+  it("dispose() cancels a pending trailing gain and calls detach()", async () => {
+    const t = setup();
+    t.player.setListening(true);
+    t.player.setState(playing(), t.anchor(0));
+    await t.ok(0);
+    t.player.setGain(0.9);
+    t.player.setGain(0.1); // trailing
+    t.audio.setGain.mockClear();
+    t.player.dispose();
+    await t.advance(500);
+    expect(t.audio.setGain).not.toHaveBeenCalled();
+    expect(t.audio.detach).toHaveBeenCalledTimes(1);
   });
 });
