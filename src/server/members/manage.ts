@@ -75,6 +75,7 @@ type MemberRow = {
   status: MemberStatus;
   left_org_at: Date | null;
   removal_pending: boolean;
+  is_admin: boolean;
   sort_key: string;
   group_id: string | null;
   group_name: string | null;
@@ -106,6 +107,7 @@ const toDto = (r: MemberRow): MemberDto => ({
   status: r.status,
   leftOrgAt: r.left_org_at ? r.left_org_at.toISOString() : null,
   removalPending: r.removal_pending,
+  isAdmin: r.is_admin,
   hasPhoto: r.has_photo,
   photoVersion: r.photo_version,
   seatCount: r.seat_count,
@@ -128,6 +130,7 @@ const toDto = (r: MemberRow): MemberDto => ({
 const memberSelect = (refCap: number, visible: string | null) => `select m.id, m.display_name,
     ${visible ? `case when ${visible} then m.email end` : "m.email"} as email, m.employee_code, m.status, m.left_org_at,
     (m.removal_requested_at is not null and m.left_org_at is null) as removal_pending,
+    coalesce(m.tier = 'admin', false) as is_admin,
     lower(m.display_name) as sort_key, g.id as group_id, g.name as group_name, g.color as group_color,
     m.photo_drive_file_id is not null as has_photo, m.photo_version,
     (select count(*)::int from seats s where s.org_id = $1 and s.occupant_id = m.id) as seat_count,

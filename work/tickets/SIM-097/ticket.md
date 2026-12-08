@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | api, security |
 | Gate | none |
 | Depends on | — |
 | Needs Ming | M-116 (done) |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-02 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/348 |
 
 ## Goal
 Close the M-23 risk: a Manager can no longer deactivate (or reactivate) an Admin.
@@ -41,5 +41,16 @@ Close the M-23 risk: a Manager can no longer deactivate (or reactivate) an Admin
 - 2026-12-03 Ming (M-116, idea round SIM-093–099): build it, P2 (closes M-23 with the Admin-only option).
 
 ## Handoff
+### 2026-12-08 — claude — DONE
+- Agent calls: 7, about 300k tokens in total:
+  - planner×1 (sonnet): 55k
+  - implementer×2 (default model): 61k + 20k
+  - reviewer×2 (default model; the diff is over 100 lines): 56k + 25k
+  - security-ai-generated-code-auditor×2: 62k + 23k
+- Done: fast-lane plan, so no consult. Attempt 1 review was REWORK: the members `tier` snapshot was used as a UI hint and the D127 tripwire test missed it. Attempt 2 review is PASS, and the security review has no blockers. PR #348.
+- In progress / next: Ming decides the R6/D127 wording for the `isAdmin` UI hint, checks the members credential in hosted env and merges.
+- Gotchas:
+  - In an org without the members credential, Managers cannot deactivate or reactivate anyone.
+  - `tier-usage.test.ts` allows `manage.ts` as a whole file. Narrowing it to the exact expression is a follow-up.
 - 2026-12-03 — claude — BACKLOG; M-116 answered, ticket rewritten from the decision; runnable when dependencies are merged.
 - 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-116.

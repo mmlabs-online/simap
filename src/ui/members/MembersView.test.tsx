@@ -17,6 +17,7 @@ const base: MemberDto = {
   status: "active",
   leftOrgAt: null,
   removalPending: false,
+  isAdmin: false,
   hasPhoto: false,
   photoVersion: 0,
   seatCount: 1,
@@ -103,6 +104,22 @@ describe("MembersView", () => {
     expect(html).not.toContain(`>${membersCopy.deactivate}<`);
     expect(html).not.toContain(`>${membersCopy.reactivate}<`);
     expect(html).not.toContain(membersCopy.invitations.heading);
+  });
+
+  it("Admin rows: no Deactivate/Reactivate for a Manager, still Edit; Admin viewer sees them", () => {
+    const admin = { ...base, isAdmin: true };
+    const adminGone = { ...gone, isAdmin: true };
+    const items = [admin, adminGone];
+    const manager = render({ canManage: true, items });
+    expect(manager).toContain(`>${membersCopy.edit}<`);
+    expect(manager).not.toContain(`>${membersCopy.deactivate}<`);
+    expect(manager).not.toContain(`>${membersCopy.reactivate}<`);
+    const viewerAdmin = render({ canManage: true, canChangeAdmins: true, items });
+    expect(viewerAdmin).toContain(`>${membersCopy.deactivate}<`);
+    expect(viewerAdmin).toContain(`>${membersCopy.reactivate}<`);
+    const plain = render({ canManage: true });
+    expect(plain).toContain(`>${membersCopy.deactivate}<`);
+    expect(plain).toContain(`>${membersCopy.reactivate}<`);
   });
 
   it("manager sees Edit + Deactivate on active rows and Edit + Reactivate on deactivated rows", () => {
