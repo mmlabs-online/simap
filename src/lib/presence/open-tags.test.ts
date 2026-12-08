@@ -37,6 +37,7 @@ const my = (roomId: string, seatId: string): MyPresenceDto => ({
   seatCode: seatId.toUpperCase(),
   checkedInAt: "2026-03-06T01:30:00Z",
   source: "self",
+  status: null,
 });
 
 describe("openTagSeats", () => {

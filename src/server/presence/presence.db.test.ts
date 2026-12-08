@@ -6,7 +6,14 @@ import { addMember, addRoom, addSeat, assertTestDb, newOrg, testPool } from "@/t
 import { deactivateMember } from "@/server/members/manage";
 import { deleteRoom } from "@/server/rooms/rooms";
 import { deleteSeat, releaseSeat, setOccupant } from "@/server/seats/seats";
-import { applyProviderCheckIn, checkIn, checkOut, getMyPresence, moveSeat } from "./presence";
+import {
+  applyProviderCheckIn,
+  checkIn,
+  checkOut,
+  getMyPresence,
+  moveSeat,
+  setPresenceStatus,
+} from "./presence";
 import { listRoomPresence } from "./read";
 
 let pool: pg.Pool;
@@ -450,5 +457,113 @@ describe("presence (db): provider check-in", () => {
     expect((await getMyPresence(pool, w.scope, w.xSub, NOW)).presence).toMatchObject({
       source: "provider",
     });
+  });
+});
+
+describe("presence (db): status (PRE-10)", () => {
+  const statusOf = async (memberId: string) =>
+    (await one("select status_key from presence where member_id = $1", [memberId])).status_key;
+  const roomStatuses = async (w: Awaited<ReturnType<typeof world>>, now: Date) => {
+    const r = await listRoomPresence(pool, w.scope, "user", w.r1, now);
+    return r.ok ? r.value.members.map((m) => m.status) : null;
+  };
+  const started = async () => {
+    const w = await world();
+    await checkIn(pool, w.scope, w.xSub, w.r1, NOW);
+    return w;
+  };
+
+  it("set, change and clear; GET me and the room read return it", async () => {
+    const w = await started();
+    expect(await setPresenceStatus(pool, w.scope, w.xSub, "busy", NOW)).toMatchObject({
+      ok: true,
+      value: { status: "busy" },
+    });
+    expect(await roomStatuses(w, NOW)).toEqual(["busy"]);
+    expect((await getMyPresence(pool, w.scope, w.xSub, NOW)).presence?.status).toBe("busy");
+    await setPresenceStatus(pool, w.scope, w.xSub, "focus", NOW);
+    expect(await statusOf(w.x)).toBe("focus");
+    expect(await setPresenceStatus(pool, w.scope, w.xSub, null, NOW)).toMatchObject({
+      ok: true,
+      value: { status: null },
+    });
+    expect(await roomStatuses(w, NOW)).toEqual([null]);
+  });
+
+  it("no active check-in -> 409 not_checked_in; a caller with no member row -> 409", async () => {
+    const w = await world();
+    const refused = { ok: false, status: 409, code: "not_checked_in" };
+    expect(await setPresenceStatus(pool, w.scope, w.xSub, "busy", NOW)).toMatchObject(refused);
+    expect(await setPresenceStatus(pool, w.scope, randomUUID(), "busy", NOW)).toMatchObject(
+      refused,
+    );
+  });
+
+  it("set and clear write no audit row", async () => {
+    const w = await started();
+    const count = async () =>
+      (await one("select count(*)::int as n from audit_log where org_id = $1", [w.orgId])).n;
+    const before = await count();
+    await setPresenceStatus(pool, w.scope, w.xSub, "lunch", NOW);
+    await setPresenceStatus(pool, w.scope, w.xSub, null, NOW);
+    expect(await count()).toBe(before);
+  });
+
+  it("check-out clears status_key; set after check-out -> 409", async () => {
+    const w = await started();
+    await setPresenceStatus(pool, w.scope, w.xSub, "busy", NOW);
+    await checkOut(pool, w.scope, w.xSub, new Date(NOW.getTime() + 1000));
+    expect(await statusOf(w.x)).toBeNull();
+    expect(
+      await setPresenceStatus(pool, w.scope, w.xSub, "busy", new Date(NOW.getTime() + 2000)),
+    ).toMatchObject({ ok: false, status: 409, code: "not_checked_in" });
+  });
+
+  it("reopen the same day starts with none", async () => {
+    const w = await started();
+    await setPresenceStatus(pool, w.scope, w.xSub, "busy", NOW);
+    await checkOut(pool, w.scope, w.xSub, new Date(NOW.getTime() + 1000));
+    const r = await checkIn(pool, w.scope, w.xSub, w.r1, new Date(NOW.getTime() + 3600_000));
+    expect(r).toMatchObject({ ok: true, value: { status: null } });
+  });
+
+  it("move seat keeps it", async () => {
+    const w = await started();
+    await setPresenceStatus(pool, w.scope, w.xSub, "meeting", NOW);
+    const r = await moveSeat(pool, w.scope, w.xSub, w.s100, NOW);
+    expect(r).toMatchObject({ ok: true, value: { seatCode: "R1-100", status: "meeting" } });
+  });
+
+  it("earlier work date: next day the read omits it, set is 409, a new check-in starts with none", async () => {
+    const w = await started();
+    await setPresenceStatus(pool, w.scope, w.xSub, "busy", NOW);
+    const next = new Date(NOW.getTime() + 24 * 3600_000);
+    expect(await roomStatuses(w, next)).toEqual([]);
+    expect(await setPresenceStatus(pool, w.scope, w.xSub, "busy", next)).toMatchObject({
+      ok: false,
+      status: 409,
+    });
+    const r = await checkIn(pool, w.scope, w.xSub, w.r1, next);
+    expect(r).toMatchObject({ ok: true, value: { status: null } });
+  });
+
+  it("D82 system end (releaseSeat) clears status_key", async () => {
+    const w = await world();
+    await checkIn(pool, w.scope, w.xSub, w.r1, new Date());
+    await setPresenceStatus(pool, w.scope, w.xSub, "busy");
+    await releaseSeat(pool, w.scope, w.xSub, "user", w.s99);
+    expect(await statusOf(w.x)).toBeNull();
+  });
+
+  it("org scope: org B with the same sub cannot set or see org A's status", async () => {
+    const w = await started();
+    await setPresenceStatus(pool, w.scope, w.xSub, "busy", NOW);
+    const o = await world();
+    expect(await setPresenceStatus(pool, o.scope, w.xSub, "lunch", NOW)).toMatchObject({
+      ok: false,
+      status: 409,
+    });
+    expect(await roomStatuses(o, NOW)).toEqual([]);
+    expect(await statusOf(w.x)).toBe("busy");
   });
 });

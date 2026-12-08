@@ -46,8 +46,9 @@ export const roomlayoutCopy = {
       name: string | null,
       presence: SeatPresence,
       offSeat = false,
+      status: string | null = null,
     ) =>
-      `${name ? `Seat ${code}, ${state}, ${name}` : `Seat ${code}, ${state}`}, ${presence === "present" ? (offSeat ? "here, away from seat" : "here") : "away"}`,
+      `${name ? `Seat ${code}, ${state}, ${name}` : `Seat ${code}, ${state}`}, ${presence === "present" ? (offSeat ? "here, away from seat" : "here") : "away"}${status ? `, ${status}` : ""}`,
   },
   zoomLabel: "Zoom",
   zoomIn: "Zoom in",

@@ -17,6 +17,7 @@ const member = (memberId: string, seatId: string): RoomPresenceMember => ({
   seatCode: seatId.toUpperCase(),
   checkedInAt: "2026-03-06T01:30:00Z",
   source: "self",
+  status: null,
 });
 
 describe("seatPresenceMap", () => {
