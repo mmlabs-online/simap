@@ -22,6 +22,9 @@ describe("MuteButton", () => {
     expect(h).toContain("<span>Click to listen</span>");
     expect(h).toContain('aria-pressed="true"');
   });
+  it("carries data-music-toggle so the first-gesture listener skips it", () => {
+    expect(html("needs-gesture")).toContain("data-music-toggle");
+  });
   it("has a 44 px target and a title that says what a click does", () => {
     const h = html("off");
     expect(h).toContain("min-h-11");

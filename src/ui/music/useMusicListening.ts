@@ -32,13 +32,18 @@ export const listenStore = createListenStore(() => localStorage);
 
 type GestureTarget = Pick<Document, "addEventListener" | "removeEventListener">;
 
-/** Runs `onGesture` once on the first click or key anywhere on the page (capture phase) and removes itself. */
+/**
+ * Runs `onGesture` once on the first click or key anywhere on the page (capture phase) and removes itself. Events from
+ * inside the mute button (`data-music-toggle`) are skipped: its own click handler starts the audio.
+ */
 export function onFirstGesture(doc: GestureTarget, onGesture: () => void): () => void {
   const stop = () => {
     doc.removeEventListener("pointerdown", handler, true);
     doc.removeEventListener("keydown", handler, true);
   };
-  function handler() {
+  function handler(e?: Event) {
+    const t = e?.target as { closest?: (s: string) => unknown } | null | undefined;
+    if (t?.closest?.("[data-music-toggle]")) return;
     stop();
     onGesture();
   }
@@ -50,10 +55,17 @@ export function onFirstGesture(doc: GestureTarget, onGesture: () => void): () =>
 /** The mute button click: store the choice, then (inside the click, so the browser allows audio) start or stop. */
 export function toggleListening(i: {
   on: boolean;
+  /** The button's view: while `needs-gesture` a click starts audio and keeps listening on. */
+  view: ListenView;
   store: Pick<typeof listenStore, "set">;
   player: Pick<MusicPlayer, "setListening" | "unlock"> | null;
   onUnlocked: () => void;
 }) {
+  if (i.on && i.view === "needs-gesture") {
+    i.player?.unlock();
+    i.onUnlocked();
+    return;
+  }
   const next = !i.on;
   i.store.set(next);
   i.player?.setListening(next);
@@ -122,16 +134,17 @@ export function useMusicListening(
     });
   }, [waiting]);
 
+  const view: ListenView = listenView({ on, unlocked: unlocked && status !== "needs-gesture" });
   const toggle = useCallback(
     () =>
       toggleListening({
         on,
+        view,
         store: listenStore,
         player: latest.current.player,
         onUnlocked: () => setUnlocked(true),
       }),
-    [on],
+    [on, view],
   );
-  const view: ListenView = listenView({ on, unlocked: unlocked && status !== "needs-gesture" });
   return { view, status, toggle };
 }

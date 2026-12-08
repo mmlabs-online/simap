@@ -28,6 +28,7 @@ export function MuteButton({
   return (
     <button
       type="button"
+      data-music-toggle
       aria-pressed={view !== "off"}
       title={title}
       onClick={onToggle}

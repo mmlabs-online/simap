@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { MUSIC_LISTEN_KEY } from "@/lib/music/listen";
+import { MUSIC_LISTEN_KEY, type ListenView } from "@/lib/music/listen";
 import { createListenStore, onFirstGesture, toggleListening } from "./useMusicListening";
 
 const storage = () => {
@@ -41,6 +41,7 @@ describe("toggleListening", () => {
       calls,
       i: {
         on,
+        view: (on ? "on" : "off") as ListenView,
         store: { set: (v: boolean) => void calls.push(`store:${v}`) },
         player: {
           setListening: (v: boolean) => void calls.push(`listen:${v}`),
@@ -59,6 +60,11 @@ describe("toggleListening", () => {
     const t = mk(true);
     toggleListening(t.i);
     expect(t.calls).toEqual(["store:false", "listen:false"]);
+  });
+  it("needs-gesture: a click unlocks and keeps listening on, without storing", () => {
+    const t = mk(true);
+    toggleListening({ ...t.i, view: "needs-gesture" });
+    expect(t.calls).toEqual(["unlock", "unlocked"]);
   });
   it("works before a player exists", () => {
     const t = mk(false);
@@ -83,6 +89,18 @@ describe("onFirstGesture", () => {
     onFirstGesture(doc, fn);
     expect([...ls.keys()].sort()).toEqual(["keydown", "pointerdown"]);
     ls.get("keydown")!();
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(ls.size).toBe(0);
+  });
+  it("an event from inside the toggle button does not fire; any other target does", () => {
+    const { ls, doc } = fakeDoc();
+    const fn = vi.fn();
+    onFirstGesture(doc, fn);
+    const h = ls.get("pointerdown") as unknown as (e: unknown) => void;
+    h({ target: { closest: (s: string) => (s === "[data-music-toggle]" ? {} : null) } });
+    expect(fn).not.toHaveBeenCalled();
+    expect(ls.size).toBe(2);
+    h({ target: { closest: () => null } });
     expect(fn).toHaveBeenCalledTimes(1);
     expect(ls.size).toBe(0);
   });

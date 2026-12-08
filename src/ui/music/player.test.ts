@@ -216,6 +216,21 @@ describe("createMusicPlayer", () => {
     expect(t.onStale).toHaveBeenCalledTimes(2);
   });
 
+  it("a failed track is not retried by the re-read: one fetch, one onStale; unlock() retries", async () => {
+    const t = setup();
+    t.player.setListening(true);
+    t.player.setState(playing(), t.anchor(0));
+    t.fetches[0]!.done({ ok: false, code: "not_found" });
+    await vi.advanceTimersByTimeAsync(0);
+    t.player.setState(playing(), t.anchor(5));
+    t.player.setState(playing(), t.anchor(10));
+    expect(t.fetches).toHaveLength(1);
+    expect(t.onStale).toHaveBeenCalledTimes(1);
+    expect(t.statuses.at(-1)).toBe("unavailable");
+    t.player.unlock();
+    expect(t.fetches).toHaveLength(2);
+  });
+
   it("dispose pauses, clears the source, aborts the fetch and revokes the URL", async () => {
     const t = setup();
     t.player.setListening(true);

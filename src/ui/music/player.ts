@@ -83,6 +83,8 @@ export function createMusicPlayer(p: PlayerPorts) {
   let anchor: Anchor | null = null;
   let loaded: { trackId: string; url: string } | null = null;
   let loadingId: string | null = null;
+  // The track that failed to load or play: not retried until another track, setListening or unlock() (one re-read).
+  let failedId: string | null = null;
   let controller: AbortController | null = null;
   let token = 0;
   let playingNow = false;
@@ -111,6 +113,7 @@ export function createMusicPlayer(p: PlayerPorts) {
     a.onError(() => {
       if (!audio || loaded === null) return;
       playingNow = false;
+      failedId = loaded.trackId;
       setStatus("unavailable");
       p.onStale();
     });
@@ -151,6 +154,7 @@ export function createMusicPlayer(p: PlayerPorts) {
       loadingId = null;
       if (!r.ok) {
         if (r.code === "cancelled") return;
+        failedId = trackId;
         setStatus("unavailable");
         p.onStale();
         return;
@@ -184,6 +188,7 @@ export function createMusicPlayer(p: PlayerPorts) {
         if ((e as { name?: string } | null)?.name === "NotAllowedError") {
           setStatus("needs-gesture");
         } else {
+          failedId = loaded?.trackId ?? null;
           setStatus("unavailable");
           p.onStale();
         }
@@ -199,6 +204,13 @@ export function createMusicPlayer(p: PlayerPorts) {
       return;
     }
     const trackId = plan.track.id;
+    if (failedId !== null && failedId !== trackId) failedId = null;
+    if (failedId === trackId) {
+      stopTimer();
+      playingNow = false;
+      setStatus("unavailable");
+      return;
+    }
     if (loaded?.trackId !== trackId) {
       if (loadingId !== trackId) startLoad(trackId);
       return;
@@ -248,11 +260,13 @@ export function createMusicPlayer(p: PlayerPorts) {
     },
     setListening(on: boolean) {
       listening = on;
+      failedId = null;
       apply();
     },
     /** Call synchronously inside a click or key handler: it lets the element play (Safari) and retries a blocked play. */
     unlock() {
       if (disposed) return;
+      failedId = null;
       if (listening && loaded === null) {
         const a = element();
         a.load();

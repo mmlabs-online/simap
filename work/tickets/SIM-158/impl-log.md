@@ -44,3 +44,27 @@ None. (`node_modules` installed in the worktree with `pnpm install --frozen-lock
 ### Scope self-check
 - Could the diff be smaller? No; the tests are most of it.
 - Diff size: see `git show --stat HEAD`.
+
+## Attempt 2 (REWORK)
+
+### Fixes
+- Issue 1 (blocker): "Click to listen" turned music off. `onFirstGesture` now skips events whose target is inside `[data-music-toggle]` (attribute added to the `<button>` in `MuteButton.tsx`). `toggleListening` takes the current `view`: when `on` and `needs-gesture` it only calls `player.unlock()` and `onUnlocked()`, with no storage write and no `setListening(false)`. The hook computes `view` before `toggle` and passes it.
+- Review-agent finding (retry loop): `player.ts` remembers `failedId` when the audio fetch fails, the audio errors, or `play()` rejects with something other than `NotAllowedError`. `apply()` stays `unavailable` while the plan's track is the failed one. `failedId` clears on a different track, `setListening` and `unlock()`. Deviation from the review text: the key is the track id only, not id + `zeroAtPerf`, because every re-read computes a new `zeroAtPerf` and an anchor key would never match. A looped single track therefore stays unavailable until unlock or a toggle.
+
+### Files touched
+src/ui/music/useMusicListening.ts, MuteButton.tsx, player.ts (each required by the fixes above); tests: useMusicListening.test.ts, MuteButton.test.tsx, player.test.ts.
+
+### Tests added
+- `toggleListening` with `view: "needs-gesture"` gives `["unlock", "unlocked"]`, no `store:`.
+- `onFirstGesture` ignores an event from inside the toggle button, fires for other targets.
+- MuteButton markup has `data-music-toggle`.
+- player: a failed fetch then repeated `setState` of the same track gives 1 fetch and 1 `onStale`; `unlock()` retries.
+
+### Checks
+- format:check, typecheck, check:layers (no violations), test, build: all exit 0.
+
+### Out-of-plan files
+None.
+
+### Scope self-check
+Only the two listed issues changed.
