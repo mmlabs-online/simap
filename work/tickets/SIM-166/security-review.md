@@ -27,3 +27,7 @@ Verdict: no 🔴 blockers, no 🟡. R7, R6 and R3 checks pass. (Static review; t
 
 ### Follow-ups
 None.
+
+## Attempt 2
+
+Verdict: no findings. Attempt 2 is test-only: `src/server/rooms/rooms.db.test.ts:432` now uses `order by created_at, id`; the query text is fixed, values are bound, and it is still scoped `org_id = $1` (R6). The new `src/ui/rooms/RoomFormDialog.test.tsx` imports only lib/ui/copy (R1), uses an empty API stub and fake data, and holds no secrets (R3). No route or auth wrapper code changed (R7). Attempt 1 conclusions still hold.

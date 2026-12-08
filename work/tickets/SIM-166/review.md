@@ -47,3 +47,48 @@ None.
 
 ### Follow-ups (out of scope)
 - Pre-existing flakes seen during this review, in files this branch does not touch: `scripts/dev-process.test.ts › root exits first; the orphan grandchild is still stopped` and `src/server/members/manage.db.test.ts › getMember as user: ... paging pick the same ids as manager`. Both passed on re-run.
+
+## Attempt 2 — 2026-12-09
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0, "All matched files use the correct format."
+- `pnpm typecheck && pnpm check:layers`: exit 0, "check-layers: 1835 files, no violations".
+- `pnpm test`: exit 1, "Tests 2 failed | 7471 passed | 12 skipped (7485)". The failures are the known flakes `src/server/realtime/stream.test.ts › closes at 60 min` and `scripts/dev-process.test.ts › root exits first; the orphan grandchild is still stopped`. Neither file is touched by this branch. Re-running both files plus `src/ui/rooms/RoomFormDialog.test.tsx` gave exit 0, "Tests 42 passed (42)".
+- `pnpm build`: exit 0.
+- `pnpm test:db` (local Postgres; the script runs the whole DB suite even when given a file filter): 11 runs. Runs 1-9 and 11: "Tests 804 passed (804)". Run 10: "1 failed | 803 passed". The failure was a timeout in `src/server/devices/import-confirm.db.test.ts › member row locked by another session past lock_timeout -> 409 import_busy` ("Hook timed out in 60000ms" / "Test timed out in 15000ms"). This branch does not touch that file. The new `music lounge mark (db) › mark then unmark ...` test passed in all 11 runs. In attempt 1 it failed 2 of 3 runs.
+- impl-log attempt 2 matches what I saw (3x 804/804; unit suite red only on the known stream flake).
+
+### Issue 1 (attempt 1): determinism check
+- The query is now `order by created_at, id` (`src/server/rooms/rooms.db.test.ts:432`).
+- `audit_log.created_at` is `timestamptz not null default now()` (`db/migrations/20261120150000_init.sql:217`). `writeAudit` (`src/server/audit/write.ts:22`) does not set it, so it takes the transaction start time.
+- Each `updateRoom` call runs its own `withTx` (`src/server/rooms/rooms.ts:153` → `inTx` → `src/server/db/tx.ts` BEGIN/COMMIT). The test awaits the mark call (transaction 1 commits) before it starts the unmark call (transaction 2 begins). So the two `room.music_lounge` rows have strictly increasing `now()` values at microsecond resolution and never tie. The `id` tiebreak is never needed.
+- One transaction can write both a `room.update` row and a `room.music_lounge` row with the same timestamp. The test filters on `action = 'room.music_lounge'`, so that tie does not matter here.
+- Result: deterministic. Resolved.
+
+### Acceptance criteria
+- [x] 1a Admin marks/unmarks in the room edit dialog. Evidence: `room-form.test.ts › musicLounge` (3 cases), `rooms.db.test.ts › mark then unmark ...` (11/11), and the new `src/ui/rooms/RoomFormDialog.test.tsx` (2 passed). That file checks that edit mode renders `roomsCopy.fields.musicLounge`, `type="checkbox"` and `checked`, and that create mode renders neither.
+- [x] 1b Manager gets 422 `not_allowed`, User gets 403. Evidence: `route.test.ts › User gets 403 and Manager 422 not_allowed on PATCH ...`. Unchanged since attempt 1.
+- [x] 1c The change is audited. Evidence: `rooms.test.ts › false -> true ...` and `flag plus name ...`, plus the DB audit `{from,to}` assertion, which is now deterministic (see above).
+- [x] 2a Unmark empties the queue and sends one signal. Evidence: `rooms.db.test.ts › unmark empties a stored lounge queue and signals` and `playback.unit.test.ts › setLoungeMark(false) ...`.
+- [x] 2b Mark stops the jukebox, keeps the resume entry and sends one signal. Evidence: `playback.unit.test.ts › setLoungeMark(true) ...` (2 cases).
+- [x] 2c An unchanged flag writes nothing. Evidence: `rooms.test.ts` (2 cases) and `rooms.db.test.ts › an unchanged flag leaves updated_at and the audit log alone`.
+- [x] 3 Checks green. The only red results are known flakes or timeouts in untouched files, and each passed on re-run.
+
+Ming verification after merge (run locally): Rooms → Edit → tick "Music lounge" → Save → reopen shows it ticked.
+
+### Issues
+None. Attempt 1 Issue 1 (blocker) and Issue 2 (should-fix) are both resolved. Attempt 2 changed only `src/server/rooms/rooms.db.test.ts` (1 line), the new `src/ui/rooms/RoomFormDialog.test.tsx` and work files, so there is no scope drift.
+
+### Rules (CLAUDE.md)
+No violations found. R1: the new test imports only `@/lib`, `../copy` and sibling UI files, and `check:layers` is clean. R5: green checks, and the new logic has tests.
+
+### Blockers from review agents
+None. `security-review.md` attempt 2 reports no findings. That section is currently an uncommitted change in the worktree, so the orchestrator should commit it with this review.
+
+### Nits (do not block)
+- Both attempt 1 nits are still open: `playback.unit.test.ts › setLoungeMark(false)` does not seed a lounge queue, and `RoomFormDialog.tsx:137` has no hint `aria-describedby`.
+- `RoomFormDialog.test.tsx:31`: `toContain("checked")` is loose because any attribute containing "checked" would match. `'checked=""'` would be stricter.
+
+### Follow-ups (out of scope)
+- New flake seen during this review: `src/server/devices/import-confirm.db.test.ts › member row locked by another session past lock_timeout -> 409 import_busy` timed out once in 11 full DB-suite runs (hook 60 s, test 15 s). The file is untouched by this branch.
