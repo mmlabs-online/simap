@@ -5,12 +5,14 @@ import type { SeatPresence } from "@/lib/presence/seat-presence";
 import type { SeatView } from "@/lib/sprites/layout";
 import type { Motion } from "@/lib/sprites/move";
 import {
+  presenceRemote,
   reconcile,
   revalidateRemote,
   settleRemote,
   skipRemote,
   type RemoteTarget,
 } from "@/lib/sprites/remote";
+import type { Intent } from "@/lib/sprites/walk";
 import type { WalkGrid } from "@/lib/sprites/walk-path";
 import { whoOf } from "./ownMove";
 
@@ -84,6 +86,16 @@ export function createRemoteMoves(o: { now: () => number }) {
           },
         ),
       );
+    },
+    /**
+     * Check-out and move of characters standing away from their seat (GAME-035): they walk from where they stand.
+     * `busy`: the walks already running on the layer (they share the walker budget).
+     */
+    presence(
+      intents: readonly Intent[],
+      p: { grid: WalkGrid; reduced: boolean; transition: boolean; busy: number },
+    ) {
+      set(presenceRemote(motions, intents, { ...p, now: o.now() }));
     },
     settle() {
       const c = ctx();

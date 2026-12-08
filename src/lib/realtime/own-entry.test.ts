@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import type { RoomPresenceMember } from "@/lib/presence/types";
+import { ownForeign, ownPosition } from "./own-entry";
+
+const member = (memberId: string, seatId: string) =>
+  ({ memberId, seatId, displayName: memberId, seatCode: seatId }) as unknown as RoomPresenceMember;
+const members = [member("m1", "s1"), member("m2", "s2")];
+const positions = [
+  { memberId: "m1", x: 3, y: 4, sit: false },
+  { memberId: "m2", x: 5, y: 6, sit: true },
+];
+const mv = { kind: "move", x: 3, y: 4, sit: false } as const;
+
+describe("ownPosition", () => {
+  it("finds the own entry by the member at the own seat", () => {
+    expect(ownPosition(positions, members, "s2")).toEqual({ x: 5, y: 6, sit: true });
+  });
+  it("returns null when the own member has no entry and undefined when the member is not in presence", () => {
+    expect(ownPosition([positions[1]], members, "s1")).toBeNull();
+    expect(ownPosition(positions, members, "s9")).toBeUndefined();
+  });
+});
+
+describe("ownForeign", () => {
+  const entry = { x: 3, y: 4, sit: false };
+  it("returns the server entry when it differs from the last ack on a stable read", () => {
+    expect(ownForeign({ entry, ack: { kind: "reset" }, stable: true })).toEqual(mv);
+    expect(ownForeign({ entry, ack: { ...mv, x: 9 }, stable: true })).toEqual(mv);
+  });
+  it("ignores an entry equal to the last ack", () => {
+    expect(ownForeign({ entry, ack: mv, stable: true })).toBeNull();
+    expect(ownForeign({ entry: null, ack: { kind: "reset" }, stable: true })).toBeNull();
+  });
+  it("returns null when the read is not stable or there is no ack yet", () => {
+    expect(ownForeign({ entry, ack: { kind: "reset" }, stable: false })).toBeNull();
+    expect(ownForeign({ entry, ack: null, stable: true })).toBeNull();
+    expect(ownForeign({ entry: undefined, ack: mv, stable: true })).toBeNull();
+  });
+  it("maps a missing entry to reset", () => {
+    expect(ownForeign({ entry: null, ack: mv, stable: true })).toEqual({ kind: "reset" });
+  });
+});
+
+describe("ownForeign after an adoption", () => {
+  const X = { x: 4, y: 2, sit: false };
+  const Y = { x: 1, y: 1, sit: false };
+  const yw = { kind: "move", x: 1, y: 1, sit: false } as const;
+  const xw = { kind: "move", x: 4, y: 2, sit: false } as const;
+  it("ack reset, adopt X: an entry back to null is a reset again", () => {
+    expect(ownForeign({ entry: X, ack: { kind: "reset" }, stable: true })).toEqual(xw);
+    expect(ownForeign({ entry: null, ack: xw, stable: true })).toEqual({ kind: "reset" });
+  });
+  it("ack Y, adopt X: an entry Y is the Y move again", () => {
+    expect(ownForeign({ entry: X, ack: yw, stable: true })).toEqual(xw);
+    expect(ownForeign({ entry: Y, ack: xw, stable: true })).toEqual(yw);
+  });
+});

@@ -377,13 +377,23 @@ export function presenceMove(m: Motion | null, intent: Intent, c: Ctx): Motion |
   return { ...m, walk: w };
 }
 
-/** Splits presence changes into the member's own (by avatar seed) and everyone else's. */
-export function splitOwn(
+/**
+ * Splits presence changes into the member's own (by avatar seed), those of a character that stands away from its seat
+ * (a remote motion exists for the seat: it walks out or moves from where it stands, GAME-035) and everyone else's.
+ */
+export function splitIntents(
   intents: readonly Intent[],
   ownSeed: string | null,
-): { own: Intent[]; others: Intent[] } {
+  remoteSeats: ReadonlySet<string>,
+): { own: Intent[]; remote: Intent[]; others: Intent[] } {
   const own: Intent[] = [];
+  const remote: Intent[] = [];
   const others: Intent[] = [];
-  for (const i of intents) (ownSeed !== null && i.who.seed === ownSeed ? own : others).push(i);
-  return { own, others };
+  for (const i of intents) {
+    const away =
+      (i.kind === "out" && remoteSeats.has(i.seat)) ||
+      (i.kind === "move" && remoteSeats.has(i.from));
+    (ownSeed !== null && i.who.seed === ownSeed ? own : away ? remote : others).push(i);
+  }
+  return { own, remote, others };
 }

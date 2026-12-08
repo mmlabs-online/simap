@@ -89,6 +89,8 @@ export type MoveInputProps = {
   onAwayChange: (away: boolean) => void;
   /** One call per walk start of the own character: where it goes now (GAME-032); the page sends it to the server. */
   onDestination?: (w: PositionWrite) => void;
+  /** The own entry another tab of the member wrote (OQ-126): the character goes there without a write (GAME-035). */
+  ownRemote?: PositionWrite | null;
   /** The map's controller fills it; null until it mounts, so every intent is a no-op. */
   handle: { current: MoveHandle | null };
 };
@@ -227,6 +229,14 @@ export function RoomMap({
     transition,
     codes,
   });
+  // GAME-035: another tab's move of the own character; keyed by value, so a read with the same answer does nothing.
+  const ownRemoteKey = JSON.stringify(move?.ownRemote ?? null);
+  useLayoutEffect(() => {
+    const w = move?.ownRemote;
+    if (w) own.store.adoptRemote(w);
+    // The write is read as of its key.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [own.store, ownRemoteKey]);
   useRemoteSync(remote.store, {
     roomId: presenceView?.roomId ?? "",
     targets: presenceView?.positions ?? NO_TARGETS,

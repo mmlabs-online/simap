@@ -74,6 +74,8 @@ export function createOwnMove(o: {
   let saidN = 0;
   // Only a move of the member (not a presence walk) is announced when it ends.
   let announce = false;
+  // An entry another tab wrote while a walk of this tab runs: applied when the walk has settled (GAME-035).
+  let queuedRemote: PositionWrite | null = null;
   let snap: OwnSnap = { motion, ownSeed, said, saidN };
   const subs = new Set<() => void>();
 
@@ -109,6 +111,37 @@ export function createOwnMove(o: {
         : movementCopy.youAreInRoom;
     emit();
   };
+  // Another tab's destination (OQ-126): shown here, never written back (no ping-pong), never announced.
+  const applyRemote = (w: PositionWrite) => {
+    const c = ctx();
+    if (!motion || !c || !s?.ownSeatId || motion.seatId !== s.ownSeatId) return;
+    if (w.kind === "reset") {
+      if (destKey(motion) === "seat" && !motion.walk) return;
+      said = null;
+      announce = false;
+      set(atSeat(motion.seatId, motion.who));
+      return;
+    }
+    if (destKey(motion) === `${w.sit ? "sit" : "stand"}:${w.x},${w.y}`) return;
+    const r = moveTo(
+      motion,
+      w.sit
+        ? { kind: "sit", spot: { x: w.x, y: w.y } }
+        : { kind: "goto", tile: { x: w.x, y: w.y } },
+      c,
+    );
+    if (!r.outcome.ok || r.motion === motion) return;
+    said = null;
+    announce = false;
+    set(r.motion);
+  };
+  const flushRemote = () => {
+    const w = queuedRemote;
+    if (w && motion && !motion.walk && motion.held === null) {
+      queuedRemote = null;
+      applyRemote(w);
+    }
+  };
   const ctx = () =>
     s && s.grid
       ? {
@@ -134,6 +167,7 @@ export function createOwnMove(o: {
       if (i.roomId !== roomId) {
         roomId = i.roomId;
         ownSeed = null;
+        queuedRemote = null;
         pending = false;
         said = null;
         set(null);
@@ -164,6 +198,7 @@ export function createOwnMove(o: {
       else if (ownSeed !== snap.ownSeed || said !== snap.said) emit();
     },
     intent(i: MoveIntent): MoveOutcome {
+      queuedRemote = null;
       const c = ctx();
       if (!motion || !c) return { ok: false, reason: "invalid" };
       const r = moveTo(motion, i, c);
@@ -185,12 +220,14 @@ export function createOwnMove(o: {
       const had = motion.held !== null;
       const next = release(motion);
       set(next);
+      flushRemote();
       if (pending || (had && !next.walk)) {
         pending = false;
         say(next);
       }
     },
     presence(intents: readonly Intent[], p: PresenceCtx) {
+      queuedRemote = null;
       for (const intent of intents) {
         const next = presenceMove(motion, intent, {
           ...p,
@@ -221,6 +258,13 @@ export function createOwnMove(o: {
       set(next);
       if (next) write(before, next);
       if (next && !next.walk && next.held === null && announce) say(next);
+      flushRemote();
+    },
+    /** The own entry another tab wrote: walk there (a reset jumps to the seat); held while a walk of this tab runs. */
+    adoptRemote(w: PositionWrite) {
+      if (!motion || !s?.ownSeatId || motion.seatId !== s.ownSeatId) return;
+      if (motion.walk || motion.held) queuedRemote = w;
+      else applyRemote(w);
     },
     skip() {
       if (motion) set(skip(motion));
