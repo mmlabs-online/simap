@@ -29,7 +29,7 @@ export type PlaybackResult<T> = { ok: true; value: T } | PlaybackRefusal;
 
 const NOT_FOUND: PlaybackRefusal = { ok: false, status: 404, code: "not_found" };
 
-type Loaded = RoomFacts & { tracks: JukeboxTrackDto[] };
+export type Loaded = RoomFacts & { tracks: JukeboxTrackDto[] };
 
 /** The room's facts and its shown playlist in order; null when the room is not in the org or the tier may not see it. */
 export async function loadJukeboxRoom(
@@ -77,21 +77,22 @@ export async function loadJukeboxRoom(
 const itemsOf = (tracks: JukeboxTrackDto[]): PlaylistItem[] =>
   tracks.map((t) => ({ trackId: t.id, durationMs: t.durationMs }));
 
-const keyOf = (org: string, room: string) => `${org}:${room}`;
+export const keyOf = (org: string, room: string) => `${org}:${room}`;
 
 /** Reconciles the stored state with the loaded room, stores it and signals a structural change. Returns the state. */
-function applyReconcile(
+export function applyReconcile(
   deps: PlaybackDeps,
   org: string,
   room: string,
   l: Loaded,
   now: number,
+  forceSignal = false,
 ): Playback {
   const cur = deps.store.get(org, room);
   const base = cur ?? STOPPED;
   const r = reconcile(base, itemsOf(l.tracks), l, now);
   if (cur !== undefined || r.next !== base) deps.store.set(org, room, r.next);
-  if (r.signal) signalRoomLocal(org, room, "music");
+  if (r.signal || forceSignal) signalRoomLocal(org, room, "music");
   return r.next;
 }
 

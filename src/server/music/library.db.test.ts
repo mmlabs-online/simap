@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { addRoom, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
+import { addRoom, assertTestDb, newOrg, testPool, waitForLockWait } from "@/test/db/fixtures";
 import {
   listTracks,
   lockTrackForPlaylistAdd,
@@ -324,5 +324,33 @@ describe("setTrackHidden moves a playing jukebox on (db)", () => {
     const s = deps.store.get(o.orgId, room);
     expect(s).toMatchObject({ status: "playing", trackId: t0 });
     expect(s?.status === "playing" && s.startedAtMs).toBeGreaterThanOrEqual(before);
+  });
+});
+
+describe("setTrackHidden takes the simap.jukebox lock", () => {
+  it("a hide waits on a held org lock and completes after release; a show does not wait", async () => {
+    const o = newOrg();
+    const t = await insertTrack(o.orgId);
+    const u = await insertTrack(o.orgId, { hidden: true });
+    const holder = await pool.connect();
+    try {
+      await holder.query("begin");
+      await holder.query(
+        "select pg_advisory_xact_lock(hashtextextended('simap.jukebox:' || $1::text, 0))",
+        [o.orgId],
+      );
+      expect((await setTrackHidden(pool, o.scope, SUB, u, false)).ok).toBe(true);
+      let done = false;
+      const hide = setTrackHidden(pool, o.scope, SUB, t, true).then((r) => {
+        done = true;
+        return r;
+      });
+      expect(await waitForLockWait(pool, 5000)).toBe(true);
+      expect(done).toBe(false);
+      await holder.query("commit");
+      expect((await hide).ok).toBe(true);
+    } finally {
+      holder.release();
+    }
   });
 });

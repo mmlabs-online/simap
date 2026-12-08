@@ -111,3 +111,19 @@ export function validatePickBody(
   if (currentTrackId !== null && !isCanonicalUuid(currentTrackId)) return bad;
   return { ok: true, value: { currentTrackId, trackId } };
 }
+
+/** Body of `POST /api/rooms/[id]/music/playlist`: exactly `{ trackId }`. */
+export function validatePlaylistAddBody(body: unknown): BodyResult<{ trackId: string }> {
+  return validateSkipBody(body);
+}
+
+/** Body of `PUT /api/rooms/[id]/music/playlist/order`: exactly `{ trackIds }`, 0-100 distinct canonical uuids. */
+export function validatePlaylistOrderBody(body: unknown): BodyResult<{ trackIds: string[] }> {
+  if (!isPlainObject(body)) return bad;
+  const keys = Object.keys(body);
+  if (keys.length !== 1 || keys[0] !== "trackIds") return bad;
+  const ids = body.trackIds;
+  if (!Array.isArray(ids) || ids.length > MUSIC_LIMITS.playlistMax) return bad;
+  if (!ids.every(isCanonicalUuid) || new Set(ids).size !== ids.length) return bad;
+  return { ok: true, value: { trackIds: ids as string[] } };
+}
