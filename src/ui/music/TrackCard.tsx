@@ -6,13 +6,26 @@ import {
 } from "@/lib/music/format";
 import type { MusicLibraryTrackDto } from "@/lib/music/types";
 import { musicCopy } from "../copy/music";
+import { Button } from "../Button";
 import { Card } from "../Card";
 import { uploaderLabel } from "./music-state";
 
 const copy = musicCopy.list;
+const rows = musicCopy.rows;
 
-/** One library track. Read-only for now; row actions come with SIM-163. */
-export function TrackCard({ track }: { track: MusicLibraryTrackDto }) {
+/** One library track with its row actions: Rename, and Hide (Shown tab) or Show (Hidden tab). */
+export function TrackCard({
+  track,
+  pending,
+  onRename,
+  onToggleHidden,
+}: {
+  track: MusicLibraryTrackDto;
+  /** A row action is running (on any row): all row actions are disabled. */
+  pending: boolean;
+  onRename: (track: MusicLibraryTrackDto) => void;
+  onToggleHidden: (track: MusicLibraryTrackDto) => void;
+}) {
   return (
     <li>
       <Card className="flex flex-col gap-2 p-4">
@@ -50,6 +63,27 @@ export function TrackCard({ track }: { track: MusicLibraryTrackDto }) {
         <p className="text-caption break-words text-text-secondary">
           {copy.uploadedBy(uploaderLabel(track.uploadedByName), formatUploadedAt(track.uploadedAt))}
         </p>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="tonal"
+            icon="edit"
+            disabled={pending}
+            aria-label={rows.renameLabel(track.title)}
+            data-track-action={track.id}
+            onClick={() => onRename(track)}
+          >
+            {rows.rename}
+          </Button>
+          <Button
+            variant="tonal"
+            icon={track.hidden ? "visibility" : "visibility_off"}
+            disabled={pending}
+            aria-label={track.hidden ? rows.showLabel(track.title) : rows.hideLabel(track.title)}
+            onClick={() => onToggleHidden(track)}
+          >
+            {track.hidden ? rows.show : rows.hide}
+          </Button>
+        </div>
       </Card>
     </li>
   );

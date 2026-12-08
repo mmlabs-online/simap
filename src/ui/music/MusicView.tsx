@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { formatUsage, usedPercent } from "@/lib/music/format";
-import type { MusicLibraryDto } from "@/lib/music/types";
+import type { MusicLibraryDto, MusicLibraryTrackDto } from "@/lib/music/types";
 import { apiErrorMessage } from "../copy/api";
 import { musicCopy } from "../copy/music";
 import { Button } from "../Button";
@@ -23,6 +23,10 @@ export type MusicViewProps = {
   onFilter: (filter: MusicFilter) => void;
   onRetry: () => void;
   onUpload: () => void;
+  /** The track whose row action is running; all row actions are disabled meanwhile. */
+  pendingId: string | null;
+  onRename: (track: MusicLibraryTrackDto) => void;
+  onToggleHidden: (track: MusicLibraryTrackDto) => void;
 };
 
 /** The Music page body. Pure: data and handlers come from props. */
@@ -79,6 +83,9 @@ function Ready({
   status,
   onFilter,
   onUpload,
+  pendingId,
+  onRename,
+  onToggleHidden,
 }: MusicViewProps & { library: MusicLibraryDto }) {
   const id = useId();
   const usage = formatUsage(library.usedBytes, library.limitBytes);
@@ -147,7 +154,15 @@ function Ready({
           countLabel: musicCopy.tabs.count(counts[f]),
         }))}
       />
-      <div role="tabpanel" id={panelId(filter)} aria-labelledby={tabId(filter)}>
+      <p className="text-caption text-text-secondary">{musicCopy.rows.hiddenCaption}</p>
+      <div
+        role="tabpanel"
+        id={panelId(filter)}
+        aria-labelledby={tabId(filter)}
+        tabIndex={-1}
+        data-music-list=""
+        className="outline-none"
+      >
         {tracks.length === 0 ? (
           <Card className="px-6 py-12 text-center">
             <p className="text-label text-text-secondary">
@@ -157,7 +172,13 @@ function Ready({
         ) : (
           <ul className="flex flex-col gap-3">
             {tracks.map((t) => (
-              <TrackCard key={t.id} track={t} />
+              <TrackCard
+                key={t.id}
+                track={t}
+                pending={pendingId !== null}
+                onRename={onRename}
+                onToggleHidden={onToggleHidden}
+              />
             ))}
           </ul>
         )}

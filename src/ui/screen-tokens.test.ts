@@ -56,6 +56,7 @@ const MIGRATED = [
   "ui/music/MusicView.tsx",
   "ui/music/TrackCard.tsx",
   "ui/music/UploadDialog.tsx",
+  "ui/music/RenameDialog.tsx",
   "ui/dashboard/DashboardView.tsx",
   "ui/dashboard/ExportCard.tsx",
   "ui/dashboard/StatTile.tsx",
@@ -208,6 +209,7 @@ describe("migrated management screens", () => {
       "ui/music/MusicView.tsx",
       "ui/music/TrackCard.tsx",
       "ui/music/UploadDialog.tsx",
+      "ui/music/RenameDialog.tsx",
     ]) {
       expect(read(f), f).not.toContain("<button");
     }

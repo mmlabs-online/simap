@@ -34,6 +34,9 @@ const render = (over: Partial<MusicViewProps> = {}) =>
       onFilter={noop}
       onRetry={noop}
       onUpload={noop}
+      pendingId={null}
+      onRename={noop}
+      onToggleHidden={noop}
       {...over}
     />,
   );
@@ -102,5 +105,34 @@ describe("MusicView", () => {
     expect(html).toContain('role="tablist"');
     expect(html).toContain('aria-live="polite"');
     expect(render({ status: "Track uploaded." })).toContain("Track uploaded.");
+  });
+  it("Shown row has Rename + Hide, Hidden row has Rename + Show, labelled with the title", () => {
+    const l = lib([
+      track({ id: "a", title: "Visible" }),
+      track({ id: "b", title: "Secret", hidden: true }),
+    ]);
+    const shown = ready(l, "shown");
+    expect(shown).toContain('aria-label="Rename Visible"');
+    expect(shown).toContain('aria-label="Hide Visible"');
+    expect(shown).not.toContain("Show Visible");
+    expect(shown).toContain('data-track-action="a"');
+    const hidden = ready(l, "hidden");
+    expect(hidden).toContain('aria-label="Rename Secret"');
+    expect(hidden).toContain('aria-label="Show Secret"');
+    expect(hidden).not.toContain("Hide Secret");
+  });
+  it("row buttons are disabled while a row action runs", () => {
+    const l = lib([track()]);
+    const row = (html: string) =>
+      html.match(/<button[^>]*aria-label="(?:Rename|Hide) [^"]*"[^>]*>/g)!;
+    expect(row(ready(l)).every((b) => !b.includes('disabled=""'))).toBe(true);
+    const busy = render({ state: { status: "ready", library: l }, pendingId: "t1" });
+    expect(row(busy)).toHaveLength(2);
+    expect(row(busy).every((b) => b.includes('disabled=""'))).toBe(true);
+  });
+  it("shows the hidden caption and a focusable list panel", () => {
+    const html = ready(lib([]));
+    expect(html).toContain(musicCopy.rows.hiddenCaption);
+    expect(html).toMatch(/role="tabpanel"[^>]*tabindex="-1"/);
   });
 });
