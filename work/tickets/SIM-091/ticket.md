@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | S |
 | Areas | ui, ux |
@@ -46,6 +46,9 @@ From the check-in view, a member searches a colleague by name and the map switch
 
 ## Notes / answers from Ming
 - 2026-12-08 Ming (M-110): "Làm theo scope nháp" → D158; scope written as spec PRE-12. Ticket refined from the parked idea.
+
+- Plan approved (2026-12-08, batch 2026-12-08-2)
+- Merge approved (2026-12-08, batch 2026-12-08-2)
 
 ## Handoff
 - 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-110.
