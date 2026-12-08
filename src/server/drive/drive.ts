@@ -12,7 +12,13 @@ export { DRIVE_MAX_BYTES };
 export type OrgDrive = {
   uploadOrgFile(
     orgId: string,
-    f: { name: string; mimeType: string; bytes: Uint8Array },
+    f: {
+      name: string;
+      mimeType: string;
+      bytes: Uint8Array;
+      maxBytes?: number;
+      timeoutMs?: number;
+    },
   ): Promise<{ id: string; size: number; mimeType: string }>;
   getFile(id: string): Promise<{ bytes: Uint8Array; contentType: string | null }>;
   /** An already-gone file counts as success. */
@@ -26,7 +32,16 @@ export function createOrgDrive({
   client: Pick<DriveClient, "createFile" | "getFile" | "deleteFile">;
   folders: Pick<OrgFolderResolver, "resolve" | "forget">;
 }): OrgDrive {
-  const put = async (orgId: string, f: { name: string; mimeType: string; bytes: Uint8Array }) =>
+  const put = async (
+    orgId: string,
+    f: {
+      name: string;
+      mimeType: string;
+      bytes: Uint8Array;
+      maxBytes?: number;
+      timeoutMs?: number;
+    },
+  ) =>
     client.createFile({
       ...f,
       parentId: await folders.resolve(orgId),
