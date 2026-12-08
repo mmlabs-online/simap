@@ -14,7 +14,6 @@ Agent: security-ai-generated-code-auditor. It read the code only; it ran no git 
 - 💭 **`seatSetArt` is a plain `{}` keyed by set id** (`map-view.ts:177`). It is harmless because ids are server UUIDs. Optional: use `Object.create(null)`.
 
 Follow-ups: none.
-<<<<<<< HEAD
 
 ## Attempt 2
 Agent: security-ai-generated-code-auditor. **No findings.**
@@ -22,5 +21,3 @@ Agent: security-ai-generated-code-auditor. **No findings.**
 - The rework changes only the `addArt` fixture literal in `src/server/layout/layout.db.test.ts` (~l.1275): `drive_file_id` is now `'file-0123456789'`.
 - It touches no secret, no auth or org scoping, and no production code or migration; `org_id` is still bound via `$1`.
 - The agent had no git access and could not diff the change. The orchestrator confirmed with `git show --stat fae3d3a5` that the commit touches only that test file and impl-log.
-=======
->>>>>>> origin/main
