@@ -319,6 +319,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-147 | Points auto rules: early check-in, on-time return, profile complete | BACKLOG | P2 | M | api, db | SIM-146 | none | 0 | 2026-12-08 |
 | SIM-148 | Configurations → Points settings page | BACKLOG | P2 | S | ui, ux | SIM-146 | none | 0 | 2026-12-08 |
 | SIM-149 | My Portal Points tab and grant dialog | BACKLOG | P2 | M | ui, ux | SIM-146 | none | 0 | 2026-12-08 |
+| BUG-021 | "Back to my seat" sits under the chat beside Check out; "Export PNG" should be "Capture" | BACKLOG | P2 | S | ui, ux | — | none | 0 | 2026-12-08 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 
