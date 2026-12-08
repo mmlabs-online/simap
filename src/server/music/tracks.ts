@@ -62,3 +62,18 @@ export async function trackById(
   );
   return r.rows[0] ? toTrackRecord(r.rows[0]) : null;
 }
+
+/** The response shape: exactly the DTO fields, never the Drive reference, ETag or licence confirmation (SIM-153 review). */
+export function toTrackDto(r: MusicTrackRecord): MusicTrackDto {
+  return {
+    id: r.id,
+    title: r.title,
+    artist: r.artist,
+    format: r.format,
+    durationMs: r.durationMs,
+    sizeBytes: r.sizeBytes,
+    uploadedBy: r.uploadedBy,
+    uploadedAt: r.uploadedAt,
+    hidden: r.hidden,
+  };
+}
