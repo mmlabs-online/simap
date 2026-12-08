@@ -8,6 +8,7 @@ import { chatPhotoRefs } from "@/lib/chat/author-photos";
 import { bubbleSeats } from "@/lib/chat/bubbles";
 import { openTagSeats } from "@/lib/presence/open-tags";
 import { seatPresenceMap } from "@/lib/presence/seat-presence";
+import { positionsBySeat } from "@/lib/sprites/remote";
 import { whosHereRows } from "@/lib/presence/whos-here";
 import {
   checkinViewChoice,
@@ -68,13 +69,16 @@ import { useCheckinFlow } from "./useCheckinFlow";
 import { useCheckinSeatRequest } from "./useCheckinSeatRequest";
 import { useMyCharacter } from "./useMyCharacter";
 import { useMyPresence } from "./useMyPresence";
+import { takenSitKeys } from "@/lib/realtime/sit-spots";
+import { createPositionsApi } from "./positions-api";
+import { usePositions } from "./usePositions";
 import { usePresenceMove } from "./usePresenceMove";
 import { usePresencePoll } from "./usePresencePoll";
 import { useRoomEvents } from "./useRoomEvents";
 import { useRoomPresence } from "./useRoomPresence";
 import { WhosHere } from "./WhosHere";
 
-const EMPTY_SET: ReadonlySet<string> = new Set();
+const NO_POSITIONS = {};
 
 function CheckinPageInner() {
   const apiFetch = useApiFetch();
@@ -144,13 +148,15 @@ function CheckinPageInner() {
     void reloadSeats();
   }, [roomPresence.gone, reloadAllRooms, reloadRooms, reloadSeats]);
   // Room signals (D93): a signal refetches at once; while the stream is live the polls only run as a safety net.
-  const refetch = useRef({ presence: () => {}, chat: () => {} });
+  const refetch = useRef({ presence: () => {}, chat: () => {}, positions: () => {} });
   const events = useRoomEvents(apiFetch, roomId, {
     onPresence: () => refetch.current.presence(),
     onChat: () => refetch.current.chat(),
+    onPositions: () => refetch.current.positions(),
     onReady: () => {
       refetch.current.presence();
       refetch.current.chat();
+      refetch.current.positions();
     },
   });
   const poll = usePresencePoll(roomId, roomPresence, myPresence, events.live);
@@ -186,6 +192,7 @@ function CheckinPageInner() {
     refetch.current = {
       presence: () => void poll.refreshNow(),
       chat: () => void chatPanel.refreshNow(),
+      positions: () => positions.refresh(),
     };
   });
   const { atlas: office } = useAtlas();
@@ -208,6 +215,11 @@ function CheckinPageInner() {
     roomPresence.data && roomPresence.data.roomId === roomId ? roomPresence.data.members : null;
   // Keyed by value so a poll with the same answer does not redraw the map.
   const memberKey = members?.map((m) => `${m.seatId}|${m.memberId}`).join(",") ?? null;
+  // A changed room answer (check-in, check-out, move) re-reads the positions that are joined to it.
+  const refreshPositions = useRef(() => {});
+  useEffect(() => {
+    if (memberKey !== null) refreshPositions.current();
+  }, [memberKey]);
   const presence = useMemo(
     () => (mapView && members ? seatPresenceMap(mapView.seatViews, members) : undefined),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -230,6 +242,29 @@ function CheckinPageInner() {
   );
   const my = myPresence.data?.presence ?? null;
   const steer = canSteer({ myRoomId: my?.roomId ?? null, shownRoomId: roomId });
+  // Shared positions (PRE-09): the own writes go out only while steering; every viewer reads and draws the others.
+  const positionsApi = useMemo(() => createPositionsApi(apiFetch), [apiFetch]);
+  // GAME-033: a sit write the server refused as taken (the view was stale): stand beside the spot with the cue, no toast.
+  // `usePositions` re-reads the positions after any refusal.
+  const positions = usePositions(positionsApi, roomId, {
+    steer,
+    live: events.live,
+    onRefused: (code, w) => {
+      if (code === "spot_taken" && w.kind === "move")
+        moveHandle.current?.spotTaken({ x: w.x, y: w.y });
+    },
+  });
+  refreshPositions.current = positions.refresh;
+  const remoteNow =
+    members && positions.snapshot
+      ? positionsBySeat(positions.snapshot.positions, members, my?.seatId ?? null)
+      : NO_POSITIONS;
+  // Keyed by value so a read with the same answer does not redraw the map.
+  const remoteKey = JSON.stringify(remoteNow);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const remote = useMemo(() => remoteNow, [remoteKey]);
+  // The sit spots others hold (the own seat is left out of `remote`): a click on one shows the cue and starts no walk.
+  const takenSitSpots = useMemo(() => takenSitKeys(Object.values(remote)), [remote]);
   // PRE-09: the map's controller fills the handle and reports `away`.
   const moveHandle = useRef<MoveHandle | null>(null);
   const [away, setAway] = useState(false);
@@ -251,12 +286,14 @@ function CheckinPageInner() {
           busy: mover.busy,
           focusSeat: focus,
           bubbles: bubbleText,
+          positions: remote,
           move:
             steer && my
               ? {
                   ownSeatId: my.seatId,
-                  takenSitSpots: EMPTY_SET,
+                  takenSitSpots,
                   onAwayChange: setAway,
+                  onDestination: positions.write,
                   handle: moveHandle,
                 }
               : undefined,
@@ -400,6 +437,7 @@ function CheckinPageInner() {
           catalogImages={catalogImages}
           presenceView={presenceView}
           fill
+          exportName={shownCode ?? undefined}
           fitKey={map.roomId ?? undefined}
           {...CHECKIN_MAP}
           notice={

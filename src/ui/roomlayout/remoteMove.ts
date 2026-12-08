@@ -1,0 +1,114 @@
+"use client";
+
+import { useLayoutEffect, useState, useSyncExternalStore } from "react";
+import type { SeatPresence } from "@/lib/presence/seat-presence";
+import type { SeatView } from "@/lib/sprites/layout";
+import type { Motion } from "@/lib/sprites/move";
+import {
+  reconcile,
+  revalidateRemote,
+  settleRemote,
+  skipRemote,
+  type RemoteTarget,
+} from "@/lib/sprites/remote";
+import type { WalkGrid } from "@/lib/sprites/walk-path";
+import { whoOf } from "./ownMove";
+
+export type RemoteSync = {
+  roomId: string;
+  targets: Readonly<Record<string, RemoteTarget>>;
+  presence: Readonly<Record<string, SeatPresence>> | undefined;
+  views: Readonly<Record<string, SeatView>>;
+  grid: WalkGrid | null;
+  reduced: boolean;
+  transition: boolean;
+  /** Walks already running on the layer (presence walks): they share the walker budget. */
+  busy: number;
+};
+
+type Motions = ReadonlyMap<string, Motion>;
+const NONE: Motions = new Map();
+
+const sameMap = (a: Motions, b: Motions) =>
+  a.size === b.size && [...a].every(([k, v]) => b.get(k) === v);
+
+/**
+ * Other members' characters (GAME-032): one store per map. It turns the server's positions into motions and never calls
+ * the API. No timers: the clock is read per call, and the walk layer calls `settle` when a frame is done.
+ */
+export function createRemoteMoves(o: { now: () => number }) {
+  let motions: Motions = NONE;
+  let s: RemoteSync | null = null;
+  const subs = new Set<() => void>();
+  const set = (next: Motions) => {
+    if (sameMap(next, motions)) return;
+    motions = next;
+    subs.forEach((f) => f());
+  };
+  const ctx = () =>
+    s?.grid ? { grid: s.grid, now: o.now(), reduced: s.reduced, transition: s.transition } : null;
+
+  return {
+    subscribe(f: () => void) {
+      subs.add(f);
+      return () => {
+        subs.delete(f);
+      };
+    },
+    get: () => motions,
+    sync(i: RemoteSync) {
+      const prevSync = s;
+      s = i;
+      if (!i.grid || i.roomId !== prevSync?.roomId) {
+        set(NONE);
+        if (!i.grid) return;
+      }
+      let prev = motions;
+      if (i.reduced && prevSync && !prevSync.reduced) prev = skipRemote(prev);
+      prev = revalidateRemote(prev, i.grid);
+      const present = new Set(
+        Object.entries(i.presence ?? {})
+          .filter(([, p]) => p === "present")
+          .map(([id]) => id),
+      );
+      set(
+        reconcile(
+          prev,
+          { targets: i.targets, present, who: (id) => whoOf(i.views[id]) },
+          {
+            grid: i.grid,
+            now: o.now(),
+            reduced: i.reduced,
+            transition: i.transition,
+            busy: i.busy,
+          },
+        ),
+      );
+    },
+    settle() {
+      const c = ctx();
+      if (c) set(settleRemote(motions, c));
+    },
+    skip() {
+      set(skipRemote(motions));
+    },
+  };
+}
+
+export type RemoteMoves = ReturnType<typeof createRemoteMoves>;
+
+/** The store of one map and the motions it holds. */
+export function useRemoteMoves() {
+  const [store] = useState(() => createRemoteMoves({ now: () => performance.now() }));
+  const motions = useSyncExternalStore(store.subscribe, store.get, store.get);
+  return { store, motions };
+}
+
+/** Keeps the store in step with the map's room, positions, grid and motion setting. Declare it after `useWalks`. */
+export function useRemoteSync(store: RemoteMoves, i: RemoteSync) {
+  useLayoutEffect(() => {
+    store.sync(i);
+    // `i` is a fresh object every render; its parts are the dependencies.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [store, i.roomId, i.targets, i.presence, i.views, i.grid, i.reduced, i.transition, i.busy]);
+}

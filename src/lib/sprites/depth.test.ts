@@ -1,0 +1,196 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { fnv1a } from "./avatar";
+import { fromAvatarLook } from "./character";
+import {
+  characterPainter,
+  layerPainters,
+  masksFor,
+  opsRect,
+  sortPainters,
+  type Occluder,
+} from "./depth";
+import { atSeat, type Motion } from "./move";
+import { TILE, type AmbientItem, type IdleSeat } from "./placement";
+import { resolveLook } from "./pixel-look";
+import type { SpriteManifest } from "./types";
+import { walkerOps, type WalkFrame, type Who } from "./walk";
+
+const manifest = JSON.parse(
+  readFileSync(new URL("../../../public/sprites/office.json", import.meta.url), "utf8"),
+) as SpriteManifest;
+
+const who: Who = { seed: "w1", look: null };
+const stand = (x: number, y: number): WalkFrame => ({
+  x,
+  y,
+  pose: { anim: "stand", dir: "s", frame: 0 },
+  alpha: 1,
+  bob: 0,
+  done: false,
+});
+/** A box occluder covering `w` x `d` tiles whose front row is `row`. */
+const box = (x: number, row: number, w = 2, d = 1): Occluder => ({
+  baseY: (row + 1) * TILE,
+  op: {
+    type: "placeholder",
+    layer: "furniture",
+    x: x * TILE,
+    y: (row + 1 - d) * TILE - 8,
+    w: w * TILE,
+    h: d * TILE + 8,
+  },
+});
+const rectOf = (x: number, y: number) => opsRect(walkerOps(manifest, who, stand(x, y).pose, x, y))!;
+const feet = (y: number) => (y + 1) * TILE;
+
+describe("opsRect", () => {
+  it("is the union of the ops and null for none", () => {
+    expect(opsRect([])).toBeNull();
+    expect(
+      opsRect([
+        { x: 0, y: 4, w: 10, h: 10 },
+        { x: 5, y: 0, w: 20, h: 6 },
+      ]),
+    ).toEqual({ x: 0, y: 0, w: 25, h: 14 });
+  });
+});
+
+describe("masksFor", () => {
+  it("a character behind a desk gets the desk and monitor ops", () => {
+    const desk = box(1, 3);
+    const monitor = box(1, 3, 1, 1);
+    expect(masksFor([desk, monitor], feet(2), rectOf(1, 2))).toEqual([desk.op, monitor.op]);
+  });
+
+  it("a character in front of a desk gets no mask", () => {
+    expect(masksFor([box(1, 3)], feet(4), rectOf(1, 4))).toEqual([]);
+  });
+
+  it("same row: the character is in front", () => {
+    expect(masksFor([box(1, 3)], feet(3), rectOf(1, 3))).toEqual([]);
+  });
+
+  it("fractional y: occluded at y 2.5, not at y 3.0 for a desk with front row 3", () => {
+    const desk = box(1, 3);
+    expect(masksFor([desk], feet(2.5), rectOf(1, 2.5))).toEqual([desk.op]);
+    expect(masksFor([desk], feet(3), rectOf(1, 3))).toEqual([]);
+  });
+
+  it("skips occluders whose rect does not overlap the character", () => {
+    expect(masksFor([box(8, 3)], feet(2), rectOf(1, 2))).toEqual([]);
+  });
+
+  it("a 2-deep sofa uses its front row; a wall op at a later row hides, one at an earlier row does not", () => {
+    const sofa = box(1, 4, 2, 2);
+    expect(masksFor([sofa], feet(3), rectOf(1, 3))).toEqual([sofa.op]);
+    expect(masksFor([sofa], feet(5), rectOf(1, 5))).toEqual([]);
+    const wallLater = box(1, 3, 1, 1);
+    const wallEarlier = box(1, 1, 1, 1);
+    expect(masksFor([wallLater, wallEarlier], feet(2), rectOf(1, 2))).toEqual([wallLater.op]);
+  });
+
+  it("a custom image taller than its footprint occludes by its footprint front row", () => {
+    const image: Occluder = {
+      baseY: 4 * TILE,
+      op: {
+        type: "image",
+        layer: "furniture",
+        src: "k",
+        version: 1,
+        x: TILE,
+        y: TILE,
+        w: TILE,
+        h: 3 * TILE,
+      },
+    };
+    expect(masksFor([image], feet(2), rectOf(1, 2))).toEqual([image.op]);
+    expect(masksFor([image], feet(4), rectOf(1, 4))).toEqual([]);
+  });
+});
+
+describe("characterPainter", () => {
+  it("ops from walkerOps, rect from ops, baseY from the unrounded y, mask from masksFor", () => {
+    const desk = box(1, 3);
+    const f = { ...stand(1, 2.5), bob: 1, alpha: 0.5 };
+    const p = characterPainter(manifest, "w1", who, f, [desk]);
+    expect(p.ops).toEqual(walkerOps(manifest, who, f.pose, 1, 2.5, 1));
+    expect(p).toMatchObject({ id: "w1", kind: "character", baseY: 3.5 * TILE, alpha: 0.5 });
+    expect(p.mask).toEqual([desk.op]);
+  });
+});
+
+describe("sortPainters", () => {
+  it("by baseY, then character before ambient, then id", () => {
+    const p = (id: string, kind: "character" | "ambient", baseY: number) => ({ id, kind, baseY });
+    const list = [
+      p("b", "ambient", 64),
+      p("z", "character", 64),
+      p("a", "character", 64),
+      p("c", "character", 32),
+    ];
+    expect(sortPainters(list).map((x) => x.id)).toEqual(["c", "a", "z", "b"]);
+    expect(list[0].id).toBe("b");
+  });
+});
+
+describe("layerPainters", () => {
+  const idleSeat = (dir: IdleSeat["dir"], x: number, y: number): IdleSeat => ({
+    seatId: "seat",
+    seed: fnv1a("seat"),
+    look: fromAvatarLook(resolveLook(null, "seat")),
+    mode: "desk_chair",
+    dir,
+    x: x * TILE,
+    y: y * TILE,
+    mask: [],
+  });
+  const base = { ambient: [], own: null, occluders: [], manifest, now: 0 };
+  const walkerAt = (y: number) => [{ id: "w1", who, frame: stand(2, y) }];
+  const ids = (o: Parameters<typeof layerPainters>[0]) => layerPainters(o).map((p) => p.id);
+
+  it("a walker north of a south-facing idle seat paints before it; one south of it paints after", () => {
+    const idle = [idleSeat("s", 2, 4)];
+    expect(ids({ ...base, idle, walkers: walkerAt(3) })).toEqual(["w1", "seat"]);
+    expect(ids({ ...base, idle, walkers: walkerAt(5) })).toEqual(["seat", "w1"]);
+  });
+
+  it("a monitor pulse paints after the south-facing idle seat behind its desk", () => {
+    const pulse: AmbientItem = {
+      kind: "pulse",
+      id: "seat:screen:0",
+      seed: 0,
+      ms: 500,
+      n: 2,
+      x: 70,
+      y: 170,
+      w: 8,
+      h: 4,
+      baseY: 6 * TILE,
+    };
+    // now = 500: the pulse is on frame 1.
+    const out = layerPainters({
+      ...base,
+      idle: [idleSeat("s", 2, 4)],
+      ambient: [pulse],
+      walkers: [],
+      now: 500,
+    });
+    expect(out.map((p) => p.id)).toEqual(["seat", "seat:screen:0"]);
+  });
+
+  it("the own character is sorted by depth, not drawn last", () => {
+    const own = { who: { seed: "me", look: null }, frame: stand(4, 1) };
+    expect(ids({ ...base, idle: [], walkers: walkerAt(3), own })).toEqual(["own", "w1"]);
+    expect(ids({ ...base, idle: [], walkers: walkerAt(0), own })).toEqual(["w1", "own"]);
+  });
+  it("remote motions are sorted by depth with the walkers; a standing rest is drawn; a seat rest is not", () => {
+    const m = (seatId: string, rest: Motion["rest"]): Motion => ({ ...atSeat(seatId, who), rest });
+    const remote = [
+      m("s1", { kind: "stand", tile: { x: 2, y: 3 }, dir: "s" }),
+      m("s2", { kind: "seat" }),
+    ];
+    expect(ids({ ...base, idle: [], walkers: walkerAt(5), remote })).toEqual(["remote:s1", "w1"]);
+    expect(ids({ ...base, idle: [], walkers: walkerAt(1), remote })).toEqual(["w1", "remote:s1"]);
+  });
+});

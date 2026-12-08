@@ -226,27 +226,28 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-134.1 | My Portal → My devices: select many devices and run bulk actions | MERGED | P2 | M | ui, ux | SIM-134 | none | 1 | 2026-12-06 |
 | SIM-131 | Check-in view: drag to resize the side panel against the map | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-03 |
 | GAME-025 | Walk grid: free tiles and sit targets | MERGED | P1 | S | architecture | — | none | 1 | 2026-12-07 |
-| GAME-026 | Sittable `chair.public` catalog item and sofa sit spots | BACKLOG | P1 | M | db, ui, architecture | GAME-025 | plan-approval | 0 | 2026-12-07 |
+| GAME-026 | Sittable `chair.public` catalog item and sofa sit spots | MERGED | P1 | M | db, ui, architecture | GAME-025 | plan-approval | 1 | 2026-12-07 |
 | GAME-027 | Check-in map input model for free movement | MERGED | P1 | M | ui, ux | GAME-025 | none | 1 | 2026-12-07 |
-| GAME-028 | Own character movement controller | DONE | P1 | M | ui, architecture | GAME-025, GAME-027 | none | 2 | 2026-12-07 |
-| GAME-029 | Depth-sorted character drawing with furniture | BACKLOG | P1 | M | ui, architecture | GAME-028 | none | 0 | 2026-12-07 |
-| GAME-030 | Ephemeral room position API | BACKLOG | P1 | M | api, security, architecture | GAME-025 | none | 0 | 2026-12-07 |
-| GAME-031 | `positions` room signal | BACKLOG | P1 | S | api, architecture, security | GAME-030 | none | 0 | 2026-12-07 |
-| GAME-032 | Other members' characters: drawing and sync | BACKLOG | P1 | M | ui, architecture | GAME-029, GAME-031 | none | 0 | 2026-12-07 |
-| GAME-033 | Sit spot occupancy: one sitter per spot | BACKLOG | P1 | S | api, ui | GAME-026, GAME-030, GAME-032 | none | 0 | 2026-12-07 |
-| SIM-121 | Seat sets DB hardening: the default set cannot be deleted or un-defaulted, and the seed never re-creates it | BACKLOG | P2 | S | db, security | SIM-106 | plan-approval | 0 | 2026-12-03 |
+| GAME-028 | Own character movement controller | MERGED | P1 | M | ui, architecture | GAME-025, GAME-027 | none | 2 | 2026-12-07 |
+| GAME-029 | Depth-sorted character drawing with furniture | MERGED | P1 | M | ui, architecture | GAME-028 | none | 1 | 2026-12-07 |
+| GAME-030 | Ephemeral room position API | MERGED | P1 | M | api, security, architecture | GAME-025 | none | 2 | 2026-12-07 |
+| GAME-031 | `positions` room signal | MERGED | P1 | S | api, architecture, security | GAME-030 | none | 0 | 2026-12-07 |
+| GAME-032 | Other members' characters: drawing and sync | MERGED | P1 | M | ui, architecture | GAME-029, GAME-031 | none | 2 | 2026-12-07 |
+| GAME-033 | Sit spot occupancy: one sitter per spot | MERGED | P1 | S | api, ui | GAME-026, GAME-030, GAME-032 | none | 0 | 2026-12-07 |
+| GAME-034 | Away-from-seat look: empty chair with monitor on; tag and bubble follow the character | DONE | P1 | M | ui, ux | GAME-029, GAME-032 | none | 0 | 2026-12-08 |
+| GAME-035 | Positions re-sync hardening: multi-tab own position and walk-out from the current position | PLANNING | P1 | M | ui, architecture | GAME-032, GAME-033 | none | 0 | 2026-12-08 |
+| SIM-121 | Seat sets DB hardening: the default set cannot be deleted or un-defaulted, and the seed never re-creates it | PLANNING | P2 | S | db, security | SIM-106 | plan-approval | 0 | 2026-12-08 |
 | SIM-110 | Presence at desk-only and chair-only seats | MERGED | P2 | M | ui, ux | SIM-109 | none | 1 | 2026-12-03 |
 | SIM-111 | Per-set art per direction for a seat set's desk and chair (slice 1: storage, image API, DTO) | MERGED | P3 | M | ui, api, db, security | SIM-107 | plan-approval | 1 | 2026-12-03 |
 | SIM-112 | Switch a placed seat to another seat set in the editor | MERGED | P3 | M | ui, api | SIM-108 | none | 1 | 2026-12-03 |
-| SIM-111.2 | Seat set Art dialog on the Map items page | BACKLOG | P3 | M | ui | SIM-111 | none | 0 | 2026-12-03 |
-| SIM-111.3 | Maps draw a seat set's own art before the item's art | BACKLOG | P3 | M | ui, api | SIM-111, SIM-110 | none | 0 | 2026-12-03 |
+| SIM-111.2 | Seat set Art dialog on the Map items page | PLANNING | P3 | M | ui | SIM-111 | none | 0 | 2026-12-08 |
+| SIM-111.3 | Maps draw a seat set's own art before the item's art | PLANNING | P3 | M | ui, api | SIM-111, SIM-110 | none | 0 | 2026-12-08 |
 | SIM-097 | Only Admins can deactivate or reactivate an Admin | BACKLOG | P2 | S | api, security | — | none | 0 | 2026-12-03 |
 | SIM-079.2 | Report a problem from the sign-in screens | BACKLOG | P2 | S | ui, ux, api, security | SIM-079.1 | plan-approval | 0 | 2026-11-30 |
-| SIM-116b | Export a room's layout as a PNG from the check-in map | BACKLOG | P3 | S | ui | SIM-116 | none | 0 | 2026-12-03 |
-| SIM-089 | Presence status on the map (busy, in a meeting, at lunch) | BACKLOG | P3 | M | ui, ux, api, db | — | plan-approval | 0 | 2026-12-02 |
-| SIM-090 | Emote reactions over characters on the room map | BACKLOG | P3 | M | ui, ux, api | — | none | 0 | 2026-12-02 |
-| SIM-091 | Find a colleague on the room map | BACKLOG | P3 | S | ui, ux | — | none | 0 | 2026-12-02 |
-| SIM-092 | Browse room chat history by day | BACKLOG | P3 | S | ui, api | — | none | 0 | 2026-12-02 |
+| SIM-116b | Export a room's layout as a PNG from the check-in map | MERGED | P3 | S | ui | SIM-116 | none | 2 | 2026-12-07 |
+| SIM-089 | Presence status on the map (busy, in a meeting, at lunch) | IN_PROGRESS | P3 | M | ui, ux, api, db | — | plan-approval | 0 | 2026-12-08 |
+| SIM-090 | Emote reactions over characters on the room map | BACKLOG | P3 | M | ui, ux, api | — | none | 0 | 2026-12-08 |
+| SIM-091 | Find a colleague on the room map | BACKLOG | P3 | S | ui, ux | — | none | 0 | 2026-12-08 |
 | SIM-099 | Playwright end-to-end smoke suite in CI | BACKLOG | P3 | M | architecture | — | none | 0 | 2026-12-02 |
 | SIM-119.1 | AI settings: encrypted per-org provider key, keyring rotation and Settings → AI page | BACKLOG | P3 | M | db, api, ui, security | — | plan-approval | 0 | 2026-12-03 |
 | SIM-119.2 | AI provider adapters for Claude and Gemini, model listing and test connection | BACKLOG | P3 | M | architecture, api, security | SIM-119.1 | plan-approval | 0 | 2026-12-03 |
@@ -311,12 +312,12 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-140.3 | Map items: expand migration and read/render support for Admin-created rows | MERGED | P2 | M | db, architecture | SIM-140.2 | plan-approval | 1 | 2026-12-07 |
 | SIM-140.4 | Map items: create and duplicate API for new item kinds | BACKLOG | P2 | M | api, security | SIM-140.3 | none | 0 | 2026-12-06 |
 | SIM-140.5 | Map items page: New item and Duplicate | BACKLOG | P2 | M | ui, ux | SIM-140.4 | none | 0 | 2026-12-06 |
-| SIM-140.6 | AI layout (LAY-08) offers Admin-created items | PLANNING | P3 | S | architecture | SIM-140.3 | none | 0 | 2026-12-07 |
+| SIM-140.6 | AI layout (LAY-08) offers Admin-created items | BLOCKED | P3 | S | architecture | SIM-140.3 | none | 0 | 2026-12-07 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 
 SIM-033 waits for M-63 (Ming packs the real atlas from a PC; deferred 2026-11-25).
 
-SIM-095 dropped (D120, CSV stays the only export). SIM-096 merged into SIM-119.6 (D121). SIM-099 parked (M-118).
+SIM-095 dropped (D120, CSV stays the only export). SIM-092 dropped (D159, duplicate of PRE-08 chat history). SIM-089, SIM-090, SIM-091 unparked (D156–D158, spec PRE-10–PRE-12). SIM-096 merged into SIM-119.6 (D121). SIM-099 parked (M-118).
 
 GAME-001…GAME-023 are the visual overhaul track (spec VIS, D134–D143): they ran on `feature/change-game-ui` (D142) until the track merged into `main` (#289); from GAME-020.1 on they branch from and PR into `main` (D144).

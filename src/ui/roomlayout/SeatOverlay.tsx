@@ -39,6 +39,9 @@ const BUBBLE_CHAR_W = 7;
 /** Horizontal padding inside the cloud (px-6 on both sides): the scallops eat into the box. */
 const BUBBLE_PAD = 48;
 const BUBBLE_GAP = 2;
+/** The cloud's width for a text, capped. */
+export const bubbleWidth = (text: string) =>
+  Math.min(BUBBLE_MAX_W, text.length * BUBBLE_CHAR_W + BUBBLE_PAD);
 /** Two lines of caption text in the cloud plus the two-circle tail; a seat nearer the top gets its bubble below. */
 const BUBBLE_H = 84;
 
@@ -47,12 +50,37 @@ const CLOUD_PATH =
   "M20 50C8 52 2 42 8 34C0 28 4 14 16 16C18 6 32 2 40 10C46 0 62 0 66 10C74 2 90 6 90 18C100 20 100 36 92 40C98 50 86 58 76 52C70 60 54 60 48 52C40 60 24 58 20 50Z";
 
 /** The thought-cloud tail: a larger circle by the cloud, a smaller one by the character. */
-function CloudTail({ x, below }: { x: number; below: boolean }) {
+export function CloudTail({ x, below }: { x: number; below: boolean }) {
   const dot = "absolute rounded-full border-2 border-text-primary bg-surface -translate-x-1/2";
   return (
     <span className="relative block h-4">
       <span className={`${dot} size-3 ${below ? "top-0" : "bottom-0"}`} style={{ left: x }} />
       <span className={`${dot} size-2 ${below ? "bottom-0" : "top-0"}`} style={{ left: x + 6 }} />
+    </span>
+  );
+}
+
+/** The scalloped cloud with its text (no position): shared by the seat bubble and the follow bubble. */
+export function CloudBody({ text }: { text: string }) {
+  return (
+    <span className="relative block px-6 py-4 text-center text-caption break-words text-text-primary">
+      <svg
+        className="absolute inset-0 size-full overflow-visible"
+        viewBox="0 0 100 60"
+        preserveAspectRatio="none"
+      >
+        <path
+          d={CLOUD_PATH}
+          fill="var(--color-surface)"
+          stroke="var(--color-text-primary)"
+          strokeWidth={2.5}
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+      <span data-bubble-text="" className="relative">
+        {text}
+      </span>
     </span>
   );
 }
@@ -70,7 +98,7 @@ function Bubble({
   box: { left: number; top: number; w: number; h: number };
   area: { w: number; h: number };
 }) {
-  const width = Math.min(BUBBLE_MAX_W, text.length * BUBBLE_CHAR_W + BUBBLE_PAD);
+  const width = bubbleWidth(text);
   const left = Math.max(0, Math.min(box.left + box.w / 2 - width / 2, area.w - width));
   const above = box.top >= BUBBLE_H + BUBBLE_GAP;
   // Tail over the character's centre, kept inside the cloud's rounded ends.
@@ -87,25 +115,7 @@ function Bubble({
       }}
     >
       {!above && <CloudTail x={tailX} below={false} />}
-      <span className="relative block px-6 py-4 text-center text-caption break-words text-text-primary">
-        <svg
-          className="absolute inset-0 size-full overflow-visible"
-          viewBox="0 0 100 60"
-          preserveAspectRatio="none"
-        >
-          <path
-            d={CLOUD_PATH}
-            fill="var(--color-surface)"
-            stroke="var(--color-text-primary)"
-            strokeWidth={2.5}
-            strokeLinejoin="round"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
-        <span data-bubble-text="" className="relative">
-          {text}
-        </span>
-      </span>
+      <CloudBody text={text} />
       {above && <CloudTail x={tailX} below />}
     </span>
   );
@@ -127,6 +137,7 @@ export function SeatOverlay({
   onOpenTag,
   openTagsBusy = false,
   bubbles,
+  vacant,
 }: {
   list: DrawList;
   views: Readonly<Record<string, SeatView>>;
@@ -140,6 +151,8 @@ export function SeatOverlay({
   openTagsBusy?: boolean;
   /** Seat id to speech-bubble text. */
   bubbles?: Readonly<Record<string, string>>;
+  /** Present members whose character is off-seat: no tag or bubble at the seat, they follow the character (PRE-06). */
+  vacant?: ReadonlySet<string>;
 }) {
   const { bounds } = list;
   const size = canvasSize(bounds, zoom);
@@ -162,7 +175,10 @@ export function SeatOverlay({
   if (always) {
     // Only a present member (a character is drawn) gets an always-visible tag (D149).
     const named = list.seats.filter(
-      (s) => presence?.[s.id] === "present" && (views[s.id] ?? EMPTY).avatarSeed !== null,
+      (s) =>
+        presence?.[s.id] === "present" &&
+        !vacant?.has(s.id) &&
+        (views[s.id] ?? EMPTY).avatarSeed !== null,
     );
     const result = layoutTags({
       seats: named.map((s) => ({
@@ -187,7 +203,13 @@ export function SeatOverlay({
         const seatPresence = always ? presence?.[seat.id] : undefined;
         const at = placed.get(seat.id);
         const baseLabel = seatPresence
-          ? roomlayoutCopy.presence.seatLabel(seat.code, state, view.name, seatPresence)
+          ? roomlayoutCopy.presence.seatLabel(
+              seat.code,
+              state,
+              view.name,
+              seatPresence,
+              vacant?.has(seat.id) === true,
+            )
           : roomlayoutCopy.seatLabel(seat.code, state, view.name);
         const label = seat.devicesHere
           ? `${baseLabel}, ${roomlayoutCopy.devicesHereLabel}`
@@ -286,7 +308,7 @@ export function SeatOverlay({
       {always &&
         bubbles &&
         list.seats.map((seat) =>
-          bubbles[seat.id] ? (
+          bubbles[seat.id] && !vacant?.has(seat.id) ? (
             <Bubble
               key={`bubble:${seat.id}`}
               text={bubbles[seat.id]}

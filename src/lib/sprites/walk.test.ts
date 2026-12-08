@@ -452,6 +452,24 @@ describe("hidden seats, skip", () => {
     expect(drawPresence(undefined, hidden)).toBeUndefined();
   });
 
+  it("drawPresence marks present off-seat seats vacant; absent seats stay as they are", () => {
+    const presence: P = { a: "present", b: "away" };
+    expect(drawPresence(presence, new Set(), new Set(["a", "b", "zz"]))).toEqual({
+      a: "vacant",
+      b: "away",
+    });
+  });
+
+  it("drawPresence: away (walk-in) wins over vacant; same object when both sets are empty; undefined stays undefined", () => {
+    const presence: P = { a: "present", b: "present" };
+    expect(drawPresence(presence, new Set(["a"]), new Set(["a", "b"]))).toEqual({
+      a: "away",
+      b: "vacant",
+    });
+    expect(drawPresence(presence, new Set(), new Set())).toBe(presence);
+    expect(drawPresence(undefined, new Set(), new Set(["a"]))).toBeUndefined();
+  });
+
   it("skipAll empties the walks", () => {
     const state = run([{ kind: "in", seat: "a", who: who("m1") }]);
     expect(skipAll(state).walks).toEqual([]);

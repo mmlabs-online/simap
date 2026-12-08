@@ -9,6 +9,7 @@ import { ZoomStepper } from "./ZoomControl";
 import { MoveCue } from "./MoveCue";
 import { buildDrawList } from "@/lib/sprites/placement";
 import { walkGrid } from "@/lib/sprites/walk-path";
+import type { RoomLayout } from "@/lib/sprites/layout";
 import type { SeatShapeRef } from "@/lib/seat-sets/shape";
 
 const loaded = vi.hoisted(() => ({ on: false }));
@@ -218,5 +219,63 @@ describe("RoomMap tint", () => {
     expect(html).toContain("Can&#x27;t reach");
     expect(html).toContain("<path");
     expect(html).toContain("pointer-events-none");
+  });
+});
+
+describe("RoomMap export button", () => {
+  const layout: RoomLayout = {
+    w: 8,
+    h: 6,
+    floors: [],
+    fixtures: [],
+    seats: [{ id: "s", code: "A1", sprite: "desk.single", x: 3, y: 2, rotation: 0 }],
+  };
+  const html = (exportName?: string) =>
+    renderToStaticMarkup(
+      <RoomMap layout={layout} seatViews={{}} zoom={1} exportName={exportName} />,
+    );
+  it("is a labelled button when exportName is set", () => {
+    loaded.on = true;
+    const h = html("A-101");
+    expect(h).toMatch(
+      new RegExp(`<button[^>]*type="button"[^>]*>${roomlayoutCopy.exportPng}</button>`),
+    );
+    expect(h).not.toContain('role="alert"');
+  });
+  it("is absent without exportName and while the atlas loads", () => {
+    loaded.on = true;
+    expect(html()).not.toContain(roomlayoutCopy.exportPng);
+    loaded.on = false;
+    expect(html("A-101")).not.toContain(roomlayoutCopy.exportPng);
+    loaded.on = true;
+  });
+});
+
+describe("RoomMap remote positions (GAME-032)", () => {
+  it("without `move`, remote positions render the map for a viewer who cannot steer", () => {
+    loaded.on = true;
+    const html = renderToStaticMarkup(
+      <RoomMap
+        layout={{
+          w: 8,
+          h: 6,
+          floors: [],
+          fixtures: [],
+          seats: [{ id: "s", code: "A1", sprite: "desk.single", x: 3, y: 2, rotation: 0 }],
+        }}
+        seatViews={{}}
+        zoom={1}
+        presenceView={{
+          roomId: "r",
+          openTags: [],
+          onOpenTag: () => {},
+          busy: false,
+          focusSeat: null,
+          positions: { s: { x: 1, y: 1, sit: false } },
+        }}
+      />,
+    );
+    expect(html).toContain("<canvas");
+    expect(html).not.toContain('role="alert"');
   });
 });

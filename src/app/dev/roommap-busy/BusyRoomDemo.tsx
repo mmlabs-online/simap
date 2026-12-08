@@ -1,0 +1,163 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { buildDrawList } from "@/lib/sprites/placement";
+import { registrySpecs } from "@/lib/sprites/item-spec";
+import { atSeat, type Motion } from "@/lib/sprites/move";
+import { findPath, walkGrid, type Tile } from "@/lib/sprites/walk-path";
+import { STEP_MS, type ActiveWalk } from "@/lib/sprites/walk";
+import { paintRoom } from "@/ui/roomlayout/paint";
+import { useAtlas } from "@/ui/roomlayout/useAtlas";
+import { WalkLayer } from "@/ui/roomlayout/WalkLayer";
+import { DEMO_FIXTURE_MARKER } from "../roommap/fixture";
+import { BAR_MS, busyLayout, busyViews, frameStats, pruneWindow, type Stats } from "./busy-fixture";
+
+const WALKERS = 8;
+const STEPS = 10;
+
+/** Dev-only busy room (GAME-029, VIS-05): 8 looping walkers, one standing own character, idle and ambient on every seat. */
+export function BusyRoomDemo() {
+  const { atlas } = useAtlas();
+  const [zoom, setZoom] = useState(1);
+  const layout = useMemo(busyLayout, []);
+  const grid = useMemo(() => walkGrid(layout, registrySpecs), [layout]);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  const list = useMemo(() => {
+    if (!atlas) return null;
+    const { views, presence, devices } = busyViews(layout);
+    return buildDrawList(layout, views, atlas.manifest, devices, undefined, {
+      presence,
+      idle: true,
+      ambient: true,
+      depth: true,
+    });
+  }, [atlas, layout]);
+
+  const spots = useMemo(() => {
+    const out: Tile[] = [];
+    for (let i = 0; i < grid.free.length; i++) {
+      if (grid.free[i]) out.push({ x: i % grid.w, y: Math.floor(i / grid.w) });
+    }
+    return out;
+  }, [grid]);
+
+  const plan = useMemo(() => {
+    const pick = () => spots[Math.floor(Math.random() * spots.length)];
+    return (from: (Tile | null)[]): ActiveWalk[] =>
+      from.map((start, n) => {
+        let path: Tile[] | null = null;
+        for (let tries = 0; tries < 50 && !path; tries++) {
+          const a = start ?? pick();
+          const found = findPath(grid, [a], pick());
+          if (found && found.length >= 6 && found.length <= 16) path = found;
+        }
+        const who = { seed: `walker-${n}`, look: null };
+        return {
+          id: who.seed,
+          seed: who.seed,
+          kind: "walk",
+          mode: "move",
+          who,
+          path: path ?? [pick()],
+          t0: performance.now(),
+          // The same length for all, so the eight stay in motion together.
+          duration: STEP_MS * STEPS,
+          leadMs: 0,
+          tailMs: 0,
+          startPose: null,
+          endPose: null,
+          hideSeat: null,
+        };
+      });
+  }, [grid, spots]);
+
+  const [walks, setWalks] = useState<ActiveWalk[]>([]);
+  useEffect(() => {
+    if (spots.length > 0) setWalks(plan(Array.from({ length: WALKERS }, () => null)));
+  }, [spots, plan]);
+
+  const own = useMemo<Motion | null>(() => {
+    const tile = spots[Math.floor(spots.length / 2)];
+    if (!tile) return null;
+    const m = atSeat("own", { seed: "own", look: null });
+    return { ...m, rest: { kind: "stand", tile, dir: "s" } };
+  }, [spots]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !atlas || !list) return;
+    paintRoom(canvas, atlas, list, zoom);
+  }, [atlas, list, zoom]);
+
+  const [readout, setReadout] = useState<Stats | null>(null);
+  useEffect(() => {
+    const seen: { t: number; d: number }[] = [];
+    let last = 0;
+    let id = 0;
+    const loop = (t: number) => {
+      if (last > 0) seen.push({ t, d: t - last });
+      last = t;
+      pruneWindow(seen, t);
+      id = requestAnimationFrame(loop);
+    };
+    id = requestAnimationFrame(loop);
+    const tick = setInterval(() => setReadout(frameStats(seen.map((s) => s.d))), 1000);
+    // Restarting the window (zoom change) starts a fresh measurement.
+    return () => {
+      cancelAnimationFrame(id);
+      clearInterval(tick);
+    };
+  }, [zoom]);
+
+  return (
+    <main className="space-y-3 p-4" data-demo-fixture={DEMO_FIXTURE_MARKER}>
+      <div className="flex items-center gap-3 font-mono text-sm">
+        {[1, 2].map((z) => (
+          <button
+            key={z}
+            type="button"
+            aria-pressed={zoom === z}
+            className="rounded border px-2 py-1 aria-pressed:bg-slate-200"
+            onClick={() => setZoom(z)}
+          >
+            {z}x
+          </button>
+        ))}
+        <output data-testid="frame-readout">
+          {readout
+            ? `frames ${readout.frames}, p50 ${readout.p50.toFixed(1)} ms, p95 ${readout.p95.toFixed(1)} ms, over ${BAR_MS} ms ${(readout.over * 100).toFixed(1)}%`
+            : "measuring"}
+        </output>
+      </div>
+      {atlas && list && (
+        <div className="relative inline-block">
+          <canvas
+            ref={canvasRef}
+            aria-hidden="true"
+            className="block"
+            style={{ imageRendering: "pixelated" }}
+          />
+          <WalkLayer
+            atlas={atlas}
+            walks={walks}
+            own={own}
+            onOwnSettle={() => {}}
+            onOwnFrame={() => {}}
+            remote={[]}
+            onRemoteSettle={() => {}}
+            idle={list.idle ?? []}
+            ambient={list.ambient ?? []}
+            occluders={list.occluders ?? []}
+            top={list.top ?? []}
+            bounds={list.bounds}
+            zoom={zoom}
+            onDone={() => setWalks((w) => plan(w.map((x) => x.path[x.path.length - 1] ?? null)))}
+            onIdleFail={() => {}}
+            onAmbientFail={() => {}}
+          />
+        </div>
+      )}
+    </main>
+  );
+}

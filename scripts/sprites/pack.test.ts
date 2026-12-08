@@ -177,8 +177,9 @@ describe("sprite packer", () => {
     const v = validateSpriteManifest(manifest, readPngSize(png));
     expect(v.ok ? [] : v.errors).toEqual([]);
     expect(Object.keys(manifest.frames).sort()).toEqual(
-      FRAME_KEYS.filter((k) => !REGISTRY[k].variantOf),
+      FRAME_KEYS.filter((k) => !REGISTRY[k].variantOf && !REGISTRY[k].artOf),
     );
+    expect(manifest.frames["chair.public.s"]).toBeUndefined(); // artOf keys without art get no frame (GAME-026)
     expect(new Set(Object.values(manifest.meta.sources))).toEqual(new Set(["placeholder"]));
   });
 

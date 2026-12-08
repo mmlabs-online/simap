@@ -15,8 +15,12 @@ import { ambientOn } from "@/lib/sprites/ambient";
 import { hasTransition } from "@/lib/sprites/character";
 import { idleOn } from "@/lib/sprites/idle";
 import { followScroll } from "@/lib/sprites/camera-follow";
-import { ownHiddenSeat } from "@/lib/sprites/move";
+import type { PositionWrite } from "@/lib/realtime/position-queue";
+import { seatLook } from "@/lib/sprites/move";
+import { remoteWalking, type RemoteTarget } from "@/lib/sprites/remote";
+import { followPoints, applyFollow, type Follower } from "@/lib/sprites/follow";
 import { clickAction, tileAtPoint, type MoveHandle } from "@/lib/sprites/move-input";
+import { fallbackTile } from "@/lib/sprites/sit-fallback";
 import { buildDrawList, TILE } from "@/lib/sprites/placement";
 import { tintStyle } from "@/lib/sprites/time-tint";
 import { drawPresence } from "@/lib/sprites/walk";
@@ -32,11 +36,16 @@ import {
   frameInner,
   isZoomLimited,
 } from "@/lib/sprites/zoom";
+import { Button } from "../Button";
+import { movementCopy } from "../copy/movement";
 import { roomlayoutCopy } from "../copy/roomlayout";
+import { downloadRoomPng } from "./exportPng";
 import { useOwnMove, useOwnSync } from "./ownMove";
+import { useRemoteMoves, useRemoteSync } from "./remoteMove";
 import type { CatalogImages } from "./catalog-images";
 import { paintRoom } from "./paint";
 import { SeatOverlay } from "./SeatOverlay";
+import { FollowTags, newFollowStore } from "./FollowTags";
 import { useAtlas } from "./useAtlas";
 import { useReducedMotion } from "./useReducedMotion";
 import { useTimeTint } from "./useTimeTint";
@@ -51,6 +60,7 @@ import { useWheelZoom } from "./useWheelZoom";
 import { ZoomStepper } from "./ZoomControl";
 
 const CUE_MS = 1200;
+const NO_TARGETS: Readonly<Record<string, RemoteTarget>> = {};
 const STATUS = "rounded-md border border-divider p-4 text-label font-normal text-text-primary";
 
 /** The loading, error and too-large views of the map. */
@@ -76,6 +86,8 @@ export type MoveInputProps = {
   takenSitSpots?: ReadonlySet<string>;
   /** True while the own character's destination is not its seat ("Sit here" / "Back to my seat" show). */
   onAwayChange: (away: boolean) => void;
+  /** One call per walk start of the own character: where it goes now (GAME-032); the page sends it to the server. */
+  onDestination?: (w: PositionWrite) => void;
   /** The map's controller fills it; null until it mounts, so every intent is a no-op. */
   handle: { current: MoveHandle | null };
 };
@@ -94,6 +106,8 @@ export type PresenceMapProps = {
   bubbles?: Readonly<Record<string, string>>;
   /** Focus this seat's button and scroll it into view when `n` changes. */
   focusSeat: { code: string; n: number } | null;
+  /** Other members' characters by seat id (GAME-032): drawn walking and standing or sitting away from their seat. */
+  positions?: Readonly<Record<string, RemoteTarget>>;
   /** Click and arrow-key movement of the own character; absent for everyone who cannot move (PRE-09). */
   move?: MoveInputProps;
 };
@@ -125,6 +139,8 @@ type Props = {
    * this is called with the fit zoom (null when it cannot be measured). Never re-measured on resize (D91).
    */
   onFit?: (zoom: Zoom | null) => void;
+  /** The room code: shows an "Export PNG" button under the map that downloads `<exportName>.png` (check-in). */
+  exportName?: string;
 };
 
 /** Canvas art plus an HTML seat overlay. Loads `/sprites/office.png|json`; a bad atlas shows an error view. */
@@ -143,6 +159,7 @@ export function RoomMap({
   zoomPlacement = "above",
   minZoom = ZOOM_MIN,
   onFit,
+  exportName,
 }: Props) {
   const { atlas: office, failed, setFailed } = useAtlas();
   const refs = useMemo(
@@ -167,8 +184,13 @@ export function RoomMap({
   );
   const move = presenceView?.move;
   const transition = hasTransition(atlas?.manifest);
-  const own = useOwnMove((away) => presenceView?.move?.onAwayChange(away));
+  const own = useOwnMove(
+    (away) => presenceView?.move?.onAwayChange(away),
+    (w) => presenceView?.move?.onDestination?.(w),
+  );
   const ownMotion = own.snap.motion;
+  const remote = useRemoteMoves();
+  const remoteList = useMemo(() => [...remote.motions.values()], [remote.motions]);
   const {
     walks,
     hidden: walkHidden,
@@ -183,6 +205,8 @@ export function RoomMap({
     transition,
     own: own.store,
     ownWalking: ownMotion?.walk != null,
+    remote: remote.store,
+    remoteWalking: remoteWalking(remote.motions),
   });
   const codes = useMemo(
     () => Object.fromEntries(layout.seats.map((seat) => [seat.id, seat.code])),
@@ -200,22 +224,81 @@ export function RoomMap({
     transition,
     codes,
   });
+  useRemoteSync(remote.store, {
+    roomId: presenceView?.roomId ?? "",
+    targets: presenceView?.positions ?? NO_TARGETS,
+    presence,
+    views: seatViews,
+    grid,
+    reduced,
+    transition,
+    busy: walks.length,
+  });
   const handle = move?.handle;
+  // The refusal handler reads the latest grid, motion and taken spots without re-filling the handle on every redraw.
+  const refusal = useRef({
+    grid,
+    ownMotion,
+    taken: move?.takenSitSpots,
+    ownSeatId: move?.ownSeatId,
+  });
+  refusal.current = { grid, ownMotion, taken: move?.takenSitSpots, ownSeatId: move?.ownSeatId };
+  const [cue, setCue] = useState<{ tile: Tile; n: number; label?: string } | null>(null);
   useEffect(() => {
     if (!handle) return;
-    handle.current = { intent: own.store.intent };
+    handle.current = {
+      intent: own.store.intent,
+      // GAME-033: the sit write was refused (`spot_taken`): stand beside the spot, or go back to the seat, with the cue.
+      spotTaken: (spot) => {
+        const r = refusal.current;
+        if (!r.grid) return;
+        const m = r.ownMotion;
+        const seat = r.ownSeatId ? r.grid.spots[r.ownSeatId] : undefined;
+        const from =
+          m?.walk?.path?.[0] ?? (m && m.rest.kind !== "seat" ? m.rest.tile : seat) ?? spot;
+        const tile = fallbackTile(r.grid, spot, from, r.taken);
+        const out = tile ? own.store.intent({ kind: "goto", tile }) : { ok: false as const };
+        if (!out.ok) own.store.intent({ kind: "seat" });
+        setCue((c) => ({ tile: spot, n: (c?.n ?? 0) + 1, label: movementCopy.spotTaken }));
+      },
+    };
     return () => {
       handle.current = null;
     };
   }, [handle, own.store]);
-  // The own seat draws as away while the character is away from it or walking to or from it.
-  const ownHidden = ownHiddenSeat(ownMotion);
+  // A walk into a seat or out of the room draws the seat away; a character off its seat leaves it vacant (empty chair,
+  // monitor on) and its tag and bubble follow the character (PRE-06). Keyed by value so a settled remote walk that
+  // changes nothing for the static layer does not rebuild the draw list.
+  const ownLook = seatLook(ownMotion);
+  const looks = [ownLook, ...[...remote.motions.values()].map(seatLook)].flatMap((l) =>
+    l ? [l] : [],
+  );
+  const awayKey = looks
+    .filter((l) => l.look === "away")
+    .map((l) => l.seat)
+    .sort()
+    .join("|");
+  const vacantKey = looks
+    .filter((l) => l.look === "vacant")
+    .map((l) => l.seat)
+    .sort()
+    .join("|");
   const hidden = useMemo(
-    () => (ownHidden === null ? walkHidden : new Set([...walkHidden, ownHidden])),
-    [walkHidden, ownHidden],
+    () => new Set([...walkHidden, ...(awayKey ? awayKey.split("|") : [])]),
+    [walkHidden, awayKey],
+  );
+  const vacant = useMemo(
+    () =>
+      new Set(
+        (vacantKey ? vacantKey.split("|") : []).filter(
+          (seat) => presence?.[seat] === "present" && !hidden.has(seat),
+        ),
+      ),
+    [vacantKey, presence, hidden],
   );
   // The static layer shows a character walking in as away until it has sat down.
-  const drawn = useMemo(() => drawPresence(presence, hidden), [presence, hidden]);
+  const drawn = useMemo(() => drawPresence(presence, hidden, vacant), [presence, hidden, vacant]);
+  const followStore = useRef(newFollowStore());
 
   const [idleFailed, setIdleFailed] = useState(false);
   const idleEnabled = idleOn({
@@ -243,6 +326,7 @@ export function RoomMap({
             presence: drawn,
             idle: idleEnabled,
             ambient: ambientEnabled,
+            depth: presenceView !== undefined,
             shapes: seatShapes,
           })
         : null,
@@ -315,12 +399,13 @@ export function RoomMap({
     onRelease: () => own.store.release(),
   });
 
-  const [cue, setCue] = useState<{ tile: Tile; n: number } | null>(null);
   useEffect(() => {
     if (!cue) return;
     const t = setTimeout(() => setCue(null), CUE_MS);
     return () => clearTimeout(t);
   }, [cue]);
+
+  const [exportFailed, setExportFailed] = useState(false);
 
   const focusN = focusSeat?.n;
   const focusCode = focusSeat?.code;
@@ -373,6 +458,17 @@ export function RoomMap({
       el.scrollTop = to.top;
     }
   };
+  // Positions go straight to the elements (no React state per frame).
+  const onFollow = (f: readonly Follower[]) => {
+    const store = followStore.current;
+    store.points = followPoints(
+      f.filter((x) => vacant.has(x.seatId)),
+      atlas.manifest,
+      list.bounds,
+      effective,
+    );
+    applyFollow(store.els, store.points, canvasSize(list.bounds, effective));
+  };
   const ownShown =
     ownMotion !== null && (ownMotion.walk !== null || ownMotion.rest.kind !== "seat");
   const scroll = (
@@ -398,18 +494,28 @@ export function RoomMap({
             className="block"
             style={{ width, height, imageRendering: "pixelated" }}
           />
-          {(walks.length > 0 || idle.length > 0 || ambient.length > 0 || ownShown) && (
+          {(walks.length > 0 ||
+            idle.length > 0 ||
+            ambient.length > 0 ||
+            ownShown ||
+            remoteList.length > 0) && (
             <WalkLayer
               atlas={atlas}
               walks={walks}
               own={ownMotion}
               onOwnSettle={(skip) => (skip ? own.store.skip() : own.store.settle())}
               onOwnFrame={followOwn}
+              remote={remoteList}
+              onRemoteSettle={(skip) => (skip ? remote.store.skip() : remote.store.settle())}
               idle={idle}
               ambient={ambient}
+              occluders={list.occluders ?? []}
+              top={list.top ?? []}
+              images={catalogImages?.source}
               bounds={list.bounds}
               zoom={effective}
               onDone={finish}
+              onFollow={onFollow}
               onIdleFail={() => setIdleFailed(true)}
               onAmbientFail={() => setAmbientFailed(true)}
             />
@@ -425,6 +531,7 @@ export function RoomMap({
           {cue && (
             <MoveCue
               key={cue.n}
+              label={cue.label}
               rect={screenRect(
                 { x: cue.tile.x * TILE, y: cue.tile.y * TILE, w: TILE, h: TILE },
                 list.bounds,
@@ -445,10 +552,46 @@ export function RoomMap({
                   onOpenTag: presenceView.onOpenTag,
                   openTagsBusy: presenceView.busy,
                   bubbles: presenceView.bubbles,
+                  vacant,
                 }
               : {})}
           />
+          {presenceView && vacant.size > 0 && (
+            <FollowTags
+              seats={list.seats
+                .filter((seat) => vacant.has(seat.id))
+                .map((seat) => ({
+                  id: seat.id,
+                  name: seatViews[seat.id]?.name ?? roomlayoutCopy.presence.unnamed,
+                  bubble: presenceView.bubbles?.[seat.id],
+                }))}
+              store={followStore.current}
+              area={canvasSize(list.bounds, effective)}
+            />
+          )}
         </div>
+      )}
+    </div>
+  );
+  const exportControl = exportName !== undefined && !fitting && (
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <Button
+        variant="tonal"
+        size="sm"
+        className="w-full sm:w-auto"
+        onClick={() => {
+          setExportFailed(false);
+          void downloadRoomPng(exportName, atlas, list, seatViews, catalogImages?.source).then(
+            (r) => setExportFailed(r === "failed"),
+          );
+        }}
+      >
+        {roomlayoutCopy.exportPng}
+      </Button>
+      {exportFailed && (
+        <p role="alert" className="text-label font-semibold text-danger">
+          {roomlayoutCopy.exportFailed}
+        </p>
       )}
     </div>
   );
@@ -476,6 +619,7 @@ export function RoomMap({
       ) : (
         scroll
       )}
+      {exportControl}
     </div>
   );
 }

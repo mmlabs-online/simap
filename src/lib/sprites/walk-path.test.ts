@@ -313,3 +313,37 @@ describe("walk targets and sit spots (GAME-025)", () => {
     expect(pathTo(g, [{ x: 1, y: 3 }], { x: 3, y: 4 }).path).not.toBeNull();
   });
 });
+
+describe("chair.public (GAME-026)", () => {
+  const withChair = (rotation: Rotation) =>
+    grid(
+      room({
+        seats: [desk("s", 4, 2)],
+        fixtures: [door, fx("cp", "chair.public", 2, 3, rotation), plant("p", 6, 0)],
+      }),
+    );
+
+  it("its tile blocks pass-through, is not free, and is a sit target facing its rotation", () => {
+    for (const [r, dir] of [
+      [0, "s"],
+      [90, "e"],
+      [180, "n"],
+      [270, "w"],
+    ] as const) {
+      const g = withChair(r);
+      expect(isBlocked(g, { x: 2, y: 3 })).toBe(true);
+      expect(g.free[3 * g.w + 2]).toBe(0);
+      expect(Object.keys(g.sitSpots)).toEqual(["2,3"]);
+      expect(walkTarget(g, { x: 2, y: 3 })).toEqual({ ok: true, kind: "sit", dir, pose: "sit" });
+    }
+  });
+
+  it("pathTo ends on it and no path crosses it", () => {
+    const g = withChair(0);
+    const r = pathTo(g, [{ x: 3, y: 0 }], { x: 2, y: 3 });
+    expect(r.path?.at(-1)).toEqual({ x: 2, y: 3 });
+    const other = pathTo(g, [{ x: 1, y: 3 }], { x: 3, y: 3 });
+    expect(other.path).not.toBeNull();
+    expect(other.path!.some((t) => t.x === 2 && t.y === 3)).toBe(false);
+  });
+});

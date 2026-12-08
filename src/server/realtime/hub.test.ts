@@ -58,6 +58,72 @@ const msub = (): MemberSubscriber & { sent: string[] } => {
 const M1 = "eeeeeeee-3333-4333-8333-333333333333";
 const M2 = "ffffffff-3333-4333-8333-333333333333";
 
+describe("hub deliverLocal", () => {
+  it("reaches every subscriber of org:room, once per 250 ms window, and again after the flush", () => {
+    const { hub, tm } = setup();
+    const a = sub();
+    const b = sub();
+    hub.subscribe(O1, R1, "u1", a);
+    hub.subscribe(O1, R1, "u2", b);
+    hub.deliverLocal(O1, R1, "positions");
+    hub.deliverLocal(O1, R1, "positions");
+    hub.deliverLocal(O1, R1, "positions");
+    expect(a.sent).toEqual([]);
+    tm.advance(250);
+    expect(a.sent).toEqual(["positions"]);
+    expect(b.sent).toEqual(["positions"]);
+    hub.deliverLocal(O1, R1, "positions");
+    tm.advance(250);
+    expect(a.sent).toEqual(["positions", "positions"]);
+  });
+
+  it("merges per kind", () => {
+    const { hub, tm } = setup();
+    const a = sub();
+    hub.subscribe(O1, R1, "u1", a);
+    hub.deliverLocal(O1, R1, "positions");
+    hub.deliver(buildRoomSignal(O1, R1, "presence"));
+    hub.deliverLocal(O1, R1, "positions");
+    tm.advance(250);
+    expect([...a.sent].sort()).toEqual(["positions", "presence"]);
+  });
+
+  it("other room and other org get nothing; no subscribers arms no timer", () => {
+    const { hub, tm } = setup();
+    const a = sub();
+    const b = sub();
+    const c = sub();
+    hub.subscribe(O1, R2, "u1", a);
+    hub.subscribe(O2, R1, "u1", b);
+    hub.subscribe(O1, R1, "u1", c);
+    hub.deliverLocal(O1, R1, "positions");
+    tm.advance(1000);
+    expect(a.sent).toEqual([]);
+    expect(b.sent).toEqual([]);
+    expect(c.sent).toEqual(["positions"]);
+    const empty = setup();
+    empty.hub.deliverLocal(O1, R1, "positions");
+    expect(empty.tm.pending()).toBe(0);
+  });
+
+  it("a throwing subscriber does not stop the others; callerStreams is unchanged", () => {
+    const { hub, tm } = setup();
+    const bad: Subscriber = {
+      send: () => {
+        throw new Error("x");
+      },
+      close: vi.fn(),
+    };
+    const ok = sub();
+    hub.subscribe(O1, R1, "u1", bad);
+    hub.subscribe(O1, R1, "u2", ok);
+    hub.deliverLocal(O1, R1, "positions");
+    tm.advance(250);
+    expect(ok.sent).toEqual(["positions"]);
+    expect(hub.callerStreams(O1, R1, "u1")).toEqual({ open: true, closedAt: null });
+  });
+});
+
 describe("hub", () => {
   it("subscribe / unsubscribe: size back to 0, unsubscribe idempotent, no timers left", () => {
     const { hub, tm } = setup();
@@ -332,5 +398,52 @@ describe("hub", () => {
       expect(hub.size()).toBe(1);
       expect(hub.subscribe(O1, R1, "u2", sub())).not.toBeNull();
     });
+  });
+});
+
+describe("hub callerStreams (PRE-09 liveness)", () => {
+  it("is open while any stream is open; closedAt is set when the last one closes", () => {
+    const { hub, tm } = setup();
+    expect(hub.callerStreams(O1, R1, "u1")).toEqual({ open: false, closedAt: null });
+    const a = hub.subscribe(O1, R1, "u1", sub())!;
+    const b = hub.subscribe(O1, R1, "u1", sub())!;
+    expect(hub.callerStreams(O1, R1, "u1")).toEqual({ open: true, closedAt: null });
+    a();
+    expect(hub.callerStreams(O1, R1, "u1")).toEqual({ open: true, closedAt: null });
+    tm.advance(5000);
+    b();
+    expect(hub.callerStreams(O1, R1, "u1")).toEqual({ open: false, closedAt: tm.now() });
+    expect(hub.callerStreams(O1, R1, "u2").closedAt).toBeNull();
+    expect(hub.callerStreams(O2, R1, "u1").closedAt).toBeNull();
+  });
+
+  it("subscribe clears closedAt", () => {
+    const { hub } = setup();
+    hub.subscribe(O1, R1, "u1", sub())!();
+    expect(hub.callerStreams(O1, R1, "u1").closedAt).not.toBeNull();
+    hub.subscribe(O1, R1, "u1", sub());
+    expect(hub.callerStreams(O1, R1, "u1")).toEqual({ open: true, closedAt: null });
+  });
+
+  it("closeAll records closedAt = now for every open caller", () => {
+    const { hub, tm } = setup();
+    hub.subscribe(O1, R1, "u1", sub());
+    hub.subscribe(O1, R1, "u2", sub());
+    tm.advance(1234);
+    hub.closeAll();
+    for (const u of ["u1", "u2"])
+      expect(hub.callerStreams(O1, R1, u)).toEqual({ open: false, closedAt: tm.now() });
+  });
+
+  it("prunes old closed times once the map is large", () => {
+    const tm = fakeTimers();
+    const hub = createHub({ ...tm, closedKeepMs: 1000 });
+    hub.subscribe(O1, R1, "old", sub())!();
+    tm.advance(5000);
+    for (let i = 0; i < 300; i++) hub.subscribe(O1, R1, `u${i}`, sub())!();
+    // every u<i> is open; close them all to grow the map past 256
+    hub.closeAll();
+    expect(hub.callerStreams(O1, R1, "old").closedAt).toBeNull();
+    expect(hub.callerStreams(O1, R1, "u299").closedAt).toBe(tm.now());
   });
 });

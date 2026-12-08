@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registrySpecs } from "@/lib/sprites/item-spec";
 import type { RoomLayout, SeatView } from "@/lib/sprites/layout";
+import type { PositionWrite } from "@/lib/realtime/position-queue";
 import { planWalk } from "@/lib/sprites/walk";
 import { walkGrid } from "@/lib/sprites/walk-path";
 import { createOwnMove, type OwnSync } from "./ownMove";
@@ -32,7 +33,12 @@ const view = (seed: string | null): SeatView => ({
 function setup(over: Partial<OwnSync> = {}) {
   let t = 1000;
   const away: boolean[] = [];
-  const store = createOwnMove({ now: () => t, onAway: (a) => away.push(a) });
+  const writes: PositionWrite[] = [];
+  const store = createOwnMove({
+    now: () => t,
+    onAway: (a) => away.push(a),
+    onDestination: (w) => writes.push(w),
+  });
   const input = (o: Partial<OwnSync> = {}): OwnSync => ({
     roomId: "r1",
     ownSeatId: "a",
@@ -49,6 +55,7 @@ function setup(over: Partial<OwnSync> = {}) {
   return {
     store,
     away,
+    writes,
     input,
     at: (ms: number) => {
       t = ms;
@@ -251,5 +258,62 @@ describe("createOwnMove", () => {
     s.store.settle();
     expect(s.motion()!.rest).toEqual({ kind: "seat" });
     expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("createOwnMove onDestination (GAME-032)", () => {
+  it("a walk start writes once: a free tile, a sit spot, then back to the seat as a reset", () => {
+    const s = setup();
+    s.store.intent({ kind: "goto", tile: { x: 6, y: 2 } });
+    expect(s.writes).toEqual([{ kind: "move", x: 6, y: 2, sit: false }]);
+    const sit = Object.values(grid.sitSpots)[0];
+    if (sit) {
+      s.store.intent({ kind: "sit", spot: sit });
+      expect(s.writes.at(-1)).toEqual({ kind: "move", x: sit.x, y: sit.y, sit: true });
+    }
+    s.store.intent({ kind: "seat" });
+    expect(s.writes.at(-1)).toEqual({ kind: "reset" });
+  });
+
+  it("a refused intent and the same destination twice do not write again", () => {
+    const s = setup();
+    s.store.intent({ kind: "goto", tile: { x: 6, y: 2 } });
+    s.store.intent({ kind: "goto", tile: { x: 6, y: 2 } });
+    expect(s.store.intent({ kind: "goto", tile: { x: 99, y: 99 } }).ok).toBe(false);
+    expect(s.writes).toHaveLength(1);
+  });
+
+  it("a held-key step chained in settle writes its new tile", () => {
+    const s = setup();
+    s.store.intent({ kind: "goto", tile: { x: 6, y: 2 } });
+    s.at(end(s.motion()!));
+    s.store.settle();
+    s.store.intent({ kind: "step", dir: "e" });
+    expect(s.writes).toHaveLength(2);
+    expect(s.writes[1]).toEqual({ kind: "move", x: 7, y: 2, sit: false });
+    s.at(end(s.motion()!));
+    s.store.settle();
+    expect(s.writes).toHaveLength(3);
+    expect(s.writes[2]).toEqual({ kind: "move", x: 8, y: 2, sit: false });
+  });
+
+  it("presence, sync, adopt, skip and release never write", () => {
+    const s = setup();
+    const p = { grid, reduced: false, transition: true };
+    s.store.presence([{ kind: "out", seat: "a", who }], p);
+    s.store.sync(s.input({ roomId: "r2" }));
+    s.store.skip();
+    s.store.release();
+    s.store.sync(s.input({ roomId: "r2", reduced: true }));
+    expect(s.writes).toEqual([]);
+  });
+
+  it("without ownSeatId the intent is refused and nothing is written; reduced motion still writes once", () => {
+    const s = setup({ ownSeatId: null });
+    expect(s.store.intent({ kind: "goto", tile: { x: 6, y: 2 } }).ok).toBe(false);
+    expect(s.writes).toEqual([]);
+    const r = setup({ reduced: true });
+    r.store.intent({ kind: "goto", tile: { x: 6, y: 2 } });
+    expect(r.writes).toEqual([{ kind: "move", x: 6, y: 2, sit: false }]);
   });
 });

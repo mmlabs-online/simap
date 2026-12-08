@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | MERGED |
 | Priority | P1 |
 | Size | M |
 | Areas | api, security, architecture |
 | Gate | none |
 | Depends on | GAME-025 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 2 |
 | Created | 2026-12-07 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/338 |
 
 Track: GAME (runs on `main`, D144). Branch `ticket/GAME-030` from `origin/main`; PR into `main`.
 
@@ -49,6 +49,24 @@ Spec PRE-09 *Shared positions*; §4 Room position; OQ-120, OQ-125 (D152); R6, R7
 - DB: route test for check-in checks (`pnpm test:db`).
 
 ## Notes / answers from Ming
-—
+- Plan approved (2026-12-07, batch 2026-12-07-3)
+- Merge approved (2026-12-07, batch 2026-12-07-3)
+- Batch questions 4–7: defaults (Ming, 2026-12-07: "duyệt hết; cho merge GAME-029…033; câu hỏi theo mặc định")
 
 ## Handoff
+
+### 2026-12-07 — claude — DONE
+- Agent calls: 9:
+  - PLAN: api-platform-engineer×1 39k, software-architect×1 49k, planner×1 97k.
+  - Build: implementer×3 (98k attempt 1, plus 103k for the db-test fix resumed, plus 49k rework), reviewer×2 (71k, 50k), security auditor×2 (52k, 33k).
+- Done:
+  - Attempt 1: REWORK for the stale walk-grid cache. Attempt 2: PASS. Security PASS on both.
+  - test:db ran on a throwaway local Postgres (16, port 55432); 3 fixture errors in the new DB tests were fixed in attempt 1.
+  - PR https://github.com/mmlabs-online/simap/pull/338 (Medium, merge approved).
+- Next: CI, then the merge rule.
+- Gotchas:
+  - GAME-031 builds on `hub.callerStreams` and `setOwnPosition`.
+  - Non-blocking should-fixes are listed in the PR (the positions.ts:206 guard, and a test that does not prove the guard).
+
+### 2026-12-07 — claude — MERGED
+- #338 green, tier medium, merge approved; squash-merged by the agent (6f182efd). Checks on main green (6731 tests, test:db 716).

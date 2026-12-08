@@ -13,7 +13,11 @@ export type MoveIntent =
 export type MoveOutcome = { ok: true } | { ok: false; reason: "unreachable" | "invalid" };
 
 /** Filled by the map's controller (GAME-028); lets controls outside the map send intents. */
-export type MoveHandle = { intent: (i: MoveIntent) => MoveOutcome };
+export type MoveHandle = {
+  intent: (i: MoveIntent) => MoveOutcome;
+  /** The server refused a sit write with `spot_taken` (GAME-033): walk to a free tile next to the spot, show the cue. */
+  spotTaken: (spot: Tile) => void;
+};
 
 /** Only a member checked in to the shown room moves (PRE-09). Browse mode and the super-admin have no presence. */
 export function canSteer(a: { myRoomId: string | null; shownRoomId: string | null }): boolean {

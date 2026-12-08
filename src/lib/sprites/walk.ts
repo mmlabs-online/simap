@@ -11,7 +11,7 @@ import {
   type Pose,
 } from "./character";
 import type { SeatView } from "./layout";
-import { TILE, type DrawOp } from "./placement";
+import { TILE, type DrawnPresence, type DrawOp } from "./placement";
 import type { PixelLook } from "./pixel-look";
 import type { SpriteManifest } from "./types";
 import { findPath, pathFromDoor, type Tile, type WalkGrid } from "./walk-path";
@@ -300,16 +300,23 @@ export function hiddenSeats(state: WalkState): ReadonlySet<string> {
   return new Set(state.walks.flatMap((w) => (w.hideSeat === null ? [] : [w.hideSeat])));
 }
 
-/** The presence the static layer draws: hidden seats count as away. The same object when nothing is hidden. */
+/**
+ * The presence the static layer draws: hidden seats count as away (a walk-in wins); `vacant` seats of present members
+ * draw an empty chair with the monitor on. The same object when both sets are empty.
+ */
 export function drawPresence(
   presence: Presence | undefined,
   hidden: ReadonlySet<string>,
-): Presence | undefined {
-  if (!presence || hidden.size === 0) return presence;
-  const out: Record<string, SeatPresence> = { ...presence };
+  vacant: ReadonlySet<string> = EMPTY_SET,
+): Readonly<Record<string, DrawnPresence>> | undefined {
+  if (!presence || (hidden.size === 0 && vacant.size === 0)) return presence;
+  const out: Record<string, DrawnPresence> = { ...presence };
+  for (const seat of vacant) if (out[seat] === "present") out[seat] = "vacant";
   for (const seat of hidden) if (seat in out) out[seat] = "away";
   return out;
 }
+
+const EMPTY_SET: ReadonlySet<string> = new Set();
 
 /** Everything jumps to its end state. */
 export const skipAll = (_state: WalkState): WalkState => NO_WALKS;

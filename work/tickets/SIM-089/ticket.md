@@ -2,51 +2,61 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux, api, db |
 | Gate | plan-approval |
 | Depends on | — |
-| Needs Ming | M-108 |
+| Needs Ming | M-108 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-08T01:10:36Z |
 | PR | — |
 
-> **Idea, parked.** Recorded from the 2026-12-02 brainstorm session; not to be built yet. Ming decides scope (M-108),
-> then the ticket is refined (scope, acceptance criteria, possibly a split) before `/run`.
-
 ## Goal
-A checked-in member can set a short status (e.g. busy, in a meeting, at lunch) that colleagues see on their character and in the Online list, so they know whether to walk over.
+A checked-in member can set a short status (Busy, In a meeting, At lunch, Focus) that colleagues see on their character and in the Online list, so they know whether to walk over.
 
 ## Scope reference
-§10 Later candidates: presence social extras (PRE phase P3); not in v1. Builds on PRE-06. Needs Ming's scope decision (spec §10).
+`docs/spec-v1.md` PRE-10 Presence status (D156; Ming 2026-12-08, M-108). Builds on PRE-03, PRE-05, PRE-06 and the D93 presence signal.
 
 ## Scope
-- A fixed list of statuses (no free text), set from the check-in view while checked in.
-- Shown as a small icon over the character on the room map and next to the name in the Online list.
-- Status clears on check-out and at the end of the UTC+7 day (PRE-05).
+- Four fixed statuses: Busy, In a meeting, At lunch, Focus (no free text). Set and cleared from the check-in view while checked in.
+- Stored on the member's presence row (forward-only expand migration, R2): ends with the presence (check-out, PRE-05 day end); a seat move keeps it; a new check-in starts with none.
+- Shown as an icon over the character on the room map and as icon + text beside the name in the Online list; never colour alone (D98).
+- Changes reach viewers through the existing `presence` room signal (D93) and the PRE-06 fallback poll.
 
 ## Out of scope
 - Free-text or custom statuses, calendar-driven statuses, notifications.
+- Hand-slot props for statuses (VIS-02 P3, VIS-06): later candidate (§10, D156).
 
 ## Acceptance criteria
-_Draft; refine after Ming's scope decision._
-- [ ] A checked-in member can pick one status from a fixed list and clear it.
-- [ ] Other members of the org see the status on the map and in the Online list within the PRE-06 refresh (poll or SSE signal).
-- [ ] Status is cleared on check-out and at day end; a member who is not checked in cannot set one (422 `not_allowed`).
-- [ ] Status is org-scoped and display-only (D78).
+- [ ] A checked-in member can pick one of the four statuses and clear it from the check-in view.
+- [ ] Without an active check-in the API refuses with 409 `not_checked_in`; an unknown status is 422 (validator in `src/lib/validate/`). No 401/403 after the auth wrapper (R7).
+- [ ] Other members viewing the room see the icon over the character and icon + text in the Online list within about a second (presence signal) or the PRE-06 fallback poll.
+- [ ] The status is gone after check-out and after the work date ends (earlier work date counts as ended); a seat move keeps it; a new check-in starts with none.
+- [ ] Org-scoped (R6), display-only (D78): not in exports, search, the Dashboard; no audit row.
+- [ ] Icon has screen-reader text; readable at every zoom like name tags (D80); reduced motion respected.
 
 ## Technical notes
-- Storing the status needs a migration (column on the presence row, likely), hence High path. Open: the status list and icons.
+- Migration adds a nullable status column (or equivalent) on the presence row with a CHECK on the four values: High path → plan approval and Ming merges.
+- Status keys and icons: plan choice (original pixel icons, D45); copy in `src/ui/copy/`.
 
 ## Test plan
-- Unit: to define at refinement.
-- Manual: to define at refinement.
+- Unit: status validator; presence service set/clear rules (check-out, earlier work date, move keeps it); route handler codes.
+- DB (`pnpm test:db`): set/clear scoped by org; cleared on check-out.
+- Manual: two browsers in one room; set each status, check map icon and Online list; check out and back in.
 
 ## Notes / answers from Ming
-—
+Plan approved (2026-12-08, Ming: "duyệt plan SIM-089, chạy tiếp"; M-149). Confirm-in-chat points 1–5 of the plan accepted with their defaults.
+- 2026-12-08 Ming (M-108): "Làm, 4 trạng thái" → D156; scope written as spec PRE-10. Ticket refined from the parked idea.
 
 ## Handoff
 - 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-108.
+- 2026-12-08 — claude — scope decided (M-108, D156); spec PRE-10 added; ticket refined, unparked, runnable.
+
+### 2026-12-08 — claude — BLOCKED
+- Agent calls: 3 (frontend-developer×1 40k, ux-architect×1 37k, planner×1 123k; default models)
+- Done: consult (frontend-developer, ux-architect; max 2 consultants, db/api not consulted); plan.md READY, no blocking questions.
+- In progress / next: Ming approves the plan (M-149, migration = High path); then /run SIM-089 resumes at IMPLEMENT.
+- Gotchas: status must be reset on same-day reopen, check-out and system end (end.ts); map redraw needs its own status key; column named `status_key` (members already has `status`).

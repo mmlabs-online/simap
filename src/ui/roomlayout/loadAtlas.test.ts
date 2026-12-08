@@ -37,6 +37,17 @@ function makeImage(outcome: "load" | "error" | "hang" = "load") {
 const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 
 describe("loadAtlas", () => {
+  it("the loaded atlas carries the chair.public fallback frames (GAME-026)", async () => {
+    const img = makeImage();
+    const result = await loadAtlas({ fetch: async () => ok(json), createImage: () => img.image });
+    if (!result.ok) throw new Error("load failed");
+    for (const d of ["n", "e", "s", "w"])
+      expect(result.atlas.manifest.frames[`chair.public.${d}`]).toEqual({
+        ...json.frames[`chair.office.${d}`],
+        blocks: true,
+      });
+  });
+
   it("loads JSON first, then the image, then validates with natural size", async () => {
     const calls: string[] = [];
     const img = makeImage();

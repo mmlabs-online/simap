@@ -166,3 +166,20 @@ describe("RoomMapSection seat shapes", () => {
     expect(seen.at(-1)?.shapes).toBeUndefined();
   });
 });
+
+describe("RoomMapSection export gating", () => {
+  const withExport = (state: MapLoadState) =>
+    renderToStaticMarkup(
+      <RoomMapSection state={state} onRetry={() => {}} onSelect={() => {}} exportName="A-101" />,
+    );
+  it("no export while loading, on error, for an empty layout or before the atlas is ready", () => {
+    for (const state of [
+      { status: "loading", view: null, errorCode: null } as MapLoadState,
+      { status: "error", view: null, errorCode: "unavailable" } as MapLoadState,
+      ready(view({ empty: true })),
+      ready(view()),
+    ]) {
+      expect(withExport(state)).not.toContain(roomlayoutCopy.exportPng);
+    }
+  });
+});

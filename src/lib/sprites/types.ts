@@ -23,6 +23,8 @@ export type RegistryEntry = {
   shadow: boolean;
   /** Not required in the manifest (renderer falls back to older keys). */
   optional?: boolean;
+  /** Draws with this key's manifest frame until it has its own art (GAME-026); never packed. */
+  artOf?: string;
   /** Variant key of another (base) key; never placeable (GAME-009). */
   variantOf?: string;
   states?: { on: string };

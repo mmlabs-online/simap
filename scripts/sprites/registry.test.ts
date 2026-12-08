@@ -180,4 +180,17 @@ describe("sprite registry", () => {
       }
     }
   });
+
+  it("artOf keys are exactly chair.public.{e,n,s,w}, each borrowing an existing plain key of the same dir and size (GAME-026)", () => {
+    const keys = FRAME_KEYS.filter((k) => REGISTRY[k].artOf);
+    expect(keys).toEqual(["e", "n", "s", "w"].map((d) => `chair.public.${d}`));
+    for (const k of keys) {
+      const e = REGISTRY[k];
+      const src = REGISTRY[e.artOf!];
+      expect(src, k).toBeDefined();
+      expect(src.artOf, k).toBeUndefined();
+      expect([src.dir, src.tiles], k).toEqual([e.dir, e.tiles]);
+      expect(e.optional, k).toBeUndefined();
+    }
+  });
 });

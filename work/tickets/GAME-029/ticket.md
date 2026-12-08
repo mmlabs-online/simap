@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | MERGED |
 | Priority | P1 |
 | Size | M |
 | Areas | ui, architecture |
 | Gate | none |
 | Depends on | GAME-028 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-07 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/337 |
 
 Track: GAME (runs on `main`, D144). Branch `ticket/GAME-029` from `origin/main`; PR into `main`.
 
@@ -45,6 +45,18 @@ Spec PRE-09 *Drawing*; PRE-06 as amended (away-from-seat look); OQ-121 (D152); V
 - Manual: walk around desks, sofas, walls at 1× and 2×; frame timing check.
 
 ## Notes / answers from Ming
-—
+- Plan approved (2026-12-07, batch 2026-12-07-3)
+- Merge approved (2026-12-07, batch 2026-12-07-3)
+- Batch questions 1–3: defaults (Ming, 2026-12-07: "duyệt hết; cho merge GAME-029…033; câu hỏi theo mặc định")
 
 ## Handoff
+
+### 2026-12-07 — claude — DONE
+- Agent calls: 5 (PLAN: frontend-developer×1 35k, software-architect×1 43k, planner×1 103k; build: implementer×1 143k, reviewer×1 54k).
+- Done: attempt 1 PASS; merged origin/main (SIM-116b, paint.test.ts conflict: kept both); Checks green (6679 tests); PR https://github.com/mmlabs-online/simap/pull/337 (Medium, merge approved).
+- Next: CI, then the merge rule. AC2 → GAME-034.
+- Gotchas: another session put GAME-029 to PLANNING on main at 13:11 UTC (branch `claude/game-029-179664907032640`, consult only); flagged in the PR.
+
+### 2026-12-07 — claude — MERGED
+- #337 green, tier medium, merge approved; squash-merged by the agent (25a845d0). Checks on main green (6679 tests).
+- Ming after merge: re-run `/dev/roommap-busy` in desktop Chrome at 1× and 2×; walk around desks, a sofa and a wall in a real room. The other session's GAME-029 branch (`claude/game-029-179664907032640`, BLOCKED on plan approval, M-149 on that branch only) is superseded.

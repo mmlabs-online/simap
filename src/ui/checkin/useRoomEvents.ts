@@ -4,23 +4,32 @@ import { useEffect, useRef, useState } from "react";
 import type { ApiFetch } from "@/lib/api/fetch";
 import { createRoomEventsClient } from "@/lib/realtime/client";
 import { openEventStream } from "@/lib/realtime/open-stream";
-import type { RoomSignalKind } from "@/lib/realtime/signal";
+import { ROOM_SIGNAL_KINDS, type RoomSignalKind } from "@/lib/realtime/signal";
 
 type Handlers = {
   onPresence: () => void;
   onChat: () => void;
+  /** The room's positions changed (GAME-032): re-read them. */
+  onPositions: () => void;
   /** Every time the stream becomes live: refetch once to cover signals missed while it was down. */
   onReady: () => void;
 };
 
-const kindOf = (data: string): RoomSignalKind | null => {
+export const kindOf = (data: string): RoomSignalKind | null => {
   try {
     const k = (JSON.parse(data) as { kind?: unknown } | null)?.kind;
-    return k === "presence" || k === "chat" ? k : null;
+    return ROOM_SIGNAL_KINDS.find((x) => x === k) ?? null;
   } catch {
     return null;
   }
 };
+
+/** Each signal kind calls its own handler. */
+export function dispatchSignal(kind: RoomSignalKind, h: Handlers) {
+  if (kind === "presence") h.onPresence();
+  else if (kind === "chat") h.onChat();
+  else h.onPositions();
+}
 
 /**
  * Room signal stream (D93): reads `GET /api/rooms/:id/events` with a bearer through `apiFetch`, calls the handlers on
@@ -49,10 +58,7 @@ export function useRoomEvents(apiFetch: ApiFetch, roomId: string | null, handler
       clearTimer: (h) => window.clearTimeout(h as number),
       random: Math.random,
       onLive: setLive,
-      onSignal: (kind) => {
-        if (kind === "presence") latest.current.onPresence();
-        else latest.current.onChat();
-      },
+      onSignal: (kind) => dispatchSignal(kind, latest.current),
       onReady: () => latest.current.onReady(),
     });
     document.addEventListener("visibilitychange", client.visibilityChanged);

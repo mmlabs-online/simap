@@ -28,19 +28,26 @@ export function ambientPainters(
   items: readonly AmbientItem[],
   now: number,
   manifest: SpriteManifest,
-): { ops: (FrameOp | PulseOp)[]; alpha: number }[] {
-  const out: { ops: (FrameOp | PulseOp)[]; alpha: number }[] = [];
+): { id: string; baseY: number; ops: (FrameOp | PulseOp)[]; alpha: number }[] {
+  const out: { id: string; baseY: number; ops: (FrameOp | PulseOp)[]; alpha: number }[] = [];
   for (const i of items) {
     const index = ambientIndex(i.n, i.ms, now, i.seed);
     if (i.kind === "pulse") {
       if (index === 1)
-        out.push({ ops: [{ type: "pulse", x: i.x, y: i.y, w: i.w, h: i.h }], alpha: 1 });
+        out.push({
+          id: i.id,
+          baseY: i.baseY,
+          ops: [{ type: "pulse", x: i.x, y: i.y, w: i.w, h: i.h }],
+          alpha: 1,
+        });
       continue;
     }
     const key = i.keys[index];
     const f = manifest.frames[key];
     if (!f) continue;
     out.push({
+      id: i.id,
+      baseY: i.baseY,
       ops: [{ type: "frame", layer: "overlay", key, tint: null, x: i.x, y: i.y, w: f.w, h: f.h }],
       alpha: 1,
     });

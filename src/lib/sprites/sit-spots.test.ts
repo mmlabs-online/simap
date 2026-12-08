@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LIBRARY_ITEMS } from "@/lib/map-items/library";
 import { SIT_RULES, sitSpotsOf, type SitRule } from "./sit-spots";
 
 describe("sitSpotsOf", () => {
@@ -30,5 +31,19 @@ describe("sitSpotsOf", () => {
   it("unknown key gives no spots", () => {
     expect(sitSpotsOf("desk.single", 0, 0, 1, 1, 0)).toEqual([]);
     expect(sitSpotsOf(null, 0, 0, 1, 1, 0)).toEqual([]);
+  });
+  it("chair.public: one spot on its own tile facing the direction of its rotation", () => {
+    for (const [r, dir] of [
+      [0, "s"],
+      [90, "e"],
+      [180, "n"],
+      [270, "w"],
+    ] as const)
+      expect(sitSpotsOf("chair.public", 4, 2, 1, 1, r)).toEqual([{ x: 4, y: 2, dir }]);
+  });
+  it("only chair.public and sofa have sit rules, and both are library keys (LAY-07)", () => {
+    expect(Object.keys(SIT_RULES).sort()).toEqual(["chair.public", "sofa"]);
+    const lib = new Set(LIBRARY_ITEMS.map((i) => i.builtinKey));
+    for (const k of Object.keys(SIT_RULES)) expect(lib.has(k)).toBe(true);
   });
 });

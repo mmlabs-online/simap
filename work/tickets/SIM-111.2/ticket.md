@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P3 |
 | Size | M |
 | Areas | ui |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-08T00:48:35Z |
 | PR | — |
 
 ## Goal
@@ -42,5 +42,8 @@ An Admin uploads, previews and removes a seat set's desk and chair images per di
 
 ## Notes / answers from Ming
 - 2026-12-03: created from SIM-111's split (Ming accepted the default of Q5).
+- Plan approved (2026-12-08, batch 2026-12-08-1).
+- Merge approved (2026-12-08, batch 2026-12-08-1).
+- 2026-12-08: batch questions 10–14 answered at their defaults (see work/batches/2026-12-08-1.md).
 
 ## Handoff

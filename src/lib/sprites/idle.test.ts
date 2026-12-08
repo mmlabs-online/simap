@@ -154,6 +154,8 @@ describe("idlePose", () => {
     expect(keysAt(rests)).toContain("avatar.head.e");
     const [p] = idlePainters([s], rests, m);
     expect(p.alpha).toBe(1);
+    expect(p.id).toBe("u1");
+    expect(p.baseY).toBe(s.y + 32);
     expect(p.mask).toBe(s.mask);
     expect(p.ops.every((o) => o.x >= 64 && o.y >= 32)).toBe(true);
     expect(idlePainters([], 0, m)).toEqual([]);

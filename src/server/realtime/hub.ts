@@ -38,6 +38,8 @@ export type HubDeps = {
   memberCap?: number;
   /** Open streams per caller: per `org:member` for members, per `org:room:caller` for rooms (SIM-122). */
   perCallerCap?: number;
+  /** How long a caller's last-closed time is kept (PRE-09 liveness); default 5 minutes. */
+  closedKeepMs?: number;
 };
 
 /** In-process fan-out of room signals, keyed `org:room` (R6). Holds no row data (D93). */
@@ -50,10 +52,13 @@ export function createHub(deps: HubDeps) {
     cap = 500,
     memberCap = 500,
     perCallerCap = 8,
+    closedKeepMs = 300_000,
   } = deps;
   const rooms = new Map<string, Set<Entry>>();
   const members = new Map<string, Set<Entry<MemberSignalKind>>>();
   const callers = new Map<string, number>();
+  /** `org:room:caller` -> when the caller's last room stream closed (PRE-09, OQ-120). */
+  const closed = new Map<string, number>();
   let count = 0;
   let memberCount = 0;
   let midnight: Timer | null = null;
@@ -103,6 +108,14 @@ export function createHub(deps: HubDeps) {
     e.timer = null;
   };
 
+  const markClosed = (callerKey: string) => {
+    const t = now();
+    closed.set(callerKey, t);
+    if (closed.size > 256) {
+      for (const [k, at] of closed) if (t - at > closedKeepMs) closed.delete(k);
+    }
+  };
+
   const remove = (e: Entry) => {
     const set = rooms.get(e.key);
     if (!set || !set.delete(e)) return;
@@ -110,8 +123,10 @@ export function createHub(deps: HubDeps) {
     count--;
     if (e.callerKey !== undefined) {
       const n = (callers.get(e.callerKey) ?? 0) - 1;
-      if (n <= 0) callers.delete(e.callerKey);
-      else callers.set(e.callerKey, n);
+      if (n <= 0) {
+        callers.delete(e.callerKey);
+        markClosed(e.callerKey);
+      } else callers.set(e.callerKey, n);
     }
     if (e.timer !== null) clearTimer(e.timer);
     e.timer = null;
@@ -126,6 +141,7 @@ export function createHub(deps: HubDeps) {
       if (count >= cap) return null;
       const e: Entry = { sub, key: `${org}:${room}`, pending: new Set(), timer: null, callerKey };
       callers.set(callerKey, (callers.get(callerKey) ?? 0) + 1);
+      closed.delete(callerKey);
       let set = rooms.get(e.key);
       if (!set) rooms.set(e.key, (set = new Set()));
       set.add(e);
@@ -169,6 +185,13 @@ export function createHub(deps: HubDeps) {
       for (const e of set) queue(e, s.kind);
     },
 
+    /** Routes a signal raised in this process (no NOTIFY, no parsing); org and room come from a verified scope. */
+    deliverLocal(org: string, room: string, kind: RoomSignalKind): void {
+      const set = rooms.get(`${org}:${room}`);
+      if (!set) return;
+      for (const e of set) queue(e, kind);
+    },
+
     /** Closes every subscriber (listener lost) and forgets them. */
     closeAll(): void {
       const all: Array<Entry<RoomSignalKind> | Entry<MemberSignalKind>> = [
@@ -179,6 +202,7 @@ export function createHub(deps: HubDeps) {
         if (e.timer !== null) clearTimer(e.timer);
         e.timer = null;
       }
+      for (const k of callers.keys()) markClosed(k);
       rooms.clear();
       members.clear();
       callers.clear();
@@ -192,6 +216,16 @@ export function createHub(deps: HubDeps) {
           // already closed
         }
       }
+    },
+
+    /** Whether the caller has an open stream for the room, and when the last one closed (null: none seen). */
+    callerStreams(
+      org: string,
+      room: string,
+      caller: string,
+    ): { open: boolean; closedAt: number | null } {
+      const k = `${org}:${room}:${caller}`;
+      return { open: (callers.get(k) ?? 0) > 0, closedAt: closed.get(k) ?? null };
     },
 
     size: () => count + memberCount,

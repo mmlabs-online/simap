@@ -1,0 +1,233 @@
+import { describe, expect, it } from "vitest";
+import { registrySpecs } from "./item-spec";
+import type { RoomLayout } from "./layout";
+import { atSeat, type Motion } from "./move";
+import {
+  positionsBySeat,
+  reconcile,
+  remoteHiddenSeats,
+  remoteWalking,
+  revalidateRemote,
+  settleRemote,
+  skipRemote,
+} from "./remote";
+import { MAX_WALKERS, STEP_MS } from "./walk";
+import { findPath, walkGrid } from "./walk-path";
+
+const desk = (id: string, x: number, y: number) => ({
+  id,
+  code: id.toUpperCase(),
+  sprite: "desk.single",
+  x,
+  y,
+  rotation: 0 as const,
+});
+const layout: RoomLayout = {
+  w: 9,
+  h: 5,
+  floors: [],
+  seats: [desk("a", 4, 1), desk("b", 1, 3), desk("c", 6, 3)],
+  fixtures: [
+    { id: "d", sprite: "door", x: 0, y: 0, rotation: 0 },
+    { id: "s", sprite: "sofa", x: 7, y: 1, rotation: 0 },
+  ],
+};
+const grid = walkGrid(layout, registrySpecs);
+const whos: Record<string, { seed: string; look: null }> = {
+  a: { seed: "ma", look: null },
+  b: { seed: "mb", look: null },
+  c: { seed: "mc", look: null },
+};
+const ctx = (over: Partial<Parameters<typeof reconcile>[2]> = {}) => ({
+  grid,
+  now: 1000,
+  reduced: false,
+  transition: false,
+  busy: 0,
+  ...over,
+});
+const present = new Set(["a", "b", "c"]);
+const run = (
+  targets: Record<string, { x: number; y: number; sit: boolean }>,
+  prev: Map<string, Motion> = new Map(),
+  c = ctx(),
+) => reconcile(prev, { targets, present, who: (s) => whos[s] ?? null }, c);
+const sofa = Object.values(grid.sitSpots)[0];
+
+describe("positionsBySeat", () => {
+  const members = [
+    { memberId: "m1", seatId: "a" },
+    { memberId: "m2", seatId: "b" },
+  ] as never;
+  const pos = (memberId: string, x: number) => ({ memberId, x, y: 2, sit: false });
+  it("joins memberId to the seat; drops members not in presence and the own seat", () => {
+    expect(positionsBySeat([pos("m1", 1), pos("m2", 2), pos("m9", 3)], members, "b")).toEqual({
+      a: { x: 1, y: 2, sit: false },
+    });
+    expect(positionsBySeat([], members, null)).toEqual({});
+  });
+});
+
+describe("reconcile", () => {
+  it("a new stand target walks from the seat spot along findPath, rest stand at the tile", () => {
+    const m = run({ a: { x: 5, y: 3, sit: false } }).get("a")!;
+    const spot = grid.spots.a;
+    const path = findPath(
+      { w: grid.w, h: grid.h, blocked: grid.free.map((f) => (f ? 0 : 1)) as Uint8Array },
+      [spot],
+      { x: 5, y: 3 },
+    )!;
+    expect(m.walk!.path).toEqual(path);
+    expect(m.walk!.duration).toBe((path.length - 1) * STEP_MS);
+    expect(m.rest).toMatchObject({ kind: "stand", tile: { x: 5, y: 3 } });
+    expect(m.walk!.hideSeat).toBeNull();
+  });
+
+  it("sit: true ends in the sit spot's pose and rest sit with its dir", () => {
+    const m = run({ a: { x: sofa.x, y: sofa.y, sit: true } }).get("a")!;
+    expect(m.rest).toMatchObject({ kind: "sit", tile: { x: sofa.x, y: sofa.y }, dir: sofa.dir });
+    expect(m.walk!.endPose).toMatchObject({ anim: "sit", dir: sofa.dir });
+  });
+
+  it("an unchanged target returns the same Motion object", () => {
+    const t = { a: { x: 5, y: 3, sit: false } };
+    const first = run(t);
+    expect(run(t, first, ctx({ now: 1100 })).get("a")).toBe(first.get("a"));
+  });
+
+  it("a new target mid-walk re-routes from the tile being entered", () => {
+    const first = run({ a: { x: 5, y: 3, sit: false } });
+    const m0 = first.get("a")!;
+    const now = 1000 + STEP_MS * 1.5;
+    const m1 = run({ a: { x: 3, y: 2, sit: false } }, first, ctx({ now })).get("a")!;
+    const entered = m0.walk!.path[2];
+    expect(m1.walk!.path[0]).toEqual(m0.walk!.path[1]);
+    expect(m1.walk!.path[1]).toEqual(entered);
+    expect(m1.rest).toMatchObject({ kind: "stand", tile: { x: 3, y: 2 } });
+  });
+
+  it("a cleared target removes the motion (no walk back)", () => {
+    const first = run({ a: { x: 5, y: 3, sit: false } });
+    expect(run({}, first).size).toBe(0);
+  });
+
+  it("a seat not present, a missing who, or a changed avatar seed is dropped", () => {
+    const first = run({ a: { x: 5, y: 3, sit: false }, b: { x: 5, y: 2, sit: false } });
+    const out = reconcile(
+      first,
+      {
+        targets: { a: { x: 5, y: 3, sit: false }, b: { x: 5, y: 2, sit: false } },
+        present: new Set(["a"]),
+        who: () => whos.a,
+      },
+      ctx(),
+    );
+    expect([...out.keys()]).toEqual(["a"]);
+    const none = reconcile(
+      first,
+      { targets: { a: { x: 5, y: 3, sit: false } }, present, who: () => null },
+      ctx(),
+    );
+    expect(none.size).toBe(0);
+    const swapped = reconcile(
+      first,
+      {
+        targets: { a: { x: 5, y: 3, sit: false } },
+        present,
+        who: () => ({ seed: "zz", look: null }),
+      },
+      ctx({ now: 5000 }),
+    );
+    expect(swapped.get("a")!.who.seed).toBe("zz");
+    expect(swapped.get("a")).not.toBe(first.get("a"));
+    expect(swapped.get("a")!.walk!.t0).toBe(5000);
+  });
+
+  it("reduced: rest at the target, walk null", () => {
+    const m = run({ a: { x: 5, y: 3, sit: false } }, new Map(), ctx({ reduced: true })).get("a")!;
+    expect(m.walk).toBeNull();
+    expect(m.rest).toMatchObject({ kind: "stand", tile: { x: 5, y: 3 } });
+  });
+
+  it("an invalid target (blocked, another seat, out of bounds) goes back to the seat", () => {
+    const t = (x: number, y: number) => ({ a: { x, y, sit: false } });
+    expect(run(t(grid.spots.b.x, grid.spots.b.y)).size).toBe(0);
+    expect(run(t(50, 50)).size).toBe(0);
+    expect(run({ a: { x: 5, y: 3, sit: true } }).size).toBe(0);
+  });
+
+  it("an unreachable target snaps to the tile (no walk) when its kind matches, else is dropped", () => {
+    const wall = (c: { x: number; y: number }) => {
+      const free = Uint8Array.from(grid.free);
+      for (const [dx, dy] of [
+        [0, -1],
+        [-1, 0],
+        [1, 0],
+        [0, 1],
+      ])
+        free[(c.y + dy) * grid.w + c.x + dx] = 0;
+      return { ...grid, free };
+    };
+    const tile = { x: 5, y: 3 };
+    const freeCtx = ctx({ grid: wall(tile) });
+    const stand = run({ a: { ...tile, sit: false } }, new Map(), freeCtx).get("a")!;
+    expect(stand.walk).toBeNull();
+    expect(stand.rest).toMatchObject({ kind: "stand", tile });
+    expect(run({ a: { ...tile, sit: true } }, new Map(), freeCtx).size).toBe(0);
+
+    const spot = { x: sofa.x, y: sofa.y };
+    const sitCtx = ctx({ grid: wall(spot) });
+    const sat = run({ a: { ...spot, sit: true } }, new Map(), sitCtx).get("a")!;
+    expect(sat.walk).toBeNull();
+    expect(sat.rest).toMatchObject({ kind: "sit", tile: spot, dir: sofa.dir });
+    expect(run({ a: { ...spot, sit: false } }, new Map(), sitCtx).size).toBe(0);
+  });
+
+  it("cap: busy 6 and 3 new walks give 2 walks, the third snaps; a re-route does not use a new slot", () => {
+    const t = {
+      a: { x: 5, y: 3, sit: false },
+      b: { x: 3, y: 2, sit: false },
+      c: { x: 5, y: 2, sit: false },
+    };
+    const out = run(t, new Map(), ctx({ busy: MAX_WALKERS - 2 }));
+    expect([...out.values()].filter((m) => m.walk).length).toBe(2);
+    expect(out.get("c")!.walk).toBeNull();
+    expect(out.get("c")!.rest).toMatchObject({ kind: "stand", tile: { x: 5, y: 2 } });
+    const full = run({ a: { x: 5, y: 3, sit: false } }, new Map(), ctx({ busy: MAX_WALKERS - 1 }));
+    const re = run({ a: { x: 3, y: 2, sit: false } }, full, ctx({ busy: MAX_WALKERS - 1 }));
+    expect(re.get("a")!.walk).not.toBeNull();
+  });
+});
+
+describe("remote helpers", () => {
+  const first = () => run({ a: { x: 5, y: 3, sit: false } });
+  it("settleRemote keeps the rest of a done walk; hidden seats and walking follow the map", () => {
+    const m = first();
+    const w = m.get("a")!.walk!;
+    expect(remoteWalking(m)).toBe(true);
+    expect(settleRemote(m, ctx({ now: w.t0 + 100 })).get("a")!.walk).not.toBeNull();
+    const done = settleRemote(m, ctx({ now: w.t0 + w.duration }));
+    expect(done.get("a")!.walk).toBeNull();
+    expect(done.get("a")!.rest.kind).toBe("stand");
+    expect(remoteWalking(done)).toBe(false);
+    expect(remoteHiddenSeats(done)).toEqual(["a"]);
+  });
+  it("skipRemote ends all walks keeping the rest", () => {
+    const s = skipRemote(first());
+    expect(s.get("a")!.walk).toBeNull();
+    expect(s.get("a")!.rest.kind).toBe("stand");
+  });
+  it("revalidateRemote sends an invalid rest back to the seat", () => {
+    const m = new Map([
+      [
+        "a",
+        {
+          ...atSeat("a", whos.a),
+          rest: { kind: "stand" as const, tile: { x: 4, y: 1 }, dir: "s" as const },
+        },
+      ],
+    ]);
+    expect(revalidateRemote(m, grid).size).toBe(0);
+    expect(revalidateRemote(skipRemote(first()), grid).size).toBe(1);
+  });
+});

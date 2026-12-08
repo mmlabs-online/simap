@@ -2502,6 +2502,42 @@
     "blocks": false,
     "shadow": true
   },
+  "chair.public.e": {
+    "group": "seating",
+    "dir": "e",
+    "layer": "furniture",
+    "tiles": [1, 1],
+    "blocks": true,
+    "shadow": true,
+    "artOf": "chair.office.e"
+  },
+  "chair.public.n": {
+    "group": "seating",
+    "dir": "n",
+    "layer": "furniture",
+    "tiles": [1, 1],
+    "blocks": true,
+    "shadow": true,
+    "artOf": "chair.office.n"
+  },
+  "chair.public.s": {
+    "group": "seating",
+    "dir": "s",
+    "layer": "furniture",
+    "tiles": [1, 1],
+    "blocks": true,
+    "shadow": true,
+    "artOf": "chair.office.s"
+  },
+  "chair.public.w": {
+    "group": "seating",
+    "dir": "w",
+    "layer": "furniture",
+    "tiles": [1, 1],
+    "blocks": true,
+    "shadow": true,
+    "artOf": "chair.office.w"
+  },
   "chart.flip.e": {
     "group": "chart",
     "dir": "e",

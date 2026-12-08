@@ -29,6 +29,9 @@ type Input = {
   /** The own character's controller: it owns every walk of the member's own seat (GAME-028). */
   own: OwnMove;
   ownWalking: boolean;
+  /** Other members' characters (GAME-032): Esc ends their walks too. */
+  remote: { skip(): void };
+  remoteWalking: boolean;
 };
 
 /**
@@ -46,6 +49,8 @@ export function useWalks({
   transition,
   own,
   ownWalking,
+  remote,
+  remoteWalking,
 }: Input) {
   const [state, setState] = useState<WalkState>(NO_WALKS);
   const baseline = useRef<Baseline | null>(null);
@@ -77,19 +82,20 @@ export function useWalks({
     setState((s) => ({ walks: s.walks.filter((w) => w.seed !== ownSeed) }));
   }, [ownSeed, state.walks, own]);
 
-  const active = state.walks.length > 0 || ownWalking;
+  const active = state.walks.length > 0 || ownWalking || remoteWalking;
   useEffect(() => {
     if (!active) return;
     const skip = (e: KeyboardEvent) => {
       if (!isSkipEvent(e)) return;
       setState(skipAll);
       own.skip();
+      remote.skip();
     };
     window.addEventListener("keydown", skip, { passive: true });
     return () => {
       window.removeEventListener("keydown", skip);
     };
-  }, [active, own]);
+  }, [active, own, remote]);
 
   // Keyed by value so a walk that changes nothing for the static layer does not rebuild the draw list.
   const hiddenKey = [...hiddenSeats(state)].sort().join("|");

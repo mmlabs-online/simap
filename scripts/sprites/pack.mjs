@@ -10,7 +10,7 @@ import { blit, create, crop, scaleNearest } from "./raster.mjs";
 import { recolourImg, tableFor } from "./recolour.mjs";
 
 /** @typedef {import("./raster.mjs").Img} Img */
-/** @typedef {{ group: string, dir: string | null, layer: string, tiles: [number, number] | null, blocks: boolean, shadow: boolean, optional?: boolean, variantOf?: string, states?: { on: string }, anim?: { mode: string, frames: string[], ms: number, offset?: [number, number] } }} Entry */
+/** @typedef {{ group: string, dir: string | null, layer: string, tiles: [number, number] | null, blocks: boolean, shadow: boolean, optional?: boolean, artOf?: string, variantOf?: string, states?: { on: string }, anim?: { mode: string, frames: string[], ms: number, offset?: [number, number] } }} Entry */
 /** @typedef {{ key: string, source: "export" | "map" | "placeholder", img: Img, anchor: [number, number], head?: [number, number] }} Resolved */
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -175,7 +175,7 @@ export function resolveSources({ root, registry, useMap, keep }) {
       });
       continue;
     }
-    if (registry[key].variantOf) continue; // a variant without art is left out, never a placeholder (GAME-009)
+    if (registry[key].variantOf || registry[key].artOf) continue; // a variant without art is left out, never a placeholder (GAME-009)
     items.push({ key, source: "placeholder", ...drawPlaceholder(key, registry[key]) });
   }
   const lost = [...missing].filter((f) => !kept.some((k) => keptFrom(map, k) === f));
@@ -293,7 +293,8 @@ function ambientErrors(key, fr, frames, registry, errors) {
 export function selfCheck(manifest, registry, atlas) {
   const errors = [];
   for (const [key, entry] of Object.entries(registry))
-    if (!entry.optional && !manifest.frames[key]) errors.push(`missing frame ${key}`);
+    if (!entry.optional && !entry.artOf && !manifest.frames[key])
+      errors.push(`missing frame ${key}`);
   for (const [key, f] of Object.entries(manifest.frames)) {
     const fr = /** @type {any} */ (f);
     if (!registry[key]) errors.push(`unknown frame ${key}`);
