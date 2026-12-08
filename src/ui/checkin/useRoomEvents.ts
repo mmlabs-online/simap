@@ -11,6 +11,8 @@ type Handlers = {
   onChat: () => void;
   /** The room's positions changed (GAME-032): re-read them. */
   onPositions: () => void;
+  /** The room's live emotes changed (PRE-11): re-read them. */
+  onEmotes: () => void;
   /** Every time the stream becomes live: refetch once to cover signals missed while it was down. */
   onReady: () => void;
 };
@@ -28,7 +30,8 @@ export const kindOf = (data: string): RoomSignalKind | null => {
 export function dispatchSignal(kind: RoomSignalKind, h: Handlers) {
   if (kind === "presence") h.onPresence();
   else if (kind === "chat") h.onChat();
-  else h.onPositions();
+  else if (kind === "positions") h.onPositions();
+  else h.onEmotes();
 }
 
 /**

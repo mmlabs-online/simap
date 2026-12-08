@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux, api |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-02 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/356 |
 
 ## Goal
 Members can send a quick emote (wave, thumbs up, heart, laugh, coffee) that pops over their own character on the room map for about 5 s, as a light social signal; `wave` also plays a short wave animation.
@@ -48,6 +48,16 @@ Members can send a quick emote (wave, thumbs up, heart, laugh, coffee) that pops
 ## Notes / answers from Ming
 - 2026-12-08 Ming (M-109): "Làm, kèm anim wave" → D157; scope written as spec PRE-11. Ticket refined from the parked idea.
 
+- Plan approved (2026-12-08, batch 2026-12-08-2)
+- Merge approved (2026-12-08, batch 2026-12-08-2)
+- 2026-12-08 Ming (batch questions by default): split approved — slice 1 here, wave animation in SIM-090.2; badges use OS emoji glyphs.
+
 ## Handoff
 - 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-109.
 - 2026-12-08 — claude — scope decided (M-109, D157); spec PRE-11 added; ticket refined, unparked, runnable.
+
+### 2026-12-08 — claude — DONE
+- Agent calls: 6 (frontend-developer×1 35k, ux-architect×1 36k, planner×1 134k, implementer×1 124k, reviewer×1 81k, security-ai-generated-code-auditor×1 34k).
+- Done: slice 1 (palette, API, in-memory store + limiter, `emotes` signal, badge); PASS on attempt 1; PR #356.
+- In progress / next: CI, then merge under batch 2026-12-08-2 rule (Merge approved); SIM-090.2 wave animation.
+- Gotchas: rate budget spent before the room checks (🟡, Ming decision in PR); check-in gate duplicated with `setOwnPosition`.

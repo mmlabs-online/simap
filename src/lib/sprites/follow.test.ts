@@ -59,9 +59,9 @@ describe("applyFollow", () => {
   const el = (): FollowEl => ({ style: { transform: "", visibility: "" } });
 
   it("applyFollow writes translate3d and visibility visible; unknown seats ignored; elements without a point hidden; bubble clamped inside the area", () => {
-    const a = { tag: el(), bubble: el(), bubbleW: 100 };
+    const a = { tag: el(), bubble: el(), bubbleW: 100, bubbleH: 84, tagW: 60 };
     const bubble = a.bubble;
-    const b = { tag: el(), bubble: null, bubbleW: 0 };
+    const b = { tag: el(), bubble: null, bubbleW: 0, bubbleH: 84, tagW: 60 };
     const els = new Map<string, FollowEls>([
       ["a", a],
       ["b", b],
@@ -87,5 +87,26 @@ describe("applyFollow", () => {
     applyFollow(els, [{ seatId: "a", x: 290, y: 5 }], { w: 300, h: 300 });
     expect(bubble.style.transform).toBe("translate3d(200px, 0px, 0)");
     expect(a.tag.style.visibility).toBe("visible");
+  });
+
+  it("places the emote element beside the tag when a bubble is up, and hides it without a point", () => {
+    const emote = el();
+    const a = { tag: el(), bubble: el(), bubbleW: 100, bubbleH: 84, tagW: 60, emote };
+    const els = new Map<string, FollowEls>([["a", a]]);
+    applyFollow(els, [{ seatId: "a", x: 150, y: 200 }], { w: 300, h: 300 });
+    const tagY = 200 - FOLLOW_GAP;
+    // Bubble up: the emote goes right of the tag (tag spans 120..180), vertically centred on it.
+    expect(emote.style.transform).toBe(
+      `translate3d(${180 + FOLLOW_GAP}px, ${tagY - TAG_H / 2 - 14}px, 0)`,
+    );
+    expect(emote.style.visibility).toBe("visible");
+    a.bubble = null as never;
+    applyFollow(els, [{ seatId: "a", x: 150, y: 200 }], { w: 300, h: 300 });
+    // No bubble: centred above the tag.
+    expect(emote.style.transform).toBe(
+      `translate3d(136px, ${tagY - TAG_H - FOLLOW_GAP - 28}px, 0)`,
+    );
+    applyFollow(els, [], { w: 300, h: 300 });
+    expect(emote.style.visibility).toBe("hidden");
   });
 });

@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { dispatchSignal, kindOf } from "./useRoomEvents";
 
 describe("kindOf", () => {
-  it("accepts presence, chat and positions; unknown kind, bad JSON and null give null", () => {
-    for (const k of ["presence", "chat", "positions"]) {
+  it("accepts presence, chat, positions and emotes; unknown kind, bad JSON and null give null", () => {
+    for (const k of ["presence", "chat", "positions", "emotes"]) {
       expect(kindOf(JSON.stringify({ kind: k }))).toBe(k);
     }
     expect(kindOf(JSON.stringify({ kind: "other" }))).toBeNull();
@@ -18,11 +18,18 @@ describe("dispatchSignal", () => {
       ["positions", "onPositions"],
       ["chat", "onChat"],
       ["presence", "onPresence"],
+      ["emotes", "onEmotes"],
     ] as const) {
-      const h = { onPresence: vi.fn(), onChat: vi.fn(), onPositions: vi.fn(), onReady: vi.fn() };
+      const h = {
+        onPresence: vi.fn(),
+        onChat: vi.fn(),
+        onPositions: vi.fn(),
+        onEmotes: vi.fn(),
+        onReady: vi.fn(),
+      };
       dispatchSignal(kind, h);
       expect(h[name]).toHaveBeenCalledTimes(1);
-      const total = [h.onPresence, h.onChat, h.onPositions].reduce(
+      const total = [h.onPresence, h.onChat, h.onPositions, h.onEmotes].reduce(
         (n, f) => n + f.mock.calls.length,
         0,
       );

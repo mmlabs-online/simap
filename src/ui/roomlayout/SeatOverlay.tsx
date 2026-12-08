@@ -2,12 +2,15 @@ import type { PresenceStatus } from "@/lib/presence/status";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
 import type { SeatView } from "@/lib/sprites/layout";
 import { STATUS_DOT, tagPlacement } from "@/lib/sprites/overlay";
-import type { DrawList } from "@/lib/sprites/placement";
+import type { SeatEmote } from "@/lib/realtime/emotes";
+import { emoteRect } from "@/lib/sprites/emote-layout";
+import type { DrawList, Rect } from "@/lib/sprites/placement";
 import { canvasSize, screenEdge, screenRect } from "@/lib/sprites/zoom";
 import { layoutTags, openTagRect, STATUS_W, TAG_H, type PlacedTag } from "@/lib/sprites/tag-layout";
 import { presenceCopy } from "../copy/presence";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import { StatusIcon } from "../presence/StatusIcon";
+import { EmoteBadge } from "./EmoteBadge";
 
 const EMPTY: SeatView = { state: "empty", avatarSeed: null, name: null, look: null };
 
@@ -57,7 +60,23 @@ const BUBBLE_GAP = 2;
 export const bubbleWidth = (text: string) =>
   Math.min(BUBBLE_MAX_W, text.length * BUBBLE_CHAR_W + BUBBLE_PAD);
 /** Two lines of caption text in the cloud plus the two-circle tail; a seat nearer the top gets its bubble below. */
-const BUBBLE_H = 84;
+export const BUBBLE_H = 84;
+
+type BoxPx = { left: number; top: number; w: number; h: number };
+
+/** Where a seat's bubble goes: its left, width, whether it sits above the character, and the rect it covers. */
+function bubbleRect(text: string, box: BoxPx, area: { w: number; h: number }) {
+  const width = bubbleWidth(text);
+  const left = Math.max(0, Math.min(box.left + box.w / 2 - width / 2, area.w - width));
+  const above = box.top >= BUBBLE_H + BUBBLE_GAP;
+  const rect: Rect = {
+    x: left,
+    y: above ? box.top - BUBBLE_GAP - BUBBLE_H : box.top + box.h + BUBBLE_GAP,
+    w: width,
+    h: BUBBLE_H,
+  };
+  return { width, left, above, rect };
+}
 
 /** Scalloped cloud outline on a 100 x 60 box, stretched to the text; the stroke keeps its width. */
 const CLOUD_PATH =
@@ -103,18 +122,8 @@ export function CloudBody({ text }: { text: string }) {
  * A thought-cloud bubble (PRE-08, D101) in screen px, so it keeps its size at every zoom. The tail points at the
  * character. Decorative: the chat list is the readable copy.
  */
-function Bubble({
-  text,
-  box,
-  area,
-}: {
-  text: string;
-  box: { left: number; top: number; w: number; h: number };
-  area: { w: number; h: number };
-}) {
-  const width = bubbleWidth(text);
-  const left = Math.max(0, Math.min(box.left + box.w / 2 - width / 2, area.w - width));
-  const above = box.top >= BUBBLE_H + BUBBLE_GAP;
+function Bubble({ text, box, area }: { text: string; box: BoxPx; area: { w: number; h: number } }) {
+  const { width, left, above } = bubbleRect(text, box, area);
   // Tail over the character's centre, kept inside the cloud's rounded ends.
   const tailX = Math.max(16, Math.min(box.left + box.w / 2 - left - 3, width - 22));
   return (
@@ -153,6 +162,7 @@ export function SeatOverlay({
   bubbles,
   statuses,
   vacant,
+  emotes,
 }: {
   list: DrawList;
   views: Readonly<Record<string, SeatView>>;
@@ -170,6 +180,8 @@ export function SeatOverlay({
   statuses?: Readonly<Record<string, PresenceStatus>>;
   /** Present members whose character is off-seat: no tag or bubble at the seat, they follow the character (PRE-06). */
   vacant?: ReadonlySet<string>;
+  /** Seat id to the live emote (PRE-11); drawn over present members at their seat, below tags and bubbles. */
+  emotes?: Readonly<Record<string, SeatEmote>>;
 }) {
   const { bounds } = list;
   const size = canvasSize(bounds, zoom);
@@ -325,6 +337,39 @@ export function SeatOverlay({
           {roomlayoutCopy.presence.moveHere}
         </button>
       ))}
+      {always &&
+        emotes &&
+        list.seats.map((seat) => {
+          const e = emotes[seat.id];
+          const at = placed.get(seat.id);
+          // Only a member drawn at the seat with a tag (present, not walking about) carries a badge here.
+          if (!e || !at) return null;
+          const box = rect(seat);
+          const text = bubbles?.[seat.id];
+          const r = emoteRect({
+            anchor: {
+              x: screenEdge(seat.spotX, bounds.x, zoom),
+              y: screenEdge(seat.headY, bounds.y, zoom),
+            },
+            tag: { x: at.left, y: at.top, w: at.width, h: TAG_H },
+            bubble: text ? bubbleRect(text, box, area).rect : null,
+            obstacles: [
+              ...open.map((o) => o.rect),
+              ...[...placed]
+                .filter(([id]) => id !== seat.id)
+                .map(([, p]) => ({ x: p.left, y: p.top, w: p.width, h: TAG_H })),
+            ],
+            area,
+          });
+          return (
+            <EmoteBadge
+              key={`emote:${seat.id}:${e.seq}`}
+              emote={e.emote}
+              name={(views[seat.id] ?? EMPTY).name ?? roomlayoutCopy.presence.unnamed}
+              style={{ left: r.x, top: r.y }}
+            />
+          );
+        })}
       {always &&
         bubbles &&
         list.seats.map((seat) =>

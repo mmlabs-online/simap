@@ -2,8 +2,11 @@
 
 import { useLayoutEffect } from "react";
 import { applyFollow, type FollowEls, type FollowPoint } from "@/lib/sprites/follow";
-import { TAG_H } from "@/lib/sprites/tag-layout";
-import { CloudBody, CloudTail, bubbleWidth } from "./SeatOverlay";
+import type { Emote } from "@/lib/realtime/emotes";
+import { EMOTE_BOX } from "@/lib/sprites/emote-layout";
+import { TAG_H, tagWidth } from "@/lib/sprites/tag-layout";
+import { EmoteBadge } from "./EmoteBadge";
+import { BUBBLE_H, CloudBody, CloudTail, bubbleWidth } from "./SeatOverlay";
 
 /** What the per-frame callback writes into: the elements by seat id, and the last known positions. */
 export type FollowStore = { els: Map<string, FollowEls>; points: FollowPoint[] };
@@ -21,7 +24,12 @@ export function FollowTags({
   store,
   area,
 }: {
-  seats: readonly { id: string; name: string; bubble?: string }[];
+  seats: readonly {
+    id: string;
+    name: string;
+    bubble?: string;
+    emote?: { emote: Emote; seq: number };
+  }[];
   store: FollowStore;
   area: { w: number; h: number };
 }) {
@@ -33,13 +41,22 @@ export function FollowTags({
     <>
       {seats.map((s) => {
         const width = s.bubble ? bubbleWidth(s.bubble) : 0;
+        const tagW = tagWidth(s.name).width;
         return (
           <span key={s.id} className="contents">
             <span
               aria-hidden="true"
               data-follow-tag={s.id}
               ref={(el) => {
-                if (el) store.els.set(s.id, { tag: el, bubble: null, bubbleW: width });
+                if (el)
+                  store.els.set(s.id, {
+                    tag: el,
+                    bubble: null,
+                    bubbleW: width,
+                    bubbleH: BUBBLE_H,
+                    tagW,
+                    emote: null,
+                  });
                 else store.els.delete(s.id);
               }}
               className="pointer-events-none absolute top-0 left-0 z-10 flex invisible -translate-x-1/2 -translate-y-full items-center gap-1 rounded-full bg-text-primary px-3 py-1 text-caption font-semibold whitespace-nowrap text-surface"
@@ -61,6 +78,24 @@ export function FollowTags({
               >
                 <CloudBody text={s.bubble} />
                 <CloudTail x={Math.max(16, Math.min(width / 2 - 3, width - 22))} below />
+              </span>
+            ) : null}
+            {s.emote ? (
+              <span
+                data-follow-emote={s.id}
+                ref={(el) => {
+                  const e = store.els.get(s.id);
+                  if (e) e.emote = el;
+                }}
+                className="pointer-events-none absolute top-0 left-0 z-[5] invisible"
+                style={{ width: EMOTE_BOX, height: EMOTE_BOX }}
+              >
+                <EmoteBadge
+                  key={s.emote.seq}
+                  emote={s.emote.emote}
+                  name={s.name}
+                  style={{ left: 0, top: 0 }}
+                />
               </span>
             ) : null}
           </span>

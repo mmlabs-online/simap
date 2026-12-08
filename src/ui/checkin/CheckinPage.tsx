@@ -6,6 +6,7 @@ import { firstRoomInputs, hasViewLink } from "@/lib/checkin-popup";
 import { firstRoom, shownRoom, type FirstRoom } from "@/lib/checkin-room";
 import { chatPhotoRefs } from "@/lib/chat/author-photos";
 import { bubbleSeats } from "@/lib/chat/bubbles";
+import { emoteSeats } from "@/lib/realtime/emotes";
 import { openTagSeats } from "@/lib/presence/open-tags";
 import { seatPresenceMap } from "@/lib/presence/seat-presence";
 import { showStatusPicker, statusBySeat, statusKey } from "@/lib/presence/status";
@@ -75,7 +76,10 @@ import { useCheckinSeatRequest } from "./useCheckinSeatRequest";
 import { useMyCharacter } from "./useMyCharacter";
 import { useMyPresence } from "./useMyPresence";
 import { takenSitKeys } from "@/lib/realtime/sit-spots";
+import { EmotePalette } from "./EmotePalette";
+import { createEmotesApi } from "./emotes-api";
 import { createPositionsApi } from "./positions-api";
+import { useEmotes } from "./useEmotes";
 import { usePositions } from "./usePositions";
 import { PresenceStatusPicker } from "./PresenceStatusPicker";
 import { usePresenceMove } from "./usePresenceMove";
@@ -162,15 +166,22 @@ function CheckinPageInner() {
     void reloadSeats();
   }, [roomPresence.gone, reloadAllRooms, reloadRooms, reloadSeats]);
   // Room signals (D93): a signal refetches at once; while the stream is live the polls only run as a safety net.
-  const refetch = useRef({ presence: () => {}, chat: () => {}, positions: () => {} });
+  const refetch = useRef({
+    presence: () => {},
+    chat: () => {},
+    positions: () => {},
+    emotes: () => {},
+  });
   const events = useRoomEvents(apiFetch, roomId, {
     onPresence: () => refetch.current.presence(),
     onChat: () => refetch.current.chat(),
     onPositions: () => refetch.current.positions(),
+    onEmotes: () => refetch.current.emotes(),
     onReady: () => {
       refetch.current.presence();
       refetch.current.chat();
       refetch.current.positions();
+      refetch.current.emotes();
     },
   });
   const poll = usePresencePoll(roomId, roomPresence, myPresence, events.live);
@@ -213,6 +224,7 @@ function CheckinPageInner() {
       presence: () => void poll.refreshNow(),
       chat: () => void chatPanel.refreshNow(),
       positions: () => positions.refresh(),
+      emotes: () => emotes.refresh(),
     };
   });
   const { atlas: office } = useAtlas();
@@ -335,6 +347,23 @@ function CheckinPageInner() {
   const takenSitSpots = useMemo(() => takenSitKeys(Object.values(remote)), [remote]);
   // PRE-09: the map's controller fills the handle and reports `away`.
   const moveHandle = useRef<MoveHandle | null>(null);
+  // Emotes (PRE-11): the palette shows only while checked in to the shown room (`steer`); everyone draws the live ones.
+  const emotesApi = useMemo(() => createEmotesApi(apiFetch), [apiFetch]);
+  const emotes = useEmotes(emotesApi, roomId);
+  const emoteBySeat = useMemo(
+    () =>
+      mapView && members
+        ? emoteSeats(
+            emotes.emotes,
+            members,
+            new Set(mapView.layout.seats.map((s) => s.id)),
+            Date.now(),
+          )
+        : undefined,
+    // Keyed by value so a poll with the same answer does not redraw the map.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [emotes.emotes, mapView?.seatViews, memberKey],
+  );
   const [away, setAway] = useState(false);
   useEffect(() => {
     if (!steer) setAway(false);
@@ -355,6 +384,7 @@ function CheckinPageInner() {
           focusSeat: focus,
           bubbles: bubbleText,
           statuses,
+          emotes: emoteBySeat,
           positions: remote,
           move:
             steer && my
@@ -530,10 +560,21 @@ function CheckinPageInner() {
           fitKey={map.roomId ?? undefined}
           {...CHECKIN_MAP}
           notice={
-            mover.errorCode ? (
-              <p role="alert" className="text-label font-semibold text-danger">
-                {presenceCopy.moveError(mover.errorCode)}
-              </p>
+            mover.errorCode || steer ? (
+              <>
+                {mover.errorCode ? (
+                  <p role="alert" className="text-label font-semibold text-danger">
+                    {presenceCopy.moveError(mover.errorCode)}
+                  </p>
+                ) : null}
+                {steer ? (
+                  <EmotePalette
+                    busy={emotes.busy}
+                    errorCode={emotes.errorCode}
+                    onSend={(e) => void emotes.send(e)}
+                  />
+                ) : null}
+              </>
             ) : null
           }
         />
