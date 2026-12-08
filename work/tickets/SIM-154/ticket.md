@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | api, security |
