@@ -13,8 +13,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-08 |
-| Claimed by | claude@2026-12-08T09:56:24Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/363 |
 
 ## Goal
 Let an Admin build the org music library: upload checked MP3/MP4 files to Google Drive, list, rename, hide and show tracks, and let members fetch a track's audio behind the bearer.
@@ -50,3 +50,9 @@ Let an Admin build the org music library: upload checked MP3/MP4 files to Google
 Ming, 2026-12-08: music room is in scope (D173, D174) and runs ahead of the waiting points tickets.
 
 ## Handoff
+
+### 2026-12-08 — claude — DONE
+- Agent calls: 5 (api-platform-engineer×1 63k, planner×1 104k, implementer×1 113k, reviewer×1 82k, security-ai-generated-code-auditor×1 71k; default models)
+- Done: slice 1 (ACs 1, 2, 3, 5): upload/list/rename/hide routes, audio inspection, validators, error codes, Drive createFile options; review PASS attempt 1; security no blockers (🟡 MP4 mvhd-only duration, spec-conformant). Audio GET split into SIM-162. PR https://github.com/mmlabs-online/simap/pull/363.
+- In progress / next: Ming merges; then SIM-155 and SIM-162 are runnable (SIM-156 already runnable).
+- Gotchas: decide the MP4 duration cross-check; check the production proxy body limit (10 MB).
