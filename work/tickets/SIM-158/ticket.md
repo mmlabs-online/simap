@@ -23,7 +23,7 @@ Let members hear the room's music on the check-in view: a mute button in the top
 ## Scope
 - Mute button drawn over the map's top-right corner on the check-in view, always shown; local-storage setting; "Click to listen" until a user gesture.
 - Fetch the track with the bearer into an object URL; compute offset from `started_at` and the server time; seek when drift > 0.5 s; re-read on signal and at track end.
-- Volume from tile distance (full ≤ 2, silent at 12, walls ignored), from the PRE-09 position else the seat; 30% for viewers with no character; smooth changes.
+- (Moved to SIM-165, planner split 2026-12-08:) Volume from tile distance (full ≤ 2, silent at 12, walls ignored), from the PRE-09 position else the seat; 30% for viewers with no character; smooth changes.
 - Stops on room switch or leaving the view; a hidden tab keeps playing.
 - "Now playing" line.
 
@@ -34,7 +34,7 @@ Let members hear the room's music on the check-in view: a mute button in the top
 ## Acceptance criteria
 - [ ] Audio is off on first visit; the top-right map button turns it on and the choice survives a reload in the same browser; it never covers the map's own controls and is 44 px at 390 px.
 - [ ] With listening on, two clients of the same room are within about 1 s of each other (offset computed from the server time, unit-tested).
-- [ ] Walking from 2 to 12 tiles away fades the volume linearly to silent without steps; a viewer with no character hears 30% (pure falloff function unit-tested in `src/lib`).
+- [ ] (Moved to SIM-165) Walking from 2 to 12 tiles away fades the volume linearly to silent without steps; a viewer with no character hears 30% (pure falloff function unit-tested in `src/lib`).
 - [ ] Switching rooms or leaving the check-in view stops audio at once; hiding the tab keeps it playing.
 - [ ] The button and now playing line are keyboard-operable, labelled, `aria-pressed`, never by colour alone.
 
