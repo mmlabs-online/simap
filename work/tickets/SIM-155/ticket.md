@@ -1,8 +1,10 @@
 # SIM-155: Configurations → Music library page
 
+> Split (planner, 2026-12-08): row rename, hide and show (rest of AC3/AC4) moved to SIM-163. This ticket covers AC1, AC2, AC5, AC3 for upload and AC4 for the Hidden filter.
+
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
