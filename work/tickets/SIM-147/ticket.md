@@ -1,0 +1,53 @@
+# SIM-147: Points auto rules: early check-in, on-time return, profile complete
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P2 |
+| Size | M |
+| Areas | api, db |
+| Gate | none |
+| Depends on | SIM-146 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-08 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+Credit points automatically for the three P1 rules in the same transaction as the triggering action, at most once per event.
+
+## Scope reference
+`docs/spec-v1.md` §6 PTS-04, PRE-03, DEV-09, SYS-03 exception; D160, D164 (amends D78), D167; OQ-138, OQ-139, OQ-140, OQ-146, OQ-147.
+
+## Scope
+- One server helper that reads the org switch and rule settings and inserts the ledger row with `on conflict do nothing`; it never refuses and never returns 401/403.
+- Hook in the first check-in of a UTC+7 work date before the org cutoff (self and provider), ref = work date.
+- Hook in the Admin confirm of a return started on or before the expiry in force (extensions count), ref = handoff id.
+- Hook in own profile save and My Portal open for profile complete (OQ-138), ref `profile`.
+
+## Out of scope
+- Any UI.
+- Back-filling past events (OQ-140).
+- Admin take-back and transfers (earn nothing).
+
+## Acceptance criteria
+- [ ] The first check-in of a work date before the cutoff earns the rule's points once; a reopen the same day (D81) or a check-in after the cutoff earns nothing; the ledger stores only the work date.
+- [ ] A confirmed return started on or before the expiry in force earns once per handoff; no expiry, a late return, an Admin take-back or a transfer earns nothing (OQ-139).
+- [ ] Profile complete pays once the first time the OQ-138 definition is met while points are on; removing a part later takes nothing back.
+- [ ] No rule pays while points or that rule is off, or to a deactivated member; auto credits notify nobody and write no audit row (OQ-147).
+- [ ] Existing check-in, return and profile endpoints keep their responses and status codes; DB tests cover each hook.
+
+## Technical notes
+- Files: `src/server/presence/presence.ts` (`checkIn`, `applyProviderCheckIn`), `src/server/devices/handoffs.ts` (`confirmReturnOnce`), `src/server/members/members.ts`, `src/server/points/*`.
+- Risks: points code inside hot write paths; a helper bug would roll back the check-in, so keep its SQL trivial (architect consult).
+
+## Test plan
+- Unit: cutoff and on-time date logic (UTC+7).
+- DB: each hook pays once, idempotent on repeat, off when switched off.
+- Manual: check in before/after cutoff on local DB.
+
+## Notes / answers from Ming
+Points phase P1 (spec §6 PTS), proposed in mmlabs-online/simap#351 (2026-12-08).
+
+## Handoff
