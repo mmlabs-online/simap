@@ -143,18 +143,24 @@ needs to show.
 | MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). LAY-07 phase 3 (D151): Admin-created rows with a server key `custom.<n>`, plus kind (furniture / wall / floor), blocks (yes/no) and directional (yes/no), fixed after creation; never deleted. Sit spots (PRE-09: `chair.public`, `sofa`) come from the library, not from a column; `chair.public` is a new library key seeded as a fixture row, not a new item kind. |
 | SeatSet | org, name (unique, case- and space-insensitive), mode (desk + chair / desk only / chair only), desk item (`desk` group, 2 × 1), chair item (`chair` group), art per direction for its desk and chair, hidden (yes/no), default (yes/no) | LAY-07 phase 2 (D107). Several per org; the seeded "Standard" set (`desk.single` + `chair.office`) is the default and cannot be hidden. Every seat stores its set. Never deleted. |
 | CharacterOption | org, kind (skin / hair colour / shirt colour / pants and shoes colour / hair style), name (unique within its kind, case- and space-insensitive), colour (colour kinds) or built-in style key (hair style), built-in key (seeded rows only), order, hidden (yes/no) | VIS-06 (D136). Seeded per org from today's ramps and the built-in hair styles; existing looks map to these rows. Admins add colours; hair styles are built-in only. Never deleted; a hidden option stays on members who wear it. |
-| WardrobeItem | org, slot (top / outfit / headwear / face; hand later, with status hand props, D156), name (unique within the slot, case- and space-insensitive), art (bundled sprite key or uploaded sheet file reference), hair mode (headwear: full / trim / hidden), recolourable (yes/no), order, hidden (yes/no), licence confirmed by and at (uploads) | VIS-06, VIS-07 (D137). Bundled starter items seeded per org; Admin uploads belong to their org and are worn only there. Free to wear; no ownership in v1. Never deleted. |
+| WardrobeItem | org, slot (top / outfit / headwear / face; hand later, with status hand props, D156), name (unique within the slot, case- and space-insensitive), art (bundled sprite key or uploaded sheet file reference), hair mode (headwear: full / trim / hidden), recolourable (yes/no), order, hidden (yes/no), licence confirmed by and at (uploads) | VIS-06, VIS-07 (D137). Bundled starter items seeded per org; Admin uploads belong to their org and are worn only there. Free to wear, unless the points shop (PTS-09, D160) gives the item a price (optional, whole points ≥ 1; empty = free); a priced item is worn only after a WardrobeUnlock. Never deleted. |
 | OrgAiSetting | org (one per org), provider (`anthropic` / `gemini`), model, key ciphertext, key IV, key version, key last 4, updated by, updated at | BYOK AI setting for LAY-08 (D111, D117). The key is encrypted with the current keyring key (`org_id` as AAD), never returned (only last 4) and never logged. No row, or a key that cannot be decrypted = feature off for the org. |
 | OrgSeason (SHL-04, SHL-06) | org (one per org), season key (optional; empty = off), effects (set of effect keys switched on, e.g. snowfall, season cursor; SHL-06), updated by, updated at | Seasonal colour theme and effect switches of the org (SHL-04, D146; SHL-06, Ming 2026-12-07); table `org_settings`. No end date (OQ-103). The season key and effect keys are plain text checked against the season list in code at the API, not a DB enum, so adding a season needs no migration (effects shape: OQ-127). No row, empty key or a key no longer in the list = no season and no effects; an effect counts only if the current season defines it. Not used for authorization. |
 | AiLayoutRun | org, room, actor (Identity `sub`), prompt (≤ 2,000 chars), provider, model, step (`size` / `layout`), outcome (`ok` / `prompt_invalid` / `provider_error` / `bad_output`), reason, summary, created at | One row per AI generation attempt (LAY-08, D115); keeps the prompt outside the audit `meta`, which SYS-03 keeps small. One audit row (`ai_layout.generated` / `ai_layout.refused`) points to it by id. Kept indefinitely like audit (D38). |
 | Group | org, name (unique), colour | Label only. |
 | Project | org, code (unique), name | Label only. |
 | AuditLog | org, actor (Identity `sub`), action, entity, entity id, meta, time | One row per change (SYS-03). |
-| Presence (PRE, D76) | org, member, seat, work date (UTC+7 day, D35/D79), checked-in at, source (`self` / `provider`), checked-out at (optional), checked-out by (`self` / `provider` / `day_end` / `system`, optional), status (optional; one of four keys, PRE-10, D156; cleared when the presence ends) | One row per member per work date (unique (org, member, work date)); a second check-in that day reopens it (D81). Active = checked in today and not checked out; at most one active per member (PRE-03). A row of an earlier work date counts as ended (PRE-05). Display only, never an attendance record (D78); retention: OQ-70. |
+| Presence (PRE, D76) | org, member, seat, work date (UTC+7 day, D35/D79), checked-in at, source (`self` / `provider`), checked-out at (optional), checked-out by (`self` / `provider` / `day_end` / `system`, optional), status (optional; one of four keys, PRE-10, D156; cleared when the presence ends) | One row per member per work date (unique (org, member, work date)); a second check-in that day reopens it (D81). Active = checked in today and not checked out; at most one active per member (PRE-03). A row of an earlier work date counts as ended (PRE-05). Display only, never an attendance record (D78), except that the first check-in of a work date before the org's cutoff earns points (PTS-04, D164); the points ledger keeps only the work date, never the check-in time, and does not reference the row, so retention (OQ-70) does not touch points. |
 | Chat message (PRE-08, D92) | org, room, author (member), body (plain text, 1–500 code points, NFC; cleared on delete), created at, deleted at (optional), deleted by (optional) | One channel per room. Id ordered by creation (cursors `after` / `before`). Kept 7 days: reads skip older rows, each POST deletes the room's expired rows (bounded). Deleted with its room. Never in exports, search, DSH or audit (only deletions are audited). |
 | Chat read state (PRE-08, D92) | org, member, room, last read message id, updated at | Unique (org, member, room). The last read id is a plain value, not a foreign key (messages expire). Deleted with its room. Drives the unread count. |
 | Room position (PRE-09; not stored) | org, room, member, tile (x, y), sit spot (optional), work date, updated at | Server memory only (no table, no audit, never in exports or logs); at most one per member; cleared on check-out, check-in, move seat, end of presence, reload, layout change that invalidates it, or 60 s without an open room stream (OQ-120). Sit spot occupancy (one sitter per spot) is derived from it. |
 | Notification (NTF-01, D118) | org, member (recipient), kind, entity ref (entity type + id), payload summary, read at (optional), created at | One row per event per recipient. The entity ref is a plain value, not a foreign key (the entity may be gone). Kept 30 days: reads skip older rows, each write deletes the recipient's expired rows (bounded), no cron. Drives the bell's unread count. The entity ref may be a room (chat mention, D132; the message id is in the payload). |
+| PointsSettings (PTS-02, D162) | org (one per org), enabled (default off), per auto rule: on/off and points, early check-in cutoff (UTC+7 time of day), kudos points, kudos weekly budget, kudos pair limit, Manager per-grant cap, Manager monthly budget, Admin per-grant cap, updated by, updated at | No row = feature off. Not used for authorization. |
+| PointsLedger (PTS-01, D160, D161) | org, member, amount (whole number, never 0), source (`checkin_early` / `device_return_on_time` / `profile_complete` / `mission` / `kudos` / `grant` / `reversal` / `purchase`), ref (plain value, not a foreign key: work date, handoff id, mission claim id, kudos id, item id), reason (shown to the member), actor (Identity `sub`, or `system` for auto rules), reverses (ledger id, `reversal` only), created at | Append-only: never updated or deleted; no balance column anywhere. Unique (org, member, source, ref) for every source except `grant` and `reversal`, so each event pays once. Spend balance, earned totals and ranking are sums over this table inside one org. Kept indefinitely like audit (D38). |
+| Mission (PTS-06, D163, D165) | org, title, description, external link (optional, `https` only), reward points, max claimants (optional), due date (optional), status (open / closed), created by (member), created at, closed at | Created by a Manager+ within the Admin's limits. Never deleted; closed instead. |
+| MissionClaim (PTS-06) | org, mission, member, status (pending / approved / rejected / withdrawn), note, decided by, decided at, created at | Unique (org, mission, member) (OQ-150). An approval writes one `mission` ledger row with ref = claim id. |
+| Kudos (PTS-07, D166) | org, from member, to member, reason (1–200 code points, NFC), points, week (UTC+7 ISO week), created at | from ≠ to (DB check). Writes one `kudos` ledger row for the recipient (ref = kudos id). Budget and pair limits are counted from these rows. |
+| WardrobeUnlock (PTS-09) | org, member, wardrobe item, ledger row (the `purchase` row), unlocked at | Unique (org, member, item). Kept forever, also when the item is hidden or its price changes. |
 
 ## 5. Locked invariants (seatMGT, kept unchanged)
 
@@ -573,6 +579,8 @@ Holders run their own bulk return / transfer / placement from My Portal (POR-03,
   portal and simap offers deactivation.
 - [ ] Deactivating or removing a member who still occupies seats or owns placed devices warns with the counts and
   offers to release the seats and return the devices to inventory in the same step (D34).
+- [ ] Points of a deactivated member (PTS): the ledger and unlocks are kept; while deactivated the member earns and
+  spends nothing and is left out of the ranking; reactivation resumes (OQ-141).
 - [ ] Every member is an org account (D12). Managers edit simap fields (display name, employee code, group); the
   account itself is managed in Identity.
 - [ ] A member is created on the account's first visit to the org and asked for a display name (D16, D17).
@@ -900,6 +908,9 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 - [ ] The My Portal nav badge counts, for the caller only: transfers waiting for their confirmation, their overdue
   devices, and their seat requests decided (approved or rejected) since they last opened the My seat tab (OQ-59, D74).
 - [ ] The old `/requests` URL redirects client-side to `/portal?tab=seat`, so old links keep working (D74).
+- [ ] While points are on for the org (PTS-02), My Portal gets a fourth tab **Points** (`?tab=points`) after Profile,
+  with the points card and history of PTS-05. While points are off the tab, its URL (falls back to My seat) and every
+  points control are absent.
 - [ ] Every tab reads only the caller's own member (token `sub` + `org`, R6); there is no way to open another
   member's portal.
 - [ ] A member with no linked member record, or a deactivated member, gets the same refusal as other org pages.
@@ -969,6 +980,7 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   `layoutMeta.seatCount` is not carried over).
 - [ ] It breaks occupancy down per room, with room cards and an occupancy ring as in seatMGT.
 - [ ] Disabled rooms (ROO-03, D96) are not counted: left out of the totals, the room cards and the CSV export.
+- [ ] The Dashboard never shows points, balances, kudos or rankings, and no CSV export carries them (D160, PTS-10).
 
 **DSH-02 Search and filter** (all roles)
 - [ ] Search runs on the server across seats (code, occupant), devices (name, inventory no., MAC, owner) and members
@@ -1010,6 +1022,8 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 - [ ] Unit tests cover the role mapping and the role gate helper (light tests, D2).
 - [ ] Every query of org data is filtered by the caller's `org`; an id from another org answers 404, as if it did not
   exist. A unit test covers the org-scoping helper.
+- [ ] Points data (ledger, settings, missions, kudos, unlocks) is org data like any other (D161, PTS-01): no server
+  endpoint reads or sums it across orgs, including for the account's own cross-org total (PTS-08).
 
 **SYS-02 Business-rule checks**
 - [ ] All inputs are validated at the server boundary. Every invariant in section 5 is checked inside the same
@@ -1019,7 +1033,9 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 **SYS-03 Audit log**
 - [ ] Every change writes an audit row in the same transaction: actor `sub`, action, entity, id, small meta. The row
   holds no secrets and no tokens. Exception: posting a room chat message is not audited; only chat deletions are
-  (PRE-08, D92).
+  (PRE-08, D92). Points (PTS-01, OQ-147): auto-rule credits, kudos and purchases are recorded only in the append-only
+  points ledger (which carries the actor); manual grants, reversals, mission and claim decisions, points settings and
+  item prices write audit rows.
 - [ ] Audit rows are kept indefinitely in v1 (D38).
 - [ ] Admins of the org see an audit-log screen: newest first, filter by actor, entity type and date range,
   paginated (D28).
@@ -1135,7 +1151,8 @@ a while. It is a framework with a list of seasons, not a Christmas one-off (Ming
   (SHL-03) the Configurations icon opens a small menu beside it with the four sub-entries; on the mobile bottom bar
   it opens a Configurations page that lists the four sub-pages as cards (OQ-107).
 - [ ] Later Admin-only org settings pages (for example Settings → AI, LAY-08) are added as Configurations
-  sub-entries, not as separate nav entries (OQ-108).
+  sub-entries, not as separate nav entries (OQ-108). Points settings (PTS-02) are the fifth sub-entry, **Points**,
+  after Theme.
 
 **SHL-06 Seasonal effects (Admin; Ming 2026-12-07; P1)**
 
@@ -1233,6 +1250,9 @@ the app, about the events that concern them.
   check-in view. The entity ref is the room (the message id is in the payload). Unsending the message deletes the
   recipients' unread notifications for it (read ones stay); reading the room's chat past the message marks it read.
   The notification stays for 30 days even though the message is kept 7 days: an old item still opens the room.
+- [ ] **Points (PTS, OQ-142):** while points are on, a member is notified when a Manager+ grants or reverses their
+  points (PTS-03), when their mission claim is approved or rejected (PTS-06) and when they receive kudos (PTS-07);
+  each links to My Portal → Points. Auto-rule credits (PTS-04), new missions and new claims notify nobody.
 
 *Rules*
 - [ ] Every row is org-scoped (R6); a member reads and marks only their own notifications; another member's id answers
@@ -1250,7 +1270,9 @@ presence view only (name tags always visible). D92 (2026-12-01) adds room chat (
 D93 (2026-12-01) adds realtime room signals over SSE (PRE-06, PRE-08).
 Free movement on the map (PRE-09; owner, 2026-12-07: run /idea with defaults, phases A and B together) amends PRE-06
 and PRE-07; its open points are OQ-118 to OQ-126.
-Still open: OQ-69 (provider details), OQ-70 (presence retention).
+D164 (Ming, 2026-12-08) amends D78 for the points feature only: the first check-in of the work day before the org's
+cutoff earns points (PTS-04).
+Still open: OQ-69 (provider details), OQ-70 (presence retention; linked to D164, see OQ-70).
 
 **Problem.** The room map shows who *owns* each seat, not who is *in the office today*. A member who walks in has no
 quick way to say "I'm here", and colleagues cannot see who is around before walking over. PRE adds a light,
@@ -1259,7 +1281,9 @@ seat, their character walks to their chair, and everyone in the org sees who is 
 
 **What it is not.** Not booking, hot-desking or reservations (no seat is taken by checking in; seats still come only
 from assignment and REG-01). Presence is display-only: never used for attendance, time tracking, reporting or exports (D78). No location proof, no QR code, no
-notifications.
+notifications. One exception (D164): while points are on for the org, the first check-in of a work date before the
+org's cutoff earns points and counts toward the monthly ranking (PTS-04, PTS-08). That is an honour system (anyone can
+check in from anywhere) and adds no attendance report, export or view of arrival times for Managers or Admins.
 
 **PRE-01 Home and navigation per role** (amends SHL-01; D76)
 - [ ] A User lands on the check-in room view after sign-in and org choice (instead of the Dashboard).
@@ -1343,6 +1367,8 @@ notifications.
   seat, source and time and clears checked-out; the audit log keeps the earlier check-in (D81).
 - [ ] Every check-in and check-out is audited (SYS-03) and scoped by the token's `org` (R6). Auth refusals come only
   from the auth wrapper, before any write (R7); domain refusals use 409/422.
+- [ ] While points are on, the first check-in of the work date (self or provider, PRE-04) runs the PTS-04 early
+  check-in rule in the same transaction; a reopen (D81) or move never pays again.
 
 **PRE-04 Third-party check-in source** (D83)
 - [ ] A server-side adapter behind a provider interface (`src/server/**`) **pulls** check-ins from the third-party
@@ -1658,7 +1684,7 @@ D78: never booking, never attendance, location proof, reporting or exports, and 
 ### VIS — Visual overhaul (characters, living office, wardrobe)
 
 Source: `docs/visual-overhaul/README.md` (proposal, 2026-12-03), phases 1–5; owner answers D134–D141. Points, unlocks,
-shop and rankings are a separate later feature (§10). Where the proposal and this spec disagree, this spec wins.
+shop and rankings are a separate feature, PTS (D160; was §10). Where the proposal and this spec disagree, this spec wins.
 
 *Problem.* The map's furniture is real art, but every character frame is a code-drawn placeholder: seated frames
 exist only for `front`/`back` (east- and west-facing chairs draw a wrong pose), there is no standing frame, typing is
@@ -1671,7 +1697,8 @@ little, and characters that members dress from the options their Admin sets up.
   (MIT) ideas or code may be ported with its notice kept; none of its art is used.
 - Art only from licence-checked packs (D45) or frames Claude draws, reviewed by Ming; no AI pixel-art generators (D138).
 - Motion follows `prefers-reduced-motion`: static `sit`/`stand` frames, no ambient animation, instant camera.
-- Presence stays display-only (D78): nothing in VIS records, scores or reports presence.
+- Presence stays display-only (D78): nothing in VIS records, scores or reports presence (the only points rule on
+  presence is PTS-04, D164).
 - Management screens keep the clean UI kit (D52, D139); only places that already show the pixel character (room
   maps, chat avatar fallback, Online cards, welcome card, POR-06 preview) get the new one.
 - Data that VIS adds is org-scoped (R6); migrations are forward-only, expand then contract (R2); auth refusals come
@@ -1781,7 +1808,8 @@ little, and characters that members dress from the options their Admin sets up.
 - [ ] **Hidden, never deleted** (as D107). Hiding removes an option or item from the member picker; members who
   already wear it keep it until they change their look, and maps keep drawing it. Hiding the last visible option of a
   colour list or of hair styles is refused (409 `last_option`).
-- [ ] Every visible item is free to wear. No ownership, unlocks or points (§10).
+- [ ] Every visible item is free to wear, except items the Admin prices in the points shop while points are on
+  (PTS-09, D160): those are worn only after the member unlocks them. Colours and hair styles are never priced.
 - [ ] **Look storage** (D143). The reference form lives in a new nullable column `members.pixel_look_v2` (jsonb):
   references to the org's option and item rows for skin, hair colour, hair style, shirt, pants and shoes, and the
   optional item slots `top`/`outfit`, `headwear` and `face`. `members.pixel_look` (index form) and its check stay
@@ -1811,6 +1839,164 @@ little, and characters that members dress from the options their Admin sets up.
   the bearer with ETag and `private, no-cache`. The Admin can replace an item's sheet (same checks); open maps show it
   at the next layout load.
 - [ ] Uploaded items belong to their org and are worn only there (D137); they are hidden, never deleted.
+
+### PTS — Points (tích điểm)
+
+**Status: shaped with Ming, 2026-12-08 (D160–D166); open points OQ-136 to OQ-151 answered with their defaults (D167).** Moves "Points,
+unlocks, shop and rankings" out of §10 (D140, D141 refined by D161).
+
+*Problem.* Company tasks that keep the office running (returning devices on time, keeping a profile complete, joining
+a survey, helping a colleague) are invisible and unrewarded, so they slip. PTS rewards them with points in a light,
+game-style way that fits the pixel office: members earn points, unlock wardrobe items with them and see a friendly
+monthly ranking inside their org.
+
+*Goal and success signal.* More members doing company tasks on their own. Signals Ming can check by hand after a
+month with the feature on: share of devices returned on or before expiry, share of members with a complete profile,
+mission completion per mission, kudos sent per week. No new analytics screen is built for this (§9).
+
+*Constraints for every PTS requirement.*
+- **Points rule (next to R6; D161).** Points data is org data: every ledger, settings, mission, claim, kudos and
+  unlock row has `org_id`, and every read and write is scoped by the verified token's `org` claim (R6). Spend balance
+  and ranking are per org. The only cross-org view is the account's own total across its orgs (PTS-08), which the
+  browser adds up from per-org calls made with each org's own token; no server query reads or sums points across
+  orgs, and an Admin never sees cross-org totals.
+- Points are never bought with money, never turned into money and never sold or transferred between members (kudos
+  come from a free budget, not from the sender's balance).
+- Points are never used for performance evaluation: not on the Dashboard (DSH), not in any export (DSH-02), not in
+  reports. The UI says so on the Points page and on the Admin settings page.
+- Append-only ledger (§4 PointsLedger): no balance column; corrections are negative `reversal` rows; spend balance =
+  sum of all rows; earned = sum of every row except `purchase`.
+- Auth refusals only from the auth wrapper; domain refusals 409/422 (R7). Every write that pays or spends runs in one
+  transaction with its domain change, and every paying event is idempotent through unique (org, member, source, ref),
+  so an `apiFetch` re-send never pays twice.
+- Management screens use the clean UI kit (D52); the member Points tab, missions and ranking may use the pixel
+  character head (VIS-03). Copy in `src/ui/copy/points.ts` (D36).
+- Super-admin grant accounts (D86) have no member row: they configure and grant as Admin but never earn, spend or rank.
+
+*Phases.* P1: PTS-01 to PTS-05. P2: PTS-06. P3: PTS-07. P4: PTS-08. P5: PTS-09. PTS-10 applies to every phase.
+
+**PTS-01 Points ledger** (P1; D160, D161)
+- [ ] A new append-only table holds every point movement (§4 PointsLedger). The DB refuses `amount = 0`, an unknown
+  source, a `reversal` without `reverses`, and a second row with the same (org, member, source, ref) for every source.
+  Updates and deletes are refused (no API path; a DB rule or trigger as the plan chooses).
+- [ ] Human-started writes (grant, reversal, kudos, mission claim decision, purchase) carry a request id generated by
+  the browser (UUID) and stored as the row's `ref`. A repeat with the same id (the `apiFetch` re-send after 401/403,
+  a double click) writes nothing new and returns the first result (D168).
+- [ ] Balances are computed on read: spend balance (all rows), earned this month and earned all time (all rows except
+  `purchase`), inside the token's org only. A reversal counts in the month of the row it reverses (OQ-149).
+- [ ] Every paying or spending path writes its ledger row in the same transaction as its domain change (SYS-02).
+  Spending locks the member's row so two parallel purchases cannot overspend.
+- [ ] Unit tests cover the balance and month sums, the reversal month rule and the idempotency key per source.
+
+**PTS-02 Org switch and settings (Admin)** (P1; D162, D163, D164, D166)
+- [ ] Configurations → **Points** (SHL-05) is an Admin page: an on/off switch (default **off**; no row = off), each
+  auto rule (PTS-04) with its own on/off and points, the early check-in cutoff time (UTC+7, default 09:00), kudos
+  points (default 5), kudos weekly budget (default 3), kudos pair limit (OQ-137), and the Manager limits (OQ-136).
+  Points values are whole numbers 1–1000; out-of-range values are refused (422).
+- [ ] Turning points **off** stops every earning and spending path (409 `points_off`), hides every points control
+  for every tier and keeps all data; turning it back on resumes without back-fill (OQ-140, OQ-143).
+- [ ] Every settings change writes one audit row with old and new values (SYS-03). Any member may read whether points
+  are on and the public values (rule points, kudos budget); only an Admin changes them (SYS-01).
+
+**PTS-03 Manual grants and reversals** (P1; D163)
+- [ ] A Manager+ grants points to an active member of the org with a required reason (1–200 code points, NFC). A
+  member never grants to themselves (422 `self_grant`).
+- [ ] A Manager's grant must stay within the Admin-set per-grant cap and the Manager's monthly budget (grants plus
+  mission approvals, PTS-06, counted per UTC+7 calendar month); above it the grant is refused with 422 `grant_limit`
+  and the remaining budget. Admin grants have their own per-grant cap and no monthly budget (OQ-136).
+- [ ] Grants are whole positive numbers. Taking points away is done only by an Admin **reversing** one ledger row
+  (whole row, reason required), which writes a negative `reversal` row; purchases are never reversed and a reversal
+  may leave the spend balance below zero (OQ-149).
+- [ ] Each grant and reversal writes an audit row (SYS-03) and notifies the member (NTF-01, OQ-142).
+
+**PTS-04 Auto rules** (P1; D160, D164)
+- [ ] **Early first check-in** (D164, amends D78): the first check-in of a UTC+7 work date (D35) whose server time is
+  before the org's cutoff earns the rule's points, source `checkin_early`, ref = work date. Self and provider
+  check-ins both count (PRE-04, OQ-146). A reopen the same day (D81) or a later check-in never pays. Honour system: no
+  location proof; the copy says so. The ledger row stores only the work date: the API never returns the check-in time
+  with points data, and no points view lets a Manager or Admin see a member's arrival time.
+- [ ] **Device returned on time**: when an Admin confirms a return to the org inventory (DEV-09) that the holder
+  started on or before the expiry date in force at that moment (an approved extension counts, OQ-139), the holder
+  earns the rule's points, source `device_return_on_time`, ref = handoff id. A device with no expiry date, an Admin
+  direct take-back and a transfer earn nothing.
+- [ ] **Profile complete**: the first time the member's profile meets the definition of OQ-138 while points are on
+  (checked on every own profile save and on opening My Portal), the member earns the rule's points once, source
+  `profile_complete`, ref `profile`. Removing a part later takes nothing back.
+- [ ] Each rule pays only while points and that rule are on, only to an active member, and at most once per event
+  (PTS-01 key). Auto credits notify nobody and are not audited (SYS-03 exception, OQ-147).
+
+**PTS-05 My Portal → Points** (P1; POR-01)
+- [ ] A points card at the top of the tab: spend balance, earned this month, own rank this month (from P4) and a line
+  "Points are for fun and are never used to evaluate your work".
+- [ ] History, newest first, paged: date (UTC+7; `checkin_early` rows show the work date only), points (+/−), source
+  label, reason, and who granted (for grants, missions and kudos). Every tier sees only their own history.
+- [ ] An Admin opens any member's points history and balance in their org (from the member page) and reverses a row
+  there (PTS-03). A Manager sees only the grants and mission approvals they made (OQ-144).
+- [ ] A Manager+ grants from the member page (or member card) with a dialog showing their remaining monthly budget.
+- [ ] Keyboard-operable, screen-reader labelled, works at 390 px.
+
+**PTS-06 Missions** (P2; D163, D165)
+- [ ] A Manager+ creates a mission: title (1–100), description (≤ 1,000), optional external link (`https` only, e.g. a
+  survey form; simap has no in-app survey), reward points (within the creator's per-grant cap), optional max
+  claimants and due date. The creator edits or closes it; missions are never deleted. Creating, editing and closing
+  are audited.
+- [ ] Every active member sees open missions in a Missions list (nav entry while points are on) and their own claims.
+  The member opens the link (new tab, `rel="noopener noreferrer"`), then clicks **Done**, which creates one pending
+  claim (one per member per mission; the creator cannot claim their own mission; a full or closed mission or one past
+  its due date refuses with 409 `mission_closed`). The member may withdraw a pending claim. simap never checks the
+  external site.
+- [ ] The creator (or any Admin) sees pending claims per mission and approves or rejects them in bulk (select several,
+  one optional note); each approval writes one `mission` ledger row (ref = claim id) and counts against the approver's
+  Manager monthly budget (PTS-03); a claim over the budget is skipped with a reason, the rest apply (DEV-14 pattern).
+  Claims stay decidable after the mission closes.
+- [ ] The Missions list shows the creator a count of claims waiting for them; no NTF-01 per claim (OQ-142).
+
+**PTS-07 Kudos** (P3; D166)
+- [ ] An active member sends **Thanks** to another active member of the org with a required reason (1–200 code
+  points, NFC), from the member card, the Online card (PRE-06), the seat detail of an occupied seat (SEA-05) and a
+  chat message's author menu (PRE-08). The recipient earns the org's kudos points (source `kudos`); the sender's
+  balance does not change.
+- [ ] A sender has the org's weekly budget (default 3 per UTC+7 week, Monday to Sunday); the dialog shows what is left.
+  Over budget: 422 `kudos_budget`. Self-kudos: 422 `self_kudos` (and a DB check).
+- [ ] Anti ping-pong: two members may exchange at most the pair limit of kudos, both directions counted together, in
+  the pair window (OQ-137); above it: 422 `kudos_pair_limit`.
+- [ ] Kudos are visible to the sender, the recipient (with reason, in their history) and Admins in the member's
+  history; there is no public kudos feed (OQ-145). The recipient is notified (NTF-01).
+
+**PTS-08 Monthly ranking and own cross-org total** (P4; D141, D161)
+- [ ] A Ranking view (from the Points tab and the Missions list) shows, inside the token's org only, the top 10
+  members by points **earned** in the current UTC+7 calendar month (spending never lowers rank), and the viewer's
+  own rank and points even outside the top 10. Rows: rank, pixel head, display name, points. Ties share a rank and are
+  ordered by display name. Members with 0 earned, deactivated members and super-admin accounts are not listed. The
+  previous month can be shown too (OQ-151).
+- [ ] Every member of the org sees the ranking while points are on. It is never exported or shown on the Dashboard.
+- [ ] **Own total across orgs** (D161): the Points tab can show "All my orgs: N earned", the sum of the account's own
+  earned totals in each org it belongs to where points are on. The browser lists the orgs (AUT-06), gets a token per
+  org and calls each org's own-balance endpoint; nothing is summed on the server and no other person sees it
+  (OQ-148).
+
+**PTS-09 Wardrobe shop** (P5; D160; needs VIS-06)
+- [ ] On Configurations → Characters (VIS-06) an Admin sets or clears a price on any wardrobe item (whole points
+  1–10,000; empty = free). Price changes are audited and never affect existing unlocks.
+- [ ] In the POR-06 picker, a priced item the member has not unlocked shows its price and an **Unlock** action; it
+  is enabled only when the spend balance covers the price. Unlocking writes a `purchase` ledger row (−price, ref =
+  item id) and a WardrobeUnlock in one transaction (422 `not_enough_points`, 409 `already_unlocked`, idempotent).
+  Purchases are final.
+- [ ] An unlocked item is kept forever: it stays in the member's picker under "Owned" even if the Admin hides it or
+  changes its price later (as VIS-06 hidden items keep rendering).
+- [ ] The server refuses a look that wears a priced item the member has not unlocked (422 `item_locked`), except an
+  item the member already wore before it was priced (kept until they change it, like hidden items). While points are
+  off every visible item is free to wear (OQ-143).
+
+**PTS-10 Privacy and fairness** (every phase; D160, D164)
+- [ ] No points data in any export (DSH-02), on the Dashboard (DSH-01, DSH-03) or in an audit `meta` beyond ids and
+  amounts. Points, kudos and ranking are never used for performance evaluation; the Points tab and the Admin page
+  say so.
+- [ ] Points never reveal arrival times or attendance: no list of who checked in early, no per-day check-in
+  history, no streaks; the history shows a member their own `checkin_early` rows by date only, and an Admin sees them
+  only inside one member's history for corrections.
+- [ ] Unit tests cover every limit (grant cap, monthly budget, kudos budget, pair limit, self rules) and the R6 points
+  rule (another org's member, mission or ledger id answers 404).
 
 ### v1 done means
 - Every acceptance criterion above passes, except those waiting on an open question that Ming has deferred.
@@ -1852,13 +2038,16 @@ little, and characters that members dress from the options their Admin sets up.
   components) so another language can be added later. People's names and data stay as entered: Vietnamese diacritics
   must display, sort and search correctly. Text is stored as Unicode NFC. Code, comments, docs and commits in English.
 - **Time (D35):** stored in UTC, shown in Asia/Ho_Chi_Minh (UTC+7) for every org in v1; a per-org time zone is a later candidate.
-  The presence work day (PRE-05) uses the same UTC+7 day for every org (D79).
+  The presence work day (PRE-05) uses the same UTC+7 day for every org (D79), and so do the points cutoff, weeks and
+  months (PTS-02, PTS-07, PTS-08).
 - **Security:**
   - Role checks run on the server for every route handler, server action and protected page (SYS-01). The UI only
     hides what the server already refuses.
   - Token verification fails closed (AUT-02).
   - No secrets, tokens, raw claims or personal data in logs or client bundles. Logs carry only fixed error codes.
   - Mutating requests are protected against cross-site use.
+  - Points rule (D161, PTS constraints): points data is org data under R6; the account's own cross-org total is
+    assembled in the browser from per-org calls, never by a server query across orgs.
 - **Config:** from environment variables only. Names go in `.env.example` with no values (R3). The `DATABASE_URL`
   secret comes from the deployment repo's env file, never from the image. `SIMAP_AI_KEYRING` (LAY-08, D117) holds the
   master keys that encrypt per-org AI API keys (ids + keys, first = current); it also comes from the deployment env
@@ -1889,7 +2078,9 @@ little, and characters that members dress from the options their Admin sets up.
 - Time-based booking, reservations, hot-desking, QR check-in, seat auto-release, waitlists, meeting-room booking.
   **Presence check-in is in scope** (PRE, D76): self check-in in the app or through a third-party check-in system, only
   to a seat the member already occupies, ended by check-out or the end of the UTC+7 day. The end-of-day check-out ends
-  presence only; the seat stays assigned. Presence is display-only and never used for attendance or reporting (D78).
+  presence only; the seat stays assigned. Presence is display-only and never used for attendance or reporting (D78);
+  the single exception is the PTS-04 early check-in points rule (D164), which adds no report, export or arrival-time
+  view.
   The same holds for free movement (PRE-09): a character's position or a sit on a public chair or sofa is never a
   booking, location proof or attendance signal, and positions are never stored or reported.
 - Buildings/floors/zones as separate entities (a room has a `floor` text field only). Multi-org **is** in scope
@@ -1909,7 +2100,10 @@ little, and characters that members dress from the options their Admin sets up.
 - `.xlsx` export: CSV is the only export format (D27, D120).
 - For the visual overhaul (VIS): a game engine or new rendering library (D41); any art from the Pixel Agents repo
   (its art licence is unclear); AI pixel-art generators (D138); photos on the map (D44); pixel styling of management
-  screens (D52, D139); points, unlocks, a shop and rankings (a separate feature, §10).
+  screens (D52, D139). Points, unlocks, a shop and rankings are a separate feature, PTS (D160).
+- For points (PTS, D160): buying points with money or turning them into money; moving points between members or
+  between orgs; ranking across orgs; using points, kudos or ranks for performance evaluation, reports or exports; an
+  in-app survey builder (missions link to external forms, D165); streaks or attendance-based badges.
 
 ## 10. Later candidates (not v1; need Ming's decision to move up)
 
@@ -1930,14 +2124,10 @@ little, and characters that members dress from the options their Admin sets up.
   collision between standing characters, emotes or gestures at a position, "fly to a colleague" by position (SIM-091
   stays seat-based), more sittable items than `chair.public` and `sofa`, and keeping positions across a server
   restart or in the DB.
-- Points, unlocks, shop and rankings (separate feature after VIS; D140, D141; handoff notes from
-  `docs/visual-overhaul/README.md` §6.5). Already decided for it: one wallet per Identity account, but every grant
-  records its org and an org's Admin sees and grants only that org's part (needs a written rule next to R6); a
-  per-user score and ranking, inside one org only, never across orgs; Admin-uploaded items stay org data (D137).
-  Point sources are decided by that feature. Notes for whoever shapes it: points or rankings fed by check-ins or
-  attendance streaks would conflict with D78 (fitting sources: IT chores such as inventory checks, timely returns and
-  handoffs, complete profile; kudos; seasonal gifts); an append-only ledger (amount, reason, source, actor), not a
-  balance column; points are never bought with money or turned into money (billing stays in the admin portal, §9).
+- Points, unlocks, shop and rankings moved into scope as PTS (D160–D166, 2026-12-08). Points extras that stay here,
+  each needing Ming's decision: seasonal gifts (an Admin grant to everyone at once), repeatable or recurring
+  missions, inventory-check missions with a device scan, a public kudos feed, other sinks than wardrobe items (seat
+  decorations, map items), badges, team or group rankings, and a per-org time zone for cutoffs (D35).
 - Drawing the remaining code-drawn furniture placeholders (rack server, phone, PC, dual monitor, whiteboard, glass
   partition, stairs, elevator, bookshelf, floor lamp, `desk.pair`, keyboard, mouse): OQ-99.
 - Seasonal decorations on top of SHL-04 colour themes (Ming, 2026-12-06: out of SHL-04 scope, he tickets them later):
@@ -2088,7 +2278,10 @@ Still open:
 - **OQ-70 Presence retention.** How long are old presence rows kept (presence is display-only, D78)? Proposal for
   Ming: delete rows older than a fixed number of days; audit rows still follow D38. *Blocks: nothing in P0/P1 (rows
   are small); a cleanup step once answered.* Room chat retention is separate and already decided: 7 days, cleaned up
-  on each POST (PRE-08, D92); it does not answer this question.
+  on each POST (PRE-08, D92); it does not answer this question. **Linked to D164 (2026-12-08):** early check-in now
+  earns points (PTS-04), so decide retention with it in view. The points ledger keeps only the work date and does not
+  reference presence rows, so any retention keeps points intact; a short retention (e.g. 30–90 days) also limits how
+  much arrival-time data simap holds now that presence feeds points. Still open.
 
 OQ-72 to OQ-78 (disable a room) were answered by Ming on 2026-12-01; see D96 and ROO-03.
 
@@ -2350,12 +2543,71 @@ light on CPU; the stocking replaces only the default arrow (amended by D154: a r
   motion are the controls; note the gap in the accessibility notes. Alternative: a "Pause snow" item in the user menu
   that lasts only for the browser session (not stored, not a setting). *Blocks: nothing if the default stands.*
 
-New questions get the next free number (OQ-136).
+**Points (PTS, Ming 2026-12-08 points brainstorm).** Ming decided D160–D166 (per-org balance and ranking, own
+cross-org total only, org switch default off, Manager grants and missions within Admin limits, early check-in points
+amending D78, missions with external links, kudos with a weekly budget). The points below are open with PM defaults.
+- **OQ-136 Manager and Admin grant limits.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: Manager per-grant cap 50 points and monthly budget 300 points per
+  Manager (grants plus mission approvals, UTC+7 calendar month); Admin per-grant cap 500, no monthly budget; nobody
+  grants to themselves; all three values Admin-configurable. Alternative: one shared org-wide monthly pool for all
+  Managers. *Blocks: the core API ticket.*
+- **OQ-137 Kudos ping-pong rule.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: two members exchange at most 2 kudos per UTC+7 calendar month, both
+  directions counted together (A→B and B→A share the limit); the number is Admin-configurable (1–10). Alternative: B
+  cannot thank A within 7 days after A thanked B (blocks the instant return only). *Blocks: the kudos ticket.*
+- **OQ-138 What "profile complete" means.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: the member has changed their display name at least once (any
+  save, D17), uploaded a profile photo (POR-05) and saved their own pixel look (POR-06). Employee code and group are
+  left out (Managers set them). Alternative: display name and pixel look only (no photo, for members who do not want
+  a photo). *Blocks: the auto rules ticket.*
+- **OQ-139 On-time return when the expiry was extended or missing.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: "on time" compares the day the holder
+  started the return (UTC+7) with the expiry in force at that moment, so an approved extension counts; the Admin's
+  confirmation may come later; no expiry = no points; one payment per handoff. Alternative: compare with the first
+  expiry ever set, so an extension forfeits the points. *Blocks: the auto rules ticket.*
+- **OQ-140 Retroactive points when an org turns points on.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: none; only events after the switch pay, except
+  profile complete, which pays the first time it is detected while on (a member whose profile was already complete
+  earns on their next profile save or My Portal visit). Alternative: no exception (profile complete pays only on a
+  save after the switch). *Blocks: the auto rules ticket.*
+- **OQ-141 Deactivated or removed member.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: the ledger and unlocks are kept; while deactivated the member
+  earns nothing, cannot unlock, send or receive kudos or claim missions, and is not ranked; reactivation resumes with
+  the same balance. Pending mission claims stay decidable. Alternative: balances reset on deactivation. *Blocks: the
+  core API ticket.*
+- **OQ-142 Notifications.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: NTF-01 for a manual grant or reversal, a mission claim decision and kudos received;
+  none for auto credits, new missions or new claims (the Missions list shows the creator a waiting count). Alternative:
+  also notify every member of a new mission. *Blocks: the core API, missions and kudos tickets.*
+- **OQ-143 Behaviour while points are off.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: no earning or spending, all points UI hidden, data kept; every
+  visible wardrobe item is free to wear (prices ignored, unlocks kept); turning on again resumes without back-fill.
+  Alternative: priced items stay locked while off. *Blocks: the settings and shop tickets.*
+- **OQ-144 Who sees a member's points history.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: the member their own; an Admin any member of the org (to
+  correct mistakes); a Manager only the grants and mission approvals they made. Alternative: Admins see balances only,
+  not the history. *Blocks: the points UI ticket.*
+- **OQ-145 Kudos visibility.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: private to the sender, the recipient and Admins (member history); no public
+  feed. Alternative: an org-wide kudos feed on the Points tab (more social, but every member sees who thanks whom).
+  *Blocks: the kudos ticket.*
+- **OQ-146 Early check-in details.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: cutoff 09:00 UTC+7 (Admin sets it in 15-min steps); self and provider
+  check-ins both count; every calendar day counts, weekends included (the Admin can turn the rule off). Alternative:
+  Monday to Friday only. *Blocks: the auto rules ticket.*
+- **OQ-147 Audit of points.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: audit rows for human management actions (grants, reversals, mission create /
+  edit / close, claim decisions, settings, prices); auto credits, kudos and purchases are recorded only in the
+  append-only ledger (it carries the actor), as chat posts are not audited (PRE-08). Alternative: one audit row per
+  ledger row. *Blocks: the core API ticket.*
+- **OQ-148 Own total across orgs.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: shown on the Points tab as "All my orgs: N earned", assembled in the
+  browser from each org where points are on, with that org's token; P4. Alternative: drop the cross-org total and keep
+  every points view per org. *Blocks: the ranking ticket.*
+- **OQ-149 Reversals and negative balances.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: only an Admin reverses, one whole row at a time, with a reason;
+  a reversal may leave the spend balance below zero (unlocks stay; the member cannot unlock again until it is
+  positive); purchases are never reversed; a reversal counts in the ranking month of the row it reverses. Alternative:
+  partial reversals, or refuse a reversal that would go below zero. *Blocks: the core API ticket.*
+- **OQ-150 Mission rules.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: one claim per member per mission (no repeats), the creator cannot claim, a mission
+  past its due date or at max claimants refuses new claims, pending claims stay decidable after close, rejection note
+  optional. Alternative: repeatable missions (once per week) now. *Blocks: the missions ticket.*
+- **OQ-151 Ranking months shown.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: current and previous UTC+7 month; members with 0 earned are not listed;
+  the viewer's own row shows "Not ranked yet" at 0. Alternative: current month only. *Blocks: the ranking ticket.*
+
+New questions get the next free number (OQ-152).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-08 | D160–D166 (Ming, points brainstorm): new §6 PTS points feature moves out of §10. PTS-01 append-only ledger (unique (org, member, source, ref), no balance column), PTS-02 Admin switch (default off) and settings on Configurations → Points, PTS-03 Manager+ grants within Admin limits and Admin reversals, PTS-04 auto rules (early first check-in before the org cutoff, on-time device return, profile complete), PTS-05 My Portal → Points tab, PTS-06 missions with external links and bulk approval, PTS-07 kudos with weekly budget and pair limit, PTS-08 monthly earned ranking per org plus the account's own cross-org total built in the browser, PTS-09 wardrobe shop (priced items, permanent unlocks), PTS-10 privacy and fairness. D78 amended for early check-in only (D164); points rule next to R6 (D161). §4 (WardrobeItem price; PointsSettings, PointsLedger, Mission, MissionClaim, Kudos, WardrobeUnlock; Presence note), MEM-01, POR-01, DSH-01, SYS-01, SYS-03, SHL-05, NTF-01, PRE intro and PRE-03, VIS intro, constraints and VIS-06, §8, §9, §10 amended. OQ-70 flagged as linked; OQ-136 to OQ-151 opened with PM defaults. |
 | 2026-12-08 | D156–D159 (Ming, M-108 to M-111): PRE-10 presence status (four fixed statuses, icon only, on the presence row), PRE-11 emote reactions (five emotes, `wave` animation, in-memory, data-free signal) and PRE-12 find a colleague (seat-based) move from §10 into scope, P3; SIM-092 dropped as a duplicate of PRE-08 history paging; hand props for statuses stay in §10. |
 | 2026-12-07 | D153: OQ-127 to OQ-135 answered with their defaults (Ming: "dùng mặc định"): `effects text[]` column on `org_settings`; picking a season turns its effects on in the form; snow above content and the map, below dialogs and menus; square pixel flakes; about 1 flake per 15,000 px², cap 120, 30 fps; stocking toe hotspot; the stocking also shows over plain page text (I-beam only in text fields); forced colours: no snow, normal arrow; no "Pause snow" (reduced motion is the only stop). |
 | 2026-12-07 | SHL-06 seasonal effects added (Ming, 2026-12-07; P1): a season may define effects; Christmas defines Snowfall and a stocking Season cursor, each a separate Admin switch under the chosen season on Configurations → Theme, stored per org with the season (`org_settings`, R6), one audit row per change, no member opt-out; snow over every page including the room map and the pre-org screens (OQ-104 rule), never blocks input, capped, paused when the tab is hidden, hidden with reduced motion, meets the VIS-05 bar; the stocking replaces only the default arrow, touch unaffected; changes reach members as in SHL-04 (OQ-105). SHL-04 *Out of scope*, SHL-05 Theme, §4 OrgSeason row, §8 accessibility and §10 seasonal decorations amended. OQ-127 to OQ-135 opened with PM defaults. No decision recorded yet. |
