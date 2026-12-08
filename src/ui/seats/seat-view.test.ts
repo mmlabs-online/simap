@@ -97,6 +97,7 @@ describe("resolveRoom", () => {
       seatCount: 0,
       occupiedCount: 0,
       disabled: false,
+      musicLounge: false,
     },
   ];
   it("loading, error, found, missing", () => {

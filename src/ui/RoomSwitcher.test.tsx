@@ -13,6 +13,7 @@ const room = (code: string, name: string): RoomDto => ({
   seatCount: 0,
   occupiedCount: 0,
   disabled: false,
+  musicLounge: false,
 });
 const rooms = [room("C302", "Phòng <họp>"), room("A1", "Lab")];
 

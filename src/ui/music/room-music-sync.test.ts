@@ -139,4 +139,35 @@ describe("createRoomMusicSync", () => {
     expect(t.read).toHaveBeenCalledTimes(3);
     t.sync.dispose();
   });
+
+  describe("day end (PRE-15)", () => {
+    const long = { id: "t2", title: "L", artist: null, durationMs: 300_000 };
+    // 23:59:00 UTC+7, one second into a five-minute track.
+    const at = (source: "lounge" | "jukebox") => {
+      const now = Date.UTC(2026, 0, 1, 16, 59, 0);
+      return playing({ source, track: long, startedAtMs: now - 1000, serverTimeMs: now });
+    };
+
+    it("a lounge answer is re-read at the UTC+7 midnight, before the track end", async () => {
+      const t = setup();
+      t.sync.open("r1");
+      await t.answer(0, at("lounge"));
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(t.read).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(250);
+      expect(t.read).toHaveBeenCalledTimes(2);
+      t.sync.dispose();
+    });
+
+    it("a jukebox answer is re-read at the track end", async () => {
+      const t = setup();
+      t.sync.open("r1");
+      await t.answer(0, at("jukebox"));
+      await vi.advanceTimersByTimeAsync(60_250);
+      expect(t.read).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(299_250 - 60_250);
+      expect(t.read).toHaveBeenCalledTimes(2);
+      t.sync.dispose();
+    });
+  });
 });

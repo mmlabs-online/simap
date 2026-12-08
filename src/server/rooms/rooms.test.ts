@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { OrgScope } from "@/server/http/org-scope";
 import {
   allocateSeatSeq,
@@ -8,6 +8,12 @@ import {
   listRooms,
   updateRoom,
 } from "./rooms";
+
+const marks = vi.fn();
+vi.mock("@/server/music/playback", () => ({
+  dropJukebox: async () => {},
+  setLoungeMark: (...a: unknown[]) => marks(...a),
+}));
 
 const scope = { orgId: "11111111-1111-4111-8111-111111111111" } as OrgScope;
 const ACTOR = "22222222-2222-4222-8222-222222222222";
@@ -40,6 +46,7 @@ const roomRow = {
   seat_count: 0,
   occupied_count: 0,
   disabled: false,
+  music_lounge: false,
 };
 
 const impactRow = (o: Partial<Record<string, number>> = {}) => ({
@@ -55,7 +62,8 @@ const uniq = (constraint: string) => Object.assign(new Error("dup"), { code: "23
 describe("org scoping (R6)", () => {
   it("every statement filters org_id = $1 and binds the scope org first", async () => {
     const t = fakeDb((sql) => {
-      if (sql.startsWith("select id, code from rooms")) return [{ id: RID, code: "C302" }];
+      if (sql.startsWith("select id, code, music_lounge from rooms"))
+        return [{ id: RID, code: "C302", music_lounge: false }];
       if (sql.includes("as seat_count")) return [roomRow];
       if (sql.includes("count(*)::int as seats")) return [impactRow()];
       if (sql.startsWith("select id from rooms")) return [{ id: RID }];
@@ -128,7 +136,8 @@ describe("createRoom", () => {
 
 describe("updateRoom", () => {
   const script: Script = (sql) => {
-    if (sql.startsWith("select id, code from rooms")) return [{ id: RID, code: "C302" }];
+    if (sql.startsWith("select id, code, music_lounge from rooms"))
+      return [{ id: RID, code: "C302", music_lounge: false }];
     if (sql.startsWith("select id, seq")) {
       return [
         { id: "s1", seq: 1 },
@@ -145,7 +154,7 @@ describe("updateRoom", () => {
     expect(r).toMatchObject({ ok: true, value: { code: "C303" } });
     const s = t.sqls();
     expect(s[0]).toBe("begin");
-    expect(s[1]).toMatch(/^select id, code from rooms .* for update$/);
+    expect(s[1]).toMatch(/^select id, code, music_lounge from rooms .* for update$/);
     expect(s[2]).toMatch(/^update rooms set code = \$3, updated_at = now\(\)/);
     expect(s[3]).toMatch(/^select id, seq from seats/);
     expect(s[4]).toMatch(
@@ -197,6 +206,77 @@ describe("updateRoom", () => {
   });
 });
 
+describe("updateRoom: musicLounge (PRE-15)", () => {
+  const lounge =
+    (from: boolean): Script =>
+    (sql) => {
+      if (sql.startsWith("select id, code, music_lounge from rooms")) {
+        return [{ id: RID, code: "C302", music_lounge: from }];
+      }
+      if (sql.includes("as seat_count")) return [roomRow];
+      return [];
+    };
+  const audits = (t: ReturnType<typeof fakeDb>) =>
+    t.calls
+      .filter(([s]) => s.startsWith("insert into audit_log"))
+      .map(([, v]) => [v[2], JSON.parse(v[5] as string)]);
+
+  beforeEach(() => marks.mockReset());
+
+  it("false -> true: sets the column, audits room.music_lounge only, marks after commit", async () => {
+    const t = fakeDb(lounge(false));
+    const r = await updateRoom(t.db, scope, ACTOR, RID, { musicLounge: true });
+    expect(r.ok).toBe(true);
+    const upd = t.calls.find(([s]) => s.startsWith("update rooms"))!;
+    expect(upd[0]).toMatch(/^update rooms set music_lounge = \$3, updated_at = now\(\)/);
+    expect(upd[1]).toEqual([scope.orgId, RID, true]);
+    expect(audits(t)).toEqual([["room.music_lounge", { from: false, to: true }]]);
+    expect(marks).toHaveBeenCalledWith(scope.orgId, RID, true);
+    expect(marks).toHaveBeenCalledTimes(1);
+  });
+
+  it("flag plus name: one update, two audit rows, room.update fields exclude the flag", async () => {
+    const t = fakeDb(lounge(true));
+    await updateRoom(t.db, scope, ACTOR, RID, { name: "x", musicLounge: false });
+    const upd = t.calls.find(([s]) => s.startsWith("update rooms"))!;
+    expect(upd[0]).toMatch(/set name = \$3, music_lounge = \$4, updated_at/);
+    expect(upd[1]).toEqual([scope.orgId, RID, "x", false]);
+    expect(audits(t)).toEqual([
+      ["room.update", { fields: ["name"] }],
+      ["room.music_lounge", { from: true, to: false }],
+    ]);
+    expect(marks).toHaveBeenCalledWith(scope.orgId, RID, false);
+  });
+
+  it("flag equal to the current value alone: no update, no audit, no mark", async () => {
+    const t = fakeDb(lounge(true));
+    const r = await updateRoom(t.db, scope, ACTOR, RID, { musicLounge: true });
+    expect(r.ok).toBe(true);
+    expect(t.sqls().some((q) => /^(update|insert)/.test(q))).toBe(false);
+    expect(t.sqls().at(-1)).toBe("commit");
+    expect(marks).not.toHaveBeenCalled();
+  });
+
+  it("equal flag plus another field: room.update only", async () => {
+    const t = fakeDb(lounge(true));
+    await updateRoom(t.db, scope, ACTOR, RID, { name: "x", musicLounge: true });
+    expect(t.calls.find(([s]) => s.startsWith("update rooms"))![0]).toMatch(
+      /set name = \$3, updated_at/,
+    );
+    expect(audits(t)).toEqual([["room.update", { fields: ["name"] }]]);
+    expect(marks).not.toHaveBeenCalled();
+  });
+
+  it("a rolled-back patch does not mark", async () => {
+    const t = fakeDb((sql, v) =>
+      sql.startsWith("update rooms") ? uniq("rooms_org_code_key") : lounge(false)(sql, v),
+    );
+    const r = await updateRoom(t.db, scope, ACTOR, RID, { code: "C9", musicLounge: true });
+    expect(r).toEqual({ ok: false, status: 409, code: "room_code_taken" });
+    expect(marks).not.toHaveBeenCalled();
+  });
+});
+
 describe("delete impact and deleteRoom", () => {
   it("impact: 404 when the room does not exist", async () => {
     const t = fakeDb(() => []);
@@ -230,7 +310,8 @@ describe("delete impact and deleteRoom", () => {
 
   it("without force on a non-empty room -> 409 room_not_empty, ROLLBACK, nothing deleted", async () => {
     const t = fakeDb((sql) => {
-      if (sql.startsWith("select id, code from rooms")) return [{ id: RID, code: "C302" }];
+      if (sql.startsWith("select id, code, music_lounge from rooms"))
+        return [{ id: RID, code: "C302", music_lounge: false }];
       if (sql.includes("count(*)::int as seats")) return [impactRow({ seats: 2, occupied: 1 })];
       return [];
     });
@@ -244,7 +325,8 @@ describe("delete impact and deleteRoom", () => {
 
   it("forced delete order: lock, counts, release devices, delete seats, delete room, audit, COMMIT", async () => {
     const t = fakeDb((sql) => {
-      if (sql.startsWith("select id, code from rooms")) return [{ id: RID, code: "C302" }];
+      if (sql.startsWith("select id, code, music_lounge from rooms"))
+        return [{ id: RID, code: "C302", music_lounge: false }];
       if (sql.includes("count(*)::int as seats")) {
         return [impactRow({ seats: 3, occupied: 1, devices: 2 })];
       }
@@ -279,7 +361,8 @@ describe("delete impact and deleteRoom", () => {
   it("forced delete: reads occupants and requests before any write; notifications insert after the audit", async () => {
     const MEMBER = "11111111-1111-4111-8111-111111111111";
     const t = fakeDb((sql) => {
-      if (sql.startsWith("select id, code from rooms")) return [{ id: RID, code: "C302" }];
+      if (sql.startsWith("select id, code, music_lounge from rooms"))
+        return [{ id: RID, code: "C302", music_lounge: false }];
       if (sql.includes("count(*)::int as seats")) return [impactRow({ seats: 1, occupied: 1 })];
       if (sql.startsWith("select id, code, occupant_id from seats"))
         return [{ id: "s1", code: "C302-1", occupant_id: MEMBER }];
@@ -299,13 +382,14 @@ describe("delete impact and deleteRoom", () => {
 
   it("seats lock runs after the room lock and before the impact count, also without force", async () => {
     const t = fakeDb((sql) => {
-      if (sql.startsWith("select id, code from rooms")) return [{ id: RID, code: "C302" }];
+      if (sql.startsWith("select id, code, music_lounge from rooms"))
+        return [{ id: RID, code: "C302", music_lounge: false }];
       if (sql.includes("count(*)::int as seats")) return [impactRow({ seats: 2, occupied: 1 })];
       return [];
     });
     await deleteRoom(t.db, scope, ACTOR, RID, false);
     const s = t.sqls();
-    const room = s.findIndex((q) => q.startsWith("select id, code from rooms"));
+    const room = s.findIndex((q) => q.startsWith("select id, code, music_lounge from rooms"));
     const seats = s.findIndex((q) => q.startsWith("select id from seats"));
     const count = s.findIndex((q) => q.includes("count(*)::int as seats"));
     expect(room).toBeGreaterThan(0);
@@ -316,7 +400,8 @@ describe("delete impact and deleteRoom", () => {
 
   it("an empty room is deleted without force", async () => {
     const t = fakeDb((sql) => {
-      if (sql.startsWith("select id, code from rooms")) return [{ id: RID, code: "C302" }];
+      if (sql.startsWith("select id, code, music_lounge from rooms"))
+        return [{ id: RID, code: "C302", music_lounge: false }];
       if (sql.includes("count(*)::int as seats")) return [impactRow({ seats: 2, pending: 5 })];
       return [];
     });
@@ -345,7 +430,8 @@ describe("allocateSeatSeq (D30)", () => {
 describe("audit meta (SYS-03)", () => {
   it("holds only codes, field names and counts, no name or description text", async () => {
     const t = fakeDb((sql) => {
-      if (sql.startsWith("select id, code from rooms")) return [{ id: RID, code: "C302" }];
+      if (sql.startsWith("select id, code, music_lounge from rooms"))
+        return [{ id: RID, code: "C302", music_lounge: false }];
       if (sql.startsWith("select id, seq")) return [];
       if (sql.includes("as seat_count")) return [roomRow];
       return [];

@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | MERGED |
 | Priority | P3 |
 | Size | S |
 | Areas | api, ui, security |
 | Gate | none |
 | Depends on | SIM-160 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 2 |
 | Created | 2026-12-08 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/375 |
 
 ## Goal
 Let an Admin mark or unmark a room as a music lounge in the room edit dialog, audited; unmarking empties the queue and marking stops the jukebox. Split from SIM-160 (slice 2).
@@ -34,6 +34,13 @@ Let an Admin mark or unmark a room as a music lounge in the room edit dialog, au
 - Route tests (Manager refusal), `rooms.db.test.ts` (audit only on change), `room-form.test.ts`.
 
 ## Notes / answers from Ming
+Plan approved (2026-12-08, batch 2026-12-08-4). Merge approved (2026-12-08, batch 2026-12-08-4). Plan assumptions marked [confirm] take their defaults.
 Split from SIM-160 by the planner (2026-12-08); scope already approved as SIM-160 AC1 and the unmark half of AC5.
 
 ## Handoff
+
+### 2026-12-09 — claude — DONE (PR #375, batch 2026-12-08-4)
+- Agent calls: 7, ~322k subagent tokens (planner×1 sonnet 68k, implementer×2 default 74k+31k, reviewer×2 default 61k+39k, security-ai-generated-code-auditor×2 36k+19k).
+- Done: plan (approved with defaults), Admin lounge toggle + R7 403→422 + setLoungeMark; attempt 1 REWORK (flaky audit-order test, missing dialog test), attempt 2 PASS; security: no blockers; PR #375.
+- In progress / next: CI, then merge under the batch rule (Medium, merge approved).
+- Gotchas: several unrelated flaky tests (stream 60-min, dev-process, manage getMember, import-confirm lock_timeout).
