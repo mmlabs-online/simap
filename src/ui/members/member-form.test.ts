@@ -13,6 +13,7 @@ const member: MemberDto = {
   status: "active",
   leftOrgAt: null,
   removalPending: false,
+  isAdmin: false,
   hasPhoto: false,
   photoVersion: 0,
   seatCount: 0,

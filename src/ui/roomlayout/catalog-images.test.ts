@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SeatDevice, SeatDeviceType } from "@/lib/sprites/layout";
-import type { ItemArtEntry } from "@/lib/sprites/item-art";
+import { setImageId, type ItemArtEntry } from "@/lib/sprites/item-art";
 import { createCatalogImages } from "./catalog-images";
 
 const type = (over: Partial<SeatDeviceType> = {}): SeatDeviceType => ({
@@ -161,5 +161,24 @@ describe("createCatalogImages items", () => {
     expect(c.itemSize("a", "s", 3)).toEqual({ w: 32, h: 64 });
     expect(c.itemSize("a", "s", 2)).toBeNull();
     expect(c.itemSize("a", "n", 3)).toBeNull();
+  });
+});
+
+describe("createCatalogImages sizeOf (SIM-111.3)", () => {
+  it("returns the natural size of a set entry for its version; null for another version; a dropped entry is gone", async () => {
+    const c = createCatalogImages({
+      load: async () => new Blob(["x"]),
+      create: () => "blob:1",
+      revoke: () => {},
+      decode: async () => ({ naturalWidth: 64, naturalHeight: 32 }) as unknown as CanvasImageSource,
+      onChange: () => {},
+    });
+    const id = setImageId("set-1", "desk", "s");
+    c.sync({}, [{ id, setId: "set-1", role: "desk", dir: "s", hasImage: true, imageVersion: 2 }]);
+    await flush();
+    expect(c.sizeOf(id, 2)).toEqual({ w: 64, h: 32 });
+    expect(c.sizeOf(id, 3)).toBeNull();
+    c.sync({}, []);
+    expect(c.sizeOf(id, 2)).toBeNull();
   });
 });

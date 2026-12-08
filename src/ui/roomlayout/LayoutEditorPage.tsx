@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { roomDetailHref } from "@/lib/nav";
-import type { ItemArtEntry } from "@/lib/sprites/item-art";
+import type { ArtImageEntry } from "@/lib/sprites/item-art";
 import type { MapView } from "@/lib/sprites/map-view";
 import { useList } from "../groups/useList";
 import { createMapItemsApi } from "../mapItems/map-items-api";
@@ -61,7 +61,7 @@ function AdminEditor({ roomCode, backHref }: { roomCode: string; backHref: strin
   const resolution = resolveRoom(rooms, roomCode);
   const roomId = resolution.kind === "found" ? resolution.room.id : null;
   const map = useRoomLayout(seatsApi, roomId);
-  const [editorArt, setEditorArt] = useState<readonly ItemArtEntry[]>([]);
+  const [editorArt, setEditorArt] = useState<readonly ArtImageEntry[]>([]);
   const catalogImages = useCatalogImages(map.state.view?.seatDevices, editorArt);
   const gate = editorGate({
     tier: "admin",

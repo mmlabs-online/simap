@@ -1,0 +1,91 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import {
+  applyFollow,
+  followPoints,
+  FOLLOW_GAP,
+  type FollowEl,
+  type FollowEls,
+  type Follower,
+} from "./follow";
+import { TILE } from "./placement";
+import { TAG_H } from "./tag-layout";
+import type { SpriteManifest } from "./types";
+import { walkerOps, type WalkFrame } from "./walk";
+
+const manifest = JSON.parse(
+  readFileSync(new URL("../../../public/sprites/office.json", import.meta.url), "utf8"),
+) as SpriteManifest;
+
+const who = { seed: "m1", look: null };
+const frame = (over: Partial<WalkFrame> = {}): WalkFrame => ({
+  x: 3,
+  y: 4,
+  pose: { anim: "stand", dir: "s", frame: 0 },
+  alpha: 1,
+  bob: 0,
+  done: true,
+  ...over,
+});
+const follower = (over: Partial<WalkFrame> = {}): Follower => ({
+  seatId: "a",
+  who,
+  frame: frame(over),
+});
+const headTop = (f: WalkFrame) =>
+  Math.min(...walkerOps(manifest, who, f.pose, f.x, f.y, f.bob).map((o) => o.y));
+
+describe("followPoints", () => {
+  it("followPoints: centre x and head top in screen px (bounds offset, zoom 1 and 2)", () => {
+    const f = follower();
+    const top = headTop(f.frame);
+    expect(followPoints([f], manifest, { x: 0, y: 0 }, 1)).toEqual([
+      { seatId: "a", x: 3 * TILE + TILE / 2, y: top },
+    ]);
+    expect(followPoints([f], manifest, { x: 16, y: 8 }, 2)).toEqual([
+      { seatId: "a", x: (3 * TILE + TILE / 2 - 16) * 2, y: (top - 8) * 2 },
+    ]);
+  });
+
+  it("followPoints: the head top follows the pose (stand and sit differ); bob lifts it", () => {
+    const y = (f: Follower) => followPoints([f], manifest, { x: 0, y: 0 }, 1)[0].y;
+    const stand = y(follower());
+    expect(y(follower({ pose: { anim: "sit", dir: "s", frame: 0 } }))).not.toBe(stand);
+    expect(y(follower({ bob: 1 }))).toBe(stand - 1);
+  });
+});
+
+describe("applyFollow", () => {
+  const el = (): FollowEl => ({ style: { transform: "", visibility: "" } });
+
+  it("applyFollow writes translate3d and visibility visible; unknown seats ignored; elements without a point hidden; bubble clamped inside the area", () => {
+    const a = { tag: el(), bubble: el(), bubbleW: 100 };
+    const bubble = a.bubble;
+    const b = { tag: el(), bubble: null, bubbleW: 0 };
+    const els = new Map<string, FollowEls>([
+      ["a", a],
+      ["b", b],
+    ]);
+    applyFollow(
+      els,
+      [
+        { seatId: "a", x: 10, y: 200 },
+        { seatId: "zz", x: 1, y: 1 },
+      ],
+      {
+        w: 300,
+        h: 300,
+      },
+    );
+    const tagY = 200 - FOLLOW_GAP;
+    expect(a.tag.style.transform).toBe(`translate3d(10px, ${tagY}px, 0)`);
+    expect(a.tag.style.visibility).toBe("visible");
+    // Centred on 10 would start at -40: clamped to the left edge.
+    expect(bubble.style.transform).toBe(`translate3d(0px, ${tagY - TAG_H - FOLLOW_GAP}px, 0)`);
+    expect(b.tag.style.visibility).toBe("hidden");
+
+    applyFollow(els, [{ seatId: "a", x: 290, y: 5 }], { w: 300, h: 300 });
+    expect(bubble.style.transform).toBe("translate3d(200px, 0px, 0)");
+    expect(a.tag.style.visibility).toBe("visible");
+  });
+});

@@ -11,6 +11,7 @@ import { Card } from "../Card";
 import { Pill } from "../Chip";
 import type { ListState } from "../groups/ListSection";
 import { useList } from "../groups/useList";
+import { SeatSetArtDialog } from "./SeatSetArtDialog";
 import { SeatSetDialog } from "./SeatSetDialog";
 import type { SeatSetsApi } from "./seat-sets-api";
 import { hiddenToggle, itemLabel, settleSeatSet } from "./seat-sets-state";
@@ -28,6 +29,7 @@ export type SeatSetsSectionViewProps = {
   status: string | null;
   onCreate: () => void;
   onEdit: (set: SeatSetDto) => void;
+  onArt: (set: SeatSetDto) => void;
   onToggleHidden: (set: SeatSetDto) => void;
   onRetry: () => void;
 };
@@ -38,6 +40,7 @@ function Row({
   itemsReady,
   busy,
   onEdit,
+  onArt,
   onToggleHidden,
 }: {
   set: SeatSetDto;
@@ -45,6 +48,7 @@ function Row({
   itemsReady: boolean;
   busy: boolean;
   onEdit: (set: SeatSetDto) => void;
+  onArt: (set: SeatSetDto) => void;
   onToggleHidden: (set: SeatSetDto) => void;
 }) {
   const reasonId = useId();
@@ -67,6 +71,15 @@ function Row({
           </p>
         </div>
         <div className="flex gap-2">
+          <Button
+            variant="tonal"
+            size="sm"
+            icon="palette"
+            aria-label={copy.art.buttonLabel(set.name)}
+            onClick={() => onArt(set)}
+          >
+            {copy.art.button}
+          </Button>
           <Button
             variant="tonal"
             size="sm"
@@ -121,6 +134,7 @@ export function SeatSetsSectionView({
   status,
   onCreate,
   onEdit,
+  onArt,
   onToggleHidden,
   onRetry,
 }: SeatSetsSectionViewProps) {
@@ -167,6 +181,7 @@ export function SeatSetsSectionView({
                 itemsReady={itemsReady}
                 busy={busyId === set.id}
                 onEdit={onEdit}
+                onArt={onArt}
                 onToggleHidden={onToggleHidden}
               />
             ))}
@@ -188,7 +203,11 @@ export function SeatSetsSectionView({
   );
 }
 
-type Dialog = { kind: "none" } | { kind: "create" } | { kind: "edit"; id: string };
+type Dialog =
+  | { kind: "none" }
+  | { kind: "create" }
+  | { kind: "edit"; id: string }
+  | { kind: "art"; id: string };
 
 /** The Seat sets section with its own list, dialog and hide/show. `items` is the page's catalog list. */
 export function SeatSetsSection({
@@ -205,11 +224,17 @@ export function SeatSetsSection({
   const [status, setStatus] = useState<string | null>(null);
 
   const editing = dialog.kind === "edit" ? sets.items.find((s) => s.id === dialog.id) : undefined;
+  const arting = dialog.kind === "art" ? sets.items.find((s) => s.id === dialog.id) : undefined;
   useEffect(() => {
-    if (dialog.kind === "edit" && sets.status === "ready" && !editing) {
+    if (
+      (dialog.kind === "edit" || dialog.kind === "art") &&
+      sets.status === "ready" &&
+      !editing &&
+      !arting
+    ) {
       setDialog({ kind: "none" });
     }
-  }, [dialog, sets.status, editing]);
+  }, [dialog, sets.status, editing, arting]);
 
   async function toggle(set: SeatSetDto) {
     const body = hiddenToggle(set);
@@ -243,6 +268,7 @@ export function SeatSetsSection({
         status={status}
         onCreate={() => setDialog({ kind: "create" })}
         onEdit={(set) => setDialog({ kind: "edit", id: set.id })}
+        onArt={(set) => setDialog({ kind: "art", id: set.id })}
         onToggleHidden={(set) => void toggle(set)}
         onRetry={() => void sets.reload()}
       />
@@ -265,6 +291,19 @@ export function SeatSetsSection({
           items={items.items}
           onClose={() => setDialog({ kind: "none" })}
           onSaved={saved}
+        />
+      )}
+      {dialog.kind === "art" && arting && (
+        <SeatSetArtDialog
+          key={arting.id}
+          api={api}
+          set={arting}
+          onReload={sets.reload}
+          onClose={() => setDialog({ kind: "none" })}
+          onGone={() => {
+            setDialog({ kind: "none" });
+            void sets.reload();
+          }}
         />
       )}
     </>

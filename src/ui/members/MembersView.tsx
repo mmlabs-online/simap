@@ -20,6 +20,8 @@ export type MembersViewProps = {
   items: MemberDto[];
   errorCode: string | null;
   canManage: boolean;
+  /** Viewer is an Admin: only they may deactivate or reactivate an Admin row (D122). */
+  canChangeAdmins?: boolean;
   search: string;
   statusFilter: MemberStatusFilter;
   /** True when the committed search text is non-blank. */
@@ -242,7 +244,7 @@ function MemberRow({ m, p }: { m: MemberDto; p: MembersViewProps }) {
             >
               {membersCopy.edit}
             </Button>
-            {deactivated ? (
+            {m.isAdmin && !p.canChangeAdmins ? null : deactivated ? (
               <Button
                 variant="tonal"
                 size="sm"

@@ -27,7 +27,7 @@ export async function listRoomPresence(
     db,
     scope,
     `select m.id as member_id, m.display_name, s.id as seat_id, s.code as seat_code,
-            ${CHECKED_IN_AT} as checked_in_at, p.source
+            ${CHECKED_IN_AT} as checked_in_at, p.source, p.status_key
      from ${PRESENCE_FROM}
        join members m on m.org_id = p.org_id and m.id = p.member_id
      where p.org_id = $1 and s.room_id = $2 and ${activeWhere("$3")} and m.status = 'active'
@@ -46,6 +46,7 @@ export async function listRoomPresence(
         seatCode: r.seat_code,
         checkedInAt: r.checked_in_at,
         source: r.source,
+        status: r.status_key,
       })),
     },
   };

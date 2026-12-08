@@ -14,6 +14,7 @@ const row = (p: Partial<WhosHereRow> = {}): WhosHereRow => ({
   checkedInAt: "2026-03-06T01:30:00Z",
   time: "08:30",
   source: "self",
+  status: null,
   character: fromAvatarLook(lookFromChoice({ skin: 0, hair: 0, style: 1, shirt: 0 })),
   focusable: true,
   ...p,
@@ -30,6 +31,19 @@ const render = (p: Partial<Parameters<typeof WhosHere>[0]> = {}) =>
       {...p}
     />,
   );
+
+describe("WhosHere status (PRE-10)", () => {
+  it("a row with a status shows icon + text and the aria-label includes the status; null shows neither", () => {
+    const h = render({ rows: [row({ status: "lunch" })] });
+    expect(h).toContain("At lunch");
+    expect(h).toContain('data-status="lunch"');
+    expect(h).toContain("<svg");
+    expect(h).toContain(`status ${presenceCopy.status.label.lunch}"`);
+    const n = render();
+    expect(n).not.toContain("data-status=");
+    expect(n).not.toContain("At lunch");
+  });
+});
 
 describe("WhosHere", () => {
   it("one button per row with name, seat code, time with dateTime, source; Vietnamese name intact", () => {

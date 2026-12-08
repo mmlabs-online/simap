@@ -286,9 +286,8 @@ describe("migrated management screens", () => {
       expect(browser, c).toContain(c);
     }
     const appearance = read("ui/mapItems/MapItemEditorAppearance.tsx");
-    for (const c of ["bg-tile", "aria-checked:border-pixel-primary"]) {
-      expect(appearance, c).toContain(c);
-    }
+    expect(appearance, "bg-tile").toContain("bg-tile");
+    expect(read("ui/mapItems/Radios.tsx"), "radios").toContain("aria-checked:border-pixel-primary");
     expect(read("ui/roomlayout/LayoutEditor.tsx")).toContain("--spacing(72)");
   });
 

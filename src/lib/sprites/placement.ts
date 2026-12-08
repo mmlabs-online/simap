@@ -6,7 +6,15 @@ import { characterOps, restPose, toFrameOps, type CharacterLook } from "./charac
 import { ROTATION_TO_DIR, resolveFrameKey } from "./frame-key";
 import { chairFor, seatParts } from "./seat-parts";
 import { STANDARD_SEAT_SHAPE, type SeatShape } from "@/lib/seat-sets/shape";
-import { itemArtDir, itemBox, resolveItemArt, type ItemArt, type ItemImageSize } from "./item-art";
+import {
+  itemArtDir,
+  itemBox,
+  resolveItemArt,
+  setArtImage,
+  type ItemArt,
+  type ItemImageSize,
+  type SeatArtRef,
+} from "./item-art";
 import { catalogSpecs, registrySpecs, type ItemSpec, type ItemSpecLookup } from "./item-spec";
 import type {
   LayoutItem,
@@ -21,6 +29,9 @@ import type { Occluder } from "./depth";
 import { overlayFor } from "./overlay";
 import { REGISTRY } from "./registry";
 import type { Direction, Layer, SpriteFrame, SpriteManifest } from "./types";
+
+/** What the static layer draws per seat: a present member whose character is off-seat is `vacant` (empty chair, monitor on). */
+export type DrawnPresence = SeatPresence | "vacant";
 
 export const TILE = 32;
 
@@ -201,11 +212,15 @@ export function buildDrawList(
     specs?: ItemSpecLookup;
     image?: (key: string, dir: Direction, version: number) => ItemImageSize | null;
     /** Presence view only: `away` seats draw no character, `present` seats get the monitor screen on. Undefined = as always. */
-    presence?: Readonly<Record<string, SeatPresence>>;
+    presence?: Readonly<Record<string, DrawnPresence>>;
     /** Presence view only: present seats return their character in `idle` (drawn by the overlay canvas) instead of `ops`. */
     idle?: boolean;
     /** Per seat id: desk and chair of the seat's set. A seat without an entry is Standard (desk and chair). */
     shapes?: Readonly<Record<string, SeatShape>>;
+    /** Per seat id: the art of the seat's set (SIM-111.3), tried before the item's art. No entry = no set art. */
+    seatArt?: Readonly<Record<string, SeatArtRef>>;
+    /** Natural size of a decoded set image, null until decoded. Only called for seats whose set has an image. */
+    setImage?: (id: string, version: number) => ItemImageSize | null;
     /** Presence view only: steam and screen pulses return in `ambient` (drawn by the overlay canvas). Off = nothing animated. */
     ambient?: boolean;
     /** Depth-sorted characters (GAME-029): also return `occluders` and `top`. Off = nothing added. */
@@ -219,6 +234,7 @@ export function buildDrawList(
   const seatBoxes: SeatBox[] = [];
   const rows = new Map((art.items ?? []).map((i) => [i.builtinKey, i]));
   const imageSize = art.image ?? (() => null);
+  const setImageSize = art.setImage ?? (() => null);
   const specs = art.specs ?? catalogSpecs(art.items ?? [], registrySpecs);
   /** The spec of a catalog row that has no library entry (SIM-140); null for every library row and for a key without a row. */
   const customSpec = (sprite: string): ItemSpec | null => {
@@ -320,8 +336,10 @@ export function buildDrawList(
     x: number,
     y: number,
     box: [number, number],
+    set?: { id: string; version: number } | null,
   ): { drawn: Box; key: string | undefined } => {
     const choice = resolveItemArt({
+      set: set ? { ...set, size: setImageSize(set.id, set.version) } : undefined,
       item: row,
       dir,
       box,
@@ -520,6 +538,8 @@ export function buildDrawList(
     if (!found) continue;
     const row = rows.get(seat.sprite);
     const footprint: [number, number] = row ? itemBox(row, seat.rotation) : found.frame!.tiles;
+    const shape = art.shapes?.[seat.id] ?? STANDARD_SEAT_SHAPE;
+    const setRef = art.seatArt?.[seat.id];
     let deskArt: { drawn: Box; key: string | undefined };
     if (row) {
       deskArt = addRowItem(
@@ -530,6 +550,11 @@ export function buildDrawList(
         seat.x,
         seat.y,
         footprint,
+        setArtImage(
+          setRef,
+          shape.mode === "chair" ? "chair" : "desk",
+          itemArtDir(row, seat.rotation),
+        ),
       );
     } else {
       addItem(seat.id, found.key, seat.x, seat.y);
@@ -545,7 +570,6 @@ export function buildDrawList(
       };
     }
     const dir = REGISTRY[found.key].dir ?? ROTATION_TO_DIR[seat.rotation];
-    const shape = art.shapes?.[seat.id] ?? STANDARD_SEAT_SHAPE;
     const parts = seatParts(seat, shape, footprint, dir);
     // BUG-016: where a PC must not stand: the seat's spot tile (the person) and the chair's drawn box.
     const avoid: Box[] = [{ x: parts.spot.x * TILE, y: parts.spot.y * TILE, w: TILE, h: TILE }];
@@ -561,6 +585,7 @@ export function buildDrawList(
           chair.x,
           chair.y,
           [1, 1],
+          setArtImage(setRef, "chair", parts.spot.dir),
         );
         avoid.push(chairArt.drawn);
       } else if (manifest.frames[chair.key]) {
@@ -594,7 +619,9 @@ export function buildDrawList(
     const types = parts.desk
       ? (seatDevices[seat.id] ?? []).map((d) => resolveDeviceArt(d, imageReady))
       : [];
-    const lit = art.presence?.[seat.id] === "present" && seatViews[seat.id]?.avatarSeed != null;
+    const drawnAs = art.presence?.[seat.id];
+    const lit =
+      (drawnAs === "present" || drawnAs === "vacant") && seatViews[seat.id]?.avatarSeed != null;
     const top = deskTop(deskArt.drawn, deskArt.key ? REGISTRY[deskArt.key]?.top : undefined, {
       x: seat.x * TILE,
       y: seat.y * TILE,
@@ -697,7 +724,7 @@ export function buildDrawList(
         byId(a.item.id, b.item.id),
     );
 
-  type Seated = { look: CharacterLook; ops: DrawOp[]; presence: SeatPresence | undefined };
+  type Seated = { look: CharacterLook; ops: DrawOp[]; presence: DrawnPresence | undefined };
   const seated = new Map<string, Seated>();
   const pendingBehind = new Map<string, DrawOp[]>();
   for (const s of seatItems) {
@@ -712,7 +739,7 @@ export function buildDrawList(
     );
     const box = seatBoxes.find((b) => b.id === s.id);
     if (box && charOps.length > 0) box.headY = Math.min(...charOps.map((o) => o.y));
-    if (presence === "away") continue;
+    if (presence === "away" || presence === "vacant") continue;
     seated.set(s.id, { look, ops: charOps, presence });
     const isIdle = art.idle === true && presence === "present";
     if (isIdle) {
@@ -815,7 +842,6 @@ export function buildDrawList(
     const view = seatViews[s.id] ?? EMPTY_VIEW;
     const c = seated.get(s.id);
     if (c) {
-      const avatar = facingView(s.dir);
       if (art.idle === true && c.presence === "present") {
         idle.push({
           seatId: s.id,
@@ -831,24 +857,29 @@ export function buildDrawList(
         for (const op of c.ops) emit(op);
         occludeSeated(s.id, c.ops);
       }
-      if (c.presence === "present") {
-        s.monitors.forEach((m, i) => {
-          const rect = screenRect(m, avatar);
-          emit({ type: "screen", layer: "overlay", ...rect });
-          if (art.ambient) {
-            const id = `${s.id}:screen:${i}`;
-            ambient.push({
-              kind: "pulse",
-              id,
-              seed: fnv1a(id),
-              ms: 500,
-              n: 2,
-              baseY: s.deskBase,
-              ...rect,
-            });
-          }
-        });
-      }
+    }
+    // Monitor on: a seated present member, or a vacant seat (present member off-seat) with a character to show.
+    const on = c
+      ? c.presence === "present"
+      : art.presence?.[s.id] === "vacant" && view.avatarSeed !== null;
+    if (on) {
+      const avatar = facingView(s.dir);
+      s.monitors.forEach((m, i) => {
+        const rect = screenRect(m, avatar);
+        emit({ type: "screen", layer: "overlay", ...rect });
+        if (art.ambient) {
+          const id = `${s.id}:screen:${i}`;
+          ambient.push({
+            kind: "pulse",
+            id,
+            seed: fnv1a(id),
+            ms: 500,
+            n: 2,
+            baseY: s.deskBase,
+            ...rect,
+          });
+        }
+      });
     }
     if (view.state === "mine") {
       const outline: DrawOp = {

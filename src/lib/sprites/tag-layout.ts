@@ -14,8 +14,11 @@ const EDGE = 8;
 /** Width of a tag that had to be truncated to fit (the full name is in the hover/focus tag, D80). */
 export const TAG_SHORT = 64;
 
+/** Extra width of a tag that carries a status icon (PRE-10): 12 px icon + 4 px gap. */
+export const STATUS_W = 16;
+
 /** `ax`/`ay`: the character's head anchor in overlay px (centre x, top of the art); the tag sits above it. */
-export type TagSeat = { id: string; ax: number; ay: number; text: string };
+export type TagSeat = { id: string; ax: number; ay: number; text: string; extra?: number };
 export type PlacedTag = {
   id: string;
   left: number;
@@ -25,8 +28,8 @@ export type PlacedTag = {
 };
 
 /** Estimated width of a tag: code points of the NFC text, capped at `TAG_MAX` (then the text truncates). */
-export function tagWidth(text: string): { width: number; truncated: boolean } {
-  const raw = [...text.normalize("NFC")].length * CHAR_W + TAG_PAD;
+export function tagWidth(text: string, extra = 0): { width: number; truncated: boolean } {
+  const raw = [...text.normalize("NFC")].length * CHAR_W + TAG_PAD + extra;
   return { width: Math.min(TAG_MAX, raw), truncated: raw > TAG_MAX };
 }
 
@@ -80,12 +83,12 @@ export function layoutTags({
     );
   // Row-0 minimum slot of every seat: a tag that is not placed yet keeps this slot free for it.
   const slots = seats.map((o) => {
-    const w = Math.min(tagWidth(o.text).width, TAG_SHORT);
+    const w = Math.min(tagWidth(o.text, o.extra).width, TAG_SHORT);
     return rect(o.ax - w / 2, o.ay - GAP - TAG_H, w);
   });
 
   return seats.map((s, i) => {
-    const full = tagWidth(s.text);
+    const full = tagWidth(s.text, s.extra);
     const short = Math.min(full.width, TAG_SHORT);
     const step = TAG_H + GAP;
     const base = s.ay - GAP - TAG_H;

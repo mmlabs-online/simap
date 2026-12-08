@@ -74,3 +74,22 @@ describe("presence-api", () => {
     expect(await throwing(new Error("net")).mine()).toEqual({ ok: false, code: "unavailable" });
   });
 });
+
+describe("presence-api setStatus", () => {
+  it("sends PUT /api/me/presence/status with { status } and reads { presence }", async () => {
+    const a = fake(() => jsonRes({ presence: { seatId: "s", status: "busy" } }));
+    expect(await a.api.setStatus("busy")).toEqual({
+      ok: true,
+      value: { seatId: "s", status: "busy" },
+    });
+    expect(a.calls[0][0]).toBe("/api/me/presence/status");
+    expect(a.calls[0][1]?.method).toBe("PUT");
+    expect(JSON.parse(a.calls[0][1]?.body as string)).toEqual({ status: "busy" });
+    await a.api.setStatus(null);
+    expect(JSON.parse(a.calls[1][1]?.body as string)).toEqual({ status: null });
+  });
+  it("a 409 returns its code", async () => {
+    const a = fake(() => jsonRes({ error: { code: "not_checked_in" } }, 409));
+    expect(await a.api.setStatus("lunch")).toEqual({ ok: false, code: "not_checked_in" });
+  });
+});

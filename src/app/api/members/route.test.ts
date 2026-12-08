@@ -11,6 +11,7 @@ const svc = {
   listPendingInvitations: vi.fn(),
 };
 vi.mock("@/server/db/pool", () => ({ getPool: () => getPool() }));
+vi.mock("@/server/members/admin-guard", () => ({ guardAdminTarget: async () => ({ ok: true }) }));
 vi.mock("@/server/members/manage", () => ({
   listMembers: (...a: unknown[]) => svc.listMembers(...a),
   getMember: (...a: unknown[]) => svc.getMember(...a),

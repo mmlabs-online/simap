@@ -8,6 +8,9 @@ import { chatPhotoRefs } from "@/lib/chat/author-photos";
 import { bubbleSeats } from "@/lib/chat/bubbles";
 import { openTagSeats } from "@/lib/presence/open-tags";
 import { seatPresenceMap } from "@/lib/presence/seat-presence";
+import { showStatusPicker, statusBySeat, statusKey } from "@/lib/presence/status";
+import { ownForeign, ownPosition } from "@/lib/realtime/own-entry";
+import { EMPTY_HOLD, holdCleared, holdKey, type HoldState } from "@/lib/realtime/position-hold";
 import { positionsBySeat } from "@/lib/sprites/remote";
 import { whosHereRows } from "@/lib/presence/whos-here";
 import {
@@ -27,7 +30,7 @@ import {
 import type { RoomDto } from "@/lib/rooms/types";
 import { offeredRooms } from "@/lib/rooms/visibility";
 import { canSteer, showBackToSeat, showSitHere, type MoveHandle } from "@/lib/sprites/move-input";
-import { placedArtEntries } from "@/lib/sprites/item-art";
+import { placedArtEntries, seatArtBySeat } from "@/lib/sprites/item-art";
 import { uploadedRefsOf } from "@/lib/sprites/worn-sheets";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { Card } from "../Card";
@@ -72,7 +75,9 @@ import { useMyPresence } from "./useMyPresence";
 import { takenSitKeys } from "@/lib/realtime/sit-spots";
 import { createPositionsApi } from "./positions-api";
 import { usePositions } from "./usePositions";
+import { PresenceStatusPicker } from "./PresenceStatusPicker";
 import { usePresenceMove } from "./usePresenceMove";
+import { usePresenceStatus } from "./usePresenceStatus";
 import { usePresencePoll } from "./usePresencePoll";
 import { useRoomEvents } from "./useRoomEvents";
 import { useRoomPresence } from "./useRoomPresence";
@@ -131,7 +136,14 @@ function CheckinPageInner() {
   const mapView = map.state.view;
   const art = useMemo(
     () =>
-      mapView ? placedArtEntries(mapView.layout, mapView.items, mapView.seatShapes) : undefined,
+      mapView
+        ? placedArtEntries(
+            mapView.layout,
+            mapView.items,
+            mapView.seatShapes,
+            seatArtBySeat(mapView.seatShapes ?? {}, mapView.seatSetArt),
+          )
+        : undefined,
     [mapView],
   );
   const catalogImages = useCatalogImages(mapView?.seatDevices, art);
@@ -165,6 +177,12 @@ function CheckinPageInner() {
     apply: myPresence.apply,
     refreshMine: myPresence.refresh,
     reloadLayout: () => void map.reload(),
+  });
+  const statusSetter = usePresenceStatus({
+    api: presenceApi,
+    apply: myPresence.apply,
+    refreshMine: myPresence.refresh,
+    refreshRoom: poll.refreshNow,
   });
   const [tab, setTab] = useState<SidePanelTab>("chat");
   // A push click opens `?roomId=<uuid>`: resolve it against this org's offered rooms, show its chat, then use `?room=`.
@@ -220,6 +238,13 @@ function CheckinPageInner() {
   useEffect(() => {
     if (memberKey !== null) refreshPositions.current();
   }, [memberKey]);
+  // PRE-10: its own key, so a status change redraws the tags without re-reading the positions.
+  const statusesKey = members ? statusKey(members) : null;
+  const statuses = useMemo(
+    () => (members ? statusBySeat(members) : undefined),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [statusesKey],
+  );
   const presence = useMemo(
     () => (mapView && members ? seatPresenceMap(mapView.seatViews, members) : undefined),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -255,10 +280,51 @@ function CheckinPageInner() {
     },
   });
   refreshPositions.current = positions.refresh;
+  // GAME-035: a position cleared while its member is still in the room list is kept until a presence answer requested
+  // after it arrives, so a check-out in between walks out from the tile instead of jumping to the seat first.
+  const heldRef = useRef<HoldState>(EMPTY_HOLD);
+  const memberIds = useMemo(
+    () => (members ? new Set(members.map((m) => m.memberId)) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [memberKey],
+  );
+  const { answered, nextSeq } = roomPresence;
+  const hold = useMemo(() => {
+    const r = holdCleared(heldRef.current, {
+      roomId,
+      positions: positions.snapshot?.positions ?? null,
+      memberIds,
+      answered,
+      nextSeq: nextSeq(),
+    });
+    heldRef.current = r.state;
+    return r;
+  }, [positions.snapshot, memberIds, answered, nextSeq, roomId]);
+  const holding = holdKey(hold.state);
+  useEffect(() => {
+    if (holding !== "") void poll.refreshNow();
+    // A new hold asks for a fresh presence answer once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [holding]);
   const remoteNow =
     members && positions.snapshot
-      ? positionsBySeat(positions.snapshot.positions, members, my?.seatId ?? null)
+      ? positionsBySeat(hold.positions, members, my?.seatId ?? null)
       : NO_POSITIONS;
+  // GAME-035: the own entry another tab wrote (last write wins); only the tab that steers draws the own character.
+  const ownRemote =
+    steer && my && members
+      ? ownForeign({
+          entry: ownPosition(hold.positions, members, my.seatId),
+          ...positions.own,
+        })
+      : null;
+  // The adopted entry becomes the comparison base, so a later entry equal to the old own write is foreign again.
+  const ownRemoteKey = JSON.stringify(ownRemote);
+  const adoptOwn = positions.adopt;
+  useEffect(() => {
+    if (ownRemote) adoptOwn(ownRemote);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [adoptOwn, ownRemoteKey]);
   // Keyed by value so a read with the same answer does not redraw the map.
   const remoteKey = JSON.stringify(remoteNow);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -286,6 +352,7 @@ function CheckinPageInner() {
           busy: mover.busy,
           focusSeat: focus,
           bubbles: bubbleText,
+          statuses,
           positions: remote,
           move:
             steer && my
@@ -294,6 +361,7 @@ function CheckinPageInner() {
                   takenSitSpots,
                   onAwayChange: setAway,
                   onDestination: positions.write,
+                  ownRemote,
                   handle: moveHandle,
                 }
               : undefined,
@@ -510,18 +578,30 @@ function CheckinPageInner() {
               />
             }
             whosHere={
-              <WhosHere
-                status={listStatus}
-                rows={whosHereRows({
-                  members: members ?? [],
-                  seatViews: mapView?.seatViews ?? {},
-                  placedCodes: new Set(mapView?.layout.seats.map((s) => s.code)),
-                })}
-                stale={poll.stale}
-                atlas={atlas}
-                onFocus={(code) => setFocus((f) => ({ code, n: (f?.n ?? 0) + 1 }))}
-                onRetry={() => (roomId === null ? void reloadRooms() : void roomPresence.refresh())}
-              />
+              <>
+                {showStatusPicker({ myRoomId: my?.roomId, shownRoomId: roomId }) && (
+                  <PresenceStatusPicker
+                    current={my?.status ?? null}
+                    busy={statusSetter.busy}
+                    errorCode={statusSetter.errorCode}
+                    onPick={(s) => void statusSetter.setStatus(s)}
+                  />
+                )}
+                <WhosHere
+                  status={listStatus}
+                  rows={whosHereRows({
+                    members: members ?? [],
+                    seatViews: mapView?.seatViews ?? {},
+                    placedCodes: new Set(mapView?.layout.seats.map((s) => s.code)),
+                  })}
+                  stale={poll.stale}
+                  atlas={atlas}
+                  onFocus={(code) => setFocus((f) => ({ code, n: (f?.n ?? 0) + 1 }))}
+                  onRetry={() =>
+                    roomId === null ? void reloadRooms() : void roomPresence.refresh()
+                  }
+                />
+              </>
             }
           />
         }

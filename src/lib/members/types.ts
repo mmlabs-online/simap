@@ -48,6 +48,8 @@ export type MemberDto = MemberPhotoDto & {
   leftOrgAt: string | null;
   /** Admin removal started (seats released, member deactivated) but Identity has not confirmed it yet. */
   removalPending: boolean;
+  /** Display hint from the stored role snapshot (hides actions); never used to authorize (D127). */
+  isAdmin: boolean;
   seatCount: number;
   /** null: hidden from a User for another member (MEM-02, D69); `devices` is then []. */
   deviceCount: number | null;

@@ -1372,6 +1372,35 @@ try {
     }, false)) === null,
   );
 
+  // 14b presence status (SIM-089)
+  const statusCol = await rows(`
+    select is_nullable from information_schema.columns
+    where table_schema = 'public' and table_name = 'presence' and column_name = 'status_key'`);
+  check(
+    "14 presence.status_key exists and is nullable",
+    statusCol.length === 1 && statusCol[0].is_nullable === "YES",
+  );
+  check(
+    "14 presence.status_key accepts the four keys and null",
+    (await tx(async () => {
+      await pIns(A.org, m1.id, seatA)();
+      for (const k of ["busy", "meeting", "lunch", "focus", null]) {
+        await c.query(`update presence set status_key = $2 where org_id = $1`, [A.org, k]);
+      }
+    }, false)) === null,
+  );
+  check(
+    "14 bad status_key refused (23514 presence_status_key_check)",
+    refused(
+      await tx(async () => {
+        await pIns(A.org, m1.id, seatA)();
+        await c.query(`update presence set status_key = 'x' where org_id = $1`, [A.org]);
+      }),
+      "23514",
+      "presence_status_key_check",
+    ),
+  );
+
   // 15 member sync (SIM-020)
   const leftCol = await rows(`
     select is_nullable from information_schema.columns

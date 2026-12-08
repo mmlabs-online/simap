@@ -659,6 +659,18 @@ describe("members (db): removal (SIM-020.1)", () => {
     expect(await pendingOf()).toBe(false);
   });
 
+  it("isAdmin on list and detail follows the members.tier snapshot (display hint only)", async () => {
+    const w = await world();
+    const isAdminOf = async () =>
+      ok(await getMember(pool, w.scope, NOBODY, "manager", w.target)).isAdmin;
+    expect(await isAdminOf()).toBe(false);
+    await pool.query("update members set tier = 'admin' where id = $1", [w.target]);
+    expect(await isAdminOf()).toBe(true);
+    const f = { status: "all", limit: 50 } as never;
+    const listed = (await listMembers(pool, w.scope, NOBODY, "manager", f)).items;
+    expect(listed.find((m) => m.id === w.target)!.isAdmin).toBe(true);
+  });
+
   it("markMemberRemoved twice: one member.removed audit, left_org_at unchanged, removalPending false", async () => {
     const w = await world();
     const actorSub = await subOf(w.actor);

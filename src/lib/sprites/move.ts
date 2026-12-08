@@ -266,6 +266,17 @@ export const isAway = (m: Motion | null): boolean => m !== null && m.rest.kind !
 export const ownHiddenSeat = (m: Motion | null): string | null =>
   m && (isAway(m) || m.walk) ? m.seatId : null;
 
+/**
+ * How the static layer draws the own seat: `vacant` (empty chair, monitor on) while the character is away from it,
+ * including a free walk; `away` while it walks into the seat (hideSeat) or out of the room.
+ */
+export const seatLook = (m: Motion | null): { seat: string; look: "away" | "vacant" } | null => {
+  const seat = ownHiddenSeat(m);
+  if (seat === null || m === null) return null;
+  const arriving = m.walk !== null && (m.walk.hideSeat !== null || m.walk.mode === "out");
+  return { seat, look: arriving ? "away" : "vacant" };
+};
+
 export type RestLabel = { kind: "seat"; seatId: string } | { kind: "room" };
 export const restLabel = (m: Motion): RestLabel =>
   m.rest.kind === "seat" ? { kind: "seat", seatId: m.seatId } : { kind: "room" };
@@ -366,13 +377,23 @@ export function presenceMove(m: Motion | null, intent: Intent, c: Ctx): Motion |
   return { ...m, walk: w };
 }
 
-/** Splits presence changes into the member's own (by avatar seed) and everyone else's. */
-export function splitOwn(
+/**
+ * Splits presence changes into the member's own (by avatar seed), those of a character that stands away from its seat
+ * (a remote motion exists for the seat: it walks out or moves from where it stands, GAME-035) and everyone else's.
+ */
+export function splitIntents(
   intents: readonly Intent[],
   ownSeed: string | null,
-): { own: Intent[]; others: Intent[] } {
+  remoteSeats: ReadonlySet<string>,
+): { own: Intent[]; remote: Intent[]; others: Intent[] } {
   const own: Intent[] = [];
+  const remote: Intent[] = [];
   const others: Intent[] = [];
-  for (const i of intents) (ownSeed !== null && i.who.seed === ownSeed ? own : others).push(i);
-  return { own, others };
+  for (const i of intents) {
+    const away =
+      (i.kind === "out" && remoteSeats.has(i.seat)) ||
+      (i.kind === "move" && remoteSeats.has(i.from));
+    (ownSeed !== null && i.who.seed === ownSeed ? own : away ? remote : others).push(i);
+  }
+  return { own, remote, others };
 }

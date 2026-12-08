@@ -5,6 +5,7 @@ import {
   type SeatShapeRef,
 } from "@/lib/seat-sets/shape";
 import type { SeatSetDto } from "@/lib/seat-sets/types";
+import type { SeatArtRef } from "@/lib/sprites/item-art";
 import type { Draft } from "./types";
 
 /** The shape of a seat with no set: desk and chair, setId null. */
@@ -25,6 +26,28 @@ export function draftShapes(draft: Draft): Record<string, SeatShape> {
     if (i.kind !== "seat") continue;
     const { setId: _setId, ...shape } = seatSetOf(i);
     out[i.seatId ?? i.key] = shape;
+  }
+  return out;
+}
+
+/**
+ * Set art of the draft's seats by id (as `draftShapes`), read from each seat's set in `sets` (a seat with no set uses
+ * the default set, as the server does). A seat whose set has no art or no image is left out.
+ */
+export function draftSeatArt(
+  draft: Draft,
+  sets: readonly SeatSetDto[],
+): Record<string, SeatArtRef> {
+  const byId = new Map(sets.map((s) => [s.id, s]));
+  const fallback = sets.find((s) => s.isDefault);
+  const out: Record<string, SeatArtRef> = {};
+  for (const i of draft.items) {
+    if (i.kind !== "seat") continue;
+    const set = byId.get(seatSetOf(i).setId ?? "") ?? (seatSetOf(i).setId ? undefined : fallback);
+    const art = set?.art;
+    if (!set || !art) continue;
+    const any = [art.desk, art.chair].some((r) => Object.values(r).some((a) => a.hasImage));
+    if (any) out[i.seatId ?? i.key] = { setId: set.id, art };
   }
   return out;
 }

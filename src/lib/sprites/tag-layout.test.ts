@@ -8,6 +8,7 @@ import {
   TAG_SHORT,
   layoutTags,
   openTagRect,
+  STATUS_W,
   tagWidth,
   type PlacedTag,
   type TagSeat,
@@ -46,6 +47,29 @@ describe("tagWidth", () => {
     expect(tagWidth("Nguyễn Thị Ánh").truncated).toBe(false);
     const long = tagWidth("x".repeat(60));
     expect(long).toEqual({ width: TAG_MAX, truncated: true });
+  });
+});
+
+describe("status icon width (PRE-10)", () => {
+  it("tagWidth(text, STATUS_W) adds the icon width; a truncated tag keeps it", () => {
+    expect(tagWidth("Lee", STATUS_W).width).toBe(tagWidth("Lee").width + STATUS_W);
+    expect(tagWidth("x".repeat(60), STATUS_W)).toEqual({ width: TAG_MAX, truncated: true });
+    const [t] = layoutTags({
+      seats: [{ ...seat("a", 3, 3, "Lee"), extra: STATUS_W }],
+      area: { w: 8 * 32, h: 6 * 32 },
+    });
+    expect(t.width).toBe(tagWidth("Lee").width + STATUS_W);
+  });
+  it("two adjacent tags with status do not overlap", () => {
+    const area = { w: 8 * 32, h: 6 * 32 };
+    const tags = layoutTags({
+      seats: [
+        { ...seat("a", 3, 3, "Nguyễn Thị Ánh"), extra: STATUS_W },
+        { ...seat("b", 4, 3, "Trần Văn Bình"), extra: STATUS_W },
+      ],
+      area,
+    });
+    noOverlap(tags);
   });
 });
 

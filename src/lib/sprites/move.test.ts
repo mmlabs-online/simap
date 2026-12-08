@@ -10,10 +10,11 @@ import {
   presenceMove,
   release,
   restLabel,
+  seatLook,
   revalidate,
   settle,
   skip,
-  splitOwn,
+  splitIntents,
   type Ctx,
   type Motion,
 } from "./move";
@@ -384,16 +385,66 @@ describe("labels and routing", () => {
     expect(ownHiddenSeat(m)).toBe("a");
   });
 
-  it("splitOwn routes by avatar seed", () => {
+  it("splitIntents keeps in intents and seats without a remote motion in others, own by seed first", () => {
     const other = { seed: "m2", look: null };
     const intents: Intent[] = [
       { kind: "in", seat: "a", who },
       { kind: "out", seat: "b", who: other },
       { kind: "move", from: "a", to: "b", who },
+      { kind: "in", seat: "b", who: other },
     ];
-    const s = splitOwn(intents, "m1");
+    const s = splitIntents(intents, "m1", new Set(["a", "b"]));
     expect(s.own.map((i) => i.kind)).toEqual(["in", "move"]);
-    expect(s.others.map((i) => i.kind)).toEqual(["out"]);
-    expect(splitOwn(intents, null)).toEqual({ own: [], others: intents });
+    expect(s.remote.map((i) => i.kind)).toEqual(["out"]);
+    expect(s.others.map((i) => i.kind)).toEqual(["in"]);
+    expect(splitIntents(intents, null, new Set())).toEqual({
+      own: [],
+      remote: [],
+      others: intents,
+    });
+  });
+
+  it("splitIntents routes out and move intents of seats with a remote motion to remote", () => {
+    const other = { seed: "m2", look: null };
+    const out: Intent = { kind: "out", seat: "b", who: other };
+    const move: Intent = { kind: "move", from: "b", to: "a", who: other };
+    const s = splitIntents([out, move], "m1", new Set(["b"]));
+    expect(s.remote).toEqual([out, move]);
+    expect(s.others).toEqual([]);
+    expect(splitIntents([out, move], "m1", new Set(["a"])).others).toEqual([out, move]);
+  });
+});
+
+describe("seatLook", () => {
+  const out = (seat: string): Intent => ({ kind: "out", seat, who });
+
+  it("seatLook: null at the seat with no walk", () => {
+    expect(seatLook(atSeat("a", who))).toBeNull();
+    expect(seatLook(null)).toBeNull();
+  });
+
+  it("seatLook: standing or sitting away, and a free move walk (incl. walking back to the seat), are vacant", () => {
+    expect(seatLook(standAt(6, 2))).toEqual({ seat: "a", look: "vacant" });
+    const sat: Motion = {
+      ...atSeat("a", who),
+      rest: { kind: "sit", tile: { x: 6, y: 3 }, dir: "s" },
+    };
+    expect(seatLook(sat)).toEqual({ seat: "a", look: "vacant" });
+    expect(seatLook(go(atSeat("a", who), goto(6, 2)).motion)).toEqual({
+      seat: "a",
+      look: "vacant",
+    });
+    const back = go(standAt(6, 2), { kind: "seat" }).motion;
+    expect(back.walk).not.toBeNull();
+    expect(seatLook(back)).toEqual({ seat: "a", look: "vacant" });
+  });
+
+  it("seatLook: a check-in walk-in, a move-seat walk (hideSeat) and a walk-out or fade-out are away", () => {
+    const walkIn = presenceMove(null, { kind: "in", seat: "a", who }, ctx())!;
+    expect(seatLook(walkIn)).toEqual({ seat: "a", look: "away" });
+    const moved = presenceMove(standAt(6, 2), { kind: "move", from: "a", to: "b", who }, ctx())!;
+    expect(seatLook(moved)).toEqual({ seat: "b", look: "away" });
+    const leaving = presenceMove(atSeat("a", who), out("a"), ctx())!;
+    expect(seatLook(leaving)).toEqual({ seat: "a", look: "away" });
   });
 });

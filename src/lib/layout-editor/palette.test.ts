@@ -8,10 +8,13 @@ import {
   paletteEntries,
   paletteEntryKey,
   seatSetPalette,
+  seatSetSwatch,
+  seatSetSwatchEntries,
   switchOptions,
   toolPaletteKey,
 } from "./palette";
 import { toShapeRef } from "./seat-sets";
+import { emptySetArt } from "@/lib/seat-sets/art";
 
 describe("paletteEntries", () => {
   const entries = paletteEntries();
@@ -196,5 +199,44 @@ describe("switchOptions (SIM-112)", () => {
       "a-chair",
     ]);
     expect(switchOptions([], {})).toEqual([]);
+  });
+});
+
+describe("seat set swatches (SIM-111.3)", () => {
+  const set = (id: string, mode: SeatSetDto["mode"], hidden = false): SeatSetDto => {
+    const art = emptySetArt();
+    art.desk.s = { hasImage: true, imageVersion: 2 };
+    art.chair.s = { hasImage: true, imageVersion: 3 };
+    return {
+      id,
+      name: id,
+      mode,
+      deskKey: mode === "chair" ? null : "desk.single",
+      chairKey: mode === "desk" ? null : "chair.office",
+      hidden,
+      isDefault: false,
+      art,
+    };
+  };
+
+  it("seatSetSwatch: the set image when it fits at s; null when wrong size, not ready, or the role is unused", () => {
+    const s = set("a", "desk");
+    const ref = toShapeRef(s)!;
+    const ok = () => ({ w: 64, h: 32 });
+    expect(seatSetSwatch(ref, s.art, "desk", ok)).toEqual({ id: "set:a|desk|s", version: 2 });
+    expect(seatSetSwatch(ref, s.art, "desk", () => ({ w: 32, h: 32 }))).toBeNull();
+    expect(seatSetSwatch(ref, s.art, "desk", () => null)).toBeNull();
+    expect(seatSetSwatch(ref, s.art, "chair", () => ({ w: 32, h: 32 }))).toBeNull();
+    expect(seatSetSwatch(ref, undefined, "desk", ok)).toBeNull();
+  });
+
+  it("seatSetSwatchEntries lists only used roles of visible sets with an image", () => {
+    const ids = seatSetSwatchEntries([
+      set("a", "desk"),
+      set("b", "desk_chair"),
+      set("c", "chair", true),
+      { ...set("d", "desk"), art: undefined },
+    ]).map((e) => e.id);
+    expect(ids).toEqual(["set:a|desk|s", "set:b|desk|s", "set:b|chair|s"]);
   });
 });
