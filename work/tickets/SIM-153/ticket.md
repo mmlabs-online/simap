@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | M |
 | Areas | db, security, architecture |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-08 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-08T09:35:44Z |
 | PR | — |
 
 ## Goal
@@ -47,6 +47,7 @@ Lay the data base for music: an org-scoped music library and per-room jukebox pl
 
 ## Notes / answers from Ming
 Waiting for Ming: plan approval (High tier)
+Plan approved (2026-12-08, Ming: "duyệt plan SIM-153, chạy tiếp"), assumptions A1–A11 accepted.
 Ming, 2026-12-08: music room is in scope (D173, D174) and runs ahead of the waiting points tickets.
 
 ## Handoff
