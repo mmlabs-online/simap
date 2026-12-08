@@ -59,6 +59,7 @@ export function MembersPage({ headerAction }: { headerAction?: ReactNode }) {
         items={members.items}
         errorCode={members.errorCode}
         canManage={canManage}
+        canChangeAdmins={session ? atLeastTier(session.tier, "admin") : false}
         search={search}
         statusFilter={statusFilter}
         searching={query.q !== ""}
