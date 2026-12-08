@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | REWORK |
 | Priority | P3 |
 | Size | S |
 | Areas | api, ui, security |
 | Gate | none |
 | Depends on | SIM-160 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 2 |
 | Created | 2026-12-08 |
 | Claimed by | claude@2026-12-08T17:03:38Z |
 | PR | — |
