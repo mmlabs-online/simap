@@ -61,3 +61,18 @@ None. `security-review.md` (Attempt 1) is a PASS with no red or yellow findings.
 
 ### Blockers from CI (added by the orchestrator after PR #350)
 - 🔴 PR #350 CI `ci` job failed in `pnpm test:db` (run 47974350229): `src/server/layout/layout.db.test.ts › seat sets in the layout (db) › seatSetArt: …` throws 23514 `seat_set_art_image_check` on its fixture insert. Failing row: `(…, desk, s, file-1, 4, …)`. The fixture breaks the table's CHECK constraint. This turns the PASS into REWORK.
+
+## Attempt 2
+
+Verdict: PASS
+
+Scope: rework of "Blockers from CI" only (fix commit fae3d3a5).
+
+- Fix verified: `src/server/layout/layout.db.test.ts:1275` now inserts `drive_file_id 'file-0123456789'` (15 chars, `[A-Za-z0-9_-]`), which satisfies `seat_set_art_image_check` (`^[A-Za-z0-9_-]{10,200}$`, `db/migrations/20261203200000_seat_set_art.sql:18`). It is the only `drive_file_id` literal in the test file. Role `desk`/`chair`, dir `n/e/s/w` and `image_version >= 0` also fit their checks.
+- Scope: the commit changes one test line plus impl-log; no out-of-plan files, no High path touched.
+- Checks: not re-run in full; the diff since attempt 1 is one fixture string in a DB-only test, and impl-log reports format, typecheck, layers, unit tests and build green. `pnpm test:db` cannot run here (no Postgres).
+- CI: the check-runs API returned no runs for the pushed commit when I looked, so `test:db` on PR #350 is not yet confirmed. Merge should wait for the `ci` job to go green.
+
+Ming verification after merge: unchanged from attempt 1 (see the list above).
+
+Nits: none. Follow-ups: none.
