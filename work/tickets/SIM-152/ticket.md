@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux, db, api |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-08 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-08T07:25Z |
 | PR | — |
 
 ## Goal
@@ -49,7 +49,7 @@ Replace the four presence statuses with **busy**, **in call**, **chill** and **n
 ## Notes / answers from Ming
 - 2026-12-08 Ming (chat, mock-up image): new four statuses and the name-tag pill → D172.
 
-Waiting for Ming: plan approval (High tier: migration).
+- Plan approved (2026-12-08, Ming: "ok"; M-151) — plan defaults accepted (colours, casing, old keys as no status).
 
 ## Handoff
 
