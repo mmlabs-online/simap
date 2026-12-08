@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { catalogSpecs, registrySpecs } from "@/lib/sprites/item-spec";
 import type { PresenceStatus } from "@/lib/presence/status";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
@@ -148,8 +148,10 @@ type Props = {
    * this is called with the fit zoom (null when it cannot be measured). Never re-measured on resize (D91).
    */
   onFit?: (zoom: Zoom | null) => void;
-  /** The room code: shows an "Export PNG" button under the map that downloads `<exportName>.png` (check-in). */
+  /** The room code: shows a "Capture" button under the map that downloads `<exportName>.png` (check-in). */
   exportName?: string;
+  /** Extra controls beside the Capture button; they render only where that button does. */
+  mapActions?: ReactNode;
 };
 
 /** Canvas art plus an HTML seat overlay. Loads `/sprites/office.png|json`; a bad atlas shows an error view. */
@@ -170,6 +172,7 @@ export function RoomMap({
   minZoom = ZOOM_MIN,
   onFit,
   exportName,
+  mapActions,
 }: Props) {
   const { atlas: office, failed, setFailed } = useAtlas();
   const refs = useMemo(
@@ -600,7 +603,7 @@ export function RoomMap({
     </div>
   );
   const exportControl = exportName !== undefined && !fitting && (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
       <Button
         variant="tonal"
         size="sm"
@@ -612,8 +615,9 @@ export function RoomMap({
           );
         }}
       >
-        {roomlayoutCopy.exportPng}
+        {roomlayoutCopy.capture}
       </Button>
+      {mapActions}
       {exportFailed && (
         <p role="alert" className="text-label font-semibold text-danger">
           {roomlayoutCopy.exportFailed}

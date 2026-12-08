@@ -1573,8 +1573,8 @@ D78: never booking, never attendance, location proof, reporting or exports, and 
   show the cue.
 - [ ] Click or keyboard activation of a seat (desk, chair or standing spot) still opens the seat detail (SEA-05), for
   every seat including the member's own. The member returns to their own seat with "Sit here" in their own
-  checked-in seat's detail, or with a "Back to my seat" control beside Check out that shows while they are away from it
-  (OQ-122).
+  checked-in seat's detail, or with a "Back to my seat" control beside the map's Capture button that shows while they are away from it
+  (OQ-122, D169).
 - [ ] Arrow keys move one tile when the map is focused, in the room of the active check-in; holding a key repeats at
   the walk speed (357 ms per tile). Camera panning by keys moves to Shift + arrow keys there and the camera follows the
   character near the frame edge; everywhere else arrow keys pan as today (OQ-118). Stepping onto a free sit spot or the
@@ -2477,7 +2477,7 @@ standing overlap allowed. All answered 2026-12-07 with their defaults (D152).
   from desk" marker on the seat (not colour alone). *Blocks: the depth-sorted rendering ticket.*
 - **OQ-122 How the member returns to their own seat.** *Answered 2026-12-07 (owner: "dùng mặc định", D152): the default below.* A click on a seat opens its detail, so a click cannot also walk
   there. Default: "Sit here" in the detail of the member's own checked-in seat, a "Back to my seat" control beside
-  Check out while they are away from it, and arrow keys onto the seat spot. Alternative: a click on the own checked-in
+  the map's Capture button while they are away from it, and arrow keys onto the seat spot. Alternative: a click on the own checked-in
   seat walks there and sits, and its detail opens from a second click or the keyboard. *Blocks: the input model ticket.*
 - **OQ-123 Sofa sit spots.** *Answered 2026-12-07 (owner: "dùng mặc định", D152): the default below.* Default: one spot per tile of the seating row facing the sofa's direction, one per tile of
   width when the Admin resized it; back-row tiles block. Alternative: sofas stay blocking fixtures, only `chair.public`

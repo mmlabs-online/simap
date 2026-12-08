@@ -35,8 +35,10 @@ type Props = {
   fitToFrame?: boolean;
   /** The room the shown layout belongs to; a new key re-fits. */
   fitKey?: string;
-  /** The room code: adds the "Export PNG" button to the loaded map (check-in only). */
+  /** The room code: adds the "Capture" button to the loaded map (check-in only). */
   exportName?: string;
+  /** Extra controls beside the Capture button (check-in: "Back to my seat"). */
+  mapActions?: ReactNode;
 };
 
 type Fit = { key: string; floor: Zoom } | null;
@@ -61,6 +63,7 @@ export function RoomMapSection({
   fitToFrame = false,
   fitKey,
   exportName,
+  mapActions,
 }: Props) {
   const [zoom, setZoom] = useState<Zoom>(defaultZoom);
   const [fit, setFit] = useState<Fit>(null);
@@ -115,6 +118,7 @@ export function RoomMapSection({
         fill={fill}
         zoomPlacement={zoomPlacement}
         exportName={exportName}
+        mapActions={mapActions}
         {...fitProps}
       />
     );
