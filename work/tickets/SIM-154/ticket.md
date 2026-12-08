@@ -1,8 +1,10 @@
 # SIM-154: Music library API: upload, list, rename, hide and serve audio
 
+> Split (planner, 2026-12-08): the audio GET (AC 4, streaming Drive path) moved to SIM-162. This ticket covers ACs 1, 2, 3 and 5.
+
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | M |
 | Areas | api, security |
@@ -33,7 +35,7 @@ Let an Admin build the org music library: upload checked MP3/MP4 files to Google
 - [ ] An Admin uploads a valid MP3 or MP4 with licence confirmed; the track is listed with title, artist, server-read duration and size. A Manager or User gets 422 `not_allowed`.
 - [ ] Bad header, over 10 MB, over 10 min, unreadable duration and missing licence are refused with 422 (`audio_invalid`, `audio_too_large`, `audio_too_long`, `licence_not_confirmed`) before any DB or Drive call; over 1 GB per org is 409 `library_full`.
 - [ ] Hiding a track removes it from every jukebox playlist of the org in the same change, keeps the row and the Drive file, and repeat hide/show returns 200 without change; adding a hidden track later is 422 `track_hidden`.
-- [ ] Audio GET returns the file with an ETag for the token's org only; another org's track is 404; no token or file id appears in a URL or a log.
+- [ ] (moved to SIM-162) Audio GET returns the file with an ETag for the token's org only; another org's track is 404; no token or file id appears in a URL or a log.
 - [ ] Auth refusals come only from the auth wrapper (R7); validators live in `src/lib/validate/` with unit tests.
 
 ## Technical notes

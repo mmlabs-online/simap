@@ -7,7 +7,7 @@
 | Size | M |
 | Areas | ui, architecture |
 | Gate | none |
-| Depends on | SIM-157 |
+| Depends on | SIM-157, SIM-162 |
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-08 |
