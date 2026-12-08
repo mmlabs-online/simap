@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-08 |
-| Claimed by | claude@2026-12-08T07:25Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/361 |
 
 ## Goal
 Replace the four presence statuses with **busy**, **in call**, **chill** and **need help**, and show the chosen status as a small coloured pill (icon + label) above the member's name tag on the room map, so colleagues see at a glance who is free or needs help.
@@ -57,3 +57,9 @@ Replace the four presence statuses with **busy**, **in call**, **chill** and **n
 - Agent calls: 3 (frontend-developer×1 52k, ux-architect×1 26k, planner×1 97k).
 - Done: consult + plan (READY); waiting for Ming's plan approval (migration, High).
 - Next: on approval, implement attempt 1.
+
+### 2026-12-08 — claude — DONE
+- Agent calls: 6 (frontend-developer×1 52k, ux-architect×1 26k, planner×1 97k, implementer×1 139k, reviewer×1 94k, security-ai-generated-code-auditor×1 37k).
+- Done: new statuses + name-tag pill + expand migration; PASS attempt 1; PR #361 (tier High: migration); screenshots sent to Ming.
+- Next: Ming decides on the 🟡 lock_timeout one-line fix, then reviews and merges.
+- Gotchas: bubbles can still cover other tags in crowded zoom 1 (pre-existing, follow-up); contract migration later.
