@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SeatShapeRef } from "@/lib/seat-sets/shape";
+import { emptySetArt } from "@/lib/seat-sets/art";
 import type { SeatSetDto } from "@/lib/seat-sets/types";
 import type { LayoutSaveValue, RoomLayout } from "@/lib/sprites/layout";
 import type { MapView } from "@/lib/sprites/map-view";
@@ -19,7 +20,14 @@ import { placementPreview, reconcileTool, sameTool, tryPlace } from "./place-too
 import { draftWarnings } from "./reachability";
 import { createGroups, isDirty, planSave, restoreRemovedSeat } from "./save-plan";
 import { runSave, type SaveApi } from "./save-run";
-import { STANDARD_REF, draftShapes, hiddenNewSeatSets, seatSetOf, toShapeRef } from "./seat-sets";
+import {
+  STANDARD_REF,
+  draftSeatArt,
+  draftShapes,
+  hiddenNewSeatSets,
+  seatSetOf,
+  toShapeRef,
+} from "./seat-sets";
 import { itemAt, footprintBox } from "./tiles";
 import type { Draft, OpResult } from "./types";
 import { registryFootprints, seatPartsOf } from "@/lib/validate/layout";
@@ -643,5 +651,32 @@ describe("switching a placed seat's set (SIM-112)", () => {
       expect(hiddenNewSeatSets(draft, s.baseline, hiddenSets)).toEqual(["Gone"]);
       expect(hiddenNewSeatSets(s.baseline, s.baseline, hiddenSets)).toEqual([]);
     });
+  });
+});
+
+describe("draftSeatArt", () => {
+  const withArt = (d: SeatSetDto): SeatSetDto => {
+    const art = emptySetArt();
+    art.desk.s = { hasImage: true, imageVersion: 2 };
+    return { ...d, art };
+  };
+  const seatsDraft = (set?: SeatShapeRef): Draft => {
+    const base = draftFromLayout(
+      room({ seats: [{ id: A, code: "A1", sprite: "desk.single", x: 1, y: 1, rotation: 0 }] }),
+      [],
+    );
+    return { ...base, items: base.items.map((i) => ({ ...i, set })) };
+  };
+
+  it("uses the draft seat's set; a null set uses the default set; sets without art are absent", () => {
+    const a = withArt(dto("set-a", "desk_chair", { isDefault: true }));
+    const b = withArt(dto("set-b", "desk"));
+    const bare = dto("set-bare", "desk");
+    expect(draftSeatArt(seatsDraft(), [a, b])[A]).toMatchObject({ setId: "set-a" });
+    expect(draftSeatArt(seatsDraft(ref("set-b", "desk")), [a, b])[A]).toMatchObject({
+      setId: "set-b",
+    });
+    expect(draftSeatArt(seatsDraft(ref("set-bare", "desk")), [a, bare])).toEqual({});
+    expect(draftSeatArt(seatsDraft(), [dto("d", "desk_chair", { isDefault: true })])).toEqual({});
   });
 });

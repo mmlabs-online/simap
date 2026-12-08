@@ -1,7 +1,13 @@
 import { LIBRARY_ITEMS } from "@/lib/map-items/library";
 import type { MapItemDto } from "@/lib/map-items/types";
 import { anchorKey, type SeatShapeRef } from "@/lib/seat-sets/shape";
-import type { SeatSetDto } from "@/lib/seat-sets/types";
+import type { SeatSetArtDto, SeatSetArtRole, SeatSetDto } from "@/lib/seat-sets/types";
+import {
+  imageFits,
+  setImageId,
+  type ItemImageSize,
+  type SetArtEntry,
+} from "@/lib/sprites/item-art";
 import { PLACEABLE_ENTRIES } from "@/lib/sprites/registry";
 import { FIXTURE_GROUPS, spriteInfo } from "@/lib/validate/layout";
 import { seatSetOf, toShapeRef } from "./seat-sets";
@@ -104,6 +110,53 @@ export function seatSetPalette(
       };
     }),
   };
+}
+
+const SWATCH_ROLES: { role: SeatSetArtRole; kind: "seat" | "chair"; box: [number, number] }[] = [
+  { role: "desk", kind: "seat", box: [2, 1] },
+  { role: "chair", kind: "chair", box: [1, 1] },
+];
+const roleUsed = (ref: SeatShapeRef, role: SeatSetArtRole) =>
+  role === "desk" ? ref.mode !== "chair" : ref.mode !== "desk";
+
+/** The set's own `s` image for the palette swatch of a role, when the set uses the role and the decoded image fits. */
+export function seatSetSwatch(
+  ref: SeatShapeRef,
+  art: SeatSetArtDto | undefined,
+  role: SeatSetArtRole,
+  size: (id: string, version: number) => ItemImageSize | null,
+): { id: string; version: number } | null {
+  const img = art?.[role].s;
+  const spec = SWATCH_ROLES.find((r) => r.role === role)!;
+  if (!ref.setId || !img?.hasImage || !roleUsed(ref, role)) return null;
+  const id = setImageId(ref.setId, role, "s");
+  const px = size(id, img.imageVersion);
+  return px && imageFits({ kind: spec.kind === "seat" ? "seat" : "chair" }, spec.box, px)
+    ? { id, version: img.imageVersion }
+    : null;
+}
+
+/** The `s` images of the used roles of the visible sets with art: what the palette swatches need loaded. */
+export function seatSetSwatchEntries(sets: readonly SeatSetDto[]): SetArtEntry[] {
+  const out: SetArtEntry[] = [];
+  for (const set of sets) {
+    const ref = set.hidden ? null : toShapeRef(set);
+    if (!ref || !set.art) continue;
+    for (const { role } of SWATCH_ROLES) {
+      const img = set.art[role].s;
+      if (img.hasImage && roleUsed(ref, role)) {
+        out.push({
+          id: setImageId(set.id, role, "s"),
+          setId: set.id,
+          role,
+          dir: "s",
+          hasImage: true,
+          imageVersion: img.imageVersion,
+        });
+      }
+    }
+  }
+  return out;
 }
 
 /** The visible sets a placed seat can switch to: palette order, the seat's own set left out (SIM-112). */

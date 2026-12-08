@@ -1,5 +1,6 @@
 import { parseCharacterLook } from "@/lib/character-look/resolve";
 import { toSeatShape, type SeatShapeRef } from "@/lib/seat-sets/shape";
+import type { SeatSetArtDto } from "@/lib/seat-sets/types";
 import { LAYOUT_LIMITS } from "@/lib/validate/layout";
 import { SPRITE_KEY_RE } from "@/lib/validate/map-item";
 import { DEVICE_KINDS } from "@/lib/device-types/types";
@@ -24,6 +25,8 @@ export type MapView = {
   seatDevices: Record<string, SeatDevice[]>;
   /** Desk and chair of each seat's set, by seat id (placed and unplaced). Missing = Standard. */
   seatShapes?: Record<string, SeatShapeRef>;
+  /** Art of the sets the seats use, by set id (SIM-111.3). Missing = no set art. */
+  seatSetArt?: Record<string, SeatSetArtDto>;
   /** The catalog rows the layout references (hidden ones included), for sizes and names. */
   items: LayoutItem[];
   /** Seats without a placement, in server order. */
@@ -99,6 +102,26 @@ function toSeatDevices(raw: unknown): SeatDevice[] {
     .slice(0, LAYOUT_LIMITS.devicesPerSeat);
 }
 
+const ART_ROLES = ["desk", "chair"] as const;
+const ART_DIRS = ["n", "e", "s", "w"] as const;
+
+/** One set's art: unknown roles and dirs are ignored, a bad entry means "no image". */
+function toSetArt(raw: Record<string, unknown>): SeatSetArtDto {
+  const art = {} as Record<string, Record<string, { hasImage: boolean; imageVersion: number }>>;
+  for (const role of ART_ROLES) {
+    const r = isObject(raw[role]) ? raw[role] : {};
+    art[role] = {};
+    for (const dir of ART_DIRS) {
+      const e = isObject(r[dir]) ? r[dir] : {};
+      const ok = e.hasImage === true && isInt(e.imageVersion) && e.imageVersion >= 0;
+      art[role][dir] = ok
+        ? { hasImage: true, imageVersion: e.imageVersion as number }
+        : { hasImage: false, imageVersion: 0 };
+    }
+  }
+  return art as SeatSetArtDto;
+}
+
 function toSeatView(raw: unknown): SeatView {
   if (!isObject(raw) || !STATES.includes(raw.state as SeatState)) return emptyView();
   const character = parseCharacterLook(raw.character);
@@ -150,11 +173,18 @@ export function toMapView(body: unknown): MapView | null {
     const shape = toSeatShape(raw.mode, raw.deskKey, raw.chairKey);
     if (shape) seatShapes[id] = { ...shape, setId: raw.setId };
   }
+  const rawArt = isObject(body.seatSetArt) ? body.seatSetArt : {};
+  const seatSetArt: Record<string, SeatSetArtDto> = {};
+  for (const shape of Object.values(seatShapes)) {
+    const raw = shape.setId ? rawArt[shape.setId] : undefined;
+    if (shape.setId && isObject(raw)) seatSetArt[shape.setId] = toSetArt(raw);
+  }
   return {
     layout,
     seatViews,
     seatDevices,
     seatShapes,
+    seatSetArt,
     items: Array.isArray(body.items) ? body.items.filter(validItem) : [],
     unplaced: (body.unplaced as { id: string; code: string }[]).map((u) => ({
       id: u.id,

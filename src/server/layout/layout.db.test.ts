@@ -1269,6 +1269,41 @@ describe("seat sets in the layout (db)", () => {
   const useSet = (seatId: string, setId: string) =>
     run("update seats set seat_set_id = $2 where id = $1", [seatId, setId]);
 
+  const addArt = (o: O, setId: string, role: string, dir: string, version = 1) =>
+    run(
+      `insert into seat_set_art (org_id, seat_set_id, role, dir, drive_file_id, image_version)
+       values ($1, $2, $3, $4, 'file-1', $5)`,
+      [o.orgId, setId, role, dir, version],
+    );
+
+  it("seatSetArt: art of the sets seats use (default set via NULL seat_set_id, hidden set included), sets with no rows absent, other org's art never", async () => {
+    const o = await setRoom();
+    await addSeat(pool, o.orgId, o.roomId, "C302", 1);
+    const b = await addSeat(pool, o.orgId, o.roomId, "C302", 2);
+    const c = await addSeat(pool, o.orgId, o.roomId, "C302", 3);
+    const def = (await one("select id from seat_sets where org_id = $1 and is_default", [o.orgId]))
+      .id as string;
+    const hidden = await newSet(o, "Hid", "desk", "desk.single", null, true);
+    const bare = await newSet(o, "Bare", "desk", "desk.single", null);
+    const unused = await newSet(o, "Unused", "desk", "desk.single", null);
+    await useSet(b, hidden);
+    await useSet(c, bare);
+    await addArt(o, def, "desk", "s", 4);
+    await addArt(o, hidden, "desk", "e", 2);
+    await addArt(o, unused, "desk", "n");
+    const other = await setRoom();
+    const otherDef = (
+      await one("select id from seat_sets where org_id = $1 and is_default", [other.orgId])
+    ).id as string;
+    await addArt(other, otherDef, "desk", "s");
+    await addSeat(pool, other.orgId, other.roomId, "C302", 1);
+    const got = (await value(o)).seatSetArt!;
+    expect(Object.keys(got).sort()).toEqual([def, hidden].sort());
+    expect(got[def].desk.s).toEqual({ hasImage: true, imageVersion: 4 });
+    expect(got[hidden].desk.e).toEqual({ hasImage: true, imageVersion: 2 });
+    expect(got[def].chair.s.hasImage).toBe(false);
+  });
+
   it("seatShapes: seeded Standard has setId = the default set; no set and no default gives Standard with setId null", async () => {
     const o = await setRoom();
     const s = await addSeat(pool, o.orgId, o.roomId, "C302", 1);

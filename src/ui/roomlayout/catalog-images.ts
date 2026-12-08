@@ -1,5 +1,5 @@
 import type { SeatDevice, SeatDeviceType } from "@/lib/sprites/layout";
-import { itemImageId, type ItemArtEntry, type ItemImageSize } from "@/lib/sprites/item-art";
+import { itemImageId, type ArtImageEntry, type ItemImageSize } from "@/lib/sprites/item-art";
 import type { Direction } from "@/lib/sprites/types";
 import { createImageUrlCache, type ImageEntry } from "../deviceTypes/image-url-cache";
 
@@ -10,6 +10,8 @@ export type CatalogImages = {
   source: (src: string, version: number) => CanvasImageSource | null;
   /** The decoded size of a map item's custom image; null until it is ready for that version. */
   itemSize: (key: string, dir: Direction, version: number) => ItemImageSize | null;
+  /** The decoded size of any cached image by id (item or seat set image); null until ready for that version. */
+  sizeOf: (id: string, version: number) => ItemImageSize | null;
 };
 
 type Options = {
@@ -57,8 +59,8 @@ export function createCatalogImages({ load, create, revoke, decode, onChange }: 
     const d = decoded.get(src);
     return d && d.version === version ? d.source : null;
   };
-  const itemSize = (key: string, dir: Direction, version: number): ItemImageSize | null => {
-    const s = source(itemImageId(key, dir), version) as {
+  const sizeOf = (id: string, version: number): ItemImageSize | null => {
+    const s = source(id, version) as {
       naturalWidth?: number;
       naturalHeight?: number;
       width?: number;
@@ -69,11 +71,13 @@ export function createCatalogImages({ load, create, revoke, decode, onChange }: 
     const h = s.naturalHeight ?? s.height;
     return typeof w === "number" && typeof h === "number" ? { w, h } : null;
   };
+  const itemSize = (key: string, dir: Direction, version: number) =>
+    sizeOf(itemImageId(key, dir), version);
 
   return {
     sync(
       devices: Readonly<Record<string, readonly SeatDevice[]>>,
-      items: readonly ItemArtEntry[] = [],
+      items: readonly ArtImageEntry[] = [],
     ) {
       if (disposed) return;
       const byId = new Map<string, ImageEntry>();
@@ -89,6 +93,7 @@ export function createCatalogImages({ load, create, revoke, decode, onChange }: 
     ready: (t: SeatDeviceType) => source(t.id, t.imageVersion) !== null,
     source,
     itemSize,
+    sizeOf,
     dispose() {
       disposed = true;
       decoded.clear();

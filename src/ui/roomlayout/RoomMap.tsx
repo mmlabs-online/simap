@@ -12,6 +12,8 @@ import {
   type Zoom,
 } from "@/lib/sprites/layout";
 import type { SeatShapeRef } from "@/lib/seat-sets/shape";
+import type { SeatSetArtDto } from "@/lib/seat-sets/types";
+import { seatArtBySeat } from "@/lib/sprites/item-art";
 import { ambientOn } from "@/lib/sprites/ambient";
 import { hasTransition } from "@/lib/sprites/character";
 import { idleOn } from "@/lib/sprites/idle";
@@ -131,6 +133,8 @@ type Props = {
   items?: readonly LayoutItem[];
   /** Seat id to its set's shape (`LayoutResponse.seatShapes`); a seat without an entry is Standard. */
   seatShapes?: Readonly<Record<string, SeatShapeRef>>;
+  /** Art of the sets the seats use (`LayoutResponse.seatSetArt`); drawn before the item's art. */
+  seatSetArt?: Readonly<Record<string, SeatSetArtDto>>;
   /** The check-in presence view; without it the map is as on the room page. */
   presenceView?: PresenceMapProps;
   /** From `lg`: grow to the parent's height (a flex column) and scroll inside, instead of the 70vh cap. */
@@ -159,6 +163,7 @@ export function RoomMap({
   catalogImages,
   items,
   seatShapes,
+  seatSetArt,
   presenceView,
   fill = false,
   zoomPlacement = "above",
@@ -329,6 +334,10 @@ export function RoomMap({
 
   const fitting = onFit !== undefined;
 
+  const seatArt = useMemo(
+    () => seatArtBySeat(seatShapes ?? {}, seatSetArt),
+    [seatShapes, seatSetArt],
+  );
   const list = useMemo(
     () =>
       atlas
@@ -341,6 +350,8 @@ export function RoomMap({
             ambient: ambientEnabled,
             depth: presenceView !== undefined,
             shapes: seatShapes,
+            seatArt,
+            setImage: catalogImages?.sizeOf,
           })
         : null,
     [
@@ -351,6 +362,7 @@ export function RoomMap({
       items,
       specs,
       seatShapes,
+      seatArt,
       drawn,
       idleEnabled,
       ambientEnabled,

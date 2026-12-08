@@ -1,4 +1,5 @@
 import type { SeatShapeRef } from "@/lib/seat-sets/shape";
+import type { SeatSetArtDto } from "@/lib/seat-sets/types";
 import type { MapItemDto } from "@/lib/map-items/types";
 import type { DeviceKind } from "./device-slots";
 import type { CharacterLook } from "./character";
@@ -76,6 +77,8 @@ export type LayoutResponse = {
   truncated: boolean;
   /** Desk and chair of every seat's set (placed and unplaced); Standard when no set applies. */
   seatShapes: Record<string, SeatShapeRef>;
+  /** Art of the sets the seats use, by set id (hidden sets included; sets with no art rows are absent). Always sent since SIM-111.3. */
+  seatSetArt?: Record<string, SeatSetArtDto>;
   /** Catalog rows of the keys the layout uses (SIM-039.3), sorted by builtinKey. */
   items: LayoutItem[];
 };

@@ -328,3 +328,33 @@ describe("toMapView seatShapes", () => {
     expect(toMapView(body())!.seatShapes).toEqual({});
   });
 });
+
+describe("toMapView seatSetArt", () => {
+  const shapes = {
+    s1: { mode: "desk", deskKey: "desk.single", chairKey: null, setId: "set-1" },
+    s2: { mode: "desk", deskKey: "desk.single", chairKey: null, setId: null },
+  };
+  const art = {
+    desk: { s: { hasImage: true, imageVersion: 3 }, e: { hasImage: "yes", imageVersion: 2 } },
+    chair: { n: { hasImage: true, imageVersion: -1 }, x: { hasImage: true, imageVersion: 1 } },
+    pet: { s: { hasImage: true, imageVersion: 1 } },
+  };
+
+  it("is parsed for sets in seatShapes; bad entries mean no image; unknown roles and dirs are ignored", () => {
+    const v = toMapView(body({ seatShapes: shapes, seatSetArt: { "set-1": art } }));
+    const got = v!.seatSetArt!["set-1"];
+    expect(got.desk.s).toEqual({ hasImage: true, imageVersion: 3 });
+    expect(got.desk.e).toEqual({ hasImage: false, imageVersion: 0 });
+    expect(got.chair.n).toEqual({ hasImage: false, imageVersion: 0 });
+    expect(Object.keys(got).sort()).toEqual(["chair", "desk"]);
+    expect(Object.keys(got.desk).sort()).toEqual(["e", "n", "s", "w"]);
+  });
+
+  it("missing or non-object gives {}; set ids not in seatShapes are dropped; a non-object set is skipped", () => {
+    expect(toMapView(body({ seatShapes: shapes }))!.seatSetArt).toEqual({});
+    expect(toMapView(body({ seatShapes: shapes, seatSetArt: 5 }))!.seatSetArt).toEqual({});
+    expect(
+      toMapView(body({ seatShapes: shapes, seatSetArt: { "set-1": 7, other: art } }))!.seatSetArt,
+    ).toEqual({});
+  });
+});

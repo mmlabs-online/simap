@@ -10,13 +10,17 @@ import {
   parseSetImageId,
   placedArtEntries,
   resolveItemArt,
+  seatArtBySeat,
+  seatChairArtDir,
   setImageId,
+  type SeatArtRef,
 } from "./item-art";
 import type { LayoutItem, RoomLayout } from "./layout";
 import { ROTATION_TO_DIR, chairFor } from "./placement";
 import type { SpriteFrame, SpriteManifest } from "./types";
 import { SEAT_SET_ART_ROLES } from "@/lib/seat-sets/types";
 import type { SeatShape } from "@/lib/seat-sets/shape";
+import { emptySetArt } from "@/lib/seat-sets/art";
 
 const manifest = JSON.parse(
   readFileSync(new URL("../../../public/sprites/office.json", import.meta.url), "utf8"),
@@ -328,5 +332,147 @@ describe("placedArtEntries per seat shape", () => {
     expect(ids(placedArtEntries(L("chair.office", 90), items, { a: shape }))).toEqual([
       "item:chair.office|e",
     ]);
+  });
+});
+
+describe("resolveItemArt with set art", () => {
+  const desk = rowOf("desk.single", { s: png(3) });
+  const base = {
+    item: desk,
+    dir: "s" as const,
+    box: [2, 1] as [number, number],
+    libraryKey: "desk.single",
+    frames: manifest.frames,
+  };
+  const run = (
+    set: { id: string; version: number; size: { w: number; h: number } | null } | undefined,
+    item = 64 + 0,
+  ) =>
+    resolveItemArt({
+      ...base,
+      image: () => ({ w: item, h: 32 }),
+      unknown: [],
+      set,
+    });
+  const id = setImageId("set-1", "desk", "s");
+
+  it("a fitting set image wins over the item image, sprite and library frame", () => {
+    expect(run({ id, version: 2, size: { w: 64, h: 32 } })).toEqual({
+      type: "image",
+      src: id,
+      version: 2,
+      w: 64,
+      h: 32,
+    });
+  });
+
+  it("without a set image the item chain is unchanged", () => {
+    expect(run(undefined)).toMatchObject({ type: "image", src: "item:desk.single|s" });
+  });
+
+  it("a wrong-size set image falls through to the item image", () => {
+    expect(run({ id, version: 2, size: { w: 64, h: 128 } })).toMatchObject({
+      src: "item:desk.single|s",
+    });
+  });
+
+  it("a set image not decoded yet (size null) falls through to the item image, then the library frame", () => {
+    expect(run({ id, version: 2, size: null })).toMatchObject({ src: "item:desk.single|s" });
+    expect(
+      resolveItemArt({
+        ...base,
+        item: rowOf("desk.single"),
+        libraryKey: "desk.single.s",
+        image: () => null,
+        unknown: [],
+        set: { id, version: 2, size: null },
+      }),
+    ).toEqual({ type: "frame", key: "desk.single.s", library: true });
+  });
+
+  it("a desk set image at rotation 90 fits only as 32 x 64 (up to 32 x 96)", () => {
+    const box = itemBox(desk, 90);
+    expect(box).toEqual([1, 2]);
+    const fits = (w: number, h: number) =>
+      resolveItemArt({
+        ...base,
+        box,
+        dir: "e",
+        image: () => null,
+        unknown: [],
+        set: { id, version: 1, size: { w, h } },
+      }).type === "image";
+    expect(fits(32, 64)).toBe(true);
+    expect(fits(32, 96)).toBe(true);
+    expect(fits(64, 32)).toBe(false);
+  });
+});
+
+describe("seatArtBySeat and placedArtEntries with seatArt", () => {
+  const art = emptySetArt();
+  art.desk.s = { hasImage: true, imageVersion: 5 };
+  art.chair.n = { hasImage: true, imageVersion: 6 };
+  art.chair.e = { hasImage: true, imageVersion: 7 };
+  const layout = (rotation: 0 | 90 | 180 | 270 = 0, sprite = "desk.single"): RoomLayout => ({
+    w: 10,
+    h: 10,
+    floors: [],
+    seats: [
+      { id: "a", code: "A", sprite, x: 1, y: 1, rotation },
+      { id: "b", code: "B", sprite, x: 4, y: 1, rotation },
+    ],
+    fixtures: [],
+  });
+  const items = [rowOf("desk.single"), rowOf("chair.office")];
+  const refs: Record<string, SeatArtRef> = {
+    a: { setId: "set-1", art },
+    b: { setId: "set-1", art },
+  };
+
+  it("seatArtBySeat maps setId to art; null setId and sets missing from setArt are absent", () => {
+    expect(
+      seatArtBySeat(
+        { a: { setId: "set-1" }, b: { setId: null }, c: { setId: "gone" } },
+        { "set-1": art },
+      ),
+    ).toEqual({ a: { setId: "set-1", art } });
+    expect(seatArtBySeat({ a: { setId: "set-1" } }, undefined)).toEqual({});
+  });
+
+  it("no set images gives the same entries as before", () => {
+    const none: Record<string, SeatArtRef> = { a: { setId: "x", art: emptySetArt() } };
+    expect(placedArtEntries(layout(), items, {}, none)).toEqual(placedArtEntries(layout(), items));
+    expect(placedArtEntries(layout(), items, {}, {})).toEqual(placedArtEntries(layout(), items));
+  });
+
+  it("desk_chair: desk entry at the rotation dir, chair entry at seatChairArtDir, deduped across seats", () => {
+    const entries = placedArtEntries(layout(0), items, {}, refs);
+    expect(entries.map((e) => e.id).sort()).toEqual([
+      setImageId("set-1", "chair", "n"),
+      setImageId("set-1", "desk", "s"),
+    ]);
+    expect(entries.find((e) => e.id === setImageId("set-1", "desk", "s"))).toMatchObject({
+      setId: "set-1",
+      role: "desk",
+      dir: "s",
+      imageVersion: 5,
+    });
+    const r270 = placedArtEntries(layout(270), items, {}, refs).map((e) => e.id);
+    expect(r270).toContain(setImageId("set-1", "chair", seatChairArtDir(270)));
+    expect(seatChairArtDir(270)).toBe("e");
+  });
+
+  it("chair-only uses the chair role at the rotation dir; desk-only does not preload chair art", () => {
+    const chair: SeatShape = { mode: "chair", deskKey: null, chairKey: "chair.office" };
+    const art2 = emptySetArt();
+    art2.chair.s = { hasImage: true, imageVersion: 2 };
+    const one = { a: { setId: "set-1", art: art2 } };
+    expect(
+      placedArtEntries(layout(0, "chair.office"), items, { a: chair }, one).map((e) => e.id),
+    ).toEqual([setImageId("set-1", "chair", "s")]);
+    const deskOnly: SeatShape = { mode: "desk", deskKey: "desk.single", chairKey: null };
+    expect(
+      placedArtEntries(layout(0), items, { a: deskOnly, b: deskOnly }, refs).map((e) => e.id),
+    ).toEqual([setImageId("set-1", "desk", "s")]);
   });
 });

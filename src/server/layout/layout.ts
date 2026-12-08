@@ -17,6 +17,7 @@ import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { readLookOptions } from "@/server/character-options/look-options";
 import { COLS, specRowOf, toDto, type Row as ItemRow } from "@/server/map-items/map-items";
+import { loadSetArt } from "@/server/seat-sets/seat-sets";
 import { visibleRoomSql } from "@/server/rooms/visibility";
 
 export type LayoutRefusal = { ok: false; status: 404; code: "not_found" };
@@ -115,6 +116,10 @@ export async function readLayoutRows(
       ? { ...shape, setId: s.set_id }
       : { ...STANDARD_SEAT_SHAPE, setId: null };
   }
+
+  // Art of the sets the seats use (hidden sets included): one plain select, no lock; none when no seat has a set.
+  const setIds = [...new Set(Object.values(seatShapes).flatMap((s) => (s.setId ? [s.setId] : [])))];
+  const seatSetArt = Object.fromEntries(await loadSetArt(c, scope, setIds));
 
   // Catalog rows of every key the stored rows can use, hidden ones included; inside the caller's snapshot or lock.
   const floorKeys = Array.isArray(room.floor_zones)
@@ -257,6 +262,7 @@ export async function readLayoutRows(
     seatViews,
     seatDevices,
     seatShapes,
+    seatSetArt,
     unplaced: resolved.unplaced,
     truncated,
     items,
