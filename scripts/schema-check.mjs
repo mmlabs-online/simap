@@ -1381,10 +1381,19 @@ try {
     statusCol.length === 1 && statusCol[0].is_nullable === "YES",
   );
   check(
-    "14 presence.status_key accepts the four keys and null",
+    "14 presence.status_key accepts old and new keys and null",
     (await tx(async () => {
       await pIns(A.org, m1.id, seatA)();
-      for (const k of ["busy", "meeting", "lunch", "focus", null]) {
+      for (const k of [
+        "busy",
+        "in_call",
+        "chill",
+        "need_help",
+        "meeting",
+        "lunch",
+        "focus",
+        null,
+      ]) {
         await c.query(`update presence set status_key = $2 where org_id = $1`, [A.org, k]);
       }
     }, false)) === null,

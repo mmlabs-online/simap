@@ -68,4 +68,15 @@ describe("emoteRect", () => {
     expect(r.y + r.h).toBeLessThanOrEqual(area.h);
     expect(hit(r, top)).toBe(false);
   });
+
+  it("with a pill: above candidate sits above the pill; no candidate hits the own pill", () => {
+    const pill: Rect = { x: 245, y: 178, w: 90, h: 18 };
+    const r = emoteRect({ anchor: { x: 290, y: 224 }, tag, pill, bubble: null, area });
+    expect(r.y).toBe(178 - 2 - EMOTE_BOX);
+    expect(hit(r, pill)).toBe(false);
+    const bubble: Rect = { x: 240, y: 60, w: 100, h: 84 };
+    const side = emoteRect({ anchor: { x: 290, y: 224 }, tag, pill, bubble, area });
+    expect(hit(side, pill)).toBe(false);
+    expect(hit(side, tag)).toBe(false);
+  });
 });

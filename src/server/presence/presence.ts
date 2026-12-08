@@ -5,6 +5,7 @@ import {
   decideProviderCheckIn,
   type ActiveRef,
 } from "@/lib/presence/rules";
+import { toStatus } from "@/lib/presence/status";
 import type { MyPresenceDto, MyPresenceResponse } from "@/lib/presence/types";
 import { workDateUtc7 } from "@/lib/presence/work-date";
 import type { ProviderCheckInInput } from "@/lib/validate/provider-checkin";
@@ -61,7 +62,7 @@ type ActiveRow = {
   room_code: string;
   checked_in_at: string;
   source: MyPresenceDto["source"];
-  status_key: MyPresenceDto["status"];
+  status_key: string | null;
 };
 
 const toDto = (r: ActiveRow): MyPresenceDto => ({
@@ -71,7 +72,7 @@ const toDto = (r: ActiveRow): MyPresenceDto => ({
   seatCode: r.seat_code,
   checkedInAt: r.checked_in_at,
   source: r.source,
-  status: r.status_key,
+  status: toStatus(r.status_key),
 });
 
 const ref = (r: ActiveRow | undefined): ActiveRef | null =>

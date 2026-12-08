@@ -1,5 +1,6 @@
 import "server-only";
 import type { RoomPresenceResponse } from "@/lib/presence/types";
+import { toStatus } from "@/lib/presence/status";
 import { workDateUtc7 } from "@/lib/presence/work-date";
 import type { Tier } from "@/lib/auth/tier";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
@@ -46,7 +47,7 @@ export async function listRoomPresence(
         seatCode: r.seat_code,
         checkedInAt: r.checked_in_at,
         source: r.source,
-        status: r.status_key,
+        status: toStatus(r.status_key),
       })),
     },
   };

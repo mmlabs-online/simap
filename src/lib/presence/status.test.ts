@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   isPresenceStatus,
   PRESENCE_STATUSES,
+  toStatus,
   showStatusPicker,
   statusBySeat,
   statusKey,
@@ -10,9 +11,14 @@ import {
 
 describe("status", () => {
   it("PRESENCE_STATUSES has exactly four keys; isPresenceStatus accepts only them", () => {
-    expect(PRESENCE_STATUSES).toEqual(["busy", "meeting", "lunch", "focus"]);
+    expect(PRESENCE_STATUSES).toEqual(["busy", "in_call", "chill", "need_help"]);
     for (const k of PRESENCE_STATUSES) expect(isPresenceStatus(k)).toBe(true);
     for (const v of ["Busy", "", null, 1, undefined]) expect(isPresenceStatus(v)).toBe(false);
+  });
+  it("toStatus: new keys pass; meeting, lunch, focus, '', 'Busy', null, 1 -> null", () => {
+    for (const k of PRESENCE_STATUSES) expect(toStatus(k)).toBe(k);
+    for (const v of ["meeting", "lunch", "focus", "", "Busy", null, 1])
+      expect(toStatus(v)).toBeNull();
   });
   it("statusBySeat maps seat id -> status and skips null; statusKey changes on a status-only change", () => {
     const a = [
@@ -21,7 +27,7 @@ describe("status", () => {
     ];
     expect(statusBySeat(a)).toEqual({ s1: "busy" });
     const b = [
-      { seatId: "s1", status: "lunch" as const },
+      { seatId: "s1", status: "chill" as const },
       { seatId: "s2", status: null },
     ];
     expect(statusKey(a)).not.toBe(statusKey(b));

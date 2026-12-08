@@ -608,6 +608,7 @@ export function RoomMap({
                   id: seat.id,
                   name: seatViews[seat.id]?.name ?? roomlayoutCopy.presence.unnamed,
                   bubble: presenceView.bubbles?.[seat.id],
+                  status: presenceView.statuses?.[seat.id],
                   emote: presenceView.emotes?.[seat.id],
                 }))}
               store={followStore.current}

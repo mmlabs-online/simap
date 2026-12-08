@@ -185,21 +185,62 @@ describe("SeatOverlay presence view (D80, D77)", () => {
     );
   });
 
-  it("PRE-10: a present seat with a status renders the icon in its tag; label ends with the status", () => {
-    const html = renderAlways({ statuses: { b: "meeting" } });
-    expect(html).toMatch(
-      /data-presence="present"[^>]*>(?:(?!<\/span><\/span>).)*data-status-icon="meeting"/,
+  it("PRE-10 v2: a present seat with a status renders a pill above its tag; the tag has no icon; label ends with the status", () => {
+    const html = renderAlways({ statuses: { b: "in_call" } });
+    const pill =
+      /<span aria-hidden="true" data-status-pill="in_call"[^>]*>[\s\S]*?<\/span><\/span>/.exec(
+        html,
+      )![0];
+    expect(pill).toContain('data-status-icon="in_call"');
+    expect(pill).toContain(">in call</span>");
+    expect(pill).toContain("bg-status-call");
+    const top = (h: string) => Number(/top:([\d.-]+)px/.exec(h)![1]);
+    const tag = /<span aria-hidden="true" data-presence="present"[^>]*>/.exec(html)![0];
+    expect(top(pill) + 18).toBeLessThanOrEqual(top(tag));
+    expect(tag).not.toContain("data-status-icon");
+    expect(/data-presence="present"[\s\S]*?<\/span><\/span>/.exec(html)![0]).not.toContain(
+      "data-status-icon",
     );
-    expect(html).toContain('aria-label="Seat A2, your seat, Lee, here, In a meeting"');
+    expect(html).toContain('aria-label="Seat A2, your seat, Lee, here, In call"');
     expect(renderAlways()).not.toContain("data-status-icon");
     expect(renderAlways()).toContain('aria-label="Seat A2, your seat, Lee, here"');
   });
 
-  it("PRE-10: an away seat or a seat without a tag shows no icon", () => {
-    expect(renderAlways({ statuses: { a: "busy" } })).not.toContain("data-status-icon");
+  it("an away or vacant seat shows no pill at the seat", () => {
+    expect(renderAlways({ statuses: { a: "busy" } })).not.toContain("data-status-pill");
     expect(renderAlways({ statuses: { b: "busy" }, vacant: new Set(["b"]) })).not.toContain(
-      "data-status-icon",
+      "data-status-pill",
     );
+  });
+
+  it("pill classes are identical at zoom 0.5, 1 and 3 (fixed screen px, D80)", () => {
+    const cls = (z: number) =>
+      /data-status-pill="need_help"[^>]*class="([^"]*)"/.exec(
+        renderAlways({ statuses: { b: "need_help" }, zoom: z }),
+      )![1];
+    expect(cls(0.5)).toBe(cls(1));
+    expect(cls(1)).toBe(cls(3));
+  });
+
+  it("a seated bubble with room above sits above the tag block (does not cross the tag or pill)", () => {
+    const html = renderAlways({ statuses: { b: "busy" }, bubbles: { b: "hello" } });
+    const num = (re: RegExp) => Number(re.exec(html)![1]);
+    const pillTop = num(/data-status-pill="busy"[^>]*style="left:[\d.-]+px;top:([\d.-]+)px/);
+    const bubbleTop = num(/data-bubble=""[^>]*style="left:[\d.-]+px;top:([\d.-]+)px/);
+    // The bubble is translated up by its own height from `top`, so `top` is its bottom edge.
+    expect(bubbleTop).toBeLessThanOrEqual(pillTop);
+  });
+
+  it("emote obstacles include neighbours' pills", () => {
+    const html = renderAlways(
+      {
+        statuses: { a: "need_help", b: "chill" },
+        emotes: { b: { emote: "wave" as const, seq: 1 } },
+      },
+      { a: "present", b: "present" },
+    );
+    expect(html).toContain('data-status-pill="need_help"');
+    expect(html).toContain('data-status-pill="chill"');
   });
 
   it("always mode renders at zoom 0.1 without throwing (3 px seats)", () => {

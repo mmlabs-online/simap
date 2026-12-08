@@ -41,6 +41,11 @@
   --color-warning-tint: color-mix(in srgb, var(--color-warning) 8%, var(--color-surface));
   --color-danger-tint: color-mix(in srgb, var(--color-danger) 8%, var(--color-surface));
   --color-info-tint: color-mix(in srgb, var(--color-info) 8%, var(--color-surface));
+  /* Status pills (SIM-152, D172): solid fills under white --color-on-action text, AA; the same in both themes */
+  --color-status-busy: #dc2626;
+  --color-status-call: #2563eb;
+  --color-status-chill: #15803d;
+  --color-status-help: #b45309;
   /* Neutral tint: avatar initials background (5 % ink on surface, Q-S3-2) */
   --color-ink-tint: color-mix(in srgb, var(--color-text-primary) 5%, var(--color-surface));
   /* Room map */
@@ -159,6 +164,11 @@
   --color-warning-tint: color-mix(in srgb, var(--color-warning) 8%, var(--color-surface));
   --color-danger-tint: color-mix(in srgb, var(--color-danger) 8%, var(--color-surface));
   --color-info-tint: color-mix(in srgb, var(--color-info) 8%, var(--color-surface));
+  /* Status pills (SIM-152, D172): solid fills under white --color-on-action text, AA; the same in both themes */
+  --color-status-busy: #dc2626;
+  --color-status-call: #2563eb;
+  --color-status-chill: #15803d;
+  --color-status-help: #b45309;
   --color-ink-tint: color-mix(in srgb, var(--color-text-primary) 5%, var(--color-surface));
   --color-room-floor: #3a3226;
   --color-room-green: #2a3222;
@@ -207,6 +217,11 @@
   --color-warning-tint: color-mix(in srgb, var(--color-warning) 8%, var(--color-surface));
   --color-danger-tint: color-mix(in srgb, var(--color-danger) 8%, var(--color-surface));
   --color-info-tint: color-mix(in srgb, var(--color-info) 8%, var(--color-surface));
+  /* Status pills (SIM-152, D172): solid fills under white --color-on-action text, AA; the same in both themes */
+  --color-status-busy: #dc2626;
+  --color-status-call: #2563eb;
+  --color-status-chill: #15803d;
+  --color-status-help: #b45309;
   --color-ink-tint: color-mix(in srgb, var(--color-text-primary) 5%, var(--color-surface));
   --color-room-floor: #e2c8a7;
   --color-room-green: #e9eddf;

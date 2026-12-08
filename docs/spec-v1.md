@@ -1627,18 +1627,19 @@ D78: never booking, never attendance, location proof, reporting or exports, and 
   open page (D170).
 - [ ] Sitting on a sittable item never assigns, books or reserves it (§9) and never shows in seat state, DSH or SEA.
 
-**PRE-10 Presence status** (D156; Ming, 2026-12-08, M-108; P3 social extra, SIM-089)
+**PRE-10 Presence status** (D156, amended by D172; Ming, 2026-12-08, M-108; P3 social extra, SIM-089)
 
 *Problem.* Colleagues cannot tell whether a checked-in member is free to talk before walking over.
 
 - [ ] While checked in (PRE-03), a member picks one status from a fixed list or clears it, from the check-in view:
-  **Busy**, **In a meeting**, **At lunch**, **Focus**. No free text, no custom statuses, no calendar link. A member
+  **Busy**, **In call**, **Chill**, **Need help** (keys `busy`, `in_call`, `chill`, `need_help`; D172). No free text, no custom statuses, no calendar link. A member
   without an active check-in cannot set one: 409 `not_checked_in` (domain refusal, never 401/403 after the auth
   wrapper, R7); a status value outside the list is 422 (validator in `src/lib/validate/`).
 - [ ] The status is stored on the member's presence row (Presence entity, D76): a forward-only expand migration (R2).
   It ends with the presence: cleared on check-out and when the check-in ends (PRE-05: a row of an earlier work date
-  counts as ended, so no job is needed); a seat move (PRE-03) keeps it; a new check-in starts with none.
-- [ ] Every member of the org viewing the room sees the status as a small icon over the character (with the always-visible name tag, PRE-06, readable at every zoom like name tags, D80) and as icon + text beside the name in the Online list. Never shown by colour alone (D98); the icon has screen-reader text.
+  counts as ended, so no job is needed); a seat move (PRE-03) keeps it; a new check-in starts with none. The earlier
+  keys `meeting`, `lunch`, `focus` stay allowed by the check until a contract migration and read as no status (D172).
+- [ ] Every member of the org viewing the room sees the status as a coloured pill (icon + lower-case label: busy red, in call blue, chill green, need help amber) above the character's name tag (PRE-06, readable at every zoom like name tags, D80), replacing the small icon in the tag, and as icon + text beside the name in the Online list (D172). Never shown by colour alone (D98); the icon has screen-reader text.
 - [ ] Changes reach other viewers through the presence room signal (D93) and the PRE-06 fallback poll.
 - [ ] Org-scoped (R6), display-only (D78): never in exports, search (DSH-02), the Dashboard or reports. Setting or
   clearing a status writes no audit row (amends SYS-03 "every change" for statuses, as D92 did for chat posts).

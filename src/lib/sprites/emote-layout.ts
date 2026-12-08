@@ -14,17 +14,20 @@ const hits = (a: Rect, b: Rect) =>
  * the head anchor when no tag is drawn), right of the tag, left of the tag; all clamped inside the area. The first
  * that hits neither the own tag, the own bubble nor an obstacle wins; else the first that hits neither the own tag
  * nor the own bubble; else the first candidate. A chat bubble sits above the tag, so with a bubble the first
- * candidate is skipped.
+ * candidate is skipped. A status pill (PRE-10) sits right above the tag: the badge avoids it too, and "above" then
+ * means above the pill.
  */
 export function emoteRect({
   anchor,
   tag,
+  pill = null,
   bubble,
   obstacles = [],
   area,
 }: {
   anchor: { x: number; y: number };
   tag: Rect | null;
+  pill?: Rect | null;
   bubble: Rect | null;
   obstacles?: readonly Rect[];
   area: { w: number; h: number };
@@ -38,9 +41,9 @@ export function emoteRect({
   });
   const midY = base.y + base.h / 2 - EMOTE_BOX / 2;
   const sides = [at(base.x + base.w + GAP, midY), at(base.x - GAP - EMOTE_BOX, midY)];
-  const above = at(base.x + base.w / 2 - EMOTE_BOX / 2, base.y - GAP - EMOTE_BOX);
+  const above = at(base.x + base.w / 2 - EMOTE_BOX / 2, (pill ?? base).y - GAP - EMOTE_BOX);
   const candidates = bubble ? sides : [above, ...sides];
-  const own = [tag, bubble].filter((r): r is Rect => r !== null);
+  const own = [tag, pill, bubble].filter((r): r is Rect => r !== null);
   return (
     candidates.find((c) => ![...own, ...obstacles].some((o) => hits(c, o))) ??
     candidates.find((c) => !own.some((o) => hits(c, o))) ??

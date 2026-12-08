@@ -481,13 +481,23 @@ describe("presence (db): status (PRE-10)", () => {
     });
     expect(await roomStatuses(w, NOW)).toEqual(["busy"]);
     expect((await getMyPresence(pool, w.scope, w.xSub, NOW)).presence?.status).toBe("busy");
-    await setPresenceStatus(pool, w.scope, w.xSub, "focus", NOW);
-    expect(await statusOf(w.x)).toBe("focus");
+    await setPresenceStatus(pool, w.scope, w.xSub, "need_help", NOW);
+    expect(await statusOf(w.x)).toBe("need_help");
     expect(await setPresenceStatus(pool, w.scope, w.xSub, null, NOW)).toMatchObject({
       ok: true,
       value: { status: null },
     });
     expect(await roomStatuses(w, NOW)).toEqual([null]);
+  });
+
+  it("an old key written by the previous image (raw SQL) reads as no status in my presence and the room read", async () => {
+    const w = await started();
+    for (const k of ["meeting", "lunch", "focus"]) {
+      await pool.query("update presence set status_key = $2 where member_id = $1", [w.x, k]);
+      expect(await statusOf(w.x)).toBe(k);
+      expect((await getMyPresence(pool, w.scope, w.xSub, NOW)).presence?.status).toBeNull();
+      expect(await roomStatuses(w, NOW)).toEqual([null]);
+    }
   });
 
   it("no active check-in -> 409 not_checked_in; a caller with no member row -> 409", async () => {
@@ -504,7 +514,7 @@ describe("presence (db): status (PRE-10)", () => {
     const count = async () =>
       (await one("select count(*)::int as n from audit_log where org_id = $1", [w.orgId])).n;
     const before = await count();
-    await setPresenceStatus(pool, w.scope, w.xSub, "lunch", NOW);
+    await setPresenceStatus(pool, w.scope, w.xSub, "chill", NOW);
     await setPresenceStatus(pool, w.scope, w.xSub, null, NOW);
     expect(await count()).toBe(before);
   });
@@ -529,9 +539,9 @@ describe("presence (db): status (PRE-10)", () => {
 
   it("move seat keeps it", async () => {
     const w = await started();
-    await setPresenceStatus(pool, w.scope, w.xSub, "meeting", NOW);
+    await setPresenceStatus(pool, w.scope, w.xSub, "in_call", NOW);
     const r = await moveSeat(pool, w.scope, w.xSub, w.s100, NOW);
-    expect(r).toMatchObject({ ok: true, value: { seatCode: "R1-100", status: "meeting" } });
+    expect(r).toMatchObject({ ok: true, value: { seatCode: "R1-100", status: "in_call" } });
   });
 
   it("earlier work date: next day the read omits it, set is 409, a new check-in starts with none", async () => {
@@ -559,7 +569,7 @@ describe("presence (db): status (PRE-10)", () => {
     const w = await started();
     await setPresenceStatus(pool, w.scope, w.xSub, "busy", NOW);
     const o = await world();
-    expect(await setPresenceStatus(pool, o.scope, w.xSub, "lunch", NOW)).toMatchObject({
+    expect(await setPresenceStatus(pool, o.scope, w.xSub, "chill", NOW)).toMatchObject({
       ok: false,
       status: 409,
     });

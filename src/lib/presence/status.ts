@@ -1,11 +1,15 @@
 import type { RoomPresenceMember } from "./types";
 
-/** PRE-10 / D156: the fixed status keys (no free text). Order = order in the picker. */
-export const PRESENCE_STATUSES = ["busy", "meeting", "lunch", "focus"] as const;
+/** PRE-10 / D172: the fixed status keys (no free text). Order = order in the picker. */
+export const PRESENCE_STATUSES = ["busy", "in_call", "chill", "need_help"] as const;
 export type PresenceStatus = (typeof PRESENCE_STATUSES)[number];
 
 export const isPresenceStatus = (v: unknown): v is PresenceStatus =>
   typeof v === "string" && (PRESENCE_STATUSES as readonly string[]).includes(v);
+
+/** A stored value as a status; an old key (`meeting`, `lunch`, `focus`) or anything else reads as no status (D172). */
+export const toStatus = (raw: unknown): PresenceStatus | null =>
+  isPresenceStatus(raw) ? raw : null;
 
 /** Seat id -> status for the members that have one. */
 export function statusBySeat(

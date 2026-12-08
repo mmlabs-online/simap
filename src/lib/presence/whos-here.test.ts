@@ -20,11 +20,11 @@ const none = new Set<string>();
 describe("whosHereRows status", () => {
   it("row carries the member's status (and null)", () => {
     const rows = whosHereRows({
-      members: [member({ status: "focus" }), member({ memberId: "m2" })],
+      members: [member({ status: "need_help" }), member({ memberId: "m2" })],
       seatViews: {},
       placedCodes: none,
     });
-    expect(rows.map((r) => r.status)).toEqual(["focus", null]);
+    expect(rows.map((r) => r.status)).toEqual(["need_help", null]);
   });
 });
 
