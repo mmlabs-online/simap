@@ -1,0 +1,14 @@
+/** PRE-12 Find a colleague (D36). */
+export const findColleagueCopy = {
+  label: "Find a colleague",
+  placeholder: "Find a colleague by name",
+  listLabel: "Colleagues",
+  noSeat: "No seat",
+  checkedIn: "Checked in today",
+  notIn: "Not in today",
+  loading: "Searching…",
+  empty: "No colleague with that name",
+  error: "Could not search. Try again.",
+  seatOf: (room: string, seat: string) => `${room} · ${seat}`,
+  announce: (seat: string, room: string) => `Showing seat ${seat} in room ${room}`,
+} as const;
