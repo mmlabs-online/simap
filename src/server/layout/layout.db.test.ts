@@ -1272,7 +1272,7 @@ describe("seat sets in the layout (db)", () => {
   const addArt = (o: O, setId: string, role: string, dir: string, version = 1) =>
     run(
       `insert into seat_set_art (org_id, seat_set_id, role, dir, drive_file_id, image_version)
-       values ($1, $2, $3, $4, 'file-1', $5)`,
+       values ($1, $2, $3, $4, 'file-0123456789', $5)`,
       [o.orgId, setId, role, dir, version],
     );
 

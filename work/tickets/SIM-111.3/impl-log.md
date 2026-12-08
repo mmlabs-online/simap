@@ -39,3 +39,9 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No; about half is tests. The swatch part was kept (diff did not outgrow one review).
 - Diff size: about +820 / -40 lines (24 files plus impl-log).
+
+## Attempt 3 (REWORK 2, CI blocker)
+
+- Fixed: `layout.db.test.ts` `addArt` inserted `drive_file_id 'file-1'`, which violates `seat_set_art_image_check` (`^[A-Za-z0-9_-]{10,200}$`). Now `'file-0123456789'`. Re-read the rest of the seatSetArt test: seat_sets rows (mode desk with desk_key, chair null; names distinct; default not hidden), role/dir values and image_version satisfy their constraints; no other change needed.
+- Checks: format:check green; typecheck + check:layers "1687 files, no violations"; test Files 671 passed | 1 skipped, Tests 6949 passed | 7 skipped; build exit 0. test:db not run (no Postgres here).
+- Out-of-plan files: none. Scope: one-line change.
