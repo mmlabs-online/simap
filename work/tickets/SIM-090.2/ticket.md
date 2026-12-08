@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BACKLOG |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-08 |
-| Claimed by | claude@2026-12-08T07:04Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -46,3 +46,8 @@ When a member sends the `wave` emote, their character also plays a short 2-frame
 - 2026-12-08 Ming (batch 2026-12-08-2, questions 1 and 3 by default): split from SIM-090; only characters drawn standing wave.
 
 ## Handoff
+
+### 2026-12-08 — claude — BACKLOG (paused)
+- Agent calls: 2 (frontend-developer×1 45k, ux-architect×1 24k); planner stopped by Ming before writing a plan.
+- Done: consult notes committed.
+- Next: Ming prioritised SIM-152; resume with /run SIM-090.2 (re-run planner).
