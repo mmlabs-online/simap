@@ -8,6 +8,7 @@ import {
   navItemsFor,
   roomDetailHref,
   roomEditorHref,
+  MUSIC_PATH,
   THEME_PATH,
 } from "./nav";
 
@@ -47,9 +48,16 @@ describe("navItemsFor", () => {
   it("configurations and its children are admin only", () => {
     expect(ids("admin")).toContain("configurations");
     for (const tier of ["manager", "user"] as const)
-      for (const id of ["configurations", "deviceTypes", "mapItems", "characters", "theme"])
+      for (const id of [
+        "configurations",
+        "deviceTypes",
+        "mapItems",
+        "characters",
+        "theme",
+        "music",
+      ])
         expect(ids(tier)).not.toContain(id);
-    for (const id of ["deviceTypes", "mapItems", "characters", "theme"])
+    for (const id of ["deviceTypes", "mapItems", "characters", "theme", "music"])
       expect(ids("admin")).not.toContain(id);
   });
   it("configurations children in spec order", () => {
@@ -61,8 +69,10 @@ describe("navItemsFor", () => {
       "mapItems",
       "characters",
       "theme",
+      "music",
     ]);
-    expect(group.children!.at(-1)).toMatchObject({ href: THEME_PATH, icon: "contrast" });
+    expect(group.children!.at(-1)).toMatchObject({ href: MUSIC_PATH, icon: "library_music" });
+    expect(MUSIC_PATH).toBe("/configurations/music");
     expect(THEME_PATH).toBe("/configurations/theme");
   });
   it("child hrefs keep their URLs", () => {
@@ -72,6 +82,7 @@ describe("navItemsFor", () => {
       "/map-items",
       "/characters",
       "/configurations/theme",
+      "/configurations/music",
     ]);
   });
   it("rail items keep seatMGT order", () => {
@@ -123,6 +134,7 @@ describe("isGroupActive", () => {
       "/characters",
       "/configurations",
       "/configurations/theme",
+      "/configurations/music",
     ])
       expect(isGroupActive(group, p), p).toBe(true);
     for (const p of ["/device-typesx", "/configurationsx", "/rooms", "/"])
@@ -142,6 +154,7 @@ describe("configurationItemsFor", () => {
       "mapItems",
       "characters",
       "theme",
+      "music",
     ]);
     expect(configurationItemsFor("manager")).toEqual([]);
     expect(configurationItemsFor("user")).toEqual([]);

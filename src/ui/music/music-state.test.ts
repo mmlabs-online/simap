@@ -1,0 +1,131 @@
+import { describe, expect, it } from "vitest";
+import type { MusicLibraryTrackDto } from "@/lib/music/types";
+import { validateUploadQuery } from "@/lib/validate/music";
+import { musicCopy } from "../copy/music";
+import {
+  canManageMusic,
+  emptyUploadForm,
+  pickFile,
+  setTitle,
+  storageLevel,
+  tabCounts,
+  uploadErrorMessage,
+  uploadGate,
+  uploadOutcome,
+  uploadQuery,
+  uploaderLabel,
+  visibleTracks,
+  type UploadForm,
+} from "./music-state";
+
+const GB = 1024 ** 3;
+const track = (id: string, hidden: boolean): MusicLibraryTrackDto => ({
+  id,
+  title: id,
+  artist: null,
+  format: "mp3",
+  durationMs: 1000,
+  sizeBytes: 1,
+  uploadedBy: "s",
+  uploadedAt: "2026-03-05T17:30:00Z",
+  hidden,
+  uploadedByName: null,
+});
+const file = (name: string, size = 10) => new File([new Uint8Array(size)], name);
+const ctx = { busy: false, usedBytes: 0, limitBytes: GB };
+const ready = (over: Partial<UploadForm> = {}): UploadForm => ({
+  ...pickFile(emptyUploadForm(), file("Song.mp3")),
+  licence: true,
+  ...over,
+});
+
+describe("music-state", () => {
+  it("canManageMusic: admin only", () => {
+    expect(canManageMusic("admin")).toBe(true);
+    for (const t of ["manager", "user", null, undefined] as const)
+      expect(canManageMusic(t)).toBe(false);
+  });
+  it("visibleTracks and tabCounts", () => {
+    const all = [track("a", false), track("b", true), track("c", false)];
+    expect(visibleTracks(all, "shown").map((t) => t.id)).toEqual(["a", "c"]);
+    expect(visibleTracks(all, "hidden").map((t) => t.id)).toEqual(["b"]);
+    expect(tabCounts(all)).toEqual({ shown: 2, hidden: 1 });
+    expect(tabCounts([])).toEqual({ shown: 0, hidden: 0 });
+  });
+  it("storageLevel", () => {
+    expect(storageLevel(0.899 * GB, GB)).toBe("ok");
+    expect(storageLevel(0.9 * GB, GB)).toBe("near");
+    expect(storageLevel(GB, GB)).toBe("full");
+  });
+  it("uploaderLabel", () => {
+    expect(uploaderLabel("Nguyễn Văn Ánh")).toBe("Nguyễn Văn Ánh");
+    expect(uploaderLabel(null)).toBe(musicCopy.list.unknownUploader);
+  });
+  it("pickFile: default title, typed title kept, refused type and size recorded", () => {
+    const a = pickFile(emptyUploadForm(), file("First.mp3"));
+    expect(a.title).toBe("First");
+    const typed = setTitle(a, "Mine");
+    expect(pickFile(typed, file("Second.mp3")).title).toBe("Mine");
+    expect(pickFile(a, file("Second.mp3")).title).toBe("Second");
+    expect(pickFile(emptyUploadForm(), file("a.wav")).fileProblem).toBe("badType");
+    expect(pickFile(emptyUploadForm(), file("a.mp3", 10 * 1024 * 1024 + 1)).fileProblem).toBe(
+      "tooLarge",
+    );
+    expect(pickFile(a, undefined).file).toBeNull();
+  });
+  it("uploadGate: each closed reason and open", () => {
+    expect(uploadGate(ready(), ctx)).toEqual({ open: true });
+    const reason = (f: UploadForm, c = ctx) => {
+      const g = uploadGate(f, c);
+      return g.open ? "open" : g.reason;
+    };
+    expect(reason(ready(), { ...ctx, busy: true })).toBe("busy");
+    expect(reason(emptyUploadForm())).toBe("noFile");
+    expect(
+      reason({ ...ready(), ...pickFile(emptyUploadForm(), file("a.wav")), licence: true }),
+    ).toBe("badType");
+    expect(reason(ready({ fileProblem: "tooLarge" }))).toBe("tooLarge");
+    expect(reason(ready(), { ...ctx, usedBytes: GB - 5 })).toBe("full");
+    expect(reason(ready({ title: "   " }))).toBe("title");
+    expect(reason(ready({ licence: false }))).toBe("licence");
+  });
+  it("uploadQuery: encodes the title, omits a blank artist, licence only when ticked", () => {
+    const f = ready({ title: "Ánh & Co, Vol 1", artist: "  " });
+    const q = uploadQuery(f);
+    expect(q.has("artist")).toBe(false);
+    expect(q.toString()).toContain("title=%C3%81nh+%26+Co%2C+Vol+1");
+    expect(validateUploadQuery(q)).toMatchObject({ ok: true, value: { title: "Ánh & Co, Vol 1" } });
+    expect(uploadQuery(ready({ artist: "Band" })).get("artist")).toBe("Band");
+    expect(uploadQuery(ready({ licence: false })).has("licence")).toBe(false);
+  });
+  it("uploadErrorMessage: one message per code, never the raw code", () => {
+    for (const code of [
+      "audio_too_large",
+      "audio_too_long",
+      "audio_invalid",
+      "library_full",
+      "licence_not_confirmed",
+      "invalid_option",
+      "not_allowed",
+      "drive_error",
+      "unavailable",
+      "unauthenticated",
+      "something_new",
+    ]) {
+      const m = uploadErrorMessage(code);
+      expect(m.length).toBeGreaterThan(5);
+      expect(m).not.toContain(code);
+    }
+    expect(uploadErrorMessage("something_new")).toBe(uploadErrorMessage("internal"));
+    expect(uploadErrorMessage("library_full")).toContain("1 GB");
+    expect(uploadErrorMessage("constructor")).toBe(uploadErrorMessage("internal"));
+  });
+  it("uploadOutcome", () => {
+    expect(uploadOutcome({ ok: true, value: {} })).toEqual({ kind: "saved" });
+    expect(uploadOutcome({ ok: false, code: "cancelled" })).toEqual({ kind: "cancelled" });
+    expect(uploadOutcome({ ok: false, code: "audio_too_long" })).toMatchObject({
+      kind: "message",
+      code: "audio_too_long",
+    });
+  });
+});

@@ -53,6 +53,9 @@ const MIGRATED = [
   "ui/deviceTypes/DeleteDeviceTypeDialog.tsx",
   "ui/theme/ThemeSettingsView.tsx",
   "ui/theme/SeasonPreview.tsx",
+  "ui/music/MusicView.tsx",
+  "ui/music/TrackCard.tsx",
+  "ui/music/UploadDialog.tsx",
   "ui/dashboard/DashboardView.tsx",
   "ui/dashboard/ExportCard.tsx",
   "ui/dashboard/StatTile.tsx",
@@ -202,6 +205,9 @@ describe("migrated management screens", () => {
       "ui/mapItems/SpriteBrowser.tsx",
       "ui/theme/ThemeSettingsView.tsx",
       "ui/theme/SeasonPreview.tsx",
+      "ui/music/MusicView.tsx",
+      "ui/music/TrackCard.tsx",
+      "ui/music/UploadDialog.tsx",
     ]) {
       expect(read(f), f).not.toContain("<button");
     }

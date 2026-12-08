@@ -58,12 +58,20 @@ export async function listTracks(
   const r = await orgQuery(
     db,
     scope,
-    `select ${COLS} from music_tracks where org_id = $1 and ($2::boolean or not hidden)
-     order by uploaded_at desc, id`,
+    `select ${COLS.split(",")
+      .map((c) => `t.${c.trim()}`)
+      .join(", ")}, m.display_name as uploaded_by_name
+       from music_tracks t
+       left join members m on m.org_id = t.org_id and m.sub = t.uploaded_by
+      where t.org_id = $1 and ($2::boolean or not t.hidden)
+      order by t.uploaded_at desc, t.id`,
     [o.includeHidden],
   );
   return {
-    tracks: r.rows.map((row) => toTrackDto(toTrackRecord(row))),
+    tracks: r.rows.map((row) => ({
+      ...toTrackDto(toTrackRecord(row)),
+      uploadedByName: (row.uploaded_by_name as string | null) ?? null,
+    })),
     usedBytes: await libraryBytesUsed(db, scope),
     limitBytes: MUSIC_LIMITS.libraryBytes,
   };
