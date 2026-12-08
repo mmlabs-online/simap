@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | S |
 | Areas | ui, ux |
@@ -45,6 +45,7 @@ Let the Admin rename, hide and show tracks from the Music library list. Split fr
 - Manual: rename, hide and show in `pnpm dev` as an Admin.
 
 ## Notes / answers from Ming
+Ming, 2026-12-08: Plan approved (2026-12-08, batch 2026-12-08-3). Merge approved (2026-12-08, batch 2026-12-08-3). Questions answered by default ("duyệt hết; cho merge SIM-163, SIM-158; câu hỏi theo mặc định").
 Split from SIM-155 by the planner (2026-12-08); scope already in SIM-155 AC3/AC4.
 
 ## Handoff
