@@ -1,6 +1,29 @@
 import { describe, expect, it, vi } from "vitest";
 import { MUSIC_LISTEN_KEY, type ListenView } from "@/lib/music/listen";
-import { createListenStore, onFirstGesture, toggleListening } from "./useMusicListening";
+import { createListenStore, gainFor, onFirstGesture, toggleListening } from "./useMusicListening";
+
+describe("gainFor", () => {
+  const rect = { x: 10, y: 10, w: 1, d: 1 };
+  it("lounge source gives 1 for a viewer with no character, far, and unknown", () => {
+    const base = { source: "lounge", roomId: "r", rect };
+    expect(gainFor({ ...base, steer: false, report: null })).toBe(1);
+    expect(gainFor({ ...base, steer: true, report: { roomId: "r", tile: { x: 0, y: 0 } } })).toBe(
+      1,
+    );
+    expect(gainFor({ ...base, steer: true, report: null })).toBe(1);
+  });
+  it("jukebox: not steering 0.3; steering before a report 0; 7 tiles away 0.5; another room's report 0", () => {
+    const base = { source: "jukebox", roomId: "r", rect };
+    expect(gainFor({ ...base, steer: false, report: null })).toBe(0.3);
+    expect(gainFor({ ...base, steer: true, report: null })).toBe(0);
+    expect(gainFor({ ...base, steer: true, report: { roomId: "r", tile: { x: 17, y: 10 } } })).toBe(
+      0.5,
+    );
+    expect(gainFor({ ...base, steer: true, report: { roomId: "q", tile: { x: 10, y: 10 } } })).toBe(
+      0,
+    );
+  });
+});
 
 const storage = () => {
   const m = new Map<string, string>();
