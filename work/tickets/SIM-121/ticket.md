@@ -45,3 +45,7 @@ The database itself keeps every org's default seat set: it cannot be deleted or 
 
 ## Notes / answers from Ming
 - 2026-12-03 Ming: batch 2026-12-03-2 Q3 default — split from SIM-106 into this High ticket.
+- Plan approved (2026-12-08, batch 2026-12-08-1). High tier: Ming merges the PR.
+- 2026-12-08: batch questions 17–19 answered at their defaults (see work/batches/2026-12-08-1.md).
+
+## Handoff
