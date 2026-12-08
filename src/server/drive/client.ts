@@ -37,6 +37,8 @@ export class DriveError extends Error {
  * validators.
  */
 export const DRIVE_MAX_BYTES = 256 * 1024;
+/** Upper bound for a caller-raised `createFile` cap (music uploads, SIM-154). */
+export const DRIVE_LARGE_MAX_BYTES = 10 * 1024 * 1024;
 
 const MIME_RE = /^[A-Za-z0-9.+-]+\/[A-Za-z0-9.+-]+$/;
 const FOLDER_MIME = "application/vnd.google-apps.folder";
@@ -344,12 +346,17 @@ export function createDriveClient({
       bytes: Uint8Array;
       appProperties?: Record<string, string>;
       parentId?: string;
+      /** Raises the size cap above DRIVE_MAX_BYTES, clamped to DRIVE_LARGE_MAX_BYTES. */
+      maxBytes?: number;
+      /** Overrides the upload timeout. */
+      timeoutMs?: number;
     }): Promise<{ id: string; size: number; mimeType: string }> {
       const { name, mimeType, bytes, appProperties, parentId } = f;
+      const cap = Math.min(f.maxBytes ?? DRIVE_MAX_BYTES, DRIVE_LARGE_MAX_BYTES);
       if (parentId !== undefined && (typeof parentId !== "string" || !DRIVE_ID_RE.test(parentId))) {
         throw new DriveError("drive_invalid_id");
       }
-      if (bytes.byteLength > DRIVE_MAX_BYTES) throw new DriveError("drive_too_large");
+      if (bytes.byteLength > cap) throw new DriveError("drive_too_large");
       if (!MIME_RE.test(mimeType)) throw new DriveError("drive_bad_response");
       const boundary = `simap${randomBytes(12).toString("hex")}`;
       const meta = JSON.stringify({
@@ -371,7 +378,7 @@ export function createDriveClient({
         url: `${uploadBase}/files?uploadType=multipart&fields=id,size,mimeType`,
         headers: { "content-type": `multipart/related; boundary=${boundary}` },
         body,
-        timeoutMs: t.upload,
+        timeoutMs: f.timeoutMs ?? t.upload,
         retry: false,
       });
       const id = idOf("create", text);

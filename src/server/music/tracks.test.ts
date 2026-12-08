@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toTrackRecord } from "@/server/music/tracks";
+import { toTrackDto, toTrackRecord } from "@/server/music/tracks";
 
 const row = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -40,5 +40,34 @@ describe("toTrackRecord", () => {
     const r = toTrackRecord({ ...row, artist: "A", uploaded_at: "2026-12-08T02:00:00Z" });
     expect(r.artist).toBe("A");
     expect(r.uploadedAt).toBe("2026-12-08T02:00:00.000Z");
+  });
+});
+
+describe("toTrackDto", () => {
+  it("returns exactly the nine DTO keys; the serialized output has no Drive id, ETag or licence confirmation", () => {
+    const dto = toTrackDto(toTrackRecord(row));
+    expect(Object.keys(dto).sort()).toEqual(
+      [
+        "artist",
+        "durationMs",
+        "format",
+        "hidden",
+        "id",
+        "sizeBytes",
+        "title",
+        "uploadedAt",
+        "uploadedBy",
+      ].sort(),
+    );
+    const s = JSON.stringify(dto);
+    for (const k of [
+      "driveFileId",
+      "etag",
+      "licenceConfirmedBy",
+      "licenceConfirmedAt",
+      "abcdefghij1234",
+    ]) {
+      expect(s).not.toContain(k);
+    }
   });
 });

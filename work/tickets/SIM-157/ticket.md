@@ -7,7 +7,7 @@
 | Size | M |
 | Areas | api, architecture, security |
 | Gate | none |
-| Depends on | SIM-153, SIM-154 |
+| Depends on | SIM-153, SIM-154, SIM-162 |
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-08 |

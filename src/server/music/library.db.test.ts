@@ -1,0 +1,271 @@
+import { createHash, randomUUID } from "node:crypto";
+import type pg from "pg";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { addRoom, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
+import {
+  listTracks,
+  lockTrackForPlaylistAdd,
+  renameTrack,
+  setTrackHidden,
+  uploadTrack,
+} from "./library";
+import { withTx } from "@/server/db/tx";
+
+let pool: pg.Pool;
+
+beforeAll(async () => {
+  pool = testPool();
+  await assertTestDb(pool);
+});
+afterAll(async () => {
+  await pool.end();
+});
+
+const SUB = randomUUID();
+const GIB = 1024 ** 3;
+
+function drive(barrier?: () => Promise<void>) {
+  const uploadOrgFile = vi.fn(async () => {
+    await barrier?.();
+    return { id: `drive${randomUUID().replaceAll("-", "")}`, size: 1, mimeType: "x" };
+  });
+  const deleteFile = vi.fn(async () => {});
+  return { uploadOrgFile, deleteFile, getter: () => ({ uploadOrgFile, deleteFile }) as never };
+}
+
+const input = (n = 4, extra: Record<string, unknown> = {}) => ({
+  bytes: new Uint8Array(n).fill(9),
+  format: "mp3" as const,
+  durationMs: 1000,
+  title: "Song",
+  artist: "Band",
+  ...extra,
+});
+
+async function insertTrack(
+  orgId: string,
+  o: { sizeBytes?: number; hidden?: boolean; title?: string } = {},
+): Promise<string> {
+  const r = await pool.query(
+    `insert into music_tracks (org_id, title, format, duration_ms, size_bytes, drive_file_id, etag,
+       licence_confirmed_by, licence_confirmed_at, uploaded_by, hidden)
+     values ($1, $2, 'mp3', 1000, $3, $4, $5, $6, now(), $6, $7) returning id`,
+    [
+      orgId,
+      o.title ?? "Track",
+      o.sizeBytes ?? 1000,
+      `drive${randomUUID().replaceAll("-", "")}`,
+      "b".repeat(64),
+      SUB,
+      o.hidden ?? false,
+    ],
+  );
+  return r.rows[0].id;
+}
+
+const addEntry = (orgId: string, roomId: string, trackId: string, position: number) =>
+  pool.query(
+    "insert into jukebox_playlist_entries (org_id, room_id, track_id, position) values ($1, $2, $3, $4)",
+    [orgId, roomId, trackId, position],
+  );
+const positions = async (orgId: string, roomId: string) =>
+  (
+    await pool.query(
+      "select track_id, position from jukebox_playlist_entries where org_id = $1 and room_id = $2 order by position",
+      [orgId, roomId],
+    )
+  ).rows.map((r) => [r.track_id, r.position]);
+const audits = async (orgId: string, action: string) =>
+  (await pool.query("select * from audit_log where org_id = $1 and action = $2", [orgId, action]))
+    .rows;
+
+describe("uploadTrack", () => {
+  it("inserts the row with licence_confirmed_by = sub and an audit row music.upload", async () => {
+    const o = newOrg();
+    const d = drive();
+    const r = await uploadTrack(pool, d.getter, o.scope, SUB, input(4));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value).toMatchObject({
+      title: "Song",
+      artist: "Band",
+      sizeBytes: 4,
+      durationMs: 1000,
+      hidden: false,
+    });
+    const row = (await pool.query("select * from music_tracks where org_id = $1", [o.orgId]))
+      .rows[0];
+    expect(row.licence_confirmed_by).toBe(SUB);
+    expect(row.uploaded_by).toBe(SUB);
+    expect(row.licence_confirmed_at).toBeInstanceOf(Date);
+    expect(row.etag).toBe(createHash("sha256").update(new Uint8Array(4).fill(9)).digest("hex"));
+    const a = await audits(o.orgId, "music.upload");
+    expect(a).toHaveLength(1);
+    expect(a[0].entity_id).toBe(r.value.id);
+    expect(a[0].actor_sub).toBe(SUB);
+    expect(a[0].meta).toEqual({
+      format: "mp3",
+      sizeBytes: 4,
+      durationMs: 1000,
+      licenceConfirmed: true,
+    });
+  });
+
+  it("usedBytes counts hidden tracks; reaching exactly 1 GiB is ok, one byte more is library_full with no Drive call", async () => {
+    const o = newOrg();
+    await insertTrack(o.orgId, { sizeBytes: GIB - 10, hidden: true });
+    const d = drive();
+    expect((await uploadTrack(pool, d.getter, o.scope, SUB, input(10))).ok).toBe(true);
+    expect((await listTracks(pool, o.scope, { includeHidden: true })).usedBytes).toBe(GIB);
+    const d2 = drive();
+    expect(await uploadTrack(pool, d2.getter, o.scope, SUB, input(1))).toEqual({
+      ok: false,
+      status: 409,
+      code: "library_full",
+    });
+    expect(d2.uploadOrgFile).not.toHaveBeenCalled();
+  });
+
+  it("two concurrent uploads that each fit alone but not together: exactly one 201, one library_full, its Drive file deleted", async () => {
+    const o = newOrg();
+    await insertTrack(o.orgId, { sizeBytes: GIB - 6 });
+    let arrived = 0;
+    let release!: () => void;
+    const gate = new Promise<void>((res) => (release = res));
+    const d = drive(async () => {
+      if (++arrived === 2) release();
+      await gate;
+    });
+    const rs = await Promise.all([
+      uploadTrack(pool, d.getter, o.scope, SUB, input(4)),
+      uploadTrack(pool, d.getter, o.scope, SUB, input(4)),
+    ]);
+    expect(rs.filter((r) => r.ok)).toHaveLength(1);
+    expect(rs.filter((r) => !r.ok)).toEqual([{ ok: false, status: 409, code: "library_full" }]);
+    expect(d.deleteFile).toHaveBeenCalledTimes(1);
+    expect((await listTracks(pool, o.scope, { includeHidden: true })).tracks).toHaveLength(2);
+  });
+});
+
+describe("listTracks", () => {
+  it("Admin sees hidden, a member does not; another org's tracks are never listed; newest first", async () => {
+    const a = newOrg();
+    const b = newOrg();
+    const t1 = await insertTrack(a.orgId, { title: "Shown" });
+    const t2 = await insertTrack(a.orgId, { title: "Hidden", hidden: true });
+    await insertTrack(b.orgId, { title: "Other" });
+    const adm = await listTracks(pool, a.scope, { includeHidden: true });
+    expect(adm.tracks.map((t) => t.id).sort()).toEqual([t1, t2].sort());
+    expect(adm.limitBytes).toBe(GIB);
+    const mem = await listTracks(pool, a.scope, { includeHidden: false });
+    expect(mem.tracks.map((t) => t.id)).toEqual([t1]);
+    expect(mem.usedBytes).toBe(2000);
+    expect(JSON.stringify(adm)).not.toMatch(/driveFileId|etag/);
+  });
+});
+
+describe("renameTrack", () => {
+  it("changes title/artist with an audit of field names only; equal values write no audit; another org is 404", async () => {
+    const o = newOrg();
+    const id = await insertTrack(o.orgId, { title: "Old" });
+    const r = await renameTrack(pool, o.scope, SUB, id, { title: "New", artist: "Who" });
+    expect(r).toMatchObject({ ok: true, value: { title: "New", artist: "Who" } });
+    const a = await audits(o.orgId, "music.rename");
+    expect(a).toHaveLength(1);
+    expect(a[0].meta).toEqual({ fields: ["title", "artist"] });
+    expect((await renameTrack(pool, o.scope, SUB, id, { title: "New", artist: "Who" })).ok).toBe(
+      true,
+    );
+    expect(await audits(o.orgId, "music.rename")).toHaveLength(1);
+    const cleared = await renameTrack(pool, o.scope, SUB, id, { artist: null });
+    expect(cleared).toMatchObject({ ok: true, value: { artist: null, title: "New" } });
+    expect(await renameTrack(pool, newOrg().scope, SUB, id, { title: "X" })).toEqual({
+      ok: false,
+      status: 404,
+      code: "not_found",
+    });
+  });
+});
+
+describe("setTrackHidden", () => {
+  it("hide deletes the track's entries in every room, renumbers densely, keeps the row and drive_file_id, audits counts, no Drive call", async () => {
+    const o = newOrg();
+    const [t0, t1, t2, t3] = await Promise.all([1, 2, 3, 4].map(() => insertTrack(o.orgId)));
+    const before = (await pool.query("select drive_file_id from music_tracks where id = $1", [t1]))
+      .rows[0];
+    const r1 = await addRoom(pool, o.orgId, "R1");
+    const r2 = await addRoom(pool, o.orgId, "R2");
+    for (const [i, t] of [t0, t1, t2, t3].entries()) await addEntry(o.orgId, r1, t, i);
+    await addEntry(o.orgId, r2, t1, 0);
+    await addEntry(o.orgId, r2, t0, 1);
+    const r = await setTrackHidden(pool, o.scope, SUB, t1, true);
+    expect(r).toMatchObject({ ok: true, value: { id: t1, hidden: true } });
+    expect(await positions(o.orgId, r1)).toEqual([
+      [t0, 0],
+      [t2, 1],
+      [t3, 2],
+    ]);
+    expect(await positions(o.orgId, r2)).toEqual([[t0, 0]]);
+    const row = (
+      await pool.query("select drive_file_id, hidden from music_tracks where id = $1", [t1])
+    ).rows[0];
+    expect(row).toEqual({ drive_file_id: before.drive_file_id, hidden: true });
+    const a = await audits(o.orgId, "music.hide");
+    expect(a).toHaveLength(1);
+    expect(a[0].meta).toEqual({ entriesRemoved: 2, rooms: 2 });
+  });
+
+  it("leaves another org's playlist entries alone; another org's id is 404", async () => {
+    const a = newOrg();
+    const b = newOrg();
+    const ta = await insertTrack(a.orgId);
+    const tb = await insertTrack(b.orgId);
+    const rb = await addRoom(pool, b.orgId, "RB");
+    await addEntry(b.orgId, rb, tb, 0);
+    expect(await setTrackHidden(pool, a.scope, SUB, tb, true)).toEqual({
+      ok: false,
+      status: 404,
+      code: "not_found",
+    });
+    expect((await setTrackHidden(pool, a.scope, SUB, ta, true)).ok).toBe(true);
+    expect(await positions(b.orgId, rb)).toEqual([[tb, 0]]);
+    expect(
+      (await pool.query("select hidden from music_tracks where id = $1", [tb])).rows[0].hidden,
+    ).toBe(false);
+  });
+
+  it("repeat hide and repeat show return 200 with no second audit row; show does not restore entries", async () => {
+    const o = newOrg();
+    const t = await insertTrack(o.orgId);
+    const room = await addRoom(pool, o.orgId, "R1");
+    await addEntry(o.orgId, room, t, 0);
+    expect((await setTrackHidden(pool, o.scope, SUB, t, true)).ok).toBe(true);
+    expect(await setTrackHidden(pool, o.scope, SUB, t, true)).toMatchObject({
+      ok: true,
+      value: { hidden: true },
+    });
+    expect(await audits(o.orgId, "music.hide")).toHaveLength(1);
+    expect(await setTrackHidden(pool, o.scope, SUB, t, false)).toMatchObject({
+      ok: true,
+      value: { hidden: false },
+    });
+    expect(await setTrackHidden(pool, o.scope, SUB, t, false)).toMatchObject({ ok: true });
+    expect(await audits(o.orgId, "music.show")).toHaveLength(1);
+    expect(await positions(o.orgId, room)).toEqual([]);
+  });
+});
+
+describe("lockTrackForPlaylistAdd", () => {
+  it("hidden is 422 track_hidden; another org or unknown is 404; shown is ok", async () => {
+    const o = newOrg();
+    const shown = await insertTrack(o.orgId);
+    const hidden = await insertTrack(o.orgId, { hidden: true });
+    const run = (scope: typeof o.scope, id: string) =>
+      withTx(pool, (c) => lockTrackForPlaylistAdd(c, scope, id));
+    expect(await run(o.scope, shown)).toEqual({ ok: true, value: null });
+    expect(await run(o.scope, hidden)).toEqual({ ok: false, status: 422, code: "track_hidden" });
+    expect(await run(newOrg().scope, shown)).toMatchObject({ status: 404 });
+    expect(await run(o.scope, randomUUID())).toMatchObject({ status: 404 });
+    expect(await run(o.scope, "nope")).toMatchObject({ status: 404 });
+  });
+});

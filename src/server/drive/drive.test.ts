@@ -24,6 +24,22 @@ describe("createOrgDrive", () => {
     });
   });
 
+  it("uploadOrgFile forwards maxBytes and timeoutMs on the first try and on the retry", async () => {
+    const createFile = vi
+      .fn()
+      .mockRejectedValueOnce(new DriveError("drive_not_found", 404))
+      .mockResolvedValueOnce(NEW);
+    const drive = createOrgDrive({
+      client: { createFile, getFile: vi.fn(), deleteFile: vi.fn() },
+      folders: { resolve: async () => "ORGFOLDER12345", forget: vi.fn() },
+    });
+    await drive.uploadOrgFile(ORG, { ...FILE, maxBytes: 1000, timeoutMs: 5000 });
+    for (const call of createFile.mock.calls) {
+      expect(call[0]).toMatchObject({ maxBytes: 1000, timeoutMs: 5000 });
+    }
+    expect(createFile).toHaveBeenCalledTimes(2);
+  });
+
   it("drive_not_found on a cached folder → forget, re-resolve, retry once", async () => {
     const createFile = vi
       .fn()

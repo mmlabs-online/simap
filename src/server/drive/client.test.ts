@@ -1,7 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { IMAGE_LIMITS } from "@/lib/validate/png";
 import { PHOTO_LIMITS } from "@/lib/validate/photo";
-import { DRIVE_MAX_BYTES, DriveError, createDriveClient, type DriveCode } from "./client";
+import {
+  DRIVE_LARGE_MAX_BYTES,
+  DRIVE_MAX_BYTES,
+  DriveError,
+  createDriveClient,
+  type DriveCode,
+} from "./client";
 
 const CLIENT_SECRET = "SECRET-SENTINEL-client-secret";
 const REFRESH = "SECRET-SENTINEL-refresh-token";
@@ -232,6 +238,56 @@ describe("createFile", () => {
       bytes: bytes(PHOTO_LIMITS.maxBytes),
     });
     expect(out.id).toBe("NEWFILE123456");
+  });
+
+  it("createFile: maxBytes raises the cap up to DRIVE_LARGE_MAX_BYTES; default cap unchanged", async () => {
+    const mime = "audio/mpeg";
+    const a = setup([]);
+    expect(
+      await codeOf(
+        a.client.createFile({ name: "a", mimeType: mime, bytes: bytes(DRIVE_MAX_BYTES + 1) }),
+      ),
+    ).toBe("drive_too_large");
+    const big = DRIVE_LARGE_MAX_BYTES;
+    const b = setup([tokenOk(), json({ id: "NEWFILE123456", size: String(big), mimeType: mime })]);
+    const out = await b.client.createFile({
+      name: "a",
+      mimeType: mime,
+      bytes: bytes(big),
+      maxBytes: big,
+    });
+    expect(out.id).toBe("NEWFILE123456");
+    const c = setup([]);
+    expect(
+      await codeOf(
+        c.client.createFile({
+          name: "a",
+          mimeType: mime,
+          bytes: bytes(big + 1),
+          maxBytes: big * 2,
+        }),
+      ),
+    ).toBe("drive_too_large");
+    expect(c.calls).toHaveLength(0);
+  });
+
+  it("createFile: timeoutMs overrides the upload timeout", async () => {
+    const spy = vi.spyOn(globalThis, "setTimeout");
+    try {
+      const s = setup([
+        tokenOk(),
+        json({ id: "NEWFILE123456", size: "1", mimeType: "audio/mpeg" }),
+      ]);
+      await s.client.createFile({
+        name: "a",
+        mimeType: "audio/mpeg",
+        bytes: bytes(1),
+        timeoutMs: 123_457,
+      });
+      expect(spy.mock.calls.some((c) => c[1] === 123_457)).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("rejects too large, bad mime and a response id that is not a valid id", async () => {

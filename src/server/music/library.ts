@@ -1,0 +1,287 @@
+import "server-only";
+import { createHash, randomUUID } from "node:crypto";
+import {
+  MUSIC_LIMITS,
+  type MusicFormat,
+  type MusicLibraryDto,
+  type MusicTrackDto,
+} from "@/lib/music/types";
+import { isCanonicalUuid } from "@/lib/validate/uuid";
+import { writeAudit } from "@/server/audit/write";
+import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
+import {
+  IMAGE_DRIVE_ERROR,
+  mapDriveFailure,
+  useDrive,
+  type DriveGetter,
+} from "@/server/drive/image-flow";
+import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { libraryBytesUsed, toTrackDto, toTrackRecord } from "./tracks";
+
+type Db = TxPool & { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
+
+type Refusal<C extends string, S extends number> = { ok: false; status: S; code: C };
+export type LibraryRefusal =
+  | Refusal<"not_found", 404>
+  | Refusal<"library_full", 409>
+  | Refusal<"track_hidden", 422>
+  | Refusal<"drive_error", 502>
+  | Refusal<"unavailable", 503>;
+export type LibraryResult<T> = { ok: true; value: T } | LibraryRefusal;
+
+const NOT_FOUND: LibraryRefusal = { ok: false, status: 404, code: "not_found" };
+const LIBRARY_FULL: LibraryRefusal = { ok: false, status: 409, code: "library_full" };
+const UPLOAD_TIMEOUT_MS = 120_000;
+
+const log = (entry: Record<string, unknown>) => console.error(JSON.stringify(entry));
+
+/** A Drive failure as a response: 502 `drive_error` or 503 `unavailable`; never 401/403 (R7), never the Drive code. */
+export function musicDriveFailure(err: unknown, op: string): LibraryRefusal {
+  const r = mapDriveFailure(err, op, "music_drive");
+  return r.code === "images_unavailable"
+    ? { ok: false, status: 503, code: "unavailable" }
+    : (IMAGE_DRIVE_ERROR as LibraryRefusal);
+}
+
+const COLS = `id, title, artist, format, duration_ms, size_bytes, drive_file_id, etag, licence_confirmed_by,
+              licence_confirmed_at, uploaded_by, uploaded_at, hidden`;
+
+/** The org's library: Admin sees shown and hidden tracks, others shown only; `usedBytes` counts hidden ones too. */
+export async function listTracks(
+  db: Db,
+  scope: OrgScope,
+  o: { includeHidden: boolean },
+): Promise<MusicLibraryDto> {
+  const r = await orgQuery(
+    db,
+    scope,
+    `select ${COLS} from music_tracks where org_id = $1 and ($2::boolean or not hidden)
+     order by uploaded_at desc, id`,
+    [o.includeHidden],
+  );
+  return {
+    tracks: r.rows.map((row) => toTrackDto(toTrackRecord(row))),
+    usedBytes: await libraryBytesUsed(db, scope),
+    limitBytes: MUSIC_LIMITS.libraryBytes,
+  };
+}
+
+/** Best-effort delete of a Drive file the DB did not keep. Never throws. */
+async function discardFile(drive: DriveGetter, fileId: string, trackId: string): Promise<void> {
+  try {
+    await useDrive(drive).deleteFile(fileId);
+  } catch {
+    log({ event: "music_drive_orphan", trackId });
+  }
+}
+
+const LOCK = `select pg_advisory_xact_lock(hashtextextended('simap.music:' || o.org_id::text, 0))
+from (select $1::uuid as org_id) o where o.org_id = $1::uuid`;
+
+/**
+ * Admin upload (bytes already inspected by the route). Two-phase limit check: a cheap pre-check before any Drive
+ * call, then the authoritative re-check under a per-org advisory lock in the same transaction as the insert. No
+ * transaction is held across the Drive upload.
+ */
+export async function uploadTrack(
+  db: Db,
+  drive: DriveGetter,
+  scope: OrgScope,
+  actorSub: string,
+  t: {
+    bytes: Uint8Array;
+    format: MusicFormat;
+    durationMs: number;
+    title: string;
+    artist: string | null;
+  },
+): Promise<LibraryResult<MusicTrackDto>> {
+  const size = t.bytes.byteLength;
+  if ((await libraryBytesUsed(db, scope)) + size > MUSIC_LIMITS.libraryBytes) return LIBRARY_FULL;
+
+  const id = randomUUID();
+  const etag = createHash("sha256").update(t.bytes).digest("hex");
+  let fileId: string;
+  try {
+    const up = await useDrive(drive).uploadOrgFile(scope.orgId, {
+      name: `music-${id}.${t.format === "mp3" ? "mp3" : "m4a"}`,
+      mimeType: t.format === "mp3" ? "audio/mpeg" : "audio/mp4",
+      bytes: t.bytes,
+      maxBytes: MUSIC_LIMITS.fileBytes,
+      timeoutMs: UPLOAD_TIMEOUT_MS,
+    });
+    fileId = up.id;
+  } catch (err) {
+    return musicDriveFailure(err, "upload");
+  }
+
+  let inserted = false;
+  let dto: MusicTrackDto | null;
+  try {
+    dto = await withTx(db, async (c) => {
+      await c.query(LOCK, [scope.orgId]);
+      if ((await libraryBytesUsed(c, scope)) + size > MUSIC_LIMITS.libraryBytes) return null;
+      const r = await orgQuery(
+        c,
+        scope,
+        `insert into music_tracks (id, org_id, title, artist, format, duration_ms, size_bytes, drive_file_id, etag,
+           licence_confirmed_by, licence_confirmed_at, uploaded_by)
+         select $2::uuid, o.org_id, $3::text, $4::text, $5::text, $6::int, $7::bigint, $8::text, $9::text, $10::uuid, now(), $10::uuid
+         from (select $1::uuid as org_id) o where o.org_id = $1::uuid
+         returning ${COLS}`,
+        [id, t.title, t.artist, t.format, t.durationMs, size, fileId, etag, actorSub],
+      );
+      inserted = true;
+      const out = toTrackDto(toTrackRecord(r.rows[0]));
+      await writeAudit(c, scope, {
+        actorSub,
+        action: "music.upload",
+        entity: "music_track",
+        entityId: id,
+        meta: {
+          format: t.format,
+          sizeBytes: size,
+          durationMs: t.durationMs,
+          licenceConfirmed: true,
+        },
+      });
+      return out;
+    });
+  } catch (err) {
+    // After the insert ran, a failed audit insert or COMMIT has an unknown outcome: keep the file.
+    if (inserted) log({ event: "music_drive_orphan", trackId: id });
+    else await discardFile(drive, fileId, id);
+    throw err;
+  }
+  if (!dto) {
+    await discardFile(drive, fileId, id);
+    return LIBRARY_FULL;
+  }
+  return { ok: true, value: dto };
+}
+
+/** Admin rename: title and/or artist. Unchanged values: the DTO, no write, no audit. */
+export async function renameTrack(
+  db: Db,
+  scope: OrgScope,
+  actorSub: string,
+  id: string,
+  patch: { title?: string; artist?: string | null },
+): Promise<LibraryResult<MusicTrackDto>> {
+  return withTx(db, async (c) => {
+    const cur = await lockRow(c, scope, id);
+    if (!cur) return NOT_FOUND;
+    const fields: string[] = [];
+    if (patch.title !== undefined && patch.title !== cur.title) fields.push("title");
+    if (patch.artist !== undefined && patch.artist !== cur.artist) fields.push("artist");
+    if (fields.length === 0) return { ok: true as const, value: toTrackDto(cur) };
+    const r = await orgQuery(
+      c,
+      scope,
+      `update music_tracks set title = $3, artist = $4, updated_at = now()
+       where org_id = $1 and id = $2 returning ${COLS}`,
+      [id, patch.title ?? cur.title, patch.artist === undefined ? cur.artist : patch.artist],
+    );
+    await writeAudit(c, scope, {
+      actorSub,
+      action: "music.rename",
+      entity: "music_track",
+      entityId: id,
+      meta: { fields },
+    });
+    return { ok: true as const, value: toTrackDto(toTrackRecord(r.rows[0])) };
+  });
+}
+
+const lockRow = async (c: TxClient, scope: OrgScope, id: string) => {
+  if (!isCanonicalUuid(id)) return null;
+  const r = await orgQuery(
+    c,
+    scope,
+    `select ${COLS} from music_tracks where org_id = $1 and id = $2 for update`,
+    [id],
+  );
+  return r.rows[0] ? toTrackRecord(r.rows[0]) : null;
+};
+
+/**
+ * Admin hide / show (OQ-154: never deleted; the row and Drive file stay). Hiding deletes the track's playlist
+ * entries in every room of the org in the same transaction and renumbers each affected room densely with one
+ * UPDATE (the position key is deferrable, checked at statement end). Showing does not restore entries. Repeating
+ * the current state returns the DTO with no write and no audit.
+ *
+ * Lock order (SIM-157, SIM-160): a transaction touching both tables locks the `music_tracks` row before any
+ * `jukebox_playlist_entries` row.
+ */
+export async function setTrackHidden(
+  db: Db,
+  scope: OrgScope,
+  actorSub: string,
+  id: string,
+  hidden: boolean,
+): Promise<LibraryResult<MusicTrackDto>> {
+  return withTx(db, async (c) => {
+    // Explicit row lock: a plain UPDATE of `hidden` does not block a concurrent playlist insert's FK check.
+    const cur = await lockRow(c, scope, id);
+    if (!cur) return NOT_FOUND;
+    if (cur.hidden === hidden) return { ok: true as const, value: toTrackDto(cur) };
+    const r = await orgQuery(
+      c,
+      scope,
+      `update music_tracks set hidden = $3, updated_at = now() where org_id = $1 and id = $2 returning ${COLS}`,
+      [id, hidden],
+    );
+    let meta: Record<string, unknown> | undefined;
+    if (hidden) {
+      const del = await orgQuery<{ room_id: string }>(
+        c,
+        scope,
+        "delete from jukebox_playlist_entries where org_id = $1 and track_id = $2 returning room_id",
+        [id],
+      );
+      const rooms = [...new Set(del.rows.map((x) => x.room_id))];
+      if (rooms.length > 0) {
+        await orgQuery(
+          c,
+          scope,
+          `update jukebox_playlist_entries e set position = n.rn - 1
+           from (select room_id, track_id, row_number() over (partition by room_id order by position) as rn
+                 from jukebox_playlist_entries where org_id = $1 and room_id = any($2::uuid[])) n
+           where e.org_id = $1 and e.room_id = n.room_id and e.track_id = n.track_id and e.position <> n.rn - 1`,
+          [rooms],
+        );
+      }
+      meta = { entriesRemoved: del.rows.length, rooms: rooms.length };
+    }
+    await writeAudit(c, scope, {
+      actorSub,
+      action: hidden ? "music.hide" : "music.show",
+      entity: "music_track",
+      entityId: id,
+      meta,
+    });
+    return { ok: true as const, value: toTrackDto(toTrackRecord(r.rows[0])) };
+  });
+}
+
+/**
+ * For SIM-157 / SIM-160: call inside the transaction that adds a track to a playlist or queue, before touching any
+ * `jukebox_playlist_entries` row. Takes `for share` on the track row so a concurrent hide waits. 404 for an unknown
+ * or another org's track, 422 `track_hidden` for a hidden one.
+ */
+export async function lockTrackForPlaylistAdd(
+  c: TxClient,
+  scope: OrgScope,
+  id: string,
+): Promise<LibraryResult<null>> {
+  if (!isCanonicalUuid(id)) return NOT_FOUND;
+  const r = await orgQuery<{ hidden: boolean }>(
+    c,
+    scope,
+    "select hidden from music_tracks where org_id = $1 and id = $2 for share",
+    [id],
+  );
+  if (!r.rows[0]) return NOT_FOUND;
+  if (r.rows[0].hidden) return { ok: false, status: 422, code: "track_hidden" };
+  return { ok: true, value: null };
+}

@@ -113,6 +113,11 @@ export const API_ERROR_CODES = [
   "background_not_transparent",
   "no_index_colours",
   "licence_not_confirmed",
+  "audio_invalid",
+  "audio_too_large",
+  "audio_too_long",
+  "library_full",
+  "track_hidden",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
