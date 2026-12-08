@@ -45,7 +45,7 @@ export async function editPlaylist(
     const room = await orgQuery<{ has_jukebox: boolean }>(
       c,
       scope,
-      `select exists(select 1 from layout_fixtures f where f.org_id = r.org_id and f.room_id = r.id and f.sprite_key = $3) as has_jukebox
+      `select (not r.music_lounge and exists(select 1 from layout_fixtures f where f.org_id = r.org_id and f.room_id = r.id and f.sprite_key = $3)) as has_jukebox
        from rooms r where r.org_id = $1 and r.id = $2 and ${visibleRoomSql("r", "admin")} for share of r`,
       [roomId, JUKEBOX_KEY],
     );

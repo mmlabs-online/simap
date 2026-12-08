@@ -15,7 +15,11 @@ import { JUKEBOX_KEY } from "@/lib/sprites/jukebox";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { signalRoomLocal } from "@/server/realtime";
 import { visibleRoomSql } from "@/server/rooms/visibility";
-import { getPlayback, type PlaybackDeps } from "./playback-store";
+import { clearLounge, clearLoungeLocked, readLoungeLocked } from "./lounge";
+import { getLounge, type LoungeStore } from "./lounge-store";
+import { getPlayback, keyOf, type PlaybackDeps } from "./playback-store";
+
+export { keyOf };
 
 type Db = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
 
@@ -29,7 +33,7 @@ export type PlaybackResult<T> = { ok: true; value: T } | PlaybackRefusal;
 
 const NOT_FOUND: PlaybackRefusal = { ok: false, status: 404, code: "not_found" };
 
-export type Loaded = RoomFacts & { tracks: JukeboxTrackDto[] };
+export type Loaded = RoomFacts & { tracks: JukeboxTrackDto[]; lounge: boolean };
 
 /** The room's facts and its shown playlist in order; null when the room is not in the org or the tier may not see it. */
 export async function loadJukeboxRoom(
@@ -38,11 +42,11 @@ export async function loadJukeboxRoom(
   tier: Tier,
   roomId: string,
 ): Promise<Loaded | null> {
-  const room = await orgQuery<{ disabled: boolean; has_jukebox: boolean }>(
+  const room = await orgQuery<{ disabled: boolean; has_jukebox: boolean; lounge: boolean }>(
     db,
     scope,
-    `select r.disabled_at is not null as disabled,
-       exists(select 1 from layout_fixtures f where f.org_id = r.org_id and f.room_id = r.id and f.sprite_key = $3) as has_jukebox
+    `select r.disabled_at is not null as disabled, r.music_lounge as lounge,
+       (not r.music_lounge and exists(select 1 from layout_fixtures f where f.org_id = r.org_id and f.room_id = r.id and f.sprite_key = $3)) as has_jukebox
      from rooms r where r.org_id = $1 and r.id = $2 and ${visibleRoomSql("r", tier)}`,
     [roomId, JUKEBOX_KEY],
   );
@@ -65,6 +69,7 @@ export async function loadJukeboxRoom(
   return {
     disabled: room.rows[0].disabled,
     hasJukebox: room.rows[0].has_jukebox,
+    lounge: room.rows[0].lounge === true,
     tracks: entries.rows.map((r) => ({
       id: r.id,
       title: r.title,
@@ -76,8 +81,6 @@ export async function loadJukeboxRoom(
 
 const itemsOf = (tracks: JukeboxTrackDto[]): PlaylistItem[] =>
   tracks.map((t) => ({ trackId: t.id, durationMs: t.durationMs }));
-
-export const keyOf = (org: string, room: string) => `${org}:${room}`;
 
 /** Reconciles the stored state with the loaded room, stores it and signals a structural change. Returns the state. */
 export function applyReconcile(
@@ -96,19 +99,28 @@ export function applyReconcile(
   return r.next;
 }
 
-/** GET: any member who sees the room. A room without a jukebox, or a disabled room, reads as stopped. */
+/**
+ * GET: any member who sees the room. A room without a jukebox, or a disabled room, reads as stopped. A lounge reads
+ * as its queue (PRE-15); a stale queue entry of a room that is no longer a lounge is dropped.
+ */
 export function readMusic(
   db: Db,
   scope: OrgScope,
   tier: Tier,
   roomId: string,
   deps: PlaybackDeps = getPlayback(),
+  lounge: LoungeStore = getLounge(),
 ): Promise<PlaybackResult<MusicStateDto>> {
   return deps.queue.run(keyOf(scope.orgId, roomId), async () => {
     const l = await loadJukeboxRoom(db, scope, tier, roomId);
     if (!l) return NOT_FOUND;
     const now = deps.now();
     const p = applyReconcile(deps, scope.orgId, roomId, l, now);
+    if (l.lounge) {
+      const value = await readLoungeLocked(db, scope, roomId, l.disabled, now, lounge);
+      return { ok: true as const, value };
+    }
+    clearLoungeLocked(scope.orgId, roomId, lounge);
     return { ok: true as const, value: toMusicState(roomId, p, l.tracks, l.hasJukebox, now) };
   });
 }
@@ -163,15 +175,27 @@ export function stopJukebox(
   });
 }
 
-/** The room is gone: forget everything about it (ROO-01). */
-export function dropJukebox(
+/** The room's music stops: the jukebox stops and a lounge queue is emptied (ROO-03, PRE-15). */
+export async function stopRoomMusic(
   org: string,
   room: string,
   deps: PlaybackDeps = getPlayback(),
 ): Promise<void> {
+  await stopJukebox(org, room, deps);
+  await clearLounge(org, room, deps);
+}
+
+/** The room is gone: forget everything about it, the lounge queue too (ROO-01). */
+export function dropJukebox(
+  org: string,
+  room: string,
+  deps: PlaybackDeps = getPlayback(),
+  lounge: LoungeStore = getLounge(),
+): Promise<void> {
   return deps.queue.run(keyOf(org, room), async () => {
     const old = deps.store.delete(org, room);
     if (old && old.status !== "stopped") signalRoomLocal(org, room, "music");
+    clearLoungeLocked(org, room, lounge);
   });
 }
 

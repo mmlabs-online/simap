@@ -1,0 +1,240 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { LoungeItem, LoungeState } from "@/lib/music/lounge";
+import type { OrgScope } from "@/server/http/org-scope";
+
+const signal = vi.fn();
+vi.mock("@/server/realtime", () => ({
+  signalRoomLocal: (...a: unknown[]) => signal(...a),
+}));
+
+const { clearLounge, removeFromLounge, syncLounges } = await import("./lounge");
+const { createLoungeStore } = await import("./lounge-store");
+const { dropJukebox, readMusic } = await import("./playback");
+const { createPlaybackStore, createRoomQueue } = await import("./playback-store");
+
+const ORG = "11111111-1111-4111-8111-111111111111";
+const OTHER = "99999999-9999-4999-8999-999999999999";
+const ROOM = "22222222-2222-4222-8222-222222222222";
+const ROOM2 = "33333333-3333-4333-8333-333333333333";
+const M1 = "c1111111-1111-4111-8111-111111111111";
+const M2 = "c2222222-2222-4222-8222-222222222222";
+const T1 = "a1111111-1111-4111-8111-111111111111";
+const T2 = "b2222222-2222-4222-8222-222222222222";
+const scope = { orgId: ORG } as unknown as OrgScope;
+
+const T0 = Date.UTC(2026, 11, 8, 3, 0, 0);
+const WD = "2026-12-08";
+
+let room = { disabled: false, lounge: true, has_jukebox: false };
+let tracks: {
+  id: string;
+  title: string;
+  artist: string | null;
+  duration_ms: number;
+  hidden: boolean;
+}[];
+let members: { id: string; display_name: string }[];
+const db = {
+  query: async (text: string) => {
+    if (/from rooms r/.test(text)) return { rows: [room] };
+    if (/from music_tracks where/.test(text)) return { rows: tracks };
+    if (/from members where/.test(text)) return { rows: members };
+    return { rows: [] };
+  },
+};
+
+let clock = T0;
+const mk = () => ({ store: createPlaybackStore(), queue: createRoomQueue(), now: () => clock });
+let deps = mk();
+let lounge = createLoungeStore();
+
+const it1: LoungeItem = { id: "i1", trackId: T1, memberId: M1, durationMs: 1000 };
+const it2: LoungeItem = { id: "i2", trackId: T2, memberId: M2, durationMs: 2000 };
+const seed = (items: LoungeItem[], start = T0, workDate = WD): LoungeState => {
+  const s = { workDate, headStartedAtMs: start, items };
+  lounge.set(ORG, ROOM, s);
+  return s;
+};
+const read = () => readMusic(db, scope, "user", ROOM, deps, lounge);
+
+beforeEach(() => {
+  signal.mockReset();
+  clock = T0;
+  deps = mk();
+  lounge = createLoungeStore();
+  room = { disabled: false, lounge: true, has_jukebox: false };
+  tracks = [
+    { id: T1, title: "One", artist: null, duration_ms: 1000, hidden: false },
+    { id: T2, title: "Two", artist: "x", duration_ms: 2000, hidden: false },
+  ];
+  members = [
+    { id: M1, display_name: "An" },
+    { id: M2, display_name: "Binh" },
+  ];
+});
+
+describe("read of a lounge", () => {
+  it("shapes the DTO: source lounge, queue head first, names resolved", async () => {
+    seed([it1, it2]);
+    const r = await read();
+    expect(r.ok && r.value).toMatchObject({
+      roomId: ROOM,
+      source: "lounge",
+      hasJukebox: false,
+      status: "playing",
+      track: { id: T1, title: "One", artist: null, durationMs: 1000 },
+      startedAtMs: T0,
+      pausedOffsetMs: null,
+      playlist: [],
+      serverTimeMs: T0,
+    });
+    const q = r.ok ? r.value.queue : [];
+    expect(q.map((x) => [x.id, x.addedBy.name])).toEqual([
+      ["i1", "An"],
+      ["i2", "Binh"],
+    ]);
+    expect(q[0]!.track).toEqual(r.ok && r.value.track);
+  });
+
+  it("reading after the head ends shows the next with no signal", async () => {
+    seed([it1, it2]);
+    clock = T0 + 1500;
+    const r = await read();
+    expect(r.ok && r.value.track?.id).toBe(T2);
+    expect(r.ok && r.value.startedAtMs).toBe(T0 + 1000);
+    expect(signal).not.toHaveBeenCalled();
+  });
+
+  it("an empty queue is stopped and empty", async () => {
+    const r = await read();
+    expect(r.ok && r.value).toMatchObject({ status: "stopped", track: null, queue: [] });
+    expect(lounge.size()).toBe(0);
+  });
+
+  it("drops an item whose track is hidden or whose adder is not active, with one signal", async () => {
+    seed([it1, it2]);
+    tracks[0]!.hidden = true;
+    clock = T0 + 200;
+    const r = await read();
+    expect(r.ok && r.value.queue.map((x) => x.id)).toEqual(["i2"]);
+    expect(r.ok && r.value.startedAtMs).toBe(T0 + 200);
+    expect(signal).toHaveBeenCalledTimes(1);
+    expect(signal).toHaveBeenCalledWith(ORG, ROOM, "music");
+
+    tracks[0]!.hidden = false;
+    members = [{ id: M1, display_name: "An" }];
+    signal.mockReset();
+    const r2 = await read();
+    expect(r2.ok && r2.value.queue).toEqual([]);
+    expect(lounge.size()).toBe(0);
+    expect(signal).toHaveBeenCalledTimes(1);
+  });
+
+  it("on a later work date the queue is empty, the key is gone, one signal", async () => {
+    seed([it1], T0, "2026-12-07");
+    const r = await read();
+    expect(r.ok && r.value.queue).toEqual([]);
+    expect(lounge.get(ORG, ROOM)).toBeUndefined();
+    expect(signal).toHaveBeenCalledTimes(1);
+  });
+
+  it("a disabled lounge is stopped and empty and its entry is cleared", async () => {
+    seed([it1]);
+    room.disabled = true;
+    const r = await read();
+    expect(r.ok && r.value).toMatchObject({ source: "lounge", status: "stopped", queue: [] });
+    expect(lounge.size()).toBe(0);
+    expect(signal).toHaveBeenCalledTimes(1);
+  });
+
+  it("a non-lounge room with a stale entry deletes it and reads queue []", async () => {
+    seed([it1]);
+    room = { disabled: false, lounge: false, has_jukebox: true };
+    const r = await read();
+    expect(r.ok && r.value).toMatchObject({ source: "jukebox", queue: [] });
+    expect(lounge.size()).toBe(0);
+  });
+});
+
+describe("removeFromLounge", () => {
+  const remove = (id: string) => removeFromLounge(db, scope, ROOM, id, deps, lounge);
+
+  it("removing the head skips to the next at now and signals", async () => {
+    seed([it1, it2]);
+    clock = T0 + 300;
+    const r = await remove("i1");
+    expect(r.ok && r.value?.queue.map((x) => x.id)).toEqual(["i2"]);
+    expect(r.ok && r.value?.startedAtMs).toBe(T0 + 300);
+    expect(lounge.get(ORG, ROOM)?.headStartedAtMs).toBe(T0 + 300);
+    expect(signal).toHaveBeenCalledTimes(1);
+  });
+
+  it("an unknown item is 200, unchanged, no signal", async () => {
+    const s = seed([it1, it2]);
+    const r = await remove("nope");
+    expect(r.ok && r.value?.queue).toHaveLength(2);
+    expect(lounge.get(ORG, ROOM)).toBe(s);
+    expect(signal).not.toHaveBeenCalled();
+  });
+
+  it("a non-lounge room gives a null value for the caller to answer", async () => {
+    room.lounge = false;
+    expect(await remove("i1")).toEqual({ ok: true, value: null });
+  });
+
+  it("a room that is not visible is 404", async () => {
+    const none = { query: async () => ({ rows: [] }) };
+    expect(await removeFromLounge(none, scope, ROOM, "i1", deps, lounge)).toEqual({
+      ok: false,
+      status: 404,
+      code: "not_found",
+    });
+  });
+});
+
+describe("clears", () => {
+  it("clearLounge signals only when the queue held items", async () => {
+    await clearLounge(ORG, ROOM, deps, lounge);
+    expect(signal).not.toHaveBeenCalled();
+    seed([it1]);
+    await clearLounge(ORG, ROOM, deps, lounge);
+    expect(lounge.size()).toBe(0);
+    expect(signal).toHaveBeenCalledTimes(1);
+    await clearLounge(ORG, ROOM, deps, lounge);
+    expect(signal).toHaveBeenCalledTimes(1);
+  });
+
+  it("dropJukebox also drops the lounge key", async () => {
+    seed([it1]);
+    await dropJukebox(ORG, ROOM, deps, lounge);
+    expect(lounge.size()).toBe(0);
+    expect(signal).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("syncLounges", () => {
+  it("removes the hidden track from each of the scope org's queues and no other org's", async () => {
+    const s: LoungeState = { workDate: WD, headStartedAtMs: T0, items: [it1, it2] };
+    lounge.set(ORG, ROOM, s);
+    lounge.set(ORG, ROOM2, s);
+    lounge.set(OTHER, ROOM, s);
+    await syncLounges(scope, T2, deps, lounge);
+    expect(lounge.get(ORG, ROOM)?.items.map((x) => x.id)).toEqual(["i1"]);
+    expect(lounge.get(ORG, ROOM2)?.items.map((x) => x.id)).toEqual(["i1"]);
+    expect(lounge.get(OTHER, ROOM)).toBe(s);
+    expect(signal).toHaveBeenCalledTimes(2);
+  });
+
+  it("never throws", async () => {
+    lounge.set(ORG, ROOM, { workDate: WD, headStartedAtMs: T0, items: [it1] });
+    const bad = {
+      ...lounge,
+      get: () => {
+        throw new Error("boom");
+      },
+    };
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(syncLounges(scope, T1, deps, bad as never)).resolves.toBeUndefined();
+    err.mockRestore();
+  });
+});

@@ -46,6 +46,9 @@ export function createRoomQueue() {
 }
 export type RoomQueue = ReturnType<typeof createRoomQueue>;
 
+/** The per-room task key shared by jukebox and lounge work, so they never interleave for one room. */
+export const keyOf = (org: string, room: string) => `${org}:${room}`;
+
 export type PlaybackDeps = { store: PlaybackStore; queue: RoomQueue; now: () => number };
 
 declare global {
