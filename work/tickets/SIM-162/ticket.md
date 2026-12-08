@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-08 |
-| Claimed by | claude@2026-12-08T14:01:49Z |
-| PR | — |
+| Claimed by | |
+| PR | https://github.com/mmlabs-online/simap/pull/366 |
 
 ## Goal
 Let members fetch a library track's audio behind the bearer, streamed from Google Drive without buffering, with a strong ETag so the browser can reuse its copy. Split from SIM-154 (slice 2).
@@ -48,3 +48,9 @@ Let members fetch a library track's audio behind the bearer, streamed from Googl
 Split from SIM-154 by the planner (2026-12-08); scope already approved as SIM-154 AC 4.
 
 ## Handoff
+
+### 2026-12-08 — claude — DONE
+- Agent calls: 5 (api-platform-engineer×1, planner×1, implementer×1, reviewer×1, security-ai-generated-code-auditor×1; ~303k subagent tokens total)
+- Done: openFile streaming path, OrgDrive.openFile, getTrackAudio, audio GET route; review PASS attempt 1, security PASS with two 🟡. Merged origin/main (SIM-155) into the branch, resolved the library.test.ts import/describe conflict; full suite 7173 passed. PR #366.
+- In progress / next: Ming decides on security 🟡 1/2 and runs the real-Drive streaming check after merge.
+- Gotchas: force-push is refused here; merge main instead of rebasing. OrgDrive.openFile is required, so any new OrgDrive fake needs a stub.
