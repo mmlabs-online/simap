@@ -11,12 +11,13 @@ import { writeAudit } from "@/server/audit/write";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import {
   IMAGE_DRIVE_ERROR,
+  etagMatches,
   mapDriveFailure,
   useDrive,
   type DriveGetter,
 } from "@/server/drive/image-flow";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
-import { libraryBytesUsed, toTrackDto, toTrackRecord } from "./tracks";
+import { libraryBytesUsed, toTrackDto, toTrackRecord, trackById } from "./tracks";
 
 type Db = TxPool & { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
 
@@ -32,6 +33,8 @@ export type LibraryResult<T> = { ok: true; value: T } | LibraryRefusal;
 const NOT_FOUND: LibraryRefusal = { ok: false, status: 404, code: "not_found" };
 const LIBRARY_FULL: LibraryRefusal = { ok: false, status: 409, code: "library_full" };
 const UPLOAD_TIMEOUT_MS = 120_000;
+export const AUDIO_HEADER_TIMEOUT_MS = 15_000;
+export const AUDIO_IDLE_TIMEOUT_MS = 15_000;
 
 const log = (entry: Record<string, unknown>) => console.error(JSON.stringify(entry));
 
@@ -284,4 +287,45 @@ export async function lockTrackForPlaylistAdd(
   if (!r.rows[0]) return NOT_FOUND;
   if (r.rows[0].hidden) return { ok: false, status: 422, code: "track_hidden" };
   return { ok: true, value: null };
+}
+
+export type TrackAudio =
+  | { kind: "not_modified"; etag: string }
+  | {
+      kind: "stream";
+      body: ReadableStream<Uint8Array>;
+      etag: string;
+      format: MusicFormat;
+      sizeBytes: number;
+    };
+
+/**
+ * The audio of one track of the org. Hidden tracks are 404 for non-Admins, checked before the ETag so a non-Admin
+ * never learns a hidden track's ETag. A matching `If-None-Match` is 304 with no Drive call. No audit row per GET.
+ */
+export async function getTrackAudio(
+  db: Db,
+  drive: DriveGetter,
+  scope: OrgScope,
+  id: string,
+  o: { isAdmin: boolean; ifNoneMatch: string | null; signal?: AbortSignal },
+): Promise<LibraryResult<TrackAudio>> {
+  const t = await trackById(db, scope, id);
+  if (!t || (t.hidden && !o.isAdmin)) return NOT_FOUND;
+  const etag = `"${t.etag}"`;
+  if (etagMatches(o.ifNoneMatch, etag)) return { ok: true, value: { kind: "not_modified", etag } };
+  try {
+    const { body } = await useDrive(drive).openFile(t.driveFileId, {
+      expectedBytes: t.sizeBytes,
+      signal: o.signal,
+      headerTimeoutMs: AUDIO_HEADER_TIMEOUT_MS,
+      idleTimeoutMs: AUDIO_IDLE_TIMEOUT_MS,
+    });
+    return {
+      ok: true,
+      value: { kind: "stream", body, etag, format: t.format, sizeBytes: t.sizeBytes },
+    };
+  } catch (err) {
+    return musicDriveFailure(err, "audio");
+  }
 }

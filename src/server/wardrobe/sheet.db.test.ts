@@ -32,6 +32,7 @@ function fakeDrive() {
       calls.push(`get:${id}`);
       return { bytes: png, contentType: "image/png" };
     },
+    openFile: () => Promise.reject(new Error("not used")),
     async deleteFile(id) {
       calls.push(`delete:${id}`);
     },
@@ -285,6 +286,7 @@ describe("replace wardrobe sheet (db)", () => {
         return d.getDrive().uploadOrgFile(o, f);
       },
       getFile: (x) => d.getDrive().getFile(x),
+      openFile: () => Promise.reject(new Error("not used")),
       deleteFile: (x) => d.getDrive().deleteFile(x),
     };
     const r = await replaceWardrobeSheet(pool, () => racing, org.scope, SUB, id, png);

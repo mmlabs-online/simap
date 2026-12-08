@@ -110,6 +110,7 @@ function harness(o: Opts = {}) {
       if (o.getThrows) throw o.getThrows;
       return { bytes: o.getBytes ?? PNG, contentType: "text/html" };
     },
+    openFile: () => Promise.reject(new Error("not used")),
     async deleteFile(id) {
       calls.push(`delete:${id}`);
       if (o.deleteThrows) throw o.deleteThrows;

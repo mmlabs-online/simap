@@ -63,6 +63,7 @@ function fakeDrive(onUpload?: (n: number) => Promise<void>, served: Uint8Array =
       calls.push(`get:${id}`);
       return { bytes: served, contentType: "image/png" };
     },
+    openFile: () => Promise.reject(new Error("not used")),
     async deleteFile(id) {
       calls.push(`delete:${id}`);
     },

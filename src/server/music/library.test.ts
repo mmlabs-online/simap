@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DriveError } from "@/server/drive/client";
 import type { OrgScope } from "@/server/http/org-scope";
-import { uploadTrack } from "./library";
+import { getTrackAudio, uploadTrack } from "./library";
 
 const scope = { orgId: "11111111-1111-4111-8111-111111111111" } as unknown as OrgScope;
 const SUB = "22222222-2222-4222-8222-222222222222";
@@ -127,5 +127,90 @@ describe("uploadTrack", () => {
     expect(orphan).toBeDefined();
     expect(orphan).toContain("trackId");
     expect(orphan).not.toContain("DRIVEFILE12345");
+  });
+});
+
+describe("getTrackAudio", () => {
+  const ETAG = `"${"a".repeat(64)}"`;
+  const db = (row: Record<string, unknown> | null) =>
+    ({ query: async () => ({ rows: row ? [row] : [] }) }) as never;
+  const driveWith = (openFile: (...a: unknown[]) => Promise<unknown>) => {
+    const getter = vi.fn(() => ({ openFile }) as never);
+    return getter;
+  };
+  const body = new ReadableStream<Uint8Array>();
+  const ok = () => vi.fn(async (..._a: unknown[]) => ({ body }));
+  const o = { isAdmin: false, ifNoneMatch: null as string | null };
+  const ID = trackRow.id;
+
+  it("unknown id or another org's id → 404 not_found, drive getter never called", async () => {
+    const getter = driveWith(ok());
+    for (const id of [ID, "not-a-uuid"]) {
+      const r = await getTrackAudio(db(null), getter, scope, id, o);
+      expect(r).toEqual({ ok: false, status: 404, code: "not_found" });
+    }
+    expect(getter).not.toHaveBeenCalled();
+  });
+
+  it("shown track → stream with quoted etag; openFile gets the Drive id, size and timeouts", async () => {
+    const openFile = ok();
+    const signal = new AbortController().signal;
+    const r = await getTrackAudio(db(trackRow), driveWith(openFile), scope, ID, { ...o, signal });
+    expect(r).toEqual({
+      ok: true,
+      value: { kind: "stream", body, etag: ETAG, format: "mp3", sizeBytes: 4 },
+    });
+    expect(openFile).toHaveBeenCalledWith("DRIVEFILE12345", {
+      expectedBytes: 4,
+      signal,
+      headerTimeoutMs: 15000,
+      idleTimeoutMs: 15000,
+    });
+  });
+
+  it("If-None-Match equal (plain, W/, list, *) → not_modified with no Drive call; different → stream", async () => {
+    for (const h of [ETAG, `W/${ETAG}`, `"x", ${ETAG}`, "*"]) {
+      const getter = driveWith(ok());
+      const r = await getTrackAudio(db(trackRow), getter, scope, ID, { ...o, ifNoneMatch: h });
+      expect(r).toEqual({ ok: true, value: { kind: "not_modified", etag: ETAG } });
+      expect(getter).not.toHaveBeenCalled();
+    }
+    const r = await getTrackAudio(db(trackRow), driveWith(ok()), scope, ID, {
+      ...o,
+      ifNoneMatch: '"other"',
+    });
+    expect(r).toMatchObject({ ok: true, value: { kind: "stream" } });
+  });
+
+  it("hidden track → 404 for non-Admin (also with a matching If-None-Match), stream for Admin", async () => {
+    const hidden = { ...trackRow, hidden: true };
+    const getter = driveWith(ok());
+    for (const ifNoneMatch of [null, ETAG]) {
+      const r = await getTrackAudio(db(hidden), getter, scope, ID, { ...o, ifNoneMatch });
+      expect(r).toEqual({ ok: false, status: 404, code: "not_found" });
+    }
+    expect(getter).not.toHaveBeenCalled();
+    const r = await getTrackAudio(db(hidden), getter, scope, ID, { ...o, isAdmin: true });
+    expect(r).toMatchObject({ ok: true, value: { kind: "stream" } });
+  });
+
+  it("Drive off or failing → 503 unavailable / 502 drive_error, never 401/403", async () => {
+    const off = await getTrackAudio(db(trackRow), (() => null) as never, scope, ID, o);
+    expect(off).toEqual({ ok: false, status: 503, code: "unavailable" });
+    const cases: [DriveError["code"], number, string][] = [
+      ["drive_unavailable", 503, "unavailable"],
+      ["drive_rate_limited", 503, "unavailable"],
+      ["drive_not_found", 502, "drive_error"],
+      ["drive_forbidden", 502, "drive_error"],
+      ["drive_auth", 502, "drive_error"],
+      ["drive_bad_response", 502, "drive_error"],
+    ];
+    for (const [code, status, out] of cases) {
+      const getter = driveWith(async () => {
+        throw new DriveError(code, 403);
+      });
+      const r = await getTrackAudio(db(trackRow), getter, scope, ID, o);
+      expect(r).toEqual({ ok: false, status, code: out });
+    }
   });
 });

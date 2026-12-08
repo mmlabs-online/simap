@@ -7,6 +7,7 @@ const svc = vi.hoisted(() => ({
   uploadTrack: vi.fn(),
   renameTrack: vi.fn(),
   setTrackHidden: vi.fn(),
+  getTrackAudio: vi.fn(),
 }));
 vi.mock("@/server/music/library", () => svc);
 vi.mock("@/server/db/pool", () => ({ getPool }));
@@ -15,6 +16,7 @@ vi.mock("@/server/drive/drive", () => ({ getDrive }));
 import { GET, POST } from "./tracks/route";
 import { PATCH } from "./tracks/[id]/route";
 import { PUT } from "./tracks/[id]/hidden/route";
+import { GET as AUDIO } from "./tracks/[id]/audio/route";
 
 const ISSUER = "https://api.mmlabs.online";
 const ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -287,5 +289,118 @@ describe("music routes", () => {
     ]) {
       expect([r.status, await r.json()]).toEqual([503, { error: { code: "unavailable" } }]);
     }
+  });
+
+  describe("audio GET", () => {
+    const ETAG = `"${"b".repeat(64)}"`;
+    const audioReq = (headers: Record<string, string> = {}, signal?: AbortSignal) =>
+      new Request(`http://x/api/music/tracks/${ID}/audio`, {
+        headers: { authorization: "Bearer t", ...headers },
+        signal,
+      });
+    const stream = (format: "mp3" | "mp4", bytes: Uint8Array) => ({
+      ok: true,
+      value: {
+        kind: "stream",
+        body: new ReadableStream<Uint8Array>({
+          start(c) {
+            c.enqueue(bytes);
+            c.close();
+          },
+        }),
+        etag: ETAG,
+        format,
+        sizeBytes: bytes.length,
+      },
+    });
+
+    it("non-UUID id → 404 before getPool and the service", async () => {
+      fakeAuth(["simap:user"]);
+      const r = await AUDIO(audioReq(), idParams("zzz"));
+      expect([r.status, await r.json()]).toEqual([404, { error: { code: "not_found" } }]);
+      notCalled();
+    });
+
+    it("getPool null → 503 unavailable", async () => {
+      fakeAuth(["simap:user"]);
+      getPool.mockReturnValue(null as never);
+      const r = await AUDIO(audioReq(), idParams(ID));
+      expect([r.status, await r.json()]).toEqual([503, { error: { code: "unavailable" } }]);
+      expect(svc.getTrackAudio).not.toHaveBeenCalled();
+    });
+
+    it("passes scope, id, isAdmin (admin only), If-None-Match and req.signal", async () => {
+      svc.getTrackAudio.mockResolvedValue({
+        ok: true,
+        value: { kind: "not_modified", etag: ETAG },
+      });
+      for (const [role, admin] of [
+        ["simap:admin", true],
+        ["simap:manager", false],
+        ["simap:user", false],
+      ] as const) {
+        fakeAuth([role]);
+        svc.getTrackAudio.mockClear();
+        const ctl = new AbortController();
+        await AUDIO(audioReq({ "if-none-match": ETAG }, ctl.signal), idParams(ID));
+        const [, , scope, id, o] = svc.getTrackAudio.mock.calls[0];
+        expect(scope.orgId).toBe("o1");
+        expect(id).toBe(ID);
+        expect(o.isAdmin).toBe(admin);
+        expect(o.ifNoneMatch).toBe(ETAG);
+        expect(o.signal).toBeInstanceOf(AbortSignal);
+      }
+    });
+
+    it("200: streamed bytes, Content-Type from the format, and the full header set", async () => {
+      fakeAuth(["simap:user"]);
+      for (const [format, type] of [
+        ["mp3", "audio/mpeg"],
+        ["mp4", "audio/mp4"],
+      ] as const) {
+        svc.getTrackAudio.mockResolvedValue(stream(format, Uint8Array.of(1, 2, 3, 4, 5)));
+        const r = await AUDIO(audioReq(), idParams(ID));
+        expect(r.status).toBe(200);
+        expect(Array.from(new Uint8Array(await r.arrayBuffer()))).toEqual([1, 2, 3, 4, 5]);
+        const h = (n: string) => r.headers.get(n);
+        expect(h("Content-Type")).toBe(type);
+        expect(h("Content-Length")).toBe("5");
+        expect(h("ETag")).toBe(ETAG);
+        expect(h("Cache-Control")).toBe("private, no-cache");
+        expect(h("Vary")).toBe("Authorization");
+        expect(h("X-Content-Type-Options")).toBe("nosniff");
+        expect(h("Content-Disposition")).toBe("inline");
+        expect(h("Content-Security-Policy")).toBe("sandbox");
+        expect(h("Accept-Ranges")).toBe("none");
+      }
+    });
+
+    it("304 carries ETag, Cache-Control, Vary, nosniff and no body", async () => {
+      fakeAuth(["simap:user"]);
+      svc.getTrackAudio.mockResolvedValue({
+        ok: true,
+        value: { kind: "not_modified", etag: ETAG },
+      });
+      const r = await AUDIO(audioReq({ "if-none-match": ETAG }), idParams(ID));
+      expect(r.status).toBe(304);
+      expect(r.headers.get("ETag")).toBe(ETAG);
+      expect(r.headers.get("Cache-Control")).toBe("private, no-cache");
+      expect(r.headers.get("Vary")).toBe("Authorization");
+      expect(r.headers.get("X-Content-Type-Options")).toBe("nosniff");
+      expect(await r.text()).toBe("");
+    });
+
+    it("service refusals pass through as JSON errors", async () => {
+      fakeAuth(["simap:user"]);
+      for (const [status, code] of [
+        [404, "not_found"],
+        [502, "drive_error"],
+        [503, "unavailable"],
+      ] as const) {
+        svc.getTrackAudio.mockResolvedValue({ ok: false, status, code });
+        const r = await AUDIO(audioReq(), idParams(ID));
+        expect([r.status, await r.json()]).toEqual([status, { error: { code } }]);
+      }
+    });
   });
 });

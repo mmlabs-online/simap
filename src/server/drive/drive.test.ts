@@ -12,7 +12,7 @@ describe("createOrgDrive", () => {
     const createFile = vi.fn(async () => NEW);
     const resolve = vi.fn(async () => "ORGFOLDER12345");
     const drive = createOrgDrive({
-      client: { createFile, getFile: vi.fn(), deleteFile: vi.fn() },
+      client: { createFile, getFile: vi.fn(), openFile: vi.fn(), deleteFile: vi.fn() },
       folders: { resolve, forget: vi.fn() },
     });
     expect(await drive.uploadOrgFile(ORG, FILE)).toEqual(NEW);
@@ -30,7 +30,7 @@ describe("createOrgDrive", () => {
       .mockRejectedValueOnce(new DriveError("drive_not_found", 404))
       .mockResolvedValueOnce(NEW);
     const drive = createOrgDrive({
-      client: { createFile, getFile: vi.fn(), deleteFile: vi.fn() },
+      client: { createFile, getFile: vi.fn(), openFile: vi.fn(), deleteFile: vi.fn() },
       folders: { resolve: async () => "ORGFOLDER12345", forget: vi.fn() },
     });
     await drive.uploadOrgFile(ORG, { ...FILE, maxBytes: 1000, timeoutMs: 5000 });
@@ -51,7 +51,7 @@ describe("createOrgDrive", () => {
       .mockResolvedValueOnce("FRESHFOLDER123");
     const forget = vi.fn();
     const drive = createOrgDrive({
-      client: { createFile, getFile: vi.fn(), deleteFile: vi.fn() },
+      client: { createFile, getFile: vi.fn(), openFile: vi.fn(), deleteFile: vi.fn() },
       folders: { resolve, forget },
     });
     expect(await drive.uploadOrgFile(ORG, FILE)).toEqual(NEW);
@@ -66,13 +66,25 @@ describe("createOrgDrive", () => {
   it("other errors are not retried", async () => {
     const createFile = vi.fn().mockRejectedValue(new DriveError("drive_unavailable"));
     const drive = createOrgDrive({
-      client: { createFile, getFile: vi.fn(), deleteFile: vi.fn() },
+      client: { createFile, getFile: vi.fn(), openFile: vi.fn(), deleteFile: vi.fn() },
       folders: { resolve: async () => "ORGFOLDER12345", forget: vi.fn() },
     });
     await expect(drive.uploadOrgFile(ORG, FILE)).rejects.toMatchObject({
       code: "drive_unavailable",
     });
     expect(createFile).toHaveBeenCalledTimes(1);
+  });
+
+  it("openFile passes the id and options to the client unchanged", async () => {
+    const stream = new ReadableStream<Uint8Array>();
+    const openFile = vi.fn(async () => ({ body: stream }));
+    const drive = createOrgDrive({
+      client: { createFile: vi.fn(), getFile: vi.fn(), openFile, deleteFile: vi.fn() },
+      folders: { resolve: vi.fn(), forget: vi.fn() },
+    });
+    const opts = { expectedBytes: 9, headerTimeoutMs: 1, idleTimeoutMs: 2 };
+    expect((await drive.openFile("FILEID1234567", opts)).body).toBe(stream);
+    expect(openFile).toHaveBeenCalledWith("FILEID1234567", opts);
   });
 });
 
