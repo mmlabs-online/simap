@@ -6,10 +6,17 @@ import type { SeatEmote } from "@/lib/realtime/emotes";
 import { emoteRect } from "@/lib/sprites/emote-layout";
 import type { DrawList, Rect } from "@/lib/sprites/placement";
 import { canvasSize, screenEdge, screenRect } from "@/lib/sprites/zoom";
-import { layoutTags, openTagRect, STATUS_W, TAG_H, type PlacedTag } from "@/lib/sprites/tag-layout";
+import {
+  layoutTags,
+  openTagRect,
+  pillWidth,
+  TAG_H,
+  PILL_H,
+  type PlacedTag,
+} from "@/lib/sprites/tag-layout";
 import { presenceCopy } from "../copy/presence";
 import { roomlayoutCopy } from "../copy/roomlayout";
-import { StatusIcon } from "../presence/StatusIcon";
+import { StatusPill } from "../presence/StatusPill";
 import { EmoteBadge } from "./EmoteBadge";
 
 const EMPTY: SeatView = { state: "empty", avatarSeed: null, name: null, look: null };
@@ -26,15 +33,7 @@ const TAG_BASE =
 /**
  * The always-visible name tag (D80, D149): only a present member has one, with a filled dot, above the character's head.
  */
-function NameTag({
-  placed,
-  name,
-  status,
-}: {
-  placed: PlacedTag;
-  name: string;
-  status?: PresenceStatus;
-}) {
+function NameTag({ placed, name }: { placed: PlacedTag; name: string }) {
   return (
     <span
       aria-hidden="true"
@@ -43,9 +42,6 @@ function NameTag({
       style={{ left: placed.left, top: placed.top, width: placed.width, height: TAG_H }}
     >
       <span data-marker="dot" className="size-2 shrink-0 rounded-full bg-current" />
-      {status ? (
-        <StatusIcon status={status} data-status-icon={status} className="size-3 shrink-0" />
-      ) : null}
       <span className={placed.truncated ? "truncate" : undefined}>{name}</span>
     </span>
   );
@@ -65,18 +61,29 @@ export const BUBBLE_H = 84;
 type BoxPx = { left: number; top: number; w: number; h: number };
 
 /** Where a seat's bubble goes: its left, width, whether it sits above the character, and the rect it covers. */
-function bubbleRect(text: string, box: BoxPx, area: { w: number; h: number }) {
+function bubbleRect(text: string, box: BoxPx, area: { w: number; h: number }, top = box.top) {
   const width = bubbleWidth(text);
   const left = Math.max(0, Math.min(box.left + box.w / 2 - width / 2, area.w - width));
-  const above = box.top >= BUBBLE_H + BUBBLE_GAP;
+  const above = top >= BUBBLE_H + BUBBLE_GAP;
   const rect: Rect = {
     x: left,
-    y: above ? box.top - BUBBLE_GAP - BUBBLE_H : box.top + box.h + BUBBLE_GAP,
+    y: above ? top - BUBBLE_GAP - BUBBLE_H : box.top + box.h + BUBBLE_GAP,
     w: width,
     h: BUBBLE_H,
   };
   return { width, left, above, rect };
 }
+
+/** The rect a placed status pill covers. */
+const pillOf = (p: PlacedTag): Rect => ({
+  x: p.pill!.left,
+  y: p.pill!.top,
+  w: p.pill!.width,
+  h: PILL_H,
+});
+/** Top of a seat's tag block (pill or tag) when it sits higher than the seat box: the bubble goes above it. */
+const blockTop = (p: PlacedTag | undefined, box: BoxPx) =>
+  p ? Math.min(box.top, p.pill?.top ?? p.top) : box.top;
 
 /** Scalloped cloud outline on a 100 x 60 box, stretched to the text; the stroke keeps its width. */
 const CLOUD_PATH =
@@ -122,8 +129,19 @@ export function CloudBody({ text }: { text: string }) {
  * A thought-cloud bubble (PRE-08, D101) in screen px, so it keeps its size at every zoom. The tail points at the
  * character. Decorative: the chat list is the readable copy.
  */
-function Bubble({ text, box, area }: { text: string; box: BoxPx; area: { w: number; h: number } }) {
-  const { width, left, above } = bubbleRect(text, box, area);
+function Bubble({
+  text,
+  box,
+  area,
+  top = box.top,
+}: {
+  text: string;
+  box: BoxPx;
+  area: { w: number; h: number };
+  /** Where the bubble's bottom is anchored: the seat box top, or the top of the tag block when higher. */
+  top?: number;
+}) {
+  const { width, left, above } = bubbleRect(text, box, area, top);
   // Tail over the character's centre, kept inside the cloud's rounded ends.
   const tailX = Math.max(16, Math.min(box.left + box.w / 2 - left - 3, width - 22));
   return (
@@ -133,7 +151,7 @@ function Bubble({ text, box, area }: { text: string; box: BoxPx; area: { w: numb
       className={`pointer-events-none absolute z-30 flex flex-col motion-safe:transition-opacity${above ? " -translate-y-full" : ""}`}
       style={{
         left,
-        top: above ? box.top - BUBBLE_GAP : box.top + box.h + BUBBLE_GAP,
+        top: above ? top - BUBBLE_GAP : box.top + box.h + BUBBLE_GAP,
         width,
       }}
     >
@@ -215,7 +233,7 @@ export function SeatOverlay({
         ax: screenEdge(s.spotX, bounds.x, zoom),
         ay: screenEdge(s.headY, bounds.y, zoom),
         text: (views[s.id] ?? EMPTY).name ?? roomlayoutCopy.presence.unnamed,
-        extra: statuses?.[s.id] ? STATUS_W : 0,
+        pillW: statuses?.[s.id] ? pillWidth(presenceCopy.status.pill[statuses[s.id]!]) : undefined,
       })),
       area,
       obstacles: open.map((o) => o.rect),
@@ -319,7 +337,22 @@ export function SeatOverlay({
               key={`tag:${seat.id}`}
               placed={at}
               name={view.name ?? roomlayoutCopy.presence.unnamed}
-              status={statuses?.[seat.id]}
+            />
+          );
+        })}
+      {always &&
+        list.seats.map((seat) => {
+          const at = placed.get(seat.id);
+          const status = statuses?.[seat.id];
+          if (!at?.pill || !status) return null;
+          return (
+            <StatusPill
+              key={`pill:${seat.id}`}
+              status={status}
+              left={at.pill.left}
+              top={at.pill.top}
+              width={at.pill.width}
+              compact={at.pill.compact}
             />
           );
         })}
@@ -352,12 +385,16 @@ export function SeatOverlay({
               y: screenEdge(seat.headY, bounds.y, zoom),
             },
             tag: { x: at.left, y: at.top, w: at.width, h: TAG_H },
-            bubble: text ? bubbleRect(text, box, area).rect : null,
+            pill: at.pill ? pillOf(at) : null,
+            bubble: text ? bubbleRect(text, box, area, blockTop(at, box)).rect : null,
             obstacles: [
               ...open.map((o) => o.rect),
               ...[...placed]
                 .filter(([id]) => id !== seat.id)
-                .map(([, p]) => ({ x: p.left, y: p.top, w: p.width, h: TAG_H })),
+                .flatMap(([, p]) => [
+                  { x: p.left, y: p.top, w: p.width, h: TAG_H },
+                  ...(p.pill ? [pillOf(p)] : []),
+                ]),
             ],
             area,
           });
@@ -379,6 +416,7 @@ export function SeatOverlay({
               text={bubbles[seat.id]}
               box={rect(seat)}
               area={area}
+              top={blockTop(placed.get(seat.id), rect(seat))}
             />
           ) : null,
         )}

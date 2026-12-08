@@ -9,7 +9,7 @@ import {
   type Follower,
 } from "./follow";
 import { TILE } from "./placement";
-import { TAG_H } from "./tag-layout";
+import { PILL_H, TAG_H } from "./tag-layout";
 import type { SpriteManifest } from "./types";
 import { walkerOps, type WalkFrame } from "./walk";
 
@@ -108,5 +108,41 @@ describe("applyFollow", () => {
     );
     applyFollow(els, [], { w: 300, h: 300 });
     expect(emote.style.visibility).toBe("hidden");
+  });
+
+  it("with a pill: pill bottom at tag top - FOLLOW_GAP; bubble bottom above the pill; emote avoids the pill; hidden without a point", () => {
+    const pill = el();
+    const emote = el();
+    const a = {
+      tag: el(),
+      bubble: el(),
+      bubbleW: 100,
+      bubbleH: 84,
+      tagW: 60,
+      pill,
+      pillW: 70,
+      emote,
+    };
+    const els = new Map<string, FollowEls>([["a", a]]);
+    applyFollow(els, [{ seatId: "a", x: 150, y: 200 }], { w: 300, h: 300 });
+    const tagY = 200 - FOLLOW_GAP;
+    const pillBottom = tagY - TAG_H - FOLLOW_GAP;
+    expect(pill.style.transform).toBe(`translate3d(150px, ${pillBottom}px, 0)`);
+    expect(pill.style.visibility).toBe("visible");
+    expect(a.bubble.style.transform).toBe(
+      `translate3d(100px, ${pillBottom - PILL_H - FOLLOW_GAP}px, 0)`,
+    );
+    // Bubble up: the emote goes beside the tag, clear of the pill (pill spans x 115..185, above the tag).
+    expect(emote.style.transform).toBe(
+      `translate3d(${180 + FOLLOW_GAP}px, ${tagY - TAG_H / 2 - 14}px, 0)`,
+    );
+    a.bubble = null as never;
+    applyFollow(els, [{ seatId: "a", x: 150, y: 200 }], { w: 300, h: 300 });
+    // No bubble: centred above the pill.
+    expect(emote.style.transform).toBe(
+      `translate3d(136px, ${pillBottom - PILL_H - FOLLOW_GAP - 28}px, 0)`,
+    );
+    applyFollow(els, [], { w: 300, h: 300 });
+    expect(pill.style.visibility).toBe("hidden");
   });
 });

@@ -26,8 +26,11 @@ describe("presence validators", () => {
 });
 
 describe("validateStatus", () => {
-  it("accepts the four keys and null", () => {
-    for (const k of ["busy", "meeting", "lunch", "focus", null]) {
+  it("accepts the four new keys and null; refuses meeting/lunch/focus and others", () => {
+    for (const v of ["meeting", "lunch", "focus", "in call"]) {
+      expect(validateStatus({ status: v })).toEqual({ ok: false, field: "status" });
+    }
+    for (const k of ["busy", "in_call", "chill", "need_help", null]) {
       expect(validateStatus({ status: k })).toEqual({ ok: true, value: { status: k } });
     }
   });

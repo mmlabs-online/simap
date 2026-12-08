@@ -13,13 +13,20 @@ export const presenceCopy = {
   source: { self: "Self", provider: "Third-party" },
   focusLabel: (name: string, code: string, status?: string | null) =>
     `Show ${name} at seat ${code} on the map${status ? `, status ${status}` : ""}`,
-  /** PRE-10 (D156): the four fixed statuses and the picker in the Online tab. */
+  /** PRE-10 (D172): the four fixed statuses and the picker in the Online tab. */
   status: {
     label: {
       busy: "Busy",
-      meeting: "In a meeting",
-      lunch: "At lunch",
-      focus: "Focus",
+      in_call: "In call",
+      chill: "Chill",
+      need_help: "Need help",
+    },
+    /** The lower-case words on the map pill. */
+    pill: {
+      busy: "busy",
+      in_call: "in call",
+      chill: "chill",
+      need_help: "need help",
     },
     trigger: "Set status",
     menuLabel: "Your status",

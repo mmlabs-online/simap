@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
 import type { Rect } from "./placement";
 import {
+  CHAR_W,
   GAP,
+  PILL_COMPACT_W,
+  PILL_H,
+  PILL_PAD,
+  pillWidth,
   TAG_H,
   TAG_MAX,
   TAG_MIN,
   TAG_SHORT,
   layoutTags,
   openTagRect,
-  STATUS_W,
   tagWidth,
   type PlacedTag,
   type TagSeat,
@@ -50,26 +54,92 @@ describe("tagWidth", () => {
   });
 });
 
-describe("status icon width (PRE-10)", () => {
-  it("tagWidth(text, STATUS_W) adds the icon width; a truncated tag keeps it", () => {
-    expect(tagWidth("Lee", STATUS_W).width).toBe(tagWidth("Lee").width + STATUS_W);
-    expect(tagWidth("x".repeat(60), STATUS_W)).toEqual({ width: TAG_MAX, truncated: true });
-    const [t] = layoutTags({
-      seats: [{ ...seat("a", 3, 3, "Lee"), extra: STATUS_W }],
-      area: { w: 8 * 32, h: 6 * 32 },
-    });
-    expect(t.width).toBe(tagWidth("Lee").width + STATUS_W);
+const PW = pillWidth("need help");
+const pilled = (id: string, col: number, row: number, text: string, z = 1): TagSeat => ({
+  ...seat(id, col, row, text, z),
+  pillW: PW,
+});
+const pillRect = (t: PlacedTag): Rect => ({
+  x: t.pill!.left,
+  y: t.pill!.top,
+  w: t.pill!.width,
+  h: PILL_H,
+});
+const blocks = (tags: PlacedTag[]) =>
+  tags.flatMap((t) => (t.pill ? [rectOf(t), pillRect(t)] : [rectOf(t)]));
+const noBlockOverlap = (tags: PlacedTag[], obstacles: Rect[] = []) => {
+  const rects = blocks(tags);
+  for (let i = 0; i < rects.length; i++) {
+    for (let j = i + 1; j < rects.length; j++) expect(hit(rects[i], rects[j])).toBe(false);
+    for (const o of obstacles) expect(hit(rects[i], o)).toBe(false);
+  }
+};
+
+describe("status pill (PRE-10, D172)", () => {
+  const area = { w: 8 * 32, h: 6 * 32 };
+  it("pillWidth: need help is the widest; caps none (labels fixed)", () => {
+    expect(pillWidth("need help")).toBe(9 * CHAR_W + PILL_PAD);
+    for (const l of ["busy", "in call", "chill"]) expect(pillWidth(l)).toBeLessThan(PW);
+    expect(PILL_COMPACT_W).toBeLessThan(pillWidth("busy"));
   });
-  it("two adjacent tags with status do not overlap", () => {
-    const area = { w: 8 * 32, h: 6 * 32 };
+  it("a lone tag with a pill: pill centred on the tag, bottom at tag.top - GAP", () => {
+    const [t] = layoutTags({ seats: [pilled("a", 3, 3, "Lee")], area });
+    expect(t.pill).toEqual({
+      left: Math.round(t.left + t.width / 2 - PW / 2),
+      top: t.top - GAP - PILL_H,
+      width: PW,
+      compact: false,
+    });
+  });
+  it("two adjacent seats with pills (Vietnamese names): no tag/pill overlaps any other tag/pill", () => {
     const tags = layoutTags({
-      seats: [
-        { ...seat("a", 3, 3, "Nguyễn Thị Ánh"), extra: STATUS_W },
-        { ...seat("b", 4, 3, "Trần Văn Bình"), extra: STATUS_W },
-      ],
+      seats: [pilled("a", 3, 3, "Nguyễn Thị Ánh"), pilled("b", 4, 3, "Trần Văn Bình")],
       area,
     });
-    noOverlap(tags);
+    noBlockOverlap(tags);
+  });
+  it("row 1 of a pilled seat clears row 0's pill (block step)", () => {
+    const tags = layoutTags({
+      seats: [pilled("a", 3, 3, "Nguyễn Thị Ánh"), pilled("b", 3, 3, "Trần Văn Bình")],
+      area,
+    });
+    noBlockOverlap(tags);
+  });
+  it("a tag near the top clamps so its pill stays inside the area (pill.top >= 0)", () => {
+    const [t] = layoutTags({ seats: [pilled("a", 2, 0, "Lee")], area });
+    expect(t.pill!.top).toBeGreaterThanOrEqual(0);
+    expect(t.top).toBeGreaterThanOrEqual(PILL_H + GAP);
+  });
+  it("pills never cover an obstacle (open-tag rects)", () => {
+    const s = pilled("a", 3, 4, "Lee");
+    const [free] = layoutTags({ seats: [s], area });
+    const obstacle: Rect = {
+      x: free.pill!.left,
+      y: free.pill!.top,
+      w: free.pill!.width,
+      h: PILL_H,
+    };
+    const [moved] = layoutTags({ seats: [s], area, obstacles: [obstacle] });
+    noBlockOverlap([moved], [obstacle]);
+  });
+  it("crowded: the pill goes compact (icon only) before any overlap; impossible density still gives every seat a tag", () => {
+    const crowded = { w: 8 * 32, h: 4 * 32 };
+    const seats = [3, 5].map((c) => pilled(`s${c}`, c, 1, "Chi"));
+    const tags = layoutTags({ seats, area: crowded });
+    noBlockOverlap(tags);
+    expect(tags.some((t) => t.pill!.compact)).toBe(true);
+    const tiny = { w: 8 * 32, h: TAG_H + PILL_H + GAP };
+    const dense = layoutTags({
+      seats: [0, 1, 2, 3].map((c) => pilled(`d${c}`, c, 1, "Nguyễn Thị Ánh Dương")),
+      area: tiny,
+    });
+    expect(dense).toHaveLength(4);
+    for (const t of dense) expect(t.width).toBeGreaterThanOrEqual(TAG_MIN);
+  });
+  it("seats without pills lay out exactly as before (pill null)", () => {
+    const tags = layoutTags({ seats: [seat("a", 3, 3, "Lee")], area });
+    expect(tags[0].pill).toBeNull();
+    expect(tags[0].top).toBe(3 * 32 - GAP - TAG_H);
   });
 });
 

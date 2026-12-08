@@ -149,6 +149,10 @@ const TEXT_PAIRS: [string, string][] = [
   ["on-action", "pixel-primary"],
   ["on-action", "pixel-hover"],
   ["text-primary", "ink-tint"],
+  ["on-action", "status-busy"],
+  ["on-action", "status-call"],
+  ["on-action", "status-chill"],
+  ["on-action", "status-help"],
 ];
 for (const f of ["success", "warning", "danger", "info"]) {
   for (const bg of ["surface", "canvas", `${f}-tint`]) TEXT_PAIRS.push([f, bg]);

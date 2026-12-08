@@ -34,14 +34,14 @@ const render = (p: Partial<Parameters<typeof WhosHere>[0]> = {}) =>
 
 describe("WhosHere status (PRE-10)", () => {
   it("a row with a status shows icon + text and the aria-label includes the status; null shows neither", () => {
-    const h = render({ rows: [row({ status: "lunch" })] });
-    expect(h).toContain("At lunch");
-    expect(h).toContain('data-status="lunch"');
+    const h = render({ rows: [row({ status: "need_help" })] });
+    expect(h).toContain("Need help");
+    expect(h).toContain('data-status="need_help"');
     expect(h).toContain("<svg");
-    expect(h).toContain(`status ${presenceCopy.status.label.lunch}"`);
+    expect(h).toContain(`status ${presenceCopy.status.label.need_help}"`);
     const n = render();
     expect(n).not.toContain("data-status=");
-    expect(n).not.toContain("At lunch");
+    expect(n).not.toContain("Need help");
   });
 });
 

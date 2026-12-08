@@ -90,6 +90,6 @@ describe("presence-api setStatus", () => {
   });
   it("a 409 returns its code", async () => {
     const a = fake(() => jsonRes({ error: { code: "not_checked_in" } }, 409));
-    expect(await a.api.setStatus("lunch")).toEqual({ ok: false, code: "not_checked_in" });
+    expect(await a.api.setStatus("chill")).toEqual({ ok: false, code: "not_checked_in" });
   });
 });

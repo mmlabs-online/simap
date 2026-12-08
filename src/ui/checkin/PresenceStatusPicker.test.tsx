@@ -26,13 +26,13 @@ describe("PresenceStatusPicker", () => {
   it("trigger shows Set status when none, icon and label when set", () => {
     expect(html()).toContain(presenceCopy.status.trigger);
     expect(html()).toContain('aria-haspopup="menu"');
-    const h = html({ current: "lunch" });
-    expect(h).toContain("At lunch");
+    const h = html({ current: "need_help" });
+    expect(h).toContain("Need help");
     expect(h).toContain("<svg");
     expect(h).not.toContain(presenceCopy.status.trigger);
   });
-  it("four items with labels, the current one marked; Clear only when set, calling onPick(null)", () => {
-    expect(items().map((i) => i.label)).toEqual(Object.values(presenceCopy.status.label));
+  it("offers the four statuses in order, Clear when one is set; items with labels, the current one marked; Clear only when set, calling onPick(null)", () => {
+    expect(items().map((i) => i.label)).toEqual(["Busy", "In call", "Chill", "Need help"]);
     const picked: unknown[] = [];
     const set = items({ current: "busy", onPick: (s) => picked.push(s) });
     expect(set.map((i) => i.label)).toEqual([
@@ -42,7 +42,7 @@ describe("PresenceStatusPicker", () => {
     expect(set.filter((i) => i.current).map((i) => i.key)).toEqual(["busy"]);
     set[1].onSelect();
     set[4].onSelect();
-    expect(picked).toEqual(["meeting", null]);
+    expect(picked).toEqual(["in_call", null]);
   });
   it("busy disables the trigger; errorCode shows role=alert text", () => {
     expect(html({ busy: true }).match(/disabled=""/g)).toHaveLength(1);

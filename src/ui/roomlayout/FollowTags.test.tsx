@@ -1,10 +1,17 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import type { PresenceStatus } from "@/lib/presence/status";
 import { FollowTags, newFollowStore } from "./FollowTags";
 
 const area = { w: 400, h: 300 };
 const render = (
-  seats: { id: string; name: string; bubble?: string; emote?: { emote: "wave"; seq: number } }[],
+  seats: {
+    id: string;
+    name: string;
+    bubble?: string;
+    status?: PresenceStatus;
+    emote?: { emote: "wave"; seq: number };
+  }[],
 ) => renderToStaticMarkup(<FollowTags seats={seats} store={newFollowStore()} area={area} />);
 
 describe("FollowTags", () => {
@@ -45,5 +52,17 @@ describe("FollowTags", () => {
     expect(html.match(/data-follow-emote=/g)).toHaveLength(1);
     expect(html).toContain('aria-label="A: Wave"');
     expect(html).toMatch(/data-follow-emote="a"[^>]*z-\[5\]|z-\[5\][^>]*data-follow-emote/);
+  });
+
+  it("a follower with a status renders data-follow-pill with icon + label; none without", () => {
+    const html = render([
+      { id: "a", name: "A", status: "need_help" },
+      { id: "b", name: "B" },
+    ]);
+    expect(html.match(/data-follow-pill=/g)).toHaveLength(1);
+    expect(html).toContain('data-status-icon="need_help"');
+    expect(html).toContain(">need help</span>");
+    expect(html).toContain("-translate-y-full");
+    expect(html).not.toContain("transform:");
   });
 });
