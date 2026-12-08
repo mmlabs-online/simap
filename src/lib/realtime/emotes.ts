@@ -52,14 +52,17 @@ export function nextEmoteExpiry(live: LiveEmotes): number | null {
   return times.length === 0 ? null : Math.min(...times);
 }
 
+/** The emote drawn at a seat; `seq` makes a repeated identical emote pop again. */
+export type SeatEmote = { emote: Emote; seq: number };
+
 /** Seat id to live emote, for members present on the map at a seat of this room. */
 export function emoteSeats(
   live: LiveEmotes,
   members: readonly Pick<RoomPresenceMember, "memberId" | "seatId">[],
   seatIds: ReadonlySet<string>,
   now: number,
-): Record<string, { emote: Emote; seq: number }> {
-  const out: Record<string, { emote: Emote; seq: number }> = {};
+): Record<string, SeatEmote> {
+  const out: Record<string, SeatEmote> = {};
   for (const m of members) {
     const e = live[m.memberId];
     if (e && e.expiresAt > now && seatIds.has(m.seatId)) {
