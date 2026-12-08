@@ -95,3 +95,59 @@ describe("upload", () => {
     });
   });
 });
+
+describe("rename / setHidden", () => {
+  const track = { id: "a/b", title: "New", hidden: false };
+  it("rename PATCHes only the given fields as JSON; 200 gives the track", async () => {
+    const f = fx(async () => json(track));
+    const r = await createMusicApi(f).rename("a/b", { title: "New" });
+    expect(r).toEqual({ ok: true, value: track });
+    const [url, init] = f.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("/api/music/tracks/a%2Fb");
+    expect(init.method).toBe("PATCH");
+    expect(init.headers).toEqual({ "content-type": "application/json" });
+    expect(init.body).toBe('{"title":"New"}');
+  });
+  it("setHidden PUTs {hidden} to .../hidden", async () => {
+    const f = fx(async () => json({ ...track, hidden: true }));
+    const api = createMusicApi(f);
+    expect((await api.setHidden("t1", true)).ok).toBe(true);
+    await api.setHidden("t1", false);
+    const [url, init] = f.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("/api/music/tracks/t1/hidden");
+    expect(init.method).toBe("PUT");
+    expect(init.body).toBe('{"hidden":true}');
+    expect((f.mock.calls[1] as [string, RequestInit])[1].body).toBe('{"hidden":false}');
+  });
+  it("passes refusals through and never throws", async () => {
+    for (const [status, code] of [
+      [404, "not_found"],
+      [422, "invalid_option"],
+      [503, "unavailable"],
+    ] as const) {
+      const api = createMusicApi(fx(async () => json({ error: { code } }, status)));
+      expect(await api.rename("t1", { title: "x" })).toEqual({ ok: false, code });
+      expect(await api.setHidden("t1", true)).toEqual({ ok: false, code });
+    }
+    const forbidden = createMusicApi(
+      fx(async () => {
+        throw new ApiAccessError("forbidden");
+      }),
+    );
+    expect(await forbidden.setHidden("t1", true)).toEqual({ ok: false, code: "forbidden" });
+    const out = createMusicApi(
+      fx(async () => {
+        throw new ApiAccessError("signed_out");
+      }),
+    );
+    expect(await out.rename("t1", { title: "x" })).toEqual({ ok: false, code: "unauthenticated" });
+    const down = createMusicApi(
+      fx(async () => {
+        throw new Error("net");
+      }),
+    );
+    expect(await down.rename("t1", { title: "x" })).toEqual({ ok: false, code: "unavailable" });
+    const bad = createMusicApi(fx(async () => json({ nope: 1 })));
+    expect(await bad.setHidden("t1", true)).toEqual({ ok: false, code: "internal" });
+  });
+});
