@@ -123,6 +123,11 @@ export const apiCopy = {
     background_not_transparent: "Some cells have no transparent background. Clear the background.",
     no_index_colours: "A recolourable item must use the template's three index colours.",
     licence_not_confirmed: "Confirm that you have the right to use this art.",
+    audio_invalid: "This is not a valid MP3 or MP4 audio file.",
+    audio_too_large: "This audio file is larger than 10 MB.",
+    audio_too_long: "This audio file is longer than 10 minutes.",
+    library_full: "The music library is full. Ask an admin about space.",
+    track_hidden: "This track is hidden and cannot be added.",
   } satisfies Record<ApiErrorCode, string>,
 } as const;
 
