@@ -229,3 +229,99 @@ describe("seat sets (db)", () => {
     expect(sets[1]).toMatchObject({ mode: "desk", chairKey: null, isDefault: false });
   });
 });
+
+describe("seat sets hardening (db)", () => {
+  it("deleting the default set is refused (55000 seat_sets_default_kept)", async () => {
+    const o = await seeded();
+    await refusedWith(
+      pool.query("delete from seat_sets where org_id = $1 and is_default", [o.orgId]),
+      "55000",
+      "seat_sets_default_kept",
+    );
+    expect(await standardId(o.orgId)).toBeTruthy();
+  });
+
+  it("un-defaulting the default set is refused", async () => {
+    const o = await seeded();
+    await refusedWith(
+      pool.query("update seat_sets set is_default = false where org_id = $1 and is_default", [
+        o.orgId,
+      ]),
+      "55000",
+      "seat_sets_default_kept",
+    );
+  });
+
+  it("moving the default set to another org is refused", async () => {
+    const o = await seeded();
+    const other = await seeded();
+    await refusedWith(
+      pool.query("update seat_sets set org_id = $2 where id = $1", [
+        await standardId(o.orgId),
+        other.orgId,
+      ]),
+      "55000",
+      "seat_sets_default_kept",
+    );
+  });
+
+  it("a non-default set can still be deleted and renamed; the default can still be renamed and edited", async () => {
+    const o = await seeded();
+    const id = (await insertSet(o.orgId, "Desks", "desk", "desk.single", null)).rows[0].id;
+    await pool.query("update seat_sets set name = 'Desks 2' where id = $1", [id]);
+    await pool.query("delete from seat_sets where id = $1", [id]);
+    await pool.query(
+      "update seat_sets set name = 'Main', hidden = false, updated_at = now() where org_id = $1 and is_default",
+      [o.orgId],
+    );
+    await pool.query("update seat_sets set is_default = true where org_id = $1 and is_default", [
+      o.orgId,
+    ]);
+    expect(
+      (await one("select name from seat_sets where id = $1", [await standardId(o.orgId)])).name,
+    ).toBe("Main");
+  });
+
+  it("a member insert after the default was renamed adds no Standard", async () => {
+    const o = await seeded();
+    await pool.query("update seat_sets set name = 'Main' where org_id = $1 and is_default", [
+      o.orgId,
+    ]);
+    await addMember(pool, o.orgId);
+    const rows = (await pool.query("select name from seat_sets where org_id = $1", [o.orgId])).rows;
+    expect(rows).toEqual([{ name: "Main" }]);
+  });
+
+  it('seed in an org with a non-default "Standard" and no default raises 23505 seat_sets_org_name_key', async () => {
+    const o = newOrg();
+    await pool.query("select map_items_seed($1)", [o.orgId]);
+    await insertSet(o.orgId, "Standard", "desk", "desk.single", null);
+    await refusedWith(
+      pool.query("select seat_sets_seed($1)", [o.orgId]),
+      "23505",
+      "seat_sets_org_name_key",
+    );
+    await refusedWith(addMember(pool, o.orgId), "23505", "seat_sets_org_name_key");
+    expect(
+      (
+        await one("select count(*)::int n from seat_sets where org_id = $1 and is_default", [
+          o.orgId,
+        ])
+      ).n,
+    ).toBe(0);
+    expect((await one("select count(*)::int n from members where org_id = $1", [o.orgId])).n).toBe(
+      0,
+    );
+  });
+
+  it("the seed still creates Standard in a new org with only non-clashing sets", async () => {
+    const o = newOrg();
+    await pool.query("select map_items_seed($1)", [o.orgId]);
+    await insertSet(o.orgId, "Desks", "desk", "desk.single", null);
+    await pool.query("select seat_sets_seed($1)", [o.orgId]);
+    const rows = (
+      await pool.query("select name from seat_sets where org_id = $1 and is_default", [o.orgId])
+    ).rows;
+    expect(rows).toEqual([{ name: "Standard" }]);
+  });
+});

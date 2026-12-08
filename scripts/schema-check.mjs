@@ -2843,6 +2843,103 @@ try {
     await q(`delete from map_item_catalogs where org_id = $1`, [org])();
   }
 
+  // 30 seat sets hardening (SIM-121)
+  {
+    const KEPT = "seat_sets_default_kept";
+    const defCount = async (/** @type {string} */ org) =>
+      (await c.query(`select count(*)::int n from seat_sets where org_id = $1`, [org])).rows[0].n;
+    const member = (/** @type {string} */ org) =>
+      q(
+        `insert into members (org_id, sub, email, display_name) values ($1, $2, 'n@simap.example', 'N')`,
+        [org, randomUUID()],
+      );
+    check(
+      "30 seat_sets_guard_default_trg exists",
+      (
+        await c.query(
+          `select 1 from pg_trigger t join pg_class r on r.oid = t.tgrelid
+            where t.tgname = 'seat_sets_guard_default_trg' and r.relname = 'seat_sets' and not t.tgisinternal`,
+        )
+      ).rowCount === 1,
+    );
+    check(
+      `30 default set delete refused (55000 ${KEPT})`,
+      refused(
+        await tx(q(`delete from seat_sets where org_id = $1 and is_default`, [A.org])),
+        "55000",
+        KEPT,
+      ),
+    );
+    check(
+      `30 default set un-default refused (55000 ${KEPT})`,
+      refused(
+        await tx(
+          q(`update seat_sets set is_default = false where org_id = $1 and is_default`, [A.org]),
+        ),
+        "55000",
+        KEPT,
+      ),
+    );
+    check(
+      `30 default set org move refused (55000 ${KEPT})`,
+      refused(
+        await tx(
+          q(`update seat_sets set org_id = $2 where org_id = $1 and is_default`, [A.org, B.org]),
+        ),
+        "55000",
+        KEPT,
+      ),
+    );
+    check(
+      "30 previous-image edit of the default (name, hidden=false) succeeds",
+      (await tx(
+        q(
+          `update seat_sets set name = 'Main', hidden = false, updated_at = now() where org_id = $1 and is_default`,
+          [A.org],
+        ),
+        false,
+      )) === null,
+    );
+    check(
+      "30 non-default set delete succeeds",
+      (await tx(async () => {
+        await c.query(
+          `insert into seat_sets (org_id, name, mode, desk_key, chair_key) values ($1, 'Tmp30', 'desk', 'desk.single', null)`,
+          [A.org],
+        );
+        await c.query(`delete from seat_sets where org_id = $1 and name = 'Tmp30'`, [A.org]);
+      }, false)) === null,
+    );
+    const org30 = randomUUID();
+    await member(org30)();
+    await c.query(`update seat_sets set name = 'Main' where org_id = $1 and is_default`, [org30]);
+    await member(org30)();
+    check(
+      "30 member insert in an org with a renamed default adds no set",
+      (await defCount(org30)) === 1,
+    );
+    const clash = randomUUID();
+    check(
+      `30 non-default Standard with no default: seed raises 23505 seat_sets_org_name_key`,
+      refused(
+        await tx(async () => {
+          await c.query(`select map_items_seed($1)`, [clash]);
+          await c.query(
+            `insert into seat_sets (org_id, name, mode, desk_key, chair_key) values ($1, 'Standard', 'desk', 'desk.single', null)`,
+            [clash],
+          );
+          await c.query(`select seat_sets_seed($1)`, [clash]);
+        }, false),
+        "23505",
+        "seat_sets_org_name_key",
+      ),
+    );
+    check(
+      "30 previous-image member insert succeeds",
+      (await tx(member(randomUUID()), false)) === null,
+    );
+  }
+
   // extras
   const reqIns = q(
     `insert into seat_requests (org_id, seat_id, subject_id, created_by_id) values ($1, $2, $3, $3)`,

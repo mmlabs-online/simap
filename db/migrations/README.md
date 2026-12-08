@@ -195,3 +195,17 @@ The app never migrates.
   A future library-key backfill must handle a name clash with an Admin-created name (`map_items_org_name_key`).
   Expand-only: the previous image's six-column inserts and updates keep working. Rollback note: no downgrade; rolling
   back past this release once SIM-140.4 has created rows is unsafe (the old editor's save drops custom fixtures).
+- Seat sets hardening (SIM-121, `20261208130000_seat_sets_harden.sql`, LAY-07 phase 2, D107): the trigger
+  `seat_sets_guard_default_trg` refuses deleting the default set, setting its `is_default` to false and moving it to
+  another org (SQLSTATE `55000`, constraint name `seat_sets_default_kept`); name, hidden and the other columns stay
+  editable and non-default sets can still be deleted. No truncate guard. `seat_sets_seed` (same signature) now inserts
+  Standard only when the org has no default, with the partial default index as the explicit conflict target: two
+  concurrent first members end with one row, and a clash on `seat_sets_org_name_key` (a non-default "Standard" and no
+  default) raises 23505 and fails the member insert that fired the seed instead of being swallowed. "Had a default"
+  equals "has a default" because the guard makes a default undeletable, so no marker column is needed. A pre-check
+  fails the migration (55000, message starts `SIM-121:`, one transaction, nothing changed) if any org has members or
+  seat sets but no default; fix that data first. A future org purge that must delete a default drops or disables the
+  trigger in its own migration. Expand-only: the previous image never deletes or un-defaults a set and only calls the
+  seed through the members trigger. Rollback note: forward-only, so a new migration runs `drop trigger
+  seat_sets_guard_default_trg on seat_sets; drop function seat_sets_guard_default();` and restores the old seed body
+  (`values (...) on conflict do nothing`, see `20261203120000_seat_sets.sql`); rolling the app back needs nothing.
