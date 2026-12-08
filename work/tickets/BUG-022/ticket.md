@@ -15,8 +15,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-08 |
-| Claimed by | claude@2026-12-08T06:00:00Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/358 |
 
 ## Report
 Ming, 2026-12-08: "character location bị reset khi không focus vào tab và reload". The character jumps back to its seat when the browser tab is not in focus and when the page is reloaded.
@@ -80,3 +80,14 @@ Ming now wants a different rule, so this is a behaviour change. **Spec conflict:
 - 2026-12-08 Ming (rule question): **"Keep until check-out"**. Reload and hidden tabs never reset. The position lives until check-out, check-in, seat move, day end, an invalidating layout change or a server restart. Fix now (option C).
 
 ## Handoff
+### 2026-12-08 — claude — DONE
+- Agent calls: 8, about 541k tokens in total:
+  - frontend-developer×1: 39k
+  - software-architect×1: 58k
+  - planner×1 (default model): 100k
+  - implementer×2 (default model): 87k + 24k
+  - reviewer×2 (default model): 77k + 64k
+  - security-ai-generated-code-auditor×1: 46k
+- Done: fixed directly through `/bug` option C under Ming's rule "Keep until check-out" (D170). Attempt 1 was REWORK because the adoption was lost when the layout loaded last. Attempt 2 is PASS, and security is PASS. Checks and test:db are green after merging main (SIM-090). PR #358.
+- In progress / next: Ming merges, then does the two-browser manual check.
+- Gotchas: a should-fix from the review remains (my-seats read error then Retry: the own tab draws the character at the seat until the next move); it is a follow-up in the PR. The throwaway local Postgres 16 is at `/var/tmp/simap-pg`, port 55432.
