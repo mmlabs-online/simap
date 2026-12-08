@@ -99,6 +99,9 @@ export type MoveInputProps = {
 };
 
 /** The presence view of the map (PRE-06): present/away, always-visible tags, open tags and a seat to focus. */
+/** How long a found seat (PRE-12) stays marked. */
+const FOUND_MS = 3000;
+
 export type PresenceMapProps = {
   /** The room shown; a change of room starts a new baseline for the walk animations (PRE-07). */
   roomId: string;
@@ -114,8 +117,8 @@ export type PresenceMapProps = {
   statuses?: Readonly<Record<string, PresenceStatus>>;
   /** Seat id to the live emote (PRE-11), over the character; for members present on the map. */
   emotes?: Readonly<Record<string, SeatEmote>>;
-  /** Focus this seat's button and scroll it into view when `n` changes. */
-  focusSeat: { code: string; n: number } | null;
+  /** Focus this seat's button and scroll it into view when `n` changes. `flash` (PRE-12) eases the scroll and marks the seat briefly. */
+  focusSeat: { code: string; n: number; flash?: boolean } | null;
   /** Other members' characters by seat id (GAME-032): drawn walking and standing or sitting away from their seat. */
   positions?: Readonly<Record<string, RemoteTarget>>;
   /** Click and arrow-key movement of the own character; absent for everyone who cannot move (PRE-09). */
@@ -440,6 +443,7 @@ export function RoomMap({
 
   const focusN = focusSeat?.n;
   const focusCode = focusSeat?.code;
+  const focusFlash = focusSeat?.flash === true;
   const shown = list !== null && effective !== null;
   useEffect(() => {
     if (focusCode === undefined || !shown) return;
@@ -447,7 +451,18 @@ export function RoomMap({
       `[data-map-seat="${CSS.escape(focusCode)}"]`,
     );
     el?.focus();
-    el?.scrollIntoView({ block: "center", inline: "center" });
+    el?.scrollIntoView({
+      block: "center",
+      inline: "center",
+      ...(focusFlash ? { behavior: reduced ? "auto" : "smooth" } : {}),
+    });
+    if (!focusFlash || !el) return;
+    el.setAttribute("data-found", "");
+    const t = window.setTimeout(() => el.removeAttribute("data-found"), FOUND_MS);
+    return () => {
+      window.clearTimeout(t);
+      el.removeAttribute("data-found");
+    };
     // Only a new request (n) moves focus, not a redraw.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusN]);

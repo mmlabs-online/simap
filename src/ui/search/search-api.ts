@@ -54,6 +54,12 @@ export function createSearchApi(fetcher: ApiFetch) {
         const members = readGroup<AllGroups["members"]["items"][number]>(o?.members);
         return seats && devices && members ? { seats, devices, members } : null;
       }),
+    /** First page of the seat group only (PRE-12 finds a member's seats). */
+    searchSeats: (q: string) =>
+      call<SearchGroup<AllGroups["seats"]["items"][number]>>(
+        new URLSearchParams({ q, kind: "seat" }),
+        (b) => readGroup((b as { seats?: unknown } | null)?.seats),
+      ),
     /** The next page of one group. */
     searchMore: (group: GroupKey, q: string, cursor: string) =>
       call<SearchGroup<AllGroups[GroupKey]["items"][number]>>(

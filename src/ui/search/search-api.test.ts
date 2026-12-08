@@ -74,4 +74,21 @@ describe("search-api", () => {
       }).api.searchAll("a"),
     ).toEqual({ ok: false, code: "unavailable" });
   });
+
+  it("searchSeats sends kind=seat and reads the seats group", async () => {
+    const a = fake(() => jsonRes({ seats: empty, devices: null, members: null }));
+    expect(await a.api.searchSeats("An")).toEqual({ ok: true, value: empty });
+    expect(Object.fromEntries(new URL(a.calls[0], "http://x").searchParams)).toEqual({
+      q: "An",
+      kind: "seat",
+    });
+    expect(await fake(() => jsonRes({ seats: null }, 200)).api.searchSeats("a")).toEqual({
+      ok: false,
+      code: "internal",
+    });
+    expect(await fake(() => jsonRes({}, 403)).api.searchSeats("a")).toEqual({
+      ok: false,
+      code: "internal",
+    });
+  });
 });

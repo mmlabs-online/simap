@@ -28,6 +28,7 @@ import {
   keepGoodRooms,
   roomCodeFromQuery,
 } from "@/lib/room-switcher";
+import { focusPlan, readyToFocus, type FindTarget } from "@/lib/find-colleague";
 import type { RoomDto } from "@/lib/rooms/types";
 import { offeredRooms } from "@/lib/rooms/visibility";
 import { canSteer, showBackToSeat, showSitHere, type MoveHandle } from "@/lib/sprites/move-input";
@@ -47,6 +48,8 @@ import { createRequestsApi } from "../requests/requests-api";
 import { createRoomsApi } from "../rooms/rooms-api";
 import { useRooms } from "../rooms/useRooms";
 import { RoomSwitcherView } from "../RoomSwitcher";
+import { findColleagueCopy } from "../copy/find-colleague";
+import { FindColleague } from "./FindColleague";
 import { RoomMapSection } from "../roomlayout";
 import { useAtlas } from "../roomlayout/useAtlas";
 import { useCatalogImages } from "../roomlayout/useCatalogImages";
@@ -230,7 +233,39 @@ function CheckinPageInner() {
   const { atlas: office } = useAtlas();
   // PRE-02 (D109): "Choose a seat" starts browse mode, which stays for the page load.
   const [browsing, setBrowsing] = useState(false);
-  const [focus, setFocus] = useState<{ code: string; n: number } | null>(null);
+  const [focus, setFocus] = useState<{ code: string; n: number; flash?: boolean } | null>(null);
+  // PRE-12: a found colleague's seat waits here until its room's map is shown.
+  const [pendingFind, setPendingFind] = useState<FindTarget | null>(null);
+  const [foundNote, setFoundNote] = useState("");
+  // The held layout lags the room during a reload: only a layout of the shown room counts.
+  const placedCodes = useMemo(
+    () => new Set(map.roomId === roomId ? mapView?.layout.seats.map((s) => s.code) : []),
+    [map.roomId, roomId, mapView?.layout],
+  );
+  const focusFound = (t: FindTarget) => {
+    setFocus((f) => ({ code: t.seatCode, n: (f?.n ?? 0) + 1, flash: true }));
+    setFoundNote(findColleagueCopy.announce(t.seatCode, t.roomCode));
+  };
+  const onFind = (target: FindTarget) => {
+    const plan = focusPlan({ shownRoomCode: shownCode, placedCodes, target });
+    setPendingFind(null);
+    if (plan.focusNow) focusFound(target);
+    else if (plan.navigateTo !== null) {
+      setPendingFind(target);
+      router.push(checkinRoomHref(pathname, plan.navigateTo, null), { scroll: false });
+    }
+  };
+  useEffect(() => {
+    if (
+      !pendingFind ||
+      !readyToFocus({ pending: pendingFind, shownRoomCode: shownCode, placedCodes })
+    )
+      return;
+    setPendingFind(null);
+    focusFound(pendingFind);
+    // focusFound only sets state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingFind, shownCode, placedCodes]);
   const mySeatId = myPresence.data?.presence?.seatId ?? "none";
   const firstRun = useRef(true);
   useEffect(() => {
@@ -653,14 +688,23 @@ function CheckinPageInner() {
           />
         }
         switcher={
-          <RoomSwitcherView
-            rooms={goodRooms}
-            current={shownCode}
-            onPick={(code) => {
-              const href = checkinGoTarget(pathname, code, shownCode);
-              if (href) router.push(href);
-            }}
-          />
+          <div className="flex w-full min-w-0 flex-col gap-2">
+            <RoomSwitcherView
+              rooms={goodRooms}
+              current={shownCode}
+              onPick={(code) => {
+                const href = checkinGoTarget(pathname, code, shownCode);
+                if (href) router.push(href);
+              }}
+            />
+            <FindColleague
+              apiFetch={apiFetch}
+              presenceApi={presenceApi}
+              atlas={office}
+              onFind={onFind}
+              announcement={foundNote}
+            />
+          </div>
         }
       />
       {shown.kind === "room" && (
