@@ -1,7 +1,16 @@
 import type { RoomPositionDto } from "@/lib/realtime/positions";
 import type { RoomPresenceMember } from "@/lib/presence/types";
-import { atSeat, moveTo, revalidate, settle, skip, type Ctx, type Motion } from "./move";
-import { MAX_WALKERS, type Who } from "./walk";
+import {
+  atSeat,
+  moveTo,
+  presenceMove,
+  revalidate,
+  settle,
+  skip,
+  type Ctx,
+  type Motion,
+} from "./move";
+import { MAX_WALKERS, type Intent, type Who } from "./walk";
 import { walkTarget, type Tile, type WalkGrid } from "./walk-path";
 
 /** Where another member's character is (PRE-09 shared positions): a tile, standing or sitting. */
@@ -80,6 +89,40 @@ export function reconcile(
     if (!next || !kept(next)) continue;
     if (!mine && next.walk && running(next, c.now)) walking += 1;
     out.set(seatId, next);
+  }
+  // A running presence walk (a walk-out or a move to a new seat from where the character stood) belongs to no target.
+  for (const [seatId, m] of prev) {
+    if (!out.has(seatId) && running(m, c.now) && isPresenceWalk(m)) out.set(seatId, m);
+  }
+  return out;
+}
+
+const isPresenceWalk = (m: Motion) =>
+  m.walk !== null && (m.walk.mode === "out" || m.rest.kind === "seat");
+
+/**
+ * A presence change of a character that stands away from its seat (GAME-035): a check-out walks out from the tile it
+ * stands on, a move walks to the new seat from there. The motion is keyed by the seat it ends at (the new seat on a
+ * move). Reduced motion or no free walker slot: the end state (the character is gone, or at the new seat).
+ */
+export function presenceRemote(
+  motions: ReadonlyMap<string, Motion>,
+  intents: readonly Intent[],
+  c: Ctx & { busy: number },
+): Map<string, Motion> {
+  const out = new Map(motions);
+  for (const intent of intents) {
+    if (intent.kind === "in") continue;
+    const from = intent.kind === "move" ? intent.from : intent.seat;
+    const to = intent.kind === "move" ? intent.to : intent.seat;
+    let walking = c.busy;
+    for (const m of out.values()) if (running(m, c.now)) walking += 1;
+    const next = presenceMove(out.get(from) ?? null, intent, {
+      ...c,
+      reduced: c.reduced || walking >= MAX_WALKERS,
+    });
+    out.delete(from);
+    if (next && kept(next)) out.set(to, next);
   }
   return out;
 }

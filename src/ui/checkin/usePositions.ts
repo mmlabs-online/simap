@@ -27,7 +27,14 @@ type Room = {
   timer: ReturnType<typeof setTimeout> | null;
   /** A 429 happened: read again once the resend has settled. */
   resync: boolean;
+  /** Counts the writes sent: a read that started before one is not proof of the server's state after it. */
+  writeSeq: number;
+  /** The last write the server accepted (the open reset included): what this tab last put there (GAME-035). */
+  ack: PositionWrite | null;
 };
+
+/** What a delivered snapshot says about this tab's own writes (GAME-035). */
+export type SnapshotMeta = { stable: boolean; ack: PositionWrite | null };
 
 /**
  * The positions of one room (PRE-09 shared positions) without React: reads coalesced (one in flight, one queued),
@@ -38,11 +45,17 @@ export function createPositionsSync(o: {
   api: PositionsApi;
   now: () => number;
   isVisible: () => boolean;
-  onSnapshot: (s: RoomPositionsResponse | null) => void;
+  /** `meta.stable`: no own write was sent, in flight or queued from before the read started until it arrived. */
+  onSnapshot: (s: RoomPositionsResponse | null, meta: SnapshotMeta | null) => void;
+  /** Called on every send of an own write: a snapshot delivered before it is no longer stable. */
+  onUnstable?: () => void;
   onRefused: (code: string, w: PositionWrite) => void;
 }) {
   let room: Room | null = null;
   let poll: ReturnType<typeof setInterval> | null = null;
+
+  const idle = (c: Room) =>
+    c.queue.inFlight === null && c.queue.queued === null && c.queue.holdUntil === null && !c.gate;
 
   const refresh = () => {
     const c = room;
@@ -55,9 +68,13 @@ export function createPositionsSync(o: {
     void (async () => {
       do {
         c.again = false;
+        const seq = c.writeSeq;
+        const quiet = idle(c);
         const r = await o.api.read(c.id);
         if (c !== room) return;
-        if (r.ok && r.value.roomId === c.id) o.onSnapshot(r.value);
+        if (r.ok && r.value.roomId === c.id) {
+          o.onSnapshot(r.value, { stable: quiet && seq === c.writeSeq && idle(c), ack: c.ack });
+        }
       } while (c.again);
       c.loading = false;
     })();
@@ -76,8 +93,11 @@ export function createPositionsSync(o: {
     }
     const w = d.send;
     if (w === null) return;
+    c.writeSeq += 1;
+    o.onUnstable?.();
     void o.api.write(c.id, w).then((r) => {
       if (c !== room) return;
+      if (r.ok) c.ack = w;
       const done = writeDone(c.queue, r, o.now());
       c.queue = done.state;
       if (done.refused) o.onRefused(done.refused.code, done.refused.write);
@@ -99,7 +119,7 @@ export function createPositionsSync(o: {
     open(id: string | null, steer: boolean) {
       if (room?.timer) clearTimeout(room.timer);
       room = null;
-      o.onSnapshot(null);
+      o.onSnapshot(null, null);
       if (id === null) return;
       const c: Room = {
         id,
@@ -110,6 +130,8 @@ export function createPositionsSync(o: {
         queue: steer ? queueWrite(EMPTY_QUEUE, { kind: "reset" }) : EMPTY_QUEUE,
         timer: null,
         resync: false,
+        writeSeq: 0,
+        ack: null,
       };
       room = c;
       if (steer) pump(c);
@@ -160,7 +182,11 @@ export function usePositions(
   roomId: string | null,
   o: { steer: boolean; live: boolean; onRefused?: (code: string, w: PositionWrite) => void },
 ) {
-  const [state, setState] = useState<RoomPositionsResponse | null>(null);
+  const [state, setState] = useState<{
+    snapshot: RoomPositionsResponse | null;
+    stable: boolean;
+    ack: PositionWrite | null;
+  }>({ snapshot: null, stable: false, ack: null });
   const latest = useRef(o);
   latest.current = o;
   const sync = useMemo(
@@ -169,7 +195,9 @@ export function usePositions(
         api,
         now: () => Date.now(),
         isVisible: () => document.visibilityState === "visible",
-        onSnapshot: setState,
+        onSnapshot: (snapshot, meta) =>
+          setState({ snapshot, stable: meta?.stable ?? false, ack: meta?.ack ?? null }),
+        onUnstable: () => setState((p) => (p.stable ? { ...p, stable: false } : p)),
         onRefused: (code, w) => latest.current.onRefused?.(code, w),
       }),
     [api],
@@ -185,7 +213,9 @@ export function usePositions(
   }, [sync, o.live]);
   useEffect(() => () => sync.dispose(), [sync]);
   return {
-    snapshot: state && state.roomId === roomId ? state : null,
+    snapshot: state.snapshot && state.snapshot.roomId === roomId ? state.snapshot : null,
+    /** What this tab last wrote and whether the snapshot is safe to compare with it (GAME-035). */
+    own: { stable: state.stable, ack: state.ack },
     refresh: sync.refresh,
     write: sync.write,
   };

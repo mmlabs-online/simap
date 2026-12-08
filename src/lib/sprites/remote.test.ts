@@ -4,6 +4,7 @@ import type { RoomLayout } from "./layout";
 import { atSeat, type Motion } from "./move";
 import {
   positionsBySeat,
+  presenceRemote,
   reconcile,
   remoteHiddenSeats,
   remoteWalking,
@@ -229,5 +230,68 @@ describe("remote helpers", () => {
     ]);
     expect(revalidateRemote(m, grid).size).toBe(0);
     expect(revalidateRemote(skipRemote(first()), grid).size).toBe(1);
+  });
+});
+
+describe("presenceRemote (GAME-035)", () => {
+  const standing = () => {
+    const first = run({ a: { x: 5, y: 3, sit: false } });
+    return new Map(settleRemote(first, { grid, now: 100_000, reduced: false, transition: false }));
+  };
+  const out = { kind: "out", seat: "a", who: whos.a } as const;
+  const at = (over: Partial<ReturnType<typeof ctx>> = {}) => ctx({ now: 100_000, ...over });
+
+  it("presenceRemote walks an away member out from the standing tile", () => {
+    const m0 = standing();
+    expect(m0.get("a")!.walk).toBeNull();
+    const m = presenceRemote(m0, [out], at()).get("a")!;
+    expect(m.walk!.mode).toBe("out");
+    expect(m.walk!.path[0]).toEqual({ x: 5, y: 3 });
+    expect(grid.entries).toContainEqual(m.walk!.path.at(-1));
+  });
+
+  it("presenceRemote moves a standing member to the new seat from the tile, keyed by the new seat", () => {
+    const m0 = standing();
+    const r = presenceRemote(m0, [{ kind: "move", from: "a", to: "b", who: whos.a }], at());
+    expect(r.has("a")).toBe(false);
+    const m = r.get("b")!;
+    expect(m.walk!.path[0]).toEqual({ x: 5, y: 3 });
+    expect(m.walk!.hideSeat).toBe("b");
+  });
+
+  it("presenceRemote with reduced motion or no walker slot removes the out motion", () => {
+    expect(presenceRemote(standing(), [out], at({ reduced: true })).size).toBe(0);
+    expect(presenceRemote(standing(), [out], at({ busy: MAX_WALKERS })).size).toBe(0);
+  });
+
+  it("reconcile carries a running out-walk of a member who left presence", () => {
+    const walking = presenceRemote(standing(), [out], at());
+    const r = reconcile(
+      walking,
+      { targets: {}, present: new Set(["b", "c"]), who: (s) => whos[s] ?? null },
+      at({ now: 100_100 }),
+    );
+    expect(r.get("a")).toBe(walking.get("a"));
+  });
+
+  it("settleRemote removes a finished out-walk", () => {
+    const walking = presenceRemote(standing(), [out], at());
+    const w = walking.get("a")!.walk!;
+    const done = settleRemote(walking, {
+      grid,
+      now: w.t0 + w.duration + 1,
+      reduced: false,
+      transition: false,
+    });
+    expect(done.size).toBe(0);
+  });
+
+  it("reconcile still drops a present member with no target (jump to seat)", () => {
+    const r = reconcile(
+      standing(),
+      { targets: {}, present, who: (s) => whos[s] ?? null },
+      at({ now: 100_100 }),
+    );
+    expect(r.size).toBe(0);
   });
 });

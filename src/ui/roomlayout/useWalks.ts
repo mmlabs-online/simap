@@ -11,9 +11,10 @@ import {
   skipAll,
   startWalks,
   type Baseline,
+  type Intent,
   type WalkState,
 } from "@/lib/sprites/walk";
-import { splitOwn } from "@/lib/sprites/move";
+import { splitIntents } from "@/lib/sprites/move";
 import type { WalkGrid } from "@/lib/sprites/walk-path";
 import type { OwnMove } from "./ownMove";
 
@@ -30,7 +31,14 @@ type Input = {
   own: OwnMove;
   ownWalking: boolean;
   /** Other members' characters (GAME-032): Esc ends their walks too. */
-  remote: { skip(): void };
+  remote: {
+    skip(): void;
+    get(): ReadonlyMap<string, unknown>;
+    presence(
+      intents: readonly Intent[],
+      c: { grid: WalkGrid; reduced: boolean; transition: boolean; busy: number },
+    ): void;
+  };
   remoteWalking: boolean;
 };
 
@@ -60,8 +68,16 @@ export function useWalks({
     baseline.current = step.baseline;
     if (step.intents.length === 0 || !grid) return;
     // The member's own seat never reaches the presence walks: the controller walks from where the character is.
-    const { own: mine, others } = splitOwn(step.intents, own.get().ownSeed);
+    const {
+      own: mine,
+      remote: away,
+      others,
+    } = splitIntents(step.intents, own.get().ownSeed, new Set(remote.get().keys()));
     if (mine.length > 0) own.presence(mine, { grid, reduced, transition });
+    // Another member standing away from the seat walks out (or moves) from where they stand (GAME-035).
+    if (away.length > 0) {
+      remote.presence(away, { grid, reduced, transition, busy: state.walks.length });
+    }
     if (others.length > 0) {
       setState((s) => startWalks(s, others, grid, performance.now(), { reduced, transition }));
     }

@@ -317,3 +317,80 @@ describe("createOwnMove onDestination (GAME-032)", () => {
     expect(r.writes).toEqual([{ kind: "move", x: 6, y: 2, sit: false }]);
   });
 });
+
+describe("adoptRemote (GAME-035)", () => {
+  const to = (x: number, y: number): PositionWrite => ({ kind: "move", x, y, sit: false });
+
+  it("adoptRemote walks to an adopted tile without calling onDestination", () => {
+    const s = setup();
+    s.store.adoptRemote(to(6, 2));
+    expect(s.motion()).toMatchObject({ rest: { kind: "stand", tile: { x: 6, y: 2 } } });
+    expect(s.motion()!.walk).not.toBeNull();
+    s.at(end(s.motion()!));
+    s.store.settle();
+    expect(s.writes).toEqual([]);
+    expect(s.store.get().said).toBeNull();
+  });
+
+  it("adoptRemote of a reset jumps to the seat without a walk or a write", () => {
+    const s = setup();
+    s.store.intent({ kind: "goto", tile: { x: 6, y: 2 } });
+    s.at(end(s.motion()!));
+    s.store.settle();
+    s.writes.length = 0;
+    s.store.adoptRemote({ kind: "reset" });
+    expect(s.motion()).toMatchObject({ rest: { kind: "seat" }, walk: null });
+    expect(s.writes).toEqual([]);
+  });
+
+  it("adoptRemote of the current destination is a no-op", () => {
+    const s = setup();
+    s.store.intent({ kind: "goto", tile: { x: 6, y: 2 } });
+    const m = s.motion();
+    s.store.adoptRemote(to(6, 2));
+    expect(s.motion()).toBe(m);
+    const seat = setup();
+    const before = seat.motion();
+    seat.store.adoptRemote({ kind: "reset" });
+    expect(seat.motion()).toBe(before);
+  });
+
+  it("adoptRemote during a walk is held and applied at settle, without a write", () => {
+    const s = setup();
+    s.store.intent({ kind: "goto", tile: { x: 6, y: 2 } });
+    s.writes.length = 0;
+    s.at(s.now() + 10);
+    s.store.adoptRemote(to(3, 3));
+    expect(s.motion()).toMatchObject({ rest: { tile: { x: 6, y: 2 } } });
+    s.at(end(s.motion()!));
+    s.store.settle();
+    expect(s.motion()).toMatchObject({ rest: { kind: "stand", tile: { x: 3, y: 3 } } });
+    expect(s.writes).toEqual([]);
+  });
+
+  it("a local intent drops a held adoption", () => {
+    const s = setup();
+    s.store.intent({ kind: "goto", tile: { x: 6, y: 2 } });
+    s.store.adoptRemote(to(3, 3));
+    s.store.intent({ kind: "goto", tile: { x: 6, y: 3 } });
+    s.at(end(s.motion()!));
+    s.store.settle();
+    expect(s.motion()).toMatchObject({ rest: { tile: { x: 6, y: 3 } } });
+  });
+
+  it("adoptRemote does not announce", () => {
+    const s = setup();
+    s.store.adoptRemote(to(6, 2));
+    s.at(end(s.motion()!));
+    s.store.settle();
+    expect(s.store.get().said).toBeNull();
+  });
+
+  it("adoptRemote is ignored while the motion seat differs from the own seat", () => {
+    const s = setup();
+    s.store.sync(s.input({ ownSeatId: "b", presence: { a: "present" } }));
+    expect(s.motion()!.seatId).toBe("a");
+    s.store.adoptRemote(to(6, 2));
+    expect(s.motion()).toMatchObject({ seatId: "a", rest: { kind: "seat" } });
+  });
+});
