@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux, api, db |
@@ -11,7 +11,7 @@
 | Needs Ming | M-108 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-08T01:01:09Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -48,8 +48,15 @@ A checked-in member can set a short status (Busy, In a meeting, At lunch, Focus)
 - Manual: two browsers in one room; set each status, check map icon and Online list; check out and back in.
 
 ## Notes / answers from Ming
+Waiting for Ming: plan approval (High tier) — M-149.
 - 2026-12-08 Ming (M-108): "Làm, 4 trạng thái" → D156; scope written as spec PRE-10. Ticket refined from the parked idea.
 
 ## Handoff
 - 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-108.
 - 2026-12-08 — claude — scope decided (M-108, D156); spec PRE-10 added; ticket refined, unparked, runnable.
+
+### 2026-12-08 — claude — BLOCKED
+- Agent calls: 3 (frontend-developer×1 40k, ux-architect×1 37k, planner×1 123k; default models)
+- Done: consult (frontend-developer, ux-architect; max 2 consultants, db/api not consulted); plan.md READY, no blocking questions.
+- In progress / next: Ming approves the plan (M-149, migration = High path); then /run SIM-089 resumes at IMPLEMENT.
+- Gotchas: status must be reset on same-day reopen, check-out and system end (end.ts); map redraw needs its own status key; column named `status_key` (members already has `status`).
