@@ -34,14 +34,20 @@ function setup(opts: { visible?: boolean } = {}) {
   } as unknown as PositionsApi;
   const snaps: (RoomPositionsResponse | null)[] = [];
   const refused: string[] = [];
+  const metas: ({ stable: boolean; ack: PositionWrite | null } | null)[] = [];
+  const unstable = { n: 0 };
   const sync = createPositionsSync({
     api,
     now: () => Date.now(),
     isVisible: () => opts.visible ?? true,
-    onSnapshot: (s) => snaps.push(s),
+    onSnapshot: (s, m) => {
+      snaps.push(s);
+      metas.push(m);
+    },
+    onUnstable: () => (unstable.n += 1),
     onRefused: (c) => refused.push(c),
   });
-  return { sync, reads, writes, snaps, refused };
+  return { sync, reads, writes, snaps, refused, metas, unstable };
 }
 const flush = () => vi.advanceTimersByTimeAsync(0);
 const ok = <T>(value: T): PositionsResult<T> => ({ ok: true, value });
@@ -184,5 +190,100 @@ describe("createPositionsSync", () => {
     await vi.advanceTimersByTimeAsync(POSITIONS_POLL_MS * 2);
     expect(h.reads).toHaveLength(1);
     h.sync.dispose();
+  });
+});
+
+describe("createPositionsSync own writes (GAME-035)", () => {
+  const mv: PositionWrite = { kind: "move", x: 3, y: 1, sit: false };
+
+  it("ack is the last ok write, including the open reset", async () => {
+    const s = setup();
+    s.sync.open("r1", true);
+    s.writes[0].d.resolve(ok(null));
+    await flush();
+    s.reads[0].d.resolve(ok(snap("r1")));
+    await flush();
+    expect(s.metas.at(-1)).toEqual({ stable: true, ack: { kind: "reset" } });
+    s.sync.write(mv);
+    s.writes[1].d.resolve(ok(null));
+    await flush();
+    s.sync.refresh();
+    s.reads[1].d.resolve(ok(snap("r1")));
+    await flush();
+    expect(s.metas.at(-1)).toEqual({ stable: true, ack: mv });
+  });
+
+  it("a read that overlaps a write is delivered unstable", async () => {
+    const s = setup();
+    s.sync.open("r1", false);
+    s.sync.write(mv);
+    expect(s.writes).toHaveLength(1);
+    s.reads[0].d.resolve(ok(snap("r1")));
+    await flush();
+    expect(s.metas.at(-1)?.stable).toBe(false);
+    // A read that started while the write was in flight stays unstable after the write settled.
+    s.sync.refresh();
+    s.writes[0].d.resolve(ok(null));
+    await flush();
+    s.reads[1].d.resolve(ok(snap("r1")));
+    await flush();
+    expect(s.metas.at(-1)?.stable).toBe(false);
+    // A read that started after it is stable.
+    s.sync.refresh();
+    s.reads[2].d.resolve(ok(snap("r1")));
+    await flush();
+    expect(s.metas.at(-1)).toEqual({ stable: true, ack: mv });
+  });
+
+  it("a write sent after a stable read marks the snapshot unstable", async () => {
+    const s = setup();
+    s.sync.open("r1", false);
+    s.reads[0].d.resolve(ok(snap("r1")));
+    await flush();
+    expect(s.metas.at(-1)?.stable).toBe(true);
+    expect(s.unstable.n).toBe(0);
+    s.sync.write(mv);
+    expect(s.unstable.n).toBe(1);
+  });
+
+  it("a refused write keeps the previous ack", async () => {
+    const s = setup();
+    s.sync.open("r1", false);
+    s.sync.write(mv);
+    s.writes[0].d.resolve(ok(null));
+    await flush();
+    s.sync.write({ kind: "move", x: 4, y: 1, sit: true });
+    s.writes[1].d.resolve({ ok: false, code: "spot_taken" });
+    await flush();
+    s.reads[0].d.resolve(ok(snap("r1")));
+    await flush();
+    s.reads.at(-1)?.d.resolve(ok(snap("r1")));
+    await flush();
+    expect(s.reads).toHaveLength(2);
+    expect(s.metas.at(-1)).toEqual({ stable: true, ack: mv });
+  });
+
+  it("adopt sets the base: a later snapshot with the adopted entry is no longer foreign", async () => {
+    const s = setup();
+    s.sync.open("r1", true);
+    s.writes[0].d.resolve(ok(null));
+    await flush();
+    s.reads[0].d.resolve(ok(snap("r1")));
+    await flush();
+    expect(s.metas.at(-1)?.ack).toEqual({ kind: "reset" });
+    s.sync.adopt(mv);
+    s.sync.refresh();
+    s.reads[1].d.resolve(ok(snap("r1")));
+    await flush();
+    expect(s.metas.at(-1)).toEqual({ stable: true, ack: mv });
+    // An own write sent afterwards wins again.
+    const mv2: PositionWrite = { kind: "move", x: 5, y: 2, sit: false };
+    s.sync.write(mv2);
+    s.writes[1].d.resolve(ok(null));
+    await flush();
+    s.sync.refresh();
+    s.reads[2].d.resolve(ok(snap("r1")));
+    await flush();
+    expect(s.metas.at(-1)?.ack).toEqual(mv2);
   });
 });

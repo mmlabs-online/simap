@@ -20,10 +20,9 @@ export type MapItemImageCheck =
     };
 
 /** Client check before sending: byte size first (no read), then the PNG structure, then the size for the direction. */
-export async function checkMapItemImage(
+export async function checkArtPng(
   file: { size: number; arrayBuffer(): Promise<ArrayBuffer> },
-  item: ArtItem,
-  dir: Direction,
+  fits: (px: Px) => boolean,
 ): Promise<MapItemImageCheck> {
   const max = MAP_ITEM_LIMITS.imageBytes;
   if (file.size > max) return { ok: false, code: "image_too_large" };
@@ -37,10 +36,15 @@ export async function checkMapItemImage(
   const png = parsePng(bytes);
   if (!png.ok) return { ok: false, code: "image_not_png" };
   const px = { width: png.width, height: png.height };
-  return mapItemImageFits(item, dir, item.w, item.h, px)
-    ? { ok: true, bytes }
-    : { ok: false, code: "image_bad_size", px };
+  return fits(px) ? { ok: true, bytes } : { ok: false, code: "image_bad_size", px };
 }
+
+export const checkMapItemImage = (
+  file: { size: number; arrayBuffer(): Promise<ArrayBuffer> },
+  item: ArtItem,
+  dir: Direction,
+): Promise<MapItemImageCheck> =>
+  checkArtPng(file, (px) => mapItemImageFits(item, dir, item.w, item.h, px));
 
 /** Map item messages: the 64 KB and per-direction size limits, never the device-type texts. */
 export function artErrorMessage(code: string, item: ArtItem, dir: Direction, px?: Px): string {

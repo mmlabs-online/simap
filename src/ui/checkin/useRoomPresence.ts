@@ -12,6 +12,7 @@ import {
 export function useRoomPresence(api: PresenceApi, roomId: string | null) {
   const [state, setState] = useState<RoomPresenceState>(INITIAL);
   const counter = useRef(0);
+  const [answered, setAnswered] = useState(0);
   const mounted = useRef(true);
 
   useEffect(() => {
@@ -31,6 +32,7 @@ export function useRoomPresence(api: PresenceApi, roomId: string | null) {
       if (!quiet) setState(INITIAL);
       const r = await api.room(roomId);
       if (!mounted.current || id !== counter.current) return r.ok;
+      setAnswered(id);
       setState((prev) => applyRoomPresenceResult(prev, r, quiet));
       return r.ok;
     },
@@ -43,5 +45,8 @@ export function useRoomPresence(api: PresenceApi, roomId: string | null) {
     void load(false);
   }, [load]);
 
-  return { ...state, refresh };
+  /** `answered`: the id of the last request that completed (ok or failed) and was not stale; `nextSeq` is the id the next request gets (GAME-035). */
+  const nextSeq = useCallback(() => counter.current + 1, []);
+
+  return { ...state, refresh, answered, nextSeq };
 }

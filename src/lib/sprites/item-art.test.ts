@@ -7,12 +7,15 @@ import {
   itemBox,
   itemImageId,
   parseItemImageId,
+  parseSetImageId,
   placedArtEntries,
   resolveItemArt,
+  setImageId,
 } from "./item-art";
 import type { LayoutItem, RoomLayout } from "./layout";
 import { ROTATION_TO_DIR, chairFor } from "./placement";
 import type { SpriteFrame, SpriteManifest } from "./types";
+import { SEAT_SET_ART_ROLES } from "@/lib/seat-sets/types";
 import type { SeatShape } from "@/lib/seat-sets/shape";
 
 const manifest = JSON.parse(
@@ -248,6 +251,44 @@ describe("image ids", () => {
     });
     expect(parseItemImageId("0b6a1e55-2d6b-4a77-9d5b-7c1b3f0e2a11")).toBeNull();
     expect(parseItemImageId("item:x|q")).toBeNull();
+  });
+});
+
+describe("set image ids", () => {
+  it("setImageId / parseSetImageId round trip for desk and chair, every dir", () => {
+    for (const role of ["desk", "chair"] as const)
+      for (const dir of ["n", "e", "s", "w"] as const)
+        expect(parseSetImageId(setImageId("set-1", role, dir))).toEqual({
+          setId: "set-1",
+          role,
+          dir,
+        });
+    expect(setImageId("a", "desk", "s")).toBe("set:a|desk|s");
+  });
+
+  it("parseSetImageId rejects item: ids, a bare uuid, empty id, unknown role or dir, wrong part count", () => {
+    for (const id of [
+      "item:desk.single|s",
+      "0b6a1e55-2d6b-4a77-9d5b-7c1b3f0e2a11",
+      "set:|desk|s",
+      "set:a|seat|s",
+      "set:a|Desk|s",
+      "set:a|desk|x",
+      "set:a|desk",
+      "set:a|desk|s|n",
+    ])
+      expect(parseSetImageId(id)).toBeNull();
+  });
+
+  it("parseItemImageId returns null for a set: id; parseSetImageId returns null for an item: id", () => {
+    expect(parseItemImageId(setImageId("a", "desk", "s"))).toBeNull();
+    expect(parseSetImageId(itemImageId("desk.single", "s"))).toBeNull();
+  });
+
+  it("the inline role list equals SEAT_SET_ART_ROLES", () => {
+    for (const role of SEAT_SET_ART_ROLES)
+      expect(parseSetImageId(`set:a|${role}|s`)?.role).toBe(role);
+    expect(SEAT_SET_ART_ROLES).toHaveLength(2);
   });
 });
 

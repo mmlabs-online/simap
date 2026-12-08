@@ -9,6 +9,8 @@ import { bubbleSeats } from "@/lib/chat/bubbles";
 import { openTagSeats } from "@/lib/presence/open-tags";
 import { seatPresenceMap } from "@/lib/presence/seat-presence";
 import { showStatusPicker, statusBySeat, statusKey } from "@/lib/presence/status";
+import { ownForeign, ownPosition } from "@/lib/realtime/own-entry";
+import { EMPTY_HOLD, holdCleared, holdKey, type HoldState } from "@/lib/realtime/position-hold";
 import { positionsBySeat } from "@/lib/sprites/remote";
 import { whosHereRows } from "@/lib/presence/whos-here";
 import {
@@ -271,10 +273,51 @@ function CheckinPageInner() {
     },
   });
   refreshPositions.current = positions.refresh;
+  // GAME-035: a position cleared while its member is still in the room list is kept until a presence answer requested
+  // after it arrives, so a check-out in between walks out from the tile instead of jumping to the seat first.
+  const heldRef = useRef<HoldState>(EMPTY_HOLD);
+  const memberIds = useMemo(
+    () => (members ? new Set(members.map((m) => m.memberId)) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [memberKey],
+  );
+  const { answered, nextSeq } = roomPresence;
+  const hold = useMemo(() => {
+    const r = holdCleared(heldRef.current, {
+      roomId,
+      positions: positions.snapshot?.positions ?? null,
+      memberIds,
+      answered,
+      nextSeq: nextSeq(),
+    });
+    heldRef.current = r.state;
+    return r;
+  }, [positions.snapshot, memberIds, answered, nextSeq, roomId]);
+  const holding = holdKey(hold.state);
+  useEffect(() => {
+    if (holding !== "") void poll.refreshNow();
+    // A new hold asks for a fresh presence answer once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [holding]);
   const remoteNow =
     members && positions.snapshot
-      ? positionsBySeat(positions.snapshot.positions, members, my?.seatId ?? null)
+      ? positionsBySeat(hold.positions, members, my?.seatId ?? null)
       : NO_POSITIONS;
+  // GAME-035: the own entry another tab wrote (last write wins); only the tab that steers draws the own character.
+  const ownRemote =
+    steer && my && members
+      ? ownForeign({
+          entry: ownPosition(hold.positions, members, my.seatId),
+          ...positions.own,
+        })
+      : null;
+  // The adopted entry becomes the comparison base, so a later entry equal to the old own write is foreign again.
+  const ownRemoteKey = JSON.stringify(ownRemote);
+  const adoptOwn = positions.adopt;
+  useEffect(() => {
+    if (ownRemote) adoptOwn(ownRemote);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [adoptOwn, ownRemoteKey]);
   // Keyed by value so a read with the same answer does not redraw the map.
   const remoteKey = JSON.stringify(remoteNow);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -311,6 +354,7 @@ function CheckinPageInner() {
                   takenSitSpots,
                   onAwayChange: setAway,
                   onDestination: positions.write,
+                  ownRemote,
                   handle: moveHandle,
                 }
               : undefined,

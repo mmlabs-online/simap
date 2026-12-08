@@ -101,4 +101,25 @@ describe("createRemoteMoves", () => {
     s.store.sync(s.input({ roomId: "r2", grid: null }));
     expect(s.store.get().size).toBe(0);
   });
+
+  it("presence out of a standing member keeps walking across a following sync", () => {
+    const s = setup();
+    s.store.sync(s.input());
+    const w = s.store.get().get("a")!.walk!;
+    s.at(w.t0 + w.duration + 10);
+    s.store.settle();
+    expect(s.store.get().get("a")!.walk).toBeNull();
+    s.store.presence([{ kind: "out", seat: "a", who: { seed: "ma", look: null } }], {
+      grid,
+      reduced: false,
+      transition: false,
+      busy: 0,
+    });
+    const out = s.store.get().get("a")!;
+    expect(out.walk!.mode).toBe("out");
+    expect(out.walk!.path[0]).toEqual({ x: 6, y: 2 });
+    // The position and the presence answer follow: no target, member gone.
+    s.store.sync(s.input({ targets: {}, presence: { a: "empty" } as never }));
+    expect(s.store.get().get("a")).toBe(out);
+  });
 });

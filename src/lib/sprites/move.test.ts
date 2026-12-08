@@ -14,7 +14,7 @@ import {
   revalidate,
   settle,
   skip,
-  splitOwn,
+  splitIntents,
   type Ctx,
   type Motion,
 } from "./move";
@@ -385,17 +385,33 @@ describe("labels and routing", () => {
     expect(ownHiddenSeat(m)).toBe("a");
   });
 
-  it("splitOwn routes by avatar seed", () => {
+  it("splitIntents keeps in intents and seats without a remote motion in others, own by seed first", () => {
     const other = { seed: "m2", look: null };
     const intents: Intent[] = [
       { kind: "in", seat: "a", who },
       { kind: "out", seat: "b", who: other },
       { kind: "move", from: "a", to: "b", who },
+      { kind: "in", seat: "b", who: other },
     ];
-    const s = splitOwn(intents, "m1");
+    const s = splitIntents(intents, "m1", new Set(["a", "b"]));
     expect(s.own.map((i) => i.kind)).toEqual(["in", "move"]);
-    expect(s.others.map((i) => i.kind)).toEqual(["out"]);
-    expect(splitOwn(intents, null)).toEqual({ own: [], others: intents });
+    expect(s.remote.map((i) => i.kind)).toEqual(["out"]);
+    expect(s.others.map((i) => i.kind)).toEqual(["in"]);
+    expect(splitIntents(intents, null, new Set())).toEqual({
+      own: [],
+      remote: [],
+      others: intents,
+    });
+  });
+
+  it("splitIntents routes out and move intents of seats with a remote motion to remote", () => {
+    const other = { seed: "m2", look: null };
+    const out: Intent = { kind: "out", seat: "b", who: other };
+    const move: Intent = { kind: "move", from: "b", to: "a", who: other };
+    const s = splitIntents([out, move], "m1", new Set(["b"]));
+    expect(s.remote).toEqual([out, move]);
+    expect(s.others).toEqual([]);
+    expect(splitIntents([out, move], "m1", new Set(["a"])).others).toEqual([out, move]);
   });
 });
 
