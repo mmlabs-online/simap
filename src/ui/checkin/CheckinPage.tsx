@@ -29,6 +29,7 @@ import {
   roomCodeFromQuery,
 } from "@/lib/room-switcher";
 import { focusPlan, readyToFocus, type FindTarget } from "@/lib/find-colleague";
+import { atLeast } from "@/lib/auth/tier";
 import type { RoomDto } from "@/lib/rooms/types";
 import { offeredRooms } from "@/lib/rooms/visibility";
 import { canSteer, showBackToSeat, showSitHere, type MoveHandle } from "@/lib/sprites/move-input";
@@ -84,6 +85,9 @@ import { createEmotesApi } from "./emotes-api";
 import { createPositionsApi } from "./positions-api";
 import { useEmotes } from "./useEmotes";
 import { usePositions } from "./usePositions";
+import { createJukeboxApi } from "../music/jukebox-api";
+import { MusicPanel } from "../music/MusicPanel";
+import { createMusicApi } from "../music/music-api";
 import { MuteButton } from "../music/MuteButton";
 import { NowPlaying } from "../music/NowPlaying";
 import { createRoomMusicApi } from "../music/room-music-api";
@@ -418,7 +422,11 @@ function CheckinPageInner() {
   useEffect(() => {
     if (!steer) setAway(false);
   }, [steer]);
-  const openMusicPanel = () => {};
+  const [musicOpen, setMusicOpen] = useState(false);
+  useEffect(() => setMusicOpen(false), [roomId]);
+  const jukeboxApi = useMemo(() => createJukeboxApi(apiFetch), [apiFetch]);
+  const musicApi = useMemo(() => createMusicApi(apiFetch), [apiFetch]);
+  const openMusicPanel = () => setMusicOpen(true);
   const presenceView =
     mapView && roomId !== null
       ? {
@@ -437,7 +445,6 @@ function CheckinPageInner() {
           statuses,
           emotes: emoteBySeat,
           positions: remote,
-          // SIM-159 fills the open hook.
           jukebox: {
             playing:
               music.snapshot?.state.status === "playing" &&
@@ -763,6 +770,18 @@ function CheckinPageInner() {
               }
             />
           }
+        />
+      )}
+      {roomId !== null && (
+        <MusicPanel
+          open={musicOpen}
+          roomId={roomId}
+          state={music.snapshot?.state ?? null}
+          isAdmin={tier !== null && atLeast(tier, "admin")}
+          jukeboxApi={jukeboxApi}
+          musicApi={musicApi}
+          refresh={music.refresh}
+          onClose={() => setMusicOpen(false)}
         />
       )}
     </>
