@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-07 |
-| Claimed by | claude@2026-12-08T00:48:35Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/344 |
 
 Track: GAME (runs on `main`, D144). Split from GAME-029 (AC2) in batch 2026-12-07-3, question 1 (Ming: default yes).
 
@@ -49,3 +49,10 @@ Spec PRE-06 as amended (away-from-seat look, `:1383-1385`); PRE-09 *Drawing* (`:
 - 2026-12-08: batch questions 1–4 answered at their defaults (see work/batches/2026-12-08-1.md).
 
 ## Handoff
+
+### 2026-12-08 — claude — DONE
+- Agent calls: 5 (frontend-developer×1 opus 42k, ux-architect×1 opus 31k, planner×1 opus 102k, implementer×1 opus 91k, reviewer×1 opus 61k; totals as reported by the Agent tool, in+out combined) — 5 calls, ~327k tokens.
+- Done: vacant seat look, follow tag and bubble, seat label; review PASS attempt 1; PR #344 (session branch → main).
+- In progress / next: auto-merge after green CI (Medium, merge approved); then GAME-035 builds on this.
+- Gotchas: tests run without a DOM; visual checks are Ming's after merge.
+
