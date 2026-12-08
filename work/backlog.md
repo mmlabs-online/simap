@@ -317,6 +317,15 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-140.4 | Map items: create and duplicate API for new item kinds | BACKLOG | P2 | M | api, security | SIM-140.3 | none | 0 | 2026-12-06 |
 | SIM-140.5 | Map items page: New item and Duplicate | BACKLOG | P2 | M | ui, ux | SIM-140.4 | none | 0 | 2026-12-06 |
 | SIM-140.6 | AI layout (LAY-08) offers Admin-created items | BLOCKED | P3 | S | architecture | SIM-140.3 | none | 0 | 2026-12-07 |
+| SIM-153 | Music schema: tracks, jukebox playlists, lounge mark and the jukebox catalog row | BACKLOG | P3 | M | db, security, architecture | — | plan-approval | 0 | 2026-12-08 |
+| SIM-154 | Music library API: upload, list, rename, hide and serve audio | BACKLOG | P3 | M | api, security | SIM-153 | none | 0 | 2026-12-08 |
+| SIM-155 | Configurations → Music library page | BACKLOG | P3 | M | ui, ux | SIM-154 | none | 0 | 2026-12-08 |
+| SIM-156 | Jukebox fixture on the map and in the layout editor | BACKLOG | P3 | S | ui, architecture | SIM-153 | none | 0 | 2026-12-08 |
+| SIM-157 | Jukebox playback state, playlist API and the music room signal | BACKLOG | P3 | M | api, architecture, security | SIM-153, SIM-154 | none | 0 | 2026-12-08 |
+| SIM-158 | Listening client: map mute button, opt-in, synced offset and distance falloff | BACKLOG | P3 | M | ui, architecture | SIM-157 | none | 0 | 2026-12-08 |
+| SIM-159 | Music panel: now playing, Admin controls and playlist editor | BACKLOG | P3 | M | ui, ux | SIM-157, SIM-158 | none | 0 | 2026-12-08 |
+| SIM-160 | Music lounge: room setting and FIFO queue API | BACKLOG | P3 | M | api, security, architecture | SIM-157 | none | 0 | 2026-12-08 |
+| SIM-161 | Lounge queue panel and check-in-only listening | BACKLOG | P3 | M | ui, ux | SIM-160, SIM-158 | none | 0 | 2026-12-08 |
 | SIM-145 | Points ledger and settings schema | BACKLOG | P2 | M | db, security, architecture | — | plan-approval | 0 | 2026-12-08 |
 | SIM-146 | Points core API: switch, settings, balance, history, grants and reversals | BACKLOG | P2 | M | api, security | SIM-145 | plan-approval | 0 | 2026-12-08 |
 | SIM-147 | Points auto rules: early check-in, on-time return, profile complete | BACKLOG | P2 | M | api, db | SIM-146 | none | 0 | 2026-12-08 |
@@ -330,5 +339,7 @@ D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship 
 SIM-033 waits for M-63 (Ming packs the real atlas from a PC; deferred 2026-11-25).
 
 SIM-095 dropped (D120, CSV stays the only export). SIM-092 dropped (D159, duplicate of PRE-08 chat history). SIM-089, SIM-090, SIM-091 unparked (D156–D158, spec PRE-10–PRE-12). SIM-096 merged into SIM-119.6 (D121). SIM-099 parked (M-118).
+
+SIM-153…SIM-161 are the music room (spec PRE-13 to PRE-15, D173, D174); Ming put them ahead of the points tickets SIM-145…SIM-149 (2026-12-08).
 
 GAME-001…GAME-023 are the visual overhaul track (spec VIS, D134–D143): they ran on `feature/change-game-ui` (D142) until the track merged into `main` (#289); from GAME-020.1 on they branch from and PR into `main` (D144).
