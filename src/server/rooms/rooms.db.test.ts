@@ -429,7 +429,7 @@ describe("music lounge mark (db)", () => {
     expect(off).toMatchObject({ ok: true, value: { musicLounge: false } });
     expect(await flag(roomId)).toBe(false);
     const rows = await pool.query(
-      "select meta from audit_log where org_id = $1 and action = 'room.music_lounge' order by id",
+      "select meta from audit_log where org_id = $1 and action = 'room.music_lounge' order by created_at, id",
       [a.orgId],
     );
     expect(rows.rows.map((r) => r.meta)).toEqual([

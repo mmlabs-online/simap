@@ -33,3 +33,20 @@ None. Plan adaptation: SIM-159/SIM-161 did not move any named file in a way that
 
 ### Scope self-check
 Only plan files touched; no migration, no `.env*`.
+
+## Attempt 2 (REWORK)
+
+Files touched
+- `src/server/rooms/rooms.db.test.ts`: audit rows now `order by created_at, id` (was random-uuid `id` only) -- required by Issue 1 (flaky order).
+- `src/ui/rooms/RoomFormDialog.test.tsx` (new): `renderToStaticMarkup` proves the "Music lounge" checkbox shows (checked) in edit mode and is absent in create mode -- required by Issue 2.
+
+Checks
+- `pnpm format:check`: all matched files use the correct format.
+- `pnpm typecheck && pnpm check:layers`: pass (1835 files, no violations).
+- `RoomFormDialog.test.tsx`: 2 passed.
+- `pnpm test:db` (whole suite, includes rooms.db.test.ts), 3 runs: run 1 804/804 pass; run 2 804/804 pass; run 3 804/804 pass.
+- `pnpm test`: 7485 passed, 1 failed (known flake `stream.test.ts > closes at 60 min`, outside this ticket).
+- `pnpm build`: succeeds.
+
+Out-of-plan files: none. Follow-ups: none.
+Scope self-check: only the two review issues were changed.
