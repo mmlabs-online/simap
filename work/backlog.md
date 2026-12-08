@@ -329,7 +329,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-165 | Listening: distance falloff from the jukebox (Web Audio gain) | BACKLOG | P3 | M | ui, architecture | SIM-158 | none | 0 | 2026-12-08 |
 | SIM-159 | Music panel: now playing, Admin controls and playlist editor | MERGED | P3 | M | ui, ux | SIM-157, SIM-158, SIM-164 | none | 1 | 2026-12-08 |
 | SIM-160 | Music lounge: room setting and FIFO queue API | MERGED | P3 | M | api, security, architecture | SIM-157 | none | 1 | 2026-12-08 |
-| SIM-161 | Lounge queue panel and check-in-only listening | PLANNING | P3 | M | ui, ux | SIM-160, SIM-158 | none | 0 | 2026-12-08 |
+| SIM-161 | Lounge queue panel and check-in-only listening | MERGED | P3 | M | ui, ux | SIM-160, SIM-158 | none | 1 | 2026-12-08 |
 | SIM-166 | Music lounge: Admin toggle in the room edit dialog | PLANNING | P3 | S | api, ui, security | SIM-160 | none | 0 | 2026-12-08 |
 | SIM-145 | Points ledger and settings schema | BACKLOG | P2 | M | db, security, architecture | — | plan-approval | 0 | 2026-12-08 |
 | SIM-146 | Points core API: switch, settings, balance, history, grants and reversals | BACKLOG | P2 | M | api, security | SIM-145 | plan-approval | 0 | 2026-12-08 |
