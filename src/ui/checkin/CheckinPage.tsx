@@ -577,42 +577,47 @@ function CheckinPageInner() {
           fill
           exportName={shownCode ?? undefined}
           mapActions={
-            steer &&
-            showBackToSeat({
-              my,
-              shownRoomId: roomId,
-              checkoutShown: flow.button.action.kind === "checkout",
-              away,
-            }) ? (
-              <Button
-                type="button"
-                variant="pixel"
-                className="w-full sm:w-auto"
-                aria-label={movementCopy.backToSeatLabel}
-                onClick={backToSeat}
-              >
-                {movementCopy.backToSeat}
-              </Button>
-            ) : undefined
+            <>
+              {steer &&
+              showBackToSeat({
+                my,
+                shownRoomId: roomId,
+                checkoutShown: flow.button.action.kind === "checkout",
+                away,
+              }) ? (
+                <Button
+                  type="button"
+                  variant="pixel"
+                  aria-label={movementCopy.backToSeatLabel}
+                  onClick={backToSeat}
+                >
+                  {movementCopy.backToSeat}
+                </Button>
+              ) : null}
+              {showStatusPicker({ myRoomId: my?.roomId, shownRoomId: roomId }) ? (
+                <PresenceStatusPicker
+                  current={my?.status ?? null}
+                  busy={statusSetter.busy}
+                  errorCode={statusSetter.errorCode}
+                  onPick={(s) => void statusSetter.setStatus(s)}
+                />
+              ) : null}
+              {steer ? (
+                <EmotePalette
+                  busy={emotes.busy}
+                  errorCode={emotes.errorCode}
+                  onSend={(e) => void emotes.send(e)}
+                />
+              ) : null}
+            </>
           }
           fitKey={map.roomId ?? undefined}
           {...CHECKIN_MAP}
           notice={
-            mover.errorCode || steer ? (
-              <>
-                {mover.errorCode ? (
-                  <p role="alert" className="text-label font-semibold text-danger">
-                    {presenceCopy.moveError(mover.errorCode)}
-                  </p>
-                ) : null}
-                {steer ? (
-                  <EmotePalette
-                    busy={emotes.busy}
-                    errorCode={emotes.errorCode}
-                    onSend={(e) => void emotes.send(e)}
-                  />
-                ) : null}
-              </>
+            mover.errorCode ? (
+              <p role="alert" className="text-label font-semibold text-danger">
+                {presenceCopy.moveError(mover.errorCode)}
+              </p>
             ) : null
           }
         />
@@ -663,30 +668,18 @@ function CheckinPageInner() {
               />
             }
             whosHere={
-              <>
-                {showStatusPicker({ myRoomId: my?.roomId, shownRoomId: roomId }) && (
-                  <PresenceStatusPicker
-                    current={my?.status ?? null}
-                    busy={statusSetter.busy}
-                    errorCode={statusSetter.errorCode}
-                    onPick={(s) => void statusSetter.setStatus(s)}
-                  />
-                )}
-                <WhosHere
-                  status={listStatus}
-                  rows={whosHereRows({
-                    members: members ?? [],
-                    seatViews: mapView?.seatViews ?? {},
-                    placedCodes: new Set(mapView?.layout.seats.map((s) => s.code)),
-                  })}
-                  stale={poll.stale}
-                  atlas={atlas}
-                  onFocus={(code) => setFocus((f) => ({ code, n: (f?.n ?? 0) + 1 }))}
-                  onRetry={() =>
-                    roomId === null ? void reloadRooms() : void roomPresence.refresh()
-                  }
-                />
-              </>
+              <WhosHere
+                status={listStatus}
+                rows={whosHereRows({
+                  members: members ?? [],
+                  seatViews: mapView?.seatViews ?? {},
+                  placedCodes: new Set(mapView?.layout.seats.map((s) => s.code)),
+                })}
+                stale={poll.stale}
+                atlas={atlas}
+                onFocus={(code) => setFocus((f) => ({ code, n: (f?.n ?? 0) + 1 }))}
+                onRetry={() => (roomId === null ? void reloadRooms() : void roomPresence.refresh())}
+              />
             }
           />
         }

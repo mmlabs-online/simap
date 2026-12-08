@@ -21,9 +21,9 @@ export const presenceCopy = {
       lunch: "At lunch",
       focus: "Focus",
     },
-    legend: "Your status",
+    trigger: "Set status",
+    menuLabel: "Your status",
     clear: "Clear status",
-    hint: "Colleagues see it next to your name until you check out.",
   },
   /** The status refusal shown under the picker. */
   statusError: (code: string) =>
