@@ -57,6 +57,8 @@ export const ICON_NAMES = [
   "upload",
   "visibility",
   "visibility_off",
+  "volume_off",
+  "volume_up",
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
