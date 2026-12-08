@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | REVIEW |
+| State | REWORK |
 | Severity | S3 |
 | Priority | P2 |
 | Size | M |
@@ -13,7 +13,7 @@
 | Introduced in | GAME-030 (6f182efd, #338: server position store, 60 s stream grace) and GAME-032 (ae05cbf6, #340: reset on open) |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-08 |
 | Claimed by | claude@2026-12-08T06:00:00Z |
 | PR | — |
