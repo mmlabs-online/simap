@@ -40,8 +40,14 @@ export const roomlayoutCopy = {
     away: "Away",
     moveHere: "Move here",
     moveHereLabel: (code: string) => `Move here, seat ${code}`,
-    seatLabel: (code: string, state: string, name: string | null, presence: SeatPresence) =>
-      `${name ? `Seat ${code}, ${state}, ${name}` : `Seat ${code}, ${state}`}, ${presence === "present" ? "here" : "away"}`,
+    seatLabel: (
+      code: string,
+      state: string,
+      name: string | null,
+      presence: SeatPresence,
+      offSeat = false,
+    ) =>
+      `${name ? `Seat ${code}, ${state}, ${name}` : `Seat ${code}, ${state}`}, ${presence === "present" ? (offSeat ? "here, away from seat" : "here") : "away"}`,
   },
   zoomLabel: "Zoom",
   zoomIn: "Zoom in",

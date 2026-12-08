@@ -1,0 +1,71 @@
+"use client";
+
+import { useLayoutEffect } from "react";
+import { applyFollow, type FollowEls, type FollowPoint } from "@/lib/sprites/follow";
+import { TAG_H } from "@/lib/sprites/tag-layout";
+import { CloudBody, CloudTail, bubbleWidth } from "./SeatOverlay";
+
+/** What the per-frame callback writes into: the elements by seat id, and the last known positions. */
+export type FollowStore = { els: Map<string, FollowEls>; points: FollowPoint[] };
+
+export const newFollowStore = (): FollowStore => ({ els: new Map(), points: [] });
+
+/**
+ * The name tag and chat bubble of members whose character is off its seat (PRE-06, PRE-09). Display-only like the
+ * always-visible tag: the seat button stays the keyboard and click target. React renders the markup once; the
+ * positions are written to the elements by `applyFollow` (no state per frame), and re-applied after each render so a
+ * newly mounted element gets the last known position.
+ */
+export function FollowTags({
+  seats,
+  store,
+  area,
+}: {
+  seats: readonly { id: string; name: string; bubble?: string }[];
+  store: FollowStore;
+  area: { w: number; h: number };
+}) {
+  useLayoutEffect(() => {
+    applyFollow(store.els, store.points, area);
+  });
+
+  return (
+    <>
+      {seats.map((s) => {
+        const width = s.bubble ? bubbleWidth(s.bubble) : 0;
+        return (
+          <span key={s.id} className="contents">
+            <span
+              aria-hidden="true"
+              data-follow-tag={s.id}
+              ref={(el) => {
+                if (el) store.els.set(s.id, { tag: el, bubble: null, bubbleW: width });
+                else store.els.delete(s.id);
+              }}
+              className="pointer-events-none absolute top-0 left-0 z-10 flex invisible -translate-x-1/2 -translate-y-full items-center gap-1 rounded-full bg-text-primary px-3 py-1 text-caption font-semibold whitespace-nowrap text-surface"
+              style={{ height: TAG_H }}
+            >
+              <span data-marker="dot" className="size-2 shrink-0 rounded-full bg-current" />
+              <span>{s.name}</span>
+            </span>
+            {s.bubble ? (
+              <span
+                aria-hidden="true"
+                data-follow-bubble={s.id}
+                ref={(el) => {
+                  const e = store.els.get(s.id);
+                  if (e) e.bubble = el;
+                }}
+                className="pointer-events-none absolute top-0 left-0 z-20 flex invisible -translate-y-full flex-col"
+                style={{ width }}
+              >
+                <CloudBody text={s.bubble} />
+                <CloudTail x={Math.max(16, Math.min(width / 2 - 3, width - 22))} below />
+              </span>
+            ) : null}
+          </span>
+        );
+      })}
+    </>
+  );
+}

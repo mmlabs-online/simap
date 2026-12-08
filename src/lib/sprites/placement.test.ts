@@ -682,7 +682,7 @@ describe("presence view (PRE-06)", () => {
   const occupied = { s1: view({ state: "occupied", avatarSeed: "u" }) };
   const devices = (...types: string[]) => ({ s1: types.map((type) => ({ type })) });
   const draw = (
-    presence?: Record<string, "present" | "away">,
+    presence?: Record<string, "present" | "away" | "vacant">,
     types: string[] = [],
     views: Record<string, SeatView> = occupied,
   ) =>
@@ -697,6 +697,39 @@ describe("presence view (PRE-06)", () => {
     expect(avatarKeys(draw())).not.toEqual([]);
     expect(avatarKeys(draw({ s1: "away" }))).toEqual([]);
     expect(avatarKeys(draw({ s1: "present" }))).toEqual(avatarKeys(draw()));
+  });
+
+  it("vacant seat: no avatar frames, same furniture frames as away, same screen ops as present", () => {
+    const furniture = (l: ReturnType<typeof draw>) =>
+      frames(l.ops).filter((k) => !k.startsWith("avatar."));
+    expect(avatarKeys(draw({ s1: "vacant" }, ["Monitor"]))).toEqual([]);
+    expect(furniture(draw({ s1: "vacant" }, ["Monitor"]))).toEqual(
+      furniture(draw({ s1: "away" }, ["Monitor"])),
+    );
+    expect(screens(draw({ s1: "vacant" }, ["Monitor", "Monitor"]))).toEqual(
+      screens(draw({ s1: "present" }, ["Monitor", "Monitor"])),
+    );
+    expect(screens(draw({ s1: "vacant" }, ["Monitor"]))).toHaveLength(1);
+  });
+
+  it("vacant seat: no idle entry with idle on; screen pulses equal present with ambient on", () => {
+    const run = (p: "present" | "vacant") =>
+      buildDrawList(room({ seats: [desk] }), occupied, manifest, devices("Monitor"), undefined, {
+        presence: { s1: p },
+        idle: true,
+        ambient: true,
+      });
+    expect(run("vacant").idle).toEqual([]);
+    expect(run("present").idle).toHaveLength(1);
+    const pulses = (l: ReturnType<typeof run>) =>
+      (l.ambient ?? []).filter((a) => a.kind === "pulse");
+    expect(pulses(run("vacant")).length).toBeGreaterThan(0);
+    expect(pulses(run("vacant"))).toEqual(pulses(run("present")));
+  });
+
+  it("vacant without avatarSeed draws no screen", () => {
+    const empty = { s1: view({ state: "empty", avatarSeed: null }) };
+    expect(screens(draw({ s1: "vacant" }, ["Monitor"], empty))).toEqual([]);
   });
 
   it("present seat with a monitor gets one screen op per monitor, on the overlay layer; none without a monitor; none when away", () => {

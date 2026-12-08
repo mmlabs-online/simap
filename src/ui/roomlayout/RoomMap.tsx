@@ -16,8 +16,9 @@ import { hasTransition } from "@/lib/sprites/character";
 import { idleOn } from "@/lib/sprites/idle";
 import { followScroll } from "@/lib/sprites/camera-follow";
 import type { PositionWrite } from "@/lib/realtime/position-queue";
-import { ownHiddenSeat } from "@/lib/sprites/move";
-import { remoteHiddenSeats, remoteWalking, type RemoteTarget } from "@/lib/sprites/remote";
+import { seatLook } from "@/lib/sprites/move";
+import { remoteWalking, type RemoteTarget } from "@/lib/sprites/remote";
+import { followPoints, applyFollow, type Follower } from "@/lib/sprites/follow";
 import { clickAction, tileAtPoint, type MoveHandle } from "@/lib/sprites/move-input";
 import { fallbackTile } from "@/lib/sprites/sit-fallback";
 import { buildDrawList, TILE } from "@/lib/sprites/placement";
@@ -44,6 +45,7 @@ import { useRemoteMoves, useRemoteSync } from "./remoteMove";
 import type { CatalogImages } from "./catalog-images";
 import { paintRoom } from "./paint";
 import { SeatOverlay } from "./SeatOverlay";
+import { FollowTags, newFollowStore } from "./FollowTags";
 import { useAtlas } from "./useAtlas";
 import { useReducedMotion } from "./useReducedMotion";
 import { useTimeTint } from "./useTimeTint";
@@ -264,21 +266,39 @@ export function RoomMap({
       handle.current = null;
     };
   }, [handle, own.store]);
-  // The own seat draws as away while the character is away from it or walking to or from it.
-  const ownHidden = ownHiddenSeat(ownMotion);
-  // Keyed by value so a settled remote walk that changes nothing for the static layer does not rebuild the draw list.
-  const remoteHiddenKey = remoteHiddenSeats(remote.motions).sort().join("|");
+  // A walk into a seat or out of the room draws the seat away; a character off its seat leaves it vacant (empty chair,
+  // monitor on) and its tag and bubble follow the character (PRE-06). Keyed by value so a settled remote walk that
+  // changes nothing for the static layer does not rebuild the draw list.
+  const ownLook = seatLook(ownMotion);
+  const looks = [ownLook, ...[...remote.motions.values()].map(seatLook)].flatMap((l) =>
+    l ? [l] : [],
+  );
+  const awayKey = looks
+    .filter((l) => l.look === "away")
+    .map((l) => l.seat)
+    .sort()
+    .join("|");
+  const vacantKey = looks
+    .filter((l) => l.look === "vacant")
+    .map((l) => l.seat)
+    .sort()
+    .join("|");
   const hidden = useMemo(
+    () => new Set([...walkHidden, ...(awayKey ? awayKey.split("|") : [])]),
+    [walkHidden, awayKey],
+  );
+  const vacant = useMemo(
     () =>
-      new Set([
-        ...walkHidden,
-        ...(ownHidden === null ? [] : [ownHidden]),
-        ...(remoteHiddenKey ? remoteHiddenKey.split("|") : []),
-      ]),
-    [walkHidden, ownHidden, remoteHiddenKey],
+      new Set(
+        (vacantKey ? vacantKey.split("|") : []).filter(
+          (seat) => presence?.[seat] === "present" && !hidden.has(seat),
+        ),
+      ),
+    [vacantKey, presence, hidden],
   );
   // The static layer shows a character walking in as away until it has sat down.
-  const drawn = useMemo(() => drawPresence(presence, hidden), [presence, hidden]);
+  const drawn = useMemo(() => drawPresence(presence, hidden, vacant), [presence, hidden, vacant]);
+  const followStore = useRef(newFollowStore());
 
   const [idleFailed, setIdleFailed] = useState(false);
   const idleEnabled = idleOn({
@@ -438,6 +458,17 @@ export function RoomMap({
       el.scrollTop = to.top;
     }
   };
+  // Positions go straight to the elements (no React state per frame).
+  const onFollow = (f: readonly Follower[]) => {
+    const store = followStore.current;
+    store.points = followPoints(
+      f.filter((x) => vacant.has(x.seatId)),
+      atlas.manifest,
+      list.bounds,
+      effective,
+    );
+    applyFollow(store.els, store.points, canvasSize(list.bounds, effective));
+  };
   const ownShown =
     ownMotion !== null && (ownMotion.walk !== null || ownMotion.rest.kind !== "seat");
   const scroll = (
@@ -484,6 +515,7 @@ export function RoomMap({
               bounds={list.bounds}
               zoom={effective}
               onDone={finish}
+              onFollow={onFollow}
               onIdleFail={() => setIdleFailed(true)}
               onAmbientFail={() => setAmbientFailed(true)}
             />
@@ -520,9 +552,23 @@ export function RoomMap({
                   onOpenTag: presenceView.onOpenTag,
                   openTagsBusy: presenceView.busy,
                   bubbles: presenceView.bubbles,
+                  vacant,
                 }
               : {})}
           />
+          {presenceView && vacant.size > 0 && (
+            <FollowTags
+              seats={list.seats
+                .filter((seat) => vacant.has(seat.id))
+                .map((seat) => ({
+                  id: seat.id,
+                  name: seatViews[seat.id]?.name ?? roomlayoutCopy.presence.unnamed,
+                  bubble: presenceView.bubbles?.[seat.id],
+                }))}
+              store={followStore.current}
+              area={canvasSize(list.bounds, effective)}
+            />
+          )}
         </div>
       )}
     </div>

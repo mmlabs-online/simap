@@ -22,6 +22,9 @@ import { overlayFor } from "./overlay";
 import { REGISTRY } from "./registry";
 import type { Direction, Layer, SpriteFrame, SpriteManifest } from "./types";
 
+/** What the static layer draws per seat: a present member whose character is off-seat is `vacant` (empty chair, monitor on). */
+export type DrawnPresence = SeatPresence | "vacant";
+
 export const TILE = 32;
 
 export { ROTATION_TO_DIR, chairFor, resolveFrameKey };
@@ -201,7 +204,7 @@ export function buildDrawList(
     specs?: ItemSpecLookup;
     image?: (key: string, dir: Direction, version: number) => ItemImageSize | null;
     /** Presence view only: `away` seats draw no character, `present` seats get the monitor screen on. Undefined = as always. */
-    presence?: Readonly<Record<string, SeatPresence>>;
+    presence?: Readonly<Record<string, DrawnPresence>>;
     /** Presence view only: present seats return their character in `idle` (drawn by the overlay canvas) instead of `ops`. */
     idle?: boolean;
     /** Per seat id: desk and chair of the seat's set. A seat without an entry is Standard (desk and chair). */
@@ -594,7 +597,9 @@ export function buildDrawList(
     const types = parts.desk
       ? (seatDevices[seat.id] ?? []).map((d) => resolveDeviceArt(d, imageReady))
       : [];
-    const lit = art.presence?.[seat.id] === "present" && seatViews[seat.id]?.avatarSeed != null;
+    const drawnAs = art.presence?.[seat.id];
+    const lit =
+      (drawnAs === "present" || drawnAs === "vacant") && seatViews[seat.id]?.avatarSeed != null;
     const top = deskTop(deskArt.drawn, deskArt.key ? REGISTRY[deskArt.key]?.top : undefined, {
       x: seat.x * TILE,
       y: seat.y * TILE,
@@ -697,7 +702,7 @@ export function buildDrawList(
         byId(a.item.id, b.item.id),
     );
 
-  type Seated = { look: CharacterLook; ops: DrawOp[]; presence: SeatPresence | undefined };
+  type Seated = { look: CharacterLook; ops: DrawOp[]; presence: DrawnPresence | undefined };
   const seated = new Map<string, Seated>();
   const pendingBehind = new Map<string, DrawOp[]>();
   for (const s of seatItems) {
@@ -712,7 +717,7 @@ export function buildDrawList(
     );
     const box = seatBoxes.find((b) => b.id === s.id);
     if (box && charOps.length > 0) box.headY = Math.min(...charOps.map((o) => o.y));
-    if (presence === "away") continue;
+    if (presence === "away" || presence === "vacant") continue;
     seated.set(s.id, { look, ops: charOps, presence });
     const isIdle = art.idle === true && presence === "present";
     if (isIdle) {
@@ -815,7 +820,6 @@ export function buildDrawList(
     const view = seatViews[s.id] ?? EMPTY_VIEW;
     const c = seated.get(s.id);
     if (c) {
-      const avatar = facingView(s.dir);
       if (art.idle === true && c.presence === "present") {
         idle.push({
           seatId: s.id,
@@ -831,24 +835,29 @@ export function buildDrawList(
         for (const op of c.ops) emit(op);
         occludeSeated(s.id, c.ops);
       }
-      if (c.presence === "present") {
-        s.monitors.forEach((m, i) => {
-          const rect = screenRect(m, avatar);
-          emit({ type: "screen", layer: "overlay", ...rect });
-          if (art.ambient) {
-            const id = `${s.id}:screen:${i}`;
-            ambient.push({
-              kind: "pulse",
-              id,
-              seed: fnv1a(id),
-              ms: 500,
-              n: 2,
-              baseY: s.deskBase,
-              ...rect,
-            });
-          }
-        });
-      }
+    }
+    // Monitor on: a seated present member, or a vacant seat (present member off-seat) with a character to show.
+    const on = c
+      ? c.presence === "present"
+      : art.presence?.[s.id] === "vacant" && view.avatarSeed !== null;
+    if (on) {
+      const avatar = facingView(s.dir);
+      s.monitors.forEach((m, i) => {
+        const rect = screenRect(m, avatar);
+        emit({ type: "screen", layer: "overlay", ...rect });
+        if (art.ambient) {
+          const id = `${s.id}:screen:${i}`;
+          ambient.push({
+            kind: "pulse",
+            id,
+            seed: fnv1a(id),
+            ms: 500,
+            n: 2,
+            baseY: s.deskBase,
+            ...rect,
+          });
+        }
+      });
     }
     if (view.state === "mine") {
       const outline: DrawOp = {

@@ -163,6 +163,28 @@ describe("SeatOverlay presence view (D80, D77)", () => {
       .map((m) => m[2])
       .filter((c) => !c.includes("hidden"));
 
+  it('vacant seat: no always-visible tag, no seat bubble, label ends "here, away from seat", no away ring', () => {
+    const html = renderAlways(
+      { vacant: new Set(["b"]), bubbles: { b: "hello there" } },
+      { a: "away", b: "present" },
+    );
+    expect(visibleTags(html)).toHaveLength(0);
+    expect(html).not.toContain('data-presence="present"');
+    expect(html).not.toContain("data-bubble");
+    const button = /<button[^>]*data-map-seat="A2"[\s\S]*?<\/button>/.exec(html)![0];
+    expect(button).not.toContain('data-marker="ring"');
+    expect(button).toContain('aria-label="Seat A2, your seat, Lee, here, away from seat"');
+  });
+
+  it("vacant seat keeps its real seat button (data-map-seat, aria-haspopup)", () => {
+    const html = renderAlways({ vacant: new Set(["b"]) }, { a: "away", b: "present" });
+    expect(html).toMatch(/<button[^>]*data-map-seat="A2"[^>]*aria-haspopup="dialog"/);
+    // A present seat that is not vacant keeps "here".
+    expect(renderAlways({ vacant: new Set() }, { a: "away", b: "present" })).toContain(
+      'aria-label="Seat A2, your seat, Lee, here"',
+    );
+  });
+
   it("always mode renders at zoom 0.1 without throwing (3 px seats)", () => {
     expect(() => renderAlways({ zoom: 0.1 })).not.toThrow();
   });

@@ -8,6 +8,7 @@ import type { AmbientItem, DrawOp, IdleSeat, Rect } from "@/lib/sprites/placemen
 import { canvasSize } from "@/lib/sprites/zoom";
 import { motionFrame, type Motion } from "@/lib/sprites/move";
 import { walkFrame, type ActiveWalk } from "@/lib/sprites/walk";
+import type { Follower } from "@/lib/sprites/follow";
 import type { Atlas } from "./loadAtlas";
 import { paintWalkers } from "./paint";
 
@@ -37,6 +38,8 @@ type Props = {
   zoom: number;
   /** Called once every walk has reached its end (or the layer cannot paint). */
   onDone: () => void;
+  /** Called on every draw with where each own and remote character is, for the tags and bubbles that follow them. */
+  onFollow?: (followers: readonly Follower[]) => void;
   /** Called when the layer cannot paint the idle characters. */
   onIdleFail: () => void;
   /** Called when the layer cannot paint the ambient frames. */
@@ -68,6 +71,7 @@ export function WalkLayer({
   bounds,
   zoom,
   onDone,
+  onFollow,
   onIdleFail,
   onAmbientFail,
 }: Props) {
@@ -88,6 +92,7 @@ export function WalkLayer({
     bounds,
     zoom,
     onDone,
+    onFollow,
     onIdleFail,
     onAmbientFail,
   });
@@ -107,6 +112,7 @@ export function WalkLayer({
     bounds,
     zoom,
     onDone,
+    onFollow,
     onIdleFail,
     onAmbientFail,
   };
@@ -126,6 +132,16 @@ export function WalkLayer({
     const mine = cur.own ? motionFrame(cur.own, now) : null;
     const theirs = cur.remote.flatMap((m) => (m.walk ? [walkFrame(m.walk, now)] : []));
     lastKey.current = timerKey(cur, now);
+    if (cur.onFollow) {
+      const followers: Follower[] = [];
+      if (cur.own && mine)
+        followers.push({ seatId: cur.own.seatId, who: cur.own.who, frame: mine });
+      for (const m of cur.remote) {
+        const f = motionFrame(m, now);
+        if (f) followers.push({ seatId: m.seatId, who: m.who, frame: f });
+      }
+      cur.onFollow(followers);
+    }
     const painters = layerPainters({
       idle: cur.idle,
       ambient: cur.ambient,
