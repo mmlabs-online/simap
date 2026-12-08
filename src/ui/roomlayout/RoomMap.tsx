@@ -619,11 +619,10 @@ export function RoomMap({
     </div>
   );
   const exportControl = exportName !== undefined && !fitting && (
-    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+    <div className="flex flex-row flex-wrap items-center gap-2">
       <Button
         variant="tonal"
         size="sm"
-        className="w-full sm:w-auto"
         onClick={() => {
           setExportFailed(false);
           void downloadRoomPng(exportName, atlas, list, seatViews, catalogImages?.source).then(

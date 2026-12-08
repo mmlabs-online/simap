@@ -3,7 +3,8 @@ import { apiErrorMessage } from "./api";
 
 /** English strings of the emote palette and badge (PRE-11, D36). The glyphs are OS emoji characters. */
 export const emotesCopy = {
-  legend: "Send an emote",
+  trigger: "Emote",
+  menuLabel: "Send an emote",
   label: {
     wave: "Wave",
     thumbs_up: "Thumbs up",

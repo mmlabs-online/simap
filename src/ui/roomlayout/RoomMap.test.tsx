@@ -246,7 +246,7 @@ describe("RoomMap export button", () => {
       />,
     );
     expect(h).toMatch(
-      /<div class="[^"]*sm:flex-row[^"]*"><button[^>]*>Capture<\/button><button[^>]*>Back to my seat<\/button>/,
+      /<div class="[^"]*flex-wrap[^"]*"><button[^>]*>Capture<\/button><button[^>]*>Back to my seat<\/button>/,
     );
     expect(h).not.toContain("Export PNG");
   });
