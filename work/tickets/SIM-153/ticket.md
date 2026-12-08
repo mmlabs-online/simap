@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-08 |
-| Claimed by | claude@2026-12-08T09:35:44Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/362 |
 
 ## Goal
 Lay the data base for music: an org-scoped music library and per-room jukebox playlists, the room's music lounge mark, and the `jukebox` map item seeded per org, so the music API and UI tickets can build on it.
@@ -58,3 +58,9 @@ Ming, 2026-12-08: music room is in scope (D173, D174) and runs ahead of the wait
 - In progress / next: Ming approves the plan (M-152), then `/run SIM-153` implements.
 - Gotchas: about 750 hand-written lines (copied 79-row seed body, schema checks); split fallback is in plan.md. Rebase expected on `scripts/schema-check.mjs` and `db/migrations/README.md` (SIM-150, SIM-152). Before release, check production for a "jukebox" map item name clash.
 
+
+### 2026-12-08 — claude — DONE
+- Agent calls: 4 since plan approval (implementer×1 92k, reviewer×1 69k, security-ai-generated-code-auditor×1 31k; default models) — 7 for the ticket in total with the consults and planner.
+- Done: migration, jukebox library key and placeholder art, org-scoped track helpers, schema:check §32 and DB tests; review PASS (attempt 1), security no blockers; PR https://github.com/mmlabs-online/simap/pull/362.
+- In progress / next: Ming reviews and merges; then SIM-154 and SIM-156 are runnable.
+- Gotchas: run the production `jukebox` name-clash query before release; carry the SIM-154 notes in security-review.md.
