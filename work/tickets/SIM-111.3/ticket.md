@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-08T02:45:00Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/350 |
 
 ## Goal
 The map, check-in view and editor draw a set's desk and chair art first, then the item's art, then the existing fallback.
@@ -46,3 +46,8 @@ The map, check-in view and editor draw a set's desk and chair art first, then th
 - 2026-12-08: batch questions 15–16 answered at their defaults (see work/batches/2026-12-08-1.md).
 
 ## Handoff
+### 2026-12-08 — claude — DONE
+- Agent calls: 3, about 207k tokens in total: implementer×1 (default model) 101k, reviewer×1 (default model) 75k, security-ai-generated-code-auditor×1 31k. Consult and plan were done earlier in the batch by the stopped session.
+- Done: implemented on the approved plan, attempt 1 review PASS, security PASS; PR #350 (Medium, merge approved in batch 2026-12-08-1).
+- In progress / next: wait for CI, then merge under the merge rule. Ming does the manual check after merge.
+- Gotchas: no Postgres in the sandbox, so the new layout DB test runs in CI only.
