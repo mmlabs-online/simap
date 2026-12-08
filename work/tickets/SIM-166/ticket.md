@@ -34,6 +34,7 @@ Let an Admin mark or unmark a room as a music lounge in the room edit dialog, au
 - Route tests (Manager refusal), `rooms.db.test.ts` (audit only on change), `room-form.test.ts`.
 
 ## Notes / answers from Ming
+Plan approved (2026-12-08, batch 2026-12-08-4). Merge approved (2026-12-08, batch 2026-12-08-4). Plan assumptions marked [confirm] take their defaults.
 Split from SIM-160 by the planner (2026-12-08); scope already approved as SIM-160 AC1 and the unmark half of AC5.
 
 ## Handoff
