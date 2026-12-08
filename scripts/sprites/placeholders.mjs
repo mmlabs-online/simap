@@ -19,6 +19,7 @@ const TALL = new Set([
   "whiteboard",
   "cooler",
   "chart",
+  "music",
 ]);
 
 /** Sub-tile canvases by key without direction: [w, h, width of the e/w views]. */
@@ -279,6 +280,17 @@ const DRAW = {
         [12, y + 2, 2, 2, "#38bdf8"],
       ]);
     }
+  },
+  music: (img, w, h) => {
+    rects(img, [
+      [3, 1, w - 6, h - 2, "#7a4a8c"],
+      [6, 4, w - 12, 12, "#f2c14e"],
+      [8, 7, w - 16, 6, "#3a4250"],
+      [6, 20, w - 12, 14, "#4a515d"],
+      [9, 24, 3, 3, "#38bdf8"],
+      [w - 12, 24, 3, 3, "#5ee08f"],
+      [6, h - 8, w - 12, 3, "#e86a5a"],
+    ]);
   },
   sofa: (img, w, h) =>
     rects(img, [
