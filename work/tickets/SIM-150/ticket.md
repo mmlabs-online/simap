@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 2 |
 | Created | 2026-12-08 |
-| Claimed by | claude@2026-12-08T08:10:00Z |
-| PR | — |
+| Claimed by |  |
+| PR | https://github.com/mmlabs-online/simap/pull/359 |
 
 ## Goal
 Adding the first members of a brand-new org at the same moment must never fail. Each org must end with exactly one default seat set.
@@ -65,3 +65,9 @@ Adding the first members of a brand-new org at the same moment must never fail. 
 
 ### 2026-12-08 — claude — IMPLEMENTED (attempt 1)
 - Done: tests, migration `20261208140000_seat_sets_seed_lock.sql`, schema-check block 31, README bullet. Pre-lock: race reproduced for catalog-but-no-default org (23505 4/4); first-member path already safe. All checks green (see impl-log.md).
+
+### 2026-12-08 — claude — DONE
+- Agent calls: 7, tokens ~278k (database-optimizer×1 opus 34k, planner×1 opus 59k, implementer×2 opus 44k+20k, reviewer×2 opus 52k+23k, security-ai-generated-code-auditor×1 opus 47k)
+- Done: migration 20261208140000_seat_sets_seed_lock.sql (per-org advisory lock), 5 DB concurrency tests, schema-check block 31, README bullet ("fix": catalog-but-no-default race reproduced pre-lock, 45/100 in the reviewer's run). Review PASS on attempt 2 (attempt 1 REWORK: impl-log check summary only). PR #359.
+- In progress / next: Ming reviews and merges #359; decide security 🟡 1 (lock order vs `map_items_seed`).
+- Gotchas: stress tests must commit each client right after its own statement, or the winner waits on the loser and the test hangs until timeout.
