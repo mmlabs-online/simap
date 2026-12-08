@@ -1,6 +1,9 @@
 import { ApiAccessError, type ApiFetch } from "@/lib/api/fetch";
-import type { SearchGroup } from "@/lib/search/types";
+import { SEARCH_LIMITS, type SearchGroup } from "@/lib/search/types";
 import { GROUP_KIND, type AllGroups, type GroupKey, type SearchResult } from "./search-state";
+
+type SeatItem = AllGroups["seats"]["items"][number];
+const SEATS_MAX_PAGES = 10;
 
 const fail = (code: string): { ok: false; code: string } => ({ ok: false, code });
 
@@ -54,12 +57,27 @@ export function createSearchApi(fetcher: ApiFetch) {
         const members = readGroup<AllGroups["members"]["items"][number]>(o?.members);
         return seats && devices && members ? { seats, devices, members } : null;
       }),
-    /** First page of the seat group only (PRE-12 finds a member's seats). */
-    searchSeats: (q: string) =>
-      call<SearchGroup<AllGroups["seats"]["items"][number]>>(
-        new URLSearchParams({ q, kind: "seat" }),
-        (b) => readGroup((b as { seats?: unknown } | null)?.seats),
-      ),
+    /** Every seat hit for `q` (PRE-12): follows `nextCursor`; fails if the page cap is hit or a page fails. */
+    searchSeats: async (q: string): Promise<SearchResult<SearchGroup<SeatItem>>> => {
+      const items: SeatItem[] = [];
+      let cursor: string | null = null;
+      for (let page = 0; page < SEATS_MAX_PAGES; page++) {
+        const params = new URLSearchParams({
+          q,
+          kind: "seat",
+          limit: String(SEARCH_LIMITS.maxLimit),
+        });
+        if (cursor !== null) params.set("cursor", cursor);
+        const r = await call<SearchGroup<SeatItem>>(params, (b) =>
+          readGroup((b as { seats?: unknown } | null)?.seats),
+        );
+        if (!r.ok) return r;
+        items.push(...r.value.items);
+        cursor = r.value.nextCursor;
+        if (cursor === null) return { ok: true, value: { items, nextCursor: null } };
+      }
+      return fail("too_many");
+    },
     /** The next page of one group. */
     searchMore: (group: GroupKey, q: string, cursor: string) =>
       call<SearchGroup<AllGroups[GroupKey]["items"][number]>>(

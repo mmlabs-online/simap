@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { focusMapSeat } from "./focus-map-seat";
 import { catalogSpecs, registrySpecs } from "@/lib/sprites/item-spec";
 import type { PresenceStatus } from "@/lib/presence/status";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
@@ -100,7 +101,6 @@ export type MoveInputProps = {
 
 /** The presence view of the map (PRE-06): present/away, always-visible tags, open tags and a seat to focus. */
 /** How long a found seat (PRE-12) stays marked. */
-const FOUND_MS = 3000;
 
 export type PresenceMapProps = {
   /** The room shown; a change of room starts a new baseline for the walk animations (PRE-07). */
@@ -450,19 +450,13 @@ export function RoomMap({
     const el = stageRef.current?.querySelector<HTMLElement>(
       `[data-map-seat="${CSS.escape(focusCode)}"]`,
     );
-    el?.focus();
-    el?.scrollIntoView({
-      block: "center",
-      inline: "center",
-      ...(focusFlash ? { behavior: reduced ? "auto" : "smooth" } : {}),
+    if (!el) return;
+    return focusMapSeat(el, {
+      flash: focusFlash,
+      reduced,
+      setTimer: (fn, ms) => window.setTimeout(fn, ms),
+      clearTimer: (t) => window.clearTimeout(t),
     });
-    if (!focusFlash || !el) return;
-    el.setAttribute("data-found", "");
-    const t = window.setTimeout(() => el.removeAttribute("data-found"), FOUND_MS);
-    return () => {
-      window.clearTimeout(t);
-      el.removeAttribute("data-found");
-    };
     // Only a new request (n) moves focus, not a redraw.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusN]);

@@ -33,3 +33,20 @@ None.
 
 ### Scope self-check
 Only plan files touched; no new server read.
+
+## Attempt 2 (REWORK)
+
+### Fixes
+- Issue 1: `src/ui/roomlayout/focus-map-seat.ts` (new, `focusMapSeat`): flash uses `focus({preventScroll:true})` then smooth (auto if reduced) `scrollIntoView`; no-flash keeps plain `focus()`. `RoomMap.tsx` effect calls it (FOUND_MS moved there).
+- Issue 2: `search-api.ts` `searchSeats` now requests `limit=50`, follows `nextCursor` (cap 10 pages), fails with `too_many` or the page error so the hook shows the error line.
+- Issue 3: `focus-map-seat.test.ts` (flash, reduced, cleanup, no-flash); `search-api.test.ts` two-page, cap and failing-page cases, limit=50 asserted.
+
+### Checks
+- format:check, typecheck, check:layers (1718 files, no violations), test: all exit 0.
+
+### Out-of-plan files
+`src/ui/roomlayout/focus-map-seat.ts` and its test (new, required by review Issue 3).
+
+### Scope self-check
+Only review issues fixed.
+Status: READY
