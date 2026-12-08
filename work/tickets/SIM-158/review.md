@@ -84,3 +84,59 @@ allows only 'self' and blob:".)
 
 ### Findings from review agents (added by the orchestrator)
 - 🟡 security-review.md (Attempt 1): retry loop when a track cannot be loaded or played (`player.ts` `apply()` restarts the failed track after each `onStale` re-read). Not a 🔴, but it breaks plan A13 ("One state re-read follows"), so it is included in the rework: remember the failed track (id + anchor), stay `unavailable` for it, clear on a different track / `setListening` / `unlock()`, test that one failure gives one fetch and one `onStale`.
+
+## Attempt 2 — 2026-12-08
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0; "All matched files use the correct format."
+- `pnpm typecheck && pnpm check:layers` — exit 0; "check-layers: 1797 files, no violations".
+- `pnpm test` — exit 0; "Test Files 712 passed | 1 skipped (713)", "Tests 7318 passed | 7 skipped (7325)" (Attempt 1:
+  7314; +4 new tests, matching the impl-log). `src/ui/music` + `src/lib/music`: 16 files, 136 tests passed.
+- `pnpm build` — exit 0; "Compiled successfully".
+- `pnpm test:db` — not run: no SQL, migration or `src/server/**` change (CI runs it).
+
+### Attempt 1 issues
+- [x] Issue 1 (🔴 "Click to listen" turned music off) — fixed. `MuteButton.tsx:31` adds `data-music-toggle`;
+  `onFirstGesture` (`useMusicListening.ts:39-52`) skips events whose target is inside `[data-music-toggle]` and keeps
+  its listeners; `toggleListening` (`:56-73`) with `on` + `view === "needs-gesture"` only calls `player.unlock()` and
+  `onUnlocked()`, no storage write, no `setListening(false)`. The hook passes the current `view` (`:137-148`, deps
+  `[on, view]`). Walkthrough: pointer click → capture listener skips → button click unlocks; Enter/Space → keydown
+  skipped → activation click unlocks; `needs-gesture` after a blocked `play()` (unlocked already true) → click calls
+  `unlock()`, which retries `play()` inside the gesture. Tests: `useMusicListening.test.ts` "needs-gesture: a click
+  unlocks and keeps listening on, without storing" (`["unlock","unlocked"]`), "an event from inside the toggle button
+  does not fire; any other target does"; `MuteButton.test.tsx` "carries data-music-toggle ...". Off/on toggling tests
+  unchanged and green.
+- [x] Review-agent 🟡 (retry loop, plan A13) — fixed. `player.ts` sets `failedId` on a failed fetch, an audio `error`
+  and a non-`NotAllowedError` `play()` rejection; `apply()` returns `unavailable` for that track without loading
+  (`:207-213`); cleared on a different track, `setListening`, `unlock()`. Test `player.test.ts` "a failed track is not
+  retried by the re-read: one fetch, one onStale; unlock() retries" (two further `setState` of the same track → 1
+  fetch, 1 `onStale`, status `unavailable`; `unlock()` → 2nd fetch).
+- Deviation accepted: the key is the track id only, not id + anchor. Every re-read computes a fresh `zeroAtPerf`, so an
+  anchor key would never match and the loop would remain. Consequence: a looped single track that failed stays
+  `unavailable` until the user toggles or a gesture unlocks; for a 404/hidden track this is the desired outcome, and a
+  transient 5xx recovers on the next track change or a toggle. Still meets A13 ("one state re-read follows").
+
+### Acceptance criteria
+- [x] AC 1 — now met (Attempt 1 evidence plus the Issue 1 fix and tests above).
+- [x] AC 2, AC 4, AC 5 — unchanged code paths; Attempt 1 evidence still green in this run.
+- AC 3 — moved to SIM-165 (approved split).
+
+Ming verification after merge (carry to the PR): iOS Safari and desktop Safari first tap after reload starts audio,
+including a tap on the "Click to listen" button itself; two real devices on different networks within about 1 s;
+10 MB track on a slow link starts late but in sync; production CSP shows no `media-src` violation on the check-in view.
+
+### Scope
+Rework touched only `MuteButton.tsx`, `player.ts`, `useMusicListening.ts` and their tests, all in the plan's file list.
+No new files, no High path. Rules R1/R3/R4/R6/R7: no violations (unchanged from Attempt 1; check:layers green).
+
+### Issues
+None.
+
+### Nits (do not block)
+- `onFirstGesture`'s `handler(e?: Event)` casts `e.target` to a duck type; `e.target instanceof Element` would read
+  more plainly in browser code (the duck type is there for the framework-free test).
+- Attempt 1 nits (stable `aria-label`, `unlock()` comment) remain open; optional.
+
+### Follow-ups (out of scope)
+- Attempt 1 follow-ups stand. Add: optional timed retry for a failed looped single track (today it waits for a toggle).
