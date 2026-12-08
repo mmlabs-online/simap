@@ -77,3 +77,44 @@ None.
 ### Follow-ups (out of scope)
 - Each Manager deactivate/reactivate does a full Identity members read (up to 50 pages); revisit if the action
   becomes frequent.
+
+## Attempt 2 — 2026-12-08
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0.
+- `pnpm typecheck && pnpm check:layers` — exit 0, "check-layers: 1677 files, no violations".
+- `pnpm test` — exit 0, Test Files 667 passed | 1 skipped (668); Tests 6869 passed | 7 skipped (6876). Matches impl-log.
+- `pnpm build` — exit 0.
+- `pnpm test:db` — not run (no Postgres here; CI runs it). No DB code changed since attempt 1.
+
+### Attempt 1 Issue 1 — resolved
+- Fix 1: `src/server/members/tier-usage.test.ts:9-10` lists `manage.ts` in `ALLOWED` with the requested comment; title
+  updated. `tier-usage.test.ts` listed under impl-log Attempt 2 `Out-of-plan files` with the reason.
+- Fix 2: `tier-usage.test.ts:31` also flags `/\bm\.tier\b/` literals. Verified it is effective: with `manage.ts`
+  temporarily removed from `ALLOWED`, the test fails with `expected [ 'src/server/members/manage.ts' ] to deeply equal []`
+  (file restored, working tree clean).
+- Fix 3: impl-log Attempt 2 `Follow-ups` carries the R6/D127 PR item for Ming, wording as requested. CLAUDE.md and spec
+  untouched.
+
+### Acceptance criteria
+Unchanged from Attempt 1 (all met, evidence there); the rework touched only a test file.
+
+Ming verification after merge (carry into the PR): Members page as Manager (no Deactivate/Reactivate on Admin rows)
+and as Admin (shown); confirm the org members credential is set in the hosted env (otherwise Managers cannot
+deactivate/reactivate anyone; guard fails closed with `not_allowed`); confirm or reject the R6/D127 wording item
+(`members.tier` used as the `MemberDto.isAdmin` UI hint).
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+R1, R2, R3, R6 (authorization stays on live Identity read; snapshot use now visible to the D127 guard and flagged for
+Ming), R7, R4 (out-of-plan test edit justified), R5 — no violation.
+
+### Nits (do not block)
+- Carried from Attempt 1: duplicated config reading in `src/server/members/admin-guard.ts`; no route-level
+  Manager→Manager / 502 tests.
+
+### Follow-ups (out of scope)
+- Carried from Attempt 1: full Identity members read per Manager deactivate/reactivate.
