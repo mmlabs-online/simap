@@ -33,3 +33,21 @@ Follow-ups:
 - Rate-limit or cooldown for Manager-triggered Identity reads.
 - Ming decides whether Users may see `isAdmin`, and how D127 is worded.
 - Flag in the PR: in an org without the members credential, Managers cannot deactivate or reactivate anyone.
+
+## Attempt 2
+Agent: security-ai-generated-code-auditor. It reviewed rework commit 102898de by reading the current files; it had no Bash, so it did not run `git diff`. **Verdict: no blockers**: no 🔴 findings.
+
+- 🟢 **The m.tier check makes the guard stricter.** `tier-usage.test.ts:31` still flags strings that mention both `members` and `tier`, and now also flags `m.tier`. Nothing was removed from the test.
+- 🟢 **The only new allow-list entry is `manage.ts`, and it is a display hint.**
+  - The entry is at `tier-usage.test.ts:10`.
+  - `manage.ts:133` (`coalesce(m.tier = 'admin', false) as is_admin`) is only mapped into the response at `manage.ts:110`.
+  - Access decisions in `manage.ts` use the token tier (`deviceVisibility(tier)`, `manage.ts:173`, `:224`).
+  - The only consumer is the UI (`MembersView.tsx:247`).
+- 🟡 **The allow-list covers the whole file** (should-fix, can be a follow-up). A future `m.tier` authorization added to `manage.ts` would pass the test silently.
+  - Fix: allow-list the exact expression, or allow at most one match in `manage.ts`.
+  - Optional: a DB test showing the deactivate refusal follows `org_roles`, not the `tier` snapshot.
+- 💭 **Gap the test already had.** The check is a text heuristic, so other aliases (for example `mem.tier`) would get past it. It works as a tripwire but does not prove D127 holds.
+
+Follow-ups:
+- Tighten the `manage.ts` allow-list to the exact expression.
+- Optionally, add a DB test that authorization follows `org_roles`.
