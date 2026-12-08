@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-160, SIM-158 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-08 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/374 |
 
 ## Goal
 Show the lounge's now playing and queue to every viewer, let checked-in members add tracks, let the Admin remove items, and play the lounge only for members checked in there.
@@ -44,6 +44,13 @@ Show the lounge's now playing and queue to every viewer, let checked-in members 
 - Manual: walk through the acceptance criteria in `pnpm dev` with an Admin and a User account.
 
 ## Notes / answers from Ming
+Plan approved (2026-12-08, batch 2026-12-08-4). Merge approved (2026-12-08, batch 2026-12-08-4). Plan assumptions marked [confirm] take their defaults.
 Ming, 2026-12-08: music room is in scope (D173, D174) and runs ahead of the waiting points tickets.
 
 ## Handoff
+
+### 2026-12-09 — claude — DONE (PR #374, batch 2026-12-08-4)
+- Agent calls: 5, ~409k subagent tokens (frontend-developer×1 default 61k, ux-architect×1 default 69k, planner×1 default 98k, implementer×1 default 114k, reviewer×1 default 66k).
+- Done: consults, plan on top of SIM-159 (approved with defaults), lounge listening gate, queue panel, midnight re-read; review PASS attempt 1; PR #374.
+- In progress / next: CI, then merge under the batch rule (Medium, merge approved); then SIM-166.
+- Gotchas: manual walk-through needs `music_lounge = true` on the local DB until SIM-166; `stream.test.ts` flake.

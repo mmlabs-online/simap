@@ -59,6 +59,38 @@ export const musicCopy = {
       no_jukebox: "There is no jukebox in this room.",
     } as Record<string, string>,
   },
+  /** The lounge queue panel on the check-in map (PRE-15). */
+  lounge: {
+    title: "Music lounge",
+    open: (n: number) => `Queue (${n})`,
+    openLabel: (n: number) => `Open the music queue, ${n} ${n === 1 ? "track" : "tracks"}`,
+    nowPlaying: "Now playing",
+    nothingPlaying: "Nothing is playing. Add a track to start the music.",
+    addedBy: (name: string) => `Added by ${name}`,
+    queueHeading: "Queue",
+    queueEmpty: "The queue is empty.",
+    nowPlayingBadge: "Now playing",
+    position: (n: number, total: number) => `${n} of ${total}`,
+    remove: "Remove",
+    removeLabel: (title: string, name: string) => `Remove ${title}, added by ${name}`,
+    removePlayingLabel: (title: string, name: string) =>
+      `Remove ${title}, added by ${name} (now playing, skips to the next)`,
+    addOpen: "Add track",
+    addClose: "Hide library",
+    addLabel: (title: string) => `Add ${title} to the queue`,
+    added: (title: string) => `Added ${title} to the queue.`,
+    removed: (title: string) => `Removed ${title} from the queue.`,
+    full: `The queue is full (${MUSIC_LIMITS.loungeQueueMax} tracks). Wait for a track to finish to add another.`,
+    checkInToListen: "Check in to this room to listen and add tracks.",
+    addNotAllowed: "Only a member checked in to this room can add tracks.",
+    removeNotAllowed: "Only an Admin can remove tracks from the queue.",
+    errors: {
+      not_checked_in: "Check in to this room to add tracks.",
+      not_checked_in_here: "Check in to this room to add tracks.",
+      track_hidden: "This track is hidden and cannot be added. The list was refreshed.",
+      not_found: "This track is no longer available. The list was refreshed.",
+    } as Record<string, string>,
+  },
   /** The shared track picker (jukebox playlist, lounge queue). */
   picker: {
     searchLabel: "Search the library",

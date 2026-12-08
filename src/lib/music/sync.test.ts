@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { anchorFrom, expectedOffsetMs, playbackPlan, syncAction, trackEndDelayMs } from "./sync";
+import {
+  anchorFrom,
+  dayEndDelayMs,
+  expectedOffsetMs,
+  playbackPlan,
+  syncAction,
+  TRACK_END_MARGIN_MS,
+  trackEndDelayMs,
+} from "./sync";
 import type { MusicStateDto } from "./types";
 
 const track = { id: "t1", title: "T", artist: null, durationMs: 60_000 };
@@ -22,10 +30,32 @@ describe("playbackPlan", () => {
     expect(playbackPlan(dto({ status: "stopped", track: null })).kind).toBe("silent");
     expect(playbackPlan(dto({ track: null })).kind).toBe("silent");
   });
-  it('a source other than "jukebox" is silent', () => {
-    expect(playbackPlan({ ...dto(), source: "lounge" } as unknown as MusicStateDto).kind).toBe(
+  it("an unknown source is silent whatever the flag", () => {
+    const odd = { ...dto(), source: "radio" } as unknown as MusicStateDto;
+    expect(playbackPlan(odd).kind).toBe("silent");
+    expect(playbackPlan(odd, true).kind).toBe("silent");
+  });
+  it("a lounge is silent unless the member hears it", () => {
+    const lounge = dto({ source: "lounge" });
+    expect(playbackPlan(lounge).kind).toBe("silent");
+    expect(playbackPlan(lounge, false).kind).toBe("silent");
+    expect(playbackPlan(lounge, true)).toEqual({ kind: "playing", track });
+  });
+  it("a heard lounge that is stopped or has no track is silent", () => {
+    expect(playbackPlan(dto({ source: "lounge", status: "stopped", track: null }), true).kind).toBe(
       "silent",
     );
+    expect(playbackPlan(dto({ source: "lounge", track: null }), true).kind).toBe("silent");
+  });
+  it("a jukebox plan does not depend on the lounge flag", () => {
+    for (const flag of [true, false]) {
+      expect(playbackPlan(dto(), flag)).toEqual({ kind: "playing", track });
+      expect(playbackPlan(dto({ status: "paused", pausedOffsetMs: 4000 }), flag)).toEqual({
+        kind: "paused",
+        track,
+        offsetMs: 4000,
+      });
+    }
   });
   it("paused gives the paused offset, playing gives playing", () => {
     expect(playbackPlan(dto({ status: "paused", pausedOffsetMs: 4000 }))).toEqual({
@@ -119,5 +149,18 @@ describe("trackEndDelayMs", () => {
     const a = { zeroAtPerf: 0 };
     expect(trackEndDelayMs(a, 60_000, 50_000)).toBe(10_250);
     expect(trackEndDelayMs(a, 60_000, 70_000)).toBe(250);
+  });
+});
+
+describe("dayEndDelayMs", () => {
+  const DAY = 86_400_000;
+  it("counts to the next UTC+7 midnight plus the margin", () => {
+    expect(dayEndDelayMs(Date.UTC(2026, 0, 1, 16, 59, 59))).toBe(1000 + TRACK_END_MARGIN_MS);
+    expect(dayEndDelayMs(Date.UTC(2026, 0, 1, 17, 0, 0))).toBe(DAY + TRACK_END_MARGIN_MS);
+  });
+  it("is not the UTC midnight", () => {
+    expect(dayEndDelayMs(Date.UTC(2026, 0, 1, 6, 59, 59))).toBe(
+      10 * 3600_000 + 1000 + TRACK_END_MARGIN_MS,
+    );
   });
 });

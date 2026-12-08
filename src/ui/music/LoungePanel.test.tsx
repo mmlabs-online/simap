@@ -1,0 +1,173 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { formatDuration } from "@/lib/music/format";
+import {
+  MUSIC_LIMITS,
+  type LoungeItemDto,
+  type MusicLibraryTrackDto,
+  type MusicStateDto,
+} from "@/lib/music/types";
+import { musicCopy } from "../copy/music";
+import { LoungePanelView, LoungeQueueButton, type LoungePanelViewProps } from "./LoungePanel";
+
+const copy = musicCopy.lounge;
+const item = (n: number, over: Partial<LoungeItemDto> = {}): LoungeItemDto => ({
+  id: `i${n}`,
+  track: { id: `t${n}`, title: `Song ${n}`, artist: `Art ${n}`, durationMs: 65_000 },
+  addedBy: { memberId: `m${n}`, name: `Member ${n}` },
+  ...over,
+});
+const st = (queue: LoungeItemDto[], over: Partial<MusicStateDto> = {}): MusicStateDto => ({
+  roomId: "r",
+  source: "lounge",
+  hasJukebox: false,
+  status: queue.length ? "playing" : "stopped",
+  track: queue[0]?.track ?? null,
+  startedAtMs: queue.length ? 1 : null,
+  pausedOffsetMs: null,
+  serverTimeMs: 2,
+  playlist: [],
+  queue,
+  ...over,
+});
+const noop = () => {};
+const libTrack = (n: number): MusicLibraryTrackDto => ({
+  id: `t${n}`,
+  title: `Song ${n}`,
+  artist: null,
+  format: "mp3",
+  durationMs: 1000,
+  sizeBytes: 1,
+  uploadedBy: "s",
+  uploadedAt: "2026-01-01T00:00:00Z",
+  hidden: false,
+  uploadedByName: null,
+});
+const props = (over: Partial<LoungePanelViewProps> = {}): LoungePanelViewProps => ({
+  state: st([item(1), item(2), item(3)]),
+  checkedInHere: false,
+  isAdmin: false,
+  busy: false,
+  error: null,
+  announce: "",
+  onRemove: noop,
+  add: {
+    open: false,
+    onToggle: noop,
+    status: "idle",
+    tracks: [],
+    query: "",
+    onQuery: noop,
+    onAdd: noop,
+    onRetry: noop,
+  },
+  ...over,
+});
+const render = (over: Partial<LoungePanelViewProps> = {}) =>
+  renderToStaticMarkup(<LoungePanelView {...props(over)} />);
+
+describe("LoungePanelView now playing", () => {
+  it("shows title, artist and added by, with diacritics kept", () => {
+    const q = [item(1, { addedBy: { memberId: "m", name: "Nguyễn Văn A" } })];
+    const html = render({ state: st(q) });
+    expect(html).toContain("Song 1");
+    expect(html).toContain("Art 1");
+    expect(html).toContain(copy.addedBy("Nguyễn Văn A"));
+  });
+  it("falls back to no artist, and says nothing is playing when stopped", () => {
+    const q = [item(1, { track: { id: "t1", title: "S", artist: null, durationMs: 1000 } })];
+    expect(render({ state: st(q) })).toContain(musicCopy.list.noArtist);
+    expect(render({ state: st([]) })).toContain(copy.nothingPlaying);
+  });
+});
+
+describe("LoungePanelView queue", () => {
+  it("is an ol in state order with the adder, duration and a text badge on the head", () => {
+    const html = render();
+    const ol = html.indexOf("<ol");
+    expect(ol).toBeGreaterThan(-1);
+    const at = (s: string) => html.indexOf(s, ol);
+    expect(at("Song 1")).toBeLessThan(at("Song 2"));
+    expect(at("Song 2")).toBeLessThan(at("Song 3"));
+    expect(html).toContain("Member 3");
+    expect(html).toContain(formatDuration(65_000));
+    expect(html.match(/aria-current="true"/g)).toHaveLength(1);
+    expect(html).toContain(`>${copy.nowPlayingBadge}<`);
+  });
+  it("shows the empty text", () => {
+    expect(render({ state: st([]) })).toContain(copy.queueEmpty);
+  });
+});
+
+describe("LoungePanelView add", () => {
+  it("not checked in: no Add track, the check-in note", () => {
+    const html = render();
+    expect(html).not.toContain(copy.addOpen);
+    expect(html).toContain(copy.checkInToListen);
+  });
+  it("checked in here: Add track, no note", () => {
+    const html = render({ checkedInHere: true });
+    expect(html).toContain(`>${copy.addOpen}<`);
+    expect(html).not.toContain(copy.checkInToListen);
+  });
+  it("a full queue blocks Add with the note", () => {
+    const queue = Array.from({ length: MUSIC_LIMITS.loungeQueueMax }, (_, i) => item(i + 100));
+    const html = render({
+      checkedInHere: true,
+      state: st(queue),
+      add: { ...props().add, open: true, status: "ready", tracks: [libTrack(1)] },
+    });
+    expect(html).toContain(copy.full);
+    expect(html).toMatch(
+      /aria-label="Add Song 1 to the queue"[^>]*aria-disabled="true"|aria-disabled="true"[^>]*aria-label="Add Song 1 to the queue"/,
+    );
+  });
+  it("queued tracks are left out of the picker", () => {
+    const html = render({
+      checkedInHere: true,
+      add: { ...props().add, open: true, status: "ready", tracks: [libTrack(1), libTrack(9)] },
+    });
+    expect(html).not.toContain(copy.addLabel("Song 1"));
+    expect(html).toContain(copy.addLabel("Song 9"));
+  });
+});
+
+describe("LoungePanelView remove", () => {
+  it("Admin: a Remove per item, named with title and adder, the head with the skip hint", () => {
+    const html = render({ isAdmin: true });
+    expect(html.match(/data-item-id=/g)).toHaveLength(3);
+    expect(html).toContain(copy.removePlayingLabel("Song 1", "Member 1"));
+    expect(html).toContain(copy.removeLabel("Song 2", "Member 2"));
+  });
+  it("User and Manager: no Remove markup", () => {
+    const html = render({ isAdmin: false, checkedInHere: true });
+    expect(html).not.toContain("data-item-id");
+    expect(html).not.toContain(copy.removeLabel("Song 2", "Member 2"));
+  });
+});
+
+describe("LoungePanelView accessibility", () => {
+  it("the error is a role=alert and the announcement a polite live region", () => {
+    const html = render({ error: "Boom", announce: "Added it" });
+    expect(html).toMatch(/role="alert"[^>]*>Boom/);
+    expect(html).toMatch(/aria-live="polite"[^>]*>Added it/);
+  });
+  it("the queue heading takes focus programmatically", () => {
+    expect(render()).toMatch(/<h3 id="[^"]+" tabindex="-1"[^>]*>Queue</i);
+  });
+});
+
+describe("LoungeQueueButton", () => {
+  const html = (state: MusicStateDto | null) =>
+    renderToStaticMarkup(<LoungeQueueButton state={state} onOpen={noop} />);
+  it("renders nothing for no state or a jukebox", () => {
+    expect(html(null)).toBe("");
+    expect(html(st([], { source: "jukebox" }))).toBe("");
+  });
+  it("for a lounge shows the count with an accessible name and aria-haspopup", () => {
+    const out = html(st([item(1), item(2)]));
+    expect(out).toContain(copy.open(2));
+    expect(out).toContain(`aria-label="${copy.openLabel(2)}"`);
+    expect(out).toContain('aria-haspopup="dialog"');
+  });
+});

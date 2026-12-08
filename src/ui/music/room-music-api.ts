@@ -22,7 +22,8 @@ export function validState(b: unknown): b is MusicStateDto {
     typeof s.roomId === "string" &&
     (s.status === "stopped" || s.status === "playing" || s.status === "paused") &&
     typeof s.serverTimeMs === "number" &&
-    (s.track === null || isTrack(s.track))
+    (s.track === null || isTrack(s.track)) &&
+    (s.source !== "lounge" || Array.isArray(s.queue))
   );
 }
 
