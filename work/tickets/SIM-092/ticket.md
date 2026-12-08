@@ -8,7 +8,7 @@
 | Areas | ui, api |
 | Gate | none |
 | Depends on | — |
-| Needs Ming | M-111 |
+| Needs Ming | M-111 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
 | Claimed by | — |
@@ -45,7 +45,8 @@ _Draft; refine after Ming's scope decision._
 - Manual: to define at refinement.
 
 ## Notes / answers from Ming
-—
+- 2026-12-08 Ming (M-111): "Đóng, trùng PRE-08" — drop it: PRE-08 already ships 'Load older messages' paging to the 7-day limit, UTC+7 day separators and the end-of-history marker. Retention stays 7 days. D159. Removed from the board.
 
 ## Handoff
 - 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-111.
+- 2026-12-08 — claude — dropped (D159, duplicate of PRE-08); row removed from the board.
