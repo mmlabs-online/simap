@@ -6,6 +6,8 @@ const ALLOWED = new Set([
   "src/server/members/members.ts",
   "src/server/identity/sync.ts",
   "src/server/notifications/recipients.ts",
+  // is_admin: display hint to hide Deactivate/Reactivate (D122, SIM-097); never authorization
+  "src/server/members/manage.ts",
 ]);
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -18,7 +20,7 @@ function walk(dir: string, out: string[] = []): string[] {
 }
 
 describe("members.tier is never used for authorization (D127)", () => {
-  it("members.tier is named in SQL only by members.ts, sync.ts and recipients.ts", () => {
+  it("members.tier is named in SQL only by members.ts, sync.ts, recipients.ts and manage.ts", () => {
     const hits: string[] = [];
     for (const f of walk("src")) {
       const text = readFileSync(f, "utf8");
@@ -26,7 +28,7 @@ describe("members.tier is never used for authorization (D127)", () => {
       if (
         literals.some((raw) => {
           const l = raw.replace(/\$\{[^}]*\}/g, ""); // token tier in an interpolation is not a column
-          return /\bmembers\b/.test(l) && /\btier\b/.test(l);
+          return (/\bmembers\b/.test(l) && /\btier\b/.test(l)) || /\bm\.tier\b/.test(l);
         })
       )
         hits.push(f);

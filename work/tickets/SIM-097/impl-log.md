@@ -33,3 +33,24 @@ None beyond the table above (route.test.ts mock is a test-only necessity).
 
 ### Scope self-check
 - Could the diff be smaller? No.
+
+## Attempt 2 (REWORK) - 2026-12-08
+
+Fixed review Issue 1 (test-only change).
+
+### Files touched
+| File | Required because |
+|---|---|
+| src/server/members/tier-usage.test.ts | allow manage.ts (is_admin hint), title updated; guard also flags `m.tier` alias literals in non-allowed files |
+
+### Out-of-plan files
+- src/server/members/tier-usage.test.ts: is_admin display hint (D122, SIM-097) in manage.ts reads the snapshot; guard must list it. Never authorization.
+
+### Follow-ups
+- PR item for Ming: R6/D127 say `members.tier` is used only for notification recipients; SIM-097 also uses it as a UI hint (`MemberDto.isAdmin`) to hide Deactivate/Reactivate. Authorization stays on the live Identity read. Ming to confirm and amend spec section 2 line 90 / R6 wording, or reject (then the button stays visible and the server 409 applies).
+
+### Checks (attempt 2)
+- format:check ok; typecheck ok; check:layers 1677 files, no violations; test 667 files passed, 1 skipped, 6869 tests passed; build pass
+
+### Scope self-check
+- Test-only change; no CLAUDE.md or spec edits.
