@@ -249,7 +249,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-089 | Presence status on the map (busy, in a meeting, at lunch) | MERGED | P3 | M | ui, ux, api, db | — | plan-approval | 0 | 2026-12-08 |
 | SIM-090 | Emote reactions over characters on the room map | MERGED | P3 | M | ui, ux, api | — | none | 1 | 2026-12-08 |
 | SIM-151 | Check-in map action row: emote and status dropdowns | MERGED | P2 | S | ui, ux | — | none | 2 | 2026-12-08 |
-| SIM-152 | New presence statuses with a coloured status pill on the name tag | BLOCKED | P2 | M | ui, ux, db, api | SIM-151 | plan-approval | 0 | 2026-12-08 |
+| SIM-152 | New presence statuses with a coloured status pill on the name tag | IN_PROGRESS | P2 | M | ui, ux, db, api | SIM-151 | plan-approval | 0 | 2026-12-08 |
 | SIM-090.2 | Wave animation for the `wave` emote | BACKLOG | P3 | M | ui, ux | SIM-090 | none | 0 | 2026-12-08 |
 | SIM-091 | Find a colleague on the room map | MERGED | P3 | S | ui, ux | — | none | 2 | 2026-12-08 |
 | SIM-099 | Playwright end-to-end smoke suite in CI | BACKLOG | P3 | M | architecture | — | none | 0 | 2026-12-02 |
