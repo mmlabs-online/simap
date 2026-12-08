@@ -1,13 +1,15 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { useLoaded } from "../characters/useLoaded";
 import { useSession } from "../session";
 import { createMusicApi } from "./music-api";
 import { canManageMusic, type MusicFilter } from "./music-state";
 import { MusicView } from "./MusicView";
+import { RenameDialog } from "./RenameDialog";
 import { UploadDialog } from "./UploadDialog";
+import { useMusicRows } from "./useMusicRows";
 import { useMusicUpload } from "./useMusicUpload";
 import type { MusicLibraryDto } from "@/lib/music/types";
 
@@ -26,6 +28,9 @@ export function MusicPage() {
         onFilter={noop}
         onRetry={noop}
         onUpload={noop}
+        pendingId={null}
+        onRename={noop}
+        onToggleHidden={noop}
       />
     );
   }
@@ -49,6 +54,25 @@ function MusicLoaded() {
     limitBytes: library?.limitBytes ?? 0,
     setStatus,
   });
+  const rows = useMusicRows({
+    api,
+    reload,
+    tracks: library?.tracks ?? [],
+    filter,
+    setStatus,
+  });
+
+  // Move focus after a row action, once the reloaded list has rendered.
+  const focusRequest = rows.focusRequest;
+  useEffect(() => {
+    if (!focusRequest) return;
+    const { target } = focusRequest;
+    const el =
+      target.kind === "row"
+        ? document.querySelector<HTMLElement>(`[data-track-action="${CSS.escape(target.id)}"]`)
+        : null;
+    (el ?? document.querySelector<HTMLElement>("[data-music-list]"))?.focus();
+  }, [focusRequest]);
 
   return (
     <>
@@ -66,6 +90,18 @@ function MusicLoaded() {
         onFilter={setFilter}
         onRetry={() => void loaded.reload()}
         onUpload={upload.open}
+        pendingId={rows.pendingId}
+        onRename={rows.openRename}
+        onToggleHidden={(t) => void rows.toggleHidden(t)}
+      />
+      <RenameDialog
+        state={rows.renaming}
+        error={rows.error}
+        saving={rows.pendingId !== null && rows.pendingId === rows.renaming?.track.id}
+        onClose={rows.closeRename}
+        onSubmit={() => void rows.submitRename()}
+        onTitle={rows.onTitle}
+        onArtist={rows.onArtist}
       />
       <UploadDialog
         form={upload.form}

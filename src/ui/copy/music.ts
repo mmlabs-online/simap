@@ -38,6 +38,29 @@ export const musicCopy = {
     length: "Length",
     size: "Size",
   },
+  rows: {
+    rename: "Rename",
+    hide: "Hide",
+    show: "Show",
+    renameLabel: (title: string) => `Rename ${title}`,
+    hideLabel: (title: string) => `Hide ${title}`,
+    showLabel: (title: string) => `Show ${title}`,
+    renamed: "Track renamed.",
+    hidden: "Track hidden.",
+    shown: "Track shown.",
+    hiddenCaption:
+      "Hidden tracks leave playlists and queues and do not return to them. They still count toward the library size.",
+  },
+  rename: {
+    title: "Rename track",
+    titleLabel: "Title",
+    artistLabel: "Artist (optional)",
+    submit: "Save",
+    submitting: "Saving",
+    unchanged: "Change the title or the artist to save.",
+    emptyTitle: "Enter a title of 1 to 100 characters.",
+    artistTooLong: "The artist is at most 100 characters.",
+  },
   upload: {
     open: "Upload track",
     title: "Upload a track",
@@ -64,6 +87,8 @@ export const musicCopy = {
     },
   },
   errors: {
+    not_found: "This track no longer exists. The list was refreshed.",
+    invalid_request: "The change could not be read. Reload the page and try again.",
     licence_not_confirmed: "Confirm that you have the right to play this track.",
     library_full:
       "The 1 GB library is full. Hidden tracks still count, so hiding does not free space.",
