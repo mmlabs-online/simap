@@ -1,0 +1,47 @@
+# SIM-148: Configurations → Points settings page
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P2 |
+| Size | S |
+| Areas | ui, ux |
+| Gate | none |
+| Depends on | SIM-146 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-08 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+Let an Admin turn points on or off and set rule values, the early check-in cutoff, kudos values and Manager limits from one page.
+
+## Scope reference
+`docs/spec-v1.md` §6 PTS-02, SHL-05 (fifth sub-entry); D162, D163, D167; OQ-136, OQ-137, OQ-146.
+
+## Scope
+- Configurations → Points sub-entry (Admin only).
+- Form: master switch, each auto rule on/off and points, cutoff time in 15-minute steps (UTC+7), kudos points, weekly budget and pair limit, Manager per-grant cap and monthly budget, Admin per-grant cap.
+- Copy in `src/ui/copy/points.ts`.
+
+## Out of scope
+- Kudos and missions behaviour (later phases); fields are stored now.
+
+## Acceptance criteria
+- [ ] Only Admins see the Points sub-entry and page; other tiers get the existing not-allowed handling.
+- [ ] The page shows current values (defaults when no row) and saves them; out-of-range values show the 422 field error.
+- [ ] The cutoff picker offers 15-minute steps and labels the time as UTC+7.
+- [ ] Keyboard-operable, screen-reader labelled, works at 390 px.
+
+## Technical notes
+- Files: `src/app/(app)/configurations/points/**`, `src/ui/points/*`, `src/ui/copy/points.ts`, Configurations nav.
+
+## Test plan
+- Unit: form value mapping.
+- Manual: toggle and save at desktop and 390 px.
+
+## Notes / answers from Ming
+Points phase P1 (spec §6 PTS), proposed in mmlabs-online/simap#351 (2026-12-08).
+
+## Handoff

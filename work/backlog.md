@@ -313,6 +313,11 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-140.4 | Map items: create and duplicate API for new item kinds | BACKLOG | P2 | M | api, security | SIM-140.3 | none | 0 | 2026-12-06 |
 | SIM-140.5 | Map items page: New item and Duplicate | BACKLOG | P2 | M | ui, ux | SIM-140.4 | none | 0 | 2026-12-06 |
 | SIM-140.6 | AI layout (LAY-08) offers Admin-created items | BLOCKED | P3 | S | architecture | SIM-140.3 | none | 0 | 2026-12-07 |
+| SIM-145 | Points ledger and settings schema | BACKLOG | P2 | M | db, security, architecture | — | plan-approval | 0 | 2026-12-08 |
+| SIM-146 | Points core API: switch, settings, balance, history, grants and reversals | BACKLOG | P2 | M | api, security | SIM-145 | plan-approval | 0 | 2026-12-08 |
+| SIM-147 | Points auto rules: early check-in, on-time return, profile complete | BACKLOG | P2 | M | api, db | SIM-146 | none | 0 | 2026-12-08 |
+| SIM-148 | Configurations → Points settings page | BACKLOG | P2 | S | ui, ux | SIM-146 | none | 0 | 2026-12-08 |
+| SIM-149 | My Portal Points tab and grant dialog | BACKLOG | P2 | M | ui, ux | SIM-146 | none | 0 | 2026-12-08 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 
