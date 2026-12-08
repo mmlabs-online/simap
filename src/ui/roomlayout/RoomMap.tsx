@@ -18,6 +18,7 @@ import { ambientOn } from "@/lib/sprites/ambient";
 import { hasTransition } from "@/lib/sprites/character";
 import { idleOn } from "@/lib/sprites/idle";
 import { followScroll } from "@/lib/sprites/camera-follow";
+import type { SeatEmote } from "@/lib/realtime/emotes";
 import type { PositionWrite } from "@/lib/realtime/position-queue";
 import { seatLook } from "@/lib/sprites/move";
 import { remoteWalking, type RemoteTarget } from "@/lib/sprites/remote";
@@ -113,6 +114,8 @@ export type PresenceMapProps = {
   bubbles?: Readonly<Record<string, string>>;
   /** Seat id to PRE-10 status (icon in the name tag). */
   statuses?: Readonly<Record<string, PresenceStatus>>;
+  /** Seat id to the live emote (PRE-11), over the character; for members present on the map. */
+  emotes?: Readonly<Record<string, SeatEmote>>;
   /** Focus this seat's button and scroll it into view when `n` changes. */
   focusSeat: { code: string; n: number } | null;
   /** Other members' characters by seat id (GAME-032): drawn walking and standing or sitting away from their seat. */
@@ -583,6 +586,7 @@ export function RoomMap({
                   openTagsBusy: presenceView.busy,
                   bubbles: presenceView.bubbles,
                   statuses: presenceView.statuses,
+                  emotes: presenceView.emotes,
                   vacant,
                 }
               : {})}
@@ -595,6 +599,7 @@ export function RoomMap({
                   id: seat.id,
                   name: seatViews[seat.id]?.name ?? roomlayoutCopy.presence.unnamed,
                   bubble: presenceView.bubbles?.[seat.id],
+                  emote: presenceView.emotes?.[seat.id],
                 }))}
               store={followStore.current}
               area={canvasSize(list.bounds, effective)}

@@ -546,4 +546,37 @@ describe("SeatOverlay presence per seat shape (D107)", () => {
       expect(Math.abs(open.cy - seatBox.cy)).toBeLessThanOrEqual(1);
     }
   });
+  describe("emotes", () => {
+    const renderE = (emotes: Record<string, { emote: "wave" | "heart"; seq: number }>) =>
+      renderToStaticMarkup(
+        <SeatOverlay
+          list={buildDrawList(layout, views, manifest)}
+          views={views}
+          zoom={3}
+          tags="always"
+          presence={{ a: "present", b: "present" }}
+          emotes={emotes}
+        />,
+      );
+
+    it("draws an emote badge (role img, name with member and emote) for a present seat; none for a vacant seat", () => {
+      const html = renderE({ a: { emote: "heart", seq: 1 }, c: { emote: "wave", seq: 2 } });
+      expect(html.match(/data-emote="/g)).toHaveLength(1);
+      expect(html).toContain('role="img"');
+      expect(html).toContain('aria-label="Nguyễn Thị Ánh: Heart"');
+      expect(html).toContain("emote-pop");
+      expect(html).not.toContain('aria-label="Unnamed: Wave"');
+    });
+
+    it("sits below the name tags (z-[5] against z-10) and takes no pointer", () => {
+      const html = renderE({ b: { emote: "wave", seq: 1 } });
+      const badge = /<span[^>]*data-emote="wave"[^>]*>/.exec(html)![0];
+      expect(badge).toContain("z-[5]");
+      expect(badge).toContain("pointer-events-none");
+    });
+
+    it("no badge without emotes", () => {
+      expect(renderE({})).not.toContain("data-emote");
+    });
+  });
 });

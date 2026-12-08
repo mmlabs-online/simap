@@ -86,6 +86,8 @@ export const API_ERROR_CODES = [
   "position_invalid",
   "spot_taken",
   "too_many_moves",
+  "invalid_emote",
+  "too_many_emotes",
   "invalid_message",
   "invalid_mention",
   "too_many_mentions",

@@ -1,6 +1,7 @@
 import type { SpriteManifest } from "./types";
 import type { Zoom } from "./layout";
-import { TILE } from "./placement";
+import { TILE, type Rect } from "./placement";
+import { emoteRect } from "./emote-layout";
 import { TAG_H } from "./tag-layout";
 import { walkerOps, type Who, type WalkFrame } from "./walk";
 import { screenEdge } from "./zoom";
@@ -35,7 +36,16 @@ export function followPoints(
 
 /** The part of an element `applyFollow` writes (structural, so no DOM types in lib). */
 export type FollowEl = { style: { transform: string; visibility: string } };
-export type FollowEls = { tag: FollowEl; bubble?: FollowEl | null; bubbleW: number };
+export type FollowEls = {
+  tag: FollowEl;
+  bubble?: FollowEl | null;
+  bubbleW: number;
+  /** The bubble's height and the tag's width, estimated (the emote layout avoids both). */
+  bubbleH: number;
+  tagW: number;
+  /** The emote badge (PRE-11), placed beside or above the tag like a seated one. */
+  emote?: FollowEl | null;
+};
 
 const put = (el: FollowEl, x: number, y: number) => {
   el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
@@ -58,13 +68,26 @@ export function applyFollow(
     if (!p) {
       e.tag.style.visibility = "hidden";
       if (e.bubble) e.bubble.style.visibility = "hidden";
+      if (e.emote) e.emote.style.visibility = "hidden";
       continue;
     }
     const tagY = p.y - FOLLOW_GAP;
     put(e.tag, p.x, tagY);
+    let bubbleRect: Rect | null = null;
     if (e.bubble) {
       const left = Math.max(0, Math.min(p.x - e.bubbleW / 2, area.w - e.bubbleW));
-      put(e.bubble, left, Math.max(0, tagY - TAG_H - FOLLOW_GAP));
+      const bottom = Math.max(0, tagY - TAG_H - FOLLOW_GAP);
+      put(e.bubble, left, bottom);
+      bubbleRect = { x: left, y: bottom - e.bubbleH, w: e.bubbleW, h: e.bubbleH };
+    }
+    if (e.emote) {
+      const r = emoteRect({
+        anchor: { x: p.x, y: p.y },
+        tag: { x: p.x - e.tagW / 2, y: tagY - TAG_H, w: e.tagW, h: TAG_H },
+        bubble: bubbleRect,
+        area,
+      });
+      put(e.emote, r.x, r.y);
     }
   }
 }

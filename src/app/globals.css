@@ -168,6 +168,23 @@ h3 {
   }
 }
 
+/* Emote badge pop (PRE-11): only when motion is allowed; the badge leaves with no exit animation. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes emote-pop {
+    from {
+      transform: scale(0.6);
+      opacity: 0;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+  .emote-pop {
+    animation: emote-pop 200ms ease-out;
+  }
+}
+
 /* Native <dialog> scrim (EntityFormDialog). */
 dialog::backdrop {
   background: var(--color-scrim);
