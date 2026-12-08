@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-07 |
-| Claimed by | claude@2026-12-08T01:14:08Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/347 |
 
 Track: GAME (runs on `main`, D144). Split from GAME-032 in batch 2026-12-07-3, question 11 (Ming: default yes).
 
@@ -49,3 +49,10 @@ Spec PRE-09 *Shared positions* (OQ-126 other tabs; `:1587`); PRE-07 `:1399`; D15
 - 2026-12-08: batch questions 5–9 answered at their defaults (see work/batches/2026-12-08-1.md).
 
 ## Handoff
+
+### 2026-12-08 — claude — DONE
+- Agent calls: 7, ~398k tokens in+out (frontend-developer×1 opus 42k, software-architect×1 opus 51k, planner×1 opus 82k, implementer×2 opus 96k + 31k, reviewer×2 opus 58k + 38k).
+- Done: multi-tab adoption, remote walk-out from the tile, clear-then-check-out hold; review 1 REWORK (base not updated after adoption), review 2 PASS; PR #347.
+- In progress / next: auto-merge after green CI (Medium, merge approved).
+- Gotchas: impl-log labels the rework "Attempt 3 (REWORK 2)"; it is the first rework. Two-tab checks are Ming's after merge.
+
