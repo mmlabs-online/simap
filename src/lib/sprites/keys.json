@@ -3100,6 +3100,14 @@
     "optional": true,
     "variantOf": "prop.mug"
   },
+  "jukebox": {
+    "group": "music",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": [1, 1],
+    "blocks": true,
+    "shadow": true
+  },
   "label.sign": {
     "group": "label",
     "dir": null,

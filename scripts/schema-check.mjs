@@ -249,6 +249,10 @@ try {
     "1 later run applies org_settings_effects",
     later.some((l) => l.includes("org_settings_effects")),
   );
+  check(
+    "1 later run applies music",
+    later.some((l) => l.includes("music")),
+  );
   const second = await run();
   check("1 second run is up to date", second.length === 1 && second[0] === "up to date");
 
@@ -968,21 +972,21 @@ try {
   const catalogMarker = async (/** @type {string} */ org) =>
     (await rows("select 1 from map_item_catalogs where org_id = $1", [org])).length;
   check(
-    "11 orgs seeded before SIM-042 get 78 map items",
-    (await itemCount(oldMemberOrg)) === 78 &&
-      (await itemCount(oldRoomOrg)) === 78 &&
-      (await itemCount(stage2Org)) === 77 &&
+    "11 orgs seeded before SIM-042 get 79 map items",
+    (await itemCount(oldMemberOrg)) === 79 &&
+      (await itemCount(oldRoomOrg)) === 79 &&
+      (await itemCount(stage2Org)) === 78 &&
       (await catalogMarker(oldMemberOrg)) === 1 &&
       (await catalogMarker(oldRoomOrg)) === 1,
   );
   const itemOrg = randomUUID();
   await addMemberTo(itemOrg)();
   check(
-    "11 org created after the migration gets 78 map items on first member",
-    (await itemCount(itemOrg)) === 78 && (await catalogMarker(itemOrg)) === 1,
+    "11 org created after the migration gets 79 map items on first member",
+    (await itemCount(itemOrg)) === 79 && (await catalogMarker(itemOrg)) === 1,
   );
   await addMemberTo(itemOrg)();
-  check("11 second member adds none", (await itemCount(itemOrg)) === 78);
+  check("11 second member adds none", (await itemCount(itemOrg)) === 79);
   const sizes = (
     await rows(
       `select builtin_key, w, h from map_items where org_id = $1
@@ -1000,7 +1004,7 @@ try {
   );
   await c.query(`delete from map_items where org_id = $1 and builtin_key = 'sofa'`, [itemOrg]);
   await addMemberTo(itemOrg)();
-  check("11 deleted map item stays deleted", (await itemCount(itemOrg)) === 77);
+  check("11 deleted map item stays deleted", (await itemCount(itemOrg)) === 78);
 
   // SIM-042 backfill: collision fallback, existing rows untouched, a row deleted before it is not restored
   const stage2Names = await rows(
@@ -1016,7 +1020,7 @@ try {
   );
   const sim135Keys =
     "'floor.mint','floor.sky','floor.sand','floor.peach','floor.grey','floor.xmas.plaid','floor.xmas.snow','floor.xmas.candycane','floor.xmas.pine','floor.newyear.night','floor.newyear.confetti','floor.newyear.gold2027','floor.xmas.holly','floor.xmas.holly.sparse','floor.winter.frost','floor.newyear.frost2027','floor.xmas.gingerbread','floor.xmas.gingerbread.house'";
-  const newKeys = `'bin.trash','chart.flip','clock.wall','cooler.water','lamp.desk','screen.projector','chair.public',${sim135Keys}`;
+  const newKeys = `'bin.trash','chart.flip','clock.wall','cooler.water','lamp.desk','screen.projector','chair.public','jukebox',${sim135Keys}`;
   check(
     "11 SIM-042 backfill leaves existing rows unchanged",
     JSON.stringify(
@@ -1047,6 +1051,17 @@ try {
       await rows(
         `select 1 from map_items where org_id = $1 and builtin_key = 'chair.public'
          and name = 'chair public' and group_name = 'seating' and w = 1 and h = 1 and not hidden`,
+        [stage2Org],
+      )
+    ).length === 1,
+  );
+  check(
+    "11 SIM-153 jukebox on pre-existing orgs (name jukebox, group music, 1x1, not hidden, custom columns null)",
+    (
+      await rows(
+        `select 1 from map_items where org_id = $1 and builtin_key = 'jukebox'
+         and name = 'jukebox' and group_name = 'music' and w = 1 and h = 1 and not hidden
+         and origin = 'library' and kind is null and blocks is null and directional is null and created_by is null`,
         [stage2Org],
       )
     ).length === 1,
@@ -2976,6 +2991,263 @@ try {
     }, false);
     check("31 seed holds the org lock until the transaction ends", heldInTx === 1);
     check("31 lock released after rollback", (await held()).rows[0].n === 0);
+  }
+
+  // 32 music (SIM-153)
+  {
+    const b32 = seedRows(B);
+    const roomB32 = b32.uid("5", 1);
+    const actor = randomUUID();
+    const trackCols = `org_id, title, artist, format, duration_ms, size_bytes, drive_file_id, etag,
+      licence_confirmed_by, licence_confirmed_at, uploaded_by`;
+    const newTrack = async (
+      /** @type {string} */ org,
+      /** @type {Record<string, unknown>} */ o = {},
+    ) => {
+      const v = {
+        title: "Track",
+        artist: null,
+        format: "mp3",
+        duration_ms: 1000,
+        size_bytes: 1000,
+        drive_file_id: `drive${randomUUID().replaceAll("-", "")}`,
+        etag: "a".repeat(64),
+        ...o,
+      };
+      return (
+        await c.query(
+          `insert into music_tracks (${trackCols})
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, now(), $9) returning id`,
+          [
+            org,
+            v.title,
+            v.artist,
+            v.format,
+            v.duration_ms,
+            v.size_bytes,
+            v.drive_file_id,
+            v.etag,
+            actor,
+          ],
+        )
+      ).rows[0].id;
+    };
+    const entry = (
+      /** @type {string} */ org,
+      /** @type {string} */ room,
+      /** @type {string} */ track,
+      /** @type {number} */ pos,
+    ) =>
+      q(
+        `insert into jukebox_playlist_entries (org_id, room_id, track_id, position) values ($1, $2, $3, $4)`,
+        [org, room, track, pos],
+      );
+    check(
+      "32 music tables and rooms.music_lounge exist",
+      (
+        await rows(
+          `select 1 from information_schema.tables where table_name in ('music_tracks', 'jukebox_playlist_entries')`,
+        )
+      ).length === 2 &&
+        (
+          await rows(
+            `select 1 from information_schema.columns where table_name = 'rooms' and column_name = 'music_lounge'
+               and is_nullable = 'NO' and data_type = 'boolean' and column_default = 'false'`,
+          )
+        ).length === 1,
+    );
+    const bad = [
+      ["title ''", { title: "" }, "music_tracks_title_check"],
+      [
+        "title 101 code points (emoji)",
+        { title: "\u{1F3B5}".repeat(101) },
+        "music_tracks_title_check",
+      ],
+      ["title with outer space", { title: " x" }, "music_tracks_title_check"],
+      [
+        "artist 101 code points (emoji)",
+        { artist: "\u{1F3B5}".repeat(101) },
+        "music_tracks_artist_check",
+      ],
+      ["artist ''", { artist: "" }, "music_tracks_artist_check"],
+      ["format 'wav'", { format: "wav" }, "music_tracks_format_check"],
+      ["duration 0", { duration_ms: 0 }, "music_tracks_duration_check"],
+      ["size 0", { size_bytes: 0 }, "music_tracks_size_check"],
+      ["drive id 'bad'", { drive_file_id: "bad" }, "music_tracks_drive_file_check"],
+      ["etag 'x'", { etag: "x" }, "music_tracks_etag_check"],
+    ];
+    for (const [
+      label,
+      o,
+      constraint,
+    ] of /** @type {[string, Record<string, unknown>, string][]} */ (bad)) {
+      check(
+        `32 music_tracks ${label} refused (23514, ${constraint})`,
+        refused(await tx(async () => void (await newTrack(A.org, o))), "23514", constraint),
+      );
+    }
+    check(
+      "32 title of 100 code points (emoji) and artist NULL accepted",
+      (await tx(
+        async () => void (await newTrack(A.org, { title: "\u{1F3B5}".repeat(100) })),
+        false,
+      )) === null,
+    );
+    const trackA = await newTrack(A.org);
+    const trackA2 = await newTrack(A.org);
+    const trackB = await newTrack(B.org);
+    check(
+      "32 music_tracks delete refused (55000 music_tracks_never_deleted)",
+      refused(
+        await tx(q(`delete from music_tracks where org_id = $1 and id = $2`, [A.org, trackA])),
+        "55000",
+        "music_tracks_never_deleted",
+      ),
+    );
+    check(
+      "32 duplicate drive_file_id in one org refused (23505), allowed in another org",
+      refused(
+        await tx(async () => {
+          await newTrack(A.org, { drive_file_id: "samefile12345" });
+          await newTrack(A.org, { drive_file_id: "samefile12345" });
+        }),
+        "23505",
+        "music_tracks_org_drive_file_key",
+      ) &&
+        (await tx(async () => {
+          await newTrack(A.org, { drive_file_id: "samefile12345" });
+          await newTrack(B.org, { drive_file_id: "samefile12345" });
+        }, false)) === null,
+    );
+    check(
+      "32 with the guard disabled in a rolled-back tx, deleting a track that has an entry raises 23503",
+      refused(
+        await tx(async () => {
+          await entry(A.org, roomA, trackA, 0)();
+          await c.query(`alter table music_tracks disable trigger music_tracks_never_deleted_trg`);
+          await c.query(`delete from music_tracks where org_id = $1 and id = $2`, [A.org, trackA]);
+        }, false),
+        "23503",
+        "jukebox_playlist_entries_track_fkey",
+      ),
+    );
+    check(
+      "32 same (org, room, track) twice refused (23505 jukebox_playlist_entries_pkey)",
+      refused(
+        await tx(async () => {
+          await entry(A.org, roomA, trackA, 0)();
+          await entry(A.org, roomA, trackA, 1)();
+        }),
+        "23505",
+        "jukebox_playlist_entries_pkey",
+      ),
+    );
+    check(
+      "32 same (org, room, position) twice refused (23505 jukebox_playlist_entries_org_room_position_key)",
+      refused(
+        await tx(async () => {
+          await entry(A.org, roomA, trackA, 0)();
+          await entry(A.org, roomA, trackA2, 0)();
+        }),
+        "23505",
+        "jukebox_playlist_entries_org_room_position_key",
+      ),
+    );
+    check(
+      "32 position 100 and -1 refused (23514)",
+      refused(
+        await tx(entry(A.org, roomA, trackA, 100)),
+        "23514",
+        "jukebox_playlist_entries_position_check",
+      ) &&
+        refused(
+          await tx(entry(A.org, roomA, trackA, -1)),
+          "23514",
+          "jukebox_playlist_entries_position_check",
+        ),
+    );
+    check(
+      "32 swapping two positions in one UPDATE succeeds",
+      (await tx(async () => {
+        await entry(A.org, roomA, trackA, 0)();
+        await entry(A.org, roomA, trackA2, 1)();
+        await c.query(
+          `update jukebox_playlist_entries set position = 1 - position where org_id = $1 and room_id = $2`,
+          [A.org, roomA],
+        );
+        const r = await rows(
+          `select track_id from jukebox_playlist_entries where org_id = $1 and room_id = $2 order by position`,
+          [A.org, roomA],
+        );
+        if (r[0].track_id !== trackA2 || r[1].track_id !== trackA) throw new Error("not swapped");
+      }, false)) === null,
+    );
+    check(
+      "32 two-statement swap after set constraints ... deferred succeeds",
+      (await tx(async () => {
+        await entry(A.org, roomA, trackA, 0)();
+        await entry(A.org, roomA, trackA2, 1)();
+        await c.query(`set constraints jukebox_playlist_entries_org_room_position_key deferred`);
+        await c.query(
+          `update jukebox_playlist_entries set position = 1 where org_id = $1 and room_id = $2 and track_id = $3`,
+          [A.org, roomA, trackA],
+        );
+        await c.query(
+          `update jukebox_playlist_entries set position = 0 where org_id = $1 and room_id = $2 and track_id = $3`,
+          [A.org, roomA, trackA2],
+        );
+      }, true)) === null &&
+        (await rows(`select 1 from jukebox_playlist_entries where org_id = $1`, [A.org])).length ===
+          2,
+    );
+    await c.query(`delete from jukebox_playlist_entries where org_id = $1`, [A.org]);
+    check(
+      "32 entry with org A room and org B track refused (23503)",
+      refused(
+        await tx(entry(A.org, roomA, trackB, 0)),
+        "23503",
+        "jukebox_playlist_entries_track_fkey",
+      ),
+    );
+    check(
+      "32 entry with org B room and org A track refused (23503)",
+      refused(
+        await tx(entry(A.org, roomB32, trackA, 0)),
+        "23503",
+        "jukebox_playlist_entries_room_fkey",
+      ) &&
+        refused(
+          await tx(entry(B.org, roomB32, trackA, 0)),
+          "23503",
+          "jukebox_playlist_entries_track_fkey",
+        ),
+    );
+    check(
+      "32 room delete removes its entries",
+      (await tx(async () => {
+        const room = (
+          await c.query(
+            `insert into rooms (org_id, code, name) values ($1, 'MUS-32', 'Music room') returning id`,
+            [A.org],
+          )
+        ).rows[0].id;
+        await entry(A.org, room, trackA, 0)();
+        await c.query(`delete from rooms where org_id = $1 and id = $2`, [A.org, room]);
+        const left = await rows(`select 1 from jukebox_playlist_entries where org_id = $1`, [
+          A.org,
+        ]);
+        if (left.length !== 0) throw new Error("entries left");
+      }, false)) === null,
+    );
+    check(
+      "32 rooms.music_lounge is false on the stage-1 OLD room and on a new room",
+      (await rows(`select music_lounge from rooms where id = $1`, [oldRoom])).every(
+        (r) => r.music_lounge === false,
+      ) &&
+        (await rows(`select music_lounge from rooms where id = $1`, [roomA])).every(
+          (r) => r.music_lounge === false,
+        ),
+    );
   }
 
   // extras

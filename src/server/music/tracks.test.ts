@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { toTrackRecord } from "@/server/music/tracks";
+
+const row = {
+  id: "11111111-1111-4111-8111-111111111111",
+  title: "Sóng gió",
+  artist: null,
+  format: "mp3",
+  duration_ms: 215000,
+  size_bytes: "5000000000",
+  drive_file_id: "abcdefghij1234",
+  etag: "a".repeat(64),
+  licence_confirmed_by: "22222222-2222-4222-8222-222222222222",
+  licence_confirmed_at: new Date("2026-12-08T01:00:00Z"),
+  uploaded_by: "22222222-2222-4222-8222-222222222222",
+  uploaded_at: new Date("2026-12-08T02:00:00Z"),
+  hidden: true,
+};
+
+describe("toTrackRecord", () => {
+  it("maps snake_case, bigint string size to number, Date to ISO, null artist kept", () => {
+    expect(toTrackRecord(row)).toEqual({
+      id: row.id,
+      title: "Sóng gió",
+      artist: null,
+      format: "mp3",
+      durationMs: 215000,
+      sizeBytes: 5_000_000_000,
+      uploadedBy: row.uploaded_by,
+      uploadedAt: "2026-12-08T02:00:00.000Z",
+      hidden: true,
+      driveFileId: "abcdefghij1234",
+      etag: "a".repeat(64),
+      licenceConfirmedBy: row.licence_confirmed_by,
+      licenceConfirmedAt: "2026-12-08T01:00:00.000Z",
+    });
+  });
+
+  it("keeps a present artist and accepts ISO strings", () => {
+    const r = toTrackRecord({ ...row, artist: "A", uploaded_at: "2026-12-08T02:00:00Z" });
+    expect(r.artist).toBe("A");
+    expect(r.uploadedAt).toBe("2026-12-08T02:00:00.000Z");
+  });
+});

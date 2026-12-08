@@ -133,14 +133,14 @@ needs to show.
 
 | Entity | Key fields | Notes |
 |---|---|---|
-| Room | org, code (unique, e.g. `C302`), name, description, floor, disabled at (optional), disabled by (optional) | Layout fixtures belong to the room (LAY-03); a placed fixture keeps its library `sprite_key`, which also names its map item (LAY-07). Disabled = `disabled at` set (ROO-03, D96); a disabled room has no occupied seat. |
+| Room | org, code (unique, e.g. `C302`), name, description, floor, disabled at (optional), disabled by (optional), music lounge (yes/no, default no; PRE-15) | Layout fixtures belong to the room (LAY-03); a placed fixture keeps its library `sprite_key`, which also names its map item (LAY-07). Disabled = `disabled at` set (ROO-03, D96); a disabled room has no occupied seat and plays no music. Music lounge (D173) is added by an expand migration with phase C. |
 | Seat | org, code (unique, `<room code>-NN`), sequence no. (unique within the room), room, occupant (member, optional), group tag, project tag, layout geometry (x, y, rotation, width, height) | Status is **not stored** (invariant 6). |
 | Member | org, Identity `sub` (unique in the org, required), email (from the token), display name, employee code (unique, optional), group (optional), profile photo (optional; stored file reference, POR-05), pixel character look (optional; preset part per layer: skin, hair colour, hair style, shirt colour, POR-06; with VIS-06, in `pixel_look_v2`: references to the org's CharacterOption rows for skin, hair colour, hair style, shirt colour, pants and shoes colour, and optional WardrobeItem references for top or outfit, headwear and face), role snapshot `tier` (optional: user / manager / admin) | Profile of one org account (D12). `tier` is stamped from the member's own token on `GET /api/me` (never from the D86 grant) and refreshed from Identity `org_roles` on member sync; it lags like token roles (D7), is not sent to clients and never authorizes (D127). No photo = fallback (OQ-57); no stored look = look derived from the member id as before (D71; with configurable options: OQ-96). The reference form is stored in `pixel_look_v2`; the index column `pixel_look` is converted and dropped by a contract migration after VIS-06 (R2, D143). |
 | Device | org, name, type, inventory number (unique), MAC (unique, optional), serial number (unique, optional), manufacturer, brand, owner (member, optional; empty = org inventory, D63), expiry date and note of the current holding, seat (optional; empty = not placed), role at the seat (primary / secondary) | Owner changes only through assign, transfer and return (DEV-07 to DEV-09). |
 | DeviceHandoff | org, device, kind (transfer / return / extension), from member, to member (transfer), requested by, note, new expiry (extension), status (pending / confirmed / declined / cancelled), decided by, decided at | At most one pending per device (DEV-08 to DEV-10). Device history (DEV-11) is read from these rows and the audit log. |
 | SeatRequest | org, seat, subject member (who will sit there), created by, status (pending / approved / rejected / cancelled), note, decided by, decided at | |
 | DeviceType | org, name (unique, case- and space-insensitive), desk slot, optional image | Org catalog (D61); devices match it by name, no reference. |
-| MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). LAY-07 phase 3 (D151): Admin-created rows with a server key `custom.<n>`, plus kind (furniture / wall / floor), blocks (yes/no) and directional (yes/no), fixed after creation; never deleted. Sit spots (PRE-09: `chair.public`, `sofa`) come from the library, not from a column; `chair.public` is a new library key seeded as a fixture row, not a new item kind. |
+| MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). LAY-07 phase 3 (D151): Admin-created rows with a server key `custom.<n>`, plus kind (furniture / wall / floor), blocks (yes/no) and directional (yes/no), fixed after creation; never deleted. Sit spots (PRE-09: `chair.public`, `sofa`) come from the library, not from a column; `chair.public` is a new library key seeded as a fixture row, not a new item kind. `jukebox` (PRE-14, D173) is seeded the same way; at most one placed per room. |
 | SeatSet | org, name (unique, case- and space-insensitive), mode (desk + chair / desk only / chair only), desk item (`desk` group, 2 × 1), chair item (`chair` group), art per direction for its desk and chair, hidden (yes/no), default (yes/no) | LAY-07 phase 2 (D107). Several per org; the seeded "Standard" set (`desk.single` + `chair.office`) is the default and cannot be hidden. Every seat stores its set. Never deleted. |
 | CharacterOption | org, kind (skin / hair colour / shirt colour / pants and shoes colour / hair style), name (unique within its kind, case- and space-insensitive), colour (colour kinds) or built-in style key (hair style), built-in key (seeded rows only), order, hidden (yes/no) | VIS-06 (D136). Seeded per org from today's ramps and the built-in hair styles; existing looks map to these rows. Admins add colours; hair styles are built-in only. Never deleted; a hidden option stays on members who wear it. |
 | WardrobeItem | org, slot (top / outfit / headwear / face; hand later, with status hand props, D156), name (unique within the slot, case- and space-insensitive), art (bundled sprite key or uploaded sheet file reference), hair mode (headwear: full / trim / hidden), recolourable (yes/no), order, hidden (yes/no), licence confirmed by and at (uploads) | VIS-06, VIS-07 (D137). Bundled starter items seeded per org; Admin uploads belong to their org and are worn only there. Free to wear, unless the points shop (PTS-09, D160) gives the item a price (optional, whole points ≥ 1; empty = free); a priced item is worn only after a WardrobeUnlock. Never deleted. |
@@ -154,6 +154,9 @@ needs to show.
 | Chat message (PRE-08, D92) | org, room, author (member), body (plain text, 1–500 code points, NFC; cleared on delete), created at, deleted at (optional), deleted by (optional) | One channel per room. Id ordered by creation (cursors `after` / `before`). Kept 7 days: reads skip older rows, each POST deletes the room's expired rows (bounded). Deleted with its room. Never in exports, search, DSH or audit (only deletions are audited). |
 | Chat read state (PRE-08, D92) | org, member, room, last read message id, updated at | Unique (org, member, room). The last read id is a plain value, not a foreign key (messages expire). Deleted with its room. Drives the unread count. |
 | Room position (PRE-09; not stored) | org, room, member, tile (x, y), sit spot (optional), work date, updated at | Server memory only (no table, no audit, never in exports or logs); at most one per member; cleared on check-out, check-in, move seat, end of presence, a return to the own seat, or a layout change that invalidates it; a reload or a closed or hidden page never clears it (OQ-120, D170). Sit spot occupancy (one sitter per spot) is derived from it. |
+| MusicTrack (PRE-13, D173) | org, title (1–100 code points, NFC), artist (optional, ≤ 100), format (`mp3` / `mp4`), duration (ms, read by the server from the file), size (bytes), file reference (Drive, server-chosen name), ETag, licence confirmed by and at, uploaded by, uploaded at, hidden (yes/no) | Org music library, Admin uploads only (MP3 or MP4, limits OQ-152, OQ-153: 1 GB per org). Never deleted: removal hides the row (OQ-154, Ming); the Drive file is kept and still counts toward the limit; hiding drops the track's playlist entries and pending queue items. Uploads, renames, hides and shows are audited. Never in exports or search. |
+| JukeboxPlaylistEntry (PRE-14, D173) | org, room, position, track | One ordered playlist per room, at most 100 entries, a track at most once (unique (org, room, track) and (org, room, position)). References include `org_id`; deleted with the room, or when the track is hidden. Edits are audited. |
+| Music playback (PRE-13 to PRE-15; not stored) | org, room, source (`jukebox` / `lounge`), current track, started at (server time), paused offset (optional); for a lounge: queue items (member, track, added at) | Server memory only (no table, no audit, never in exports or logs), like Room position. Cleared on restart, when the room is disabled or deleted, the jukebox is removed or the lounge mark is cleared; a lounge queue of an earlier UTC+7 work date counts as empty. The lounge queue stays in memory (OQ-160, Ming: loss on restart accepted). |
 | Notification (NTF-01, D118) | org, member (recipient), kind, entity ref (entity type + id), payload summary, read at (optional), created at | One row per event per recipient. The entity ref is a plain value, not a foreign key (the entity may be gone). Kept 30 days: reads skip older rows, each write deletes the recipient's expired rows (bounded), no cron. Drives the bell's unread count. The entity ref may be a room (chat mention, D132; the message id is in the payload). |
 | PointsSettings (PTS-02, D162) | org (one per org), enabled (default off), per auto rule: on/off and points, early check-in cutoff (UTC+7 time of day), kudos points, kudos weekly budget, kudos pair limit, Manager per-grant cap, Manager monthly budget, Admin per-grant cap, updated by, updated at | No row = feature off. Not used for authorization. |
 | PointsLedger (PTS-01, D160, D161) | org, member, amount (whole number, never 0), source (`checkin_early` / `device_return_on_time` / `profile_complete` / `mission` / `kudos` / `grant` / `reversal` / `purchase`), ref (plain value, not a foreign key: work date, handoff id, mission claim id, kudos id, item id), reason (shown to the member), actor (Identity `sub`, or `system` for auto rules), reverses (ledger id, `reversal` only), created at | Append-only: never updated or deleted; no balance column anywhere. Unique (org, member, source, ref) for every source except `grant` and `reversal`, so each event pays once. Spend balance, earned totals and ranking are sums over this table inside one org. Kept indefinitely like audit (D38). |
@@ -271,7 +274,10 @@ for later. There is no reason field and no planned end date: disabled is just di
     Admin, so it shows in the requester's My seat list and My Portal badge (D74);
   - every active check-in in the room ends, checked out by `system` (D82, PRE-05);
   - the room's chat messages and chat read states are deleted (PRE-08);
-  - the room is marked disabled (time, Admin `sub`).
+  - the room is marked disabled (time, Admin `sub`);
+  - after the commit, the room's music stops (D173, OQ-158): its jukebox playback state is cleared (the stored
+    playlist is kept, PRE-14) and, for a music lounge, the in-memory queue is emptied (PRE-15); a `music` signal is
+    sent. Re-enabling does not restart playback.
 - [ ] Disabling an already disabled room returns 200 and writes nothing (idempotent; `apiFetch` may re-send, R7).
 - [ ] Audit (SYS-03): one `room.disable` row whose meta lists the released (seat code, member) pairs and the counts of
   devices returned, requests rejected, check-ins ended and chat messages deleted, plus the rows the reused release,
@@ -738,6 +744,10 @@ Creating new item kinds is Phase 3 below (D151).
     one per tile of its width; back-row tiles stay blocking (OQ-123).
   Placement and overlap rules are those of any fixture (LAY-01). Removing or moving a sittable item clears its sitters
   (PRE-09).
+- [ ] **Jukebox** (PRE-14, D173). `jukebox` is a new library key seeded as a fixture row per org (like
+  `chair.public`, not an Admin-created kind): shown in palette, group "music", 1 × 1, blocking, not directional, not
+  sittable, resizable. At most one per room: a layout save that places a second is refused (422 `jukebox_limit`).
+  Removing it from a room's layout stops that room's jukebox playback; its playlist is kept with the room.
 - [ ] Every catalog change is audited (SYS-03) and is refused for any org but the token's (R6). Item art changes show
   in open maps at the next layout load.
 
@@ -1272,6 +1282,9 @@ Free movement on the map (PRE-09; owner, 2026-12-07: run /idea with defaults, ph
 and PRE-07; its open points are OQ-118 to OQ-126.
 D164 (Ming, 2026-12-08) amends D78 for the points feature only: the first check-in of the work day before the org's
 cutoff earns points (PTS-04).
+D173 (Ming, 2026-12-08 music room brainstorm) adds music: an org music library and synced listening (PRE-13), an
+Admin-run jukebox fixture (PRE-14, phase B, built first) and a music lounge with a shared FIFO queue (PRE-15, phase C).
+It amends PRE-11 / D157 "no sounds" for music only; its open points are OQ-152 to OQ-165.
 Still open: OQ-69 (provider details), OQ-70 (presence retention; linked to D164, see OQ-70).
 
 **Problem.** The room map shows who *owns* each seat, not who is *in the office today*. A member who walks in has no
@@ -1661,7 +1674,8 @@ D78: never booking, never attendance, location proof, reporting or exports, and 
 - [ ] Rate limit per member: at most 1 emote per 2 s and 10 per minute; above that 429 `too_many_emotes` and nothing
   is shown.
 - [ ] No emotes aimed at another member, no reactions on chat messages (PRE-08 stays reaction-free), no sounds, no
-  history or unread count. Org-scoped (R6); another org's room is 404 (SYS-01).
+  history or unread count. Org-scoped (R6); another org's room is 404 (SYS-01). (D173 amends D157's "no sounds" for
+  music only, PRE-13 to PRE-15: emotes, chat and every other event stay silent.)
 
 **PRE-12 Find a colleague** (D158; Ming, 2026-12-08, M-110; P3, SIM-091)
 
@@ -1675,6 +1689,142 @@ D78: never booking, never attendance, location proof, reporting or exports, and 
 - [ ] Uses existing org-scoped reads (members, seats, presence); it shows Users nothing beyond what the member
   directory and PRE-06 already show them (no other members' email, SIM-050). Keyboard-operable, works at 390 px.
 
+**PRE-13 Music: org library and listening** (D173; Ming, 2026-12-08 music room brainstorm; P3 social extra, Ming:
+start now, ahead of the rest of the board; shared by phase B, PRE-14, and phase C, PRE-15; amends PRE-11 / D157 "no
+sounds" for music only and SYS-03 for playback changes)
+
+*Problem.* The office map is silent. Ming wants rooms with music: first a jukebox that the Admin runs (phase B,
+PRE-14), then a lounge where everyone checked in picks the next songs together (phase C, PRE-15). Both play only
+tracks the org's Admin uploaded, and every listener of a room hears the same moment of the same track. Display-only in
+the spirit of D78: no listening history, never in exports, search (DSH-02), the Dashboard or reports.
+
+*Org music library (Admin)*
+- [ ] An Admin (including the D86 super-admin grant) has a **Music** page under Configurations (D147; clean UI kit,
+  D52): upload, list (title, artist, duration, size, uploaded by and when), rename, hide and show again tracks, and the
+  org's used size against its limit. Hidden tracks are listed only on this page, under a "Hidden" filter. Any member reads the library list (the lounge needs it, PRE-15); only an Admin changes
+  it (422 `not_allowed`). Every upload, rename, hide and show is audited (SYS-03) and org-scoped (R6).
+- [ ] **Upload checks** (OQ-152, Ming: MP3 and MP4): MP3 (an ID3v2 tag or an MPEG audio frame header at the start of
+  the body) or MP4 (an ISO BMFF `ftyp` box at the start, `.mp4` or `.m4a`, with an AAC audio track; a video track, if
+  present, is never shown: only the audio plays), at most 10 MB per file, duration at most 10 minutes (per-file limits
+  are the PM default, still open in OQ-152). The header and size are checked on the server before any DB or Drive
+  call, with the body size capped while it streams. The server reads the duration from the file (MP3: Xing/VBRI header or a
+  frame scan; MP4: the `mvhd` box); the client never sends it, and a file whose duration cannot be read is refused. Refusals are 422
+  (`audio_invalid`, `audio_too_large`, `audio_too_long`), never 401/403 (R7).
+- [ ] **Title and artist.** Title 1–100 code points after NFC and trimming (default: the file name without its
+  extension); artist optional, at most 100; validators in `src/lib/validate/`. ID3 tags are never shown (whether the
+  server strips them is a plan choice). No cover art.
+- [ ] **Licence** (as VIS-07; D45 applies to org uploads): the Admin confirms they have the right to play the track in
+  the office; without the confirmation the upload is refused (422 `licence_not_confirmed`). Who confirmed and when is
+  stored and audited.
+- [ ] **Storage and serving** (as device type and map item images, D61, SIM-036.5): Google Drive, server-chosen file
+  name, org-scoped, served behind the bearer with ETag and `private, no-cache`; another org's track is 404 (SYS-01).
+  The client fetches the file with the bearer and plays it from a local object URL: never a token in a URL, never a
+  public Drive link.
+- [ ] **Library limit** (OQ-153, Ming): at most 1 GB of audio per org in total, hidden tracks included (their files
+  are kept); an upload over it is refused with 409 `library_full`.
+- [ ] **Hide, never delete** (OQ-154, Ming): an Admin hides a track instead of deleting it; its row and Drive file are
+  kept. A hidden track leaves every jukebox playlist (PRE-14) and lounge queue (PRE-15) of the org in the same change,
+  a source playing it moves on to its next track, and it cannot be added to a playlist or queue (422 `track_hidden`).
+  An Admin shows it again; it does not return to the playlists it left. Hiding a hidden track, or showing a shown one,
+  returns 200 and changes nothing.
+
+*Playback state* (server memory only, like PRE-09 positions)
+- [ ] Each music source, a room's jukebox (PRE-14) or a lounge room (PRE-15), has one playback state in server memory:
+  the current track, `started_at` (the server time at which offset 0 played) and, when paused, the paused offset. No
+  table, no migration and no audit row for play, pause, skip, pick or a track change (amends SYS-03 "every change", as
+  D92 did for chat posts; OQ-164); never in exports, search, the Dashboard or logs. Single instance (§8): a server
+  restart stops every jukebox and, by default, empties every lounge queue (OQ-160).
+- [ ] Track ends need no background job: the server moves a source past ended tracks by their stored durations
+  whenever it reads or writes that source (how is a plan choice; the result equals a timer's).
+- [ ] Every change (play, pause, skip, pick, a queue add or removal, a playlist edit that changes the current track)
+  sends a data-free `music` room signal (D93; a new kind beside `presence`, `chat`, `positions` and `emotes`) and each
+  viewer re-reads the room's music state once: source kind, track id, title, artist, duration, `started_at` or the
+  paused offset, the server's current time and, for a lounge, the queue. Clients compute the offset themselves (server
+  time minus `started_at`, corrected for clock skew by the server time in the read) and re-read when the current track
+  ends. While the stream is down, the PRE-06 fallback poll also re-reads the music state.
+- [ ] **Sync target:** two listeners of one source hear the same position within about 1 s; a client that drifts more
+  than about 0.5 s seeks back to the computed offset (method: plan choice). Fetching the next track early is a plan
+  choice.
+
+*Listening* (check-in view only; the layout editor and every other page are silent)
+- [ ] Audio is **off by default**. A **mute button in the top-right corner of the map** (Ming, 2026-12-08), drawn
+  over the map frame on the check-in view and always shown there, turns listening on or off with one click: a speaker
+  icon with a text label or tooltip, `aria-pressed`, never by colour alone (D98), a 44 px touch target at 390 px, and
+  it never covers the map's own controls. The choice is one global mute **remembered per browser** (local storage; not
+  a server setting, not per org or room).
+  Browsers block autoplay: when listening is on but the page has had no user gesture yet, the mute button reads "Click to
+  listen" and the first click or key on the page starts audio. Off: nothing is fetched or played.
+- [ ] Only the shown room's source plays. Switching rooms or leaving the check-in view stops it at once. A hidden tab
+  keeps playing (the signal stream still pauses, PRE-06); while hidden the client makes only the track-end re-read,
+  and it re-reads again when the tab shows.
+- [ ] When the shown room has a source with a current track, the view shows a "now playing" line (title, artist,
+  playing or paused), screen-reader labelled and never by colour alone (D98). With `prefers-reduced-motion` nothing
+  in it or on the map animates for music.
+- [ ] Emotes, chat, notifications and every other event stay silent (PRE-11; D157 amended for music only, D173). No
+  sound effects.
+- [ ] Every control is keyboard-operable and screen-reader labelled, and works at 390 px.
+
+**PRE-14 Music phase B: jukebox fixture** (D173; Ming, 2026-12-08; built first, before PRE-15)
+- [ ] **Fixture.** A new library item `jukebox` (LAY-07): placeable (shown in palette, group "music"), 1 × 1,
+  blocking, not directional, not sittable, resizable under the LAY-07 rules; art is a Claude-drawn sprite (D45, D138),
+  the square placeholder until it exists. At most one jukebox per room (OQ-162): a layout save that places a second is
+  refused (422 `jukebox_limit`).
+- [ ] **Playlist (stored).** Each room has one jukebox playlist: an ordered list of library tracks, at most 100 entries,
+  a track at most once. It belongs to the room, not to the placed fixture, so moving or re-placing the jukebox keeps
+  it; removing the jukebox from the layout keeps the playlist but stops playback. It is deleted with the room
+  (ROO-01). Playlist edits are audited (SYS-03) and org-scoped (R6).
+- [ ] **Controls: Admin only** (including the D86 super-admin grant). An Admin plays, pauses, skips to the next entry,
+  picks an entry to play now, and adds (from the library), removes and reorders entries. A Manager or User is refused
+  with 422 `not_allowed`; a room with no placed jukebox 409 `no_jukebox`; play with an empty playlist 409
+  `playlist_empty`; another org's room 404 (SYS-01). Auth refusals only from the auth wrapper, before any change (R7).
+- [ ] **Order.** The playlist plays in order and loops: after the last entry the first plays again. Removing the
+  playing entry moves on to the next. Play after a stop (restart, jukebox removed and re-placed) starts the entry that
+  was current, else the first, at its start.
+- [ ] **Idempotent** (R7: `apiFetch` re-sends once on 401/403): play while playing and pause while paused return 200
+  and change nothing; skip and pick name the track the Admin saw as current and are a 200 no-op when it no longer is.
+- [ ] **Where.** Clicking or keyboard-activating the jukebox on the check-in map opens a music panel for every member:
+  now playing and the playlist in order. An Admin also gets the controls and playlist editing there. The layout
+  editor only places the fixture.
+- [ ] **Who hears** (OQ-161): every member viewing the room on the check-in view with listening on, checked in or not.
+  The volume falls off with the distance in tiles from the listener's character to the nearest tile of the jukebox:
+  the character's PRE-09 position, else their checked-in seat spot when checked in to this room. Full volume within 2
+  tiles, falling linearly to silent at 12 tiles; walls and furniture do not damp it. A viewer with no character in the
+  room (not checked in here, browse mode, the D86 super-admin) hears it at a fixed 30%. While a character walks, the
+  volume follows smoothly (no steps or clicks).
+- [ ] While a track plays the jukebox shows a playing state (VIS-05 furniture state); static with reduced motion.
+- [ ] **Stops.** A layout save that removes the jukebox (LAY-01), disabling the room (ROO-03), deleting it (ROO-01) or
+  a server restart stops playback (state cleared). It plays again only when an Admin presses play.
+
+**PRE-15 Music phase C: music lounge** (D173; Ming, 2026-12-08; after PRE-14)
+- [ ] **Setting.** An Admin (including the D86 grant) marks a room as a music lounge, or unmarks it, in the room edit
+  dialog (ROO-01); stored on the room by a forward-only expand migration (R2). A Manager cannot (422 `not_allowed`).
+  Every change is audited. Unmarking stops playback and empties the queue. A disabled room keeps the mark but plays
+  nothing and has no queue (ROO-03).
+- [ ] **One source per room** (OQ-162): in a lounge the room's jukebox, if placed, is silent and its controls are
+  hidden (its playlist is kept); the lounge plays room-wide at one volume for every listener, with no distance falloff.
+- [ ] **Add.** Any member of every tier with an active check-in in the lounge room adds a track from the org library to
+  the shared queue (OQ-155: library tracks only; no member uploads, no links). Refusals: no active check-in 409
+  `not_checked_in`; checked in to another room 422 `not_checked_in_here` (as PRE-09); no member row (the D86
+  super-admin) 422 `not_allowed`; not a lounge 409 `not_a_lounge`. Limits (OQ-156, Ming): at most 10 pending items per member
+  (409 `queue_limit`), 50 in the queue (409 `queue_full`); a track already pending is 409 `already_queued`, which also
+  makes a re-sent add harmless.
+- [ ] **Order: strict FIFO** by server arrival. No voting, reordering, pause or member skip. The head item plays; when
+  it ends it leaves the queue and the next starts at once. An empty queue is silent.
+- [ ] **Remove** (OQ-157, Ming): only an Admin (including the D86 grant) removes queue items, any item, including the
+  one playing (which skips to the next). The adder, a Manager or a User: 422 `not_allowed`. Removing an item that is
+  already gone returns 200.
+- [ ] **Queue panel.** On a lounge's check-in view every member sees now playing (title, artist, added by) and the
+  queue in order with who added each item. A member checked in there gets "Add track" (the library list without
+  hidden tracks, searchable by title and artist); an Admin gets remove on every item.
+- [ ] **Who hears** (OQ-165, Ming): only members with an active check-in in the lounge room and listening on, synced
+  as PRE-13. Other viewers (not checked in, checked in elsewhere, browse mode, the D86 super-admin) see now playing and
+  the queue but hear nothing; checking in starts the audio, checking out or moving to another room stops it.
+- [ ] **Queue storage** (OQ-160, Ming): in server memory with the playback state, org-scoped (R6); a restart empties it. No
+  audit row, never in exports, search, the Dashboard or logs (no member id plus track pair in logs).
+- [ ] **Nobody listening, day end, leavers** (OQ-158, OQ-159): the clock runs whether or not anyone listens, so tracks
+  end on time; a member's pending items stay after they check out; a deactivated member's pending items leave the queue;
+  the queue empties at the UTC+7 day end (a queue of an earlier work date counts as empty when read, no job).
+
 **Phasing**
 - P0: role-based home and the room view with "Who's here" shell (PRE-01).
 - P1: presence record, self check-in/check-out/move-seat API, popup, present/away on the map, polling,
@@ -1683,7 +1833,10 @@ D78: never booking, never attendance, location proof, reporting or exports, and 
 - P3: social extras. Room chat with speech bubbles (PRE-08, D92) and free movement (PRE-09, owner 2026-12-07; phase A
   local movement, sittable items and depth-sorted drawing, phase B shared positions and sit spot arbitration, built
   together on the GAME track), presence status (PRE-10), emote reactions (PRE-11) and find a colleague (PRE-12,
-  D156–D158) are in scope; the other social extras stay later candidates (§10).
+  D156–D158) are in scope; the other social extras stay later candidates (§10). Music (PRE-13 to PRE-15, D173) is a
+  P3 social extra that Ming wants built next ("start now", 2026-12-08): the library and phase B jukebox (PRE-13,
+  PRE-14) ship first, then the phase C music lounge (PRE-15). The music tickets go ahead of the waiting points
+  tickets on the board (Ming, 2026-12-08).
 
 ### VIS — Visual overhaul (characters, living office, wardrobe)
 
@@ -2108,6 +2261,8 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
 - For points (PTS, D160): buying points with money or turning them into money; moving points between members or
   between orgs; ranking across orgs; using points, kudos or ranks for performance evaluation, reports or exports; an
   in-app survey builder (missions link to external forms, D165); streaks or attendance-based badges.
+- For music (PRE-13 to PRE-15, D173): streaming services or links (Spotify, YouTube, radio URLs), member uploads,
+  voice or calls, sound effects for emotes, chat or other events, and any listening history, play counts or reports.
 
 ## 10. Later candidates (not v1; need Ming's decision to move up)
 
@@ -2128,6 +2283,9 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
   collision between standing characters, emotes or gestures at a position, "fly to a colleague" by position (SIM-091
   stays seat-based), more sittable items than `chair.public` and `sofa`, and keeping positions across a server
   restart or in the DB.
+- Music extras beyond PRE-13 to PRE-15 (D173), each needing Ming's decision: several jukeboxes per room, shuffle,
+  a per-source volume per listener, skip votes or reordering in the lounge, sound damped by walls, listening outside
+  the check-in view, and keeping playback or the lounge queue across a server restart (unless OQ-160 says so).
 - Points, unlocks, shop and rankings moved into scope as PTS (D160–D166, 2026-12-08). Points extras that stay here,
   each needing Ming's decision: seasonal gifts (an Admin grant to everyone at once), repeatable or recurring
   missions, inventory-check missions with a device scan, a public kudos feed, other sinks than wardrobe items (seat
@@ -2605,12 +2763,63 @@ amending D78, missions with external links, kudos with a weekly budget). The poi
 - **OQ-151 Ranking months shown.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: current and previous UTC+7 month; members with 0 earned are not listed;
   the viewer's own row shows "Not ranked yet" at 0. Alternative: current month only. *Blocks: the ranking ticket.*
 
-New questions get the next free number (OQ-152).
+**Music (PRE-13 to PRE-15, Ming 2026-12-08 music room brainstorm).** Ming decided D173 (phase B jukebox first, then
+phase C lounge; Admin-only jukebox control; lounge open to every checked-in tier with strict FIFO; Admin uploads to
+an org library on Drive with a licence confirmation; in-memory playback state with a data-free signal and client-side
+offsets; muted by default with a per-browser mute; D157 amended for music only). Ming answered OQ-153, OQ-154,
+OQ-156, OQ-157, OQ-160, OQ-161 and OQ-165 and part of OQ-152 on 2026-12-08 (D174); a hidden tab keeps playing and a
+mute button sits in the map's top-right corner (D174). The other points stay open with PM defaults; the spec is
+written to the answers and defaults.
+- **OQ-152 Formats and size limits.** Answered in part (Ming, D174): MP3 and MP4 (`.mp4` / `.m4a` with AAC audio;
+  only the audio plays). Still open, default: at most 10 MB per file and 10 minutes per track (the client downloads the
+  whole file before playing, so larger files start late). Alternative: 20–50 MB per file with Range streaming, which
+  needs a signed-URL exception to D4. *Blocks: the library API ticket.*
+- **OQ-153 Drive quota per org.** Answered (Ming, D174): 1 GB of audio per org, hidden tracks included (409
+  `library_full`).
+- **OQ-154 Removing a track.** Answered (Ming, D174): hide, never delete; the Drive file is kept, the track leaves
+  every playlist and queue, and an Admin can show it again.
+- **OQ-155 Lounge queue source.** Default: library tracks only; no member uploads, links or search outside the org
+  library. Alternative: members upload too (needs per-member licence confirmation, quota and moderation). *Blocks: the
+  lounge queue ticket.*
+- **OQ-156 Queue limits.** Answered (Ming, D174): at most 10 pending items per member. Default kept: 50 in the queue
+  and no duplicate pending track. *Confirm the 50 total with the lounge queue ticket.*
+- **OQ-157 Who removes queue items.** Answered (Ming, D174): only an Admin (including the D86 grant) removes queue
+  items, the playing one included (= skip); the adder and Managers cannot.
+- **OQ-158 Disabled rooms and other stops.** Default: disabling a room (ROO-03) stops its jukebox (playlist kept) and
+  empties a lounge queue; deleting a room deletes its playlist; unmarking a lounge empties its queue; re-enabling
+  does not restart playback. Alternative: keep the lounge queue through a disable. *Blocks: the jukebox playback and
+  lounge queue tickets.*
+- **OQ-159 Nobody listening.** Default: the clock always runs (no server work, state is computed when read), so a
+  jukebox keeps "playing" and a lounge queue drains on time with no listener; the lounge queue empties at the UTC+7
+  day end; a deactivated member's pending items leave it. Alternative: a lounge pauses while nobody is checked in to
+  the room and resumes at the same offset. *Blocks: the lounge queue ticket.*
+- **OQ-160 Lounge queue storage.** Answered (Ming, D174): server memory, lost on restart; no table.
+- **OQ-161 Distance falloff.** Answered (Ming, D174): walls are ignored. Default kept: full volume within 2 tiles,
+  linear to silent at 12; a viewer with no character in the room hears a fixed 30% (open: whether the jukebox, like the
+  lounge, should be heard only by members checked in to the room). *Blocks: the listening client ticket.*
+- **OQ-162 Jukeboxes per room, and jukebox in a lounge.** Default: at most one jukebox per room (422
+  `jukebox_limit`); in a lounge the jukebox is silent and the lounge plays room-wide with no falloff. Alternative:
+  in a lounge the jukebox is the speaker (falloff from it) and plays the queue. *Blocks: the jukebox fixture and
+  lounge tickets.*
+- **OQ-163 R6 and R7 shape.** Default: every music read and write is scoped by the token's `org` (another org's room
+  or track is 404); playback state is keyed by (org, room); auth codes only from the auth wrapper; every domain
+  refusal is 409/422 as listed in PRE-13 to PRE-15 (`not_allowed`, `no_jukebox`, `playlist_empty`, `jukebox_limit`,
+  `not_a_lounge`, `queue_limit`, `queue_full`, `already_queued`, `library_full`, `audio_*`, `licence_not_confirmed`).
+  Alternative: none proposed; confirm. *Blocks: every music API ticket.*
+- **OQ-164 Audit of music.** Default: library uploads, renames and removals, playlist edits and the lounge mark are
+  audited; play, pause, skip, pick and queue adds or removals are not (like chat posts, D92). Alternative: audit
+  Admin playback controls and Manager queue removals too. *Blocks: the jukebox playback and lounge queue tickets.*
+- **OQ-165 Who hears a lounge.** Answered (Ming, D174): only members checked in to the lounge room hear it; other
+  viewers see now playing and the queue in silence.
+
+New questions get the next free number (OQ-166).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-08 | D173 (Ming, music room brainstorm): new PRE-13 music library and listening, PRE-14 phase B jukebox fixture (Admin-run, distance falloff, built first) and PRE-15 phase C music lounge (shared FIFO queue for every checked-in tier). LAY-07 adds the `jukebox` library key; ROO-03 stops a disabled room's music; data model adds MusicTrack, JukeboxPlaylistEntry, the Room music lounge mark and the not-stored Music playback row; PRE-11 / D157 "no sounds" amended for music only; §9 and §10 music lines; OQ-152 to OQ-165 open with defaults. |
+| 2026-12-08 | D174 (Ming, music answers): MP3 and MP4 uploads, 1 GB per org, tracks hidden never deleted, 10 pending lounge items per member, only Admins remove queue items, lounge queue in memory (restart loss accepted), walls ignored by falloff, a lounge heard only by members checked in there, a hidden tab keeps playing, a mute button in the top-right corner of the map, music ahead of the points tickets. |
 | 2026-12-08 | D170 (BUG-022, Ming: "Keep until check-out"): PRE-09 positions are no longer cleared by a reload, a new page load or 60 s without an open room stream; OQ-120 and OQ-126 re-answered; a sit spot stays held while its sitter's position lives. Amends D152's OQ-120/OQ-126 defaults. |
 | 2026-12-08 | D160–D166 (Ming, points brainstorm): new §6 PTS points feature moves out of §10. PTS-01 append-only ledger (unique (org, member, source, ref), no balance column), PTS-02 Admin switch (default off) and settings on Configurations → Points, PTS-03 Manager+ grants within Admin limits and Admin reversals, PTS-04 auto rules (early first check-in before the org cutoff, on-time device return, profile complete), PTS-05 My Portal → Points tab, PTS-06 missions with external links and bulk approval, PTS-07 kudos with weekly budget and pair limit, PTS-08 monthly earned ranking per org plus the account's own cross-org total built in the browser, PTS-09 wardrobe shop (priced items, permanent unlocks), PTS-10 privacy and fairness. D78 amended for early check-in only (D164); points rule next to R6 (D161). §4 (WardrobeItem price; PointsSettings, PointsLedger, Mission, MissionClaim, Kudos, WardrobeUnlock; Presence note), MEM-01, POR-01, DSH-01, SYS-01, SYS-03, SHL-05, NTF-01, PRE intro and PRE-03, VIS intro, constraints and VIS-06, §8, §9, §10 amended. OQ-70 flagged as linked; OQ-136 to OQ-151 opened with PM defaults. |
 | 2026-12-08 | D156–D159 (Ming, M-108 to M-111): PRE-10 presence status (four fixed statuses, icon only, on the presence row), PRE-11 emote reactions (five emotes, `wave` animation, in-memory, data-free signal) and PRE-12 find a colleague (seat-based) move from §10 into scope, P3; SIM-092 dropped as a duplicate of PRE-08 history paging; hand props for statuses stay in §10. |

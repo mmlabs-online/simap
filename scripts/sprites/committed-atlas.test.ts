@@ -33,6 +33,8 @@ import { WARDROBE_KEYS } from "./wardrobe.mjs";
 
 const json = JSON.parse(readFileSync("public/sprites/office.json", "utf8"));
 // 13 seasonal tiles (floors.mjs) + 5 pastel floors (FLOORS in placeholders.mjs).
+// SIM-153 adds the jukebox placeholder frame.
+const SIM_153_KEYS = ["jukebox"];
 const SIM_135_FLOORS = Object.keys(SEASONAL_FLOORS).length + 5;
 
 const size = readPngSize(readFileSync("public/sprites/office.png"));
@@ -237,7 +239,9 @@ describe("committed atlas", () => {
       expect(json.meta.sources[key], key).toBe(b.source);
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
-    expect(Object.keys(json.frames)).toHaveLength(249 + WARDROBE_KEYS.length + SIM_135_FLOORS);
+    expect(Object.keys(json.frames)).toHaveLength(
+      249 + WARDROBE_KEYS.length + SIM_135_FLOORS + SIM_153_KEYS.length,
+    );
   });
 
   // Fixture generated once from the committed atlas before SIM-135 with `frameDigest` of pack.mjs over every frame
@@ -261,9 +265,9 @@ describe("committed atlas", () => {
       expect(json.meta.sources[key], key).toBe(b.source);
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
-    expect(Object.keys(json.frames)).toHaveLength(387 + SIM_135_FLOORS);
+    expect(Object.keys(json.frames)).toHaveLength(387 + SIM_135_FLOORS + SIM_153_KEYS.length);
     for (const k of Object.keys(json.frames)) {
-      if (!(k in before)) expect(k, k).toMatch(/^floor\./);
+      if (!(k in before) && !SIM_153_KEYS.includes(k)) expect(k, k).toMatch(/^floor\./);
     }
   });
 

@@ -224,3 +224,22 @@ The app never migrates.
   (the app never raises the isolation level). Expand-only: same signature, no table change, the previous image keeps
   working. Rollback note: forward-only, so a new migration restores the SIM-121 body without the lock line; rolling
   the app back needs nothing.
+- Music (SIM-153, `20261208170000_music.sql`; PRE-13, PRE-14, PRE-15, D173, D174, OQ-154): `music_tracks` (org library;
+  title 1-100 code points, artist null or 1-100, format `mp3`/`mp4`, duration and size > 0, `drive_file_id` unique per
+  org, `etag` a lowercase SHA-256 hex, `size_bytes` bigint) and `jukebox_playlist_entries` (primary key `(org_id,
+  room_id, track_id)`, `position` 0..99 and unique per room, which caps a playlist at 100; composite FKs with `org_id`,
+  deleted with the room, `on delete restrict` to the track). The position key is `deferrable initially immediate`: a
+  reorder is one `update ... set position = <new>` statement, or run `set constraints
+  jukebox_playlist_entries_org_room_position_key deferred` first; it cannot be an `on conflict` arbiter. Tracks are never
+  deleted: `music_tracks_never_deleted_trg` raises 55000 `music_tracks_never_deleted` (a future org purge must drop or
+  disable it in its own migration). Hiding a track (`hidden = true`) deletes its playlist entries in app code, in the
+  same transaction (no trigger, so the audit sees the per-room edits). `rooms.music_lounge boolean not null default
+  false` is metadata-only and unused until phase C. `map_items_seed` is redefined with the 79th library row `jukebox`
+  (group `music`, 1 x 1), and a backfill adds it once to every org that has a `map_item_catalogs` row; a name clash
+  (`device_type_key`) gets `jukebox (built-in)`, a second clash raises 23505 and aborts the deploy by design (check
+  production first: `select org_id, name from map_items where device_type_key(name) in ('jukebox', 'jukebox
+  (built-in)')`). An Admin-deleted `jukebox` row stays deleted, as for `chair.public`. Expand-only: the previous image
+  ignores both tables, the column (no `select *` on `rooms`) and the unknown `jukebox` key. Rollback note:
+  forward-only, so a new migration drops the trigger and function, both tables and the column and restores the
+  GAME-026 seed body (placed `jukebox` fixtures first: the `map_items` row is `on delete restrict`); rolling the app
+  back needs nothing.
