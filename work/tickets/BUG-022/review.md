@@ -76,3 +76,76 @@ None.
   - On the deployed app: check in, walk off the seat, reload. Then hide the tab for more than 60 s, then close and reopen the tab. Each time the character stays at the tile for you and for a colleague's browser.
   - Check out from the tile: the walk-out starts from the tile.
   - With two tabs, reload one while the other is open: both show the same tile.
+
+## Attempt 2 — 2026-12-08
+Verdict: PASS
+
+Reviewed commit 38596daa (rework of Attempt 1 Issue 1), on top of 3dc007e0.
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0, "All matched files use the correct format." (1791 files)
+- `pnpm typecheck && pnpm check:layers` — exit 0, "check-layers: 1687 files, no violations"
+- `pnpm test` — exit 0, Test Files 671 passed | 1 skipped (672); Tests 6954 passed | 7 skipped (6961) (+2 tests, the new `ownRemoteFor` cases)
+- `pnpm build` — exit 0, "Compiled successfully"
+- `pnpm test:db` (local throwaway Postgres) — exit 0, Test Files 47 passed (47); Tests 738 passed (738)
+- `own-entry.test.ts` on its own: 11 passed.
+
+### Acceptance criteria
+- [x] 1, 2 Regression tests fail on main, pass after — evidence: unchanged since Attempt 1 (reviewer run recorded there).
+- [x] 3 After a reload the character appears at its server position and walks on — evidence: the Attempt 1 race is closed.
+  - `ownRemote` is now `ownRemoteFor({... mapReady: mapView !== null ...})` (`src/ui/checkin/CheckinPage.tsx:315-322`, `src/lib/realtime/own-entry.ts:50-65`).
+  - `RoomMapSection` renders `RoomMap` exactly when `view !== null && !view.empty` (`RoomMapSection.tsx:100-104`), and `presenceView.move` is passed under the same `steer && my` condition the helper uses. So in the normal page the ack is set by the parent `useEffect` only after `RoomMap`'s `useLayoutEffect` (`RoomMap.tsx:244-249`) has handed the write to the store.
+  - `useOwnSync` runs before the adopt layout effect in the same commit (`RoomMap.tsx:231` then `:244`). A room change is applied (queue dropped, motion null) before the adoption is queued, never after.
+  - Scenarios traced:
+    - Layout last: mapReady false → no adoption → layout arrives → same commit. OK.
+    - Layout error then retry: `view` stays null (no prior view) or keeps the old view with RoomMap mounted. OK.
+    - Room switch while the old room's view is still held (`useRoomLayout` lags): RoomMap is mounted with the old layout and the new `roomId`. The own seat is not in the old `seatViews`, so motion is null and `adoptRemote` queues the instant write. It flushes in `sync` when the new layout gives grid and motion (`ownMove.ts:207`). `usePositions` resets `ack` to null on a room change. OK.
+    - Grid or motion missing on a mounted map: the Attempt 1 pending path. OK.
+  - Two remaining mismatches between `mapReady` and "RoomMap is mounted": see Issue 1 (should-fix) and the Nits (empty layout).
+- [x] 4 Hidden tab > 60 s keeps the position — unchanged since Attempt 1.
+- [x] 5 Other clear rules still hold — unchanged since Attempt 1; test:db green.
+- [x] 6 Spec and decisions — unchanged since Attempt 1.
+- [x] 7 All checks pass — see Checks.
+
+Fails-before evidence for the rework: `ownRemoteFor` is a new function, so its test cannot fail on the old code except as a missing export. The test pins the helper's contract (null without a map, the entry with one). It does not pin the one-line wiring `mapReady: mapView !== null` in `CheckinPage`, and the page has no component test. I judge this acceptable:
+- the bug test level in `loop.config.md` is a Vitest unit test;
+- the wiring is one line and I verified it by reading against `RoomMapSection`'s render condition;
+- the original BUG-022 regression tests (Attempt 1) still carry the fails-before proof for the reported bug.
+
+### Issues
+#### Issue 1 — 🟡 should-fix — correctness (the gate still differs from "RoomMap is mounted" on the my-seats error page)
+- **Where**: `src/ui/checkin/CheckinPage.tsx:320` (`mapReady: mapView !== null …`) against `:488` (`choice === "seatsError"` replaces the whole room view, so `RoomMapSection` is not rendered) and `src/ui/portal/useMySeats.ts:27` (the Retry `reload` goes back to `loading`, and then the room view renders again).
+- **Expected**: The adoption is never spent while no `RoomMap` can receive it.
+- **Actual**: This sequence still loses the adoption:
+  1. The member reloads a page whose URL carries the room (`?room=`).
+  2. The my-seats read fails. `shown` still resolves from `requested`, so `roomId`, `steer`, `members`, positions and `mapView` all load.
+  3. `ownRemote` is computed and the parent effect sets the ack, but the page shows the seats error card.
+  4. The member presses Retry. `RoomMap` mounts with `ownRemote === null`, and the own tab draws the character at the seat while the server and other viewers have the tile. It is corrected only by the member's next move.
+
+  This needs a failed request, and it heals on the next move with no data loss. It is not a blocker, but it is the same class of defect as Attempt 1 Issue 1.
+- **Fix instruction** (follow-up or a small extra commit): Derive `mapReady` from what is actually rendered, not from `mapView` alone. For example:
+  - compute `choice` before `ownRemote` and use `mapReady = choice === "room" && mapView !== null && !mapView.empty` (the `flow.popup` and request-card early returns cannot apply to a steering, seated member);
+  - or, more robustly, let `RoomMap` report that its own store accepted or queued the write (callback from the adopt layout effect) and adopt only then. This also covers any future remount of the map.
+
+### Rules (CLAUDE.md)
+No violations found.
+- R1: `own-entry.ts` is pure lib, imported by a ui file; check:layers clean.
+- R4: the rework touches only plan files (`own-entry.ts`, its test, `CheckinPage.tsx`).
+- R5: the new helper has tests.
+- R2, R3, R6, R7: not touched.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- `mapView.empty` also gives `mapReady` true while `RoomMap` is not rendered (`RoomMapSection.tsx:102`). This is harmless in practice: an empty layout has no tiles, so a stored position cannot stay valid there, and a later layout save that made it invalid clears it on the server.
+- `mapView !== null && mapView !== undefined`: `map.state.view` is typed `… | null`, so `!== undefined` is redundant.
+- The Attempt 1 nits remain: the goto-from-adopted-tile test does not assert the path start, the sit variant is missing, and `ownRemoteInstant` applies to a long-open tab that never wrote.
+
+### Follow-ups (out of scope)
+- Issue 1 above, if it is not fixed in this ticket.
+- Any remount of `RoomMap` after the ack is set (a new store starts at the seat, and `ownForeign` sees entry == ack) leaves the own tab at the seat until the next move. Making the adoption per map store rather than per page would close this whole class (see Issue 1's second option).
+- The Attempt 1 follow-ups and Ming's manual checks after merge still apply:
+  - reload, hidden tab > 60 s, and close/reopen each keep the tile for you and for a colleague;
+  - check-out from the tile walks out from the tile;
+  - with two tabs, reloading one leaves both on the same tile.

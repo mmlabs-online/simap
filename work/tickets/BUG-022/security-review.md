@@ -23,3 +23,6 @@ Agent: security-ai-generated-code-auditor (read-only, no checks run). **Verdict:
 - 💭 **Product decision, not a vulnerability.** A sitter with no open page now holds the spot until check-out, seat move, re-check-in, an invalidating layout save or day end. This is accepted for D170.
 
 Follow-up: if spot-holding is abused, add an idle cap (2-4 h since the last write) or an Admin "free spot" action.
+
+## Attempt 2
+The orchestrator did not dispatch a new security review. The rework commit 38596daa changes only `src/lib/realtime/own-entry.ts` and its test, `src/ui/checkin/CheckinPage.tsx`, and `impl-log.md` (`git show --stat`), so it touches none of the trigger paths (`src/server/`, `db/`, SQL, auth). The Attempt 1 verdict (PASS, no findings) still applies to the server change.
