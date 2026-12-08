@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | REWORK |
 | Priority | P1 |
 | Size | M |
 | Areas | ui, architecture |
 | Gate | none |
 | Depends on | GAME-032, GAME-033 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-07 |
 | Claimed by | claude@2026-12-08T01:14:08Z |
 | PR | — |
