@@ -13,8 +13,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-08 |
-| Claimed by | claude@2026-12-08T13:43:44Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/365 |
 
 ## Goal
 Give the Admin a Music page under Configurations to upload tracks with a licence confirmation, see the space used against 1 GB, rename, hide and show tracks.
@@ -48,3 +48,9 @@ Give the Admin a Music page under Configurations to upload tracks with a licence
 Ming, 2026-12-08: music room is in scope (D173, D174) and runs ahead of the waiting points tickets.
 
 ## Handoff
+
+### 2026-12-08 — claude — DONE
+- Agent calls: 6 (frontend-developer×1 52k, ux-architect×1 51k, planner×1 104k, implementer×1 114k, reviewer×1 68k, security-ai-generated-code-auditor×1 63k)
+- Done: slice 1: nav entry, Music page with Shown/Hidden tabs, used-size bar, upload dialog (licence, indeterminate progress, cancel, refusal messages), uploadedByName join. Row actions split into SIM-163. Review PASS attempt 1; security no blockers (🟡 cross-org name test gap). PR https://github.com/mmlabs-online/simap/pull/365.
+- In progress / next: Ming merges; SIM-163 then runnable.
+- Gotchas: strengthen the cross-org name test (security 🟡); shared nav/copy files may need a rebase.
