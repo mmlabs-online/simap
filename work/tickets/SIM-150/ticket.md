@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | S |
 | Areas | db, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-08 |
-| Claimed by |  |
+| Claimed by | claude@2026-12-08T08:10:00Z |
 | PR | — |
 
 ## Goal
@@ -50,10 +50,9 @@ Adding the first members of a brand-new org at the same moment must never fail. 
 - Scripted: `pnpm migrate`, `pnpm schema:check`, `pnpm migrate:smoke` on a throwaway DB.
 - Manual: none.
 
-Waiting for Ming: plan approval (High tier)
-
 ## Notes / answers from Ming
 - 2026-12-08 Ming: "tạo ticket follow-up cho lỗi 🟡" (SIM-121 security review).
+- 2026-12-08 Plan approved — Ming: "duyệt plan SIM-150, chạy tiếp".
 
 ## Handoff
 - 2026-12-08 — claude — BACKLOG; created from the SIM-121 security review 🟡.
