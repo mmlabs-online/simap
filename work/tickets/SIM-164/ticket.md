@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-08 |
-| Claimed by | claude@2026-12-08T14:58:22Z |
-| PR | — |
+| Claimed by | |
+| PR | https://github.com/mmlabs-online/simap/pull/368 |
 
 ## Goal
 Let an Admin edit a room's jukebox playlist: add, remove and reorder entries, audited, with playback and viewers kept in step. Split from SIM-157 (slice 2).
@@ -47,3 +47,9 @@ Let an Admin edit a room's jukebox playlist: add, remove and reorder entries, au
 Split from SIM-157 by the planner (2026-12-08); scope already approved as SIM-157's "Playlist API" bullet.
 
 ## Handoff
+
+### 2026-12-08 — claude — DONE
+- Agent calls: 5 (api-platform-engineer×1, planner×1, implementer×1, reviewer×1, security-ai-generated-code-auditor×1; ~340k subagent tokens total)
+- Done: playlist add/remove/reorder API, shared jukebox advisory lock and renumber, setTrackHidden takes the lock, one post-commit reconcile + signal. Review PASS attempt 1; security no 🔴/🟡. PR #368.
+- In progress / next: Ming confirms Assumption 1 (edits allowed on a disabled room); SIM-158/SIM-159/SIM-160 next.
+- Gotchas: lock order is track → `simap.jukebox:<org>` → room → entries; SIM-160 must follow it. Hide vs room delete can still deadlock (pre-existing).
