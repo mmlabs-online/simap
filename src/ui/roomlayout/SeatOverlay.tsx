@@ -1,10 +1,13 @@
+import type { PresenceStatus } from "@/lib/presence/status";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
 import type { SeatView } from "@/lib/sprites/layout";
 import { STATUS_DOT, tagPlacement } from "@/lib/sprites/overlay";
 import type { DrawList } from "@/lib/sprites/placement";
 import { canvasSize, screenEdge, screenRect } from "@/lib/sprites/zoom";
-import { layoutTags, openTagRect, TAG_H, type PlacedTag } from "@/lib/sprites/tag-layout";
+import { layoutTags, openTagRect, STATUS_W, TAG_H, type PlacedTag } from "@/lib/sprites/tag-layout";
+import { presenceCopy } from "../copy/presence";
 import { roomlayoutCopy } from "../copy/roomlayout";
+import { StatusIcon } from "../presence/StatusIcon";
 
 const EMPTY: SeatView = { state: "empty", avatarSeed: null, name: null, look: null };
 
@@ -20,7 +23,15 @@ const TAG_BASE =
 /**
  * The always-visible name tag (D80, D149): only a present member has one, with a filled dot, above the character's head.
  */
-function NameTag({ placed, name }: { placed: PlacedTag; name: string }) {
+function NameTag({
+  placed,
+  name,
+  status,
+}: {
+  placed: PlacedTag;
+  name: string;
+  status?: PresenceStatus;
+}) {
   return (
     <span
       aria-hidden="true"
@@ -29,6 +40,9 @@ function NameTag({ placed, name }: { placed: PlacedTag; name: string }) {
       style={{ left: placed.left, top: placed.top, width: placed.width, height: TAG_H }}
     >
       <span data-marker="dot" className="size-2 shrink-0 rounded-full bg-current" />
+      {status ? (
+        <StatusIcon status={status} data-status-icon={status} className="size-3 shrink-0" />
+      ) : null}
       <span className={placed.truncated ? "truncate" : undefined}>{name}</span>
     </span>
   );
@@ -137,6 +151,7 @@ export function SeatOverlay({
   onOpenTag,
   openTagsBusy = false,
   bubbles,
+  statuses,
   vacant,
 }: {
   list: DrawList;
@@ -151,6 +166,8 @@ export function SeatOverlay({
   openTagsBusy?: boolean;
   /** Seat id to speech-bubble text. */
   bubbles?: Readonly<Record<string, string>>;
+  /** Seat id to PRE-10 status: an icon in the name tag and the status in the seat label. */
+  statuses?: Readonly<Record<string, PresenceStatus>>;
   /** Present members whose character is off-seat: no tag or bubble at the seat, they follow the character (PRE-06). */
   vacant?: ReadonlySet<string>;
 }) {
@@ -186,6 +203,7 @@ export function SeatOverlay({
         ax: screenEdge(s.spotX, bounds.x, zoom),
         ay: screenEdge(s.headY, bounds.y, zoom),
         text: (views[s.id] ?? EMPTY).name ?? roomlayoutCopy.presence.unnamed,
+        extra: statuses?.[s.id] ? STATUS_W : 0,
       })),
       area,
       obstacles: open.map((o) => o.rect),
@@ -209,6 +227,7 @@ export function SeatOverlay({
               view.name,
               seatPresence,
               vacant?.has(seat.id) === true,
+              statuses?.[seat.id] ? presenceCopy.status.label[statuses[seat.id]!] : null,
             )
           : roomlayoutCopy.seatLabel(seat.code, state, view.name);
         const label = seat.devicesHere
@@ -288,6 +307,7 @@ export function SeatOverlay({
               key={`tag:${seat.id}`}
               placed={at}
               name={view.name ?? roomlayoutCopy.presence.unnamed}
+              status={statuses?.[seat.id]}
             />
           );
         })}

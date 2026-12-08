@@ -12,9 +12,21 @@ const member = (p: Partial<RoomPresenceMember> = {}): RoomPresenceMember => ({
   seatCode: "A1",
   checkedInAt: "2026-03-06T01:30:00Z",
   source: "self",
+  status: null,
   ...p,
 });
 const none = new Set<string>();
+
+describe("whosHereRows status", () => {
+  it("row carries the member's status (and null)", () => {
+    const rows = whosHereRows({
+      members: [member({ status: "focus" }), member({ memberId: "m2" })],
+      seatViews: {},
+      placedCodes: none,
+    });
+    expect(rows.map((r) => r.status)).toEqual(["focus", null]);
+  });
+});
 
 describe("whosHereRows", () => {
   it("keeps every member the API returns, in API order, including members whose seat is not on the map", () => {

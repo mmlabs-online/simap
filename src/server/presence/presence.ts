@@ -61,6 +61,7 @@ type ActiveRow = {
   room_code: string;
   checked_in_at: string;
   source: MyPresenceDto["source"];
+  status_key: MyPresenceDto["status"];
 };
 
 const toDto = (r: ActiveRow): MyPresenceDto => ({
@@ -70,6 +71,7 @@ const toDto = (r: ActiveRow): MyPresenceDto => ({
   seatCode: r.seat_code,
   checkedInAt: r.checked_in_at,
   source: r.source,
+  status: r.status_key,
 });
 
 const ref = (r: ActiveRow | undefined): ActiveRef | null =>
@@ -150,7 +152,7 @@ async function writeCheckIn(
       c,
       scope,
       `update presence set seat_id = $3, source = $5, checked_in_at = $4::timestamptz,
-         checked_out_at = null, checked_out_by = null, updated_at = now()
+         checked_out_at = null, checked_out_by = null, status_key = null, updated_at = now()
        where org_id = $1 and id = $2`,
       [i.reopenId, i.seatId, i.at.toISOString(), i.source],
     );
@@ -320,7 +322,7 @@ export function checkOut(
       c,
       scope,
       `update presence
-       set checked_out_at = greatest($3::timestamptz, checked_in_at), checked_out_by = 'self', updated_at = now()
+       set checked_out_at = greatest($3::timestamptz, checked_in_at), checked_out_by = 'self', status_key = null, updated_at = now()
        where org_id = $1 and member_id = $2 and work_date = $4::date and checked_out_at is null
        returning id, seat_id`,
       [memberId, now.toISOString(), today],
@@ -412,6 +414,43 @@ export function moveSeat(
       });
       await notifyRoom(c, scope, active.room_id, "presence");
     }
+    return toDto((await loadActive(c, scope, memberId, today))!);
+  });
+}
+
+/**
+ * PRE-10: sets or clears (`null`) the status of the caller's active check-in. Refuses only with 409 `not_checked_in`
+ * (no active check-in today, or no member row). Display only (D78): no audit row (amends SYS-03 for statuses).
+ */
+export function setPresenceStatus(
+  db: Db,
+  scope: OrgScope,
+  sub: string,
+  status: MyPresenceDto["status"],
+  now: Date = new Date(),
+): Promise<Result<MyPresenceDto>> {
+  const today = workDateUtc7(now);
+  return inTx(db, async (c) => {
+    const { rows: me } = await orgQuery<{ id: string }>(
+      c,
+      scope,
+      "select id from members where org_id = $1 and sub = $2 for no key update",
+      [sub],
+    );
+    if (!me[0]) throw new Abort(refusal(409, "not_checked_in"));
+    const memberId = me[0].id;
+    const { rows } = await orgQuery<{ room_id: string }>(
+      c,
+      scope,
+      `update presence p set status_key = $4, updated_at = now()
+         from seats s
+       where p.org_id = $1 and p.member_id = $2 and s.org_id = p.org_id and s.id = p.seat_id
+         and ${activeWhere("$3")}
+       returning s.room_id`,
+      [memberId, today, status],
+    );
+    if (!rows[0]) throw new Abort(refusal(409, "not_checked_in"));
+    await notifyRoom(c, scope, rows[0].room_id, "presence");
     return toDto((await loadActive(c, scope, memberId, today))!);
   });
 }

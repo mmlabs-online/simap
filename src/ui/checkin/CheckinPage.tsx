@@ -8,6 +8,7 @@ import { chatPhotoRefs } from "@/lib/chat/author-photos";
 import { bubbleSeats } from "@/lib/chat/bubbles";
 import { openTagSeats } from "@/lib/presence/open-tags";
 import { seatPresenceMap } from "@/lib/presence/seat-presence";
+import { showStatusPicker, statusBySeat, statusKey } from "@/lib/presence/status";
 import { ownForeign, ownPosition } from "@/lib/realtime/own-entry";
 import { EMPTY_HOLD, holdCleared, holdKey, type HoldState } from "@/lib/realtime/position-hold";
 import { positionsBySeat } from "@/lib/sprites/remote";
@@ -74,7 +75,9 @@ import { useMyPresence } from "./useMyPresence";
 import { takenSitKeys } from "@/lib/realtime/sit-spots";
 import { createPositionsApi } from "./positions-api";
 import { usePositions } from "./usePositions";
+import { PresenceStatusPicker } from "./PresenceStatusPicker";
 import { usePresenceMove } from "./usePresenceMove";
+import { usePresenceStatus } from "./usePresenceStatus";
 import { usePresencePoll } from "./usePresencePoll";
 import { useRoomEvents } from "./useRoomEvents";
 import { useRoomPresence } from "./useRoomPresence";
@@ -168,6 +171,12 @@ function CheckinPageInner() {
     refreshMine: myPresence.refresh,
     reloadLayout: () => void map.reload(),
   });
+  const statusSetter = usePresenceStatus({
+    api: presenceApi,
+    apply: myPresence.apply,
+    refreshMine: myPresence.refresh,
+    refreshRoom: poll.refreshNow,
+  });
   const [tab, setTab] = useState<SidePanelTab>("chat");
   // A push click opens `?roomId=<uuid>`: resolve it against this org's offered rooms, show its chat, then use `?room=`.
   // An id outside the list (other org, disabled, deleted) is dropped and the default room shows.
@@ -222,6 +231,13 @@ function CheckinPageInner() {
   useEffect(() => {
     if (memberKey !== null) refreshPositions.current();
   }, [memberKey]);
+  // PRE-10: its own key, so a status change redraws the tags without re-reading the positions.
+  const statusesKey = members ? statusKey(members) : null;
+  const statuses = useMemo(
+    () => (members ? statusBySeat(members) : undefined),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [statusesKey],
+  );
   const presence = useMemo(
     () => (mapView && members ? seatPresenceMap(mapView.seatViews, members) : undefined),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -329,6 +345,7 @@ function CheckinPageInner() {
           busy: mover.busy,
           focusSeat: focus,
           bubbles: bubbleText,
+          statuses,
           positions: remote,
           move:
             steer && my
@@ -554,18 +571,30 @@ function CheckinPageInner() {
               />
             }
             whosHere={
-              <WhosHere
-                status={listStatus}
-                rows={whosHereRows({
-                  members: members ?? [],
-                  seatViews: mapView?.seatViews ?? {},
-                  placedCodes: new Set(mapView?.layout.seats.map((s) => s.code)),
-                })}
-                stale={poll.stale}
-                atlas={atlas}
-                onFocus={(code) => setFocus((f) => ({ code, n: (f?.n ?? 0) + 1 }))}
-                onRetry={() => (roomId === null ? void reloadRooms() : void roomPresence.refresh())}
-              />
+              <>
+                {showStatusPicker({ myRoomId: my?.roomId, shownRoomId: roomId }) && (
+                  <PresenceStatusPicker
+                    current={my?.status ?? null}
+                    busy={statusSetter.busy}
+                    errorCode={statusSetter.errorCode}
+                    onPick={(s) => void statusSetter.setStatus(s)}
+                  />
+                )}
+                <WhosHere
+                  status={listStatus}
+                  rows={whosHereRows({
+                    members: members ?? [],
+                    seatViews: mapView?.seatViews ?? {},
+                    placedCodes: new Set(mapView?.layout.seats.map((s) => s.code)),
+                  })}
+                  stale={poll.stale}
+                  atlas={atlas}
+                  onFocus={(code) => setFocus((f) => ({ code, n: (f?.n ?? 0) + 1 }))}
+                  onRetry={() =>
+                    roomId === null ? void reloadRooms() : void roomPresence.refresh()
+                  }
+                />
+              </>
             }
           />
         }

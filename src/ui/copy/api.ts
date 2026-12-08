@@ -82,6 +82,7 @@ export const apiCopy = {
     invalid_season: "Choose a season from the list.",
     invalid_effect: "Choose effects that the selected season offers.",
     no_seat_in_room: "You have no seat in this room.",
+    invalid_status: "Choose one of the offered statuses.",
     already_checked_in: "You are already checked in to another room. Check out first.",
     not_checked_in: "You are not checked in.",
     sync_disabled: "Member sync is not set up for this deployment.",

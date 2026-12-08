@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { catalogSpecs, registrySpecs } from "@/lib/sprites/item-spec";
+import type { PresenceStatus } from "@/lib/presence/status";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
 import {
   type LayoutItem,
@@ -106,6 +107,8 @@ export type PresenceMapProps = {
   busy: boolean;
   /** Seat id to speech-bubble text (PRE-08); only for members present at their seat. */
   bubbles?: Readonly<Record<string, string>>;
+  /** Seat id to PRE-10 status (icon in the name tag). */
+  statuses?: Readonly<Record<string, PresenceStatus>>;
   /** Focus this seat's button and scroll it into view when `n` changes. */
   focusSeat: { code: string; n: number } | null;
   /** Other members' characters by seat id (GAME-032): drawn walking and standing or sitting away from their seat. */
@@ -562,6 +565,7 @@ export function RoomMap({
                   onOpenTag: presenceView.onOpenTag,
                   openTagsBusy: presenceView.busy,
                   bubbles: presenceView.bubbles,
+                  statuses: presenceView.statuses,
                   vacant,
                 }
               : {})}

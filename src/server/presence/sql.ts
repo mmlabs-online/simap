@@ -13,4 +13,4 @@ export const activeWhere = (todayParam: string) =>
 export const CHECKED_IN_AT = `to_char(p.checked_in_at at time zone 'UTC', ${ISO})`;
 
 export const ACTIVE_COLUMNS = `p.id, p.seat_id, s.room_id, s.code as seat_code, r.code as room_code,
-  ${CHECKED_IN_AT} as checked_in_at, p.source`;
+  ${CHECKED_IN_AT} as checked_in_at, p.source, p.status_key`;
