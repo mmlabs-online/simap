@@ -11,8 +11,8 @@
 | Needs Ming | M-108 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-08T01:13:17Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/346 |
 
 ## Goal
 A checked-in member can set a short status (Busy, In a meeting, At lunch, Focus) that colleagues see on their character and in the Online list, so they know whether to walk over.
@@ -60,3 +60,9 @@ Plan approved (2026-12-08, Ming: "duyệt plan SIM-089, chạy tiếp"; M-149). 
 - Done: consult (frontend-developer, ux-architect; max 2 consultants, db/api not consulted); plan.md READY, no blocking questions.
 - In progress / next: Ming approves the plan (M-149, migration = High path); then /run SIM-089 resumes at IMPLEMENT.
 - Gotchas: status must be reset on same-day reopen, check-out and system end (end.ts); map redraw needs its own status key; column named `status_key` (members already has `status`).
+
+### 2026-12-08 — claude — DONE
+- Agent calls: 3, about 221k tokens in total: implementer×1 (default model) 103k, reviewer×1 (default model; the diff is over 100 lines and touches a High path) 78k, security-ai-generated-code-auditor×1 40k.
+- Done: implemented on the approved plan in attempt 1, review PASS, and the security review has no blockers. PR #346.
+- In progress / next: Ming merges the PR (High tier, migration). CI must pass `test:db` and `schema:check`. Ming does the manual two-browser and phone checks after merge.
+- Gotchas: there was no Postgres in the sandbox, so the 9 DB tests and schema-check §14b ran only in CI. The PR branch also carries the SIM-140.6 blocked-plan files from this session's earlier run.
