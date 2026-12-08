@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   addDevice,
   addMember,
@@ -21,6 +21,8 @@ import { readLookOptions } from "@/server/character-options/look-options";
 import { updateSeatSet } from "@/server/seat-sets/edit";
 import { getRoomLayout } from "./layout";
 import { saveRoomLayout } from "./save";
+import type { Playback } from "@/lib/music/playback";
+import { getPlayback } from "@/server/music/playback-store";
 
 let pool: pg.Pool;
 
@@ -1514,5 +1516,74 @@ describe("seat sets in the layout (db)", () => {
         }),
       ).toMatchObject({ code: "item_in_use" });
     });
+  });
+});
+
+describe("saveRoomLayout stops the jukebox (db)", () => {
+  afterEach(() => {
+    globalThis.__simapPlayback = undefined;
+  });
+  const val = (over: Partial<LayoutSaveValue> = {}): LayoutSaveValue => ({
+    baseVersion: 0,
+    w: 12,
+    h: 8,
+    floors: [{ sprite: "floor.wood", x: 0, y: 0, w: 12, h: 8 }],
+    seats: [],
+    fixtures: [],
+    ...over,
+  });
+  const jb = (x: number) => ({ sprite: "jukebox", x, y: 0, rotation: 0 as const });
+  const setup = async () => {
+    const o = await room("J01", { w: 12, h: 8, version: 0 });
+    const sub = randomUUID();
+    const t = (
+      await run(
+        `insert into music_tracks (org_id, title, format, duration_ms, size_bytes, drive_file_id, etag,
+           licence_confirmed_by, licence_confirmed_at, uploaded_by)
+         values ($1, 'T', 'mp3', 1000, 10, $2, $3, $4, now(), $4) returning id`,
+        [o.orgId, `drive${randomUUID().replaceAll("-", "")}`, "f".repeat(64), sub],
+      )
+    ).rows[0].id as string;
+    await run(
+      "insert into jukebox_playlist_entries (org_id, room_id, track_id, position) values ($1, $2, $3, 0)",
+      [o.orgId, o.roomId, t],
+    );
+    const deps = getPlayback();
+    const playing: Playback = {
+      status: "playing",
+      trackId: t,
+      startedAtMs: Date.now(),
+      list: [{ trackId: t, durationMs: 1000 }],
+    };
+    deps.store.set(o.orgId, o.roomId, playing);
+    const save = (v: LayoutSaveValue) =>
+      saveRoomLayout(pool as never, o.scope, randomUUID(), o.roomId, v);
+    return { o, t, deps, playing, save };
+  };
+
+  it("a save without the jukebox stops playback and keeps the entries", async () => {
+    const { o, t, deps, save } = await setup();
+    expect((await save(val({ fixtures: [jb(0)] }))).ok).toBe(true);
+    expect(deps.store.get(o.orgId, o.roomId)).toMatchObject({ status: "playing" });
+    expect((await save(val({ baseVersion: 1 }))).ok).toBe(true);
+    expect(deps.store.get(o.orgId, o.roomId)).toEqual({ status: "stopped", resumeTrackId: t });
+    const n = await run(
+      "select count(*)::int as n from jukebox_playlist_entries where room_id = $1",
+      [o.roomId],
+    );
+    expect(n.rows[0].n).toBe(1);
+  });
+
+  it("moving the jukebox keeps it playing; a refused save changes nothing", async () => {
+    const { o, deps, playing, save } = await setup();
+    await save(val({ fixtures: [jb(0)] }));
+    expect((await save(val({ baseVersion: 1, fixtures: [jb(5)] }))).ok).toBe(true);
+    expect(deps.store.get(o.orgId, o.roomId)).toEqual(playing);
+    expect(await save(val({ baseVersion: 0 }))).toEqual({
+      ok: false,
+      status: 409,
+      code: "layout_stale",
+    });
+    expect(deps.store.get(o.orgId, o.roomId)).toEqual(playing);
   });
 });

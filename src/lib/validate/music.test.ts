@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { validateHiddenBody, validateTrackPatch, validateUploadQuery } from "./music";
+import {
+  validateHiddenBody,
+  validatePickBody,
+  validateSkipBody,
+  validateTrackPatch,
+  validateUploadQuery,
+} from "./music";
 
 const q = (s: string) => validateUploadQuery(new URLSearchParams(s));
 const enc = (o: Record<string, string>) => new URLSearchParams(o).toString();
@@ -74,6 +80,41 @@ describe("validateHiddenBody", () => {
     expect(validateHiddenBody({ hidden: false })).toEqual({ ok: true, value: false });
     for (const b of [{}, { hidden: "true" }, { hidden: true, x: 1 }, null, []]) {
       expect(validateHiddenBody(b).ok).toBe(false);
+    }
+  });
+});
+
+describe("skip and pick bodies (SIM-157)", () => {
+  const U1 = "5b0c9a4e-1f3d-4c6a-9d2e-7a8b1c2d3e4f";
+  const U2 = "6b0c9a4e-1f3d-4c6a-9d2e-7a8b1c2d3e4f";
+  it("skip: exactly a canonical trackId", () => {
+    expect(validateSkipBody({ trackId: U1 })).toEqual({ ok: true, value: { trackId: U1 } });
+    for (const b of [
+      null,
+      [],
+      {},
+      { trackId: "x" },
+      { trackId: U1.toUpperCase() },
+      { trackId: U1, extra: 1 },
+    ]) {
+      expect(validateSkipBody(b)).toEqual({ ok: false, status: 400, code: "invalid_request" });
+    }
+  });
+  it("pick: currentTrackId may be null; anything else is 400", () => {
+    expect(validatePickBody({ currentTrackId: null, trackId: U1 })).toEqual({
+      ok: true,
+      value: { currentTrackId: null, trackId: U1 },
+    });
+    expect(validatePickBody({ currentTrackId: U2, trackId: U1 }).ok).toBe(true);
+    for (const b of [
+      { trackId: U1 },
+      { currentTrackId: U2 },
+      { currentTrackId: "x", trackId: U1 },
+      { currentTrackId: U2, trackId: null },
+      { currentTrackId: U2, trackId: U1, more: 1 },
+      "x",
+    ]) {
+      expect(validatePickBody(b).ok).toBe(false);
     }
   });
 });

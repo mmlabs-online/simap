@@ -8,6 +8,7 @@ import type { RoomCreateValue, RoomPatchValue } from "@/lib/validate/room";
 import { writeAudit } from "@/server/audit/write";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { dropJukebox } from "@/server/music/playback";
 import { writeNotifications } from "@/server/notifications/write";
 import { endPresenceForRoom } from "@/server/presence/end";
 import { roomConflict } from "./pg-error";
@@ -239,14 +240,14 @@ export async function getDeleteImpact(
  * deleteRoom holds the room then all its seats, so a concurrent writer either committed before
  * (and is counted by the impact check) or waits and then fails the row check.
  */
-export function deleteRoom(
+export async function deleteRoom(
   db: Db,
   scope: OrgScope,
   actorSub: string,
   id: string,
   force: boolean,
 ): Promise<Result<null>> {
-  return inTx(db, async (c) => {
+  const r = await inTx(db, async (c) => {
     const room = await lockRoom(c, scope, id);
     await orgQuery(
       c,
@@ -313,6 +314,9 @@ export function deleteRoom(
     ]);
     return null;
   });
+  // The playlist went with the room (cascade); its playback state goes after the commit (PRE-14).
+  if (r.ok) await dropJukebox(scope.orgId, id);
+  return r;
 }
 
 /** D30 mechanism for SIM-015.x: call inside the seat-creation transaction. Same row lock as a rename. */

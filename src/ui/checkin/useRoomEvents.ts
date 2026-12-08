@@ -13,6 +13,8 @@ type Handlers = {
   onPositions: () => void;
   /** The room's live emotes changed (PRE-11): re-read them. */
   onEmotes: () => void;
+  /** The room's music changed (PRE-13): re-read it. Optional until the music panel exists. */
+  onMusic?: () => void;
   /** Every time the stream becomes live: refetch once to cover signals missed while it was down. */
   onReady: () => void;
 };
@@ -31,7 +33,8 @@ export function dispatchSignal(kind: RoomSignalKind, h: Handlers) {
   if (kind === "presence") h.onPresence();
   else if (kind === "chat") h.onChat();
   else if (kind === "positions") h.onPositions();
-  else h.onEmotes();
+  else if (kind === "emotes") h.onEmotes();
+  else h.onMusic?.();
 }
 
 /**
