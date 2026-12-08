@@ -5,7 +5,12 @@ import { musicCopy } from "../copy/music";
 import {
   canManageMusic,
   emptyUploadForm,
+  focusTargetAfterLeave,
   pickFile,
+  renameFormOf,
+  renameGate,
+  renamePatch,
+  rowErrorMessage,
   setTitle,
   storageLevel,
   tabCounts,
@@ -127,5 +132,59 @@ describe("music-state", () => {
       kind: "message",
       code: "audio_too_long",
     });
+  });
+});
+
+describe("rename", () => {
+  const t: MusicLibraryTrackDto = { ...track("t1", false), title: "Song", artist: "Band" };
+  const form = (title: string, artist = "Band") => ({ title, artist });
+  it("renameGate: unchanged, title and artist problems, changed", () => {
+    expect(renameGate(t, renameFormOf(t))).toEqual({ open: false, reason: "unchanged" });
+    expect(renameGate(t, form("  Song  "))).toEqual({ open: false, reason: "unchanged" });
+    expect(renameGate(t, form(""))).toEqual({ open: false, reason: "title" });
+    expect(renameGate(t, form("   "))).toEqual({ open: false, reason: "title" });
+    expect(renameGate(t, form("x".repeat(101)))).toEqual({ open: false, reason: "title" });
+    expect(renameGate(t, form("x".repeat(100)))).toEqual({ open: true });
+    expect(renameGate(t, form("Song", "a".repeat(101)))).toEqual({ open: false, reason: "artist" });
+    expect(renameGate(t, form("New"))).toEqual({ open: true });
+  });
+  it("renameGate counts a decomposed title as NFC", () => {
+    const decomposed = "A\u0301nh"; // "Ánh"
+    const nfc = "\u00c1nh";
+    expect(renameGate({ ...t, title: nfc }, form(decomposed))).toEqual({
+      open: false,
+      reason: "unchanged",
+    });
+    expect(renameGate(t, form(decomposed.repeat(34)))).toEqual({ open: false, reason: "title" });
+  });
+  it("renamePatch: only changed fields, trimmed, artist cleared to empty", () => {
+    expect(renamePatch(t, form("  New  "))).toEqual({ title: "New" });
+    expect(renamePatch(t, form("Song", "Other"))).toEqual({ artist: "Other" });
+    expect(renamePatch(t, form("Song", "  "))).toEqual({ artist: "" });
+    expect(renamePatch({ ...t, artist: null }, form("Song", ""))).toEqual({});
+  });
+  it("focusTargetAfterLeave: next row, else previous, else the list", () => {
+    const l = [track("a", false), track("b", false), track("c", false), track("h", true)];
+    expect(focusTargetAfterLeave(l, "shown", "b")).toEqual({ kind: "row", id: "c" });
+    expect(focusTargetAfterLeave(l, "shown", "c")).toEqual({ kind: "row", id: "b" });
+    expect(focusTargetAfterLeave(l, "hidden", "h")).toEqual({ kind: "list" });
+    expect(focusTargetAfterLeave(l, "shown", "zzz")).toEqual({ kind: "list" });
+  });
+  it("rowErrorMessage: music and API wording, never the raw code", () => {
+    expect(rowErrorMessage("not_found")).toBe(
+      "This track no longer exists. The list was refreshed.",
+    );
+    for (const code of [
+      "invalid_option",
+      "unavailable",
+      "not_allowed",
+      "unauthenticated",
+      "weird",
+    ]) {
+      const m = rowErrorMessage(code);
+      expect(m).not.toBe("");
+      expect(m).not.toContain(code);
+    }
+    expect(rowErrorMessage("weird")).toBe(rowErrorMessage("internal"));
   });
 });

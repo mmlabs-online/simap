@@ -20,7 +20,33 @@ async function errorCode(res: Response): Promise<string> {
 
 /** Music library calls through the one bearer `apiFetch`. Every method resolves to a result and never throws. */
 export function createMusicApi(fetcher: ApiFetch) {
+  const readTrack = async (res: Response): Promise<MusicResult<MusicTrackDto>> => {
+    const body = (await res.json()) as Partial<MusicTrackDto> | null;
+    return body &&
+      typeof body.id === "string" &&
+      typeof body.title === "string" &&
+      typeof body.hidden === "boolean"
+      ? { ok: true, value: body as MusicTrackDto }
+      : fail("internal");
+  };
+  const sendJson = (path: string, method: "PATCH" | "PUT", body: unknown) =>
+    apiCall<MusicTrackDto>(
+      fetcher,
+      path,
+      { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) },
+      readTrack,
+    );
+  const trackPath = (id: string) => `/api/music/tracks/${encodeURIComponent(id)}`;
+
   return {
+    /** `PATCH /api/music/tracks/<id>` with only the changed fields (artist `""` clears it). */
+    rename: (id: string, patch: { title?: string; artist?: string }) =>
+      sendJson(trackPath(id), "PATCH", patch),
+
+    /** `PUT /api/music/tracks/<id>/hidden`. */
+    setHidden: (id: string, hidden: boolean) =>
+      sendJson(`${trackPath(id)}/hidden`, "PUT", { hidden }),
+
     load: () =>
       apiCall<MusicLibraryDto>(fetcher, "/api/music/tracks", { method: "GET" }, async (res) => {
         const body = (await res.json()) as Partial<MusicLibraryDto> | null;

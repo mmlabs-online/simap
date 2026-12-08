@@ -1,7 +1,7 @@
 import { contentTypeFor, titleFromFileName } from "@/lib/music/format";
 import { MUSIC_LIMITS, type MusicLibraryTrackDto } from "@/lib/music/types";
 import type { Tier } from "@/lib/tier";
-import { validateUploadQuery } from "@/lib/validate/music";
+import { validateTrackPatch, validateUploadQuery } from "@/lib/validate/music";
 import { apiErrorMessage } from "../copy/api";
 import { musicCopy } from "../copy/music";
 
@@ -125,4 +125,56 @@ export function uploadOutcome(result: UploadResult): UploadOutcome {
   if (result.ok) return { kind: "saved" };
   if (result.code === "cancelled") return { kind: "cancelled" };
   return { kind: "message", code: result.code, message: uploadErrorMessage(result.code) };
+}
+
+/** The text for a row action refusal (rename, hide, show): same wording rules as the upload. */
+export const rowErrorMessage = (code: string): string => uploadErrorMessage(code);
+
+export type RenameForm = { title: string; artist: string };
+
+export const renameFormOf = (track: MusicLibraryTrackDto): RenameForm => ({
+  title: track.title,
+  artist: track.artist ?? "",
+});
+
+export type RenameReason = "unchanged" | "title" | "artist";
+export type RenameGate = { open: true } | { open: false; reason: RenameReason };
+
+/** The fields of a rename form that differ from the track, normalised as the server does (NFC, trimmed). */
+export function renamePatch(
+  track: MusicLibraryTrackDto,
+  form: RenameForm,
+): { title?: string; artist?: string } {
+  const patch: { title?: string; artist?: string } = {};
+  const title = validateTrackPatch({ title: form.title });
+  const nextTitle = title.ok ? title.value.title : form.title;
+  if (nextTitle !== undefined && nextTitle !== track.title) patch.title = nextTitle;
+  const artist = validateTrackPatch({ artist: form.artist.trim() });
+  const nextArtist = artist.ok ? (artist.value.artist ?? "") : form.artist.trim();
+  if (nextArtist !== (track.artist ?? "")) patch.artist = nextArtist;
+  return patch;
+}
+
+export function renameGate(track: MusicLibraryTrackDto, form: RenameForm): RenameGate {
+  if (!validateTrackPatch({ title: form.title }).ok) return { open: false, reason: "title" };
+  if (!validateTrackPatch({ artist: form.artist.trim() }).ok)
+    return { open: false, reason: "artist" };
+  if (Object.keys(renamePatch(track, form)).length === 0) {
+    return { open: false, reason: "unchanged" };
+  }
+  return { open: true };
+}
+
+export type FocusTarget = { kind: "row"; id: string } | { kind: "list" };
+
+/** Where focus goes when a row leaves its tab: the next row, else the previous one, else the list panel. */
+export function focusTargetAfterLeave(
+  tracks: readonly MusicLibraryTrackDto[],
+  filter: MusicFilter,
+  id: string,
+): FocusTarget {
+  const list = visibleTracks(tracks, filter);
+  const i = list.findIndex((t) => t.id === id);
+  const near = i < 0 ? undefined : (list[i + 1] ?? list[i - 1]);
+  return near ? { kind: "row", id: near.id } : { kind: "list" };
 }

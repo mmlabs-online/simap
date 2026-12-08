@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-155 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-08 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/369 |
 
 ## Goal
 Let the Admin rename, hide and show tracks from the Music library list. Split from SIM-155 (slice 2).
@@ -45,6 +45,13 @@ Let the Admin rename, hide and show tracks from the Music library list. Split fr
 - Manual: rename, hide and show in `pnpm dev` as an Admin.
 
 ## Notes / answers from Ming
+Ming, 2026-12-08: Plan approved (2026-12-08, batch 2026-12-08-3). Merge approved (2026-12-08, batch 2026-12-08-3). Questions answered by default ("duyệt hết; cho merge SIM-163, SIM-158; câu hỏi theo mặc định").
 Split from SIM-155 by the planner (2026-12-08); scope already in SIM-155 AC3/AC4.
 
 ## Handoff
+
+### 2026-12-08 — claude — DONE
+- Agent calls: 2 (planner×1, implementer×1, reviewer×1 in batch 2026-12-08-3; no consult, fast lane off by size).
+- Done: rename, hide and show on library rows; review PASS on attempt 1; checks green (7277 tests). PR #369 opened.
+- In progress / next: CI, then auto-merge (Merge approved in batch 2026-12-08-3, tier medium).
+- Gotchas: manual check for Ming: focus after Hide/Show in a real browser, layout at 390 px.
