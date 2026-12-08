@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P1 |
 | Size | M |
 | Areas | ui, ux |
@@ -44,6 +44,8 @@ Spec PRE-06 as amended (away-from-seat look, `:1383-1385`); PRE-09 *Drawing* (`:
 - Manual: walk away from the seat and back at 1× and 2×; another member walking.
 
 ## Notes / answers from Ming
-—
+- Plan approved (2026-12-08, batch 2026-12-08-1).
+- Merge approved (2026-12-08, batch 2026-12-08-1).
+- 2026-12-08: batch questions 1–4 answered at their defaults (see work/batches/2026-12-08-1.md).
 
 ## Handoff

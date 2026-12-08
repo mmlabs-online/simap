@@ -44,6 +44,8 @@ Spec PRE-09 *Shared positions* (OQ-126 other tabs; `:1587`); PRE-07 `:1399`; D15
 - Manual: two tabs of one member; two browsers, check-out while standing.
 
 ## Notes / answers from Ming
-—
+- Plan approved (2026-12-08, batch 2026-12-08-1).
+- Merge approved (2026-12-08, batch 2026-12-08-1).
+- 2026-12-08: batch questions 5–9 answered at their defaults (see work/batches/2026-12-08-1.md).
 
 ## Handoff
