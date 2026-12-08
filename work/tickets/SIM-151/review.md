@@ -55,3 +55,46 @@ None
 
 ### Follow-ups (out of scope)
 - None.
+
+## Attempt 2 — 2026-12-08
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0 ("All matched files use the correct format").
+- `pnpm typecheck && pnpm check:layers` — exit 0 ("check-layers: 1720 files, no violations").
+- `pnpm test` — exit 0; Test Files 685 passed | 1 skipped (686); Tests 7033 passed | 7 skipped (7040).
+- `pnpm build` — exit 0 ("Compiled successfully").
+- `pnpm test:db` — CI-only; no DB or SQL change in this ticket.
+- Scratch browser (reviewer, Playwright, real `Button`/`PresenceStatusPicker`/`EmotePalette` and repo Tailwind CSS, in `/tmp/claude-0/s/530852725506/scratchpad/rev151/layout3.tsx` + `drive3.js`). The stand-in has the full-height layout (shell `h-dvh`, `main` `overflow-auto`, check-in grid `lg:h-full`, map wrapper `lg:flex-1` with the z-10 zoom stepper) and the row Capture, **Back to my seat**, Status, Emote:
+  - 1280x800: status menu y=489..719, emote menu y=489..719 (triggers at y=723); `main` scrollHeight 800 = clientHeight 800, so no scroll.
+  - 1024x700: both menus y=389..619, inside the viewport; no scroll.
+  - 390x800, map 384 px: Back to my seat wraps Status/Emote onto a second line (Back y=481, triggers y=533). Both menus y=299..529, x inside 0..390. The menu overlays the Back button and the map, as expected for a popover.
+  - 390x800, map 96 px (short room), and 360x640, map 160 px: menus y=11..241 and y=75..305, still inside the viewport.
+  - In every case all 5 items are the topmost element at their centre (`elementFromPoint`), so neither the zoom stepper nor the map covers them.
+
+### Attempt-1 blocker
+- Issue 1 (menus open below the screen): fixed. `src/ui/checkin/ActionMenu.tsx:128` now uses `bottom-full ... mb-1`, which matches the instruction and the `EmojiPicker`/`MentionList` pattern. The reviewer's own measurements above match the implementer's numbers in impl-log Attempt 2 (desktop y=489..719, main 800 = 800).
+- The doc-comment nit (`aria-current`) is also fixed (`ActionMenu.tsx:9`).
+
+### Acceptance criteria
+- [x] One row: Capture, Back to my seat, Status, Emote; wraps at 390 px; no "Send an emote" row; no picker in Who's here. Evidence: `CheckinPage.tsx:579-613`, `RoomMap.tsx:622`, and the reviewer's run above (row wraps at 390 px with Back to my seat; open menus stay on screen at desktop and mobile).
+- [x] Status dropdown: unchanged since Attempt 1 (evidence there); the full test suite is green.
+- [x] Emote dropdown: unchanged since Attempt 1 (evidence there).
+- [x] Menu-button pattern: unchanged since Attempt 1 (evidence there). Only the menu's position class changed.
+- [x] Copy in `src/ui/copy/`: unchanged since Attempt 1.
+
+### Scope
+Since Attempt 1, the only changes are `src/ui/checkin/ActionMenu.tsx` (2 lines), `impl-log.md` and `ticket.md`. All of them are in the plan or are work files.
+
+### Rules (CLAUDE.md)
+No violations (R1, R4, R5 as in Attempt 1; no API, R6 or R7 surface).
+
+### Blockers from review agents
+None
+
+### Nits (do not block)
+- On mobile, if the user has scrolled `main` so that the action row is near the top of the screen, a mouse/touch-opened menu starts above the viewport (measured y=-137..93 with the row at y≈60). The user can scroll up to reach the rest, and opening it with the keyboard focuses an item, which scrolls it into view. This is the same behaviour as `EmojiPicker`. A flip-to-below-when-no-room is optional later.
+- These Attempt-1 nits remain open, and none blocks: the status trigger's accessible name has no context, error `<p>` elements wrap the row, and the picker cannot be reached while the map is loading or failed (D171; note this in the PR).
+
+### Follow-ups (out of scope)
+- None.
