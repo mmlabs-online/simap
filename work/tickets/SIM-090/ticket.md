@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux, api |
@@ -47,6 +47,10 @@ Members can send a quick emote (wave, thumbs up, heart, laugh, coffee) that pops
 
 ## Notes / answers from Ming
 - 2026-12-08 Ming (M-109): "Làm, kèm anim wave" → D157; scope written as spec PRE-11. Ticket refined from the parked idea.
+
+- Plan approved (2026-12-08, batch 2026-12-08-2)
+- Merge approved (2026-12-08, batch 2026-12-08-2)
+- 2026-12-08 Ming (batch questions by default): split approved — slice 1 here, wave animation in SIM-090.2; badges use OS emoji glyphs.
 
 ## Handoff
 - 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-109.
