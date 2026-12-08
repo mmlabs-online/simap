@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, api |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-08T03:00:00Z |
+| Claimed by | — |
 | PR | https://github.com/mmlabs-online/simap/pull/350 |
 
 ## Goal
@@ -46,6 +46,10 @@ The map, check-in view and editor draw a set's desk and chair art first, then th
 - 2026-12-08: batch questions 15–16 answered at their defaults (see work/batches/2026-12-08-1.md).
 
 ## Handoff
+### 2026-12-08 — claude — DONE (attempt 2)
+- Agent calls: 3, about 57k tokens in total: implementer×1 (default model) 22k, reviewer×1 (sonnet) 18k, security-ai-generated-code-auditor×1 (sonnet) 17k.
+- Done: CI on #350 failed in test:db because the `seatSetArt` fixture's `drive_file_id 'file-1'` broke `seat_set_art_image_check`. The fixture was fixed in attempt 2: review PASS, security no findings.
+- In progress / next: wait for CI on #350, then merge under the merge rule.
 ### 2026-12-08 — claude — DONE
 - Agent calls: 3, about 207k tokens in total: implementer×1 (default model) 101k, reviewer×1 (default model) 75k, security-ai-generated-code-auditor×1 31k. Consult and plan were done earlier in the batch by the stopped session.
 - Done: implemented on the approved plan, attempt 1 review PASS, security PASS; PR #350 (Medium, merge approved in batch 2026-12-08-1).
