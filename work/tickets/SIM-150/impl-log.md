@@ -37,3 +37,24 @@ None.
 
 ### Scope self-check
 Only plan files changed; the migration is a single `create or replace function` with the SIM-121 body plus the lock line.
+
+## Attempt 2 (REWORK)
+
+Fixes review blocker 1 (impl-log mismatch). No code changes.
+
+### Checks (re-run)
+- `pnpm test`: exit 0. "Test Files  684 passed | 1 skipped (685)", "Tests  7028 passed | 7 skipped (7035)".
+- `pnpm test:db` (local DATABASE_URL): exit 0. "Test Files  47 passed (47)", "Tests  743 passed (743)".
+- Correction: the Attempt 1 line "`pnpm test`: 47 files, 743 tests passed" was wrong; those are the `pnpm test:db` numbers.
+
+### Files touched
+None (impl-log.md only).
+
+### Out-of-plan files
+None.
+
+### Follow-ups
+None.
+
+### Scope self-check
+Only impl-log.md changed.
