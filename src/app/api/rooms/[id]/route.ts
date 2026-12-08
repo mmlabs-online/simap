@@ -1,3 +1,4 @@
+import { atLeast } from "@/lib/auth/tier";
 import { isCanonicalUuid } from "@/lib/validate/uuid";
 import { validateRoomPatch } from "@/lib/validate/room";
 import { getPool } from "@/server/db/pool";
@@ -12,6 +13,7 @@ const NO_STORE = { "Cache-Control": "no-store" };
 
 export const PATCH = withAuth<{ id: string }>(
   async (req, ctx, route) => {
+    if (!atLeast(ctx.tier, "admin")) return apiError(422, "not_allowed");
     const { id } = await route.params;
     if (!isCanonicalUuid(id)) return apiError(404, "not_found");
     const pool = getPool();
@@ -24,7 +26,7 @@ export const PATCH = withAuth<{ id: string }>(
     if (!r.ok) return apiError(r.status, r.code);
     return Response.json(r.value, { headers: NO_STORE });
   },
-  { tier: "admin" },
+  { tier: "manager" },
 );
 
 export const DELETE = withAuth<{ id: string }>(

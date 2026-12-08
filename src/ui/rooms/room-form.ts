@@ -7,18 +7,31 @@ import {
 import type { RoomDto } from "@/lib/rooms/types";
 import { roomsCopy } from "../copy/rooms";
 
-export type RoomForm = { code: string; name: string; description: string; floor: string };
+export type RoomForm = {
+  code: string;
+  name: string;
+  description: string;
+  floor: string;
+  musicLounge: boolean;
+};
 
 /** Q22: the code input uppercases as the user types; trimming is the validator's job. */
 export const codeInput = (raw: string): string => raw.toUpperCase();
 
-export const emptyForm = (): RoomForm => ({ code: "", name: "", description: "", floor: "" });
+export const emptyForm = (): RoomForm => ({
+  code: "",
+  name: "",
+  description: "",
+  floor: "",
+  musicLounge: false,
+});
 
 export const formFromRoom = (room: RoomDto): RoomForm => ({
   code: room.code,
   name: room.name,
   description: room.description ?? "",
   floor: room.floor ?? "",
+  musicLounge: room.musicLounge,
 });
 
 export function fieldMessage(field: string): string {
@@ -31,7 +44,8 @@ export type CreateResult =
   | { kind: "invalid"; message: string };
 
 export function toCreateBody(form: RoomForm): CreateResult {
-  const v = validateRoomCreate(form);
+  const { code, name, description, floor } = form;
+  const v = validateRoomCreate({ code, name, description, floor });
   return v.ok ? { kind: "ok", body: v.value } : { kind: "invalid", message: fieldMessage(v.field) };
 }
 
@@ -45,7 +59,7 @@ const FIELDS = ["code", "name", "description", "floor"] as const;
 /** Sends only the fields that changed; a code that differs only by case or spaces is unchanged. */
 export function toPatchBody(form: RoomForm, room: RoomDto): PatchResult {
   const original = formFromRoom(room);
-  const changed: Partial<RoomForm> = {};
+  const changed: Partial<Record<(typeof FIELDS)[number], string>> = {};
   for (const f of FIELDS) {
     const same =
       f === "code"
@@ -53,8 +67,9 @@ export function toPatchBody(form: RoomForm, room: RoomDto): PatchResult {
         : form[f].trim() === original[f];
     if (!same) changed[f] = form[f];
   }
-  if (Object.keys(changed).length === 0) return { kind: "unchanged" };
-  const v = validateRoomPatch(changed);
+  const flag = form.musicLounge !== room.musicLounge;
+  if (Object.keys(changed).length === 0 && !flag) return { kind: "unchanged" };
+  const v = validateRoomPatch(flag ? { ...changed, musicLounge: form.musicLounge } : changed);
   return v.ok ? { kind: "ok", body: v.value } : { kind: "invalid", message: fieldMessage(v.field) };
 }
 

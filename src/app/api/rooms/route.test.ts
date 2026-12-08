@@ -57,12 +57,23 @@ describe("rooms routes: authentication", () => {
 });
 
 describe("rooms routes: permissions (AC4, API)", () => {
-  it("User and Manager get 403 forbidden on POST, PATCH, DELETE and delete-impact", async () => {
+  it("User gets 403 and Manager 422 not_allowed on PATCH, with no database access", async () => {
+    vi.stubEnv("DATABASE_URL", "");
+    fakeAuth(["simap:user"]);
+    const u = await PATCH(json("PATCH", { musicLounge: true }), idRoute);
+    expect(u.status).toBe(403);
+    expect(await u.json()).toEqual({ error: { code: "forbidden" } });
+    fakeAuth(["simap:manager"]);
+    const m = await PATCH(json("PATCH", { name: "n" }), idRoute);
+    expect(m.status).toBe(422);
+    expect(await m.json()).toEqual({ error: { code: "not_allowed" } });
+  });
+
+  it("User and Manager get 403 forbidden on POST, DELETE and delete-impact", async () => {
     for (const role of ["simap:user", "simap:manager"]) {
       fakeAuth([role]);
       const rs = [
         await POST(json("POST", { code: "A", name: "n" }), { params: Promise.resolve({}) }),
-        await PATCH(json("PATCH", { name: "n" }), idRoute),
         await DELETE(plain("DELETE"), idRoute),
         await impactGET(plain("GET"), idRoute),
       ];

@@ -227,3 +227,28 @@ export async function syncJukeboxes(
     }
   }
 }
+
+/**
+ * An Admin marks or unmarks the room as a lounge (PRE-15). Marking stops a playing jukebox and keeps its playlist and
+ * resume entry; unmarking empties the queue. Exactly one `music` signal either way: the read shape flips between
+ * jukebox and lounge, so open clients must re-read.
+ */
+export function setLoungeMark(
+  org: string,
+  room: string,
+  to: boolean,
+  deps: PlaybackDeps = getPlayback(),
+  lounge: LoungeStore = getLounge(),
+): Promise<void> {
+  return deps.queue.run(keyOf(org, room), async () => {
+    if (to) {
+      const cur = deps.store.get(org, room);
+      if (cur && cur.status !== "stopped") {
+        deps.store.set(org, room, { status: "stopped", resumeTrackId: cur.trackId });
+      }
+    } else {
+      lounge.delete(org, room);
+    }
+    signalRoomLocal(org, room, "music");
+  });
+}

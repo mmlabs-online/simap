@@ -6,8 +6,9 @@ vi.mock("@/server/realtime", () => ({
   signalRoomLocal: (...a: unknown[]) => signal(...a),
 }));
 
-const { controlJukebox, dropJukebox, readMusic, stopJukebox, syncJukeboxes } =
+const { controlJukebox, dropJukebox, readMusic, setLoungeMark, stopJukebox, syncJukeboxes } =
   await import("./playback");
+const { createLoungeStore } = await import("./lounge-store");
 const { createPlaybackStore, createRoomQueue } = await import("./playback-store");
 
 const ORG = "11111111-1111-4111-8111-111111111111";
@@ -100,6 +101,33 @@ describe("signals", () => {
     await dropJukebox(ORG, ROOM, deps);
     expect(deps.store.size()).toBe(0);
     expect(signal).toHaveBeenCalledTimes(1);
+  });
+
+  it("setLoungeMark(true) stops a playing jukebox, keeps the resume entry, signals once", async () => {
+    const lounge = createLoungeStore();
+    await play();
+    signal.mockReset();
+    await setLoungeMark(ORG, ROOM, true, deps, lounge);
+    expect(deps.store.get(ORG, ROOM)).toEqual({ status: "stopped", resumeTrackId: T1 });
+    expect(signal).toHaveBeenCalledTimes(1);
+    expect(signal).toHaveBeenCalledWith(ORG, ROOM, "music");
+  });
+
+  it("setLoungeMark(true) with nothing stored still signals once and writes nothing", async () => {
+    await setLoungeMark(ORG, ROOM, true, deps, createLoungeStore());
+    expect(deps.store.size()).toBe(0);
+    expect(signal).toHaveBeenCalledTimes(1);
+  });
+
+  it("setLoungeMark(false) clears the queue, signals once, leaves the jukebox state alone", async () => {
+    const lounge = createLoungeStore();
+    await play();
+    await stopJukebox(ORG, ROOM, deps);
+    const stored = deps.store.get(ORG, ROOM);
+    signal.mockReset();
+    await setLoungeMark(ORG, ROOM, false, deps, lounge);
+    expect(signal).toHaveBeenCalledTimes(1);
+    expect(deps.store.get(ORG, ROOM)).toEqual(stored);
   });
 
   it("syncJukeboxes moves a playing source on once and swallows failures", async () => {
