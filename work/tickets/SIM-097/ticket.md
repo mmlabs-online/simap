@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P2 |
 | Size | S |
 | Areas | api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | M-116 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-08T01:27:22Z |
 | PR | — |
 
 ## Goal
