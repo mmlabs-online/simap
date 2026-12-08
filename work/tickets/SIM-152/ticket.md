@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux, db, api |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-08 |
-| Claimed by | claude@2026-12-08T07:14Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -49,4 +49,11 @@ Replace the four presence statuses with **busy**, **in call**, **chill** and **n
 ## Notes / answers from Ming
 - 2026-12-08 Ming (chat, mock-up image): new four statuses and the name-tag pill → D172.
 
+Waiting for Ming: plan approval (High tier: migration).
+
 ## Handoff
+
+### 2026-12-08 — claude — BLOCKED (plan approval)
+- Agent calls: 3 (frontend-developer×1 52k, ux-architect×1 26k, planner×1 97k).
+- Done: consult + plan (READY); waiting for Ming's plan approval (migration, High).
+- Next: on approval, implement attempt 1.
