@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | REWORK |
 | Priority | P3 |
 | Size | S |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | — |
 | Needs Ming | M-110 (done) |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-02 |
 | Claimed by | claude@2026-12-08T04:23Z |
 | PR | — |
