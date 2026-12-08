@@ -106,7 +106,7 @@ describe("hub deliverLocal", () => {
     expect(empty.tm.pending()).toBe(0);
   });
 
-  it("a throwing subscriber does not stop the others; callerStreams is unchanged", () => {
+  it("a throwing subscriber does not stop the others", () => {
     const { hub, tm } = setup();
     const bad: Subscriber = {
       send: () => {
@@ -120,7 +120,6 @@ describe("hub deliverLocal", () => {
     hub.deliverLocal(O1, R1, "positions");
     tm.advance(250);
     expect(ok.sent).toEqual(["positions"]);
-    expect(hub.callerStreams(O1, R1, "u1")).toEqual({ open: true, closedAt: null });
   });
 });
 
@@ -398,52 +397,5 @@ describe("hub", () => {
       expect(hub.size()).toBe(1);
       expect(hub.subscribe(O1, R1, "u2", sub())).not.toBeNull();
     });
-  });
-});
-
-describe("hub callerStreams (PRE-09 liveness)", () => {
-  it("is open while any stream is open; closedAt is set when the last one closes", () => {
-    const { hub, tm } = setup();
-    expect(hub.callerStreams(O1, R1, "u1")).toEqual({ open: false, closedAt: null });
-    const a = hub.subscribe(O1, R1, "u1", sub())!;
-    const b = hub.subscribe(O1, R1, "u1", sub())!;
-    expect(hub.callerStreams(O1, R1, "u1")).toEqual({ open: true, closedAt: null });
-    a();
-    expect(hub.callerStreams(O1, R1, "u1")).toEqual({ open: true, closedAt: null });
-    tm.advance(5000);
-    b();
-    expect(hub.callerStreams(O1, R1, "u1")).toEqual({ open: false, closedAt: tm.now() });
-    expect(hub.callerStreams(O1, R1, "u2").closedAt).toBeNull();
-    expect(hub.callerStreams(O2, R1, "u1").closedAt).toBeNull();
-  });
-
-  it("subscribe clears closedAt", () => {
-    const { hub } = setup();
-    hub.subscribe(O1, R1, "u1", sub())!();
-    expect(hub.callerStreams(O1, R1, "u1").closedAt).not.toBeNull();
-    hub.subscribe(O1, R1, "u1", sub());
-    expect(hub.callerStreams(O1, R1, "u1")).toEqual({ open: true, closedAt: null });
-  });
-
-  it("closeAll records closedAt = now for every open caller", () => {
-    const { hub, tm } = setup();
-    hub.subscribe(O1, R1, "u1", sub());
-    hub.subscribe(O1, R1, "u2", sub());
-    tm.advance(1234);
-    hub.closeAll();
-    for (const u of ["u1", "u2"])
-      expect(hub.callerStreams(O1, R1, u)).toEqual({ open: false, closedAt: tm.now() });
-  });
-
-  it("prunes old closed times once the map is large", () => {
-    const tm = fakeTimers();
-    const hub = createHub({ ...tm, closedKeepMs: 1000 });
-    hub.subscribe(O1, R1, "old", sub())!();
-    tm.advance(5000);
-    for (let i = 0; i < 300; i++) hub.subscribe(O1, R1, `u${i}`, sub())!();
-    // every u<i> is open; close them all to grow the map past 256
-    hub.closeAll();
-    expect(hub.callerStreams(O1, R1, "old").closedAt).toBeNull();
-    expect(hub.callerStreams(O1, R1, "u299").closedAt).toBe(tm.now());
   });
 });

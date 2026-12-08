@@ -153,7 +153,7 @@ needs to show.
 | Presence (PRE, D76) | org, member, seat, work date (UTC+7 day, D35/D79), checked-in at, source (`self` / `provider`), checked-out at (optional), checked-out by (`self` / `provider` / `day_end` / `system`, optional), status (optional; one of four keys, PRE-10, D156; cleared when the presence ends) | One row per member per work date (unique (org, member, work date)); a second check-in that day reopens it (D81). Active = checked in today and not checked out; at most one active per member (PRE-03). A row of an earlier work date counts as ended (PRE-05). Display only, never an attendance record (D78), except that the first check-in of a work date before the org's cutoff earns points (PTS-04, D164); the points ledger keeps only the work date, never the check-in time, and does not reference the row, so retention (OQ-70) does not touch points. |
 | Chat message (PRE-08, D92) | org, room, author (member), body (plain text, 1–500 code points, NFC; cleared on delete), created at, deleted at (optional), deleted by (optional) | One channel per room. Id ordered by creation (cursors `after` / `before`). Kept 7 days: reads skip older rows, each POST deletes the room's expired rows (bounded). Deleted with its room. Never in exports, search, DSH or audit (only deletions are audited). |
 | Chat read state (PRE-08, D92) | org, member, room, last read message id, updated at | Unique (org, member, room). The last read id is a plain value, not a foreign key (messages expire). Deleted with its room. Drives the unread count. |
-| Room position (PRE-09; not stored) | org, room, member, tile (x, y), sit spot (optional), work date, updated at | Server memory only (no table, no audit, never in exports or logs); at most one per member; cleared on check-out, check-in, move seat, end of presence, reload, layout change that invalidates it, or 60 s without an open room stream (OQ-120). Sit spot occupancy (one sitter per spot) is derived from it. |
+| Room position (PRE-09; not stored) | org, room, member, tile (x, y), sit spot (optional), work date, updated at | Server memory only (no table, no audit, never in exports or logs); at most one per member; cleared on check-out, check-in, move seat, end of presence, a return to the own seat, or a layout change that invalidates it; a reload or a closed or hidden page never clears it (OQ-120, D170). Sit spot occupancy (one sitter per spot) is derived from it. |
 | Notification (NTF-01, D118) | org, member (recipient), kind, entity ref (entity type + id), payload summary, read at (optional), created at | One row per event per recipient. The entity ref is a plain value, not a foreign key (the entity may be gone). Kept 30 days: reads skip older rows, each write deletes the recipient's expired rows (bounded), no cron. Drives the bell's unread count. The entity ref may be a room (chat mention, D132; the message id is in the payload). |
 | PointsSettings (PTS-02, D162) | org (one per org), enabled (default off), per auto rule: on/off and points, early check-in cutoff (UTC+7 time of day), kudos points, kudos weekly budget, kudos pair limit, Manager per-grant cap, Manager monthly budget, Admin per-grant cap, updated by, updated at | No row = feature off. Not used for authorization. |
 | PointsLedger (PTS-01, D160, D161) | org, member, amount (whole number, never 0), source (`checkin_early` / `device_return_on_time` / `profile_complete` / `mission` / `kudos` / `grant` / `reversal` / `purchase`), ref (plain value, not a foreign key: work date, handoff id, mission claim id, kudos id, item id), reason (shown to the member), actor (Identity `sub`, or `system` for auto rules), reverses (ledger id, `reversal` only), created at | Append-only: never updated or deleted; no balance column anywhere. Unique (org, member, source, ref) for every source except `grant` and `reversal`, so each event pays once. Spend balance, earned totals and ranking are sums over this table inside one org. Kept indefinitely like audit (D38). |
@@ -1612,8 +1612,10 @@ D78: never booking, never attendance, location proof, reporting or exports, and 
 - [ ] A position is cleared (the character draws at its seat spot again, without a walk for others) when the member
   checks out (the walk-out starts from it first), checks in or moves seat (PRE-03), when their check-in ends
   (PRE-05 day end, D82 seat loss or deactivation; a position whose work date is before today counts as cleared when
-  read), when they reload the page or open the room in a new page load, and after the member has had no open signal
-  stream for that room for 60 s (OQ-120). Several tabs of one member: last write wins (OQ-126).
+  read), when they walk back onto their own seat or choose "Back to my seat", and on a server restart. Reloading the
+  page, opening the room in a new page load, and hiding or closing the tab never clear it; after a reload the member's
+  tab draws the character at the server position and steers on from there (D170). Several tabs of one member: last
+  write wins, and a newly opened tab adopts the server position (OQ-126).
 - [ ] Saving a room's layout (LAY-01) clears every position in that room that the new layout makes invalid (tile now
   blocked or gone, sit spot removed); those characters return to their seats.
 
@@ -1621,7 +1623,8 @@ D78: never booking, never attendance, location proof, reporting or exports, and 
 - [ ] A sit spot of a sittable item holds at most one member. The first accepted write that sits there wins; a later
   one gets 409 `spot_taken` and its client walks the character to the nearest free tile next to the spot instead.
 - [ ] The spot is freed when the sitter's next position leaves it or when their position is cleared (above). Occupancy
-  is in memory with the positions and never stored.
+  is in memory with the positions and never stored. A sitter keeps the spot while their position lives, also with no
+  open page (D170).
 - [ ] Sitting on a sittable item never assigns, books or reserves it (§9) and never shows in seat state, DSH or SEA.
 
 **PRE-10 Presence status** (D156; Ming, 2026-12-08, M-108; P3 social extra, SIM-089)
@@ -2468,7 +2471,7 @@ standing overlap allowed. All answered 2026-12-07 with their defaults (D152).
 - **OQ-119 What replaces "any click or key skips the walk" (PRE-07).** *Answered 2026-12-07 (owner: "dùng mặc định", D152): the default below.* Default: Esc skips every running walk; clicks,
   taps, arrows and drag never skip. Alternative: a small "Skip" button over the map during a walk-in/walk-out (Esc
   too). *Blocks: the input model ticket.*
-- **OQ-120 How long a position lives without the member's page.** *Answered 2026-12-07 (owner: "dùng mặc định", D152): the default below.* Default: kept while the member has an open room
+- **OQ-120 How long a position lives without the member's page.** *Answered 2026-12-07 (owner: "dùng mặc định", D152): the default below.* *Re-answered 2026-12-08 (Ming: "Keep until check-out", D170): no page-based expiry; the position lives until one of the PRE-09 clear rules.* Was: kept while the member has an open room
   signal stream for that room in any tab; 60 s after the last one closes (tab closed, hidden or network lost), the
   position is cleared and the character is back at the seat. Alternative: a fixed 15-min idle timeout since the last
   move (a long sofa meeting would snap back). *Blocks: the position API ticket.*
@@ -2492,7 +2495,7 @@ standing overlap allowed. All answered 2026-12-07 with their defaults (D152).
   auth re-checked), coalesced per 250 ms like other signals (D152). Alternative: a write per step (simpler sync, about 3 writes per
   second per walker). *Blocks: the position API and SSE payload tickets.*
 - **OQ-126 Several tabs of one member.** *Answered 2026-12-07 (owner: "dùng mặc định", D152): the default below.* Default: last write wins; the member's other tabs draw their character at the
-  server position like any viewer; a reload in any tab resets the position to the seat. Alternative: only the newest
+  server position like any viewer; *re-answered 2026-12-08 (Ming: "Keep until check-out", D170): a reload adopts the server position.* Was: a reload in any tab resets the position to the seat. Alternative: only the newest
   tab may move, older tabs become view-only. *Blocks: the reconciliation ticket.*
 
 **Seasonal effects (SHL-06, Ming 2026-12-07).** Ming decided: two separate Admin switches (Snowfall, Season cursor)
@@ -2607,6 +2610,7 @@ New questions get the next free number (OQ-152).
 
 | Date | Change |
 |---|---|
+| 2026-12-08 | D170 (BUG-022, Ming: "Keep until check-out"): PRE-09 positions are no longer cleared by a reload, a new page load or 60 s without an open room stream; OQ-120 and OQ-126 re-answered; a sit spot stays held while its sitter's position lives. Amends D152's OQ-120/OQ-126 defaults. |
 | 2026-12-08 | D160–D166 (Ming, points brainstorm): new §6 PTS points feature moves out of §10. PTS-01 append-only ledger (unique (org, member, source, ref), no balance column), PTS-02 Admin switch (default off) and settings on Configurations → Points, PTS-03 Manager+ grants within Admin limits and Admin reversals, PTS-04 auto rules (early first check-in before the org cutoff, on-time device return, profile complete), PTS-05 My Portal → Points tab, PTS-06 missions with external links and bulk approval, PTS-07 kudos with weekly budget and pair limit, PTS-08 monthly earned ranking per org plus the account's own cross-org total built in the browser, PTS-09 wardrobe shop (priced items, permanent unlocks), PTS-10 privacy and fairness. D78 amended for early check-in only (D164); points rule next to R6 (D161). §4 (WardrobeItem price; PointsSettings, PointsLedger, Mission, MissionClaim, Kudos, WardrobeUnlock; Presence note), MEM-01, POR-01, DSH-01, SYS-01, SYS-03, SHL-05, NTF-01, PRE intro and PRE-03, VIS intro, constraints and VIS-06, §8, §9, §10 amended. OQ-70 flagged as linked; OQ-136 to OQ-151 opened with PM defaults. |
 | 2026-12-08 | D156–D159 (Ming, M-108 to M-111): PRE-10 presence status (four fixed statuses, icon only, on the presence row), PRE-11 emote reactions (five emotes, `wave` animation, in-memory, data-free signal) and PRE-12 find a colleague (seat-based) move from §10 into scope, P3; SIM-092 dropped as a duplicate of PRE-08 history paging; hand props for statuses stay in §10. |
 | 2026-12-07 | D153: OQ-127 to OQ-135 answered with their defaults (Ming: "dùng mặc định"): `effects text[]` column on `org_settings`; picking a season turns its effects on in the form; snow above content and the map, below dialogs and menus; square pixel flakes; about 1 flake per 15,000 px², cap 120, 30 fps; stocking toe hotspot; the stocking also shows over plain page text (I-beam only in text fields); forced colours: no snow, normal arrow; no "Pause snow" (reduced motion is the only stop). |

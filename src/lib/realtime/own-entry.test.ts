@@ -31,10 +31,15 @@ describe("ownForeign", () => {
     expect(ownForeign({ entry, ack: mv, stable: true })).toBeNull();
     expect(ownForeign({ entry: null, ack: { kind: "reset" }, stable: true })).toBeNull();
   });
-  it("returns null when the read is not stable or there is no ack yet", () => {
+  it("returns null when the read is not stable or the member is not in presence", () => {
     expect(ownForeign({ entry, ack: { kind: "reset" }, stable: false })).toBeNull();
-    expect(ownForeign({ entry, ack: null, stable: true })).toBeNull();
     expect(ownForeign({ entry: undefined, ack: mv, stable: true })).toBeNull();
+  });
+  it("a fresh tab (ack null) adopts the server entry on a stable read (BUG-022)", () => {
+    expect(ownForeign({ entry, ack: null, stable: true })).toEqual(mv);
+    expect(ownForeign({ entry: null, ack: null, stable: true })).toBeNull();
+    expect(ownForeign({ entry, ack: null, stable: false })).toBeNull();
+    expect(ownForeign({ entry: undefined, ack: null, stable: true })).toBeNull();
   });
   it("maps a missing entry to reset", () => {
     expect(ownForeign({ entry: null, ack: mv, stable: true })).toEqual({ kind: "reset" });

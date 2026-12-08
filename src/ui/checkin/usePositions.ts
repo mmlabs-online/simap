@@ -19,17 +19,13 @@ type Room = {
   id: string;
   loading: boolean;
   again: boolean;
-  /** The own reset was queued for this room (on open, or when steering turned on later). */
-  reset: boolean;
-  /** The member's reset on open is not settled yet: the first read waits for it. */
-  gate: boolean;
   queue: QueueState;
   timer: ReturnType<typeof setTimeout> | null;
   /** A 429 happened: read again once the resend has settled. */
   resync: boolean;
   /** Counts the writes sent: a read that started before one is not proof of the server's state after it. */
   writeSeq: number;
-  /** The last write the server accepted (the open reset included): what this tab last put there (GAME-035). */
+  /** The last write the server accepted, or an adopted one: what this tab last put there (GAME-035). Null: none yet. */
   ack: PositionWrite | null;
 };
 
@@ -57,11 +53,11 @@ export function createPositionsSync(o: {
   let poll: ReturnType<typeof setInterval> | null = null;
 
   const idle = (c: Room) =>
-    c.queue.inFlight === null && c.queue.queued === null && c.queue.holdUntil === null && !c.gate;
+    c.queue.inFlight === null && c.queue.queued === null && c.queue.holdUntil === null;
 
   const refresh = () => {
     const c = room;
-    if (!c || c.gate) return;
+    if (!c) return;
     if (c.loading) {
       c.again = true;
       return;
@@ -108,17 +104,13 @@ export function createPositionsSync(o: {
         c.resync = false;
         refresh();
       }
-      if (c.gate) {
-        c.gate = false;
-        refresh();
-      }
       pump(c);
     });
   };
 
   return {
-    /** Shows a room (null: none). A member who steers resets the position first (the spec's reload rule), then reads. */
-    open(id: string | null, steer: boolean) {
+    /** Shows a room (null: none) and reads it. A reload never resets the position (BUG-022, PRE-09). */
+    open(id: string | null) {
       if (room?.timer) clearTimeout(room.timer);
       room = null;
       o.onSnapshot(null, null);
@@ -127,28 +119,16 @@ export function createPositionsSync(o: {
         id,
         loading: false,
         again: false,
-        reset: steer,
-        gate: steer,
-        queue: steer ? queueWrite(EMPTY_QUEUE, { kind: "reset" }) : EMPTY_QUEUE,
+        queue: EMPTY_QUEUE,
         timer: null,
         resync: false,
         writeSeq: 0,
         ack: null,
       };
       room = c;
-      if (steer) pump(c);
-      else refresh();
+      refresh();
     },
     refresh,
-    /** Steering turns on for the open room (the check-in arrived after the room): reset once, keep the snapshot. */
-    steer(on: boolean) {
-      const c = room;
-      if (!c || !on || c.reset) return;
-      c.reset = true;
-      c.gate = true;
-      c.queue = queueWrite(c.queue, { kind: "reset" });
-      pump(c);
-    },
     write(w: PositionWrite) {
       if (!room) return;
       room.queue = queueWrite(room.queue, w);
@@ -181,14 +161,13 @@ export function createPositionsSync(o: {
 }
 
 /**
- * The positions of the shown room. `steer`: the member is checked in to this room (reset on open, writes allowed);
- * `live`: the signal stream is up. `onRefused` is for the sit-spot handling of GAME-033. Returns the last snapshot of
+ * The positions of the shown room. `live`: the signal stream is up. `onRefused` is for the sit-spot handling of GAME-033. Returns the last snapshot of
  * this room (null until the first read), `refresh` (a signal, `ready`, a presence change) and `write`.
  */
 export function usePositions(
   api: PositionsApi,
   roomId: string | null,
-  o: { steer: boolean; live: boolean; onRefused?: (code: string, w: PositionWrite) => void },
+  o: { live: boolean; onRefused?: (code: string, w: PositionWrite) => void },
 ) {
   const [state, setState] = useState<{
     snapshot: RoomPositionsResponse | null;
@@ -212,11 +191,8 @@ export function usePositions(
     [api],
   );
   useEffect(() => {
-    sync.open(roomId, latest.current.steer);
+    sync.open(roomId);
   }, [sync, roomId]);
-  useEffect(() => {
-    sync.steer(o.steer);
-  }, [sync, roomId, o.steer]);
   useEffect(() => {
     sync.setLive(o.live);
   }, [sync, o.live]);

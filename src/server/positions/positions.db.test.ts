@@ -26,10 +26,7 @@ const subOf = async (id: string) =>
 
 function newDeps(): Positions {
   return {
-    store: createPositionStore({
-      now: () => clock,
-      streams: () => ({ open: true, closedAt: null }),
-    }),
+    store: createPositionStore({ now: () => clock }),
     limiter: createMoveLimiter({ now: () => clock }),
     grids: createGridCache(),
   };

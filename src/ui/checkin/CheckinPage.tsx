@@ -274,7 +274,6 @@ function CheckinPageInner() {
   // GAME-033: a sit write the server refused as taken (the view was stale): stand beside the spot with the cue, no toast.
   // `usePositions` re-reads the positions after any refusal.
   const positions = usePositions(positionsApi, roomId, {
-    steer,
     live: events.live,
     onRefused: (code, w) => {
       if (code === "spot_taken" && w.kind === "move")
@@ -320,6 +319,8 @@ function CheckinPageInner() {
           ...positions.own,
         })
       : null;
+  // A tab with no write or adoption yet (a reload) places the character at the server position with no walk (BUG-022).
+  const ownRemoteInstant = positions.own.ack === null;
   // The adopted entry becomes the comparison base, so a later entry equal to the old own write is foreign again.
   const ownRemoteKey = JSON.stringify(ownRemote);
   const adoptOwn = positions.adopt;
@@ -364,6 +365,7 @@ function CheckinPageInner() {
                   onAwayChange: setAway,
                   onDestination: positions.write,
                   ownRemote,
+                  ownRemoteInstant,
                   handle: moveHandle,
                 }
               : undefined,

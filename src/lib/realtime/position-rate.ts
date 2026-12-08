@@ -2,8 +2,6 @@
 export const POSITION_LIMITS = {
   perSecond: 5,
   per10s: 60,
-  /** A position is cleared this long after the member's last room stream closed (OQ-120). */
-  graceMs: 60_000,
 } as const;
 
 export type MoveRateDecision = { ok: true } | { ok: false; retryAfterS: number };
