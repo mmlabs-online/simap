@@ -96,6 +96,8 @@ export const apiCopy = {
     position_invalid: "You cannot walk there.",
     spot_taken: "Someone else is sitting there.",
     too_many_moves: "You are moving too fast. Wait a moment and try again.",
+    invalid_emote: "That emote is not available.",
+    too_many_emotes: "You are sending emotes too fast. Wait a moment and try again.",
     invalid_message: "A message must be 1 to 500 characters of plain text.",
     invalid_mention: "A mentioned member is not an active member of this organization.",
     too_many_mentions: "A message can mention at most 5 members.",
