@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-08 |
-| Claimed by | claude@2026-12-08T15:31:39Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/370 |
 
 ## Goal
 Let members hear the room's music on the check-in view: a mute button in the top-right corner of the map, off by default and remembered per browser, playing in sync with the server and quieter with distance from the jukebox.
@@ -51,3 +51,9 @@ Ming, 2026-12-08: Plan approved (2026-12-08, batch 2026-12-08-3). Merge approved
 Ming, 2026-12-08: music room is in scope (D173, D174) and runs ahead of the waiting points tickets.
 
 ## Handoff
+
+### 2026-12-08 — claude — DONE
+- Agent calls: 6 (implementer×2, reviewer×2, security-ai-generated-code-auditor×2 by hand for the CSP; implementer 100k + 35k, reviewer 69k + 37k, auditor 59k + 32k tokens).
+- Done: listening client, sync, player, mute button, now playing, CSP `media-src 'self' blob:`. Attempt 1 REWORK ("Click to listen" turned music off, plus the security 🟡 retry loop); attempt 2 PASS. Merged origin/main (icons.ts conflict resolved); checks green (7338 tests). PR #370.
+- In progress / next: CI, then auto-merge (Merge approved in batch 2026-12-08-3, tier medium). Then SIM-165.
+- Gotchas: no jsdom in the repo, so the hook is tested through framework-free pieces. The failed-track key is the id only, so a single looping track waits for a user action.
