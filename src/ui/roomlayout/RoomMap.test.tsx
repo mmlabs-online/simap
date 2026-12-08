@@ -351,3 +351,32 @@ describe("RoomMap remote positions (GAME-032)", () => {
     expect(html).not.toContain('role="alert"');
   });
 });
+
+describe("RoomMap top right slot", () => {
+  const base = {
+    layout: { w: 4, h: 3, floors: [], seats: [], fixtures: [] },
+    seatViews: {},
+    zoom: 1 as const,
+    topRight: <button type="button">Music</button>,
+  };
+
+  it("renders in the corner wrapper, top-right, apart from the zoom stepper", () => {
+    loaded.on = true;
+    const html = renderToStaticMarkup(
+      <RoomMap {...base} onZoom={() => {}} zoomPlacement="corner" />,
+    );
+    expect(html).toContain("data-map-top-right");
+    expect(html).toMatch(/class="absolute top-3 right-5 [^"]*"[^>]*><button[^>]*>Music/);
+    expect(html).toContain("absolute bottom-3 left-3");
+  });
+
+  it("without onZoom it still gets a relative wrapper; without topRight the markup has no slot", () => {
+    loaded.on = true;
+    const html = renderToStaticMarkup(<RoomMap {...base} />);
+    expect(html).toContain('class="relative"><div role="region"');
+    expect(html).not.toContain("absolute bottom-3 left-3");
+    const none = renderToStaticMarkup(<RoomMap {...base} topRight={undefined} />);
+    expect(none).not.toContain("data-map-top-right");
+    expect(none).not.toContain('class="relative"><div role="region"');
+  });
+});

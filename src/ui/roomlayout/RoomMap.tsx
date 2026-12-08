@@ -163,6 +163,8 @@ type Props = {
   exportName?: string;
   /** Extra controls beside the Capture button; they render only where that button does. */
   mapActions?: ReactNode;
+  /** Drawn over the map's top-right corner (the mute button, PRE-13), clear of the zoom stepper at the bottom left. */
+  topRight?: ReactNode;
 };
 
 /** Canvas art plus an HTML seat overlay. Loads `/sprites/office.png|json`; a bad atlas shows an error view. */
@@ -184,6 +186,7 @@ export function RoomMap({
   onFit,
   exportName,
   mapActions,
+  topRight,
 }: Props) {
   const { atlas: office, failed, setFailed } = useAtlas();
   const refs = useMemo(
@@ -669,12 +672,22 @@ export function RoomMap({
           {roomlayoutCopy.zoomLimited}
         </p>
       )}
-      {onZoom && corner ? (
+      {(onZoom && corner) || topRight ? (
         <div className={`relative${fill ? " flex min-h-0 flex-col lg:flex-1" : ""}`}>
           {scroll}
-          <div className="absolute bottom-3 left-3 z-10">
-            <ZoomStepper zoom={effective} onZoom={onZoom} allowed={allowed} />
-          </div>
+          {onZoom && corner && (
+            <div className="absolute bottom-3 left-3 z-10">
+              <ZoomStepper zoom={effective} onZoom={onZoom} allowed={allowed} />
+            </div>
+          )}
+          {topRight && (
+            <div
+              data-map-top-right
+              className="absolute top-3 right-5 z-10 flex flex-col items-end gap-1"
+            >
+              {topRight}
+            </div>
+          )}
         </div>
       ) : (
         scroll

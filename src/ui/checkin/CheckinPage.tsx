@@ -84,6 +84,11 @@ import { createEmotesApi } from "./emotes-api";
 import { createPositionsApi } from "./positions-api";
 import { useEmotes } from "./useEmotes";
 import { usePositions } from "./usePositions";
+import { MuteButton } from "../music/MuteButton";
+import { NowPlaying } from "../music/NowPlaying";
+import { createRoomMusicApi } from "../music/room-music-api";
+import { useMusicListening } from "../music/useMusicListening";
+import { useRoomMusic } from "../music/useRoomMusic";
 import { PresenceStatusPicker } from "./PresenceStatusPicker";
 import { usePresenceMove } from "./usePresenceMove";
 import { usePresenceStatus } from "./usePresenceStatus";
@@ -174,17 +179,20 @@ function CheckinPageInner() {
     chat: () => {},
     positions: () => {},
     emotes: () => {},
+    music: () => {},
   });
   const events = useRoomEvents(apiFetch, roomId, {
     onPresence: () => refetch.current.presence(),
     onChat: () => refetch.current.chat(),
     onPositions: () => refetch.current.positions(),
     onEmotes: () => refetch.current.emotes(),
+    onMusic: () => refetch.current.music(),
     onReady: () => {
       refetch.current.presence();
       refetch.current.chat();
       refetch.current.positions();
       refetch.current.emotes();
+      refetch.current.music();
     },
   });
   const poll = usePresencePoll(roomId, roomPresence, myPresence, events.live);
@@ -228,6 +236,7 @@ function CheckinPageInner() {
       chat: () => void chatPanel.refreshNow(),
       positions: () => positions.refresh(),
       emotes: () => emotes.refresh(),
+      music: () => music.refresh(),
     };
   });
   const { atlas: office } = useAtlas();
@@ -328,6 +337,10 @@ function CheckinPageInner() {
     },
   });
   refreshPositions.current = positions.refresh;
+  // Music (PRE-13): the shown room's state, and the listening client (off until the member turns it on).
+  const roomMusicApi = useMemo(() => createRoomMusicApi(apiFetch), [apiFetch]);
+  const music = useRoomMusic(roomMusicApi, roomId, { live: events.live });
+  const listening = useMusicListening(roomMusicApi, roomId, music.snapshot, music.refresh);
   // GAME-035: a position cleared while its member is still in the room list is kept until a presence answer requested
   // after it arrives, so a check-out in between walks out from the tile instead of jumping to the seat first.
   const heldRef = useRef<HoldState>(EMPTY_HOLD);
@@ -424,8 +437,13 @@ function CheckinPageInner() {
           statuses,
           emotes: emoteBySeat,
           positions: remote,
-          // SIM-159 fills the open hook; SIM-157 supplies `playing`.
-          jukebox: { playing: false, onOpen: openMusicPanel },
+          // SIM-159 fills the open hook.
+          jukebox: {
+            playing:
+              music.snapshot?.state.status === "playing" &&
+              music.snapshot.state.source === "jukebox",
+            onOpen: openMusicPanel,
+          },
           move:
             steer && my
               ? {
@@ -612,6 +630,16 @@ function CheckinPageInner() {
                   onSend={(e) => void emotes.send(e)}
                 />
               ) : null}
+            </>
+          }
+          topRight={
+            <>
+              <MuteButton
+                view={listening.view}
+                status={listening.status}
+                onToggle={listening.toggle}
+              />
+              <NowPlaying state={music.snapshot?.state ?? null} />
             </>
           }
           fitKey={map.roomId ?? undefined}

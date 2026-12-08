@@ -55,6 +55,8 @@ export const ICON_NAMES = [
   "tune",
   "undo",
   "upload",
+  "volume_off",
+  "volume_up",
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
