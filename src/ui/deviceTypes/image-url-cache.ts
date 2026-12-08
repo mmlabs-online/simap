@@ -1,4 +1,4 @@
-/** Anything with a cached image: a device type (id = type id) or a map item direction (id = `itemImageId`). */
+/** Anything with a cached image: a device type (id = type id) or a map item direction (id = `itemImageId`) or a seat set image (id = `setImageId`). */
 export type ImageEntry = { id: string; hasImage: boolean; imageVersion: number };
 
 type Entry =

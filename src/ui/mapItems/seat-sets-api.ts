@@ -1,10 +1,18 @@
 import type { ApiFetch } from "@/lib/api/fetch";
-import type { SeatSetCreateValue, SeatSetDto, SeatSetPatchValue } from "@/lib/seat-sets/types";
+import type { Direction } from "@/lib/sprites/types";
+import type {
+  SeatSetArtRole,
+  SeatSetCreateValue,
+  SeatSetDto,
+  SeatSetPatchValue,
+} from "@/lib/seat-sets/types";
 import { apiCall, type MapItemsResult } from "./map-items-api";
 
 export type SeatSetsResult<T> = MapItemsResult<T>;
 
 const base = "/api/seat-sets";
+const artPath = (id: string, role: SeatSetArtRole, dir: Direction) =>
+  `${base}/${encodeURIComponent(id)}/art/${role}/${dir}/image`;
 const JSON_HEADERS = { "content-type": "application/json" };
 const json = (res: Response): Promise<SeatSetsResult<SeatSetDto>> =>
   res.json().then((value: SeatSetDto) => ({ ok: true as const, value }));
@@ -33,6 +41,29 @@ export function createSeatSetsApi(fetcher: ApiFetch) {
         { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify(body) },
         json,
       ),
+    getArtImage: (id: string, role: SeatSetArtRole, dir: Direction) =>
+      apiCall<Blob>(fetcher, artPath(id, role, dir), { method: "GET" }, async (res) => {
+        const blob = await res.blob();
+        return blob.type.startsWith("image/png")
+          ? { ok: true, value: blob }
+          : { ok: false, code: "internal" };
+      }),
+    putImage: (id: string, role: SeatSetArtRole, dir: Direction, bytes: Uint8Array<ArrayBuffer>) =>
+      apiCall(
+        fetcher,
+        artPath(id, role, dir),
+        {
+          method: "PUT",
+          headers: { "content-type": "image/png" },
+          body: new Blob([bytes], { type: "image/png" }),
+        },
+        json,
+      ),
+    deleteImage: (id: string, role: SeatSetArtRole, dir: Direction) =>
+      apiCall<null>(fetcher, artPath(id, role, dir), { method: "DELETE" }, async () => ({
+        ok: true,
+        value: null,
+      })),
   };
 }
 

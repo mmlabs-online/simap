@@ -1,4 +1,5 @@
 import { MAP_ITEM_LIMITS } from "@/lib/map-items/types";
+import type { SeatSetArtRole } from "@/lib/seat-sets/types";
 import { STANDARD_SEAT_SHAPE, type SeatShape } from "@/lib/seat-sets/shape";
 import type { LayoutItem, RoomLayout, Rotation } from "./layout";
 import type { Direction, SpriteFrame } from "./types";
@@ -36,6 +37,22 @@ export function parseItemImageId(id: string): { key: string; dir: Direction } | 
   const dir = id.slice(at + 1);
   if (at < 0 || !(dir === "n" || dir === "e" || dir === "s" || dir === "w")) return null;
   return { key: id.slice(5, at), dir };
+}
+
+/** A seat set's custom image id (SIM-111.2): `set:<setId>|<role>|<dir>`. Role check is inline (no runtime import). */
+export const setImageId = (setId: string, role: SeatSetArtRole, dir: Direction): string =>
+  `set:${setId}|${role}|${dir}`;
+
+export function parseSetImageId(
+  id: string,
+): { setId: string; role: SeatSetArtRole; dir: Direction } | null {
+  if (!id.startsWith("set:")) return null;
+  const parts = id.slice(4).split("|");
+  if (parts.length !== 3) return null;
+  const [setId, role, dir] = parts as [string, string, string];
+  if (!setId || !(role === "desk" || role === "chair")) return null;
+  if (!(dir === "n" || dir === "e" || dir === "s" || dir === "w")) return null;
+  return { setId, role, dir };
 }
 
 type ArtItem = Pick<LayoutItem, "kind" | "directional" | "w" | "h" | "art" | "builtinKey">;
