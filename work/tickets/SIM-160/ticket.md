@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BACKLOG |
 | Priority | P3 |
 | Size | M |
 | Areas | api, security, architecture |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-08 |
-| Claimed by | claude@2026-12-08T15:31:39Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -21,7 +21,7 @@ Turn a room into a music lounge where every member checked in there adds library
 `docs/spec-v1.md` PRE-15 (Setting, One source per room, Add, Order, Remove, Queue storage, Nobody listening); D173, D174; OQ-155 to OQ-160, OQ-162, OQ-163, OQ-165; R6, R7.
 
 ## Scope
-- Admin toggles the lounge mark in the room edit dialog (column from SIM-153), audited; unmarking empties the queue.
+- (Moved to SIM-166, planner split 2026-12-08:) Admin toggles the lounge mark in the room edit dialog (column from SIM-153), audited; unmarking empties the queue.
 - Queue in server memory per (org, room) with the playback state: add (checked in here, any tier), FIFO advance computed lazily, Admin-only removal (playing item = skip).
 - Limits: 10 pending per member, 50 total, no duplicate pending track, no hidden tracks.
 - Jukebox silent in a lounge; clears on disable, delete, deactivation of the adder's items, UTC+7 day end and restart.
@@ -31,7 +31,7 @@ Turn a room into a music lounge where every member checked in there adds library
 - The queue panel (SIM-161).
 
 ## Acceptance criteria
-- [ ] An Admin marks and unmarks a room as a lounge in the room edit dialog; a Manager gets 422 `not_allowed`; the change is audited.
+- [ ] (Moved to SIM-166) An Admin marks and unmarks a room as a lounge in the room edit dialog; a Manager gets 422 `not_allowed`; the change is audited.
 - [ ] A member checked in to the lounge adds a library track; refusals: 409 `not_checked_in`, 422 `not_checked_in_here`, 409 `not_a_lounge`, 409 `queue_limit` (11th pending), 409 `queue_full`, 409 `already_queued`, 422 `track_hidden`.
 - [ ] Tracks play strictly in arrival order; reading after the head track's duration shows the next one with no timer; an empty queue is silent.
 - [ ] Only an Admin removes an item (removing the playing one skips); the adder or a Manager gets 422 `not_allowed`; removing a gone item returns 200.
@@ -49,3 +49,9 @@ Turn a room into a music lounge where every member checked in there adds library
 Ming, 2026-12-08: music room is in scope (D173, D174) and runs ahead of the waiting points tickets.
 
 ## Handoff
+
+### 2026-12-08 — claude — BACKLOG (plan READY, left batch 2026-12-08-3)
+- Agent calls: 3 (api-platform-engineer×1, software-architect×1, planner×1; ~266k subagent tokens)
+- Done: consults and plan.md (Status READY, slice 1; Admin toggle split to SIM-166). Left batch 2026-12-08-3 when Ming narrowed it to `--next 2`.
+- In progress / next: Ming confirms plan Assumptions 1–4 ([confirm]) in the next batch round; then implement.
+- Gotchas: `MusicStateDto.source` widens to "jukebox" | "lounge"; SIM-158 stays silent for "lounge".
