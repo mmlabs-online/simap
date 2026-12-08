@@ -15,7 +15,7 @@ const isTrack = (t: unknown): boolean =>
   typeof (t as { id?: unknown }).id === "string" &&
   typeof (t as { durationMs?: unknown }).durationMs === "number";
 
-function validState(b: unknown): b is MusicStateDto {
+export function validState(b: unknown): b is MusicStateDto {
   if (typeof b !== "object" || b === null) return false;
   const s = b as Record<string, unknown>;
   return (
