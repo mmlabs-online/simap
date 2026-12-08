@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, api |
@@ -49,7 +49,7 @@ The map, check-in view and editor draw a set's desk and chair art first, then th
 ### 2026-12-08 — claude — DONE (attempt 2)
 - Agent calls: 3, about 57k tokens in total: implementer×1 (default model) 22k, reviewer×1 (sonnet) 18k, security-ai-generated-code-auditor×1 (sonnet) 17k.
 - Done: CI on #350 failed in test:db because the `seatSetArt` fixture's `drive_file_id 'file-1'` broke `seat_set_art_image_check`. The fixture was fixed in attempt 2: review PASS, security no findings.
-- In progress / next: wait for CI on #350, then merge under the merge rule.
+- In progress / next: Ming merged #350 at 02:55, right after its red CI run and before this fix. main CI (04c14511) is red in test:db. The fix goes to main through a follow-up PR from the session branch.
 ### 2026-12-08 — claude — DONE
 - Agent calls: 3, about 207k tokens in total: implementer×1 (default model) 101k, reviewer×1 (default model) 75k, security-ai-generated-code-auditor×1 31k. Consult and plan were done earlier in the batch by the stopped session.
 - Done: implemented on the approved plan, attempt 1 review PASS, security PASS; PR #350 (Medium, merge approved in batch 2026-12-08-1).
