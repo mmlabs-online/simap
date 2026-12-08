@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-08T04:00:00Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/353 |
 
 ## Goal
 The database itself keeps every org's default seat set: it cannot be deleted or lose its default flag, and seeding never silently re-creates or skips it.
@@ -49,3 +49,8 @@ The database itself keeps every org's default seat set: it cannot be deleted or 
 - 2026-12-08: batch questions 17–19 answered at their defaults (see work/batches/2026-12-08-1.md).
 
 ## Handoff
+### 2026-12-08 — claude — DONE
+- Agent calls: 3, about 114k tokens in total: implementer×1 (default model) 37k, reviewer×1 (default model) 44k, security-ai-generated-code-auditor×1 34k. Consult and plan were done earlier in the batch by the stopped session.
+- Done: migration `20261208130000_seat_sets_harden.sql`, renamed from the plan's `20261208120000` because SIM-089 took that timestamp. Attempt 1 review PASS; security PASS with one 🟡 (concurrent first-member seed can return 23505). Migrate, schema:check, migrate:smoke and test:db are green on a throwaway local Postgres 16. PR #353.
+- In progress / next: Ming merges (High tier). Before release, Ming runs the Q3 query on the shared DB. Ming decides whether the 🟡 is fixed in this PR or as a follow-up.
+- Gotchas: Postgres 16 binaries are in the sandbox (`/usr/lib/postgresql/16`), so a throwaway cluster can run test:db locally even without Docker.
