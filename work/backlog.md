@@ -249,7 +249,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-089 | Presence status on the map (busy, in a meeting, at lunch) | MERGED | P3 | M | ui, ux, api, db | — | plan-approval | 0 | 2026-12-08 |
 | SIM-090 | Emote reactions over characters on the room map | MERGED | P3 | M | ui, ux, api | — | none | 1 | 2026-12-08 |
 | SIM-090.2 | Wave animation for the `wave` emote | BACKLOG | P3 | M | ui, ux | SIM-090 | none | 0 | 2026-12-08 |
-| SIM-091 | Find a colleague on the room map | PLANNING | P3 | S | ui, ux | — | none | 0 | 2026-12-08 |
+| SIM-091 | Find a colleague on the room map | MERGED | P3 | S | ui, ux | — | none | 2 | 2026-12-08 |
 | SIM-099 | Playwright end-to-end smoke suite in CI | BACKLOG | P3 | M | architecture | — | none | 0 | 2026-12-02 |
 | SIM-119.1 | AI settings: encrypted per-org provider key, keyring rotation and Settings → AI page | BACKLOG | P3 | M | db, api, ui, security | — | plan-approval | 0 | 2026-12-03 |
 | SIM-119.2 | AI provider adapters for Claude and Gemini, model listing and test connection | BACKLOG | P3 | M | architecture, api, security | SIM-119.1 | plan-approval | 0 | 2026-12-03 |

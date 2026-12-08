@@ -168,6 +168,22 @@ h3 {
   }
 }
 
+/* Found colleague (PRE-12): a dashed outline is the shape cue (not colour alone); the pulse only when motion is allowed. */
+[data-map-seat][data-found] {
+  outline: 3px dashed currentColor;
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes found-pulse {
+    50% {
+      outline-offset: 8px;
+    }
+  }
+  [data-map-seat][data-found] {
+    animation: found-pulse 700ms ease-in-out 3;
+  }
+}
+
 /* Emote badge pop (PRE-11): only when motion is allowed; the badge leaves with no exit animation. */
 @media (prefers-reduced-motion: no-preference) {
   @keyframes emote-pop {
