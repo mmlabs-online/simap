@@ -185,6 +185,23 @@ describe("SeatOverlay presence view (D80, D77)", () => {
     );
   });
 
+  it("PRE-10: a present seat with a status renders the icon in its tag; label ends with the status", () => {
+    const html = renderAlways({ statuses: { b: "meeting" } });
+    expect(html).toMatch(
+      /data-presence="present"[^>]*>(?:(?!<\/span><\/span>).)*data-status-icon="meeting"/,
+    );
+    expect(html).toContain('aria-label="Seat A2, your seat, Lee, here, In a meeting"');
+    expect(renderAlways()).not.toContain("data-status-icon");
+    expect(renderAlways()).toContain('aria-label="Seat A2, your seat, Lee, here"');
+  });
+
+  it("PRE-10: an away seat or a seat without a tag shows no icon", () => {
+    expect(renderAlways({ statuses: { a: "busy" } })).not.toContain("data-status-icon");
+    expect(renderAlways({ statuses: { b: "busy" }, vacant: new Set(["b"]) })).not.toContain(
+      "data-status-icon",
+    );
+  });
+
   it("always mode renders at zoom 0.1 without throwing (3 px seats)", () => {
     expect(() => renderAlways({ zoom: 0.1 })).not.toThrow();
   });

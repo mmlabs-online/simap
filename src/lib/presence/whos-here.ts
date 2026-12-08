@@ -1,6 +1,7 @@
 import type { SeatView } from "@/lib/sprites/layout";
 import { characterOfView } from "@/lib/character-look/resolve";
 import type { CharacterLook } from "@/lib/sprites/character";
+import type { PresenceStatus } from "./status";
 import type { PresenceSource, RoomPresenceMember } from "./types";
 
 export type WhosHereRow = {
@@ -12,6 +13,7 @@ export type WhosHereRow = {
   checkedInAt: string;
   time: string;
   source: PresenceSource;
+  status: PresenceStatus | null;
   character: CharacterLook;
   /** The seat is drawn on the map, so selecting the row can focus it. */
   focusable: boolean;
@@ -50,6 +52,7 @@ export function whosHereRows({
       checkedInAt: m.checkedInAt,
       time: checkinTime(m.checkedInAt),
       source: m.source,
+      status: m.status,
       character: characterOfView(
         view && view.avatarSeed === m.memberId ? view : { look: null },
         m.memberId,

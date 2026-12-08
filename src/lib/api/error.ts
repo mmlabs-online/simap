@@ -74,6 +74,7 @@ export const API_ERROR_CODES = [
   "no_seat_in_room",
   "already_checked_in",
   "not_checked_in",
+  "invalid_status",
   "sync_disabled",
   "sync_in_progress",
   "identity_unavailable",

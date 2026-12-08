@@ -38,7 +38,7 @@ async function endWhere(
     c,
     scope,
     `update presence p
-     set checked_out_at = greatest($2::timestamptz, p.checked_in_at), checked_out_by = 'system', updated_at = now()
+     set checked_out_at = greatest($2::timestamptz, p.checked_in_at), checked_out_by = 'system', status_key = null, updated_at = now()
        from seats s
      where p.org_id = $1 and s.org_id = p.org_id and s.id = p.seat_id and ${cond}
        and p.work_date = $3::date and p.checked_out_at is null

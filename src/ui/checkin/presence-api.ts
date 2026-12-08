@@ -1,4 +1,5 @@
 import { ApiAccessError, type ApiFetch } from "@/lib/api/fetch";
+import type { PresenceStatus } from "@/lib/presence/status";
 import type { MyPresenceDto, MyPresenceResponse, RoomPresenceResponse } from "@/lib/presence/types";
 
 /** `room` is the room code a 409 `already_checked_in` names. */
@@ -67,6 +68,8 @@ export function createPresenceApi(fetcher: ApiFetch) {
     checkIn: (roomId: string) => call("/api/me/presence", withBody("PUT", { roomId }), presenceOf),
     checkOut: () => call("/api/me/presence", { method: "DELETE" }, presenceOf),
     move: (seatId: string) => call("/api/me/presence", withBody("PATCH", { seatId }), presenceOf),
+    setStatus: (status: PresenceStatus | null) =>
+      call("/api/me/presence/status", withBody("PUT", { status }), presenceOf),
     room: (roomId: string) =>
       call<RoomPresenceResponse>(
         `/api/rooms/${encodeURIComponent(roomId)}/presence`,

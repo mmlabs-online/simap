@@ -20,6 +20,7 @@ const active = (source: "self" | "provider" = "self"): MyPresenceDto => ({
   seatCode: "A1-01",
   checkedInAt: "2026-03-06T01:00:00Z",
   source,
+  status: null,
 });
 const base = {
   seats: "ready",

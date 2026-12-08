@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateCheckIn, validateMove } from "./presence";
+import { validateCheckIn, validateMove, validateStatus } from "./presence";
 
 const id = "5b0c9a4e-1f3d-4c6a-9d2e-7a8b1c2d3e4f";
 
@@ -22,5 +22,23 @@ describe("presence validators", () => {
       field: "checkedInAt",
     });
     expect(validateMove({ seatId: id, x: 1 }).ok).toBe(false);
+  });
+});
+
+describe("validateStatus", () => {
+  it("accepts the four keys and null", () => {
+    for (const k of ["busy", "meeting", "lunch", "focus", null]) {
+      expect(validateStatus({ status: k })).toEqual({ ok: true, value: { status: k } });
+    }
+  });
+  it('"Busy", "away", "", 1, true, {} -> field status', () => {
+    for (const v of ["Busy", "away", "", 1, true, {}]) {
+      expect(validateStatus({ status: v })).toEqual({ ok: false, field: "status" });
+    }
+  });
+  it("non-object, array, missing key, extra key -> field body", () => {
+    for (const b of [null, "busy", ["busy"], {}, { status: "busy", x: 1 }, { x: "busy" }]) {
+      expect(validateStatus(b)).toEqual({ ok: false, field: "body" });
+    }
   });
 });

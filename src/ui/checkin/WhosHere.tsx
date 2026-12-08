@@ -2,6 +2,7 @@ import type { WhosHereRow } from "@/lib/presence/whos-here";
 import type { Atlas } from "../roomlayout/loadAtlas";
 import { Button } from "../Button";
 import { presenceCopy } from "../copy/presence";
+import { StatusIcon } from "../presence/StatusIcon";
 import { PixelHead } from "./PixelHead";
 
 /** The "Online" list of one room (member cards). Pure: rows, state and handlers come from props. */
@@ -57,7 +58,11 @@ export function WhosHere({
                 <button
                   type="button"
                   disabled={!row.focusable}
-                  aria-label={presenceCopy.focusLabel(name, row.seatCode)}
+                  aria-label={presenceCopy.focusLabel(
+                    name,
+                    row.seatCode,
+                    row.status ? presenceCopy.status.label[row.status] : null,
+                  )}
                   onClick={() => onFocus(row.seatCode)}
                   className="flex min-h-control w-full items-center gap-3 rounded-lg border border-border bg-surface p-2 text-left enabled:cursor-pointer enabled:hover:bg-canvas disabled:cursor-not-allowed transition-[color,background-color,border-color,box-shadow,transform] duration-(--duration-ui) ease-out"
                 >
@@ -71,6 +76,15 @@ export function WhosHere({
                       {presenceCopy.source[row.source]}
                       {row.focusable ? null : ` · ${presenceCopy.notOnMap}`}
                     </span>
+                    {row.status ? (
+                      <span
+                        data-status={row.status}
+                        className="flex items-center gap-1 text-caption font-semibold text-text-primary"
+                      >
+                        <StatusIcon status={row.status} className="size-3 shrink-0" />
+                        {presenceCopy.status.label[row.status]}
+                      </span>
+                    ) : null}
                   </span>
                   <span className="ml-auto flex shrink-0 items-center gap-1 text-caption text-text-secondary">
                     <span aria-hidden="true" className="size-2 rounded-full bg-success" />
