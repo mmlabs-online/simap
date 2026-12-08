@@ -143,7 +143,7 @@ needs to show.
 | MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). LAY-07 phase 3 (D151): Admin-created rows with a server key `custom.<n>`, plus kind (furniture / wall / floor), blocks (yes/no) and directional (yes/no), fixed after creation; never deleted. Sit spots (PRE-09: `chair.public`, `sofa`) come from the library, not from a column; `chair.public` is a new library key seeded as a fixture row, not a new item kind. |
 | SeatSet | org, name (unique, case- and space-insensitive), mode (desk + chair / desk only / chair only), desk item (`desk` group, 2 × 1), chair item (`chair` group), art per direction for its desk and chair, hidden (yes/no), default (yes/no) | LAY-07 phase 2 (D107). Several per org; the seeded "Standard" set (`desk.single` + `chair.office`) is the default and cannot be hidden. Every seat stores its set. Never deleted. |
 | CharacterOption | org, kind (skin / hair colour / shirt colour / pants and shoes colour / hair style), name (unique within its kind, case- and space-insensitive), colour (colour kinds) or built-in style key (hair style), built-in key (seeded rows only), order, hidden (yes/no) | VIS-06 (D136). Seeded per org from today's ramps and the built-in hair styles; existing looks map to these rows. Admins add colours; hair styles are built-in only. Never deleted; a hidden option stays on members who wear it. |
-| WardrobeItem | org, slot (top / outfit / headwear / face; hand later with SIM-089), name (unique within the slot, case- and space-insensitive), art (bundled sprite key or uploaded sheet file reference), hair mode (headwear: full / trim / hidden), recolourable (yes/no), order, hidden (yes/no), licence confirmed by and at (uploads) | VIS-06, VIS-07 (D137). Bundled starter items seeded per org; Admin uploads belong to their org and are worn only there. Free to wear; no ownership in v1. Never deleted. |
+| WardrobeItem | org, slot (top / outfit / headwear / face; hand later, with status hand props, D156), name (unique within the slot, case- and space-insensitive), art (bundled sprite key or uploaded sheet file reference), hair mode (headwear: full / trim / hidden), recolourable (yes/no), order, hidden (yes/no), licence confirmed by and at (uploads) | VIS-06, VIS-07 (D137). Bundled starter items seeded per org; Admin uploads belong to their org and are worn only there. Free to wear; no ownership in v1. Never deleted. |
 | OrgAiSetting | org (one per org), provider (`anthropic` / `gemini`), model, key ciphertext, key IV, key version, key last 4, updated by, updated at | BYOK AI setting for LAY-08 (D111, D117). The key is encrypted with the current keyring key (`org_id` as AAD), never returned (only last 4) and never logged. No row, or a key that cannot be decrypted = feature off for the org. |
 | OrgSeason (SHL-04, SHL-06) | org (one per org), season key (optional; empty = off), effects (set of effect keys switched on, e.g. snowfall, season cursor; SHL-06), updated by, updated at | Seasonal colour theme and effect switches of the org (SHL-04, D146; SHL-06, Ming 2026-12-07); table `org_settings`. No end date (OQ-103). The season key and effect keys are plain text checked against the season list in code at the API, not a DB enum, so adding a season needs no migration (effects shape: OQ-127). No row, empty key or a key no longer in the list = no season and no effects; an effect counts only if the current season defines it. Not used for authorization. |
 | AiLayoutRun | org, room, actor (Identity `sub`), prompt (≤ 2,000 chars), provider, model, step (`size` / `layout`), outcome (`ok` / `prompt_invalid` / `provider_error` / `bad_output`), reason, summary, created at | One row per AI generation attempt (LAY-08, D115); keeps the prompt outside the audit `meta`, which SYS-03 keeps small. One audit row (`ai_layout.generated` / `ai_layout.refused`) points to it by id. Kept indefinitely like audit (D38). |
@@ -1598,6 +1598,53 @@ D78: never booking, never attendance, location proof, reporting or exports, and 
   is in memory with the positions and never stored.
 - [ ] Sitting on a sittable item never assigns, books or reserves it (§9) and never shows in seat state, DSH or SEA.
 
+**PRE-10 Presence status** (D156; Ming, 2026-12-08, M-108; P3 social extra, SIM-089)
+
+*Problem.* Colleagues cannot tell whether a checked-in member is free to talk before walking over.
+
+- [ ] While checked in (PRE-03), a member picks one status from a fixed list or clears it, from the check-in view:
+  **Busy**, **In a meeting**, **At lunch**, **Focus**. No free text, no custom statuses, no calendar link. A member
+  without an active check-in cannot set one: 409 `not_checked_in` (domain refusal, never 401/403 after the auth
+  wrapper, R7); a status value outside the list is 422 (validator in `src/lib/validate/`).
+- [ ] The status is stored on the member's presence row (Presence entity, D76): a forward-only expand migration (R2).
+  It ends with the presence: cleared on check-out and when the check-in ends (PRE-05: a row of an earlier work date
+  counts as ended, so no job is needed); a seat move (PRE-03) keeps it; a new check-in starts with none.
+- [ ] Every member of the org viewing the room sees the status as a small icon over the character (with the always-visible name tag, PRE-06, readable at every zoom like name tags, D80) and as icon + text beside the name in the Online list. Never shown by colour alone (D98); the icon has screen-reader text.
+- [ ] Changes reach other viewers through the presence room signal (D93) and the PRE-06 fallback poll.
+- [ ] Org-scoped (R6), display-only (D78): never in exports, search (DSH-02), the Dashboard or reports. Setting or
+  clearing a status writes no audit row (amends SYS-03 "every change" for statuses, as D92 did for chat posts).
+- [ ] Hand-slot props for statuses (VIS-02 P3, VIS-06) are not part of PRE-10; they stay a later candidate (§10).
+
+**PRE-11 Emote reactions** (D157; Ming, 2026-12-08, M-109; P3 social extra, SIM-090)
+
+- [ ] While checked in to the shown room, a member sends one emote from a fixed palette of five: **wave**, **thumbs
+  up**, **heart**, **laugh**, **coffee**. Not checked in there: the palette is hidden and the server refuses
+  (409 `not_checked_in` / 422 `not_checked_in_here`, as PRE-09). An unknown emote is 422.
+- [ ] The emote shows over the sender's own character for about 5 s for everyone viewing that room, then disappears; a
+  newer emote from the same member replaces it. It sits above the name tag and does not hide a chat bubble (PRE-08)
+  (layout: plan choice). `wave` also plays the 2-frame front-facing `wave` character animation (D135; drawn with
+  this ticket, original art, D45). Reduced motion: the emote appears and disappears without animation and `wave`
+  shows a static frame.
+- [ ] Delivery: a data-free room signal (D93, new kind beside `presence`, `chat`, `positions`) followed by one read of
+  the room's live emotes, as PRE-09 positions do. Live emotes are kept in server memory only for their ~5 s: no DB
+  table, no migration, no audit row, never in exports, search, the Dashboard or logs.
+- [ ] Rate limit per member: at most 1 emote per 2 s and 10 per minute; above that 429 `too_many_emotes` and nothing
+  is shown.
+- [ ] No emotes aimed at another member, no reactions on chat messages (PRE-08 stays reaction-free), no sounds, no
+  history or unread count. Org-scoped (R6); another org's room is 404 (SYS-01).
+
+**PRE-12 Find a colleague** (D158; Ming, 2026-12-08, M-110; P3, SIM-091)
+
+- [ ] The check-in view has a search box for members of the org by display name (diacritics-insensitive, like
+  DSH-02). Results show name, pixel head and the room and seat code of each of their seats, or "No seat".
+- [ ] Choosing a member with a seat switches the map to that room if needed, centres the camera on their seat (eased,
+  VIS-05 camera rules; instant with reduced motion) and highlights the seat briefly (not by colour alone). The result
+  says "Checked in today" or "Not in today" from PRE-06 presence. A member with several seats lists each; the
+  checked-in seat comes first.
+- [ ] Seat-based only: it never follows a PRE-09 position ("fly to a colleague by position" stays §10).
+- [ ] Uses existing org-scoped reads (members, seats, presence); it shows Users nothing beyond what the member
+  directory and PRE-06 already show them (no other members' email, SIM-050). Keyboard-operable, works at 390 px.
+
 **Phasing**
 - P0: role-based home and the room view with "Who's here" shell (PRE-01).
 - P1: presence record, self check-in/check-out/move-seat API, popup, present/away on the map, polling,
@@ -1605,7 +1652,8 @@ D78: never booking, never attendance, location proof, reporting or exports, and 
 - P2: multi-direction walking sprites, third-party provider interface with mock (PRE-04), unreachable-chair warning.
 - P3: social extras. Room chat with speech bubbles (PRE-08, D92) and free movement (PRE-09, owner 2026-12-07; phase A
   local movement, sittable items and depth-sorted drawing, phase B shared positions and sit spot arbitration, built
-  together on the GAME track) are in scope; the other social extras stay later candidates (§10).
+  together on the GAME track), presence status (PRE-10), emote reactions (PRE-11) and find a colleague (PRE-12,
+  D156–D158) are in scope; the other social extras stay later candidates (§10).
 
 ### VIS — Visual overhaul (characters, living office, wardrobe)
 
@@ -1667,7 +1715,7 @@ little, and characters that members dress from the options their Admin sets up.
 - [ ] Reduced motion: static `sit` or `stand`; no type, blink or walk frames (PRE-07 skip rules kept).
 - [ ] P2 (phase 3): a `sit↔stand` transition frame per direction, played between the walk and the seated pose in both
   directions. `wave` (2 frames, front only) is drawn and ships with emote reactions (SIM-090), not here (D135).
-- [ ] P3, outside VIS: hand props for statuses (SIM-089, display-only, D78) use the hand slot of VIS-01.
+- [ ] Later candidate, outside VIS: hand props for statuses (PRE-10 is icon-only, D156; display-only, D78) would use the hand slot of VIS-01.
 
 **VIS-03 Character art** (phase 2; D136, D138)
 - [ ] MetroCity (JIK-A-4, CC0, checked 2026-12-03; sheets in `assets/art/sources/metrocity/`) is the base. Its stand
@@ -1726,7 +1774,7 @@ little, and characters that members dress from the options their Admin sets up.
 - [ ] **Items.** Slots: top, outfit (top + pants), headwear (with its hair mode) and face (glasses and other face
   accessories). A starter set of bundled items (licence-checked, D45, or drawn by Claude) is seeded per org;
   Admin-uploaded items follow VIS-07. The Admin renames, reorders, hides or shows items. Hand-slot items come only with
-  SIM-089. Which member colour recolours an item: OQ-98.
+  status hand props (later candidate, D156). Which member colour recolours an item: OQ-98.
 - [ ] **Seed.** An expand-only migration seeds, per org, one option per entry of today's ramps (skin 4, hair 6,
   shirt 7), the built-in hair styles, a starter pants and shoes list and the bundled items (visibility: OQ-100).
   Existing stored looks map to the seeded rows; nothing changes on any map and no Admin action is needed.
@@ -1873,7 +1921,9 @@ little, and characters that members dress from the options their Admin sets up.
   auto-release. None of these is in seatMGT, and none is in v1. (Bulk CSV import moved into scope as ROO-04, D119; the
   in-app notification centre as NTF-01, D118.)
 - Presence social extras (PRE phase P3, from the 2026-11-26 brainstorm; only after PRE ships), other than room chat.
-  Room chat with speech bubbles moved into scope as PRE-08 (D92, 2026-12-01). Each remaining extra needs its own
+  Room chat with speech bubbles moved into scope as PRE-08 (D92, 2026-12-01); presence status, emote reactions and
+  find a colleague as PRE-10, PRE-11, PRE-12 (D156–D158, 2026-12-08); browsing chat by day was already PRE-08 (D159).
+  Hand-slot props for statuses (VIS-01 hand slot) stay here (D156). Each remaining extra needs its own
   scope and Ming's decision; chat stays one channel per room (no direct messages, threads, edits, files or reactions)
   unless Ming decides otherwise.
 - Free movement extras beyond PRE-09: walking in a room other than the check-in room, diagonal or free-pixel movement,
@@ -2306,6 +2356,7 @@ New questions get the next free number (OQ-136).
 
 | Date | Change |
 |---|---|
+| 2026-12-08 | D156–D159 (Ming, M-108 to M-111): PRE-10 presence status (four fixed statuses, icon only, on the presence row), PRE-11 emote reactions (five emotes, `wave` animation, in-memory, data-free signal) and PRE-12 find a colleague (seat-based) move from §10 into scope, P3; SIM-092 dropped as a duplicate of PRE-08 history paging; hand props for statuses stay in §10. |
 | 2026-12-07 | D153: OQ-127 to OQ-135 answered with their defaults (Ming: "dùng mặc định"): `effects text[]` column on `org_settings`; picking a season turns its effects on in the form; snow above content and the map, below dialogs and menus; square pixel flakes; about 1 flake per 15,000 px², cap 120, 30 fps; stocking toe hotspot; the stocking also shows over plain page text (I-beam only in text fields); forced colours: no snow, normal arrow; no "Pause snow" (reduced motion is the only stop). |
 | 2026-12-07 | SHL-06 seasonal effects added (Ming, 2026-12-07; P1): a season may define effects; Christmas defines Snowfall and a stocking Season cursor, each a separate Admin switch under the chosen season on Configurations → Theme, stored per org with the season (`org_settings`, R6), one audit row per change, no member opt-out; snow over every page including the room map and the pre-org screens (OQ-104 rule), never blocks input, capped, paused when the tab is hidden, hidden with reduced motion, meets the VIS-05 bar; the stocking replaces only the default arrow, touch unaffected; changes reach members as in SHL-04 (OQ-105). SHL-04 *Out of scope*, SHL-05 Theme, §4 OrgSeason row, §8 accessibility and §10 seasonal decorations amended. OQ-127 to OQ-135 opened with PM defaults. No decision recorded yet. |
 | 2026-12-07 | D152: OQ-118 to OQ-126 answered with their defaults (owner: "dùng mặc định"); positions reach viewers as a data-free `positions` room signal plus a re-read (D93 kept), not a payload stream; item key `chair.public`. |
