@@ -6,7 +6,15 @@ import { characterOps, restPose, toFrameOps, type CharacterLook } from "./charac
 import { ROTATION_TO_DIR, resolveFrameKey } from "./frame-key";
 import { chairFor, seatParts } from "./seat-parts";
 import { STANDARD_SEAT_SHAPE, type SeatShape } from "@/lib/seat-sets/shape";
-import { itemArtDir, itemBox, resolveItemArt, type ItemArt, type ItemImageSize } from "./item-art";
+import {
+  itemArtDir,
+  itemBox,
+  resolveItemArt,
+  setArtImage,
+  type ItemArt,
+  type ItemImageSize,
+  type SeatArtRef,
+} from "./item-art";
 import { catalogSpecs, registrySpecs, type ItemSpec, type ItemSpecLookup } from "./item-spec";
 import type {
   LayoutItem,
@@ -209,6 +217,10 @@ export function buildDrawList(
     idle?: boolean;
     /** Per seat id: desk and chair of the seat's set. A seat without an entry is Standard (desk and chair). */
     shapes?: Readonly<Record<string, SeatShape>>;
+    /** Per seat id: the art of the seat's set (SIM-111.3), tried before the item's art. No entry = no set art. */
+    seatArt?: Readonly<Record<string, SeatArtRef>>;
+    /** Natural size of a decoded set image, null until decoded. Only called for seats whose set has an image. */
+    setImage?: (id: string, version: number) => ItemImageSize | null;
     /** Presence view only: steam and screen pulses return in `ambient` (drawn by the overlay canvas). Off = nothing animated. */
     ambient?: boolean;
     /** Depth-sorted characters (GAME-029): also return `occluders` and `top`. Off = nothing added. */
@@ -222,6 +234,7 @@ export function buildDrawList(
   const seatBoxes: SeatBox[] = [];
   const rows = new Map((art.items ?? []).map((i) => [i.builtinKey, i]));
   const imageSize = art.image ?? (() => null);
+  const setImageSize = art.setImage ?? (() => null);
   const specs = art.specs ?? catalogSpecs(art.items ?? [], registrySpecs);
   /** The spec of a catalog row that has no library entry (SIM-140); null for every library row and for a key without a row. */
   const customSpec = (sprite: string): ItemSpec | null => {
@@ -323,8 +336,10 @@ export function buildDrawList(
     x: number,
     y: number,
     box: [number, number],
+    set?: { id: string; version: number } | null,
   ): { drawn: Box; key: string | undefined } => {
     const choice = resolveItemArt({
+      set: set ? { ...set, size: setImageSize(set.id, set.version) } : undefined,
       item: row,
       dir,
       box,
@@ -523,6 +538,8 @@ export function buildDrawList(
     if (!found) continue;
     const row = rows.get(seat.sprite);
     const footprint: [number, number] = row ? itemBox(row, seat.rotation) : found.frame!.tiles;
+    const shape = art.shapes?.[seat.id] ?? STANDARD_SEAT_SHAPE;
+    const setRef = art.seatArt?.[seat.id];
     let deskArt: { drawn: Box; key: string | undefined };
     if (row) {
       deskArt = addRowItem(
@@ -533,6 +550,11 @@ export function buildDrawList(
         seat.x,
         seat.y,
         footprint,
+        setArtImage(
+          setRef,
+          shape.mode === "chair" ? "chair" : "desk",
+          itemArtDir(row, seat.rotation),
+        ),
       );
     } else {
       addItem(seat.id, found.key, seat.x, seat.y);
@@ -548,7 +570,6 @@ export function buildDrawList(
       };
     }
     const dir = REGISTRY[found.key].dir ?? ROTATION_TO_DIR[seat.rotation];
-    const shape = art.shapes?.[seat.id] ?? STANDARD_SEAT_SHAPE;
     const parts = seatParts(seat, shape, footprint, dir);
     // BUG-016: where a PC must not stand: the seat's spot tile (the person) and the chair's drawn box.
     const avoid: Box[] = [{ x: parts.spot.x * TILE, y: parts.spot.y * TILE, w: TILE, h: TILE }];
@@ -564,6 +585,7 @@ export function buildDrawList(
           chair.x,
           chair.y,
           [1, 1],
+          setArtImage(setRef, "chair", parts.spot.dir),
         );
         avoid.push(chairArt.drawn);
       } else if (manifest.frames[chair.key]) {

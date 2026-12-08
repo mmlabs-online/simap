@@ -12,16 +12,22 @@ import { floorOptions } from "@/lib/layout-editor/floor-options";
 import {
   catalogPalette,
   seatSetPalette,
+  seatSetSwatchEntries,
   toolPaletteKey,
   type PaletteEntry,
 } from "@/lib/layout-editor/palette";
-import { draftShapes, hiddenNewSeatSets, seatSetOf } from "@/lib/layout-editor/seat-sets";
+import {
+  draftSeatArt,
+  draftShapes,
+  hiddenNewSeatSets,
+  seatSetOf,
+} from "@/lib/layout-editor/seat-sets";
 import { runSave } from "@/lib/layout-editor/save-run";
 import { isTextField, keyAction } from "@/lib/layout-editor/shortcuts";
 import { currentFloor, draftToRoomLayout } from "@/lib/layout-editor/draft";
 import { draftWarnings } from "@/lib/layout-editor/reachability";
 import { roomDetailHref } from "@/lib/nav";
-import { placedArtEntries, type ItemArtEntry } from "@/lib/sprites/item-art";
+import { placedArtEntries, type ArtImageEntry } from "@/lib/sprites/item-art";
 import type { SeatSetDto } from "@/lib/seat-sets/types";
 import type { Zoom } from "@/lib/sprites/layout";
 import type { MapView } from "@/lib/sprites/map-view";
@@ -53,7 +59,7 @@ type Props = {
   /** Refetches the layout; the page remounts this editor with the new view. */
   onReload: () => void;
   /** The custom images the draft shows, called when the set changes (the page loads them). */
-  onArtEntries?: (entries: readonly ItemArtEntry[]) => void;
+  onArtEntries?: (entries: readonly ArtImageEntry[]) => void;
 };
 
 /** The editor for one loaded layout: draft state, the save flow and the leave guard. */
@@ -104,14 +110,25 @@ export function LayoutEditor({
     [state.palette, state.layoutItems, floorSprite],
   );
   const { atlas } = useAtlas();
+  const seatArt = useMemo(
+    () => draftSeatArt(state.history.present, seatSets.items),
+    [state.history.present, seatSets.items],
+  );
+  const setArt = useMemo(
+    () => Object.fromEntries(seatSets.items.flatMap((s) => (s.art ? [[s.id, s.art]] : []))),
+    [seatSets.items],
+  );
   // The floor swatches need their custom images too, placed or not.
   const entries = useMemo(() => {
     const placed = placedArtEntries(
       draftToRoomLayout(state.history.present),
       artItems,
       draftShapes(state.history.present),
+      seatArt,
     );
     const have = new Set(placed.map((e) => e.id));
+    const setSwatches = seatSetSwatchEntries(seatSets.items).filter((e) => !have.has(e.id));
+    for (const e of setSwatches) have.add(e.id);
     const swatches = placedArtEntries(
       {
         w: 1,
@@ -122,8 +139,8 @@ export function LayoutEditor({
       },
       floors,
     ).filter((e) => !have.has(e.id));
-    return [...placed, ...swatches];
-  }, [state.history.present, artItems, floors]);
+    return [...placed, ...setSwatches, ...swatches];
+  }, [state.history.present, artItems, floors, seatArt, seatSets.items]);
   const entriesKey = entries.map((e) => `${e.id}@${e.imageVersion}`).join(",");
   const entriesRef = useRef(entries);
   entriesRef.current = entries;
@@ -268,6 +285,7 @@ export function LayoutEditor({
           frozen={frozen}
           onAction={dispatch}
           catalogImages={catalogImages}
+          seatArt={seatArt}
           items={artItems}
           specs={state.specs}
         />
@@ -296,6 +314,7 @@ export function LayoutEditor({
             atlas={atlas}
             catalogImages={catalogImages}
             previewItems={artItems}
+            setArt={setArt}
           />
           <EditorInspector
             draft={draft}

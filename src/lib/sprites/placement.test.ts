@@ -24,6 +24,8 @@ import {
 import { withArtFallbacks } from "./art-fallback";
 import type { SpriteManifest } from "./types";
 import type { SeatShape } from "@/lib/seat-sets/shape";
+import { emptySetArt } from "@/lib/seat-sets/art";
+import { seatChairArtDir, setImageId, type SeatArtRef } from "./item-art";
 import { STANDARD_SEAT_SHAPE } from "@/lib/seat-sets/shape";
 
 const manifest = withArtFallbacks(
@@ -1554,5 +1556,165 @@ describe("buildDrawList depth (GAME-029)", () => {
     const pulse = seat.ambient!.filter((a) => a.kind === "pulse");
     expect(pulse.length).toBeGreaterThan(0);
     for (const a of pulse) expect(a.baseY).toBe(4 * TILE);
+  });
+});
+
+describe("set art (SIM-111.3)", () => {
+  const blank = { sprite: null, hasImage: false, imageVersion: 0 };
+  const rowOf = (key: string): LayoutItem => {
+    const lib = libraryItem(key)!;
+    return {
+      builtinKey: key,
+      name: lib.name,
+      group: lib.group,
+      w: lib.w,
+      h: lib.h,
+      kind: lib.kind,
+      directional: lib.directional,
+      fixedSize: lib.fixedSize,
+      art: { n: blank, e: blank, s: blank, w: blank },
+    };
+  };
+  const items = [rowOf("desk.single"), rowOf("chair.office")];
+  const seatAt = (sprite: string, rotation = 0) => ({
+    ...place("s1", sprite, 4, 3, rotation),
+    code: "A1",
+  });
+  const allArt = (): SeatArtRef => {
+    const art = emptySetArt();
+    for (const d of ["n", "e", "s", "w"] as const) {
+      art.desk[d] = { hasImage: true, imageVersion: 3 };
+      art.chair[d] = { hasImage: true, imageVersion: 4 };
+    }
+    return { setId: "set-1", art };
+  };
+  const size = (id: string) => (id.includes("|desk|") ? { w: 64, h: 32 } : { w: 32, h: 32 });
+  const sizeRot = (id: string) => (id.includes("|desk|") ? { w: 32, h: 64 } : { w: 32, h: 32 });
+  const srcs = (ops: DrawOp[]) => ops.flatMap((o) => (o.type === "image" ? [o.src] : []));
+
+  it("desk_chair seat: desk and chair ops use the set images, for rotations 0/90/180/270", () => {
+    for (const rotation of [0, 90, 180, 270] as const) {
+      const dir = ROTATION_TO_DIR[rotation];
+      const list = buildDrawList(
+        room({ seats: [seatAt("desk.single", rotation)] }),
+        {},
+        manifest,
+        {},
+        undefined,
+        {
+          items,
+          shapes: { s1: STANDARD_SEAT_SHAPE },
+          seatArt: { s1: allArt() },
+          setImage: rotation % 180 ? sizeRot : size,
+        },
+      );
+      expect(srcs(list.ops).sort()).toEqual(
+        [
+          setImageId("set-1", "desk", dir),
+          setImageId("set-1", "chair", seatChairArtDir(rotation)),
+        ].sort(),
+      );
+    }
+  });
+
+  it("the chair dir drawn equals seatChairArtDir(rotation) for all rotations (preload and draw agree)", () => {
+    for (const rotation of [0, 90, 180, 270] as const) {
+      const asked: string[] = [];
+      buildDrawList(
+        room({ seats: [seatAt("desk.single", rotation)] }),
+        {},
+        manifest,
+        {},
+        undefined,
+        {
+          items,
+          seatArt: { s1: allArt() },
+          setImage: (id) => {
+            asked.push(id);
+            return null;
+          },
+        },
+      );
+      expect(asked).toContain(setImageId("set-1", "chair", seatChairArtDir(rotation)));
+    }
+  });
+
+  it("chair-only seat: the anchor uses the chair role", () => {
+    const CHAIR: SeatShape = { mode: "chair", deskKey: null, chairKey: "chair.office" };
+    const list = buildDrawList(
+      room({ seats: [seatAt("chair.office", 90)] }),
+      {},
+      manifest,
+      {},
+      undefined,
+      {
+        items,
+        shapes: { s1: CHAIR },
+        seatArt: { s1: allArt() },
+        setImage: size,
+      },
+    );
+    expect(srcs(list.ops)).toEqual([setImageId("set-1", "chair", "e")]);
+  });
+
+  it("desk-only set: chair art is ignored", () => {
+    const DESK: SeatShape = { mode: "desk", deskKey: "desk.single", chairKey: null };
+    const list = buildDrawList(
+      room({ seats: [seatAt("desk.single")] }),
+      {},
+      manifest,
+      {},
+      undefined,
+      {
+        items,
+        shapes: { s1: DESK },
+        seatArt: { s1: allArt() },
+        setImage: size,
+      },
+    );
+    expect(srcs(list.ops)).toEqual([setImageId("set-1", "desk", "s")]);
+  });
+
+  it("a wrong-size set desk image draws the item art", () => {
+    const list = buildDrawList(
+      room({ seats: [seatAt("desk.single")] }),
+      {},
+      manifest,
+      {},
+      undefined,
+      {
+        items,
+        seatArt: { s1: allArt() },
+        setImage: (id) => (id.includes("|desk|") ? { w: 64, h: 200 } : null),
+      },
+    );
+    expect(srcs(list.ops)).toEqual([]);
+    expect(frames(list.ops)).toContain("desk.single.s");
+  });
+
+  it("Standard seats with no seatArt, an empty seatArt, and a Standard set whose art has no image give a toEqual draw list", () => {
+    const l = room({
+      seats: [seatAt("desk.single"), { ...seatAt("desk.single", 90), id: "s2", x: 8 }],
+    });
+    const plain = buildDrawList(l, {}, manifest, {}, undefined, { items });
+    for (const seatArt of <Record<string, SeatArtRef>[]>[
+      {},
+      { s1: { setId: "std", art: emptySetArt() }, s2: { setId: "std", art: emptySetArt() } },
+    ]) {
+      expect(buildDrawList(l, {}, manifest, {}, undefined, { items, seatArt })).toEqual(plain);
+    }
+  });
+
+  it("the setImage callback is never called when no set has an image", () => {
+    let calls = 0;
+    buildDrawList(room({ seats: [seatAt("desk.single")] }), {}, manifest, {}, undefined, {
+      items,
+      seatArt: { s1: { setId: "std", art: emptySetArt() } },
+      setImage: () => {
+        calls++;
+        return null;
+      },
+    });
+    expect(calls).toBe(0);
   });
 });

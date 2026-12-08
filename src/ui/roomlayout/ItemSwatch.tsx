@@ -36,17 +36,25 @@ export function ItemSwatch({
   atlas,
   catalogImages,
   label,
+  override,
 }: {
   item: LayoutItem;
   atlas: Atlas | null;
   catalogImages?: CatalogImages;
   label: string;
+  /** A seat set's own image for this swatch (SIM-111.3); used when it is decoded, else the item's picture. */
+  override?: { id: string; version: number } | null;
 }) {
   const art = item.art.s;
-  const custom = art.hasImage
-    ? (catalogImages?.source(itemImageId(item.builtinKey, "s"), art.imageVersion) ?? null)
+  const setCustom = override
+    ? (catalogImages?.source(override.id, override.version) ?? null)
     : null;
-  const frame = art.hasImage ? null : (art.sprite ?? libraryFrameKey(item, "s"));
+  const custom =
+    setCustom ??
+    (art.hasImage
+      ? (catalogImages?.source(itemImageId(item.builtinKey, "s"), art.imageVersion) ?? null)
+      : null);
+  const frame = custom || art.hasImage ? null : (art.sprite ?? libraryFrameKey(item, "s"));
   return (
     <span
       aria-hidden="true"

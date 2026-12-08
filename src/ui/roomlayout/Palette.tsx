@@ -2,10 +2,11 @@
 
 import { useMemo, useRef, useState } from "react";
 import { parseWhole } from "@/lib/layout-editor/place-tool";
-import { paletteEntryKey, type PaletteEntry } from "@/lib/layout-editor/palette";
+import { paletteEntryKey, seatSetSwatch, type PaletteEntry } from "@/lib/layout-editor/palette";
 import { filterPalette, paletteSearchKey } from "@/lib/layout-editor/palette-filter";
 import { Button } from "../Button";
 import type { LayoutItem } from "@/lib/sprites/layout";
+import type { SeatSetArtDto } from "@/lib/seat-sets/types";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import type { CatalogImages } from "./catalog-images";
 import { ItemSwatch } from "./ItemSwatch";
@@ -32,6 +33,8 @@ type PaletteProps = {
   catalogImages?: CatalogImages;
   /** Catalog rows by key (the editor's art items) the previews draw. */
   previewItems?: readonly LayoutItem[];
+  /** Art of the seat sets by set id: a set's own image shows in its swatch (SIM-111.3). */
+  setArt?: Readonly<Record<string, SeatSetArtDto>>;
 };
 
 /** A seat set's small picture: its desk and/or its chair, from the item art. */
@@ -40,11 +43,13 @@ function SeatPreview({
   atlas,
   catalogImages,
   items,
+  setArt,
 }: {
   entry: PaletteEntry;
   atlas: Atlas | null;
   catalogImages?: CatalogImages;
   items: readonly LayoutItem[];
+  setArt: Readonly<Record<string, SeatSetArtDto>>;
 }) {
   const set = entry.set!;
   const keys = [set.deskKey, set.chairKey].filter((k): k is string => k !== null);
@@ -53,7 +58,23 @@ function SeatPreview({
       {keys.map((k) => {
         const item = items.find((i) => i.builtinKey === k);
         return item ? (
-          <ItemSwatch key={k} item={item} atlas={atlas} catalogImages={catalogImages} label={k} />
+          <ItemSwatch
+            key={k}
+            item={item}
+            atlas={atlas}
+            catalogImages={catalogImages}
+            label={k}
+            override={
+              catalogImages
+                ? seatSetSwatch(
+                    set,
+                    setArt[set.setId ?? ""],
+                    k === set.deskKey ? "desk" : "chair",
+                    catalogImages.sizeOf,
+                  )
+                : null
+            }
+          />
         ) : (
           <span key={k} className="inline-block size-6" />
         );
@@ -74,6 +95,7 @@ export function Palette({
   atlas = null,
   catalogImages,
   previewItems = [],
+  setArt = {},
 }: PaletteProps) {
   const [query, setQuery] = useState(initialQuery);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -154,6 +176,7 @@ export function Palette({
                         atlas={atlas}
                         catalogImages={catalogImages}
                         items={previewItems}
+                        setArt={setArt}
                       />
                     )}
                     {e.name}

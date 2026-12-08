@@ -30,7 +30,7 @@ import {
 import type { RoomDto } from "@/lib/rooms/types";
 import { offeredRooms } from "@/lib/rooms/visibility";
 import { canSteer, showBackToSeat, showSitHere, type MoveHandle } from "@/lib/sprites/move-input";
-import { placedArtEntries } from "@/lib/sprites/item-art";
+import { placedArtEntries, seatArtBySeat } from "@/lib/sprites/item-art";
 import { uploadedRefsOf } from "@/lib/sprites/worn-sheets";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { Card } from "../Card";
@@ -136,7 +136,14 @@ function CheckinPageInner() {
   const mapView = map.state.view;
   const art = useMemo(
     () =>
-      mapView ? placedArtEntries(mapView.layout, mapView.items, mapView.seatShapes) : undefined,
+      mapView
+        ? placedArtEntries(
+            mapView.layout,
+            mapView.items,
+            mapView.seatShapes,
+            seatArtBySeat(mapView.seatShapes ?? {}, mapView.seatSetArt),
+          )
+        : undefined,
     [mapView],
   );
   const catalogImages = useCatalogImages(mapView?.seatDevices, art);

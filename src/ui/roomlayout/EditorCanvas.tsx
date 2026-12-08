@@ -21,6 +21,7 @@ import {
 } from "@/lib/layout-editor/pointer-gesture";
 import { footprintBox, type Point } from "@/lib/layout-editor/tiles";
 import type { Draft } from "@/lib/layout-editor/types";
+import type { SeatArtRef } from "@/lib/sprites/item-art";
 import type { ItemSpecLookup } from "@/lib/sprites/item-spec";
 import { type LayoutItem, type SeatDevice, type Zoom } from "@/lib/sprites/layout";
 import { buildDrawList, TILE } from "@/lib/sprites/placement";
@@ -51,6 +52,8 @@ type Props = {
   onAction: (effect: GestureEffect) => void;
   /** Catalog device images from `useCatalogImages`. */
   catalogImages?: CatalogImages;
+  /** Set art of the draft's seats by seat id (`draftSeatArt`). */
+  seatArt?: Readonly<Record<string, SeatArtRef>>;
   /** Catalog rows for the art (layout rows merged with the palette); without them items draw built-in frames. */
   items?: readonly LayoutItem[];
   /** Catalog sizes for the ghost, outlines and hit areas (default: the registry). */
@@ -72,6 +75,7 @@ export function EditorCanvas({
   frozen,
   onAction,
   catalogImages,
+  seatArt,
   items,
   specs,
 }: Props) {
@@ -97,10 +101,17 @@ export function EditorCanvas({
             atlas.manifest,
             seatDevices,
             catalogImages?.ready,
-            { items, specs, image: catalogImages?.itemSize, shapes: draftShapes(draft) },
+            {
+              items,
+              specs,
+              image: catalogImages?.itemSize,
+              shapes: draftShapes(draft),
+              seatArt,
+              setImage: catalogImages?.sizeOf,
+            },
           )
         : null,
-    [atlas, draft, seatDevices, items, specs, catalogImages?.version],
+    [atlas, draft, seatDevices, items, specs, seatArt, catalogImages?.version],
   );
   const allowed = useMemo(() => (list ? allowedZooms(list.bounds) : []), [list]);
   const effective = clampZoom(zoom, allowed);
