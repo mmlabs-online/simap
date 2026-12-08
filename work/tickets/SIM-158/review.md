@@ -81,3 +81,6 @@ allows only 'self' and blob:".)
 ### Follow-ups (out of scope)
 - From impl-log: next-track prefetch; cross-tab sync of the mute preference; `media-src` assertion in
   `scripts/check-headers.mjs`; a hook-level render test once the repo has jsdom.
+
+### Findings from review agents (added by the orchestrator)
+- 🟡 security-review.md (Attempt 1): retry loop when a track cannot be loaded or played (`player.ts` `apply()` restarts the failed track after each `onStale` re-read). Not a 🔴, but it breaks plan A13 ("One state re-read follows"), so it is included in the rework: remember the failed track (id + anchor), stay `unavailable` for it, clear on a different track / `setListening` / `unlock()`, test that one failure gives one fetch and one `onStale`.
