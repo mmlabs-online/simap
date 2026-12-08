@@ -41,4 +41,4 @@ None.
 
 ### Scope self-check
 - Could the diff be smaller? No: every file is in the plan list; no refactors.
-- Diff size: about +4 000 lines across 3 commits, roughly 700 product and the rest tests.
+- Diff size: +1985 / -8 lines across 3 commits (21 files), roughly 700 product and the rest tests.
