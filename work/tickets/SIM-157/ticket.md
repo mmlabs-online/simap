@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | M |
 | Areas | api, architecture, security |
@@ -22,7 +22,7 @@ Run a room's jukebox: an Admin edits the stored playlist and plays, pauses, skip
 
 ## Scope
 - In-memory playback state per (org, room): track, `started_at`, paused offset; track ends advanced lazily on read/write (no job).
-- Playlist API (add, remove, reorder; ≤ 100, no duplicates, no hidden tracks), audited.
+- ~~Playlist API (add, remove, reorder; ≤ 100, no duplicates, no hidden tracks), audited.~~ Moved to SIM-164 (planner split, 2026-12-08); this ticket reads the playlist and keeps playback in step with hides.
 - Admin-only play, pause, skip, pick; idempotent (skip/pick name the track the Admin saw).
 - Music read endpoint returning source, track, `started_at` or paused offset and the server time; new `music` signal kind.
 - Stops on jukebox removal, room disable (ROO-03), room delete and restart.

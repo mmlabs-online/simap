@@ -319,13 +319,14 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-140.6 | AI layout (LAY-08) offers Admin-created items | BLOCKED | P3 | S | architecture | SIM-140.3 | none | 0 | 2026-12-07 |
 | SIM-153 | Music schema: tracks, jukebox playlists, lounge mark and the jukebox catalog row | MERGED | P3 | M | db, security, architecture | — | plan-approval | 1 | 2026-12-08 |
 | SIM-154 | Music library API: upload, list, rename, hide and serve audio | MERGED | P3 | M | api, security | SIM-153 | none | 1 | 2026-12-08 |
-| SIM-162 | Music audio GET: streaming Drive path with ETag | BACKLOG | P3 | M | api, security | SIM-154 | none | 0 | 2026-12-08 |
-| SIM-155 | Configurations → Music library page | DONE | P3 | M | ui, ux | SIM-154 | none | 1 | 2026-12-08 |
+| SIM-162 | Music audio GET: streaming Drive path with ETag | MERGED | P3 | M | api, security | SIM-154 | none | 1 | 2026-12-08 |
+| SIM-155 | Configurations → Music library page | MERGED | P3 | M | ui, ux | SIM-154 | none | 1 | 2026-12-08 |
 | SIM-163 | Music library page: rename, hide and show tracks | BACKLOG | P3 | S | ui, ux | SIM-155 | none | 0 | 2026-12-08 |
 | SIM-156 | Jukebox fixture on the map and in the layout editor | MERGED | P3 | S | ui, architecture | SIM-153 | none | 1 | 2026-12-08 |
-| SIM-157 | Jukebox playback state, playlist API and the music room signal | BACKLOG | P3 | M | api, architecture, security | SIM-153, SIM-154, SIM-162 | none | 0 | 2026-12-08 |
+| SIM-157 | Jukebox playback state, playlist API and the music room signal | IN_PROGRESS | P3 | M | api, architecture, security | SIM-153, SIM-154, SIM-162 | none | 0 | 2026-12-08 |
+| SIM-164 | Jukebox playlist edit API: add, remove, reorder (audited) | BACKLOG | P3 | M | api, security | SIM-157 | none | 0 | 2026-12-08 |
 | SIM-158 | Listening client: map mute button, opt-in, synced offset and distance falloff | BACKLOG | P3 | M | ui, architecture | SIM-157, SIM-162 | none | 0 | 2026-12-08 |
-| SIM-159 | Music panel: now playing, Admin controls and playlist editor | BACKLOG | P3 | M | ui, ux | SIM-157, SIM-158 | none | 0 | 2026-12-08 |
+| SIM-159 | Music panel: now playing, Admin controls and playlist editor | BACKLOG | P3 | M | ui, ux | SIM-157, SIM-158, SIM-164 | none | 0 | 2026-12-08 |
 | SIM-160 | Music lounge: room setting and FIFO queue API | BACKLOG | P3 | M | api, security, architecture | SIM-157 | none | 0 | 2026-12-08 |
 | SIM-161 | Lounge queue panel and check-in-only listening | BACKLOG | P3 | M | ui, ux | SIM-160, SIM-158 | none | 0 | 2026-12-08 |
 | SIM-145 | Points ledger and settings schema | BACKLOG | P2 | M | db, security, architecture | — | plan-approval | 0 | 2026-12-08 |
