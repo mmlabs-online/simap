@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux, api, db |
@@ -11,7 +11,7 @@
 | Needs Ming | M-108 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-08T01:10:36Z |
 | PR | — |
 
 ## Goal
@@ -48,7 +48,7 @@ A checked-in member can set a short status (Busy, In a meeting, At lunch, Focus)
 - Manual: two browsers in one room; set each status, check map icon and Online list; check out and back in.
 
 ## Notes / answers from Ming
-Waiting for Ming: plan approval (High tier) — M-149.
+Plan approved (2026-12-08, Ming: "duyệt plan SIM-089, chạy tiếp"; M-149). Confirm-in-chat points 1–5 of the plan accepted with their defaults.
 - 2026-12-08 Ming (M-108): "Làm, 4 trạng thái" → D156; scope written as spec PRE-10. Ticket refined from the parked idea.
 
 ## Handoff
