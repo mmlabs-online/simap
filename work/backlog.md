@@ -237,7 +237,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-034 | Away-from-seat look: empty chair with monitor on; tag and bubble follow the character | MERGED | P1 | M | ui, ux | GAME-029, GAME-032 | none | 0 | 2026-12-08 |
 | GAME-035 | Positions re-sync hardening: multi-tab own position and walk-out from the current position | MERGED | P1 | M | ui, architecture | GAME-032, GAME-033 | none | 1 | 2026-12-08 |
 | SIM-121 | Seat sets DB hardening: the default set cannot be deleted or un-defaulted, and the seed never re-creates it | MERGED | P2 | S | db, security | SIM-106 | plan-approval | 0 | 2026-12-08 |
-| SIM-150 | Seat sets seed: concurrent first members of a new org must not fail | BACKLOG | P2 | S | db, security | SIM-121 | plan-approval | 0 | 2026-12-08 |
+| SIM-150 | Seat sets seed: concurrent first members of a new org must not fail | DONE | P2 | S | db, security | SIM-121 | plan-approval | 2 | 2026-12-08 |
 | SIM-110 | Presence at desk-only and chair-only seats | MERGED | P2 | M | ui, ux | SIM-109 | none | 1 | 2026-12-03 |
 | SIM-111 | Per-set art per direction for a seat set's desk and chair (slice 1: storage, image API, DTO) | MERGED | P3 | M | ui, api, db, security | SIM-107 | plan-approval | 1 | 2026-12-03 |
 | SIM-112 | Switch a placed seat to another seat set in the editor | MERGED | P3 | M | ui, api | SIM-108 | none | 1 | 2026-12-03 |
@@ -322,7 +322,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-148 | Configurations → Points settings page | BACKLOG | P2 | S | ui, ux | SIM-146 | none | 0 | 2026-12-08 |
 | SIM-149 | My Portal Points tab and grant dialog | BACKLOG | P2 | M | ui, ux | SIM-146 | none | 0 | 2026-12-08 |
 | BUG-021 | "Back to my seat" sits under the chat beside Check out; "Export PNG" should be "Capture" | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-08 |
-| BUG-022 | Character position resets to the seat on reload and when the tab is hidden | DONE | P2 | M | ui, architecture | — | none | 1 | 2026-12-08 |
+| BUG-022 | Character position resets to the seat on reload and when the tab is hidden | MERGED | P2 | M | ui, architecture | — | none | 1 | 2026-12-08 |
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 

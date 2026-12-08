@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | db, security |
 | Gate | plan-approval |
 | Depends on | SIM-121 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 2 |
 | Created | 2026-12-08 |
-| Claimed by | — |
-| PR | — |
+| Claimed by |  |
+| PR | https://github.com/mmlabs-online/simap/pull/359 |
 
 ## Goal
 Adding the first members of a brand-new org at the same moment must never fail. Each org must end with exactly one default seat set.
@@ -52,6 +52,22 @@ Adding the first members of a brand-new org at the same moment must never fail. 
 
 ## Notes / answers from Ming
 - 2026-12-08 Ming: "tạo ticket follow-up cho lỗi 🟡" (SIM-121 security review).
+- 2026-12-08 Plan approved — Ming: "duyệt plan SIM-150, chạy tiếp".
 
 ## Handoff
 - 2026-12-08 — claude — BACKLOG; created from the SIM-121 security review 🟡.
+
+### 2026-12-08 — claude — BLOCKED
+- Agent calls: 2, tokens ~93k (database-optimizer×1 opus 34k, planner×1 opus 59k)
+- Done: consult (database-optimizer) and plan.md (Status: READY). Plan: 5 DB tests run first against the current `seat_sets_seed` (results under `## Pre-lock run` in impl-log), then migration `<ts>_seat_sets_seed_lock.sql` (default ts 20261208140000) with `pg_advisory_xact_lock(hashtext('seat_sets_seed'), hashtext(p_org::text))` as the first statement, schema-check block 31, new README bullet worded "fix" or "hardening" by the test result.
+- In progress / next: Ming approves the plan (High tier: migration + `db/migrations/README.md`), then `/run SIM-150`.
+- Gotchas: the race likely does not reproduce for a brand-new org — `members_seed_map_items_trg` runs first and its `on conflict` already serializes first members; the stress case most likely to fail pre-lock is an org with a catalog but no default set (23505 on `seat_sets_org_name_key`).
+
+### 2026-12-08 — claude — IMPLEMENTED (attempt 1)
+- Done: tests, migration `20261208140000_seat_sets_seed_lock.sql`, schema-check block 31, README bullet. Pre-lock: race reproduced for catalog-but-no-default org (23505 4/4); first-member path already safe. All checks green (see impl-log.md).
+
+### 2026-12-08 — claude — DONE
+- Agent calls: 7, tokens ~278k (database-optimizer×1 opus 34k, planner×1 opus 59k, implementer×2 opus 44k+20k, reviewer×2 opus 52k+23k, security-ai-generated-code-auditor×1 opus 47k)
+- Done: migration 20261208140000_seat_sets_seed_lock.sql (per-org advisory lock), 5 DB concurrency tests, schema-check block 31, README bullet ("fix": catalog-but-no-default race reproduced pre-lock, 45/100 in the reviewer's run). Review PASS on attempt 2 (attempt 1 REWORK: impl-log check summary only). PR #359.
+- In progress / next: Ming reviews and merges #359; decide security 🟡 1 (lock order vs `map_items_seed`).
+- Gotchas: stress tests must commit each client right after its own statement, or the winner waits on the loser and the test hangs until timeout.
