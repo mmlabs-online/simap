@@ -1,4 +1,4 @@
-import type { SeatSetMode } from "@/lib/seat-sets/types";
+import type { SeatSetArtRole, SeatSetMode } from "@/lib/seat-sets/types";
 import type { Direction } from "@/lib/sprites/types";
 
 /** English strings of the Map items page (D36). API error messages come from `apiErrorMessage`. */
@@ -109,6 +109,23 @@ export const mapItemsCopy = {
     hiddenStatus: (name: string) => `${name} is hidden from the palette.`,
     shownStatus: (name: string) => `${name} is shown in the palette.`,
     savedStatus: (name: string) => `${name} saved.`,
+    art: {
+      button: "Art",
+      buttonLabel: (name: string) => `Art of seat set ${name}`,
+      title: (name: string) => `Art for ${name}`,
+      intro:
+        "These images replace the desk or chair item's art for this set only. Without an image, the item's art is used.",
+      roles: { desk: "Desk", chair: "Chair" } as Record<SeatSetArtRole, string>,
+      chooseLabel: (role: string, dir: string) => `Choose ${role} image for ${dir}`,
+      remove: "Remove image",
+      removeLabel: (role: string, dir: string) => `Remove ${role} image for ${dir}`,
+      noImage: "No set image. The item's art is used.",
+      dirNotUsed: "This item has no art for this direction.",
+      noRoles: "This set has no desk or chair that can have art.",
+      savedStatus: (role: string, dir: string) => `${role} image for ${dir} saved.`,
+      removedStatus: (role: string, dir: string) => `${role} image for ${dir} removed.`,
+      done: "Done",
+    },
   },
   fieldErrors: {
     name: "Enter a name of 1 to 60 characters.",

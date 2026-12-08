@@ -6,16 +6,15 @@ import type { Direction } from "@/lib/sprites/types";
 import { mapItemsCopy } from "../copy/mapItems";
 import { Button } from "../Button";
 import type { Atlas } from "../roomlayout/loadAtlas";
-import { nextTabIndex } from "../tab-keys";
 import { FramePreview } from "./FramePreview";
 import { atlasFrame } from "./frame-preview";
+import { Radios } from "./Radios";
 import { SpriteBrowser } from "./SpriteBrowser";
 import { artDirs, expectedImageSize, libraryFrameKey } from "./map-item-art";
 import { effectiveArt, pendingItem, type EditorState } from "./map-item-editor";
 
 const copy = mapItemsCopy.art;
 const ed = mapItemsCopy.editor;
-const CHANGED_DOT = "ml-1 inline-block size-1.5 rounded-full bg-pixel-primary align-middle";
 const GRID: React.CSSProperties = {
   backgroundImage:
     "linear-gradient(var(--color-divider) 1px, transparent 1px), linear-gradient(90deg, var(--color-divider) 1px, transparent 1px)",
@@ -38,61 +37,6 @@ export type AppearanceProps = {
   onUpload: (dir: Direction, file: File) => void;
   onRestore: (dir: Direction) => void;
 };
-
-/** A radio group of buttons with arrow-key movement. */
-function Radios<T extends string>({
-  label,
-  options,
-  value,
-  disabled,
-  onSelect,
-  className,
-}: {
-  label: string;
-  options: { id: T; label: string; changed?: boolean }[];
-  value: T;
-  disabled: boolean;
-  onSelect: (id: T) => void;
-  className: string;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  return (
-    <div ref={ref} role="radiogroup" aria-label={label} className={className}>
-      {options.map((o, i) => {
-        const on = o.id === value;
-        return (
-          <Button
-            key={o.id}
-            variant="outlined"
-            size="sm"
-            role="radio"
-            aria-checked={on}
-            tabIndex={on ? 0 : -1}
-            disabled={disabled}
-            onClick={() => onSelect(o.id)}
-            onKeyDown={(e) => {
-              const next = nextTabIndex(e.key, i, options.length);
-              if (next === null) return;
-              e.preventDefault();
-              onSelect(options[next]!.id);
-              ref.current?.querySelectorAll<HTMLElement>('[role="radio"]')[next]?.focus();
-            }}
-            className="flex-1 aria-checked:border-pixel-primary aria-checked:bg-tile aria-checked:font-semibold"
-          >
-            {on && <span aria-hidden="true">✓ </span>}
-            {o.label}
-            {o.changed && (
-              <>
-                <span aria-hidden="true" className={CHANGED_DOT} />
-                <span className="sr-only"> {ed.changed}</span>
-              </>
-            )}
-          </Button>
-        );
-      })}
-    </div>
-  );
-}
 
 /** The Appearance tab. Props only, so the markup can be tested without effects. */
 export function MapItemEditorAppearance(p: AppearanceProps) {

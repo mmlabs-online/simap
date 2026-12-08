@@ -24,6 +24,7 @@ const render = (p: Partial<SeatSetsSectionViewProps> = {}) =>
       status={null}
       onCreate={noop}
       onEdit={noop}
+      onArt={noop}
       onToggleHidden={noop}
       onRetry={noop}
       {...p}
@@ -86,5 +87,16 @@ describe("SeatSetsSectionView", () => {
     const html = render({ itemsReady: false });
     expect(html).toMatch(/<button[^>]*aria-label="Edit seat set Standard"[^>]*disabled/);
     expect(html).toMatch(/<button[^>]*disabled[^>]*>(?:<span[^>]*>.*?<\/span>)?[^<]*New seat set/);
+  });
+
+  it("every row has an Art button, enabled for default and hidden sets and while itemsReady is false", () => {
+    for (const html of [render(), render({ itemsReady: false })]) {
+      for (const name of ["Standard", "Bàn đứng", "Old"]) {
+        const btn = html.match(
+          new RegExp(`<button[^>]*aria-label="${copy.art.buttonLabel(name)}"[^>]*>`),
+        )![0];
+        expect(btn).not.toContain('disabled=""');
+      }
+    }
   });
 });

@@ -67,4 +67,36 @@ describe("seat-sets-api", () => {
     });
     expect(await t(new Error("net")).list()).toEqual({ ok: false, code: "unavailable" });
   });
+
+  it("getArtImage GETs the encoded art path; a png blob is ok, another type is internal", async () => {
+    const png = () => new Response(new Blob([new Uint8Array([1])], { type: "image/png" }));
+    const a = api(png);
+    const r = await a.api.getArtImage("a/b", "desk", "e");
+    expect(r.ok).toBe(true);
+    expect(a.calls[0][0]).toBe("/api/seat-sets/a%2Fb/art/desk/e/image");
+    expect(a.calls[0][1]?.method).toBe("GET");
+    const bad = api(() => new Response(new Blob(["x"], { type: "text/plain" })));
+    expect(await bad.api.getArtImage("x", "chair", "s")).toEqual({ ok: false, code: "internal" });
+  });
+
+  it("putImage PUTs image/png bytes to the same path and returns the DTO", async () => {
+    const a = api(() => jsonRes(seatSet()));
+    expect(await a.api.putImage("a/b", "chair", "n", new Uint8Array([1, 2]))).toEqual({
+      ok: true,
+      value: seatSet(),
+    });
+    expect(a.calls[0][0]).toBe("/api/seat-sets/a%2Fb/art/chair/n/image");
+    expect(a.calls[0][1]?.method).toBe("PUT");
+    expect(new Headers(a.calls[0][1]?.headers).get("content-type")).toBe("image/png");
+    expect((a.calls[0][1]?.body as Blob).type).toBe("image/png");
+  });
+
+  it("deleteImage DELETEs the same path and resolves ok null on 204; 409 image_changed returns the code", async () => {
+    const a = api(() => new Response(null, { status: 204 }));
+    expect(await a.api.deleteImage("a/b", "desk", "s")).toEqual({ ok: true, value: null });
+    expect(a.calls[0][0]).toBe("/api/seat-sets/a%2Fb/art/desk/s/image");
+    expect(a.calls[0][1]?.method).toBe("DELETE");
+    const c = api(() => jsonRes({ error: { code: "image_changed" } }, 409));
+    expect(await c.api.deleteImage("x", "desk", "s")).toEqual({ ok: false, code: "image_changed" });
+  });
 });
