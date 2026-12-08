@@ -50,6 +50,9 @@ describe("RoomSwitcherView", () => {
     expect(html).not.toContain("<select");
     expect(html).not.toContain("<button");
   });
+  it("the open picker stacks above the Find a colleague box below it (both z-40; that box comes later in the DOM)", () => {
+    expect(render(null)).toContain("relative z-40 has-[[aria-expanded=true]]:z-[41]");
+  });
   it("control scale: min-h-control rounded-lg border-border-strong bg-surface text-label w-full", () => {
     const html = render(null);
     for (const c of [
