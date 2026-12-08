@@ -13,6 +13,7 @@ const dto = (over: Partial<MusicStateDto> = {}): MusicStateDto => ({
   pausedOffsetMs: null,
   serverTimeMs: 1_010_000,
   playlist: [track],
+  queue: [],
   ...over,
 });
 

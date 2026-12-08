@@ -14,6 +14,7 @@ const state = (over: Partial<MusicStateDto> = {}): MusicStateDto => ({
   pausedOffsetMs: null,
   serverTimeMs: 2,
   playlist: [track],
+  queue: [],
   ...over,
 });
 const html = (s: MusicStateDto | null) => renderToStaticMarkup(<NowPlaying state={s} />);
