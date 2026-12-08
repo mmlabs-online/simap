@@ -33,7 +33,9 @@ import { canSteer, showBackToSeat, showSitHere, type MoveHandle } from "@/lib/sp
 import { placedArtEntries, seatArtBySeat } from "@/lib/sprites/item-art";
 import { uploadedRefsOf } from "@/lib/sprites/worn-sheets";
 import { useApiFetch } from "../auth/api-fetch-context";
+import { Button } from "../Button";
 import { Card } from "../Card";
+import { movementCopy } from "../copy/movement";
 import { presenceCopy } from "../copy/presence";
 import { createMembersApi } from "../members/members-api";
 import { useMemberPhotos } from "../members/useMemberPhotos";
@@ -506,6 +508,25 @@ function CheckinPageInner() {
           presenceView={presenceView}
           fill
           exportName={shownCode ?? undefined}
+          mapActions={
+            steer &&
+            showBackToSeat({
+              my,
+              shownRoomId: roomId,
+              checkoutShown: flow.button.action.kind === "checkout",
+              away,
+            }) ? (
+              <Button
+                type="button"
+                variant="pixel"
+                className="w-full sm:w-auto"
+                aria-label={movementCopy.backToSeatLabel}
+                onClick={backToSeat}
+              >
+                {movementCopy.backToSeat}
+              </Button>
+            ) : undefined
+          }
           fitKey={map.roomId ?? undefined}
           {...CHECKIN_MAP}
           notice={
@@ -524,22 +545,7 @@ function CheckinPageInner() {
     <>
       <CheckinView
         state={state}
-        button={
-          <CheckinButton
-            {...flow.button}
-            onBackToSeat={
-              steer &&
-              showBackToSeat({
-                my,
-                shownRoomId: roomId,
-                checkoutShown: flow.button.action.kind === "checkout",
-                away,
-              })
-                ? backToSeat
-                : undefined
-            }
-          />
-        }
+        button={<CheckinButton {...flow.button} />}
         sidePanel={
           <CheckinSidePanel
             tab={tab}

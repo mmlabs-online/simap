@@ -234,19 +234,56 @@ describe("RoomMap export button", () => {
     renderToStaticMarkup(
       <RoomMap layout={layout} seatViews={{}} zoom={1} exportName={exportName} />,
     );
+  it("map actions render next to Capture in the export row", () => {
+    loaded.on = true;
+    const h = renderToStaticMarkup(
+      <RoomMap
+        layout={layout}
+        seatViews={{}}
+        zoom={1}
+        exportName="A-101"
+        mapActions={<button type="button">Back to my seat</button>}
+      />,
+    );
+    expect(h).toMatch(
+      /<div class="[^"]*sm:flex-row[^"]*"><button[^>]*>Capture<\/button><button[^>]*>Back to my seat<\/button>/,
+    );
+    expect(h).not.toContain("Export PNG");
+  });
+  it("without mapActions the row holds only Capture", () => {
+    loaded.on = true;
+    expect(html("A-101")).toMatch(/>Capture<\/button><\/div>/);
+  });
+  it("map actions are absent without exportName and while the atlas loads", () => {
+    const withActions = (exportName?: string) =>
+      renderToStaticMarkup(
+        <RoomMap
+          layout={layout}
+          seatViews={{}}
+          zoom={1}
+          exportName={exportName}
+          mapActions={<button type="button">Back to my seat</button>}
+        />,
+      );
+    loaded.on = true;
+    expect(withActions()).not.toContain("Back to my seat");
+    loaded.on = false;
+    expect(withActions("A-101")).not.toContain("Back to my seat");
+    loaded.on = true;
+  });
   it("is a labelled button when exportName is set", () => {
     loaded.on = true;
     const h = html("A-101");
     expect(h).toMatch(
-      new RegExp(`<button[^>]*type="button"[^>]*>${roomlayoutCopy.exportPng}</button>`),
+      new RegExp(`<button[^>]*type="button"[^>]*>${roomlayoutCopy.capture}</button>`),
     );
     expect(h).not.toContain('role="alert"');
   });
   it("is absent without exportName and while the atlas loads", () => {
     loaded.on = true;
-    expect(html()).not.toContain(roomlayoutCopy.exportPng);
+    expect(html()).not.toContain(roomlayoutCopy.capture);
     loaded.on = false;
-    expect(html("A-101")).not.toContain(roomlayoutCopy.exportPng);
+    expect(html("A-101")).not.toContain(roomlayoutCopy.capture);
     loaded.on = true;
   });
 });
