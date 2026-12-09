@@ -350,7 +350,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-021 | "Back to my seat" sits under the chat beside Check out; "Export PNG" should be "Capture" | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-08 |
 | BUG-022 | Character position resets to the seat on reload and when the tab is hidden | MERGED | P2 | M | ui, architecture | — | none | 1 | 2026-12-08 |
 | SIM-178 | Decor items: rug, wall picture, new plants and a coffee machine | MERGED | P2 | M | db, security | — | plan-approval | 1 | 2026-12-09 |
-| SIM-179 | Announcements schema and API: publish, withdraw, read current, close | BACKLOG | P2 | M | db, api, security | — | plan-approval | 0 | 2026-12-09 |
+| SIM-179 | Announcements schema and API: publish, withdraw, read current, close | PLANNING | P2 | M | db, api, security | — | plan-approval | 0 | 2026-12-09 |
 | SIM-180 | What's new banner in the shell and help-button entry | BACKLOG | P2 | M | ui, ux | SIM-179 | none | 0 | 2026-12-09 |
 | SIM-181 | Configurations → Announcements page | BACKLOG | P2 | M | ui, ux | SIM-179 | none | 0 | 2026-12-09 |
 
