@@ -209,7 +209,8 @@ describe("real db/migrations files", () => {
         .filter((l) => !l.trim().startsWith("--"))
         .join("\n")
         .toLowerCase();
-      expect(lower, f).not.toMatch(/concurrently|create\s+extension|\bgrant\b|create\s+role/);
+      // `\bgrant\s`: the SQL statement; the quoted ledger source `'grant'` (SIM-145) is not one.
+      expect(lower, f).not.toMatch(/concurrently|create\s+extension|\bgrant\s|create\s+role/);
     }
   });
 });

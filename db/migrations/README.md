@@ -243,3 +243,22 @@ The app never migrates.
   forward-only, so a new migration drops the trigger and function, both tables and the column and restores the
   GAME-026 seed body (placed `jukebox` fixtures first: the `map_items` row is `on delete restrict`); rolling the app
   back needs nothing.
+- Points ledger and settings (SIM-145, `20261209120000_points_ledger.sql`; PTS-01, PTS-02, D160, D161, D162, D168,
+  OQ-136, OQ-137, OQ-146, OQ-149): `points_ledger` (append-only; `amount <> 0`, a fixed source list, `purchase` and
+  `reversal` negative and the rest positive, `reverses` only on a reversal, a reason on `grant` and `reversal`, `actor`
+  `system` or a uuid; unique `(org_id, member_id, source, ref)` for every source; one reversal per row through the
+  partial unique index `points_ledger_org_reverses_key`) and `points_settings` (one row per org, no row = off). The
+  BEFORE INSERT trigger owns `earn_month` (the UTC+7 month of `created_at`, `Asia/Ho_Chi_Minh`; a reversal copies the
+  month of the row it reverses, OQ-149) and checks that a reversal reverses one whole non-purchase row of the same
+  member. UPDATE, DELETE and TRUNCATE raise 55000 `points_ledger_append_only`; the table owner can disable the trigger
+  and `session_replication_role = replica` skips it (as for `audit_log`), so a future org purge must drop or disable it
+  in its own migration. No cascades; no balance column (balances are sums on read). Expand-only: the previous image
+  ignores both tables. Rollback note: forward-only, so a new migration drops the triggers, the functions and both
+  tables (back up first, rows cannot be deleted one by one); rolling the app back needs nothing.
+- `20261209130000_points_notifications.sql` (SIM-146): widens `notifications_kind_check` (+`points_granted`,
+  `points_reversed`) and `notifications_entity_type_check` (+`points`) with a plain drop and add (same as the chat
+  mention migration; both checks accept a superset, `notifications` is bounded by 30-day retention), and adds
+  `points_ledger_org_actor_month_idx` for the Manager monthly budget sum (grant and mission rows by actor and earn
+  month). Expand-only. Rollback note: forward-only; the previous image shows an unknown kind as a text-only
+  notification and ignores the index. If the feature is withdrawn, a later migration narrows the checks only after
+  deleting the points notification rows.

@@ -11,10 +11,11 @@ export const musicCopy = {
   },
   /** The listening client on the check-in map (PRE-13). */
   listen: {
-    button: "Music",
     clickToListen: "Click to listen",
-    titleOn: "Music is on. Click to turn it off.",
-    titleOff: "Music is off. Click to turn it on.",
+    volumeLabel: "Music volume",
+    valueText: (v: number) => (v === 0 ? "Off" : `${v}%`),
+    mute: "Mute music",
+    unmute: "Unmute music",
     unavailable: "Music unavailable",
     nowPlaying: (title: string, artist: string | null, status: "playing" | "paused") =>
       `Now playing: ${artist ? `${title} \u2013 ${artist}` : title} (${status === "playing" ? "playing" : "paused"})`,

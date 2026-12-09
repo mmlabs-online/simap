@@ -127,10 +127,26 @@ export const API_ERROR_CODES = [
   "queue_limit",
   "queue_full",
   "already_queued",
+  "points_off",
+  "invalid_points",
+  "invalid_reason",
+  "self_grant",
+  "grant_limit",
+  "not_reversible",
+  "already_reversed",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 
 export type ApiErrorBody = {
-  error: { code: ApiErrorCode; rooms?: number; room?: string; cells?: string[] };
+  error: {
+    code: ApiErrorCode;
+    rooms?: number;
+    room?: string;
+    cells?: string[];
+    /** grant_limit: which limit refused, its cap and the remaining monthly budget (null = no budget). */
+    limit?: "per_grant" | "monthly";
+    cap?: number;
+    remaining?: number | null;
+  };
 };
