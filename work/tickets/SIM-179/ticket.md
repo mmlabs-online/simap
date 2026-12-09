@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | M |
 | Areas | db, api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-09 |
-| Claimed by | claude@2026-12-09T17:55:09Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -61,5 +61,12 @@ so the shell banner (SIM-180) and the Admin page (SIM-181) have a server side to
 - Manual: publish as Admin, close as User, publish again, banner state via API.
 
 ## Notes / answers from Ming
+Waiting for Ming: plan approval (High tier) — M-156. Planner proposes a split: SIM-179 (schema + server module) and SIM-179.1 (routes + `/api/me` field).
 
 ## Handoff
+
+### 2026-12-09 — claude — BLOCKED
+- Agent calls: 3 (database-optimizer×1 default 55k, api-platform-engineer×1 default 54k, planner×1 default 88k; totals as reported, in/out split not reported)
+- Done: consults saved (`consult-database-optimizer.md`, `consult-api-platform-engineer.md`); plan.md READY.
+- In progress / next: waiting for Ming's plan approval (M-156) and his answer on the split into SIM-179 + SIM-179.1; then re-run `/run SIM-179` for IMPLEMENT.
+- Gotchas: plan follows the spec over the ticket on the current read (returns `closed: true` instead of filtering, for the help-button entry). SIM-168 also adds a migration and a schema-check section; whichever merges second renumbers.
