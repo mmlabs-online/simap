@@ -12,7 +12,7 @@
 | Attempts | 2 |
 | Created | 2026-12-09 |
 | Claimed by | — |
-| PR | — |
+| PR | [#391](https://github.com/mmlabs-online/simap/pull/391) |
 
 ## Goal
 Members see and complete missions; creators manage missions and decide claims from one page.
