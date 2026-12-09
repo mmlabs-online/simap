@@ -84,5 +84,30 @@ export function mayManageMission(
   caller: { tier: Tier; memberId: string | null },
   createdById: string,
 ): boolean {
-  return caller.tier === "admin" || (caller.memberId !== null && caller.memberId === createdById);
+  if (caller.tier === "admin") return true;
+  return caller.tier === "manager" && caller.memberId !== null && caller.memberId === createdById;
 }
+
+export const DECIDE_MAX_IDS = 100;
+export type DecideBody = {
+  decision: "approve" | "reject";
+  /** 1-100 canonical UUIDs (counted before dedupe); deduped, first-seen order. */
+  claimIds: string[];
+  /** "" / whitespace / null become null; else NFC, trimmed, one line, 1-200 code points. */
+  note?: string | null;
+};
+export type MissionSkipCode =
+  | "not_found" // not a claim of this mission in this org (includes another org's id)
+  | "not_pending" // withdrawn, or already decided the other way
+  | "own_claim" // approver is the claimant (approve only; PTS-03 no self-grant)
+  | "member_not_assignable" // claimant deactivated / left / removal pending (approve only; OQ-141)
+  | "over_budget"; // Manager monthly budget left < reward (approve only)
+export type DecideReport = {
+  decision: "approve" | "reject";
+  requested: number;
+  /** `ledgerEntryId` is set for approvals; `replay` = already in this state, nothing written. */
+  done: { id: string; ledgerEntryId: string | null; replay: boolean }[];
+  skipped: { id: string; code: MissionSkipCode }[];
+  /** The Manager's monthly budget left after the call; null for Admin. */
+  remaining: number | null;
+};

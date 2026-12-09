@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateMissionCreate, validateMissionEdit } from "./missions";
+import { validateDecideBody, validateMissionCreate, validateMissionEdit } from "./missions";
 
 const TODAY = "2026-12-09";
 const ok = { title: "Survey", rewardPoints: 5 };
@@ -104,5 +104,43 @@ describe("edit", () => {
       ok: true,
       value: { rewardPoints: 20 },
     });
+  });
+});
+
+describe("decide body", () => {
+  const A = "11111111-1111-4111-8111-111111111111";
+  const B = "22222222-2222-4222-8222-222222222222";
+  const d = (extra: Record<string, unknown>) =>
+    validateDecideBody({ decision: "approve", claimIds: [A], ...extra });
+  it("accepts a decision with ids; note defaults to null", () => {
+    expect(d({})).toEqual({
+      ok: true,
+      value: { decision: "approve", claimIds: [A], note: null },
+    });
+    expect(validateDecideBody({ decision: "reject", claimIds: [A] })).toMatchObject({ ok: true });
+  });
+  it("empty or 101 ids are a count error; 100 pass", () => {
+    expect(d({ claimIds: [] })).toEqual({ ok: false, kind: "count" });
+    expect(d({ claimIds: Array(101).fill(A) })).toEqual({ ok: false, kind: "count" });
+    expect(d({ claimIds: Array(100).fill(A) })).toMatchObject({ ok: true });
+  });
+  it("bad decision, non-UUID, non-array, unknown key and non-object are body errors", () => {
+    expect(d({ decision: "yes" })).toEqual(BODY);
+    expect(d({ claimIds: ["nope"] })).toEqual(BODY);
+    expect(d({ claimIds: A })).toEqual(BODY);
+    expect(d({ extra: 1 })).toEqual(BODY);
+    expect(d({ note: 5 })).toEqual(BODY);
+    expect(validateDecideBody(null)).toEqual(BODY);
+  });
+  it("dedupes in first-seen order", () => {
+    expect(d({ claimIds: [B, A, B] })).toMatchObject({ value: { claimIds: [B, A] } });
+  });
+  it("note: blank and null become null; NFC; too long or multi-line is invalid_reason", () => {
+    for (const n of ["", "  ", null])
+      expect(d({ note: n })).toMatchObject({ value: { note: null } });
+    expect(d({ note: "e\u0301" })).toMatchObject({ value: { note: "\u00e9" } });
+    for (const n of ["a".repeat(201), "a\nb"]) {
+      expect(d({ note: n })).toEqual({ ok: false, kind: "reason" });
+    }
   });
 });

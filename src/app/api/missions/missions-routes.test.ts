@@ -5,6 +5,7 @@ import {
   claimMission,
   closeMission,
   createMission,
+  decideClaims,
   editMission,
   listManagedMissions,
   listMissions,
@@ -17,6 +18,7 @@ import { GET as MANAGE } from "./manage/route";
 import { GET as MY_CLAIMS } from "./my-claims/route";
 import { GET as DETAIL, PATCH as EDIT } from "./[id]/route";
 import { POST as CLOSE } from "./[id]/close/route";
+import { POST as DECIDE } from "./[id]/claims/decide/route";
 import { POST as CLAIM } from "./[id]/claims/route";
 import { DELETE as WITHDRAW } from "./[id]/claims/mine/route";
 
@@ -25,6 +27,7 @@ vi.mock("@/server/points/missions", () => ({
   claimMission: vi.fn(),
   closeMission: vi.fn(),
   createMission: vi.fn(),
+  decideClaims: vi.fn(),
   editMission: vi.fn(),
   listManagedMissions: vi.fn(),
   listMissions: vi.fn(),
@@ -73,16 +76,28 @@ afterEach(() => {
   globalThis.__simapAuth = undefined;
 });
 
+const DECIDE_BODY = { decision: "approve", claimIds: [ID] };
 const GOOD = { title: "Survey", rewardPoints: 5 };
 
 describe("missions routes", () => {
   it("every export goes through withAuth", () => {
-    for (const h of [LIST, CREATE, MANAGE, MY_CLAIMS, DETAIL, EDIT, CLOSE, CLAIM, WITHDRAW]) {
+    for (const h of [
+      LIST,
+      CREATE,
+      MANAGE,
+      MY_CLAIMS,
+      DETAIL,
+      EDIT,
+      CLOSE,
+      CLAIM,
+      WITHDRAW,
+      DECIDE,
+    ]) {
       expect((h as unknown as Record<symbol, unknown>)[WITH_AUTH_MARK]).toBe(true);
     }
   });
 
-  it("a User gets 403 forbidden on create, edit, close and manage; services not called", async () => {
+  it("a User gets 403 forbidden on create, edit, close, decide and manage; services not called", async () => {
     fakeAuth([USER]);
     vi.mocked(getPool).mockReturnValue({} as never);
     const rs = [
@@ -90,12 +105,13 @@ describe("missions routes", () => {
       await EDIT(req(`/api/missions/${ID}`, "PATCH", { title: "x" }), idCtx(ID)),
       await CLOSE(req(`/api/missions/${ID}/close`, "POST"), idCtx(ID)),
       await MANAGE(req("/api/missions/manage"), noCtx),
+      await DECIDE(req(`/api/missions/${ID}/claims/decide`, "POST", DECIDE_BODY), idCtx(ID)),
     ];
     for (const r of rs) {
       expect(r.status).toBe(403);
       expect(await r.json()).toEqual({ error: { code: "forbidden" } });
     }
-    for (const f of [createMission, editMission, closeMission, listManagedMissions]) {
+    for (const f of [createMission, editMission, closeMission, decideClaims, listManagedMissions]) {
       expect(f).not.toHaveBeenCalled();
     }
   });
@@ -233,5 +249,35 @@ describe("missions routes", () => {
       { sub: "s1", tier: "manager", access: "member" },
       GOOD,
     );
+  });
+
+  it("decide: validator errors map to 400 / 422, success returns the report no-store", async () => {
+    fakeAuth([MANAGER]);
+    vi.mocked(getPool).mockReturnValue({} as never);
+    const url = `/api/missions/${ID}/claims/decide`;
+    const post = (b: unknown) => DECIDE(req(url, "POST", b), idCtx(ID));
+    expect((await post({ decision: "x", claimIds: [ID] })).status).toBe(400);
+    const empty = await post({ decision: "approve", claimIds: [] });
+    expect(empty.status).toBe(422);
+    expect(await empty.json()).toEqual({ error: { code: "invalid_request" } });
+    const note = await post({ ...DECIDE_BODY, note: "a\nb" });
+    expect(await note.json()).toEqual({ error: { code: "invalid_reason" } });
+    expect((await DECIDE(req(url, "POST", DECIDE_BODY), idCtx("nope"))).status).toBe(404);
+    expect(decideClaims).not.toHaveBeenCalled();
+    const report = { decision: "approve", requested: 1, done: [], skipped: [], remaining: 5 };
+    vi.mocked(decideClaims).mockResolvedValue({ ok: true, status: 200, value: report as never });
+    const ok = await post(DECIDE_BODY);
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get("cache-control")).toBe("no-store");
+    expect(await ok.json()).toEqual(report);
+    expect(decideClaims).toHaveBeenCalledWith(
+      {},
+      expect.anything(),
+      { sub: "s1", tier: "manager", access: "member" },
+      ID,
+      { decision: "approve", claimIds: [ID], note: null },
+    );
+    vi.mocked(decideClaims).mockResolvedValue({ ok: false, status: 409, code: "not_allowed" });
+    expect((await post(DECIDE_BODY)).status).toBe(409);
   });
 });

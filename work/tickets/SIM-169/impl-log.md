@@ -50,3 +50,34 @@
 ### Scope self-check
 - Could the diff be smaller? No for slice A.
 - Diff size: about +1,900 lines including tests (new files), 3 existing files edited.
+
+## Attempt 1 — slice B (bulk decide and shared budget lock)
+
+### Files touched
+| File | Required because |
+|---|---|
+| `src/lib/points/missions.ts` | `DecideBody`, `DecideReport`, `MissionSkipCode`, `DECIDE_MAX_IDS`; `mayManageMission` now also gates on tier (admin, or manager AND creator) (security 💭1) |
+| `src/lib/points/missions.test.ts` | user-tier creator gets false |
+| `src/lib/validate/missions.ts` + test | `validateDecideBody` (400 body, 422 count, 422 reason; dedupe; note via `pointsReason`) |
+| `src/server/points/grants.ts` | exports `lockGrantor` (SQL moved, not copied) and `usedInMonth`; `grantPoints` calls `lockGrantor` |
+| `src/server/points/missions.ts` | `decideClaims`; claim refuses `member_not_assignable` unless member status is active (security 💭2) |
+| `src/app/api/missions/[id]/claims/decide/route.ts` | POST, tier manager |
+| `src/app/api/missions/missions-routes.test.ts` | decide added to the "User gets 403" test, plus decide mapping/success test |
+| `src/server/points/missions-api.db.test.ts` | decide, budget, budget race, after close, permissions, deactivated claimant, claim ids of other mission/org, R6 decide 404, deactivated claim |
+
+### Design notes
+- Lock order: advisory lock, mission row `for share`, claim rows `for update` ordered by id.
+- Approve: conditional `update … where org_id and id and status='pending' returning id`; ledger row only for a returned row; no row returned means skip `not_pending`. Replay (claim already in target state) returns the stored ledger id via `findLedgerRowByKey`, writes nothing; a missing row throws.
+- Per-grant cap is not checked at decide (spec).
+
+### Checks (actual)
+- test:db: 61 files, 921 tests passed.
+- format:check clean; typecheck clean; check:layers 1937 files, no violations.
+- test: 760 passed / 1 skipped files; 7742 passed / 7 skipped.
+- build: exit 0.
+
+### Out-of-plan files
+None. Follow-ups: none new.
+
+### Scope self-check
+- Only slice B files and the two requested review fixes. Not committed.

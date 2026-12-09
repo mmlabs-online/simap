@@ -17,4 +17,8 @@ describe("mayManageMission", () => {
     expect(mayManageMission({ tier: "manager", memberId: "m2" }, "m1")).toBe(false);
     expect(mayManageMission({ tier: "manager", memberId: null }, "m1")).toBe(false);
   });
+
+  it("a user-tier creator (demoted manager) may not manage", () => {
+    expect(mayManageMission({ tier: "user", memberId: "m1" }, "m1")).toBe(false);
+  });
 });

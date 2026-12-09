@@ -7,6 +7,7 @@ import {
   claimMission,
   closeMission,
   createMission,
+  decideClaims,
   editMission,
   listManagedMissions,
   listMissions,
@@ -14,6 +15,7 @@ import {
   readMissionDetail,
   withdrawClaim,
 } from "./missions";
+import { grantPoints } from "./grants";
 
 let pool: pg.Pool;
 beforeAll(async () => {
@@ -270,6 +272,14 @@ describe("claim", () => {
     expect(await count(s.orgId, "mission_claims")).toBe(0);
   });
 
+  it("a deactivated member is refused", async () => {
+    const s = await setup();
+    const id = await mk(s);
+    await pool.query("update members set status = 'deactivated' where id = $1", [s.other.id]);
+    expect(code(await claimMission(pool, s.scope, as(s.other), id))).toBe("member_not_assignable");
+    expect(await count(s.orgId, "mission_claims")).toBe(0);
+  });
+
   it("race: two members claim the last slot in parallel; one wins", async () => {
     const s = await setup();
     const id = await mk(s, { maxClaimants: 1 });
@@ -309,6 +319,239 @@ describe("withdraw", () => {
   });
 });
 
+type S = Awaited<ReturnType<typeof setup>>;
+const claimBy = async (s: S, missionId: string, who: Who) => {
+  const r = await claimMission(pool, s.scope, as(who), missionId);
+  if (!r.ok) throw new Error(`claim failed: ${r.code}`);
+  return r.value.claim.id;
+};
+const decide = (
+  s: S,
+  who: ReturnType<typeof mgr> | ReturnType<typeof adm>,
+  missionId: string,
+  claimIds: string[],
+  decision: "approve" | "reject" = "approve",
+  note: string | null = null,
+) => decideClaims(pool, s.scope, who, missionId, { decision, claimIds, note });
+const ledger = async (orgId: string, where = "true") =>
+  (
+    await pool.query(
+      `select id, member_id, amount, source, ref, reason, actor from points_ledger where org_id = $1 and ${where} order by ref`,
+      [orgId],
+    )
+  ).rows;
+const spend = async (s: S, amount: number, monthsAgo = 0) =>
+  pool.query(
+    `insert into points_ledger (org_id, member_id, amount, source, ref, reason, actor, created_at)
+     values ($1, $2, $3, 'grant', $4, 'seed', $5, now() - ($6 || ' months')::interval)`,
+    [s.orgId, s.other.id, amount, randomUUID(), s.creator.sub, String(monthsAgo * 2)],
+  );
+
+describe("decide", () => {
+  it("approve writes one ledger row per claim; a re-send replays with the same ledger ids", async () => {
+    const s = await setup();
+    const id = await mk(s, { title: "Survey", rewardPoints: 10 });
+    const ids = [];
+    for (let i = 0; i < 3; i++) ids.push(await claimBy(s, id, await member(s.orgId)));
+    const r = await decide(s, mgr(s.creator), id, ids, "approve", "Thanks");
+    expect(r).toMatchObject({ ok: true, status: 200, value: { requested: 3, remaining: 270 } });
+    const rows = await ledger(s.orgId);
+    expect(rows).toHaveLength(3);
+    for (const row of rows) {
+      expect(row).toMatchObject({
+        source: "mission",
+        amount: 10,
+        reason: "Survey",
+        actor: s.creator.sub,
+      });
+    }
+    expect(rows.map((x) => x.ref).sort()).toEqual([...ids].sort());
+    const claims = await pool.query(
+      "select status, note, decided_by, decided_at from mission_claims where mission_id = $1",
+      [id],
+    );
+    for (const c of claims.rows) {
+      expect(c).toMatchObject({ status: "approved", note: "Thanks", decided_by: s.creator.id });
+      expect(c.decided_at).not.toBeNull();
+    }
+    expect(await count(s.orgId, "audit_log", "action = 'mission.claim_decide'")).toBe(3);
+    const first = r.ok ? r.value.done : [];
+    const again = await decide(s, mgr(s.creator), id, ids);
+    if (!again.ok) throw new Error("replay failed");
+    expect(again.value.done.map((d) => d.replay)).toEqual([true, true, true]);
+    expect(again.value.done.map((d) => d.ledgerEntryId)).toEqual(first.map((d) => d.ledgerEntryId));
+    expect(again.value.remaining).toBe(270);
+    expect(await ledger(s.orgId)).toHaveLength(3);
+    expect(await count(s.orgId, "audit_log", "action = 'mission.claim_decide'")).toBe(3);
+  });
+
+  it("reject writes no ledger row; decisions are final", async () => {
+    const s = await setup();
+    const id = await mk(s);
+    const a = await claimBy(s, id, await member(s.orgId));
+    const b = await claimBy(s, id, await member(s.orgId));
+    const r = await decide(s, mgr(s.creator), id, [a], "reject", "No");
+    expect(r).toMatchObject({
+      ok: true,
+      value: { done: [{ id: a, ledgerEntryId: null, replay: false }], remaining: 300 },
+    });
+    expect(await ledger(s.orgId)).toHaveLength(0);
+    expect(
+      (await pool.query("select status, note from mission_claims where id = $1", [a])).rows[0],
+    ).toEqual({ status: "rejected", note: "No" });
+    const after = await decide(s, mgr(s.creator), id, [a]);
+    expect(after).toMatchObject({ value: { skipped: [{ id: a, code: "not_pending" }] } });
+    await decide(s, mgr(s.creator), id, [b]);
+    const rej = await decide(s, mgr(s.creator), id, [b], "reject");
+    expect(rej).toMatchObject({ value: { skipped: [{ id: b, code: "not_pending" }] } });
+    expect(await ledger(s.orgId)).toHaveLength(1);
+  });
+
+  it("budget: over-budget claims are skipped, the rest apply; Admin has no budget; last month is not counted", async () => {
+    const s = await setup();
+    const id = await mk(s, { rewardPoints: 20 });
+    await spend(s, 260);
+    await spend(s, 200, 1);
+    const ids = [];
+    for (let i = 0; i < 3; i++) ids.push(await claimBy(s, id, await member(s.orgId)));
+    const r = await decide(s, mgr(s.creator), id, ids);
+    expect(r).toMatchObject({
+      ok: true,
+      value: {
+        skipped: [{ id: ids[2], code: "over_budget" }],
+        remaining: 0,
+      },
+    });
+    expect(r.ok && r.value.done.map((d) => d.id)).toEqual([ids[0], ids[1]]);
+    expect(await ledger(s.orgId, "source = 'mission'")).toHaveLength(2);
+    const admin = await member(s.orgId);
+    const a = await decide(s, adm(admin), id, [ids[2]]);
+    expect(a).toMatchObject({ ok: true, value: { remaining: null, done: [{ id: ids[2] }] } });
+    expect((await ledger(s.orgId, `ref = '${ids[2]}'`))[0].actor).toBe(admin.sub);
+  });
+
+  it("budget race: a parallel grant and an approval cannot overspend", async () => {
+    const s = await setup();
+    const id = await mk(s, { rewardPoints: 20 });
+    await spend(s, 260);
+    const ids = [];
+    for (let i = 0; i < 2; i++) ids.push(await claimBy(s, id, await member(s.orgId)));
+    const [g, d] = await Promise.all([
+      grantPoints(pool, s.scope, mgr(s.creator), {
+        memberId: s.other.id,
+        amount: 40,
+        reason: "x",
+        requestId: randomUUID(),
+      }),
+      decide(s, mgr(s.creator), id, ids),
+    ]);
+    expect(d.ok).toBe(true);
+    const spent = (
+      await pool.query(
+        `select coalesce(sum(amount), 0)::int as n from points_ledger
+         where org_id = $1 and actor = $2 and source in ('grant', 'mission')`,
+        [s.orgId, s.creator.sub],
+      )
+    ).rows[0].n;
+    expect(spent).toBeLessThanOrEqual(300);
+    expect(g.ok || (d.ok && d.value.done.length === 2)).toBe(true);
+  });
+
+  it("claims stay decidable after the mission closes", async () => {
+    const s = await setup();
+    const id = await mk(s);
+    const c = await claimBy(s, id, await member(s.orgId));
+    await closeMission(pool, s.scope, mgr(s.creator), id);
+    expect(await decide(s, mgr(s.creator), id, [c])).toMatchObject({
+      ok: true,
+      value: { done: [{ id: c, replay: false }] },
+    });
+  });
+
+  it("permissions: other Manager refused, other Admin applies, own claim refused, memberless super-admin", async () => {
+    const s = await setup();
+    const id = await mk(s);
+    const c = await claimBy(s, id, s.other);
+    expect(await decide(s, mgr(s.other), id, [c])).toEqual({
+      ok: false,
+      status: 409,
+      code: "not_allowed",
+    });
+    expect(await count(s.orgId, "points_ledger")).toBe(0);
+    const demoted = await decide(s, as(s.creator, "user") as never, id, [c]);
+    expect(code(demoted)).toBe("not_allowed");
+    const admin = await member(s.orgId);
+    const own = await claimBy(s, id, admin);
+    expect(await decide(s, adm(admin), id, [own])).toMatchObject({
+      value: { skipped: [{ id: own, code: "own_claim" }] },
+    });
+    expect(await decide(s, adm(admin), id, [c])).toMatchObject({
+      value: { done: [{ id: c }], remaining: null },
+    });
+    const c2 = await claimBy(s, id, await member(s.orgId));
+    const sup = { sub: randomUUID(), tier: "admin" as const, access: "super_admin" as const };
+    const r = await decideClaims(pool, s.scope, sup, id, {
+      decision: "approve",
+      claimIds: [c2],
+      note: null,
+    });
+    expect(r).toMatchObject({ ok: true, value: { done: [{ id: c2 }] } });
+    expect(
+      (await pool.query("select decided_by from mission_claims where id = $1", [c2])).rows[0],
+    ).toEqual({ decided_by: null });
+    expect((await ledger(s.orgId, `ref = '${c2}'`))[0].actor).toBe(sup.sub);
+  });
+
+  it("deactivated claimant: approve is skipped and stays pending, reject is done", async () => {
+    const s = await setup();
+    const id = await mk(s);
+    const who = await member(s.orgId);
+    const c = await claimBy(s, id, who);
+    await pool.query("update members set status = 'deactivated' where id = $1", [who.id]);
+    expect(await decide(s, mgr(s.creator), id, [c])).toMatchObject({
+      value: { skipped: [{ id: c, code: "member_not_assignable" }] },
+    });
+    expect(
+      (await pool.query("select status from mission_claims where id = $1", [c])).rows[0].status,
+    ).toBe("pending");
+    expect(await decide(s, mgr(s.creator), id, [c], "reject")).toMatchObject({
+      value: { done: [{ id: c, replay: false }] },
+    });
+  });
+
+  it("a claim id of another mission or another org is skipped not_found, the rest apply", async () => {
+    const s = await setup();
+    const t = await setup();
+    const id = await mk(s);
+    const otherMission = await mk(s);
+    const mine = await claimBy(s, id, await member(s.orgId));
+    const sameOrg = await claimBy(s, otherMission, await member(s.orgId));
+    const foreignMission = await mk(t);
+    const foreign = await claimBy(t, foreignMission, await member(t.orgId));
+    const r = await decide(s, mgr(s.creator), id, [sameOrg, foreign, mine]);
+    expect(r).toMatchObject({
+      ok: true,
+      value: {
+        skipped: [
+          { id: sameOrg, code: "not_found" },
+          { id: foreign, code: "not_found" },
+        ],
+        done: [{ id: mine }],
+      },
+    });
+    expect(await decide(s, mgr(s.creator), foreignMission, [foreign])).toEqual({
+      ok: false,
+      status: 404,
+      code: "not_found",
+    });
+    expect(
+      (await pool.query("select status from mission_claims where id = $1", [foreign])).rows[0]
+        .status,
+    ).toBe("pending");
+    expect(await count(t.orgId, "points_ledger")).toBe(0);
+  });
+});
+
 describe("R6", () => {
   it("another org's mission id answers 404 and nothing is written", async () => {
     const a = await setup();
@@ -321,6 +564,7 @@ describe("R6", () => {
       await closeMission(pool, a.scope, adm(a.creator), foreign),
       await claimMission(pool, a.scope, as(a.other), foreign),
       await withdrawClaim(pool, a.scope, as(a.other), foreign),
+      await decide(a, adm(a.creator), foreign, [randomUUID()]),
     ];
     for (const r of rs) expect(r).toEqual({ ok: false, status: 404, code: "not_found" });
     expect(await count(b.orgId, "audit_log")).toBe(auditBefore);

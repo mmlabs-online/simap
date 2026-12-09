@@ -1,12 +1,16 @@
 import {
+  DECIDE_MAX_IDS,
   MISSION_DESCRIPTION_MAX,
   MISSION_LINK_MAX,
   MISSION_MAX_CLAIMANTS_MAX,
   MISSION_TITLE_MAX,
+  type DecideBody,
   type MissionCreateBody,
   type MissionEditBody,
   type MissionField,
 } from "@/lib/points/missions";
+import { pointsReason } from "@/lib/validate/points";
+import { isCanonicalUuid } from "@/lib/validate/uuid";
 import { POINTS_VALUE_MAX, POINTS_VALUE_MIN } from "@/lib/points/settings";
 
 /** body = wrong shape or type (400); points = reward out of range (422); mission = a field out of range (422). */
@@ -137,4 +141,35 @@ export function validateMissionEdit(
 ): MissionValidation<MissionEditBody> {
   if (!isRecord(raw) || Object.keys(raw).length === 0) return body;
   return fields(raw, today);
+}
+
+/** body = wrong shape (400); count = 0 or too many ids (422 `invalid_request`); reason = bad note (422 `invalid_reason`). */
+export type DecideValidation =
+  | { ok: true; value: DecideBody & { note: string | null } }
+  | { ok: false; kind: "body" | "count" | "reason" };
+
+/** PTS-06 bulk decide: ids are counted before the dedupe, then kept in first-seen order. */
+export function validateDecideBody(raw: unknown): DecideValidation {
+  if (!isRecord(raw)) return { ok: false, kind: "body" };
+  if (Object.keys(raw).some((k) => k !== "decision" && k !== "claimIds" && k !== "note")) {
+    return { ok: false, kind: "body" };
+  }
+  if (raw.decision !== "approve" && raw.decision !== "reject") return { ok: false, kind: "body" };
+  const ids = raw.claimIds;
+  if (!Array.isArray(ids) || !ids.every((i) => typeof i === "string" && isCanonicalUuid(i))) {
+    return { ok: false, kind: "body" };
+  }
+  if (ids.length < 1 || ids.length > DECIDE_MAX_IDS) return { ok: false, kind: "count" };
+  let note: string | null = null;
+  if (raw.note !== undefined && raw.note !== null) {
+    if (typeof raw.note !== "string") return { ok: false, kind: "body" };
+    if (raw.note.trim() !== "") {
+      note = pointsReason(raw.note);
+      if (note === null) return { ok: false, kind: "reason" };
+    }
+  }
+  return {
+    ok: true,
+    value: { decision: raw.decision, claimIds: [...new Set(ids as string[])], note },
+  };
 }

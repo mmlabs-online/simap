@@ -18,14 +18,19 @@ import {
   toMission,
   type MissionWithClaim,
 } from "@/server/points/missions-sql";
+import { lockGrantor, usedInMonth } from "@/server/points/grants";
+import { findLedgerRowByKey, insertLedgerRow } from "@/server/points/ledger";
 import { readPointsSettings } from "@/server/points/settings";
 import { ISO } from "@/server/requests/requests";
 import type { Tier } from "@/lib/auth/tier";
+import { remainingBudget } from "@/lib/points/limits";
 import { workDateUtc7 } from "@/lib/presence/work-date";
 import {
   mayManageMission,
   missionRewardCap,
   type ClaimStatus,
+  type DecideBody,
+  type DecideReport,
   type MissionCreateBody,
   type MissionDetail,
   type MissionEditBody,
@@ -433,18 +438,19 @@ export async function claimMission(
     if (ctx.access === "super_admin") return NO_MEMBER;
     const { rows: mrows } = await orgQuery<{
       id: string;
+      status: string;
       left_org_at: unknown;
       removal_requested_at: unknown;
     }>(
       c,
       scope,
-      `select id, left_org_at, removal_requested_at from members
+      `select id, status, left_org_at, removal_requested_at from members
        where org_id = $1 and sub = $2 for key share`,
       [ctx.sub],
     );
     const me = mrows[0];
     if (!me) return NO_MEMBER;
-    if (me.left_org_at !== null || me.removal_requested_at !== null) {
+    if (me.status !== "active" || me.left_org_at !== null || me.removal_requested_at !== null) {
       return refuse(422, "member_not_assignable");
     }
     const locked = await orgQuery<{ created_by: string }>(
@@ -509,5 +515,156 @@ export async function withdrawClaim(
       );
     }
     return { ok: true, status: 200, value: { claim: await readClaim(c, scope, claim.id) } };
+  });
+}
+
+/**
+ * PTS-06 bulk decide, one transaction. Lock order (fixed, no deadlock): grantor advisory lock, mission row, claim rows by
+ * id. Every claim ends as `done` or `skipped` (DEV-14); skips are results, not HTTP errors. An approval is a conditional
+ * update of a pending claim and then one ledger row (`ref` = claim id); a claim already in the target state is a replay
+ * and returns the stored ledger id. Approvals count against the Manager's monthly budget (PTS-03). No notification
+ * (OQ-142).
+ */
+export async function decideClaims(
+  pool: TxPool,
+  scope: OrgScope,
+  ctx: Ctx & { tier: "manager" | "admin" },
+  id: string,
+  input: DecideBody & { note: string | null },
+  now: Date = new Date(),
+): Promise<MissionResult<DecideReport>> {
+  return withTx(pool, async (c) => {
+    await lockGrantor(c, scope, ctx.sub);
+    const settings = await readPointsSettings(c, scope);
+    if (!settings.enabled) return POINTS_OFF;
+    const { rows: mrows } = await orgQuery<{
+      created_by: string;
+      title: string;
+      reward_points: number;
+    }>(
+      c,
+      scope,
+      "select created_by, title, reward_points from missions where org_id = $1 and id = $2 for share",
+      [id],
+    );
+    const mission = mrows[0];
+    if (!mission) return POINTS_NOT_FOUND;
+    const me = await myMemberId(c, scope, ctx.sub, ctx.access);
+    if (!mayManageMission({ tier: ctx.tier, memberId: me }, mission.created_by)) return NOT_ALLOWED;
+    const { rows: krows } = await orgQuery<{
+      id: string;
+      member_id: string;
+      status: ClaimStatus;
+      member_status: string;
+      left_org_at: unknown;
+      removal_requested_at: unknown;
+    }>(
+      c,
+      scope,
+      `select k.id, k.member_id, k.status, mb.status as member_status, mb.left_org_at, mb.removal_requested_at
+       from mission_claims k join members mb on mb.org_id = k.org_id and mb.id = k.member_id
+       where k.org_id = $1 and k.mission_id = $2 and k.id = any($3::uuid[])
+       order by k.id for update of k`,
+      [id, input.claimIds],
+    );
+    const claims = new Map(krows.map((k) => [k.id, k]));
+    const approve = input.decision === "approve";
+    const target = approve ? "approved" : "rejected";
+    let remaining =
+      ctx.tier === "manager"
+        ? remainingBudget(settings.managerMonthlyBudget, await usedInMonth(c, scope, ctx.sub, now))
+        : null;
+    const report: DecideReport = {
+      decision: input.decision,
+      requested: input.claimIds.length,
+      done: [],
+      skipped: [],
+      remaining: null,
+    };
+    for (const claimId of input.claimIds) {
+      const k = claims.get(claimId);
+      if (!k) {
+        report.skipped.push({ id: claimId, code: "not_found" });
+        continue;
+      }
+      if (k.status === target) {
+        let ledgerEntryId: string | null = null;
+        if (approve) {
+          const row = await findLedgerRowByKey(c, scope, k.member_id, "mission", claimId);
+          if (!row) throw new Error("mission claim: approved claim without a ledger row");
+          ledgerEntryId = row.id;
+        }
+        report.done.push({ id: claimId, ledgerEntryId, replay: true });
+        continue;
+      }
+      if (k.status !== "pending") {
+        report.skipped.push({ id: claimId, code: "not_pending" });
+        continue;
+      }
+      if (approve) {
+        if (k.member_id === me) {
+          report.skipped.push({ id: claimId, code: "own_claim" });
+          continue;
+        }
+        if (
+          k.member_status !== "active" ||
+          k.left_org_at !== null ||
+          k.removal_requested_at !== null
+        ) {
+          report.skipped.push({ id: claimId, code: "member_not_assignable" });
+          continue;
+        }
+        if (remaining !== null && mission.reward_points > remaining) {
+          report.skipped.push({ id: claimId, code: "over_budget" });
+          continue;
+        }
+      }
+      const { rows: upd } = await orgQuery<{ id: string }>(
+        c,
+        scope,
+        `update mission_claims set status = $3, decided_by = $4, decided_at = now(), note = $5
+         where org_id = $1 and id = $2 and status = 'pending' returning id`,
+        [claimId, target, me, input.note],
+      );
+      if (!upd[0]) {
+        report.skipped.push({ id: claimId, code: "not_pending" });
+        continue;
+      }
+      let ledgerEntryId: string | null = null;
+      if (approve) {
+        const ins = await insertLedgerRow(c, scope, {
+          memberId: k.member_id,
+          amount: mission.reward_points,
+          source: "mission",
+          ref: claimId,
+          reason: mission.title,
+          actor: ctx.sub,
+        });
+        const row = ins.inserted
+          ? ins.row
+          : await findLedgerRowByKey(c, scope, k.member_id, "mission", claimId);
+        if (!row) throw new Error("mission claim: ledger row neither inserted nor found");
+        ledgerEntryId = row.id;
+        if (remaining !== null) remaining -= mission.reward_points;
+      }
+      await writeAudit(c, scope, {
+        actorSub: ctx.sub,
+        action: "mission.claim_decide",
+        entity: "mission_claims",
+        entityId: claimId,
+        meta: approve
+          ? {
+              missionId: id,
+              memberId: k.member_id,
+              decision: "approve",
+              amount: mission.reward_points,
+              ledgerEntryId,
+            }
+          : { missionId: id, memberId: k.member_id, decision: "reject" },
+      });
+      report.done.push({ id: claimId, ledgerEntryId, replay: false });
+    }
+    report.remaining = remaining;
+    return { ok: true, status: 200, value: report };
   });
 }
