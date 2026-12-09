@@ -158,6 +158,8 @@ needs to show.
 | JukeboxPlaylistEntry (PRE-14, D173) | org, room, position, track | One ordered playlist per room, at most 100 entries, a track at most once (unique (org, room, track) and (org, room, position)). References include `org_id`; deleted with the room, or when the track is hidden. Edits are audited. |
 | Music playback (PRE-13 to PRE-15; not stored) | org, room, source (`jukebox` / `lounge`), current track, started at (server time), paused offset (optional); for a lounge: queue items (member, track, added at) | Server memory only (no table, no audit, never in exports or logs), like Room position. Cleared on restart, when the room is disabled or deleted, the jukebox is removed or the lounge mark is cleared; a lounge queue of an earlier UTC+7 work date counts as empty. The lounge queue stays in memory (OQ-160, Ming: loss on restart accepted). |
 | Notification (NTF-01, D118) | org, member (recipient), kind, entity ref (entity type + id), payload summary, read at (optional), created at | One row per event per recipient. The entity ref is a plain value, not a foreign key (the entity may be gone). Kept 30 days: reads skip older rows, each write deletes the recipient's expired rows (bounded), no cron. Drives the bell's unread count. The entity ref may be a room (chat mention, D132; the message id is in the payload). |
+| Announcement (NTF-02) | org, title (1–80 code points), version label (optional, 1–20), body (plain text, 1–2,000 code points, NFC), request id (UUID, unique in the org), published by (Identity `sub`), published at, withdrawn by (optional), withdrawn at (optional) | Org-wide Admin banner. Current = the org's latest by published at, if not withdrawn; at most one shows. Never edited or deleted; kept indefinitely for the Admin history (D38). Publish and withdraw are audited. Written and published by an Admin of the org for that org only (OQ-177, Ming 2026-12-09). |
+| AnnouncementDismissal (NTF-02) | org, announcement, account (Identity `sub`), dismissed at | Unique (org, announcement, `sub`). Keyed by `sub`, not member, so the D86 grant (no member row) can close it. A new announcement has no rows, which is the "reset". Not audited (like chat posts). Never read for authorization. |
 | PointsSettings (PTS-02, D162) | org (one per org), enabled (default off), per auto rule: on/off and points, early check-in cutoff (UTC+7 time of day), kudos points, kudos weekly budget, kudos pair limit, Manager per-grant cap, Manager monthly budget, Admin per-grant cap, updated by, updated at | No row = feature off. Not used for authorization. |
 | PointsLedger (PTS-01, D160, D161) | org, member, amount (whole number, never 0), source (`checkin_early` / `device_return_on_time` / `profile_complete` / `mission` / `kudos` / `grant` / `reversal` / `purchase`), ref (plain value, not a foreign key: work date, handoff id or `profile` for auto rules; the browser request id (UUID) for human-started writes, D168), reason (shown to the member), actor (Identity `sub`, or `system` for auto rules), reverses (ledger id, `reversal` only), earn month (first day of the UTC+7 month the row counts in; a reversal copies it from the row it reverses, OQ-149), created at | Append-only: never updated or deleted; no balance column anywhere. Unique (org, member, source, ref) for every source (D168), so each event pays once and a re-sent request writes nothing new. Spend balance, earned totals and ranking are sums over this table inside one org. Kept indefinitely like audit (D38). |
 | Mission (PTS-06, D163, D165) | org, title, description, external link (optional, `https` only), reward points, max claimants (optional), due date (optional), status (open / closed), created by (member), created at, closed at | Created by a Manager+ within the Admin's limits. Never deleted; closed instead. |
@@ -1095,6 +1097,8 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   `/rooms/<code>` or `/rooms/<code>/edit` is redirected client-side to the check-in view (ROO "Rooms page and room
   detail per tier"); this is UX only, the room, seat and layout APIs stay open to Users. Manager and Admin keep the Rooms entry
   (Manager: list and room detail; Admin: also room and layout management). No in-app link sends a User to `/rooms`.
+- [ ] The org announcement banner (NTF-02) is a full-width strip at the top of the main content area on every
+  signed-in page, for every tier, until the member closes it.
 
 **SHL-02 Light/dark theme**
 - [ ] The user switches between light and dark, and the choice is kept on the device.
@@ -1166,7 +1170,7 @@ a while. It is a framework with a list of seasons, not a Christmas one-off (Ming
   it opens a Configurations page that lists the four sub-pages as cards (OQ-107).
 - [ ] Later Admin-only org settings pages (for example Settings → AI, LAY-08) are added as Configurations
   sub-entries, not as separate nav entries (OQ-108). Points settings (PTS-02) are the fifth sub-entry, **Points**,
-  after Theme.
+  after Theme. The org announcement page (NTF-02) is the sixth, **Announcements**, after Points (OQ-175).
 
 **SHL-06 Seasonal effects (Admin; Ming 2026-12-07; P1)**
 
@@ -1274,6 +1278,110 @@ the app, about the events that concern them.
 - [ ] Notifications are kept 30 days: reads skip older rows and each write deletes the recipient's expired rows
   (bounded), as room chat retention does (PRE-08). No cron, no background job.
 - [ ] No email, no push (Web Push stays limited to chat mentions, D105), no notification preferences and no digests.
+
+**NTF-02 Announcement banner ("What's new")** (org Admin sends to their own org, every tier sees; Ming 2026-12-09;
+priority OQ-176)
+
+*Problem.* Members have no way to learn what changed in simap, or anything else that concerns everybody, except by
+stumbling on it. NTF-01 only carries events about one member's own work. Ming's idea (2026-12-09): an admin sends a
+banner to all users; it shows once, when the user comes into the app after it was sent; once the user closes it, it
+never shows again; a new announcement resets that, and a user who missed earlier ones sees only the latest. Ming's
+framing (2026-12-09): "đây là dạng thông báo như kiểu mỗi phần update verison thông tin update được hiện lên khi mở
+app vậy á" — it is a "What's new" / release-notes message: after each version update, the update information shows
+when the user opens the app.
+
+*Sender (OQ-177, answered).* Each org's Admin writes and publishes the announcement for their own org (Ming,
+2026-12-09: "chọn (a) Admin mỗi org tự đăng cho org mình."). It stays inside R6 and D86: there is no platform-wide
+sender and nothing is written into another org; a write from mmlabs into every org stays in §10.
+
+*Not the seasonal "banners".* The banners listed as out of scope in SHL-04, SHL-06 and §10 are seasonal decorations
+(art). NTF-02 is a text message and is unrelated to them.
+
+*Audience and scope (R6)*
+- [ ] "All users" means every member of the Admin's org, every tier (User, Manager, Admin), and the D86 super-admin
+  grant while it is used in that org. An announcement never reaches another org. Each org has its own announcements;
+  switching org (AUT-06) shows the new org's current announcement, or none. A write from mmlabs into every org is not
+  built (OQ-177, §10).
+- [ ] An org has at most one **current** announcement: the one published last, unless it was withdrawn. Publishing a
+  new one replaces the previous one for everybody. Withdrawing the current one leaves the org with none; an older
+  announcement never comes back.
+- [ ] There is no backlog: a member who never saw or never closed earlier announcements sees only the current one
+  (Ming, 2026-12-09). A member who joins after it was published also sees it on their first visit (OQ-172). A
+  deactivated member cannot use the app (`member_deactivated`) and sees nothing; after reactivation they see the
+  current one if they have not closed it.
+
+*Admin: publish and withdraw*
+- [ ] Only an Admin publishes or withdraws, including the D86 super-admin grant (Admin in the token's `org` only)
+  (OQ-167). Managers and Users get 403 from the auth wrapper before any side effect (R7). The Admin works on
+  Configurations → **Announcements** (SHL-05, OQ-175): a form with a live preview of the banner, "Publish", and the
+  current announcement with "Withdraw".
+- [ ] Fields (OQ-170): a **title** (required, 1–80 code points, e.g. "simap 1.4 is here"), an optional **version
+  label** (1–20 code points, e.g. "v1.4", shown as a chip next to the title), and a **body** (required, 1–2,000 code
+  points). All plain text (no Markdown, no HTML), trimmed, stored as NFC. In the body, line breaks are kept, a line
+  starting with "- " shows as a list item, and `https://` URLs show as links that open in a new tab with no referrer.
+  A missing or too-long field is refused with 422 before any write.
+- [ ] Publishing asks for a confirmation ("Every member of <org> will see this banner. A banner they closed will show
+  again with this text.") and carries a browser-generated request id (UUID), stored unique per org, so an `apiFetch`
+  re-send or a double click publishes once and returns the first result (as D168). Publish and withdraw each write one
+  audit row (SYS-03): `announcement.publish` and `announcement.withdraw`, meta `{id}` (the text lives in the
+  announcement row, not in the audit meta).
+- [ ] There is no edit and no automatic end date (OQ-169). To correct a text the Admin publishes a new one (which shows
+  again to everyone) or withdraws it. Withdraw is idempotent: withdrawing an already withdrawn announcement succeeds and
+  writes nothing (no second audit row); withdrawing one that a newer announcement replaced is refused with 409
+  `not_current`.
+- [ ] The page lists past announcements newest first (title, version label, sender, published at, withdrawn at), paginated, with the
+  number of accounts that closed each one; no names (OQ-173). Kept indefinitely, like audit (D38).
+
+*Member: see and close*
+- [ ] The banner first shows when the member next opens the app (a page load of any signed-in page) after the
+  announcement was published, as release notes do after an update (Ming, 2026-12-09). From then on it shows on every
+  signed-in page, after reloads, new sign-ins and on other devices, until the member closes it; it is never hidden
+  just because it was displayed (OQ-166). Closing is stored on the server per (org, account `sub`, announcement), so it
+  holds on every device; it is keyed by `sub`, not by member row, because the D86 grant has no member row.
+- [ ] Closing it hides it at once in that tab and in the member's other open tabs of the same browser; other devices
+  drop it on their next read (below). Close is idempotent (`apiFetch` may re-send, R7). Closing an announcement that is no longer
+  current succeeds and changes nothing visible. An id from another org answers 404 (SYS-01). If the write fails, the
+  banner stays hidden in that tab and shows again on the next page load.
+- [ ] Reset: every publish creates a new announcement with a new id. Closes are keyed by (org, `sub`, announcement id),
+  so the new announcement has no closes yet and shows to everyone in the org, including members who closed the
+  previous one (Ming, 2026-12-09); no stored flag is cleared or rewritten. The Admin who sent it sees it too and
+  closes it like anyone (OQ-172).
+- [ ] Reaching open tabs (OQ-168): no realtime push, matching "shows when the user opens the app". A tab that is
+  already open picks up a new or withdrawn announcement on its next `GET /api/me` read (page load, token or permission
+  refresh) or when it becomes visible again (checked at most about every 5 minutes), the SHL-04 OQ-105 rule; a member is
+  not interrupted mid-task. Other tabs of the same browser follow a publish, withdraw or close at once.
+- [ ] One style for every announcement (OQ-171): the neutral `info` status colours plus a sparkle icon and the visible
+  label "What's new", so it is never shown by colour alone (§8). No severity levels.
+- [ ] Presentation (OQ-170): the banner shows the label, the version chip (when set), the title and the first two lines
+  of the body; a "Show more" button expands the full body in place (and "Show less" collapses it), so a long release
+  note never covers the page. Expanding does not count as closing.
+- [ ] Reading it again (OQ-174): the floating help button (SYS-05; it already holds Credits and the release version)
+  gets a "What's new" entry that opens the org's current announcement in a dialog at any time, also after it was
+  closed. Opening it there changes no close state. With no current announcement the entry shows "Nothing new right
+  now".
+
+*Shell placement (SHL-01)*
+- [ ] The banner is a full-width strip at the top of the main content area, below the header and beside the nav rail,
+  on every signed-in page (including the check-in view, where it sits above the room map and pushes it down; it never
+  covers the map). On mobile it sits at the top of the content, above the page. It pushes content down (no overlay)
+  and stays below dialogs, menus, popovers, toasts and the SHL-06 snow layer order. Collapsed it is at most about four
+  text lines high; text wraps; the banner has a close button on the right. A modal "What's new" dialog on first open is
+  the OQ-170 alternative, not the default. It is not shown on the sign-in, sign-up, password-reset or org-picker screens.
+- [ ] Page-level banners such as the DEV-10 overdue banner (POR-03, Devices) stay inside their page and are
+  unchanged; when both show, the announcement is above the page header and the page banner inside the page.
+
+*Accessibility*
+- [ ] The banner is a landmark region named "What's new" whose title is a heading. It is not announced as an `alert`
+  on page load. "Show more" is a real button with `aria-expanded`. The close button is a real button
+  with the accessible name "Close What's new", reachable by keyboard, with a visible focus ring; Esc does not close
+  it (it is not a dialog). No auto-hide timer. Text meets 4.5:1 contrast in light, dark and every season palette
+  (SHL-04 never overrides status tokens) and reflows at 320 CSS px and 200 % zoom.
+
+*Not in NTF-02*
+- [ ] No bell item in NTF-01 (OQ-174); the help-button "What's new" entry is the only way to read it again, and only
+  the current announcement (no list of earlier ones for members). No email or push. No realtime push to open tabs
+  (OQ-168). No targeting by room, group or tier, no scheduling, no per-member read receipts with names, no rich text
+  or images.
 
 ### PRE — Presence and check-in room view
 
@@ -2256,7 +2364,8 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
 - Moving seatMGT data (D6).
 - Notifications by email or push, notification preferences and digests, calendar integrations, visitor/guest flows.
   Exceptions: a Web Push notification to a member mentioned in room chat (D105; SIM-101, SIM-102), push for any other
-  event stays a non-goal; the **in-app notification centre is in scope** (NTF-01, D118).
+  event stays a non-goal; the **in-app notification centre is in scope** (NTF-01, D118), and so is the **in-app org
+  announcement banner** (NTF-02, in-app only: no email or push for it either).
 - Analytics beyond DSH-01 and the DSH-03 seat-usage history (D123): presence-based reporting, scheduled reports,
   other trends.
 - Native mobile apps or offline mode.
@@ -2302,10 +2411,16 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
 - Drawing the remaining code-drawn furniture placeholders (rack server, phone, PC, dual monitor, whiteboard, glass
   partition, stairs, elevator, bookshelf, floor lamp, `desk.pair`, keyboard, mouse): OQ-99.
 - Seasonal decorations on top of SHL-04 colour themes (Ming, 2026-12-06: out of SHL-04 scope, he tickets them later):
-  banners, seasonal sprite items (Santa hats on characters, Christmas trees on the map), seasonal map tiles or
-  furniture, seasonal copy or logos, and effect kinds other than snowfall and the season cursor. Falling snow and the
+  banners (decorative art; the Admin text announcement banner is NTF-02 and unrelated), seasonal sprite items (Santa
+  hats on characters, Christmas trees on the map), seasonal map tiles or furniture, seasonal copy or logos, and effect
+  kinds other than snowfall and the season cursor. Falling snow and the
   season cursor moved into scope as SHL-06 (Ming, 2026-12-07). More seasons after Christmas (Tet, Halloween…) are list
   entries on the SHL-04 framework, each with its own palette and, optionally, SHL-06 effects.
+- Announcement extras beyond NTF-02, each needing Ming's decision: a write from mmlabs into every org (a platform
+  sender publishing once to all orgs; not built: OQ-177 chose per-org Admins, and it would need a decision against R6
+  and D86), targeting by room, group or tier, scheduled or auto-expiring announcements, severity levels, editing a
+  published text, several announcements at once, realtime push to open tabs, a bell copy or an "earlier
+  announcements" (changelog) list for members, and named read receipts.
 
 ## 11. Open questions
 
@@ -2822,12 +2937,72 @@ and defaults.
 - **OQ-165 Who hears a lounge.** Answered (Ming, D174): only members checked in to the lounge room hear it; other
   viewers see now playing and the queue in silence.
 
-New questions get the next free number (OQ-166).
+**Announcement banner / What's new (NTF-02, Ming 2026-12-09 idea).** Ming decided (2026-12-09): an admin sends a
+banner to all users; it shows when the user comes into the app after it was sent; closing it hides it for good; a new
+announcement resets that; a user who missed earlier ones sees only the latest. Ming added (2026-12-09) that it is a
+"What's new" message: after each version update the update information shows when the user opens the app. Ming
+answered OQ-177 (2026-12-09): each org's Admin publishes for their own org, so "all users" is every member of the
+Admin's org (R6). The other points below are open with PM defaults; the spec is written to the defaults.
+- **OQ-166 What "shows once" means.** Default (release-notes pattern): the banner first shows on the member's next app
+  open (page load) after it was published, then on every signed-in page, across reloads, sign-ins and devices, until
+  the member closes it; being displayed never counts as closing. The closed state is stored on the server per (org,
+  `sub`, announcement). Alternative: it shows on that one app open only and counts as seen as soon as it was
+  displayed, closed or not (a member who misses it on a busy page never sees it again). *Blocks: the NTF-02 DB/API
+  ticket.*
+- **OQ-167 Who can publish.** Default: Admin only (including the D86 super-admin grant), as in Ming's idea.
+  Alternative: Managers too. *Blocks: the NTF-02 DB/API ticket.*
+- **OQ-168 Live delivery to open tabs.** *Default changed 2026-12-09 after Ming's "What's new" framing ("hiện lên khi
+  mở app").* Default: no push, like SHL-04 (OQ-105): an open tab sees it on its next `GET /api/me` read or when it
+  becomes visible again; other tabs of the same browser follow at once; nobody is interrupted mid-task. Alternative:
+  publish and withdraw send a data-free `announcement` signal to every open member stream of the org
+  (`GET /api/me/events`, D93; a new org-wide fan-out) and tabs re-read within about a second. *Blocks: the NTF-02
+  banner ticket (and a delivery ticket only if the alternative is picked).*
+- **OQ-169 Edit, withdraw, expiry.** Default: no edit (publish a new one instead); the Admin can withdraw the current
+  one; no automatic end date (manual, like OQ-103). Alternative: an optional end date (UTC+7 day, checked when read,
+  no cron), and/or edit without resetting closes (risk: members who closed it never see the correction). *Blocks: the
+  NTF-02 DB/API ticket (schema shape).*
+- **OQ-170 Content and presentation.** *Default changed 2026-12-09 (release notes are longer than a one-line notice).*
+  Default: a title (1–80 code points), an optional version label (1–20, e.g. "v1.4", shown as a chip) and a plain-text
+  body (1–2,000 code points, NFC; lines starting "- " show as a list; `https://` URLs as links, new tab, no referrer);
+  no Markdown, HTML or images. Shown as Ming's "banner": a top strip with label, version, title and the first two body
+  lines, and "Show more" expanding in place. Alternatives: (1) a modal "What's new" dialog on the first open after
+  publish, closed with a button (more visible, but it blocks the page until closed); (2) the earlier one-line text,
+  1–300 code points, no title or version. *Blocks: the NTF-02 DB/API and UI tickets.*
+- **OQ-171 Style and severity.** Default: one neutral `info` style with a sparkle icon and the "What's new" label.
+  Alternative: the Admin picks info / warning / critical (status colours plus icon, never colour alone), with
+  "Announcement" as the label for non-release messages. *Blocks: the NTF-02 UI ticket.*
+- **OQ-172 Members who join later, and the sender.** Default (kept after the "What's new" framing, since Ming said a
+  user who never saw earlier ones sees the newest): a member who joins after it was published sees the current
+  announcement on their first visit; the sending Admin sees it too and closes it like anyone. Alternative: only
+  members who existed at publish time see it (a new joiner gets no release notes about a version they never used
+  before), and the sender's own copy counts as closed. *Blocks: the NTF-02 DB/API ticket.*
+- **OQ-173 Admin history and reach.** Default: the Announcements page lists the org's past announcements (title,
+  version label, sender, published, withdrawn) with a count of accounts that closed each one; no names. Alternative: current one only, no
+  history or counts (history stays in the audit log). *Blocks: the NTF-02 Admin page ticket.*
+- **OQ-174 Bell item and reading it again.** *Default changed 2026-12-09 (release notes are often reread).* Default:
+  no NTF-01 item; a "What's new" entry in the floating help button (SYS-05, next to Credits and the release version)
+  opens the current announcement again at any time, without changing close state; no list of earlier ones.
+  Alternatives: (1) each publish also writes one NTF-01 notification per member (re-readable from the bell for 30 days,
+  one row per member per publish); (2) no way to reopen a closed announcement. *Blocks: the NTF-02 banner ticket.*
+- **OQ-175 Where the Admin page lives.** Default: Configurations → Announcements, the sixth sub-entry after Points
+  (OQ-108 rule). Alternative: a "Send announcement" action on the Dashboard (Admin only). *Blocks: the NTF-02 Admin
+  page ticket.*
+- **OQ-176 Priority.** Default: P2, after the current board (music and points). Alternative: P1, ahead of them.
+  *Blocks: ticket order only.*
+- **OQ-177 Who sends, and to which orgs.** *Answered 2026-12-09 (Ming: "chọn (a) Admin mỗi org tự đăng cho org
+  mình."; D176): option (a).* Each org's Admin (D86 grant included)
+  writes and publishes announcements for their own org only, within R6 and D86, as NTF-02 describes; OQ-167, OQ-169,
+  OQ-173, OQ-175 and the SHL-05 Announcements sub-entry apply. Not chosen: (b) a platform sender (mmlabs Super Admin or
+  an operator) publishing once to every org, a cross-org write that R6 and D86 forbid (kept in §10, not built); (c)
+  both; (d) release notes shipped with the build as a repo file.
+
+New questions get the next free number (OQ-178).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-09 | NTF-02 org announcement banner added from Ming's idea (2026-12-09): an Admin of the org (D86 grant included) publishes a plain-text banner to every member of that org (R6); at most one current announcement; it shows at the top of the content area on every signed-in page until the member closes it (closed state per org, `sub` and announcement, on the server); a new announcement resets it; no backlog; withdraw, no edit, no expiry; idempotent publish (request id, as D168); audit on publish and withdraw; live via a data-free `announcement` signal on the member streams (D93). SHL-01, SHL-05 (sixth sub-entry), §4 Announcement and AnnouncementDismissal rows, §9 notification line and §10 (seasonal banners clarified as unrelated; announcement extras) amended. OQ-166 to OQ-176 opened with PM defaults. No decision recorded yet. Same day, after Ming's framing ("What's new" / release notes shown on opening the app after each version update): NTF-02 renamed "Announcement banner (What's new)", Problem quotes Ming; title + optional version label + body up to 2,000 code points with "Show more" (OQ-170); first shown on the next app open, until closed (OQ-166); no realtime push (OQ-168 default changed); "What's new" label (OQ-171); re-read from the help button's "What's new" entry (OQ-174 default changed); OQ-172 default kept; OQ-177 opened on sender level (org Admin / platform-wide / both / shipped with the build). Same day, OQ-177 answered (Ming: "chọn (a) Admin mỗi org tự đăng cho org mình."; decision number to be recorded): each org's Admin publishes for their own org (R6, D86 unchanged); the "shipped with the build" branching is removed from NTF-02 and the §4 Announcement row; closes stay keyed by (org, `sub`, announcement id), a new announcement has a new id (the reset); OQ-167, OQ-169, OQ-173, OQ-175 and the SHL-05 Announcements sub-entry apply; a platform-wide write stays in §10, not built. |
 | 2026-12-08 | D173 (Ming, music room brainstorm): new PRE-13 music library and listening, PRE-14 phase B jukebox fixture (Admin-run, distance falloff, built first) and PRE-15 phase C music lounge (shared FIFO queue for every checked-in tier). LAY-07 adds the `jukebox` library key; ROO-03 stops a disabled room's music; data model adds MusicTrack, JukeboxPlaylistEntry, the Room music lounge mark and the not-stored Music playback row; PRE-11 / D157 "no sounds" amended for music only; §9 and §10 music lines; OQ-152 to OQ-165 open with defaults. |
 | 2026-12-08 | D174 (Ming, music answers): MP3 and MP4 uploads, 1 GB per org, tracks hidden never deleted, 10 pending lounge items per member, only Admins remove queue items, lounge queue in memory (restart loss accepted), walls ignored by falloff, a lounge heard only by members checked in there, a hidden tab keeps playing, a mute button in the top-right corner of the map, music ahead of the points tickets. |
 | 2026-12-08 | D170 (BUG-022, Ming: "Keep until check-out"): PRE-09 positions are no longer cleared by a reload, a new page load or 60 s without an open room stream; OQ-120 and OQ-126 re-answered; a sit spot stays held while its sitter's position lives. Amends D152's OQ-120/OQ-126 defaults. |
