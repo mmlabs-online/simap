@@ -47,5 +47,7 @@ Members see and complete missions; creators manage missions and decide claims fr
 
 ## Notes / answers from Ming
 Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket cho PTS-06 đến PTS-09").
+- Plan approved (2026-12-10, batch 2026-12-09-2). Merge approved (2026-12-10, batch 2026-12-09-2). Ming: "duyệt hết; cho merge SIM-169, SIM-170; câu hỏi theo mặc định".
+- Built in three cycles on one plan (A nav, client, Open and My claims; B Manage, create/edit, close; C bulk decide). D98 in the scope reference treated as a typo (plan Assumption 13).
 
 ## Handoff
