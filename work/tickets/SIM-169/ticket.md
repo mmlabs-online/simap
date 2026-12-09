@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | api, security |
@@ -66,3 +66,6 @@ Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket 
 - Tier: medium; merge approved in batch 2026-12-09-2.
 - Follow-ups: ticket for claimant notification on approve/reject (Q1); a reject of one's own claim is allowed (guard is approve-only) — confirm intent; per-grant cap not re-checked at decide (spec); SIM-170 renders links with `rel="noopener noreferrer"` and shows the host.
 - Next: PR, CI, merge under the batch merge rule; then SIM-170.
+
+### 2026-12-10 — claude — MERGED
+- PR [#390](https://github.com/mmlabs-online/simap/pull/390) CI green (ci, image, tier), clean, risk:medium, merge approved → squash-merged by agent (f2e121d).
