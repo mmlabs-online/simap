@@ -46,5 +46,7 @@ Store missions and member claims so the missions API (SIM-169) can create, claim
 
 ## Notes / answers from Ming
 Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket cho PTS-06 đến PTS-09").
+- Plan approved (2026-12-10, batch 2026-12-09-2). Ming: "duyệt hết; cho merge SIM-169, SIM-170; câu hỏi theo mặc định".
+- Q3 default: a member who withdrew cannot claim the same mission again (one claim per member per mission, OQ-150).
 
 ## Handoff
