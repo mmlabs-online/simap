@@ -45,6 +45,10 @@ can publish, withdraw, list, read and close announcements.
 ## Technical notes
 - Copy `src/app/api/points/grants/route.ts` and `src/app/api/points/points-routes.test.ts` patterns.
 - `src/app/api/routes-guarded.test.ts` covers the wrapper on new routes.
+- From SIM-179 review (PR #389): check `[id]` with `isCanonicalUuid` and answer 404 before calling the service
+  (`withdrawAnnouncement` compares ids with `!==`); pass only the `withAuth`-verified `ctx.sub` and `OrgScope`.
+- From SIM-179 security review (🟡): `src/lib/validate/announcement.ts` accepts `\p{Cf}` (bidi overrides, zero-width);
+  refuse them as `src/lib/validate/chat.ts:82` does, with tests.
 
 ## Test plan
 - Unit/route: tier checks, mappings, `/api/me` field in both branches and on failure.
