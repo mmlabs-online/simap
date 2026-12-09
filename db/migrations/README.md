@@ -273,3 +273,12 @@ The app never migrates.
   unknown keys (`libraryItem` returns null, the row is dropped). Rollback note: forward-only, so a new migration
   restores the SIM-153 seed body and deletes the five rows (placed fixtures first: the `map_items` row is `on delete
   restrict`); rolling the app back needs nothing.
+- Missions (SIM-168, `20261210090000_missions.sql`; PTS-06, PTS-10, D163, D165, D167, OQ-150): `missions` (title 1-100
+  trimmed, description <= 1,000, optional `https` link, reward 1-1000, optional max claimants >= 1, UTC+7 `due_date`,
+  status open / closed with `closed_at` set exactly when closed) and `mission_claims` (status pending / approved /
+  rejected / withdrawn, note 1-200, `decided_by` null allowed for a memberless D86 super-admin, a decided claim has
+  `decided_at`; unique `(org_id, mission_id, member_id)`, so a withdrawn claim keeps the key). Every FK includes
+  `org_id`. Four indexes: open list, creator's missions, a member's claims, pending claims per mission.
+  Creator-cannot-claim, max claimants, closed / past-due refusals and "never deleted, closed instead" are API-enforced
+  (SIM-169). Expand-only: the previous image ignores both tables. Rollback note: forward-only, so a later migration
+  drops `mission_claims`, then `missions`; rolling the app back needs nothing.
