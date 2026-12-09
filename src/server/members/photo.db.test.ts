@@ -279,3 +279,54 @@ describe("member photo (db)", () => {
     expect((await row(m.id)).n).toBe(name);
   });
 });
+
+describe("points profile complete (db)", () => {
+  const ready = async (orgId: string) => {
+    const m = await member(orgId);
+    await pool.query(
+      "update members set profile_confirmed_at = now(), pixel_look_v2 = '{}'::jsonb where id = $1",
+      [m.id],
+    );
+    return m;
+  };
+  const paid = async (orgId: string) =>
+    (
+      await pool.query(
+        "select count(*)::int as n from points_ledger where org_id = $1 and source = 'profile_complete'",
+        [orgId],
+      )
+    ).rows[0].n as number;
+
+  it("setOwnPhoto pays once when name and look are saved; remove then set again adds no row", async () => {
+    const org = newOrg();
+    await pool.query("insert into points_settings (org_id, enabled) values ($1, true)", [
+      org.orgId,
+    ]);
+    const m = await ready(org.orgId);
+    const d = fakeDrive();
+    expect((await setOwnPhoto(pool, d.getDrive, org.scope, m.sub, jpeg)).ok).toBe(true);
+    expect(await paid(org.orgId)).toBe(1);
+    await removeOwnPhoto(pool, d.getDrive, org.scope, m.sub);
+    await setOwnPhoto(pool, d.getDrive, org.scope, m.sub, jpeg);
+    expect(await paid(org.orgId)).toBe(1);
+  });
+
+  it("a lost compare-and-set pays nothing", async () => {
+    const org = newOrg();
+    await pool.query("insert into points_settings (org_id, enabled) values ($1, true)", [
+      org.orgId,
+    ]);
+    const m = await ready(org.orgId);
+    const d = fakeDrive({
+      onUpload: async () => {
+        await pool.query(
+          "update members set photo_drive_file_id = 'other_file_abc' where id = $1",
+          [m.id],
+        );
+      },
+    });
+    const r = await setOwnPhoto(pool, d.getDrive, org.scope, m.sub, jpeg);
+    expect(r).toEqual({ ok: false, status: 409, code: "image_changed" });
+    expect(await paid(org.orgId)).toBe(0);
+  });
+});

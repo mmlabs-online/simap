@@ -5,6 +5,7 @@ import { defaultDisplayName } from "@/lib/validate/member";
 import { writeAudit } from "@/server/audit/write";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { grantProfileCompleteIfMet } from "@/server/points/auto";
 
 type Query = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
 export type Db = TxPool & Query;
@@ -130,14 +131,16 @@ export function setOwnDisplayName(
        returning ${COLS}`,
       [who.sub, displayName],
     );
-    if (!rows[0]) return { ok: true, value: toDto(row) };
-    await writeAudit(c, scope, {
-      actorSub: who.sub,
-      action: "member.update",
-      entity: "member",
-      entityId: rows[0].id,
-      meta: { fields: ["displayName"], self: true },
-    });
-    return { ok: true, value: toDto(rows[0]) };
+    if (rows[0]) {
+      await writeAudit(c, scope, {
+        actorSub: who.sub,
+        action: "member.update",
+        entity: "member",
+        entityId: rows[0].id,
+        meta: { fields: ["displayName"], self: true },
+      });
+    }
+    await grantProfileCompleteIfMet(c, scope, row.id);
+    return { ok: true, value: toDto(rows[0] ?? row) };
   });
 }

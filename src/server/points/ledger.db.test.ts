@@ -57,6 +57,25 @@ describe("insertLedgerRow (db)", () => {
     );
   });
 
+  it("createdAt sets created_at and so the UTC+7 earn_month; without it created_at is now()", async () => {
+    const { orgId, scope } = newOrg();
+    const member = await addMember(pool, orgId);
+    const r = await insertLedgerRow(pool, scope, {
+      memberId: member,
+      amount: 5,
+      source: "checkin_early",
+      ref: "2026-12-01",
+      reason: null,
+      actor: "system",
+      createdAt: "2026-11-30T17:00:00.000Z",
+    });
+    expect(r.inserted && r.row.earn_month).toBe("2026-12-01");
+    const { rows } = await pool.query("select created_at from points_ledger where org_id = $1", [
+      orgId,
+    ]);
+    expect(rows[0].created_at.toISOString()).toBe("2026-11-30T17:00:00.000Z");
+  });
+
   it("never takes created_at from the caller and is scoped by org", async () => {
     const a = newOrg();
     const b = newOrg();
