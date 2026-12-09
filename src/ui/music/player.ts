@@ -1,4 +1,5 @@
 import { expectedOffsetMs, syncAction, type Anchor, type PlaybackPlan } from "@/lib/music/sync";
+import { createGainRoute, sharedAudioContext } from "./gain-route";
 import type { RoomMusicResult } from "./room-music-api";
 
 /** What the listener hears: `needs-gesture` means the browser blocked playback until a click or key. */
@@ -21,6 +22,12 @@ export type AudioPort = {
   clear(): void;
   onEnded(fn: () => void): void;
   onError(fn: () => void): void;
+  /** The listening volume 0..1 (distance falloff); a gain node where the browser allows it. */
+  setGain?(g: number): void;
+  /** Call synchronously inside a click or key handler: starts the shared audio context (iOS). */
+  resume?(): void;
+  /** Release the audio graph of this element. */
+  detach?(): void;
 };
 
 export type PlayerPorts = {
@@ -38,10 +45,17 @@ export type PlayerPorts = {
 /** The drift check period while playing (the check also runs on every state answer). */
 export const DRIFT_CHECK_MS = 5000;
 
+/** The most often a gain change is sent to the port (about 10 Hz). */
+export const GAIN_INTERVAL_MS = 100;
+
+/** A gain change smaller than this is not sent. */
+const GAIN_DEAD_BAND = 0.005;
+
 /** The browser's audio element as an `AudioPort`. */
 export function htmlAudioPort(): AudioPort {
   const a = new Audio();
   a.preload = "auto";
+  const route = createGainRoute(a, sharedAudioContext);
   return {
     get src() {
       return a.src;
@@ -55,7 +69,13 @@ export function htmlAudioPort(): AudioPort {
     set currentTime(v: number) {
       a.currentTime = v;
     },
-    play: () => a.play(),
+    play: () => {
+      route.ensureRunning();
+      return a.play();
+    },
+    setGain: route.setGain,
+    resume: route.resume,
+    detach: route.detach,
     pause: () => a.pause(),
     load: () => a.load(),
     clear: () => {
@@ -93,6 +113,21 @@ export function createMusicPlayer(p: PlayerPorts) {
   let timer: ReturnType<typeof setInterval> | null = null;
   let status: PlayerStatus = "idle";
   let disposed = false;
+  let gain = 1;
+  let sentGain = NaN;
+  let lastGainAt = -Infinity;
+  let gainTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const clearGainTimer = () => {
+    if (gainTimer !== null) clearTimeout(gainTimer);
+    gainTimer = null;
+  };
+  const sendGain = () => {
+    clearGainTimer();
+    sentGain = gain;
+    lastGainAt = p.now();
+    audio?.setGain?.(gain);
+  };
 
   const setStatus = (s: PlayerStatus) => {
     if (s === status) return;
@@ -106,6 +141,7 @@ export function createMusicPlayer(p: PlayerPorts) {
   const element = (): AudioPort => {
     if (audio) return audio;
     const a = p.createAudio();
+    a.setGain?.(gain);
     a.onEnded(() => {
       playingNow = false;
       if (!disposed && listening) p.onTrackEnd();
@@ -267,6 +303,7 @@ export function createMusicPlayer(p: PlayerPorts) {
     unlock() {
       if (disposed) return;
       failedId = null;
+      if (listening) element().resume?.();
       if (listening && loaded === null) {
         const a = element();
         a.load();
@@ -274,9 +311,25 @@ export function createMusicPlayer(p: PlayerPorts) {
       }
       apply();
     },
+    /**
+     * The listening volume 0..1. Throttled to about 10 Hz (the last value always lands); gain 0 keeps playing, so the
+     * sync check still runs while silent.
+     */
+    setGain(g: number) {
+      gain = Number.isNaN(g) ? 0 : Math.min(1, Math.max(0, g));
+      if (Math.abs(gain - sentGain) < GAIN_DEAD_BAND) {
+        clearGainTimer();
+        return;
+      }
+      const wait = GAIN_INTERVAL_MS - (p.now() - lastGainAt);
+      if (wait <= 0) sendGain();
+      else if (gainTimer === null) gainTimer = setTimeout(sendGain, wait);
+    },
     dispose() {
       disposed = true;
+      clearGainTimer();
       release();
+      audio?.detach?.();
       audio = null;
     },
   };

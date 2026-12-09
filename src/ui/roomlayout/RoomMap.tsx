@@ -21,6 +21,7 @@ import { idleOn } from "@/lib/sprites/idle";
 import { followScroll } from "@/lib/sprites/camera-follow";
 import type { SeatEmote } from "@/lib/realtime/emotes";
 import type { PositionWrite } from "@/lib/realtime/position-queue";
+import { listenerRestTile } from "@/lib/music/falloff";
 import { seatLook } from "@/lib/sprites/move";
 import { remoteWalking, type RemoteTarget } from "@/lib/sprites/remote";
 import { followPoints, applyFollow, type Follower } from "@/lib/sprites/follow";
@@ -98,6 +99,11 @@ export type MoveInputProps = {
   ownRemote?: PositionWrite | null;
   /** Place `ownRemote` at once with no walk: the first adoption of a tab that has not written yet (reload, BUG-022). */
   ownRemoteInstant?: boolean;
+  /**
+   * Where the own character is, for the jukebox volume (PRE-14): per walk frame, and at rest on mount and settle.
+   * `null`: steering but no position (no seat spot).
+   */
+  onListenerTile?: (tile: Tile | null) => void;
   /** The map's controller fills it; null until it mounts, so every intent is a no-op. */
   handle: { current: MoveHandle | null };
 };
@@ -216,6 +222,14 @@ export function RoomMap({
     (w) => presenceView?.move?.onDestination?.(w),
   );
   const ownMotion = own.snap.motion;
+  // The own character's rest tile (or seat spot) reaches the jukebox volume on mount, settle and layout revalidation.
+  const listenerCb = useRef(move?.onListenerTile);
+  listenerCb.current = move?.onListenerTile;
+  useLayoutEffect(() => {
+    if (!move || !grid || ownMotion?.walk) return;
+    listenerCb.current?.(listenerRestTile(ownMotion, grid.spots, move.ownSeatId));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ownMotion, grid, move?.ownSeatId]);
   const remote = useRemoteMoves();
   const remoteList = useMemo(() => [...remote.motions.values()], [remote.motions]);
   const {
@@ -501,6 +515,7 @@ export function RoomMap({
     }
   };
   const followOwn = (x: number, y: number) => {
+    move?.onListenerTile?.({ x, y });
     const el = scrollRef.current;
     if (!el || isPanning()) return;
     const to = followScroll(el, { x, y }, list.bounds, effective);

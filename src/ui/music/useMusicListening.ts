@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { listenView, readListening, writeListening, type ListenView } from "@/lib/music/listen";
+import { listenGain, listenerOf, type FootRect } from "@/lib/music/falloff";
 import { playbackPlan } from "@/lib/music/sync";
+import type { Tile } from "@/lib/sprites/walk-path";
 import { createMusicPlayer, htmlAudioPort, type MusicPlayer, type PlayerStatus } from "./player";
 import type { RoomMusicApi } from "./room-music-api";
 import type { RoomMusicSnapshot } from "./useRoomMusic";
@@ -86,13 +88,41 @@ export function useMusicListening(
   refresh: () => void,
   /** Checked in to the shown room: only then is a lounge heard (PRE-15). */
   hearLounge: boolean,
+  /** The shown room's jukebox footprint in tiles (null: none placed or the map is not loaded for this room). */
+  jukebox: FootRect | null,
 ) {
   const on = useSyncExternalStore(listenStore.subscribe, listenStore.get, () => false);
   const [unlocked, setUnlocked] = useState(false);
   const [status, setStatus] = useState<PlayerStatus>("idle");
   const [player, setPlayer] = useState<MusicPlayer | null>(null);
-  const latest = useRef({ refresh, player });
-  latest.current = { refresh, player };
+  const source = music?.state.source ?? null;
+  const latest = useRef({ refresh, player, roomId, steer: hearLounge, jukebox, source });
+  latest.current = { refresh, player, roomId, steer: hearLounge, jukebox, source };
+  // The own character's last reported tile (RoomMap), with the room it was reported for.
+  const reportRef = useRef<{ roomId: string | null; tile: Tile | null } | null>(null);
+  const pushGain = useCallback(() => {
+    const l = latest.current;
+    l.player?.setGain(
+      gainFor({
+        source: l.source,
+        steer: l.steer,
+        roomId: l.roomId,
+        report: reportRef.current,
+        rect: l.jukebox,
+      }),
+    );
+  }, []);
+  /** RoomMap reports where the own character is (per walk frame and at rest); `null`: steering with no position. */
+  const onListenerTile = useCallback(
+    (tile: Tile | null) => {
+      reportRef.current = { roomId: latest.current.roomId, tile };
+      pushGain();
+    },
+    [pushGain],
+  );
+  useEffect(() => {
+    pushGain();
+  }, [pushGain, player, hearLounge, jukebox, source, roomId]);
 
   useEffect(() => {
     if (navigator.userActivation?.hasBeenActive) setUnlocked(true);
@@ -148,5 +178,20 @@ export function useMusicListening(
       }),
     [on, view],
   );
-  return { view, status, toggle };
+  return { view, status, toggle, onListenerTile };
+}
+
+/** The volume for the current source, viewer and jukebox (PRE-14, PRE-15). */
+export function gainFor(i: {
+  source: string | null;
+  steer: boolean;
+  roomId: string | null;
+  report: { roomId: string | null; tile: Tile | null } | null;
+  rect: FootRect | null;
+}): number {
+  return listenGain({
+    spatial: i.source === "jukebox",
+    rect: i.rect,
+    listener: listenerOf({ steer: i.steer, roomId: i.roomId, report: i.report }),
+  });
 }
