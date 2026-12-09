@@ -1,4 +1,4 @@
-Verdict: REWORK
+Verdict: PASS
 ## Attempt 1 — slice A — 2026-12-09
 
 Scope of this review: slice A only (plan "Split proposal" → Slice A: Approach 1–5, 7, the member part of 8, and 11;
@@ -187,3 +187,52 @@ None.
 ### Follow-ups (out of scope)
 - Hook-level tests for the focus move, limits retry and Close heading focus (impl-log follow-up).
 - Manual Manager walk-through at 390 px in `pnpm dev` (plan Approach 12), before the final PR.
+
+## Attempt 1 — slice C — 2026-12-10
+Verdict: PASS
+
+Scope: slice C (bulk decide), diff `e31f237a..HEAD` (HEAD effc9a68; 12 src files, 2 work files), plus the whole
+ticket's acceptance criteria against `origin/main...HEAD`. Line 1 of this file is the overall ticket verdict
+(slices A, B and C all PASS).
+
+### Checks (run by reviewer, at effc9a68)
+- `pnpm format:check` — exit 0. `pnpm typecheck` — exit 0.
+- `pnpm check:layers` — exit 0, "check-layers: 1970 files, no violations".
+- `pnpm test` — exit 0, "Test Files 772 passed | 1 skipped (773)", "Tests 7860 passed | 7 skipped (7867)". Matches impl-log.
+- `pnpm build` — exit 0; `/missions` and `/api/missions*` routes listed.
+- `pnpm test:db` — not applicable (no server or SQL change in the ticket).
+
+### Acceptance criteria (whole ticket)
+- [x] AC 1 — slice A, PASS in Attempt 2 — slice A; unchanged by slice C.
+- [x] AC 2 — slice B, PASS in Attempt 2 — slice B; Manage cards now also carry the "Review N claims" expander (`ManageView.tsx:154`), test `ManageView.test.tsx` › expander cases.
+- [x] AC 3 — bulk approve/reject on the selection, skipped claims with reasons:
+  - Body `{ decision, claimIds: [...selected], note }` (`MissionClaimsPanel.tsx` submit), matches `DecideBody` / `validateDecideBody` (note blank → null, else `pointsReason`, same rule as the server); `missions-api.test.ts` › "decide: body …; report read; a skipped code missing -> internal".
+  - Selection: native checkboxes, Select all = first 100 (`selectAllIds`), unchecked boxes disabled at 100 (`:95`) so the body never exceeds `DECIDE_MAX_IDS`; after a report decided ids leave, skipped ones stay (`:247`), and every reload prunes ids no longer pending (`pruneSelection`). Tests `missions-state.test.ts` › selectAllIds / pruneSelection; `MissionClaimsPanel.test.tsx` › cap note, disabled at 100, 0 selected → no bar + empty `role=status`, 2 selected.
+  - Result: `decideSummary` uses the pre-send name snapshot, counts replays as done, `over_budget` shows `remaining`, unknown code/id fall back, alert when nothing done (`missions-state.test.ts` › decideSummary, 5 cases). `DecideResult` heading `tabIndex=-1` focused after a report (`:251`), `role` status/alert, skipped table with caption and Member/Reason columns (`DecideResult.test.tsx`, 4 cases).
+  - Reloads: detail reloads after every report and after a `written` error; `onChanged` refreshes the Manage list and the page's open list (`waiting`) (`ManageView.tsx:251`). The detail reload keeps rows (no loading state), so the result panel stays.
+- [x] AC 4 — decide codes: every refusal `decideClaims` / the route can return is mapped by `settleDecide` (`missions-errors.ts:137`): `invalid_reason` → at the note; `not_allowed`, `not_found` → inline, nothing written; `invalid_request` and the wrapper codes → `apiErrorMessage`; `points_off` → `markOff()` after the dialog closes; no status / 5xx → written, lists refresh (R7 re-send note). Every `MissionSkipCode` (`not_found`, `not_pending`, `own_claim`, `member_not_assignable`, `over_budget`) has its reason copy. Tests `missions-errors.test.ts` › settleDecide (5 cases). Nav hidden while points off: slice A.
+- [x] AC 5 (slice C views) — native checkboxes labelled "Select <name>"; action bar is a labelled `role=group`, `flex-wrap`, sticky; skipped table in `overflow-x-auto`; names `break-words`/`min-w-0`; expander has `aria-expanded`/`aria-controls`; over-budget and note errors are text, not colour only; dialog is `EntityFormDialog` (native dialog), note error linked by `aria-describedby`. 390 px is verified from markup only: the manual walk-through (plan Approach 12) is still not done, see Follow-ups.
+
+### Issues
+#### Issue 1 — 🟡 should-fix — result lost for a mission past the first Manage page
+- **Where**: `src/ui/missions/ManageView.tsx:251-254` with `useMissionPages.ts` `refresh()` (replaces items with page 1).
+- **Expected**: after a decision on a mission loaded via "Load more" (Manage list > 20 missions, newest first, closed ones included), the panel and the result with skipped reasons stay on screen and focus stays on the result heading.
+- **Actual**: `onClaimsChanged` calls `refresh()`, which keeps only the first 20 items; the card unmounts with its `MissionClaimsPanel`, so the result (and focus) is lost. The decision itself is applied. This follows the plan's refresh design (Approach 7), so it does not block.
+- **Fix instruction** (follow-up or a small rework if Ming wants it): have `refresh()` keep loaded items beyond the first page (merge page 1 into the current items by id), or on a decide refresh only `waiting` and patch the one item's `pendingCount`.
+
+### Rules (CLAUDE.md)
+- R1 clean (`check:layers`): ui imports only `@/lib/*` and `src/ui/**`. D36: all new strings in `src/ui/copy/missions.ts`. R4: only planned files (no out-of-plan file in slice C; no High path in the ticket). R5: new pure logic (`selectAllIds`, `pruneSelection`, `totalPoints`, `decideSummary`, `settleDecide`) tested; panel/dialog/result markup tested. No violations found.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- If the detail load fails while claims are selected, the action bar still shows "N selected" with Approve/Reject beside the error.
+- Detail-load `points_off` calls `markOff()` before `setLoaded` (`MissionClaimsPanel.tsx:180`); harmless, but the plan says after.
+- The note hint is not linked by `aria-describedby` (only the error is).
+- Plan test row says "0 selected → buttons disabled and bar hidden"; built as hidden with an empty `role=status` (impl-log note). Fine.
+
+### Follow-ups (out of scope)
+- Issue 1 if not fixed now.
+- Hook-level tests for the submit flow, selection after a report and the result-heading focus (impl-log follow-up).
+- Manual Member and Manager walk-through in `pnpm dev`, including 390 px and a real over-budget skip (plan Approach 12): carry it in the PR body; needs a signed-in Identity session.

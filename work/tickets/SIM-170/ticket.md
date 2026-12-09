@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 2 |
 | Created | 2026-12-09 |
-| Claimed by | claude@2026-12-10T02:01+07:00 |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -55,3 +55,11 @@ Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket 
 ### 2026-12-10 — claude — PLANNING (waiting)
 - Plan approved in batch 2026-12-09-2 (merge approved); build waits until SIM-168 (PR #388, High) is merged by Ming.
 - Next: `/run-batch --resume`.
+
+### 2026-12-10 — claude — DONE
+- Agent calls: 15, tokens ~910k (frontend-developer×1 44k, ux-architect×1 50k, planner×1 135k, implementer×5 122k+38k+105k+44k+86k, reviewer×6 83k+30k+74k+38k+~60k).
+- Done: Missions page in three slices on one plan. A: nav entry (hidden unless points on), API client, error maps, Open and My claims tabs, refusal notice that survives a refresh, safe links (anchor, new tab, host shown, https only). B: Manage tab (Manager+), create/edit dialog reusing `validateMissionCreate`, focus to the first errored field, limits retry, close with confirm. C: per-mission claims panel, select up to 100, one decide dialog with note, total and remaining budget, result panel with skip reasons, skipped stay selected.
+- Reviews: slice A REWORK 1 (refusal message lost) → PASS; slice B REWORK 1 (silent field errors) → PASS; slice C PASS. No server change, so no security review trigger.
+- Tier: medium; merge approved in batch 2026-12-09-2.
+- Follow-ups: decide on a mission past the first 20 Manage cards loses the result after refresh (merge page 1 instead of replacing); hook-level tests for submit and focus; manual Member/Manager walk-through in `pnpm dev` at 390 px with a real over-budget skip; don't fetch the open list while the gate is unknown/off; nav waiting-count badge.
+- Next: PR, CI, merge under the batch merge rule.
