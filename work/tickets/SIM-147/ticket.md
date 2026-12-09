@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | api, db |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-08 |
-| Claimed by | claude@2026-12-09T21:20+07:00 |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -58,3 +58,9 @@ Points phase P1 (spec §6 PTS), proposed in mmlabs-online/simap#351 (2026-12-08)
 ### 2026-12-09 — claude — PLANNING (waiting)
 - Plan approved in batch 2026-12-09-1; build waits until SIM-146 is merged (SIM-146 waits for SIM-145, PR #380).
 - Next: `/run-batch --resume`.
+
+### 2026-12-09 — claude — DONE
+- Agent calls: 7 (api-platform-engineer×1 89k, database-optimizer×1 82k, planner×1 156k, implementer×1 106k, reviewer×1 ~90k, security-ai-generated-code-auditor×1 72k).
+- Done: grantAuto with savepoint isolation; hooks in checkIn (insert branch), applyProviderCheckIn, confirmReturnOnce (+ holder key-share lock deadlock fix), name/look/photo saves; POST /api/points/profile-check (always 204); PASS attempt 1.
+- Next: merged by the batch if CI is green (Medium, Merge approved).
+- Gotchas: 🟡 security (for Ming): an Admin can farm device_return_on_time by confirming their own returns (fix: no pay when confirmer is the holder); 🟡 savepoint allowlist covers all of class 42 (narrow to 42P01/42703). Should-fix: add name/look "responses unchanged" cases. SIM-149 must skip profile-check for super-admin.
