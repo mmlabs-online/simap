@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-08 |
-| Claimed by | claude@2026-12-09T15:10+07:00 |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/380 |
 
 ## Goal
 Lay the data base for the points feature: an append-only, org-scoped points ledger and the per-org points settings, so every later points ticket can write and read points safely.
