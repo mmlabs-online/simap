@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | S |
 | Areas | db, security |
@@ -57,3 +57,6 @@ Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket 
 - Tier: high → Ming merges the PR.
 - Follow-ups for SIM-169: lock the mission row `for update` on claim insert; decide with `update … where status = 'pending' returning` before the ledger write; validate uuid shape and parse links with `new URL()` (refuse userinfo). Later ticket: cancel removed members' pending claims (they count toward max claimants). Optional: test a cross-org cursor id.
 - Next: PR, then batch stops until Ming merges it (`/run-batch --resume`).
+
+### 2026-12-10 — claude — MERGED
+- PR #388 merged by Ming (1e96678).
