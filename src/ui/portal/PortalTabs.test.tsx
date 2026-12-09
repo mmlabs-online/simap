@@ -12,7 +12,7 @@ describe("PortalTabs", () => {
     const html = render("profile");
     expect(html).toContain('role="tablist"');
     expect(html).toContain(`aria-label="${portalCopy.tablistLabel}"`);
-    expect(html.match(/role="tab"/g)).toHaveLength(3);
+    expect(html.match(/role="tab"/g)).toHaveLength(4);
     expect(html.match(/aria-selected="true"/g)).toHaveLength(1);
     const profile = html.match(/<button[^>]*id="portal-tab-profile"[^>]*>/)![0];
     expect(profile).toContain('aria-selected="true"');
@@ -24,10 +24,14 @@ describe("PortalTabs", () => {
     expect(html).toContain(tabId("devices"));
     expect(html).toContain("portal-tab-seat");
     expect(html).toContain(portalCopy.tabs.seat);
-    const order = ["seat", "devices", "profile"].map((t) => html.indexOf(`id="portal-tab-${t}"`));
+    const order = ["seat", "devices", "profile", "points"].map((t) =>
+      html.indexOf(`id="portal-tab-${t}"`),
+    );
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect(html).toContain(portalCopy.tabs.devices);
+    expect(portalCopy.tabs.points).toBe("Points");
+    expect(html).toContain(">Points<");
   });
 
   it("each tab has its PORTAL_TAB_ICONS icon; only Profile shows the You chip; selected tab has text-primary", () => {

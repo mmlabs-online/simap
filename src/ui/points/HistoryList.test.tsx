@@ -1,0 +1,97 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { PointsHistoryItem } from "@/lib/points/history";
+import { HistoryList, type HistoryListProps } from "./HistoryList";
+
+const noop = () => {};
+const item = (o: Partial<PointsHistoryItem> = {}): PointsHistoryItem => ({
+  id: "1",
+  amount: 20,
+  source: "grant",
+  reason: "Great work",
+  date: "2026-12-09",
+  createdAt: "2026-12-09T03:04:05.000Z",
+  actor: { displayName: "Lan" },
+  reverses: null,
+  reversed: false,
+  earnMonth: "2026-12",
+  ...o,
+});
+const base: HistoryListProps = {
+  items: [item()],
+  status: "ready",
+  errorCode: null,
+  hasMore: false,
+  loadingMore: false,
+  onLoadMore: noop,
+  onRetry: noop,
+  emptyText: "Nothing yet",
+  liveText: "",
+};
+const render = (p: Partial<HistoryListProps> = {}) =>
+  renderToStaticMarkup(<HistoryList {...base} {...p} />);
+
+describe("HistoryList", () => {
+  it("renders rows in the given order with date, amount, source, reason and granter", () => {
+    const html = render({
+      items: [item({ id: "a", reason: "First" }), item({ id: "b", amount: -15, reason: "Second" })],
+    });
+    expect(html.indexOf("First")).toBeLessThan(html.indexOf("Second"));
+    expect(html).toContain('<time dateTime="2026-12-09">9 Dec 2026</time>');
+    expect(html).toContain("+20");
+    expect(html).toContain("−15");
+    expect(html).toContain("plus 20 points");
+    expect(html).toContain("Grant");
+    expect(html).toContain("From Lan");
+    expect(html.match(/<li/g)).toHaveLength(2);
+  });
+
+  it("an early check-in row shows its date only, never a time", () => {
+    const html = render({
+      items: [item({ source: "checkin_early", createdAt: null, reason: null, actor: null })],
+    });
+    expect(html).toContain("9 Dec 2026");
+    expect(html).not.toContain("03:04");
+    expect(html).not.toContain("From");
+  });
+
+  it("marks reversed and reversal rows", () => {
+    const html = render({
+      items: [
+        item({ id: "a", reversed: true }),
+        item({ id: "b", source: "reversal", amount: -20, reverses: "a" }),
+      ],
+    });
+    expect(html).toContain("Reversed");
+    expect(html).toContain("Reverses an earlier entry");
+  });
+
+  it("Load more only when hasMore, disabled while loading more", () => {
+    expect(render()).not.toContain("Load more");
+    expect(render({ hasMore: true })).toContain("Load more");
+    expect(render({ hasMore: true, loadingMore: true })).toMatch(/<button[^>]*disabled/);
+  });
+
+  it("Reverse only with onReverse and a reversible row", () => {
+    expect(render()).not.toContain("Reverse");
+    const html = render({
+      onReverse: noop,
+      items: [item({ id: "a" }), item({ id: "b", source: "purchase", amount: -5 })],
+    });
+    expect(html.match(/>Reverse</g)).toHaveLength(1);
+    expect(html).toContain('aria-label="Reverse +20 points, Grant, 9 Dec 2026"');
+  });
+
+  it("shows the empty text and the live status", () => {
+    const html = render({ items: [], liveText: "Showing 0 entries" });
+    expect(html).toContain("Nothing yet");
+    expect(html).toContain('role="status"');
+    expect(html).toContain("Showing 0 entries");
+  });
+
+  it("an error shows an alert and Try again", () => {
+    const html = render({ status: "error", errorCode: "unavailable" });
+    expect(html).toContain('role="alert"');
+    expect(html).toContain("Try again");
+  });
+});

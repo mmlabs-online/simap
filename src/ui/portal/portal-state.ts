@@ -3,19 +3,37 @@ import type { IconName } from "@/lib/icons";
 import type { Tier } from "@/lib/tier";
 import { apiErrorMessage } from "../copy/api";
 import { portalCopy } from "../copy/portal";
+import type { PointsGate } from "../points/points-gate-state";
 import type { DeviceRowHandlers } from "../devices/device-actions";
 import type { PatchOutcome } from "../org/profile-form";
 
-export const PORTAL_TABS = ["seat", "devices", "profile"] as const;
+export const PORTAL_TABS = ["seat", "devices", "profile", "points"] as const;
 export type PortalTab = (typeof PORTAL_TABS)[number];
 export const DEFAULT_PORTAL_TAB: PortalTab = PORTAL_TABS[0];
 
-/** Exactly one known value is kept; anything else (none, unknown, duplicate) is the default tab. */
-export function parsePortalTab(values: string[]): PortalTab {
+/** The tabs to show: Points only while points are on (POR-01). */
+export const portalTabsFor = (pointsOn: boolean): readonly PortalTab[] =>
+  pointsOn ? PORTAL_TABS : PORTAL_TABS.filter((t) => t !== "points");
+
+/** Exactly one known value is kept; anything else (none, unknown, duplicate, `points` while off) is the default tab. */
+export function parsePortalTab(values: string[], pointsOn = false): PortalTab {
   const [only] = values;
-  return values.length === 1 && (PORTAL_TABS as readonly string[]).includes(only)
+  return values.length === 1 && (portalTabsFor(pointsOn) as readonly string[]).includes(only)
     ? (only as PortalTab)
     : DEFAULT_PORTAL_TAB;
+}
+
+export type PortalView =
+  | { kind: "pending" }
+  | { kind: "tab"; tab: PortalTab; tabs: readonly PortalTab[] };
+
+/** `?tab=points` waits (no My seat flash) until the points gate has answered; other URLs never wait. */
+export function resolvePortalView(values: string[], gate: PointsGate): PortalView {
+  if (gate === "unknown" && values.length === 1 && values[0] === "points") {
+    return { kind: "pending" };
+  }
+  const on = gate === "on";
+  return { kind: "tab", tab: parsePortalTab(values, on), tabs: portalTabsFor(on) };
 }
 
 /** The page URL for a tab; the default tab keeps the URL clean. */
@@ -32,6 +50,7 @@ export const PORTAL_TAB_ICONS: Record<PortalTab, IconName> = {
   seat: "chair",
   devices: "desktop_windows",
   profile: "person",
+  points: "star",
 };
 
 /** The owner actions only: Edit, Delete, Take back, Assign and Edit holding stay on the Devices page. */

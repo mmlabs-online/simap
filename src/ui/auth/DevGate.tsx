@@ -133,6 +133,7 @@ export default function DevGate({
           orgId: v.org ?? undefined,
           season: v.season,
           effects: v.effects,
+          ...(v.superAdmin ? { superAdmin: true as const } : {}),
         },
       };
     });

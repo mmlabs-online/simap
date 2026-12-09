@@ -13,6 +13,7 @@ export type DevView =
       org: string | null;
       season: Season | null;
       effects: EffectKey[];
+      superAdmin?: true;
     }
   | { kind: "profile"; tier: Tier; email: string; displayName: string }
   | { kind: "token"; reason: "invalid" | "needOrg" }

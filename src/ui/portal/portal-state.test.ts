@@ -12,9 +12,11 @@ import {
   portalBadgeTotal,
   portalHandlers,
   portalTabHref,
+  portalTabsFor,
   profileOutcome,
   refreshFailureNotice,
   requestsPageRedirect,
+  resolvePortalView,
 } from "./portal-state";
 import { apiErrorMessage } from "../copy/api";
 
@@ -93,6 +95,39 @@ describe("parsePortalTab", () => {
     for (const v of ["x", "", "Profile"]) expect(parsePortalTab([v])).toBe("seat");
     expect(parsePortalTab(["profile", "profile"])).toBe("seat");
     expect(parsePortalTab(["profile", "devices"])).toBe("seat");
+  });
+});
+
+describe("points tab", () => {
+  it("portalTabsFor(true) = seat, devices, profile, points; portalTabsFor(false) has no points", () => {
+    expect(portalTabsFor(true)).toEqual(["seat", "devices", "profile", "points"]);
+    expect(portalTabsFor(false)).toEqual(["seat", "devices", "profile"]);
+  });
+
+  it("parsePortalTab accepts points only when on", () => {
+    expect(parsePortalTab(["points"])).toBe("seat");
+    expect(parsePortalTab(["points"], false)).toBe("seat");
+    expect(parsePortalTab(["points"], true)).toBe("points");
+    expect(parsePortalTab(["points", "points"], true)).toBe("seat");
+  });
+
+  it("resolvePortalView waits for the gate only on a points URL", () => {
+    expect(resolvePortalView(["points"], "unknown")).toEqual({ kind: "pending" });
+    expect(resolvePortalView(["profile"], "unknown")).toEqual({
+      kind: "tab",
+      tab: "profile",
+      tabs: ["seat", "devices", "profile"],
+    });
+    expect(resolvePortalView(["points"], "off")).toEqual({
+      kind: "tab",
+      tab: "seat",
+      tabs: ["seat", "devices", "profile"],
+    });
+    expect(resolvePortalView(["points"], "on")).toEqual({
+      kind: "tab",
+      tab: "points",
+      tabs: ["seat", "devices", "profile", "points"],
+    });
   });
 });
 

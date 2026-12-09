@@ -11,6 +11,8 @@ export type Session = {
   orgId?: string;
   season?: Season | null;
   effects?: EffectKey[];
+  /** The token's org access is the D86 super-admin grant (no member row); only used to skip member-only calls. */
+  superAdmin?: true;
 };
 /**
  * Set only by the dev-token gate (SIM-028.1). Carries its own text, so the shell holds no dev-only strings; `prod` is
