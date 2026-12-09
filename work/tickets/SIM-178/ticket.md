@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-09 |
-| Claimed by | claude@2026-12-09T14:57:16Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/384 |
 
 ## Goal
 Give Admins more decoration items to place in a room: a rug, a wall picture, two new plants and a coffee machine
@@ -79,3 +79,9 @@ on a small counter, so rooms look less bare.
 - Done: consult (database-optimizer), plan.md READY. Keys: rug, picture.wall.{e,n,s,w}, plant.cactus, plant.tall, counter.coffee; new groups rug, picture, counter; migration 20261209140000_map_items_decor.sql.
 - In progress / next: wait for Ming's plan approval (M-154), then /run SIM-178 implements.
 - Gotchas: High path (migration + migrations README); pre-deploy name-clash query in the README; SIM-145 also edits schema-check.mjs / README (rebase whoever merges second).
+
+### 2026-12-09 — claude — DONE
+- Agent calls: 5 total, ~470k tokens: database-optimizer×1 (39k), planner×1 (208k), implementer×1 (108k), reviewer×1 (79k), security-ai-generated-code-auditor×1 (37k); all on their default models.
+- Done: implemented and reviewed (PASS, attempt 1); security review clean. Renumbered SIM-167 → SIM-178 (main already used SIM-167, #378) and moved the migration to 20261209140000 (20261209120000 is taken by points_ledger). Merged origin/main; after the merge, format, typecheck, check:layers, test (7658), test:db (883) and migrate + schema:check all pass on a throwaway Postgres 16. Build was green in the review and not re-run after the merge. PR #384.
+- In progress / next: Ming reviews and merges #384, and runs the pre-deploy clash query (M-155) before the release.
+- Gotchas: keys are permanent once released; the e/w picture views need a visual check (`pnpm sprites:contact`).
