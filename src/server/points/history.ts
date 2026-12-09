@@ -1,0 +1,226 @@
+import "server-only";
+import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { readMemberBalance } from "@/server/points/balance";
+import { readPointsSettings } from "@/server/points/settings";
+import { myMemberId } from "@/server/notifications/read";
+import { ISO } from "@/server/requests/requests";
+import { earnMonthUtc7 } from "@/lib/points/month";
+import {
+  toHistoryItem,
+  type GrantedItem,
+  type PointsBalanceDto,
+  type PointsHistoryItem,
+  type PointsHistoryRow,
+} from "@/lib/points/history";
+
+type Db = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
+type Access = "member" | "super_admin";
+
+export type PointsOff = { ok: false; status: 409; code: "points_off" };
+export type PointsNotFound = { ok: false; status: 404; code: "not_found" };
+export const POINTS_OFF: PointsOff = { ok: false, status: 409, code: "points_off" };
+export const POINTS_NOT_FOUND: PointsNotFound = { ok: false, status: 404, code: "not_found" };
+
+export type PointsPage<T> = { items: T[]; nextCursor: string | null };
+export type PageQuery = { limit: number; before: string | null };
+
+/** The history columns of one ledger row `l` (never `ref`; no created_at for `checkin_early`, PTS-04). */
+export const HISTORY_COLUMNS = `l.id, l.amount, l.source, l.reason, l.reverses,
+  case when l.source = 'checkin_early' then l.ref end as work_date,
+  case when l.source = 'checkin_early' then null else to_char(l.created_at at time zone 'UTC', ${ISO}) end as created_at,
+  to_char(l.earn_month, 'YYYY-MM') as earn_month, l.actor = 'system' as by_system, a.display_name as actor_name,
+  exists (select 1 from points_ledger r where r.org_id = l.org_id and r.reverses = l.id) as reversed`;
+
+export const HISTORY_ACTOR_JOIN = `left join members a on a.org_id = l.org_id
+  and a.sub = (case when l.actor = 'system' then null else l.actor end)::uuid`;
+
+/** PTS-05 / OQ-143: every points read stops with 409 while points are off. */
+async function isOff(db: Db, scope: OrgScope): Promise<boolean> {
+  return !(await readPointsSettings(db, scope)).enabled;
+}
+
+/** One ledger row as a history item (the body of a grant or reversal response); null when not in the scope org. */
+export async function readHistoryEntry(
+  db: Db,
+  scope: OrgScope,
+  ledgerId: string,
+): Promise<PointsHistoryItem | null> {
+  const { rows } = await orgQuery<PointsHistoryRow>(
+    db,
+    scope,
+    `select ${HISTORY_COLUMNS} from points_ledger l ${HISTORY_ACTOR_JOIN} where l.org_id = $1 and l.id = $2`,
+    [ledgerId],
+  );
+  return rows[0] ? toHistoryItem(rows[0]) : null;
+}
+
+function page<R extends { id: string }, T>(
+  rows: R[],
+  limit: number,
+  map: (r: R) => T,
+): PointsPage<T> {
+  const more = rows.length > limit;
+  const kept = more ? rows.slice(0, limit) : rows;
+  return { items: kept.map(map), nextCursor: more ? kept[kept.length - 1].id : null };
+}
+
+async function memberPage(
+  db: Db,
+  scope: OrgScope,
+  memberId: string,
+  q: PageQuery,
+): Promise<PointsPage<PointsHistoryItem>> {
+  const { rows } = await orgQuery<PointsHistoryRow>(
+    db,
+    scope,
+    `select ${HISTORY_COLUMNS}
+     from points_ledger l ${HISTORY_ACTOR_JOIN}
+     where l.org_id = $1 and l.member_id = $2
+       and ($3::uuid is null or (l.created_at, l.id) < (select c.created_at, c.id from points_ledger c
+            where c.org_id = $1 and c.member_id = $2 and c.id = $3::uuid))
+     order by l.created_at desc, l.id desc limit $4`,
+    [memberId, q.before, q.limit + 1],
+  );
+  return page(rows, q.limit, toHistoryItem);
+}
+
+const dto = async (
+  db: Db,
+  scope: OrgScope,
+  memberId: string,
+  now: Date,
+): Promise<PointsBalanceDto> => ({
+  month: earnMonthUtc7(now).slice(0, 7),
+  ...(await readMemberBalance(db, scope, memberId, now)),
+});
+
+/** PTS-05: the caller's own balance. A caller with no member row (D86 super-admin) has zeros. */
+export async function readOwnBalance(
+  db: Db,
+  scope: OrgScope,
+  sub: string,
+  access: Access,
+  now: Date = new Date(),
+): Promise<{ ok: true; value: PointsBalanceDto } | PointsOff> {
+  if (await isOff(db, scope)) return POINTS_OFF;
+  const me = await myMemberId(db, scope, sub, access);
+  if (me === null) {
+    return {
+      ok: true,
+      value: {
+        month: earnMonthUtc7(now).slice(0, 7),
+        spend: 0,
+        earnedThisMonth: 0,
+        earnedAllTime: 0,
+      },
+    };
+  }
+  return { ok: true, value: await dto(db, scope, me, now) };
+}
+
+/** PTS-05: the caller's own history, newest first. */
+export async function listOwnHistory(
+  db: Db,
+  scope: OrgScope,
+  sub: string,
+  access: Access,
+  q: PageQuery,
+): Promise<{ ok: true; value: PointsPage<PointsHistoryItem> } | PointsOff> {
+  if (await isOff(db, scope)) return POINTS_OFF;
+  const me = await myMemberId(db, scope, sub, access);
+  if (me === null) return { ok: true, value: { items: [], nextCursor: null } };
+  return { ok: true, value: await memberPage(db, scope, me, q) };
+}
+
+async function loadMember(db: Db, scope: OrgScope, memberId: string) {
+  const { rows } = await orgQuery<{
+    id: string;
+    display_name: string | null;
+    status: string;
+    left_org_at: unknown;
+    removal_requested_at: unknown;
+  }>(
+    db,
+    scope,
+    "select id, display_name, status, left_org_at, removal_requested_at from members where org_id = $1 and id = $2",
+    [memberId],
+  );
+  return rows[0] ?? null;
+}
+
+/** PTS-05 / OQ-144: an Admin reads any member's balance in the org, including a deactivated member. */
+export async function readMemberPoints(
+  db: Db,
+  scope: OrgScope,
+  memberId: string,
+  now: Date = new Date(),
+): Promise<
+  | {
+      ok: true;
+      value: {
+        member: { id: string; displayName: string | null; active: boolean };
+      } & PointsBalanceDto;
+    }
+  | PointsOff
+  | PointsNotFound
+> {
+  if (await isOff(db, scope)) return POINTS_OFF;
+  const m = await loadMember(db, scope, memberId);
+  if (!m) return POINTS_NOT_FOUND;
+  return {
+    ok: true,
+    value: {
+      member: {
+        id: m.id,
+        displayName: m.display_name,
+        active: m.status === "active" && m.left_org_at === null && m.removal_requested_at === null,
+      },
+      ...(await dto(db, scope, m.id, now)),
+    },
+  };
+}
+
+/** PTS-05 / OQ-144: an Admin reads any member's history in the org. */
+export async function listMemberHistory(
+  db: Db,
+  scope: OrgScope,
+  memberId: string,
+  q: PageQuery,
+): Promise<{ ok: true; value: PointsPage<PointsHistoryItem> } | PointsOff | PointsNotFound> {
+  if (await isOff(db, scope)) return POINTS_OFF;
+  if (!(await loadMember(db, scope, memberId))) return POINTS_NOT_FOUND;
+  return { ok: true, value: await memberPage(db, scope, memberId, q) };
+}
+
+type GrantedRow = PointsHistoryRow & { member_id: string; member_name: string | null };
+
+/** OQ-144: the grants and mission approvals the caller made, newest first; `memberId` narrows to one member of the org. */
+export async function listGrantedBy(
+  db: Db,
+  scope: OrgScope,
+  sub: string,
+  q: PageQuery & { memberId: string | null },
+): Promise<{ ok: true; value: PointsPage<GrantedItem> } | PointsOff | PointsNotFound> {
+  if (await isOff(db, scope)) return POINTS_OFF;
+  if (q.memberId !== null && !(await loadMember(db, scope, q.memberId))) return POINTS_NOT_FOUND;
+  const { rows } = await orgQuery<GrantedRow>(
+    db,
+    scope,
+    `select ${HISTORY_COLUMNS}, l.member_id, m.display_name as member_name
+     from points_ledger l ${HISTORY_ACTOR_JOIN}
+     join members m on m.org_id = l.org_id and m.id = l.member_id
+     where l.org_id = $1 and l.actor = $2 and l.source in ('grant', 'mission')
+       and ($3::uuid is null or l.member_id = $3::uuid)
+       and ($4::uuid is null or (l.created_at, l.id) < (select c.created_at, c.id from points_ledger c
+            where c.org_id = $1 and c.actor = $2 and c.source in ('grant', 'mission') and c.id = $4::uuid))
+     order by l.created_at desc, l.id desc limit $5`,
+    [sub, q.memberId, q.before, q.limit + 1],
+  );
+  return {
+    ok: true,
+    value: page(rows, q.limit, (r) => ({
+      ...toHistoryItem(r),
+      member: { id: r.member_id, displayName: r.member_name },
+    })),
+  };
+}

@@ -279,3 +279,21 @@ describe("chat_mention (SIM-130)", () => {
     expect(countKind(items, [], "chat_mention")).toBe(0);
   });
 });
+
+describe("points notifications (SIM-146)", () => {
+  const pts = (kind: string, payload: NotificationItem["payload"] = { amount: 20 }) =>
+    item({ kind, entity: { type: "points", id: "e1" }, payload });
+  it("points_granted / points_reversed link to /portal?tab=points and have text with the amount", () => {
+    for (const k of ["points_granted", "points_reversed"]) {
+      expect(notificationHref(pts(k))).toBe("/portal?tab=points");
+    }
+    expect(notificationText(pts("points_granted"))).toBe("You received 20 points.");
+    expect(notificationText(pts("points_reversed"))).toBe("20 points were taken back.");
+  });
+  it("fallback text without an amount", () => {
+    expect(notificationText(pts("points_granted", {}))).toBe("You received points.");
+    expect(notificationText(pts("points_reversed", {}))).toBe(
+      "Some of your points were taken back.",
+    );
+  });
+});

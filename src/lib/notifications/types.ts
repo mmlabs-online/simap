@@ -13,6 +13,8 @@ export const NOTIFICATION_KINDS = [
   "work_device_extension",
   "device_import_assigned",
   "chat_mention",
+  "points_granted",
+  "points_reversed",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -22,6 +24,7 @@ export const NOTIFICATION_ENTITY_TYPES = [
   "device",
   "device_handoff",
   "room",
+  "points",
 ] as const;
 export type NotificationEntityType = (typeof NOTIFICATION_ENTITY_TYPES)[number];
 
@@ -52,6 +55,8 @@ export type NotificationPayload = {
   sender?: string;
   excerpt?: string;
   messageId?: string;
+  /** points_granted / points_reversed: the whole points amount, positive. */
+  amount?: number;
 };
 
 /** One event for one recipient, before it is written. */

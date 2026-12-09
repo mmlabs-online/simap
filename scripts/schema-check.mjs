@@ -3579,6 +3579,58 @@ try {
     );
   }
 
+  // 34 points notifications and budget index (SIM-146)
+  check(
+    "34 points_granted and points_reversed with entity type points accepted",
+    (await tx(async () => {
+      await ntfIns("points_granted", "points", '{"amount":20}')();
+      await ntfIns("points_reversed", "points", '{"amount":20}')();
+    }, false)) === null,
+  );
+  check(
+    "34 every previous kind and entity type still accepted",
+    (await tx(async () => {
+      for (const k of [
+        "seat_request_approved",
+        "seat_request_rejected",
+        "seat_assigned",
+        "seat_released",
+        "device_transfer_waiting",
+        "device_return_confirmed",
+        "device_extension_approved",
+        "device_extension_rejected",
+        "work_seat_request",
+        "work_device_return",
+        "work_device_extension",
+        "device_import_assigned",
+        "chat_mention",
+      ]) {
+        await ntfIns(k)();
+      }
+      for (const t of ["seat", "seat_request", "device", "device_handoff", "room"]) {
+        await ntfIns("seat_assigned", t)();
+      }
+    }, false)) === null,
+  );
+  check(
+    "34 unknown kind and entity type refused (23514 with the constraint names)",
+    refused(
+      await tx(ntfIns("points_granted_other", "points")),
+      "23514",
+      "notifications_kind_check",
+    ) &&
+      refused(
+        await tx(ntfIns("points_granted", "points_x")),
+        "23514",
+        "notifications_entity_type_check",
+      ),
+  );
+  check(
+    "34 points_ledger_org_actor_month_idx exists",
+    (await rows(`select 1 from pg_indexes where indexname = 'points_ledger_org_actor_month_idx'`))
+      .length === 1,
+  );
+
   // extras
   const reqIns = q(
     `insert into seat_requests (org_id, seat_id, subject_id, created_by_id) values ($1, $2, $3, $3)`,

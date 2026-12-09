@@ -155,6 +155,36 @@ export function deviceImportAssigned(
   };
 }
 
+/** NTF-01 / OQ-142: a Manager+ granted points. Entity = the ledger row; payload carries the amount. */
+export function pointsGranted(
+  memberId: string,
+  ledgerId: string,
+  amount: number,
+): NotificationEvent {
+  return {
+    memberId,
+    kind: "points_granted",
+    entityType: "points",
+    entityId: ledgerId,
+    payload: { amount },
+  };
+}
+
+/** NTF-01 / OQ-142: an Admin reversed a ledger row of the member. `amount` is positive; entity = the reversal row. */
+export function pointsReversed(
+  memberId: string,
+  reversalId: string,
+  amount: number,
+): NotificationEvent {
+  return {
+    memberId,
+    kind: "points_reversed",
+    entityType: "points",
+    entityId: reversalId,
+    payload: { amount },
+  };
+}
+
 const SENDER_MAX = 80;
 
 /** NTF-01 / D132: a chat message mentions these members (one event per distinct id). Entity = the room; the message id is in the payload (bigint does not fit entity_id). */
@@ -217,6 +247,9 @@ export function toNotificationDto(r: NotificationRow): NotificationDto {
   }
   if (typeof p.count === "number" && Number.isInteger(p.count) && p.count > 0) {
     payload.count = p.count;
+  }
+  if (typeof p.amount === "number" && Number.isSafeInteger(p.amount) && p.amount > 0) {
+    payload.amount = p.amount;
   }
   return {
     id: r.id,
