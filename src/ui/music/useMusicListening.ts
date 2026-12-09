@@ -1,26 +1,35 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { listenView, readListening, writeListening, type ListenView } from "@/lib/music/listen";
-import { listenGain, listenerOf, type FootRect } from "@/lib/music/falloff";
+import {
+  RESUME_VOLUME,
+  clampVolume,
+  listenView,
+  loadVolume,
+  toggledVolume,
+  volumeGain,
+  writeVolume,
+  type ListenView,
+} from "@/lib/music/listen";
+import { finalGain, listenGain, listenerOf, type FootRect } from "@/lib/music/falloff";
 import { playbackPlan } from "@/lib/music/sync";
 import type { Tile } from "@/lib/sprites/walk-path";
 import { createMusicPlayer, htmlAudioPort, type MusicPlayer, type PlayerStatus } from "./player";
 import type { RoomMusicApi } from "./room-music-api";
 import type { RoomMusicSnapshot } from "./useRoomMusic";
 
-/** The per-browser mute choice with in-tab change notification (the key is global: not per org or room, D173). */
+/** The per-browser volume (0 = off) with in-tab change notification (the key is global: not per org or room, D175). */
 export function createListenStore(getStorage: () => Storage) {
-  let value: boolean | null = null;
+  let value: number | null = null;
   const subs = new Set<() => void>();
   return {
-    get(): boolean {
-      value ??= readListening(getStorage);
+    get(): number {
+      value ??= loadVolume(getStorage);
       return value;
     },
-    set(on: boolean) {
-      value = on;
-      writeListening(getStorage, on);
+    set(v: number) {
+      value = clampVolume(v);
+      writeVolume(getStorage, value);
       for (const f of subs) f();
     },
     subscribe(f: () => void) {
@@ -35,12 +44,13 @@ export const listenStore = createListenStore(() => localStorage);
 type GestureTarget = Pick<Document, "addEventListener" | "removeEventListener">;
 
 /**
- * Runs `onGesture` once on the first click or key anywhere on the page (capture phase) and removes itself. Events from
+ * Runs `onGesture` once on the first click, tap or key anywhere on the page (capture phase) and removes itself. It
+ * listens to `pointerup` because touch browsers grant user activation on release, not on `pointerdown`. Events from
  * inside the mute button (`data-music-toggle`) are skipped: its own click handler starts the audio.
  */
 export function onFirstGesture(doc: GestureTarget, onGesture: () => void): () => void {
   const stop = () => {
-    doc.removeEventListener("pointerdown", handler, true);
+    doc.removeEventListener("pointerup", handler, true);
     doc.removeEventListener("keydown", handler, true);
   };
   function handler(e?: Event) {
@@ -49,37 +59,40 @@ export function onFirstGesture(doc: GestureTarget, onGesture: () => void): () =>
     stop();
     onGesture();
   }
-  doc.addEventListener("pointerdown", handler, true);
+  doc.addEventListener("pointerup", handler, true);
   doc.addEventListener("keydown", handler, true);
   return stop;
 }
 
-/** The mute button click: store the choice, then (inside the click, so the browser allows audio) start or stop. */
-export function toggleListening(i: {
-  on: boolean;
-  /** The button's view: while `needs-gesture` a click starts audio and keeps listening on. */
-  view: ListenView;
+/**
+ * A volume change (slider or mute button): store it, set the gain first (so the first audio plays at the right level),
+ * then start or stop listening on the 0 boundary. Raising from 0, or moving while waiting for a gesture, unlocks audio
+ * (the change is the user gesture).
+ */
+export function changeVolume(i: {
+  prev: number;
+  next: number;
+  /** Listening is on but audio still needs a gesture. */
+  waiting: boolean;
   store: Pick<typeof listenStore, "set">;
-  player: Pick<MusicPlayer, "setListening" | "unlock"> | null;
+  player: Pick<MusicPlayer, "setGain" | "setListening" | "unlock"> | null;
+  gainAt: (v: number) => number;
   onUnlocked: () => void;
 }) {
-  if (i.on && i.view === "needs-gesture") {
-    i.player?.unlock();
-    i.onUnlocked();
-    return;
-  }
-  const next = !i.on;
-  i.store.set(next);
-  i.player?.setListening(next);
-  if (next) {
+  const v = clampVolume(i.next);
+  i.store.set(v);
+  i.player?.setGain(i.gainAt(v));
+  if (v > 0 !== i.prev > 0) i.player?.setListening(v > 0);
+  if (v > 0 && (i.prev === 0 || i.waiting)) {
     i.player?.unlock();
     i.onUnlocked();
   }
 }
 
 /**
- * Listening for the shown room (PRE-13). Off by default; the player is created per `[api, roomId]` and disposed on a
- * room change or unmount, so audio stops at once. Returns the button's view, the player status and `toggle`.
+ * Listening for the shown room (PRE-13, D175). Off (volume 0) by default; the player is created per `[api, roomId]` and disposed on a
+ * room change or unmount, so audio stops at once. Returns the view, the player status, the `volume`, `setVolume`,
+ * `toggleMute` and `onListenerTile`.
  */
 export function useMusicListening(
   api: RoomMusicApi,
@@ -91,27 +104,34 @@ export function useMusicListening(
   /** The shown room's jukebox footprint in tiles (null: none placed or the map is not loaded for this room). */
   jukebox: FootRect | null,
 ) {
-  const on = useSyncExternalStore(listenStore.subscribe, listenStore.get, () => false);
+  const volume = useSyncExternalStore(listenStore.subscribe, listenStore.get, () => 0);
+  const on = volume > 0;
   const [unlocked, setUnlocked] = useState(false);
   const [status, setStatus] = useState<PlayerStatus>("idle");
   const [player, setPlayer] = useState<MusicPlayer | null>(null);
   const source = music?.state.source ?? null;
-  const latest = useRef({ refresh, player, roomId, steer: hearLounge, jukebox, source });
-  latest.current = { refresh, player, roomId, steer: hearLounge, jukebox, source };
+  const latest = useRef({ refresh, player, roomId, steer: hearLounge, jukebox, source, volume });
+  latest.current = { refresh, player, roomId, steer: hearLounge, jukebox, source, volume };
+  const lastOn = useRef(RESUME_VOLUME);
+  useEffect(() => {
+    if (volume > 0) lastOn.current = volume;
+  }, [volume]);
   // The own character's last reported tile (RoomMap), with the room it was reported for.
   const reportRef = useRef<{ roomId: string | null; tile: Tile | null } | null>(null);
+  const baseGain = useCallback(() => {
+    const l = latest.current;
+    return gainFor({
+      source: l.source,
+      steer: l.steer,
+      roomId: l.roomId,
+      report: reportRef.current,
+      rect: l.jukebox,
+    });
+  }, []);
   const pushGain = useCallback(() => {
     const l = latest.current;
-    l.player?.setGain(
-      gainFor({
-        source: l.source,
-        steer: l.steer,
-        roomId: l.roomId,
-        report: reportRef.current,
-        rect: l.jukebox,
-      }),
-    );
-  }, []);
+    l.player?.setGain(finalGain(volumeGain(l.volume), baseGain()));
+  }, [baseGain]);
   /** RoomMap reports where the own character is (per walk frame and at rest); `null`: steering with no position. */
   const onListenerTile = useCallback(
     (tile: Tile | null) => {
@@ -122,7 +142,7 @@ export function useMusicListening(
   );
   useEffect(() => {
     pushGain();
-  }, [pushGain, player, hearLounge, jukebox, source, roomId]);
+  }, [pushGain, player, hearLounge, jukebox, source, roomId, volume]);
 
   useEffect(() => {
     if (navigator.userActivation?.hasBeenActive) setUnlocked(true);
@@ -167,18 +187,24 @@ export function useMusicListening(
   }, [waiting]);
 
   const view: ListenView = listenView({ on, unlocked: unlocked && status !== "needs-gesture" });
-  const toggle = useCallback(
-    () =>
-      toggleListening({
-        on,
-        view,
+  const setVolume = useCallback(
+    (next: number) =>
+      changeVolume({
+        prev: latest.current.volume,
+        next,
+        waiting,
         store: listenStore,
         player: latest.current.player,
+        gainAt: (v) => finalGain(volumeGain(v), baseGain()),
         onUnlocked: () => setUnlocked(true),
       }),
-    [on, view],
+    [waiting, baseGain],
   );
-  return { view, status, toggle, onListenerTile };
+  const toggleMute = useCallback(
+    () => setVolume(toggledVolume(latest.current.volume, lastOn.current)),
+    [setVolume],
+  );
+  return { view, status, volume, setVolume, toggleMute, onListenerTile };
 }
 
 /** The volume for the current source, viewer and jukebox (PRE-14, PRE-15). */

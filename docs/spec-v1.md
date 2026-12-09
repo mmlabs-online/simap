@@ -1747,13 +1747,18 @@ the spirit of D78: no listening history, never in exports, search (DSH-02), the 
   choice.
 
 *Listening* (check-in view only; the layout editor and every other page are silent)
-- [ ] Audio is **off by default**. A **mute button in the top-right corner of the map** (Ming, 2026-12-08), drawn
-  over the map frame on the check-in view and always shown there, turns listening on or off with one click: a speaker
-  icon with a text label or tooltip, `aria-pressed`, never by colour alone (D98), a 44 px touch target at 390 px, and
-  it never covers the map's own controls. The choice is one global mute **remembered per browser** (local storage; not
-  a server setting, not per org or room).
-  Browsers block autoplay: when listening is on but the page has had no user gesture yet, the mute button reads "Click to
-  listen" and the first click or key on the page starts audio. Off: nothing is fetched or played.
+- [ ] Audio is **off by default**. A **volume slider** (0 to 100 % in steps of 5; position Ming, 2026-12-08, slider
+  Ming, 2026-12-09, D175) sits in the top-right corner of the map, drawn over the map frame on the check-in view and
+  always shown there. **0 means off.** The speaker icon beside it shows off or on by its shape and is a button that
+  mutes, or restores the last level above 0, with one click. The slider is named "Music volume"; its value shows as a
+  percentage or "Off" in visible text and to screen readers, never by colour alone (D98). It has a 44 px touch target at
+  390 px and never covers the map's own controls. There is one global volume **remembered per browser** (local storage;
+  not a server setting, not per org or room), default 0. A browser that had listening on under the former mute button
+  starts at 50 %. The heard level is the volume times the source's level: PRE-14 falloff for a jukebox; a lounge has no
+  falloff (PRE-15).
+  Browsers block autoplay: with the volume above 0 and no user gesture yet, "Click to listen" shows under the slider and
+  the first click or key on the page starts audio; moving the slider counts. Off (volume 0): nothing is fetched or
+  played, and going to 0 stops and releases audio at once.
 - [ ] Only the shown room's source plays. Switching rooms or leaving the check-in view stops it at once. A hidden tab
   keeps playing (the signal stream still pauses, PRE-06); while hidden the client makes only the track-end re-read,
   and it re-reads again when the tab shows.
@@ -1801,7 +1806,7 @@ the spirit of D78: no listening history, never in exports, search (DSH-02), the 
   Every change is audited. Unmarking stops playback and empties the queue. A disabled room keeps the mark but plays
   nothing and has no queue (ROO-03).
 - [ ] **One source per room** (OQ-162): in a lounge the room's jukebox, if placed, is silent and its controls are
-  hidden (its playlist is kept); the lounge plays room-wide at one volume for every listener, with no distance falloff.
+  hidden (its playlist is kept); the lounge plays room-wide with no distance falloff: every listener hears it at their own volume (PRE-13), the same anywhere in the room (D175).
 - [ ] **Add.** Any member of every tier with an active check-in in the lounge room adds a track from the org library to
   the shared queue (OQ-155: library tracks only; no member uploads, no links). Refusals: no active check-in 409
   `not_checked_in`; checked in to another room 422 `not_checked_in_here` (as PRE-09); no member row (the D86
@@ -2768,8 +2773,9 @@ phase C lounge; Admin-only jukebox control; lounge open to every checked-in tier
 an org library on Drive with a licence confirmation; in-memory playback state with a data-free signal and client-side
 offsets; muted by default with a per-browser mute; D157 amended for music only). Ming answered OQ-153, OQ-154,
 OQ-156, OQ-157, OQ-160, OQ-161 and OQ-165 and part of OQ-152 on 2026-12-08 (D174); a hidden tab keeps playing and a
-mute button sits in the map's top-right corner (D174). The other points stay open with PM defaults; the spec is
-written to the answers and defaults.
+mute button sits in the map's top-right corner (D174). D175 (Ming, 2026-12-09) replaces the mute button with a
+per-browser volume slider (0 = off). The other points stay open with PM defaults; the spec is written to the answers
+and defaults.
 - **OQ-152 Formats and size limits.** Answered in part (Ming, D174): MP3 and MP4 (`.mp4` / `.m4a` with AAC audio;
   only the audio plays). Still open, default: at most 10 MB per file and 10 minutes per track (the client downloads the
   whole file before playing, so larger files start late). Alternative: 20–50 MB per file with Range streaming, which
