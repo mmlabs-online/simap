@@ -257,6 +257,10 @@ try {
     "1 later run applies points_ledger",
     later.some((l) => l.includes("points_ledger")),
   );
+  check(
+    "1 later run applies missions",
+    later.some((l) => l.includes("missions")),
+  );
   const second = await run();
   check("1 second run is up to date", second.length === 1 && second[0] === "up to date");
 
@@ -3647,6 +3651,78 @@ try {
     (await rows(`select 1 from pg_indexes where indexname = 'points_ledger_org_actor_month_idx'`))
       .length === 1,
   );
+
+  // 35 missions (SIM-168)
+  {
+    const tables = await rows(
+      `select relname from pg_class where relkind = 'r' and relname in ('missions', 'mission_claims')`,
+    );
+    check("35 missions and mission_claims exist", tables.length === 2);
+    const wantCons = [
+      "missions_pkey",
+      "missions_org_id_key",
+      "missions_created_by_fkey",
+      "missions_title_check",
+      "missions_description_check",
+      "missions_link_check",
+      "missions_reward_check",
+      "missions_max_claimants_check",
+      "missions_status_check",
+      "missions_closed_check",
+      "mission_claims_pkey",
+      "mission_claims_org_id_key",
+      "mission_claims_org_mission_member_key",
+      "mission_claims_mission_fkey",
+      "mission_claims_member_fkey",
+      "mission_claims_decided_by_fkey",
+      "mission_claims_status_check",
+      "mission_claims_note_check",
+      "mission_claims_decided_check",
+    ];
+    const haveCons = await rows(`select conname from pg_constraint where conname = any($1)`, [
+      wantCons,
+    ]);
+    check("35 all 19 mission constraints exist", haveCons.length === wantCons.length);
+    const wantIdx = [
+      "missions_org_open_idx",
+      "missions_org_created_by_idx",
+      "mission_claims_org_member_idx",
+      "mission_claims_org_mission_pending_idx",
+    ];
+    const haveIdx = await rows(`select 1 from pg_indexes where indexname = any($1)`, [wantIdx]);
+    check("35 all 4 mission indexes exist", haveIdx.length === wantIdx.length);
+    const bMember = seedRows(B).members[0].id;
+    const msIns = (/** @type {string} */ title, /** @type {string} */ creator) =>
+      c.query(
+        `insert into missions (org_id, title, reward_points, created_by) values ($1, $2, 5, $3) returning id`,
+        [A.org, title, creator],
+      );
+    check(
+      "35 empty title refused (missions_title_check)",
+      refused(await tx(() => msIns("", m1.id)), "23514", "missions_title_check"),
+    );
+    check(
+      "35 duplicate claim refused (23505 mission_claims_org_mission_member_key)",
+      refused(
+        await tx(async () => {
+          const ms = await msIns("Survey", m1.id);
+          const claim = () =>
+            c.query(
+              `insert into mission_claims (org_id, mission_id, member_id) values ($1, $2, $3)`,
+              [A.org, ms.rows[0].id, m1.id],
+            );
+          await claim();
+          await claim();
+        }, false),
+        "23505",
+        "mission_claims_org_mission_member_key",
+      ),
+    );
+    check(
+      "35 other org member as created_by refused (23503 missions_created_by_fkey)",
+      refused(await tx(() => msIns("Survey", bMember)), "23503", "missions_created_by_fkey"),
+    );
+  }
 
   // extras
   const reqIns = q(
