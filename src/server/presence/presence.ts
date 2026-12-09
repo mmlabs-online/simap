@@ -12,6 +12,8 @@ import type { ProviderCheckInInput } from "@/lib/validate/provider-checkin";
 import { writeAudit } from "@/server/audit/write";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { beforeCutoff } from "@/lib/points/auto";
+import { grantAuto } from "@/server/points/auto";
 import { notifyRoom } from "@/server/realtime/notify";
 import { ACTIVE_COLUMNS, activeWhere, CHECKED_IN_AT, PRESENCE_FROM } from "./sql";
 
@@ -220,6 +222,14 @@ export function checkIn(
       meta: { room: room[0].code, seat: seat!.code, reopened: decision === "reopen" },
     });
     await notifyRoom(c, scope, roomId, "presence");
+    if (decision === "insert") {
+      await grantAuto(c, scope, {
+        memberId,
+        source: "checkin_early",
+        ref: today,
+        when: (s) => beforeCutoff(now, s.checkinCutoffMinutes),
+      });
+    }
     return toDto((await loadActive(c, scope, memberId, today))!);
   });
 }
@@ -303,6 +313,12 @@ export async function applyProviderCheckIn(
       meta: { room: room[0].code, seat: seat!.code, reopened: false, source: "provider", provider },
     });
     await notifyRoom(c, scope, room[0].id, "presence");
+    await grantAuto(c, scope, {
+      memberId,
+      source: "checkin_early",
+      ref: today,
+      when: (s) => workDateUtc7(at) === today && beforeCutoff(at, s.checkinCutoffMinutes),
+    });
     return "applied";
   });
   if (!r.ok) throw new Error("applyProviderCheckIn: unexpected refusal");

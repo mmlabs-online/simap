@@ -1,0 +1,49 @@
+# SIM-173: Monthly ranking: top 10 earned this month and own rank
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P3 |
+| Size | M |
+| Areas | api, ui, security |
+| Gate | none |
+| Depends on | SIM-146, SIM-149, SIM-170 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-09 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+Members see a friendly monthly top 10 by points earned, inside their own org only.
+
+## Scope reference
+`docs/spec-v1.md` PTS-08 bullets 1–2 (P4; D141); OQ-151; PTS-10; R6.
+
+## Scope
+- `GET` ranking for the current UTC+7 calendar month (and the previous month, OQ-151): top 10 by points **earned** (spending never lowers rank), plus the viewer's own rank and points; ties share a rank and are ordered by display name; 0 earned, deactivated and super-admin accounts excluded. Token's org only.
+- Ranking view reached from the Points tab and the Missions list: rank, pixel head, display name, points; own row highlighted by text, not colour alone.
+- Visible to every member while points are on; never exported or on the Dashboard.
+
+## Out of scope
+- Cross-org total (SIM-174).
+
+## Acceptance criteria
+- [ ] The API returns the top 10 and the viewer's own rank with the tie and exclusion rules, unit-tested.
+- [ ] Earned sums ignore spending and reversals count as the ledger defines.
+- [ ] The view shows current and previous month, reachable from both entry points.
+- [ ] No cross-org query; another org's data never appears (R6).
+- [ ] Keyboard-operable, labelled, usable at 390 px.
+
+## Technical notes
+- Files: `src/app/api/points/ranking/**`, `src/server/points/ranking.ts`, `src/lib/points/ranking.ts` (tie rule), `src/ui/points/Ranking*.tsx`, copy (+ tests).
+- Risks / open questions: Whether reversals of earned points reduce the month's earned total (default: yes, as the ledger sum).
+
+## Test plan
+- Unit: Pure tie and exclusion helpers; `test:db` for the query; view markup.
+- Manual: Ranking view in `pnpm dev`.
+
+## Notes / answers from Ming
+Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket cho PTS-06 đến PTS-09").
+
+## Handoff

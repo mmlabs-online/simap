@@ -1,0 +1,49 @@
+# SIM-177: Wardrobe shop UI: Admin price field and Unlock in the character picker
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P3 |
+| Size | M |
+| Areas | ui, ux |
+| Gate | none |
+| Depends on | SIM-176, SIM-149 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-09 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+Admins price items on the Characters page; members see prices, unlock items and keep what they own.
+
+## Scope reference
+`docs/spec-v1.md` PTS-09 bullets 1–3; VIS-06 Configurations → Characters; POR-06 picker.
+
+## Scope
+- Configurations → Characters: price field per wardrobe item (empty = free).
+- POR-06 picker: a locked priced item shows its price and **Unlock**, enabled only when the balance covers it; confirm dialog states purchases are final; "Owned" group for unlocked items.
+- Clear messages for `not_enough_points`, `already_unlocked`, `item_locked`.
+- Copy in the existing characters / portal copy files.
+
+## Out of scope
+- Discounts, refunds or gifting.
+
+## Acceptance criteria
+- [ ] An Admin sets and clears a price and sees it in the list.
+- [ ] A member unlocks an item they can afford, the balance drops, and the item moves to Owned.
+- [ ] Unlock is disabled with a reason when the balance is too low; refusals show clear messages.
+- [ ] Keyboard-operable, labelled, usable at 390 px, prices never by colour alone.
+
+## Technical notes
+- Files: Characters config UI, the POR-06 picker components, copy (+ tests).
+- Risks / open questions: Whether the picker shows the member's balance next to prices (default: yes).
+
+## Test plan
+- Unit: Markup and state tests; API client with a fake fetcher.
+- Manual: Admin and member walk-through in `pnpm dev`.
+
+## Notes / answers from Ming
+Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket cho PTS-06 đến PTS-09").
+
+## Handoff

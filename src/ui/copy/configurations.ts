@@ -9,5 +9,6 @@ export const configurationsCopy = {
     characters: "Choose the colours and hair styles members can pick for their character.",
     theme: "Turn a seasonal colour theme on or off for everyone.",
     music: "Upload and manage the tracks your office can play.",
+    points: "Turn points on or off and set the point values and limits.",
   } satisfies Record<ConfigChildId, string>,
 };

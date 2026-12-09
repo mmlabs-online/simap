@@ -5,6 +5,7 @@ import type { WalkGrid } from "@/lib/sprites/walk-path";
 import {
   distanceToFootprint,
   falloffGain,
+  finalGain,
   jukeboxRect,
   listenGain,
   listenerOf,
@@ -149,5 +150,22 @@ describe("listenerOf", () => {
     expect(
       listenerOf({ steer: true, roomId: "r", report: { roomId: "r", tile: null } }),
     ).toBeNull();
+  });
+});
+
+describe("finalGain", () => {
+  it("multiplies the volume by the source level", () => {
+    expect(finalGain(0.5, 0.5)).toBe(0.25);
+    expect(finalGain(0.5, 0.3)).toBeCloseTo(0.15);
+  });
+  it("a lounge (base 1) is the volume alone; volume 0 is silent", () => {
+    expect(finalGain(0.4, 1)).toBe(0.4);
+    expect(finalGain(0, 1)).toBe(0);
+  });
+  it("clamps to 0..1 and NaN gives 0", () => {
+    expect(finalGain(2, 1)).toBe(1);
+    expect(finalGain(-0.5, 1)).toBe(0);
+    expect(finalGain(Number.NaN, 1)).toBe(0);
+    expect(finalGain(1, Number.NaN)).toBe(0);
   });
 });
