@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-09 |
-| Claimed by | claude@2026-12-10T01:19+07:00 |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -58,3 +58,11 @@ Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket 
 ### 2026-12-10 — claude — PLANNING (waiting)
 - Plan approved in batch 2026-12-09-2 (merge approved); build waits until SIM-168 (PR #388, High) is merged by Ming.
 - Next: `/run-batch --resume`.
+
+### 2026-12-10 — claude — DONE
+- Agent calls: 11, tokens ~731k (api-platform-engineer×1 40k, planner×1 132k, implementer×3 123k+78k+26k, reviewer×3 84k+68k+26k, security-ai-generated-code-auditor×3 74k+57k+23k).
+- Done: missions API in two slices on one plan. Slice A: list, manage, my-claims, detail, create, edit, close, claim (mission row locked, count after lock), withdraw; uuid ids → 404; links via `new URL` (https, no userinfo, ≤ 2048). Slice B: bulk decide (conditional update before the ledger write, replay with the same ledger id, per-claim skips `not_found`/`not_pending`/`own_claim`/`member_not_assignable`/`over_budget`), `lockGrantor`/`usedInMonth` exported from grants.ts and shared. Review: slice A PASS; slice B REWORK 1 (decide missing from the points-off test; own_claim by sub for super-admins) fixed; re-review PASS. Security: no 🔴/🟡.
+- Ming's answers applied: no notification in this ticket (Q1, follow-up ticket); User refused by the wrapper with 403 (Q2).
+- Tier: medium; merge approved in batch 2026-12-09-2.
+- Follow-ups: ticket for claimant notification on approve/reject (Q1); a reject of one's own claim is allowed (guard is approve-only) — confirm intent; per-grant cap not re-checked at decide (spec); SIM-170 renders links with `rel="noopener noreferrer"` and shows the host.
+- Next: PR, CI, merge under the batch merge rule; then SIM-170.

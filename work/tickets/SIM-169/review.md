@@ -1,4 +1,4 @@
-Verdict: REWORK
+Verdict: PASS
 ## Attempt 1 — slice A — 2026-12-10
 
 Scope of this review: slice A only (missions and claims; plan "Split proposal" → Slice A: Approach 1, 2, 3 types move, 4, 5, 6, 7, 9 and the seven slice A routes). Slice B (bulk decide, `lockGrantor` / `usedInMonth` export, decide route and tests, AC 3) is not built yet and is not judged here; AC 3 and the decide parts of AC 4 / AC 5 stay open for the slice B review.
@@ -100,3 +100,34 @@ None (security-review.md slice B: 0 🔴, 0 🟡, 2 💭; 💭1 is raised here a
 - Per-grant cap is not re-checked at approval (spec: create and edit only); security noted it for Ming's awareness.
 - Q1: claim decision notifications ticket after SIM-170.
 - SIM-170: render `mission.link` safely (slice A security follow-up).
+
+## Attempt 2 — slice B rework 1 — 2026-12-10
+Verdict: PASS
+
+Scope: rework diff `62f4915f..HEAD` (HEAD 7ff133bf), on top of the slice A PASS and the slice B attempt 1 findings. This verdict closes the whole ticket (both slices).
+
+### Checks (run by reviewer, worktree /home/user/simap-wt169, HEAD 7ff133bf)
+- `pnpm format:check` — exit 0.
+- `pnpm typecheck` — exit 0.
+- `pnpm check:layers` — exit 0, "1937 files, no violations".
+- `pnpm test` — exit 0, 760 files passed / 1 skipped; 7742 tests passed / 7 skipped.
+- `pnpm build` — exit 0; `/api/missions/[id]/claims/decide` listed.
+- `pnpm test:db` (`DATABASE_URL=postgres://simap:simap@127.0.0.1:5432/simap`) — exit 0, 61 files, 922 tests passed (921 + the new one).
+- All match impl-log "Rework 1".
+
+### Attempt 1 issues
+- [x] Issue 1 (🔴, points off misses decide) — fixed: `missions-api.db.test.ts:80-84` calls `decideClaims` in the `rs` array (expects 409 `points_off`) and `:89` asserts `points_ledger` count 0.
+- [x] Issue 2 (🟡, `own_claim` for super-admins by sub) — fixed: claim select returns `mb.sub` (`missions.ts:565`), guard `k.member_id === me || (k.sub !== null && k.sub === ctx.sub)` (`:606`). The sub is used only in the comparison; it is not in the report, audit payload or ledger row. New test `› decide › "super-admin whose sub owns a member row cannot approve that member's own claim"` (`missions-api.db.test.ts:511-525`): `own_claim`, ledger count 0. Reviewer reverted the guard locally to the old `k.member_id === me` and ran that test alone: it fails (1 failed), then restored the file; the test proves the fix.
+
+### Acceptance criteria
+AC 1-5 as in "Attempt 1 — slice B"; the AC 3 / PTS-02 points-off gap is closed by Issue 1. No regressions: full unit and DB suites green.
+
+### Scope and rules
+Changed files: `missions.ts`, `missions-api.db.test.ts` (both in the plan), `impl-log.md`, `ticket.md`. No out-of-plan files, no High path beyond the plan. R1/R2/R3/R6/R7 unchanged from attempt 1 (no new query, the select stays `org_id`-scoped through `orgQuery`). R5 met.
+
+### Nits (do not block)
+- Attempt 1 nits stand (helper name `spend(…, 1)`, race test assertion); not addressed, fine.
+- Working tree has an uncommitted change to `work/tickets/SIM-169/security-review.md` not made by this review; the orchestrator should commit or drop it.
+
+### Follow-ups (out of scope)
+As in attempt 1 (per-grant cap at approval for Ming's awareness; Q1 decision notifications after SIM-170; SIM-170 safe `mission.link` rendering).

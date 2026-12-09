@@ -139,3 +139,29 @@
 
 ### Follow-ups (out of scope)
 - None new. The SIM-170 UI follow-up from slice A (render links safely) still stands.
+
+## Attempt 2
+
+I re-checked the rework read-only. Slice B 💭1 (own_claim missed a super-admin's own claim) is fixed. There are no 🔴 or 🟡 findings. I did not run the checks or the DB tests; I only read the code.
+
+**The fix:**
+- The claim select now joins `members` on both `org_id` and `id` and returns `mb.sub` (/home/user/simap-wt169/src/server/points/missions.ts:565-568).
+- An approve is now skipped as `own_claim` when the claim is the decider's own member row, or when the claimant's `sub` equals `ctx.sub` (missions.ts:606).
+- The `sub !== null` check stops two null subs from counting as a match.
+- So a super-admin can no longer approve a claim made by a member row with their own identity, even though `myMemberId` gives them a different member id.
+
+**The sub never leaves the server:**
+- The decision report only contains `{id, ledgerEntryId, replay}` or `{id, code}` per claim (missions.ts:588-666).
+- The audit `meta` only contains `missionId`, `memberId`, `decision`, `amount` and `ledgerEntryId` (missions.ts:656-664).
+- The ledger `actor` and the audit `actorSub` are the decider's own `ctx.sub`, as before.
+- The claimant's `k.sub` is only used in the comparison at :606.
+
+**R6 still holds:** the query goes through `orgQuery`, filters on `k.org_id = $1`, and joins `members` on `org_id` too (missions.ts:565-567). The sub is only compared to the token's sub, never used to grant a role.
+
+**R7 still holds:** `own_claim` is a skip inside the 200 report and is checked before the update, ledger insert and audit write (missions.ts:606-609 vs 623-665). No 401/403 is returned after a side effect; the "not allowed" refusal stays a 409 (test :481-485).
+
+**Test:** "super-admin whose sub owns a member row cannot approve that member's own claim" (/home/user/simap-wt169/src/server/points/missions-api.db.test.ts:511-525) uses the claimant's sub with `access: "super_admin"`. It asserts the `own_claim` skip and that no ledger row is written.
+
+💭 (note, missions-api.db.test.ts:516-523) The new test only covers approve. A reject of that same claim still goes through, because the guard is approve-only, and nothing asserts that. This matches how own claims were already handled before the rework, so it is not a regression; a reject assertion could be added if that behaviour is intended.
+
+Follow-ups: none.
