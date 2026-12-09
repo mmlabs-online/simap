@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-08 |
 | Claimed by | — |
-| PR | — |
+| PR | [#385](https://github.com/mmlabs-online/simap/pull/385) |
 
 ## Goal
 Show each member their points and history in My Portal, and let Manager+ grant and Admins review and reverse points from the member page.
@@ -62,3 +62,6 @@ Points phase P1 (spec §6 PTS), proposed in mmlabs-online/simap#351 (2026-12-08)
 - Follow-ups: hide Grant on own row; SIM-148 save should call `usePointsGate().refresh()`; lock grant form after unknown outcome; Esc during grant submit; reverse reason via `pointsReason`; super-admin with linked member row.
 - Agent calls: 8 (3 consult/plan, implementer, security, reviewer, rework, re-review); tokens ~705k.
 - Next: PR, CI, merge under the batch merge rule.
+
+### 2026-12-09 — claude — MERGED
+- PR [#385](https://github.com/mmlabs-online/simap/pull/385) CI green (ci, image, tier), clean, risk:medium, merge approved → squash-merged by agent (64ebe4f).
