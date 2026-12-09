@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-09 |
-| Claimed by | claude@2026-12-10T00:24+07:00 |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -54,3 +54,7 @@ Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket 
 - Plan status BLOCKED only on Q1–Q2; both answered with the plan's defaults, so the plan is READY without re-plan. Built in two cycles (slice A missions and claims, slice B bulk decide and shared budget lock).
 
 ## Handoff
+
+### 2026-12-10 — claude — PLANNING (waiting)
+- Plan approved in batch 2026-12-09-2 (merge approved); build waits until SIM-168 (PR #388, High) is merged by Ming.
+- Next: `/run-batch --resume`.
