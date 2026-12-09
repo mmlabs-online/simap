@@ -52,4 +52,6 @@ Give Admins the points switch and settings, give every member their balance and 
 ## Notes / answers from Ming
 Points phase P1 (spec §6 PTS), proposed in mmlabs-online/simap#351 (2026-12-08).
 
+- Plan approved (2026-12-09, batch 2026-12-09-1); blocking questions answered with their defaults (Ming: "câu hỏi theo mặc định").
+
 ## Handoff
