@@ -1,0 +1,73 @@
+# SIM-167: Decor items: rug, wall picture, new plants and a coffee machine
+
+| Field | Value |
+|---|---|
+| State | PLANNING |
+| Priority | P2 |
+| Size | M |
+| Areas | db, security |
+| Gate | plan-approval |
+| Depends on | — |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-09 |
+| Claimed by | claude@2026-12-09T11:22:34Z |
+| PR | — |
+
+## Goal
+Give Admins more decoration items to place in a room: a rug, a wall picture, two new plants and a coffee machine
+on a small counter, so rooms look less bare.
+
+## Scope reference
+- `docs/spec-v1.md` data model *MapItem* and LAY-07 (D64, D66): one catalog row per library item, seeded per org.
+  This ticket adds new library keys the same way `jukebox` was added (SIM-153, D173). Requested by Ming in chat
+  (2026-12-09); the spec line listing library keys should name the new keys.
+- Style guide `docs/art/style-guide.md` §7 (sprite inventory) and §8b (placeholder art drawn in
+  `scripts/sprites/placeholders.mjs`).
+
+## Scope
+- New registry keys in `src/lib/sprites/keys.json`:
+  - rug, 2x1 tiles, non-blocking, drawn under furniture and avatars;
+  - wall picture frame, wall-mounted like `clock.wall` (no tile footprint, directions e/n/s/w);
+  - cactus and a tall potted plant (group `plant`, 1x1, blocking, shadow);
+  - coffee machine on a small kitchen counter (1x1, blocking, shadow).
+- Pixel placeholder drawers for each in `scripts/sprites/placeholders.mjs`, in the style guide palette; repacked
+  `public/sprites/office.png/json` (only the new frames change).
+- Forward-only migration: add the new keys to the map item seed for new orgs and backfill one catalog row per new key
+  into every existing org (expand only; previous image keeps working).
+- Mechanical updates: library counts, golden snapshots, `schema:check`, DB tests, style guide §7 inventory.
+
+## Out of scope
+- Real (pack) art for these items; Admin-created custom items (LAY-07 phase 3).
+- Any behaviour for the coffee machine (no interaction, no animation).
+
+## Acceptance criteria
+- [ ] The five new keys are in the registry and in `LIBRARY_ITEMS` as fixtures with the footprints, blocking and
+      directions above; the layout validator accepts them.
+- [ ] `pnpm sprites:pack` produces the atlas with a frame for every new key (and every direction of the wall picture);
+      no existing frame changes.
+- [ ] After the migration, every existing org and every new org has exactly one catalog row per new key, shown in the
+      "Add items" palette; running the migration twice is a no-op.
+- [ ] The rug never blocks walking and draws under furniture and avatars on the room map.
+- [ ] The wall picture places on a wall like `clock.wall` and draws in all four directions.
+- [ ] Style guide §7 lists the new keys; all checks pass (`format`, `typecheck`, `check:layers`, `test`, `build`;
+      `test:db` in CI).
+
+## Technical notes
+- Files: `src/lib/sprites/keys.json`, `scripts/sprites/placeholders.mjs`, `public/sprites/office.*`,
+  `src/lib/sprites/item-spec.ts`, `src/lib/validate/layout.ts` (FIXTURE_GROUPS if new groups), `db/migrations/*`,
+  `scripts/schema-check.mjs`, goldens/tests touched by SIM-153's jukebox key.
+- Follow SIM-153's jukebox commit (`0f90aa4`) as the template.
+- Open: which layer the rug uses (a new group on the `shadow`/floor layer vs `furniture` with a depth rule), and
+  whether reachability treats it as walkable — planner decides.
+- Pack source sheets are not in the repo, so the art is drawn in code.
+
+## Test plan
+- Unit: registry/library tests for the new keys; placeholder drawers render non-empty frames; committed atlas test.
+- DB: migration seeds and backfills one row per new key per org; idempotent.
+- Manual: place each item in the layout editor and view the room map (`pnpm sprites:contact` sheet attached to the PR).
+
+## Notes / answers from Ming
+- 2026-12-09: Ming picked rug, wall picture, new plants, coffee machine + counter; run as a ticket via `/run`.
+
+## Handoff
