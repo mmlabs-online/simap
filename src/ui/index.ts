@@ -45,6 +45,7 @@ export { ApprovalsPage } from "./requests/ApprovalsPage";
 export { RequestsRedirect } from "./requests/RequestsRedirect";
 export { DevicesPage } from "./devices/DevicesPage";
 export { PortalPage } from "./portal/PortalPage";
+export { MissionsPage } from "./missions/MissionsPage";
 export { DeviceDetailPage } from "./devices/DeviceDetailPage";
 export { SearchPage } from "./search/SearchPage";
 export { InvitePeople } from "./invitations/InvitePeople";

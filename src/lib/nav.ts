@@ -9,6 +9,7 @@ export type NavId =
   | "devices"
   | "members"
   | "portal"
+  | "missions"
   | "approvals"
   | "groups"
   | "audit"
@@ -37,6 +38,8 @@ export type NavItem = {
   minTier: Tier;
   /** `rail`: shown in the nav rail / bottom bar. `room`: contextual action on Room detail. */
   placement: "rail" | "room";
+  /** Shown only while the org has points turned on (PTS-06). */
+  needsPoints?: true;
   /** Sub-entries of a nav group (Configurations, SHL-05); the group itself is a top-level item. */
   children?: readonly NavItem[];
 };
@@ -47,6 +50,7 @@ export const CONFIGURATIONS_PATH = "/configurations";
 export const THEME_PATH = "/configurations/theme";
 export const MUSIC_PATH = "/configurations/music";
 export const POINTS_PATH = "/configurations/points";
+export const MISSIONS_PATH = "/missions";
 /** The Theme page (SHL-04, SIM-139) exists, so its entry is shown. */
 export const THEME_PAGE_READY = true;
 
@@ -75,6 +79,14 @@ const NAV_ITEMS: readonly NavItem[] = [
   { id: "members", href: "/members", icon: "group", minTier: "manager", placement: "rail" },
   { id: "portal", href: "/portal", icon: "person", minTier: "user", placement: "rail" },
   {
+    id: "missions",
+    href: MISSIONS_PATH,
+    icon: "flag",
+    minTier: "user",
+    placement: "rail",
+    needsPoints: true,
+  },
+  {
     id: "approvals",
     href: "/approvals",
     icon: "fact_check",
@@ -101,8 +113,10 @@ const NAV_ITEMS: readonly NavItem[] = [
 ];
 
 /** Hiding is UX only; the API enforces permissions (spec SYS-01). */
-export function navItemsFor(tier: Tier): NavItem[] {
-  const items = NAV_ITEMS.filter((item) => atLeastTier(tier, item.minTier));
+export function navItemsFor(tier: Tier, opts: { pointsOn?: boolean } = {}): NavItem[] {
+  const items = NAV_ITEMS.filter(
+    (item) => atLeastTier(tier, item.minTier) && (!item.needsPoints || opts.pointsOn === true),
+  );
   if (homeFor(tier) !== "checkin") return items;
   // A User's home is the check-in view at "/"; the Dashboard moves to its own path (PRE-01, D76).
   const mapped = items.map((item) =>
