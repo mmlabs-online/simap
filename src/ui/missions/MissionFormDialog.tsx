@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Button } from "../Button";
 import type { Mission } from "@/lib/points/missions";
 import { workDateUtc7 } from "@/lib/presence/work-date";
 import { useApiFetch } from "../auth/api-fetch-context";
-import { apiErrorMessage } from "../copy/api";
 import { missionsCopy } from "../copy/missions";
 import { DialogField, DialogTextarea, EntityFormDialog } from "../EntityFormDialog";
 import type { GrantLimits } from "../points/grant-form";
@@ -15,6 +15,7 @@ import {
   DESCRIPTION_MAX,
   descriptionLength,
   draftFrom,
+  firstErrorField,
   toEditBody,
   validateMissionDraft,
   type MissionDraft,
@@ -35,6 +36,11 @@ export type MissionFormDialogViewProps = {
   /** The due date's `min`: the UTC+7 day, or an older due date the mission already has. */
   minDate: string;
   submitting: boolean;
+  /** Set on each refused submit: the field to focus. `seq` makes a repeat of the same field fire again. */
+  focus?: { field: FormField; seq: number } | null;
+  /** The limits request failed (not points off): show this with a retry. */
+  limitsFailed?: boolean;
+  onRetryLimits?: () => void;
   onChange: (field: keyof MissionDraft, value: string) => void;
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
@@ -59,6 +65,19 @@ export function MissionFormDialogView(p: MissionFormDialogViewProps) {
     due: useId(),
     cap: useId(),
   };
+  const refs = {
+    title: useRef<HTMLInputElement>(null),
+    description: useRef<HTMLTextAreaElement>(null),
+    link: useRef<HTMLInputElement>(null),
+    reward: useRef<HTMLInputElement>(null),
+    maxClaimants: useRef<HTMLInputElement>(null),
+    dueDate: useRef<HTMLInputElement>(null),
+  };
+  const focus = p.focus ?? null;
+  useEffect(() => {
+    if (focus) refs[focus.field].current?.focus();
+    // only a new request moves focus
+  }, [focus?.seq]);
   const f = missionsCopy.form;
   const editing = p.mission !== undefined;
   const invalid = (k: FormField) => (p.errors[k] ? true : undefined);
@@ -76,12 +95,21 @@ export function MissionFormDialogView(p: MissionFormDialogViewProps) {
       onClose={p.onClose}
       onSubmit={p.onSubmit}
     >
+      {p.limitsFailed && (
+        <div className="flex flex-wrap items-center gap-2 text-label text-danger" role="alert">
+          <span className="min-w-0 break-words">{f.limitsFailed}</span>
+          <Button variant="outlined" onClick={p.onRetryLimits}>
+            {f.limitsRetry}
+          </Button>
+        </div>
+      )}
       <DialogField
         label={f.titleLabel}
         icon="flag"
         type="text"
         autoComplete="off"
         value={p.draft.title}
+        ref={refs.title}
         aria-invalid={invalid("title")}
         aria-describedby={p.errors.title ? ids.title : undefined}
         onChange={(e) => p.onChange("title", e.target.value)}
@@ -91,6 +119,7 @@ export function MissionFormDialogView(p: MissionFormDialogViewProps) {
         label={f.descriptionLabel}
         rows={4}
         value={p.draft.description}
+        ref={refs.description}
         aria-invalid={invalid("description")}
         aria-describedby={p.errors.description ? ids.description : undefined}
         onChange={(e) => p.onChange("description", e.target.value)}
@@ -108,6 +137,7 @@ export function MissionFormDialogView(p: MissionFormDialogViewProps) {
         inputMode="url"
         autoComplete="off"
         value={p.draft.link}
+        ref={refs.link}
         aria-invalid={invalid("link")}
         aria-describedby={`${ids.link}-hint${p.errors.link ? ` ${ids.link}` : ""}`}
         onChange={(e) => p.onChange("link", e.target.value)}
@@ -123,6 +153,7 @@ export function MissionFormDialogView(p: MissionFormDialogViewProps) {
         inputMode="numeric"
         autoComplete="off"
         value={p.draft.reward}
+        ref={refs.reward}
         aria-invalid={invalid("reward")}
         aria-describedby={`${ids.cap}${p.errors.reward ? ` ${ids.reward}` : ""}`}
         onChange={(e) => p.onChange("reward", e.target.value)}
@@ -139,6 +170,7 @@ export function MissionFormDialogView(p: MissionFormDialogViewProps) {
         inputMode="numeric"
         autoComplete="off"
         value={p.draft.maxClaimants}
+        ref={refs.maxClaimants}
         aria-invalid={invalid("maxClaimants")}
         aria-describedby={`${ids.max}-hint${p.errors.maxClaimants ? ` ${ids.max}` : ""}`}
         onChange={(e) => p.onChange("maxClaimants", e.target.value)}
@@ -153,6 +185,7 @@ export function MissionFormDialogView(p: MissionFormDialogViewProps) {
         type="date"
         min={p.minDate}
         value={p.draft.dueDate}
+        ref={refs.dueDate}
         aria-invalid={invalid("dueDate")}
         aria-describedby={`${ids.due}-hint${p.errors.dueDate ? ` ${ids.due}` : ""}`}
         onChange={(e) => p.onChange("dueDate", e.target.value)}
@@ -188,6 +221,9 @@ export function MissionFormDialog({
   const [general, setGeneral] = useState<string | null>(null);
   const [limits, setLimits] = useState<GrantLimits | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [focus, setFocus] = useState<{ field: FormField; seq: number } | null>(null);
+  const [limitsFailed, setLimitsFailed] = useState(false);
+  const [limitsTry, setLimitsTry] = useState(0);
   const busy = useRef(false);
   const markOff = gate.markOff;
   const today = workDateUtc7(new Date());
@@ -198,27 +234,35 @@ export function MissionFormDialog({
       .limits()
       .then((r) => {
         if (!live) return;
-        if (r.ok) return setLimits(r.value);
+        if (r.ok) {
+          setLimitsFailed(false);
+          return setLimits(r.value);
+        }
         if (r.code === "points_off") {
           markOff();
           return onClose();
         }
-        setGeneral(apiErrorMessage(r.code));
+        setLimitsFailed(true);
       });
     return () => {
       live = false;
     };
     // opening is the only trigger
-  }, [apiFetch]);
+  }, [apiFetch, limitsTry]);
+
+  function fail(errs: FieldErrors) {
+    setErrors(errs);
+    const field = firstErrorField(errs);
+    if (field) setFocus((f) => ({ field, seq: (f?.seq ?? 0) + 1 }));
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy.current || limits === null) return;
     const check = validateMissionDraft(draft, limits, today, mission);
     if (!check.ok) {
-      setErrors({ [check.field]: check.text });
       setGeneral(null);
-      return;
+      return fail({ [check.field]: check.text });
     }
     const edit = mission ? toEditBody(check.body, mission) : null;
     if (mission && edit && Object.keys(edit).length === 0) return onClose();
@@ -236,7 +280,7 @@ export function MissionFormDialog({
       return onClose();
     }
     if (action.kind === "reload") return onReload(action.text);
-    if (action.field) setErrors({ [action.field]: action.text });
+    if (action.field) fail({ [action.field]: action.text });
     else setGeneral(action.text);
   }
 
@@ -249,6 +293,12 @@ export function MissionFormDialog({
       limits={limits}
       minDate={mission?.dueDate && mission.dueDate < today ? mission.dueDate : today}
       submitting={submitting}
+      focus={focus}
+      limitsFailed={limitsFailed}
+      onRetryLimits={() => {
+        setLimitsFailed(false);
+        setLimitsTry((n) => n + 1);
+      }}
       onChange={(field, value) => setDraft((d) => ({ ...d, [field]: value }))}
       onClose={onClose}
       onSubmit={submit}

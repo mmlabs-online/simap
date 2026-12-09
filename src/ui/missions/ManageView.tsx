@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MissionListItem } from "@/lib/points/missions";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { Button } from "../Button";
@@ -29,6 +29,8 @@ export type ManageViewProps = Omit<
   onNew: () => void;
   onEdit: (item: MissionListItem) => void;
   onCloseMission: (item: MissionListItem) => void;
+  /** Lets the container move focus to the heading after a Close removes the focused button. */
+  headingRef?: React.Ref<HTMLHeadingElement>;
 };
 
 /** The caller's missions (own; every mission for an Admin). Pure. */
@@ -40,13 +42,16 @@ export function ManageView({
   onNew,
   onEdit,
   onCloseMission,
+  headingRef,
   ...frame
 }: ManageViewProps) {
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <MissionNotice text={notice} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-title text-text-primary">{missionsCopy.manage.heading}</h2>
+        <h2 ref={headingRef} tabIndex={-1} className="text-title text-text-primary outline-none">
+          {missionsCopy.manage.heading}
+        </h2>
         {superAdmin ? (
           <p className="text-label text-text-secondary">{missionsCopy.manage.superAdminNote}</p>
         ) : (
@@ -160,6 +165,12 @@ export function ManageTab({
   const [live, setLive] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const { refresh } = list;
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [headingFocus, setHeadingFocus] = useState(0);
+  // A closed mission loses its Close button, so focus goes to the list heading.
+  useEffect(() => {
+    if (headingFocus > 0) headingRef.current?.focus();
+  }, [headingFocus]);
 
   const off = list.errorCode === "points_off" || list.moreErrorCode === "points_off";
   useEffect(() => {
@@ -201,6 +212,7 @@ export function ManageTab({
         superAdmin={superAdmin}
         notice={notice}
         live={live}
+        headingRef={headingRef}
         onLoadMore={() => void list.loadMore()}
         onRetry={() => void list.reload()}
         onNew={() => {
@@ -236,7 +248,10 @@ export function ManageTab({
           key={dialog.mission.id}
           mission={dialog.mission}
           onClose={dismiss}
-          onDone={done}
+          onDone={(announce) => {
+            done(announce);
+            setHeadingFocus((n) => n + 1);
+          }}
           onReload={reload}
         />
       )}

@@ -3,6 +3,7 @@ import {
   descriptionLength,
   draftFrom,
   EMPTY_DRAFT,
+  firstErrorField,
   toEditBody,
   validateMissionDraft,
   type MissionDraft,
@@ -22,11 +23,13 @@ const check = (over: Partial<MissionDraft>, limits = LIMITS as typeof LIMITS | n
 const fieldOf = (r: ReturnType<typeof check>) => (r.ok ? null : r.field);
 
 describe("validateMissionDraft", () => {
-  it("empty draft -> reward error (checked first); empty title -> title error", () => {
+  it("empty draft -> title error (form order); a valid title with no reward -> reward error", () => {
     const r = validateMissionDraft(EMPTY_DRAFT, LIMITS, TODAY);
     expect(r.ok).toBe(false);
-    expect(fieldOf(r)).toBe("reward");
+    expect(fieldOf(r)).toBe("title");
     expect(fieldOf(check({ title: "" }))).toBe("title");
+    expect(fieldOf(check({ reward: "" }))).toBe("reward");
+    expect(fieldOf(check({ reward: "", link: "http://x.example" }))).toBe("link");
   });
   it("a 100-char Vietnamese title typed NFD is ok and the body title is NFC", () => {
     const nfd = "Ế".normalize("NFD").repeat(100);
@@ -95,5 +98,14 @@ describe("toEditBody", () => {
     expect(body({ link: "" })).toEqual({ link: null });
     expect(body({ dueDate: "" })).toEqual({ dueDate: null });
     expect(body({ maxClaimants: "" })).toEqual({ maxClaimants: null });
+  });
+});
+
+describe("firstErrorField", () => {
+  it("returns the first errored field in form order, or null", () => {
+    expect(firstErrorField({})).toBeNull();
+    expect(firstErrorField({ dueDate: "x", reward: "y" })).toBe("reward");
+    expect(firstErrorField({ dueDate: "x", title: "y", link: "z" })).toBe("title");
+    expect(firstErrorField({ maxClaimants: "x" })).toBe("maxClaimants");
   });
 });

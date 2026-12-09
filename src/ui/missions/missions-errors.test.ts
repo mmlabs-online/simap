@@ -128,7 +128,11 @@ describe("formErrorAction", () => {
       kind: "inline",
       text: missionsCopy.errors.noLinkedMember,
     });
-    for (const code of ["not_allowed", "invalid_request", "nope"]) {
+    expect(formErrorAction({ code: "not_allowed" })).toEqual({
+      kind: "inline",
+      text: missionsCopy.errors.notAllowed,
+    });
+    for (const code of ["invalid_request", "nope"]) {
       expect(formErrorAction({ code })).toEqual({ kind: "inline", text: apiErrorMessage(code) });
     }
   });

@@ -63,9 +63,28 @@ export function validateMissionDraft(
 ): DraftCheck {
   const reward = draft.reward.trim();
   const rewardPoints = WHOLE.test(reward) ? Number(reward) : NaN;
-  if (!Number.isSafeInteger(rewardPoints)) {
-    return { ok: false, field: "reward", text: missionsCopy.form.errors.reward };
+  const rewardOk = Number.isSafeInteger(rewardPoints);
+  const max = draft.maxClaimants.trim();
+  const maxOk = max === "" || WHOLE.test(max);
+  const link = draft.link.trim();
+  const due = draft.dueDate.trim();
+  // The shared validator runs first so an empty draft reports the title (form order); a bad reward or a
+  // non-numeric max is stood in for by a valid value here and reported right after.
+  const checked = validateMissionCreate(
+    {
+      title: draft.title,
+      description: draft.description,
+      link: link === "" ? null : link,
+      rewardPoints: rewardOk ? rewardPoints : 1,
+      maxClaimants: max === "" || !maxOk ? null : Number(max),
+      dueDate: due === "" ? null : due,
+    },
+    due !== "" && due === original?.dueDate && due < today ? due : today,
+  );
+  if (!checked.ok && checked.kind === "mission") {
+    return { ok: false, field: checked.field, text: missionsCopy.form.errors[checked.field] };
   }
+  if (!rewardOk) return { ok: false, field: "reward", text: missionsCopy.form.errors.reward };
   if (limits && rewardPoints !== original?.rewardPoints && rewardPoints > limits.perGrantCap) {
     return {
       ok: false,
@@ -73,28 +92,25 @@ export function validateMissionDraft(
       text: missionsCopy.form.errors.overCap(formatPoints(limits.perGrantCap)),
     };
   }
-  const max = draft.maxClaimants.trim();
-  if (max !== "" && !WHOLE.test(max)) {
+  if (!maxOk)
     return { ok: false, field: "maxClaimants", text: missionsCopy.form.errors.maxClaimants };
-  }
-  const link = draft.link.trim();
-  const due = draft.dueDate.trim();
-  const checked = validateMissionCreate(
-    {
-      title: draft.title,
-      description: draft.description,
-      link: link === "" ? null : link,
-      rewardPoints,
-      maxClaimants: max === "" ? null : Number(max),
-      dueDate: due === "" ? null : due,
-    },
-    due !== "" && due === original?.dueDate && due < today ? due : today,
-  );
   if (checked.ok) return { ok: true, body: checked.value };
-  if (checked.kind === "mission") {
-    return { ok: false, field: checked.field, text: missionsCopy.form.errors[checked.field] };
-  }
   return { ok: false, field: "reward", text: missionsCopy.form.errors.reward };
+}
+
+/** Form order, for choosing which invalid field takes focus. */
+export const FIELD_ORDER: readonly FormField[] = [
+  "title",
+  "description",
+  "link",
+  "reward",
+  "maxClaimants",
+  "dueDate",
+];
+
+/** The first field (in form order) that has an error, or null. */
+export function firstErrorField(errors: Partial<Record<FormField, string>>): FormField | null {
+  return FIELD_ORDER.find((k) => errors[k]) ?? null;
 }
 
 /** Only the keys that differ from the mission; `{}` means nothing changed, so no request. */

@@ -91,6 +91,8 @@ export const missionsCopy = {
     rewardLabel: "Reward (points)",
     capLine: (cap: string) => `Up to ${cap} points per mission`,
     capLoading: "Loading your limit…",
+    limitsFailed: "Could not load your limit.",
+    limitsRetry: "Try again",
     editRewardHint: "A new reward applies to claims approved from now on.",
     maxLabel: "Max claimants (optional)",
     maxHint: "Leave empty for no limit.",

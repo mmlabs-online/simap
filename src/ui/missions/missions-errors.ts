@@ -97,6 +97,8 @@ export function formErrorAction(r: {
       return { kind: "reload", text: missionsCopy.errors.gone };
     case "no_linked_member":
       return { kind: "inline", text: missionsCopy.errors.noLinkedMember };
+    case "not_allowed":
+      return { kind: "inline", text: missionsCopy.errors.notAllowed };
     default:
       return { kind: "inline", text: apiErrorMessage(r.code) };
   }

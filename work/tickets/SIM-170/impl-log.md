@@ -71,3 +71,14 @@ Fixed review Issue 1 (refusal text lost on reload) and three nits.
 
 ### Scope self-check
 Only slice B files. Not committed.
+
+## Rework — slice B
+Fixed review Issue 1 (blocker) and the four nits.
+- Focus on field error: `firstErrorField` + `FIELD_ORDER` (pure, `mission-form.ts`, tested). `MissionFormDialogView` keeps a ref per field and focuses the first errored field when a new `focus` request arrives (client check and server 422 field both go through `fail()`).
+- Nit a: `validateMissionDraft` runs the shared validator first (bad reward/max stood in by valid values), then reward, cap, max format; empty draft now reports title. Test row updated.
+- Nit b: limits failure shows an alert with "Try again" (re-runs the request) instead of a stuck disabled submit.
+- Nit c: `formErrorAction` maps `not_allowed` to `missionsCopy.errors.notAllowed` (test updated).
+- Nit d: after a successful Close, `ManageTab` focuses the Manage h2 (`tabIndex=-1`, `headingRef`).
+- Out-of-plan files: `src/ui/EntityFormDialog.tsx` (`DialogTextarea` props type to `ComponentPropsWithRef<"textarea">` so `ref` is accepted; type-only).
+- Checks: format:check exit 0; typecheck exit 0; check:layers "1965 files, no violations"; test "Test Files 770 passed | 1 skipped (771), Tests 7832 passed | 7 skipped (7839)"; build exit 0 (run before the final one-case errors edit; typecheck/test re-run after). One earlier full test run showed a flaky `verify.test.ts` failure that passed on rerun.
+- Follow-up: the focus move and retry are not covered by hook-level tests (markup tests cannot see focus).
