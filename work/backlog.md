@@ -347,6 +347,12 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-175 | Wardrobe shop schema and Admin price API | BACKLOG | P3 | M | db, api, security | SIM-145 | plan-approval | 0 | 2026-12-09 |
 | SIM-176 | Wardrobe unlock API and priced-item enforcement on looks | BACKLOG | P3 | M | api, security | SIM-175, SIM-146 | none | 0 | 2026-12-09 |
 | SIM-177 | Wardrobe shop UI: Admin price field and Unlock in the character picker | BACKLOG | P3 | M | ui, ux | SIM-176, SIM-149 | none | 0 | 2026-12-09 |
+| SIM-182 | Raise the per-file music upload limit to 15 MB | BACKLOG | P3 | XS | api | — | none | 0 | 2026-12-09 |
+| SIM-183 | Music schema: track delete tombstone | BACKLOG | P3 | S | db, security | SIM-153 | plan-approval | 0 | 2026-12-09 |
+| SIM-184 | Music track delete API (Admin and own upload) | BACKLOG | P3 | M | api, security, architecture | SIM-183 | none | 0 | 2026-12-09 |
+| SIM-185 | Lounge member MP3 upload API | BACKLOG | P3 | M | api, security | SIM-183, SIM-182 | none | 0 | 2026-12-09 |
+| SIM-186 | Music page: Delete, uploader column and member-upload filter | BACKLOG | P3 | S | ui, ux | SIM-184 | none | 0 | 2026-12-09 |
+| SIM-187 | Lounge panel: Upload MP3, uploader and time, Delete my upload | BACKLOG | P3 | M | ui, ux | SIM-184, SIM-185 | none | 0 | 2026-12-09 |
 | BUG-021 | "Back to my seat" sits under the chat beside Check out; "Export PNG" should be "Capture" | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-08 |
 | BUG-022 | Character position resets to the seat on reload and when the tab is hidden | MERGED | P2 | M | ui, architecture | — | none | 1 | 2026-12-08 |
 | SIM-178 | Decor items: rug, wall picture, new plants and a coffee machine | MERGED | P2 | M | db, security | — | plan-approval | 1 | 2026-12-09 |
@@ -363,6 +369,6 @@ SIM-033 waits for M-63 (Ming packs the real atlas from a PC; deferred 2026-11-25
 
 SIM-095 dropped (D120, CSV stays the only export). SIM-092 dropped (D159, duplicate of PRE-08 chat history). SIM-089, SIM-090, SIM-091 unparked (D156–D158, spec PRE-10–PRE-12). SIM-096 merged into SIM-119.6 (D121). SIM-099 parked (M-118).
 
-SIM-153…SIM-161 are the music room (spec PRE-13 to PRE-15, D173, D174); Ming put them ahead of the points tickets SIM-145…SIM-149 (2026-12-08).
+SIM-153…SIM-161 are the music room (spec PRE-13 to PRE-15, D173, D174); SIM-182…SIM-187 add member uploads, delete and the 15 MB limit (D177); Ming put them ahead of the points tickets SIM-145…SIM-149 (2026-12-08).
 
 GAME-001…GAME-023 are the visual overhaul track (spec VIS, D134–D143): they ran on `feature/change-game-ui` (D142) until the track merged into `main` (#289); from GAME-020.1 on they branch from and PR into `main` (D144).

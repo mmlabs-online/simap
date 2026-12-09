@@ -1,0 +1,51 @@
+# SIM-185: Lounge member MP3 upload API
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P3 |
+| Size | M |
+| Areas | api, security |
+| Gate | none |
+| Depends on | SIM-183, SIM-182 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-09 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+Let any member checked in to a music lounge upload an MP3 that joins the org library and the shared queue in one request.
+
+## Scope reference
+`docs/spec-v1.md` PRE-15 *Member upload*, PRE-13 *Licence*; OQ-155, OQ-178, OQ-179, OQ-180, OQ-184, OQ-185; D177; R6, R7.
+
+## Scope
+- New upload route for the lounge queue; the Admin upload route stays unchanged.
+- Checks in the spec order, all before any Drive or DB write: check-in and lounge refusals, queue limits, licence, `audio_*`, `library_full`, `member_quota` (100 MB of own tracks, hidden counted, deleted not).
+- Insert the track (uploaded and licence-confirmed by the member) and append it to the queue as the member's item; remove the Drive file if the DB write fails.
+- Share the check-in checks with `addToLounge` instead of copying them.
+
+## Out of scope
+- Queue panel UI (SIM-187).
+- MP4 for members (refused).
+
+## Acceptance criteria
+- [ ] A member checked in to the lounge uploads an MP3; it appears in the library with uploader and time and at the end of the queue as their item.
+- [ ] Refusals: 409 `not_checked_in`, 422 `not_checked_in_here`, 422 `not_allowed` (D86 super-admin), 409 `not_a_lounge`, 409 `queue_limit`, 409 `queue_full`, 422 `licence_not_confirmed`, 422 `audio_invalid` (incl. MP4), 422 `audio_too_large`, 422 `audio_too_long`, 409 `library_full`, 409 `member_quota`; none writes to Drive or the DB.
+- [ ] The upload is audited with the member and licence confirmation.
+- [ ] A failed DB write after the Drive upload removes the Drive file.
+- [ ] Org-scoped by the token (R6); auth codes only from the auth wrapper (R7).
+
+## Technical notes
+- Files: `src/app/api/rooms/[id]/music/queue/**`, `src/server/music/library.ts`, `src/server/music/lounge.ts`, `src/lib/validate/music.ts`.
+- Risks / open questions: Abuse: members can fill the org's 1 GB up to the per-member cap; a network retry may create a second track (idempotency key is a plan choice).
+
+## Test plan
+- Unit: route handler and server tests for every acceptance criterion and refusal code; validators in `src/lib` touched by this ticket.
+- Manual: walk through the acceptance criteria in `pnpm dev` with an Admin and a User account.
+
+## Notes / answers from Ming
+Ming, 2026-12-09: accepted every default of OQ-178 to OQ-185 and raised the per-file limit to 15 MB (D177).
+
+## Handoff

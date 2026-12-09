@@ -154,8 +154,8 @@ needs to show.
 | Chat message (PRE-08, D92) | org, room, author (member), body (plain text, 1–500 code points, NFC; cleared on delete), created at, deleted at (optional), deleted by (optional) | One channel per room. Id ordered by creation (cursors `after` / `before`). Kept 7 days: reads skip older rows, each POST deletes the room's expired rows (bounded). Deleted with its room. Never in exports, search, DSH or audit (only deletions are audited). |
 | Chat read state (PRE-08, D92) | org, member, room, last read message id, updated at | Unique (org, member, room). The last read id is a plain value, not a foreign key (messages expire). Deleted with its room. Drives the unread count. |
 | Room position (PRE-09; not stored) | org, room, member, tile (x, y), sit spot (optional), work date, updated at | Server memory only (no table, no audit, never in exports or logs); at most one per member; cleared on check-out, check-in, move seat, end of presence, a return to the own seat, or a layout change that invalidates it; a reload or a closed or hidden page never clears it (OQ-120, D170). Sit spot occupancy (one sitter per spot) is derived from it. |
-| MusicTrack (PRE-13, D173) | org, title (1–100 code points, NFC), artist (optional, ≤ 100), format (`mp3` / `mp4`), duration (ms, read by the server from the file), size (bytes), file reference (Drive, server-chosen name), ETag, licence confirmed by and at, uploaded by, uploaded at, hidden (yes/no) | Org music library, Admin uploads only (MP3 or MP4, limits OQ-152, OQ-153: 1 GB per org). Never deleted: removal hides the row (OQ-154, Ming); the Drive file is kept and still counts toward the limit; hiding drops the track's playlist entries and pending queue items. Uploads, renames, hides and shows are audited. Never in exports or search. |
-| JukeboxPlaylistEntry (PRE-14, D173) | org, room, position, track | One ordered playlist per room, at most 100 entries, a track at most once (unique (org, room, track) and (org, room, position)). References include `org_id`; deleted with the room, or when the track is hidden. Edits are audited. |
+| MusicTrack (PRE-13, D173) | org, title (1–100 code points, NFC), artist (optional, ≤ 100), format (`mp3` / `mp4`), duration (ms, read by the server from the file), size (bytes), file reference (Drive, server-chosen name), ETag, licence confirmed by and at, uploaded by, uploaded at, hidden (yes/no), deleted at and by (optional; D177, OQ-182) | Org music library: Admin uploads (MP3 or MP4, limits OQ-152, OQ-153: 1 GB per org) and lounge member uploads (MP3 only, PRE-15, D177, OQ-179). Hidden: the row and Drive file are kept and still count toward the limit. Deleted (D177, Ming 2026-12-09; amends OQ-154): by default a tombstone, the Drive file is removed, the size no longer counts, every list, read and audio GET treats it as not found (404) and the delete is never undone (OQ-182). Hiding or deleting drops the track's playlist entries and pending queue items. Uploads, renames, hides, shows and deletes are audited. Never in exports or search. |
+| JukeboxPlaylistEntry (PRE-14, D173) | org, room, position, track | One ordered playlist per room, at most 100 entries, a track at most once (unique (org, room, track) and (org, room, position)). References include `org_id`; deleted with the room, or when the track is hidden or deleted. Edits are audited. |
 | Music playback (PRE-13 to PRE-15; not stored) | org, room, source (`jukebox` / `lounge`), current track, started at (server time), paused offset (optional); for a lounge: queue items (member, track, added at) | Server memory only (no table, no audit, never in exports or logs), like Room position. Cleared on restart, when the room is disabled or deleted, the jukebox is removed or the lounge mark is cleared; a lounge queue of an earlier UTC+7 work date counts as empty. The lounge queue stays in memory (OQ-160, Ming: loss on restart accepted). |
 | Notification (NTF-01, D118) | org, member (recipient), kind, entity ref (entity type + id), payload summary, read at (optional), created at | One row per event per recipient. The entity ref is a plain value, not a foreign key (the entity may be gone). Kept 30 days: reads skip older rows, each write deletes the recipient's expired rows (bounded), no cron. Drives the bell's unread count. The entity ref may be a room (chat mention, D132; the message id is in the payload). |
 | Announcement (NTF-02) | org, title (1–80 code points), version label (optional, 1–20), body (plain text, 1–2,000 code points, NFC), request id (UUID, unique in the org), published by (Identity `sub`), published at, withdrawn by (optional), withdrawn at (optional) | Org-wide Admin banner. Current = the org's latest by published at, if not withdrawn; at most one shows. Never edited or deleted; kept indefinitely for the Admin history (D38). Publish and withdraw are audited. Written and published by an Admin of the org for that org only (OQ-177, Ming 2026-12-09). |
@@ -1397,6 +1397,10 @@ cutoff earns points (PTS-04).
 D173 (Ming, 2026-12-08 music room brainstorm) adds music: an org music library and synced listening (PRE-13), an
 Admin-run jukebox fixture (PRE-14, phase B, built first) and a music lounge with a shared FIFO queue (PRE-15, phase C).
 It amends PRE-11 / D157 "no sounds" for music only; its open points are OQ-152 to OQ-165.
+D177 (Ming, 2026-12-09) answers OQ-155 with its alternative: members checked in to a
+lounge upload MP3 files from the queue panel (no YouTube links); uploader and upload time are shown; Admins can
+delete tracks (amends OQ-154 / D174 "hide, never delete"). Ming accepted every default of OQ-178 to OQ-185 and
+raised the per-file limit to 15 MB (OQ-152).
 Still open: OQ-69 (provider details), OQ-70 (presence retention; linked to D164, see OQ-70).
 
 **Problem.** The room map shows who *owns* each seat, not who is *in the office today*. A member who walks in has no
@@ -1807,38 +1811,52 @@ sounds" for music only and SYS-03 for playback changes)
 
 *Problem.* The office map is silent. Ming wants rooms with music: first a jukebox that the Admin runs (phase B,
 PRE-14), then a lounge where everyone checked in picks the next songs together (phase C, PRE-15). Both play only
-tracks the org's Admin uploaded, and every listener of a room hears the same moment of the same track. Display-only in
+tracks in the org library, uploaded by an Admin or, from a lounge, by a checked-in member (D177), and every listener of a room hears the same moment of the same track. Display-only in
 the spirit of D78: no listening history, never in exports, search (DSH-02), the Dashboard or reports.
 
 *Org music library (Admin)*
 - [ ] An Admin (including the D86 super-admin grant) has a **Music** page under Configurations (D147; clean UI kit,
-  D52): upload, list (title, artist, duration, size, uploaded by and when), rename, hide and show again tracks, and the
-  org's used size against its limit. Hidden tracks are listed only on this page, under a "Hidden" filter. Any member reads the library list (the lounge needs it, PRE-15); only an Admin changes
-  it (422 `not_allowed`). Every upload, rename, hide and show is audited (SYS-03) and org-scoped (R6).
+  D52): upload, list (title, artist, duration, size, uploaded by and when), rename, hide and show again, and delete
+  tracks (D177), and the org's used size against its limit. Every track, Admin or member upload, shows its uploader
+  and upload time (D177, Ming 2026-12-09; a deactivated uploader is still named, marked deactivated, OQ-184); member
+  uploads are marked and can be filtered (OQ-181). Hidden tracks are listed only on this page, under a "Hidden"
+  filter; deleted tracks are not listed. Any member reads the library list (the lounge needs it, PRE-15); only an
+  Admin changes it (422 `not_allowed`), except a lounge member's own upload and own delete (PRE-15, OQ-181). Every
+  upload, rename, hide, show and delete is audited (SYS-03) and org-scoped (R6).
 - [ ] **Upload checks** (OQ-152, Ming: MP3 and MP4): MP3 (an ID3v2 tag or an MPEG audio frame header at the start of
   the body) or MP4 (an ISO BMFF `ftyp` box at the start, `.mp4` or `.m4a`, with an AAC audio track; a video track, if
-  present, is never shown: only the audio plays), at most 10 MB per file, duration at most 10 minutes (per-file limits
-  are the PM default, still open in OQ-152). The header and size are checked on the server before any DB or Drive
+  present, is never shown: only the audio plays), at most 15 MB per file (Ming, 2026-12-09, D177), duration at most 10 minutes (OQ-152). The header and size are checked on the server before any DB or Drive
   call, with the body size capped while it streams. The server reads the duration from the file (MP3: Xing/VBRI header or a
   frame scan; MP4: the `mvhd` box); the client never sends it, and a file whose duration cannot be read is refused. Refusals are 422
   (`audio_invalid`, `audio_too_large`, `audio_too_long`), never 401/403 (R7).
 - [ ] **Title and artist.** Title 1–100 code points after NFC and trimming (default: the file name without its
   extension); artist optional, at most 100; validators in `src/lib/validate/`. ID3 tags are never shown (whether the
   server strips them is a plan choice). No cover art.
-- [ ] **Licence** (as VIS-07; D45 applies to org uploads): the Admin confirms they have the right to play the track in
-  the office; without the confirmation the upload is refused (422 `licence_not_confirmed`). Who confirmed and when is
-  stored and audited.
+- [ ] **Licence** (as VIS-07; D45 applies to org uploads): the uploader, Admin or lounge member (D177, OQ-178),
+  confirms on every upload they have the right to play the track in the office; without the confirmation the upload
+  is refused (422 `licence_not_confirmed`). Who confirmed and when is stored on the track and audited.
 - [ ] **Storage and serving** (as device type and map item images, D61, SIM-036.5): Google Drive, server-chosen file
   name, org-scoped, served behind the bearer with ETag and `private, no-cache`; another org's track is 404 (SYS-01).
   The client fetches the file with the bearer and plays it from a local object URL: never a token in a URL, never a
   public Drive link.
-- [ ] **Library limit** (OQ-153, Ming): at most 1 GB of audio per org in total, hidden tracks included (their files
-  are kept); an upload over it is refused with 409 `library_full`.
-- [ ] **Hide, never delete** (OQ-154, Ming): an Admin hides a track instead of deleting it; its row and Drive file are
+- [ ] **Library limit** (OQ-153, Ming): at most 1 GB of audio per org in total, Admin and member uploads and hidden
+  tracks included (their files are kept), deleted tracks not; an upload over it is refused with 409 `library_full`.
+- [ ] **Hide** (OQ-154, Ming; kept beside delete, D177, OQ-183): an Admin hides a track; its row and Drive file are
   kept. A hidden track leaves every jukebox playlist (PRE-14) and lounge queue (PRE-15) of the org in the same change,
   a source playing it moves on to its next track, and it cannot be added to a playlist or queue (422 `track_hidden`).
   An Admin shows it again; it does not return to the playlists it left. Hiding a hidden track, or showing a shown one,
   returns 200 and changes nothing.
+- [ ] **Delete** (D177, Ming 2026-12-09; amends OQ-154 / D174 "never delete"; details OQ-182, defaults accepted by Ming): an
+  Admin (including the D86 grant) deletes any track, shown or hidden, after a confirm dialog that says it cannot be
+  undone; any other member deletes only their own upload, no check-in needed (another's: 422 `not_allowed`, OQ-181). In one transaction the track is tombstoned
+  (`deleted at`, `deleted by`; title, artist, uploader and licence fields kept for the audit trail) and its playlist
+  entries are deleted; then its pending queue items leave every lounge queue and a source playing it moves on to its
+  next track, with one `music` signal per affected room. After the commit the Drive file is removed; its size no
+  longer counts toward the limit. A failed Drive removal does not undo the delete: it is logged by file reference
+  only (no title, no member) for a later clean-up. A deleted track is not found (404 `not_found`) for every read,
+  the audio GET, a rename, hide, show or add. Deleting a deleted track returns 200 and changes nothing (a re-sent
+  delete is harmless, R7); another org's track is 404 (SYS-01). The audit row (action `delete`, the track id as entity
+  id, title and size in meta) is kept; audit entity ids are plain values, so no reference breaks.
 
 *Playback state* (server memory only, like PRE-09 positions)
 - [ ] Each music source, a room's jukebox (PRE-14) or a lounge room (PRE-15), has one playback state in server memory:
@@ -1920,19 +1938,34 @@ the spirit of D78: no listening history, never in exports, search (DSH-02), the 
 - [ ] **One source per room** (OQ-162): in a lounge the room's jukebox, if placed, is silent and its controls are
   hidden (its playlist is kept); the lounge plays room-wide with no distance falloff: every listener hears it at their own volume (PRE-13), the same anywhere in the room (D175).
 - [ ] **Add.** Any member of every tier with an active check-in in the lounge room adds a track from the org library to
-  the shared queue (OQ-155: library tracks only; no member uploads, no links). Refusals: no active check-in 409
+  the shared queue, including tracks other members uploaded (OQ-180), or uploads one (below; OQ-155, D177). No
+  links: YouTube or other URLs are never fetched (D177; an embed option is deferred, §10). Refusals: no active check-in 409
   `not_checked_in`; checked in to another room 422 `not_checked_in_here` (as PRE-09); no member row (the D86
   super-admin) 422 `not_allowed`; not a lounge 409 `not_a_lounge`. Limits (OQ-156, Ming): at most 10 pending items per member
   (409 `queue_limit`), 50 in the queue (409 `queue_full`); a track already pending is 409 `already_queued`, which also
   makes a re-sent add harmless.
+- [ ] **Member upload** (OQ-155 answered with its alternative, D177, Ming 2026-12-09; details OQ-178 to OQ-181, defaults
+  accepted by Ming): any member of every tier with an active check-in in the lounge room uploads an MP3 file from the
+  queue panel. MP3 only (an MP4 is 422 `audio_invalid`), the PRE-13 per-file limits (15 MB, 10 minutes, OQ-179),
+  title and artist rules and licence confirmation (OQ-178). The upload adds the track to the org library (uploaded
+  by the member, with the time) and puts it at the end of the queue as the member's item, in one request (OQ-180).
+  Every check runs before any DB or Drive call, in this order: the add refusals above (`not_checked_in`,
+  `not_checked_in_here`, `not_allowed` for the D86 super-admin, `not_a_lounge`, `queue_limit`, `queue_full`), then
+  `licence_not_confirmed`, the `audio_*` checks, 409 `library_full`, and the member quota: at most 100 MB of the
+  member's own tracks in the org, hidden included, deleted not (409 `member_quota`, OQ-179). If the DB write fails
+  after the Drive write, the Drive file is removed. A network retry may create a second track (an idempotency key
+  is a plan choice); a 401/403 re-send cannot, since auth refusals come before any side effect (R7). The library
+  row, not the queue, is audited (SYS-03).
 - [ ] **Order: strict FIFO** by server arrival. No voting, reordering, pause or member skip. The head item plays; when
   it ends it leaves the queue and the next starts at once. An empty queue is silent.
 - [ ] **Remove** (OQ-157, Ming): only an Admin (including the D86 grant) removes queue items, any item, including the
   one playing (which skips to the next). The adder, a Manager or a User: 422 `not_allowed`. Removing an item that is
   already gone returns 200.
-- [ ] **Queue panel.** On a lounge's check-in view every member sees now playing (title, artist, added by) and the
-  queue in order with who added each item. A member checked in there gets "Add track" (the library list without
-  hidden tracks, searchable by title and artist); an Admin gets remove on every item.
+- [ ] **Queue panel.** On a lounge's check-in view every member sees now playing (title, artist, added by, uploaded
+  by and when) and the queue in order with who added each item. A member checked in there gets "Add track" (the
+  library list without hidden or deleted tracks, searchable by title and artist, each row with uploader and upload
+  date, D177) and "Upload MP3" (file picker, title, artist, licence checkbox, own quota used). An Admin gets remove
+  on every item; the uploader gets "Delete my upload" on their own tracks in the list (OQ-181).
 - [ ] **Who hears** (OQ-165, Ming): only members with an active check-in in the lounge room and listening on, synced
   as PRE-13. Other viewers (not checked in, checked in elsewhere, browse mode, the D86 super-admin) see now playing and
   the queue but hear nothing; checking in starts the audio, checking out or moving to another room stops it.
@@ -1940,7 +1973,8 @@ the spirit of D78: no listening history, never in exports, search (DSH-02), the 
   audit row, never in exports, search, the Dashboard or logs (no member id plus track pair in logs).
 - [ ] **Nobody listening, day end, leavers** (OQ-158, OQ-159): the clock runs whether or not anyone listens, so tracks
   end on time; a member's pending items stay after they check out; a deactivated member's pending items leave the queue;
-  the queue empties at the UTC+7 day end (a queue of an earlier work date counts as empty when read, no job).
+  the queue empties at the UTC+7 day end (a queue of an earlier work date counts as empty when read, no job). A
+  deactivated member's uploads stay in the library, still named as uploader; an Admin hides or deletes them (OQ-184).
 
 **Phasing**
 - P0: role-based home and the room view with "Who's here" shell (PRE-01).
@@ -2379,8 +2413,9 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
 - For points (PTS, D160): buying points with money or turning them into money; moving points between members or
   between orgs; ranking across orgs; using points, kudos or ranks for performance evaluation, reports or exports; an
   in-app survey builder (missions link to external forms, D165); streaks or attendance-based badges.
-- For music (PRE-13 to PRE-15, D173): streaming services or links (Spotify, YouTube, radio URLs), member uploads,
-  voice or calls, sound effects for emotes, chat or other events, and any listening history, play counts or reports.
+- For music (PRE-13 to PRE-15, D173): streaming services or links (Spotify, YouTube, radio URLs), downloading audio
+  from YouTube or any URL on the server (D177: YouTube ToS and copyright, risk to the shared Drive), member uploads
+  outside a lounge they are checked in to (D177), voice or calls, sound effects for emotes, chat or other events, and any listening history, play counts or reports.
 
 ## 10. Later candidates (not v1; need Ming's decision to move up)
 
@@ -2403,7 +2438,9 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
   restart or in the DB.
 - Music extras beyond PRE-13 to PRE-15 (D173), each needing Ming's decision: several jukeboxes per room, shuffle,
   a per-source volume per listener, skip votes or reordering in the lounge, sound damped by walls, listening outside
-  the check-in view, and keeping playback or the lounge queue across a server restart (unless OQ-160 says so).
+  the check-in view, and keeping playback or the lounge queue across a server restart (unless OQ-160 says so). A
+  YouTube embed option for the lounge (deferred, not decided, D177, Ming 2026-12-09; it cannot be synced or
+  falloff-mixed like library audio and brings YouTube's own terms).
 - Points, unlocks, shop and rankings moved into scope as PTS (D160–D166, 2026-12-08). Points extras that stay here,
   each needing Ming's decision: seasonal gifts (an Admin grant to everyone at once), repeatable or recurring
   missions, inventory-check missions with a device scan, a public kudos feed, other sinks than wardrobe items (seat
@@ -2896,16 +2933,18 @@ mute button sits in the map's top-right corner (D174). D175 (Ming, 2026-12-09) r
 per-browser volume slider (0 = off). The other points stay open with PM defaults; the spec is written to the answers
 and defaults.
 - **OQ-152 Formats and size limits.** Answered in part (Ming, D174): MP3 and MP4 (`.mp4` / `.m4a` with AAC audio;
-  only the audio plays). Still open, default: at most 10 MB per file and 10 minutes per track (the client downloads the
-  whole file before playing, so larger files start late). Alternative: 20–50 MB per file with Range streaming, which
-  needs a signed-URL exception to D4. *Blocks: the library API ticket.*
+  only the audio plays). *Answered 2026-12-09 (Ming, D177):* at most 15 MB per file (raised from the 10 MB default)
+  and 10 minutes per track, for Admin and member uploads (the client downloads the whole file before playing).
 - **OQ-153 Drive quota per org.** Answered (Ming, D174): 1 GB of audio per org, hidden tracks included (409
   `library_full`).
 - **OQ-154 Removing a track.** Answered (Ming, D174): hide, never delete; the Drive file is kept, the track leaves
-  every playlist and queue, and an Admin can show it again.
-- **OQ-155 Lounge queue source.** Default: library tracks only; no member uploads, links or search outside the org
-  library. Alternative: members upload too (needs per-member licence confirmation, quota and moderation). *Blocks: the
-  lounge queue ticket.*
+  every playlist and queue, and an Admin can show it again. *Amended 2026-12-09 (Ming, D177): the Music page also
+  gets Delete; details in OQ-182, OQ-183.*
+- **OQ-155 Lounge queue source.** *Answered 2026-12-09 (Ming, D177) with the alternative:* any member of every tier
+  with an active check-in in the lounge room uploads an MP3 file from the queue panel; every upload records and shows
+  the uploader and upload time (Music page and lounge). Not YouTube links: server-side YouTube download is rejected
+  (YouTube ToS and copyright, risk to the shared simap Drive); a YouTube embed option is deferred, not decided (§10).
+  Details in OQ-178 to OQ-185 (defaults accepted, D177).
 - **OQ-156 Queue limits.** Answered (Ming, D174): at most 10 pending items per member. Default kept: 50 in the queue
   and no duplicate pending track. *Confirm the 50 total with the lounge queue ticket.*
 - **OQ-157 Who removes queue items.** Answered (Ming, D174): only an Admin (including the D86 grant) removes queue
@@ -2996,12 +3035,56 @@ Admin's org (R6). The other points below are open with PM defaults; the spec is 
   an operator) publishing once to every org, a cross-org write that R6 and D86 forbid (kept in §10, not built); (c)
   both; (d) release notes shipped with the build as a repo file.
 
-New questions get the next free number (OQ-178).
+**Music member uploads and delete (D177, Ming 2026-12-09 music follow-up).** Ming answered OQ-155 (members upload MP3
+in a lounge, no YouTube download, embed deferred), asked that every upload shows its uploader and time, and added
+Delete to the Music page (amends OQ-154). *Answered 2026-12-09 (Ming, D177): every default below is accepted*; the
+spec is written to them.
+- **OQ-178 Member licence confirmation.** *Answered (Ming, D177): the default.* Default: the same licence checkbox as an Admin upload on every member
+  upload; the member's id and the time are stored on the track and in the audit row; no confirmation, 422
+  `licence_not_confirmed`. Alternative: an org-level Admin policy text the member accepts once. *Blocks: the member
+  upload API ticket.*
+- **OQ-179 Member file limits and quota.** *Answered (Ming, D177): the default.* Default: MP3 only (Ming said MP3), the PRE-13 per-file limits (15 MB, 10
+  minutes; OQ-152), and at most 100 MB of own tracks per member inside the org's 1 GB, hidden included, deleted not
+  (409 `member_quota`); Admin uploads have no per-person quota. Alternative: MP4 for members too; a per-day upload
+  count instead of a size quota; a per-org Admin setting for the member quota. *Blocks: the member upload API ticket.*
+- **OQ-180 Where a member upload goes.** *Answered (Ming, D177): the default.* Default: both: it joins the org library (shown with its uploader) and is
+  queued as the uploader's item in the same request; every member can then queue it from the library, and an Admin
+  can add it to a jukebox playlist. Alternative: queue only (a one-off track, deleted when it leaves the queue), or
+  library only (queued in a second step). *Blocks: the member upload API ticket.*
+- **OQ-181 Moderation and own delete.** *Answered (Ming, D177): the default.* Default: an Admin (including the D86 grant) renames, hides, shows and deletes
+  any track, member uploads included; the Music page marks member uploads and filters by them. The uploader (any
+  tier) deletes their own upload at any time while an active member, without a check-in, from the lounge panel; they
+  cannot rename, hide or show it, and deleting another member's track is 422 `not_allowed`. Trade-off: an own delete
+  also drops other members' pending items of that track and can skip the playing one, a narrow exception to OQ-157
+  (only Admins remove queue items). Alternative: only Admins delete; or the uploader may delete only while the track
+  is not queued (409 `track_in_use`); or the uploader may also rename. *Blocks: the member upload API and delete tickets.*
+- **OQ-182 What Delete does.** *Answered (Ming, D177): the default.* Default: a soft-delete tombstone (`deleted at`, `deleted by`; metadata kept, never
+  shown, never undone); the playlist entries go in the same transaction; pending queue items leave and a playing
+  source moves on (one `music` signal per room); the Drive file is removed after the commit and its size is freed
+  (a failed removal is logged by file reference only, not retried in v1); the audit row is kept with the track id
+  and title; a deleted track is 404 `not_found` everywhere; a repeated delete is 200 (R7). Alternative: hard delete
+  the row (a re-sent delete then cannot tell "already deleted" from "never existed", so both return 200, and the
+  uploader name for old audit rows lives only in audit meta). *Blocks: the delete API ticket.*
+- **OQ-183 Hide beside delete.** *Answered (Ming, D177): the default.* Default: keep hide (reversible, keeps the file and quota) beside delete
+  (permanent, frees quota). Alternative: drop hide and migrate hidden tracks to deleted. *Blocks: the delete UI
+  ticket.*
+- **OQ-184 Deactivated member's uploads.** *Answered (Ming, D177): the default.* Default: they stay in the library and in playlists, still named as the
+  uploader (marked deactivated); their pending queue items leave (OQ-159); an Admin hides or deletes them; they still
+  count toward the org's 1 GB. Alternative: hide them automatically on deactivation. *Blocks: the member upload API
+  ticket.*
+- **OQ-185 R6 and R7 for upload and delete.** *Answered (Ming, D177): the default.* Default: as OQ-163; every upload and delete is scoped by the token's
+  `org`; auth codes only from the auth wrapper, before any Drive or DB call; every check in PRE-15 *Member upload*
+  runs before the Drive write; domain refusals are 409 (`member_quota`, `library_full`, the queue and check-in codes)
+  or 422 (`not_allowed`, `audio_*`, `licence_not_confirmed`); delete is idempotent (200). New codes join the OQ-163
+  list: `member_quota`. *Blocks: every ticket below.*
+
+New questions get the next free number (OQ-186).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-09 | D177 (Ming, music follow-up): OQ-155 answered with its alternative, lounge members of every tier upload MP3 from the queue panel (PRE-15 *Member upload*); no server-side YouTube download (§9), YouTube embed deferred (§10); uploader and upload time shown on the Music page and in the lounge; Music page gets Delete (PRE-13; amends OQ-154 / D174 "hide, never delete"); MusicTrack gains `deleted at` / `deleted by`; OQ-178 to OQ-185 answered with their defaults; per-file limit raised to 15 MB (OQ-152). |
 | 2026-12-09 | NTF-02 org announcement banner added from Ming's idea (2026-12-09): an Admin of the org (D86 grant included) publishes a plain-text banner to every member of that org (R6); at most one current announcement; it shows at the top of the content area on every signed-in page until the member closes it (closed state per org, `sub` and announcement, on the server); a new announcement resets it; no backlog; withdraw, no edit, no expiry; idempotent publish (request id, as D168); audit on publish and withdraw; live via a data-free `announcement` signal on the member streams (D93). SHL-01, SHL-05 (sixth sub-entry), §4 Announcement and AnnouncementDismissal rows, §9 notification line and §10 (seasonal banners clarified as unrelated; announcement extras) amended. OQ-166 to OQ-176 opened with PM defaults. No decision recorded yet. Same day, after Ming's framing ("What's new" / release notes shown on opening the app after each version update): NTF-02 renamed "Announcement banner (What's new)", Problem quotes Ming; title + optional version label + body up to 2,000 code points with "Show more" (OQ-170); first shown on the next app open, until closed (OQ-166); no realtime push (OQ-168 default changed); "What's new" label (OQ-171); re-read from the help button's "What's new" entry (OQ-174 default changed); OQ-172 default kept; OQ-177 opened on sender level (org Admin / platform-wide / both / shipped with the build). Same day, OQ-177 answered (Ming: "chọn (a) Admin mỗi org tự đăng cho org mình."; decision number to be recorded): each org's Admin publishes for their own org (R6, D86 unchanged); the "shipped with the build" branching is removed from NTF-02 and the §4 Announcement row; closes stay keyed by (org, `sub`, announcement id), a new announcement has a new id (the reset); OQ-167, OQ-169, OQ-173, OQ-175 and the SHL-05 Announcements sub-entry apply; a platform-wide write stays in §10, not built. |
 | 2026-12-08 | D173 (Ming, music room brainstorm): new PRE-13 music library and listening, PRE-14 phase B jukebox fixture (Admin-run, distance falloff, built first) and PRE-15 phase C music lounge (shared FIFO queue for every checked-in tier). LAY-07 adds the `jukebox` library key; ROO-03 stops a disabled room's music; data model adds MusicTrack, JukeboxPlaylistEntry, the Room music lounge mark and the not-stored Music playback row; PRE-11 / D157 "no sounds" amended for music only; §9 and §10 music lines; OQ-152 to OQ-165 open with defaults. |
 | 2026-12-08 | D174 (Ming, music answers): MP3 and MP4 uploads, 1 GB per org, tracks hidden never deleted, 10 pending lounge items per member, only Admins remove queue items, lounge queue in memory (restart loss accepted), walls ignored by falloff, a lounge heard only by members checked in there, a hidden tab keeps playing, a mute button in the top-right corner of the map, music ahead of the points tickets. |
