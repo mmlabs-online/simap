@@ -1,4 +1,4 @@
-# SIM-167: Decor items: rug, wall picture, new plants and a coffee machine
+# SIM-178: Decor items: rug, wall picture, new plants and a coffee machine
 
 | Field | Value |
 |---|---|
@@ -70,12 +70,12 @@ on a small counter, so rooms look less bare.
 ## Notes / answers from Ming
 - 2026-12-09: Ming picked rug, wall picture, new plants, coffee machine + counter; run as a ticket via `/run`.
 - Waiting for Ming: plan approval (High tier)
-- Plan approved (2026-12-09): Ming "duyệt plan SIM-167, chạy tiếp"; picture.wall keeps 4 directions as planned.
+- Plan approved (2026-12-09): Ming "duyệt plan SIM-178, chạy tiếp"; picture.wall keeps 4 directions as planned.
 
 ## Handoff
 
 ### 2026-12-09 — claude — BLOCKED
 - Agent calls: 2, tokens ~247k total (database-optimizer×1 default 39k, planner×1 default 208k)
-- Done: consult (database-optimizer), plan.md READY. Keys: rug, picture.wall.{e,n,s,w}, plant.cactus, plant.tall, counter.coffee; new groups rug, picture, counter; migration 20261209120000_map_items_decor.sql.
-- In progress / next: wait for Ming's plan approval (M-154), then /run SIM-167 implements.
+- Done: consult (database-optimizer), plan.md READY. Keys: rug, picture.wall.{e,n,s,w}, plant.cactus, plant.tall, counter.coffee; new groups rug, picture, counter; migration 20261209140000_map_items_decor.sql.
+- In progress / next: wait for Ming's plan approval (M-154), then /run SIM-178 implements.
 - Gotchas: High path (migration + migrations README); pre-deploy name-clash query in the README; SIM-145 also edits schema-check.mjs / README (rebase whoever merges second).

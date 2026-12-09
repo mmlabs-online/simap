@@ -290,7 +290,7 @@ describe("map-items (db)", () => {
     ["rug", "rug", "rug", 2, 1, false],
   ] as const;
 
-  it("SIM-167: a new org gets rug, picture.wall, plant.cactus, plant.tall, counter.coffee (name, group, w, h, not hidden, fixture, directional, not fixed size)", async () => {
+  it("SIM-178: a new org gets rug, picture.wall, plant.cactus, plant.tall, counter.coffee (name, group, w, h, not hidden, fixture, directional, not fixed size)", async () => {
     const items = await list(await seeded());
     for (const [key, name, group, w, h, directional] of SIM_167) {
       const i = items.find((x) => x.builtinKey === key)!;
@@ -301,8 +301,8 @@ describe("map-items (db)", () => {
     }
   });
 
-  it("SIM-167 backfill adds the five rows once to an org seeded without them; a second run adds none; a name clash gets (built-in)", async () => {
-    const migration = readFileSync("db/migrations/20261209120000_map_items_decor.sql", "utf8");
+  it("SIM-178 backfill adds the five rows once to an org seeded without them; a second run adds none; a name clash gets (built-in)", async () => {
+    const migration = readFileSync("db/migrations/20261209140000_map_items_decor.sql", "utf8");
     const backfill = migration.slice(
       migration.indexOf("insert into map_items", migration.indexOf("-- 2.")),
     );

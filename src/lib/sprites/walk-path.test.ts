@@ -356,7 +356,7 @@ describe("jukebox (SIM-156)", () => {
   });
 });
 
-describe("SIM-167 rug", () => {
+describe("SIM-178 rug", () => {
   it("a rug never blocks the walk grid (path crosses both rug tiles)", () => {
     const layout = room({
       seats: [desk("s", 4, 1)],

@@ -1,4 +1,4 @@
-# SIM-167 consult: database-optimizer
+# SIM-178 consult: database-optimizer
 
 ## Findings
 
@@ -35,7 +35,7 @@ Nothing was edited. SIM-153's pattern is a single migration with two parts. The 
 - `scripts/schema-check.mjs`:
   - Lines 975-989: the three "79" counts become 84.
   - Line 1023: add the five keys to `newKeys`. Otherwise the "leaves existing rows unchanged" check at 1025 fails.
-  - After line 1068, add a section "11 SIM-167 decor keys on pre-existing orgs". For each key it should check name, group, w, h, `not hidden`, `origin='library'`, and `kind`, `blocks`, `directional` and `created_by` null. It should also check exactly one row per key.
+  - After line 1068, add a section "11 SIM-178 decor keys on pre-existing orgs". For each key it should check name, group, w, h, `not hidden`, `origin='library'`, and `kind`, `blocks`, `directional` and `created_by` null. It should also check exactly one row per key.
   - Lines 2950 and following use the clash path via `map_items_seed`. Check the numbering convention and that nothing else depends on 79.
   - Optionally add an idempotency check that re-runs the backfill SQL.
 - Also grep for other hard-coded `79` or `LIBRARY_ITEMS.length`. `layout.db.test.ts`, `rooms.db.test.ts` and `library.test.ts` appeared in the jukebox grep.

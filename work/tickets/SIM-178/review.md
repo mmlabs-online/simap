@@ -1,4 +1,4 @@
-# Review — SIM-167
+# Review — SIM-178
 
 ## Attempt 1 — 2026-12-09
 Verdict: PASS
@@ -10,28 +10,28 @@ Verdict: PASS
 - `pnpm build` — exit 0.
 - `pnpm test:db` — run by the reviewer against a throwaway local Postgres 16 (binaries in the sandbox, compose uses 17;
   stopped and deleted afterwards): exit 0, "Test Files 52 passed (52), Tests 806 passed (806)", 0 skipped, so both
-  SIM-167 DB tests ran.
+  SIM-178 DB tests ran.
 - `pnpm schema:check` (same throwaway Postgres) — exit 0, "schema check ok", 328 pass lines, including "11 orgs seeded
   before SIM-042 get 84 map items", "11 org created after the migration gets 84 map items on first member" and
-  "11 SIM-167 decor keys on pre-existing orgs (...)".
+  "11 SIM-178 decor keys on pre-existing orgs (...)".
 - Extra: recomputed `frameDigest` for every frame of `origin/main:public/sprites/office.{png,json}` and compared with
-  `scripts/sprites/fixtures/atlas-before-sim-167.json`: 406 frames, 406 fixture keys, 0 mismatches. So the
-  "pre-SIM-167 frame is unchanged" guard was built from the real base atlas, not the repacked one.
+  `scripts/sprites/fixtures/atlas-before-sim-178.json`: 406 frames, 406 fixture keys, 0 mismatches. So the
+  "pre-SIM-178 frame is unchanged" guard was built from the real base atlas, not the repacked one.
 
 ### Acceptance criteria
 - [x] Five new keys in the registry and in `LIBRARY_ITEMS` with the right footprints, blocking and directions;
   the validator accepts them — evidence: `src/lib/sprites/keys.json` (`rug` layer floor, tiles [2,1], blocks false;
   `picture.wall.{e,n,s,w}` tiles null, blocks false), `item-spec.ts` FIXTURE_GROUPS + counter/picture/rug;
-  `library.test.ts › SIM-167 decor keys …`, `item-spec.test.ts › SIM-167 specs …`, `layout.test.ts › SIM-167 decor
+  `library.test.ts › SIM-178 decor keys …`, `item-spec.test.ts › SIM-178 specs …`, `layout.test.ts › SIM-178 decor
   items › all five keys save at rotation 0; picture.wall also at 90/180/270`, `registry.test.ts` (§7) — all green.
 - [x] `pnpm sprites:pack` gives a frame for every new key (four for the picture), no existing frame changes —
-  evidence: `committed-atlas.test.ts › every pre-SIM-167 frame is unchanged` (406 + 8) green; fixture independently
-  verified against `origin/main` (above); `placeholders.test.ts › SIM-167 drawers` green; impl-log pack output 414 frames.
+  evidence: `committed-atlas.test.ts › every pre-SIM-178 frame is unchanged` (406 + 8) green; fixture independently
+  verified against `origin/main` (above); `placeholders.test.ts › SIM-178 drawers` green; impl-log pack output 414 frames.
 - [x] Every existing and new org has exactly one catalog row per new key, shown in Add items; second run is a no-op —
   evidence: seed body diffs from `20261208170000_music.sql` by exactly the five inserted rows; `sql-sync.test.ts › the
-  SIM-167 backfill rows equal …` green; `map-items.db.test.ts › SIM-167: a new org gets …` and `› SIM-167 backfill
+  SIM-178 backfill rows equal …` green; `map-items.db.test.ts › SIM-178: a new org gets …` and `› SIM-178 backfill
   adds the five rows once … second run adds none; a name clash gets (built-in)` green (reviewer `test:db` run);
-  `schema:check` SIM-167 section green; `palette.test.ts › SIM-167 decor in the palette` green.
+  `schema:check` SIM-178 section green; `palette.test.ts › SIM-178 decor in the palette` green.
 - [x] The rug never blocks walking and draws under furniture and avatars — evidence: `walk-path.test.ts › a rug never
   blocks the walk grid`; `placement.test.ts › the rug draws on the floor layer … adds no occluder`;
   `layout.test.ts › the rug overlaps table.coffee, sofa and a plant without layout_overlap`.
@@ -41,7 +41,7 @@ Verdict: PASS
 - [x] Style guide §7 lists the new keys; all checks pass — evidence: `docs/art/style-guide.md:168-170`; checks above.
 
 Ming verification after merge (not verified here, carry into the PR):
-- Run the pre-deploy clash query from `db/migrations/README.md` (SIM-167 entry) against production before deploying.
+- Run the pre-deploy clash query from `db/migrations/README.md` (SIM-178 entry) against production before deploying.
 - Look at the new placeholders in a real room, especially the e/w picture views; the `pnpm sprites:contact` sheet
   (`.cache/sprites/contact.png`) goes on the PR.
 

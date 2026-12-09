@@ -1748,7 +1748,7 @@ describe("jukebox draw list (SIM-156)", () => {
   });
 });
 
-describe("SIM-167 decor drawing", () => {
+describe("SIM-178 decor drawing", () => {
   it("the rug draws on the floor layer above the zone floor and below every shadow and furniture op; with depth it adds no occluder", () => {
     const layout = room({
       floors: [{ sprite: "floor.wood", x: 0, y: 0, w: 12, h: 8 }],

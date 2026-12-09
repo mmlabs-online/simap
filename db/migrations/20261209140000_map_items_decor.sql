@@ -1,4 +1,4 @@
--- SIM-167: decor catalog items (rug, picture.wall, plant.cactus, plant.tall, counter.coffee). Expand-only: one replaced
+-- SIM-178: decor catalog items (rug, picture.wall, plant.cactus, plant.tall, counter.coffee). Expand-only: one replaced
 -- function body (same signature) and five inserted catalog rows per seeded org. No DDL, no update or delete of existing
 -- rows, so the previous image keeps working: it ignores the five unknown `builtin_key`s (libraryItem returns null, the
 -- row is dropped), as it did for `jukebox`.

@@ -594,7 +594,7 @@ describe("SIM-042 built-in items", () => {
   });
 });
 
-describe("SIM-167 decor items", () => {
+describe("SIM-178 decor items", () => {
   it("all five keys save at rotation 0; picture.wall also at 90/180/270", () => {
     for (const key of ["rug", "picture.wall", "plant.cactus", "plant.tall", "counter.coffee"]) {
       expect(rules({ fixtures: [fx(key, 4, 4)] }).ok, key).toBe(true);

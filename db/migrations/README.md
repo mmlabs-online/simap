@@ -243,7 +243,7 @@ The app never migrates.
   forward-only, so a new migration drops the trigger and function, both tables and the column and restores the
   GAME-026 seed body (placed `jukebox` fixtures first: the `map_items` row is `on delete restrict`); rolling the app
   back needs nothing.
-- Decor items (SIM-167, `20261209120000_map_items_decor.sql`): no DDL. `map_items_seed` is redefined with five more
+- Decor items (SIM-178, `20261209140000_map_items_decor.sql`): no DDL. `map_items_seed` is redefined with five more
   library rows (84 in all): `counter.coffee` (group `counter`, 1 x 1), `picture.wall` (group `picture`, 1 x 1), `plant.cactus`
   and `plant.tall` (group `plant`, 1 x 1) and `rug` (group `rug`, 2 x 1), and a backfill adds them once to every org that
   has a `map_item_catalogs` row. A name clash (`device_type_key`) gets `<name> (built-in)`, a second clash raises 23505

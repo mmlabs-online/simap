@@ -25,7 +25,7 @@ const frames: [string, number, number, [number, number]][] = [
   ["counter.coffee", 32, 48, [0, -16]],
 ];
 
-describe("SIM-167 drawers", () => {
+describe("SIM-178 drawers", () => {
   it.each(frames)("%s is non-empty with canvas %ix%i and anchor %j", (key, w, h, anchor) => {
     const { img, anchor: a } = drawPlaceholder(key, REGISTRY[key]);
     expect([img.w, img.h]).toEqual([w, h]);

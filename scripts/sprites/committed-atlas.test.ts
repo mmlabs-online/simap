@@ -35,7 +35,7 @@ const json = JSON.parse(readFileSync("public/sprites/office.json", "utf8"));
 // 13 seasonal tiles (floors.mjs) + 5 pastel floors (FLOORS in placeholders.mjs).
 // SIM-153 adds the jukebox placeholder frame.
 const SIM_153_KEYS = ["jukebox"];
-// SIM-167 adds the rug, the four wall picture views, two plants and the coffee counter (drawn placeholders).
+// SIM-178 adds the rug, the four wall picture views, two plants and the coffee counter (drawn placeholders).
 const SIM_167_KEYS = [
   "rug",
   "picture.wall.e",
@@ -285,11 +285,11 @@ describe("committed atlas", () => {
     }
   });
 
-  // Fixture generated once from the committed atlas before SIM-167 with `frameDigest` of pack.mjs over every frame
-  // (work/tickets/SIM-167/impl-log.md, Commands). This ticket adds the 8 new decor frames only.
-  it("every pre-SIM-167 frame is unchanged", () => {
+  // Fixture generated once from the committed atlas before SIM-178 with `frameDigest` of pack.mjs over every frame
+  // (work/tickets/SIM-178/impl-log.md, Commands). This ticket adds the 8 new decor frames only.
+  it("every pre-SIM-178 frame is unchanged", () => {
     const before = JSON.parse(
-      readFileSync("scripts/sprites/fixtures/atlas-before-sim-167.json", "utf8"),
+      readFileSync("scripts/sprites/fixtures/atlas-before-sim-178.json", "utf8"),
     ) as Record<string, Frame & { tiles: number[]; blocks: boolean; source: string; sha: string }>;
     expect(Object.keys(before)).toHaveLength(406);
     for (const [key, b] of Object.entries(before)) {

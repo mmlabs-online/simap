@@ -39,7 +39,7 @@ describe("map item library", () => {
     expect(Object.isFrozen(LIBRARY_ITEMS)).toBe(true);
   });
 
-  it("SIM-167 decor keys: rug 2x1, picture.wall 1x1 directional, plant.cactus/plant.tall/counter.coffee 1x1; all fixtures, resizable; names = mapItemName", () => {
+  it("SIM-178 decor keys: rug 2x1, picture.wall 1x1 directional, plant.cactus/plant.tall/counter.coffee 1x1; all fixtures, resizable; names = mapItemName", () => {
     const want: [string, string, number, number, boolean][] = [
       ["rug", "rug", 2, 1, false],
       ["picture.wall", "picture", 1, 1, true],

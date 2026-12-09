@@ -70,7 +70,7 @@ describe("registrySpecs", () => {
     }
   });
 
-  it("SIM-167 specs: rug fixture/floor layer/not blocking; picture.wall rotations [0,90,180,270]; counter.coffee blocks", () => {
+  it("SIM-178 specs: rug fixture/floor layer/not blocking; picture.wall rotations [0,90,180,270]; counter.coffee blocks", () => {
     expect(registrySpecs("rug")).toMatchObject({ kind: "fixture", w: 2, h: 1, directional: false });
     expect(REGISTRY["rug"]).toMatchObject({ layer: "floor", blocks: false });
     expect(registrySpecs("picture.wall")).toMatchObject({ kind: "fixture", directional: true });

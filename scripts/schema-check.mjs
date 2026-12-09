@@ -1020,8 +1020,8 @@ try {
   );
   const sim135Keys =
     "'floor.mint','floor.sky','floor.sand','floor.peach','floor.grey','floor.xmas.plaid','floor.xmas.snow','floor.xmas.candycane','floor.xmas.pine','floor.newyear.night','floor.newyear.confetti','floor.newyear.gold2027','floor.xmas.holly','floor.xmas.holly.sparse','floor.winter.frost','floor.newyear.frost2027','floor.xmas.gingerbread','floor.xmas.gingerbread.house'";
-  const sim167Keys = "'counter.coffee','picture.wall','plant.cactus','plant.tall','rug'";
-  const newKeys = `'bin.trash','chart.flip','clock.wall','cooler.water','lamp.desk','screen.projector','chair.public','jukebox',${sim167Keys},${sim135Keys}`;
+  const sim178Keys = "'counter.coffee','picture.wall','plant.cactus','plant.tall','rug'";
+  const newKeys = `'bin.trash','chart.flip','clock.wall','cooler.water','lamp.desk','screen.projector','chair.public','jukebox',${sim178Keys},${sim135Keys}`;
   check(
     "11 SIM-042 backfill leaves existing rows unchanged",
     JSON.stringify(
@@ -1068,7 +1068,7 @@ try {
     ).length === 1,
   );
   check(
-    "11 SIM-167 decor keys on pre-existing orgs (name, group, w, h, not hidden, custom columns null)",
+    "11 SIM-178 decor keys on pre-existing orgs (name, group, w, h, not hidden, custom columns null)",
     (
       await rows(
         `select 1 from map_items where org_id = $1 and origin = 'library' and not hidden

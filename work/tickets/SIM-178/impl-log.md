@@ -1,9 +1,9 @@
-# Implementation log — SIM-167
+# Implementation log — SIM-178
 
 ## Attempt 1 — 2026-12-09
 
 ### Commands
-- Fixture before any change: one-off `node` module importing `frameDigest` (pack.mjs) and `decodePng`, over the committed `public/sprites/office.{png,json}` -> `scripts/sprites/fixtures/atlas-before-sim-167.json` (406 keys, `{w,h,anchor,head?,tiles,blocks,source,sha}`).
+- Fixture before any change: one-off `node` module importing `frameDigest` (pack.mjs) and `decodePng`, over the committed `public/sprites/office.{png,json}` -> `scripts/sprites/fixtures/atlas-before-sim-178.json` (406 keys, `{w,h,anchor,head?,tiles,blocks,source,sha}`).
 - `pnpm sprites:pack --keep-atlas` -> `sprites:pack: 414 frames (3 export, 323 map, 88 placeholder)` (406 + 8 new).
 - Snapshots regenerated with `pnpm vitest run -u ...` (the path filter did not narrow the run, so the whole suite ran with -u); `git diff` of the three `.snap` files shows additions only (693 insertions, 0 deletions).
 - `pnpm sprites:contact` -> `.cache/sprites/contact.png` (not committed; attach to the PR).
@@ -17,11 +17,11 @@
 | `src/lib/map-items/art.ts` | `spriteAllowedFor` compares group `floor` (rug is a floor-layer fixture) |
 | `scripts/sprites/placeholders.mjs` | drawers for rug, picture, counter, cactus, tall plant |
 | `public/sprites/office.png`, `office.json` | repacked atlas, 414 frames |
-| `scripts/sprites/fixtures/atlas-before-sim-167.json` (new) | pixel-identity guard |
+| `scripts/sprites/fixtures/atlas-before-sim-178.json` (new) | pixel-identity guard |
 | `scripts/sprites/committed-atlas.test.ts`, `registry.test.ts`, `placeholders.test.ts` (new) | atlas totals and guard, §7 list, drawer tests |
 | `assets/art/sprite-map.json` | `missing` note |
-| `db/migrations/20261209120000_map_items_decor.sql` (new), `db/migrations/README.md` | seed (84 rows) and backfill; docs (High path) |
-| `scripts/schema-check.mjs` | counts 79->84, 78->83, `newKeys`, new SIM-167 check |
+| `db/migrations/20261209140000_map_items_decor.sql` (new), `db/migrations/README.md` | seed (84 rows) and backfill; docs (High path) |
+| `scripts/schema-check.mjs` | counts 79->84, 78->83, `newKeys`, new SIM-178 check |
 | `src/server/map-items/sql-sync.test.ts`, `map-items.db.test.ts` | seed/backfill sync, new-org and backfill tests, counts 66/84 |
 | `src/lib/map-items/library.test.ts`, `art.test.ts`, `src/lib/sprites/item-spec.test.ts`, `placement.golden.test.ts`, `src/lib/validate/layout.golden.test.ts` | counts and new tests |
 | the three `.snap` files (placement, layout, editor goldens) | regenerated, additive |
@@ -30,8 +30,8 @@
 
 ### Tests added / changed
 - placeholders.test.ts: 8 frames (canvas, anchor, non-empty, §3 palette + outline only); rug has no outline.
-- committed-atlas.test.ts: every pre-SIM-167 frame is unchanged (406 keys); totals.
-- sql-sync.test.ts: SIM-167 backfill rows equal the five LIBRARY_ITEMS rows.
+- committed-atlas.test.ts: every pre-SIM-178 frame is unchanged (406 keys); totals.
+- sql-sync.test.ts: SIM-178 backfill rows equal the five LIBRARY_ITEMS rows.
 - map-items.db.test.ts: new org gets the five rows; backfill once, twice, name clash (CI only).
 - library, item-spec, art, palette, layout, walk-path, placement tests as listed in the plan.
 - Not written as separate case: "a seat's chair spot" in the rug overlap test (tables, sofa and plants are covered).

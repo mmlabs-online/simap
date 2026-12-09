@@ -248,7 +248,7 @@ describe("jukebox in the palette (SIM-156)", () => {
   });
 });
 
-describe("SIM-167 decor in the palette", () => {
+describe("SIM-178 decor in the palette", () => {
   it("paletteEntries lists the five keys in groups counter, picture, plant, rug", () => {
     const want: Record<string, string> = {
       "counter.coffee": "counter",
