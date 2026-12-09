@@ -31,3 +31,9 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No.
 - Diff size: 5 files, about +900 lines (mostly tests, formatted).
+
+## Rework 1
+- missions-sql.ts: listOpenMissions cursor lookup no longer requires `c.status = 'open'` (still org-scoped); `todayParam` narrowed to `$${number}`.
+- missions.db.test.ts: added approved-claim takenCount assertion (pending + approved = 2) and a test that paging survives the cursor mission closing.
+- schema-check.mjs section 35: two refusal cases now pass commit=false.
+- Checks: schema:check ok; test:db 902 passed; format, format:check, typecheck, check:layers, test (7715 passed), build all exit 0.

@@ -333,6 +333,13 @@ describe("mission read helpers (db)", () => {
     await insertClaim({ orgId, missionId: m2, memberId: creator, status: "pending" });
     await insertClaim({ orgId, missionId: m3, memberId: member, status: "rejected" });
     await insertClaim({ orgId, missionId: m3, memberId: creator, status: "withdrawn" });
+    await insertClaim({
+      orgId,
+      missionId: m1,
+      memberId: creator,
+      status: "approved",
+      decidedBy: creator,
+    });
 
     const p1 = await listOpenMissions(pool, scope, member, { limit: 2, before: null });
     expect(p1.items.map((i) => i.title)).toEqual(["M3", "M2"]);
@@ -345,6 +352,7 @@ describe("mission read helpers (db)", () => {
     const byTitle = Object.fromEntries(p1.items.map((i) => [i.title, i]));
     expect(byTitle.M3.myClaim?.status).toBe("rejected");
     expect(byTitle.M3.takenCount).toBe(0);
+    expect(p2.items[0].takenCount).toBe(2); // pending + approved
     expect(byTitle.M3.acceptsClaims).toBe(true);
     expect(byTitle.M2.takenCount).toBe(1);
     expect(byTitle.M2.acceptsClaims).toBe(false);
@@ -353,6 +361,37 @@ describe("mission read helpers (db)", () => {
     const none = await listOpenMissions(pool, scope, null, { limit: 10, before: null });
     expect(none.items).toHaveLength(3);
     expect(none.items.every((i) => i.myClaim === null)).toBe(true);
+  });
+
+  it("listOpenMissions: paging survives the cursor mission closing", async () => {
+    const { orgId, scope, creator, member } = await fresh();
+    const m1 = await insertMission({
+      orgId,
+      createdBy: creator,
+      title: "M1",
+      createdAt: "2026-12-01T00:00:00Z",
+    });
+    await insertMission({
+      orgId,
+      createdBy: creator,
+      title: "M2",
+      createdAt: "2026-12-02T00:00:00Z",
+    });
+    const m3 = await insertMission({
+      orgId,
+      createdBy: creator,
+      title: "M3",
+      createdAt: "2026-12-03T00:00:00Z",
+    });
+    const p1 = await listOpenMissions(pool, scope, member, { limit: 2, before: null });
+    expect(p1.items.map((i) => i.title)).toEqual(["M3", "M2"]);
+    await pool.query(`update missions set status = 'closed', closed_at = now() where id = $1`, [
+      p1.nextCursor,
+    ]);
+    const p2 = await listOpenMissions(pool, scope, member, { limit: 2, before: p1.nextCursor });
+    expect(p2.items.map((i) => i.title)).toEqual(["M1"]);
+    void m1;
+    void m3;
   });
 
   it("acceptsClaims uses the UTC+7 date, due day inclusive", async () => {

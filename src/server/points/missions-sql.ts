@@ -44,12 +44,12 @@ export const TAKEN_COUNT_SQL = `(select count(*) from mission_claims t
   where t.org_id = m.org_id and t.mission_id = m.id and t.status in ('pending', 'approved'))`;
 
 /** True when mission `m` takes a new claim; `todayParam` is a `$n` holding the UTC+7 work date (due date is inclusive). */
-export const acceptsClaimsSql = (todayParam: string) =>
+export const acceptsClaimsSql = (todayParam: `$${number}`) =>
   `(m.status = 'open' and (m.due_date is null or m.due_date >= ${todayParam}::date)
     and (m.max_claimants is null or ${TAKEN_COUNT_SQL} < m.max_claimants))`;
 
 /** Mission columns for alias `m` joined to its creator `u` (on org_id and id). */
-export const missionColumns = (todayParam: string) => `m.id, m.title, m.description, m.link,
+export const missionColumns = (todayParam: `$${number}`) => `m.id, m.title, m.description, m.link,
   m.reward_points, m.max_claimants, to_char(m.due_date, 'YYYY-MM-DD') as due_date, m.status,
   m.created_by, u.display_name as created_by_name,
   to_char(m.created_at at time zone 'UTC', ${ISO}) as created_at,
@@ -135,7 +135,7 @@ export async function listOpenMissions(
      left join mission_claims k on k.org_id = m.org_id and k.mission_id = m.id and k.member_id = $3::uuid
      where m.org_id = $1 and m.status = 'open'
        and ($4::uuid is null or (m.created_at, m.id) < (select c.created_at, c.id from missions c
-            where c.org_id = $1 and c.status = 'open' and c.id = $4::uuid))
+            where c.org_id = $1 and c.id = $4::uuid))
      order by m.created_at desc, m.id desc limit $5`,
     [workDateUtc7(now), memberId, q.before, q.limit + 1],
   );
