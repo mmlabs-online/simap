@@ -42,6 +42,9 @@ export function notificationHref(
       return isDevice(n) ? deviceDetailHref(n.entity.id) : portalTabHref(PORTAL, "devices");
     case "device_import_assigned":
       return portalTabHref(PORTAL, "devices");
+    case "points_granted":
+    case "points_reversed":
+      return "/portal?tab=points";
     case "chat_mention": {
       // The push click target (SIM-102.2): the check-in view on that room, Chat tab. A bad id falls back to check-in.
       if (n.entity.type !== "room" || !UUID.test(n.entity.id)) return CHECKIN_PATH;

@@ -66,6 +66,9 @@ export const notificationsCopy = {
         ? `${who} mentioned you${where}: "${p.excerpt}"`
         : `${who} mentioned you${where}.`;
     },
+    points_granted: (p) => (p.amount ? `You received ${p.amount} points.` : "You received points."),
+    points_reversed: (p) =>
+      p.amount ? `${p.amount} points were taken back.` : "Some of your points were taken back.",
   } satisfies Record<NotificationKind, (p: NotificationPayload) => string>,
   reasons: {
     room_disabled: "the room was disabled",

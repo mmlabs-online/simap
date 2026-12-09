@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { POINTS_DEFAULTS } from "./settings";
+import { toHistoryItem, toPublicSettings, type PointsHistoryRow } from "./history";
+
+const row = (o: Partial<PointsHistoryRow> = {}): PointsHistoryRow => ({
+  id: "i1",
+  amount: 5,
+  source: "grant",
+  reason: "because",
+  reverses: null,
+  work_date: null,
+  created_at: "2026-12-01T03:00:00.000000Z",
+  earn_month: "2026-12",
+  by_system: false,
+  actor_name: "Mai",
+  reversed: false,
+  ...o,
+});
+
+describe("toHistoryItem", () => {
+  it("checkin_early: date = work date, createdAt null even if a created_at is passed", () => {
+    const i = toHistoryItem(
+      row({
+        source: "checkin_early",
+        work_date: "2026-12-02",
+        created_at: "2026-12-02T01:23:00.000000Z",
+        by_system: true,
+      }),
+    );
+    expect(i.date).toBe("2026-12-02");
+    expect(i.createdAt).toBeNull();
+    expect(i.actor).toBeNull();
+  });
+  it("UTC+7 date from created_at", () => {
+    const i = toHistoryItem(row({ created_at: "2026-11-30T17:30:00.000000Z" }));
+    expect(i.date).toBe("2026-12-01");
+    expect(i.createdAt).toBe("2026-11-30T17:30:00.000000Z");
+  });
+  it("actor: person with no member row -> {displayName:null}; ref never in the item", () => {
+    const i = toHistoryItem({ ...row({ actor_name: null }), ref: "secret" } as PointsHistoryRow);
+    expect(i.actor).toEqual({ displayName: null });
+    expect(JSON.stringify(i)).not.toContain("secret");
+    expect("ref" in i).toBe(false);
+  });
+});
+
+describe("toPublicSettings", () => {
+  it("drops the three cap/budget keys and nothing else", () => {
+    const p = toPublicSettings(POINTS_DEFAULTS);
+    expect(Object.keys(p).sort()).toEqual(
+      Object.keys(POINTS_DEFAULTS)
+        .filter((k) => !["managerGrantCap", "managerMonthlyBudget", "adminGrantCap"].includes(k))
+        .sort(),
+    );
+  });
+});

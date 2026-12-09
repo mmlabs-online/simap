@@ -137,6 +137,13 @@ export const apiCopy = {
     audio_too_long: "This audio file is longer than 10 minutes.",
     library_full: "The music library is full. Ask an admin about space.",
     track_hidden: "This track is hidden and cannot be added.",
+    points_off: "Points are not turned on for this organization.",
+    invalid_points: "Points must be a whole number inside the allowed range.",
+    invalid_reason: "Enter a reason of 1 to 200 characters on one line.",
+    self_grant: "You cannot grant points to yourself.",
+    grant_limit: "This grant is above your limit.",
+    not_reversible: "This entry cannot be reversed.",
+    already_reversed: "This entry was already reversed.",
   } satisfies Record<ApiErrorCode, string>,
 } as const;
 

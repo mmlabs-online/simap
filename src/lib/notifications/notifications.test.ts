@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { NOTIFICATION_ENTITY_TYPES, NOTIFICATION_KINDS } from "./types";
 import {
   validateNotificationListQuery,
   parseNotificationCursor,
@@ -8,6 +10,8 @@ import {
   deviceImportAssigned,
   encodeNotificationCursor,
   extensionDecided,
+  pointsGranted,
+  pointsReversed,
   requestDecided,
   retentionCutoff,
   returnConfirmed,
@@ -296,5 +300,44 @@ describe("chatMention (SIM-130)", () => {
     });
     expect(row({ messageId: "4x" })).toEqual({});
     expect(row({ messageId: 42 })).toEqual({});
+  });
+});
+
+describe("points notifications (SIM-146)", () => {
+  it("pointsGranted / pointsReversed: kind, entity (points, ledger id), payload {amount}", () => {
+    expect(pointsGranted(M, E, 20)).toEqual({
+      memberId: M,
+      kind: "points_granted",
+      entityType: "points",
+      entityId: E,
+      payload: { amount: 20 },
+    });
+    expect(pointsReversed(M, E, 20)).toMatchObject({
+      kind: "points_reversed",
+      payload: { amount: 20 },
+    });
+  });
+  it("toNotificationDto keeps a positive integer amount only", () => {
+    const dto = (amount: unknown) =>
+      toNotificationDto({
+        id: "n",
+        kind: "points_granted",
+        entity_type: "points",
+        entity_id: E,
+        payload: { amount },
+        read_at: null,
+        created_at: "x",
+      }).payload;
+    expect(dto(20)).toEqual({ amount: 20 });
+    for (const bad of [0, -5, 1.5, "5"]) expect(dto(bad)).toEqual({});
+  });
+  it("kinds and entity types equal the lists in the migration's checks", () => {
+    const sql = readFileSync("db/migrations/20261209130000_points_notifications.sql", "utf8");
+    const list = (name: string) => {
+      const m = new RegExp(`${name} check \\(\\s*(?:kind|entity_type) in \\(([^)]*)\\)`).exec(sql);
+      return [...(m?.[1] ?? "").matchAll(/'([^']+)'/g)].map((x) => x[1]).sort();
+    };
+    expect(list("notifications_kind_check")).toEqual([...NOTIFICATION_KINDS].sort());
+    expect(list("notifications_entity_type_check")).toEqual([...NOTIFICATION_ENTITY_TYPES].sort());
   });
 });

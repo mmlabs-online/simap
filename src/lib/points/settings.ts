@@ -1,0 +1,70 @@
+/** Points settings (PTS-02, OQ-136, OQ-137, OQ-146). No stored row = feature off with these defaults. */
+export type PointsSettings = {
+  enabled: boolean;
+  checkinEarlyOn: boolean;
+  checkinEarlyPoints: number;
+  deviceReturnOnTimeOn: boolean;
+  deviceReturnOnTimePoints: number;
+  profileCompleteOn: boolean;
+  profileCompletePoints: number;
+  /** Minutes after 00:00 UTC+7; 540 = 09:00. */
+  checkinCutoffMinutes: number;
+  kudosPoints: number;
+  kudosWeeklyBudget: number;
+  kudosPairLimit: number;
+  managerGrantCap: number;
+  managerMonthlyBudget: number;
+  adminGrantCap: number;
+};
+
+/** Equal to the column defaults of `points_settings` (a DB test checks it). */
+export const POINTS_DEFAULTS: PointsSettings = {
+  enabled: false,
+  checkinEarlyOn: true,
+  checkinEarlyPoints: 5,
+  deviceReturnOnTimeOn: true,
+  deviceReturnOnTimePoints: 5,
+  profileCompleteOn: true,
+  profileCompletePoints: 5,
+  checkinCutoffMinutes: 540,
+  kudosPoints: 5,
+  kudosWeeklyBudget: 3,
+  kudosPairLimit: 2,
+  managerGrantCap: 50,
+  managerMonthlyBudget: 300,
+  adminGrantCap: 500,
+};
+
+/** Settings key -> `points_settings` column. */
+export const POINTS_SETTINGS_COLUMNS: Record<keyof PointsSettings, string> = {
+  enabled: "enabled",
+  checkinEarlyOn: "checkin_early_on",
+  checkinEarlyPoints: "checkin_early_points",
+  deviceReturnOnTimeOn: "device_return_on_time_on",
+  deviceReturnOnTimePoints: "device_return_on_time_points",
+  profileCompleteOn: "profile_complete_on",
+  profileCompletePoints: "profile_complete_points",
+  checkinCutoffMinutes: "checkin_cutoff_minutes",
+  kudosPoints: "kudos_points",
+  kudosWeeklyBudget: "kudos_weekly_budget",
+  kudosPairLimit: "kudos_pair_limit",
+  managerGrantCap: "manager_grant_cap",
+  managerMonthlyBudget: "manager_monthly_budget",
+  adminGrantCap: "admin_grant_cap",
+};
+
+export const POINTS_VALUE_MIN = 1;
+export const POINTS_VALUE_MAX = 1000;
+export const KUDOS_PAIR_LIMIT_MIN = 1;
+export const KUDOS_PAIR_LIMIT_MAX = 10;
+export const CUTOFF_STEP_MINUTES = 15;
+export const KUDOS_WEEKLY_BUDGET_MAX = 50;
+export const MANAGER_MONTHLY_BUDGET_MAX = 100000;
+
+/** Maps a `points_settings` row (snake_case columns) to settings; no row = the defaults (a fresh copy). */
+export function pointsSettingsFromRow(row: Record<string, unknown> | undefined): PointsSettings {
+  if (!row) return { ...POINTS_DEFAULTS };
+  const out: Record<string, unknown> = {};
+  for (const [key, col] of Object.entries(POINTS_SETTINGS_COLUMNS)) out[key] = row[col];
+  return out as PointsSettings;
+}

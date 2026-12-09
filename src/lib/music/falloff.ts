@@ -43,7 +43,13 @@ export function falloffGain(d: number): number {
   return Math.min(1, Math.max(0, (SILENT_RADIUS - d) / (SILENT_RADIUS - FULL_RADIUS)));
 }
 
-/** The volume for a listener. A lounge (`spatial` false) is one volume for everyone (PRE-15). */
+/** The listener's own volume (0..1) times the source's level, clamped to 0..1; NaN gives 0 (PRE-13, D175). */
+export function finalGain(volume01: number, base: number): number {
+  const g = volume01 * base;
+  return Number.isNaN(g) ? 0 : Math.min(1, Math.max(0, g));
+}
+
+/** The source's level for a listener. A lounge (`spatial` false) returns 1: no falloff, so the heard level is the listener's own volume (PRE-15, D175). */
 export function listenGain(i: {
   spatial: boolean;
   rect: FootRect | null;
