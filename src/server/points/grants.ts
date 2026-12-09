@@ -24,7 +24,12 @@ export type GrantLimits = {
 };
 
 /** The grantor's grant and mission rows in one earn month (PTS-03, OQ-136); a reversal never changes it (no refund). */
-async function usedInMonth(db: Db, scope: OrgScope, sub: string, now: Date): Promise<number> {
+export async function usedInMonth(
+  db: Db,
+  scope: OrgScope,
+  sub: string,
+  now: Date,
+): Promise<number> {
   const r = await orgQuery(
     db,
     scope,
@@ -33,6 +38,20 @@ async function usedInMonth(db: Db, scope: OrgScope, sub: string, now: Date): Pro
     [sub, earnMonthUtc7(now)],
   );
   return r.rows[0].used;
+}
+
+/**
+ * One grantor's budget is checked and spent under this transaction-scoped lock (grants and mission approvals share it);
+ * no row lock on both members, so no deadlock. Take it first in the transaction.
+ */
+export async function lockGrantor(db: Db, scope: OrgScope, sub: string): Promise<void> {
+  await orgQuery(
+    db,
+    scope,
+    `select pg_advisory_xact_lock(hashtextextended('simap.points_grant:' || o.org_id::text || ':' || $2, 0))
+     from (select $1::uuid as org_id) o where o.org_id = $1::uuid`,
+    [sub],
+  );
 }
 
 /** PTS-05: the caps and the Manager's remaining monthly budget for the grant dialog. Admin has no budget. */
@@ -92,14 +111,7 @@ export async function grantPoints(
   now: Date = new Date(),
 ): Promise<GrantResult> {
   return withTx(pool, async (c) => {
-    // One grantor's budget is checked and spent under this lock; no row lock on both members, so no deadlock.
-    await orgQuery(
-      c,
-      scope,
-      `select pg_advisory_xact_lock(hashtextextended('simap.points_grant:' || o.org_id::text || ':' || $2, 0))
-       from (select $1::uuid as org_id) o where o.org_id = $1::uuid`,
-      [ctx.sub],
-    );
+    await lockGrantor(c, scope, ctx.sub);
     const settings = await readPointsSettings(c, scope);
     if (!settings.enabled) return POINTS_OFF;
     const { rows } = await orgQuery<{

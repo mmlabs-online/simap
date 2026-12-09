@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | api, security |
 | Gate | none |
 | Depends on | SIM-168, SIM-146 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-09 |
 | Claimed by | — |
-| PR | — |
+| PR | [#390](https://github.com/mmlabs-online/simap/pull/390) |
 
 ## Goal
 Managers create missions and approve claims; members claim them and earn points through the ledger.
@@ -32,7 +32,7 @@ Managers create missions and approve claims; members claim them and earn points 
 - Notifications per claim (OQ-142: none).
 
 ## Acceptance criteria
-- [ ] Create/edit/close work for Manager+, a User is refused (422 `not_allowed`), and each change writes one audit row with ids only.
+- [ ] Create/edit/close work for Manager+, a User is refused by the auth wrapper (403 `forbidden`, tier manager; a non-creator Manager gets 409 `not_allowed`), and each change writes one audit row with ids only.
 - [ ] Claim rules hold: one claim per member, no self-claim, 409 `mission_closed` for full, closed or past-due missions; withdraw works only on own pending claims.
 - [ ] Bulk approve writes exactly one ledger row per approved claim (re-sending is harmless), respects the monthly budget with per-claim skip reasons, and works after close.
 - [ ] Another org's mission or claim id answers 404; a Manager cannot decide another creator's mission unless Admin.
@@ -48,5 +48,24 @@ Managers create missions and approve claims; members claim them and earn points 
 
 ## Notes / answers from Ming
 Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket cho PTS-06 đến PTS-09").
+- Plan approved (2026-12-10, batch 2026-12-09-2). Merge approved (2026-12-10, batch 2026-12-09-2). Ming: "duyệt hết; cho merge SIM-169, SIM-170; câu hỏi theo mặc định".
+- Q1 default: the claimant is notified on approve/reject, in a follow-up ticket right after SIM-170; SIM-169 writes no notification and adds no migration.
+- Q2 default: a User is refused create/edit/close/decide with 403 `forbidden` from the auth wrapper; AC wording corrected on 2026-12-10.
+- Plan status BLOCKED only on Q1–Q2; both answered with the plan's defaults, so the plan is READY without re-plan. Built in two cycles (slice A missions and claims, slice B bulk decide and shared budget lock).
 
 ## Handoff
+
+### 2026-12-10 — claude — PLANNING (waiting)
+- Plan approved in batch 2026-12-09-2 (merge approved); build waits until SIM-168 (PR #388, High) is merged by Ming.
+- Next: `/run-batch --resume`.
+
+### 2026-12-10 — claude — DONE
+- Agent calls: 11, tokens ~731k (api-platform-engineer×1 40k, planner×1 132k, implementer×3 123k+78k+26k, reviewer×3 84k+68k+26k, security-ai-generated-code-auditor×3 74k+57k+23k).
+- Done: missions API in two slices on one plan. Slice A: list, manage, my-claims, detail, create, edit, close, claim (mission row locked, count after lock), withdraw; uuid ids → 404; links via `new URL` (https, no userinfo, ≤ 2048). Slice B: bulk decide (conditional update before the ledger write, replay with the same ledger id, per-claim skips `not_found`/`not_pending`/`own_claim`/`member_not_assignable`/`over_budget`), `lockGrantor`/`usedInMonth` exported from grants.ts and shared. Review: slice A PASS; slice B REWORK 1 (decide missing from the points-off test; own_claim by sub for super-admins) fixed; re-review PASS. Security: no 🔴/🟡.
+- Ming's answers applied: no notification in this ticket (Q1, follow-up ticket); User refused by the wrapper with 403 (Q2).
+- Tier: medium; merge approved in batch 2026-12-09-2.
+- Follow-ups: ticket for claimant notification on approve/reject (Q1); a reject of one's own claim is allowed (guard is approve-only) — confirm intent; per-grant cap not re-checked at decide (spec); SIM-170 renders links with `rel="noopener noreferrer"` and shows the host.
+- Next: PR, CI, merge under the batch merge rule; then SIM-170.
+
+### 2026-12-10 — claude — MERGED
+- PR [#390](https://github.com/mmlabs-online/simap/pull/390) CI green (ci, image, tier), clean, risk:medium, merge approved → squash-merged by agent (f2e121d).
