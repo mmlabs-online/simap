@@ -144,6 +144,11 @@ export const apiCopy = {
     grant_limit: "This grant is above your limit.",
     not_reversible: "This entry cannot be reversed.",
     already_reversed: "This entry was already reversed.",
+    mission_closed: "This mission is closed, full or past its due date.",
+    own_mission: "You cannot claim your own mission.",
+    already_claimed: "You already claimed this mission.",
+    claim_not_pending: "This claim was already decided.",
+    invalid_mission: "Check the mission fields.",
   } satisfies Record<ApiErrorCode, string>,
 } as const;
 

@@ -1,0 +1,399 @@
+import { randomUUID } from "node:crypto";
+import type pg from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { workDateUtc7 } from "@/lib/presence/work-date";
+import { addMember, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
+import {
+  claimMission,
+  closeMission,
+  createMission,
+  editMission,
+  listManagedMissions,
+  listMissions,
+  listOwnClaims,
+  readMissionDetail,
+  withdrawClaim,
+} from "./missions";
+
+let pool: pg.Pool;
+beforeAll(async () => {
+  pool = testPool();
+  await assertTestDb(pool);
+});
+afterAll(async () => {
+  await pool.end();
+});
+
+type Who = { id: string; sub: string };
+const member = async (orgId: string): Promise<Who> => {
+  const id = await addMember(pool, orgId);
+  const { rows } = await pool.query("select sub from members where id = $1", [id]);
+  return { id, sub: rows[0].sub };
+};
+const as = (w: Who, tier: "user" | "manager" | "admin" = "user") => ({
+  sub: w.sub,
+  tier,
+  access: "member" as const,
+});
+const mgr = (w: Who) => as(w, "manager") as ReturnType<typeof as> & { tier: "manager" };
+const adm = (w: Who) => as(w, "admin") as ReturnType<typeof as> & { tier: "admin" };
+
+const setup = async (enabled = true) => {
+  const { orgId, scope } = newOrg();
+  if (enabled) {
+    await pool.query("insert into points_settings (org_id, enabled) values ($1, true)", [orgId]);
+  }
+  return { orgId, scope, creator: await member(orgId), other: await member(orgId) };
+};
+const input = (o: Record<string, unknown> = {}) => ({ title: "Survey", rewardPoints: 10, ...o });
+const mk = async (s: Awaited<ReturnType<typeof setup>>, o: Record<string, unknown> = {}) => {
+  const r = await createMission(pool, s.scope, mgr(s.creator), input(o) as never);
+  if (!r.ok) throw new Error(`create failed: ${r.code}`);
+  return r.value.mission.id;
+};
+const q = { limit: 50, before: null };
+const count = async (orgId: string, table: string, where = "true") =>
+  (
+    await pool.query(`select count(*)::int as n from ${table} where org_id = $1 and ${where}`, [
+      orgId,
+    ])
+  ).rows[0].n;
+const code = (r: { ok: boolean }) => (r.ok ? "ok" : (r as unknown as { code: string }).code);
+
+describe("points off", () => {
+  it("every service returns 409 points_off and writes nothing", async () => {
+    const s = await setup(false);
+    const id = randomUUID();
+    const off = { ok: false, status: 409, code: "points_off" };
+    const rs = [
+      await createMission(pool, s.scope, mgr(s.creator), input() as never),
+      await editMission(pool, s.scope, mgr(s.creator), id, { title: "x" }),
+      await closeMission(pool, s.scope, mgr(s.creator), id),
+      await claimMission(pool, s.scope, as(s.other), id),
+      await withdrawClaim(pool, s.scope, as(s.other), id),
+      await listMissions(pool, s.scope, as(s.other), q),
+      await listManagedMissions(pool, s.scope, mgr(s.creator), q),
+      await listOwnClaims(pool, s.scope, as(s.other), q),
+      await readMissionDetail(pool, s.scope, as(s.other), id),
+    ];
+    for (const r of rs) expect(r).toEqual(off);
+    expect(await count(s.orgId, "missions")).toBe(0);
+    expect(await count(s.orgId, "audit_log")).toBe(0);
+  });
+});
+
+describe("create", () => {
+  it("per-grant cap by tier, no member, one audit row without text", async () => {
+    const s = await setup();
+    const ok = await createMission(
+      pool,
+      s.scope,
+      mgr(s.creator),
+      input({ rewardPoints: 50 }) as never,
+    );
+    expect(ok).toMatchObject({ ok: true, status: 201 });
+    const over = await createMission(
+      pool,
+      s.scope,
+      mgr(s.creator),
+      input({ rewardPoints: 51 }) as never,
+    );
+    expect(over).toEqual({
+      ok: false,
+      status: 422,
+      code: "grant_limit",
+      limit: "per_grant",
+      cap: 50,
+      remaining: null,
+    });
+    expect(
+      await createMission(pool, s.scope, adm(s.creator), input({ rewardPoints: 500 }) as never),
+    ).toMatchObject({ ok: true });
+    expect(
+      await createMission(pool, s.scope, adm(s.creator), input({ rewardPoints: 501 }) as never),
+    ).toMatchObject({ code: "grant_limit", cap: 500 });
+    const superAdmin = {
+      sub: randomUUID(),
+      tier: "admin" as const,
+      access: "super_admin" as const,
+    };
+    expect(await createMission(pool, s.scope, superAdmin, input() as never)).toMatchObject({
+      status: 422,
+      code: "no_linked_member",
+    });
+    const rows = (
+      await pool.query(
+        "select action, entity, meta from audit_log where org_id = $1 and action = 'mission.create'",
+        [s.orgId],
+      )
+    ).rows;
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ entity: "missions", meta: null });
+    if (ok.ok) {
+      expect(ok.value.mission).toMatchObject({
+        title: "Survey",
+        status: "open",
+        isMine: true,
+        canManage: true,
+        pendingCount: 0,
+        createdBy: { id: s.creator.id },
+        acceptsClaims: true,
+      });
+    }
+  });
+});
+
+describe("edit", () => {
+  it("audits changed field names only; no-op writes nothing; permissions; closed; max below taken", async () => {
+    const s = await setup();
+    const id = await mk(s, { maxClaimants: 2 });
+    const r = await editMission(pool, s.scope, mgr(s.creator), id, {
+      title: "New",
+      rewardPoints: 20,
+    });
+    expect(r).toMatchObject({ ok: true, status: 200 });
+    const audit = async (action: string) =>
+      (
+        await pool.query("select meta from audit_log where org_id = $1 and action = $2", [
+          s.orgId,
+          action,
+        ])
+      ).rows;
+    expect(await audit("mission.edit")).toEqual([{ meta: { changed: ["title", "rewardPoints"] } }]);
+    await editMission(pool, s.scope, mgr(s.creator), id, { title: "New", rewardPoints: 20 });
+    expect(await audit("mission.edit")).toHaveLength(1);
+    expect(code(await editMission(pool, s.scope, mgr(s.other), id, { title: "Z" }))).toBe(
+      "not_allowed",
+    );
+    const big = await editMission(pool, s.scope, adm(s.other), id, { rewardPoints: 400 });
+    expect(big).toMatchObject({ ok: true });
+    expect(code(await editMission(pool, s.scope, mgr(s.creator), id, { rewardPoints: 400 }))).toBe(
+      "grant_limit",
+    );
+    // max below takenCount is accepted and stops new claims
+    const a = await member(s.orgId);
+    const b = await member(s.orgId);
+    await claimMission(pool, s.scope, as(a), id);
+    await claimMission(pool, s.scope, as(b), id);
+    const low = await editMission(pool, s.scope, mgr(s.creator), id, { maxClaimants: 1 });
+    expect(low).toMatchObject({
+      ok: true,
+      value: { mission: { takenCount: 2, acceptsClaims: false } },
+    });
+    await closeMission(pool, s.scope, mgr(s.creator), id);
+    expect(code(await editMission(pool, s.scope, mgr(s.creator), id, { title: "Q" }))).toBe(
+      "mission_closed",
+    );
+    const m = (await pool.query("select title, reward_points from missions where id = $1", [id]))
+      .rows[0];
+    expect(m).toEqual({ title: "New", reward_points: 400 });
+  });
+});
+
+describe("close", () => {
+  it("closes once, repeat is a no-op, other Manager refused, row kept", async () => {
+    const s = await setup();
+    const id = await mk(s);
+    expect(code(await closeMission(pool, s.scope, mgr(s.other), id))).toBe("not_allowed");
+    const r = await closeMission(pool, s.scope, mgr(s.creator), id);
+    expect(r).toMatchObject({ ok: true, value: { mission: { status: "closed" } } });
+    expect(await closeMission(pool, s.scope, mgr(s.creator), id)).toMatchObject({
+      ok: true,
+      status: 200,
+    });
+    const rows = (
+      await pool.query(
+        "select action from audit_log where org_id = $1 and action = 'mission.close'",
+        [s.orgId],
+      )
+    ).rows;
+    expect(rows).toHaveLength(1);
+    const m = (await pool.query("select status, closed_at from missions where id = $1", [id]))
+      .rows[0];
+    expect(m.status).toBe("closed");
+    expect(m.closed_at).not.toBeNull();
+    expect(await closeMission(pool, s.scope, adm(s.other), id)).toMatchObject({ ok: true });
+  });
+});
+
+describe("claim", () => {
+  it("one claim per member, own mission, closed, due date, full", async () => {
+    const s = await setup();
+    const id = await mk(s);
+    const c = await claimMission(pool, s.scope, as(s.other), id);
+    expect(c).toMatchObject({
+      ok: true,
+      status: 201,
+      value: { claim: { status: "pending", decidedAt: null, mission: { id, rewardPoints: 10 } } },
+    });
+    expect(code(await claimMission(pool, s.scope, as(s.other), id))).toBe("already_claimed");
+    await withdrawClaim(pool, s.scope, as(s.other), id);
+    expect(code(await claimMission(pool, s.scope, as(s.other), id))).toBe("already_claimed");
+    expect(code(await claimMission(pool, s.scope, as(s.creator), id))).toBe("own_mission");
+
+    const closed = await mk(s);
+    await closeMission(pool, s.scope, mgr(s.creator), closed);
+    expect(code(await claimMission(pool, s.scope, as(s.other), closed))).toBe("mission_closed");
+
+    const today = workDateUtc7(new Date());
+    const yest = (await pool.query("select ($1::date - 1)::text as d", [today])).rows[0].d;
+    const past = await mk(s, { dueDate: today });
+    await pool.query("update missions set due_date = $2 where id = $1", [past, yest]);
+    expect(code(await claimMission(pool, s.scope, as(s.other), past))).toBe("mission_closed");
+    const dueToday = await mk(s, { dueDate: today });
+    expect(code(await claimMission(pool, s.scope, as(s.other), dueToday))).toBe("ok");
+
+    const one = await mk(s, { maxClaimants: 1 });
+    const a = await member(s.orgId);
+    const b = await member(s.orgId);
+    expect(code(await claimMission(pool, s.scope, as(a), one))).toBe("ok");
+    expect(code(await claimMission(pool, s.scope, as(b), one))).toBe("mission_closed");
+    await pool.query(
+      "update mission_claims set status = 'rejected', decided_at = now() where mission_id = $1",
+      [one],
+    );
+    expect(code(await claimMission(pool, s.scope, as(b), one))).toBe("ok");
+  });
+
+  it("removal-pending member and memberless caller are refused", async () => {
+    const s = await setup();
+    const id = await mk(s);
+    const leaving = await member(s.orgId);
+    await pool.query("update members set removal_requested_at = now() where id = $1", [leaving.id]);
+    expect(await claimMission(pool, s.scope, as(leaving), id)).toMatchObject({
+      code: "member_not_assignable",
+    });
+    const stranger = { sub: randomUUID(), tier: "user" as const, access: "member" as const };
+    expect(await claimMission(pool, s.scope, stranger, id)).toMatchObject({
+      code: "no_linked_member",
+    });
+    expect(await count(s.orgId, "mission_claims")).toBe(0);
+  });
+
+  it("race: two members claim the last slot in parallel; one wins", async () => {
+    const s = await setup();
+    const id = await mk(s, { maxClaimants: 1 });
+    const a = await member(s.orgId);
+    const b = await member(s.orgId);
+    const rs = await Promise.all([
+      claimMission(pool, s.scope, as(a), id),
+      claimMission(pool, s.scope, as(b), id),
+    ]);
+    expect(rs.map(code).sort()).toEqual(["mission_closed", "ok"]);
+    expect(await count(s.orgId, "mission_claims")).toBe(1);
+  });
+});
+
+describe("withdraw", () => {
+  it("pending to withdrawn, repeat ok, approved refused, no own claim 404", async () => {
+    const s = await setup();
+    const id = await mk(s);
+    expect(code(await withdrawClaim(pool, s.scope, as(s.other), id))).toBe("not_found");
+    await claimMission(pool, s.scope, as(s.other), id);
+    const w = await withdrawClaim(pool, s.scope, as(s.other), id);
+    expect(w).toMatchObject({
+      ok: true,
+      value: { claim: { status: "withdrawn", decidedAt: null } },
+    });
+    expect(await withdrawClaim(pool, s.scope, as(s.other), id)).toMatchObject({
+      ok: true,
+      status: 200,
+    });
+    const id2 = await mk(s);
+    await claimMission(pool, s.scope, as(s.other), id2);
+    await pool.query(
+      "update mission_claims set status = 'approved', decided_at = now() where mission_id = $1",
+      [id2],
+    );
+    expect(code(await withdrawClaim(pool, s.scope, as(s.other), id2))).toBe("claim_not_pending");
+  });
+});
+
+describe("R6", () => {
+  it("another org's mission id answers 404 and nothing is written", async () => {
+    const a = await setup();
+    const b = await setup();
+    const foreign = await mk(b);
+    const auditBefore = await count(b.orgId, "audit_log");
+    const rs = [
+      await readMissionDetail(pool, a.scope, as(a.other), foreign),
+      await editMission(pool, a.scope, adm(a.creator), foreign, { title: "x" }),
+      await closeMission(pool, a.scope, adm(a.creator), foreign),
+      await claimMission(pool, a.scope, as(a.other), foreign),
+      await withdrawClaim(pool, a.scope, as(a.other), foreign),
+    ];
+    for (const r of rs) expect(r).toEqual({ ok: false, status: 404, code: "not_found" });
+    expect(await count(b.orgId, "audit_log")).toBe(auditBefore);
+    expect(await count(b.orgId, "mission_claims")).toBe(0);
+    const m = (await pool.query("select status, title from missions where id = $1", [foreign]))
+      .rows[0];
+    expect(m).toEqual({ status: "open", title: "Survey" });
+    const list = await listMissions(pool, a.scope, as(a.other), q);
+    expect(list).toMatchObject({ ok: true, value: { items: [] } });
+  });
+});
+
+describe("lists", () => {
+  it("open list, waiting, manage view, detail and my claims", async () => {
+    const s = await setup();
+    const open = await mk(s);
+    const closed = await mk(s);
+    await claimMission(pool, s.scope, as(s.other), open);
+    await claimMission(pool, s.scope, as(s.other), closed);
+    await closeMission(pool, s.scope, mgr(s.creator), closed);
+    const third = await member(s.orgId);
+
+    const asUser = await listMissions(pool, s.scope, as(s.other), q);
+    expect(asUser).toMatchObject({ ok: true, value: { waiting: null } });
+    if (asUser.ok) {
+      expect(asUser.value.items.map((m) => m.id)).toEqual([open]);
+      expect(asUser.value.items[0]).toMatchObject({
+        canManage: false,
+        isMine: false,
+        pendingCount: null,
+        myClaim: { status: "pending" },
+      });
+    }
+    const asCreator = await listMissions(pool, s.scope, mgr(s.creator), q);
+    expect(asCreator).toMatchObject({ ok: true, value: { waiting: 2 } });
+    if (asCreator.ok) {
+      expect(asCreator.value.items[0]).toMatchObject({
+        canManage: true,
+        isMine: true,
+        pendingCount: 1,
+      });
+    }
+
+    const mine = await listManagedMissions(pool, s.scope, mgr(s.creator), q);
+    const theirs = await listManagedMissions(pool, s.scope, mgr(s.other), q);
+    const all = await listManagedMissions(pool, s.scope, adm(third), q);
+    const ids = (r: typeof mine) => (r.ok ? r.value.items.map((m) => m.id).sort() : []);
+    expect(ids(mine)).toEqual([open, closed].sort());
+    expect(ids(theirs)).toEqual([]);
+    expect(ids(all)).toEqual([open, closed].sort());
+
+    const dUser = await readMissionDetail(pool, s.scope, as(s.other), open);
+    const dOther = await readMissionDetail(pool, s.scope, mgr(s.other), open);
+    const dCreator = await readMissionDetail(pool, s.scope, mgr(s.creator), closed);
+    expect(dUser).toMatchObject({ ok: true, value: { mission: { pendingClaims: null } } });
+    expect(dOther).toMatchObject({ ok: true, value: { mission: { pendingClaims: null } } });
+    expect(dCreator).toMatchObject({ ok: true, value: { mission: { status: "closed" } } });
+    if (dCreator.ok) {
+      expect(dCreator.value.mission.pendingClaims).toMatchObject([{ member: { id: s.other.id } }]);
+    }
+
+    await withdrawClaim(pool, s.scope, as(s.other), open);
+    const mineClaims = await listOwnClaims(pool, s.scope, as(s.other), q);
+    expect(mineClaims.ok && mineClaims.value.items.map((c) => c.status).sort()).toEqual([
+      "pending",
+      "withdrawn",
+    ]);
+    const none = await listOwnClaims(
+      pool,
+      s.scope,
+      { sub: randomUUID(), tier: "user", access: "member" },
+      q,
+    );
+    expect(none).toMatchObject({ ok: true, value: { items: [] } });
+  });
+});

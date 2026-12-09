@@ -3,41 +3,20 @@ import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { ISO } from "@/server/requests/requests";
 import type { PageQuery, PointsPage } from "@/server/points/history";
 import { workDateUtc7 } from "@/lib/presence/work-date";
+import type {
+  ClaimStatus,
+  Mission,
+  MissionStatus,
+  MyClaim,
+  PendingClaim,
+} from "@/lib/points/missions";
+
+/** A mission with the caller's claim; the API adds `isMine`, `canManage` and `pendingCount` (src/server/points/missions.ts). */
+export type MissionWithClaim = Mission & { myClaim: { id: string; status: ClaimStatus } | null };
 
 type Db = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
 
-export type MissionStatus = "open" | "closed";
-export type ClaimStatus = "pending" | "approved" | "rejected" | "withdrawn";
-
-export type Mission = {
-  id: string;
-  title: string;
-  description: string;
-  link: string | null;
-  rewardPoints: number;
-  maxClaimants: number | null;
-  dueDate: string | null;
-  status: MissionStatus;
-  createdBy: { id: string; displayName: string | null };
-  createdAt: string;
-  closedAt: string | null;
-  takenCount: number;
-  acceptsClaims: boolean;
-};
-export type MissionListItem = Mission & { myClaim: { id: string; status: ClaimStatus } | null };
-export type MyClaim = {
-  id: string;
-  status: ClaimStatus;
-  note: string | null;
-  createdAt: string;
-  decidedAt: string | null;
-  mission: { id: string; title: string; status: MissionStatus; rewardPoints: number };
-};
-export type PendingClaim = {
-  id: string;
-  member: { id: string; displayName: string | null };
-  createdAt: string;
-};
+export type { ClaimStatus, Mission, MissionStatus, MyClaim, PendingClaim };
 
 /** Claims that count toward `max_claimants` for mission `m`. */
 export const TAKEN_COUNT_SQL = `(select count(*) from mission_claims t
@@ -56,7 +35,7 @@ export const missionColumns = (todayParam: `$${number}`) => `m.id, m.title, m.de
   to_char(m.closed_at at time zone 'UTC', ${ISO}) as closed_at,
   ${TAKEN_COUNT_SQL}::int as taken_count, ${acceptsClaimsSql(todayParam)} as accepts_claims`;
 
-const MISSION_JOIN = "join members u on u.org_id = m.org_id and u.id = m.created_by";
+export const MISSION_JOIN = "join members u on u.org_id = m.org_id and u.id = m.created_by";
 
 type MissionRow = {
   id: string;
@@ -75,7 +54,7 @@ type MissionRow = {
   accepts_claims: boolean;
 };
 
-const toMission = (r: MissionRow): Mission => ({
+export const toMission = (r: MissionRow): Mission => ({
   id: r.id,
   title: r.title,
   description: r.description,
@@ -91,7 +70,7 @@ const toMission = (r: MissionRow): Mission => ({
   acceptsClaims: r.accepts_claims,
 });
 
-function page<R extends { id: string }, T>(
+export function page<R extends { id: string }, T>(
   rows: R[],
   limit: number,
   map: (r: R) => T,
@@ -124,7 +103,7 @@ export async function listOpenMissions(
   memberId: string | null,
   q: PageQuery,
   now: Date = new Date(),
-): Promise<PointsPage<MissionListItem>> {
+): Promise<PointsPage<MissionWithClaim>> {
   const { rows } = await orgQuery<
     MissionRow & { claim_id: string | null; claim_status: ClaimStatus | null }
   >(
