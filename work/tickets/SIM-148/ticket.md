@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-08 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/383 |
 
 ## Goal
 Let an Admin turn points on or off and set rule values, the early check-in cutoff, kudos values and Manager limits from one page.

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | api, db |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-08 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/382 |
 
 ## Goal
 Credit points automatically for the three P1 rules in the same transaction as the triggering action, at most once per event.

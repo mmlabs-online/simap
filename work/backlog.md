@@ -334,8 +334,8 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-166 | Music lounge: Admin toggle in the room edit dialog | MERGED | P3 | S | api, ui, security | SIM-160 | none | 2 | 2026-12-08 |
 | SIM-145 | Points ledger and settings schema | MERGED | P2 | M | db, security, architecture | — | plan-approval | 0 | 2026-12-09 |
 | SIM-146 | Points core API: switch, settings, balance, history, grants and reversals | MERGED | P2 | M | api, security | SIM-145 | plan-approval | 0 | 2026-12-09 |
-| SIM-147 | Points auto rules: early check-in, on-time return, profile complete | IN_PROGRESS | P2 | M | api, db | SIM-146 | none | 0 | 2026-12-09 |
-| SIM-148 | Configurations → Points settings page | IN_PROGRESS | P2 | S | ui, ux | SIM-146 | none | 0 | 2026-12-09 |
+| SIM-147 | Points auto rules: early check-in, on-time return, profile complete | MERGED | P2 | M | api, db | SIM-146 | none | 0 | 2026-12-09 |
+| SIM-148 | Configurations → Points settings page | MERGED | P2 | S | ui, ux | SIM-146 | none | 0 | 2026-12-09 |
 | SIM-149 | My Portal Points tab and grant dialog | PLANNING | P2 | M | ui, ux | SIM-146 | none | 0 | 2026-12-09 |
 | SIM-168 | Missions schema: missions and mission claims | BACKLOG | P2 | S | db, security | SIM-145 | plan-approval | 0 | 2026-12-09 |
 | SIM-169 | Missions API: create, edit, close, claim, withdraw and bulk decide | BACKLOG | P2 | M | api, security | SIM-168, SIM-146 | none | 0 | 2026-12-09 |
