@@ -50,4 +50,7 @@ Credit points automatically for the three P1 rules in the same transaction as th
 ## Notes / answers from Ming
 Points phase P1 (spec §6 PTS), proposed in mmlabs-online/simap#351 (2026-12-08).
 
+- Plan approved (2026-12-09, batch 2026-12-09-1); blocking questions answered with their defaults (Ming: "câu hỏi theo mặc định").
+- Merge approved (2026-12-09, batch 2026-12-09-1).
+
 ## Handoff
