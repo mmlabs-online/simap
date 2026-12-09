@@ -8,8 +8,8 @@ import { amountText, formatPointsDate } from "../points/history-format";
 export type MissionsTab = "open" | "claims" | "manage";
 export const DEFAULT_MISSIONS_TAB: MissionsTab = "open";
 
-/** The Manage tab arrives with the manage slice (SIM-170 slice B); until then it stays hidden. */
-export const MANAGE_TAB_READY = false;
+/** The Manage tab (Manager+) arrived with SIM-170 slice B. */
+export const MANAGE_TAB_READY = true;
 
 /** Open for everyone; My claims unless the account has no member row (D86); Manage for Manager+. */
 export function missionsTabsFor(

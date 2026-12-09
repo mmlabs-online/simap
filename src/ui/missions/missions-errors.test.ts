@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { apiErrorMessage } from "../copy/api";
 import { missionsCopy } from "../copy/missions";
-import { claimErrorAction, refusalPlacement, withdrawErrorAction } from "./missions-errors";
+import {
+  claimErrorAction,
+  closeErrorAction,
+  formErrorAction,
+  refusalPlacement,
+  withdrawErrorAction,
+} from "./missions-errors";
 
 describe("claimErrorAction", () => {
   it("mission_closed, already_claimed and not_found reload with their copy", () => {
@@ -76,5 +82,75 @@ describe("refusalPlacement", () => {
     const a = claimErrorAction({ code: "own_mission" });
     if (a.kind !== "inline") throw new Error("unexpected");
     expect(refusalPlacement(a)).toEqual({ card: a.text, notice: null });
+  });
+});
+
+describe("formErrorAction", () => {
+  it("invalid_mission goes inline at each field; without a field it is general", () => {
+    for (const field of ["title", "description", "link", "maxClaimants", "dueDate"] as const) {
+      expect(formErrorAction({ code: "invalid_mission", field })).toEqual({
+        kind: "inline",
+        field,
+        text: missionsCopy.form.errors[field],
+      });
+    }
+    expect(formErrorAction({ code: "invalid_mission" })).toEqual({
+      kind: "inline",
+      text: apiErrorMessage("invalid_mission"),
+    });
+  });
+  it("invalid_points and grant_limit land at the reward; the cap is named", () => {
+    expect(formErrorAction({ code: "invalid_points" })).toMatchObject({
+      kind: "inline",
+      field: "reward",
+    });
+    expect(formErrorAction({ code: "grant_limit", cap: 50 })).toEqual({
+      kind: "inline",
+      field: "reward",
+      text: "Up to 50 points per mission",
+    });
+    expect(formErrorAction({ code: "grant_limit" })).toEqual({
+      kind: "inline",
+      field: "reward",
+      text: apiErrorMessage("grant_limit"),
+    });
+  });
+  it("mission_closed and not_found reload; no_linked_member, not_allowed, invalid_request are inline", () => {
+    expect(formErrorAction({ code: "mission_closed" })).toEqual({
+      kind: "reload",
+      text: missionsCopy.errors.formClosed,
+    });
+    expect(formErrorAction({ code: "not_found" })).toEqual({
+      kind: "reload",
+      text: missionsCopy.errors.gone,
+    });
+    expect(formErrorAction({ code: "no_linked_member" })).toEqual({
+      kind: "inline",
+      text: missionsCopy.errors.noLinkedMember,
+    });
+    for (const code of ["not_allowed", "invalid_request", "nope"]) {
+      expect(formErrorAction({ code })).toEqual({ kind: "inline", text: apiErrorMessage(code) });
+    }
+  });
+  it("points_off is its own action", () => {
+    expect(formErrorAction({ code: "points_off" })).toEqual({ kind: "points-off" });
+  });
+});
+
+describe("closeErrorAction", () => {
+  it("not_found reloads, not_allowed is inline, points_off, unknown falls back", () => {
+    expect(closeErrorAction({ code: "not_found" })).toEqual({
+      kind: "reload",
+      text: missionsCopy.errors.gone,
+    });
+    expect(closeErrorAction({ code: "not_allowed" })).toEqual({
+      kind: "inline",
+      text: missionsCopy.errors.notAllowed,
+    });
+    expect(closeErrorAction({ code: "points_off" })).toEqual({ kind: "points-off" });
+    expect(closeErrorAction({ code: "zzz" })).toEqual({
+      kind: "inline",
+      text: apiErrorMessage("zzz"),
+    });
   });
 });

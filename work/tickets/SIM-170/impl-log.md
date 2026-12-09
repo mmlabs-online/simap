@@ -46,3 +46,28 @@ Fixed review Issue 1 (refusal text lost on reload) and three nits.
 - Nits: one `role="status"` on the Open tab (the action message is passed as the frame's `liveText`); `aria-controls` on Show more (`MissionCard.tsx`). Not done: skipping the open fetch while the gate is unknown/off (would change the hook contract; left as follow-up).
 - Tests: `missions-errors.test.ts` (refusalPlacement), new `MissionNotice.test.tsx` (alert markup, My claims notice with an empty list).
 - Checks: format:check, typecheck, check:layers, test, build all exit 0. Not committed.
+
+## Attempt 1 — slice B (manage, create, edit and close)
+
+### Files touched
+- `src/ui/missions/missions-state.ts`: `MANAGE_TAB_READY = true`. Required because: the Manage tab shows for Manager+ (not Users).
+- `src/ui/missions/MissionsPage.tsx`: renders `ManageTab` on the manage tab. Required because: the tab needs a panel.
+- `src/ui/copy/missions.ts`: `manage`, `form`, `closeDialog` copy and two error texts (D36).
+- `src/ui/missions/missions-errors.ts`: `formErrorAction` (field errors, cap text from the 422 `cap`, reload on `mission_closed`/`not_found`), `closeErrorAction`. Reload texts go through the slice A `refusalPlacement` notice pattern (`MissionNotice` above the Manage list).
+- New: `mission-form.ts` (draft, `validateMissionDraft` reusing SIM-169 `validateMissionCreate`, `toEditBody`, `descriptionLength`), `ManageView.tsx` (pure `ManageView` plus connected `ManageTab`), `MissionFormDialog.tsx` (view plus connected, loads the per-grant cap via `limits()`), `CloseMissionDialog.tsx` (confirm).
+- Tests: `mission-form.test.ts`, `ManageView.test.tsx`, `MissionFormDialog.test.tsx` (also covers the close dialog view), `missions-errors.test.ts` (form and close maps), `missions-state.test.ts` (Manage tab default).
+
+### Notes
+- An edit that leaves the reward or an already-past due date unchanged is not held to the cap or to "today" (`validateMissionDraft(..., original)`); the due date input `min` follows the same rule. Unchanged edit sends no request and closes.
+- The link input is `type="text"` (not `url`) so our own https message shows instead of the browser bubble.
+- Not in slice B: the "Review N claims" expander and bulk decide (slice C). The "N waiting" text shows on Manage cards.
+
+### Check results
+- `pnpm format` run; `format:check` exit 0; `typecheck` exit 0; `check:layers` "1965 files, no violations"; `build` exit 0.
+- `pnpm test`: Test Files 770 passed | 1 skipped; Tests 7831 passed | 7 skipped (+31 vs slice A rework).
+
+### Out-of-plan files / follow-ups
+- None out of plan. No hook-level tests for the dialogs' submit flows (pure parts and markup are tested). Manual `pnpm dev` walk-through still pending.
+
+### Scope self-check
+Only slice B files. Not committed.

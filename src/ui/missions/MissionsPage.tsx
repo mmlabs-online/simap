@@ -7,6 +7,7 @@ import { Card } from "../Card";
 import { usePointsGate } from "../points/points-gate";
 import { useSession } from "../session";
 import { createMissionsApi } from "./missions-api";
+import { ManageTab } from "./ManageView";
 import { MyClaimsTab } from "./MyClaimsView";
 import { OpenMissionsTab } from "./OpenMissionsTab";
 import { MissionsView } from "./MissionsView";
@@ -57,6 +58,9 @@ function MissionsLoaded() {
         <OpenMissionsTab list={open} superAdmin={superAdmin} onPointsOff={markOff} />
       )}
       {tab === "claims" && <MyClaimsTab onChanged={onChanged} onPointsOff={markOff} />}
+      {tab === "manage" && (
+        <ManageTab superAdmin={superAdmin} onChanged={onChanged} onPointsOff={markOff} />
+      )}
     </MissionsView>
   );
 }

@@ -24,7 +24,9 @@ describe("tabs", () => {
     expect(missionsTabsFor("manager", false, true)).toEqual(["open", "claims", "manage"]);
     expect(missionsTabsFor("admin", true, true)).toEqual(["open", "manage"]);
     expect(missionsTabsFor("manager", false, false)).toEqual(["open", "claims"]);
-    expect(missionsTabsFor("manager", false)).not.toContain("manage");
+    expect(missionsTabsFor("manager", false)).toContain("manage");
+    expect(missionsTabsFor("user", false)).not.toContain("manage");
+    expect(missionsTabsFor("admin", false)).toContain("manage");
   });
   it("resolveMissionsTab: claims for a user; manage for a user -> open; manage for a manager", () => {
     const user = missionsTabsFor("user", false, true);
