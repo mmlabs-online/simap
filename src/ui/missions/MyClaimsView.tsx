@@ -8,7 +8,8 @@ import { Card } from "../Card";
 import { Pill } from "../Chip";
 import { missionsCopy } from "../copy/missions";
 import { createMissionsApi, type MissionsApi } from "./missions-api";
-import { withdrawErrorAction } from "./missions-errors";
+import { refusalPlacement, withdrawErrorAction } from "./missions-errors";
+import { MissionNotice } from "./MissionNotice";
 import { chip } from "./MissionCard";
 import { MissionListFrame, type ListFrameProps } from "./MissionListFrame";
 import { isoDayUtc7, rewardText } from "./missions-state";
@@ -21,33 +22,45 @@ export type MyClaimsViewProps = Omit<
   items: MyClaim[];
   busyIds: ReadonlySet<string>;
   errors: Readonly<Record<string, string>>;
+  /** A refusal that survives the refresh (the claim may have left the list). */
+  notice?: string | null;
   onWithdraw: (claim: MyClaim) => void;
 };
 
 /** The caller's own claims, newest first as given. Withdraw only on pending claims. */
-export function MyClaimsView({ items, busyIds, errors, onWithdraw, ...frame }: MyClaimsViewProps) {
+export function MyClaimsView({
+  items,
+  busyIds,
+  errors,
+  notice = null,
+  onWithdraw,
+  ...frame
+}: MyClaimsViewProps) {
   return (
-    <MissionListFrame
-      {...frame}
-      isEmpty={items.length === 0}
-      emptyText={missionsCopy.myClaims.empty}
-      liveText={
-        frame.status === "ready" && items.length > 0
-          ? missionsCopy.myClaims.showing(items.length)
-          : ""
-      }
-    >
-      {items.map((claim) => (
-        <li key={claim.id}>
-          <ClaimRow
-            claim={claim}
-            busy={busyIds.has(claim.id)}
-            error={errors[claim.id] ?? null}
-            onWithdraw={() => onWithdraw(claim)}
-          />
-        </li>
-      ))}
-    </MissionListFrame>
+    <div className="flex min-w-0 flex-col gap-3">
+      <MissionNotice text={notice} />
+      <MissionListFrame
+        {...frame}
+        isEmpty={items.length === 0}
+        emptyText={missionsCopy.myClaims.empty}
+        liveText={
+          frame.status === "ready" && items.length > 0
+            ? missionsCopy.myClaims.showing(items.length)
+            : ""
+        }
+      >
+        {items.map((claim) => (
+          <li key={claim.id}>
+            <ClaimRow
+              claim={claim}
+              busy={busyIds.has(claim.id)}
+              error={errors[claim.id] ?? null}
+              onWithdraw={() => onWithdraw(claim)}
+            />
+          </li>
+        ))}
+      </MissionListFrame>
+    </div>
   );
 }
 
@@ -109,6 +122,7 @@ export function MyClaimsTab({
   const list = useMissionPages(api.myClaims);
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [notice, setNotice] = useState<string | null>(null);
   const busyRef = useRef(new Set<string>());
   const { refresh } = list;
 
@@ -118,6 +132,7 @@ export function MyClaimsTab({
       busyRef.current.add(claim.id);
       setBusyIds(new Set(busyRef.current));
       setErrors(({ [claim.id]: _drop, ...rest }) => rest);
+      setNotice(null);
       const r = await api.withdraw(claim.mission.id);
       busyRef.current.delete(claim.id);
       setBusyIds(new Set(busyRef.current));
@@ -131,7 +146,12 @@ export function MyClaimsTab({
         onPointsOff();
         return;
       }
-      setErrors((e) => ({ ...e, [claim.id]: action.text }));
+      const place = refusalPlacement(action);
+      if (place.card !== null) {
+        const text = place.card;
+        setErrors((e) => ({ ...e, [claim.id]: text }));
+      }
+      setNotice(place.notice);
       if (action.kind === "reload") {
         await refresh();
         onChanged();
@@ -156,6 +176,7 @@ export function MyClaimsTab({
       loadingMore={list.loadingMore}
       busyIds={busyIds}
       errors={errors}
+      notice={notice}
       onLoadMore={() => void list.loadMore()}
       onRetry={() => void list.reload()}
       onWithdraw={(c) => void withdraw(c)}

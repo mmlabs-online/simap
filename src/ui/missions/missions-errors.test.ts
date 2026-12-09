@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { apiErrorMessage } from "../copy/api";
 import { missionsCopy } from "../copy/missions";
-import { claimErrorAction, withdrawErrorAction } from "./missions-errors";
+import { claimErrorAction, refusalPlacement, withdrawErrorAction } from "./missions-errors";
 
 describe("claimErrorAction", () => {
   it("mission_closed, already_claimed and not_found reload with their copy", () => {
@@ -58,5 +58,23 @@ describe("withdrawErrorAction", () => {
       kind: "inline",
       text: apiErrorMessage("internal"),
     });
+  });
+});
+
+describe("refusalPlacement", () => {
+  it("a reload text goes to the tab-level notice only (the card may be gone after the refresh)", () => {
+    for (const a of [
+      claimErrorAction({ code: "mission_closed" }),
+      claimErrorAction({ code: "not_found" }),
+      withdrawErrorAction({ code: "claim_not_pending" }),
+    ]) {
+      if (a.kind === "points-off") throw new Error("unexpected");
+      expect(refusalPlacement(a)).toEqual({ card: null, notice: a.text });
+    }
+  });
+  it("an inline text stays on its card", () => {
+    const a = claimErrorAction({ code: "own_mission" });
+    if (a.kind !== "inline") throw new Error("unexpected");
+    expect(refusalPlacement(a)).toEqual({ card: a.text, notice: null });
   });
 });

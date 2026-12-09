@@ -45,3 +45,16 @@ export function withdrawErrorAction(r: Refusal): MissionErrorAction {
       return { kind: "inline", text: apiErrorMessage(r.code) };
   }
 }
+
+/**
+ * Where a refusal's text goes. A reload text goes to the tab-level notice only: the refresh may drop the card
+ * (closed or gone mission), so a per-card line could vanish with it. An inline text stays on its card.
+ */
+export function refusalPlacement(action: { kind: "inline" | "reload"; text: string }): {
+  card: string | null;
+  notice: string | null;
+} {
+  return action.kind === "reload"
+    ? { card: null, notice: action.text }
+    : { card: action.text, notice: null };
+}

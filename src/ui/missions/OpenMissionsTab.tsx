@@ -6,7 +6,8 @@ import { workDateUtc7 } from "@/lib/presence/work-date";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { missionsCopy } from "../copy/missions";
 import { createMissionsApi, type MissionListPage } from "./missions-api";
-import { claimErrorAction, withdrawErrorAction } from "./missions-errors";
+import { claimErrorAction, refusalPlacement, withdrawErrorAction } from "./missions-errors";
+import { MissionNotice } from "./MissionNotice";
 import { MissionCard } from "./MissionCard";
 import { MissionListFrame } from "./MissionListFrame";
 import type { useMissionPages } from "./useMissionPages";
@@ -28,6 +29,7 @@ export function OpenMissionsTab({
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [live, setLive] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
   const busyRef = useRef(new Set<string>());
   const { refresh } = list;
 
@@ -38,6 +40,7 @@ export function OpenMissionsTab({
       setBusyIds(new Set(busyRef.current));
       setErrors(({ [item.id]: _drop, ...rest }) => rest);
       setLive("");
+      setNotice(null);
       const r = await (kind === "claim" ? api.claim(item.id) : api.withdraw(item.id));
       busyRef.current.delete(item.id);
       setBusyIds(new Set(busyRef.current));
@@ -51,7 +54,12 @@ export function OpenMissionsTab({
         onPointsOff();
         return;
       }
-      setErrors((e) => ({ ...e, [item.id]: action.text }));
+      const place = refusalPlacement(action);
+      if (place.card !== null) {
+        const text = place.card;
+        setErrors((e) => ({ ...e, [item.id]: text }));
+      }
+      setNotice(place.notice);
       if (action.kind === "reload") {
         await refresh();
       }
@@ -62,9 +70,7 @@ export function OpenMissionsTab({
   const today = workDateUtc7(new Date());
   return (
     <>
-      <p role="status" aria-live="polite" className="sr-only">
-        {live}
-      </p>
+      <MissionNotice text={notice} />
       <MissionListFrame
         status={list.status}
         errorCode={list.errorCode}
@@ -75,9 +81,11 @@ export function OpenMissionsTab({
         isEmpty={list.items.length === 0}
         emptyText={missionsCopy.open.empty}
         liveText={
-          list.status === "ready" && list.items.length > 0
-            ? missionsCopy.open.showing(list.items.length)
-            : ""
+          live !== ""
+            ? live
+            : list.status === "ready" && list.items.length > 0
+              ? missionsCopy.open.showing(list.items.length)
+              : ""
         }
         onLoadMore={() => void list.loadMore()}
         onRetry={() => void list.reload()}

@@ -38,3 +38,11 @@ nav (3), AppShellView (1), missions-api, missions-errors, missions-state, Missio
 
 ### Scope self-check
 Only plan slice A files plus the two small out-of-plan helpers above. Not committed.
+
+## Rework 1
+Fixed review Issue 1 (refusal text lost on reload) and three nits.
+- `missions-errors.ts`: `refusalPlacement()` sends a reload text to a tab-level notice only, an inline text to its card.
+- New `MissionNotice.tsx`: visible `role="alert"` line above the list, `tabIndex=-1`, takes focus when it appears or changes; cleared on the next action. Used in `OpenMissionsTab.tsx` and in `MyClaimsView.tsx` (`notice` prop, same pattern for withdraw).
+- Nits: one `role="status"` on the Open tab (the action message is passed as the frame's `liveText`); `aria-controls` on Show more (`MissionCard.tsx`). Not done: skipping the open fetch while the gate is unknown/off (would change the hook contract; left as follow-up).
+- Tests: `missions-errors.test.ts` (refusalPlacement), new `MissionNotice.test.tsx` (alert markup, My claims notice with an empty list).
+- Checks: format:check, typecheck, check:layers, test, build all exit 0. Not committed.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { MissionListItem } from "@/lib/points/missions";
 import { Button } from "../Button";
 import { Card } from "../Card";
@@ -48,6 +48,7 @@ export function MissionCard({
   onWithdraw,
 }: MissionCardProps) {
   const [expanded, setExpanded] = useState(false);
+  const descId = useId();
   const control = claimControl(item, today, superAdmin);
   const host = item.link === null ? null : linkHost(item.link);
   const long = [...item.description].length > LONG_DESCRIPTION;
@@ -67,6 +68,7 @@ export function MissionCard({
       {item.description !== "" && (
         <div className="flex flex-col items-start gap-1">
           <p
+            id={descId}
             className={`whitespace-pre-line break-words text-body text-text-primary ${
               long && !expanded ? "line-clamp-3" : ""
             }`}
@@ -78,6 +80,7 @@ export function MissionCard({
               variant="text"
               size="sm"
               aria-expanded={expanded}
+              aria-controls={descId}
               onClick={() => setExpanded(!expanded)}
             >
               {expanded ? missionsCopy.card.showLess : missionsCopy.card.showMore}
