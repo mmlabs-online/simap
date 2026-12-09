@@ -84,7 +84,11 @@ function ReadyForm(props: PointsSettingsViewProps & { form: PointsForm }) {
   const cutoffHintId = useId();
   const kudosNoteId = useId();
 
-  const number = (key: NumberKey, copy: { label: string; hint?: string }, describedBy?: string) => (
+  const number = (
+    key: NumberKey,
+    copy: { label: ReactNode; hint?: string },
+    describedBy?: string,
+  ) => (
     <NumberField
       key={key}
       label={copy.label}
@@ -111,7 +115,16 @@ function ReadyForm(props: PointsSettingsViewProps & { form: PointsForm }) {
           onChange={(v) => props.onToggle(on, v)}
         />
       </div>
-      <div className="sm:w-40">{number(points, { label: pointsCopy.rules.pointsLabel })}</div>
+      <div className="sm:w-40">
+        {number(points, {
+          label: (
+            <>
+              <span className="sr-only">{copy.label} </span>
+              {pointsCopy.rules.pointsLabel}
+            </>
+          ),
+        })}
+      </div>
     </div>
   );
 
@@ -213,7 +226,7 @@ function Group(props: { title: string; children: ReactNode }) {
 }
 
 function NumberField(props: {
-  label: string;
+  label: ReactNode;
   hint?: string;
   value: string;
   error: string | undefined;

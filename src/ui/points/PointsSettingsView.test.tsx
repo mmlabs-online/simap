@@ -106,4 +106,24 @@ describe("PointsSettingsView", () => {
     expect(html).toContain('aria-busy="true"');
     expect(html).toContain(pointsCopy.saving);
   });
+  it("every control has a distinct label; rule points inputs name their rule", () => {
+    const html = ready(clean);
+    const labels = [...html.matchAll(/<label for="[^"]*"[^>]*>(.*?)<\/label>/g)].map((m) =>
+      unescape(
+        m[1]
+          .replace(/<[^>]*>/g, "")
+          .replace(/\s+/g, " ")
+          .trim(),
+      ),
+    );
+    expect(labels).toHaveLength(10);
+    expect(new Set(labels).size).toBe(10);
+    for (const rule of [
+      pointsCopy.rules.checkinEarly,
+      pointsCopy.rules.deviceReturnOnTime,
+      pointsCopy.rules.profileComplete,
+    ]) {
+      expect(labels).toContain(`${rule.label} ${pointsCopy.rules.pointsLabel}`);
+    }
+  });
 });

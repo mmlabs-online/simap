@@ -34,3 +34,12 @@ None.
 
 ### Scope self-check
 Only plan files changed; no API, DB or auth code touched; not committed.
+
+## Rework 1
+
+Fixed review blocker: the three rule point inputs all had the label "Points".
+- `src/ui/points/PointsSettingsView.tsx`: rule points label now renders `<span class="sr-only">{rule name} </span>Points` (visible text stays "Points"; accessible name e.g. "Early check-in Points"). `NumberField`/`number` label type widened to `ReactNode`. Rule names come from existing `pointsCopy.rules.*.label` (D36), so `src/ui/copy/points.ts` is unchanged.
+- `src/ui/points/PointsSettingsView.test.tsx`: new test: 10 non-switch labels, all distinct, and each rule points label contains its rule name.
+- The onSave double-validation nit was left as is (not trivial / out of scope).
+
+Checks: format:check clean; typecheck and check:layers (1886 files, no violations) clean; `pnpm test` 743 files passed | 1 skipped, 7618 tests passed | 7 skipped; `pnpm build` succeeded. Not committed.
