@@ -257,6 +257,10 @@ try {
     "1 later run applies points_ledger",
     later.some((l) => l.includes("points_ledger")),
   );
+  check(
+    "1 later run applies announcements",
+    later.some((l) => l.includes("announcements")),
+  );
   const second = await run();
   check("1 second run is up to date", second.length === 1 && second[0] === "up to date");
 
@@ -3647,6 +3651,184 @@ try {
     (await rows(`select 1 from pg_indexes where indexname = 'points_ledger_org_actor_month_idx'`))
       .length === 1,
   );
+
+  // 35 announcements (SIM-179)
+  {
+    const annIns = (
+      /** @type {{ org?: string, req?: string, title?: string, label?: string | null, body?: string }} */ o = {},
+    ) =>
+      q(
+        `insert into announcements (org_id, request_id, title, version_label, body, published_by)
+         values ($1, $2, $3, $4, $5, $6)`,
+        [
+          o.org ?? A.org,
+          o.req ?? randomUUID(),
+          o.title ?? "Title",
+          o.label === undefined ? null : o.label,
+          o.body ?? "Body",
+          randomUUID(),
+        ],
+      );
+    check(
+      "35 both tables exist",
+      (
+        await rows(
+          `select 1 from pg_tables where tablename in ('announcements', 'announcement_dismissals')`,
+        )
+      ).length === 2,
+    );
+    check(
+      "35 named constraints exist",
+      (
+        await rows(
+          `select 1 from pg_constraint where conname in ('announcements_pkey', 'announcements_org_id_key',
+             'announcements_org_request_key', 'announcements_title_check', 'announcements_version_label_check',
+             'announcements_body_check', 'announcements_withdrawn_check', 'announcement_dismissals_pkey',
+             'announcement_dismissals_announcement_fkey')`,
+        )
+      ).length === 9,
+    );
+    check(
+      "35 index and both triggers exist",
+      (await rows(`select 1 from pg_indexes where indexname = 'announcements_org_published_idx'`))
+        .length === 1 &&
+        (
+          await rows(
+            `select 1 from pg_trigger where tgname in ('announcements_append_only_trg', 'announcements_no_truncate_trg')`,
+          )
+        ).length === 2,
+    );
+    check(
+      "35 valid insert accepted, optional label null",
+      (await tx(annIns({ label: "v1.2" }), false)) === null &&
+        (await tx(annIns({ label: null }), false)) === null,
+    );
+    check(
+      "35 empty, 81-character and untrimmed title refused (23514 announcements_title_check)",
+      refused(await tx(annIns({ title: "" })), "23514", "announcements_title_check") &&
+        refused(
+          await tx(annIns({ title: "x".repeat(81) })),
+          "23514",
+          "announcements_title_check",
+        ) &&
+        refused(await tx(annIns({ title: " x" })), "23514", "announcements_title_check"),
+    );
+    check(
+      "35 empty and 21-character version label refused (23514 announcements_version_label_check)",
+      refused(await tx(annIns({ label: "" })), "23514", "announcements_version_label_check") &&
+        refused(
+          await tx(annIns({ label: "x".repeat(21) })),
+          "23514",
+          "announcements_version_label_check",
+        ),
+    );
+    check(
+      "35 empty and 2001-character body refused (23514 announcements_body_check)",
+      refused(await tx(annIns({ body: "" })), "23514", "announcements_body_check") &&
+        refused(await tx(annIns({ body: "x".repeat(2001) })), "23514", "announcements_body_check"),
+    );
+    check(
+      "35 duplicate (org, request id) refused (23505 announcements_org_request_key)",
+      refused(
+        await tx(async () => {
+          const req = randomUUID();
+          await annIns({ req })();
+          await annIns({ req })();
+        }),
+        "23505",
+        "announcements_org_request_key",
+      ),
+    );
+    check(
+      "35 half-set withdrawn pair refused (23514 announcements_withdrawn_check)",
+      refused(
+        await tx(
+          q(
+            `insert into announcements (org_id, request_id, title, body, published_by, withdrawn_by)
+             values ($1, $2, 't', 'b', $3, $3)`,
+            [A.org, randomUUID(), randomUUID()],
+          ),
+        ),
+        "23514",
+        "announcements_withdrawn_check",
+      ),
+    );
+    check(
+      "35 delete and truncate (with its dismissals table, the FK needs both) refused (55000 announcements_append_only)",
+      refused(
+        await tx(async () => {
+          await annIns()();
+          await c.query(`delete from announcements`);
+        }),
+        "55000",
+        "announcements_append_only",
+      ) &&
+        refused(
+          await tx(q(`truncate announcements, announcement_dismissals`)),
+          "55000",
+          "announcements_append_only",
+        ),
+    );
+    check(
+      "35 withdraw update allowed once; a second withdraw and a text update refused (55000)",
+      (await tx(async () => {
+        await annIns()();
+        await c.query(
+          `update announcements set withdrawn_by = $1, withdrawn_at = now() where title = 'Title' and org_id = $2`,
+          [randomUUID(), A.org],
+        );
+      }, false)) === null &&
+        refused(
+          await tx(async () => {
+            await annIns()();
+            const w = `update announcements set withdrawn_by = gen_random_uuid(), withdrawn_at = now() where org_id = $1`;
+            await c.query(w, [A.org]);
+            await c.query(w, [A.org]);
+          }),
+          "55000",
+          "announcements_append_only",
+        ) &&
+        refused(
+          await tx(async () => {
+            await annIns()();
+            await c.query(`update announcements set title = 'other' where org_id = $1`, [A.org]);
+          }),
+          "55000",
+          "announcements_append_only",
+        ),
+    );
+    check(
+      "35 dismissal of another org's announcement refused (23503); duplicate refused (23505)",
+      refused(
+        await tx(async () => {
+          const req = randomUUID();
+          await annIns({ req })();
+          const id = (await c.query(`select id from announcements where request_id = $1`, [req]))
+            .rows[0].id;
+          await c.query(
+            `insert into announcement_dismissals (org_id, announcement_id, sub) values ($1, $2, $3)`,
+            [B.org, id, randomUUID()],
+          );
+        }),
+        "23503",
+        "announcement_dismissals_announcement_fkey",
+      ) &&
+        refused(
+          await tx(async () => {
+            const req = randomUUID();
+            const sub = randomUUID();
+            await annIns({ req })();
+            const id = (await c.query(`select id from announcements where request_id = $1`, [req]))
+              .rows[0].id;
+            const d = `insert into announcement_dismissals (org_id, announcement_id, sub) values ($1, $2, $3)`;
+            await c.query(d, [A.org, id, sub]);
+            await c.query(d, [A.org, id, sub]);
+          }),
+          "23505",
+          "announcement_dismissals_pkey",
+        ),
+    );
+  }
 
   // extras
   const reqIns = q(
