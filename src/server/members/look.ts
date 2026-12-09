@@ -6,6 +6,7 @@ import { lockOptionCatalog } from "@/server/character-options/edit";
 import { readLookOptions } from "@/server/character-options/look-options";
 import { withTx, type TxClient } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { grantProfileCompleteIfMet } from "@/server/points/auto";
 import type { Db } from "./members";
 
 export type LookRefusal =
@@ -114,6 +115,7 @@ export function saveOwnLook(
         meta: { fields: ["pixelLook"], self: true, look },
       });
     }
+    await grantProfileCompleteIfMet(c, scope, memberId);
     return look;
   });
 }

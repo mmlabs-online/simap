@@ -1,0 +1,49 @@
+# SIM-175: Wardrobe shop schema and Admin price API
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P3 |
+| Size | M |
+| Areas | db, api, security |
+| Gate | plan-approval |
+| Depends on | SIM-145 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-09 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+Admins can put a points price on wardrobe items, stored so unlocks can be checked.
+
+## Scope reference
+`docs/spec-v1.md` PTS-09 bullet 1 (P5; D160; needs VIS-06); §4 WardrobeItem price and WardrobeUnlock rows; PTS-10.
+
+## Scope
+- Forward-only migration: `wardrobe_items.price` (optional whole points 1–10,000) and `wardrobe_unlocks` (org, member, item, ledger row, unlocked at; unique (org, member, item); kept forever).
+- Admin set or clear a price on any wardrobe item; audited `{from, to}`; existing unlocks unaffected.
+- Wardrobe item DTOs carry the price.
+
+## Out of scope
+- Unlocking and look enforcement (SIM-176).
+- UI (SIM-177).
+
+## Acceptance criteria
+- [ ] The migration is expand-only and the previous image keeps working.
+- [ ] An Admin sets and clears prices within 1–10,000; a Manager or User is refused (422 `not_allowed`); each change is audited.
+- [ ] Another org's item answers 404 (R6).
+- [ ] `schema:check` passes.
+
+## Technical notes
+- Files: `db/migrations/<ts>_wardrobe_shop.sql`, wardrobe item routes and server code, validators (+ tests).
+- Risks / open questions: —
+
+## Test plan
+- Unit: Validators; route tests; `test:db` for checks.
+- Manual: —
+
+## Notes / answers from Ming
+Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket cho PTS-06 đến PTS-09").
+
+## Handoff

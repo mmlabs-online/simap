@@ -1,0 +1,142 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { POINTS_DEFAULTS } from "@/lib/points/settings";
+import { getPool } from "@/server/db/pool";
+import { WITH_AUTH_MARK } from "@/server/http/with-auth";
+import { listMemberHistory, readMemberPoints } from "@/server/points/history";
+import { reversePoints } from "@/server/points/reversals";
+import { readPointsSettingsAdmin, savePointsSettings } from "@/server/points/settings-write";
+import { GET as MEMBER } from "./members/[id]/route";
+import { GET as MEMBER_HISTORY } from "./members/[id]/history/route";
+import { POST as REVERSE } from "./reversals/route";
+import { GET as SETTINGS_GET, PUT as SETTINGS_PUT } from "./settings/route";
+
+vi.mock("@/server/db/pool", () => ({ getPool: vi.fn() }));
+vi.mock("@/server/points/history", () => ({
+  readMemberPoints: vi.fn(),
+  listMemberHistory: vi.fn(),
+}));
+vi.mock("@/server/points/reversals", () => ({ reversePoints: vi.fn() }));
+vi.mock("@/server/points/settings-write", () => ({
+  readPointsSettingsAdmin: vi.fn(),
+  savePointsSettings: vi.fn(),
+}));
+
+const ISSUER = "https://api.mmlabs.online";
+const U1 = "0b3f2c1e-5d4a-4b8e-9c7a-1f2e3d4c5b6a";
+const U2 = "7a1d9e2f-3c4b-4a5d-8e6f-0a1b2c3d4e5f";
+const ctx = { params: Promise.resolve({}) };
+const idCtx = (id: string) => ({ params: Promise.resolve({ id }) });
+
+const fakeAuth = (orgRoles: string[]) => {
+  vi.stubEnv("MM_IDENTITY_ISSUER", ISSUER);
+  globalThis.__simapAuth = {
+    issuer: ISSUER,
+    deps: {
+      verifier: {
+        verify: async () => ({
+          ok: true,
+          identity: { sub: "s1", email: "a@example.com", org: "o1", orgRoles },
+        }),
+      },
+      memberGate: async () => "active",
+      log: () => {},
+      superAdminRole: null,
+      accessAudit: async () => {},
+    },
+  };
+};
+
+const req = (url: string, method = "GET", body?: unknown) =>
+  new Request(`http://x${url}`, {
+    method,
+    headers: { authorization: "Bearer t", "content-type": "application/json" },
+    ...(body === undefined ? {} : { body: typeof body === "string" ? body : JSON.stringify(body) }),
+  });
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.resetAllMocks();
+  globalThis.__simapAuth = undefined;
+});
+
+describe("admin points routes", () => {
+  it("every export goes through withAuth", () => {
+    for (const h of [MEMBER, MEMBER_HISTORY, REVERSE, SETTINGS_GET, SETTINGS_PUT]) {
+      expect((h as unknown as Record<symbol, unknown>)[WITH_AUTH_MARK]).toBe(true);
+    }
+  });
+
+  it("a Manager gets 403 forbidden on every admin route before the service mocks", async () => {
+    fakeAuth(["simap:manager"]);
+    vi.mocked(getPool).mockReturnValue({} as never);
+    const rs = [
+      await SETTINGS_GET(req("/x"), ctx),
+      await SETTINGS_PUT(req("/x", "PUT", POINTS_DEFAULTS), ctx),
+      await REVERSE(req("/x", "POST", { ledgerId: U1, reason: "r", requestId: U2 }), ctx),
+      await MEMBER(req("/x"), idCtx(U1)),
+      await MEMBER_HISTORY(req("/x"), idCtx(U1)),
+    ];
+    for (const r of rs) {
+      expect(r.status).toBe(403);
+      expect(await r.json()).toEqual({ error: { code: "forbidden" } });
+    }
+    for (const m of [
+      readPointsSettingsAdmin,
+      savePointsSettings,
+      reversePoints,
+      readMemberPoints,
+      listMemberHistory,
+    ]) {
+      expect(m).not.toHaveBeenCalled();
+    }
+  });
+
+  it("non-uuid [id] -> 404; bad list query -> 400; points_off -> 409", async () => {
+    fakeAuth(["simap:admin"]);
+    vi.mocked(getPool).mockReturnValue({} as never);
+    expect((await MEMBER(req("/x"), idCtx("nope"))).status).toBe(404);
+    expect((await MEMBER_HISTORY(req("/x"), idCtx("nope"))).status).toBe(404);
+    expect((await MEMBER_HISTORY(req("/x?limit=99"), idCtx(U1))).status).toBe(400);
+    vi.mocked(readMemberPoints).mockResolvedValue({ ok: false, status: 409, code: "points_off" });
+    const r = await MEMBER(req("/x"), idCtx(U1));
+    expect([r.status, await r.json()]).toEqual([409, { error: { code: "points_off" } }]);
+    vi.mocked(listMemberHistory).mockResolvedValue({ ok: false, status: 404, code: "not_found" });
+    expect((await MEMBER_HISTORY(req("/x"), idCtx(U1))).status).toBe(404);
+  });
+
+  it("PUT settings: 400 bad body, 422 invalid_points, 200 saved with the verified sub", async () => {
+    fakeAuth(["simap:admin"]);
+    vi.mocked(getPool).mockReturnValue({} as never);
+    expect((await SETTINGS_PUT(req("/x", "PUT", "{nope"), ctx)).status).toBe(400);
+    expect((await SETTINGS_PUT(req("/x", "PUT", { enabled: true }), ctx)).status).toBe(400);
+    const bad = await SETTINGS_PUT(req("/x", "PUT", { ...POINTS_DEFAULTS, kudosPoints: 0 }), ctx);
+    expect([bad.status, await bad.json()]).toEqual([422, { error: { code: "invalid_points" } }]);
+    expect(savePointsSettings).not.toHaveBeenCalled();
+    const view = { settings: POINTS_DEFAULTS, updatedAt: null, updatedBy: null };
+    vi.mocked(savePointsSettings).mockResolvedValue(view);
+    const ok = await SETTINGS_PUT(req("/x", "PUT", POINTS_DEFAULTS), ctx);
+    expect([ok.status, await ok.json()]).toEqual([200, view]);
+    expect(savePointsSettings).toHaveBeenCalledWith({}, expect.anything(), "s1", POINTS_DEFAULTS);
+  });
+
+  it("reversal: 201 / replay 200 / 404 / 409 / 422 mapping; invalid reason -> 422; extra key -> 400", async () => {
+    fakeAuth(["simap:admin"]);
+    vi.mocked(getPool).mockReturnValue({} as never);
+    const body = { ledgerId: U1, reason: "Mistake", requestId: U2 };
+    const entry = { id: "e" } as never;
+    vi.mocked(reversePoints)
+      .mockResolvedValueOnce({ ok: true, status: 201, entry })
+      .mockResolvedValueOnce({ ok: true, status: 200, entry })
+      .mockResolvedValueOnce({ ok: false, status: 404, code: "not_found" })
+      .mockResolvedValueOnce({ ok: false, status: 409, code: "already_reversed" })
+      .mockResolvedValueOnce({ ok: false, status: 422, code: "not_reversible" });
+    const statuses = [];
+    for (let i = 0; i < 5; i++) statuses.push((await REVERSE(req("/x", "POST", body), ctx)).status);
+    expect(statuses).toEqual([201, 200, 404, 409, 422]);
+    expect(reversePoints).toHaveBeenCalledWith({}, expect.anything(), { sub: "s1" }, body);
+    const r = await REVERSE(req("/x", "POST", { ...body, reason: " " }), ctx);
+    expect([r.status, await r.json()]).toEqual([422, { error: { code: "invalid_reason" } }]);
+    expect((await REVERSE(req("/x", "POST", { ...body, amount: 5 }), ctx)).status).toBe(400);
+    expect(reversePoints).toHaveBeenCalledTimes(5);
+  });
+});

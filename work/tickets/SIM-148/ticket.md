@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | MERGED |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-146 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-08 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/383 |
 
 ## Goal
 Let an Admin turn points on or off and set rule values, the early check-in cutoff, kudos values and Manager limits from one page.
@@ -44,4 +44,17 @@ Let an Admin turn points on or off and set rule values, the early check-in cutof
 ## Notes / answers from Ming
 Points phase P1 (spec §6 PTS), proposed in mmlabs-online/simap#351 (2026-12-08).
 
+- Plan approved (2026-12-09, batch 2026-12-09-1); blocking questions answered with their defaults (Ming: "câu hỏi theo mặc định").
+- Merge approved (2026-12-09, batch 2026-12-09-1).
+
 ## Handoff
+
+### 2026-12-09 — claude — PLANNING (waiting)
+- Plan approved in batch 2026-12-09-1; build waits until SIM-146 is merged (SIM-146 waits for SIM-145, PR #380).
+- Next: `/run-batch --resume`.
+
+### 2026-12-09 — claude — DONE
+- Agent calls: 5 (planner×1 sonnet 98k, implementer×2 84k+28k, reviewer×2 80k+23k sonnet).
+- Done: Configurations → Points page (Admin only): switch, three rules, 15-min UTC+7 cutoff, kudos and Manager/Admin limits; client validation mirrors the server; screenshots desktop + 390 px; REWORK 1 (rule points inputs named for screen readers) then PASS attempt 2.
+- Next: merged by the batch if CI is green (Medium, Merge approved). Ming: real Admin token check after merge.
+- Gotchas: cross-field error always shows on the Manager cap field; Points sits after Music in Configurations (spec said fifth after Theme, Music already there).

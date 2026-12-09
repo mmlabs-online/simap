@@ -1,0 +1,188 @@
+import { describe, expect, it } from "vitest";
+import {
+  CUTOFF_STEP_MINUTES,
+  KUDOS_PAIR_LIMIT_MAX,
+  KUDOS_WEEKLY_BUDGET_MAX,
+  MANAGER_MONTHLY_BUDGET_MAX,
+  POINTS_DEFAULTS,
+  POINTS_SETTINGS_COLUMNS,
+  POINTS_VALUE_MAX,
+  type PointsSettings,
+} from "@/lib/points/settings";
+import {
+  canManagePoints,
+  cutoffOptions,
+  formFromSettings,
+  initialForm,
+  isDirty,
+  minutesToTime,
+  setField,
+  settingsFromForm,
+  settleSave,
+  startSave,
+  timeToMinutes,
+  validateForm,
+  type NumberKey,
+  type PointsDraft,
+} from "./points-state";
+
+const draft = (over: Partial<PointsDraft> = {}): PointsDraft => ({
+  ...formFromSettings(POINTS_DEFAULTS),
+  ...over,
+});
+const CUSTOM: PointsSettings = {
+  enabled: true,
+  checkinEarlyOn: false,
+  checkinEarlyPoints: 7,
+  deviceReturnOnTimeOn: true,
+  deviceReturnOnTimePoints: 8,
+  profileCompleteOn: false,
+  profileCompletePoints: 9,
+  checkinCutoffMinutes: 495,
+  kudosPoints: 10,
+  kudosWeeklyBudget: 0,
+  kudosPairLimit: 4,
+  managerGrantCap: 20,
+  managerMonthlyBudget: 100,
+  adminGrantCap: 900,
+};
+
+describe("canManagePoints", () => {
+  it("admin only", () => {
+    expect(canManagePoints("admin")).toBe(true);
+    expect(canManagePoints("manager")).toBe(false);
+    expect(canManagePoints("user")).toBe(false);
+    expect(canManagePoints(undefined)).toBe(false);
+  });
+});
+
+describe("cutoff helpers", () => {
+  it("minutesToTime and timeToMinutes", () => {
+    expect(minutesToTime(0)).toBe("00:00");
+    expect(minutesToTime(540)).toBe("09:00");
+    expect(minutesToTime(1425)).toBe("23:45");
+    expect(timeToMinutes("09:00")).toBe(540);
+    for (const o of cutoffOptions()) expect(timeToMinutes(minutesToTime(o.value)!)).toBe(o.value);
+    for (const n of [-15, 1440, 545]) expect(minutesToTime(n)).toBeNull();
+    for (const t of ["9:00", "24:00", "09:05"]) expect(timeToMinutes(t)).toBeNull();
+  });
+  it("cutoffOptions: 96 sorted unique options in 15-minute steps", () => {
+    const o = cutoffOptions();
+    expect(o).toHaveLength(96);
+    expect(o[0]).toEqual({ value: 0, label: "00:00" });
+    expect(o.at(-1)).toEqual({ value: 1425, label: "23:45" });
+    expect(o.find((x) => x.value === 540)?.label).toBe("09:00");
+    o.forEach((x, i) => expect(x.value).toBe(i * CUTOFF_STEP_MINUTES));
+    expect(new Set(o.map((x) => x.label)).size).toBe(96);
+  });
+});
+
+describe("formFromSettings / settingsFromForm", () => {
+  it("defaults: switches, strings and the cutoff minutes", () => {
+    const d = formFromSettings(POINTS_DEFAULTS);
+    expect(d.enabled).toBe(false);
+    expect(d.checkinEarlyOn).toBe(true);
+    expect(d.checkinEarlyPoints).toBe("5");
+    expect(d.checkinCutoffMinutes).toBe(540);
+    expect([d.kudosPoints, d.kudosWeeklyBudget, d.kudosPairLimit]).toEqual(["5", "3", "2"]);
+    expect([d.managerGrantCap, d.managerMonthlyBudget, d.adminGrantCap]).toEqual([
+      "50",
+      "300",
+      "500",
+    ]);
+  });
+  it("round trips defaults and a custom row with exactly the 14 keys", () => {
+    for (const s of [POINTS_DEFAULTS, CUSTOM]) {
+      const r = settingsFromForm(formFromSettings(s));
+      expect(r).toEqual({ ok: true, value: s });
+      if (r.ok)
+        expect(Object.keys(r.value).sort()).toEqual(Object.keys(POINTS_SETTINGS_COLUMNS).sort());
+    }
+  });
+  it("trims spaces", () => {
+    const r = settingsFromForm(draft({ kudosPoints: " 12 " }));
+    expect(r.ok && r.value.kudosPoints).toBe(12);
+  });
+});
+
+describe("validateForm", () => {
+  const pointsKeys: NumberKey[] = [
+    "checkinEarlyPoints",
+    "deviceReturnOnTimePoints",
+    "profileCompletePoints",
+    "kudosPoints",
+    "adminGrantCap",
+    "managerGrantCap",
+  ];
+  it("points fields: bad values refused, 1 and 1000 accepted", () => {
+    for (const key of pointsKeys) {
+      for (const v of ["0", "1001", "1.5", "", " ", "abc", "1e3", "-5"]) {
+        expect(validateForm(draft({ [key]: v }))[key], `${key} ${v}`).toBeTruthy();
+      }
+      expect(validateForm(draft({ [key]: "1" }))[key]).toBeUndefined();
+      const high = key === "managerGrantCap" ? "500" : String(POINTS_VALUE_MAX);
+      const over = key === "managerGrantCap" ? { managerMonthlyBudget: "0" } : {};
+      expect(validateForm(draft({ ...over, [key]: high }))[key]).toBeUndefined();
+    }
+  });
+  it("weekly budget, pair limit and Manager budget bounds come from the constants", () => {
+    const at = (k: NumberKey, v: number) => validateForm(draft({ [k]: String(v) }))[k];
+    expect(at("kudosWeeklyBudget", KUDOS_WEEKLY_BUDGET_MAX + 1)).toBeTruthy();
+    expect(at("kudosWeeklyBudget", 0)).toBeUndefined();
+    expect(at("kudosWeeklyBudget", KUDOS_WEEKLY_BUDGET_MAX)).toBeUndefined();
+    expect(at("kudosPairLimit", 0)).toBeTruthy();
+    expect(at("kudosPairLimit", KUDOS_PAIR_LIMIT_MAX + 1)).toBeTruthy();
+    expect(at("kudosPairLimit", 1)).toBeUndefined();
+    expect(at("kudosPairLimit", KUDOS_PAIR_LIMIT_MAX)).toBeUndefined();
+    expect(at("managerMonthlyBudget", MANAGER_MONTHLY_BUDGET_MAX + 1)).toBeTruthy();
+    expect(at("managerMonthlyBudget", 0)).toBeUndefined();
+  });
+  it("cross-field: Manager cap against Admin cap and Manager budget", () => {
+    expect(
+      validateForm(draft({ managerGrantCap: "60", managerMonthlyBudget: "50" })).managerGrantCap,
+    ).toBeTruthy();
+    expect(
+      validateForm(draft({ managerGrantCap: "600", adminGrantCap: "500" })).managerGrantCap,
+    ).toBeTruthy();
+    expect(validateForm(draft({ managerGrantCap: "50", managerMonthlyBudget: "50" }))).toEqual({});
+    expect(validateForm(draft({ managerGrantCap: "200", managerMonthlyBudget: "0" }))).toEqual({});
+  });
+  it("a switched-off rule keeps its points validated", () => {
+    expect(
+      validateForm(draft({ checkinEarlyOn: false, checkinEarlyPoints: "0" })).checkinEarlyPoints,
+    ).toBeTruthy();
+  });
+  it("defaults are valid", () => {
+    expect(validateForm(draft())).toEqual({});
+  });
+});
+
+describe("form flow", () => {
+  const form = initialForm(POINTS_DEFAULTS);
+  it("setField marks dirty and clears a previous status", () => {
+    expect(isDirty(form)).toBe(false);
+    const err = { ...form, status: "error" as const, errorCode: "invalid_points" };
+    const next = setField(err, "enabled", true);
+    expect(next).toMatchObject({ status: "idle", errorCode: null });
+    expect(isDirty(next)).toBe(true);
+    expect(isDirty(setField(next, "enabled", false))).toBe(false);
+  });
+  it("startSave: null when clean, invalid or saving; otherwise saving", () => {
+    expect(startSave(form)).toBeNull();
+    expect(startSave(setField(form, "kudosPoints", "0"))).toBeNull();
+    const dirty = setField(form, "enabled", true);
+    expect(startSave({ ...dirty, status: "saving" })).toBeNull();
+    expect(startSave(dirty)?.status).toBe("saving");
+  });
+  it("settleSave: ok replaces the draft, errors keep it", () => {
+    const saving = { ...setField(form, "kudosPoints", "9"), status: "saving" as const };
+    const ok = settleSave(saving, { ok: true, value: { ...POINTS_DEFAULTS, kudosPoints: 9 } });
+    expect(ok.status).toBe("saved");
+    expect(ok.saved.kudosPoints).toBe(9);
+    expect(isDirty(ok)).toBe(false);
+    const e422 = settleSave(saving, { ok: false, code: "invalid_points" });
+    expect(e422).toMatchObject({ status: "error", errorCode: "invalid_points" });
+    expect(e422.draft.kudosPoints).toBe("9");
+    expect(settleSave(saving, { ok: false, code: "forbidden" }).errorCode).toBe("forbidden");
+  });
+});

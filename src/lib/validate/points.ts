@@ -1,0 +1,161 @@
+import {
+  CUTOFF_STEP_MINUTES,
+  KUDOS_PAIR_LIMIT_MAX,
+  KUDOS_PAIR_LIMIT_MIN,
+  KUDOS_WEEKLY_BUDGET_MAX,
+  MANAGER_MONTHLY_BUDGET_MAX,
+  POINTS_SETTINGS_COLUMNS,
+  POINTS_VALUE_MAX,
+  POINTS_VALUE_MIN,
+  type PointsSettings,
+} from "@/lib/points/settings";
+import { POINTS_PAGE_DEFAULT, POINTS_PAGE_MAX } from "@/lib/points/history";
+import { isCanonicalUuid } from "@/lib/validate/uuid";
+
+export type PointsField = "body" | "points" | "reason";
+type Result<T> = { ok: true; value: T } | { ok: false; field: PointsField };
+
+const REASON_MAX = 200;
+const CONTROL = /\p{Cc}|\p{Cf}/u;
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+const hasExactKeys = (o: Record<string, unknown>, keys: readonly string[]) => {
+  const own = Object.keys(o);
+  return own.length === keys.length && keys.every((k) => Object.hasOwn(o, k));
+};
+
+/** PTS-03: NFC, trimmed, one line, 1-200 code points. Null when invalid. */
+export function pointsReason(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const s = v.normalize("NFC").trim();
+  const n = [...s].length;
+  if (n < 1 || n > REASON_MAX || CONTROL.test(s)) return null;
+  return s;
+}
+
+const BOOLEAN_FIELDS = new Set([
+  "enabled",
+  "checkinEarlyOn",
+  "deviceReturnOnTimeOn",
+  "profileCompleteOn",
+]);
+const POINTS_VALUE_KEYS = [
+  "checkinEarlyPoints",
+  "deviceReturnOnTimePoints",
+  "profileCompletePoints",
+  "kudosPoints",
+  "managerGrantCap",
+  "adminGrantCap",
+];
+
+const inRange = (n: number, min: number, max: number) =>
+  Number.isInteger(n) && n >= min && n <= max;
+
+/** PTS-02: all 14 keys, strict. Wrong shape or type = body (400); out of range or cross-field = points (422). */
+export function validatePointsSettingsPut(body: unknown): Result<PointsSettings> {
+  if (!isRecord(body)) return { ok: false, field: "body" };
+  if (!hasExactKeys(body, Object.keys(POINTS_SETTINGS_COLUMNS)))
+    return { ok: false, field: "body" };
+  for (const [k, v] of Object.entries(body)) {
+    if (BOOLEAN_FIELDS.has(k) ? typeof v !== "boolean" : typeof v !== "number") {
+      return { ok: false, field: "body" };
+    }
+  }
+  const s = body as unknown as PointsSettings;
+  const bad = (): Result<PointsSettings> => ({ ok: false, field: "points" });
+  for (const k of POINTS_VALUE_KEYS) {
+    if (!inRange(s[k as keyof PointsSettings] as number, POINTS_VALUE_MIN, POINTS_VALUE_MAX)) {
+      return bad();
+    }
+  }
+  if (
+    !inRange(s.checkinCutoffMinutes, 0, 24 * 60 - CUTOFF_STEP_MINUTES) ||
+    s.checkinCutoffMinutes % CUTOFF_STEP_MINUTES !== 0
+  ) {
+    return bad();
+  }
+  if (!inRange(s.kudosWeeklyBudget, 0, KUDOS_WEEKLY_BUDGET_MAX)) return bad();
+  if (!inRange(s.kudosPairLimit, KUDOS_PAIR_LIMIT_MIN, KUDOS_PAIR_LIMIT_MAX)) return bad();
+  if (!inRange(s.managerMonthlyBudget, 0, MANAGER_MONTHLY_BUDGET_MAX)) return bad();
+  if (s.managerGrantCap > s.adminGrantCap) return bad();
+  if (s.managerMonthlyBudget !== 0 && s.managerGrantCap > s.managerMonthlyBudget) return bad();
+  const out = {} as Record<string, unknown>;
+  for (const k of Object.keys(POINTS_SETTINGS_COLUMNS)) out[k] = body[k];
+  return { ok: true, value: out as PointsSettings };
+}
+
+export type GrantInput = { memberId: string; amount: number; reason: string; requestId: string };
+
+export function validateGrantBody(body: unknown): Result<GrantInput> {
+  if (!isRecord(body) || !hasExactKeys(body, ["memberId", "amount", "reason", "requestId"])) {
+    return { ok: false, field: "body" };
+  }
+  if (!isCanonicalUuid(body.memberId) || !isCanonicalUuid(body.requestId)) {
+    return { ok: false, field: "body" };
+  }
+  if (typeof body.amount !== "number" || typeof body.reason !== "string") {
+    return { ok: false, field: "body" };
+  }
+  if (!Number.isSafeInteger(body.amount) || body.amount <= 0) return { ok: false, field: "points" };
+  const reason = pointsReason(body.reason);
+  if (reason === null) return { ok: false, field: "reason" };
+  return {
+    ok: true,
+    value: { memberId: body.memberId, amount: body.amount, reason, requestId: body.requestId },
+  };
+}
+
+export type ReversalInput = { ledgerId: string; reason: string; requestId: string };
+
+export function validateReversalBody(body: unknown): Result<ReversalInput> {
+  if (!isRecord(body) || !hasExactKeys(body, ["ledgerId", "reason", "requestId"])) {
+    return { ok: false, field: "body" };
+  }
+  if (!isCanonicalUuid(body.ledgerId) || !isCanonicalUuid(body.requestId)) {
+    return { ok: false, field: "body" };
+  }
+  if (typeof body.reason !== "string") return { ok: false, field: "body" };
+  const reason = pointsReason(body.reason);
+  if (reason === null) return { ok: false, field: "reason" };
+  return { ok: true, value: { ledgerId: body.ledgerId, reason, requestId: body.requestId } };
+}
+
+const LIMIT_RE = /^[1-9][0-9]?$/;
+
+export type PointsListQuery = { limit: number; before: string | null; memberId: string | null };
+export type PointsListQueryResult =
+  | { ok: true; value: PointsListQuery }
+  | { ok: false; field: "limit" | "before" | "memberId" };
+
+/** `before` is the id of the last item of the previous page. `memberId` is read only when `opts.memberId` is set. */
+export function validatePointsListQuery(
+  params: URLSearchParams,
+  opts: { memberId?: boolean } = {},
+): PointsListQueryResult {
+  const one = (name: string): string | null | undefined => {
+    const all = params.getAll(name);
+    if (all.length > 1) return undefined;
+    return all[0] === undefined || all[0] === "" ? null : all[0];
+  };
+  const l = one("limit");
+  let limit: number = POINTS_PAGE_DEFAULT;
+  if (l === undefined) return { ok: false, field: "limit" };
+  if (l !== null) {
+    if (!LIMIT_RE.test(l)) return { ok: false, field: "limit" };
+    limit = Number(l);
+    if (limit > POINTS_PAGE_MAX) return { ok: false, field: "limit" };
+  }
+  const b = one("before");
+  if (b === undefined || (b !== null && !isCanonicalUuid(b))) return { ok: false, field: "before" };
+  let memberId: string | null = null;
+  if (opts.memberId) {
+    const m = one("memberId");
+    if (m === undefined || (m !== null && !isCanonicalUuid(m))) {
+      return { ok: false, field: "memberId" };
+    }
+    memberId = m;
+  }
+  return { ok: true, value: { limit, before: b, memberId } };
+}

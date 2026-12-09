@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest";
+import {
+  CUTOFF_STEP_MINUTES,
+  KUDOS_PAIR_LIMIT_MAX,
+  KUDOS_PAIR_LIMIT_MIN,
+  KUDOS_WEEKLY_BUDGET_MAX,
+  MANAGER_MONTHLY_BUDGET_MAX,
+  POINTS_DEFAULTS,
+  POINTS_SETTINGS_COLUMNS,
+  POINTS_VALUE_MAX,
+  POINTS_VALUE_MIN,
+  pointsSettingsFromRow,
+} from "./settings";
+
+describe("points settings", () => {
+  it("POINTS_DEFAULTS equal the spec values", () => {
+    expect(POINTS_DEFAULTS).toEqual({
+      enabled: false,
+      checkinEarlyOn: true,
+      checkinEarlyPoints: 5,
+      deviceReturnOnTimeOn: true,
+      deviceReturnOnTimePoints: 5,
+      profileCompleteOn: true,
+      profileCompletePoints: 5,
+      checkinCutoffMinutes: 540,
+      kudosPoints: 5,
+      kudosWeeklyBudget: 3,
+      kudosPairLimit: 2,
+      managerGrantCap: 50,
+      managerMonthlyBudget: 300,
+      adminGrantCap: 500,
+    });
+  });
+
+  it("pointsSettingsFromRow(undefined) equals POINTS_DEFAULTS (a fresh copy, not the same object)", () => {
+    const s = pointsSettingsFromRow(undefined);
+    expect(s).toEqual(POINTS_DEFAULTS);
+    expect(s).not.toBe(POINTS_DEFAULTS);
+  });
+
+  it("pointsSettingsFromRow maps every snake column of a full row", () => {
+    const row: Record<string, unknown> = {};
+    let i = 100;
+    for (const col of Object.values(POINTS_SETTINGS_COLUMNS)) row[col] = i++;
+    const s = pointsSettingsFromRow(row) as Record<string, unknown>;
+    for (const [key, col] of Object.entries(POINTS_SETTINGS_COLUMNS)) expect(s[key]).toBe(row[col]);
+    expect(Object.keys(s).sort()).toEqual(Object.keys(POINTS_DEFAULTS).sort());
+  });
+
+  it("every default lies inside its bound constant", () => {
+    const d = POINTS_DEFAULTS;
+    for (const p of [
+      d.checkinEarlyPoints,
+      d.deviceReturnOnTimePoints,
+      d.profileCompletePoints,
+      d.kudosPoints,
+      d.managerGrantCap,
+      d.adminGrantCap,
+    ]) {
+      expect(p).toBeGreaterThanOrEqual(POINTS_VALUE_MIN);
+      expect(p).toBeLessThanOrEqual(POINTS_VALUE_MAX);
+    }
+    expect(d.kudosPairLimit).toBeGreaterThanOrEqual(KUDOS_PAIR_LIMIT_MIN);
+    expect(d.kudosPairLimit).toBeLessThanOrEqual(KUDOS_PAIR_LIMIT_MAX);
+    expect(d.kudosWeeklyBudget).toBeLessThanOrEqual(KUDOS_WEEKLY_BUDGET_MAX);
+    expect(d.managerMonthlyBudget).toBeLessThanOrEqual(MANAGER_MONTHLY_BUDGET_MAX);
+    expect(d.checkinCutoffMinutes % CUTOFF_STEP_MINUTES).toBe(0);
+    expect(d.checkinCutoffMinutes).toBeLessThanOrEqual(1425);
+  });
+});
