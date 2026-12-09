@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-09 |
-| Claimed by | claude@2026-12-10T00:24+07:00 |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -51,3 +51,7 @@ Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket 
 - Built in three cycles on one plan (A nav, client, Open and My claims; B Manage, create/edit, close; C bulk decide). D98 in the scope reference treated as a typo (plan Assumption 13).
 
 ## Handoff
+
+### 2026-12-10 — claude — PLANNING (waiting)
+- Plan approved in batch 2026-12-09-2 (merge approved); build waits until SIM-168 (PR #388, High) is merged by Ming.
+- Next: `/run-batch --resume`.
