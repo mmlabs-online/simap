@@ -77,10 +77,16 @@ describe("points off", () => {
       await listManagedMissions(pool, s.scope, mgr(s.creator), q),
       await listOwnClaims(pool, s.scope, as(s.other), q),
       await readMissionDetail(pool, s.scope, as(s.other), id),
+      await decideClaims(pool, s.scope, mgr(s.creator), id, {
+        decision: "approve",
+        claimIds: [randomUUID()],
+        note: null,
+      }),
     ];
     for (const r of rs) expect(r).toEqual(off);
     expect(await count(s.orgId, "missions")).toBe(0);
     expect(await count(s.orgId, "audit_log")).toBe(0);
+    expect(await count(s.orgId, "points_ledger")).toBe(0);
   });
 });
 
@@ -500,6 +506,22 @@ describe("decide", () => {
       (await pool.query("select decided_by from mission_claims where id = $1", [c2])).rows[0],
     ).toEqual({ decided_by: null });
     expect((await ledger(s.orgId, `ref = '${c2}'`))[0].actor).toBe(sup.sub);
+  });
+
+  it("super-admin whose sub owns a member row cannot approve that member's own claim", async () => {
+    const s = await setup();
+    const id = await mk(s);
+    const w = await member(s.orgId);
+    const c = await claimBy(s, id, w);
+    const sup = { sub: w.sub, tier: "admin" as const, access: "super_admin" as const };
+    expect(
+      await decideClaims(pool, s.scope, sup, id, {
+        decision: "approve",
+        claimIds: [c],
+        note: null,
+      }),
+    ).toMatchObject({ value: { skipped: [{ id: c, code: "own_claim" }] } });
+    expect(await count(s.orgId, "points_ledger")).toBe(0);
   });
 
   it("deactivated claimant: approve is skipped and stays pending, reject is done", async () => {

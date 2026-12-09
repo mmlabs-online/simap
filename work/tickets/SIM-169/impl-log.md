@@ -81,3 +81,14 @@ None. Follow-ups: none new.
 
 ### Scope self-check
 - Only slice B files and the two requested review fixes. Not committed.
+
+## Rework 1
+
+Fixes (review "Attempt 1 — slice B"):
+- `src/server/points/missions-api.db.test.ts`: the "points off" test now also calls `decideClaims` (in `rs`, expects 409 `points_off`) and asserts `points_ledger` stays empty. Required because review blocker 1.
+- `src/server/points/missions.ts`: the claim select now returns `mb.sub`; `own_claim` also fires when the claimant's sub equals `ctx.sub` (sub is never returned). Required because a super-admin has a null member id.
+- `src/server/points/missions-api.db.test.ts`: new test, a super-admin whose sub owns an active member row with a pending claim gets `own_claim` and no ledger row.
+
+Checks (DATABASE_URL set): test:db exit 0; format, format:check, typecheck, check:layers, test, build all exit 0.
+
+Out-of-plan files: none. Follow-ups: none. Nits not addressed (out of scope).

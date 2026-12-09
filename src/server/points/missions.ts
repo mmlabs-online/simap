@@ -554,6 +554,7 @@ export async function decideClaims(
     const { rows: krows } = await orgQuery<{
       id: string;
       member_id: string;
+      sub: string | null;
       status: ClaimStatus;
       member_status: string;
       left_org_at: unknown;
@@ -561,7 +562,7 @@ export async function decideClaims(
     }>(
       c,
       scope,
-      `select k.id, k.member_id, k.status, mb.status as member_status, mb.left_org_at, mb.removal_requested_at
+      `select k.id, k.member_id, mb.sub, k.status, mb.status as member_status, mb.left_org_at, mb.removal_requested_at
        from mission_claims k join members mb on mb.org_id = k.org_id and mb.id = k.member_id
        where k.org_id = $1 and k.mission_id = $2 and k.id = any($3::uuid[])
        order by k.id for update of k`,
@@ -602,7 +603,7 @@ export async function decideClaims(
         continue;
       }
       if (approve) {
-        if (k.member_id === me) {
+        if (k.member_id === me || (k.sub !== null && k.sub === ctx.sub)) {
           report.skipped.push({ id: claimId, code: "own_claim" });
           continue;
         }
