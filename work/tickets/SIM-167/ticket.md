@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-09 |
-| Claimed by | claude@2026-12-09T08:11:17Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/378 |
 
 ## Goal
 Each listener chooses how loud the room's music is, not only on or off. A volume slider in the map's top-right corner replaces the mute button; volume 0 means listening is off.
@@ -92,3 +92,9 @@ Each listener chooses how loud the room's music is, not only on or off. A volume
 Ming, 2026-12-09: change request quoted under Scope reference.
 
 ## Handoff
+
+### 2026-12-09 — claude — DONE
+- Agent calls: 5. frontend-developer×1 (42k), ux-architect×1 (45k), planner×1 (78k), implementer×1 (63k), reviewer×1 (71k).
+- Done: volume slider (VolumeControl) replaces MuteButton; per-browser volume with old-key migration; finalGain = volume × falloff; pointerup gesture; spec PRE-13/PRE-15 + D175. Review PASS on attempt 1; checks green (7541 tests). PR #378.
+- In progress / next: Ming reviews and merges #378; manual touch, iOS Safari and 390 px checks.
+- Gotchas: the ticket defaults were taken as assumptions (Ming ran /run without answering them).
