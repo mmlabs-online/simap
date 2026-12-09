@@ -39,3 +39,7 @@ Manual keyboard / live-API checks (no Identity token or DB here); the reverse st
 
 ### Scope self-check
 Only plan files plus the five `superAdmin` plumbing files above; no `src/app/**`, `src/server/**`, DB or env changes; not committed.
+
+## Rework 1
+Touched files: src/ui/points/MemberPointsDialog.tsx (History heading moved below pill/card/balance error; reverse heading kept on top; also treats moreErrorCode points_off), MemberPointsDialog.test.tsx (order tests), src/lib/identity/flow.test.ts and dev-flow.test.ts (superAdmin mapping tests), src/ui/points/usePointsHistory.ts (moreErrorCode; load-more failure keeps rows, retries same cursor), HistoryList.tsx (moreErrorCode alert above Load more), HistoryList.test.tsx, PointsTab.tsx (points_off via moreErrorCode). No new copy needed (reuses apiErrorMessage).
+Checks: format:check exit 0; typecheck exit 0; check:layers "1919 files, no violations"; test "Test Files 756 passed | 1 skipped, Tests 7692 passed | 7 skipped"; build exit 0.

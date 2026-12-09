@@ -84,4 +84,15 @@ describe("MemberPointsDialogView", () => {
     expect(html).toContain(">Back<");
     expect(html).not.toContain("<dl");
   });
+
+  it("admin view: balance card precedes the History heading", () => {
+    const html = render();
+    expect(html.indexOf("<dl")).toBeLessThan(html.indexOf(">History</h3>"));
+    expect(html.indexOf(">History</h3>")).toBeLessThan(html.indexOf("Great"));
+  });
+
+  it("reverse view: the Reverse entry heading precedes the summary", () => {
+    const html = render({ reverse: { item: item(), reason: "", onReason: noop } });
+    expect(html.indexOf(">Reverse entry</h3>")).toBeLessThan(html.indexOf("Lan will lose"));
+  });
 });

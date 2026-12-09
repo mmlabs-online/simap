@@ -94,4 +94,11 @@ describe("HistoryList", () => {
     expect(html).toContain('role="alert"');
     expect(html).toContain("Try again");
   });
+
+  it("a failed Load more keeps the rows, shows an alert and keeps Load more", () => {
+    const html = render({ hasMore: true, moreErrorCode: "internal" });
+    expect(html).toContain("Great work");
+    expect(html).toContain('role="alert"');
+    expect(html).toContain("Load more");
+  });
 });

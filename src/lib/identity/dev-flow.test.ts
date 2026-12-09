@@ -108,4 +108,14 @@ describe("createSingleFlight", () => {
     expect(await e).toBe(2);
     expect(await d).toBe(2);
   });
+
+  describe("devViewForMe superAdmin", () => {
+    it("keeps the flag", () => {
+      const r = devViewForMe({
+        status: 200,
+        me: { tier: "admin", email: "a@b.co", superAdmin: true },
+      });
+      expect(r).toMatchObject({ kind: "ready", superAdmin: true });
+    });
+  });
 });

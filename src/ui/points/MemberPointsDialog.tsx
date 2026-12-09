@@ -60,26 +60,25 @@ export function MemberPointsDialogView(p: MemberPointsDialogViewProps) {
       onClose={p.onClose}
       onSubmit={p.onSubmit}
     >
-      <h3
-        ref={p.headingRef}
-        tabIndex={-1}
-        className="text-label font-semibold text-text-primary outline-none"
-      >
-        {p.reverse ? pointsCopy.reverse.heading : pointsCopy.memberView.historyHeading}
-      </h3>
       {p.reverse ? (
-        <ReverseRowPanel
-          memberName={p.memberName}
-          item={p.reverse.item}
-          reason={p.reverse.reason}
-          onReason={p.reverse.onReason}
-          hintId={p.hintId}
-        />
+        <>
+          <h3
+            ref={p.headingRef}
+            tabIndex={-1}
+            className="text-label font-semibold text-text-primary outline-none"
+          >
+            {pointsCopy.reverse.heading}
+          </h3>
+          <ReverseRowPanel
+            memberName={p.memberName}
+            item={p.reverse.item}
+            reason={p.reverse.reason}
+            onReason={p.reverse.onReason}
+            hintId={p.hintId}
+          />
+        </>
       ) : (
         <>
-          {!admin && (
-            <p className="text-label text-text-secondary">{pointsCopy.memberView.managerLead}</p>
-          )}
           {admin && p.active === false && (
             <div>
               <Pill tone="neutral" label={pointsCopy.memberView.deactivated} />
@@ -90,6 +89,16 @@ export function MemberPointsDialogView(p: MemberPointsDialogViewProps) {
             <p role="alert" className="text-label font-semibold text-danger">
               {apiErrorMessage(p.balanceError)}
             </p>
+          )}
+          <h3
+            ref={p.headingRef}
+            tabIndex={-1}
+            className="text-label font-semibold text-text-primary outline-none"
+          >
+            {pointsCopy.memberView.historyHeading}
+          </h3>
+          {!admin && (
+            <p className="text-label text-text-secondary">{pointsCopy.memberView.managerLead}</p>
           )}
           <HistoryList {...p.history} />
         </>
@@ -166,7 +175,7 @@ function MemberPointsInner({
   const history = usePointsHistory<PointsHistoryItem>(loadHistory);
 
   const markOff = gate.markOff;
-  const codes = [admin ? balance.errorCode : null, history.errorCode];
+  const codes = [admin ? balance.errorCode : null, history.errorCode, history.moreErrorCode];
   const off = codes.includes("points_off");
   const gone = codes.includes("not_found");
   useEffect(() => {
@@ -247,6 +256,7 @@ function MemberPointsInner({
         items: history.items,
         status: history.status,
         errorCode: history.errorCode,
+        moreErrorCode: history.moreErrorCode,
         hasMore: history.hasMore,
         loadingMore: history.loadingMore,
         onLoadMore: () => void history.loadMore(),

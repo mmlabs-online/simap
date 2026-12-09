@@ -10,6 +10,8 @@ type State<T> = {
   nextCursor: string | null;
   loadingMore: boolean;
   errorCode: string | null;
+  /** A failed Load more: the loaded rows stay, the same cursor is retried. */
+  moreErrorCode: string | null;
 };
 
 const LOADING: State<never> = {
@@ -18,6 +20,7 @@ const LOADING: State<never> = {
   nextCursor: null,
   loadingMore: false,
   errorCode: null,
+  moreErrorCode: null,
 };
 
 /** A paged history list. `load` must be stable; stale answers (older request, unmounted) are dropped. */
@@ -54,7 +57,7 @@ export function usePointsHistory<T extends { id: string }>(
   const loadMore = useCallback(async () => {
     if (state.nextCursor === null || state.loadingMore) return;
     const id = counter.current;
-    setState((s) => ({ ...s, loadingMore: true }));
+    setState((s) => ({ ...s, loadingMore: true, moreErrorCode: null }));
     const r = await load(state.nextCursor);
     if (!mounted.current || id !== counter.current) return;
     setState((s) =>
@@ -65,7 +68,7 @@ export function usePointsHistory<T extends { id: string }>(
             nextCursor: r.value.nextCursor,
             loadingMore: false,
           }
-        : { ...s, loadingMore: false, status: "error", errorCode: r.code },
+        : { ...s, loadingMore: false, moreErrorCode: r.code },
     );
   }, [load, state.nextCursor, state.loadingMore]);
 

@@ -17,7 +17,10 @@ export function PointsTab() {
   const me = useLoaded(api.me);
   const history = usePointsHistory(api.myHistory);
 
-  const off = me.errorCode === "points_off" || history.errorCode === "points_off";
+  const off =
+    me.errorCode === "points_off" ||
+    history.errorCode === "points_off" ||
+    history.moreErrorCode === "points_off";
   const markOff = gate.markOff;
   useEffect(() => {
     if (off) markOff();
@@ -33,6 +36,7 @@ export function PointsTab() {
         items: history.items,
         status: history.status,
         errorCode: history.errorCode,
+        moreErrorCode: history.moreErrorCode,
         hasMore: history.hasMore,
         loadingMore: history.loadingMore,
         onLoadMore: () => void history.loadMore(),

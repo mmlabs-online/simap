@@ -16,6 +16,8 @@ export type HistoryListProps = {
   items: PointsHistoryItem[];
   status: "loading" | "error" | "ready";
   errorCode: string | null;
+  /** A failed Load more; the rows stay and Load more retries the same page. */
+  moreErrorCode?: string | null;
   hasMore: boolean;
   loadingMore: boolean;
   onLoadMore: () => void;
@@ -58,7 +60,12 @@ export function HistoryList(p: HistoryListProps) {
         </ul>
       )}
       {p.status === "ready" && p.hasMore && (
-        <div>
+        <div className="flex flex-col items-start gap-2">
+          {p.moreErrorCode != null && (
+            <p role="alert" className="text-label font-semibold text-danger">
+              {apiErrorMessage(p.moreErrorCode)}
+            </p>
+          )}
           <Button variant="tonal" disabled={p.loadingMore} onClick={p.onLoadMore}>
             {p.loadingMore ? pointsCopy.history.loadingMore : pointsCopy.history.loadMore}
           </Button>
