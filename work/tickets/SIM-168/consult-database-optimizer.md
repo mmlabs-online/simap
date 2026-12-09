@@ -1,0 +1,52 @@
+# Consult — database-optimizer (SIM-168)
+
+## Findings
+- Ledger migration (20261209120000) style: header comment (ticket, spec ids, "Expand-only", rollback "none, forward-only"), `set local lock_timeout = '5s';`, then `create table` with ALL constraints named and inline (`<table>_pkey`, `<table>_org_id_key unique (org_id, id)`, `<table>_<col>_fkey`, `<table>_<what>_check`), trailing inline `--` comments. The 20261209130000 migration shows how partial/include indexes are named (`<table>_org_<cols>_idx`).
+- init.sql rule: every FK target has `unique (org_id, id)` and every FK is composite `(org_id, x) references t (org_id, id)`. members already has `members_org_id_key`. Ledger FK pattern: `foreign key (org_id, member_id) references members (org_id, id)` (no ON DELETE, i.e. restrict).
+- The only existing https check is push_subscriptions: `endpoint like 'https://%' and char_length(endpoint) <= 2048`. There is no `src/lib/validate` link validator yet; the API ticket (SIM-169) needs one.
+- schema-check.mjs: numbered sections ("33 ...", "34 ...") run inside one script. Section 33 lists constraint names for existence, tables via pg_class, indexes via pg_indexes, then `refusedPl`-style helpers asserting SQLSTATE plus constraint name (23514 for checks, 23503 for FK, 23505 for unique). Section 34 is the last numbered one (ends ~line 3649), before "// extras". The migrator section at ~257 asserts "later run applies points_ledger"; check whether a similar later-migration count/name list needs the new file. Add a new section "35 missions" after line 3649 with the same style. `seedRows(B)` gives org B members for cross-org FK tests.
+- Spec rows: Mission = org, title, description, link (optional, https only), reward points, max claimants (optional), due date (optional), status open/closed, created by (member), created at, closed at. MissionClaim = org, mission, member, status pending/approved/rejected/withdrawn, note, decided by, decided at, created at; unique (org, mission, member) (OQ-150, answered "default"). Creator cannot claim; full/closed/past-due refuses with 409 `mission_closed`; claims stay decidable after close; "Never deleted; closed instead". Edit/close are creator-only, audited (API side).
+
+## Recommendations
+Migration `db/migrations/<ts>_missions.sql` (ts after 20261209130000, e.g. 20261210000000):
+
+missions:
+- id uuid pk default gen_random_uuid(); org_id uuid not null; title text not null; description text not null default '' (spec "≤ 1,000"; decide empty allowed); link text null; reward_points integer not null; max_claimants integer null; due_date date null (UTC+7 calendar date, D35; document it); status text not null default 'open'; created_by uuid not null; created_at timestamptz not null default now(); closed_at timestamptz null.
+- Constraints: `missions_pkey`, `missions_org_id_key unique (org_id, id)` (needed as the claims FK target), `missions_created_by_fkey (org_id, created_by) -> members (org_id, id)`, `missions_title_check` (btrim(title) = title and char_length between 1 and 100, matching the ledger ref/reason style), `missions_description_check` (char_length <= 1000), `missions_link_check` (link is null or (link ~ '^https://[^\s]+$' and char_length(link) <= 2048); stricter than push's `like 'https://%'`, which allows spaces; also bound length), `missions_reward_check` (reward_points >= 1; add an upper bound of 1000 to match the points_settings per-grant caps, or leave it to the API cap check: default is `between 1 and 1000`... note the cap is per-creator and API-checked, so a DB upper bound is only a sanity limit), `missions_max_claimants_check` (max_claimants is null or >= 1), `missions_status_check` (in ('open','closed')), `missions_closed_check` ((status = 'closed') = (closed_at is not null)).
+- Note: `title` NFC / code-point counting (kudos spec says code points); Postgres char_length counts code points, fine.
+
+mission_claims:
+- id uuid pk default gen_random_uuid() (the ledger ref = claim id, so it needs a stable uuid); org_id; mission_id uuid not null; member_id uuid not null; status text not null default 'pending'; note text null; decided_by uuid null; decided_at timestamptz null; created_at timestamptz not null default now().
+- Constraints: `mission_claims_pkey`, `mission_claims_org_id_key unique (org_id, id)`, `mission_claims_org_mission_member_key unique (org_id, mission_id, member_id)` (OQ-150), `mission_claims_mission_fkey (org_id, mission_id) -> missions (org_id, id)`, `mission_claims_member_fkey (org_id, member_id) -> members`, `mission_claims_decided_by_fkey (org_id, decided_by) -> members`, `mission_claims_status_check`, `mission_claims_note_check` (null or btrim(note)=note and char_length between 1 and 200; pick the limit, spec gives none), `mission_claims_decided_check`: ((status in ('approved','rejected')) = (decided_by is not null and decided_at is not null)) and (status in ('approved','rejected') or (decided_by is null and decided_at is null)). Keep it simple: `(decided_by is null) = (decided_at is null)` and `status in ('approved','rejected') = (decided_at is not null)`. A withdrawn claim has no decider.
+- Withdrawn claims keep the unique key: a member who withdrew cannot re-claim (consistent with "no repeats"; the API may flip withdrawn back to pending only if you want to allow re-claim; default: no).
+
+Indexes:
+- Open list: `missions_org_open_idx on missions (org_id, due_date nulls last, created_at desc, id desc) where status = 'open'` (or keyset by created_at; match the API ordering SIM-169 picks).
+- Creator's missions/waiting count: covered by the next index; a `missions (org_id, created_by)` index is only needed if the API lists by creator; default: add it, since the creator waiting count joins claims to missions by creator.
+- A member's own claims: `mission_claims_org_member_idx on mission_claims (org_id, member_id, created_at desc, id desc)`.
+- Pending per mission: `mission_claims_org_mission_pending_idx on mission_claims (org_id, mission_id, created_at, id) where status = 'pending'`. The unique key already serves "count of claims toward max claimants" per mission by prefix (org_id, mission_id).
+- FK index for decided_by is not needed (never joined from that side; note this in a comment).
+
+Server helpers `src/server/points/missions-sql.ts` (`import "server-only"`, `orgQuery` from `@/server/http/org-scope`, `Db` type as in history.ts, no `select *`): `listOpenMissions` (with the caller's own claim status and a claims-count; due date comparison in UTC+7 via `(now() at time zone 'Asia/Ho_Chi_Minh')::date`), `readMission(id)`, `listMyClaims`, `listPendingClaims(missionId)`, `countWaitingForCreator(member)`. All filter `org_id = $1`. Keep reads pure; leave the "full" computation (count of pending+approved vs max_claimants) as a SQL expression the API reuses.
+
+Checks: `test:db` (a `missions.db.test.ts` beside the other points db tests) plus schema-check section 35 covering: tables/constraint names/index names exist; each check refused with the right constraint (title '' and 101 chars and padded, description 1001, link 'http://x', 'https://', 'https://a b', 'javascript:', reward 0, max 0, status 'x', closed status without closed_at and the reverse, claim status 'x', claim decided mismatch); duplicate (org, mission, member) 23505 `mission_claims_org_mission_member_key`; cross-org: mission.created_by from org B member 23503 `missions_created_by_fkey`, claim for org B mission or member 23503 on the respective fkeys, decided_by from org B. Also confirm the migrator test (~line 257) and any "migrations list" assertion don't need updating.
+
+Creator-cannot-claim: keep API-only (default). A DB version needs a trigger on mission_claims reading missions.created_by (a trigger like points_ledger_before_insert is feasible, errcode 23514), but the rule is a business refusal (409 `mission_closed`-family / 422), not an integrity invariant; the DB trigger adds cost and a second source of truth. Cover it in SIM-169 tests. Do the same for "full/closed/past due" (race on max claimants: SIM-169 must lock the mission row `for update` when inserting a claim; flag it there).
+
+## Risks
+- Expand-only is trivially satisfied (new tables only), but the previous image must not break: no changes to existing tables; the notifications kind/entity checks need `mission` kinds later (by SIM-169, not here; SIM-168 should not touch them).
+- Max-claimants race: unique key does not enforce the cap; needs `select ... for update` on the mission in SIM-169, or a trigger (not recommended).
+- No append-only protection on claims: status updates are legitimate, but nothing in the DB prevents rewriting an approved claim whose ledger row exists. Optional guard: trigger refusing a change from approved/rejected back to another status. Default: skip, API enforces (mention in the plan).
+- Missions never deleted: no delete trigger; a restrictive FK from claims prevents deleting a mission that has claims; mission delete itself is only API-blocked. Default: add nothing (matches "Never deleted" via API; org purge is future work like the ledger comment).
+- Link check: regex vs the API validator must agree; ship one regex/validator in `src/lib/validate/` in SIM-169, and keep DB as the backstop.
+- members FK without ON DELETE means a member deletion with missions/claims is blocked; confirm members are deactivated, not deleted (ledger already has the same property).
+- Reward points DB upper bound could conflict with a future cap > 1000 (points_settings caps are max 1000, so consistent).
+
+## Open questions (with defaults)
+1. Description NOT NULL default '' vs nullable? Default: not null default '' (simpler reads).
+2. Can a withdrawn claim be re-claimed? Default: no (unique key, one claim per member, OQ-150 "no repeats").
+3. Due date type: date (UTC+7 calendar day, inclusive) vs timestamptz? Default: date, claims refused after that day ends in UTC+7.
+4. Upper bound on reward_points / note length in DB? Default: reward 1..1000 (matches settings caps), note 1..200.
+5. Creator-cannot-claim in DB? Default: API-only (as in the ticket).
+6. Does closing a mission need a DB guard (closed_at set only with status closed)? Default: yes via `missions_closed_check`; reopen is not in the spec, so the API never reopens.
+7. Is `mission_claims.decided_by` a member id (uuid) or a token sub like the ledger actor? Default: member id with a composite FK (spec says "decided by"); SIM-169 maps it to the ledger actor sub.

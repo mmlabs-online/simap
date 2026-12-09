@@ -1,0 +1,49 @@
+# SIM-183: Music schema: track delete tombstone
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P3 |
+| Size | S |
+| Areas | db, security |
+| Gate | plan-approval |
+| Depends on | SIM-153 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-09 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+Store a soft-delete tombstone on music tracks so deleted tracks can be told apart from unknown ones and stop counting toward quota.
+
+## Scope reference
+`docs/spec-v1.md` PRE-13 *Delete*, data model MusicTrack row; OQ-182, OQ-183; D177; R2.
+
+## Scope
+- Forward-only expand migration: `deleted_at` and `deleted_by` (nullable) on `music_tracks`.
+- Adjust the never-delete guard only as far as the tombstone needs (rows are still never removed).
+- Index support for the per-member quota sum (`org_id, uploaded_by`) if the plan needs it.
+
+## Out of scope
+- Delete API and its behaviour (SIM-184).
+- Member upload (SIM-185).
+
+## Acceptance criteria
+- [ ] The migration is forward-only and expand-safe: the previous image keeps working with the new columns.
+- [ ] `deleted_at`/`deleted_by` are both null or both set (check constraint).
+- [ ] Rows are still never removed from `music_tracks`.
+- [ ] `pnpm migrate:smoke` and `pnpm schema:check` pass; `pnpm test:db` covers the constraint.
+
+## Technical notes
+- Files: `db/migrations/<new>.sql`, schema check script expectations.
+- Risks / open questions: High path (db/migrations): Ming approves the plan.
+
+## Test plan
+- Unit: route handler and server tests for every acceptance criterion and refusal code; validators in `src/lib` touched by this ticket.
+- Manual: walk through the acceptance criteria in `pnpm dev` with an Admin and a User account.
+
+## Notes / answers from Ming
+Ming, 2026-12-09: accepted every default of OQ-178 to OQ-185 and raised the per-file limit to 15 MB (D177).
+
+## Handoff

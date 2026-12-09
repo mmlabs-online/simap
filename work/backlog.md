@@ -327,7 +327,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-164 | Jukebox playlist edit API: add, remove, reorder (audited) | MERGED | P3 | M | api, security | SIM-157 | none | 1 | 2026-12-08 |
 | SIM-158 | Listening client: map mute button, opt-in, synced offset and distance falloff | MERGED | P3 | M | ui, architecture | SIM-157, SIM-162 | none | 2 | 2026-12-08 |
 | SIM-165 | Listening: distance falloff from the jukebox (Web Audio gain) | MERGED | P3 | M | ui, architecture | SIM-158 | none | 1 | 2026-12-09 |
-| SIM-167 | Listening: volume slider replaces the mute button (0 = off) | DONE | P3 | M | ui, ux | SIM-165 | none | 1 | 2026-12-09 |
+| SIM-167 | Listening: volume slider replaces the mute button (0 = off) | MERGED | P3 | M | ui, ux | SIM-165 | none | 1 | 2026-12-09 |
 | SIM-159 | Music panel: now playing, Admin controls and playlist editor | MERGED | P3 | M | ui, ux | SIM-157, SIM-158, SIM-164 | none | 1 | 2026-12-08 |
 | SIM-160 | Music lounge: room setting and FIFO queue API | MERGED | P3 | M | api, security, architecture | SIM-157 | none | 1 | 2026-12-08 |
 | SIM-161 | Lounge queue panel and check-in-only listening | MERGED | P3 | M | ui, ux | SIM-160, SIM-158 | none | 1 | 2026-12-08 |
@@ -337,8 +337,8 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-147 | Points auto rules: early check-in, on-time return, profile complete | MERGED | P2 | M | api, db | SIM-146 | none | 0 | 2026-12-09 |
 | SIM-148 | Configurations → Points settings page | MERGED | P2 | S | ui, ux | SIM-146 | none | 0 | 2026-12-09 |
 | SIM-149 | My Portal Points tab and grant dialog | MERGED | P2 | M | ui, ux | SIM-146 | none | 1 | 2026-12-09 |
-| SIM-168 | Missions schema: missions and mission claims | PLANNING | P2 | S | db, security | SIM-145 | plan-approval | 0 | 2026-12-09 |
-| SIM-169 | Missions API: create, edit, close, claim, withdraw and bulk decide | PLANNING | P2 | M | api, security | SIM-168, SIM-146 | none | 0 | 2026-12-09 |
+| SIM-168 | Missions schema: missions and mission claims | MERGED | P2 | S | db, security | SIM-145 | plan-approval | 1 | 2026-12-10 |
+| SIM-169 | Missions API: create, edit, close, claim, withdraw and bulk decide | IN_PROGRESS | P2 | M | api, security | SIM-168, SIM-146 | none | 0 | 2026-12-09 |
 | SIM-170 | Missions page: list, Done and withdraw, create and edit, bulk claim decisions | PLANNING | P2 | M | ui, ux | SIM-169, SIM-149 | none | 0 | 2026-12-09 |
 | SIM-171 | Kudos schema and API: send Thanks with budget and pair limit | BACKLOG | P3 | M | db, api, security | SIM-146 | plan-approval | 0 | 2026-12-09 |
 | SIM-172 | Thanks dialog from member card, Online card, seat detail and chat | BACKLOG | P3 | M | ui, ux | SIM-171, SIM-149 | none | 0 | 2026-12-09 |
@@ -347,9 +347,21 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-175 | Wardrobe shop schema and Admin price API | BACKLOG | P3 | M | db, api, security | SIM-145 | plan-approval | 0 | 2026-12-09 |
 | SIM-176 | Wardrobe unlock API and priced-item enforcement on looks | BACKLOG | P3 | M | api, security | SIM-175, SIM-146 | none | 0 | 2026-12-09 |
 | SIM-177 | Wardrobe shop UI: Admin price field and Unlock in the character picker | BACKLOG | P3 | M | ui, ux | SIM-176, SIM-149 | none | 0 | 2026-12-09 |
+| SIM-182 | Raise the per-file music upload limit to 15 MB | BACKLOG | P3 | XS | api | — | none | 0 | 2026-12-09 |
+| SIM-183 | Music schema: track delete tombstone | BACKLOG | P3 | S | db, security | SIM-153 | plan-approval | 0 | 2026-12-09 |
+| SIM-184 | Music track delete API (Admin and own upload) | BACKLOG | P3 | M | api, security, architecture | SIM-183 | none | 0 | 2026-12-09 |
+| SIM-185 | Lounge member MP3 upload API | BACKLOG | P3 | M | api, security | SIM-183, SIM-182 | none | 0 | 2026-12-09 |
+| SIM-186 | Music page: Delete, uploader column and member-upload filter | BACKLOG | P3 | S | ui, ux | SIM-184 | none | 0 | 2026-12-09 |
+| SIM-187 | Lounge panel: Upload MP3, uploader and time, Delete my upload | BACKLOG | P3 | M | ui, ux | SIM-184, SIM-185 | none | 0 | 2026-12-09 |
 | BUG-021 | "Back to my seat" sits under the chat beside Check out; "Export PNG" should be "Capture" | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-08 |
 | BUG-022 | Character position resets to the seat on reload and when the tab is hidden | MERGED | P2 | M | ui, architecture | — | none | 1 | 2026-12-08 |
-| SIM-178 | Decor items: rug, wall picture, new plants and a coffee machine | DONE | P2 | M | db, security | — | plan-approval | 1 | 2026-12-09 |
+| SIM-178 | Decor items: rug, wall picture, new plants and a coffee machine | MERGED | P2 | M | db, security | — | plan-approval | 1 | 2026-12-09 |
+| SIM-179 | Announcements schema and API: publish, withdraw, read current, close | IN_PROGRESS | P2 | M | db, api, security | — | plan-approval | 0 | 2026-12-09 |
+| SIM-179.1 | Announcements routes and the `/api/me` announcement field | BACKLOG | P2 | M | api, security | SIM-179 | none | 0 | 2026-12-09 |
+| SIM-180 | What's new banner in the shell and help-button entry | BACKLOG | P2 | M | ui, ux | SIM-179.1 | none | 0 | 2026-12-09 |
+| SIM-181 | Configurations → Announcements page | BACKLOG | P2 | M | ui, ux | SIM-179.1 | none | 0 | 2026-12-09 |
+
+SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 
@@ -357,6 +369,6 @@ SIM-033 waits for M-63 (Ming packs the real atlas from a PC; deferred 2026-11-25
 
 SIM-095 dropped (D120, CSV stays the only export). SIM-092 dropped (D159, duplicate of PRE-08 chat history). SIM-089, SIM-090, SIM-091 unparked (D156–D158, spec PRE-10–PRE-12). SIM-096 merged into SIM-119.6 (D121). SIM-099 parked (M-118).
 
-SIM-153…SIM-161 are the music room (spec PRE-13 to PRE-15, D173, D174); Ming put them ahead of the points tickets SIM-145…SIM-149 (2026-12-08).
+SIM-153…SIM-161 are the music room (spec PRE-13 to PRE-15, D173, D174); SIM-182…SIM-187 add member uploads, delete and the 15 MB limit (D177); Ming put them ahead of the points tickets SIM-145…SIM-149 (2026-12-08).
 
 GAME-001…GAME-023 are the visual overhaul track (spec VIS, D134–D143): they ran on `feature/change-game-ui` (D142) until the track merged into `main` (#289); from GAME-020.1 on they branch from and PR into `main` (D144).
