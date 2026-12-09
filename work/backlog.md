@@ -332,7 +332,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-160 | Music lounge: room setting and FIFO queue API | MERGED | P3 | M | api, security, architecture | SIM-157 | none | 1 | 2026-12-08 |
 | SIM-161 | Lounge queue panel and check-in-only listening | MERGED | P3 | M | ui, ux | SIM-160, SIM-158 | none | 1 | 2026-12-08 |
 | SIM-166 | Music lounge: Admin toggle in the room edit dialog | MERGED | P3 | S | api, ui, security | SIM-160 | none | 2 | 2026-12-08 |
-| SIM-145 | Points ledger and settings schema | PLANNING | P2 | M | db, security, architecture | — | plan-approval | 0 | 2026-12-09 |
+| SIM-145 | Points ledger and settings schema | DONE | P2 | M | db, security, architecture | — | plan-approval | 0 | 2026-12-09 |
 | SIM-146 | Points core API: switch, settings, balance, history, grants and reversals | PLANNING | P2 | M | api, security | SIM-145 | plan-approval | 0 | 2026-12-09 |
 | SIM-147 | Points auto rules: early check-in, on-time return, profile complete | PLANNING | P2 | M | api, db | SIM-146 | none | 0 | 2026-12-09 |
 | SIM-148 | Configurations → Points settings page | PLANNING | P2 | S | ui, ux | SIM-146 | none | 0 | 2026-12-09 |
