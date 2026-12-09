@@ -1,0 +1,65 @@
+# SIM-179: Announcements schema and API: publish, withdraw, read current, close
+
+| Field | Value |
+|---|---|
+| State | PLANNING |
+| Priority | P2 |
+| Size | M |
+| Areas | db, api, security |
+| Gate | plan-approval |
+| Depends on | — |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-09 |
+| Claimed by | claude@2026-12-09T17:55:09Z |
+| PR | — |
+
+## Goal
+Let an org Admin publish a "What's new" announcement to every member of their org, and let each member close it once,
+so the shell banner (SIM-180) and the Admin page (SIM-181) have a server side to call.
+
+## Scope reference
+- `docs/spec-v1.md` NTF-02 (*Audience and scope*, *Admin: publish and withdraw*, *Member: see and close*), §4 rows
+  Announcement and AnnouncementDismissal; D176 (OQ-177 answered: per-org Admin sender). Defaults of OQ-166 to OQ-176.
+- CLAUDE.md R2, R6, R7; D168 (request id idempotency), D38 (audit kept), SYS-03 audit.
+
+## Scope
+- Forward-only, expand-only migration: `announcements` (org, title, version label, body, request id unique per org,
+  published by/at, withdrawn by/at) and `announcement_dismissals` (unique org + announcement + `sub`).
+- Validator in `src/lib/validate/` (trim, NFC, title 1–80, version label optional 1–20, body 1–2,000 code points).
+- Server module under `src/server/` and route handlers: publish (Admin, idempotent by request id), withdraw (Admin,
+  idempotent; 409 `not_current` for a replaced one), current announcement for the caller (filtered by their close,
+  for `GET /api/me` or its own route), close (every tier, idempotent), Admin history (paginated, closed counts, no names).
+- Audit rows `announcement.publish` / `announcement.withdraw`, meta `{id}`.
+
+## Out of scope
+- Shell banner and help-button entry (SIM-180); Admin page (SIM-181).
+- Realtime push to open tabs (OQ-168 default: none); edit, expiry, severity levels, bell items.
+
+## Acceptance criteria
+- [ ] Publish/withdraw/history are Admin only (D86 grant included); a Manager or User gets 403 from the auth wrapper
+      before any write (R7). Every query is scoped by the token's `org` (R6); an id from another org answers 404.
+- [ ] Invalid title, version label or body is refused with 422 before any write; stored text is trimmed NFC.
+- [ ] Re-sending a publish with the same request id creates one row and returns the first result.
+- [ ] Current = the org's latest published announcement if not withdrawn; withdrawing it leaves none (an older one
+      never comes back). Withdraw is idempotent (no second audit row); withdrawing a replaced one gives 409 `not_current`.
+- [ ] Close is stored per (org, `sub`, announcement), is idempotent, and hides only that announcement: after a new
+      publish the caller sees the new one again. Closing a non-current announcement succeeds and changes nothing visible.
+- [ ] Publish and withdraw each write one audit row with meta `{id}`; history lists newest first with closed counts.
+- [ ] The migration is expand-only and `pnpm schema:check` passes; the previous image keeps working.
+
+## Technical notes
+- Files: `db/migrations/<ts>_announcements.sql`, `src/lib/validate/announcement.ts`, `src/server/announcements/*`,
+  `src/app/api/announcements/**`, `src/app/api/me/**`.
+- Architect consult (2026-12-09) suggested a `members.dismissed_announcement_id` column instead of a dismissals table;
+  the spec keys closes by `sub` because the D86 grant has no member row. Settle at PLAN.
+- Risks: High path (migration). OQ defaults may still change (OQ-166 to OQ-176).
+
+## Test plan
+- Unit: validator; server module (current/withdraw/close rules, idempotency, R6 scoping).
+- DB integration (`pnpm test:db`): migration, unique constraints, history counts.
+- Manual: publish as Admin, close as User, publish again, banner state via API.
+
+## Notes / answers from Ming
+
+## Handoff

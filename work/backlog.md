@@ -327,7 +327,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-164 | Jukebox playlist edit API: add, remove, reorder (audited) | MERGED | P3 | M | api, security | SIM-157 | none | 1 | 2026-12-08 |
 | SIM-158 | Listening client: map mute button, opt-in, synced offset and distance falloff | MERGED | P3 | M | ui, architecture | SIM-157, SIM-162 | none | 2 | 2026-12-08 |
 | SIM-165 | Listening: distance falloff from the jukebox (Web Audio gain) | MERGED | P3 | M | ui, architecture | SIM-158 | none | 1 | 2026-12-09 |
-| SIM-167 | Listening: volume slider replaces the mute button (0 = off) | DONE | P3 | M | ui, ux | SIM-165 | none | 1 | 2026-12-09 |
+| SIM-167 | Listening: volume slider replaces the mute button (0 = off) | MERGED | P3 | M | ui, ux | SIM-165 | none | 1 | 2026-12-09 |
 | SIM-159 | Music panel: now playing, Admin controls and playlist editor | MERGED | P3 | M | ui, ux | SIM-157, SIM-158, SIM-164 | none | 1 | 2026-12-08 |
 | SIM-160 | Music lounge: room setting and FIFO queue API | MERGED | P3 | M | api, security, architecture | SIM-157 | none | 1 | 2026-12-08 |
 | SIM-161 | Lounge queue panel and check-in-only listening | MERGED | P3 | M | ui, ux | SIM-160, SIM-158 | none | 1 | 2026-12-08 |
@@ -349,7 +349,13 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-177 | Wardrobe shop UI: Admin price field and Unlock in the character picker | BACKLOG | P3 | M | ui, ux | SIM-176, SIM-149 | none | 0 | 2026-12-09 |
 | BUG-021 | "Back to my seat" sits under the chat beside Check out; "Export PNG" should be "Capture" | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-08 |
 | BUG-022 | Character position resets to the seat on reload and when the tab is hidden | MERGED | P2 | M | ui, architecture | — | none | 1 | 2026-12-08 |
-| SIM-178 | Decor items: rug, wall picture, new plants and a coffee machine | DONE | P2 | M | db, security | — | plan-approval | 1 | 2026-12-09 |
+| SIM-178 | Decor items: rug, wall picture, new plants and a coffee machine | MERGED | P2 | M | db, security | — | plan-approval | 1 | 2026-12-09 |
+| SIM-179 | Announcements schema and API: publish, withdraw, read current, close | IN_PROGRESS | P2 | M | db, api, security | — | plan-approval | 0 | 2026-12-09 |
+| SIM-179.1 | Announcements routes and the `/api/me` announcement field | BACKLOG | P2 | M | api, security | SIM-179 | none | 0 | 2026-12-09 |
+| SIM-180 | What's new banner in the shell and help-button entry | BACKLOG | P2 | M | ui, ux | SIM-179.1 | none | 0 | 2026-12-09 |
+| SIM-181 | Configurations → Announcements page | BACKLOG | P2 | M | ui, ux | SIM-179.1 | none | 0 | 2026-12-09 |
+
+SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 
