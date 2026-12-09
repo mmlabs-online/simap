@@ -197,7 +197,7 @@ export function DialogSelect({
 export function DialogTextarea({
   label,
   ...rest
-}: { label: string } & React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+}: { label: string } & React.ComponentPropsWithRef<"textarea">) {
   return (
     <label className="flex flex-col gap-1">
       <span className={FIELD_CAPTION}>{label}</span>

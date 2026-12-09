@@ -60,6 +60,7 @@ export const shellCopy = {
     devices: "Devices",
     members: "Members",
     portal: "My Portal",
+    missions: "Missions",
     approvals: "Approvals",
     groups: "Groups",
     audit: "Audit log",

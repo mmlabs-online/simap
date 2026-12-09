@@ -29,6 +29,7 @@ export function AppShellView({
   session,
   pathname,
   actions,
+  pointsOn = false,
   badges,
   badgeLabels,
   version = APP_VERSION,
@@ -40,6 +41,8 @@ export function AppShellView({
   session: Session | null;
   pathname: string;
   actions: ShellActions;
+  /** Points are on for the org (PTS-06): shows the Missions entry. Hiding is UX only. */
+  pointsOn?: boolean;
   /** A count per nav entry (0 or missing: no badge). Only entries the tier can see render. */
   badges?: Partial<Record<NavId, number>>;
   /** Screen-reader text per nav entry; it replaces the default text for the entry's count. */
@@ -55,7 +58,7 @@ export function AppShellView({
   children: ReactNode;
 }) {
   const navItems = session
-    ? navItemsFor(session.tier).filter((item) => item.placement === "rail")
+    ? navItemsFor(session.tier, { pointsOn }).filter((item) => item.placement === "rail")
     : [];
 
   return (
