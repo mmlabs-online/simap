@@ -57,6 +57,7 @@ export const ICON_NAMES = [
   "upload",
   "visibility",
   "visibility_off",
+  "volume_down",
   "volume_off",
   "volume_up",
 ] as const;
