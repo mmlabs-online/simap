@@ -145,3 +145,45 @@ None.
 ### Follow-ups (out of scope)
 - Hook-level tests for the dialog submit flows (impl-log follow-up).
 - Manual Manager walk-through at 390 px in `pnpm dev` (plan Approach 12), before the final PR.
+
+## Attempt 2 — slice B — 2026-12-10
+Verdict: PASS
+
+Scope: slice B rework only, diff `48da8e07..HEAD` (HEAD c41669e2; 8 src files, 2 work files). Slice C (bulk decide,
+AC 3) is not built and is not judged.
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0. `pnpm typecheck` — exit 0.
+- `pnpm check:layers` — exit 0, "check-layers: 1965 files, no violations".
+- `pnpm test` — exit 0, "Test Files 770 passed | 1 skipped (771)", "Tests 7832 passed | 7 skipped (7839)". Matches impl-log.
+- `pnpm build` — exit 0, run at HEAD after the last edit; `/api/missions*` routes listed.
+- `pnpm test:db` — not applicable (no server or SQL change).
+
+### Acceptance criteria (slice B part)
+- [x] AC 2 — unchanged from Attempt 1; `mission-form.test.ts` still green after the validator reorder (cap, edit-unchanged-reward and past-due cases at `:41`, `:75`).
+- [x] AC 4 (form and close codes) — `formErrorAction` `not_allowed` now uses `missionsCopy.errors.notAllowed` (`missions-errors.ts:100`; test `missions-errors.test.ts` › formErrorAction).
+- [x] Manage tab only for Manager+ — unchanged.
+- [x] AC 5 (these views) — Issue 1 fixed: both refusal paths go through `fail()` (`MissionFormDialog.tsx:252-256`; client check `:263-265`, server 422 field `:283`), which sets `focus = {field: firstErrorField(errs), seq+1}`; the view focuses `refs[field]` in an effect keyed on `seq` (`:76-80`), so the existing `aria-invalid` + `aria-describedby` are read. Every field has a ref (`DialogField` already took `ComponentPropsWithRef<"input">`; `DialogTextarea` widened). Inputs are not disabled while submitting, and `setSubmitting(false)` batches with `fail`, so focus() is not blocked. Pure helper tested: `mission-form.test.ts` › firstErrorField (empty → null, form order picks reward over dueDate, title over link/dueDate).
+
+### Issues
+None.
+
+### Nits from Attempt 1 — verified
+- a. Form order: shared validator first with stand-ins (reward 1, max null); empty draft → title (test updated, plus `reward: ""` → reward and bad link before reward). Out-of-range reward (0, 1001) still falls through to the cap check / reward fallback as before.
+- b. Limits failure (not points off): `role="alert"` line with "Try again" (`Button` defaults to `type="button"`, so no submit); retry re-runs the effect via `limitsTry`. Copy in `copy/missions.ts`.
+- c. Fixed (see AC 4).
+- d. After a successful Close, `ManageTab` bumps `headingFocus` and focuses the Manage h2 (`tabIndex=-1`, `ManageView.tsx:52`, `:168-173`, `:251-254`); only on Close, not create/edit (whose trigger buttons still exist).
+
+### Rules (CLAUDE.md)
+- R1 clean (`check:layers`). D36: new strings in `src/ui/copy/missions.ts`. R4: one out-of-plan file, `src/ui/EntityFormDialog.tsx`, justified in impl-log ("Rework — slice B"): type-only widening of `DialogTextarea` props to `ComponentPropsWithRef<"textarea">`; other callers (ReportDialog, ReverseRowPanel, GrantPointsDialog, kit.test) unaffected; not a High path. R5: new pure logic tested. No violations found.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- With a valid title but both a non-numeric reward and a shared-validator error later in the form (e.g. reward "abc" + bad due date), the due date is reported first, because a bad reward is stood in by 1. Only one error shows at a time, so this is cosmetic.
+- The focus effect in `MissionFormDialogView` depends only on `focus?.seq` (deliberate; no ESLint in this repo).
+
+### Follow-ups (out of scope)
+- Hook-level tests for the focus move, limits retry and Close heading focus (impl-log follow-up).
+- Manual Manager walk-through at 390 px in `pnpm dev` (plan Approach 12), before the final PR.
