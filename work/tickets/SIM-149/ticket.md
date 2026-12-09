@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-146 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-08 |
 | Claimed by | — |
 | PR | — |
@@ -46,4 +46,19 @@ Show each member their points and history in My Portal, and let Manager+ grant a
 ## Notes / answers from Ming
 Points phase P1 (spec §6 PTS), proposed in mmlabs-online/simap#351 (2026-12-08).
 
+- Plan approved (2026-12-09, batch 2026-12-09-1); blocking questions answered with their defaults (Ming: "câu hỏi theo mặc định").
+- Merge approved (2026-12-09, batch 2026-12-09-1).
+
 ## Handoff
+
+### 2026-12-09 — claude — PLANNING (waiting)
+- Plan approved in batch 2026-12-09-1; build waits until SIM-146 is merged (SIM-146 waits for SIM-145, PR #380).
+- Next: `/run-batch --resume`.
+
+### 2026-12-09 — claude — DONE
+- Implemented per plan; security review clean (no 🔴/🟡); review REWORK 1 (dialog order, superAdmin tests, load-more error kept rows) fixed; re-review PASS.
+- Out-of-plan (justified in impl-log): `superAdmin?: true` session flag so the profile-check call is skipped for super-admins.
+- Tier: medium. Merge approved in batch 2026-12-09-1.
+- Follow-ups: hide Grant on own row; SIM-148 save should call `usePointsGate().refresh()`; lock grant form after unknown outcome; Esc during grant submit; reverse reason via `pointsReason`; super-admin with linked member row.
+- Agent calls: 8 (3 consult/plan, implementer, security, reviewer, rework, re-review); tokens ~705k.
+- Next: PR, CI, merge under the batch merge rule.

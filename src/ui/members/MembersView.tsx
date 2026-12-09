@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { MemberDto, MemberStatusFilter } from "@/lib/members/types";
 import { apiErrorMessage } from "../copy/api";
 import { membersCopy } from "../copy/members";
+import { pointsCopy } from "../copy/points";
 import { shellCopy } from "../copy/shell";
 import { Avatar } from "../Avatar";
 import { Button } from "../Button";
@@ -10,6 +11,7 @@ import { FilterChips, Pill } from "../Chip";
 import { FilledInput } from "../FilledInput";
 import { TABLE_CELL, TABLE_HEAD, TABLE_REFS, TABLE_ROW } from "../table";
 import { syncErrorMessage, syncLabel } from "./member-sync-state";
+import { canGrantTo } from "../points/grant-form";
 import { moreCount, STATUS_FILTERS } from "./members-state";
 import { PendingInvitations } from "./PendingInvitations";
 import type { MemberSyncControl } from "./useMemberSync";
@@ -45,6 +47,14 @@ export type MembersViewProps = {
   /** Admin only (not in dev-token mode): offers "Remove from org" / "Retry removal". */
   canRemove?: boolean;
   onRemove?: (member: MemberDto) => void;
+  /** Points are on and the viewer is a Manager+ (PTS-05): the Grant button on grantable rows. */
+  canGrantPoints?: boolean;
+  /** Points are on and the viewer is a Manager+: the Points button on every row. */
+  canViewPoints?: boolean;
+  onGrantPoints?: (member: MemberDto) => void;
+  onViewPoints?: (member: MemberDto) => void;
+  /** Polite status line text (e.g. "Granted 20 points to Lan."). */
+  notice?: string;
 };
 
 /** The Members page body. Pure: data and handlers come from props. */
@@ -80,6 +90,10 @@ export function MembersView(p: MembersViewProps) {
           ariaLabel={membersCopy.statusFilterLabel}
         />
       </div>
+
+      <p role="status" className="text-label text-text-secondary empty:sr-only">
+        {p.notice ?? ""}
+      </p>
 
       {p.status === "loading" && (
         <Card className="h-40 animate-pulse">
@@ -235,6 +249,26 @@ function MemberRow({ m, p }: { m: MemberDto; p: MembersViewProps }) {
       {p.canManage && (
         <td className={TABLE_CELL}>
           <div className="flex flex-wrap items-center gap-2">
+            {p.canGrantPoints && p.onGrantPoints && canGrantTo(m) && (
+              <Button
+                variant="tonal"
+                size="sm"
+                aria-label={pointsCopy.grant.buttonLabel(m.displayName)}
+                onClick={() => p.onGrantPoints?.(m)}
+              >
+                {pointsCopy.grant.button}
+              </Button>
+            )}
+            {p.canViewPoints && p.onViewPoints && (
+              <Button
+                variant="tonal"
+                size="sm"
+                aria-label={pointsCopy.memberView.buttonLabel(m.displayName)}
+                onClick={() => p.onViewPoints?.(m)}
+              >
+                {pointsCopy.memberView.button}
+              </Button>
+            )}
             <Button
               variant="tonal"
               size="sm"

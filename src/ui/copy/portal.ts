@@ -9,8 +9,11 @@ export const portalCopy = {
     seat: "My seat",
     devices: "My devices",
     profile: "Profile",
+    points: "Points",
   },
-  tabChips: { profile: "You" } as Partial<Record<"seat" | "devices" | "profile", string>>,
+  tabChips: { profile: "You" } as Partial<
+    Record<"seat" | "devices" | "profile" | "points", string>
+  >,
   seat: {
     heading: "My seat",
     viewOnMap: "View on map",

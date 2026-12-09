@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+import { ApiAccessError, type ApiFetch } from "@/lib/api/fetch";
+import { createPointsMemberApi } from "./points-member-api";
+
+type Call = [string, RequestInit | undefined];
+const jsonRes = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+function fake(respond: () => Response | Promise<Response>) {
+  const calls: Call[] = [];
+  const fetcher = (async (path: string, init?: RequestInit) => {
+    calls.push([path, init]);
+    return respond();
+  }) as unknown as ApiFetch;
+  return { api: createPointsMemberApi(fetcher), calls };
+}
+
+const PAGE = { items: [], nextCursor: null };
+const BAL = { month: "2026-12", spend: 5, earnedThisMonth: 5, earnedAllTime: 9 };
+const ID = "11111111-1111-4111-8111-111111111111";
+
+describe("paths", () => {
+  it("builds paths and query strings", async () => {
+    const a = fake(() => jsonRes(PAGE));
+    await a.api.myHistory();
+    await a.api.myHistory("c/1");
+    await a.api.granted(ID, "x y");
+    await a.api.adminHistory(ID);
+    expect(a.calls.map((c) => c[0])).toEqual([
+      "/api/points/me/history?limit=20",
+      "/api/points/me/history?limit=20&before=c%2F1",
+      `/api/points/granted?memberId=${ID}&limit=20&before=x%20y`,
+      `/api/admin/points/members/${ID}/history?limit=20`,
+    ]);
+    const b = fake(() => jsonRes({ ...BAL, member: { id: ID, displayName: "L", active: true } }));
+    expect((await b.api.adminMember(ID)).ok).toBe(true);
+    expect(b.calls[0][0]).toBe(`/api/admin/points/members/${ID}`);
+    expect(await fake(() => jsonRes(BAL)).api.me()).toMatchObject({ ok: true, status: 200 });
+    expect(await fake(() => jsonRes({ enabled: true })).api.settings()).toMatchObject({ ok: true });
+    expect(
+      await fake(() =>
+        jsonRes({ perGrantCap: 50, monthlyBudget: 300, used: 0, remaining: 300 }),
+      ).api.limits(),
+    ).toMatchObject({ ok: true });
+  });
+});
+
+describe("posts", () => {
+  it("grant and reverse send exactly the input keys; 201 and 200 are both ok", async () => {
+    const entry = { id: ID, amount: 20 };
+    for (const status of [201, 200]) {
+      const a = fake(() => jsonRes({ entry }, status));
+      const r = await a.api.grant({ memberId: ID, amount: 20, reason: "x", requestId: ID });
+      expect(r).toEqual({ ok: true, value: { entry }, status });
+      const [path, init] = a.calls[0];
+      expect(path).toBe("/api/points/grants");
+      expect(init?.method).toBe("POST");
+      expect(Object.keys(JSON.parse(String(init?.body))).sort()).toEqual(
+        ["amount", "memberId", "reason", "requestId"].sort(),
+      );
+    }
+    const b = fake(() => jsonRes({ entry: { id: ID, amount: -20 } }, 201));
+    await b.api.reverse({ ledgerId: ID, reason: "x", requestId: ID });
+    expect(b.calls[0][0]).toBe("/api/admin/points/reversals");
+    expect(Object.keys(JSON.parse(String(b.calls[0][1]?.body))).sort()).toEqual([
+      "ledgerId",
+      "reason",
+      "requestId",
+    ]);
+  });
+});
+
+describe("errors", () => {
+  it("grant_limit keeps limit, cap and remaining", async () => {
+    const a = fake(() =>
+      jsonRes({ error: { code: "grant_limit", limit: "monthly", cap: 50, remaining: 10 } }, 422),
+    );
+    expect(await a.api.grant({ memberId: ID, amount: 20, reason: "x", requestId: ID })).toEqual({
+      ok: false,
+      code: "grant_limit",
+      status: 422,
+      limit: "monthly",
+      cap: 50,
+      remaining: 10,
+    });
+  });
+
+  it("malformed 2xx is internal; access errors and throws have status null", async () => {
+    expect(await fake(() => jsonRes({ nope: 1 })).api.me()).toEqual({
+      ok: false,
+      code: "internal",
+      status: 200,
+    });
+    const signedOut = createPointsMemberApi((async () => {
+      throw new ApiAccessError("signed_out");
+    }) as unknown as ApiFetch);
+    expect(await signedOut.me()).toEqual({ ok: false, code: "unauthenticated", status: null });
+    const down = createPointsMemberApi((async () => {
+      throw new Error("x");
+    }) as unknown as ApiFetch);
+    expect(await down.me()).toEqual({ ok: false, code: "unavailable", status: null });
+    await expect(down.profileCheck()).resolves.toBeUndefined();
+  });
+
+  it("profileCheck posts without a body", async () => {
+    const a = fake(() => new Response(null, { status: 204 }));
+    await a.api.profileCheck();
+    expect(a.calls[0][0]).toBe("/api/points/profile-check");
+    expect(a.calls[0][1]?.method).toBe("POST");
+  });
+});

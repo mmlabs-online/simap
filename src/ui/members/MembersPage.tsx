@@ -4,6 +4,11 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { MemberDto, MemberStatusFilter } from "@/lib/members/types";
 import { atLeastTier } from "@/lib/tier";
 import { useApiFetch } from "../auth/api-fetch-context";
+import { pointsCopy } from "../copy/points";
+import { GrantPointsDialog } from "../points/GrantPointsDialog";
+import { MemberPointsDialog } from "../points/MemberPointsDialog";
+import { usePointsGate } from "../points/points-gate";
+import { createPointsMemberApi } from "../points/points-member-api";
 import { useSession } from "../session";
 import { DeactivateMemberDialog } from "./DeactivateMemberDialog";
 import { EditMemberDialog } from "./EditMemberDialog";
@@ -19,7 +24,10 @@ import { usePendingInvitations } from "./usePendingInvitations";
 
 const SEARCH_DEBOUNCE_MS = 250;
 
-type Dialog = { kind: "edit" | "deactivate" | "reactivate" | "remove"; member: MemberDto } | null;
+type Dialog = {
+  kind: "edit" | "deactivate" | "reactivate" | "remove" | "grant" | "points";
+  member: MemberDto;
+} | null;
 
 /** Members page: list with search, status filter and (Manager+) edit, deactivate and reactivate. */
 export function MembersPage({ headerAction }: { headerAction?: ReactNode }) {
@@ -28,11 +36,18 @@ export function MembersPage({ headerAction }: { headerAction?: ReactNode }) {
   const canManage = session ? atLeastTier(session.tier, "manager") : false;
   const canRemove = session ? atLeastTier(session.tier, "admin") && !session.devToken : false;
   const api = useMemo(() => createMembersApi(apiFetch), [apiFetch]);
+  const pointsApi = useMemo(() => createPointsMemberApi(apiFetch), [apiFetch]);
+  const pointsOn = usePointsGate().on && canManage;
 
   const [search, setSearch] = useState("");
   const [committed, setCommitted] = useState("");
   const [statusFilter, setStatusFilter] = useState<MemberStatusFilter>("active");
-  const [dialog, setDialog] = useState<Dialog>(null);
+  const [dialog, setDialogState] = useState<Dialog>(null);
+  const [notice, setNotice] = useState("");
+  const setDialog = (d: Dialog) => {
+    setNotice("");
+    setDialogState(d);
+  };
 
   useEffect(() => {
     const t = setTimeout(() => setCommitted(search), SEARCH_DEBOUNCE_MS);
@@ -82,6 +97,29 @@ export function MembersPage({ headerAction }: { headerAction?: ReactNode }) {
         onReactivate={(member) => setDialog({ kind: "reactivate", member })}
         canRemove={canRemove}
         onRemove={(member) => setDialog({ kind: "remove", member })}
+        canGrantPoints={pointsOn}
+        canViewPoints={pointsOn}
+        onGrantPoints={(member) => setDialog({ kind: "grant", member })}
+        onViewPoints={(member) => setDialog({ kind: "points", member })}
+        notice={notice}
+      />
+      <GrantPointsDialog
+        member={dialog?.kind === "grant" ? dialog.member : null}
+        api={pointsApi}
+        onClose={close}
+        onDone={(entry) => {
+          const name = dialog?.member.displayName ?? "";
+          setDialogState(null);
+          setNotice(pointsCopy.grant.notice(entry.amount, name));
+        }}
+        onGone={done}
+      />
+      <MemberPointsDialog
+        member={dialog?.kind === "points" ? dialog.member : null}
+        mode={session && atLeastTier(session.tier, "admin") ? "admin" : "manager"}
+        api={pointsApi}
+        onClose={close}
+        onGone={done}
       />
       <EditMemberDialog
         member={dialog?.kind === "edit" ? dialog.member : null}

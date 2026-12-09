@@ -1,0 +1,166 @@
+import { ApiAccessError, type ApiFetch } from "@/lib/api/fetch";
+import {
+  POINTS_PAGE_DEFAULT,
+  type GrantedItem,
+  type PointsBalanceDto,
+  type PointsHistoryItem,
+  type PointsPublicSettings,
+} from "@/lib/points/history";
+import type { GrantInput, ReversalInput } from "@/lib/validate/points";
+import type { GrantLimits } from "./grant-form";
+
+export type PointsMemberResult<T> =
+  | { ok: true; value: T; status: number }
+  | {
+      ok: false;
+      code: string;
+      /** null: no HTTP answer (network, access error). */
+      status: number | null;
+      limit?: "per_grant" | "monthly";
+      cap?: number;
+      remaining?: number | null;
+    };
+
+export type PointsPage<T> = { items: T[]; nextCursor: string | null };
+export type AdminMemberPoints = PointsBalanceDto & {
+  member: { id: string; displayName: string | null; active: boolean };
+};
+
+const fail = (code: string, status: number | null = null): PointsMemberResult<never> => ({
+  ok: false,
+  code,
+  status,
+});
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const numOrNull = (v: unknown) => v === null || isNum(v);
+
+const isBalance = (b: Record<string, unknown>) =>
+  typeof b.month === "string" &&
+  isNum(b.spend) &&
+  isNum(b.earnedThisMonth) &&
+  isNum(b.earnedAllTime);
+
+function readPage<T>(b: unknown): PointsPage<T> | undefined {
+  if (!isRecord(b) || !Array.isArray(b.items)) return undefined;
+  if (b.nextCursor !== null && typeof b.nextCursor !== "string") return undefined;
+  return { items: b.items as T[], nextCursor: b.nextCursor };
+}
+
+const readSettings = (b: unknown) =>
+  isRecord(b) && typeof b.enabled === "boolean" ? (b as PointsPublicSettings) : undefined;
+const readBalance = (b: unknown) =>
+  isRecord(b) && isBalance(b) ? (b as PointsBalanceDto) : undefined;
+const readLimits = (b: unknown) =>
+  isRecord(b) &&
+  isNum(b.perGrantCap) &&
+  numOrNull(b.monthlyBudget) &&
+  numOrNull(b.used) &&
+  numOrNull(b.remaining)
+    ? (b as GrantLimits)
+    : undefined;
+const readAdminMember = (b: unknown) =>
+  isRecord(b) &&
+  isBalance(b) &&
+  isRecord(b.member) &&
+  typeof b.member.id === "string" &&
+  typeof b.member.active === "boolean"
+    ? (b as AdminMemberPoints)
+    : undefined;
+const readEntry = (b: unknown) =>
+  isRecord(b) && isRecord(b.entry) && typeof b.entry.id === "string" && isNum(b.entry.amount)
+    ? { entry: b.entry as unknown as PointsHistoryItem }
+    : undefined;
+
+async function errorBody(res: Response): Promise<Record<string, unknown>> {
+  try {
+    const e = ((await res.json()) as { error?: unknown } | null)?.error;
+    return isRecord(e) ? e : {};
+  } catch {
+    return {};
+  }
+}
+
+const query = (before?: string, extra = "") =>
+  `?${extra}limit=${POINTS_PAGE_DEFAULT}${before === undefined ? "" : `&before=${encodeURIComponent(before)}`}`;
+
+/** Points calls for the Points tab, the Members dialogs and the gate. Every method resolves and never throws. */
+export function createPointsMemberApi(fetcher: ApiFetch) {
+  async function call<T>(
+    path: string,
+    read: (body: unknown) => T | undefined,
+    init?: RequestInit,
+  ): Promise<PointsMemberResult<T>> {
+    let res: Response;
+    try {
+      res = await fetcher(path, init);
+    } catch (e) {
+      if (e instanceof ApiAccessError) {
+        return fail(e.code === "signed_out" ? "unauthenticated" : e.code);
+      }
+      return fail("unavailable");
+    }
+    if (!res.ok) {
+      const e = await errorBody(res);
+      const out: PointsMemberResult<never> = {
+        ok: false,
+        code: typeof e.code === "string" ? e.code : "internal",
+        status: res.status,
+      };
+      if (e.limit === "per_grant" || e.limit === "monthly") out.limit = e.limit;
+      if (isNum(e.cap)) out.cap = e.cap;
+      if (isNum(e.remaining) || e.remaining === null) out.remaining = e.remaining as number | null;
+      return out;
+    }
+    let value: T | undefined;
+    try {
+      value = read(await res.json());
+    } catch {
+      value = undefined;
+    }
+    return value === undefined
+      ? fail("internal", res.status)
+      : { ok: true, value, status: res.status };
+  }
+
+  const post = (body: unknown): RequestInit => ({
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const id = (v: string) => encodeURIComponent(v);
+
+  return {
+    settings: () => call("/api/points/settings", readSettings),
+    me: () => call("/api/points/me", readBalance),
+    myHistory: (before?: string) =>
+      call<PointsPage<PointsHistoryItem>>(`/api/points/me/history${query(before)}`, readPage),
+    limits: () => call("/api/points/limits", readLimits),
+    granted: (memberId: string, before?: string) =>
+      call<PointsPage<GrantedItem>>(
+        `/api/points/granted${query(before, `memberId=${id(memberId)}&`)}`,
+        readPage,
+      ),
+    adminMember: (memberId: string) =>
+      call(`/api/admin/points/members/${id(memberId)}`, readAdminMember),
+    adminHistory: (memberId: string, before?: string) =>
+      call<PointsPage<PointsHistoryItem>>(
+        `/api/admin/points/members/${id(memberId)}/history${query(before)}`,
+        readPage,
+      ),
+    grant: (input: GrantInput) => call("/api/points/grants", readEntry, post(input)),
+    reverse: (input: ReversalInput) => call("/api/admin/points/reversals", readEntry, post(input)),
+    /** PTS-04 "on opening My Portal"; the answer is ignored. */
+    profileCheck: async (): Promise<void> => {
+      try {
+        await fetcher("/api/points/profile-check", { method: "POST" });
+      } catch {
+        // ignored
+      }
+    },
+  };
+}
+
+export type PointsMemberApi = ReturnType<typeof createPointsMemberApi>;

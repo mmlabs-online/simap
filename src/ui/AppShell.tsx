@@ -12,6 +12,7 @@ import { NotificationBell } from "./notifications/NotificationBell";
 import { NotificationsProvider } from "./notifications/NotificationsProvider";
 import { RequestBadgeProvider, useRequestBadge } from "./requests/useRequestBadge";
 import { ReportProvider, useReport } from "./report/ReportProvider";
+import { PointsGateProvider } from "./points/points-gate";
 import { useSession, useShellActions } from "./session";
 import { SeasonController } from "./shell/SeasonController";
 import { FirstRoomResolver } from "./shell/FirstRoomResolver";
@@ -59,18 +60,20 @@ function ShellWithBadge({ children }: { children: ReactNode }) {
 /** Connects the presentational shell to the session context, the router and the request badge. */
 export function AppShell({ children }: { children: ReactNode }) {
   return (
-    <OwnPhotoProvider>
-      <RequestBadgeProvider>
-        <HandoffBadgeProvider>
-          <NotificationsProvider>
-            <ReportProvider>
-              <ShownRoomProvider>
-                <ShellWithBadge>{children}</ShellWithBadge>
-              </ShownRoomProvider>
-            </ReportProvider>
-          </NotificationsProvider>
-        </HandoffBadgeProvider>
-      </RequestBadgeProvider>
-    </OwnPhotoProvider>
+    <PointsGateProvider>
+      <OwnPhotoProvider>
+        <RequestBadgeProvider>
+          <HandoffBadgeProvider>
+            <NotificationsProvider>
+              <ReportProvider>
+                <ShownRoomProvider>
+                  <ShellWithBadge>{children}</ShellWithBadge>
+                </ShownRoomProvider>
+              </ReportProvider>
+            </NotificationsProvider>
+          </HandoffBadgeProvider>
+        </RequestBadgeProvider>
+      </OwnPhotoProvider>
+    </PointsGateProvider>
   );
 }

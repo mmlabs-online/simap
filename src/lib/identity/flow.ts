@@ -56,6 +56,7 @@ export type MeResult =
         org?: string;
         season?: Season | null;
         effects?: EffectKey[];
+        superAdmin?: true;
       };
     };
 
@@ -67,6 +68,7 @@ export type MeView =
       org: string | null;
       season: Season | null;
       effects: EffectKey[];
+      superAdmin?: true;
     }
   | { kind: "profile"; tier: Tier; email: string; displayName: string }
   | { kind: "needOrg" }
@@ -93,6 +95,7 @@ export function viewForMe(result: MeResult): MeView {
       org: result.me.org ?? null,
       season: result.me.season ?? null,
       effects: result.me.effects ?? [],
+      ...(result.me.superAdmin ? { superAdmin: true as const } : {}),
     };
   }
   if (result.status === 401) return { kind: "signedOut", error: { code: "no_access" } };
@@ -157,6 +160,7 @@ export async function readMeResult(res: Response): Promise<MeResult> {
             : {}),
           season: parseSeason(obj.season),
           effects: effectiveEffects(obj.season, obj.effects),
+          ...(obj.access === "super_admin" ? { superAdmin: true as const } : {}),
         }
       : undefined;
   return {

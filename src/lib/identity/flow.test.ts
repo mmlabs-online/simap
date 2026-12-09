@@ -329,4 +329,35 @@ describe("org_access_denied", () => {
       error: { code: "unknown" },
     });
   });
+
+  describe("superAdmin mapping", () => {
+    const json = (body: unknown, status: number) =>
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { "Content-Type": "application/json" },
+      });
+    const body = (access?: string) => ({
+      sub: "s",
+      email: "a@b.co",
+      org: "o",
+      tier: "admin",
+      ...(access === undefined ? {} : { access }),
+    });
+    it("readMeResult sets superAdmin only for access super_admin", async () => {
+      const sa = await readMeResult(json(body("super_admin"), 200));
+      expect(sa).toMatchObject({ me: { superAdmin: true } });
+      for (const access of ["member", undefined]) {
+        const out = await readMeResult(json(body(access), 200));
+        expect((out as { me: object }).me).not.toHaveProperty("superAdmin");
+      }
+    });
+    it("viewForMe carries the flag through, and omits it otherwise", () => {
+      const me = { tier: "admin" as const, email: "a@b.co" };
+      expect(viewForMe({ status: 200, me: { ...me, superAdmin: true } })).toMatchObject({
+        kind: "ready",
+        superAdmin: true,
+      });
+      expect(viewForMe({ status: 200, me })).not.toHaveProperty("superAdmin");
+    });
+  });
 });

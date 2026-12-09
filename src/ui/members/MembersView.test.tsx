@@ -313,3 +313,46 @@ describe("MembersView photos (SIM-046.2)", () => {
     expect(render({ items: [pending] })).not.toContain(membersCopy.removalPending);
   });
 });
+
+describe("MembersView points controls (SIM-149)", () => {
+  const on = { canManage: true, canGrantPoints: true, canViewPoints: true };
+  const handlers = { onGrantPoints: noop, onViewPoints: noop };
+
+  it("Grant on active rows only; Points on every row, including deactivated", () => {
+    const html = render({ ...on, ...handlers, statusFilter: "all" });
+    expect(html.match(/aria-label="Grant points to /g)).toHaveLength(1);
+    expect(html).toContain('aria-label="Grant points to Nguyễn Thị Ánh"');
+    expect(html.match(/aria-label="View points for /g)).toHaveLength(2);
+  });
+
+  it("Grant is hidden for left and removal-pending rows", () => {
+    const html = render({
+      ...on,
+      ...handlers,
+      items: [
+        { ...base, id: "3", leftOrgAt: "2026-12-01T00:00:00.000Z" },
+        { ...base, id: "4", removalPending: true },
+      ],
+    });
+    expect(html).not.toContain("Grant points to");
+    expect(html.match(/View points for/g)).toHaveLength(2);
+  });
+
+  it("points off: no Grant and no Points button", () => {
+    const html = render({ canManage: true, ...handlers });
+    expect(html).not.toContain("Grant points to");
+    expect(html).not.toContain("View points for");
+  });
+
+  it("without canManage there is no actions column", () => {
+    const html = render({ ...on, canManage: false, ...handlers });
+    expect(html).not.toContain("Grant points to");
+    expect(html).not.toContain("View points for");
+  });
+
+  it("the notice renders in the status line", () => {
+    expect(render({ notice: "Granted 20 points to Lan." })).toMatch(
+      /<p role="status"[^>]*>Granted 20 points to Lan\.<\/p>/,
+    );
+  });
+});

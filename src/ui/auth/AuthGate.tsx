@@ -258,6 +258,7 @@ function Gate({
             orgId: v.org ?? undefined,
             season: v.season,
             effects: v.effects,
+            ...(v.superAdmin ? { superAdmin: true as const } : {}),
           },
           orgs,
         });
