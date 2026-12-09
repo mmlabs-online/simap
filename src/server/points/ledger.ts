@@ -25,13 +25,15 @@ export type NewLedgerRow = {
   /** `system` or the verified sub of the actor; never a request value. */
   actor: string;
   reverses?: string | null;
+  /** ISO instant for `created_at`; only the PTS-04 early check-in rule sets it (the start of the work date). Default: the DB clock. */
+  createdAt?: string;
 };
 
 const COLUMNS = `id, member_id, amount, source, ref, reason, actor, reverses, to_char(earn_month, 'YYYY-MM-DD') as earn_month`;
 
 /**
- * The one ledger writer. `created_at` is never a parameter (the column default is the DB clock) and `earn_month` is set by
- * the trigger, so no caller can back-date a row (SIM-145 follow-up). The caller supplies the member id from verified data.
+ * The one ledger writer. `created_at` is the DB clock unless the PTS-04 early check-in rule passes the start of the work date
+ * (SIM-147); `earn_month` is set by the trigger. The caller supplies the member id from verified data.
  *
  * `on conflict do nothing` has no target, so it also swallows `points_ledger_org_reverses_key`: after `inserted: false`
  * a caller must look the key up with `findLedgerRowByKey` and never treat 0 rows as a replay.
@@ -44,12 +46,21 @@ export async function insertLedgerRow(
   const { rows } = await orgQuery<LedgerRow>(
     db,
     scope,
-    `insert into points_ledger (org_id, member_id, amount, source, ref, reason, actor, reverses)
-     select o.org_id, $2::uuid, $3::int, $4::text, $5::text, $6::text, $7::text, $8::uuid
+    `insert into points_ledger (org_id, member_id, amount, source, ref, reason, actor, reverses, created_at)
+     select o.org_id, $2::uuid, $3::int, $4::text, $5::text, $6::text, $7::text, $8::uuid, coalesce($9::timestamptz, now())
      from (select $1::uuid as org_id) o where o.org_id = $1::uuid
      on conflict do nothing
      returning ${COLUMNS}`,
-    [r.memberId, r.amount, r.source, r.ref, r.reason, r.actor, r.reverses ?? null],
+    [
+      r.memberId,
+      r.amount,
+      r.source,
+      r.ref,
+      r.reason,
+      r.actor,
+      r.reverses ?? null,
+      r.createdAt ?? null,
+    ],
   );
   return rows[0] ? { inserted: true, row: rows[0] } : { inserted: false };
 }
