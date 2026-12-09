@@ -255,3 +255,10 @@ The app never migrates.
   in its own migration. No cascades; no balance column (balances are sums on read). Expand-only: the previous image
   ignores both tables. Rollback note: forward-only, so a new migration drops the triggers, the functions and both
   tables (back up first, rows cannot be deleted one by one); rolling the app back needs nothing.
+- `20261209130000_points_notifications.sql` (SIM-146): widens `notifications_kind_check` (+`points_granted`,
+  `points_reversed`) and `notifications_entity_type_check` (+`points`) with a plain drop and add (same as the chat
+  mention migration; both checks accept a superset, `notifications` is bounded by 30-day retention), and adds
+  `points_ledger_org_actor_month_idx` for the Manager monthly budget sum (grant and mission rows by actor and earn
+  month). Expand-only. Rollback note: forward-only; the previous image shows an unknown kind as a text-only
+  notification and ignores the index. If the feature is withdrawn, a later migration narrows the checks only after
+  deleting the points notification rows.
