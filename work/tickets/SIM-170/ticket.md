@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -63,3 +63,6 @@ Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket 
 - Tier: medium; merge approved in batch 2026-12-09-2.
 - Follow-ups: decide on a mission past the first 20 Manage cards loses the result after refresh (merge page 1 instead of replacing); hook-level tests for submit and focus; manual Member/Manager walk-through in `pnpm dev` at 390 px with a real over-budget skip; don't fetch the open list while the gate is unknown/off; nav waiting-count badge.
 - Next: PR, CI, merge under the batch merge rule.
+
+### 2026-12-10 — claude — MERGED
+- PR [#391](https://github.com/mmlabs-online/simap/pull/391) CI green (ci, image, tier), clean, risk:medium, merge approved → squash-merged by agent (da40890).

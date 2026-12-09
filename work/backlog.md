@@ -339,7 +339,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-149 | My Portal Points tab and grant dialog | MERGED | P2 | M | ui, ux | SIM-146 | none | 1 | 2026-12-09 |
 | SIM-168 | Missions schema: missions and mission claims | MERGED | P2 | S | db, security | SIM-145 | plan-approval | 1 | 2026-12-10 |
 | SIM-169 | Missions API: create, edit, close, claim, withdraw and bulk decide | MERGED | P2 | M | api, security | SIM-168, SIM-146 | none | 1 | 2026-12-10 |
-| SIM-170 | Missions page: list, Done and withdraw, create and edit, bulk claim decisions | IN_PROGRESS | P2 | M | ui, ux | SIM-169, SIM-149 | none | 0 | 2026-12-09 |
+| SIM-170 | Missions page: list, Done and withdraw, create and edit, bulk claim decisions | MERGED | P2 | M | ui, ux | SIM-169, SIM-149 | none | 2 | 2026-12-10 |
 | SIM-171 | Kudos schema and API: send Thanks with budget and pair limit | BACKLOG | P3 | M | db, api, security | SIM-146 | plan-approval | 0 | 2026-12-09 |
 | SIM-172 | Thanks dialog from member card, Online card, seat detail and chat | BACKLOG | P3 | M | ui, ux | SIM-171, SIM-149 | none | 0 | 2026-12-09 |
 | SIM-173 | Monthly ranking: top 10 earned this month and own rank | BACKLOG | P3 | M | api, ui, security | SIM-146, SIM-149, SIM-170 | none | 0 | 2026-12-09 |
