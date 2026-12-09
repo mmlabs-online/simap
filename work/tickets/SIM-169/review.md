@@ -1,4 +1,4 @@
-Verdict: PASS
+Verdict: REWORK
 ## Attempt 1 — slice A — 2026-12-10
 
 Scope of this review: slice A only (missions and claims; plan "Split proposal" → Slice A: Approach 1, 2, 3 types move, 4, 5, 6, 7, 9 and the seven slice A routes). Slice B (bulk decide, `lockGrantor` / `usedInMonth` export, decide route and tests, AC 3) is not built yet and is not judged here; AC 3 and the decide parts of AC 4 / AC 5 stay open for the slice B review.
@@ -46,3 +46,57 @@ None.
 ### Follow-ups (out of scope)
 - Slice B: decide validator and types, `lockGrantor` / `usedInMonth` export, `decideClaims`, `[id]/claims/decide` route, decide/budget/race/R6 claim-id tests (AC 3, AC 4 decide part).
 - Q1: claim decision notifications ticket after SIM-170 (Ming's answer).
+
+## Attempt 1 — slice B — 2026-12-10
+Verdict: REWORK
+
+Scope of this review: slice B (diff `4d528426..HEAD`, HEAD 4cc8e29c) and the whole ticket's acceptance criteria (diff `origin/main...HEAD`).
+
+### Checks (run by reviewer, worktree /home/user/simap-wt169, HEAD 4cc8e29c)
+- `pnpm format:check` — exit 0.
+- `pnpm typecheck` — exit 0.
+- `pnpm check:layers` — exit 0, "1937 files, no violations".
+- `pnpm test` — exit 0, 760 files passed / 1 skipped; 7742 tests passed / 7 skipped.
+- `pnpm test:db` (`DATABASE_URL=postgres://simap:simap@127.0.0.1:5432/simap`) — exit 0, 61 files passed, 921 tests passed.
+- `pnpm build` — exit 0; `/api/missions/[id]/claims/decide` listed.
+- All match impl-log "Attempt 1 — slice B".
+
+### Acceptance criteria (whole ticket)
+- [x] AC 1 Create/edit/close for Manager+, User 403 `forbidden` from the wrapper, non-creator Manager 409 `not_allowed`, one audit row per change — evidence: slice A review; decide added to `missions-routes.test.ts` › "a User gets 403 forbidden on create, edit, close, decide and manage; services not called"; decide route `{ tier: "manager" }` (`src/app/api/missions/[id]/claims/decide/route.ts:37`).
+- [x] AC 2 Claim rules, withdraw — evidence: slice A review; plus `missions-api.db.test.ts` › claim › "a deactivated member is refused" (security 💭2 fix, `missions.ts:447-455`).
+- [x] AC 3 Bulk approve: one ledger row per approved claim, harmless re-send, budget with per-claim skip reasons, after close — evidence: › decide › "approve writes one ledger row per claim; a re-send replays with the same ledger ids" (3 rows, `source mission`, ref = claim id, reason = title, actor = sub; replay `[true,true,true]`, same ledger ids, still 3 ledger / 3 audit rows); › "budget: over-budget claims are skipped…" (260 used, reward 20 → done 2, `over_budget` for the 3rd, remaining 0; Admin remaining null; older month not counted); › "budget race: a parallel grant and an approval cannot overspend"; › "claims stay decidable after the mission closes"; › "reject writes no ledger row; decisions are final". Code: conditional update `status = 'pending' returning id` before the ledger write (`missions.ts:624-633`), `insertLedgerRow` then `findLedgerRowByKey`, throw if neither (`:635-646`), replay reads the stored row and writes nothing (`:588-598`).
+- [x] AC 4 Another org's mission or claim id → 404 / skip; non-creator Manager cannot decide unless Admin — evidence: › R6 adds decide with an org B mission id → 404, nothing written; › decide › "a claim id of another mission or another org is skipped not_found, the rest apply"; › "permissions…" (other Manager 409 `not_allowed`, nothing written; demoted creator `not_allowed`; other Admin applies; own claim `own_claim`; memberless super-admin → decided_by null, ledger actor = sub).
+- [x] AC 5 401/403 only from the wrapper; domain refusals 409/422 — evidence: no 401/403 in the decide route or `decideClaims`; route returns 404/400/422/503 before the pool/service; service refusals (`points_off`, `not_found`, `not_allowed`) all return before the first write (`:537-553`; the advisory lock is not a write); per-claim refusals are 200 report entries (DEV-14, plan AC 4 note). › "decide: validator errors map to 400 / 422, success returns the report no-store".
+
+### Shared budget lock (focus)
+- `lockGrantor` and `usedInMonth` are exported from `src/server/points/grants.ts:27,47`; the lock SQL was moved, not copied; `grantPoints` calls `lockGrantor` (`:114`) as its first statement, unchanged behaviour. `src/server/points/grants.db.test.ts` unchanged and green in `test:db`. `missions.ts` imports both (no SQL copy).
+- Lock order: advisory lock (`:537`) → mission `for share` (`:547`; `for share` under READ COMMITTED returns the latest row version after waiting on an edit, so reading reward/title in the same statement is fine) → claims `for update of k ... order by k.id` (`:564-567`). Checked against edit/close (mission `for update`), claim (member `key share` → mission `for update`), withdraw (claim only) and grant (advisory first): no cycle.
+
+### Issues
+#### Issue 1 — 🔴 blocker — R5 / plan test table: points-off test misses decide
+- **Where**: `src/server/points/missions-api.db.test.ts:66-85` (describe "points off").
+- **Expected**: plan verification table (plan.md:212) — "points off: every service returns 409 points_off; nothing written"; ticket Scope "Every route refuses while points are off"; PTS-02 "Turning points off stops every earning … path". `decideClaims` is the only mission path that writes ledger rows, so its off branch needs evidence.
+- **Actual**: the test lists the nine slice A services; `decideClaims` (`missions.ts:538-539`) is not called, so its `points_off` branch is untested.
+- **Fix instruction**: add `await decideClaims(pool, s.scope, mgr(s.creator), id, { decision: "approve", claimIds: [randomUUID()], note: null })` to the `rs` array in that test, and assert `await count(s.orgId, "points_ledger")` is 0 alongside the existing counts.
+
+#### Issue 2 — 🟡 should-fix — PTS-03 self-grant: `own_claim` misses a super-admin's own member row
+- **Where**: `src/server/points/missions.ts:564` (claim select) and `:605` (`k.member_id === me`).
+- **Expected**: a decider never approves their own claim (PTS-03 "A member never grants to themselves"), with the same guard strength as `grantPoints`, which compares by sub (`grants.ts`, `member.sub === ctx.sub`).
+- **Actual**: for `access === "super_admin"`, `myMemberId` returns null, so a super-admin whose sub still has an active member row with a pending claim in that org can approve it (security-review slice B 💭1).
+- **Fix instruction**: add `mb.sub as member_sub` to the claim select at `:564`; skip `own_claim` when `k.member_id === me || k.member_sub === ctx.sub`; never put the sub in the report or audit. Add one db test in › decide › "permissions": a super-admin ctx whose `sub` equals the sub of a member with a pending claim gets `own_claim` and no ledger row.
+
+### Rules (CLAUDE.md)
+No violations found besides Issue 1 (R5). R1: `check:layers` clean; route is the only entry into the service. R6: every decide query goes through `orgQuery` with `org_id = $1`, join pairs `org_id`, claim select also bound to `mission_id`; tier from the token only. R7: see AC 5. R2/R3: no schema or config change. R4: every slice B file is in the plan's file list; no High path changed.
+
+### Blockers from review agents
+None (security-review.md slice B: 0 🔴, 0 🟡, 2 💭; 💭1 is raised here as Issue 2, 💭2 is the planned spec behaviour).
+
+### Nits (do not block)
+- Plan step 8.5 asks for a fresh statement to read reward/title; the implementation reads them in the `for share` statement. Correct under READ COMMITTED row-lock semantics; no change needed.
+- Budget test helper `spend(s, 200, 1)` inserts at `now() - 2 months` (`monthsAgo * 2`), not "last month"; the assertion still holds but the name misleads.
+- Budget race test uses `spent <= 300` over all months; it is meaningful only because the setup org is fresh. Fine as is.
+
+### Follow-ups (out of scope)
+- Per-grant cap is not re-checked at approval (spec: create and edit only); security noted it for Ming's awareness.
+- Q1: claim decision notifications ticket after SIM-170.
+- SIM-170: render `mission.link` safely (slice A security follow-up).

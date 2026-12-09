@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | REWORK |
 | Priority | P2 |
 | Size | M |
 | Areas | api, security |
 | Gate | none |
 | Depends on | SIM-168, SIM-146 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-09 |
 | Claimed by | claude@2026-12-10T01:19+07:00 |
 | PR | — |

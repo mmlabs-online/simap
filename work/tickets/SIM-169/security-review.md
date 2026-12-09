@@ -69,3 +69,73 @@
 ### Follow-ups (out of scope)
 - **SIM-170 (UI):** render `mission.link` with `rel="noopener noreferrer"` and `target="_blank"`, and show the host next to the link text so lookalike hosts are visible. Never put the link in a non-anchor context such as `window.location` assignment.
 - **Slice B (decide):** make sure the `mayManageMission` tier fix above is in place before decide reuses the helper. The route tier `manager` covers it today, but the helper should be correct on its own.
+
+## Attempt 1 — slice B
+
+**Verdict (security): no blockers.** I found 0 🔴, 0 🟡 and 2 💭. This was a read-only code read; I ran no commands. All files are in /home/user/simap-wt169.
+
+**Slice A follow-ups are both fixed:**
+- 💭1 is fixed. `mayManageMission` now requires `tier === "admin"`, or `tier === "manager"` with the caller as creator (`src/lib/points/missions.ts:83-89`). It has a test for a user-tier creator (`src/lib/points/missions.test.ts:22`).
+- 💭2 is fixed. `claimMission` now selects `status` and refuses `member_not_assignable` unless the member is active (`src/server/points/missions.ts:447-455`). It has a test at `missions-api.db.test.ts:275`.
+
+### Findings
+
+💭 **A super-admin's own claim is not caught by the `own_claim` guard.** `src/server/points/missions.ts:552,605`
+- **Risk:** for `access === "super_admin"`, `myMemberId` returns null without a query (`src/server/notifications/read.ts:30`). So `k.member_id === me` is never true.
+- This only matters if the same sub still has an active `members` row with a pending claim in that org. That can happen if it claimed earlier as a member and Identity now gives it the super-admin path with empty `org_roles`, but the member row has not yet been marked as left.
+- In that case it could approve its own claim: a self-grant, which breaks PTS-03.
+- `grantPoints` guards this by sub (`grants.ts:132`, `member.sub === ctx.sub`), so decide is weaker than grant here.
+- The window is narrow: a left or removal-pending claimant is already skipped as `member_not_assignable`.
+- **Fix:** add `mb.sub` to the claim select at `:564`. Skip `own_claim` when `k.member_id === me || k.sub === ctx.sub`, and do not return the sub. Add one db test: a super-admin whose sub owns an active member row with a pending claim gets `own_claim`.
+
+💭 **The per-grant cap is not checked again at approval.** `src/server/points/missions.ts:617`
+- **Risk:** a Manager-created mission can carry an Admin-level reward when an Admin edits it, because the cap is the editor's tier (Assumption 5). The cap can also go stale when an Admin lowers `managerGrantCap`.
+- The creator-Manager then mints that reward per claim, above their own per-grant cap. The monthly budget still bounds the total.
+- This matches the plan (`plan.md:324`, "per-grant cap is not checked at decide (spec: create and edit only)"), so it is a spec decision, not a bug. I am noting it so Ming knows it is intended.
+
+### Checked and clean
+
+- **No double-minting:**
+  - Claim rows are locked `for update of k` in id order (`:564-567`).
+  - The update is conditional on `status = 'pending'` (`:625-626`), and 0 rows gives `not_pending` with no ledger write.
+  - The ledger row uses `ref` = claim id and the DB unique key `points_ledger_org_member_source_ref_key (org_id, member_id, source, ref)` (`db/migrations/20261209120000_points_ledger.sql:26`). `on conflict do nothing` is followed by `findLedgerRowByKey`.
+  - A replay of an already-approved claim reads the stored row and writes nothing (`:590-598`).
+  - Ids are deduped in the validator (`src/lib/validate/missions.ts:173`).
+  - The test is at `missions-api.db.test.ts:351`.
+- **Budget:**
+  - `lockGrantor` is taken first (`:537`). It is the same key (`'simap.points_grant:' || org || ':' || sub`) that `grantPoints` uses (`grants.ts:114`).
+  - `usedInMonth` runs after the lock as its own statement, so it sees a fresh READ COMMITTED snapshot. It counts `source in ('grant','mission')` by `actor`, and approvals write `actor: ctx.sub` (`:641`).
+  - `remaining` is reduced inside the loop (`:648`), so one bulk call cannot overspend.
+  - Admin has no budget (`remaining = null`).
+  - The race test is at `:433`.
+- **Lock order:**
+  - Decide takes the advisory lock, then the mission `for share`, then the claims in id order.
+  - Edit and close take the mission `for update`, and claim takes the member, then the mission `for update`. Withdraw locks only the claim.
+  - I found no lock cycle.
+- **Authorization:**
+  - The route is tier `manager` (`route.ts:37`). The service maps the tier from the token only (`route.ts:30`).
+  - `mayManageMission` allows the creator-Manager or any Admin. A demoted creator gets 403 from the wrapper, and the helper alone returns false.
+  - A non-creator Manager gets 409 `not_allowed` before any write (`:553`).
+  - `own_claim` is checked on approve, with the super-admin gap above.
+  - A claimant who is deactivated, left or removal-pending is skipped on approve (`:609-616`; test at `:505`).
+- **R6:**
+  - Every query goes through `orgQuery` with `org_id = $1`.
+  - The claim select is scoped by `org_id` and `mission_id`, and its join to members pairs `org_id`. Claim ids from another mission or org come back as `not_found` (test at `:522`).
+  - The update binds `org_id`, and the composite FKs make cross-org rows impossible.
+  - Another org's mission id gives 404.
+- **R7:**
+  - The route returns only 404, 400, 422 and 503 before the pool, and service refusals are 409, 404 and `points_off`, all before the first write.
+  - Inside the loop, skips are report entries, not HTTP errors. After a write the result is only 200, or a throw that rolls the transaction back.
+  - The route has no 401/403 of its own.
+- **Input bounds:**
+  - The body is limited to 16 KB by `readJson`.
+  - The allowed keys are `decision`, `claimIds` and `note`. Every id must be a canonical UUID.
+  - The list holds 1-100 ids, counted before the dedupe (422 `invalid_request`).
+  - The note goes through `pointsReason`: NFC, trimmed, 1-200 code points, no control characters, and an empty note becomes null. The DB check `mission_claims_note_check` backs this up.
+- **Audit:**
+  - `mission.claim_decide` meta holds `missionId`, `memberId`, `decision`, plus `amount` and `ledgerEntryId` on approve. These are ids and a number only: no note, no title, no sub.
+  - The actor is `ctx.sub` in the actor column, the same as other points audits.
+  - The response carries claim and ledger ids only.
+
+### Follow-ups (out of scope)
+- None new. The SIM-170 UI follow-up from slice A (render links safely) still stands.
