@@ -355,3 +355,25 @@ describe("jukebox (SIM-156)", () => {
     expect(Object.keys(g.sitSpots)).toEqual([]);
   });
 });
+
+describe("SIM-167 rug", () => {
+  it("a rug never blocks the walk grid (path crosses both rug tiles)", () => {
+    const layout = room({
+      seats: [desk("s", 4, 1)],
+      fixtures: [
+        door,
+        fx("r", "rug", 1, 2),
+        plant("a", 1, 1),
+        plant("b", 1, 3),
+        plant("c", 2, 1),
+        plant("d", 2, 3),
+      ],
+    });
+    const g = grid(layout);
+    expect(isBlocked(g, { x: 1, y: 2 })).toBe(false);
+    expect(isBlocked(g, { x: 2, y: 2 })).toBe(false);
+    const { path } = pathOf(layout);
+    expect(path).toContainEqual({ x: 1, y: 2 });
+    expect(path).toContainEqual({ x: 2, y: 2 });
+  });
+});

@@ -165,8 +165,9 @@ Source column: **draw** = in-house; **adapt** = start from a free pack that pass
 | Devices (D37) | `device.monitor`, `device.monitor.dual`, `device.pc`, `device.laptop`, `device.phone`, `device.other` | sub-tile props | 1 (+ facing) | adapt / draw phone |
 | Desk props | `prop.keyboard`, `prop.mouse`, `prop.mug` (+ `fx.steam.0..2`, GAME-009), `prop.papers` | sub-tile | 1 | draw |
 | Storage | `cabinet.filing`, `shelf.books`, `rack.server` | 1×1–2×1 | 1 | adapt / draw rack |
-| Meeting / lounge | `table.meeting`, `table.coffee`, `sofa`, `whiteboard`, `lamp.floor` | various | 1–2 | adapt / draw whiteboard |
-| Plants | `plant.small`, `plant.large` | 1×1 | 1 | adapt |
+| Meeting / lounge | `table.meeting`, `table.coffee`, `sofa`, `whiteboard`, `lamp.floor`, `jukebox` | various | 1–2 | adapt / draw whiteboard |
+| Plants | `plant.small`, `plant.large`, `plant.cactus`, `plant.tall` | 1×1 | 1 | adapt / draw |
+| Decor (SIM-167) | `rug` (2×1, floor layer, non-blocking), `picture.wall` (sub-tile, wall-mounted like `clock.wall`), `counter.coffee` (coffee machine on a small counter, 1×1) | 2×1 / sub-tile / 1×1 | 1 (`picture.wall` n/e/s/w) | draw |
 | Circulation | `stairs`, `elevator` | 2×2 | 1 | draw |
 | Markers | `marker.blocked` (area), `label.sign` | 1×1 | 1 | draw |
 | Overlays | `state.cannot`, `state.pending`, `state.mine.tint` | sub-tile | 1 | draw |

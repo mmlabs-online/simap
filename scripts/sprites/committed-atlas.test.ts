@@ -35,6 +35,17 @@ const json = JSON.parse(readFileSync("public/sprites/office.json", "utf8"));
 // 13 seasonal tiles (floors.mjs) + 5 pastel floors (FLOORS in placeholders.mjs).
 // SIM-153 adds the jukebox placeholder frame.
 const SIM_153_KEYS = ["jukebox"];
+// SIM-167 adds the rug, the four wall picture views, two plants and the coffee counter (drawn placeholders).
+const SIM_167_KEYS = [
+  "rug",
+  "picture.wall.e",
+  "picture.wall.n",
+  "picture.wall.s",
+  "picture.wall.w",
+  "plant.cactus",
+  "plant.tall",
+  "counter.coffee",
+];
 const SIM_135_FLOORS = Object.keys(SEASONAL_FLOORS).length + 5;
 
 const size = readPngSize(readFileSync("public/sprites/office.png"));
@@ -240,7 +251,7 @@ describe("committed atlas", () => {
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
     expect(Object.keys(json.frames)).toHaveLength(
-      249 + WARDROBE_KEYS.length + SIM_135_FLOORS + SIM_153_KEYS.length,
+      249 + WARDROBE_KEYS.length + SIM_135_FLOORS + SIM_153_KEYS.length + SIM_167_KEYS.length,
     );
   });
 
@@ -265,9 +276,39 @@ describe("committed atlas", () => {
       expect(json.meta.sources[key], key).toBe(b.source);
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
-    expect(Object.keys(json.frames)).toHaveLength(387 + SIM_135_FLOORS + SIM_153_KEYS.length);
+    expect(Object.keys(json.frames)).toHaveLength(
+      387 + SIM_135_FLOORS + SIM_153_KEYS.length + SIM_167_KEYS.length,
+    );
     for (const k of Object.keys(json.frames)) {
-      if (!(k in before) && !SIM_153_KEYS.includes(k)) expect(k, k).toMatch(/^floor\./);
+      if (!(k in before) && !SIM_153_KEYS.includes(k) && !SIM_167_KEYS.includes(k))
+        expect(k, k).toMatch(/^floor\./);
+    }
+  });
+
+  // Fixture generated once from the committed atlas before SIM-167 with `frameDigest` of pack.mjs over every frame
+  // (work/tickets/SIM-167/impl-log.md, Commands). This ticket adds the 8 new decor frames only.
+  it("every pre-SIM-167 frame is unchanged", () => {
+    const before = JSON.parse(
+      readFileSync("scripts/sprites/fixtures/atlas-before-sim-167.json", "utf8"),
+    ) as Record<string, Frame & { tiles: number[]; blocks: boolean; source: string; sha: string }>;
+    expect(Object.keys(before)).toHaveLength(406);
+    for (const [key, b] of Object.entries(before)) {
+      const f = json.frames[key];
+      expect(f, key).toBeDefined();
+      expect([f.w, f.h, f.anchor, f.head, f.tiles, f.blocks], key).toEqual([
+        b.w,
+        b.h,
+        b.anchor,
+        b.head,
+        b.tiles,
+        b.blocks,
+      ]);
+      expect(json.meta.sources[key], key).toBe(b.source);
+      expect(frameDigest(atlas, f), key).toBe(b.sha);
+    }
+    expect(Object.keys(json.frames)).toHaveLength(406 + SIM_167_KEYS.length);
+    for (const k of Object.keys(json.frames)) {
+      if (!(k in before)) expect(SIM_167_KEYS, k).toContain(k);
     }
   });
 

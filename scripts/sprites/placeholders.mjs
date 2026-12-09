@@ -20,6 +20,7 @@ const TALL = new Set([
   "cooler",
   "chart",
   "music",
+  "counter",
 ]);
 
 /** Sub-tile canvases by key without direction: [w, h, width of the e/w views]. */
@@ -31,6 +32,7 @@ const SUB = {
   "device.phone": [8, 12, 8],
   "device.other": [14, 12, 14],
   "clock.wall": [20, 12, 6],
+  "picture.wall": [18, 14, 8],
   "lamp.desk": [12, 16, 12],
   "prop.keyboard": [18, 8, 18],
   "prop.mouse": [8, 10, 8],
@@ -341,6 +343,34 @@ const DRAW = {
       [2, 2, w - 4, h - 4, "#f6f5f2"],
     ]),
   plant: (img, w, h, _d, _t, key) => {
+    if (key === "plant.cactus") {
+      rects(img, [
+        [8, h - 12, w - 16, 11, "#f2efe9"],
+        [8, h - 4, w - 16, 3, "#d6d1c6"],
+        [w / 2 - 4, h - 34, 8, 23, "#4ea56b"],
+        [w / 2 - 2, h - 32, 2, 19, "#7cc893"],
+        [w / 2 - 10, h - 28, 6, 4, "#4ea56b"],
+        [w / 2 - 10, h - 32, 4, 8, "#4ea56b"],
+        [w / 2 + 4, h - 24, 6, 4, "#4ea56b"],
+        [w / 2 + 6, h - 28, 4, 8, "#4ea56b"],
+        [w / 2 - 1, h - 14, 2, 3, "#337a4d"],
+      ]);
+      return;
+    }
+    if (key === "plant.tall") {
+      rects(img, [
+        [10, h - 12, w - 20, 11, "#f2efe9"],
+        [10, h - 4, w - 20, 3, "#d6d1c6"],
+        [w / 2 - 1, h - 36, 2, 25, "#337a4d"],
+        [w / 2 - 12, h - 44, 10, 8, "#4ea56b"],
+        [w / 2 + 2, h - 40, 10, 8, "#4ea56b"],
+        [w / 2 - 10, h - 30, 8, 7, "#337a4d"],
+        [w / 2 + 2, h - 26, 9, 7, "#4ea56b"],
+        [w / 2 - 8, h - 42, 4, 3, "#7cc893"],
+        [w / 2 + 4, h - 38, 4, 3, "#7cc893"],
+      ]);
+      return;
+    }
     const leaf = key === "plant.large" ? 32 : 20;
     rects(img, [
       [8, h - 12, w - 16, 11, "#f2efe9"],
@@ -348,6 +378,57 @@ const DRAW = {
       [w / 2 - 7, h - 12 - leaf, 14, leaf, "#4ea56b"],
       [w / 2 - 3, h - 10 - leaf, 6, leaf - 4, "#7cc893"],
       [w / 2 - 10, h - 20, 20, 8, "#337a4d"],
+    ]);
+  },
+  rug: (img, w, h) => {
+    // Floor layer, no outline (style guide section 4): the border takes the darker tone.
+    rects(img, [
+      [2, 3, w - 4, h - 6, "#4462b5"],
+      [4, 5, w - 8, h - 10, "#5a7bd6"],
+      [8, 9, w - 16, h - 18, "#7d98e3"],
+      [10, 11, w - 20, h - 22, "#5a7bd6"],
+      [6, 7, 2, 2, "#f2c14e"],
+      [w - 8, 7, 2, 2, "#f2c14e"],
+      [6, h - 9, 2, 2, "#f2c14e"],
+      [w - 8, h - 9, 2, 2, "#f2c14e"],
+      [w / 2 - 1, h / 2 - 1, 2, 2, "#f2c14e"],
+    ]);
+  },
+  picture: (img, w, h, dir) => {
+    const side = dir === "e" || dir === "w";
+    if (side) {
+      const edgeX = dir === "e" ? 1 : w - 3;
+      const faceX = dir === "e" ? 3 : 1;
+      rects(img, [
+        [edgeX, 1, 2, h - 2, "#a5805c"],
+        [faceX, 1, w - 4, h - 2, "#c9a27a"],
+        [faceX, 2, w - 4, h - 4, "#bfe3f5"],
+        [faceX, h - 6, w - 4, 4, "#4ea56b"],
+      ]);
+    } else if (dir === "n") {
+      rects(img, [
+        [1, 1, w - 2, h - 2, "#a5805c"],
+        [2, 2, w - 4, h - 4, "#c9a27a"],
+      ]);
+    } else {
+      rects(img, [
+        [1, 1, w - 2, h - 2, "#a5805c"],
+        [2, 2, w - 4, h - 4, "#c9a27a"],
+        [3, 3, w - 6, h - 6, "#bfe3f5"],
+        [3, h - 6, w - 6, 3, "#4ea56b"],
+        [w - 7, 4, 3, 3, "#f2c14e"],
+      ]);
+    }
+  },
+  counter: (img, w, h) => {
+    rects(img, [
+      [3, h - 16, w - 6, 15, "#c9a27a"],
+      [3, h - 16, w - 6, 3, "#ead9c0"],
+      [3, h - 4, w - 6, 3, "#a5805c"],
+      [6, h - 33, 14, 17, "#353b45"],
+      [8, h - 31, 10, 6, "#4a515d"],
+      [9, h - 22, 4, 4, "#5ee08f"],
+      [w - 10, h - 21, 4, 5, "#e86a5a"],
     ]);
   },
   circulation: (img, w, h, _d, _t, key) => {

@@ -53,8 +53,8 @@ describe("registrySpecs", () => {
     expect(seen).toBe(BASES.length);
   });
 
-  it("registrySpecs matches the library for all 79 rows", () => {
-    expect(LIBRARY_ITEMS).toHaveLength(79);
+  it("registrySpecs matches the library for all 84 rows", () => {
+    expect(LIBRARY_ITEMS).toHaveLength(84);
     for (const row of LIBRARY_ITEMS) {
       const spec = registrySpecs(row.builtinKey)!;
       expect(spec, row.builtinKey).not.toBeNull();
@@ -68,6 +68,15 @@ describe("registrySpecs", () => {
       });
       expect(libraryItem(row.builtinKey)).toBe(row);
     }
+  });
+
+  it("SIM-167 specs: rug fixture/floor layer/not blocking; picture.wall rotations [0,90,180,270]; counter.coffee blocks", () => {
+    expect(registrySpecs("rug")).toMatchObject({ kind: "fixture", w: 2, h: 1, directional: false });
+    expect(REGISTRY["rug"]).toMatchObject({ layer: "floor", blocks: false });
+    expect(registrySpecs("picture.wall")).toMatchObject({ kind: "fixture", directional: true });
+    expect(registrySpecs("picture.wall")!.rotations).toEqual([0, 90, 180, 270]);
+    expect(registrySpecs("counter.coffee")).toMatchObject({ kind: "fixture", directional: false });
+    expect(REGISTRY["counter.coffee"]!.blocks).toBe(true);
   });
 
   it("kind mapping", () => {

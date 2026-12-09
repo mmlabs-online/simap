@@ -243,3 +243,14 @@ The app never migrates.
   forward-only, so a new migration drops the trigger and function, both tables and the column and restores the
   GAME-026 seed body (placed `jukebox` fixtures first: the `map_items` row is `on delete restrict`); rolling the app
   back needs nothing.
+- Decor items (SIM-167, `20261209120000_map_items_decor.sql`): no DDL. `map_items_seed` is redefined with five more
+  library rows (84 in all): `counter.coffee` (group `counter`, 1 x 1), `picture.wall` (group `picture`, 1 x 1), `plant.cactus`
+  and `plant.tall` (group `plant`, 1 x 1) and `rug` (group `rug`, 2 x 1), and a backfill adds them once to every org that
+  has a `map_item_catalogs` row. A name clash (`device_type_key`) gets `<name> (built-in)`, a second clash raises 23505
+  and aborts the deploy by design (check production first: `select org_id, name from map_items where
+  device_type_key(name) in ('rug', 'rug (built-in)', 'picture wall', 'picture wall (built-in)', 'plant cactus', 'plant
+  cactus (built-in)', 'plant tall', 'plant tall (built-in)', 'counter coffee', 'counter coffee (built-in)')`). An
+  Admin-deleted row stays deleted, as for `chair.public` and `jukebox`. Expand-only: the previous image ignores the five
+  unknown keys (`libraryItem` returns null, the row is dropped). Rollback note: forward-only, so a new migration
+  restores the SIM-153 seed body and deletes the five rows (placed fixtures first: the `map_items` row is `on delete
+  restrict`); rolling the app back needs nothing.

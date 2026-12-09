@@ -2617,6 +2617,7 @@
     "prop.keyboard, prop.mouse (baked into device.monitor)",
     "shelf.books (paid tiers)",
     "rack.server",
+    "jukebox (SIM-153), rug, picture.wall, plant.cactus, plant.tall, counter.coffee (SIM-167; drawn in scripts/sprites/placeholders.mjs)",
     "whiteboard (Premium; flip_chart is a free stand-in)",
     "lamp.floor",
     "stairs",
