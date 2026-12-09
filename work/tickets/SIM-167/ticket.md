@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | db, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-09 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-09T14:57:16Z |
 | PR | — |
 
 ## Goal
@@ -70,6 +70,7 @@ on a small counter, so rooms look less bare.
 ## Notes / answers from Ming
 - 2026-12-09: Ming picked rug, wall picture, new plants, coffee machine + counter; run as a ticket via `/run`.
 - Waiting for Ming: plan approval (High tier)
+- Plan approved (2026-12-09): Ming "duyệt plan SIM-167, chạy tiếp"; picture.wall keeps 4 directions as planned.
 
 ## Handoff
 
