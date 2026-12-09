@@ -32,7 +32,7 @@ Managers create missions and approve claims; members claim them and earn points 
 - Notifications per claim (OQ-142: none).
 
 ## Acceptance criteria
-- [ ] Create/edit/close work for Manager+, a User is refused (422 `not_allowed`), and each change writes one audit row with ids only.
+- [ ] Create/edit/close work for Manager+, a User is refused by the auth wrapper (403 `forbidden`, tier manager; a non-creator Manager gets 409 `not_allowed`), and each change writes one audit row with ids only.
 - [ ] Claim rules hold: one claim per member, no self-claim, 409 `mission_closed` for full, closed or past-due missions; withdraw works only on own pending claims.
 - [ ] Bulk approve writes exactly one ledger row per approved claim (re-sending is harmless), respects the monthly budget with per-claim skip reasons, and works after close.
 - [ ] Another org's mission or claim id answers 404; a Manager cannot decide another creator's mission unless Admin.
@@ -48,5 +48,9 @@ Managers create missions and approve claims; members claim them and earn points 
 
 ## Notes / answers from Ming
 Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket cho PTS-06 đến PTS-09").
+- Plan approved (2026-12-10, batch 2026-12-09-2). Merge approved (2026-12-10, batch 2026-12-09-2). Ming: "duyệt hết; cho merge SIM-169, SIM-170; câu hỏi theo mặc định".
+- Q1 default: the claimant is notified on approve/reject, in a follow-up ticket right after SIM-170; SIM-169 writes no notification and adds no migration.
+- Q2 default: a User is refused create/edit/close/decide with 403 `forbidden` from the auth wrapper; AC wording corrected on 2026-12-10.
+- Plan status BLOCKED only on Q1–Q2; both answered with the plan's defaults, so the plan is READY without re-plan. Built in two cycles (slice A missions and claims, slice B bulk decide and shared budget lock).
 
 ## Handoff
