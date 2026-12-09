@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-09 |
 | Claimed by | — |
-| PR | — |
+| PR | [#390](https://github.com/mmlabs-online/simap/pull/390) |
 
 ## Goal
 Managers create missions and approve claims; members claim them and earn points through the ledger.
