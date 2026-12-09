@@ -1,0 +1,52 @@
+# SIM-169: Missions API: create, edit, close, claim, withdraw and bulk decide
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P2 |
+| Size | M |
+| Areas | api, security |
+| Gate | none |
+| Depends on | SIM-168, SIM-146 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-09 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+Managers create missions and approve claims; members claim them and earn points through the ledger.
+
+## Scope reference
+`docs/spec-v1.md` PTS-06 bullets 1–4; PTS-03 (per-grant cap, Manager monthly budget); PTS-10; D163, D165; OQ-142, OQ-150; R6, R7.
+
+## Scope
+- Manager+ create and edit (reward within the creator's per-grant cap) and close; never delete; audited.
+- List open missions for active members, own claims, and for the creator / Admins pending claims per mission plus a waiting count.
+- Claim (**Done**): one pending claim per member per mission; creator cannot claim own; full, closed or past due → 409 `mission_closed`. Withdraw own pending claim.
+- Bulk decide (creator or any Admin): approve/reject several with one optional note; each approval writes one `mission` ledger row (ref = claim id) and counts against the approver's Manager monthly budget; over-budget claims are skipped with a reason, the rest apply (DEV-14 pattern). Claims stay decidable after close.
+- Every route refuses while points are off (as SIM-146 defines).
+
+## Out of scope
+- The UI (SIM-170).
+- Notifications per claim (OQ-142: none).
+
+## Acceptance criteria
+- [ ] Create/edit/close work for Manager+, a User is refused (422 `not_allowed`), and each change writes one audit row with ids only.
+- [ ] Claim rules hold: one claim per member, no self-claim, 409 `mission_closed` for full, closed or past-due missions; withdraw works only on own pending claims.
+- [ ] Bulk approve writes exactly one ledger row per approved claim (re-sending is harmless), respects the monthly budget with per-claim skip reasons, and works after close.
+- [ ] Another org's mission or claim id answers 404; a Manager cannot decide another creator's mission unless Admin.
+- [ ] 401/403 only from the auth wrapper (R7); domain refusals are 409/422.
+
+## Technical notes
+- Files: `src/app/api/missions/**`, `src/server/points/missions.ts`, `src/lib/validate/missions.ts`, `src/lib/api/error.ts`, `src/ui/copy/api.ts` (+ tests).
+- Risks / open questions: Bulk decide in one transaction or per claim (default: one transaction, per-claim skip result); the per-grant cap applies at create and edit only (spec).
+
+## Test plan
+- Unit: Validators; route tests for each refusal code; `test:db` for ledger idempotence, budget skip and R6.
+- Manual: —
+
+## Notes / answers from Ming
+Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket cho PTS-06 đến PTS-09").
+
+## Handoff
