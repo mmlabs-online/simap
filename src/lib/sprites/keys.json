@@ -2634,6 +2634,14 @@
     "blocks": true,
     "shadow": true
   },
+  "counter.coffee": {
+    "group": "counter",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": [1, 1],
+    "blocks": true,
+    "shadow": true
+  },
   "desk.pair.e": {
     "group": "desk",
     "dir": "e",
@@ -3172,6 +3180,46 @@
     "blocks": true,
     "shadow": false
   },
+  "picture.wall.e": {
+    "group": "picture",
+    "dir": "e",
+    "layer": "furniture",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false
+  },
+  "picture.wall.n": {
+    "group": "picture",
+    "dir": "n",
+    "layer": "furniture",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false
+  },
+  "picture.wall.s": {
+    "group": "picture",
+    "dir": "s",
+    "layer": "furniture",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false
+  },
+  "picture.wall.w": {
+    "group": "picture",
+    "dir": "w",
+    "layer": "furniture",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false
+  },
+  "plant.cactus": {
+    "group": "plant",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": [1, 1],
+    "blocks": true,
+    "shadow": true
+  },
   "plant.large": {
     "group": "plant",
     "dir": null,
@@ -3181,6 +3229,14 @@
     "shadow": true
   },
   "plant.small": {
+    "group": "plant",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": [1, 1],
+    "blocks": true,
+    "shadow": true
+  },
+  "plant.tall": {
     "group": "plant",
     "dir": null,
     "layer": "furniture",
@@ -3233,6 +3289,14 @@
     "tiles": [1, 1],
     "blocks": true,
     "shadow": true
+  },
+  "rug": {
+    "group": "rug",
+    "dir": null,
+    "layer": "floor",
+    "tiles": [2, 1],
+    "blocks": false,
+    "shadow": false
   },
   "screen.projector.e": {
     "group": "screen",

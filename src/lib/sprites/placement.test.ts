@@ -1747,3 +1747,40 @@ describe("jukebox draw list (SIM-156)", () => {
     expect(run({ jukebox: { playing: false }, ambient: true }).ambient ?? []).toEqual([]);
   });
 });
+
+describe("SIM-178 decor drawing", () => {
+  it("the rug draws on the floor layer above the zone floor and below every shadow and furniture op; with depth it adds no occluder", () => {
+    const layout = room({
+      floors: [{ sprite: "floor.wood", x: 0, y: 0, w: 12, h: 8 }],
+      fixtures: [place("t", "table.coffee", 4, 3), place("r", "rug", 3, 3)],
+    });
+    const list = buildDrawList(layout, {}, manifest, {}, undefined, { depth: true });
+    const idx = (k: string) => list.ops.findIndex((o) => o.type === "frame" && o.key === k);
+    expect(idx("floor.wood")).toBeGreaterThanOrEqual(0);
+    expect(idx("rug")).toBeGreaterThan(idx("floor.wood"));
+    expect(list.ops[idx("rug")]!.layer).toBe("floor");
+    const firstAbove = list.ops.findIndex((o) => o.layer !== "floor" && o.layer !== "wall");
+    expect(idx("rug")).toBeLessThan(firstAbove);
+    expect(idx("table.coffee")).toBeGreaterThan(idx("rug"));
+    expect((list.occluders ?? []).some((o) => o.op.type === "frame" && o.op.key === "rug")).toBe(
+      false,
+    );
+  });
+
+  it("picture.wall draws picture.wall.<s,w,n,e> at rotation 0/90/180/270", () => {
+    const want = {
+      0: "picture.wall.s",
+      90: "picture.wall.e",
+      180: "picture.wall.n",
+      270: "picture.wall.w",
+    };
+    for (const [r, key] of Object.entries(want)) {
+      const list = buildDrawList(
+        room({ fixtures: [place("p", "picture.wall", 3, 3, Number(r))] }),
+        {},
+        manifest,
+      );
+      expect(frames(list.ops), r).toContain(key);
+    }
+  });
+});

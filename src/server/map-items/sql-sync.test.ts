@@ -27,6 +27,11 @@ const backfill026 = readFileSync(
 
 const backfill153 = readFileSync(path.join(dir, "20261208170000_music.sql"), "utf8");
 
+const backfill167 = readFileSync(path.join(dir, "20261209140000_map_items_decor.sql"), "utf8");
+
+/** The five decor keys SIM-178 added; frozen here because keys are permanent once released. */
+const SIM_167_KEYS = ["counter.coffee", "picture.wall", "plant.cactus", "plant.tall", "rug"];
+
 /** The 18 floors SIM-135 added; frozen here because keys are permanent once released. */
 const SIM_135_KEYS = [
   "floor.grey",
@@ -88,9 +93,9 @@ describe("map_items migration equals the TS constants", () => {
     expect(seedRows(latestSeed)).toEqual(libraryRows);
   });
 
-  it("the SIM-042 backfill rows equal LIBRARY_ITEMS minus the first migration's seed and minus the SIM-135 and GAME-026 and SIM-153 keys", () => {
+  it("the SIM-042 backfill rows equal LIBRARY_ITEMS minus the first migration's seed and minus the SIM-135, SIM-178 and GAME-026 and SIM-153 keys", () => {
     const first = new Set(seedRows(sql).map((r) => r.builtinKey));
-    const later = new Set([...SIM_135_KEYS, "chair.public", "jukebox"]);
+    const later = new Set([...SIM_135_KEYS, ...SIM_167_KEYS, "chair.public", "jukebox"]);
     expect(backfillRows(backfill)).toEqual(
       libraryRows.filter((r) => !first.has(r.builtinKey) && !later.has(r.builtinKey)),
     );
@@ -112,6 +117,13 @@ describe("map_items migration equals the TS constants", () => {
   it("the SIM-153 backfill row equals the jukebox LIBRARY_ITEMS row", () => {
     expect(backfillRows(backfill153)).toEqual(
       libraryRows.filter((r) => r.builtinKey === "jukebox"),
+    );
+  });
+
+  it("the SIM-178 backfill rows equal the five SIM-178 LIBRARY_ITEMS rows, in order", () => {
+    expect(SIM_167_KEYS).toHaveLength(5);
+    expect(backfillRows(backfill167)).toEqual(
+      libraryRows.filter((r) => SIM_167_KEYS.includes(r.builtinKey)),
     );
   });
 });

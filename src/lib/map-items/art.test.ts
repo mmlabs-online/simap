@@ -50,6 +50,12 @@ describe("map item art rules", () => {
     expect(spriteAllowedFor(item("door"), "avatar.body.back")).toBe(false);
     expect(spriteAllowedFor(item("plant.large"), "no.such.frame")).toBe(false);
   });
+
+  it("spriteAllowedFor: the floor-layer rug is a fixture, so its own frame is allowed for the rug and a floor frame is not", () => {
+    expect(spriteAllowedFor(item("rug"), "rug")).toBe(true);
+    expect(spriteAllowedFor(item("floor.carpet"), "rug")).toBe(false);
+    expect(spriteAllowedFor(item("rug"), "floor.wood")).toBe(false);
+  });
 });
 
 describe("mapItemImageFits", () => {

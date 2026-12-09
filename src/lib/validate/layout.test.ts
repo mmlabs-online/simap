@@ -594,6 +594,51 @@ describe("SIM-042 built-in items", () => {
   });
 });
 
+describe("SIM-178 decor items", () => {
+  it("all five keys save at rotation 0; picture.wall also at 90/180/270", () => {
+    for (const key of ["rug", "picture.wall", "plant.cactus", "plant.tall", "counter.coffee"]) {
+      expect(rules({ fixtures: [fx(key, 4, 4)] }).ok, key).toBe(true);
+    }
+    for (const rotation of [90, 180, 270]) {
+      expect(rules({ fixtures: [fx("picture.wall", 4, 4, rotation)] }).ok, `${rotation}`).toBe(
+        true,
+      );
+    }
+  });
+
+  it("picture.wall on wall.face cells gives no overlap (like clock.wall)", () => {
+    const wall = [fx("wall.face", 3, 3), fx("wall.face", 4, 3)];
+    expect(rules({ fixtures: [...wall, fx("picture.wall", 3, 3)] }).ok).toBe(true);
+    expect(rules({ fixtures: [...wall, fx("picture.wall", 4, 3, 90)] }).ok).toBe(true);
+  });
+
+  it("the rug overlaps table.coffee, sofa and a plant without layout_overlap", () => {
+    for (const key of ["table.coffee", "sofa", "plant.large", "plant.cactus"]) {
+      expect(rules({ fixtures: [fx(key, 4, 4), fx("rug", 4, 4)] }).ok, key).toBe(true);
+    }
+  });
+
+  it("the rug on a desk tile gives layout_fixture_on_desk (D61 unchanged)", () => {
+    expect(rules({ seats: [seat(1, 2, 2)], fixtures: [fx("rug", 2, 2)] })).toEqual({
+      ok: false,
+      code: "layout_fixture_on_desk",
+    });
+  });
+
+  it("plant.cactus, plant.tall and counter.coffee on a blocking item give layout_overlap; a rug at the last column gives layout_out_of_bounds", () => {
+    for (const key of ["plant.cactus", "plant.tall", "counter.coffee"]) {
+      expect(rules({ fixtures: [fx("plant.large", 4, 4), fx(key, 4, 4)] }), key).toEqual({
+        ok: false,
+        code: "layout_overlap",
+      });
+    }
+    expect(rules({ fixtures: [fx("rug", 11, 4)] })).toEqual({
+      ok: false,
+      code: "layout_out_of_bounds",
+    });
+  });
+});
+
 describe("checkLayoutRules per seat shape", () => {
   const DESK: SeatShape = { mode: "desk", deskKey: "desk.single", chairKey: null };
   const CHAIR: SeatShape = { mode: "chair", deskKey: null, chairKey: "chair.office" };
