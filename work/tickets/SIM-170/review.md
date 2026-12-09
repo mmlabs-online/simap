@@ -46,3 +46,59 @@ None (no review trigger path changed).
 ### Follow-ups (out of scope)
 - If slice A ships as its own PR before slice B, a Manager sees "N claims are waiting for your decision" with no Manage tab to act on it; either keep slices in one merge (as the plan says) or hide the line while `MANAGE_TAB_READY` is false.
 - Run the `pnpm dev` walk-through (Approach 12) and a 390 px look once slices B and C land.
+
+Verdict: PASS
+## Attempt 2 — slice A — 2026-12-09
+
+Scope: slice A only, as in attempt 1. Slices B and C are not built and are not judged. Reviewed at HEAD 71978c74,
+rework diff `4f0cd40b..HEAD` (src: `MissionCard.tsx`, `MissionNotice.tsx` (new), `MissionNotice.test.tsx` (new),
+`MyClaimsView.tsx`, `OpenMissionsTab.tsx`, `missions-errors.ts`, `missions-errors.test.ts`).
+
+### Checks (run by reviewer)
+- `pnpm format:check`, `pnpm typecheck` — exit 0. `pnpm check:layers` — exit 0, "check-layers: 1958 files, no violations".
+- `pnpm test` — exit 0, "Test Files 767 passed | 1 skipped (768)", "Tests 7800 passed | 7 skipped (7807)" (+4 tests vs attempt 1).
+- `pnpm build` — exit 0, "Compiled successfully"; `ƒ /missions` and the eight `/api/missions*` routes listed.
+- `pnpm test:db` — not applicable (no server or SQL change).
+
+### Attempt 1 Issue 1 (refusal message lost) — fixed
+- `missions-errors.ts:49-60` `refusalPlacement()`: a `reload` text goes to the tab-level notice, an `inline` text to its
+  card. Tested: `missions-errors.test.ts` › "a reload text goes to the tab-level notice only…" (`mission_closed`,
+  `not_found`, `claim_not_pending`), › "an inline text stays on its card".
+- `MissionNotice.tsx`: visible `<p role="alert" tabIndex={-1}>`, focused in an effect when the text appears or changes,
+  nothing when null. Tested: `MissionNotice.test.tsx` › "renders a focusable role=alert line, nothing when null".
+- Open tab: `OpenMissionsTab.tsx` keeps `notice` in tab state, rendered above `MissionListFrame`, so it survives the
+  refresh even when the card leaves `list.items`; `setNotice(null)` at the start of each action (cleared on next action).
+- My claims: same pattern (`MyClaimsTab` state + `setNotice(null)` per withdraw; `MyClaimsView` renders the notice above
+  the frame). Tested: `MissionNotice.test.tsx` › "My claims shows the notice above the list even when the list is empty".
+- Copy unchanged and still from `copy/missions.ts` / `apiErrorMessage` (D36).
+
+### Nits from attempt 1
+- One polite region on the Open tab: the separate sr-only `role="status"` is gone; the success text (`live`) is now
+  the frame's `liveText`, falling back to "Showing n missions". Done.
+- `aria-controls` on Show more pointing at the description (`useId`). Done.
+- Extra `GET /api/missions` while the gate is unknown/off: not done, recorded in impl-log as a follow-up. Accepted.
+
+### Acceptance criteria (slice A part)
+- [x] AC 1 — happy path as in attempt 1; refusal path now shows its text (above).
+- [x] AC 4 (member codes and nav) — nav as in attempt 1; every member refusal code now shows its mapped text, inline or
+  in the notice.
+- [x] AC 5 (these views) — as in attempt 1, plus the alert line and `aria-controls`.
+- [x] AC 2 (waiting line on Open only) — unchanged.
+- [x] SIM-169 links follow-up — unchanged.
+
+### Scope and rules
+- R4: the one new file `MissionNotice.tsx` (+ its test) is named in impl-log Rework 1 and is the fix the review asked
+  for; no other new files, no High path. R1: green. R3/R6/R7: not touched. R5: checks green, new logic tested.
+
+### Blockers from review agents
+None (no review trigger path changed).
+
+### Nits (do not block)
+- Clearing the notice on the next action and keeping it after the refresh are hook-state behaviour shown only by code
+  read (no hook test); the pure placement and the markup are tested.
+- A reload refusal on a card that stays in the list (full, past due, `already_claimed`) now shows only in the top
+  notice, not on the card; acceptable since the notice takes focus, but the card no longer says which mission.
+
+### Follow-ups (out of scope)
+- From attempt 1: hide the waiting line while `MANAGE_TAB_READY` is false if slice A ships alone; `pnpm dev`
+  walk-through and 390 px look after slices B and C; skip the open-list fetch while the gate is unknown/off.
