@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-08 |
-| Claimed by | claude@2026-12-09T15:29+07:00 |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -54,3 +54,7 @@ Points phase P1 (spec §6 PTS), proposed in mmlabs-online/simap#351 (2026-12-08)
 - Merge approved (2026-12-09, batch 2026-12-09-1).
 
 ## Handoff
+
+### 2026-12-09 — claude — PLANNING (waiting)
+- Plan approved in batch 2026-12-09-1; build waits until SIM-146 is merged (SIM-146 waits for SIM-145, PR #380).
+- Next: `/run-batch --resume`.
