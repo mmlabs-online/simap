@@ -102,3 +102,46 @@ None (no review trigger path changed).
 ### Follow-ups (out of scope)
 - From attempt 1: hide the waiting line while `MANAGE_TAB_READY` is false if slice A ships alone; `pnpm dev`
   walk-through and 390 px look after slices B and C; skip the open-list fetch while the gate is unknown/off.
+
+## Attempt 1 — slice B — 2026-12-10
+Verdict: REWORK
+
+Scope: slice B only (plan "Split proposal" → Slice B: Approach 6 and 9, Manage tab; AC 2 and the form and close codes
+of AC 4; AC 5 for these views). Slice C (bulk decide, the "Review N claims" expander, AC 3) is not built and is not
+judged. Reviewed at HEAD fb7f472f on `ticket/SIM-170`, diff `5d3c63a2..HEAD` (13 src files, 2 work files).
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0. `pnpm typecheck` — exit 0.
+- `pnpm check:layers` — exit 0, "check-layers: 1965 files, no violations".
+- `pnpm test` — exit 0, "Test Files 770 passed | 1 skipped (771)", "Tests 7831 passed | 7 skipped (7838)". Matches impl-log.
+- `pnpm build` — exit 0; `/missions` and the `/api/missions*` routes listed.
+- `pnpm test:db` — not applicable (no server or SQL change).
+
+### Acceptance criteria (slice B part)
+- [x] AC 2 — create, edit, close, waiting count. `mission-form.test.ts` (draft → body via SIM-169 `validateMissionCreate`, NFC title, reward/cap, link https, maxClaimants bounds, UTC+7 due date, description counter, `toEditBody` partial diff and `{}` = no request, unchanged over-cap reward and past due date accepted on edit); `MissionFormDialog.test.tsx` › "create: every field labelled…", › "edit: title, initial values and the reward hint…"; `ManageView.test.tsx` › "open mission: Edit and Close…", › "closed mission: chip Closed, neither Edit nor Close", › "pendingCount 3 renders '3 waiting'…", › "another creator's mission (Admin view)…". Edit/Close only when `status === "open" && canManage` (`ManageView.tsx:118`; `canManage` is SIM-169's creator-or-Admin flag). The "unchanged reward / past due date" choice matches the server: `editMission` checks the cap only when `rewardPoints` is sent (`src/server/points/missions.ts:315`), and `toEditBody` omits unchanged keys. Cap source matches: `limits().perGrantCap` = admin/manager grant cap = `missionRewardCap`. Manual Manager walk-through not run (impl-log follow-up).
+- [x] AC 4 (form and close codes) — `missions-errors.test.ts` › formErrorAction (each `MissionField`, no field → general, `invalid_points`, `grant_limit` with `cap` 50 → "Up to 50 points per mission" and without cap → fallback, `mission_closed`/`not_found` → reload, `no_linked_member`/`not_allowed`/`invalid_request` inline, `points_off`), › closeErrorAction. Reload texts close the dialog and go to the slice A `MissionNotice` above the Manage list (`ManageView.tsx:179-188`, `:47`); `ManageView.test.tsx` › "a reload notice renders as an alert even with an empty list".
+- [x] Manage tab only for Manager+ — `missionsTabsFor` (`missions-state.ts:22`) and `resolveMissionsTab` (a User's `?tab=manage` → Open); `missions-state.test.ts` (user no, manager/admin yes). Super-admin: no New mission button, note instead (test).
+- [ ] AC 5 (these views) — labels (wrapping `<label>`), `aria-invalid` + `aria-describedby`, native `<dialog>`, h2/h3, Open/Closed chips with icon + text, Edit/Close accessible names include the title, `flex-wrap`/`min-w-0`/`break-words` for 390 px: met. Error feedback after submit: FAILED, see Issue 1.
+
+### Issues
+#### Issue 1 — 🔴 blocker — a11y / AC 5 (field error is silent)
+- **Where**: `src/ui/missions/MissionFormDialog.tsx:218-221` and `:239`; `FieldError` at `:43-49`.
+- **Expected**: after a refused submit (client check or a server 422 with a field), a keyboard or screen-reader user learns which field is wrong, as the other points dialogs do (their errors go to the `role="alert"` line).
+- **Actual**: the error is a plain `<p>` under the field, with no live region, and focus stays on the submit button. Nothing is announced. In the `scrollable` dialog at 390 px the invalid field (e.g. reward, or title) can be scrolled out of view, so sighted users may not see it either. Fields have no `required`, so the browser does not help.
+- **Fix instruction**: when a field error is set (both the `validateMissionDraft` branch and the `formErrorAction` field branch), move focus to that field's input: keep a ref per field (`DialogField`/`DialogTextarea` accept `ref`) and focus it after the state update (e.g. a `useEffect` on `errors`, or `requestAnimationFrame`). The existing `aria-invalid` + `aria-describedby` then reads the error. Add a test of the pure part (e.g. a small `firstErrorField(errors)` helper in form order, or assert the focus target choice); a markup test cannot see focus.
+
+### Rules (CLAUDE.md)
+- R1: UI imports only `@/lib/**` and `../` ui modules; `check:layers` clean. D36: all new strings in `src/ui/copy/missions.ts`. R3, R7: no change. R4: only slice B plan files. R5: new logic has tests. No violations found.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- Validation order: reward is checked before the shared validator, so an empty form reports the reward (4th field) first and only one error shows at a time. This follows plan Approach 6 step 1 but not the plan's test row "empty draft → title error"; the impl-log does not mention it. Consider checking in form order (title, description, link, reward, max, due) — it pairs well with Issue 1's focus move.
+- If `limits()` fails (not `points_off`), the dialog stays with submit disabled and only Cancel works (`MissionFormDialog.tsx:206`). A Retry, or allowing submit without the client cap check (the server still checks), would avoid the dead end.
+- `formErrorAction` maps `not_allowed` to the generic "This action is not allowed." while `closeErrorAction` uses `missionsCopy.errors.notAllowed`; use the mission copy for both.
+- After a successful Close the focused Close button disappears (the mission is now closed), so focus falls back to the page body; the polite "Mission closed." is announced. Consider focusing the card heading or the Manage heading.
+
+### Follow-ups (out of scope)
+- Hook-level tests for the dialog submit flows (impl-log follow-up).
+- Manual Manager walk-through at 390 px in `pnpm dev` (plan Approach 12), before the final PR.
