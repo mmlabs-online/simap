@@ -40,3 +40,25 @@
 - SIM-169: notes 1, 2, 3 (validator side) and 4.
 - SIM-170 (UI): note 3, how the link is rendered.
 - A later ticket: cancel deactivated members' pending claims (note 6).
+
+## Attempt 2
+
+**Verdict: no 🔴 and no 🟡 findings. Ready to pass from a security view.** I couldn't run `git diff 69505627..HEAD` because I had no shell. I read the changed areas directly in /home/user/simap-wt168 instead, and ran no check commands.
+
+**What I checked:**
+- **Cursor lookup** (`src/server/points/missions-sql.ts:137-138`):
+  - It is now `(select c.created_at, c.id from missions c where c.org_id = $1 and c.id = $4::uuid)`.
+  - It is still scoped to the org by `c.org_id = $1`, and `$1` is bound from `scope.orgId` through `orgQuery`.
+  - The cursor is passed as the parameter `$4::uuid`; it is never put into the SQL text.
+  - The old `status = 'open'` filter is gone. That only affects where the cursor points. The rows returned are still limited by `m.org_id = $1 and m.status = 'open'` (line 136).
+  - If someone sends a cursor id from another org, the subquery returns NULL, so the comparison is never true. They get an empty page, with no data and no timing signal from the other org. This fixes attempt-1 note 5.
+- **`todayParam` type** (`missions-sql.ts:47, 52`): it is now narrowed to `` `$${number}` ``, so only a literal placeholder like `"$3"` type-checks. That closes attempt-1 note 1. Callers pass literal `"$3"` (line 114) and `"$2"` (line 133).
+- **Claims cursor** (`missions-sql.ts:173-174`): unchanged, and still scoped by `org_id = $1 and member_id = $2`.
+- **Tests:**
+  - `src/server/points/missions.db.test.ts:366-395` covers paging after the cursor mission is closed. Its raw `update` is a test-only fixture and uses a parameter.
+  - `scripts/schema-check.mjs:3655-3724` (section 35) uses parameterized inserts only and checks the cross-org `created_by` FK (line 3722). No secrets are added.
+
+### 💭 Notes
+1. 💭 `missions.db.test.ts`: no test passes another org's mission id as `before`. The SQL handles it correctly (empty page). An optional one-line test would lock in the R6 behaviour of the new lookup. Put it in follow-ups or SIM-169; it doesn't need a rework.
+
+Attempt-1 follow-ups for SIM-169 and SIM-170 still apply: notes 2, 3, 4 and 6.

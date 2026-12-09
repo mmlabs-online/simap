@@ -1,3 +1,43 @@
+Verdict: PASS
+## Attempt 2 — 2026-12-10
+
+### Checks (run by reviewer, HEAD b20c3b29)
+- `pnpm format:check`: exit 0, "All matched files use the correct format."
+- `pnpm typecheck`: exit 0
+- `pnpm check:layers`: exit 0, "check-layers: 1921 files, no violations"
+- `pnpm test`: exit 0, "Test Files 757 passed | 1 skipped (758); Tests 7715 passed | 7 skipped (7722)"
+- `pnpm build`: exit 0
+- `pnpm schema:check` (local PG): exit 0, "schema check ok". All six section 35 lines pass.
+- `pnpm test:db` (local PG): exit 0, "Test Files 60 passed (60); Tests 902 passed (902)" (one more than attempt 1: the new paging test)
+- The reviewer's results match impl-log.md "Rework 1".
+
+### Attempt 1 issues
+- Issue 1 (🔴 cursor breaks after a closed cursor mission): fixed. `src/server/points/missions-sql.ts:137-138`: the cursor subquery is now `where c.org_id = $1 and c.id = $4::uuid`. It is still org-scoped (R6), and the outer `m.status = 'open'` filter still applies. Regression test: `missions.db.test.ts:366` "listOpenMissions: paging survives the cursor mission closing" closes the page-1 cursor mission (M2) and asserts that page 2 is `["M1"]`. With the old `c.status = 'open'` filter, the subquery returns no row and the row comparison is null, so page 2 would be empty and this test would fail.
+- Nit (takenCount for an approved claim): fixed. `missions.db.test.ts:336-355` adds an approved claim on M1 and asserts `takenCount` 2 (pending + approved).
+- Nit (schema-check commit flag): fixed. `scripts/schema-check.mjs:3702,3723` now pass `false` to `tx`.
+
+### Acceptance criteria
+Unchanged from attempt 1. All 4 are met, and the evidence was re-run above (schema:check, test:db). Ming verification after merge: none.
+
+### Scope
+The rework diff (`69505627..b20c3b29`) touches only `missions-sql.ts`, `missions.db.test.ts` and `scripts/schema-check.mjs` (all in the plan), plus the ticket's work files. The `todayParam` type was narrowed to `` `$${number}` ``. This change is type-only, inside a plan file, and typecheck is green. No new High path is touched.
+
+### Rules (CLAUDE.md)
+No violations found (R1, R2, R5 and R6 re-checked on the rework diff).
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- `missions.db.test.ts:366-395`: `m1`/`m3` are kept only for `void m1; void m3;`. Dropping the bindings would be cleaner.
+
+### Follow-ups (out of scope)
+Unchanged from attempt 1. SIM-169: take the max-claimants check under a row lock, and cancel a removed member's pending claims.
+
+### Attempt 1 summary
+REWORK. One blocker: the `listOpenMissions` cursor subquery required `status = 'open'`, so paging ended early once the cursor mission was closed. Two nits: no test for takenCount with an approved claim, and two schema-check refusal cases committed instead of rolling back. Checks were all green. The full section follows.
+
+---
 ## Attempt 1 — 2026-12-10
 Verdict: REWORK
 
