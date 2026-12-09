@@ -92,7 +92,7 @@ import { createLoungeApi } from "../music/lounge-api";
 import { LoungePanel, LoungeQueueButton } from "../music/LoungePanel";
 import { MusicPanel } from "../music/MusicPanel";
 import { createMusicApi } from "../music/music-api";
-import { MuteButton } from "../music/MuteButton";
+import { VolumeControl } from "../music/VolumeControl";
 import { NowPlaying } from "../music/NowPlaying";
 import { createRoomMusicApi } from "../music/room-music-api";
 import { useMusicListening } from "../music/useMusicListening";
@@ -662,10 +662,12 @@ function CheckinPageInner() {
           }
           topRight={
             <>
-              <MuteButton
+              <VolumeControl
+                volume={listening.volume}
                 view={listening.view}
                 status={listening.status}
-                onToggle={listening.toggle}
+                onVolume={listening.setVolume}
+                onToggleMute={listening.toggleMute}
               />
               <NowPlaying state={music.snapshot?.state ?? null} />
               <LoungeQueueButton state={music.snapshot?.state ?? null} onOpen={openMusicPanel} />

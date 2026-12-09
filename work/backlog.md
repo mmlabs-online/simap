@@ -327,15 +327,26 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-164 | Jukebox playlist edit API: add, remove, reorder (audited) | MERGED | P3 | M | api, security | SIM-157 | none | 1 | 2026-12-08 |
 | SIM-158 | Listening client: map mute button, opt-in, synced offset and distance falloff | MERGED | P3 | M | ui, architecture | SIM-157, SIM-162 | none | 2 | 2026-12-08 |
 | SIM-165 | Listening: distance falloff from the jukebox (Web Audio gain) | MERGED | P3 | M | ui, architecture | SIM-158 | none | 1 | 2026-12-09 |
+| SIM-167 | Listening: volume slider replaces the mute button (0 = off) | DONE | P3 | M | ui, ux | SIM-165 | none | 1 | 2026-12-09 |
 | SIM-159 | Music panel: now playing, Admin controls and playlist editor | MERGED | P3 | M | ui, ux | SIM-157, SIM-158, SIM-164 | none | 1 | 2026-12-08 |
 | SIM-160 | Music lounge: room setting and FIFO queue API | MERGED | P3 | M | api, security, architecture | SIM-157 | none | 1 | 2026-12-08 |
 | SIM-161 | Lounge queue panel and check-in-only listening | MERGED | P3 | M | ui, ux | SIM-160, SIM-158 | none | 1 | 2026-12-08 |
 | SIM-166 | Music lounge: Admin toggle in the room edit dialog | MERGED | P3 | S | api, ui, security | SIM-160 | none | 2 | 2026-12-08 |
-| SIM-145 | Points ledger and settings schema | PLANNING | P2 | M | db, security, architecture | — | plan-approval | 0 | 2026-12-09 |
+| SIM-145 | Points ledger and settings schema | MERGED | P2 | M | db, security, architecture | — | plan-approval | 0 | 2026-12-09 |
 | SIM-146 | Points core API: switch, settings, balance, history, grants and reversals | PLANNING | P2 | M | api, security | SIM-145 | plan-approval | 0 | 2026-12-09 |
 | SIM-147 | Points auto rules: early check-in, on-time return, profile complete | PLANNING | P2 | M | api, db | SIM-146 | none | 0 | 2026-12-09 |
 | SIM-148 | Configurations → Points settings page | PLANNING | P2 | S | ui, ux | SIM-146 | none | 0 | 2026-12-09 |
 | SIM-149 | My Portal Points tab and grant dialog | PLANNING | P2 | M | ui, ux | SIM-146 | none | 0 | 2026-12-09 |
+| SIM-168 | Missions schema: missions and mission claims | BACKLOG | P2 | S | db, security | SIM-145 | plan-approval | 0 | 2026-12-09 |
+| SIM-169 | Missions API: create, edit, close, claim, withdraw and bulk decide | BACKLOG | P2 | M | api, security | SIM-168, SIM-146 | none | 0 | 2026-12-09 |
+| SIM-170 | Missions page: list, Done and withdraw, create and edit, bulk claim decisions | BACKLOG | P2 | M | ui, ux | SIM-169, SIM-149 | none | 0 | 2026-12-09 |
+| SIM-171 | Kudos schema and API: send Thanks with budget and pair limit | BACKLOG | P3 | M | db, api, security | SIM-146 | plan-approval | 0 | 2026-12-09 |
+| SIM-172 | Thanks dialog from member card, Online card, seat detail and chat | BACKLOG | P3 | M | ui, ux | SIM-171, SIM-149 | none | 0 | 2026-12-09 |
+| SIM-173 | Monthly ranking: top 10 earned this month and own rank | BACKLOG | P3 | M | api, ui, security | SIM-146, SIM-149, SIM-170 | none | 0 | 2026-12-09 |
+| SIM-174 | Points tab: own total across all my orgs (browser-side) | BACKLOG | P3 | S | ui, architecture, security | SIM-149 | none | 0 | 2026-12-09 |
+| SIM-175 | Wardrobe shop schema and Admin price API | BACKLOG | P3 | M | db, api, security | SIM-145 | plan-approval | 0 | 2026-12-09 |
+| SIM-176 | Wardrobe unlock API and priced-item enforcement on looks | BACKLOG | P3 | M | api, security | SIM-175, SIM-146 | none | 0 | 2026-12-09 |
+| SIM-177 | Wardrobe shop UI: Admin price field and Unlock in the character picker | BACKLOG | P3 | M | ui, ux | SIM-176, SIM-149 | none | 0 | 2026-12-09 |
 | BUG-021 | "Back to my seat" sits under the chat beside Check out; "Export PNG" should be "Capture" | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-08 |
 | BUG-022 | Character position resets to the seat on reload and when the tab is hidden | MERGED | P2 | M | ui, architecture | — | none | 1 | 2026-12-08 |
 
