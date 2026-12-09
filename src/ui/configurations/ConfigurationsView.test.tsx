@@ -16,9 +16,17 @@ describe("ConfigurationsView", () => {
       "/characters",
       "/configurations/theme",
       "/configurations/music",
+      "/configurations/points",
     ]);
     expect(html).toContain(`>${configurationsCopy.title}</h1>`);
-    for (const id of ["deviceTypes", "mapItems", "characters", "theme", "music"] as const) {
+    for (const id of [
+      "deviceTypes",
+      "mapItems",
+      "characters",
+      "theme",
+      "music",
+      "points",
+    ] as const) {
       expect(html).toContain(shellCopy.nav[id]);
       expect(html).toContain(configurationsCopy.descriptions[id]);
     }

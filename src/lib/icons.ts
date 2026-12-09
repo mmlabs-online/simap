@@ -50,6 +50,7 @@ export const ICON_NAMES = [
   "search",
   "sell",
   "space_dashboard",
+  "star",
   "swap_horiz",
   "sync",
   "tune",

@@ -39,6 +39,7 @@ describe("NavGroup", () => {
       "/characters",
       "/configurations/theme",
       "/configurations/music",
+      "/configurations/points",
     ]);
     for (const m of links) expect(m[2]).toContain('class="i');
   });

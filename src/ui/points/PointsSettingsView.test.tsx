@@ -1,0 +1,109 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { POINTS_DEFAULTS } from "@/lib/points/settings";
+import { apiErrorMessage } from "../copy/api";
+import { pointsCopy } from "../copy/points";
+import { initialForm, setField, type PointsForm } from "./points-state";
+import { PointsSettingsView, type PointsViewState } from "./PointsSettingsView";
+
+const noop = () => {};
+const render = (state: PointsViewState, access: "ok" | "forbidden" = "ok") =>
+  renderToStaticMarkup(
+    <PointsSettingsView
+      access={access}
+      state={state}
+      onRetry={noop}
+      onToggle={noop}
+      onText={noop}
+      onCutoff={noop}
+      onSave={noop}
+    />,
+  );
+const ready = (form: PointsForm) => render({ status: "ready", form });
+const clean = initialForm(POINTS_DEFAULTS);
+const unescape = (s: string) => s.replace(/&#x27;/g, "'").replace(/&amp;/g, "&");
+
+describe("PointsSettingsView", () => {
+  it("forbidden: no-access alert, no form", () => {
+    const html = render({ status: "loading" }, "forbidden");
+    expect(html).toContain(pointsCopy.noAccess);
+    expect(html).toContain('role="alert"');
+    expect(html).not.toContain("<form");
+    expect(html).not.toContain("<button");
+  });
+  it("loading and error states", () => {
+    expect(render({ status: "loading" })).toContain('aria-busy="true"');
+    const html = render({ status: "error", errorCode: "forbidden" });
+    expect(unescape(html)).toContain(apiErrorMessage("forbidden"));
+    expect(html).toContain(pointsCopy.retry);
+    expect(html).not.toContain("<form");
+  });
+  it("labels: every input and select has a label, switches and groups are marked up", () => {
+    const html = ready(clean);
+    const controls = [...html.matchAll(/<(?:input|select) [^>]*>/g)]
+      .map((m) => m[0])
+      .filter((t) => !t.includes('role="switch"'));
+    expect(controls).toHaveLength(10);
+    for (const c of controls) {
+      const id = /id="([^"]+)"/.exec(c)![1];
+      expect(html).toContain(`<label for="${id}"`);
+    }
+    const switches = html.match(/<input [^>]*role="switch"[^>]*>/g)!;
+    expect(switches).toHaveLength(4);
+    for (const s of switches) expect(s).toContain("aria-describedby=");
+    expect(html.match(/<fieldset/g)).toHaveLength(5);
+    expect(html.match(/<legend/g)).toHaveLength(5);
+    expect(html).toContain('inputMode="numeric"');
+  });
+  it("cutoff is a select with UTC+7 in label and hint, 09:00 selected", () => {
+    const html = ready(clean);
+    expect(html).toContain(pointsCopy.cutoff.label);
+    expect(pointsCopy.cutoff.label).toContain("UTC+7");
+    expect(pointsCopy.cutoff.hint).toContain("UTC+7");
+    expect(html).toContain('<option value="540" selected="">09:00</option>');
+    expect(html.match(/<option /g)).toHaveLength(96);
+    expect(html).toContain(pointsCopy.kudosNote);
+  });
+  it("shows the defaults and the master switch off", () => {
+    const html = ready(clean);
+    expect(html).toContain('value="50"');
+    expect(html).toContain('value="300"');
+    expect(html).toContain('value="500"');
+    expect(/role="switch"[^>]*checked=""/.test(html.split("<fieldset")[1])).toBe(false);
+  });
+  it("field errors: text under the field, aria-invalid, aria-describedby, Save disabled", () => {
+    const html = ready(setField(clean, "kudosPoints", "1001"));
+    const input = /<input [^>]*value="1001"[^>]*>/.exec(html)![0];
+    expect(input).toContain('aria-invalid="true"');
+    const ids = /aria-describedby="([^"]+)"/.exec(input)![1].split(" ");
+    const msg = pointsCopy.errors.whole(1, 1000);
+    expect(
+      ids.some((id) =>
+        html.includes(`<p id="${id}" class="text-label font-semibold text-danger">${msg}</p>`),
+      ),
+    ).toBe(true);
+    expect(/<button [^>]*disabled=""/.test(html)).toBe(true);
+  });
+  it("Save is disabled while clean and enabled when dirty and valid", () => {
+    expect(/<button [^>]*disabled=""/.test(ready(clean))).toBe(true);
+    expect(/<button [^>]*disabled=""/.test(ready(setField(clean, "enabled", true)))).toBe(false);
+  });
+  it("form-level error is an alert; saved status is role=status", () => {
+    const err = {
+      ...setField(clean, "enabled", true),
+      status: "error" as const,
+      errorCode: "invalid_points",
+    };
+    expect(unescape(ready(err))).toContain(apiErrorMessage("invalid_points"));
+    expect(ready(err)).toContain('role="alert"');
+    const saved = { ...clean, status: "saved" as const };
+    expect(ready(saved)).toContain(`role="status"`);
+    expect(ready(saved)).toContain(pointsCopy.saved);
+  });
+  it("saving: button busy", () => {
+    const f = { ...setField(clean, "enabled", true), status: "saving" as const };
+    const html = ready(f);
+    expect(html).toContain('aria-busy="true"');
+    expect(html).toContain(pointsCopy.saving);
+  });
+});
