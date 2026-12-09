@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-08 |
-| Claimed by | claude@2026-12-09T20:49+07:00 |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/381 |
 
 ## Goal
 Give Admins the points switch and settings, give every member their balance and history, and let Manager+ grant and Admins reverse points within the spec limits.
