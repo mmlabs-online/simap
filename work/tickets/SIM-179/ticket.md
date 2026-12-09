@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-09 |
-| Claimed by | claude@2026-12-09T18:09:35Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/389 |
 
 ## Goal
 Let an org Admin publish a "What's new" announcement to every member of their org, and let each member close it once,
@@ -70,3 +70,9 @@ Plan approved (2026-12-09) — Ming: "duyệt plan SIM-179, đồng ý tách 179
 - Done: consults saved (`consult-database-optimizer.md`, `consult-api-platform-engineer.md`); plan.md READY.
 - In progress / next: waiting for Ming's plan approval (M-156) and his answer on the split into SIM-179 + SIM-179.1; then re-run `/run SIM-179` for IMPLEMENT.
 - Gotchas: plan follows the spec over the ticket on the current read (returns `closed: true` instead of filtering, for the help-button entry). SIM-168 also adds a migration and a schema-check section; whichever merges second renumbers.
+
+### 2026-12-09 — claude — DONE
+- Agent calls: 3 this run (implementer×1 default 79k, reviewer×1 default 67k, security-ai-generated-code-auditor×1 default 51k; in/out split not reported). Earlier: consults + planner (see BLOCKED entry).
+- Done: slice 1 (schema + server module) implemented, PASS on attempt 1, no 🔴 from security review. PR #389.
+- In progress / next: Ming reviews and merges #389; CI `test:db` must be green. Then SIM-179.1 (routes + `/api/me`).
+- Gotchas: reviewer could not re-run DB checks (no credentials); implementer ran them on a local PG16. 🟡 validator accepts `\p{Cf}` (follow-up). SIM-179.1 must validate `[id]` with `isCanonicalUuid` (withdraw compares ids with `!==`).
