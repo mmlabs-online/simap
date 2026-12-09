@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | db, security, architecture |
@@ -52,3 +52,9 @@ Points phase P1 (spec §6 PTS), proposed in mmlabs-online/simap#351 (2026-12-08)
 - Plan approved (2026-12-09, batch 2026-12-09-1); blocking questions answered with their defaults (Ming: "câu hỏi theo mặc định").
 
 ## Handoff
+
+### 2026-12-09 — claude — DONE
+- Agent calls: 6 (database-optimizer×1 100k, software-architect×1 53k, planner×1 93k, implementer×1 73k, reviewer×1 65k, security-ai-generated-code-auditor×1 46k).
+- Done: points_ledger + points_settings migration (append-only, earn_month trigger, one reversal per row), lib/points + server/points read helpers, schema-check section 33, DB tests; spec §4 PointsLedger row aligned with D168; PASS attempt 1 (security PASS).
+- Next: Ming reviews and merges the PR (High: migration); then `/run-batch --resume` builds SIM-146.
+- Gotchas: SIM-146 adds the (org_id, actor, earn_month) index; ledger writers never take created_at from input; optional 💭: DB bound on |amount|, regex `\bgrant\b(?!')`.
