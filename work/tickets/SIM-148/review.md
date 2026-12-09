@@ -1,5 +1,5 @@
 ## Attempt 1 — 2026-12-09
-Verdict: REWORK
+Verdict: REWORK (superseded by Attempt 2)
 
 ### Checks (run by reviewer)
 All run in `/home/user/simap-wt148` (branch `ticket/SIM-148`).
@@ -74,3 +74,25 @@ None.
   value and the cutoff, save, reload and see the saved values; as a Manager, check the entry and page are not offered.
 - Manual keyboard/live-API checks were not run by the implementer (no Identity token/DB); the reviewer verified by code
   and static-render tests only.
+
+
+## Attempt 2 — 2026-12-09
+Verdict: PASS
+
+### Checks (run by reviewer, in `/home/user/simap-wt148`, HEAD 913f3a90)
+- `pnpm format:check` — exit 0, all 1990 files formatted
+- `pnpm typecheck && pnpm check:layers` — exit 0, "check-layers: 1886 files, no violations"
+- `pnpm test` — exit 0, "Test Files 743 passed | 1 skipped (744)", "Tests 7618 passed | 7 skipped (7625)" (one more than attempt 1: the new test)
+- `pnpm build` — exit 0, "Compiled successfully", `/api/admin/points/settings` in route list
+Matches impl-log "Rework 1".
+
+### Issue 1 (attempt 1 blocker) — resolved
+- `src/ui/points/PointsSettingsView.tsx:119-125`: rule points label is now `<span className="sr-only">{rule name} </span>Points`; visible text stays "Points", accessible name is e.g. "Early check-in Points". Rule names come from existing `pointsCopy.rules.*.label` (D36), no new strings.
+- `src/ui/points/PointsSettingsView.test.tsx:109-128`: asserts 10 labels, all distinct (`Set` size 10), and that each of the three rule points labels equals `<rule label> Points`.
+- Nothing else changed beyond the label type widened to `ReactNode`; no new files, no layer or rule violations (R1 check clean, R4 in scope, R5 tested).
+
+### Earlier findings
+All acceptance criteria evidence from attempt 1 still holds (admin-only gating, defaults/save/422 handling, 15-minute UTC+7 cutoff, keyboard/390 px); AC4 screen-reader labelling is now met. No blockers remain.
+
+### Nits / Follow-ups
+Unchanged from attempt 1 (cross-field error placement and double validation nits; Ming verification after merge with a real Admin token; manual keyboard/live-API checks not run).

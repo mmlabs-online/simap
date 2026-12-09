@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-08 |
-| Claimed by | claude@2026-12-09T21:20+07:00 |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -52,3 +52,9 @@ Points phase P1 (spec §6 PTS), proposed in mmlabs-online/simap#351 (2026-12-08)
 ### 2026-12-09 — claude — PLANNING (waiting)
 - Plan approved in batch 2026-12-09-1; build waits until SIM-146 is merged (SIM-146 waits for SIM-145, PR #380).
 - Next: `/run-batch --resume`.
+
+### 2026-12-09 — claude — DONE
+- Agent calls: 5 (planner×1 sonnet 98k, implementer×2 84k+28k, reviewer×2 80k+23k sonnet).
+- Done: Configurations → Points page (Admin only): switch, three rules, 15-min UTC+7 cutoff, kudos and Manager/Admin limits; client validation mirrors the server; screenshots desktop + 390 px; REWORK 1 (rule points inputs named for screen readers) then PASS attempt 2.
+- Next: merged by the batch if CI is green (Medium, Merge approved). Ming: real Admin token check after merge.
+- Gotchas: cross-field error always shows on the Manager cap field; Points sits after Music in Configurations (spec said fifth after Theme, Music already there).
