@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | db, api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-09 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-09T18:09:35Z |
 | PR | — |
 
 ## Goal
@@ -61,7 +61,7 @@ so the shell banner (SIM-180) and the Admin page (SIM-181) have a server side to
 - Manual: publish as Admin, close as User, publish again, banner state via API.
 
 ## Notes / answers from Ming
-Waiting for Ming: plan approval (High tier) — M-156. Planner proposes a split: SIM-179 (schema + server module) and SIM-179.1 (routes + `/api/me` field).
+Plan approved (2026-12-09) — Ming: "duyệt plan SIM-179, đồng ý tách 179.1, chạy tiếp". Split accepted: this ticket = schema + server module (plan.md); routes and `/api/me` moved to SIM-179.1. Planner proposes a split: SIM-179 (schema + server module) and SIM-179.1 (routes + `/api/me` field).
 
 ## Handoff
 
