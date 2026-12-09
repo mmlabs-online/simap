@@ -57,7 +57,7 @@ Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket 
 - Next: `/run-batch --resume`.
 
 ### 2026-12-10 — claude — DONE
-- Agent calls: 15, tokens ~910k (frontend-developer×1 44k, ux-architect×1 50k, planner×1 135k, implementer×5 122k+38k+105k+44k+86k, reviewer×6 83k+30k+74k+38k+~60k).
+- Agent calls: 15, tokens ~917k (frontend-developer×1 44k, ux-architect×1 50k, planner×1 135k, implementer×5 122k+38k+105k+44k+86k, reviewer×6 83k+30k+74k+38k+68k).
 - Done: Missions page in three slices on one plan. A: nav entry (hidden unless points on), API client, error maps, Open and My claims tabs, refusal notice that survives a refresh, safe links (anchor, new tab, host shown, https only). B: Manage tab (Manager+), create/edit dialog reusing `validateMissionCreate`, focus to the first errored field, limits retry, close with confirm. C: per-mission claims panel, select up to 100, one decide dialog with note, total and remaining budget, result panel with skip reasons, skipped stay selected.
 - Reviews: slice A REWORK 1 (refusal message lost) → PASS; slice B REWORK 1 (silent field errors) → PASS; slice C PASS. No server change, so no security review trigger.
 - Tier: medium; merge approved in batch 2026-12-09-2.
