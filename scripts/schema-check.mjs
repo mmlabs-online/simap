@@ -253,6 +253,10 @@ try {
     "1 later run applies music",
     later.some((l) => l.includes("music")),
   );
+  check(
+    "1 later run applies points_ledger",
+    later.some((l) => l.includes("points_ledger")),
+  );
   const second = await run();
   check("1 second run is up to date", second.length === 1 && second[0] === "up to date");
 
@@ -3247,6 +3251,331 @@ try {
         (await rows(`select music_lounge from rooms where id = $1`, [roomA])).every(
           (r) => r.music_lounge === false,
         ),
+    );
+  }
+
+  // 33 points ledger and settings (SIM-145)
+  {
+    const pl = (
+      /** @type {{ org?: string, member?: string, source?: string, amount?: number, ref?: string, reason?: string | null, actor?: string, reverses?: string | null, createdAt?: string, earnMonth?: string }} */ o,
+    ) => {
+      const source = o.source ?? "grant";
+      const neg = source === "purchase" || source === "reversal";
+      return c
+        .query(
+          `insert into points_ledger (org_id, member_id, amount, source, ref, reason, actor, reverses, created_at, earn_month)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, coalesce($9::timestamptz, now()), coalesce($10::date, '2000-01-01'))
+           returning id, earn_month::text as m`,
+          [
+            o.org ?? A.org,
+            o.member ?? m1.id,
+            o.amount ?? (neg ? -5 : 5),
+            source,
+            o.ref ?? `r-${Math.random()}`,
+            o.reason === undefined
+              ? source === "grant" || source === "reversal"
+                ? "because"
+                : null
+              : o.reason,
+            o.actor ?? "system",
+            o.reverses ?? null,
+            o.createdAt ?? null,
+            o.earnMonth ?? null,
+          ],
+        )
+        .then((r) => r.rows[0]);
+    };
+    const plq = (/** @type {Parameters<typeof pl>[0]} */ o) => async () => {
+      await pl(o);
+    };
+    const refusedPl = async (
+      /** @type {Parameters<typeof pl>[0]} */ o,
+      /** @type {string} */ code,
+      /** @type {string} */ constraint,
+    ) => refused(await tx(plq(o), false), code, constraint);
+    const reversalOf = async (
+      /** @type {Parameters<typeof pl>[0]} */ base,
+      /** @type {Parameters<typeof pl>[0]} */ rev,
+      /** @type {string} */ code,
+      /** @type {string} */ constraint,
+    ) =>
+      refused(
+        await tx(async () => {
+          const g = await pl(base);
+          await pl({ source: "reversal", reverses: g.id, ...rev });
+        }, false),
+        code,
+        constraint,
+      );
+    const names = async (/** @type {string} */ sql) => (await rows(sql)).map((r) => r.n).sort();
+
+    const wantConstraints = [
+      "points_ledger_pkey",
+      "points_ledger_org_id_key",
+      "points_ledger_org_member_source_ref_key",
+      "points_ledger_member_fkey",
+      "points_ledger_reverses_fkey",
+      "points_ledger_amount_check",
+      "points_ledger_source_check",
+      "points_ledger_reversal_check",
+      "points_ledger_sign_check",
+      "points_ledger_ref_check",
+      "points_ledger_reason_check",
+      "points_ledger_actor_check",
+      "points_ledger_earn_month_check",
+      "points_settings_pkey",
+      "points_settings_points_check",
+      "points_settings_cutoff_check",
+      "points_settings_kudos_check",
+      "points_settings_manager_budget_check",
+    ];
+    check(
+      "33 both tables, named constraints, indexes and triggers exist",
+      (
+        await rows(
+          `select 1 from pg_class where relname in ('points_ledger', 'points_settings') and relkind = 'r'`,
+        )
+      ).length === 2 &&
+        (await rows(`select 1 from pg_constraint where conname = any($1)`, [wantConstraints]))
+          .length === wantConstraints.length &&
+        (
+          await rows(
+            `select 1 from pg_indexes where indexname in ('points_ledger_org_reverses_key',
+               'points_ledger_org_member_created_idx', 'points_ledger_org_month_member_idx')`,
+          )
+        ).length === 3 &&
+        (
+          await names(
+            `select tgname as n from pg_trigger where tgrelid = 'points_ledger'::regclass and not tgisinternal`,
+          )
+        ).join() ===
+          "points_ledger_before_insert_trg,points_ledger_no_change_trg,points_ledger_no_truncate_trg",
+    );
+
+    check(
+      "33 amount 0 refused",
+      await refusedPl({ amount: 0 }, "23514", "points_ledger_amount_check"),
+    );
+    check(
+      "33 unknown source refused",
+      await refusedPl({ source: "bonus" }, "23514", "points_ledger_source_check"),
+    );
+    check(
+      "33 reversal without reverses refused",
+      await refusedPl({ source: "reversal" }, "23514", "points_ledger_reversal_check"),
+    );
+    check(
+      "33 non-reversal with reverses refused",
+      await reversalOf({}, { source: "grant", amount: 5 }, "23514", "points_ledger_reversal_check"),
+    );
+    check(
+      "33 wrong sign refused (grant -5)",
+      await refusedPl({ amount: -5 }, "23514", "points_ledger_sign_check"),
+    );
+    check(
+      "33 wrong sign refused (purchase +5)",
+      await refusedPl({ source: "purchase", amount: 5 }, "23514", "points_ledger_sign_check"),
+    );
+    check(
+      "33 blank ref refused",
+      await refusedPl({ ref: " " }, "23514", "points_ledger_ref_check"),
+    );
+    check(
+      "33 padded ref refused",
+      await refusedPl({ ref: " x" }, "23514", "points_ledger_ref_check"),
+    );
+    check(
+      "33 grant without reason refused",
+      await refusedPl({ reason: null }, "23514", "points_ledger_reason_check"),
+    );
+    check(
+      "33 bad actor refused",
+      await refusedPl({ actor: "bob" }, "23514", "points_ledger_actor_check"),
+    );
+    check(
+      "33 duplicate key refused (23505), also for grant",
+      refused(
+        await tx(async () => {
+          await pl({ ref: "dup" });
+          await pl({ ref: "dup" });
+        }, false),
+        "23505",
+        "points_ledger_org_member_source_ref_key",
+      ),
+    );
+    check(
+      "33 same key for another member and in org B accepted",
+      (await tx(async () => {
+        await pl({ ref: "same" });
+        await pl({ ref: "same", member: m2.id });
+        await pl({ ref: "same", org: B.org, member: seedRows(B).members[0].id });
+      }, false)) === null,
+    );
+    check(
+      "33 cross-org member refused (23503)",
+      await refusedPl({ member: seedRows(B).members[0].id }, "23503", "points_ledger_member_fkey"),
+    );
+    check(
+      "33 unknown reversed id refused (23503)",
+      await refusedPl(
+        { source: "reversal", reverses: "00000000-0000-4000-8000-000000000000" },
+        "23503",
+        "points_ledger_reverses_fkey",
+      ),
+    );
+    check(
+      "33 reversing another org's row refused (23503)",
+      refused(
+        await tx(async () => {
+          const g = await pl({});
+          await pl({
+            org: B.org,
+            member: seedRows(B).members[0].id,
+            source: "reversal",
+            reverses: g.id,
+          });
+        }, false),
+        "23503",
+        "points_ledger_reverses_fkey",
+      ),
+    );
+    check(
+      "33 reversal of another member's row refused (reversal_rule)",
+      await reversalOf({}, { member: m2.id }, "23514", "points_ledger_reversal_rule"),
+    );
+    check(
+      "33 reversal of a purchase refused (reversal_rule)",
+      await reversalOf(
+        { source: "purchase" },
+        { amount: 5 },
+        "23514",
+        "points_ledger_reversal_rule",
+      ),
+    );
+    check(
+      "33 reversal of a reversal refused (reversal_rule)",
+      refused(
+        await tx(async () => {
+          const g = await pl({});
+          const r = await pl({ source: "reversal", reverses: g.id });
+          await pl({ source: "reversal", reverses: r.id, amount: -5 });
+        }, false),
+        "23514",
+        "points_ledger_reversal_rule",
+      ),
+    );
+    check(
+      "33 partial reversal amount refused (reversal_rule)",
+      await reversalOf({ amount: 20 }, { amount: -10 }, "23514", "points_ledger_reversal_rule"),
+    );
+    check(
+      "33 second reversal of one row refused (23505)",
+      refused(
+        await tx(async () => {
+          const g = await pl({});
+          await pl({ source: "reversal", reverses: g.id });
+          await pl({ source: "reversal", reverses: g.id });
+        }, false),
+        "23505",
+        "points_ledger_org_reverses_key",
+      ),
+    );
+    check(
+      "33 earn month: UTC+7 edges, reversal copies, supplied month overwritten",
+      await (async () => {
+        let ok = false;
+        const r = await tx(async () => {
+          const e1 = await pl({ createdAt: "2026-11-30T17:30:00Z", earnMonth: "1999-09-01" });
+          const e2 = await pl({ createdAt: "2026-12-31T16:59:59Z" });
+          const g = await pl({ createdAt: "2026-11-10T05:00:00Z" });
+          const rv = await pl({
+            source: "reversal",
+            reverses: g.id,
+            createdAt: "2026-12-05T05:00:00Z",
+          });
+          ok =
+            e1.m === "2026-12-01" &&
+            e2.m === "2026-12-01" &&
+            g.m === "2026-11-01" &&
+            rv.m === "2026-11-01";
+        }, false);
+        return r === null && ok;
+      })(),
+    );
+    check(
+      "33 update, delete and truncate refused (55000 points_ledger_append_only)",
+      refused(
+        await tx(async () => {
+          await pl({});
+          await c.query(`update points_ledger set reason = 'x'`);
+        }, false),
+        "55000",
+        "points_ledger_append_only",
+      ) &&
+        refused(
+          await tx(async () => {
+            await pl({});
+            await c.query(`delete from points_ledger`);
+          }, false),
+          "55000",
+          "points_ledger_append_only",
+        ) &&
+        refused(await tx(q(`truncate points_ledger`), false), "55000", "points_ledger_append_only"),
+    );
+
+    const ps = (/** @type {string} */ col, /** @type {string} */ val) =>
+      q(`insert into points_settings (org_id, ${col}) values ($1, ${val})`, [A.org]);
+    check(
+      "33 points_settings insert (org_id) takes the defaults",
+      (await tx(async () => {
+        await c.query(`insert into points_settings (org_id) values ($1)`, [A.org]);
+        const r = (await c.query(`select * from points_settings where org_id = $1`, [A.org]))
+          .rows[0];
+        if (
+          r.enabled !== false ||
+          r.checkin_cutoff_minutes !== 540 ||
+          r.kudos_points !== 5 ||
+          r.kudos_weekly_budget !== 3 ||
+          r.kudos_pair_limit !== 2 ||
+          r.manager_grant_cap !== 50 ||
+          r.manager_monthly_budget !== 300 ||
+          r.admin_grant_cap !== 500 ||
+          r.checkin_early_on !== true ||
+          r.checkin_early_points !== 5
+        ) {
+          throw new Error("defaults differ");
+        }
+      }, false)) === null,
+    );
+    for (const [label, cols, vals, con] of [
+      ["points 0", "kudos_points", "0", "points_settings_points_check"],
+      ["points 1001", "checkin_early_points", "1001", "points_settings_points_check"],
+      ["cutoff 545", "checkin_cutoff_minutes", "545", "points_settings_cutoff_check"],
+      ["cutoff 1440", "checkin_cutoff_minutes", "1440", "points_settings_cutoff_check"],
+      ["pair limit 11", "kudos_pair_limit", "11", "points_settings_kudos_check"],
+      ["weekly budget 51", "kudos_weekly_budget", "51", "points_settings_kudos_check"],
+      [
+        "monthly budget 100001",
+        "manager_monthly_budget",
+        "100001",
+        "points_settings_manager_budget_check",
+      ],
+    ]) {
+      check(
+        `33 points_settings ${label} refused`,
+        refused(await tx(ps(cols, vals), false), "23514", con),
+      );
+    }
+    check(
+      "33 second points_settings row for an org refused (23505)",
+      refused(
+        await tx(async () => {
+          await c.query(`insert into points_settings (org_id) values ($1)`, [A.org]);
+          await c.query(`insert into points_settings (org_id) values ($1)`, [A.org]);
+        }, false),
+        "23505",
+        "points_settings_pkey",
+      ),
     );
   }
 
