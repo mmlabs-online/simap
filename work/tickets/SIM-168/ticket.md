@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | REWORK |
 | Priority | P2 |
 | Size | S |
 | Areas | db, security |
 | Gate | plan-approval |
 | Depends on | SIM-145 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-09 |
 | Claimed by | claude@2026-12-10T00:24+07:00 |
 | PR | — |
