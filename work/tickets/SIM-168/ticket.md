@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-09 |
 | Claimed by | — |
-| PR | — |
+| PR | [#388](https://github.com/mmlabs-online/simap/pull/388) |
 
 ## Goal
 Store missions and member claims so the missions API (SIM-169) can create, claim and decide them.
