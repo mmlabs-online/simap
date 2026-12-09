@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { MissionListItem } from "@/lib/points/missions";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { Button } from "../Button";
@@ -10,6 +10,7 @@ import { missionsCopy } from "../copy/missions";
 import { Icon } from "../Icon";
 import { CloseMissionDialog } from "./CloseMissionDialog";
 import { MissionFormDialog } from "./MissionFormDialog";
+import { MissionClaimsPanel } from "./MissionClaimsPanel";
 import { MissionListFrame, type ListFrameProps } from "./MissionListFrame";
 import { MissionNotice } from "./MissionNotice";
 import { createMissionsApi } from "./missions-api";
@@ -29,6 +30,8 @@ export type ManageViewProps = Omit<
   onNew: () => void;
   onEdit: (item: MissionListItem) => void;
   onCloseMission: (item: MissionListItem) => void;
+  /** A decision was sent: the lists around the claims panel must refresh. */
+  onClaimsChanged?: () => void;
   /** Lets the container move focus to the heading after a Close removes the focused button. */
   headingRef?: React.Ref<HTMLHeadingElement>;
 };
@@ -42,6 +45,7 @@ export function ManageView({
   onNew,
   onEdit,
   onCloseMission,
+  onClaimsChanged,
   headingRef,
   ...frame
 }: ManageViewProps) {
@@ -75,7 +79,12 @@ export function ManageView({
       >
         {items.map((item) => (
           <li key={item.id}>
-            <ManageMissionCard item={item} onEdit={onEdit} onCloseMission={onCloseMission} />
+            <ManageMissionCard
+              item={item}
+              onEdit={onEdit}
+              onCloseMission={onCloseMission}
+              onClaimsChanged={onClaimsChanged}
+            />
           </li>
         ))}
       </MissionListFrame>
@@ -87,11 +96,15 @@ function ManageMissionCard({
   item,
   onEdit,
   onCloseMission,
+  onClaimsChanged,
 }: {
   item: MissionListItem;
   onEdit: (item: MissionListItem) => void;
   onCloseMission: (item: MissionListItem) => void;
+  onClaimsChanged?: () => void;
 }) {
+  const [reviewing, setReviewing] = useState(false);
+  const panelId = useId();
   const open = item.status === "open";
   const waiting = item.pendingCount ?? 0;
   return (
@@ -138,9 +151,31 @@ function ManageMissionCard({
           </Button>
         </div>
       )}
+      {item.canManage && (waiting > 0 || reviewing) && (
+        <div className="flex min-w-0 flex-col gap-2">
+          <div>
+            <Button
+              variant="tonal"
+              aria-expanded={reviewing}
+              aria-controls={panelId}
+              aria-label={
+                reviewing ? undefined : missionsCopy.manage.reviewLabel(waiting, item.title)
+              }
+              onClick={() => setReviewing((v) => !v)}
+            >
+              {reviewing ? missionsCopy.manage.hideClaims : missionsCopy.manage.review(waiting)}
+            </Button>
+          </div>
+          <div id={panelId} hidden={!reviewing}>
+            {reviewing && <MissionClaimsPanel mission={item} onChanged={onClaimsChanged ?? noop} />}
+          </div>
+        </div>
+      )}
     </Card>
   );
 }
+
+const noop = () => {};
 
 type Dialog =
   | { kind: "new" }
@@ -213,6 +248,10 @@ export function ManageTab({
         notice={notice}
         live={live}
         headingRef={headingRef}
+        onClaimsChanged={() => {
+          void refresh();
+          onChanged();
+        }}
         onLoadMore={() => void list.loadMore()}
         onRetry={() => void list.reload()}
         onNew={() => {

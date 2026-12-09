@@ -68,4 +68,16 @@ describe("ManageView", () => {
   it("the announcement is the polite status line", () => {
     expect(render({ items: [mine()], live: "Mission saved." })).toContain("Mission saved.");
   });
+
+  it("a mission with waiting claims shows the collapsed Review N claims expander", () => {
+    const html = render({ items: [mine({ pendingCount: 3 })] });
+    expect(html).toContain("Review 3 claims");
+    expect(html).toContain('aria-expanded="false"');
+  });
+
+  it("no waiting claims -> no expander; a closed mission with waiting claims keeps it", () => {
+    expect(render({ items: [mine({ pendingCount: 0 })] })).not.toContain("Review");
+    const closed = render({ items: [mine({ status: "closed", pendingCount: 1 })] });
+    expect(closed).toContain("Review 1 claim");
+  });
 });

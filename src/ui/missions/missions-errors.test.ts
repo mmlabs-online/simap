@@ -6,6 +6,7 @@ import {
   closeErrorAction,
   formErrorAction,
   refusalPlacement,
+  settleDecide,
   withdrawErrorAction,
 } from "./missions-errors";
 
@@ -155,6 +156,52 @@ describe("closeErrorAction", () => {
     expect(closeErrorAction({ code: "zzz" })).toEqual({
       kind: "inline",
       text: apiErrorMessage("zzz"),
+    });
+  });
+});
+
+describe("settleDecide", () => {
+  const report = {
+    decision: "approve" as const,
+    requested: 1,
+    done: [],
+    skipped: [],
+    remaining: null,
+  };
+  it("a report passes through", () => {
+    expect(settleDecide({ ok: true, value: report })).toEqual({ kind: "report", report });
+  });
+  it("invalid_reason -> inline at the note, nothing written", () => {
+    expect(settleDecide({ ok: false, code: "invalid_reason", status: 422 })).toEqual({
+      kind: "error",
+      text: missionsCopy.decide.noteError,
+      field: "note",
+      written: false,
+    });
+  });
+  it("not_allowed, not_found and invalid_request write nothing", () => {
+    const a = settleDecide({ ok: false, code: "not_allowed", status: 409 });
+    expect(a).toMatchObject({ text: missionsCopy.errors.notAllowed, written: false });
+    const b = settleDecide({ ok: false, code: "not_found", status: 404 });
+    expect(b).toMatchObject({ text: missionsCopy.errors.gone, written: false });
+    const c = settleDecide({ ok: false, code: "invalid_request", status: 422 });
+    expect(c).toMatchObject({ text: apiErrorMessage("invalid_request"), written: false });
+  });
+  it("points_off -> points-off", () => {
+    expect(settleDecide({ ok: false, code: "points_off", status: 409 })).toEqual({
+      kind: "points-off",
+    });
+  });
+  it("no status or 500 -> written (the lists refresh); a 403 is not", () => {
+    expect(settleDecide({ ok: false, code: "unavailable", status: null })).toMatchObject({
+      written: true,
+    });
+    expect(settleDecide({ ok: false, code: "internal", status: 500 })).toMatchObject({
+      written: true,
+    });
+    expect(settleDecide({ ok: false, code: "forbidden", status: 403 })).toMatchObject({
+      text: apiErrorMessage("forbidden"),
+      written: false,
     });
   });
 });

@@ -82,3 +82,33 @@ Fixed review Issue 1 (blocker) and the four nits.
 - Out-of-plan files: `src/ui/EntityFormDialog.tsx` (`DialogTextarea` props type to `ComponentPropsWithRef<"textarea">` so `ref` is accepted; type-only).
 - Checks: format:check exit 0; typecheck exit 0; check:layers "1965 files, no violations"; test "Test Files 770 passed | 1 skipped (771), Tests 7832 passed | 7 skipped (7839)"; build exit 0 (run before the final one-case errors edit; typecheck/test re-run after). One earlier full test run showed a flaky `verify.test.ts` failure that passed on rerun.
 - Follow-up: the focus move and retry are not covered by hook-level tests (markup tests cannot see focus).
+
+## Attempt 1 — slice C (bulk decide)
+
+### Files touched
+- `src/ui/copy/missions.ts`: `manage.review/reviewLabel/hideClaims`, `claims`, `decide`, `result` copy (D36).
+- `src/ui/missions/missions-state.ts`: `selectAllIds` (cap `DECIDE_MAX_IDS`), `pruneSelection`, `totalPoints`, `decideSummary` (names from the pre-send snapshot, replay counts as done, `over_budget` shows points left, unknown code and unknown id fall back, tone alert when nothing done).
+- `src/ui/missions/missions-errors.ts`: `settleDecide` (report / points-off / error with `field: "note"` for `invalid_reason`; `written` true on no status or >= 500 so the lists refresh, R7 re-send note).
+- New: `MissionClaimsPanel.tsx` (pure `MissionClaimsPanelView` + connected panel: detail load, selection, decide dialog, result, reload, prune, refresh of manage and open lists), `DecideDialog.tsx` (pure; note with counter, total points, Manager budget line from `limits()`, over-budget warning), `DecideResult.tsx` (pure; heading `tabIndex=-1`, `role=status`/`alert`, skipped table with member and reason).
+- `src/ui/missions/ManageView.tsx`: per-card "Review N claims" expander (`aria-expanded`, `aria-controls`; stays for a closed mission and while open), `onClaimsChanged` prop wired in `ManageTab` to `refresh()` + `onChanged()`.
+- Tests: `missions-state.test.ts` (selectAllIds, pruneSelection, totalPoints, decideSummary), `missions-errors.test.ts` (settleDecide), new `DecideResult.test.tsx`, `MissionClaimsPanel.test.tsx` (panel view and DecideDialog markup), `ManageView.test.tsx` (expander). `missions-api.test.ts` already had the decide case (slice A).
+
+### Notes
+- Focus: after a report, `DecideResult`'s h4 takes focus (same heading-ref pattern as `BulkResult` and slice B's Manage heading). Skipped claims stay selected; decided ones leave the selection; the detail reloads after every response; an error with `written` reloads too.
+- Plan inconsistency: the test row says "0 selected: buttons disabled and the bar hidden". Built as hidden (no buttons), with an always-present empty `role="status"` so the "N selected" change is announced.
+- "Select all" is capped at 100; unchecked boxes disable at 100 selected so the body never exceeds the API limit.
+- `points_off` calls `markOff()` after the dialog state is cleared.
+- The budget line shows only for a Manager (`monthlyBudget` not null); a failed `limits()` leaves the check to the server.
+
+### Screenshots / manual walk-through
+Not taken. The plan lists no screenshots (only the manual walk-through, Approach 12), and the routes need a signed-in Identity session plus a DB with points on and a Manager and Users; a signed-in session cannot be faked here without guessing at Identity. The manual walk-through (including 390 px) is still pending for Ming.
+
+### Check results
+- `pnpm format` run; `format:check` exit 0; `typecheck` exit 0; `check:layers` "1970 files, no violations"; `build` exit 0.
+- `pnpm test`: Tests 7860 passed | 7 skipped (7867) (+28 vs slice B rework).
+
+### Out-of-plan files / follow-ups
+- None out of plan. No hook-level tests for the panel's submit flow or the focus move (pure parts and markup are tested).
+
+### Scope self-check
+Only slice C files. Not committed.

@@ -1,9 +1,15 @@
 import type { IconName } from "@/lib/icons";
-import type { ClaimStatus, MissionListItem } from "@/lib/points/missions";
+import {
+  DECIDE_MAX_IDS,
+  type ClaimStatus,
+  type DecideReport,
+  type MissionListItem,
+  type PendingClaim,
+} from "@/lib/points/missions";
 import { workDateUtc7 } from "@/lib/presence/work-date";
 import { atLeastTier, type Tier } from "@/lib/tier";
 import { missionsCopy } from "../copy/missions";
-import { amountText, formatPointsDate } from "../points/history-format";
+import { amountText, formatPoints, formatPointsDate } from "../points/history-format";
 
 export type MissionsTab = "open" | "claims" | "manage";
 export const DEFAULT_MISSIONS_TAB: MissionsTab = "open";
@@ -112,4 +118,74 @@ export function linkHost(link: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** The ids "Select all" picks: the first 100 pending claims (the API limit); `capped` when there are more. */
+export function selectAllIds(pending: readonly Pick<PendingClaim, "id">[]): {
+  ids: string[];
+  capped: boolean;
+} {
+  return {
+    ids: pending.slice(0, DECIDE_MAX_IDS).map((c) => c.id),
+    capped: pending.length > DECIDE_MAX_IDS,
+  };
+}
+
+/** After a reload only the ids that are still pending stay selected. */
+export function pruneSelection(
+  selected: ReadonlySet<string>,
+  pending: readonly Pick<PendingClaim, "id">[],
+): Set<string> {
+  const present = new Set(pending.map((c) => c.id));
+  return new Set([...selected].filter((id) => present.has(id)));
+}
+
+/** "+150 points" for `count` claims at `reward` each. */
+export const totalPoints = (reward: number, count: number): string => rewardText(reward * count);
+
+export type DecideSummary = {
+  decision: "approve" | "reject";
+  done: number;
+  requested: number;
+  tone: "status" | "alert";
+  heading: string;
+  skipped: { id: string; name: string; reason: string }[];
+};
+
+function skipReason(code: string, remaining: number | null): string {
+  const r = missionsCopy.result.reasons;
+  switch (code) {
+    case "not_found":
+    case "not_pending":
+    case "own_claim":
+    case "member_not_assignable":
+      return r[code];
+    case "over_budget":
+      return remaining === null ? r.over_budget : r.overBudgetLeft(formatPoints(remaining));
+    default:
+      return r.unknown;
+  }
+}
+
+/**
+ * The result panel's content. Names come from the claims as they were when the decision was sent (the reload
+ * drops decided rows). A replay counts as done. Nothing done is an alert.
+ */
+export function decideSummary(
+  report: DecideReport,
+  names: Readonly<Record<string, string | null>>,
+): DecideSummary {
+  const done = report.done.length;
+  return {
+    decision: report.decision,
+    done,
+    requested: report.requested,
+    tone: done === 0 ? "alert" : "status",
+    heading: missionsCopy.result.done(report.decision, done, report.requested),
+    skipped: report.skipped.map((s) => ({
+      id: s.id,
+      name: names[s.id] ?? (s.id in names ? missionsCopy.claims.unknownMember : s.id),
+      reason: skipReason(s.code, report.remaining),
+    })),
+  };
 }
