@@ -54,6 +54,16 @@ describe("LoungeUploadForm", () => {
     expect(open).not.toContain('aria-disabled="true"');
     expect(open).not.toContain("-hint");
   });
+  it("the drop zone shows the chosen file name and size, or the choose text with no file", () => {
+    const html = render();
+    expect(html).toContain("Bài ca không quên.mp3");
+    expect(html).toContain(copy.dropChange);
+    const empty = render({ form: emptyUploadForm() });
+    expect(empty).toContain(copy.dropChoose);
+    expect(empty).toContain(musicCopy.upload.noFile);
+    const status = empty.match(/aria-describedby="([^"]+-status)"/)?.[1];
+    expect(empty).toContain(`id="${status}"`);
+  });
   it("shows the quota line when known, none when null", () => {
     const quota = { usedBytes: 12 * 1024 ** 2, limitBytes: 100 * 1024 ** 2 };
     expect(render({ quota })).toContain("Used 12.0 MB of 100 MB");
