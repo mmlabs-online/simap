@@ -6,6 +6,7 @@ import {
   type PointsHistoryItem,
   type PointsPublicSettings,
 } from "@/lib/points/history";
+import type { OwnedItemsDto, UnlockResponse } from "@/lib/points/shop";
 import type { RankingDto, RankingWhich } from "@/lib/points/ranking";
 import type { GrantInput, ReversalInput } from "@/lib/validate/points";
 import type { GrantLimits } from "./grant-form";
@@ -81,6 +82,19 @@ const readRanking = (b: unknown) =>
 const readEntry = (b: unknown) =>
   isRecord(b) && isRecord(b.entry) && typeof b.entry.id === "string" && isNum(b.entry.amount)
     ? { entry: b.entry as unknown as PointsHistoryItem }
+    : undefined;
+
+const readUnlock = (b: unknown) =>
+  isRecord(b) &&
+  isRecord(b.unlock) &&
+  typeof b.unlock.itemId === "string" &&
+  isNum(b.unlock.price) &&
+  isNum(b.spend)
+    ? (b as unknown as UnlockResponse)
+    : undefined;
+const readOwned = (b: unknown) =>
+  isRecord(b) && Array.isArray(b.itemIds) && b.itemIds.every((i) => typeof i === "string")
+    ? (b as unknown as OwnedItemsDto)
     : undefined;
 
 async function errorBody(res: Response): Promise<Record<string, unknown>> {
@@ -161,6 +175,10 @@ export function createPointsMemberApi(fetcher: ApiFetch) {
         readPage,
       ),
     grant: (input: GrantInput) => call("/api/points/grants", readEntry, post(input)),
+    /** PTS-09: the request id is the ledger ref, so a re-send or double click replays the first write (201 new, 200 replay). */
+    unlockItem: (itemId: string, requestId: string) =>
+      call(`/api/wardrobe-items/${id(itemId)}/unlock`, readUnlock, post({ requestId })),
+    ownedItems: () => call("/api/me/wardrobe-unlocks", readOwned),
     reverse: (input: ReversalInput) => call("/api/admin/points/reversals", readEntry, post(input)),
     /** PTS-04 "on opening My Portal"; the answer is ignored. */
     profileCheck: async (): Promise<void> => {

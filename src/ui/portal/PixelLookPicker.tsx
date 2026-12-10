@@ -1,18 +1,20 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import type { PixelLookV2 } from "@/lib/character-look/types";
 import type { CharacterLook } from "@/lib/sprites/character";
 import { Button } from "../Button";
 import { Pill } from "../Chip";
 import { portalCopy } from "../copy/portal";
 import { Icon } from "../Icon";
+import { formatPoints } from "../points/history-format";
 import { SectionCard } from "../SectionCard";
 import type { Atlas } from "../roomlayout/loadAtlas";
 import { LookStage } from "./LookStage";
 import { PreviewCanvas } from "./PreviewCanvas";
 import { posePreview, type PoseCell } from "./pixel-look-preview";
 import type { Offer, Offered, PixelLookKey } from "./pixel-look-state";
+import { checkReason, unlockCheck, type ShopState } from "./wardrobe-shop-state";
 
 const copy = portalCopy.profile.character;
 
@@ -44,6 +46,10 @@ export type PixelLookPickerProps = {
   onChoose: (key: PixelLookKey, id: string | null) => void;
   onReset: () => void;
   onRetry: () => void;
+  /** The points shop (PTS-09). Nothing of it shows while `shop.on` is false. */
+  shop: ShopState;
+  onUnlock: (id: string) => void;
+  onShopRetry: () => void;
 };
 
 /** A small decorative figure of a look (front, standing); nothing without art. */
@@ -72,6 +78,8 @@ function Figure({
 export function PixelLookPicker(p: PixelLookPickerProps) {
   const [pose, setPose] = useState<PoseCell>({ dir: "s", anim: "sit" });
   const locked = p.locked || p.optionsStatus !== "ready";
+  const uid = useId();
+  const shop = copy.shop;
 
   const check = (size: number, className: string) => (
     <Icon name="check" size={size} className={className} />
@@ -113,7 +121,7 @@ export function PixelLookPicker(p: PixelLookPickerProps) {
     const card = (o: Offer | null) => {
       const id = o?.id ?? "";
       const checked = o ? p.draft?.[key] === o.id : p.draft?.[key] === undefined;
-      return (
+      const label = (
         <label key={id || "none"} className={cardClass}>
           <input
             type="radio"
@@ -121,7 +129,14 @@ export function PixelLookPicker(p: PixelLookPickerProps) {
             name={`pixel-look-${key}`}
             value={id}
             checked={checked}
-            disabled={locked}
+            disabled={locked || o?.lock === true}
+            aria-label={
+              o?.lock && o.price !== undefined
+                ? shop.lockedName(o.name, formatPoints(o.price))
+                : o?.owned
+                  ? shop.ownedName(o.name)
+                  : undefined
+            }
             onChange={() => p.onChoose(key, o ? o.id : null)}
           />
           {o && (
@@ -139,11 +154,59 @@ export function PixelLookPicker(p: PixelLookPickerProps) {
           {checked && check(16, "pointer-events-none absolute right-1 top-1 text-pixel-primary")}
         </label>
       );
+      if (!o || o.price === undefined) return label;
+      // The price line and Unlock sit beside the label, never inside it: a click on them must not toggle the radio.
+      const points = formatPoints(o.price);
+      const verdict = unlockCheck(p.shop, o.price);
+      const reason = checkReason(verdict);
+      const reasonId = `${uid}-${o.id}-why`;
+      return (
+        <div key={o.id} className="flex w-32 flex-col gap-1">
+          {label}
+          <p className="flex items-center gap-1 text-caption text-text-secondary">
+            <Icon name="lock" size={14} />
+            {shop.priceTag(points)}
+          </p>
+          {!o.lock && <p className="text-caption text-text-secondary">{shop.keepHint}</p>}
+          <Button
+            type="button"
+            variant="tonal"
+            size="sm"
+            aria-label={shop.unlockLabel(o.name, points)}
+            aria-disabled={verdict.ok ? undefined : true}
+            aria-describedby={reason ? reasonId : undefined}
+            disabled={p.locked}
+            onClick={() => {
+              if (verdict.ok) p.onUnlock(o.id);
+            }}
+          >
+            {shop.unlock}
+          </Button>
+          {reason && (
+            <p id={reasonId} className="text-caption text-text-secondary">
+              {reason}
+            </p>
+          )}
+        </div>
+      );
     };
+    const owned = p.shop.on ? offers.filter((o) => o.owned) : [];
+    const rest = owned.length > 0 ? offers.filter((o) => !o.owned) : offers;
+    const ownedId = `${uid}-${key}-owned`;
     return (
       <>
         {optional && card(null)}
-        {offers.map(card)}
+        {owned.length > 0 && (
+          <>
+            <p id={ownedId} className="w-full text-caption font-medium text-text-secondary">
+              {shop.owned}
+            </p>
+            <div role="group" aria-labelledby={ownedId} className="flex w-full flex-wrap gap-1">
+              {owned.map(card)}
+            </div>
+          </>
+        )}
+        {rest.map(card)}
         {optional && offers.length === 0 && (
           <p className="text-caption text-text-secondary">{copy.noItems}</p>
         )}
@@ -203,6 +266,32 @@ export function PixelLookPicker(p: PixelLookPickerProps) {
               />
             ) : (
               <div className="h-48 animate-pulse rounded-lg bg-tile" aria-busy="true" />
+            )}
+            {p.shop.on && (
+              <div className="flex flex-col items-start gap-1">
+                {p.shop.balanceStatus === "failed" || p.shop.ownedStatus === "failed" ? (
+                  <>
+                    <p className="text-caption text-text-secondary">{shop.balanceFailed}</p>
+                    <Button type="button" variant="tonal" size="sm" onClick={p.onShopRetry}>
+                      {shop.retry}
+                    </Button>
+                  </>
+                ) : (
+                  <p className="text-label text-text-primary">
+                    {p.shop.spend === null
+                      ? shop.balanceLoading
+                      : shop.balance(formatPoints(p.shop.spend))}
+                  </p>
+                )}
+                {p.shop.notice && (
+                  <p
+                    role={p.shop.notice.tone === "error" ? "alert" : "status"}
+                    className={`text-caption ${p.shop.notice.tone === "error" ? "text-danger" : "text-text-secondary"}`}
+                  >
+                    {p.shop.notice.text}
+                  </p>
+                )}
+              </div>
             )}
             {p.isDerived && <p className="text-caption text-text-secondary">{copy.automatic}</p>}
             {p.lookFailed && <p className="text-caption text-text-secondary">{copy.loadFailed}</p>}
