@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-10 |
-| Claimed by | claude@2026-12-10T11:30:00Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/414 |
 
 ## Goal
 Reward simply checking in: the first check-in of the day earns cookies, and an early one earns the early bonus on top.
@@ -56,3 +56,9 @@ Plan approved (2026-12-10) — Ming: "duyệt plan SIM-191, chạy tiếp" (M-19
 - Done: consults saved; plan.md READY (migration `20261211110000_points_checkin_rule.sql`, High tier).
 - In progress / next: Ming approves the plan (M-190), then `/run SIM-191` implements it.
 - Gotchas: the `checkin` row's created_at must be the work-date start (no check-in time leak); the PUT accepts 14 or 16 keys; rename the migration if a later timestamp lands on main first.
+
+### 2026-12-10 — claude — DONE
+- Agent calls: 3 this run (implementer×1 default ~88k, reviewer×1 default ~78k, security-ai-generated-code-auditor×1 default ~80k; ~246k; in/out split not reported). Earlier: consults + planner ~190k (see BLOCKED entry). Ticket total 6 calls, ~436k.
+- Done: migration, `checkin` rule, settings API (14/16 keys), work-date-only history; review attempt 1 PASS; security no 🔴. PR opened (high).
+- In progress / next: Ming merges (High tier); deploy the migration before the image; then SIM-192 (after SIM-190).
+- Gotchas: rename the migration if a later timestamp reaches main before merge; SIM-190/192 must keep `sources.checkin` and `history.otherSource`.
