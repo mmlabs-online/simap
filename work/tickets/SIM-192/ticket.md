@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | ui |
 | Gate | none |
 | Depends on | SIM-191, SIM-190 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-10 |
-| Claimed by | claude@2026-12-10T12:22:05Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -47,3 +47,9 @@ Plan approved (2026-12-10, batch 2026-12-10-5); batch questions 8-9 take their d
 Merge approved (2026-12-10, batch 2026-12-10-5).
 
 ## Handoff
+
+### 2026-12-10 — claude — DONE
+- Agent calls: 3 (planner×1 sonnet ~56k, implementer×1 default ~46k, reviewer×1 sonnet; in/out split not reported). Fast lane: no consult.
+- Done: First check-in rule switch + amount in settings, early rule relabelled "Early check-in bonus", checkin history tests, stale-tab guard for the checkin keys (14-key PUT when unchanged); review attempt 1 PASS (8326 tests). PR opened (medium, Merge approved).
+- In progress / next: CI, then merge under the batch rule.
+- Gotchas: last-write-wins for the other 14 settings keys remains (follow-up: partial PUT or updatedAt 409); 390 px manual check left for Ming.
