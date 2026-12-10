@@ -2,6 +2,7 @@
 
 import type { RefObject } from "react";
 import { useEffect, useId, useRef } from "react";
+import type { IconName } from "@/lib/icons";
 import { formatDuration } from "@/lib/music/format";
 import { loungeView, ownTracks } from "@/lib/music/lounge-view";
 import type { LoungeItemDto, MusicLibraryTrackDto, MusicStateDto } from "@/lib/music/types";
@@ -88,35 +89,59 @@ export function LoungePanelView(p: LoungePanelViewProps) {
 
   return (
     <>
-      <section aria-label={copy.nowPlaying} className="flex flex-col gap-1">
-        <h3 className="text-caption text-text-secondary">{copy.nowPlaying}</h3>
-        {v.playing ? (
-          <>
-            <p className={`text-body font-semibold ${CLIP}`}>{v.playing.track.title}</p>
-            <Artist artist={v.playing.track.artist} />
-            <p className={`text-caption text-text-secondary ${CLIP}`}>
-              {copy.addedBy(v.playing.addedBy.name)}
-            </p>
-            <Uploader item={v.playing} />
-          </>
-        ) : (
-          <p className="text-label text-text-secondary">{copy.nothingPlaying}</p>
-        )}
+      <section
+        aria-label={copy.nowPlaying}
+        className="flex items-start gap-3 rounded-xl border border-border bg-ink-tint p-3"
+      >
+        <span
+          className={`flex size-11 shrink-0 items-center justify-center rounded-lg ${
+            v.playing ? "bg-workspace-action text-on-action" : "bg-surface text-text-secondary"
+          }`}
+        >
+          <Icon name={v.playing ? "graphic_eq" : "music_note"} size={24} />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h3 className="text-caption font-semibold uppercase tracking-wide text-text-secondary">
+            {copy.nowPlaying}
+          </h3>
+          {v.playing ? (
+            <>
+              <p className={`text-body font-semibold ${CLIP}`}>{v.playing.track.title}</p>
+              <Artist artist={v.playing.track.artist} />
+              <p className={`text-caption text-text-secondary ${CLIP}`}>
+                {copy.addedBy(v.playing.addedBy.name)}
+              </p>
+              <Uploader item={v.playing} />
+            </>
+          ) : (
+            <p className="text-label text-text-secondary">{copy.nothingPlaying}</p>
+          )}
+        </div>
       </section>
 
       <section aria-labelledby={listId} className="flex flex-col gap-2">
-        <h3
-          id={listId}
-          ref={p.headingRef}
-          tabIndex={-1}
-          className="text-label font-semibold outline-none"
-        >
-          {copy.queueHeading}
-        </h3>
+        <div className="flex items-baseline justify-between gap-2">
+          <h3
+            id={listId}
+            ref={p.headingRef}
+            tabIndex={-1}
+            className="text-label font-semibold outline-none"
+          >
+            {copy.queueHeading}
+          </h3>
+          {v.items.length > 0 && (
+            <span className="text-caption text-text-secondary">
+              {copy.queueCount(v.items.length)}
+            </span>
+          )}
+        </div>
         {v.items.length === 0 ? (
-          <p className="text-label text-text-secondary">{copy.queueEmpty}</p>
+          <div className="flex flex-col items-center gap-1 rounded-xl border border-dashed border-border px-3 py-4 text-center">
+            <Icon name="queue_music" size={28} className="text-text-secondary" />
+            <p className="text-label text-text-secondary">{copy.queueEmpty}</p>
+          </div>
         ) : (
-          <ol className="flex flex-col gap-1">
+          <ol className="flex flex-col divide-y divide-divider overflow-hidden rounded-xl border border-border">
             {v.items.map((item, i) => {
               const head = v.playing !== null && i === 0;
               const label = head ? copy.removePlayingLabel : copy.removeLabel;
@@ -124,28 +149,41 @@ export function LoungePanelView(p: LoungePanelViewProps) {
                 <li
                   key={item.id}
                   aria-current={head ? "true" : undefined}
-                  className={`flex flex-wrap items-center gap-2 rounded-lg border px-3 py-1 ${
-                    head ? "border-border-strong bg-workspace-hover" : "border-border"
-                  }`}
+                  className={`flex items-center gap-3 px-3 py-2 ${head ? "bg-ink-tint" : ""}`}
                 >
-                  <span className="flex min-w-0 flex-1 basis-40 flex-col">
+                  <span
+                    aria-hidden
+                    className={`flex size-7 shrink-0 items-center justify-center rounded-full text-caption font-semibold ${
+                      head
+                        ? "bg-workspace-action text-on-action"
+                        : "bg-ink-tint text-text-secondary"
+                    }`}
+                  >
+                    {head ? <Icon name="graphic_eq" size={16} /> : i + 1}
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col">
                     {head && (
-                      <span className="text-caption font-semibold">{copy.nowPlayingBadge}</span>
+                      <span className="text-caption font-semibold text-workspace-action">
+                        {copy.nowPlayingBadge}
+                      </span>
                     )}
-                    <span className={`text-label ${CLIP}`}>{item.track.title}</span>
+                    <span className={`text-label font-semibold ${CLIP}`}>{item.track.title}</span>
                     <Artist artist={item.track.artist} />
                     <span className={`text-caption text-text-secondary ${CLIP}`}>
                       {copy.addedBy(item.addedBy.name)}
                       {" · "}
                       {formatDuration(item.track.durationMs)}
-                      {" · "}
-                      {copy.position(i + 1, v.items.length)}
+                      <span className="sr-only">
+                        {" · "}
+                        {copy.position(i + 1, v.items.length)}
+                      </span>
                     </span>
                     <Uploader item={item} />
                   </span>
                   {v.canRemove && (
                     <Button
                       variant="text"
+                      size="sm"
                       data-item-id={item.id}
                       aria-label={label(item.track.title, item.addedBy.name)}
                       aria-disabled={p.busy || undefined}
@@ -161,49 +199,50 @@ export function LoungePanelView(p: LoungePanelViewProps) {
         )}
       </section>
 
-      {v.canAdd ? (
-        <section className="flex flex-col gap-2">
-          <Button
-            variant="tonal"
-            icon="add"
-            aria-expanded={p.add.open}
-            aria-controls={addId}
-            onClick={p.add.onToggle}
+      <section className="flex flex-col gap-3">
+        {!v.canAdd && <p className="text-label text-text-secondary">{copy.checkInToListen}</p>}
+        <div
+          role="group"
+          aria-label={copy.actionsLabel}
+          className="flex gap-1 rounded-xl border border-border bg-ink-tint p-1"
+        >
+          {v.canAdd && (
+            <TabToggle icon="add" open={p.add.open} controls={addId} onToggle={p.add.onToggle}>
+              {copy.addOpen}
+            </TabToggle>
+          )}
+          {v.canAdd && (
+            <TabToggle
+              icon="upload"
+              open={p.upload.open}
+              controls={uploadId}
+              onToggle={p.upload.onToggle}
+            >
+              {copy.uploadOpen}
+            </TabToggle>
+          )}
+          <TabToggle
+            icon="person"
+            open={p.mine.open}
+            controls={mineId}
+            onToggle={p.mine.onToggle}
+            mineToggle
           >
-            {p.add.open ? copy.addClose : copy.addOpen}
-          </Button>
+            {copy.mineOpen}
+          </TabToggle>
+        </div>
+        {v.canAdd && (
           <div id={addId} hidden={!p.add.open}>
             {p.add.open && (
               <AddSection add={p.add} busy={p.busy} excludeIds={v.queuedTrackIds} full={v.full} />
             )}
           </div>
-          <Button
-            variant="tonal"
-            icon="upload"
-            aria-expanded={p.upload.open}
-            aria-controls={uploadId}
-            onClick={p.upload.onToggle}
-          >
-            {p.upload.open ? copy.uploadClose : copy.uploadOpen}
-          </Button>
+        )}
+        {v.canAdd && (
           <div id={uploadId} hidden={!p.upload.open}>
             {p.upload.open && <LoungeUploadForm {...p.upload} full={v.full} />}
           </div>
-        </section>
-      ) : (
-        <p className="text-label text-text-secondary">{copy.checkInToListen}</p>
-      )}
-
-      <section className="flex flex-col gap-2">
-        <Button
-          variant="tonal"
-          data-mine-toggle
-          aria-expanded={p.mine.open}
-          aria-controls={mineId}
-          onClick={p.mine.onToggle}
-        >
-          {p.mine.open ? copy.mineClose : copy.mineOpen}
-        </Button>
+        )}
         <div id={mineId} hidden={!p.mine.open}>
           {p.mine.open && <MineSection mine={p.mine} busy={p.busy} />}
         </div>
@@ -218,6 +257,34 @@ export function LoungePanelView(p: LoungePanelViewProps) {
         {p.announce}
       </p>
     </>
+  );
+}
+
+/** One segment of the Add track / Upload MP3 / My uploads bar: a disclosure toggle; at most one is open. */
+function TabToggle(p: {
+  icon: IconName;
+  open: boolean;
+  controls: string;
+  onToggle: () => void;
+  mineToggle?: boolean;
+  children: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-expanded={p.open}
+      aria-controls={p.controls}
+      data-mine-toggle={p.mineToggle || undefined}
+      onClick={p.onToggle}
+      className={`inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg px-2 text-label font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-workspace-action ${
+        p.open
+          ? "bg-surface text-text-primary shadow-sm"
+          : "text-text-secondary hover:text-text-primary"
+      }`}
+    >
+      <Icon name={p.icon} size={18} />
+      <span className={CLIP}>{p.children}</span>
+    </button>
   );
 }
 

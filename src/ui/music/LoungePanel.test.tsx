@@ -131,6 +131,12 @@ describe("LoungePanelView queue", () => {
   it("shows the empty text", () => {
     expect(render({ state: st([]) })).toContain(copy.queueEmpty);
   });
+  it("shows the track count next to the heading and each position for screen readers", () => {
+    const html = render();
+    expect(html).toContain(copy.queueCount(3));
+    expect(html).toContain(copy.position(2, 3));
+    expect(render({ state: st([]) })).not.toContain(copy.queueCount(0));
+  });
 });
 
 describe("LoungePanelView add", () => {
@@ -166,17 +172,30 @@ describe("LoungePanelView add", () => {
   });
 });
 
+describe("LoungePanelView action bar", () => {
+  it("checked in: Add track, Upload MP3 and My uploads in one labelled group", () => {
+    const html = render({ checkedInHere: true });
+    const group = html.match(/<div role="group" aria-label="Add music"[^>]*>.*?<\/div>/)?.[0] ?? "";
+    for (const t of [copy.addOpen, copy.uploadOpen, copy.mineOpen]) expect(group).toContain(t);
+  });
+  it("not checked in: only My uploads in the group", () => {
+    const html = render();
+    expect(html).toContain(copy.mineOpen);
+    expect(html).not.toContain(copy.addOpen);
+  });
+});
+
 describe("LoungePanelView upload", () => {
   const mineOpen = { ...props().mine, open: true, status: "ready" as const };
   it("not checked in: no Upload MP3 toggle and no upload form markup", () => {
     const html = render({ upload: { ...props().upload, open: true } });
     expect(html).not.toContain(copy.uploadOpen);
-    expect(html).not.toContain(copy.uploadClose);
     expect(html).not.toContain("<form");
   });
   it("checked in here: Upload MP3 toggle with aria-expanded/aria-controls", () => {
     const html = render({ checkedInHere: true });
-    const btn = html.match(/<button[^>]*>(?:(?!<\/button>).)*Upload MP3<\/button>/)?.[0] ?? "";
+    const btn =
+      html.match(/<button[^>]*>(?:(?!<\/button>).)*Upload MP3<\/span><\/button>/)?.[0] ?? "";
     expect(btn).toContain('aria-expanded="false"');
     const id = btn.match(/aria-controls="([^"]+)"/)?.[1];
     expect(id).toBeTruthy();
@@ -186,7 +205,9 @@ describe("LoungePanelView upload", () => {
     const base = { checkedInHere: true };
     const up = render({ ...base, upload: { ...props().upload, open: true } });
     expect(up).toContain("<form");
-    expect(up).toContain(copy.uploadClose);
+    const upBtn =
+      up.match(/<button[^>]*>(?:(?!<\/button>).)*Upload MP3<\/span><\/button>/)?.[0] ?? "";
+    expect(upBtn).toContain('aria-expanded="true"');
     const add = render({
       ...base,
       add: { ...props().add, open: true, status: "ready", tracks: [libTrack(9)] },
@@ -294,7 +315,9 @@ describe("LoungePanelView my uploads", () => {
     const html = render({ checkedInHere: false });
     expect(html).toContain(`>${copy.mineOpen}<`);
     expect(html).toMatch(/aria-expanded="false"[^>]*aria-controls="[^"]+"/);
-    expect(renderToStaticMarkup(<LoungePanelView {...mineProps()} />)).toContain(copy.mineClose);
+    expect(renderToStaticMarkup(<LoungePanelView {...mineProps()} />)).toMatch(
+      /aria-expanded="true"[^>]*data-mine-toggle/,
+    );
   });
   it("My uploads lists only mine; no Delete markup for others' tracks", () => {
     const html = renderToStaticMarkup(<LoungePanelView {...mineProps()} />);
