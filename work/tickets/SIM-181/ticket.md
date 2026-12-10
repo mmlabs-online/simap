@@ -51,5 +51,7 @@ announcements.
 - Manual: publish, withdraw, history paging, non-Admin access.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-10, batch 2026-12-10-3); questions answered with the plan defaults.
+- Merge approved (2026-12-10, batch 2026-12-10-3)
 
 ## Handoff

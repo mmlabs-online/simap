@@ -30,7 +30,7 @@ Status: READY
 | 1 | Only Admins see the sub-entry and page; others get the existing forbidden handling. | `nav.test.ts` › "configurations and its children are admin only" (now includes `announcements`); `AnnouncementsPage.test.tsx` › "manager and user see the no-access message and never call the API"; › "admin starts in the loading state". Diff: child has `minTier: "admin"`. |
 | 2 | The form enforces the NTF-02 limits (title 1–80, version 1–20 optional, body 1–2,000) and shows server 422 errors. | `announcement-form.test.ts` › limits block (80/81, 20/21, 2000/2001, blank, emoji, NFD, control chars, blank version → null); › "fieldForCode maps the three 422 codes"; `AnnouncementsView.test.tsx` › "field errors render with aria-invalid and aria-describedby"; › "counters show code-point counts". |
 | 3 | Publish asks for confirmation and sends one request id, so a double click publishes once. | `announcement-form.test.ts` › request-id block (same id after network/5xx, new id after 2xx/4xx, new id on edit after unknown); `AnnouncementDialogs.test.tsx` › "publish confirm shows the spec text with the org name"; diff of `AnnouncementsPage.tsx`: Publish opens the dialog only, the confirm handler is guarded by a `busy` ref and sends `ids.id`. Manual: double-click Confirm → one history row. |
-| 4 | The current announcement shows with "Withdraw"; withdrawing updates the page; a 409 `not_current` shows a clear message. | `announcements-state.test.ts` › "currentOf uses the flag, not the position"; › "withdrawErrorText"; `AnnouncementsView.test.tsx` › "current card shows Withdraw"; › "not_current notice renders in role=alert". Manual: withdraw → current card shows "No current announcement", history row shows withdrawn time. |
+| 4 | The current announcement shows with "Withdraw"; withdrawing updates the page; a 409 `not_current` shows a clear message. | `announcements-state.test.ts` › "currentOf uses the flag, not the position"; › "withdrawErrorText"; `AnnouncementsView.test.tsx` › "current card shows Withdraw"; › "not_current notice renders in role=alert". Diff of `AnnouncementsPage.tsx`: `useAnnouncements().announceChanged()` is called after a successful publish and a successful withdraw. Manual: withdraw → current card shows "No current announcement", history row shows withdrawn time. |
 | 5 | History lists past announcements newest first, paginated, with closed counts and no member names. | `announcements-api.test.ts` › history path and cursor; `AnnouncementsView.test.tsx` › "history rows: sender, times, closed count, no sub"; › "Load more only when hasMore". Order is the server's (newest first); the UI does not reorder. |
 | 6 | UI imports no server code. | `pnpm typecheck && pnpm check:layers`. |
 | 7 | Checks green (R5). | `pnpm format:check`, `pnpm typecheck && pnpm check:layers`, `pnpm test`, `pnpm build`. |
@@ -47,22 +47,22 @@ one from a stale tab B → "A newer announcement has replaced this one."; as Man
 | `src/lib/nav.ts` | add `"announcements"` to `NavId` (l.4–23) and `ConfigChildId` (l.26–32); `export const ANNOUNCEMENTS_PATH = "/configurations/announcements"` after `POINTS_PATH` (l.52); child `{ id: "announcements", href: ANNOUNCEMENTS_PATH, icon: "auto_awesome", minTier: "admin", placement: "rail" }` after `points` (l.69) | sub-entry (SHL-05); sidebar group, rail menu and mobile cards are data-driven from `CONFIGURATION_CHILDREN` | no |
 | `src/lib/nav.test.ts` | add `announcements` / its path to the lists at l.58–62, 74–80 (last child is now announcements; points is `at(-2)`, music `at(-3)`), 90–91, 143–144, 164–165 | tests hardcode the children | no |
 | `src/ui/NavGroup.test.tsx` | add `"/configurations/announcements"` after l.42 | hardcoded list | no |
-| `src/ui/AppShellView.test.tsx` | add `"/configurations/announcements"` after l.459 | hardcoded list | no |
+| `src/ui/AppShellView.test.tsx` | add `"/configurations/announcements"` after the `"/configurations/points"` entry (l.459 before SIM-180; SIM-180 adds banner-slot cases to this file, so the line may move) | hardcoded list | no |
 | `src/ui/configurations/ConfigurationsView.test.tsx` | add the path after l.19 and `"announcements"` after l.28 | hardcoded list | no |
 | `src/ui/copy/shell.ts` | `announcements: "Announcements"` after `points` (l.73) | `satisfies Record<NavId,string>` | no |
 | `src/ui/copy/configurations.ts` | description `announcements: "Publish or withdraw the What's new message everyone sees."` (l.12) | `satisfies Record<ConfigChildId,string>` (mobile card) | no |
-| `src/ui/copy/announcements.ts` | **created by SIM-180**; this ticket adds the top-level `admin` key only (list in *Approach* step 2) | D36; ownership per orchestrator | no |
+| `src/ui/copy/announcements.ts` | **created by SIM-180** (`announcementsCopy` with `banner` and `help`); this ticket adds the top-level `admin` key only (list in *Approach* step 2) and does not rename or edit `banner` / `help` | D36; SIM-180 plan *Approach* step 1 | no |
 | `src/ui/announcements/announcements-api.ts` | new: `createAnnouncementsApi(fetcher)` → `history(cursor?)`, `publish(input)`, `withdraw(id)` | client for SIM-179.1 routes | no |
 | `src/ui/announcements/announcements-api.test.ts` | new | R5 | no |
 | `src/ui/announcements/announcement-form.ts` | new, pure: draft type, code-point counter, per-field validation through the shared validator, 422 code → field, request-id state | AC2, AC3 | no |
 | `src/ui/announcements/announcement-form.test.ts` | new | R5, ticket test plan | no |
 | `src/ui/announcements/announcements-state.ts` | new, pure: `canManageAnnouncements`, `currentOf`, `senderLabel`, `withdrawErrorText`, `publishErrorText` | AC1, AC4, AC5 | no |
 | `src/ui/announcements/announcements-state.test.ts` | new | R5 | no |
-| `src/ui/announcements/AnnouncementsView.tsx` | new, pure view: page frame, forbidden, current card, form + preview, history list | AC1–AC5 | no |
+| `src/ui/announcements/AnnouncementsView.tsx` | new, pure view: page frame, forbidden, current card, form + preview (SIM-180's `AnnouncementBannerView` with `region={false}`, no `onClose`), history list | AC1–AC5 | no |
 | `src/ui/announcements/AnnouncementsView.test.tsx` | new (`renderToStaticMarkup`) | R5 | no |
 | `src/ui/announcements/AnnouncementDialogs.tsx` | new: `PublishConfirmDialog`, `WithdrawConfirmDialog` on `EntityFormDialog` (as `src/ui/music/DeleteDialog.tsx`) | AC3, withdraw confirm | no |
 | `src/ui/announcements/AnnouncementDialogs.test.tsx` | new | R5 | no |
-| `src/ui/announcements/AnnouncementsPage.tsx` | new container: Admin gate, api, history hook, handlers, busy refs, request id, cross-tab notify | AC1, AC3, AC4 | no |
+| `src/ui/announcements/AnnouncementsPage.tsx` | new container: Admin gate, api, history hook, handlers, busy refs, request id, cross-tab notify via `useAnnouncements().announceChanged()` | AC1, AC3, AC4 | no |
 | `src/ui/announcements/AnnouncementsPage.test.tsx` | new | R5 | no |
 | `src/ui/index.ts` | `export { AnnouncementsPage } from "./announcements/AnnouncementsPage";` next to l.40 | pages import from `@/ui` | no |
 | `src/app/(app)/configurations/announcements/page.tsx` | new, copy of `configurations/points/page.tsx` rendering `<AnnouncementsPage />` | route | no |
@@ -70,7 +70,11 @@ one from a stale tab B → "A newer announcement has replaced this one."; as Man
 No High path is touched. Files reused read-only: `src/ui/points/request-id.ts` (`submitOutcome`, `nextRequestId`),
 `src/ui/points/usePointsHistory.ts` (generic "Load more" hook), `src/ui/audit/audit-state.ts:41`
 (`formatAuditTime`), `src/lib/validate/announcement.ts`, `src/lib/announcements/types.ts`, `src/ui/copy/api.ts`
-(`apiErrorMessage`), and SIM-180's shared pieces (see *Assumptions* A2).
+(`apiErrorMessage`), and SIM-180's shared pieces (see *Assumptions* A2):
+`src/ui/shell/AnnouncementBanner.tsx` (`AnnouncementBannerView`) and
+`src/ui/announcements/AnnouncementsProvider.tsx` (`useAnnouncements`). `src/lib/announcements/format-body.ts` and
+`src/ui/announcements/AnnouncementBody.tsx` are used only through `AnnouncementBannerView`; SIM-181 does not import
+them directly.
 
 ## Data model / migration
 None.
@@ -110,24 +114,29 @@ None changed. Consumed as fixed in SIM-179.1 plan *API contract*:
 | › "no current: shows 'No current announcement' and no Withdraw" | AC4 |
 | › "not_current notice renders in role=alert" | AC4 |
 | › "field errors render with aria-invalid and aria-describedby; counters show '81/80' style text, aria-hidden" | AC2 |
-| › "preview section is labelled 'Preview', has no 'Close What's new' button and no region named \"What's new\"" | preview a11y |
+| › "preview section is labelled 'Preview' and renders `AnnouncementBannerView` with the draft: the 'What&#x27;s new' label, version chip and title appear; no `Close What&#x27;s new` button; no `aria-labelledby` pointing at the banner label (no \"What's new\" landmark); the only `<section` elements are the page's own" | preview a11y, SIM-180 `region={false}` contract |
+| › "empty draft shows `admin.preview.empty` and no banner view" | preview |
 | › "history rows: sender (fallback for null), published, withdrawn or '—', 'Closed by N accounts'; the sub is not in the markup" | AC5 |
 | › "Load more only when hasMore; a moreError shows with retry" | AC5 |
 | › "history loading (aria-busy), error with Retry, empty state" | states |
 | `src/ui/announcements/AnnouncementDialogs.test.tsx` › "publish confirm shows the spec text with the org name; falls back to 'your organization'" | AC3 |
 | › "submitting disables confirm and shows the submitting label; withdraw confirm names the title" | AC3, AC4 |
 | `src/ui/announcements/AnnouncementsPage.test.tsx` › "manager and user see the no-access message and never call the API" | AC1 |
-| › "admin starts in the loading state" | AC1 |
+| › "admin starts in the loading state" (rendered without `AnnouncementsProvider`: SIM-180's default context supplies a no-op `announceChanged`) | AC1 |
 | Updated: `src/lib/nav.test.ts` (5 lists), `src/ui/NavGroup.test.tsx`, `src/ui/AppShellView.test.tsx`, `src/ui/configurations/ConfigurationsView.test.tsx` | AC1 |
 
 ## Approach
 0. **Prerequisites.** Branch after SIM-179.1 and SIM-180 are merged into `main` (build order SIM-179.1 → SIM-180 →
    SIM-181). Before coding, re-read the merged routes (`src/app/api/announcements/**`), `src/lib/api/error.ts` (the
-   four codes) and SIM-180's shared pieces, and adjust names in this plan to the merged exports (A2). If SIM-180 is not
-   merged, stop and report; do not create the shared formatter, banner view, copy file or sync helper here.
+   four codes) and confirm SIM-180's exports listed in A2 (`AnnouncementBannerView` props incl. `region`,
+   `announcementsCopy.banner/help`, `useAnnouncements().announceChanged`). If SIM-180 is not merged or a name differs,
+   use the merged name and record it in impl-log; if the view has no `region={false}` / optional `onClose`, stop and
+   report. Do not create the formatter, body renderer, banner view, copy file or sync code here.
 1. **Nav** (`src/lib/nav.ts`, `copy/shell.ts`, `copy/configurations.ts`, the four nav tests) as in the file table.
    Icon `auto_awesome` (already in `ICON_NAMES`, matches the banner sparkle; no font subset change).
-2. **Copy** — add `admin` to `announcementsCopy` in `src/ui/copy/announcements.ts` (English, D36):
+2. **Copy** — add `admin` to `announcementsCopy` in `src/ui/copy/announcements.ts` (English, D36), next to SIM-180's
+   `banner` and `help` keys (left untouched; the preview's label, chip, Show more/less text come from `banner` via the
+   view):
    `title: "Announcements"`, `lead`, `noAccess: "Only admins can publish announcements."`,
    `current: { heading: "Current announcement", none: "No current announcement.", withdraw: "Withdraw", withdrawing }`,
    `form: { heading: "New announcement", titleLabel, versionLabel: "Version label (optional)", bodyLabel, bodyHint
@@ -179,9 +188,14 @@ None changed. Consumed as fixed in SIM-179.1 plan *API contract*:
      row as in `GrantPointsDialog.tsx:75-80` (counter `aria-hidden`, shows over-limit in the danger tone) and, when
      shown, an error `<p id>` joined into `aria-describedby` with `aria-invalid`. Errors show after a Publish attempt
      or a server 422, not while typing. Publish button `type="submit"`.
-   - **Preview** section: `<section aria-labelledby>` with heading "Preview"; renders SIM-180's banner view in its
-     preview mode (no close button, no "What's new" landmark, title not a page heading — A2) with the prepared draft
-     text and its own local expanded state; empty draft → `preview.empty`.
+   - **Preview** section: `<section aria-labelledby>` with heading "Preview"; renders
+     `<AnnouncementBannerView title={…} versionLabel={…} body={…} region={false} />` imported from
+     `../shell/AnnouncementBanner` (ui → ui), **no `onClose`**, so it has no
+     close button and no "What's new" landmark (SIM-180 plan step 9). Pass the trimmed draft (`title.trim()`,
+     `versionLabel.trim() || null`, `body` as typed so line breaks show). The view owns its `expanded` state and
+     formats the body itself (`format-body.ts` via `AnnouncementBody`), so the preview matches the banner exactly.
+     Empty draft (title and body blank) → `admin.preview.empty` instead of the view. The view's title is an `h2`;
+     the page's "Preview" heading is also `h2`, which is accepted (see A2).
    - **History** section (`<h2>`): `<ul>` of stacked cards (reflows at 320 px; no table): title, version chip,
      "Current" chip, sent by, published, withdrawn or "—", closed by N accounts. Load more button + more-error retry.
      The current item stays in the list, marked with the chip.
@@ -189,6 +203,7 @@ None changed. Consumed as fixed in SIM-179.1 plan *API contract*:
      (`dismissible={!submitting}`, `submittingLabel`, `error`).
 7. **`AnnouncementsPage.tsx` (container).** `"use client"`. Gate first (as `PointsSettingsPage.tsx:23-38`): below
    Admin render the view with `access="forbidden"` and mount no hooks. `AnnouncementsLoaded`:
+   - `const { announceChanged } = useAnnouncements()` (import from `./AnnouncementsProvider`, same folder).
    - `api = useMemo(() => createAnnouncementsApi(apiFetch), [apiFetch])`; `load = api.history` (stable per api);
      `history = usePointsHistory(load)`; `current = currentOf(history.items)` once ready.
    - State: `draft`, `showErrors`, `serverFieldError`, `ids` (`useState(() => startIds(gen))`, mirrored in a ref for
@@ -198,12 +213,14 @@ None changed. Consumed as fixed in SIM-179.1 plan *API contract*:
    - Publish click → compute `fieldErrors`; if any, `showErrors = true` and stop; else open the publish confirm.
    - Confirm publish → `if (busy.current) return; busy.current = true`; send `toPublishInput(draft, ids.id)`; then
      `ids = settleIds(ids, r, gen)`; `busy.current = false`. On ok (201 or 200 replay): clear draft and errors, close
-     dialog, notice `published`, `history.reload()`, call SIM-180's cross-tab helper (A2) with `session.orgId` and
-     the new id (skip when `orgId` is undefined). On a 422 field code: close the dialog, show it on that field. Other
+     dialog, notice `published`, `history.reload()`, then `announceChanged()` (from
+     `const { announceChanged } = useAnnouncements()`, SIM-180 provider: tells other tabs and re-reads `/api/me` in
+     this tab, so the Admin's own banner follows; it takes no arguments and handles a missing org itself). On a 422
+     field code: close the dialog, show it on that field. Other
      codes (incl. 409 `not_allowed`, `unavailable`): keep the dialog open with `publishErrorText(code)`; an unknown
      outcome keeps the id so Confirm again replays.
    - Withdraw click → open the withdraw confirm. Confirm → busy-ref guard; `api.withdraw(id)`. 200: close, notice
-     `withdrawn`, reload, cross-tab helper. 409/404: close, notice `withdrawErrorText(code)` (alert), reload. Other:
+     `withdrawn`, reload, `announceChanged()`. 409/404: close, notice `withdrawErrorText(code)` (alert), reload. Other:
      error in the dialog (withdraw is idempotent, so a retry is safe; no request id).
    - Org name for the confirm text: `session.orgName ?? copy.confirmPublish.fallbackOrg` (`src/lib/session.ts:8`).
 8. **Route + export**: `src/app/(app)/configurations/announcements/page.tsx` and the `src/ui/index.ts` export.
@@ -220,7 +237,8 @@ frontend-developer (`consult-frontend-developer.md`):
   "accounts" wording, reset after writes (rec. 5); preview non-landmark with no close (rec. 6); test list (rec. 7);
   `admin` key in the shared copy file (rec. 8); server default page size (Q6).
 - Changed: rec. 6 Option A (SIM-181 owns the banner view) replaced by the orchestrator decision: SIM-180 owns the
-  formatter, view, copy file and sync helper. Rec. 5 "copy `useAudit`" → reuse the generic `usePointsHistory` as is
+  formatter (`format-body.ts`), `AnnouncementBody`, `AnnouncementBannerView`, the copy file and
+  `useAnnouncements().announceChanged()`. Rec. 5 "copy `useAudit`" → reuse the generic `usePointsHistory` as is
   (same cursor shape, already has stale and unmount guards; fewer lines).
 - Rejected: adding `campaign` to `src/lib/icons.ts` (touches the shared font subset; `auto_awesome` matches the banner).
 ux-architect (`consult-ux-architect.md`):
@@ -240,20 +258,27 @@ ux-architect (`consult-ux-architect.md`):
   *API contract* above; SIM-179.1 adds `invalid_title`, `invalid_version_label`, `invalid_body`, `not_current` to
   `API_ERROR_CODES` and their copy to `src/ui/copy/api.ts`, so this ticket uses `apiErrorMessage` and does not touch
   those files. It also adds the `\p{Cf}` refusal to `validateAnnouncementPublish`, which `fieldErrors` picks up.
-- **A2 SIM-180 shared pieces — TO RECONCILE at IMPLEMENT.** SIM-180's plan did not exist when this plan was written
-  (`/home/user/simap-wt180/work/tickets/SIM-180/plan.md` absent). Assumed from the SIM-180 frontend consult
-  (rec. 1, 5) and the orchestrator decision; the implementer uses SIM-180's merged names instead:
-  - body formatter `src/lib/announcements/format.ts` (`parseAnnouncementBody`); SIM-181 does not call it directly;
-  - presentational view (assumed `AnnouncementBannerView` under `src/ui/shell/`) with a preview mode (assumed
-    `variant="preview"`) that renders no close button, no landmark named "What's new", and the title not as an `h2`
-    page heading; props include `title`, `versionLabel`, `body`, `expanded`, `onToggle`;
-  - `src/ui/copy/announcements.ts` exporting `announcementsCopy` (SIM-181 adds the `admin` key only);
-  - cross-tab helper (assumed `publishAnnouncementEvent(orgId, { type: "published" | "withdrawn", id })` in
-    `src/ui/shell/`) that also notifies the same tab, so the Admin's own banner follows.
-  If the merged view has no preview mode, record it in impl-log and stop (do not fork a second view).
+- **A2 SIM-180 shared pieces — reconciled** with `/home/user/simap-wt180/work/tickets/SIM-180/plan.md` (READY,
+  approved, built before SIM-181), *Files to create / modify* and *Assumptions* "Shared pieces owned here":
+  - `src/lib/announcements/format-body.ts` (`formatAnnouncementBody`, `collapseAnnouncementBody`, `linkifyLine`,
+    `BodyBlock`, `BodyPart`) and `src/ui/announcements/AnnouncementBody.tsx` (`AnnouncementBody`): used only inside
+    `AnnouncementBannerView`; SIM-181 imports neither.
+  - `src/ui/shell/AnnouncementBanner.tsx` → `AnnouncementBannerView` with props `{ title; versionLabel: string | null;
+    body; onClose?; region?: boolean (default true); initialExpanded? }`, owning its `expanded` state. Preview =
+    `region={false}` and no `onClose`: root is a `<div>`, no landmark, no close button (SIM-180 test "region={false}
+    and no onClose"). Its title stays an `h2`; in the preview this sits under the page's `h2` "Preview", which is
+    accepted rather than changing SIM-180's view (R4).
+  - `src/ui/copy/announcements.ts` → `announcementsCopy` with `banner` and `help`; SIM-181 adds `admin` only.
+  - `src/ui/announcements/AnnouncementsProvider.tsx` → `useAnnouncements().announceChanged()`: posts a `changed`
+    message to the account's other tabs (same org) and re-reads `/api/me` in this tab. The default context is a no-op,
+    so SIM-181 renders and tests without the provider. SIM-181 calls it after a successful publish (201 or 200
+    replay) and a successful withdraw; no org id or announcement id is passed.
+  If a merged name differs, use the merged one and record it in impl-log; if the view lacks `region` / optional
+  `onClose`, stop (do not fork a second view).
 - Hotspots: no ticket is `IN_PROGRESS`, `REVIEW` or `DONE`. Shared with SIM-180 (same batch, built first):
-  `src/ui/copy/announcements.ts`; possibly `src/ui/index.ts` and `src/ui/copy/shell.ts` if SIM-180 exports from them.
-  Branching after SIM-180 merges avoids a rebase.
+  `src/ui/copy/announcements.ts` (SIM-180 creates, SIM-181 adds `admin`) and `src/ui/AppShellView.test.tsx`
+  (SIM-180 adds banner-slot cases, SIM-181 adds one path to a list). SIM-180 does not touch `src/ui/index.ts`,
+  `src/ui/copy/shell.ts` or `src/lib/nav.ts`. Branching after SIM-180 merges avoids a rebase.
 - `usePointsHistory` and `formatAuditTime` are imported across feature folders (ui → ui is allowed by R1). Moving them
   to a shared place is a follow-up, not this ticket. `formatAuditTime` already parses the same microsecond timestamps
   (audit rows), and falls back to the raw string.
