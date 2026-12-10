@@ -7,6 +7,7 @@ import { zoomLevels } from "@/lib/sprites/zoom";
 import { tintStyle } from "@/lib/sprites/time-tint";
 import { ZoomStepper } from "./ZoomControl";
 import { MoveCue } from "./MoveCue";
+import { MoveMarker } from "./MoveMarker";
 import { buildDrawList } from "@/lib/sprites/placement";
 import { walkGrid } from "@/lib/sprites/walk-path";
 import type { RoomLayout } from "@/lib/sprites/layout";
@@ -254,6 +255,22 @@ describe("RoomMap tint", () => {
     expect(html).toContain("Can&#x27;t reach");
     expect(html).toContain("<path");
     expect(html).toContain("pointer-events-none");
+  });
+
+  it("the click-move marker is decorative, takes no pointer events and animates only by CSS", () => {
+    const html = renderToStaticMarkup(
+      <MoveMarker rect={{ left: 10, top: 20, width: 32, height: 32 }} />,
+    );
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain("pointer-events-none");
+    expect(html).toContain("move-marker-ring");
+    expect(html).not.toContain('role="status"');
+    const css = readFileSync(new URL("../../app/globals.css", import.meta.url), "utf8");
+    // The animation sits behind the reduced-motion query.
+    const motion = css.slice(css.indexOf("@keyframes move-marker-ring") - 200);
+    expect(motion).toMatch(
+      /prefers-reduced-motion: no-preference\)\s*\{\s*@keyframes move-marker-ring/,
+    );
   });
 });
 
