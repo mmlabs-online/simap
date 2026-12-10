@@ -61,3 +61,54 @@ To be filled by the orchestrator. `src/server/**` changed, so the `security-ai-g
 ### Follow-ups (out of scope)
 - A member's own hidden track cannot be deleted from the panel because it is not in a non-Admin's list, but it still counts in `memberQuota`. This was already recorded as a plan assumption; it needs Ming's decision.
 - A DOM test environment (e.g. happy-dom) would allow real interaction tests for focus and keyboard behaviour across the UI.
+
+## Attempt 2 — 2026-12-10
+Verdict: PASS
+
+Scope reviewed: plan.md slice 1 only (split accepted by Ming, M-189). AC1, AC2 and the upload part of AC5 belong to SIM-187.1. Rework commit `6a82302d` changes only `src/ui/music/LoungePanel.tsx`, `src/ui/music/LoungePanel.test.tsx` and `impl-log.md`.
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0, "All matched files use the correct format." (2135 files)
+- `pnpm typecheck`: exit 0 (route types generated, tsc clean)
+- `pnpm check:layers`: exit 0, "check-layers: 2029 files, no violations"
+- `pnpm test`: exit 0, Test Files 792 passed | 1 skipped; Tests 8105 passed | 7 skipped (attempt 1 had 8102; the +3 are the new `cancelOnEscape` tests)
+- `pnpm build`: exit 0, route table printed. The rework implementer did not run this; the reviewer did.
+- `pnpm test:db`: not re-run. The rework touched no server, SQL or DB test file; attempt 1 ran it green (65 files, 1028 tests) on the same server code.
+
+impl-log attempt 2 says the full suite and build were not re-run. That matches; it is not a claim mismatch. The reviewer runs above cover it.
+
+### Attempt-1 issues
+- Issue 1 (🔴, AC5 Escape): fixed. `cancelOnEscape(e, onCancel)` is exported at `src/ui/music/LoungePanel.tsx:277-286` and used by the confirm group's `onKeyDown` at `:323`. `LoungePanel.test.tsx › cancelOnEscape › Escape prevents default, stops propagation and cancels once` and `› Enter does nothing` / `› Tab does nothing` pass. The markup test is renamed to `confirm is a labelled group with a Keep button`. impl-log records that Keep-returns-focus (`OwnRow` `useEffect`, `LoungePanel.tsx:300-307`) is covered only by the manual `pnpm dev` check.
+- Issue 2 (🟡, test name): fixed. Renamed to `Delete my upload opens an inline confirm in place of the row's Delete button`.
+
+### Acceptance criteria
+- [x] 3a Queue items and now playing show adder, uploader and upload time, with the deactivated and former-member cases. Evidence unchanged from attempt 1; all pass in this run.
+- [x] 3b Add-track library rows show uploader and upload date. Evidence unchanged from attempt 1; pass.
+- [x] 4a A member deletes their own upload after confirming. Evidence: `lounge-actions.test.ts › deleteOwn: success …` and `› deleteOwn while busy does nothing`; wiring at `LoungePanel.tsx` `OwnRow` `onDelete`. Pass.
+- [x] 4b No delete on others' tracks. Evidence unchanged from attempt 1 (`LoungePanel.test.tsx`, `lounge-view.test.ts`, `library.test.ts`, `library.db.test.ts`); server DELETE route stays the authority. Pass.
+- [x] 4c Refusals read naturally. Evidence: `lounge-actions.test.ts › deleteOwn: not_allowed … not_found …`. Pass.
+- [x] 5 (slice 1 controls) Keyboard-operable, labelled, 390 px. Evidence: toggle `aria-expanded`/`aria-controls` and labelled confirm group tests, plus the new `cancelOnEscape` tests. Keep-returns-focus is manual-only (recorded in impl-log). Pass.
+- [x] Q `memberQuota` is the caller's own live lounge bytes. Evidence unchanged from attempt 1 (`library.test.ts`, `library.db.test.ts`, `music-routes.test.ts`). Pass.
+
+Ming verification after merge (not verified here, carry into the PR):
+- Manual `pnpm dev` check of the delete flow: confirm opens with focus on Keep, Escape cancels without closing the lounge dialog, Keep returns focus to the row's Delete button, Delete removes the track and focus moves sensibly; check at 390 px.
+
+Scope: every changed file is in the plan's file list; the rework added no new files. No High path touched. No out-of-plan files.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found. R1: `cancelOnEscape` is in `src/ui/**` and imports nothing new; check:layers clean. R5: the new helper has tests. R2/R3/R6/R7: unchanged since attempt 1 (no server change in the rework).
+
+### Blockers from review agents
+None. security-review.md: attempt 1 had no blockers; attempt 2 not re-run because the rework touched no trigger path.
+
+### Nits (do not block)
+- Carried from attempt 1: `useLoungePanel.ts:68-76` leaves `ownFocus` set if the library reload after a delete fails; clearing it on `library.status === "error"` would tidy this.
+- Carried from attempt 1: after confirming Delete, focus can drop to `<body>` while the list shows "Loading the library", until `ownFocus` restores it. Worth watching in the manual check.
+
+### Follow-ups (out of scope)
+- A member's own hidden track cannot be deleted from the panel but still counts in `memberQuota` (plan assumption; needs Ming's decision).
+- A DOM test environment (e.g. happy-dom) would allow real focus and keyboard interaction tests across the UI.
+- From security review: consider removing the raw `uploadedBy` sub from `MusicLibraryTrackDto` for non-Admin callers.
