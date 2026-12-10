@@ -390,3 +390,10 @@ off-palette colours of the committed atlas and exits 1 if any.
 2. Add a row to `assets/art/CREDITS.md` before using any pixel of the pack.
 3. After adapting, the sprite follows this guide (palette, outline, light) so mixed sources look like one set.
 4. The in-app Credits page reads `CREDITS.md`.
+
+### Cookie icon (SIM-189)
+
+`public/sprites/cookie.png` is a one-off 16x16 icon outside the atlas, built by `pnpm sprites:cookie`
+(`scripts/sprites/cookie.mjs`; review sheet in `.cache/sprites/cookie-preview.png`). Colours come from the section 3
+table, no new colour: outline `#2a3140`, dough `#c9a27a` and shade `#a5805c` (Wood furniture), chips `#3a2a20`
+(Gingerbread chocolate). Shown at 1x or 2x, `image-rendering: pixelated`, decorative, always next to text.
