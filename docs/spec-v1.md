@@ -160,8 +160,8 @@ needs to show.
 | Notification (NTF-01, D118) | org, member (recipient), kind, entity ref (entity type + id), payload summary, read at (optional), created at | One row per event per recipient. The entity ref is a plain value, not a foreign key (the entity may be gone). Kept 30 days: reads skip older rows, each write deletes the recipient's expired rows (bounded), no cron. Drives the bell's unread count. The entity ref may be a room (chat mention, D132; the message id is in the payload). |
 | Announcement (NTF-02) | org, title (1–80 code points), version label (optional, 1–20), body (plain text, 1–2,000 code points, NFC), request id (UUID, unique in the org), published by (Identity `sub`), published at, withdrawn by (optional), withdrawn at (optional) | Org-wide Admin banner. Current = the org's latest by published at, if not withdrawn; at most one shows. Never edited or deleted; kept indefinitely for the Admin history (D38). Publish and withdraw are audited. Written and published by an Admin of the org for that org only (OQ-177, Ming 2026-12-09). |
 | AnnouncementDismissal (NTF-02) | org, announcement, account (Identity `sub`), dismissed at | Unique (org, announcement, `sub`). Keyed by `sub`, not member, so the D86 grant (no member row) can close it. A new announcement has no rows, which is the "reset". Not audited (like chat posts). Never read for authorization. |
-| PointsSettings (PTS-02, D162) | org (one per org), enabled (default off), per auto rule: on/off and points, early check-in cutoff (UTC+7 time of day), kudos points, kudos weekly budget, kudos pair limit, Manager per-grant cap, Manager monthly budget, Admin per-grant cap, updated by, updated at | No row = feature off. Not used for authorization. |
-| PointsLedger (PTS-01, D160, D161) | org, member, amount (whole number, never 0), source (`checkin_early` / `device_return_on_time` / `profile_complete` / `mission` / `kudos` / `grant` / `reversal` / `purchase`), ref (plain value, not a foreign key: work date, handoff id or `profile` for auto rules; the browser request id (UUID) for human-started writes, D168), reason (shown to the member), actor (Identity `sub`, or `system` for auto rules), reverses (ledger id, `reversal` only), earn month (first day of the UTC+7 month the row counts in; a reversal copies it from the row it reverses, OQ-149), created at | Append-only: never updated or deleted; no balance column anywhere. Unique (org, member, source, ref) for every source (D168), so each event pays once and a re-sent request writes nothing new. Spend balance, earned totals and ranking are sums over this table inside one org. Kept indefinitely like audit (D38). |
+| PointsSettings (PTS-02, D162) | org (one per org), enabled (default off), per auto rule (first check-in `checkin` (D180, OQ-190), early check-in, device return on time, profile complete): on/off and points, early check-in cutoff (UTC+7 time of day), kudos points, kudos weekly budget, kudos pair limit, Manager per-grant cap, Manager monthly budget, Admin per-grant cap, updated by, updated at | No row = feature off. Not used for authorization. |
+| PointsLedger (PTS-01, D160, D161) | org, member, amount (whole number, never 0; shown to people as cookies, D179), source (`checkin` (D180) / `checkin_early` / `device_return_on_time` / `profile_complete` / `mission` / `kudos` / `grant` / `reversal` / `purchase`), ref (plain value, not a foreign key: work date, handoff id or `profile` for auto rules; the browser request id (UUID) for human-started writes, D168), reason (shown to the member), actor (Identity `sub`, or `system` for auto rules), reverses (ledger id, `reversal` only), earn month (first day of the UTC+7 month the row counts in; a reversal copies it from the row it reverses, OQ-149), created at | Append-only: never updated or deleted; no balance column anywhere. Unique (org, member, source, ref) for every source (D168), so each event pays once and a re-sent request writes nothing new. Spend balance, earned totals and ranking are sums over this table inside one org. Kept indefinitely like audit (D38). |
 | Mission (PTS-06, D163, D165) | org, title, description, external link (optional, `https` only), reward points, max claimants (optional), due date (optional), status (open / closed), created by (member), created at, closed at | Created by a Manager+ within the Admin's limits. Never deleted; closed instead. |
 | MissionClaim (PTS-06) | org, mission, member, status (pending / approved / rejected / withdrawn), note, decided by, decided at, created at | Unique (org, mission, member) (OQ-150). An approval writes one `mission` ledger row with ref = claim id. |
 | Kudos (PTS-07, D166) | org, from member, to member, reason (1–200 code points, NFC), points, week (UTC+7 ISO week), created at | from ≠ to (DB check). Writes one `kudos` ledger row for the recipient (ref = kudos id). Budget and pair limits are counted from these rows. |
@@ -924,8 +924,8 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 - [ ] The My Portal nav badge counts, for the caller only: transfers waiting for their confirmation, their overdue
   devices, and their seat requests decided (approved or rejected) since they last opened the My seat tab (OQ-59, D74).
 - [ ] The old `/requests` URL redirects client-side to `/portal?tab=seat`, so old links keep working (D74).
-- [ ] While points are on for the org (PTS-02), My Portal gets a fourth tab **Points** (`?tab=points`) after Profile,
-  with the points card and history of PTS-05. While points are off the tab, its URL (falls back to My seat) and every
+- [ ] While points are on for the org (PTS-02), My Portal gets a fourth tab **Cookies** (`?tab=points`; the label was
+  "Points" until D179, the URL keeps its code name) after Profile, with the cookie card and history of PTS-05. While points are off the tab, its URL (falls back to My seat) and every
   points control are absent.
 - [ ] Every tab reads only the caller's own member (token `sub` + `org`, R6); there is no way to open another
   member's portal.
@@ -1169,8 +1169,9 @@ a while. It is a framework with a list of seasons, not a Christmas one-off (Ming
   (SHL-03) the Configurations icon opens a small menu beside it with the four sub-entries; on the mobile bottom bar
   it opens a Configurations page that lists the four sub-pages as cards (OQ-107).
 - [ ] Later Admin-only org settings pages (for example Settings → AI, LAY-08) are added as Configurations
-  sub-entries, not as separate nav entries (OQ-108). Points settings (PTS-02) are the fifth sub-entry, **Points**,
-  after Theme. The org announcement page (NTF-02) is the sixth, **Announcements**, after Points (OQ-175).
+  sub-entries, not as separate nav entries (OQ-108). Points settings (PTS-02) are the fifth sub-entry, **Cookies**
+  (labelled "Points" until D179; label per OQ-186, URL unchanged), after Theme. The org announcement page (NTF-02) is
+  the sixth, **Announcements**, after it (OQ-175).
 
 **SHL-06 Seasonal effects (Admin; Ming 2026-12-07; P1)**
 
@@ -1270,7 +1271,10 @@ the app, about the events that concern them.
   The notification stays for 30 days even though the message is kept 7 days: an old item still opens the room.
 - [ ] **Points (PTS, OQ-142):** while points are on, a member is notified when a Manager+ grants or reverses their
   points (PTS-03), when their mission claim is approved or rejected (PTS-06) and when they receive kudos (PTS-07);
-  each links to My Portal → Points. Auto-rule credits (PTS-04), new missions and new claims notify nobody.
+  each links to My Portal → Cookies. Auto-rule credits (PTS-04), new missions and new claims notify nobody. The text
+  says cookies, not points (D179, PTS-11), e.g. "You received 10 cookies." and "Lan sent you a cookie: +5 cookies.";
+  the text is rendered from the notification kind and payload, so earlier notifications show the new wording with no
+  data change.
 
 *Rules*
 - [ ] Every row is org-scoped (R6); a member reads and marks only their own notifications; another member's id answers
@@ -1411,8 +1415,10 @@ seat, their character walks to their chair, and everyone in the org sees who is 
 **What it is not.** Not booking, hot-desking or reservations (no seat is taken by checking in; seats still come only
 from assignment and REG-01). Presence is display-only: never used for attendance, time tracking, reporting or exports (D78). No location proof, no QR code, no
 notifications. One exception (D164): while points are on for the org, the first check-in of a work date before the
-org's cutoff earns points and counts toward the monthly ranking (PTS-04, PTS-08). That is an honour system (anyone can
-check in from anywhere) and adds no attendance report, export or view of arrival times for Managers or Admins.
+org's cutoff earns points and counts toward the monthly ranking (PTS-04, PTS-08). D180 (Ming, 2026-12-10) adds a
+second rule: while that rule is on, the first check-in of a work date earns points whatever the time, and an early one
+earns the early points on top (PTS-04; details OQ-190 to OQ-193, answered D181). Both are an honour system (anyone can
+check in from anywhere) and add no attendance report, export or view of arrival times for Managers or Admins.
 
 **PRE-01 Home and navigation per role** (amends SHL-01; D76)
 - [ ] A User lands on the check-in room view after sign-in and org choice (instead of the Dashboard).
@@ -1496,8 +1502,8 @@ check in from anywhere) and adds no attendance report, export or view of arrival
   seat, source and time and clears checked-out; the audit log keeps the earlier check-in (D81).
 - [ ] Every check-in and check-out is audited (SYS-03) and scoped by the token's `org` (R6). Auth refusals come only
   from the auth wrapper, before any write (R7); domain refusals use 409/422.
-- [ ] While points are on, the first check-in of the work date (self or provider, PRE-04) runs the PTS-04 early
-  check-in rule in the same transaction; a reopen (D81) or move never pays again.
+- [ ] While points are on, the first check-in of the work date (self or provider, PRE-04) runs the PTS-04 first
+  check-in rule (D180) and early check-in rule in the same transaction; a reopen (D81) or move never pays again.
 
 **PRE-04 Third-party check-in source** (D83)
 - [ ] A server-side adapter behind a provider interface (`src/server/**`) **pulls** check-ins from the third-party
@@ -2005,8 +2011,8 @@ little, and characters that members dress from the options their Admin sets up.
   (MIT) ideas or code may be ported with its notice kept; none of its art is used.
 - Art only from licence-checked packs (D45) or frames Claude draws, reviewed by Ming; no AI pixel-art generators (D138).
 - Motion follows `prefers-reduced-motion`: static `sit`/`stand` frames, no ambient animation, instant camera.
-- Presence stays display-only (D78): nothing in VIS records, scores or reports presence (the only points rule on
-  presence is PTS-04, D164).
+- Presence stays display-only (D78): nothing in VIS records, scores or reports presence (the only points rules on
+  presence are the PTS-04 check-in rules, D164, D180).
 - Management screens keep the clean UI kit (D52, D139); only places that already show the pixel character (room
   maps, chat avatar fallback, Online cards, welcome card, POR-06 preview) get the new one.
 - Data that VIS adds is org-scoped (R6); migrations are forward-only, expand then contract (R2); auth refusals come
@@ -2116,7 +2122,7 @@ little, and characters that members dress from the options their Admin sets up.
 - [ ] **Hidden, never deleted** (as D107). Hiding removes an option or item from the member picker; members who
   already wear it keep it until they change their look, and maps keep drawing it. Hiding the last visible option of a
   colour list or of hair styles is refused (409 `last_option`).
-- [ ] Every visible item is free to wear, except items the Admin prices in the points shop while points are on
+- [ ] Every visible item is free to wear, except items the Admin prices in the shop (prices shown in cookies, D179) while points are on
   (PTS-09, D160): those are worn only after the member unlocks them. Colours and hair styles are never priced.
 - [ ] **Look storage** (D143). The reference form lives in a new nullable column `members.pixel_look_v2` (jsonb):
   references to the org's option and item rows for skin, hair colour, hair style, shirt, pants and shoes, and the
@@ -2148,10 +2154,13 @@ little, and characters that members dress from the options their Admin sets up.
   at the next layout load.
 - [ ] Uploaded items belong to their org and are worn only there (D137); they are hidden, never deleted.
 
-### PTS — Points (tích điểm)
+### PTS — Points, shown as Cookies (tích điểm)
 
 **Status: shaped with Ming, 2026-12-08 (D160–D166); open points OQ-136 to OQ-151 answered with their defaults (D167).** Moves "Points,
-unlocks, shop and rankings" out of §10 (D140, D141 refined by D161).
+unlocks, shop and rankings" out of §10 (D140, D141 refined by D161). 2026-12-10: the currency is shown to people as
+**Cookies** (D179, PTS-11; display only, details OQ-186 to OQ-189), and the first check-in rule is added beside the
+early check-in rule (D180, PTS-04; details OQ-190 to OQ-193). In this section "points" is the code and data name; every
+screen and notification says cookies.
 
 *Problem.* Company tasks that keep the office running (returning devices on time, keeping a profile complete, joining
 a survey, helping a colleague) are invisible and unrewarded, so they slip. PTS rewards them with points in a light,
@@ -2179,9 +2188,14 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
   so an `apiFetch` re-send never pays twice.
 - Management screens use the clean UI kit (D52); the member Points tab, missions and ranking may use the pixel
   character head (VIS-03). Copy in `src/ui/copy/points.ts` (D36).
+- **Display name (D179).** People see the currency as **Cookie / Cookies** with a pixel cookie icon (PTS-11). Code,
+  API routes and fields, error codes (`points_off`, `not_enough_points`, ...), URLs (`?tab=points`), DB tables and
+  columns, ledger sources and audit actions keep the name `points`: no migration and no API change come from the
+  rename.
 - Super-admin grant accounts (D86) have no member row: they configure and grant as Admin but never earn, spend or rank.
 
 *Phases.* P1: PTS-01 to PTS-05. P2: PTS-06. P3: PTS-07. P4: PTS-08. P5: PTS-09. PTS-10 applies to every phase.
+PTS-11 (cookie display name) and the PTS-04 first check-in rule (D180) come after P5 (after SIM-176 and SIM-177).
 
 **PTS-01 Points ledger** (P1; D160, D161)
 - [ ] A new append-only table holds every point movement (§4 PointsLedger). The DB refuses `amount = 0`, an unknown
@@ -2197,8 +2211,8 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
 - [ ] Unit tests cover the balance and month sums, the reversal month rule and the idempotency key per source.
 
 **PTS-02 Org switch and settings (Admin)** (P1; D162, D163, D164, D166)
-- [ ] Configurations → **Points** (SHL-05) is an Admin page: an on/off switch (default **off**; no row = off), each
-  auto rule (PTS-04) with its own on/off and points, the early check-in cutoff time (UTC+7, default 09:00), kudos
+- [ ] Configurations → **Cookies** (SHL-05; label OQ-186) is an Admin page: an on/off switch (default **off**; no row = off), each
+  auto rule (PTS-04, including the first check-in rule of D180 next to the early one) with its own on/off and points, the early check-in cutoff time (UTC+7, default 09:00), kudos
   points (default 5), kudos weekly budget (default 3), kudos pair limit (OQ-137), and the Manager limits (OQ-136).
   Points values are whole numbers 1–1000; out-of-range values are refused (422).
 - [ ] Turning points **off** stops every earning and spending path (409 `points_off`), hides every points control
@@ -2217,8 +2231,18 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
   may leave the spend balance below zero (OQ-149).
 - [ ] Each grant and reversal writes an audit row (SYS-03) and notifies the member (NTF-01, OQ-142).
 
-**PTS-04 Auto rules** (P1; D160, D164)
-- [ ] **Early first check-in** (D164, amends D78): the first check-in of a UTC+7 work date (D35) whose server time is
+**PTS-04 Auto rules** (P1; D160, D164; first check-in rule D180)
+- [ ] **First check-in** (D180, Ming 2026-12-10: "tách 2 rule riêng để biết có checkin là được và sớm thì được thêm
+  cookie"; details OQ-190 to OQ-193, answered with these defaults, D181): the first check-in of a UTC+7 work date earns the
+  rule's points whatever the time, source `checkin`, ref = work date. It is its own rule with its own on/off and
+  points (default off for every org, 2 points when turned on, OQ-190). An early first check-in writes this row **and**
+  the early row below: two ledger rows, one per rule, each reversible on its own (OQ-191). Self and provider check-ins
+  both count; a reopen or a later check-in the same day never pays; turning the rule on pays no past days
+  (OQ-192). The same privacy rule as the early rule applies: the row stores only the work date, the API never returns
+  the check-in time with points data, and no list shows who checked in (OQ-193). Needs a forward-only expand
+  migration (R2): the `checkin` ledger source and the rule's on/off and points settings columns.
+- [ ] **Early first check-in** (D164, amends D78; with D180 it is the bonus on top of the first check-in rule and pays
+  on its own even when the first check-in rule is off): the first check-in of a UTC+7 work date (D35) whose server time is
   before the org's cutoff earns the rule's points, source `checkin_early`, ref = work date. Self and provider
   check-ins both count (PRE-04, OQ-146). A reopen the same day (D81) or a later check-in never pays. Honour system: no
   location proof; the copy says so. The ledger row stores only the work date: the API never returns the check-in time
@@ -2233,10 +2257,10 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
 - [ ] Each rule pays only while points and that rule are on, only to an active member, and at most once per event
   (PTS-01 key). Auto credits notify nobody and are not audited (SYS-03 exception, OQ-147).
 
-**PTS-05 My Portal → Points** (P1; POR-01)
-- [ ] A points card at the top of the tab: spend balance, earned this month, own rank this month (from P4) and a line
-  "Points are for fun and are never used to evaluate your work".
-- [ ] History, newest first, paged: date (UTC+7; `checkin_early` rows show the work date only), points (+/−), source
+**PTS-05 My Portal → Cookies** (P1; POR-01; tab label "Cookies" since D179)
+- [ ] A cookie card at the top of the tab: spend balance, earned this month, own rank this month (from P4) and a line
+  "Cookies are for fun and are never used to evaluate your work" (D179; plus the OQ-188 line).
+- [ ] History, newest first, paged: date (UTC+7; `checkin` and `checkin_early` rows show the work date only), cookies (+/−), source
   label, reason, and who granted (for grants, missions and kudos). Every tier sees only their own history.
 - [ ] An Admin opens any member's points history and balance in their org (from the member page) and reverses a row
   there (PTS-03). A Manager sees only the grants and mission approvals they made (OQ-144).
@@ -2245,7 +2269,8 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
 
 **PTS-06 Missions** (P2; D163, D165)
 - [ ] A Manager+ creates a mission: title (1–100), description (≤ 1,000), optional external link (`https` only, e.g. a
-  survey form; simap has no in-app survey), reward points (within the creator's per-grant cap), optional max
+  survey form; simap has no in-app survey), reward points (within the creator's per-grant cap; shown as "Reward: N
+  cookies", D179), optional max
   claimants and due date. The creator edits or closes it; missions are never deleted. Creating, editing and closing
   are audited.
 - [ ] Every active member sees open missions in a Missions list (nav entry while points are on) and their own claims.
@@ -2260,7 +2285,8 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
 - [ ] The Missions list shows the creator a count of claims waiting for them; no NTF-01 per claim (OQ-142).
 
 **PTS-07 Kudos** (P3; D166)
-- [ ] An active member sends **Thanks** to another active member of the org with a required reason (1–200 code
+- [ ] An active member sends a cookie (**Send a cookie**; the action was "Thanks" until D179, Ming 2026-12-10; the
+  code name stays `kudos`; wording of amount and budget per OQ-187) to another active member of the org with a required reason (1–200 code
   points, NFC), from the member card, the Online card (PRE-06), the seat detail of an occupied seat (SEA-05) and a
   chat message's author menu (PRE-08). The recipient earns the org's kudos points (source `kudos`); the sender's
   balance does not change.
@@ -2274,18 +2300,18 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
 **PTS-08 Monthly ranking and own cross-org total** (P4; D141, D161)
 - [ ] A Ranking view (from the Points tab and the Missions list) shows, inside the token's org only, the top 10
   members by points **earned** in the current UTC+7 calendar month (spending never lowers rank), and the viewer's
-  own rank and points even outside the top 10. Rows: rank, pixel head, display name, points. Ties share a rank and are
+  own rank and points even outside the top 10. Rows: rank, pixel head, display name, cookies earned (D179). Ties share a rank and are
   ordered by display name. Members with 0 earned, deactivated members and super-admin accounts are not listed. The
   previous month can be shown too (OQ-151).
 - [ ] Every member of the org sees the ranking while points are on. It is never exported or shown on the Dashboard.
-- [ ] **Own total across orgs** (D161): the Points tab can show "All my orgs: N earned", the sum of the account's own
+- [ ] **Own total across orgs** (D161): the Cookies tab can show "All my orgs: N cookies earned", the sum of the account's own
   earned totals in each org it belongs to where points are on. The browser lists the orgs (AUT-06), gets a token per
   org and calls each org's own-balance endpoint; nothing is summed on the server and no other person sees it
   (OQ-148).
 
 **PTS-09 Wardrobe shop** (P5; D160; needs VIS-06)
 - [ ] On Configurations → Characters (VIS-06) an Admin sets or clears a price on any wardrobe item (whole points
-  1–10,000; empty = free). Price changes are audited and never affect existing unlocks.
+  1–10,000, shown in cookies, D179; empty = free). Price changes are audited and never affect existing unlocks.
 - [ ] In the POR-06 picker, a priced item the member has not unlocked shows its price and an **Unlock** action; it
   is enabled only when the spend balance covers the price. Unlocking writes a `purchase` ledger row (−price, ref =
   item id) and a WardrobeUnlock in one transaction (422 `not_enough_points`, 409 `already_unlocked`, idempotent).
@@ -2300,11 +2326,32 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
 - [ ] No points data in any export (DSH-02), on the Dashboard (DSH-01, DSH-03) or in an audit `meta` beyond ids and
   amounts. Points, kudos and ranking are never used for performance evaluation; the Points tab and the Admin page
   say so.
-- [ ] Points never reveal arrival times or attendance: no list of who checked in early, no per-day check-in
-  history, no streaks; the history shows a member their own `checkin_early` rows by date only, and an Admin sees them
-  only inside one member's history for corrections.
+- [ ] Points never reveal arrival times or attendance: no list of who checked in (early or at all), no per-day check-in
+  history, no streaks; the history shows a member their own `checkin` and `checkin_early` rows by date only, and an
+  Admin sees them only inside one member's history for corrections. The D180 first check-in rule makes each paid day
+  visible in that history and makes the ranking partly reward attendance; OQ-193 asks Ming to accept or limit this.
 - [ ] Unit tests cover every limit (grant cap, monthly budget, kudos budget, pair limit, self rules) and the R6 points
   rule (another org's member, mission or ledger id answers 404).
+
+**PTS-11 Cookies: display name and icon** (after P5, after SIM-176 / SIM-177; D179, Ming 2026-12-10: "ok đồng ý")
+- [ ] Every member-facing text that names the currency says **cookie** (one) or **cookies** (other counts, including
+  0 and negatives: "1 cookie", "0 cookies", "−3 cookies"): the My Portal tab **Cookies** (POR-01), the cookie card and
+  history (PTS-05), grant and reversal dialogs (PTS-03), mission rewards (PTS-06), **Send a cookie** with its dialog,
+  entry buttons and the sender's list (PTS-07), the ranking (PTS-08), shop prices, the Unlock action and its
+  refusals (PTS-09), the fairness lines (PTS-10), notification text (NTF-01) and the user messages for API error codes.
+  Admin-facing text (Configurations page, Admin member history) follows OQ-186.
+- [ ] Only copy changes: all words live in `src/ui/copy/` (D36, mainly `points.ts`, `kudos.ts`, `missions.ts`,
+  `ranking.ts`, `portal.ts`, `shell.ts`, `configurations.ts`, `notifications.ts`, `api.ts`). No route, field, error
+  code, URL, table, column, ledger source or audit action is renamed; no migration (R2 not triggered).
+- [ ] A pixel-art cookie icon is drawn to the sprite style guide (`docs/art/style-guide.md` §3 palette, §4 drawing
+  rules, §8 / §8b files and sprite map), drawn by Claude and reviewed by Ming (D138), shown at integer scale with
+  `image-rendering: pixelated`. It is decorative (empty `alt`, `aria-hidden`) and always sits next to the word or a
+  number plus the word, never alone, so screen readers and colour-blind users get the text. The 🍪 emoji is not used
+  in the UI. Placement and size per OQ-189.
+- [ ] Browser-cookie confusion is handled per OQ-188; any privacy or sign-in text about browser storage never uses
+  the word "cookie" for the currency and vice versa.
+- [ ] Copy tests (Vitest) cover singular and plural for 1, 0, 2 and a negative amount.
+- *Out of scope:* an Admin-configurable currency name or icon per org (§10).
 
 ### v1 done means
 - Every acceptance criterion above passes, except those waiting on an open question that Ming has deferred.
@@ -2444,7 +2491,8 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
 - Points, unlocks, shop and rankings moved into scope as PTS (D160–D166, 2026-12-08). Points extras that stay here,
   each needing Ming's decision: seasonal gifts (an Admin grant to everyone at once), repeatable or recurring
   missions, inventory-check missions with a device scan, a public kudos feed, other sinks than wardrobe items (seat
-  decorations, map items), badges, team or group rankings, and a per-org time zone for cutoffs (D35).
+  decorations, map items), badges, team or group rankings, and a per-org time zone for cutoffs (D35). An
+  Admin-configurable currency name or icon per org (out of scope of D179, which fixes the name Cookies for every org).
 - Drawing the remaining code-drawn furniture placeholders (rack server, phone, PC, dual monitor, whiteboard, glass
   partition, stairs, elevator, bookshelf, floor lamp, `desk.pair`, keyboard, mouse): OQ-99.
 - Seasonal decorations on top of SHL-04 colour themes (Ming, 2026-12-06: out of SHL-04 scope, he tickets them later):
@@ -3078,12 +3126,65 @@ spec is written to them.
   or 422 (`not_allowed`, `audio_*`, `licence_not_confirmed`); delete is idempotent (200). New codes join the OQ-163
   list: `member_quota`. *Blocks: every ticket below.*
 
-New questions get the next free number (OQ-186).
+*Cookies display name (PTS-11, D179, 2026-12-10). Decided by Ming: the name Cookie / Cookies, "Send a cookie" for
+kudos, the My Portal tab "Cookies"; display only. Open, with PM defaults:*
+
+- **OQ-186 Admin- and Manager-facing wording.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D181): the default.* Default: the same word everywhere a person reads it: Configurations
+  sub-entry and page title **Cookies**, page line "Turn cookies on or off and set how many cookies each rule gives",
+  "Grant cookies" and "Reverse" in the member page, "Cookie history" in the Admin member view, audit-log labels
+  ("Cookies granted"); audit action names and URLs keep `points`. Alternative: keep "Points" on Admin and Manager
+  screens only. *Blocks: the rename ticket.*
+- **OQ-187 "Send a cookie" when the kudos value is more than 1.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D181): the default.* The kudos value is an Admin setting (default 5), so
+  one "Send a cookie" gives the recipient 5 cookies. Default: keep the setting and its default (display only); the
+  button and dialog title say **Send a cookie**, the dialog says "Lan gets 5 cookies", the budget line says "Sends
+  left this week: 2 of 3" (it counts sends, not cookies), the sender's list is "Cookies you sent", the history source
+  label is "Cookie from <name>", the notification says "<name> sent you a cookie: +5 cookies". Alternative: change the
+  kudos default to 1 for orgs with no settings row so the label is literal (a behaviour change, not display only).
+  *Blocks: the rename ticket.*
+- **OQ-188 Confusion with browser cookies.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D181): the default.* Default: one short line on the cookie card, "simap cookies are rewards
+  from your team, not browser cookies.", and the cookie icon next to every amount; no other notice. simap keeps the
+  Identity token in memory (D4), so no browser-cookie banner exists to clash with. Alternative: no extra line.
+  *Blocks: the rename ticket.*
+- **OQ-189 Icon size and placement.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D181): the default.* Default: one 16×16 px sprite (style guide §3 palette, two-tone dough with three
+  or four dark chips, 1 px dark outline), shown at 1× next to amounts in lists and 2× on the cookie card balance and
+  the shop price chip; used on member-facing screens (cookie card, history amounts, ranking, mission reward, Send a
+  cookie dialog, shop price) and in the My Portal tab label; not in clean-kit Admin tables (D52) or the nav rail.
+  Stored as its own PNG under `public/sprites/` (not packed into `office.png`, so it does not touch the map atlas).
+  Alternative: pack it into the office atlas. *Blocks: the icon ticket.*
+
+*First check-in rule (PTS-04, D180, 2026-12-10). Decided by Ming: two separate rules, a plain first check-in earns
+cookies and an early one earns extra on top. Open, with PM defaults:*
+
+- **OQ-190 Default on/off and amount.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D181): the default.* Default: the new rule `checkin` is **off** for every org (existing and new)
+  until an Admin turns it on, so no org starts rewarding plain attendance without choosing to; when on, 2 points per
+  day (range 1–1000 like every rule). The early rule keeps its current default (on, 5) and its settings label becomes
+  "Early check-in bonus". Alternative: on by default with 2 points. *Blocks: the check-in rule tickets.*
+- **OQ-191 One row or two.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D181): the default.* Default: two ledger rows on an early first check-in, `checkin` and `checkin_early`, both
+  with ref = work date (the D168 key (org, member, source, ref) stays unique per rule); each shows in the history and
+  is reversed on its own. Existing `checkin_early` rows are not changed or split. Alternative: one combined row
+  (needs a new source and changes how early rows read). *Blocks: the check-in rule schema ticket.*
+- **OQ-192 Re-check-in, provider check-ins and back-fill.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D181): the default.* Default: as the early rule: only the first check-in of a
+  UTC+7 work date pays; a reopen (D81), move or second check-in the same day pays nothing; self and provider
+  check-ins both count (OQ-146); turning the rule (or points) on pays no earlier days (OQ-140); a deactivated member
+  earns nothing. *Blocks: the check-in rule API ticket.*
+- **OQ-193 Attendance and privacy (amends D78, D164 and PTS-10).** *Answered 2026-12-10 (Ming: "theo mặc định hết", D181): the default.* A row for every paid day shows each day a member
+  checked in, and a day with a `checkin` row but no `checkin_early` row shows they came after the cutoff; the monthly
+  ranking also starts to reward days present. Default: accept it with the D164 guardrails: rows carry the work date
+  only, never the time; no list, report, export or Dashboard figure of who checked in; the member sees their own rows;
+  an Admin sees them only inside one member's history for corrections; a Manager sees none (OQ-144); the Cookies tab
+  and Admin page keep "never used to evaluate your work". Alternative: hide `checkin` rows from the Admin member
+  history (Admins then cannot reverse them one by one). *Blocks: the check-in rule tickets; needs Ming's explicit
+  answer because it amends D78 and PTS-10.*
+
+New questions get the next free number (OQ-194).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-10 | D179 (Ming: "ok đồng ý"): the points currency is shown as Cookie / Cookies with a pixel cookie icon; kudos becomes "Send a cookie"; the My Portal tab becomes "Cookies". Display only: code, API, error codes, URLs, DB and ledger sources keep `points`, no migration. New PTS-11; PTS title and constraints, PTS-02, PTS-05 to PTS-10, POR-01, SHL-05, NTF-01, VIS-06, §4 PointsLedger and §10 (per-org currency name stays out) amended. OQ-186 to OQ-189 opened with PM defaults. Runs after SIM-176 / SIM-177. |
+| 2026-12-10 | D180 (Ming: "tách 2 rule riêng để biết có checkin là được và sớm thì được thêm cookie"): PTS-04 gains a first check-in rule (`checkin`, any time) beside the early check-in rule, which becomes the bonus on top. Needs an expand migration (ledger source, settings columns). PRE intro and PRE check-in bullet, VIS constraints, §4 PointsSettings and PointsLedger, PTS-02, PTS-05 and PTS-10 amended. OQ-190 to OQ-193 opened with PM defaults (OQ-193 touches D78 / PTS-10 and needs Ming's explicit answer). |
+| 2026-12-10 | D181 (Ming: "theo mặc định hết"): OQ-186 to OQ-193 answered with their defaults (Cookies wording everywhere a person reads it, kudos value unchanged, browser-cookie note on the card, 16×16 icon on member screens, `checkin` rule off by default and 2 points, two ledger rows, first check-in only with no back-fill, attendance trade-off accepted within the D164 limits). Tickets SIM-189 to SIM-192. |
 | 2026-12-09 | D177 (Ming, music follow-up): OQ-155 answered with its alternative, lounge members of every tier upload MP3 from the queue panel (PRE-15 *Member upload*); no server-side YouTube download (§9), YouTube embed deferred (§10); uploader and upload time shown on the Music page and in the lounge; Music page gets Delete (PRE-13; amends OQ-154 / D174 "hide, never delete"); MusicTrack gains `deleted at` / `deleted by`; OQ-178 to OQ-185 answered with their defaults; per-file limit raised to 15 MB (OQ-152). |
 | 2026-12-09 | NTF-02 org announcement banner added from Ming's idea (2026-12-09): an Admin of the org (D86 grant included) publishes a plain-text banner to every member of that org (R6); at most one current announcement; it shows at the top of the content area on every signed-in page until the member closes it (closed state per org, `sub` and announcement, on the server); a new announcement resets it; no backlog; withdraw, no edit, no expiry; idempotent publish (request id, as D168); audit on publish and withdraw; live via a data-free `announcement` signal on the member streams (D93). SHL-01, SHL-05 (sixth sub-entry), §4 Announcement and AnnouncementDismissal rows, §9 notification line and §10 (seasonal banners clarified as unrelated; announcement extras) amended. OQ-166 to OQ-176 opened with PM defaults. No decision recorded yet. Same day, after Ming's framing ("What's new" / release notes shown on opening the app after each version update): NTF-02 renamed "Announcement banner (What's new)", Problem quotes Ming; title + optional version label + body up to 2,000 code points with "Show more" (OQ-170); first shown on the next app open, until closed (OQ-166); no realtime push (OQ-168 default changed); "What's new" label (OQ-171); re-read from the help button's "What's new" entry (OQ-174 default changed); OQ-172 default kept; OQ-177 opened on sender level (org Admin / platform-wide / both / shipped with the build). Same day, OQ-177 answered (Ming: "chọn (a) Admin mỗi org tự đăng cho org mình."; decision number to be recorded): each org's Admin publishes for their own org (R6, D86 unchanged); the "shipped with the build" branching is removed from NTF-02 and the §4 Announcement row; closes stay keyed by (org, `sub`, announcement id), a new announcement has a new id (the reset); OQ-167, OQ-169, OQ-173, OQ-175 and the SHL-05 Announcements sub-entry apply; a platform-wide write stays in §10, not built. |
 | 2026-12-08 | D173 (Ming, music room brainstorm): new PRE-13 music library and listening, PRE-14 phase B jukebox fixture (Admin-run, distance falloff, built first) and PRE-15 phase C music lounge (shared FIFO queue for every checked-in tier). LAY-07 adds the `jukebox` library key; ROO-03 stops a disabled room's music; data model adds MusicTrack, JukeboxPlaylistEntry, the Room music lounge mark and the not-stored Music playback row; PRE-11 / D157 "no sounds" amended for music only; §9 and §10 music lines; OQ-152 to OQ-165 open with defaults. |
