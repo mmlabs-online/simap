@@ -94,6 +94,13 @@ describe("AnnouncementsView", () => {
     expect(html).not.toContain('<section aria-labelledby="§');
     expect(html.match(/<section/g)).toHaveLength(4);
   });
+  it("publish form has writing hints: placeholders and the list helper line", () => {
+    const html = render();
+    expect(html).toContain(`placeholder="${copy.form.titlePlaceholder}"`);
+    expect(html).toContain(`placeholder="${copy.form.versionPlaceholder}"`);
+    expect(html).toContain('placeholder="- Your cookie balance');
+    expect(html).toContain("Start a line with &quot;- &quot; for a list item");
+  });
   it("empty draft shows the preview hint and no card", () => {
     const html = render();
     expect(html).toContain(copy.preview.empty);

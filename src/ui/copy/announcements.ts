@@ -3,6 +3,7 @@ export const announcementsCopy = {
     label: "What's new",
     close: "Close What's new",
     ok: "Got it",
+    readAgain: "Read again: Help \u2192 What's new",
     version: (v: string) => `Version ${v}`,
   },
   help: {
@@ -27,8 +28,11 @@ export const announcementsCopy = {
       titleLabel: "Title",
       versionLabel: "Version label (optional)",
       bodyLabel: "Message",
-      bodyHint:
-        'Plain text. Lines starting with "- " show as a list; https:// links open in a new tab.',
+      bodyHint: 'Start a line with "- " for a list item; https:// links open in a new tab.',
+      titlePlaceholder: "simap 1.4 is here",
+      versionPlaceholder: "v1.4",
+      bodyPlaceholder:
+        "- Your cookie balance now sits in the header.\n- The Online list is tidier: same-width cards.\n- Re-read announcements any time from Help \u2192 What's new.",
       counter: (n: number, max: number) => `${n}/${max}`,
       publish: "Publish…",
     },

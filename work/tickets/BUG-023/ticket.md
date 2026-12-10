@@ -13,10 +13,10 @@
 | Introduced in | SIM-180 (4f0879e, #407) — built as the NTF-02 / OQ-170 spec default |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 2 |
 | Created | 2026-12-10 |
 | Claimed by | — |
-| PR | https://github.com/mmlabs-online/simap/pull/418 |
+| PR | https://github.com/mmlabs-online/simap/pull/418, https://github.com/mmlabs-online/simap/pull/421 |
 
 ## Report
 Ming, 2026-12-10: "UI Annoument từ Admin gửi sẽ hiện dạng popup như thế này chứ k phải banner như hiện tại" (the
@@ -79,6 +79,7 @@ spec must be amended before or with the fix (spec wins, CLAUDE.md).
 ## Notes / answers from Ming
 - 2026-12-10: popup, not banner (report above) = OQ-170 alternative (1).
 - 2026-12-10: Ming chose "fix now" (option C) for the batch. The popup report answers OQ-170 with alternative (1); the planner amends the spec as part of this fix.
+- 2026-12-10 (after PR #418): Ming on the built pop-up: "UX xấu quá. thiết kế cho hợp chủ đề simap. Cho tôi xem design trước". Three mock-ups shown (A office notice board, B pixel frame, C clean card); Ming chose **A** (pixel office scene header with window, whiteboard, lamp, plant, coffee counter from the office atlas; cream "arrival" card; tile strip with square mark, "What's new" and a pixel-outlined version chip; title in Be Vietnam Pro with the `.aw-serif` accent style available; square green list markers; footer hint "Read again: Help → What's new" and a pixel-green "Got it" button with `shadow-pixel`). Ming also asked for writing hints (placeholder / example) in the Admin publish form for the title and the "- " list body.
 
 ## Handoff
 
@@ -87,3 +88,10 @@ spec must be amended before or with the fix (spec wins, CLAUDE.md).
 - Done: Modal pop-up replaces the shell strip; spec OQ-170/NTF-02/SHL-01 amended; D184. Batch fix PR https://github.com/mmlabs-online/simap/pull/418 (with the other BUG-023..025 fixes).
 - In progress / next: Ming reviews and merges; post-merge visual checks listed in the PR.
 - Gotchas: screenshots were static renders (no icon font); see impl-log.
+
+### 2026-12-10 — claude — DONE (Ming's design feedback)
+- Agent calls: implementer×2, reviewer×2 (attempt 2 REWORK: dark-theme contrast of the title accent; attempt 3 PASS).
+- Done: design A (pixel office scene, cream card, tile strip, pixel chip, square list markers, "Read again" hint, pixel "Got it"); writing hints in the Admin publish form; spec NTF-02 updated. Same PR.
+- In progress / next: Ming reviews PR; check the pop-up on a real phone, light and dark.
+- Gotchas: the coffee counter sprite is clipped at the band bottom so it stays clear of ×; the dark accent uses text-pixel for AA.
+- 2026-12-10 — claude — design A PR https://github.com/mmlabs-online/simap/pull/421 (branch claude/bug-023-design-a-179691560220932; #418 had merged before the design change).
