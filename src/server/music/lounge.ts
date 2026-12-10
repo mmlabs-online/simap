@@ -79,7 +79,7 @@ async function factsOf(db: Query, scope: OrgScope, items: LoungeItem[]) {
   }>(
     db,
     scope,
-    "select id, title, artist, duration_ms, hidden from music_tracks where org_id = $1 and id = any($2::uuid[])",
+    "select id, title, artist, duration_ms, hidden from music_tracks where org_id = $1 and id = any($2::uuid[]) and deleted_at is null",
     [trackIds],
   );
   const m = await orgQuery<{ id: string; display_name: string }>(
@@ -99,7 +99,7 @@ async function factsOf(db: Query, scope: OrgScope, items: LoungeItem[]) {
 }
 
 /**
- * Caller holds the room task. Settles the stored queue, then drops items whose track is hidden or whose adder is not
+ * Caller holds the room task. Settles the stored queue, then drops items whose track is hidden or deleted or whose adder is not
  * an active member (a read-time backstop, PRE-13 / OQ-159). Stores the result. Signals once when a day end or a
  * removal changed the queue; a plain track end sends no signal.
  */
@@ -201,7 +201,7 @@ export function addToLounge(
             }>(
               c,
               scope,
-              "select hidden, title, artist, duration_ms from music_tracks where org_id = $1 and id = $2 for share",
+              "select hidden, title, artist, duration_ms from music_tracks where org_id = $1 and id = $2 and deleted_at is null for share",
               [trackId],
             )
           : { rows: [] };
@@ -304,7 +304,7 @@ export function removeFromLounge(
 }
 
 /**
- * After a track is hidden: removes it from every lounge queue of the scope's org (PRE-13). Touches only this org's
+ * After a track is hidden or deleted: removes it from every lounge queue of the scope's org (PRE-13). Touches only this org's
  * keys. Best effort and never throws; the read backstop covers a failure. Logs no ids.
  */
 export async function syncLounges(

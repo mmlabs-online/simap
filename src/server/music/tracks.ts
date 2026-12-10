@@ -35,17 +35,17 @@ export function toTrackRecord(row: Record<string, any>): MusicTrackRecord {
   };
 }
 
-/** Bytes of audio the org has stored, hidden tracks included (PRE-13). 1 GB fits exactly in a double. */
+/** Bytes of audio the org has stored, hidden tracks included, deleted ones not (PRE-13). 1 GB fits exactly in a double. */
 export async function libraryBytesUsed(db: Db, scope: OrgScope): Promise<number> {
   const r = await orgQuery(
     db,
     scope,
-    "select coalesce(sum(size_bytes), 0)::text as n from music_tracks where org_id = $1",
+    "select coalesce(sum(size_bytes), 0)::text as n from music_tracks where org_id = $1 and deleted_at is null",
   );
   return Number(r.rows[0].n);
 }
 
-/** One track of the org, hidden ones included (the caller decides); null for an unknown id, another org's id or a non-UUID. */
+/** One live track of the org, hidden ones included (the caller decides); null for an unknown id, another org's id, a deleted track or a non-UUID. */
 export async function trackById(
   db: Db,
   scope: OrgScope,
@@ -57,7 +57,7 @@ export async function trackById(
     scope,
     `select id, title, artist, format, duration_ms, size_bytes, drive_file_id, etag, licence_confirmed_by,
             licence_confirmed_at, uploaded_by, uploaded_at, hidden
-       from music_tracks where org_id = $1 and id = $2`,
+       from music_tracks where org_id = $1 and id = $2 and deleted_at is null`,
     [id],
   );
   return r.rows[0] ? toTrackRecord(r.rows[0]) : null;

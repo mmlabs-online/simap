@@ -194,6 +194,18 @@ describe("no-ops and limits", () => {
     expect(await rows(f)).toEqual([]);
   });
 
+  it("adding a deleted track is 404 not_found", async () => {
+    const f = await fixture({ listed: 1, spare: 1 });
+    await pool.query(
+      "update music_tracks set deleted_at = now(), deleted_by = uploaded_by where id = $1",
+      [f.spare[0]],
+    );
+    expect(await edit(f, { kind: "add", trackId: f.spare[0]! })).toMatchObject(
+      refusal(404, "not_found"),
+    );
+    expect(await dense(f)).toEqual(f.ids);
+  });
+
   it("a stale reorder (missing, extra or concurrently added id) is 409 playlist_changed", async () => {
     const f = await fixture({ listed: 2, spare: 1 });
     const [a, b] = f.ids as [string, string];

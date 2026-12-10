@@ -7,6 +7,7 @@ const svc = vi.hoisted(() => ({
   uploadTrack: vi.fn(),
   renameTrack: vi.fn(),
   setTrackHidden: vi.fn(),
+  deleteTrack: vi.fn(),
   getTrackAudio: vi.fn(),
 }));
 vi.mock("@/server/music/library", () => svc);
@@ -14,7 +15,7 @@ vi.mock("@/server/db/pool", () => ({ getPool }));
 vi.mock("@/server/drive/drive", () => ({ getDrive }));
 
 import { GET, POST } from "./tracks/route";
-import { PATCH } from "./tracks/[id]/route";
+import { DELETE, PATCH } from "./tracks/[id]/route";
 import { PUT } from "./tracks/[id]/hidden/route";
 import { GET as AUDIO } from "./tracks/[id]/audio/route";
 
@@ -411,6 +412,67 @@ describe("music routes", () => {
         const r = await AUDIO(audioReq(), idParams(ID));
         expect([r.status, await r.json()]).toEqual([status, { error: { code } }]);
       }
+    });
+  });
+  describe("DELETE track", () => {
+    const SUB = "22222222-2222-4222-8222-222222222222";
+    const del = (id = ID, auth = true) =>
+      DELETE(
+        new Request(`http://x/api/music/tracks/${id}`, {
+          method: "DELETE",
+          headers: auth ? { authorization: "Bearer t" } : {},
+        }),
+        idParams(id),
+      );
+
+    it("non-canonical id is 404 with no service call", async () => {
+      fakeAuth(["simap:admin"]);
+      const r = await del("nope");
+      expect([r.status, await r.json()]).toEqual([404, { error: { code: "not_found" } }]);
+      expect(svc.deleteTrack).not.toHaveBeenCalled();
+    });
+
+    it("Admin token calls deleteTrack(pool, getDrive, scope, { sub, isAdmin: true }, id) and returns 200 { id } with no-store", async () => {
+      fakeAuth(["simap:admin"]);
+      svc.deleteTrack.mockResolvedValue({ ok: true, value: { id: ID } });
+      const r = await del();
+      expect([r.status, await r.json()]).toEqual([200, { id: ID }]);
+      expect(r.headers.get("Cache-Control")).toBe("no-store");
+      const [pool, drive, scope, actor, id] = svc.deleteTrack.mock.calls[0];
+      expect(pool).toBe(getPool.mock.results[0].value);
+      expect(drive).toBe(getDrive);
+      expect(scope.orgId).toBe("o1");
+      expect(actor).toEqual({ sub: SUB, isAdmin: true });
+      expect(id).toBe(ID);
+    });
+
+    it("User token passes isAdmin false; the service's 422 not_allowed and 404 not_found are passed through", async () => {
+      fakeAuth(["simap:user"]);
+      for (const [status, code] of [
+        [422, "not_allowed"],
+        [404, "not_found"],
+      ] as const) {
+        svc.deleteTrack.mockResolvedValueOnce({ ok: false, status, code });
+        const r = await del();
+        expect([r.status, await r.json()]).toEqual([status, { error: { code } }]);
+        expect(svc.deleteTrack.mock.calls.at(-1)?.[3]).toEqual({ sub: SUB, isAdmin: false });
+      }
+    });
+
+    it("no pool is 503 with no service call", async () => {
+      fakeAuth(["simap:admin"]);
+      getPool.mockReturnValue(null as never);
+      const r = await del();
+      expect([r.status, await r.json()]).toEqual([503, { error: { code: "unavailable" } }]);
+      expect(svc.deleteTrack).not.toHaveBeenCalled();
+    });
+
+    it("missing token is 401 from the wrapper and the service is never called", async () => {
+      fakeAuth(["simap:admin"]);
+      globalThis.__simapAuth!.deps.verifier = { verify: async () => ({ ok: false }) } as never;
+      const r = await del(ID, false);
+      expect(r.status).toBe(401);
+      expect(svc.deleteTrack).not.toHaveBeenCalled();
     });
   });
 });
