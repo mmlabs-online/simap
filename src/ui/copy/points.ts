@@ -15,6 +15,7 @@ export const pointsCopy = {
     rules: "Automatic cookies",
     cutoff: "Early check-in cutoff",
     kudos: "Send a cookie",
+    music: "Music",
     limits: "Manager and Admin limits",
   },
   master: {
@@ -59,6 +60,13 @@ export const pointsCopy = {
       label: "Send limit per pair",
       hint: "Most sends two members can exchange per calendar month (UTC+7), both directions together. 1 to 10.",
     },
+  },
+  music: {
+    note: "Cookies a member pays in the lounge. Only while cookies are on. 0 means free.",
+    upload: { label: "Upload price", hint: "Cookies to upload a track. 0 to 1000." },
+    queue: { label: "Queue price", hint: "Cookies to queue a track. 0 to 1000." },
+    skip: { label: "Skip price", hint: "Cookies to skip the playing track. 0 to 1000." },
+    free: "Free: no cookies are charged.",
   },
   limits: {
     managerGrantCap: {

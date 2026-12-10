@@ -17,7 +17,7 @@ const jsonRes = (body: unknown, status = 200) =>
 const ok = { settings: POINTS_DEFAULTS, updatedAt: null, updatedBy: null };
 
 describe("points-api get", () => {
-  it("parses settings with all 14 keys", async () => {
+  it("parses settings with all 17 keys", async () => {
     const a = fake(() => jsonRes(ok));
     expect(await a.api.get()).toEqual({ ok: true, value: POINTS_DEFAULTS });
     expect(a.calls[0][0]).toBe("/api/admin/points/settings");
@@ -45,7 +45,7 @@ describe("points-api get", () => {
 });
 
 describe("points-api put", () => {
-  it("sends PUT with exactly the 14 keys", async () => {
+  it("sends PUT with exactly the 19 keys", async () => {
     const a = fake(() => jsonRes(ok));
     const r = await a.api.put({ ...POINTS_DEFAULTS, enabled: true });
     expect(r.ok).toBe(true);
@@ -61,16 +61,16 @@ describe("points-api put", () => {
     const a = fake(() => jsonRes(ok));
     await a.api.put({ ...POINTS_DEFAULTS, enabled: true }, POINTS_DEFAULTS);
     const body = JSON.parse(a.calls[0][1]?.body as string);
-    expect(Object.keys(body)).toHaveLength(14);
+    expect(Object.keys(body)).toHaveLength(17);
     expect(body).not.toHaveProperty("checkinOn");
     expect(body).not.toHaveProperty("checkinPoints");
   });
-  it("sends all 16 keys when the check-in rule changed", async () => {
+  it("sends all 19 keys when the check-in rule changed", async () => {
     for (const change of [{ checkinOn: true }, { checkinPoints: 3 }]) {
       const a = fake(() => jsonRes(ok));
       await a.api.put({ ...POINTS_DEFAULTS, ...change }, POINTS_DEFAULTS);
       const body = JSON.parse(a.calls[0][1]?.body as string);
-      expect(Object.keys(body)).toHaveLength(16);
+      expect(Object.keys(body)).toHaveLength(19);
       expect(body).toMatchObject(change);
     }
   });

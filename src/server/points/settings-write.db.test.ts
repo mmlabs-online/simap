@@ -91,6 +91,46 @@ describe("points settings write (db)", () => {
     expect(await audits(other.orgId)).toHaveLength(0);
   });
 
+  it("saves the three music prices and reads them back; one Save writes one audit row with old and new; a Save with no change writes none; a 14-key save keeps them", async () => {
+    const { orgId, scope } = newOrg();
+    const other = newOrg();
+    const actor = randomUUID();
+    await pool.query("insert into points_settings (org_id) values ($1)", [other.orgId]);
+    const next = {
+      ...POINTS_DEFAULTS,
+      musicUploadPrice: 0,
+      musicQueuePrice: 5,
+      musicSkipPrice: 1000,
+    };
+    const v = await savePointsSettings(pool, scope, actor, next);
+    expect(v.settings).toMatchObject({
+      musicUploadPrice: 0,
+      musicQueuePrice: 5,
+      musicSkipPrice: 1000,
+    });
+    expect((await readPointsSettingsAdmin(pool, scope)).settings).toEqual(next);
+    const a = await audits(orgId);
+    expect(a).toHaveLength(1);
+    expect(a[0].meta).toEqual({
+      changed: {
+        musicUploadPrice: { old: 1, new: 0 },
+        musicQueuePrice: { old: 1, new: 5 },
+        musicSkipPrice: { old: 2, new: 1000 },
+      },
+    });
+    await savePointsSettings(pool, scope, actor, next);
+    expect(await audits(orgId)).toHaveLength(1);
+    const { musicUploadPrice: _u, musicQueuePrice: _q, musicSkipPrice: _s, ...noPrices } = next;
+    const kept = await savePointsSettings(pool, scope, actor, { ...noPrices, kudosPoints: 9 });
+    expect(kept.settings).toMatchObject({
+      musicQueuePrice: 5,
+      musicSkipPrice: 1000,
+      kudosPoints: 9,
+    });
+    expect((await readPointsSettingsAdmin(pool, other.scope)).settings).toEqual(POINTS_DEFAULTS);
+    expect(await audits(other.orgId)).toHaveLength(0);
+  });
+
   it("an actor with no member row shows displayName null", async () => {
     const { scope } = newOrg();
     const v = await savePointsSettings(pool, scope, randomUUID(), {

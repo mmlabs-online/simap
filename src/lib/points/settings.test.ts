@@ -5,6 +5,8 @@ import {
   KUDOS_PAIR_LIMIT_MIN,
   KUDOS_WEEKLY_BUDGET_MAX,
   MANAGER_MONTHLY_BUDGET_MAX,
+  MUSIC_PRICE_MAX,
+  MUSIC_PRICE_MIN,
   POINTS_DEFAULTS,
   POINTS_SETTINGS_COLUMNS,
   POINTS_VALUE_MAX,
@@ -31,6 +33,9 @@ describe("points settings", () => {
       managerGrantCap: 50,
       managerMonthlyBudget: 300,
       adminGrantCap: 500,
+      musicUploadPrice: 1,
+      musicQueuePrice: 1,
+      musicSkipPrice: 2,
     });
   });
 
@@ -61,6 +66,10 @@ describe("points settings", () => {
     ]) {
       expect(p).toBeGreaterThanOrEqual(POINTS_VALUE_MIN);
       expect(p).toBeLessThanOrEqual(POINTS_VALUE_MAX);
+    }
+    for (const p of [d.musicUploadPrice, d.musicQueuePrice, d.musicSkipPrice]) {
+      expect(p).toBeGreaterThanOrEqual(MUSIC_PRICE_MIN);
+      expect(p).toBeLessThanOrEqual(MUSIC_PRICE_MAX);
     }
     expect(d.kudosPairLimit).toBeGreaterThanOrEqual(KUDOS_PAIR_LIMIT_MIN);
     expect(d.kudosPairLimit).toBeLessThanOrEqual(KUDOS_PAIR_LIMIT_MAX);

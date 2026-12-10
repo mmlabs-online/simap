@@ -106,6 +106,9 @@ describe("points routes", () => {
       managerGrantCap: 50,
       managerMonthlyBudget: 300,
       adminGrantCap: 500,
+      musicUploadPrice: 1,
+      musicQueuePrice: 1,
+      musicSkipPrice: 2,
     });
     const r = await SETTINGS(req("/api/points/settings"), ctx);
     expect(r.status).toBe(200);
@@ -114,6 +117,7 @@ describe("points routes", () => {
     expect(body.enabled).toBe(false);
     expect(body).not.toHaveProperty("managerGrantCap");
     expect(body).not.toHaveProperty("adminGrantCap");
+    expect([body.musicUploadPrice, body.musicQueuePrice, body.musicSkipPrice]).toEqual([1, 1, 2]);
   });
 
   it("points_off maps to 409 on every read and the limits", async () => {

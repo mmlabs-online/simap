@@ -5,6 +5,9 @@ import {
   KUDOS_PAIR_LIMIT_MIN,
   KUDOS_WEEKLY_BUDGET_MAX,
   MANAGER_MONTHLY_BUDGET_MAX,
+  MUSIC_PRICE_KEYS,
+  MUSIC_PRICE_MAX,
+  MUSIC_PRICE_MIN,
   POINTS_SETTINGS_COLUMNS,
   POINTS_VALUE_MAX,
   POINTS_VALUE_MIN,
@@ -56,16 +59,29 @@ const POINTS_VALUE_KEYS = [
 const inRange = (n: number, min: number, max: number) =>
   Number.isInteger(n) && n >= min && n <= max;
 
-/** A settings PUT: the two check-in rule keys (SIM-191) may be absent, then the stored values are kept. */
-export type PointsSettingsPut = Omit<PointsSettings, "checkinOn" | "checkinPoints"> &
-  Partial<Pick<PointsSettings, "checkinOn" | "checkinPoints">>;
+/** A settings PUT: the two check-in rule keys (SIM-191) and the three music price keys (SIM-197) may be absent, then the stored values are kept. */
+type OptionalKey = "checkinOn" | "checkinPoints" | (typeof MUSIC_PRICE_KEYS)[number];
+export type PointsSettingsPut = Omit<PointsSettings, OptionalKey> &
+  Partial<Pick<PointsSettings, OptionalKey>>;
 
-/** PTS-02: the 14 legacy keys or all 16, strict. Wrong shape or type = body (400); out of range or cross-field = points (422). */
+/** PTS-02: the 14 legacy keys, plus the check-in pair and/or the price trio (14, 16, 17 or 19 keys), strict. Wrong shape or type = body (400); out of range or cross-field = points (422). */
 export function validatePointsSettingsPut(body: unknown): Result<PointsSettingsPut> {
   if (!isRecord(body)) return { ok: false, field: "body" };
   const all = Object.keys(POINTS_SETTINGS_COLUMNS);
-  const legacy = all.filter((k) => !(CHECKIN_RULE_KEYS as readonly string[]).includes(k));
-  if (!hasExactKeys(body, all) && !hasExactKeys(body, legacy)) return { ok: false, field: "body" };
+  const base = all.filter(
+    (k) =>
+      !(CHECKIN_RULE_KEYS as readonly string[]).includes(k) &&
+      !(MUSIC_PRICE_KEYS as readonly string[]).includes(k),
+  );
+  const shapes = [
+    [],
+    [...CHECKIN_RULE_KEYS],
+    [...MUSIC_PRICE_KEYS],
+    [...CHECKIN_RULE_KEYS, ...MUSIC_PRICE_KEYS],
+  ];
+  if (!shapes.some((extra) => hasExactKeys(body, [...base, ...extra]))) {
+    return { ok: false, field: "body" };
+  }
   for (const [k, v] of Object.entries(body)) {
     if (BOOLEAN_FIELDS.has(k) ? typeof v !== "boolean" : typeof v !== "number") {
       return { ok: false, field: "body" };
@@ -78,6 +94,9 @@ export function validatePointsSettingsPut(body: unknown): Result<PointsSettingsP
     if (!inRange(s[k as keyof PointsSettings] as number, POINTS_VALUE_MIN, POINTS_VALUE_MAX)) {
       return bad();
     }
+  }
+  for (const k of MUSIC_PRICE_KEYS) {
+    if (Object.hasOwn(body, k) && !inRange(s[k], MUSIC_PRICE_MIN, MUSIC_PRICE_MAX)) return bad();
   }
   if (
     !inRange(s.checkinCutoffMinutes, 0, 24 * 60 - CUTOFF_STEP_MINUTES) ||

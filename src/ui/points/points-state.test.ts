@@ -16,6 +16,7 @@ import {
   initialForm,
   isDirty,
   minutesToTime,
+  musicPriceIsFree,
   setField,
   settingsFromForm,
   settleSave,
@@ -47,6 +48,9 @@ const CUSTOM: PointsSettings = {
   managerGrantCap: 20,
   managerMonthlyBudget: 100,
   adminGrantCap: 900,
+  musicUploadPrice: 0,
+  musicQueuePrice: 3,
+  musicSkipPrice: 1000,
 };
 
 describe("canManagePoints", () => {
@@ -93,7 +97,7 @@ describe("formFromSettings / settingsFromForm", () => {
       "500",
     ]);
   });
-  it("round trips defaults and a custom row with exactly the 14 keys", () => {
+  it("round trips defaults and a custom row with exactly the 19 keys", () => {
     for (const s of [POINTS_DEFAULTS, CUSTOM]) {
       const r = settingsFromForm(formFromSettings(s));
       expect(r).toEqual({ ok: true, value: s });
@@ -132,6 +136,22 @@ describe("validateForm", () => {
       const over = key === "managerGrantCap" ? { managerMonthlyBudget: "0" } : {};
       expect(validateForm(draft({ ...over, [key]: high }))[key]).toBeUndefined();
     }
+  });
+  it("music prices: 0..1000 accepted; 1.5, -1, 1001 and empty give a field error; 0 reads free", () => {
+    for (const key of ["musicUploadPrice", "musicQueuePrice", "musicSkipPrice"] as const) {
+      for (const v of ["0", "1", "1000"])
+        expect(validateForm(draft({ [key]: v }))[key]).toBeUndefined();
+      for (const v of ["1.5", "-1", "1001", "", " "]) {
+        expect(validateForm(draft({ [key]: v }))[key], `${key} ${v}`).toBeTruthy();
+      }
+    }
+    expect(musicPriceIsFree("0")).toBe(true);
+    expect(musicPriceIsFree(" 0 ")).toBe(true);
+    for (const v of ["", "1", "00.5", "10", "abc"]) expect(musicPriceIsFree(v)).toBe(false);
+    const r = settingsFromForm(draft({ musicUploadPrice: " 0 ", musicSkipPrice: "7" }));
+    expect(
+      r.ok && [r.value.musicUploadPrice, r.value.musicQueuePrice, r.value.musicSkipPrice],
+    ).toEqual([0, 1, 7]);
   });
   it("checkinPoints range", () => {
     for (const v of ["0", "1001", "abc"])

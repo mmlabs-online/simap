@@ -51,7 +51,7 @@ describe("PointsSettingsView", () => {
     const controls = [...html.matchAll(/<(?:input|select) [^>]*>/g)]
       .map((m) => m[0])
       .filter((t) => !t.includes('role="switch"'));
-    expect(controls).toHaveLength(11);
+    expect(controls).toHaveLength(14);
     for (const c of controls) {
       const id = /id="([^"]+)"/.exec(c)![1];
       expect(html).toContain(`<label for="${id}"`);
@@ -59,8 +59,8 @@ describe("PointsSettingsView", () => {
     const switches = html.match(/<input [^>]*role="switch"[^>]*>/g)!;
     expect(switches).toHaveLength(5);
     for (const s of switches) expect(s).toContain("aria-describedby=");
-    expect(html.match(/<fieldset/g)).toHaveLength(5);
-    expect(html.match(/<legend/g)).toHaveLength(5);
+    expect(html.match(/<fieldset/g)).toHaveLength(6);
+    expect(html.match(/<legend/g)).toHaveLength(6);
     expect(html).toContain('inputMode="numeric"');
   });
   it("first check-in rule sits before the early bonus, off, 2", () => {
@@ -136,8 +136,8 @@ describe("PointsSettingsView", () => {
           .trim(),
       ),
     );
-    expect(labels).toHaveLength(11);
-    expect(new Set(labels).size).toBe(11);
+    expect(labels).toHaveLength(14);
+    expect(new Set(labels).size).toBe(14);
     for (const rule of [
       pointsCopy.rules.checkinFirst,
       pointsCopy.rules.checkinEarly,

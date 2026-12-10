@@ -18,6 +18,10 @@ export type PointsSettings = {
   managerGrantCap: number;
   managerMonthlyBudget: number;
   adminGrantCap: number;
+  /** Lounge music prices in cookies (PTS-12, D182); 0 = free. */
+  musicUploadPrice: number;
+  musicQueuePrice: number;
+  musicSkipPrice: number;
 };
 
 /** Equal to the column defaults of `points_settings` (a DB test checks it). */
@@ -38,6 +42,9 @@ export const POINTS_DEFAULTS: PointsSettings = {
   managerGrantCap: 50,
   managerMonthlyBudget: 300,
   adminGrantCap: 500,
+  musicUploadPrice: 1,
+  musicQueuePrice: 1,
+  musicSkipPrice: 2,
 };
 
 /** Settings key -> `points_settings` column. */
@@ -58,10 +65,19 @@ export const POINTS_SETTINGS_COLUMNS: Record<keyof PointsSettings, string> = {
   managerGrantCap: "manager_grant_cap",
   managerMonthlyBudget: "manager_monthly_budget",
   adminGrantCap: "admin_grant_cap",
+  musicUploadPrice: "music_upload_price",
+  musicQueuePrice: "music_queue_price",
+  musicSkipPrice: "music_skip_price",
 };
 
 /** The two keys added by SIM-191; a PUT may omit both (previous clients). */
 export const CHECKIN_RULE_KEYS = ["checkinOn", "checkinPoints"] as const;
+
+/** The three music price keys (SIM-197); a PUT sends all three or none (previous clients). */
+export const MUSIC_PRICE_KEYS = ["musicUploadPrice", "musicQueuePrice", "musicSkipPrice"] as const;
+/** 0 = free (PTS-12), so not `POINTS_VALUE_MIN`. */
+export const MUSIC_PRICE_MIN = 0;
+export const MUSIC_PRICE_MAX = 1000;
 
 export const POINTS_VALUE_MIN = 1;
 export const POINTS_VALUE_MAX = 1000;
