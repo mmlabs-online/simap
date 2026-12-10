@@ -14,6 +14,7 @@ import { NotificationsProvider } from "./notifications/NotificationsProvider";
 import { RequestBadgeProvider, useRequestBadge } from "./requests/useRequestBadge";
 import { ReportProvider, useReport } from "./report/ReportProvider";
 import { PointsGateProvider, usePointsGate } from "./points/points-gate";
+import { useOwnBalance } from "./points/useOwnBalance";
 import { useSession, useShellActions } from "./session";
 import { SeasonController } from "./shell/SeasonController";
 import { FirstRoomResolver } from "./shell/FirstRoomResolver";
@@ -32,6 +33,7 @@ function ShellWithBadge({ children }: { children: ReactNode }) {
   const { openWhatsNew } = useAnnouncements();
   const { roomId } = useShownRoom();
   const pointsOn = usePointsGate().on;
+  const cookieBalance = useOwnBalance(pathname);
   useTabTitle();
   usePushOpenRoom();
   return (
@@ -55,6 +57,7 @@ function ShellWithBadge({ children }: { children: ReactNode }) {
         onReport={() => openReport()}
         bell={<NotificationBell pathname={pathname} />}
         onWhatsNew={openWhatsNew}
+        cookieBalance={cookieBalance}
       >
         {children}
       </AppShellView>

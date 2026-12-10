@@ -1084,6 +1084,9 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 - [ ] Nav rail on desktop and bottom bar on mobile, org name and switcher (AUT-06), avatar and role badge, "refresh
   permissions", sign-out. The room switcher lives only on the check-in room view (PRE-01), not in the shell (Ming,
   2026-11-27).
+- [ ] While points are on for the org (PTS-02), the header shows the member's own cookie balance in the current org
+  (cookie icon + number, PTS-05) just left of the theme toggle, linking to My Portal → Cookies; hidden while points are
+  off or the balance cannot be read. It refreshes on each page navigation (BUG-024).
 - [ ] Pages: Dashboard, Rooms and Room detail (Manager+, D108), Room editor (Admin), Members (Users: OQ-58), Devices
   (Manager+, D69), Approvals (Manager+), My Portal (every tier, D70). There is no "My requests" entry for any tier; own requests live
   in My Portal → My seat (D74). The home page stays the Dashboard unless OQ-54 changes it. The My Portal badge
@@ -2295,6 +2298,7 @@ the settings row) and needs PRE-15.
   there (PTS-03). A Manager sees only the grants and mission approvals they made (OQ-144).
 - [ ] A Manager+ grants from the member page (or member card) with a dialog showing their remaining monthly budget.
 - [ ] Keyboard-operable, screen-reader labelled, works at 390 px.
+- [ ] The spend balance also shows in the app header (SHL-01), linking here.
 
 **PTS-06 Missions** (P2; D163, D165)
 - [ ] A Manager+ creates a mission: title (1–100), description (≤ 1,000), optional external link (`https` only, e.g. a

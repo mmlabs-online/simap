@@ -5,11 +5,13 @@ import { Avatar } from "./Avatar";
 import { Button, IconButton } from "./Button";
 import { APP_VERSION } from "./app-version";
 import { Card } from "./Card";
+import { CookieIcon } from "./CookieIcon";
 import { shellCopy } from "./copy/shell";
 import { HelpFab } from "./HelpFab";
 import { Icon } from "./Icon";
 import { NavGroup } from "./NavGroup";
 import { NavLink } from "./NavLink";
+import { formatPoints } from "./points/history-format";
 import { badgeText } from "./requests/request-badge";
 import { RoleBadge } from "./RoleBadge";
 import type { ShellActions } from "./session";
@@ -37,6 +39,7 @@ export function AppShellView({
   onReport,
   bell,
   onWhatsNew,
+  cookieBalance,
   children,
 }: {
   session: Session | null;
@@ -58,6 +61,8 @@ export function AppShellView({
   bell?: ReactNode;
   /** Opens the current announcement in a dialog (help-menu "What's new" entry). */
   onWhatsNew?: () => void;
+  /** The member's own spend balance in this org (BUG-024); null or missing (points off, unknown): not shown. */
+  cookieBalance?: number | null;
   children: ReactNode;
 }) {
   const navItems = session
@@ -163,6 +168,17 @@ export function AppShellView({
           )}
 
           <div className="flex-1" />
+
+          {session && cookieBalance != null && (
+            <a
+              href="/portal?tab=points"
+              aria-label={shellCopy.cookieBalance.label(formatPoints(cookieBalance))}
+              className="inline-flex min-h-control flex-none items-center gap-1 whitespace-nowrap rounded-lg px-2 text-label tabular-nums text-text-primary hover:bg-canvas"
+            >
+              <CookieIcon className="shrink-0" />
+              {formatPoints(cookieBalance)}
+            </a>
+          )}
 
           <ThemeToggle />
 

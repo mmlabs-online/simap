@@ -7,6 +7,7 @@ import { AppShellView } from "./AppShellView";
 import { devTokenCopy } from "./copy/dev-token";
 import { reportCopy } from "./copy/report";
 import { shellCopy } from "./copy/shell";
+import { formatPoints } from "./points/history-format";
 
 const render = (tier: Tier | null, pathname = "/") =>
   renderToStaticMarkup(
@@ -653,5 +654,50 @@ describe("AppShellView sidebar rail (SIM-086)", () => {
     expect(on).not.toContain("cookie.png");
     expect(hrefs(shell())).not.toContain("/missions");
     expect(hrefs(shell(false))).not.toContain("/missions");
+  });
+});
+
+describe("AppShellView cookie balance (BUG-024)", () => {
+  const shell = (props: { cookieBalance?: number | null }, signedIn = true) =>
+    renderToStaticMarkup(
+      <AppShellView
+        session={
+          signedIn ? { tier: "user", email: "an.nguyen@example.invalid", orgName: "Tổ chức" } : null
+        }
+        pathname="/"
+        actions={{}}
+        {...props}
+      >
+        <p>x</p>
+      </AppShellView>,
+    );
+  const header = (html: string) => /<header[\s\S]*<\/header>/.exec(html)![0];
+  const link = 'href="/portal?tab=points"';
+
+  it("cookieBalance renders in the header, before the theme toggle, with accessible name and Cookies-tab link", () => {
+    const h = header(shell({ cookieBalance: 120 }));
+    expect(h).toContain(link);
+    expect(h).toContain(`aria-label="${shellCopy.cookieBalance.label(formatPoints(120))}"`);
+    expect(h).toContain('aria-label="Cookies: 120"');
+    expect(h).toContain("/sprites/cookie.png");
+    expect(h).toContain(`>${formatPoints(120)}<`);
+    expect(h.indexOf(link)).toBeLessThan(h.indexOf(shellCopy.actions.toggleTheme));
+  });
+
+  it("no cookie balance when cookieBalance is null or omitted", () => {
+    expect(header(shell({ cookieBalance: null }))).not.toContain(link);
+    expect(header(shell({}))).not.toContain(link);
+  });
+
+  it("cookie balance 0 still renders", () => {
+    expect(header(shell({ cookieBalance: 0 }))).toContain('aria-label="Cookies: 0"');
+  });
+
+  it("no cookie balance when signed out", () => {
+    expect(header(shell({ cookieBalance: 120 }, false))).not.toContain(link);
+  });
+
+  it("large balance uses formatPoints grouping", () => {
+    expect(header(shell({ cookieBalance: 12345 }))).toContain(`>${formatPoints(12345)}<`);
   });
 });

@@ -85,6 +85,8 @@ export const shellCopy = {
     signOut: "Sign out",
     toggleTheme: "Toggle light/dark theme",
   },
+  /** The header cookie balance (BUG-024); `amount` is already formatted with formatPoints. */
+  cookieBalance: { label: (amount: string) => `Cookies: ${amount}` },
   roomSwitcher: {
     label: "Room",
     placeholder: "Select a room",
