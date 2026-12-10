@@ -44,6 +44,8 @@ Admins price items on the Characters page; members see prices, unlock items and 
 - Manual: Admin and member walk-through in `pnpm dev`.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-10, batch 2026-12-10-4); questions 1–8 answered with the plan defaults (purchase ref = request id; owned items stay wearable when hidden; no split).
+- Merge approved (2026-12-10, batch 2026-12-10-4)
 Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket cho PTS-06 đến PTS-09").
 
 ## Handoff
