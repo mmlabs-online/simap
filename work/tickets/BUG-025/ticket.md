@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | REVIEW |
+| State | REWORK |
 | Severity | S3 |
 | Priority | P2 |
 | Size | S |
@@ -13,7 +13,7 @@
 | Introduced in | unknown (PRE-01 "Who's here" list; thanks button added by the kudos tickets) |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-10 |
 | Claimed by | claude@2026-12-10T13:30Z |
 | PR | — |
