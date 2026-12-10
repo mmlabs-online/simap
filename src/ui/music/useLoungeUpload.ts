@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { LoungeApi } from "./lounge-api";
+import { loungeOutcome, requestIdFor, uploadRequestKey, type RequestRef } from "./lounge-cost";
 import {
   loungeUploadEffects,
   loungeUploadGate,
@@ -19,6 +20,10 @@ export function useLoungeUpload(o: {
   roomId: string;
   quota: MemberQuota | null;
   full: boolean;
+  /** The upload + queue price the member sees, null while no price is shown. */
+  price: number | null;
+  /** The balance covers the price (or none applies). */
+  canPay: boolean;
   after: (e: LoungeUploadEffects) => void;
 }) {
   const [form, setForm] = useState<UploadForm>(emptyUploadForm);
@@ -26,6 +31,7 @@ export function useLoungeUpload(o: {
   const [uploading, setUploading] = useState(false);
   const [cancelled, setCancelled] = useState(false);
   const seq = useRef(0);
+  const reqRef = useRef<RequestRef | null>(null);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
 
@@ -35,18 +41,23 @@ export function useLoungeUpload(o: {
   };
 
   const submit = async () => {
-    if (!form.file || uploading) return;
+    if (!form.file || uploading || !o.canPay) return;
     if (!loungeUploadGate(form, { busy: false, quota: o.quota, full: o.full }).open) return;
     const id = ++seq.current;
     const ac = new AbortController();
     controller.current = ac;
     resetNotes();
     setUploading(true);
+    // D168: the id stays for the same file, title and artist while the outcome is unknown, so a re-submit replays.
+    const ref = (reqRef.current = requestIdFor(reqRef.current, uploadRequestKey(form), () =>
+      crypto.randomUUID(),
+    ));
     const result = await o.api.upload(
       o.roomId,
-      { file: form.file, query: uploadQuery(form) },
+      { file: form.file, query: uploadQuery(form), requestId: ref.id, expectedPrice: o.price },
       ac.signal,
     );
+    if (loungeOutcome(result) !== "unknown" && reqRef.current === ref) reqRef.current = null;
     controller.current = null;
     setUploading(false);
     const effects = loungeUploadEffects(result);
@@ -67,6 +78,7 @@ export function useLoungeUpload(o: {
     /** Collapse: clears the form and the notes. */
     reset: () => {
       seq.current++;
+      reqRef.current = null;
       resetNotes();
       setForm(emptyUploadForm());
     },

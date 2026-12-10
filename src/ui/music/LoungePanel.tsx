@@ -1,6 +1,6 @@
 "use client";
 
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { useEffect, useId, useRef } from "react";
 import type { IconName } from "@/lib/icons";
 import { formatDuration } from "@/lib/music/format";
@@ -11,6 +11,18 @@ import { CLIP } from "../clip";
 import { musicCopy } from "../copy/music";
 import { Icon } from "../Icon";
 import type { LoungeApi } from "./lounge-api";
+import type { PointsMemberApi } from "../points/points-member-api";
+import {
+  addPrice,
+  costCheck,
+  costReason,
+  expectedPriceOf,
+  skipControl,
+  skipPrice,
+  uploadPrice,
+  type LoungeCost,
+} from "./lounge-cost";
+import { BalanceLine, PricedText } from "./LoungePrice";
 import type { MusicApi } from "./music-api";
 import type { Refresh } from "./music-panel-actions";
 import { uploadedByText } from "./music-state";
@@ -28,6 +40,11 @@ export type LoungePanelViewProps = {
   checkedInHere: boolean;
   /** Shows Remove. A display gate only: the server enforces Admin. */
   isAdmin: boolean;
+  /** The viewer's member id (null until known): decides whether the playing item is one's own. */
+  ownMemberId: string | null;
+  /** Prices and balance (PTS-12); `off` while points are off. */
+  cost: LoungeCost;
+  onRetryCost: () => void;
   busy: boolean;
   error: string | null;
   announce: string;
@@ -56,8 +73,18 @@ export type LoungePanelViewProps = {
     onDelete: (trackId: string) => void;
     onRetry: () => void;
   };
+  /** Skip on the playing item. `confirm` is the open paid-skip confirm with the price the member saw. */
+  skip: {
+    confirm: { itemId: string; price: number } | null;
+    onAsk: (itemId: string, price: number) => void;
+    onCancel: () => void;
+    onSkip: (item: LoungeItemDto, own: boolean, price: number | null) => void;
+  };
   /** "Upload MP3" for a member checked in here (PRE-15). Only one of Add track, My uploads and Upload is open. */
-  upload: { open: boolean; onToggle: () => void } & Omit<LoungeUploadFormProps, "full">;
+  upload: { open: boolean; onToggle: () => void } & Omit<
+    LoungeUploadFormProps,
+    "full" | "price" | "costBlock"
+  >;
 };
 
 const uploaderLine = (item: LoungeItemDto): string | null =>
@@ -82,7 +109,16 @@ export function LoungePanelView(p: LoungePanelViewProps) {
   const addId = useId();
   const mineId = useId();
   const uploadId = useId();
-  const v = loungeView(p.state, { checkedInHere: p.checkedInHere, isAdmin: p.isAdmin });
+  const pointsOn = p.cost.kind === "on";
+  const v = loungeView(p.state, {
+    checkedInHere: p.checkedInHere,
+    isAdmin: p.isAdmin,
+    memberId: p.ownMemberId,
+    pointsOn,
+  });
+  const addShown = expectedPriceOf(p.cost, addPrice);
+  const uploadShown = expectedPriceOf(p.cost, uploadPrice);
+  const uploadBlock = costReason(costCheck(p.cost, uploadPrice));
   const guard = (fn: () => void) => () => {
     if (!p.busy) fn();
   };
@@ -149,7 +185,7 @@ export function LoungePanelView(p: LoungePanelViewProps) {
                 <li
                   key={item.id}
                   aria-current={head ? "true" : undefined}
-                  className={`flex items-center gap-3 px-3 py-2 ${head ? "bg-ink-tint" : ""}`}
+                  className={`flex items-center gap-3 px-3 py-2 ${head ? "flex-wrap bg-ink-tint" : ""}`}
                 >
                   <span
                     aria-hidden
@@ -192,6 +228,18 @@ export function LoungePanelView(p: LoungePanelViewProps) {
                       {copy.remove}
                     </Button>
                   )}
+                  {head && v.skip?.itemId === item.id && (
+                    <SkipControl
+                      item={item}
+                      own={v.skip.own}
+                      cost={p.cost}
+                      busy={p.busy}
+                      confirm={p.skip.confirm?.itemId === item.id ? p.skip.confirm : null}
+                      onAsk={(price) => p.skip.onAsk(item.id, price)}
+                      onCancel={p.skip.onCancel}
+                      onSkip={(price) => p.skip.onSkip(item, v.skip!.own, price)}
+                    />
+                  )}
                 </li>
               );
             })}
@@ -201,14 +249,24 @@ export function LoungePanelView(p: LoungePanelViewProps) {
 
       <section className="flex flex-col gap-3">
         {!v.canAdd && <p className="text-label text-text-secondary">{copy.checkInToListen}</p>}
+        {v.canAdd && p.cost.kind !== "off" && (
+          <div className="flex flex-col gap-1">
+            <BalanceLine cost={p.cost} onRetry={p.onRetryCost} />
+            {pointsOn && <p className="text-caption text-text-secondary">{copy.restartNote}</p>}
+          </div>
+        )}
         <div
           role="group"
           aria-label={copy.actionsLabel}
           className="flex gap-1 rounded-xl border border-border bg-ink-tint p-1"
         >
           {v.canAdd && (
-            <TabToggle icon="add" open={p.add.open} controls={addId} onToggle={p.add.onToggle}>
-              {copy.addOpen}
+            <TabToggle icon="add" open={p.add.open} controls={addId} onToggle={p.add.onToggle} wrap>
+              {addShown === null ? (
+                copy.addOpen
+              ) : (
+                <PricedText lead={copy.addPriced} price={addShown} />
+              )}
             </TabToggle>
           )}
           {v.canAdd && (
@@ -217,8 +275,13 @@ export function LoungePanelView(p: LoungePanelViewProps) {
               open={p.upload.open}
               controls={uploadId}
               onToggle={p.upload.onToggle}
+              wrap
             >
-              {copy.uploadOpen}
+              {uploadShown === null ? (
+                copy.uploadOpen
+              ) : (
+                <PricedText lead={copy.uploadPriced} price={uploadShown} />
+              )}
             </TabToggle>
           )}
           <TabToggle
@@ -234,13 +297,26 @@ export function LoungePanelView(p: LoungePanelViewProps) {
         {v.canAdd && (
           <div id={addId} hidden={!p.add.open}>
             {p.add.open && (
-              <AddSection add={p.add} busy={p.busy} excludeIds={v.queuedTrackIds} full={v.full} />
+              <AddSection
+                add={p.add}
+                busy={p.busy}
+                excludeIds={v.queuedTrackIds}
+                full={v.full}
+                cost={p.cost}
+              />
             )}
           </div>
         )}
         {v.canAdd && (
           <div id={uploadId} hidden={!p.upload.open}>
-            {p.upload.open && <LoungeUploadForm {...p.upload} full={v.full} />}
+            {p.upload.open && (
+              <LoungeUploadForm
+                {...p.upload}
+                full={v.full}
+                price={uploadShown}
+                costBlock={uploadBlock}
+              />
+            )}
           </div>
         )}
         <div id={mineId} hidden={!p.mine.open}>
@@ -267,7 +343,9 @@ function TabToggle(p: {
   controls: string;
   onToggle: () => void;
   mineToggle?: boolean;
-  children: string;
+  /** A priced label wraps instead of being cut at narrow widths. */
+  wrap?: boolean;
+  children: ReactNode;
 }) {
   return (
     <button
@@ -283,7 +361,7 @@ function TabToggle(p: {
       }`}
     >
       <Icon name={p.icon} size={18} />
-      <span className={CLIP}>{p.children}</span>
+      <span className={p.wrap ? "break-words text-center leading-tight" : CLIP}>{p.children}</span>
     </button>
   );
 }
@@ -293,8 +371,10 @@ function AddSection(p: {
   busy: boolean;
   excludeIds: string[];
   full: boolean;
+  cost: LoungeCost;
 }) {
   const { add } = p;
+  const price = expectedPriceOf(p.cost, addPrice);
   if (add.status === "idle" || add.status === "loading") {
     return <p className="text-label text-text-secondary">{pickerCopy.loading}</p>;
   }
@@ -316,8 +396,8 @@ function AddSection(p: {
       onQuery={add.onQuery}
       onPick={add.onAdd}
       busy={p.busy}
-      disabledNote={p.full ? copy.full : undefined}
-      actionLabel={copy.addLabel}
+      disabledNote={p.full ? copy.full : (costReason(costCheck(p.cost, addPrice)) ?? undefined)}
+      actionLabel={price === null ? copy.addLabel : (t) => copy.addLabelPriced(t, price)}
       meta={(t) => uploadedByText(t.uploadedByName, t.uploadedByDeactivated, t.uploadedAt)}
     />
   );
@@ -366,6 +446,104 @@ export function cancelOnEscape(
   e.preventDefault();
   e.stopPropagation();
   onCancel();
+}
+
+/** Skip on the playing item: free on one's own, "Skip · N cookies" with an inline confirm on another's (PTS-12). */
+function SkipControl(p: {
+  item: LoungeItemDto;
+  own: boolean;
+  cost: LoungeCost;
+  busy: boolean;
+  confirm: { itemId: string; price: number } | null;
+  onAsk: (price: number) => void;
+  onCancel: () => void;
+  onSkip: (price: number | null) => void;
+}) {
+  const title = p.item.track.title;
+  const ctl = skipControl({ cost: p.cost, own: p.own, title });
+  const confirming = ctl !== null && ctl.confirm && p.confirm !== null;
+  const questionId = useId();
+  const noteId = useId();
+  const boxRef = useRef<HTMLDivElement>(null);
+  const was = useRef(false);
+  // Keep takes focus when the confirm opens; closing it without a skip returns focus to the Skip button.
+  useEffect(() => {
+    const at = (sel: string) =>
+      boxRef.current?.querySelector(sel) as HTMLElement | null | undefined;
+    if (confirming) at("[data-skip-keep]")?.focus();
+    else if (was.current) at("[data-skip-item-id]")?.focus();
+    was.current = confirming;
+  }, [confirming]);
+  if (ctl === null) return null;
+  const check = costCheck(p.cost, skipPrice);
+  const reason = ctl.confirm ? costReason(check) : null;
+  const spend = p.cost.kind === "on" ? (p.cost.spend ?? 0) : 0;
+  const guard = (fn: () => void) => () => {
+    if (!p.busy) fn();
+  };
+  const label =
+    ctl.priceShown === null ? ctl.text : <PricedText lead={copy.skip} price={ctl.priceShown} />;
+  return (
+    <div ref={boxRef} className="contents">
+      {confirming && p.confirm ? (
+        <div
+          role="group"
+          aria-labelledby={questionId}
+          className="flex basis-full flex-col gap-2"
+          onKeyDown={(e) => cancelOnEscape(e, p.onCancel)}
+        >
+          <p id={questionId} className="break-words text-label">
+            {copy.skipConfirm(title, p.confirm.price, spend)}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="tonal"
+              className="min-h-11"
+              aria-disabled={p.busy || !check.ok || undefined}
+              onClick={guard(() => {
+                if (check.ok) p.onSkip(p.confirm!.price);
+              })}
+            >
+              {copy.skipConfirmGo(p.confirm.price)}
+            </Button>
+            <Button
+              variant="tonal"
+              className="min-h-11"
+              data-skip-keep
+              aria-disabled={p.busy || undefined}
+              onClick={guard(p.onCancel)}
+            >
+              {copy.skipKeep}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <Button
+            variant="text"
+            size="sm"
+            className="min-h-11"
+            data-skip-item-id={p.item.id}
+            aria-label={ctl.aria}
+            aria-disabled={p.busy || reason !== null || undefined}
+            aria-describedby={reason ? noteId : undefined}
+            onClick={guard(() => {
+              if (reason !== null) return;
+              if (ctl.confirm && ctl.priceShown !== null) p.onAsk(ctl.priceShown);
+              else p.onSkip(null);
+            })}
+          >
+            {label}
+          </Button>
+          {reason && (
+            <p id={noteId} className="basis-full text-caption text-text-secondary">
+              {reason}
+            </p>
+          )}
+        </>
+      )}
+    </div>
+  );
 }
 
 function OwnRow(p: {
@@ -448,8 +626,11 @@ export type LoungePanelProps = {
   state: MusicStateDto | null;
   checkedInHere: boolean;
   isAdmin: boolean;
+  /** The viewer's member id; null until known or for a super-admin. */
+  ownMemberId: string | null;
   loungeApi: LoungeApi;
   musicApi: MusicApi;
+  pointsApi: PointsMemberApi;
   refresh: Refresh;
   refreshPresence: () => void;
 };
@@ -464,6 +645,9 @@ export function LoungePanel(p: LoungePanelProps) {
       state={state}
       checkedInHere={p.checkedInHere}
       isAdmin={p.isAdmin}
+      ownMemberId={p.ownMemberId}
+      cost={m.cost}
+      onRetryCost={m.reloadCost}
       busy={m.ui.busy}
       error={m.ui.error}
       announce={m.ui.announce}
@@ -478,9 +662,22 @@ export function LoungePanel(p: LoungePanelProps) {
         onQuery: m.setQuery,
         onAdd: (id) => {
           const t = m.library.tracks.find((x) => x.id === id);
-          if (t) void m.actions.add(p.roomId, t);
+          if (t) void m.actions.add(p.roomId, t, expectedPriceOf(m.cost, addPrice));
         },
         onRetry: m.library.reload,
+      }}
+      skip={{
+        confirm: m.skipConfirm,
+        onAsk: (itemId, price) => m.setSkipConfirm({ itemId, price }),
+        onCancel: () => m.setSkipConfirm(null),
+        onSkip: (item, own, price) => {
+          m.setSkipConfirm(null);
+          void m.actions.skip(
+            p.roomId,
+            { id: item.id, title: item.track.title },
+            { own, expectedPrice: price },
+          );
+        },
       }}
       mine={{
         open: m.mineOpen,

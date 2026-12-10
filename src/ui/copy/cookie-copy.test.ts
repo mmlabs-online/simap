@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { musicCopy } from "./music";
 import { charactersCopy } from "./characters";
 import { kudosCopy } from "./kudos";
 import { missionsCopy } from "./missions";
@@ -30,6 +31,25 @@ describe("templates agree in number", () => {
       "Lan sent you a cookie: +1 cookie.",
     );
     expect(kinds.kudos_received({ amount: 5 })).toBe("Someone sent you a cookie: +5 cookies.");
+  });
+
+  it("lounge prices", () => {
+    const c = musicCopy.lounge;
+    expect(c.priced("Add", 1)).toBe("Add · 1 cookie");
+    expect(c.priced("Upload and queue", 2)).toBe("Upload and queue · 2 cookies");
+    expect(c.priced("Add", 1000)).toBe("Add · 1,000 cookies");
+    expect(c.priced("Add", 0)).toBe("Add · free");
+    expect(c.addLabelPriced("T", 1)).toBe("Add T to the queue, 1 cookie");
+    expect(c.addLabelPriced("T", 0)).toBe("Add T to the queue, free");
+    expect(c.needMore(1, 0)).toBe("You need 1 more cookie. You have 0 cookies.");
+    expect(c.needMore(2, 1)).toBe("You need 2 more cookies. You have 1 cookie.");
+    expect(c.skipConfirm("T", 2, 12)).toBe(
+      "Skip T for 2 cookies? You have 12 cookies; 10 cookies left after.",
+    );
+    expect(c.skipConfirm("T", 1, 1)).toBe(
+      "Skip T for 1 cookie? You have 1 cookie; 0 cookies left after.",
+    );
+    expect(c.skipConfirmGo(1000)).toBe("Skip for 1,000 cookies");
   });
 
   it("shop", () => {

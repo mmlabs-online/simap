@@ -47,6 +47,21 @@ describe("HistoryList", () => {
     expect(html.match(/<li/g)).toHaveLength(2);
   });
 
+  it("music rows show their label and the track title, no granter line and no Reverse", () => {
+    for (const [source, label, amount] of [
+      ["music_refund", "Track refund", 1],
+      ["music_skip", "Skipped a track", -2],
+    ] as const) {
+      const html = render({
+        items: [item({ source, amount, reason: "Bài ca không quên", actor: null })],
+      });
+      expect(html).toContain(label);
+      expect(html).toContain("Bài ca không quên");
+      expect(html).not.toContain("From");
+      expect(html).not.toContain(">Reverse<");
+    }
+  });
+
   it("an early check-in row shows its date only, never a time", () => {
     const html = render({
       items: [item({ source: "checkin_early", createdAt: null, reason: null, actor: null })],

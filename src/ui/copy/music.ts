@@ -1,4 +1,5 @@
 import { MUSIC_LIMITS } from "@/lib/music/types";
+import { cookieNumber, cookieWord, cookies } from "./cookies";
 
 const MB = MUSIC_LIMITS.fileBytes / 1024 ** 2;
 const MINUTES = MUSIC_LIMITS.durationMs / 60_000;
@@ -86,6 +87,34 @@ export const musicCopy = {
     checkInToListen: "Check in to this room to listen and add tracks.",
     addNotAllowed: "Only a member checked in to this room can add tracks.",
     removeNotAllowed: "Only an Admin can remove tracks from the queue.",
+    priceFree: "free",
+    /** The plain-text form of a priced label ("Add · 1 cookie", "Upload and queue · free"). */
+    priced: (lead: string, price: number) => `${lead} · ${price === 0 ? "free" : cookies(price)}`,
+    addPriced: "Add",
+    uploadPriced: "Upload MP3",
+    uploadAndQueue: "Upload and queue",
+    addLabelPriced: (title: string, price: number) =>
+      `Add ${title} to the queue, ${price === 0 ? "free" : cookies(price)}`,
+    balance: "Your balance:",
+    balanceLoading: "Loading your balance…",
+    balanceFailed: "Your balance could not be loaded.",
+    retryCost: "Try again",
+    needMore: (need: number, spend: number) =>
+      `You need ${cookieNumber(need)} more ${cookieWord(need)}. You have ${cookies(spend)}.`,
+    costLoading: "Loading prices…",
+    costFailed: "Prices or your cookies could not be loaded.",
+    restartNote:
+      "If the server restarts, tracks still waiting in the queue are lost and not refunded.",
+    skip: "Skip",
+    skipFree: "Skip (free)",
+    skipAria: (visible: string, title: string) => `${visible}, ${title}`,
+    skipConfirm: (title: string, price: number, spend: number) =>
+      `Skip ${title} for ${cookies(price)}? You have ${cookies(spend)}; ${cookies(spend - price)} left after.`,
+    skipConfirmGo: (price: number) => `Skip for ${cookies(price)}`,
+    skipKeep: "Keep playing",
+    skipped: (title: string) => `Skipped ${title}.`,
+    skipStale: "That track already ended. Nothing was charged.",
+    skipNotAllowed: "You cannot skip this track now.",
     mineOpen: "My uploads",
     mineEmpty: "You have not uploaded any tracks.",
     deleteOwn: "Delete my upload",
@@ -99,6 +128,8 @@ export const musicCopy = {
       not_checked_in_here: "Check in to this room to add tracks.",
       track_hidden: "This track is hidden and cannot be added. The list was refreshed.",
       not_found: "This track is no longer available. The list was refreshed.",
+      not_enough_points: "You do not have enough cookies. Your balance was refreshed.",
+      price_changed: "Prices changed. Check the new price and try again.",
     } as Record<string, string>,
     uploadOpen: "Upload MP3",
     uploadFileLabel: "MP3 file",
@@ -122,6 +153,8 @@ export const musicCopy = {
       not_checked_in_here: "Check in to this room to upload tracks.",
       not_found: "This room is no longer available.",
       licence_not_confirmed: "Confirm that you have the right to play this track.",
+      not_enough_points: "You do not have enough cookies. Your balance was refreshed.",
+      price_changed: "Prices changed. Check the new price and try again.",
     } as Record<string, string>,
   },
   /** The shared track picker (jukebox playlist, lounge queue). */

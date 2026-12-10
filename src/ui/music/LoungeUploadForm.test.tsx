@@ -19,6 +19,8 @@ const props = (over: Partial<LoungeUploadFormProps> = {}): LoungeUploadFormProps
   cancelled: false,
   quota: null,
   full: false,
+  price: null,
+  costBlock: null,
   onPick: noop,
   onTitle: noop,
   onArtist: noop,
@@ -88,5 +90,27 @@ describe("LoungeUploadForm", () => {
     expect(render({ cancelled: true })).toMatch(
       new RegExp(`role="status"[^>]*>${musicCopy.upload.cancelled}<`),
     );
+  });
+  it("submit reads the priced label with an aria-hidden icon, free at 0, plain when no price", () => {
+    const html = render({ price: 2 });
+    expect(html).toContain("Upload and queue");
+    expect(html).toMatch(/aria-hidden="true"[^>]*\/>[^<]*2 cookies/);
+    expect(render({ price: 0 })).toContain("Upload and queue · free");
+    expect(render({ price: 0 })).not.toContain("cookie");
+    const plain = render();
+    expect(plain).toContain(`>${musicCopy.upload.submit}<`);
+    expect(plain).not.toContain("cookie");
+  });
+  it("costBlock disables submit and links the hint; the form's own reason comes first", () => {
+    const html = render({ costBlock: "You need 1 more cookie. You have 0 cookies." });
+    const hint = html.match(/aria-describedby="([^"]+-hint)"/)?.[1];
+    expect(html).toContain(`id="${hint}"`);
+    expect(html).toContain("You need 1 more cookie.");
+    expect(html).toMatch(
+      /type="submit"[^>]*aria-disabled="true"|aria-disabled="true"[^>]*type="submit"/,
+    );
+    const full = render({ costBlock: "You need 1 more cookie.", full: true });
+    expect(full).toContain(copy.uploadBlocked.queueFull);
+    expect(full).not.toContain("You need 1 more cookie.");
   });
 });

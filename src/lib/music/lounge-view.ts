@@ -10,16 +10,33 @@ export type LoungeView = {
   canRemove: boolean;
   full: boolean;
   queuedTrackIds: string[];
+  /** The Skip button of the playing head: shown to a member checked in here; another's item only while points are on. */
+  skip: { itemId: string; own: boolean } | null;
 };
 
 /** What the lounge panel shows for a state and the viewer (PRE-15). */
 export function loungeView(
   state: MusicStateDto,
-  who: { checkedInHere: boolean; isAdmin: boolean },
+  who: {
+    checkedInHere: boolean;
+    isAdmin: boolean;
+    memberId?: string | null;
+    pointsOn?: boolean;
+  },
 ): LoungeView {
   const items = state.queue;
+  const playing = state.status === "playing" ? (items[0] ?? null) : null;
+  const memberId = who.memberId ?? null;
+  const own = playing !== null && memberId !== null && playing.addedBy.memberId === memberId;
+  const canSkip =
+    playing !== null &&
+    who.checkedInHere &&
+    !who.isAdmin &&
+    memberId !== null &&
+    (own || !!who.pointsOn);
   return {
-    playing: state.status === "playing" ? (items[0] ?? null) : null,
+    playing,
+    skip: canSkip ? { itemId: playing.id, own } : null,
     items,
     canAdd: who.checkedInHere,
     canRemove: who.isAdmin,

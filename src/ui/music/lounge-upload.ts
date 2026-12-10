@@ -49,6 +49,8 @@ export type LoungeUploadEffects = {
   reloadLibrary: boolean;
   refresh: boolean;
   refreshPresence: boolean;
+  /** The price or the balance may have changed: reload them. */
+  reloadCost: boolean;
 };
 
 /** Pure input refusals: the server changed nothing and the shared state is untouched. */
@@ -70,6 +72,16 @@ const LIBRARY_CHANGED = new Set([
   "library_full",
 ]);
 
+/** Outcomes after which the shown price or balance may be stale (a refused charge, or the charge may have happened). */
+const COST_RELOAD = new Set([
+  "price_changed",
+  "not_enough_points",
+  "cancelled",
+  "unavailable",
+  "internal",
+  "drive_error",
+]);
+
 /** What the panel does after an upload answered. */
 export function loungeUploadEffects(result: RoomMusicResult<LoungeUploadDto>): LoungeUploadEffects {
   if (result.ok) {
@@ -80,6 +92,7 @@ export function loungeUploadEffects(result: RoomMusicResult<LoungeUploadDto>): L
       reloadLibrary: true,
       refresh: true,
       refreshPresence: false,
+      reloadCost: true,
     };
   }
   const { code } = result;
@@ -91,5 +104,6 @@ export function loungeUploadEffects(result: RoomMusicResult<LoungeUploadDto>): L
     reloadLibrary: LIBRARY_CHANGED.has(code),
     refresh: !INPUT_REFUSALS.has(code),
     refreshPresence: code === "not_checked_in" || code === "not_checked_in_here",
+    reloadCost: COST_RELOAD.has(code),
   };
 }
