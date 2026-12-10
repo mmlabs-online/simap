@@ -4,7 +4,14 @@ import { MUSIC_LIMITS } from "./types";
 // Lounge queue model (PRE-15): strict FIFO over an in-memory state. A track end needs no timer: every read or write
 // settles the state past ended tracks by their stored durations, so the result equals a timer's (PRE-13).
 
-export type LoungeItem = { id: string; trackId: string; memberId: string; durationMs: number };
+export type LoungeItem = {
+  id: string;
+  trackId: string;
+  memberId: string;
+  durationMs: number;
+  /** The queue price paid for this item, 0 when free (PTS-12, OQ-200); never sent to clients. */
+  paid: number;
+};
 
 /** `items` is never empty (an empty queue is `undefined`); `items[0]` plays and started at `headStartedAtMs`. */
 export type LoungeState = { workDate: string; headStartedAtMs: number; items: LoungeItem[] };

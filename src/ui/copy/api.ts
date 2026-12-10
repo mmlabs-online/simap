@@ -147,6 +147,7 @@ export const apiCopy = {
     self_kudos: "You cannot send a cookie to yourself.",
     kudos_budget: "You have no sends left this week.",
     kudos_pair_limit: "You two have reached this month's send limit.",
+    price_changed: "The price changed. Check the new price and try again.",
     not_enough_points: "You do not have enough cookies for this item.",
     already_unlocked: "You already own this item.",
     item_locked: "This look wears an item you have not unlocked.",

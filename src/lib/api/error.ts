@@ -144,6 +144,7 @@ export const API_ERROR_CODES = [
   "kudos_budget",
   "kudos_pair_limit",
   "not_enough_points",
+  "price_changed",
   "already_unlocked",
   "item_locked",
   "invalid_title",

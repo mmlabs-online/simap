@@ -1,4 +1,5 @@
 import { MUSIC_LIMITS } from "@/lib/music/types";
+import { EXPECTED_PRICE_MAX_ADD, EXPECTED_PRICE_MAX_UPLOAD } from "@/lib/points/music-charge";
 import { text } from "./map-item";
 import { isCanonicalUuid } from "./uuid";
 
@@ -48,6 +49,50 @@ export function parseUploadQuery(
   return {
     ok: true,
     value: { title, artist: params.get("artist"), licence: params.get("licence") },
+  };
+}
+
+/**
+ * Query shape of the lounge member upload: as `parseUploadQuery` plus the optional `requestId` (uuid) and
+ * `expectedPrice` (integer 0..2000, upload + queue), each once (400).
+ */
+export function parseLoungeUploadQuery(params: URLSearchParams):
+  | {
+      ok: true;
+      value: {
+        title: string;
+        artist: string | null;
+        licence: string | null;
+        requestId: string | null;
+        expectedPrice: number | null;
+      };
+    }
+  | { ok: false; status: 400; code: "invalid_request" } {
+  const keys = [...params.keys()];
+  if (
+    keys.some((k) => ![...KEYS, "requestId", "expectedPrice"].includes(k)) ||
+    new Set(keys).size !== keys.length
+  )
+    return bad;
+  const title = params.get("title");
+  if (title === null) return bad;
+  const requestId = params.get("requestId");
+  if (requestId !== null && !isCanonicalUuid(requestId)) return bad;
+  const price = params.get("expectedPrice");
+  if (
+    price !== null &&
+    !(/^(0|[1-9][0-9]{0,3})$/.test(price) && Number(price) <= EXPECTED_PRICE_MAX_UPLOAD)
+  )
+    return bad;
+  return {
+    ok: true,
+    value: {
+      title,
+      artist: params.get("artist"),
+      licence: params.get("licence"),
+      requestId,
+      expectedPrice: price === null ? null : Number(price),
+    },
   };
 }
 
@@ -154,6 +199,38 @@ export function validatePickBody(
 /** Body of `POST /api/rooms/[id]/music/playlist`: exactly `{ trackId }`. */
 export function validatePlaylistAddBody(body: unknown): BodyResult<{ trackId: string }> {
   return validateSkipBody(body);
+}
+
+/**
+ * Body of `POST /api/rooms/[id]/music/queue`: `{ trackId, requestId?, expectedPrice? }` (PTS-12). `requestId` is the
+ * browser request id (D168), `expectedPrice` the queue price the member saw.
+ */
+export function validateLoungeAddBody(
+  body: unknown,
+): BodyResult<{ trackId: string; requestId: string | null; expectedPrice: number | null }> {
+  if (!isPlainObject(body)) return bad;
+  const keys = Object.keys(body);
+  if (keys.some((k) => k !== "trackId" && k !== "requestId" && k !== "expectedPrice")) return bad;
+  const { trackId, requestId, expectedPrice } = body;
+  if (!isCanonicalUuid(trackId)) return bad;
+  if (requestId !== undefined && !isCanonicalUuid(requestId)) return bad;
+  if (
+    expectedPrice !== undefined &&
+    !(
+      Number.isInteger(expectedPrice) &&
+      (expectedPrice as number) >= 0 &&
+      (expectedPrice as number) <= EXPECTED_PRICE_MAX_ADD
+    )
+  )
+    return bad;
+  return {
+    ok: true,
+    value: {
+      trackId,
+      requestId: (requestId as string | undefined) ?? null,
+      expectedPrice: (expectedPrice as number | undefined) ?? null,
+    },
+  };
 }
 
 /** Body of `PUT /api/rooms/[id]/music/playlist/order`: exactly `{ trackIds }`, 0-100 distinct canonical uuids. */

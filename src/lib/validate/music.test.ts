@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  parseLoungeUploadQuery,
   parseUploadQuery,
   uploadFields,
   uploadLicence,
   validateHiddenBody,
+  validateLoungeAddBody,
   validatePickBody,
   validatePlaylistAddBody,
   validatePlaylistOrderBody,
@@ -199,5 +201,57 @@ describe("member upload validators", () => {
   });
   it("validateUploadQuery keeps its order: bad title with no licence is invalid_option", () => {
     expect(q("title=%20%20")).toMatchObject({ status: 422, code: "invalid_option" });
+  });
+});
+
+describe("lounge charge validators (SIM-195)", () => {
+  const T = "11111111-1111-4111-8111-111111111111";
+  const R = "2a2a2a2a-2222-4222-8222-22222222222b";
+  it("validateLoungeAddBody: { trackId } alone, with requestId and expectedPrice; refuses the rest", () => {
+    expect(validateLoungeAddBody({ trackId: T })).toEqual({
+      ok: true,
+      value: { trackId: T, requestId: null, expectedPrice: null },
+    });
+    expect(validateLoungeAddBody({ trackId: T, requestId: R, expectedPrice: 0 })).toEqual({
+      ok: true,
+      value: { trackId: T, requestId: R, expectedPrice: 0 },
+    });
+    expect(validateLoungeAddBody({ trackId: T, expectedPrice: 1000 }).ok).toBe(true);
+    const bad = [
+      { trackId: T, extra: 1 },
+      { trackId: T, requestId: R.toUpperCase() },
+      { trackId: T, requestId: "x" },
+      { trackId: T, requestId: null },
+      ...[-1, 1001, 1.5, "1", null].map((expectedPrice) => ({ trackId: T, expectedPrice })),
+      { requestId: R },
+      null,
+    ];
+    for (const b of bad) expect(validateLoungeAddBody(b)).toMatchObject({ ok: false, status: 400 });
+  });
+  it("parseLoungeUploadQuery: accepts requestId and expectedPrice 0..2000; refuses the rest", () => {
+    const p = (x: string) => parseLoungeUploadQuery(new URLSearchParams(x));
+    expect(p(`title=a&requestId=${R}&expectedPrice=2000`)).toEqual({
+      ok: true,
+      value: { title: "a", artist: null, licence: null, requestId: R, expectedPrice: 2000 },
+    });
+    expect(p("title=a&expectedPrice=0")).toMatchObject({ ok: true });
+    expect(p("title=a")).toMatchObject({
+      ok: true,
+      value: { requestId: null, expectedPrice: null },
+    });
+    for (const x of [
+      "title=a&expectedPrice=2001",
+      "title=a&expectedPrice=01",
+      "title=a&expectedPrice=-1",
+      `title=a&requestId=${R}&requestId=${R}`,
+      "title=a&requestId=nope",
+      "title=a&x=1",
+    ])
+      expect(p(x)).toMatchObject({ ok: false, status: 400 });
+  });
+  it("parseUploadQuery and validateUploadQuery still refuse requestId and expectedPrice (Admin route strict)", () => {
+    expect(parseUploadQuery(new URLSearchParams(`title=a&requestId=${R}`)).ok).toBe(false);
+    expect(parseUploadQuery(new URLSearchParams("title=a&expectedPrice=1")).ok).toBe(false);
+    expect(q(`title=a&requestId=${R}`)).toMatchObject({ ok: false, status: 400 });
   });
 });

@@ -15,6 +15,9 @@ import { workDateUtc7 } from "@/lib/presence/work-date";
 import { isCanonicalUuid } from "@/lib/validate/uuid";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { chargeMusic, lockMemberForCharge } from "@/server/points/music-charge";
+import { refundQueueCharge } from "@/server/points/music-charge";
+import { findLedgerRowByKey } from "@/server/points/ledger";
 import { signalRoomLocal } from "@/server/realtime";
 import { visibleRoomSql } from "@/server/rooms/visibility";
 import { getLounge, type LoungeStore } from "./lounge-store";
@@ -33,15 +36,20 @@ export type LoungeRefusal =
   | Refusal<"not_a_lounge", 409>
   | Refusal<"already_queued", 409>
   | Refusal<"queue_limit", 409>
-  | Refusal<"queue_full", 409>;
+  | Refusal<"queue_full", 409>
+  | Refusal<"price_changed", 409>
+  | Refusal<"not_enough_points", 422>;
 export type LoungeResult<T> = { ok: true; value: T } | LoungeRefusal;
 
-// Lock order (SIM-160): lounge add takes the track row, then the member row, then the room row, all `for share`, and no
-// advisory lock (it never touches `jukebox_playlist_entries`). Nothing awaits the room task while holding a DB lock
-// except the add itself, which only delays that room's music reads.
+// Lock order (SIM-160, SIM-195): lounge add takes the track row `for share`, then the member row `for no key update`
+// (taken first and never upgraded, so two adds of one member queue instead of deadlocking; PTS-01), then the room row
+// `for share`, and no advisory lock (it never touches `jukebox_playlist_entries`). Nothing awaits the room task while
+// holding a DB lock except the add itself, which only delays that room's music reads.
 // Upload (SIM-185): the preflight takes room task, member row, room row (`for share`) and releases the task before the
-// Drive upload; the library store takes only the `simap.music:<org>` advisory lock, outside any room task, and never a
-// jukebox lock; the append takes the room task and only reads.
+// Drive upload; the library store takes the `simap.music:<org>` advisory lock, then (PTS-12) the member row
+// `for no key update`, outside any room task, and never a jukebox lock; no path takes the member row and then waits for
+// the advisory lock (the preflight's transaction has ended before the Drive call). The append takes the room task and
+// only reads.
 // Nothing here logs ids or state (no member id plus track id pair), and no audit row is written for a queue edit (PRE-15 Queue storage).
 
 type Upload = { name: string | null; deactivated: boolean; at: string };
@@ -195,9 +203,10 @@ export function clearLounge(
 }
 
 /**
- * Inside a transaction, after the caller's track lock if any. Takes the member row and the room row `for share`, then
- * refuses in this order: room (404), lounge (409), a member row (422), an active check-in (409), in this room (422).
- * Shared by add and upload.
+ * Inside a transaction, after the caller's track lock if any. Takes the member row (`memberLock`) and the room row
+ * `for share`, then refuses in this order: room (404), lounge (409), then `afterRoom` (the add's replay check, only
+ * with a member row; `true` ends the checks with `replay`), a member row (422), an active check-in (409), in this room
+ * (422). Shared by add and upload.
  */
 async function checkInLocked(
   c: TxClient,
@@ -207,14 +216,18 @@ async function checkInLocked(
   tier: Tier,
   roomId: string,
   today: string,
-): Promise<LoungeRefusal | { ok: true; member: { id: string; displayName: string } }> {
+  memberLock: "share" | "no key update" = "share",
+  afterRoom?: (memberId: string) => Promise<boolean>,
+): Promise<
+  LoungeRefusal | { ok: true; replay: boolean; member: { id: string; displayName: string } }
+> {
   const me =
     access === "super_admin"
       ? { rows: [] }
       : await orgQuery<{ id: string; display_name: string }>(
           c,
           scope,
-          "select id, display_name from members where org_id = $1 and sub = $2 and status = 'active' for share",
+          `select id, display_name from members where org_id = $1 and sub = $2 and status = 'active' for ${memberLock}`,
           [sub],
         );
   const room = await orgQuery<{ lounge: boolean }>(
@@ -227,6 +240,8 @@ async function checkInLocked(
   if (!room.rows[0]) return { ok: false, status: 404, code: "not_found" };
   if (!room.rows[0].lounge) return { ok: false, status: 409, code: "not_a_lounge" };
   const member = me.rows[0];
+  if (member && afterRoom && (await afterRoom(member.id)))
+    return { ok: true, replay: true, member: { id: member.id, displayName: member.display_name } };
   if (!member) return { ok: false, status: 422, code: "not_allowed" };
   // Lazy: presence/sql imports requests, which reaches this module; a static import would make a cycle.
   const { activeWhere, PRESENCE_FROM } = await import("@/server/presence/sql");
@@ -241,14 +256,20 @@ async function checkInLocked(
   if (!act.rows[0]) return { ok: false, status: 409, code: "not_checked_in" };
   if (act.rows[0].room_id !== roomId)
     return { ok: false, status: 422, code: "not_checked_in_here" };
-  return { ok: true, member: { id: member.id, displayName: member.display_name } };
+  return {
+    ok: true,
+    replay: false,
+    member: { id: member.id, displayName: member.display_name },
+  };
 }
 
 /**
- * PRE-15 add. Inside the room task, one transaction takes the locks and checks, in this order: room (404), lounge
- * (409), a member row (422), an active check-in (409), in this room (422), track (404), hidden (422). Then, after the
- * commit and before any memory write: already queued (409), 10 per member (409), 50 in all (409). Every refusal returns
- * before the queue is touched.
+ * PRE-15 add with the PTS-12 charge. Inside the room task: the stored queue is normalised first (it may write), then
+ * one transaction takes the locks and checks, in this order: track row, member row `for no key update`, room (404),
+ * lounge (409), a replay of `opts.requestId` (200, nothing written), a member row (422), an active check-in (409), in
+ * this room (422), track (404), hidden (422), the queue refusals on the in-memory state (409), then the charge
+ * (`price_changed` 409, `not_enough_points` 422) and its ledger row. A refusal commits nothing. After the commit, with
+ * no await in between, the item is appended (D183, OQ-194 a). `opts.expectedPrice` is the queue price the member saw.
  */
 export function addToLounge(
   db: Db,
@@ -258,24 +279,36 @@ export function addToLounge(
   tier: Tier,
   roomId: string,
   trackId: string,
+  opts: { requestId: string | null; expectedPrice: number | null } = {
+    requestId: null,
+    expectedPrice: null,
+  },
   deps: PlaybackDeps = getPlayback(),
   lounge: LoungeStore = getLounge(),
 ): Promise<LoungeResult<MusicStateDto>> {
   const org = scope.orgId;
   return deps.queue.run(keyOf(org, roomId), async (): Promise<LoungeResult<MusicStateDto>> => {
-    const today = workDateUtc7(new Date(deps.now()));
+    const now = deps.now();
+    const today = workDateUtc7(new Date(now));
+    // Before the charge transaction: a normalise may write (and must not sit inside it).
+    const n = await normalizeLocked(db, scope, roomId, now, lounge);
+    const requestId = opts.requestId ?? randomUUID();
+    const itemId = randomUUID();
     const out = await withTx(
       db,
       async (
         c,
       ): Promise<
         | LoungeRefusal
+        | { ok: true; replay: true }
         | {
             ok: true;
-            item: Omit<LoungeItem, "id">;
+            replay: false;
+            item: LoungeItem;
             track: JukeboxTrackDto;
             name: string;
             upload: Upload;
+            memberId: string;
           }
       > => {
         const t = isCanonicalUuid(trackId)
@@ -298,15 +331,51 @@ export function addToLounge(
               [trackId],
             )
           : { rows: [] };
-        const ck = await checkInLocked(c, scope, sub, access, tier, roomId, today);
+        const ck = await checkInLocked(
+          c,
+          scope,
+          sub,
+          access,
+          tier,
+          roomId,
+          today,
+          "no key update",
+          opts.requestId === null
+            ? undefined
+            : async (memberId) =>
+                (await findLedgerRowByKey(c, scope, memberId, "music_queue", requestId)) !== null,
+        );
         if (!ck.ok) return ck;
+        if (ck.replay) return { ok: true, replay: true };
         const member = { id: ck.member.id, display_name: ck.member.displayName };
         const tr = t.rows[0];
         if (!tr) return { ok: false, status: 404, code: "not_found" };
         if (tr.hidden) return { ok: false, status: 422, code: "track_hidden" };
+        const item: LoungeItem = {
+          id: itemId,
+          trackId,
+          memberId: member.id,
+          durationMs: tr.duration_ms,
+          paid: 0,
+        };
+        const plan = planAdd(n.state, item, now, lounge.reserved(org, roomId));
+        if (!plan.ok) return { ok: false, status: 409, code: plan.code };
+        const ch = await chargeMusic(c, scope, {
+          memberId: member.id,
+          actorSub: sub,
+          ref: requestId,
+          reason: tr.title,
+          parts: "queue",
+          expectedPrice: opts.expectedPrice,
+        });
+        if (!ch.ok)
+          return ch.code === "price_changed"
+            ? { ok: false, status: 409, code: ch.code }
+            : { ok: false, status: 422, code: ch.code };
         return {
           ok: true,
-          item: { trackId, memberId: member.id, durationMs: tr.duration_ms },
+          replay: false,
+          item: { ...item, paid: ch.paidQueue },
           track: { id: trackId, title: tr.title, artist: tr.artist, durationMs: tr.duration_ms },
           name: member.display_name,
           upload: {
@@ -314,26 +383,36 @@ export function addToLounge(
             deactivated: tr.uploaded_by_deactivated === true,
             at: new Date(tr.uploaded_at).toISOString(),
           },
+          memberId: member.id,
         };
       },
     );
     if (!out.ok) return out;
 
-    const now = deps.now();
-    const n = await normalizeLocked(db, scope, roomId, now, lounge);
-    const plan = planAdd(
-      n.state,
-      { id: randomUUID(), ...out.item },
-      now,
-      lounge.reserved(org, roomId),
-    );
-    if (!plan.ok) return { ok: false, status: 409, code: plan.code };
-    lounge.set(org, roomId, plan.next);
+    // No await from here to the store write (OQ-194 a). The re-plan at the later time can only be more permissive than
+    // the in-transaction plan (items ended, a new work date), and it keeps `plan.next` free of a stale work date.
+    const now2 = deps.now();
+    const cur = settle(lounge.get(org, roomId), now2);
+    if (out.replay) return { ok: true, value: dtoOf(roomId, cur, n.facts, now2) };
+    const final = planAdd(cur, out.item, now2, lounge.reserved(org, roomId));
+    if (!final.ok) {
+      // The in-transaction plan passed, so this cannot happen; no ids in the log.
+      console.error(JSON.stringify({ event: "lounge_add_not_queued" }));
+      if (out.item.paid > 0)
+        await refundQueueCharge(db, scope, {
+          memberId: out.memberId,
+          itemId,
+          amount: out.item.paid,
+          reason: out.track.title,
+        });
+      return { ok: false, status: 409, code: final.code };
+    }
+    lounge.set(org, roomId, final.next);
     signalRoomLocal(org, roomId, "music");
     n.facts.tracks.set(out.track.id, out.track);
     n.facts.names.set(out.item.memberId, out.name);
     n.facts.uploads.set(out.track.id, out.upload);
-    return { ok: true, value: dtoOf(roomId, plan.next, n.facts, now) };
+    return { ok: true, value: dtoOf(roomId, final.next, n.facts, now2) };
   });
 }
 
@@ -377,10 +456,11 @@ export function reserveLoungeUpload(
 }
 
 /**
- * After the upload's commit: releases the reservation and appends the track as the member's item. `value` is null when
- * the room is not (or no longer) a lounge or is disabled, or the append was refused: the track stays in the library only
- * and the caller answers with the room's current state. A member who checked out meanwhile still gets the item (PRE-15);
- * a track hidden or deleted meanwhile is trimmed by the read backstop.
+ * After the upload's commit: releases the reservation and appends the track as the member's item (`itemId` and the
+ * queue price `paid` come from the caller, which refunds `paid` when `queued` is false). `queued` is false when the room
+ * is not (or no longer) a lounge, is disabled or gone (a 404 refusal), or the append was refused: the track stays in
+ * the library only and the caller answers with the room's current state. A member who checked out meanwhile still
+ * gets the item (PRE-15); a track hidden or deleted meanwhile is trimmed by the read backstop.
  */
 export function appendUploadedTrack(
   db: Query,
@@ -388,13 +468,15 @@ export function appendUploadedTrack(
   roomId: string,
   reservation: UploadReservation,
   track: JukeboxTrackDto & { uploadedAt: string },
+  item: { id: string; paid: number },
   deps: PlaybackDeps = getPlayback(),
   lounge: LoungeStore = getLounge(),
-): Promise<LoungeResult<MusicStateDto | null>> {
+): Promise<LoungeResult<{ queued: boolean; state: MusicStateDto | null }>> {
   const org = scope.orgId;
+  const notQueued = { ok: true, value: { queued: false, state: null } } as const;
   return deps.queue.run(
     keyOf(org, roomId),
-    async (): Promise<LoungeResult<MusicStateDto | null>> => {
+    async (): Promise<LoungeResult<{ queued: boolean; state: MusicStateDto | null }>> => {
       reservation.release();
       const room = await orgQuery<{ disabled: boolean; lounge: boolean }>(
         db,
@@ -405,16 +487,17 @@ export function appendUploadedTrack(
       );
       const r = room.rows[0];
       if (!r) return { ok: false, status: 404, code: "not_found" };
-      if (!r.lounge || r.disabled) return { ok: true, value: null };
+      if (!r.lounge || r.disabled) return notQueued;
       const now = deps.now();
       const n = await normalizeLocked(db, scope, roomId, now, lounge);
       const plan = planAdd(
         n.state,
         {
-          id: randomUUID(),
+          id: item.id,
           trackId: track.id,
           memberId: reservation.member.id,
           durationMs: track.durationMs,
+          paid: item.paid,
         },
         now,
         lounge.reserved(org, roomId),
@@ -422,7 +505,7 @@ export function appendUploadedTrack(
       if (!plan.ok) {
         // The reservation held the slot, so this cannot happen; no ids in the log.
         console.error(JSON.stringify({ event: "lounge_upload_not_queued" }));
-        return { ok: true, value: null };
+        return notQueued;
       }
       lounge.set(org, roomId, plan.next);
       signalRoomLocal(org, roomId, "music");
@@ -434,7 +517,7 @@ export function appendUploadedTrack(
         deactivated: false,
         at: uploadedAt,
       });
-      return { ok: true, value: dtoOf(roomId, plan.next, n.facts, now) };
+      return { ok: true, value: { queued: true, state: dtoOf(roomId, plan.next, n.facts, now) } };
     },
   );
 }
