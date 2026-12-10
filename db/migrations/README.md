@@ -231,7 +231,7 @@ The app never migrates.
   deleted with the room, `on delete restrict` to the track). The position key is `deferrable initially immediate`: a
   reorder is one `update ... set position = <new>` statement, or run `set constraints
   jukebox_playlist_entries_org_room_position_key deferred` first; it cannot be an `on conflict` arbiter. Tracks are never
-  deleted: `music_tracks_never_deleted_trg` raises 55000 `music_tracks_never_deleted` (a future org purge must drop or
+  removed (Delete is a tombstone, SIM-183): `music_tracks_never_deleted_trg` raises 55000 `music_tracks_never_deleted` (a future org purge must drop or
   disable it in its own migration). Hiding a track (`hidden = true`) deletes its playlist entries in app code, in the
   same transaction (no trigger, so the audit sees the per-room edits). `rooms.music_lounge boolean not null default
   false` is metadata-only and unused until phase C. `map_items_seed` is redefined with the 79th library row `jukebox`
@@ -292,3 +292,15 @@ The app never migrates.
   withdraw (no key column changes) does not conflict with. Expand-only: the previous image ignores both tables.
   Rollback note: forward-only, so a new migration drops the triggers, the function and both tables; a future org purge
   must drop or disable the guard; rolling the app back needs nothing.
+- Music track tombstone (SIM-183, `20261210120000_music_track_tombstone.sql`): `music_tracks.deleted_at timestamptz` and
+  `deleted_by uuid` (a sub claim, no FK), both null, no default, check `music_tracks_deleted_check` (both null or both
+  set). `source text not null default 'admin'`, check `music_tracks_source_check` (`admin` / `lounge`): `admin` for every
+  existing row and every old-image insert, `lounge` written only by SIM-185 (member quota counts live lounge tracks).
+  Partial covering index `music_tracks_org_member_live_idx (org_id, uploaded_by, source) include (size_bytes) where
+  deleted_at is null` serves the per-member and per-org live-byte sums; queries must repeat `deleted_at is null`. The
+  never-deleted guard is unchanged (a tombstone is an UPDATE). Expand-only: the previous image lists its columns and
+  ignores the new ones. Rollback note: forward-only, so a later migration drops the index, both constraints and the
+  columns; do not roll the image back past SIM-184 once tracks are deleted (the old image would list them). Release this
+  migration before or with SIM-184. SIM-184 must delete the track's playlist entries in the same transaction as the
+  tombstone (the FK is `on delete restrict` and the row survives, so the DB does not force it); "never undone" and
+  "a deleted track is 404 / cannot be added" are app rules (SIM-184).

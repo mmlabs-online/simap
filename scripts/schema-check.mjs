@@ -265,6 +265,10 @@ try {
     "1 later run applies announcements",
     later.some((l) => l.includes("announcements")),
   );
+  check(
+    "1 later run applies music_track_tombstone",
+    later.some((l) => l.includes("music_track_tombstone")),
+  );
   const second = await run();
   check("1 second run is up to date", second.length === 1 && second[0] === "up to date");
 
@@ -3277,6 +3281,118 @@ try {
           (r) => r.music_lounge === false,
         ),
     );
+
+    // 32b tombstone and source (SIM-183)
+    {
+      const colRows = async (/** @type {string} */ col) =>
+        await rows(
+          `select data_type, is_nullable, column_default from information_schema.columns
+           where table_name = 'music_tracks' and column_name = $1`,
+          [col],
+        );
+      const [dAt] = await colRows("deleted_at");
+      const [dBy] = await colRows("deleted_by");
+      check(
+        "32b music_tracks.deleted_at (timestamptz) and deleted_by (uuid) exist, nullable, no default",
+        dAt?.data_type === "timestamp with time zone" &&
+          dAt.is_nullable === "YES" &&
+          dAt.column_default === null &&
+          dBy?.data_type === "uuid" &&
+          dBy.is_nullable === "YES" &&
+          dBy.column_default === null,
+      );
+      const [src] = await colRows("source");
+      check(
+        "32b music_tracks.source is text, not null, default 'admin'",
+        src?.data_type === "text" &&
+          src.is_nullable === "NO" &&
+          src.column_default === "'admin'::text",
+      );
+      const fresh = await newTrack(A.org);
+      const fr = (
+        await rows(`select deleted_at, deleted_by, source from music_tracks where id = $1`, [fresh])
+      )[0];
+      check(
+        "32b insert with the SIM-153 column list leaves deleted_at/deleted_by null and source 'admin'",
+        fr.deleted_at === null && fr.deleted_by === null && fr.source === "admin",
+      );
+      check(
+        "32b source 'lounge' accepted",
+        (await tx(q(`update music_tracks set source = 'lounge' where id = $1`, [fresh]), false)) ===
+          null,
+      );
+      check(
+        "32b source outside admin/lounge refused (23514 music_tracks_source_check)",
+        refused(
+          await tx(q(`update music_tracks set source = 'guest' where id = $1`, [fresh])),
+          "23514",
+          "music_tracks_source_check",
+        ) &&
+          refused(
+            await tx(q(`update music_tracks set source = 'Admin' where id = $1`, [fresh])),
+            "23514",
+            "music_tracks_source_check",
+          ),
+      );
+      check(
+        "32b source null refused (23502)",
+        refused(
+          await tx(q(`update music_tracks set source = null where id = $1`, [fresh])),
+          "23502",
+          undefined,
+        ),
+      );
+      check(
+        "32b one-sided deleted_at refused (23514 music_tracks_deleted_check)",
+        refused(
+          await tx(q(`update music_tracks set deleted_at = now() where id = $1`, [fresh])),
+          "23514",
+          "music_tracks_deleted_check",
+        ),
+      );
+      check(
+        "32b one-sided deleted_by refused (23514 music_tracks_deleted_check)",
+        refused(
+          await tx(q(`update music_tracks set deleted_by = $2 where id = $1`, [fresh, actor])),
+          "23514",
+          "music_tracks_deleted_check",
+        ),
+      );
+      check(
+        "32b null/null and set/set accepted (insert and update)",
+        (await tx(
+          q(`update music_tracks set deleted_at = now(), deleted_by = $2 where id = $1`, [
+            fresh,
+            actor,
+          ]),
+          false,
+        )) === null,
+      );
+      check(
+        "32b deleting a tombstoned track refused (55000 music_tracks_never_deleted)",
+        refused(
+          await tx(async () => {
+            await c.query(
+              `update music_tracks set deleted_at = now(), deleted_by = $2 where id = $1`,
+              [fresh, actor],
+            );
+            await c.query(`delete from music_tracks where id = $1`, [fresh]);
+          }),
+          "55000",
+          "music_tracks_never_deleted",
+        ),
+      );
+      check(
+        "32b music_tracks_org_member_live_idx is (org_id, uploaded_by, source) INCLUDE (size_bytes) WHERE (deleted_at IS NULL)",
+        (
+          await rows(
+            `select indexdef from pg_indexes where tablename = 'music_tracks' and indexname = 'music_tracks_org_member_live_idx'`,
+          )
+        )[0]?.indexdef.includes(
+          "(org_id, uploaded_by, source) INCLUDE (size_bytes) WHERE (deleted_at IS NULL)",
+        ) === true,
+      );
+    }
   }
 
   // 33 points ledger and settings (SIM-145)

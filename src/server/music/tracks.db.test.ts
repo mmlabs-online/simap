@@ -114,3 +114,80 @@ describe("trackById", () => {
     expect(calls).toEqual([]);
   });
 });
+
+describe("music_tracks tombstone", () => {
+  const tombstone = (id: string, at: string | null, by: string | null) =>
+    pool.query("update music_tracks set deleted_at = $2, deleted_by = $3 where id = $1", [
+      id,
+      at,
+      by,
+    ]);
+
+  it("a new track has deleted_at and deleted_by null", async () => {
+    const id = await insertTrack(newOrg().orgId);
+    const r = await pool.query("select deleted_at, deleted_by from music_tracks where id = $1", [
+      id,
+    ]);
+    expect(r.rows[0]).toEqual({ deleted_at: null, deleted_by: null });
+  });
+
+  it("refuses deleted_at without deleted_by (23514)", async () => {
+    const id = await insertTrack(newOrg().orgId);
+    await expect(tombstone(id, new Date().toISOString(), null)).rejects.toMatchObject({
+      code: "23514",
+      constraint: "music_tracks_deleted_check",
+    });
+  });
+
+  it("refuses deleted_by without deleted_at (23514)", async () => {
+    const id = await insertTrack(newOrg().orgId);
+    await expect(tombstone(id, null, randomUUID())).rejects.toMatchObject({
+      code: "23514",
+      constraint: "music_tracks_deleted_check",
+    });
+  });
+
+  it("accepts both set and keeps title, artist, uploader and licence fields", async () => {
+    const id = await insertTrack(newOrg().orgId, { title: "Sóng gió", artist: "Jack" });
+    const by = randomUUID();
+    await tombstone(id, new Date().toISOString(), by);
+    const r = await pool.query("select * from music_tracks where id = $1", [id]);
+    const row = r.rows[0];
+    expect(row.deleted_at).toBeInstanceOf(Date);
+    expect(row.deleted_by).toBe(by);
+    expect(row.title).toBe("Sóng gió");
+    expect(row.artist).toBe("Jack");
+    expect(row.uploaded_by).toBe(row.licence_confirmed_by);
+    expect(row.licence_confirmed_at).toBeInstanceOf(Date);
+  });
+
+  it("a tombstoned track still cannot be deleted (55000)", async () => {
+    const id = await insertTrack(newOrg().orgId);
+    await tombstone(id, new Date().toISOString(), randomUUID());
+    await expect(pool.query("delete from music_tracks where id = $1", [id])).rejects.toMatchObject({
+      code: "55000",
+    });
+  });
+});
+
+describe("music_tracks source", () => {
+  const sourceOf = async (id: string) =>
+    (await pool.query("select source from music_tracks where id = $1", [id])).rows[0].source;
+
+  it("an insert without source gets 'admin'", async () => {
+    expect(await sourceOf(await insertTrack(newOrg().orgId))).toBe("admin");
+  });
+
+  it("accepts 'lounge'", async () => {
+    const id = await insertTrack(newOrg().orgId);
+    await pool.query("update music_tracks set source = 'lounge' where id = $1", [id]);
+    expect(await sourceOf(id)).toBe("lounge");
+  });
+
+  it("refuses other values (23514)", async () => {
+    const id = await insertTrack(newOrg().orgId);
+    await expect(
+      pool.query("update music_tracks set source = 'guest' where id = $1", [id]),
+    ).rejects.toMatchObject({ code: "23514", constraint: "music_tracks_source_check" });
+  });
+});
