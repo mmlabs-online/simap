@@ -34,3 +34,7 @@ Fixes only the review.md Attempt 1 issues and the security-review.md yellow.
 
 ### Scope self-check
 Only the listed review issues were changed. The nits were left alone.
+
+## Rebase onto main (after SIM-173)
+- Conflict only in src/ui/points/PointsTabView.tsx; resolved by keeping both: `{p.crossOrg}` then `<RankingLink />`. No other conflicts, no other code changes.
+- Checks after rebase: format:check pass, typecheck pass, check:layers pass (2005 files, no violations), test pass.
