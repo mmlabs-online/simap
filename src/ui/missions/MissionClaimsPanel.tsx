@@ -8,7 +8,6 @@ import { Button } from "../Button";
 import { apiErrorMessage } from "../copy/api";
 import { missionsCopy } from "../copy/missions";
 import type { GrantLimits } from "../points/grant-form";
-import { formatPoints } from "../points/history-format";
 import { usePointsGate } from "../points/points-gate";
 import { createPointsMemberApi } from "../points/points-member-api";
 import { DecideDialog } from "./DecideDialog";
@@ -257,7 +256,7 @@ export function MissionClaimsPanel({
   const remaining = limits?.remaining ?? null;
   const budget =
     dialog === "approve" && limits !== null && limits.monthlyBudget !== null
-      ? missionsCopy.decide.budget(formatPoints(remaining ?? 0), formatPoints(limits.monthlyBudget))
+      ? missionsCopy.decide.budget(remaining ?? 0, limits.monthlyBudget)
       : null;
   const overBudget =
     dialog === "approve" &&

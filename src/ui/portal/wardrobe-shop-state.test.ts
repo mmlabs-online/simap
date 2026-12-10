@@ -58,7 +58,7 @@ describe("unlockCheck", () => {
 
   it("checkReason texts", () => {
     expect(checkReason({ ok: true })).toBeNull();
-    expect(checkReason({ ok: false, reason: "short", need: 40 })).toBe("You need 40 more points");
+    expect(checkReason({ ok: false, reason: "short", need: 40 })).toBe("You need 40 more cookies");
     expect(checkReason({ ok: false, reason: "loading" })).toBe(copy.shop.reasonLoading);
     expect(checkReason({ ok: false, reason: "unavailable" })).toBe(copy.shop.reasonUnavailable);
   });

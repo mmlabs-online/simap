@@ -108,7 +108,7 @@ describe("formErrorAction", () => {
     expect(formErrorAction({ code: "grant_limit", cap: 50 })).toEqual({
       kind: "inline",
       field: "reward",
-      text: "Up to 50 points per mission",
+      text: "Up to 50 cookies per mission",
     });
     expect(formErrorAction({ code: "grant_limit" })).toEqual({
       kind: "inline",

@@ -33,19 +33,23 @@ const submit = (html: string) =>
 describe("ThanksDialogView", () => {
   it("shows the title and the recipient name intact", () => {
     const html = render({ recipientName: "Nguyễn Thị Lan" });
-    expect(html).toContain("Send thanks");
+    expect(html).toContain("Send a cookie");
     expect(html).toContain("Nguyễn Thị Lan");
   });
   it("loading the budget disables submit", () => {
     const html = render({ budget: null });
     expect(submit(html)).toContain("disabled");
-    expect(html).toContain("Loading your thanks left");
+    expect(html).toContain("Loading your sends left");
   });
   it("summary: left, points and reset, linked to submit", () => {
     const html = render({ recipientName: "Lan" });
-    expect(html).toContain(
-      "Thanks left this week: 2 of 3. Lan gets 5 points. Resets on Monday (UTC+7).",
+    const summary = /<p id="sum"[^>]*>(.*?)<\/p>/.exec(html)?.[1] ?? "";
+    expect(summary.replace(/<[^>]*>/g, "")).toBe(
+      "Sends left this week: 2 of 3. Lan gets 5 cookies. Resets on Monday (UTC+7).",
     );
+    expect(
+      summary.match(/<img[^>]*src="\/sprites\/cookie\.png"[^>]*alt=""[^>]*width="16"/g),
+    ).toHaveLength(1);
     expect(html).toContain('id="sum"');
     expect(html).toContain('aria-describedby="sum"');
     expect(submit(html)).not.toContain("disabled");
@@ -53,7 +57,7 @@ describe("ThanksDialogView", () => {
   it("budget 0 disables submit and says so", () => {
     const html = render({ budget: { ...B, remaining: 0 } });
     expect(submit(html)).toContain("disabled");
-    expect(html).toContain("You have no thanks left this week.");
+    expect(html).toContain("You have no sends left this week.");
   });
   it("error is an alert", () => {
     expect(render({ error: "Nope" })).toMatch(/role="alert"[^>]*>Nope</);
@@ -67,8 +71,8 @@ describe("ThanksDialogView", () => {
   });
   it("sent state: status line, updated summary, no textarea, no Cancel, Close", () => {
     const html = render({ sent: true, budget: { ...B, remaining: 1 } });
-    expect(html).toMatch(/role="status"[^>]*>Thanks sent to Lan\.</);
-    expect(html).toContain("Thanks left this week: 1 of 3.");
+    expect(html).toMatch(/role="status"[^>]*>Cookie sent to Lan\.</);
+    expect(html).toContain("Sends left this week: 1 of 3.");
     expect(html).not.toContain("<textarea");
     expect(html).not.toContain("Cancel");
     expect(html).toMatch(/type="submit"[^>]*>Close</);

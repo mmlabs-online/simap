@@ -5,6 +5,7 @@ import type { MissionListItem } from "@/lib/points/missions";
 import { Button } from "../Button";
 import { Card } from "../Card";
 import { Pill } from "../Chip";
+import { CookieIcon } from "../CookieIcon";
 import { missionsCopy } from "../copy/missions";
 import { Icon } from "../Icon";
 import {
@@ -57,7 +58,7 @@ export function MissionCard({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h3 className="min-w-0 break-words text-title text-text-primary">{item.title}</h3>
         <span className="inline-flex items-center gap-1 text-label font-semibold text-text-primary">
-          <Icon name="star" size={16} filled />
+          <CookieIcon className="shrink-0" />
           {rewardText(item.rewardPoints)}
         </span>
       </div>

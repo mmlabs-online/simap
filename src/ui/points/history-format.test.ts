@@ -8,6 +8,7 @@ import {
   formatPoints,
   formatPointsDate,
   granterText,
+  entryLabel,
   sourceLabel,
 } from "./history-format";
 
@@ -33,8 +34,8 @@ describe("numbers", () => {
     expect(formatPoints(-15)).toBe("−15");
     expect(amountText(20)).toBe("+20");
     expect(amountText(-15)).toBe("−15");
-    expect(amountSpoken(20)).toBe("plus 20 points");
-    expect(amountSpoken(-1)).toBe("minus 1 point");
+    expect(amountSpoken(20)).toBe("plus 20 cookies");
+    expect(amountSpoken(-1)).toBe("minus 1 cookie");
   });
 });
 
@@ -47,11 +48,11 @@ describe("labels", () => {
     expect(sourceLabel("future_source" as never)).toBe("Other");
   });
 
-  it("granterText names the granter only for grants, missions and kudos", () => {
+  it("granterText names the granter only for grants and missions (kudos use entryLabel)", () => {
     const lan = { displayName: "Lan" };
     expect(granterText({ source: "grant", actor: lan })).toBe("From Lan");
     expect(granterText({ source: "mission", actor: lan })).toBe("From Lan");
-    expect(granterText({ source: "kudos", actor: lan })).toBe("From Lan");
+    expect(granterText({ source: "kudos", actor: lan })).toBeNull();
     expect(granterText({ source: "grant", actor: { displayName: null } })).toBe(
       "From an administrator",
     );
@@ -77,5 +78,17 @@ describe("labels", () => {
     expect(canReverse({ ...row, reversed: true })).toBe(false);
     expect(canReverse({ ...row, amount: 0 })).toBe(false);
     expect(canReverse({ ...row, amount: -5 })).toBe(false);
+  });
+});
+
+describe("entryLabel", () => {
+  it("kudos rows read Cookie from <name>; a null name falls back; other sources use sourceLabel", () => {
+    expect(entryLabel({ source: "kudos", actor: { displayName: "Lan" } })).toBe("Cookie from Lan");
+    expect(entryLabel({ source: "kudos", actor: { displayName: null } })).toBe(
+      "Cookie from a colleague",
+    );
+    expect(entryLabel({ source: "kudos", actor: null })).toBe("Cookie from a colleague");
+    expect(entryLabel({ source: "grant", actor: { displayName: "Lan" } })).toBe("Grant");
+    expect(sourceLabel("checkin")).toBe("First check-in");
   });
 });

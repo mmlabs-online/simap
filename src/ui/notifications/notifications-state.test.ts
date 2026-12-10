@@ -287,13 +287,13 @@ describe("points notifications (SIM-146)", () => {
     for (const k of ["points_granted", "points_reversed"]) {
       expect(notificationHref(pts(k))).toBe("/portal?tab=points");
     }
-    expect(notificationText(pts("points_granted"))).toBe("You received 20 points.");
-    expect(notificationText(pts("points_reversed"))).toBe("20 points were taken back.");
+    expect(notificationText(pts("points_granted"))).toBe("You received 20 cookies.");
+    expect(notificationText(pts("points_reversed"))).toBe("20 cookies were taken back.");
   });
   it("fallback text without an amount", () => {
-    expect(notificationText(pts("points_granted", {}))).toBe("You received points.");
+    expect(notificationText(pts("points_granted", {}))).toBe("You received cookies.");
     expect(notificationText(pts("points_reversed", {}))).toBe(
-      "Some of your points were taken back.",
+      "Some of your cookies were taken back.",
     );
   });
 });
@@ -309,7 +309,7 @@ describe("mission claim notifications (SIM-188)", () => {
   it("text with mission, amount and note", () => {
     const p = { mission: "Survey", amount: 10, excerpt: "Thanks" };
     expect(notificationText(mc("mission_claim_approved", p))).toBe(
-      'Your claim for "Survey" was approved: you received 10 points. Note: "Thanks"',
+      'Your claim for "Survey" was approved: you received 10 cookies. Note: "Thanks"',
     );
     expect(
       notificationText(mc("mission_claim_rejected", { mission: "Survey", excerpt: "No" })),
@@ -332,8 +332,10 @@ describe("kudos_received (SIM-171)", () => {
     expect(notificationHref(kr({ amount: 5, sender: "Lan" }))).toBe("/portal?tab=points");
   });
   it("text with sender and amount, and the fallbacks", () => {
-    expect(notificationText(kr({ amount: 5, sender: "Lan" }))).toBe("Lan thanked you: +5 points.");
-    expect(notificationText(kr({ amount: 5 }))).toBe("Someone thanked you: +5 points.");
-    expect(notificationText(kr({ sender: "Lan" }))).toBe("Lan thanked you.");
+    expect(notificationText(kr({ amount: 5, sender: "Lan" }))).toBe(
+      "Lan sent you a cookie: +5 cookies.",
+    );
+    expect(notificationText(kr({ amount: 5 }))).toBe("Someone sent you a cookie: +5 cookies.");
+    expect(notificationText(kr({ sender: "Lan" }))).toBe("Lan sent you a cookie.");
   });
 });

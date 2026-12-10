@@ -7,7 +7,7 @@ import { Button } from "../Button";
 import { Pill } from "../Chip";
 import { portalCopy } from "../copy/portal";
 import { Icon } from "../Icon";
-import { formatPoints } from "../points/history-format";
+import { CookieIcon } from "../CookieIcon";
 import { SectionCard } from "../SectionCard";
 import type { Atlas } from "../roomlayout/loadAtlas";
 import { LookStage } from "./LookStage";
@@ -132,7 +132,7 @@ export function PixelLookPicker(p: PixelLookPickerProps) {
             disabled={locked || o?.lock === true}
             aria-label={
               o?.lock && o.price !== undefined
-                ? shop.lockedName(o.name, formatPoints(o.price))
+                ? shop.lockedName(o.name, o.price)
                 : o?.owned
                   ? shop.ownedName(o.name)
                   : undefined
@@ -156,23 +156,23 @@ export function PixelLookPicker(p: PixelLookPickerProps) {
       );
       if (!o || o.price === undefined) return label;
       // The price line and Unlock sit beside the label, never inside it: a click on them must not toggle the radio.
-      const points = formatPoints(o.price);
       const verdict = unlockCheck(p.shop, o.price);
       const reason = checkReason(verdict);
       const reasonId = `${uid}-${o.id}-why`;
       return (
         <div key={o.id} className="flex w-32 flex-col gap-1">
           {label}
-          <p className="flex items-center gap-1 text-caption text-text-secondary">
+          <p className="flex flex-wrap items-center gap-1 text-caption text-text-secondary">
             <Icon name="lock" size={14} />
-            {shop.priceTag(points)}
+            <CookieIcon size={2} className="shrink-0" />
+            {shop.priceTag(o.price)}
           </p>
           {!o.lock && <p className="text-caption text-text-secondary">{shop.keepHint}</p>}
           <Button
             type="button"
             variant="tonal"
             size="sm"
-            aria-label={shop.unlockLabel(o.name, points)}
+            aria-label={shop.unlockLabel(o.name, o.price)}
             aria-disabled={verdict.ok ? undefined : true}
             aria-describedby={reason ? reasonId : undefined}
             disabled={p.locked}
@@ -277,10 +277,9 @@ export function PixelLookPicker(p: PixelLookPickerProps) {
                     </Button>
                   </>
                 ) : (
-                  <p className="text-label text-text-primary">
-                    {p.shop.spend === null
-                      ? shop.balanceLoading
-                      : shop.balance(formatPoints(p.shop.spend))}
+                  <p className="flex items-center gap-1 text-label text-text-primary">
+                    {p.shop.spend !== null && <CookieIcon className="shrink-0" />}
+                    {p.shop.spend === null ? shop.balanceLoading : shop.balance(p.shop.spend)}
                   </p>
                 )}
                 {p.shop.notice && (

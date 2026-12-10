@@ -29,6 +29,11 @@ describe("ManageView", () => {
     expect(html).toContain("New mission");
     expect(html).toContain("You have not created a mission yet");
   });
+  it("Admin view keeps the star and has no cookie icon", () => {
+    const html = render({ items: [mine()] });
+    expect(html).toContain(">star<");
+    expect(html).not.toContain("cookie.png");
+  });
   it("open mission: Edit and Close with the title in the accessible name and a chip Open", () => {
     const html = render({ items: [mine()] });
     expect(html).toContain('aria-label="Edit Khảo sát văn hóa"');

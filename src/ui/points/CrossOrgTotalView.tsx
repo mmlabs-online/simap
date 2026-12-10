@@ -2,6 +2,7 @@ import type { CrossOrgTotal } from "@/lib/points/cross-org";
 import { pointsCopy } from "../copy/points";
 import { Button } from "../Button";
 import { Card } from "../Card";
+import { CookieIcon } from "../CookieIcon";
 
 export type CrossOrgTotalViewProps =
   | { status: "loading" }
@@ -32,7 +33,8 @@ export function CrossOrgTotalView(p: CrossOrgTotalViewProps) {
       )}
       {p.status === "ready" && (
         <>
-          <p className="min-w-0 break-words text-subtitle text-text-primary">
+          <p className="flex min-w-0 items-center gap-1 break-words text-subtitle text-text-primary">
+            <CookieIcon className="shrink-0" />
             {c.total(p.data.total)}
           </p>
           {p.data.skipped.length > 0 && (

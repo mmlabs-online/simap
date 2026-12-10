@@ -3,7 +3,7 @@
 import { useId } from "react";
 import { EntityFormDialog } from "../EntityFormDialog";
 import { portalCopy } from "../copy/portal";
-import { formatPoints } from "../points/history-format";
+import { CookieIcon } from "../CookieIcon";
 import { checkReason, type UnlockCheck } from "./wardrobe-shop-state";
 
 const shop = portalCopy.profile.character.shop;
@@ -27,7 +27,7 @@ export function WardrobeUnlockDialog(p: WardrobeUnlockDialogProps) {
     <EntityFormDialog
       open={p.item !== null}
       title={shop.confirmTitle(p.item?.name ?? "")}
-      submitLabel={shop.confirmSubmit(formatPoints(price))}
+      submitLabel={shop.confirmSubmit(price)}
       submitting={p.submitting}
       submittingLabel={shop.unlocking}
       dismissible={!p.submitting}
@@ -41,10 +41,14 @@ export function WardrobeUnlockDialog(p: WardrobeUnlockDialogProps) {
         p.onConfirm();
       }}
     >
-      <p className="text-label text-text-primary">{shop.confirmPrice(formatPoints(price))}</p>
+      <p className="flex items-center gap-1 text-label text-text-primary">
+        <CookieIcon className="shrink-0" />
+        {shop.confirmPrice(price)}
+      </p>
       {p.spend !== null && p.check.ok && (
-        <p className="text-label text-text-primary">
-          {shop.confirmAfter(formatPoints(p.spend - price))}
+        <p className="flex items-center gap-1 text-label text-text-primary">
+          <CookieIcon className="shrink-0" />
+          {shop.confirmAfter(p.spend - price)}
         </p>
       )}
       <p className="text-label text-text-secondary">{shop.final}</p>

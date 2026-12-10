@@ -23,10 +23,11 @@ describe("WardrobeUnlockDialog", () => {
   it("title, price, balance after, final-purchase text and the submit label", () => {
     const html = render();
     expect(html).toContain("Unlock Tee?");
-    expect(html).toContain("Price: 250 points");
-    expect(html).toContain("Balance after: 50 points");
+    expect(html).toContain("Price: 250 cookies");
+    expect(html).toContain("Balance after: 50 cookies");
     expect(html).toContain("Purchases are final");
-    expect(html).toContain("Unlock for 250 points");
+    expect(html.match(/<img[^>]*cookie\.png/g)).toHaveLength(2);
+    expect(html).toContain("Unlock for 250 cookies");
   });
 
   it("short balance: submit disabled and described by the visible reason", () => {
@@ -35,7 +36,7 @@ describe("WardrobeUnlockDialog", () => {
     expect(submit).toContain("disabled");
     const id = submit.match(/aria-describedby="([^"]+)"/)![1];
     expect(html).toContain(`id="${id}"`);
-    expect(html).toContain("You need 40 more points");
+    expect(html).toContain("You need 40 more cookies");
     expect(html).not.toContain("Balance after");
   });
 

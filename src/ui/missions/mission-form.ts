@@ -3,7 +3,6 @@ import { MISSION_DESCRIPTION_MAX } from "@/lib/points/missions";
 import { validateMissionCreate } from "@/lib/validate/missions";
 import { missionsCopy } from "../copy/missions";
 import type { GrantLimits } from "../points/grant-form";
-import { formatPoints } from "../points/history-format";
 import type { FormField } from "./missions-errors";
 
 export const DESCRIPTION_MAX = MISSION_DESCRIPTION_MAX;
@@ -89,7 +88,7 @@ export function validateMissionDraft(
     return {
       ok: false,
       field: "reward",
-      text: missionsCopy.form.errors.overCap(formatPoints(limits.perGrantCap)),
+      text: missionsCopy.form.errors.overCap(limits.perGrantCap),
     };
   }
   if (!maxOk)

@@ -485,8 +485,8 @@ describe("items", () => {
 
   it("priceText shows the price or Free as text", () => {
     expect(priceText(null)).toBe(charactersCopy.items.free);
-    expect(priceText(250)).toBe("250 points");
-    expect(priceText(1250)).toBe(charactersCopy.items.priceTag("1,250"));
+    expect(priceText(250)).toBe("250 cookies");
+    expect(priceText(1250)).toBe(charactersCopy.items.priceTag(1250));
   });
 
   it("priceErrorMessage maps invalid_option to the price rule; settleItem uses the given mapper", () => {

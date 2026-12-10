@@ -48,7 +48,7 @@ const render = (p: Partial<MemberPointsDialogViewProps> = {}) =>
 describe("MemberPointsDialogView", () => {
   it("admin history: balance, Reverse only where allowed, Close", () => {
     const html = render();
-    expect(html).toContain("Points for Lan");
+    expect(html).toContain("Cookies for Lan");
     expect(html).toContain("<dl");
     expect(html.match(/>Reverse</g)).toHaveLength(1);
     expect(html).toContain(">Close<");
@@ -67,8 +67,8 @@ describe("MemberPointsDialogView", () => {
       active: null,
       history: { ...base.history, onReverse: undefined },
     });
-    expect(html).toContain("Points you gave Lan");
-    expect(html).toContain("Only the points you granted to this member are shown.");
+    expect(html).toContain("Cookies you gave Lan");
+    expect(html).toContain("Only the cookies you granted to this member are shown.");
     expect(html).not.toContain("<dl");
     expect(html).not.toContain(">Reverse<");
   });
@@ -77,7 +77,7 @@ describe("MemberPointsDialogView", () => {
     const html = render({
       reverse: { item: item(), reason: "", onReason: noop },
     });
-    expect(html).toContain("Lan will lose 20 points");
+    expect(html).toContain("Lan will lose 20 cookies");
     expect(html).toContain("Their spend balance can go below zero.");
     expect(html).toMatch(/<textarea[^>]*required/);
     expect(html).toContain(">Reverse entry<");
@@ -85,10 +85,15 @@ describe("MemberPointsDialogView", () => {
     expect(html).not.toContain("<dl");
   });
 
+  it("admin view has no cookie icon and no browser note", () => {
+    const html = render({});
+    expect(html).not.toContain("cookie.png");
+    expect(html).not.toContain("not browser cookies");
+  });
   it("admin view: balance card precedes the History heading", () => {
     const html = render();
-    expect(html.indexOf("<dl")).toBeLessThan(html.indexOf(">History</h3>"));
-    expect(html.indexOf(">History</h3>")).toBeLessThan(html.indexOf("Great"));
+    expect(html.indexOf("<dl")).toBeLessThan(html.indexOf(">Cookie history</h3>"));
+    expect(html.indexOf(">Cookie history</h3>")).toBeLessThan(html.indexOf("Great"));
   });
 
   it("reverse view: the Reverse entry heading precedes the summary", () => {

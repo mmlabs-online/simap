@@ -163,12 +163,12 @@ describe("PixelLookPicker shop", () => {
   };
   const withShopState = (s: PickerState, shop: ShopState): PickerState => ({ ...s, shop });
   const tee = (html: string) =>
-    html.match(/<button[^>]*aria-label="Unlock Tee for 250 points"[^>]*>/)?.[0] ?? "";
+    html.match(/<button[^>]*aria-label="Unlock Tee for 250 cookies"[^>]*>/)?.[0] ?? "";
 
   it("points off: no balance line, no price, no Unlock, no Owned heading; priced items are selectable", () => {
     const html = render(withShop(SHOP_OFF));
     expect(html).not.toContain("You have");
-    expect(html).not.toContain("250 points");
+    expect(html).not.toContain("250 cookies");
     expect(html).not.toContain(copy.shop.unlock);
     expect(html).not.toContain(`>${copy.shop.owned}<`);
     expect(fieldset(html, "top")).not.toMatch(/aria-label="Tee, locked/);
@@ -176,10 +176,13 @@ describe("PixelLookPicker shop", () => {
 
   it("shop on: balance line, locked card named with price, price as text with a lock icon", () => {
     const html = render(withShop(shopOn()));
-    expect(html).toContain("You have 300 points");
-    expect(html).toContain('aria-label="Tee, locked, 250 points"');
+    expect(html).toContain("You have 300 cookies");
+    expect(html).toContain('aria-label="Tee, locked, 250 cookies"');
     expect(fieldset(html, "top")).toMatch(/<input[^>]*disabled=""[^>]*aria-label="Tee, locked/);
-    expect(html).toMatch(/lock[\s\S]{0,200}250 points/);
+    const price = html.match(/<p[^>]*>(?:(?!<\/p>).)*lock(?:(?!<\/p>).)*250 cookies<\/p>/s)![0];
+    expect(price.match(/<img[^>]*cookie\.png[^>]*width="32"/g)).toHaveLength(1);
+    expect(html.match(/<img[^>]*cookie\.png[^>]*width="16"/g)).toHaveLength(1);
+    expect(html).not.toMatch(/aria-label="[^"]*<img/);
   });
 
   it("Unlock is a type=button sibling of the card label with an accessible name", () => {
@@ -195,7 +198,7 @@ describe("PixelLookPicker shop", () => {
     expect(b).toContain('aria-disabled="true"');
     const id = b.match(/aria-describedby="([^"]+)"/)![1];
     expect(html).toContain(`id="${id}"`);
-    expect(html).toContain("You need 40 more points");
+    expect(html).toContain("You need 40 more cookies");
   });
 
   it("enough balance (equal to the price): not aria-disabled", () => {
@@ -235,7 +238,7 @@ describe("PixelLookPicker shop", () => {
     const s = withShopState(readyPicker(refs({ top: dtos.items.items.top[0].id }), dtos), shopOn());
     const html = render(s);
     expect(html).not.toContain("Tee, locked");
-    expect(html).toContain("250 points");
+    expect(html).toContain("250 cookies");
     expect(html).toContain(copy.shop.keepHint);
   });
 });

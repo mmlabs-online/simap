@@ -40,7 +40,7 @@ export function PointsTabView(p: PointsTabViewProps) {
         </Card>
       )}
       {p.status === "ready" && p.balance && (
-        <PointsCard balance={p.balance} title={pointsCopy.tab.title} />
+        <PointsCard balance={p.balance} title={pointsCopy.tab.title} variant="member" />
       )}
       {p.crossOrg}
       <RankingLink />
@@ -48,7 +48,7 @@ export function PointsTabView(p: PointsTabViewProps) {
         <h2 className="text-subtitle text-text-primary">
           {pointsCopy.history.title} {pointsCopy.history.zone}
         </h2>
-        <HistoryList {...p.history} />
+        <HistoryList {...p.history} variant="member" />
       </Card>
       {p.sent}
     </div>

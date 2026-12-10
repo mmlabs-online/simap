@@ -14,14 +14,17 @@ const data = {
 
 describe("CrossOrgTotalView", () => {
   it('shows "All my orgs: N earned"', () => {
-    expect(render({ status: "ready", data: { ...data, skipped: [] } })).toContain(
-      "All my orgs: 342 earned",
+    const html = render({ status: "ready", data: { ...data, skipped: [] } });
+    expect(html).toContain("All my orgs: 342 cookies earned");
+    expect(html.match(/src="\/sprites\/cookie\.png"/g)).toHaveLength(1);
+    expect(render({ status: "ready", data: { ...data, total: 1, skipped: [] } })).toContain(
+      "All my orgs: 1 cookie earned",
     );
   });
 
   it("lists skipped orgs by name", () => {
     const html = render({ status: "ready", data });
-    expect(html).toContain("Phòng B (points off)");
+    expect(html).toContain("Phòng B (cookies off)");
     expect(html).toContain("C (could not be read)");
   });
 
@@ -35,6 +38,6 @@ describe("CrossOrgTotalView", () => {
   it("region is labelled", () => {
     const html = render({ status: "loading" });
     expect(html).toContain("<section");
-    expect(html).toContain("Points across all my organizations");
+    expect(html).toContain("Cookies across all my organizations");
   });
 });
