@@ -1361,9 +1361,17 @@ sender and nothing is written into another org; a write from mmlabs into every o
   at once; a cross-tab close or a withdraw closes an open popup.
 - [ ] One style for every announcement (OQ-171): the neutral `info` status colours plus a sparkle icon and the visible
   label "What's new", so it is never shown by colour alone (§8). No severity levels.
-- [ ] Presentation (OQ-170, alternative 1): a popup card with an icon tile, the label, the version chip (when set), a
-  centred title and the full body in a scroll region (a long release note scrolls inside the card), a close "×" at the
-  top right and a "Got it" button at the bottom. No "Show more".
+- [ ] Presentation (OQ-170, alternative 1; design A "office notice board", Ming 2026-12-10): a cream popup card. At the
+  top a decorative pixel office band (office atlas: window, whiteboard, floor lamp, plant, coffee counter, drawn at 2x,
+  hidden from assistive tech; right-hand props anchored right so none sits under the "×"), a close "×" at the top
+  right, then a tile strip with a square pixel-green mark, the label "What's new" and the version chip (when set, with
+  a notched pixel outline). Below it the title (the last word in the serif accent) and the full body in a scroll region
+  (a long release note scrolls inside the card); "- " lines show with square pixel-green markers. The footer holds
+  the hint "Read again: Help → What's new" (hidden in the help-button dialog, where the reader already is) and a
+  pixel-green "Got it" button. Tokens only; the dark theme keeps the contrast pairs. No "Show more".
+- [ ] Admin form hints: the publish form shows placeholders (title "simap 1.4 is here", version "v1.4", a body of
+  "- " lines) and a helper line under the body ("Start a line with "- " for a list item; https:// links open in a
+  new tab.").
 - [ ] Reading it again (OQ-174): the floating help button (SYS-05; it already holds Credits and the release version)
   gets a "What's new" entry that opens the org's current announcement in a dialog at any time, also after it was
   closed. Opening it there changes no close state. With no current announcement the entry shows "Nothing new right
@@ -3360,6 +3368,7 @@ New questions get the next free number (OQ-205).
 
 | Date | Change |
 |---|---|
+| 2026-12-10 | BUG-023 rework (Ming chose design A): NTF-02 Presentation describes the office-scene card (scene band, tile strip, version chip, serif accent, square list markers, footer hint, pixel "Got it"); the Admin publish form gets placeholders and a body helper line. Behaviour unchanged. |
 | 2026-12-10 | BUG-023 (Ming: popup, not banner): OQ-170 answered with alternative (1). NTF-02 and SHL-01: the announcement opens as a modal "What's new" popup on page load (provider mount only, never over work in an open tab; a cross-tab close or withdraw closes it) instead of a top strip; full body in a scroll region, "×", "Got it" and Esc store the close, a backdrop click does nothing; no "Show more". Publish confirmation and Admin preview wording follow. The help-button entry, API and close/reset rules are unchanged. |
 | 2026-12-10 | D179 (Ming: "ok đồng ý"): the points currency is shown as Cookie / Cookies with a pixel cookie icon; kudos becomes "Send a cookie"; the My Portal tab becomes "Cookies". Display only: code, API, error codes, URLs, DB and ledger sources keep `points`, no migration. New PTS-11; PTS title and constraints, PTS-02, PTS-05 to PTS-10, POR-01, SHL-05, NTF-01, VIS-06, §4 PointsLedger and §10 (per-org currency name stays out) amended. OQ-186 to OQ-189 opened with PM defaults. Runs after SIM-176 / SIM-177. |
 | 2026-12-10 | D180 (Ming: "tách 2 rule riêng để biết có checkin là được và sớm thì được thêm cookie"): PTS-04 gains a first check-in rule (`checkin`, any time) beside the early check-in rule, which becomes the bonus on top. Needs an expand migration (ledger source, settings columns). PRE intro and PRE check-in bullet, VIS constraints, §4 PointsSettings and PointsLedger, PTS-02, PTS-05 and PTS-10 amended. OQ-190 to OQ-193 opened with PM defaults (OQ-193 touches D78 / PTS-10 and needs Ming's explicit answer). |

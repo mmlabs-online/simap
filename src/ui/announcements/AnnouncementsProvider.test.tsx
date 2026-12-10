@@ -36,7 +36,9 @@ describe("AnnouncementsProvider", () => {
     const html = render(A);
     expect(html).toContain("<dialog");
     const id = /aria-labelledby="([^"]+)"/.exec(html)![1];
-    expect(html).toMatch(new RegExp(`<h2 id="${id}"[^>]*>Big news</h2>`));
+    expect(html).toMatch(
+      new RegExp(`<h2 id="${id}"[^>]*>Big <span class="aw-serif">news</span></h2>`),
+    );
     expect(html).toContain("What&#x27;s new");
     expect(html).toContain(">v2<");
     expect(html).toContain(">last line<");

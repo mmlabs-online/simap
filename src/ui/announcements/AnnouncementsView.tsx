@@ -224,6 +224,7 @@ function FormSection(p: AnnouncementsViewProps) {
             icon="edit"
             type="text"
             autoComplete="off"
+            placeholder={copy.form.titlePlaceholder}
             value={p.draft.title}
             onChange={(e) => p.onField("title", e.target.value)}
             {...aria("title")}
@@ -234,6 +235,7 @@ function FormSection(p: AnnouncementsViewProps) {
             icon="sell"
             type="text"
             autoComplete="off"
+            placeholder={copy.form.versionPlaceholder}
             value={p.draft.versionLabel}
             onChange={(e) => p.onField("versionLabel", e.target.value)}
             {...aria("versionLabel")}
@@ -242,6 +244,7 @@ function FormSection(p: AnnouncementsViewProps) {
           <DialogTextarea
             label={copy.form.bodyLabel}
             rows={8}
+            placeholder={copy.form.bodyPlaceholder}
             value={p.draft.body}
             onChange={(e) => p.onField("body", e.target.value)}
             {...aria("body", hintId)}

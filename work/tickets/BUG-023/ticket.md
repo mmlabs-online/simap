@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | REWORK |
+| State | REVIEW |
 | Severity | S3 |
 | Priority | P2 |
 | Size | M |
@@ -13,7 +13,7 @@
 | Introduced in | SIM-180 (4f0879e, #407) — built as the NTF-02 / OQ-170 spec default |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-10 |
 | Claimed by | — |
 | PR | https://github.com/mmlabs-online/simap/pull/418 |

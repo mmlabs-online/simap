@@ -339,6 +339,42 @@ dialog::backdrop {
   image-rendering: pixelated;
 }
 
+/* NTF-02 "What's new" card (design A): the office scene band and the square pixel-green list markers. */
+.wn-scene {
+  position: relative;
+  height: 132px;
+  overflow: hidden;
+  background: linear-gradient(
+    to bottom,
+    var(--px-wall) 0 62%,
+    var(--px-outline) 62% calc(62% + 3px),
+    var(--color-room-floor) calc(62% + 3px) 100%
+  );
+}
+.wn-chip {
+  box-shadow: var(--shadow-px-scene);
+}
+.wn-notes ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wn-notes li {
+  position: relative;
+  padding-left: 18px;
+}
+.wn-notes li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  width: 8px;
+  height: 8px;
+  background: var(--color-pixel-primary);
+}
 /* SIM-068 auth world (aw-*) */
 .aw-stage {
   background: var(--color-cream);

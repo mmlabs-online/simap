@@ -42,3 +42,39 @@ None.
 
 ### Scope self-check
 Only plan files touched. Not committed (per orchestrator).
+
+---
+
+## Attempt 2 (REWORK: Ming chose design A; Admin form hints)
+
+The regression test from attempt 1 (AnnouncementsProvider, modal dialog not strip) stays and passes (its title regex was updated for the serif accent markup).
+
+### Files touched
+- `src/ui/announcements/AnnouncementCard.tsx` (+test): design A card (scene band, tile strip with square mark + label + notched version chip, title with serif accent on the last word, `.wn-notes` body, footer hint + pixel "Got it"). Behaviour, a11y (h2 labelled dialog, x "Close What's new" first in DOM, no alert/live) unchanged; preview (no `onClose`) has no controls and no hint.
+- `src/ui/announcements/OfficeScene.tsx`, `officeScene.ts` (+`officeScene.test.ts`), new: decorative aria-hidden band; CSS background-position from fixed atlas frames at 2x, `image-rendering: pixelated`. No existing sprite helper fits (they are canvas based); a test checks the frame constants against `public/sprites/office.json` and the png width. Right props use `right:`, so none sits under the x on 390 px.
+- `src/app/globals.css`: `.wn-scene`, `.wn-chip`, `.wn-notes` (tokens only; placed before the aw block so `tokens.test.ts` aw rule slice is unaffected).
+- `src/ui/announcements/WhatsNewDialog.tsx` (+test): `showReadAgain` prop; dialog background cream. `AnnouncementsProvider.tsx` (+test): passes `showReadAgain={popupOpen}`. Decision: the hint is hidden in the help-entry dialog (reads oddly where the reader already is), shown in the auto popup.
+- `src/ui/announcements/AnnouncementsView.tsx` (+test), `src/ui/copy/announcements.ts`: placeholders (title "simap 1.4 is here", version "v1.4", body of "- " lines), helper line `Start a line with "- " for a list item; https:// links open in a new tab.`, `readAgain` copy.
+- `docs/spec-v1.md`: NTF-02 Presentation (design A) + form-hints bullet + change-log row. OQ-170/D184 text needed no change.
+
+### Tests added
+AnnouncementCard (design A markup, serif accent, hint on/off), WhatsNewDialog (showReadAgain), AnnouncementsView (form hints), officeScene (atlas frames).
+
+### Checks
+- `pnpm format:check`: All matched files use the correct format.
+- `pnpm typecheck`: exit 0
+- `pnpm check:layers`: 2089 files, no violations
+- `pnpm test`: Test Files 818 passed | 1 skipped; Tests 8346 passed | 7 skipped (includes `src/lib/color/tokens.test.ts` contrast, `check-tokens`)
+- `pnpm build`: exit 0
+
+### Screenshots (static render of the real AnnouncementCard + built CSS; the icon font is absent so the x shows the word "close")
+/tmp/claude-0/s/972799141425/scratchpad/impl/card-light-1200.png, card-light-390.png, card-dark-1200.png, card-dark-390.png
+
+### Out-of-plan files
+None beyond the rework brief (globals.css, spec, Provider).
+
+### Follow-ups
+None. Not committed.
+
+### Scope self-check
+Only design restyle, hints, spec and tests.

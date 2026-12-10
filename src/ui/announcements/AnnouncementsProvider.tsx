@@ -142,6 +142,7 @@ export function AnnouncementsProvider({ children }: { children: ReactNode }) {
         open={dialogOpen || popupOpen}
         announcement={current}
         closeOnBackdrop={!popupOpen}
+        showReadAgain={popupOpen}
         onClose={() => {
           const action = whatsNewCloseAction({ popupOpen });
           if (action.storeClose) close();

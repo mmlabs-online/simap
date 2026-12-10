@@ -17,7 +17,7 @@ const render = (props: Partial<Parameters<typeof AnnouncementCard>[0]> = {}) =>
 describe("AnnouncementCard", () => {
   it("h2 title with the given id; label; chip only with a version; full body, no clamp", () => {
     const html = render({ versionLabel: "v1.2", body: "a\nb\nc\n- x" });
-    expect(html).toMatch(/<h2 id="tid"[^>]*>New rooms<\/h2>/);
+    expect(html).toMatch(/<h2 id="tid"[^>]*>New <span class="aw-serif">rooms<\/span><\/h2>/);
     expect(html).toContain(">What&#x27;s new<");
     expect(html).toContain(">v1.2<");
     expect(html).toContain(">c<");
@@ -37,6 +37,24 @@ describe("AnnouncementCard", () => {
     expect(bare).not.toContain("Got it");
   });
 
+  it("design A: aria-hidden pixel scene from the office atlas, square list markers, notched version chip", () => {
+    const html = render({ versionLabel: "v1.2", body: "- x" });
+    expect(html).toMatch(/<div aria-hidden="true"[^>]*>(<div data-frame=[^>]*><\/div>){5}<\/div>/);
+    for (const f of ["window.double", "whiteboard", "lamp.floor", "plant.tall", "counter.coffee"])
+      expect(html).toContain(`data-frame="${f}"`);
+    expect(html).toContain("image-rendering:pixelated");
+    expect(html).toContain("wn-notes");
+    expect(html).toContain("wn-chip");
+    expect(html).toContain("Read again: Help \u2192 What&#x27;s new");
+    expect(html).toContain("shadow-pixel");
+  });
+
+  it("one-word title has no serif accent; read-again hint can be hidden; preview has neither", () => {
+    expect(render({ title: "Hello" })).not.toContain("aw-serif");
+    expect(render({ showReadAgain: false })).not.toContain("Read again");
+    expect(render({ onClose: undefined })).not.toContain("Read again");
+  });
+
   it("no alert role, live region, landmark or banner slot", () => {
     const html = render();
     for (const s of ['role="alert"', "aria-live", "<section", 'data-slot="announcement-banner"'])
@@ -50,7 +68,8 @@ describe("AnnouncementCard", () => {
     });
     expect(html).not.toContain("<script>");
     expect(html).toContain("&lt;script&gt;");
-    expect(html).toContain("Phòng mới");
+    expect(html).toContain("Phòng ");
+    expect(html).toContain("mới");
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain('referrerPolicy="no-referrer"');
