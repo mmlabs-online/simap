@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P3 |
 | Size | M |
 | Areas | db, api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-10 |
-| Claimed by | claude@2026-12-10T10:39:19Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -47,4 +47,12 @@ Reward simply checking in: the first check-in of the day earns cookies, and an e
 ## Notes / answers from Ming
 Ming, 2026-12-10: "theo mặc định hết": OQ-186 to OQ-193 answered with their defaults (D181).
 
+Waiting for Ming: plan approval (High tier) — M-190.
+
 ## Handoff
+
+### 2026-12-10 — claude — BLOCKED
+- Agent calls: 3 (database-optimizer×1 default ~45k, api-platform-engineer×1 default ~56k, planner×1 default ~89k; ~190k; in/out split not reported)
+- Done: consults saved; plan.md READY (migration `20261211110000_points_checkin_rule.sql`, High tier).
+- In progress / next: Ming approves the plan (M-190), then `/run SIM-191` implements it.
+- Gotchas: the `checkin` row's created_at must be the work-date start (no check-in time leak); the PUT accepts 14 or 16 keys; rename the migration if a later timestamp lands on main first.
