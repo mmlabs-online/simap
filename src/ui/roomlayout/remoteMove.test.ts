@@ -43,12 +43,15 @@ function setup() {
     busy: 0,
     ...o,
   });
-  return { store, input, at: (ms: number) => (t = ms), emits: () => emits };
+  // The positions are read once with every member at their seat: later targets are moves this viewer sees.
+  const seated = () => store.sync(input({ targets: {} }));
+  return { store, input, seated, at: (ms: number) => (t = ms), emits: () => emits };
 }
 
 describe("createRemoteMoves", () => {
   it("sync emits the reconciled map; the same targets do not emit; settle settles done walks; skip ends all", () => {
     const s = setup();
+    s.seated();
     s.store.sync(s.input());
     const m = s.store.get().get("a")!;
     expect(m.walk).not.toBeNull();
@@ -76,7 +79,9 @@ describe("createRemoteMoves", () => {
 
   it("reduced turning on skips running walks; a grid change revalidates", () => {
     const s = setup();
+    s.seated();
     s.store.sync(s.input());
+    expect(s.store.get().get("a")!.walk).not.toBeNull();
     s.store.sync(s.input({ reduced: true }));
     const m = s.store.get().get("a")!;
     expect(m.walk).toBeNull();
@@ -104,6 +109,7 @@ describe("createRemoteMoves", () => {
 
   it("presence out of a standing member keeps walking across a following sync", () => {
     const s = setup();
+    s.seated();
     s.store.sync(s.input());
     const w = s.store.get().get("a")!.walk!;
     s.at(w.t0 + w.duration + 10);
@@ -121,5 +127,29 @@ describe("createRemoteMoves", () => {
     // The position and the presence answer follow: no target, member gone.
     s.store.sync(s.input({ targets: {}, presence: { a: "empty" } as never }));
     expect(s.store.get().get("a")).toBe(out);
+  });
+
+  it("a target first seen on load is placed with no walk; positions not read yet mark no seat as seen", () => {
+    const s = setup();
+    // A reload: presence answers before the positions are read, then the positions show `a` standing away.
+    s.store.sync(s.input({ targets: null }));
+    expect(s.store.get().size).toBe(0);
+    s.store.sync(s.input());
+    const m = s.store.get().get("a")!;
+    expect(m.walk).toBeNull();
+    expect(m.rest).toMatchObject({ kind: "stand", tile: { x: 6, y: 2 } });
+    // A later move of the same member walks.
+    s.store.sync(s.input({ targets: { a: { x: 3, y: 2, sit: false } } }));
+    expect(s.store.get().get("a")!.walk).not.toBeNull();
+  });
+
+  it("a member seen at the seat who stands up walks; a room change forgets the seen seats", () => {
+    const s = setup();
+    s.seated();
+    s.store.sync(s.input());
+    expect(s.store.get().get("a")!.walk).not.toBeNull();
+    s.store.sync(s.input({ roomId: "r2", targets: null }));
+    s.store.sync(s.input({ roomId: "r2" }));
+    expect(s.store.get().get("a")!.walk).toBeNull();
   });
 });
