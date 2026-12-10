@@ -64,6 +64,7 @@ export const ICON_NAMES = [
   "volume_down",
   "volume_off",
   "volume_up",
+  "volunteer_activism",
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];

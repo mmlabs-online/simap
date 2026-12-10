@@ -10,6 +10,7 @@ import type { Atlas } from "../roomlayout/loadAtlas";
 import { Button } from "../Button";
 import { chatCopy } from "../copy/chat";
 import { presenceCopy } from "../copy/presence";
+import { ThanksButton, type ThanksControl } from "../kudos/ThanksButton";
 import { MessageActions } from "./MessageActions";
 import { ChatAvatar } from "./ChatAvatar";
 import type { ChatScroll } from "./useChatScroll";
@@ -69,6 +70,7 @@ function MessageRow({
   atlas,
   photoUrl,
   actions,
+  thank,
   revealed,
   onReveal,
 }: {
@@ -79,6 +81,7 @@ function MessageRow({
   atlas: Atlas | null;
   photoUrl?: (author: ChatMessageDto["author"]) => string | null;
   actions?: RoomChatActions;
+  thank?: ThanksControl;
   revealed: boolean;
   onReveal: (id: string) => void;
 }) {
@@ -130,8 +133,15 @@ function MessageRow({
         className={`flex min-w-0 max-w-[85%] flex-col gap-1 ${own ? "items-end" : "items-start"}`}
       >
         {first ? (
-          <p className="flex max-w-full items-baseline text-caption text-text-secondary">
+          <p className="flex max-w-full items-center gap-1 text-caption text-text-secondary">
             <bdi className="truncate font-semibold text-text-primary">{name}</bdi>
+            {!own && thank?.can(author.memberId) && (
+              <ThanksButton
+                variant="inline"
+                name={name}
+                onClick={() => thank.open({ id: author.memberId, displayName: name })}
+              />
+            )}
           </p>
         ) : (
           <span className="sr-only">
@@ -201,6 +211,7 @@ export function RoomChat({
   composer,
   hint,
   actions,
+  thank,
   photoUrl,
   onRetry,
   onLoadOlder,
@@ -223,6 +234,8 @@ export function RoomChat({
   /** A one-time tip shown in the ready state, between the list and the composer. */
   hint?: ReactNode;
   actions?: RoomChatActions;
+  /** Thanks (PTS-07): a Thank button after another author's name. */
+  thank?: ThanksControl;
   /** The author's photo URL, or null; absent = the pixel head everywhere. */
   photoUrl?: (author: ChatMessageDto["author"]) => string | null;
   onRetry: () => void;
@@ -303,6 +316,7 @@ export function RoomChat({
                   atlas={atlas}
                   photoUrl={photoUrl}
                   actions={actions}
+                  thank={thank}
                   revealed={revealedId === m.id}
                   onReveal={(id) => setRevealedId((cur) => toggleReveal(cur, id))}
                 />

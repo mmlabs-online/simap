@@ -102,3 +102,12 @@ describe("HistoryList", () => {
     expect(html).toContain("Load more");
   });
 });
+
+describe("HistoryList kudos row", () => {
+  it("shows Kudos, the reason and From Lan", () => {
+    const html = render({ items: [item({ source: "kudos", reason: "Covered my shift" })] });
+    expect(html).toContain("Kudos");
+    expect(html).toContain("Covered my shift");
+    expect(html).toContain("From Lan");
+  });
+});

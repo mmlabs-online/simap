@@ -63,3 +63,11 @@ describe("PointsTabView", () => {
     expect(render()).toContain('href="/missions/ranking"');
   });
 });
+
+describe("PointsTabView sent slot", () => {
+  it("renders the sent slot after the History card", () => {
+    const html = render({ sent: <p>sent-slot</p> });
+    expect(html.indexOf("sent-slot")).toBeGreaterThan(html.indexOf("History"));
+    expect(render()).not.toContain("sent-slot");
+  });
+});

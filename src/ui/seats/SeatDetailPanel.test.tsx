@@ -166,3 +166,32 @@ describe("SeatDetailPanel occupant photo (SIM-046.2)", () => {
     expect(link).not.toContain("font-bold");
   });
 });
+
+describe("SeatDetailPanel Thanks (PTS-07)", () => {
+  const thank = { can: (id: string) => id !== "none", open: () => {} };
+  const renderThank = (view: PanelView, t?: typeof thank) =>
+    renderToStaticMarkup(
+      <SeatDetailPanel
+        view={view}
+        seatCode="C302-01"
+        onClose={() => {}}
+        onRetry={() => {}}
+        thank={t}
+      />,
+    );
+  it("shows Thank beside the occupant of another member's seat", () => {
+    expect(renderThank({ kind: "ready", seat }, thank)).toContain(
+      'aria-label="Thank Nguyễn Văn Ân"',
+    );
+  });
+  it("is hidden for an empty seat, my own seat, when can is false, and without thank", () => {
+    const empty = { ...seat, occupant: null, status: "free" } as unknown as SeatDto;
+    expect(renderThank({ kind: "ready", seat: empty }, thank)).not.toContain("Thank ");
+    expect(renderThank({ kind: "ready", seat: { ...seat, mine: true } }, thank)).not.toContain(
+      "Thank ",
+    );
+    const no = { can: () => false, open: () => {} };
+    expect(renderThank({ kind: "ready", seat }, no)).not.toContain("Thank ");
+    expect(renderThank({ kind: "ready", seat })).not.toContain("Thank ");
+  });
+});

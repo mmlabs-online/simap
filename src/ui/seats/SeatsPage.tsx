@@ -28,6 +28,7 @@ import { SeatDetailPanel } from "./SeatDetailPanel";
 import { SeatTagsDialog } from "./SeatTagsDialog";
 import { panelView, parseSeatParam, retryTarget, seatHref } from "./seat-view";
 import { createSeatsApi } from "./seats-api";
+import { useThanks } from "../kudos/useThanks";
 import { SeatsView } from "./SeatsView";
 import { useRoomSeats } from "./useRoomSeats";
 import { useSeatActions } from "./useSeatActions";
@@ -35,6 +36,7 @@ import { useSeatActions } from "./useSeatActions";
 function SeatsPageInner({ roomCode }: { roomCode: string }) {
   const apiFetch = useApiFetch();
   const tier = useSession()?.tier;
+  const thanks = useThanks();
   const roomsApi = useMemo(() => createRoomsApi(apiFetch), [apiFetch]);
   const seatsApi = useMemo(() => createSeatsApi(apiFetch), [apiFetch]);
   const requestsApi = useMemo(() => createRequestsApi(apiFetch), [apiFetch]);
@@ -196,6 +198,7 @@ function SeatsPageInner({ roomCode }: { roomCode: string }) {
         notice={pageNotice}
       />
       <SeatDetailPanel
+        thank={thanks.control}
         view={view}
         seatCode={openCode}
         onClose={() => router.replace(seatHref(pathname, null), { scroll: false })}
@@ -221,6 +224,7 @@ function SeatsPageInner({ roomCode }: { roomCode: string }) {
           />
         }
       />
+      {thanks.dialog}
       {assign && (
         <MemberPickerDialog
           open
