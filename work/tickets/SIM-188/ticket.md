@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | db, api, security |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-10 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/395 |
 
 ## Goal
 A member learns from the bell (NTF-01) when a Manager or Admin approves or rejects their mission claim, without having to check My claims.
@@ -49,5 +49,18 @@ A member learns from the bell (NTF-01) when a Manager or Admin approves or rejec
 
 ## Notes / answers from Ming
 Created 2026-12-10 at Ming's request ("tạo ticket báo cho người nhận khi duyệt/từ chối"), from batch 2026-12-09-2 Q1.
+Plan approved (2026-12-10, Ming: "duyệt plan SIM-188 theo mặc định, chạy tiếp"): D-1 `points` + claim id, D-2 note shown (80 chars) on approve and reject, D-3 My Portal → Points, D-4 title only.
 
 ## Handoff
+
+### 2026-12-10 — claude — BLOCKED
+- Agent calls: 3, tokens ~182k (database-optimizer×1 opus 41k, api-platform-engineer×1 opus 51k, planner×1 opus 90k)
+- Done: consult (db, api) and plan.md (Status READY, ~250 changed lines, migration `20261210150000_mission_claim_notifications.sql`).
+- In progress / next: Ming approves the plan and decisions D-1..D-4 (plan.md → Decisions for Ming); then `/run SIM-188` implements.
+- Gotchas: `notifications.test.ts:334-342` pins the kind list to the SIM-146 migration and must be rewritten; `toNotificationDto` must whitelist `mission`; schema-check section and README may collide with SIM-184/185 (rebase, re-check timestamp and section number). Web Push does not carry the new kinds (only chat_mention), so the note never reaches a lock screen.
+
+### 2026-12-10 — claude — DONE
+- Agent calls: 3 this run, tokens ~149k (implementer×1 opus 59k, reviewer×1 opus 51k, security-ai-generated-code-auditor×1 opus 39k); ticket total 6 calls ~331k.
+- Done: implemented the approved plan (attempt 1, no rework); review PASS, security PASS with no blockers; rebased on main (SIM-184 merged), re-ran typecheck, notification tests and schema:check; PR https://github.com/mmlabs-online/simap/pull/395 (High tier).
+- In progress / next: Ming reviews and merges PR #395.
+- Gotchas: reviewer nits (the skip test never reaches `not_pending`; import order in notifications.test.ts); a claimant with a null `members.sub` gets no notification (all kinds).
