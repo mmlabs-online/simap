@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-09 |
-| Claimed by | claude@2026-12-10T02:25:33Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/393 |
 
 ## Goal
 Store a soft-delete tombstone on music tracks so deleted tracks can be told apart from unknown ones and stop counting toward quota.
@@ -48,3 +48,9 @@ Ming, 2026-12-09: accepted every default of OQ-178 to OQ-185 and raised the per-
 Ming, 2026-12-10 (batch 2026-12-10-1): "duyệt hết, theo mặc định; cho merge SIM-182, 184, 185, 186". Plan approved (2026-12-10, batch 2026-12-10-1). Q8 default accepted: the migration also adds `music_tracks.source text not null default 'admin' check (source in ('admin','lounge'))`; re-plan to include it. High tier: Ming merges.
 
 ## Handoff
+
+### 2026-12-10 — claude — DONE (PR #393, batch 2026-12-10-1; waiting for Ming to merge)
+- Agent calls: 6 (database-optimizer×1 ~40k, planner×2 ~65k + ~42k, implementer×1 ~46k, reviewer×1 ~51k, security-ai-generated-code-auditor×1 ~40k; ~284k subagent tokens)
+- Done: tombstone columns, both-or-neither check, `source` column (Q8), partial index; README, schema-check 32b and test:db cases. Review PASS attempt 1; security 🟡 notes for SIM-184/185 only.
+- In progress / next: High tier, so Ming merges PR #393; then `/run-batch --resume` builds SIM-184.
+- Gotchas: ship before or with SIM-184; no image rollback past SIM-184 once tracks are deleted.
