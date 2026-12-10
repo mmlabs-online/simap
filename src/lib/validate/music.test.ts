@@ -6,6 +6,7 @@ import {
   uploadLicence,
   validateHiddenBody,
   validateLoungeAddBody,
+  validateLoungeSkipBody,
   validatePickBody,
   validatePlaylistAddBody,
   validatePlaylistOrderBody,
@@ -227,6 +228,23 @@ describe("lounge charge validators (SIM-195)", () => {
       null,
     ];
     for (const b of bad) expect(validateLoungeAddBody(b)).toMatchObject({ ok: false, status: 400 });
+  });
+  it("validateLoungeSkipBody: {} and { expectedPrice: 0 / 1000 } pass; the rest is 400", () => {
+    expect(validateLoungeSkipBody({})).toEqual({ ok: true, value: { expectedPrice: null } });
+    expect(validateLoungeSkipBody({ expectedPrice: 0 })).toEqual({
+      ok: true,
+      value: { expectedPrice: 0 },
+    });
+    expect(validateLoungeSkipBody({ expectedPrice: 1000 }).ok).toBe(true);
+    const bad = [
+      ...[-1, 1001, 1.5, "2", null].map((expectedPrice) => ({ expectedPrice })),
+      { extra: 1 },
+      { expectedPrice: 1, extra: 1 },
+      [],
+      null,
+    ];
+    for (const b of bad)
+      expect(validateLoungeSkipBody(b)).toMatchObject({ ok: false, status: 400 });
   });
   it("parseLoungeUploadQuery: accepts requestId and expectedPrice 0..2000; refuses the rest", () => {
     const p = (x: string) => parseLoungeUploadQuery(new URLSearchParams(x));

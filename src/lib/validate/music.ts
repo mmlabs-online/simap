@@ -1,5 +1,9 @@
 import { MUSIC_LIMITS } from "@/lib/music/types";
-import { EXPECTED_PRICE_MAX_ADD, EXPECTED_PRICE_MAX_UPLOAD } from "@/lib/points/music-charge";
+import {
+  EXPECTED_PRICE_MAX_ADD,
+  EXPECTED_PRICE_MAX_SKIP,
+  EXPECTED_PRICE_MAX_UPLOAD,
+} from "@/lib/points/music-charge";
 import { text } from "./map-item";
 import { isCanonicalUuid } from "./uuid";
 
@@ -231,6 +235,25 @@ export function validateLoungeAddBody(
       expectedPrice: (expectedPrice as number | undefined) ?? null,
     },
   };
+}
+
+/** Body of `POST /api/rooms/[id]/music/queue/[itemId]/skip`: `{ expectedPrice? }`, the skip price the member saw. */
+export function validateLoungeSkipBody(
+  body: unknown,
+): BodyResult<{ expectedPrice: number | null }> {
+  if (!isPlainObject(body)) return bad;
+  if (Object.keys(body).some((k) => k !== "expectedPrice")) return bad;
+  const { expectedPrice } = body;
+  if (
+    expectedPrice !== undefined &&
+    !(
+      Number.isInteger(expectedPrice) &&
+      (expectedPrice as number) >= 0 &&
+      (expectedPrice as number) <= EXPECTED_PRICE_MAX_SKIP
+    )
+  )
+    return bad;
+  return { ok: true, value: { expectedPrice: (expectedPrice as number | undefined) ?? null } };
 }
 
 /** Body of `PUT /api/rooms/[id]/music/playlist/order`: exactly `{ trackIds }`, 0-100 distinct canonical uuids. */
