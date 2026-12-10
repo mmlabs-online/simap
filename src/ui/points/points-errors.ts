@@ -1,6 +1,5 @@
 import { apiErrorMessage } from "../copy/api";
 import { pointsCopy } from "../copy/points";
-import { formatPoints } from "./history-format";
 
 export type ErrorAction =
   | { kind: "inline"; text: string; remaining?: number }
@@ -27,16 +26,14 @@ export function grantErrorAction(r: Refusal): ErrorAction {
       if (r.limit === "per_grant" && typeof r.cap === "number") {
         return {
           kind: "inline",
-          text: pointsCopy.refusals.perGrant(formatPoints(r.cap)),
+          text: pointsCopy.refusals.perGrant(r.cap),
           ...(remaining !== undefined ? { remaining } : {}),
         };
       }
       if (r.limit === "monthly") {
         return {
           kind: "inline",
-          text: pointsCopy.refusals.monthly(
-            remaining === undefined ? null : formatPoints(remaining),
-          ),
+          text: pointsCopy.refusals.monthly(remaining ?? null),
           ...(remaining !== undefined ? { remaining } : {}),
         };
       }

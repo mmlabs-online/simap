@@ -25,7 +25,7 @@ describe("validateGrantForm", () => {
     expect(check("30")).toMatchObject({ ok: true });
     expect(check("31")).toMatchObject({
       ok: false,
-      text: expect.stringContaining("30 points left"),
+      text: expect.stringContaining("30 cookies left"),
     });
     expect(check("51")).toMatchObject({ ok: false, text: expect.stringContaining("at most 50") });
     expect(check("500", "x", admin)).toMatchObject({ ok: true });
@@ -65,12 +65,12 @@ describe("canGrantTo / limitsSummary", () => {
     expect(
       limitsSummary({ perGrantCap: 50, monthlyBudget: 300, used: 50, remaining: 250 }),
     ).toEqual({
-      text: "Remaining this month: 250 of 300 points. Up to 50 per grant.",
+      text: "Remaining this month: 250 of 300 cookies. Up to 50 cookies per grant.",
       noBudget: false,
     });
     expect(limitsSummary({ ...manager, remaining: 0 }).noBudget).toBe(true);
     expect(limitsSummary(admin)).toEqual({
-      text: "Up to 500 points per grant. No monthly limit.",
+      text: "Up to 500 cookies per grant. No monthly limit.",
       noBudget: false,
     });
   });

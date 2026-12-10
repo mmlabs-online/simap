@@ -37,7 +37,11 @@ describe("RankingView", () => {
     const html = render();
     expect(html).toContain('<ol aria-labelledby="ranking-list-title"');
     expect(html).toContain("Ánh");
-    expect(html).toContain("50 points");
+    expect(html).toContain("50 cookies");
+    expect(html.match(/<img[^>]*src="\/sprites\/cookie\.png"[^>]*width="16"/g)).toHaveLength(
+      dto().items.length,
+    );
+    expect(html).not.toContain("not browser cookies");
     expect(html).toContain("Dec 2026");
     expect(html).toContain('aria-hidden="true"');
     expect(html).toMatch(/<h1[^>]*>Monthly ranking<\/h1>/);
@@ -54,7 +58,8 @@ describe("RankingView", () => {
     const html = render({
       data: dto({ items: [item(1, "Ánh", 50)], own: { rank: 12, points: 40 } }),
     });
-    expect(html).toContain("Your rank: 12 · 40 points");
+    expect(html).toContain("Your rank: 12 · 40 cookies");
+    expect(html.match(/<img[^>]*cookie\.png/g)).toHaveLength(2);
     expect(html).not.toContain("(You)");
   });
 
@@ -81,7 +86,7 @@ describe("RankingView", () => {
 
   it("empty list shows the empty copy", () => {
     expect(render({ data: dto({ items: [], own: { rank: null, points: 0 } }) })).toContain(
-      "No one has earned points this month yet.",
+      "No one has earned cookies this month yet.",
     );
   });
 
@@ -99,7 +104,7 @@ describe("RankingView", () => {
 
   it("gate off shows the off copy and no list", () => {
     const html = render({ gate: "off" });
-    expect(html).toContain("Points are turned off");
+    expect(html).toContain("Cookies are turned off");
     expect(html).not.toContain("<ol");
   });
 

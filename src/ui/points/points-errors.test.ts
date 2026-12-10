@@ -8,17 +8,17 @@ describe("grantErrorAction", () => {
       grantErrorAction({ code: "grant_limit", limit: "per_grant", cap: 50, remaining: 250 }),
     ).toEqual({
       kind: "inline",
-      text: "A single grant can be at most 50 points.",
+      text: "A single grant can be at most 50 cookies.",
       remaining: 250,
     });
     expect(
       grantErrorAction({ code: "grant_limit", limit: "per_grant", cap: 500, remaining: null }),
-    ).toEqual({ kind: "inline", text: "A single grant can be at most 500 points." });
+    ).toEqual({ kind: "inline", text: "A single grant can be at most 500 cookies." });
     expect(
       grantErrorAction({ code: "grant_limit", limit: "monthly", cap: 50, remaining: 10 }),
     ).toEqual({
       kind: "inline",
-      text: "Over your monthly budget. 10 points left this month.",
+      text: "Over your monthly budget. 10 cookies left this month.",
       remaining: 10,
     });
   });

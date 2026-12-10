@@ -3,6 +3,7 @@
 import { useEffect, useId, useReducer, useRef } from "react";
 import type { KudosBudgetDto } from "@/lib/points/kudos";
 import { apiErrorMessage } from "../copy/api";
+import { CookieIcon } from "../CookieIcon";
 import { kudosCopy } from "../copy/kudos";
 import { DialogTextarea, EntityFormDialog } from "../EntityFormDialog";
 import { usePointsGate } from "../points/points-gate";
@@ -38,16 +39,6 @@ export type ThanksDialogViewProps = {
 /** The Thanks form. Pure: state and handlers come from props. */
 export function ThanksDialogView(p: ThanksDialogViewProps) {
   const summary = p.budget ? budgetSummary(p.budget) : null;
-  const text = summary
-    ? [
-        summary.text,
-        kudosCopy.earns(p.recipientName, p.budget?.points ?? 0),
-        kudosCopy.resets,
-        summary.noBudget && !p.sent ? kudosCopy.noBudget : "",
-      ]
-        .filter((s) => s !== "")
-        .join(" ")
-    : kudosCopy.budgetLoading;
   return (
     <EntityFormDialog
       open
@@ -76,7 +67,24 @@ export function ThanksDialogView(p: ThanksDialogViewProps) {
         </p>
       )}
       <p id={p.summaryId} className="text-label text-text-secondary">
-        {text}
+        {summary ? (
+          <>
+            <span>{summary.text}</span>{" "}
+            <span className="inline-flex items-center gap-1">
+              <CookieIcon className="shrink-0" />
+              {kudosCopy.earns(p.recipientName, p.budget?.points ?? 0)}
+            </span>{" "}
+            <span>{kudosCopy.resets}</span>
+            {summary.noBudget && !p.sent && (
+              <>
+                {" "}
+                <span>{kudosCopy.noBudget}</span>
+              </>
+            )}
+          </>
+        ) : (
+          kudosCopy.budgetLoading
+        )}
       </p>
       {!p.sent && (
         <>

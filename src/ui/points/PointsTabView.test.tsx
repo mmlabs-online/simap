@@ -32,13 +32,20 @@ describe("PointsTabView", () => {
   it("ready: card with spend, earned this month and the exact line; no rank, no all-time", () => {
     const html = render();
     expect(html).toContain("<dl");
-    expect(html).toContain("Spend balance");
+    expect(html).toContain(">Cookies</h2>");
+    expect(html).toContain("Cookies to spend");
     expect(html).toContain("120");
-    expect(html).toContain("Earned this month");
+    expect(html).toContain("Cookies earned this month");
     expect(html).toContain("Dec 2026");
-    expect(html).toContain("Points are for fun and are never used to evaluate your work");
+    expect(html).toContain("Cookies are for fun and are never used to evaluate your work");
     expect(html.slice(html.indexOf("<dl"), html.indexOf("</dl>"))).not.toMatch(/rank/i);
     expect(html).not.toContain("300");
+  });
+
+  it("member cookie card shows the browser note and two 2x icons", () => {
+    const html = render();
+    expect(html.match(/<img[^>]*src="\/sprites\/cookie\.png"[^>]*width="32"/g)).toHaveLength(2);
+    expect(html).toContain("simap cookies are rewards from your team, not browser cookies.");
   });
 
   it("a negative spend balance shows U+2212", () => {

@@ -1,3 +1,5 @@
+import { cookieNumber, cookies, signedCookies } from "./cookies";
+
 /** English copy of the Missions page (PTS-06, D36). Functions take numbers or names and return strings. */
 export const missionsCopy = {
   title: "Missions",
@@ -8,8 +10,8 @@ export const missionsCopy = {
   waitingLine: (n: number) =>
     `${n} ${n === 1 ? "claim is" : "claims are"} waiting for your decision`,
   off: {
-    title: "Points are turned off",
-    body: "Missions are available while points are turned on for your organization.",
+    title: "Cookies are turned off",
+    body: "Missions are available while cookies are turned on for your organization.",
   },
   superAdminNote: "Super-admin accounts cannot claim missions.",
   loading: "Loading missions…",
@@ -33,7 +35,7 @@ export const missionsCopy = {
     note: (text: string) => `Note: ${text}`,
   },
   card: {
-    reward: (amount: string) => `${amount} ${amount === "+1" ? "point" : "points"}`,
+    reward: (n: number) => signedCookies(n),
     noDue: "No due date",
     due: (date: string) => `Due ${date}`,
     claimed: (taken: number) => `${taken} claimed`,
@@ -107,10 +109,10 @@ export const missionsCopy = {
     approveSummary: (n: number, total: string) =>
       `Approve ${n} ${n === 1 ? "claim" : "claims"}, ${total} total.`,
     rejectSummary: (n: number) =>
-      `Reject ${n} ${n === 1 ? "claim" : "claims"}. No points are given.`,
-    budget: (remaining: string, budget: string) =>
-      `You have ${remaining} of ${budget} points left this month.`,
-    budgetShort: "The total is more than your points left. Some claims may be skipped.",
+      `Reject ${n} ${n === 1 ? "claim" : "claims"}. No cookies are given.`,
+    budget: (remaining: number, budget: number) =>
+      `You have ${cookieNumber(remaining)} of ${cookies(budget)} left this month.`,
+    budgetShort: "The total is more than your cookies left. Some claims may be skipped.",
     noteLabel: "Note (optional)",
     noteHint: "Shown to the members in My claims.",
     noteError: "Enter a note of 1 to 200 characters on one line, or leave it empty.",
@@ -129,9 +131,9 @@ export const missionsCopy = {
       not_found: "This claim no longer exists.",
       not_pending: "Already decided.",
       own_claim: "This is your own claim.",
-      member_not_assignable: "This member cannot receive points right now.",
+      member_not_assignable: "This member cannot receive cookies right now.",
       over_budget: "Over your monthly budget.",
-      overBudgetLeft: (left: string) => `Over your monthly budget (${left} points left).`,
+      overBudgetLeft: (left: number) => `Over your monthly budget (${cookies(left)} left).`,
       unknown: "Could not be decided.",
     },
   },
@@ -147,8 +149,8 @@ export const missionsCopy = {
     counter: (n: number, max: number) => `${n}/${max}`,
     linkLabel: "Link (optional)",
     linkHint: "Must start with https://, for example a survey form. simap does not check the site.",
-    rewardLabel: "Reward (points)",
-    capLine: (cap: string) => `Up to ${cap} points per mission`,
+    rewardLabel: "Reward (cookies)",
+    capLine: (cap: number) => `Up to ${cookies(cap)} per mission`,
     capLoading: "Loading your limit…",
     limitsFailed: "Could not load your limit.",
     limitsRetry: "Try again",
@@ -161,8 +163,8 @@ export const missionsCopy = {
       title: "Enter a title of 1 to 100 characters.",
       description: "Use at most 1,000 characters.",
       link: "Enter a link that starts with https:// and has no spaces.",
-      reward: "Enter a whole number of points, 1 or more.",
-      overCap: (cap: string) => `Up to ${cap} points per mission`,
+      reward: "Enter a whole number of cookies, 1 or more.",
+      overCap: (cap: number) => `Up to ${cookies(cap)} per mission`,
       maxClaimants: "Enter a whole number from 1 to 1,000, or leave it empty.",
       dueDate: "Choose today or a later day, or leave it empty.",
     },

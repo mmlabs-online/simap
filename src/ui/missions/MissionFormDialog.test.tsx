@@ -28,7 +28,7 @@ describe("MissionFormDialogView", () => {
       "Title",
       "Description",
       "Link (optional)",
-      "Reward (points)",
+      "Reward (cookies)",
       "Max claimants (optional)",
       "Due date (optional)",
     ]) {
@@ -36,7 +36,7 @@ describe("MissionFormDialogView", () => {
     }
     expect(html).toContain('type="date"');
     expect(html).toContain('min="2026-12-09"');
-    expect(html).toContain("Up to 50 points per mission");
+    expect(html).toContain("Up to 50 cookies per mission");
     expect(html).toContain("0/1000");
     expect(html).toContain("https://");
     expect(html).toContain("Create mission");

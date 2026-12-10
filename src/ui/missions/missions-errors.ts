@@ -1,7 +1,6 @@
 import { apiErrorMessage } from "../copy/api";
 import type { DecideReport, MissionField } from "@/lib/points/missions";
 import { missionsCopy } from "../copy/missions";
-import { formatPoints } from "../points/history-format";
 
 export type MissionErrorAction =
   | { kind: "inline"; text: string }
@@ -89,7 +88,7 @@ export function formErrorAction(r: {
         : {
             kind: "inline",
             field: "reward",
-            text: missionsCopy.form.errors.overCap(formatPoints(r.cap)),
+            text: missionsCopy.form.errors.overCap(r.cap),
           };
     case "mission_closed":
       return { kind: "reload", text: missionsCopy.errors.formClosed };

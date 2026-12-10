@@ -24,6 +24,14 @@ const clean = initialForm(POINTS_DEFAULTS);
 const unescape = (s: string) => s.replace(/&#x27;/g, "'").replace(/&amp;/g, "&");
 
 describe("PointsSettingsView", () => {
+  it("uses the Cookies wording and no cookie icon (Admin)", () => {
+    const html = unescape(ready(clean));
+    expect(html).toContain(">Cookies<");
+    expect(html).toContain("Turn cookies on for this organization");
+    expect(html).toContain("Cookies per send");
+    expect(html).not.toContain("cookie.png");
+  });
+
   it("forbidden: no-access alert, no form", () => {
     const html = render({ status: "loading" }, "forbidden");
     expect(html).toContain(pointsCopy.noAccess);

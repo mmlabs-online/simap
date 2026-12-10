@@ -17,7 +17,7 @@ describe("kudosErrorAction", () => {
   it("self_kudos is inline", () => {
     expect(kudosErrorAction({ code: "self_kudos" }, "Lan")).toEqual({
       kind: "inline",
-      text: "You cannot thank yourself.",
+      text: "You cannot send a cookie to yourself.",
     });
   });
   it("kudos_pair_limit names the member, with and without the cap", () => {
@@ -32,7 +32,7 @@ describe("kudosErrorAction", () => {
     for (const code of ["member_not_assignable", "not_found"]) {
       expect(kudosErrorAction({ code }, "Lan")).toEqual({
         kind: "inline",
-        text: "Lan cannot receive thanks right now.",
+        text: "Lan cannot receive cookies right now.",
       });
     }
   });

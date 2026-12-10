@@ -46,11 +46,11 @@ export const panelId = (tab: PortalTab) => `portal-panel-${tab}`;
 
 export { nextTabIndex } from "../tab-keys";
 
-export const PORTAL_TAB_ICONS: Record<PortalTab, IconName> = {
+/** The Cookies tab shows the cookie sprite instead (PortalTabs, OQ-189). */
+export const PORTAL_TAB_ICONS: Record<Exclude<PortalTab, "points">, IconName> = {
   seat: "chair",
   devices: "desktop_windows",
   profile: "person",
-  points: "star",
 };
 
 /** The owner actions only: Edit, Delete, Take back, Assign and Edit holding stay on the Devices page. */

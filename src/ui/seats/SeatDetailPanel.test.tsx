@@ -181,17 +181,17 @@ describe("SeatDetailPanel Thanks (PTS-07)", () => {
     );
   it("shows Thank beside the occupant of another member's seat", () => {
     expect(renderThank({ kind: "ready", seat }, thank)).toContain(
-      'aria-label="Thank Nguyễn Văn Ân"',
+      'aria-label="Send a cookie to Nguyễn Văn Ân"',
     );
   });
   it("is hidden for an empty seat, my own seat, when can is false, and without thank", () => {
     const empty = { ...seat, occupant: null, status: "free" } as unknown as SeatDto;
-    expect(renderThank({ kind: "ready", seat: empty }, thank)).not.toContain("Thank ");
+    expect(renderThank({ kind: "ready", seat: empty }, thank)).not.toContain("Send a cookie to ");
     expect(renderThank({ kind: "ready", seat: { ...seat, mine: true } }, thank)).not.toContain(
-      "Thank ",
+      "Send a cookie to ",
     );
     const no = { can: () => false, open: () => {} };
-    expect(renderThank({ kind: "ready", seat }, no)).not.toContain("Thank ");
-    expect(renderThank({ kind: "ready", seat })).not.toContain("Thank ");
+    expect(renderThank({ kind: "ready", seat }, no)).not.toContain("Send a cookie to ");
+    expect(renderThank({ kind: "ready", seat })).not.toContain("Send a cookie to ");
   });
 });

@@ -27,7 +27,7 @@ const render = (p: Partial<SentKudosViewProps> = {}) =>
 describe("SentKudosView", () => {
   it("heading, rows with To, reason and the UTC+7 date, no amount", () => {
     const html = render();
-    expect(html).toContain("Thanks you sent (UTC+7)");
+    expect(html).toContain("Cookies you sent (UTC+7)");
     expect(html).toContain("To Lan");
     expect(html).toContain("Great help");
     expect(html).toContain('<time dateTime="2026-12-31T17:00:00Z">2027-01-01</time>');
@@ -39,7 +39,7 @@ describe("SentKudosView", () => {
     );
   });
   it("empty text", () => {
-    expect(render({ items: [] })).toContain("You have not sent any thanks yet.");
+    expect(render({ items: [] })).toContain("You have not sent any cookies yet.");
   });
   it("error shows an alert and a retry", () => {
     const html = render({ status: "error", errorCode: "unavailable" });

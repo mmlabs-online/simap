@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ColourKind } from "@/lib/character-options/types";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { charactersCopy } from "../copy/characters";
-import { formatPoints } from "../points/history-format";
 import type { AvatarView } from "@/lib/sprites/avatar";
 import { useAtlas } from "../roomlayout/useAtlas";
 import { useSession } from "../session";
@@ -330,7 +329,7 @@ function CharactersLoaded() {
           () => wardrobeApi.patchItem(id, plan.body),
           price === null
             ? charactersCopy.status.madeFree(row.name)
-            : charactersCopy.status.priced(row.name, formatPoints(price)),
+            : charactersCopy.status.priced(row.name, price),
           priceErrorMessage,
         );
         if (r.done) setItemEditing(null);

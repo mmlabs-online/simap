@@ -320,9 +320,9 @@ describe("MembersView points controls (SIM-149)", () => {
 
   it("Grant on active rows only; Points on every row, including deactivated", () => {
     const html = render({ ...on, ...handlers, statusFilter: "all" });
-    expect(html.match(/aria-label="Grant points to /g)).toHaveLength(1);
-    expect(html).toContain('aria-label="Grant points to Nguyễn Thị Ánh"');
-    expect(html.match(/aria-label="View points for /g)).toHaveLength(2);
+    expect(html.match(/aria-label="Grant cookies to /g)).toHaveLength(1);
+    expect(html).toContain('aria-label="Grant cookies to Nguyễn Thị Ánh"');
+    expect(html.match(/aria-label="View cookies for /g)).toHaveLength(2);
   });
 
   it("Grant is hidden for left and removal-pending rows", () => {
@@ -334,25 +334,25 @@ describe("MembersView points controls (SIM-149)", () => {
         { ...base, id: "4", removalPending: true },
       ],
     });
-    expect(html).not.toContain("Grant points to");
-    expect(html.match(/View points for/g)).toHaveLength(2);
+    expect(html).not.toContain("Grant cookies to");
+    expect(html.match(/View cookies for/g)).toHaveLength(2);
   });
 
   it("points off: no Grant and no Points button", () => {
     const html = render({ canManage: true, ...handlers });
-    expect(html).not.toContain("Grant points to");
-    expect(html).not.toContain("View points for");
+    expect(html).not.toContain("Grant cookies to");
+    expect(html).not.toContain("View cookies for");
   });
 
   it("without canManage there is no actions column", () => {
     const html = render({ ...on, canManage: false, ...handlers });
-    expect(html).not.toContain("Grant points to");
-    expect(html).not.toContain("View points for");
+    expect(html).not.toContain("Grant cookies to");
+    expect(html).not.toContain("View cookies for");
   });
 
   it("the notice renders in the status line", () => {
-    expect(render({ notice: "Granted 20 points to Lan." })).toMatch(
-      /<p role="status"[^>]*>Granted 20 points to Lan\.<\/p>/,
+    expect(render({ notice: "Granted 20 cookies to Lan." })).toMatch(
+      /<p role="status"[^>]*>Granted 20 cookies to Lan\.<\/p>/,
     );
   });
 });
@@ -363,7 +363,7 @@ describe("MembersView Thanks (PTS-07)", () => {
     can: (id: string, active?: boolean) => id !== "1" && active !== false,
     open: () => {},
   };
-  const label = (n: string) => `aria-label="Thank ${n}"`;
+  const label = (n: string) => `aria-label="Send a cookie to ${n}"`;
 
   it("a non-manager gets the actions column with only Thank on active other members", () => {
     const html = render({

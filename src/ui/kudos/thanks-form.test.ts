@@ -20,7 +20,7 @@ const B: KudosBudgetDto = {
 
 describe("budgetSummary", () => {
   it("says N of M and flags no budget at 0 or below", () => {
-    expect(budgetSummary(B)).toEqual({ text: "Thanks left this week: 2 of 3.", noBudget: false });
+    expect(budgetSummary(B)).toEqual({ text: "Sends left this week: 2 of 3.", noBudget: false });
     expect(budgetSummary({ ...B, remaining: 0 }).noBudget).toBe(true);
     const neg = budgetSummary({ ...B, remaining: -2 });
     expect(neg.noBudget).toBe(true);
