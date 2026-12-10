@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | db, api, security |
@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-09 |
-| Claimed by | claude@2026-12-09T17:55:09Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/389 |
 
 ## Goal
 Let an org Admin publish a "What's new" announcement to every member of their org, and let each member close it once,
@@ -61,5 +61,28 @@ so the shell banner (SIM-180) and the Admin page (SIM-181) have a server side to
 - Manual: publish as Admin, close as User, publish again, banner state via API.
 
 ## Notes / answers from Ming
+Plan approved (2026-12-09) — Ming: "duyệt plan SIM-179, đồng ý tách 179.1, chạy tiếp". Split accepted: this ticket = schema + server module (plan.md); routes and `/api/me` moved to SIM-179.1. Planner proposes a split: SIM-179 (schema + server module) and SIM-179.1 (routes + `/api/me` field).
 
 ## Handoff
+
+### 2026-12-09 — claude — BLOCKED
+- Agent calls: 3 (database-optimizer×1 default 55k, api-platform-engineer×1 default 54k, planner×1 default 88k; totals as reported, in/out split not reported)
+- Done: consults saved (`consult-database-optimizer.md`, `consult-api-platform-engineer.md`); plan.md READY.
+- In progress / next: waiting for Ming's plan approval (M-156) and his answer on the split into SIM-179 + SIM-179.1; then re-run `/run SIM-179` for IMPLEMENT.
+- Gotchas: plan follows the spec over the ticket on the current read (returns `closed: true` instead of filtering, for the help-button entry). SIM-168 also adds a migration and a schema-check section; whichever merges second renumbers.
+
+### 2026-12-09 — claude — DONE
+- Agent calls: 3 this run (implementer×1 default 79k, reviewer×1 default 67k, security-ai-generated-code-auditor×1 default 51k; in/out split not reported). Earlier: consults + planner (see BLOCKED entry).
+- Done: slice 1 (schema + server module) implemented, PASS on attempt 1, no 🔴 from security review. PR #389.
+- In progress / next: Ming reviews and merges #389; CI `test:db` must be green. Then SIM-179.1 (routes + `/api/me`).
+- Gotchas: reviewer could not re-run DB checks (no credentials); implementer ran them on a local PG16. 🟡 validator accepts `\p{Cf}` (follow-up). SIM-179.1 must validate `[id]` with `isCanonicalUuid` (withdraw compares ids with `!==`).
+
+### 2026-12-10 — claude — DONE (merge with main)
+- Agent calls: 0.
+- Done: merged `origin/main` (SIM-168..170 missions) into the branch to clear PR #389 conflicts. Migration renamed
+  `20261209150000_announcements.sql` → `20261210100000_announcements.sql` so it sorts after `20261210090000_missions.sql`
+  (forward-only migrator); README bullet placed after the missions one; schema-check keeps both "1 later run applies"
+  checks and the announcements section is renumbered 35 → 36 (missions took 35). No logic change.
+- Checks after merge: format, typecheck + check:layers, test (7869 passed), build; on a fresh local PG16 DB: migrate
+  (applies missions then announcements), schema:check (385 pass, 0 fail), migrate:smoke ok, test:db (945 passed).
+- Gotchas: plan.md / impl-log.md / review.md still name the old migration file; the PR body is updated.

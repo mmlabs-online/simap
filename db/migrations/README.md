@@ -282,3 +282,13 @@ The app never migrates.
   Creator-cannot-claim, max claimants, closed / past-due refusals and "never deleted, closed instead" are API-enforced
   (SIM-169). Expand-only: the previous image ignores both tables. Rollback note: forward-only, so a later migration
   drops `mission_claims`, then `missions`; rolling the app back needs nothing.
+- Announcements (SIM-179, `20261210100000_announcements.sql`): `announcements` (title 1-80, optional version label
+  1-20, body 1-2,000, all trimmed by check; NFC is an app validator rule, no `normalize()` in the DB; unique
+  `(org_id, request_id)` for the D168 replay) and `announcement_dismissals` (primary key `(org_id, announcement_id, sub)`,
+  no member FK so the D86 grant can close). Index `announcements_org_published_idx`. Append-only guard
+  `announcements_guard()` (`announcements_append_only_trg`, `announcements_no_truncate_trg`): delete and truncate raise
+  55000 `announcements_append_only`; the only update allowed sets the withdrawn pair once. The service takes the advisory
+  lock `simap.announcements:<org>` for publish and withdraw; close takes only KEY SHARE on the announcement, which a
+  withdraw (no key column changes) does not conflict with. Expand-only: the previous image ignores both tables.
+  Rollback note: forward-only, so a new migration drops the triggers, the function and both tables; a future org purge
+  must drop or disable the guard; rolling the app back needs nothing.
