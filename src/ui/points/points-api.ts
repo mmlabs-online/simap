@@ -68,9 +68,18 @@ export function createPointsApi(fetcher: ApiFetch) {
       return settings === undefined ? fail("internal") : { ok: true, value: settings };
     },
     /** A 2xx with an unreadable body still means the write happened, so the sent settings are returned. */
-    put: async (settings: PointsSettings): Promise<PointsResult<PointsSettings>> => {
+    put: async (
+      settings: PointsSettings,
+      saved?: PointsSettings,
+    ): Promise<PointsResult<PointsSettings>> => {
+      // The 14-key form keeps the stored check-in rule, so a stale tab cannot turn it back off.
+      const keepCheckin =
+        saved !== undefined &&
+        settings.checkinOn === saved.checkinOn &&
+        settings.checkinPoints === saved.checkinPoints;
       const body: Record<string, unknown> = {};
       for (const key of Object.keys(POINTS_SETTINGS_COLUMNS)) {
+        if (keepCheckin && (key === "checkinOn" || key === "checkinPoints")) continue;
         body[key] = settings[key as keyof PointsSettings];
       }
       const r = await call({

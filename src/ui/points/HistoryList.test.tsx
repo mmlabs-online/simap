@@ -56,6 +56,16 @@ describe("HistoryList", () => {
     expect(html).not.toContain("From");
   });
 
+  it("a first check-in row shows its date only, never a time", () => {
+    const html = render({
+      items: [item({ source: "checkin", createdAt: null, reason: null, actor: null })],
+    });
+    expect(html).toContain("9 Dec 2026");
+    expect(html).toContain("First check-in");
+    expect(html).not.toContain("03:04");
+    expect(html).not.toContain("From");
+  });
+
   it("marks reversed and reversal rows", () => {
     const html = render({
       items: [

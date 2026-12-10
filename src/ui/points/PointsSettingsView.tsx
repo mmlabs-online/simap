@@ -148,6 +148,7 @@ function ReadyForm(props: PointsSettingsViewProps & { form: PointsForm }) {
           />
         </Group>
         <Group title={pointsCopy.sections.rules}>
+          {rule("checkinOn", "checkinPoints", pointsCopy.rules.checkinFirst)}
           {rule("checkinEarlyOn", "checkinEarlyPoints", pointsCopy.rules.checkinEarly)}
           {rule(
             "deviceReturnOnTimeOn",

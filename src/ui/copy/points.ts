@@ -22,9 +22,13 @@ export const pointsCopy = {
   },
   rules: {
     pointsLabel: "Cookies",
+    checkinFirst: {
+      label: "First check-in",
+      hint: "Awarded once a day for a member's first check-in. Off by default.",
+    },
     checkinEarly: {
-      label: "Early check-in",
-      hint: "Awarded for the first check-in of the day before the cutoff time.",
+      label: "Early check-in bonus",
+      hint: "Extra cookies on top of the First check-in, for a first check-in before the cutoff time. Paid even when the First check-in rule is off.",
     },
     deviceReturnOnTime: {
       label: "Device returned on time",
@@ -114,7 +118,7 @@ export const pointsCopy = {
   },
   sources: {
     checkin: "First check-in",
-    checkin_early: "Early check-in",
+    checkin_early: "Early check-in bonus",
     device_return_on_time: "Device returned on time",
     profile_complete: "Profile complete",
     mission: "Mission",
