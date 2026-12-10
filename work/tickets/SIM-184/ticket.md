@@ -47,5 +47,6 @@ Let an Admin delete any music track, and a member delete their own upload, freei
 
 ## Notes / answers from Ming
 Ming, 2026-12-09: accepted every default of OQ-178 to OQ-185 and raised the per-file limit to 15 MB (D177).
+Ming, 2026-12-10 (batch 2026-12-10-1): "duyệt hết, theo mặc định; cho merge SIM-182, 184, 185, 186". Plan approved (2026-12-10, batch 2026-12-10-1). Merge approved (2026-12-10, batch 2026-12-10-1). Q1 default: non-Admin non-owner delete of a deleted track → 404 `not_found`. Q2 default: `200 { id }`, no-store, same on repeat.
 
 ## Handoff
