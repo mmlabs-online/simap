@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { isActive, navItemsFor, type NavId } from "@/lib/nav";
 import type { Session } from "@/lib/session";
@@ -170,14 +171,14 @@ export function AppShellView({
           <div className="flex-1" />
 
           {session && cookieBalance != null && (
-            <a
+            <Link
               href="/portal?tab=points"
               aria-label={shellCopy.cookieBalance.label(formatPoints(cookieBalance))}
               className="inline-flex min-h-control flex-none items-center gap-1 whitespace-nowrap rounded-lg px-2 text-label tabular-nums text-text-primary hover:bg-canvas"
             >
               <CookieIcon className="shrink-0" />
-              {formatPoints(cookieBalance)}
-            </a>
+              <span className="hidden sm:inline">{formatPoints(cookieBalance)}</span>
+            </Link>
           )}
 
           <ThemeToggle />

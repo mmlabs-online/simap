@@ -33,3 +33,26 @@ Static render of AppShellView (balance 12345) with built app CSS; icon-font glyp
 
 ### Scope self-check
 Only plan files touched; BUG-023/BUG-025 code left alone.
+
+## Attempt 2 (REWORK, review issues 1 and 2)
+
+### Files touched
+- `src/ui/AppShellView.tsx`: Issue 1: `import Link from "next/link"`; the cookie item is now `<Link href="/portal?tab=points" ...>` (same aria-label, classes, children), so the click is client-side navigation (no document reload). Issue 2: the number is wrapped in `<span className="hidden sm:inline">` so below the `sm` breakpoint only the cookie icon shows (aria-label "Cookies: N" still carries the value). Required because the full item (85 px) pushed the org name out at 390 px.
+
+### Checks
+- format:check, typecheck, check:layers ("2086 files, no violations"), test, build: all exit 0. `AppShellView.test.tsx` passes unchanged (static markup still contains `>120<` and the `<a href>`).
+
+### Evidence (390 px, real header set, 40 px flex-none stand-in in the `bell` slot, switch-org button on)
+Static render with built app CSS; icon glyphs are grey placeholders. Screenshots: /tmp/claude-0/s/972799141425/scratchpad/bug024-header-390.png and /tmp/claude-0/s/972799141425/scratchpad/bug024-header-1200.png.
+- No horizontal overflow (scrollWidth 390).
+- Before the rework (number visible, bell present): the org name was gone entirely and the switch-org button was pushed to x=20; both still visible/reachable except the name.
+- Without any cookie item (balance null) at 390 px with bell: org name is shown only about 26 px wide (clipped), switch-org visible.
+- After the rework (icon only below `sm`): switch-org button fully visible (x=58, 44 px), cookie icon link 32 px wide, bell, theme toggle, refresh, sign out, avatar all visible. The org name is STILL NOT visible at 390 px (the `min-w-0 overflow-hidden` group shrinks it to ~0; the logo icon shows instead). Even without the cookie item it was only a ~26 px clipped stub, so this is mostly pre-existing, but the item makes it fully disappear. For the PR: Ming to check the org name on a real phone after merge.
+- At 1200 px the number shows next to the icon, left of the theme toggle.
+
+### Nits
+- Not addressed (optional, harmless).
+
+### Out-of-plan files: none. Follow-ups: none. Not committed.
+### Scope self-check
+Only `AppShellView.tsx` changed in this attempt.
