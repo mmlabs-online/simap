@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-09 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-10T06:14:04Z |
 | PR | — |
 
 ## Goal
@@ -46,7 +46,8 @@ Let checked-in lounge members upload their own MP3 from the queue panel and see 
 ## Notes / answers from Ming
 Ming, 2026-12-09: accepted every default of OQ-178 to OQ-185 and raised the per-file limit to 15 MB (D177).
 
-Waiting for Ming: accept the split (SIM-187 = server/DTO additions + uploader/time + Delete my upload; new SIM-187.1 = Upload MP3 form, AC1, AC2 and the upload part of AC5) — M-189. Default: accept.
+Split accepted (2026-12-10) — Ming: "đồng ý tách 187.1, chạy tiếp". This ticket = plan.md slice 1; AC1, AC2 and the upload part of AC5 moved to SIM-187.1.
+(Was) Waiting for Ming: accept the split (SIM-187 = server/DTO additions + uploader/time + Delete my upload; new SIM-187.1 = Upload MP3 form, AC1, AC2 and the upload part of AC5) — M-189. Default: accept.
 
 ## Handoff
 
