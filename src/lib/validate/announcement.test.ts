@@ -47,6 +47,31 @@ describe("validateAnnouncementPublish", () => {
     expect(code(ok({ title: "ạ́".repeat(40) + "b".repeat(41) }))).toBe("invalid_title");
   });
 
+  it("refuses format characters (bidi, ZWSP, ZWNJ, BOM, WJ) in title, label and body", () => {
+    const bad = [
+      ...[0x202a, 0x202b, 0x202c, 0x202d, 0x202e, 0x2066, 0x2067, 0x2068, 0x2069],
+      0x200b,
+      0x200c,
+      0x2060,
+      0xfeff,
+    ].map((c) => `a${String.fromCodePoint(c)}b`);
+    for (const t of bad) {
+      expect(code(ok({ title: t }))).toBe("invalid_title");
+      expect(code(ok({ versionLabel: t }))).toBe("invalid_version_label");
+      expect(code(ok({ body: t }))).toBe("invalid_body");
+    }
+  });
+
+  it("keeps ZWJ emoji sequences and tag-flag emoji", () => {
+    const family = "\u{1F468}\u200D\u{1F469}\u200D\u{1F467}";
+    const england = "\u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}";
+    for (const t of [family, england]) {
+      expect(code(ok({ title: t, versionLabel: t, body: t }))).toBeNull();
+    }
+    expect(code(ok({ title: family.repeat(16) + "a".repeat(80 - 16 * 5) }))).toBeNull();
+    expect(code(ok({ title: family.repeat(16) + "a".repeat(81 - 16 * 5) }))).toBe("invalid_title");
+  });
+
   it("refuses an empty or whitespace-only title or body", () => {
     expect(code(ok({ title: "" }))).toBe("invalid_title");
     expect(code(ok({ title: " \n " }))).toBe("invalid_title");

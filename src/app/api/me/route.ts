@@ -1,5 +1,7 @@
+import type { MemberAnnouncement } from "@/lib/announcements/types";
 import type { EffectKey, Season } from "@/lib/season";
 import { validateMePatch } from "@/lib/validate/member";
+import { readCurrentAnnouncement } from "@/server/announcements/announcements";
 import { getPool } from "@/server/db/pool";
 import { apiError } from "@/server/http/respond";
 import { withAuth, type AuthContext } from "@/server/http/with-auth";
@@ -18,7 +20,9 @@ const NO_STORE = { "Cache-Control": "no-store" };
 
 type Settings = { season: Season | null; effects: EffectKey[] };
 
-const body = (ctx: AuthContext, member: unknown, settings: Settings) =>
+type Extras = readonly [Settings, MemberAnnouncement | null | undefined];
+
+const body = (ctx: AuthContext, member: unknown, [settings, announcement]: Extras) =>
   Response.json(
     {
       sub: ctx.sub,
@@ -29,6 +33,7 @@ const body = (ctx: AuthContext, member: unknown, settings: Settings) =>
       member,
       season: settings.season,
       effects: settings.effects,
+      announcement,
     },
     { headers: NO_STORE },
   );
@@ -46,13 +51,36 @@ async function readSettings(
   }
 }
 
+/**
+ * NTF-02: best-effort. null = none; undefined (key dropped by JSON) = the read failed, so clients keep what they had.
+ * Logs no text (R3).
+ */
+async function readAnnouncement(
+  pool: Parameters<typeof readCurrentAnnouncement>[0],
+  scope: AuthContext["scope"],
+  sub: string,
+): Promise<MemberAnnouncement | null | undefined> {
+  try {
+    return await readCurrentAnnouncement(pool, scope, sub);
+  } catch {
+    console.error(JSON.stringify({ event: "announcement_read_failed" }));
+    return undefined;
+  }
+}
+
+const extras = (
+  pool: Parameters<typeof getOrgSettings>[0],
+  scope: AuthContext["scope"],
+  sub: string,
+): Promise<Extras> => Promise.all([readSettings(pool, scope), readAnnouncement(pool, scope, sub)]);
+
 export const GET = withAuth(
   async (_req, ctx) => {
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
     if (ctx.access === "super_admin") {
       const member = await getMember(pool, ctx.scope, ctx.sub);
-      return body(ctx, member, await readSettings(pool, ctx.scope));
+      return body(ctx, member, await extras(pool, ctx.scope, ctx.sub));
     }
     const r = await getOrCreateMember(pool, ctx.scope, { sub: ctx.sub, email: ctx.email });
     if (!r.ok) return apiError(r.status, r.code);
@@ -62,7 +90,7 @@ export const GET = withAuth(
     } catch {
       console.error(JSON.stringify({ event: "member_tier_stamp_failed" }));
     }
-    return body(ctx, r.value, await readSettings(pool, ctx.scope));
+    return body(ctx, r.value, await extras(pool, ctx.scope, ctx.sub));
   },
   { tier: "user" },
 );
@@ -85,7 +113,7 @@ export const PATCH = withAuth(
       v.value.displayName,
     );
     if (!r.ok) return apiError(r.status, r.code);
-    return body(ctx, r.value, await readSettings(pool, ctx.scope));
+    return body(ctx, r.value, await extras(pool, ctx.scope, ctx.sub));
   },
   { tier: "user" },
 );

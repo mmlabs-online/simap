@@ -154,6 +154,10 @@ export const apiCopy = {
     already_claimed: "You already claimed this mission.",
     claim_not_pending: "This claim was already decided.",
     invalid_mission: "Check the mission fields.",
+    invalid_title: "Enter a title of 1 to 80 characters on one line.",
+    invalid_version_label: "The version label can have at most 20 characters on one line.",
+    invalid_body: "Enter a message of 1 to 2,000 characters.",
+    not_current: "A newer announcement has replaced this one.",
   } satisfies Record<ApiErrorCode, string>,
 } as const;
 

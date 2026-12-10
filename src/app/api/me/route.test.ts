@@ -6,6 +6,10 @@ const setOwnDisplayName = vi.fn();
 const getMember = vi.fn();
 const stampTier = vi.fn();
 const getOrgSettings = vi.fn();
+const readCurrentAnnouncement = vi.fn();
+vi.mock("@/server/announcements/announcements", () => ({
+  readCurrentAnnouncement: (...a: unknown[]) => readCurrentAnnouncement(...a),
+}));
 vi.mock("@/server/db/pool", () => ({ getPool: () => getPool() }));
 vi.mock("@/server/members/members", () => ({
   getMember: (...a: unknown[]) => getMember(...a),
@@ -71,6 +75,8 @@ beforeEach(() => {
   stampTier.mockResolvedValue(undefined);
   getOrgSettings.mockReset();
   getOrgSettings.mockResolvedValue({ season: null, effects: [] });
+  readCurrentAnnouncement.mockReset();
+  readCurrentAnnouncement.mockResolvedValue(null);
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -101,6 +107,7 @@ describe("GET /api/me wiring", () => {
       member: MEMBER,
       season: null,
       effects: [],
+      announcement: null,
     });
     expect(getOrCreateMember.mock.calls[0]![2]).toEqual({ sub: "s1", email: "a@example.com" });
   });
@@ -219,6 +226,7 @@ describe("PATCH /api/me", () => {
       member: m,
       season: null,
       effects: [],
+      announcement: null,
     });
     expect(setOwnDisplayName.mock.calls[0]![2]).toEqual({ sub: "s1", email: "a@example.com" });
     expect(setOwnDisplayName.mock.calls[0]![3]).toBe("An");
@@ -248,6 +256,7 @@ describe("super admin (D86) on /api/me", () => {
       member: null,
       season: null,
       effects: [],
+      announcement: null,
     });
     expect(getOrCreateMember).not.toHaveBeenCalled();
   });
@@ -330,5 +339,72 @@ describe("effects field", () => {
     const j = await (await patch({ displayName: "An" })).json();
     expect(j.season).toBe("christmas");
     expect(j.effects).toEqual(["snowfall"]);
+  });
+});
+
+describe("announcement field (NTF-02)", () => {
+  const ANN = {
+    id: "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b",
+    title: "T",
+    versionLabel: null,
+    body: "B",
+    publishedAt: "2026-12-10T01:02:03.123456Z",
+    closed: false,
+  };
+
+  it("member GET returns the announcement; read keyed by scope org o1 and sub s1", async () => {
+    fakeAuth();
+    getOrCreateMember.mockResolvedValue({ ok: true, value: MEMBER });
+    readCurrentAnnouncement.mockResolvedValue(ANN);
+    const j = await (await get()).json();
+    expect(j.announcement).toEqual(ANN);
+    const a = readCurrentAnnouncement.mock.calls[0]!;
+    expect(a[1]).toMatchObject({ orgId: "o1" });
+    expect(a[2]).toBe("s1");
+  });
+
+  it("D86 GET without a member row and PATCH carry the field", async () => {
+    fakeAuth([], true);
+    getMember.mockResolvedValue(null);
+    readCurrentAnnouncement.mockResolvedValue({ ...ANN, closed: true });
+    expect((await (await get()).json()).announcement).toEqual({ ...ANN, closed: true });
+    fakeAuth();
+    setOwnDisplayName.mockResolvedValue({ ok: true, value: MEMBER });
+    readCurrentAnnouncement.mockResolvedValue(ANN);
+    expect((await (await patch({ displayName: "An" })).json()).announcement).toEqual(ANN);
+  });
+
+  it("a failed read -> 200, field absent, other fields intact, one log line without text", async () => {
+    fakeAuth();
+    getOrCreateMember.mockResolvedValue({ ok: true, value: MEMBER });
+    getOrgSettings.mockResolvedValue({ season: "christmas", effects: ["snowfall"] });
+    readCurrentAnnouncement.mockRejectedValue(new Error("boom a@example.com"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const r = await get();
+    expect(r.status).toBe(200);
+    const j = await r.json();
+    expect("announcement" in j).toBe(false);
+    expect(j.season).toBe("christmas");
+    expect(j.effects).toEqual(["snowfall"]);
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledWith(JSON.stringify({ event: "announcement_read_failed" }));
+    log.mockRestore();
+  });
+
+  it("a getOrCreateMember refusal never reads the announcement", async () => {
+    fakeAuth();
+    getOrCreateMember.mockResolvedValue({ ok: false, status: 403, code: "forbidden" });
+    expect((await get()).status).toBe(403);
+    expect(readCurrentAnnouncement).not.toHaveBeenCalled();
+  });
+
+  it("the field has exactly the MemberAnnouncement keys", async () => {
+    fakeAuth();
+    getOrCreateMember.mockResolvedValue({ ok: true, value: MEMBER });
+    readCurrentAnnouncement.mockResolvedValue(ANN);
+    const j = await (await get()).json();
+    expect(Object.keys(j.announcement).sort()).toEqual(
+      ["body", "closed", "id", "publishedAt", "title", "versionLabel"].sort(),
+    );
   });
 });
