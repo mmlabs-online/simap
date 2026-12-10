@@ -13,6 +13,7 @@ import type { LoungeApi } from "./lounge-api";
 import type { MusicApi } from "./music-api";
 import type { Refresh } from "./music-panel-actions";
 import { uploadedByText } from "./music-state";
+import { LoungeUploadForm, type LoungeUploadFormProps } from "./LoungeUploadForm";
 import { TrackPicker } from "./TrackPicker";
 import { useLoungePanel } from "./useLoungePanel";
 import type { TrackLibraryStatus } from "./useTrackLibrary";
@@ -54,6 +55,8 @@ export type LoungePanelViewProps = {
     onDelete: (trackId: string) => void;
     onRetry: () => void;
   };
+  /** "Upload MP3" for a member checked in here (PRE-15). Only one of Add track, My uploads and Upload is open. */
+  upload: { open: boolean; onToggle: () => void } & Omit<LoungeUploadFormProps, "full">;
 };
 
 const uploaderLine = (item: LoungeItemDto): string | null =>
@@ -77,6 +80,7 @@ export function LoungePanelView(p: LoungePanelViewProps) {
   const listId = useId();
   const addId = useId();
   const mineId = useId();
+  const uploadId = useId();
   const v = loungeView(p.state, { checkedInHere: p.checkedInHere, isAdmin: p.isAdmin });
   const guard = (fn: () => void) => () => {
     if (!p.busy) fn();
@@ -172,6 +176,18 @@ export function LoungePanelView(p: LoungePanelViewProps) {
             {p.add.open && (
               <AddSection add={p.add} busy={p.busy} excludeIds={v.queuedTrackIds} full={v.full} />
             )}
+          </div>
+          <Button
+            variant="tonal"
+            icon="upload"
+            aria-expanded={p.upload.open}
+            aria-controls={uploadId}
+            onClick={p.upload.onToggle}
+          >
+            {p.upload.open ? copy.uploadClose : copy.uploadOpen}
+          </Button>
+          <div id={uploadId} hidden={!p.upload.open}>
+            {p.upload.open && <LoungeUploadForm {...p.upload} full={v.full} />}
           </div>
         </section>
       ) : (
@@ -417,6 +433,21 @@ export function LoungePanel(p: LoungePanelProps) {
           );
         },
         onRetry: m.library.reload,
+      }}
+      upload={{
+        open: m.uploadOpen,
+        onToggle: m.toggleUpload,
+        form: m.upload.form,
+        error: m.upload.error,
+        uploading: m.upload.uploading,
+        cancelled: m.upload.cancelled,
+        quota: m.library.memberQuota ?? null,
+        onPick: m.upload.pick,
+        onTitle: m.upload.onTitle,
+        onArtist: m.upload.onArtist,
+        onLicence: m.upload.onLicence,
+        onSubmit: () => void m.upload.submit(),
+        onCancel: m.upload.cancel,
       }}
     />
   );

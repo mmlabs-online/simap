@@ -14,6 +14,7 @@ import {
   cancelOnEscape,
   type LoungePanelViewProps,
 } from "./LoungePanel";
+import { emptyUploadForm } from "./music-state";
 
 const copy = musicCopy.lounge;
 const item = (n: number, over: Partial<LoungeItemDto> = {}): LoungeItemDto => ({
@@ -78,6 +79,21 @@ const props = (over: Partial<LoungePanelViewProps> = {}): LoungePanelViewProps =
     onCancelDelete: noop,
     onDelete: noop,
     onRetry: noop,
+  },
+  upload: {
+    open: false,
+    onToggle: noop,
+    form: emptyUploadForm(),
+    error: null,
+    uploading: false,
+    cancelled: false,
+    quota: null,
+    onPick: noop,
+    onTitle: noop,
+    onArtist: noop,
+    onLicence: noop,
+    onSubmit: noop,
+    onCancel: noop,
   },
   ...over,
 });
@@ -147,6 +163,39 @@ describe("LoungePanelView add", () => {
     });
     expect(html).not.toContain(copy.addLabel("Song 1"));
     expect(html).toContain(copy.addLabel("Song 9"));
+  });
+});
+
+describe("LoungePanelView upload", () => {
+  const mineOpen = { ...props().mine, open: true, status: "ready" as const };
+  it("not checked in: no Upload MP3 toggle and no upload form markup", () => {
+    const html = render({ upload: { ...props().upload, open: true } });
+    expect(html).not.toContain(copy.uploadOpen);
+    expect(html).not.toContain(copy.uploadClose);
+    expect(html).not.toContain("<form");
+  });
+  it("checked in here: Upload MP3 toggle with aria-expanded/aria-controls", () => {
+    const html = render({ checkedInHere: true });
+    const btn = html.match(/<button[^>]*>(?:(?!<\/button>).)*Upload MP3<\/button>/)?.[0] ?? "";
+    expect(btn).toContain('aria-expanded="false"');
+    const id = btn.match(/aria-controls="([^"]+)"/)?.[1];
+    expect(id).toBeTruthy();
+    expect(html).toContain(`id="${id}" hidden=""`);
+  });
+  it("Upload, Add track and My uploads: only the open one renders its body", () => {
+    const base = { checkedInHere: true };
+    const up = render({ ...base, upload: { ...props().upload, open: true } });
+    expect(up).toContain("<form");
+    expect(up).toContain(copy.uploadClose);
+    const add = render({
+      ...base,
+      add: { ...props().add, open: true, status: "ready", tracks: [libTrack(9)] },
+    });
+    expect(add).not.toContain("<form");
+    expect(add).toContain(copy.addLabel("Song 9"));
+    const mine = render({ ...base, mine: mineOpen });
+    expect(mine).not.toContain("<form");
+    expect(mine).toContain(copy.mineEmpty);
   });
 });
 

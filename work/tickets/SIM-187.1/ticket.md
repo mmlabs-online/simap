@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-10 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/408 |
 
 ## Goal
 Let a member checked in to a music lounge upload their own MP3 from the queue panel.
@@ -47,3 +47,9 @@ Let a member checked in to a music lounge upload their own MP3 from the queue pa
 ## Notes / answers from Ming
 
 ## Handoff
+
+### 2026-12-10 — claude — DONE
+- Agent calls: 3 (planner×1 default ~103k, implementer×1 default ~92k, reviewer×1 default ~55k; ~250k; in/out split not reported). Consult skipped: the SIM-187 consults (frontend-developer, ux-architect) cover this upload form, and the ticket names them.
+- Done: plan READY, implemented, review attempt 1 PASS; no security trigger (UI only). PR opened (medium).
+- In progress / next: Ming reviews and merges the PR; manual 390 px / keyboard walk after merge.
+- Gotchas: closing the panel cancels an upload in flight (planner default); no DOM test environment.
