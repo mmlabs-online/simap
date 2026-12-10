@@ -103,3 +103,64 @@ Release SIM-194..SIM-198 together. Use a window 390 px wide.
   - The three tabs ("Add · 1 cookie", "Upload MP3 · 2 cookies", "My uploads") show their full text, wrapped and with no ellipsis.
   - Tab reaches Skip. Enter opens the confirm and focus lands on "Keep playing". Esc closes it and focus returns to Skip.
   - The confirm wraps under the title, and the balance line wraps.
+
+## Attempt 2 — 2026-12-10
+Verdict: REWORK
+
+### Checks (run by reviewer)
+Run in `/home/user/wt-SIM-198` at 384ba363.
+- `pnpm format:check`: exit 0. "All matched files use the correct format."
+- `pnpm typecheck`: exit 0. Types generated, tsc reported no errors.
+- `pnpm check:layers`: exit 0. "check-layers: 2097 files, no violations".
+- `pnpm test`: exit 0. Test Files 820 passed | 1 skipped (821); Tests 8434 passed | 7 skipped (8441). This matches impl-log (one test more than attempt 1).
+- `pnpm build`: exit 0. "Compiled successfully", 37/37 static pages.
+- `pnpm test:db`: not run. The rework touches no `src/server/**`, `src/app/api/**`, `db/**` or `src/lib/validate/**`.
+
+### Scope of the rework
+`git diff 58f62ceb..384ba363` changes only `src/ui/copy/music.ts` (unused `priceFree` removed, verified no other use in `src/`), `src/ui/music/LoungePanel.tsx:533`, `src/ui/music/lounge-actions.ts:104,115`, `src/ui/music/lounge-actions.test.ts`, and the ticket's `impl-log.md` / `ticket.md`. `git diff 55921b62..HEAD` adds only those plus the attempt-1 `review.md` and `security-review.md`. Nothing else changed since attempt 1. No High path, no out-of-plan file.
+
+### Issue 1 (attempt 1) — code fixed, panel test missing
+- Code: fixed. `LoungePanel.tsx:533` now calls `p.onSkip(expectedPriceOf(p.cost, skipPrice))`, and `lounge-actions.ts:115` sends `{ expectedPrice }` whenever it is not null. So another member's item at price 0 with points on sends `{ expectedPrice: 0 }`, and points off sends `{}` (`expectedPriceOf` returns null unless on, `lounge-cost.test.ts:55-62`). The paid confirm path is unchanged (`p.onSkip(p.confirm!.price)`).
+- Own skip with points on now also sends the price. The server ignores it for one's own item (`src/lib/points/music-charge.ts:55`, `planSkip` returns early on `own`; `validateLoungeSkipBody` accepts `{ expectedPrice: n }`). This is safe and also narrows the security review's stale-`own` case. Accepted.
+- Action tests: `lounge-actions.test.ts` "skip: own with points off sends {}…" and "skip: another's free item sends expectedPrice 0; own with points on sends its price" pin the action contract (both cases pass in my run).
+- Missing: step 3 of the attempt-1 fix instruction (a view-level test that the free Skip on another's item passes `0`) was not done, and impl-log does not say why. The bug lived at `LoungePanel.tsx:533`, and no test covers that line: `LoungePanel.test.tsx` only renders with `renderToStaticMarkup` and passes `onSkip: noop` (line 62). Reverting line 533 to `p.onSkip(null)` would leave every test green, so the blocker can come back silently.
+
+### Issues
+#### Issue 2 — 🔴 blocker — R5, regression evidence for Issue 1
+- **Where**: `src/ui/music/LoungePanel.tsx:533` (untested click argument); `src/ui/music/lounge-cost.ts:99-120` (`skipControl`).
+- **Expected**: a test fails if the non-confirm Skip click on another member's free item sends anything but `0`, or if points off sends anything but `null`.
+- **Actual**: only the action layer and `expectedPriceOf` are tested; the panel's choice of argument is not.
+- **Fix instruction** (pick one, the first is smaller):
+  1. Add `send: number | null` to the `SkipControl` result in `lounge-cost.ts` (`expectedPriceOf(o.cost, skipPrice)` for the non-confirm cases: null when off, the skip price when on, own or not). In `LoungePanel.tsx:533` call `p.onSkip(ctl.send)`. In `lounge-cost.test.ts` assert `send` is `0` for another's item at skip price 0 (points on), `null` for own with points off, and the skip price for own with points on.
+  2. Or add a clicking test for `LoungePanelView` using the repo's existing click pattern (see `src/ui/kudos/ThanksButton.test.tsx`): another's head at skip price 0 with points on, click "Skip (free)", expect `skip.onSkip` called with `0`; points off own head, expect `null`.
+- Do not change any other behaviour.
+
+### Acceptance criteria
+- [x] AC1, AC2, AC4, AC5 (automated part), AC6, AC7: unchanged since attempt 1; the rework does not touch their code paths, and their tests still pass.
+- [ ] AC3: code now meets the price contract for every skip path; the panel-level evidence is missing (Issue 2).
+
+### Rules (CLAUDE.md)
+No violations in the rework. R1 clean (`check:layers`), R3/R6/R7/R2 not touched, R4 in scope, D36 copy test passes. R5: see Issue 2.
+
+### Blockers from review agents
+None new. The security review's 🟡 (same as attempt-1 Issue 1) is fixed in code as it suggested (drop the `!s.own` condition, send the shown price).
+
+### Nits (do not block)
+- The attempt-1 nits other than `priceFree` remain (LoungePrice rebuilding "N cookie(s)", negative "left after" in an open confirm, redundant `gate.refresh()`, untested balance merge in `useLoungeCost.ts:33-37`, cookie wording in a points-off org on settings failure).
+- `lounge-actions.ts:104` doc comment exceeds the usual line width; oxfmt accepts it.
+
+### Follow-ups (out of scope)
+- As attempt 1: a `renderHook` pattern for `use*` hooks; server hardening to require `expectedPrice` on a skip of another member's item while points are on (new ticket, SIM-196 contract).
+- Security review note: Add and Upload could send `expectedPrice: 0` while points are off to close the off-to-on window.
+
+### Ming verification after merge
+Release SIM-194..SIM-198 together. Use a window 390 px wide.
+- In an org with points on, with two members A and B checked in to one lounge:
+  - A adds a track. A's balance line drops by 1, and A's history shows "Track queued".
+  - B skips it through "Skip · 2 cookies" and the confirm. B's balance drops by 2. A's panel shows the next track and never B's name. A's history shows "Track refund" with the title and no name.
+  - A skips their own playing track with "Skip (free)". No confirm opens and the balance is unchanged.
+- In an org with points off: no prices, no balance line and no restart note show. Skip appears only on one's own playing track and reads "Skip".
+- Keyboard at 390 px:
+  - The three tabs ("Add · 1 cookie", "Upload MP3 · 2 cookies", "My uploads") show their full text, wrapped and with no ellipsis.
+  - Tab reaches Skip. Enter opens the confirm and focus lands on "Keep playing". Esc closes it and focus returns to Skip.
+  - The confirm wraps under the title, and the balance line wraps.
