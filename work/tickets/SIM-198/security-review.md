@@ -56,3 +56,7 @@ I read the plan, the impl-log, the new and changed UI files, and the server path
   - Skip is deduped by the item id: the `music_skip` ledger `ref = itemId`, `led.inserted` stops a second refund, and a retry finds the head gone and gets `skipped: false`.
   - The client `busy` flag blocks double clicks.
 - **Cross-org (R6 / D161):** `/api/points/me` and `/api/points/settings` read only `ctx.scope` (the token's org). The client makes one call to the current org; there is no summing across orgs.
+
+## Resolution (orchestrator, 2026-12-10)
+- 🟡 "free skip of another's item sends no price": fixed in rework attempts 2–3 (384ba363, 3240b461). Every skip now sends the shown price while points are on (`skipControl.send`, `lounge-actions.ts`), pinned by `lounge-cost.test.ts` and `lounge-actions.test.ts`; reviewer PASS (attempt 3).
+- 💭 notes carried to the PR follow-ups.
