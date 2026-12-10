@@ -58,16 +58,25 @@ type Inputs = {
   reload: () => Promise<void>;
   tracks: readonly MusicLibraryTrackDto[];
   filter: MusicFilter;
+  memberOnly?: boolean;
   setStatus: (message: string | null) => void;
 };
 
 /** Row actions: rename dialog state, hide/show, one action at a time, focus request after each. */
-export function useMusicRows({ api, reload, tracks, filter, setStatus }: Inputs) {
+export function useMusicRows({
+  api,
+  reload,
+  tracks,
+  filter,
+  memberOnly = false,
+  setStatus,
+}: Inputs) {
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<{
     track: MusicLibraryTrackDto;
     form: RenameForm;
   } | null>(null);
+  const [deleting, setDeleting] = useState<MusicLibraryTrackDto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [focusRequest, setFocusRequest] = useState<{ n: number; target: FocusTarget } | null>(null);
   const lock = useRef<string | null>(null);
@@ -135,9 +144,42 @@ export function useMusicRows({ api, reload, tracks, filter, setStatus }: Inputs)
       track,
       () => api.setHidden(track.id, hide),
       hide ? musicCopy.rows.hidden : musicCopy.rows.shown,
-      focusTargetAfterLeave(tracks, filter, track.id),
+      focusTargetAfterLeave(tracks, filter, track.id, memberOnly),
     );
     if (!outcome) return;
+    setStatus(outcome.message);
+    requestFocus(outcome.focus);
+  };
+
+  const openDelete = (track: MusicLibraryTrackDto) => {
+    if (lock.current !== null) return;
+    seq.current++;
+    setError(null);
+    setStatus(null);
+    setDeleting(track);
+  };
+  const closeDelete = () => {
+    if (lock.current !== null && deleting && lock.current === deleting.id) return;
+    seq.current++;
+    setError(null);
+    if (deleting) requestFocus({ kind: "row", id: deleting.id });
+    setDeleting(null);
+  };
+  const submitDelete = async () => {
+    if (!deleting) return;
+    const track = deleting;
+    const id = ++seq.current;
+    setError(null);
+    setStatus(null);
+    const outcome = await run(
+      track,
+      () => api.remove(track.id),
+      musicCopy.rows.deleted,
+      focusTargetAfterLeave(tracks, filter, track.id, memberOnly),
+    );
+    if (!outcome || id !== seq.current) return;
+    if (outcome.kind === "error") return setError(outcome.message);
+    setDeleting(null);
     setStatus(outcome.message);
     requestFocus(outcome.focus);
   };
@@ -145,12 +187,16 @@ export function useMusicRows({ api, reload, tracks, filter, setStatus }: Inputs)
   return {
     pendingId,
     renaming,
+    deleting,
     error,
     focusRequest,
     openRename,
     closeRename,
     submitRename,
     toggleHidden,
+    openDelete,
+    closeDelete,
+    submitDelete,
     onTitle: (title: string) => setRenaming((r) => (r ? { ...r, form: { ...r.form, title } } : r)),
     onArtist: (artist: string) =>
       setRenaming((r) => (r ? { ...r, form: { ...r.form, artist } } : r)),

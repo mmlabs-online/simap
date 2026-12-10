@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | ui, ux |
 | Gate | none |
-| Depends on | SIM-184 |
+| Depends on | SIM-184, SIM-185 |
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-09 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/397 |
 
 ## Goal
 Give Admins a Delete action and show who uploaded each track and when on the Music page.
@@ -44,5 +44,16 @@ Give Admins a Delete action and show who uploaded each track and when on the Mus
 
 ## Notes / answers from Ming
 Ming, 2026-12-09: accepted every default of OQ-178 to OQ-185 and raised the per-file limit to 15 MB (D177).
+Ming, 2026-12-10 (batch 2026-12-10-1): "duyệt hết, theo mặc định; cho merge SIM-182, 184, 185, 186". Plan approved (2026-12-10, batch 2026-12-10-1). Merge approved (2026-12-10, batch 2026-12-10-1). Q8 default: the marker is `music_tracks.source`, added by the SIM-183 migration and exposed as `MusicTrackDto.source` by SIM-185; this ticket only reads it and depends on SIM-185 too.
 
 ## Handoff
+
+### 2026-12-10 — claude — PLANNING (plan approved, batch 2026-12-10-1)
+- Done: consult (where applicable), plan, Ming's approval and answers recorded.
+- In progress / next: waits for SIM-183 (PR #393, High, Ming merges); then `/run-batch --resume` builds it.
+- Gotchas: claim cleared while the batch waits.
+
+### 2026-12-10 — claude — DONE
+- Agent calls: 4, tokens ~245k subagent (planner×1 ~78k, implementer×1 ~71k, reviewer×1 ~57k, security-ai-generated-code-auditor×1 ~39k).
+- Done: implemented (Delete with confirm, deactivated mark, member-upload badge and filter); review attempt 1 PASS; security review has no blockers; PR #397 opened (medium).
+- In progress / next: the batch waits for CI, then merges (merge approved by Ming, batch 2026-12-10-1). Ming's post-merge checks are in the PR.

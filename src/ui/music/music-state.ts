@@ -10,12 +10,18 @@ export const canManageMusic = (tier: Tier | null | undefined): boolean => tier =
 
 export type MusicFilter = "shown" | "hidden";
 
-export const visibleTracks = (tracks: readonly MusicLibraryTrackDto[], filter: MusicFilter) =>
-  tracks.filter((t) => t.hidden === (filter === "hidden"));
+/** A member upload from a Music Lounge (the `source` column, not the uploader's tier). */
+export const isMemberUpload = (track: MusicLibraryTrackDto): boolean => track.source === "lounge";
 
-export const tabCounts = (tracks: readonly MusicLibraryTrackDto[]) => ({
-  shown: visibleTracks(tracks, "shown").length,
-  hidden: visibleTracks(tracks, "hidden").length,
+export const visibleTracks = (
+  tracks: readonly MusicLibraryTrackDto[],
+  filter: MusicFilter,
+  memberOnly = false,
+) => tracks.filter((t) => t.hidden === (filter === "hidden") && (!memberOnly || isMemberUpload(t)));
+
+export const tabCounts = (tracks: readonly MusicLibraryTrackDto[], memberOnly = false) => ({
+  shown: visibleTracks(tracks, "shown", memberOnly).length,
+  hidden: visibleTracks(tracks, "hidden", memberOnly).length,
 });
 
 export const uploaderLabel = (name: string | null): string =>
@@ -172,8 +178,9 @@ export function focusTargetAfterLeave(
   tracks: readonly MusicLibraryTrackDto[],
   filter: MusicFilter,
   id: string,
+  memberOnly = false,
 ): FocusTarget {
-  const list = visibleTracks(tracks, filter);
+  const list = visibleTracks(tracks, filter, memberOnly);
   const i = list.findIndex((t) => t.id === id);
   const near = i < 0 ? undefined : (list[i + 1] ?? list[i - 1]);
   return near ? { kind: "row", id: near.id } : { kind: "list" };

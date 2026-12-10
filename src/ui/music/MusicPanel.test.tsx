@@ -140,6 +140,7 @@ describe("MusicPanelView", () => {
             uploadedAt: "2026-01-01T00:00:00Z",
             hidden: false,
             uploadedByName: null,
+            uploadedByDeactivated: false,
             source: "admin",
           },
         ],

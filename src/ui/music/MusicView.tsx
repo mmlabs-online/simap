@@ -27,6 +27,10 @@ export type MusicViewProps = {
   pendingId: string | null;
   onRename: (track: MusicLibraryTrackDto) => void;
   onToggleHidden: (track: MusicLibraryTrackDto) => void;
+  onDelete: (track: MusicLibraryTrackDto) => void;
+  /** Show only member uploads (within the Shown or Hidden tab). */
+  memberOnly: boolean;
+  onMemberOnly: (on: boolean) => void;
 };
 
 /** The Music page body. Pure: data and handlers come from props. */
@@ -86,13 +90,16 @@ function Ready({
   pendingId,
   onRename,
   onToggleHidden,
+  onDelete,
+  memberOnly,
+  onMemberOnly,
 }: MusicViewProps & { library: MusicLibraryDto }) {
   const id = useId();
   const usage = formatUsage(library.usedBytes, library.limitBytes);
   const percent = usedPercent(library.usedBytes, library.limitBytes);
   const level = storageLevel(library.usedBytes, library.limitBytes);
-  const counts = tabCounts(library.tracks);
-  const tracks = visibleTracks(library.tracks, filter);
+  const counts = tabCounts(library.tracks, memberOnly);
+  const tracks = visibleTracks(library.tracks, filter, memberOnly);
   const full = level === "full";
   const usedText = musicCopy.storage.used(usage.usedMb, usage.limit);
   const noteId = `${id}-note`;
@@ -154,6 +161,15 @@ function Ready({
           countLabel: musicCopy.tabs.count(counts[f]),
         }))}
       />
+      <label className="flex w-fit items-center gap-2 text-label text-text-primary">
+        <input
+          type="checkbox"
+          checked={memberOnly}
+          onChange={(e) => onMemberOnly(e.target.checked)}
+          className="size-4"
+        />
+        {musicCopy.list.memberFilterLabel}
+      </label>
       <p className="text-caption text-text-secondary">{musicCopy.rows.hiddenCaption}</p>
       <div
         role="tabpanel"
@@ -166,7 +182,11 @@ function Ready({
         {tracks.length === 0 ? (
           <Card className="px-6 py-12 text-center">
             <p className="text-label text-text-secondary">
-              {filter === "shown" ? musicCopy.list.emptyShown : musicCopy.list.emptyHidden}
+              {memberOnly
+                ? musicCopy.list.emptyMembers
+                : filter === "shown"
+                  ? musicCopy.list.emptyShown
+                  : musicCopy.list.emptyHidden}
             </p>
           </Card>
         ) : (
@@ -178,6 +198,7 @@ function Ready({
                 pending={pendingId !== null}
                 onRename={onRename}
                 onToggleHidden={onToggleHidden}
+                onDelete={onDelete}
               />
             ))}
           </ul>

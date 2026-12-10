@@ -41,6 +41,13 @@ export async function uploadToLounge(
   const state = queued.ok ? queued.value : null;
   return {
     ok: true,
-    value: { track: { ...dto, uploadedByName: reservation.member.displayName }, state },
+    value: {
+      track: {
+        ...dto,
+        uploadedByName: reservation.member.displayName,
+        uploadedByDeactivated: false,
+      },
+      state,
+    },
   };
 }

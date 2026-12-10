@@ -16,6 +16,7 @@ const track = (over: Partial<MusicLibraryTrackDto> = {}): MusicLibraryTrackDto =
   uploadedAt: "2026-03-05T17:30:00Z",
   hidden: false,
   uploadedByName: "Nguyễn Văn Ánh",
+  uploadedByDeactivated: false,
   source: "admin",
   ...over,
 });
@@ -38,6 +39,9 @@ const render = (over: Partial<MusicViewProps> = {}) =>
       pendingId={null}
       onRename={noop}
       onToggleHidden={noop}
+      onDelete={noop}
+      memberOnly={false}
+      onMemberOnly={noop}
       {...over}
     />,
   );
@@ -121,6 +125,34 @@ describe("MusicView", () => {
     expect(hidden).toContain('aria-label="Rename Secret"');
     expect(hidden).toContain('aria-label="Show Secret"');
     expect(hidden).not.toContain("Hide Secret");
+  });
+  it("deactivated uploader keeps the name with a text mark; a missing member row has no mark", () => {
+    const d = ready(lib([track({ uploadedByDeactivated: true })]));
+    expect(d).toContain("Nguyễn Văn Ánh");
+    expect(d).toContain(`>${musicCopy.list.deactivatedMark}<`);
+    const none = ready(lib([track({ uploadedByName: null })]));
+    expect(none).toContain(musicCopy.list.unknownUploader);
+    expect(none).not.toContain(`>${musicCopy.list.deactivatedMark}<`);
+  });
+  it("member upload badge, filter checkbox, filtered and empty states, Delete with labelled name", () => {
+    const l = lib([
+      track({ id: "a", title: "Sóng gió" }),
+      track({ id: "b", title: "Lounge Song", source: "lounge" }),
+    ]);
+    const all = ready(l);
+    expect(all.split(`>${musicCopy.list.memberUploadBadge}<`)).toHaveLength(2);
+    expect(all).toContain(`aria-label="Delete Sóng gió"`);
+    expect(all).toContain(`aria-label="Delete Lounge Song"`);
+    expect(all).toMatch(/<label[^>]*><input type="checkbox"[^>]*\/>Member uploads only<\/label>/);
+    const only = render({ state: { status: "ready", library: l }, memberOnly: true });
+    expect(only).toContain("Lounge Song");
+    expect(only).not.toContain("Sóng gió");
+    expect(only).toContain('checked=""');
+    const none = render({
+      state: { status: "ready", library: lib([track()]) },
+      memberOnly: true,
+    });
+    expect(none).toContain(musicCopy.list.emptyMembers);
   });
   it("row buttons are disabled while a row action runs", () => {
     const l = lib([track()]);

@@ -43,6 +43,13 @@ export function createMusicApi(fetcher: ApiFetch) {
     rename: (id: string, patch: { title?: string; artist?: string }) =>
       sendJson(trackPath(id), "PATCH", patch),
 
+    /** `DELETE /api/music/tracks/<id>`: permanent; the body is not required, only a 2xx. */
+    remove: (id: string) =>
+      apiCall<{ id: string }>(fetcher, trackPath(id), { method: "DELETE" }, async (res) => {
+        const body = (await res.json().catch(() => null)) as { id?: unknown } | null;
+        return { ok: true, value: { id: typeof body?.id === "string" ? body.id : id } };
+      }),
+
     /** `PUT /api/music/tracks/<id>/hidden`. */
     setHidden: (id: string, hidden: boolean) =>
       sendJson(`${trackPath(id)}/hidden`, "PUT", { hidden }),

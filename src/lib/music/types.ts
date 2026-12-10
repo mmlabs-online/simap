@@ -42,7 +42,11 @@ export type MusicTrackDto = {
 };
 
 /** A track in the library list: the uploader's display name (null when no member row exists) is resolved by the server. */
-export type MusicLibraryTrackDto = MusicTrackDto & { uploadedByName: string | null };
+export type MusicLibraryTrackDto = MusicTrackDto & {
+  uploadedByName: string | null;
+  /** The uploader's member row is deactivated (the name is still returned); false when there is no member row. */
+  uploadedByDeactivated: boolean;
+};
 
 export type MusicLibraryDto = {
   tracks: MusicLibraryTrackDto[];
