@@ -1,5 +1,5 @@
 import type { PointsHistoryItem } from "@/lib/points/history";
-import type { PointsSource } from "@/lib/points/sources";
+import { isNotReversible, type PointsSource } from "@/lib/points/sources";
 import { cookieNumber } from "../copy/cookies";
 import { pointsCopy } from "../copy/points";
 
@@ -51,8 +51,7 @@ export function entryLabel(item: Pick<PointsHistoryItem, "source" | "actor">): s
     : sourceLabel(item.source);
 }
 
-/** Whole positive rows that are not purchases, reversals or already reversed (PTS-03, OQ-149). */
+/** Whole positive earned rows: not spends, refunds, reversals or already reversed (PTS-03, OQ-149). */
 export const canReverse = (
   item: Pick<PointsHistoryItem, "source" | "amount" | "reversed">,
-): boolean =>
-  item.amount > 0 && item.source !== "purchase" && item.source !== "reversal" && !item.reversed;
+): boolean => item.amount > 0 && !isNotReversible(item.source) && !item.reversed;

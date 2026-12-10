@@ -141,3 +141,37 @@ describe("reversePoints (db)", () => {
     expect(await own.count("audit_log", "action = 'points.reverse'")).toBe(1);
   });
 });
+
+describe("reversePoints music rows (db)", () => {
+  it("music rows -> 422 not_reversible, nothing written", async () => {
+    const s = await setup();
+    const rows: [string, number][] = [
+      ["music_upload", -1],
+      ["music_queue", -1],
+      ["music_skip", -2],
+      ["music_refund", 1],
+    ];
+    const ids: string[] = [];
+    for (const [source, amount] of rows) {
+      const r = await pool.query(
+        `insert into points_ledger (org_id, member_id, amount, source, ref, actor, earn_month)
+         values ($1, $2, $3, $4, $5, 'system', '2000-01-01') returning id`,
+        [s.orgId, s.memberId, amount, source, randomUUID()],
+      );
+      ids.push(r.rows[0].id);
+    }
+    const before = [
+      await s.count("points_ledger"),
+      await s.count("audit_log"),
+      await s.count("notifications"),
+    ];
+    for (const id of ids) {
+      expect(await s.reverse(id)).toEqual({ ok: false, status: 422, code: "not_reversible" });
+    }
+    expect([
+      await s.count("points_ledger"),
+      await s.count("audit_log"),
+      await s.count("notifications"),
+    ]).toEqual(before);
+  });
+});

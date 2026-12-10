@@ -329,3 +329,12 @@ The app never migrates.
   `created_at` = the start of that work date, OQ-193). Expand-only; the previous image never writes the source or reads
   the columns. Rollback note: forward-only; a later migration drops the two columns and the range check; the source
   check must keep `checkin` while such rows exist.
+- Music costs (SIM-194, `20261211120000_points_music_costs.sql`): widens `points_ledger_source_check` (+`music_upload`,
+  `music_queue`, `music_skip`, `music_refund`; `checkin` kept) and `points_ledger_sign_check` (the first three
+  negative, `music_refund` positive) with a plain drop and add under `lock_timeout`; `create or replace` of
+  `points_ledger_before_insert()` so a reversal of any music row is refused (`points_ledger_reversal_rule`, OQ-204);
+  adds `points_settings.music_upload_price`, `music_queue_price` (default 1) and `music_skip_price` (default 2) with
+  `points_settings_music_prices_check` (0-1000). The partial index `points_ledger_org_month_member_idx` is unchanged.
+  Expand-only; the previous image never writes a music source or reads the columns. Rollback note: forward-only; a
+  later migration drops the three columns and the range check; the source and sign checks must keep `checkin` and the
+  four music sources while such rows exist.

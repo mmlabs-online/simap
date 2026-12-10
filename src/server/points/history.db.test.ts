@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addMember, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
+import { NEGATIVE_SOURCES } from "@/lib/points/sources";
 import {
   listGrantedBy,
   listMemberHistory,
@@ -47,7 +48,7 @@ async function row(
     [
       orgId,
       memberId,
-      o.amount ?? (source === "reversal" || source === "purchase" ? -5 : 5),
+      o.amount ?? ((NEGATIVE_SOURCES as readonly string[]).includes(source) ? -5 : 5),
       source,
       o.ref ?? randomUUID(),
       source === "grant" || source === "reversal" ? "why" : null,

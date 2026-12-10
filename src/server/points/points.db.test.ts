@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addMember, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
-import { POINTS_SOURCES, type PointsSource } from "@/lib/points/sources";
+import { NEGATIVE_SOURCES, POINTS_SOURCES, type PointsSource } from "@/lib/points/sources";
 import { earnMonthUtc7 } from "@/lib/points/month";
 import {
   POINTS_DEFAULTS,
@@ -23,7 +23,7 @@ afterAll(async () => {
 });
 
 const SYSTEM = "system";
-const NEGATIVE: PointsSource[] = ["purchase", "reversal"];
+const NEGATIVE = NEGATIVE_SOURCES;
 
 type Row = {
   orgId: string;
@@ -225,7 +225,7 @@ describe("earn month (db)", () => {
 });
 
 describe("idempotency key (db)", () => {
-  it("each of the 9 sources: a second insert on conflict do nothing returns no row; other member or org accepted", async () => {
+  it("each source: a second insert on conflict do nothing returns no row; other member or org accepted", async () => {
     const a = await fresh();
     const otherMember = await addMember(pool, a.orgId);
     const b = await fresh();
@@ -246,15 +246,7 @@ describe("idempotency key (db)", () => {
         `insert into points_ledger (org_id, member_id, amount, source, ref, reason, actor, reverses, earn_month)
          values ($1, $2, $3, $4, $5, $6, 'system', $7, '2000-01-01')
          on conflict (org_id, member_id, source, ref) do nothing returning id`,
-        [
-          a.orgId,
-          a.memberId,
-          source === "purchase" || source === "reversal" ? -5 : 5,
-          source,
-          ref,
-          "because",
-          reverses,
-        ],
+        [a.orgId, a.memberId, NEGATIVE.includes(source) ? -5 : 5, source, ref, "because", reverses],
       );
       expect(again.rows).toHaveLength(0);
       if (source !== "reversal") {
@@ -350,7 +342,18 @@ describe("points settings (db)", () => {
     expect(pointsSettingsFromRow(rows[0])).toEqual(POINTS_DEFAULTS);
     const mapped = Object.values(POINTS_SETTINGS_COLUMNS).sort();
     const actual = Object.keys(rows[0])
-      .filter((c) => !["org_id", "updated_by", "updated_at"].includes(c))
+      .filter(
+        (c) =>
+          ![
+            "org_id",
+            "updated_by",
+            "updated_at",
+            // mapped by SIM-197
+            "music_upload_price",
+            "music_queue_price",
+            "music_skip_price",
+          ].includes(c),
+      )
       .sort();
     expect(actual).toEqual(mapped);
   });
@@ -365,5 +368,80 @@ describe("points settings (db)", () => {
     expect(s.enabled).toBe(true);
     expect(s.checkinCutoffMinutes).toBe(480);
     expect(s.kudosPoints).toBe(5);
+  });
+});
+
+describe("music costs (db)", () => {
+  const MUSIC = ["music_upload", "music_queue", "music_skip", "music_refund"] as const;
+
+  it("music sources: right sign inserts, wrong sign -> points_ledger_sign_check", async () => {
+    const { orgId, memberId } = await fresh();
+    for (const source of MUSIC) {
+      const right = source === "music_refund" ? 1 : -1;
+      await insert({ orgId, memberId, source, amount: right });
+      await expectRefused(
+        insert({ orgId, memberId, source, amount: -right }),
+        "23514",
+        "points_ledger_sign_check",
+      );
+    }
+  });
+
+  it("reversal of each music row -> points_ledger_reversal_rule", async () => {
+    const { orgId, memberId } = await fresh();
+    for (const source of MUSIC) {
+      const amount = source === "music_refund" ? 1 : -1;
+      const id = await insert({ orgId, memberId, source, amount });
+      await expectRefused(
+        insert({ orgId, memberId, source: "reversal", reverses: id, amount: -amount }),
+        "23514",
+        "points_ledger_reversal_rule",
+      );
+    }
+  });
+
+  it("music price columns: defaults 1/1/2, 0 and 1000 accepted, -1 and 1001 refused", async () => {
+    const { orgId } = newOrg();
+    const { rows } = await pool.query(
+      `insert into points_settings (org_id) values ($1)
+       returning music_upload_price, music_queue_price, music_skip_price`,
+      [orgId],
+    );
+    expect(rows[0]).toEqual({
+      music_upload_price: 1,
+      music_queue_price: 1,
+      music_skip_price: 2,
+    });
+    for (const col of ["music_upload_price", "music_queue_price", "music_skip_price"]) {
+      for (const ok of [0, 1000]) {
+        await pool.query(`update points_settings set ${col} = $2 where org_id = $1`, [orgId, ok]);
+      }
+      for (const bad of [-1, 1001]) {
+        await expectRefused(
+          pool.query(`update points_settings set ${col} = $2 where org_id = $1`, [orgId, bad]),
+          "23514",
+          "points_settings_music_prices_check",
+        );
+      }
+    }
+  });
+
+  it("music spend and refund rows change the spend balance only", async () => {
+    const { orgId, scope, memberId } = await fresh();
+    const at = "2026-12-05T05:00:00Z";
+    const rows: [PointsSource, number][] = [
+      ["grant", 10],
+      ["purchase", -3],
+      ["music_upload", -1],
+      ["music_queue", -1],
+      ["music_skip", -2],
+      ["music_refund", 1],
+    ];
+    for (const [source, amount] of rows) {
+      await insert({ orgId, memberId, source, amount, createdAt: at });
+    }
+    expect(
+      await readMemberBalance(pool, scope, memberId, new Date("2026-12-09T00:00:00Z")),
+    ).toEqual({ spend: 4, earnedAllTime: 10, earnedThisMonth: 10 });
   });
 });

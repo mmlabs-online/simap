@@ -7,6 +7,7 @@ import { insertLedgerRow, findLedgerRowByKey } from "@/server/points/ledger";
 import { POINTS_OFF, POINTS_NOT_FOUND, readHistoryEntry } from "@/server/points/history";
 import type { PointsNotFound, PointsOff } from "@/server/points/history";
 import { readPointsSettings } from "@/server/points/settings";
+import { isNotReversible } from "@/lib/points/sources";
 import type { PointsHistoryItem } from "@/lib/points/history";
 import { pointsReversed } from "@/lib/notifications/build";
 import type { ReversalInput } from "@/lib/validate/points";
@@ -57,7 +58,7 @@ export async function reversePoints(
         if (!entry) throw new Error("points reversal replay: row not readable");
         return { ok: true, status: 200, entry };
       }
-      if (original.source === "purchase" || original.source === "reversal") {
+      if (isNotReversible(original.source)) {
         return { ok: false, status: 422, code: "not_reversible" };
       }
       const done = await orgQuery(
@@ -92,7 +93,7 @@ export async function reversePoints(
       return { ok: true, status: 201, entry };
     });
   } catch (err) {
-    // Defence: the trigger's rule (a whole non-purchase row of the same member) refused a row the checks let through.
+    // Defence: the trigger's rule (a whole earned row of the same member) refused a row the checks let through.
     if ((err as { constraint?: string }).constraint === "points_ledger_reversal_rule") {
       return { ok: false, status: 422, code: "not_reversible" };
     }

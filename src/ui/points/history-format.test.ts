@@ -44,6 +44,10 @@ describe("labels", () => {
     for (const s of POINTS_SOURCES) expect(sourceLabel(s).length).toBeGreaterThan(0);
   });
 
+  it("every known source has its own label (not Other)", () => {
+    for (const s of POINTS_SOURCES) expect(sourceLabel(s)).not.toBe("Other");
+  });
+
   it("an unknown source gets the Other label", () => {
     expect(sourceLabel("future_source" as never)).toBe("Other");
   });
@@ -64,6 +68,10 @@ describe("labels", () => {
       "profile_complete",
       "purchase",
       "reversal",
+      "music_upload",
+      "music_queue",
+      "music_skip",
+      "music_refund",
     ] as const) {
       expect(granterText({ source: s, actor: lan })).toBeNull();
     }
@@ -77,6 +85,10 @@ describe("labels", () => {
     expect(canReverse({ ...row, source: "mission" })).toBe(true);
     expect(canReverse({ ...row, source: "purchase" })).toBe(false);
     expect(canReverse({ ...row, source: "reversal" })).toBe(false);
+    for (const source of ["music_upload", "music_queue", "music_skip", "music_refund"] as const) {
+      expect(canReverse({ ...row, source })).toBe(false);
+      expect(canReverse({ ...row, source, amount: 1 })).toBe(false);
+    }
     expect(canReverse({ ...row, reversed: true })).toBe(false);
     expect(canReverse({ ...row, amount: 0 })).toBe(false);
     expect(canReverse({ ...row, amount: -5 })).toBe(false);

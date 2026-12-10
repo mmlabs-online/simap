@@ -1,19 +1,93 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { EARNING_SOURCES, POINTS_SOURCES } from "./sources";
+import {
+  EARNING_SOURCES,
+  NEGATIVE_SOURCES,
+  NOT_EARNED_SOURCES,
+  NOT_REVERSIBLE_SOURCES,
+  POINTS_SOURCES,
+  SPEND_SOURCES,
+  isNotReversible,
+} from "./sources";
+
+const DIR = "db/migrations";
+const files = readdirSync(DIR)
+  .filter((f) => f.endsWith(".sql"))
+  .sort();
+
+/** The text of the latest migration (by name) that contains `marker`. */
+function latest(marker: string): string {
+  for (const f of [...files].reverse()) {
+    const sql = readFileSync(`${DIR}/${f}`, "utf8");
+    if (sql.includes(marker)) return sql;
+  }
+  throw new Error(`no migration defines ${marker}`);
+}
+
+const literals = (list: string) => [...list.matchAll(/'([a-z_]+)'/g)].map((x) => x[1]);
+const sorted = (a: readonly string[]) => [...a].sort();
 
 describe("points sources", () => {
-  it("POINTS_SOURCES equals the list in points_ledger_source_check", () => {
-    const sql = readFileSync("db/migrations/20261211110000_points_checkin_rule.sql", "utf8");
+  it("POINTS_SOURCES equals the list in the latest points_ledger_source_check", () => {
+    const sql = latest("points_ledger_source_check check (source in (");
     const m = /points_ledger_source_check check \(source in \(([^)]*)\)/.exec(sql);
     expect(m).not.toBeNull();
-    const listed = [...m![1].matchAll(/'([a-z_]+)'/g)].map((x) => x[1]);
-    expect(listed).toEqual([...POINTS_SOURCES]);
+    expect(literals(m![1])).toEqual([...POINTS_SOURCES]);
   });
 
-  it("EARNING_SOURCES is every source except purchase", () => {
-    expect(EARNING_SOURCES).toEqual(POINTS_SOURCES.filter((s) => s !== "purchase"));
-    expect(EARNING_SOURCES).not.toContain("purchase");
-    expect(EARNING_SOURCES).toContain("reversal");
+  it("NEGATIVE_SOURCES equals the negative list in the latest points_ledger_sign_check", () => {
+    const sql = latest("points_ledger_sign_check check (");
+    const m = /points_ledger_sign_check check \(\s*\(source in \(([^)]*)\)/.exec(sql);
+    expect(m).not.toBeNull();
+    expect(sorted(literals(m![1]))).toEqual(sorted(NEGATIVE_SOURCES));
+  });
+
+  it("NOT_REVERSIBLE_SOURCES equals the trigger's refused list in the latest points_ledger_before_insert", () => {
+    const sql = latest("function points_ledger_before_insert()");
+    const m = /r\.source in \(([^)]*)\)/.exec(sql);
+    expect(m).not.toBeNull();
+    expect(sorted(literals(m![1]))).toEqual(sorted(NOT_REVERSIBLE_SOURCES));
+  });
+
+  it("EARNING_SOURCES and NOT_EARNED_SOURCES partition POINTS_SOURCES", () => {
+    for (const s of EARNING_SOURCES) expect(NOT_EARNED_SOURCES).not.toContain(s);
+    expect(sorted([...EARNING_SOURCES, ...NOT_EARNED_SOURCES])).toEqual(sorted(POINTS_SOURCES));
+    for (const s of ["reversal", "checkin", "grant"] as const) expect(EARNING_SOURCES).toContain(s);
+    for (const s of [
+      "purchase",
+      "music_upload",
+      "music_queue",
+      "music_skip",
+      "music_refund",
+    ] as const) {
+      expect(EARNING_SOURCES).not.toContain(s);
+    }
+  });
+
+  it("SPEND_SOURCES are purchase and the three negative music sources; music_refund is not-earned but not a spend", () => {
+    expect(sorted(SPEND_SOURCES)).toEqual(
+      sorted(["purchase", "music_upload", "music_queue", "music_skip"]),
+    );
+    expect(NOT_EARNED_SOURCES).toContain("music_refund");
+    expect(SPEND_SOURCES).not.toContain("music_refund");
+    expect(NEGATIVE_SOURCES).not.toContain("music_refund");
+  });
+
+  it("isNotReversible: reversal, purchase and all music sources; grant, checkin, kudos are reversible", () => {
+    for (const s of [
+      "reversal",
+      "purchase",
+      "music_upload",
+      "music_queue",
+      "music_skip",
+      "music_refund",
+    ]) {
+      expect(isNotReversible(s)).toBe(true);
+    }
+    for (const s of ["grant", "checkin", "kudos"]) expect(isNotReversible(s)).toBe(false);
+  });
+
+  it("every source name is a safe SQL literal", () => {
+    for (const s of POINTS_SOURCES) expect(s).toMatch(/^[a-z_]+$/);
   });
 });
