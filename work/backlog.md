@@ -357,7 +357,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-187.1 | Lounge panel: Upload MP3 form | MERGED | P3 | M | ui, ux | SIM-187 | none | 0 | 2026-12-10 |
 | SIM-189 | Pixel cookie icon | DONE | P3 | S | ui | — | none | 0 | 2026-12-10 |
 | SIM-190 | Rename Points to Cookies in UI copy and notifications | BACKLOG | P3 | M | ui, ux | SIM-177, SIM-189 | none | 0 | 2026-12-10 |
-| SIM-191 | First check-in rule: schema and API | BACKLOG | P3 | M | db, api, security | — | plan-approval | 0 | 2026-12-10 |
+| SIM-191 | First check-in rule: schema and API | PLANNING | P3 | M | db, api, security | — | plan-approval | 0 | 2026-12-10 |
 | SIM-192 | First check-in rule: settings and history UI | BACKLOG | P3 | S | ui | SIM-191, SIM-190 | none | 0 | 2026-12-10 |
 | BUG-021 | "Back to my seat" sits under the chat beside Check out; "Export PNG" should be "Capture" | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-08 |
 | BUG-022 | Character position resets to the seat on reload and when the tab is hidden | MERGED | P2 | M | ui, architecture | — | none | 1 | 2026-12-08 |
