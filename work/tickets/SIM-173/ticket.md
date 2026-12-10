@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | api, ui, security |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-09 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/400 |
 
 ## Goal
 Members see a friendly monthly top 10 by points earned, inside their own org only.
@@ -45,5 +45,13 @@ Members see a friendly monthly top 10 by points earned, inside their own org onl
 
 ## Notes / answers from Ming
 Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket cho PTS-06 đến PTS-09").
+Plan approved (2026-12-10, batch 2026-12-10-2; Ming: "duyệt hết; cho merge SIM-172, SIM-173, SIM-174; câu hỏi theo mặc định") — all questions take their defaults.
+Merge approved (2026-12-10, batch 2026-12-10-2).
 
 ## Handoff
+
+### 2026-12-10 — claude — DONE
+- Agent calls: 6, tokens ~364k (api-platform-engineer×1 opus 61k, frontend-developer×1 opus 47k, planner×1 opus 95k, implementer×1 opus 81k, reviewer×1 opus 64k, security-ai-generated-code-auditor×1 opus 51k)
+- Done: plan approved in batch 2026-12-10-2 (Q12–15 defaults); implemented attempt 1, review PASS, security no blockers; PR https://github.com/mmlabs-online/simap/pull/400 (medium, merge approved).
+- In progress / next: CI, then agent merge under the batch merge rule.
+- Gotchas: reviewer should-fix items ("(You)" truncation, duplicate row key) are follow-ups; super-admin with a member row is ranked as a member.

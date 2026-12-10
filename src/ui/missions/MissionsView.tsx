@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Card } from "../Card";
 import { missionsCopy } from "../copy/missions";
 import { pointsCopy } from "../copy/points";
+import { RankingLink } from "../points/RankingLink";
 import type { PointsGate } from "../points/points-gate-state";
 import { TabBar, type TabBarItem } from "../TabBar";
 import { panelId, tabId, type MissionsTab } from "./missions-state";
@@ -54,6 +55,7 @@ export function MissionsView(p: MissionsViewProps) {
     <div className="page-content flex flex-col gap-4">
       {heading}
       <p className="text-caption text-text-secondary">{pointsCopy.tab.notEvaluated}</p>
+      <RankingLink />
       {p.superAdmin && (
         <p className="text-label text-text-secondary">{missionsCopy.superAdminNote}</p>
       )}

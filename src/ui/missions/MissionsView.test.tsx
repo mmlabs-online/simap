@@ -61,4 +61,10 @@ describe("MissionsView", () => {
     expect(html).not.toContain("My claims");
     expect(html).toContain("Super-admin accounts cannot claim missions");
   });
+
+  it("links to the ranking when on; no link when off or unknown", () => {
+    expect(render()).toContain('href="/missions/ranking"');
+    expect(render({ gate: "off" })).not.toContain("/missions/ranking");
+    expect(render({ gate: "unknown" })).not.toContain("/missions/ranking");
+  });
 });

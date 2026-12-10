@@ -1,0 +1,208 @@
+import { randomUUID } from "node:crypto";
+import type pg from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { addMember, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
+import { readRanking } from "./ranking";
+
+let pool: pg.Pool;
+beforeAll(async () => {
+  pool = testPool();
+  await assertTestDb(pool);
+});
+afterAll(async () => {
+  await pool.end();
+});
+
+const NOW = new Date("2026-12-15T05:00:00Z");
+
+const setup = async (enabled = true) => {
+  const { orgId, scope } = newOrg();
+  await pool.query("insert into points_settings (org_id, enabled) values ($1, $2)", [
+    orgId,
+    enabled,
+  ]);
+  return { orgId, scope };
+};
+
+async function member(orgId: string, name: string): Promise<{ id: string; sub: string }> {
+  const id = await addMember(pool, orgId);
+  await pool.query("update members set display_name = $2 where id = $1", [id, name]);
+  const sub: string = (await pool.query("select sub from members where id = $1", [id])).rows[0].sub;
+  return { id, sub };
+}
+
+async function earn(
+  orgId: string,
+  memberId: string,
+  amount: number,
+  o: { source?: string; at?: string; reverses?: string } = {},
+): Promise<string> {
+  const source = o.source ?? "grant";
+  const r = await pool.query(
+    `insert into points_ledger (org_id, member_id, amount, source, ref, reason, actor, reverses, created_at, earn_month)
+     values ($1, $2, $3, $4, $5, $6, 'system', $7, $8::timestamptz, '2000-01-01') returning id`,
+    [
+      orgId,
+      memberId,
+      amount,
+      source,
+      randomUUID(),
+      source === "grant" || source === "reversal" ? "why" : null,
+      o.reverses ?? null,
+      o.at ?? "2026-12-05T03:00:00Z",
+    ],
+  );
+  return r.rows[0].id;
+}
+
+const names = (v: { items: { displayName: string }[] }) => v.items.map((i) => i.displayName);
+
+describe("readRanking (db)", () => {
+  it("points off: 409 points_off before any read", async () => {
+    const s = await setup(false);
+    const m = await member(s.orgId, "A");
+    await earn(s.orgId, m.id, 5);
+    const r = await readRanking(pool, s.scope, m.sub, "member", "current", NOW);
+    expect(r).toEqual({ ok: false, status: 409, code: "points_off" });
+  });
+
+  it("purchases never lower the rank", async () => {
+    const s = await setup();
+    const a = await member(s.orgId, "A");
+    await earn(s.orgId, a.id, 50);
+    await earn(s.orgId, a.id, -40, { source: "purchase" });
+    const r = await readRanking(pool, s.scope, a.sub, "member", "current", NOW);
+    expect(r.ok && r.value.items[0]).toMatchObject({ points: 50, rank: 1, isMe: true });
+  });
+
+  it("same-month reversal lowers earned", async () => {
+    const s = await setup();
+    const a = await member(s.orgId, "A");
+    await earn(s.orgId, a.id, 30);
+    const g = await earn(s.orgId, a.id, 20);
+    await earn(s.orgId, a.id, -20, { source: "reversal", reverses: g });
+    const r = await readRanking(pool, s.scope, a.sub, "member", "current", NOW);
+    expect(r.ok && r.value.items[0].points).toBe(30);
+  });
+
+  it("later reversal nets into the original month; net 0 is not listed", async () => {
+    const s = await setup();
+    const a = await member(s.orgId, "A");
+    const g = await earn(s.orgId, a.id, 20, { at: "2026-11-10T03:00:00Z" });
+    await earn(s.orgId, a.id, -20, { source: "reversal", reverses: g, at: "2026-12-02T03:00:00Z" });
+    await earn(s.orgId, a.id, 7, { at: "2026-12-03T03:00:00Z" });
+    const prev = await readRanking(pool, s.scope, a.sub, "member", "previous", NOW);
+    expect(prev.ok && prev.value.items).toEqual([]);
+    expect(prev.ok && prev.value.own).toEqual({ rank: null, points: 0 });
+    expect(prev.ok && prev.value.month).toBe("2026-11");
+    const cur = await readRanking(pool, s.scope, a.sub, "member", "current", NOW);
+    expect(cur.ok && cur.value.items[0].points).toBe(7);
+  });
+
+  it("UTC+7 boundary: 17:30Z on the 30th is December, 16:59Z is November", async () => {
+    const s = await setup();
+    const a = await member(s.orgId, "A");
+    const b = await member(s.orgId, "B");
+    await earn(s.orgId, a.id, 5, { at: "2026-11-30T17:30:00Z" });
+    await earn(s.orgId, b.id, 6, { at: "2026-11-30T16:59:00Z" });
+    const cur = await readRanking(pool, s.scope, a.sub, "member", "current", NOW);
+    const prev = await readRanking(pool, s.scope, a.sub, "member", "previous", NOW);
+    expect(cur.ok && names(cur.value)).toEqual(["A"]);
+    expect(prev.ok && names(prev.value)).toEqual(["B"]);
+  });
+
+  it("every positive source counts", async () => {
+    const s = await setup();
+    const a = await member(s.orgId, "A");
+    const sources = [
+      "checkin_early",
+      "device_return_on_time",
+      "profile_complete",
+      "mission",
+      "grant",
+    ];
+    for (const source of sources) await earn(s.orgId, a.id, 1, { source });
+    const r = await readRanking(pool, s.scope, a.sub, "member", "current", NOW);
+    expect(r.ok && r.value.items[0].points).toBe(5);
+  });
+
+  it("ties share a rank and order by display name", async () => {
+    const s = await setup();
+    const hs = await member(s.orgId, "Hà");
+    const an = await member(s.orgId, "Ánh");
+    const top = await member(s.orgId, "Zed");
+    const low = await member(s.orgId, "Low");
+    await earn(s.orgId, top.id, 20);
+    await earn(s.orgId, hs.id, 10);
+    await earn(s.orgId, an.id, 10);
+    await earn(s.orgId, low.id, 4);
+    const r = await readRanking(pool, s.scope, low.sub, "member", "current", NOW);
+    expect(r.ok && names(r.value)).toEqual(["Zed", "Ánh", "Hà", "Low"]);
+    expect(r.ok && r.value.items.map((i) => i.rank)).toEqual([1, 2, 2, 4]);
+  });
+
+  it("own rank outside the top 10", async () => {
+    const s = await setup();
+    let me: { id: string; sub: string } | null = null;
+    for (let i = 0; i < 12; i++) {
+      const m = await member(s.orgId, `M${String(i).padStart(2, "0")}`);
+      await earn(s.orgId, m.id, 100 - i);
+      if (i === 11) me = m;
+    }
+    const r = await readRanking(pool, s.scope, me!.sub, "member", "current", NOW);
+    expect(r.ok && r.value.items).toHaveLength(10);
+    expect(r.ok && r.value.items.some((i) => i.isMe)).toBe(false);
+    expect(r.ok && r.value.own).toEqual({ rank: 12, points: 89 });
+  });
+
+  it("deactivated, left and removal-pending members are excluded and do not shift ranks", async () => {
+    const s = await setup();
+    const dead = await member(s.orgId, "Dead");
+    const left = await member(s.orgId, "Left");
+    const pend = await member(s.orgId, "Pending");
+    const ok = await member(s.orgId, "Ok");
+    for (const m of [dead, left, pend]) await earn(s.orgId, m.id, 500);
+    await earn(s.orgId, ok.id, 5);
+    await pool.query("update members set status = 'deactivated' where id = $1", [dead.id]);
+    await pool.query("update members set left_org_at = now() where id = $1", [left.id]);
+    await pool.query("update members set removal_requested_at = now() where id = $1", [pend.id]);
+    const r = await readRanking(pool, s.scope, ok.sub, "member", "current", NOW);
+    expect(r.ok && names(r.value)).toEqual(["Ok"]);
+    expect(r.ok && r.value.own).toEqual({ rank: 1, points: 5 });
+  });
+
+  it("super-admin viewer: list returned, own null", async () => {
+    const s = await setup();
+    const a = await member(s.orgId, "A");
+    await earn(s.orgId, a.id, 5);
+    const r = await readRanking(pool, s.scope, randomUUID(), "super_admin", "current", NOW);
+    expect(r.ok && names(r.value)).toEqual(["A"]);
+    expect(r.ok && r.value.own).toBeNull();
+  });
+
+  it("another org's members and rows never appear", async () => {
+    const a = await setup();
+    const b = await setup();
+    const ma = await member(a.orgId, "Alpha");
+    const mb = await member(b.orgId, "Bravo");
+    await earn(a.orgId, ma.id, 5);
+    await earn(b.orgId, mb.id, 500);
+    const r = await readRanking(pool, a.scope, ma.sub, "member", "current", NOW);
+    expect(r.ok && names(r.value)).toEqual(["Alpha"]);
+    expect(r.ok && r.value.items[0].rank).toBe(1);
+  });
+
+  it("an item carries only the DTO keys", async () => {
+    const s = await setup();
+    const a = await member(s.orgId, "A");
+    await earn(s.orgId, a.id, 5);
+    const r = await readRanking(pool, s.scope, a.sub, "member", "current", NOW);
+    expect(r.ok && Object.keys(r.value.items[0]).sort()).toEqual([
+      "character",
+      "displayName",
+      "isMe",
+      "points",
+      "rank",
+    ]);
+  });
+});

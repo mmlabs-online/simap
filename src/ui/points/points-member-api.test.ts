@@ -108,4 +108,16 @@ describe("errors", () => {
     expect(a.calls[0][0]).toBe("/api/points/profile-check");
     expect(a.calls[0][1]?.method).toBe("POST");
   });
+
+  it("ranking: GET with the month; a malformed body is internal", async () => {
+    const body = { which: "previous", month: "2026-11", items: [], own: null };
+    const a = fake(() => jsonRes(body));
+    expect(await a.api.ranking("previous")).toEqual({ ok: true, value: body, status: 200 });
+    expect(a.calls[0][0]).toBe("/api/points/ranking?month=previous");
+    expect(await fake(() => jsonRes({ items: [] })).api.ranking("current")).toEqual({
+      ok: false,
+      code: "internal",
+      status: 200,
+    });
+  });
 });

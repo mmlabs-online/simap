@@ -32,7 +32,7 @@ describe("PointsTabView", () => {
     expect(html).toContain("Earned this month");
     expect(html).toContain("Dec 2026");
     expect(html).toContain("Points are for fun and are never used to evaluate your work");
-    expect(html).not.toMatch(/rank/i);
+    expect(html.slice(html.indexOf("<dl"), html.indexOf("</dl>"))).not.toMatch(/rank/i);
     expect(html).not.toContain("300");
   });
 
@@ -52,5 +52,9 @@ describe("PointsTabView", () => {
 
   it("the history header says (UTC+7) once", () => {
     expect(render().match(/\(UTC\+7\)/g)).toHaveLength(1);
+  });
+
+  it("links to the ranking", () => {
+    expect(render()).toContain('href="/missions/ranking"');
   });
 });
