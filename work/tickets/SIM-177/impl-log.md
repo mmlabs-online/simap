@@ -46,3 +46,17 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No: markup and pure state are the bulk, as planned.
 - Diff size: see `git diff --stat main...HEAD`.
+
+## Attempt 2 (REWORK)
+
+### Files touched
+- `src/ui/portal/usePixelLook.ts`: memo deps now `[state.dtos, state.saved, state.shop.owned]` so sheet refs of owned hidden items are recomputed (review Issue 1).
+- `src/ui/portal/WardrobeUnlockDialog.tsx`: "Balance after" renders only when `p.check.ok` (Issue 2).
+- `src/ui/portal/WardrobeUnlockDialog.test.tsx`: short-balance test asserts "Balance after" is absent.
+
+### Checks
+- format:check, typecheck, check:layers (2077 files, no violations), build: exit 0
+- test: 811 files passed, 1 skipped; 8286 tests passed, 7 skipped
+
+### Out-of-plan files
+None.

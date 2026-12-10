@@ -42,7 +42,7 @@ export function WardrobeUnlockDialog(p: WardrobeUnlockDialogProps) {
       }}
     >
       <p className="text-label text-text-primary">{shop.confirmPrice(formatPoints(price))}</p>
-      {p.spend !== null && (
+      {p.spend !== null && p.check.ok && (
         <p className="text-label text-text-primary">
           {shop.confirmAfter(formatPoints(p.spend - price))}
         </p>

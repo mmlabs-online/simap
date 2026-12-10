@@ -36,6 +36,7 @@ describe("WardrobeUnlockDialog", () => {
     const id = submit.match(/aria-describedby="([^"]+)"/)![1];
     expect(html).toContain(`id="${id}"`);
     expect(html).toContain("You need 40 more points");
+    expect(html).not.toContain("Balance after");
   });
 
   it("error is an alert; submitting shows the busy label and Cancel is disabled", () => {

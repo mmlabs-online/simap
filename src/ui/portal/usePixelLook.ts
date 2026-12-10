@@ -45,7 +45,7 @@ export function usePixelLook(memberId: string | null) {
   const markOff = gate.markOff;
   const atlas = useAtlas();
   const [state, setState] = useState<PickerState>(() => initialPicker(memberId ?? ""));
-  const refs = useMemo(() => pickerSheetRefs(state), [state.dtos, state.saved]); // eslint-disable-line react-hooks/exhaustive-deps
+  const refs = useMemo(() => pickerSheetRefs(state), [state.dtos, state.saved, state.shop.owned]); // eslint-disable-line react-hooks/exhaustive-deps
   const drawn = useWornSheets(atlas.atlas, refs);
   const stateRef = useRef(state);
   stateRef.current = state;
