@@ -75,4 +75,13 @@ describe("loadCrossOrgTotal", () => {
     expect(s.source.mintForOrg).toHaveBeenCalledTimes(3);
     expect(s.seen).toHaveLength(3);
   });
+
+  it("makes no mint and no call for an account with fewer than 2 orgs", async () => {
+    const s = setup(() => json(200, balance(5)));
+    s.source.listOrgs = async () => [{ id: "a", name: "A" }];
+    const r = await loadCrossOrgTotal(s.source, s.fetchFn);
+    expect(r).toEqual({ total: 0, counted: [], skipped: [], orgCount: 1 });
+    expect(s.source.mintForOrg).not.toHaveBeenCalled();
+    expect(s.seen).toHaveLength(0);
+  });
 });

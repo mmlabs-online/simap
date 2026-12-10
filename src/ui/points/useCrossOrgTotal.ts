@@ -22,6 +22,7 @@ export async function loadCrossOrgTotal(
   fetchFn?: typeof fetch,
 ): Promise<CrossOrgTotal & { orgCount: number }> {
   const orgs = await source.listOrgs();
+  if (orgs.length < 2) return { total: 0, counted: [], skipped: [], orgCount: orgs.length };
   const results = await mapWithLimit(orgs, CONCURRENCY, async (o): Promise<CrossOrgOrgResult> => {
     try {
       const token = await source.mintForOrg(o.id);

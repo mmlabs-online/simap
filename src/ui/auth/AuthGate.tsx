@@ -11,7 +11,6 @@ import {
   type GateView,
   type MeView,
 } from "@/lib/identity/flow";
-import type { CrossOrgSource } from "@/lib/points/cross-org";
 import { resendOutcome } from "@/lib/identity/email-flows";
 import { decideOrg, type OrgNotice } from "@/lib/identity/orgs";
 import type { AccountChoice, AuthError, Credentials, OrgChoice } from "@/lib/identity/types";
@@ -22,7 +21,7 @@ import { mapPatchResult, profilePatchInit } from "../org/profile-form";
 import { ProfileView, type ProfileError } from "../org/ProfileView";
 import { SessionProvider } from "../session";
 import { ApiFetchProvider } from "./api-fetch-context";
-import { CrossOrgSourceProvider } from "./cross-org-context";
+import { CrossOrgSourceProvider, useCrossOrgSourceFor } from "./cross-org-context";
 import { getAuthRuntime, setAuthLostHandler, type AuthRuntime } from "./runtime";
 import { TurnstileWidget } from "./TurnstileWidget";
 import {
@@ -121,6 +120,7 @@ function Gate({
   viewRef.current = view;
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
+  const crossOrgSource = useCrossOrgSourceFor(store, client);
 
   const loadAccounts = async () => {
     const s = ++listSeq.current;
@@ -613,14 +613,6 @@ function Gate({
           v.kind === "unverified" ? { ...v, resend: "idle", resendError: out.error } : v,
         );
     }
-  };
-
-  const crossOrgSource: CrossOrgSource = {
-    listOrgs: () => {
-      const acct = store.accountId();
-      return acct ? client.orgs(acct) : Promise.reject(new Error("signed_out"));
-    },
-    mintForOrg: store.mintForOrg,
   };
 
   switch (view.kind) {
