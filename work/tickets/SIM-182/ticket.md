@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-09 |
-| Claimed by | claude@2026-12-10T02:25:33Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/392 |
 
 ## Goal
 Let Admins (and later lounge members) upload music files up to 15 MB instead of 10 MB.
@@ -47,3 +47,9 @@ Ming, 2026-12-09: accepted every default of OQ-178 to OQ-185 and raised the per-
 Ming, 2026-12-10 (batch 2026-12-10-1): "duyệt hết, theo mặc định; cho merge SIM-182, 184, 185, 186". Plan approved (2026-12-10, batch 2026-12-10-1). Merge approved (2026-12-10, batch 2026-12-10-1).
 
 ## Handoff
+
+### 2026-12-10 — claude — DONE (PR #392, batch 2026-12-10-1)
+- Agent calls: 4 (planner×1 sonnet ~37k, implementer×1 default ~33k, reviewer×1 sonnet ~29k, security-ai-generated-code-auditor×1 ~35k; ~134k subagent tokens)
+- Done: per-file limit and Drive large cap raised to 15 MB; copy and tests updated; review PASS attempt 1, no security blockers.
+- In progress / next: CI, then merge under the batch rule (Medium, merge approved).
+- Gotchas: production reverse proxy body limit must allow 15 MB (Ming check after merge).
