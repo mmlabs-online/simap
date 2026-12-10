@@ -45,5 +45,6 @@ Store a soft-delete tombstone on music tracks so deleted tracks can be told apar
 
 ## Notes / answers from Ming
 Ming, 2026-12-09: accepted every default of OQ-178 to OQ-185 and raised the per-file limit to 15 MB (D177).
+Ming, 2026-12-10 (batch 2026-12-10-1): "duyệt hết, theo mặc định; cho merge SIM-182, 184, 185, 186". Plan approved (2026-12-10, batch 2026-12-10-1). Q8 default accepted: the migration also adds `music_tracks.source text not null default 'admin' check (source in ('admin','lounge'))`; re-plan to include it. High tier: Ming merges.
 
 ## Handoff
