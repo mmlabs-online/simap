@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | S |
 | Areas | db, api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-10 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-10T03:24:12Z |
 | PR | — |
 
 ## Goal
@@ -49,7 +49,7 @@ A member learns from the bell (NTF-01) when a Manager or Admin approves or rejec
 
 ## Notes / answers from Ming
 Created 2026-12-10 at Ming's request ("tạo ticket báo cho người nhận khi duyệt/từ chối"), from batch 2026-12-09-2 Q1.
-Waiting for Ming: plan approval (High tier)
+Plan approved (2026-12-10, Ming: "duyệt plan SIM-188 theo mặc định, chạy tiếp"): D-1 `points` + claim id, D-2 note shown (80 chars) on approve and reject, D-3 My Portal → Points, D-4 title only.
 
 ## Handoff
 
