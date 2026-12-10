@@ -6,6 +6,7 @@ import {
   type PointsHistoryItem,
   type PointsPublicSettings,
 } from "@/lib/points/history";
+import type { RankingDto, RankingWhich } from "@/lib/points/ranking";
 import type { GrantInput, ReversalInput } from "@/lib/validate/points";
 import type { GrantLimits } from "./grant-form";
 
@@ -68,6 +69,14 @@ const readAdminMember = (b: unknown) =>
   typeof b.member.id === "string" &&
   typeof b.member.active === "boolean"
     ? (b as AdminMemberPoints)
+    : undefined;
+const readRanking = (b: unknown) =>
+  isRecord(b) &&
+  (b.which === "current" || b.which === "previous") &&
+  typeof b.month === "string" &&
+  Array.isArray(b.items) &&
+  (b.own === null || isRecord(b.own))
+    ? (b as unknown as RankingDto)
     : undefined;
 const readEntry = (b: unknown) =>
   isRecord(b) && isRecord(b.entry) && typeof b.entry.id === "string" && isNum(b.entry.amount)
@@ -137,6 +146,7 @@ export function createPointsMemberApi(fetcher: ApiFetch) {
     me: () => call("/api/points/me", readBalance),
     myHistory: (before?: string) =>
       call<PointsPage<PointsHistoryItem>>(`/api/points/me/history${query(before)}`, readPage),
+    ranking: (which: RankingWhich) => call(`/api/points/ranking?month=${which}`, readRanking),
     limits: () => call("/api/points/limits", readLimits),
     granted: (memberId: string, before?: string) =>
       call<PointsPage<GrantedItem>>(

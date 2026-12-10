@@ -5,6 +5,7 @@ import {
   validateGrantBody,
   validatePointsListQuery,
   validatePointsSettingsPut,
+  validateRankingQuery,
   validateReversalBody,
 } from "./points";
 
@@ -146,5 +147,25 @@ describe("validatePointsListQuery", () => {
     expect(q(`memberId=${U1}`, true)).toMatchObject({ ok: true, value: { memberId: U1 } });
     expect(q(`memberId=${U1}`)).toMatchObject({ ok: true, value: { memberId: null } });
     expect(q("memberId=x", true)).toEqual({ ok: false, field: "memberId" });
+  });
+});
+
+describe("validateRankingQuery", () => {
+  const q = (s: string) => validateRankingQuery(new URLSearchParams(s));
+  it("absent or empty is current, previous is ok", () => {
+    expect(q("")).toEqual({ ok: true, value: "current" });
+    expect(q("month=")).toEqual({ ok: true, value: "current" });
+    expect(q("month=current")).toEqual({ ok: true, value: "current" });
+    expect(q("month=previous")).toEqual({ ok: true, value: "previous" });
+  });
+  it("other or repeated values fail", () => {
+    for (const s of [
+      "month=PREVIOUS",
+      "month=2026-11",
+      "month=last",
+      "month=current&month=previous",
+    ]) {
+      expect(q(s)).toEqual({ ok: false, field: "month" });
+    }
   });
 });
