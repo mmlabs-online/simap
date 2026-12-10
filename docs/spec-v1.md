@@ -1534,7 +1534,8 @@ check in from anywhere) and add no attendance report, export or view of arrival 
   empty chair, no always-visible tag; the open tag sits on the chair. With the VIS art (VIS-02): typing idle = the `type`
   frames with blink; at a desk-only seat the character stands with blink (no standing type frames).
 - [ ] The "Online" tab lists the members checked in to the shown room as cards: pixel character head, display name,
-  seat code, check-in time, source, and a present marker that is not colour alone. Selecting a card focuses their seat
+  seat code, check-in time, source only for third-party check-ins, and a present marker that is not colour alone (a dot
+  with screen-reader text; the tab label counts present members); the Thanks action sits inside the card. Selecting a card focuses their seat
   on the map. It is the second tab of the side panel; its tab label shows the number of members present in the shown
   room (D92, D94, PRE-08).
 - [ ] While checked in, each of the member's other seats in the same room shows an **open tag** on the desk; clicking

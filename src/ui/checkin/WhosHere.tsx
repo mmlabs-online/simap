@@ -60,7 +60,7 @@ export function WhosHere({
             return (
               <li
                 key={`${row.memberId}:${row.seatCode}`}
-                className={thank ? "flex items-stretch gap-2" : undefined}
+                className="flex items-center rounded-lg border border-border bg-surface"
               >
                 <button
                   type="button"
@@ -71,16 +71,24 @@ export function WhosHere({
                     row.status ? presenceCopy.status.label[row.status] : null,
                   )}
                   onClick={() => onFocus(row.seatCode)}
-                  className={`flex min-h-control ${thank ? "min-w-0 flex-1" : "w-full"} items-center gap-3 rounded-lg border border-border bg-surface p-2 text-left enabled:cursor-pointer enabled:hover:bg-canvas disabled:cursor-not-allowed transition-[color,background-color,border-color,box-shadow,transform] duration-(--duration-ui) ease-out`}
+                  className="flex min-h-control min-w-0 flex-1 items-center gap-3 rounded-lg p-2 text-left enabled:cursor-pointer enabled:hover:bg-canvas disabled:cursor-not-allowed transition-[color,background-color,border-color,box-shadow,transform] duration-(--duration-ui) ease-out"
                 >
-                  <PixelHead atlas={atlas} character={row.character} />
+                  <span className="relative shrink-0">
+                    <PixelHead atlas={atlas} character={row.character} />
+                    <span
+                      aria-hidden="true"
+                      className="absolute -right-0.5 -bottom-0.5 size-2 rounded-full bg-success ring-2 ring-surface"
+                    />
+                    <span className="sr-only">{presenceCopy.present}</span>
+                  </span>
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate text-label font-semibold text-text-primary">
                       {name}
                     </span>
-                    <span className="text-caption text-text-secondary">
-                      {row.seatCode} · <time dateTime={row.checkedInAt}>{row.time}</time> ·{" "}
-                      {presenceCopy.source[row.source]}
+                    <span className="truncate text-caption text-text-secondary">
+                      <span className="whitespace-nowrap">{row.seatCode}</span> ·{" "}
+                      <time dateTime={row.checkedInAt}>{row.time}</time>
+                      {row.source === "provider" ? ` · ${presenceCopy.source.provider}` : null}
                       {row.focusable ? null : ` · ${presenceCopy.notOnMap}`}
                     </span>
                     {row.status ? (
@@ -92,10 +100,6 @@ export function WhosHere({
                         {presenceCopy.status.label[row.status]}
                       </span>
                     ) : null}
-                  </span>
-                  <span className="ml-auto flex shrink-0 items-center gap-1 text-caption text-text-secondary">
-                    <span aria-hidden="true" className="size-2 rounded-full bg-success" />
-                    {presenceCopy.present}
                   </span>
                 </button>
                 {thank?.can(row.memberId) && (
