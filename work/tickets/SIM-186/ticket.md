@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-09 |
-| Claimed by | claude@2026-12-10T03:47:50Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/397 |
 
 ## Goal
 Give Admins a Delete action and show who uploaded each track and when on the Music page.
@@ -52,3 +52,8 @@ Ming, 2026-12-10 (batch 2026-12-10-1): "duyệt hết, theo mặc định; cho m
 - Done: consult (where applicable), plan, Ming's approval and answers recorded.
 - In progress / next: waits for SIM-183 (PR #393, High, Ming merges); then `/run-batch --resume` builds it.
 - Gotchas: claim cleared while the batch waits.
+
+### 2026-12-10 — claude — DONE
+- Agent calls: 4, tokens ~245k subagent (planner×1 ~78k, implementer×1 ~71k, reviewer×1 ~57k, security-ai-generated-code-auditor×1 ~39k).
+- Done: implemented (Delete with confirm, deactivated mark, member-upload badge and filter); review attempt 1 PASS; security review has no blockers; PR #397 opened (medium).
+- In progress / next: the batch waits for CI, then merges (merge approved by Ming, batch 2026-12-10-1). Ming's post-merge checks are in the PR.
