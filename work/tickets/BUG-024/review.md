@@ -92,3 +92,44 @@ None
 
 ### Follow-ups (out of scope)
 - The mobile header has no room for the org name even on `main` (0 px at 390 px with the real logo). A separate ticket could show the org name on phones, for example the logo icon instead of the wordmark below `md`, or the org name in the switch-org control.
+
+## Attempt 3 — 2026-12-10
+Verdict: PASS
+
+### Checks (run by reviewer, whole branch at 906bcb3)
+- `pnpm format:check` — pass (exit 0; 2194 files)
+- `pnpm typecheck && pnpm check:layers` — pass (exit 0); "check-layers: 2086 files, no violations"
+- `pnpm test` — pass (exit 0); Test Files 817 passed | 1 skipped, Tests 8341 passed | 7 skipped
+- `pnpm build` — pass (exit 0)
+- `pnpm test:db` — CI only, not run (no DB change on this ticket)
+
+### Acceptance criteria
+- [x] 1 Regression test fails on `main`, passes after — unchanged from attempt 1; `src/ui/AppShellView.test.tsx` › "AppShellView cookie balance (BUG-024)" passes in the full run.
+- [x] 2 Cookie icon + `formatPoints` number in the header, left of the theme toggle, at every width — attempt-2 Issue 1 is fixed: `src/ui/AppShellView.tsx:180` is now a plain `<span>{formatPoints(cookieBalance)}</span>` (attempt-1 markup), still inside `next/link`, before `<ThemeToggle />` (`:184`). Reviewer re-ran `shot.cjs` against a static capture whose cookie markup matches the current code exactly: 390 px — cookie link x=72 w=85, icon loaded (16 px), scrollWidth 390 (no overflow), switch-org x=20 w=44; 1200 px — cookie link x=780 w=85, org name 53 px.
+- [x] 3 Hidden when points off / unknown / failed — unchanged, tests pass.
+- [x] 4 Accessible name "Cookies: 120" — unchanged (`AppShellView.tsx:176`).
+- [x] 5 Links to the Cookies tab — unchanged (`<Link href="/portal?tab=points">`).
+- [x] 6 Updates on the next read — unchanged.
+- [x] 7 No API/DB change — `git show HEAD --stat`: `AppShellView.tsx` (1 line) plus `impl-log.md` and `ticket.md`.
+- [x] 8 Spec amended — unchanged.
+- [x] 9 All checks pass — see above.
+- [x] Mobile evidence — attempt-2 Issue 2 addressed: impl-log Attempt 3 corrects the attempt-2 claim and cites the reviewer captures in `/tmp/claude-0/s/972799141425/scratchpad/rv/` (`numvis-390.png`, `numvis-1200.png` show the final code).
+
+### Issues
+None blocking.
+
+### Rules (CLAUDE.md)
+No violations found. R1 clean (check:layers). R4: only the planned file changed. R3/R6/R7: no server code, no config.
+
+### Blockers from review agents
+None
+
+### For the PR (Ming verification after merge)
+- Plan item: look at the header on desktop and on a phone (390 px) as a User in an org with points on; the count sits left of the moon icon and the header does not overflow; absent in an org with points off.
+- Say plainly in the PR: at 390 px, with the count shown, the header logo collapses to 0 px (it is 74 px without the item). The org name is 0 px at 390 px on `main` already, so this ticket does not cause that. Impl-log Attempt 3 states the org-name fact but not the logo collapse; the orchestrator should add it to the PR body.
+
+### Nits (do not block)
+- Attempt-1 nits still open (redundant `setBalance(null)` in `useOwnBalance.ts`, duplicate label assertion in the test). Harmless.
+
+### Follow-ups (out of scope)
+- The mobile header has no room for the org name even on `main` (0 px at 390 px). A separate ticket could show the org name on phones (e.g. logo icon instead of the wordmark below `md`, or the org name in the switch-org control).
