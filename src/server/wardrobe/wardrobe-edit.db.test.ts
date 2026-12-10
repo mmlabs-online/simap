@@ -2,7 +2,11 @@ import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addMember, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
-import { WARDROBE_SLOTS, type WardrobeSlot } from "@/lib/wardrobe/types";
+import {
+  WARDROBE_SLOTS,
+  type WardrobeItemPatchValue,
+  type WardrobeSlot,
+} from "@/lib/wardrobe/types";
 import { characterOptionConflict } from "@/server/character-options/pg-error";
 import { listCharacterOptions } from "@/server/character-options/character-options";
 import { reorderWardrobeItems, updateWardrobeItem } from "./edit";
@@ -31,7 +35,7 @@ const audits = (org: string, action?: string) =>
      where org_id = $1 and ($2::text is null or action = $2) order by created_at`,
     [org, action ?? null],
   ).then((r) => r.rows);
-const upd = (o: Org, id: string, p: { name?: string; hidden?: boolean }) =>
+const upd = (o: Org, id: string, p: WardrobeItemPatchValue) =>
   updateWardrobeItem(pool, o.scope, SUB, id, p);
 const bySlot = async (o: Org, slot: WardrobeSlot) =>
   (await listWardrobeItems(pool, o.scope)).items[slot];
@@ -39,7 +43,7 @@ const ids = async (o: Org, slot: WardrobeSlot) => (await bySlot(o, slot)).map((i
 const rowState = async (org: string) =>
   (
     await run(
-      "select id, name, hidden, sort, updated_at from wardrobe_items where org_id = $1 order by id",
+      "select id, name, hidden, price, sort, updated_at from wardrobe_items where org_id = $1 order by id",
       [org],
     )
   ).rows;
@@ -79,6 +83,7 @@ describe("wardrobe items edit (db)", () => {
       recolourable: false,
       hidden: true,
       imageVersion: null,
+      price: null,
     });
     expect(l.items.headwear[0]!.hairMode).toBe("trim");
     expect(l.items.outfit[2]!.recolourable).toBe(true);
@@ -168,5 +173,102 @@ describe("wardrobe items edit (db)", () => {
     refused(await upd(o, randomUUID(), { hidden: true }), 404, "not_found");
     const colour = Object.values((await listCharacterOptions(pool, o.scope)).colours).flat()[0]!;
     refused(await upd(o, colour.id, { hidden: true }), 404, "not_found");
+  });
+
+  it("set price: DTO and list carry it; one audit row, fields [price], meta.price {from: null, to: 250}", async () => {
+    const o = await seeded();
+    const id = (await ids(o, "face"))[0]!;
+    expect(ok(await upd(o, id, { price: 250 })).price).toBe(250);
+    expect((await bySlot(o, "face"))[0]!.price).toBe(250);
+    const au = await audits(o.orgId, "wardrobe_item.update");
+    expect(au).toHaveLength(1);
+    expect(au[0].meta).toEqual({
+      slot: "face",
+      builtinKey: "glasses",
+      fields: ["price"],
+      price: { from: null, to: 250 },
+    });
+  });
+
+  it("change then clear: audit meta.price {250 -> 10} then {10 -> null}; DB price null", async () => {
+    const o = await seeded();
+    const id = (await ids(o, "face"))[0]!;
+    ok(await upd(o, id, { price: 250 }));
+    ok(await upd(o, id, { price: 10 }));
+    expect(ok(await upd(o, id, { price: null })).price).toBeNull();
+    const au = await audits(o.orgId, "wardrobe_item.update");
+    expect(au.map((a) => a.meta.price)).toEqual([
+      { from: null, to: 250 },
+      { from: 250, to: 10 },
+      { from: 10, to: null },
+    ]);
+    const { rows } = await run("select price from wardrobe_items where id = $1", [id]);
+    expect(rows[0].price).toBeNull();
+  });
+
+  it("same price again: unchanged row, no new audit row, updated_at unchanged", async () => {
+    const o = await seeded();
+    const id = (await ids(o, "face"))[0]!;
+    ok(await upd(o, id, { price: 30 }));
+    const before = await rowState(o.orgId);
+    ok(await upd(o, id, { price: 30 }));
+    ok(await upd(o, (await ids(o, "face"))[1]!, { price: null }));
+    expect(await rowState(o.orgId)).toEqual(before);
+    expect(await audits(o.orgId, "wardrobe_item.update")).toHaveLength(1);
+  });
+
+  it("name + price in one PATCH: fields [name, price], both in meta", async () => {
+    const o = await seeded();
+    const id = (await ids(o, "face"))[0]!;
+    ok(await upd(o, id, { name: "Specs", price: 5 }));
+    const au = await audits(o.orgId, "wardrobe_item.update");
+    expect(au[0].meta).toMatchObject({
+      fields: ["name", "price"],
+      name: { from: "Glasses", to: "Specs" },
+      price: { from: null, to: 5 },
+    });
+  });
+
+  it("rename leaves price as it is; price on a hidden item allowed", async () => {
+    const o = await seeded();
+    const id = (await ids(o, "face"))[0]!;
+    ok(await upd(o, id, { hidden: true }));
+    expect(ok(await upd(o, id, { price: 40 })).price).toBe(40);
+    const r = ok(await upd(o, id, { name: "Specs" }));
+    expect(r).toMatchObject({ name: "Specs", price: 40, hidden: true });
+  });
+
+  it("price on another org's item -> 404 not_found; row and audit unchanged", async () => {
+    const a = await seeded();
+    const b = await seeded();
+    const bId = (await ids(b, "face"))[0]!;
+    const snapshot = await rowState(b.orgId);
+    refused(await upd(a, bId, { price: 9 }), 404, "not_found");
+    expect(await rowState(b.orgId)).toEqual(snapshot);
+    expect(await audits(a.orgId)).toHaveLength(0);
+    expect(await audits(b.orgId)).toHaveLength(0);
+  });
+
+  it("a price change leaves an existing unlock row untouched", async () => {
+    const o = await seeded();
+    const member = await addMember(pool, o.orgId);
+    const id = (await ids(o, "face"))[0]!;
+    ok(await upd(o, id, { price: 250 }));
+    const { rows: l } = await run(
+      `insert into points_ledger (org_id, member_id, amount, source, ref, actor, earn_month)
+       values ($1, $2, -250, 'purchase', 'req-1', 'system', '2000-01-01') returning id`,
+      [o.orgId, member],
+    );
+    await run(
+      "insert into wardrobe_unlocks (org_id, member_id, item_id, ledger_id) values ($1, $2, $3, $4)",
+      [o.orgId, member, id, l[0].id],
+    );
+    const read = () =>
+      run("select * from wardrobe_unlocks where org_id = $1", [o.orgId]).then((r) => r.rows);
+    const before = await read();
+    expect(before).toHaveLength(1);
+    ok(await upd(o, id, { price: 5 }));
+    ok(await upd(o, id, { price: null }));
+    expect(await read()).toEqual(before);
   });
 });

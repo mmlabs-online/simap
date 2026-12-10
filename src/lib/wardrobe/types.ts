@@ -1,4 +1,4 @@
-import { CHARACTER_OPTION_LIMITS } from "@/lib/character-options/types";
+import { CHARACTER_OPTION_LIMITS, type OptionPatchValue } from "@/lib/character-options/types";
 import type { HairMode } from "@/lib/sprites/character";
 import type { WardrobeSlot } from "@/lib/sprites/wardrobe";
 
@@ -16,6 +16,9 @@ export const WARDROBE_LIMITS = {
   /** Items per slot, hidden included: caps the order ids and the upload create (GAME-022). */
   perSlot: CHARACTER_OPTION_LIMITS.perList,
   bodyBytes: 1024,
+  /** Whole points; an empty price is free (PTS-09). */
+  priceMin: 1,
+  priceMax: 10000,
   orderBodyBytes: 8192,
   /** Largest uploaded wardrobe sheet PNG (VIS-07). */
   sheetBytes: 65536,
@@ -36,7 +39,12 @@ export type WardrobeItemDto = {
   hidden: boolean;
   /** Sheet version of an uploaded item (part of its draw key); null for a builtin item. */
   imageVersion: number | null;
+  /** Whole points to unlock (PTS-09); null = free. */
+  price: number | null;
 };
 export type WardrobeItemsDto = { items: Record<WardrobeSlot, WardrobeItemDto[]> };
+
+/** PATCH body of an item: rename, hide or show, set (number) or clear (null) the price. */
+export type WardrobeItemPatchValue = OptionPatchValue & { price?: number | null };
 
 export type WardrobeOrderValue = { slot: WardrobeSlot; ids: string[] };

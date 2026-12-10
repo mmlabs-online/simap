@@ -1,4 +1,4 @@
-Status: BLOCKED
+Status: READY
 
 # Plan — SIM-175: Wardrobe shop schema and Admin price API
 

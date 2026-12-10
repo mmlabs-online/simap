@@ -31,7 +31,7 @@ Admins can put a points price on wardrobe items, stored so unlocks can be checke
 
 ## Acceptance criteria
 - [ ] The migration is expand-only and the previous image keeps working.
-- [ ] An Admin sets and clears prices within 1–10,000; a Manager or User is refused (422 `not_allowed`); each change is audited.
+- [ ] An Admin sets and clears prices within 1–10,000; a Manager or User is refused (403 `forbidden` from the auth wrapper); each change is audited.
 - [ ] Another org's item answers 404 (R6).
 - [ ] `schema:check` passes.
 

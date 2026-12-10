@@ -269,6 +269,10 @@ try {
     "1 later run applies music_track_tombstone",
     later.some((l) => l.includes("music_track_tombstone")),
   );
+  check(
+    "1 later run applies wardrobe_shop",
+    later.some((l) => l.includes("wardrobe_shop")),
+  );
   const second = await run();
   check("1 second run is up to date", second.length === 1 && second[0] === "up to date");
 
@@ -3661,7 +3665,12 @@ try {
           "55000",
           "points_ledger_append_only",
         ) &&
-        refused(await tx(q(`truncate points_ledger`), false), "55000", "points_ledger_append_only"),
+        refused(
+          // wardrobe_unlocks (SIM-175) references the ledger, so it is named too or Postgres refuses first (0A000).
+          await tx(q(`truncate points_ledger, wardrobe_unlocks`), false),
+          "55000",
+          "points_ledger_append_only",
+        ),
     );
 
     const ps = (/** @type {string} */ col, /** @type {string} */ val) =>
@@ -4205,6 +4214,168 @@ try {
         }
       }, false)) === null &&
         refused(await tx(ntfIns("kudos_other", "points")), "23514", "notifications_kind_check"),
+  );
+  }
+
+  // 39 wardrobe shop (SIM-175)
+  {
+    const bMember = seedRows(B).members[0].id;
+    const itemIns = (/** @type {string} */ org, /** @type {unknown} */ price) =>
+      c
+        .query(
+          `insert into wardrobe_items (org_id, slot, builtin_key, name, sort, price)
+           values ($1, 'face', $2, 'Shop item', 0, $3) returning id`,
+          [org, `shop-${Math.random().toString(36).slice(2, 10)}`, price],
+        )
+        .then((r) => /** @type {string} */ (r.rows[0].id));
+    const ledgerIns = (/** @type {string} */ org, /** @type {string} */ member) =>
+      c
+        .query(
+          `insert into points_ledger (org_id, member_id, amount, source, ref, actor, earn_month)
+           values ($1, $2, -5, 'purchase', $3, 'system', '2000-01-01') returning id`,
+          [org, member, `r-${Math.random()}`],
+        )
+        .then((r) => /** @type {string} */ (r.rows[0].id));
+    const unlockIns = (
+      /** @type {string} */ org,
+      /** @type {string} */ member,
+      /** @type {string} */ item,
+      /** @type {string} */ ledger,
+    ) =>
+      c.query(
+        `insert into wardrobe_unlocks (org_id, member_id, item_id, ledger_id) values ($1, $2, $3, $4)`,
+        [org, member, item, ledger],
+      );
+    check(
+      "39 price is integer, nullable, no default",
+      JSON.stringify(
+        await rows(
+          `select data_type, is_nullable, column_default from information_schema.columns
+           where table_name = 'wardrobe_items' and column_name = 'price'`,
+        ),
+      ) === JSON.stringify([{ data_type: "integer", is_nullable: "YES", column_default: null }]),
+    );
+    check(
+      "39 price 1, 10000 and null accepted",
+      (await tx(async () => {
+        await itemIns(A.org, 1);
+        await itemIns(A.org, 10000);
+        await itemIns(A.org, null);
+      }, false)) === null,
+    );
+    for (const bad of [0, 10001, -1]) {
+      check(
+        `39 price ${bad} refused (23514 wardrobe_items_price_check)`,
+        refused(
+          await tx(async () => void (await itemIns(A.org, bad)), false),
+          "23514",
+          "wardrobe_items_price_check",
+        ),
+      );
+    }
+    check(
+      "39 old-image insert without price leaves price null",
+      (await tx(async () => {
+        const r = await c.query(
+          `insert into wardrobe_items (org_id, slot, builtin_key, name, sort)
+           values ($1, 'face', 'old-image', 'Old', 0) returning price`,
+          [A.org],
+        );
+        if (r.rows[0].price !== null) throw new Error("price not null");
+      }, false)) === null,
+    );
+    const wantNames = [
+      "wardrobe_unlocks_pkey",
+      "wardrobe_unlocks_org_id_key",
+      "wardrobe_unlocks_org_member_item_key",
+      "wardrobe_unlocks_org_ledger_key",
+      "wardrobe_unlocks_member_fkey",
+      "wardrobe_unlocks_item_fkey",
+      "wardrobe_unlocks_ledger_fkey",
+    ];
+    check(
+      "39 all seven wardrobe_unlocks constraints and the item index exist",
+      JSON.stringify(
+        (
+          await rows(
+            `select conname as n from pg_constraint where conrelid = 'wardrobe_unlocks'::regclass`,
+          )
+        )
+          .map((r) => r.n)
+          .sort(),
+      ) === JSON.stringify([...wantNames].sort()) &&
+        (await rows(`select 1 from pg_indexes where indexname = 'wardrobe_unlocks_org_item_idx'`))
+          .length === 1,
+    );
+    check(
+      "39 unlock accepted; duplicate (org, member, item) refused (23505)",
+      (await tx(async () => {
+        const it = await itemIns(A.org, 5);
+        await unlockIns(A.org, m1.id, it, await ledgerIns(A.org, m1.id));
+      }, false)) === null &&
+        refused(
+          await tx(async () => {
+            const it = await itemIns(A.org, 5);
+            await unlockIns(A.org, m1.id, it, await ledgerIns(A.org, m1.id));
+            await unlockIns(A.org, m1.id, it, await ledgerIns(A.org, m1.id));
+          }, false),
+          "23505",
+          "wardrobe_unlocks_org_member_item_key",
+        ),
+    );
+    check(
+      "39 second unlock on the same ledger row refused (23505)",
+      refused(
+        await tx(async () => {
+          const l = await ledgerIns(A.org, m1.id);
+          await unlockIns(A.org, m1.id, await itemIns(A.org, 5), l);
+          await unlockIns(A.org, m1.id, await itemIns(A.org, 5), l);
+        }, false),
+        "23505",
+        "wardrobe_unlocks_org_ledger_key",
+      ),
+    );
+    check(
+      "39 another org's member refused (23503 member_fkey)",
+      refused(
+        await tx(async () => {
+          await unlockIns(A.org, bMember, await itemIns(A.org, 5), await ledgerIns(A.org, m1.id));
+        }, false),
+        "23503",
+        "wardrobe_unlocks_member_fkey",
+      ),
+    );
+    check(
+      "39 another org's item refused (23503 item_fkey)",
+      refused(
+        await tx(async () => {
+          await unlockIns(A.org, m1.id, await itemIns(B.org, 5), await ledgerIns(A.org, m1.id));
+        }, false),
+        "23503",
+        "wardrobe_unlocks_item_fkey",
+      ),
+    );
+    check(
+      "39 another org's ledger row refused (23503 ledger_fkey)",
+      refused(
+        await tx(async () => {
+          await unlockIns(A.org, m1.id, await itemIns(A.org, 5), await ledgerIns(B.org, bMember));
+        }, false),
+        "23503",
+        "wardrobe_unlocks_ledger_fkey",
+      ),
+    );
+    check(
+      "39 deleting an unlocked item refused (23503 item_fkey): kept forever",
+      refused(
+        await tx(async () => {
+          const it = await itemIns(A.org, 5);
+          await unlockIns(A.org, m1.id, it, await ledgerIns(A.org, m1.id));
+          await c.query("delete from wardrobe_items where id = $1", [it]);
+        }, false),
+        "23503",
+        "wardrobe_unlocks_item_fkey",
+      ),
     );
   }
 
