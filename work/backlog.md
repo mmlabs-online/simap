@@ -359,7 +359,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-189 | Pixel cookie icon | MERGED | P3 | S | ui | — | none | 0 | 2026-12-10 |
 | SIM-190 | Rename Points to Cookies in UI copy and notifications | MERGED | P3 | M | ui, ux | SIM-177, SIM-189 | none | 1 | 2026-12-10 |
 | SIM-191 | First check-in rule: schema and API | MERGED | P3 | M | db, api, security | — | plan-approval | 0 | 2026-12-10 |
-| SIM-192 | First check-in rule: settings and history UI | IN_PROGRESS | P3 | S | ui | SIM-191, SIM-190 | none | 0 | 2026-12-10 |
+| SIM-192 | First check-in rule: settings and history UI | MERGED | P3 | S | ui | SIM-191, SIM-190 | none | 1 | 2026-12-10 |
 | BUG-021 | "Back to my seat" sits under the chat beside Check out; "Export PNG" should be "Capture" | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-08 |
 | BUG-022 | Character position resets to the seat on reload and when the tab is hidden | MERGED | P2 | M | ui, architecture | — | none | 1 | 2026-12-08 |
 | SIM-178 | Decor items: rug, wall picture, new plants and a coffee machine | MERGED | P2 | M | db, security | — | plan-approval | 1 | 2026-12-09 |
