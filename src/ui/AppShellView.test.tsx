@@ -652,4 +652,24 @@ describe("AppShellView sidebar rail (SIM-086)", () => {
     expect(hrefs(shell())).not.toContain("/missions");
     expect(hrefs(shell(false))).not.toContain("/missions");
   });
+
+  it("renders the banner slot first inside main, before children, only with a session", () => {
+    const view = (signedIn: boolean) =>
+      renderToStaticMarkup(
+        <AppShellView
+          session={signedIn ? { tier: "user", email: "a@example.invalid" } : null}
+          pathname="/"
+          actions={{}}
+          banner={<p>banner-marker</p>}
+        >
+          <p>child-marker</p>
+        </AppShellView>,
+      );
+    const html = view(true);
+    const main = html.slice(html.indexOf("<main"));
+    expect(main.indexOf("banner-marker")).toBeGreaterThan(0);
+    expect(main.indexOf("banner-marker")).toBeLessThan(main.indexOf("child-marker"));
+    expect(/<main[^>]*class="[^"]*flex-col/.test(html)).toBe(true);
+    expect(view(false)).not.toContain("banner-marker");
+  });
 });

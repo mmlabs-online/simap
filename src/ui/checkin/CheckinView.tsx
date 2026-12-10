@@ -88,7 +88,7 @@ export function CheckinView({
     <div
       ref={rootRef}
       style={{ "--checkin-panel": `${panel}px` } as CSSProperties}
-      className="page-content max-w-none! grid grid-cols-[minmax(0,1fr)] content-start gap-4 lg:h-full lg:min-h-0 lg:grid-cols-[var(--checkin-panel)_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:content-stretch"
+      className="page-content max-w-none! grid grid-cols-[minmax(0,1fr)] content-start gap-4 lg:flex-1 lg:min-h-0 lg:grid-cols-[var(--checkin-panel)_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:content-stretch"
     >
       <h1 className="sr-only">{checkinCopy.title}</h1>
       <div className="min-w-0 lg:col-start-1 lg:row-start-1">{switcher}</div>

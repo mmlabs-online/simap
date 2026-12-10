@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { reportCopy } from "./copy/report";
+import { announcementsCopy } from "./copy/announcements";
 import { shellCopy } from "./copy/shell";
 import { Icon } from "./Icon";
 
@@ -22,12 +23,15 @@ export function HelpFab({
   version,
   pathname,
   onReport,
+  onWhatsNew,
   initialOpen = false,
 }: {
   version: string;
   pathname: string;
   /** Opens the "Report a problem" dialog (SYS-05); the entry is disabled without it. */
   onReport?: () => void;
+  /** Opens the current announcement in a dialog (NTF-02); the entry is hidden without it. */
+  onWhatsNew?: () => void;
   /** Tests only: render with the panel open. */
   initialOpen?: boolean;
 }) {
@@ -78,6 +82,21 @@ export function HelpFab({
               <Icon name="info" size={20} />
             </span>
           </p>
+          {onWhatsNew && (
+            <button
+              type="button"
+              className={ACTION}
+              onClick={() => {
+                setOpen(false);
+                onWhatsNew();
+              }}
+            >
+              {announcementsCopy.help.entry}
+              <span className={`${CHIP} bg-info/15 text-info`}>
+                <Icon name="auto_awesome" size={20} />
+              </span>
+            </button>
+          )}
           <Link
             href="/credits"
             aria-current={pathname === "/credits" ? "page" : undefined}

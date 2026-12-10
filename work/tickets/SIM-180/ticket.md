@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-179.1 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-09 |
-| Claimed by | — |
-| PR | — |
+| Claimed by | |
+| PR | https://github.com/mmlabs-online/simap/pull/407 |
 
 ## Goal
 Show the org's current announcement as a "What's new" banner on every signed-in page until the member closes it, and
@@ -55,5 +55,14 @@ let them read it again from the help button.
 - Manual: publish, open app, close, other tab, publish again, help-button entry, mobile width.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-10, batch 2026-12-10-3); questions answered with the plan defaults.
+- Merge approved (2026-12-10, batch 2026-12-10-3)
 
 ## Handoff
+
+### 2026-12-10 — claude — DONE
+- Agent calls: 6, tokens ~473k (frontend-developer×1 opus 58k, ux-architect×1 opus 67k, planner×1 opus 117k, implementer×1 opus 93k, reviewer×1 opus 78k, security-ai-generated-code-auditor×1 opus 70k)
+- Done: banner, provider + cross-tab sync, body formatter, help entry and dialog, shared exports for SIM-181; review PASS attempt 1, no security blockers. PR #407.
+- In progress / next: merge rule after CI; then SIM-181.
+- Gotchas: reviewer could not commit review.md (orchestrator committed it unchanged); browser-only checks listed for Ming.
+

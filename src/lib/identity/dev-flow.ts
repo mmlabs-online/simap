@@ -1,6 +1,7 @@
 import { ApiAccessError, type ApiFetch } from "@/lib/api/fetch";
 import type { AuthError } from "./types";
 import { readMeResult, viewForMe, type MeResult } from "./flow";
+import type { MemberAnnouncement } from "@/lib/announcements/types";
 import type { EffectKey, Season } from "@/lib/season";
 import type { Tier } from "@/lib/tier";
 
@@ -14,6 +15,7 @@ export type DevView =
       season: Season | null;
       effects: EffectKey[];
       superAdmin?: true;
+      announcement?: MemberAnnouncement | null;
     }
   | { kind: "profile"; tier: Tier; email: string; displayName: string }
   | { kind: "token"; reason: "invalid" | "needOrg" }

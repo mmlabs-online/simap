@@ -261,6 +261,7 @@ function Gate({
             season: v.season,
             effects: v.effects,
             ...(v.superAdmin ? { superAdmin: true as const } : {}),
+            ...(v.announcement !== undefined ? { announcement: v.announcement } : {}),
           },
           orgs,
         });

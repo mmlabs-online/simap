@@ -36,6 +36,8 @@ export function AppShellView({
   photoUrl,
   onReport,
   bell,
+  banner,
+  onWhatsNew,
   children,
 }: {
   session: Session | null;
@@ -55,6 +57,10 @@ export function AppShellView({
   onReport?: () => void;
   /** The notifications bell (SIM-093.2); rendered signed in, between the theme toggle and the refresh button. */
   bell?: ReactNode;
+  /** The "What's new" banner (NTF-02): first inside `main`, above the page; signed in only. */
+  banner?: ReactNode;
+  /** Opens the current announcement in a dialog (help-menu "What's new" entry). */
+  onWhatsNew?: () => void;
   children: ReactNode;
 }) {
   const navItems = session
@@ -195,10 +201,13 @@ export function AppShellView({
         <main
           id="main"
           tabIndex={-1}
-          className="flex-1 min-h-0 overflow-auto relative outline-none"
+          className="flex flex-1 flex-col min-h-0 overflow-auto relative outline-none"
         >
           {session ? (
-            children
+            <>
+              {banner}
+              {children}
+            </>
           ) : (
             <div className="page-content">
               <Card className="flex flex-col items-center gap-3 px-6 py-12 text-center">
@@ -213,7 +222,14 @@ export function AppShellView({
           )}
         </main>
       </div>
-      {session && <HelpFab version={version} pathname={pathname} onReport={onReport} />}
+      {session && (
+        <HelpFab
+          version={version}
+          pathname={pathname}
+          onReport={onReport}
+          onWhatsNew={onWhatsNew}
+        />
+      )}
     </div>
   );
 }
