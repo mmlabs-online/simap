@@ -222,6 +222,37 @@ describe("listTracks uploadedByName", () => {
   });
 });
 
+describe("listTracks uploadedByDeactivated", () => {
+  it("true for a deactivated member's track (name still returned), false for active or no member row", async () => {
+    const o = newOrg();
+    const gone = randomUUID();
+    const active = randomUUID();
+    const none = randomUUID();
+    const ids = {
+      gone: await insertTrack(o.orgId, { uploadedBy: gone }),
+      active: await insertTrack(o.orgId, { uploadedBy: active }),
+      none: await insertTrack(o.orgId, { uploadedBy: none }),
+    };
+    for (const [sub, name, status] of [
+      [gone, "Nguyễn Văn Ánh", "deactivated"],
+      [active, "Active One", "active"],
+    ] as const) {
+      await pool.query(
+        "insert into members (org_id, sub, email, display_name, status) values ($1, $2, $3, $4, $5)",
+        [o.orgId, sub, `${randomUUID()}@x.test`, name, status],
+      );
+    }
+    const l = await listTracks(pool, o.scope, { includeHidden: true });
+    const by = (id: string) => l.tracks.find((t) => t.id === id)!;
+    expect(by(ids.gone)).toMatchObject({
+      uploadedByDeactivated: true,
+      uploadedByName: "Nguyễn Văn Ánh",
+    });
+    expect(by(ids.active).uploadedByDeactivated).toBe(false);
+    expect(by(ids.none)).toMatchObject({ uploadedByDeactivated: false, uploadedByName: null });
+  });
+});
+
 describe("renameTrack", () => {
   it("changes title/artist with an audit of field names only; equal values write no audit; another org is 404", async () => {
     const o = newOrg();

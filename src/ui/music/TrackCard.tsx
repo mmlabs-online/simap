@@ -8,7 +8,7 @@ import type { MusicLibraryTrackDto } from "@/lib/music/types";
 import { musicCopy } from "../copy/music";
 import { Button } from "../Button";
 import { Card } from "../Card";
-import { uploaderLabel } from "./music-state";
+import { isMemberUpload, uploaderLabel } from "./music-state";
 
 const copy = musicCopy.list;
 const rows = musicCopy.rows;
@@ -19,12 +19,14 @@ export function TrackCard({
   pending,
   onRename,
   onToggleHidden,
+  onDelete,
 }: {
   track: MusicLibraryTrackDto;
   /** A row action is running (on any row): all row actions are disabled. */
   pending: boolean;
   onRename: (track: MusicLibraryTrackDto) => void;
   onToggleHidden: (track: MusicLibraryTrackDto) => void;
+  onDelete: (track: MusicLibraryTrackDto) => void;
 }) {
   return (
     <li>
@@ -38,7 +40,12 @@ export function TrackCard({
               {track.artist ?? copy.noArtist}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {isMemberUpload(track) && (
+              <span className="rounded-lg border border-border px-2 text-caption text-text-secondary">
+                {copy.memberUploadBadge}
+              </span>
+            )}
             {track.hidden && (
               <span className="rounded-lg border border-border px-2 text-caption text-text-secondary">
                 {copy.hiddenBadge}
@@ -62,6 +69,11 @@ export function TrackCard({
         </p>
         <p className="text-caption break-words text-text-secondary">
           {copy.uploadedBy(uploaderLabel(track.uploadedByName), formatUploadedAt(track.uploadedAt))}
+          {track.uploadedByDeactivated && (
+            <span className="ml-2 rounded-lg border border-border px-2">
+              {copy.deactivatedMark}
+            </span>
+          )}
         </p>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -82,6 +94,14 @@ export function TrackCard({
             onClick={() => onToggleHidden(track)}
           >
             {track.hidden ? rows.show : rows.hide}
+          </Button>
+          <Button
+            variant="tonal"
+            disabled={pending}
+            aria-label={rows.deleteLabel(track.title)}
+            onClick={() => onDelete(track)}
+          >
+            {rows.delete}
           </Button>
         </div>
       </Card>

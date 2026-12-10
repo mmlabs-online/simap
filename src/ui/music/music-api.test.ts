@@ -96,6 +96,31 @@ describe("upload", () => {
   });
 });
 
+describe("remove", () => {
+  it("DELETEs the encoded id; 200 {id} and an empty 2xx are ok", async () => {
+    const f = fx(async () => json({ id: "a/b" }));
+    expect(await createMusicApi(f).remove("a/b")).toEqual({ ok: true, value: { id: "a/b" } });
+    expect(f).toHaveBeenCalledWith("/api/music/tracks/a%2Fb", { method: "DELETE" });
+    const empty = createMusicApi(fx(async () => new Response(null, { status: 204 })));
+    expect(await empty.remove("t1")).toEqual({ ok: true, value: { id: "t1" } });
+  });
+  it("maps 404, 422 and network failure to codes", async () => {
+    for (const [status, code] of [
+      [404, "not_found"],
+      [422, "not_allowed"],
+    ] as const) {
+      const api = createMusicApi(fx(async () => json({ error: { code } }, status)));
+      expect(await api.remove("t1")).toEqual({ ok: false, code });
+    }
+    const down = createMusicApi(
+      fx(async () => {
+        throw new Error("net");
+      }),
+    );
+    expect(await down.remove("t1")).toEqual({ ok: false, code: "unavailable" });
+  });
+});
+
 describe("rename / setHidden", () => {
   const track = { id: "a/b", title: "New", hidden: false };
   it("rename PATCHes only the given fields as JSON; 200 gives the track", async () => {

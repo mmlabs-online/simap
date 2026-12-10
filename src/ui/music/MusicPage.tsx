@@ -6,6 +6,7 @@ import { useLoaded } from "../characters/useLoaded";
 import { useSession } from "../session";
 import { createMusicApi } from "./music-api";
 import { canManageMusic, type MusicFilter } from "./music-state";
+import { DeleteDialog } from "./DeleteDialog";
 import { MusicView } from "./MusicView";
 import { RenameDialog } from "./RenameDialog";
 import { UploadDialog } from "./UploadDialog";
@@ -31,6 +32,9 @@ export function MusicPage() {
         pendingId={null}
         onRename={noop}
         onToggleHidden={noop}
+        onDelete={noop}
+        memberOnly={false}
+        onMemberOnly={noop}
       />
     );
   }
@@ -42,6 +46,7 @@ function MusicLoaded() {
   const api = useMemo(() => createMusicApi(apiFetch), [apiFetch]);
   const loaded = useLoaded(api.load);
   const [filter, setFilter] = useState<MusicFilter>("shown");
+  const [memberOnly, setMemberOnly] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const library = loaded.status === "ready" ? (loaded.data as MusicLibraryDto) : null;
   const reload = useCallback(async () => {
@@ -59,6 +64,7 @@ function MusicLoaded() {
     reload,
     tracks: library?.tracks ?? [],
     filter,
+    memberOnly,
     setStatus,
   });
 
@@ -93,6 +99,16 @@ function MusicLoaded() {
         pendingId={rows.pendingId}
         onRename={rows.openRename}
         onToggleHidden={(t) => void rows.toggleHidden(t)}
+        onDelete={rows.openDelete}
+        memberOnly={memberOnly}
+        onMemberOnly={setMemberOnly}
+      />
+      <DeleteDialog
+        track={rows.deleting}
+        error={rows.error}
+        deleting={rows.pendingId !== null && rows.pendingId === rows.deleting?.id}
+        onClose={rows.closeDelete}
+        onSubmit={() => void rows.submitDelete()}
       />
       <RenameDialog
         state={rows.renaming}

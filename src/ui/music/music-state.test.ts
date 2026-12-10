@@ -8,6 +8,7 @@ import {
   canManageMusic,
   emptyUploadForm,
   focusTargetAfterLeave,
+  isMemberUpload,
   pickFile,
   renameFormOf,
   renameGate,
@@ -37,6 +38,7 @@ const track = (id: string, hidden: boolean): MusicLibraryTrackDto => ({
   uploadedAt: "2026-03-05T17:30:00Z",
   hidden,
   uploadedByName: null,
+  uploadedByDeactivated: false,
   source: "admin",
 });
 const file = (name: string, size = 10) => new File([new Uint8Array(size)], name);
@@ -59,6 +61,22 @@ describe("music-state", () => {
     expect(visibleTracks(all, "hidden").map((t) => t.id)).toEqual(["b"]);
     expect(tabCounts(all)).toEqual({ shown: 2, hidden: 1 });
     expect(tabCounts([])).toEqual({ shown: 0, hidden: 0 });
+  });
+  it("memberOnly: combines with the tab, counts follow, isMemberUpload reads source only", () => {
+    const m = (id: string, hidden: boolean) => ({
+      ...track(id, hidden),
+      source: "lounge" as const,
+    });
+    const all = [track("a", false), m("b", false), m("c", true), track("d", true)];
+    expect(visibleTracks(all, "shown", true).map((t) => t.id)).toEqual(["b"]);
+    expect(visibleTracks(all, "hidden", true).map((t) => t.id)).toEqual(["c"]);
+    expect(tabCounts(all, true)).toEqual({ shown: 1, hidden: 1 });
+    expect(tabCounts(all)).toEqual({ shown: 2, hidden: 2 });
+    expect(isMemberUpload(m("x", false))).toBe(true);
+    expect(isMemberUpload(track("y", false))).toBe(false);
+    const l = [track("a", false), m("b", false), track("e", false), m("f", false)];
+    expect(focusTargetAfterLeave(l, "shown", "b", true)).toEqual({ kind: "row", id: "f" });
+    expect(focusTargetAfterLeave(l, "shown", "f", true)).toEqual({ kind: "row", id: "b" });
   });
   it("storageLevel", () => {
     expect(storageLevel(0.899 * GB, GB)).toBe("ok");

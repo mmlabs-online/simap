@@ -341,7 +341,7 @@ describe("listTracks", () => {
         if (/sum\(size_bytes\)/.test(text)) return { rows: [{ n: "8" }] };
         return {
           rows: [
-            { ...trackRow, uploaded_by_name: "Nguyễn Văn Ánh" },
+            { ...trackRow, uploaded_by_name: "Nguyễn Văn Ánh", uploaded_by_deactivated: true },
             { ...trackRow, id: "44444444-4444-4444-8444-444444444444", uploaded_by_name: null },
           ],
         };
@@ -358,6 +358,7 @@ describe("listTracks", () => {
     expect(list.text).toMatch(/where t\.org_id = \$1/);
     expect(list.values[0]).toBe(scope.orgId);
     expect(r.tracks.map((t) => t.uploadedByName)).toEqual(["Nguyễn Văn Ánh", null]);
+    expect(r.tracks.map((t) => t.uploadedByDeactivated)).toEqual([true, false]);
     expect(JSON.stringify(r)).not.toMatch(/driveFileId|etag/);
   });
 });

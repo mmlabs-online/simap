@@ -36,6 +36,19 @@ describe("runRowAction", () => {
     expect(a.reload).not.toHaveBeenCalled();
     expect(a.lock.current).toBeNull();
   });
+  it("delete: ok reloads once with the deleted message; not_allowed changes nothing", async () => {
+    const a = { ...base(), okMessage: "Track deleted." };
+    const ok = await runRowAction({ ...a, run: async () => ({ ok: true, value: { id: "t1" } }) });
+    expect(ok).toMatchObject({ kind: "ok", message: "Track deleted." });
+    expect(a.reload).toHaveBeenCalledTimes(1);
+    const b = base();
+    const refused = await runRowAction({
+      ...b,
+      run: async () => ({ ok: false, code: "not_allowed" }),
+    });
+    expect(refused).toMatchObject({ kind: "error", focus: { kind: "row", id: "t1" } });
+    expect(b.reload).not.toHaveBeenCalled();
+  });
   it("a second action while one is pending is ignored", async () => {
     const a = base();
     let release: (v: { ok: true; value: unknown }) => void = () => {};

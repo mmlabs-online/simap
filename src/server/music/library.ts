@@ -68,7 +68,8 @@ export async function listTracks(
     scope,
     `select ${COLS.split(",")
       .map((c) => `t.${c.trim()}`)
-      .join(", ")}, m.display_name as uploaded_by_name
+      .join(", ")}, m.display_name as uploaded_by_name,
+            coalesce(m.status = 'deactivated', false) as uploaded_by_deactivated
        from music_tracks t
        left join members m on m.org_id = t.org_id and m.sub = t.uploaded_by
       where t.org_id = $1 and t.deleted_at is null and ($2::boolean or not t.hidden)
@@ -79,6 +80,7 @@ export async function listTracks(
     tracks: r.rows.map((row) => ({
       ...toTrackDto(toTrackRecord(row)),
       uploadedByName: (row.uploaded_by_name as string | null) ?? null,
+      uploadedByDeactivated: row.uploaded_by_deactivated === true,
     })),
     usedBytes: await libraryBytesUsed(db, scope),
     limitBytes: MUSIC_LIMITS.libraryBytes,
