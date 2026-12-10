@@ -37,3 +37,9 @@ None.
 
 ### Scope self-check
 Only plan files changed; no audit row, no console/logging, no new env, no `src/server/http/**` change.
+
+## Rebase onto main (after SIM-173)
+- `git rebase origin/main`: one conflict, `src/lib/validate/points.test.ts` (SIM-173 `validateRankingQuery` tests vs SIM-171 `validateKudosBody` tests, both add-only). Kept both describe blocks; no other conflicts, no other code changes.
+- `pnpm format:check`, `pnpm typecheck`, `pnpm check:layers` (2004 files, no violations): pass.
+- `pnpm test`: 781 files passed, 1 skipped; 7993 tests passed, 7 skipped.
+- `pnpm schema:check` (local DB): exit 0. `pnpm test:db`: 65 files, 1020 tests passed.
