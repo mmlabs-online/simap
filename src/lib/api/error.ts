@@ -134,6 +134,11 @@ export const API_ERROR_CODES = [
   "grant_limit",
   "not_reversible",
   "already_reversed",
+  "mission_closed",
+  "own_mission",
+  "already_claimed",
+  "claim_not_pending",
+  "invalid_mission",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
@@ -148,5 +153,7 @@ export type ApiErrorBody = {
     limit?: "per_grant" | "monthly";
     cap?: number;
     remaining?: number | null;
+    /** invalid_mission: the mission field that failed validation. */
+    field?: string;
   };
 };

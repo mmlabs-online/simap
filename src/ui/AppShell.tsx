@@ -12,7 +12,7 @@ import { NotificationBell } from "./notifications/NotificationBell";
 import { NotificationsProvider } from "./notifications/NotificationsProvider";
 import { RequestBadgeProvider, useRequestBadge } from "./requests/useRequestBadge";
 import { ReportProvider, useReport } from "./report/ReportProvider";
-import { PointsGateProvider } from "./points/points-gate";
+import { PointsGateProvider, usePointsGate } from "./points/points-gate";
 import { useSession, useShellActions } from "./session";
 import { SeasonController } from "./shell/SeasonController";
 import { FirstRoomResolver } from "./shell/FirstRoomResolver";
@@ -29,6 +29,7 @@ function ShellWithBadge({ children }: { children: ReactNode }) {
   const photo = useOwnPhoto();
   const { openReport } = useReport();
   const { roomId } = useShownRoom();
+  const pointsOn = usePointsGate().on;
   useTabTitle();
   usePushOpenRoom();
   return (
@@ -39,6 +40,7 @@ function ShellWithBadge({ children }: { children: ReactNode }) {
         session={session}
         pathname={pathname}
         actions={actions}
+        pointsOn={pointsOn}
         badges={{
           devices: badgeTotal(handoffs),
           portal: portalBadgeTotal(handoffs, count),

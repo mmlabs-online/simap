@@ -76,3 +76,13 @@ Plan approved (2026-12-09) — Ming: "duyệt plan SIM-179, đồng ý tách 179
 - Done: slice 1 (schema + server module) implemented, PASS on attempt 1, no 🔴 from security review. PR #389.
 - In progress / next: Ming reviews and merges #389; CI `test:db` must be green. Then SIM-179.1 (routes + `/api/me`).
 - Gotchas: reviewer could not re-run DB checks (no credentials); implementer ran them on a local PG16. 🟡 validator accepts `\p{Cf}` (follow-up). SIM-179.1 must validate `[id]` with `isCanonicalUuid` (withdraw compares ids with `!==`).
+
+### 2026-12-10 — claude — DONE (merge with main)
+- Agent calls: 0.
+- Done: merged `origin/main` (SIM-168..170 missions) into the branch to clear PR #389 conflicts. Migration renamed
+  `20261209150000_announcements.sql` → `20261210100000_announcements.sql` so it sorts after `20261210090000_missions.sql`
+  (forward-only migrator); README bullet placed after the missions one; schema-check keeps both "1 later run applies"
+  checks and the announcements section is renumbered 35 → 36 (missions took 35). No logic change.
+- Checks after merge: format, typecheck + check:layers, test (7869 passed), build; on a fresh local PG16 DB: migrate
+  (applies missions then announcements), schema:check (385 pass, 0 fail), migrate:smoke ok, test:db (945 passed).
+- Gotchas: plan.md / impl-log.md / review.md still name the old migration file; the PR body is updated.

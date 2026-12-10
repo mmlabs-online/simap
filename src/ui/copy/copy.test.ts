@@ -26,7 +26,7 @@ describe("copy", () => {
     }
   });
   it("labels cover every NavId and Tier", () => {
-    for (const item of navItemsFor("admin")) {
+    for (const item of navItemsFor("admin", { pointsOn: true })) {
       expect(shellCopy.nav[item.id]).toBeTruthy();
       for (const child of item.children ?? []) expect(shellCopy.nav[child.id]).toBeTruthy();
     }

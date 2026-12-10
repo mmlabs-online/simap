@@ -258,6 +258,10 @@ try {
     later.some((l) => l.includes("points_ledger")),
   );
   check(
+    "1 later run applies missions",
+    later.some((l) => l.includes("missions")),
+  );
+  check(
     "1 later run applies announcements",
     later.some((l) => l.includes("announcements")),
   );
@@ -3652,7 +3656,79 @@ try {
       .length === 1,
   );
 
-  // 35 announcements (SIM-179)
+  // 35 missions (SIM-168)
+  {
+    const tables = await rows(
+      `select relname from pg_class where relkind = 'r' and relname in ('missions', 'mission_claims')`,
+    );
+    check("35 missions and mission_claims exist", tables.length === 2);
+    const wantCons = [
+      "missions_pkey",
+      "missions_org_id_key",
+      "missions_created_by_fkey",
+      "missions_title_check",
+      "missions_description_check",
+      "missions_link_check",
+      "missions_reward_check",
+      "missions_max_claimants_check",
+      "missions_status_check",
+      "missions_closed_check",
+      "mission_claims_pkey",
+      "mission_claims_org_id_key",
+      "mission_claims_org_mission_member_key",
+      "mission_claims_mission_fkey",
+      "mission_claims_member_fkey",
+      "mission_claims_decided_by_fkey",
+      "mission_claims_status_check",
+      "mission_claims_note_check",
+      "mission_claims_decided_check",
+    ];
+    const haveCons = await rows(`select conname from pg_constraint where conname = any($1)`, [
+      wantCons,
+    ]);
+    check("35 all 19 mission constraints exist", haveCons.length === wantCons.length);
+    const wantIdx = [
+      "missions_org_open_idx",
+      "missions_org_created_by_idx",
+      "mission_claims_org_member_idx",
+      "mission_claims_org_mission_pending_idx",
+    ];
+    const haveIdx = await rows(`select 1 from pg_indexes where indexname = any($1)`, [wantIdx]);
+    check("35 all 4 mission indexes exist", haveIdx.length === wantIdx.length);
+    const bMember = seedRows(B).members[0].id;
+    const msIns = (/** @type {string} */ title, /** @type {string} */ creator) =>
+      c.query(
+        `insert into missions (org_id, title, reward_points, created_by) values ($1, $2, 5, $3) returning id`,
+        [A.org, title, creator],
+      );
+    check(
+      "35 empty title refused (missions_title_check)",
+      refused(await tx(() => msIns("", m1.id), false), "23514", "missions_title_check"),
+    );
+    check(
+      "35 duplicate claim refused (23505 mission_claims_org_mission_member_key)",
+      refused(
+        await tx(async () => {
+          const ms = await msIns("Survey", m1.id);
+          const claim = () =>
+            c.query(
+              `insert into mission_claims (org_id, mission_id, member_id) values ($1, $2, $3)`,
+              [A.org, ms.rows[0].id, m1.id],
+            );
+          await claim();
+          await claim();
+        }, false),
+        "23505",
+        "mission_claims_org_mission_member_key",
+      ),
+    );
+    check(
+      "35 other org member as created_by refused (23503 missions_created_by_fkey)",
+      refused(await tx(() => msIns("Survey", bMember), false), "23503", "missions_created_by_fkey"),
+    );
+  }
+
+  // 36 announcements (SIM-179)
   {
     const annIns = (
       /** @type {{ org?: string, req?: string, title?: string, label?: string | null, body?: string }} */ o = {},
@@ -3670,7 +3746,7 @@ try {
         ],
       );
     check(
-      "35 both tables exist",
+      "36 both tables exist",
       (
         await rows(
           `select 1 from pg_tables where tablename in ('announcements', 'announcement_dismissals')`,
@@ -3678,7 +3754,7 @@ try {
       ).length === 2,
     );
     check(
-      "35 named constraints exist",
+      "36 named constraints exist",
       (
         await rows(
           `select 1 from pg_constraint where conname in ('announcements_pkey', 'announcements_org_id_key',
@@ -3689,7 +3765,7 @@ try {
       ).length === 9,
     );
     check(
-      "35 index and both triggers exist",
+      "36 index and both triggers exist",
       (await rows(`select 1 from pg_indexes where indexname = 'announcements_org_published_idx'`))
         .length === 1 &&
         (
@@ -3699,12 +3775,12 @@ try {
         ).length === 2,
     );
     check(
-      "35 valid insert accepted, optional label null",
+      "36 valid insert accepted, optional label null",
       (await tx(annIns({ label: "v1.2" }), false)) === null &&
         (await tx(annIns({ label: null }), false)) === null,
     );
     check(
-      "35 empty, 81-character and untrimmed title refused (23514 announcements_title_check)",
+      "36 empty, 81-character and untrimmed title refused (23514 announcements_title_check)",
       refused(await tx(annIns({ title: "" })), "23514", "announcements_title_check") &&
         refused(
           await tx(annIns({ title: "x".repeat(81) })),
@@ -3714,7 +3790,7 @@ try {
         refused(await tx(annIns({ title: " x" })), "23514", "announcements_title_check"),
     );
     check(
-      "35 empty and 21-character version label refused (23514 announcements_version_label_check)",
+      "36 empty and 21-character version label refused (23514 announcements_version_label_check)",
       refused(await tx(annIns({ label: "" })), "23514", "announcements_version_label_check") &&
         refused(
           await tx(annIns({ label: "x".repeat(21) })),
@@ -3723,12 +3799,12 @@ try {
         ),
     );
     check(
-      "35 empty and 2001-character body refused (23514 announcements_body_check)",
+      "36 empty and 2001-character body refused (23514 announcements_body_check)",
       refused(await tx(annIns({ body: "" })), "23514", "announcements_body_check") &&
         refused(await tx(annIns({ body: "x".repeat(2001) })), "23514", "announcements_body_check"),
     );
     check(
-      "35 duplicate (org, request id) refused (23505 announcements_org_request_key)",
+      "36 duplicate (org, request id) refused (23505 announcements_org_request_key)",
       refused(
         await tx(async () => {
           const req = randomUUID();
@@ -3740,7 +3816,7 @@ try {
       ),
     );
     check(
-      "35 half-set withdrawn pair refused (23514 announcements_withdrawn_check)",
+      "36 half-set withdrawn pair refused (23514 announcements_withdrawn_check)",
       refused(
         await tx(
           q(
@@ -3754,7 +3830,7 @@ try {
       ),
     );
     check(
-      "35 delete and truncate (with its dismissals table, the FK needs both) refused (55000 announcements_append_only)",
+      "36 delete and truncate (with its dismissals table, the FK needs both) refused (55000 announcements_append_only)",
       refused(
         await tx(async () => {
           await annIns()();
@@ -3770,7 +3846,7 @@ try {
         ),
     );
     check(
-      "35 withdraw update allowed once; a second withdraw and a text update refused (55000)",
+      "36 withdraw update allowed once; a second withdraw and a text update refused (55000)",
       (await tx(async () => {
         await annIns()();
         await c.query(
@@ -3798,7 +3874,7 @@ try {
         ),
     );
     check(
-      "35 dismissal of another org's announcement refused (23503); duplicate refused (23505)",
+      "36 dismissal of another org's announcement refused (23503); duplicate refused (23505)",
       refused(
         await tx(async () => {
           const req = randomUUID();

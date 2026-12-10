@@ -273,7 +273,16 @@ The app never migrates.
   unknown keys (`libraryItem` returns null, the row is dropped). Rollback note: forward-only, so a new migration
   restores the SIM-153 seed body and deletes the five rows (placed fixtures first: the `map_items` row is `on delete
   restrict`); rolling the app back needs nothing.
-- Announcements (SIM-179, `20261209150000_announcements.sql`): `announcements` (title 1-80, optional version label
+- Missions (SIM-168, `20261210090000_missions.sql`; PTS-06, PTS-10, D163, D165, D167, OQ-150): `missions` (title 1-100
+  trimmed, description <= 1,000, optional `https` link, reward 1-1000, optional max claimants >= 1, UTC+7 `due_date`,
+  status open / closed with `closed_at` set exactly when closed) and `mission_claims` (status pending / approved /
+  rejected / withdrawn, note 1-200, `decided_by` null allowed for a memberless D86 super-admin, a decided claim has
+  `decided_at`; unique `(org_id, mission_id, member_id)`, so a withdrawn claim keeps the key). Every FK includes
+  `org_id`. Four indexes: open list, creator's missions, a member's claims, pending claims per mission.
+  Creator-cannot-claim, max claimants, closed / past-due refusals and "never deleted, closed instead" are API-enforced
+  (SIM-169). Expand-only: the previous image ignores both tables. Rollback note: forward-only, so a later migration
+  drops `mission_claims`, then `missions`; rolling the app back needs nothing.
+- Announcements (SIM-179, `20261210100000_announcements.sql`): `announcements` (title 1-80, optional version label
   1-20, body 1-2,000, all trimmed by check; NFC is an app validator rule, no `normalize()` in the DB; unique
   `(org_id, request_id)` for the D168 replay) and `announcement_dismissals` (primary key `(org_id, announcement_id, sub)`,
   no member FK so the D86 grant can close). Index `announcements_org_published_idx`. Append-only guard

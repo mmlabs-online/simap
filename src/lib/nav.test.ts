@@ -231,3 +231,32 @@ describe("deviceDetailHref", () => {
     expect(isActive(portal, "/requests")).toBe(false);
   });
 });
+
+describe("missions nav entry (PTS-06)", () => {
+  const TIERS = ["user", "manager", "admin"] as const;
+  it("missions is hidden by default and when pointsOn is false (every tier)", () => {
+    for (const tier of TIERS) {
+      expect(ids(tier)).not.toContain("missions");
+      expect(navItemsFor(tier, { pointsOn: false }).map((i) => i.id)).not.toContain("missions");
+      expect(navItemsFor(tier, {}).map((i) => i.id)).not.toContain("missions");
+    }
+  });
+  it("with pointsOn, missions sits right after portal for user, manager and admin; href /missions, icon flag", () => {
+    for (const tier of TIERS) {
+      const items = navItemsFor(tier, { pointsOn: true });
+      const at = items.findIndex((i) => i.id === "missions");
+      expect(at).toBeGreaterThan(0);
+      expect(items[at - 1].id).toBe("portal");
+      expect(items[at].href).toBe("/missions");
+      expect(items[at].icon).toBe("flag");
+    }
+  });
+  it("pointsOn does not change any other item", () => {
+    for (const tier of TIERS) {
+      const on = navItemsFor(tier, { pointsOn: true })
+        .map((i) => i.id)
+        .filter((id) => id !== "missions");
+      expect(on).toEqual(ids(tier));
+    }
+  });
+});

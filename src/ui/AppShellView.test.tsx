@@ -633,4 +633,23 @@ describe("AppShellView sidebar rail (SIM-086)", () => {
   it("has no toggle when signed out", () => {
     expect(render(null)).not.toContain("Collapse menu");
   });
+
+  it("pointsOn: a /missions link with the label Missions; without it none", () => {
+    const shell = (pointsOn?: boolean) =>
+      renderToStaticMarkup(
+        <AppShellView
+          session={{ tier: "user", email: "a@example.invalid", orgName: "Tổ chức" }}
+          pathname="/"
+          actions={{}}
+          pointsOn={pointsOn}
+        >
+          <p>x</p>
+        </AppShellView>,
+      );
+    const on = shell(true);
+    expect(hrefs(on)).toContain("/missions");
+    expect(/<nav[\s\S]*<\/nav>/.exec(on)![0]).toContain(shellCopy.nav.missions);
+    expect(hrefs(shell())).not.toContain("/missions");
+    expect(hrefs(shell(false))).not.toContain("/missions");
+  });
 });
