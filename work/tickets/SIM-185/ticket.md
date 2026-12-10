@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-09 |
-| Claimed by | claude@2026-12-10T03:28:34Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/396 |
 
 ## Goal
 Let any member checked in to a music lounge upload an MP3 that joins the org library and the shared queue in one request.
@@ -55,3 +55,9 @@ Ming, 2026-12-10 (batch 2026-12-10-1): "duyệt hết, theo mặc định; cho m
 - Done: consult (where applicable), plan, Ming's approval and answers recorded.
 - In progress / next: waits for SIM-183 (PR #393, High, Ming merges); then `/run-batch --resume` builds it.
 - Gotchas: claim cleared while the batch waits.
+
+### 2026-12-10 — claude — DONE (PR #396, batch 2026-12-10-1)
+- Agent calls: 7 (api-platform-engineer×1 ~48k, planner×2 ~124k + ~71k, implementer×1 ~142k, reviewer×1 ~74k, security-ai-generated-code-auditor×1 ~76k; ~535k subagent tokens)
+- Done: lounge member MP3 upload route and service, in-memory queue reservation, member quota (source lounge, live), `source` on the DTO, shared `storeTrack`. Review PASS attempt 1; security: no 🔴, three 🟡 abuse items proposed as a follow-up ticket.
+- In progress / next: CI, then merge under the batch rule (Medium, merge approved); then SIM-186.
+- Gotchas: Admin route now deletes the Drive file when the row is absent after a failed DB write.
