@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-09 |
-| Claimed by | claude@2026-12-10T06:14:04Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/406 |
 
 ## Goal
 Let checked-in lounge members upload their own MP3 from the queue panel and see who added each track.
@@ -56,3 +56,9 @@ Split accepted (2026-12-10) — Ming: "đồng ý tách 187.1, chạy tiếp". T
 - Done: consults saved; plan.md READY for slice 1 (tier predicted medium, no High path); the planner proposes a split.
 - In progress / next: Ming accepts or refuses the split (M-189). If accepted: create SIM-187.1 on the board, then `/run SIM-187` implements plan.md. If refused: re-plan the whole ticket.
 - Gotchas: the plan adds optional DTO fields (`memberQuota`, `mine`, queue-item `uploadedBy`/`uploadedAt`) in `src/server/music/**`, so the security review runs; it uses an inline confirm instead of `DeleteDialog` (nested modal Esc risk).
+
+### 2026-12-10 — claude — DONE
+- Agent calls: 5 this run (implementer×2 default ~107k + ~26k, reviewer×2 default ~80k + ~31k, security-ai-generated-code-auditor×1 default ~63k; ~307k; in/out split not reported). Earlier: consults + planner ~235k (see BLOCKED entry). Ticket total 8 calls, ~542k.
+- Done: slice 1 implemented; review attempt 1 REWORK (Escape handler untested), attempt 2 PASS; security no 🔴/🟡. PR #406 (medium).
+- In progress / next: Ming reviews and merges PR #406; then SIM-187.1 (Upload MP3 form) is runnable.
+- Gotchas: no DOM test environment, so focus return and 390 px are manual checks (listed in the PR). The library list still exposes the uploader's raw sub (security 💭, pre-existing).
