@@ -30,8 +30,8 @@ describe("PortalTabs", () => {
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect(html).toContain(portalCopy.tabs.devices);
-    expect(portalCopy.tabs.points).toBe("Points");
-    expect(html).toContain(">Points<");
+    expect(portalCopy.tabs.points).toBe("Cookies");
+    expect(html).toContain(">Cookies<");
   });
 
   it("each tab has its PORTAL_TAB_ICONS icon; only Profile shows the You chip; selected tab has text-primary", () => {
@@ -39,7 +39,12 @@ describe("PortalTabs", () => {
     const tab = (t: PortalTab) =>
       html.match(new RegExp(`<button[^>]*id="portal-tab-${t}"[^>]*>.*?</button>`))![0];
     for (const t of PORTAL_TABS) {
-      expect(tab(t)).toContain(`>${PORTAL_TAB_ICONS[t]}</span>`);
+      if (t === "points") {
+        expect(tab(t)).toMatch(/<img[^>]*src="\/sprites\/cookie\.png"/);
+        expect(tab(t)).not.toContain(">star<");
+      } else {
+        expect(tab(t)).toContain(`>${PORTAL_TAB_ICONS[t]}</span>`);
+      }
       expect(tab(t).includes(portalCopy.tabChips.profile!)).toBe(t === "profile");
     }
     expect(tab("profile")).toMatch(/<span[^>]*aria-hidden="true"[^>]*>You<\/span>/);

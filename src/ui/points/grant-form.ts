@@ -1,7 +1,6 @@
 import type { MemberDto } from "@/lib/members/types";
 import { pointsReason, type GrantInput } from "@/lib/validate/points";
 import { pointsCopy } from "../copy/points";
-import { formatPoints } from "./history-format";
 
 export const REASON_MAX = 200;
 
@@ -33,14 +32,14 @@ export function validateGrantForm(draft: GrantDraft, limits: GrantLimits | null)
     return {
       ok: false,
       field: "amount",
-      text: pointsCopy.grant.overCap(formatPoints(limits.perGrantCap)),
+      text: pointsCopy.grant.overCap(limits.perGrantCap),
     };
   }
   if (limits && limits.remaining !== null && amount > limits.remaining) {
     return {
       ok: false,
       field: "amount",
-      text: pointsCopy.grant.overRemaining(formatPoints(limits.remaining)),
+      text: pointsCopy.grant.overRemaining(limits.remaining),
     };
   }
   const reason = pointsReason(draft.reason);
@@ -74,17 +73,13 @@ export const canGrantTo = (
 
 /** The limits line of the grant dialog; `noBudget` when a Manager has nothing left this month. */
 export function limitsSummary(limits: GrantLimits): { text: string; noBudget: boolean } {
-  const cap = formatPoints(limits.perGrantCap);
+  const cap = limits.perGrantCap;
   if (limits.monthlyBudget === null) {
     return { text: pointsCopy.grant.adminSummary(cap), noBudget: false };
   }
   const remaining = limits.remaining ?? 0;
   return {
-    text: pointsCopy.grant.managerSummary(
-      formatPoints(remaining),
-      formatPoints(limits.monthlyBudget),
-      cap,
-    ),
+    text: pointsCopy.grant.managerSummary(remaining, limits.monthlyBudget, cap),
     noBudget: remaining <= 0,
   };
 }

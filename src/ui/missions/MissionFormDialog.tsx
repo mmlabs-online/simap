@@ -8,7 +8,6 @@ import { useApiFetch } from "../auth/api-fetch-context";
 import { missionsCopy } from "../copy/missions";
 import { DialogField, DialogTextarea, EntityFormDialog } from "../EntityFormDialog";
 import type { GrantLimits } from "../points/grant-form";
-import { formatPoints } from "../points/history-format";
 import { usePointsGate } from "../points/points-gate";
 import { createPointsMemberApi } from "../points/points-member-api";
 import {
@@ -159,7 +158,7 @@ export function MissionFormDialogView(p: MissionFormDialogViewProps) {
         onChange={(e) => p.onChange("reward", e.target.value)}
       />
       <p id={ids.cap} className="-mt-1 text-label text-text-secondary">
-        {p.limits ? f.capLine(formatPoints(p.limits.perGrantCap)) : f.capLoading}
+        {p.limits ? f.capLine(p.limits.perGrantCap) : f.capLoading}
         {editing ? ` ${f.editRewardHint}` : ""}
       </p>
       <FieldError id={ids.reward} text={p.errors.reward} />

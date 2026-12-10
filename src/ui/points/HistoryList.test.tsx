@@ -38,9 +38,10 @@ describe("HistoryList", () => {
     });
     expect(html.indexOf("First")).toBeLessThan(html.indexOf("Second"));
     expect(html).toContain('<time dateTime="2026-12-09">9 Dec 2026</time>');
-    expect(html).toContain("+20");
-    expect(html).toContain("−15");
-    expect(html).toContain("plus 20 points");
+    expect(html).toContain("+20 cookies");
+    expect(html).toContain("−15 cookies");
+    expect(html).toContain("plus 20 cookies");
+    expect(html).not.toContain("cookie.png");
     expect(html).toContain("Grant");
     expect(html).toContain("From Lan");
     expect(html.match(/<li/g)).toHaveLength(2);
@@ -79,7 +80,7 @@ describe("HistoryList", () => {
       items: [item({ id: "a" }), item({ id: "b", source: "purchase", amount: -5 })],
     });
     expect(html.match(/>Reverse</g)).toHaveLength(1);
-    expect(html).toContain('aria-label="Reverse +20 points, Grant, 9 Dec 2026"');
+    expect(html).toContain('aria-label="Reverse 20 cookies, Grant, 9 Dec 2026"');
   });
 
   it("shows the empty text and the live status", () => {
@@ -104,10 +105,23 @@ describe("HistoryList", () => {
 });
 
 describe("HistoryList kudos row", () => {
-  it("shows Kudos, the reason and From Lan", () => {
+  it("shows Cookie from Lan and the reason, with no separate From Lan line", () => {
     const html = render({ items: [item({ source: "kudos", reason: "Covered my shift" })] });
-    expect(html).toContain("Kudos");
+    expect(html).toContain("Cookie from Lan");
     expect(html).toContain("Covered my shift");
-    expect(html).toContain("From Lan");
+    expect(html).not.toContain("From Lan");
+  });
+});
+
+describe("HistoryList variant", () => {
+  it("member variant shows a 1x icon per amount, inside the aria-hidden amount span; default (Admin) shows none", () => {
+    const items = [item({ id: "a" }), item({ id: "b", amount: -15 })];
+    const html = render({ items, variant: "member" });
+    expect(html.match(/<img[^>]*src="\/sprites\/cookie\.png"[^>]*width="16"/g)).toHaveLength(2);
+    expect(html).toMatch(
+      /<span aria-hidden="true"[^>]*><img[^>]*cookie\.png[^>]*\/>\+20 cookies<\/span>/,
+    );
+    expect(html).toContain("plus 20 cookies");
+    expect(render({ items })).not.toContain("cookie.png");
   });
 });

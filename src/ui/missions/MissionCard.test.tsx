@@ -22,8 +22,9 @@ describe("MissionCard", () => {
     const html = render({ item: item({ dueDate: "2026-12-24", maxClaimants: 5, takenCount: 3 }) });
     expect(html).toContain("<h3");
     expect(html).toContain("Khảo sát văn hóa");
-    expect(html).toContain("+50 points");
-    expect(html).toContain("star");
+    expect(html).toContain("+50 cookies");
+    expect(html).toContain('src="/sprites/cookie.png"');
+    expect(html).not.toContain(">star<");
     expect(html).toContain("Due 24 Dec 2026");
     expect(html).toContain("3 of 5 claimed");
   });

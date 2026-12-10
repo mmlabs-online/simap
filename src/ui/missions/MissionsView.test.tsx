@@ -25,9 +25,9 @@ describe("MissionsView", () => {
     expect(html).not.toContain("panel-marker");
   });
 
-  it("gate off -> Points are turned off, no tabs", () => {
+  it("gate off -> Cookies are turned off, no tabs", () => {
     const html = render({ gate: "off" });
-    expect(html).toContain("Points are turned off");
+    expect(html).toContain("Cookies are turned off");
     expect(html).not.toContain('role="tab"');
   });
 

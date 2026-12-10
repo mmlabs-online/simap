@@ -95,9 +95,9 @@ describe("formatting", () => {
     expect(claimedText(3, null)).toBe("3 claimed");
     expect(claimedText(3, 5)).toBe("3 of 5 claimed");
   });
-  it("rewardText: +50 points and +1 point", () => {
-    expect(rewardText(50)).toBe("+50 points");
-    expect(rewardText(1)).toBe("+1 point");
+  it("rewardText: +50 cookies and +1 cookie", () => {
+    expect(rewardText(50)).toBe("+50 cookies");
+    expect(rewardText(1)).toBe("+1 cookie");
   });
   it("isoDayUtc7: a UTC instant as its UTC+7 day; invalid -> empty", () => {
     expect(isoDayUtc7("2026-12-09T17:30:00Z")).toBe("10 Dec 2026");
@@ -134,9 +134,9 @@ describe("selectAllIds, pruneSelection, totalPoints", () => {
     expect([...out]).toEqual(["c2"]);
   });
 
-  it("totalPoints: reward 50 x 3 -> +150 points", () => {
-    expect(totalPoints(50, 3)).toBe("+150 points");
-    expect(totalPoints(1, 1)).toBe("+1 point");
+  it("totalPoints: reward 50 x 3 -> +150 cookies", () => {
+    expect(totalPoints(50, 3)).toBe("+150 cookies");
+    expect(totalPoints(1, 1)).toBe("+1 cookie");
   });
 });
 
@@ -154,12 +154,12 @@ describe("decideSummary", () => {
   });
   const names = { a: "An", b: "Bình", c: "Nguyễn Thị Lan".normalize("NFC") };
 
-  it("approve 2 of 3, a replay counts as done, over_budget shows the points left, NFC name kept", () => {
+  it("approve 2 of 3, a replay counts as done, over_budget shows the cookies left, NFC name kept", () => {
     const s = decideSummary(report(), names);
     expect(s.heading).toBe("Approved 2 of 3 claims");
     expect(s.tone).toBe("status");
     expect(s.skipped).toEqual([
-      { id: "c", name: "Nguyễn Thị Lan", reason: "Over your monthly budget (10 points left)." },
+      { id: "c", name: "Nguyễn Thị Lan", reason: "Over your monthly budget (10 cookies left)." },
     ]);
   });
 

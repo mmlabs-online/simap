@@ -6,6 +6,7 @@ import { useApiFetch } from "../auth/api-fetch-context";
 import { Button } from "../Button";
 import { Card } from "../Card";
 import { Pill } from "../Chip";
+import { CookieIcon } from "../CookieIcon";
 import { missionsCopy } from "../copy/missions";
 import { createMissionsApi, type MissionsApi } from "./missions-api";
 import { refusalPlacement, withdrawErrorAction } from "./missions-errors";
@@ -83,7 +84,10 @@ function ClaimRow({
         <Pill {...chip(claim.status)} />
       </div>
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-text-secondary">
-        <span>{rewardText(claim.mission.rewardPoints)}</span>
+        <span className="inline-flex items-center gap-1">
+          <CookieIcon className="shrink-0" />
+          {rewardText(claim.mission.rewardPoints)}
+        </span>
         <span>{missionsCopy.myClaims.claimedOn(isoDayUtc7(claim.createdAt))}</span>
         {decided !== "" && <span>{missionsCopy.myClaims.decidedOn(decided)}</span>}
       </p>

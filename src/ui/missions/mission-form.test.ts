@@ -41,7 +41,7 @@ describe("validateMissionDraft", () => {
   it("reward: empty, 0, 1.5 and abc are errors; over the cap names it; limits null skips the cap", () => {
     for (const reward of ["", "0", "1.5", "abc"]) expect(fieldOf(check({ reward }))).toBe("reward");
     const over = check({ reward: "60" });
-    expect(over).toEqual({ ok: false, field: "reward", text: "Up to 50 points per mission" });
+    expect(over).toEqual({ ok: false, field: "reward", text: "Up to 50 cookies per mission" });
     expect(check({ reward: "50" }).ok).toBe(true);
     expect(check({ reward: "60" }, null).ok).toBe(true);
   });

@@ -6,6 +6,7 @@ import { PixelHead } from "../checkin/PixelHead";
 import type { Atlas } from "../roomlayout/loadAtlas";
 import { Button } from "../Button";
 import { Card } from "../Card";
+import { CookieIcon } from "../CookieIcon";
 import type { PointsGate } from "./points-gate-state";
 
 export type RankingViewProps = {
@@ -103,7 +104,8 @@ export function RankingView(p: RankingViewProps) {
                     {i.displayName}
                     {i.isMe && <span> {rankingCopy.you}</span>}
                   </span>
-                  <span className="shrink-0 font-mono text-label text-text-primary">
+                  <span className="inline-flex shrink-0 items-center gap-1 font-mono text-label text-text-primary">
+                    <CookieIcon className="shrink-0" />
                     {rankingCopy.points(i.points)}
                   </span>
                 </li>
@@ -111,7 +113,11 @@ export function RankingView(p: RankingViewProps) {
             </ol>
           )}
           {own && !ownInTop && (
-            <p role="status" className="text-label font-semibold text-text-primary">
+            <p
+              role="status"
+              className="flex items-center gap-1 text-label font-semibold text-text-primary"
+            >
+              {own.rank !== null && <CookieIcon className="shrink-0" />}
               {own.rank === null
                 ? rankingCopy.notRanked
                 : rankingCopy.yourRank(own.rank, own.points)}

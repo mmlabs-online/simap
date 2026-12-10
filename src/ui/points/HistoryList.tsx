@@ -3,13 +3,14 @@ import { apiErrorMessage } from "../copy/api";
 import { pointsCopy } from "../copy/points";
 import { Button } from "../Button";
 import { Pill } from "../Chip";
+import { CookieIcon } from "../CookieIcon";
+import { signedCookies } from "../copy/cookies";
 import {
   amountSpoken,
-  amountText,
   canReverse,
+  entryLabel,
   formatPointsDate,
   granterText,
-  sourceLabel,
 } from "./history-format";
 
 export type HistoryListProps = {
@@ -27,6 +28,8 @@ export type HistoryListProps = {
   emptyText: string;
   /** The one polite status line of the surface. */
   liveText: string;
+  /** `member` adds the cookie icon beside each amount (OQ-189); the default `admin` is icon-free. */
+  variant?: "member" | "admin";
 };
 
 /** Newest-first history rows with Load more. Dates come from `item.date` only; `createdAt` is never shown (PTS-04). */
@@ -55,7 +58,12 @@ export function HistoryList(p: HistoryListProps) {
       {p.status === "ready" && p.items.length > 0 && (
         <ul className="m-0 list-none p-0">
           {p.items.map((item) => (
-            <HistoryRow key={item.id} item={item} onReverse={p.onReverse} />
+            <HistoryRow
+              key={item.id}
+              item={item}
+              onReverse={p.onReverse}
+              member={p.variant === "member"}
+            />
           ))}
         </ul>
       )}
@@ -78,9 +86,11 @@ export function HistoryList(p: HistoryListProps) {
 function HistoryRow({
   item,
   onReverse,
+  member,
 }: {
   item: PointsHistoryItem;
   onReverse?: (item: PointsHistoryItem) => void;
+  member: boolean;
 }) {
   const granter = granterText(item);
   const date = formatPointsDate(item.date);
@@ -88,11 +98,14 @@ function HistoryRow({
     <li className="min-w-0 border-b border-divider py-3 last:border-b-0">
       <div className="flex items-start justify-between gap-3">
         <span className="flex min-w-0 flex-wrap items-center gap-2 font-semibold text-text-primary">
-          {sourceLabel(item.source)}
+          {entryLabel(item)}
           {item.reversed && <Pill tone="neutral" label={pointsCopy.history.reversed} />}
         </span>
         <span className="shrink-0 font-semibold tabular-nums text-text-primary">
-          <span aria-hidden="true">{amountText(item.amount)}</span>
+          <span aria-hidden="true" className="inline-flex items-center gap-1">
+            {member && <CookieIcon className="shrink-0" />}
+            {signedCookies(item.amount)}
+          </span>
           <span className="sr-only">{amountSpoken(item.amount)}</span>
         </span>
       </div>
@@ -109,11 +122,7 @@ function HistoryRow({
           <Button
             variant="tonal"
             size="sm"
-            aria-label={pointsCopy.history.reverseLabel(
-              amountText(item.amount),
-              sourceLabel(item.source),
-              date,
-            )}
+            aria-label={pointsCopy.history.reverseLabel(item.amount, entryLabel(item), date)}
             onClick={() => onReverse(item)}
           >
             {pointsCopy.history.reverse}

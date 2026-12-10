@@ -1,6 +1,5 @@
 import { unlockRefusal, type UnlockResponse } from "@/lib/points/shop";
 import { portalCopy } from "../copy/portal";
-import { formatPoints } from "../points/history-format";
 import type { PointsMemberResult } from "../points/points-member-api";
 import type { PickerNotice } from "./pixel-look-state";
 
@@ -54,7 +53,7 @@ export function unlockCheck(shop: ShopState, price: number): UnlockCheck {
 
 export function checkReason(check: UnlockCheck): string | null {
   if (check.ok) return null;
-  if (check.reason === "short") return copy.shop.needMore(formatPoints(check.need));
+  if (check.reason === "short") return copy.shop.needMore(check.need);
   return check.reason === "loading" ? copy.shop.reasonLoading : copy.shop.reasonUnavailable;
 }
 

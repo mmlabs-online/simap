@@ -33,6 +33,12 @@ describe("MyClaimsView", () => {
     expect(html.match(/Withdraw</g)).toHaveLength(1);
   });
 
+  it("the reward shows the cookie icon beside the amount", () => {
+    const html = render([myClaim()]);
+    expect(html).toMatch(/<img[^>]*src="\/sprites\/cookie\.png"[^>]*width="16"/);
+    expect(html).toMatch(/\+\d+ cookies?</);
+  });
+
   it("withdrawn claim shows Withdrawn, no Withdraw button", () => {
     const html = render([myClaim({ status: "withdrawn" })]);
     expect(html).toContain("Withdrawn");

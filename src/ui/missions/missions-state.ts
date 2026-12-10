@@ -9,7 +9,7 @@ import {
 import { workDateUtc7 } from "@/lib/presence/work-date";
 import { atLeastTier, type Tier } from "@/lib/tier";
 import { missionsCopy } from "../copy/missions";
-import { amountText, formatPoints, formatPointsDate } from "../points/history-format";
+import { formatPointsDate } from "../points/history-format";
 
 export type MissionsTab = "open" | "claims" | "manage";
 export const DEFAULT_MISSIONS_TAB: MissionsTab = "open";
@@ -96,7 +96,7 @@ export const statusLabel = (status: ClaimStatus): { text: string; icon: IconName
   icon: STATUS_ICONS[status],
 });
 
-export const rewardText = (points: number): string => missionsCopy.card.reward(amountText(points));
+export const rewardText = (points: number): string => missionsCopy.card.reward(points);
 
 export const dueText = (dueDate: string | null): string =>
   dueDate === null ? missionsCopy.card.noDue : missionsCopy.card.due(formatPointsDate(dueDate));
@@ -161,7 +161,7 @@ function skipReason(code: string, remaining: number | null): string {
     case "member_not_assignable":
       return r[code];
     case "over_budget":
-      return remaining === null ? r.over_budget : r.overBudgetLeft(formatPoints(remaining));
+      return remaining === null ? r.over_budget : r.overBudgetLeft(remaining);
     default:
       return r.unknown;
   }

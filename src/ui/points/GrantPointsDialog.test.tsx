@@ -23,9 +23,9 @@ const render = (p: Partial<GrantPointsDialogViewProps> = {}) =>
 describe("GrantPointsDialogView", () => {
   it("shows the title, the member and the Manager summary linked to submit", () => {
     const html = render();
-    expect(html).toContain("Grant points");
+    expect(html).toContain("Grant cookies");
     expect(html).toContain("Lan");
-    expect(html).toContain("Remaining this month: 250 of 300 points. Up to 50 per grant.");
+    expect(html).toContain("Remaining this month: 250 of 300 cookies. Up to 50 cookies per grant.");
     expect(html).toContain('id="sum"');
     expect(html).toContain('aria-describedby="sum"');
   });
@@ -34,7 +34,8 @@ describe("GrantPointsDialogView", () => {
     const html = render({
       limits: { perGrantCap: 500, monthlyBudget: null, used: null, remaining: null },
     });
-    expect(html).toContain("Up to 500 points per grant. No monthly limit.");
+    expect(html).toContain("Up to 500 cookies per grant. No monthly limit.");
+    expect(html).not.toContain("cookie.png");
   });
 
   it("loading limits disable submit; no budget disables submit and says so", () => {
@@ -53,7 +54,7 @@ describe("GrantPointsDialogView", () => {
   it("labelled numeric points field, reason with counter and hint, error alert", () => {
     const html = render({ error: "Nope" });
     expect(html).toContain('inputMode="numeric"');
-    expect(html).toContain(">Points<");
+    expect(html).toContain(">Cookies<");
     expect(html).toContain(">Reason<");
     expect(html).toContain("8/200");
     expect(html).toContain('aria-describedby="hint"');

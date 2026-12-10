@@ -237,13 +237,13 @@ describe("CharactersView", () => {
       expect(html).toContain(charactersCopy.counts(1, 1));
     });
 
-    it("a priced row shows '250 points' and a free row 'Free' as text", () => {
+    it("a priced row shows '250 cookies' and a free row 'Free' as text", () => {
       const html = render({
         items: itemsProps({
           data: wardrobeItems({ face: [item("face", 0, { price: 250 }), item("face", 1)] }),
         }),
       });
-      expect(itemRow(html, "Glasses 1")).toContain(">250 points<");
+      expect(itemRow(html, "Glasses 1")).toContain(">250 cookies<");
       expect(itemRow(html, "Glasses 2")).toContain(`>${charactersCopy.items.free}<`);
     });
 

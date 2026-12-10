@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import { charactersCopy } from "./characters";
+import { kudosCopy } from "./kudos";
+import { missionsCopy } from "./missions";
+import { notificationsCopy } from "./notifications";
+import { pointsCopy } from "./points";
+import { portalCopy } from "./portal";
+import { rankingCopy } from "./ranking";
+
+const shop = portalCopy.profile.character.shop;
+const kinds = notificationsCopy.kinds;
+
+describe("templates agree in number", () => {
+  it("notifications", () => {
+    expect(kinds.points_granted({ amount: 1 })).toBe("You received 1 cookie.");
+    expect(kinds.points_granted({ amount: 10 })).toBe("You received 10 cookies.");
+    expect(kinds.points_granted({ amount: 0 })).toBe("You received cookies.");
+    expect(kinds.points_reversed({ amount: 1 })).toBe("1 cookie was taken back.");
+    expect(kinds.points_reversed({ amount: 10 })).toBe("10 cookies were taken back.");
+    expect(kinds.mission_claim_approved({ amount: 1, mission: "Survey" })).toContain(
+      "you received 1 cookie",
+    );
+    expect(kinds.mission_claim_approved({ amount: 2, mission: "Survey" })).toContain(
+      "you received 2 cookies",
+    );
+    expect(kinds.kudos_received({ amount: 5, sender: "Lan" })).toBe(
+      "Lan sent you a cookie: +5 cookies.",
+    );
+    expect(kinds.kudos_received({ amount: 1, sender: "Lan" })).toBe(
+      "Lan sent you a cookie: +1 cookie.",
+    );
+    expect(kinds.kudos_received({ amount: 5 })).toBe("Someone sent you a cookie: +5 cookies.");
+  });
+
+  it("shop", () => {
+    expect(shop.needMore(1)).toBe("You need 1 more cookie");
+    expect(shop.needMore(40)).toBe("You need 40 more cookies");
+    expect(shop.balance(0)).toBe("You have 0 cookies");
+    expect(charactersCopy.items.priceTag(1)).toBe("1 cookie");
+    expect(charactersCopy.items.priceTag(10000)).toBe("10,000 cookies");
+    expect(shop.priceTag(1)).toBe("1 cookie");
+    expect(shop.unlockLabel("Hat", 1)).toBe("Unlock Hat for 1 cookie");
+  });
+
+  it("kudos and ranking", () => {
+    expect(kudosCopy.earns("Lan", 1)).toBe("Lan gets 1 cookie.");
+    expect(kudosCopy.earns("Lan", 5)).toBe("Lan gets 5 cookies.");
+    expect(kudosCopy.refusals.pair("Lan", 1)).toContain("limit of 1 send.");
+    expect(kudosCopy.refusals.pair("Lan", 2)).toContain("limit of 2 sends.");
+    expect(kudosCopy.budget(2, 3)).toBe("Sends left this week: 2 of 3.");
+    expect(kudosCopy.sentList.showing(1)).toBe("Showing 1 cookie you sent.");
+    expect(kudosCopy.sentList.showing(2)).toBe("Showing 2 cookies you sent.");
+    expect(rankingCopy.points(0)).toBe("0 cookies");
+    expect(rankingCopy.points(1)).toBe("1 cookie");
+    expect(rankingCopy.yourRank(3, 2)).toBe("Your rank: 3 · 2 cookies");
+  });
+
+  it("points and missions", () => {
+    expect(pointsCopy.history.minus(1)).toBe("minus 1 cookie");
+    expect(pointsCopy.history.plus(2)).toBe("plus 2 cookies");
+    expect(pointsCopy.history.reverseLabel(1, "Grant", "9 Dec 2026")).toBe(
+      "Reverse 1 cookie, Grant, 9 Dec 2026",
+    );
+    expect(pointsCopy.grant.notice(1, "Lan")).toBe("Granted 1 cookie to Lan.");
+    expect(pointsCopy.grant.notice(0, "Lan")).toBe("Granted 0 cookies to Lan.");
+    expect(pointsCopy.refusals.monthly(1)).toContain("1 cookie left");
+    expect(pointsCopy.refusals.monthly(0)).toContain("0 cookies left");
+    expect(pointsCopy.refusals.perGrant(1)).toBe("A single grant can be at most 1 cookie.");
+    expect(pointsCopy.crossOrg.total(1250)).toBe("All my orgs: 1,250 cookies earned");
+    expect(pointsCopy.grant.managerSummary(250, 1, 1)).toBe(
+      "Remaining this month: 250 of 1 cookie. Up to 1 cookie per grant.",
+    );
+    expect(missionsCopy.card.reward(1)).toBe("+1 cookie");
+    expect(missionsCopy.card.reward(50)).toBe("+50 cookies");
+    expect(missionsCopy.card.reward(-3)).toBe("−3 cookies");
+  });
+});

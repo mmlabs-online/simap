@@ -1,5 +1,6 @@
 "use client";
 
+import { CookieIcon } from "../CookieIcon";
 import { TabBar, type TabBarItem } from "../TabBar";
 import { portalCopy } from "../copy/portal";
 import { PORTAL_TAB_ICONS, panelId, tabId, type PortalTab } from "./portal-state";
@@ -17,7 +18,9 @@ export function PortalTabs({
   const items: TabBarItem<PortalTab>[] = tabs.map((t) => ({
     id: t,
     label: portalCopy.tabs[t],
-    icon: PORTAL_TAB_ICONS[t],
+    ...(t === "points"
+      ? { iconNode: <CookieIcon className="shrink-0" /> }
+      : { icon: PORTAL_TAB_ICONS[t] }),
     chip: portalCopy.tabChips[t],
   }));
   return (

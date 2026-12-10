@@ -650,6 +650,7 @@ describe("AppShellView sidebar rail (SIM-086)", () => {
     const on = shell(true);
     expect(hrefs(on)).toContain("/missions");
     expect(/<nav[\s\S]*<\/nav>/.exec(on)![0]).toContain(shellCopy.nav.missions);
+    expect(on).not.toContain("cookie.png");
     expect(hrefs(shell())).not.toContain("/missions");
     expect(hrefs(shell(false))).not.toContain("/missions");
   });

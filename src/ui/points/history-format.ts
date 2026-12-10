@@ -1,10 +1,9 @@
 import type { PointsHistoryItem } from "@/lib/points/history";
 import type { PointsSource } from "@/lib/points/sources";
+import { cookieNumber } from "../copy/cookies";
 import { pointsCopy } from "../copy/points";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const MINUS = "−";
-const number = new Intl.NumberFormat("en");
 
 /** "2026-12-09" -> "9 Dec 2026". The server date is already UTC+7; no `Date` or time zone is used. Malformed input is returned as is. */
 export function formatPointsDate(date: string): string {
@@ -22,8 +21,7 @@ export function formatMonth(month: string): string {
   return `${MONTHS[Number(m[2]) - 1]} ${m[1]}`;
 }
 
-export const formatPoints = (n: number): string =>
-  n < 0 ? `${MINUS}${number.format(-n)}` : number.format(n);
+export const formatPoints = (n: number): string => cookieNumber(n);
 
 export const amountText = (n: number): string => (n < 0 ? formatPoints(n) : `+${formatPoints(n)}`);
 
@@ -35,14 +33,22 @@ export const sourceLabel = (source: PointsSource): string =>
   (pointsCopy.sources as Record<string, string | undefined>)[source] ??
   pointsCopy.history.otherSource;
 
-const GRANTER_SOURCES: readonly PointsSource[] = ["grant", "mission", "kudos"];
+const GRANTER_SOURCES: readonly PointsSource[] = ["grant", "mission"];
 
-/** "From Lan" for grants, missions and kudos; null for system sources and entries with no actor. */
+/** "From Lan" for grants and missions; null for system sources and entries with no actor. */
 export function granterText(item: Pick<PointsHistoryItem, "source" | "actor">): string | null {
   if (!GRANTER_SOURCES.includes(item.source) || item.actor === null) return null;
   return item.actor.displayName === null
     ? pointsCopy.history.fromAdmin
     : pointsCopy.history.fromPerson(item.actor.displayName);
+}
+
+/** The row label: "Cookie from Lan" for kudos (OQ-187, so no separate "From Lan" line), else the source label. */
+export function entryLabel(item: Pick<PointsHistoryItem, "source" | "actor">): string {
+  if (item.source !== "kudos") return sourceLabel(item.source);
+  return item.actor?.displayName
+    ? pointsCopy.history.cookieFrom(item.actor.displayName)
+    : sourceLabel(item.source);
 }
 
 /** Whole positive rows that are not purchases, reversals or already reversed (PTS-03, OQ-149). */

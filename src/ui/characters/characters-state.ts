@@ -21,7 +21,6 @@ import {
 } from "@/lib/wardrobe/types";
 import { normaliseHex } from "@/lib/validate/character-options";
 import { text } from "@/lib/validate/map-item";
-import { formatPoints } from "../points/history-format";
 import { previewOpsOfLook, type Boxed } from "../portal/pixel-look-preview";
 import { apiErrorMessage } from "../copy/api";
 import { charactersCopy } from "../copy/characters";
@@ -321,7 +320,7 @@ export function pricePlan(current: number | null, raw: string): PricePlan {
 
 /** The row's price as text, so it is never shown by colour alone. */
 export const priceText = (price: number | null): string =>
-  price === null ? charactersCopy.items.free : charactersCopy.items.priceTag(formatPoints(price));
+  price === null ? charactersCopy.items.free : charactersCopy.items.priceTag(price);
 
 /** `reload` is true when the list the Admin saw is stale (a refused order). */
 export function settleItem(

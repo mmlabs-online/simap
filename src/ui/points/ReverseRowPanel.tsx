@@ -2,7 +2,8 @@ import type { PointsHistoryItem } from "@/lib/points/history";
 import { pointsCopy } from "../copy/points";
 import { DialogTextarea } from "../EntityFormDialog";
 import { REASON_MAX, reasonLength } from "./grant-form";
-import { amountText, formatPoints, formatPointsDate, sourceLabel } from "./history-format";
+import { entryLabel, formatPointsDate } from "./history-format";
+import { signedCookies } from "../copy/cookies";
 
 /** The reverse step of the member points dialog: what is reversed and the required reason. Pure. */
 export function ReverseRowPanel({
@@ -21,10 +22,10 @@ export function ReverseRowPanel({
   return (
     <div className="flex flex-col gap-3">
       <p className="break-words text-label font-semibold text-text-primary">
-        {sourceLabel(item.source)} · {formatPointsDate(item.date)} · {amountText(item.amount)}
+        {entryLabel(item)} · {formatPointsDate(item.date)} · {signedCookies(item.amount)}
       </p>
       <p className="text-label text-text-primary">
-        {pointsCopy.reverse.confirm(memberName, formatPoints(item.amount))}
+        {pointsCopy.reverse.confirm(memberName, item.amount)}
       </p>
       <p className="text-label text-text-secondary">{pointsCopy.reverse.belowZero}</p>
       <DialogTextarea
