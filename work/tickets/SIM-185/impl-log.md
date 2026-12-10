@@ -42,4 +42,4 @@ None. Differences from the plan text: `appendUploadedTrack` and `uploadToLounge`
 
 ### Scope self-check
 - Could the diff be smaller? No; each file is in the plan.
-- Diff size: about +1900 / -150 lines including tests.
+- Diff size: +1548 / -104 lines including tests.
