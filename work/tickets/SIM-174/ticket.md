@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | ui, architecture, security |
 | Gate | none |
 | Depends on | SIM-149 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-09 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/401 |
 
 ## Goal
 A member sees their own earned total across every org they belong to, without the server ever summing across orgs.
@@ -43,5 +43,13 @@ A member sees their own earned total across every org they belong to, without th
 
 ## Notes / answers from Ming
 Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket cho PTS-06 đến PTS-09").
+Plan approved (2026-12-10, batch 2026-12-10-2; Ming: "duyệt hết; cho merge SIM-172, SIM-173, SIM-174; câu hỏi theo mặc định") — all questions take their defaults.
+Merge approved (2026-12-10, batch 2026-12-10-2).
 
 ## Handoff
+
+### 2026-12-10 — claude — DONE
+- Agent calls: 8, tokens ~320k (planner×1 sonnet 56k, implementer×3 opus 50k/31k/19k, reviewer×2 opus 48k/36k, security-ai-generated-code-auditor×2 opus 51k/34k)
+- Done: fast-lane plan approved in batch 2026-12-10-2; attempt 1 REWORK (re-mint on every AuthGate re-render), attempt 2 PASS; security no blockers; rebased onto main after SIM-173 (PointsTabView conflict, both lines kept); PR https://github.com/mmlabs-online/simap/pull/401 (medium, merge approved).
+- In progress / next: CI, then agent merge under the batch merge rule.
+- Gotchas: section hidden under `pnpm dev`; manual check needs a two-org account.

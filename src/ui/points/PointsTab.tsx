@@ -7,6 +7,7 @@ import { useLoaded } from "../characters/useLoaded";
 import { createPointsMemberApi } from "./points-member-api";
 import { usePointsGate } from "./points-gate";
 import { usePointsHistory } from "./usePointsHistory";
+import { CrossOrgTotal } from "./CrossOrgTotal";
 import { PointsTabView } from "./PointsTabView";
 
 /** My Portal -> Points: the caller's balance card and paged history (PTS-05). */
@@ -32,6 +33,7 @@ export function PointsTab() {
       balance={me.data}
       errorCode={me.errorCode}
       onRetry={() => void me.reload()}
+      crossOrg={<CrossOrgTotal />}
       history={{
         items: history.items,
         status: history.status,

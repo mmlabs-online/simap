@@ -76,6 +76,16 @@ export const pointsCopy = {
     loading: "Loading your points…",
     retry: "Try again",
   },
+  crossOrg: {
+    region: "Points across all my organizations",
+    total: (n: number) => `All my orgs: ${n} earned`,
+    loading: "Adding up your points in each organization…",
+    skippedLead: "Not counted:",
+    pointsOff: "points off",
+    failed: "could not be read",
+    error: "Could not add up your points across organizations.",
+    retry: "Try again",
+  },
   history: {
     title: "History",
     zone: "(UTC+7)",

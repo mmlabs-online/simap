@@ -24,6 +24,11 @@ const render = (p: Partial<PointsTabViewProps> = {}) =>
   renderToStaticMarkup(<PointsTabView {...base} {...p} />);
 
 describe("PointsTabView", () => {
+  it("renders the crossOrg slot when given", () => {
+    expect(render({ crossOrg: <p>slot-here</p> })).toContain("slot-here");
+    expect(render()).not.toContain("slot-here");
+  });
+
   it("ready: card with spend, earned this month and the exact line; no rank, no all-time", () => {
     const html = render();
     expect(html).toContain("<dl");
