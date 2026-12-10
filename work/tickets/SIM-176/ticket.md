@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-09 |
-| Claimed by | claude@2026-12-10T08:26:21Z |
-| PR | — |
+| Claimed by | |
+| PR | https://github.com/mmlabs-online/simap/pull/411 |
 
 ## Goal
 Members spend points to unlock priced items, and the server refuses looks that wear locked items.
@@ -48,3 +48,10 @@ Members spend points to unlock priced items, and the server refuses looks that w
 Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket cho PTS-06 đến PTS-09").
 
 ## Handoff
+
+### 2026-12-10 — claude — DONE
+- Agent calls: 5, tokens ~384k (api-platform-engineer×1 opus 67k, planner×1 opus 117k, implementer×1 opus 85k, reviewer×1 opus 55k, security-ai-generated-code-auditor×1 opus 59k)
+- Done: unlock route + service, owned list, item_locked on look save; review PASS attempt 1, no security blockers. PR #411.
+- In progress / next: merge rule after CI; then SIM-177.
+- Gotchas: security 🟡 expected-price guard left as a follow-up for Ming (affects SIM-177's client contract).
+
