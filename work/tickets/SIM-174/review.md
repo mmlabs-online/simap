@@ -44,3 +44,46 @@ None.
 ### Follow-ups (out of scope)
 - Reuse the live token for the current org instead of minting it again (impl-log follow-up).
 - Pass the Gate's already-loaded `view.orgs` into the source to avoid a second `/auth/orgs` call.
+
+## Attempt 2 — 2026-12-10
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0 (2099 files, correct format).
+- `pnpm typecheck` — exit 0.
+- `pnpm check:layers` — exit 0, "check-layers: 1993 files, no violations".
+- `pnpm test` — exit 0, Test Files 780 passed | 1 skipped (781); Tests 7951 passed | 7 skipped (7958) (matches impl-log Attempt 2).
+- `pnpm build` — exit 0, "Compiled successfully".
+- `pnpm test:db` — not run (CI-only; the diff has no DB, server or api change).
+
+### Acceptance criteria
+- [x] The total equals the sum of each org's own earned total, computed in the browser only. Evidence: same tests as Attempt 1 still pass; `git diff --stat origin/main...HEAD` has no `src/server/**` or `src/app/api/**` file.
+- [x] No server code reads or sums points across orgs (R6, D161); `check:layers` passes. Evidence: no server or api change; check:layers clean.
+- [x] A failing or points-off org is skipped with a note; no other person can see the total. Evidence: Attempt 1 tests still pass (`cross-org.test.ts`, `useCrossOrgTotal.test.ts`, `CrossOrgTotalView.test.tsx`).
+- [x] Labelled and usable at 390 px. Evidence: `CrossOrgTotalView.test.tsx › region is labelled`; view unchanged since Attempt 1.
+
+Ming verification after merge (carry to PR): an account in two real orgs (points on in both) shows the right sum on My Portal → Points, a points-off org is named as skipped, at 390 px on a phone. Not checkable under `pnpm dev`.
+
+### Attempt 1 issues and security 🟡: resolved
+- Issue 1 (🔴 re-mint on every Gate render) and the matching security-review 🟡: fixed. `src/ui/auth/cross-org-context.tsx:26-37` `useCrossOrgSourceFor` memoises on `[store, client]`. It is called unconditionally at `src/ui/auth/AuthGate.tsx:123`, with the other top-level hooks and before any `switch`/return. `store` and `client` come from `getAuthRuntime()`, a module singleton (`src/ui/auth/runtime.ts:29-41`) set once in `IdentityGate`'s mount effect, so the source identity is stable. `useCrossOrgTotal`'s `reload`/effect therefore run once per mount (and on Retry). Evidence: `cross-org-context.test.tsx › returns the same source across re-renders with the same store and client` (pass). That test emulates `useMemo` through `vi.mock("react")` because there is no DOM renderer. The emulation is deps-aware, so the test does check that the deps are right.
+- Issue 2 (🟡 single-org extra mint and call): fixed. `src/ui/points/useCrossOrgTotal.ts:25` returns early when `orgs.length < 2`. Evidence: `useCrossOrgTotal.test.ts › makes no mint and no call for an account with fewer than 2 orgs` (pass). The brief loading card still shows for single-org accounts until the org list returns. Attempt 1 marked that part optional, and impl-log Attempt 2 records it.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found. R1: the changes are ui-only, and `cross-org-context.tsx` imports only types from `./identityClient`/`./tokenStore` and lib. check:layers is clean. R6/D161, R7, R3: unchanged from Attempt 1, and the rework adds no new call, storage or log. R4: the one new file `src/ui/auth/cross-org-context.test.tsx` is listed under impl-log `Out-of-plan files` and is the test for the requested fix, so it is justified. R5: the new logic has tests.
+
+### Blockers from review agents
+None. (The security-review 🟢 items are optional hardening and are not addressed. They are listed under Follow-ups.)
+
+### Nits (do not block)
+- Attempt 1 nits are still open: `useCrossOrgTotal.ts` `reload` leaves state `loading` when `source` is null (harmless), and the import grouping in AuthGate is now moot because the import was removed.
+- `cross-org-context.test.tsx` checks the memo deps but not the mount-once effect itself. A render-level test would be better if a DOM renderer is added later.
+
+### Follow-ups (out of scope)
+- Reuse the live token for the current org instead of minting it again.
+- Pass the Gate's loaded org list into the source to avoid a second `/auth/orgs` call.
+- Hide the loading card for single-org accounts (split org listing from summing).
+- Security 🟢: `mintForOrg` session-epoch check / AbortSignal to stop the mint queue after sign-out.
+- Check whether Identity `/auth/token` with `org_id` has server-side side effects (e.g. "last org") when minting for every org.

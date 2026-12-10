@@ -46,3 +46,51 @@ Files reviewed:
 - /home/user/simap-wt174/src/lib/api/fetch.ts
 - /home/user/simap-wt174/src/ui/auth/refreshLock.ts
 - /home/user/simap-wt174/src/ui/auth/identityClient.ts
+
+## Attempt 2
+
+## SIM-174 security re-check, attempt 2
+
+I read the files only and did not run any checks. There are no blockers. The attempt-1 should-fix (a new mint on every AuthGate re-render) is fixed, and the rework adds nothing new.
+
+### Findings
+
+🟢 **Resolved: re-mint on every AuthGate re-render** (`/home/user/simap-wt174/src/ui/auth/AuthGate.tsx:123`, `/home/user/simap-wt174/src/ui/auth/cross-org-context.tsx:26-37`)
+- `useCrossOrgSourceFor` wraps the source in `useMemo` keyed on `[store, client]`. AuthGate calls it once at the top, before any early return, so the hook rules hold.
+- `store` and `client` are stable. They come from `rt`, which is set once from the `getAuthRuntime()` module singleton (`AuthGate.tsx:80-81, 99`).
+- So the source stays the same object across renders. `useCrossOrgTotal`'s `reload` (`useCrossOrgTotal.ts:54-66`) and its effect (`:68-73`) no longer re-run when the switcher opens, the status changes or the account list updates.
+- The load now re-runs only when `<Fragment key={view.generation}>` (`AuthGate.tsx:632`) remounts the subtree, which happens on a session or account change. That is the intended behaviour.
+- `listOrgs` reads `store.accountId()` when it is called, not when the memo is built (`cross-org-context.tsx:30`), so the memoised source can't serve a previous account's orgs.
+- `mintForOrg: store.mintForOrg` is a closure method that does not use `this` (`tokenStore.ts:383-390`), so passing it on unbound is safe.
+
+🟢 **Resolved: no mints for accounts with fewer than 2 orgs** (`/home/user/simap-wt174/src/ui/points/useCrossOrgTotal.ts:25`)
+- It returns before any `mintForOrg` or `/api/points/me` call. `CrossOrgTotal.tsx:12` hides the card when `orgCount < 2`.
+- The test at `useCrossOrgTotal.test.ts:79-86` checks that there are no mints and no fetches. This removes the extra cross-tab Web Lock and Identity calls for single-org users, who are most users.
+
+🟢 **The stability test mocks `useMemo` instead of rendering** (`/home/user/simap-wt174/src/ui/auth/cross-org-context.test.tsx:5-14`)
+- It shows that the source stays the same across calls with the same deps and changes when the store changes. It does not render AuthGate.
+- If someone later rebuilds the source inline in AuthGate, this test would still pass. No action needed for this ticket. A render-level test could come later, once there is a DOM test setup.
+
+🟢 **Still open from attempt 1, optional: `mintForOrg` does not check the session epoch** (`/home/user/simap-wt174/src/ui/auth/tokenStore.ts:383-390`)
+- It is still contained. The generation remount plus the `seq` bump throw away late results.
+- Mints still queued in `mapWithLimit` after sign-out keep running and fail once the cookie is gone. That wastes calls but leaks nothing.
+- The hardening I suggested in attempt 1 still applies: check `generation` before returning, or pass an `AbortSignal` to stop the queue.
+
+### Re-confirmed: no change since attempt 1
+- **D4 (tokens stay in browser memory):** a minted token lives only in the worker's local variable and the throwaway `createApiFetch` getter (`useCrossOrgTotal.ts:28-33`).
+- **R7 (no 401/403 retry loop):** the getter returns `null` when the token is rejected, and `onAuthLost` is a no-op.
+- **R6 / D161 (no cross-org sums on the server):** each org is called with its own token, and the sum is done in the browser.
+- **No secrets logged:** there is no `console.*` in the changed files.
+- **No new server or api code** was added in the rework.
+
+### Follow-ups (out of scope)
+- From attempt 1, still open: check whether Identity's `/auth/token` with `org_id` has a server-side side effect, such as recording a "last org" on the cookie session. If it does, minting for each org on a Points visit could change which org other mmlabs apps pick by default.
+
+Files reviewed:
+- /home/user/simap-wt174/src/ui/auth/cross-org-context.tsx
+- /home/user/simap-wt174/src/ui/auth/cross-org-context.test.tsx
+- /home/user/simap-wt174/src/ui/auth/AuthGate.tsx (lines 80-130, 610-640)
+- /home/user/simap-wt174/src/ui/auth/tokenStore.ts (lines 360-400)
+- /home/user/simap-wt174/src/ui/points/useCrossOrgTotal.ts
+- /home/user/simap-wt174/src/ui/points/useCrossOrgTotal.test.ts
+- /home/user/simap-wt174/src/ui/points/CrossOrgTotal.tsx (grep only)
