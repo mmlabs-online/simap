@@ -14,7 +14,8 @@ import {
   cancelOnEscape,
   type LoungePanelViewProps,
 } from "./LoungePanel";
-import { emptyUploadForm } from "./music-state";
+import type { LoungeCost } from "./lounge-cost";
+import { emptyUploadForm, pickFile } from "./music-state";
 
 const copy = musicCopy.lounge;
 const item = (n: number, over: Partial<LoungeItemDto> = {}): LoungeItemDto => ({
@@ -55,6 +56,10 @@ const props = (over: Partial<LoungePanelViewProps> = {}): LoungePanelViewProps =
   state: st([item(1), item(2), item(3)]),
   checkedInHere: false,
   isAdmin: false,
+  ownMemberId: null,
+  cost: { kind: "off" },
+  onRetryCost: noop,
+  skip: { confirm: null, onAsk: noop, onCancel: noop, onSkip: noop },
   busy: false,
   error: null,
   announce: "",
@@ -363,5 +368,142 @@ describe("cancelOnEscape", () => {
     expect(e.preventDefault).not.toHaveBeenCalled();
     expect(e.stopPropagation).not.toHaveBeenCalled();
     expect(onCancel).not.toHaveBeenCalled();
+  });
+});
+
+const on = (
+  spend: number | null,
+  over: Partial<{ upload: number; queue: number; skip: number }> = {},
+) =>
+  ({
+    kind: "on",
+    prices: { upload: 1, queue: 1, skip: 2, ...over },
+    spend,
+    balance: spend === null ? "loading" : "ready",
+  }) as LoungeCost;
+const here = { checkedInHere: true };
+
+describe("LoungePanelView prices", () => {
+  it("points on: balance line, restart note and priced tabs, with a decorative icon", () => {
+    const html = render({ ...here, cost: on(12) });
+    expect(html).toContain(copy.balance);
+    expect(html).toContain("12 cookies");
+    expect(html).toContain(copy.restartNote);
+    expect(html).toMatch(/Add ·[^<]*<span[^>]*><img[^>]*aria-hidden="true"[^>]*\/>1 cookie/);
+    expect(html).toMatch(/Upload MP3 ·[^<]*<span[^>]*><img[^>]*\/>2 cookies/);
+    expect(html).not.toContain("truncate");
+    expect(html).toContain("break-words text-center");
+  });
+  it("points off: no cookie, no balance, no restart note, plain tab labels", () => {
+    const html = render({ ...here, ownMemberId: "m1" });
+    expect(html).not.toContain("cookie");
+    expect(html).not.toContain(copy.balance);
+    expect(html).not.toContain(copy.restartNote);
+    expect(html).toContain(`>${copy.addOpen}<`);
+    expect(html).toContain(`>${copy.uploadOpen}<`);
+  });
+  it("zero prices read free", () => {
+    const html = render({ ...here, cost: on(0, { queue: 0, upload: 0 }) });
+    expect(html).toContain("Add · free");
+    expect(html).toContain("Upload MP3 · free");
+  });
+  it("balance loading and failed", () => {
+    expect(render({ ...here, cost: on(null) })).toContain(copy.balanceLoading);
+    const failed = render({
+      ...here,
+      cost: { ...(on(1) as object), balance: "failed" } as LoungeCost,
+    });
+    expect(failed).toContain(copy.balanceFailed);
+    expect(failed).toContain(`>${copy.retryCost}<`);
+  });
+  it("a short balance blocks Add rows with the need-more note linked", () => {
+    const html = render({
+      ...here,
+      cost: on(0),
+      add: { ...props().add, open: true, status: "ready", tracks: [libTrack(9)] },
+    });
+    expect(html).toContain(copy.needMore(1, 0));
+    const note = /id="([^"]+-note)"/.exec(html)![1]!;
+    expect(html).toContain(`aria-describedby="${note}`);
+    expect(html).toContain('aria-disabled="true"');
+    expect(html).toContain(copy.addLabelPriced("Song 9", 1));
+  });
+  it("the upload submit shows the total and a short balance blocks it", () => {
+    const html = render({
+      ...here,
+      cost: on(1),
+      upload: {
+        ...props().upload,
+        open: true,
+        form: {
+          ...pickFile(emptyUploadForm(), new File([new Uint8Array(1)], "Song.mp3"), {
+            mp3Only: true,
+          }),
+          licence: true,
+        },
+      },
+    });
+    expect(html).toContain("Upload and queue");
+    expect(html).toContain(copy.needMore(1, 1));
+  });
+});
+
+describe("LoungePanelView skip", () => {
+  const me = { ...here, ownMemberId: "m2" };
+  it("another's head with points on: priced Skip with an aria-label starting with its text", () => {
+    const html = render({ ...me, cost: on(12) });
+    expect(html).toContain(`aria-label="${copy.skipAria("Skip · 2 cookies", "Song 1")}"`);
+    expect(html).toContain('data-skip-item-id="i1"');
+    expect(html).toContain("min-h-11");
+    expect(html).not.toContain('role="group" aria-labelledby');
+  });
+  it("another's head with points off: no Skip; own head: plain Skip", () => {
+    expect(render({ ...me })).not.toContain("data-skip-item-id");
+    const own = render({ ...here, ownMemberId: "m1" });
+    expect(own).toContain(`aria-label="${copy.skipAria("Skip", "Song 1")}"`);
+  });
+  it("own head with points on reads Skip (free) with no confirm, even if a confirm names another item", () => {
+    const html = render({
+      ...here,
+      ownMemberId: "m1",
+      cost: on(12),
+      skip: { ...props().skip, confirm: { itemId: "i2", price: 2 } },
+    });
+    expect(html).toContain(copy.skipFree);
+    expect(html).not.toContain(copy.skipKeep);
+  });
+  it("Skip only on the head; Admin sees Remove and no Skip; not checked in sees none", () => {
+    const html = render({ ...me, cost: on(12) });
+    expect(html.match(/data-skip-item-id/g)).toHaveLength(1);
+    const admin = render({ ...me, isAdmin: true, cost: on(12) });
+    expect(admin).not.toContain("data-skip-item-id");
+    expect(admin).toContain("data-item-id");
+    expect(render({ ownMemberId: "m2", cost: on(12) })).not.toContain("data-skip-item-id");
+  });
+  it("an open confirm is a labelled group with the price, the balance after, Skip and Keep playing", () => {
+    const html = render({
+      ...me,
+      cost: on(12),
+      skip: { ...props().skip, confirm: { itemId: "i1", price: 2 } },
+    });
+    expect(html).toContain(copy.skipConfirm("Song 1", 2, 12));
+    expect(html).toContain("10 cookies left after");
+    expect(html).toContain(`>${copy.skipConfirmGo(2)}<`);
+    expect(html).toContain("data-skip-keep");
+    const label = /role="group" aria-labelledby="([^"]+)"/.exec(html)![1]!;
+    expect(html).toContain(`id="${label}"`);
+    const question = /<p id="[^"]+" class="break-words text-label">([^<]*)</.exec(html)![1]!;
+    expect(question).not.toContain("Member");
+  });
+  it("a short balance disables the paid Skip with the reason linked", () => {
+    const html = render({ ...me, cost: on(1) });
+    expect(html).toContain(copy.needMore(1, 1));
+    expect(html).toMatch(
+      /aria-describedby="[^"]+"[^>]*aria-disabled="true"|aria-disabled="true"[^>]*aria-describedby/,
+    );
+  });
+  it("a free skip price on another's item has no confirm", () => {
+    const html = render({ ...me, cost: on(0, { skip: 0 }) });
+    expect(html).toContain(copy.skipFree);
   });
 });

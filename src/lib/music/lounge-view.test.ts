@@ -22,6 +22,35 @@ const st = (queue: LoungeItemDto[], over: Partial<MusicStateDto> = {}): MusicSta
 });
 const who = { checkedInHere: false, isAdmin: false };
 
+describe("loungeView skip", () => {
+  const me = { checkedInHere: true, isAdmin: false, memberId: "m1" };
+  const q = [item(1), item(2)];
+  it("own head: own skip with points off or on", () => {
+    expect(loungeView(st(q), me).skip).toEqual({ itemId: "i1", own: true });
+    expect(loungeView(st(q), { ...me, pointsOn: true }).skip).toEqual({ itemId: "i1", own: true });
+  });
+  it("another's head only with points on", () => {
+    const other = { ...me, memberId: "m9" };
+    expect(loungeView(st(q), other).skip).toBeNull();
+    expect(loungeView(st(q), { ...other, pointsOn: true }).skip).toEqual({
+      itemId: "i1",
+      own: false,
+    });
+  });
+  it("null when stopped, not checked in here, Admin or without a member id", () => {
+    const on = { ...me, pointsOn: true };
+    expect(loungeView(st(q, { status: "stopped" }), on).skip).toBeNull();
+    expect(loungeView(st(q), { ...on, checkedInHere: false }).skip).toBeNull();
+    expect(loungeView(st(q), { ...on, isAdmin: true }).skip).toBeNull();
+    expect(loungeView(st(q), { ...on, memberId: null }).skip).toBeNull();
+    expect(loungeView(st(q), { checkedInHere: true, isAdmin: false }).skip).toBeNull();
+  });
+  it("is the head only", () => {
+    expect(loungeView(st(q), { ...me, memberId: "m2", pointsOn: true }).skip?.itemId).toBe("i1");
+    expect(loungeView(st(q), { ...me, memberId: "m2" }).skip).toBeNull();
+  });
+});
+
 describe("loungeView", () => {
   it("canAdd only when checked in here", () => {
     expect(loungeView(st([]), who).canAdd).toBe(false);

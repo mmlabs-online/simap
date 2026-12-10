@@ -89,6 +89,7 @@ import { useEmotes } from "./useEmotes";
 import { usePositions } from "./usePositions";
 import { createJukeboxApi } from "../music/jukebox-api";
 import { createLoungeApi } from "../music/lounge-api";
+import { createPointsMemberApi } from "../points/points-member-api";
 import { LoungePanel, LoungeQueueButton } from "../music/LoungePanel";
 import { MusicPanel } from "../music/MusicPanel";
 import { createMusicApi } from "../music/music-api";
@@ -445,6 +446,7 @@ function CheckinPageInner() {
   useEffect(() => setMusicOpen(false), [roomId]);
   const jukeboxApi = useMemo(() => createJukeboxApi(apiFetch), [apiFetch]);
   const loungeApi = useMemo(() => createLoungeApi(apiFetch), [apiFetch]);
+  const pointsApi = useMemo(() => createPointsMemberApi(apiFetch), [apiFetch]);
   const musicApi = useMemo(() => createMusicApi(apiFetch), [apiFetch]);
   const openMusicPanel = () => setMusicOpen(true);
   const presenceView =
@@ -816,8 +818,10 @@ function CheckinPageInner() {
               state={music.snapshot?.state ?? null}
               checkedInHere={steer}
               isAdmin={tier !== null && atLeast(tier, "admin")}
+              ownMemberId={chatPanel.view.ownMemberId}
               loungeApi={loungeApi}
               musicApi={musicApi}
+              pointsApi={pointsApi}
               refresh={music.refresh}
               refreshPresence={() => void myPresence.refresh()}
             />

@@ -168,4 +168,28 @@ describe("loungeUploadEffects", () => {
       expect(fail(code)).toMatchObject({ refresh: false, reloadLibrary: false });
     }
   });
+  it("effects: reloadCost after success, cost refusals and unknown outcomes only; the cost refusals refresh the state", () => {
+    const ok = loungeUploadEffects({
+      ok: true,
+      value: { track: { id: "t", title: "T" } as never, state: null },
+    });
+    expect(ok.reloadCost).toBe(true);
+    for (const code of [
+      "price_changed",
+      "not_enough_points",
+      "cancelled",
+      "unavailable",
+      "internal",
+      "drive_error",
+    ]) {
+      expect(fail(code).reloadCost).toBe(true);
+    }
+    for (const code of ["price_changed", "not_enough_points"]) {
+      expect(fail(code)).toMatchObject({ refresh: true, saved: null });
+      expect(fail(code).error).toBe(copy.uploadErrors[code]);
+    }
+    for (const code of ["audio_invalid", "licence_not_confirmed", "queue_full"]) {
+      expect(fail(code).reloadCost).toBe(false);
+    }
+  });
 });

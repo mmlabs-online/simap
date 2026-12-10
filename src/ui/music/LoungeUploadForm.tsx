@@ -11,6 +11,7 @@ import {
   loungeUploadGate,
   type MemberQuota,
 } from "./lounge-upload";
+import { PricedText } from "./LoungePrice";
 import type { UploadForm } from "./music-state";
 
 const copy = musicCopy.lounge;
@@ -26,6 +27,10 @@ export type LoungeUploadFormProps = {
   quota: MemberQuota | null;
   /** The queue is full: the upload is blocked. */
   full: boolean;
+  /** The upload + queue price shown on the submit button; null while no price is shown (points off). */
+  price: number | null;
+  /** Why the balance blocks the upload (shown after the form's own reasons), else null. */
+  costBlock: string | null;
   onPick: (file: File | undefined) => void;
   onTitle: (title: string) => void;
   onArtist: (artist: string) => void;
@@ -42,13 +47,15 @@ export function LoungeUploadForm(p: LoungeUploadFormProps) {
   const gate = loungeUploadGate(form, { busy: p.uploading, quota: p.quota, full: p.full });
   const hintId = `${id}-hint`;
   const statusId = `${id}-status`;
-  const showHint = !gate.open && !p.uploading;
+  const hint = !gate.open ? loungeBlockedText(gate.reason) : p.costBlock;
+  const blocked = !gate.open || p.costBlock !== null;
+  const showHint = hint !== null && !p.uploading;
   return (
     <form
       className="flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (gate.open) p.onSubmit();
+        if (!blocked) p.onSubmit();
       }}
     >
       <div className="flex flex-col gap-1">
@@ -193,17 +200,21 @@ export function LoungeUploadForm(p: LoungeUploadFormProps) {
       )}
       {showHint && (
         <p id={hintId} className="text-caption text-text-secondary">
-          {loungeBlockedText(gate.reason)}
+          {hint}
         </p>
       )}
       {!p.uploading && (
         <Button
           type="submit"
           icon="upload"
-          aria-disabled={!gate.open || undefined}
+          aria-disabled={blocked || undefined}
           aria-describedby={showHint ? hintId : undefined}
         >
-          {upload.submit}
+          {p.price === null ? (
+            upload.submit
+          ) : (
+            <PricedText lead={copy.uploadAndQueue} price={p.price} />
+          )}
         </Button>
       )}
     </form>
