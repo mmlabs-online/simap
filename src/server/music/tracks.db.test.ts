@@ -37,6 +37,11 @@ async function insertTrack(
   return r.rows[0].id;
 }
 
+const tombstone = (id: string) =>
+  pool.query("update music_tracks set deleted_at = now(), deleted_by = uploaded_by where id = $1", [
+    id,
+  ]);
+
 describe("libraryBytesUsed", () => {
   it("is 0 for an empty org", async () => {
     expect(await libraryBytesUsed(pool, newOrg().scope)).toBe(0);
@@ -47,6 +52,14 @@ describe("libraryBytesUsed", () => {
     await insertTrack(o.orgId, { sizeBytes: 100 });
     await insertTrack(o.orgId, { sizeBytes: 250, hidden: true });
     expect(await libraryBytesUsed(pool, o.scope)).toBe(350);
+  });
+
+  it("excludes tombstoned tracks (hidden still counted)", async () => {
+    const o = newOrg();
+    await insertTrack(o.orgId, { sizeBytes: 100, hidden: true });
+    const gone = await insertTrack(o.orgId, { sizeBytes: 250 });
+    await tombstone(gone);
+    expect(await libraryBytesUsed(pool, o.scope)).toBe(100);
   });
 
   it("ignores other orgs", async () => {
@@ -189,5 +202,16 @@ describe("music_tracks source", () => {
     await expect(
       pool.query("update music_tracks set source = 'guest' where id = $1", [id]),
     ).rejects.toMatchObject({ code: "23514", constraint: "music_tracks_source_check" });
+  });
+});
+
+describe("trackById tombstone", () => {
+  it("is null for a tombstoned track and still finds a live one", async () => {
+    const o = newOrg();
+    const live = await insertTrack(o.orgId);
+    const gone = await insertTrack(o.orgId);
+    await tombstone(gone);
+    expect(await trackById(pool, o.scope, gone)).toBeNull();
+    expect((await trackById(pool, o.scope, live))?.id).toBe(live);
   });
 });

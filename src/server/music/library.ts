@@ -6,6 +6,7 @@ import {
   type MusicLibraryDto,
   type MusicTrackDto,
 } from "@/lib/music/types";
+import { trackDeleteDecision } from "@/lib/music/track-delete";
 import { isCanonicalUuid } from "@/lib/validate/uuid";
 import { writeAudit } from "@/server/audit/write";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
@@ -29,6 +30,7 @@ export type LibraryRefusal =
   | Refusal<"not_found", 404>
   | Refusal<"library_full", 409>
   | Refusal<"track_hidden", 422>
+  | Refusal<"not_allowed", 422>
   | Refusal<"drive_error", 502>
   | Refusal<"unavailable", 503>;
 export type LibraryResult<T> = { ok: true; value: T } | LibraryRefusal;
@@ -66,7 +68,7 @@ export async function listTracks(
       .join(", ")}, m.display_name as uploaded_by_name
        from music_tracks t
        left join members m on m.org_id = t.org_id and m.sub = t.uploaded_by
-      where t.org_id = $1 and ($2::boolean or not t.hidden)
+      where t.org_id = $1 and t.deleted_at is null and ($2::boolean or not t.hidden)
       order by t.uploaded_at desc, t.id`,
     [o.includeHidden],
   );
@@ -212,14 +214,14 @@ const lockRow = async (c: TxClient, scope: OrgScope, id: string) => {
   const r = await orgQuery(
     c,
     scope,
-    `select ${COLS} from music_tracks where org_id = $1 and id = $2 for update`,
+    `select ${COLS} from music_tracks where org_id = $1 and id = $2 and deleted_at is null for update`,
     [id],
   );
   return r.rows[0] ? toTrackRecord(r.rows[0]) : null;
 };
 
 /**
- * Admin hide / show (OQ-154: never deleted; the row and Drive file stay). Hiding deletes the track's playlist
+ * Admin hide / show (the row and Drive file stay; a deleted track is 404). Hiding deletes the track's playlist
  * entries in every room of the org in the same transaction and renumbers each affected room densely with one
  * UPDATE (the position key is deferrable, checked at statement end). Showing does not restore entries. Repeating
  * the current state returns the DTO with no write and no audit.
@@ -277,10 +279,95 @@ export async function setTrackHidden(
   return result;
 }
 
+/** Best-effort delete of a deleted track's Drive file. Never throws; the log line holds the file reference only. */
+async function removeTrackFile(drive: DriveGetter, fileId: string): Promise<void> {
+  try {
+    await useDrive(drive).deleteFile(fileId);
+  } catch {
+    log({ event: "music_drive_delete_failed", driveFileId: fileId });
+  }
+}
+
+/**
+ * Delete (PRE-13, OQ-181, OQ-182): an Admin any track, anyone else their own upload. Tombstones the row and deletes its
+ * playlist entries in one transaction (same lock order as hide); after the commit the track leaves every lounge queue,
+ * playing sources move on, and the Drive file is removed. A repeat delete is 200 with no write, no audit, no Drive
+ * call. Every refusal returns before the first write (R7). No code path clears `deleted_at`.
+ */
+export async function deleteTrack(
+  db: Db,
+  drive: DriveGetter,
+  scope: OrgScope,
+  actor: { sub: string; isAdmin: boolean },
+  id: string,
+): Promise<LibraryResult<{ id: string }>> {
+  if (!isCanonicalUuid(id)) return NOT_FOUND;
+  let performed = false;
+  let affected: string[] = [];
+  let fileId = "";
+  const result = await withTx(db, async (c) => {
+    // Own locking select: includes tombstones (lockRow is live-only).
+    const r = await orgQuery(
+      c,
+      scope,
+      `select title, size_bytes, drive_file_id, uploaded_by, deleted_at is not null as deleted
+         from music_tracks where org_id = $1 and id = $2 for update`,
+      [id],
+    );
+    const row = r.rows[0];
+    const d = trackDeleteDecision(
+      row ? { deleted: row.deleted as boolean, uploadedBy: row.uploaded_by as string } : null,
+      actor,
+    );
+    if (d === "not_found") return NOT_FOUND;
+    if (d === "not_allowed")
+      return { ok: false as const, status: 422 as const, code: "not_allowed" as const };
+    if (d === "repeat") return { ok: true as const, value: { id } };
+    await lockJukeboxPlaylists(c, scope);
+    await orgQuery(
+      c,
+      scope,
+      `update music_tracks set deleted_at = now(), deleted_by = $3, updated_at = now()
+       where org_id = $1 and id = $2 and deleted_at is null`,
+      [id, actor.sub],
+    );
+    const del = await orgQuery<{ room_id: string }>(
+      c,
+      scope,
+      "delete from jukebox_playlist_entries where org_id = $1 and track_id = $2 returning room_id",
+      [id],
+    );
+    const rooms = [...new Set(del.rows.map((x) => x.room_id))];
+    await renumberPlaylists(c, scope, rooms);
+    await writeAudit(c, scope, {
+      actorSub: actor.sub,
+      action: "music.delete",
+      entity: "music_track",
+      entityId: id,
+      meta: {
+        title: row.title as string,
+        sizeBytes: Number(row.size_bytes),
+        entriesRemoved: del.rows.length,
+        rooms: rooms.length,
+        own: row.uploaded_by === actor.sub,
+      },
+    });
+    performed = true;
+    affected = rooms;
+    fileId = row.drive_file_id as string;
+    return { ok: true as const, value: { id } };
+  });
+  if (!performed) return result;
+  if (affected.length > 0) await syncJukeboxes(db, scope, affected);
+  await syncLounges(scope, id);
+  await removeTrackFile(drive, fileId);
+  return result;
+}
+
 /**
  * For SIM-157 / SIM-160: call inside the transaction that adds a track to a playlist or queue, before touching any
  * `jukebox_playlist_entries` row. Takes `for share` on the track row so a concurrent hide waits. 404 for an unknown
- * or another org's track, 422 `track_hidden` for a hidden one.
+ * or another org's or a deleted track, 422 `track_hidden` for a hidden one.
  */
 export async function lockTrackForPlaylistAdd(
   c: TxClient,
@@ -291,7 +378,7 @@ export async function lockTrackForPlaylistAdd(
   const r = await orgQuery<{ hidden: boolean }>(
     c,
     scope,
-    "select hidden from music_tracks where org_id = $1 and id = $2 for share",
+    "select hidden from music_tracks where org_id = $1 and id = $2 and deleted_at is null for share",
     [id],
   );
   if (!r.rows[0]) return NOT_FOUND;

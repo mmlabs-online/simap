@@ -62,7 +62,7 @@ export async function loadJukeboxRoom(
     `select t.id, t.title, t.artist, t.duration_ms
      from jukebox_playlist_entries e
      join music_tracks t on t.org_id = e.org_id and t.id = e.track_id
-     where e.org_id = $1 and e.room_id = $2 and not t.hidden
+     where e.org_id = $1 and e.room_id = $2 and not t.hidden and t.deleted_at is null
      order by e.position limit 100`,
     [roomId],
   );
@@ -200,7 +200,7 @@ export function dropJukebox(
 }
 
 /**
- * After a playlist change (a hidden track): moves the sources playing in these rooms on. Best effort and never throws;
+ * After a playlist change (a hidden or deleted track): moves the sources playing in these rooms on. Best effort and never throws;
  * the read backstop covers a failure. Logs no ids and no state (PRE-13).
  */
 export async function syncJukeboxes(

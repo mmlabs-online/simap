@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { addRoom, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
+import { deleteTrack } from "./library";
+import { getPlayback } from "./playback-store";
 import { controlJukebox, dropJukebox, readMusic } from "./playback";
 import { createPlaybackStore, createRoomQueue } from "./playback-store";
 
@@ -174,5 +176,43 @@ describe("controls with a fake clock", () => {
     await dropJukebox(f.orgId, f.roomId, d);
     const r2 = await controlJukebox(pool, f.scope, f.roomId, { kind: "play" }, d);
     expect(r2.ok && r2.value.track?.id).toBe(f.ids[0]);
+  });
+});
+
+describe("track delete and the jukebox", () => {
+  it("deleting the playing track moves to the next entry with one music signal; deleting a non-playing entry keeps the current track", async () => {
+    const f = await fixture({ durations: [10000, 10000, 10000] });
+    const [t0, t1, t2] = f.ids as [string, string, string];
+    const deps = getPlayback();
+    const list = f.ids.map((trackId) => ({ trackId, durationMs: 10000 }));
+    const started = Date.now() - 100;
+    deps.store.set(f.orgId, f.roomId, {
+      status: "playing",
+      trackId: t1,
+      startedAtMs: started,
+      list,
+    });
+    const d = { deleteFile: vi.fn(async () => {}) };
+    const actor = { sub: SUB, isAdmin: true };
+    expect((await deleteTrack(pool, () => d as never, f.scope, actor, t2)).ok).toBe(true);
+    expect(deps.store.get(f.orgId, f.roomId)).toMatchObject({ trackId: t1, startedAtMs: started });
+    signal.mockReset();
+    const before = Date.now();
+    expect((await deleteTrack(pool, () => d as never, f.scope, actor, t1)).ok).toBe(true);
+    const s = deps.store.get(f.orgId, f.roomId);
+    expect(s).toMatchObject({ status: "playing", trackId: t0 });
+    expect(s?.status === "playing" && s.startedAtMs).toBeGreaterThanOrEqual(before);
+    expect(signal).toHaveBeenCalledTimes(1);
+    expect(signal).toHaveBeenCalledWith(f.orgId, f.roomId, "music");
+  });
+
+  it("a tombstoned track's entry (left by plain SQL) is not in the room's tracks", async () => {
+    const f = await fixture({ durations: [1000, 1000] });
+    await pool.query(
+      "update music_tracks set deleted_at = now(), deleted_by = uploaded_by where id = $1",
+      [f.ids[0]],
+    );
+    const r = await readMusic(pool, f.scope, "admin", f.roomId, mk());
+    expect(r.ok && r.value.playlist.map((t) => t.id)).toEqual([f.ids[1]]);
   });
 });

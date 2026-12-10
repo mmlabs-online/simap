@@ -3,6 +3,8 @@ import type pg from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { addRoom, assertTestDb, newOrg, testPool, waitForLockWait } from "@/test/db/fixtures";
 import {
+  deleteTrack,
+  getTrackAudio,
   listTracks,
   lockTrackForPlaylistAdd,
   renameTrack,
@@ -45,20 +47,28 @@ const input = (n = 4, extra: Record<string, unknown> = {}) => ({
 
 async function insertTrack(
   orgId: string,
-  o: { sizeBytes?: number; hidden?: boolean; title?: string } = {},
+  o: {
+    sizeBytes?: number;
+    hidden?: boolean;
+    title?: string;
+    uploadedBy?: string;
+    deleted?: boolean;
+  } = {},
 ): Promise<string> {
   const r = await pool.query(
     `insert into music_tracks (org_id, title, format, duration_ms, size_bytes, drive_file_id, etag,
-       licence_confirmed_by, licence_confirmed_at, uploaded_by, hidden)
-     values ($1, $2, 'mp3', 1000, $3, $4, $5, $6, now(), $6, $7) returning id`,
+       licence_confirmed_by, licence_confirmed_at, uploaded_by, hidden, deleted_at, deleted_by)
+     values ($1, $2, 'mp3', 1000, $3, $4, $5, $6, now(), $6, $7,
+       case when $8::boolean then now() end, case when $8::boolean then $6::uuid end) returning id`,
     [
       orgId,
       o.title ?? "Track",
       o.sizeBytes ?? 1000,
       `drive${randomUUID().replaceAll("-", "")}`,
       "b".repeat(64),
-      SUB,
+      o.uploadedBy ?? SUB,
       o.hidden ?? false,
+      o.deleted ?? false,
     ],
   );
   return r.rows[0].id;
@@ -350,6 +360,246 @@ describe("setTrackHidden takes the simap.jukebox lock", () => {
       expect(done).toBe(false);
       await holder.query("commit");
       expect((await hide).ok).toBe(true);
+    } finally {
+      holder.release();
+    }
+  });
+});
+
+describe("deleteTrack", () => {
+  const OTHER = randomUUID();
+  const admin = { sub: SUB, isAdmin: true };
+  const row = async (id: string) =>
+    (await pool.query("select * from music_tracks where id = $1", [id])).rows[0];
+
+  it("Admin deletes another member's shown and hidden track: tombstone set, audit fields kept, Drive file removed after the commit", async () => {
+    const o = newOrg();
+    const shown = await insertTrack(o.orgId, {
+      uploadedBy: OTHER,
+      title: "Sóng gió",
+      sizeBytes: 77,
+    });
+    const hidden = await insertTrack(o.orgId, { uploadedBy: OTHER, hidden: true });
+    const before = await row(shown);
+    const d = drive();
+    let tombstonedAtDrive: unknown;
+    d.deleteFile.mockImplementation(async () => {
+      tombstonedAtDrive = (await row(shown)).deleted_at;
+    });
+    expect(await deleteTrack(pool, d.getter, o.scope, admin, shown)).toEqual({
+      ok: true,
+      value: { id: shown },
+    });
+    expect(await deleteTrack(pool, d.getter, o.scope, admin, hidden)).toEqual({
+      ok: true,
+      value: { id: hidden },
+    });
+    const after = await row(shown);
+    expect(after.deleted_at).toBeInstanceOf(Date);
+    expect(after.deleted_by).toBe(SUB);
+    expect(after).toMatchObject({
+      title: "Sóng gió",
+      artist: before.artist,
+      uploaded_by: OTHER,
+      licence_confirmed_by: before.licence_confirmed_by,
+      drive_file_id: before.drive_file_id,
+      hidden: false,
+    });
+    expect((await row(hidden)).hidden).toBe(true);
+    expect(d.deleteFile).toHaveBeenCalledTimes(2);
+    expect(d.deleteFile).toHaveBeenCalledWith(before.drive_file_id);
+    expect(tombstonedAtDrive).toBeInstanceOf(Date);
+  });
+
+  it("the uploader as a non-Admin with no check-in deletes their own (shown and hidden)", async () => {
+    const o = newOrg();
+    const a = await insertTrack(o.orgId, { uploadedBy: OTHER });
+    const b = await insertTrack(o.orgId, { uploadedBy: OTHER, hidden: true });
+    const d = drive();
+    const me = { sub: OTHER, isAdmin: false };
+    expect((await deleteTrack(pool, d.getter, o.scope, me, a)).ok).toBe(true);
+    expect((await deleteTrack(pool, d.getter, o.scope, me, b)).ok).toBe(true);
+    expect((await row(a)).deleted_by).toBe(OTHER);
+    expect((await row(b)).deleted_at).toBeInstanceOf(Date);
+  });
+
+  it("another member's live track is 422 not_allowed: no tombstone, no entry removed, no audit, no Drive call", async () => {
+    const o = newOrg();
+    const room = await addRoom(pool, o.orgId, "R1");
+    const t = await insertTrack(o.orgId, { uploadedBy: OTHER });
+    const hidden = await insertTrack(o.orgId, { uploadedBy: OTHER, hidden: true });
+    await addEntry(o.orgId, room, t, 0);
+    const d = drive();
+    for (const id of [t, hidden])
+      expect(
+        await deleteTrack(pool, d.getter, o.scope, { sub: randomUUID(), isAdmin: false }, id),
+      ).toEqual({ ok: false, status: 422, code: "not_allowed" });
+    expect((await row(t)).deleted_at).toBeNull();
+    expect(await positions(o.orgId, room)).toEqual([[t, 0]]);
+    expect(await audits(o.orgId, "music.delete")).toHaveLength(0);
+    expect(d.deleteFile).not.toHaveBeenCalled();
+  });
+
+  it("another org's id is 404 for Admin and for the uploader's sub; unknown and non-canonical ids are 404; the other row is untouched", async () => {
+    const o = newOrg();
+    const other = newOrg();
+    const t = await insertTrack(other.orgId, { uploadedBy: OTHER });
+    const d = drive();
+    for (const actor of [admin, { sub: OTHER, isAdmin: false }]) {
+      expect(await deleteTrack(pool, d.getter, o.scope, actor, t)).toMatchObject({ status: 404 });
+    }
+    expect(await deleteTrack(pool, d.getter, o.scope, admin, randomUUID())).toMatchObject({
+      status: 404,
+    });
+    expect(await deleteTrack(pool, d.getter, o.scope, admin, "nope")).toMatchObject({
+      status: 404,
+    });
+    expect((await row(t)).deleted_at).toBeNull();
+    expect(d.deleteFile).not.toHaveBeenCalled();
+  });
+
+  it("removes the track's entries in every room of the org, renumbers densely, leaves another org's entries", async () => {
+    const o = newOrg();
+    const [t0, t1, t2] = await Promise.all([1, 2, 3].map(() => insertTrack(o.orgId)));
+    const r1 = await addRoom(pool, o.orgId, "R1");
+    const r2 = await addRoom(pool, o.orgId, "R2");
+    for (const [i, t] of [t0, t1, t2].entries()) await addEntry(o.orgId, r1, t!, i);
+    await addEntry(o.orgId, r2, t1!, 0);
+    await addEntry(o.orgId, r2, t0!, 1);
+    const x = newOrg();
+    const xt = await insertTrack(x.orgId);
+    const xr = await addRoom(pool, x.orgId, "X1");
+    await addEntry(x.orgId, xr, xt, 0);
+    expect((await deleteTrack(pool, drive().getter, o.scope, admin, t1!)).ok).toBe(true);
+    expect(await positions(o.orgId, r1)).toEqual([
+      [t0, 0],
+      [t2, 1],
+    ]);
+    expect(await positions(o.orgId, r2)).toEqual([[t0, 0]]);
+    expect(await positions(x.orgId, xr)).toEqual([[xt, 0]]);
+  });
+
+  it("frees quota: usedBytes drops by size_bytes and an upload that was library_full now succeeds", async () => {
+    const o = newOrg();
+    const big = await insertTrack(o.orgId, { sizeBytes: GIB - 10 });
+    await insertTrack(o.orgId, { sizeBytes: 10, hidden: true });
+    const d = drive();
+    expect((await uploadTrack(pool, d.getter, o.scope, SUB, input(5))).ok).toBe(false);
+    expect((await deleteTrack(pool, d.getter, o.scope, admin, big)).ok).toBe(true);
+    expect((await listTracks(pool, o.scope, { includeHidden: true })).usedBytes).toBe(10);
+    expect((await uploadTrack(pool, d.getter, o.scope, SUB, input(5))).ok).toBe(true);
+  });
+
+  it("a Drive delete failure still returns 200, the tombstone stays, and the log line is only event + driveFileId", async () => {
+    const o = newOrg();
+    const t = await insertTrack(o.orgId, { title: "Secret title" });
+    const fileId = (await row(t)).drive_file_id;
+    const d = drive();
+    d.deleteFile.mockRejectedValue(new Error("boom Secret title"));
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect((await deleteTrack(pool, d.getter, o.scope, admin, t)).ok).toBe(true);
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(spy.mock.calls[0]![0] as string)).toEqual({
+        event: "music_drive_delete_failed",
+        driveFileId: fileId,
+      });
+    } finally {
+      spy.mockRestore();
+    }
+    expect((await row(t)).deleted_at).toBeInstanceOf(Date);
+  });
+
+  it("a tombstoned track is 404 everywhere: not listed, audio (also with a matching If-None-Match, no Drive call), rename, hide, show, playlist add", async () => {
+    const o = newOrg();
+    const t = await insertTrack(o.orgId, { deleted: true });
+    const d = drive();
+    for (const includeHidden of [true, false])
+      expect((await listTracks(pool, o.scope, { includeHidden })).tracks).toEqual([]);
+    const openFile = vi.fn();
+    const etag = `"${"b".repeat(64)}"`;
+    for (const ifNoneMatch of [null, etag])
+      for (const isAdmin of [true, false])
+        expect(
+          await getTrackAudio(pool, () => ({ openFile }) as never, o.scope, t, {
+            isAdmin,
+            ifNoneMatch,
+          }),
+        ).toMatchObject({ ok: false, status: 404 });
+    expect(openFile).not.toHaveBeenCalled();
+    expect(await renameTrack(pool, o.scope, SUB, t, { title: "x" })).toMatchObject({ status: 404 });
+    expect(await setTrackHidden(pool, o.scope, SUB, t, true)).toMatchObject({ status: 404 });
+    expect(await setTrackHidden(pool, o.scope, SUB, t, false)).toMatchObject({ status: 404 });
+    expect(await withTx(pool, (c) => lockTrackForPlaylistAdd(c, o.scope, t))).toMatchObject({
+      status: 404,
+    });
+    // No update path clears a tombstone.
+    expect((await row(t)).deleted_at).toBeInstanceOf(Date);
+    expect(d.deleteFile).not.toHaveBeenCalled();
+  });
+
+  it("a repeat delete by Admin or the uploader is 200 { id }: deleted_at unchanged, one audit row, no second Drive call", async () => {
+    const o = newOrg();
+    const t = await insertTrack(o.orgId, { uploadedBy: OTHER });
+    const d = drive();
+    expect((await deleteTrack(pool, d.getter, o.scope, admin, t)).ok).toBe(true);
+    const at = (await row(t)).deleted_at;
+    for (const actor of [admin, { sub: OTHER, isAdmin: false }])
+      expect(await deleteTrack(pool, d.getter, o.scope, actor, t)).toEqual({
+        ok: true,
+        value: { id: t },
+      });
+    expect((await row(t)).deleted_at).toEqual(at);
+    expect((await row(t)).deleted_by).toBe(SUB);
+    expect(await audits(o.orgId, "music.delete")).toHaveLength(1);
+    expect(d.deleteFile).toHaveBeenCalledTimes(1);
+  });
+
+  it("a repeat delete by a non-Admin non-owner is 404", async () => {
+    const o = newOrg();
+    const t = await insertTrack(o.orgId, { uploadedBy: OTHER, deleted: true });
+    expect(
+      await deleteTrack(pool, drive().getter, o.scope, { sub: randomUUID(), isAdmin: false }, t),
+    ).toMatchObject({ ok: false, status: 404, code: "not_found" });
+  });
+
+  it("writes one music.delete audit row: entity music_track, entityId id, meta without the uploader", async () => {
+    const o = newOrg();
+    const room = await addRoom(pool, o.orgId, "R1");
+    const t = await insertTrack(o.orgId, { title: "Sóng gió", sizeBytes: 321, uploadedBy: OTHER });
+    await addEntry(o.orgId, room, t, 0);
+    expect((await deleteTrack(pool, drive().getter, o.scope, admin, t)).ok).toBe(true);
+    const a = await audits(o.orgId, "music.delete");
+    expect(a).toHaveLength(1);
+    expect(a[0]).toMatchObject({ entity: "music_track", entity_id: t, actor_sub: SUB });
+    expect(a[0].meta).toEqual({
+      title: "Sóng gió",
+      sizeBytes: 321,
+      entriesRemoved: 1,
+      rooms: 1,
+      own: false,
+    });
+  });
+
+  it("takes the simap.jukebox lock: waits on a held org lock and completes after release", async () => {
+    const o = newOrg();
+    const t = await insertTrack(o.orgId);
+    const holder = await pool.connect();
+    try {
+      await holder.query("begin");
+      await holder.query(
+        "select pg_advisory_xact_lock(hashtextextended('simap.jukebox:' || $1::text, 0))",
+        [o.orgId],
+      );
+      let done = false;
+      const del = deleteTrack(pool, drive().getter, o.scope, admin, t).then((r) => {
+        done = true;
+        return r;
+      });
+      expect(await waitForLockWait(pool, 5000)).toBe(true);
+      expect(done).toBe(false);
+      await holder.query("commit");
+      expect((await del).ok).toBe(true);
     } finally {
       holder.release();
     }

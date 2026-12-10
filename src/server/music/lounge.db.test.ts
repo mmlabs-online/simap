@@ -5,7 +5,7 @@ import { MUSIC_LIMITS } from "@/lib/music/types";
 import { workDateUtc7 } from "@/lib/presence/work-date";
 import { addMember, addRoom, addSeat, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
 import { disableRoom } from "@/server/rooms/disable";
-import { setTrackHidden } from "./library";
+import { deleteTrack, setTrackHidden } from "./library";
 import { addToLounge, removeFromLounge } from "./lounge";
 import { createLoungeStore, getLounge } from "./lounge-store";
 import { controlJukebox, readMusic } from "./playback";
@@ -184,6 +184,47 @@ describe("hide, disable, deactivation", () => {
     expect((await setTrackHidden(pool, f.scope, SUB, t, true)).ok).toBe(true);
     expect(lounge.get(f.orgId, f.roomId)).toBeUndefined();
     expect(await add(f, u, t)).toMatchObject(refusal(422, "track_hidden"));
+  });
+
+  it("own delete by a User removes every queue item of the track (another member's too), the head moves on, one signal", async () => {
+    const f = await fixture();
+    const [a, b] = [await addTrack(f.orgId, 1), await addTrack(f.orgId, 2)];
+    const u = await sitter(f.orgId, f.roomId, "L01", 1);
+    const w = await sitter(f.orgId, f.roomId, "L01", 2);
+    const lounge = getLounge();
+    for (const [who, t] of [
+      [u, a],
+      [w, b],
+      [w, a],
+    ] as const)
+      await addToLounge(pool, f.scope, who.sub, "member", "user", f.roomId, t, f.d, lounge);
+    signal.mockReset();
+    const d = { deleteFile: vi.fn(async () => {}) };
+    const r = await deleteTrack(pool, () => d as never, f.scope, { sub: SUB, isAdmin: false }, a);
+    expect(r.ok).toBe(true);
+    expect(lounge.get(f.orgId, f.roomId)?.items.map((i) => i.trackId)).toEqual([b]);
+    expect(signal).toHaveBeenCalledTimes(1);
+    expect(signal).toHaveBeenCalledWith(f.orgId, f.roomId, "music");
+  });
+
+  it("adding a deleted track is 404 not_found; a queue item whose track was tombstoned behind the store's back is dropped on the next read", async () => {
+    const f = await fixture();
+    const [a, b] = [await addTrack(f.orgId, 1), await addTrack(f.orgId, 2)];
+    const u = await sitter(f.orgId, f.roomId, "L01", 1);
+    await add(f, u, a);
+    await add(f, u, b);
+    const tomb = (id: string) =>
+      pool.query(
+        "update music_tracks set deleted_at = now(), deleted_by = uploaded_by where id = $1",
+        [id],
+      );
+    await tomb(a);
+    expect(await add(f, u, a)).toMatchObject(refusal(404, "not_found"));
+    const r = await readMusic(pool, f.scope, "user", f.roomId, f.d, f.lounge);
+    expect(r.ok && r.value.queue.map((x) => x.track.id)).toEqual([b]);
+    const c = await addTrack(f.orgId, 3);
+    await tomb(c);
+    expect(await add(f, u, c)).toMatchObject(refusal(404, "not_found"));
   });
 
   it("disable empties the queue and signals", async () => {
