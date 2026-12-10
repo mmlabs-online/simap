@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-09 |
-| Claimed by | claude@2026-12-10T06:12:19Z |
-| PR | — |
+| Claimed by | |
+| PR | https://github.com/mmlabs-online/simap/pull/405 |
 
 ## Goal
 Expose the SIM-179 announcements server module over HTTP so the shell banner (SIM-180) and the Admin page (SIM-181)
@@ -59,3 +59,10 @@ can publish, withdraw, list, read and close announcements.
 - Merge approved (2026-12-10, batch 2026-12-10-3)
 
 ## Handoff
+
+### 2026-12-10 — claude — DONE
+- Agent calls: 6, tokens ~347k (api-platform-engineer×1 opus 58k, planner×1 opus 77k, implementer×1 opus 56k, reviewer×1 opus 50k, security-ai-generated-code-auditor×1 opus 50k, plus SIM-180/181 cross-input messages)
+- Done: routes, /api/me field (3 states), Cf refusal, 4 error codes; review PASS attempt 1, no security blockers. PR #405.
+- In progress / next: batch merge rule (Medium, merge approved) after CI.
+- Gotchas: absent `announcement` key = read failed; SIM-180 must keep previous state.
+
