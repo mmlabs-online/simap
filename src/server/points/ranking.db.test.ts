@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addMember, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
-import { readRanking } from "./ranking";
+import { RANKING_SQL, readRanking } from "./ranking";
 
 let pool: pg.Pool;
 beforeAll(async () => {
@@ -204,5 +204,49 @@ describe("readRanking (db)", () => {
       "points",
       "rank",
     ]);
+  });
+});
+
+describe("music rows in the ranking (db)", () => {
+  it("music rows never change the rank; a member with only a music_refund is not listed", async () => {
+    const s = await setup();
+    const a = await member(s.orgId, "A");
+    const b = await member(s.orgId, "B");
+    await earn(s.orgId, a.id, 50);
+    await earn(s.orgId, a.id, -1, { source: "music_queue" });
+    await earn(s.orgId, a.id, -2, { source: "music_skip" });
+    await earn(s.orgId, b.id, 1, { source: "music_refund" });
+    const ra = await readRanking(pool, s.scope, a.sub, "member", "current", NOW);
+    expect(ra.ok && ra.value.items).toHaveLength(1);
+    expect(ra.ok && ra.value.items[0]).toMatchObject({ points: 50, rank: 1, isMe: true });
+    const rb = await readRanking(pool, s.scope, b.sub, "member", "current", NOW);
+    expect(rb.ok && rb.value.items.map((i) => i.displayName)).toEqual(["A"]);
+    expect(rb.ok && rb.value.own).toEqual({ rank: null, points: 0 });
+  });
+
+  it("EXPLAIN: earned-in-month query uses points_ledger_org_month_member_idx", async () => {
+    const s = await setup();
+    const m = await member(s.orgId, "A");
+    const sources = ["grant", "checkin", "purchase", "music_upload", "music_skip", "music_refund"];
+    for (let i = 0; i < 300; i++) {
+      const source = sources[i % sources.length];
+      const amount =
+        source === "music_refund" || source === "grant" || source === "checkin" ? 3 : -1;
+      const day = String(1 + (i % 28)).padStart(2, "0");
+      const month = i % 3 === 0 ? "11" : "12";
+      await earn(s.orgId, m.id, amount, { source, at: `2026-${month}-${day}T03:00:00Z` });
+    }
+    await pool.query("analyze points_ledger");
+    const c = await pool.connect();
+    try {
+      await c.query("begin");
+      await c.query("set local enable_seqscan = off");
+      const plan = await c.query(`explain ${RANKING_SQL}`, [s.orgId, "2026-12-01"]);
+      await c.query("rollback");
+      const text = plan.rows.map((r) => r["QUERY PLAN"]).join("\n");
+      expect(text).toContain("points_ledger_org_month_member_idx");
+    } finally {
+      c.release();
+    }
   });
 });

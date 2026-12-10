@@ -273,6 +273,10 @@ try {
     "1 later run applies wardrobe_shop",
     later.some((l) => l.includes("wardrobe_shop")),
   );
+  check(
+    "1 later run applies points_music_costs",
+    later.some((l) => l.includes("points_music_costs")),
+  );
   const second = await run();
   check("1 second run is up to date", second.length === 1 && second[0] === "up to date");
 
@@ -3405,7 +3409,9 @@ try {
       /** @type {{ org?: string, member?: string, source?: string, amount?: number, ref?: string, reason?: string | null, actor?: string, reverses?: string | null, createdAt?: string, earnMonth?: string }} */ o,
     ) => {
       const source = o.source ?? "grant";
-      const neg = source === "purchase" || source === "reversal";
+      const neg = ["purchase", "reversal", "music_upload", "music_queue", "music_skip"].includes(
+        source,
+      );
       return c
         .query(
           `insert into points_ledger (org_id, member_id, amount, source, ref, reason, actor, reverses, created_at, earn_month)
@@ -3474,6 +3480,7 @@ try {
       "points_settings_kudos_check",
       "points_settings_manager_budget_check",
       "points_settings_checkin_points_check",
+      "points_settings_music_prices_check",
     ];
     check(
       "33 both tables, named constraints, indexes and triggers exist",
@@ -3556,6 +3563,26 @@ try {
       "33 wrong sign refused (purchase +5)",
       await refusedPl({ source: "purchase", amount: 5 }, "23514", "points_ledger_sign_check"),
     );
+    for (const src of ["music_upload", "music_queue", "music_skip", "music_refund"]) {
+      const right = src === "music_refund" ? 1 : -1;
+      check(
+        `33 music source ${src} right sign accepted`,
+        (await tx(plq({ source: src, amount: right }), false)) === null,
+      );
+      check(
+        `33 music source ${src} wrong sign refused`,
+        await refusedPl({ source: src, amount: -right }, "23514", "points_ledger_sign_check"),
+      );
+      check(
+        `33 reversal of a ${src} row refused (reversal_rule)`,
+        await reversalOf(
+          { source: src, amount: right },
+          { amount: -right },
+          "23514",
+          "points_ledger_reversal_rule",
+        ),
+      );
+    }
     check(
       "33 blank ref refused",
       await refusedPl({ ref: " " }, "23514", "points_ledger_ref_check"),
@@ -3728,7 +3755,10 @@ try {
           r.checkin_early_on !== true ||
           r.checkin_early_points !== 5 ||
           r.checkin_on !== false ||
-          r.checkin_points !== 2
+          r.checkin_points !== 2 ||
+          r.music_upload_price !== 1 ||
+          r.music_queue_price !== 1 ||
+          r.music_skip_price !== 2
         ) {
           throw new Error("defaults differ");
         }
@@ -3739,6 +3769,17 @@ try {
       ["points 1001", "checkin_early_points", "1001", "points_settings_points_check"],
       ["checkin points 0", "checkin_points", "0", "points_settings_checkin_points_check"],
       ["checkin points 1001", "checkin_points", "1001", "points_settings_checkin_points_check"],
+      ["music upload price -1", "music_upload_price", "-1", "points_settings_music_prices_check"],
+      [
+        "music upload price 1001",
+        "music_upload_price",
+        "1001",
+        "points_settings_music_prices_check",
+      ],
+      ["music queue price -1", "music_queue_price", "-1", "points_settings_music_prices_check"],
+      ["music queue price 1001", "music_queue_price", "1001", "points_settings_music_prices_check"],
+      ["music skip price -1", "music_skip_price", "-1", "points_settings_music_prices_check"],
+      ["music skip price 1001", "music_skip_price", "1001", "points_settings_music_prices_check"],
       ["cutoff 545", "checkin_cutoff_minutes", "545", "points_settings_cutoff_check"],
       ["cutoff 1440", "checkin_cutoff_minutes", "1440", "points_settings_cutoff_check"],
       ["pair limit 11", "kudos_pair_limit", "11", "points_settings_kudos_check"],
@@ -3754,6 +3795,11 @@ try {
         `33 points_settings ${label} refused`,
         refused(await tx(ps(cols, vals), false), "23514", con),
       );
+    }
+    for (const col of ["music_upload_price", "music_queue_price", "music_skip_price"]) {
+      for (const v of ["0", "1000"]) {
+        check(`33 points_settings ${col} ${v} accepted`, (await tx(ps(col, v), false)) === null);
+      }
     }
     check(
       "33 second points_settings row for an org refused (23505)",

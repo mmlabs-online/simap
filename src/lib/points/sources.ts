@@ -9,6 +9,10 @@ export const POINTS_SOURCES = [
   "grant",
   "reversal",
   "purchase",
+  "music_upload",
+  "music_queue",
+  "music_skip",
+  "music_refund",
 ] as const;
 
 export type PointsSource = (typeof POINTS_SOURCES)[number];
@@ -20,7 +24,28 @@ export function isWorkDateSource(source: string): boolean {
   return (WORK_DATE_SOURCES as readonly string[]).includes(source);
 }
 
-/** Sources that count as earned: every source except `purchase`. */
+/** Negative spend rows (PTS-09 shop, PTS-12 music). */
+export const SPEND_SOURCES: readonly PointsSource[] = [
+  "purchase",
+  "music_upload",
+  "music_queue",
+  "music_skip",
+];
+
+/** Rows that never count as earned or in the ranking: spends and their refunds (PTS-01, PTS-12 Not earnings). */
+export const NOT_EARNED_SOURCES: readonly PointsSource[] = [...SPEND_SOURCES, "music_refund"];
+
+/** Negative rows (`points_ledger_sign_check`). */
+export const NEGATIVE_SOURCES: readonly PointsSource[] = [...SPEND_SOURCES, "reversal"];
+
+/** Rows a reversal may not point at (PTS-03, OQ-204; the DB trigger is the backstop). */
+export const NOT_REVERSIBLE_SOURCES: readonly PointsSource[] = [...NOT_EARNED_SOURCES, "reversal"];
+
+export function isNotReversible(source: string): boolean {
+  return (NOT_REVERSIBLE_SOURCES as readonly string[]).includes(source);
+}
+
+/** Sources that count as earned: every source except spends and their refunds. */
 export const EARNING_SOURCES: readonly PointsSource[] = POINTS_SOURCES.filter(
-  (s) => s !== "purchase",
+  (s) => !NOT_EARNED_SOURCES.includes(s),
 );

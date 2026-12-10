@@ -1,3 +1,4 @@
+import type { PointsSource } from "@/lib/points/sources";
 import { cookieNumber, cookies } from "./cookies";
 
 export const pointsCopy = {
@@ -126,7 +127,11 @@ export const pointsCopy = {
     grant: "Grant",
     reversal: "Reversal",
     purchase: "Purchase",
-  },
+    music_upload: "Track upload",
+    music_queue: "Track queued",
+    music_skip: "Skipped a track",
+    music_refund: "Track refund",
+  } satisfies Record<PointsSource, string>,
   grant: {
     button: "Grant",
     buttonLabel: (name: string) => `Grant cookies to ${name}`,

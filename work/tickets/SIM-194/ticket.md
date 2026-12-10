@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | db, security, architecture |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-10 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/419 |
 
 ## Goal
 Give the ledger and the points settings what PTS-12 needs to charge for the music lounge, without music spends or
@@ -58,4 +58,12 @@ refunds ever counting as earned cookies or lifting anyone in the ranking.
 ## Notes / answers from Ming
 - 2026-12-10: D182 (answers 1–8) and D183 ("theo mặc định hết": OQ-194 option (a), OQ-195 to OQ-204 defaults).
 
+- 2026-12-10: Plan approved (2026-12-10, batch 2026-12-10-6). Ming: "duyệt hết, theo mặc định; cho merge SIM-195, SIM-196, SIM-197, SIM-198" — every blocking question takes its default.
+
 ## Handoff
+
+### 2026-12-10 — claude — DONE
+- Agent calls: 5 (database-optimizer ×1 ~33k, software-architect ×1 ~40k, planner ×1 ~107k, implementer ×1 ~66k, reviewer ×1 ~61k, security-ai-generated-code-auditor ×1 ~43k; in/out split not reported)
+- Done: migration + shared source lists + earned/reversal filters + labels + schema-check; review PASS attempt 1, no security blockers; PR #419.
+- In progress / next: High tier — Ming reviews and merges #419; then `/run-batch --resume` builds SIM-195, SIM-197, SIM-196, SIM-198.
+- Gotchas: SIM-197 must remove the price-column exclusion in the points.db.test.ts column-map test; music writers skip zero-price rows.
