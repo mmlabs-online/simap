@@ -76,6 +76,8 @@ export const notificationsCopy = {
     mission_claim_approved: (p) =>
       `${claimOf(p)} was approved${p.amount ? `: you received ${p.amount} points` : ""}.${noteOf(p)}`,
     mission_claim_rejected: (p) => `${claimOf(p)} was rejected.${noteOf(p)}`,
+    kudos_received: (p) =>
+      `${p.sender || "Someone"} thanked you${p.amount ? `: +${p.amount} points` : ""}.`,
   } satisfies Record<NotificationKind, (p: NotificationPayload) => string>,
   reasons: {
     room_disabled: "the room was disabled",

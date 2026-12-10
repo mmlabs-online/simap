@@ -170,6 +170,23 @@ export function pointsGranted(
   };
 }
 
+/** NTF-01 / PTS-07: a member received kudos. Entity = the ledger row; payload `{amount, sender}`, never the reason. */
+export function kudosReceived(
+  memberId: string,
+  ledgerId: string,
+  p: { amount: number; sender: string | null },
+): NotificationEvent {
+  const payload: NotificationPayload = { amount: p.amount };
+  if (p.sender) payload.sender = [...p.sender].slice(0, SENDER_MAX).join("");
+  return {
+    memberId,
+    kind: "kudos_received",
+    entityType: "points",
+    entityId: ledgerId,
+    payload,
+  };
+}
+
 /** NTF-01 / OQ-142: an Admin reversed a ledger row of the member. `amount` is positive; entity = the reversal row. */
 export function pointsReversed(
   memberId: string,

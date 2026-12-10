@@ -4062,6 +4062,152 @@ try {
     refused(await tx(ntfIns("mission_claim_other", "points")), "23514", "notifications_kind_check"),
   );
 
+  // 38 kudos (SIM-171)
+  {
+    const kd = (/** @type {Record<string, unknown>} */ o = {}) => {
+      const v = {
+        id: randomUUID(),
+        from: m1.id,
+        to: m2.id,
+        reason: "Thanks",
+        points: 5,
+        createdAt: "2026-12-09T10:00:00Z",
+        week: "2026-12-07",
+        ...o,
+      };
+      return q(
+        `insert into kudos (org_id, id, from_member_id, to_member_id, reason, points, week, created_at)
+         values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [A.org, v.id, v.from, v.to, v.reason, v.points, v.week, v.createdAt],
+      );
+    };
+    const wantKudosConstraints = [
+      "kudos_pkey",
+      "kudos_from_member_fkey",
+      "kudos_to_member_fkey",
+      "kudos_not_self_check",
+      "kudos_reason_check",
+      "kudos_points_check",
+      "kudos_week_check",
+    ];
+    check(
+      "38 table, named constraints, indexes and triggers exist",
+      (await rows(`select 1 from pg_class where relname = 'kudos' and relkind = 'r'`)).length ===
+        1 &&
+        (await rows(`select 1 from pg_constraint where conname = any($1)`, [wantKudosConstraints]))
+          .length === wantKudosConstraints.length &&
+        (
+          await rows(
+            `select 1 from pg_indexes where indexname in ('kudos_org_from_week_idx',
+               'kudos_org_pair_created_idx', 'kudos_org_from_created_idx')`,
+          )
+        ).length === 3 &&
+        (
+          await rows(
+            `select tgname as n from pg_trigger where tgrelid = 'kudos'::regclass and not tgisinternal order by 1`,
+          )
+        )
+          .map((r) => r.n)
+          .join() === "kudos_no_change_trg,kudos_no_truncate_trg",
+    );
+    check("38 a valid kudos row is accepted", (await tx(kd(), false)) === null);
+    check(
+      "38 from = to refused (23514 kudos_not_self_check)",
+      refused(await tx(kd({ to: m1.id })), "23514", "kudos_not_self_check"),
+    );
+    check(
+      "38 week must be the UTC+7 ISO Monday of created_at (23514 kudos_week_check)",
+      refused(await tx(kd({ week: "2026-12-08" })), "23514", "kudos_week_check") &&
+        // Sunday 2026-12-13 17:00Z is Monday 00:00 UTC+7: the new week
+        refused(
+          await tx(kd({ createdAt: "2026-12-13T17:00:00Z", week: "2026-12-07" })),
+          "23514",
+          "kudos_week_check",
+        ) &&
+        (await tx(kd({ createdAt: "2026-12-13T17:00:00Z", week: "2026-12-14" }), false)) === null &&
+        (await tx(kd({ createdAt: "2026-12-13T16:59:59Z", week: "2026-12-07" }), false)) === null,
+    );
+    check(
+      "38 reason and points checks refuse bad values (23514)",
+      refused(await tx(kd({ reason: "" })), "23514", "kudos_reason_check") &&
+        refused(await tx(kd({ reason: " x" })), "23514", "kudos_reason_check") &&
+        refused(await tx(kd({ reason: "x".repeat(201) })), "23514", "kudos_reason_check") &&
+        refused(await tx(kd({ points: 0 })), "23514", "kudos_points_check") &&
+        refused(await tx(kd({ points: 1001 })), "23514", "kudos_points_check"),
+    );
+    check(
+      "38 duplicate (org, id) refused (23505); a member of another org refused (23503)",
+      refused(
+        await tx(async () => {
+          const id = randomUUID();
+          await kd({ id })();
+          await kd({ id })();
+        }),
+        "23505",
+        "kudos_pkey",
+      ) &&
+        refused(
+          await tx(
+            q(
+              `insert into kudos (org_id, id, from_member_id, to_member_id, reason, points, week, created_at)
+               values ($1, gen_random_uuid(), $2, $3, 'x', 5, '2026-12-07', '2026-12-09T10:00:00Z')`,
+              [B.org, m1.id, m2.id],
+            ),
+          ),
+          "23503",
+          "kudos_from_member_fkey",
+        ),
+    );
+    check(
+      "38 update, delete and truncate refused (55000 kudos_append_only)",
+      refused(
+        await tx(async () => {
+          await kd()();
+          await c.query(`update kudos set reason = 'y'`);
+        }, false),
+        "55000",
+        "kudos_append_only",
+      ) &&
+        refused(
+          await tx(async () => {
+            await kd()();
+            await c.query(`delete from kudos`);
+          }, false),
+          "55000",
+          "kudos_append_only",
+        ) &&
+        refused(await tx(q(`truncate kudos`), false), "55000", "kudos_append_only"),
+    );
+    check(
+      "38 kudos_received with entity type points accepted; every previous kind still accepted; unknown refused",
+      (await tx(async () => {
+        await ntfIns("kudos_received", "points", '{"amount":5,"sender":"Lan"}')();
+        for (const k of [
+          "seat_request_approved",
+          "seat_request_rejected",
+          "seat_assigned",
+          "seat_released",
+          "device_transfer_waiting",
+          "device_return_confirmed",
+          "device_extension_approved",
+          "device_extension_rejected",
+          "work_seat_request",
+          "work_device_return",
+          "work_device_extension",
+          "device_import_assigned",
+          "chat_mention",
+          "points_granted",
+          "points_reversed",
+          "mission_claim_approved",
+          "mission_claim_rejected",
+        ]) {
+          await ntfIns(k)();
+        }
+      }, false)) === null &&
+        refused(await tx(ntfIns("kudos_other", "points")), "23514", "notifications_kind_check"),
+    );
+  }
+
   // extras
   const reqIns = q(
     `insert into seat_requests (org_id, seat_id, subject_id, created_by_id) values ($1, $2, $3, $3)`,

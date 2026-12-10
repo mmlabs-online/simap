@@ -140,6 +140,9 @@ export const API_ERROR_CODES = [
   "already_claimed",
   "claim_not_pending",
   "invalid_mission",
+  "self_kudos",
+  "kudos_budget",
+  "kudos_pair_limit",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
@@ -150,7 +153,7 @@ export type ApiErrorBody = {
     rooms?: number;
     room?: string;
     cells?: string[];
-    /** grant_limit: which limit refused, its cap and the remaining monthly budget (null = no budget). */
+    /** grant_limit / kudos_budget / kudos_pair_limit: which limit refused, its cap and the remaining budget (null = no budget). */
     limit?: "per_grant" | "monthly";
     cap?: number;
     remaining?: number | null;
