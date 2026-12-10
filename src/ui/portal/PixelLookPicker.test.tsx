@@ -11,12 +11,13 @@ import {
   pickerLookWith,
   type PickerState,
 } from "./pixel-look-state";
-import { item, lookDtos, readyPicker, realAtlas, refs, U } from "./test-look";
+import { item, lookDtos, readyPicker, realAtlas, refs, shopOn, U } from "./test-look";
+import { SHOP_OFF, type ShopState } from "./wardrobe-shop-state";
 
 const copy = portalCopy.profile.character;
 
 const propsOf = (s: PickerState, p: Partial<PixelLookPickerProps> = {}): PixelLookPickerProps => ({
-  groups: s.dtos ? offered(s.dtos, s.saved) : null,
+  groups: s.dtos ? offered(s.dtos, s.saved, s.shop) : null,
   draft: s.draft,
   character: pickerLook(s),
   lookWith: (key, id) => pickerLookWith(s, key, id),
@@ -30,6 +31,9 @@ const propsOf = (s: PickerState, p: Partial<PixelLookPickerProps> = {}): PixelLo
   onChoose: () => {},
   onReset: () => {},
   onRetry: () => {},
+  shop: s.shop,
+  onUnlock: () => {},
+  onShopRetry: () => {},
   ...p,
 });
 const render = (s: PickerState = readyPicker(refs()), p: Partial<PixelLookPickerProps> = {}) =>
@@ -144,5 +148,94 @@ describe("PixelLookPicker", () => {
     dtos.items.items.face.push(item("face", null, { imageVersion: null }));
     const html = render(readyPicker(refs(), dtos));
     expect(count(fieldset(html, "face"), /type="radio"/g)).toBe(2);
+  });
+});
+
+describe("PixelLookPicker shop", () => {
+  const pricedDtos = () => {
+    const dtos = lookDtos();
+    dtos.items.items.top[0] = { ...dtos.items.items.top[0], price: 250 };
+    return dtos;
+  };
+  const withShop = (shop: ShopState, dtos = pricedDtos()) => {
+    const s = readyPicker(refs(), dtos);
+    return withShopState(s, shop);
+  };
+  const withShopState = (s: PickerState, shop: ShopState): PickerState => ({ ...s, shop });
+  const tee = (html: string) =>
+    html.match(/<button[^>]*aria-label="Unlock Tee for 250 points"[^>]*>/)?.[0] ?? "";
+
+  it("points off: no balance line, no price, no Unlock, no Owned heading; priced items are selectable", () => {
+    const html = render(withShop(SHOP_OFF));
+    expect(html).not.toContain("You have");
+    expect(html).not.toContain("250 points");
+    expect(html).not.toContain(copy.shop.unlock);
+    expect(html).not.toContain(`>${copy.shop.owned}<`);
+    expect(fieldset(html, "top")).not.toMatch(/aria-label="Tee, locked/);
+  });
+
+  it("shop on: balance line, locked card named with price, price as text with a lock icon", () => {
+    const html = render(withShop(shopOn()));
+    expect(html).toContain("You have 300 points");
+    expect(html).toContain('aria-label="Tee, locked, 250 points"');
+    expect(fieldset(html, "top")).toMatch(/<input[^>]*disabled=""[^>]*aria-label="Tee, locked/);
+    expect(html).toMatch(/lock[\s\S]{0,200}250 points/);
+  });
+
+  it("Unlock is a type=button sibling of the card label with an accessible name", () => {
+    const html = render(withShop(shopOn()));
+    expect(tee(html)).toContain('type="button"');
+    const label = html.match(/<label(?:(?!<\/label>).)*Tee.*?<\/label>/s)![0];
+    expect(label).not.toContain("Unlock");
+  });
+
+  it("short balance: Unlock aria-disabled, described by a visible reason", () => {
+    const html = render(withShop(shopOn({ spend: 210 })));
+    const b = tee(html);
+    expect(b).toContain('aria-disabled="true"');
+    const id = b.match(/aria-describedby="([^"]+)"/)![1];
+    expect(html).toContain(`id="${id}"`);
+    expect(html).toContain("You need 40 more points");
+  });
+
+  it("enough balance (equal to the price): not aria-disabled", () => {
+    expect(tee(render(withShop(shopOn({ spend: 250 }))))).not.toContain("aria-disabled");
+  });
+
+  it("owned items sit first under an Owned heading and are selectable", () => {
+    const dtos = pricedDtos();
+    const html = render(withShop(shopOn({ owned: [dtos.items.items.top[0].id] }), dtos));
+    const top = fieldset(html, "top");
+    expect(top).toContain(`>${copy.shop.owned}<`);
+    expect(top.indexOf(copy.shop.owned)).toBeLessThan(top.indexOf("Casual"));
+    expect(top).toContain('aria-label="Tee, owned"');
+    expect(top).not.toMatch(/<input[^>]*disabled[^>]*aria-label="Tee, owned"/);
+    expect(top).not.toContain("Unlock Tee");
+  });
+
+  it("locked=true (saving) disables Unlock", () => {
+    expect(tee(render(withShop(shopOn()), { locked: true }))).toContain(' disabled=""');
+  });
+
+  it("notice: status role for a status tone, alert for an error", () => {
+    const ok = render(withShop(shopOn({ notice: { tone: "status", text: "DONE" } })));
+    expect(ok).toMatch(/role="status"[^>]*>DONE</);
+    const bad = render(withShop(shopOn({ notice: { tone: "error", text: "BAD" } })));
+    expect(bad).toMatch(/role="alert"[^>]*>BAD</);
+  });
+
+  it("balance failed: message and Try again", () => {
+    const html = render(withShop(shopOn({ balanceStatus: "failed", spend: null })));
+    expect(html).toContain(copy.shop.balanceFailed);
+    expect(html).toContain(`>${copy.shop.retry}<`);
+  });
+
+  it("worn before pricing: price and Unlock shown, card not locked, keep hint", () => {
+    const dtos = pricedDtos();
+    const s = withShopState(readyPicker(refs({ top: dtos.items.items.top[0].id }), dtos), shopOn());
+    const html = render(s);
+    expect(html).not.toContain("Tee, locked");
+    expect(html).toContain("250 points");
+    expect(html).toContain(copy.shop.keepHint);
   });
 });

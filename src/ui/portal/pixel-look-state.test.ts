@@ -23,8 +23,10 @@ import {
   pickerSheetRefs,
   resetDraft,
   startBusy,
+  withShop,
 } from "./pixel-look-state";
-import { item, lookDtos, MEMBER, readyPicker, refs, U } from "./test-look";
+import { item, lookDtos, MEMBER, readyPicker, refs, shopOn, U } from "./test-look";
+import { SHOP_OFF } from "./wardrobe-shop-state";
 
 const copy = portalCopy.profile.character;
 const ids = (xs: { id: string }[]) => xs.map((x) => x.id);
@@ -211,5 +213,93 @@ describe("pickerLook", () => {
     const c = pickerLookWith(s, "top", U("item-upload"))!;
     expect(c.top?.item).toBe(`u-${U("item-upload")}-4`);
     expect(choose(s, "top", U("item-upload")).draft?.top).toBe(U("item-upload"));
+  });
+});
+
+describe("shop offers", () => {
+  const priced = () => {
+    const dtos = lookDtos();
+    dtos.items.items.top[0] = { ...dtos.items.items.top[0], price: 250 };
+    dtos.items.items.outfit[0] = { ...dtos.items.items.outfit[0], price: 100, hidden: true };
+    return dtos;
+  };
+  const TEE = U("item-tee");
+  const CASUAL = U("item-casual");
+  const find = (o: ReturnType<typeof offered>, id: string) => o.top.find((x) => x.id === id);
+
+  it("points off: no price, lock or owned marks; priced items are selectable", () => {
+    const o = offered(priced(), null, SHOP_OFF);
+    expect(find(o, TEE)).toEqual({ id: TEE, name: "Tee", slot: "top" });
+    const s = readyPicker(null, priced());
+    expect(choose(s, "top", TEE).draft?.top).toBe(TEE);
+  });
+
+  it("shop on: priced unowned -> price and lock; owned -> owned only; free -> plain", () => {
+    const dtos = priced();
+    dtos.items.items.outfit[1] = { ...dtos.items.items.outfit[1], price: 40 };
+    const o = offered(dtos, null, shopOn({ owned: [U("item-uniform-red")] }));
+    expect(find(o, TEE)).toMatchObject({ price: 250, lock: true });
+    expect(find(o, U("item-uniform-red"))).toMatchObject({ owned: true });
+    expect(find(o, U("item-uniform-red"))?.price).toBeUndefined();
+    expect(o.headwear[0].price).toBeUndefined();
+    expect(o.headwear[0].lock).toBeUndefined();
+  });
+
+  it("an owned hidden item with art is listed (also when off); an unowned hidden one is not", () => {
+    const dtos = priced();
+    expect(find(offered(dtos, null, shopOn()), CASUAL)).toBeUndefined();
+    expect(find(offered(dtos, null, shopOn({ owned: [CASUAL] })), CASUAL)).toMatchObject({
+      owned: true,
+    });
+    const off = { ...SHOP_OFF, owned: [CASUAL] };
+    const listed = find(offered(dtos, null, off), CASUAL);
+    expect(listed).toBeDefined();
+    expect(listed?.owned).toBeUndefined();
+  });
+
+  it("a priced item worn now keeps its price without a lock", () => {
+    const o = offered(priced(), refs({ top: TEE }), shopOn());
+    expect(find(o, TEE)?.price).toBe(250);
+    expect(find(o, TEE)?.lock).toBeUndefined();
+  });
+
+  it("owned unknown (null) while on: priced items are locked", () => {
+    const o = offered(priced(), null, shopOn({ owned: null, ownedStatus: "failed" }));
+    expect(find(o, TEE)?.lock).toBe(true);
+  });
+
+  it("choose refuses a locked id and accepts an owned hidden id", () => {
+    const s = withShop(readyPicker(refs(), priced()), shopOn({ owned: [CASUAL] }));
+    expect(choose(s, "top", TEE).draft).toBe(s.draft);
+    expect(choose(s, "top", CASUAL).draft?.top).toBe(CASUAL);
+  });
+
+  it("withShop drops a draft id that became locked; a worn one is kept", () => {
+    const s = readyPicker(null, priced());
+    const picked = choose(s, "top", TEE);
+    expect(picked.draft?.top).toBe(TEE);
+    expect(withShop(picked, shopOn()).draft?.top).toBeUndefined();
+    const worn = readyPicker(refs({ top: TEE }), priced());
+    expect(withShop(worn, shopOn()).draft?.top).toBe(TEE);
+  });
+
+  it("owned load after the gate keeps an owned draft id", () => {
+    const s = choose(readyPicker(null, priced()), "top", TEE);
+    expect(withShop(s, shopOn({ owned: [TEE] })).draft?.top).toBe(TEE);
+  });
+
+  it("item_locked maps to its message and triggers an options reload", () => {
+    expect(pickerErrorMessage("item_locked")).toBe(copy.errors.itemLocked);
+    const s = afterSave(readyPicker(refs()), { ok: false, code: "item_locked" } as never);
+    expect(needsOptionsReload(s)).toBe(true);
+    expect(s.notice?.text).toBe(copy.errors.itemLocked);
+  });
+
+  it("pickerSheetRefs includes an owned hidden item with a sheet", () => {
+    const dtos = lookDtos();
+    dtos.items.items.top.push(item("top", null, { hidden: true }));
+    const id = U("item-upload");
+    const s = { ...readyPicker(null, dtos), shop: shopOn({ owned: [id] }) };
+    expect(pickerSheetRefs(s).map((r) => r.id)).toContain(id);
   });
 });

@@ -6,6 +6,7 @@ import type { SpriteManifest } from "@/lib/sprites/types";
 import type { WardrobeItemDto, WardrobeSlot } from "@/lib/wardrobe/types";
 import { options } from "../characters/test-options";
 import type { Atlas } from "../roomlayout/loadAtlas";
+import { SHOP_OFF, type ShopState } from "./wardrobe-shop-state";
 import {
   initialPicker,
   loaded,
@@ -98,3 +99,14 @@ export const emptyAtlas = {
   manifest: { tile: 32, frames: {}, layers: [] } as unknown as SpriteManifest,
   image: {} as HTMLImageElement,
 } as Atlas;
+
+/** A shop state with points on and a loaded balance and owned list (tests only). */
+export const shopOn = (over: Partial<ShopState> = {}): ShopState => ({
+  ...SHOP_OFF,
+  on: true,
+  owned: [],
+  ownedStatus: "ready",
+  spend: 300,
+  balanceStatus: "ready",
+  ...over,
+});

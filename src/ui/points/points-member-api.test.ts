@@ -121,3 +121,57 @@ describe("errors", () => {
     });
   });
 });
+
+describe("wardrobe shop", () => {
+  const UNLOCK = {
+    unlock: { itemId: "a/b", price: 250, unlockedAt: "2026-12-10T00:00:00Z" },
+    spend: 50,
+  };
+
+  it("unlockItem posts exactly { requestId } to the encoded item path; 201 and 200 are ok", async () => {
+    for (const status of [201, 200]) {
+      const a = fake(() => jsonRes(UNLOCK, status));
+      expect(await a.api.unlockItem("a/b", ID)).toEqual({ ok: true, value: UNLOCK, status });
+      expect(a.calls[0][0]).toBe("/api/wardrobe-items/a%2Fb/unlock");
+      expect(a.calls[0][1]?.method).toBe("POST");
+      expect(JSON.parse(String(a.calls[0][1]?.body))).toEqual({ requestId: ID });
+    }
+  });
+
+  it("unlockItem keeps code and status of a refusal; malformed 2xx is internal; network error has status null", async () => {
+    const err = (code: string, status: number) => jsonRes({ error: { code } }, status);
+    expect(await fake(() => err("not_enough_points", 422)).api.unlockItem("x", ID)).toEqual({
+      ok: false,
+      code: "not_enough_points",
+      status: 422,
+    });
+    expect(await fake(() => err("already_unlocked", 409)).api.unlockItem("x", ID)).toEqual({
+      ok: false,
+      code: "already_unlocked",
+      status: 409,
+    });
+    expect(await fake(() => jsonRes({ spend: 1 }, 201)).api.unlockItem("x", ID)).toEqual({
+      ok: false,
+      code: "internal",
+      status: 201,
+    });
+    const down = createPointsMemberApi((async () => {
+      throw new Error("x");
+    }) as unknown as ApiFetch);
+    expect(await down.unlockItem("x", ID)).toEqual({
+      ok: false,
+      code: "unavailable",
+      status: null,
+    });
+  });
+
+  it("ownedItems: GET the unlocks path and read itemIds; a non-array is internal", async () => {
+    const a = fake(() => jsonRes({ itemIds: ["a", "b"] }));
+    expect(await a.api.ownedItems()).toMatchObject({ ok: true, value: { itemIds: ["a", "b"] } });
+    expect(a.calls[0][0]).toBe("/api/me/wardrobe-unlocks");
+    expect(await fake(() => jsonRes({ itemIds: "a" })).api.ownedItems()).toMatchObject({
+      ok: false,
+      code: "internal",
+    });
+  });
+});

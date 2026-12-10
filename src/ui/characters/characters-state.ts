@@ -14,12 +14,14 @@ import type { SpriteManifest } from "@/lib/sprites/types";
 import { uploadedItemKey } from "@/lib/sprites/wardrobe";
 import { atLeastTier, type Tier } from "@/lib/tier";
 import {
+  WARDROBE_LIMITS,
   type WardrobeItemDto,
   type WardrobeItemsDto,
   type WardrobeSlot,
 } from "@/lib/wardrobe/types";
 import { normaliseHex } from "@/lib/validate/character-options";
 import { text } from "@/lib/validate/map-item";
+import { formatPoints } from "../points/history-format";
 import { previewOpsOfLook, type Boxed } from "../portal/pixel-look-preview";
 import { apiErrorMessage } from "../copy/api";
 import { charactersCopy } from "../copy/characters";
@@ -235,7 +237,14 @@ export function samplePreview(
 
 // Items (wardrobe)
 
-export type ItemEditing = { slot: WardrobeSlot; id: string; draft: string; error: string | null };
+/** An open inline edit of one item row: the name (`field` absent) or the price (draft is the raw text). */
+export type ItemEditing = {
+  slot: WardrobeSlot;
+  id: string;
+  draft: string;
+  error: string | null;
+  field?: "price";
+};
 /** The last refused item write; `rowId` null means the slot list itself (reorder). */
 export type ItemError = { slot: WardrobeSlot; rowId: string | null; message: string };
 
@@ -286,12 +295,43 @@ export function itemErrorMessage(code: string): string {
   }
 }
 
+/** The price twin of `itemErrorMessage`: a refused price names the 1 to 10,000 rule. */
+export function priceErrorMessage(code: string): string {
+  return code === "invalid_option" ? charactersCopy.row.priceError : itemErrorMessage(code);
+}
+
+export type PricePlan =
+  | { kind: "invalid" }
+  | { kind: "noop" }
+  | { kind: "patch"; body: { price: number | null } };
+
+/** Empty clears the price (free); else whole points from `priceMin` to `priceMax`. */
+export function pricePlan(current: number | null, raw: string): PricePlan {
+  const t = raw.trim();
+  let price: number | null = null;
+  if (t !== "") {
+    if (!/^[0-9]+$/.test(t)) return { kind: "invalid" };
+    price = Number(t);
+    if (price < WARDROBE_LIMITS.priceMin || price > WARDROBE_LIMITS.priceMax) {
+      return { kind: "invalid" };
+    }
+  }
+  return price === current ? { kind: "noop" } : { kind: "patch", body: { price } };
+}
+
+/** The row's price as text, so it is never shown by colour alone. */
+export const priceText = (price: number | null): string =>
+  price === null ? charactersCopy.items.free : charactersCopy.items.priceTag(formatPoints(price));
+
 /** `reload` is true when the list the Admin saw is stale (a refused order). */
-export function settleItem(result: { ok: true } | { ok: false; code: string }): Settled {
+export function settleItem(
+  result: { ok: true } | { ok: false; code: string },
+  messageOf: (code: string) => string = itemErrorMessage,
+): Settled {
   if (result.ok || result.code === "not_found") return { kind: "done" };
   return {
     kind: "error",
-    message: itemErrorMessage(result.code),
+    message: messageOf(result.code),
     reload: result.code === "invalid_order",
   };
 }

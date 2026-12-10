@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-176, SIM-149 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 2 |
 | Created | 2026-12-09 |
-| Claimed by | — |
-| PR | — |
+| Claimed by | |
+| PR | https://github.com/mmlabs-online/simap/pull/413 |
 
 ## Goal
 Admins price items on the Characters page; members see prices, unlock items and keep what they own.
@@ -44,6 +44,15 @@ Admins price items on the Characters page; members see prices, unlock items and 
 - Manual: Admin and member walk-through in `pnpm dev`.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-10, batch 2026-12-10-4); questions 1–8 answered with the plan defaults (purchase ref = request id; owned items stay wearable when hidden; no split).
+- Merge approved (2026-12-10, batch 2026-12-10-4)
 Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket cho PTS-06 đến PTS-09").
 
 ## Handoff
+
+### 2026-12-10 — claude — DONE
+- Agent calls: 8, tokens ~651k (frontend-developer×1 opus 90k, ux-architect×1 opus 87k, planner×1 opus 129k, implementer×2 opus 124k+22k, reviewer×2 opus 72k+26k, plus 101k for attempt bookkeeping excluded)
+- Done: Admin price field, picker lock/Unlock/Owned, confirm dialog; review REWORK attempt 1 (memo deps, negative balance-after), PASS attempt 2. PR #413.
+- In progress / next: merge rule after CI.
+- Gotchas: hook wiring untested without a DOM; Ming walk-through listed in the PR.
+

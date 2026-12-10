@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ColourKind } from "@/lib/character-options/types";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { charactersCopy } from "../copy/characters";
+import { formatPoints } from "../points/history-format";
 import type { AvatarView } from "@/lib/sprites/avatar";
 import { useAtlas } from "../roomlayout/useAtlas";
 import { useSession } from "../session";
@@ -30,6 +31,8 @@ import {
   listOf,
   moveId,
   renamePlan,
+  pricePlan,
+  priceErrorMessage,
   sampleLook,
   samplePreview,
   settleItem,
@@ -66,6 +69,8 @@ const NO_ITEMS: ItemsViewProps = {
     onRenameChange: noop,
     onRenameSave: noop,
     onRenameCancel: noop,
+    onPriceStart: noop,
+    onPriceSave: noop,
     onToggleHidden: noop,
     onMove: noop,
     onUpload: noop,
@@ -219,6 +224,7 @@ function CharactersLoaded() {
       key: string,
       run: WriteRun,
       onDone: string,
+      messageOf?: (code: string) => string,
     ): Promise<WriteOutcome> => {
       setBusy(key);
       setError(null);
@@ -227,7 +233,7 @@ function CharactersLoaded() {
       return holdLock(
         () => setBusy(null),
         async (): Promise<WriteOutcome> => {
-          const settled = settleItem(await run());
+          const settled = settleItem(await run(), messageOf);
           if (settled.kind === "done") {
             setStatus(onDone);
             await reloadItems();
@@ -288,6 +294,44 @@ function CharactersLoaded() {
           id,
           () => wardrobeApi.patchItem(id, plan.body),
           charactersCopy.status.renamed(plan.body.name),
+        );
+        if (r.done) setItemEditing(null);
+        else if (r.message) setItemEditing((e) => (e ? { ...e, error: r.message } : e));
+      })();
+    },
+    onPriceStart: (item) => {
+      setError(null);
+      setItemError(null);
+      setEditing(null);
+      setItemEditing({
+        slot: item.slot,
+        id: item.id,
+        field: "price",
+        draft: item.price === null ? "" : String(item.price),
+        error: null,
+      });
+    },
+    onPriceSave: () => {
+      if (!itemEditing || !itemsData) return;
+      const { slot, id } = itemEditing;
+      const row = itemsOf(itemsData, slot).find((i) => i.id === id);
+      if (!row) return setItemEditing(null);
+      const plan = pricePlan(row.price, itemEditing.draft);
+      if (plan.kind === "invalid") {
+        return setItemEditing({ ...itemEditing, error: charactersCopy.row.priceError });
+      }
+      if (plan.kind === "noop") return setItemEditing(null);
+      const { price } = plan.body;
+      void (async () => {
+        const r = await writeItem(
+          slot,
+          id,
+          id,
+          () => wardrobeApi.patchItem(id, plan.body),
+          price === null
+            ? charactersCopy.status.madeFree(row.name)
+            : charactersCopy.status.priced(row.name, formatPoints(price)),
+          priceErrorMessage,
         );
         if (r.done) setItemEditing(null);
         else if (r.message) setItemEditing((e) => (e ? { ...e, error: r.message } : e));

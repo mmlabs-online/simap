@@ -19,6 +19,8 @@ import {
   pickerLookWith,
 } from "./pixel-look-state";
 import { PixelLookPicker } from "./PixelLookPicker";
+import { WardrobeUnlockDialog } from "./WardrobeUnlockDialog";
+import { unlockCheck } from "./wardrobe-shop-state";
 import { profileOutcome } from "./portal-state";
 import { footerStatus, nameDirty } from "./profile-draft";
 import { PushCard } from "../push/PushCard";
@@ -186,53 +188,76 @@ function ProfileForm({
   const locked = busy || look.state.busy !== null || isLoading(look.state);
 
   return (
-    <form
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        void saveAll();
-      }}
-    >
-      <ProfileTabView
-        name={draftName}
-        email={email}
-        tier={tier}
-        orgName={orgName}
-        nameError={nameError}
-        onNameChange={(v) => {
-          setDraftName(v);
-          setNameError(null);
+    <>
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          void saveAll();
         }}
-        busy={busy}
-        photo={<ProfilePhoto name={savedName} />}
-        character={
-          hasLook ? (
-            <PixelLookPicker
-              groups={look.state.dtos ? offered(look.state.dtos, look.state.saved) : null}
-              draft={look.state.draft}
-              character={pickerLook(look.state)}
-              lookWith={(key, id) => pickerLookWith(look.state, key, id)}
-              isDerived={isDerived(look.state)}
-              optionsStatus={look.state.optionsStatus}
-              lookFailed={look.state.lookStatus === "failed"}
-              locked={locked}
-              canReset={canReset(look.state)}
-              atlas={look.atlas}
-              atlasFailed={look.atlasFailed}
-              onChoose={look.choose}
-              onReset={look.resetDraft}
-              onRetry={look.retryOptions}
-            />
-          ) : null
+      >
+        <ProfileTabView
+          name={draftName}
+          email={email}
+          tier={tier}
+          orgName={orgName}
+          nameError={nameError}
+          onNameChange={(v) => {
+            setDraftName(v);
+            setNameError(null);
+          }}
+          busy={busy}
+          photo={<ProfilePhoto name={savedName} />}
+          character={
+            hasLook ? (
+              <PixelLookPicker
+                groups={
+                  look.state.dtos
+                    ? offered(look.state.dtos, look.state.saved, look.state.shop)
+                    : null
+                }
+                draft={look.state.draft}
+                character={pickerLook(look.state)}
+                lookWith={(key, id) => pickerLookWith(look.state, key, id)}
+                isDerived={isDerived(look.state)}
+                optionsStatus={look.state.optionsStatus}
+                lookFailed={look.state.lookStatus === "failed"}
+                locked={locked}
+                canReset={canReset(look.state)}
+                atlas={look.atlas}
+                atlasFailed={look.atlasFailed}
+                onChoose={look.choose}
+                onReset={look.resetDraft}
+                onRetry={look.retryOptions}
+                shop={look.state.shop}
+                onUnlock={look.shop.openUnlock}
+                onShopRetry={look.shop.retry}
+              />
+            ) : null
+          }
+          push={hasLook ? <PushCard /> : null}
+          footer={{
+            status: footerStatus({ busy, dirty, errors }),
+            canSave: dirty,
+            canCancel: dirty,
+          }}
+          onCancel={cancel}
+        />
+      </form>
+      {/* A sibling of the profile form: its own form must not nest in it or bubble a submit into saveAll. */}
+      <WardrobeUnlockDialog
+        item={look.confirmItem}
+        spend={look.state.shop.spend}
+        submitting={look.state.shop.unlocking}
+        error={look.state.shop.dialogError}
+        check={
+          look.confirmItem
+            ? unlockCheck(look.state.shop, look.confirmItem.price)
+            : { ok: false, reason: "loading" }
         }
-        push={hasLook ? <PushCard /> : null}
-        footer={{
-          status: footerStatus({ busy, dirty, errors }),
-          canSave: dirty,
-          canCancel: dirty,
-        }}
-        onCancel={cancel}
+        onClose={look.shop.closeUnlock}
+        onConfirm={() => void look.shop.confirmUnlock()}
       />
-    </form>
+    </>
   );
 }
