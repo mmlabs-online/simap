@@ -624,6 +624,28 @@ describe("org", () => {
     expect(await s.store.getToken()).toBe("tok1");
   });
 
+  it("mintForOrg returns a token without changing the current token or org", async () => {
+    const s = setup({ org: X });
+    const cur = await s.store.getToken();
+    const minted = await s.store.mintForOrg(Y.toUpperCase());
+    expect(s.client.token).toHaveBeenLastCalledWith(ID, Y);
+    expect(minted).not.toBe(cur);
+    expect(s.store.orgId()).toBe(X);
+    expect(await s.store.getToken()).toBe(cur);
+    expect(s.orgStorage.write).not.toHaveBeenCalled();
+  });
+
+  it("mintForOrg rejects with the AuthError and leaves the session intact", async () => {
+    const s = setup({ org: X });
+    const cur = await s.store.getToken();
+    s.client.token.mockRejectedValueOnce({ code: "org_access_denied", orgId: Y });
+    await expect(s.store.mintForOrg(Y)).rejects.toMatchObject({ code: "org_access_denied" });
+    expect(s.orgStorage.clear).not.toHaveBeenCalled();
+    expect(s.store.orgId()).toBe(X);
+    expect(s.store.accountId()).toBe(ID);
+    expect(await s.store.getToken()).toBe(cur);
+  });
+
   it("selectOrg drops an in-flight /token of the old org: its late answer is not stored", async () => {
     const s = setup({ org: X });
     let release!: () => void;

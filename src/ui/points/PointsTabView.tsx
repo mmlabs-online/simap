@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { PointsBalanceDto } from "@/lib/points/history";
 import { apiErrorMessage } from "../copy/api";
 import { pointsCopy } from "../copy/points";
@@ -13,6 +14,8 @@ export type PointsTabViewProps = {
   errorCode: string | null;
   onRetry: () => void;
   history: HistoryListProps;
+  /** The cross-org total (PTS-08), rendered below the card. */
+  crossOrg?: ReactNode;
 };
 
 /** The My Portal Points tab body: card and paged history. Pure. */
@@ -37,6 +40,7 @@ export function PointsTabView(p: PointsTabViewProps) {
       {p.status === "ready" && p.balance && (
         <PointsCard balance={p.balance} title={pointsCopy.tab.title} />
       )}
+      {p.crossOrg}
       <RankingLink />
       <Card className="flex flex-col gap-3 p-4">
         <h2 className="text-subtitle text-text-primary">
