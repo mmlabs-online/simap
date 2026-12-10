@@ -29,6 +29,8 @@ const itemHandlers = {
   onRenameChange: noop,
   onRenameSave: noop,
   onRenameCancel: noop,
+  onPriceStart: noop,
+  onPriceSave: noop,
   onToggleHidden: noop,
   onMove: noop,
   onUpload: noop,
@@ -233,6 +235,37 @@ describe("CharactersView", () => {
       expect(itemRow(html, "Glasses 1")).not.toContain(`>${charactersCopy.items.recolourable}<`);
       expect(itemRow(html, "Glasses 2")).toContain(`>${charactersCopy.hidden}<`);
       expect(html).toContain(charactersCopy.counts(1, 1));
+    });
+
+    it("a priced row shows '250 points' and a free row 'Free' as text", () => {
+      const html = render({
+        items: itemsProps({
+          data: wardrobeItems({ face: [item("face", 0, { price: 250 }), item("face", 1)] }),
+        }),
+      });
+      expect(itemRow(html, "Glasses 1")).toContain(">250 points<");
+      expect(itemRow(html, "Glasses 2")).toContain(`>${charactersCopy.items.free}<`);
+    });
+
+    it("Price button is labelled and disabled while a write is in flight", () => {
+      expect(off(button(render(), "Set the price of Glasses 1"))).toBe(false);
+      const busy = render({ items: itemsProps(), busy: "face-1" });
+      expect(off(button(busy, "Set the price of Glasses 1"))).toBe(true);
+    });
+
+    it("price editor: labelled field, hint linked, error alert, Save and Cancel; no rename field", () => {
+      const html = render({
+        items: itemsProps({
+          editing: { slot: "face", id: "face-0", field: "price", draft: "250", error: "PRICEERR" },
+        }),
+      });
+      expect(html).toContain(charactersCopy.row.priceField);
+      expect(html).toContain(charactersCopy.row.priceHint);
+      expect(html).toContain('inputMode="numeric"');
+      expect(html).toMatch(/aria-describedby="[^"]*-hint [^"]*-edit"/);
+      expect(html).toMatch(/role="alert"[^>]*>PRICEERR</);
+      expect(html).toContain(`>${charactersCopy.row.save}<`);
+      expect(html).not.toContain(`>${charactersCopy.row.renameField}<`);
     });
 
     it("move buttons: first Up and last Down disabled; no last-visible hint", () => {

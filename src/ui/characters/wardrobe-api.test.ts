@@ -46,6 +46,14 @@ describe("wardrobe-api", () => {
     expect(body(a.calls[0])).toEqual({ hidden: true });
   });
 
+  it("patchItem sends { price: 250 } and { price: null } as JSON", async () => {
+    const a = api(() => jsonRes(item("face", 0)));
+    await a.api.patchItem("face-0", { price: 250 });
+    await a.api.patchItem("face-0", { price: null });
+    expect(body(a.calls[0])).toEqual({ price: 250 });
+    expect(body(a.calls[1])).toEqual({ price: null });
+  });
+
   it("reorderItems PUTs {slot, ids}, reads the items key and returns 422 invalid_order", async () => {
     const list = [item("face", 1), item("face", 0)];
     const a = api(() => jsonRes({ items: list }));
