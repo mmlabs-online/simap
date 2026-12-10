@@ -17,6 +17,7 @@ const item = (n: number, memberId = "m1", durationMs = 1000): LoungeItem => ({
   trackId: `t${n}`,
   memberId,
   durationMs,
+  paid: 0,
 });
 const state = (items: LoungeItem[], start = T0): LoungeState => ({
   workDate: WD,
@@ -96,6 +97,17 @@ describe("planAdd", () => {
     const s = state(items);
     expect(planAdd(s, item(51, "m9"), T0)).toEqual({ ok: false, code: "queue_full" });
     expect(planAdd(s, item(51, "m0"), T0)).toEqual({ ok: false, code: "queue_limit" });
+  });
+});
+
+describe("paid", () => {
+  it("planAdd keeps paid and id on the appended item; trim and removeItem keep paid", () => {
+    const paid = { ...item(2, "m2"), paid: 3 };
+    const r = planAdd(state([item(1)]), paid, T0 + 5);
+    expect(r.ok && r.next.items[1]).toEqual(paid);
+    const s = state([item(1), paid]);
+    expect(trim(s, (x) => x.id === "i1", T0 + 5).next?.items).toEqual([paid]);
+    expect(removeItem(s, "i1", T0 + 5).next?.items).toEqual([paid]);
   });
 });
 

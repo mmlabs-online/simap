@@ -58,8 +58,9 @@ const mk = () => ({ store: createPlaybackStore(), queue: createRoomQueue(), now:
 let deps = mk();
 let lounge = createLoungeStore();
 
-const it1: LoungeItem = { id: "i1", trackId: T1, memberId: M1, durationMs: 1000 };
-const it2: LoungeItem = { id: "i2", trackId: T2, memberId: M2, durationMs: 2000 };
+const it1: LoungeItem = { id: "i1", trackId: T1, memberId: M1, durationMs: 1000, paid: 0 };
+const it2: LoungeItem = { id: "i2", trackId: T2, memberId: M2, durationMs: 2000, paid: 0 };
+const ITEM = { id: "item-up", paid: 1 };
 const seed = (items: LoungeItem[], start = T0, workDate = WD): LoungeState => {
   const s = { workDate, headStartedAtMs: start, items };
   lounge.set(ORG, ROOM, s);
@@ -345,6 +346,7 @@ describe("member upload: reserve and append", () => {
         trackId: `t${m}${i}`,
         memberId: m,
         durationMs: 600_000,
+        paid: 0,
       }));
     const seedFull = (items: LoungeItem[]) => {
       tracks = items.map((x) => ({
@@ -378,11 +380,11 @@ describe("member upload: reserve and append", () => {
     const r = await reserve();
     if (!r.ok) throw new Error("reserve");
     expect(lounge.reserved(ORG, ROOM)).toEqual([M1]);
-    const a = await appendUploadedTrack(txDb, scope, ROOM, r.value, TRACK, deps, lounge);
+    const a = await appendUploadedTrack(txDb, scope, ROOM, r.value, TRACK, ITEM, deps, lounge);
     expect(lounge.reserved(ORG, ROOM)).toEqual([]);
     expect(signal).toHaveBeenCalledTimes(1);
     expect(
-      a.ok && a.value?.queue.map((x) => [x.track.id, x.addedBy.memberId, x.addedBy.name]),
+      a.ok && a.value.state?.queue.map((x) => [x.track.id, x.addedBy.memberId, x.addedBy.name]),
     ).toEqual([
       [T1, M1, "An"],
       [T2, M1, "An"],
@@ -394,8 +396,8 @@ describe("member upload: reserve and append", () => {
     seed([it1]);
     const r = await reserve();
     if (!r.ok) throw new Error("reserve");
-    const a = await appendUploadedTrack(txDb, scope, ROOM, r.value, TRACK, deps, lounge);
-    const last = a.ok ? a.value?.queue.at(-1) : undefined;
+    const a = await appendUploadedTrack(txDb, scope, ROOM, r.value, TRACK, ITEM, deps, lounge);
+    const last = a.ok ? a.value.state?.queue.at(-1) : undefined;
     expect(last).toMatchObject({
       uploadedBy: { name: "An", deactivated: false },
       uploadedAt: "2026-03-05T17:30:00.000Z",
@@ -407,18 +409,37 @@ describe("member upload: reserve and append", () => {
     seed([it1], T0, "2026-12-07");
     const r = await reserve();
     if (!r.ok) throw new Error("reserve");
-    const a = await appendUploadedTrack(txDb, scope, ROOM, r.value, TRACK, deps, lounge);
-    expect(a.ok && a.value?.queue.map((x) => x.track.id)).toEqual([T2]);
+    const a = await appendUploadedTrack(txDb, scope, ROOM, r.value, TRACK, ITEM, deps, lounge);
+    expect(a.ok && a.value.state?.queue.map((x) => x.track.id)).toEqual([T2]);
     expect(lounge.get(ORG, ROOM)).toMatchObject({ workDate: WD, headStartedAtMs: T0 });
   });
 
-  it("append in a room no longer a lounge, or disabled: value null, no queue write, reservation released", async () => {
+  it("append not queued (not a lounge, 404) returns queued false with no store write", async () => {
+    const r = await reserve();
+    if (!r.ok) throw new Error("reserve");
+    room = { ...room, lounge: false };
+    const a = await appendUploadedTrack(txDb, scope, ROOM, r.value, TRACK, ITEM, deps, lounge);
+    expect(a).toEqual({ ok: true, value: { queued: false, state: null } });
+    expect(lounge.get(ORG, ROOM)).toBeUndefined();
+    room = { disabled: false, lounge: true, has_jukebox: false };
+  });
+
+  it("append keeps the item id and paid; the queued item carries them", async () => {
+    seed([it1]);
+    const r = await reserve();
+    if (!r.ok) throw new Error("reserve");
+    const a = await appendUploadedTrack(txDb, scope, ROOM, r.value, TRACK, ITEM, deps, lounge);
+    expect(a.ok && a.value.queued).toBe(true);
+    expect(lounge.get(ORG, ROOM)?.items.at(-1)).toMatchObject({ id: ITEM.id, paid: 1 });
+  });
+
+  it("append in a room no longer a lounge, or disabled: queued false, no queue write, reservation released", async () => {
     for (const next of [{ lounge: false }, { disabled: true }]) {
       const r = await reserve();
       if (!r.ok) throw new Error("reserve");
       room = { ...room, ...next };
-      const a = await appendUploadedTrack(txDb, scope, ROOM, r.value, TRACK, deps, lounge);
-      expect(a).toEqual({ ok: true, value: null });
+      const a = await appendUploadedTrack(txDb, scope, ROOM, r.value, TRACK, ITEM, deps, lounge);
+      expect(a).toEqual({ ok: true, value: { queued: false, state: null } });
       expect(lounge.get(ORG, ROOM)).toBeUndefined();
       expect(lounge.reserved(ORG, ROOM)).toEqual([]);
       room = { disabled: false, lounge: true, has_jukebox: false };

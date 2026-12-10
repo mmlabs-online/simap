@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const getPool = vi.fn<() => unknown>(() => ({}));
 const reserveLoungeUpload = vi.fn();
 const uploadToLounge = vi.fn();
+const replayLoungeUpload = vi.fn();
 const readMusic = vi.fn();
 vi.mock("@/server/db/pool", () => ({ getPool: () => getPool() }));
 vi.mock("@/server/drive/drive", () => ({ getDrive: () => ({}) }));
@@ -11,6 +12,7 @@ vi.mock("@/server/music/lounge", () => ({
 }));
 vi.mock("@/server/music/lounge-upload", () => ({
   uploadToLounge: (...a: unknown[]) => uploadToLounge(...a),
+  replayLoungeUpload: (...a: unknown[]) => replayLoungeUpload(...a),
 }));
 vi.mock("@/server/music/playback", () => ({ readMusic: (...a: unknown[]) => readMusic(...a) }));
 
@@ -18,6 +20,7 @@ const { POST } = await import("./route");
 
 const ISSUER = "https://api.mmlabs.online";
 const ID = "5b0c9a4e-1f3d-4c6a-9d2e-7a8b1c2d3e4f";
+const RID = "8b0c9a4e-1f3d-4c6a-9d2e-7a8b1c2d3e4f";
 const SA_KEY = "simap:super-admin";
 
 const fakeAuth = (orgRoles: string[], superAdmin = false) => {
@@ -114,9 +117,11 @@ const refuse = (status: number, code: string) => ({ ok: false, status, code });
 
 beforeEach(() => {
   getPool.mockImplementation(() => ({}));
-  for (const f of [reserveLoungeUpload, uploadToLounge, readMusic, release]) f.mockReset();
+  for (const f of [reserveLoungeUpload, uploadToLounge, replayLoungeUpload, readMusic, release])
+    f.mockReset();
   reserveLoungeUpload.mockImplementation(async () => reserved());
   uploadToLounge.mockResolvedValue({ ok: true, value: { track, state } });
+  replayLoungeUpload.mockResolvedValue(null);
   fakeAuth(["simap:user"]);
 });
 afterEach(() => {
@@ -203,6 +208,69 @@ describe("POST /api/rooms/[id]/music/queue/upload", () => {
       [409, "member_quota"],
       [502, "drive_error"],
       [503, "unavailable"],
+    ] as const) {
+      release.mockClear();
+      uploadToLounge.mockResolvedValueOnce(refuse(status, code));
+      expect(await json(await upload(mp3()))).toEqual(err(status, code));
+      expect(release).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("passes { requestId, expectedPrice } to the service; both null when absent", async () => {
+    await upload(mp3());
+    expect(uploadToLounge.mock.calls.at(-1)![7]).toEqual({ requestId: null, expectedPrice: null });
+    expect(replayLoungeUpload).not.toHaveBeenCalled();
+    await upload(mp3(), { qs: `${QS}&requestId=${RID}&expectedPrice=2` });
+    expect(uploadToLounge.mock.calls.at(-1)![7]).toEqual({ requestId: RID, expectedPrice: 2 });
+    expect(replayLoungeUpload.mock.calls[0]!.slice(2)).toEqual(["s1", RID]);
+  });
+
+  it("a requestId replay answers 200 { track, state } before the reservation; the body is never read", async () => {
+    replayLoungeUpload.mockResolvedValue({ track, deleted: false });
+    readMusic.mockResolvedValue({ ok: true, value: state });
+    const body = new ReadableStream<Uint8Array>({
+      pull() {
+        throw new Error("body read");
+      },
+    });
+    const r = await upload(body, { qs: `${QS}&requestId=${RID}` });
+    expect(await json(r)).toEqual([200, { track, state }]);
+    expect(reserveLoungeUpload).not.toHaveBeenCalled();
+    expect(uploadToLounge).not.toHaveBeenCalled();
+  });
+
+  it("an in-transaction replay answers the same 200 with the room's current state", async () => {
+    uploadToLounge.mockResolvedValue({ ok: true, value: { track, state: null, replay: true } });
+    readMusic.mockResolvedValue({ ok: true, value: state });
+    expect(await json(await upload(mp3(), { qs: `${QS}&requestId=${RID}` }))).toEqual([
+      200,
+      { track, state },
+    ]);
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it("a replay of a deleted upload is 404 with no reservation", async () => {
+    replayLoungeUpload.mockResolvedValue({ track, deleted: true });
+    expect(await json(await upload(mp3(), { qs: `${QS}&requestId=${RID}` }))).toEqual(
+      err(404, "not_found"),
+    );
+    expect(reserveLoungeUpload).not.toHaveBeenCalled();
+  });
+
+  it("bad requestId or expectedPrice is 400 before the reservation", async () => {
+    for (const x of ["requestId=nope", "expectedPrice=2001", "expectedPrice=01"]) {
+      expect(await json(await upload(mp3(), { qs: `${QS}&${x}` }))).toEqual(
+        err(400, "invalid_request"),
+      );
+    }
+    expect(reserveLoungeUpload).not.toHaveBeenCalled();
+    expect(replayLoungeUpload).not.toHaveBeenCalled();
+  });
+
+  it("price_changed and not_enough_points pass through; the reservation is released", async () => {
+    for (const [status, code] of [
+      [409, "price_changed"],
+      [422, "not_enough_points"],
     ] as const) {
       release.mockClear();
       uploadToLounge.mockResolvedValueOnce(refuse(status, code));

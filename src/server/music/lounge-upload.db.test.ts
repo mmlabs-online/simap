@@ -7,7 +7,8 @@ import { workDateUtc7 } from "@/lib/presence/work-date";
 import { addMember, addRoom, addSeat, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
 import { deleteTrack, listTracks } from "./library";
 import { reserveLoungeUpload } from "./lounge";
-import { uploadToLounge } from "./lounge-upload";
+import { replayLoungeUpload, uploadToLounge } from "./lounge-upload";
+import { uploadTrackId } from "./upload-id";
 import { createLoungeStore } from "./lounge-store";
 import { createPlaybackStore, createRoomQueue } from "./playback-store";
 
@@ -85,7 +86,16 @@ const mp3 = (n = 4) => ({
 });
 
 /** Reserve, then upload; returns the upload result or the refusal. */
-async function up(f: F, who: { sub: string }, dr: ReturnType<typeof drive>, n = 4) {
+async function up(
+  f: F,
+  who: { sub: string },
+  dr: ReturnType<typeof drive>,
+  n = 4,
+  opts: { requestId: string | null; expectedPrice: number | null } = {
+    requestId: null,
+    expectedPrice: null,
+  },
+) {
   const r = await reserve(f, who);
   if (!r.ok) return r;
   try {
@@ -97,6 +107,7 @@ async function up(f: F, who: { sub: string }, dr: ReturnType<typeof drive>, n = 
       f.roomId,
       r.value,
       mp3(n),
+      opts,
       f.d,
       f.lounge,
     );
@@ -312,5 +323,179 @@ describe("member upload", () => {
     expect(r).toMatchObject({ ok: false, status: 502, code: "drive_error" });
     expect(f.lounge.reserved(f.orgId, f.roomId)).toEqual([]);
     expect(await counts(f.orgId)).toEqual({ tracks: 0, audit: 0 });
+  });
+});
+
+describe("upload: charge (PTS-12)", () => {
+  const SUPPORT = randomUUID();
+  async function pointsOn(orgId: string, o: { upload?: number; enabled?: boolean } = {}) {
+    await pool.query(
+      "insert into points_settings (org_id, enabled, music_upload_price) values ($1, $2, $3)",
+      [orgId, o.enabled ?? true, o.upload ?? 1],
+    );
+  }
+  async function grant(orgId: string, memberId: string, amount: number) {
+    await pool.query(
+      `insert into points_ledger (org_id, member_id, amount, source, ref, reason, actor)
+       values ($1, $2, $3, 'grant', $4, 'seed', $5)`,
+      [orgId, memberId, amount, randomUUID(), SUPPORT],
+    );
+  }
+  const ledger = async (orgId: string) =>
+    (
+      await pool.query(
+        "select source, amount, ref, reason, actor from points_ledger where org_id = $1 and source <> 'grant' order by created_at, case source when 'music_upload' then 0 else 1 end, id",
+        [orgId],
+      )
+    ).rows;
+  const trackCount = async (orgId: string) =>
+    Number(
+      (await pool.query("select count(*) as n from music_tracks where org_id = $1", [orgId]))
+        .rows[0].n,
+    );
+  const o = (requestId: string | null, expectedPrice: number | null = null) => ({
+    requestId,
+    expectedPrice,
+  });
+  async function setup(balance = 5, settings: { upload?: number; enabled?: boolean } = {}) {
+    const f = await fixture();
+    await pointsOn(f.orgId, settings);
+    const me = await sitter(f.orgId, f.roomId, "L01", 1);
+    if (balance > 0) await grant(f.orgId, me.id, balance);
+    return { f, me };
+  }
+
+  it("points on: music_upload and music_queue rows with one ref, track row, item paid", async () => {
+    const { f, me } = await setup();
+    const dr = drive();
+    const rid = randomUUID();
+    const r = await up(f, me, dr, 4, o(rid, 2));
+    expect(r.ok && r.value.state?.queue).toHaveLength(1);
+    expect(await ledger(f.orgId)).toEqual([
+      { source: "music_upload", amount: -1, ref: rid, reason: "Sóng gió", actor: me.sub },
+      { source: "music_queue", amount: -1, ref: rid, reason: "Sóng gió", actor: me.sub },
+    ]);
+    const id = uploadTrackId(f.orgId, me.sub, rid);
+    expect((await pool.query("select 1 from music_tracks where id = $1", [id])).rows).toHaveLength(
+      1,
+    );
+    expect(f.lounge.get(f.orgId, f.roomId)?.items).toMatchObject([{ trackId: id, paid: 1 }]);
+  });
+
+  it("short balance: 422 not_enough_points, Drive never called, nothing written, reservation released", async () => {
+    const { f, me } = await setup(1);
+    const dr = drive();
+    expect(await up(f, me, dr, 4, o(randomUUID()))).toMatchObject({
+      ok: false,
+      status: 422,
+      code: "not_enough_points",
+    });
+    expect(dr.uploadOrgFile).not.toHaveBeenCalled();
+    expect(await ledger(f.orgId)).toEqual([]);
+    expect(await trackCount(f.orgId)).toBe(0);
+    expect(f.lounge.reserved(f.orgId, f.roomId)).toEqual([]);
+  });
+
+  it("stale expectedPrice: 409 before Drive", async () => {
+    const { f, me } = await setup();
+    const dr = drive();
+    expect(await up(f, me, dr, 4, o(randomUUID(), 1))).toMatchObject({
+      ok: false,
+      status: 409,
+      code: "price_changed",
+    });
+    expect(dr.uploadOrgFile).not.toHaveBeenCalled();
+    expect(await ledger(f.orgId)).toEqual([]);
+  });
+
+  it("re-send with the same requestId: 200 replay, one track, Drive called once, no reservation", async () => {
+    const { f, me } = await setup();
+    const dr = drive();
+    const rid = randomUUID();
+    expect((await up(f, me, dr, 4, o(rid))).ok).toBe(true);
+    // The route looks the id up before it reserves or reads the body.
+    const prior = await replayLoungeUpload(pool, f.scope, me.sub, rid);
+    expect(prior).toMatchObject({
+      deleted: false,
+      track: { id: uploadTrackId(f.orgId, me.sub, rid) },
+    });
+    expect(await replayLoungeUpload(pool, f.scope, randomUUID(), rid)).toBeNull();
+    expect(dr.uploadOrgFile).toHaveBeenCalledTimes(1);
+    expect(f.lounge.reserved(f.orgId, f.roomId)).toEqual([]);
+    expect(await ledger(f.orgId)).toHaveLength(2);
+    expect(await trackCount(f.orgId)).toBe(1);
+  });
+
+  it("two parallel re-sends: one track, the loser's Drive file deleted, charged once", async () => {
+    const { f, me } = await setup();
+    const dr = drive();
+    const rid = randomUUID();
+    const r = await Promise.all([up(f, me, dr, 4, o(rid)), up(f, me, dr, 4, o(rid))]);
+    expect(r.every((x) => x.ok)).toBe(true);
+    expect(r.map((x) => x.ok && x.value.replay).sort()).toEqual([false, true]);
+    expect(dr.uploadOrgFile).toHaveBeenCalledTimes(2);
+    expect(dr.deleteFile).toHaveBeenCalledTimes(1);
+    expect(await trackCount(f.orgId)).toBe(1);
+    expect(await ledger(f.orgId)).toHaveLength(2);
+    expect(f.lounge.get(f.orgId, f.roomId)?.items).toHaveLength(1);
+  });
+
+  it("balance drops between preflight and commit: 422, Drive file deleted, no track, no rows", async () => {
+    const { f, me } = await setup(2);
+    const dr = drive();
+    dr.uploadOrgFile.mockImplementationOnce((async () => {
+      await pool.query(
+        `insert into points_ledger (org_id, member_id, amount, source, ref, reason, actor)
+         values ($1, $2, -1, 'purchase', $3, 'x', $4)`,
+        [f.orgId, me.id, randomUUID(), me.sub],
+      );
+      return { id: "driveearly", size: 1, mimeType: "x" };
+    }) as never);
+    expect(await up(f, me, dr, 4, o(randomUUID()))).toMatchObject({
+      ok: false,
+      status: 422,
+      code: "not_enough_points",
+    });
+    expect(dr.deleteFile).toHaveBeenCalledWith("driveearly");
+    expect(await trackCount(f.orgId)).toBe(0);
+    expect((await ledger(f.orgId)).map((r) => r.source)).toEqual(["purchase"]);
+  });
+
+  it("room unmarked during the upload: track and music_upload kept, music_queue refunded by one music_refund (ref = item id, actor system), state null", async () => {
+    const { f, me } = await setup();
+    const dr = drive();
+    dr.uploadOrgFile.mockImplementationOnce((async () => {
+      await pool.query("update rooms set music_lounge = false where id = $1", [f.roomId]);
+      return { id: "driveunmark", size: 1, mimeType: "x" };
+    }) as never);
+    const r = await up(f, me, dr, 4, o(randomUUID()));
+    expect(r.ok && r.value.state).toBeNull();
+    expect(await trackCount(f.orgId)).toBe(1);
+    const rows = await ledger(f.orgId);
+    expect(rows.map((x) => [x.source, x.amount, x.actor])).toEqual([
+      ["music_upload", -1, me.sub],
+      ["music_queue", -1, me.sub],
+      ["music_refund", 1, "system"],
+    ]);
+    expect(rows[2].ref).toMatch(/^[0-9a-f-]{36}$/);
+    expect(rows[2].ref).not.toBe(rows[1].ref);
+    expect(f.lounge.get(f.orgId, f.roomId)).toBeUndefined();
+  });
+
+  it("upload price 0 writes only music_queue; points off writes nothing; a requestId re-send with points off still makes one track", async () => {
+    const free = await setup(5, { upload: 0 });
+    expect((await up(free.f, free.me, drive(), 4, o(randomUUID(), 1))).ok).toBe(true);
+    expect((await ledger(free.f.orgId)).map((r) => [r.source, r.amount])).toEqual([
+      ["music_queue", -1],
+    ]);
+    const off = await setup(0, { enabled: false });
+    const dr = drive();
+    const rid = randomUUID();
+    expect((await up(off.f, off.me, dr, 4, o(rid, 9))).ok).toBe(true);
+    const again = await up(off.f, off.me, dr, 4, o(rid, 9));
+    expect(again.ok && again.value.replay).toBe(true);
+    expect(await ledger(off.f.orgId)).toEqual([]);
+    expect(await trackCount(off.f.orgId)).toBe(1);
+    expect(off.f.lounge.get(off.f.orgId, off.f.roomId)?.items).toMatchObject([{ paid: 0 }]);
   });
 });

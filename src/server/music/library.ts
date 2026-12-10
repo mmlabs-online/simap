@@ -4,6 +4,7 @@ import {
   MUSIC_LIMITS,
   type MusicFormat,
   type MusicLibraryDto,
+  type MusicLibraryTrackDto,
   type MusicTrackDto,
   type MusicTrackSource,
 } from "@/lib/music/types";
@@ -19,6 +20,11 @@ import {
   type DriveGetter,
 } from "@/server/drive/image-flow";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import {
+  chargeMusic,
+  lockMemberForCharge,
+  preflightMusicCharge,
+} from "@/server/points/music-charge";
 import { syncLounges } from "./lounge";
 import { syncJukeboxes } from "./playback";
 import { lockJukeboxPlaylists, renumberPlaylists } from "./playlist-sql";
@@ -33,6 +39,8 @@ export type LibraryRefusal =
   | Refusal<"member_quota", 409>
   | Refusal<"track_hidden", 422>
   | Refusal<"not_allowed", 422>
+  | Refusal<"price_changed", 409>
+  | Refusal<"not_enough_points", 422>
   | Refusal<"drive_error", 502>
   | Refusal<"unavailable", 503>;
 export type LibraryResult<T> = { ok: true; value: T } | LibraryRefusal;
@@ -40,6 +48,11 @@ export type LibraryResult<T> = { ok: true; value: T } | LibraryRefusal;
 const NOT_FOUND: LibraryRefusal = { ok: false, status: 404, code: "not_found" };
 const LIBRARY_FULL: LibraryRefusal = { ok: false, status: 409, code: "library_full" };
 const MEMBER_QUOTA: LibraryRefusal = { ok: false, status: 409, code: "member_quota" };
+export type StoredTrack = { dto: MusicTrackDto; replay: boolean; paidQueue: number };
+/** The PTS-12 charge of a lounge member upload; `ref` is the browser request id (D168), `memberId` the checked-in member. */
+export type UploadCharge = { memberId: string; ref: string; expectedPrice: number | null };
+const chargeRefusal = (code: "price_changed" | "not_enough_points"): LibraryRefusal =>
+  code === "price_changed" ? { ok: false, status: 409, code } : { ok: false, status: 422, code };
 const UPLOAD_TIMEOUT_MS = 120_000;
 export const AUDIO_HEADER_TIMEOUT_MS = 15_000;
 export const AUDIO_IDLE_TIMEOUT_MS = 15_000;
@@ -116,7 +129,12 @@ type Upload = {
 /**
  * Shared upload core (bytes already inspected by the route). Two-phase limit check: a cheap pre-check before any Drive
  * call, then the authoritative re-check under a per-org advisory lock in the same transaction as the insert. No
- * transaction is held across the Drive upload. Order: `library_full`, then `member_quota` (member uploads only).
+ * transaction is held across the Drive upload. Order: `library_full`, then `member_quota` (member uploads only), then
+ * the PTS-12 charge check (`price_changed`, `not_enough_points`; member uploads with `o.charge` only).
+ *
+ * `o.id` (a re-sendable member upload) is the deterministic track id: under the advisory lock a stored row with that id
+ * is a replay (`replay: true`, the new Drive file is discarded, nothing is charged or written). Lock order in the
+ * transaction: advisory lock, then the member row `for no key update` for the charge, then the track insert.
  */
 async function storeTrack(
   db: Db,
@@ -124,8 +142,13 @@ async function storeTrack(
   scope: OrgScope,
   actorSub: string,
   t: Upload,
-  o: { source: MusicTrackSource; memberQuota: boolean },
-): Promise<LibraryResult<MusicTrackDto>> {
+  o: {
+    source: MusicTrackSource;
+    memberQuota: boolean;
+    id?: string;
+    charge?: UploadCharge;
+  },
+): Promise<LibraryResult<StoredTrack>> {
   const size = t.bytes.byteLength;
   const refusal = async (q: Db | TxClient): Promise<LibraryRefusal | null> => {
     if ((await libraryBytesUsed(q, scope)) + size > MUSIC_LIMITS.libraryBytes) return LIBRARY_FULL;
@@ -138,8 +161,19 @@ async function storeTrack(
   };
   const early = await refusal(db);
   if (early) return early;
+  const chargeOf = () =>
+    o.charge && {
+      memberId: o.charge.memberId,
+      actorSub,
+      ref: o.charge.ref,
+      reason: t.title,
+      parts: "upload+queue" as const,
+      expectedPrice: o.charge.expectedPrice,
+    };
+  const pre = o.charge && (await preflightMusicCharge(db, scope, chargeOf()!));
+  if (pre && !pre.ok) return chargeRefusal(pre.code);
 
-  const id = randomUUID();
+  const id = o.id ?? randomUUID();
   const etag = createHash("sha256").update(t.bytes).digest("hex");
   let fileId: string;
   try {
@@ -156,12 +190,33 @@ async function storeTrack(
   }
 
   let inserted = false;
-  let out: { dto: MusicTrackDto } | LibraryRefusal;
+  let out: StoredTrack | LibraryRefusal;
   try {
     out = await withTx(db, async (c) => {
       await c.query(LOCK, [scope.orgId]);
+      if (o.id) {
+        const prior = await orgQuery(
+          c,
+          scope,
+          `select ${COLS}, deleted_at is not null as deleted from music_tracks where org_id = $1 and id = $2`,
+          [id],
+        );
+        const row = prior.rows[0];
+        if (row) {
+          return row.deleted
+            ? NOT_FOUND
+            : { dto: toTrackDto(toTrackRecord(row)), replay: true, paidQueue: 0 };
+        }
+      }
       const late = await refusal(c);
       if (late) return late;
+      let paidQueue = 0;
+      if (o.charge) {
+        await lockMemberForCharge(c, scope, o.charge.memberId);
+        const ch = await chargeMusic(c, scope, chargeOf()!);
+        if (!ch.ok) return chargeRefusal(ch.code);
+        paidQueue = ch.paidQueue;
+      }
       const r = await orgQuery(
         c,
         scope,
@@ -187,14 +242,17 @@ async function storeTrack(
           ...(o.source === "lounge" ? { source: "lounge" } : {}),
         },
       });
-      return { dto };
+      return { dto, replay: false, paidQueue };
     });
   } catch (err) {
     if (!inserted) await discardFile(drive, fileId, id);
     else await settleAfterInsertFailure(db, drive, scope, fileId, id);
     throw err;
   }
-  if ("dto" in out) return { ok: true, value: out.dto };
+  if ("dto" in out) {
+    if (out.replay) await discardFile(drive, fileId, id);
+    return { ok: true, value: out };
+  }
   await discardFile(drive, fileId, id);
   return out;
 }
@@ -232,12 +290,15 @@ export function uploadTrack(
   actorSub: string,
   t: Upload,
 ): Promise<LibraryResult<MusicTrackDto>> {
-  return storeTrack(db, drive, scope, actorSub, t, { source: "admin", memberQuota: false });
+  return storeTrack(db, drive, scope, actorSub, t, { source: "admin", memberQuota: false }).then(
+    (r) => (r.ok ? { ok: true, value: r.value.dto } : r),
+  );
 }
 
 /**
  * Lounge member upload (PRE-15): MP3 only (the route refuses an MP4), `source = 'lounge'`, uploaded and licence
- * confirmed by the member's sub, counted toward the member's 100 MB.
+ * confirmed by the member's sub, counted toward the member's 100 MB. `o.charge` adds the PTS-12 charge in the insert
+ * transaction; `o.id` is the deterministic id of a re-sendable upload (see `storeTrack`).
  */
 export function uploadMemberTrack(
   db: Db,
@@ -245,15 +306,55 @@ export function uploadMemberTrack(
   scope: OrgScope,
   sub: string,
   t: Omit<Upload, "format">,
-): Promise<LibraryResult<MusicTrackDto>> {
+  o: { id?: string; charge?: UploadCharge } = {},
+): Promise<LibraryResult<StoredTrack>> {
   return storeTrack(
     db,
     drive,
     scope,
     sub,
     { ...t, format: "mp3" },
-    { source: "lounge", memberQuota: true },
+    {
+      source: "lounge",
+      memberQuota: true,
+      ...o,
+    },
   );
+}
+
+/**
+ * A stored lounge upload of this member by its deterministic id (the re-send check before the Drive write): the library
+ * track as the upload answers it, `deleted` when it was deleted since, or null.
+ */
+export async function findUploadReplay(
+  db: Db,
+  scope: OrgScope,
+  sub: string,
+  id: string,
+): Promise<{ track: MusicLibraryTrackDto; deleted: boolean } | null> {
+  const r = await orgQuery(
+    db,
+    scope,
+    `select ${COLS.split(",")
+      .map((c) => `t.${c.trim()}`)
+      .join(", ")}, t.deleted_at is not null as deleted, m.display_name as uploaded_by_name,
+            coalesce(m.status = 'deactivated', false) as uploaded_by_deactivated
+       from music_tracks t
+       left join members m on m.org_id = t.org_id and m.sub = t.uploaded_by
+      where t.org_id = $1 and t.id = $2 and t.uploaded_by = $3 and t.source = 'lounge'`,
+    [id, sub],
+  );
+  const row = r.rows[0];
+  if (!row) return null;
+  return {
+    track: {
+      ...toTrackDto(toTrackRecord(row)),
+      uploadedByName: (row.uploaded_by_name as string | null) ?? null,
+      uploadedByDeactivated: row.uploaded_by_deactivated === true,
+      mine: true,
+    },
+    deleted: row.deleted === true,
+  };
 }
 
 /** Admin rename: title and/or artist. Unchanged values: the DTO, no write, no audit. */
@@ -308,7 +409,7 @@ const lockRow = async (c: TxClient, scope: OrgScope, id: string) => {
  *
  * Lock order (SIM-157, SIM-160, SIM-164): the `music_tracks` row, then the `simap.jukebox` advisory lock, then any
  * `jukebox_playlist_entries` row. Hiding takes the advisory lock so it serialises with playlist edits.
- * Lounge add: track, member, room; no advisory lock.
+ * Lounge add: track, member (`for no key update`), room; no advisory lock. Lounge upload store: advisory lock, then member.
  */
 export async function setTrackHidden(
   db: Db,

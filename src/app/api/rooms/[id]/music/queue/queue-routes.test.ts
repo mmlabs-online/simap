@@ -113,6 +113,21 @@ describe("POST queue", () => {
     }
   });
 
+  it("passes { requestId, expectedPrice } to the service; both null when absent", async () => {
+    addToLounge.mockResolvedValue({ ok: true, value: { roomId: ID } });
+    await add(ID);
+    expect(addToLounge.mock.calls.at(-1)![7]).toEqual({ requestId: null, expectedPrice: null });
+    await add(ID, { body: { trackId: T1, requestId: ITEM, expectedPrice: 1 } });
+    expect(addToLounge.mock.calls.at(-1)![7]).toEqual({ requestId: ITEM, expectedPrice: 1 });
+  });
+
+  it("bad requestId or expectedPrice is 400 with no service call", async () => {
+    for (const extra of [{ requestId: "nope" }, { expectedPrice: -1 }, { expectedPrice: 1001 }]) {
+      expect((await add(ID, { body: { trackId: T1, ...extra } })).status).toBe(400);
+    }
+    expect(addToLounge).not.toHaveBeenCalled();
+  });
+
   it("the D86 super-admin reaches the service with access super_admin", async () => {
     fakeAuth([], true);
     addToLounge.mockResolvedValue({ ok: true, value: { roomId: ID } });
@@ -131,6 +146,8 @@ describe("POST queue", () => {
       [409, "already_queued"],
       [409, "queue_limit"],
       [409, "queue_full"],
+      [409, "price_changed"],
+      [422, "not_enough_points"],
     ] as const) {
       addToLounge.mockResolvedValue({ ok: false, status, code });
       const r = await add(ID);
