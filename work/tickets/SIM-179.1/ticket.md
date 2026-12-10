@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | api, security |
@@ -55,5 +55,7 @@ can publish, withdraw, list, read and close announcements.
 - Manual: publish as Admin, read `/api/me` as User, close, publish again.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-10, batch 2026-12-10-3); questions answered with the plan defaults.
+- Merge approved (2026-12-10, batch 2026-12-10-3)
 
 ## Handoff
