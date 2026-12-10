@@ -10,5 +10,6 @@ export const configurationsCopy = {
     theme: "Turn a seasonal colour theme on or off for everyone.",
     music: "Upload and manage the tracks your office can play.",
     points: "Turn points on or off and set the point values and limits.",
+    announcements: "Publish or withdraw the What's new message everyone sees.",
   } satisfies Record<ConfigChildId, string>,
 };

@@ -71,6 +71,7 @@ export const shellCopy = {
     theme: "Theme",
     music: "Music",
     points: "Points",
+    announcements: "Announcements",
     roomEditor: "Edit room layout",
   } satisfies Record<NavId, string>,
   tiers: {
