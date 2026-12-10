@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-09 |
-| Claimed by | claude@2026-12-10T02:25:33Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -50,3 +50,8 @@ Ming, 2026-12-09: accepted every default of OQ-178 to OQ-185 and raised the per-
 Ming, 2026-12-10 (batch 2026-12-10-1): "duyệt hết, theo mặc định; cho merge SIM-182, 184, 185, 186". Plan approved (2026-12-10, batch 2026-12-10-1). Merge approved (2026-12-10, batch 2026-12-10-1). Defaults: Q3 in-memory reservation; Q4 `member_quota` counts only live tracks with `uploaded_by = sub and source = 'lounge'`; Q5 no idempotency key; Q6 201 `{ track, state }`; Q7 400 malformed query, then check-in/queue, licence, title/artist, audio. Q8: SIM-183 adds `music_tracks.source`; this ticket inserts 'lounge' and exposes `source` on the track DTO. Re-plan for Q4/Q8.
 
 ## Handoff
+
+### 2026-12-10 — claude — PLANNING (plan approved, batch 2026-12-10-1)
+- Done: consult (where applicable), plan, Ming's approval and answers recorded.
+- In progress / next: waits for SIM-183 (PR #393, High, Ming merges); then `/run-batch --resume` builds it.
+- Gotchas: claim cleared while the batch waits.
