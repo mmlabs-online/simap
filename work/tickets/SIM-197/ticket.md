@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | api, ui, security |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-10 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/422 |
 
 ## Goal
 An Admin sets the lounge upload, queue and skip prices on Configurations → Cookies, and every member can read them.
@@ -45,4 +45,13 @@ An Admin sets the lounge upload, queue and skip prices on Configurations → Coo
 ## Notes / answers from Ming
 - 2026-12-10: D182 (answers 1–8) and D183 ("theo mặc định hết": OQ-194 option (a), OQ-195 to OQ-204 defaults).
 
+- 2026-12-10: Plan approved (2026-12-10, batch 2026-12-10-6). Ming: "duyệt hết, theo mặc định; cho merge SIM-195, SIM-196, SIM-197, SIM-198" — every blocking question takes its default.
+- Merge approved (2026-12-10, batch 2026-12-10-6).
+
 ## Handoff
+
+### 2026-12-10 — claude — DONE
+- Agent calls: 4 (planner sonnet ~68k, implementer ~70k, reviewer ~58k, security-ai-generated-code-auditor ~35k; fast lane, no consult; in/out split not reported)
+- Done: price keys in settings, validator, member read check, Music group on Configurations → Cookies; review PASS attempt 1, no security findings; PR #422.
+- In progress / next: CI, then merge under the batch rule (Medium, merge approved).
+- Gotchas: manual 390 px / keyboard check not done (Ming after merge).

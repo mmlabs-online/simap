@@ -6,6 +6,7 @@ import {
   type PointsHistoryItem,
   type PointsPublicSettings,
 } from "@/lib/points/history";
+import { MUSIC_PRICE_KEYS, MUSIC_PRICE_MAX, MUSIC_PRICE_MIN } from "@/lib/points/settings";
 import type { OwnedItemsDto, UnlockResponse } from "@/lib/points/shop";
 import type { RankingDto, RankingWhich } from "@/lib/points/ranking";
 import type { GrantInput, ReversalInput } from "@/lib/validate/points";
@@ -51,8 +52,12 @@ function readPage<T>(b: unknown): PointsPage<T> | undefined {
   return { items: b.items as T[], nextCursor: b.nextCursor };
 }
 
+const isPrice = (v: unknown) =>
+  typeof v === "number" && Number.isInteger(v) && v >= MUSIC_PRICE_MIN && v <= MUSIC_PRICE_MAX;
 const readSettings = (b: unknown) =>
-  isRecord(b) && typeof b.enabled === "boolean" ? (b as PointsPublicSettings) : undefined;
+  isRecord(b) && typeof b.enabled === "boolean" && MUSIC_PRICE_KEYS.every((k) => isPrice(b[k]))
+    ? (b as PointsPublicSettings)
+    : undefined;
 const readBalance = (b: unknown) =>
   isRecord(b) && isBalance(b) ? (b as PointsBalanceDto) : undefined;
 const readLimits = (b: unknown) =>

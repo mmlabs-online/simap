@@ -65,4 +65,12 @@ describe("toPublicSettings", () => {
         .sort(),
     );
   });
+
+  it("toPublicSettings keeps the three music prices and still drops the grant limits", () => {
+    const p = toPublicSettings(POINTS_DEFAULTS) as Record<string, unknown>;
+    expect([p.musicUploadPrice, p.musicQueuePrice, p.musicSkipPrice]).toEqual([1, 1, 2]);
+    expect("managerGrantCap" in p || "adminGrantCap" in p || "managerMonthlyBudget" in p).toBe(
+      false,
+    );
+  });
 });

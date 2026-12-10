@@ -16,6 +16,7 @@ function fake(respond: () => Response | Promise<Response>) {
 }
 
 const PAGE = { items: [], nextCursor: null };
+const PRICES = { musicUploadPrice: 1, musicQueuePrice: 1, musicSkipPrice: 2 };
 const BAL = { month: "2026-12", spend: 5, earnedThisMonth: 5, earnedAllTime: 9 };
 const ID = "11111111-1111-4111-8111-111111111111";
 
@@ -36,7 +37,9 @@ describe("paths", () => {
     expect((await b.api.adminMember(ID)).ok).toBe(true);
     expect(b.calls[0][0]).toBe(`/api/admin/points/members/${ID}`);
     expect(await fake(() => jsonRes(BAL)).api.me()).toMatchObject({ ok: true, status: 200 });
-    expect(await fake(() => jsonRes({ enabled: true })).api.settings()).toMatchObject({ ok: true });
+    expect(await fake(() => jsonRes({ enabled: true, ...PRICES })).api.settings()).toMatchObject({
+      ok: true,
+    });
     expect(
       await fake(() =>
         jsonRes({ perGrantCap: 50, monthlyBudget: 300, used: 0, remaining: 300 }),
@@ -46,6 +49,23 @@ describe("paths", () => {
 });
 
 describe("posts", () => {
+  it("settings(): a body with a missing, fractional or out-of-range price is rejected as unreadable", async () => {
+    for (const patch of [
+      { musicSkipPrice: undefined },
+      { musicQueuePrice: 1.5 },
+      { musicUploadPrice: -1 },
+      { musicSkipPrice: 1001 },
+      { musicUploadPrice: "1" },
+    ]) {
+      const r = await fake(() => jsonRes({ enabled: true, ...PRICES, ...patch })).api.settings();
+      expect(r).toEqual({ ok: false, code: "internal", status: 200 });
+    }
+    const zero = await fake(() =>
+      jsonRes({ enabled: true, ...PRICES, musicSkipPrice: 0 }),
+    ).api.settings();
+    expect(zero.ok).toBe(true);
+  });
+
   it("grant and reverse send exactly the input keys; 201 and 200 are both ok", async () => {
     const entry = { id: ID, amount: 20 };
     for (const status of [201, 200]) {

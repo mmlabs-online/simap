@@ -4,6 +4,8 @@ import {
   KUDOS_PAIR_LIMIT_MIN,
   KUDOS_WEEKLY_BUDGET_MAX,
   MANAGER_MONTHLY_BUDGET_MAX,
+  MUSIC_PRICE_MAX,
+  MUSIC_PRICE_MIN,
   POINTS_SETTINGS_COLUMNS,
   POINTS_VALUE_MAX,
   POINTS_VALUE_MIN,
@@ -56,7 +58,15 @@ const BOUNDS: Record<NumberKey, [number, number]> = {
   kudosWeeklyBudget: [0, KUDOS_WEEKLY_BUDGET_MAX],
   kudosPairLimit: [KUDOS_PAIR_LIMIT_MIN, KUDOS_PAIR_LIMIT_MAX],
   managerMonthlyBudget: [0, MANAGER_MONTHLY_BUDGET_MAX],
+  musicUploadPrice: [MUSIC_PRICE_MIN, MUSIC_PRICE_MAX],
+  musicQueuePrice: [MUSIC_PRICE_MIN, MUSIC_PRICE_MAX],
+  musicSkipPrice: [MUSIC_PRICE_MIN, MUSIC_PRICE_MAX],
 };
+
+/** A price field whose trimmed text is `0` reads "free" (PTS-12). */
+export function musicPriceIsFree(text: string): boolean {
+  return text.trim() === "0";
+}
 
 const LAST_CUTOFF = 24 * 60 - CUTOFF_STEP_MINUTES;
 const pad = (n: number) => String(n).padStart(2, "0");

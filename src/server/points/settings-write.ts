@@ -67,7 +67,7 @@ export async function savePointsSettings(
       (await orgQuery(c, scope, `select ${COLS} from points_settings where org_id = $1 for update`))
         .rows[0],
     );
-    // Absent check-in rule keys (a previous client) keep the stored values.
+    // Absent check-in rule or music price keys (a previous client) keep the stored values.
     const next: PointsSettings = { ...old, ...put };
     const keys = Object.keys(POINTS_SETTINGS_COLUMNS) as (keyof PointsSettings)[];
     const changed: Record<string, { old: unknown; new: unknown }> = {};

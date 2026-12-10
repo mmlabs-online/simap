@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { POINTS_DEFAULTS } from "@/lib/points/settings";
+import { MUSIC_PRICE_KEYS, POINTS_DEFAULTS } from "@/lib/points/settings";
 import {
   pointsReason,
   validateGrantBody,
@@ -33,6 +33,7 @@ describe("validatePointsSettingsPut", () => {
     const legacy: Record<string, unknown> = { ...POINTS_DEFAULTS };
     delete legacy.checkinOn;
     delete legacy.checkinPoints;
+    for (const k of MUSIC_PRICE_KEYS) delete legacy[k];
     const r = validatePointsSettingsPut(legacy);
     expect(r.ok).toBe(true);
     if (r.ok) {
@@ -48,6 +49,35 @@ describe("validatePointsSettingsPut", () => {
     expect(put({ checkinOn: "yes" })).toEqual({ ok: false, field: "body" });
     expect(put({ checkinPoints: "2" })).toEqual({ ok: false, field: "body" });
     expect(put({ checkinOn: true, checkinPoints: 7 }).ok).toBe(true);
+  });
+
+  it("music prices: a non-number value -> body; one or two price keys -> body; the 14, 16, 17 and 19 key sets ok", () => {
+    const base: Record<string, unknown> = { ...POINTS_DEFAULTS };
+    for (const k of MUSIC_PRICE_KEYS) delete base[k];
+    const noCheckin = { ...base };
+    delete noCheckin.checkinOn;
+    delete noCheckin.checkinPoints;
+    const prices = { musicUploadPrice: 1, musicQueuePrice: 1, musicSkipPrice: 2 };
+    const counts = (b: Record<string, unknown>) => {
+      const r = validatePointsSettingsPut(b);
+      return r.ok ? Object.keys(r.value).length : r.field;
+    };
+    expect(counts(noCheckin)).toBe(14);
+    expect(counts(base)).toBe(16);
+    expect(counts({ ...noCheckin, ...prices })).toBe(17);
+    expect(counts({ ...base, ...prices })).toBe(19);
+    expect(counts({ ...base, musicUploadPrice: 1 })).toBe("body");
+    expect(counts({ ...base, musicUploadPrice: 1, musicQueuePrice: 1 })).toBe("body");
+    expect(put({ musicSkipPrice: "2" })).toEqual({ ok: false, field: "body" });
+  });
+
+  it("music prices: 0 and 1000 ok; -1, 1001, 1.5 -> points (422)", () => {
+    for (const k of MUSIC_PRICE_KEYS) {
+      for (const ok of [0, 1000]) expect(put({ [k]: ok }).ok).toBe(true);
+      for (const bad of [-1, 1001, 1.5]) {
+        expect(put({ [k]: bad })).toEqual({ ok: false, field: "points" });
+      }
+    }
   });
 
   it("checkinPoints range 1-1000, integers", () => {

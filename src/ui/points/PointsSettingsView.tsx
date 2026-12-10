@@ -6,6 +6,7 @@ import { Card } from "../Card";
 import {
   cutoffOptions,
   isDirty,
+  musicPriceIsFree,
   validateForm,
   type BooleanKey,
   type NumberKey,
@@ -83,6 +84,7 @@ function ReadyForm(props: PointsSettingsViewProps & { form: PointsForm }) {
   const cutoffId = useId();
   const cutoffHintId = useId();
   const kudosNoteId = useId();
+  const musicNoteId = useId();
 
   const number = (
     key: NumberKey,
@@ -100,6 +102,12 @@ function ReadyForm(props: PointsSettingsViewProps & { form: PointsForm }) {
       onChange={(text) => props.onText(key, text)}
     />
   );
+  const musicPrice = (key: NumberKey, copy: { label: string; hint: string }) =>
+    number(
+      key,
+      { label: copy.label, hint: musicPriceIsFree(d[key]) ? pointsCopy.music.free : copy.hint },
+      musicNoteId,
+    );
   const rule = (
     on: BooleanKey,
     points: NumberKey,
@@ -189,6 +197,16 @@ function ReadyForm(props: PointsSettingsViewProps & { form: PointsForm }) {
             {number("kudosPoints", pointsCopy.kudos.points, kudosNoteId)}
             {number("kudosWeeklyBudget", pointsCopy.kudos.weeklyBudget, kudosNoteId)}
             {number("kudosPairLimit", pointsCopy.kudos.pairLimit, kudosNoteId)}
+          </div>
+        </Group>
+        <Group title={pointsCopy.sections.music}>
+          <p id={musicNoteId} className="text-label text-text-secondary">
+            {pointsCopy.music.note}
+          </p>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {musicPrice("musicUploadPrice", pointsCopy.music.upload)}
+            {musicPrice("musicQueuePrice", pointsCopy.music.queue)}
+            {musicPrice("musicSkipPrice", pointsCopy.music.skip)}
           </div>
         </Group>
         <Group title={pointsCopy.sections.limits}>

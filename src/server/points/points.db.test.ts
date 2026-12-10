@@ -342,18 +342,7 @@ describe("points settings (db)", () => {
     expect(pointsSettingsFromRow(rows[0])).toEqual(POINTS_DEFAULTS);
     const mapped = Object.values(POINTS_SETTINGS_COLUMNS).sort();
     const actual = Object.keys(rows[0])
-      .filter(
-        (c) =>
-          ![
-            "org_id",
-            "updated_by",
-            "updated_at",
-            // mapped by SIM-197
-            "music_upload_price",
-            "music_queue_price",
-            "music_skip_price",
-          ].includes(c),
-      )
+      .filter((c) => !["org_id", "updated_by", "updated_at"].includes(c))
       .sort();
     expect(actual).toEqual(mapped);
   });

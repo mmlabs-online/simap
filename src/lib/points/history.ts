@@ -69,7 +69,7 @@ export type PointsPublicSettings = Omit<
   "managerGrantCap" | "managerMonthlyBudget" | "adminGrantCap"
 >;
 
-/** PTS-02: any member reads whether points are on and the public values; the grant limits stay with Managers and Admins. */
+/** PTS-02: any member reads whether points are on and the public values; the grant limits stay with Managers and Admins. The music prices are public (PTS-12). */
 export function toPublicSettings(s: PointsSettings): PointsPublicSettings {
   const { managerGrantCap: _a, managerMonthlyBudget: _b, adminGrantCap: _c, ...pub } = s;
   return pub;

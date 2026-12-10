@@ -129,6 +129,27 @@ describe("admin points routes", () => {
       ctx,
     );
     expect([zero.status, await zero.json()]).toEqual([422, { error: { code: "invalid_points" } }]);
+    // SIM-197: the three price keys are optional as a group and range checked (0-1000).
+    const {
+      musicUploadPrice: _u,
+      musicQueuePrice: _q,
+      musicSkipPrice: _s,
+      ...noPrices
+    } = POINTS_DEFAULTS;
+    expect((await SETTINGS_PUT(req("/x", "PUT", noPrices), ctx)).status).toBe(200);
+    expect(savePointsSettings).toHaveBeenLastCalledWith({}, expect.anything(), "s1", noPrices);
+    expect(
+      (await SETTINGS_PUT(req("/x", "PUT", { ...noPrices, musicUploadPrice: 1 }), ctx)).status,
+    ).toBe(400);
+    for (const bad of [1001, -1, 1.5]) {
+      const r = await SETTINGS_PUT(
+        req("/x", "PUT", { ...POINTS_DEFAULTS, musicSkipPrice: bad }),
+        ctx,
+      );
+      expect([r.status, await r.json()]).toEqual([422, { error: { code: "invalid_points" } }]);
+    }
+    const free = { ...POINTS_DEFAULTS, musicUploadPrice: 0 };
+    expect((await SETTINGS_PUT(req("/x", "PUT", free), ctx)).status).toBe(200);
   });
 
   it("reversal: 201 / replay 200 / 404 / 409 / 422 mapping; invalid reason -> 422; extra key -> 400", async () => {
