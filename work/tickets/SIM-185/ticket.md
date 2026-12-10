@@ -47,5 +47,6 @@ Let any member checked in to a music lounge upload an MP3 that joins the org lib
 
 ## Notes / answers from Ming
 Ming, 2026-12-09: accepted every default of OQ-178 to OQ-185 and raised the per-file limit to 15 MB (D177).
+Ming, 2026-12-10 (batch 2026-12-10-1): "duyệt hết, theo mặc định; cho merge SIM-182, 184, 185, 186". Plan approved (2026-12-10, batch 2026-12-10-1). Merge approved (2026-12-10, batch 2026-12-10-1). Defaults: Q3 in-memory reservation; Q4 `member_quota` counts only live tracks with `uploaded_by = sub and source = 'lounge'`; Q5 no idempotency key; Q6 201 `{ track, state }`; Q7 400 malformed query, then check-in/queue, licence, title/artist, audio. Q8: SIM-183 adds `music_tracks.source`; this ticket inserts 'lounge' and exposes `source` on the track DTO. Re-plan for Q4/Q8.
 
 ## Handoff
