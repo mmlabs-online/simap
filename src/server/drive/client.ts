@@ -38,7 +38,7 @@ export class DriveError extends Error {
  */
 export const DRIVE_MAX_BYTES = 256 * 1024;
 /** Upper bound for a caller-raised `createFile` cap (music uploads, SIM-154). */
-export const DRIVE_LARGE_MAX_BYTES = 10 * 1024 * 1024;
+export const DRIVE_LARGE_MAX_BYTES = 15 * 1024 * 1024;
 
 const MIME_RE = /^[A-Za-z0-9.+-]+\/[A-Za-z0-9.+-]+$/;
 const FOLDER_MIME = "application/vnd.google-apps.folder";

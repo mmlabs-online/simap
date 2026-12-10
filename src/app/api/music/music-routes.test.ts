@@ -170,9 +170,19 @@ describe("music routes", () => {
     expect(t.bytes.byteLength).toBe(4170);
   });
 
+  it("POST accepts a body of exactly 15 MB", async () => {
+    fakeAuth(["simap:admin"]);
+    svc.uploadTrack.mockResolvedValue({ ok: true, value: dto });
+    const body = new Uint8Array(15 * 1024 * 1024);
+    body.set(mp3());
+    const r = await POST(upload(body), noParams);
+    expect(r.status).toBe(201);
+    expect(svc.uploadTrack.mock.calls[0][4].bytes.byteLength).toBe(15 * 1024 * 1024);
+  });
+
   it("POST refusals return 422 before getPool and uploadTrack are called", async () => {
     fakeAuth(["simap:admin"]);
-    const big = new Uint8Array(10 * 1024 * 1024 + 1);
+    const big = new Uint8Array(15 * 1024 * 1024 + 1);
     const streamed = new ReadableStream<Uint8Array>({
       pull(c) {
         c.enqueue(new Uint8Array(1024 * 1024));

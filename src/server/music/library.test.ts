@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MUSIC_LIMITS } from "@/lib/music/types";
 import { DriveError } from "@/server/drive/client";
 import type { OrgScope } from "@/server/http/org-scope";
 import { getTrackAudio, listTracks, uploadTrack } from "./library";
@@ -74,7 +75,7 @@ describe("uploadTrack", () => {
     expect(org).toBe(scope.orgId);
     expect(f).toMatchObject({
       mimeType: "audio/mpeg",
-      maxBytes: 10 * 1024 * 1024,
+      maxBytes: MUSIC_LIMITS.fileBytes,
       timeoutMs: 120_000,
     });
     expect(f.name).toMatch(/^music-[0-9a-f-]{36}\.mp3$/);
