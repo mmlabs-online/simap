@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { MUSIC_LIMITS } from "@/lib/music/types";
 import { IMAGE_LIMITS } from "@/lib/validate/png";
 import { PHOTO_LIMITS } from "@/lib/validate/photo";
 import {
@@ -238,6 +239,10 @@ describe("createFile", () => {
       bytes: bytes(PHOTO_LIMITS.maxBytes),
     });
     expect(out.id).toBe("NEWFILE123456");
+  });
+
+  it("DRIVE_LARGE_MAX_BYTES is not below the music per-file cap", () => {
+    expect(DRIVE_LARGE_MAX_BYTES).toBeGreaterThanOrEqual(MUSIC_LIMITS.fileBytes);
   });
 
   it("createFile: maxBytes raises the cap up to DRIVE_LARGE_MAX_BYTES; default cap unchanged", async () => {

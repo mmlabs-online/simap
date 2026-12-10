@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { MusicLibraryTrackDto } from "@/lib/music/types";
+import { MUSIC_LIMITS } from "@/lib/music/types";
 import { validateUploadQuery } from "@/lib/validate/music";
+import { apiCopy } from "../copy/api";
 import { musicCopy } from "../copy/music";
 import {
   canManageMusic,
@@ -73,9 +75,14 @@ describe("music-state", () => {
     expect(pickFile(typed, file("Second.mp3")).title).toBe("Mine");
     expect(pickFile(a, file("Second.mp3")).title).toBe("Second");
     expect(pickFile(emptyUploadForm(), file("a.wav")).fileProblem).toBe("badType");
-    expect(pickFile(emptyUploadForm(), file("a.mp3", 10 * 1024 * 1024 + 1)).fileProblem).toBe(
+    expect(pickFile(emptyUploadForm(), file("a.mp3", MUSIC_LIMITS.fileBytes + 1)).fileProblem).toBe(
       "tooLarge",
     );
+    expect(
+      pickFile(emptyUploadForm(), file("a.mp3", MUSIC_LIMITS.fileBytes)).fileProblem,
+    ).toBeNull();
+    expect(apiCopy.errors.audio_too_large).toContain("15 MB");
+    expect(musicCopy.upload.blocked.tooLarge).toContain("15 MB");
     expect(pickFile(a, undefined).file).toBeNull();
   });
   it("uploadGate: each closed reason and open", () => {

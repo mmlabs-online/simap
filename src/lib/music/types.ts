@@ -12,8 +12,8 @@ export const MUSIC_LIMITS = {
   /** Lounge queue (PRE-15): pending items in all, and per member. */
   loungeQueueMax: 50,
   loungePerMember: 10,
-  /** Per file: 10 MB. */
-  fileBytes: 10 * 1024 * 1024,
+  /** Per file: 15 MB. */
+  fileBytes: 15 * 1024 * 1024,
   /** Per file: 10 minutes. */
   durationMs: 600_000,
   /** Per org, hidden tracks included: 1 GB. */
