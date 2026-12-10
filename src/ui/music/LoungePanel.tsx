@@ -530,7 +530,7 @@ function SkipControl(p: {
             onClick={guard(() => {
               if (reason !== null) return;
               if (ctl.confirm && ctl.priceShown !== null) p.onAsk(ctl.priceShown);
-              else p.onSkip(null);
+              else p.onSkip(expectedPriceOf(p.cost, skipPrice));
             })}
           >
             {label}

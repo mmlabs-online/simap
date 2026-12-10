@@ -58,3 +58,19 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No: each file is in the plan's list.
 - Diff size: about +890 / -55 lines including tests.
+
+## Attempt 2 (rework)
+
+Fixes review Issue 1 (blocker) and the `priceFree` nit.
+
+- `src/ui/music/LoungePanel.tsx`: the non-confirm skip click now calls `p.onSkip(expectedPriceOf(p.cost, skipPrice))`, so a free skip of another's item sends `expectedPrice: 0` (required because OQ-200 / D183).
+- `src/ui/music/lounge-actions.ts`: `skip` sends `{ expectedPrice }` whenever it is not null, regardless of `own`. Chosen behaviour: own skip with points on sends the price too (the server ignores it); points off sends `{}`.
+- `src/ui/music/lounge-actions.test.ts`: points-off own sends `{}`; another's free item sends `{ expectedPrice: 0 }`; own with points on sends its price; the paid case still sends its price.
+- `src/ui/copy/music.ts`: removed unused `priceFree` (output text unchanged).
+- `skipControl` unchanged, so its tests are unchanged.
+
+### Checks
+format:check, typecheck, check:layers (2097 files, no violations), build: green. test: 820 files passed (1 skipped), 8434 tests passed (7 skipped).
+
+### Out-of-plan files
+None.

@@ -87,7 +87,6 @@ export const musicCopy = {
     checkInToListen: "Check in to this room to listen and add tracks.",
     addNotAllowed: "Only a member checked in to this room can add tracks.",
     removeNotAllowed: "Only an Admin can remove tracks from the queue.",
-    priceFree: "free",
     /** The plain-text form of a priced label ("Add · 1 cookie", "Upload and queue · free"). */
     priced: (lead: string, price: number) => `${lead} · ${price === 0 ? "free" : cookies(price)}`,
     addPriced: "Add",

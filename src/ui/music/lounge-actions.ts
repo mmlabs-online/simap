@@ -101,7 +101,7 @@ export function createLoungeActions(o: {
         { announce: copy.added(track.title), priced: true },
         copy.addNotAllowed,
       ),
-    /** Skip the playing item. Own: no price is sent. Another's: the price the member confirmed. */
+    /** Skip the playing item. The price the member saw (0 included) is sent while points are on; the server ignores it for one's own item. */
     skip: (
       roomId: string,
       item: { id: string; title: string },
@@ -112,7 +112,7 @@ export function createLoungeActions(o: {
           const r = await o.api.skip(
             roomId,
             item.id,
-            !s.own && s.expectedPrice !== null ? { expectedPrice: s.expectedPrice } : {},
+            s.expectedPrice !== null ? { expectedPrice: s.expectedPrice } : {},
           );
           return r.ok ? { ok: true as const, value: r.value.skipped } : r;
         },

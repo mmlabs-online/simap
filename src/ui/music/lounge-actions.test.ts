@@ -264,9 +264,9 @@ describe("lounge actions: prices", () => {
     expect(b.reloadCost).not.toHaveBeenCalled();
   });
 
-  it("skip: own sends {} and announces; another's sends the price; both ask for the heading", async () => {
+  it("skip: own with points off sends {} and announces; another's sends the price, 0 included; both ask for the heading", async () => {
     const own = setup();
-    await own.actions.skip("r1", { id: "i1", title: "One" }, { own: true, expectedPrice: 2 });
+    await own.actions.skip("r1", { id: "i1", title: "One" }, { own: true, expectedPrice: null });
     expect(own.calls.mock.calls).toEqual([["skip", "r1", "i1", {}]]);
     expect(own.ui.at(-1)).toMatchObject({
       announce: copy.skipped("One"),
@@ -277,6 +277,15 @@ describe("lounge actions: prices", () => {
     expect(other.calls.mock.calls).toEqual([["skip", "r1", "i1", { expectedPrice: 2 }]]);
     expect(other.reloadCost).toHaveBeenCalledTimes(1);
     expect(other.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("skip: another's free item sends expectedPrice 0; own with points on sends its price", async () => {
+    const free = setup();
+    await free.actions.skip("r1", { id: "i1", title: "One" }, { own: false, expectedPrice: 0 });
+    expect(free.calls.mock.calls).toEqual([["skip", "r1", "i1", { expectedPrice: 0 }]]);
+    const own = setup();
+    await own.actions.skip("r1", { id: "i1", title: "One" }, { own: true, expectedPrice: 2 });
+    expect(own.calls.mock.calls).toEqual([["skip", "r1", "i1", { expectedPrice: 2 }]]);
   });
 
   it("skip: skipped false announces the stale text", async () => {
