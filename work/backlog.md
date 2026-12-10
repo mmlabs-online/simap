@@ -373,6 +373,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-180 | What's new banner in the shell and help-button entry | MERGED | P2 | M | ui, ux | SIM-179.1 | none | 1 | 2026-12-10 |
 | SIM-181 | Configurations → Announcements page | MERGED | P2 | M | ui, ux | SIM-179.1 | none | 1 | 2026-12-10 |
 | BUG-023 | Admin announcement shows as a top banner strip, not a popup dialog | BACKLOG | P2 | M | ui, ux | — | none | 0 | 2026-12-10 |
+| BUG-024 | Header does not show the member's cookie balance | BACKLOG | P2 | S | ui, ux | — | none | 0 | 2026-12-10 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
