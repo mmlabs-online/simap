@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | BACKLOG |
+| State | PLANNING |
 | Severity | S3 |
 | Priority | P2 |
 | Size | M |
@@ -12,10 +12,10 @@
 | Found in | unknown (current `main`, after SIM-180) |
 | Introduced in | SIM-180 (4f0879e, #407) — built as the NTF-02 / OQ-170 spec default |
 | Depends on | — |
-| Needs Ming | Spec amendment: OQ-170 answered with alternative (1), modal dialog (see Notes) |
+| Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-10 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-10T13:30Z |
 | PR | — |
 
 ## Report
@@ -78,5 +78,6 @@ spec must be amended before or with the fix (spec wins, CLAUDE.md).
 
 ## Notes / answers from Ming
 - 2026-12-10: popup, not banner (report above) = OQ-170 alternative (1).
+- 2026-12-10: Ming chose "fix now" (option C) for the batch. The popup report answers OQ-170 with alternative (1); the planner amends the spec as part of this fix.
 
 ## Handoff

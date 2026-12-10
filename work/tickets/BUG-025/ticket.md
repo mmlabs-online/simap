@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | BACKLOG |
+| State | PLANNING |
 | Severity | S3 |
 | Priority | P2 |
 | Size | S |
@@ -12,10 +12,10 @@
 | Found in | unknown (current `main`) |
 | Introduced in | unknown (PRE-01 "Who's here" list; thanks button added by the kudos tickets) |
 | Depends on | — |
-| Needs Ming | Pick the redesign direction at PLAN (ux consult proposes; Ming only said "xấu quá") |
+| Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-10 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-10T13:30Z |
 | PR | — |
 
 ## Report
@@ -75,5 +75,6 @@ hand-with-heart thanks icon sits outside the card on its right; its seat code br
 
 ## Notes / answers from Ming
 - 2026-12-10: "xấu quá" — no specific layout given; screenshot shows the Online tab.
+- 2026-12-10: Ming chose "fix now" (option C) for the batch. The planner (with the ux consult) picks the row layout; Ming reviews it in the PR.
 
 ## Handoff

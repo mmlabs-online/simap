@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | BACKLOG |
+| State | PLANNING |
 | Severity | S3 |
 | Priority | P2 |
 | Size | S |
@@ -12,10 +12,10 @@
 | Found in | unknown (current `main`) |
 | Introduced in | unknown — never built (not in the spec) |
 | Depends on | — |
-| Needs Ming | Spec amendment: header cookie balance is new scope (see Root cause) |
+| Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-10 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-10T13:30Z |
 | PR | — |
 
 ## Report
@@ -71,5 +71,6 @@ fix (spec wins, CLAUDE.md). Data already exists: `GET /api/points/me` (`src/app/
 
 ## Notes / answers from Ming
 - 2026-12-10: position = header, left of the theme toggle (screenshot).
+- 2026-12-10: Ming chose "fix now" (option C) for the batch. The report is Ming's decision to add the header cookie balance; the planner amends the spec as part of this fix.
 
 ## Handoff
