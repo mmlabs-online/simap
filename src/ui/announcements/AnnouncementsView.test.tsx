@@ -83,19 +83,21 @@ describe("AnnouncementsView", () => {
     expect(html).toContain(`id="${id}"`);
     expect(html).toMatch(/aria-hidden="true"[^>]*>81\/80</);
   });
-  it("preview shows the banner without a close button or landmark", () => {
+  it("preview shows the popup card without close controls, dialog or landmark", () => {
     const html = render({ draft: { title: "Hi", versionLabel: "v1", body: "Text" } });
     expect(html).toContain(copy.preview.heading);
     expect(html).toContain("What&#x27;s new");
     expect(html).toContain("Hi");
     expect(html).not.toContain("Close What&#x27;s new");
+    expect(html).not.toContain("Got it");
+    expect(html).not.toContain("<dialog");
     expect(html).not.toContain('<section aria-labelledby="§');
     expect(html.match(/<section/g)).toHaveLength(4);
   });
-  it("empty draft shows the preview hint and no banner view", () => {
+  it("empty draft shows the preview hint and no card", () => {
     const html = render();
     expect(html).toContain(copy.preview.empty);
-    expect(html).not.toContain('data-slot="announcement-banner"');
+    expect(html).not.toContain('<h2 class="text-subtitle');
   });
   it("history rows: sender (fallback for null), published, withdrawn or dash, closed count, no sub", () => {
     const html = render({

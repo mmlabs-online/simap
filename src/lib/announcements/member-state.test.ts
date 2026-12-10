@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  announcementPopupId,
   applyAnnouncementClose,
   applyAnnouncementRead,
   initialAnnouncementState,
+  isAnnouncementPopupOpen,
   isBannerVisible,
   readAnnouncementField,
 } from "./member-state";
@@ -69,5 +71,34 @@ describe("announcement state", () => {
     expect(isBannerVisible(s)).toBe(false);
     s = applyAnnouncementRead(s, B);
     expect(isBannerVisible(s)).toBe(true);
+  });
+});
+
+describe("announcement popup (mount-only)", () => {
+  it("popup id: unclosed current only", () => {
+    expect(announcementPopupId(initialAnnouncementState(A))).toBe(A.id);
+    expect(announcementPopupId(initialAnnouncementState({ ...A, closed: true }))).toBeNull();
+    expect(announcementPopupId(initialAnnouncementState(null))).toBeNull();
+  });
+
+  it("open while the mount id is unclosed and current; same-id read keeps it open", () => {
+    const s = initialAnnouncementState(A);
+    expect(isAnnouncementPopupOpen(s, A.id)).toBe(true);
+    expect(isAnnouncementPopupOpen(applyAnnouncementRead(s, { ...A, title: "x" }), A.id)).toBe(
+      true,
+    );
+  });
+
+  it("closes on a local or cross-tab close, a withdraw, or a replacement", () => {
+    const s = initialAnnouncementState(A);
+    expect(isAnnouncementPopupOpen(applyAnnouncementClose(s, A.id), A.id)).toBe(false);
+    expect(isAnnouncementPopupOpen(applyAnnouncementRead(s, null), A.id)).toBe(false);
+    expect(isAnnouncementPopupOpen(applyAnnouncementRead(s, B), A.id)).toBe(false);
+  });
+
+  it("no popup when none was open at mount, even if a later read makes one visible", () => {
+    const s = applyAnnouncementRead(initialAnnouncementState(null), B);
+    expect(isBannerVisible(s)).toBe(true);
+    expect(isAnnouncementPopupOpen(s, null)).toBe(false);
   });
 });

@@ -9,7 +9,7 @@ describe("announcement dialogs", () => {
   it("publish confirm shows the spec text with the org name; falls back to 'your organization'", () => {
     const html = renderToStaticMarkup(<PublishConfirmDialog {...base} open orgName="Mmlabs" />);
     expect(html).toContain(
-      "Every member of Mmlabs will see this banner. A banner they closed will show again with this text.",
+      "Every member of Mmlabs will see this in a pop-up, including members who closed an earlier one.",
     );
     expect(
       renderToStaticMarkup(<PublishConfirmDialog {...base} open orgName={undefined} />),

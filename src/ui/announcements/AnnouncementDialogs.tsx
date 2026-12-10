@@ -10,7 +10,7 @@ type Common = {
   onSubmit: () => void;
 };
 
-/** Confirm before publishing: every member sees the banner again (NTF-02). */
+/** Confirm before publishing: every member sees the popup again (NTF-02). */
 export function PublishConfirmDialog(p: Common & { open: boolean; orgName: string | undefined }) {
   if (!p.open) return null;
   const c = copy.confirmPublish;

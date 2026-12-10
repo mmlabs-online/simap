@@ -53,20 +53,15 @@ describe("WhosHere", () => {
     expect((html.match(/<button/g) ?? []).length).toBe(2);
     expect(html).toContain("Nguyễn Thị Ánh");
     expect(html).toContain('<time dateTime="2026-03-06T01:30:00Z">08:30</time>');
-    expect(html).toContain("Self");
     expect(html).toContain("Third-party");
     expect(html).toContain("A1");
   });
 
-  it("each row is a card button: border, rounded, head, name, seat, time, source; the dot is aria-hidden and the Checked-in text is visible", () => {
+  it("each row is a card: the li has border and rounded; the dot is aria-hidden and the present text is sr-only", () => {
     const html = render();
-    expect(html).toMatch(
-      /<button[^>]*border border-border[^>]*rounded-lg|<button[^>]*rounded-lg[^>]*border border-border/,
-    );
-    expect(html).toMatch(
-      /<span aria-hidden="true" class="[^"]*rounded-full[^"]*"><\/span>Checked-in/,
-    );
-    expect(html).toContain(presenceCopy.present);
+    expect(html).toMatch(/<li[^>]*border border-border/);
+    expect(html).toMatch(/<li[^>]*rounded-lg/);
+    expect(html).toContain(`<span class="sr-only">${presenceCopy.present}</span>`);
   });
 
   it("rows are 44 px with the global focus ring and a semibold name", () => {
@@ -123,9 +118,51 @@ describe("WhosHere Thanks (PTS-07)", () => {
     const html = render({ rows: [row({ memberId: "m2", unnamed: true, name: "" })], thank });
     expect(html).toContain(`aria-label="Send a cookie to ${presenceCopy.unnamed}"`);
   });
-  it("without thank the markup has no Thank and the old full-width button", () => {
+  it("without thank the markup has no Thank and the row button still fills the card", () => {
     const html = render({ rows: two });
     expect(html).not.toContain("Send a cookie to ");
-    expect(html).toMatch(/<button[^>]*\bw-full\b/);
+    expect(html).toMatch(/<button[^>]*\bflex-1\b/);
+  });
+});
+
+describe("WhosHere layout (BUG-025)", () => {
+  const thank = { can: (id: string) => id !== "m1", open: () => {} };
+  const rows = [
+    row({ seatCode: "THEATER-07" }),
+    row({ memberId: "m2", name: "Lan", seatCode: "THEATER-08", source: "provider" }),
+  ];
+  const visible = (html: string) => html.replace(/<span class="sr-only">[\s\S]*?<\/span>/g, "");
+
+  it("the Thank button is inside the same card as the row button, and every li is the full-width card", () => {
+    const html = render({ rows, thank });
+    const lis = html.match(/<li[\s\S]*?<\/li>/g) ?? [];
+    expect(lis.length).toBe(2);
+    for (const li of lis) {
+      expect(li).toMatch(/^<li[^>]*\brounded-lg border border-border\b/);
+    }
+    expect(lis[1]).toContain('aria-label="Send a cookie to Lan"');
+    expect(lis[0]).not.toContain("Send a cookie to ");
+    for (const m of html.match(/<button[^>]*aria-label="Focus[^"]*"[^>]*>|<button[^>]*>/g) ?? []) {
+      if (m.includes("Send a cookie")) continue;
+      expect(m).not.toMatch(/[ "]border[ "]/);
+    }
+  });
+
+  it("the seat code sits in a whitespace-nowrap element", () => {
+    const html = render({ rows });
+    expect(html).toMatch(/<span class="[^"]*whitespace-nowrap[^"]*">THEATER-07<\/span>/);
+  });
+
+  it("no visible Checked-in chip and no Self label; Third-party still shown", () => {
+    const v = visible(render({ rows }));
+    expect(v).not.toContain(presenceCopy.present);
+    expect(v).not.toContain("Self");
+    expect(v).toContain("Third-party");
+  });
+
+  it("a present marker with screen-reader text stays", () => {
+    const html = render({ rows });
+    expect(html).toContain(`<span class="sr-only">${presenceCopy.present}</span>`);
+    expect(html).toMatch(/<span aria-hidden="true" class="[^"]*rounded-full[^"]*bg-success/);
   });
 });

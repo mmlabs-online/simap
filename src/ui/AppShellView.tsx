@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { isActive, navItemsFor, type NavId } from "@/lib/nav";
 import type { Session } from "@/lib/session";
@@ -5,11 +6,13 @@ import { Avatar } from "./Avatar";
 import { Button, IconButton } from "./Button";
 import { APP_VERSION } from "./app-version";
 import { Card } from "./Card";
+import { CookieIcon } from "./CookieIcon";
 import { shellCopy } from "./copy/shell";
 import { HelpFab } from "./HelpFab";
 import { Icon } from "./Icon";
 import { NavGroup } from "./NavGroup";
 import { NavLink } from "./NavLink";
+import { formatPoints } from "./points/history-format";
 import { badgeText } from "./requests/request-badge";
 import { RoleBadge } from "./RoleBadge";
 import type { ShellActions } from "./session";
@@ -36,8 +39,8 @@ export function AppShellView({
   photoUrl,
   onReport,
   bell,
-  banner,
   onWhatsNew,
+  cookieBalance,
   children,
 }: {
   session: Session | null;
@@ -57,10 +60,10 @@ export function AppShellView({
   onReport?: () => void;
   /** The notifications bell (SIM-093.2); rendered signed in, between the theme toggle and the refresh button. */
   bell?: ReactNode;
-  /** The "What's new" banner (NTF-02): first inside `main`, above the page; signed in only. */
-  banner?: ReactNode;
   /** Opens the current announcement in a dialog (help-menu "What's new" entry). */
   onWhatsNew?: () => void;
+  /** The member's own spend balance in this org (BUG-024); null or missing (points off, unknown): not shown. */
+  cookieBalance?: number | null;
   children: ReactNode;
 }) {
   const navItems = session
@@ -167,6 +170,17 @@ export function AppShellView({
 
           <div className="flex-1" />
 
+          {session && cookieBalance != null && (
+            <Link
+              href="/portal?tab=points"
+              aria-label={shellCopy.cookieBalance.label(formatPoints(cookieBalance))}
+              className="inline-flex min-h-control flex-none items-center gap-1 whitespace-nowrap rounded-lg px-2 text-label tabular-nums text-text-primary hover:bg-canvas"
+            >
+              <CookieIcon className="shrink-0" />
+              <span>{formatPoints(cookieBalance)}</span>
+            </Link>
+          )}
+
           <ThemeToggle />
 
           {session && (
@@ -204,10 +218,7 @@ export function AppShellView({
           className="flex flex-1 flex-col min-h-0 overflow-auto relative outline-none"
         >
           {session ? (
-            <>
-              {banner}
-              {children}
-            </>
+            children
           ) : (
             <div className="page-content">
               <Card className="flex flex-col items-center gap-3 px-6 py-12 text-center">

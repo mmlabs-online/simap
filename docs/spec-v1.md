@@ -1084,6 +1084,9 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 - [ ] Nav rail on desktop and bottom bar on mobile, org name and switcher (AUT-06), avatar and role badge, "refresh
   permissions", sign-out. The room switcher lives only on the check-in room view (PRE-01), not in the shell (Ming,
   2026-11-27).
+- [ ] While points are on for the org (PTS-02), the header shows the member's own cookie balance in the current org
+  (cookie icon + number, PTS-05) just left of the theme toggle, linking to My Portal → Cookies; hidden while points are
+  off or the balance cannot be read. It refreshes on each page navigation (BUG-024).
 - [ ] Pages: Dashboard, Rooms and Room detail (Manager+, D108), Room editor (Admin), Members (Users: OQ-58), Devices
   (Manager+, D69), Approvals (Manager+), My Portal (every tier, D70). There is no "My requests" entry for any tier; own requests live
   in My Portal → My seat (D74). The home page stays the Dashboard unless OQ-54 changes it. The My Portal badge
@@ -1097,8 +1100,8 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   `/rooms/<code>` or `/rooms/<code>/edit` is redirected client-side to the check-in view (ROO "Rooms page and room
   detail per tier"); this is UX only, the room, seat and layout APIs stay open to Users. Manager and Admin keep the Rooms entry
   (Manager: list and room detail; Admin: also room and layout management). No in-app link sends a User to `/rooms`.
-- [ ] The org announcement banner (NTF-02) is a full-width strip at the top of the main content area on every
-  signed-in page, for every tier, until the member closes it.
+- [ ] The org announcement (NTF-02) opens as a modal "What's new" popup on page load of any signed-in page, for every
+  tier, until the member closes it.
 
 **SHL-02 Light/dark theme**
 - [ ] The user switches between light and dark, and the choice is kept on the device.
@@ -1283,7 +1286,7 @@ the app, about the events that concern them.
   (bounded), as room chat retention does (PRE-08). No cron, no background job.
 - [ ] No email, no push (Web Push stays limited to chat mentions, D105), no notification preferences and no digests.
 
-**NTF-02 Announcement banner ("What's new")** (org Admin sends to their own org, every tier sees; Ming 2026-12-09;
+**NTF-02 Announcement popup ("What's new")** (org Admin sends to their own org, every tier sees; Ming 2026-12-09;
 priority OQ-176)
 
 *Problem.* Members have no way to learn what changed in simap, or anything else that concerns everybody, except by
@@ -1317,15 +1320,15 @@ sender and nothing is written into another org; a write from mmlabs into every o
 *Admin: publish and withdraw*
 - [ ] Only an Admin publishes or withdraws, including the D86 super-admin grant (Admin in the token's `org` only)
   (OQ-167). Managers and Users get 403 from the auth wrapper before any side effect (R7). The Admin works on
-  Configurations → **Announcements** (SHL-05, OQ-175): a form with a live preview of the banner, "Publish", and the
+  Configurations → **Announcements** (SHL-05, OQ-175): a form with a live preview of the popup, "Publish", and the
   current announcement with "Withdraw".
 - [ ] Fields (OQ-170): a **title** (required, 1–80 code points, e.g. "simap 1.4 is here"), an optional **version
   label** (1–20 code points, e.g. "v1.4", shown as a chip next to the title), and a **body** (required, 1–2,000 code
   points). All plain text (no Markdown, no HTML), trimmed, stored as NFC. In the body, line breaks are kept, a line
   starting with "- " shows as a list item, and `https://` URLs show as links that open in a new tab with no referrer.
   A missing or too-long field is refused with 422 before any write.
-- [ ] Publishing asks for a confirmation ("Every member of <org> will see this banner. A banner they closed will show
-  again with this text.") and carries a browser-generated request id (UUID), stored unique per org, so an `apiFetch`
+- [ ] Publishing asks for a confirmation ("Every member of <org> will see this in a pop-up, including members who closed an
+  earlier one.") and carries a browser-generated request id (UUID), stored unique per org, so an `apiFetch`
   re-send or a double click publishes once and returns the first result (as D168). Publish and withdraw each write one
   audit row (SYS-03): `announcement.publish` and `announcement.withdraw`, meta `{id}` (the text lives in the
   announcement row, not in the audit meta).
@@ -1337,15 +1340,15 @@ sender and nothing is written into another org; a write from mmlabs into every o
   number of accounts that closed each one; no names (OQ-173). Kept indefinitely, like audit (D38).
 
 *Member: see and close*
-- [ ] The banner first shows when the member next opens the app (a page load of any signed-in page) after the
-  announcement was published, as release notes do after an update (Ming, 2026-12-09). From then on it shows on every
-  signed-in page, after reloads, new sign-ins and on other devices, until the member closes it; it is never hidden
+- [ ] The popup first opens when the member next opens the app (a page load of any signed-in page) after the
+  announcement was published, as release notes do after an update (Ming, 2026-12-09). From then on it opens on every
+  page load, after reloads, new sign-ins and on other devices, until the member closes it; it is never hidden
   just because it was displayed (OQ-166). Closing is stored on the server per (org, account `sub`, announcement), so it
   holds on every device; it is keyed by `sub`, not by member row, because the D86 grant has no member row.
 - [ ] Closing it hides it at once in that tab and in the member's other open tabs of the same browser; other devices
   drop it on their next read (below). Close is idempotent (`apiFetch` may re-send, R7). Closing an announcement that is no longer
   current succeeds and changes nothing visible. An id from another org answers 404 (SYS-01). If the write fails, the
-  banner stays hidden in that tab and shows again on the next page load.
+  popup stays closed in that tab and opens again on the next page load.
 - [ ] Reset: every publish creates a new announcement with a new id. Closes are keyed by (org, `sub`, announcement id),
   so the new announcement has no closes yet and shows to everyone in the org, including members who closed the
   previous one (Ming, 2026-12-09); no stored flag is cleared or rewritten. The Admin who sent it sees it too and
@@ -1353,33 +1356,33 @@ sender and nothing is written into another org; a write from mmlabs into every o
 - [ ] Reaching open tabs (OQ-168): no realtime push, matching "shows when the user opens the app". A tab that is
   already open picks up a new or withdrawn announcement on its next `GET /api/me` read (page load, token or permission
   refresh) or when it becomes visible again (checked at most about every 5 minutes), the SHL-04 OQ-105 rule; a member is
-  not interrupted mid-task. Other tabs of the same browser follow a publish, withdraw or close at once.
+  not interrupted mid-task. A tab that picks up a new announcement this way does not pop it up; it opens on the next
+  page load (and is readable from the help entry). Other tabs of the same browser follow a publish, withdraw or close
+  at once; a cross-tab close or a withdraw closes an open popup.
 - [ ] One style for every announcement (OQ-171): the neutral `info` status colours plus a sparkle icon and the visible
   label "What's new", so it is never shown by colour alone (§8). No severity levels.
-- [ ] Presentation (OQ-170): the banner shows the label, the version chip (when set), the title and the first two lines
-  of the body; a "Show more" button expands the full body in place (and "Show less" collapses it), so a long release
-  note never covers the page. Expanding does not count as closing.
+- [ ] Presentation (OQ-170, alternative 1): a popup card with an icon tile, the label, the version chip (when set), a
+  centred title and the full body in a scroll region (a long release note scrolls inside the card), a close "×" at the
+  top right and a "Got it" button at the bottom. No "Show more".
 - [ ] Reading it again (OQ-174): the floating help button (SYS-05; it already holds Credits and the release version)
   gets a "What's new" entry that opens the org's current announcement in a dialog at any time, also after it was
   closed. Opening it there changes no close state. With no current announcement the entry shows "Nothing new right
   now".
 
 *Shell placement (SHL-01)*
-- [ ] The banner is a full-width strip at the top of the main content area, below the header and beside the nav rail,
-  on every signed-in page (including the check-in view, where it sits above the room map and pushes it down; it never
-  covers the map). On mobile it sits at the top of the content, above the page. It pushes content down (no overlay)
-  and stays below dialogs, menus, popovers, toasts and the SHL-06 snow layer order. Collapsed it is at most about four
-  text lines high; text wraps; the banner has a close button on the right. A modal "What's new" dialog on first open is
-  the OQ-170 alternative, not the default. It is not shown on the sign-in, sign-up, password-reset or org-picker screens.
+- [ ] The popup is a centred modal `<dialog>` over a dimmed page. It opens on page load of a signed-in page (provider
+  mount: page load, sign-in, org switch) only, never over active work in an already open tab. It blocks the page until
+  closed, sits in the top layer above menus, toasts and the SHL-06 snow layer, and fits 320 CSS px with the body
+  scrolling. It is not shown on the sign-in, sign-up, password-reset or org-picker screens.
 - [ ] Page-level banners such as the DEV-10 overdue banner (POR-03, Devices) stay inside their page and are
-  unchanged; when both show, the announcement is above the page header and the page banner inside the page.
+  unchanged; the popup covers the page until closed and the page banner stays inside the page.
 
 *Accessibility*
-- [ ] The banner is a landmark region named "What's new" whose title is a heading. It is not announced as an `alert`
-  on page load. "Show more" is a real button with `aria-expanded`. The close button is a real button
-  with the accessible name "Close What's new", reachable by keyboard, with a visible focus ring; Esc does not close
-  it (it is not a dialog). No auto-hide timer. Text meets 4.5:1 contrast in light, dark and every season palette
-  (SHL-04 never overrides status tokens) and reflows at 320 CSS px and 200 % zoom.
+- [ ] The popup is a modal dialog labelled by its title (a heading). It is not announced as an `alert`. The native
+  focus trap applies and focus starts on the "×" (a real button named "Close What's new"). "×", "Got it" and Esc close
+  it and store the close; a backdrop click does nothing; focus returns to the previously focused element. No auto-close
+  timer. Text meets 4.5:1 contrast in light, dark and every season palette (SHL-04 never overrides status tokens) and
+  reflows at 320 CSS px and 200 % zoom.
 
 *Not in NTF-02*
 - [ ] No bell item in NTF-01 (OQ-174); the help-button "What's new" entry is the only way to read it again, and only
@@ -1534,9 +1537,10 @@ check in from anywhere) and add no attendance report, export or view of arrival 
   empty chair, no always-visible tag; the open tag sits on the chair. With the VIS art (VIS-02): typing idle = the `type`
   frames with blink; at a desk-only seat the character stands with blink (no standing type frames).
 - [ ] The "Online" tab lists the members checked in to the shown room as cards: pixel character head, display name,
-  seat code, check-in time, source, and a present marker that is not colour alone. Selecting a card focuses their seat
-  on the map. It is the second tab of the side panel; its tab label shows the number of members present in the shown
-  room (D92, D94, PRE-08).
+  seat code, check-in time, source only for third-party check-ins, and a present marker that is not colour alone (a dot
+  with screen-reader text; the tab label counts present members); the Thanks action sits inside the
+  card. Selecting a card focuses their seat on the map. It is the second tab of the side panel; its tab label shows
+  the number of members present in the shown room (D92, D94, PRE-08).
 - [ ] While checked in, each of the member's other seats in the same room shows an **open tag** on the desk; clicking
   it (or activating it by keyboard) moves their presence there (PRE-03 move seat) and the character walks to that
   chair (D77). The open tag stays the only way to move presence: walking or sitting anywhere under PRE-09, including
@@ -2294,6 +2298,7 @@ the settings row) and needs PRE-15.
   there (PTS-03). A Manager sees only the grants and mission approvals they made (OQ-144).
 - [ ] A Manager+ grants from the member page (or member card) with a dialog showing their remaining monthly budget.
 - [ ] Keyboard-operable, screen-reader labelled, works at 390 px.
+- [ ] The spend balance also shows in the app header (SHL-01), linking here.
 
 **PTS-06 Missions** (P2; D163, D165)
 - [ ] A Manager+ creates a mission: title (1–100), description (≤ 1,000), optional external link (`https` only, e.g. a
@@ -2549,7 +2554,7 @@ on; members still queue tracks (the price does not empty the lounge).
 - Notifications by email or push, notification preferences and digests, calendar integrations, visitor/guest flows.
   Exceptions: a Web Push notification to a member mentioned in room chat (D105; SIM-101, SIM-102), push for any other
   event stays a non-goal; the **in-app notification centre is in scope** (NTF-01, D118), and so is the **in-app org
-  announcement banner** (NTF-02, in-app only: no email or push for it either).
+  announcement popup** (NTF-02, in-app only: no email or push for it either).
 - Analytics beyond DSH-01 and the DSH-03 seat-usage history (D123): presence-based reporting, scheduled reports,
   other trends.
 - Native mobile apps or offline mode.
@@ -2599,7 +2604,7 @@ on; members still queue tracks (the price does not empty the lounge).
 - Drawing the remaining code-drawn furniture placeholders (rack server, phone, PC, dual monitor, whiteboard, glass
   partition, stairs, elevator, bookshelf, floor lamp, `desk.pair`, keyboard, mouse): OQ-99.
 - Seasonal decorations on top of SHL-04 colour themes (Ming, 2026-12-06: out of SHL-04 scope, he tickets them later):
-  banners (decorative art; the Admin text announcement banner is NTF-02 and unrelated), seasonal sprite items (Santa
+  banners (decorative art; the Admin text announcement is NTF-02 and unrelated), seasonal sprite items (Santa
   hats on characters, Christmas trees on the map), seasonal map tiles or furniture, seasonal copy or logos, and effect
   kinds other than snowfall and the season cursor. Falling snow and the
   season cursor moved into scope as SHL-06 (Ming, 2026-12-07). More seasons after Christmas (Tet, Halloween…) are list
@@ -3154,9 +3159,9 @@ Admin's org (R6). The other points below are open with PM defaults; the spec is 
 - **OQ-170 Content and presentation.** *Default changed 2026-12-09 (release notes are longer than a one-line notice).*
   Default: a title (1–80 code points), an optional version label (1–20, e.g. "v1.4", shown as a chip) and a plain-text
   body (1–2,000 code points, NFC; lines starting "- " show as a list; `https://` URLs as links, new tab, no referrer);
-  no Markdown, HTML or images. Shown as Ming's "banner": a top strip with label, version, title and the first two body
-  lines, and "Show more" expanding in place. Alternatives: (1) a modal "What's new" dialog on the first open after
-  publish, closed with a button (more visible, but it blocks the page until closed); (2) the earlier one-line text,
+  no Markdown, HTML or images. *Answered (Ming, 2026-12-10, BUG-023): alternative (1), a modal "What's new" popup on
+  the first open after publish, closed with a button (more visible, but it blocks the page until closed); it replaces
+  the earlier default, a top strip with "Show more".* Other alternative: (2) the earlier one-line text,
   1–300 code points, no title or version. *Blocks: the NTF-02 DB/API and UI tickets.*
 - **OQ-171 Style and severity.** Default: one neutral `info` style with a sparkle icon and the "What's new" label.
   Alternative: the Admin picks info / warning / critical (status colours plus icon, never colour alone), with
@@ -3355,6 +3360,7 @@ New questions get the next free number (OQ-205).
 
 | Date | Change |
 |---|---|
+| 2026-12-10 | BUG-023 (Ming: popup, not banner): OQ-170 answered with alternative (1). NTF-02 and SHL-01: the announcement opens as a modal "What's new" popup on page load (provider mount only, never over work in an open tab; a cross-tab close or withdraw closes it) instead of a top strip; full body in a scroll region, "×", "Got it" and Esc store the close, a backdrop click does nothing; no "Show more". Publish confirmation and Admin preview wording follow. The help-button entry, API and close/reset rules are unchanged. |
 | 2026-12-10 | D179 (Ming: "ok đồng ý"): the points currency is shown as Cookie / Cookies with a pixel cookie icon; kudos becomes "Send a cookie"; the My Portal tab becomes "Cookies". Display only: code, API, error codes, URLs, DB and ledger sources keep `points`, no migration. New PTS-11; PTS title and constraints, PTS-02, PTS-05 to PTS-10, POR-01, SHL-05, NTF-01, VIS-06, §4 PointsLedger and §10 (per-org currency name stays out) amended. OQ-186 to OQ-189 opened with PM defaults. Runs after SIM-176 / SIM-177. |
 | 2026-12-10 | D180 (Ming: "tách 2 rule riêng để biết có checkin là được và sớm thì được thêm cookie"): PTS-04 gains a first check-in rule (`checkin`, any time) beside the early check-in rule, which becomes the bonus on top. Needs an expand migration (ledger source, settings columns). PRE intro and PRE check-in bullet, VIS constraints, §4 PointsSettings and PointsLedger, PTS-02, PTS-05 and PTS-10 amended. OQ-190 to OQ-193 opened with PM defaults (OQ-193 touches D78 / PTS-10 and needs Ming's explicit answer). |
 | 2026-12-10 | D181 (Ming: "theo mặc định hết"): OQ-186 to OQ-193 answered with their defaults (Cookies wording everywhere a person reads it, kudos value unchanged, browser-cookie note on the card, 16×16 icon on member screens, `checkin` rule off by default and 2 points, two ledger rows, first check-in only with no back-fill, attendance trade-off accepted within the D164 limits). Tickets SIM-189 to SIM-192. |

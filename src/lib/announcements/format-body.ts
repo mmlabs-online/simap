@@ -69,34 +69,3 @@ export function formatAnnouncementBody(body: string): BodyBlock[] {
   }
   return blocks;
 }
-
-/** Keeps the first `maxLines` non-blank lines or list items; `truncated` when more follow. */
-export function collapseAnnouncementBody(
-  body: string,
-  maxLines = 2,
-): { blocks: BodyBlock[]; truncated: boolean } {
-  const out: BodyBlock[] = [];
-  let shown = 0;
-  let truncated = false;
-  for (const block of formatAnnouncementBody(body)) {
-    if (block.kind === "blank") {
-      if (shown > 0 && shown < maxLines) out.push(block);
-      continue;
-    }
-    const size = block.kind === "list" ? block.items.length : 1;
-    if (shown >= maxLines) {
-      truncated = true;
-      break;
-    }
-    if (block.kind === "list" && shown + size > maxLines) {
-      out.push({ kind: "list", items: block.items.slice(0, maxLines - shown) });
-      shown = maxLines;
-      truncated = true;
-      break;
-    }
-    out.push(block);
-    shown += size;
-  }
-  while (out[out.length - 1]?.kind === "blank") out.pop();
-  return { blocks: out, truncated };
-}

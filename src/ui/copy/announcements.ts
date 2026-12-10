@@ -1,9 +1,8 @@
 export const announcementsCopy = {
-  banner: {
+  popup: {
     label: "What's new",
-    showMore: "Show more",
-    showLess: "Show less",
     close: "Close What's new",
+    ok: "Got it",
     version: (v: string) => `Version ${v}`,
   },
   help: {
@@ -14,7 +13,7 @@ export const announcementsCopy = {
   },
   admin: {
     title: "Announcements",
-    lead: "Publish a What's new message that every member of your organization sees as a banner.",
+    lead: "Publish a What's new message that every member of your organization sees in a pop-up the next time they open simap.",
     noAccess: "Only admins can publish announcements.",
     loading: "Loading announcements…",
     retry: "Try again",
@@ -33,11 +32,11 @@ export const announcementsCopy = {
       counter: (n: number, max: number) => `${n}/${max}`,
       publish: "Publish…",
     },
-    preview: { heading: "Preview", empty: "Start typing to see the banner." },
+    preview: { heading: "Preview", empty: "Start typing to see the pop-up." },
     confirmPublish: {
       title: "Publish this announcement?",
       body: (org: string) =>
-        `Every member of ${org} will see this banner. A banner they closed will show again with this text.`,
+        `Every member of ${org} will see this in a pop-up, including members who closed an earlier one.`,
       fallbackOrg: "your organization",
       submit: "Publish",
       submitting: "Publishing…",

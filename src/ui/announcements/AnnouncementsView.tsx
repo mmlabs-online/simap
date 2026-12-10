@@ -7,7 +7,7 @@ import { apiErrorMessage } from "../copy/api";
 import { announcementsCopy } from "../copy/announcements";
 import { DialogField, DialogTextarea } from "../EntityFormDialog";
 import { formatAuditTime } from "../audit/audit-state";
-import { AnnouncementBannerView } from "../shell/AnnouncementBanner";
+import { AnnouncementCard } from "./AnnouncementCard";
 import { ANNOUNCEMENT_LIMITS } from "@/lib/announcements/types";
 import {
   codePoints,
@@ -267,12 +267,11 @@ function PreviewSection({ draft }: { draft: AnnouncementDraft }) {
       {empty ? (
         <p className="text-label text-text-secondary">{copy.preview.empty}</p>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-divider">
-          <AnnouncementBannerView
+        <div className="mx-auto w-full max-w-md overflow-hidden rounded-2xl border border-divider bg-surface">
+          <AnnouncementCard
             title={draft.title.trim()}
             versionLabel={draft.versionLabel.trim() || null}
             body={draft.body}
-            region={false}
           />
         </div>
       )}

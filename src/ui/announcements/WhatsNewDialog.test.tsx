@@ -36,4 +36,22 @@ describe("WhatsNewDialog", () => {
       renderToStaticMarkup(<WhatsNewDialog open={false} announcement={A} onClose={() => {}} />),
     ).toBe("");
   });
+
+  it("announcement has x and Got it; the empty state has Close and no x", () => {
+    const withA = renderToStaticMarkup(<WhatsNewDialog open announcement={A} onClose={() => {}} />);
+    expect(withA).toContain("Close What&#x27;s new");
+    expect(withA).toContain("Got it");
+    const empty = renderToStaticMarkup(
+      <WhatsNewDialog open announcement={null} onClose={() => {}} />,
+    );
+    expect(empty).toContain(">Close<");
+    expect(empty).not.toContain("Close What&#x27;s new");
+  });
+
+  it("closeOnBackdrop={false} still renders the dialog", () => {
+    const html = renderToStaticMarkup(
+      <WhatsNewDialog open announcement={A} onClose={() => {}} closeOnBackdrop={false} />,
+    );
+    expect(html).toContain("<dialog");
+  });
 });
