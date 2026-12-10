@@ -8,6 +8,7 @@ import {
   type AutoSource,
 } from "@/lib/points/auto";
 import type { PointsSettings } from "@/lib/points/settings";
+import { isWorkDateSource } from "@/lib/points/sources";
 import { withTx, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { insertLedgerRow } from "./ledger";
@@ -69,7 +70,7 @@ async function grantCore(tx: Db, scope: OrgScope, g: Grant): Promise<boolean> {
     reason: null,
     actor: "system",
     reverses: null,
-    createdAt: g.source === "checkin_early" ? workDateStartIso(g.ref) : undefined,
+    createdAt: isWorkDateSource(g.source) ? workDateStartIso(g.ref) : undefined,
   });
   return r.inserted;
 }

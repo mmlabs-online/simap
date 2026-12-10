@@ -20,6 +20,7 @@ export function canManagePoints(tier: Tier | null | undefined): boolean {
 
 export type BooleanKey =
   | "enabled"
+  | "checkinOn"
   | "checkinEarlyOn"
   | "deviceReturnOnTimeOn"
   | "profileCompleteOn";
@@ -45,6 +46,7 @@ export type PointsForm = {
 export type FieldErrors = Partial<Record<FieldKey, string>>;
 
 const BOUNDS: Record<NumberKey, [number, number]> = {
+  checkinPoints: [POINTS_VALUE_MIN, POINTS_VALUE_MAX],
   checkinEarlyPoints: [POINTS_VALUE_MIN, POINTS_VALUE_MAX],
   deviceReturnOnTimePoints: [POINTS_VALUE_MIN, POINTS_VALUE_MAX],
   profileCompletePoints: [POINTS_VALUE_MIN, POINTS_VALUE_MAX],

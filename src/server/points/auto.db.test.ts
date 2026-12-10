@@ -19,6 +19,7 @@ import { getOrCreateMember, setOwnDisplayName } from "@/server/members/members";
 import { deactivateMember } from "@/server/members/manage";
 import { getOwnLook, resetOwnLook, saveOwnLook } from "@/server/members/look";
 import { applyProviderCheckIn, checkIn, checkOut } from "@/server/presence/presence";
+import { reversePoints } from "./reversals";
 import { checkOwnProfileComplete, grantAuto } from "./auto";
 
 let pool: pg.Pool;
@@ -190,6 +191,150 @@ describe("early check-in (provider)", () => {
     await checkOut(pool, u.scope, u.sx, LATE);
     expect(await apply(u, EARLY, EARLY)).toBe("skip_today_row");
     expect(await ledger(u.orgId)).toHaveLength(0);
+  });
+});
+
+describe("first check-in rule", () => {
+  const ON = { checkin_on: true };
+  const WORK_DATE_START = "2026-12-08T17:00:00.000Z";
+  const apply = (w: W, at: Date, now: Date = at) =>
+    applyProviderCheckIn(
+      pool,
+      w.scope,
+      { member: { kind: "sub", value: w.sx }, roomCode: "R" },
+      at,
+      now,
+      "mock",
+    );
+  const sources = (rows: { source: string }[]) => rows.map((r) => r.source).sort();
+
+  it("(a) a late self check-in writes one checkin row with the work date only", async () => {
+    const w = await world(ON);
+    expect((await checkIn(pool, w.scope, w.sx, w.room, LATE)).ok).toBe(true);
+    const rows = await ledger(w.orgId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      member_id: w.x,
+      amount: 2,
+      source: "checkin",
+      ref: TODAY,
+      reason: null,
+      actor: "system",
+    });
+    expect(rows[0].created_at.toISOString()).toBe(WORK_DATE_START);
+  });
+
+  it("(b) an early self check-in writes checkin (2) and checkin_early (5), same ref and created_at", async () => {
+    const w = await world(ON);
+    await checkIn(pool, w.scope, w.sx, w.room, EARLY);
+    const rows = await ledger(w.orgId);
+    expect(sources(rows)).toEqual(["checkin", "checkin_early"]);
+    expect(rows.map((r) => [r.source, r.amount, r.ref]).sort()).toEqual([
+      ["checkin", 2, TODAY],
+      ["checkin_early", 5, TODAY],
+    ]);
+    expect(new Set(rows.map((r) => r.created_at.toISOString()))).toEqual(
+      new Set([WORK_DATE_START]),
+    );
+  });
+
+  it("(c) a repeat, a reopen and a later check-in after checkout write nothing more", async () => {
+    const w = await world(ON);
+    await checkIn(pool, w.scope, w.sx, w.room, LATE);
+    await checkIn(pool, w.scope, w.sx, w.room, LATE);
+    await checkOut(pool, w.scope, w.sx, LATE);
+    expect((await checkIn(pool, w.scope, w.sx, w.room, LATE)).ok).toBe(true);
+    expect(await ledger(w.orgId)).toHaveLength(1);
+  });
+
+  it("(d) provider check-ins pay late and early; provider then self gives no extra row; an earlier work date pays nothing", async () => {
+    const a = await world(ON);
+    expect(await apply(a, new Date("2026-12-09T02:05:00Z"), new Date("2026-12-09T02:30:00Z"))).toBe(
+      "applied",
+    );
+    expect(sources(await ledger(a.orgId))).toEqual(["checkin"]);
+    const b = await world(ON);
+    expect(await apply(b, new Date("2026-12-09T01:50:00Z"), new Date("2026-12-09T01:55:00Z"))).toBe(
+      "applied",
+    );
+    expect(sources(await ledger(b.orgId))).toEqual(["checkin", "checkin_early"]);
+    await checkIn(pool, b.scope, b.sx, b.room, EARLY);
+    expect(await ledger(b.orgId)).toHaveLength(2);
+    const c = await world(ON);
+    expect(await apply(c, new Date("2026-12-08T03:00:00Z"), new Date("2026-12-09T02:30:00Z"))).toBe(
+      "applied",
+    );
+    expect(await ledger(c.orgId)).toHaveLength(0);
+  });
+
+  it("(e) each rule pays on its own: early off, first on -> checkin only; first off (default) -> checkin_early only", async () => {
+    const a = await world({ checkin_on: true, checkin_early_on: false });
+    await checkIn(pool, a.scope, a.sx, a.room, EARLY);
+    expect(sources(await ledger(a.orgId))).toEqual(["checkin"]);
+    const b = await world();
+    await checkIn(pool, b.scope, b.sx, b.room, EARLY);
+    expect(sources(await ledger(b.orgId))).toEqual(["checkin_early"]);
+  });
+
+  it("(f) points disabled, or a deactivated member, earn nothing", async () => {
+    const a = await world({ enabled: false, checkin_on: true });
+    await checkIn(pool, a.scope, a.sx, a.room, EARLY);
+    expect(await ledger(a.orgId)).toHaveLength(0);
+    const b = await world(ON);
+    await pool.query("update members set status = 'deactivated' where id = $1", [b.x]);
+    expect(await apply(b, EARLY)).toBe("inactive_member");
+    expect(await ledger(b.orgId)).toHaveLength(0);
+  });
+
+  it("(g) reversing the checkin row leaves checkin_early alone; each reverses once", async () => {
+    const w = await world(ON);
+    await checkIn(pool, w.scope, w.sx, w.room, EARLY);
+    const rows = await ledger(w.orgId);
+    const id = async (source: string) =>
+      (
+        await one("select id from points_ledger where org_id = $1 and source = $2", [
+          w.orgId,
+          source,
+        ])
+      ).id as string;
+    const rev = (ledgerId: string) =>
+      reversePoints(
+        pool,
+        w.scope,
+        { sub: w.sz },
+        { ledgerId, reason: "Mistake", requestId: randomUUID() },
+      );
+    expect(rows).toHaveLength(2);
+    expect((await rev(await id("checkin"))).ok).toBe(true);
+    const after = await pool.query(
+      `select r.source from points_ledger l join points_ledger r on r.reverses = l.id where l.org_id = $1`,
+      [w.orgId],
+    );
+    expect(after.rows).toHaveLength(1);
+    const early = await id("checkin_early");
+    expect(
+      (await one("select count(*)::int as n from points_ledger where reverses = $1", [early])).n,
+    ).toBe(0);
+    expect((await rev(early)).ok).toBe(true);
+    expect((await rev(early)).ok).toBe(false);
+  });
+
+  it("(h) turning the rule on pays no past day: the next check-in the same day is a reopen", async () => {
+    const w = await world(false);
+    await checkIn(pool, w.scope, w.sx, w.room, LATE);
+    await pointsOn(w.orgId, ON);
+    await checkOut(pool, w.scope, w.sx, LATE);
+    await checkIn(pool, w.scope, w.sx, w.room, LATE);
+    expect(await ledger(w.orgId)).toHaveLength(0);
+  });
+
+  it("(i) the rule on in org A pays nothing in org B", async () => {
+    const a = await world(ON);
+    const b = await world();
+    await checkIn(pool, a.scope, a.sx, a.room, LATE);
+    await checkIn(pool, b.scope, b.sx, b.room, LATE);
+    expect(sources(await ledger(a.orgId))).toEqual(["checkin"]);
+    expect(await ledger(b.orgId)).toHaveLength(0);
   });
 });
 

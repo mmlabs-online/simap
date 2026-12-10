@@ -17,6 +17,8 @@ function fake(o: Opts = {}) {
           rows: [
             {
               enabled: o.on ?? true,
+              checkin_on: false,
+              checkin_points: 2,
               checkin_early_on: true,
               checkin_early_points: 5,
               profile_complete_on: true,
@@ -52,6 +54,14 @@ describe("grantAuto savepoint guard", () => {
     expect(stmts[4]).toBe("release savepoint points_auto");
     expect(stmts.slice(1, 4).map((x) => x.split(" ")[0])).toEqual(["select", "select", "insert"]);
     expect(stmts).toHaveLength(5);
+  });
+
+  it("checkin with the rule off (default) returns false and inserts nothing", async () => {
+    const { db, stmts } = fake();
+    expect(
+      await grantAuto(db, scope, { memberId: MEMBER, source: "checkin", ref: "2026-12-09" }),
+    ).toBe(false);
+    expect(stmts.some((x) => x.startsWith("insert"))).toBe(false);
   });
 
   it("a skippable error rolls back to the savepoint, resolves false and logs no ids", async () => {

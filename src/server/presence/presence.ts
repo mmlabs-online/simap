@@ -223,6 +223,7 @@ export function checkIn(
     });
     await notifyRoom(c, scope, roomId, "presence");
     if (decision === "insert") {
+      await grantAuto(c, scope, { memberId, source: "checkin", ref: today });
       await grantAuto(c, scope, {
         memberId,
         source: "checkin_early",
@@ -313,6 +314,12 @@ export async function applyProviderCheckIn(
       meta: { room: room[0].code, seat: seat!.code, reopened: false, source: "provider", provider },
     });
     await notifyRoom(c, scope, room[0].id, "presence");
+    await grantAuto(c, scope, {
+      memberId,
+      source: "checkin",
+      ref: today,
+      when: () => workDateUtc7(at) === today,
+    });
     await grantAuto(c, scope, {
       memberId,
       source: "checkin_early",

@@ -1,4 +1,5 @@
 import {
+  CHECKIN_RULE_KEYS,
   CUTOFF_STEP_MINUTES,
   KUDOS_PAIR_LIMIT_MAX,
   KUDOS_PAIR_LIMIT_MIN,
@@ -37,11 +38,13 @@ export function pointsReason(v: unknown): string | null {
 
 const BOOLEAN_FIELDS = new Set([
   "enabled",
+  "checkinOn",
   "checkinEarlyOn",
   "deviceReturnOnTimeOn",
   "profileCompleteOn",
 ]);
 const POINTS_VALUE_KEYS = [
+  "checkinPoints",
   "checkinEarlyPoints",
   "deviceReturnOnTimePoints",
   "profileCompletePoints",
@@ -53,19 +56,25 @@ const POINTS_VALUE_KEYS = [
 const inRange = (n: number, min: number, max: number) =>
   Number.isInteger(n) && n >= min && n <= max;
 
-/** PTS-02: all 14 keys, strict. Wrong shape or type = body (400); out of range or cross-field = points (422). */
-export function validatePointsSettingsPut(body: unknown): Result<PointsSettings> {
+/** A settings PUT: the two check-in rule keys (SIM-191) may be absent, then the stored values are kept. */
+export type PointsSettingsPut = Omit<PointsSettings, "checkinOn" | "checkinPoints"> &
+  Partial<Pick<PointsSettings, "checkinOn" | "checkinPoints">>;
+
+/** PTS-02: the 14 legacy keys or all 16, strict. Wrong shape or type = body (400); out of range or cross-field = points (422). */
+export function validatePointsSettingsPut(body: unknown): Result<PointsSettingsPut> {
   if (!isRecord(body)) return { ok: false, field: "body" };
-  if (!hasExactKeys(body, Object.keys(POINTS_SETTINGS_COLUMNS)))
-    return { ok: false, field: "body" };
+  const all = Object.keys(POINTS_SETTINGS_COLUMNS);
+  const legacy = all.filter((k) => !(CHECKIN_RULE_KEYS as readonly string[]).includes(k));
+  if (!hasExactKeys(body, all) && !hasExactKeys(body, legacy)) return { ok: false, field: "body" };
   for (const [k, v] of Object.entries(body)) {
     if (BOOLEAN_FIELDS.has(k) ? typeof v !== "boolean" : typeof v !== "number") {
       return { ok: false, field: "body" };
     }
   }
   const s = body as unknown as PointsSettings;
-  const bad = (): Result<PointsSettings> => ({ ok: false, field: "points" });
+  const bad = (): Result<PointsSettingsPut> => ({ ok: false, field: "points" });
   for (const k of POINTS_VALUE_KEYS) {
+    if (!Object.hasOwn(body, k)) continue;
     if (!inRange(s[k as keyof PointsSettings] as number, POINTS_VALUE_MIN, POINTS_VALUE_MAX)) {
       return bad();
     }
@@ -82,8 +91,8 @@ export function validatePointsSettingsPut(body: unknown): Result<PointsSettings>
   if (s.managerGrantCap > s.adminGrantCap) return bad();
   if (s.managerMonthlyBudget !== 0 && s.managerGrantCap > s.managerMonthlyBudget) return bad();
   const out = {} as Record<string, unknown>;
-  for (const k of Object.keys(POINTS_SETTINGS_COLUMNS)) out[k] = body[k];
-  return { ok: true, value: out as PointsSettings };
+  for (const k of all) if (Object.hasOwn(body, k)) out[k] = body[k];
+  return { ok: true, value: out as PointsSettingsPut };
 }
 
 export type GrantInput = { memberId: string; amount: number; reason: string; requestId: string };

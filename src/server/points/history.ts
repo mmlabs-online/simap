@@ -5,6 +5,7 @@ import { readPointsSettings } from "@/server/points/settings";
 import { myMemberId } from "@/server/notifications/read";
 import { ISO } from "@/server/requests/requests";
 import { earnMonthUtc7 } from "@/lib/points/month";
+import { WORK_DATE_SOURCES } from "@/lib/points/sources";
 import {
   toHistoryItem,
   type GrantedItem,
@@ -24,10 +25,12 @@ export const POINTS_NOT_FOUND: PointsNotFound = { ok: false, status: 404, code: 
 export type PointsPage<T> = { items: T[]; nextCursor: string | null };
 export type PageQuery = { limit: number; before: string | null };
 
-/** The history columns of one ledger row `l` (never `ref`; no created_at for `checkin_early`, PTS-04). */
+const WORK_DATE_LIST = WORK_DATE_SOURCES.map((s) => `'${s}'`).join(", ");
+
+/** The history columns of one ledger row `l` (never `ref`; no created_at for the check-in sources, PTS-04). */
 export const HISTORY_COLUMNS = `l.id, l.amount, l.source, l.reason, l.reverses,
-  case when l.source = 'checkin_early' then l.ref end as work_date,
-  case when l.source = 'checkin_early' then null else to_char(l.created_at at time zone 'UTC', ${ISO}) end as created_at,
+  case when l.source in (${WORK_DATE_LIST}) then l.ref end as work_date,
+  case when l.source in (${WORK_DATE_LIST}) then null else to_char(l.created_at at time zone 'UTC', ${ISO}) end as created_at,
   to_char(l.earn_month, 'YYYY-MM') as earn_month, l.actor = 'system' as by_system, a.display_name as actor_name,
   exists (select 1 from points_ledger r where r.org_id = l.org_id and r.reverses = l.id) as reversed`;
 

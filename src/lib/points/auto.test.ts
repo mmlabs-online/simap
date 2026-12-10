@@ -64,6 +64,8 @@ describe("workDateStartIso", () => {
 describe("autoRuleOn / autoRulePoints", () => {
   it("read the keys of each source", () => {
     const s = { ...POINTS_DEFAULTS, deviceReturnOnTimeOn: false, profileCompletePoints: 9 };
+    expect(autoRuleOn(POINTS_DEFAULTS, "checkin")).toBe(false);
+    expect(autoRulePoints(POINTS_DEFAULTS, "checkin")).toBe(2);
     expect(autoRuleOn(POINTS_DEFAULTS, "checkin_early")).toBe(true);
     expect(autoRuleOn(s, "device_return_on_time")).toBe(false);
     expect(autoRulePoints(s, "profile_complete")).toBe(9);

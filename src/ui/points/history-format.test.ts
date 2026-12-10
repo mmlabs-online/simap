@@ -43,6 +43,10 @@ describe("labels", () => {
     for (const s of POINTS_SOURCES) expect(sourceLabel(s).length).toBeGreaterThan(0);
   });
 
+  it("an unknown source gets the Other label", () => {
+    expect(sourceLabel("future_source" as never)).toBe("Other");
+  });
+
   it("granterText names the granter only for grants, missions and kudos", () => {
     const lan = { displayName: "Lan" };
     expect(granterText({ source: "grant", actor: lan })).toBe("From Lan");

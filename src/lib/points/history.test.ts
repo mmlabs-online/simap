@@ -31,6 +31,18 @@ describe("toHistoryItem", () => {
     expect(i.createdAt).toBeNull();
     expect(i.actor).toBeNull();
   });
+  it("checkin: date = work date, createdAt null even if a created_at is passed", () => {
+    const i = toHistoryItem(
+      row({
+        source: "checkin",
+        work_date: "2026-12-02",
+        created_at: "2026-12-02T01:23:00.000000Z",
+        by_system: true,
+      }),
+    );
+    expect(i.date).toBe("2026-12-02");
+    expect(i.createdAt).toBeNull();
+  });
   it("UTC+7 date from created_at", () => {
     const i = toHistoryItem(row({ created_at: "2026-11-30T17:30:00.000000Z" }));
     expect(i.date).toBe("2026-12-01");

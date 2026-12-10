@@ -225,7 +225,7 @@ describe("earn month (db)", () => {
 });
 
 describe("idempotency key (db)", () => {
-  it("each of the 8 sources: a second insert on conflict do nothing returns no row; other member or org accepted", async () => {
+  it("each of the 9 sources: a second insert on conflict do nothing returns no row; other member or org accepted", async () => {
     const a = await fresh();
     const otherMember = await addMember(pool, a.orgId);
     const b = await fresh();

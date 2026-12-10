@@ -32,6 +32,8 @@ const draft = (over: Partial<PointsDraft> = {}): PointsDraft => ({
 });
 const CUSTOM: PointsSettings = {
   enabled: true,
+  checkinOn: false,
+  checkinPoints: 2,
   checkinEarlyOn: false,
   checkinEarlyPoints: 7,
   deviceReturnOnTimeOn: true,

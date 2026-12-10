@@ -1,6 +1,9 @@
 /** Points settings (PTS-02, OQ-136, OQ-137, OQ-146). No stored row = feature off with these defaults. */
 export type PointsSettings = {
   enabled: boolean;
+  /** First check-in rule (PTS-04, D180): pays the first check-in of a work date, whatever the time. */
+  checkinOn: boolean;
+  checkinPoints: number;
   checkinEarlyOn: boolean;
   checkinEarlyPoints: number;
   deviceReturnOnTimeOn: boolean;
@@ -20,6 +23,8 @@ export type PointsSettings = {
 /** Equal to the column defaults of `points_settings` (a DB test checks it). */
 export const POINTS_DEFAULTS: PointsSettings = {
   enabled: false,
+  checkinOn: false,
+  checkinPoints: 2,
   checkinEarlyOn: true,
   checkinEarlyPoints: 5,
   deviceReturnOnTimeOn: true,
@@ -38,6 +43,8 @@ export const POINTS_DEFAULTS: PointsSettings = {
 /** Settings key -> `points_settings` column. */
 export const POINTS_SETTINGS_COLUMNS: Record<keyof PointsSettings, string> = {
   enabled: "enabled",
+  checkinOn: "checkin_on",
+  checkinPoints: "checkin_points",
   checkinEarlyOn: "checkin_early_on",
   checkinEarlyPoints: "checkin_early_points",
   deviceReturnOnTimeOn: "device_return_on_time_on",
@@ -52,6 +59,9 @@ export const POINTS_SETTINGS_COLUMNS: Record<keyof PointsSettings, string> = {
   managerMonthlyBudget: "manager_monthly_budget",
   adminGrantCap: "admin_grant_cap",
 };
+
+/** The two keys added by SIM-191; a PUT may omit both (previous clients). */
+export const CHECKIN_RULE_KEYS = ["checkinOn", "checkinPoints"] as const;
 
 export const POINTS_VALUE_MIN = 1;
 export const POINTS_VALUE_MAX = 1000;
