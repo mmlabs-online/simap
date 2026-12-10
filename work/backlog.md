@@ -372,7 +372,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-179.1 | Announcements routes and the `/api/me` announcement field | MERGED | P2 | M | api, security | SIM-179 | none | 1 | 2026-12-10 |
 | SIM-180 | What's new banner in the shell and help-button entry | MERGED | P2 | M | ui, ux | SIM-179.1 | none | 1 | 2026-12-10 |
 | SIM-181 | Configurations → Announcements page | MERGED | P2 | M | ui, ux | SIM-179.1 | none | 1 | 2026-12-10 |
-| BUG-023 | Admin announcement shows as a top banner strip, not a popup dialog | PLANNING | P2 | M | ui, ux | — | none | 0 | 2026-12-10 |
+| BUG-023 | Admin announcement shows as a top banner strip, not a popup dialog | IN_PROGRESS | P2 | M | ui, ux | — | none | 0 | 2026-12-10 |
 | BUG-024 | Header does not show the member's cookie balance | IN_PROGRESS | P2 | S | ui, ux | — | none | 0 | 2026-12-10 |
 | BUG-025 | Check-in "Online" list rows look cluttered: uneven widths, wrapping seat codes, redundant status | IN_PROGRESS | P2 | S | ui, ux | — | none | 0 | 2026-12-10 |
 
