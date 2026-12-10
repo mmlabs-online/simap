@@ -11,9 +11,11 @@ import {
   type ReactNode,
 } from "react";
 import {
+  announcementPopupId,
   applyAnnouncementClose,
   applyAnnouncementRead,
   initialAnnouncementState,
+  isAnnouncementPopupOpen,
   isBannerVisible,
   readAnnouncementField,
 } from "@/lib/announcements/member-state";
@@ -27,7 +29,7 @@ import { WhatsNewDialog } from "./WhatsNewDialog";
 
 type AnnouncementsContextValue = {
   current: MemberAnnouncement | null;
-  /** The banner shows: a current announcement this account has not closed. */
+  /** A current announcement this account has not closed. */
   visible: boolean;
   close: () => void;
   /** Opens the current announcement in the dialog; changes no close state. */
@@ -48,6 +50,14 @@ export function useAnnouncements(): AnnouncementsContextValue {
   return useContext(AnnouncementsContext);
 }
 
+/** What closing the dialog does: the auto popup stores the close; the help-entry dialog stores nothing. */
+export const whatsNewCloseAction = ({
+  popupOpen,
+}: {
+  popupOpen: boolean;
+}): { storeClose: boolean; focus: "restore" | "help" } =>
+  popupOpen ? { storeClose: true, focus: "restore" } : { storeClose: false, focus: "help" };
+
 /** Owns the member's announcement state, its tab sync, the close call and the "What's new" dialog (NTF-02). */
 export function AnnouncementsProvider({ children }: { children: ReactNode }) {
   const session = useSession();
@@ -56,6 +66,8 @@ export function AnnouncementsProvider({ children }: { children: ReactNode }) {
   const seed = session?.announcement;
   const accountId = getAuthRuntime().store.accountId() ?? (session?.devToken ? "dev" : null);
   const [state, setState] = useState(() => initialAnnouncementState(seed));
+  // The auto popup opens on mount only (page load, sign-in, org switch), never over work in an open tab.
+  const [popupId] = useState(() => announcementPopupId(initialAnnouncementState(seed)));
   const [dialogOpen, setDialogOpen] = useState(false);
   const syncRef = useRef<AnnouncementSync | null>(null);
   const first = useRef(true);
@@ -101,13 +113,14 @@ export function AnnouncementsProvider({ children }: { children: ReactNode }) {
 
   const visible = isBannerVisible(state);
   const current = state.current;
+  const popupOpen = isAnnouncementPopupOpen(state, popupId);
 
   const close = useCallback(() => {
     if (!visible || !current) return;
     const id = current.id;
     setState((s) => applyAnnouncementClose(s, id));
     syncRef.current?.announceClosed(id);
-    // Optimistic: no revert and no retry; a failed write shows the banner again on the next load. The POST is idempotent.
+    // Optimistic: no revert and no retry; a failed write shows the popup again on the next load. The POST is idempotent.
     void apiFetch(`/api/announcements/${id}/close`, { method: "POST" }).catch(() => {});
   }, [visible, current, apiFetch]);
 
@@ -126,16 +139,21 @@ export function AnnouncementsProvider({ children }: { children: ReactNode }) {
     <AnnouncementsContext.Provider value={value}>
       {children}
       <WhatsNewDialog
-        open={dialogOpen}
+        open={dialogOpen || popupOpen}
         announcement={current}
+        closeOnBackdrop={!popupOpen}
         onClose={() => {
+          const action = whatsNewCloseAction({ popupOpen });
+          if (action.storeClose) close();
           setDialogOpen(false);
-          // The help pill has unmounted, so return focus to the help button itself.
-          queueMicrotask(() =>
-            (
-              document.querySelector('[data-slot="help-fab"] > button') as HTMLElement | null
-            )?.focus(),
-          );
+          // The help pill has unmounted, so return focus to the help button itself; the popup path relies on the
+          // native dialog restoring focus to the previously focused element.
+          if (action.focus === "help")
+            queueMicrotask(() =>
+              (
+                document.querySelector('[data-slot="help-fab"] > button') as HTMLElement | null
+              )?.focus(),
+            );
         }}
       />
     </AnnouncementsContext.Provider>

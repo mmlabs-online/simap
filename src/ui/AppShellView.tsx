@@ -36,7 +36,6 @@ export function AppShellView({
   photoUrl,
   onReport,
   bell,
-  banner,
   onWhatsNew,
   children,
 }: {
@@ -57,8 +56,6 @@ export function AppShellView({
   onReport?: () => void;
   /** The notifications bell (SIM-093.2); rendered signed in, between the theme toggle and the refresh button. */
   bell?: ReactNode;
-  /** The "What's new" banner (NTF-02): first inside `main`, above the page; signed in only. */
-  banner?: ReactNode;
   /** Opens the current announcement in a dialog (help-menu "What's new" entry). */
   onWhatsNew?: () => void;
   children: ReactNode;
@@ -204,10 +201,7 @@ export function AppShellView({
           className="flex flex-1 flex-col min-h-0 overflow-auto relative outline-none"
         >
           {session ? (
-            <>
-              {banner}
-              {children}
-            </>
+            children
           ) : (
             <div className="page-content">
               <Card className="flex flex-col items-center gap-3 px-6 py-12 text-center">

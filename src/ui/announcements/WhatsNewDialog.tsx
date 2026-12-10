@@ -1,24 +1,27 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
-import { formatAnnouncementBody } from "@/lib/announcements/format-body";
 import type { MemberAnnouncement } from "@/lib/announcements/types";
 import { Button } from "../Button";
 import { announcementsCopy } from "../copy/announcements";
-import { Icon } from "../Icon";
-import { AnnouncementBody } from "./AnnouncementBody";
+import { AnnouncementCard } from "./AnnouncementCard";
 
 const copy = announcementsCopy;
 
-/** Read-only dialog for the help-button entry: the current announcement (closed or not), or "Nothing new right now". */
+/**
+ * Modal "What's new" dialog (NTF-02): the auto popup on page load and the help-button entry (the current announcement,
+ * closed or not, or "Nothing new right now"). `closeOnBackdrop={false}` makes a scrim click do nothing.
+ */
 export function WhatsNewDialog({
   open,
   announcement,
   onClose,
+  closeOnBackdrop = true,
 }: {
   open: boolean;
   announcement: MemberAnnouncement | null;
   onClose: () => void;
+  closeOnBackdrop?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const pressedOnScrim = useRef(false);
@@ -45,49 +48,33 @@ export function WhatsNewDialog({
         pressedOnScrim.current = e.target === e.currentTarget;
       }}
       onPointerUp={(e) => {
-        if (pressedOnScrim.current && e.target === e.currentTarget) onClose();
+        if (closeOnBackdrop && pressedOnScrim.current && e.target === e.currentTarget) onClose();
         pressedOnScrim.current = false;
       }}
-      className="m-auto max-h-[calc(100dvh_-_2*var(--space-5))] w-[calc(100%_-_2*var(--space-5))] max-w-md overflow-auto rounded-2xl bg-surface p-0 text-text-primary shadow-dialog"
+      className="m-auto max-h-[calc(100dvh_-_2*var(--space-5))] w-[calc(100%_-_2*var(--space-5))] max-w-md overflow-hidden rounded-2xl bg-surface p-0 text-text-primary shadow-dialog backdrop:bg-black/40"
       style={{ animation: "popin var(--duration-ui) ease-out" }}
     >
-      <div className="flex flex-col gap-3 px-6 py-6">
-        {announcement ? (
-          <>
-            <div className="flex flex-wrap items-center gap-2">
-              <Icon name="auto_awesome" size={18} className="text-info" />
-              <span className="text-caption font-semibold">{copy.banner.label}</span>
-              {announcement.versionLabel && (
-                <span
-                  title={copy.banner.version(announcement.versionLabel)}
-                  className="rounded-sm border border-info/40 px-2 font-mono text-caption"
-                >
-                  {announcement.versionLabel}
-                </span>
-              )}
-            </div>
-            <h2 id={titleId} className="text-subtitle text-text-primary [overflow-wrap:anywhere]">
-              {announcement.title}
-            </h2>
-            <AnnouncementBody
-              blocks={formatAnnouncementBody(announcement.body)}
-              className="text-label"
-            />
-          </>
-        ) : (
-          <>
-            <h2 id={titleId} className="text-subtitle text-text-primary">
-              {copy.help.dialogTitle}
-            </h2>
-            <p className="text-label text-text-secondary">{copy.help.empty}</p>
-          </>
-        )}
-        <div className="flex justify-end">
-          <Button variant="tonal" onClick={onClose}>
-            {copy.help.close}
-          </Button>
+      {announcement ? (
+        <AnnouncementCard
+          title={announcement.title}
+          versionLabel={announcement.versionLabel}
+          body={announcement.body}
+          titleId={titleId}
+          onClose={onClose}
+        />
+      ) : (
+        <div className="flex flex-col gap-3 px-6 py-6">
+          <h2 id={titleId} className="text-subtitle text-text-primary">
+            {copy.help.dialogTitle}
+          </h2>
+          <p className="text-label text-text-secondary">{copy.help.empty}</p>
+          <div className="flex justify-end">
+            <Button variant="tonal" onClick={onClose}>
+              {copy.help.close}
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
     </dialog>
   );
 }

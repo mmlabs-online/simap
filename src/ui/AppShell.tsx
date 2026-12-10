@@ -9,7 +9,6 @@ import { portalBadgeTotal } from "./portal/portal-state";
 import { OwnPhotoProvider, useOwnPhoto } from "./portal/useOwnPhoto";
 import { HandoffBadgeProvider, useHandoffBadge } from "./devices/useHandoffBadge";
 import { AnnouncementsProvider, useAnnouncements } from "./announcements/AnnouncementsProvider";
-import { AnnouncementBanner } from "./shell/AnnouncementBanner";
 import { NotificationBell } from "./notifications/NotificationBell";
 import { NotificationsProvider } from "./notifications/NotificationsProvider";
 import { RequestBadgeProvider, useRequestBadge } from "./requests/useRequestBadge";
@@ -55,7 +54,6 @@ function ShellWithBadge({ children }: { children: ReactNode }) {
         photoUrl={photo?.url ?? null}
         onReport={() => openReport()}
         bell={<NotificationBell pathname={pathname} />}
-        banner={<AnnouncementBanner />}
         onWhatsNew={openWhatsNew}
       >
         {children}

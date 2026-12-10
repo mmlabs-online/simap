@@ -50,5 +50,16 @@ export const applyAnnouncementRead = (
 export const applyAnnouncementClose = (state: AnnouncementState, id: string): AnnouncementState =>
   state.closedIds.has(id) ? state : { ...state, closedIds: new Set([...state.closedIds, id]) };
 
+/** The current announcement exists and this account has not closed it. */
 export const isBannerVisible = (state: AnnouncementState): boolean =>
   state.current !== null && !state.current.closed && !state.closedIds.has(state.current.id);
+
+/** The id of the announcement to pop up on mount (page load), or null when nothing is unclosed. */
+export const announcementPopupId = (state: AnnouncementState): string | null =>
+  isBannerVisible(state) ? state.current!.id : null;
+
+/** The mount-time popup stays open only while that same announcement is still current and unclosed. */
+export const isAnnouncementPopupOpen = (
+  state: AnnouncementState,
+  popupId: string | null,
+): boolean => popupId !== null && isBannerVisible(state) && state.current?.id === popupId;

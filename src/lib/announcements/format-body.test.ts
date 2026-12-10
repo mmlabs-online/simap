@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collapseAnnouncementBody, formatAnnouncementBody, linkifyLine } from "./format-body";
+import { formatAnnouncementBody, linkifyLine } from "./format-body";
 
 const text = (t: string) => ({ kind: "text", text: t });
 const link = (u: string) => ({ kind: "link", href: u, text: u });
@@ -65,29 +65,5 @@ describe("linkifyLine", () => {
       "https://",
     ])
       expect(linkifyLine(s)).toEqual([text(s)]);
-  });
-});
-
-describe("collapseAnnouncementBody", () => {
-  it("keeps two non-blank lines and flags truncation", () => {
-    const r = collapseAnnouncementBody("a\n\nb\nc");
-    expect(r.truncated).toBe(true);
-    expect(r.blocks).toEqual([
-      { kind: "line", parts: [text("a")] },
-      { kind: "blank" },
-      { kind: "line", parts: [text("b")] },
-    ]);
-    expect(collapseAnnouncementBody("a\nb").truncated).toBe(false);
-    expect(collapseAnnouncementBody("a\nb\n\n").truncated).toBe(false);
-  });
-
-  it("cuts a list at the shown items; empty body", () => {
-    const r = collapseAnnouncementBody("x\n- a\n- b");
-    expect(r.truncated).toBe(true);
-    expect(r.blocks).toEqual([
-      { kind: "line", parts: [text("x")] },
-      { kind: "list", items: [[text("a")]] },
-    ]);
-    expect(collapseAnnouncementBody("")).toEqual({ blocks: [], truncated: false });
   });
 });
