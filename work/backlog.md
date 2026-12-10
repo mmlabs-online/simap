@@ -363,6 +363,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-194 | Music costs schema: ledger sources, price settings and earned filters | PLANNING | P3 | M | db, security, architecture | SIM-191 | plan-approval | 0 | 2026-12-10 |
 | SIM-195 | Lounge charge on add and upload | PLANNING | P3 | M | api, security, architecture | SIM-194 | none | 0 | 2026-12-10 |
 | SIM-196 | Lounge member skip and refunds | PLANNING | P3 | M | api, security, architecture | SIM-195 | none | 0 | 2026-12-10 |
+| SIM-196.1 | Lounge refunds on drop paths and day end | BACKLOG | P3 | M | api, architecture | SIM-196 | none | 0 | 2026-12-10 |
 | SIM-197 | Configurations → Cookies: music prices | PLANNING | P3 | S | api, ui, security | SIM-194 | none | 0 | 2026-12-10 |
 | SIM-198 | Lounge panel: prices, balance and Skip | PLANNING | P3 | M | ui, ux | SIM-196, SIM-197 | none | 0 | 2026-12-10 |
 | BUG-021 | "Back to my seat" sits under the chat beside Check out; "Export PNG" should be "Capture" | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-08 |
