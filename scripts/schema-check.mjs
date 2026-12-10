@@ -3473,6 +3473,7 @@ try {
       "points_settings_cutoff_check",
       "points_settings_kudos_check",
       "points_settings_manager_budget_check",
+      "points_settings_checkin_points_check",
     ];
     check(
       "33 both tables, named constraints, indexes and triggers exist",
@@ -3497,6 +3498,40 @@ try {
           "points_ledger_before_insert_trg,points_ledger_no_change_trg,points_ledger_no_truncate_trg",
     );
 
+    check(
+      "33 checkin row inserts; checkin and checkin_early with the same ref both insert",
+      (await tx(async () => {
+        await pl({ source: "checkin", ref: "2026-12-09" });
+        await pl({ source: "checkin_early", ref: "2026-12-09" });
+      }, false)) === null,
+    );
+    check(
+      "33 second checkin with the same ref refused (23505)",
+      refused(
+        await tx(async () => {
+          await pl({ source: "checkin", ref: "2026-12-09" });
+          await pl({ source: "checkin", ref: "2026-12-09" });
+        }, false),
+        "23505",
+        "points_ledger_org_member_source_ref_key",
+      ),
+    );
+    check(
+      "33 checkin row reverses once; a second reversal refused (23505)",
+      (await tx(async () => {
+        const g = await pl({ source: "checkin", ref: "2026-12-09" });
+        await pl({ source: "reversal", reverses: g.id });
+      }, false)) === null &&
+        refused(
+          await tx(async () => {
+            const g = await pl({ source: "checkin", ref: "2026-12-09" });
+            await pl({ source: "reversal", reverses: g.id });
+            await pl({ source: "reversal", reverses: g.id });
+          }, false),
+          "23505",
+          "points_ledger_org_reverses_key",
+        ),
+    );
     check(
       "33 amount 0 refused",
       await refusedPl({ amount: 0 }, "23514", "points_ledger_amount_check"),
@@ -3691,7 +3726,9 @@ try {
           r.manager_monthly_budget !== 300 ||
           r.admin_grant_cap !== 500 ||
           r.checkin_early_on !== true ||
-          r.checkin_early_points !== 5
+          r.checkin_early_points !== 5 ||
+          r.checkin_on !== false ||
+          r.checkin_points !== 2
         ) {
           throw new Error("defaults differ");
         }
@@ -3700,6 +3737,8 @@ try {
     for (const [label, cols, vals, con] of [
       ["points 0", "kudos_points", "0", "points_settings_points_check"],
       ["points 1001", "checkin_early_points", "1001", "points_settings_points_check"],
+      ["checkin points 0", "checkin_points", "0", "points_settings_checkin_points_check"],
+      ["checkin points 1001", "checkin_points", "1001", "points_settings_checkin_points_check"],
       ["cutoff 545", "checkin_cutoff_minutes", "545", "points_settings_cutoff_check"],
       ["cutoff 1440", "checkin_cutoff_minutes", "1440", "points_settings_cutoff_check"],
       ["pair limit 11", "kudos_pair_limit", "11", "points_settings_kudos_check"],

@@ -117,6 +117,18 @@ describe("admin points routes", () => {
     const ok = await SETTINGS_PUT(req("/x", "PUT", POINTS_DEFAULTS), ctx);
     expect([ok.status, await ok.json()]).toEqual([200, view]);
     expect(savePointsSettings).toHaveBeenCalledWith({}, expect.anything(), "s1", POINTS_DEFAULTS);
+    // SIM-191: the 14 legacy keys are accepted, exactly one new key is not, checkinPoints is range checked.
+    const { checkinOn: _o, checkinPoints: _p, ...legacy } = POINTS_DEFAULTS;
+    expect((await SETTINGS_PUT(req("/x", "PUT", legacy), ctx)).status).toBe(200);
+    expect(savePointsSettings).toHaveBeenLastCalledWith({}, expect.anything(), "s1", legacy);
+    expect((await SETTINGS_PUT(req("/x", "PUT", { ...legacy, checkinOn: true }), ctx)).status).toBe(
+      400,
+    );
+    const zero = await SETTINGS_PUT(
+      req("/x", "PUT", { ...POINTS_DEFAULTS, checkinPoints: 0 }),
+      ctx,
+    );
+    expect([zero.status, await zero.json()]).toEqual([422, { error: { code: "invalid_points" } }]);
   });
 
   it("reversal: 201 / replay 200 / 404 / 409 / 422 mapping; invalid reason -> 422; extra key -> 400", async () => {

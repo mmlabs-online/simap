@@ -61,6 +61,36 @@ describe("points settings write (db)", () => {
     expect(await audits(other.orgId)).toHaveLength(0);
   });
 
+  it("the check-in rule keys: a 14-key save keeps the stored values; a 16-key save writes and audits them; other orgs are untouched", async () => {
+    const { orgId, scope } = newOrg();
+    const other = newOrg();
+    const actor = randomUUID();
+    await pool.query(
+      "insert into points_settings (org_id, checkin_on, checkin_points) values ($1, true, 7), ($2, true, 9)",
+      [orgId, other.orgId],
+    );
+    const { checkinOn: _o, checkinPoints: _p, ...legacy } = POINTS_DEFAULTS;
+    const kept = await savePointsSettings(pool, scope, actor, { ...legacy, kudosPoints: 8 });
+    expect(kept.settings).toMatchObject({ checkinOn: true, checkinPoints: 7, kudosPoints: 8 });
+    expect((await audits(orgId))[0].meta).toEqual({
+      changed: { kudosPoints: { old: 5, new: 8 } },
+    });
+    const wrote = await savePointsSettings(pool, scope, actor, {
+      ...kept.settings,
+      checkinOn: false,
+      checkinPoints: 3,
+    });
+    expect(wrote.settings).toMatchObject({ checkinOn: false, checkinPoints: 3 });
+    expect((await audits(orgId))[1].meta).toEqual({
+      changed: { checkinOn: { old: true, new: false }, checkinPoints: { old: 7, new: 3 } },
+    });
+    expect((await readPointsSettingsAdmin(pool, other.scope)).settings).toMatchObject({
+      checkinOn: true,
+      checkinPoints: 9,
+    });
+    expect(await audits(other.orgId)).toHaveLength(0);
+  });
+
   it("an actor with no member row shows displayName null", async () => {
     const { scope } = newOrg();
     const v = await savePointsSettings(pool, scope, randomUUID(), {

@@ -17,6 +17,7 @@ async function errorCode(res: Response): Promise<string> {
 const PATH = "/api/admin/points/settings";
 const BOOLEAN_KEYS = new Set([
   "enabled",
+  "checkinOn",
   "checkinEarlyOn",
   "deviceReturnOnTimeOn",
   "profileCompleteOn",

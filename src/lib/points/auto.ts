@@ -2,11 +2,17 @@ import { msUntilNextWorkDate, workDateUtc7 } from "@/lib/presence/work-date";
 import type { PointsSettings } from "@/lib/points/settings";
 
 /** The sources paid by the PTS-04 auto rules. */
-export const AUTO_SOURCES = ["checkin_early", "device_return_on_time", "profile_complete"] as const;
+export const AUTO_SOURCES = [
+  "checkin",
+  "checkin_early",
+  "device_return_on_time",
+  "profile_complete",
+] as const;
 export type AutoSource = (typeof AUTO_SOURCES)[number];
 
 /** Source -> the settings keys of its on switch and its points. */
 export const AUTO_RULES = {
+  checkin: { on: "checkinOn", points: "checkinPoints" },
   checkin_early: { on: "checkinEarlyOn", points: "checkinEarlyPoints" },
   device_return_on_time: { on: "deviceReturnOnTimeOn", points: "deviceReturnOnTimePoints" },
   profile_complete: { on: "profileCompleteOn", points: "profileCompletePoints" },

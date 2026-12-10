@@ -29,6 +29,35 @@ describe("validatePointsSettingsPut", () => {
     expect(put({ kudosPoints: null })).toEqual({ ok: false, field: "body" });
   });
 
+  it("check-in rule keys: 14 legacy keys ok without them; exactly one of the two -> body", () => {
+    const legacy: Record<string, unknown> = { ...POINTS_DEFAULTS };
+    delete legacy.checkinOn;
+    delete legacy.checkinPoints;
+    const r = validatePointsSettingsPut(legacy);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(Object.keys(r.value)).toHaveLength(14);
+      expect("checkinOn" in r.value).toBe(false);
+      expect("checkinPoints" in r.value).toBe(false);
+    }
+    const onlyOn = { ...legacy, checkinOn: true };
+    const onlyPoints = { ...legacy, checkinPoints: 3 };
+    for (const b of [onlyOn, onlyPoints]) {
+      expect(validatePointsSettingsPut(b)).toEqual({ ok: false, field: "body" });
+    }
+    expect(put({ checkinOn: "yes" })).toEqual({ ok: false, field: "body" });
+    expect(put({ checkinPoints: "2" })).toEqual({ ok: false, field: "body" });
+    expect(put({ checkinOn: true, checkinPoints: 7 }).ok).toBe(true);
+  });
+
+  it("checkinPoints range 1-1000, integers", () => {
+    for (const bad of [0, 1001, 1.5]) {
+      expect(put({ checkinPoints: bad })).toEqual({ ok: false, field: "points" });
+    }
+    expect(put({ checkinPoints: 1 }).ok).toBe(true);
+    expect(put({ checkinPoints: 1000 }).ok).toBe(true);
+  });
+
   it("ranges", () => {
     for (const k of [
       "checkinEarlyPoints",

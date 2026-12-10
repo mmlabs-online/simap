@@ -1,6 +1,6 @@
 import { workDateUtc7 } from "@/lib/presence/work-date";
 import type { PointsSettings } from "@/lib/points/settings";
-import type { PointsSource } from "@/lib/points/sources";
+import { isWorkDateSource, type PointsSource } from "@/lib/points/sources";
 
 export const POINTS_PAGE_DEFAULT = 20;
 export const POINTS_PAGE_MAX = 50;
@@ -11,9 +11,9 @@ export type PointsHistoryItem = {
   amount: number;
   source: PointsSource;
   reason: string | null;
-  /** UTC+7 date; for `checkin_early` the work date only (PTS-04, PTS-10). */
+  /** UTC+7 date; for `checkin` and `checkin_early` the work date only (PTS-04, PTS-10). */
   date: string;
-  /** Null for `checkin_early`: the API never returns the check-in time with points data (PTS-04). */
+  /** Null for `checkin` and `checkin_early`: the API never returns the check-in time with points data (PTS-04). */
   createdAt: string | null;
   actor: null | { displayName: string | null };
   reverses: string | null;
@@ -32,7 +32,7 @@ export type PointsBalanceDto = {
   earnedAllTime: number;
 };
 
-/** What a ledger query returns for the history (never `ref`). `work_date` is set only for `checkin_early`, whose `created_at` is null. */
+/** What a ledger query returns for the history (never `ref`). `work_date` is set only for `checkin` and `checkin_early`, whose `created_at` is null. */
 export type PointsHistoryRow = {
   id: string;
   amount: number;
@@ -48,7 +48,7 @@ export type PointsHistoryRow = {
 };
 
 export function toHistoryItem(r: PointsHistoryRow): PointsHistoryItem {
-  const checkin = r.source === "checkin_early";
+  const checkin = isWorkDateSource(r.source);
   const date = checkin && r.work_date ? r.work_date : workDateUtc7(new Date(r.created_at ?? ""));
   return {
     id: r.id,

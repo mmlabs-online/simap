@@ -88,6 +88,7 @@ export const pointsCopy = {
     retry: "Try again",
   },
   history: {
+    otherSource: "Other",
     title: "History",
     zone: "(UTC+7)",
     empty: "No points yet. Points you earn or receive will show up here.",
@@ -105,6 +106,7 @@ export const pointsCopy = {
     minus: (n: number) => `minus ${n} ${n === 1 ? "point" : "points"}`,
   },
   sources: {
+    checkin: "First check-in",
     checkin_early: "Early check-in",
     device_return_on_time: "Device returned on time",
     profile_complete: "Profile complete",

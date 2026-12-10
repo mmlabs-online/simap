@@ -95,6 +95,23 @@ describe("points history (db)", () => {
     expect(bal).toMatchObject({ ok: true, value: { spend: 5, earnedAllTime: 5 } });
   });
 
+  it("a checkin row has the work date only: no createdAt, date = ref, no ref key", async () => {
+    const s = await setup();
+    const c = await row(s.orgId, s.memberId, {
+      source: "checkin",
+      ref: "2026-12-02",
+      amount: 2,
+      at: "2026-12-01T17:00:00Z",
+    });
+    const h = await listOwnHistory(pool, s.scope, s.sub, "member", { limit: 5, before: null });
+    expect(h.ok && h.value.items).toHaveLength(1);
+    if (!h.ok) return;
+    const [item] = h.value.items;
+    expect(item).toMatchObject({ id: c, source: "checkin", date: "2026-12-02", createdAt: null });
+    expect("ref" in item).toBe(false);
+    expect(JSON.stringify(h.value)).not.toContain("17:00");
+  });
+
   it("super-admin (no member row) -> empty / zeros", async () => {
     const s = await setup();
     const h = await listOwnHistory(pool, s.scope, randomUUID(), "super_admin", {

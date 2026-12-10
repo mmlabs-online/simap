@@ -30,7 +30,10 @@ export const amountText = (n: number): string => (n < 0 ? formatPoints(n) : `+${
 export const amountSpoken = (n: number): string =>
   n < 0 ? pointsCopy.history.minus(-n) : pointsCopy.history.plus(n);
 
-export const sourceLabel = (source: PointsSource): string => pointsCopy.sources[source];
+/** An unknown source (a later one after a rollback) gets a neutral label instead of nothing. */
+export const sourceLabel = (source: PointsSource): string =>
+  (pointsCopy.sources as Record<string, string | undefined>)[source] ??
+  pointsCopy.history.otherSource;
 
 const GRANTER_SOURCES: readonly PointsSource[] = ["grant", "mission", "kudos"];
 

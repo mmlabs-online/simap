@@ -9,6 +9,7 @@ import {
   pointsSettingsFromRow,
   type PointsSettings,
 } from "@/lib/points/settings";
+import type { PointsSettingsPut } from "@/lib/validate/points";
 
 type Db = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
 
@@ -52,7 +53,7 @@ export async function savePointsSettings(
   pool: TxPool & Db,
   scope: OrgScope,
   actorSub: string,
-  next: PointsSettings,
+  put: PointsSettingsPut,
 ): Promise<PointsSettingsAdminView> {
   await withTx(pool, async (c) => {
     await orgQuery(
@@ -66,6 +67,8 @@ export async function savePointsSettings(
       (await orgQuery(c, scope, `select ${COLS} from points_settings where org_id = $1 for update`))
         .rows[0],
     );
+    // Absent check-in rule keys (a previous client) keep the stored values.
+    const next: PointsSettings = { ...old, ...put };
     const keys = Object.keys(POINTS_SETTINGS_COLUMNS) as (keyof PointsSettings)[];
     const changed: Record<string, { old: unknown; new: unknown }> = {};
     for (const k of keys) if (old[k] !== next[k]) changed[k] = { old: old[k], new: next[k] };

@@ -25,14 +25,14 @@ export type NewLedgerRow = {
   /** `system` or the verified sub of the actor; never a request value. */
   actor: string;
   reverses?: string | null;
-  /** ISO instant for `created_at`; only the PTS-04 early check-in rule sets it (the start of the work date). Default: the DB clock. */
+  /** ISO instant for `created_at`; only the PTS-04 check-in rules (first and early) set it (the start of the work date). Default: the DB clock. */
   createdAt?: string;
 };
 
 const COLUMNS = `id, member_id, amount, source, ref, reason, actor, reverses, to_char(earn_month, 'YYYY-MM-DD') as earn_month`;
 
 /**
- * The one ledger writer. `created_at` is the DB clock unless the PTS-04 early check-in rule passes the start of the work date
+ * The one ledger writer. `created_at` is the DB clock unless a PTS-04 check-in rule passes the start of the work date
  * (SIM-147); `earn_month` is set by the trigger. The caller supplies the member id from verified data.
  *
  * `on conflict do nothing` has no target, so it also swallows `points_ledger_org_reverses_key`: after `inserted: false`

@@ -322,3 +322,10 @@ The app never migrates.
   Rollback note: forward-only; a later migration drops the triggers, the function and the table (backup first) and
   narrows the check after deleting the `kudos_received` rows. If another migration also widens
   `notifications_kind_check`, its list must include `kudos_received`.
+- First check-in rule (SIM-191, `20261211110000_points_checkin_rule.sql`): widens `points_ledger_source_check`
+  (+`checkin`, same name, plain drop and add) and adds `points_settings.checkin_on boolean not null default false` and
+  `checkin_points integer not null default 2` with `points_settings_checkin_points_check` (1-1000). Off for every org,
+  no back-fill (OQ-190, OQ-192); no column stores a check-in time (a `checkin` row has the work date as `ref` and
+  `created_at` = the start of that work date, OQ-193). Expand-only; the previous image never writes the source or reads
+  the columns. Rollback note: forward-only; a later migration drops the two columns and the range check; the source
+  check must keep `checkin` while such rows exist.

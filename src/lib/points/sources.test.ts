@@ -4,7 +4,7 @@ import { EARNING_SOURCES, POINTS_SOURCES } from "./sources";
 
 describe("points sources", () => {
   it("POINTS_SOURCES equals the list in points_ledger_source_check", () => {
-    const sql = readFileSync("db/migrations/20261209120000_points_ledger.sql", "utf8");
+    const sql = readFileSync("db/migrations/20261211110000_points_checkin_rule.sql", "utf8");
     const m = /points_ledger_source_check check \(source in \(([^)]*)\)/.exec(sql);
     expect(m).not.toBeNull();
     const listed = [...m![1].matchAll(/'([a-z_]+)'/g)].map((x) => x[1]);

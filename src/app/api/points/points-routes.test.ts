@@ -91,6 +91,8 @@ describe("points routes", () => {
     vi.mocked(getPool).mockReturnValue({} as never);
     vi.mocked(readPointsSettings).mockResolvedValue({
       enabled: false,
+      checkinOn: false,
+      checkinPoints: 2,
       checkinEarlyOn: true,
       checkinEarlyPoints: 5,
       deviceReturnOnTimeOn: true,
