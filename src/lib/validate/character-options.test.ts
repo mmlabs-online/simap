@@ -82,6 +82,11 @@ describe("character option validators", () => {
     }
   });
 
+  it("colour/hair-style patch with price -> 400 (never priced)", () => {
+    expect(status(validateColourPatch({ name: "A", price: 5 }))).toBe(400);
+    expect(status(validateHairStylePatch({ price: null }))).toBe(400);
+  });
+
   it("colour order: 400 shape, 422 ids and kind", () => {
     expect(status(validateColourOrder({ kind: "skin", ids: "x" }))).toBe(400);
     expect(status(validateColourOrder({ ids: [] }))).toBe(400);

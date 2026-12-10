@@ -40,6 +40,7 @@ export function item(
     recolourable: slot === "top" || key === "casual",
     hidden: false,
     imageVersion: key === null ? 1 : null,
+    price: null,
     ...over,
   };
 }

@@ -419,6 +419,7 @@ describe("items", () => {
         recolourable: s.recolourable,
         hidden: false,
         imageVersion: null,
+        price: null,
       };
       const key = s.slot === "outfit" ? "top" : s.slot;
       const expected = characterOfStored(

@@ -120,6 +120,36 @@ describe("wardrobe-items routes", () => {
     ]);
   });
 
+  it("admin PATCH {price: 250} and {price: null} -> 200, service gets the value", async () => {
+    fakeAuth(["simap:admin"]);
+    svc.updateWardrobeItem.mockResolvedValue({ ok: true, value: {} });
+    for (const price of [250, null]) {
+      expect((await item.PATCH(req("PATCH", { price }), idRoute)).status).toBe(200);
+    }
+    expect(svc.updateWardrobeItem.mock.calls.map((c) => c[4])).toEqual([
+      { price: 250 },
+      { price: null },
+    ]);
+  });
+
+  it("PATCH {price} as simap:user and simap:manager -> 403 forbidden from the wrapper; nothing called", async () => {
+    for (const role of ["simap:user", "simap:manager"]) {
+      fakeAuth([role]);
+      const r = await item.PATCH(req("PATCH", { price: 5 }), idRoute);
+      expect([r.status, (await r.json()).error.code]).toEqual([403, "forbidden"]);
+    }
+    notCalled();
+  });
+
+  it('admin PATCH {price: 0} -> 422, {price: "5"} -> 400; service not called', async () => {
+    fakeAuth(["simap:admin"]);
+    const a = await item.PATCH(req("PATCH", { price: 0 }), idRoute);
+    expect([a.status, (await a.json()).error.code]).toEqual([422, "invalid_option"]);
+    const b = await item.PATCH(req("PATCH", { price: "5" }), idRoute);
+    expect([b.status, (await b.json()).error.code]).toEqual([400, "invalid_request"]);
+    expect(svc.updateWardrobeItem).not.toHaveBeenCalled();
+  });
+
   it("bad body -> 400 invalid_request; service not called", async () => {
     fakeAuth(["simap:admin"]);
     const badJson = new Request("http://x/api/wardrobe-items", {
