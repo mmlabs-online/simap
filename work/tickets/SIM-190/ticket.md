@@ -47,5 +47,7 @@ Every screen and notification calls the currency Cookie / Cookies and the kudos 
 
 ## Notes / answers from Ming
 Ming, 2026-12-10: "theo mặc định hết": OQ-186 to OQ-193 answered with their defaults (D181).
+Plan approved (2026-12-10, batch 2026-12-10-5); batch questions 1-7 take their defaults.
+Merge approved (2026-12-10, batch 2026-12-10-5).
 
 ## Handoff
