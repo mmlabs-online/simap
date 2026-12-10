@@ -56,3 +56,22 @@ Static render with built app CSS; icon glyphs are grey placeholders. Screenshots
 ### Out-of-plan files: none. Follow-ups: none. Not committed.
 ### Scope self-check
 Only `AppShellView.tsx` changed in this attempt.
+
+## Attempt 3 (REWORK, review issue: number hidden below `sm`)
+
+### Files touched
+- `src/ui/AppShellView.tsx`: removed the `hidden sm:inline` wrapper; the number is a plain `<span>` again, so icon + number show at every width (per plan).
+
+### Correction of Attempt 2 evidence
+Attempt 2 claimed the cookie item made the org name disappear at 390 px. That was wrong. Reviewer captures (`/tmp/claude-0/s/972799141425/scratchpad/rv/`, script `shot.cjs`, re-run against the current static captures) show:
+- Without the cookie item (`none`, 390 px): the org name is already 0 px wide on main (logo 74 px, org x=106 w=0); switch-org at x=94, 44 px.
+- With the number shown (`numvis`, 390 px, cookie item 85 px): scrollWidth 390 (no overflow); switch-org fully visible (44 px, x=20); org name 0 px, same as without the item.
+- At 1200 px: org name 53 px, cookie item 85 px at x=780, left of the theme toggle.
+So the org-name loss at 390 px is pre-existing and not caused by this ticket; the icon-only workaround was unnecessary.
+
+### Checks
+- format:check exit 0; typecheck exit 0; check:layers "2086 files, no violations"; test exit 0; build exit 0.
+
+### Out-of-plan files: none. Follow-ups: org name collapsing to 0 px at 390 px (pre-existing). Not committed.
+### Scope self-check
+Only `AppShellView.tsx` (and this log) changed in this attempt.

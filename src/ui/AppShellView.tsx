@@ -177,7 +177,7 @@ export function AppShellView({
               className="inline-flex min-h-control flex-none items-center gap-1 whitespace-nowrap rounded-lg px-2 text-label tabular-nums text-text-primary hover:bg-canvas"
             >
               <CookieIcon className="shrink-0" />
-              <span className="hidden sm:inline">{formatPoints(cookieBalance)}</span>
+              <span>{formatPoints(cookieBalance)}</span>
             </Link>
           )}
 
