@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -57,7 +57,7 @@ announcements.
 ## Handoff
 
 ### 2026-12-10 — claude — DONE
-- Agent calls: 7, tokens ~539k (frontend-developer×1 opus 72k, ux-architect×1 opus 71k, planner×2 opus 108k+55k, implementer×1 opus 95k, reviewer×1 opus 73k; plus orchestrator bookkeeping)
+- Agent calls: 7, tokens ~474k (frontend-developer×1 opus 72k, ux-architect×1 opus 71k, planner×2 opus 108k+55k, implementer×1 opus 95k, reviewer×1 opus 73k; plus orchestrator bookkeeping)
 - Done: Announcements admin page, nav entry, preview with SIM-180's view, publish/withdraw/history; review PASS attempt 1. PR #409.
 - In progress / next: merge rule after CI.
 - Gotchas: plan re-planned once to reconcile with SIM-180's real exports; reviewer left review.md for the orchestrator to commit.

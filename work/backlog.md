@@ -361,7 +361,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-179 | Announcements schema and API: publish, withdraw, read current, close | MERGED | P2 | M | db, api, security | — | plan-approval | 1 | 2026-12-09 |
 | SIM-179.1 | Announcements routes and the `/api/me` announcement field | MERGED | P2 | M | api, security | SIM-179 | none | 1 | 2026-12-10 |
 | SIM-180 | What's new banner in the shell and help-button entry | MERGED | P2 | M | ui, ux | SIM-179.1 | none | 1 | 2026-12-10 |
-| SIM-181 | Configurations → Announcements page | DONE | P2 | M | ui, ux | SIM-179.1 | none | 1 | 2026-12-10 |
+| SIM-181 | Configurations → Announcements page | MERGED | P2 | M | ui, ux | SIM-179.1 | none | 1 | 2026-12-10 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
