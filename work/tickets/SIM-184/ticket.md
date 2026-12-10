@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-09 |
-| Claimed by | claude@2026-12-10T03:10:47Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/394 |
 
 ## Goal
 Let an Admin delete any music track, and a member delete their own upload, freeing quota and removing the track everywhere it plays.
@@ -55,3 +55,9 @@ Ming, 2026-12-10 (batch 2026-12-10-1): "duyệt hết, theo mặc định; cho m
 - Done: consult (where applicable), plan, Ming's approval and answers recorded.
 - In progress / next: waits for SIM-183 (PR #393, High, Ming merges); then `/run-batch --resume` builds it.
 - Gotchas: claim cleared while the batch waits.
+
+### 2026-12-10 — claude — DONE (PR #394, batch 2026-12-10-1)
+- Agent calls: 7 (api-platform-engineer×1 ~53k, software-architect×1 ~64k, planner×1 ~111k, implementer×1 ~85k, reviewer×1 ~55k, security-ai-generated-code-auditor×1 ~54k; ~422k subagent tokens)
+- Done: delete API with tombstone, playlist/queue cleanup, Drive removal after commit, deleted filters on every read. Review PASS attempt 1; no security blockers.
+- In progress / next: CI, then merge under the batch rule (Medium, merge approved); then SIM-185.
+- Gotchas: SIM-185 owns the "delete frees member quota" test (member sum must filter `deleted_at is null`).
