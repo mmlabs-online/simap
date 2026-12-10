@@ -457,6 +457,7 @@ describe("AppShellView slice 4: sidebar, controls, tokens", () => {
         "/configurations/theme",
         "/configurations/music",
         "/configurations/points",
+        "/configurations/announcements",
       ]);
       for (const l of subs)
         expect(l).toContain("pl-[calc(var(--space-3)+var(--space-8)+var(--space-3))]");

@@ -8,6 +8,7 @@ import {
   navItemsFor,
   roomDetailHref,
   roomEditorHref,
+  ANNOUNCEMENTS_PATH,
   MUSIC_PATH,
   POINTS_PATH,
   THEME_PATH,
@@ -57,9 +58,18 @@ describe("navItemsFor", () => {
         "theme",
         "music",
         "points",
+        "announcements",
       ])
         expect(ids(tier)).not.toContain(id);
-    for (const id of ["deviceTypes", "mapItems", "characters", "theme", "music", "points"])
+    for (const id of [
+      "deviceTypes",
+      "mapItems",
+      "characters",
+      "theme",
+      "music",
+      "points",
+      "announcements",
+    ])
       expect(ids("admin")).not.toContain(id);
   });
   it("configurations children in spec order", () => {
@@ -73,9 +83,14 @@ describe("navItemsFor", () => {
       "theme",
       "music",
       "points",
+      "announcements",
     ]);
-    expect(group.children!.at(-2)).toMatchObject({ href: MUSIC_PATH, icon: "library_music" });
-    expect(group.children!.at(-1)).toMatchObject({ href: POINTS_PATH, icon: "star" });
+    expect(group.children!.at(-3)).toMatchObject({ href: MUSIC_PATH, icon: "library_music" });
+    expect(group.children!.at(-2)).toMatchObject({ href: POINTS_PATH, icon: "star" });
+    expect(group.children!.at(-1)).toMatchObject({
+      href: ANNOUNCEMENTS_PATH,
+      icon: "auto_awesome",
+    });
     expect(POINTS_PATH).toBe("/configurations/points");
     expect(MUSIC_PATH).toBe("/configurations/music");
     expect(THEME_PATH).toBe("/configurations/theme");
@@ -89,6 +104,7 @@ describe("navItemsFor", () => {
       "/configurations/theme",
       "/configurations/music",
       "/configurations/points",
+      "/configurations/announcements",
     ]);
   });
   it("rail items keep seatMGT order", () => {
@@ -142,6 +158,7 @@ describe("isGroupActive", () => {
       "/configurations/theme",
       "/configurations/music",
       "/configurations/points",
+      "/configurations/announcements",
     ])
       expect(isGroupActive(group, p), p).toBe(true);
     for (const p of ["/device-typesx", "/configurationsx", "/rooms", "/"])
@@ -163,6 +180,7 @@ describe("configurationItemsFor", () => {
       "theme",
       "music",
       "points",
+      "announcements",
     ]);
     expect(configurationItemsFor("manager")).toEqual([]);
     expect(configurationItemsFor("user")).toEqual([]);

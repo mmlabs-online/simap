@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-179.1 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-09 |
-| Claimed by | — |
-| PR | — |
+| Claimed by | |
+| PR | https://github.com/mmlabs-online/simap/pull/409 |
 
 ## Goal
 Give an org Admin a page to write, preview, publish and withdraw the org's "What's new" announcement and to see past
@@ -51,5 +51,14 @@ announcements.
 - Manual: publish, withdraw, history paging, non-Admin access.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-10, batch 2026-12-10-3); questions answered with the plan defaults.
+- Merge approved (2026-12-10, batch 2026-12-10-3)
 
 ## Handoff
+
+### 2026-12-10 — claude — DONE
+- Agent calls: 7, tokens ~539k (frontend-developer×1 opus 72k, ux-architect×1 opus 71k, planner×2 opus 108k+55k, implementer×1 opus 95k, reviewer×1 opus 73k; plus orchestrator bookkeeping)
+- Done: Announcements admin page, nav entry, preview with SIM-180's view, publish/withdraw/history; review PASS attempt 1. PR #409.
+- In progress / next: merge rule after CI.
+- Gotchas: plan re-planned once to reconcile with SIM-180's real exports; reviewer left review.md for the orchestrator to commit.
+

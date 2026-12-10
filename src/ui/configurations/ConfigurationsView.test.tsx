@@ -17,6 +17,7 @@ describe("ConfigurationsView", () => {
       "/configurations/theme",
       "/configurations/music",
       "/configurations/points",
+      "/configurations/announcements",
     ]);
     expect(html).toContain(`>${configurationsCopy.title}</h1>`);
     for (const id of [
@@ -26,9 +27,10 @@ describe("ConfigurationsView", () => {
       "theme",
       "music",
       "points",
+      "announcements",
     ] as const) {
       expect(html).toContain(shellCopy.nav[id]);
-      expect(html).toContain(configurationsCopy.descriptions[id]);
+      expect(html).toContain(configurationsCopy.descriptions[id].replaceAll("'", "&#x27;"));
     }
   });
 
