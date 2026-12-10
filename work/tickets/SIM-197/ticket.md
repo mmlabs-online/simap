@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-10 |
-| Claimed by | claude@2026-12-10T15:05Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/422 |
 
 ## Goal
 An Admin sets the lounge upload, queue and skip prices on Configurations → Cookies, and every member can read them.
@@ -49,3 +49,9 @@ An Admin sets the lounge upload, queue and skip prices on Configurations → Coo
 - Merge approved (2026-12-10, batch 2026-12-10-6).
 
 ## Handoff
+
+### 2026-12-10 — claude — DONE
+- Agent calls: 4 (planner sonnet ~68k, implementer ~70k, reviewer ~58k, security-ai-generated-code-auditor ~35k; fast lane, no consult; in/out split not reported)
+- Done: price keys in settings, validator, member read check, Music group on Configurations → Cookies; review PASS attempt 1, no security findings; PR #422.
+- In progress / next: CI, then merge under the batch rule (Medium, merge approved).
+- Gotchas: manual 390 px / keyboard check not done (Ming after merge).
