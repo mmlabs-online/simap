@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { formatDuration } from "@/lib/music/format";
 import {
   MUSIC_LIMITS,
@@ -8,7 +8,12 @@ import {
   type MusicStateDto,
 } from "@/lib/music/types";
 import { musicCopy } from "../copy/music";
-import { LoungePanelView, LoungeQueueButton, type LoungePanelViewProps } from "./LoungePanel";
+import {
+  LoungePanelView,
+  LoungeQueueButton,
+  cancelOnEscape,
+  type LoungePanelViewProps,
+} from "./LoungePanel";
 
 const copy = musicCopy.lounge;
 const item = (n: number, over: Partial<LoungeItemDto> = {}): LoungeItemDto => ({
@@ -254,17 +259,37 @@ describe("LoungePanelView my uploads", () => {
     );
     expect(html).toContain(copy.mineEmpty);
   });
-  it("Delete my upload opens an inline confirm; Delete calls onDeleteOwn with the track id", () => {
+  it("Delete my upload opens an inline confirm in place of the row's Delete button", () => {
     const html = renderToStaticMarkup(<LoungePanelView {...mineProps({ confirmId: "t1" })} />);
     expect(html).toContain(musicCopy.delete.body("Song 1"));
     expect(html).toContain(copy.deleteQueueNote);
     expect(html).toContain(`>${copy.deleteKeep}<`);
     expect(html).not.toContain("data-own-track-id");
   });
-  it("confirm is a labelled group, Keep returns focus to the row's Delete button, Escape cancels with preventDefault", () => {
+  it("confirm is a labelled group with a Keep button", () => {
     const html = renderToStaticMarkup(<LoungePanelView {...mineProps({ confirmId: "t1" })} />);
     const label = /role="group" aria-labelledby="([^"]+)"/.exec(html)![1]!;
     expect(html).toContain(`id="${label}"`);
     expect(html).toContain("data-own-keep");
+  });
+});
+
+describe("cancelOnEscape", () => {
+  const fake = (key: string) => ({ key, preventDefault: vi.fn(), stopPropagation: vi.fn() });
+  it("Escape prevents default, stops propagation and cancels once", () => {
+    const e = fake("Escape");
+    const onCancel = vi.fn();
+    cancelOnEscape(e, onCancel);
+    expect(e.preventDefault).toHaveBeenCalledTimes(1);
+    expect(e.stopPropagation).toHaveBeenCalledTimes(1);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+  it.each(["Enter", "Tab"])("%s does nothing", (key) => {
+    const e = fake(key);
+    const onCancel = vi.fn();
+    cancelOnEscape(e, onCancel);
+    expect(e.preventDefault).not.toHaveBeenCalled();
+    expect(e.stopPropagation).not.toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
   });
 });

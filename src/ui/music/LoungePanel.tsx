@@ -274,6 +274,17 @@ function MineSection(p: { mine: LoungePanelViewProps["mine"]; busy: boolean }) {
   );
 }
 
+/** Escape cancels the confirm and must not close the surrounding modal dialog. */
+export function cancelOnEscape(
+  e: { key: string; preventDefault(): void; stopPropagation(): void },
+  onCancel: () => void,
+) {
+  if (e.key !== "Escape") return;
+  e.preventDefault();
+  e.stopPropagation();
+  onCancel();
+}
+
 function OwnRow(p: {
   track: MusicLibraryTrackDto;
   confirming: boolean;
@@ -309,12 +320,7 @@ function OwnRow(p: {
           role="group"
           aria-labelledby={questionId}
           className="flex flex-col gap-2"
-          onKeyDown={(e) => {
-            if (e.key !== "Escape") return;
-            e.preventDefault();
-            e.stopPropagation();
-            p.onCancel();
-          }}
+          onKeyDown={(e) => cancelOnEscape(e, p.onCancel)}
         >
           <p id={questionId} className="break-words text-label">
             {musicCopy.delete.body(t.title)} {copy.deleteQueueNote}

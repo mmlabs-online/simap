@@ -43,3 +43,19 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No.
 - Diff size: see `git diff --stat` of the commit.
+
+## Attempt 2 — REWORK (review attempt 1)
+
+### Fixes
+- Issue 1: Escape handler extracted to exported pure `cancelOnEscape(e, onCancel)` in `src/ui/music/LoungePanel.tsx`, used by the confirm group's `onKeyDown`. New `cancelOnEscape` tests in `LoungePanel.test.tsx` (Escape calls preventDefault, stopPropagation, onCancel once; Enter and Tab call none). Markup test renamed to `confirm is a labelled group with a Keep button`.
+- "Keep returns focus to the row's Delete button" (the `useEffect` in `OwnRow`) is covered only by the manual `pnpm dev` check; no DOM environment exists and none was added.
+- Issue 2: test renamed to `Delete my upload opens an inline confirm in place of the row's Delete button`.
+
+### Files touched
+- `src/ui/music/LoungePanel.tsx` (helper), `src/ui/music/LoungePanel.test.tsx` (tests); both required by the review issues.
+
+### Out-of-plan files
+None.
+
+### Checks
+- typecheck exit 0; check:layers no violations; format:check clean; `vitest run src/ui/music` exit 0 (full suite not re-run, only these two UI files changed)
