@@ -143,6 +143,10 @@ export const API_ERROR_CODES = [
   "self_kudos",
   "kudos_budget",
   "kudos_pair_limit",
+  "invalid_title",
+  "invalid_version_label",
+  "invalid_body",
+  "not_current",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

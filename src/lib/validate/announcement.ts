@@ -16,10 +16,11 @@ export type AnnouncementPublishResult =
       code: "invalid_request" | "invalid_title" | "invalid_version_label" | "invalid_body";
     };
 
-// Single-line fields: any control character, lone surrogate or line/paragraph separator is refused.
-const REFUSED_LINE = /\p{Cc}|\p{Cs}|\p{Zl}|\p{Zp}/u;
-// Body: "\n" and "\t" are kept; every other control character is refused.
-const REFUSED_BODY = /(?![\n\t])\p{Cc}|\p{Cs}|\p{Zl}|\p{Zp}/u;
+// Single-line fields: any control character, lone surrogate, line/paragraph separator or format character (bidi
+// controls, ZWSP, ZWNJ, BOM, WJ) is refused; ZWJ (U+200D) and the emoji tag characters (U+E0020-U+E007F) are kept.
+const REFUSED_LINE = /\p{Cc}|\p{Cs}|\p{Zl}|\p{Zp}|(?![\u200D\u{E0020}-\u{E007F}])\p{Cf}/u;
+// Body: "\n" and "\t" are kept; every other control character and the same format characters are refused.
+const REFUSED_BODY = /(?![\n\t])\p{Cc}|\p{Cs}|\p{Zl}|\p{Zp}|(?![\u200D\u{E0020}-\u{E007F}])\p{Cf}/u;
 
 const prepare = (v: string): string => v.replace(/\r\n?/g, "\n").normalize("NFC").trim();
 const length = (s: string): number => [...s].length;
