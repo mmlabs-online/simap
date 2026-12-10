@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-09 |
-| Claimed by | claude@2026-12-10T06:05:07Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -46,4 +46,12 @@ Let checked-in lounge members upload their own MP3 from the queue panel and see 
 ## Notes / answers from Ming
 Ming, 2026-12-09: accepted every default of OQ-178 to OQ-185 and raised the per-file limit to 15 MB (D177).
 
+Waiting for Ming: accept the split (SIM-187 = server/DTO additions + uploader/time + Delete my upload; new SIM-187.1 = Upload MP3 form, AC1, AC2 and the upload part of AC5) — M-189. Default: accept.
+
 ## Handoff
+
+### 2026-12-10 — claude — BLOCKED
+- Agent calls: 3, tokens ~235k subagent (frontend-developer×1 ~51k, ux-architect×1 ~51k, planner×1 default ~133k; in/out split not reported)
+- Done: consults saved; plan.md READY for slice 1 (tier predicted medium, no High path); the planner proposes a split.
+- In progress / next: Ming accepts or refuses the split (M-189). If accepted: create SIM-187.1 on the board, then `/run SIM-187` implements plan.md. If refused: re-plan the whole ticket.
+- Gotchas: the plan adds optional DTO fields (`memberQuota`, `mine`, queue-item `uploadedBy`/`uploadedAt`) in `src/server/music/**`, so the security review runs; it uses an inline confirm instead of `DeleteDialog` (nested modal Esc risk).
