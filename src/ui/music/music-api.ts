@@ -18,6 +18,41 @@ async function errorCode(res: Response): Promise<string> {
   return res.status === 413 ? "audio_too_large" : "internal";
 }
 
+/**
+ * `POST` of a raw audio file. An aborted request resolves to `cancelled`, an access error to its code, a network
+ * failure to `unavailable`, a refusal to its error code; `read` turns a 2xx body into the value (a throw is `internal`).
+ */
+export async function sendAudio<T>(
+  fetcher: ApiFetch,
+  path: string,
+  file: File,
+  contentType: string,
+  signal: AbortSignal,
+  read: (res: Response) => Promise<MusicResult<T>>,
+): Promise<MusicResult<T>> {
+  let res: Response;
+  try {
+    res = await fetcher(path, {
+      method: "POST",
+      headers: { "content-type": contentType },
+      body: file,
+      signal,
+    });
+  } catch (e) {
+    if (signal.aborted) return fail("cancelled");
+    if (e instanceof ApiAccessError) {
+      return fail(e.code === "signed_out" ? "unauthenticated" : e.code);
+    }
+    return fail("unavailable");
+  }
+  if (!res.ok) return fail(await errorCode(res));
+  try {
+    return await read(res);
+  } catch {
+    return fail("internal");
+  }
+}
+
 /** Music library calls through the one bearer `apiFetch`. Every method resolves to a result and never throws. */
 export function createMusicApi(fetcher: ApiFetch) {
   const readTrack = async (res: Response): Promise<MusicResult<MusicTrackDto>> => {
@@ -72,27 +107,14 @@ export function createMusicApi(fetcher: ApiFetch) {
     ): Promise<MusicResult<MusicTrackDto>> => {
       const contentType = contentTypeFor(args.file.name);
       if (!contentType) return fail("audio_invalid");
-      let res: Response;
-      try {
-        res = await fetcher(`/api/music/tracks?${args.query.toString()}`, {
-          method: "POST",
-          headers: { "content-type": contentType },
-          body: args.file,
-          signal,
-        });
-      } catch (e) {
-        if (signal.aborted) return fail("cancelled");
-        if (e instanceof ApiAccessError) {
-          return fail(e.code === "signed_out" ? "unauthenticated" : e.code);
-        }
-        return fail("unavailable");
-      }
-      if (!res.ok) return fail(await errorCode(res));
-      try {
-        return { ok: true, value: (await res.json()) as MusicTrackDto };
-      } catch {
-        return fail("internal");
-      }
+      return sendAudio(
+        fetcher,
+        `/api/music/tracks?${args.query.toString()}`,
+        args.file,
+        contentType,
+        signal,
+        async (res) => ({ ok: true, value: (await res.json()) as MusicTrackDto }),
+      );
     },
   };
 }

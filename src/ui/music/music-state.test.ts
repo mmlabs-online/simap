@@ -227,3 +227,17 @@ describe("rename", () => {
     expect(rowErrorMessage("weird")).toBe(rowErrorMessage("internal"));
   });
 });
+
+describe("pickFile mp3Only", () => {
+  const pick = (name: string, mp3Only?: boolean) =>
+    pickFile(emptyUploadForm(), new File([new Uint8Array(1)], name), { mp3Only }).fileProblem;
+  it("pickFile mp3Only: .mp3 ok, .m4a/.mp4/no extension badType, upper-case .MP3 ok; default still accepts .m4a", () => {
+    expect(pick("a.mp3", true)).toBeNull();
+    expect(pick("A.MP3", true)).toBeNull();
+    expect(pick("a.m4a", true)).toBe("badType");
+    expect(pick("a.mp4", true)).toBe("badType");
+    expect(pick("noext", true)).toBe("badType");
+    expect(pick("a.m4a")).toBeNull();
+    expect(pick("a.mp4", false)).toBeNull();
+  });
+});

@@ -100,6 +100,27 @@ export const musicCopy = {
       track_hidden: "This track is hidden and cannot be added. The list was refreshed.",
       not_found: "This track is no longer available. The list was refreshed.",
     } as Record<string, string>,
+    uploadOpen: "Upload MP3",
+    uploadClose: "Hide upload",
+    uploadFileLabel: "MP3 file",
+    quotaUsed: (usedMb: string, limit: string) => `Used ${usedMb} MB of ${limit}`,
+    uploaded: (title: string) => `Uploaded ${title} and added it to the queue.`,
+    uploadCloseNote: "Closing this panel cancels the upload.",
+    uploadBlocked: {
+      noFile: "Choose an MP3 file to upload.",
+      badType: "Choose an MP3 file.",
+      full: `This file does not fit in your ${MUSIC_LIMITS.memberBytes / 1024 ** 2} MB of uploads. Delete one of your uploads first.`,
+      queueFull: `The queue is full (${MUSIC_LIMITS.loungeQueueMax} tracks). Wait for a track to finish to add another.`,
+    } as Record<string, string>,
+    uploadErrors: {
+      audio_invalid: "This is not a valid MP3 file.",
+      library_full: "The office music library is full. Ask an Admin to free space.",
+      not_allowed: "Only a member checked in to this room can upload tracks.",
+      not_checked_in: "Check in to this room to upload tracks.",
+      not_checked_in_here: "Check in to this room to upload tracks.",
+      not_found: "This room is no longer available.",
+      licence_not_confirmed: "Confirm that you have the right to play this track.",
+    } as Record<string, string>,
   },
   /** The shared track picker (jukebox playlist, lounge queue). */
   picker: {

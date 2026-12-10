@@ -63,10 +63,15 @@ export const emptyUploadForm = (): UploadForm => ({
 });
 
 /** Records the picked file; the title follows the file name until the user edits it. */
-export function pickFile(form: UploadForm, file: File | undefined): UploadForm {
+export function pickFile(
+  form: UploadForm,
+  file: File | undefined,
+  opts: { mp3Only?: boolean } = {},
+): UploadForm {
   if (!file) return { ...form, file: null, fileName: "", fileSize: 0, fileProblem: null };
   const fileProblem =
-    contentTypeFor(file.name) === null
+    contentTypeFor(file.name) === null ||
+    (opts.mp3Only && contentTypeFor(file.name) !== "audio/mpeg")
       ? "badType"
       : file.size > MUSIC_LIMITS.fileBytes
         ? "tooLarge"
