@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-09 |
-| Claimed by | claude@2026-12-10T04:25:20Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/402 |
 
 ## Goal
 A member thanks a colleague with a reason; the recipient earns the org's kudos points within budget limits.
@@ -51,3 +51,9 @@ Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket 
 Plan approved (2026-12-10, batch 2026-12-10-2; Ming: "duyệt hết; cho merge SIM-172, SIM-173, SIM-174; câu hỏi theo mặc định") — all questions take their defaults.
 
 ## Handoff
+
+### 2026-12-10 — claude — DONE
+- Agent calls: 7, tokens ~485k (database-optimizer×1 opus 54k, api-platform-engineer×1 opus 50k, planner×1 opus 121k, implementer×2 opus 114k/21k, reviewer×1 opus 75k, security-ai-generated-code-auditor×1 opus 51k)
+- Done: plan approved in batch 2026-12-10-2 (Q1–5 defaults); attempt 1 PASS, security no blockers; rebased after SIM-173 (points.test.ts conflict, both kept) and SIM-174; PR https://github.com/mmlabs-online/simap/pull/402 (High).
+- In progress / next: Ming merges PR #402; then SIM-175 (migration 20261211100000) and SIM-172 build on it.
+- Gotchas: SIM-175 must keep `kudos_received` if it ever widens the notification kind check; SIM-172 removes `pointsCopy.kudosNote`.
