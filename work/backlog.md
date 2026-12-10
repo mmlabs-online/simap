@@ -341,10 +341,10 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-169 | Missions API: create, edit, close, claim, withdraw and bulk decide | MERGED | P2 | M | api, security | SIM-168, SIM-146 | none | 1 | 2026-12-10 |
 | SIM-170 | Missions page: list, Done and withdraw, create and edit, bulk claim decisions | MERGED | P2 | M | ui, ux | SIM-169, SIM-149 | none | 2 | 2026-12-10 |
 | SIM-188 | Notify the claimant when their mission claim is approved or rejected | MERGED | P2 | S | db, api, security | SIM-169, SIM-170 | plan-approval | 0 | 2026-12-10 |
-| SIM-171 | Kudos schema and API: send Thanks with budget and pair limit | PLANNING | P3 | M | db, api, security | SIM-146 | plan-approval | 0 | 2026-12-09 |
+| SIM-171 | Kudos schema and API: send Thanks with budget and pair limit | IN_PROGRESS | P3 | M | db, api, security | SIM-146 | plan-approval | 0 | 2026-12-09 |
 | SIM-172 | Thanks dialog from member card, Online card, seat detail and chat | PLANNING | P3 | M | ui, ux | SIM-171, SIM-149 | none | 0 | 2026-12-09 |
 | SIM-173 | Monthly ranking: top 10 earned this month and own rank | DONE | P3 | M | api, ui, security | SIM-146, SIM-149, SIM-170 | none | 0 | 2026-12-09 |
-| SIM-174 | Points tab: own total across all my orgs (browser-side) | IN_PROGRESS | P3 | S | ui, architecture, security | SIM-149 | none | 0 | 2026-12-09 |
+| SIM-174 | Points tab: own total across all my orgs (browser-side) | REVIEW | P3 | S | ui, architecture, security | SIM-149 | none | 0 | 2026-12-09 |
 | SIM-175 | Wardrobe shop schema and Admin price API | PLANNING | P3 | M | db, api, security | SIM-145 | plan-approval | 0 | 2026-12-09 |
 | SIM-176 | Wardrobe unlock API and priced-item enforcement on looks | BACKLOG | P3 | M | api, security | SIM-175, SIM-146 | none | 0 | 2026-12-09 |
 | SIM-177 | Wardrobe shop UI: Admin price field and Unlock in the character picker | BACKLOG | P3 | M | ui, ux | SIM-176, SIM-149 | none | 0 | 2026-12-09 |
