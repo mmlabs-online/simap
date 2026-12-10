@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
@@ -51,7 +51,7 @@ Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket 
 ## Handoff
 
 ### 2026-12-10 — claude — DONE
-- Agent calls: 8, tokens ~651k (frontend-developer×1 opus 90k, ux-architect×1 opus 87k, planner×1 opus 129k, implementer×2 opus 124k+22k, reviewer×2 opus 72k+26k, plus 101k for attempt bookkeeping excluded)
+- Agent calls: 7, tokens ~550k (frontend-developer×1 opus 90k, ux-architect×1 opus 87k, planner×1 opus 129k, implementer×2 opus 124k+22k, reviewer×2 opus 72k+26k)
 - Done: Admin price field, picker lock/Unlock/Owned, confirm dialog; review REWORK attempt 1 (memo deps, negative balance-after), PASS attempt 2. PR #413.
 - In progress / next: merge rule after CI.
 - Gotchas: hook wiring untested without a DOM; Ming walk-through listed in the PR.
