@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-177, SIM-189 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-10 |
-| Claimed by | claude@2026-12-10T12:22:05Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -51,3 +51,9 @@ Plan approved (2026-12-10, batch 2026-12-10-5); batch questions 1-7 take their d
 Merge approved (2026-12-10, batch 2026-12-10-5).
 
 ## Handoff
+
+### 2026-12-10 — claude — DONE
+- Agent calls: 5 (ux-architect×1, frontend-developer×1, planner×1 default (consult/plan tokens not recorded); implementer×1 default ~147k, reviewer×1 default ~80k; in/out split not reported).
+- Done: plan approved in batch 2026-12-10-5 (all defaults); cookie wording, `cookies.ts` helpers, member-only cookie icons, browser-cookie note, copy guard test; review attempt 1 PASS (8320 tests). PR opened (medium, Merge approved).
+- In progress / next: CI, then merge under the batch rule; then SIM-192.
+- Gotchas: SIM-192 keeps `rules.checkinEarly.*`, `sources.checkin`/`checkin_early`, `history.otherSource`; the 390 px manual walk is left for Ming after merge.
