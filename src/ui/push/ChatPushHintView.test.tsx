@@ -8,7 +8,7 @@ const html = renderToStaticMarkup(<ChatPushHintView onDismiss={() => {}} />);
 describe("ChatPushHintView", () => {
   it("renders text, the Profile link and a type=button dismiss", () => {
     expect(html).toContain(pushCopy.hint.text);
-    expect(html).toContain('href="/portal?tab=profile"');
+    expect(html).toContain('href="/portal"');
     expect(html).toContain(pushCopy.hint.link);
     expect(html).toMatch(/<button[^>]*type="button"[^>]*>Not now<\/button>/);
   });

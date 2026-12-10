@@ -13,6 +13,7 @@ import { Icon } from "./Icon";
 import { NavGroup } from "./NavGroup";
 import { NavLink } from "./NavLink";
 import { formatPoints } from "./points/history-format";
+import { portalTabHref } from "./portal/portal-state";
 import { badgeText } from "./requests/request-badge";
 import { RoleBadge } from "./RoleBadge";
 import type { ShellActions } from "./session";
@@ -200,14 +201,18 @@ export function AppShellView({
                   disabled={!actions.signOut}
                 />
               )}
-              <div className="flex items-center gap-2 flex-none">
-                <span title={session.email}>
-                  <Avatar name={session.email.split("@")[0]} size={40} src={photoUrl} />
-                </span>
+              <Link
+                href={portalTabHref("/portal", "profile")}
+                title={session.email}
+                aria-label={shellCopy.actions.profile}
+                data-header-profile
+                className="flex flex-none items-center gap-2 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-workspace-action"
+              >
+                <Avatar name={session.email.split("@")[0]} size={40} src={photoUrl} />
                 <span className="hidden lg:inline-flex">
                   <RoleBadge tier={session.tier} />
                 </span>
-              </div>
+              </Link>
             </>
           )}
         </header>

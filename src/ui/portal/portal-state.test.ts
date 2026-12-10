@@ -88,27 +88,27 @@ const keys = (d: DeviceDto) => rowActions(d, portalHandlers(all)).map((a) => a.k
 
 describe("parsePortalTab", () => {
   it("[] and unknown values are the default; one known value wins; repeats are the default", () => {
-    expect(parsePortalTab([])).toBe("seat");
+    expect(parsePortalTab([])).toBe("profile");
     expect(parsePortalTab(["seat"])).toBe("seat");
     expect(parsePortalTab(["profile"])).toBe("profile");
     expect(parsePortalTab(["devices"])).toBe("devices");
-    for (const v of ["x", "", "Profile"]) expect(parsePortalTab([v])).toBe("seat");
-    expect(parsePortalTab(["profile", "profile"])).toBe("seat");
-    expect(parsePortalTab(["profile", "devices"])).toBe("seat");
+    for (const v of ["x", "", "Profile"]) expect(parsePortalTab([v])).toBe("profile");
+    expect(parsePortalTab(["profile", "profile"])).toBe("profile");
+    expect(parsePortalTab(["profile", "devices"])).toBe("profile");
   });
 });
 
 describe("points tab", () => {
-  it("portalTabsFor(true) = seat, devices, profile, points; portalTabsFor(false) has no points", () => {
-    expect(portalTabsFor(true)).toEqual(["seat", "devices", "profile", "points"]);
-    expect(portalTabsFor(false)).toEqual(["seat", "devices", "profile"]);
+  it("portalTabsFor(true) = profile, seat, devices, points; portalTabsFor(false) has no points", () => {
+    expect(portalTabsFor(true)).toEqual(["profile", "seat", "devices", "points"]);
+    expect(portalTabsFor(false)).toEqual(["profile", "seat", "devices"]);
   });
 
   it("parsePortalTab accepts points only when on", () => {
-    expect(parsePortalTab(["points"])).toBe("seat");
-    expect(parsePortalTab(["points"], false)).toBe("seat");
+    expect(parsePortalTab(["points"])).toBe("profile");
+    expect(parsePortalTab(["points"], false)).toBe("profile");
     expect(parsePortalTab(["points"], true)).toBe("points");
-    expect(parsePortalTab(["points", "points"], true)).toBe("seat");
+    expect(parsePortalTab(["points", "points"], true)).toBe("profile");
   });
 
   it("resolvePortalView waits for the gate only on a points URL", () => {
@@ -116,26 +116,26 @@ describe("points tab", () => {
     expect(resolvePortalView(["profile"], "unknown")).toEqual({
       kind: "tab",
       tab: "profile",
-      tabs: ["seat", "devices", "profile"],
+      tabs: ["profile", "seat", "devices"],
     });
     expect(resolvePortalView(["points"], "off")).toEqual({
       kind: "tab",
-      tab: "seat",
-      tabs: ["seat", "devices", "profile"],
+      tab: "profile",
+      tabs: ["profile", "seat", "devices"],
     });
     expect(resolvePortalView(["points"], "on")).toEqual({
       kind: "tab",
       tab: "points",
-      tabs: ["seat", "devices", "profile", "points"],
+      tabs: ["profile", "seat", "devices", "points"],
     });
   });
 });
 
 describe("portalTabHref", () => {
   it("the default tab keeps the bare path", () => {
-    expect(portalTabHref("/portal", "seat")).toBe("/portal");
+    expect(portalTabHref("/portal", "profile")).toBe("/portal");
+    expect(portalTabHref("/portal", "seat")).toBe("/portal?tab=seat");
     expect(portalTabHref("/portal", "devices")).toBe("/portal?tab=devices");
-    expect(portalTabHref("/portal", "profile")).toBe("/portal?tab=profile");
   });
 });
 
@@ -204,11 +204,11 @@ describe("portalBadgeTotal", () => {
 });
 
 describe("marksDecisionsSeen", () => {
-  it("only the My seat tab marks decisions seen; landing on /portal is My seat", () => {
+  it("only the My seat tab marks decisions seen; landing on /portal is Profile", () => {
     expect(marksDecisionsSeen("seat")).toBe(true);
     expect(marksDecisionsSeen("devices")).toBe(false);
     expect(marksDecisionsSeen("profile")).toBe(false);
-    expect(marksDecisionsSeen(parsePortalTab([]))).toBe(true);
+    expect(marksDecisionsSeen(parsePortalTab([]))).toBe(false);
   });
 });
 

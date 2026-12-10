@@ -24,7 +24,7 @@ describe("PortalTabs", () => {
     expect(html).toContain(tabId("devices"));
     expect(html).toContain("portal-tab-seat");
     expect(html).toContain(portalCopy.tabs.seat);
-    const order = ["seat", "devices", "profile", "points"].map((t) =>
+    const order = ["profile", "seat", "devices", "points"].map((t) =>
       html.indexOf(`id="portal-tab-${t}"`),
     );
     expect(order).toEqual([...order].sort((a, b) => a - b));

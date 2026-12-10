@@ -84,6 +84,7 @@ export const shellCopy = {
     refreshPermissions: "Refresh permissions",
     signOut: "Sign out",
     toggleTheme: "Toggle light/dark theme",
+    profile: "Open my profile",
   },
   /** The header cookie balance (BUG-024); `amount` is already formatted with formatPoints. */
   cookieBalance: { label: (amount: string) => `Cookies: ${amount}` },
