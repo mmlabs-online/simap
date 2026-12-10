@@ -1417,7 +1417,7 @@ from assignment and REG-01). Presence is display-only: never used for attendance
 notifications. One exception (D164): while points are on for the org, the first check-in of a work date before the
 org's cutoff earns points and counts toward the monthly ranking (PTS-04, PTS-08). D180 (Ming, 2026-12-10) adds a
 second rule: while that rule is on, the first check-in of a work date earns points whatever the time, and an early one
-earns the early points on top (PTS-04; details OQ-190 to OQ-193, open). Both are an honour system (anyone can
+earns the early points on top (PTS-04; details OQ-190 to OQ-193, answered D181). Both are an honour system (anyone can
 check in from anywhere) and add no attendance report, export or view of arrival times for Managers or Admins.
 
 **PRE-01 Home and navigation per role** (amends SHL-01; D76)
@@ -2233,7 +2233,7 @@ PTS-11 (cookie display name) and the PTS-04 first check-in rule (D180) come afte
 
 **PTS-04 Auto rules** (P1; D160, D164; first check-in rule D180)
 - [ ] **First check-in** (D180, Ming 2026-12-10: "tách 2 rule riêng để biết có checkin là được và sớm thì được thêm
-  cookie"; details OQ-190 to OQ-193, open, defaults shown here): the first check-in of a UTC+7 work date earns the
+  cookie"; details OQ-190 to OQ-193, answered with these defaults, D181): the first check-in of a UTC+7 work date earns the
   rule's points whatever the time, source `checkin`, ref = work date. It is its own rule with its own on/off and
   points (default off for every org, 2 points when turned on, OQ-190). An early first check-in writes this row **and**
   the early row below: two ledger rows, one per rule, each reversible on its own (OQ-191). Self and provider check-ins
@@ -3129,23 +3129,23 @@ spec is written to them.
 *Cookies display name (PTS-11, D179, 2026-12-10). Decided by Ming: the name Cookie / Cookies, "Send a cookie" for
 kudos, the My Portal tab "Cookies"; display only. Open, with PM defaults:*
 
-- **OQ-186 Admin- and Manager-facing wording.** Default: the same word everywhere a person reads it: Configurations
+- **OQ-186 Admin- and Manager-facing wording.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D181): the default.* Default: the same word everywhere a person reads it: Configurations
   sub-entry and page title **Cookies**, page line "Turn cookies on or off and set how many cookies each rule gives",
   "Grant cookies" and "Reverse" in the member page, "Cookie history" in the Admin member view, audit-log labels
   ("Cookies granted"); audit action names and URLs keep `points`. Alternative: keep "Points" on Admin and Manager
   screens only. *Blocks: the rename ticket.*
-- **OQ-187 "Send a cookie" when the kudos value is more than 1.** The kudos value is an Admin setting (default 5), so
+- **OQ-187 "Send a cookie" when the kudos value is more than 1.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D181): the default.* The kudos value is an Admin setting (default 5), so
   one "Send a cookie" gives the recipient 5 cookies. Default: keep the setting and its default (display only); the
   button and dialog title say **Send a cookie**, the dialog says "Lan gets 5 cookies", the budget line says "Sends
   left this week: 2 of 3" (it counts sends, not cookies), the sender's list is "Cookies you sent", the history source
   label is "Cookie from <name>", the notification says "<name> sent you a cookie: +5 cookies". Alternative: change the
   kudos default to 1 for orgs with no settings row so the label is literal (a behaviour change, not display only).
   *Blocks: the rename ticket.*
-- **OQ-188 Confusion with browser cookies.** Default: one short line on the cookie card, "simap cookies are rewards
+- **OQ-188 Confusion with browser cookies.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D181): the default.* Default: one short line on the cookie card, "simap cookies are rewards
   from your team, not browser cookies.", and the cookie icon next to every amount; no other notice. simap keeps the
   Identity token in memory (D4), so no browser-cookie banner exists to clash with. Alternative: no extra line.
   *Blocks: the rename ticket.*
-- **OQ-189 Icon size and placement.** Default: one 16×16 px sprite (style guide §3 palette, two-tone dough with three
+- **OQ-189 Icon size and placement.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D181): the default.* Default: one 16×16 px sprite (style guide §3 palette, two-tone dough with three
   or four dark chips, 1 px dark outline), shown at 1× next to amounts in lists and 2× on the cookie card balance and
   the shop price chip; used on member-facing screens (cookie card, history amounts, ranking, mission reward, Send a
   cookie dialog, shop price) and in the My Portal tab label; not in clean-kit Admin tables (D52) or the nav rail.
@@ -3155,19 +3155,19 @@ kudos, the My Portal tab "Cookies"; display only. Open, with PM defaults:*
 *First check-in rule (PTS-04, D180, 2026-12-10). Decided by Ming: two separate rules, a plain first check-in earns
 cookies and an early one earns extra on top. Open, with PM defaults:*
 
-- **OQ-190 Default on/off and amount.** Default: the new rule `checkin` is **off** for every org (existing and new)
+- **OQ-190 Default on/off and amount.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D181): the default.* Default: the new rule `checkin` is **off** for every org (existing and new)
   until an Admin turns it on, so no org starts rewarding plain attendance without choosing to; when on, 2 points per
   day (range 1–1000 like every rule). The early rule keeps its current default (on, 5) and its settings label becomes
   "Early check-in bonus". Alternative: on by default with 2 points. *Blocks: the check-in rule tickets.*
-- **OQ-191 One row or two.** Default: two ledger rows on an early first check-in, `checkin` and `checkin_early`, both
+- **OQ-191 One row or two.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D181): the default.* Default: two ledger rows on an early first check-in, `checkin` and `checkin_early`, both
   with ref = work date (the D168 key (org, member, source, ref) stays unique per rule); each shows in the history and
   is reversed on its own. Existing `checkin_early` rows are not changed or split. Alternative: one combined row
   (needs a new source and changes how early rows read). *Blocks: the check-in rule schema ticket.*
-- **OQ-192 Re-check-in, provider check-ins and back-fill.** Default: as the early rule: only the first check-in of a
+- **OQ-192 Re-check-in, provider check-ins and back-fill.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D181): the default.* Default: as the early rule: only the first check-in of a
   UTC+7 work date pays; a reopen (D81), move or second check-in the same day pays nothing; self and provider
   check-ins both count (OQ-146); turning the rule (or points) on pays no earlier days (OQ-140); a deactivated member
   earns nothing. *Blocks: the check-in rule API ticket.*
-- **OQ-193 Attendance and privacy (amends D78, D164 and PTS-10).** A row for every paid day shows each day a member
+- **OQ-193 Attendance and privacy (amends D78, D164 and PTS-10).** *Answered 2026-12-10 (Ming: "theo mặc định hết", D181): the default.* A row for every paid day shows each day a member
   checked in, and a day with a `checkin` row but no `checkin_early` row shows they came after the cutoff; the monthly
   ranking also starts to reward days present. Default: accept it with the D164 guardrails: rows carry the work date
   only, never the time; no list, report, export or Dashboard figure of who checked in; the member sees their own rows;
@@ -3184,6 +3184,7 @@ New questions get the next free number (OQ-194).
 |---|---|
 | 2026-12-10 | D179 (Ming: "ok đồng ý"): the points currency is shown as Cookie / Cookies with a pixel cookie icon; kudos becomes "Send a cookie"; the My Portal tab becomes "Cookies". Display only: code, API, error codes, URLs, DB and ledger sources keep `points`, no migration. New PTS-11; PTS title and constraints, PTS-02, PTS-05 to PTS-10, POR-01, SHL-05, NTF-01, VIS-06, §4 PointsLedger and §10 (per-org currency name stays out) amended. OQ-186 to OQ-189 opened with PM defaults. Runs after SIM-176 / SIM-177. |
 | 2026-12-10 | D180 (Ming: "tách 2 rule riêng để biết có checkin là được và sớm thì được thêm cookie"): PTS-04 gains a first check-in rule (`checkin`, any time) beside the early check-in rule, which becomes the bonus on top. Needs an expand migration (ledger source, settings columns). PRE intro and PRE check-in bullet, VIS constraints, §4 PointsSettings and PointsLedger, PTS-02, PTS-05 and PTS-10 amended. OQ-190 to OQ-193 opened with PM defaults (OQ-193 touches D78 / PTS-10 and needs Ming's explicit answer). |
+| 2026-12-10 | D181 (Ming: "theo mặc định hết"): OQ-186 to OQ-193 answered with their defaults (Cookies wording everywhere a person reads it, kudos value unchanged, browser-cookie note on the card, 16×16 icon on member screens, `checkin` rule off by default and 2 points, two ledger rows, first check-in only with no back-fill, attendance trade-off accepted within the D164 limits). Tickets SIM-189 to SIM-192. |
 | 2026-12-09 | D177 (Ming, music follow-up): OQ-155 answered with its alternative, lounge members of every tier upload MP3 from the queue panel (PRE-15 *Member upload*); no server-side YouTube download (§9), YouTube embed deferred (§10); uploader and upload time shown on the Music page and in the lounge; Music page gets Delete (PRE-13; amends OQ-154 / D174 "hide, never delete"); MusicTrack gains `deleted at` / `deleted by`; OQ-178 to OQ-185 answered with their defaults; per-file limit raised to 15 MB (OQ-152). |
 | 2026-12-09 | NTF-02 org announcement banner added from Ming's idea (2026-12-09): an Admin of the org (D86 grant included) publishes a plain-text banner to every member of that org (R6); at most one current announcement; it shows at the top of the content area on every signed-in page until the member closes it (closed state per org, `sub` and announcement, on the server); a new announcement resets it; no backlog; withdraw, no edit, no expiry; idempotent publish (request id, as D168); audit on publish and withdraw; live via a data-free `announcement` signal on the member streams (D93). SHL-01, SHL-05 (sixth sub-entry), §4 Announcement and AnnouncementDismissal rows, §9 notification line and §10 (seasonal banners clarified as unrelated; announcement extras) amended. OQ-166 to OQ-176 opened with PM defaults. No decision recorded yet. Same day, after Ming's framing ("What's new" / release notes shown on opening the app after each version update): NTF-02 renamed "Announcement banner (What's new)", Problem quotes Ming; title + optional version label + body up to 2,000 code points with "Show more" (OQ-170); first shown on the next app open, until closed (OQ-166); no realtime push (OQ-168 default changed); "What's new" label (OQ-171); re-read from the help button's "What's new" entry (OQ-174 default changed); OQ-172 default kept; OQ-177 opened on sender level (org Admin / platform-wide / both / shipped with the build). Same day, OQ-177 answered (Ming: "chọn (a) Admin mỗi org tự đăng cho org mình."; decision number to be recorded): each org's Admin publishes for their own org (R6, D86 unchanged); the "shipped with the build" branching is removed from NTF-02 and the §4 Announcement row; closes stay keyed by (org, `sub`, announcement id), a new announcement has a new id (the reset); OQ-167, OQ-169, OQ-173, OQ-175 and the SHL-05 Announcements sub-entry apply; a platform-wide write stays in §10, not built. |
 | 2026-12-08 | D173 (Ming, music room brainstorm): new PRE-13 music library and listening, PRE-14 phase B jukebox fixture (Admin-run, distance falloff, built first) and PRE-15 phase C music lounge (shared FIFO queue for every checked-in tier). LAY-07 adds the `jukebox` library key; ROO-03 stops a disabled room's music; data model adds MusicTrack, JukeboxPlaylistEntry, the Room music lounge mark and the not-stored Music playback row; PRE-11 / D157 "no sounds" amended for music only; §9 and §10 music lines; OQ-152 to OQ-165 open with defaults. |
