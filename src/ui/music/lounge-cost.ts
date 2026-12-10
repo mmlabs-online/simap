@@ -93,6 +93,8 @@ export type SkipControl = {
   aria: string;
   /** A paid skip of another member's item asks first. */
   confirm: boolean;
+  /** The expectedPrice a click without a confirm sends: null while points are off. */
+  send: number | null;
 };
 
 /** The Skip button of the playing item. Another's item shows only while points are on (OQ-203). */
@@ -106,6 +108,7 @@ export function skipControl(o: {
     priceShown,
     aria: copy.skipAria(text, o.title),
     confirm,
+    send: expectedPriceOf(o.cost, skipPrice),
   });
   if (o.cost.kind !== "on") return o.own ? make(copy.skip, null, false) : null;
   if (o.own) return make(copy.skipFree, null, false);

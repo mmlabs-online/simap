@@ -94,8 +94,10 @@ describe("skipControl", () => {
       text: "Skip (free)",
       priceShown: null,
       confirm: false,
+      send: 2,
     });
     expect(skipControl({ cost: { kind: "off" }, own: true, title })?.text).toBe("Skip");
+    expect(skipControl({ cost: { kind: "off" }, own: true, title })?.send).toBeNull();
     expect(skipControl({ cost: { kind: "loading" }, own: true, title })?.confirm).toBe(false);
   });
   it("another's: priced with a confirm, free at 0, hidden unless on", () => {
@@ -104,12 +106,14 @@ describe("skipControl", () => {
       priceShown: 2,
       aria: "Skip · 2 cookies, Song",
       confirm: true,
+      send: 2,
     });
     expect(
       skipControl({ cost: on(5, { upload: 1, queue: 1, skip: 0 }), own: false, title }),
     ).toMatchObject({
       text: "Skip (free)",
       confirm: false,
+      send: 0,
     });
     for (const k of ["off", "loading", "failed"] as const) {
       expect(skipControl({ cost: { kind: k }, own: false, title })).toBeNull();

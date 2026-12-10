@@ -74,3 +74,20 @@ format:check, typecheck, check:layers (2097 files, no violations), build: green.
 
 ### Out-of-plan files
 None.
+
+## Attempt 3 (rework)
+
+Fixes review Attempt 2, Issue 2 (option 1): pin the price the panel sends.
+
+- `src/ui/music/lounge-cost.ts`: `SkipControl` gains `send: number | null`, set to `expectedPriceOf(o.cost, skipPrice)` (required because the panel needs a testable source for the sent price).
+- `src/ui/music/LoungePanel.tsx`: the non-confirm click calls `p.onSkip(ctl.send)`. The confirm branch is unchanged (it sends the price stored when the confirm was asked, which can differ from the live one).
+- `src/ui/music/lounge-cost.test.ts`: `send` is 0 for another's free item (points on); null for own with points off; 2 (the skip price) for own with points on; 2 for another's paid item.
+
+### Regression check
+Temporarily set `send: null`: 2 tests in `lounge-cost.test.ts` failed (own with points on, another's paid and free). Restored; green.
+
+### Checks
+format, format:check, typecheck, check:layers (2097 files, no violations), test, build: green.
+
+### Out-of-plan files
+None.
