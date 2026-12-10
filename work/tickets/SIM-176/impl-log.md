@@ -29,7 +29,7 @@
 - format:check: All matched files use the correct format.
 - test: Test Files 809 passed | 1 skipped; Tests 8239 passed | 7 skipped
 - test:db: Test Files 66 passed (66); Tests 1047 passed (1047)
-- build: see final line in report
+- build: `pnpm build` exit 0; both new routes listed
 
 ### Out-of-plan files
 `src/ui/copy/api.ts` (plan-forced, see above). Nothing else.
