@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { MusicLibraryTrackDto } from "@/lib/music/types";
+import type { MusicLibraryDto, MusicLibraryTrackDto } from "@/lib/music/types";
 import type { MusicApi } from "./music-api";
 
 export type TrackLibraryStatus = "idle" | "loading" | "ready" | "error";
@@ -13,6 +13,7 @@ export type TrackLibraryStatus = "idle" | "loading" | "ready" | "error";
 export function useTrackLibrary(api: Pick<MusicApi, "load">) {
   const [status, setStatus] = useState<TrackLibraryStatus>("idle");
   const [tracks, setTracks] = useState<MusicLibraryTrackDto[]>([]);
+  const [memberQuota, setMemberQuota] = useState<MusicLibraryDto["memberQuota"] | null>(null);
   const started = useRef(false);
   const alive = useRef(true);
   useEffect(() => {
@@ -28,6 +29,7 @@ export function useTrackLibrary(api: Pick<MusicApi, "load">) {
     if (!alive.current) return;
     if (r.ok) {
       setTracks(r.value.tracks);
+      setMemberQuota(r.value.memberQuota ?? null);
       setStatus("ready");
     } else {
       setStatus("error");
@@ -44,5 +46,5 @@ export function useTrackLibrary(api: Pick<MusicApi, "load">) {
     void read();
   }, [read]);
 
-  return { status, tracks, load, reload };
+  return { status, tracks, memberQuota, load, reload };
 }

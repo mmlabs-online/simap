@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loungeView } from "./lounge-view";
+import { loungeView, ownTracks } from "./lounge-view";
 import { MUSIC_LIMITS, type LoungeItemDto, type MusicStateDto } from "./types";
 
 const item = (n: number): LoungeItemDto => ({
@@ -46,5 +46,12 @@ describe("loungeView", () => {
     const v = loungeView(st([item(3), item(1), item(2)]), who);
     expect(v.items.map((i) => i.id)).toEqual(["i3", "i1", "i2"]);
     expect(v.queuedTrackIds).toEqual(["t3", "t1", "t2"]);
+  });
+});
+
+describe("ownTracks", () => {
+  it("ownTracks keeps only mine === true", () => {
+    const list = [{ id: "a", mine: true }, { id: "b", mine: false }, { id: "c" }];
+    expect(ownTracks(list).map((t) => t.id)).toEqual(["a"]);
   });
 });

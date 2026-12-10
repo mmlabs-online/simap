@@ -27,3 +27,7 @@ export function loungeView(
     queuedTrackIds: items.map((i) => i.track.id),
   };
 }
+
+/** The viewer's own tracks of a library list (`mine` is set by the server; a missing flag is not mine). */
+export const ownTracks = <T extends { mine?: boolean }>(tracks: readonly T[]): T[] =>
+  tracks.filter((t) => t.mine === true);

@@ -24,6 +24,16 @@ const render = (over: Partial<TrackPickerProps> = {}) =>
     />,
   );
 
+describe("TrackPicker meta", () => {
+  it("meta renders a caption line and describes the button", () => {
+    const html = render({ meta: (t) => `Uploaded by X ${t.title}` });
+    expect(html).toContain("Uploaded by X Alpha");
+    const id = /aria-describedby="([^"]+)"/.exec(html)![1]!;
+    expect(html).toContain(`id="${id}"`);
+    expect(render()).not.toContain("aria-describedby");
+  });
+});
+
 describe("TrackPicker", () => {
   it("has a labelled search input", () => {
     const html = render();

@@ -33,15 +33,24 @@ let tracks: {
   artist: string | null;
   duration_ms: number;
   hidden: boolean;
+  uploaded_at?: Date | string;
+  uploaded_by_name?: string | null;
+  uploaded_by_deactivated?: boolean;
 }[];
 let members: { id: string; display_name: string }[];
 const db = {
   query: async (text: string) => {
     if (/from rooms r/.test(text)) return { rows: [room] };
-    if (/from music_tracks where/.test(text)) return { rows: tracks };
+    if (/from music_tracks/.test(text)) return { rows: tracks };
     if (/from members where/.test(text)) return { rows: members };
     return { rows: [] };
   },
+};
+
+const UP = {
+  uploaded_at: "2026-03-05T17:30:00Z",
+  uploaded_by_name: "An",
+  uploaded_by_deactivated: false,
 };
 
 let clock = T0;
@@ -65,13 +74,60 @@ beforeEach(() => {
   lounge = createLoungeStore();
   room = { disabled: false, lounge: true, has_jukebox: false };
   tracks = [
-    { id: T1, title: "One", artist: null, duration_ms: 1000, hidden: false },
-    { id: T2, title: "Two", artist: "x", duration_ms: 2000, hidden: false },
+    { id: T1, title: "One", artist: null, duration_ms: 1000, hidden: false, ...UP },
+    { id: T2, title: "Two", artist: "x", duration_ms: 2000, hidden: false, ...UP },
   ];
   members = [
     { id: M1, display_name: "An" },
     { id: M2, display_name: "Binh" },
   ];
+});
+
+describe("uploader on queue items", () => {
+  it("queue items carry the uploader name, deactivated mark and upload time", async () => {
+    tracks = [
+      {
+        id: T1,
+        title: "One",
+        artist: null,
+        duration_ms: 1000,
+        hidden: false,
+        uploaded_at: new Date("2026-03-05T17:30:00Z"),
+        uploaded_by_name: "Nguyễn Văn Ánh",
+        uploaded_by_deactivated: true,
+      },
+      {
+        id: T2,
+        title: "Two",
+        artist: "x",
+        duration_ms: 2000,
+        hidden: false,
+        uploaded_at: "2026-03-06T01:00:00Z",
+        uploaded_by_name: "Binh",
+        uploaded_by_deactivated: false,
+      },
+    ];
+    seed([it1, it2]);
+    const r = await read();
+    expect(r.ok && r.value.queue.map((q) => [q.uploadedBy, q.uploadedAt])).toEqual([
+      [{ name: "Nguyễn Văn Ánh", deactivated: true }, "2026-03-05T17:30:00.000Z"],
+      [{ name: "Binh", deactivated: false }, "2026-03-06T01:00:00.000Z"],
+    ]);
+  });
+
+  it("an uploader with no member row reads name null", async () => {
+    tracks = tracks.map((t) => ({
+      ...t,
+      uploaded_at: "2026-03-05T17:30:00Z",
+      uploaded_by_name: null,
+      uploaded_by_deactivated: false,
+    }));
+    seed([it1]);
+    const r = await read();
+    expect(r.ok && r.value.queue[0]).toMatchObject({
+      uploadedBy: { name: null, deactivated: false },
+    });
+  });
 });
 
 describe("read of a lounge", () => {
@@ -254,7 +310,13 @@ describe("member upload: reserve and append", () => {
   };
   const reserve = (access: "member" | "super_admin" = "member") =>
     reserveLoungeUpload(txDb, scope, "sub", access, "user", ROOM, deps, lounge);
-  const TRACK = { id: T2, title: "Two", artist: "x", durationMs: 2000 };
+  const TRACK = {
+    id: T2,
+    title: "Two",
+    artist: "x",
+    durationMs: 2000,
+    uploadedAt: "2026-03-05T17:30:00.000Z",
+  };
 
   beforeEach(() => {
     presenceRoom = ROOM;
@@ -291,6 +353,7 @@ describe("member upload: reserve and append", () => {
         artist: null,
         duration_ms: 1,
         hidden: false,
+        ...UP,
       }));
       members = [
         { id: M1, display_name: "An" },
@@ -325,6 +388,19 @@ describe("member upload: reserve and append", () => {
       [T2, M1, "An"],
     ]);
     expect(lounge.get(ORG, ROOM)?.items.at(-1)).toMatchObject({ trackId: T2, memberId: M1 });
+  });
+
+  it("the appended upload item carries the member as uploader and the track's uploadedAt", async () => {
+    seed([it1]);
+    const r = await reserve();
+    if (!r.ok) throw new Error("reserve");
+    const a = await appendUploadedTrack(txDb, scope, ROOM, r.value, TRACK, deps, lounge);
+    const last = a.ok ? a.value?.queue.at(-1) : undefined;
+    expect(last).toMatchObject({
+      uploadedBy: { name: "An", deactivated: false },
+      uploadedAt: "2026-03-05T17:30:00.000Z",
+    });
+    expect(last?.track).toEqual({ id: T2, title: "Two", artist: "x", durationMs: 2000 });
   });
 
   it("append after a UTC+7 day end: a new state with today's work date, the item plays at now", async () => {

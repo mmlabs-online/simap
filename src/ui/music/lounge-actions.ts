@@ -13,8 +13,16 @@ export type LoungeUi = {
   error: string | null;
   announce: string;
   focus: { removed: string; next: string | null } | null;
+  /** After deleting an own upload: the track gone from My uploads and the own track whose Delete button gets focus next. */
+  ownFocus: { removed: string; next: string | null } | null;
 };
-export const IDLE_LOUNGE_UI: LoungeUi = { busy: false, error: null, announce: "", focus: null };
+export const IDLE_LOUNGE_UI: LoungeUi = {
+  busy: false,
+  error: null,
+  announce: "",
+  focus: null,
+  ownFocus: null,
+};
 
 /**
  * The queue actions of the lounge panel without React. One call at a time; a refusal shows as text; the state is always
@@ -22,6 +30,8 @@ export const IDLE_LOUNGE_UI: LoungeUi = { busy: false, error: null, announce: ""
  */
 export function createLoungeActions(o: {
   api: LoungeApi;
+  /** `musicApi.remove`: deletes a library track (the server allows the uploader or an Admin). */
+  removeTrack: (id: string) => Promise<{ ok: true } | { ok: false; code: string }>;
   refresh: Refresh;
   reloadLibrary: () => void;
   refreshPresence: () => void;
@@ -33,17 +43,29 @@ export function createLoungeActions(o: {
     code === "not_allowed" ? own : (copy.errors[code] ?? apiErrorMessage(code));
 
   const run = async (
-    call: () => ReturnType<LoungeApi["add"]>,
-    ok: { announce: string; focus?: LoungeUi["focus"] },
+    call: () => Promise<{ ok: true } | { ok: false; code: string }>,
+    ok: {
+      announce: string;
+      focus?: LoungeUi["focus"];
+      ownFocus?: LoungeUi["ownFocus"];
+      reloadLibrary?: boolean;
+    },
     notAllowed: string,
   ) => {
     if (busy) return;
     busy = true;
-    o.set({ busy: true, error: null, announce: "", focus: null });
+    o.set({ busy: true, error: null, announce: "", focus: null, ownFocus: null });
     const r = await call();
     busy = false;
     if (r.ok) {
-      o.set({ busy: false, error: null, announce: ok.announce, focus: ok.focus ?? null });
+      if (ok.reloadLibrary) o.reloadLibrary();
+      o.set({
+        busy: false,
+        error: null,
+        announce: ok.announce,
+        focus: ok.focus ?? null,
+        ownFocus: ok.ownFocus ?? null,
+      });
     } else {
       if (r.code === "track_hidden" || r.code === "not_found") o.reloadLibrary();
       if (r.code === "not_checked_in" || r.code === "not_checked_in_here") o.refreshPresence();
@@ -74,6 +96,17 @@ export function createLoungeActions(o: {
         copy.removeNotAllowed,
       );
     },
+    /** Delete my upload; `ownIds` are the ids in My uploads in order, to place focus afterwards. */
+    deleteOwn: (track: { id: string; title: string }, ownIds: readonly string[]) =>
+      run(
+        () => o.removeTrack(track.id),
+        {
+          announce: copy.deleted(track.title),
+          ownFocus: { removed: track.id, next: focusAfterRemove(ownIds, track.id) },
+          reloadLibrary: true,
+        },
+        copy.deleteNotAllowed,
+      ),
   };
 }
 

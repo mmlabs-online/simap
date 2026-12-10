@@ -44,6 +44,10 @@ function setup(result: { ok: boolean; code?: string } = { ok: true }) {
   const refreshPresence = vi.fn();
   const actions = createLoungeActions({
     api,
+    removeTrack: async (id) => {
+      if (hold.on) await new Promise<void>((r) => (gate = r));
+      return calls("removeTrack", id) as Promise<{ ok: true } | { ok: false; code: string }>;
+    },
     refresh,
     reloadLibrary,
     refreshPresence,
@@ -122,6 +126,45 @@ describe("lounge actions: add", () => {
     expect(s.ui.at(-1)).toMatchObject({ busy: false });
     await s.actions.add("r1", track);
     expect(s.calls).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("lounge actions: deleteOwn", () => {
+  it("deleteOwn: success announces, reloads the library and refreshes the state", async () => {
+    const s = setup();
+    await s.actions.deleteOwn(track, ["t8", "t9"]);
+    expect(s.calls.mock.calls).toEqual([["removeTrack", "t9"]]);
+    expect(s.ui.at(-1)).toMatchObject({
+      busy: false,
+      error: null,
+      announce: copy.deleted("Nine"),
+      ownFocus: { removed: "t9", next: "t8" },
+    });
+    expect(s.reloadLibrary).toHaveBeenCalledTimes(1);
+    expect(s.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("deleteOwn: not_allowed shows the own-upload copy; not_found reloads and shows the gone copy", async () => {
+    const a = setup({ ok: false, code: "not_allowed" });
+    await a.actions.deleteOwn(track, ["t9"]);
+    expect(a.ui.at(-1)).toEqual({ busy: false, error: copy.deleteNotAllowed });
+    expect(a.reloadLibrary).not.toHaveBeenCalled();
+    const b = setup({ ok: false, code: "not_found" });
+    await b.actions.deleteOwn(track, ["t9"]);
+    expect(b.ui.at(-1)).toEqual({ busy: false, error: copy.errors.not_found });
+    expect(b.reloadLibrary).toHaveBeenCalledTimes(1);
+    expect(b.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("deleteOwn while busy does nothing", async () => {
+    const s = setup();
+    s.hold.on = true;
+    const first = s.actions.deleteOwn(track, ["t9"]);
+    await s.actions.deleteOwn({ id: "t8", title: "Eight" }, ["t8"]);
+    s.hold.on = false;
+    s.release();
+    await first;
+    expect(s.calls).toHaveBeenCalledTimes(1);
   });
 });
 

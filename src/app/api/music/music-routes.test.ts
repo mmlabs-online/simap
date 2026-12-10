@@ -223,18 +223,24 @@ describe("music routes", () => {
     expect(svc.uploadTrack.mock.calls[0][4]).toMatchObject({ format: "mp4", durationMs: 600_000 });
   });
 
-  it("GET list passes isAdmin and returns {tracks, usedBytes, limitBytes}", async () => {
+  it("GET list passes {includeHidden, sub} and returns {tracks, usedBytes, limitBytes}", async () => {
     const out = { tracks: [dto], usedBytes: 4170, limitBytes: 1024 ** 3 };
     svc.listTracks.mockResolvedValue(out);
     fakeAuth(["simap:user"]);
     let r = await GET(get(), noParams);
     expect([r.status, await r.json()]).toEqual([200, out]);
     expect(r.headers.get("Cache-Control")).toBe("no-store");
-    expect(svc.listTracks.mock.calls[0][2]).toEqual({ includeHidden: false });
+    expect(svc.listTracks.mock.calls[0][2]).toEqual({
+      includeHidden: false,
+      sub: "22222222-2222-4222-8222-222222222222",
+    });
     fakeAuth(["simap:admin"]);
     r = await GET(get(), noParams);
     expect(r.status).toBe(200);
-    expect(svc.listTracks.mock.calls[1][2]).toEqual({ includeHidden: true });
+    expect(svc.listTracks.mock.calls[1][2]).toEqual({
+      includeHidden: true,
+      sub: "22222222-2222-4222-8222-222222222222",
+    });
   });
 
   it("list, upload, rename and hide responses never contain driveFileId or etag", async () => {

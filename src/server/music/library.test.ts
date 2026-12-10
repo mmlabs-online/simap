@@ -350,7 +350,7 @@ describe("listTracks", () => {
         throw new Error("unused");
       },
     };
-    const r = await listTracks(db as never, scope, { includeHidden: true });
+    const r = await listTracks(db as never, scope, { includeHidden: true, sub: "sub-1" });
     const list = calls[0]!;
     expect(list.text).toMatch(
       /left join members m on m\.org_id = t\.org_id and m\.sub = t\.uploaded_by/,
@@ -360,5 +360,44 @@ describe("listTracks", () => {
     expect(r.tracks.map((t) => t.uploadedByName)).toEqual(["Nguyễn Văn Ánh", null]);
     expect(r.tracks.map((t) => t.uploadedByDeactivated)).toEqual([true, false]);
     expect(JSON.stringify(r)).not.toMatch(/driveFileId|etag/);
+  });
+
+  const mineDb = (calls: { text: string; values: unknown[] }[]) => ({
+    query: async (text: string, values: unknown[]) => {
+      calls.push({ text, values });
+      if (/sum\(size_bytes\)/.test(text)) return { rows: [{ n: "8" }] };
+      return {
+        rows: [
+          { ...trackRow, mine: true },
+          { ...trackRow, mine: false },
+        ],
+      };
+    },
+    connect: async () => {
+      throw new Error("unused");
+    },
+  });
+
+  it("listTracks sets mine from t.uploaded_by = $3 with the caller's sub", async () => {
+    const calls: { text: string; values: unknown[] }[] = [];
+    const r = await listTracks(mineDb(calls) as never, scope, {
+      includeHidden: false,
+      sub: "sub-1",
+    });
+    expect(calls[0]!.text).toMatch(/t\.uploaded_by = \$3/);
+    expect(calls[0]!.text).toMatch(/where t\.org_id = \$1/);
+    expect(calls[0]!.values).toEqual([scope.orgId, false, "sub-1"]);
+    expect(r.tracks.map((t) => t.mine)).toEqual([true, false]);
+  });
+
+  it("listTracks returns memberQuota from memberBytesUsed with the caller's sub", async () => {
+    const calls: { text: string; values: unknown[] }[] = [];
+    const r = await listTracks(mineDb(calls) as never, scope, {
+      includeHidden: false,
+      sub: "sub-1",
+    });
+    expect(r.memberQuota).toEqual({ usedBytes: 8, limitBytes: 100 * 1024 * 1024 });
+    const q = calls.find((c) => /uploaded_by = \$2/.test(c.text))!;
+    expect(q.values).toEqual([scope.orgId, "sub-1"]);
   });
 });
