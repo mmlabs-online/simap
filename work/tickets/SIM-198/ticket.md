@@ -50,4 +50,7 @@ free or paid choice, without ever learning who skipped them.
 ## Notes / answers from Ming
 - 2026-12-10: D182 (answers 1–8) and D183 ("theo mặc định hết": OQ-194 option (a), OQ-195 to OQ-204 defaults).
 
+- 2026-12-10: Plan approved (2026-12-10, batch 2026-12-10-6). Ming: "duyệt hết, theo mặc định; cho merge SIM-195, SIM-196, SIM-197, SIM-198" — every blocking question takes its default.
+- Merge approved (2026-12-10, batch 2026-12-10-6).
+
 ## Handoff
