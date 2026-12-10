@@ -44,3 +44,6 @@ I had no Bash in this run, so I couldn't run `git diff`. I worked from the file 
 
 #### Follow-ups (out of scope)
 - Consider removing the raw `uploadedBy` sub from `MusicLibraryTrackDto` for non-Admin callers (note 1).
+
+## Attempt 2
+Not re-run: the rework commit (6a82302d) changes only `src/ui/music/LoungePanel.tsx` and its test, no trigger path. Attempt 1 findings stand.
