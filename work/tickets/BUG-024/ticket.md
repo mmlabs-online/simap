@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | REVIEW |
+| State | REWORK |
 | Severity | S3 |
 | Priority | P2 |
 | Size | S |
@@ -13,7 +13,7 @@
 | Introduced in | unknown — never built (not in the spec) |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 1 |
+| Attempts | 2 |
 | Created | 2026-12-10 |
 | Claimed by | claude@2026-12-10T13:30Z |
 | PR | — |

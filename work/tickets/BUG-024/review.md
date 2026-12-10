@@ -45,3 +45,50 @@ None
 
 ### Follow-ups (out of scope)
 - None.
+
+## Attempt 2 — 2026-12-10
+Verdict: REWORK
+
+### Checks (run by reviewer, whole branch at 08a1441)
+- `pnpm format:check` — pass (exit 0; "All matched files use the correct format.")
+- `pnpm typecheck && pnpm check:layers` — pass; "check-layers: 2086 files, no violations"
+- `pnpm test` — pass; Test Files 817 passed | 1 skipped, Tests 8341 passed | 7 skipped
+- `pnpm build` — pass (exit 0)
+- `pnpm test:db` — CI only, not run (no DB change)
+
+### Acceptance criteria
+- [x] 1 Regression test fails on `main`, passes after — unchanged from attempt 1; `src/ui/AppShellView.test.tsx` › "AppShellView cookie balance (BUG-024)" passes.
+- [ ] 2 Cookie icon + `formatPoints` number in the header — met at `sm` and wider (`src/ui/AppShellView.tsx:179-180`; reviewer capture at 1200 px shows the icon and "12,345" left of the theme toggle). Below `sm` the number is now hidden. This is not met on phones, see Issue 1.
+- [x] 3 Hidden when points off / unknown / failed — unchanged, tests pass.
+- [x] 4 Accessible name "Cookies: 120" — unchanged (`AppShellView.tsx:176`).
+- [x] 5 Links to the Cookies tab — attempt-1 Issue 1 is fixed: `next/link` `<Link href="/portal?tab=points">` (`AppShellView.tsx:1,174`).
+- [x] 6 Updates on the next read — unchanged.
+- [x] 7 No API/DB change — `git show HEAD --stat` lists only `AppShellView.tsx` and the work files.
+- [x] 8 Spec amended — unchanged.
+- [x] 9 All checks pass — see above.
+- [ ] Mobile evidence — the impl-log screenshots are still not representative, see Issue 2.
+
+### Issues
+#### Issue 1 — 🔴 blocker — the number is hidden on phones, against the plan and the ticket
+- **Where**: `src/ui/AppShellView.tsx:180` (`<span className="hidden sm:inline">`)
+- **Expected**: the plan's decision is "icon + number at every width, with no visible word. On mobile it stays in the header". The ticket's Expected is a "cookie count (cookie icon + number)". My attempt-1 instruction said "Do not redesign beyond the plan, which allows 'hide only the thin spacing, not the item'". `CookieIcon` also documents that it is "never alone" (`src/ui/CookieIcon.tsx:2`).
+- **Actual**: below 640 px only a bare 16 px cookie icon shows. A sighted phone user sees no count, and this is the case Ming asked to check after merge. The change also gains little. Reviewer capture with the real images (see Issue 2): the org name is 0 px wide at 390 px even on `main` without the item, so hiding the number does not bring the org name back. It only keeps a shrunken logo (38 of 74 px) and moves switch-org from x=20 to x=58. With the number shown, nothing overflows (scrollWidth 390), switch-org stays fully visible (44 px), and only the logo collapses.
+- **Fix instruction**: remove the wrapper and render `{formatPoints(cookieBalance)}` directly inside the `<Link>` (attempt-1 markup), keeping `next/link`. Re-run `pnpm test src/ui/AppShellView.test.tsx` and the full checks. In impl-log, state plainly for the PR that at 390 px the header logo collapses when the count shows, and that the org name was already hidden on `main`, so Ming can judge it after merge. Alternative for the orchestrator only: if Ming explicitly approves icon-only below `sm` (a plan change), record the decision in `plan.md`/`ticket.md` and keep the current code. The implementer must not decide this.
+
+#### Issue 2 — 🟡 should-fix — screenshots use broken images; the "26 px stub" finding is an artifact
+- **Where**: `work/tickets/BUG-024/impl-log.md` Attempt 2 Evidence. The capture is made from `header.html` with `<base href="file:///home/user/simap/public/">`, and root-relative `src="/brand/…"` and `/sprites/cookie.png` resolve to `file:///brand/…`.
+- **Expected**: evidence matches the real header. The logo is `simap-logo.svg`, 1185x502, about 74 px wide at `h-8`, and the cookie sprite should be visible.
+- **Actual**: in both screenshots the logo is a broken-image alt and the cookie icon is invisible, so the logo takes about 30 px instead of 74. The reviewer re-ran it with absolute `file:///home/user/simap/public/...` srcs (`/tmp/claude-0/s/972799141425/scratchpad/rv/{none,numvis,after}-{390,1200}.png`). The org name is 0 px at 390 px in all three variants, including no cookie item (`main` behaviour), so it is not a ~26 px stub. With the number shown, logo 0 px, switch-org x=20 w=44, cookie link x=72 w=85. Icon only: logo 38 px, switch-org x=58, cookie x=110 w=32. No overflow in any variant.
+- **Fix instruction**: correct the Evidence lines in impl-log with these facts, or re-capture with absolute image paths. Name the screenshot paths that show the final code.
+
+### Rules (CLAUDE.md)
+No violations found. R1: `next/link` is allowed in `ui` (check:layers clean). R4: only the planned file changed this attempt, but see Issue 1 for the deviation from a plan decision. R6/R7/R3: unchanged, no server code.
+
+### Blockers from review agents
+None
+
+### Nits (do not block)
+- Attempt-1 nits are still open (redundant `setBalance(null)`, duplicate label assertion). Harmless.
+
+### Follow-ups (out of scope)
+- The mobile header has no room for the org name even on `main` (0 px at 390 px with the real logo). A separate ticket could show the org name on phones, for example the logo icon instead of the wordmark below `md`, or the org name in the switch-org control.
