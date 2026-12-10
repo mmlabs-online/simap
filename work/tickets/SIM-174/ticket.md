@@ -43,5 +43,7 @@ A member sees their own earned total across every org they belong to, without th
 
 ## Notes / answers from Ming
 Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket cho PTS-06 đến PTS-09").
+Plan approved (2026-12-10, batch 2026-12-10-2; Ming: "duyệt hết; cho merge SIM-172, SIM-173, SIM-174; câu hỏi theo mặc định") — all questions take their defaults.
+Merge approved (2026-12-10, batch 2026-12-10-2).
 
 ## Handoff
