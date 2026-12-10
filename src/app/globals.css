@@ -201,6 +201,47 @@ h3 {
   }
 }
 
+/* Click-move destination marker (RoomMap): rings spread and fade on the floor; still with reduced motion. */
+.move-marker-ring,
+.move-marker-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.move-marker-ring-late {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes move-marker-ring {
+    from {
+      transform: scale(0.2);
+      opacity: 1;
+    }
+    to {
+      transform: scale(1.15);
+      opacity: 0;
+    }
+  }
+  @keyframes move-marker-dot {
+    from {
+      transform: scale(1.6);
+      opacity: 1;
+    }
+    to {
+      transform: scale(0.6);
+      opacity: 0;
+    }
+  }
+  .move-marker-ring {
+    animation: move-marker-ring 520ms ease-out both;
+  }
+  .move-marker-ring-late {
+    animation-delay: 140ms;
+  }
+  .move-marker-dot {
+    animation: move-marker-dot 520ms ease-out both;
+  }
+}
+
 /* Native <dialog> scrim (EntityFormDialog). */
 dialog::backdrop {
   background: var(--color-scrim);

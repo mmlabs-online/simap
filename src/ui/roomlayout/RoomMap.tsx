@@ -60,6 +60,7 @@ import { useWornSheets } from "./useWornSheets";
 import { useWalks } from "./useWalks";
 import { WalkLayer } from "./WalkLayer";
 import { MoveCue } from "./MoveCue";
+import { MoveMarker } from "./MoveMarker";
 import { useKeySteer } from "./useKeySteer";
 import { useCameraEase } from "./useCameraEase";
 import { useDragPan } from "./useDragPan";
@@ -67,6 +68,8 @@ import { useWheelZoom } from "./useWheelZoom";
 import { ZoomStepper } from "./ZoomControl";
 
 const CUE_MS = 1200;
+/** How long the click-move marker stays (its animation runs 660 ms). */
+const MARKER_MS = 700;
 const STATUS = "rounded-md border border-divider p-4 text-label font-normal text-text-primary";
 
 /** The loading, error and too-large views of the map. */
@@ -295,6 +298,8 @@ export function RoomMap({
   });
   refusal.current = { grid, ownMotion, taken: move?.takenSitSpots, ownSeatId: move?.ownSeatId };
   const [cue, setCue] = useState<{ tile: Tile; n: number; label?: string } | null>(null);
+  // The destination marker of an accepted click move; `n` restarts its animation on a repeated click.
+  const [marker, setMarker] = useState<{ tile: Tile; n: number } | null>(null);
   useEffect(() => {
     if (!handle) return;
     handle.current = {
@@ -465,6 +470,11 @@ export function RoomMap({
     const t = setTimeout(() => setCue(null), CUE_MS);
     return () => clearTimeout(t);
   }, [cue]);
+  useEffect(() => {
+    if (!marker) return;
+    const t = setTimeout(() => setMarker(null), MARKER_MS);
+    return () => clearTimeout(t);
+  }, [marker]);
 
   const [exportFailed, setExportFailed] = useState(false);
 
@@ -514,6 +524,7 @@ export function RoomMap({
     else if (a.kind === "intent") {
       const out = own.store.intent(a.intent);
       if (!out.ok) setCue({ tile, n: (cue?.n ?? 0) + 1 });
+      else setMarker({ tile, n: (marker?.n ?? 0) + 1 });
     }
   };
   const followOwn = (x: number, y: number) => {
@@ -594,6 +605,16 @@ export function RoomMap({
               data-time-tint={tint}
               className="pointer-events-none absolute top-0 left-0"
               style={{ width, height, backgroundColor: tintStyle(tint) }}
+            />
+          )}
+          {marker && (
+            <MoveMarker
+              key={marker.n}
+              rect={screenRect(
+                { x: marker.tile.x * TILE, y: marker.tile.y * TILE, w: TILE, h: TILE },
+                list.bounds,
+                effective,
+              )}
             />
           )}
           {cue && (
