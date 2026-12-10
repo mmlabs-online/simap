@@ -55,5 +55,7 @@ let them read it again from the help button.
 - Manual: publish, open app, close, other tab, publish again, help-button entry, mobile width.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-10, batch 2026-12-10-3); questions answered with the plan defaults.
+- Merge approved (2026-12-10, batch 2026-12-10-3)
 
 ## Handoff
