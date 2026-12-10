@@ -43,5 +43,7 @@ Let an Admin turn the first check-in rule on and set its cookies, and show its r
 
 ## Notes / answers from Ming
 Ming, 2026-12-10: "theo mặc định hết": OQ-186 to OQ-193 answered with their defaults (D181).
+Plan approved (2026-12-10, batch 2026-12-10-5); batch questions 8-9 take their defaults.
+Merge approved (2026-12-10, batch 2026-12-10-5).
 
 ## Handoff
