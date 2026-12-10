@@ -27,3 +27,29 @@ None. presence.ts unchanged.
 ### Scope self-check
 - Could the diff be smaller? No.
 - Diff size: about +90 / -35 lines
+
+## Attempt 2 — 2026-12-10 (REWORK: review attempt 1)
+
+### Files touched
+| File | Required because |
+|---|---|
+| docs/spec-v1.md | Issue 2 nit: the amended Online-tab line rewrapped to at most 120 columns (max 117 in the amended lines) |
+| src/ui/checkin/WhosHere.tsx | Screenshot showed the meta line clipped ("Third-..."): `truncate` removed from the meta line so it wraps; "Third-party" kept in a `whitespace-nowrap` span |
+
+### Screenshot (Issue 1)
+- `/tmp/claude-0/s/972799141425/scratchpad/online-300.png` (300 px container, DPR 1, Chromium, built app CSS, WhosHere rendered with react-dom/server, throwaway scripts in the scratchpad only).
+- Rows: thankable member, third-party at THEATER-07, not on the map, long name + third-party + not on the map, plain row.
+- Before the fix: the meta line was clipped with an ellipsis ("THEATER-07 · 09:05 · Third-…", "… · N…"), hiding "Third-party" and "Not on the map".
+- After the fix: all rows are the same width; the meta wraps to a second line at spaces; seat code and "Third-party" never break; long names truncate with an ellipsis. No clipping of the source or not-on-map text.
+- Caveats: the Material Symbols font is not available offline, so the Thanks icon is blank (its 44 px button still takes space); the pixel heads are empty circles (atlas null). Layout, wrapping and truncation are what was checked.
+
+### Checks
+- format:check: all matched files use the correct format
+- typecheck: exit 0; check:layers: 2082 files, no violations
+- vitest src/ui/checkin: 25 files, 212 tests passed
+
+### Out-of-plan files
+None.
+
+### Scope self-check
+Fixes only the two review items (and the visible clipping the screenshot found).

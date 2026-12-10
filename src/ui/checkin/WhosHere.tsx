@@ -85,11 +85,13 @@ export function WhosHere({
                     <span className="truncate text-label font-semibold text-text-primary">
                       {name}
                     </span>
-                    <span className="truncate text-caption text-text-secondary">
+                    <span className="text-caption text-text-secondary">
                       <span className="whitespace-nowrap">{row.seatCode}</span> ·{" "}
                       <time dateTime={row.checkedInAt}>{row.time}</time>
-                      {row.source === "provider" ? ` · ${presenceCopy.source.provider}` : null}
-                      {row.focusable ? null : ` · ${presenceCopy.notOnMap}`}
+                      {row.source === "provider" ? (
+                        <span className="whitespace-nowrap"> · {presenceCopy.source.provider}</span>
+                      ) : null}
+                      {row.focusable ? null : <> · {presenceCopy.notOnMap}</>}
                     </span>
                     {row.status ? (
                       <span

@@ -1535,9 +1535,9 @@ check in from anywhere) and add no attendance report, export or view of arrival 
   frames with blink; at a desk-only seat the character stands with blink (no standing type frames).
 - [ ] The "Online" tab lists the members checked in to the shown room as cards: pixel character head, display name,
   seat code, check-in time, source only for third-party check-ins, and a present marker that is not colour alone (a dot
-  with screen-reader text; the tab label counts present members); the Thanks action sits inside the card. Selecting a card focuses their seat
-  on the map. It is the second tab of the side panel; its tab label shows the number of members present in the shown
-  room (D92, D94, PRE-08).
+  with screen-reader text; the tab label counts present members); the Thanks action sits inside the
+  card. Selecting a card focuses their seat on the map. It is the second tab of the side panel; its tab label shows
+  the number of members present in the shown room (D92, D94, PRE-08).
 - [ ] While checked in, each of the member's other seats in the same room shows an **open tag** on the desk; clicking
   it (or activating it by keyboard) moves their presence there (PRE-03 move seat) and the character walks to that
   chair (D77). The open tag stays the only way to move presence: walking or sitting anywhere under PRE-09, including
