@@ -348,7 +348,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-175 | Wardrobe shop schema and Admin price API | BACKLOG | P3 | M | db, api, security | SIM-145 | plan-approval | 0 | 2026-12-09 |
 | SIM-176 | Wardrobe unlock API and priced-item enforcement on looks | BACKLOG | P3 | M | api, security | SIM-175, SIM-146 | none | 0 | 2026-12-09 |
 | SIM-177 | Wardrobe shop UI: Admin price field and Unlock in the character picker | BACKLOG | P3 | M | ui, ux | SIM-176, SIM-149 | none | 0 | 2026-12-09 |
-| SIM-182 | Raise the per-file music upload limit to 15 MB | DONE | P3 | XS | api | — | none | 0 | 2026-12-10 |
+| SIM-182 | Raise the per-file music upload limit to 15 MB | MERGED | P3 | XS | api | — | none | 0 | 2026-12-10 |
 | SIM-183 | Music schema: track delete tombstone | PLANNING | P3 | S | db, security | SIM-153 | plan-approval | 0 | 2026-12-10 |
 | SIM-184 | Music track delete API (Admin and own upload) | PLANNING | P3 | M | api, security, architecture | SIM-183 | none | 0 | 2026-12-10 |
 | SIM-185 | Lounge member MP3 upload API | PLANNING | P3 | M | api, security | SIM-183, SIM-182 | none | 0 | 2026-12-10 |
