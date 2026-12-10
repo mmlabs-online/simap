@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | M |
 | Areas | api, security |
@@ -43,6 +43,8 @@ Members spend points to unlock priced items, and the server refuses looks that w
 - Manual: —
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-10, batch 2026-12-10-4); questions 1–8 answered with the plan defaults (purchase ref = request id; owned items stay wearable when hidden; no split).
+- Merge approved (2026-12-10, batch 2026-12-10-4)
 Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket cho PTS-06 đến PTS-09").
 
 ## Handoff
