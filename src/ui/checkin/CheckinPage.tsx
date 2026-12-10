@@ -97,6 +97,7 @@ import { NowPlaying } from "../music/NowPlaying";
 import { createRoomMusicApi } from "../music/room-music-api";
 import { useMusicListening } from "../music/useMusicListening";
 import { useRoomMusic } from "../music/useRoomMusic";
+import { useThanks } from "../kudos/useThanks";
 import { PresenceStatusPicker } from "./PresenceStatusPicker";
 import { usePresenceMove } from "./usePresenceMove";
 import { usePresenceStatus } from "./usePresenceStatus";
@@ -107,6 +108,7 @@ import { WhosHere } from "./WhosHere";
 
 function CheckinPageInner() {
   const apiFetch = useApiFetch();
+  const thanks = useThanks();
   const roomsApi = useMemo(() => createRoomsApi(apiFetch), [apiFetch]);
   const seatsApi = useMemo(() => createSeatsApi(apiFetch), [apiFetch]);
   const requestsApi = useMemo(() => createRequestsApi(apiFetch), [apiFetch]);
@@ -699,6 +701,7 @@ function CheckinPageInner() {
             chat={
               <RoomChat
                 {...chatPanel.view}
+                thank={thanks.control}
                 photoUrl={(a) => {
                   const r = chatPhotos.byId.get(a.memberId);
                   return r ? photoUrl(r) : null;
@@ -729,6 +732,7 @@ function CheckinPageInner() {
             }
             whosHere={
               <WhosHere
+                thank={thanks.control}
                 status={listStatus}
                 rows={whosHereRows({
                   members: members ?? [],
@@ -765,6 +769,7 @@ function CheckinPageInner() {
       />
       {shown.kind === "room" && (
         <SeatDetailPanel
+          thank={thanks.control}
           view={view}
           seatCode={openCode}
           onClose={() =>
@@ -794,6 +799,7 @@ function CheckinPageInner() {
           }
         />
       )}
+      {thanks.dialog}
       {roomId !== null && (
         <MusicPanel
           open={musicOpen}

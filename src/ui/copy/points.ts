@@ -37,7 +37,8 @@ export const pointsCopy = {
     label: "Early check-in cutoff (UTC+7)",
     hint: "Members whose first check-in of the day is before this time (UTC+7) earn the early check-in points. Times are in 15-minute steps.",
   },
-  kudosNote: "Saved now. Kudos are not available yet.",
+  kudosNote:
+    "Members send kudos with Thanks from the Members page, the Online list, seat details and room chat.",
   kudos: {
     points: { label: "Points per kudos", hint: "Points a member receives for one kudos." },
     weeklyBudget: {

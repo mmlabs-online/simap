@@ -101,3 +101,31 @@ describe("WhosHere", () => {
     expect(html).not.toContain("<img");
   });
 });
+
+describe("WhosHere Thanks (PTS-07)", () => {
+  const thank = { can: (id: string) => id !== "m1", open: () => {} };
+  const two = [row(), row({ memberId: "m2", name: "Lan" })];
+
+  it("a Thank button sits beside the row button, never inside it", () => {
+    const html = render({ rows: two, thank });
+    expect(html).toContain('aria-label="Thank Lan"');
+    expect((html.match(/<button/g) ?? []).length).toBe(3);
+    for (const li of html.match(/<li[\s\S]*?<\/li>/g) ?? []) {
+      const open = li.indexOf("<button");
+      const close = li.indexOf("</button>");
+      expect(li.slice(open + 1, close)).not.toContain("<button");
+    }
+  });
+  it("is hidden on the viewer's own row", () => {
+    expect(render({ rows: [row()], thank })).not.toContain("Thank ");
+  });
+  it("an unnamed row uses the unnamed text in the label", () => {
+    const html = render({ rows: [row({ memberId: "m2", unnamed: true, name: "" })], thank });
+    expect(html).toContain(`aria-label="Thank ${presenceCopy.unnamed}"`);
+  });
+  it("without thank the markup has no Thank and the old full-width button", () => {
+    const html = render({ rows: two });
+    expect(html).not.toContain("Thank ");
+    expect(html).toMatch(/<button[^>]*\bw-full\b/);
+  });
+});

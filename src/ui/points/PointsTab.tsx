@@ -7,6 +7,7 @@ import { useLoaded } from "../characters/useLoaded";
 import { createPointsMemberApi } from "./points-member-api";
 import { usePointsGate } from "./points-gate";
 import { usePointsHistory } from "./usePointsHistory";
+import { SentKudosCard } from "../kudos/SentKudosList";
 import { CrossOrgTotal } from "./CrossOrgTotal";
 import { PointsTabView } from "./PointsTabView";
 
@@ -34,6 +35,7 @@ export function PointsTab() {
       errorCode={me.errorCode}
       onRetry={() => void me.reload()}
       crossOrg={<CrossOrgTotal />}
+      sent={<SentKudosCard />}
       history={{
         items: history.items,
         status: history.status,

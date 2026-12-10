@@ -356,3 +356,46 @@ describe("MembersView points controls (SIM-149)", () => {
     );
   });
 });
+
+describe("MembersView Thanks (PTS-07)", () => {
+  const other: MemberDto = { ...base, id: "3", displayName: "Lan" };
+  const thank = {
+    can: (id: string, active?: boolean) => id !== "1" && active !== false,
+    open: () => {},
+  };
+  const label = (n: string) => `aria-label="Thank ${n}"`;
+
+  it("a non-manager gets the actions column with only Thank on active other members", () => {
+    const html = render({
+      canManage: false,
+      thank,
+      items: [
+        base,
+        gone,
+        other,
+        { ...other, id: "4", displayName: "Hoa", leftOrgAt: "2026-01-01" },
+      ],
+    });
+    expect(html).toContain(membersCopy.columns.actions);
+    expect(html).toContain(label("Lan"));
+    expect(html).not.toContain(label("Nguyễn Thị Ánh"));
+    expect(html).not.toContain(label("Bình"));
+    expect(html).not.toContain(label("Hoa"));
+    expect(html).not.toContain("Edit ");
+  });
+
+  it("a removal-pending member gets no Thank", () => {
+    const html = render({ thank, items: [{ ...other, removalPending: true }] });
+    expect(html).not.toContain(label("Lan"));
+  });
+
+  it("without thank and canManage=false there is no actions column", () => {
+    expect(render({ canManage: false })).not.toContain(membersCopy.columns.actions);
+  });
+
+  it("with both, Thank comes before the manager buttons", () => {
+    const html = render({ canManage: true, thank, items: [other] });
+    expect(html.indexOf(label("Lan"))).toBeGreaterThan(-1);
+    expect(html.indexOf(label("Lan"))).toBeLessThan(html.indexOf("Edit"));
+  });
+});

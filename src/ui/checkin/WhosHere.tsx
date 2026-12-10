@@ -1,6 +1,7 @@
 import type { WhosHereRow } from "@/lib/presence/whos-here";
 import type { Atlas } from "../roomlayout/loadAtlas";
 import { Button } from "../Button";
+import { ThanksButton, type ThanksControl } from "../kudos/ThanksButton";
 import { presenceCopy } from "../copy/presence";
 import { StatusIcon } from "../presence/StatusIcon";
 import { PixelHead } from "./PixelHead";
@@ -13,6 +14,7 @@ export function WhosHere({
   atlas,
   onFocus,
   onRetry,
+  thank,
 }: {
   status: "loading" | "ready" | "error";
   rows: readonly WhosHereRow[];
@@ -20,6 +22,8 @@ export function WhosHere({
   atlas: Atlas | null;
   onFocus: (seatCode: string) => void;
   onRetry: () => void;
+  /** Thanks (PTS-07): a sibling Thank button on other members' rows. */
+  thank?: ThanksControl;
 }) {
   if (status === "loading") {
     return (
@@ -54,7 +58,10 @@ export function WhosHere({
           {rows.map((row) => {
             const name = row.unnamed ? presenceCopy.unnamed : row.name;
             return (
-              <li key={`${row.memberId}:${row.seatCode}`}>
+              <li
+                key={`${row.memberId}:${row.seatCode}`}
+                className={thank ? "flex items-stretch gap-2" : undefined}
+              >
                 <button
                   type="button"
                   disabled={!row.focusable}
@@ -64,7 +71,7 @@ export function WhosHere({
                     row.status ? presenceCopy.status.label[row.status] : null,
                   )}
                   onClick={() => onFocus(row.seatCode)}
-                  className="flex min-h-control w-full items-center gap-3 rounded-lg border border-border bg-surface p-2 text-left enabled:cursor-pointer enabled:hover:bg-canvas disabled:cursor-not-allowed transition-[color,background-color,border-color,box-shadow,transform] duration-(--duration-ui) ease-out"
+                  className={`flex min-h-control ${thank ? "min-w-0 flex-1" : "w-full"} items-center gap-3 rounded-lg border border-border bg-surface p-2 text-left enabled:cursor-pointer enabled:hover:bg-canvas disabled:cursor-not-allowed transition-[color,background-color,border-color,box-shadow,transform] duration-(--duration-ui) ease-out`}
                 >
                   <PixelHead atlas={atlas} character={row.character} />
                   <span className="flex min-w-0 flex-col">
@@ -91,6 +98,13 @@ export function WhosHere({
                     {presenceCopy.present}
                   </span>
                 </button>
+                {thank?.can(row.memberId) && (
+                  <ThanksButton
+                    variant="icon"
+                    name={name}
+                    onClick={() => thank.open({ id: row.memberId, displayName: name })}
+                  />
+                )}
               </li>
             );
           })}

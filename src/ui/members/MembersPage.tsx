@@ -5,6 +5,7 @@ import type { MemberDto, MemberStatusFilter } from "@/lib/members/types";
 import { atLeastTier } from "@/lib/tier";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { pointsCopy } from "../copy/points";
+import { useThanks } from "../kudos/useThanks";
 import { GrantPointsDialog } from "../points/GrantPointsDialog";
 import { MemberPointsDialog } from "../points/MemberPointsDialog";
 import { usePointsGate } from "../points/points-gate";
@@ -38,6 +39,7 @@ export function MembersPage({ headerAction }: { headerAction?: ReactNode }) {
   const api = useMemo(() => createMembersApi(apiFetch), [apiFetch]);
   const pointsApi = useMemo(() => createPointsMemberApi(apiFetch), [apiFetch]);
   const pointsOn = usePointsGate().on && canManage;
+  const thanks = useThanks();
 
   const [search, setSearch] = useState("");
   const [committed, setCommitted] = useState("");
@@ -102,7 +104,9 @@ export function MembersPage({ headerAction }: { headerAction?: ReactNode }) {
         onGrantPoints={(member) => setDialog({ kind: "grant", member })}
         onViewPoints={(member) => setDialog({ kind: "points", member })}
         notice={notice}
+        thank={thanks.control}
       />
+      {thanks.dialog}
       <GrantPointsDialog
         member={dialog?.kind === "grant" ? dialog.member : null}
         api={pointsApi}

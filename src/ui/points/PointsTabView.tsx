@@ -16,6 +16,8 @@ export type PointsTabViewProps = {
   history: HistoryListProps;
   /** The cross-org total (PTS-08), rendered below the card. */
   crossOrg?: ReactNode;
+  /** The Thanks the caller sent (PTS-07), rendered after the History card. */
+  sent?: ReactNode;
 };
 
 /** The My Portal Points tab body: card and paged history. Pure. */
@@ -48,6 +50,7 @@ export function PointsTabView(p: PointsTabViewProps) {
         </h2>
         <HistoryList {...p.history} />
       </Card>
+      {p.sent}
     </div>
   );
 }

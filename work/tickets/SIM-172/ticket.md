@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-09 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/404 |
 
 ## Goal
 Members can thank a colleague from wherever they see them, and kudos show in the Points history.
@@ -45,5 +45,19 @@ Members can thank a colleague from wherever they see them, and kudos show in the
 
 ## Notes / answers from Ming
 Created from spec PTS-06 to PTS-09 at Ming's request (2026-12-09: "tạo ticket cho PTS-06 đến PTS-09").
+Plan approved (2026-12-10, batch 2026-12-10-2; Ming: "duyệt hết; cho merge SIM-172, SIM-173, SIM-174; câu hỏi theo mặc định") — all questions take their defaults.
+Merge approved (2026-12-10, batch 2026-12-10-2).
 
 ## Handoff
+
+### 2026-12-10 — claude — PLANNING (waiting for SIM-171 merge)
+- Agent calls: 3, tokens ~275k (frontend-developer×1 opus 62k, ux-architect×1 opus 68k, planner×1 opus 145k)
+- Done: consult and plan (READY), approved in batch 2026-12-10-2 with Q6–11 defaults and merge approval.
+- In progress / next: build starts after Ming merges SIM-171 (PR #402): `/run-batch --resume`.
+- Gotchas: plan assumes SIM-171's contract as built (POST /api/kudos, GET /api/kudos/budget, GET /api/kudos/sent); PointsTabView now has both `{p.crossOrg}` and `<RankingLink />` after the card.
+
+### 2026-12-10 — claude — DONE
+- Agent calls: 5, tokens ~474k (frontend-developer×1 opus 62k, ux-architect×1 opus 68k, planner×1 opus 145k, implementer×1 opus 118k, reviewer×1 opus 81k)
+- Done: built after SIM-171 merged; attempt 1 PASS (no security trigger: UI/lib only); PR https://github.com/mmlabs-online/simap/pull/404 (medium, merge approved).
+- In progress / next: CI, then agent merge under the batch merge rule.
+- Gotchas: manual check (4 surfaces, 390 px, Esc from seat detail) needs a real sign-in.

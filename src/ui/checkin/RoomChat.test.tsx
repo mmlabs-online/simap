@@ -447,3 +447,22 @@ describe("RoomChat message text size", () => {
     });
   });
 });
+
+describe("RoomChat Thanks (PTS-07)", () => {
+  const thank = { can: (id: string) => id !== "m1", open: () => {} };
+  it("shows Thank in the header of another author's first message only", () => {
+    const html = render({ messages: [msg("1"), msg("2")], thank });
+    expect(html.match(/aria-label="Thank Nguyễn An"/g)).toHaveLength(1);
+  });
+  it("none on own messages, with ownMemberId null and can false, or without thank", () => {
+    expect(render({ messages: [msg("1")], ownMemberId: "m2", thank })).not.toContain("Thank ");
+    expect(
+      render({ messages: [msg("1")], thank: { can: () => false, open: () => {} } }),
+    ).not.toContain("Thank ");
+    expect(render({ messages: [msg("1")] })).not.toContain("Thank ");
+  });
+  it("with ownMemberId null the control decides (unknown viewer hides it via can)", () => {
+    const hidden = { can: (_id: string) => false, open: () => {} };
+    expect(render({ ownMemberId: null, thank: hidden })).not.toContain("Thank ");
+  });
+});
