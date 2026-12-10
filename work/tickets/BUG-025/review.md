@@ -38,3 +38,33 @@ None.
 
 ### Follow-ups (out of scope)
 - Ming to check the Online tab at 390 px and in the desktop panel after merge (plan, "Ming verification after merge").
+
+## Attempt 2 — 2026-12-10
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check` — pass (exit 0)
+- `pnpm typecheck && pnpm check:layers` — pass; "2082 files, no violations"
+- `pnpm test` — pass (exit 0, full suite)
+- `pnpm build` — pass (exit 0)
+- `pnpm test:db` — CI only, no DB change
+
+### Acceptance criteria
+- [x] Regression test fails on main, passes after — attempt-1 evidence still holds; the test file is unchanged in attempt 2.
+- [x] Expected behaviour holds — screenshot `/tmp/claude-0/s/972799141425/scratchpad/online-300.png` (300 px, 5 rows): all cards the same width; names truncate with an ellipsis; seat code and "Third-party" never break; "Not on the map" and "Third-party" are no longer clipped (meta line wraps at spaces); no "Checked-in" chip and no "Self"; green dot on each head. The Thanks icon is blank (offline font) but its 44 px space is present, per the implementer.
+- [x] Attempt-1 Issue 1 (screenshot) — resolved.
+- [x] All checks pass.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations. R1: no new imports. R4: attempt 2 touched only WhosHere.tsx (removed `truncate`, added a nowrap span for the source) and the spec wrap, both in the plan.
+
+### Nits (do not block)
+- The meta line can wrap as "THEATER-07 ·" / "09:05 · Third-party" (a trailing separator at the line end, row "Minh Tran"). Cosmetic only. A `whitespace-nowrap` span around "seat · time" would avoid it.
+- The screenshot is of a server-rendered harness, not the live app, and has empty pixel heads.
+
+### Ming verification after merge (carry into the PR)
+- Look at the Online tab at 390 px and in the desktop panel with a real Thanks icon. The "Self" label and the "Checked-in" chip are dropped by the planner's default; a one-line change brings either back.
+- The spec line in `docs/spec-v1.md` (Online tab card) is amended; Ming to confirm in the PR.
