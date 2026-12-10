@@ -59,7 +59,7 @@ export function AnnouncementCard({
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 pb-2 pt-4">
         <h2
           id={titleId}
-          className="text-subtitle font-semibold text-text-pixel [overflow-wrap:anywhere]"
+          className="wn-title text-subtitle font-semibold text-text-pixel [overflow-wrap:anywhere]"
         >
           {accent ? (
             <>
@@ -73,7 +73,7 @@ export function AnnouncementCard({
         <div className="break-words">
           <AnnouncementBody
             blocks={formatAnnouncementBody(body)}
-            className={`wn-notes text-label text-text-pixel`}
+            className="wn-notes text-label text-text-pixel"
           />
         </div>
       </div>

@@ -78,3 +78,29 @@ None. Not committed.
 
 ### Scope self-check
 Only design restyle, hints, spec and tests.
+
+---
+
+## Attempt 3 (REWORK: review attempt 2 blocker + nits)
+
+### Files touched
+- `src/app/globals.css`: `[data-theme="dark"] .wn-title .aw-serif { color: var(--color-text-pixel); }`, placed right after the `.aw-serif` rule (the `tokens.test.ts` `rule(".aw-serif")` slice needs the real rule first). Light keeps the green (5.81:1).
+- `src/ui/announcements/AnnouncementCard.tsx`: `wn-title` on the h2; `wn-notes` className is now a plain string (nit).
+- `src/ui/announcements/officeScene.ts`: `counter.coffee` `top: 20 -> 52`, so the x tile (top 10-50) no longer covers it; the bottom ~16 px of the sprite is clipped by the 132 px band. Spec sentence ("none sits under the x") is now true; no spec change.
+- `src/ui/announcements/AnnouncementCard.test.tsx`: h2 asserts the `wn-title` class; new test that the dark rule uses the text-pixel token.
+
+### Checks
+- `pnpm format:check`: All matched files use the correct format.
+- `pnpm typecheck`: exit 0
+- `pnpm check:layers`: 2089 files, no violations
+- `pnpm test`: Test Files 818 passed | 1 skipped; Tests 8347 passed | 7 skipped (includes `tokens.test.ts`)
+- `pnpm build`: exit 0
+
+### Screenshots (same static render, rebuilt CSS)
+/tmp/claude-0/s/972799141425/scratchpad/impl/card-{light,dark}-{390,1200}.png. Dark 390: accent "here" now readable; coffee machine below the x.
+
+### Out-of-plan files
+None. Follow-ups: none. Not committed.
+
+### Scope self-check
+Only the listed review issues.

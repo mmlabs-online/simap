@@ -459,6 +459,10 @@ dialog::backdrop {
   font-weight: 400;
   color: var(--color-pixel-primary);
 }
+/* NTF-02: dark theme needs AA for the 18px title accent (pixel-primary on cream is 3.76:1). */
+[data-theme="dark"] .wn-title .aw-serif {
+  color: var(--color-text-pixel);
+}
 .aw-subline {
   color: var(--color-text-secondary);
   font-size: var(--text-body);

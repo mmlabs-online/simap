@@ -21,5 +21,5 @@ export const SCENE_PROPS: SceneProp[] = [
   { frame: "whiteboard", x: 794, y: 111, w: 64, h: 48, at: { left: 150, top: 2 } },
   { frame: "lamp.floor", x: 597, y: 111, w: 32, h: 48, at: { left: 2, top: 36 } },
   { frame: "plant.tall", x: 663, y: 111, w: 32, h: 48, at: { right: 62, top: 30 } },
-  { frame: "counter.coffee", x: 506, y: 111, w: 32, h: 48, at: { right: 6, top: 20 } },
+  { frame: "counter.coffee", x: 506, y: 111, w: 32, h: 48, at: { right: 6, top: 52 } },
 ];

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AnnouncementCard } from "./AnnouncementCard";
@@ -17,7 +18,9 @@ const render = (props: Partial<Parameters<typeof AnnouncementCard>[0]> = {}) =>
 describe("AnnouncementCard", () => {
   it("h2 title with the given id; label; chip only with a version; full body, no clamp", () => {
     const html = render({ versionLabel: "v1.2", body: "a\nb\nc\n- x" });
-    expect(html).toMatch(/<h2 id="tid"[^>]*>New <span class="aw-serif">rooms<\/span><\/h2>/);
+    expect(html).toMatch(
+      /<h2 id="tid"[^>]*class="wn-title [^"]*"[^>]*>New <span class="aw-serif">rooms<\/span><\/h2>/,
+    );
     expect(html).toContain(">What&#x27;s new<");
     expect(html).toContain(">v1.2<");
     expect(html).toContain(">c<");
@@ -74,5 +77,12 @@ describe("AnnouncementCard", () => {
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain('referrerPolicy="no-referrer"');
     expect(html).toContain("[overflow-wrap:anywhere]");
+  });
+
+  it("dark theme: the title accent uses the text-pixel token (AA on cream)", () => {
+    const css = readFileSync(new URL("../../app/globals.css", import.meta.url), "utf8");
+    expect(css).toMatch(
+      /\[data-theme="dark"\] \.wn-title \.aw-serif \{\s*color: var\(--color-text-pixel\);\s*\}/,
+    );
   });
 });
