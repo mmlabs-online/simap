@@ -101,3 +101,18 @@ export function trim(
 export function removeItem(s: LoungeState | undefined, id: string, now: number): Edit {
   return trim(s, (x) => x.id === id, now);
 }
+
+/**
+ * The refund an Admin remove of `itemId` owes its owner (OQ-195): half (rounded up) of `paid` for the playing head
+ * (`now` after its start, cut short), else all of `paid`. Null when the item is not queued or paid nothing.
+ */
+export function dropRefund(
+  s: LoungeState | undefined,
+  itemId: string,
+  now: number,
+): { item: LoungeItem; amount: number } | null {
+  const item = s?.items.find((x) => x.id === itemId);
+  if (!s || !item || item.paid <= 0) return null;
+  const playing = s.items[0] === item && now > s.headStartedAtMs;
+  return { item, amount: playing ? Math.ceil(item.paid / 2) : item.paid };
+}

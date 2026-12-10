@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | api, security, architecture |
 | Gate | none |
 | Depends on | SIM-195 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-10 |
-| Claimed by | — |
-| PR | — |
+| Claimed by | claude@2026-12-10T15:16Z |
+| PR | https://github.com/mmlabs-online/simap/pull/423 |
 
 ## Goal
 A member checked in to the lounge can skip the playing item (free on their own, the skip price on another's), the
@@ -60,4 +60,15 @@ skipped owner gets 50% back anonymously, and paid items that leave the queue wit
 ## Notes / answers from Ming
 - 2026-12-10: D182 (answers 1–8) and D183 ("theo mặc định hết": OQ-194 option (a), OQ-195 to OQ-204 defaults).
 
+- 2026-12-10: Plan approved (2026-12-10, batch 2026-12-10-6). Ming: "duyệt hết, theo mặc định; cho merge SIM-195, SIM-196, SIM-197, SIM-198" — every blocking question takes its default.
+- Merge approved (2026-12-10, batch 2026-12-10-6).
+
 ## Handoff
+
+### 2026-12-10 — claude (batch 2026-12-10-6, BUILD)
+- Implement attempt 1, then review PASS. Security review: no 🔴/🟡, only 💭 notes.
+- Rebased on main after #420 and #422.
+- Checks: format, typecheck, layers, test (8390 passed), test:db (1098 passed), build.
+- PR https://github.com/mmlabs-online/simap/pull/423 (tier medium, Merge approved). It will be auto-merged if CI is green.
+- Agents used: consult ×3, planner, implementer, reviewer, security auditor.
+- Next: SIM-196.1 (the other drop paths and day end).

@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { Tier } from "@/lib/auth/tier";
 import {
+  dropRefund,
   planAdd,
   queueLimit,
   removeItem,
@@ -10,14 +11,20 @@ import {
   type LoungeItem,
   type LoungeState,
 } from "@/lib/music/lounge";
+import { planSkip } from "@/lib/points/music-charge";
 import type { JukeboxTrackDto, LoungeItemDto, MusicStateDto } from "@/lib/music/types";
 import { workDateUtc7 } from "@/lib/presence/work-date";
 import { isCanonicalUuid } from "@/lib/validate/uuid";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
-import { chargeMusic, lockMemberForCharge } from "@/server/points/music-charge";
-import { refundQueueCharge } from "@/server/points/music-charge";
-import { findLedgerRowByKey } from "@/server/points/ledger";
+import { readMemberBalance } from "@/server/points/balance";
+import {
+  chargeMusic,
+  readMusicPrices,
+  refundQueueCharge,
+  writeMusicRefunds,
+} from "@/server/points/music-charge";
+import { findLedgerRowByKey, insertLedgerRow } from "@/server/points/ledger";
 import { signalRoomLocal } from "@/server/realtime";
 import { visibleRoomSql } from "@/server/rooms/visibility";
 import { getLounge, type LoungeStore } from "./lounge-store";
@@ -50,6 +57,8 @@ export type LoungeResult<T> = { ok: true; value: T } | LoungeRefusal;
 // `for no key update`, outside any room task, and never a jukebox lock; no path takes the member row and then waits for
 // the advisory lock (the preflight's transaction has ended before the Drive call). The append takes the room task and
 // only reads.
+// Skip (SIM-196): room task, then the normalise (before the transaction), then the skipper's member row `for no key
+// update` (first), the room row `for share`, and the ledger inserts (the owner's row is taken `for key share` by the FK).
 // Nothing here logs ids or state (no member id plus track id pair), and no audit row is written for a queue edit (PRE-15 Queue storage).
 
 type Upload = { name: string | null; deactivated: boolean; at: string };
@@ -523,6 +532,99 @@ export function appendUploadedTrack(
 }
 
 /**
+ * PRE-15 / PTS-12 member skip of the playing item. Inside the room task: the queue is normalised first (it may write),
+ * then one transaction takes the skipper's member row `for no key update` and the room row, refuses (404, 409
+ * `not_a_lounge`, 422 `not_allowed`, 409 `not_checked_in`, 422 `not_checked_in_here`), answers a stale `itemId` (not the
+ * playing head) as `skipped: false` with nothing charged, and for another member's item refuses with `planSkip`
+ * (`not_allowed` with points off, `price_changed`, `not_enough_points`), then writes the `music_skip` row and the owner's
+ * refund. A refusal commits nothing. After the commit, with no await in between, the item leaves the queue (D183,
+ * OQ-194 a). Nothing names the skipper to anyone else.
+ */
+export function skipLoungeItem(
+  db: Db,
+  scope: OrgScope,
+  sub: string,
+  access: "member" | "super_admin",
+  tier: Tier,
+  roomId: string,
+  itemId: string,
+  opts: { expectedPrice: number | null },
+  deps: PlaybackDeps = getPlayback(),
+  lounge: LoungeStore = getLounge(),
+): Promise<LoungeResult<MusicStateDto & { skipped: boolean }>> {
+  const org = scope.orgId;
+  return deps.queue.run(
+    keyOf(org, roomId),
+    async (): Promise<LoungeResult<MusicStateDto & { skipped: boolean }>> => {
+      const now = deps.now();
+      const today = workDateUtc7(new Date(now));
+      // Before the transaction: a normalise may write. A head trimmed here is stale, so it is never charged.
+      const n = await normalizeLocked(db, scope, roomId, now, lounge);
+      const head = n.state?.items[0];
+      const out = await withTx(
+        db,
+        async (c): Promise<LoungeRefusal | { ok: true; kind: "stale" | "skip" }> => {
+          const ck = await checkInLocked(
+            c,
+            scope,
+            sub,
+            access,
+            tier,
+            roomId,
+            today,
+            "no key update",
+          );
+          if (!ck.ok) return ck;
+          if (!head || head.id !== itemId) return { ok: true, kind: "stale" };
+          const own = head.memberId === ck.member.id;
+          const prices = await readMusicPrices(c, scope);
+          const spend =
+            !own && prices.enabled && prices.skip > 0
+              ? (await readMemberBalance(c, scope, ck.member.id)).spend
+              : 0;
+          const plan = planSkip({
+            own,
+            enabled: prices.enabled,
+            skipPrice: prices.skip,
+            expectedPrice: opts.expectedPrice,
+            spend,
+            paid: head.paid,
+          });
+          if (!plan.ok)
+            return plan.code === "price_changed"
+              ? { ok: false, status: 409, code: plan.code }
+              : { ok: false, status: 422, code: plan.code };
+          if (plan.charge > 0) {
+            const led = await insertLedgerRow(c, scope, {
+              memberId: ck.member.id,
+              amount: -plan.charge,
+              source: "music_skip",
+              ref: itemId,
+              reason: n.facts.tracks.get(head.trackId)?.title ?? null,
+              actor: sub,
+            });
+            // Already paid for this item: the queue still advances, with no second refund.
+            if (!led.inserted) return { ok: true, kind: "skip" };
+          }
+          await writeMusicRefunds(c, scope, [
+            { memberId: head.memberId, itemId, trackId: head.trackId, amount: plan.refund },
+          ]);
+          return { ok: true, kind: "skip" };
+        },
+      );
+      if (!out.ok) return out;
+      // No await from here to the store write (OQ-194 a); the same `now` as the head check.
+      if (out.kind === "stale")
+        return { ok: true, value: { ...dtoOf(roomId, n.state, n.facts, now), skipped: false } };
+      const e = removeItem(n.state, itemId, now);
+      lounge.set(org, roomId, e.next);
+      signalRoomLocal(org, roomId, "music");
+      return { ok: true, value: { ...dtoOf(roomId, e.next, n.facts, now), skipped: true } };
+    },
+  );
+}
+
+/**
  * PRE-15 remove (Admin; the route has refused everyone else). Any item goes, the playing one included (the next starts
  * at once); an item that is already gone is still 200. `value` is null when the room is not (or no longer) a lounge or
  * is disabled: the caller then answers with the room's current music state.
@@ -551,10 +653,26 @@ export function removeFromLounge(
       if (!r.lounge || r.disabled) return { ok: true, value: null };
       const now = deps.now();
       const n = await normalizeLocked(db, scope, roomId, now, lounge);
+      const refund = dropRefund(n.state, itemId, now);
       const e = removeItem(n.state, itemId, now);
       if (e.changed) {
         lounge.set(org, roomId, e.next);
         signalRoomLocal(org, roomId, "music");
+      }
+      if (e.changed && refund) {
+        // After the memory change, so a failed write never wedges a read; the refund is then lost (logged, no ids).
+        try {
+          await writeMusicRefunds(db, scope, [
+            {
+              memberId: refund.item.memberId,
+              itemId,
+              trackId: refund.item.trackId,
+              amount: refund.amount,
+            },
+          ]);
+        } catch {
+          console.error(JSON.stringify({ event: "lounge_refund_failed" }));
+        }
       }
       return { ok: true, value: dtoOf(roomId, e.next, n.facts, now) };
     },

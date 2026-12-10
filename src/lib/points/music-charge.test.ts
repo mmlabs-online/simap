@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { musicChargePlan } from "./music-charge";
+import { musicChargePlan, planSkip } from "./music-charge";
 
 const add = (o: Partial<Parameters<typeof musicChargePlan>[0]> = {}) =>
   musicChargePlan({ enabled: true, prices: { queue: 1 }, expectedPrice: null, spend: 5, ...o });
@@ -67,5 +67,51 @@ describe("musicChargePlan", () => {
       ok: false,
       code: "not_enough_points",
     });
+  });
+});
+
+describe("planSkip", () => {
+  const skip = (o: Partial<Parameters<typeof planSkip>[0]> = {}) =>
+    planSkip({
+      own: false,
+      enabled: true,
+      skipPrice: 2,
+      expectedPrice: null,
+      spend: 5,
+      paid: 1,
+      ...o,
+    });
+
+  it("own item is free with no refund, points on or off, any expectedPrice", () => {
+    for (const enabled of [true, false])
+      expect(skip({ own: true, enabled, expectedPrice: 99, spend: -5 })).toEqual({
+        ok: true,
+        charge: 0,
+        refund: 0,
+      });
+  });
+
+  it("another's item with points off is not_allowed before any price or balance check", () => {
+    expect(skip({ enabled: false, expectedPrice: 99, spend: -5 })).toEqual({
+      ok: false,
+      code: "not_allowed",
+    });
+  });
+
+  it("expectedPrice mismatch is price_changed, checked before not_enough_points; null skips the check", () => {
+    expect(skip({ expectedPrice: 3, spend: 0 })).toEqual({ ok: false, code: "price_changed" });
+    expect(skip({ expectedPrice: 2 }).ok).toBe(true);
+    expect(skip({ expectedPrice: null }).ok).toBe(true);
+  });
+
+  it("spend == price passes, spend < price is not_enough_points; price 0 needs no balance and still refunds", () => {
+    expect(skip({ spend: 2 })).toEqual({ ok: true, charge: 2, refund: 1 });
+    expect(skip({ spend: 1 })).toEqual({ ok: false, code: "not_enough_points" });
+    expect(skip({ skipPrice: 0, spend: -5 })).toEqual({ ok: true, charge: 0, refund: 1 });
+  });
+
+  it("refund = ceil(paid / 2): 0->0, 1->1, 2->1, 3->2, 1000->500", () => {
+    const r = (paid: number) => (skip({ paid }) as { refund: number }).refund;
+    expect([0, 1, 2, 3, 1000].map(r)).toEqual([0, 1, 1, 2, 500]);
   });
 });

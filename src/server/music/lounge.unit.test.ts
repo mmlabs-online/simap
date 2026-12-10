@@ -235,6 +235,41 @@ describe("removeFromLounge", () => {
     expect(signal).not.toHaveBeenCalled();
   });
 
+  it("a paid pending item writes one music_refund insert with amount paid; a paid 0 item runs no insert", async () => {
+    const inserts: unknown[][] = [];
+    const rdb = {
+      query: async (text: string, values: unknown[]) => {
+        if (/insert into points_ledger/.test(text)) {
+          inserts.push(values);
+          return { rows: [{ id: 1 }] };
+        }
+        return db.query(text);
+      },
+    };
+    seed([it1, { ...it2, paid: 3 }]);
+    await removeFromLounge(rdb, scope, ROOM, "i2", deps, lounge);
+    expect(inserts).toEqual([[ORG, [M2], [3], ["i2"], [T2]]]);
+    seed([it1, it2]);
+    await removeFromLounge(rdb, scope, ROOM, "i2", deps, lounge);
+    expect(inserts).toHaveLength(1);
+  });
+
+  it("a failing refund write still removes the item, signals once and logs only { event: lounge_refund_failed }", async () => {
+    const fdb = {
+      query: async (text: string) => {
+        if (/insert into points_ledger/.test(text)) throw new Error("boom");
+        return db.query(text);
+      },
+    };
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    seed([it1, { ...it2, paid: 3 }]);
+    const r = await removeFromLounge(fdb, scope, ROOM, "i2", deps, lounge);
+    expect(r.ok && r.value?.queue.map((x) => x.id)).toEqual(["i1"]);
+    expect(signal).toHaveBeenCalledTimes(1);
+    expect(err.mock.calls).toEqual([[JSON.stringify({ event: "lounge_refund_failed" })]]);
+    err.mockRestore();
+  });
+
   it("a non-lounge room gives a null value for the caller to answer", async () => {
     room.lounge = false;
     expect(await remove("i1")).toEqual({ ok: true, value: null });

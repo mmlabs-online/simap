@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  dropRefund,
   planAdd,
   queueLimit,
   removeItem,
@@ -159,5 +160,29 @@ describe("queueLimit and reservations", () => {
       code: "already_queued",
     });
     expect(planAdd(s, item(99, "m1"), T0, res)).toEqual({ ok: false, code: "queue_limit" });
+  });
+});
+
+describe("dropRefund", () => {
+  const item = (id: string, paid: number): LoungeItem => ({
+    id,
+    trackId: `t${id}`,
+    memberId: "m",
+    durationMs: 1000,
+    paid,
+  });
+  const st: LoungeState = {
+    workDate: "2026-12-08",
+    headStartedAtMs: 1000,
+    items: [item("a", 3), item("b", 3), item("c", 0)],
+  };
+
+  it("pending item -> paid; head with now > start -> ceil(paid/2); head with now == start -> paid; unknown id or paid 0 -> null", () => {
+    expect(dropRefund(st, "b", 1500)?.amount).toBe(3);
+    expect(dropRefund(st, "a", 1500)?.amount).toBe(2);
+    expect(dropRefund(st, "a", 1000)?.amount).toBe(3);
+    expect(dropRefund(st, "zz", 1500)).toBeNull();
+    expect(dropRefund(st, "c", 1500)).toBeNull();
+    expect(dropRefund(undefined, "a", 1500)).toBeNull();
   });
 });

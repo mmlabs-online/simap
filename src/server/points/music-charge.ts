@@ -23,14 +23,14 @@ export type MusicCharge = {
 export async function readMusicPrices(
   db: Db,
   scope: OrgScope,
-): Promise<{ enabled: boolean; upload: number; queue: number }> {
-  const r = await orgQuery<{ enabled: boolean; upload: number; queue: number }>(
+): Promise<{ enabled: boolean; upload: number; queue: number; skip: number }> {
+  const r = await orgQuery<{ enabled: boolean; upload: number; queue: number; skip: number }>(
     db,
     scope,
-    `select enabled, music_upload_price as upload, music_queue_price as queue
+    `select enabled, music_upload_price as upload, music_queue_price as queue, music_skip_price as skip
      from points_settings where org_id = $1`,
   );
-  return r.rows[0] ?? { enabled: false, upload: 0, queue: 0 };
+  return r.rows[0] ?? { enabled: false, upload: 0, queue: 0, skip: 0 };
 }
 
 /** The member row `for no key update` (PTS-01): serialises this member's spends, as the unlock does. */
@@ -109,4 +109,39 @@ export async function refundQueueCharge(
   } catch {
     console.error(JSON.stringify({ event: "music_refund_failed" }));
   }
+}
+
+export type MusicRefund = { memberId: string; itemId: string; trackId: string; amount: number };
+
+/**
+ * The shared refund writer (OQ-195, PTS-12): one `music_refund` row per entry (ref = the item id, actor `system`,
+ * reason = the track title, null when the track row is gone). One statement, so atomic on the pool or a transaction
+ * client. Amounts of 0 are dropped; a deactivated member gets nothing; a repeat item id writes nothing (the ledger
+ * key). Never logs: the caller decides.
+ */
+export async function writeMusicRefunds(
+  db: Db,
+  scope: OrgScope,
+  list: MusicRefund[],
+): Promise<{ written: number }> {
+  const l = list.filter((r) => r.amount > 0);
+  if (l.length === 0) return { written: 0 };
+  const r = await orgQuery(
+    db,
+    scope,
+    `insert into points_ledger (org_id, member_id, amount, source, ref, reason, actor)
+     select $1, x.member_id, x.amount, 'music_refund', x.item_id::text, t.title, 'system'
+     from unnest($2::uuid[], $3::int[], $4::uuid[], $5::uuid[]) as x(member_id, amount, item_id, track_id)
+     join members m on m.org_id = $1 and m.id = x.member_id and m.status = 'active'
+     left join music_tracks t on t.org_id = $1 and t.id = x.track_id
+     on conflict do nothing
+     returning id`,
+    [
+      l.map((x) => x.memberId),
+      l.map((x) => x.amount),
+      l.map((x) => x.itemId),
+      l.map((x) => x.trackId),
+    ],
+  );
+  return { written: r.rows.length };
 }
