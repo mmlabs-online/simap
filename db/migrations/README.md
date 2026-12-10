@@ -309,3 +309,16 @@ The app never migrates.
   is the claim under the existing entity type `points`; payload `{mission, amount?, excerpt?}`. Expand-only: the check
   accepts a superset, and the previous image never writes the new kinds (it shows an unknown kind as a text-only row).
   Rollback note: forward-only; a later migration can narrow the check only after deleting the two kinds' rows.
+- Kudos (SIM-171, `20261211090000_kudos.sql`): table `kudos (org_id, id, from_member_id, to_member_id, reason, points,
+  week, created_at)`, primary key `(org_id, id)` where `id` is the browser request id and also the kudos ledger row's
+  `ref` (D168); org-scoped foreign keys to `members`; checks `kudos_not_self_check`, `kudos_reason_check` (1-200),
+  `kudos_points_check`, `kudos_week_check` (`week` = the UTC+7 ISO Monday of `created_at`, both written by the server
+  from one clock). Indexes `kudos_org_from_week_idx` (budget), `kudos_org_pair_created_idx` (pair count on
+  `least/greatest` of the two members) and `kudos_org_from_created_idx` (sender list). Append-only triggers
+  (`kudos_no_change_trg`, `kudos_no_truncate_trg`; limits as for `points_ledger`) because the weekly budget and the
+  pair limit are counted from these rows. No pair-window column: the window is the UTC+7 calendar month (OQ-137).
+  Also widens `notifications_kind_check` (+`kudos_received`, entity type `points`, payload `{amount, sender}`, never the
+  reason) with a plain drop and add. Expand-only; the previous image never reads the table or writes the kind.
+  Rollback note: forward-only; a later migration drops the triggers, the function and the table (backup first) and
+  narrows the check after deleting the `kudos_received` rows. If another migration also widens
+  `notifications_kind_check`, its list must include `kudos_received`.

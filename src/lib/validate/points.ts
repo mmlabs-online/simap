@@ -107,6 +107,22 @@ export function validateGrantBody(body: unknown): Result<GrantInput> {
   };
 }
 
+export type KudosInput = { memberId: string; reason: string; requestId: string };
+
+/** PTS-07: the recipient, the reason and the browser request id (= the kudos id, D168). The amount is never sent. */
+export function validateKudosBody(body: unknown): Result<KudosInput> {
+  if (!isRecord(body) || !hasExactKeys(body, ["memberId", "reason", "requestId"])) {
+    return { ok: false, field: "body" };
+  }
+  if (!isCanonicalUuid(body.memberId) || !isCanonicalUuid(body.requestId)) {
+    return { ok: false, field: "body" };
+  }
+  if (typeof body.reason !== "string") return { ok: false, field: "body" };
+  const reason = pointsReason(body.reason);
+  if (reason === null) return { ok: false, field: "reason" };
+  return { ok: true, value: { memberId: body.memberId, reason, requestId: body.requestId } };
+}
+
 export type ReversalInput = { ledgerId: string; reason: string; requestId: string };
 
 export function validateReversalBody(body: unknown): Result<ReversalInput> {

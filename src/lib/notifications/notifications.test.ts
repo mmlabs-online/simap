@@ -11,6 +11,7 @@ import {
   deviceImportAssigned,
   encodeNotificationCursor,
   extensionDecided,
+  kudosReceived,
   pointsGranted,
   pointsReversed,
   requestDecided,
@@ -392,5 +393,22 @@ describe("mission claim notifications (SIM-188)", () => {
       }).payload;
     expect(dto("Survey")).toEqual({ mission: "Survey" });
     expect(dto(5)).toEqual({});
+  });
+});
+
+describe("kudosReceived (SIM-171)", () => {
+  it("kind, entity (points, ledger id), payload {amount, sender} and nothing else", () => {
+    expect(kudosReceived(M, E, { amount: 5, sender: "Lan" })).toEqual({
+      memberId: M,
+      kind: "kudos_received",
+      entityType: "points",
+      entityId: E,
+      payload: { amount: 5, sender: "Lan" },
+    });
+  });
+  it("a null sender has no sender key; a long sender is cut to 80 code points", () => {
+    expect(kudosReceived(M, E, { amount: 5, sender: null }).payload).toEqual({ amount: 5 });
+    const p = kudosReceived(M, E, { amount: 5, sender: "😀".repeat(100) }).payload;
+    expect([...(p.sender ?? "")]).toHaveLength(80);
   });
 });

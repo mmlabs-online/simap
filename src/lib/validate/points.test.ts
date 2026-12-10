@@ -3,6 +3,7 @@ import { POINTS_DEFAULTS } from "@/lib/points/settings";
 import {
   pointsReason,
   validateGrantBody,
+  validateKudosBody,
   validatePointsListQuery,
   validatePointsSettingsPut,
   validateRankingQuery,
@@ -166,6 +167,38 @@ describe("validateRankingQuery", () => {
       "month=current&month=previous",
     ]) {
       expect(q(s)).toEqual({ ok: false, field: "month" });
+    }
+  });
+});
+
+describe("validateKudosBody", () => {
+  const body = { memberId: U1, reason: "Thanks for the help", requestId: U2 };
+  it("accepts a good body", () => {
+    expect(validateKudosBody(body)).toEqual({ ok: true, value: body });
+  });
+  it("missing or extra keys (points, amount), bad uuids and a non-string reason -> body", () => {
+    const { requestId: _r, ...missing } = body;
+    for (const b of [
+      missing,
+      { ...body, points: 5 },
+      { ...body, amount: 5 },
+      { ...body, memberId: U1.toUpperCase() },
+      { ...body, requestId: "x" },
+      { ...body, reason: 5 },
+      null,
+      [],
+    ]) {
+      expect(validateKudosBody(b)).toEqual({ ok: false, field: "body" });
+    }
+  });
+  it("reason is NFC-normalised and trimmed", () => {
+    const r = validateKudosBody({ ...body, reason: "  Cảm ơn".normalize("NFD") });
+    expect(r).toEqual({ ok: true, value: { ...body, reason: "Cảm ơn" } });
+  });
+  it("200 code points (astral emoji) pass; 201, empty, whitespace, newline and control chars -> reason", () => {
+    expect(validateKudosBody({ ...body, reason: "😀".repeat(200) }).ok).toBe(true);
+    for (const reason of ["😀".repeat(201), "", "   ", "a\nb", "a\u0007b"]) {
+      expect(validateKudosBody({ ...body, reason })).toEqual({ ok: false, field: "reason" });
     }
   });
 });

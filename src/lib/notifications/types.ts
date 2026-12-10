@@ -17,6 +17,7 @@ export const NOTIFICATION_KINDS = [
   "points_reversed",
   "mission_claim_approved",
   "mission_claim_rejected",
+  "kudos_received",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -53,11 +54,11 @@ export type NotificationPayload = {
   room?: string;
   reason?: NotificationReason;
   count?: number;
-  /** chat_mention: sender display name, message excerpt and chat message id (bigint as a string). */
+  /** chat_mention / kudos_received: sender display name, message excerpt and chat message id (bigint as a string). */
   sender?: string;
   excerpt?: string;
   messageId?: string;
-  /** points_granted / points_reversed / mission_claim_approved: the whole points amount, positive. */
+  /** points_granted / points_reversed / mission_claim_approved / kudos_received: the whole points amount, positive. */
   amount?: number;
   /** mission_claim_*: the mission title as decided (the decision note is in `excerpt`). */
   mission?: string;

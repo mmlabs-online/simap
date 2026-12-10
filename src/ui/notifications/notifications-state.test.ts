@@ -324,3 +324,16 @@ describe("mission claim notifications (SIM-188)", () => {
     );
   });
 });
+
+describe("kudos_received (SIM-171)", () => {
+  const kr = (payload: Record<string, unknown>) =>
+    item({ kind: "kudos_received", entity: { type: "points", id: "e1" }, payload });
+  it("links to /portal?tab=points", () => {
+    expect(notificationHref(kr({ amount: 5, sender: "Lan" }))).toBe("/portal?tab=points");
+  });
+  it("text with sender and amount, and the fallbacks", () => {
+    expect(notificationText(kr({ amount: 5, sender: "Lan" }))).toBe("Lan thanked you: +5 points.");
+    expect(notificationText(kr({ amount: 5 }))).toBe("Someone thanked you: +5 points.");
+    expect(notificationText(kr({ sender: "Lan" }))).toBe("Lan thanked you.");
+  });
+});
