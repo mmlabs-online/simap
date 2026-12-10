@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-09 |
-| Claimed by | claude@2026-12-10T05:40:03Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/404 |
 
 ## Goal
 Members can thank a colleague from wherever they see them, and kudos show in the Points history.
@@ -55,3 +55,9 @@ Merge approved (2026-12-10, batch 2026-12-10-2).
 - Done: consult and plan (READY), approved in batch 2026-12-10-2 with Q6–11 defaults and merge approval.
 - In progress / next: build starts after Ming merges SIM-171 (PR #402): `/run-batch --resume`.
 - Gotchas: plan assumes SIM-171's contract as built (POST /api/kudos, GET /api/kudos/budget, GET /api/kudos/sent); PointsTabView now has both `{p.crossOrg}` and `<RankingLink />` after the card.
+
+### 2026-12-10 — claude — DONE
+- Agent calls: 5, tokens ~474k (frontend-developer×1 opus 62k, ux-architect×1 opus 68k, planner×1 opus 145k, implementer×1 opus 118k, reviewer×1 opus 81k)
+- Done: built after SIM-171 merged; attempt 1 PASS (no security trigger: UI/lib only); PR https://github.com/mmlabs-online/simap/pull/404 (medium, merge approved).
+- In progress / next: CI, then agent merge under the batch merge rule.
+- Gotchas: manual check (4 surfaces, 390 px, Esc from seat detail) needs a real sign-in.
