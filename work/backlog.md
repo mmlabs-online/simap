@@ -352,7 +352,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-183 | Music schema: track delete tombstone | PLANNING | P3 | S | db, security | SIM-153 | plan-approval | 0 | 2026-12-10 |
 | SIM-184 | Music track delete API (Admin and own upload) | PLANNING | P3 | M | api, security, architecture | SIM-183 | none | 0 | 2026-12-10 |
 | SIM-185 | Lounge member MP3 upload API | PLANNING | P3 | M | api, security | SIM-183, SIM-182 | none | 0 | 2026-12-10 |
-| SIM-186 | Music page: Delete, uploader column and member-upload filter | PLANNING | P3 | S | ui, ux | SIM-184 | none | 0 | 2026-12-10 |
+| SIM-186 | Music page: Delete, uploader column and member-upload filter | PLANNING | P3 | S | ui, ux | SIM-184, SIM-185 | none | 0 | 2026-12-10 |
 | SIM-187 | Lounge panel: Upload MP3, uploader and time, Delete my upload | BACKLOG | P3 | M | ui, ux | SIM-184, SIM-185 | none | 0 | 2026-12-09 |
 | BUG-021 | "Back to my seat" sits under the chat beside Check out; "Export PNG" should be "Capture" | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-08 |
 | BUG-022 | Character position resets to the seat on reload and when the tab is hidden | MERGED | P2 | M | ui, architecture | — | none | 1 | 2026-12-08 |
