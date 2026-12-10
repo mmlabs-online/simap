@@ -15,8 +15,8 @@
 | Needs Ming | — |
 | Attempts | 2 |
 | Created | 2026-12-10 |
-| Claimed by | claude@2026-12-10T13:30Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/418 |
 
 ## Report
 Ming, 2026-12-10: "Thêm thông tin số cookie của user ở vị trí ô vuông đỏ này, trên header" (add the user's cookie
@@ -74,3 +74,9 @@ fix (spec wins, CLAUDE.md). Data already exists: `GET /api/points/me` (`src/app/
 - 2026-12-10: Ming chose "fix now" (option C) for the batch. The report is Ming's decision to add the header cookie balance; the planner amends the spec as part of this fix.
 
 ## Handoff
+
+### 2026-12-10 — claude — DONE
+- Agent calls: planner×1 sonnet; implementer×3; reviewer×3. Review attempts: 3 (REWORK, REWORK, PASS).
+- Done: Header cookie balance via useOwnBalance + next/link; spec SHL-01/PTS-05 lines. Batch fix PR https://github.com/mmlabs-online/simap/pull/418 (with the other BUG-023..025 fixes).
+- In progress / next: Ming reviews and merges; post-merge visual checks listed in the PR.
+- Gotchas: screenshots were static renders (no icon font); see impl-log.

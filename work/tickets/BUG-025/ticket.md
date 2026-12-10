@@ -15,8 +15,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-10 |
-| Claimed by | claude@2026-12-10T13:30Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/418 |
 
 ## Report
 Ming, 2026-12-10: "thay đổi UX chỗ này, xấu quá" (change the UX here, it is too ugly).
@@ -78,3 +78,9 @@ hand-with-heart thanks icon sits outside the card on its right; its seat code br
 - 2026-12-10: Ming chose "fix now" (option C) for the batch. The planner (with the ux consult) picks the row layout; Ming reviews it in the PR.
 
 ## Handoff
+
+### 2026-12-10 — claude — DONE
+- Agent calls: planner×1 sonnet; implementer×2; reviewer×2 sonnet. Review attempts: 2 (REWORK, PASS).
+- Done: Online list rows restyled; spec Online-tab line amended. Batch fix PR https://github.com/mmlabs-online/simap/pull/418 (with the other BUG-023..025 fixes).
+- In progress / next: Ming reviews and merges; post-merge visual checks listed in the PR.
+- Gotchas: screenshots were static renders (no icon font); see impl-log.
