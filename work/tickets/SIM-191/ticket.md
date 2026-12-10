@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | M |
 | Areas | db, api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-10 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-10T11:30:00Z |
 | PR | — |
 
 ## Goal
@@ -47,7 +47,7 @@ Reward simply checking in: the first check-in of the day earns cookies, and an e
 ## Notes / answers from Ming
 Ming, 2026-12-10: "theo mặc định hết": OQ-186 to OQ-193 answered with their defaults (D181).
 
-Waiting for Ming: plan approval (High tier) — M-190.
+Plan approved (2026-12-10) — Ming: "duyệt plan SIM-191, chạy tiếp" (M-190).
 
 ## Handoff
 
