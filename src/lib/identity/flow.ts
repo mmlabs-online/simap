@@ -1,6 +1,8 @@
 import type { ApiErrorCode } from "@/lib/api/error";
 import { ApiAccessError } from "@/lib/api/fetch";
 import { effectiveEffects, parseSeason, type EffectKey, type Season } from "@/lib/season";
+import { readAnnouncementField } from "@/lib/announcements/member-state";
+import type { MemberAnnouncement } from "@/lib/announcements/types";
 import { UUID_RE } from "./device-keys";
 import { TIERS } from "@/lib/tier";
 import type { Tier } from "@/lib/tier";
@@ -57,6 +59,8 @@ export type MeResult =
         season?: Season | null;
         effects?: EffectKey[];
         superAdmin?: true;
+        /** Absent = not read (keep the previous state); `null` = no current announcement. */
+        announcement?: MemberAnnouncement | null;
       };
     };
 
@@ -69,6 +73,7 @@ export type MeView =
       season: Season | null;
       effects: EffectKey[];
       superAdmin?: true;
+      announcement?: MemberAnnouncement | null;
     }
   | { kind: "profile"; tier: Tier; email: string; displayName: string }
   | { kind: "needOrg" }
@@ -96,6 +101,7 @@ export function viewForMe(result: MeResult): MeView {
       season: result.me.season ?? null,
       effects: result.me.effects ?? [],
       ...(result.me.superAdmin ? { superAdmin: true as const } : {}),
+      ...(result.me.announcement !== undefined ? { announcement: result.me.announcement } : {}),
     };
   }
   if (result.status === 401) return { kind: "signedOut", error: { code: "no_access" } };
@@ -149,6 +155,7 @@ export async function readMeResult(res: Response): Promise<MeResult> {
           needsProfile: m.needsProfile,
         }
       : undefined;
+  const announcement = readAnnouncementField(obj);
   const me =
     res.status === 200 && tier && typeof obj.email === "string"
       ? {
@@ -161,6 +168,7 @@ export async function readMeResult(res: Response): Promise<MeResult> {
           season: parseSeason(obj.season),
           effects: effectiveEffects(obj.season, obj.effects),
           ...(obj.access === "super_admin" ? { superAdmin: true as const } : {}),
+          ...(announcement !== undefined ? { announcement } : {}),
         }
       : undefined;
   return {

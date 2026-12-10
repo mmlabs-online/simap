@@ -1,3 +1,4 @@
+import type { MemberAnnouncement } from "./announcements/types";
 import type { EffectKey, Season } from "./season";
 import type { Tier } from "./tier";
 
@@ -13,6 +14,8 @@ export type Session = {
   effects?: EffectKey[];
   /** The token's org access is the D86 super-admin grant (no member row); only used to skip member-only calls. */
   superAdmin?: true;
+  /** The current announcement as the last `/api/me` read saw it (NTF-02); absent = not read, `null` = none. */
+  announcement?: MemberAnnouncement | null;
 };
 /**
  * Set only by the dev-token gate (SIM-028.1). Carries its own text, so the shell holds no dev-only strings; `prod` is

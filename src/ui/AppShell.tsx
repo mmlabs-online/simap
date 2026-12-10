@@ -8,6 +8,8 @@ import { badgeTotal } from "./devices/incoming-transfer";
 import { portalBadgeTotal } from "./portal/portal-state";
 import { OwnPhotoProvider, useOwnPhoto } from "./portal/useOwnPhoto";
 import { HandoffBadgeProvider, useHandoffBadge } from "./devices/useHandoffBadge";
+import { AnnouncementsProvider, useAnnouncements } from "./announcements/AnnouncementsProvider";
+import { AnnouncementBanner } from "./shell/AnnouncementBanner";
 import { NotificationBell } from "./notifications/NotificationBell";
 import { NotificationsProvider } from "./notifications/NotificationsProvider";
 import { RequestBadgeProvider, useRequestBadge } from "./requests/useRequestBadge";
@@ -28,6 +30,7 @@ function ShellWithBadge({ children }: { children: ReactNode }) {
   const handoffs = useHandoffBadge(pathname);
   const photo = useOwnPhoto();
   const { openReport } = useReport();
+  const { openWhatsNew } = useAnnouncements();
   const { roomId } = useShownRoom();
   const pointsOn = usePointsGate().on;
   useTabTitle();
@@ -52,6 +55,8 @@ function ShellWithBadge({ children }: { children: ReactNode }) {
         photoUrl={photo?.url ?? null}
         onReport={() => openReport()}
         bell={<NotificationBell pathname={pathname} />}
+        banner={<AnnouncementBanner />}
+        onWhatsNew={openWhatsNew}
       >
         {children}
       </AppShellView>
@@ -68,9 +73,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           <HandoffBadgeProvider>
             <NotificationsProvider>
               <ReportProvider>
-                <ShownRoomProvider>
-                  <ShellWithBadge>{children}</ShellWithBadge>
-                </ShownRoomProvider>
+                <AnnouncementsProvider>
+                  <ShownRoomProvider>
+                    <ShellWithBadge>{children}</ShellWithBadge>
+                  </ShownRoomProvider>
+                </AnnouncementsProvider>
               </ReportProvider>
             </NotificationsProvider>
           </HandoffBadgeProvider>
