@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-09 |
-| Claimed by | claude@2026-12-10T04:25:20Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/400 |
 
 ## Goal
 Members see a friendly monthly top 10 by points earned, inside their own org only.
@@ -49,3 +49,9 @@ Plan approved (2026-12-10, batch 2026-12-10-2; Ming: "duyệt hết; cho merge S
 Merge approved (2026-12-10, batch 2026-12-10-2).
 
 ## Handoff
+
+### 2026-12-10 — claude — DONE
+- Agent calls: 6, tokens ~364k (api-platform-engineer×1 opus 61k, frontend-developer×1 opus 47k, planner×1 opus 95k, implementer×1 opus 81k, reviewer×1 opus 64k, security-ai-generated-code-auditor×1 opus 51k)
+- Done: plan approved in batch 2026-12-10-2 (Q12–15 defaults); implemented attempt 1, review PASS, security no blockers; PR https://github.com/mmlabs-online/simap/pull/400 (medium, merge approved).
+- In progress / next: CI, then agent merge under the batch merge rule.
+- Gotchas: reviewer should-fix items ("(You)" truncation, duplicate row key) are follow-ups; super-admin with a member row is ranked as a member.
