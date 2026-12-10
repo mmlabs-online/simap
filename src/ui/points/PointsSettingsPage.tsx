@@ -82,7 +82,7 @@ function PointsFormPanel(props: { initial: PointsSettings; api: PointsApi }) {
     busy.current = true;
     setForm(next);
     try {
-      const result = await props.api.put(settings.value);
+      const result = await props.api.put(settings.value, form.saved);
       if (mounted.current) setForm(settleSave(next, result));
     } finally {
       busy.current = false;

@@ -101,6 +101,12 @@ describe("formFromSettings / settingsFromForm", () => {
         expect(Object.keys(r.value).sort()).toEqual(Object.keys(POINTS_SETTINGS_COLUMNS).sort());
     }
   });
+  it("checkin rule round-trips", () => {
+    const d = formFromSettings({ ...POINTS_DEFAULTS, checkinOn: true, checkinPoints: 3 });
+    expect([d.checkinOn, d.checkinPoints]).toEqual([true, "3"]);
+    const r = settingsFromForm(d);
+    expect(r.ok && [r.value.checkinOn, r.value.checkinPoints]).toEqual([true, 3]);
+  });
   it("trims spaces", () => {
     const r = settingsFromForm(draft({ kudosPoints: " 12 " }));
     expect(r.ok && r.value.kudosPoints).toBe(12);
@@ -126,6 +132,12 @@ describe("validateForm", () => {
       const over = key === "managerGrantCap" ? { managerMonthlyBudget: "0" } : {};
       expect(validateForm(draft({ ...over, [key]: high }))[key]).toBeUndefined();
     }
+  });
+  it("checkinPoints range", () => {
+    for (const v of ["0", "1001", "abc"])
+      expect(validateForm(draft({ checkinPoints: v })).checkinPoints).toBeTruthy();
+    for (const v of ["1", "1000"])
+      expect(validateForm(draft({ checkinPoints: v })).checkinPoints).toBeUndefined();
   });
   it("weekly budget, pair limit and Manager budget bounds come from the constants", () => {
     const at = (k: NumberKey, v: number) => validateForm(draft({ [k]: String(v) }))[k];

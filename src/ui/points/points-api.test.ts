@@ -57,6 +57,23 @@ describe("points-api put", () => {
     expect(Object.keys(body).sort()).toEqual(Object.keys(POINTS_SETTINGS_COLUMNS).sort());
     expect(body.enabled).toBe(true);
   });
+  it("omits the check-in keys when they equal the saved values", async () => {
+    const a = fake(() => jsonRes(ok));
+    await a.api.put({ ...POINTS_DEFAULTS, enabled: true }, POINTS_DEFAULTS);
+    const body = JSON.parse(a.calls[0][1]?.body as string);
+    expect(Object.keys(body)).toHaveLength(14);
+    expect(body).not.toHaveProperty("checkinOn");
+    expect(body).not.toHaveProperty("checkinPoints");
+  });
+  it("sends all 16 keys when the check-in rule changed", async () => {
+    for (const change of [{ checkinOn: true }, { checkinPoints: 3 }]) {
+      const a = fake(() => jsonRes(ok));
+      await a.api.put({ ...POINTS_DEFAULTS, ...change }, POINTS_DEFAULTS);
+      const body = JSON.parse(a.calls[0][1]?.body as string);
+      expect(Object.keys(body)).toHaveLength(16);
+      expect(body).toMatchObject(change);
+    }
+  });
   it("422 gives invalid_points", async () => {
     const a = fake(() => jsonRes({ error: { code: "invalid_points" } }, 422));
     expect(await a.api.put(POINTS_DEFAULTS)).toEqual({ ok: false, code: "invalid_points" });

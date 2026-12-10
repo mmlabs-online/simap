@@ -58,6 +58,7 @@ describe("labels", () => {
     );
     expect(granterText({ source: "grant", actor: null })).toBeNull();
     for (const s of [
+      "checkin",
       "checkin_early",
       "device_return_on_time",
       "profile_complete",
@@ -71,6 +72,7 @@ describe("labels", () => {
   it("canReverse refuses purchases, reversals, reversed and non-positive rows", () => {
     const row = { source: "grant", amount: 20, reversed: false } as const;
     expect(canReverse(row)).toBe(true);
+    expect(canReverse({ ...row, source: "checkin" })).toBe(true);
     expect(canReverse({ ...row, source: "checkin_early" })).toBe(true);
     expect(canReverse({ ...row, source: "mission" })).toBe(true);
     expect(canReverse({ ...row, source: "purchase" })).toBe(false);
@@ -90,5 +92,6 @@ describe("entryLabel", () => {
     expect(entryLabel({ source: "kudos", actor: null })).toBe("Cookie from a colleague");
     expect(entryLabel({ source: "grant", actor: { displayName: "Lan" } })).toBe("Grant");
     expect(sourceLabel("checkin")).toBe("First check-in");
+    expect(sourceLabel("checkin_early")).toBe("Early check-in bonus");
   });
 });
