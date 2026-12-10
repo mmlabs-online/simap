@@ -105,8 +105,6 @@ import { useRoomEvents } from "./useRoomEvents";
 import { useRoomPresence } from "./useRoomPresence";
 import { WhosHere } from "./WhosHere";
 
-const NO_POSITIONS = {};
-
 function CheckinPageInner() {
   const apiFetch = useApiFetch();
   const roomsApi = useMemo(() => createRoomsApi(apiFetch), [apiFetch]);
@@ -393,7 +391,7 @@ function CheckinPageInner() {
   const remoteNow =
     members && positions.snapshot
       ? positionsBySeat(hold.positions, members, my?.seatId ?? null)
-      : NO_POSITIONS;
+      : undefined;
   // GAME-035: the own entry another tab wrote (last write wins); only the tab that steers draws the own character.
   const ownRemote = ownRemoteFor({
     steer,
@@ -417,7 +415,7 @@ function CheckinPageInner() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const remote = useMemo(() => remoteNow, [remoteKey]);
   // The sit spots others hold (the own seat is left out of `remote`): a click on one shows the cue and starts no walk.
-  const takenSitSpots = useMemo(() => takenSitKeys(Object.values(remote)), [remote]);
+  const takenSitSpots = useMemo(() => takenSitKeys(Object.values(remote ?? {})), [remote]);
   // PRE-09: the map's controller fills the handle and reports `away`.
   const moveHandle = useRef<MoveHandle | null>(null);
   // Emotes (PRE-11): the palette shows only while checked in to the shown room (`steer`); everyone draws the live ones.

@@ -18,7 +18,8 @@ import { whoOf } from "./ownMove";
 
 export type RemoteSync = {
   roomId: string;
-  targets: Readonly<Record<string, RemoteTarget>>;
+  /** `null` until the positions are read: nothing is drawn away from its seat and no seat counts as seen yet. */
+  targets: Readonly<Record<string, RemoteTarget>> | null;
   presence: Readonly<Record<string, SeatPresence>> | undefined;
   views: Readonly<Record<string, SeatView>>;
   grid: WalkGrid | null;
@@ -41,6 +42,8 @@ const sameMap = (a: Motions, b: Motions) =>
 export function createRemoteMoves(o: { now: () => number }) {
   let motions: Motions = NONE;
   let s: RemoteSync | null = null;
+  // Seats seen present with the positions read: only their new targets walk; any other target is placed (reload).
+  let known: ReadonlySet<string> = new Set();
   const subs = new Set<() => void>();
   const set = (next: Motions) => {
     if (sameMap(next, motions)) return;
@@ -63,6 +66,7 @@ export function createRemoteMoves(o: { now: () => number }) {
       s = i;
       if (!i.grid || i.roomId !== prevSync?.roomId) {
         set(NONE);
+        known = new Set();
         if (!i.grid) return;
       }
       let prev = motions;
@@ -73,10 +77,13 @@ export function createRemoteMoves(o: { now: () => number }) {
           .filter(([, p]) => p === "present")
           .map(([id]) => id),
       );
+      const who = (id: string) => whoOf(i.views[id]);
+      const seen = known;
+      if (i.targets) known = new Set([...present].filter((id) => who(id) !== null));
       set(
         reconcile(
           prev,
-          { targets: i.targets, present, who: (id) => whoOf(i.views[id]) },
+          { targets: i.targets ?? {}, present, who, known: seen },
           {
             grid: i.grid,
             now: o.now(),

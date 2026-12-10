@@ -67,7 +67,6 @@ import { useWheelZoom } from "./useWheelZoom";
 import { ZoomStepper } from "./ZoomControl";
 
 const CUE_MS = 1200;
-const NO_TARGETS: Readonly<Record<string, RemoteTarget>> = {};
 const STATUS = "rounded-md border border-divider p-4 text-label font-normal text-text-primary";
 
 /** The loading, error and too-large views of the map. */
@@ -128,7 +127,10 @@ export type PresenceMapProps = {
   emotes?: Readonly<Record<string, SeatEmote>>;
   /** Focus this seat's button and scroll it into view when `n` changes. `flash` (PRE-12) eases the scroll and marks the seat briefly. */
   focusSeat: { code: string; n: number; flash?: boolean } | null;
-  /** Other members' characters by seat id (GAME-032): drawn walking and standing or sitting away from their seat. */
+  /**
+   * Other members' characters by seat id (GAME-032): drawn walking and standing or sitting away from their seat. Absent
+   * until the positions are read; a character first seen away from its seat is placed there with no walk (reload).
+   */
   positions?: Readonly<Record<string, RemoteTarget>>;
   /** Click and arrow-key movement of the own character; absent for everyone who cannot move (PRE-09). */
   move?: MoveInputProps;
@@ -275,7 +277,7 @@ export function RoomMap({
   }, [own.store, ownRemoteKey]);
   useRemoteSync(remote.store, {
     roomId: presenceView?.roomId ?? "",
-    targets: presenceView?.positions ?? NO_TARGETS,
+    targets: presenceView?.positions ?? null,
     presence,
     views: seatViews,
     grid,
