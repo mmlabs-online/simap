@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | DONE |
+| State | REWORK |
 | Severity | S3 |
 | Priority | P2 |
 | Size | M |
@@ -79,6 +79,7 @@ spec must be amended before or with the fix (spec wins, CLAUDE.md).
 ## Notes / answers from Ming
 - 2026-12-10: popup, not banner (report above) = OQ-170 alternative (1).
 - 2026-12-10: Ming chose "fix now" (option C) for the batch. The popup report answers OQ-170 with alternative (1); the planner amends the spec as part of this fix.
+- 2026-12-10 (after PR #418): Ming on the built pop-up: "UX xấu quá. thiết kế cho hợp chủ đề simap. Cho tôi xem design trước". Three mock-ups shown (A office notice board, B pixel frame, C clean card); Ming chose **A** (pixel office scene header with window, whiteboard, lamp, plant, coffee counter from the office atlas; cream "arrival" card; tile strip with square mark, "What's new" and a pixel-outlined version chip; title in Be Vietnam Pro with the `.aw-serif` accent style available; square green list markers; footer hint "Read again: Help → What's new" and a pixel-green "Got it" button with `shadow-pixel`). Ming also asked for writing hints (placeholder / example) in the Admin publish form for the title and the "- " list body.
 
 ## Handoff
 
