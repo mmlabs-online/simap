@@ -9,7 +9,7 @@
 | Gate | none |
 | Depends on | SIM-184, SIM-185 |
 | Needs Ming | — |
-| Attempts | 2 |
+| Attempts | 1 |
 | Created | 2026-12-09 |
 | Claimed by | claude@2026-12-10T06:14:04Z |
 | PR | — |
