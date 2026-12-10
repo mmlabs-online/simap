@@ -172,6 +172,28 @@ describe("add: happy path", () => {
   });
 });
 
+describe("add and upload reservations", () => {
+  it("add counts an open upload reservation toward queue_limit and queue_full", async () => {
+    const f = await fixture();
+    const u = await sitter(f.orgId, f.roomId, "L01", 1);
+    const ids = [];
+    for (let i = 0; i < MUSIC_LIMITS.loungePerMember; i++) ids.push(await addTrack(f.orgId, i));
+    for (let i = 0; i < MUSIC_LIMITS.loungePerMember - 1; i++) {
+      expect((await add(f, u, ids[i]!)).ok).toBe(true);
+    }
+    const slot = f.lounge.reserve(f.orgId, f.roomId, u.id);
+    expect(await add(f, u, ids.at(-1)!)).toEqual(refusal(409, "queue_limit"));
+    f.lounge.release(f.orgId, f.roomId, slot);
+    expect((await add(f, u, ids.at(-1)!)).ok).toBe(true);
+
+    const g = await fixture();
+    const w = await sitter(g.orgId, g.roomId, "L01", 1);
+    for (let i = 0; i < MUSIC_LIMITS.loungeQueueMax; i++)
+      g.lounge.reserve(g.orgId, g.roomId, `x${i}`);
+    expect(await add(g, w, await addTrack(g.orgId, 1))).toEqual(refusal(409, "queue_full"));
+  });
+});
+
 describe("hide, disable, deactivation", () => {
   it("add then hide: the post-commit sweep removes the item from the lounge", async () => {
     const f = await fixture();

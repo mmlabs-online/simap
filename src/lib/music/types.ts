@@ -4,6 +4,10 @@
 export const MUSIC_FORMATS = ["mp3", "mp4"] as const;
 export type MusicFormat = (typeof MUSIC_FORMATS)[number];
 
+/** Who added a track: `admin` = Admin library upload, `lounge` = member upload in a Music Lounge (SIM-185). Equals the DB check. */
+export const MUSIC_TRACK_SOURCES = ["admin", "lounge"] as const;
+export type MusicTrackSource = (typeof MUSIC_TRACK_SOURCES)[number];
+
 /** Title and artist are counted in code points; a room playlist holds at most `playlistMax` tracks. */
 export const MUSIC_LIMITS = {
   title: 100,
@@ -18,6 +22,8 @@ export const MUSIC_LIMITS = {
   durationMs: 600_000,
   /** Per org, hidden tracks included: 1 GB. */
   libraryBytes: 1024 ** 3,
+  /** Per member: 100 MB of the member's own live lounge uploads, hidden included (OQ-179). */
+  memberBytes: 100 * 1024 * 1024,
 } as const;
 
 export type MusicTrackDto = {
@@ -31,6 +37,8 @@ export type MusicTrackDto = {
   /** ISO 8601 instant. */
   uploadedAt: string;
   hidden: boolean;
+  /** Which route added the track; SIM-186 filters on it. */
+  source: MusicTrackSource;
 };
 
 /** A track in the library list: the uploader's display name (null when no member row exists) is resolved by the server. */
@@ -41,6 +49,9 @@ export type MusicLibraryDto = {
   usedBytes: number;
   limitBytes: number;
 };
+
+/** Response of the lounge member upload: the new library track and the lounge state (null: see the route). */
+export type LoungeUploadDto = { track: MusicLibraryTrackDto; state: MusicStateDto | null };
 
 /** A track in a room's jukebox playlist (PRE-14): shown tracks only. */
 export type JukeboxTrackDto = {

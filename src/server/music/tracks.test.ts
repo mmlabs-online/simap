@@ -15,6 +15,7 @@ const row = {
   uploaded_by: "22222222-2222-4222-8222-222222222222",
   uploaded_at: new Date("2026-12-08T02:00:00Z"),
   hidden: true,
+  source: "lounge",
 };
 
 describe("toTrackRecord", () => {
@@ -29,6 +30,7 @@ describe("toTrackRecord", () => {
       uploadedBy: row.uploaded_by,
       uploadedAt: "2026-12-08T02:00:00.000Z",
       hidden: true,
+      source: "lounge",
       driveFileId: "abcdefghij1234",
       etag: "a".repeat(64),
       licenceConfirmedBy: row.licence_confirmed_by,
@@ -43,8 +45,14 @@ describe("toTrackRecord", () => {
   });
 });
 
+describe("toTrackRecord source", () => {
+  it("maps source", () => {
+    expect(toTrackRecord(row).source).toBe("lounge");
+  });
+});
+
 describe("toTrackDto", () => {
-  it("returns exactly the nine DTO keys; the serialized output has no Drive id, ETag or licence confirmation", () => {
+  it("returns exactly the ten DTO keys; the serialized output has no Drive id, ETag or licence confirmation", () => {
     const dto = toTrackDto(toTrackRecord(row));
     expect(Object.keys(dto).sort()).toEqual(
       [
@@ -54,6 +62,7 @@ describe("toTrackDto", () => {
         "hidden",
         "id",
         "sizeBytes",
+        "source",
         "title",
         "uploadedAt",
         "uploadedBy",

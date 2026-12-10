@@ -16,6 +16,7 @@ const track = (over: Partial<MusicLibraryTrackDto> = {}): MusicLibraryTrackDto =
   uploadedAt: "2026-03-05T17:30:00Z",
   hidden: false,
   uploadedByName: "Nguyễn Văn Ánh",
+  source: "admin",
   ...over,
 });
 const lib = (tracks: MusicLibraryTrackDto[], usedBytes = 0): MusicLibraryDto => ({

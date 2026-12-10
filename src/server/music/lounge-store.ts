@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import type { LoungeState } from "@/lib/music/lounge";
 
 /**
@@ -8,6 +9,8 @@ import type { LoungeState } from "@/lib/music/lounge";
 export function createLoungeStore() {
   const m = new Map<string, LoungeState>();
   const key = (org: string, room: string) => `${org}:${room}`;
+  // Open upload reservations (SIM-185): a queue slot held while a member's file goes to Drive. Not queue state.
+  const held = new Map<string, Map<string, string>>();
   return {
     get: (org: string, room: string): LoungeState | undefined => m.get(key(org, room)),
     set(org: string, room: string, s: LoungeState | undefined): void {
@@ -26,6 +29,27 @@ export function createLoungeStore() {
       return [...m.keys()].filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length));
     },
     size: () => m.size,
+    /** Holds a queue slot for `memberId`; returns the reservation id. */
+    reserve(org: string, room: string, memberId: string): string {
+      const id = randomUUID();
+      const k = key(org, room);
+      const room_ = held.get(k) ?? new Map<string, string>();
+      room_.set(id, memberId);
+      held.set(k, room_);
+      return id;
+    },
+    /** Idempotent. */
+    release(org: string, room: string, id: string): void {
+      const k = key(org, room);
+      const room_ = held.get(k);
+      if (!room_) return;
+      room_.delete(id);
+      if (room_.size === 0) held.delete(k);
+    },
+    /** Member ids of the open reservations of this room, one per reservation. */
+    reserved: (org: string, room: string): string[] => [
+      ...(held.get(key(org, room))?.values() ?? []),
+    ],
   };
 }
 export type LoungeStore = ReturnType<typeof createLoungeStore>;

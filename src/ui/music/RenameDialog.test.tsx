@@ -16,6 +16,7 @@ const t: MusicLibraryTrackDto = {
   uploadedAt: "2026-03-05T17:30:00Z",
   hidden: false,
   uploadedByName: null,
+  source: "admin",
 };
 const noop = () => {};
 const render = (over: Partial<RenameDialogProps> = {}) =>

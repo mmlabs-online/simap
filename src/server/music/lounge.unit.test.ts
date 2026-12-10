@@ -7,7 +7,8 @@ vi.mock("@/server/realtime", () => ({
   signalRoomLocal: (...a: unknown[]) => signal(...a),
 }));
 
-const { clearLounge, removeFromLounge, syncLounges } = await import("./lounge");
+const { appendUploadedTrack, clearLounge, removeFromLounge, reserveLoungeUpload, syncLounges } =
+  await import("./lounge");
 const { createLoungeStore } = await import("./lounge-store");
 const { dropJukebox, readMusic } = await import("./playback");
 const { createPlaybackStore, createRoomQueue } = await import("./playback-store");
@@ -236,5 +237,116 @@ describe("syncLounges", () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     await expect(syncLounges(scope, T1, deps, bad as never)).resolves.toBeUndefined();
     err.mockRestore();
+  });
+});
+
+describe("member upload: reserve and append", () => {
+  let presenceRoom: string | null;
+  const txDb = {
+    query: async (text: string, values: unknown[] = []) =>
+      /from presence p/.test(text)
+        ? { rows: presenceRoom ? [{ room_id: presenceRoom }] : [] }
+        : db.query(text),
+    connect: async () => ({
+      query: (text: string, values?: unknown[]) => txDb.query(text, values),
+      release: () => {},
+    }),
+  };
+  const reserve = (access: "member" | "super_admin" = "member") =>
+    reserveLoungeUpload(txDb, scope, "sub", access, "user", ROOM, deps, lounge);
+  const TRACK = { id: T2, title: "Two", artist: "x", durationMs: 2000 };
+
+  beforeEach(() => {
+    presenceRoom = ROOM;
+    members = [{ id: M1, display_name: "An" }];
+  });
+
+  it("reserve: each check-in refusal in order, with no reservation made", async () => {
+    room = { ...room, lounge: false };
+    expect(await reserve()).toMatchObject({ ok: false, status: 409, code: "not_a_lounge" });
+    room = { ...room, lounge: true };
+    expect(await reserve("super_admin")).toMatchObject({ status: 422, code: "not_allowed" });
+    members = [];
+    expect(await reserve()).toMatchObject({ status: 422, code: "not_allowed" });
+    members = [{ id: M1, display_name: "An" }];
+    presenceRoom = null;
+    expect(await reserve()).toMatchObject({ status: 409, code: "not_checked_in" });
+    presenceRoom = ROOM2;
+    expect(await reserve()).toMatchObject({ status: 422, code: "not_checked_in_here" });
+    expect(lounge.reserved(ORG, ROOM)).toEqual([]);
+  });
+
+  it("reserve: 10 own pending is queue_limit, 50 pending is queue_full, a reservation counts like an item", async () => {
+    const mk = (n: number, m: string): LoungeItem[] =>
+      Array.from({ length: n }, (_, i) => ({
+        id: `i${m}${i}`,
+        trackId: `t${m}${i}`,
+        memberId: m,
+        durationMs: 600_000,
+      }));
+    const seedFull = (items: LoungeItem[]) => {
+      tracks = items.map((x) => ({
+        id: x.trackId,
+        title: "t",
+        artist: null,
+        duration_ms: 1,
+        hidden: false,
+      }));
+      members = [
+        { id: M1, display_name: "An" },
+        { id: "x", display_name: "X" },
+      ];
+      seed(items);
+    };
+    seedFull(mk(10, M1));
+    expect(await reserve()).toMatchObject({ status: 409, code: "queue_limit" });
+    seedFull(mk(50, "x"));
+    expect(await reserve()).toMatchObject({ status: 409, code: "queue_full" });
+    seedFull(mk(9, M1));
+    const a = await reserve();
+    expect(a.ok).toBe(true);
+    expect(await reserve()).toMatchObject({ status: 409, code: "queue_limit" });
+    if (a.ok) a.value.release();
+    expect((await reserve()).ok).toBe(true);
+  });
+
+  it("append: releases the reservation, appends last with the member id, one signal, returns the DTO", async () => {
+    seed([it1]);
+    const r = await reserve();
+    if (!r.ok) throw new Error("reserve");
+    expect(lounge.reserved(ORG, ROOM)).toEqual([M1]);
+    const a = await appendUploadedTrack(txDb, scope, ROOM, r.value, TRACK, deps, lounge);
+    expect(lounge.reserved(ORG, ROOM)).toEqual([]);
+    expect(signal).toHaveBeenCalledTimes(1);
+    expect(
+      a.ok && a.value?.queue.map((x) => [x.track.id, x.addedBy.memberId, x.addedBy.name]),
+    ).toEqual([
+      [T1, M1, "An"],
+      [T2, M1, "An"],
+    ]);
+    expect(lounge.get(ORG, ROOM)?.items.at(-1)).toMatchObject({ trackId: T2, memberId: M1 });
+  });
+
+  it("append after a UTC+7 day end: a new state with today's work date, the item plays at now", async () => {
+    seed([it1], T0, "2026-12-07");
+    const r = await reserve();
+    if (!r.ok) throw new Error("reserve");
+    const a = await appendUploadedTrack(txDb, scope, ROOM, r.value, TRACK, deps, lounge);
+    expect(a.ok && a.value?.queue.map((x) => x.track.id)).toEqual([T2]);
+    expect(lounge.get(ORG, ROOM)).toMatchObject({ workDate: WD, headStartedAtMs: T0 });
+  });
+
+  it("append in a room no longer a lounge, or disabled: value null, no queue write, reservation released", async () => {
+    for (const next of [{ lounge: false }, { disabled: true }]) {
+      const r = await reserve();
+      if (!r.ok) throw new Error("reserve");
+      room = { ...room, ...next };
+      const a = await appendUploadedTrack(txDb, scope, ROOM, r.value, TRACK, deps, lounge);
+      expect(a).toEqual({ ok: true, value: null });
+      expect(lounge.get(ORG, ROOM)).toBeUndefined();
+      expect(lounge.reserved(ORG, ROOM)).toEqual([]);
+      room = { disabled: false, lounge: true, has_jukebox: false };
+    }
+    expect(signal).not.toHaveBeenCalled();
   });
 });
