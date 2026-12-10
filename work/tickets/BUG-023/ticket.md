@@ -16,7 +16,7 @@
 | Attempts | 2 |
 | Created | 2026-12-10 |
 | Claimed by | — |
-| PR | https://github.com/mmlabs-online/simap/pull/418 |
+| PR | https://github.com/mmlabs-online/simap/pull/418, https://github.com/mmlabs-online/simap/pull/421 |
 
 ## Report
 Ming, 2026-12-10: "UI Annoument từ Admin gửi sẽ hiện dạng popup như thế này chứ k phải banner như hiện tại" (the
@@ -94,3 +94,4 @@ spec must be amended before or with the fix (spec wins, CLAUDE.md).
 - Done: design A (pixel office scene, cream card, tile strip, pixel chip, square list markers, "Read again" hint, pixel "Got it"); writing hints in the Admin publish form; spec NTF-02 updated. Same PR.
 - In progress / next: Ming reviews PR; check the pop-up on a real phone, light and dark.
 - Gotchas: the coffee counter sprite is clipped at the band bottom so it stays clear of ×; the dark accent uses text-pixel for AA.
+- 2026-12-10 — claude — design A PR https://github.com/mmlabs-online/simap/pull/421 (branch claude/bug-023-design-a-179691560220932; #418 had merged before the design change).
