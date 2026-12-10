@@ -8,6 +8,7 @@ import {
   validatePointsSettingsPut,
   validateRankingQuery,
   validateReversalBody,
+  validateUnlockBody,
 } from "./points";
 
 const U1 = "0b3f2c1e-5d4a-4b8e-9c7a-1f2e3d4c5b6a";
@@ -199,6 +200,26 @@ describe("validateKudosBody", () => {
     expect(validateKudosBody({ ...body, reason: "😀".repeat(200) }).ok).toBe(true);
     for (const reason of ["😀".repeat(201), "", "   ", "a\nb", "a\u0007b"]) {
       expect(validateKudosBody({ ...body, reason })).toEqual({ ok: false, field: "reason" });
+    }
+  });
+});
+
+describe("validateUnlockBody", () => {
+  it("accepts exactly a canonical request id", () => {
+    expect(validateUnlockBody({ requestId: U1 })).toEqual({ ok: true, value: { requestId: U1 } });
+  });
+
+  it("extra key, missing key, upper-case or non-uuid id, array, null -> body", () => {
+    for (const b of [
+      { requestId: U1, price: 1 },
+      {},
+      { requestId: U1.toUpperCase() },
+      { requestId: "nope" },
+      { requestId: 5 },
+      [U1],
+      null,
+    ]) {
+      expect(validateUnlockBody(b)).toEqual({ ok: false, field: "body" });
     }
   });
 });

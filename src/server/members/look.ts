@@ -1,4 +1,5 @@
 import "server-only";
+import { lockedLookKey, withOwnedVisible } from "@/lib/points/shop";
 import { parseStoredLookV2, refusedKey, wornRefs } from "@/lib/character-look/refs";
 import { LOOK_V2_KEYS, type LookOptions, type PixelLookV2 } from "@/lib/character-look/types";
 import { writeAudit } from "@/server/audit/write";
@@ -7,17 +8,20 @@ import { readLookOptions } from "@/server/character-options/look-options";
 import { withTx, type TxClient } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { grantProfileCompleteIfMet } from "@/server/points/auto";
+import { readLookShopState } from "@/server/points/unlock";
 import type { Db } from "./members";
 
 export type LookRefusal =
   | { ok: false; status: 404; code: "not_found" }
   | { ok: false; status: 403; code: "member_deactivated" }
-  | { ok: false; status: 422; code: "not_allowed" };
+  | { ok: false; status: 422; code: "not_allowed" }
+  | { ok: false; status: 422; code: "item_locked" };
 export type LookOutcome<T> = { ok: true; value: T } | LookRefusal;
 
 export const notFound = { ok: false, status: 404, code: "not_found" } as const;
 export const deactivated = { ok: false, status: 403, code: "member_deactivated" } as const;
 export const notAllowed = { ok: false, status: 422, code: "not_allowed" } as const;
+export const itemLocked = { ok: false, status: 422, code: "item_locked" } as const;
 
 /** Thrown inside a transaction to roll it back (including the seed safety net) and answer with a refusal. */
 export class LookAbort extends Error {
@@ -98,7 +102,12 @@ export function saveOwnLook(
   look: PixelLookV2,
 ): Promise<LookOutcome<PixelLookV2>> {
   return withLookLock(db, scope, sub, async (c, { memberId, opts, worn }) => {
-    if (refusedKey(look, worn, opts, LOOK_V2_KEYS) !== null) throw new LookAbort(notAllowed);
+    // PTS-09: an unlocked item stays wearable when hidden; a priced, unowned, unworn item is locked (points on).
+    const shop = await readLookShopState(c, scope, memberId);
+    if (refusedKey(look, worn, withOwnedVisible(opts, shop.owned), LOOK_V2_KEYS) !== null) {
+      throw new LookAbort(notAllowed);
+    }
+    if (lockedLookKey(look, worn, shop) !== null) throw new LookAbort(itemLocked);
     const { rows } = await orgQuery<{ id: string }>(
       c,
       scope,

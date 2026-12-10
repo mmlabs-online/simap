@@ -123,6 +123,15 @@ export function validateKudosBody(body: unknown): Result<KudosInput> {
   return { ok: true, value: { memberId: body.memberId, reason, requestId: body.requestId } };
 }
 
+export type UnlockInput = { requestId: string };
+
+/** PTS-09: the browser request id of one Unlock click (D168); the item is in the path, the price is never sent. */
+export function validateUnlockBody(body: unknown): Result<UnlockInput> {
+  if (!isRecord(body) || !hasExactKeys(body, ["requestId"])) return { ok: false, field: "body" };
+  if (!isCanonicalUuid(body.requestId)) return { ok: false, field: "body" };
+  return { ok: true, value: { requestId: body.requestId } };
+}
+
 export type ReversalInput = { ledgerId: string; reason: string; requestId: string };
 
 export function validateReversalBody(body: unknown): Result<ReversalInput> {

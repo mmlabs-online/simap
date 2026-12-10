@@ -285,3 +285,108 @@ describe("own look, reference form (db)", () => {
     expect(await getOwnLook(pool, m.scope, m.sub)).toEqual({ ok: true, value: v2 });
   });
 });
+
+describe("own look, priced items (db)", () => {
+  const LOCKED = { ok: false, status: 422, code: "item_locked" };
+  const price = (itemId: string, p: number | null) =>
+    pool.query("update wardrobe_items set price = $2 where id = $1", [itemId, p]);
+  const pointsOn = (orgId: string, on = true) =>
+    pool.query("insert into points_settings (org_id, enabled) values ($1, $2)", [orgId, on]);
+  const unlockRow = async (orgId: string, sub: string, itemId: string) => {
+    const mem = (
+      await pool.query("select id from members where org_id = $1 and sub = $2", [orgId, sub])
+    ).rows[0].id;
+    const led = (
+      await pool.query(
+        `insert into points_ledger (org_id, member_id, amount, source, ref, actor)
+         values ($1, $2, -5, 'purchase', $3, 'system') returning id`,
+        [orgId, mem, randomUUID()],
+      )
+    ).rows[0].id;
+    await pool.query(
+      "insert into wardrobe_unlocks (org_id, member_id, item_id, ledger_id) values ($1, $2, $3, $4)",
+      [orgId, mem, itemId, led],
+    );
+  };
+
+  it("priced item not unlocked, points on -> 422 item_locked; column and audit unchanged", async () => {
+    const m = await member();
+    const { id, look } = await ids(m.orgId);
+    await pointsOn(m.orgId);
+    await price(id("item.glasses"), 10);
+    expect(await saveOwnLook(pool, m.scope, m.sub, look({ face: id("item.glasses") }))).toEqual(
+      LOCKED,
+    );
+    expect((await cols(m.orgId, m.sub)).pixel_look_v2).toBeNull();
+    expect(await updates(m.orgId)).toHaveLength(0);
+  });
+
+  it("priced item unlocked -> saved", async () => {
+    const m = await member();
+    const { id, look } = await ids(m.orgId);
+    await pointsOn(m.orgId);
+    await price(id("item.glasses"), 10);
+    await unlockRow(m.orgId, m.sub, id("item.glasses"));
+    const want = look({ face: id("item.glasses") });
+    expect(await saveOwnLook(pool, m.scope, m.sub, want)).toEqual({ ok: true, value: want });
+  });
+
+  it("item worn before it was priced -> saved again; after changing it, wearing it again -> 422 item_locked", async () => {
+    const m = await member();
+    const { id, look } = await ids(m.orgId);
+    await pointsOn(m.orgId);
+    const worn = look({ face: id("item.glasses") });
+    expect((await saveOwnLook(pool, m.scope, m.sub, worn)).ok).toBe(true);
+    await price(id("item.glasses"), 10);
+    expect((await saveOwnLook(pool, m.scope, m.sub, worn)).ok).toBe(true);
+    expect((await saveOwnLook(pool, m.scope, m.sub, look())).ok).toBe(true);
+    expect(await saveOwnLook(pool, m.scope, m.sub, worn)).toEqual(LOCKED);
+  });
+
+  it("points off: priced visible item not unlocked -> saved; priced hidden item not worn and not owned -> 422 not_allowed", async () => {
+    const m = await member();
+    const { id, look } = await ids(m.orgId);
+    await pointsOn(m.orgId, false);
+    await price(id("item.glasses"), 10);
+    await price(id("item.peaked-cap"), 10);
+    await pool.query("update wardrobe_items set hidden = true where id = $1", [
+      id("item.peaked-cap"),
+    ]);
+    const want = look({ face: id("item.glasses") });
+    expect(await saveOwnLook(pool, m.scope, m.sub, want)).toEqual({ ok: true, value: want });
+    expect(
+      await saveOwnLook(pool, m.scope, m.sub, look({ headwear: id("item.peaked-cap") })),
+    ).toEqual(NOT_ALLOWED);
+  });
+
+  it("owned item later hidden -> saved; unowned hidden -> 422 not_allowed (not item_locked)", async () => {
+    const m = await member();
+    const { id, look } = await ids(m.orgId);
+    await pointsOn(m.orgId);
+    for (const k of ["item.glasses", "item.peaked-cap"]) {
+      await price(id(k), 10);
+      await pool.query("update wardrobe_items set hidden = true where id = $1", [id(k)]);
+    }
+    await unlockRow(m.orgId, m.sub, id("item.glasses"));
+    const want = look({ face: id("item.glasses") });
+    expect(await saveOwnLook(pool, m.scope, m.sub, want)).toEqual({ ok: true, value: want });
+    expect(
+      await saveOwnLook(pool, m.scope, m.sub, look({ headwear: id("item.peaked-cap") })),
+    ).toEqual(NOT_ALLOWED);
+  });
+
+  it("unknown ref and a locked ref together -> 422 not_allowed (checked first)", async () => {
+    const m = await member();
+    const { id, look } = await ids(m.orgId);
+    await pointsOn(m.orgId);
+    await price(id("item.glasses"), 10);
+    expect(
+      await saveOwnLook(
+        pool,
+        m.scope,
+        m.sub,
+        look({ face: id("item.glasses"), top: randomUUID() }),
+      ),
+    ).toEqual(NOT_ALLOWED);
+  });
+});
