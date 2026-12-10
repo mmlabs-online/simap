@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | S |
 | Areas | db, api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-10 |
-| Claimed by | claude@2026-12-10T03:16:01Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -49,5 +49,12 @@ A member learns from the bell (NTF-01) when a Manager or Admin approves or rejec
 
 ## Notes / answers from Ming
 Created 2026-12-10 at Ming's request ("tạo ticket báo cho người nhận khi duyệt/từ chối"), from batch 2026-12-09-2 Q1.
+Waiting for Ming: plan approval (High tier)
 
 ## Handoff
+
+### 2026-12-10 — claude — BLOCKED
+- Agent calls: 3, tokens ~182k (database-optimizer×1 opus 41k, api-platform-engineer×1 opus 51k, planner×1 opus 90k)
+- Done: consult (db, api) and plan.md (Status READY, ~250 changed lines, migration `20261210150000_mission_claim_notifications.sql`).
+- In progress / next: Ming approves the plan and decisions D-1..D-4 (plan.md → Decisions for Ming); then `/run SIM-188` implements.
+- Gotchas: `notifications.test.ts:334-342` pins the kind list to the SIM-146 migration and must be rewritten; `toNotificationDto` must whitelist `mission`; schema-check section and README may collide with SIM-184/185 (rebase, re-check timestamp and section number). Web Push does not carry the new kinds (only chat_mention), so the note never reaches a lock screen.
