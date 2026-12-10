@@ -61,7 +61,7 @@ const COLS = `id, title, artist, format, duration_ms, size_bytes, drive_file_id,
 export async function listTracks(
   db: Db,
   scope: OrgScope,
-  o: { includeHidden: boolean },
+  o: { includeHidden: boolean; sub: string },
 ): Promise<MusicLibraryDto> {
   const r = await orgQuery(
     db,
@@ -69,21 +69,27 @@ export async function listTracks(
     `select ${COLS.split(",")
       .map((c) => `t.${c.trim()}`)
       .join(", ")}, m.display_name as uploaded_by_name,
-            coalesce(m.status = 'deactivated', false) as uploaded_by_deactivated
+            coalesce(m.status = 'deactivated', false) as uploaded_by_deactivated,
+            coalesce(t.uploaded_by = $3, false) as mine
        from music_tracks t
        left join members m on m.org_id = t.org_id and m.sub = t.uploaded_by
       where t.org_id = $1 and t.deleted_at is null and ($2::boolean or not t.hidden)
       order by t.uploaded_at desc, t.id`,
-    [o.includeHidden],
+    [o.includeHidden, o.sub],
   );
   return {
     tracks: r.rows.map((row) => ({
       ...toTrackDto(toTrackRecord(row)),
       uploadedByName: (row.uploaded_by_name as string | null) ?? null,
       uploadedByDeactivated: row.uploaded_by_deactivated === true,
+      mine: row.mine === true,
     })),
     usedBytes: await libraryBytesUsed(db, scope),
     limitBytes: MUSIC_LIMITS.libraryBytes,
+    memberQuota: {
+      usedBytes: await memberBytesUsed(db, scope, o.sub),
+      limitBytes: MUSIC_LIMITS.memberBytes,
+    },
   };
 }
 

@@ -22,6 +22,7 @@ import {
   uploadOutcome,
   uploadQuery,
   uploaderLabel,
+  uploadedByText,
   visibleTracks,
   type UploadForm,
 } from "./music-state";
@@ -82,6 +83,18 @@ describe("music-state", () => {
     expect(storageLevel(0.899 * GB, GB)).toBe("ok");
     expect(storageLevel(0.9 * GB, GB)).toBe("near");
     expect(storageLevel(GB, GB)).toBe("full");
+  });
+  it("uploadedByText: name, null name, deactivated mark, UTC+7 date", () => {
+    const iso = "2026-03-05T17:30:00Z";
+    expect(uploadedByText("Nguyễn Văn Ánh", false, iso)).toBe(
+      "Uploaded by Nguyễn Văn Ánh on 06 Mar 2026, 00:30",
+    );
+    expect(uploadedByText(null, false, iso)).toBe(
+      "Uploaded by a former member on 06 Mar 2026, 00:30",
+    );
+    expect(uploadedByText("An", true, iso)).toBe(
+      "Uploaded by An on 06 Mar 2026, 00:30 · Deactivated",
+    );
   });
   it("uploaderLabel", () => {
     expect(uploaderLabel("Nguyễn Văn Ánh")).toBe("Nguyễn Văn Ánh");

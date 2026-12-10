@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { formatDuration } from "@/lib/music/format";
 import {
   MUSIC_LIMITS,
@@ -8,7 +8,12 @@ import {
   type MusicStateDto,
 } from "@/lib/music/types";
 import { musicCopy } from "../copy/music";
-import { LoungePanelView, LoungeQueueButton, type LoungePanelViewProps } from "./LoungePanel";
+import {
+  LoungePanelView,
+  LoungeQueueButton,
+  cancelOnEscape,
+  type LoungePanelViewProps,
+} from "./LoungePanel";
 
 const copy = musicCopy.lounge;
 const item = (n: number, over: Partial<LoungeItemDto> = {}): LoungeItemDto => ({
@@ -61,6 +66,17 @@ const props = (over: Partial<LoungePanelViewProps> = {}): LoungePanelViewProps =
     query: "",
     onQuery: noop,
     onAdd: noop,
+    onRetry: noop,
+  },
+  mine: {
+    open: false,
+    onToggle: noop,
+    status: "idle",
+    tracks: [],
+    confirmId: null,
+    onAskDelete: noop,
+    onCancelDelete: noop,
+    onDelete: noop,
     onRetry: noop,
   },
   ...over,
@@ -171,5 +187,109 @@ describe("LoungeQueueButton", () => {
     expect(out).toContain(copy.open(2));
     expect(out).toContain(`aria-label="${copy.openLabel(2)}"`);
     expect(out).toContain('aria-haspopup="dialog"');
+  });
+});
+
+const upl = {
+  uploadedBy: { name: "Nguyễn Văn Ánh", deactivated: false },
+  uploadedAt: "2026-03-05T17:30:00Z",
+};
+const AT = "06 Mar 2026, 00:30";
+const mineProps = (over: Partial<LoungePanelViewProps["mine"]> = {}) =>
+  props({
+    mine: {
+      ...props().mine,
+      open: true,
+      status: "ready",
+      tracks: [
+        { ...libTrack(1), mine: true, uploadedByName: "Me", uploadedAt: "2026-03-05T17:30:00Z" },
+        { ...libTrack(2), mine: false },
+      ],
+      ...over,
+    },
+  });
+
+describe("LoungePanelView uploader", () => {
+  it("now playing and every queue item show Added by and Uploaded by NAME on DATE", () => {
+    const html = render({ state: st([item(1, upl), item(2, upl)]) });
+    expect(html.split(`Uploaded by Nguyễn Văn Ánh on ${AT}`)).toHaveLength(4);
+    expect(html).toContain(copy.addedBy("Member 1"));
+  });
+  it("shows the deactivated mark and the former member text", () => {
+    const html = render({
+      state: st([
+        item(1, { uploadedBy: { name: null, deactivated: true }, uploadedAt: upl.uploadedAt }),
+      ]),
+    });
+    expect(html).toContain(`Uploaded by a former member on ${AT} · Deactivated`);
+  });
+  it("an item without uploader fields renders no uploader line", () => {
+    expect(render({ state: st([item(1)]) })).not.toContain("Uploaded by");
+  });
+  it("Add track rows show the uploader and upload date", () => {
+    const html = render({
+      checkedInHere: true,
+      add: {
+        ...props().add,
+        open: true,
+        status: "ready",
+        tracks: [{ ...libTrack(5), uploadedByName: "Binh", uploadedAt: "2026-03-05T17:30:00Z" }],
+      },
+    });
+    expect(html).toContain(`Uploaded by Binh on ${AT}`);
+  });
+});
+
+describe("LoungePanelView my uploads", () => {
+  it("My uploads shows for a viewer not checked in, and its toggle has aria-expanded/aria-controls", () => {
+    const html = render({ checkedInHere: false });
+    expect(html).toContain(`>${copy.mineOpen}<`);
+    expect(html).toMatch(/aria-expanded="false"[^>]*aria-controls="[^"]+"/);
+    expect(renderToStaticMarkup(<LoungePanelView {...mineProps()} />)).toContain(copy.mineClose);
+  });
+  it("My uploads lists only mine; no Delete markup for others' tracks", () => {
+    const html = renderToStaticMarkup(<LoungePanelView {...mineProps()} />);
+    expect(html).toContain(copy.deleteOwnLabel("Song 1"));
+    expect(html).not.toContain(copy.deleteOwnLabel("Song 2"));
+    expect(html.split("data-own-track-id").length - 1).toBe(1);
+  });
+  it("is empty without own tracks", () => {
+    const html = renderToStaticMarkup(
+      <LoungePanelView {...mineProps({ tracks: [{ ...libTrack(2), mine: false }] })} />,
+    );
+    expect(html).toContain(copy.mineEmpty);
+  });
+  it("Delete my upload opens an inline confirm in place of the row's Delete button", () => {
+    const html = renderToStaticMarkup(<LoungePanelView {...mineProps({ confirmId: "t1" })} />);
+    expect(html).toContain(musicCopy.delete.body("Song 1"));
+    expect(html).toContain(copy.deleteQueueNote);
+    expect(html).toContain(`>${copy.deleteKeep}<`);
+    expect(html).not.toContain("data-own-track-id");
+  });
+  it("confirm is a labelled group with a Keep button", () => {
+    const html = renderToStaticMarkup(<LoungePanelView {...mineProps({ confirmId: "t1" })} />);
+    const label = /role="group" aria-labelledby="([^"]+)"/.exec(html)![1]!;
+    expect(html).toContain(`id="${label}"`);
+    expect(html).toContain("data-own-keep");
+  });
+});
+
+describe("cancelOnEscape", () => {
+  const fake = (key: string) => ({ key, preventDefault: vi.fn(), stopPropagation: vi.fn() });
+  it("Escape prevents default, stops propagation and cancels once", () => {
+    const e = fake("Escape");
+    const onCancel = vi.fn();
+    cancelOnEscape(e, onCancel);
+    expect(e.preventDefault).toHaveBeenCalledTimes(1);
+    expect(e.stopPropagation).toHaveBeenCalledTimes(1);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+  it.each(["Enter", "Tab"])("%s does nothing", (key) => {
+    const e = fake(key);
+    const onCancel = vi.fn();
+    cancelOnEscape(e, onCancel);
+    expect(e.preventDefault).not.toHaveBeenCalled();
+    expect(e.stopPropagation).not.toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
   });
 });

@@ -8,8 +8,8 @@ const copy = musicCopy.picker;
 
 type PickerTrack = { id: string; title: string; artist: string | null; hidden?: boolean };
 
-export type TrackPickerProps = {
-  tracks: readonly PickerTrack[];
+export type TrackPickerProps<T extends PickerTrack = PickerTrack> = {
+  tracks: readonly T[];
   excludeIds: ReadonlySet<string> | readonly string[];
   query: string;
   onQuery: (q: string) => void;
@@ -21,10 +21,12 @@ export type TrackPickerProps = {
   /** The button's accessible name for a track, e.g. "Add X to the playlist". */
   actionLabel: (title: string) => string;
   emptyText?: string;
+  /** An extra caption line per track (e.g. the uploader); it also describes the button. */
+  meta?: (t: T) => string | null;
 };
 
 /** Search box and result list over library tracks. Controlled and neutral: the caller decides what picking does. */
-export function TrackPicker(p: TrackPickerProps) {
+export function TrackPicker<T extends PickerTrack>(p: TrackPickerProps<T>) {
   const id = useId();
   const results = searchTracks(p.tracks, p.query, p.excludeIds);
   const blocked = p.busy || p.disabledNote !== undefined;
@@ -53,30 +55,45 @@ export function TrackPicker(p: TrackPickerProps) {
         </p>
       ) : (
         <ul className="flex flex-col gap-1">
-          {results.map((t) => (
-            <li key={t.id}>
-              <Button
-                variant="tonal"
-                fullWidth
-                className="justify-start whitespace-normal!"
-                aria-label={p.actionLabel(t.title)}
-                aria-disabled={blocked || undefined}
-                aria-describedby={p.disabledNote ? noteId : undefined}
-                onClick={() => {
-                  if (!blocked) p.onPick(t.id);
-                }}
-              >
-                <span className="flex min-w-0 flex-col items-start py-1 text-left">
-                  <span className={`max-w-full ${CLIP}`}>{t.title}</span>
-                  {t.artist && (
-                    <span className={`max-w-full text-caption text-text-secondary ${CLIP}`}>
-                      {t.artist}
-                    </span>
-                  )}
-                </span>
-              </Button>
-            </li>
-          ))}
+          {results.map((t) => {
+            const meta = p.meta?.(t) ?? null;
+            const metaId = `${id}-meta-${t.id}`;
+            const describedBy = [p.disabledNote ? noteId : null, meta ? metaId : null]
+              .filter(Boolean)
+              .join(" ");
+            return (
+              <li key={t.id}>
+                <Button
+                  variant="tonal"
+                  fullWidth
+                  className="justify-start whitespace-normal!"
+                  aria-label={p.actionLabel(t.title)}
+                  aria-disabled={blocked || undefined}
+                  aria-describedby={describedBy || undefined}
+                  onClick={() => {
+                    if (!blocked) p.onPick(t.id);
+                  }}
+                >
+                  <span className="flex min-w-0 flex-col items-start py-1 text-left">
+                    <span className={`max-w-full ${CLIP}`}>{t.title}</span>
+                    {t.artist && (
+                      <span className={`max-w-full text-caption text-text-secondary ${CLIP}`}>
+                        {t.artist}
+                      </span>
+                    )}
+                    {meta && (
+                      <span
+                        id={metaId}
+                        className="max-w-full break-words text-caption text-text-secondary"
+                      >
+                        {meta}
+                      </span>
+                    )}
+                  </span>
+                </Button>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

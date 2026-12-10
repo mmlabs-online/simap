@@ -170,7 +170,7 @@ describe("member upload", () => {
       licenceConfirmed: true,
       source: "lounge",
     });
-    const lib = await listTracks(pool, f.scope, { includeHidden: false });
+    const lib = await listTracks(pool, f.scope, { includeHidden: false, sub: u.sub });
     expect(lib.tracks[0]).toMatchObject({
       id: row.id,
       source: "lounge",
@@ -180,7 +180,15 @@ describe("member upload", () => {
     const q = f.lounge.get(f.orgId, f.roomId)?.items ?? [];
     expect(q.at(-1)).toMatchObject({ trackId: row.id, memberId: u.id });
     expect(r.value.state?.queue.at(-1)?.track.id).toBe(row.id);
-    expect(r.value.track).toMatchObject({ source: "lounge", uploadedByName: "Test Member" });
+    expect(r.value.track).toMatchObject({
+      source: "lounge",
+      uploadedByName: "Test Member",
+      mine: true,
+    });
+    expect(r.value.state?.queue.at(-1)).toMatchObject({
+      uploadedBy: { name: "Test Member", deactivated: false },
+      uploadedAt: new Date(row.uploaded_at).toISOString(),
+    });
     expect(signal).toHaveBeenCalledTimes(1);
     expect(f.lounge.reserved(f.orgId, f.roomId)).toEqual([]);
   });

@@ -46,12 +46,16 @@ export type MusicLibraryTrackDto = MusicTrackDto & {
   uploadedByName: string | null;
   /** The uploader's member row is deactivated (the name is still returned); false when there is no member row. */
   uploadedByDeactivated: boolean;
+  /** The caller uploaded this track (the server compares `uploaded_by` with the token's sub). A display gate only: the delete route decides. */
+  mine?: boolean;
 };
 
 export type MusicLibraryDto = {
   tracks: MusicLibraryTrackDto[];
   usedBytes: number;
   limitBytes: number;
+  /** The caller's own live lounge uploads, hidden included, against the per-member limit (OQ-179). */
+  memberQuota?: { usedBytes: number; limitBytes: number };
 };
 
 /** Response of the lounge member upload: the new library track and the lounge state (null: see the route). */
@@ -70,6 +74,9 @@ export type LoungeItemDto = {
   id: string;
   track: JukeboxTrackDto;
   addedBy: { memberId: string; name: string };
+  /** Who uploaded the track (name null when no member row exists) and when (ISO 8601), resolved by the server. */
+  uploadedBy?: { name: string | null; deactivated: boolean };
+  uploadedAt?: string;
 };
 
 /**

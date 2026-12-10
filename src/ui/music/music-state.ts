@@ -1,4 +1,4 @@
-import { contentTypeFor, titleFromFileName } from "@/lib/music/format";
+import { contentTypeFor, formatUploadedAt, titleFromFileName } from "@/lib/music/format";
 import { MUSIC_LIMITS, type MusicLibraryTrackDto } from "@/lib/music/types";
 import type { Tier } from "@/lib/tier";
 import { validateTrackPatch, validateUploadQuery } from "@/lib/validate/music";
@@ -26,6 +26,11 @@ export const tabCounts = (tracks: readonly MusicLibraryTrackDto[], memberOnly = 
 
 export const uploaderLabel = (name: string | null): string =>
   name ?? musicCopy.list.unknownUploader;
+
+/** "Uploaded by NAME on DATE", plus " · Deactivated" for a deactivated uploader (text, not colour). */
+export const uploadedByText = (name: string | null, deactivated: boolean, iso: string): string =>
+  musicCopy.list.uploadedBy(uploaderLabel(name), formatUploadedAt(iso)) +
+  (deactivated ? ` · ${musicCopy.list.deactivatedMark}` : "");
 
 export type StorageLevel = "ok" | "near" | "full";
 

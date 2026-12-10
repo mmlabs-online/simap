@@ -34,7 +34,13 @@ export async function uploadToLounge(
     scope,
     roomId,
     reservation,
-    { id: dto.id, title: dto.title, artist: dto.artist, durationMs: dto.durationMs },
+    {
+      id: dto.id,
+      title: dto.title,
+      artist: dto.artist,
+      durationMs: dto.durationMs,
+      uploadedAt: dto.uploadedAt,
+    },
     deps,
     lounge,
   );
@@ -46,6 +52,7 @@ export async function uploadToLounge(
         ...dto,
         uploadedByName: reservation.member.displayName,
         uploadedByDeactivated: false,
+        mine: true,
       },
       state,
     },

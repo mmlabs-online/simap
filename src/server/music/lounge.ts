@@ -44,8 +44,13 @@ export type LoungeResult<T> = { ok: true; value: T } | LoungeRefusal;
 // jukebox lock; the append takes the room task and only reads.
 // Nothing here logs ids or state (no member id plus track id pair), and no audit row is written for a queue edit (PRE-15 Queue storage).
 
-type Facts = { tracks: Map<string, JukeboxTrackDto>; names: Map<string, string> };
-const noFacts = (): Facts => ({ tracks: new Map(), names: new Map() });
+type Upload = { name: string | null; deactivated: boolean; at: string };
+type Facts = {
+  tracks: Map<string, JukeboxTrackDto>;
+  names: Map<string, string>;
+  uploads: Map<string, Upload>;
+};
+const noFacts = (): Facts => ({ tracks: new Map(), names: new Map(), uploads: new Map() });
 
 function dtoOf(roomId: string, s: LoungeState | undefined, f: Facts, now: number): MusicStateDto {
   const queue: LoungeItemDto[] = [];
@@ -53,7 +58,16 @@ function dtoOf(roomId: string, s: LoungeState | undefined, f: Facts, now: number
     const track = f.tracks.get(it.trackId);
     const name = f.names.get(it.memberId);
     if (track && name !== undefined) {
-      queue.push({ id: it.id, track, addedBy: { memberId: it.memberId, name } });
+      const up = f.uploads.get(it.trackId);
+      queue.push({
+        id: it.id,
+        track,
+        addedBy: { memberId: it.memberId, name },
+        ...(up && {
+          uploadedBy: { name: up.name, deactivated: up.deactivated },
+          uploadedAt: up.at,
+        }),
+      });
     }
   }
   const head = queue[0];
@@ -80,10 +94,17 @@ async function factsOf(db: Query, scope: OrgScope, items: LoungeItem[]) {
     artist: string | null;
     duration_ms: number;
     hidden: boolean;
+    uploaded_at: Date | string;
+    uploaded_by_name: string | null;
+    uploaded_by_deactivated: boolean;
   }>(
     db,
     scope,
-    "select id, title, artist, duration_ms, hidden from music_tracks where org_id = $1 and id = any($2::uuid[]) and deleted_at is null",
+    `select t.id, t.title, t.artist, t.duration_ms, t.hidden, t.uploaded_at, m.display_name as uploaded_by_name,
+            coalesce(m.status = 'deactivated', false) as uploaded_by_deactivated
+       from music_tracks t
+       left join members m on m.org_id = t.org_id and m.sub = t.uploaded_by
+      where t.org_id = $1 and t.id = any($2::uuid[]) and t.deleted_at is null`,
     [trackIds],
   );
   const m = await orgQuery<{ id: string; display_name: string }>(
@@ -96,6 +117,11 @@ async function factsOf(db: Query, scope: OrgScope, items: LoungeItem[]) {
   for (const r of t.rows) {
     if (!r.hidden) {
       f.tracks.set(r.id, { id: r.id, title: r.title, artist: r.artist, durationMs: r.duration_ms });
+      f.uploads.set(r.id, {
+        name: r.uploaded_by_name,
+        deactivated: r.uploaded_by_deactivated === true,
+        at: new Date(r.uploaded_at).toISOString(),
+      });
     }
   }
   for (const r of m.rows) f.names.set(r.id, r.display_name);
@@ -244,7 +270,13 @@ export function addToLounge(
         c,
       ): Promise<
         | LoungeRefusal
-        | { ok: true; item: Omit<LoungeItem, "id">; track: JukeboxTrackDto; name: string }
+        | {
+            ok: true;
+            item: Omit<LoungeItem, "id">;
+            track: JukeboxTrackDto;
+            name: string;
+            upload: Upload;
+          }
       > => {
         const t = isCanonicalUuid(trackId)
           ? await orgQuery<{
@@ -252,10 +284,17 @@ export function addToLounge(
               title: string;
               artist: string | null;
               duration_ms: number;
+              uploaded_at: Date | string;
+              uploaded_by_name: string | null;
+              uploaded_by_deactivated: boolean;
             }>(
               c,
               scope,
-              "select hidden, title, artist, duration_ms from music_tracks where org_id = $1 and id = $2 and deleted_at is null for share",
+              `select t.hidden, t.title, t.artist, t.duration_ms, t.uploaded_at, m.display_name as uploaded_by_name,
+                      coalesce(m.status = 'deactivated', false) as uploaded_by_deactivated
+                 from music_tracks t
+                 left join members m on m.org_id = t.org_id and m.sub = t.uploaded_by
+                where t.org_id = $1 and t.id = $2 and t.deleted_at is null for share of t`,
               [trackId],
             )
           : { rows: [] };
@@ -270,6 +309,11 @@ export function addToLounge(
           item: { trackId, memberId: member.id, durationMs: tr.duration_ms },
           track: { id: trackId, title: tr.title, artist: tr.artist, durationMs: tr.duration_ms },
           name: member.display_name,
+          upload: {
+            name: tr.uploaded_by_name,
+            deactivated: tr.uploaded_by_deactivated === true,
+            at: new Date(tr.uploaded_at).toISOString(),
+          },
         };
       },
     );
@@ -288,6 +332,7 @@ export function addToLounge(
     signalRoomLocal(org, roomId, "music");
     n.facts.tracks.set(out.track.id, out.track);
     n.facts.names.set(out.item.memberId, out.name);
+    n.facts.uploads.set(out.track.id, out.upload);
     return { ok: true, value: dtoOf(roomId, plan.next, n.facts, now) };
   });
 }
@@ -342,7 +387,7 @@ export function appendUploadedTrack(
   scope: OrgScope,
   roomId: string,
   reservation: UploadReservation,
-  track: JukeboxTrackDto,
+  track: JukeboxTrackDto & { uploadedAt: string },
   deps: PlaybackDeps = getPlayback(),
   lounge: LoungeStore = getLounge(),
 ): Promise<LoungeResult<MusicStateDto | null>> {
@@ -381,8 +426,14 @@ export function appendUploadedTrack(
       }
       lounge.set(org, roomId, plan.next);
       signalRoomLocal(org, roomId, "music");
-      n.facts.tracks.set(track.id, track);
+      const { uploadedAt, ...jukebox } = track;
+      n.facts.tracks.set(track.id, jukebox);
       n.facts.names.set(reservation.member.id, reservation.member.displayName);
+      n.facts.uploads.set(track.id, {
+        name: reservation.member.displayName,
+        deactivated: false,
+        at: uploadedAt,
+      });
       return { ok: true, value: dtoOf(roomId, plan.next, n.facts, now) };
     },
   );

@@ -17,7 +17,10 @@ export const GET = withAuth(
   async (_req, ctx) => {
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
-    const out = await listTracks(pool, ctx.scope, { includeHidden: ctx.tier === "admin" });
+    const out = await listTracks(pool, ctx.scope, {
+      includeHidden: ctx.tier === "admin",
+      sub: ctx.sub,
+    });
     return Response.json(out, { headers: NO_STORE });
   },
   { tier: "user" },

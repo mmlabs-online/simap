@@ -91,6 +91,32 @@ const audits = async (orgId: string, action: string) =>
     .rows;
 
 describe("listTracks source", () => {
+  it("listTracks mine and memberQuota", async () => {
+    const o = newOrg();
+    const other = newOrg();
+    const OTHER_SUB = randomUUID();
+    const lounge = async (orgId: string, by: string, size: number, extra = "") => {
+      const id = await insertTrack(orgId, { sizeBytes: size, uploadedBy: by });
+      await pool.query(`update music_tracks set source = 'lounge' ${extra} where id = $1`, [id]);
+      return id;
+    };
+    const mine = await lounge(o.orgId, SUB, 10);
+    await lounge(o.orgId, SUB, 100).then((id) =>
+      pool.query("update music_tracks set hidden = true where id = $1", [id]),
+    );
+    await lounge(o.orgId, SUB, 1000, ", deleted_at = now(), deleted_by = uploaded_by");
+    await insertTrack(o.orgId, { sizeBytes: 10_000 });
+    await lounge(o.orgId, OTHER_SUB, 100_000);
+    await lounge(other.orgId, SUB, 1_000_000);
+    const admin = await listTracks(pool, o.scope, { includeHidden: true, sub: SUB });
+    expect(admin.memberQuota).toEqual({ usedBytes: 110, limitBytes: 100 * 1024 * 1024 });
+    expect(admin.tracks.filter((t) => t.mine).length).toBe(3);
+    const member = await listTracks(pool, o.scope, { includeHidden: false, sub: OTHER_SUB });
+    expect(member.tracks.filter((t) => t.mine).length).toBe(1);
+    expect(member.memberQuota?.usedBytes).toBe(100_000);
+    expect(admin.tracks.find((t) => t.id === mine)?.mine).toBe(true);
+  });
+
   it("returns source for admin and lounge rows", async () => {
     const o = newOrg();
     const d = drive();
@@ -102,7 +128,7 @@ describe("listTracks source", () => {
        values ($1, 'L', 'mp3', 1000, 1, $2, $3, $4, now(), $4, 'lounge')`,
       [o.orgId, `drive${randomUUID().replaceAll("-", "")}`, "b".repeat(64), SUB],
     );
-    const l = await listTracks(pool, o.scope, { includeHidden: true });
+    const l = await listTracks(pool, o.scope, { includeHidden: true, sub: SUB });
     expect(l.tracks.map((t) => [t.title, t.source]).sort()).toEqual([
       ["L", "lounge"],
       ["Song", "admin"],
@@ -148,7 +174,9 @@ describe("uploadTrack", () => {
     await insertTrack(o.orgId, { sizeBytes: GIB - 10, hidden: true });
     const d = drive();
     expect((await uploadTrack(pool, d.getter, o.scope, SUB, input(10))).ok).toBe(true);
-    expect((await listTracks(pool, o.scope, { includeHidden: true })).usedBytes).toBe(GIB);
+    expect((await listTracks(pool, o.scope, { includeHidden: true, sub: SUB })).usedBytes).toBe(
+      GIB,
+    );
     const d2 = drive();
     expect(await uploadTrack(pool, d2.getter, o.scope, SUB, input(1))).toEqual({
       ok: false,
@@ -175,7 +203,9 @@ describe("uploadTrack", () => {
     expect(rs.filter((r) => r.ok)).toHaveLength(1);
     expect(rs.filter((r) => !r.ok)).toEqual([{ ok: false, status: 409, code: "library_full" }]);
     expect(d.deleteFile).toHaveBeenCalledTimes(1);
-    expect((await listTracks(pool, o.scope, { includeHidden: true })).tracks).toHaveLength(2);
+    expect(
+      (await listTracks(pool, o.scope, { includeHidden: true, sub: SUB })).tracks,
+    ).toHaveLength(2);
   });
 });
 
@@ -186,10 +216,10 @@ describe("listTracks", () => {
     const t1 = await insertTrack(a.orgId, { title: "Shown" });
     const t2 = await insertTrack(a.orgId, { title: "Hidden", hidden: true });
     await insertTrack(b.orgId, { title: "Other" });
-    const adm = await listTracks(pool, a.scope, { includeHidden: true });
+    const adm = await listTracks(pool, a.scope, { includeHidden: true, sub: SUB });
     expect(adm.tracks.map((t) => t.id).sort()).toEqual([t1, t2].sort());
     expect(adm.limitBytes).toBe(GIB);
-    const mem = await listTracks(pool, a.scope, { includeHidden: false });
+    const mem = await listTracks(pool, a.scope, { includeHidden: false, sub: SUB });
     expect(mem.tracks.map((t) => t.id)).toEqual([t1]);
     expect(mem.usedBytes).toBe(2000);
     expect(JSON.stringify(adm)).not.toMatch(/driveFileId|etag/);
@@ -215,9 +245,9 @@ describe("listTracks uploadedByName", () => {
       "insert into members (org_id, sub, email, display_name) values ($1, $2, $3, $4)",
       [b.orgId, randomUUID(), `${randomUUID()}@x.test`, "Someone Else"],
     );
-    const la = await listTracks(pool, a.scope, { includeHidden: true });
+    const la = await listTracks(pool, a.scope, { includeHidden: true, sub: SUB });
     expect(la.tracks.find((t) => t.id === named)?.uploadedByName).toBe("Nguyễn Văn Ánh");
-    const lb = await listTracks(pool, b.scope, { includeHidden: true });
+    const lb = await listTracks(pool, b.scope, { includeHidden: true, sub: SUB });
     expect(lb.tracks.find((t) => t.id === orphan)?.uploadedByName).toBeNull();
   });
 });
@@ -242,7 +272,7 @@ describe("listTracks uploadedByDeactivated", () => {
         [o.orgId, sub, `${randomUUID()}@x.test`, name, status],
       );
     }
-    const l = await listTracks(pool, o.scope, { includeHidden: true });
+    const l = await listTracks(pool, o.scope, { includeHidden: true, sub: SUB });
     const by = (id: string) => l.tracks.find((t) => t.id === id)!;
     expect(by(ids.gone)).toMatchObject({
       uploadedByDeactivated: true,
@@ -537,7 +567,7 @@ describe("deleteTrack", () => {
     const d = drive();
     expect((await uploadTrack(pool, d.getter, o.scope, SUB, input(5))).ok).toBe(false);
     expect((await deleteTrack(pool, d.getter, o.scope, admin, big)).ok).toBe(true);
-    expect((await listTracks(pool, o.scope, { includeHidden: true })).usedBytes).toBe(10);
+    expect((await listTracks(pool, o.scope, { includeHidden: true, sub: SUB })).usedBytes).toBe(10);
     expect((await uploadTrack(pool, d.getter, o.scope, SUB, input(5))).ok).toBe(true);
   });
 
@@ -566,7 +596,7 @@ describe("deleteTrack", () => {
     const t = await insertTrack(o.orgId, { deleted: true });
     const d = drive();
     for (const includeHidden of [true, false])
-      expect((await listTracks(pool, o.scope, { includeHidden })).tracks).toEqual([]);
+      expect((await listTracks(pool, o.scope, { includeHidden, sub: SUB })).tracks).toEqual([]);
     const openFile = vi.fn();
     const etag = `"${"b".repeat(64)}"`;
     for (const ifNoneMatch of [null, etag])

@@ -25,6 +25,8 @@ export function useLoungePanel(o: {
   const [ui, setUi] = useState<LoungeUi>(IDLE_LOUNGE_UI);
   const [query, setQuery] = useState("");
   const [addOpen, setAddOpen] = useState(false);
+  const [mineOpen, setMineOpen] = useState(false);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
   const library = useTrackLibrary(o.musicApi);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -42,12 +44,13 @@ export function useLoungePanel(o: {
     () =>
       createLoungeActions({
         api: o.loungeApi,
+        removeTrack: (id) => o.musicApi.remove(id),
         refresh: () => latest.current.refresh(),
         reloadLibrary: () => latest.current.reload(),
         refreshPresence: () => latest.current.refreshPresence(),
         set: (p) => setUi((u) => ({ ...u, ...p })),
       }),
-    [o.loungeApi],
+    [o.loungeApi, o.musicApi],
   );
 
   // After a remove the focused button is gone: move focus to the neighbour's Remove button or the heading.
@@ -61,10 +64,42 @@ export function useLoungePanel(o: {
     setUi((u) => ({ ...u, focus: null }));
   }, [focus, o.state]);
 
+  // After deleting an own upload: focus the next own row's Delete button, or the My uploads toggle when none is left.
+  const { ownFocus } = ui;
+  useEffect(() => {
+    if (!ownFocus || library.tracks.some((t) => t.id === ownFocus.removed)) return;
+    const next = ownFocus.next
+      ? document.querySelector<HTMLElement>(`[data-own-track-id="${CSS.escape(ownFocus.next)}"]`)
+      : null;
+    (next ?? document.querySelector<HTMLElement>("[data-mine-toggle]"))?.focus();
+    setUi((u) => ({ ...u, ownFocus: null }));
+  }, [ownFocus, library.tracks]);
+
   const toggleAdd = () => {
     setAddOpen((v) => !v);
+    setMineOpen(false);
+    setConfirmId(null);
+    library.load();
+  };
+  const toggleMine = () => {
+    setMineOpen((v) => !v);
+    setAddOpen(false);
+    setConfirmId(null);
     library.load();
   };
 
-  return { ui, actions, library, query, setQuery, addOpen, toggleAdd, headingRef };
+  return {
+    ui,
+    actions,
+    library,
+    query,
+    setQuery,
+    addOpen,
+    toggleAdd,
+    mineOpen,
+    toggleMine,
+    confirmId,
+    setConfirmId,
+    headingRef,
+  };
 }
