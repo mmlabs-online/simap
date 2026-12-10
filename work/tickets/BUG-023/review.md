@@ -157,3 +157,53 @@ None.
 
 ### Follow-ups (out of scope)
 - None new.
+
+## Attempt 3 — 2026-12-10
+Verdict: PASS
+
+### Checks (run by reviewer)
+Whole branch at `8964a04`, diff base `origin/main`.
+- `pnpm format:check` — exit 0, "All matched files use the correct format."
+- `pnpm typecheck` — exit 0
+- `pnpm check:layers` — exit 0, "2089 files, no violations"
+- `pnpm test` — exit 0, Test Files 818 passed | 1 skipped; Tests 8347 passed | 7 skipped (8354); includes
+  `src/lib/color/tokens.test.ts`
+- `pnpm build` — exit 0
+- `pnpm test:db` — CI-only; no schema or query change on this branch.
+
+Matches impl-log Attempt 3 (8346 → 8347 tests: one new test).
+
+### Acceptance criteria
+- [x] Attempt-2 Issue 1 (dark contrast of the title accent): `src/app/globals.css:462-465` adds
+  `[data-theme="dark"] .wn-title .aw-serif { color: var(--color-text-pixel); }`, and `AnnouncementCard.tsx:62` puts
+  `wn-title` on the h2. The theme is applied through `<html data-theme>` (`globals.css:8,15`), so the selector is
+  correct. `text-pixel` on `cream` is a registered normal-text (4.5:1) pair in `tokens.test.ts:140`, and that test is
+  green. In light mode the accent stays `pixel-primary`, which is 5.81:1 on cream. Tests: `AnnouncementCard.test.tsx`
+  checks that the h2 has the `wn-title` class, and the new test "dark theme: the title accent uses the text-pixel
+  token" checks the CSS rule. Screenshot card-dark-390.png shows "here" in light text that reads clearly.
+- [x] Nit from attempt 2 (× covering the coffee machine): `officeScene.ts:24` moves `counter.coffee` from `top: 20`
+  to `top: 52`. In card-light-1200.png and card-dark-390.png the machine is fully below the × tile, so spec
+  `docs/spec-v1.md:1366` ("none sits under the ×") is now true. The bottom of the sprite is clipped by the band, which
+  is acceptable.
+- [x] Nit from attempt 2 (template literal): `AnnouncementCard.tsx:76` is now a plain string.
+- [x] All attempt-1/2 criteria (design A fidelity, atlas frames, behaviour/a11y, read-again hint, Admin form hints,
+  spec) are unchanged by this commit. Only the h2 class, the CSS rule and one scene coordinate changed, and all
+  their tests are green.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found. R1: check:layers is clean. R2/R3/R6/R7: no schema, env, query or route change. R4: the commit
+touches only the files named in the rework brief (globals.css, AnnouncementCard, its test, officeScene, work files).
+R5: the new rule has a test.
+
+### Blockers from review agents
+None. No trigger path changed.
+
+### Nits (do not block)
+- The new CSS test matches the source text of `globals.css` with a regex, so a reformat would break it while the
+  behaviour stays the same. It is acceptable at this test level.
+
+### Follow-ups (out of scope)
+- None.

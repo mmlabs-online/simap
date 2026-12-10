@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | REVIEW |
+| State | DONE |
 | Severity | S3 |
 | Priority | P2 |
 | Size | M |
@@ -88,3 +88,9 @@ spec must be amended before or with the fix (spec wins, CLAUDE.md).
 - Done: Modal pop-up replaces the shell strip; spec OQ-170/NTF-02/SHL-01 amended; D184. Batch fix PR https://github.com/mmlabs-online/simap/pull/418 (with the other BUG-023..025 fixes).
 - In progress / next: Ming reviews and merges; post-merge visual checks listed in the PR.
 - Gotchas: screenshots were static renders (no icon font); see impl-log.
+
+### 2026-12-10 — claude — DONE (Ming's design feedback)
+- Agent calls: implementer×2, reviewer×2 (attempt 2 REWORK: dark-theme contrast of the title accent; attempt 3 PASS).
+- Done: design A (pixel office scene, cream card, tile strip, pixel chip, square list markers, "Read again" hint, pixel "Got it"); writing hints in the Admin publish form; spec NTF-02 updated. Same PR.
+- In progress / next: Ming reviews PR; check the pop-up on a real phone, light and dark.
+- Gotchas: the coffee counter sprite is clipped at the band bottom so it stays clear of ×; the dark accent uses text-pixel for AA.
