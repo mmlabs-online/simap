@@ -47,7 +47,7 @@ Ming, 2026-12-10: "theo mặc định hết": OQ-186 to OQ-193 answered with the
 ## Handoff
 
 ### 2026-12-10 — claude — DONE
-- Agent calls: 3 (planner×1 sonnet ~41k, implementer×1 default ~43k, reviewer×1 default ~60k; ~144k; in/out split not reported). Fast lane: no consult.
+- Agent calls: 3 (planner×1 sonnet ~41k, implementer×1 default ~43k, reviewer×1 default ~38k; ~122k; in/out split not reported). Fast lane: no consult.
 - Done: generator, sprite, CookieIcon, style guide entry; review attempt 1 PASS. PR opened (medium).
 - In progress / next: Ming approves the art (preview in the PR) and merges.
 - Gotchas: `pnpm sprites:pack` cannot run fully here (source sheets missing); 🍪 remains in the chat emoji picker (pre-existing).
