@@ -53,3 +53,43 @@ None
 
 ### Follow-ups (out of scope)
 - A DOM-level test harness for hooks such as `usePixelLook` would have caught Issue 1 (impl-log already notes that the hook has no automated test).
+
+## Attempt 2 — 2026-12-10
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0, all files in the correct format (2183 files)
+- `pnpm typecheck && pnpm check:layers`: exit 0. check-layers: 2077 files, no violations
+- `pnpm test`: exit 0. Test Files 811 passed, 1 skipped (812). Tests 8286 passed, 7 skipped (8293). Matches impl-log attempt 2.
+- `pnpm build`: exit 0
+- `pnpm test:db`: CI only. No server, SQL or route change in this diff.
+
+### Attempt 1 issues
+- Issue 1 (🔴, owned hidden items drawn without art): fixed. `src/ui/portal/usePixelLook.ts:48` memo deps are now `[state.dtos, state.saved, state.shop.owned]`, so `pickerSheetRefs` is recomputed when the owned list arrives or reloads. `useWornSheets` keys on ref content, so no extra loads. Pure rule test "pickerSheetRefs includes an owned hidden item with a sheet" passes.
+- Issue 2 (🟡, negative "Balance after"): fixed. `src/ui/portal/WardrobeUnlockDialog.tsx:45` renders the line only when `p.spend !== null && p.check.ok`; `WardrobeUnlockDialog.test.tsx` › "short balance: …" now asserts "Balance after" is absent, and passes.
+
+### Acceptance criteria
+- [x] An Admin sets and clears a price and sees it in the list. Evidence unchanged from attempt 1 (`characters-state.test.ts`, `CharactersView.test.tsx`, `wardrobe-api.test.ts`); all pass.
+- [x] A member unlocks an item they can afford, the balance drops, and the item moves to Owned. Evidence unchanged from attempt 1 (`wardrobe-shop-state.test.ts`, `pixel-look-state.test.ts`, `PixelLookPicker.test.tsx`, `points-member-api.test.ts`); the hook wiring defect (Issue 1) is fixed.
+- [x] Unlock is disabled with a reason when the balance is too low; refusals show clear messages. Evidence unchanged from attempt 1, plus the new "Balance after" absence assertion.
+- [x] Keyboard-operable, labelled, prices never by colour alone (390 px is Ming's step). Evidence unchanged from attempt 1; all pass.
+
+Ming verification after merge (from plan.md, carry to the PR):
+- `pnpm dev` walk-through: as Admin, set a price of 250 on a top, clear it, then set it again. As a member with points on, check that "You have N points" shows and the top is locked with "250 points". Unlock it: the dialog must say purchases are final, the balance must drop, and the top must appear under "Owned". With a low balance, Unlock must be disabled with "You need X more points".
+- 390 px wide: cards and Unlock buttons wrap and nothing overflows. Keyboard only: Tab reaches every Unlock button, Enter opens the dialog, Esc closes it and focus returns to the Unlock button.
+- Points off: no prices, no Unlock and no balance show, and priced items can be selected.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found. The rework touched only `usePixelLook.ts`, `WardrobeUnlockDialog.tsx` and its test, all in the plan's file list under `src/ui/**`; no High path; R1/R4/R5 hold.
+
+### Blockers from review agents
+None
+
+### Nits (do not block)
+- 💭 Attempt 1 nits still stand (`priced()` reads the render closure in `usePixelLook.ts`; `settleUnlock` computed twice; duplicate loading/unavailable strings in `copy/portal.ts`).
+
+### Follow-ups (out of scope)
+- A DOM-level test harness for hooks such as `usePixelLook` (from attempt 1).
