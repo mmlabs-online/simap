@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { planAdd, removeItem, settle, trim, type LoungeItem, type LoungeState } from "./lounge";
+import {
+  planAdd,
+  queueLimit,
+  removeItem,
+  settle,
+  trim,
+  type LoungeItem,
+  type LoungeState,
+} from "./lounge";
 
 // 2026-12-08 10:00 in UTC+7.
 const T0 = Date.UTC(2026, 11, 8, 3, 0, 0);
@@ -117,5 +125,27 @@ describe("removeItem and trim", () => {
     const byTrack = trim(s, (x) => x.trackId === "t2", T0 + 300);
     expect(byTrack.next?.headStartedAtMs).toBe(T0);
     expect(trim(s, () => false, T0)).toEqual({ next: s, changed: false });
+  });
+});
+
+describe("queueLimit and reservations", () => {
+  const many = (n: number, member: (i: number) => string) =>
+    Array.from({ length: n }, (_, i) => item(i + 1, member(i)));
+  it("9 pending + 1 reserved for m1 is queue_limit; 49 + 1 reserved is queue_full; none is null", () => {
+    expect(queueLimit(state(many(9, () => "m1")), "m1", ["m1"])).toBe("queue_limit");
+    expect(queueLimit(state(many(9, () => "m1")), "m1", [])).toBeNull();
+    expect(queueLimit(state(many(49, (i) => `x${i}`)), "m1", ["m2"])).toBe("queue_full");
+    expect(queueLimit(state(many(49, (i) => `x${i}`)), "m1", [])).toBeNull();
+    expect(queueLimit(undefined, "m1", [])).toBeNull();
+  });
+  it("planAdd on an empty state with 50 reservations is queue_full; the order is kept", () => {
+    const res = Array.from({ length: 50 }, (_, i) => `r${i}`);
+    expect(planAdd(undefined, item(1, "m1"), T0, res)).toEqual({ ok: false, code: "queue_full" });
+    const s = state(many(10, () => "m1"));
+    expect(planAdd(s, { ...item(1), id: "x" }, T0, res)).toEqual({
+      ok: false,
+      code: "already_queued",
+    });
+    expect(planAdd(s, item(99, "m1"), T0, res)).toEqual({ ok: false, code: "queue_limit" });
   });
 });

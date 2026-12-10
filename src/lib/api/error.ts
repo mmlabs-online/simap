@@ -118,6 +118,7 @@ export const API_ERROR_CODES = [
   "audio_too_large",
   "audio_too_long",
   "library_full",
+  "member_quota",
   "track_hidden",
   "no_jukebox",
   "playlist_empty",

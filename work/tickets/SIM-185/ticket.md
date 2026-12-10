@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | api, security |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-09 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/396 |
 
 ## Goal
 Let any member checked in to a music lounge upload an MP3 that joins the org library and the shared queue in one request.
@@ -47,5 +47,17 @@ Let any member checked in to a music lounge upload an MP3 that joins the org lib
 
 ## Notes / answers from Ming
 Ming, 2026-12-09: accepted every default of OQ-178 to OQ-185 and raised the per-file limit to 15 MB (D177).
+Ming, 2026-12-10 (batch 2026-12-10-1): "duyệt hết, theo mặc định; cho merge SIM-182, 184, 185, 186". Plan approved (2026-12-10, batch 2026-12-10-1). Merge approved (2026-12-10, batch 2026-12-10-1). Defaults: Q3 in-memory reservation; Q4 `member_quota` counts only live tracks with `uploaded_by = sub and source = 'lounge'`; Q5 no idempotency key; Q6 201 `{ track, state }`; Q7 400 malformed query, then check-in/queue, licence, title/artist, audio. Q8: SIM-183 adds `music_tracks.source`; this ticket inserts 'lounge' and exposes `source` on the track DTO. Re-plan for Q4/Q8.
 
 ## Handoff
+
+### 2026-12-10 — claude — PLANNING (plan approved, batch 2026-12-10-1)
+- Done: consult (where applicable), plan, Ming's approval and answers recorded.
+- In progress / next: waits for SIM-183 (PR #393, High, Ming merges); then `/run-batch --resume` builds it.
+- Gotchas: claim cleared while the batch waits.
+
+### 2026-12-10 — claude — DONE (PR #396, batch 2026-12-10-1)
+- Agent calls: 7 (api-platform-engineer×1 ~48k, planner×2 ~124k + ~71k, implementer×1 ~142k, reviewer×1 ~74k, security-ai-generated-code-auditor×1 ~76k; ~535k subagent tokens)
+- Done: lounge member MP3 upload route and service, in-memory queue reservation, member quota (source lounge, live), `source` on the DTO, shared `storeTrack`. Review PASS attempt 1; security: no 🔴, three 🟡 abuse items proposed as a follow-up ticket.
+- In progress / next: CI, then merge under the batch rule (Medium, merge approved); then SIM-186.
+- Gotchas: Admin route now deletes the Drive file when the row is absent after a failed DB write.

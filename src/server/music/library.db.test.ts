@@ -90,6 +90,26 @@ const audits = async (orgId: string, action: string) =>
   (await pool.query("select * from audit_log where org_id = $1 and action = $2", [orgId, action]))
     .rows;
 
+describe("listTracks source", () => {
+  it("returns source for admin and lounge rows", async () => {
+    const o = newOrg();
+    const d = drive();
+    const r = await uploadTrack(pool, d.getter, o.scope, SUB, input(4));
+    expect(r.ok).toBe(true);
+    await pool.query(
+      `insert into music_tracks (org_id, title, format, duration_ms, size_bytes, drive_file_id, etag,
+         licence_confirmed_by, licence_confirmed_at, uploaded_by, source)
+       values ($1, 'L', 'mp3', 1000, 1, $2, $3, $4, now(), $4, 'lounge')`,
+      [o.orgId, `drive${randomUUID().replaceAll("-", "")}`, "b".repeat(64), SUB],
+    );
+    const l = await listTracks(pool, o.scope, { includeHidden: true });
+    expect(l.tracks.map((t) => [t.title, t.source]).sort()).toEqual([
+      ["L", "lounge"],
+      ["Song", "admin"],
+    ]);
+  });
+});
+
 describe("uploadTrack", () => {
   it("inserts the row with licence_confirmed_by = sub and an audit row music.upload", async () => {
     const o = newOrg();

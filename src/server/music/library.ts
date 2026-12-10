@@ -5,6 +5,7 @@ import {
   type MusicFormat,
   type MusicLibraryDto,
   type MusicTrackDto,
+  type MusicTrackSource,
 } from "@/lib/music/types";
 import { trackDeleteDecision } from "@/lib/music/track-delete";
 import { isCanonicalUuid } from "@/lib/validate/uuid";
@@ -21,7 +22,7 @@ import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { syncLounges } from "./lounge";
 import { syncJukeboxes } from "./playback";
 import { lockJukeboxPlaylists, renumberPlaylists } from "./playlist-sql";
-import { libraryBytesUsed, toTrackDto, toTrackRecord, trackById } from "./tracks";
+import { libraryBytesUsed, memberBytesUsed, toTrackDto, toTrackRecord, trackById } from "./tracks";
 
 type Db = TxPool & { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
 
@@ -29,6 +30,7 @@ type Refusal<C extends string, S extends number> = { ok: false; status: S; code:
 export type LibraryRefusal =
   | Refusal<"not_found", 404>
   | Refusal<"library_full", 409>
+  | Refusal<"member_quota", 409>
   | Refusal<"track_hidden", 422>
   | Refusal<"not_allowed", 422>
   | Refusal<"drive_error", 502>
@@ -37,6 +39,7 @@ export type LibraryResult<T> = { ok: true; value: T } | LibraryRefusal;
 
 const NOT_FOUND: LibraryRefusal = { ok: false, status: 404, code: "not_found" };
 const LIBRARY_FULL: LibraryRefusal = { ok: false, status: 409, code: "library_full" };
+const MEMBER_QUOTA: LibraryRefusal = { ok: false, status: 409, code: "member_quota" };
 const UPLOAD_TIMEOUT_MS = 120_000;
 export const AUDIO_HEADER_TIMEOUT_MS = 15_000;
 export const AUDIO_IDLE_TIMEOUT_MS = 15_000;
@@ -52,7 +55,7 @@ export function musicDriveFailure(err: unknown, op: string): LibraryRefusal {
 }
 
 const COLS = `id, title, artist, format, duration_ms, size_bytes, drive_file_id, etag, licence_confirmed_by,
-              licence_confirmed_at, uploaded_by, uploaded_at, hidden`;
+              licence_confirmed_at, uploaded_by, uploaded_at, hidden, source`;
 
 /** The org's library: Admin sees shown and hidden tracks, others shown only; `usedBytes` counts hidden ones too. */
 export async function listTracks(
@@ -94,26 +97,39 @@ async function discardFile(drive: DriveGetter, fileId: string, trackId: string):
 const LOCK = `select pg_advisory_xact_lock(hashtextextended('simap.music:' || o.org_id::text, 0))
 from (select $1::uuid as org_id) o where o.org_id = $1::uuid`;
 
+type Upload = {
+  bytes: Uint8Array;
+  format: MusicFormat;
+  durationMs: number;
+  title: string;
+  artist: string | null;
+};
+
 /**
- * Admin upload (bytes already inspected by the route). Two-phase limit check: a cheap pre-check before any Drive
+ * Shared upload core (bytes already inspected by the route). Two-phase limit check: a cheap pre-check before any Drive
  * call, then the authoritative re-check under a per-org advisory lock in the same transaction as the insert. No
- * transaction is held across the Drive upload.
+ * transaction is held across the Drive upload. Order: `library_full`, then `member_quota` (member uploads only).
  */
-export async function uploadTrack(
+async function storeTrack(
   db: Db,
   drive: DriveGetter,
   scope: OrgScope,
   actorSub: string,
-  t: {
-    bytes: Uint8Array;
-    format: MusicFormat;
-    durationMs: number;
-    title: string;
-    artist: string | null;
-  },
+  t: Upload,
+  o: { source: MusicTrackSource; memberQuota: boolean },
 ): Promise<LibraryResult<MusicTrackDto>> {
   const size = t.bytes.byteLength;
-  if ((await libraryBytesUsed(db, scope)) + size > MUSIC_LIMITS.libraryBytes) return LIBRARY_FULL;
+  const refusal = async (q: Db | TxClient): Promise<LibraryRefusal | null> => {
+    if ((await libraryBytesUsed(q, scope)) + size > MUSIC_LIMITS.libraryBytes) return LIBRARY_FULL;
+    if (
+      o.memberQuota &&
+      (await memberBytesUsed(q, scope, actorSub)) + size > MUSIC_LIMITS.memberBytes
+    )
+      return MEMBER_QUOTA;
+    return null;
+  };
+  const early = await refusal(db);
+  if (early) return early;
 
   const id = randomUUID();
   const etag = createHash("sha256").update(t.bytes).digest("hex");
@@ -132,23 +148,24 @@ export async function uploadTrack(
   }
 
   let inserted = false;
-  let dto: MusicTrackDto | null;
+  let out: { dto: MusicTrackDto } | LibraryRefusal;
   try {
-    dto = await withTx(db, async (c) => {
+    out = await withTx(db, async (c) => {
       await c.query(LOCK, [scope.orgId]);
-      if ((await libraryBytesUsed(c, scope)) + size > MUSIC_LIMITS.libraryBytes) return null;
+      const late = await refusal(c);
+      if (late) return late;
       const r = await orgQuery(
         c,
         scope,
         `insert into music_tracks (id, org_id, title, artist, format, duration_ms, size_bytes, drive_file_id, etag,
-           licence_confirmed_by, licence_confirmed_at, uploaded_by)
-         select $2::uuid, o.org_id, $3::text, $4::text, $5::text, $6::int, $7::bigint, $8::text, $9::text, $10::uuid, now(), $10::uuid
+           licence_confirmed_by, licence_confirmed_at, uploaded_by, source)
+         select $2::uuid, o.org_id, $3::text, $4::text, $5::text, $6::int, $7::bigint, $8::text, $9::text, $10::uuid, now(), $10::uuid, $11::text
          from (select $1::uuid as org_id) o where o.org_id = $1::uuid
          returning ${COLS}`,
-        [id, t.title, t.artist, t.format, t.durationMs, size, fileId, etag, actorSub],
+        [id, t.title, t.artist, t.format, t.durationMs, size, fileId, etag, actorSub, o.source],
       );
       inserted = true;
-      const out = toTrackDto(toTrackRecord(r.rows[0]));
+      const dto = toTrackDto(toTrackRecord(r.rows[0]));
       await writeAudit(c, scope, {
         actorSub,
         action: "music.upload",
@@ -159,21 +176,76 @@ export async function uploadTrack(
           sizeBytes: size,
           durationMs: t.durationMs,
           licenceConfirmed: true,
+          ...(o.source === "lounge" ? { source: "lounge" } : {}),
         },
       });
-      return out;
+      return { dto };
     });
   } catch (err) {
-    // After the insert ran, a failed audit insert or COMMIT has an unknown outcome: keep the file.
-    if (inserted) log({ event: "music_drive_orphan", trackId: id });
-    else await discardFile(drive, fileId, id);
+    if (!inserted) await discardFile(drive, fileId, id);
+    else await settleAfterInsertFailure(db, drive, scope, fileId, id);
     throw err;
   }
-  if (!dto) {
-    await discardFile(drive, fileId, id);
-    return LIBRARY_FULL;
+  if ("dto" in out) return { ok: true, value: out.dto };
+  await discardFile(drive, fileId, id);
+  return out;
+}
+
+/**
+ * The insert ran but the audit insert or COMMIT threw. Row absent: the transaction rolled back, so the file is
+ * removed. Row present, or the check fails: the outcome is unknown, so the file is kept and logged (track id only).
+ */
+async function settleAfterInsertFailure(
+  db: Db,
+  drive: DriveGetter,
+  scope: OrgScope,
+  fileId: string,
+  id: string,
+): Promise<void> {
+  try {
+    const r = await orgQuery(
+      db,
+      scope,
+      "select 1 from music_tracks where org_id = $1 and id = $2",
+      [id],
+    );
+    if (r.rows.length === 0) await discardFile(drive, fileId, id);
+    else log({ event: "music_drive_orphan", trackId: id });
+  } catch {
+    log({ event: "music_drive_orphan", trackId: id });
   }
-  return { ok: true, value: dto };
+}
+
+/** Admin upload: no per-person quota (OQ-179). The row's `source` is `admin`. */
+export function uploadTrack(
+  db: Db,
+  drive: DriveGetter,
+  scope: OrgScope,
+  actorSub: string,
+  t: Upload,
+): Promise<LibraryResult<MusicTrackDto>> {
+  return storeTrack(db, drive, scope, actorSub, t, { source: "admin", memberQuota: false });
+}
+
+/**
+ * Lounge member upload (PRE-15): MP3 only (the route refuses an MP4), `source = 'lounge'`, uploaded and licence
+ * confirmed by the member's sub, counted toward the member's 100 MB.
+ */
+export function uploadMemberTrack(
+  db: Db,
+  drive: DriveGetter,
+  scope: OrgScope,
+  sub: string,
+  t: Omit<Upload, "format">,
+): Promise<LibraryResult<MusicTrackDto>> {
+  return storeTrack(
+    db,
+    drive,
+    scope,
+    sub,
+    { ...t, format: "mp3" },
+    { source: "lounge", memberQuota: true },
+  );
 }
 
 /** Admin rename: title and/or artist. Unchanged values: the DTO, no write, no audit. */

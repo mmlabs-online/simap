@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  parseUploadQuery,
+  uploadFields,
+  uploadLicence,
   validateHiddenBody,
   validatePickBody,
   validatePlaylistAddBody,
@@ -156,5 +159,45 @@ describe("playlist bodies", () => {
     ]) {
       expect(validatePlaylistOrderBody(b)).toEqual(BAD);
     }
+  });
+});
+
+describe("member upload validators", () => {
+  it("parseUploadQuery: unknown key, repeated key or missing title is 400", () => {
+    const p = (x: string) => parseUploadQuery(new URLSearchParams(x));
+    expect(p("title=a&x=1")).toMatchObject({ ok: false, status: 400 });
+    expect(p("title=a&title=b")).toMatchObject({ ok: false, status: 400 });
+    expect(p("licence=confirmed")).toMatchObject({ ok: false, status: 400 });
+    expect(p("title=a&licence=confirmed")).toEqual({
+      ok: true,
+      value: { title: "a", artist: null, licence: "confirmed" },
+    });
+  });
+  it("uploadLicence: only confirmed passes", () => {
+    expect(uploadLicence("confirmed")).toEqual({ ok: true });
+    for (const v of [null, "yes", ""]) {
+      expect(uploadLicence(v)).toEqual({
+        ok: false,
+        status: 422,
+        code: "licence_not_confirmed",
+      });
+    }
+  });
+  it("uploadFields: NFC, title length, whitespace, empty artist", () => {
+    expect(uploadFields({ title: "So\u0301ng gio\u0301", artist: null })).toEqual({
+      ok: true,
+      value: { title: "S\u00f3ng gi\u00f3", artist: null },
+    });
+    expect(uploadFields({ title: "a".repeat(100), artist: "" }).ok).toBe(true);
+    expect(uploadFields({ title: "a".repeat(101), artist: null })).toMatchObject({
+      code: "invalid_option",
+    });
+    expect(uploadFields({ title: "   ", artist: null })).toMatchObject({ code: "invalid_option" });
+    expect(uploadFields({ title: "a", artist: "x".repeat(101) })).toMatchObject({
+      code: "invalid_option",
+    });
+  });
+  it("validateUploadQuery keeps its order: bad title with no licence is invalid_option", () => {
+    expect(q("title=%20%20")).toMatchObject({ status: 422, code: "invalid_option" });
   });
 });

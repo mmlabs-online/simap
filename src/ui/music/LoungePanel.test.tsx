@@ -42,6 +42,7 @@ const libTrack = (n: number): MusicLibraryTrackDto => ({
   uploadedAt: "2026-01-01T00:00:00Z",
   hidden: false,
   uploadedByName: null,
+  source: "admin",
 });
 const props = (over: Partial<LoungePanelViewProps> = {}): LoungePanelViewProps => ({
   state: st([item(1), item(2), item(3)]),

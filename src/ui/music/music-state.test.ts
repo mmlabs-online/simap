@@ -37,6 +37,7 @@ const track = (id: string, hidden: boolean): MusicLibraryTrackDto => ({
   uploadedAt: "2026-03-05T17:30:00Z",
   hidden,
   uploadedByName: null,
+  source: "admin",
 });
 const file = (name: string, size = 10) => new File([new Uint8Array(size)], name);
 const ctx = { busy: false, usedBytes: 0, limitBytes: GB };

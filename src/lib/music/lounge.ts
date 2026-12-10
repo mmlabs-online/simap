@@ -31,19 +31,43 @@ export type PlanAdd =
   | { ok: true; next: LoungeState }
   | { ok: false; code: "already_queued" | "queue_limit" | "queue_full" };
 
-/** Appends an item to a settled state. Refusals in order: `already_queued`, `queue_limit`, `queue_full`. */
-export function planAdd(s: LoungeState | undefined, item: LoungeItem, now: number): PlanAdd {
+/**
+ * Queue limits for one more item of `memberId`: pending items plus open upload reservations (`reserved` holds the
+ * member id of each) count. `queue_limit` before `queue_full`.
+ */
+export function queueLimit(
+  s: LoungeState | undefined,
+  memberId: string,
+  reserved: readonly string[] = [],
+): "queue_limit" | "queue_full" | null {
+  const own =
+    (s?.items.filter((x) => x.memberId === memberId).length ?? 0) +
+    reserved.filter((m) => m === memberId).length;
+  if (own >= MUSIC_LIMITS.loungePerMember) return "queue_limit";
+  if ((s?.items.length ?? 0) + reserved.length >= MUSIC_LIMITS.loungeQueueMax) return "queue_full";
+  return null;
+}
+
+/**
+ * Appends an item to a settled state. Refusals in order: `already_queued`, `queue_limit`, `queue_full`. `reserved`
+ * (member ids of open upload reservations) counts toward both limits.
+ */
+export function planAdd(
+  s: LoungeState | undefined,
+  item: LoungeItem,
+  now: number,
+  reserved: readonly string[] = [],
+): PlanAdd {
+  if (s?.items.some((x) => x.trackId === item.trackId))
+    return { ok: false, code: "already_queued" };
+  const limit = queueLimit(s, item.memberId, reserved);
+  if (limit) return { ok: false, code: limit };
   if (!s) {
     return {
       ok: true,
       next: { workDate: workDateUtc7(new Date(now)), headStartedAtMs: now, items: [item] },
     };
   }
-  if (s.items.some((x) => x.trackId === item.trackId)) return { ok: false, code: "already_queued" };
-  if (s.items.filter((x) => x.memberId === item.memberId).length >= MUSIC_LIMITS.loungePerMember) {
-    return { ok: false, code: "queue_limit" };
-  }
-  if (s.items.length >= MUSIC_LIMITS.loungeQueueMax) return { ok: false, code: "queue_full" };
   return { ok: true, next: { ...s, items: [...s.items, item] } };
 }
 

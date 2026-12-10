@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MUSIC_LIMITS } from "@/lib/music/types";
 import { DriveError } from "@/server/drive/client";
 import type { OrgScope } from "@/server/http/org-scope";
-import { getTrackAudio, listTracks, uploadTrack } from "./library";
+import { getTrackAudio, listTracks, uploadMemberTrack, uploadTrack } from "./library";
 
 const scope = { orgId: "11111111-1111-4111-8111-111111111111" } as unknown as OrgScope;
 const SUB = "22222222-2222-4222-8222-222222222222";
@@ -24,21 +24,39 @@ const trackRow = {
   uploaded_by: SUB,
   uploaded_at: new Date(),
   hidden: false,
+  source: "admin",
 };
 
 /** Fake db: `used` answers the sum query (pre-check first, then the in-tx re-check). */
-function fakeDb(opts: { used?: string[]; failOn?: RegExp } = {}) {
+function fakeDb(
+  opts: {
+    used?: string[];
+    member?: string[];
+    failOn?: RegExp;
+    rowPresent?: boolean;
+    checkFails?: boolean;
+  } = {},
+) {
   const used = [...(opts.used ?? ["0", "0"])];
+  const member = [...(opts.member ?? ["0", "0"])];
   const sql: string[] = [];
-  const query = async (text: string) => {
+  const params: unknown[][] = [];
+  const query = async (text: string, values: unknown[] = []) => {
     sql.push(text);
+    params.push(values);
     if (opts.failOn?.test(text)) throw new Error("db boom");
+    if (/select 1 from music_tracks/.test(text)) {
+      if (opts.checkFails) throw new Error("check boom");
+      return { rows: opts.rowPresent ? [{ "?column?": 1 }] : [] };
+    }
+    if (/sum\(size_bytes\)/.test(text) && /uploaded_by = \$2/.test(text))
+      return { rows: [{ n: member.shift() ?? "0" }] };
     if (/sum\(size_bytes\)/.test(text)) return { rows: [{ n: used.shift() ?? "0" }] };
     if (/insert into music_tracks/.test(text)) return { rows: [trackRow] };
     return { rows: [] };
   };
   const release = vi.fn();
-  return { query, connect: async () => ({ query, release }), sql };
+  return { query, connect: async () => ({ query, release }), sql, params };
 }
 
 const fakeDrive = (upload?: () => Promise<unknown>) => {
@@ -109,25 +127,123 @@ describe("uploadTrack", () => {
     expect(d.deleteFile).toHaveBeenCalledWith("DRIVEFILE12345");
   });
 
-  it("a throw before the insert deletes the Drive file and rethrows; a throw after it logs an orphan (track id only) and keeps the file", async () => {
+  it("a throw before the insert deletes the Drive file and rethrows", async () => {
     const d = fakeDrive();
     await expect(
       uploadTrack(fakeDb({ failOn: /pg_advisory_xact_lock/ }) as never, d.getter, scope, SUB, t),
     ).rejects.toThrow("db boom");
     expect(d.deleteFile).toHaveBeenCalledTimes(1);
+  });
 
-    const d2 = fakeDrive();
+  it("a throw after the insert: row absent deletes the file; row present or the check throwing keeps it and logs the track id only", async () => {
+    const d = fakeDrive();
     await expect(
-      uploadTrack(fakeDb({ failOn: /insert into audit_log/ }) as never, d2.getter, scope, SUB, t),
+      uploadTrack(fakeDb({ failOn: /insert into audit_log/ }) as never, d.getter, scope, SUB, t),
     ).rejects.toThrow("db boom");
-    expect(d2.deleteFile).not.toHaveBeenCalled();
-    const logged = (console.error as unknown as ReturnType<typeof vi.fn>).mock.calls.map((c) =>
-      String(c[0]),
+    expect(d.deleteFile).toHaveBeenCalledWith("DRIVEFILE12345");
+
+    for (const db of [{ rowPresent: true }, { checkFails: true }]) {
+      const d2 = fakeDrive();
+      vi.mocked(console.error).mockClear();
+      await expect(
+        uploadTrack(
+          fakeDb({ failOn: /insert into audit_log/, ...db }) as never,
+          d2.getter,
+          scope,
+          SUB,
+          t,
+        ),
+      ).rejects.toThrow("db boom");
+      expect(d2.deleteFile).not.toHaveBeenCalled();
+      const logged = vi.mocked(console.error).mock.calls.map((c) => String(c[0]));
+      const orphan = logged.find((l) => l.includes("music_drive_orphan"));
+      expect(orphan).toContain("trackId");
+      expect(orphan).not.toContain("DRIVEFILE12345");
+    }
+  });
+
+  it("Admin upload inserts source 'admin' and never runs the member sum", async () => {
+    const db = fakeDb();
+    const r = await uploadTrack(db as never, fakeDrive().getter, scope, SUB, t);
+    expect(r.ok).toBe(true);
+    const i = db.sql.findIndex((x) => /insert into music_tracks/.test(x));
+    expect(db.params[i]![10]).toBe("admin");
+    expect(db.sql.some((x) => /uploaded_by = \$2/.test(x))).toBe(false);
+  });
+});
+
+describe("uploadMemberTrack", () => {
+  const m = { bytes, durationMs: 1000, title: "T", artist: null };
+  const MB100 = String(MUSIC_LIMITS.memberBytes);
+
+  it("library_full is checked before member_quota; no Drive call", async () => {
+    const d = fakeDrive();
+    const db = fakeDb({ used: [FULL], member: [MB100] });
+    const r = await uploadMemberTrack(db as never, d.getter, scope, SUB, m);
+    expect(r).toEqual({ ok: false, status: 409, code: "library_full" });
+    expect(d.uploadOrgFile).not.toHaveBeenCalled();
+  });
+
+  it("member sum plus size over 100 MB is 409 member_quota with no Drive call; exactly 100 MB passes", async () => {
+    const d = fakeDrive();
+    const over = String(MUSIC_LIMITS.memberBytes - 3);
+    const r = await uploadMemberTrack(fakeDb({ member: [over] }) as never, d.getter, scope, SUB, m);
+    expect(r).toEqual({ ok: false, status: 409, code: "member_quota" });
+    expect(d.uploadOrgFile).not.toHaveBeenCalled();
+    const exact = String(MUSIC_LIMITS.memberBytes - 4);
+    const ok = await uploadMemberTrack(
+      fakeDb({ member: [exact, exact] }) as never,
+      fakeDrive().getter,
+      scope,
+      SUB,
+      m,
     );
-    const orphan = logged.find((l) => l.includes("music_drive_orphan"));
-    expect(orphan).toBeDefined();
-    expect(orphan).toContain("trackId");
-    expect(orphan).not.toContain("DRIVEFILE12345");
+    expect(ok.ok).toBe(true);
+  });
+
+  it("member sum SQL: org_id = $1, uploaded_by = $2, source = 'lounge', deleted_at is null", async () => {
+    const db = fakeDb();
+    await uploadMemberTrack(db as never, fakeDrive().getter, scope, SUB, m);
+    const i = db.sql.findIndex((x) => /uploaded_by = \$2/.test(x));
+    expect(db.sql[i]).toMatch(
+      /org_id = \$1 and uploaded_by = \$2 and source = 'lounge' and deleted_at is null/,
+    );
+    expect(db.params[i]).toEqual([scope.orgId, SUB]);
+  });
+
+  it("the in-transaction member_quota re-check deletes the Drive file and is 409", async () => {
+    const d = fakeDrive();
+    const over = String(MUSIC_LIMITS.memberBytes - 3);
+    const r = await uploadMemberTrack(
+      fakeDb({ member: ["0", over] }) as never,
+      d.getter,
+      scope,
+      SUB,
+      m,
+    );
+    expect(r).toEqual({ ok: false, status: 409, code: "member_quota" });
+    expect(d.deleteFile).toHaveBeenCalledWith("DRIVEFILE12345");
+  });
+
+  it("insert sets uploaded_by = licence_confirmed_by = sub and source 'lounge'; audit meta; Drive name and type", async () => {
+    const d = fakeDrive();
+    const db = fakeDb();
+    const r = await uploadMemberTrack(db as never, d.getter, scope, SUB, m);
+    expect(r.ok).toBe(true);
+    const i = db.sql.findIndex((x) => /insert into music_tracks/.test(x));
+    expect(db.sql[i]).toMatch(/\$10::uuid, now\(\), \$10::uuid, \$11::text/);
+    expect(db.params[i]![9]).toBe(SUB);
+    expect(db.params[i]![10]).toBe("lounge");
+    expect(db.params[i]![4]).toBe("mp3");
+    const a = db.sql.findIndex((x) => /insert into audit_log/.test(x));
+    expect(db.params[a]).toContain("music.upload");
+    const meta = JSON.parse(db.params[a]!.at(-1) as string);
+    expect(meta).toMatchObject({ source: "lounge", licenceConfirmed: true, format: "mp3" });
+    const arg = (
+      d.uploadOrgFile.mock.calls[0] as unknown as [string, { name: string; mimeType: string }]
+    )[1];
+    expect(arg.name).toMatch(/^music-[0-9a-f-]{36}\.mp3$/);
+    expect(arg.mimeType).toBe("audio/mpeg");
   });
 });
 

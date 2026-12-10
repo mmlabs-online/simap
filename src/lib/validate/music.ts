@@ -28,23 +28,62 @@ const badOption = { ok: false, status: 422, code: "invalid_option" } as const;
 const artistOf = (v: string | null): string | null | undefined =>
   v === null || v === "" ? null : (text(v, MUSIC_LIMITS.artist) ?? undefined);
 
+/** Content types of a member upload: MP3 only (an MP4 type is refused before the body is read). */
+export const MEMBER_UPLOAD_CONTENT_TYPES = [
+  "audio/mpeg",
+  "audio/mp3",
+  "application/octet-stream",
+] as const;
+
+/** Query shape: known keys, each once, `title` present (400). Values are not judged here. */
+export function parseUploadQuery(
+  params: URLSearchParams,
+):
+  | { ok: true; value: { title: string; artist: string | null; licence: string | null } }
+  | { ok: false; status: 400; code: "invalid_request" } {
+  const keys = [...params.keys()];
+  if (keys.some((k) => !KEYS.includes(k)) || new Set(keys).size !== keys.length) return bad;
+  const title = params.get("title");
+  if (title === null) return bad;
+  return {
+    ok: true,
+    value: { title, artist: params.get("artist"), licence: params.get("licence") },
+  };
+}
+
+/** Licence confirmation: only `confirmed` passes. */
+export function uploadLicence(
+  raw: string | null,
+): { ok: true } | { ok: false; status: 422; code: "licence_not_confirmed" } {
+  return raw === "confirmed"
+    ? { ok: true }
+    : { ok: false, status: 422, code: "licence_not_confirmed" };
+}
+
+/** Title (required) and artist (absent or empty is null) rules: 422 `invalid_option`. */
+export function uploadFields(raw: {
+  title: string;
+  artist: string | null;
+}): { ok: true; value: UploadQueryValue } | { ok: false; status: 422; code: "invalid_option" } {
+  const title = text(raw.title, MUSIC_LIMITS.title);
+  if (title === null) return badOption;
+  const artist = artistOf(raw.artist);
+  if (artist === undefined) return badOption;
+  return { ok: true, value: { title, artist } };
+}
+
 /**
  * Query of `POST /api/music/tracks` (PRE-13): strict (known keys, each once). Value errors are 422 `invalid_option`;
  * the licence is checked last, only when the rest is valid.
  */
 export function validateUploadQuery(params: URLSearchParams): UploadQueryResult {
-  const keys = [...params.keys()];
-  if (keys.some((k) => !KEYS.includes(k)) || new Set(keys).size !== keys.length) return bad;
-  const rawTitle = params.get("title");
-  if (rawTitle === null) return bad;
-  const title = text(rawTitle, MUSIC_LIMITS.title);
-  if (title === null) return badOption;
-  const artist = artistOf(params.get("artist"));
-  if (artist === undefined) return badOption;
-  if (params.get("licence") !== "confirmed") {
-    return { ok: false, status: 422, code: "licence_not_confirmed" };
-  }
-  return { ok: true, value: { title, artist } };
+  const p = parseUploadQuery(params);
+  if (!p.ok) return p;
+  const f = uploadFields(p.value);
+  if (!f.ok) return f;
+  const l = uploadLicence(p.value.licence);
+  if (!l.ok) return l;
+  return f;
 }
 
 export type TrackPatchValue = { title?: string; artist?: string | null };
