@@ -361,7 +361,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-191 | First check-in rule: schema and API | MERGED | P3 | M | db, api, security | — | plan-approval | 0 | 2026-12-10 |
 | SIM-192 | First check-in rule: settings and history UI | MERGED | P3 | S | ui | SIM-191, SIM-190 | none | 1 | 2026-12-10 |
 | SIM-194 | Music costs schema: ledger sources, price settings and earned filters | MERGED | P3 | M | db, security, architecture | SIM-191 | plan-approval | 0 | 2026-12-10 |
-| SIM-195 | Lounge charge on add and upload | IN_PROGRESS | P3 | M | api, security, architecture | SIM-194 | none | 0 | 2026-12-10 |
+| SIM-195 | Lounge charge on add and upload | MERGED | P3 | M | api, security, architecture | SIM-194 | none | 0 | 2026-12-10 |
 | SIM-196 | Lounge member skip and refunds | PLANNING | P3 | M | api, security, architecture | SIM-195 | none | 0 | 2026-12-10 |
 | SIM-196.1 | Lounge refunds on drop paths and day end | BACKLOG | P3 | M | api, architecture | SIM-196 | none | 0 | 2026-12-10 |
 | SIM-197 | Configurations → Cookies: music prices | IN_PROGRESS | P3 | S | api, ui, security | SIM-194 | none | 0 | 2026-12-10 |
