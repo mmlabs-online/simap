@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { NOTIFICATION_ENTITY_TYPES, NOTIFICATION_KINDS } from "./types";
 import {
@@ -7,6 +7,7 @@ import {
 } from "@/lib/validate/notifications";
 import {
   chatMention,
+  missionClaimDecided,
   deviceImportAssigned,
   encodeNotificationCursor,
   extensionDecided,
@@ -332,12 +333,64 @@ describe("points notifications (SIM-146)", () => {
     for (const bad of [0, -5, 1.5, "5"]) expect(dto(bad)).toEqual({});
   });
   it("kinds and entity types equal the lists in the migration's checks", () => {
-    const sql = readFileSync("db/migrations/20261209130000_points_notifications.sql", "utf8");
+    const dir = "db/migrations";
+    const latest = (name: string) =>
+      readdirSync(dir)
+        .filter((f) => f.endsWith(".sql"))
+        .sort()
+        .reverse()
+        .map((f) => readFileSync(`${dir}/${f}`, "utf8"))
+        .find((s) => s.includes(`add constraint ${name} check`)) ?? "";
     const list = (name: string) => {
+      const sql = latest(name);
       const m = new RegExp(`${name} check \\(\\s*(?:kind|entity_type) in \\(([^)]*)\\)`).exec(sql);
       return [...(m?.[1] ?? "").matchAll(/'([^']+)'/g)].map((x) => x[1]).sort();
     };
     expect(list("notifications_kind_check")).toEqual([...NOTIFICATION_KINDS].sort());
     expect(list("notifications_entity_type_check")).toEqual([...NOTIFICATION_ENTITY_TYPES].sort());
+  });
+});
+
+describe("mission claim notifications (SIM-188)", () => {
+  const ref = { mission: "Survey", amount: 10, note: "Thanks" };
+  it("missionClaimDecided approved: kind, entity (points, claim id), payload {mission, amount, excerpt}", () => {
+    expect(missionClaimDecided("m1", "c1", "approved", ref)).toEqual({
+      memberId: "m1",
+      kind: "mission_claim_approved",
+      entityType: "points",
+      entityId: "c1",
+      payload: { mission: "Survey", amount: 10, excerpt: "Thanks" },
+    });
+  });
+  it("rejected: no amount; note null or blank gives no excerpt key; whitespace collapses like excerpt()", () => {
+    const rej = (note: string | null) =>
+      missionClaimDecided("m1", "c1", "rejected", { ...ref, note });
+    expect(rej("a \n  b").payload).toEqual({ mission: "Survey", excerpt: "a b" });
+    expect(rej(null).payload).toEqual({ mission: "Survey" });
+    expect(rej("  ").payload).toEqual({ mission: "Survey" });
+    expect(rej("x").kind).toBe("mission_claim_rejected");
+  });
+  it("4-byte characters: 100-char title and 200-char note stay under 1024 bytes and the excerpt ends in an ellipsis", () => {
+    const e = missionClaimDecided("m1", "c1", "approved", {
+      mission: "😀".repeat(100),
+      amount: 1000,
+      note: "😀".repeat(200),
+    });
+    expect(Buffer.byteLength(JSON.stringify(e.payload))).toBeLessThanOrEqual(1024);
+    expect(e.payload.excerpt?.endsWith("…")).toBe(true);
+  });
+  it("toNotificationDto keeps a string mission, drops a non-string mission", () => {
+    const dto = (mission: unknown) =>
+      toNotificationDto({
+        id: "n",
+        kind: "mission_claim_approved",
+        entity_type: "points",
+        entity_id: "c1",
+        payload: { mission },
+        read_at: null,
+        created_at: "x",
+      }).payload;
+    expect(dto("Survey")).toEqual({ mission: "Survey" });
+    expect(dto(5)).toEqual({});
   });
 });

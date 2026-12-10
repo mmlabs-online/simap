@@ -4022,6 +4022,46 @@ try {
     );
   }
 
+  // 37 mission claim notifications (SIM-188)
+  check(
+    "37 mission_claim_approved and mission_claim_rejected with entity type points accepted",
+    (await tx(async () => {
+      await ntfIns("mission_claim_approved", "points", '{"mission":"Survey","amount":10}')();
+      await ntfIns("mission_claim_rejected", "points", '{"mission":"Survey","excerpt":"No"}')();
+    }, false)) === null,
+  );
+  check(
+    "37 every previous kind (including points_granted, points_reversed) and entity type (including points) still accepted",
+    (await tx(async () => {
+      for (const k of [
+        "seat_request_approved",
+        "seat_request_rejected",
+        "seat_assigned",
+        "seat_released",
+        "device_transfer_waiting",
+        "device_return_confirmed",
+        "device_extension_approved",
+        "device_extension_rejected",
+        "work_seat_request",
+        "work_device_return",
+        "work_device_extension",
+        "device_import_assigned",
+        "chat_mention",
+        "points_granted",
+        "points_reversed",
+      ]) {
+        await ntfIns(k)();
+      }
+      for (const t of ["seat", "seat_request", "device", "device_handoff", "room", "points"]) {
+        await ntfIns("seat_assigned", t)();
+      }
+    }, false)) === null,
+  );
+  check(
+    "37 unknown kind refused (23514 notifications_kind_check)",
+    refused(await tx(ntfIns("mission_claim_other", "points")), "23514", "notifications_kind_check"),
+  );
+
   // extras
   const reqIns = q(
     `insert into seat_requests (org_id, seat_id, subject_id, created_by_id) values ($1, $2, $3, $3)`,

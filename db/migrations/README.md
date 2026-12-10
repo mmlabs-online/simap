@@ -304,3 +304,8 @@ The app never migrates.
   migration before or with SIM-184. SIM-184 must delete the track's playlist entries in the same transaction as the
   tombstone (the FK is `on delete restrict` and the row survives, so the DB does not force it); "never undone" and
   "a deleted track is 404 / cannot be added" are app rules (SIM-184).
+- Mission claim notifications (SIM-188, `20261210150000_mission_claim_notifications.sql`): widens
+  `notifications_kind_check` (+`mission_claim_approved`, `mission_claim_rejected`) with a plain drop and add. The entity
+  is the claim under the existing entity type `points`; payload `{mission, amount?, excerpt?}`. Expand-only: the check
+  accepts a superset, and the previous image never writes the new kinds (it shows an unknown kind as a text-only row).
+  Rollback note: forward-only; a later migration can narrow the check only after deleting the two kinds' rows.

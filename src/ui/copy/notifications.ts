@@ -14,6 +14,10 @@ const seatSentence =
     return s === null ? generic : withSeat(s);
   };
 
+const claimOf = (p: NotificationPayload) =>
+  p.mission ? `Your claim for "${p.mission}"` : "Your mission claim";
+const noteOf = (p: NotificationPayload) => (p.excerpt ? ` Note: "${p.excerpt}"` : "");
+
 /** English strings for the notifications bell (D36, NTF-01). Seat and room codes are data, inserted as received. */
 export const notificationsCopy = {
   bell: {
@@ -69,6 +73,9 @@ export const notificationsCopy = {
     points_granted: (p) => (p.amount ? `You received ${p.amount} points.` : "You received points."),
     points_reversed: (p) =>
       p.amount ? `${p.amount} points were taken back.` : "Some of your points were taken back.",
+    mission_claim_approved: (p) =>
+      `${claimOf(p)} was approved${p.amount ? `: you received ${p.amount} points` : ""}.${noteOf(p)}`,
+    mission_claim_rejected: (p) => `${claimOf(p)} was rejected.${noteOf(p)}`,
   } satisfies Record<NotificationKind, (p: NotificationPayload) => string>,
   reasons: {
     room_disabled: "the room was disabled",

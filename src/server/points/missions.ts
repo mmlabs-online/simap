@@ -3,6 +3,7 @@ import { writeAudit } from "@/server/audit/write";
 import { withTx, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { myMemberId } from "@/server/notifications/read";
+import { writeNotifications } from "@/server/notifications/write";
 import { POINTS_NOT_FOUND, POINTS_OFF } from "@/server/points/history";
 import type { PageQuery, PointsNotFound, PointsOff, PointsPage } from "@/server/points/history";
 import {
@@ -23,6 +24,8 @@ import { findLedgerRowByKey, insertLedgerRow } from "@/server/points/ledger";
 import { readPointsSettings } from "@/server/points/settings";
 import { ISO } from "@/server/requests/requests";
 import type { Tier } from "@/lib/auth/tier";
+import { missionClaimDecided } from "@/lib/notifications/build";
+import type { NotificationEvent } from "@/lib/notifications/types";
 import { remainingBudget } from "@/lib/points/limits";
 import { workDateUtc7 } from "@/lib/presence/work-date";
 import {
@@ -522,8 +525,9 @@ export async function withdrawClaim(
  * PTS-06 bulk decide, one transaction. Lock order (fixed, no deadlock): grantor advisory lock, mission row, claim rows by
  * id. Every claim ends as `done` or `skipped` (DEV-14); skips are results, not HTTP errors. An approval is a conditional
  * update of a pending claim and then one ledger row (`ref` = claim id); a claim already in the target state is a replay
- * and returns the stored ledger id. Approvals count against the Manager's monthly budget (PTS-03). No notification
- * (OQ-142).
+ * and returns the stored ledger id. Approvals count against the Manager's monthly budget (PTS-03). Each claim actually decided
+ * (not a replay or skip) notifies its claimant once (NTF-01, OQ-142), written last in the same transaction; the decider
+ * is never notified.
  */
 export async function decideClaims(
   pool: TxPool,
@@ -582,6 +586,7 @@ export async function decideClaims(
       skipped: [],
       remaining: null,
     };
+    const events: NotificationEvent[] = [];
     for (const claimId of input.claimIds) {
       const k = claims.get(claimId);
       if (!k) {
@@ -663,8 +668,16 @@ export async function decideClaims(
             }
           : { missionId: id, memberId: k.member_id, decision: "reject" },
       });
+      events.push(
+        missionClaimDecided(k.member_id, claimId, target, {
+          mission: mission.title,
+          amount: mission.reward_points,
+          note: input.note,
+        }),
+      );
       report.done.push({ id: claimId, ledgerEntryId, replay: false });
     }
+    await writeNotifications(c, scope, ctx.sub, events);
     report.remaining = remaining;
     return { ok: true, status: 200, value: report };
   });

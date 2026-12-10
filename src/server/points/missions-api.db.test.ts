@@ -574,6 +574,148 @@ describe("decide", () => {
   });
 });
 
+describe("mission claim notifications (SIM-188)", () => {
+  const ntf = async (orgId: string, where = "true") =>
+    (
+      await pool.query(
+        `select member_id, kind, entity_type, entity_id, payload from notifications
+         where org_id = $1 and kind like 'mission_claim_%' and ${where} order by entity_id`,
+        [orgId],
+      )
+    ).rows;
+
+  it("approve writes one mission_claim_approved row per decided claim to the claimant", async () => {
+    const s = await setup();
+    const id = await mk(s, { title: "Survey", rewardPoints: 10 });
+    const who = [await member(s.orgId), await member(s.orgId), await member(s.orgId)];
+    const ids = [];
+    for (const w of who) ids.push(await claimBy(s, id, w));
+    await decide(s, mgr(s.creator), id, ids, "approve", "Thanks");
+    const rows = await ntf(s.orgId);
+    expect(rows).toHaveLength(3);
+    for (const [i, claimId] of ids.entries()) {
+      const row = rows.find((r) => r.entity_id === claimId);
+      expect(row).toMatchObject({
+        member_id: who[i].id,
+        kind: "mission_claim_approved",
+        entity_type: "points",
+        payload: { mission: "Survey", amount: 10, excerpt: "Thanks" },
+      });
+    }
+    expect(rows.some((r) => r.member_id === s.creator.id)).toBe(false);
+  });
+
+  it("reject writes one mission_claim_rejected row with the note excerpt", async () => {
+    const s = await setup();
+    const id = await mk(s);
+    const w = await member(s.orgId);
+    const c = await claimBy(s, id, w);
+    await decide(s, mgr(s.creator), id, [c], "reject", "Not enough");
+    expect(await ntf(s.orgId)).toEqual([
+      {
+        member_id: w.id,
+        kind: "mission_claim_rejected",
+        entity_type: "points",
+        entity_id: c,
+        payload: { mission: "Survey", excerpt: "Not enough" },
+      },
+    ]);
+  });
+
+  it("a replayed decide writes no second notification", async () => {
+    const s = await setup();
+    const id = await mk(s);
+    const c = await claimBy(s, id, await member(s.orgId));
+    await decide(s, mgr(s.creator), id, [c]);
+    await decide(s, mgr(s.creator), id, [c]);
+    expect(await ntf(s.orgId)).toHaveLength(1);
+  });
+
+  it("skipped claims write none", async () => {
+    const s = await setup();
+    const id = await mk(s, { rewardPoints: 50 });
+    await spend(s, 220);
+    const done = await claimBy(s, id, await member(s.orgId));
+    await decide(s, mgr(s.creator), id, [done]);
+    expect(await ntf(s.orgId)).toHaveLength(1);
+    const own = await claimBy(s, id, s.other);
+    const gone = await member(s.orgId);
+    const left = await claimBy(s, id, gone);
+    await pool.query("update members set left_org_at = now() where id = $1", [gone.id]);
+    const over = await claimBy(s, id, await member(s.orgId));
+    const r = await decide(s, mgr(s.creator), id, [randomUUID(), done, left, over]);
+    expect(r).toMatchObject({ ok: true });
+    const r2 = await decide(s, adm(s.other), id, [own]);
+    expect(r2).toMatchObject({ ok: true, value: { skipped: [{ id: own, code: "own_claim" }] } });
+    const codes = r.ok ? r.value.skipped.map((x) => x.code).sort() : [];
+    expect(codes).toEqual(["member_not_assignable", "not_found", "over_budget"].sort());
+    expect(await ntf(s.orgId)).toHaveLength(1);
+  });
+
+  it("an Admin rejecting their own claim writes no notification", async () => {
+    const s = await setup();
+    const id = await mk(s);
+    const c = await claimBy(s, id, s.other);
+    const r = await decide(s, adm(s.other), id, [c], "reject");
+    expect(r).toMatchObject({ ok: true, value: { done: [{ id: c, replay: false }] } });
+    expect(await ntf(s.orgId)).toHaveLength(0);
+  });
+
+  it("points off: decide refused and no notification", async () => {
+    const s = await setup();
+    const id = await mk(s);
+    const c = await claimBy(s, id, await member(s.orgId));
+    await pool.query("update points_settings set enabled = false where org_id = $1", [s.orgId]);
+    const r = await decide(s, mgr(s.creator), id, [c]);
+    expect(r).toMatchObject({ ok: false, status: 409, code: "points_off" });
+    expect(await ntf(s.orgId)).toHaveLength(0);
+  });
+
+  it("another org's claim id is skipped and its claimant gets nothing", async () => {
+    const s = await setup();
+    const t = await setup();
+    const id = await mk(s);
+    const mine = await claimBy(s, id, await member(s.orgId));
+    const tid = await mk(t);
+    const foreign = await claimBy(t, tid, await member(t.orgId));
+    const r = await decide(s, mgr(s.creator), id, [mine, foreign]);
+    expect(r).toMatchObject({ ok: true, value: { skipped: [{ id: foreign, code: "not_found" }] } });
+    expect(await ntf(t.orgId)).toHaveLength(0);
+    expect(await ntf(s.orgId)).toHaveLength(1);
+  });
+
+  it("a decide that throws after the notification write leaves no notification row", async () => {
+    const s = await setup();
+    const id = await mk(s);
+    const c = await claimBy(s, id, await member(s.orgId));
+    const failing = {
+      connect: async () => {
+        const client = await pool.connect();
+        return {
+          query: (text: string, values?: unknown[]) => {
+            if (text.includes("pg_notify")) throw new Error("boom");
+            return client.query(text, values);
+          },
+          release: () => client.release(),
+        };
+      },
+    };
+    await expect(
+      decideClaims(failing as never, s.scope, mgr(s.creator), id, {
+        decision: "approve",
+        claimIds: [c],
+        note: null,
+      }),
+    ).rejects.toThrow("boom");
+    expect(await ntf(s.orgId)).toHaveLength(0);
+    expect(
+      (await pool.query("select status from mission_claims where id = $1", [c])).rows[0].status,
+    ).toBe("pending");
+    expect(await ledger(s.orgId)).toHaveLength(0);
+    expect(await count(s.orgId, "audit_log", "action = 'mission.claim_decide'")).toBe(0);
+  });
+});
+
 describe("R6", () => {
   it("another org's mission id answers 404 and nothing is written", async () => {
     const a = await setup();

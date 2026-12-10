@@ -297,3 +297,30 @@ describe("points notifications (SIM-146)", () => {
     );
   });
 });
+
+describe("mission claim notifications (SIM-188)", () => {
+  const mc = (kind: string, payload: Record<string, unknown>) =>
+    item({ kind, entity: { type: "points", id: "c1" }, payload });
+  it("both kinds link to /portal?tab=points", () => {
+    for (const k of ["mission_claim_approved", "mission_claim_rejected"]) {
+      expect(notificationHref(mc(k, {}))).toBe("/portal?tab=points");
+    }
+  });
+  it("text with mission, amount and note", () => {
+    const p = { mission: "Survey", amount: 10, excerpt: "Thanks" };
+    expect(notificationText(mc("mission_claim_approved", p))).toBe(
+      'Your claim for "Survey" was approved: you received 10 points. Note: "Thanks"',
+    );
+    expect(
+      notificationText(mc("mission_claim_rejected", { mission: "Survey", excerpt: "No" })),
+    ).toBe('Your claim for "Survey" was rejected. Note: "No"');
+  });
+  it("fallback text without mission, amount and note", () => {
+    expect(notificationText(mc("mission_claim_approved", {}))).toBe(
+      "Your mission claim was approved.",
+    );
+    expect(notificationText(mc("mission_claim_rejected", {}))).toBe(
+      "Your mission claim was rejected.",
+    );
+  });
+});
