@@ -355,7 +355,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-186 | Music page: Delete, uploader column and member-upload filter | MERGED | P3 | S | ui, ux | SIM-184, SIM-185 | none | 0 | 2026-12-10 |
 | SIM-187 | Lounge panel: Upload MP3, uploader and time, Delete my upload | MERGED | P3 | M | ui, ux | SIM-184, SIM-185 | none | 1 | 2026-12-10 |
 | SIM-187.1 | Lounge panel: Upload MP3 form | MERGED | P3 | M | ui, ux | SIM-187 | none | 0 | 2026-12-10 |
-| SIM-189 | Pixel cookie icon | BACKLOG | P3 | S | ui | — | none | 0 | 2026-12-10 |
+| SIM-189 | Pixel cookie icon | PLANNING | P3 | S | ui | — | none | 0 | 2026-12-10 |
 | SIM-190 | Rename Points to Cookies in UI copy and notifications | BACKLOG | P3 | M | ui, ux | SIM-177, SIM-189 | none | 0 | 2026-12-10 |
 | SIM-191 | First check-in rule: schema and API | BACKLOG | P3 | M | db, api, security | — | plan-approval | 0 | 2026-12-10 |
 | SIM-192 | First check-in rule: settings and history UI | BACKLOG | P3 | S | ui | SIM-191, SIM-190 | none | 0 | 2026-12-10 |
