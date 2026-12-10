@@ -38,3 +38,8 @@ Migration is `20261211100000_wardrobe_shop.sql` (after SIM-171's `20261211090000
 
 ### Scope self-check
 - Could the diff be smaller? No.
+
+## Rebase onto main (after SIM-171)
+- Rebased onto origin/main; one conflict in `scripts/schema-check.mjs`: kept SIM-171's section 38 (kudos) and this ticket's section 39 (wardrobe shop), and the section-33 change `truncate points_ledger, wardrobe_unlocks`. SIM-171 added no "later run applies" line, so only this ticket's `wardrobe_shop` line remains. `db/migrations/README.md` merged cleanly (kudos entry first). Re-ran oxfmt on `schema-check.mjs`.
+- Local Postgres was down; started with `pg_ctlcluster 16 main start`.
+- Results (DATABASE_URL local): `pnpm migrate` applied 20261211100000_wardrobe_shop; `schema:check` ok; `test:db` pass; `format:check`, `typecheck`, `check:layers`, `test` pass.

@@ -4214,7 +4214,7 @@ try {
         }
       }, false)) === null &&
         refused(await tx(ntfIns("kudos_other", "points")), "23514", "notifications_kind_check"),
-  );
+    );
   }
 
   // 39 wardrobe shop (SIM-175)
