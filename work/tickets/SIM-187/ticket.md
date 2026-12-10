@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | REWORK |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-184, SIM-185 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 2 |
 | Created | 2026-12-09 |
 | Claimed by | claude@2026-12-10T06:14:04Z |
 | PR | — |
