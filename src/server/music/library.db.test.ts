@@ -98,6 +98,7 @@ describe("uploadTrack", () => {
       .rows[0];
     expect(row.licence_confirmed_by).toBe(SUB);
     expect(row.uploaded_by).toBe(SUB);
+    expect(row.source).toBe("admin");
     expect(row.licence_confirmed_at).toBeInstanceOf(Date);
     expect(row.etag).toBe(createHash("sha256").update(new Uint8Array(4).fill(9)).digest("hex"));
     const a = await audits(o.orgId, "music.upload");
