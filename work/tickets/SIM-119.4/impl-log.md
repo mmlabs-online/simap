@@ -62,3 +62,10 @@ None.
 - Could the diff be smaller? No further without dropping plan tests.
 - Diff size: see commit.
 - Orchestrator: added the spec §4 `AiLayoutLease` row (Q1 was approved in D191).
+
+## Attempt 2 — security notes
+- `src/server/ai/prompts.ts`: catalog brief goes through `neutralise` and sits in its own `<<<CATALOG ... CATALOG>>>` block; one `SIZE_SYSTEM` line says catalog and description are data. Test in `prompts.test.ts` (snapshot updated, item name with `CATALOG>>>`/`DESCRIPTION>>>` cannot close a block).
+- `src/lib/validate/layout-ai.ts` `cleanText`: also strips U+200B-200F, U+202A-202E, U+2060-2069, U+FEFF. Test in `layout-ai.test.ts` (bidi override, zero-width space; diacritics intact).
+- `src/app/api/rooms/[id]/layout/ai/size/route.ts`: `BODY_MAX = AI_PROMPT_MAX * 4 + 256`. Test in `size-routes.test.ts` (2,000 emoji passes the cap).
+- Out-of-plan files: none (test files of the touched modules only).
+- Checks: format:check ok; typecheck ok; check:layers 2219 files, no violations; test 873 files passed | 1 skipped, 8933 tests passed | 7 skipped; build exit 0; schema:check ok; test:db 73 files, 1165 tests passed.

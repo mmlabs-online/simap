@@ -75,6 +75,13 @@ describe("AI size routes", () => {
     expect(suggestRoomSize).not.toHaveBeenCalled();
   });
 
+  it("a 2,000-emoji prompt passes the body cap", async () => {
+    fakeAuth();
+    const r = await POST(req("POST", { prompt: "😀".repeat(2000) }), route());
+    expect(r.status).not.toBe(400);
+    expect(suggestRoomSize).toHaveBeenCalled();
+  });
+
   it("503 without a pool", async () => {
     fakeAuth();
     vi.mocked(getPool).mockReturnValue(null as never);

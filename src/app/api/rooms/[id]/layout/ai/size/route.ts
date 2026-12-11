@@ -1,4 +1,5 @@
 import type { ApiErrorBody } from "@/lib/api/error";
+import { AI_PROMPT_MAX } from "@/lib/layout-ai/api";
 import { parseAiPromptBody } from "@/lib/validate/layout-ai-run";
 import { isCanonicalUuid } from "@/lib/validate/uuid";
 import { getPool } from "@/server/db/pool";
@@ -10,7 +11,8 @@ import { readJson } from "@/server/request/read-json";
 export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "no-store" };
-const BODY_MAX = 8_192;
+/** 2,000 code points of up to 4 UTF-8 bytes each, plus the JSON wrapper. */
+const BODY_MAX = AI_PROMPT_MAX * 4 + 256;
 
 function withBody(body: ApiErrorBody, status: number): Response {
   return Response.json(body, { status, headers: NO_STORE });
