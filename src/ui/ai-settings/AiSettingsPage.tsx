@@ -7,11 +7,21 @@ import { useSession } from "../session";
 import type { AiSettingView } from "@/lib/ai-settings";
 import { createAiSettingsApi, type AiSettingsApi } from "./ai-settings-api";
 import {
+  applyModels,
+  applyTest,
   canManageAi,
   initialForm,
+  shouldLoadOnBlur,
+  runLoadModels,
   runRemove,
   runSave,
+  runTest,
   selectProvider,
+  setKey,
+  setModel,
+  startLoadModels,
+  startTest,
+  type AiCall,
   type AiForm,
   type AiJob,
 } from "./ai-settings-state";
@@ -23,6 +33,9 @@ const idle = {
   onProvider: noop,
   onModel: noop,
   onKey: noop,
+  onKeyBlur: noop,
+  onLoadModels: noop,
+  onTest: noop,
   onSave: noop,
   onAskRemove: noop,
   onRemove: noop,
@@ -81,14 +94,42 @@ function AiFormPanel(props: { initial: AiSettingView; api: AiSettingsApi }) {
     }
   };
 
+  /** Load / test: the answer is applied to the latest form, so a stale answer can be dropped. */
+  const runCall = async (start: AiForm, job: AiCall) => {
+    if (busy.current) return;
+    busy.current = true;
+    setForm(start);
+    try {
+      const apply = await job(start);
+      if (mounted.current) setForm(apply);
+    } finally {
+      busy.current = false;
+    }
+  };
+  const loadModels = () =>
+    void runCall(startLoadModels(form), async (f) => {
+      const o = await runLoadModels(f, props.api.listModels);
+      return (cur) => applyModels(cur, o);
+    });
+
   return (
     <AiSettingsView
       access="ok"
       state={{ status: "ready", form }}
       onRetry={noop}
       onProvider={(p) => setForm((f) => selectProvider(f, p))}
-      onModel={(model) => setForm((f) => ({ ...f, model }))}
-      onKey={(apiKey) => setForm((f) => ({ ...f, apiKey }))}
+      onModel={(model) => setForm((f) => setModel(f, model))}
+      onKey={(apiKey) => setForm((f) => setKey(f, apiKey))}
+      onKeyBlur={(toButton) => {
+        if (shouldLoadOnBlur(form, toButton)) loadModels();
+      }}
+      onLoadModels={loadModels}
+      onTest={() =>
+        void runCall(startTest(form), async (f) => {
+          const o = await runTest(f, props.api.testConnection);
+          return (cur) => applyTest(cur, o);
+        })
+      }
       onSave={() =>
         void run({ ...form, status: "saving", errorCode: null }, (f) => runSave(f, props.api.put))
       }
