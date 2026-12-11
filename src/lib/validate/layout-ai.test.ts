@@ -343,6 +343,13 @@ describe("parsePlan", () => {
 
 describe("parseSizeSuggestion", () => {
   const ok = { valid: true, reason: "an office", w: 12, h: 10, sizeReason: "fits 8 desks" };
+  it("strips zero-width and bidi characters from reasons, keeps Vietnamese diacritics", () => {
+    const r = parseSizeSuggestion({
+      valid: false,
+      reason: "a\u202Eb\u200Bc\u2066d\uFEFFe  Phòng làm việc",
+    });
+    expect(r).toEqual({ ok: true, value: { valid: false, reason: "a b c d e Phòng làm việc" } });
+  });
   it("parseSizeSuggestion valid / invalid ignores w,h / out of range 0 and 65 / non-integer / bad types", () => {
     expect(parseSizeSuggestion(ok)).toEqual({ ok: true, value: ok });
     expect(parseSizeSuggestion({ valid: false, reason: "not a room", w: "x", h: -1 })).toEqual({

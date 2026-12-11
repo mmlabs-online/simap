@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | db, api, security |
@@ -54,8 +54,11 @@ layout, recording every attempt.
 - DB: `pnpm test:db` for the migration, org scoping and run + audit rows.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-11, batch 2026-12-11-1); questions answered with the defaults (D191).
 - 2026-12-03 Ming: "hạ ưu tiên có thể làm sau" — moved to the end of the board, priority lowered to P3.
 - 2026-12-01 user (brainstorm session): scope of LAY-08 settled (D110–D117). D111 (API keys stored in the DB) and D112
   (outbound REST calls) wait for Ming's OK (M-127, OQ-90).
 
 ## Handoff
+- 2026-12-11 — claude (batch 2026-12-11-1) — plan approved (D191); waiting for SIM-119.1 (PR #441, High) to merge before build. Claim released.
+- 2026-12-11 — claude (batch 2026-12-11-1) — DONE. Slice A implemented: migration `20261211170000_ai_layout_runs.sql` (runs + leases), lease, run recording, POST size, `LayoutAi.suggestSize`, size prompt. The PUT size route moved to SIM-119.4c (plan fallback), so AC3 is open there. Review PASS. Security audit: no 🔴/🟡; its 3 🟢 notes were applied (prompt delimiting, bidi strip, body cap). Agent calls: consult 2, planner 1, implementer 2, reviewer 1, security 1. Tier high, so Ming merges. Local dev DB note: a DB that applied the old `20261211130000` must be recreated before `pnpm migrate`.

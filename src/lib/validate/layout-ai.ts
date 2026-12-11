@@ -27,9 +27,9 @@ const isInt = (v: unknown): v is number => typeof v === "number" && Number.isSaf
 const DIRS: readonly string[] = ["n", "e", "s", "w"];
 const ROTATE: Record<Facing, 0 | 90 | 180 | 270> = { s: 0, e: 90, n: 180, w: 270 };
 const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
-const CONTROL = /[\u0000-\u001f\u007f-\u009f]/g;
+const CONTROL = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
 
-/** C0/C1 controls (newlines too) become spaces; collapsed, trimmed, NFC, cut to `textMax` code points. */
+/** C0/C1 controls (newlines too) and zero-width, bidi and format characters become spaces; collapsed, trimmed, NFC, cut to `textMax` code points. */
 function cleanText(s: string): string {
   const t = s.replace(CONTROL, " ").replace(/\s+/g, " ").trim().normalize("NFC");
   return Array.from(t).slice(0, PLAN_LIMITS.textMax).join("").trim();

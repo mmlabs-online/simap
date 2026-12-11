@@ -364,3 +364,13 @@ The app never migrates.
   message with an empty body and its unsend leaves the image row until the 7-day sweep cascades it). Rollback note:
   forward-only; a later migration drops the table, the index, the request check and the two columns and narrows the body
   check back, only after image rows are deleted.
+- AI layout runs (SIM-119.4, LAY-08, D113-D116, D38, `20261211170000_ai_layout_runs.sql`): new table `ai_layout_runs`
+  (one row per AI attempt that reached the model: primary key `(org_id, id)`; `room_id` and `actor_sub` with no FK, like
+  `audit_log.entity_id`, so runs outlive a deleted room and a memberless D86 super-admin fits; `step` `size` | `layout`;
+  `prompt` 1-2,000 code points, stored only here and never in audit `meta`; `provider`, `model` as at call time;
+  `outcome` `ok` | `prompt_invalid` | `provider_error` | `bad_output`; `reason`, `summary` at most 200 chars; named checks
+  incl. `ai_layout_runs_refusal_check`, `_prompt_invalid_check`, `_layout_summary_check`) with index
+  `ai_layout_runs_org_room_created_idx (org_id, room_id, created_at desc, id desc)`, kept indefinitely like audit (D38);
+  and new table `ai_layout_leases` (D114: primary key `(org_id, room_id)`, `lease_id`, `expires_at` compared with DB
+  `now()`; ephemeral, a stale row expires and is taken over). Expand-only; the previous image ignores both tables.
+  Rollback note: no downgrade; a later migration may drop them (back up `ai_layout_runs` first, it holds prompts).

@@ -373,6 +373,10 @@ try {
     "1 later run applies org_ai_settings",
     laterOnly.some((l) => l.includes("org_ai_settings")),
   );
+  check(
+    "1 later run applies ai_layout_runs",
+    laterOnly.some((l) => l.includes("ai_layout_runs")),
+  );
   const second = await run();
   check("1 second run is up to date", second.length === 1 && second[0] === "up to date");
 
@@ -5048,6 +5052,271 @@ try {
           .map((r) => r.n)
           .sort(),
       ) === JSON.stringify([...wantAi].sort()),
+    );
+  }
+
+  // 42 ai layout runs and leases (SIM-119.4)
+  {
+    const colsOf = async (/** @type {string} */ t) =>
+      JSON.stringify(
+        (
+          await rows(
+            `select column_name as n, data_type as t, is_nullable as nl
+             from information_schema.columns where table_name = $1 order by column_name`,
+            [t],
+          )
+        ).map((r) => `${r.n}:${r.t}:${r.nl}`),
+      );
+    const wantCols = (/** @type {Record<string, string>} */ o) =>
+      JSON.stringify(
+        Object.entries(o)
+          .sort(([a], [b]) => (a < b ? -1 : 1))
+          .map(([n, t]) => `${n}:${t}`),
+      );
+    check(
+      "42 ai_layout_runs columns and types",
+      (await colsOf("ai_layout_runs")) ===
+        wantCols({
+          org_id: "uuid:NO",
+          id: "uuid:NO",
+          room_id: "uuid:NO",
+          actor_sub: "uuid:NO",
+          step: "text:NO",
+          prompt: "text:NO",
+          provider: "text:NO",
+          model: "text:NO",
+          outcome: "text:NO",
+          reason: "text:YES",
+          summary: "text:YES",
+          created_at: "timestamp with time zone:NO",
+        }),
+    );
+    check(
+      "42 ai_layout_leases columns and types",
+      (await colsOf("ai_layout_leases")) ===
+        wantCols({
+          org_id: "uuid:NO",
+          room_id: "uuid:NO",
+          lease_id: "uuid:NO",
+          actor_sub: "uuid:NO",
+          started_at: "timestamp with time zone:NO",
+          expires_at: "timestamp with time zone:NO",
+        }),
+    );
+    const roomId = "00000000-0000-4000-8000-000000000042";
+    const runIns = (/** @type {Record<string, unknown>} */ o = {}) => {
+      const v = {
+        id: null,
+        room_id: roomId,
+        actor_sub: m1.id,
+        step: "size",
+        prompt: "A meeting room for twelve",
+        provider: "anthropic",
+        model: "claude-sonnet-4-5",
+        outcome: "ok",
+        reason: null,
+        summary: null,
+        ...o,
+      };
+      return c.query(
+        `insert into ai_layout_runs
+           (org_id, id, room_id, actor_sub, step, prompt, provider, model, outcome, reason, summary)
+         values ($1, coalesce($2::uuid, gen_random_uuid()), $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+        [
+          A.org,
+          v.id,
+          v.room_id,
+          v.actor_sub,
+          v.step,
+          v.prompt,
+          v.provider,
+          v.model,
+          v.outcome,
+          v.reason,
+          v.summary,
+        ],
+      );
+    };
+    check(
+      "42 valid runs accepted for each outcome",
+      (await tx(async () => {
+        await runIns();
+        await runIns({ outcome: "prompt_invalid", reason: "not a room" });
+        await runIns({ outcome: "provider_error", reason: "ai_quota" });
+        await runIns({ outcome: "bad_output", reason: "field:w" });
+        await runIns({ step: "layout", summary: "Desks in rows" });
+        await runIns({ prompt: "phòng họp ".repeat(200) });
+      }, false)) === null,
+    );
+    check(
+      "42 duplicate (org_id, id) refused (23505)",
+      refused(
+        await tx(async () => {
+          const id = "00000000-0000-4000-8000-0000000000a1";
+          await runIns({ id });
+          await runIns({ id });
+        }, false),
+        "23505",
+        "ai_layout_runs_pkey",
+      ),
+    );
+    /** @type {[string, Record<string, unknown>, string][]} */
+    const badRun = [
+      ["bad step", { step: "plan" }, "ai_layout_runs_step_check"],
+      ["empty prompt", { prompt: "" }, "ai_layout_runs_prompt_check"],
+      ["2001-char prompt", { prompt: "x".repeat(2001) }, "ai_layout_runs_prompt_check"],
+      ["bad provider", { provider: "openai" }, "ai_layout_runs_provider_check"],
+      ["padded model", { model: " m" }, "ai_layout_runs_model_check"],
+      ["bad outcome", { outcome: "maybe" }, "ai_layout_runs_outcome_check"],
+      ["padded reason", { outcome: "bad_output", reason: " x" }, "ai_layout_runs_reason_check"],
+      [
+        "201-char reason",
+        { outcome: "bad_output", reason: "x".repeat(201) },
+        "ai_layout_runs_reason_check",
+      ],
+      ["empty summary", { summary: "" }, "ai_layout_runs_summary_check"],
+      ["201-char summary", { summary: "x".repeat(201) }, "ai_layout_runs_summary_check"],
+      [
+        "provider_error without reason",
+        { outcome: "provider_error" },
+        "ai_layout_runs_refusal_check",
+      ],
+      [
+        "prompt_invalid on layout",
+        { step: "layout", outcome: "prompt_invalid", reason: "x" },
+        "ai_layout_runs_prompt_invalid_check",
+      ],
+      ["layout ok without summary", { step: "layout" }, "ai_layout_runs_layout_summary_check"],
+    ];
+    for (const [label, o, name] of badRun) {
+      check(
+        `42 ${label} refused (23514 ${name})`,
+        refused(
+          await tx(async () => {
+            await runIns(o);
+          }, false),
+          "23514",
+          name,
+        ),
+      );
+    }
+    for (const col of ["room_id", "actor_sub", "step", "prompt", "provider", "model", "outcome"]) {
+      check(
+        `42 null ${col} refused (23502)`,
+        refused(
+          await tx(async () => {
+            await runIns({ [col]: null });
+          }, false),
+          "23502",
+          undefined,
+        ),
+      );
+    }
+    const leaseIns = () =>
+      c.query(
+        `insert into ai_layout_leases (org_id, room_id, lease_id, actor_sub, expires_at)
+         values ($1, $2, gen_random_uuid(), $3, now() + interval '90 seconds')`,
+        [A.org, roomId, m1.id],
+      );
+    check(
+      "42 duplicate lease (org_id, room_id) refused (23505)",
+      refused(
+        await tx(async () => {
+          await leaseIns();
+          await leaseIns();
+        }, false),
+        "23505",
+        "ai_layout_leases_pkey",
+      ),
+    );
+    check(
+      "42 lease with expires_at = started_at refused (23514)",
+      refused(
+        await tx(async () => {
+          await c.query(
+            `insert into ai_layout_leases (org_id, room_id, lease_id, actor_sub, started_at, expires_at)
+             values ($1, $2, gen_random_uuid(), $3, now(), now())`,
+            [A.org, roomId, m1.id],
+          );
+        }, false),
+        "23514",
+        "ai_layout_leases_expiry_check",
+      ),
+    );
+    // the exact acquire statement of src/server/layout-ai/lease.ts
+    const acquire = `insert into ai_layout_leases (org_id, room_id, lease_id, actor_sub, started_at, expires_at)
+       select o.org_id, $2::uuid, $3::uuid, $4::uuid, now(), now() + make_interval(secs => $5::int)
+       from (select $1::uuid as org_id) o where o.org_id = $1::uuid
+       on conflict (org_id, room_id) do update set lease_id = excluded.lease_id,
+         actor_sub = excluded.actor_sub, started_at = excluded.started_at, expires_at = excluded.expires_at
+       where ai_layout_leases.expires_at <= now()
+       returning lease_id`;
+    check(
+      "42 acquire gives 0 rows while live and 1 row after expiry",
+      (await tx(async () => {
+        const id1 = "00000000-0000-4000-8000-0000000000b1";
+        const id2 = "00000000-0000-4000-8000-0000000000b2";
+        const first = await c.query(acquire, [A.org, roomId, id1, m1.id, 90]);
+        const held = await c.query(acquire, [A.org, roomId, id2, m1.id, 90]);
+        await c.query(
+          `update ai_layout_leases set started_at = now() - interval '2 seconds',
+             expires_at = now() - interval '1 second' where org_id = $1 and room_id = $2`,
+          [A.org, roomId],
+        );
+        const taken = await c.query(acquire, [A.org, roomId, id2, m1.id, 90]);
+        if (first.rows.length !== 1 || held.rows.length !== 0 || taken.rows.length !== 1) {
+          throw new Error("lease acquire rows");
+        }
+      }, false)) === null,
+    );
+    const wantNames = {
+      ai_layout_runs: [
+        "ai_layout_runs_pkey",
+        "ai_layout_runs_step_check",
+        "ai_layout_runs_prompt_check",
+        "ai_layout_runs_provider_check",
+        "ai_layout_runs_model_check",
+        "ai_layout_runs_outcome_check",
+        "ai_layout_runs_reason_check",
+        "ai_layout_runs_summary_check",
+        "ai_layout_runs_refusal_check",
+        "ai_layout_runs_prompt_invalid_check",
+        "ai_layout_runs_layout_summary_check",
+      ],
+      ai_layout_leases: ["ai_layout_leases_pkey", "ai_layout_leases_expiry_check"],
+    };
+    for (const [table, want] of Object.entries(wantNames)) {
+      check(
+        `42 ${table} constraint names are exact`,
+        JSON.stringify(
+          (
+            await rows(`select conname as n from pg_constraint where conrelid = $1::regclass`, [
+              table,
+            ])
+          )
+            .map((r) => r.n)
+            .sort(),
+        ) === JSON.stringify([...want].sort()),
+      );
+    }
+    check(
+      "42 index names are exact",
+      JSON.stringify(
+        (
+          await rows(
+            `select indexname as n from pg_indexes where tablename in ('ai_layout_runs', 'ai_layout_leases')`,
+          )
+        )
+          .map((r) => r.n)
+          .sort(),
+      ) ===
+        JSON.stringify(
+          [
+            "ai_layout_leases_pkey",
+            "ai_layout_runs_org_room_created_idx",
+            "ai_layout_runs_pkey",
+          ].sort(),
+        ),
     );
   }
 

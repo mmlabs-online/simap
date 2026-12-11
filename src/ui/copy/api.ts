@@ -175,6 +175,10 @@ export const apiCopy = {
     ai_quota: "The AI provider says this key is out of credit or rate limited. Try again later.",
     ai_unavailable: "The AI provider did not answer. Try again later.",
     ai_bad_output: "The AI provider returned an answer simap could not use. Try again.",
+    ai_not_configured: "AI layout is off. An Admin sets it up in Settings → AI.",
+    ai_prompt_invalid: "The AI could not use this description.",
+    room_occupied: "Someone sits in this room. AI layout works only when no seat has an occupant.",
+    ai_run_in_progress: "An AI layout is already running for this room. Try again in a minute.",
   } satisfies Record<ApiErrorCode, string>,
 } as const;
 
