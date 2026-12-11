@@ -65,3 +65,30 @@ None new.
 
 ### Scope self-check
 Test-only diff.
+
+## Attempt 3 (REWORK) — 2026-12-11
+
+### Files touched
+| File | Required because |
+|---|---|
+| `src/server/music/lounge-drop.db.test.ts` | Review attempt 2, issue 1 (inaccurate own-item delete test) |
+
+### Changes
+- Renamed the test to "delete (uploader's own item): the uploader's own pending item is refunded in full (A1)" (the filler is the head, so `up`'s item is pending).
+- Pinned `amount: 4` (queue price 4) in place of `itemUp.paid`.
+- Fixed the two stale comments to describe the real setup.
+- No production code changed.
+
+### Checks
+- format:check, typecheck, check:layers (2101 files, no violations): clean
+- test: Test Files 821 passed | 1 skipped; Tests 8451 passed | 7 skipped
+- test:db: Test Files 68 passed; Tests 1117 passed
+
+### Out-of-plan files
+None.
+
+### Follow-ups
+None.
+
+### Scope self-check
+Test-only diff (names, one literal, comments).

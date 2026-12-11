@@ -212,14 +212,14 @@ describe("hide and delete", () => {
     expect(items(f).map((x) => x.id)).toEqual([c!.item.id]);
   });
 
-  it("delete (uploader's own item): the uploader's own playing item is refunded", async () => {
+  it("delete (uploader's own item): the uploader's own pending item is refunded in full (A1)", async () => {
     const f = await fixture();
     await pool.query("update points_settings set music_queue_price = 4 where org_id = $1", [
       f.orgId,
     ]);
     const up = await f.member();
     const other = await f.member();
-    // The track is uploaded by `up`; `up` and `other` both queue other tracks; one shared track is `up`'s own.
+    // Track `t` is uploaded by `up`; `other` queues a filler track first, so the filler is the head and `up`'s item is pending.
     const own = await pool.query(
       `insert into music_tracks (org_id, title, artist, format, duration_ms, size_bytes, drive_file_id, etag,
          licence_confirmed_by, licence_confirmed_at, uploaded_by)
@@ -235,12 +235,12 @@ describe("hide and delete", () => {
       f.orgId,
     ]);
     const itemUp = items(f).find((x) => x.trackId === t)!;
-    // `other` also queues the filler (head); a second pending item of the same track is impossible (one per track).
+    // `up` deletes their own track: the pending item is refunded in full (price 4); the filler head is untouched.
     const drive = { get: async () => ({ deleteFile: async () => {} }) } as never;
     const r = await deleteTrack(pool, drive, f.scope, { sub: up.sub, isAdmin: false }, t);
     expect(r.ok).toBe(true);
     expect(items(f).map((x) => x.trackId)).toEqual([filler]);
-    expect(await rows(f)).toEqual([{ member_id: up.id, amount: itemUp.paid, ref: itemUp.id }]);
+    expect(await rows(f)).toEqual([{ member_id: up.id, amount: 4, ref: itemUp.id }]);
   });
 
   it("delete by uploader: another member's pending item full, another member's playing head half, queue empty", async () => {
