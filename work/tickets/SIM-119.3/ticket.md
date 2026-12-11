@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-03 |
 | Claimed by | claude@2026-12-11T04:52Z |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/436 |
 
 ## Goal
 Turn the semantic room plan an AI model returns into a valid tile layout deterministically, so the model never has to
