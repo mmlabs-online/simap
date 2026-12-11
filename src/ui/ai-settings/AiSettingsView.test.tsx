@@ -4,7 +4,7 @@ import { EMPTY_AI_SETTING, type AiSettingView } from "@/lib/ai-settings";
 import { apiErrorMessage } from "../copy/api";
 import { aiSettingsCopy } from "../copy/ai-settings";
 import { initialForm, type AiForm } from "./ai-settings-state";
-import { AiSettingsView, isButton, type AiViewState } from "./AiSettingsView";
+import { AiSettingsView, isButton, keepFocus, type AiViewState } from "./AiSettingsView";
 
 const noop = () => {};
 const render = (state: AiViewState, access: "ok" | "forbidden" = "ok") =>
@@ -141,5 +141,13 @@ describe("key blur target", () => {
     expect(isButton({ tagName: "BUTTON" })).toBe(true);
     expect(isButton(null)).toBe(false);
     expect(isButton({ tagName: "INPUT" })).toBe(false);
+  });
+});
+
+describe("keepFocus", () => {
+  it("prevents the default mouse-down so the key field keeps focus", () => {
+    let prevented = false;
+    keepFocus({ preventDefault: () => (prevented = true) });
+    expect(prevented).toBe(true);
   });
 });

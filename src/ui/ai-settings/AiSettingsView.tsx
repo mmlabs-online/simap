@@ -36,10 +36,14 @@ export type AiSettingsViewProps = {
   onRemove: () => void;
 };
 
-/** The AI settings page body. Pure: data and handlers come from props. */
 /** True when focus moves to a button (duck-typed so it also runs without a DOM). */
 export const isButton = (target: unknown): boolean =>
   (target as { tagName?: string } | null)?.tagName === "BUTTON";
+
+/** Mouse press on an action button must not blur the key field (Safari/Firefox on macOS give no relatedTarget). */
+export const keepFocus = (e: { preventDefault: () => void }): void => e.preventDefault();
+
+/** The AI settings page body. Pure: data and handlers come from props. */
 
 export function AiSettingsView(props: AiSettingsViewProps) {
   return (
@@ -158,6 +162,7 @@ function ReadyForm(props: AiSettingsViewProps & { form: AiForm }) {
             variant="tonal"
             disabled={!canLoadModels(form)}
             aria-busy={m.status === "loading"}
+            onMouseDown={keepFocus}
             onClick={props.onLoadModels}
           >
             {m.status === "loading" ? copy.loadingModels : copy.loadModels}
@@ -194,6 +199,7 @@ function ReadyForm(props: AiSettingsViewProps & { form: AiForm }) {
           variant="tonal"
           disabled={!canTest(form)}
           aria-busy={form.test.status === "testing"}
+          onMouseDown={keepFocus}
           onClick={props.onTest}
         >
           {copy.test}
@@ -230,6 +236,7 @@ function ReadyForm(props: AiSettingsViewProps & { form: AiForm }) {
           <Button
             disabled={!canSave(form)}
             aria-busy={form.status === "saving"}
+            onMouseDown={keepFocus}
             onClick={props.onSave}
           >
             {form.status === "saving" ? copy.saving : copy.save}

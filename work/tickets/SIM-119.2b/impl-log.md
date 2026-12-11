@@ -61,3 +61,8 @@ None.
 
 ### Follow-ups
 - F1 rate limiter stays open (D194). The earlier deviation about re-declaring `AiModelOption` no longer applies.
+
+## Post-PASS fix
+- Re-review note: Safari/Firefox on macOS do not focus buttons on click, so `relatedTarget` is null and the blur load could swallow the first Save/Test click.
+- `AiSettingsView.tsx`: exported `keepFocus` (calls `preventDefault`) set as `onMouseDown` on Load models, Test connection and Save (`Button` forwards rest props). `isButton`/`shouldLoadOnBlur` stay for keyboard focus. `isButton` moved above the view doc comment.
+- Test: `keepFocus` in `AiSettingsView.test.tsx`.
