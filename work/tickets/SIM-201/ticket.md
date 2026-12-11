@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-11 |
-| Claimed by | claude@2026-12-11T01:28:36Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/429 |
 
 ## Goal
 When a member has just been credited cookies, a festive pop-up says how many and why (check-in, early check-in, a colleague's cookie, a grant, a mission).
