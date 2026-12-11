@@ -50,7 +50,7 @@ describe("applyArrival", () => {
     const first = applyArrival({}, [msg("a", "one"), msg("b", "two")], 1000);
     expect(Object.keys(first).sort()).toEqual(["a", "b"]);
     const second = applyArrival(first, [msg("a", "x"), msg("a", "newest")], 3000);
-    expect(second.a).toEqual({ text: "newest", expiresAt: 3000 + BUBBLE_MS });
+    expect(second.a).toEqual({ text: "newest", image: false, expiresAt: 3000 + BUBBLE_MS });
     expect(second.b).toEqual(first.b);
   });
   it("ignores deleted messages and null bodies", () => {
@@ -73,10 +73,32 @@ describe("bubbleSeats", () => {
     const b = applyArrival({}, [msg("a", "hi"), msg("gone", "yo")], 0);
     const members = [{ memberId: "a", seatId: "s1" }];
     const seats = new Set(["s1", "s2"]);
-    expect(bubbleSeats(b, members, seats, 100)).toEqual({ s1: "hi" });
+    expect(bubbleSeats(b, members, seats, 100)).toEqual({ s1: { text: "hi", image: false } });
     expect(bubbleSeats(b, [], seats, 100)).toEqual({});
     expect(bubbleSeats(b, members, new Set(["s2"]), 100)).toEqual({});
     expect(bubbleSeats(b, members, seats, BUBBLE_MS)).toEqual({});
+  });
+});
+
+describe("image bubbles", () => {
+  const img = (memberId: string, deleted = false): ChatMessageDto => ({
+    ...msg(memberId, deleted ? null : "", deleted),
+    image: deleted ? null : { width: 10, height: 10 },
+  });
+  it("an image message gives {text:'', image:true}", () => {
+    const b = applyArrival({}, [img("a")], 0);
+    expect(b.a).toEqual({ text: "", image: true, expiresAt: BUBBLE_MS });
+    expect(bubbleSeats(b, [{ memberId: "a", seatId: "s1" }], new Set(["s1"]), 1)).toEqual({
+      s1: { text: "", image: true },
+    });
+  });
+  it("a deleted image gives no bubble", () => {
+    expect(applyArrival({}, [img("a", true)], 0)).toEqual({});
+  });
+  it("a newer text replaces an image bubble and the reverse", () => {
+    const b = applyArrival({}, [img("a"), msg("a", "hi")], 0);
+    expect(b.a).toMatchObject({ text: "hi", image: false });
+    expect(applyArrival(b, [img("a")], 1).a).toMatchObject({ text: "", image: true });
   });
 });
 
@@ -86,7 +108,7 @@ describe("own post bubble (D101)", () => {
     const own = applyArrival({}, [msg("me", "lunch?")], now);
     const seats = new Set(["s-me", "s-other"]);
     expect(bubbleSeats(own, [{ memberId: "me", seatId: "s-me" }], seats, now)).toEqual({
-      "s-me": "lunch?",
+      "s-me": { text: "lunch?", image: false },
     });
     // Not present on the map: no bubble.
     expect(bubbleSeats(own, [], seats, now)).toEqual({});

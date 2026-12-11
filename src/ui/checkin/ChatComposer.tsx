@@ -6,15 +6,18 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ClipboardEvent,
   type KeyboardEvent,
   type SyntheticEvent,
 } from "react";
 import {
   composerCheck,
   composerKeyAction,
+  composerSendable,
   retryLeftS,
   type ComposerMode,
 } from "@/lib/chat/composer";
+import { classifyPaste } from "@/lib/chat/image-input";
 import { closesOnFocusOut } from "@/lib/chat/emoji-keys";
 import { insertAtCaret } from "@/lib/chat/emoji-insert";
 import { mentionKeyAction } from "@/lib/chat/mention-picker";
@@ -23,14 +26,26 @@ import { CHAT_LIMITS } from "@/lib/chat/rate";
 import type { MentionableMember } from "@/lib/chat/types";
 import type { Atlas } from "../roomlayout/loadAtlas";
 import { Button } from "../Button";
+import { Icon } from "../Icon";
 import { apiErrorMessage } from "../copy/api";
 import { chatCopy } from "../copy/chat";
 import { checkinPopupCopy } from "../copy/checkin-popup";
+import { chatErrorMessage } from "./chat-image";
 import { EmojiPicker } from "./EmojiPicker";
 import { MentionList, mentionOptionId } from "./MentionList";
 import { useMentionSuggest, type SearchMentions } from "./useMentionSuggest";
 
 export type ComposerCheckIn = { onPress: () => void; busy: boolean; errorCode: string | null };
+
+/** The attached image of the composer (the part of `useChatImage` the composer reads). */
+export type ComposerImage = {
+  attachment: { previewUrl: string } | null;
+  preparing: boolean;
+  error: string | null;
+  notice: string | null;
+  attach: (file: Blob, notice?: string | null) => unknown;
+  remove: () => void;
+};
 
 export type ChatComposerProps = {
   mode: ComposerMode;
@@ -49,6 +64,8 @@ export type ChatComposerProps = {
   addPick?: (pick: MentionPick, draft: string) => void;
   mentionPhotoUrl?: (memberId: string) => string | null;
   atlas?: Atlas | null;
+  /** PRE-08 Images: paste attaches an image; no image state = text only. */
+  image?: ComposerImage;
 };
 
 const FIELD =
@@ -83,6 +100,7 @@ export function ChatComposer({
   addPick,
   mentionPhotoUrl,
   atlas = null,
+  image,
 }: ChatComposerProps) {
   const noteId = useId();
   const field = useRef<HTMLTextAreaElement | null>(null);
@@ -169,8 +187,17 @@ export function ChatComposer({
 
   const check = composerCheck(draft);
   const disabledMode = mode === "needsCheckin";
-  const blocked = disabledMode || !check.canSend || sending || left !== null;
-  const shownError = errorCode ?? (check.hint !== null && !disabledMode ? check.hint : null);
+  const imageState = image?.preparing ? "preparing" : image?.attachment ? "ready" : "none";
+  const blocked = disabledMode || !composerSendable(check, imageState) || sending || left !== null;
+  const shownError =
+    errorCode ?? image?.error ?? (check.hint !== null && !disabledMode ? check.hint : null);
+  const imageStatus = image?.notice
+    ? image.notice
+    : image?.preparing
+      ? chatCopy.imagePreparing
+      : image?.attachment
+        ? chatCopy.imageAttached
+        : null;
 
   const secondRow =
     (disabledMode && checkIn !== null) || left !== null || (!disabledMode && check.showCount);
@@ -203,6 +230,22 @@ export function ChatComposer({
     if (!blocked) void send();
   };
 
+  const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    if (mode !== "compose" || !image) return;
+    const items = Array.from(e.clipboardData.items ?? []);
+    const files = Array.from(e.clipboardData.files ?? []);
+    const c = classifyPaste({
+      itemKinds: items.map((i) => ({ kind: i.kind, type: i.type })),
+      fileTypes: files.map((f) => f.type),
+    });
+    if (c.kind !== "image") return;
+    // getAsFile must run now: the clipboard is not readable after the event returns.
+    const file = c.source === "items" ? items[c.index]!.getAsFile() : (files[c.index] ?? null);
+    if (!file) return;
+    e.preventDefault();
+    void image.attach(file, c.several ? chatCopy.imageOnlyOne : null);
+  };
+
   return (
     <form
       className="flex shrink-0 flex-col gap-2 border-t border-border pt-2"
@@ -219,6 +262,28 @@ export function ChatComposer({
       <label className="sr-only" htmlFor={`${noteId}-field`}>
         {chatCopy.composerLabel}
       </label>
+      {image?.attachment && mode === "compose" && (
+        <div className="flex items-center gap-2 rounded-lg border border-border bg-surface p-1">
+          <button
+            type="button"
+            aria-label={chatCopy.removeImage}
+            className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-xl"
+            onClick={() => {
+              image.remove();
+              field.current?.focus();
+            }}
+          >
+            <Icon name="close" />
+          </button>
+          <img
+            src={image.attachment.previewUrl}
+            alt="" // copy-ok: decorative preview, the chip text names it
+            draggable={false}
+            className="size-12 shrink-0 rounded object-cover"
+          />
+          <span className="text-label text-text-secondary">{chatCopy.imageChip}</span>
+        </div>
+      )}
       <div
         className="relative"
         ref={box}
@@ -292,6 +357,7 @@ export function ChatComposer({
             onFocus={() => setEmojiOpen(false)}
             onBlur={() => suggest.close()}
             onKeyDown={onKeyDown}
+            onPaste={onPaste}
             onCompositionStart={() => {
               composing.current = true;
             }}
@@ -325,15 +391,19 @@ export function ChatComposer({
             size="sm"
             className="shrink-0"
             disabled={blocked}
-            aria-busy={sending}
+            aria-busy={sending || imageState === "preparing"}
           >
-            {sending ? chatCopy.sending : chatCopy.send}
+            {sending
+              ? chatCopy.sending
+              : imageState === "preparing"
+                ? chatCopy.preparing
+                : chatCopy.send}
           </Button>
         </div>
       </div>
       {shownError !== null && (
         <p role="alert" className="text-label font-semibold text-danger">
-          {apiErrorMessage(shownError)}
+          {chatErrorMessage(shownError)}
         </p>
       )}
       {secondRow && (
@@ -372,6 +442,9 @@ export function ChatComposer({
           {apiErrorMessage(checkIn.errorCode)}
         </p>
       )}
+      <p role="status" className="text-label text-text-secondary empty:hidden">
+        {imageStatus}
+      </p>
       <p role="status" className="sr-only">
         {view.limit
           ? chatCopy.mentionLimit

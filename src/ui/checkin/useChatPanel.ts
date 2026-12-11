@@ -12,6 +12,7 @@ import type { Tier } from "@/lib/tier";
 import { chatCopy } from "../copy/chat";
 import { createChatApi, type ChatMe } from "./chat-api";
 import { useChatComposer } from "./useChatComposer";
+import { useChatImages } from "./useChatImages";
 import { useChatPoll } from "./useChatPoll";
 import { useChatScroll } from "./useChatScroll";
 import { useRoomChat } from "./useRoomChat";
@@ -138,10 +139,24 @@ export function useChatPanel(
     },
     [api, scroll, applyMessage, refreshNow],
   );
+  const postImage = useCallback(
+    async (id: string, bytes: Uint8Array, mime: string, requestId: string) => {
+      const r = await api.postImage(id, bytes, mime, requestId);
+      if (r.ok) {
+        scroll.pinNext();
+        applyMessage(r.value.message);
+        setOwnArrival((cur) => ({ seq: cur.seq + 1, messages: [r.value.message] }));
+        void refreshNow();
+      }
+      return r;
+    },
+    [api, scroll, applyMessage, refreshNow],
+  );
+  const images = useChatImages(api, roomId, chat.messages);
   const onNotCheckedIn = useCallback(() => void refreshChat(), [refreshChat]);
   const composer = {
     mode: composerMode({ status: chat.status, canPost: chat.canPost, access }),
-    ...useChatComposer({ roomId, post, onNotCheckedIn }),
+    ...useChatComposer({ roomId, post, postImage, onNotCheckedIn }),
     searchMentions: api.mentionable,
   };
 
@@ -193,6 +208,7 @@ export function useChatPanel(
       olderError: chat.olderError,
       stale: poll.stale,
       ownMemberId: ownId,
+      images,
       scroll,
       announce,
       actions: {

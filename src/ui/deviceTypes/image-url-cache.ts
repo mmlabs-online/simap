@@ -76,6 +76,11 @@ export function createImageUrlCache({ load, create, revoke, limit = 4, onChange 
       const e = entries.get(t.id);
       return e && e.version === t.imageVersion && e.state === "ready" ? e.url : null;
     },
+    /** Load state of an entry, for a UI that shows a failure: "none" when it is not (or no longer) tracked. */
+    status(t: ImageEntry): "none" | "loading" | "ready" | "failed" {
+      const e = entries.get(t.id);
+      return t.hasImage && e && e.version === t.imageVersion ? e.state : "none";
+    },
     dispose() {
       disposed = true;
       for (const id of [...entries.keys()]) drop(id);

@@ -262,6 +262,10 @@ describe("chatMention (SIM-130)", () => {
       })),
     );
   });
+  it("chatMention excerpt is [Image] for an image message", () => {
+    const [e] = chatMention([M], ROOM, { ...ref, body: "", hasImage: true });
+    expect(e!.payload.excerpt).toBe("[Image]");
+  });
   it("chatMention dedupes member ids", () => {
     expect(chatMention([M, A, M], ROOM, ref).map((e) => e.memberId)).toEqual([M, A]);
     expect(chatMention([], ROOM, ref)).toEqual([]);

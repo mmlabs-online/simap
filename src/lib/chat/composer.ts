@@ -47,6 +47,15 @@ export function composerCheck(draft: string): ComposerCheck {
   };
 }
 
+export type ImageState = "none" | "preparing" | "ready";
+
+/** Whether Send is allowed: a ready image sends alone or with valid text; a preparing image blocks sending. */
+export function composerSendable(check: ComposerCheck, image: ImageState): boolean {
+  if (image === "preparing") return false;
+  if (image === "ready") return check.canSend || check.count === 0;
+  return check.canSend;
+}
+
 const RETRY_DEFAULT_S = 5;
 const RETRY_MAX_S = 60;
 
