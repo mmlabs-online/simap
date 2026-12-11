@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-11 |
-| Claimed by | claude@2026-12-11T07:55:06Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/444 |
 
 ## Goal
 A member pastes or drags a screenshot into a room's chat and colleagues see it inline, without an upload button and without leaving simap.
@@ -56,3 +56,9 @@ A member pastes or drags a screenshot into a room's chat and colleagues see it i
 Ming, 2026-12-11: "ở kênh chat tôi muốn cho phép user gửi ảnh, như paste ảnh vào á chứ k phải upload"; "cho kéo thả, k có nút upload"; "theo architect, giữ mặc định, tạo ticket và mở PR" (D192).
 
 ## Handoff
+
+### 2026-12-11 — claude — DONE
+- Agent calls: 5, tokens ~550k total (frontend-developer×1 default 79k, ux-architect×1 default 54k, planner×1 default 152k, implementer×1 default 159k, reviewer×1 default 107k)
+- Done: paste + drag-and-drop composer, browser re-encode, image-then-text send with Retry-After, lazy list image, native dialog, map bubble icon, "[Image]" excerpt; review attempt 1 PASS with one 🟡 (dialog Close toggles own-row Unsend reveal). Merged latest main, checks re-run green. PR #444.
+- In progress / next: Ming confirms A1–A13, decides on the 🟡 fix, merges PR #444; real-browser paste/drag check.
+- Gotchas: a leftover `.next/dev/types/validator.ts` from the implementer's temporary smoke page broke local typecheck/build until `.next/dev` was removed (git-ignored, not in the diff).
