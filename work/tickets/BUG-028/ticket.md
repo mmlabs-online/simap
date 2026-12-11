@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | DONE |
+| State | MERGED |
 | Severity | S3 |
 | Priority | P3 |
 | Size | S |
@@ -16,7 +16,7 @@
 | Attempts | 0 |
 | Created | 2026-12-11 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/453 |
 
 ## Report
 Found by the SIM-119.5b reviewer, not by Ming (2026-12-11). If a confirmed room size is saved but the editor cannot apply it locally (`planSizeSaved` → `reload`), the dialog calls `onReload()` and waits for the editor to remount. If that room reload fails and the page keeps the old view, the editor never remounts. The dialog then stays on "Saving size" with Cancel and Esc disabled until a browser reload.
@@ -60,3 +60,4 @@ Found by the SIM-119.5b reviewer, not by Ming (2026-12-11). If a confirmed room 
 ## Handoff
 - 2026-12-11 — claude — BACKLOG; created from the batch 2026-12-11-2 follow-ups (Ming: "tạo ticket cho 4 mục đó luôn").
 - 2026-12-11 — claude (batch 2026-12-11-3) — DONE. After a saved size that needs a room reload, `runConfirm` dispatches `failed(size_unknown)` before `onReload()`, so the dialog leaves "Saving size" (`ai-run.ts:96-97`). The regression test fails 2/18 on main and passes 18/18 with the fix. Review PASS. Agent calls: planner 1, implementer 1, reviewer 1 (fast lane). Tier medium, merge approved (D195). Follow-ups: dedicated "saved, could not refresh" copy; `onReload` reporting failure.
+- 2026-12-11 — claude — DONE → MERGED. PR #453 squash-merged by agent (batch 2026-12-11-3, medium, Merge approved D195).
