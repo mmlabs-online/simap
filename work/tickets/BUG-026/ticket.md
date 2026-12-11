@@ -15,8 +15,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-11 |
-| Claimed by | claude@2026-12-11T02:43:48Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/433 |
 
 ## Report
 Ming, 2026-12-11: "tại sao popup thông báo cookie được nhận không hiện ngay khi có thông báo?" then "tạo ticket bug và
@@ -74,3 +74,9 @@ right after the member's own check-in").
 - 2026-12-11: fix now in this session (option C, "sửa luôn").
 
 ## Handoff
+
+### 2026-12-11 — claude — DONE
+- Agent calls: 5 (ux-architect×1 25k, frontend-developer×1 28k, planner×1 sonnet 64k, implementer×1 42k, reviewer×1 sonnet 40k; totals as reported, in+out)
+- Done: recorded and fixed in one session on the mandated branch `claude/laughing-bell-9z23ug` (Ming: "tạo ticket bug và sửa luôn đi"); plan approved by Ming in session (P1 gate); review PASS attempt 1; PR #433.
+- In progress / next: Ming merges #433, then verifies with two accounts.
+- Gotchas: no jsdom/RTL in the repo, so the provider wiring is covered by review, not a behaviour test (follow-up, needs Ming, D2).
