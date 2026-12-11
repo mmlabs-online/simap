@@ -123,7 +123,7 @@ export type AiDialogAction =
   | { type: "stop" }
   | { type: "changePrompt" };
 
-const CONTROL = /[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁠-⁩﻿]/g;
+const CONTROL = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
 
 /** Model text as plain text: controls and format characters become spaces, collapsed, NFC, cut to `max` code points. */
 export function plainText(s: string, max: number = AI_TEXT_MAX): string {
