@@ -9,7 +9,7 @@ import { createPointsMemberApi } from "./points-member-api";
 
 /**
  * The member's own spend balance in the current org for the header (BUG-024); null while loading, while
- * points are off and on any error. Refetched on every navigation, org change, gate change and `refreshKey` bump (own check-in).
+ * points are off and on any error. Refetched on every navigation, org change, gate change and `refreshKey` bump (own check-in or a new unread notification, BUG-026).
  */
 export function useOwnBalance(pathname: string, refreshKey = 0): number | null {
   const apiFetch = useApiFetch();

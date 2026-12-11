@@ -41,8 +41,8 @@ export function useCookieCelebration(): CookieCelebrationContextValue {
 const storage = () => localStorage;
 
 /**
- * Drives the cookie celebration pop-up (PTS-14): checks the own history on mount, on a balance rise and after the
- * member's own check-in, and opens the dialog only when nothing else is in the way. Touches no NTF-01 or NTF-02 state.
+ * Drives the cookie celebration pop-up (PTS-14): checks the own history on mount, on a balance rise (after a navigation or a new notification) and after
+ * the member's own check-in, and opens the dialog only when nothing else is in the way. Touches no NTF-01 or NTF-02 state.
  */
 export function CookieCelebrationProvider({
   balance,

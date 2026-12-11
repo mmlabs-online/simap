@@ -10,7 +10,7 @@ import { OwnPhotoProvider, useOwnPhoto } from "./portal/useOwnPhoto";
 import { HandoffBadgeProvider, useHandoffBadge } from "./devices/useHandoffBadge";
 import { AnnouncementsProvider, useAnnouncements } from "./announcements/AnnouncementsProvider";
 import { NotificationBell } from "./notifications/NotificationBell";
-import { NotificationsProvider } from "./notifications/NotificationsProvider";
+import { NotificationsProvider, useNotifications } from "./notifications/NotificationsProvider";
 import { RequestBadgeProvider, useRequestBadge } from "./requests/useRequestBadge";
 import { ReportProvider, useReport } from "./report/ReportProvider";
 import { PointsGateProvider, usePointsGate } from "./points/points-gate";
@@ -35,7 +35,8 @@ function ShellWithBadge({ children }: { children: ReactNode }) {
   const { roomId } = useShownRoom();
   const pointsOn = usePointsGate().on;
   const [balanceTick, setBalanceTick] = useState(0);
-  const cookieBalance = useOwnBalance(pathname, balanceTick);
+  const arrivals = useNotifications()?.arrivals ?? 0;
+  const cookieBalance = useOwnBalance(pathname, balanceTick + arrivals);
   useTabTitle();
   usePushOpenRoom();
   return (
