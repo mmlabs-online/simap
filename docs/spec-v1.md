@@ -1087,8 +1087,9 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   permissions", sign-out. The room switcher lives only on the check-in room view (PRE-01), not in the shell (Ming,
   2026-11-27).
 - [ ] While points are on for the org (PTS-02), the header shows the member's own cookie balance in the current org
-  (cookie icon + number, PTS-05) just left of the theme toggle, linking to My Portal → Cookies; hidden while points are
-  off or the balance cannot be read. It refreshes on each page navigation (BUG-024).
+  (cookie icon + number, PTS-05) just left of the theme toggle, linking to the Cookie rules page (PTS-13; OQ-208
+  alternative (b), D185; until that page ships it links to My Portal → Cookies); hidden while points are off or the
+  balance cannot be read. It refreshes on each page navigation (BUG-024).
 - [ ] Pages: Dashboard, Rooms and Room detail (Manager+, D108), Room editor (Admin), Members (Users: OQ-58), Devices
   (Manager+, D69), Approvals (Manager+), My Portal (every tier, D70). There is no "My requests" entry for any tier; own requests live
   in My Portal → My seat (D74). The home page stays the Dashboard unless OQ-54 changes it. The My Portal badge
@@ -2194,8 +2195,9 @@ little, and characters that members dress from the options their Admin sets up.
 **Status: shaped with Ming, 2026-12-08 (D160–D166); open points OQ-136 to OQ-151 answered with their defaults (D167).** Moves "Points,
 unlocks, shop and rankings" out of §10 (D140, D141 refined by D161). 2026-12-10: the currency is shown to people as
 **Cookies** (D179, PTS-11; display only, details OQ-186 to OQ-189), and the first check-in rule is added beside the
-early check-in rule (D180, PTS-04; details OQ-190 to OQ-193). In this section "points" is the code and data name; every
-screen and notification says cookies.
+early check-in rule (D180, PTS-04; details OQ-190 to OQ-193). 2026-12-11: a member-facing **Cookie rules** page is
+added from Ming's idea (PTS-13, D185; details OQ-205 to OQ-211). In this section "points" is the code and
+data name; every screen and notification says cookies.
 
 *Problem.* Company tasks that keep the office running (returning devices on time, keeping a profile complete, joining
 a survey, helping a colleague) are invisible and unrewarded, so they slip. PTS rewards them with points in a light,
@@ -2234,7 +2236,8 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
 *Phases.* P1: PTS-01 to PTS-05. P2: PTS-06. P3: PTS-07. P4: PTS-08. P5: PTS-09. PTS-10 applies to every phase.
 PTS-11 (cookie display name) and the PTS-04 first check-in rule (D180) come after P5 (after SIM-176 and SIM-177).
 PTS-12 (music costs, Ming 2026-12-10) comes after the first check-in rule schema (both extend the ledger sources and
-the settings row) and needs PRE-15.
+the settings row) and needs PRE-15. PTS-13 (Cookie rules page, D185) comes after PTS-12 and its refund
+work (SIM-196.1), so the page describes the refund rules that actually run.
 
 **PTS-01 Points ledger** (P1; D160, D161)
 - [ ] A new append-only table holds every point movement (§4 PointsLedger). The DB refuses `amount = 0`, an unknown
@@ -2300,7 +2303,8 @@ the settings row) and needs PRE-15.
 
 **PTS-05 My Portal → Cookies** (P1; POR-01; tab label "Cookies" since D179)
 - [ ] A cookie card at the top of the tab: spend balance, earned this month, own rank this month (from P4) and a line
-  "Cookies are for fun and are never used to evaluate your work" (D179; plus the OQ-188 line).
+  "Cookies are for fun and are never used to evaluate your work" (D179; plus the OQ-188 line). PTS-13 (D185,
+  OQ-208): the card also carries a **Cookie rules** button that opens the rules page.
 - [ ] History, newest first, paged: date (UTC+7; `checkin` and `checkin_early` rows show the work date only), cookies (+/−), source
   label, reason, and who granted (for grants, missions and kudos; never who skipped, for a PTS-12 refund). Every tier
   sees only their own history.
@@ -2470,6 +2474,70 @@ on; members still queue tracks (the price does not empty the lounge).
   earned and ranking sums excluding music rows, and the R6 rule (another org's item answers 404).
 - *Out of scope:* escalating or capped skip prices (decision 3), paying the skip fee to the owner, an owner withdrawing
   their own pending item (OQ-157 unchanged), skip votes, prices on the jukebox, and a "who skipped" view for anyone.
+
+**PTS-13 Cookie rules page** (2026-12-11 from Ming's idea: "tôi muốn có page dành cho các rule cookie đang
+được set. có nút truy cập rule trên cookie"; after PTS-12 and SIM-196.1; decided D185, details OQ-205 to OQ-211)
+
+*Problem.* The cookie rules live only on the Admin's Configurations → Cookies page. A member sees cookies arrive and
+leave in their history but cannot see, in one place, what earns cookies in their org, how much, and what costs
+cookies. Rules they cannot see do not change behaviour, which is the point of PTS (more members doing company tasks on
+their own).
+
+*Success signal* (checked by hand, no new analytics, §9): fewer "how do I get cookies" questions to Admins; the PTS
+signals (on-time returns, complete profiles, missions, kudos) do not drop after rules change.
+
+*Data.* No new endpoint and no schema change. The page reads what members may already read, all scoped by the token's
+`org` (R6, points rule D161): the public points settings (`GET /api/points/settings`, PTS-02: on/off, each auto rule's
+on/off and points, the early cutoff, kudos points, weekly budget and pair limit, the three music prices; the Manager
+and Admin grant limits are left out, OQ-207), the open missions list (PTS-06) and the wardrobe item list with prices
+(PTS-09). It reads no ledger row and shows no other member's data. Auth refusals come only from the auth wrapper
+(R7); the page makes no write.
+
+- [ ] **Access.** One page (route per OQ-209) for every active member of every tier while points are on in the token's
+  org (OQ-205). While points are off the page is absent: no entry button, and the URL falls back as the Cookies tab
+  does (POR-01). A super-admin grant account (D86) may open it read-only.
+- [ ] **How to earn cookies.** One row per earning way, amount right-aligned in cookie wording (PTS-11, "+5 cookies"):
+  - *First check-in* (PTS-04, D180): "Your first check-in of the day", amount, once per work date (UTC+7).
+  - *Early check-in bonus* (PTS-04): "First check-in before HH:MM (UTC+7)", amount, "on top of the first check-in"
+    when both are on; the honour-system line.
+  - *Device returned on time* (PTS-04): "An Admin confirms your device return on or before its expiry date (an
+    approved extension counts)", amount; "devices with no expiry date do not count".
+  - *Profile complete* (PTS-04, OQ-138): "Once: change your display name, add a profile photo and save your
+    character", amount, "one time only".
+  - *Send a cookie* (PTS-07): "A colleague sends you a cookie", the kudos amount; "You can send N per week (Monday to
+    Sunday); the same two people can exchange at most M per month"; sending costs the sender nothing.
+  - *Missions* (PTS-06): "Do a mission and a Manager approves it", "reward set per mission", with the number of open
+    missions and a link to the Missions page (OQ-211).
+  - *Grants* (PTS-03): "A Manager or Admin can give cookies for help, with a reason" (no limits shown, OQ-207).
+  Rules that are off follow OQ-206 (default: not listed). If no automatic rule is on, the section says so and still
+  lists Send a cookie, missions and grants.
+- [ ] **What costs cookies.** One row per spending way, price in cookie wording, "free" for 0 (PTS-12):
+  - *Music lounge* (PTS-12, D182, D183): "Add a track to the lounge queue", queue price; "Upload an MP3 and queue it",
+    upload + queue price; "Skip someone else's playing track", skip price; "Skip your own track: free". Refund lines:
+    "If your track is skipped you get back half of what you paid to queue it, rounded up"; "If your track is removed
+    before it plays (by an Admin, the track removed, the room closed, or the day ends) you get the queue price back";
+    "The upload price is not refunded"; "A server restart clears the queue without a refund".
+  - *Wardrobe shop* (PTS-09): "Unlock wardrobe items", the number of visible priced items (hidden items left out,
+    VIS-06) and the lowest to highest price,
+    "unlocks are permanent and final", with a link to the character picker (My Portal → Profile, POR-06) (OQ-211).
+  - When every music price is 0 the music rows read "free"; when no wardrobe item is priced the row says "All
+    wardrobe items are free".
+- [ ] **Fair play.** The page ends with the PTS-10 line ("Cookies are for fun and are never used to evaluate your
+  work"), "Cookies cannot be bought, sold or given away from your balance", and the OQ-188 browser-cookie note.
+- [ ] **Fresh values.** Values are read when the page opens (no-store, as the settings route); an Admin change shows
+  on the next open. No live update and no notification of rule changes.
+- [ ] **Entry points** (OQ-208, D185): the header cookie balance (SHL-01, BUG-024) links straight to the rules page; a
+  **Cookie rules** button on the cookie card (PTS-05); a text link next to Ranking on the Missions page. The member's
+  own history stays reachable through My Portal → Cookies.
+- [ ] **UI.** Clean UI kit (D52); cookie icon per PTS-11 and OQ-189 (decorative, next to text). Words in
+  `src/ui/copy/points.ts` or a new `src/ui/copy/cookie-rules.ts` (D36), including the singular/plural rule of PTS-11.
+  Keyboard-operable, headings for each section, screen-reader labelled; works at 390 px per OQ-210.
+- [ ] **Tests.** Unit tests (Vitest) for the pure function that turns public settings, open-mission count and item
+  prices into rows: each rule on and off (OQ-206), cutoff formatting (UTC+7), price 0 shown as free, refund wording,
+  singular and plural, no grant limits in the output, and the points-off case (no rows, page absent).
+- *Out of scope:* per-member progress on the page (for example "profile complete: done"), the Manager/Admin grant
+  limits (unless OQ-207 changes it), a rules changelog or notification when the Admin changes a value, Admin editing
+  from this page, and any new API or migration.
 
 ### v1 done means
 - Every acceptance criterion above passes, except those waiting on an open question that Ming has deferred.
@@ -3364,12 +3432,46 @@ skipped owner, anonymous skips, upload 2 in total and library pick 1, free while
   an Admin fixes a lost charge with a grant. Alternative: an Admin may reverse them like any earning row. *Blocks: the
   music charge API ticket.*
 
-New questions get the next free number (OQ-205).
+*Cookie rules page (PTS-13, Ming's idea 2026-12-11). Answered at the PM defaults (D185):*
+
+- **OQ-205 Who sees the page.** *Answered 2026-12-11 (Ming: "theo mặc định hết", D185): the default.* Default: every active member of every tier in the org, only while points are on;
+  while off there is no entry and the URL falls back (as the Cookies tab, POR-01), because with points off no rule
+  runs and a list of rules would mislead. A super-admin grant account may open it read-only. Alternative: keep the
+  page reachable while off and show "Cookies are off in this org" with no rules. *Blocks: the page ticket.*
+- **OQ-206 Rules that are off.** *Answered 2026-12-11 (Ming: "theo mặc định hết", D185): the default.* Default: not listed; the page shows only what earns or costs cookies today, which is
+  what "đang được set" asks for. Alternative: list them greyed with "Off" so members know the rule exists (this also
+  tells members which rules the Admin chose not to run). *Blocks: the page ticket.*
+- **OQ-207 Manager and Admin grant limits.** *Answered 2026-12-11 (Ming: "theo mặc định hết", D185): the default.* Default: not shown; the public settings keep leaving them out
+  (PTS-02, `toPublicSettings`), the page says only that Managers and Admins can give cookies with a reason, so no
+  member asks a Manager for "the rest of your budget". Alternative: show the per-grant caps (Manager and Admin) and
+  the Manager monthly budget; needs the public projection widened (one lib change, PTS-02 amended) and a small
+  separate ticket. *Blocks: nothing unless the alternative is chosen.*
+- **OQ-208 Where the button goes.** *Answered 2026-12-11 (Ming: "b", D185): alternative (b), the header balance links straight to the rules page; the cookie card button and the Missions link stay as in the default.* Default: a **Cookie rules** button on the cookie card in My Portal → Cookies
+  (PTS-05), and a text link next to the Ranking link on the Missions page; the header balance (SHL-01, BUG-024) stays
+  one link to the Cookies tab, so the rules are two taps from the header. Alternatives: (a) the header balance opens
+  a small menu with "My cookies" and "Cookie rules"; (b) the header balance links straight to the rules page (the
+  history then needs the My Portal nav). Ming's words ("nút ... trên cookie") may mean the header; please confirm.
+  *Blocks: the entry-points ticket.*
+- **OQ-209 Own route or a tab.** *Answered 2026-12-11 (Ming: "theo mặc định hết", D185): the default.* Default: its own page at `/missions/rules`, beside the ranking (`/missions/ranking`,
+  PTS-08), behind the same points gate and reachable from the Cookies tab, the Missions page and the header per
+  OQ-208; My Portal keeps holding only the member's own data (POR-01). Alternatives: a fifth My Portal tab
+  (`?tab=rules`), or a section under the cookie card in the Cookies tab. *Blocks: the page ticket.*
+- **OQ-210 Layout at 390 px.** *Answered 2026-12-11 (Ming: "theo mặc định hết", D185): the default.* Default: one column; three sections (How to earn, What costs cookies, Fair play),
+  each a list of rows with the label and its detail line on the left and the amount right-aligned on one line
+  ("+5 cookies", "free"); detail lines wrap, amounts never wrap; no table and no horizontal scroll; links are full
+  44 px touch targets. Desktop uses the same list, max width as the Cookies tab. *Blocks: the page ticket.*
+- **OQ-211 How much of missions and the shop to list.** *Answered 2026-12-11 (Ming: "theo mặc định hết", D185): the default.* Default: a summary only: the number of open missions with a
+  link to the Missions page, and the number of priced wardrobe items with the lowest and highest price and a link to
+  the character picker; no per-mission or per-item rows (those pages already show them). Alternative: list each open
+  mission's reward and each priced item. *Blocks: the page ticket.*
+
+New questions get the next free number (OQ-212).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-11 | Cookie rules page added from Ming's idea ("tôi muốn có page dành cho các rule cookie đang được set. có nút truy cập rule trên cookie"): new PTS-13, a member page listing what earns cookies (first and early check-in, on-time return, profile complete, Send a cookie, missions, grants) and what costs cookies (lounge queue, upload and skip with the refund rules, wardrobe shop), built from the existing member-readable reads (public settings, missions, wardrobe items); no new API, no migration; grant limits stay hidden. PTS status and phases, PTS-05 cookie card and SHL-01 header balance amended. OQ-205 to OQ-211 opened with PM defaults and answered the same day (Ming: "theo mặc định hết", D185); OQ-208 then changed to alternative (b): the header balance links straight to the rules page (Ming: "b"). SHL-01 amended. |
 | 2026-12-10 | BUG-023 rework (Ming chose design A): NTF-02 Presentation describes the office-scene card (scene band, tile strip, version chip, serif accent, square list markers, footer hint, pixel "Got it"); the Admin publish form gets placeholders and a body helper line. Behaviour unchanged. |
 | 2026-12-10 | BUG-023 (Ming: popup, not banner): OQ-170 answered with alternative (1). NTF-02 and SHL-01: the announcement opens as a modal "What's new" popup on page load (provider mount only, never over work in an open tab; a cross-tab close or withdraw closes it) instead of a top strip; full body in a scroll region, "×", "Got it" and Esc store the close, a backdrop click does nothing; no "Show more". Publish confirmation and Admin preview wording follow. The help-button entry, API and close/reset rules are unchanged. |
 | 2026-12-10 | D179 (Ming: "ok đồng ý"): the points currency is shown as Cookie / Cookies with a pixel cookie icon; kudos becomes "Send a cookie"; the My Portal tab becomes "Cookies". Display only: code, API, error codes, URLs, DB and ledger sources keep `points`, no migration. New PTS-11; PTS title and constraints, PTS-02, PTS-05 to PTS-10, POR-01, SHL-05, NTF-01, VIS-06, §4 PointsLedger and §10 (per-org currency name stays out) amended. OQ-186 to OQ-189 opened with PM defaults. Runs after SIM-176 / SIM-177. |

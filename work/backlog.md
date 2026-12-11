@@ -376,6 +376,8 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-023 | Admin announcement shows as a top banner strip, not a popup dialog | DONE | P2 | M | ui, ux | — | none | 2 | 2026-12-10 |
 | BUG-024 | Header does not show the member's cookie balance | MERGED | P2 | S | ui, ux | — | none | 2 | 2026-12-10 |
 | BUG-025 | Check-in "Online" list rows look cluttered: uneven widths, wrapping seat codes, redundant status | MERGED | P2 | S | ui, ux | — | none | 1 | 2026-12-10 |
+| SIM-199 | Cookie rules page | BACKLOG | P3 | M | ui, ux | SIM-196.1 | none | 0 | 2026-12-11 |
+| SIM-200 | Cookie rules entry points | BACKLOG | P3 | S | ui, ux | SIM-199 | none | 0 | 2026-12-11 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
