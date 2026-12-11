@@ -163,3 +163,43 @@ Unchanged from attempt 1:
 - `removeFromLounge` write-first order (A2).
 - The two refund-failure event names.
 - The room queue has no timeout (A4).
+
+## Attempt 3 — 2026-12-11
+Verdict: PASS
+
+### Checks (run by reviewer)
+Run in `/home/user/wt-SIM-196.1` at `70122688`. Each result matches impl-log.md, Attempt 3.
+- `pnpm format:check`: exit 0.
+- `pnpm typecheck`: exit 0.
+- `pnpm check:layers`: exit 0, "2101 files, no violations".
+- `pnpm test`: exit 0. Tests 8451 passed | 7 skipped (8458).
+- `pnpm build`: exit 0.
+- `pnpm test:db` (local `DATABASE_URL`): exit 0. Test Files 68 passed. Tests 1117 passed.
+
+### Scope
+`git diff ef43e4ee..70122688` touches only `src/server/music/lounge-drop.db.test.ts` (8 lines), `impl-log.md` and `ticket.md` (State, Attempts). No production code changed.
+
+### Attempt 2 issues
+- Issue 1 (test name "playing" while the item is pending): **resolved**.
+  - `lounge-drop.db.test.ts:215` is now "delete (uploader's own item): the uploader's own pending item is refunded in full (A1)".
+  - The assertion at `:243` is `amount: 4`. That matches the fixture price (`music_queue_price = 4`) and a pending item (full refund).
+  - The comments at `:222` and `:238` now describe the real setup: `other` queues a filler head, so `up`'s item is pending.
+
+### Acceptance criteria
+All met, as in attempt 2. Code is unchanged and tests are green.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found. The diff is test-only (R4, R5 satisfied).
+
+### Nits (do not block)
+- 💭 `lounge-drop.db.test.ts` repeats `update points_settings set music_queue_price = 4` after the add. This has no effect and predates attempt 2.
+- 💭 The attempt 1 nits (`playback.unit.test.ts:133`, `dropJukebox` double-signal) still stand and are out of scope.
+
+### Ming verification after merge
+None; every criterion is covered by unit or DB tests. Carry these into the PR:
+- Ming decides plan A1: an uploader who deletes their own track gets their own queued item refunded (full, or half if it is playing). No exception is coded. Overruling it would be a small follow-up.
+- State in the PR that `GET /api/rooms/{id}/music` now writes `music_refund` ledger rows on a work-date roll or a backstop clear, by design (OQ-196). Nobody should later make it read-only.
+- Watch production logs for `lounge_refund_failed`. A failed refund is lost by design (AC5) and needs a manual grant.
