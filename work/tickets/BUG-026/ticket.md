@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | PLANNING |
+| State | BLOCKED |
 | Severity | S2 |
 | Priority | P1 |
 | Size | S |
@@ -70,6 +70,7 @@ right after the member's own check-in").
 - Test level: Vitest unit test.
 
 ## Notes / answers from Ming
+- Waiting for Ming: plan approval (High tier: P1 under `high-paths+P1`)
 - 2026-12-11: fix now in this session (option C, "sửa luôn").
 
 ## Handoff
