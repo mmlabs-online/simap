@@ -251,7 +251,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-119.3b | AI layout compiler and repair step (pure lib) | MERGED | P3 | M | architecture | SIM-119.3 | plan-approval | 0 | 2026-12-11 |
 | SIM-119.4 | AI layout runs: prompt check, size suggestion and layout generation route handlers | MERGED | P3 | M | db, api, security | SIM-119.1, SIM-119.2, SIM-119.3 | plan-approval | 0 | 2026-12-03 |
 | SIM-119.4c | AI layout size confirm route (PUT size, D116) | MERGED | P3 | S | api, security | SIM-119.4 | plan-approval | 0 | 2026-12-11 |
-| SIM-119.4b | AI layout generate route with repair loop, deadline and degrade-to-last-compile | PLANNING | P3 | M | api, security | SIM-119.4, SIM-119.3b | plan-approval | 0 | 2026-12-11 |
+| SIM-119.4b | AI layout generate route with repair loop, deadline and degrade-to-last-compile | IN_PROGRESS | P3 | M | api, security | SIM-119.4, SIM-119.3b | plan-approval | 0 | 2026-12-11 |
 | SIM-119.5 | Layout editor: "Generate with AI" two-step dialog with draft and "Another option" | PLANNING | P3 | M | ui, ux | SIM-119.4b, SIM-119.4c | none | 0 | 2026-12-03 |
 | SIM-119.5b | Layout editor "Generate with AI" dialog UI, run hook and toolbar wiring | PLANNING | P3 | M | ui, ux | SIM-119.5 | none | 0 | 2026-12-11 |
 | SIM-119.6 | AI layout generation from an uploaded floor-plan image (later phase) | BACKLOG | P3 | M | api, ui, security | SIM-119.5b | none | 0 | 2026-12-03 |
