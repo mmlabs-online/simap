@@ -6,11 +6,20 @@ import {
   type PointsHistoryItem,
   type PointsPublicSettings,
 } from "@/lib/points/history";
-import { MUSIC_PRICE_KEYS, MUSIC_PRICE_MAX, MUSIC_PRICE_MIN } from "@/lib/points/settings";
+import {
+  KUDOS_PAIR_LIMIT_MAX,
+  KUDOS_PAIR_LIMIT_MIN,
+  KUDOS_WEEKLY_BUDGET_MAX,
+  MUSIC_PRICE_KEYS,
+  MUSIC_PRICE_MAX,
+  MUSIC_PRICE_MIN,
+  POINTS_VALUE_MAX,
+} from "@/lib/points/settings";
 import type { OwnedItemsDto, UnlockResponse } from "@/lib/points/shop";
 import type { RankingDto, RankingWhich } from "@/lib/points/ranking";
 import type { GrantInput, ReversalInput } from "@/lib/validate/points";
 import type { GrantLimits } from "./grant-form";
+import { minutesToTime } from "./points-state";
 
 export type PointsMemberResult<T> =
   | { ok: true; value: T; status: number }
@@ -58,6 +67,46 @@ const readSettings = (b: unknown) =>
   isRecord(b) && typeof b.enabled === "boolean" && MUSIC_PRICE_KEYS.every((k) => isPrice(b[k]))
     ? (b as PointsPublicSettings)
     : undefined;
+const BOOL_KEYS = [
+  "enabled",
+  "checkinOn",
+  "checkinEarlyOn",
+  "deviceReturnOnTimeOn",
+  "profileCompleteOn",
+] as const;
+const POINT_KEYS = [
+  "checkinPoints",
+  "checkinEarlyPoints",
+  "deviceReturnOnTimePoints",
+  "profileCompletePoints",
+  "kudosPoints",
+] as const;
+const isInt = (v: unknown, min: number, max: number) =>
+  typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
+
+/** The strict reader of the Cookie rules page (PTS-13): all 16 public keys checked; extra keys are dropped. */
+export function readPublicSettings(b: unknown): PointsPublicSettings | undefined {
+  if (!isRecord(b)) return undefined;
+  if (!BOOL_KEYS.every((k) => typeof b[k] === "boolean")) return undefined;
+  if (!POINT_KEYS.every((k) => isInt(b[k], 0, POINTS_VALUE_MAX))) return undefined;
+  if (!MUSIC_PRICE_KEYS.every((k) => isPrice(b[k]))) return undefined;
+  if (typeof b.checkinCutoffMinutes !== "number" || minutesToTime(b.checkinCutoffMinutes) === null)
+    return undefined;
+  if (!isInt(b.kudosWeeklyBudget, 0, KUDOS_WEEKLY_BUDGET_MAX)) return undefined;
+  if (!isInt(b.kudosPairLimit, KUDOS_PAIR_LIMIT_MIN, KUDOS_PAIR_LIMIT_MAX)) return undefined;
+  const out: Record<string, unknown> = {};
+  for (const k of [
+    ...BOOL_KEYS,
+    ...POINT_KEYS,
+    ...MUSIC_PRICE_KEYS,
+    "checkinCutoffMinutes",
+    "kudosWeeklyBudget",
+    "kudosPairLimit",
+  ]) {
+    out[k] = b[k];
+  }
+  return out as PointsPublicSettings;
+}
 const readBalance = (b: unknown) =>
   isRecord(b) && isBalance(b) ? (b as PointsBalanceDto) : undefined;
 const readLimits = (b: unknown) =>
@@ -162,6 +211,8 @@ export function createPointsMemberApi(fetcher: ApiFetch) {
 
   return {
     settings: () => call("/api/points/settings", readSettings),
+    /** The Cookie rules page reads all public keys strictly (PTS-13); the gate keeps the lax `settings()`. */
+    publicSettings: () => call("/api/points/settings", readPublicSettings),
     me: () => call("/api/points/me", readBalance),
     myHistory: (before?: string, limit?: number) =>
       call<PointsPage<PointsHistoryItem>>(

@@ -1,0 +1,153 @@
+import type { PointsPublicSettings } from "@/lib/points/history";
+import { cookieRulesCopy as copy } from "../copy/cookie-rules";
+import { pointsCopy } from "../copy/points";
+import { portalTabHref } from "../portal/portal-state";
+import { minutesToTime } from "./points-state";
+
+export type RuleAmount =
+  | { kind: "reward"; n: number }
+  | { kind: "price"; n: number }
+  | { kind: "range"; min: number; max: number }
+  | { kind: "free" };
+
+export type RuleRow = {
+  key: string;
+  label: string;
+  details: string[];
+  /** null: the row has no amount slot (missions, grants). */
+  amount: RuleAmount | null;
+  link?: { href: string; label: string };
+};
+
+export type CookieRules = {
+  earn: RuleRow[];
+  /** No automatic rule is listed (the section says so first). */
+  earnEmpty: boolean;
+  costs: RuleRow[];
+  refunds: string[];
+  fairPlay: string[];
+};
+
+export type OpenMissions = { count: number; more: boolean };
+export type PricedItem = { price: number | null; hidden: boolean };
+
+const price = (n: number): RuleAmount => (n > 0 ? { kind: "price", n } : { kind: "free" });
+const priceText = (n: number): string => (n > 0 ? copy.price(n) : copy.free);
+
+function missionsLine(m: OpenMissions): string {
+  if (m.more) return copy.earn.missions.more(m.count);
+  return m.count === 0 ? copy.earn.missions.none : copy.earn.missions.open(m.count);
+}
+
+function shopRow(items: readonly PricedItem[] | null): RuleRow {
+  const shop = copy.costs.shop;
+  const link = { href: portalTabHref("/portal", "profile"), label: shop.link };
+  const row = { key: "shop", label: shop.label, link };
+  if (items === null) return { ...row, details: [shop.permanent], amount: null };
+  const prices = items.flatMap((i) =>
+    !i.hidden && i.price !== null && i.price > 0 ? [i.price] : [],
+  );
+  if (prices.length === 0) {
+    return { ...row, details: [shop.allFree, shop.permanent], amount: { kind: "free" } };
+  }
+  return {
+    ...row,
+    details: [shop.pricedItems(prices.length), shop.permanent],
+    amount: { kind: "range", min: Math.min(...prices), max: Math.max(...prices) },
+  };
+}
+
+function refundLines(s: PointsPublicSettings): string[] {
+  const r = copy.refunds;
+  const out: string[] = [];
+  if (s.musicQueuePrice > 0) out.push(r.skipped, r.removed, r.whilePlaying, r.restart);
+  if (s.musicUploadPrice > 0) out.push(r.upload);
+  return out;
+}
+
+/** PTS-13: the rules page rows from the public settings, the open missions and the wardrobe prices. Pure. Null while points are off. */
+export function buildCookieRules(
+  s: PointsPublicSettings,
+  missions: OpenMissions | null,
+  items: readonly PricedItem[] | null,
+): CookieRules | null {
+  if (!s.enabled) return null;
+  const e = copy.earn;
+  const earn: RuleRow[] = [];
+  if (s.checkinOn && s.checkinPoints > 0) {
+    earn.push({
+      key: "checkin",
+      label: e.checkin.label,
+      details: [...e.checkin.details],
+      amount: { kind: "reward", n: s.checkinPoints },
+    });
+  }
+  const cutoff = minutesToTime(s.checkinCutoffMinutes);
+  if (s.checkinEarlyOn && s.checkinEarlyPoints > 0 && cutoff !== null) {
+    earn.push({
+      key: "checkin_early",
+      label: e.checkinEarly.label(cutoff),
+      details: [...(s.checkinOn ? [e.checkinEarly.onTop] : []), e.checkinEarly.honour],
+      amount: { kind: "reward", n: s.checkinEarlyPoints },
+    });
+  }
+  if (s.deviceReturnOnTimeOn && s.deviceReturnOnTimePoints > 0) {
+    earn.push({
+      key: "device_return",
+      label: e.deviceReturn.label,
+      details: [...e.deviceReturn.details],
+      amount: { kind: "reward", n: s.deviceReturnOnTimePoints },
+    });
+  }
+  if (s.profileCompleteOn && s.profileCompletePoints > 0) {
+    earn.push({
+      key: "profile",
+      label: e.profile.label,
+      details: [...e.profile.details],
+      amount: { kind: "reward", n: s.profileCompletePoints },
+    });
+  }
+  const earnEmpty = earn.length === 0;
+  if (s.kudosWeeklyBudget > 0 && s.kudosPoints > 0) {
+    earn.push({
+      key: "kudos",
+      label: e.kudos.label,
+      details: [e.kudos.budget(s.kudosWeeklyBudget), e.kudos.pair(s.kudosPairLimit), e.kudos.free],
+      amount: { kind: "reward", n: s.kudosPoints },
+    });
+  }
+  earn.push({
+    key: "missions",
+    label: e.missions.label,
+    details: [e.missions.reward, ...(missions ? [missionsLine(missions)] : [])],
+    amount: null,
+    link: { href: "/missions", label: e.missions.link },
+  });
+  earn.push({ key: "grants", label: e.grants.label, details: [], amount: null });
+
+  const c = copy.costs;
+  const uploadTotal = s.musicUploadPrice + s.musicQueuePrice;
+  const costs: RuleRow[] = [
+    { key: "queue", label: c.queue, details: [], amount: price(s.musicQueuePrice) },
+    {
+      key: "upload",
+      label: c.upload,
+      details:
+        uploadTotal > 0
+          ? [c.uploadSplit(priceText(s.musicUploadPrice), priceText(s.musicQueuePrice))]
+          : [],
+      amount: price(uploadTotal),
+    },
+    { key: "skip", label: c.skip, details: [], amount: price(s.musicSkipPrice) },
+    { key: "skip_own", label: c.skipOwn, details: [], amount: { kind: "free" } },
+    shopRow(items),
+  ];
+
+  return {
+    earn,
+    earnEmpty,
+    costs,
+    refunds: refundLines(s),
+    fairPlay: [pointsCopy.tab.notEvaluated, copy.fairPlay.noTrade, pointsCopy.tab.browserNote],
+  };
+}
