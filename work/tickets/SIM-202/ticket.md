@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P3 |
 | Size | S |
 | Areas | db |
@@ -11,7 +11,7 @@
 | Needs Ming | Plan approval (High path `db/migrations/**`) |
 | Attempts | 0 |
 | Created | 2026-12-11 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-11T07:12:19Z |
 | PR | — |
 
 ## Goal
