@@ -336,13 +336,35 @@ describe("generateRoomLayout deadline", () => {
     expect(releaseLease).toHaveBeenCalledTimes(1);
   });
 
-  it("renewLease is called before each repair, not before round 0; false -> no call, deadline", async () => {
+  it("renewLease false before a repair -> no call, degraded lease_lost, run reason lease_lost with reasonIsCode", async () => {
     vi.mocked(renewLease).mockResolvedValue(false);
     const h = harness([planOk(badPlan())]);
     const r = await run(h.deps);
-    expect(r).toMatchObject({ ok: true, value: { repairRounds: 0, degraded: "deadline" } });
+    expect(r).toMatchObject({ ok: true, value: { repairRounds: 0, degraded: "lease_lost" } });
     expect(renewLease).toHaveBeenCalledTimes(1);
     expect(h.calls).toHaveLength(1);
+    expect(recorded()[0]).toMatchObject({
+      outcome: "ok",
+      reason: "lease_lost",
+      reasonIsCode: true,
+    });
+  });
+
+  it("lease_lost still returns the last compile and releases the lease", async () => {
+    vi.mocked(renewLease).mockResolvedValue(false);
+    const h = harness([planOk(badPlan())]);
+    const r = await run(h.deps);
+    expect(r.ok).toBe(true);
+    expect(releaseLease).toHaveBeenCalledTimes(1);
+  });
+
+  it("time over and renewal would fail -> deadline wins, renewLease not called", async () => {
+    vi.mocked(renewLease).mockResolvedValue(false);
+    const h = harness([{ res: planOk(badPlan()), advance: 105 * SECOND }]);
+    const r = await run(h.deps);
+    expect(r).toMatchObject({ ok: true, value: { degraded: "deadline" } });
+    expect(renewLease).not.toHaveBeenCalled();
+    expect(recorded()[0]).toMatchObject({ reason: "deadline", reasonIsCode: true });
   });
 });
 
