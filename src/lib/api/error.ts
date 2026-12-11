@@ -185,5 +185,7 @@ export type ApiErrorBody = {
     /** ai_prompt_invalid: the model's short reason (plain text) and the refused run's id. */
     reason?: string;
     runId?: string;
+    /** layout_out_of_bounds: the smallest grid that holds the room's items. */
+    min?: { w: number; h: number };
   };
 };

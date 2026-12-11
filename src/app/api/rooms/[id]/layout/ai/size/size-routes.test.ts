@@ -2,10 +2,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AI_FAILURE_CODES, aiFailureStatus } from "@/lib/ai/failure";
 import { getPool } from "@/server/db/pool";
 import { WITH_AUTH_MARK } from "@/server/http/with-auth";
+import { saveRoomSize } from "@/server/layout/resize";
 import { suggestRoomSize } from "@/server/layout-ai/size";
-import { POST } from "./route";
+import { POST, PUT } from "./route";
 
 vi.mock("@/server/db/pool", () => ({ getPool: vi.fn() }));
+vi.mock("@/server/layout/resize", () => ({ saveRoomSize: vi.fn() }));
 vi.mock("@/server/layout-ai/size", () => ({ suggestRoomSize: vi.fn() }));
 
 const ISSUER = "https://api.mmlabs.online";
@@ -46,19 +48,24 @@ afterEach(() => {
 });
 
 describe("AI size routes", () => {
-  it("POST goes through withAuth", () => {
-    for (const h of [POST]) {
+  it("POST and PUT go through withAuth", () => {
+    for (const h of [POST, PUT]) {
       expect((h as unknown as Record<symbol, unknown>)[WITH_AUTH_MARK]).toBe(true);
     }
   });
 
   it("a Manager gets 403 forbidden from withAuth and no service runs", async () => {
     fakeAuth(["simap:manager"]);
-    for (const r of [await POST(req("POST", { prompt: "x" }), route())]) {
+    const save = { w: 8, h: 6, baseVersion: 1 };
+    for (const r of [
+      await POST(req("POST", { prompt: "x" }), route()),
+      await PUT(req("PUT", save), route()),
+    ]) {
       expect(r.status).toBe(403);
       expect(await r.json()).toEqual({ error: { code: "forbidden" } });
     }
     expect(suggestRoomSize).not.toHaveBeenCalled();
+    expect(saveRoomSize).not.toHaveBeenCalled();
   });
 
   it("a non-uuid id is 404; bad JSON, wrong keys and an over-8 KB body are 400 with the field", async () => {
@@ -138,5 +145,73 @@ describe("AI size routes", () => {
     }
     const call = vi.mocked(suggestRoomSize).mock.calls[0];
     expect(call.slice(2, 5)).toEqual([{ sub: "s1" }, ID, "hello"]);
+  });
+
+  describe("PUT", () => {
+    const body = { w: 8, h: 6, baseVersion: 2 };
+
+    it("a non-uuid id is 404; bad JSON, non-JSON and a 1,025-byte body are 400; the service is not called", async () => {
+      fakeAuth();
+      expect((await PUT(req("PUT", body), route("nope"))).status).toBe(404);
+      for (const r of [
+        await PUT(req("PUT", "{"), route()),
+        await PUT(req("PUT", "{}", "text/plain"), route()),
+        await PUT(req("PUT", JSON.stringify({ ...body, pad: "x".repeat(1025) })), route()),
+      ]) {
+        expect(r.status).toBe(400);
+        expect(await r.json()).toEqual({ error: { code: "invalid_request" } });
+      }
+      expect(saveRoomSize).not.toHaveBeenCalled();
+    });
+
+    it("a validation failure is 400 with the field", async () => {
+      fakeAuth();
+      const w = await PUT(req("PUT", { ...body, w: 0 }), route());
+      expect(w.status).toBe(400);
+      expect(await w.json()).toEqual({ error: { code: "invalid_request", field: "w" } });
+      const x = await PUT(req("PUT", { ...body, extra: 1 }), route());
+      expect(await x.json()).toEqual({ error: { code: "invalid_request", field: "body" } });
+      expect(saveRoomSize).not.toHaveBeenCalled();
+    });
+
+    it("503 without a pool", async () => {
+      fakeAuth();
+      vi.mocked(getPool).mockReturnValue(null as never);
+      expect((await PUT(req("PUT", body), route())).status).toBe(503);
+    });
+
+    it("maps every saveRoomSize result; never 401/403; no-store", async () => {
+      fakeAuth();
+      const value = { w: 8, h: 6, layoutVersion: 3, changed: true };
+      const min = { w: 5, h: 4 };
+      const cases: [unknown, number, unknown][] = [
+        [{ ok: true, value }, 200, value],
+        [{ ok: false, status: 404, code: "not_found" }, 404, { error: { code: "not_found" } }],
+        [
+          { ok: false, status: 409, code: "layout_stale" },
+          409,
+          { error: { code: "layout_stale" } },
+        ],
+        [
+          { ok: false, status: 409, code: "layout_out_of_bounds", min },
+          409,
+          { error: { code: "layout_out_of_bounds", min } },
+        ],
+        [
+          { ok: false, status: 409, code: "layout_out_of_bounds" },
+          409,
+          { error: { code: "layout_out_of_bounds" } },
+        ],
+      ];
+      for (const [result, status, expected] of cases) {
+        vi.mocked(saveRoomSize).mockResolvedValueOnce(result as never);
+        const r = await PUT(req("PUT", body), route());
+        expect(r.status).toBe(status);
+        expect([401, 403]).not.toContain(r.status);
+        expect(r.headers.get("cache-control")).toBe("no-store");
+        expect(await r.json()).toEqual(expected);
+      }
+      expect(vi.mocked(saveRoomSize).mock.calls[0].slice(2)).toEqual(["s1", ID, body]);
+    });
   });
 });
