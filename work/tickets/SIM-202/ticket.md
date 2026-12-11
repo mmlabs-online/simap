@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | S |
 | Areas | db |
@@ -51,6 +51,7 @@ Give room chat the storage it needs for pasted and dropped images: image bytes i
 - Manual: `pnpm migrate` on a local DB with existing chat data, then `pnpm schema:check`.
 
 ## Notes / answers from Ming
+- 2026-12-11 Ming: "duyệt plan SIM-202, theo khuyến nghị" — Plan approved (2026-12-11): C1 two migration files, C2 body exactly '', C3 nullable `request_id` + partial unique index, C4 `has_image` stays true after unsend, C5 index INCLUDE size_bytes / external storage / keep constraint name.
 Ming, 2026-12-11: "theo architect, giữ mặc định, tạo ticket và mở PR" (D192): bytes in Postgres in `chat_image`, departing from D61 for chat images only.
 
 ## Handoff
