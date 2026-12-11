@@ -1,6 +1,10 @@
-import type { OptionPatchValue } from "@/lib/character-options/types";
 import type { ApiFetch } from "@/lib/api/fetch";
-import type { WardrobeItemDto, WardrobeItemsDto, WardrobeSlot } from "@/lib/wardrobe/types";
+import type {
+  WardrobeItemDto,
+  WardrobeItemPatchValue,
+  WardrobeItemsDto,
+  WardrobeSlot,
+} from "@/lib/wardrobe/types";
 import { apiCall } from "../mapItems/map-items-api";
 import type { CharactersResult } from "./characters-api";
 
@@ -37,7 +41,7 @@ export function createWardrobeApi(fetcher: ApiFetch) {
           ? { ok: true, value: body as WardrobeItemsDto }
           : { ok: false, code: "internal" };
       }),
-    patchItem: (id: string, body: OptionPatchValue) =>
+    patchItem: (id: string, body: WardrobeItemPatchValue) =>
       call<WardrobeItemDto>(`${base}/${encodeURIComponent(id)}`, send("PATCH", body)),
     reorderItems: (slot: WardrobeSlot, ids: string[]) =>
       call<WardrobeItemDto[]>(`${base}/order`, send("PUT", { slot, ids }), "items"),

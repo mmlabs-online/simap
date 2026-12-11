@@ -249,6 +249,34 @@ try {
     "1 later run applies org_settings_effects",
     later.some((l) => l.includes("org_settings_effects")),
   );
+  check(
+    "1 later run applies music",
+    later.some((l) => l.includes("music")),
+  );
+  check(
+    "1 later run applies points_ledger",
+    later.some((l) => l.includes("points_ledger")),
+  );
+  check(
+    "1 later run applies missions",
+    later.some((l) => l.includes("missions")),
+  );
+  check(
+    "1 later run applies announcements",
+    later.some((l) => l.includes("announcements")),
+  );
+  check(
+    "1 later run applies music_track_tombstone",
+    later.some((l) => l.includes("music_track_tombstone")),
+  );
+  check(
+    "1 later run applies wardrobe_shop",
+    later.some((l) => l.includes("wardrobe_shop")),
+  );
+  check(
+    "1 later run applies points_music_costs",
+    later.some((l) => l.includes("points_music_costs")),
+  );
   const second = await run();
   check("1 second run is up to date", second.length === 1 && second[0] === "up to date");
 
@@ -968,21 +996,21 @@ try {
   const catalogMarker = async (/** @type {string} */ org) =>
     (await rows("select 1 from map_item_catalogs where org_id = $1", [org])).length;
   check(
-    "11 orgs seeded before SIM-042 get 78 map items",
-    (await itemCount(oldMemberOrg)) === 78 &&
-      (await itemCount(oldRoomOrg)) === 78 &&
-      (await itemCount(stage2Org)) === 77 &&
+    "11 orgs seeded before SIM-042 get 84 map items",
+    (await itemCount(oldMemberOrg)) === 84 &&
+      (await itemCount(oldRoomOrg)) === 84 &&
+      (await itemCount(stage2Org)) === 83 &&
       (await catalogMarker(oldMemberOrg)) === 1 &&
       (await catalogMarker(oldRoomOrg)) === 1,
   );
   const itemOrg = randomUUID();
   await addMemberTo(itemOrg)();
   check(
-    "11 org created after the migration gets 78 map items on first member",
-    (await itemCount(itemOrg)) === 78 && (await catalogMarker(itemOrg)) === 1,
+    "11 org created after the migration gets 84 map items on first member",
+    (await itemCount(itemOrg)) === 84 && (await catalogMarker(itemOrg)) === 1,
   );
   await addMemberTo(itemOrg)();
-  check("11 second member adds none", (await itemCount(itemOrg)) === 78);
+  check("11 second member adds none", (await itemCount(itemOrg)) === 84);
   const sizes = (
     await rows(
       `select builtin_key, w, h from map_items where org_id = $1
@@ -1000,7 +1028,7 @@ try {
   );
   await c.query(`delete from map_items where org_id = $1 and builtin_key = 'sofa'`, [itemOrg]);
   await addMemberTo(itemOrg)();
-  check("11 deleted map item stays deleted", (await itemCount(itemOrg)) === 77);
+  check("11 deleted map item stays deleted", (await itemCount(itemOrg)) === 83);
 
   // SIM-042 backfill: collision fallback, existing rows untouched, a row deleted before it is not restored
   const stage2Names = await rows(
@@ -1016,7 +1044,8 @@ try {
   );
   const sim135Keys =
     "'floor.mint','floor.sky','floor.sand','floor.peach','floor.grey','floor.xmas.plaid','floor.xmas.snow','floor.xmas.candycane','floor.xmas.pine','floor.newyear.night','floor.newyear.confetti','floor.newyear.gold2027','floor.xmas.holly','floor.xmas.holly.sparse','floor.winter.frost','floor.newyear.frost2027','floor.xmas.gingerbread','floor.xmas.gingerbread.house'";
-  const newKeys = `'bin.trash','chart.flip','clock.wall','cooler.water','lamp.desk','screen.projector','chair.public',${sim135Keys}`;
+  const sim178Keys = "'counter.coffee','picture.wall','plant.cactus','plant.tall','rug'";
+  const newKeys = `'bin.trash','chart.flip','clock.wall','cooler.water','lamp.desk','screen.projector','chair.public','jukebox',${sim178Keys},${sim135Keys}`;
   check(
     "11 SIM-042 backfill leaves existing rows unchanged",
     JSON.stringify(
@@ -1050,6 +1079,33 @@ try {
         [stage2Org],
       )
     ).length === 1,
+  );
+  check(
+    "11 SIM-153 jukebox on pre-existing orgs (name jukebox, group music, 1x1, not hidden, custom columns null)",
+    (
+      await rows(
+        `select 1 from map_items where org_id = $1 and builtin_key = 'jukebox'
+         and name = 'jukebox' and group_name = 'music' and w = 1 and h = 1 and not hidden
+         and origin = 'library' and kind is null and blocks is null and directional is null and created_by is null`,
+        [stage2Org],
+      )
+    ).length === 1,
+  );
+  check(
+    "11 SIM-178 decor keys on pre-existing orgs (name, group, w, h, not hidden, custom columns null)",
+    (
+      await rows(
+        `select 1 from map_items where org_id = $1 and origin = 'library' and not hidden
+         and kind is null and blocks is null and directional is null and created_by is null
+         and (builtin_key, name, group_name, w, h) in (
+           ('counter.coffee', 'counter coffee', 'counter', 1, 1),
+           ('picture.wall', 'picture wall', 'picture', 1, 1),
+           ('plant.cactus', 'plant cactus', 'plant', 1, 1),
+           ('plant.tall', 'plant tall', 'plant', 1, 1),
+           ('rug', 'rug', 'rug', 2, 1))`,
+        [stage2Org],
+      )
+    ).length === 5,
   );
   check(
     "11 SIM-042 backfill does not restore a row deleted before it",
@@ -1381,10 +1437,19 @@ try {
     statusCol.length === 1 && statusCol[0].is_nullable === "YES",
   );
   check(
-    "14 presence.status_key accepts the four keys and null",
+    "14 presence.status_key accepts old and new keys and null",
     (await tx(async () => {
       await pIns(A.org, m1.id, seatA)();
-      for (const k of ["busy", "meeting", "lunch", "focus", null]) {
+      for (const k of [
+        "busy",
+        "in_call",
+        "chill",
+        "need_help",
+        "meeting",
+        "lunch",
+        "focus",
+        null,
+      ]) {
         await c.query(`update presence set status_key = $2 where org_id = $1`, [A.org, k]);
       }
     }, false)) === null,
@@ -2967,6 +3032,1436 @@ try {
     }, false);
     check("31 seed holds the org lock until the transaction ends", heldInTx === 1);
     check("31 lock released after rollback", (await held()).rows[0].n === 0);
+  }
+
+  // 32 music (SIM-153)
+  {
+    const b32 = seedRows(B);
+    const roomB32 = b32.uid("5", 1);
+    const actor = randomUUID();
+    const trackCols = `org_id, title, artist, format, duration_ms, size_bytes, drive_file_id, etag,
+      licence_confirmed_by, licence_confirmed_at, uploaded_by`;
+    const newTrack = async (
+      /** @type {string} */ org,
+      /** @type {Record<string, unknown>} */ o = {},
+    ) => {
+      const v = {
+        title: "Track",
+        artist: null,
+        format: "mp3",
+        duration_ms: 1000,
+        size_bytes: 1000,
+        drive_file_id: `drive${randomUUID().replaceAll("-", "")}`,
+        etag: "a".repeat(64),
+        ...o,
+      };
+      return (
+        await c.query(
+          `insert into music_tracks (${trackCols})
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, now(), $9) returning id`,
+          [
+            org,
+            v.title,
+            v.artist,
+            v.format,
+            v.duration_ms,
+            v.size_bytes,
+            v.drive_file_id,
+            v.etag,
+            actor,
+          ],
+        )
+      ).rows[0].id;
+    };
+    const entry = (
+      /** @type {string} */ org,
+      /** @type {string} */ room,
+      /** @type {string} */ track,
+      /** @type {number} */ pos,
+    ) =>
+      q(
+        `insert into jukebox_playlist_entries (org_id, room_id, track_id, position) values ($1, $2, $3, $4)`,
+        [org, room, track, pos],
+      );
+    check(
+      "32 music tables and rooms.music_lounge exist",
+      (
+        await rows(
+          `select 1 from information_schema.tables where table_name in ('music_tracks', 'jukebox_playlist_entries')`,
+        )
+      ).length === 2 &&
+        (
+          await rows(
+            `select 1 from information_schema.columns where table_name = 'rooms' and column_name = 'music_lounge'
+               and is_nullable = 'NO' and data_type = 'boolean' and column_default = 'false'`,
+          )
+        ).length === 1,
+    );
+    const bad = [
+      ["title ''", { title: "" }, "music_tracks_title_check"],
+      [
+        "title 101 code points (emoji)",
+        { title: "\u{1F3B5}".repeat(101) },
+        "music_tracks_title_check",
+      ],
+      ["title with outer space", { title: " x" }, "music_tracks_title_check"],
+      [
+        "artist 101 code points (emoji)",
+        { artist: "\u{1F3B5}".repeat(101) },
+        "music_tracks_artist_check",
+      ],
+      ["artist ''", { artist: "" }, "music_tracks_artist_check"],
+      ["format 'wav'", { format: "wav" }, "music_tracks_format_check"],
+      ["duration 0", { duration_ms: 0 }, "music_tracks_duration_check"],
+      ["size 0", { size_bytes: 0 }, "music_tracks_size_check"],
+      ["drive id 'bad'", { drive_file_id: "bad" }, "music_tracks_drive_file_check"],
+      ["etag 'x'", { etag: "x" }, "music_tracks_etag_check"],
+    ];
+    for (const [
+      label,
+      o,
+      constraint,
+    ] of /** @type {[string, Record<string, unknown>, string][]} */ (bad)) {
+      check(
+        `32 music_tracks ${label} refused (23514, ${constraint})`,
+        refused(await tx(async () => void (await newTrack(A.org, o))), "23514", constraint),
+      );
+    }
+    check(
+      "32 title of 100 code points (emoji) and artist NULL accepted",
+      (await tx(
+        async () => void (await newTrack(A.org, { title: "\u{1F3B5}".repeat(100) })),
+        false,
+      )) === null,
+    );
+    const trackA = await newTrack(A.org);
+    const trackA2 = await newTrack(A.org);
+    const trackB = await newTrack(B.org);
+    check(
+      "32 music_tracks delete refused (55000 music_tracks_never_deleted)",
+      refused(
+        await tx(q(`delete from music_tracks where org_id = $1 and id = $2`, [A.org, trackA])),
+        "55000",
+        "music_tracks_never_deleted",
+      ),
+    );
+    check(
+      "32 duplicate drive_file_id in one org refused (23505), allowed in another org",
+      refused(
+        await tx(async () => {
+          await newTrack(A.org, { drive_file_id: "samefile12345" });
+          await newTrack(A.org, { drive_file_id: "samefile12345" });
+        }),
+        "23505",
+        "music_tracks_org_drive_file_key",
+      ) &&
+        (await tx(async () => {
+          await newTrack(A.org, { drive_file_id: "samefile12345" });
+          await newTrack(B.org, { drive_file_id: "samefile12345" });
+        }, false)) === null,
+    );
+    check(
+      "32 with the guard disabled in a rolled-back tx, deleting a track that has an entry raises 23503",
+      refused(
+        await tx(async () => {
+          await entry(A.org, roomA, trackA, 0)();
+          await c.query(`alter table music_tracks disable trigger music_tracks_never_deleted_trg`);
+          await c.query(`delete from music_tracks where org_id = $1 and id = $2`, [A.org, trackA]);
+        }, false),
+        "23503",
+        "jukebox_playlist_entries_track_fkey",
+      ),
+    );
+    check(
+      "32 same (org, room, track) twice refused (23505 jukebox_playlist_entries_pkey)",
+      refused(
+        await tx(async () => {
+          await entry(A.org, roomA, trackA, 0)();
+          await entry(A.org, roomA, trackA, 1)();
+        }),
+        "23505",
+        "jukebox_playlist_entries_pkey",
+      ),
+    );
+    check(
+      "32 same (org, room, position) twice refused (23505 jukebox_playlist_entries_org_room_position_key)",
+      refused(
+        await tx(async () => {
+          await entry(A.org, roomA, trackA, 0)();
+          await entry(A.org, roomA, trackA2, 0)();
+        }),
+        "23505",
+        "jukebox_playlist_entries_org_room_position_key",
+      ),
+    );
+    check(
+      "32 position 100 and -1 refused (23514)",
+      refused(
+        await tx(entry(A.org, roomA, trackA, 100)),
+        "23514",
+        "jukebox_playlist_entries_position_check",
+      ) &&
+        refused(
+          await tx(entry(A.org, roomA, trackA, -1)),
+          "23514",
+          "jukebox_playlist_entries_position_check",
+        ),
+    );
+    check(
+      "32 swapping two positions in one UPDATE succeeds",
+      (await tx(async () => {
+        await entry(A.org, roomA, trackA, 0)();
+        await entry(A.org, roomA, trackA2, 1)();
+        await c.query(
+          `update jukebox_playlist_entries set position = 1 - position where org_id = $1 and room_id = $2`,
+          [A.org, roomA],
+        );
+        const r = await rows(
+          `select track_id from jukebox_playlist_entries where org_id = $1 and room_id = $2 order by position`,
+          [A.org, roomA],
+        );
+        if (r[0].track_id !== trackA2 || r[1].track_id !== trackA) throw new Error("not swapped");
+      }, false)) === null,
+    );
+    check(
+      "32 two-statement swap after set constraints ... deferred succeeds",
+      (await tx(async () => {
+        await entry(A.org, roomA, trackA, 0)();
+        await entry(A.org, roomA, trackA2, 1)();
+        await c.query(`set constraints jukebox_playlist_entries_org_room_position_key deferred`);
+        await c.query(
+          `update jukebox_playlist_entries set position = 1 where org_id = $1 and room_id = $2 and track_id = $3`,
+          [A.org, roomA, trackA],
+        );
+        await c.query(
+          `update jukebox_playlist_entries set position = 0 where org_id = $1 and room_id = $2 and track_id = $3`,
+          [A.org, roomA, trackA2],
+        );
+      }, true)) === null &&
+        (await rows(`select 1 from jukebox_playlist_entries where org_id = $1`, [A.org])).length ===
+          2,
+    );
+    await c.query(`delete from jukebox_playlist_entries where org_id = $1`, [A.org]);
+    check(
+      "32 entry with org A room and org B track refused (23503)",
+      refused(
+        await tx(entry(A.org, roomA, trackB, 0)),
+        "23503",
+        "jukebox_playlist_entries_track_fkey",
+      ),
+    );
+    check(
+      "32 entry with org B room and org A track refused (23503)",
+      refused(
+        await tx(entry(A.org, roomB32, trackA, 0)),
+        "23503",
+        "jukebox_playlist_entries_room_fkey",
+      ) &&
+        refused(
+          await tx(entry(B.org, roomB32, trackA, 0)),
+          "23503",
+          "jukebox_playlist_entries_track_fkey",
+        ),
+    );
+    check(
+      "32 room delete removes its entries",
+      (await tx(async () => {
+        const room = (
+          await c.query(
+            `insert into rooms (org_id, code, name) values ($1, 'MUS-32', 'Music room') returning id`,
+            [A.org],
+          )
+        ).rows[0].id;
+        await entry(A.org, room, trackA, 0)();
+        await c.query(`delete from rooms where org_id = $1 and id = $2`, [A.org, room]);
+        const left = await rows(`select 1 from jukebox_playlist_entries where org_id = $1`, [
+          A.org,
+        ]);
+        if (left.length !== 0) throw new Error("entries left");
+      }, false)) === null,
+    );
+    check(
+      "32 rooms.music_lounge is false on the stage-1 OLD room and on a new room",
+      (await rows(`select music_lounge from rooms where id = $1`, [oldRoom])).every(
+        (r) => r.music_lounge === false,
+      ) &&
+        (await rows(`select music_lounge from rooms where id = $1`, [roomA])).every(
+          (r) => r.music_lounge === false,
+        ),
+    );
+
+    // 32b tombstone and source (SIM-183)
+    {
+      const colRows = async (/** @type {string} */ col) =>
+        await rows(
+          `select data_type, is_nullable, column_default from information_schema.columns
+           where table_name = 'music_tracks' and column_name = $1`,
+          [col],
+        );
+      const [dAt] = await colRows("deleted_at");
+      const [dBy] = await colRows("deleted_by");
+      check(
+        "32b music_tracks.deleted_at (timestamptz) and deleted_by (uuid) exist, nullable, no default",
+        dAt?.data_type === "timestamp with time zone" &&
+          dAt.is_nullable === "YES" &&
+          dAt.column_default === null &&
+          dBy?.data_type === "uuid" &&
+          dBy.is_nullable === "YES" &&
+          dBy.column_default === null,
+      );
+      const [src] = await colRows("source");
+      check(
+        "32b music_tracks.source is text, not null, default 'admin'",
+        src?.data_type === "text" &&
+          src.is_nullable === "NO" &&
+          src.column_default === "'admin'::text",
+      );
+      const fresh = await newTrack(A.org);
+      const fr = (
+        await rows(`select deleted_at, deleted_by, source from music_tracks where id = $1`, [fresh])
+      )[0];
+      check(
+        "32b insert with the SIM-153 column list leaves deleted_at/deleted_by null and source 'admin'",
+        fr.deleted_at === null && fr.deleted_by === null && fr.source === "admin",
+      );
+      check(
+        "32b source 'lounge' accepted",
+        (await tx(q(`update music_tracks set source = 'lounge' where id = $1`, [fresh]), false)) ===
+          null,
+      );
+      check(
+        "32b source outside admin/lounge refused (23514 music_tracks_source_check)",
+        refused(
+          await tx(q(`update music_tracks set source = 'guest' where id = $1`, [fresh])),
+          "23514",
+          "music_tracks_source_check",
+        ) &&
+          refused(
+            await tx(q(`update music_tracks set source = 'Admin' where id = $1`, [fresh])),
+            "23514",
+            "music_tracks_source_check",
+          ),
+      );
+      check(
+        "32b source null refused (23502)",
+        refused(
+          await tx(q(`update music_tracks set source = null where id = $1`, [fresh])),
+          "23502",
+          undefined,
+        ),
+      );
+      check(
+        "32b one-sided deleted_at refused (23514 music_tracks_deleted_check)",
+        refused(
+          await tx(q(`update music_tracks set deleted_at = now() where id = $1`, [fresh])),
+          "23514",
+          "music_tracks_deleted_check",
+        ),
+      );
+      check(
+        "32b one-sided deleted_by refused (23514 music_tracks_deleted_check)",
+        refused(
+          await tx(q(`update music_tracks set deleted_by = $2 where id = $1`, [fresh, actor])),
+          "23514",
+          "music_tracks_deleted_check",
+        ),
+      );
+      check(
+        "32b null/null and set/set accepted (insert and update)",
+        (await tx(
+          q(`update music_tracks set deleted_at = now(), deleted_by = $2 where id = $1`, [
+            fresh,
+            actor,
+          ]),
+          false,
+        )) === null,
+      );
+      check(
+        "32b deleting a tombstoned track refused (55000 music_tracks_never_deleted)",
+        refused(
+          await tx(async () => {
+            await c.query(
+              `update music_tracks set deleted_at = now(), deleted_by = $2 where id = $1`,
+              [fresh, actor],
+            );
+            await c.query(`delete from music_tracks where id = $1`, [fresh]);
+          }),
+          "55000",
+          "music_tracks_never_deleted",
+        ),
+      );
+      check(
+        "32b music_tracks_org_member_live_idx is (org_id, uploaded_by, source) INCLUDE (size_bytes) WHERE (deleted_at IS NULL)",
+        (
+          await rows(
+            `select indexdef from pg_indexes where tablename = 'music_tracks' and indexname = 'music_tracks_org_member_live_idx'`,
+          )
+        )[0]?.indexdef.includes(
+          "(org_id, uploaded_by, source) INCLUDE (size_bytes) WHERE (deleted_at IS NULL)",
+        ) === true,
+      );
+    }
+  }
+
+  // 33 points ledger and settings (SIM-145)
+  {
+    const pl = (
+      /** @type {{ org?: string, member?: string, source?: string, amount?: number, ref?: string, reason?: string | null, actor?: string, reverses?: string | null, createdAt?: string, earnMonth?: string }} */ o,
+    ) => {
+      const source = o.source ?? "grant";
+      const neg = ["purchase", "reversal", "music_upload", "music_queue", "music_skip"].includes(
+        source,
+      );
+      return c
+        .query(
+          `insert into points_ledger (org_id, member_id, amount, source, ref, reason, actor, reverses, created_at, earn_month)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, coalesce($9::timestamptz, now()), coalesce($10::date, '2000-01-01'))
+           returning id, earn_month::text as m`,
+          [
+            o.org ?? A.org,
+            o.member ?? m1.id,
+            o.amount ?? (neg ? -5 : 5),
+            source,
+            o.ref ?? `r-${Math.random()}`,
+            o.reason === undefined
+              ? source === "grant" || source === "reversal"
+                ? "because"
+                : null
+              : o.reason,
+            o.actor ?? "system",
+            o.reverses ?? null,
+            o.createdAt ?? null,
+            o.earnMonth ?? null,
+          ],
+        )
+        .then((r) => r.rows[0]);
+    };
+    const plq = (/** @type {Parameters<typeof pl>[0]} */ o) => async () => {
+      await pl(o);
+    };
+    const refusedPl = async (
+      /** @type {Parameters<typeof pl>[0]} */ o,
+      /** @type {string} */ code,
+      /** @type {string} */ constraint,
+    ) => refused(await tx(plq(o), false), code, constraint);
+    const reversalOf = async (
+      /** @type {Parameters<typeof pl>[0]} */ base,
+      /** @type {Parameters<typeof pl>[0]} */ rev,
+      /** @type {string} */ code,
+      /** @type {string} */ constraint,
+    ) =>
+      refused(
+        await tx(async () => {
+          const g = await pl(base);
+          await pl({ source: "reversal", reverses: g.id, ...rev });
+        }, false),
+        code,
+        constraint,
+      );
+    const names = async (/** @type {string} */ sql) => (await rows(sql)).map((r) => r.n).sort();
+
+    const wantConstraints = [
+      "points_ledger_pkey",
+      "points_ledger_org_id_key",
+      "points_ledger_org_member_source_ref_key",
+      "points_ledger_member_fkey",
+      "points_ledger_reverses_fkey",
+      "points_ledger_amount_check",
+      "points_ledger_source_check",
+      "points_ledger_reversal_check",
+      "points_ledger_sign_check",
+      "points_ledger_ref_check",
+      "points_ledger_reason_check",
+      "points_ledger_actor_check",
+      "points_ledger_earn_month_check",
+      "points_settings_pkey",
+      "points_settings_points_check",
+      "points_settings_cutoff_check",
+      "points_settings_kudos_check",
+      "points_settings_manager_budget_check",
+      "points_settings_checkin_points_check",
+      "points_settings_music_prices_check",
+    ];
+    check(
+      "33 both tables, named constraints, indexes and triggers exist",
+      (
+        await rows(
+          `select 1 from pg_class where relname in ('points_ledger', 'points_settings') and relkind = 'r'`,
+        )
+      ).length === 2 &&
+        (await rows(`select 1 from pg_constraint where conname = any($1)`, [wantConstraints]))
+          .length === wantConstraints.length &&
+        (
+          await rows(
+            `select 1 from pg_indexes where indexname in ('points_ledger_org_reverses_key',
+               'points_ledger_org_member_created_idx', 'points_ledger_org_month_member_idx')`,
+          )
+        ).length === 3 &&
+        (
+          await names(
+            `select tgname as n from pg_trigger where tgrelid = 'points_ledger'::regclass and not tgisinternal`,
+          )
+        ).join() ===
+          "points_ledger_before_insert_trg,points_ledger_no_change_trg,points_ledger_no_truncate_trg",
+    );
+
+    check(
+      "33 checkin row inserts; checkin and checkin_early with the same ref both insert",
+      (await tx(async () => {
+        await pl({ source: "checkin", ref: "2026-12-09" });
+        await pl({ source: "checkin_early", ref: "2026-12-09" });
+      }, false)) === null,
+    );
+    check(
+      "33 second checkin with the same ref refused (23505)",
+      refused(
+        await tx(async () => {
+          await pl({ source: "checkin", ref: "2026-12-09" });
+          await pl({ source: "checkin", ref: "2026-12-09" });
+        }, false),
+        "23505",
+        "points_ledger_org_member_source_ref_key",
+      ),
+    );
+    check(
+      "33 checkin row reverses once; a second reversal refused (23505)",
+      (await tx(async () => {
+        const g = await pl({ source: "checkin", ref: "2026-12-09" });
+        await pl({ source: "reversal", reverses: g.id });
+      }, false)) === null &&
+        refused(
+          await tx(async () => {
+            const g = await pl({ source: "checkin", ref: "2026-12-09" });
+            await pl({ source: "reversal", reverses: g.id });
+            await pl({ source: "reversal", reverses: g.id });
+          }, false),
+          "23505",
+          "points_ledger_org_reverses_key",
+        ),
+    );
+    check(
+      "33 amount 0 refused",
+      await refusedPl({ amount: 0 }, "23514", "points_ledger_amount_check"),
+    );
+    check(
+      "33 unknown source refused",
+      await refusedPl({ source: "bonus" }, "23514", "points_ledger_source_check"),
+    );
+    check(
+      "33 reversal without reverses refused",
+      await refusedPl({ source: "reversal" }, "23514", "points_ledger_reversal_check"),
+    );
+    check(
+      "33 non-reversal with reverses refused",
+      await reversalOf({}, { source: "grant", amount: 5 }, "23514", "points_ledger_reversal_check"),
+    );
+    check(
+      "33 wrong sign refused (grant -5)",
+      await refusedPl({ amount: -5 }, "23514", "points_ledger_sign_check"),
+    );
+    check(
+      "33 wrong sign refused (purchase +5)",
+      await refusedPl({ source: "purchase", amount: 5 }, "23514", "points_ledger_sign_check"),
+    );
+    for (const src of ["music_upload", "music_queue", "music_skip", "music_refund"]) {
+      const right = src === "music_refund" ? 1 : -1;
+      check(
+        `33 music source ${src} right sign accepted`,
+        (await tx(plq({ source: src, amount: right }), false)) === null,
+      );
+      check(
+        `33 music source ${src} wrong sign refused`,
+        await refusedPl({ source: src, amount: -right }, "23514", "points_ledger_sign_check"),
+      );
+      check(
+        `33 reversal of a ${src} row refused (reversal_rule)`,
+        await reversalOf(
+          { source: src, amount: right },
+          { amount: -right },
+          "23514",
+          "points_ledger_reversal_rule",
+        ),
+      );
+    }
+    check(
+      "33 blank ref refused",
+      await refusedPl({ ref: " " }, "23514", "points_ledger_ref_check"),
+    );
+    check(
+      "33 padded ref refused",
+      await refusedPl({ ref: " x" }, "23514", "points_ledger_ref_check"),
+    );
+    check(
+      "33 grant without reason refused",
+      await refusedPl({ reason: null }, "23514", "points_ledger_reason_check"),
+    );
+    check(
+      "33 bad actor refused",
+      await refusedPl({ actor: "bob" }, "23514", "points_ledger_actor_check"),
+    );
+    check(
+      "33 duplicate key refused (23505), also for grant",
+      refused(
+        await tx(async () => {
+          await pl({ ref: "dup" });
+          await pl({ ref: "dup" });
+        }, false),
+        "23505",
+        "points_ledger_org_member_source_ref_key",
+      ),
+    );
+    check(
+      "33 same key for another member and in org B accepted",
+      (await tx(async () => {
+        await pl({ ref: "same" });
+        await pl({ ref: "same", member: m2.id });
+        await pl({ ref: "same", org: B.org, member: seedRows(B).members[0].id });
+      }, false)) === null,
+    );
+    check(
+      "33 cross-org member refused (23503)",
+      await refusedPl({ member: seedRows(B).members[0].id }, "23503", "points_ledger_member_fkey"),
+    );
+    check(
+      "33 unknown reversed id refused (23503)",
+      await refusedPl(
+        { source: "reversal", reverses: "00000000-0000-4000-8000-000000000000" },
+        "23503",
+        "points_ledger_reverses_fkey",
+      ),
+    );
+    check(
+      "33 reversing another org's row refused (23503)",
+      refused(
+        await tx(async () => {
+          const g = await pl({});
+          await pl({
+            org: B.org,
+            member: seedRows(B).members[0].id,
+            source: "reversal",
+            reverses: g.id,
+          });
+        }, false),
+        "23503",
+        "points_ledger_reverses_fkey",
+      ),
+    );
+    check(
+      "33 reversal of another member's row refused (reversal_rule)",
+      await reversalOf({}, { member: m2.id }, "23514", "points_ledger_reversal_rule"),
+    );
+    check(
+      "33 reversal of a purchase refused (reversal_rule)",
+      await reversalOf(
+        { source: "purchase" },
+        { amount: 5 },
+        "23514",
+        "points_ledger_reversal_rule",
+      ),
+    );
+    check(
+      "33 reversal of a reversal refused (reversal_rule)",
+      refused(
+        await tx(async () => {
+          const g = await pl({});
+          const r = await pl({ source: "reversal", reverses: g.id });
+          await pl({ source: "reversal", reverses: r.id, amount: -5 });
+        }, false),
+        "23514",
+        "points_ledger_reversal_rule",
+      ),
+    );
+    check(
+      "33 partial reversal amount refused (reversal_rule)",
+      await reversalOf({ amount: 20 }, { amount: -10 }, "23514", "points_ledger_reversal_rule"),
+    );
+    check(
+      "33 second reversal of one row refused (23505)",
+      refused(
+        await tx(async () => {
+          const g = await pl({});
+          await pl({ source: "reversal", reverses: g.id });
+          await pl({ source: "reversal", reverses: g.id });
+        }, false),
+        "23505",
+        "points_ledger_org_reverses_key",
+      ),
+    );
+    check(
+      "33 earn month: UTC+7 edges, reversal copies, supplied month overwritten",
+      await (async () => {
+        let ok = false;
+        const r = await tx(async () => {
+          const e1 = await pl({ createdAt: "2026-11-30T17:30:00Z", earnMonth: "1999-09-01" });
+          const e2 = await pl({ createdAt: "2026-12-31T16:59:59Z" });
+          const g = await pl({ createdAt: "2026-11-10T05:00:00Z" });
+          const rv = await pl({
+            source: "reversal",
+            reverses: g.id,
+            createdAt: "2026-12-05T05:00:00Z",
+          });
+          ok =
+            e1.m === "2026-12-01" &&
+            e2.m === "2026-12-01" &&
+            g.m === "2026-11-01" &&
+            rv.m === "2026-11-01";
+        }, false);
+        return r === null && ok;
+      })(),
+    );
+    check(
+      "33 update, delete and truncate refused (55000 points_ledger_append_only)",
+      refused(
+        await tx(async () => {
+          await pl({});
+          await c.query(`update points_ledger set reason = 'x'`);
+        }, false),
+        "55000",
+        "points_ledger_append_only",
+      ) &&
+        refused(
+          await tx(async () => {
+            await pl({});
+            await c.query(`delete from points_ledger`);
+          }, false),
+          "55000",
+          "points_ledger_append_only",
+        ) &&
+        refused(
+          // wardrobe_unlocks (SIM-175) references the ledger, so it is named too or Postgres refuses first (0A000).
+          await tx(q(`truncate points_ledger, wardrobe_unlocks`), false),
+          "55000",
+          "points_ledger_append_only",
+        ),
+    );
+
+    const ps = (/** @type {string} */ col, /** @type {string} */ val) =>
+      q(`insert into points_settings (org_id, ${col}) values ($1, ${val})`, [A.org]);
+    check(
+      "33 points_settings insert (org_id) takes the defaults",
+      (await tx(async () => {
+        await c.query(`insert into points_settings (org_id) values ($1)`, [A.org]);
+        const r = (await c.query(`select * from points_settings where org_id = $1`, [A.org]))
+          .rows[0];
+        if (
+          r.enabled !== false ||
+          r.checkin_cutoff_minutes !== 540 ||
+          r.kudos_points !== 5 ||
+          r.kudos_weekly_budget !== 3 ||
+          r.kudos_pair_limit !== 2 ||
+          r.manager_grant_cap !== 50 ||
+          r.manager_monthly_budget !== 300 ||
+          r.admin_grant_cap !== 500 ||
+          r.checkin_early_on !== true ||
+          r.checkin_early_points !== 5 ||
+          r.checkin_on !== false ||
+          r.checkin_points !== 2 ||
+          r.music_upload_price !== 1 ||
+          r.music_queue_price !== 1 ||
+          r.music_skip_price !== 2
+        ) {
+          throw new Error("defaults differ");
+        }
+      }, false)) === null,
+    );
+    for (const [label, cols, vals, con] of [
+      ["points 0", "kudos_points", "0", "points_settings_points_check"],
+      ["points 1001", "checkin_early_points", "1001", "points_settings_points_check"],
+      ["checkin points 0", "checkin_points", "0", "points_settings_checkin_points_check"],
+      ["checkin points 1001", "checkin_points", "1001", "points_settings_checkin_points_check"],
+      ["music upload price -1", "music_upload_price", "-1", "points_settings_music_prices_check"],
+      [
+        "music upload price 1001",
+        "music_upload_price",
+        "1001",
+        "points_settings_music_prices_check",
+      ],
+      ["music queue price -1", "music_queue_price", "-1", "points_settings_music_prices_check"],
+      ["music queue price 1001", "music_queue_price", "1001", "points_settings_music_prices_check"],
+      ["music skip price -1", "music_skip_price", "-1", "points_settings_music_prices_check"],
+      ["music skip price 1001", "music_skip_price", "1001", "points_settings_music_prices_check"],
+      ["cutoff 545", "checkin_cutoff_minutes", "545", "points_settings_cutoff_check"],
+      ["cutoff 1440", "checkin_cutoff_minutes", "1440", "points_settings_cutoff_check"],
+      ["pair limit 11", "kudos_pair_limit", "11", "points_settings_kudos_check"],
+      ["weekly budget 51", "kudos_weekly_budget", "51", "points_settings_kudos_check"],
+      [
+        "monthly budget 100001",
+        "manager_monthly_budget",
+        "100001",
+        "points_settings_manager_budget_check",
+      ],
+    ]) {
+      check(
+        `33 points_settings ${label} refused`,
+        refused(await tx(ps(cols, vals), false), "23514", con),
+      );
+    }
+    for (const col of ["music_upload_price", "music_queue_price", "music_skip_price"]) {
+      for (const v of ["0", "1000"]) {
+        check(`33 points_settings ${col} ${v} accepted`, (await tx(ps(col, v), false)) === null);
+      }
+    }
+    check(
+      "33 second points_settings row for an org refused (23505)",
+      refused(
+        await tx(async () => {
+          await c.query(`insert into points_settings (org_id) values ($1)`, [A.org]);
+          await c.query(`insert into points_settings (org_id) values ($1)`, [A.org]);
+        }, false),
+        "23505",
+        "points_settings_pkey",
+      ),
+    );
+  }
+
+  // 34 points notifications and budget index (SIM-146)
+  check(
+    "34 points_granted and points_reversed with entity type points accepted",
+    (await tx(async () => {
+      await ntfIns("points_granted", "points", '{"amount":20}')();
+      await ntfIns("points_reversed", "points", '{"amount":20}')();
+    }, false)) === null,
+  );
+  check(
+    "34 every previous kind and entity type still accepted",
+    (await tx(async () => {
+      for (const k of [
+        "seat_request_approved",
+        "seat_request_rejected",
+        "seat_assigned",
+        "seat_released",
+        "device_transfer_waiting",
+        "device_return_confirmed",
+        "device_extension_approved",
+        "device_extension_rejected",
+        "work_seat_request",
+        "work_device_return",
+        "work_device_extension",
+        "device_import_assigned",
+        "chat_mention",
+      ]) {
+        await ntfIns(k)();
+      }
+      for (const t of ["seat", "seat_request", "device", "device_handoff", "room"]) {
+        await ntfIns("seat_assigned", t)();
+      }
+    }, false)) === null,
+  );
+  check(
+    "34 unknown kind and entity type refused (23514 with the constraint names)",
+    refused(
+      await tx(ntfIns("points_granted_other", "points")),
+      "23514",
+      "notifications_kind_check",
+    ) &&
+      refused(
+        await tx(ntfIns("points_granted", "points_x")),
+        "23514",
+        "notifications_entity_type_check",
+      ),
+  );
+  check(
+    "34 points_ledger_org_actor_month_idx exists",
+    (await rows(`select 1 from pg_indexes where indexname = 'points_ledger_org_actor_month_idx'`))
+      .length === 1,
+  );
+
+  // 35 missions (SIM-168)
+  {
+    const tables = await rows(
+      `select relname from pg_class where relkind = 'r' and relname in ('missions', 'mission_claims')`,
+    );
+    check("35 missions and mission_claims exist", tables.length === 2);
+    const wantCons = [
+      "missions_pkey",
+      "missions_org_id_key",
+      "missions_created_by_fkey",
+      "missions_title_check",
+      "missions_description_check",
+      "missions_link_check",
+      "missions_reward_check",
+      "missions_max_claimants_check",
+      "missions_status_check",
+      "missions_closed_check",
+      "mission_claims_pkey",
+      "mission_claims_org_id_key",
+      "mission_claims_org_mission_member_key",
+      "mission_claims_mission_fkey",
+      "mission_claims_member_fkey",
+      "mission_claims_decided_by_fkey",
+      "mission_claims_status_check",
+      "mission_claims_note_check",
+      "mission_claims_decided_check",
+    ];
+    const haveCons = await rows(`select conname from pg_constraint where conname = any($1)`, [
+      wantCons,
+    ]);
+    check("35 all 19 mission constraints exist", haveCons.length === wantCons.length);
+    const wantIdx = [
+      "missions_org_open_idx",
+      "missions_org_created_by_idx",
+      "mission_claims_org_member_idx",
+      "mission_claims_org_mission_pending_idx",
+    ];
+    const haveIdx = await rows(`select 1 from pg_indexes where indexname = any($1)`, [wantIdx]);
+    check("35 all 4 mission indexes exist", haveIdx.length === wantIdx.length);
+    const bMember = seedRows(B).members[0].id;
+    const msIns = (/** @type {string} */ title, /** @type {string} */ creator) =>
+      c.query(
+        `insert into missions (org_id, title, reward_points, created_by) values ($1, $2, 5, $3) returning id`,
+        [A.org, title, creator],
+      );
+    check(
+      "35 empty title refused (missions_title_check)",
+      refused(await tx(() => msIns("", m1.id), false), "23514", "missions_title_check"),
+    );
+    check(
+      "35 duplicate claim refused (23505 mission_claims_org_mission_member_key)",
+      refused(
+        await tx(async () => {
+          const ms = await msIns("Survey", m1.id);
+          const claim = () =>
+            c.query(
+              `insert into mission_claims (org_id, mission_id, member_id) values ($1, $2, $3)`,
+              [A.org, ms.rows[0].id, m1.id],
+            );
+          await claim();
+          await claim();
+        }, false),
+        "23505",
+        "mission_claims_org_mission_member_key",
+      ),
+    );
+    check(
+      "35 other org member as created_by refused (23503 missions_created_by_fkey)",
+      refused(await tx(() => msIns("Survey", bMember), false), "23503", "missions_created_by_fkey"),
+    );
+  }
+
+  // 36 announcements (SIM-179)
+  {
+    const annIns = (
+      /** @type {{ org?: string, req?: string, title?: string, label?: string | null, body?: string }} */ o = {},
+    ) =>
+      q(
+        `insert into announcements (org_id, request_id, title, version_label, body, published_by)
+         values ($1, $2, $3, $4, $5, $6)`,
+        [
+          o.org ?? A.org,
+          o.req ?? randomUUID(),
+          o.title ?? "Title",
+          o.label === undefined ? null : o.label,
+          o.body ?? "Body",
+          randomUUID(),
+        ],
+      );
+    check(
+      "36 both tables exist",
+      (
+        await rows(
+          `select 1 from pg_tables where tablename in ('announcements', 'announcement_dismissals')`,
+        )
+      ).length === 2,
+    );
+    check(
+      "36 named constraints exist",
+      (
+        await rows(
+          `select 1 from pg_constraint where conname in ('announcements_pkey', 'announcements_org_id_key',
+             'announcements_org_request_key', 'announcements_title_check', 'announcements_version_label_check',
+             'announcements_body_check', 'announcements_withdrawn_check', 'announcement_dismissals_pkey',
+             'announcement_dismissals_announcement_fkey')`,
+        )
+      ).length === 9,
+    );
+    check(
+      "36 index and both triggers exist",
+      (await rows(`select 1 from pg_indexes where indexname = 'announcements_org_published_idx'`))
+        .length === 1 &&
+        (
+          await rows(
+            `select 1 from pg_trigger where tgname in ('announcements_append_only_trg', 'announcements_no_truncate_trg')`,
+          )
+        ).length === 2,
+    );
+    check(
+      "36 valid insert accepted, optional label null",
+      (await tx(annIns({ label: "v1.2" }), false)) === null &&
+        (await tx(annIns({ label: null }), false)) === null,
+    );
+    check(
+      "36 empty, 81-character and untrimmed title refused (23514 announcements_title_check)",
+      refused(await tx(annIns({ title: "" })), "23514", "announcements_title_check") &&
+        refused(
+          await tx(annIns({ title: "x".repeat(81) })),
+          "23514",
+          "announcements_title_check",
+        ) &&
+        refused(await tx(annIns({ title: " x" })), "23514", "announcements_title_check"),
+    );
+    check(
+      "36 empty and 21-character version label refused (23514 announcements_version_label_check)",
+      refused(await tx(annIns({ label: "" })), "23514", "announcements_version_label_check") &&
+        refused(
+          await tx(annIns({ label: "x".repeat(21) })),
+          "23514",
+          "announcements_version_label_check",
+        ),
+    );
+    check(
+      "36 empty and 2001-character body refused (23514 announcements_body_check)",
+      refused(await tx(annIns({ body: "" })), "23514", "announcements_body_check") &&
+        refused(await tx(annIns({ body: "x".repeat(2001) })), "23514", "announcements_body_check"),
+    );
+    check(
+      "36 duplicate (org, request id) refused (23505 announcements_org_request_key)",
+      refused(
+        await tx(async () => {
+          const req = randomUUID();
+          await annIns({ req })();
+          await annIns({ req })();
+        }),
+        "23505",
+        "announcements_org_request_key",
+      ),
+    );
+    check(
+      "36 half-set withdrawn pair refused (23514 announcements_withdrawn_check)",
+      refused(
+        await tx(
+          q(
+            `insert into announcements (org_id, request_id, title, body, published_by, withdrawn_by)
+             values ($1, $2, 't', 'b', $3, $3)`,
+            [A.org, randomUUID(), randomUUID()],
+          ),
+        ),
+        "23514",
+        "announcements_withdrawn_check",
+      ),
+    );
+    check(
+      "36 delete and truncate (with its dismissals table, the FK needs both) refused (55000 announcements_append_only)",
+      refused(
+        await tx(async () => {
+          await annIns()();
+          await c.query(`delete from announcements`);
+        }),
+        "55000",
+        "announcements_append_only",
+      ) &&
+        refused(
+          await tx(q(`truncate announcements, announcement_dismissals`)),
+          "55000",
+          "announcements_append_only",
+        ),
+    );
+    check(
+      "36 withdraw update allowed once; a second withdraw and a text update refused (55000)",
+      (await tx(async () => {
+        await annIns()();
+        await c.query(
+          `update announcements set withdrawn_by = $1, withdrawn_at = now() where title = 'Title' and org_id = $2`,
+          [randomUUID(), A.org],
+        );
+      }, false)) === null &&
+        refused(
+          await tx(async () => {
+            await annIns()();
+            const w = `update announcements set withdrawn_by = gen_random_uuid(), withdrawn_at = now() where org_id = $1`;
+            await c.query(w, [A.org]);
+            await c.query(w, [A.org]);
+          }),
+          "55000",
+          "announcements_append_only",
+        ) &&
+        refused(
+          await tx(async () => {
+            await annIns()();
+            await c.query(`update announcements set title = 'other' where org_id = $1`, [A.org]);
+          }),
+          "55000",
+          "announcements_append_only",
+        ),
+    );
+    check(
+      "36 dismissal of another org's announcement refused (23503); duplicate refused (23505)",
+      refused(
+        await tx(async () => {
+          const req = randomUUID();
+          await annIns({ req })();
+          const id = (await c.query(`select id from announcements where request_id = $1`, [req]))
+            .rows[0].id;
+          await c.query(
+            `insert into announcement_dismissals (org_id, announcement_id, sub) values ($1, $2, $3)`,
+            [B.org, id, randomUUID()],
+          );
+        }),
+        "23503",
+        "announcement_dismissals_announcement_fkey",
+      ) &&
+        refused(
+          await tx(async () => {
+            const req = randomUUID();
+            const sub = randomUUID();
+            await annIns({ req })();
+            const id = (await c.query(`select id from announcements where request_id = $1`, [req]))
+              .rows[0].id;
+            const d = `insert into announcement_dismissals (org_id, announcement_id, sub) values ($1, $2, $3)`;
+            await c.query(d, [A.org, id, sub]);
+            await c.query(d, [A.org, id, sub]);
+          }),
+          "23505",
+          "announcement_dismissals_pkey",
+        ),
+    );
+  }
+
+  // 37 mission claim notifications (SIM-188)
+  check(
+    "37 mission_claim_approved and mission_claim_rejected with entity type points accepted",
+    (await tx(async () => {
+      await ntfIns("mission_claim_approved", "points", '{"mission":"Survey","amount":10}')();
+      await ntfIns("mission_claim_rejected", "points", '{"mission":"Survey","excerpt":"No"}')();
+    }, false)) === null,
+  );
+  check(
+    "37 every previous kind (including points_granted, points_reversed) and entity type (including points) still accepted",
+    (await tx(async () => {
+      for (const k of [
+        "seat_request_approved",
+        "seat_request_rejected",
+        "seat_assigned",
+        "seat_released",
+        "device_transfer_waiting",
+        "device_return_confirmed",
+        "device_extension_approved",
+        "device_extension_rejected",
+        "work_seat_request",
+        "work_device_return",
+        "work_device_extension",
+        "device_import_assigned",
+        "chat_mention",
+        "points_granted",
+        "points_reversed",
+      ]) {
+        await ntfIns(k)();
+      }
+      for (const t of ["seat", "seat_request", "device", "device_handoff", "room", "points"]) {
+        await ntfIns("seat_assigned", t)();
+      }
+    }, false)) === null,
+  );
+  check(
+    "37 unknown kind refused (23514 notifications_kind_check)",
+    refused(await tx(ntfIns("mission_claim_other", "points")), "23514", "notifications_kind_check"),
+  );
+
+  // 38 kudos (SIM-171)
+  {
+    const kd = (/** @type {Record<string, unknown>} */ o = {}) => {
+      const v = {
+        id: randomUUID(),
+        from: m1.id,
+        to: m2.id,
+        reason: "Thanks",
+        points: 5,
+        createdAt: "2026-12-09T10:00:00Z",
+        week: "2026-12-07",
+        ...o,
+      };
+      return q(
+        `insert into kudos (org_id, id, from_member_id, to_member_id, reason, points, week, created_at)
+         values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [A.org, v.id, v.from, v.to, v.reason, v.points, v.week, v.createdAt],
+      );
+    };
+    const wantKudosConstraints = [
+      "kudos_pkey",
+      "kudos_from_member_fkey",
+      "kudos_to_member_fkey",
+      "kudos_not_self_check",
+      "kudos_reason_check",
+      "kudos_points_check",
+      "kudos_week_check",
+    ];
+    check(
+      "38 table, named constraints, indexes and triggers exist",
+      (await rows(`select 1 from pg_class where relname = 'kudos' and relkind = 'r'`)).length ===
+        1 &&
+        (await rows(`select 1 from pg_constraint where conname = any($1)`, [wantKudosConstraints]))
+          .length === wantKudosConstraints.length &&
+        (
+          await rows(
+            `select 1 from pg_indexes where indexname in ('kudos_org_from_week_idx',
+               'kudos_org_pair_created_idx', 'kudos_org_from_created_idx')`,
+          )
+        ).length === 3 &&
+        (
+          await rows(
+            `select tgname as n from pg_trigger where tgrelid = 'kudos'::regclass and not tgisinternal order by 1`,
+          )
+        )
+          .map((r) => r.n)
+          .join() === "kudos_no_change_trg,kudos_no_truncate_trg",
+    );
+    check("38 a valid kudos row is accepted", (await tx(kd(), false)) === null);
+    check(
+      "38 from = to refused (23514 kudos_not_self_check)",
+      refused(await tx(kd({ to: m1.id })), "23514", "kudos_not_self_check"),
+    );
+    check(
+      "38 week must be the UTC+7 ISO Monday of created_at (23514 kudos_week_check)",
+      refused(await tx(kd({ week: "2026-12-08" })), "23514", "kudos_week_check") &&
+        // Sunday 2026-12-13 17:00Z is Monday 00:00 UTC+7: the new week
+        refused(
+          await tx(kd({ createdAt: "2026-12-13T17:00:00Z", week: "2026-12-07" })),
+          "23514",
+          "kudos_week_check",
+        ) &&
+        (await tx(kd({ createdAt: "2026-12-13T17:00:00Z", week: "2026-12-14" }), false)) === null &&
+        (await tx(kd({ createdAt: "2026-12-13T16:59:59Z", week: "2026-12-07" }), false)) === null,
+    );
+    check(
+      "38 reason and points checks refuse bad values (23514)",
+      refused(await tx(kd({ reason: "" })), "23514", "kudos_reason_check") &&
+        refused(await tx(kd({ reason: " x" })), "23514", "kudos_reason_check") &&
+        refused(await tx(kd({ reason: "x".repeat(201) })), "23514", "kudos_reason_check") &&
+        refused(await tx(kd({ points: 0 })), "23514", "kudos_points_check") &&
+        refused(await tx(kd({ points: 1001 })), "23514", "kudos_points_check"),
+    );
+    check(
+      "38 duplicate (org, id) refused (23505); a member of another org refused (23503)",
+      refused(
+        await tx(async () => {
+          const id = randomUUID();
+          await kd({ id })();
+          await kd({ id })();
+        }),
+        "23505",
+        "kudos_pkey",
+      ) &&
+        refused(
+          await tx(
+            q(
+              `insert into kudos (org_id, id, from_member_id, to_member_id, reason, points, week, created_at)
+               values ($1, gen_random_uuid(), $2, $3, 'x', 5, '2026-12-07', '2026-12-09T10:00:00Z')`,
+              [B.org, m1.id, m2.id],
+            ),
+          ),
+          "23503",
+          "kudos_from_member_fkey",
+        ),
+    );
+    check(
+      "38 update, delete and truncate refused (55000 kudos_append_only)",
+      refused(
+        await tx(async () => {
+          await kd()();
+          await c.query(`update kudos set reason = 'y'`);
+        }, false),
+        "55000",
+        "kudos_append_only",
+      ) &&
+        refused(
+          await tx(async () => {
+            await kd()();
+            await c.query(`delete from kudos`);
+          }, false),
+          "55000",
+          "kudos_append_only",
+        ) &&
+        refused(await tx(q(`truncate kudos`), false), "55000", "kudos_append_only"),
+    );
+    check(
+      "38 kudos_received with entity type points accepted; every previous kind still accepted; unknown refused",
+      (await tx(async () => {
+        await ntfIns("kudos_received", "points", '{"amount":5,"sender":"Lan"}')();
+        for (const k of [
+          "seat_request_approved",
+          "seat_request_rejected",
+          "seat_assigned",
+          "seat_released",
+          "device_transfer_waiting",
+          "device_return_confirmed",
+          "device_extension_approved",
+          "device_extension_rejected",
+          "work_seat_request",
+          "work_device_return",
+          "work_device_extension",
+          "device_import_assigned",
+          "chat_mention",
+          "points_granted",
+          "points_reversed",
+          "mission_claim_approved",
+          "mission_claim_rejected",
+        ]) {
+          await ntfIns(k)();
+        }
+      }, false)) === null &&
+        refused(await tx(ntfIns("kudos_other", "points")), "23514", "notifications_kind_check"),
+    );
+  }
+
+  // 39 wardrobe shop (SIM-175)
+  {
+    const bMember = seedRows(B).members[0].id;
+    const itemIns = (/** @type {string} */ org, /** @type {unknown} */ price) =>
+      c
+        .query(
+          `insert into wardrobe_items (org_id, slot, builtin_key, name, sort, price)
+           values ($1, 'face', $2, 'Shop item', 0, $3) returning id`,
+          [org, `shop-${Math.random().toString(36).slice(2, 10)}`, price],
+        )
+        .then((r) => /** @type {string} */ (r.rows[0].id));
+    const ledgerIns = (/** @type {string} */ org, /** @type {string} */ member) =>
+      c
+        .query(
+          `insert into points_ledger (org_id, member_id, amount, source, ref, actor, earn_month)
+           values ($1, $2, -5, 'purchase', $3, 'system', '2000-01-01') returning id`,
+          [org, member, `r-${Math.random()}`],
+        )
+        .then((r) => /** @type {string} */ (r.rows[0].id));
+    const unlockIns = (
+      /** @type {string} */ org,
+      /** @type {string} */ member,
+      /** @type {string} */ item,
+      /** @type {string} */ ledger,
+    ) =>
+      c.query(
+        `insert into wardrobe_unlocks (org_id, member_id, item_id, ledger_id) values ($1, $2, $3, $4)`,
+        [org, member, item, ledger],
+      );
+    check(
+      "39 price is integer, nullable, no default",
+      JSON.stringify(
+        await rows(
+          `select data_type, is_nullable, column_default from information_schema.columns
+           where table_name = 'wardrobe_items' and column_name = 'price'`,
+        ),
+      ) === JSON.stringify([{ data_type: "integer", is_nullable: "YES", column_default: null }]),
+    );
+    check(
+      "39 price 1, 10000 and null accepted",
+      (await tx(async () => {
+        await itemIns(A.org, 1);
+        await itemIns(A.org, 10000);
+        await itemIns(A.org, null);
+      }, false)) === null,
+    );
+    for (const bad of [0, 10001, -1]) {
+      check(
+        `39 price ${bad} refused (23514 wardrobe_items_price_check)`,
+        refused(
+          await tx(async () => void (await itemIns(A.org, bad)), false),
+          "23514",
+          "wardrobe_items_price_check",
+        ),
+      );
+    }
+    check(
+      "39 old-image insert without price leaves price null",
+      (await tx(async () => {
+        const r = await c.query(
+          `insert into wardrobe_items (org_id, slot, builtin_key, name, sort)
+           values ($1, 'face', 'old-image', 'Old', 0) returning price`,
+          [A.org],
+        );
+        if (r.rows[0].price !== null) throw new Error("price not null");
+      }, false)) === null,
+    );
+    const wantNames = [
+      "wardrobe_unlocks_pkey",
+      "wardrobe_unlocks_org_id_key",
+      "wardrobe_unlocks_org_member_item_key",
+      "wardrobe_unlocks_org_ledger_key",
+      "wardrobe_unlocks_member_fkey",
+      "wardrobe_unlocks_item_fkey",
+      "wardrobe_unlocks_ledger_fkey",
+    ];
+    check(
+      "39 all seven wardrobe_unlocks constraints and the item index exist",
+      JSON.stringify(
+        (
+          await rows(
+            `select conname as n from pg_constraint where conrelid = 'wardrobe_unlocks'::regclass`,
+          )
+        )
+          .map((r) => r.n)
+          .sort(),
+      ) === JSON.stringify([...wantNames].sort()) &&
+        (await rows(`select 1 from pg_indexes where indexname = 'wardrobe_unlocks_org_item_idx'`))
+          .length === 1,
+    );
+    check(
+      "39 unlock accepted; duplicate (org, member, item) refused (23505)",
+      (await tx(async () => {
+        const it = await itemIns(A.org, 5);
+        await unlockIns(A.org, m1.id, it, await ledgerIns(A.org, m1.id));
+      }, false)) === null &&
+        refused(
+          await tx(async () => {
+            const it = await itemIns(A.org, 5);
+            await unlockIns(A.org, m1.id, it, await ledgerIns(A.org, m1.id));
+            await unlockIns(A.org, m1.id, it, await ledgerIns(A.org, m1.id));
+          }, false),
+          "23505",
+          "wardrobe_unlocks_org_member_item_key",
+        ),
+    );
+    check(
+      "39 second unlock on the same ledger row refused (23505)",
+      refused(
+        await tx(async () => {
+          const l = await ledgerIns(A.org, m1.id);
+          await unlockIns(A.org, m1.id, await itemIns(A.org, 5), l);
+          await unlockIns(A.org, m1.id, await itemIns(A.org, 5), l);
+        }, false),
+        "23505",
+        "wardrobe_unlocks_org_ledger_key",
+      ),
+    );
+    check(
+      "39 another org's member refused (23503 member_fkey)",
+      refused(
+        await tx(async () => {
+          await unlockIns(A.org, bMember, await itemIns(A.org, 5), await ledgerIns(A.org, m1.id));
+        }, false),
+        "23503",
+        "wardrobe_unlocks_member_fkey",
+      ),
+    );
+    check(
+      "39 another org's item refused (23503 item_fkey)",
+      refused(
+        await tx(async () => {
+          await unlockIns(A.org, m1.id, await itemIns(B.org, 5), await ledgerIns(A.org, m1.id));
+        }, false),
+        "23503",
+        "wardrobe_unlocks_item_fkey",
+      ),
+    );
+    check(
+      "39 another org's ledger row refused (23503 ledger_fkey)",
+      refused(
+        await tx(async () => {
+          await unlockIns(A.org, m1.id, await itemIns(A.org, 5), await ledgerIns(B.org, bMember));
+        }, false),
+        "23503",
+        "wardrobe_unlocks_ledger_fkey",
+      ),
+    );
+    check(
+      "39 deleting an unlocked item refused (23503 item_fkey): kept forever",
+      refused(
+        await tx(async () => {
+          const it = await itemIns(A.org, 5);
+          await unlockIns(A.org, m1.id, it, await ledgerIns(A.org, m1.id));
+          await c.query("delete from wardrobe_items where id = $1", [it]);
+        }, false),
+        "23503",
+        "wardrobe_unlocks_item_fkey",
+      ),
+    );
   }
 
   // extras

@@ -29,12 +29,12 @@ export function notificationHref(
     case "seat_request_approved":
     case "seat_assigned": {
       const room = n.payload.room;
-      if (!room) return PORTAL;
+      if (!room) return portalTabHref(PORTAL, "seat");
       return checkinRoomHref(CHECKIN_PATH, room, n.payload.seat || null);
     }
     case "seat_request_rejected":
     case "seat_released":
-      return PORTAL;
+      return portalTabHref(PORTAL, "seat");
     case "device_transfer_waiting":
     case "device_return_confirmed":
     case "device_extension_approved":
@@ -42,6 +42,12 @@ export function notificationHref(
       return isDevice(n) ? deviceDetailHref(n.entity.id) : portalTabHref(PORTAL, "devices");
     case "device_import_assigned":
       return portalTabHref(PORTAL, "devices");
+    case "points_granted":
+    case "points_reversed":
+    case "mission_claim_approved":
+    case "mission_claim_rejected":
+    case "kudos_received":
+      return "/portal?tab=points";
     case "chat_mention": {
       // The push click target (SIM-102.2): the check-in view on that room, Chat tab. A bad id falls back to check-in.
       if (n.entity.type !== "room" || !UUID.test(n.entity.id)) return CHECKIN_PATH;
@@ -104,6 +110,20 @@ export function mergeFirstPage(
 /** How many notifications arrived: the server count above the shown one; 0 without a baseline. */
 export function arrivalDelta(shown: number | null, server: number): number {
   return shown === null || server <= shown ? 0 : server - shown;
+}
+
+/**
+ * The arrival delta plus the arrivals counter: it grows by one per refresh that saw the unread count rise (any kind,
+ * not per notification). The shell re-reads the header balance on each bump, so a cookie credit runs the PTS-14
+ * celebration check without a navigation (BUG-026, D189).
+ */
+export function countUpdate(
+  shown: number | null,
+  server: number,
+  arrivals: number,
+): { delta: number; arrivals: number } {
+  const delta = arrivalDelta(shown, server);
+  return { delta, arrivals: delta > 0 ? arrivals + 1 : arrivals };
 }
 
 /**

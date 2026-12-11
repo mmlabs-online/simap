@@ -169,6 +169,7 @@ export function draftPreview(form: UploadForm): {
       hairMode: headwear ? (form.hairMode ?? "full") : null,
       hidden: false,
       imageVersion: null,
+      price: null,
     },
     present: presentCells(slot, f.pixels),
     url: f.url,

@@ -28,6 +28,7 @@ export const API_ERROR_CODES = [
   "layout_bad_rotation",
   "layout_unknown_sprite",
   "layout_fixture_on_desk",
+  "jukebox_limit",
   "layout_stale",
   "layout_seats_changed",
   "layout_too_many_seats",
@@ -113,10 +114,58 @@ export const API_ERROR_CODES = [
   "background_not_transparent",
   "no_index_colours",
   "licence_not_confirmed",
+  "audio_invalid",
+  "audio_too_large",
+  "audio_too_long",
+  "library_full",
+  "member_quota",
+  "track_hidden",
+  "no_jukebox",
+  "playlist_empty",
+  "playlist_full",
+  "playlist_changed",
+  "not_a_lounge",
+  "queue_limit",
+  "queue_full",
+  "already_queued",
+  "points_off",
+  "invalid_points",
+  "invalid_reason",
+  "self_grant",
+  "grant_limit",
+  "not_reversible",
+  "already_reversed",
+  "mission_closed",
+  "own_mission",
+  "already_claimed",
+  "claim_not_pending",
+  "invalid_mission",
+  "self_kudos",
+  "kudos_budget",
+  "kudos_pair_limit",
+  "not_enough_points",
+  "price_changed",
+  "already_unlocked",
+  "item_locked",
+  "invalid_title",
+  "invalid_version_label",
+  "invalid_body",
+  "not_current",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 
 export type ApiErrorBody = {
-  error: { code: ApiErrorCode; rooms?: number; room?: string; cells?: string[] };
+  error: {
+    code: ApiErrorCode;
+    rooms?: number;
+    room?: string;
+    cells?: string[];
+    /** grant_limit / kudos_budget / kudos_pair_limit: which limit refused, its cap and the remaining budget (null = no budget). */
+    limit?: "per_grant" | "monthly";
+    cap?: number;
+    remaining?: number | null;
+    /** invalid_mission: the mission field that failed validation. */
+    field?: string;
+  };
 };

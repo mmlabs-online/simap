@@ -237,7 +237,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-034 | Away-from-seat look: empty chair with monitor on; tag and bubble follow the character | MERGED | P1 | M | ui, ux | GAME-029, GAME-032 | none | 0 | 2026-12-08 |
 | GAME-035 | Positions re-sync hardening: multi-tab own position and walk-out from the current position | MERGED | P1 | M | ui, architecture | GAME-032, GAME-033 | none | 1 | 2026-12-08 |
 | SIM-121 | Seat sets DB hardening: the default set cannot be deleted or un-defaulted, and the seed never re-creates it | MERGED | P2 | S | db, security | SIM-106 | plan-approval | 0 | 2026-12-08 |
-| SIM-150 | Seat sets seed: concurrent first members of a new org must not fail | DONE | P2 | S | db, security | SIM-121 | plan-approval | 2 | 2026-12-08 |
+| SIM-150 | Seat sets seed: concurrent first members of a new org must not fail | MERGED | P2 | S | db, security | SIM-121 | plan-approval | 2 | 2026-12-08 |
 | SIM-110 | Presence at desk-only and chair-only seats | MERGED | P2 | M | ui, ux | SIM-109 | none | 1 | 2026-12-03 |
 | SIM-111 | Per-set art per direction for a seat set's desk and chair (slice 1: storage, image API, DTO) | MERGED | P3 | M | ui, api, db, security | SIM-107 | plan-approval | 1 | 2026-12-03 |
 | SIM-112 | Switch a placed seat to another seat set in the editor | MERGED | P3 | M | ui, api | SIM-108 | none | 1 | 2026-12-03 |
@@ -248,7 +248,8 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-116b | Export a room's layout as a PNG from the check-in map | MERGED | P3 | S | ui | SIM-116 | none | 2 | 2026-12-07 |
 | SIM-089 | Presence status on the map (busy, in a meeting, at lunch) | MERGED | P3 | M | ui, ux, api, db | — | plan-approval | 0 | 2026-12-08 |
 | SIM-090 | Emote reactions over characters on the room map | MERGED | P3 | M | ui, ux, api | — | none | 1 | 2026-12-08 |
-| SIM-151 | Check-in map action row: emote and status dropdowns | DONE | P2 | S | ui, ux | — | none | 2 | 2026-12-08 |
+| SIM-151 | Check-in map action row: emote and status dropdowns | MERGED | P2 | S | ui, ux | — | none | 2 | 2026-12-08 |
+| SIM-152 | New presence statuses with a coloured status pill on the name tag | MERGED | P2 | M | ui, ux, db, api | SIM-151 | plan-approval | 1 | 2026-12-08 |
 | SIM-090.2 | Wave animation for the `wave` emote | PLANNING | P3 | M | ui, ux | SIM-090 | none | 0 | 2026-12-08 |
 | SIM-091 | Find a colleague on the room map | MERGED | P3 | S | ui, ux | — | none | 2 | 2026-12-08 |
 | SIM-099 | Playwright end-to-end smoke suite in CI | BACKLOG | P3 | M | architecture | — | none | 0 | 2026-12-02 |
@@ -316,18 +317,78 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-140.4 | Map items: create and duplicate API for new item kinds | BACKLOG | P2 | M | api, security | SIM-140.3 | none | 0 | 2026-12-06 |
 | SIM-140.5 | Map items page: New item and Duplicate | BACKLOG | P2 | M | ui, ux | SIM-140.4 | none | 0 | 2026-12-06 |
 | SIM-140.6 | AI layout (LAY-08) offers Admin-created items | BLOCKED | P3 | S | architecture | SIM-140.3 | none | 0 | 2026-12-07 |
-| SIM-145 | Points ledger and settings schema | BACKLOG | P2 | M | db, security, architecture | — | plan-approval | 0 | 2026-12-08 |
-| SIM-146 | Points core API: switch, settings, balance, history, grants and reversals | BACKLOG | P2 | M | api, security | SIM-145 | plan-approval | 0 | 2026-12-08 |
-| SIM-147 | Points auto rules: early check-in, on-time return, profile complete | BACKLOG | P2 | M | api, db | SIM-146 | none | 0 | 2026-12-08 |
-| SIM-148 | Configurations → Points settings page | BACKLOG | P2 | S | ui, ux | SIM-146 | none | 0 | 2026-12-08 |
-| SIM-149 | My Portal Points tab and grant dialog | BACKLOG | P2 | M | ui, ux | SIM-146 | none | 0 | 2026-12-08 |
+| SIM-153 | Music schema: tracks, jukebox playlists, lounge mark and the jukebox catalog row | MERGED | P3 | M | db, security, architecture | — | plan-approval | 1 | 2026-12-08 |
+| SIM-154 | Music library API: upload, list, rename, hide and serve audio | MERGED | P3 | M | api, security | SIM-153 | none | 1 | 2026-12-08 |
+| SIM-162 | Music audio GET: streaming Drive path with ETag | MERGED | P3 | M | api, security | SIM-154 | none | 1 | 2026-12-08 |
+| SIM-155 | Configurations → Music library page | MERGED | P3 | M | ui, ux | SIM-154 | none | 1 | 2026-12-08 |
+| SIM-163 | Music library page: rename, hide and show tracks | MERGED | P3 | S | ui, ux | SIM-155 | none | 1 | 2026-12-08 |
+| SIM-156 | Jukebox fixture on the map and in the layout editor | MERGED | P3 | S | ui, architecture | SIM-153 | none | 1 | 2026-12-08 |
+| SIM-157 | Jukebox playback state, playlist API and the music room signal | MERGED | P3 | M | api, architecture, security | SIM-153, SIM-154, SIM-162 | none | 1 | 2026-12-08 |
+| SIM-164 | Jukebox playlist edit API: add, remove, reorder (audited) | MERGED | P3 | M | api, security | SIM-157 | none | 1 | 2026-12-08 |
+| SIM-158 | Listening client: map mute button, opt-in, synced offset and distance falloff | MERGED | P3 | M | ui, architecture | SIM-157, SIM-162 | none | 2 | 2026-12-08 |
+| SIM-165 | Listening: distance falloff from the jukebox (Web Audio gain) | MERGED | P3 | M | ui, architecture | SIM-158 | none | 1 | 2026-12-09 |
+| SIM-167 | Listening: volume slider replaces the mute button (0 = off) | MERGED | P3 | M | ui, ux | SIM-165 | none | 1 | 2026-12-09 |
+| SIM-159 | Music panel: now playing, Admin controls and playlist editor | MERGED | P3 | M | ui, ux | SIM-157, SIM-158, SIM-164 | none | 1 | 2026-12-08 |
+| SIM-160 | Music lounge: room setting and FIFO queue API | MERGED | P3 | M | api, security, architecture | SIM-157 | none | 1 | 2026-12-08 |
+| SIM-161 | Lounge queue panel and check-in-only listening | MERGED | P3 | M | ui, ux | SIM-160, SIM-158 | none | 1 | 2026-12-08 |
+| SIM-166 | Music lounge: Admin toggle in the room edit dialog | MERGED | P3 | S | api, ui, security | SIM-160 | none | 2 | 2026-12-08 |
+| SIM-145 | Points ledger and settings schema | MERGED | P2 | M | db, security, architecture | — | plan-approval | 0 | 2026-12-09 |
+| SIM-146 | Points core API: switch, settings, balance, history, grants and reversals | MERGED | P2 | M | api, security | SIM-145 | plan-approval | 0 | 2026-12-09 |
+| SIM-147 | Points auto rules: early check-in, on-time return, profile complete | MERGED | P2 | M | api, db | SIM-146 | none | 0 | 2026-12-09 |
+| SIM-148 | Configurations → Points settings page | MERGED | P2 | S | ui, ux | SIM-146 | none | 0 | 2026-12-09 |
+| SIM-149 | My Portal Points tab and grant dialog | MERGED | P2 | M | ui, ux | SIM-146 | none | 1 | 2026-12-09 |
+| SIM-168 | Missions schema: missions and mission claims | MERGED | P2 | S | db, security | SIM-145 | plan-approval | 1 | 2026-12-10 |
+| SIM-169 | Missions API: create, edit, close, claim, withdraw and bulk decide | MERGED | P2 | M | api, security | SIM-168, SIM-146 | none | 1 | 2026-12-10 |
+| SIM-170 | Missions page: list, Done and withdraw, create and edit, bulk claim decisions | MERGED | P2 | M | ui, ux | SIM-169, SIM-149 | none | 2 | 2026-12-10 |
+| SIM-188 | Notify the claimant when their mission claim is approved or rejected | MERGED | P2 | S | db, api, security | SIM-169, SIM-170 | plan-approval | 0 | 2026-12-10 |
+| SIM-171 | Kudos schema and API: send Thanks with budget and pair limit | MERGED | P3 | M | db, api, security | SIM-146 | plan-approval | 0 | 2026-12-09 |
+| SIM-172 | Thanks dialog from member card, Online card, seat detail and chat | MERGED | P3 | M | ui, ux | SIM-171, SIM-149 | none | 0 | 2026-12-09 |
+| SIM-173 | Monthly ranking: top 10 earned this month and own rank | MERGED | P3 | M | api, ui, security | SIM-146, SIM-149, SIM-170 | none | 0 | 2026-12-09 |
+| SIM-174 | Points tab: own total across all my orgs (browser-side) | MERGED | P3 | S | ui, architecture, security | SIM-149 | none | 1 | 2026-12-09 |
+| SIM-175 | Wardrobe shop schema and Admin price API | MERGED | P3 | M | db, api, security | SIM-145 | plan-approval | 0 | 2026-12-09 |
+| SIM-176 | Wardrobe unlock API and priced-item enforcement on looks | MERGED | P3 | M | api, security | SIM-175, SIM-146 | none | 1 | 2026-12-10 |
+| SIM-177 | Wardrobe shop UI: Admin price field and Unlock in the character picker | MERGED | P3 | M | ui, ux | SIM-176, SIM-149 | none | 2 | 2026-12-10 |
+| SIM-193 | Unlock expected-price guard (409 price_changed) | BACKLOG | P3 | S | api, ui, security | SIM-176, SIM-177 | none | 0 | 2026-12-10 |
+| SIM-182 | Raise the per-file music upload limit to 15 MB | MERGED | P3 | XS | api | — | none | 0 | 2026-12-10 |
+| SIM-183 | Music schema: track delete tombstone | MERGED | P3 | S | db, security | SIM-153 | plan-approval | 0 | 2026-12-10 |
+| SIM-184 | Music track delete API (Admin and own upload) | MERGED | P3 | M | api, security, architecture | SIM-183 | none | 0 | 2026-12-10 |
+| SIM-185 | Lounge member MP3 upload API | MERGED | P3 | M | api, security | SIM-183, SIM-182 | none | 0 | 2026-12-10 |
+| SIM-186 | Music page: Delete, uploader column and member-upload filter | MERGED | P3 | S | ui, ux | SIM-184, SIM-185 | none | 0 | 2026-12-10 |
+| SIM-187 | Lounge panel: Upload MP3, uploader and time, Delete my upload | MERGED | P3 | M | ui, ux | SIM-184, SIM-185 | none | 1 | 2026-12-10 |
+| SIM-187.1 | Lounge panel: Upload MP3 form | MERGED | P3 | M | ui, ux | SIM-187 | none | 0 | 2026-12-10 |
+| SIM-189 | Pixel cookie icon | MERGED | P3 | S | ui | — | none | 0 | 2026-12-10 |
+| SIM-190 | Rename Points to Cookies in UI copy and notifications | MERGED | P3 | M | ui, ux | SIM-177, SIM-189 | none | 1 | 2026-12-10 |
+| SIM-191 | First check-in rule: schema and API | MERGED | P3 | M | db, api, security | — | plan-approval | 0 | 2026-12-10 |
+| SIM-192 | First check-in rule: settings and history UI | MERGED | P3 | S | ui | SIM-191, SIM-190 | none | 1 | 2026-12-10 |
+| SIM-194 | Music costs schema: ledger sources, price settings and earned filters | MERGED | P3 | M | db, security, architecture | SIM-191 | plan-approval | 0 | 2026-12-10 |
+| SIM-195 | Lounge charge on add and upload | MERGED | P3 | M | api, security, architecture | SIM-194 | none | 0 | 2026-12-10 |
+| SIM-196 | Lounge member skip and refunds | MERGED | P3 | M | api, security, architecture | SIM-195 | none | 0 | 2026-12-10 |
+| SIM-196.1 | Lounge refunds on drop paths and day end | MERGED | P3 | M | api, architecture | SIM-196 | none | 2 | 2026-12-11 |
+| SIM-197 | Configurations → Cookies: music prices | MERGED | P3 | S | api, ui, security | SIM-194 | none | 0 | 2026-12-10 |
+| SIM-198 | Lounge panel: prices, balance and Skip | MERGED | P3 | M | ui, ux | SIM-196, SIM-197 | none | 0 | 2026-12-10 |
 | BUG-021 | "Back to my seat" sits under the chat beside Check out; "Export PNG" should be "Capture" | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-08 |
 | BUG-022 | Character position resets to the seat on reload and when the tab is hidden | MERGED | P2 | M | ui, architecture | — | none | 1 | 2026-12-08 |
+| SIM-178 | Decor items: rug, wall picture, new plants and a coffee machine | MERGED | P2 | M | db, security | — | plan-approval | 1 | 2026-12-09 |
+| SIM-179 | Announcements schema and API: publish, withdraw, read current, close | MERGED | P2 | M | db, api, security | — | plan-approval | 1 | 2026-12-09 |
+| SIM-179.1 | Announcements routes and the `/api/me` announcement field | MERGED | P2 | M | api, security | SIM-179 | none | 1 | 2026-12-10 |
+| SIM-180 | What's new banner in the shell and help-button entry | MERGED | P2 | M | ui, ux | SIM-179.1 | none | 1 | 2026-12-10 |
+| SIM-181 | Configurations → Announcements page | MERGED | P2 | M | ui, ux | SIM-179.1 | none | 1 | 2026-12-10 |
+| BUG-023 | Admin announcement shows as a top banner strip, not a popup dialog | MERGED | P2 | M | ui, ux | — | none | 2 | 2026-12-10 |
+| BUG-024 | Header does not show the member's cookie balance | MERGED | P2 | S | ui, ux | — | none | 2 | 2026-12-10 |
+| BUG-025 | Check-in "Online" list rows look cluttered: uneven widths, wrapping seat codes, redundant status | MERGED | P2 | S | ui, ux | — | none | 1 | 2026-12-10 |
+| SIM-199 | Cookie rules page | MERGED | P3 | M | ui, ux | SIM-196.1 | none | 1 | 2026-12-11 |
+| SIM-200 | Cookie rules entry points | MERGED | P3 | S | ui, ux | SIM-199 | none | 1 | 2026-12-11 |
+| SIM-201 | Cookie celebration pop-up | MERGED | P3 | M | ui, ux | SIM-190, BUG-023, BUG-024 | none | 1 | 2026-12-11 |
+| BUG-026 | Cookie celebration pop-up does not open when a cookie notification arrives | DONE | P1 | S | ui, ux | SIM-201 | plan-approval | 0 | 2026-12-11 |
+
+SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
 D47 is lifted for the room map tickets (D58). SIM-033 is re-scoped to D66 (ship the bundled package + Credits); per-item art is SIM-039.x.
 
 SIM-033 waits for M-63 (Ming packs the real atlas from a PC; deferred 2026-11-25).
 
 SIM-095 dropped (D120, CSV stays the only export). SIM-092 dropped (D159, duplicate of PRE-08 chat history). SIM-089, SIM-090, SIM-091 unparked (D156–D158, spec PRE-10–PRE-12). SIM-096 merged into SIM-119.6 (D121). SIM-099 parked (M-118).
+
+SIM-153…SIM-161 are the music room (spec PRE-13 to PRE-15, D173, D174); SIM-182…SIM-187 add member uploads, delete and the 15 MB limit (D177); Ming put them ahead of the points tickets SIM-145…SIM-149 (2026-12-08).
 
 GAME-001…GAME-023 are the visual overhaul track (spec VIS, D134–D143): they ran on `feature/change-game-ui` (D142) until the track merged into `main` (#289); from GAME-020.1 on they branch from and PR into `main` (D144).

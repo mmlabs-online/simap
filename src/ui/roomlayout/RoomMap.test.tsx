@@ -7,6 +7,7 @@ import { zoomLevels } from "@/lib/sprites/zoom";
 import { tintStyle } from "@/lib/sprites/time-tint";
 import { ZoomStepper } from "./ZoomControl";
 import { MoveCue } from "./MoveCue";
+import { MoveMarker } from "./MoveMarker";
 import { buildDrawList } from "@/lib/sprites/placement";
 import { walkGrid } from "@/lib/sprites/walk-path";
 import type { RoomLayout } from "@/lib/sprites/layout";
@@ -137,6 +138,41 @@ describe("RoomMap seat shapes", () => {
   });
 });
 
+describe("RoomMap jukebox", () => {
+  const base = {
+    layout: {
+      w: 8,
+      h: 6,
+      floors: [],
+      seats: [],
+      fixtures: [{ id: "j", sprite: "jukebox", x: 2, y: 2, rotation: 0 as const }],
+    },
+    seatViews: {},
+    zoom: 1 as const,
+  };
+  const view = {
+    roomId: "r",
+    openTags: [],
+    onOpenTag: () => {},
+    busy: false,
+    focusSeat: null,
+  };
+
+  it("the jukebox button renders only with presenceView.jukebox", () => {
+    loaded.on = true;
+    const without = renderToStaticMarkup(<RoomMap {...base} presenceView={view} />);
+    const withJb = renderToStaticMarkup(
+      <RoomMap
+        {...base}
+        presenceView={{ ...view, jukebox: { playing: false, onOpen: () => {} } }}
+      />,
+    );
+    expect(without).not.toContain("data-map-jukebox");
+    expect(withJb).toContain("data-map-jukebox");
+    expect(renderToStaticMarkup(<RoomMap {...base} />)).not.toContain("data-map-jukebox");
+  });
+});
+
 describe("RoomMap tint", () => {
   const props = {
     layout: { w: 1, h: 1, floors: [], seats: [], fixtures: [] },
@@ -220,6 +256,22 @@ describe("RoomMap tint", () => {
     expect(html).toContain("<path");
     expect(html).toContain("pointer-events-none");
   });
+
+  it("the click-move marker is decorative, takes no pointer events and animates only by CSS", () => {
+    const html = renderToStaticMarkup(
+      <MoveMarker rect={{ left: 10, top: 20, width: 32, height: 32 }} />,
+    );
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain("pointer-events-none");
+    expect(html).toContain("move-marker-ring");
+    expect(html).not.toContain('role="status"');
+    const css = readFileSync(new URL("../../app/globals.css", import.meta.url), "utf8");
+    // The animation sits behind the reduced-motion query.
+    const motion = css.slice(css.indexOf("@keyframes move-marker-ring") - 200);
+    expect(motion).toMatch(
+      /prefers-reduced-motion: no-preference\)\s*\{\s*@keyframes move-marker-ring/,
+    );
+  });
 });
 
 describe("RoomMap export button", () => {
@@ -246,7 +298,7 @@ describe("RoomMap export button", () => {
       />,
     );
     expect(h).toMatch(
-      /<div class="[^"]*sm:flex-row[^"]*"><button[^>]*>Capture<\/button><button[^>]*>Back to my seat<\/button>/,
+      /<div class="[^"]*flex-wrap[^"]*"><button[^>]*>Capture<\/button><button[^>]*>Back to my seat<\/button>/,
     );
     expect(h).not.toContain("Export PNG");
   });
@@ -314,5 +366,34 @@ describe("RoomMap remote positions (GAME-032)", () => {
     );
     expect(html).toContain("<canvas");
     expect(html).not.toContain('role="alert"');
+  });
+});
+
+describe("RoomMap top right slot", () => {
+  const base = {
+    layout: { w: 4, h: 3, floors: [], seats: [], fixtures: [] },
+    seatViews: {},
+    zoom: 1 as const,
+    topRight: <button type="button">Music</button>,
+  };
+
+  it("renders in the corner wrapper, top-right, apart from the zoom stepper", () => {
+    loaded.on = true;
+    const html = renderToStaticMarkup(
+      <RoomMap {...base} onZoom={() => {}} zoomPlacement="corner" />,
+    );
+    expect(html).toContain("data-map-top-right");
+    expect(html).toMatch(/class="absolute top-3 right-5 [^"]*"[^>]*><button[^>]*>Music/);
+    expect(html).toContain("absolute bottom-3 left-3");
+  });
+
+  it("without onZoom it still gets a relative wrapper; without topRight the markup has no slot", () => {
+    loaded.on = true;
+    const html = renderToStaticMarkup(<RoomMap {...base} />);
+    expect(html).toContain('class="relative"><div role="region"');
+    expect(html).not.toContain("absolute bottom-3 left-3");
+    const none = renderToStaticMarkup(<RoomMap {...base} topRight={undefined} />);
+    expect(none).not.toContain("data-map-top-right");
+    expect(none).not.toContain('class="relative"><div role="region"');
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { NOTIFICATION_KINDS, NOTIFICATION_REASONS } from "@/lib/notifications/types";
 import { notificationsCopy } from "../copy/notifications";
+import { flowStep, initialFlow } from "../points/celebration-flow";
 import type { NotificationItem } from "./notifications-api";
 import {
   MARK_CONCURRENCY,
@@ -12,6 +13,7 @@ import {
   chunks,
   countKind,
   countThenFirst,
+  countUpdate,
   createRefreshGate,
   markAllLocal,
   markReadLocal,
@@ -49,14 +51,14 @@ describe("notificationHref", () => {
     expect(odd).not.toContain("#");
     expect(odd).not.toContain(" ");
   });
-  it("room missing or empty goes to /portal; seat missing keeps ?room= only", () => {
-    expect(notificationHref(item({ payload: {} }))).toBe("/portal");
-    expect(notificationHref(item({ payload: { room: "", seat: "A" } }))).toBe("/portal");
+  it("room missing or empty goes to My seat; seat missing keeps ?room= only", () => {
+    expect(notificationHref(item({ payload: {} }))).toBe("/portal?tab=seat");
+    expect(notificationHref(item({ payload: { room: "", seat: "A" } }))).toBe("/portal?tab=seat");
     expect(notificationHref(item({ payload: { room: "R1" } }))).toBe("/checkin?room=R1");
   });
-  it("seat_request_rejected and seat_released go to /portal", () => {
-    expect(notificationHref(item({ kind: "seat_request_rejected" }))).toBe("/portal");
-    expect(notificationHref(item({ kind: "seat_released" }))).toBe("/portal");
+  it("seat_request_rejected and seat_released go to My seat", () => {
+    expect(notificationHref(item({ kind: "seat_request_rejected" }))).toBe("/portal?tab=seat");
+    expect(notificationHref(item({ kind: "seat_released" }))).toBe("/portal?tab=seat");
   });
   it("device_* with a device entity goes to /devices/<id> (encoded); other entity to the devices tab", () => {
     for (const kind of [
@@ -277,5 +279,85 @@ describe("chat_mention (SIM-130)", () => {
     const items = [mention({ id: "m1" }), mention({ id: "m2" }), item({ id: "s1" })];
     expect(countKind(items, ["m1", "s1", "zzz"], "chat_mention")).toBe(1);
     expect(countKind(items, [], "chat_mention")).toBe(0);
+  });
+});
+
+describe("points notifications (SIM-146)", () => {
+  const pts = (kind: string, payload: NotificationItem["payload"] = { amount: 20 }) =>
+    item({ kind, entity: { type: "points", id: "e1" }, payload });
+  it("points_granted / points_reversed link to /portal?tab=points and have text with the amount", () => {
+    for (const k of ["points_granted", "points_reversed"]) {
+      expect(notificationHref(pts(k))).toBe("/portal?tab=points");
+    }
+    expect(notificationText(pts("points_granted"))).toBe("You received 20 cookies.");
+    expect(notificationText(pts("points_reversed"))).toBe("20 cookies were taken back.");
+  });
+  it("fallback text without an amount", () => {
+    expect(notificationText(pts("points_granted", {}))).toBe("You received cookies.");
+    expect(notificationText(pts("points_reversed", {}))).toBe(
+      "Some of your cookies were taken back.",
+    );
+  });
+});
+
+describe("mission claim notifications (SIM-188)", () => {
+  const mc = (kind: string, payload: Record<string, unknown>) =>
+    item({ kind, entity: { type: "points", id: "c1" }, payload });
+  it("both kinds link to /portal?tab=points", () => {
+    for (const k of ["mission_claim_approved", "mission_claim_rejected"]) {
+      expect(notificationHref(mc(k, {}))).toBe("/portal?tab=points");
+    }
+  });
+  it("text with mission, amount and note", () => {
+    const p = { mission: "Survey", amount: 10, excerpt: "Thanks" };
+    expect(notificationText(mc("mission_claim_approved", p))).toBe(
+      'Your claim for "Survey" was approved: you received 10 cookies. Note: "Thanks"',
+    );
+    expect(
+      notificationText(mc("mission_claim_rejected", { mission: "Survey", excerpt: "No" })),
+    ).toBe('Your claim for "Survey" was rejected. Note: "No"');
+  });
+  it("fallback text without mission, amount and note", () => {
+    expect(notificationText(mc("mission_claim_approved", {}))).toBe(
+      "Your mission claim was approved.",
+    );
+    expect(notificationText(mc("mission_claim_rejected", {}))).toBe(
+      "Your mission claim was rejected.",
+    );
+  });
+});
+
+describe("kudos_received (SIM-171)", () => {
+  const kr = (payload: Record<string, unknown>) =>
+    item({ kind: "kudos_received", entity: { type: "points", id: "e1" }, payload });
+  it("links to /portal?tab=points", () => {
+    expect(notificationHref(kr({ amount: 5, sender: "Lan" }))).toBe("/portal?tab=points");
+  });
+  it("text with sender and amount, and the fallbacks", () => {
+    expect(notificationText(kr({ amount: 5, sender: "Lan" }))).toBe(
+      "Lan sent you a cookie: +5 cookies.",
+    );
+    expect(notificationText(kr({ amount: 5 }))).toBe("Someone sent you a cookie: +5 cookies.");
+    expect(notificationText(kr({ sender: "Lan" }))).toBe("Lan sent you a cookie.");
+  });
+});
+
+describe("BUG-026 arrival signal", () => {
+  it("a new unread notification bumps arrivals once and the balance rise it causes runs a celebration check", () => {
+    const u = countUpdate(1, 2, 0);
+    expect(u).toEqual({ delta: 1, arrivals: 1 });
+    // The shell passes balanceTick + arrivals as the balance re-read key: it must change.
+    expect(0 + u.arrivals).not.toBe(0 + 0);
+    const a = flowStep(initialFlow, { type: "balance", value: 5 });
+    const b = flowStep(a.state, { type: "balance", value: 7 });
+    expect([a.check, b.check]).toEqual([false, true]);
+  });
+  it("first load (no baseline), equal count and a drop do not bump arrivals", () => {
+    expect(countUpdate(null, 3, 0)).toEqual({ delta: 0, arrivals: 0 });
+    expect(countUpdate(2, 2, 4)).toEqual({ delta: 0, arrivals: 4 });
+    expect(countUpdate(3, 1, 4)).toEqual({ delta: 0, arrivals: 4 });
+  });
+  it("a burst raises arrivals once per refresh that saw a rise, not per notification", () => {
+    expect(countUpdate(1, 4, 2)).toEqual({ delta: 3, arrivals: 3 });
   });
 });

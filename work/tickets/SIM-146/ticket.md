@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | api, security |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-08 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/381 |
 
 ## Goal
 Give Admins the points switch and settings, give every member their balance and history, and let Manager+ grant and Admins reverse points within the spec limits.
@@ -52,4 +52,16 @@ Give Admins the points switch and settings, give every member their balance and 
 ## Notes / answers from Ming
 Points phase P1 (spec §6 PTS), proposed in mmlabs-online/simap#351 (2026-12-08).
 
+- Plan approved (2026-12-09, batch 2026-12-09-1); blocking questions answered with their defaults (Ming: "câu hỏi theo mặc định").
+
 ## Handoff
+
+### 2026-12-09 — claude — PLANNING (waiting)
+- Plan approved in batch 2026-12-09-1; build waits until SIM-146 is merged (SIM-146 waits for SIM-145, PR #380).
+- Next: `/run-batch --resume`.
+
+### 2026-12-09 — claude — DONE
+- Agent calls: 6 (api-platform-engineer×1 66k, planner×1 145k, implementer×1 142k, reviewer×1 ~90k, security-ai-generated-code-auditor×1 85k; plus orchestrator).
+- Done: settings read/write, own and Admin balance/history, limits, Manager granted list, grants (cap, budget, advisory lock, D168 replay), Admin reversals, notification kinds migration + budget index, schema-check section 34; both plan slices in one PR; PASS attempt 1 (security: no 🔴/🟡).
+- Next: Ming reviews and merges the PR (High: migration + write path); then `/run-batch --resume` builds SIM-147, SIM-148, SIM-149.
+- Gotchas: 💭 reversal replay with a different ledgerId returns the earlier reversal (200); copy "1 points"; members see the reversing Admin's name; mission approvals (PTS-06) must take the same advisory lock; flaky identity verify.test.ts (exp off by 1 s).

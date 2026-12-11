@@ -13,6 +13,7 @@ import type { WardrobeItemsDto } from "@/lib/wardrobe/types";
 import { apiErrorMessage } from "../copy/api";
 import { portalCopy } from "../copy/portal";
 import type { PixelLookResult } from "./pixel-look-api";
+import { SHOP_OFF, type ShopState } from "./wardrobe-shop-state";
 
 const copy = portalCopy.profile.character;
 
@@ -36,6 +37,8 @@ export type PickerState = {
   notice: PickerNotice | null;
   /** A save was refused with `not_allowed`: the lists are stale and are loaded again. */
   reloadOptions: boolean;
+  /** The points shop (PTS-09): prices, owned items, balance and the unlock confirm. */
+  shop: ShopState;
 };
 
 /** One choice of a group; `mark` is set on the worn row that is no longer offered. */
@@ -46,13 +49,19 @@ export type Offer = {
   styleKey?: number;
   slot?: string;
   mark?: "notOffered";
+  /** Points on and priced, not owned: shown with its price. */
+  price?: number;
+  /** A priced item the member has not unlocked and does not wear now: it cannot be chosen. */
+  lock?: true;
+  /** Unlocked by the member (points on). */
+  owned?: true;
 };
 export type Offered = Record<PixelLookKey, Offer[]>;
 
 /** The uploaded sheets the picker draws: every offered top, outfit, headwear and face with a sheet, worn hidden rows included. */
 export function pickerSheetRefs(s: PickerState): WornRef[] {
   if (!s.dtos) return [];
-  const list = offered(s.dtos, s.saved);
+  const list = offered(s.dtos, s.saved, s.shop);
   const rows = (["top", "outfit", "headwear", "face"] as const).flatMap(
     (k) => s.dtos!.items.items[k],
   );
@@ -69,8 +78,15 @@ export const optionsOf = (dtos: PickerDtos): LookOptions => lookOptionsOf(dtos.o
 /**
  * What each group lists: the visible rows in display order (items only when they have art: a builtin key or an uploaded sheet), plus the member's worn
  * row of that key when it is hidden or has no art, placed first and marked. `top` lists tops, then outfits.
+ * An item the member owns is listed even when hidden. With points on, a priced item carries its price and is locked
+ * unless owned or worn now in that key; while the owned list is unknown every priced item is locked.
  */
-export function offered(dtos: PickerDtos, worn: PixelLookV2 | null): Offered {
+export function offered(
+  dtos: PickerDtos,
+  worn: PixelLookV2 | null,
+  shop: ShopState = SHOP_OFF,
+): Offered {
+  const ownedIds = new Set(shop.owned ?? []);
   const place = <T extends { id: string }>(
     key: PixelLookKey,
     all: T[],
@@ -97,8 +113,17 @@ export function offered(dtos: PickerDtos, worn: PixelLookV2 | null): Offered {
     place(
       key,
       slots.flatMap((s) => dtos.items.items[s]),
-      (i) => !i.hidden && (i.builtinKey !== null || i.imageVersion !== null),
-      (i) => ({ id: i.id, name: i.name, slot: i.slot }),
+      (i) =>
+        (!i.hidden || ownedIds.has(i.id)) && (i.builtinKey !== null || i.imageVersion !== null),
+      (i) => {
+        const offer: Offer = { id: i.id, name: i.name, slot: i.slot };
+        if (!shop.on) return offer;
+        if (ownedIds.has(i.id)) return { ...offer, owned: true };
+        if (i.price === null) return offer;
+        return worn?.[key] === i.id
+          ? { ...offer, price: i.price }
+          : { ...offer, price: i.price, lock: true };
+      },
     );
   return {
     skin: colour("skin"),
@@ -134,6 +159,7 @@ export const initialPicker = (memberId: string): PickerState => ({
   busy: null,
   notice: null,
   reloadOptions: false,
+  shop: SHOP_OFF,
 });
 
 /** Sets the first draft once both loads have settled; options that cannot give a derived look count as failed. */
@@ -173,20 +199,28 @@ export function optionsLoaded(s: PickerState, r: PixelLookResult<PickerDtos>): P
     optionsStatus: "ready",
     reloadOptions: false,
   };
-  if (s.draft !== null) {
-    const lists = offered(r.value, s.saved);
-    const derived = derivedOf(next);
-    const draft: PixelLookV2 = { ...s.draft };
-    for (const key of LOOK_V2_KEYS) {
-      const id = draft[key];
-      if (id === undefined || lists[key].some((o) => o.id === id)) continue;
-      if (isOptional(key)) delete draft[key];
-      else if (derived) draft[key] = derived[key]!;
-    }
-    next = { ...next, draft };
-  }
+  next = reconcileDraft(next);
   return settle(next);
 }
+
+/** A draft id that is no longer offered, or is locked, goes back to the derived value (required key) or to none. */
+function reconcileDraft(s: PickerState): PickerState {
+  if (s.draft === null || s.dtos === null) return s;
+  const lists = offered(s.dtos, s.saved, s.shop);
+  const derived = derivedOf(s);
+  const draft: PixelLookV2 = { ...s.draft };
+  for (const key of LOOK_V2_KEYS) {
+    const id = draft[key];
+    if (id === undefined || lists[key].some((o) => o.id === id && !o.lock)) continue;
+    if (isOptional(key)) delete draft[key];
+    else if (derived) draft[key] = derived[key]!;
+  }
+  return sameRefs(draft, s.draft) ? s : { ...s, draft };
+}
+
+/** Sets the shop state; a draft id that became locked is dropped (worn ids are never locked). */
+export const withShop = (s: PickerState, shop: ShopState): PickerState =>
+  reconcileDraft({ ...s, shop });
 
 /** Try again after an options failure. */
 export const retryOptions = (s: PickerState): PickerState =>
@@ -205,7 +239,7 @@ export function choose(s: PickerState, key: PixelLookKey, id: string | null): Pi
     if (!isOptional(key)) return s;
     delete draft[key];
   } else {
-    if (!offered(s.dtos, s.saved)[key].some((o) => o.id === id)) return s;
+    if (!offered(s.dtos, s.saved, s.shop)[key].some((o) => o.id === id && !o.lock)) return s;
     draft[key] = id;
   }
   return { ...s, draft, notice: null };
@@ -220,6 +254,7 @@ export const startBusy = (s: PickerState, busy: "save" | "reset"): PickerState =
 export function pickerErrorMessage(code: string): string {
   if (code === "invalid_look" || code === "invalid_request") return copy.errors.invalidLook;
   if (code === "not_allowed") return copy.errors.notOffered;
+  if (code === "item_locked") return copy.errors.itemLocked;
   if (code === "unavailable") return copy.errors.retry;
   return apiErrorMessage(code);
 }
@@ -227,7 +262,7 @@ export function pickerErrorMessage(code: string): string {
 const failed = (s: PickerState, code: string): PickerState => ({
   ...s,
   busy: null,
-  reloadOptions: code === "not_allowed" ? true : s.reloadOptions,
+  reloadOptions: code === "not_allowed" || code === "item_locked" ? true : s.reloadOptions,
   notice: { tone: "error", text: pickerErrorMessage(code) },
 });
 

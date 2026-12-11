@@ -8,6 +8,8 @@ export type RoomDto = {
   occupiedCount: number;
   /** True while an Admin has disabled the room (ROO-03); Users never get such a room. */
   disabled: boolean;
+  /** True while the room is a music lounge (PRE-15): members checked in share one queue. */
+  musicLounge: boolean;
 };
 
 export type DeleteImpact = {

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { MemberDto, MemberStatusFilter } from "@/lib/members/types";
 import { apiErrorMessage } from "../copy/api";
 import { membersCopy } from "../copy/members";
+import { pointsCopy } from "../copy/points";
 import { shellCopy } from "../copy/shell";
 import { Avatar } from "../Avatar";
 import { Button } from "../Button";
@@ -10,6 +11,8 @@ import { FilterChips, Pill } from "../Chip";
 import { FilledInput } from "../FilledInput";
 import { TABLE_CELL, TABLE_HEAD, TABLE_REFS, TABLE_ROW } from "../table";
 import { syncErrorMessage, syncLabel } from "./member-sync-state";
+import { ThanksButton, type ThanksControl } from "../kudos/ThanksButton";
+import { canGrantTo } from "../points/grant-form";
 import { moreCount, STATUS_FILTERS } from "./members-state";
 import { PendingInvitations } from "./PendingInvitations";
 import type { MemberSyncControl } from "./useMemberSync";
@@ -45,6 +48,16 @@ export type MembersViewProps = {
   /** Admin only (not in dev-token mode): offers "Remove from org" / "Retry removal". */
   canRemove?: boolean;
   onRemove?: (member: MemberDto) => void;
+  /** Points are on and the viewer is a Manager+ (PTS-05): the Grant button on grantable rows. */
+  canGrantPoints?: boolean;
+  /** Thanks (PTS-07): a Thank button on active other members' rows, for every tier. */
+  thank?: ThanksControl;
+  /** Points are on and the viewer is a Manager+: the Points button on every row. */
+  canViewPoints?: boolean;
+  onGrantPoints?: (member: MemberDto) => void;
+  onViewPoints?: (member: MemberDto) => void;
+  /** Polite status line text (e.g. "Granted 20 points to Lan."). */
+  notice?: string;
 };
 
 /** The Members page body. Pure: data and handlers come from props. */
@@ -80,6 +93,10 @@ export function MembersView(p: MembersViewProps) {
           ariaLabel={membersCopy.statusFilterLabel}
         />
       </div>
+
+      <p role="status" className="text-label text-text-secondary empty:sr-only">
+        {p.notice ?? ""}
+      </p>
 
       {p.status === "loading" && (
         <Card className="h-40 animate-pulse">
@@ -118,7 +135,9 @@ export function MembersView(p: MembersViewProps) {
                 <th className={TABLE_HEAD}>{membersCopy.columns.status}</th>
                 <th className={TABLE_HEAD}>{membersCopy.columns.seats}</th>
                 <th className={TABLE_HEAD}>{membersCopy.columns.devices}</th>
-                {p.canManage && <th className={TABLE_HEAD}>{membersCopy.columns.actions}</th>}
+                {(p.canManage || p.thank) && (
+                  <th className={TABLE_HEAD}>{membersCopy.columns.actions}</th>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -232,50 +251,81 @@ function MemberRow({ m, p }: { m: MemberDto; p: MembersViewProps }) {
           </ul>
         )}
       </td>
-      {p.canManage && (
+      {(p.canManage || p.thank) && (
         <td className={TABLE_CELL}>
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="tonal"
-              size="sm"
-              icon="edit"
-              aria-label={membersCopy.editLabel(m.displayName)}
-              onClick={() => p.onEdit(m)}
-            >
-              {membersCopy.edit}
-            </Button>
-            {m.isAdmin && !p.canChangeAdmins ? null : deactivated ? (
-              <Button
-                variant="tonal"
-                size="sm"
-                aria-label={membersCopy.reactivateLabel(m.displayName)}
-                onClick={() => p.onReactivate(m)}
-              >
-                {membersCopy.reactivate}
-              </Button>
-            ) : (
-              <Button
-                variant="danger"
-                size="sm"
-                aria-label={membersCopy.deactivateLabel(m.displayName)}
-                onClick={() => p.onDeactivate(m)}
-              >
-                {membersCopy.deactivate}
-              </Button>
+            {p.thank?.can(m.id, canGrantTo(m)) && (
+              <ThanksButton
+                variant="text"
+                name={m.displayName}
+                onClick={() => p.thank?.open({ id: m.id, displayName: m.displayName })}
+              />
             )}
-            {p.canRemove && p.onRemove && m.leftOrgAt === null && (
-              <Button
-                variant="danger"
-                size="sm"
-                aria-label={
-                  m.removalPending
-                    ? membersCopy.retryRemoveLabel(m.displayName)
-                    : membersCopy.removeLabel(m.displayName)
-                }
-                onClick={() => p.onRemove?.(m)}
-              >
-                {m.removalPending ? membersCopy.retryRemove : membersCopy.remove}
-              </Button>
+            {p.canManage && (
+              <>
+                {p.canGrantPoints && p.onGrantPoints && canGrantTo(m) && (
+                  <Button
+                    variant="tonal"
+                    size="sm"
+                    aria-label={pointsCopy.grant.buttonLabel(m.displayName)}
+                    onClick={() => p.onGrantPoints?.(m)}
+                  >
+                    {pointsCopy.grant.button}
+                  </Button>
+                )}
+                {p.canViewPoints && p.onViewPoints && (
+                  <Button
+                    variant="tonal"
+                    size="sm"
+                    aria-label={pointsCopy.memberView.buttonLabel(m.displayName)}
+                    onClick={() => p.onViewPoints?.(m)}
+                  >
+                    {pointsCopy.memberView.button}
+                  </Button>
+                )}
+                <Button
+                  variant="tonal"
+                  size="sm"
+                  icon="edit"
+                  aria-label={membersCopy.editLabel(m.displayName)}
+                  onClick={() => p.onEdit(m)}
+                >
+                  {membersCopy.edit}
+                </Button>
+                {m.isAdmin && !p.canChangeAdmins ? null : deactivated ? (
+                  <Button
+                    variant="tonal"
+                    size="sm"
+                    aria-label={membersCopy.reactivateLabel(m.displayName)}
+                    onClick={() => p.onReactivate(m)}
+                  >
+                    {membersCopy.reactivate}
+                  </Button>
+                ) : (
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    aria-label={membersCopy.deactivateLabel(m.displayName)}
+                    onClick={() => p.onDeactivate(m)}
+                  >
+                    {membersCopy.deactivate}
+                  </Button>
+                )}
+                {p.canRemove && p.onRemove && m.leftOrgAt === null && (
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    aria-label={
+                      m.removalPending
+                        ? membersCopy.retryRemoveLabel(m.displayName)
+                        : membersCopy.removeLabel(m.displayName)
+                    }
+                    onClick={() => p.onRemove?.(m)}
+                  >
+                    {m.removalPending ? membersCopy.retryRemove : membersCopy.remove}
+                  </Button>
+                )}
+              </>
             )}
           </div>
         </td>

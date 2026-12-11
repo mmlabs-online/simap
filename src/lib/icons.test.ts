@@ -8,7 +8,7 @@ describe("ICON_NAMES", () => {
     for (const n of ICON_NAMES) expect(n).toMatch(/^[a-z]+(_[a-z]+)*$/);
   });
   it("covers every nav icon", () => {
-    for (const item of navItemsFor("admin")) {
+    for (const item of navItemsFor("admin", { pointsOn: true })) {
       expect(ICON_NAMES).toContain(item.icon);
       for (const child of item.children ?? []) expect(ICON_NAMES).toContain(child.icon);
     }

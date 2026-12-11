@@ -37,6 +37,8 @@ export class DriveError extends Error {
  * validators.
  */
 export const DRIVE_MAX_BYTES = 256 * 1024;
+/** Upper bound for a caller-raised `createFile` cap (music uploads, SIM-154). */
+export const DRIVE_LARGE_MAX_BYTES = 15 * 1024 * 1024;
 
 const MIME_RE = /^[A-Za-z0-9.+-]+\/[A-Za-z0-9.+-]+$/;
 const FOLDER_MIME = "application/vnd.google-apps.folder";
@@ -67,6 +69,48 @@ function reasonOf(text: string): string | undefined {
   const r = j?.error?.errors?.[0]?.reason ?? (typeof j?.error === "string" ? j.error : undefined);
   if (typeof r !== "string") return undefined;
   return REASONS.has(r) ? r : "other";
+}
+
+/** Maps a non-ok, non-401 status to a code; `retry` says whether the caller may try again (rate limit, or 5xx when `retry`). */
+function classify(
+  status: number,
+  reason: string | undefined,
+  retry: boolean,
+): { retry: boolean; code: DriveCode } {
+  const rate =
+    status === 429 || (status === 403 && reason !== undefined && RATE_REASONS.has(reason));
+  const server = status >= 500;
+  if (rate) return { retry: true, code: "drive_rate_limited" };
+  if (server && retry) return { retry: true, code: "drive_unavailable" };
+  const code: DriveCode =
+    status === 404
+      ? "drive_not_found"
+      : status === 403
+        ? "drive_forbidden"
+        : server
+          ? "drive_unavailable"
+          : "drive_bad_response";
+  return { retry: false, code };
+}
+
+/** Reads at most `max` bytes of an error body as text and cancels the rest; never throws. */
+async function readSmall(res: Response, max = 4096): Promise<string> {
+  if (!res.body) return "";
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (total < max) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value.subarray(0, max - total));
+      total += chunks[chunks.length - 1].byteLength;
+    }
+    await reader.cancel().catch(() => {});
+    return Buffer.concat(chunks).toString("utf8");
+  } catch {
+    return "";
+  }
 }
 
 function parseJson(text: string): any {
@@ -296,26 +340,14 @@ export function createDriveClient({
         attempt--;
         continue;
       }
-      const rate =
-        status === 429 || (status === 403 && reason !== undefined && RATE_REASONS.has(reason));
-      const server = status >= 500;
-      if (rate || (server && o.retry)) {
-        const code = rate ? "drive_rate_limited" : "drive_unavailable";
-        note(op, status, code, reason);
-        if (last) throw new DriveError(code, status);
+      const c = classify(status, reason, o.retry);
+      note(op, status, c.code, reason);
+      if (c.retry) {
+        if (last) throw new DriveError(c.code, status);
         await sleep(backoff(res, attempt));
         continue;
       }
-      const code: DriveCode =
-        status === 404
-          ? "drive_not_found"
-          : status === 403
-            ? "drive_forbidden"
-            : server
-              ? "drive_unavailable"
-              : "drive_bad_response";
-      note(op, status, code, reason);
-      throw new DriveError(code, status);
+      throw new DriveError(c.code, status);
     }
   }
 
@@ -344,12 +376,17 @@ export function createDriveClient({
       bytes: Uint8Array;
       appProperties?: Record<string, string>;
       parentId?: string;
+      /** Raises the size cap above DRIVE_MAX_BYTES, clamped to DRIVE_LARGE_MAX_BYTES. */
+      maxBytes?: number;
+      /** Overrides the upload timeout. */
+      timeoutMs?: number;
     }): Promise<{ id: string; size: number; mimeType: string }> {
       const { name, mimeType, bytes, appProperties, parentId } = f;
+      const cap = Math.min(f.maxBytes ?? DRIVE_MAX_BYTES, DRIVE_LARGE_MAX_BYTES);
       if (parentId !== undefined && (typeof parentId !== "string" || !DRIVE_ID_RE.test(parentId))) {
         throw new DriveError("drive_invalid_id");
       }
-      if (bytes.byteLength > DRIVE_MAX_BYTES) throw new DriveError("drive_too_large");
+      if (bytes.byteLength > cap) throw new DriveError("drive_too_large");
       if (!MIME_RE.test(mimeType)) throw new DriveError("drive_bad_response");
       const boundary = `simap${randomBytes(12).toString("hex")}`;
       const meta = JSON.stringify({
@@ -371,7 +408,7 @@ export function createDriveClient({
         url: `${uploadBase}/files?uploadType=multipart&fields=id,size,mimeType`,
         headers: { "content-type": `multipart/related; boundary=${boundary}` },
         body,
-        timeoutMs: t.upload,
+        timeoutMs: f.timeoutMs ?? t.upload,
         retry: false,
       });
       const id = idOf("create", text);
@@ -460,6 +497,133 @@ export function createDriveClient({
         media: true,
       });
       return { bytes: bytes ?? new Uint8Array(0), contentType: res.headers.get("content-type") };
+    },
+
+    /**
+     * Streaming download of a file of exactly `expectedBytes` (music, SIM-162). Retries (like `request`) only before
+     * the first byte; after the headers a failure errors the stream. The stream pulls upstream only on demand, errors
+     * on overflow, a short body or an idle gap, and cancelling it cancels the upstream request.
+     */
+    async openFile(
+      id: string,
+      o: {
+        expectedBytes: number;
+        signal?: AbortSignal;
+        headerTimeoutMs?: number;
+        idleTimeoutMs?: number;
+      },
+    ): Promise<{ body: ReadableStream<Uint8Array> }> {
+      const url = `${fileUrl(id)}?alt=media`;
+      const expected = o.expectedBytes;
+      if (!Number.isSafeInteger(expected) || expected <= 0) {
+        throw new DriveError("drive_bad_response");
+      }
+      if (expected > DRIVE_LARGE_MAX_BYTES) throw new DriveError("drive_too_large");
+      const { signal } = o;
+      if (signal?.aborted) throw new DriveError("drive_unavailable");
+      let authRetried = false;
+      for (let attempt = 0; ; attempt++) {
+        const token = await getToken();
+        const last = attempt >= MAX_ATTEMPTS - 1;
+        const ctl = new AbortController();
+        const onAbort = () => ctl.abort();
+        signal?.addEventListener("abort", onAbort);
+        const detach = () => signal?.removeEventListener("abort", onAbort);
+        const timer = setTimeout(() => ctl.abort(), o.headerTimeoutMs ?? t.media);
+        let handedOff = false;
+        try {
+          let res: Response;
+          try {
+            res = await doFetch(url, {
+              method: "GET",
+              headers: { authorization: `Bearer ${token}`, "accept-encoding": "identity" },
+              cache: "no-store",
+              redirect: "follow",
+              signal: ctl.signal,
+            });
+          } catch {
+            note("open", undefined, "drive_unavailable");
+            if (signal?.aborted || last) throw new DriveError("drive_unavailable");
+            await sleep(500 * 2 ** attempt + Math.floor(random() * 250));
+            continue;
+          }
+          if (!res.ok) {
+            const reason = reasonOf(await readSmall(res));
+            const status = res.status;
+            if (status === 401) {
+              note("open", status, "drive_auth", reason);
+              if (authRetried) throw new DriveError("drive_auth", status);
+              authRetried = true;
+              cached = null;
+              attempt--;
+              continue;
+            }
+            const c = classify(status, reason, true);
+            note("open", status, c.code, reason);
+            if (c.retry && !last) {
+              await sleep(backoff(res, attempt));
+              continue;
+            }
+            throw new DriveError(c.code, status);
+          }
+          const len = res.headers.get("content-length");
+          if (len === null || !/^\d+$/.test(len) || Number(len) !== expected || !res.body) {
+            await res.body?.cancel().catch(() => {});
+            note("open", res.status, "drive_bad_response");
+            throw new DriveError("drive_bad_response");
+          }
+          clearTimeout(timer);
+          const reader = res.body.getReader();
+          const idleMs = o.idleTimeoutMs ?? t.media;
+          let total = 0;
+          const fail = async (c: ReadableStreamDefaultController<Uint8Array>, code: DriveCode) => {
+            detach();
+            await reader.cancel().catch(() => {});
+            ctl.abort();
+            note("stream", undefined, code);
+            c.error(new DriveError(code));
+          };
+          handedOff = true;
+          return {
+            body: new ReadableStream<Uint8Array>(
+              {
+                async pull(c) {
+                  let idle: ReturnType<typeof setTimeout> | undefined;
+                  const stall = new Promise<never>((_, reject) => {
+                    idle = setTimeout(() => reject(new Error("idle")), idleMs);
+                  });
+                  let r: ReadableStreamReadResult<Uint8Array>;
+                  try {
+                    r = await Promise.race([reader.read(), stall]);
+                  } catch {
+                    return fail(c, "drive_unavailable");
+                  } finally {
+                    clearTimeout(idle);
+                  }
+                  if (r.done) {
+                    detach();
+                    if (total === expected) return c.close();
+                    note("stream", undefined, "drive_bad_response");
+                    return c.error(new DriveError("drive_bad_response"));
+                  }
+                  total += r.value.byteLength;
+                  if (total > expected) return fail(c, "drive_too_large");
+                  c.enqueue(r.value);
+                },
+                async cancel(reason) {
+                  detach();
+                  await reader.cancel(reason).catch(() => {});
+                  ctl.abort();
+                },
+              },
+              { highWaterMark: 0 },
+            ),
+          };
+        } finally {
+          clearTimeout(timer);
+          if (!handedOff) detach();
+        }
+      }
     },
 
     /** Permanent delete; an already-gone file counts as success. */

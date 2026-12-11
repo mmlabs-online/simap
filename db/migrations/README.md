@@ -224,3 +224,117 @@ The app never migrates.
   (the app never raises the isolation level). Expand-only: same signature, no table change, the previous image keeps
   working. Rollback note: forward-only, so a new migration restores the SIM-121 body without the lock line; rolling
   the app back needs nothing.
+- Music (SIM-153, `20261208170000_music.sql`; PRE-13, PRE-14, PRE-15, D173, D174, OQ-154): `music_tracks` (org library;
+  title 1-100 code points, artist null or 1-100, format `mp3`/`mp4`, duration and size > 0, `drive_file_id` unique per
+  org, `etag` a lowercase SHA-256 hex, `size_bytes` bigint) and `jukebox_playlist_entries` (primary key `(org_id,
+  room_id, track_id)`, `position` 0..99 and unique per room, which caps a playlist at 100; composite FKs with `org_id`,
+  deleted with the room, `on delete restrict` to the track). The position key is `deferrable initially immediate`: a
+  reorder is one `update ... set position = <new>` statement, or run `set constraints
+  jukebox_playlist_entries_org_room_position_key deferred` first; it cannot be an `on conflict` arbiter. Tracks are never
+  removed (Delete is a tombstone, SIM-183): `music_tracks_never_deleted_trg` raises 55000 `music_tracks_never_deleted` (a future org purge must drop or
+  disable it in its own migration). Hiding a track (`hidden = true`) deletes its playlist entries in app code, in the
+  same transaction (no trigger, so the audit sees the per-room edits). `rooms.music_lounge boolean not null default
+  false` is metadata-only and unused until phase C. `map_items_seed` is redefined with the 79th library row `jukebox`
+  (group `music`, 1 x 1), and a backfill adds it once to every org that has a `map_item_catalogs` row; a name clash
+  (`device_type_key`) gets `jukebox (built-in)`, a second clash raises 23505 and aborts the deploy by design (check
+  production first: `select org_id, name from map_items where device_type_key(name) in ('jukebox', 'jukebox
+  (built-in)')`). An Admin-deleted `jukebox` row stays deleted, as for `chair.public`. Expand-only: the previous image
+  ignores both tables, the column (no `select *` on `rooms`) and the unknown `jukebox` key. Rollback note:
+  forward-only, so a new migration drops the trigger and function, both tables and the column and restores the
+  GAME-026 seed body (placed `jukebox` fixtures first: the `map_items` row is `on delete restrict`); rolling the app
+  back needs nothing.
+- Points ledger and settings (SIM-145, `20261209120000_points_ledger.sql`; PTS-01, PTS-02, D160, D161, D162, D168,
+  OQ-136, OQ-137, OQ-146, OQ-149): `points_ledger` (append-only; `amount <> 0`, a fixed source list, `purchase` and
+  `reversal` negative and the rest positive, `reverses` only on a reversal, a reason on `grant` and `reversal`, `actor`
+  `system` or a uuid; unique `(org_id, member_id, source, ref)` for every source; one reversal per row through the
+  partial unique index `points_ledger_org_reverses_key`) and `points_settings` (one row per org, no row = off). The
+  BEFORE INSERT trigger owns `earn_month` (the UTC+7 month of `created_at`, `Asia/Ho_Chi_Minh`; a reversal copies the
+  month of the row it reverses, OQ-149) and checks that a reversal reverses one whole non-purchase row of the same
+  member. UPDATE, DELETE and TRUNCATE raise 55000 `points_ledger_append_only`; the table owner can disable the trigger
+  and `session_replication_role = replica` skips it (as for `audit_log`), so a future org purge must drop or disable it
+  in its own migration. No cascades; no balance column (balances are sums on read). Expand-only: the previous image
+  ignores both tables. Rollback note: forward-only, so a new migration drops the triggers, the functions and both
+  tables (back up first, rows cannot be deleted one by one); rolling the app back needs nothing.
+- `20261209130000_points_notifications.sql` (SIM-146): widens `notifications_kind_check` (+`points_granted`,
+  `points_reversed`) and `notifications_entity_type_check` (+`points`) with a plain drop and add (same as the chat
+  mention migration; both checks accept a superset, `notifications` is bounded by 30-day retention), and adds
+  `points_ledger_org_actor_month_idx` for the Manager monthly budget sum (grant and mission rows by actor and earn
+  month). Expand-only. Rollback note: forward-only; the previous image shows an unknown kind as a text-only
+  notification and ignores the index. If the feature is withdrawn, a later migration narrows the checks only after
+  deleting the points notification rows.
+- Decor items (SIM-178, `20261209140000_map_items_decor.sql`): no DDL. `map_items_seed` is redefined with five more
+  library rows (84 in all): `counter.coffee` (group `counter`, 1 x 1), `picture.wall` (group `picture`, 1 x 1), `plant.cactus`
+  and `plant.tall` (group `plant`, 1 x 1) and `rug` (group `rug`, 2 x 1), and a backfill adds them once to every org that
+  has a `map_item_catalogs` row. A name clash (`device_type_key`) gets `<name> (built-in)`, a second clash raises 23505
+  and aborts the deploy by design (check production first: `select org_id, name from map_items where
+  device_type_key(name) in ('rug', 'rug (built-in)', 'picture wall', 'picture wall (built-in)', 'plant cactus', 'plant
+  cactus (built-in)', 'plant tall', 'plant tall (built-in)', 'counter coffee', 'counter coffee (built-in)')`). An
+  Admin-deleted row stays deleted, as for `chair.public` and `jukebox`. Expand-only: the previous image ignores the five
+  unknown keys (`libraryItem` returns null, the row is dropped). Rollback note: forward-only, so a new migration
+  restores the SIM-153 seed body and deletes the five rows (placed fixtures first: the `map_items` row is `on delete
+  restrict`); rolling the app back needs nothing.
+- Missions (SIM-168, `20261210090000_missions.sql`; PTS-06, PTS-10, D163, D165, D167, OQ-150): `missions` (title 1-100
+  trimmed, description <= 1,000, optional `https` link, reward 1-1000, optional max claimants >= 1, UTC+7 `due_date`,
+  status open / closed with `closed_at` set exactly when closed) and `mission_claims` (status pending / approved /
+  rejected / withdrawn, note 1-200, `decided_by` null allowed for a memberless D86 super-admin, a decided claim has
+  `decided_at`; unique `(org_id, mission_id, member_id)`, so a withdrawn claim keeps the key). Every FK includes
+  `org_id`. Four indexes: open list, creator's missions, a member's claims, pending claims per mission.
+  Creator-cannot-claim, max claimants, closed / past-due refusals and "never deleted, closed instead" are API-enforced
+  (SIM-169). Expand-only: the previous image ignores both tables. Rollback note: forward-only, so a later migration
+  drops `mission_claims`, then `missions`; rolling the app back needs nothing.
+- Announcements (SIM-179, `20261210100000_announcements.sql`): `announcements` (title 1-80, optional version label
+  1-20, body 1-2,000, all trimmed by check; NFC is an app validator rule, no `normalize()` in the DB; unique
+  `(org_id, request_id)` for the D168 replay) and `announcement_dismissals` (primary key `(org_id, announcement_id, sub)`,
+  no member FK so the D86 grant can close). Index `announcements_org_published_idx`. Append-only guard
+  `announcements_guard()` (`announcements_append_only_trg`, `announcements_no_truncate_trg`): delete and truncate raise
+  55000 `announcements_append_only`; the only update allowed sets the withdrawn pair once. The service takes the advisory
+  lock `simap.announcements:<org>` for publish and withdraw; close takes only KEY SHARE on the announcement, which a
+  withdraw (no key column changes) does not conflict with. Expand-only: the previous image ignores both tables.
+  Rollback note: forward-only, so a new migration drops the triggers, the function and both tables; a future org purge
+  must drop or disable the guard; rolling the app back needs nothing.
+- Music track tombstone (SIM-183, `20261210120000_music_track_tombstone.sql`): `music_tracks.deleted_at timestamptz` and
+  `deleted_by uuid` (a sub claim, no FK), both null, no default, check `music_tracks_deleted_check` (both null or both
+  set). `source text not null default 'admin'`, check `music_tracks_source_check` (`admin` / `lounge`): `admin` for every
+  existing row and every old-image insert, `lounge` written only by SIM-185 (member quota counts live lounge tracks).
+  Partial covering index `music_tracks_org_member_live_idx (org_id, uploaded_by, source) include (size_bytes) where
+  deleted_at is null` serves the per-member and per-org live-byte sums; queries must repeat `deleted_at is null`. The
+  never-deleted guard is unchanged (a tombstone is an UPDATE). Expand-only: the previous image lists its columns and
+  ignores the new ones. Rollback note: forward-only, so a later migration drops the index, both constraints and the
+  columns; do not roll the image back past SIM-184 once tracks are deleted (the old image would list them). Release this
+  migration before or with SIM-184. SIM-184 must delete the track's playlist entries in the same transaction as the
+  tombstone (the FK is `on delete restrict` and the row survives, so the DB does not force it); "never undone" and
+  "a deleted track is 404 / cannot be added" are app rules (SIM-184).
+- Mission claim notifications (SIM-188, `20261210150000_mission_claim_notifications.sql`): widens
+  `notifications_kind_check` (+`mission_claim_approved`, `mission_claim_rejected`) with a plain drop and add. The entity
+  is the claim under the existing entity type `points`; payload `{mission, amount?, excerpt?}`. Expand-only: the check
+  accepts a superset, and the previous image never writes the new kinds (it shows an unknown kind as a text-only row).
+  Rollback note: forward-only; a later migration can narrow the check only after deleting the two kinds' rows.
+- Kudos (SIM-171, `20261211090000_kudos.sql`): table `kudos (org_id, id, from_member_id, to_member_id, reason, points,
+  week, created_at)`, primary key `(org_id, id)` where `id` is the browser request id and also the kudos ledger row's
+  `ref` (D168); org-scoped foreign keys to `members`; checks `kudos_not_self_check`, `kudos_reason_check` (1-200),
+  `kudos_points_check`, `kudos_week_check` (`week` = the UTC+7 ISO Monday of `created_at`, both written by the server
+  from one clock). Indexes `kudos_org_from_week_idx` (budget), `kudos_org_pair_created_idx` (pair count on
+  `least/greatest` of the two members) and `kudos_org_from_created_idx` (sender list). Append-only triggers
+  (`kudos_no_change_trg`, `kudos_no_truncate_trg`; limits as for `points_ledger`) because the weekly budget and the
+  pair limit are counted from these rows. No pair-window column: the window is the UTC+7 calendar month (OQ-137).
+  Also widens `notifications_kind_check` (+`kudos_received`, entity type `points`, payload `{amount, sender}`, never the
+  reason) with a plain drop and add. Expand-only; the previous image never reads the table or writes the kind.
+  Rollback note: forward-only; a later migration drops the triggers, the function and the table (backup first) and
+  narrows the check after deleting the `kudos_received` rows. If another migration also widens
+  `notifications_kind_check`, its list must include `kudos_received`.
+- First check-in rule (SIM-191, `20261211110000_points_checkin_rule.sql`): widens `points_ledger_source_check`
+  (+`checkin`, same name, plain drop and add) and adds `points_settings.checkin_on boolean not null default false` and
+  `checkin_points integer not null default 2` with `points_settings_checkin_points_check` (1-1000). Off for every org,
+  no back-fill (OQ-190, OQ-192); no column stores a check-in time (a `checkin` row has the work date as `ref` and
+  `created_at` = the start of that work date, OQ-193). Expand-only; the previous image never writes the source or reads
+  the columns. Rollback note: forward-only; a later migration drops the two columns and the range check; the source
+  check must keep `checkin` while such rows exist.
+- Music costs (SIM-194, `20261211120000_points_music_costs.sql`): widens `points_ledger_source_check` (+`music_upload`,
+  `music_queue`, `music_skip`, `music_refund`; `checkin` kept) and `points_ledger_sign_check` (the first three
+  negative, `music_refund` positive) with a plain drop and add under `lock_timeout`; `create or replace` of
+  `points_ledger_before_insert()` so a reversal of any music row is refused (`points_ledger_reversal_rule`, OQ-204);
+  adds `points_settings.music_upload_price`, `music_queue_price` (default 1) and `music_skip_price` (default 2) with
+  `points_settings_music_prices_check` (0-1000). The partial index `points_ledger_org_month_member_idx` is unchanged.
+  Expand-only; the previous image never writes a music source or reads the columns. Rollback note: forward-only; a
+  later migration drops the three columns and the range check; the source and sign checks must keep `checkin` and the
+  four music sources while such rows exist.

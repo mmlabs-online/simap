@@ -15,11 +15,27 @@ describe("ConfigurationsView", () => {
       "/map-items",
       "/characters",
       "/configurations/theme",
+      "/configurations/music",
+      "/configurations/points",
+      "/configurations/announcements",
     ]);
     expect(html).toContain(`>${configurationsCopy.title}</h1>`);
-    for (const id of ["deviceTypes", "mapItems", "characters", "theme"] as const) {
+    expect(shellCopy.nav.points).toBe("Cookies");
+    expect(configurationsCopy.descriptions.points).toBe(
+      "Turn cookies on or off and set how many cookies each rule gives.",
+    );
+    expect(html).not.toContain("cookie.png");
+    for (const id of [
+      "deviceTypes",
+      "mapItems",
+      "characters",
+      "theme",
+      "music",
+      "points",
+      "announcements",
+    ] as const) {
       expect(html).toContain(shellCopy.nav[id]);
-      expect(html).toContain(configurationsCopy.descriptions[id]);
+      expect(html).toContain(configurationsCopy.descriptions[id].replaceAll("'", "&#x27;"));
     }
   });
 

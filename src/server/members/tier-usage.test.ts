@@ -8,6 +8,8 @@ const ALLOWED = new Set([
   "src/server/notifications/recipients.ts",
   // is_admin: display hint to hide Deactivate/Reactivate (D122, SIM-097); never authorization
   "src/server/members/manage.ts",
+  // leaves Admins out of the cookie ranking and its own-rank row (D187); never authorization
+  "src/server/points/ranking.ts",
 ]);
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -20,7 +22,7 @@ function walk(dir: string, out: string[] = []): string[] {
 }
 
 describe("members.tier is never used for authorization (D127)", () => {
-  it("members.tier is named in SQL only by members.ts, sync.ts, recipients.ts and manage.ts", () => {
+  it("members.tier is named in SQL only by members.ts, sync.ts, recipients.ts, manage.ts and ranking.ts", () => {
     const hits: string[] = [];
     for (const f of walk("src")) {
       const text = readFileSync(f, "utf8");

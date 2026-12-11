@@ -14,22 +14,31 @@ const EDGE = 8;
 /** Width of a tag that had to be truncated to fit (the full name is in the hover/focus tag, D80). */
 export const TAG_SHORT = 64;
 
-/** Extra width of a tag that carries a status icon (PRE-10): 12 px icon + 4 px gap. */
-export const STATUS_W = 16;
+/** Status pill above a tag (PRE-10, D172): fixed height, 12 px icon + 4 px gap + 2x8 px padding around the label. */
+export const PILL_H = 18;
+export const PILL_PAD = 32;
+/** Icon-only pill (8 px padding each side + 12 px icon), used before anything would overlap. */
+export const PILL_COMPACT_W = 28;
 
-/** `ax`/`ay`: the character's head anchor in overlay px (centre x, top of the art); the tag sits above it. */
-export type TagSeat = { id: string; ax: number; ay: number; text: string; extra?: number };
+/** `ax`/`ay`: the character's head anchor in overlay px (centre x, top of the art); the tag sits above it.
+ * `pillW`: width of the status pill that sits above the tag (none without a status). */
+export type TagSeat = { id: string; ax: number; ay: number; text: string; pillW?: number };
+export type PlacedPill = { left: number; top: number; width: number; compact: boolean };
 export type PlacedTag = {
   id: string;
   left: number;
   top: number;
   width: number;
   truncated: boolean;
+  pill: PlacedPill | null;
 };
 
+/** Width of a pill with this (lower-case) label: code points, no cap (the labels are fixed). */
+export const pillWidth = (label: string) => [...label].length * CHAR_W + PILL_PAD;
+
 /** Estimated width of a tag: code points of the NFC text, capped at `TAG_MAX` (then the text truncates). */
-export function tagWidth(text: string, extra = 0): { width: number; truncated: boolean } {
-  const raw = [...text.normalize("NFC")].length * CHAR_W + TAG_PAD + extra;
+export function tagWidth(text: string): { width: number; truncated: boolean } {
+  const raw = [...text.normalize("NFC")].length * CHAR_W + TAG_PAD;
   return { width: Math.min(TAG_MAX, raw), truncated: raw > TAG_MAX };
 }
 
@@ -53,8 +62,10 @@ export function openTagRect(
 /**
  * Places one tag per seat, in the given (reading) order, centred above the character's head (D80). Candidates: centred
  * on the anchor, then shifted either way, in rows stacking upward; full width first, then `TAG_SHORT`.
- * The first that hits no placed tag, no obstacle and no minimum slot reserved for a later seat wins (else the first
- * that hits no placed tag and no obstacle). In an impossibly dense layout the truncated candidate with
+ * A seat with a status pill places a block: the pill is centred on its tag, `GAP` above it. The full pill is tried
+ * first, then the icon-only pill, before the tag gives up its row.
+ * The first that hits no placed tag or pill, no obstacle and no minimum slot reserved for a later seat wins (else the
+ * first that hits no placed tag and no obstacle). In an impossibly dense layout the truncated candidate with
  * the least overlap is used, so a tag never loses its text.
  */
 export function layoutTags({
@@ -67,13 +78,13 @@ export function layoutTags({
   obstacles?: readonly Rect[];
 }): PlacedTag[] {
   const taken: Rect[] = [...obstacles];
-  const rect = (x: number, y: number, w: number): Rect => ({
+  const rect = (x: number, y: number, w: number, h: number, minY = 0): Rect => ({
     x: clamp(Math.round(x), 0, Math.max(0, area.w - w)),
-    y: clamp(Math.round(y), 0, Math.max(0, area.h - TAG_H)),
+    y: clamp(Math.round(y), minY, Math.max(0, area.h - h)),
     w,
-    h: TAG_H,
+    h,
   });
-  const overlapWith = (r: Rect, others: readonly Rect[]) =>
+  const overlap = (r: Rect, others: readonly Rect[]) =>
     others.reduce(
       (sum, t) =>
         sum +
@@ -81,21 +92,34 @@ export function layoutTags({
           Math.max(0, Math.min(r.y + r.h, t.y + t.h) - Math.max(r.y, t.y)),
       0,
     );
-  // Row-0 minimum slot of every seat: a tag that is not placed yet keeps this slot free for it.
+  type Cand = { tag: Rect; pill: Rect | null; compact: boolean };
+  const block = (c: Cand) => (c.pill ? [c.tag, c.pill] : [c.tag]);
+  const hits = (c: Cand, others: readonly Rect[]) =>
+    block(c).reduce((sum, r) => sum + overlap(r, others), 0);
+  const pillFor = (tag: Rect, pillW: number | undefined, compact: boolean): Rect | null => {
+    if (!pillW) return null;
+    const w = compact ? PILL_COMPACT_W : pillW;
+    return rect(tag.x + tag.w / 2 - w / 2, tag.y - GAP - PILL_H, w, PILL_H);
+  };
+  // Row-0 minimum slot of every seat (tag and compact pill): a tag that is not placed yet keeps this slot free for it.
   const slots = seats.map((o) => {
-    const w = Math.min(tagWidth(o.text, o.extra).width, TAG_SHORT);
-    return rect(o.ax - w / 2, o.ay - GAP - TAG_H, w);
+    const w = Math.min(tagWidth(o.text).width, TAG_SHORT);
+    const tag = rect(o.ax - w / 2, o.ay - GAP - TAG_H, w, TAG_H, o.pillW ? PILL_H + GAP : 0);
+    const pill = pillFor(tag, o.pillW, true);
+    return pill ? [tag, pill] : [tag];
   });
 
   return seats.map((s, i) => {
-    const full = tagWidth(s.text, s.extra);
+    const full = tagWidth(s.text);
     const short = Math.min(full.width, TAG_SHORT);
-    const step = TAG_H + GAP;
+    const step = TAG_H + GAP + (s.pillW ? PILL_H + GAP : 0);
     const base = s.ay - GAP - TAG_H;
-    const at = (row: number, w: number) =>
-      [s.ax - w / 2, s.ax - TAG_H, s.ax - w + TAG_H, s.ax - EDGE, s.ax - w + EDGE].map((x) =>
-        rect(x, base - row * step, w),
-      );
+    const minY = s.pillW ? PILL_H + GAP : 0;
+    const at = (row: number, w: number, compact: boolean): Cand[] =>
+      [s.ax - w / 2, s.ax - TAG_H, s.ax - w + TAG_H, s.ax - EDGE, s.ax - w + EDGE].map((x) => {
+        const tag = rect(x, base - row * step, w, TAG_H, minY);
+        return { tag, pill: pillFor(tag, s.pillW, compact), compact };
+      });
     const tries: [number, number][] = [
       [0, full.width],
       [1, full.width],
@@ -104,25 +128,25 @@ export function layoutTags({
       [2, full.width],
       [2, short],
     ];
-    const candidates = tries.flatMap(([row, w]) => at(row, w));
-    const reserved = slots.slice(i + 1);
+    const candidates = [false, true]
+      .slice(0, s.pillW ? 2 : 1)
+      .flatMap((compact) => tries.flatMap(([row, w]) => at(row, w, compact)));
+    const reserved = slots.slice(i + 1).flat();
     let r =
-      candidates.find((c) => overlapWith(c, taken) === 0 && overlapWith(c, reserved) === 0) ??
-      candidates.find((c) => overlapWith(c, taken) === 0);
+      candidates.find((c) => hits(c, taken) === 0 && hits(c, reserved) === 0) ??
+      candidates.find((c) => hits(c, taken) === 0);
     if (!r) {
-      const forced = candidates.filter((c) => c.w === short);
-      r = forced.reduce(
-        (best, c) => (overlapWith(c, taken) < overlapWith(best, taken) ? c : best),
-        forced[0],
-      );
+      const forced = candidates.filter((c) => c.tag.w === short && (!c.pill || c.compact));
+      r = forced.reduce((best, c) => (hits(c, taken) < hits(best, taken) ? c : best), forced[0]);
     }
-    taken.push(r);
+    taken.push(...block(r));
     return {
       id: s.id,
-      left: r.x,
-      top: r.y,
-      width: r.w,
-      truncated: full.truncated || r.w < full.width,
+      left: r.tag.x,
+      top: r.tag.y,
+      width: r.tag.w,
+      truncated: full.truncated || r.tag.w < full.width,
+      pill: r.pill ? { left: r.pill.x, top: r.pill.y, width: r.pill.w, compact: r.compact } : null,
     };
   });
 }

@@ -20,6 +20,7 @@ const room: RoomDto = {
   seatCount: 4,
   occupiedCount: 1,
   disabled: false,
+  musicLounge: false,
 };
 const msg = (r: { kind: string; message?: string }) => (r.kind === "invalid" ? r.message : null);
 
@@ -46,6 +47,31 @@ describe("toCreateBody", () => {
       roomsCopy.fieldErrors.description,
     );
     expect(msg(toCreateBody({ ...ok, floor: "x".repeat(41) }))).toBe(roomsCopy.fieldErrors.floor);
+  });
+});
+
+describe("musicLounge", () => {
+  const lounge = { ...room, musicLounge: true };
+  it("formFromRoom carries the flag; an untouched form is unchanged", () => {
+    expect(formFromRoom(lounge).musicLounge).toBe(true);
+    expect(toPatchBody(formFromRoom(lounge), lounge)).toEqual({ kind: "unchanged" });
+  });
+  it("a flip alone sends only the flag; with a name it sends both", () => {
+    expect(toPatchBody({ ...formFromRoom(room), musicLounge: true }, room)).toEqual({
+      kind: "ok",
+      body: { musicLounge: true },
+    });
+    expect(toPatchBody({ ...formFromRoom(room), musicLounge: true, name: "N" }, room)).toEqual({
+      kind: "ok",
+      body: { name: "N", musicLounge: true },
+    });
+  });
+  it("create never sends the flag", () => {
+    const r = toCreateBody({ ...emptyForm(), code: "A", name: "n", musicLounge: true });
+    expect(r).toEqual({
+      kind: "ok",
+      body: { code: "A", name: "n", description: null, floor: null },
+    });
   });
 });
 

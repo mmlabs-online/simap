@@ -31,6 +31,34 @@ describe("validateWardrobeItemPatch", () => {
       expect(validateWardrobeItemPatch(b)).toEqual(e400);
     }
   });
+  it("price 1 and 10000 accepted; null accepted as clear", () => {
+    for (const price of [1, 10000, null]) {
+      expect(validateWardrobeItemPatch({ price })).toEqual({ ok: true, value: { price } });
+    }
+  });
+  it("price 0, -1, 10001, 1.5 -> 422 invalid_option", () => {
+    for (const price of [0, -1, 10001, 1.5]) {
+      expect(validateWardrobeItemPatch({ price })).toEqual(e422);
+    }
+  });
+  it('price "5", true, {}, [] -> 400 invalid_request', () => {
+    for (const price of ["5", true, {}, []]) {
+      expect(validateWardrobeItemPatch({ price })).toEqual(e400);
+    }
+  });
+  it("price combined with name and hidden returns all three; unknown key and empty body -> 400", () => {
+    expect(validateWardrobeItemPatch({ name: " Cap ", hidden: false, price: 20 })).toEqual({
+      ok: true,
+      value: { name: "Cap", hidden: false, price: 20 },
+    });
+    expect(validateWardrobeItemPatch({ price: 5, slot: "face" })).toEqual(e400);
+    expect(validateWardrobeItemPatch({ name: 1, price: 5 })).toEqual(e400);
+    expect(validateWardrobeItemPatch({})).toEqual(e400);
+  });
+  it("absent price is absent in the value (not null)", () => {
+    const r = validateWardrobeItemPatch({ name: "A" });
+    expect(r.ok && "price" in r.value).toBe(false);
+  });
 });
 
 describe("validateWardrobeOrder", () => {

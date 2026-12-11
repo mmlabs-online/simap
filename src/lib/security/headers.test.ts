@@ -15,6 +15,7 @@ describe("buildCsp", () => {
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src 'self' https://fonts.gstatic.com",
         "img-src 'self' data: blob:",
+        "media-src 'self' blob:",
         "connect-src 'self' https://api.mmlabs.online",
         "frame-src https://challenges.cloudflare.com",
         "worker-src 'self'",
@@ -25,6 +26,11 @@ describe("buildCsp", () => {
         "object-src 'none'",
       ].join("; "),
     );
+  });
+
+  it("media-src allows only 'self' and blob: (no data:, no https:, no *)", () => {
+    expect(directive(csp(), "media-src")).toBe("media-src 'self' blob:");
+    expect(directive(csp(true), "media-src")).toBe("media-src 'self' blob:");
   });
 
   it("worker-src and manifest-src are 'self' only", () => {

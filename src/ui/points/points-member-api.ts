@@ -1,0 +1,253 @@
+import { ApiAccessError, type ApiFetch } from "@/lib/api/fetch";
+import {
+  POINTS_PAGE_DEFAULT,
+  type GrantedItem,
+  type PointsBalanceDto,
+  type PointsHistoryItem,
+  type PointsPublicSettings,
+} from "@/lib/points/history";
+import {
+  KUDOS_PAIR_LIMIT_MAX,
+  KUDOS_PAIR_LIMIT_MIN,
+  KUDOS_WEEKLY_BUDGET_MAX,
+  MUSIC_PRICE_KEYS,
+  MUSIC_PRICE_MAX,
+  MUSIC_PRICE_MIN,
+  POINTS_VALUE_MAX,
+} from "@/lib/points/settings";
+import type { OwnedItemsDto, UnlockResponse } from "@/lib/points/shop";
+import type { RankingDto, RankingWhich } from "@/lib/points/ranking";
+import type { GrantInput, ReversalInput } from "@/lib/validate/points";
+import type { GrantLimits } from "./grant-form";
+import { minutesToTime } from "./points-state";
+
+export type PointsMemberResult<T> =
+  | { ok: true; value: T; status: number }
+  | {
+      ok: false;
+      code: string;
+      /** null: no HTTP answer (network, access error). */
+      status: number | null;
+      limit?: "per_grant" | "monthly";
+      cap?: number;
+      remaining?: number | null;
+    };
+
+export type PointsPage<T> = { items: T[]; nextCursor: string | null };
+export type AdminMemberPoints = PointsBalanceDto & {
+  member: { id: string; displayName: string | null; active: boolean };
+};
+
+const fail = (code: string, status: number | null = null): PointsMemberResult<never> => ({
+  ok: false,
+  code,
+  status,
+});
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const numOrNull = (v: unknown) => v === null || isNum(v);
+
+const isBalance = (b: Record<string, unknown>) =>
+  typeof b.month === "string" &&
+  isNum(b.spend) &&
+  isNum(b.earnedThisMonth) &&
+  isNum(b.earnedAllTime);
+
+function readPage<T>(b: unknown): PointsPage<T> | undefined {
+  if (!isRecord(b) || !Array.isArray(b.items)) return undefined;
+  if (b.nextCursor !== null && typeof b.nextCursor !== "string") return undefined;
+  return { items: b.items as T[], nextCursor: b.nextCursor };
+}
+
+const isPrice = (v: unknown) =>
+  typeof v === "number" && Number.isInteger(v) && v >= MUSIC_PRICE_MIN && v <= MUSIC_PRICE_MAX;
+const readSettings = (b: unknown) =>
+  isRecord(b) && typeof b.enabled === "boolean" && MUSIC_PRICE_KEYS.every((k) => isPrice(b[k]))
+    ? (b as PointsPublicSettings)
+    : undefined;
+const BOOL_KEYS = [
+  "enabled",
+  "checkinOn",
+  "checkinEarlyOn",
+  "deviceReturnOnTimeOn",
+  "profileCompleteOn",
+] as const;
+const POINT_KEYS = [
+  "checkinPoints",
+  "checkinEarlyPoints",
+  "deviceReturnOnTimePoints",
+  "profileCompletePoints",
+  "kudosPoints",
+] as const;
+const isInt = (v: unknown, min: number, max: number) =>
+  typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
+
+/** The strict reader of the Cookie rules page (PTS-13): all 16 public keys checked; extra keys are dropped. */
+export function readPublicSettings(b: unknown): PointsPublicSettings | undefined {
+  if (!isRecord(b)) return undefined;
+  if (!BOOL_KEYS.every((k) => typeof b[k] === "boolean")) return undefined;
+  if (!POINT_KEYS.every((k) => isInt(b[k], 0, POINTS_VALUE_MAX))) return undefined;
+  if (!MUSIC_PRICE_KEYS.every((k) => isPrice(b[k]))) return undefined;
+  if (typeof b.checkinCutoffMinutes !== "number" || minutesToTime(b.checkinCutoffMinutes) === null)
+    return undefined;
+  if (!isInt(b.kudosWeeklyBudget, 0, KUDOS_WEEKLY_BUDGET_MAX)) return undefined;
+  if (!isInt(b.kudosPairLimit, KUDOS_PAIR_LIMIT_MIN, KUDOS_PAIR_LIMIT_MAX)) return undefined;
+  const out: Record<string, unknown> = {};
+  for (const k of [
+    ...BOOL_KEYS,
+    ...POINT_KEYS,
+    ...MUSIC_PRICE_KEYS,
+    "checkinCutoffMinutes",
+    "kudosWeeklyBudget",
+    "kudosPairLimit",
+  ]) {
+    out[k] = b[k];
+  }
+  return out as PointsPublicSettings;
+}
+const readBalance = (b: unknown) =>
+  isRecord(b) && isBalance(b) ? (b as PointsBalanceDto) : undefined;
+const readLimits = (b: unknown) =>
+  isRecord(b) &&
+  isNum(b.perGrantCap) &&
+  numOrNull(b.monthlyBudget) &&
+  numOrNull(b.used) &&
+  numOrNull(b.remaining)
+    ? (b as GrantLimits)
+    : undefined;
+const readAdminMember = (b: unknown) =>
+  isRecord(b) &&
+  isBalance(b) &&
+  isRecord(b.member) &&
+  typeof b.member.id === "string" &&
+  typeof b.member.active === "boolean"
+    ? (b as AdminMemberPoints)
+    : undefined;
+const readRanking = (b: unknown) =>
+  isRecord(b) &&
+  (b.which === "current" || b.which === "previous") &&
+  typeof b.month === "string" &&
+  Array.isArray(b.items) &&
+  (b.own === null || isRecord(b.own))
+    ? (b as unknown as RankingDto)
+    : undefined;
+const readEntry = (b: unknown) =>
+  isRecord(b) && isRecord(b.entry) && typeof b.entry.id === "string" && isNum(b.entry.amount)
+    ? { entry: b.entry as unknown as PointsHistoryItem }
+    : undefined;
+
+const readUnlock = (b: unknown) =>
+  isRecord(b) &&
+  isRecord(b.unlock) &&
+  typeof b.unlock.itemId === "string" &&
+  isNum(b.unlock.price) &&
+  isNum(b.spend)
+    ? (b as unknown as UnlockResponse)
+    : undefined;
+const readOwned = (b: unknown) =>
+  isRecord(b) && Array.isArray(b.itemIds) && b.itemIds.every((i) => typeof i === "string")
+    ? (b as unknown as OwnedItemsDto)
+    : undefined;
+
+async function errorBody(res: Response): Promise<Record<string, unknown>> {
+  try {
+    const e = ((await res.json()) as { error?: unknown } | null)?.error;
+    return isRecord(e) ? e : {};
+  } catch {
+    return {};
+  }
+}
+
+const query = (before?: string, extra = "", limit = POINTS_PAGE_DEFAULT) =>
+  `?${extra}limit=${limit}${before === undefined ? "" : `&before=${encodeURIComponent(before)}`}`;
+
+/** Points calls for the Points tab, the Members dialogs and the gate. Every method resolves and never throws. */
+export function createPointsMemberApi(fetcher: ApiFetch) {
+  async function call<T>(
+    path: string,
+    read: (body: unknown) => T | undefined,
+    init?: RequestInit,
+  ): Promise<PointsMemberResult<T>> {
+    let res: Response;
+    try {
+      res = await fetcher(path, init);
+    } catch (e) {
+      if (e instanceof ApiAccessError) {
+        return fail(e.code === "signed_out" ? "unauthenticated" : e.code);
+      }
+      return fail("unavailable");
+    }
+    if (!res.ok) {
+      const e = await errorBody(res);
+      const out: PointsMemberResult<never> = {
+        ok: false,
+        code: typeof e.code === "string" ? e.code : "internal",
+        status: res.status,
+      };
+      if (e.limit === "per_grant" || e.limit === "monthly") out.limit = e.limit;
+      if (isNum(e.cap)) out.cap = e.cap;
+      if (isNum(e.remaining) || e.remaining === null) out.remaining = e.remaining as number | null;
+      return out;
+    }
+    let value: T | undefined;
+    try {
+      value = read(await res.json());
+    } catch {
+      value = undefined;
+    }
+    return value === undefined
+      ? fail("internal", res.status)
+      : { ok: true, value, status: res.status };
+  }
+
+  const post = (body: unknown): RequestInit => ({
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const id = (v: string) => encodeURIComponent(v);
+
+  return {
+    settings: () => call("/api/points/settings", readSettings),
+    /** The Cookie rules page reads all public keys strictly (PTS-13); the gate keeps the lax `settings()`. */
+    publicSettings: () => call("/api/points/settings", readPublicSettings),
+    me: () => call("/api/points/me", readBalance),
+    myHistory: (before?: string, limit?: number) =>
+      call<PointsPage<PointsHistoryItem>>(
+        `/api/points/me/history${query(before, "", limit)}`,
+        readPage,
+      ),
+    ranking: (which: RankingWhich) => call(`/api/points/ranking?month=${which}`, readRanking),
+    limits: () => call("/api/points/limits", readLimits),
+    granted: (memberId: string, before?: string) =>
+      call<PointsPage<GrantedItem>>(
+        `/api/points/granted${query(before, `memberId=${id(memberId)}&`)}`,
+        readPage,
+      ),
+    adminMember: (memberId: string) =>
+      call(`/api/admin/points/members/${id(memberId)}`, readAdminMember),
+    adminHistory: (memberId: string, before?: string) =>
+      call<PointsPage<PointsHistoryItem>>(
+        `/api/admin/points/members/${id(memberId)}/history${query(before)}`,
+        readPage,
+      ),
+    grant: (input: GrantInput) => call("/api/points/grants", readEntry, post(input)),
+    /** PTS-09: the request id is the ledger ref, so a re-send or double click replays the first write (201 new, 200 replay). */
+    unlockItem: (itemId: string, requestId: string) =>
+      call(`/api/wardrobe-items/${id(itemId)}/unlock`, readUnlock, post({ requestId })),
+    ownedItems: () => call("/api/me/wardrobe-unlocks", readOwned),
+    reverse: (input: ReversalInput) => call("/api/admin/points/reversals", readEntry, post(input)),
+    /** PTS-04 "on opening My Portal"; the answer is ignored. */
+    profileCheck: async (): Promise<void> => {
+      try {
+        await fetcher("/api/points/profile-check", { method: "POST" });
+      } catch {
+        // ignored
+      }
+    },
+  };
+}
+
+export type PointsMemberApi = ReturnType<typeof createPointsMemberApi>;

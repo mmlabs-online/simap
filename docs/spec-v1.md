@@ -133,14 +133,14 @@ needs to show.
 
 | Entity | Key fields | Notes |
 |---|---|---|
-| Room | org, code (unique, e.g. `C302`), name, description, floor, disabled at (optional), disabled by (optional) | Layout fixtures belong to the room (LAY-03); a placed fixture keeps its library `sprite_key`, which also names its map item (LAY-07). Disabled = `disabled at` set (ROO-03, D96); a disabled room has no occupied seat. |
+| Room | org, code (unique, e.g. `C302`), name, description, floor, disabled at (optional), disabled by (optional), music lounge (yes/no, default no; PRE-15) | Layout fixtures belong to the room (LAY-03); a placed fixture keeps its library `sprite_key`, which also names its map item (LAY-07). Disabled = `disabled at` set (ROO-03, D96); a disabled room has no occupied seat and plays no music. Music lounge (D173) is added by an expand migration with phase C. |
 | Seat | org, code (unique, `<room code>-NN`), sequence no. (unique within the room), room, occupant (member, optional), group tag, project tag, layout geometry (x, y, rotation, width, height) | Status is **not stored** (invariant 6). |
-| Member | org, Identity `sub` (unique in the org, required), email (from the token), display name, employee code (unique, optional), group (optional), profile photo (optional; stored file reference, POR-05), pixel character look (optional; preset part per layer: skin, hair colour, hair style, shirt colour, POR-06; with VIS-06, in `pixel_look_v2`: references to the org's CharacterOption rows for skin, hair colour, hair style, shirt colour, pants and shoes colour, and optional WardrobeItem references for top or outfit, headwear and face), role snapshot `tier` (optional: user / manager / admin) | Profile of one org account (D12). `tier` is stamped from the member's own token on `GET /api/me` (never from the D86 grant) and refreshed from Identity `org_roles` on member sync; it lags like token roles (D7), is not sent to clients and never authorizes (D127). No photo = fallback (OQ-57); no stored look = look derived from the member id as before (D71; with configurable options: OQ-96). The reference form is stored in `pixel_look_v2`; the index column `pixel_look` is converted and dropped by a contract migration after VIS-06 (R2, D143). |
+| Member | org, Identity `sub` (unique in the org, required), email (from the token), display name, employee code (unique, optional), group (optional), profile photo (optional; stored file reference, POR-05), pixel character look (optional; preset part per layer: skin, hair colour, hair style, shirt colour, POR-06; with VIS-06, in `pixel_look_v2`: references to the org's CharacterOption rows for skin, hair colour, hair style, shirt colour, pants and shoes colour, and optional WardrobeItem references for top or outfit, headwear and face), role snapshot `tier` (optional: user / manager / admin) | Profile of one org account (D12). `tier` is stamped from the member's own token on `GET /api/me` (never from the D86 grant) and refreshed from Identity `org_roles` on member sync; it lags like token roles (D7), is not sent to clients and never authorizes (D127); besides notification recipients it is read only to leave Admins out of the cookie ranking (PTS-08, D187). No photo = fallback (OQ-57); no stored look = look derived from the member id as before (D71; with configurable options: OQ-96). The reference form is stored in `pixel_look_v2`; the index column `pixel_look` is converted and dropped by a contract migration after VIS-06 (R2, D143). |
 | Device | org, name, type, inventory number (unique), MAC (unique, optional), serial number (unique, optional), manufacturer, brand, owner (member, optional; empty = org inventory, D63), expiry date and note of the current holding, seat (optional; empty = not placed), role at the seat (primary / secondary) | Owner changes only through assign, transfer and return (DEV-07 to DEV-09). |
 | DeviceHandoff | org, device, kind (transfer / return / extension), from member, to member (transfer), requested by, note, new expiry (extension), status (pending / confirmed / declined / cancelled), decided by, decided at | At most one pending per device (DEV-08 to DEV-10). Device history (DEV-11) is read from these rows and the audit log. |
 | SeatRequest | org, seat, subject member (who will sit there), created by, status (pending / approved / rejected / cancelled), note, decided by, decided at | |
 | DeviceType | org, name (unique, case- and space-insensitive), desk slot, optional image | Org catalog (D61); devices match it by name, no reference. |
-| MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). LAY-07 phase 3 (D151): Admin-created rows with a server key `custom.<n>`, plus kind (furniture / wall / floor), blocks (yes/no) and directional (yes/no), fixed after creation; never deleted. Sit spots (PRE-09: `chair.public`, `sofa`) come from the library, not from a column; `chair.public` is a new library key seeded as a fixture row, not a new item kind. |
+| MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). LAY-07 phase 3 (D151): Admin-created rows with a server key `custom.<n>`, plus kind (furniture / wall / floor), blocks (yes/no) and directional (yes/no), fixed after creation; never deleted. Sit spots (PRE-09: `chair.public`, `sofa`) come from the library, not from a column; `chair.public` is a new library key seeded as a fixture row, not a new item kind. `jukebox` (PRE-14, D173) is seeded the same way; at most one placed per room. The decor keys `rug`, `picture.wall`, `plant.cactus`, `plant.tall` and `counter.coffee` (SIM-178) are seeded the same way. |
 | SeatSet | org, name (unique, case- and space-insensitive), mode (desk + chair / desk only / chair only), desk item (`desk` group, 2 × 1), chair item (`chair` group), art per direction for its desk and chair, hidden (yes/no), default (yes/no) | LAY-07 phase 2 (D107). Several per org; the seeded "Standard" set (`desk.single` + `chair.office`) is the default and cannot be hidden. Every seat stores its set. Never deleted. |
 | CharacterOption | org, kind (skin / hair colour / shirt colour / pants and shoes colour / hair style), name (unique within its kind, case- and space-insensitive), colour (colour kinds) or built-in style key (hair style), built-in key (seeded rows only), order, hidden (yes/no) | VIS-06 (D136). Seeded per org from today's ramps and the built-in hair styles; existing looks map to these rows. Admins add colours; hair styles are built-in only. Never deleted; a hidden option stays on members who wear it. |
 | WardrobeItem | org, slot (top / outfit / headwear / face; hand later, with status hand props, D156), name (unique within the slot, case- and space-insensitive), art (bundled sprite key or uploaded sheet file reference), hair mode (headwear: full / trim / hidden), recolourable (yes/no), order, hidden (yes/no), licence confirmed by and at (uploads) | VIS-06, VIS-07 (D137). Bundled starter items seeded per org; Admin uploads belong to their org and are worn only there. Free to wear, unless the points shop (PTS-09, D160) gives the item a price (optional, whole points ≥ 1; empty = free); a priced item is worn only after a WardrobeUnlock. Never deleted. |
@@ -154,9 +154,14 @@ needs to show.
 | Chat message (PRE-08, D92) | org, room, author (member), body (plain text, 1–500 code points, NFC; cleared on delete), created at, deleted at (optional), deleted by (optional) | One channel per room. Id ordered by creation (cursors `after` / `before`). Kept 7 days: reads skip older rows, each POST deletes the room's expired rows (bounded). Deleted with its room. Never in exports, search, DSH or audit (only deletions are audited). |
 | Chat read state (PRE-08, D92) | org, member, room, last read message id, updated at | Unique (org, member, room). The last read id is a plain value, not a foreign key (messages expire). Deleted with its room. Drives the unread count. |
 | Room position (PRE-09; not stored) | org, room, member, tile (x, y), sit spot (optional), work date, updated at | Server memory only (no table, no audit, never in exports or logs); at most one per member; cleared on check-out, check-in, move seat, end of presence, a return to the own seat, or a layout change that invalidates it; a reload or a closed or hidden page never clears it (OQ-120, D170). Sit spot occupancy (one sitter per spot) is derived from it. |
+| MusicTrack (PRE-13, D173) | org, title (1–100 code points, NFC), artist (optional, ≤ 100), format (`mp3` / `mp4`), duration (ms, read by the server from the file), size (bytes), file reference (Drive, server-chosen name), ETag, licence confirmed by and at, uploaded by, uploaded at, hidden (yes/no), deleted at and by (optional; D177, OQ-182) | Org music library: Admin uploads (MP3 or MP4, limits OQ-152, OQ-153: 1 GB per org) and lounge member uploads (MP3 only, PRE-15, D177, OQ-179). Hidden: the row and Drive file are kept and still count toward the limit. Deleted (D177, Ming 2026-12-09; amends OQ-154): by default a tombstone, the Drive file is removed, the size no longer counts, every list, read and audio GET treats it as not found (404) and the delete is never undone (OQ-182). Hiding or deleting drops the track's playlist entries and pending queue items. Uploads, renames, hides, shows and deletes are audited. Never in exports or search. |
+| JukeboxPlaylistEntry (PRE-14, D173) | org, room, position, track | One ordered playlist per room, at most 100 entries, a track at most once (unique (org, room, track) and (org, room, position)). References include `org_id`; deleted with the room, or when the track is hidden or deleted. Edits are audited. |
+| Music playback (PRE-13 to PRE-15; not stored) | org, room, source (`jukebox` / `lounge`), current track, started at (server time), paused offset (optional); for a lounge: queue items (item id, member, track, added at; with PTS-12 also the cookies paid for the queue price and its ledger row) | Server memory only (no table, no audit, never in exports or logs), like Room position. Cleared on restart, when the room is disabled or deleted, the jukebox is removed or the lounge mark is cleared; a lounge queue of an earlier UTC+7 work date counts as empty. The lounge queue stays in memory (OQ-160, Ming: loss on restart accepted). |
 | Notification (NTF-01, D118) | org, member (recipient), kind, entity ref (entity type + id), payload summary, read at (optional), created at | One row per event per recipient. The entity ref is a plain value, not a foreign key (the entity may be gone). Kept 30 days: reads skip older rows, each write deletes the recipient's expired rows (bounded), no cron. Drives the bell's unread count. The entity ref may be a room (chat mention, D132; the message id is in the payload). |
-| PointsSettings (PTS-02, D162) | org (one per org), enabled (default off), per auto rule: on/off and points, early check-in cutoff (UTC+7 time of day), kudos points, kudos weekly budget, kudos pair limit, Manager per-grant cap, Manager monthly budget, Admin per-grant cap, updated by, updated at | No row = feature off. Not used for authorization. |
-| PointsLedger (PTS-01, D160, D161) | org, member, amount (whole number, never 0), source (`checkin_early` / `device_return_on_time` / `profile_complete` / `mission` / `kudos` / `grant` / `reversal` / `purchase`), ref (plain value, not a foreign key: work date, handoff id, mission claim id, kudos id, item id), reason (shown to the member), actor (Identity `sub`, or `system` for auto rules), reverses (ledger id, `reversal` only), created at | Append-only: never updated or deleted; no balance column anywhere. Unique (org, member, source, ref) for every source except `grant` and `reversal`, so each event pays once. Spend balance, earned totals and ranking are sums over this table inside one org. Kept indefinitely like audit (D38). |
+| Announcement (NTF-02) | org, title (1–80 code points), version label (optional, 1–20), body (plain text, 1–2,000 code points, NFC), request id (UUID, unique in the org), published by (Identity `sub`), published at, withdrawn by (optional), withdrawn at (optional) | Org-wide Admin banner. Current = the org's latest by published at, if not withdrawn; at most one shows. Never edited or deleted; kept indefinitely for the Admin history (D38). Publish and withdraw are audited. Written and published by an Admin of the org for that org only (OQ-177, Ming 2026-12-09). |
+| AnnouncementDismissal (NTF-02) | org, announcement, account (Identity `sub`), dismissed at | Unique (org, announcement, `sub`). Keyed by `sub`, not member, so the D86 grant (no member row) can close it. A new announcement has no rows, which is the "reset". Not audited (like chat posts). Never read for authorization. |
+| PointsSettings (PTS-02, D162) | org (one per org), enabled (default off), per auto rule (first check-in `checkin` (D180, OQ-190), early check-in, device return on time, profile complete): on/off and points, early check-in cutoff (UTC+7 time of day), kudos points, kudos weekly budget, kudos pair limit, Manager per-grant cap, Manager monthly budget, Admin per-grant cap, music upload price, music queue price, music skip price (PTS-12; whole numbers 0–1000, 0 = free; defaults 1, 1, 2), updated by, updated at | No row = feature off. Not used for authorization. The music price columns come with an expand migration (R2, OQ-199). |
+| PointsLedger (PTS-01, D160, D161) | org, member, amount (whole number, never 0; shown to people as cookies, D179), source (`checkin` (D180) / `checkin_early` / `device_return_on_time` / `profile_complete` / `mission` / `kudos` / `grant` / `reversal` / `purchase`; music spends and refunds per PTS-12, proposed `music_upload` / `music_queue` / `music_skip` / `music_refund`, OQ-199), ref (plain value, not a foreign key: work date, handoff id or `profile` for auto rules; the browser request id (UUID) for human-started writes, D168; PTS-12 refs per OQ-199), reason (shown to the member), actor (Identity `sub`, or `system` for auto rules), reverses (ledger id, `reversal` only), earn month (first day of the UTC+7 month the row counts in; a reversal copies it from the row it reverses, OQ-149), created at | Append-only: never updated or deleted; no balance column anywhere. Unique (org, member, source, ref) for every source (D168), so each event pays once and a re-sent request writes nothing new. Spend balance, earned totals and ranking are sums over this table inside one org. Kept indefinitely like audit (D38). |
 | Mission (PTS-06, D163, D165) | org, title, description, external link (optional, `https` only), reward points, max claimants (optional), due date (optional), status (open / closed), created by (member), created at, closed at | Created by a Manager+ within the Admin's limits. Never deleted; closed instead. |
 | MissionClaim (PTS-06) | org, mission, member, status (pending / approved / rejected / withdrawn), note, decided by, decided at, created at | Unique (org, mission, member) (OQ-150). An approval writes one `mission` ledger row with ref = claim id. |
 | Kudos (PTS-07, D166) | org, from member, to member, reason (1–200 code points, NFC), points, week (UTC+7 ISO week), created at | from ≠ to (DB check). Writes one `kudos` ledger row for the recipient (ref = kudos id). Budget and pair limits are counted from these rows. |
@@ -271,7 +276,10 @@ for later. There is no reason field and no planned end date: disabled is just di
     Admin, so it shows in the requester's My seat list and My Portal badge (D74);
   - every active check-in in the room ends, checked out by `system` (D82, PRE-05);
   - the room's chat messages and chat read states are deleted (PRE-08);
-  - the room is marked disabled (time, Admin `sub`).
+  - the room is marked disabled (time, Admin `sub`);
+  - after the commit, the room's music stops (D173, OQ-158): its jukebox playback state is cleared (the stored
+    playlist is kept, PRE-14) and, for a music lounge, the in-memory queue is emptied (PRE-15); a `music` signal is
+    sent. Re-enabling does not restart playback.
 - [ ] Disabling an already disabled room returns 200 and writes nothing (idempotent; `apiFetch` may re-send, R7).
 - [ ] Audit (SYS-03): one `room.disable` row whose meta lists the released (seat code, member) pairs and the counts of
   devices returned, requests rejected, check-ins ended and chat messages deleted, plus the rows the reused release,
@@ -738,6 +746,14 @@ Creating new item kinds is Phase 3 below (D151).
     one per tile of its width; back-row tiles stay blocking (OQ-123).
   Placement and overlap rules are those of any fixture (LAY-01). Removing or moving a sittable item clears its sitters
   (PRE-09).
+- [ ] **Jukebox** (PRE-14, D173). `jukebox` is a new library key seeded as a fixture row per org (like
+  `chair.public`, not an Admin-created kind): shown in palette, group "music", 1 × 1, blocking, not directional, not
+  sittable, resizable. At most one per room: a layout save that places a second is refused (422 `jukebox_limit`).
+  Removing it from a room's layout stops that room's jukebox playback; its playlist is kept with the room.
+- [ ] **Decor items** (SIM-178): library keys `rug` (group "rug", 2 × 1, not blocking, drawn on the floor layer under
+  furniture and avatars, walkable), `picture.wall` (group "picture", wall-mounted like `clock.wall`, 1 × 1, not
+  blocking, n/e/s/w), `plant.cactus` and `plant.tall` (group "plant", 1 × 1, blocking), `counter.coffee` (group
+  "counter", 1 × 1, blocking, no behaviour); seeded per org like `jukebox`.
 - [ ] Every catalog change is audited (SYS-03) and is refused for any org but the token's (R6). Item art changes show
   in open maps at the next layout load.
 
@@ -904,12 +920,14 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 
 **POR-01 Page and tabs**
 - [ ] My Portal is in the nav for every tier (SHL-01). The three tabs are horizontal, keyboard-operable and
-  addressable by URL (e.g. `?tab=seat|devices|profile`); the default tab is My seat. Works at 390 px.
+  addressable by URL (e.g. `?tab=seat|devices|profile`). Order: Profile, My seat, My devices; the default tab (bare
+  `/portal`) is Profile (Ming, 2026-12-10; was My seat). Seat notifications link to `?tab=seat`. The header avatar and
+  role badge link to My Portal → Profile. Works at 390 px.
 - [ ] The My Portal nav badge counts, for the caller only: transfers waiting for their confirmation, their overdue
   devices, and their seat requests decided (approved or rejected) since they last opened the My seat tab (OQ-59, D74).
 - [ ] The old `/requests` URL redirects client-side to `/portal?tab=seat`, so old links keep working (D74).
-- [ ] While points are on for the org (PTS-02), My Portal gets a fourth tab **Points** (`?tab=points`) after Profile,
-  with the points card and history of PTS-05. While points are off the tab, its URL (falls back to My seat) and every
+- [ ] While points are on for the org (PTS-02), My Portal gets a fourth tab **Cookies** (`?tab=points`; the label was
+  "Points" until D179, the URL keeps its code name) last, with the cookie card and history of PTS-05. While points are off the tab, its URL (falls back to Profile) and every
   points control are absent.
 - [ ] Every tab reads only the caller's own member (token `sub` + `org`, R6); there is no way to open another
   member's portal.
@@ -921,7 +939,7 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   (`/checkin?room=<room code>&seat=<seat code>`, SEA-05 URL; D108, for every tier, since `/rooms/<code>` has no map).
 - [ ] Lists the member's seat requests with status (REG-02): pending ones can be cancelled (D24). This is the only
   place a member sees their own requests (D74).
-- [ ] Opening the My seat tab (including landing on My Portal, whose default tab is My seat) marks the member's
+- [ ] Opening the My seat tab (`?tab=seat`; landing on bare My Portal opens Profile) marks the member's
   request decisions as seen, using the existing mark-seen API; this clears the decision part of the My Portal badge
   (D74). The other tabs do not mark decisions seen.
 - [ ] "Release seat" releases an occupied seat without approval after a confirmation (REG-03; DEV-06 runs).
@@ -1068,6 +1086,11 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 - [ ] Nav rail on desktop and bottom bar on mobile, org name and switcher (AUT-06), avatar and role badge, "refresh
   permissions", sign-out. The room switcher lives only on the check-in room view (PRE-01), not in the shell (Ming,
   2026-11-27).
+- [ ] While points are on for the org (PTS-02), the header shows the member's own cookie balance in the current org
+  (cookie icon + number, PTS-05) just left of the theme toggle, linking to My Portal → Cookies (D188 reverts the
+  D185 choice of OQ-208 alternative (b); the Cookie rules page is reached from the shortcut cards, PTS-13); hidden
+  while points are off or the balance cannot be read. It refreshes on each page navigation (BUG-024) and when a new notification arrives (BUG-026); when the re-read balance has risen, the
+  shell runs the PTS-14 cookie celebration check.
 - [ ] Pages: Dashboard, Rooms and Room detail (Manager+, D108), Room editor (Admin), Members (Users: OQ-58), Devices
   (Manager+, D69), Approvals (Manager+), My Portal (every tier, D70). There is no "My requests" entry for any tier; own requests live
   in My Portal → My seat (D74). The home page stays the Dashboard unless OQ-54 changes it. The My Portal badge
@@ -1081,6 +1104,11 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   `/rooms/<code>` or `/rooms/<code>/edit` is redirected client-side to the check-in view (ROO "Rooms page and room
   detail per tier"); this is UX only, the room, seat and layout APIs stay open to Users. Manager and Admin keep the Rooms entry
   (Manager: list and room detail; Admin: also room and layout management). No in-app link sends a User to `/rooms`.
+- [ ] The org announcement (NTF-02) opens as a modal "What's new" popup on page load of any signed-in page, for every
+  tier, until the member closes it.
+- [ ] The cookie celebration (PTS-14) is the only other pop-up that opens by itself. It may open after a page
+  navigation or a new notification in an already open tab, but only when no dialog is open and no field has focus; when both are due on one
+  page load, What's new opens first and the celebration after it is closed.
 
 **SHL-02 Light/dark theme**
 - [ ] The user switches between light and dark, and the choice is kept on the device.
@@ -1151,8 +1179,9 @@ a while. It is a framework with a list of seasons, not a Christmas one-off (Ming
   (SHL-03) the Configurations icon opens a small menu beside it with the four sub-entries; on the mobile bottom bar
   it opens a Configurations page that lists the four sub-pages as cards (OQ-107).
 - [ ] Later Admin-only org settings pages (for example Settings → AI, LAY-08) are added as Configurations
-  sub-entries, not as separate nav entries (OQ-108). Points settings (PTS-02) are the fifth sub-entry, **Points**,
-  after Theme.
+  sub-entries, not as separate nav entries (OQ-108). Points settings (PTS-02) are the fifth sub-entry, **Cookies**
+  (labelled "Points" until D179; label per OQ-186, URL unchanged), after Theme. The org announcement page (NTF-02) is
+  the sixth, **Announcements**, after it (OQ-175).
 
 **SHL-06 Seasonal effects (Admin; Ming 2026-12-07; P1)**
 
@@ -1252,7 +1281,10 @@ the app, about the events that concern them.
   The notification stays for 30 days even though the message is kept 7 days: an old item still opens the room.
 - [ ] **Points (PTS, OQ-142):** while points are on, a member is notified when a Manager+ grants or reverses their
   points (PTS-03), when their mission claim is approved or rejected (PTS-06) and when they receive kudos (PTS-07);
-  each links to My Portal → Points. Auto-rule credits (PTS-04), new missions and new claims notify nobody.
+  each links to My Portal → Cookies. Auto-rule credits (PTS-04), new missions and new claims notify nobody. The text
+  says cookies, not points (D179, PTS-11), e.g. "You received 10 cookies." and "Lan sent you a cookie: +5 cookies.";
+  the text is rendered from the notification kind and payload, so earlier notifications show the new wording with no
+  data change.
 
 *Rules*
 - [ ] Every row is org-scoped (R6); a member reads and marks only their own notifications; another member's id answers
@@ -1260,6 +1292,122 @@ the app, about the events that concern them.
 - [ ] Notifications are kept 30 days: reads skip older rows and each write deletes the recipient's expired rows
   (bounded), as room chat retention does (PRE-08). No cron, no background job.
 - [ ] No email, no push (Web Push stays limited to chat mentions, D105), no notification preferences and no digests.
+
+**NTF-02 Announcement popup ("What's new")** (org Admin sends to their own org, every tier sees; Ming 2026-12-09;
+priority OQ-176)
+
+*Problem.* Members have no way to learn what changed in simap, or anything else that concerns everybody, except by
+stumbling on it. NTF-01 only carries events about one member's own work. Ming's idea (2026-12-09): an admin sends a
+banner to all users; it shows once, when the user comes into the app after it was sent; once the user closes it, it
+never shows again; a new announcement resets that, and a user who missed earlier ones sees only the latest. Ming's
+framing (2026-12-09): "đây là dạng thông báo như kiểu mỗi phần update verison thông tin update được hiện lên khi mở
+app vậy á" — it is a "What's new" / release-notes message: after each version update, the update information shows
+when the user opens the app.
+
+*Sender (OQ-177, answered).* Each org's Admin writes and publishes the announcement for their own org (Ming,
+2026-12-09: "chọn (a) Admin mỗi org tự đăng cho org mình."). It stays inside R6 and D86: there is no platform-wide
+sender and nothing is written into another org; a write from mmlabs into every org stays in §10.
+
+*Not the seasonal "banners".* The banners listed as out of scope in SHL-04, SHL-06 and §10 are seasonal decorations
+(art). NTF-02 is a text message and is unrelated to them.
+
+*Audience and scope (R6)*
+- [ ] "All users" means every member of the Admin's org, every tier (User, Manager, Admin), and the D86 super-admin
+  grant while it is used in that org. An announcement never reaches another org. Each org has its own announcements;
+  switching org (AUT-06) shows the new org's current announcement, or none. A write from mmlabs into every org is not
+  built (OQ-177, §10).
+- [ ] An org has at most one **current** announcement: the one published last, unless it was withdrawn. Publishing a
+  new one replaces the previous one for everybody. Withdrawing the current one leaves the org with none; an older
+  announcement never comes back.
+- [ ] There is no backlog: a member who never saw or never closed earlier announcements sees only the current one
+  (Ming, 2026-12-09). A member who joins after it was published also sees it on their first visit (OQ-172). A
+  deactivated member cannot use the app (`member_deactivated`) and sees nothing; after reactivation they see the
+  current one if they have not closed it.
+
+*Admin: publish and withdraw*
+- [ ] Only an Admin publishes or withdraws, including the D86 super-admin grant (Admin in the token's `org` only)
+  (OQ-167). Managers and Users get 403 from the auth wrapper before any side effect (R7). The Admin works on
+  Configurations → **Announcements** (SHL-05, OQ-175): a form with a live preview of the popup, "Publish", and the
+  current announcement with "Withdraw".
+- [ ] Fields (OQ-170): a **title** (required, 1–80 code points, e.g. "simap 1.4 is here"), an optional **version
+  label** (1–20 code points, e.g. "v1.4", shown as a chip next to the title), and a **body** (required, 1–2,000 code
+  points). All plain text (no Markdown, no HTML), trimmed, stored as NFC. In the body, line breaks are kept, a line
+  starting with "- " shows as a list item, and `https://` URLs show as links that open in a new tab with no referrer.
+  A missing or too-long field is refused with 422 before any write.
+- [ ] Publishing asks for a confirmation ("Every member of <org> will see this in a pop-up, including members who closed an
+  earlier one.") and carries a browser-generated request id (UUID), stored unique per org, so an `apiFetch`
+  re-send or a double click publishes once and returns the first result (as D168). Publish and withdraw each write one
+  audit row (SYS-03): `announcement.publish` and `announcement.withdraw`, meta `{id}` (the text lives in the
+  announcement row, not in the audit meta).
+- [ ] There is no edit and no automatic end date (OQ-169). To correct a text the Admin publishes a new one (which shows
+  again to everyone) or withdraws it. Withdraw is idempotent: withdrawing an already withdrawn announcement succeeds and
+  writes nothing (no second audit row); withdrawing one that a newer announcement replaced is refused with 409
+  `not_current`.
+- [ ] The page lists past announcements newest first (title, version label, sender, published at, withdrawn at), paginated, with the
+  number of accounts that closed each one; no names (OQ-173). Kept indefinitely, like audit (D38).
+
+*Member: see and close*
+- [ ] The popup first opens when the member next opens the app (a page load of any signed-in page) after the
+  announcement was published, as release notes do after an update (Ming, 2026-12-09). From then on it opens on every
+  page load, after reloads, new sign-ins and on other devices, until the member closes it; it is never hidden
+  just because it was displayed (OQ-166). Closing is stored on the server per (org, account `sub`, announcement), so it
+  holds on every device; it is keyed by `sub`, not by member row, because the D86 grant has no member row.
+- [ ] Closing it hides it at once in that tab and in the member's other open tabs of the same browser; other devices
+  drop it on their next read (below). Close is idempotent (`apiFetch` may re-send, R7). Closing an announcement that is no longer
+  current succeeds and changes nothing visible. An id from another org answers 404 (SYS-01). If the write fails, the
+  popup stays closed in that tab and opens again on the next page load.
+- [ ] Reset: every publish creates a new announcement with a new id. Closes are keyed by (org, `sub`, announcement id),
+  so the new announcement has no closes yet and shows to everyone in the org, including members who closed the
+  previous one (Ming, 2026-12-09); no stored flag is cleared or rewritten. The Admin who sent it sees it too and
+  closes it like anyone (OQ-172).
+- [ ] Reaching open tabs (OQ-168): no realtime push, matching "shows when the user opens the app". A tab that is
+  already open picks up a new or withdrawn announcement on its next `GET /api/me` read (page load, token or permission
+  refresh) or when it becomes visible again (checked at most about every 5 minutes), the SHL-04 OQ-105 rule; a member is
+  not interrupted mid-task. A tab that picks up a new announcement this way does not pop it up; it opens on the next
+  page load (and is readable from the help entry). Other tabs of the same browser follow a publish, withdraw or close
+  at once; a cross-tab close or a withdraw closes an open popup.
+- [ ] One style for every announcement (OQ-171): the neutral `info` status colours plus a sparkle icon and the visible
+  label "What's new", so it is never shown by colour alone (§8). No severity levels.
+- [ ] Presentation (OQ-170, alternative 1; design A "office notice board", Ming 2026-12-10): a cream popup card. At the
+  top a decorative pixel office band (office atlas: window, whiteboard, floor lamp, plant, coffee counter, drawn at 2x,
+  hidden from assistive tech; right-hand props anchored right so none sits under the "×"), a close "×" at the top
+  right, then a tile strip with a square pixel-green mark, the label "What's new" and the version chip (when set, with
+  a notched pixel outline). Below it the title (the last word in the serif accent) and the full body in a scroll region
+  (a long release note scrolls inside the card); "- " lines show with square pixel-green markers. The footer holds
+  the hint "Read again: Help → What's new" (hidden in the help-button dialog, where the reader already is) and a
+  pixel-green "Got it" button. Tokens only; the dark theme keeps the contrast pairs. No "Show more".
+- [ ] Admin form hints: the publish form shows placeholders (title "simap 1.4 is here", version "v1.4", a body of
+  "- " lines) and a helper line under the body ("Start a line with "- " for a list item; https:// links open in a
+  new tab.").
+- [ ] Reading it again (OQ-174): the floating help button (SYS-05; it already holds Credits and the release version)
+  gets a "What's new" entry that opens the org's current announcement in a dialog at any time, also after it was
+  closed. Opening it there changes no close state. With no current announcement the entry shows "Nothing new right
+  now".
+
+*Shell placement (SHL-01)*
+- [ ] The popup is a centred modal `<dialog>` over a dimmed page. It opens on page load of a signed-in page (provider
+  mount: page load, sign-in, org switch) only, never over active work in an already open tab. It blocks the page until
+  closed, sits in the top layer above menus, toasts and the SHL-06 snow layer, and fits 320 CSS px with the body
+  scrolling. It is not shown on the sign-in, sign-up, password-reset or org-picker screens.
+- [ ] The PTS-14 cookie celebration never opens over this popup: on a page load where both are due, What's new opens
+  first and the celebration waits until it is closed. The "never over active work in an already open tab" rule stays
+  as it is for What's new; PTS-14 has its own, narrower open-tab rule (after a navigation, a new notification or the member's own
+  check-in, with no dialog open and no field focused).
+- [ ] Page-level banners such as the DEV-10 overdue banner (POR-03, Devices) stay inside their page and are
+  unchanged; the popup covers the page until closed and the page banner stays inside the page.
+
+*Accessibility*
+- [ ] The popup is a modal dialog labelled by its title (a heading). It is not announced as an `alert`. The native
+  focus trap applies and focus starts on the "×" (a real button named "Close What's new"). "×", "Got it" and Esc close
+  it and store the close; a backdrop click does nothing; focus returns to the previously focused element. No auto-close
+  timer. Text meets 4.5:1 contrast in light, dark and every season palette (SHL-04 never overrides status tokens) and
+  reflows at 320 CSS px and 200 % zoom.
+
+*Not in NTF-02*
+- [ ] No bell item in NTF-01 (OQ-174); the help-button "What's new" entry is the only way to read it again, and only
+  the current announcement (no list of earlier ones for members). No email or push. No realtime push to open tabs
+  (OQ-168). No targeting by room, group or tier, no scheduling, no per-member read receipts with names, no rich text
+  or images.
 
 ### PRE — Presence and check-in room view
 
@@ -1272,6 +1420,13 @@ Free movement on the map (PRE-09; owner, 2026-12-07: run /idea with defaults, ph
 and PRE-07; its open points are OQ-118 to OQ-126.
 D164 (Ming, 2026-12-08) amends D78 for the points feature only: the first check-in of the work day before the org's
 cutoff earns points (PTS-04).
+D173 (Ming, 2026-12-08 music room brainstorm) adds music: an org music library and synced listening (PRE-13), an
+Admin-run jukebox fixture (PRE-14, phase B, built first) and a music lounge with a shared FIFO queue (PRE-15, phase C).
+It amends PRE-11 / D157 "no sounds" for music only; its open points are OQ-152 to OQ-165.
+D177 (Ming, 2026-12-09) answers OQ-155 with its alternative: members checked in to a
+lounge upload MP3 files from the queue panel (no YouTube links); uploader and upload time are shown; Admins can
+delete tracks (amends OQ-154 / D174 "hide, never delete"). Ming accepted every default of OQ-178 to OQ-185 and
+raised the per-file limit to 15 MB (OQ-152).
 Still open: OQ-69 (provider details), OQ-70 (presence retention; linked to D164, see OQ-70).
 
 **Problem.** The room map shows who *owns* each seat, not who is *in the office today*. A member who walks in has no
@@ -1282,8 +1437,10 @@ seat, their character walks to their chair, and everyone in the org sees who is 
 **What it is not.** Not booking, hot-desking or reservations (no seat is taken by checking in; seats still come only
 from assignment and REG-01). Presence is display-only: never used for attendance, time tracking, reporting or exports (D78). No location proof, no QR code, no
 notifications. One exception (D164): while points are on for the org, the first check-in of a work date before the
-org's cutoff earns points and counts toward the monthly ranking (PTS-04, PTS-08). That is an honour system (anyone can
-check in from anywhere) and adds no attendance report, export or view of arrival times for Managers or Admins.
+org's cutoff earns points and counts toward the monthly ranking (PTS-04, PTS-08). D180 (Ming, 2026-12-10) adds a
+second rule: while that rule is on, the first check-in of a work date earns points whatever the time, and an early one
+earns the early points on top (PTS-04; details OQ-190 to OQ-193, answered D181). Both are an honour system (anyone can
+check in from anywhere) and add no attendance report, export or view of arrival times for Managers or Admins.
 
 **PRE-01 Home and navigation per role** (amends SHL-01; D76)
 - [ ] A User lands on the check-in room view after sign-in and org choice (instead of the Dashboard).
@@ -1367,8 +1524,8 @@ check in from anywhere) and adds no attendance report, export or view of arrival
   seat, source and time and clears checked-out; the audit log keeps the earlier check-in (D81).
 - [ ] Every check-in and check-out is audited (SYS-03) and scoped by the token's `org` (R6). Auth refusals come only
   from the auth wrapper, before any write (R7); domain refusals use 409/422.
-- [ ] While points are on, the first check-in of the work date (self or provider, PRE-04) runs the PTS-04 early
-  check-in rule in the same transaction; a reopen (D81) or move never pays again.
+- [ ] While points are on, the first check-in of the work date (self or provider, PRE-04) runs the PTS-04 first
+  check-in rule (D180) and early check-in rule in the same transaction; a reopen (D81) or move never pays again.
 
 **PRE-04 Third-party check-in source** (D83)
 - [ ] A server-side adapter behind a provider interface (`src/server/**`) **pulls** check-ins from the third-party
@@ -1399,9 +1556,10 @@ check in from anywhere) and adds no attendance report, export or view of arrival
   empty chair, no always-visible tag; the open tag sits on the chair. With the VIS art (VIS-02): typing idle = the `type`
   frames with blink; at a desk-only seat the character stands with blink (no standing type frames).
 - [ ] The "Online" tab lists the members checked in to the shown room as cards: pixel character head, display name,
-  seat code, check-in time, source, and a present marker that is not colour alone. Selecting a card focuses their seat
-  on the map. It is the second tab of the side panel; its tab label shows the number of members present in the shown
-  room (D92, D94, PRE-08).
+  seat code, check-in time, source only for third-party check-ins, and a present marker that is not colour alone (a dot
+  with screen-reader text; the tab label counts present members); the Thanks action sits inside the
+  card. Selecting a card focuses their seat on the map. It is the second tab of the side panel; its tab label shows
+  the number of members present in the shown room (D92, D94, PRE-08).
 - [ ] While checked in, each of the member's other seats in the same room shows an **open tag** on the desk; clicking
   it (or activating it by keyboard) moves their presence there (PRE-03 move seat) and the character walks to that
   chair (D77). The open tag stays the only way to move presence: walking or sitting anywhere under PRE-09, including
@@ -1627,18 +1785,19 @@ D78: never booking, never attendance, location proof, reporting or exports, and 
   open page (D170).
 - [ ] Sitting on a sittable item never assigns, books or reserves it (§9) and never shows in seat state, DSH or SEA.
 
-**PRE-10 Presence status** (D156; Ming, 2026-12-08, M-108; P3 social extra, SIM-089)
+**PRE-10 Presence status** (D156, amended by D172; Ming, 2026-12-08, M-108; P3 social extra, SIM-089)
 
 *Problem.* Colleagues cannot tell whether a checked-in member is free to talk before walking over.
 
 - [ ] While checked in (PRE-03), a member picks one status from a fixed list or clears it, from the check-in view:
-  **Busy**, **In a meeting**, **At lunch**, **Focus**. No free text, no custom statuses, no calendar link. A member
+  **Busy**, **In call**, **Chill**, **Need help** (keys `busy`, `in_call`, `chill`, `need_help`; D172). No free text, no custom statuses, no calendar link. A member
   without an active check-in cannot set one: 409 `not_checked_in` (domain refusal, never 401/403 after the auth
   wrapper, R7); a status value outside the list is 422 (validator in `src/lib/validate/`).
 - [ ] The status is stored on the member's presence row (Presence entity, D76): a forward-only expand migration (R2).
   It ends with the presence: cleared on check-out and when the check-in ends (PRE-05: a row of an earlier work date
-  counts as ended, so no job is needed); a seat move (PRE-03) keeps it; a new check-in starts with none.
-- [ ] Every member of the org viewing the room sees the status as a small icon over the character (with the always-visible name tag, PRE-06, readable at every zoom like name tags, D80) and as icon + text beside the name in the Online list. Never shown by colour alone (D98); the icon has screen-reader text.
+  counts as ended, so no job is needed); a seat move (PRE-03) keeps it; a new check-in starts with none. The earlier
+  keys `meeting`, `lunch`, `focus` stay allowed by the check until a contract migration and read as no status (D172).
+- [ ] Every member of the org viewing the room sees the status as a coloured pill (icon + lower-case label: busy red, in call blue, chill green, need help amber) above the character's name tag (PRE-06, readable at every zoom like name tags, D80), replacing the small icon in the tag, and as icon + text beside the name in the Online list (D172). Never shown by colour alone (D98); the icon has screen-reader text.
 - [ ] Changes reach other viewers through the presence room signal (D93) and the PRE-06 fallback poll.
 - [ ] Org-scoped (R6), display-only (D78): never in exports, search (DSH-02), the Dashboard or reports. Setting or
   clearing a status writes no audit row (amends SYS-03 "every change" for statuses, as D92 did for chat posts).
@@ -1660,7 +1819,8 @@ D78: never booking, never attendance, location proof, reporting or exports, and 
 - [ ] Rate limit per member: at most 1 emote per 2 s and 10 per minute; above that 429 `too_many_emotes` and nothing
   is shown.
 - [ ] No emotes aimed at another member, no reactions on chat messages (PRE-08 stays reaction-free), no sounds, no
-  history or unread count. Org-scoped (R6); another org's room is 404 (SYS-01).
+  history or unread count. Org-scoped (R6); another org's room is 404 (SYS-01). (D173 amends D157's "no sounds" for
+  music only, PRE-13 to PRE-15: emotes, chat and every other event stay silent.)
 
 **PRE-12 Find a colleague** (D158; Ming, 2026-12-08, M-110; P3, SIM-091)
 
@@ -1674,6 +1834,198 @@ D78: never booking, never attendance, location proof, reporting or exports, and 
 - [ ] Uses existing org-scoped reads (members, seats, presence); it shows Users nothing beyond what the member
   directory and PRE-06 already show them (no other members' email, SIM-050). Keyboard-operable, works at 390 px.
 
+**PRE-13 Music: org library and listening** (D173; Ming, 2026-12-08 music room brainstorm; P3 social extra, Ming:
+start now, ahead of the rest of the board; shared by phase B, PRE-14, and phase C, PRE-15; amends PRE-11 / D157 "no
+sounds" for music only and SYS-03 for playback changes)
+
+*Problem.* The office map is silent. Ming wants rooms with music: first a jukebox that the Admin runs (phase B,
+PRE-14), then a lounge where everyone checked in picks the next songs together (phase C, PRE-15). Both play only
+tracks in the org library, uploaded by an Admin or, from a lounge, by a checked-in member (D177), and every listener of a room hears the same moment of the same track. Display-only in
+the spirit of D78: no listening history, never in exports, search (DSH-02), the Dashboard or reports.
+
+*Org music library (Admin)*
+- [ ] An Admin (including the D86 super-admin grant) has a **Music** page under Configurations (D147; clean UI kit,
+  D52): upload, list (title, artist, duration, size, uploaded by and when), rename, hide and show again, and delete
+  tracks (D177), and the org's used size against its limit. Every track, Admin or member upload, shows its uploader
+  and upload time (D177, Ming 2026-12-09; a deactivated uploader is still named, marked deactivated, OQ-184); member
+  uploads are marked and can be filtered (OQ-181). Hidden tracks are listed only on this page, under a "Hidden"
+  filter; deleted tracks are not listed. Any member reads the library list (the lounge needs it, PRE-15); only an
+  Admin changes it (422 `not_allowed`), except a lounge member's own upload and own delete (PRE-15, OQ-181). Every
+  upload, rename, hide, show and delete is audited (SYS-03) and org-scoped (R6).
+- [ ] **Upload checks** (OQ-152, Ming: MP3 and MP4): MP3 (an ID3v2 tag or an MPEG audio frame header at the start of
+  the body) or MP4 (an ISO BMFF `ftyp` box at the start, `.mp4` or `.m4a`, with an AAC audio track; a video track, if
+  present, is never shown: only the audio plays), at most 15 MB per file (Ming, 2026-12-09, D177), duration at most 10 minutes (OQ-152). The header and size are checked on the server before any DB or Drive
+  call, with the body size capped while it streams. The server reads the duration from the file (MP3: Xing/VBRI header or a
+  frame scan; MP4: the `mvhd` box); the client never sends it, and a file whose duration cannot be read is refused. Refusals are 422
+  (`audio_invalid`, `audio_too_large`, `audio_too_long`), never 401/403 (R7).
+- [ ] **Title and artist.** Title 1–100 code points after NFC and trimming (default: the file name without its
+  extension); artist optional, at most 100; validators in `src/lib/validate/`. ID3 tags are never shown (whether the
+  server strips them is a plan choice). No cover art.
+- [ ] **Licence** (as VIS-07; D45 applies to org uploads): the uploader, Admin or lounge member (D177, OQ-178),
+  confirms on every upload they have the right to play the track in the office; without the confirmation the upload
+  is refused (422 `licence_not_confirmed`). Who confirmed and when is stored on the track and audited.
+- [ ] **Storage and serving** (as device type and map item images, D61, SIM-036.5): Google Drive, server-chosen file
+  name, org-scoped, served behind the bearer with ETag and `private, no-cache`; another org's track is 404 (SYS-01).
+  The client fetches the file with the bearer and plays it from a local object URL: never a token in a URL, never a
+  public Drive link.
+- [ ] **Library limit** (OQ-153, Ming): at most 1 GB of audio per org in total, Admin and member uploads and hidden
+  tracks included (their files are kept), deleted tracks not; an upload over it is refused with 409 `library_full`.
+- [ ] **Hide** (OQ-154, Ming; kept beside delete, D177, OQ-183): an Admin hides a track; its row and Drive file are
+  kept. A hidden track leaves every jukebox playlist (PRE-14) and lounge queue (PRE-15) of the org in the same change,
+  a source playing it moves on to its next track, and it cannot be added to a playlist or queue (422 `track_hidden`).
+  An Admin shows it again; it does not return to the playlists it left. Hiding a hidden track, or showing a shown one,
+  returns 200 and changes nothing.
+- [ ] **Delete** (D177, Ming 2026-12-09; amends OQ-154 / D174 "never delete"; details OQ-182, defaults accepted by Ming): an
+  Admin (including the D86 grant) deletes any track, shown or hidden, after a confirm dialog that says it cannot be
+  undone; any other member deletes only their own upload, no check-in needed (another's: 422 `not_allowed`, OQ-181). In one transaction the track is tombstoned
+  (`deleted at`, `deleted by`; title, artist, uploader and licence fields kept for the audit trail) and its playlist
+  entries are deleted; then its pending queue items leave every lounge queue and a source playing it moves on to its
+  next track, with one `music` signal per affected room. After the commit the Drive file is removed; its size no
+  longer counts toward the limit. A failed Drive removal does not undo the delete: it is logged by file reference
+  only (no title, no member) for a later clean-up. A deleted track is not found (404 `not_found`) for every read,
+  the audio GET, a rename, hide, show or add. Deleting a deleted track returns 200 and changes nothing (a re-sent
+  delete is harmless, R7); another org's track is 404 (SYS-01). The audit row (action `delete`, the track id as entity
+  id, title and size in meta) is kept; audit entity ids are plain values, so no reference breaks.
+
+*Playback state* (server memory only, like PRE-09 positions)
+- [ ] Each music source, a room's jukebox (PRE-14) or a lounge room (PRE-15), has one playback state in server memory:
+  the current track, `started_at` (the server time at which offset 0 played) and, when paused, the paused offset. No
+  table, no migration and no audit row for play, pause, skip, pick or a track change (amends SYS-03 "every change", as
+  D92 did for chat posts; OQ-164); never in exports, search, the Dashboard or logs. Single instance (§8): a server
+  restart stops every jukebox and, by default, empties every lounge queue (OQ-160).
+- [ ] Track ends need no background job: the server moves a source past ended tracks by their stored durations
+  whenever it reads or writes that source (how is a plan choice; the result equals a timer's).
+- [ ] Every change (play, pause, skip, pick, a queue add or removal, a playlist edit that changes the current track)
+  sends a data-free `music` room signal (D93; a new kind beside `presence`, `chat`, `positions` and `emotes`) and each
+  viewer re-reads the room's music state once: source kind, track id, title, artist, duration, `started_at` or the
+  paused offset, the server's current time and, for a lounge, the queue. Clients compute the offset themselves (server
+  time minus `started_at`, corrected for clock skew by the server time in the read) and re-read when the current track
+  ends. While the stream is down, the PRE-06 fallback poll also re-reads the music state.
+- [ ] **Sync target:** two listeners of one source hear the same position within about 1 s; a client that drifts more
+  than about 0.5 s seeks back to the computed offset (method: plan choice). Fetching the next track early is a plan
+  choice.
+
+*Listening* (check-in view only; the layout editor and every other page are silent)
+- [ ] Audio is **off by default**. A **volume slider** (0 to 100 % in steps of 5; position Ming, 2026-12-08, slider
+  Ming, 2026-12-09, D175) sits in the top-right corner of the map, drawn over the map frame on the check-in view and
+  always shown there. **0 means off.** The speaker icon beside it shows off or on by its shape and is a button that
+  mutes, or restores the last level above 0, with one click. The slider is named "Music volume"; its value shows as a
+  percentage or "Off" in visible text and to screen readers, never by colour alone (D98). It has a 44 px touch target at
+  390 px and never covers the map's own controls. There is one global volume **remembered per browser** (local storage;
+  not a server setting, not per org or room), default 0. A browser that had listening on under the former mute button
+  starts at 50 %. The heard level is the volume times the source's level: PRE-14 falloff for a jukebox; a lounge has no
+  falloff (PRE-15).
+  Browsers block autoplay: with the volume above 0 and no user gesture yet, "Click to listen" shows under the slider and
+  the first click or key on the page starts audio; moving the slider counts. Off (volume 0): nothing is fetched or
+  played, and going to 0 stops and releases audio at once.
+- [ ] Only the shown room's source plays. Switching rooms or leaving the check-in view stops it at once. A hidden tab
+  keeps playing (the signal stream still pauses, PRE-06); while hidden the client makes only the track-end re-read,
+  and it re-reads again when the tab shows.
+- [ ] When the shown room has a source with a current track, the view shows a "now playing" line (title, artist,
+  playing or paused), screen-reader labelled and never by colour alone (D98). With `prefers-reduced-motion` nothing
+  in it or on the map animates for music.
+- [ ] Emotes, chat, notifications and every other event stay silent (PRE-11; D157 amended for music only, D173). No
+  sound effects.
+- [ ] Every control is keyboard-operable and screen-reader labelled, and works at 390 px.
+
+**PRE-14 Music phase B: jukebox fixture** (D173; Ming, 2026-12-08; built first, before PRE-15)
+- [ ] **Fixture.** A new library item `jukebox` (LAY-07): placeable (shown in palette, group "music"), 1 × 1,
+  blocking, not directional, not sittable, resizable under the LAY-07 rules; art is a Claude-drawn sprite (D45, D138),
+  the square placeholder until it exists. At most one jukebox per room (OQ-162): a layout save that places a second is
+  refused (422 `jukebox_limit`).
+- [ ] **Playlist (stored).** Each room has one jukebox playlist: an ordered list of library tracks, at most 100 entries,
+  a track at most once. It belongs to the room, not to the placed fixture, so moving or re-placing the jukebox keeps
+  it; removing the jukebox from the layout keeps the playlist but stops playback. It is deleted with the room
+  (ROO-01). Playlist edits are audited (SYS-03) and org-scoped (R6).
+- [ ] **Controls: Admin only** (including the D86 super-admin grant). An Admin plays, pauses, skips to the next entry,
+  picks an entry to play now, and adds (from the library), removes and reorders entries. A Manager or User is refused
+  with 422 `not_allowed`; a room with no placed jukebox 409 `no_jukebox`; play with an empty playlist 409
+  `playlist_empty`; another org's room 404 (SYS-01). Auth refusals only from the auth wrapper, before any change (R7).
+- [ ] **Order.** The playlist plays in order and loops: after the last entry the first plays again. Removing the
+  playing entry moves on to the next. Play after a stop (restart, jukebox removed and re-placed) starts the entry that
+  was current, else the first, at its start.
+- [ ] **Idempotent** (R7: `apiFetch` re-sends once on 401/403): play while playing and pause while paused return 200
+  and change nothing; skip and pick name the track the Admin saw as current and are a 200 no-op when it no longer is.
+- [ ] **Where.** Clicking or keyboard-activating the jukebox on the check-in map opens a music panel for every member:
+  now playing and the playlist in order. An Admin also gets the controls and playlist editing there. The layout
+  editor only places the fixture.
+- [ ] **Who hears** (OQ-161): every member viewing the room on the check-in view with listening on, checked in or not.
+  The volume falls off with the distance in tiles from the listener's character to the nearest tile of the jukebox:
+  the character's PRE-09 position, else their checked-in seat spot when checked in to this room. Full volume within 2
+  tiles, falling linearly to silent at 12 tiles; walls and furniture do not damp it. A viewer with no character in the
+  room (not checked in here, browse mode, the D86 super-admin) hears it at a fixed 30%. While a character walks, the
+  volume follows smoothly (no steps or clicks).
+- [ ] While a track plays the jukebox shows a playing state (VIS-05 furniture state); static with reduced motion.
+- [ ] **Stops.** A layout save that removes the jukebox (LAY-01), disabling the room (ROO-03), deleting it (ROO-01) or
+  a server restart stops playback (state cleared). It plays again only when an Admin presses play.
+
+**PRE-15 Music phase C: music lounge** (D173; Ming, 2026-12-08; after PRE-14)
+- [ ] **Setting.** An Admin (including the D86 grant) marks a room as a music lounge, or unmarks it, in the room edit
+  dialog (ROO-01); stored on the room by a forward-only expand migration (R2). A Manager cannot (422 `not_allowed`).
+  Every change is audited. Unmarking stops playback and empties the queue. A disabled room keeps the mark but plays
+  nothing and has no queue (ROO-03).
+- [ ] **One source per room** (OQ-162): in a lounge the room's jukebox, if placed, is silent and its controls are
+  hidden (its playlist is kept); the lounge plays room-wide with no distance falloff: every listener hears it at their own volume (PRE-13), the same anywhere in the room (D175).
+- [ ] **Add.** Any member of every tier with an active check-in in the lounge room adds a track from the org library to
+  the shared queue, including tracks other members uploaded (OQ-180), or uploads one (below; OQ-155, D177). No
+  links: YouTube or other URLs are never fetched (D177; an embed option is deferred, §10). Refusals: no active check-in 409
+  `not_checked_in`; checked in to another room 422 `not_checked_in_here` (as PRE-09); no member row (the D86
+  super-admin) 422 `not_allowed`; not a lounge 409 `not_a_lounge`. Limits (OQ-156, Ming): at most 10 pending items per member
+  (409 `queue_limit`), 50 in the queue (409 `queue_full`); a track already pending is 409 `already_queued`, which also
+  makes a re-sent add harmless. While points are on, an add costs the org's queue price (default 1 cookie) and an
+  upload costs the upload price plus the queue price (default 2 in total), charged when the item joins the queue
+  (PTS-12; Ming 2026-12-10); a short balance is 422 `not_enough_points` after every refusal above. While points are
+  off, adding and uploading stay free (Ming 2026-12-10).
+- [ ] **Member upload** (OQ-155 answered with its alternative, D177, Ming 2026-12-09; details OQ-178 to OQ-181, defaults
+  accepted by Ming): any member of every tier with an active check-in in the lounge room uploads an MP3 file from the
+  queue panel. MP3 only (an MP4 is 422 `audio_invalid`), the PRE-13 per-file limits (15 MB, 10 minutes, OQ-179),
+  title and artist rules and licence confirmation (OQ-178). The upload adds the track to the org library (uploaded
+  by the member, with the time) and puts it at the end of the queue as the member's item, in one request (OQ-180).
+  Every check runs before any DB or Drive call, in this order: the add refusals above (`not_checked_in`,
+  `not_checked_in_here`, `not_allowed` for the D86 super-admin, `not_a_lounge`, `queue_limit`, `queue_full`), then
+  `licence_not_confirmed`, the `audio_*` checks, 409 `library_full`, the member quota: at most 100 MB of the
+  member's own tracks in the org, hidden included, deleted not (409 `member_quota`, OQ-179), and, while points are on
+  and a price applies, the balance (422 `not_enough_points`, PTS-12). If the DB write fails
+  after the Drive write, the Drive file is removed. While a price applies the upload carries a browser request id
+  (D168) and a re-send with the same id charges once and creates one track (PTS-12); otherwise a network retry may
+  create a second track (an idempotency key is a plan choice); a 401/403 re-send cannot, since auth refusals come
+  before any side effect (R7). The library row, not the queue, is audited (SYS-03).
+- [ ] **Order: strict FIFO** by server arrival. No voting, reordering or pause. The head item plays; when it ends it
+  leaves the queue and the next starts at once. An empty queue is silent.
+- [ ] **Member skip** (Ming 2026-12-10, cookies x music brainstorm; drops the earlier "no member skip" rule; details
+  PTS-12): a member of any tier with an active check-in in the lounge room skips the playing item, which leaves the
+  queue at once and the next starts. Skipping one's own item is free; skipping another member's item costs the org's
+  skip price (default 2 cookies, flat, no cap on the number of skips) and its owner gets 50% of what they paid back.
+  Skips are anonymous: no screen names the skipper. The request names the item the member saw playing: if it is no
+  longer playing the answer is 200 with nothing skipped and nothing charged, so a re-send or a second parallel skip
+  never charges twice (R7). Refusals as *Add* (`not_checked_in`, `not_checked_in_here`, `not_allowed` for the D86
+  super-admin, `not_a_lounge`), then 422 `not_enough_points`. While points are off, skipping another member's item
+  follows OQ-203.
+- [ ] **Remove** (OQ-157, Ming): only an Admin (including the D86 grant) removes queue items, any item, including the
+  one playing (which skips to the next), free and unchanged by PTS-12 (Ming 2026-12-10); whether the owner gets cookies
+  back is OQ-195. The adder, a Manager or a User: 422 `not_allowed` (the member skip above covers only the playing
+  item). Removing an item that is already gone returns 200.
+- [ ] **Queue panel.** On a lounge's check-in view every member sees now playing (title, artist, added by, uploaded
+  by and when) and the queue in order with who added each item. A member checked in there gets "Add track" (the
+  library list without hidden or deleted tracks, searchable by title and artist, each row with uploader and upload
+  date, D177) and "Upload MP3" (file picker, title, artist, licence checkbox, own quota used). While points are on,
+  both show the price and the member's balance, and a member checked in there gets **Skip** on the playing item
+  ("Skip (free)" on their own item, the price on another's; OQ-201). An Admin gets remove on every item instead of the
+  paid skip; the uploader gets "Delete my upload" on their own tracks in the list (OQ-181). Nothing in the panel says
+  who skipped (Ming 2026-12-10).
+- [ ] **Who hears** (OQ-165, Ming): only members with an active check-in in the lounge room and listening on, synced
+  as PRE-13. Other viewers (not checked in, checked in elsewhere, browse mode, the D86 super-admin) see now playing and
+  the queue but hear nothing; checking in starts the audio, checking out or moving to another room stops it.
+- [ ] **Queue storage** (OQ-160, Ming): in server memory with the playback state, org-scoped (R6); a restart empties it. No
+  audit row, never in exports, search, the Dashboard or logs (no member id plus track pair in logs). Paid items make
+  a restart lose cookies unless refunded; how is OQ-196, and the order of the ledger write and the in-memory change
+  is OQ-194 (PTS-12).
+- [ ] **Nobody listening, day end, leavers** (OQ-158, OQ-159): the clock runs whether or not anyone listens, so tracks
+  end on time; a member's pending items stay after they check out; a deactivated member's pending items leave the queue;
+  the queue empties at the UTC+7 day end (a queue of an earlier work date counts as empty when read, no job). A
+  deactivated member's uploads stay in the library, still named as uploader; an Admin hides or deletes them (OQ-184).
+  Refunds for paid items that leave this way are OQ-195 (PTS-12).
+
 **Phasing**
 - P0: role-based home and the room view with "Who's here" shell (PRE-01).
 - P1: presence record, self check-in/check-out/move-seat API, popup, present/away on the map, polling,
@@ -1682,7 +2034,10 @@ D78: never booking, never attendance, location proof, reporting or exports, and 
 - P3: social extras. Room chat with speech bubbles (PRE-08, D92) and free movement (PRE-09, owner 2026-12-07; phase A
   local movement, sittable items and depth-sorted drawing, phase B shared positions and sit spot arbitration, built
   together on the GAME track), presence status (PRE-10), emote reactions (PRE-11) and find a colleague (PRE-12,
-  D156–D158) are in scope; the other social extras stay later candidates (§10).
+  D156–D158) are in scope; the other social extras stay later candidates (§10). Music (PRE-13 to PRE-15, D173) is a
+  P3 social extra that Ming wants built next ("start now", 2026-12-08): the library and phase B jukebox (PRE-13,
+  PRE-14) ship first, then the phase C music lounge (PRE-15). The music tickets go ahead of the waiting points
+  tickets on the board (Ming, 2026-12-08).
 
 ### VIS — Visual overhaul (characters, living office, wardrobe)
 
@@ -1700,8 +2055,8 @@ little, and characters that members dress from the options their Admin sets up.
   (MIT) ideas or code may be ported with its notice kept; none of its art is used.
 - Art only from licence-checked packs (D45) or frames Claude draws, reviewed by Ming; no AI pixel-art generators (D138).
 - Motion follows `prefers-reduced-motion`: static `sit`/`stand` frames, no ambient animation, instant camera.
-- Presence stays display-only (D78): nothing in VIS records, scores or reports presence (the only points rule on
-  presence is PTS-04, D164).
+- Presence stays display-only (D78): nothing in VIS records, scores or reports presence (the only points rules on
+  presence are the PTS-04 check-in rules, D164, D180).
 - Management screens keep the clean UI kit (D52, D139); only places that already show the pixel character (room
   maps, chat avatar fallback, Online cards, welcome card, POR-06 preview) get the new one.
 - Data that VIS adds is org-scoped (R6); migrations are forward-only, expand then contract (R2); auth refusals come
@@ -1811,7 +2166,7 @@ little, and characters that members dress from the options their Admin sets up.
 - [ ] **Hidden, never deleted** (as D107). Hiding removes an option or item from the member picker; members who
   already wear it keep it until they change their look, and maps keep drawing it. Hiding the last visible option of a
   colour list or of hair styles is refused (409 `last_option`).
-- [ ] Every visible item is free to wear, except items the Admin prices in the points shop while points are on
+- [ ] Every visible item is free to wear, except items the Admin prices in the shop (prices shown in cookies, D179) while points are on
   (PTS-09, D160): those are worn only after the member unlocks them. Colours and hair styles are never priced.
 - [ ] **Look storage** (D143). The reference form lives in a new nullable column `members.pixel_look_v2` (jsonb):
   references to the org's option and item rows for skin, hair colour, hair style, shirt, pants and shoes, and the
@@ -1843,10 +2198,16 @@ little, and characters that members dress from the options their Admin sets up.
   at the next layout load.
 - [ ] Uploaded items belong to their org and are worn only there (D137); they are hidden, never deleted.
 
-### PTS — Points (tích điểm)
+### PTS — Points, shown as Cookies (tích điểm)
 
 **Status: shaped with Ming, 2026-12-08 (D160–D166); open points OQ-136 to OQ-151 answered with their defaults (D167).** Moves "Points,
-unlocks, shop and rankings" out of §10 (D140, D141 refined by D161).
+unlocks, shop and rankings" out of §10 (D140, D141 refined by D161). 2026-12-10: the currency is shown to people as
+**Cookies** (D179, PTS-11; display only, details OQ-186 to OQ-189), and the first check-in rule is added beside the
+early check-in rule (D180, PTS-04; details OQ-190 to OQ-193). 2026-12-11: a member-facing **Cookie rules** page is
+added from Ming's idea (PTS-13, D185; details OQ-205 to OQ-211), and a **cookie celebration** pop-up when a member
+has just been credited cookies (PTS-14, Ming 2026-12-11: design B, marker in the browser; details OQ-212 to OQ-215).
+In this section "points" is the code and
+data name; every screen and notification says cookies.
 
 *Problem.* Company tasks that keep the office running (returning devices on time, keeping a profile complete, joining
 a survey, helping a colleague) are invisible and unrewarded, so they slip. PTS rewards them with points in a light,
@@ -1864,19 +2225,31 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
   browser adds up from per-org calls made with each org's own token; no server query reads or sums points across
   orgs, and an Admin never sees cross-org totals.
 - Points are never bought with money, never turned into money and never sold or transferred between members (kudos
-  come from a free budget, not from the sender's balance).
+  come from a free budget, not from the sender's balance). A music skip fee (PTS-12) goes to nobody; the skipped
+  owner's refund comes from their own payment, so a skip moves no cookies between members.
 - Points are never used for performance evaluation: not on the Dashboard (DSH), not in any export (DSH-02), not in
   reports. The UI says so on the Points page and on the Admin settings page.
 - Append-only ledger (§4 PointsLedger): no balance column; corrections are negative `reversal` rows; spend balance =
-  sum of all rows; earned = sum of every row except `purchase`.
+  sum of all rows; earned = sum of every row except spends and their refunds (`purchase` and the PTS-12 music rows,
+  Ming 2026-12-10).
 - Auth refusals only from the auth wrapper; domain refusals 409/422 (R7). Every write that pays or spends runs in one
   transaction with its domain change, and every paying event is idempotent through unique (org, member, source, ref),
   so an `apiFetch` re-send never pays twice.
 - Management screens use the clean UI kit (D52); the member Points tab, missions and ranking may use the pixel
   character head (VIS-03). Copy in `src/ui/copy/points.ts` (D36).
+- **Display name (D179).** People see the currency as **Cookie / Cookies** with a pixel cookie icon (PTS-11). Code,
+  API routes and fields, error codes (`points_off`, `not_enough_points`, ...), URLs (`?tab=points`), DB tables and
+  columns, ledger sources and audit actions keep the name `points`: no migration and no API change come from the
+  rename.
 - Super-admin grant accounts (D86) have no member row: they configure and grant as Admin but never earn, spend or rank.
 
 *Phases.* P1: PTS-01 to PTS-05. P2: PTS-06. P3: PTS-07. P4: PTS-08. P5: PTS-09. PTS-10 applies to every phase.
+PTS-11 (cookie display name) and the PTS-04 first check-in rule (D180) come after P5 (after SIM-176 and SIM-177).
+PTS-12 (music costs, Ming 2026-12-10) comes after the first check-in rule schema (both extend the ledger sources and
+the settings row) and needs PRE-15. PTS-13 (Cookie rules page, D185) comes after PTS-12 and its refund
+work (SIM-196.1), so the page describes the refund rules that actually run. PTS-14 (cookie celebration) is UI only
+and needs PTS-11 (cookie sprite and wording), the BUG-023 What's new pop-up (style and ordering) and the BUG-024
+header balance; it does not depend on PTS-13.
 
 **PTS-01 Points ledger** (P1; D160, D161)
 - [ ] A new append-only table holds every point movement (§4 PointsLedger). The DB refuses `amount = 0`, an unknown
@@ -1886,16 +2259,17 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
   the browser (UUID) and stored as the row's `ref`. A repeat with the same id (the `apiFetch` re-send after 401/403,
   a double click) writes nothing new and returns the first result (D168).
 - [ ] Balances are computed on read: spend balance (all rows), earned this month and earned all time (all rows except
-  `purchase`), inside the token's org only. A reversal counts in the month of the row it reverses (OQ-149).
+  `purchase` and the PTS-12 music spend and refund rows), inside the token's org only. A reversal counts in the month of the row it reverses (OQ-149).
 - [ ] Every paying or spending path writes its ledger row in the same transaction as its domain change (SYS-02).
   Spending locks the member's row so two parallel purchases cannot overspend.
 - [ ] Unit tests cover the balance and month sums, the reversal month rule and the idempotency key per source.
 
 **PTS-02 Org switch and settings (Admin)** (P1; D162, D163, D164, D166)
-- [ ] Configurations → **Points** (SHL-05) is an Admin page: an on/off switch (default **off**; no row = off), each
-  auto rule (PTS-04) with its own on/off and points, the early check-in cutoff time (UTC+7, default 09:00), kudos
+- [ ] Configurations → **Cookies** (SHL-05; label OQ-186) is an Admin page: an on/off switch (default **off**; no row = off), each
+  auto rule (PTS-04, including the first check-in rule of D180 next to the early one) with its own on/off and points, the early check-in cutoff time (UTC+7, default 09:00), kudos
   points (default 5), kudos weekly budget (default 3), kudos pair limit (OQ-137), and the Manager limits (OQ-136).
-  Points values are whole numbers 1–1000; out-of-range values are refused (422).
+  Points values are whole numbers 1–1000; out-of-range values are refused (422). A **Music** group sets the three
+  music prices of PTS-12 (upload 1, queue 1, skip 2 by default; whole numbers 0–1000, 0 = free; Ming 2026-12-10).
 - [ ] Turning points **off** stops every earning and spending path (409 `points_off`), hides every points control
   for every tier and keeps all data; turning it back on resumes without back-fill (OQ-140, OQ-143).
 - [ ] Every settings change writes one audit row with old and new values (SYS-03). Any member may read whether points
@@ -1908,12 +2282,23 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
   mission approvals, PTS-06, counted per UTC+7 calendar month); above it the grant is refused with 422 `grant_limit`
   and the remaining budget. Admin grants have their own per-grant cap and no monthly budget (OQ-136).
 - [ ] Grants are whole positive numbers. Taking points away is done only by an Admin **reversing** one ledger row
-  (whole row, reason required), which writes a negative `reversal` row; purchases are never reversed and a reversal
+  (whole row, reason required), which writes a negative `reversal` row; purchases are never reversed (music spends
+  and refunds: OQ-204) and a reversal
   may leave the spend balance below zero (OQ-149).
 - [ ] Each grant and reversal writes an audit row (SYS-03) and notifies the member (NTF-01, OQ-142).
 
-**PTS-04 Auto rules** (P1; D160, D164)
-- [ ] **Early first check-in** (D164, amends D78): the first check-in of a UTC+7 work date (D35) whose server time is
+**PTS-04 Auto rules** (P1; D160, D164; first check-in rule D180)
+- [ ] **First check-in** (D180, Ming 2026-12-10: "tách 2 rule riêng để biết có checkin là được và sớm thì được thêm
+  cookie"; details OQ-190 to OQ-193, answered with these defaults, D181): the first check-in of a UTC+7 work date earns the
+  rule's points whatever the time, source `checkin`, ref = work date. It is its own rule with its own on/off and
+  points (default off for every org, 2 points when turned on, OQ-190). An early first check-in writes this row **and**
+  the early row below: two ledger rows, one per rule, each reversible on its own (OQ-191). Self and provider check-ins
+  both count; a reopen or a later check-in the same day never pays; turning the rule on pays no past days
+  (OQ-192). The same privacy rule as the early rule applies: the row stores only the work date, the API never returns
+  the check-in time with points data, and no list shows who checked in (OQ-193). Needs a forward-only expand
+  migration (R2): the `checkin` ledger source and the rule's on/off and points settings columns.
+- [ ] **Early first check-in** (D164, amends D78; with D180 it is the bonus on top of the first check-in rule and pays
+  on its own even when the first check-in rule is off): the first check-in of a UTC+7 work date (D35) whose server time is
   before the org's cutoff earns the rule's points, source `checkin_early`, ref = work date. Self and provider
   check-ins both count (PRE-04, OQ-146). A reopen the same day (D81) or a later check-in never pays. Honour system: no
   location proof; the copy says so. The ledger row stores only the work date: the API never returns the check-in time
@@ -1928,19 +2313,26 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
 - [ ] Each rule pays only while points and that rule are on, only to an active member, and at most once per event
   (PTS-01 key). Auto credits notify nobody and are not audited (SYS-03 exception, OQ-147).
 
-**PTS-05 My Portal → Points** (P1; POR-01)
-- [ ] A points card at the top of the tab: spend balance, earned this month, own rank this month (from P4) and a line
-  "Points are for fun and are never used to evaluate your work".
-- [ ] History, newest first, paged: date (UTC+7; `checkin_early` rows show the work date only), points (+/−), source
-  label, reason, and who granted (for grants, missions and kudos). Every tier sees only their own history.
+**PTS-05 My Portal → Cookies** (P1; POR-01; tab label "Cookies" since D179)
+- [ ] A cookie card at the top of the tab: spend balance, earned this month, own rank this month (from P4) and a line
+  "Cookies are for fun and are never used to evaluate your work" (D179; plus the OQ-188 line). Under the card
+  (PTS-13, D188) sit two equal shortcut cards: **Monthly ranking** ("Top 10 this month", pixel trophy) and **Cookie
+  rules** ("How to earn and spend", cookie sprite); they replace the former "Monthly ranking" text link.
+- [ ] History, newest first, paged: date (UTC+7; `checkin` and `checkin_early` rows show the work date only), cookies (+/−), source
+  label, reason, and who granted (for grants, missions and kudos; never who skipped, for a PTS-12 refund). Every tier
+  sees only their own history.
 - [ ] An Admin opens any member's points history and balance in their org (from the member page) and reverses a row
   there (PTS-03). A Manager sees only the grants and mission approvals they made (OQ-144).
 - [ ] A Manager+ grants from the member page (or member card) with a dialog showing their remaining monthly budget.
 - [ ] Keyboard-operable, screen-reader labelled, works at 390 px.
+- [ ] The spend balance also shows in the app header (SHL-01), linking here.
+- [ ] New credits in this history are celebrated once per browser with the PTS-14 pop-up, whose **See history** link
+  opens this tab; the history itself is unchanged by it.
 
 **PTS-06 Missions** (P2; D163, D165)
 - [ ] A Manager+ creates a mission: title (1–100), description (≤ 1,000), optional external link (`https` only, e.g. a
-  survey form; simap has no in-app survey), reward points (within the creator's per-grant cap), optional max
+  survey form; simap has no in-app survey), reward points (within the creator's per-grant cap; shown as "Reward: N
+  cookies", D179), optional max
   claimants and due date. The creator edits or closes it; missions are never deleted. Creating, editing and closing
   are audited.
 - [ ] Every active member sees open missions in a Missions list (nav entry while points are on) and their own claims.
@@ -1955,7 +2347,8 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
 - [ ] The Missions list shows the creator a count of claims waiting for them; no NTF-01 per claim (OQ-142).
 
 **PTS-07 Kudos** (P3; D166)
-- [ ] An active member sends **Thanks** to another active member of the org with a required reason (1–200 code
+- [ ] An active member sends a cookie (**Send a cookie**; the action was "Thanks" until D179, Ming 2026-12-10; the
+  code name stays `kudos`; wording of amount and budget per OQ-187) to another active member of the org with a required reason (1–200 code
   points, NFC), from the member card, the Online card (PRE-06), the seat detail of an occupied seat (SEA-05) and a
   chat message's author menu (PRE-08). The recipient earns the org's kudos points (source `kudos`); the sender's
   balance does not change.
@@ -1968,19 +2361,21 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
 
 **PTS-08 Monthly ranking and own cross-org total** (P4; D141, D161)
 - [ ] A Ranking view (from the Points tab and the Missions list) shows, inside the token's org only, the top 10
-  members by points **earned** in the current UTC+7 calendar month (spending never lowers rank), and the viewer's
-  own rank and points even outside the top 10. Rows: rank, pixel head, display name, points. Ties share a rank and are
-  ordered by display name. Members with 0 earned, deactivated members and super-admin accounts are not listed. The
+  members by points **earned** in the current UTC+7 calendar month (spending never lowers rank and a PTS-12 refund
+  never raises it), and the viewer's
+  own rank and points even outside the top 10. Rows: rank, pixel head, display name, cookies earned (D179). Ties share a rank and are
+  ordered by display name. Members with 0 earned, deactivated members, super-admin accounts and Admins
+  (`members.tier = admin`, D187) are not listed; an Admin viewer sees the list without an own-rank row. The
   previous month can be shown too (OQ-151).
 - [ ] Every member of the org sees the ranking while points are on. It is never exported or shown on the Dashboard.
-- [ ] **Own total across orgs** (D161): the Points tab can show "All my orgs: N earned", the sum of the account's own
+- [ ] **Own total across orgs** (D161): the Cookies tab can show "All my orgs: N cookies earned", the sum of the account's own
   earned totals in each org it belongs to where points are on. The browser lists the orgs (AUT-06), gets a token per
   org and calls each org's own-balance endpoint; nothing is summed on the server and no other person sees it
   (OQ-148).
 
 **PTS-09 Wardrobe shop** (P5; D160; needs VIS-06)
 - [ ] On Configurations → Characters (VIS-06) an Admin sets or clears a price on any wardrobe item (whole points
-  1–10,000; empty = free). Price changes are audited and never affect existing unlocks.
+  1–10,000, shown in cookies, D179; empty = free). Price changes are audited and never affect existing unlocks.
 - [ ] In the POR-06 picker, a priced item the member has not unlocked shows its price and an **Unlock** action; it
   is enabled only when the spend balance covers the price. Unlocking writes a `purchase` ledger row (−price, ref =
   item id) and a WardrobeUnlock in one transaction (422 `not_enough_points`, 409 `already_unlocked`, idempotent).
@@ -1995,11 +2390,278 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
 - [ ] No points data in any export (DSH-02), on the Dashboard (DSH-01, DSH-03) or in an audit `meta` beyond ids and
   amounts. Points, kudos and ranking are never used for performance evaluation; the Points tab and the Admin page
   say so.
-- [ ] Points never reveal arrival times or attendance: no list of who checked in early, no per-day check-in
-  history, no streaks; the history shows a member their own `checkin_early` rows by date only, and an Admin sees them
-  only inside one member's history for corrections.
+- [ ] Points never reveal arrival times or attendance: no list of who checked in (early or at all), no per-day check-in
+  history, no streaks; the history shows a member their own `checkin` and `checkin_early` rows by date only, and an
+  Admin sees them only inside one member's history for corrections. The D180 first check-in rule makes each paid day
+  visible in that history and makes the ranking partly reward attendance; OQ-193 asks Ming to accept or limit this.
 - [ ] Unit tests cover every limit (grant cap, monthly budget, kudos budget, pair limit, self rules) and the R6 points
   rule (another org's member, mission or ledger id answers 404).
+
+**PTS-11 Cookies: display name and icon** (after P5, after SIM-176 / SIM-177; D179, Ming 2026-12-10: "ok đồng ý")
+- [ ] Every member-facing text that names the currency says **cookie** (one) or **cookies** (other counts, including
+  0 and negatives: "1 cookie", "0 cookies", "−3 cookies"): the My Portal tab **Cookies** (POR-01), the cookie card and
+  history (PTS-05), grant and reversal dialogs (PTS-03), mission rewards (PTS-06), **Send a cookie** with its dialog,
+  entry buttons and the sender's list (PTS-07), the ranking (PTS-08), shop prices, the Unlock action and its
+  refusals (PTS-09), the fairness lines (PTS-10), notification text (NTF-01) and the user messages for API error codes.
+  Admin-facing text (Configurations page, Admin member history) follows OQ-186.
+- [ ] Only copy changes: all words live in `src/ui/copy/` (D36, mainly `points.ts`, `kudos.ts`, `missions.ts`,
+  `ranking.ts`, `portal.ts`, `shell.ts`, `configurations.ts`, `notifications.ts`, `api.ts`). No route, field, error
+  code, URL, table, column, ledger source or audit action is renamed; no migration (R2 not triggered).
+- [ ] A pixel-art cookie icon is drawn to the sprite style guide (`docs/art/style-guide.md` §3 palette, §4 drawing
+  rules, §8 / §8b files and sprite map), drawn by Claude and reviewed by Ming (D138), shown at integer scale with
+  `image-rendering: pixelated`. It is decorative (empty `alt`, `aria-hidden`) and always sits next to the word or a
+  number plus the word, never alone, so screen readers and colour-blind users get the text. The 🍪 emoji is not used
+  in the UI. Placement and size per OQ-189.
+- [ ] Browser-cookie confusion is handled per OQ-188; any privacy or sign-in text about browser storage never uses
+  the word "cookie" for the currency and vice versa.
+- [ ] Copy tests (Vitest) cover singular and plural for 1, 0, 2 and a negative amount.
+- *Out of scope:* an Admin-configurable currency name or icon per org (§10).
+
+**PTS-12 Music costs: upload, queue and skip in the lounge** (after the PTS-04 first check-in schema; needs PRE-15;
+Ming 2026-12-10, cookies x music brainstorm; D182; details OQ-194 to OQ-204)
+
+*Problem.* The lounge queue is strict FIFO with no member skip (PRE-15): one member can fill it with tracks nobody
+else wants, and the only way out is an Admin. Cookies have only one sink today (the wardrobe shop, PTS-09). PTS-12
+puts a small cookie price on taking the lounge's airtime and lets a checked-in member buy a skip, so the queue
+self-regulates and cookies gain a second everyday use.
+
+*Success signal* (checked by hand, no new analytics, §9): fewer Admin removes in lounges after a month with points
+on; members still queue tracks (the price does not empty the lounge).
+
+*Decided by Ming (2026-12-10):*
+1. The PRE-15 "no member skip" rule is dropped: a member with an active check-in in the lounge may skip another
+   member's playing item, paying cookies. Skipping one's own item is free. Admin remove (any item, the playing one
+   included) stays free and unchanged.
+2. The charge happens when the item is added to the queue, not when it starts playing.
+3. The skip price is flat (default 2): no escalation, no cap on the number of skips.
+4. The owner of a skipped item gets 50% of what they paid back (rounding and base: OQ-197).
+5. Skips are anonymous: no screen shows the skipper's name to anyone; the skipper's own history shows their spend
+   (ledger actor: OQ-202).
+6. Uploading an MP3 from the lounge (which also queues it, one request, OQ-180) costs 2 cookies in total (upload
+   price 1 + queue price 1). Picking a library track into the queue costs 1.
+7. While the org has points off (D162), music stays free exactly as today (as wardrobe items are free, OQ-143).
+8. The Admin sets the three prices on Configurations → Cookies (PTS-02): upload 1, queue 1, skip 2 by default; whole
+   numbers 0–1000, 0 = free.
+
+- [ ] **Prices.** Configurations → Cookies gets a Music group with the upload, queue and skip prices (defaults 1, 1,
+  2; whole numbers 0–1000, 0 = free; out of range 422). Stored on the PointsSettings row (§4) by a forward-only expand
+  migration (R2; OQ-199); an org with no settings row has points off, so music is free. Every change is audited with
+  the other settings (PTS-02). Any member may read the prices (public values, PTS-02).
+- [ ] **Charge on add** (decisions 2, 6). While points are on, a lounge add (PRE-15 *Add*) spends the queue price; a
+  lounge upload (PRE-15 *Member upload*) spends the upload price and the queue price. A price of 0 writes no row (the
+  ledger refuses `amount = 0`, PTS-01). The balance check comes after every other PRE-15 refusal and, for an upload,
+  before any Drive or DB write; a short balance is 422 `not_enough_points` (as PTS-09). The spend row is written in
+  one DB transaction that locks the member's row (PTS-01), with the library row for an upload; the in-memory queue
+  change cannot join that transaction (OQ-160), so the order and the compensation on failure are OQ-194. The request
+  carries a browser request id (D168): a re-send with the same id charges once and returns the first result; for an
+  upload the id is looked up before the Drive write, so a re-send creates no second track. Each item remembers what
+  was paid for its queue price, so refunds use the amount paid, not today's price (OQ-200).
+- [ ] **Skip** (decisions 1, 3, 5). A member of any tier with an active check-in in the lounge room skips the playing
+  item (PRE-15 *Member skip*). Own item: free, no ledger row, no refund (OQ-198). Another member's item: spends the
+  skip price (flat, any number of times) and writes the owner's refund (below) in the same transaction. The request
+  names the item id the member saw playing; when that item is no longer playing (it ended, someone else skipped it,
+  an Admin removed it) the answer is 200 with nothing skipped and nothing charged, and two parallel skips of one item
+  charge only the first (the queue is checked and advanced under one per-room lock; the ledger key also allows one
+  skip row per member per item, OQ-199). Refusals: as PRE-15 *Add*, then 422 `not_enough_points`. An Admin removes
+  instead of skipping (free, PRE-15 *Remove*).
+- [ ] **Refund to the skipped owner** (decision 4): 50% of what the owner paid for that item, as a positive refund
+  row for the owner, written in the skip's transaction; base and rounding per OQ-197 (default: 50% of the queue price
+  paid, rounded up, so 1 back at the default price; nothing when they paid 0). The refund row's actor is `system`
+  and its history label says "Your track was skipped" with the track title, never the skipper (OQ-202). Refunds for
+  paid items that leave the queue without a member skip (Admin remove, track hidden or deleted, deactivation, room
+  disabled or unmarked, day end, restart) are OQ-195 and OQ-196.
+- [ ] **Not earnings.** Music spend and refund rows count in the spend balance but never in "earned this month",
+  "earned all time", the own cross-org earned total or the ranking (PTS-01, PTS-08), like `purchase`. They never
+  appear in exports, the Dashboard or audit `meta` beyond ids and amounts (PTS-10). Spends and refunds are not
+  audited one by one (the ledger is the record; queue changes stay unaudited, OQ-164).
+- [ ] **Points off** (decision 7): adding and uploading are free and write no row; the panel shows no prices or
+  balance; whether a member may still skip is OQ-203 (default: own item yes, free; another's item no, 422
+  `not_allowed`, as before PTS-12). Turning points on later charges nothing for items already queued.
+- [ ] **UI** (OQ-201). "Add track" and "Upload MP3" show the price ("Add · 1 cookie", "Upload and queue · 2 cookies")
+  and the balance, disabled with a reason when the balance is short. The playing item shows **Skip** to a member
+  checked in there: "Skip (free)" on their own item, "Skip · 2 cookies" on another's, with a confirm step for the
+  paid skip. Zero prices read "free". Words in `src/ui/copy/` (D36), cookie wording and icon per PTS-11; keyboard
+  operable, screen-reader labelled, works at 390 px.
+- [ ] **R6 and R7.** Every read and write is scoped by the token's `org` (R6, points rule D161); another org's room,
+  item or track is 404. Auth codes only from the auth wrapper, before any ledger, Drive or queue change (R7); domain
+  refusals 409/422 as listed. The jukebox (PRE-14, Admin-run) is unchanged and costs nothing.
+- [ ] **Tests.** Unit tests cover price 0 (no row), default and changed prices, the refund rounding, the own-item
+  free skip, the stale-item 200 no-op, two parallel skips charging once, request-id re-sends charging once, the
+  earned and ranking sums excluding music rows, and the R6 rule (another org's item answers 404).
+- *Out of scope:* escalating or capped skip prices (decision 3), paying the skip fee to the owner, an owner withdrawing
+  their own pending item (OQ-157 unchanged), skip votes, prices on the jukebox, and a "who skipped" view for anyone.
+
+**PTS-13 Cookie rules page** (2026-12-11 from Ming's idea: "tôi muốn có page dành cho các rule cookie đang
+được set. có nút truy cập rule trên cookie"; after PTS-12 and SIM-196.1; decided D185, details OQ-205 to OQ-211)
+
+*Problem.* The cookie rules live only on the Admin's Configurations → Cookies page. A member sees cookies arrive and
+leave in their history but cannot see, in one place, what earns cookies in their org, how much, and what costs
+cookies. Rules they cannot see do not change behaviour, which is the point of PTS (more members doing company tasks on
+their own).
+
+*Success signal* (checked by hand, no new analytics, §9): fewer "how do I get cookies" questions to Admins; the PTS
+signals (on-time returns, complete profiles, missions, kudos) do not drop after rules change.
+
+*Data.* No new endpoint and no schema change. The page reads what members may already read, all scoped by the token's
+`org` (R6, points rule D161): the public points settings (`GET /api/points/settings`, PTS-02: on/off, each auto rule's
+on/off and points, the early cutoff, kudos points, weekly budget and pair limit, the three music prices; the Manager
+and Admin grant limits are left out, OQ-207), the open missions list (PTS-06) and the wardrobe item list with prices
+(PTS-09). It reads no ledger row and shows no other member's data. Auth refusals come only from the auth wrapper
+(R7); the page makes no write.
+
+- [ ] **Access.** One page (route per OQ-209) for every active member of every tier while points are on in the token's
+  org (OQ-205). While points are off the page is absent: no entry button, and the URL falls back as the Cookies tab
+  does (POR-01). A super-admin grant account (D86) may open it read-only.
+- [ ] **How to earn cookies.** One row per earning way, amount right-aligned in cookie wording (PTS-11, "+5 cookies"):
+  - *First check-in* (PTS-04, D180): "Your first check-in of the day", amount, once per work date (UTC+7).
+  - *Early check-in bonus* (PTS-04): "First check-in before HH:MM (UTC+7)", amount, "on top of the first check-in"
+    when both are on; the honour-system line.
+  - *Device returned on time* (PTS-04): "An Admin confirms your device return on or before its expiry date (an
+    approved extension counts)", amount; "devices with no expiry date do not count".
+  - *Profile complete* (PTS-04, OQ-138): "Once: change your display name, add a profile photo and save your
+    character", amount, "one time only".
+  - *Send a cookie* (PTS-07): "A colleague sends you a cookie", the kudos amount; "You can send N per week (Monday to
+    Sunday); the same two people can exchange at most M per month"; sending costs the sender nothing.
+  - *Missions* (PTS-06): "Do a mission and a Manager approves it", "reward set per mission", with the number of open
+    missions and a link to the Missions page (OQ-211).
+  - *Grants* (PTS-03): "A Manager or Admin can give cookies for help, with a reason" (no limits shown, OQ-207).
+  Rules that are off follow OQ-206 (default: not listed). If no automatic rule is on, the section says so and still
+  lists Send a cookie, missions and grants.
+- [ ] **What costs cookies.** One row per spending way, price in cookie wording, "free" for 0 (PTS-12):
+  - *Music lounge* (PTS-12, D182, D183): "Add a track to the lounge queue", queue price; "Upload an MP3 and queue it",
+    upload + queue price; "Skip someone else's playing track", skip price; "Skip your own track: free". Refund lines:
+    "If your track is skipped you get back half of what you paid to queue it, rounded up"; "If your track is removed
+    before it plays (by an Admin, the track removed, the room closed, or the day ends) you get the queue price back";
+    "The upload price is not refunded"; "A server restart clears the queue without a refund".
+  - *Wardrobe shop* (PTS-09): "Unlock wardrobe items", the number of visible priced items (hidden items left out,
+    VIS-06) and the lowest to highest price,
+    "unlocks are permanent and final", with a link to the character picker (My Portal → Profile, POR-06) (OQ-211).
+  - When every music price is 0 the music rows read "free"; when no wardrobe item is priced the row says "All
+    wardrobe items are free".
+- [ ] **Fair play.** The page ends with the PTS-10 line ("Cookies are for fun and are never used to evaluate your
+  work"), "Cookies cannot be bought, sold or given away from your balance", and the OQ-188 browser-cookie note.
+- [ ] **Fresh values.** Values are read when the page opens (no-store, as the settings route); an Admin change shows
+  on the next open. No live update and no notification of rule changes.
+- [ ] **Entry points** (OQ-208, D185 as amended by D188): one shared pair of shortcut cards, **Monthly ranking** (pixel
+  trophy, "Top 10 this month") and **Cookie rules** (cookie sprite, "How to earn and spend"), each a whole-card link
+  (at least 64 px tall, keyboard focus ring), two columns on wide screens and stacked on a phone, under the cookie card
+  in My Portal → Cookies (PTS-05) and under the heading of the Missions page; they replace the former "Monthly
+  ranking" text link on both pages and are hidden while points are off. The header cookie balance (SHL-01, BUG-024)
+  keeps linking to My Portal → Cookies. Mockup: `docs/art/mockups/cookie-entry-points.html`. The Missions nav item
+  stays highlighted on `/missions/rules` and `/missions/ranking`.
+- [ ] **UI.** Clean UI kit (D52); cookie icon per PTS-11 and OQ-189 (decorative, next to text). Words in
+  `src/ui/copy/points.ts` or a new `src/ui/copy/cookie-rules.ts` (D36), including the singular/plural rule of PTS-11.
+  Keyboard-operable, headings for each section, screen-reader labelled; works at 390 px per OQ-210.
+- [ ] **Tests.** Unit tests (Vitest) for the pure function that turns public settings, open-mission count and item
+  prices into rows: each rule on and off (OQ-206), cutoff formatting (UTC+7), price 0 shown as free, refund wording,
+  singular and plural, no grant limits in the output, and the points-off case (no rows, page absent).
+- *Out of scope:* per-member progress on the page (for example "profile complete: done"), the Manager/Admin grant
+  limits (unless OQ-207 changes it), a rules changelog or notification when the Admin changes a value, Admin editing
+  from this page, and any new API or migration.
+
+**PTS-14 Cookie celebration** (2026-12-11 from Ming's idea; Ming chose design B and browser storage: "chọn B, lưu
+trên trình duyệt, tạo ticket và mở PR"; after PTS-11, BUG-023 and BUG-024; details OQ-212 to OQ-215; mockup
+`docs/art/mockups/cookie-celebration.html`, option B)
+
+*Problem.* Cookies arrive silently: the header number changes (SHL-01) and a row appears in the history (PTS-05), and
+most auto credits notify nobody (PTS-04, OQ-147). A reward nobody notices does not reinforce the behaviour PTS wants
+(checking in, returning devices on time, helping colleagues). Ming's idea: when a member has just been credited
+cookies, show it, e.g. "You got 5 cookies for check-in", "10 cookies for checking in before 09:00", "UserA sent you 3
+cookies".
+
+*Success signal* (checked by hand, no new analytics, §9): members mention or react to the celebration; the PTS
+signals (first check-ins, on-time returns, kudos sent) do not drop; no reports of the pop-up getting in the way.
+
+*Decided by Ming (2026-12-11):*
+1. Design B of the mockup: a centred celebration pop-up in the pixel style of the NTF-02 "What's new" pop-up (D184),
+   with a scene where cookies rain. Options A (corner toast) and C (bubble from the header balance) were not taken.
+2. The "already celebrated up to" marker is stored in the browser (localStorage), per account and per org, not on the
+   server. A member who uses two devices or browsers may see the same celebration on each; this is accepted.
+
+*Data.* UI only: no new endpoint, no schema change, no migration. It uses reads the member already has, all scoped by
+the token's `org` (R6, points rule D161): the own balance (`GET /api/points/me`, the BUG-024 header read), the own
+history (`GET /api/points/me/history`, PTS-05, newest first, at most 50 rows per page) and the public settings
+(`GET /api/points/settings`, PTS-02, for on/off and the early cutoff). It makes no write. A `checkin` or
+`checkin_early` row carries only its work date (PTS-04, D180, OQ-193), so the pop-up never shows or implies a
+check-in time; it shows only the member's own rows, to the member.
+
+- [ ] **What is celebrated** (OQ-212). Only positive credits to the member in the token's org: first check-in and
+  early check-in (`checkin`, `checkin_early`), device returned on time, profile complete (PTS-04), kudos (PTS-07),
+  grants (PTS-03) and mission approvals (PTS-06). Never a debit or a correction: no `purchase`, no music spend, no
+  `reversal`, and a credit that is already reversed when it is read is skipped. Music refunds per OQ-212 (default:
+  not celebrated).
+- [ ] **Marker** (decision 2). The browser keeps one marker per (account `sub`, org id) in localStorage: the id of
+  the newest own history row already handled. It holds only that opaque id (no amounts, names or reasons) and
+  survives sign-out (it is per account). Every row newer than the marker is handled once: celebrated if it qualifies,
+  otherwise just passed over. The marker moves to the newest row read when the pop-up opens (OQ-215), and is moved
+  without a pop-up when nothing qualifies. While localStorage cannot be read or written (private mode, blocked
+  storage) the celebration never opens, so a member is never flooded. Copy and code call it browser storage, never a
+  "cookie" (PTS-11, OQ-188).
+- [ ] **First use.** With no marker yet for this account and org (first visit after the feature ships, a new device,
+  cleared storage, a newly joined org), the marker is set to the newest own history row with no pop-up, so old history
+  is never celebrated. With an empty history the marker stays empty and the first credit later is celebrated.
+- [ ] **When it checks** (OQ-213). Only while points are on in the token's org (PTS-02) and for a member with a
+  member row (a D86 super-admin grant account never earns, so it never sees it):
+  - on provider mount (page load, sign-in, org switch), one history read;
+  - on each page navigation, only when the header balance re-read (SHL-01, BUG-024) is higher than the value the tab
+    last saw; a balance that did not rise causes no history read;
+  - when the bell sees a new unread notification while the member stays on a page (the NTF-01 unread count rose on a
+    stream signal, poll or focus refresh), the header balance is re-read once; the check runs only when that balance
+    rose, like after a navigation. Any kind of notification triggers the re-read, because the unread count carries no
+    kinds; a notification that brought no cookies causes no history read (BUG-026, D189). Credits that send no
+    notification (provider check-in, device return, profile complete) stay on the next navigation or page load; there
+    is no timer;
+  - right after the member's own check-in succeeds (PRE check-in, PTS-04), the balance is re-read at once and the
+    check runs as soon as the check-in control has closed, so the first check-in credit shows straight away. A
+    check-in made for the member by someone else (provider check-in) is picked up on the next navigation or page load.
+  A credit that arrives while the balance also drops (for example a check-in credit and a lounge spend between two
+  navigations) is still found on the next check that runs, because the history read always starts from the marker.
+- [ ] **When it opens** (OQ-213; reconciles NTF-02 / D184). It opens only in the visible tab, only when no modal
+  dialog is open and focus is not in an editable field (input, textarea, select, contenteditable). A page navigation,
+  a page load, the end of the member's own check-in and a new notification that brought cookies (BUG-026) are
+  natural breaks, so unlike the NTF-02 pop-up it may open in an already open tab; for the notification trigger,
+  "never in the middle of other work" rests on the dialog and editable-focus guards. When it is blocked it waits: it
+  opens when the blocking dialog closes, or on the next navigation. **What's new goes first:** when the NTF-02 pop-up
+  is due on the same page load, the celebration opens only after What's new is closed. It is not shown on the
+  sign-in, sign-up, password-reset or org-picker screens.
+- [ ] **Never stacked.** At most one celebration pop-up at a time, in one tab. Credits that arrive while it is open
+  are not added to it and do not open a second one; they join the next celebration. Other tabs of the same browser do
+  not open the same credits again, because the marker has moved (OQ-215).
+- [ ] **Content** (design B; grouping and limits OQ-214). Title: the total of the celebrated credits, "+7 cookies!"
+  ("+1 cookie!" for one; singular and plural per PTS-11). Below it one short line per reason, newest first:
+  - an early first check-in pairs with its first check-in of the same work date into one line: "First check-in +2
+    and before 09:00 +5" (cutoff from the public settings; "checked in early" when unknown); a lone row reads "First
+    check-in +2" or "Checked in before 09:00 +5". When the work date is not today (UTC+7) the line names the date
+    ("on 10 Dec"), never a time;
+  - kudos: "Lan sent you 3 cookies" with the kudos reason quoted below in a muted style;
+  - grant: "Minh gave you 5 cookies" with its reason; mission: "Mission approved +20" with the history label of
+    PTS-05; device returned on time and profile complete: their PTS-05 history labels with the amount.
+  More than four lines fold into "and N more" with a **See history** link to My Portal → Cookies (OQ-214). One button,
+  **Yay!**, closes it; Esc and the "×" also close it; a backdrop click does nothing (as NTF-02). No auto-close timer.
+- [ ] **Presentation.** A centred modal `<dialog>` over a dimmed page, cream card in the NTF-02 pixel style (D184):
+  a scene band at the top where pixel cookies (the PTS-11 sprite `public/sprites/cookie.png`, integer scale,
+  `image-rendering: pixelated`) fall for a few seconds behind a larger cookie that pops in, then the title, the reason
+  lines and the pixel-green **Yay!** button. Scene images are decorative (empty `alt`, `aria-hidden`). It sits in the
+  top layer above menus, toasts and the SHL-06 snow layer and fits 320 CSS px (reason lines scroll inside the card if
+  needed). Tokens only; the dark theme keeps the contrast pairs.
+- [ ] **Reduced motion and accessibility.** With `prefers-reduced-motion: reduce` there is no rain and no pop: the
+  scene shows a still cookie. The dialog is modal, labelled by its title (a heading) and described by the reason
+  lines; it is not an `alert`. The native focus trap applies; focus starts on **Yay!**; the "×" is a real button named
+  "Close cookie celebration"; on close focus returns to the element focused before. Text meets 4.5:1 in light, dark
+  and every season palette, reflows at 320 CSS px and 200 % zoom; keyboard-operable.
+- [ ] **No effect on other features.** Opening or closing the celebration marks no NTF-01 notification read (kudos,
+  grants and missions keep their bell items, NTF-01) and changes no NTF-02 close state. Points off: no check, no
+  pop-up, the marker is kept.
+- [ ] **UI and copy.** Words in a new `src/ui/copy/cookie-celebration.ts` (D36), cookie wording per PTS-11. The pop-up
+  lives in `src/ui/**` and is driven from the signed-in shell provider and the check-in view (R1: no server import).
+- [ ] **Tests.** Unit tests (Vitest) for the pure selection function: rows after the marker only, first use sets the
+  marker with nothing to show, debits, reversals and reversed credits skipped, music refunds per OQ-212, the check-in
+  pair merged by work date, totals, singular and plural, the four-line cap with "and N more", a marker missing from
+  the page (OQ-214), and no time in any check-in line. A small test for the gate (dialog open or editable focus
+  defers; What's new first).
+- *Out of scope:* a server-side "celebrated" flag or cross-device sync (decision 2), celebrating debits or reversals,
+  sounds, a member setting to turn the celebration off, celebrating for other members (no
+  public feed, OQ-145), Admin configuration of the effect, and any new API or migration.
 
 ### v1 done means
 - Every acceptance criterion above passes, except those waiting on an open question that Ming has deferred.
@@ -2093,7 +2755,8 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
 - Moving seatMGT data (D6).
 - Notifications by email or push, notification preferences and digests, calendar integrations, visitor/guest flows.
   Exceptions: a Web Push notification to a member mentioned in room chat (D105; SIM-101, SIM-102), push for any other
-  event stays a non-goal; the **in-app notification centre is in scope** (NTF-01, D118).
+  event stays a non-goal; the **in-app notification centre is in scope** (NTF-01, D118), and so is the **in-app org
+  announcement popup** (NTF-02, in-app only: no email or push for it either).
 - Analytics beyond DSH-01 and the DSH-03 seat-usage history (D123): presence-based reporting, scheduled reports,
   other trends.
 - Native mobile apps or offline mode.
@@ -2107,6 +2770,9 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
 - For points (PTS, D160): buying points with money or turning them into money; moving points between members or
   between orgs; ranking across orgs; using points, kudos or ranks for performance evaluation, reports or exports; an
   in-app survey builder (missions link to external forms, D165); streaks or attendance-based badges.
+- For music (PRE-13 to PRE-15, D173): streaming services or links (Spotify, YouTube, radio URLs), downloading audio
+  from YouTube or any URL on the server (D177: YouTube ToS and copyright, risk to the shared Drive), member uploads
+  outside a lounge they are checked in to (D177), voice or calls, sound effects for emotes, chat or other events, and any listening history, play counts or reports.
 
 ## 10. Later candidates (not v1; need Ming's decision to move up)
 
@@ -2127,17 +2793,29 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
   collision between standing characters, emotes or gestures at a position, "fly to a colleague" by position (SIM-091
   stays seat-based), more sittable items than `chair.public` and `sofa`, and keeping positions across a server
   restart or in the DB.
+- Music extras beyond PRE-13 to PRE-15 (D173), each needing Ming's decision: several jukeboxes per room, shuffle,
+  a per-source volume per listener, skip votes or reordering in the lounge, sound damped by walls, listening outside
+  the check-in view, and keeping playback or the lounge queue across a server restart (unless OQ-160 says so). A
+  YouTube embed option for the lounge (deferred, not decided, D177, Ming 2026-12-09; it cannot be synced or
+  falloff-mixed like library audio and brings YouTube's own terms).
 - Points, unlocks, shop and rankings moved into scope as PTS (D160–D166, 2026-12-08). Points extras that stay here,
   each needing Ming's decision: seasonal gifts (an Admin grant to everyone at once), repeatable or recurring
   missions, inventory-check missions with a device scan, a public kudos feed, other sinks than wardrobe items (seat
-  decorations, map items), badges, team or group rankings, and a per-org time zone for cutoffs (D35).
+  decorations, map items), badges, team or group rankings, and a per-org time zone for cutoffs (D35). An
+  Admin-configurable currency name or icon per org (out of scope of D179, which fixes the name Cookies for every org).
 - Drawing the remaining code-drawn furniture placeholders (rack server, phone, PC, dual monitor, whiteboard, glass
   partition, stairs, elevator, bookshelf, floor lamp, `desk.pair`, keyboard, mouse): OQ-99.
 - Seasonal decorations on top of SHL-04 colour themes (Ming, 2026-12-06: out of SHL-04 scope, he tickets them later):
-  banners, seasonal sprite items (Santa hats on characters, Christmas trees on the map), seasonal map tiles or
-  furniture, seasonal copy or logos, and effect kinds other than snowfall and the season cursor. Falling snow and the
+  banners (decorative art; the Admin text announcement is NTF-02 and unrelated), seasonal sprite items (Santa
+  hats on characters, Christmas trees on the map), seasonal map tiles or furniture, seasonal copy or logos, and effect
+  kinds other than snowfall and the season cursor. Falling snow and the
   season cursor moved into scope as SHL-06 (Ming, 2026-12-07). More seasons after Christmas (Tet, Halloween…) are list
   entries on the SHL-04 framework, each with its own palette and, optionally, SHL-06 effects.
+- Announcement extras beyond NTF-02, each needing Ming's decision: a write from mmlabs into every org (a platform
+  sender publishing once to all orgs; not built: OQ-177 chose per-org Admins, and it would need a decision against R6
+  and D86), targeting by room, group or tier, scheduled or auto-expiring announcements, severity levels, editing a
+  published text, several announcements at once, realtime push to open tabs, a bell copy or an "earlier
+  announcements" (changelog) list for members, and named read receipts.
 
 ## 11. Open questions
 
@@ -2604,12 +3282,363 @@ amending D78, missions with external links, kudos with a weekly budget). The poi
 - **OQ-151 Ranking months shown.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: current and previous UTC+7 month; members with 0 earned are not listed;
   the viewer's own row shows "Not ranked yet" at 0. Alternative: current month only. *Blocks: the ranking ticket.*
 
-New questions get the next free number (OQ-152).
+**Music (PRE-13 to PRE-15, Ming 2026-12-08 music room brainstorm).** Ming decided D173 (phase B jukebox first, then
+phase C lounge; Admin-only jukebox control; lounge open to every checked-in tier with strict FIFO; Admin uploads to
+an org library on Drive with a licence confirmation; in-memory playback state with a data-free signal and client-side
+offsets; muted by default with a per-browser mute; D157 amended for music only). Ming answered OQ-153, OQ-154,
+OQ-156, OQ-157, OQ-160, OQ-161 and OQ-165 and part of OQ-152 on 2026-12-08 (D174); a hidden tab keeps playing and a
+mute button sits in the map's top-right corner (D174). D175 (Ming, 2026-12-09) replaces the mute button with a
+per-browser volume slider (0 = off). The other points stay open with PM defaults; the spec is written to the answers
+and defaults.
+- **OQ-152 Formats and size limits.** Answered in part (Ming, D174): MP3 and MP4 (`.mp4` / `.m4a` with AAC audio;
+  only the audio plays). *Answered 2026-12-09 (Ming, D177):* at most 15 MB per file (raised from the 10 MB default)
+  and 10 minutes per track, for Admin and member uploads (the client downloads the whole file before playing).
+- **OQ-153 Drive quota per org.** Answered (Ming, D174): 1 GB of audio per org, hidden tracks included (409
+  `library_full`).
+- **OQ-154 Removing a track.** Answered (Ming, D174): hide, never delete; the Drive file is kept, the track leaves
+  every playlist and queue, and an Admin can show it again. *Amended 2026-12-09 (Ming, D177): the Music page also
+  gets Delete; details in OQ-182, OQ-183.*
+- **OQ-155 Lounge queue source.** *Answered 2026-12-09 (Ming, D177) with the alternative:* any member of every tier
+  with an active check-in in the lounge room uploads an MP3 file from the queue panel; every upload records and shows
+  the uploader and upload time (Music page and lounge). Not YouTube links: server-side YouTube download is rejected
+  (YouTube ToS and copyright, risk to the shared simap Drive); a YouTube embed option is deferred, not decided (§10).
+  Details in OQ-178 to OQ-185 (defaults accepted, D177).
+- **OQ-156 Queue limits.** Answered (Ming, D174): at most 10 pending items per member. Default kept: 50 in the queue
+  and no duplicate pending track. *Confirm the 50 total with the lounge queue ticket.*
+- **OQ-157 Who removes queue items.** Answered (Ming, D174): only an Admin (including the D86 grant) removes queue
+  items, the playing one included (= skip); the adder and Managers cannot.
+- **OQ-158 Disabled rooms and other stops.** Default: disabling a room (ROO-03) stops its jukebox (playlist kept) and
+  empties a lounge queue; deleting a room deletes its playlist; unmarking a lounge empties its queue; re-enabling
+  does not restart playback. Alternative: keep the lounge queue through a disable. *Blocks: the jukebox playback and
+  lounge queue tickets.*
+- **OQ-159 Nobody listening.** Default: the clock always runs (no server work, state is computed when read), so a
+  jukebox keeps "playing" and a lounge queue drains on time with no listener; the lounge queue empties at the UTC+7
+  day end; a deactivated member's pending items leave it. Alternative: a lounge pauses while nobody is checked in to
+  the room and resumes at the same offset. *Blocks: the lounge queue ticket.*
+- **OQ-160 Lounge queue storage.** Answered (Ming, D174): server memory, lost on restart; no table.
+- **OQ-161 Distance falloff.** Answered (Ming, D174): walls are ignored. Default kept: full volume within 2 tiles,
+  linear to silent at 12; a viewer with no character in the room hears a fixed 30% (open: whether the jukebox, like the
+  lounge, should be heard only by members checked in to the room). *Blocks: the listening client ticket.*
+- **OQ-162 Jukeboxes per room, and jukebox in a lounge.** Default: at most one jukebox per room (422
+  `jukebox_limit`); in a lounge the jukebox is silent and the lounge plays room-wide with no falloff. Alternative:
+  in a lounge the jukebox is the speaker (falloff from it) and plays the queue. *Blocks: the jukebox fixture and
+  lounge tickets.*
+- **OQ-163 R6 and R7 shape.** Default: every music read and write is scoped by the token's `org` (another org's room
+  or track is 404); playback state is keyed by (org, room); auth codes only from the auth wrapper; every domain
+  refusal is 409/422 as listed in PRE-13 to PRE-15 (`not_allowed`, `no_jukebox`, `playlist_empty`, `jukebox_limit`,
+  `not_a_lounge`, `queue_limit`, `queue_full`, `already_queued`, `library_full`, `audio_*`, `licence_not_confirmed`).
+  Alternative: none proposed; confirm. *Blocks: every music API ticket.*
+- **OQ-164 Audit of music.** Default: library uploads, renames and removals, playlist edits and the lounge mark are
+  audited; play, pause, skip, pick and queue adds or removals are not (like chat posts, D92). Alternative: audit
+  Admin playback controls and Manager queue removals too. *Blocks: the jukebox playback and lounge queue tickets.*
+- **OQ-165 Who hears a lounge.** Answered (Ming, D174): only members checked in to the lounge room hear it; other
+  viewers see now playing and the queue in silence.
+
+**Announcement banner / What's new (NTF-02, Ming 2026-12-09 idea).** Ming decided (2026-12-09): an admin sends a
+banner to all users; it shows when the user comes into the app after it was sent; closing it hides it for good; a new
+announcement resets that; a user who missed earlier ones sees only the latest. Ming added (2026-12-09) that it is a
+"What's new" message: after each version update the update information shows when the user opens the app. Ming
+answered OQ-177 (2026-12-09): each org's Admin publishes for their own org, so "all users" is every member of the
+Admin's org (R6). The other points below are open with PM defaults; the spec is written to the defaults.
+- **OQ-166 What "shows once" means.** Default (release-notes pattern): the banner first shows on the member's next app
+  open (page load) after it was published, then on every signed-in page, across reloads, sign-ins and devices, until
+  the member closes it; being displayed never counts as closing. The closed state is stored on the server per (org,
+  `sub`, announcement). Alternative: it shows on that one app open only and counts as seen as soon as it was
+  displayed, closed or not (a member who misses it on a busy page never sees it again). *Blocks: the NTF-02 DB/API
+  ticket.*
+- **OQ-167 Who can publish.** Default: Admin only (including the D86 super-admin grant), as in Ming's idea.
+  Alternative: Managers too. *Blocks: the NTF-02 DB/API ticket.*
+- **OQ-168 Live delivery to open tabs.** *Default changed 2026-12-09 after Ming's "What's new" framing ("hiện lên khi
+  mở app").* Default: no push, like SHL-04 (OQ-105): an open tab sees it on its next `GET /api/me` read or when it
+  becomes visible again; other tabs of the same browser follow at once; nobody is interrupted mid-task. Alternative:
+  publish and withdraw send a data-free `announcement` signal to every open member stream of the org
+  (`GET /api/me/events`, D93; a new org-wide fan-out) and tabs re-read within about a second. *Blocks: the NTF-02
+  banner ticket (and a delivery ticket only if the alternative is picked).*
+- **OQ-169 Edit, withdraw, expiry.** Default: no edit (publish a new one instead); the Admin can withdraw the current
+  one; no automatic end date (manual, like OQ-103). Alternative: an optional end date (UTC+7 day, checked when read,
+  no cron), and/or edit without resetting closes (risk: members who closed it never see the correction). *Blocks: the
+  NTF-02 DB/API ticket (schema shape).*
+- **OQ-170 Content and presentation.** *Default changed 2026-12-09 (release notes are longer than a one-line notice).*
+  Default: a title (1–80 code points), an optional version label (1–20, e.g. "v1.4", shown as a chip) and a plain-text
+  body (1–2,000 code points, NFC; lines starting "- " show as a list; `https://` URLs as links, new tab, no referrer);
+  no Markdown, HTML or images. *Answered (Ming, 2026-12-10, BUG-023): alternative (1), a modal "What's new" popup on
+  the first open after publish, closed with a button (more visible, but it blocks the page until closed); it replaces
+  the earlier default, a top strip with "Show more".* Other alternative: (2) the earlier one-line text,
+  1–300 code points, no title or version. *Blocks: the NTF-02 DB/API and UI tickets.*
+- **OQ-171 Style and severity.** Default: one neutral `info` style with a sparkle icon and the "What's new" label.
+  Alternative: the Admin picks info / warning / critical (status colours plus icon, never colour alone), with
+  "Announcement" as the label for non-release messages. *Blocks: the NTF-02 UI ticket.*
+- **OQ-172 Members who join later, and the sender.** Default (kept after the "What's new" framing, since Ming said a
+  user who never saw earlier ones sees the newest): a member who joins after it was published sees the current
+  announcement on their first visit; the sending Admin sees it too and closes it like anyone. Alternative: only
+  members who existed at publish time see it (a new joiner gets no release notes about a version they never used
+  before), and the sender's own copy counts as closed. *Blocks: the NTF-02 DB/API ticket.*
+- **OQ-173 Admin history and reach.** Default: the Announcements page lists the org's past announcements (title,
+  version label, sender, published, withdrawn) with a count of accounts that closed each one; no names. Alternative: current one only, no
+  history or counts (history stays in the audit log). *Blocks: the NTF-02 Admin page ticket.*
+- **OQ-174 Bell item and reading it again.** *Default changed 2026-12-09 (release notes are often reread).* Default:
+  no NTF-01 item; a "What's new" entry in the floating help button (SYS-05, next to Credits and the release version)
+  opens the current announcement again at any time, without changing close state; no list of earlier ones.
+  Alternatives: (1) each publish also writes one NTF-01 notification per member (re-readable from the bell for 30 days,
+  one row per member per publish); (2) no way to reopen a closed announcement. *Blocks: the NTF-02 banner ticket.*
+- **OQ-175 Where the Admin page lives.** Default: Configurations → Announcements, the sixth sub-entry after Points
+  (OQ-108 rule). Alternative: a "Send announcement" action on the Dashboard (Admin only). *Blocks: the NTF-02 Admin
+  page ticket.*
+- **OQ-176 Priority.** Default: P2, after the current board (music and points). Alternative: P1, ahead of them.
+  *Blocks: ticket order only.*
+- **OQ-177 Who sends, and to which orgs.** *Answered 2026-12-09 (Ming: "chọn (a) Admin mỗi org tự đăng cho org
+  mình."; D176): option (a).* Each org's Admin (D86 grant included)
+  writes and publishes announcements for their own org only, within R6 and D86, as NTF-02 describes; OQ-167, OQ-169,
+  OQ-173, OQ-175 and the SHL-05 Announcements sub-entry apply. Not chosen: (b) a platform sender (mmlabs Super Admin or
+  an operator) publishing once to every org, a cross-org write that R6 and D86 forbid (kept in §10, not built); (c)
+  both; (d) release notes shipped with the build as a repo file.
+
+**Music member uploads and delete (D177, Ming 2026-12-09 music follow-up).** Ming answered OQ-155 (members upload MP3
+in a lounge, no YouTube download, embed deferred), asked that every upload shows its uploader and time, and added
+Delete to the Music page (amends OQ-154). *Answered 2026-12-09 (Ming, D177): every default below is accepted*; the
+spec is written to them.
+- **OQ-178 Member licence confirmation.** *Answered (Ming, D177): the default.* Default: the same licence checkbox as an Admin upload on every member
+  upload; the member's id and the time are stored on the track and in the audit row; no confirmation, 422
+  `licence_not_confirmed`. Alternative: an org-level Admin policy text the member accepts once. *Blocks: the member
+  upload API ticket.*
+- **OQ-179 Member file limits and quota.** *Answered (Ming, D177): the default.* Default: MP3 only (Ming said MP3), the PRE-13 per-file limits (15 MB, 10
+  minutes; OQ-152), and at most 100 MB of own tracks per member inside the org's 1 GB, hidden included, deleted not
+  (409 `member_quota`); Admin uploads have no per-person quota. Alternative: MP4 for members too; a per-day upload
+  count instead of a size quota; a per-org Admin setting for the member quota. *Blocks: the member upload API ticket.*
+- **OQ-180 Where a member upload goes.** *Answered (Ming, D177): the default.* Default: both: it joins the org library (shown with its uploader) and is
+  queued as the uploader's item in the same request; every member can then queue it from the library, and an Admin
+  can add it to a jukebox playlist. Alternative: queue only (a one-off track, deleted when it leaves the queue), or
+  library only (queued in a second step). *Blocks: the member upload API ticket.*
+- **OQ-181 Moderation and own delete.** *Answered (Ming, D177): the default.* Default: an Admin (including the D86 grant) renames, hides, shows and deletes
+  any track, member uploads included; the Music page marks member uploads and filters by them. The uploader (any
+  tier) deletes their own upload at any time while an active member, without a check-in, from the lounge panel; they
+  cannot rename, hide or show it, and deleting another member's track is 422 `not_allowed`. Trade-off: an own delete
+  also drops other members' pending items of that track and can skip the playing one, a narrow exception to OQ-157
+  (only Admins remove queue items). Alternative: only Admins delete; or the uploader may delete only while the track
+  is not queued (409 `track_in_use`); or the uploader may also rename. *Blocks: the member upload API and delete tickets.*
+- **OQ-182 What Delete does.** *Answered (Ming, D177): the default.* Default: a soft-delete tombstone (`deleted at`, `deleted by`; metadata kept, never
+  shown, never undone); the playlist entries go in the same transaction; pending queue items leave and a playing
+  source moves on (one `music` signal per room); the Drive file is removed after the commit and its size is freed
+  (a failed removal is logged by file reference only, not retried in v1); the audit row is kept with the track id
+  and title; a deleted track is 404 `not_found` everywhere; a repeated delete is 200 (R7). Alternative: hard delete
+  the row (a re-sent delete then cannot tell "already deleted" from "never existed", so both return 200, and the
+  uploader name for old audit rows lives only in audit meta). *Blocks: the delete API ticket.*
+- **OQ-183 Hide beside delete.** *Answered (Ming, D177): the default.* Default: keep hide (reversible, keeps the file and quota) beside delete
+  (permanent, frees quota). Alternative: drop hide and migrate hidden tracks to deleted. *Blocks: the delete UI
+  ticket.*
+- **OQ-184 Deactivated member's uploads.** *Answered (Ming, D177): the default.* Default: they stay in the library and in playlists, still named as the
+  uploader (marked deactivated); their pending queue items leave (OQ-159); an Admin hides or deletes them; they still
+  count toward the org's 1 GB. Alternative: hide them automatically on deactivation. *Blocks: the member upload API
+  ticket.*
+- **OQ-185 R6 and R7 for upload and delete.** *Answered (Ming, D177): the default.* Default: as OQ-163; every upload and delete is scoped by the token's
+  `org`; auth codes only from the auth wrapper, before any Drive or DB call; every check in PRE-15 *Member upload*
+  runs before the Drive write; domain refusals are 409 (`member_quota`, `library_full`, the queue and check-in codes)
+  or 422 (`not_allowed`, `audio_*`, `licence_not_confirmed`); delete is idempotent (200). New codes join the OQ-163
+  list: `member_quota`. *Blocks: every ticket below.*
+
+*Cookies display name (PTS-11, D179, 2026-12-10). Decided by Ming: the name Cookie / Cookies, "Send a cookie" for
+kudos, the My Portal tab "Cookies"; display only. Open, with PM defaults:*
+
+- **OQ-186 Admin- and Manager-facing wording.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D181): the default.* Default: the same word everywhere a person reads it: Configurations
+  sub-entry and page title **Cookies**, page line "Turn cookies on or off and set how many cookies each rule gives",
+  "Grant cookies" and "Reverse" in the member page, "Cookie history" in the Admin member view, audit-log labels
+  ("Cookies granted"); audit action names and URLs keep `points`. Alternative: keep "Points" on Admin and Manager
+  screens only. *Blocks: the rename ticket.*
+- **OQ-187 "Send a cookie" when the kudos value is more than 1.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D181): the default.* The kudos value is an Admin setting (default 5), so
+  one "Send a cookie" gives the recipient 5 cookies. Default: keep the setting and its default (display only); the
+  button and dialog title say **Send a cookie**, the dialog says "Lan gets 5 cookies", the budget line says "Sends
+  left this week: 2 of 3" (it counts sends, not cookies), the sender's list is "Cookies you sent", the history source
+  label is "Cookie from <name>", the notification says "<name> sent you a cookie: +5 cookies". Alternative: change the
+  kudos default to 1 for orgs with no settings row so the label is literal (a behaviour change, not display only).
+  *Blocks: the rename ticket.*
+- **OQ-188 Confusion with browser cookies.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D181): the default.* Default: one short line on the cookie card, "simap cookies are rewards
+  from your team, not browser cookies.", and the cookie icon next to every amount; no other notice. simap keeps the
+  Identity token in memory (D4), so no browser-cookie banner exists to clash with. Alternative: no extra line.
+  *Blocks: the rename ticket.*
+- **OQ-189 Icon size and placement.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D181): the default.* Default: one 16×16 px sprite (style guide §3 palette, two-tone dough with three
+  or four dark chips, 1 px dark outline), shown at 1× next to amounts in lists and 2× on the cookie card balance and
+  the shop price chip; used on member-facing screens (cookie card, history amounts, ranking, mission reward, Send a
+  cookie dialog, shop price) and in the My Portal tab label; not in clean-kit Admin tables (D52) or the nav rail.
+  Stored as its own PNG under `public/sprites/` (not packed into `office.png`, so it does not touch the map atlas).
+  Alternative: pack it into the office atlas. *Blocks: the icon ticket.*
+
+*First check-in rule (PTS-04, D180, 2026-12-10). Decided by Ming: two separate rules, a plain first check-in earns
+cookies and an early one earns extra on top. Open, with PM defaults:*
+
+- **OQ-190 Default on/off and amount.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D181): the default.* Default: the new rule `checkin` is **off** for every org (existing and new)
+  until an Admin turns it on, so no org starts rewarding plain attendance without choosing to; when on, 2 points per
+  day (range 1–1000 like every rule). The early rule keeps its current default (on, 5) and its settings label becomes
+  "Early check-in bonus". Alternative: on by default with 2 points. *Blocks: the check-in rule tickets.*
+- **OQ-191 One row or two.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D181): the default.* Default: two ledger rows on an early first check-in, `checkin` and `checkin_early`, both
+  with ref = work date (the D168 key (org, member, source, ref) stays unique per rule); each shows in the history and
+  is reversed on its own. Existing `checkin_early` rows are not changed or split. Alternative: one combined row
+  (needs a new source and changes how early rows read). *Blocks: the check-in rule schema ticket.*
+- **OQ-192 Re-check-in, provider check-ins and back-fill.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D181): the default.* Default: as the early rule: only the first check-in of a
+  UTC+7 work date pays; a reopen (D81), move or second check-in the same day pays nothing; self and provider
+  check-ins both count (OQ-146); turning the rule (or points) on pays no earlier days (OQ-140); a deactivated member
+  earns nothing. *Blocks: the check-in rule API ticket.*
+- **OQ-193 Attendance and privacy (amends D78, D164 and PTS-10).** *Answered 2026-12-10 (Ming: "theo mặc định hết", D181): the default.* A row for every paid day shows each day a member
+  checked in, and a day with a `checkin` row but no `checkin_early` row shows they came after the cutoff; the monthly
+  ranking also starts to reward days present. Default: accept it with the D164 guardrails: rows carry the work date
+  only, never the time; no list, report, export or Dashboard figure of who checked in; the member sees their own rows;
+  an Admin sees them only inside one member's history for corrections; a Manager sees none (OQ-144); the Cookies tab
+  and Admin page keep "never used to evaluate your work". Alternative: hide `checkin` rows from the Admin member
+  history (Admins then cannot reverse them one by one). *Blocks: the check-in rule tickets; needs Ming's explicit
+  answer because it amends D78 and PTS-10.*
+
+*Music costs (PTS-12, Ming 2026-12-10 cookies x music brainstorm). Decided by Ming: member skip allowed for cookies
+(own item free, Admin remove free and unchanged), charge on add, flat skip price 2 with no cap, 50% refund to the
+skipped owner, anonymous skips, upload 2 in total and library pick 1, free while points are off, Admin-set prices
+0–1000 on Configurations → Cookies. Open, with PM defaults unless marked:*
+
+- **OQ-194 Ledger write versus the in-memory queue.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D183): option (a), the architect consult's recommendation (all queue refusals run before the commit; commit, then change the queue with no await in between; the per-member key of OQ-199 makes a re-sent or repeated refund harmless).* The ledger row is in the DB, the queue in server memory
+  (OQ-160), so a charge or a skip with its refund is not one transaction with the queue change. Options, no PM
+  default (architect consult, then Ming): (a) hold the per-room queue lock, check the queue, commit the DB
+  transaction, then change the queue (a commit followed by a crash before the queue change leaves a paid item that
+  never joined, or a skip charged but not applied); (b) change the queue first, then commit, and undo the queue change
+  if the commit fails (a crash after the queue change leaves a free item or a free skip); (c) persist paid queue items
+  in a table so both sit in one transaction (amends D174 / OQ-160, see OQ-196). For each, say what a reconciling read
+  or a support refund (an Admin grant, PTS-03) covers. *Blocks: the music charge API ticket.*
+- **OQ-195 Refunds when a paid item never plays or is cut short without a member skip.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D183): the default.* Default: an item that leaves
+  the queue before it starts gets back the full queue price paid, as a refund row with actor `system`, for: Admin
+  remove of a pending item, the track hidden or deleted (D177, including the uploader's own delete dropping other
+  members' items, OQ-181), the room disabled or the lounge mark cleared, and the UTC+7 day-end clear (OQ-196). An item
+  cut short while playing by an Admin remove, a hide or delete, a disable or an unmark gets 50% back, as a skip.
+  A deactivated member's dropped items get nothing (they cannot spend; an Admin may grant on reactivation). The upload
+  price is never refunded (the track stays in the library). Alternatives: no refund except the member skip (simplest,
+  members lose cookies to Admin moderation); or a full refund also for the deactivated member. *Blocks: the music
+  charge API ticket.*
+- **OQ-196 Day end and restart.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D183): the default.* The day-end clear has no job (a queue of an earlier work date counts as empty when
+  read, PRE-15) and a restart loses the queue (OQ-160). Default: the day-end refunds are written by the first read or
+  write of that lounge on a new work date, from the stale items still in memory, before they are dropped; a restart
+  loses paid pending items with no refund, accepted like the queue loss (D174), and the panel says "A restart clears
+  the queue". Alternatives: (a) persist paid queue items (a small table, org-scoped; amends D174); (b) a reconciliation
+  that refunds today's `music_queue` rows with no "played" or refund marker (needs a played marker written when an
+  item starts, which today is computed on read with no server work); (c) accept the loss for day end too.
+  *Blocks: the music charge API ticket.*
+- **OQ-197 Refund base and rounding.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D183): the default.* Cookies are whole numbers. Default: 50% of the queue price paid for that
+  item only (the upload price buys the library track and is not refunded), rounded **up**, so at the default price 1
+  the owner gets 1 back and the refund never exceeds what was paid. Alternatives: round down (0 back at the default
+  price, so decision 4 does nothing until an Admin raises the queue price); or 50% of everything paid including the
+  upload price (2 paid → 1 back). *Blocks: the music charge API ticket.*
+- **OQ-198 Which skips refund.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D183): the default.* Default: every paid skip of another member's item refunds 50%, whatever the
+  position in the track; a member skipping their own item gets nothing back (it is free, and a refund would make
+  queue-then-skip a cheap way to recover cookies). Alternatives: refund only skips in the first part of the track
+  (e.g. the first 30 seconds); refund own skips too. *Blocks: the music charge API ticket.*
+- **OQ-199 Ledger sources, refs and migration.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D183): the default.* Default: four new sources, `music_upload`, `music_queue` and
+  `music_skip` (negative) and `music_refund` (positive), refs: the browser request id for `music_upload` and
+  `music_queue` (one upload writes both rows with the same ref, which the per-source key allows), the queue item id
+  for `music_skip` (one paid skip per member per item) and for `music_refund` (one refund per item); plus three price
+  columns on the settings row (defaults 1, 1, 2, check 0–1000). One forward-only expand migration (R2, High path,
+  plan approval), ordered after the first check-in schema (SIM-191), which also widens the source list. Queue item ids
+  are UUIDs so a ref never repeats after a restart. Alternative: reuse `purchase` for the spends plus one new
+  `refund` source (fewer sources, but the history and the "not earnings" rule cannot tell music from the shop).
+  *Blocks: the music charge schema ticket.*
+- **OQ-200 Price changes while items are pending.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D183): the default.* Default: refunds use what the owner paid (stored on the item),
+  never the current price; the add, upload and skip requests carry the price the member saw and a mismatch is 409
+  `price_changed` with nothing charged (as SIM-193 for the shop). Alternative: charge the current price with no
+  guard. *Blocks: the music charge API ticket.*
+- **OQ-201 Skip and price display, owner notification.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D183): the default.* Default: Add, Upload and Skip show the price and the
+  member's balance; the paid skip asks to confirm; the skipped owner gets no NTF-01 notification, only the refund row
+  in their history ("Your track was skipped", track title, no name). Alternatives: an anonymous notification "Your
+  track was skipped: +1 cookie"; no confirm step. *Blocks: the music charge UI ticket.*
+- **OQ-202 Anonymity in the ledger and history.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D183): the default.* Ming decided no screen names the skipper (decision 5). Default: the
+  skipper's `music_skip` row has the skipper as actor and shows in their own history ("Skipped a track", title) and
+  in an Admin's view of that member's history (PTS-05, one member at a time); the owner's refund row has actor
+  `system`; no API returns the item ref of either row, so no screen joins a skip to a refund; no audit row, no log
+  line with a member id and track. Trade-off: anyone with DB access can still join the two rows by ref. Alternative:
+  hide `music_skip` rows from the Admin member view too. *Blocks: the music charge API ticket.*
+- **OQ-203 Skips while points are off.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D183): the default.* Decision 7 keeps music "free exactly as today", and today there is no member
+  skip. Default: while points are off a member may still skip their own playing item (free either way), but skipping
+  another member's item is 422 `not_allowed` and its button is hidden. Alternatives: no member skip at all while off
+  (strictly as today); or free skips of any item while off. *Blocks: the music charge API ticket.*
+- **OQ-204 Reversing music rows.** *Answered 2026-12-10 (Ming: "theo mặc định hết", D183): the default.* Default: like purchases, music spend and refund rows are never reversed (PTS-03);
+  an Admin fixes a lost charge with a grant. Alternative: an Admin may reverse them like any earning row. *Blocks: the
+  music charge API ticket.*
+
+*Cookie rules page (PTS-13, Ming's idea 2026-12-11). Answered at the PM defaults (D185):*
+
+- **OQ-205 Who sees the page.** *Answered 2026-12-11 (Ming: "theo mặc định hết", D185): the default.* Default: every active member of every tier in the org, only while points are on;
+  while off there is no entry and the URL falls back (as the Cookies tab, POR-01), because with points off no rule
+  runs and a list of rules would mislead. A super-admin grant account may open it read-only. Alternative: keep the
+  page reachable while off and show "Cookies are off in this org" with no rules. *Blocks: the page ticket.*
+- **OQ-206 Rules that are off.** *Answered 2026-12-11 (Ming: "theo mặc định hết", D185): the default.* Default: not listed; the page shows only what earns or costs cookies today, which is
+  what "đang được set" asks for. Alternative: list them greyed with "Off" so members know the rule exists (this also
+  tells members which rules the Admin chose not to run). *Blocks: the page ticket.*
+- **OQ-207 Manager and Admin grant limits.** *Answered 2026-12-11 (Ming: "theo mặc định hết", D185): the default.* Default: not shown; the public settings keep leaving them out
+  (PTS-02, `toPublicSettings`), the page says only that Managers and Admins can give cookies with a reason, so no
+  member asks a Manager for "the rest of your budget". Alternative: show the per-grant caps (Manager and Admin) and
+  the Manager monthly budget; needs the public projection widened (one lib change, PTS-02 amended) and a small
+  separate ticket. *Blocks: nothing unless the alternative is chosen.*
+- **OQ-208 Where the button goes.** *Answered 2026-12-11 (Ming: "b", D185), then changed the same day (D188, Ming: "Đổi UI của nút Ranking luôn. Và Bấm vào cookie trên header đi vào Page Cookie trong portal chứ k phải trang rule"): the header balance keeps linking to My Portal → Cookies; Monthly ranking and Cookie rules become a pair of shortcut cards under the cookie card and on the Missions page.* Default: a **Cookie rules** button on the cookie card in My Portal → Cookies
+  (PTS-05), and a text link next to the Ranking link on the Missions page; the header balance (SHL-01, BUG-024) stays
+  one link to the Cookies tab, so the rules are two taps from the header. Alternatives: (a) the header balance opens
+  a small menu with "My cookies" and "Cookie rules"; (b) the header balance links straight to the rules page (the
+  history then needs the My Portal nav). Ming's words ("nút ... trên cookie") may mean the header; please confirm.
+  *Blocks: the entry-points ticket.*
+- **OQ-209 Own route or a tab.** *Answered 2026-12-11 (Ming: "theo mặc định hết", D185): the default.* Default: its own page at `/missions/rules`, beside the ranking (`/missions/ranking`,
+  PTS-08), behind the same points gate and reachable from the Cookies tab, the Missions page and the header per
+  OQ-208; My Portal keeps holding only the member's own data (POR-01). Alternatives: a fifth My Portal tab
+  (`?tab=rules`), or a section under the cookie card in the Cookies tab. *Blocks: the page ticket.*
+- **OQ-210 Layout at 390 px.** *Answered 2026-12-11 (Ming: "theo mặc định hết", D185): the default.* Default: one column; three sections (How to earn, What costs cookies, Fair play),
+  each a list of rows with the label and its detail line on the left and the amount right-aligned on one line
+  ("+5 cookies", "free"); detail lines wrap, amounts never wrap; no table and no horizontal scroll; links are full
+  44 px touch targets. Desktop uses the same list, max width as the Cookies tab. *Blocks: the page ticket.*
+- **OQ-211 How much of missions and the shop to list.** *Answered 2026-12-11 (Ming: "theo mặc định hết", D185): the default.* Default: a summary only: the number of open missions with a
+  link to the Missions page, and the number of priced wardrobe items with the lowest and highest price and a link to
+  the character picker; no per-mission or per-item rows (those pages already show them). Alternative: list each open
+  mission's reward and each priced item. *Blocks: the page ticket.*
+
+*Cookie celebration (PTS-14, Ming's idea 2026-12-11). Decided by Ming: design B (centred pixel pop-up with cookie
+rain) and the "celebrated up to" marker in browser storage per account and org (Ming: "chọn B, lưu trên trình
+duyệt, tạo ticket và mở PR"). Ming asked for the ticket and PR at once, so these defaults are taken for the first
+build (D186); he can change any of them in the PR.*
+
+- **OQ-212 Which credits are celebrated; music refunds.** Default: positive rows of `checkin`, `checkin_early`,
+  `device_return_on_time`, `profile_complete`, `kudos`, `grant` and `mission`; a credit already reversed when read is
+  skipped. `music_refund` is **not** celebrated: it gives back part of a spend and its label is "Your track was
+  skipped", which is not good news (PTS-12, OQ-202). `purchase`, the music spends and `reversal` are never
+  celebrated (Ming's rule: never debits or reversals). Alternative: celebrate music refunds too ("Your track was
+  skipped: 1 cookie back"). *Blocks: the celebration ticket (default taken).*
+- **OQ-213 When it opens in an open tab.** NTF-02 (D184) opens only on provider mount, never over work in an open
+  tab; that would hide a check-in credit until the next reload, which defeats Ming's main example. Default: it checks
+  on provider mount, on each page navigation when the header balance rose, when a new unread notification arrives (balance re-read, check on a rise; BUG-026, D189), and right after the member's own check-in;
+  it opens only in the visible tab with no modal dialog open and focus not in an editable field, otherwise it waits
+  for the dialog to close or the next navigation; What's new opens first on a shared page load. Alternatives: (a)
+  provider mount only, like NTF-02 (calmest, but late); (b) check on a timer too (finds provider check-ins sooner,
+  costs a read every few minutes). *Blocks: the celebration ticket (default taken).*
+- **OQ-214 Many credits at once and long absences.** Default: one history read of up to 50 rows from the newest; the
+  title sums every qualifying credit newer than the marker within those rows; at most four reason lines (a check-in
+  pair counts as one line), the rest fold into "and N more" with a **See history** link. When the marker is not among
+  those 50 rows (a long absence), only the credits in those rows are celebrated and the marker moves to the newest;
+  older credits stay in the history only. Alternative: when the marker is missing, move it silently with no pop-up.
+  *Blocks: the celebration ticket (default taken).*
+- **OQ-215 When the marker moves; several tabs.** Default: the marker moves when the pop-up **opens**, written by the
+  one visible tab that opens it, so another tab of the same browser never shows the same credits; a reload while it
+  is open does not show it again. Alternative: move it on close (a reload re-shows it, but two tabs can both open it).
+  *Blocks: the celebration ticket (default taken).*
+
+New questions get the next free number (OQ-216).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-11 | D187 (Ming, solo): PTS-08 leaves Admins out of the monthly ranking, read from the `members.tier` snapshot (extends D127; never authorization); an Admin viewer has no own-rank row. §2 *Member* and PTS-08 amended. |
+| 2026-12-11 | Cookie celebration added from Ming's idea; Ming chose design B and browser storage ("chọn B, lưu trên trình duyệt, tạo ticket và mở PR"; mockup `docs/art/mockups/cookie-celebration.html`): new PTS-14, a centred pixel pop-up in the NTF-02 style with cookie rain, a total title ("+7 cookies!") and grouped reason lines, closed by "Yay!", × or Esc. UI only: built from the own balance, own history and public settings reads; no new API, no migration. Marker in localStorage per account and org, set without a pop-up on first use; positive credits only (never debits or reversals); points on only; never stacked; reduced motion and dialog semantics; never over a dialog or a focused field; What's new first. Check-in rows show the work date only (D180). PTS status and phases, PTS-05, SHL-01 (header balance and pop-up bullets) and NTF-02 *Shell placement* amended. OQ-212 to OQ-215 opened with PM defaults, taken for the first build since Ming asked for the ticket and PR now. |
+| 2026-12-11 | Cookie rules entry points changed (D188, Ming after the SIM-200 design review): the header cookie balance keeps linking to My Portal → Cookies (OQ-208 back from alternative (b)); "Monthly ranking" and "Cookie rules" become a pair of shortcut cards under the cookie card and on the Missions page (mockup `docs/art/mockups/cookie-entry-points.html`). SHL-01, PTS-05, PTS-13 and OQ-208 amended. |
+| 2026-12-11 | Cookie rules page added from Ming's idea ("tôi muốn có page dành cho các rule cookie đang được set. có nút truy cập rule trên cookie"): new PTS-13, a member page listing what earns cookies (first and early check-in, on-time return, profile complete, Send a cookie, missions, grants) and what costs cookies (lounge queue, upload and skip with the refund rules, wardrobe shop), built from the existing member-readable reads (public settings, missions, wardrobe items); no new API, no migration; grant limits stay hidden. PTS status and phases, PTS-05 cookie card and SHL-01 header balance amended. OQ-205 to OQ-211 opened with PM defaults and answered the same day (Ming: "theo mặc định hết", D185); OQ-208 then changed to alternative (b): the header balance links straight to the rules page (Ming: "b"). SHL-01 amended. |
+| 2026-12-10 | BUG-023 rework (Ming chose design A): NTF-02 Presentation describes the office-scene card (scene band, tile strip, version chip, serif accent, square list markers, footer hint, pixel "Got it"); the Admin publish form gets placeholders and a body helper line. Behaviour unchanged. |
+| 2026-12-10 | BUG-023 (Ming: popup, not banner): OQ-170 answered with alternative (1). NTF-02 and SHL-01: the announcement opens as a modal "What's new" popup on page load (provider mount only, never over work in an open tab; a cross-tab close or withdraw closes it) instead of a top strip; full body in a scroll region, "×", "Got it" and Esc store the close, a backdrop click does nothing; no "Show more". Publish confirmation and Admin preview wording follow. The help-button entry, API and close/reset rules are unchanged. |
+| 2026-12-10 | D179 (Ming: "ok đồng ý"): the points currency is shown as Cookie / Cookies with a pixel cookie icon; kudos becomes "Send a cookie"; the My Portal tab becomes "Cookies". Display only: code, API, error codes, URLs, DB and ledger sources keep `points`, no migration. New PTS-11; PTS title and constraints, PTS-02, PTS-05 to PTS-10, POR-01, SHL-05, NTF-01, VIS-06, §4 PointsLedger and §10 (per-org currency name stays out) amended. OQ-186 to OQ-189 opened with PM defaults. Runs after SIM-176 / SIM-177. |
+| 2026-12-10 | D180 (Ming: "tách 2 rule riêng để biết có checkin là được và sớm thì được thêm cookie"): PTS-04 gains a first check-in rule (`checkin`, any time) beside the early check-in rule, which becomes the bonus on top. Needs an expand migration (ledger source, settings columns). PRE intro and PRE check-in bullet, VIS constraints, §4 PointsSettings and PointsLedger, PTS-02, PTS-05 and PTS-10 amended. OQ-190 to OQ-193 opened with PM defaults (OQ-193 touches D78 / PTS-10 and needs Ming's explicit answer). |
+| 2026-12-10 | D181 (Ming: "theo mặc định hết"): OQ-186 to OQ-193 answered with their defaults (Cookies wording everywhere a person reads it, kudos value unchanged, browser-cookie note on the card, 16×16 icon on member screens, `checkin` rule off by default and 2 points, two ledger rows, first check-in only with no back-fill, attendance trade-off accepted within the D164 limits). Tickets SIM-189 to SIM-192. |
+| 2026-12-10 | D183 (Ming: "theo mặc định hết"): OQ-194 answered with option (a) from the architect consult (it had no PM default); OQ-195 to OQ-204 answered with their defaults. A restart loses paid pending items with no refund (OQ-196 default; the architect's persisted-charges alternative was not taken). |
+| 2026-12-10 | Music costs cookies (Ming, cookies x music brainstorm; D182): new PTS-12. The PRE-15 "no member skip" rule is dropped: a member checked in to the lounge skips another member's playing item for a flat skip price (default 2, no cap), their own for free; the skipped owner gets 50% of what they paid back; skips are anonymous. Charged on add: library pick = queue price (1), lounge upload = upload + queue price (2); 422 `not_enough_points`, checked before any Drive or DB write. Free while points are off. Admin sets the three prices (0–1000, 0 = free) on Configurations → Cookies. Admin remove stays free; jukebox unchanged. Music spend and refund rows are excluded from earned totals and the ranking. PRE-15 (Add, Member upload, Order, new Member skip, Remove, Queue panel, Queue storage, day end), §4 Music playback, PointsSettings and PointsLedger, PTS constraints and phases, PTS-01, PTS-02, PTS-03, PTS-05, PTS-08 amended. OQ-194 to OQ-204 opened (OQ-194, ledger versus in-memory queue ordering, has no PM default). |
+| 2026-12-09 | D177 (Ming, music follow-up): OQ-155 answered with its alternative, lounge members of every tier upload MP3 from the queue panel (PRE-15 *Member upload*); no server-side YouTube download (§9), YouTube embed deferred (§10); uploader and upload time shown on the Music page and in the lounge; Music page gets Delete (PRE-13; amends OQ-154 / D174 "hide, never delete"); MusicTrack gains `deleted at` / `deleted by`; OQ-178 to OQ-185 answered with their defaults; per-file limit raised to 15 MB (OQ-152). |
+| 2026-12-09 | NTF-02 org announcement banner added from Ming's idea (2026-12-09): an Admin of the org (D86 grant included) publishes a plain-text banner to every member of that org (R6); at most one current announcement; it shows at the top of the content area on every signed-in page until the member closes it (closed state per org, `sub` and announcement, on the server); a new announcement resets it; no backlog; withdraw, no edit, no expiry; idempotent publish (request id, as D168); audit on publish and withdraw; live via a data-free `announcement` signal on the member streams (D93). SHL-01, SHL-05 (sixth sub-entry), §4 Announcement and AnnouncementDismissal rows, §9 notification line and §10 (seasonal banners clarified as unrelated; announcement extras) amended. OQ-166 to OQ-176 opened with PM defaults. No decision recorded yet. Same day, after Ming's framing ("What's new" / release notes shown on opening the app after each version update): NTF-02 renamed "Announcement banner (What's new)", Problem quotes Ming; title + optional version label + body up to 2,000 code points with "Show more" (OQ-170); first shown on the next app open, until closed (OQ-166); no realtime push (OQ-168 default changed); "What's new" label (OQ-171); re-read from the help button's "What's new" entry (OQ-174 default changed); OQ-172 default kept; OQ-177 opened on sender level (org Admin / platform-wide / both / shipped with the build). Same day, OQ-177 answered (Ming: "chọn (a) Admin mỗi org tự đăng cho org mình."; D182): each org's Admin publishes for their own org (R6, D86 unchanged); the "shipped with the build" branching is removed from NTF-02 and the §4 Announcement row; closes stay keyed by (org, `sub`, announcement id), a new announcement has a new id (the reset); OQ-167, OQ-169, OQ-173, OQ-175 and the SHL-05 Announcements sub-entry apply; a platform-wide write stays in §10, not built. |
+| 2026-12-08 | D173 (Ming, music room brainstorm): new PRE-13 music library and listening, PRE-14 phase B jukebox fixture (Admin-run, distance falloff, built first) and PRE-15 phase C music lounge (shared FIFO queue for every checked-in tier). LAY-07 adds the `jukebox` library key; ROO-03 stops a disabled room's music; data model adds MusicTrack, JukeboxPlaylistEntry, the Room music lounge mark and the not-stored Music playback row; PRE-11 / D157 "no sounds" amended for music only; §9 and §10 music lines; OQ-152 to OQ-165 open with defaults. |
+| 2026-12-08 | D174 (Ming, music answers): MP3 and MP4 uploads, 1 GB per org, tracks hidden never deleted, 10 pending lounge items per member, only Admins remove queue items, lounge queue in memory (restart loss accepted), walls ignored by falloff, a lounge heard only by members checked in there, a hidden tab keeps playing, a mute button in the top-right corner of the map, music ahead of the points tickets. |
 | 2026-12-08 | D170 (BUG-022, Ming: "Keep until check-out"): PRE-09 positions are no longer cleared by a reload, a new page load or 60 s without an open room stream; OQ-120 and OQ-126 re-answered; a sit spot stays held while its sitter's position lives. Amends D152's OQ-120/OQ-126 defaults. |
 | 2026-12-08 | D160–D166 (Ming, points brainstorm): new §6 PTS points feature moves out of §10. PTS-01 append-only ledger (unique (org, member, source, ref), no balance column), PTS-02 Admin switch (default off) and settings on Configurations → Points, PTS-03 Manager+ grants within Admin limits and Admin reversals, PTS-04 auto rules (early first check-in before the org cutoff, on-time device return, profile complete), PTS-05 My Portal → Points tab, PTS-06 missions with external links and bulk approval, PTS-07 kudos with weekly budget and pair limit, PTS-08 monthly earned ranking per org plus the account's own cross-org total built in the browser, PTS-09 wardrobe shop (priced items, permanent unlocks), PTS-10 privacy and fairness. D78 amended for early check-in only (D164); points rule next to R6 (D161). §4 (WardrobeItem price; PointsSettings, PointsLedger, Mission, MissionClaim, Kudos, WardrobeUnlock; Presence note), MEM-01, POR-01, DSH-01, SYS-01, SYS-03, SHL-05, NTF-01, PRE intro and PRE-03, VIS intro, constraints and VIS-06, §8, §9, §10 amended. OQ-70 flagged as linked; OQ-136 to OQ-151 opened with PM defaults. |
 | 2026-12-08 | D156–D159 (Ming, M-108 to M-111): PRE-10 presence status (four fixed statuses, icon only, on the presence row), PRE-11 emote reactions (five emotes, `wave` animation, in-memory, data-free signal) and PRE-12 find a colleague (seat-based) move from §10 into scope, P3; SIM-092 dropped as a duplicate of PRE-08 history paging; hand props for statuses stay in §10. |

@@ -329,4 +329,78 @@ describe("org_access_denied", () => {
       error: { code: "unknown" },
     });
   });
+
+  describe("superAdmin mapping", () => {
+    const json = (body: unknown, status: number) =>
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { "Content-Type": "application/json" },
+      });
+    const body = (access?: string) => ({
+      sub: "s",
+      email: "a@b.co",
+      org: "o",
+      tier: "admin",
+      ...(access === undefined ? {} : { access }),
+    });
+    it("readMeResult sets superAdmin only for access super_admin", async () => {
+      const sa = await readMeResult(json(body("super_admin"), 200));
+      expect(sa).toMatchObject({ me: { superAdmin: true } });
+      for (const access of ["member", undefined]) {
+        const out = await readMeResult(json(body(access), 200));
+        expect((out as { me: object }).me).not.toHaveProperty("superAdmin");
+      }
+    });
+    it("viewForMe carries the flag through, and omits it otherwise", () => {
+      const me = { tier: "admin" as const, email: "a@b.co" };
+      expect(viewForMe({ status: 200, me: { ...me, superAdmin: true } })).toMatchObject({
+        kind: "ready",
+        superAdmin: true,
+      });
+      expect(viewForMe({ status: 200, me })).not.toHaveProperty("superAdmin");
+    });
+  });
+});
+
+describe("announcement field (NTF-02)", () => {
+  const json = (body: unknown) =>
+    new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  const base = { sub: "s", email: "a@b.co", org: "o", tier: "user" };
+  const ann = {
+    id: "0190a000-0000-7000-8000-000000000001",
+    title: "t",
+    versionLabel: null,
+    body: "b",
+    publishedAt: "2026-12-10T00:00:00.000000Z",
+    closed: false,
+  };
+
+  it("readMeResult passes announcement through, null as null, absent as absent", async () => {
+    const withObj = await readMeResult(json({ ...base, announcement: ann }));
+    expect(withObj.network ? null : withObj.me?.announcement).toEqual(ann);
+    const withNull = await readMeResult(json({ ...base, announcement: null }));
+    expect(withNull.network ? undefined : withNull.me?.announcement).toBeNull();
+    const absent = await readMeResult(json(base));
+    expect(absent.network ? true : "announcement" in absent.me!).toBe(false);
+  });
+
+  it("malformed announcement is dropped and the gate still reaches ready", async () => {
+    const res = await readMeResult(json({ ...base, announcement: { id: "X", title: 1 } }));
+    expect(res.network ? true : "announcement" in res.me!).toBe(false);
+    expect(viewForMe(res).kind).toBe("ready");
+  });
+
+  it("viewForMe copies the field only when present", () => {
+    const me = { tier: "user" as const, email: "a@b.co" };
+    expect(viewForMe({ status: 200, me: { ...me, announcement: ann } })).toMatchObject({
+      announcement: ann,
+    });
+    expect(viewForMe({ status: 200, me: { ...me, announcement: null } })).toMatchObject({
+      announcement: null,
+    });
+    expect("announcement" in viewForMe({ status: 200, me })).toBe(false);
+  });
 });

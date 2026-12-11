@@ -4,7 +4,10 @@ import { useLayoutEffect } from "react";
 import { applyFollow, type FollowEls, type FollowPoint } from "@/lib/sprites/follow";
 import type { Emote } from "@/lib/realtime/emotes";
 import { EMOTE_BOX } from "@/lib/sprites/emote-layout";
-import { TAG_H, tagWidth } from "@/lib/sprites/tag-layout";
+import { pillWidth, TAG_H, tagWidth } from "@/lib/sprites/tag-layout";
+import type { PresenceStatus } from "@/lib/presence/status";
+import { presenceCopy } from "../copy/presence";
+import { StatusPill } from "../presence/StatusPill";
 import { EmoteBadge } from "./EmoteBadge";
 import { BUBBLE_H, CloudBody, CloudTail, bubbleWidth } from "./SeatOverlay";
 
@@ -28,6 +31,7 @@ export function FollowTags({
     id: string;
     name: string;
     bubble?: string;
+    status?: PresenceStatus;
     emote?: { emote: Emote; seq: number };
   }[];
   store: FollowStore;
@@ -42,6 +46,7 @@ export function FollowTags({
       {seats.map((s) => {
         const width = s.bubble ? bubbleWidth(s.bubble) : 0;
         const tagW = tagWidth(s.name).width;
+        const pillW = s.status ? pillWidth(presenceCopy.status.pill[s.status]) : 0;
         return (
           <span key={s.id} className="contents">
             <span
@@ -55,6 +60,8 @@ export function FollowTags({
                     bubbleW: width,
                     bubbleH: BUBBLE_H,
                     tagW,
+                    pill: null,
+                    pillW,
                     emote: null,
                   });
                 else store.els.delete(s.id);
@@ -65,6 +72,18 @@ export function FollowTags({
               <span data-marker="dot" className="size-2 shrink-0 rounded-full bg-current" />
               <span>{s.name}</span>
             </span>
+            {s.status ? (
+              <StatusPill
+                status={s.status}
+                width={pillW}
+                data-follow-pill={s.id}
+                ref={(el) => {
+                  const e = store.els.get(s.id);
+                  if (e) e.pill = el;
+                }}
+                className="invisible top-0 left-0 -translate-x-1/2 -translate-y-full"
+              />
+            ) : null}
             {s.bubble ? (
               <span
                 aria-hidden="true"

@@ -39,6 +39,8 @@ type Props = {
   exportName?: string;
   /** Extra controls beside the Capture button (check-in: "Back to my seat"). */
   mapActions?: ReactNode;
+  /** Drawn over the map's top-right corner (check-in: the mute button). */
+  topRight?: ReactNode;
 };
 
 type Fit = { key: string; floor: Zoom } | null;
@@ -64,6 +66,7 @@ export function RoomMapSection({
   fitKey,
   exportName,
   mapActions,
+  topRight,
 }: Props) {
   const [zoom, setZoom] = useState<Zoom>(defaultZoom);
   const [fit, setFit] = useState<Fit>(null);
@@ -119,6 +122,7 @@ export function RoomMapSection({
         zoomPlacement={zoomPlacement}
         exportName={exportName}
         mapActions={mapActions}
+        topRight={topRight}
         {...fitProps}
       />
     );

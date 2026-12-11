@@ -2,7 +2,7 @@ import type { SpriteManifest } from "./types";
 import type { Zoom } from "./layout";
 import { TILE, type Rect } from "./placement";
 import { emoteRect } from "./emote-layout";
-import { TAG_H } from "./tag-layout";
+import { PILL_H, TAG_H } from "./tag-layout";
 import { walkerOps, type Who, type WalkFrame } from "./walk";
 import { screenEdge } from "./zoom";
 
@@ -43,6 +43,9 @@ export type FollowEls = {
   /** The bubble's height and the tag's width, estimated (the emote layout avoids both). */
   bubbleH: number;
   tagW: number;
+  /** The status pill (PRE-10) above the tag, and its width (the emote layout avoids it). */
+  pill?: FollowEl | null;
+  pillW?: number;
   /** The emote badge (PRE-11), placed beside or above the tag like a seated one. */
   emote?: FollowEl | null;
 };
@@ -54,7 +57,8 @@ const put = (el: FollowEl, x: number, y: number) => {
 
 /**
  * Writes the positions straight to the elements, no React state. The tag is centred (its box carries a -50% / -100%
- * translate) with its bottom just above the head; the bubble sits above the tag, kept inside the area.
+ * translate) with its bottom just above the head; the status pill sits right above the tag and the bubble above
+ * the pill (or the tag), kept inside the area.
  * Elements without a point are hidden.
  */
 export function applyFollow(
@@ -67,16 +71,24 @@ export function applyFollow(
     const p = at.get(seatId);
     if (!p) {
       e.tag.style.visibility = "hidden";
+      if (e.pill) e.pill.style.visibility = "hidden";
       if (e.bubble) e.bubble.style.visibility = "hidden";
       if (e.emote) e.emote.style.visibility = "hidden";
       continue;
     }
     const tagY = p.y - FOLLOW_GAP;
     put(e.tag, p.x, tagY);
+    const pillBottom = tagY - TAG_H - FOLLOW_GAP;
+    let pillRect: Rect | null = null;
+    if (e.pill) {
+      const w = e.pillW ?? 0;
+      put(e.pill, p.x, pillBottom);
+      pillRect = { x: p.x - w / 2, y: pillBottom - PILL_H, w, h: PILL_H };
+    }
     let bubbleRect: Rect | null = null;
     if (e.bubble) {
       const left = Math.max(0, Math.min(p.x - e.bubbleW / 2, area.w - e.bubbleW));
-      const bottom = Math.max(0, tagY - TAG_H - FOLLOW_GAP);
+      const bottom = Math.max(0, pillRect ? pillRect.y - FOLLOW_GAP : pillBottom);
       put(e.bubble, left, bottom);
       bubbleRect = { x: left, y: bottom - e.bubbleH, w: e.bubbleW, h: e.bubbleH };
     }
@@ -84,6 +96,7 @@ export function applyFollow(
       const r = emoteRect({
         anchor: { x: p.x, y: p.y },
         tag: { x: p.x - e.tagW / 2, y: tagY - TAG_H, w: e.tagW, h: TAG_H },
+        pill: pillRect,
         bubble: bubbleRect,
         area,
       });

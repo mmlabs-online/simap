@@ -6,7 +6,9 @@ import { resolveLayout } from "@/lib/sprites/resolve-layout";
 import { LAYOUT_LIMITS, checkLayoutRulesSpec, type LayoutRuleCode } from "@/lib/validate/layout";
 import { writeAudit } from "@/server/audit/write";
 import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
+import { JUKEBOX_KEY } from "@/lib/sprites/jukebox";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { stopJukebox } from "@/server/music/playback";
 import { SPEC_COLS, specRowOf, type SpecRow } from "@/server/map-items/map-items";
 import { readLayoutRows } from "./layout";
 
@@ -57,7 +59,7 @@ export async function saveRoomLayout(
   roomId: string,
   value: LayoutSaveValue,
 ): Promise<SaveResult> {
-  return inTx(pool, async (c) => {
+  const result = await inTx(pool, async (c) => {
     const { rows: rooms } = await orgQuery<{ layout_version: number; code: string }>(
       c,
       scope,
@@ -266,6 +268,11 @@ export async function saveRoomLayout(
     if (!out) throw refuse(404, "not_found");
     return out;
   });
+  // A save that leaves no jukebox stops its playback after the commit (PRE-14); moving it keeps it playing.
+  if (result.ok && !value.fixtures.some((f) => f.sprite === JUKEBOX_KEY)) {
+    await stopJukebox(scope.orgId, roomId);
+  }
+  return result;
 }
 
 /**

@@ -42,6 +42,8 @@ const same = (m: Motion, t: RemoteTarget) =>
  * restart on a re-read); a new one walks from where the character is (re-routing from the tile being entered), or
  * jumps with reduced motion or when `busy` and the running remote walks already fill `MAX_WALKERS`. A target that is
  * invalid on this grid, or no target, puts the character back at its seat.
+ * `known`: the seats this viewer has already seen at rest; a character first seen with a target (a reload, a return to
+ * the page) is placed there with no walk, since where it came from is not known. Absent: every seat counts as known.
  */
 export function reconcile(
   prev: ReadonlyMap<string, Motion>,
@@ -49,6 +51,7 @@ export function reconcile(
     targets: Readonly<Record<string, RemoteTarget>>;
     present: ReadonlySet<string>;
     who: (seatId: string) => Who | null;
+    known?: ReadonlySet<string>;
   },
   c: Ctx & { busy: number },
 ): Map<string, Motion> {
@@ -66,13 +69,19 @@ export function reconcile(
       continue;
     }
     const mine = base !== null && running(base, c.now);
+    const unseen = base === null && input.known !== undefined && !input.known.has(seatId);
     const noSlot = !mine && walking >= MAX_WALKERS;
     const r = moveTo(
       base ?? atSeat(seatId, who),
       t.sit
         ? { kind: "sit", spot: { x: t.x, y: t.y } }
         : { kind: "goto", tile: { x: t.x, y: t.y } },
-      { grid: c.grid, now: c.now, reduced: c.reduced || noSlot, transition: c.transition },
+      {
+        grid: c.grid,
+        now: c.now,
+        reduced: c.reduced || noSlot || unseen,
+        transition: c.transition,
+      },
     );
     let next: Motion | null = r.motion;
     if (!r.outcome.ok) {

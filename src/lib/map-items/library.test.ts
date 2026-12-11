@@ -24,9 +24,9 @@ describe("map item library", () => {
     expect(libraryItem("cabinet.filing")?.fixedSize).toBe(false);
   });
 
-  it("LIBRARY_ITEMS is desk.single, the palette fixtures, the floors, then chair.office (78 rows)", () => {
-    expect(LIBRARY_ITEMS).toHaveLength(78);
-    expect(new Set(keys).size).toBe(78);
+  it("LIBRARY_ITEMS is desk.single, the palette fixtures, the floors, then chair.office (84 rows)", () => {
+    expect(LIBRARY_ITEMS).toHaveLength(84);
+    expect(new Set(keys).size).toBe(84);
     expect(keys[0]).toBe("desk.single");
     expect(keys.slice(-5)).toEqual([
       "floor.xmas.holly.sparse",
@@ -35,8 +35,38 @@ describe("map item library", () => {
       "floor.xmas.snow",
       "chair.office",
     ]);
-    expect(LIBRARY_ITEMS.filter((i) => i.kind === "fixture")).toHaveLength(54);
+    expect(LIBRARY_ITEMS.filter((i) => i.kind === "fixture")).toHaveLength(60);
     expect(Object.isFrozen(LIBRARY_ITEMS)).toBe(true);
+  });
+
+  it("SIM-178 decor keys: rug 2x1, picture.wall 1x1 directional, plant.cactus/plant.tall/counter.coffee 1x1; all fixtures, resizable; names = mapItemName", () => {
+    const want: [string, string, number, number, boolean][] = [
+      ["rug", "rug", 2, 1, false],
+      ["picture.wall", "picture", 1, 1, true],
+      ["plant.cactus", "plant", 1, 1, false],
+      ["plant.tall", "plant", 1, 1, false],
+      ["counter.coffee", "counter", 1, 1, false],
+    ];
+    for (const [key, group, w, h, directional] of want) {
+      expect(libraryItem(key), key).toEqual({
+        builtinKey: key,
+        name: mapItemName(key),
+        group,
+        w,
+        h,
+        kind: "fixture",
+        directional,
+        fixedSize: false,
+      });
+    }
+    expect([REGISTRY["rug"]!.blocks, REGISTRY["rug"]!.layer]).toEqual([false, "floor"]);
+    for (const k of ["plant.cactus", "plant.tall", "counter.coffee"]) {
+      expect([REGISTRY[k]!.blocks, REGISTRY[k]!.shadow], k).toEqual([true, true]);
+    }
+    expect([REGISTRY["picture.wall.s"]!.tiles, REGISTRY["picture.wall.s"]!.blocks]).toEqual([
+      null,
+      false,
+    ]);
   });
 
   it("SIM-135 library keys: 18 floor items, kind floor, 1x1, fixedSize, not directional, name = mapItemName(key)", () => {
@@ -73,7 +103,7 @@ describe("map item library", () => {
   });
 
   it("names are unique under deviceTypeKey and at most 60 chars; groups at most 40", () => {
-    expect(new Set(LIBRARY_ITEMS.map((i) => deviceTypeKey(i.name))).size).toBe(78);
+    expect(new Set(LIBRARY_ITEMS.map((i) => deviceTypeKey(i.name))).size).toBe(84);
     for (const i of LIBRARY_ITEMS) {
       expect(i.name.length).toBeLessThanOrEqual(MAP_ITEM_LIMITS.name);
       expect(i.group.length).toBeGreaterThan(0);
@@ -106,6 +136,19 @@ describe("map item library", () => {
     expect(pick("floor.wood")).toEqual(["floor", false, true]);
     expect(pick("chair.office")).toEqual(["chair", true, true]);
     expect(pick("prop.mug")).toEqual(["fixture", false, false]);
+  });
+
+  it("jukebox is a resizable 1 x 1 non-directional fixture in group music (SIM-153)", () => {
+    const i = libraryItem("jukebox")!;
+    expect([i.kind, i.group, i.w, i.h, i.directional, i.fixedSize]).toEqual([
+      "fixture",
+      "music",
+      1,
+      1,
+      false,
+      false,
+    ]);
+    expect(REGISTRY["jukebox"]!.blocks).toBe(true);
   });
 
   it("libraryItem returns null for avatar.body.front, device.pc, desk.pair and unknown keys", () => {

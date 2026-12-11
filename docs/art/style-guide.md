@@ -165,8 +165,9 @@ Source column: **draw** = in-house; **adapt** = start from a free pack that pass
 | Devices (D37) | `device.monitor`, `device.monitor.dual`, `device.pc`, `device.laptop`, `device.phone`, `device.other` | sub-tile props | 1 (+ facing) | adapt / draw phone |
 | Desk props | `prop.keyboard`, `prop.mouse`, `prop.mug` (+ `fx.steam.0..2`, GAME-009), `prop.papers` | sub-tile | 1 | draw |
 | Storage | `cabinet.filing`, `shelf.books`, `rack.server` | 1×1–2×1 | 1 | adapt / draw rack |
-| Meeting / lounge | `table.meeting`, `table.coffee`, `sofa`, `whiteboard`, `lamp.floor` | various | 1–2 | adapt / draw whiteboard |
-| Plants | `plant.small`, `plant.large` | 1×1 | 1 | adapt |
+| Meeting / lounge | `table.meeting`, `table.coffee`, `sofa`, `whiteboard`, `lamp.floor`, `jukebox` | various | 1–2 | adapt / draw whiteboard |
+| Plants | `plant.small`, `plant.large`, `plant.cactus`, `plant.tall` | 1×1 | 1 | adapt / draw |
+| Decor (SIM-178) | `rug` (2×1, floor layer, non-blocking), `picture.wall` (sub-tile, wall-mounted like `clock.wall`), `counter.coffee` (coffee machine on a small counter, 1×1) | 2×1 / sub-tile / 1×1 | 1 (`picture.wall` n/e/s/w) | draw |
 | Circulation | `stairs`, `elevator` | 2×2 | 1 | draw |
 | Markers | `marker.blocked` (area), `label.sign` | 1×1 | 1 | draw |
 | Overlays | `state.cannot`, `state.pending`, `state.mine.tint` | sub-tile | 1 | draw |
@@ -389,3 +390,13 @@ off-palette colours of the committed atlas and exits 1 if any.
 2. Add a row to `assets/art/CREDITS.md` before using any pixel of the pack.
 3. After adapting, the sprite follows this guide (palette, outline, light) so mixed sources look like one set.
 4. The in-app Credits page reads `CREDITS.md`.
+
+### Cookie icon (SIM-189)
+
+`public/sprites/cookie.png` is a one-off 16x16 icon outside the atlas, built by `pnpm sprites:cookie`
+(`scripts/sprites/cookie.mjs`; review sheet in `.cache/sprites/cookie-preview.png`). Colours come from the section 3
+table, no new colour: outline `#2a3140`, dough `#c9a27a` and shade `#a5805c` (Wood furniture), chips `#3a2a20`
+(Gingerbread chocolate). Shown at 1x or 2x, `image-rendering: pixelated`, decorative, always next to text.
+
+SIM-200 adds `public/sprites/trophy.png` (Monthly ranking card) from the same generator, same rules: outline `#2a3140`,
+gold `#d4b46a` and light `#e3cc8f` (Gold 2027), shade `#a5805c` (Wood furniture).

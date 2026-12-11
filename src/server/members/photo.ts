@@ -14,6 +14,7 @@ import {
   type ImageRefusal,
 } from "@/server/drive/image-flow";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
+import { grantProfileCompleteIfMet } from "@/server/points/auto";
 import type { Db } from "./manage";
 
 export type PhotoRefusal = ImageRefusal | { ok: false; status: 409; code: "not_allowed" };
@@ -113,6 +114,7 @@ export async function setOwnPhoto(
           bytes: photo.bytes.length,
         },
       });
+      await grantProfileCompleteIfMet(c, scope, id);
       return rows[0].photo_version;
     });
   } catch (err) {

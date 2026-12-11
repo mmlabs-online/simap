@@ -1,6 +1,5 @@
 import "server-only";
-import type { OptionPatchValue } from "@/lib/character-options/types";
-import type { WardrobeItemDto, WardrobeSlot } from "@/lib/wardrobe/types";
+import type { WardrobeItemDto, WardrobeItemPatchValue, WardrobeSlot } from "@/lib/wardrobe/types";
 import { writeAudit } from "@/server/audit/write";
 import {
   Abort,
@@ -13,13 +12,13 @@ import {
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { ITEM_COLS, itemToDto, listSlotItems, type ItemRow } from "./wardrobe";
 
-/** Rename and/or hide or show. Items are never deleted (D136); hiding the last visible item is allowed (A4). */
+/** Rename, hide or show, and set or clear the price (never touches existing unlocks). Items are never deleted (D136); hiding the last visible item is allowed (A4). */
 export function updateWardrobeItem(
   db: Db,
   scope: OrgScope,
   actorSub: string,
   id: string,
-  v: OptionPatchValue,
+  v: WardrobeItemPatchValue,
 ): Promise<EditResult<WardrobeItemDto>> {
   return inTx(db, scope, async (c) => {
     const { rows } = await orgQuery<ItemRow>(
@@ -33,13 +32,14 @@ export function updateWardrobeItem(
     const fields: string[] = [];
     if (v.name !== undefined && v.name !== cur.name) fields.push("name");
     if (v.hidden !== undefined && v.hidden !== cur.hidden) fields.push("hidden");
+    if (v.price !== undefined && v.price !== cur.price) fields.push("price");
     if (fields.length === 0) return itemToDto(cur);
     const { rows: up } = await orgQuery<ItemRow>(
       c,
       scope,
-      `update wardrobe_items set name = $3, hidden = $4, updated_at = now()
+      `update wardrobe_items set name = $3, hidden = $4, price = $5, updated_at = now()
        where org_id = $1 and id = $2 returning ${ITEM_COLS}`,
-      [id, v.name ?? cur.name, v.hidden ?? cur.hidden],
+      [id, v.name ?? cur.name, v.hidden ?? cur.hidden, v.price !== undefined ? v.price : cur.price],
     );
     await writeAudit(c, scope, {
       actorSub,
@@ -52,6 +52,7 @@ export function updateWardrobeItem(
         fields,
         ...(fields.includes("name") && { name: { from: cur.name, to: v.name } }),
         ...(fields.includes("hidden") && { hidden: v.hidden }),
+        ...(fields.includes("price") && { price: { from: cur.price, to: v.price } }),
       },
     });
     return itemToDto(up[0]!);

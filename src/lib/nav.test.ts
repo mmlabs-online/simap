@@ -8,6 +8,9 @@ import {
   navItemsFor,
   roomDetailHref,
   roomEditorHref,
+  ANNOUNCEMENTS_PATH,
+  MUSIC_PATH,
+  POINTS_PATH,
   THEME_PATH,
 } from "./nav";
 
@@ -47,9 +50,26 @@ describe("navItemsFor", () => {
   it("configurations and its children are admin only", () => {
     expect(ids("admin")).toContain("configurations");
     for (const tier of ["manager", "user"] as const)
-      for (const id of ["configurations", "deviceTypes", "mapItems", "characters", "theme"])
+      for (const id of [
+        "configurations",
+        "deviceTypes",
+        "mapItems",
+        "characters",
+        "theme",
+        "music",
+        "points",
+        "announcements",
+      ])
         expect(ids(tier)).not.toContain(id);
-    for (const id of ["deviceTypes", "mapItems", "characters", "theme"])
+    for (const id of [
+      "deviceTypes",
+      "mapItems",
+      "characters",
+      "theme",
+      "music",
+      "points",
+      "announcements",
+    ])
       expect(ids("admin")).not.toContain(id);
   });
   it("configurations children in spec order", () => {
@@ -61,8 +81,18 @@ describe("navItemsFor", () => {
       "mapItems",
       "characters",
       "theme",
+      "music",
+      "points",
+      "announcements",
     ]);
-    expect(group.children!.at(-1)).toMatchObject({ href: THEME_PATH, icon: "contrast" });
+    expect(group.children!.at(-3)).toMatchObject({ href: MUSIC_PATH, icon: "library_music" });
+    expect(group.children!.at(-2)).toMatchObject({ href: POINTS_PATH, icon: "star" });
+    expect(group.children!.at(-1)).toMatchObject({
+      href: ANNOUNCEMENTS_PATH,
+      icon: "auto_awesome",
+    });
+    expect(POINTS_PATH).toBe("/configurations/points");
+    expect(MUSIC_PATH).toBe("/configurations/music");
     expect(THEME_PATH).toBe("/configurations/theme");
   });
   it("child hrefs keep their URLs", () => {
@@ -72,6 +102,9 @@ describe("navItemsFor", () => {
       "/map-items",
       "/characters",
       "/configurations/theme",
+      "/configurations/music",
+      "/configurations/points",
+      "/configurations/announcements",
     ]);
   });
   it("rail items keep seatMGT order", () => {
@@ -123,6 +156,9 @@ describe("isGroupActive", () => {
       "/characters",
       "/configurations",
       "/configurations/theme",
+      "/configurations/music",
+      "/configurations/points",
+      "/configurations/announcements",
     ])
       expect(isGroupActive(group, p), p).toBe(true);
     for (const p of ["/device-typesx", "/configurationsx", "/rooms", "/"])
@@ -142,6 +178,9 @@ describe("configurationItemsFor", () => {
       "mapItems",
       "characters",
       "theme",
+      "music",
+      "points",
+      "announcements",
     ]);
     expect(configurationItemsFor("manager")).toEqual([]);
     expect(configurationItemsFor("user")).toEqual([]);
@@ -208,5 +247,41 @@ describe("deviceDetailHref", () => {
     const portal = navItemsFor("user").find((i) => i.id === "portal")!;
     expect(isActive(portal, "/portal")).toBe(true);
     expect(isActive(portal, "/requests")).toBe(false);
+  });
+});
+
+describe("missions nav entry (PTS-06)", () => {
+  it("missions active on /missions/rules and /missions/ranking, not on /mission", () => {
+    const missions = navItemsFor("user", { pointsOn: true }).find((i) => i.id === "missions")!;
+    expect(isActive(missions, "/missions/rules")).toBe(true);
+    expect(isActive(missions, "/missions/ranking")).toBe(true);
+    expect(isActive(missions, "/mission")).toBe(false);
+  });
+
+  const TIERS = ["user", "manager", "admin"] as const;
+  it("missions is hidden by default and when pointsOn is false (every tier)", () => {
+    for (const tier of TIERS) {
+      expect(ids(tier)).not.toContain("missions");
+      expect(navItemsFor(tier, { pointsOn: false }).map((i) => i.id)).not.toContain("missions");
+      expect(navItemsFor(tier, {}).map((i) => i.id)).not.toContain("missions");
+    }
+  });
+  it("with pointsOn, missions sits right after portal for user, manager and admin; href /missions, icon flag", () => {
+    for (const tier of TIERS) {
+      const items = navItemsFor(tier, { pointsOn: true });
+      const at = items.findIndex((i) => i.id === "missions");
+      expect(at).toBeGreaterThan(0);
+      expect(items[at - 1].id).toBe("portal");
+      expect(items[at].href).toBe("/missions");
+      expect(items[at].icon).toBe("flag");
+    }
+  });
+  it("pointsOn does not change any other item", () => {
+    for (const tier of TIERS) {
+      const on = navItemsFor(tier, { pointsOn: true })
+        .map((i) => i.id)
+        .filter((id) => id !== "missions");
+      expect(on).toEqual(ids(tier));
+    }
   });
 });

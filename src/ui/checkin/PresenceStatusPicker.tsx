@@ -1,11 +1,11 @@
 import { PRESENCE_STATUSES, type PresenceStatus } from "@/lib/presence/status";
 import { presenceCopy } from "../copy/presence";
 import { StatusIcon } from "../presence/StatusIcon";
+import { ActionMenu, type ActionMenuItem } from "./ActionMenu";
 
-const BTN =
-  "flex min-h-control items-center justify-center gap-2 rounded-lg border px-3 text-label font-semibold enabled:cursor-pointer disabled:cursor-wait disabled:opacity-50";
+const ICON = "size-4 shrink-0";
 
-/** PRE-10: pick one of the four statuses or clear it. Pure: state and handlers come from props. */
+/** PRE-10: the status dropdown beside Capture: pick one of the four statuses or clear it. Pure: state and handlers come from props. */
 export function PresenceStatusPicker({
   current,
   busy,
@@ -17,43 +17,38 @@ export function PresenceStatusPicker({
   errorCode: string | null;
   onPick: (status: PresenceStatus | null) => void;
 }) {
+  const items: ActionMenuItem[] = PRESENCE_STATUSES.map((key) => ({
+    key,
+    label: presenceCopy.status.label[key],
+    icon: <StatusIcon status={key} className={ICON} />,
+    current: current === key,
+    onSelect: () => onPick(key),
+  }));
+  if (current) {
+    items.push({ key: "clear", label: presenceCopy.status.clear, onSelect: () => onPick(null) });
+  }
   return (
-    <fieldset className="mt-2 flex min-w-0 flex-col gap-2">
-      <legend className="text-label font-semibold text-text-primary">
-        {presenceCopy.status.legend}
-      </legend>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {PRESENCE_STATUSES.map((key) => (
-          <button
-            key={key}
-            type="button"
-            disabled={busy}
-            aria-pressed={current === key}
-            onClick={() => onPick(key)}
-            className={`${BTN} ${current === key ? "border-text-primary bg-text-primary text-surface" : "border-border bg-surface text-text-primary"}`}
-          >
-            <StatusIcon status={key} className="size-4 shrink-0" />
-            {presenceCopy.status.label[key]}
-          </button>
-        ))}
-      </div>
-      {current ? (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => onPick(null)}
-          className={`${BTN} self-start border-border bg-surface text-text-primary`}
-        >
-          {presenceCopy.status.clear}
-        </button>
-      ) : (
-        <p className="text-caption text-text-secondary">{presenceCopy.status.hint}</p>
-      )}
+    <>
+      <ActionMenu
+        label={presenceCopy.status.menuLabel}
+        disabled={busy}
+        trigger={
+          current ? (
+            <>
+              <StatusIcon status={current} className={ICON} />
+              {presenceCopy.status.label[current]}
+            </>
+          ) : (
+            presenceCopy.status.trigger
+          )
+        }
+        items={items}
+      />
       {errorCode ? (
-        <p role="alert" className="text-label font-semibold text-danger">
+        <p role="alert" className="w-full text-label font-semibold text-danger">
           {presenceCopy.statusError(errorCode)}
         </p>
       ) : null}
-    </fieldset>
+    </>
   );
 }

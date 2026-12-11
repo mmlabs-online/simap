@@ -1,0 +1,180 @@
+import { describe, expect, it } from "vitest";
+import { toPublicSettings, type PointsPublicSettings } from "@/lib/points/history";
+import { POINTS_DEFAULTS, type PointsSettings } from "@/lib/points/settings";
+import { buildCookieRules, type CookieRules } from "./cookie-rules-rows";
+import { readPublicSettings } from "./points-member-api";
+
+const base: PointsPublicSettings = {
+  ...toPublicSettings(POINTS_DEFAULTS),
+  enabled: true,
+  checkinOn: true,
+  checkinPoints: 2,
+  checkinEarlyOn: true,
+  checkinEarlyPoints: 5,
+  deviceReturnOnTimeOn: true,
+  deviceReturnOnTimePoints: 5,
+  profileCompleteOn: true,
+  profileCompletePoints: 5,
+  checkinCutoffMinutes: 540,
+  kudosPoints: 5,
+  kudosWeeklyBudget: 3,
+  kudosPairLimit: 2,
+  musicUploadPrice: 1,
+  musicQueuePrice: 1,
+  musicSkipPrice: 2,
+};
+const build = (
+  over: Partial<PointsPublicSettings> = {},
+  missions: { count: number; more: boolean } | null = { count: 2, more: false },
+  items: { price: number | null; hidden: boolean }[] | null = [],
+): CookieRules => buildCookieRules({ ...base, ...over }, missions, items) as CookieRules;
+const earnKeys = (r: CookieRules) => r.earn.map((x) => x.key);
+const row = (r: CookieRules, key: string) =>
+  [...r.earn, ...r.costs].find((x) => x.key === key) as CookieRules["earn"][number];
+
+describe("buildCookieRules", () => {
+  it("enabled false → null", () => {
+    expect(buildCookieRules({ ...base, enabled: false }, null, null)).toBeNull();
+  });
+
+  it("each auto rule on/off", () => {
+    const all = build();
+    expect(earnKeys(all)).toEqual([
+      "checkin",
+      "checkin_early",
+      "device_return",
+      "profile",
+      "kudos",
+      "missions",
+      "grants",
+    ]);
+    expect(row(all, "checkin").amount).toEqual({ kind: "reward", n: 2 });
+    expect(earnKeys(build({ checkinOn: false }))).not.toContain("checkin");
+    expect(earnKeys(build({ checkinEarlyOn: false }))).not.toContain("checkin_early");
+    expect(earnKeys(build({ deviceReturnOnTimeOn: false }))).not.toContain("device_return");
+    expect(earnKeys(build({ profileCompleteOn: false }))).not.toContain("profile");
+  });
+
+  it("early alone: no 'on top of' line; both on: 'on top of the first check-in'", () => {
+    const both = row(build(), "checkin_early").details.join(" ");
+    expect(both).toContain("On top of the first check-in");
+    expect(both).toContain("honour system");
+    const alone = row(build({ checkinOn: false }), "checkin_early").details.join(" ");
+    expect(alone).not.toContain("On top of");
+    expect(alone).toContain("honour system");
+  });
+
+  it("cutoff formatting", () => {
+    const label = (m: number) => row(build({ checkinCutoffMinutes: m }), "checkin_early").label;
+    expect(label(540)).toBe("First check-in of the day before 09:00 (UTC+7)");
+    expect(label(0)).toContain("before 00:00 (UTC+7)");
+    expect(label(1425)).toContain("before 23:45 (UTC+7)");
+  });
+
+  it("no auto rule on → earnEmpty true, Send a cookie, Missions and Grants still listed", () => {
+    const r = build({
+      checkinOn: false,
+      checkinEarlyOn: false,
+      deviceReturnOnTimeOn: false,
+      profileCompleteOn: false,
+    });
+    expect(r.earnEmpty).toBe(true);
+    expect(earnKeys(r)).toEqual(["kudos", "missions", "grants"]);
+    expect(build().earnEmpty).toBe(false);
+  });
+
+  it("Send a cookie hidden when kudosWeeklyBudget is 0 or kudosPoints is 0", () => {
+    expect(earnKeys(build({ kudosWeeklyBudget: 0 }))).not.toContain("kudos");
+    expect(earnKeys(build({ kudosPoints: 0 }))).not.toContain("kudos");
+  });
+
+  it("Send a cookie limits: singular/plural", () => {
+    const one = row(build({ kudosWeeklyBudget: 1, kudosPairLimit: 1 }), "kudos").details;
+    expect(one[0]).toContain("1 time per week");
+    expect(one[1]).toContain("1 send per month");
+    const many = row(build({ kudosWeeklyBudget: 3, kudosPairLimit: 2 }), "kudos").details;
+    expect(many[0]).toContain("3 times per week");
+    expect(many[1]).toContain("2 sends per month");
+  });
+
+  it("missions count", () => {
+    const line = (m: { count: number; more: boolean } | null) =>
+      row(build({}, m), "missions").details;
+    expect(line({ count: 0, more: false })).toContain("No open missions right now");
+    expect(line({ count: 1, more: false })).toContain("1 open mission");
+    expect(line({ count: 7, more: false })).toContain("7 open missions");
+    expect(line({ count: 20, more: true })).toContain("More than 20 open missions");
+    expect(line(null)).toEqual(["The reward is set per mission."]);
+    expect(row(build({}, null), "missions").link?.href).toBe("/missions");
+  });
+
+  it("price 0 → free", () => {
+    const r = build({ musicUploadPrice: 0, musicQueuePrice: 0, musicSkipPrice: 0 });
+    expect(row(r, "queue").amount).toEqual({ kind: "free" });
+    expect(row(r, "upload").amount).toEqual({ kind: "free" });
+    expect(row(r, "skip").amount).toEqual({ kind: "free" });
+    expect(row(r, "skip_own").amount).toEqual({ kind: "free" });
+    expect(row(r, "upload").details).toEqual([]);
+    const paid = build();
+    expect(row(paid, "upload").amount).toEqual({ kind: "price", n: 2 });
+    expect(row(paid, "upload").details).toEqual(["Upload 1 cookie + queue 1 cookie"]);
+    expect(row(paid, "skip").amount).toEqual({ kind: "price", n: 2 });
+  });
+
+  it("refund lines match the running rules", () => {
+    expect(build().refunds).toEqual([
+      "If someone else skips your track, you get back half of what you paid to queue it, rounded up.",
+      "If your track is removed before it plays (by an Admin, the track removed, the room closed, or the day ends), you get back all you paid to queue it.",
+      "If it is removed or the day ends while it plays, you get back half of what you paid to queue it, rounded up.",
+      "A server restart clears the queue without a refund.",
+      "The upload price is not refunded.",
+    ]);
+    expect(build({ musicQueuePrice: 0, musicUploadPrice: 0 }).refunds).toEqual([]);
+    expect(build({ musicQueuePrice: 0 }).refunds).toEqual(["The upload price is not refunded."]);
+    expect(build({ musicUploadPrice: 0 }).refunds).toHaveLength(4);
+  });
+
+  it("wardrobe summary", () => {
+    const shop = (items: { price: number | null; hidden: boolean }[] | null) =>
+      row(build({}, null, items), "shop");
+    const mixed = shop([
+      { price: 5, hidden: false },
+      { price: 50, hidden: false },
+      { price: 999, hidden: true },
+      { price: null, hidden: false },
+      { price: 0, hidden: false },
+    ]);
+    expect(mixed.amount).toEqual({ kind: "range", min: 5, max: 50 });
+    expect(mixed.details).toContain("2 priced items");
+    expect(mixed.details).toContain("Unlocks are permanent and final.");
+    expect(mixed.link?.href).toBe("/portal");
+    expect(shop([{ price: 7, hidden: false }]).amount).toEqual({ kind: "range", min: 7, max: 7 });
+    expect(shop([{ price: 7, hidden: false }]).details).toContain("1 priced item");
+    const none = shop([{ price: null, hidden: false }]);
+    expect(none.amount).toEqual({ kind: "free" });
+    expect(none.details).toContain("All wardrobe items are free.");
+    const failed = shop(null);
+    expect(failed.amount).toBeNull();
+    expect(failed.link).toBeDefined();
+  });
+
+  it("fair play lines", () => {
+    expect(build().fairPlay).toHaveLength(3);
+    expect(build().fairPlay[1]).toBe(
+      "Cookies cannot be bought, sold or given away from your balance.",
+    );
+  });
+
+  it("no grant limit in the output", () => {
+    const leaky = {
+      ...POINTS_DEFAULTS,
+      enabled: true,
+      managerGrantCap: 777,
+      managerMonthlyBudget: 778,
+      adminGrantCap: 779,
+    } satisfies PointsSettings;
+    const s = readPublicSettings(leaky) as PointsPublicSettings;
+    const out = JSON.stringify(buildCookieRules(s, { count: 1, more: false }, []));
+    for (const n of ["777", "778", "779"]) expect(out).not.toContain(n);
+  });
+});

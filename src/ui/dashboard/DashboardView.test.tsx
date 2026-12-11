@@ -18,6 +18,7 @@ const base: DashboardDto = {
       seatCount: 8,
       occupiedCount: 2,
       disabled: false,
+      musicLounge: false,
     },
     {
       id: "2",
@@ -28,6 +29,7 @@ const base: DashboardDto = {
       seatCount: 0,
       occupiedCount: 0,
       disabled: false,
+      musicLounge: false,
     },
   ],
   roomsTruncated: false,

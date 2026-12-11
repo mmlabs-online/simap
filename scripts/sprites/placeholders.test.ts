@@ -1,0 +1,49 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { REGISTRY } from "../../src/lib/sprites/registry";
+import { drawPlaceholder } from "./placeholders.mjs";
+
+const OUTLINE = "#2a3140";
+const SPEC = readFileSync("docs/art/style-guide.md", "utf8");
+const palette = new Set(
+  SPEC.slice(SPEC.indexOf("## 3. Palette"), SPEC.indexOf("## 4. Drawing rules")).match(
+    /#[0-9a-f]{6}/g,
+  ),
+);
+
+const hex = (d: Uint8Array | Uint8ClampedArray, p: number) =>
+  "#" + [0, 1, 2].map((i) => d[p + i].toString(16).padStart(2, "0")).join("");
+
+const frames: [string, number, number, [number, number]][] = [
+  ["rug", 64, 32, [0, 0]],
+  ["picture.wall.s", 18, 14, [7, 18]],
+  ["picture.wall.n", 18, 14, [7, 18]],
+  ["picture.wall.e", 8, 14, [12, 18]],
+  ["picture.wall.w", 8, 14, [12, 18]],
+  ["plant.cactus", 32, 48, [0, -16]],
+  ["plant.tall", 32, 48, [0, -16]],
+  ["counter.coffee", 32, 48, [0, -16]],
+];
+
+describe("SIM-178 drawers", () => {
+  it.each(frames)("%s is non-empty with canvas %ix%i and anchor %j", (key, w, h, anchor) => {
+    const { img, anchor: a } = drawPlaceholder(key, REGISTRY[key]);
+    expect([img.w, img.h]).toEqual([w, h]);
+    expect(a.map((n) => n + 0)).toEqual(anchor);
+    let solid = 0;
+    for (let p = 0; p < img.data.length; p += 4) {
+      if (img.data[p + 3] === 0) continue;
+      solid++;
+      const c = hex(img.data, p);
+      expect(palette.has(c) || c === OUTLINE, `${key} ${c}`).toBe(true);
+    }
+    expect(solid).toBeGreaterThan(40);
+  });
+
+  it("the rug has no outline (floor layer)", () => {
+    const { img } = drawPlaceholder("rug", REGISTRY.rug);
+    for (let p = 0; p < img.data.length; p += 4) {
+      if (img.data[p + 3] !== 0) expect(hex(img.data, p)).not.toBe(OUTLINE);
+    }
+  });
+});

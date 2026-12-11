@@ -1,5 +1,6 @@
 import type { ColourKind } from "@/lib/character-options/types";
 import { WARDROBE_LIMITS, type WardrobeSlot } from "@/lib/wardrobe/types";
+import { cookies } from "./cookies";
 
 const SHEET_KB = WARDROBE_LIMITS.sheetBytes / 1024;
 
@@ -48,6 +49,8 @@ export const charactersCopy = {
     empty: "No items in this slot yet.",
     recolourable: "Recolourable",
     noPreview: "No preview for this item yet.",
+    free: "Free",
+    priceTag: (n: number) => cookies(n),
   },
   upload: {
     button: "Upload item",
@@ -159,6 +162,11 @@ export const charactersCopy = {
     previewing: "Previewing",
     lastVisibleHint: (kindLower: string) => `Last visible ${kindLower}. Hiding it will be refused.`,
     renameField: "Name",
+    price: "Price",
+    priceLabel: (name: string) => `Set the price of ${name}`,
+    priceField: "Price (cookies)",
+    priceHint: "Whole cookies, 1 to 10,000. Leave empty to make it free.",
+    priceError: "Enter whole cookies from 1 to 10,000, or leave it empty for free.",
     save: "Save",
     cancel: "Cancel",
     nameError: "Enter a name of 1 to 40 characters.",
@@ -201,6 +209,8 @@ export const charactersCopy = {
     replaced: (name: string) =>
       `Replaced the sheet of ${name}. Open maps show it at the next layout load.`,
     renamed: (name: string) => `Renamed to ${name}.`,
+    priced: (name: string, n: number) => `${name} now costs ${cookies(n)}.`,
+    madeFree: (name: string) => `${name} is now free.`,
     hidden: (name: string) => `Hid ${name}.`,
     shown: (name: string) => `Showed ${name}.`,
     moved: (name: string, pos: number, total: number) =>

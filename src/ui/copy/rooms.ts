@@ -12,7 +12,9 @@ export const roomsCopy = {
     name: "Name",
     description: "Description",
     floor: "Floor",
+    musicLounge: "Music lounge",
   },
+  musicLoungeHint: "Members checked in here share one queue. The room's jukebox goes silent.",
   fieldErrors: {
     code: "Use 1-32 letters, digits, dot, dash or underscore.",
     name: "Enter a name of up to 120 characters.",

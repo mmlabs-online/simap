@@ -39,6 +39,11 @@ export interface TokenStore {
    * Rejects with the mint's `AuthError` (`org_access_denied` carries `orgId`).
    */
   selectOrg: (orgId: string) => Promise<void>;
+  /**
+   * One-off token for `orgId` of this account, for the caller to use once (PTS-08, D161). Changes nothing in the
+   * store: not the current token or org, no broadcast, no storage, no timers. Rejects with the mint's `AuthError`.
+   */
+  mintForOrg: (orgId: string) => Promise<string>;
   /** Email of the current account: memory after sign-in, else one `accounts` call. */
   accountEmail: () => Promise<string | null>;
   /** Joins the app, then fetches the token (not when `pending`). Only ever called from the user's click (D8). `stale`: the store moved on (forget / sign-in) meanwhile. */
@@ -374,6 +379,14 @@ export function createTokenStore({
       await renew();
       // remembered only after a successful mint, and only if nothing moved on meanwhile
       if (account && gen === generation && token !== null) orgStorage.write(account, orgId!);
+    },
+    async mintForOrg(target) {
+      const account = id;
+      if (!account) throw { code: "session_invalid" } satisfies AuthError;
+      const r = await lock.run(() => client.token(account, target.toLowerCase()), {
+        waitMs: LOCK_WAIT_MS,
+      });
+      return r.accessToken;
     },
     async accountEmail() {
       if (!id) return null;

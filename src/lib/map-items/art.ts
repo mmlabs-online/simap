@@ -21,11 +21,11 @@ export const artDirAllowed = (
   dir: Direction,
 ): boolean => (item.directional ? allowedDirs(item.builtinKey).includes(dir) : dir === "s");
 
-/** Group and layer rule: a catalog group frame; floor frames only for floor items and only floor frames for floors. */
+/** Group rule: a catalog group frame; floor-group frames only for floor items and only floor-group frames for floors. */
 export function spriteAllowedFor(item: Pick<LibraryItem, "kind">, frameKey: string): boolean {
   if (!isPlaceableKey(frameKey)) return false;
   const e = REGISTRY[frameKey]!;
-  return ALLOWED_GROUPS.has(e.group) && (e.layer === "floor") === (item.kind === "floor");
+  return ALLOWED_GROUPS.has(e.group) && (e.group === "floor") === (item.kind === "floor");
 }
 
 /** The frame fits the item's size for that direction (a smaller one draws bottom-left aligned, OQ-53). */

@@ -1,0 +1,119 @@
+import { describe, expect, it } from "vitest";
+import { POINTS_SOURCES } from "@/lib/points/sources";
+import {
+  amountSpoken,
+  amountText,
+  canReverse,
+  formatDayMonth,
+  formatMonth,
+  formatPoints,
+  formatPointsDate,
+  granterText,
+  entryLabel,
+  sourceLabel,
+} from "./history-format";
+
+describe("formatDayMonth", () => {
+  it("formats day and short month, and leaves malformed input", () => {
+    expect(formatDayMonth("2026-12-10")).toBe("10 Dec");
+    expect(formatDayMonth("2027-01-01")).toBe("1 Jan");
+    expect(formatDayMonth("nope")).toBe("nope");
+    expect(formatDayMonth("2026-13-01")).toBe("2026-13-01");
+  });
+});
+
+describe("formatPointsDate", () => {
+  it("formats a UTC+7 date string without Date or Intl time zones", () => {
+    const old = process.env.TZ;
+    for (const tz of ["UTC", "Asia/Ho_Chi_Minh"]) {
+      process.env.TZ = tz;
+      expect(formatPointsDate("2026-12-09")).toBe("9 Dec 2026");
+      expect(formatPointsDate("2026-12-01")).toBe("1 Dec 2026");
+      expect(formatPointsDate("2028-02-29")).toBe("29 Feb 2028");
+    }
+    process.env.TZ = old;
+    expect(formatPointsDate("nope")).toBe("nope");
+    expect(formatPointsDate("2026-13-01")).toBe("2026-13-01");
+  });
+});
+
+describe("numbers", () => {
+  it("formats months and points with U+2212 for negatives", () => {
+    expect(formatMonth("2026-12")).toBe("Dec 2026");
+    expect(formatPoints(1250)).toBe("1,250");
+    expect(formatPoints(-15)).toBe("−15");
+    expect(amountText(20)).toBe("+20");
+    expect(amountText(-15)).toBe("−15");
+    expect(amountSpoken(20)).toBe("plus 20 cookies");
+    expect(amountSpoken(-1)).toBe("minus 1 cookie");
+  });
+});
+
+describe("labels", () => {
+  it("every source has a label", () => {
+    for (const s of POINTS_SOURCES) expect(sourceLabel(s).length).toBeGreaterThan(0);
+  });
+
+  it("every known source has its own label (not Other)", () => {
+    for (const s of POINTS_SOURCES) expect(sourceLabel(s)).not.toBe("Other");
+  });
+
+  it("an unknown source gets the Other label", () => {
+    expect(sourceLabel("future_source" as never)).toBe("Other");
+  });
+
+  it("granterText names the granter only for grants and missions (kudos use entryLabel)", () => {
+    const lan = { displayName: "Lan" };
+    expect(granterText({ source: "grant", actor: lan })).toBe("From Lan");
+    expect(granterText({ source: "mission", actor: lan })).toBe("From Lan");
+    expect(granterText({ source: "kudos", actor: lan })).toBeNull();
+    expect(granterText({ source: "grant", actor: { displayName: null } })).toBe(
+      "From an administrator",
+    );
+    expect(granterText({ source: "grant", actor: null })).toBeNull();
+    for (const s of [
+      "checkin",
+      "checkin_early",
+      "device_return_on_time",
+      "profile_complete",
+      "purchase",
+      "reversal",
+      "music_upload",
+      "music_queue",
+      "music_skip",
+      "music_refund",
+    ] as const) {
+      expect(granterText({ source: s, actor: lan })).toBeNull();
+    }
+  });
+
+  it("canReverse refuses purchases, reversals, reversed and non-positive rows", () => {
+    const row = { source: "grant", amount: 20, reversed: false } as const;
+    expect(canReverse(row)).toBe(true);
+    expect(canReverse({ ...row, source: "checkin" })).toBe(true);
+    expect(canReverse({ ...row, source: "checkin_early" })).toBe(true);
+    expect(canReverse({ ...row, source: "mission" })).toBe(true);
+    expect(canReverse({ ...row, source: "purchase" })).toBe(false);
+    expect(canReverse({ ...row, source: "reversal" })).toBe(false);
+    for (const source of ["music_upload", "music_queue", "music_skip", "music_refund"] as const) {
+      expect(canReverse({ ...row, source })).toBe(false);
+      expect(canReverse({ ...row, source, amount: 1 })).toBe(false);
+    }
+    expect(canReverse({ ...row, reversed: true })).toBe(false);
+    expect(canReverse({ ...row, amount: 0 })).toBe(false);
+    expect(canReverse({ ...row, amount: -5 })).toBe(false);
+  });
+});
+
+describe("entryLabel", () => {
+  it("kudos rows read Cookie from <name>; a null name falls back; other sources use sourceLabel", () => {
+    expect(entryLabel({ source: "kudos", actor: { displayName: "Lan" } })).toBe("Cookie from Lan");
+    expect(entryLabel({ source: "kudos", actor: { displayName: null } })).toBe(
+      "Cookie from a colleague",
+    );
+    expect(entryLabel({ source: "kudos", actor: null })).toBe("Cookie from a colleague");
+    expect(entryLabel({ source: "grant", actor: { displayName: "Lan" } })).toBe("Grant");
+    expect(sourceLabel("checkin")).toBe("First check-in");
+    expect(sourceLabel("checkin_early")).toBe("Early check-in bonus");
+  });
+});

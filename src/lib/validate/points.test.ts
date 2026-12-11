@@ -1,0 +1,284 @@
+import { describe, expect, it } from "vitest";
+import { MUSIC_PRICE_KEYS, POINTS_DEFAULTS } from "@/lib/points/settings";
+import {
+  pointsReason,
+  validateGrantBody,
+  validateKudosBody,
+  validatePointsListQuery,
+  validatePointsSettingsPut,
+  validateRankingQuery,
+  validateReversalBody,
+  validateUnlockBody,
+} from "./points";
+
+const U1 = "0b3f2c1e-5d4a-4b8e-9c7a-1f2e3d4c5b6a";
+const U2 = "7a1d9e2f-3c4b-4a5d-8e6f-0a1b2c3d4e5f";
+const put = (patch: Record<string, unknown>) =>
+  validatePointsSettingsPut({ ...POINTS_DEFAULTS, ...patch });
+
+describe("validatePointsSettingsPut", () => {
+  it("accepts the defaults; unknown key, missing key, string number, null, array -> body", () => {
+    expect(put({})).toEqual({ ok: true, value: POINTS_DEFAULTS });
+    const missing: Record<string, unknown> = { ...POINTS_DEFAULTS };
+    delete missing.kudosPoints;
+    for (const b of [{ ...POINTS_DEFAULTS, extra: 1 }, missing, null, [], "x"]) {
+      expect(validatePointsSettingsPut(b)).toEqual({ ok: false, field: "body" });
+    }
+    expect(put({ kudosPoints: "5" })).toEqual({ ok: false, field: "body" });
+    expect(put({ enabled: 1 })).toEqual({ ok: false, field: "body" });
+    expect(put({ kudosPoints: null })).toEqual({ ok: false, field: "body" });
+  });
+
+  it("check-in rule keys: 14 legacy keys ok without them; exactly one of the two -> body", () => {
+    const legacy: Record<string, unknown> = { ...POINTS_DEFAULTS };
+    delete legacy.checkinOn;
+    delete legacy.checkinPoints;
+    for (const k of MUSIC_PRICE_KEYS) delete legacy[k];
+    const r = validatePointsSettingsPut(legacy);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(Object.keys(r.value)).toHaveLength(14);
+      expect("checkinOn" in r.value).toBe(false);
+      expect("checkinPoints" in r.value).toBe(false);
+    }
+    const onlyOn = { ...legacy, checkinOn: true };
+    const onlyPoints = { ...legacy, checkinPoints: 3 };
+    for (const b of [onlyOn, onlyPoints]) {
+      expect(validatePointsSettingsPut(b)).toEqual({ ok: false, field: "body" });
+    }
+    expect(put({ checkinOn: "yes" })).toEqual({ ok: false, field: "body" });
+    expect(put({ checkinPoints: "2" })).toEqual({ ok: false, field: "body" });
+    expect(put({ checkinOn: true, checkinPoints: 7 }).ok).toBe(true);
+  });
+
+  it("music prices: a non-number value -> body; one or two price keys -> body; the 14, 16, 17 and 19 key sets ok", () => {
+    const base: Record<string, unknown> = { ...POINTS_DEFAULTS };
+    for (const k of MUSIC_PRICE_KEYS) delete base[k];
+    const noCheckin = { ...base };
+    delete noCheckin.checkinOn;
+    delete noCheckin.checkinPoints;
+    const prices = { musicUploadPrice: 1, musicQueuePrice: 1, musicSkipPrice: 2 };
+    const counts = (b: Record<string, unknown>) => {
+      const r = validatePointsSettingsPut(b);
+      return r.ok ? Object.keys(r.value).length : r.field;
+    };
+    expect(counts(noCheckin)).toBe(14);
+    expect(counts(base)).toBe(16);
+    expect(counts({ ...noCheckin, ...prices })).toBe(17);
+    expect(counts({ ...base, ...prices })).toBe(19);
+    expect(counts({ ...base, musicUploadPrice: 1 })).toBe("body");
+    expect(counts({ ...base, musicUploadPrice: 1, musicQueuePrice: 1 })).toBe("body");
+    expect(put({ musicSkipPrice: "2" })).toEqual({ ok: false, field: "body" });
+  });
+
+  it("music prices: 0 and 1000 ok; -1, 1001, 1.5 -> points (422)", () => {
+    for (const k of MUSIC_PRICE_KEYS) {
+      for (const ok of [0, 1000]) expect(put({ [k]: ok }).ok).toBe(true);
+      for (const bad of [-1, 1001, 1.5]) {
+        expect(put({ [k]: bad })).toEqual({ ok: false, field: "points" });
+      }
+    }
+  });
+
+  it("checkinPoints range 1-1000, integers", () => {
+    for (const bad of [0, 1001, 1.5]) {
+      expect(put({ checkinPoints: bad })).toEqual({ ok: false, field: "points" });
+    }
+    expect(put({ checkinPoints: 1 }).ok).toBe(true);
+    expect(put({ checkinPoints: 1000 }).ok).toBe(true);
+  });
+
+  it("ranges", () => {
+    for (const k of [
+      "checkinEarlyPoints",
+      "deviceReturnOnTimePoints",
+      "profileCompletePoints",
+      "kudosPoints",
+    ]) {
+      for (const bad of [0, 1001, 1.5])
+        expect(put({ [k]: bad })).toEqual({ ok: false, field: "points" });
+      expect(put({ [k]: 1 }).ok).toBe(true);
+      expect(put({ [k]: 1000 }).ok).toBe(true);
+    }
+    expect(put({ managerGrantCap: 0 }).ok).toBe(false);
+    expect(put({ adminGrantCap: 1001 }).ok).toBe(false);
+    for (const bad of [545, 1440, -15]) expect(put({ checkinCutoffMinutes: bad }).ok).toBe(false);
+    for (const ok of [0, 1425]) expect(put({ checkinCutoffMinutes: ok }).ok).toBe(true);
+    expect(put({ kudosWeeklyBudget: 51 }).ok).toBe(false);
+    expect(put({ kudosWeeklyBudget: 0 }).ok).toBe(true);
+    expect(put({ kudosPairLimit: 0 }).ok).toBe(false);
+    expect(put({ kudosPairLimit: 11 }).ok).toBe(false);
+    expect(put({ managerMonthlyBudget: 100001 }).ok).toBe(false);
+    expect(put({ managerMonthlyBudget: 0 }).ok).toBe(true);
+  });
+
+  it("cross-field", () => {
+    expect(put({ managerGrantCap: 60, managerMonthlyBudget: 50 })).toEqual({
+      ok: false,
+      field: "points",
+    });
+    expect(put({ managerGrantCap: 600, adminGrantCap: 500 })).toEqual({
+      ok: false,
+      field: "points",
+    });
+    expect(put({ managerGrantCap: 50, managerMonthlyBudget: 50 }).ok).toBe(true);
+    expect(put({ managerGrantCap: 500, adminGrantCap: 500, managerMonthlyBudget: 500 }).ok).toBe(
+      true,
+    );
+    expect(put({ managerGrantCap: 200, managerMonthlyBudget: 0 }).ok).toBe(true);
+  });
+});
+
+describe("pointsReason", () => {
+  it("NFC, trimmed, 1-200 code points, one line", () => {
+    expect(pointsReason("")).toBeNull();
+    expect(pointsReason("   ")).toBeNull();
+    expect(pointsReason("a".repeat(201))).toBeNull();
+    expect(pointsReason("a".repeat(200))).toBe("a".repeat(200));
+    expect(pointsReason("a\nb")).toBeNull();
+    expect(pointsReason("a​b")).toBeNull();
+    expect(pointsReason(5)).toBeNull();
+    expect(pointsReason(" ok ")).toBe("ok");
+  });
+});
+
+describe("validateGrantBody", () => {
+  const body = { memberId: U1, amount: 10, reason: "Great work", requestId: U2 };
+  it("accepts a good body", () => {
+    expect(validateGrantBody(body)).toEqual({ ok: true, value: body });
+  });
+  it("uuids, types and extra keys -> body", () => {
+    for (const b of [
+      { ...body, memberId: U1.toUpperCase() },
+      { ...body, memberId: `{${U1}}` },
+      { ...body, requestId: "x" },
+      { ...body, amount: "10" },
+      { ...body, extra: 1 },
+      { ...body, reason: 5 },
+      null,
+      [],
+    ]) {
+      expect(validateGrantBody(b)).toEqual({ ok: false, field: "body" });
+    }
+  });
+  it("amount 0, -1, 1.5, 2**53 -> points", () => {
+    for (const amount of [0, -1, 1.5, 2 ** 53]) {
+      expect(validateGrantBody({ ...body, amount })).toEqual({ ok: false, field: "points" });
+    }
+  });
+  it("reason rules -> reason; NFD comes back NFC; 200 NFC code points accepted", () => {
+    for (const reason of ["", "   ", "a".repeat(201), "a\u0007b"]) {
+      expect(validateGrantBody({ ...body, reason })).toEqual({ ok: false, field: "reason" });
+    }
+    const nfd = "Cảm ơn bạn".normalize("NFD");
+    const r = validateGrantBody({ ...body, reason: nfd });
+    expect(r.ok && r.value.reason).toBe("Cảm ơn bạn".normalize("NFC"));
+    const long = "ả".repeat(200).normalize("NFD");
+    expect(validateGrantBody({ ...body, reason: long }).ok).toBe(true);
+  });
+});
+
+describe("validateReversalBody", () => {
+  const body = { ledgerId: U1, reason: "Mistake", requestId: U2 };
+  it("accepts; same reason and uuid rules; extra key (amount) -> body", () => {
+    expect(validateReversalBody(body)).toEqual({ ok: true, value: body });
+    expect(validateReversalBody({ ...body, amount: 5 })).toEqual({ ok: false, field: "body" });
+    expect(validateReversalBody({ ...body, ledgerId: "x" })).toEqual({ ok: false, field: "body" });
+    expect(validateReversalBody({ ...body, reason: " " })).toEqual({ ok: false, field: "reason" });
+    expect(validateReversalBody({ ledgerId: U1, requestId: U2 })).toEqual({
+      ok: false,
+      field: "body",
+    });
+  });
+});
+
+describe("validatePointsListQuery", () => {
+  const q = (s: string, memberId = false) =>
+    validatePointsListQuery(new URLSearchParams(s), { memberId });
+  it("limit and before", () => {
+    expect(q("")).toEqual({ ok: true, value: { limit: 20, before: null, memberId: null } });
+    expect(q("limit=50")).toMatchObject({ ok: true, value: { limit: 50 } });
+    for (const s of ["limit=0", "limit=51", "limit=abc", "limit=05", "limit=1&limit=2"]) {
+      expect(q(s)).toEqual({ ok: false, field: "limit" });
+    }
+    expect(q(`before=${U1}`)).toMatchObject({ ok: true, value: { before: U1 } });
+    expect(q("before=nope")).toEqual({ ok: false, field: "before" });
+  });
+  it("memberId only where allowed", () => {
+    expect(q(`memberId=${U1}`, true)).toMatchObject({ ok: true, value: { memberId: U1 } });
+    expect(q(`memberId=${U1}`)).toMatchObject({ ok: true, value: { memberId: null } });
+    expect(q("memberId=x", true)).toEqual({ ok: false, field: "memberId" });
+  });
+});
+
+describe("validateRankingQuery", () => {
+  const q = (s: string) => validateRankingQuery(new URLSearchParams(s));
+  it("absent or empty is current, previous is ok", () => {
+    expect(q("")).toEqual({ ok: true, value: "current" });
+    expect(q("month=")).toEqual({ ok: true, value: "current" });
+    expect(q("month=current")).toEqual({ ok: true, value: "current" });
+    expect(q("month=previous")).toEqual({ ok: true, value: "previous" });
+  });
+  it("other or repeated values fail", () => {
+    for (const s of [
+      "month=PREVIOUS",
+      "month=2026-11",
+      "month=last",
+      "month=current&month=previous",
+    ]) {
+      expect(q(s)).toEqual({ ok: false, field: "month" });
+    }
+  });
+});
+
+describe("validateKudosBody", () => {
+  const body = { memberId: U1, reason: "Thanks for the help", requestId: U2 };
+  it("accepts a good body", () => {
+    expect(validateKudosBody(body)).toEqual({ ok: true, value: body });
+  });
+  it("missing or extra keys (points, amount), bad uuids and a non-string reason -> body", () => {
+    const { requestId: _r, ...missing } = body;
+    for (const b of [
+      missing,
+      { ...body, points: 5 },
+      { ...body, amount: 5 },
+      { ...body, memberId: U1.toUpperCase() },
+      { ...body, requestId: "x" },
+      { ...body, reason: 5 },
+      null,
+      [],
+    ]) {
+      expect(validateKudosBody(b)).toEqual({ ok: false, field: "body" });
+    }
+  });
+  it("reason is NFC-normalised and trimmed", () => {
+    const r = validateKudosBody({ ...body, reason: "  Cảm ơn".normalize("NFD") });
+    expect(r).toEqual({ ok: true, value: { ...body, reason: "Cảm ơn" } });
+  });
+  it("200 code points (astral emoji) pass; 201, empty, whitespace, newline and control chars -> reason", () => {
+    expect(validateKudosBody({ ...body, reason: "😀".repeat(200) }).ok).toBe(true);
+    for (const reason of ["😀".repeat(201), "", "   ", "a\nb", "a\u0007b"]) {
+      expect(validateKudosBody({ ...body, reason })).toEqual({ ok: false, field: "reason" });
+    }
+  });
+});
+
+describe("validateUnlockBody", () => {
+  it("accepts exactly a canonical request id", () => {
+    expect(validateUnlockBody({ requestId: U1 })).toEqual({ ok: true, value: { requestId: U1 } });
+  });
+
+  it("extra key, missing key, upper-case or non-uuid id, array, null -> body", () => {
+    for (const b of [
+      { requestId: U1, price: 1 },
+      {},
+      { requestId: U1.toUpperCase() },
+      { requestId: "nope" },
+      { requestId: 5 },
+      [U1],
+      null,
+    ]) {
+      expect(validateUnlockBody(b)).toEqual({ ok: false, field: "body" });
+    }
+  });
+});

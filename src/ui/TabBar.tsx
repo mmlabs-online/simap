@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import type { IconName } from "@/lib/icons";
 import { Icon } from "./Icon";
 import { Pill } from "./Chip";
@@ -10,6 +10,8 @@ export type TabBarItem<T extends string> = {
   id: T;
   label: string;
   icon?: IconName;
+  /** Shown instead of `icon` when set, for art that is not a Material icon (the cookie sprite). */
+  iconNode?: ReactNode;
   chip?: string;
   count?: number;
   /** Spoken form of `count` ("3 unread messages"); the visible digit is then hidden from screen readers. */
@@ -86,7 +88,7 @@ export function TabBar<T extends string>({
                   ].join(" ")
             }
           >
-            {tab.icon && <Icon name={tab.icon} size={18} />}
+            {tab.iconNode ?? (tab.icon && <Icon name={tab.icon} size={18} />)}
             {tab.label}
             {tab.count !== undefined && (
               <span

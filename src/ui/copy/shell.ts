@@ -60,6 +60,7 @@ export const shellCopy = {
     devices: "Devices",
     members: "Members",
     portal: "My Portal",
+    missions: "Missions",
     approvals: "Approvals",
     groups: "Groups",
     audit: "Audit log",
@@ -68,6 +69,9 @@ export const shellCopy = {
     mapItems: "Map items",
     characters: "Characters",
     theme: "Theme",
+    music: "Music",
+    points: "Cookies",
+    announcements: "Announcements",
     roomEditor: "Edit room layout",
   } satisfies Record<NavId, string>,
   tiers: {
@@ -80,7 +84,10 @@ export const shellCopy = {
     refreshPermissions: "Refresh permissions",
     signOut: "Sign out",
     toggleTheme: "Toggle light/dark theme",
+    profile: "Open my profile",
   },
+  /** The header cookie balance (BUG-024); `amount` is already formatted with formatPoints. */
+  cookieBalance: { label: (amount: string) => `Cookies: ${amount}` },
   roomSwitcher: {
     label: "Room",
     placeholder: "Select a room",

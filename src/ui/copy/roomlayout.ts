@@ -117,6 +117,7 @@ export const roomlayoutCopy = {
       layout_bad_rotation: "Nothing selected can turn.",
       layout_unknown_sprite: "That item doesn't exist.",
       layout_fixture_on_desk: "Items can't go on a desk. The desk top shows the seat's devices.",
+      jukebox_limit: "A room can have only one jukebox.",
       seat_limit: "This room already has the most seats it can hold.",
       fixture_limit: "This room already has the most fixtures it can hold.",
       resize_cut: "Some items would be outside the smaller room. Move or delete them first.",

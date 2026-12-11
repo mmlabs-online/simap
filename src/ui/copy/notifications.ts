@@ -3,6 +3,7 @@ import type {
   NotificationPayload,
   NotificationReason,
 } from "@/lib/notifications/types";
+import { cookies } from "./cookies";
 
 const seatIn = (p: NotificationPayload) =>
   p.seat && p.room ? `seat ${p.seat} in ${p.room}` : p.seat ? `seat ${p.seat}` : null;
@@ -13,6 +14,10 @@ const seatSentence =
     const s = seatIn(p);
     return s === null ? generic : withSeat(s);
   };
+
+const claimOf = (p: NotificationPayload) =>
+  p.mission ? `Your claim for "${p.mission}"` : "Your mission claim";
+const noteOf = (p: NotificationPayload) => (p.excerpt ? ` Note: "${p.excerpt}"` : "");
 
 /** English strings for the notifications bell (D36, NTF-01). Seat and room codes are data, inserted as received. */
 export const notificationsCopy = {
@@ -66,6 +71,17 @@ export const notificationsCopy = {
         ? `${who} mentioned you${where}: "${p.excerpt}"`
         : `${who} mentioned you${where}.`;
     },
+    points_granted: (p) =>
+      p.amount ? `You received ${cookies(p.amount)}.` : "You received cookies.",
+    points_reversed: (p) =>
+      p.amount
+        ? `${cookies(p.amount)} ${Math.abs(p.amount) === 1 ? "was" : "were"} taken back.`
+        : "Some of your cookies were taken back.",
+    mission_claim_approved: (p) =>
+      `${claimOf(p)} was approved${p.amount ? `: you received ${cookies(p.amount)}` : ""}.${noteOf(p)}`,
+    mission_claim_rejected: (p) => `${claimOf(p)} was rejected.${noteOf(p)}`,
+    kudos_received: (p) =>
+      `${p.sender || "Someone"} sent you a cookie${p.amount ? `: +${cookies(p.amount)}` : ""}.`,
   } satisfies Record<NotificationKind, (p: NotificationPayload) => string>,
   reasons: {
     room_disabled: "the room was disabled",

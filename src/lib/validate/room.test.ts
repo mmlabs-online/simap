@@ -81,6 +81,28 @@ describe("validateRoomCreate", () => {
   });
 });
 
+describe("musicLounge (PRE-15)", () => {
+  it("patch accepts a boolean alone or with other fields", () => {
+    expect(validateRoomPatch({ musicLounge: true })).toEqual({
+      ok: true,
+      value: { musicLounge: true },
+    });
+    expect(validateRoomPatch({ name: "n", musicLounge: false })).toEqual({
+      ok: true,
+      value: { name: "n", musicLounge: false },
+    });
+  });
+  it("patch rejects a non-boolean; create rejects the key", () => {
+    for (const musicLounge of ["true", 1, null]) {
+      expect(validateRoomPatch({ musicLounge })).toEqual({ ok: false, field: "musicLounge" });
+    }
+    expect(validateRoomCreate({ ...ok, musicLounge: true })).toEqual({
+      ok: false,
+      field: "musicLounge",
+    });
+  });
+});
+
 describe("validateRoomPatch", () => {
   it("uppercases code", () => {
     const r = validateRoomPatch({ code: " c303 " });

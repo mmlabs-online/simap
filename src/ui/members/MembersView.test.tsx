@@ -313,3 +313,89 @@ describe("MembersView photos (SIM-046.2)", () => {
     expect(render({ items: [pending] })).not.toContain(membersCopy.removalPending);
   });
 });
+
+describe("MembersView points controls (SIM-149)", () => {
+  const on = { canManage: true, canGrantPoints: true, canViewPoints: true };
+  const handlers = { onGrantPoints: noop, onViewPoints: noop };
+
+  it("Grant on active rows only; Points on every row, including deactivated", () => {
+    const html = render({ ...on, ...handlers, statusFilter: "all" });
+    expect(html.match(/aria-label="Grant cookies to /g)).toHaveLength(1);
+    expect(html).toContain('aria-label="Grant cookies to Nguyễn Thị Ánh"');
+    expect(html.match(/aria-label="View cookies for /g)).toHaveLength(2);
+  });
+
+  it("Grant is hidden for left and removal-pending rows", () => {
+    const html = render({
+      ...on,
+      ...handlers,
+      items: [
+        { ...base, id: "3", leftOrgAt: "2026-12-01T00:00:00.000Z" },
+        { ...base, id: "4", removalPending: true },
+      ],
+    });
+    expect(html).not.toContain("Grant cookies to");
+    expect(html.match(/View cookies for/g)).toHaveLength(2);
+  });
+
+  it("points off: no Grant and no Points button", () => {
+    const html = render({ canManage: true, ...handlers });
+    expect(html).not.toContain("Grant cookies to");
+    expect(html).not.toContain("View cookies for");
+  });
+
+  it("without canManage there is no actions column", () => {
+    const html = render({ ...on, canManage: false, ...handlers });
+    expect(html).not.toContain("Grant cookies to");
+    expect(html).not.toContain("View cookies for");
+  });
+
+  it("the notice renders in the status line", () => {
+    expect(render({ notice: "Granted 20 cookies to Lan." })).toMatch(
+      /<p role="status"[^>]*>Granted 20 cookies to Lan\.<\/p>/,
+    );
+  });
+});
+
+describe("MembersView Thanks (PTS-07)", () => {
+  const other: MemberDto = { ...base, id: "3", displayName: "Lan" };
+  const thank = {
+    can: (id: string, active?: boolean) => id !== "1" && active !== false,
+    open: () => {},
+  };
+  const label = (n: string) => `aria-label="Send a cookie to ${n}"`;
+
+  it("a non-manager gets the actions column with only Thank on active other members", () => {
+    const html = render({
+      canManage: false,
+      thank,
+      items: [
+        base,
+        gone,
+        other,
+        { ...other, id: "4", displayName: "Hoa", leftOrgAt: "2026-01-01" },
+      ],
+    });
+    expect(html).toContain(membersCopy.columns.actions);
+    expect(html).toContain(label("Lan"));
+    expect(html).not.toContain(label("Nguyễn Thị Ánh"));
+    expect(html).not.toContain(label("Bình"));
+    expect(html).not.toContain(label("Hoa"));
+    expect(html).not.toContain("Edit ");
+  });
+
+  it("a removal-pending member gets no Thank", () => {
+    const html = render({ thank, items: [{ ...other, removalPending: true }] });
+    expect(html).not.toContain(label("Lan"));
+  });
+
+  it("without thank and canManage=false there is no actions column", () => {
+    expect(render({ canManage: false })).not.toContain(membersCopy.columns.actions);
+  });
+
+  it("with both, Thank comes before the manager buttons", () => {
+    const html = render({ canManage: true, thank, items: [other] });
+    expect(html.indexOf(label("Lan"))).toBeGreaterThan(-1);
+    expect(html.indexOf(label("Lan"))).toBeLessThan(html.indexOf("Edit"));
+  });
+});

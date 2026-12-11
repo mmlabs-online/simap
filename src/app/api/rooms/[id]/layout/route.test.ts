@@ -206,6 +206,15 @@ describe("PUT /api/rooms/{id}/layout", () => {
     }
   });
 
+  it("PUT with two jukeboxes gives 422 jukebox_limit, saveRoomLayout not called", async () => {
+    fakeAuth("simap:admin");
+    const jb = (x: number) => ({ sprite: "jukebox", x, y: 0, rotation: 0 });
+    const res = await PUT(put({ ...SAVE, fixtures: [jb(0), jb(2)] }), route(ID));
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({ error: { code: "jukebox_limit" } });
+    expect(svc.saveRoomLayout).not.toHaveBeenCalled();
+  });
+
   it("success is 200, no-store, and passes ctx.scope, ctx.sub, id and the validated value", async () => {
     fakeAuth("simap:admin");
     svc.saveRoomLayout.mockResolvedValue({ ok: true, value: { version: 1 } });

@@ -21,6 +21,7 @@ import { mapPatchResult, profilePatchInit } from "../org/profile-form";
 import { ProfileView, type ProfileError } from "../org/ProfileView";
 import { SessionProvider } from "../session";
 import { ApiFetchProvider } from "./api-fetch-context";
+import { CrossOrgSourceProvider, useCrossOrgSourceFor } from "./cross-org-context";
 import { getAuthRuntime, setAuthLostHandler, type AuthRuntime } from "./runtime";
 import { TurnstileWidget } from "./TurnstileWidget";
 import {
@@ -119,6 +120,7 @@ function Gate({
   viewRef.current = view;
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
+  const crossOrgSource = useCrossOrgSourceFor(store, client);
 
   const loadAccounts = async () => {
     const s = ++listSeq.current;
@@ -258,6 +260,8 @@ function Gate({
             orgId: v.org ?? undefined,
             season: v.season,
             effects: v.effects,
+            ...(v.superAdmin ? { superAdmin: true as const } : {}),
+            ...(v.announcement !== undefined ? { announcement: v.announcement } : {}),
           },
           orgs,
         });
@@ -625,7 +629,9 @@ function Gate({
           }}
         >
           <ApiFetchProvider value={apiFetch}>
-            <Fragment key={view.generation}>{children}</Fragment>
+            <CrossOrgSourceProvider value={crossOrgSource}>
+              <Fragment key={view.generation}>{children}</Fragment>
+            </CrossOrgSourceProvider>
           </ApiFetchProvider>
           {switcher && (
             <OrgSwitcherDialog

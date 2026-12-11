@@ -1,4 +1,5 @@
 import { PHOTO_INPUT_LIMITS } from "@/lib/photo-crop";
+import { cookieNumber, cookies, cookieWord } from "./cookies";
 
 const inputMb = PHOTO_INPUT_LIMITS.maxBytes / 1024 / 1024;
 
@@ -9,8 +10,11 @@ export const portalCopy = {
     seat: "My seat",
     devices: "My devices",
     profile: "Profile",
+    points: "Cookies",
   },
-  tabChips: { profile: "You" } as Partial<Record<"seat" | "devices" | "profile", string>>,
+  tabChips: { profile: "You" } as Partial<
+    Record<"seat" | "devices" | "profile" | "points", string>
+  >,
   seat: {
     heading: "My seat",
     viewOnMap: "View on map",
@@ -192,6 +196,36 @@ export const portalCopy = {
         invalidLook: "That choice is not available. Pick one of the offered options.",
         retry: "Could not save your character. Try again.",
         notOffered: "That choice is no longer offered. Pick another.",
+        itemLocked: "That item is locked. Unlock it first, or pick another.",
+        notEnoughPoints: "You do not have enough cookies to unlock this item.",
+        alreadyUnlocked: "You already own this item.",
+        unlockRetry: "Could not unlock the item. Try again.",
+      },
+      shop: {
+        balance: (n: number) => `You have ${cookies(n)}`,
+        balanceLoading: "Loading your cookies…",
+        balanceFailed: "Your cookies could not be loaded.",
+        retry: "Try again",
+        owned: "Owned",
+        ownedName: (name: string) => `${name}, owned`,
+        priceTag: (n: number) => cookies(n),
+        lockedName: (name: string, n: number) => `${name}, locked, ${cookies(n)}`,
+        unlock: "Unlock",
+        unlockLabel: (name: string, n: number) => `Unlock ${name} for ${cookies(n)}`,
+        needMore: (n: number) => `You need ${cookieNumber(n)} more ${cookieWord(n)}`,
+        reasonLoading: "Loading your cookies…",
+        reasonUnavailable: "Your cookies could not be loaded.",
+        keepHint: "Unlock it to keep it after you change.",
+        confirmTitle: (name: string) => `Unlock ${name}?`,
+        confirmPrice: (n: number) => `Price: ${cookies(n)}`,
+        confirmAfter: (n: number) => `Balance after: ${cookies(n)}`,
+        final: "Purchases are final. You can't return an item or get the cookies back.",
+        confirmSubmit: (n: number) => `Unlock for ${cookies(n)}`,
+        unlocking: "Unlocking…",
+        unlocked: (name: string) => `Unlocked ${name}. It is under Owned.`,
+        alreadyOwned: (name: string) => `You already own ${name}.`,
+        notForSale: "This item can no longer be unlocked. The list has been reloaded.",
+        pointsOff: "Cookies are switched off, so items are free to wear.",
       },
     },
   },

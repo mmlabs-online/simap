@@ -29,6 +29,8 @@ import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { managerRecipientIds } from "@/server/notifications/recipients";
 import { writeNotifications } from "@/server/notifications/write";
 import { hiddenFromActor, hiddenHandoffFromActor } from "@/lib/devices/visibility";
+import { isReturnOnTime } from "@/lib/points/auto";
+import { grantAuto } from "@/server/points/auto";
 import { reload } from "./devices";
 import {
   Abort,
@@ -586,8 +588,21 @@ function confirmReturnOnce(
   me: string | null,
 ): Promise<Result<HandoffDto>> {
   return inTx(db, async (c) => {
+    // Holder first (SIM-147): the ledger FK takes KEY SHARE on this row, and deactivateMember locks it before the device.
+    await orgQuery(
+      c,
+      scope,
+      "select status from members where org_id = $1 and id = $2 for key share",
+      [h0.from_member_id],
+    );
     const p = await lockPlacement(c, scope, h0.device_id);
-    const { rows: locked } = await orgQuery<Lite>(c, scope, `${LITE} for update`, [id]);
+    const { rows: locked } = await orgQuery<Lite & { created_at: string }>(
+      c,
+      scope,
+      `select kind, status, from_member_id, to_member_id, to_char(created_at at time zone 'UTC', ${ISO}) as created_at
+       from device_handoffs where org_id = $1 and id = $2 for update`,
+      [id],
+    );
     const h = locked[0]!;
     if (h.status !== "pending") throw refuse(409, "handoff_not_pending");
     if (p.d.owner_id !== h.from_member_id) throw refuse(409, "handoff_stale");
@@ -602,6 +617,13 @@ function confirmReturnOnce(
       meta: { handoffId: id, fromMemberId: h.from_member_id, ...placementMeta(p) },
     });
     await writeNotifications(c, scope, actorSub, [returnConfirmed(h.from_member_id, id)]);
+    if (isReturnOnTime(h.created_at, p.d.expires_on)) {
+      await grantAuto(c, scope, {
+        memberId: h.from_member_id,
+        source: "device_return_on_time",
+        ref: id,
+      });
+    }
     return loadOne(c, scope, tier, me, id);
   });
 }

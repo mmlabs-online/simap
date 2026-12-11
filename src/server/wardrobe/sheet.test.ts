@@ -85,6 +85,7 @@ function harness(plan: Plan = {}, driveErr?: unknown) {
       calls.push(`get:${id}`);
       return { bytes: filledSheet("top"), contentType: "image/png" };
     },
+    openFile: () => Promise.reject(new Error("not used")),
     async deleteFile(id) {
       calls.push(`delete:${id}`);
     },
@@ -227,6 +228,7 @@ describe("getWardrobeSheet", () => {
         throw new Error("no");
       },
       getFile: async () => ({ bytes: new Uint8Array([9]), contentType: null }),
+      openFile: () => Promise.reject(new Error("not used")),
       deleteFile: async () => {},
     };
     vi.spyOn(console, "error").mockImplementation(() => {});
@@ -312,6 +314,7 @@ describe("replaceWardrobeSheet", () => {
         return { id: "NEWFILE", size: f.bytes.length, mimeType: f.mimeType };
       },
       getFile: async () => ({ bytes: new Uint8Array(), contentType: null }),
+      openFile: () => Promise.reject(new Error("not used")),
       async deleteFile(id) {
         calls.push(`delete:${id}`);
         if (plan.deleteFails) throw new Error("delete failed");

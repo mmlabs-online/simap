@@ -19,6 +19,7 @@ const room = (code: string): RoomDto => ({
   seatCount: 0,
   occupiedCount: 0,
   disabled: false,
+  musicLounge: false,
 });
 
 describe("keepGoodRooms", () => {

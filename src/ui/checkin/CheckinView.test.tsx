@@ -50,7 +50,7 @@ describe("CheckinView", () => {
   });
   it("root fits the viewport; the side panel cell does not scroll, its panels do", () => {
     const html = render(room);
-    expect(html).toMatch(/class="page-content max-w-none! [^"]*lg:h-full lg:min-h-0/);
+    expect(html).toMatch(/class="page-content max-w-none! [^"]*lg:flex-1 lg:min-h-0/);
     const section = /<section [^>]*class="([^"]*)"/.exec(html)?.[1] ?? "";
     expect(section).toContain("lg:min-h-0");
     expect(section).not.toContain("overflow-auto");

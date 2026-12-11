@@ -46,4 +46,11 @@ describe("HelpFab", () => {
     expect(/<a [^>]*href="\/credits"[^>]*>/.exec(html)![0]).toContain('aria-current="page"');
     expect(html).toContain('title="Development build (no release tag)"');
   });
+
+  it("What's new entry renders with onWhatsNew, absent without", () => {
+    const withIt = render({ initialOpen: true, onWhatsNew: () => {} });
+    expect(withIt).toContain("What&#x27;s new");
+    expect(withIt).toContain("auto_awesome");
+    expect(render({ initialOpen: true })).not.toContain("auto_awesome");
+  });
 });

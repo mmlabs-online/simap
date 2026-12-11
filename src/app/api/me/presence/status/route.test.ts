@@ -61,13 +61,18 @@ describe("PUT /api/me/presence/status", () => {
     expect(a[1]).toEqual(expect.objectContaining({ orgId: "o1" }));
     expect(a.slice(2)).toEqual(["s1", "busy"]);
   });
+  it("200 with in_call (service called with it)", async () => {
+    setPresenceStatus.mockResolvedValue({ ok: true, value: { ...DTO, status: "in_call" } });
+    expect((await send({ status: "in_call" })).status).toBe(200);
+    expect(setPresenceStatus.mock.calls[0]!.slice(2)).toEqual(["s1", "in_call"]);
+  });
   it("null clears (service called with null)", async () => {
     setPresenceStatus.mockResolvedValue({ ok: true, value: { ...DTO, status: null } });
     expect((await send({ status: null })).status).toBe(200);
     expect(setPresenceStatus.mock.calls[0]!.slice(2)).toEqual(["s1", null]);
   });
   it("unknown value -> 422 invalid_status, service not called", async () => {
-    for (const v of ["Busy", "away", 1, {}]) {
+    for (const v of ["Busy", "away", "meeting", "lunch", "focus", "in call", 1, {}]) {
       const r = await send({ status: v });
       expect(r.status).toBe(422);
       expect(await r.json()).toEqual({ error: { code: "invalid_status" } });

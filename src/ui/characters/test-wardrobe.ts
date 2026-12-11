@@ -22,6 +22,7 @@ export function item(
     recolourable: slot === "top" || slot === "outfit",
     hidden: false,
     imageVersion: null,
+    price: null,
     ...over,
   };
 }

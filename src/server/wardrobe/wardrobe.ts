@@ -20,10 +20,11 @@ export type ItemRow = {
   recolourable: boolean;
   hidden: boolean;
   image_version: number;
+  price: number | null;
 };
 
 export const ITEM_COLS =
-  "id, slot, builtin_key, name, hair_mode, recolourable, hidden, image_version";
+  "id, slot, builtin_key, name, hair_mode, recolourable, hidden, image_version, price";
 
 export const itemToDto = (r: ItemRow): WardrobeItemDto => ({
   id: r.id,
@@ -34,6 +35,7 @@ export const itemToDto = (r: ItemRow): WardrobeItemDto => ({
   recolourable: r.recolourable,
   hidden: r.hidden,
   imageVersion: r.builtin_key === null ? r.image_version : null,
+  price: r.price,
 });
 
 /** The org's items of one slot in display order, hidden included. */

@@ -6,12 +6,13 @@ export type RoomCreateValue = {
   description: string | null;
   floor: string | null;
 };
-export type RoomPatchValue = Partial<RoomCreateValue>;
+export type RoomPatchValue = Partial<RoomCreateValue> & { musicLounge?: boolean };
 
 export type Validated<T> = { ok: true; value: T } | { ok: false; field: string };
 
 const CODE_RE = /^[A-Z0-9._-]+$/;
 const KEYS = ["code", "name", "description", "floor"];
+const PATCH_KEYS = [...KEYS, "musicLounge"];
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -38,8 +39,8 @@ function optionalText(v: unknown, max: number): string | null | undefined {
   return t.length <= max ? t : undefined;
 }
 
-const unknownKey = (body: Record<string, unknown>): string | undefined =>
-  Object.keys(body).find((k) => !KEYS.includes(k));
+const unknownKey = (body: Record<string, unknown>, keys: string[] = KEYS): string | undefined =>
+  Object.keys(body).find((k) => !keys.includes(k));
 
 export function validateRoomCreate(body: unknown): Validated<RoomCreateValue> {
   if (!isPlainObject(body)) return { ok: false, field: "body" };
@@ -59,7 +60,7 @@ export function validateRoomCreate(body: unknown): Validated<RoomCreateValue> {
 
 export function validateRoomPatch(body: unknown): Validated<RoomPatchValue> {
   if (!isPlainObject(body)) return { ok: false, field: "body" };
-  const extra = unknownKey(body);
+  const extra = unknownKey(body, PATCH_KEYS);
   if (extra !== undefined) return { ok: false, field: extra };
   const value: RoomPatchValue = {};
   if ("code" in body) {
@@ -81,6 +82,10 @@ export function validateRoomPatch(body: unknown): Validated<RoomPatchValue> {
     const f = optionalText(body.floor, ROOM_LIMITS.floor);
     if (f === undefined) return { ok: false, field: "floor" };
     value.floor = f;
+  }
+  if ("musicLounge" in body) {
+    if (typeof body.musicLounge !== "boolean") return { ok: false, field: "musicLounge" };
+    value.musicLounge = body.musicLounge;
   }
   if (Object.keys(value).length === 0) return { ok: false, field: "body" };
   return { ok: true, value };

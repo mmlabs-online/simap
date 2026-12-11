@@ -21,6 +21,7 @@ import { idleOn } from "@/lib/sprites/idle";
 import { followScroll } from "@/lib/sprites/camera-follow";
 import type { SeatEmote } from "@/lib/realtime/emotes";
 import type { PositionWrite } from "@/lib/realtime/position-queue";
+import { listenerRestTile } from "@/lib/music/falloff";
 import { seatLook } from "@/lib/sprites/move";
 import { remoteWalking, type RemoteTarget } from "@/lib/sprites/remote";
 import { followPoints, applyFollow, type Follower } from "@/lib/sprites/follow";
@@ -49,6 +50,7 @@ import { useOwnMove, useOwnSync } from "./ownMove";
 import { useRemoteMoves, useRemoteSync } from "./remoteMove";
 import type { CatalogImages } from "./catalog-images";
 import { paintRoom } from "./paint";
+import { JukeboxOverlay } from "./JukeboxOverlay";
 import { SeatOverlay } from "./SeatOverlay";
 import { FollowTags, newFollowStore } from "./FollowTags";
 import { useAtlas } from "./useAtlas";
@@ -58,6 +60,7 @@ import { useWornSheets } from "./useWornSheets";
 import { useWalks } from "./useWalks";
 import { WalkLayer } from "./WalkLayer";
 import { MoveCue } from "./MoveCue";
+import { MoveMarker } from "./MoveMarker";
 import { useKeySteer } from "./useKeySteer";
 import { useCameraEase } from "./useCameraEase";
 import { useDragPan } from "./useDragPan";
@@ -65,7 +68,8 @@ import { useWheelZoom } from "./useWheelZoom";
 import { ZoomStepper } from "./ZoomControl";
 
 const CUE_MS = 1200;
-const NO_TARGETS: Readonly<Record<string, RemoteTarget>> = {};
+/** How long the click-move marker stays (its animation runs 660 ms). */
+const MARKER_MS = 700;
 const STATUS = "rounded-md border border-divider p-4 text-label font-normal text-text-primary";
 
 /** The loading, error and too-large views of the map. */
@@ -97,6 +101,11 @@ export type MoveInputProps = {
   ownRemote?: PositionWrite | null;
   /** Place `ownRemote` at once with no walk: the first adoption of a tab that has not written yet (reload, BUG-022). */
   ownRemoteInstant?: boolean;
+  /**
+   * Where the own character is, for the jukebox volume (PRE-14): per walk frame, and at rest on mount and settle.
+   * `null`: steering but no position (no seat spot).
+   */
+  onListenerTile?: (tile: Tile | null) => void;
   /** The map's controller fills it; null until it mounts, so every intent is a no-op. */
   handle: { current: MoveHandle | null };
 };
@@ -121,10 +130,15 @@ export type PresenceMapProps = {
   emotes?: Readonly<Record<string, SeatEmote>>;
   /** Focus this seat's button and scroll it into view when `n` changes. `flash` (PRE-12) eases the scroll and marks the seat briefly. */
   focusSeat: { code: string; n: number; flash?: boolean } | null;
-  /** Other members' characters by seat id (GAME-032): drawn walking and standing or sitting away from their seat. */
+  /**
+   * Other members' characters by seat id (GAME-032): drawn walking and standing or sitting away from their seat. Absent
+   * until the positions are read; a character first seen away from its seat is placed there with no walk (reload).
+   */
   positions?: Readonly<Record<string, RemoteTarget>>;
   /** Click and arrow-key movement of the own character; absent for everyone who cannot move (PRE-09). */
   move?: MoveInputProps;
+  /** The jukebox button on the map (PRE-14): `playing` switches its drawn state, `onOpen` opens the music panel. */
+  jukebox?: { playing: boolean; onOpen: () => void };
 };
 
 type Props = {
@@ -160,6 +174,8 @@ type Props = {
   exportName?: string;
   /** Extra controls beside the Capture button; they render only where that button does. */
   mapActions?: ReactNode;
+  /** Drawn over the map's top-right corner (the mute button, PRE-13), clear of the zoom stepper at the bottom left. */
+  topRight?: ReactNode;
 };
 
 /** Canvas art plus an HTML seat overlay. Loads `/sprites/office.png|json`; a bad atlas shows an error view. */
@@ -181,6 +197,7 @@ export function RoomMap({
   onFit,
   exportName,
   mapActions,
+  topRight,
 }: Props) {
   const { atlas: office, failed, setFailed } = useAtlas();
   const refs = useMemo(
@@ -210,6 +227,14 @@ export function RoomMap({
     (w) => presenceView?.move?.onDestination?.(w),
   );
   const ownMotion = own.snap.motion;
+  // The own character's rest tile (or seat spot) reaches the jukebox volume on mount, settle and layout revalidation.
+  const listenerCb = useRef(move?.onListenerTile);
+  listenerCb.current = move?.onListenerTile;
+  useLayoutEffect(() => {
+    if (!move || !grid || ownMotion?.walk) return;
+    listenerCb.current?.(listenerRestTile(ownMotion, grid.spots, move.ownSeatId));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ownMotion, grid, move?.ownSeatId]);
   const remote = useRemoteMoves();
   const remoteList = useMemo(() => [...remote.motions.values()], [remote.motions]);
   const {
@@ -255,7 +280,7 @@ export function RoomMap({
   }, [own.store, ownRemoteKey]);
   useRemoteSync(remote.store, {
     roomId: presenceView?.roomId ?? "",
-    targets: presenceView?.positions ?? NO_TARGETS,
+    targets: presenceView?.positions ?? null,
     presence,
     views: seatViews,
     grid,
@@ -273,6 +298,8 @@ export function RoomMap({
   });
   refusal.current = { grid, ownMotion, taken: move?.takenSitSpots, ownSeatId: move?.ownSeatId };
   const [cue, setCue] = useState<{ tile: Tile; n: number; label?: string } | null>(null);
+  // The destination marker of an accepted click move; `n` restarts its animation on a repeated click.
+  const [marker, setMarker] = useState<{ tile: Tile; n: number } | null>(null);
   useEffect(() => {
     if (!handle) return;
     handle.current = {
@@ -349,6 +376,7 @@ export function RoomMap({
     () => seatArtBySeat(seatShapes ?? {}, seatSetArt),
     [seatShapes, seatSetArt],
   );
+  const jukeboxPlaying = presenceView?.jukebox?.playing;
   const list = useMemo(
     () =>
       atlas
@@ -360,6 +388,7 @@ export function RoomMap({
             idle: idleEnabled,
             ambient: ambientEnabled,
             depth: presenceView !== undefined,
+            jukebox: jukeboxPlaying === undefined ? undefined : { playing: jukeboxPlaying },
             shapes: seatShapes,
             seatArt,
             setImage: catalogImages?.sizeOf,
@@ -377,6 +406,7 @@ export function RoomMap({
       drawn,
       idleEnabled,
       ambientEnabled,
+      jukeboxPlaying,
       catalogImages?.version,
     ],
   );
@@ -440,6 +470,11 @@ export function RoomMap({
     const t = setTimeout(() => setCue(null), CUE_MS);
     return () => clearTimeout(t);
   }, [cue]);
+  useEffect(() => {
+    if (!marker) return;
+    const t = setTimeout(() => setMarker(null), MARKER_MS);
+    return () => clearTimeout(t);
+  }, [marker]);
 
   const [exportFailed, setExportFailed] = useState(false);
 
@@ -489,9 +524,11 @@ export function RoomMap({
     else if (a.kind === "intent") {
       const out = own.store.intent(a.intent);
       if (!out.ok) setCue({ tile, n: (cue?.n ?? 0) + 1 });
+      else setMarker({ tile, n: (marker?.n ?? 0) + 1 });
     }
   };
   const followOwn = (x: number, y: number) => {
+    move?.onListenerTile?.({ x, y });
     const el = scrollRef.current;
     if (!el || isPanning()) return;
     const to = followScroll(el, { x, y }, list.bounds, effective);
@@ -570,6 +607,16 @@ export function RoomMap({
               style={{ width, height, backgroundColor: tintStyle(tint) }}
             />
           )}
+          {marker && (
+            <MoveMarker
+              key={marker.n}
+              rect={screenRect(
+                { x: marker.tile.x * TILE, y: marker.tile.y * TILE, w: TILE, h: TILE },
+                list.bounds,
+                effective,
+              )}
+            />
+          )}
           {cue && (
             <MoveCue
               key={cue.n}
@@ -600,6 +647,14 @@ export function RoomMap({
                 }
               : {})}
           />
+          {presenceView?.jukebox && (
+            <JukeboxOverlay
+              list={list}
+              zoom={effective}
+              playing={presenceView.jukebox.playing}
+              onOpen={presenceView.jukebox.onOpen}
+            />
+          )}
           {presenceView && vacant.size > 0 && (
             <FollowTags
               seats={list.seats
@@ -608,6 +663,7 @@ export function RoomMap({
                   id: seat.id,
                   name: seatViews[seat.id]?.name ?? roomlayoutCopy.presence.unnamed,
                   bubble: presenceView.bubbles?.[seat.id],
+                  status: presenceView.statuses?.[seat.id],
                   emote: presenceView.emotes?.[seat.id],
                 }))}
               store={followStore.current}
@@ -619,11 +675,10 @@ export function RoomMap({
     </div>
   );
   const exportControl = exportName !== undefined && !fitting && (
-    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+    <div className="flex flex-row flex-wrap items-center gap-2">
       <Button
         variant="tonal"
         size="sm"
-        className="w-full sm:w-auto"
         onClick={() => {
           setExportFailed(false);
           void downloadRoomPng(exportName, atlas, list, seatViews, catalogImages?.source).then(
@@ -655,12 +710,22 @@ export function RoomMap({
           {roomlayoutCopy.zoomLimited}
         </p>
       )}
-      {onZoom && corner ? (
+      {(onZoom && corner) || topRight ? (
         <div className={`relative${fill ? " flex min-h-0 flex-col lg:flex-1" : ""}`}>
           {scroll}
-          <div className="absolute bottom-3 left-3 z-10">
-            <ZoomStepper zoom={effective} onZoom={onZoom} allowed={allowed} />
-          </div>
+          {onZoom && corner && (
+            <div className="absolute bottom-3 left-3 z-10">
+              <ZoomStepper zoom={effective} onZoom={onZoom} allowed={allowed} />
+            </div>
+          )}
+          {topRight && (
+            <div
+              data-map-top-right
+              className="absolute top-3 right-5 z-10 flex flex-col items-end gap-1"
+            >
+              {topRight}
+            </div>
+          )}
         </div>
       ) : (
         scroll

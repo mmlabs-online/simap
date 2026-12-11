@@ -6,7 +6,13 @@ import { Button } from "../Button";
 import { Card } from "../Card";
 import { Pill } from "../Chip";
 import { DialogField } from "../EntityFormDialog";
-import { canPreviewItem, counts, type ItemEditing, type ItemError } from "./characters-state";
+import {
+  canPreviewItem,
+  counts,
+  priceText,
+  type ItemEditing,
+  type ItemError,
+} from "./characters-state";
 
 const copy = charactersCopy;
 
@@ -16,6 +22,8 @@ export type ItemListHandlers = {
   onRenameChange: (draft: string) => void;
   onRenameSave: () => void;
   onRenameCancel: () => void;
+  onPriceStart: (item: WardrobeItemDto) => void;
+  onPriceSave: () => void;
   onToggleHidden: (item: WardrobeItemDto) => void;
   onMove: (item: WardrobeItemDto, delta: -1 | 1) => void;
   onUpload: (slot: WardrobeSlot) => void;
@@ -55,6 +63,7 @@ function Row({
   const id = useId();
   const r = copy.row;
   const previewable = canPreviewItem(row);
+  const priceEdit = editing?.field === "price";
   return (
     <li className="flex flex-col gap-2 px-5 py-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -64,23 +73,44 @@ function Row({
               className="flex flex-col gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
-                handlers.onRenameSave();
+                if (priceEdit) handlers.onPriceSave();
+                else handlers.onRenameSave();
               }}
               onKeyDown={(e) => {
                 if (e.key === "Escape") handlers.onRenameCancel();
               }}
             >
-              <DialogField
-                label={r.renameField}
-                icon="edit"
-                value={editing.draft}
-                maxLength={WARDROBE_LIMITS.name}
-                autoComplete="off"
-                autoFocus
-                aria-invalid={editing.error ? true : undefined}
-                aria-describedby={editing.error ? `${id}-edit` : undefined}
-                onChange={(e) => handlers.onRenameChange(e.target.value)}
-              />
+              {priceEdit ? (
+                <>
+                  <DialogField
+                    label={r.priceField}
+                    icon="lock"
+                    type="text"
+                    inputMode="numeric"
+                    value={editing.draft}
+                    autoComplete="off"
+                    autoFocus
+                    aria-invalid={editing.error ? true : undefined}
+                    aria-describedby={`${id}-hint${editing.error ? ` ${id}-edit` : ""}`}
+                    onChange={(e) => handlers.onRenameChange(e.target.value)}
+                  />
+                  <p id={`${id}-hint`} className="text-caption text-text-secondary">
+                    {r.priceHint}
+                  </p>
+                </>
+              ) : (
+                <DialogField
+                  label={r.renameField}
+                  icon="edit"
+                  value={editing.draft}
+                  maxLength={WARDROBE_LIMITS.name}
+                  autoComplete="off"
+                  autoFocus
+                  aria-invalid={editing.error ? true : undefined}
+                  aria-describedby={editing.error ? `${id}-edit` : undefined}
+                  onChange={(e) => handlers.onRenameChange(e.target.value)}
+                />
+              )}
               {editing.error && (
                 <p id={`${id}-edit`} role="alert" className="text-caption text-danger">
                   {editing.error}
@@ -100,6 +130,7 @@ function Row({
               <span className="min-w-0 break-words">{row.name}</span>
               {row.recolourable && <Pill label={copy.items.recolourable} />}
               {row.hidden && <Pill label={copy.hidden} />}
+              <Pill label={priceText(row.price)} />
             </p>
           )}
           {!editing && !previewable && (
@@ -131,6 +162,16 @@ function Row({
                 {r.replace}
               </Button>
             )}
+            <Button
+              variant="tonal"
+              size="sm"
+              icon="lock"
+              aria-label={r.priceLabel(row.name)}
+              disabled={busy}
+              onClick={() => handlers.onPriceStart(row)}
+            >
+              {r.price}
+            </Button>
             <Button
               variant="tonal"
               size="sm"

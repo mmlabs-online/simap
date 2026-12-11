@@ -70,6 +70,7 @@ const drive: OrgDrive = {
   async getFile() {
     return { bytes: png, contentType: "image/png" };
   },
+  openFile: () => Promise.reject(new Error("not used")),
   async deleteFile() {},
 };
 const getDrive = () => drive;

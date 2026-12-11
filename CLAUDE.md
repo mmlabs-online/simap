@@ -22,7 +22,7 @@ Do not change the stack without Ming's explicit decision.
 
 ## Commands
 - `pnpm install --frozen-lockfile`, `pnpm dev` (launcher: binds 127.0.0.1, server adds the dev token), `pnpm dev:token` (signs in to Identity, writes the dev token outside the repo; see README), `pnpm start` (runs the standalone server; static assets are served only after `.next/static` is copied next to it, done by the SIM-004 image), `pnpm build`.
-- `pnpm typecheck` (next typegen + tsc), `pnpm check:layers` (R1 import guard), `pnpm sprites:pack` (builds `public/sprites/office.png/json`; `--no-map` = placeholders only), `pnpm sprites:template` / `sprites:template:wardrobe` (writes `public/wardrobe-templates/`) / `sprites:derive` / `sprites:palette <png>` / `sprites:contact` (art tooling, style guide §8b; output in `.cache/`), `pnpm format` / `pnpm format:check`
+- `pnpm typecheck` (next typegen + tsc), `pnpm check:layers` (R1 import guard), `pnpm sprites:pack` (builds `public/sprites/office.png/json`; `--no-map` = placeholders only), `pnpm sprites:template` / `sprites:template:wardrobe` (writes `public/wardrobe-templates/`) / `sprites:derive` / `sprites:palette <png>` / `sprites:contact` / `sprites:cookie` (art tooling; cookie writes `public/sprites/cookie.png` and `trophy.png`, style guide §8b; output in `.cache/`), `pnpm format` / `pnpm format:check`
   (oxfmt), `pnpm test` (Vitest), `pnpm migrate` (applies `db/migrations`, needs `DATABASE_URL`), `pnpm migrate:smoke`
   (scripted migrator check), `pnpm schema:check` (scripted check of the real schema, needs a DB), `pnpm test:db` (DB integration tests in a throwaway database, needs a local `DATABASE_URL`; CI runs it), `pnpm seed:dev` (fake
   data, local DB only), `docker compose -f compose.dev.yml up -d` (local Postgres). There is no lint script (no ESLint, D2). Keep `.claude/loop.config.md` → Checks in sync.
@@ -38,7 +38,7 @@ Do not change the stack without Ming's explicit decision.
 - R6 Every org table has `org_id`; every query of org data is scoped by the verified token's `org` claim and roles come
   only from `org_roles`, except the D86 super-admin grant (`org_access == "super_admin"` + configured role in `roles`),
   which gives Admin in the token's `org` only (D5, D75). `members.tier` is a role snapshot used only to choose
-  notification recipients; it is never read for authorization (D127).
+  notification recipients and to leave Admins out of the cookie ranking (D187); it is never read for authorization (D127).
   Points data (ledger, settings, missions, kudos, unlocks) is org data under R6: no server query reads or sums it
   across orgs; an account's own cross-org total is assembled in the browser from per-org calls with each org's token
   (D161).

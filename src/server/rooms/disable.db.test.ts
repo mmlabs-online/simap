@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { workDateUtc7 } from "@/lib/presence/work-date";
 import { validateRoomPatch } from "@/lib/validate/room";
 import {
@@ -16,6 +16,7 @@ import {
 } from "@/test/db/fixtures";
 import { disableRoom, enableRoom, getDisableImpact } from "./disable";
 import { deleteRoom, listRooms, updateRoom } from "./rooms";
+import { getPlayback } from "@/server/music/playback-store";
 import { listMessages, markRead, postMessage, deleteMessage } from "@/server/chat/chat";
 import { getDashboard } from "@/server/dashboard/dashboard";
 import { exportRows } from "@/server/export/export";
@@ -583,5 +584,45 @@ describe("read paths of a disabled room (db)", () => {
     const seats = await listRoomSeats(pool, w.scope, sub, "user", w.roomId);
     expect(seats.ok && seats.value.items.every((s) => s.occupant === null)).toBe(true);
     expect(await listRooms(pool, w.scope, "user")).toHaveLength(1);
+  });
+});
+
+describe("disable stops the jukebox (db)", () => {
+  afterEach(() => {
+    globalThis.__simapPlayback = undefined;
+  });
+
+  it("disable while playing leaves the store stopped with the resume track and keeps the playlist; a second disable stays stopped", async () => {
+    const o = newOrg();
+    const roomId = await addRoom(pool, o.orgId, "J01");
+    const sub = randomUUID();
+    const t = (
+      await pool.query(
+        `insert into music_tracks (org_id, title, format, duration_ms, size_bytes, drive_file_id, etag,
+           licence_confirmed_by, licence_confirmed_at, uploaded_by)
+         values ($1, 'T', 'mp3', 1000, 10, $2, $3, $4, now(), $4) returning id`,
+        [o.orgId, `drive${randomUUID().replaceAll("-", "")}`, "d".repeat(64), sub],
+      )
+    ).rows[0].id as string;
+    await pool.query(
+      "insert into jukebox_playlist_entries (org_id, room_id, track_id, position) values ($1, $2, $3, 0)",
+      [o.orgId, roomId, t],
+    );
+    const deps = getPlayback();
+    deps.store.set(o.orgId, roomId, {
+      status: "playing",
+      trackId: t,
+      startedAtMs: Date.now(),
+      list: [{ trackId: t, durationMs: 1000 }],
+    });
+    expect((await disableRoom(pool, o.scope, sub, roomId)).ok).toBe(true);
+    expect(deps.store.get(o.orgId, roomId)).toEqual({ status: "stopped", resumeTrackId: t });
+    expect(
+      await count("select count(*)::int as n from jukebox_playlist_entries where room_id = $1", [
+        roomId,
+      ]),
+    ).toBe(1);
+    expect((await disableRoom(pool, o.scope, sub, roomId)).ok).toBe(true);
+    expect(deps.store.get(o.orgId, roomId)).toEqual({ status: "stopped", resumeTrackId: t });
   });
 });

@@ -29,6 +29,9 @@ import {
   roomCodeFromQuery,
 } from "@/lib/room-switcher";
 import { focusPlan, readyToFocus, type FindTarget } from "@/lib/find-colleague";
+import { atLeast } from "@/lib/auth/tier";
+import { jukeboxRect } from "@/lib/music/falloff";
+import { catalogSpecs, registrySpecs } from "@/lib/sprites/item-spec";
 import type { RoomDto } from "@/lib/rooms/types";
 import { offeredRooms } from "@/lib/rooms/visibility";
 import { canSteer, showBackToSeat, showSitHere, type MoveHandle } from "@/lib/sprites/move-input";
@@ -84,6 +87,18 @@ import { createEmotesApi } from "./emotes-api";
 import { createPositionsApi } from "./positions-api";
 import { useEmotes } from "./useEmotes";
 import { usePositions } from "./usePositions";
+import { createJukeboxApi } from "../music/jukebox-api";
+import { createLoungeApi } from "../music/lounge-api";
+import { createPointsMemberApi } from "../points/points-member-api";
+import { LoungePanel, LoungeQueueButton } from "../music/LoungePanel";
+import { MusicPanel } from "../music/MusicPanel";
+import { createMusicApi } from "../music/music-api";
+import { VolumeControl } from "../music/VolumeControl";
+import { NowPlaying } from "../music/NowPlaying";
+import { createRoomMusicApi } from "../music/room-music-api";
+import { useMusicListening } from "../music/useMusicListening";
+import { useRoomMusic } from "../music/useRoomMusic";
+import { useThanks } from "../kudos/useThanks";
 import { PresenceStatusPicker } from "./PresenceStatusPicker";
 import { usePresenceMove } from "./usePresenceMove";
 import { usePresenceStatus } from "./usePresenceStatus";
@@ -92,10 +107,9 @@ import { useRoomEvents } from "./useRoomEvents";
 import { useRoomPresence } from "./useRoomPresence";
 import { WhosHere } from "./WhosHere";
 
-const NO_POSITIONS = {};
-
 function CheckinPageInner() {
   const apiFetch = useApiFetch();
+  const thanks = useThanks();
   const roomsApi = useMemo(() => createRoomsApi(apiFetch), [apiFetch]);
   const seatsApi = useMemo(() => createSeatsApi(apiFetch), [apiFetch]);
   const requestsApi = useMemo(() => createRequestsApi(apiFetch), [apiFetch]);
@@ -174,17 +188,20 @@ function CheckinPageInner() {
     chat: () => {},
     positions: () => {},
     emotes: () => {},
+    music: () => {},
   });
   const events = useRoomEvents(apiFetch, roomId, {
     onPresence: () => refetch.current.presence(),
     onChat: () => refetch.current.chat(),
     onPositions: () => refetch.current.positions(),
     onEmotes: () => refetch.current.emotes(),
+    onMusic: () => refetch.current.music(),
     onReady: () => {
       refetch.current.presence();
       refetch.current.chat();
       refetch.current.positions();
       refetch.current.emotes();
+      refetch.current.music();
     },
   });
   const poll = usePresencePoll(roomId, roomPresence, myPresence, events.live);
@@ -228,6 +245,7 @@ function CheckinPageInner() {
       chat: () => void chatPanel.refreshNow(),
       positions: () => positions.refresh(),
       emotes: () => emotes.refresh(),
+      music: () => music.refresh(),
     };
   });
   const { atlas: office } = useAtlas();
@@ -328,6 +346,25 @@ function CheckinPageInner() {
     },
   });
   refreshPositions.current = positions.refresh;
+  // Music (PRE-13): the shown room's state, and the listening client (off until the member turns it on).
+  const roomMusicApi = useMemo(() => createRoomMusicApi(apiFetch), [apiFetch]);
+  const music = useRoomMusic(roomMusicApi, roomId, { live: events.live });
+  // The jukebox footprint for the volume falloff; the held layout lags the room, so only the shown room's counts.
+  const jukebox = useMemo(
+    () =>
+      mapView && map.roomId === roomId
+        ? jukeboxRect(mapView.layout.fixtures, catalogSpecs(mapView.items ?? [], registrySpecs))
+        : null,
+    [mapView, map.roomId, roomId],
+  );
+  const listening = useMusicListening(
+    roomMusicApi,
+    roomId,
+    music.snapshot,
+    music.refresh,
+    steer,
+    jukebox,
+  );
   // GAME-035: a position cleared while its member is still in the room list is kept until a presence answer requested
   // after it arrives, so a check-out in between walks out from the tile instead of jumping to the seat first.
   const heldRef = useRef<HoldState>(EMPTY_HOLD);
@@ -357,7 +394,7 @@ function CheckinPageInner() {
   const remoteNow =
     members && positions.snapshot
       ? positionsBySeat(hold.positions, members, my?.seatId ?? null)
-      : NO_POSITIONS;
+      : undefined;
   // GAME-035: the own entry another tab wrote (last write wins); only the tab that steers draws the own character.
   const ownRemote = ownRemoteFor({
     steer,
@@ -381,7 +418,7 @@ function CheckinPageInner() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const remote = useMemo(() => remoteNow, [remoteKey]);
   // The sit spots others hold (the own seat is left out of `remote`): a click on one shows the cue and starts no walk.
-  const takenSitSpots = useMemo(() => takenSitKeys(Object.values(remote)), [remote]);
+  const takenSitSpots = useMemo(() => takenSitKeys(Object.values(remote ?? {})), [remote]);
   // PRE-09: the map's controller fills the handle and reports `away`.
   const moveHandle = useRef<MoveHandle | null>(null);
   // Emotes (PRE-11): the palette shows only while checked in to the shown room (`steer`); everyone draws the live ones.
@@ -405,6 +442,13 @@ function CheckinPageInner() {
   useEffect(() => {
     if (!steer) setAway(false);
   }, [steer]);
+  const [musicOpen, setMusicOpen] = useState(false);
+  useEffect(() => setMusicOpen(false), [roomId]);
+  const jukeboxApi = useMemo(() => createJukeboxApi(apiFetch), [apiFetch]);
+  const loungeApi = useMemo(() => createLoungeApi(apiFetch), [apiFetch]);
+  const pointsApi = useMemo(() => createPointsMemberApi(apiFetch), [apiFetch]);
+  const musicApi = useMemo(() => createMusicApi(apiFetch), [apiFetch]);
+  const openMusicPanel = () => setMusicOpen(true);
   const presenceView =
     mapView && roomId !== null
       ? {
@@ -423,6 +467,12 @@ function CheckinPageInner() {
           statuses,
           emotes: emoteBySeat,
           positions: remote,
+          jukebox: {
+            playing:
+              music.snapshot?.state.status === "playing" &&
+              music.snapshot.state.source === "jukebox",
+            onOpen: openMusicPanel,
+          },
           move:
             steer && my
               ? {
@@ -432,6 +482,7 @@ function CheckinPageInner() {
                   onDestination: positions.write,
                   ownRemote,
                   ownRemoteInstant,
+                  onListenerTile: listening.onListenerTile,
                   handle: moveHandle,
                 }
               : undefined,
@@ -577,42 +628,60 @@ function CheckinPageInner() {
           fill
           exportName={shownCode ?? undefined}
           mapActions={
-            steer &&
-            showBackToSeat({
-              my,
-              shownRoomId: roomId,
-              checkoutShown: flow.button.action.kind === "checkout",
-              away,
-            }) ? (
-              <Button
-                type="button"
-                variant="pixel"
-                className="w-full sm:w-auto"
-                aria-label={movementCopy.backToSeatLabel}
-                onClick={backToSeat}
-              >
-                {movementCopy.backToSeat}
-              </Button>
-            ) : undefined
+            <>
+              {steer &&
+              showBackToSeat({
+                my,
+                shownRoomId: roomId,
+                checkoutShown: flow.button.action.kind === "checkout",
+                away,
+              }) ? (
+                <Button
+                  type="button"
+                  variant="pixel"
+                  aria-label={movementCopy.backToSeatLabel}
+                  onClick={backToSeat}
+                >
+                  {movementCopy.backToSeat}
+                </Button>
+              ) : null}
+              {showStatusPicker({ myRoomId: my?.roomId, shownRoomId: roomId }) ? (
+                <PresenceStatusPicker
+                  current={my?.status ?? null}
+                  busy={statusSetter.busy}
+                  errorCode={statusSetter.errorCode}
+                  onPick={(s) => void statusSetter.setStatus(s)}
+                />
+              ) : null}
+              {steer ? (
+                <EmotePalette
+                  busy={emotes.busy}
+                  errorCode={emotes.errorCode}
+                  onSend={(e) => void emotes.send(e)}
+                />
+              ) : null}
+            </>
+          }
+          topRight={
+            <>
+              <VolumeControl
+                volume={listening.volume}
+                view={listening.view}
+                status={listening.status}
+                onVolume={listening.setVolume}
+                onToggleMute={listening.toggleMute}
+              />
+              <NowPlaying state={music.snapshot?.state ?? null} />
+              <LoungeQueueButton state={music.snapshot?.state ?? null} onOpen={openMusicPanel} />
+            </>
           }
           fitKey={map.roomId ?? undefined}
           {...CHECKIN_MAP}
           notice={
-            mover.errorCode || steer ? (
-              <>
-                {mover.errorCode ? (
-                  <p role="alert" className="text-label font-semibold text-danger">
-                    {presenceCopy.moveError(mover.errorCode)}
-                  </p>
-                ) : null}
-                {steer ? (
-                  <EmotePalette
-                    busy={emotes.busy}
-                    errorCode={emotes.errorCode}
-                    onSend={(e) => void emotes.send(e)}
-                  />
-                ) : null}
-              </>
+            mover.errorCode ? (
+              <p role="alert" className="text-label font-semibold text-danger">
+                {presenceCopy.moveError(mover.errorCode)}
+              </p>
             ) : null
           }
         />
@@ -634,6 +703,7 @@ function CheckinPageInner() {
             chat={
               <RoomChat
                 {...chatPanel.view}
+                thank={thanks.control}
                 photoUrl={(a) => {
                   const r = chatPhotos.byId.get(a.memberId);
                   return r ? photoUrl(r) : null;
@@ -663,30 +733,19 @@ function CheckinPageInner() {
               />
             }
             whosHere={
-              <>
-                {showStatusPicker({ myRoomId: my?.roomId, shownRoomId: roomId }) && (
-                  <PresenceStatusPicker
-                    current={my?.status ?? null}
-                    busy={statusSetter.busy}
-                    errorCode={statusSetter.errorCode}
-                    onPick={(s) => void statusSetter.setStatus(s)}
-                  />
-                )}
-                <WhosHere
-                  status={listStatus}
-                  rows={whosHereRows({
-                    members: members ?? [],
-                    seatViews: mapView?.seatViews ?? {},
-                    placedCodes: new Set(mapView?.layout.seats.map((s) => s.code)),
-                  })}
-                  stale={poll.stale}
-                  atlas={atlas}
-                  onFocus={(code) => setFocus((f) => ({ code, n: (f?.n ?? 0) + 1 }))}
-                  onRetry={() =>
-                    roomId === null ? void reloadRooms() : void roomPresence.refresh()
-                  }
-                />
-              </>
+              <WhosHere
+                thank={thanks.control}
+                status={listStatus}
+                rows={whosHereRows({
+                  members: members ?? [],
+                  seatViews: mapView?.seatViews ?? {},
+                  placedCodes: new Set(mapView?.layout.seats.map((s) => s.code)),
+                })}
+                stale={poll.stale}
+                atlas={atlas}
+                onFocus={(code) => setFocus((f) => ({ code, n: (f?.n ?? 0) + 1 }))}
+                onRetry={() => (roomId === null ? void reloadRooms() : void roomPresence.refresh())}
+              />
             }
           />
         }
@@ -712,6 +771,7 @@ function CheckinPageInner() {
       />
       {shown.kind === "room" && (
         <SeatDetailPanel
+          thank={thanks.control}
           view={view}
           seatCode={openCode}
           onClose={() =>
@@ -737,6 +797,33 @@ function CheckinPageInner() {
                   ? { onPress: backToSeat, seatCode: panelSeat.code }
                   : undefined
               }
+            />
+          }
+        />
+      )}
+      {thanks.dialog}
+      {roomId !== null && (
+        <MusicPanel
+          open={musicOpen}
+          roomId={roomId}
+          state={music.snapshot?.state ?? null}
+          isAdmin={tier !== null && atLeast(tier, "admin")}
+          jukeboxApi={jukeboxApi}
+          musicApi={musicApi}
+          refresh={music.refresh}
+          onClose={() => setMusicOpen(false)}
+          lounge={
+            <LoungePanel
+              roomId={roomId}
+              state={music.snapshot?.state ?? null}
+              checkedInHere={steer}
+              isAdmin={tier !== null && atLeast(tier, "admin")}
+              ownMemberId={chatPanel.view.ownMemberId}
+              loungeApi={loungeApi}
+              musicApi={musicApi}
+              pointsApi={pointsApi}
+              refresh={music.refresh}
+              refreshPresence={() => void myPresence.refresh()}
             />
           }
         />

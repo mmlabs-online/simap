@@ -119,7 +119,7 @@ describe("spriteChoices", () => {
             expect(spriteAllowedFor(item, k)).toBe(true);
             expect(spriteFits(k, dir, item.w, item.h)).toBe(true);
             expect(REGISTRY[k]!.group).toBe(g.group);
-            expect(REGISTRY[k]!.layer === "floor").toBe(item.kind === "floor");
+            expect(REGISTRY[k]!.group === "floor").toBe(item.kind === "floor");
           }
         }
       }

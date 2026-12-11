@@ -155,6 +155,73 @@ export function deviceImportAssigned(
   };
 }
 
+/** NTF-01 / OQ-142: a Manager+ granted points. Entity = the ledger row; payload carries the amount. */
+export function pointsGranted(
+  memberId: string,
+  ledgerId: string,
+  amount: number,
+): NotificationEvent {
+  return {
+    memberId,
+    kind: "points_granted",
+    entityType: "points",
+    entityId: ledgerId,
+    payload: { amount },
+  };
+}
+
+/** NTF-01 / PTS-07: a member received kudos. Entity = the ledger row; payload `{amount, sender}`, never the reason. */
+export function kudosReceived(
+  memberId: string,
+  ledgerId: string,
+  p: { amount: number; sender: string | null },
+): NotificationEvent {
+  const payload: NotificationPayload = { amount: p.amount };
+  if (p.sender) payload.sender = [...p.sender].slice(0, SENDER_MAX).join("");
+  return {
+    memberId,
+    kind: "kudos_received",
+    entityType: "points",
+    entityId: ledgerId,
+    payload,
+  };
+}
+
+/** NTF-01 / OQ-142: an Admin reversed a ledger row of the member. `amount` is positive; entity = the reversal row. */
+export function pointsReversed(
+  memberId: string,
+  reversalId: string,
+  amount: number,
+): NotificationEvent {
+  return {
+    memberId,
+    kind: "points_reversed",
+    entityType: "points",
+    entityId: reversalId,
+    payload: { amount },
+  };
+}
+
+/** NTF-01 / PTS-06 / OQ-142: a Manager+ approved or rejected the member's mission claim. Entity = the claim; `amount` on approve only, `excerpt` = the decision note when given. */
+export function missionClaimDecided(
+  memberId: string,
+  claimId: string,
+  decision: "approved" | "rejected",
+  ref: { mission: string; amount: number; note: string | null },
+): NotificationEvent {
+  const payload: NotificationPayload = { mission: ref.mission };
+  if (decision === "approved") payload.amount = ref.amount;
+  const note = ref.note === null ? "" : excerpt(ref.note);
+  if (note !== "") payload.excerpt = note;
+  return {
+    memberId,
+    kind: decision === "approved" ? "mission_claim_approved" : "mission_claim_rejected",
+    entityType: "points",
+    entityId: claimId,
+    payload,
+  };
+}
+
 const SENDER_MAX = 80;
 
 /** NTF-01 / D132: a chat message mentions these members (one event per distinct id). Entity = the room; the message id is in the payload (bigint does not fit entity_id). */
@@ -210,6 +277,7 @@ export function toNotificationDto(r: NotificationRow): NotificationDto {
   if ((NOTIFICATION_REASONS as readonly unknown[]).includes(p.reason)) {
     payload.reason = p.reason as NotificationReason;
   }
+  if (typeof p.mission === "string") payload.mission = p.mission;
   if (typeof p.sender === "string") payload.sender = p.sender;
   if (typeof p.excerpt === "string") payload.excerpt = p.excerpt;
   if (typeof p.messageId === "string" && /^\d{1,19}$/.test(p.messageId)) {
@@ -217,6 +285,9 @@ export function toNotificationDto(r: NotificationRow): NotificationDto {
   }
   if (typeof p.count === "number" && Number.isInteger(p.count) && p.count > 0) {
     payload.count = p.count;
+  }
+  if (typeof p.amount === "number" && Number.isSafeInteger(p.amount) && p.amount > 0) {
+    payload.amount = p.amount;
   }
   return {
     id: r.id,

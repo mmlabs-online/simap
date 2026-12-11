@@ -9,6 +9,7 @@ import { seatsCopy } from "../copy/seats";
 import { Avatar } from "../Avatar";
 import { Button, IconButton } from "../Button";
 import { Icon } from "../Icon";
+import { ThanksButton, type ThanksControl } from "../kudos/ThanksButton";
 import { isOutsideRect, splitDevices, statusView, type PanelView } from "./seat-view";
 import { CLIP } from "../clip";
 
@@ -42,7 +43,15 @@ function Device({ device }: { device: SeatDeviceDto }) {
   );
 }
 
-function SeatBody({ seat, occupantPhoto }: { seat: SeatDto; occupantPhoto: string | null }) {
+function SeatBody({
+  seat,
+  occupantPhoto,
+  thank,
+}: {
+  seat: SeatDto;
+  occupantPhoto: string | null;
+  thank?: ThanksControl;
+}) {
   const status = statusView(seat);
   const { primary, secondary } = splitDevices(seat.devices);
   const hidden = Math.max(0, seat.deviceCount - seat.devices.length);
@@ -70,9 +79,19 @@ function SeatBody({ seat, occupantPhoto }: { seat: SeatDto; occupantPhoto: strin
       )}
       <Field label={seatsCopy.panel.occupant}>
         {seat.occupant ? (
-          <span className="flex items-center gap-2">
+          <span className="flex flex-wrap items-center gap-2">
             <Avatar name={seat.occupant.displayName} src={occupantPhoto} size={32} />
             <span className={`block max-h-12 min-w-0 ${CLIP}`}>{seat.occupant.displayName}</span>
+            {!seat.mine && thank?.can(seat.occupant.id) && (
+              <ThanksButton
+                variant="text"
+                name={seat.occupant.displayName}
+                onClick={() =>
+                  seat.occupant &&
+                  thank.open({ id: seat.occupant.id, displayName: seat.occupant.displayName })
+                }
+              />
+            )}
           </span>
         ) : (
           <span className={`block max-h-12 ${CLIP}`}>{seatsCopy.noOccupant}</span>
@@ -144,6 +163,7 @@ export function SeatDetailPanel({
   actions,
   focusSignal = 0,
   occupantPhoto = null,
+  thank,
 }: {
   view: PanelView;
   seatCode: string | null;
@@ -153,6 +173,8 @@ export function SeatDetailPanel({
   focusSignal?: number;
   /** Blob URL of the occupant's loaded photo, or null (initials). */
   occupantPhoto?: string | null;
+  /** Thanks (PTS-07): a Thank button beside the occupant of another member's seat. */
+  thank?: ThanksControl;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const pressedOnScrim = useRef(false);
@@ -254,7 +276,9 @@ export function SeatDetailPanel({
             </Button>
           </div>
         )}
-        {view.kind === "ready" && <SeatBody seat={view.seat} occupantPhoto={occupantPhoto} />}
+        {view.kind === "ready" && (
+          <SeatBody seat={view.seat} occupantPhoto={occupantPhoto} thank={thank} />
+        )}
         {actions}
       </div>
     </dialog>

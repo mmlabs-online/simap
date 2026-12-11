@@ -23,6 +23,9 @@ import {
   itemsOf,
   lookWithItem,
   previewItemKey,
+  priceErrorMessage,
+  pricePlan,
+  priceText,
   settleItem,
   listOf,
   moveId,
@@ -419,6 +422,7 @@ describe("items", () => {
         recolourable: s.recolourable,
         hidden: false,
         imageVersion: null,
+        price: null,
       };
       const key = s.slot === "outfit" ? "top" : s.slot;
       const expected = characterOfStored(
@@ -463,6 +467,36 @@ describe("items", () => {
       reload: false,
     });
     expect(itemErrorMessage("internal")).toBe(apiErrorMessage("internal"));
+  });
+
+  it("pricePlan: empty clears, numbers set, same as current is a noop, bad input is invalid", () => {
+    expect(pricePlan(250, "")).toEqual({ kind: "patch", body: { price: null } });
+    expect(pricePlan(250, "  ")).toEqual({ kind: "patch", body: { price: null } });
+    expect(pricePlan(null, "  ")).toEqual({ kind: "noop" });
+    expect(pricePlan(null, "250")).toEqual({ kind: "patch", body: { price: 250 } });
+    expect(pricePlan(null, " 250 ")).toEqual({ kind: "patch", body: { price: 250 } });
+    expect(pricePlan(250, "250")).toEqual({ kind: "noop" });
+    expect(pricePlan(null, "1")).toEqual({ kind: "patch", body: { price: 1 } });
+    expect(pricePlan(null, "10000")).toEqual({ kind: "patch", body: { price: 10000 } });
+    for (const bad of ["0", "10001", "-1", "1.5", "1e3", "12a", "２５"]) {
+      expect(pricePlan(null, bad)).toEqual({ kind: "invalid" });
+    }
+  });
+
+  it("priceText shows the price or Free as text", () => {
+    expect(priceText(null)).toBe(charactersCopy.items.free);
+    expect(priceText(250)).toBe("250 cookies");
+    expect(priceText(1250)).toBe(charactersCopy.items.priceTag(1250));
+  });
+
+  it("priceErrorMessage maps invalid_option to the price rule; settleItem uses the given mapper", () => {
+    expect(priceErrorMessage("invalid_option")).toBe(charactersCopy.row.priceError);
+    expect(priceErrorMessage("internal")).toBe(apiErrorMessage("internal"));
+    expect(settleItem({ ok: false, code: "invalid_option" }, priceErrorMessage)).toEqual({
+      kind: "error",
+      message: charactersCopy.row.priceError,
+      reload: false,
+    });
   });
 
   it("moveId on item ids keeps hidden items in the full list", () => {

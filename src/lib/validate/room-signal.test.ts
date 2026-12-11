@@ -22,6 +22,10 @@ describe("parseRoomSignal", () => {
     expect(parseRoomSignal(buildRoomSignal(O, R, "emotes"))?.kind).toBe("emotes");
   });
 
+  it("parses a music payload", () => {
+    expect(parseRoomSignal(buildRoomSignal(O, R, "music"))?.kind).toBe("music");
+  });
+
   it("rejects non-canonical uuids, unknown kinds, extra or missing keys", () => {
     expect(
       parseRoomSignal(JSON.stringify({ org: O.toUpperCase(), room: R, kind: "chat" })),

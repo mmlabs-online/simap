@@ -7,6 +7,7 @@ import { AppShellView } from "./AppShellView";
 import { devTokenCopy } from "./copy/dev-token";
 import { reportCopy } from "./copy/report";
 import { shellCopy } from "./copy/shell";
+import { formatPoints } from "./points/history-format";
 
 const render = (tier: Tier | null, pathname = "/") =>
   renderToStaticMarkup(
@@ -66,6 +67,14 @@ describe("AppShellView", () => {
     expect(without).not.toContain(shellCopy.actions.switchOrg);
   });
 
+  it("the header avatar and role badge link to My Portal → Profile; none when signed out", () => {
+    const html = render("user");
+    const link = /<a [^>]*data-header-profile[^>]*>[\s\S]*?<\/a>/.exec(html)?.[0] ?? "";
+    expect(link).toContain('href="/portal"');
+    expect(link).toContain(`aria-label="${shellCopy.actions.profile}"`);
+    expect(link).toContain('title="an.nguyen@example.invalid"');
+    expect(render(null)).not.toContain("data-header-profile");
+  });
   it("photoUrl renders the header avatar as an img; no photoUrl keeps the initials", () => {
     const shell = (photoUrl?: string | null) =>
       renderToStaticMarkup(
@@ -455,6 +464,9 @@ describe("AppShellView slice 4: sidebar, controls, tokens", () => {
         "/map-items",
         "/characters",
         "/configurations/theme",
+        "/configurations/music",
+        "/configurations/points",
+        "/configurations/announcements",
       ]);
       for (const l of subs)
         expect(l).toContain("pl-[calc(var(--space-3)+var(--space-8)+var(--space-3))]");
@@ -630,5 +642,90 @@ describe("AppShellView sidebar rail (SIM-086)", () => {
 
   it("has no toggle when signed out", () => {
     expect(render(null)).not.toContain("Collapse menu");
+  });
+
+  it("pointsOn: a /missions link with the label Missions; without it none", () => {
+    const shell = (pointsOn?: boolean) =>
+      renderToStaticMarkup(
+        <AppShellView
+          session={{ tier: "user", email: "a@example.invalid", orgName: "Tổ chức" }}
+          pathname="/"
+          actions={{}}
+          pointsOn={pointsOn}
+        >
+          <p>x</p>
+        </AppShellView>,
+      );
+    const on = shell(true);
+    expect(hrefs(on)).toContain("/missions");
+    expect(/<nav[\s\S]*<\/nav>/.exec(on)![0]).toContain(shellCopy.nav.missions);
+    expect(on).not.toContain("cookie.png");
+    expect(hrefs(shell())).not.toContain("/missions");
+    expect(hrefs(shell(false))).not.toContain("/missions");
+  });
+
+  it("missions item has aria-current on /missions/rules and /missions/ranking", () => {
+    for (const pathname of ["/missions/rules", "/missions/ranking"]) {
+      const html = renderToStaticMarkup(
+        <AppShellView
+          session={{ tier: "user", email: "a@example.invalid", orgName: "Tổ chức" }}
+          pathname={pathname}
+          actions={{}}
+          pointsOn
+        >
+          <p>x</p>
+        </AppShellView>,
+      );
+      const current = (/<nav[\s\S]*<\/nav>/.exec(html)![0].match(/<a [^>]*>/g) ?? []).filter((l) =>
+        l.includes('aria-current="page"'),
+      );
+      expect(current.length, pathname).toBeGreaterThan(0);
+      for (const l of current) expect(l).toContain('href="/missions"');
+    }
+  });
+});
+
+describe("AppShellView cookie balance (BUG-024)", () => {
+  const shell = (props: { cookieBalance?: number | null }, signedIn = true) =>
+    renderToStaticMarkup(
+      <AppShellView
+        session={
+          signedIn ? { tier: "user", email: "an.nguyen@example.invalid", orgName: "Tổ chức" } : null
+        }
+        pathname="/"
+        actions={{}}
+        {...props}
+      >
+        <p>x</p>
+      </AppShellView>,
+    );
+  const header = (html: string) => /<header[\s\S]*<\/header>/.exec(html)![0];
+  const link = 'href="/portal?tab=points"';
+
+  it("cookieBalance renders in the header, before the theme toggle, with accessible name and Cookies-tab link", () => {
+    const h = header(shell({ cookieBalance: 120 }));
+    expect(h).toContain(link);
+    expect(h).toContain(`aria-label="${shellCopy.cookieBalance.label(formatPoints(120))}"`);
+    expect(h).toContain('aria-label="Cookies: 120"');
+    expect(h).toContain("/sprites/cookie.png");
+    expect(h).toContain(`>${formatPoints(120)}<`);
+    expect(h.indexOf(link)).toBeLessThan(h.indexOf(shellCopy.actions.toggleTheme));
+  });
+
+  it("no cookie balance when cookieBalance is null or omitted", () => {
+    expect(header(shell({ cookieBalance: null }))).not.toContain(link);
+    expect(header(shell({}))).not.toContain(link);
+  });
+
+  it("cookie balance 0 still renders", () => {
+    expect(header(shell({ cookieBalance: 0 }))).toContain('aria-label="Cookies: 0"');
+  });
+
+  it("no cookie balance when signed out", () => {
+    expect(header(shell({ cookieBalance: 120 }, false))).not.toContain(link);
+  });
+
+  it("large balance uses formatPoints grouping", () => {
+    expect(header(shell({ cookieBalance: 12345 }))).toContain(`>${formatPoints(12345)}<`);
   });
 });

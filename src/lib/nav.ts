@@ -9,6 +9,7 @@ export type NavId =
   | "devices"
   | "members"
   | "portal"
+  | "missions"
   | "approvals"
   | "groups"
   | "audit"
@@ -17,10 +18,20 @@ export type NavId =
   | "mapItems"
   | "characters"
   | "theme"
+  | "music"
+  | "points"
+  | "announcements"
   | "roomEditor";
 
 /** Ids of the Configurations sub-entries, in nav order. */
-export type ConfigChildId = "deviceTypes" | "mapItems" | "characters" | "theme";
+export type ConfigChildId =
+  | "deviceTypes"
+  | "mapItems"
+  | "characters"
+  | "theme"
+  | "music"
+  | "points"
+  | "announcements";
 
 export type NavItem = {
   id: NavId;
@@ -29,6 +40,8 @@ export type NavItem = {
   minTier: Tier;
   /** `rail`: shown in the nav rail / bottom bar. `room`: contextual action on Room detail. */
   placement: "rail" | "room";
+  /** Shown only while the org has points turned on (PTS-06). */
+  needsPoints?: true;
   /** Sub-entries of a nav group (Configurations, SHL-05); the group itself is a top-level item. */
   children?: readonly NavItem[];
 };
@@ -37,6 +50,10 @@ export const CHECKIN_PATH = "/checkin";
 export const DASHBOARD_PATH = "/dashboard";
 export const CONFIGURATIONS_PATH = "/configurations";
 export const THEME_PATH = "/configurations/theme";
+export const MUSIC_PATH = "/configurations/music";
+export const POINTS_PATH = "/configurations/points";
+export const ANNOUNCEMENTS_PATH = "/configurations/announcements";
+export const MISSIONS_PATH = "/missions";
 /** The Theme page (SHL-04, SIM-139) exists, so its entry is shown. */
 export const THEME_PAGE_READY = true;
 
@@ -51,6 +68,15 @@ const CONFIGURATION_CHILDREN: readonly NavItem[] = [
   { id: "mapItems", href: "/map-items", icon: "chair", minTier: "admin", placement: "rail" },
   { id: "characters", href: "/characters", icon: "palette", minTier: "admin", placement: "rail" },
   { id: "theme", href: THEME_PATH, icon: "contrast", minTier: "admin", placement: "rail" },
+  { id: "music", href: MUSIC_PATH, icon: "library_music", minTier: "admin", placement: "rail" },
+  { id: "points", href: POINTS_PATH, icon: "star", minTier: "admin", placement: "rail" },
+  {
+    id: "announcements",
+    href: ANNOUNCEMENTS_PATH,
+    icon: "auto_awesome",
+    minTier: "admin",
+    placement: "rail",
+  },
 ].filter((item) => THEME_PAGE_READY || item.id !== "theme") as readonly NavItem[];
 
 const NAV_ITEMS: readonly NavItem[] = [
@@ -62,6 +88,14 @@ const NAV_ITEMS: readonly NavItem[] = [
   { id: "devices", href: "/devices", icon: "lan", minTier: "manager", placement: "rail" },
   { id: "members", href: "/members", icon: "group", minTier: "manager", placement: "rail" },
   { id: "portal", href: "/portal", icon: "person", minTier: "user", placement: "rail" },
+  {
+    id: "missions",
+    href: MISSIONS_PATH,
+    icon: "flag",
+    minTier: "user",
+    placement: "rail",
+    needsPoints: true,
+  },
   {
     id: "approvals",
     href: "/approvals",
@@ -89,8 +123,10 @@ const NAV_ITEMS: readonly NavItem[] = [
 ];
 
 /** Hiding is UX only; the API enforces permissions (spec SYS-01). */
-export function navItemsFor(tier: Tier): NavItem[] {
-  const items = NAV_ITEMS.filter((item) => atLeastTier(tier, item.minTier));
+export function navItemsFor(tier: Tier, opts: { pointsOn?: boolean } = {}): NavItem[] {
+  const items = NAV_ITEMS.filter(
+    (item) => atLeastTier(tier, item.minTier) && (!item.needsPoints || opts.pointsOn === true),
+  );
   if (homeFor(tier) !== "checkin") return items;
   // A User's home is the check-in view at "/"; the Dashboard moves to its own path (PRE-01, D76).
   const mapped = items.map((item) =>

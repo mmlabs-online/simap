@@ -84,7 +84,7 @@ export function RoomSwitcherView({
   };
 
   return (
-    <div className="relative z-40 w-full min-w-0">
+    <div className="relative z-40 has-[[aria-expanded=true]]:z-[41] w-full min-w-0">
       <label htmlFor={id} className="sr-only">
         {copy.label}
       </label>

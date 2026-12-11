@@ -115,6 +115,7 @@ describe("lookOptionsOf", () => {
       recolourable: false,
       hidden,
       imageVersion: null,
+      price: null,
     });
     const dto: WardrobeItemsDto = {
       items: {

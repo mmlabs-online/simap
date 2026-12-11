@@ -105,6 +105,7 @@ describe("/api/me/look", () => {
   it("saveOwnLook refusals pass through (422 not_allowed, 403 member_deactivated, 404 not_found); ok -> 200 {look}, no-store", async () => {
     for (const [status, code] of [
       [422, "not_allowed"],
+      [422, "item_locked"],
       [403, "member_deactivated"],
       [404, "not_found"],
     ] as const) {

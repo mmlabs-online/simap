@@ -13,6 +13,7 @@ const seen: {
   minZoom?: number;
   pending: boolean;
   mapActions?: unknown;
+  topRight?: unknown;
 }[] = [];
 // The sheet store needs the signed-in provider; these tests draw the base atlas.
 vi.mock("./useWornSheets", () => ({ useWornSheets: (base: unknown) => base }));
@@ -28,6 +29,7 @@ vi.mock("./RoomMap", async (orig) => {
         minZoom: p.minZoom,
         pending: p.onFit !== undefined,
         mapActions: p.mapActions,
+        topRight: p.topRight,
       });
       return actual.RoomMap(p);
     },
@@ -200,5 +202,21 @@ describe("RoomMapSection map actions", () => {
       />,
     );
     expect(seen.at(-1)?.mapActions).toBe(actions);
+  });
+});
+
+describe("RoomMapSection top right", () => {
+  it("passes topRight to RoomMap", () => {
+    const slot = <button type="button">Music</button>;
+    seen.length = 0;
+    renderToStaticMarkup(
+      <RoomMapSection
+        state={ready(view())}
+        onRetry={() => {}}
+        onSelect={() => {}}
+        topRight={slot}
+      />,
+    );
+    expect(seen.at(-1)?.topRight).toBe(slot);
   });
 });

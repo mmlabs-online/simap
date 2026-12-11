@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { validateRoomCreate, validateRoomPatch } from "@/lib/validate/room";
 import { withTx } from "@/server/db/tx";
+import { getLounge } from "@/server/music/lounge-store";
+import { getPlayback } from "@/server/music/playback-store";
 import {
   addDevice,
   addMember,
@@ -22,6 +24,11 @@ import {
   listRooms,
   updateRoom,
 } from "./rooms";
+
+const signal = vi.fn();
+vi.mock("@/server/realtime", () => ({
+  signalRoomLocal: (...a: unknown[]) => signal(...a),
+}));
 
 let pool: pg.Pool;
 const actor = () => randomUUID();
@@ -361,5 +368,130 @@ describe("rooms (db)", () => {
         await count("select count(*)::int as n from audit_log where org_id = $1", [a.orgId]),
       ).toBe(0);
     });
+  });
+});
+
+describe("delete drops the jukebox state (db)", () => {
+  afterEach(() => {
+    globalThis.__simapPlayback = undefined;
+  });
+
+  it("delete of a playing room removes the store key; its entries are gone (cascade)", async () => {
+    const a = newOrg();
+    const roomId = await addRoom(pool, a.orgId, "J01");
+    const sub = randomUUID();
+    const t = (
+      await pool.query(
+        `insert into music_tracks (org_id, title, format, duration_ms, size_bytes, drive_file_id, etag,
+           licence_confirmed_by, licence_confirmed_at, uploaded_by)
+         values ($1, 'T', 'mp3', 1000, 10, $2, $3, $4, now(), $4) returning id`,
+        [a.orgId, `drive${randomUUID().replaceAll("-", "")}`, "e".repeat(64), sub],
+      )
+    ).rows[0].id as string;
+    await pool.query(
+      "insert into jukebox_playlist_entries (org_id, room_id, track_id, position) values ($1, $2, $3, 0)",
+      [a.orgId, roomId, t],
+    );
+    const deps = getPlayback();
+    deps.store.set(a.orgId, roomId, {
+      status: "playing",
+      trackId: t,
+      startedAtMs: Date.now(),
+      list: [{ trackId: t, durationMs: 1000 }],
+    });
+    expect((await deleteRoom(pool, a.scope, actor(), roomId, false)).ok).toBe(true);
+    expect(deps.store.get(a.orgId, roomId)).toBeUndefined();
+    const n = await pool.query(
+      "select count(*)::int as n from jukebox_playlist_entries where room_id = $1",
+      [roomId],
+    );
+    expect(n.rows[0].n).toBe(0);
+  });
+});
+
+describe("music lounge mark (db)", () => {
+  beforeEach(() => signal.mockReset());
+  afterEach(() => {
+    globalThis.__simapLounge = undefined;
+  });
+  const flag = async (roomId: string) =>
+    (await pool.query("select music_lounge from rooms where id = $1", [roomId])).rows[0]
+      .music_lounge as boolean;
+  const queue = { workDate: "2099-01-01", headStartedAtMs: 1, items: [] as never[] };
+
+  it("mark then unmark sets the column, returns it in the DTO and audits {from, to}", async () => {
+    const a = newOrg();
+    const roomId = await addRoom(pool, a.orgId, "L01");
+    const on = await updateRoom(pool, a.scope, actor(), roomId, patch({ musicLounge: true }));
+    expect(on).toMatchObject({ ok: true, value: { musicLounge: true } });
+    expect(await flag(roomId)).toBe(true);
+    const off = await updateRoom(pool, a.scope, actor(), roomId, patch({ musicLounge: false }));
+    expect(off).toMatchObject({ ok: true, value: { musicLounge: false } });
+    expect(await flag(roomId)).toBe(false);
+    const rows = await pool.query(
+      "select meta from audit_log where org_id = $1 and action = 'room.music_lounge' order by created_at, id",
+      [a.orgId],
+    );
+    expect(rows.rows.map((r) => r.meta)).toEqual([
+      { from: false, to: true },
+      { from: true, to: false },
+    ]);
+    expect(await auditCount(a.orgId, "room.update")).toBe(0);
+    expect(signal).toHaveBeenCalledTimes(2);
+  });
+
+  it("an unchanged flag leaves updated_at and the audit log alone and returns 200", async () => {
+    const a = newOrg();
+    const roomId = await addRoom(pool, a.orgId, "L02");
+    const before = (await pool.query("select updated_at from rooms where id = $1", [roomId]))
+      .rows[0].updated_at;
+    const r = await updateRoom(pool, a.scope, actor(), roomId, patch({ musicLounge: false }));
+    expect(r).toMatchObject({ ok: true, value: { musicLounge: false } });
+    const after = (await pool.query("select updated_at from rooms where id = $1", [roomId])).rows[0]
+      .updated_at;
+    expect(after).toEqual(before);
+    expect(
+      await count("select count(*)::int as n from audit_log where org_id = $1", [a.orgId]),
+    ).toBe(0);
+    expect(signal).not.toHaveBeenCalled();
+  });
+
+  it("another org's room is 404 and its flag stays", async () => {
+    const a = newOrg();
+    const b = newOrg();
+    const roomId = await addRoom(pool, a.orgId, "L03");
+    const r = await updateRoom(pool, b.scope, actor(), roomId, patch({ musicLounge: true }));
+    expect(r).toEqual({ ok: false, status: 404, code: "not_found" });
+    expect(await flag(roomId)).toBe(false);
+  });
+
+  it("unmark empties a stored lounge queue and signals", async () => {
+    const a = newOrg();
+    const roomId = await addRoom(pool, a.orgId, "L04");
+    await updateRoom(pool, a.scope, actor(), roomId, patch({ musicLounge: true }));
+    getLounge().set(a.orgId, roomId, queue);
+    signal.mockReset();
+    await updateRoom(pool, a.scope, actor(), roomId, patch({ musicLounge: false }));
+    expect(getLounge().get(a.orgId, roomId)).toBeUndefined();
+    expect(signal).toHaveBeenCalledWith(a.orgId, roomId, "music");
+  });
+
+  it("a failed transaction keeps the column and the queue and sends no signal", async () => {
+    const a = newOrg();
+    await addRoom(pool, a.orgId, "L05");
+    const roomId = await addRoom(pool, a.orgId, "L06");
+    await pool.query("update rooms set music_lounge = true where id = $1", [roomId]);
+    getLounge().set(a.orgId, roomId, queue);
+    const r = await updateRoom(
+      pool,
+      a.scope,
+      actor(),
+      roomId,
+      patch({ code: "L05", musicLounge: false }),
+    );
+    expect(r).toEqual({ ok: false, status: 409, code: "room_code_taken" });
+    expect(await flag(roomId)).toBe(true);
+    expect(getLounge().get(a.orgId, roomId)).toBe(queue);
+    expect(signal).not.toHaveBeenCalled();
   });
 });

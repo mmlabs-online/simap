@@ -240,3 +240,26 @@ describe("seat set swatches (SIM-111.3)", () => {
     expect(ids).toEqual(["set:a|desk|s", "set:b|desk|s", "set:b|chair|s"]);
   });
 });
+
+describe("jukebox in the palette (SIM-156)", () => {
+  it("the music group lists jukebox", () => {
+    const entry = paletteEntries().find((e) => e.kind === "fixture" && e.sprite === "jukebox");
+    expect(entry?.group).toBe("music");
+  });
+});
+
+describe("SIM-178 decor in the palette", () => {
+  it("paletteEntries lists the five keys in groups counter, picture, plant, rug", () => {
+    const want: Record<string, string> = {
+      "counter.coffee": "counter",
+      "picture.wall": "picture",
+      "plant.cactus": "plant",
+      "plant.tall": "plant",
+      rug: "rug",
+    };
+    for (const [sprite, group] of Object.entries(want)) {
+      const entry = paletteEntries().find((e) => e.kind === "fixture" && e.sprite === sprite);
+      expect(entry?.group, sprite).toBe(group);
+    }
+  });
+});

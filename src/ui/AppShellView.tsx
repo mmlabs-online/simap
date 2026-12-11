@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { isActive, navItemsFor, type NavId } from "@/lib/nav";
 import type { Session } from "@/lib/session";
@@ -5,11 +6,14 @@ import { Avatar } from "./Avatar";
 import { Button, IconButton } from "./Button";
 import { APP_VERSION } from "./app-version";
 import { Card } from "./Card";
+import { CookieIcon } from "./CookieIcon";
 import { shellCopy } from "./copy/shell";
 import { HelpFab } from "./HelpFab";
 import { Icon } from "./Icon";
 import { NavGroup } from "./NavGroup";
 import { NavLink } from "./NavLink";
+import { formatPoints } from "./points/history-format";
+import { portalTabHref } from "./portal/portal-state";
 import { badgeText } from "./requests/request-badge";
 import { RoleBadge } from "./RoleBadge";
 import type { ShellActions } from "./session";
@@ -29,17 +33,22 @@ export function AppShellView({
   session,
   pathname,
   actions,
+  pointsOn = false,
   badges,
   badgeLabels,
   version = APP_VERSION,
   photoUrl,
   onReport,
   bell,
+  onWhatsNew,
+  cookieBalance,
   children,
 }: {
   session: Session | null;
   pathname: string;
   actions: ShellActions;
+  /** Points are on for the org (PTS-06): shows the Missions entry. Hiding is UX only. */
+  pointsOn?: boolean;
   /** A count per nav entry (0 or missing: no badge). Only entries the tier can see render. */
   badges?: Partial<Record<NavId, number>>;
   /** Screen-reader text per nav entry; it replaces the default text for the entry's count. */
@@ -52,10 +61,14 @@ export function AppShellView({
   onReport?: () => void;
   /** The notifications bell (SIM-093.2); rendered signed in, between the theme toggle and the refresh button. */
   bell?: ReactNode;
+  /** Opens the current announcement in a dialog (help-menu "What's new" entry). */
+  onWhatsNew?: () => void;
+  /** The member's own spend balance in this org (BUG-024); null or missing (points off, unknown): not shown. */
+  cookieBalance?: number | null;
   children: ReactNode;
 }) {
   const navItems = session
-    ? navItemsFor(session.tier).filter((item) => item.placement === "rail")
+    ? navItemsFor(session.tier, { pointsOn }).filter((item) => item.placement === "rail")
     : [];
 
   return (
@@ -158,6 +171,17 @@ export function AppShellView({
 
           <div className="flex-1" />
 
+          {session && cookieBalance != null && (
+            <Link
+              href="/portal?tab=points"
+              aria-label={shellCopy.cookieBalance.label(formatPoints(cookieBalance))}
+              className="inline-flex min-h-control flex-none items-center gap-1 whitespace-nowrap rounded-lg px-2 text-label tabular-nums text-text-primary hover:bg-canvas"
+            >
+              <CookieIcon className="shrink-0" />
+              <span>{formatPoints(cookieBalance)}</span>
+            </Link>
+          )}
+
           <ThemeToggle />
 
           {session && (
@@ -177,14 +201,18 @@ export function AppShellView({
                   disabled={!actions.signOut}
                 />
               )}
-              <div className="flex items-center gap-2 flex-none">
-                <span title={session.email}>
-                  <Avatar name={session.email.split("@")[0]} size={40} src={photoUrl} />
-                </span>
+              <Link
+                href={portalTabHref("/portal", "profile")}
+                title={session.email}
+                aria-label={shellCopy.actions.profile}
+                data-header-profile
+                className="flex flex-none items-center gap-2 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-workspace-action"
+              >
+                <Avatar name={session.email.split("@")[0]} size={40} src={photoUrl} />
                 <span className="hidden lg:inline-flex">
                   <RoleBadge tier={session.tier} />
                 </span>
-              </div>
+              </Link>
             </>
           )}
         </header>
@@ -192,7 +220,7 @@ export function AppShellView({
         <main
           id="main"
           tabIndex={-1}
-          className="flex-1 min-h-0 overflow-auto relative outline-none"
+          className="flex flex-1 flex-col min-h-0 overflow-auto relative outline-none"
         >
           {session ? (
             children
@@ -210,7 +238,14 @@ export function AppShellView({
           )}
         </main>
       </div>
-      {session && <HelpFab version={version} pathname={pathname} onReport={onReport} />}
+      {session && (
+        <HelpFab
+          version={version}
+          pathname={pathname}
+          onReport={onReport}
+          onWhatsNew={onWhatsNew}
+        />
+      )}
     </div>
   );
 }
