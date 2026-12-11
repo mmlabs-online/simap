@@ -11,5 +11,6 @@ export const configurationsCopy = {
     music: "Upload and manage the tracks your office can play.",
     points: "Turn cookies on or off and set how many cookies each rule gives.",
     announcements: "Publish or withdraw the What's new message everyone sees.",
+    ai: "Connect your own AI provider key for AI helpers.",
   } satisfies Record<ConfigChildId, string>,
 };

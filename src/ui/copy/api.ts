@@ -102,6 +102,10 @@ export const apiCopy = {
     queue_full: "The queue is full (50 tracks). Try again later.",
     already_queued: "That track is already in the queue.",
     too_many_messages: "You are sending messages too fast. Wait a moment and try again.",
+    image_invalid: "Use a PNG or JPEG image that is not animated.",
+    too_many_images: "You are sending images too fast. Wait a few minutes and try again.",
+    chat_images_full:
+      "This organisation's chat image space is full; older images free up within 7 days",
     position_invalid: "You cannot walk there.",
     spot_taken: "Someone else is sitting there.",
     too_many_moves: "You are moving too fast. Wait a moment and try again.",
@@ -162,6 +166,11 @@ export const apiCopy = {
     invalid_version_label: "The version label can have at most 20 characters on one line.",
     invalid_body: "Enter a message of 1 to 2,000 characters.",
     not_current: "A newer announcement has replaced this one.",
+    invalid_provider: "Choose Claude or Gemini.",
+    invalid_model: "Choose a model from the list.",
+    invalid_api_key: "Enter the full API key (20 to 512 characters, no spaces).",
+    ai_keyring_unavailable:
+      "AI keys cannot be saved right now. Ask the simap operator to set up the key store.",
   } satisfies Record<ApiErrorCode, string>,
 } as const;
 

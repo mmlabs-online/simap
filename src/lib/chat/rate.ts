@@ -6,6 +6,12 @@ export const CHAT_LIMITS = {
   retentionDays: 7,
   pageSize: 50,
   cleanupBatch: 500,
+  /** PRE-08 Images (OQ-224): image messages per member per 10 minutes. */
+  imagesPer10Min: 10,
+  /** PRE-08 Images (OQ-224): live chat image bytes per org (250 MB). */
+  orgImageCapBytes: 250 * 1_048_576,
+  /** OQ-223: expired image messages of the whole org deleted by one image post. */
+  orgImageSweepBatch: 20,
 } as const;
 
 export type ChatRateDecision = { ok: true } | { ok: false; retryAfterS: number };
@@ -27,4 +33,20 @@ export function decideChatRate(recent: readonly Date[], now: Date): ChatRateDeci
     return { ok: false, retryAfterS: Math.max(1, Math.ceil((oldest + 60_000 - t) / 1000)) };
   }
   return { ok: true };
+}
+
+/**
+ * Image messages per member: at most 10 per 10 minutes. `recent` holds the member's image-message times (any order);
+ * rows older than the window are ignored. `retryAfterS` is whole seconds, at least 1.
+ */
+export function decideImageRate(recent: readonly Date[], now: Date): ChatRateDecision {
+  const t = now.getTime();
+  const window = 600_000;
+  const ages = recent
+    .map((d) => d.getTime())
+    .filter((x) => t - x < window)
+    .sort((a, b) => b - a);
+  if (ages.length < CHAT_LIMITS.imagesPer10Min) return { ok: true };
+  const oldest = ages[CHAT_LIMITS.imagesPer10Min - 1]!;
+  return { ok: false, retryAfterS: Math.max(1, Math.ceil((oldest + window - t) / 1000)) };
 }

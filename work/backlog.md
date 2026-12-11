@@ -244,12 +244,16 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-111.2 | Seat set Art dialog on the Map items page | MERGED | P3 | M | ui | SIM-111 | none | 0 | 2026-12-08 |
 | SIM-111.3 | Maps draw a seat set's own art before the item's art | MERGED | P3 | M | ui, api | SIM-111, SIM-110 | none | 0 | 2026-12-08 |
 | SIM-097 | Only Admins can deactivate or reactivate an Admin | MERGED | P2 | S | api, security | — | none | 1 | 2026-12-08 |
-| SIM-119.1 | AI settings: encrypted per-org provider key, keyring rotation and Settings → AI page | BACKLOG | P3 | M | db, api, ui, security | — | plan-approval | 0 | 2026-12-03 |
-| SIM-119.2 | AI provider adapters for Claude and Gemini, model listing and test connection | BACKLOG | P3 | M | architecture, api, security | SIM-119.1 | plan-approval | 0 | 2026-12-03 |
-| SIM-119.3 | AI layout plan schema, compiler and repair loop (pure lib) | BACKLOG | P3 | M | architecture | SIM-105 | plan-approval | 0 | 2026-12-03 |
-| SIM-119.4 | AI layout runs: prompt check, size suggestion and layout generation route handlers | BACKLOG | P3 | M | db, api, security | SIM-119.2, SIM-119.3 | plan-approval | 0 | 2026-12-03 |
-| SIM-119.5 | Layout editor: "Generate with AI" two-step dialog with draft and "Another option" | BACKLOG | P3 | M | ui, ux | SIM-119.4 | none | 0 | 2026-12-03 |
-| SIM-119.6 | AI layout generation from an uploaded floor-plan image (later phase) | BACKLOG | P3 | M | api, ui, security | SIM-119.5 | none | 0 | 2026-12-03 |
+| SIM-119.1 | AI settings: encrypted per-org provider key, keyring rotation and Settings → AI page | MERGED | P3 | M | db, api, ui, security | — | plan-approval | 0 | 2026-12-03 |
+| SIM-119.2 | AI provider adapters for Claude and Gemini, model listing and test connection | PLANNING | P3 | M | architecture, api, security | SIM-119.1 | plan-approval | 0 | 2026-12-03 |
+| SIM-119.2b | AI settings routes for model listing and test connection, plus the Settings → AI model picker | BACKLOG | P3 | M | api, ui, security | SIM-119.1, SIM-119.2 | plan-approval | 0 | 2026-12-11 |
+| SIM-119.3 | AI layout plan schema, compiler and repair loop (pure lib) | MERGED | P3 | M | architecture | SIM-105 | plan-approval | 0 | 2026-12-03 |
+| SIM-119.3b | AI layout compiler and repair step (pure lib) | MERGED | P3 | M | architecture | SIM-119.3 | plan-approval | 0 | 2026-12-11 |
+| SIM-119.4 | AI layout runs: prompt check, size suggestion and layout generation route handlers | PLANNING | P3 | M | db, api, security | SIM-119.1, SIM-119.2, SIM-119.3 | plan-approval | 0 | 2026-12-03 |
+| SIM-119.4b | AI layout generate route with repair loop, deadline and degrade-to-last-compile | BACKLOG | P3 | M | api, security | SIM-119.4, SIM-119.3b | plan-approval | 0 | 2026-12-11 |
+| SIM-119.5 | Layout editor: "Generate with AI" two-step dialog with draft and "Another option" | PLANNING | P3 | M | ui, ux | SIM-119.4b | none | 0 | 2026-12-03 |
+| SIM-119.5b | Layout editor "Generate with AI" dialog UI, run hook and toolbar wiring | BACKLOG | P3 | M | ui, ux | SIM-119.5 | none | 0 | 2026-12-11 |
+| SIM-119.6 | AI layout generation from an uploaded floor-plan image (later phase) | BACKLOG | P3 | M | api, ui, security | SIM-119.5b | none | 0 | 2026-12-03 |
 | SIM-140.4 | Map items: create and duplicate API for new item kinds | BACKLOG | P2 | M | api, security | SIM-140.3 | none | 0 | 2026-12-06 |
 | SIM-140.5 | Map items page: New item and Duplicate | BACKLOG | P2 | M | ui, ux | SIM-140.4 | none | 0 | 2026-12-06 |
 | SIM-140.6 | AI layout (LAY-08) offers Admin-created items | BLOCKED | P3 | S | architecture | SIM-140.3 | none | 0 | 2026-12-07 |
@@ -260,6 +264,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-151 | Check-in map action row: emote and status dropdowns | MERGED | P2 | S | ui, ux | — | none | 2 | 2026-12-08 |
 | SIM-152 | New presence statuses with a coloured status pill on the name tag | MERGED | P2 | M | ui, ux, db, api | SIM-151 | plan-approval | 1 | 2026-12-08 |
 | SIM-090.2 | Wave animation for the `wave` emote | MERGED | P3 | M | ui, ux | SIM-090 | none | 1 | 2026-12-11 |
+| SIM-090.3 | Wave animation for seated characters | PLANNING | P3 | M | ui, ux | SIM-090.2 | none | 0 | 2026-12-11 |
 | SIM-091 | Find a colleague on the room map | MERGED | P3 | S | ui, ux | — | none | 2 | 2026-12-08 |
 | SIM-099 | Playwright end-to-end smoke suite in CI | BACKLOG | P3 | M | architecture | — | none | 0 | 2026-12-02 |
 | SIM-094 | Bulk import rooms and seats from CSV: parse, dry run and apply API | BACKLOG | P3 | M | api, security | — | none | 0 | 2026-12-03 |
@@ -379,7 +384,10 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-199 | Cookie rules page | MERGED | P3 | M | ui, ux | SIM-196.1 | none | 1 | 2026-12-11 |
 | SIM-200 | Cookie rules entry points | MERGED | P3 | S | ui, ux | SIM-199 | none | 1 | 2026-12-11 |
 | SIM-201 | Cookie celebration pop-up | MERGED | P3 | M | ui, ux | SIM-190, BUG-023, BUG-024 | none | 1 | 2026-12-11 |
-| BUG-026 | Cookie celebration pop-up does not open when a cookie notification arrives | DONE | P1 | S | ui, ux | SIM-201 | plan-approval | 0 | 2026-12-11 |
+| BUG-026 | Cookie celebration pop-up does not open when a cookie notification arrives | MERGED | P1 | S | ui, ux | SIM-201 | plan-approval | 0 | 2026-12-11 |
+| SIM-202 | Chat images: schema migration | MERGED | P3 | S | db | — | plan-approval | 1 | 2026-12-11 |
+| SIM-203 | Chat images: validation, post and serve API | MERGED | P3 | M | api, security | SIM-202 | none | 1 | 2026-12-11 |
+| SIM-204 | Chat images: paste and drag-and-drop in the composer, image messages in chat | PLANNING | P3 | M | ui, ux | SIM-203 | none | 0 | 2026-12-11 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
