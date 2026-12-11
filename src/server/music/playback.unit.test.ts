@@ -98,7 +98,7 @@ describe("signals", () => {
     expect(deps.store.get(ORG, ROOM)).toEqual({ status: "stopped", resumeTrackId: T1 });
     await stopJukebox(ORG, ROOM, deps);
     expect(signal).toHaveBeenCalledTimes(1);
-    await dropJukebox(ORG, ROOM, deps);
+    await dropJukebox(db, scope, ROOM, deps);
     expect(deps.store.size()).toBe(0);
     expect(signal).toHaveBeenCalledTimes(1);
   });
@@ -107,14 +107,14 @@ describe("signals", () => {
     const lounge = createLoungeStore();
     await play();
     signal.mockReset();
-    await setLoungeMark(ORG, ROOM, true, deps, lounge);
+    await setLoungeMark(db, scope, ROOM, true, deps, lounge);
     expect(deps.store.get(ORG, ROOM)).toEqual({ status: "stopped", resumeTrackId: T1 });
     expect(signal).toHaveBeenCalledTimes(1);
     expect(signal).toHaveBeenCalledWith(ORG, ROOM, "music");
   });
 
   it("setLoungeMark(true) with nothing stored still signals once and writes nothing", async () => {
-    await setLoungeMark(ORG, ROOM, true, deps, createLoungeStore());
+    await setLoungeMark(db, scope, ROOM, true, deps, createLoungeStore());
     expect(deps.store.size()).toBe(0);
     expect(signal).toHaveBeenCalledTimes(1);
   });
@@ -125,9 +125,22 @@ describe("signals", () => {
     await stopJukebox(ORG, ROOM, deps);
     const stored = deps.store.get(ORG, ROOM);
     signal.mockReset();
-    await setLoungeMark(ORG, ROOM, false, deps, lounge);
+    await setLoungeMark(db, scope, ROOM, false, deps, lounge);
     expect(signal).toHaveBeenCalledTimes(1);
     expect(deps.store.get(ORG, ROOM)).toEqual(stored);
+  });
+
+  it("setLoungeMark(false) with a queued item clears it and signals exactly once", async () => {
+    const lounge = createLoungeStore();
+    lounge.set(ORG, ROOM, {
+      workDate: "1970-01-01",
+      headStartedAtMs: 0,
+      items: [{ id: "i1", trackId: T1, memberId: "m1", durationMs: 1000, paid: 0 }],
+    });
+    signal.mockReset();
+    await setLoungeMark(db, scope, ROOM, false, deps, lounge);
+    expect(lounge.size()).toBe(0);
+    expect(signal).toHaveBeenCalledTimes(1);
   });
 
   it("syncJukeboxes moves a playing source on once and swallows failures", async () => {

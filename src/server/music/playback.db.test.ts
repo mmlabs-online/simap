@@ -173,7 +173,7 @@ describe("controls with a fake clock", () => {
     d.store.set(f.orgId, f.roomId, { status: "stopped", resumeTrackId: f.ids[1]! });
     const r = await controlJukebox(pool, f.scope, f.roomId, { kind: "play" }, d);
     expect(r.ok && r.value.track?.id).toBe(f.ids[1]);
-    await dropJukebox(f.orgId, f.roomId, d);
+    await dropJukebox(pool, f.scope, f.roomId, d);
     const r2 = await controlJukebox(pool, f.scope, f.roomId, { kind: "play" }, d);
     expect(r2.ok && r2.value.track?.id).toBe(f.ids[0]);
   });

@@ -212,7 +212,7 @@ export async function updateRoom(
     return loadRoom(c, scope, id);
   });
   // Memory follows the committed flag, never a rolled-back one (PRE-15).
-  if (r.ok && markTo !== undefined) await setLoungeMark(scope.orgId, id, markTo);
+  if (r.ok && markTo !== undefined) await setLoungeMark(db, scope, id, markTo);
   return r;
 }
 
@@ -342,7 +342,7 @@ export async function deleteRoom(
     return null;
   });
   // The playlist went with the room (cascade); its playback state goes after the commit (PRE-14).
-  if (r.ok) await dropJukebox(scope.orgId, id);
+  if (r.ok) await dropJukebox(db, scope, id);
   return r;
 }
 

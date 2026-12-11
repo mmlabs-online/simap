@@ -456,7 +456,7 @@ export async function setTrackHidden(
   // PRE-13: a source playing the hidden track moves on to its next entry (after the commit, best effort).
   if (result.ok && affected.length > 0) await syncJukeboxes(db, scope, affected);
   // PRE-13 / PRE-15: the track leaves every lounge queue of the org (after the commit, best effort).
-  if (result.ok && hidden) await syncLounges(scope, id);
+  if (result.ok && hidden) await syncLounges(db, scope, id);
   return result;
 }
 
@@ -540,7 +540,7 @@ export async function deleteTrack(
   });
   if (!performed) return result;
   if (affected.length > 0) await syncJukeboxes(db, scope, affected);
-  await syncLounges(scope, id);
+  await syncLounges(db, scope, id);
   await removeTrackFile(drive, fileId);
   return result;
 }

@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | api, architecture |
 | Gate | none |
 | Depends on | SIM-196 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 3 |
 | Created | 2026-12-10 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/427 |
 
 ## Goal
 Paid lounge queue items that leave without a member skip or an Admin remove are refunded per OQ-195 / OQ-196: in full
@@ -84,3 +84,24 @@ when they had not started, by half when cut short, nothing for a deactivated mem
 - 2026-12-10: created from the approved SIM-196 split (batch 2026-12-10-6).
 
 ## Handoff
+
+### 2026-12-11 — claude — DONE
+- Agent calls: 10, about 660k tokens in total, from the reported subagent usage. Broken down:
+  - api-platform-engineer ×1, about 46k
+  - software-architect ×1, about 82k
+  - planner ×1, about 123k
+  - implementer ×3 (opus, opus, sonnet), about 107k, 30k and 26k
+  - reviewer ×3 (opus, opus, sonnet), about 93k, 33k and 24k
+  - security auditor ×1, about 65k
+- Done:
+  - Refunds on every drop path and at day end.
+  - The add-path midnight roll (F1).
+  - One signal from setLoungeMark (F2).
+  - Backstop clears (F3).
+  - Write-first ordering, following the OQ-196 wording.
+- Reworks: 1 added the missing delete-path test for another member's item; 2 fixed a test name.
+- PR https://github.com/mmlabs-online/simap/pull/427 is waiting for Ming to review and merge.
+- Next: Ming decides A1 (the uploader's own item is refunded) and A2 (align `removeFromLounge`).
+- Gotchas:
+  - `GET .../music` writes refunds by design.
+  - A failed refund is lost; watch `lounge_refund_failed`.
