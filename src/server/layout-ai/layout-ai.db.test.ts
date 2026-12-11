@@ -36,7 +36,7 @@ const cred = (): AiCredential =>
   ({ provider: "anthropic", model: "claude-test" }) as unknown as AiCredential;
 const deps = (value: unknown) => {
   const calls: number[] = [];
-  const layoutAi: LayoutAi = {
+  const layoutAi: Pick<LayoutAi, "suggestSize"> = {
     suggestSize: async () => {
       calls.push(1);
       return { ok: true, value };

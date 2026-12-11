@@ -1,7 +1,7 @@
 import "server-only";
 import type { AiProvider } from "@/lib/ai-settings";
 import { writeAudit } from "@/server/audit/write";
-import { withTx, type TxPool } from "@/server/db/tx";
+import { withTx, type TxClient, type TxPool } from "@/server/db/tx";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 
 export type AiRunOutcome = "ok" | "prompt_invalid" | "provider_error" | "bad_output";
@@ -29,46 +29,113 @@ const cut = (s: string | null): string | null => {
   return t === "" ? null : t;
 };
 
-/** One run row and one audit row in one short transaction; call it after the provider call, never during. */
-export async function recordRun(pool: TxPool, scope: OrgScope, run: AiRunInput): Promise<string> {
+/** The insert and its audit row inside the caller's transaction. */
+async function insertRun(c: TxClient, scope: OrgScope, run: AiRunInput): Promise<string> {
   const reason = cut(run.reason) ?? (run.outcome === "ok" ? null : "no reason given");
-  return withTx(pool, async (c) => {
-    const { rows } = await orgQuery<{ id: string }>(
-      c,
-      scope,
-      `insert into ai_layout_runs
+  const { rows } = await orgQuery<{ id: string }>(
+    c,
+    scope,
+    `insert into ai_layout_runs
          (org_id, room_id, actor_sub, step, prompt, provider, model, outcome, reason, summary)
        select o.org_id, $2::uuid, $3::uuid, $4::text, $5::text, $6::text, $7::text, $8::text, $9::text, $10::text
        from (select $1::uuid as org_id) o where o.org_id = $1::uuid
        returning id`,
-      [
-        run.roomId,
-        run.actorSub,
-        run.step,
-        run.prompt,
-        run.provider,
-        run.model,
-        run.outcome,
-        reason,
-        cut(run.summary),
-      ],
-    );
-    const id = rows[0]!.id;
-    await writeAudit(c, scope, {
-      actorSub: run.actorSub,
-      action: run.outcome === "ok" ? "ai_layout.generated" : "ai_layout.refused",
-      entity: "ai_layout_run",
-      entityId: id,
-      meta: {
-        run: id,
-        room: run.roomCode,
-        step: run.step,
-        outcome: run.outcome,
-        provider: run.provider,
-        model: run.model,
-        ...(run.reasonIsCode && reason ? { code: reason } : {}),
-      },
-    });
-    return id;
+    [
+      run.roomId,
+      run.actorSub,
+      run.step,
+      run.prompt,
+      run.provider,
+      run.model,
+      run.outcome,
+      reason,
+      cut(run.summary),
+    ],
+  );
+  const id = rows[0]!.id;
+  await writeAudit(c, scope, {
+    actorSub: run.actorSub,
+    action: run.outcome === "ok" ? "ai_layout.generated" : "ai_layout.refused",
+    entity: "ai_layout_run",
+    entityId: id,
+    meta: {
+      run: id,
+      room: run.roomCode,
+      step: run.step,
+      outcome: run.outcome,
+      provider: run.provider,
+      model: run.model,
+      ...(run.reasonIsCode && reason ? { code: reason } : {}),
+    },
   });
+  return id;
+}
+
+/** One run row and one audit row in one short transaction; call it after the provider call, never during. */
+export async function recordRun(pool: TxPool, scope: OrgScope, run: AiRunInput): Promise<string> {
+  return withTx(pool, (c) => insertRun(c, scope, run));
+}
+
+/**
+ * Like `recordRun` for the layout step, with the stale guard (A1): the room row is locked `for share` (a concurrent
+ * size or layout save locks it `for update`), and when its version or saved grid differs from what the run started
+ * with, the run is recorded as `provider_error` / `layout_stale` and `stale` is true.
+ */
+export async function recordLayoutRun(
+  pool: TxPool,
+  scope: OrgScope,
+  run: AiRunInput,
+  snap: { layoutVersion: number; w: number; h: number },
+): Promise<{ runId: string; stale: boolean }> {
+  return withTx(pool, async (c) => {
+    const { rows } = await orgQuery<{
+      layout_version: number;
+      grid_w: number | null;
+      grid_h: number | null;
+    }>(
+      c,
+      scope,
+      "select layout_version, grid_w, grid_h from rooms where org_id = $1 and id = $2 for share",
+      [run.roomId],
+    );
+    const r = rows[0];
+    const stale =
+      !r ||
+      r.layout_version !== snap.layoutVersion ||
+      (r.grid_w !== null && (r.grid_w !== snap.w || r.grid_h !== snap.h));
+    const runId = await insertRun(
+      c,
+      scope,
+      stale
+        ? {
+            ...run,
+            outcome: "provider_error",
+            reason: "layout_stale",
+            summary: null,
+            reasonIsCode: true,
+          }
+        : run,
+    );
+    return { runId, stale };
+  });
+}
+
+/**
+ * The prompt of an `ok` size run of this org, room and actor created within 24 h (DB clock), else null. One answer
+ * for "missing" and "foreign" so the id is no oracle.
+ */
+export async function readSizeRunPrompt(
+  db: { query(text: string, values: unknown[]): Promise<{ rows: any[] }> },
+  scope: OrgScope,
+  q: { runId: string; roomId: string; sub: string },
+): Promise<string | null> {
+  const { rows } = await orgQuery<{ prompt: string }>(
+    db,
+    scope,
+    `select prompt from ai_layout_runs
+       where org_id = $1 and id = $2 and room_id = $3 and actor_sub = $4
+         and step = 'size' and outcome = 'ok' and created_at > now() - interval '24 hours'`,
+    [q.runId, q.roomId, q.sub],
+  );
+  return rows[0]?.prompt ?? null;
 }

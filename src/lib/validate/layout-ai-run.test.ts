@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { cleanAiPrompt, parseAiPromptBody, parseAiSizeSaveBody } from "./layout-ai-run";
+import {
+  cleanAiPrompt,
+  parseAiGenerateBody,
+  parseAiPromptBody,
+  parseAiSizeSaveBody,
+} from "./layout-ai-run";
 
 describe("cleanAiPrompt", () => {
   it("trims, composes to NFC, turns CRLF into LF and keeps newline and tab", () => {
@@ -59,5 +64,45 @@ describe("parseAiSizeSaveBody", () => {
       JSON.parse('{"__proto__":1}'),
     ];
     for (const b of bodies) expect(parseAiSizeSaveBody(b)).toEqual({ ok: false, field: "body" });
+  });
+});
+
+describe("parseAiGenerateBody", () => {
+  const ID = "0b3f2c1e-5d4a-4b8e-9c7a-1f2e3d4c5b6a";
+  const fail = (field: string) => ({ ok: false, field });
+  it("accepts { runId } with an empty tried", () => {
+    expect(parseAiGenerateBody({ runId: ID })).toEqual({ ok: true, runId: ID, tried: [] });
+  });
+  it("refuses an extra key, a missing runId, an array body and a __proto__ key as body", () => {
+    for (const b of [
+      { runId: ID, extra: 1 },
+      { tried: [] },
+      [],
+      null,
+      JSON.parse(`{"runId":"${ID}","__proto__":1}`),
+    ]) {
+      expect(parseAiGenerateBody(b)).toEqual(fail("body"));
+    }
+  });
+  it("refuses a non-canonical runId", () => {
+    for (const runId of ["x", ID.toUpperCase(), 5]) {
+      expect(parseAiGenerateBody({ runId })).toEqual(fail("runId"));
+    }
+  });
+  it("refuses a bad tried: not an array, six entries, a non-string entry", () => {
+    for (const tried of ["a", ["a", "b", "c", "d", "e", "f"], [3], [null]]) {
+      expect(parseAiGenerateBody({ runId: ID, tried })).toEqual(fail("tried"));
+    }
+  });
+  it("cleans entries like a summary and drops empty ones", () => {
+    const r = parseAiGenerateBody({
+      runId: ID,
+      tried: ["a\u202eb", "pho\u0300ng", "x".repeat(250), "  \n ", "Bàn chữ U"],
+    });
+    expect(r).toEqual({
+      ok: true,
+      runId: ID,
+      tried: ["a b", "phòng", "x".repeat(200), "Bàn chữ U"],
+    });
   });
 });
