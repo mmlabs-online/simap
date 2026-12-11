@@ -24,7 +24,7 @@ export type SizeResult = { ok: true; value: AiSizeResponse } | SizeRefusal;
 
 export type SizeDeps = {
   readCredential?: typeof readAiCredential;
-  layoutAi?: (cred: AiCredential) => LayoutAi;
+  layoutAi?: (cred: AiCredential) => Pick<LayoutAi, "suggestSize">;
 };
 
 /**

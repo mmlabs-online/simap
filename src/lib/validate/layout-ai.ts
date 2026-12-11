@@ -30,7 +30,7 @@ const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
 const CONTROL = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
 
 /** C0/C1 controls (newlines too) and zero-width, bidi and format characters become spaces; collapsed, trimmed, NFC, cut to `textMax` code points. */
-function cleanText(s: string): string {
+export function cleanAiText(s: string): string {
   const t = s.replace(CONTROL, " ").replace(/\s+/g, " ").trim().normalize("NFC");
   return Array.from(t).slice(0, PLAN_LIMITS.textMax).join("").trim();
 }
@@ -44,7 +44,7 @@ export function parseSizeSuggestion(
   const reason = get(raw, "reason");
   if (typeof valid !== "boolean") return bad("valid");
   if (typeof reason !== "string") return bad("reason");
-  if (!valid) return { ok: true, value: { valid, reason: cleanText(reason) } };
+  if (!valid) return { ok: true, value: { valid, reason: cleanAiText(reason) } };
   const w = get(raw, "w");
   const h = get(raw, "h");
   const sizeReason = get(raw, "sizeReason");
@@ -54,7 +54,7 @@ export function parseSizeSuggestion(
   if (typeof sizeReason !== "string") return bad("sizeReason");
   return {
     ok: true,
-    value: { valid, reason: cleanText(reason), w, h, sizeReason: cleanText(sizeReason) },
+    value: { valid, reason: cleanAiText(reason), w, h, sizeReason: cleanAiText(sizeReason) },
   };
 }
 
@@ -350,7 +350,7 @@ export function parsePlan(
   return {
     ok: true,
     plan: {
-      summary: cleanText(summary),
+      summary: cleanAiText(summary),
       walls: { perimeter },
       doors,
       windows,

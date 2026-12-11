@@ -1,4 +1,7 @@
 import { AI_PROMPT_MAX } from "@/lib/layout-ai/api";
+import { cleanAiText } from "@/lib/validate/layout-ai";
+import { isCanonicalUuid } from "@/lib/validate/uuid";
+import { LAYOUT_LIMITS } from "@/lib/validate/layout";
 
 type Fail = { ok: false; field: string };
 const bad = (field: string): Fail => ({ ok: false, field });
@@ -24,4 +27,36 @@ export function parseAiPromptBody(body: unknown): { ok: true; prompt: string } |
   if (!isObj(body) || !hasExactKeys(body, ["prompt"])) return bad("body");
   const prompt = cleanAiPrompt(body.prompt);
   return prompt === null ? bad("prompt") : { ok: true, prompt };
+}
+
+const intIn = (v: unknown, min: number, max: number): v is number =>
+  typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
+
+/** `{ w, h, baseVersion }` only. */
+export function parseAiSizeSaveBody(
+  body: unknown,
+): { ok: true; value: { w: number; h: number; baseVersion: number } } | Fail {
+  if (!isObj(body) || !hasExactKeys(body, ["w", "h", "baseVersion"])) return bad("body");
+  const { w, h, baseVersion } = body;
+  if (!intIn(w, 1, LAYOUT_LIMITS.grid)) return bad("w");
+  if (!intIn(h, 1, LAYOUT_LIMITS.grid)) return bad("h");
+  if (!intIn(baseVersion, 0, LAYOUT_LIMITS.maxVersion)) return bad("baseVersion");
+  return { ok: true, value: { w, h, baseVersion } };
+}
+
+export const AI_TRIED_MAX = 5;
+
+/** `{ runId, tried? }` only; `tried` entries are cleaned like a plan summary and empty ones dropped. */
+export function parseAiGenerateBody(
+  body: unknown,
+): { ok: true; runId: string; tried: string[] } | Fail {
+  if (!isObj(body) || !Object.hasOwn(body, "runId")) return bad("body");
+  const allowed = ["runId", "tried"];
+  if (!Object.keys(body).every((k) => allowed.includes(k))) return bad("body");
+  if (!isCanonicalUuid(body.runId)) return bad("runId");
+  const raw = Object.hasOwn(body, "tried") ? body.tried : [];
+  if (!Array.isArray(raw) || raw.length > AI_TRIED_MAX) return bad("tried");
+  if (!raw.every((t) => typeof t === "string")) return bad("tried");
+  const tried = raw.map((t) => cleanAiText(t as string)).filter((t) => t !== "");
+  return { ok: true, runId: body.runId, tried };
 }

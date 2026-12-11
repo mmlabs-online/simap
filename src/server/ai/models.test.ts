@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CURATED_MODELS } from "@/lib/ai-settings";
-import { listModelsWithFallback } from "./models";
+import { curatedModels, listModelsWithFallback } from "./models";
 import type { AiProviderPort, AiResult } from "./types";
 import type { AiModelOption } from "@/lib/ai/models";
 
@@ -34,5 +34,16 @@ describe("listModelsWithFallback", () => {
   ] as const)("failure %s", async (code, reason) => {
     const r = await listModelsWithFallback(port({ ok: false, code }));
     expect(r).toMatchObject({ source: "curated", reason });
+  });
+});
+
+describe("curatedModels", () => {
+  it("is the curated list for that provider with labels = ids", () => {
+    expect(curatedModels("gemini", "ai_quota")).toEqual({
+      provider: "gemini",
+      source: "curated",
+      models: CURATED_MODELS.gemini.map((id) => ({ id, label: id })),
+      reason: "ai_quota",
+    });
   });
 });

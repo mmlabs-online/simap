@@ -1,6 +1,6 @@
 import "server-only";
 import type { ExistingSeat } from "@/lib/layout-ai/types";
-import { minimumGridSize } from "@/lib/layout-editor/resize";
+import { savedLayoutMinimum } from "@/lib/layout-editor/resize";
 import type { MapItemDto } from "@/lib/map-items/types";
 import type { SeatSetDto } from "@/lib/seat-sets/types";
 import type { SeatShapeRef } from "@/lib/seat-sets/shape";
@@ -73,15 +73,7 @@ export async function loadAiRoomContext(
           ]
         : [];
     });
-    const min = read.saved
-      ? minimumGridSize(
-          {
-            ...read.layout,
-            seats: read.layout.seats.map((s) => ({ ...s, shape: read.seatShapes[s.id] })),
-          },
-          catalogSpecs(items, registrySpecs),
-        )
-      : { w: 1, h: 1 };
+    const min = savedLayoutMinimum(read, catalogSpecs(items, registrySpecs));
     return {
       room: {
         id: read.room.id,

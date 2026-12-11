@@ -48,3 +48,44 @@ export function readAiSettingView(body: unknown): AiSettingView | undefined {
   }
   return { provider, model, configured: b.configured, last4, needs_reentry: b.needs_reentry };
 }
+
+export type AiModelList = {
+  provider: AiProvider;
+  source: "provider" | "curated";
+  models: { id: string; label: string }[];
+  reason?: string;
+};
+
+const MAX_LISTED_MODELS = 50;
+
+/** Reads a models-route body; undefined on any mismatch (the picker is never empty). Keeps the first 50. */
+export function readAiModelList(body: unknown): AiModelList | undefined {
+  if (typeof body !== "object" || body === null) return undefined;
+  const b = body as Record<string, unknown>;
+  if (!isProvider(b.provider) || (b.source !== "provider" && b.source !== "curated")) {
+    return undefined;
+  }
+  if (!Array.isArray(b.models) || b.models.length === 0) return undefined;
+  const models: { id: string; label: string }[] = [];
+  for (const m of b.models.slice(0, MAX_LISTED_MODELS)) {
+    if (typeof m !== "object" || m === null) return undefined;
+    const { id, label } = m as Record<string, unknown>;
+    if (
+      typeof id !== "string" ||
+      !AI_MODEL_RE.test(id) ||
+      typeof label !== "string" ||
+      label.length < 1 ||
+      label.length > 100
+    ) {
+      return undefined;
+    }
+    models.push({ id, label });
+  }
+  if (b.reason !== undefined && typeof b.reason !== "string") return undefined;
+  return {
+    provider: b.provider,
+    source: b.source,
+    models,
+    ...(b.reason !== undefined && { reason: b.reason }),
+  };
+}
