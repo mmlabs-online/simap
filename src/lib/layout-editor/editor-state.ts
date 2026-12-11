@@ -39,7 +39,8 @@ export type EditorNotice =
         | "placed"
         | "resized"
         | "floored"
-        | "switched";
+        | "switched"
+        | "ai_draft";
     }
   | { kind: "cleaned"; count: number };
 
@@ -83,6 +84,10 @@ export type EditorAction =
   | { type: "catalog"; items: MapItemDto[] }
   | { type: "seatSets"; sets: SeatSetDto[] }
   | { type: "undo" }
+  /** SIM-119.5: the saved AI size as the new baseline (built with `rebasedToSize`); history starts fresh. */
+  | { type: "aiResized"; draft: Draft; version: number }
+  /** SIM-119.5: a generated draft (D110); `replace` swaps the previous AI draft, so one undo returns to the pre-AI layout. */
+  | { type: "aiDraft"; draft: Draft; replace: boolean }
   | { type: "saveStart" }
   | { type: "saveDone"; view: MapView }
   | { type: "saveFailed"; code: string; detail?: SaveDetail; progress?: SaveProgress | null };
@@ -315,6 +320,36 @@ function reduce(state: EditorState, action: EditorAction): EditorState {
         selection: state.selection.filter((k) => keys.has(k)),
         tool: reconcileTool(state.tool, history.present),
         notice: { kind: "done", what: "undone" },
+      };
+    }
+    case "aiResized": {
+      if (frozen) return state;
+      const staleError =
+        state.save.status === "error" && saveErrorKind(state.save.code) !== "conflict";
+      return {
+        ...state,
+        baseline: action.draft,
+        baseVersion: action.version,
+        history: startHistory(action.draft),
+        selection: [],
+        tool: null,
+        notice: { kind: "done", what: "resized" },
+        save: staleError ? { status: "idle" } : state.save,
+      };
+    }
+    case "aiDraft": {
+      if (frozen) return state;
+      const staleError =
+        state.save.status === "error" && saveErrorKind(state.save.code) !== "conflict";
+      return {
+        ...state,
+        history: action.replace
+          ? replacePresent(state.history, action.draft)
+          : commit(state.history, action.draft),
+        selection: [],
+        tool: null,
+        notice: { kind: "done", what: "ai_draft" },
+        save: staleError ? { status: "idle" } : state.save,
       };
     }
     case "saveStart":
