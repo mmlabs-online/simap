@@ -97,3 +97,69 @@ None; every criterion is covered by unit or DB tests. For the PR:
 - Align `removeFromLounge` (SIM-196) with the write-first order and route it through `writeDropRefunds` (plan A2).
 - Two refund-failure event names remain: `music_refund_failed` (`refundQueueCharge`, add and upload) and `lounge_refund_failed`. Consider folding `refundQueueCharge` into `writeMusicRefunds` (API consult, open question 4).
 - The room queue has no timeout, so a refund insert waiting on a member-row lock stalls that room's music (architect risk, plan A4).
+
+## Attempt 2 — 2026-12-11
+Verdict: REWORK
+
+### Checks (run by reviewer)
+Run in `/home/user/wt-SIM-196.1` at `eac1d910`. Each result matches impl-log.md, Attempt 2.
+- `pnpm format:check`: exit 0, "All matched files use the correct format."
+- `pnpm typecheck`: exit 0, clean.
+- `pnpm check:layers`: exit 0, "2101 files, no violations".
+- `pnpm test`: exit 0. Test Files 821 passed | 1 skipped (822). Tests 8451 passed | 7 skipped (8458).
+- `pnpm build`: exit 0. "Compiled successfully", 37/37 static pages.
+- `pnpm test:db` (local `DATABASE_URL`): exit 0. Test Files 68 passed (68). Tests 1117 passed (1117), one more than attempt 1. The known flake at `layout.db.test.ts:1488` did not fail, so no rerun was needed.
+
+### Scope
+`git diff 4c6113ee..eac1d910` touches only `src/server/music/lounge-drop.db.test.ts`, `impl-log.md` and `ticket.md` (State and Attempts fields). No production code changed. The full-branch file list is unchanged from attempt 1.
+
+### Attempt 1 issues
+- Issue 1 (AC1 delete path): **resolved**.
+  - `lounge-drop.db.test.ts:246` "delete by uploader: another member's pending item full, another member's playing head half, queue empty".
+  - `up` uploads T1 and T2 (`uploaded_by = up.sub`). `x` queues T1, which becomes the head. `y` queues T2, which is pending. The clock then moves forward 500 ms.
+  - Both deletes go through `deleteTrack(pool, drive, f.scope, { sub: up.sub, isAdmin: false }, t)` (`:272-273`), so the uploader is a plain member, not an Admin.
+  - Deleting T2 leaves only `i1` queued, and the ledger is exactly `[{ y, 4, i2 }]` (`:274-276`).
+  - Deleting T1 leaves the queue empty (`:278`), and the ledger is `{ x, 2, i1 }` plus `{ y, 4, i2 }` (`:279-282`). 2 is `ceil(4/2)` because the head is playing (`exitRefunds`, `src/lib/music/lounge.ts:89`).
+  - So AC1 now has delete-path evidence for other members' items, both full and half.
+- Nit (add-path day-end amounts): **addressed**. `lounge-drop.db.test.ts:432-435` now asserts `{ b, 2 }` (playing at midnight, half) and `{ c, 4 }` (pending, full).
+
+### Acceptance criteria
+- [x] AC1: hide `:200`, delete (other members) `:246`, delete (uploader's own, A1) `:215`.
+- [x] AC2 to AC6: unchanged from attempt 1. The code is unchanged and the tests are green.
+
+### Issues
+#### Issue 1 — 🟡 should-fix — the renamed test's name is wrong
+- **Where**: `src/server/music/lounge-drop.db.test.ts:215`, "delete (uploader's own item): the uploader's own playing item is refunded".
+- **Expected**: the name describes what the test asserts. Attempt 1 flagged this same kind of defect: a name that claims something the test does not assert.
+- **Actual**:
+  - `other` queues `filler` first (`:231`), so `filler` is the head (`items[0]` plays, `src/lib/music/lounge.ts:16`).
+  - `up` queues `t` after it (`:233`), so `up`'s item is **pending**, not playing.
+  - The assertion is the full amount, `amount: itemUp.paid` (`:243`). A playing item would get half.
+  - So "playing" is false.
+- **Fix instruction**:
+  - Rename the test to `"delete (uploader's own item): the uploader's own pending item is refunded in full (A1)"`.
+  - Optionally, change the `amount: itemUp.paid` in the assertion at `:243` to `amount: 4`, so the full amount is pinned to a number.
+  - Optionally, fix the stale comments at `:222` and `:236`. They describe a "shared track" and "`other` also queues the filler", which the test does not do.
+  - Change nothing else.
+
+### Rules (CLAUDE.md)
+No violations found.
+- R4: the diff is test-only and in the plan's file list.
+- R5: checks are green.
+- R1, R2, R3, R6 and R7 are unaffected, because there is no production change.
+
+### Nits (do not block)
+- 💭 `lounge-drop.db.test.ts:234-236` repeats `update points_settings set music_queue_price = 4` after the add. That has no effect, and it predates attempt 2.
+- 💭 The attempt 1 nits about `playback.unit.test.ts:133` and `dropJukebox` double-signal still stand. Both are out of scope.
+
+### Ming verification after merge
+None; every criterion is covered by unit or DB tests. Carry these into the PR:
+- Ming decides plan A1: an uploader who deletes their own track gets their own queued item refunded (full, or half if it is playing). No exception is coded. Overruling it would be a small follow-up.
+- State in the PR that `GET /api/rooms/{id}/music` now writes `music_refund` ledger rows on a work-date roll or a backstop clear, by design (OQ-196). Nobody should later make it read-only.
+- Watch production logs for `lounge_refund_failed`. A failed refund is lost by design (AC5) and needs a manual grant.
+
+### Follow-ups (out of scope)
+Unchanged from attempt 1:
+- `removeFromLounge` write-first order (A2).
+- The two refund-failure event names.
+- The room queue has no timeout (A4).
