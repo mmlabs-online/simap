@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-08 |
-| Claimed by | claude@2026-12-11T03:49:09Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/435 |
 
 ## Goal
 When a member sends the `wave` emote, their character also plays a short 2-frame front-facing wave, so the emote feels alive on the map.
@@ -51,3 +51,9 @@ When a member sends the `wave` emote, their character also plays a short 2-frame
 - Agent calls: 2 (frontend-developer×1 45k, ux-architect×1 24k); planner stopped by Ming before writing a plan.
 - Done: consult notes committed.
 - Next: Ming prioritised SIM-152; resume with /run SIM-090.2 (re-run planner).
+
+### 2026-12-11 — claude — DONE
+- Agent calls: 3 this run, tokens ~359k total (planner×1 default 126k, implementer×1 default 144k, reviewer×1 default 90k); consults reused from 2026-12-08.
+- Done: wave art on a new metrocity-wave sheet, atlas 414→418 frames (existing frames unchanged), wave timing/pose module, wiring for desk-only and standing off-seat characters; review attempt 1 PASS incl. Playwright timing and reduced-motion check. PR #435.
+- In progress / next: Ming reviews the contact sheet (D138), confirms the face-front assumption, merges PR #435.
+- Gotchas: atlas files are shared by all art tickets — regenerate if another art ticket lands first.
