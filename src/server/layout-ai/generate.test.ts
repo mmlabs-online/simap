@@ -326,6 +326,16 @@ describe("generateRoomLayout deadline", () => {
     expect(h.calls.map((c) => c.o.timeoutMs)).toEqual([60_000, 45_000]);
   });
 
+  it("round 0 is skipped when the deadline is already near: provider_error deadline, no call", async () => {
+    const h = harness([]);
+    const r = await run({ ...h.deps, totalMs: 15 * SECOND });
+    expect(r).toEqual({ ok: false, status: 502, code: "ai_unavailable" });
+    expect(h.calls).toHaveLength(0);
+    expect(recorded()).toHaveLength(1);
+    expect(recorded()[0]).toMatchObject({ outcome: "provider_error", reason: "deadline" });
+    expect(releaseLease).toHaveBeenCalledTimes(1);
+  });
+
   it("renewLease is called before each repair, not before round 0; false -> no call, deadline", async () => {
     vi.mocked(renewLease).mockResolvedValue(false);
     const h = harness([planOk(badPlan())]);
@@ -456,6 +466,37 @@ describe("generateRoomLayout abort, recording and lease", () => {
   it("a throwing recorder: the error propagates and the lease is released", async () => {
     vi.mocked(recordLayoutRun).mockRejectedValue(new Error("db down"));
     await expect(run(harness([planOk(goodPlan())]).deps)).rejects.toThrow("db down");
+    expect(releaseLease).toHaveBeenCalledTimes(1);
+  });
+
+  it("a throwing renewLease after a call: records provider_error internal, releases the lease, rethrows", async () => {
+    vi.mocked(renewLease).mockRejectedValue(new Error("renew down"));
+    const h = harness([planOk(badPlan())]);
+    await expect(run(h.deps)).rejects.toThrow("renew down");
+    expect(recorded()).toHaveLength(1);
+    expect(recorded()[0]).toMatchObject({
+      outcome: "provider_error",
+      reason: "internal",
+      reasonIsCode: true,
+    });
+    expect(releaseLease).toHaveBeenCalledTimes(1);
+  });
+
+  it("a throwing generatePlan: records provider_error internal even if that recording throws, error propagates", async () => {
+    vi.mocked(recordLayoutRun).mockRejectedValue(new Error("rec down"));
+    const deps: GenerateDeps = {
+      readCredential: async () => ok(),
+      layoutAi: () => ({
+        suggestSize: vi.fn(),
+        generatePlan: vi.fn(async () => {
+          throw new Error("boom");
+        }),
+      }),
+      now: () => t,
+    };
+    await expect(run(deps)).rejects.toThrow("boom");
+    expect(recordLayoutRun).toHaveBeenCalledTimes(1);
+    expect(recorded()[0]).toMatchObject({ outcome: "provider_error", reason: "internal" });
     expect(releaseLease).toHaveBeenCalledTimes(1);
   });
 

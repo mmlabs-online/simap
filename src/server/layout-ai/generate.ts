@@ -110,7 +110,7 @@ export async function generateRoomLayout(
     const call = (repair?: { previous: unknown; errors: string }) =>
       layoutAi.generatePlan(
         { prompt, brief: cctx.brief, frame, minimum, tried, repair },
-        { signal, timeoutMs: Math.min(CALL_CAP_MS, remaining()), enums },
+        { signal, timeoutMs: Math.max(1, Math.min(CALL_CAP_MS, remaining())), enums },
       );
     const renew = () => renewLease(pool, scope, roomId, leaseId);
     // The recorder never receives `signal`: the run must be written even when the client is gone.
@@ -142,6 +142,7 @@ export async function generateRoomLayout(
       });
 
     // Round 0.
+    if (remaining() < MIN_CALL_MS) return refuse("provider_error", "deadline", abortedAnswer);
     let res = await call();
     if (
       !res.ok &&
@@ -223,6 +224,31 @@ export async function generateRoomLayout(
         layout: result,
       },
     };
+  } catch (err) {
+    // Best effort: a throw after a provider call must still leave a run row (D115).
+    try {
+      await recordLayoutRun(
+        pool,
+        scope,
+        {
+          roomId,
+          roomCode: ctx.room.code,
+          actorSub: actor.sub,
+          step: "layout",
+          prompt,
+          provider: credential.provider,
+          model: credential.model,
+          outcome: "provider_error",
+          reason: "internal",
+          summary: null,
+          reasonIsCode: true,
+        },
+        snap,
+      );
+    } catch {
+      // keep the original error
+    }
+    throw err;
   } finally {
     await releaseLease(pool, scope, roomId, leaseId);
   }

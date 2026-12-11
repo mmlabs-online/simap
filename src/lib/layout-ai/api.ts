@@ -1,5 +1,5 @@
 import { isCanonicalUuid } from "@/lib/validate/uuid";
-import type { AiLayoutResult } from "./types";
+import type { AiLayoutResult, AiWarning } from "./types";
 
 export const AI_PROMPT_MAX = 2000;
 
@@ -77,13 +77,14 @@ export type AiGenerateResponse = {
   layout: AiLayoutResult;
 };
 
-const WARNING_CODES: readonly string[] = [
+const WARNING_CODES = [
   "dropped_item",
   "too_few_desks",
   "no_door",
   "unreachable_seat",
   "walls_missing",
-];
+] as const satisfies readonly AiWarning["code"][];
+const WARNING_CODE_SET: readonly string[] = WARNING_CODES;
 const ROTATIONS: readonly unknown[] = [0, 90, 180, 270];
 const str = (v: unknown): v is string => typeof v === "string";
 const list = (v: unknown): v is unknown[] => Array.isArray(v);
@@ -128,7 +129,7 @@ function readLayout(raw: unknown): AiLayoutResult | null {
   const wn = warnings.map((x) =>
     isObj(x) &&
     str(x.code) &&
-    WARNING_CODES.includes(x.code) &&
+    WARNING_CODE_SET.includes(x.code) &&
     (x.ref === undefined || str(x.ref)) &&
     (x.detail === undefined || str(x.detail))
       ? {

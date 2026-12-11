@@ -42,3 +42,9 @@ None.
 
 ### Scope self-check
 - Could the diff be smaller? No: every part is needed for the route.
+
+## Post-PASS polish
+- generate.ts: provider call timeout is now `Math.max(1, Math.min(CALL_CAP_MS, remaining()))`; round 0 is refused as provider_error/"deadline" (no call) when `remaining() < MIN_CALL_MS`; a catch inside the existing try best-effort records provider_error/"internal" (reasonIsCode, recording errors swallowed) and rethrows the original error (security review 🟢1).
+- api.ts: `WARNING_CODES` is `as const satisfies readonly AiWarning["code"][]`, so drift is a type error (reviewer nit 1). A `WARNING_CODE_SET: readonly string[]` alias is used for the `includes` check.
+- generate.test.ts: +3 tests (round 0 skipped near deadline; throwing renewLease; throwing generatePlan with a throwing recorder). 44 tests in the file.
+- Checks: format:check, typecheck, check:layers (2249 files) clean; test 885 files passed/1 skipped, 9141 passed/7 skipped; build exit 0; test:db 75 files, 1182 passed.
