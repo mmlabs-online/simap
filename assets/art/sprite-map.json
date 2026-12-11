@@ -2627,6 +2627,40 @@
       "rect": [32, 32, 32, 32],
       "scale": 1,
       "tiles": [1, 1]
+    },
+    "avatar.body.sitwave.s.0": {
+      "source": "derived",
+      "sheet": "metrocity-wave",
+      "rect": [0, 64, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "head": [8, 4],
+      "anchor": [0, 8]
+    },
+    "avatar.shirt.sitwave.s.0": {
+      "source": "derived",
+      "sheet": "metrocity-wave",
+      "rect": [0, 96, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 8]
+    },
+    "avatar.body.sitwave.s.1": {
+      "source": "derived",
+      "sheet": "metrocity-wave",
+      "rect": [32, 64, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "head": [8, 4],
+      "anchor": [0, 8]
+    },
+    "avatar.shirt.sitwave.s.1": {
+      "source": "derived",
+      "sheet": "metrocity-wave",
+      "rect": [32, 96, 32, 32],
+      "scale": 1,
+      "tiles": [1, 1],
+      "anchor": [0, 8]
     }
   },
   "extras": {

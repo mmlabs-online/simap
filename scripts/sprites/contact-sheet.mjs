@@ -31,6 +31,8 @@ export const CONTACT_POSES = [
   { label: "blink", anim: "sit", frame: 0, blink: true },
   { label: "wave.0", anim: "wave", frame: 0 },
   { label: "wave.1", anim: "wave", frame: 1 },
+  { label: "sitwave.0", anim: "sitwave", frame: 0 },
+  { label: "sitwave.1", anim: "sitwave", frame: 1 },
 ];
 
 // Sample colours only (style guide section 5 ramps); the app's palettes are not read here.

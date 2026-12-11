@@ -217,9 +217,19 @@ describe("layerPainters", () => {
       expect(hasWave(keysOf({ remote: [m(standing)], now: 300 }, "remote:s1"))).toBe(false);
     });
 
-    it("a remote sitting rest draws no wave key (a walk is gated by the same flag as the own walking test)", () => {
-      const sit: Motion["rest"] = { kind: "sit", tile: { x: 2, y: 3 }, dir: "s" };
-      expect(hasWave(keysOf({ remote: [m(sit)], waves, now: 0 }, "remote:s1"))).toBe(false);
+    it("a remote sitting rest facing s draws sitwave keys, facing n draws none", () => {
+      const sit = (dir: "s" | "n"): Motion["rest"] => ({
+        kind: "sit",
+        tile: { x: 2, y: 3 },
+        dir,
+      });
+      const front = keysOf({ remote: [m(sit("s"))], waves, now: 0 }, "remote:s1");
+      expect(front).toContain("avatar.body.sitwave.s.0");
+      expect(hasWave(front)).toBe(false);
+      const back = keysOf({ remote: [m(sit("n"))], waves, now: 0 }, "remote:s1");
+      expect(back.some((k) => k.includes("wave"))).toBe(false);
+      const after = keysOf({ remote: [m(sit("s"))], waves, now: 1200 }, "remote:s1");
+      expect(after.some((k) => k.includes("wave"))).toBe(false);
     });
 
     it("the own resting character waves, the own walking one does not; reduced shows frame 0", () => {

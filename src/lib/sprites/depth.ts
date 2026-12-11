@@ -90,7 +90,7 @@ export function layerPainters(o: {
   occluders: readonly Occluder[];
   manifest: SpriteManifest;
   now: number;
-  /** Live `wave` emotes by seat id (SIM-090.2): standing characters at rest and desk-only seats wave. */
+  /** Live `wave` emotes by seat id (SIM-090.2): standing characters at rest and desk-only seats wave; seated ones facing front wave too (SIM-090.3). */
   waves?: ReadonlyMap<string, Wave>;
 }): DepthPainter[] {
   const { manifest, occluders } = o;
@@ -105,7 +105,7 @@ export function layerPainters(o: {
     })),
     ...o.walkers.map((w) => characterPainter(manifest, w.id, w.who, w.frame, occluders)),
   ];
-  /** A resting standing character waves in place; a walking one never does. */
+  /** A resting standing or front-facing seated character waves in place; a walking one never does. */
   const waving = (who: Who, frame: WalkFrame, seatId: string | undefined, resting: boolean) => {
     const wave = seatId === undefined ? undefined : o.waves?.get(seatId);
     if (!resting || !wave) return frame;

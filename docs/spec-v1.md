@@ -1917,9 +1917,11 @@ D78: never booking, never attendance, location proof, reporting or exports, and 
   (409 `not_checked_in` / 422 `not_checked_in_here`, as PRE-09). An unknown emote is 422.
 - [ ] The emote shows over the sender's own character for about 5 s for everyone viewing that room, then disappears; a
   newer emote from the same member replaces it. It sits above the name tag and does not hide a chat bubble (PRE-08)
-  (layout: plan choice). `wave` also plays the 2-frame front-facing `wave` character animation (D135; drawn with
-  this ticket, original art, D45). Reduced motion: the emote appears and disappears without animation and `wave`
-  shows a static frame.
+  (layout: plan choice). `wave` also plays the 2-frame `wave` character animation (D135;
+  original art, D45): a standing character turns to face the viewer and waves (SIM-090.2); a character seated facing
+  the viewer waves from its chair with its own seated frames (SIM-090.3, D193). Characters seated facing away or
+  sideways, walking characters and looks without wave art show the emote only. Reduced motion: the emote appears and
+  disappears without animation and `wave` shows a static frame.
 - [ ] Delivery: a data-free room signal (D93, new kind beside `presence`, `chat`, `positions`) followed by one read of
   the room's live emotes, as PRE-09 positions do. Live emotes are kept in server memory only for their ~5 s: no DB
   table, no migration, no audit row, never in exports, search, the Dashboard or logs.
@@ -2206,7 +2208,7 @@ little, and characters that members dress from the options their Admin sets up.
   facing `n` → after the desk.
 - [ ] Reduced motion: static `sit` or `stand`; no type, blink or walk frames (PRE-07 skip rules kept).
 - [ ] P2 (phase 3): a `sit↔stand` transition frame per direction, played between the walk and the seated pose in both
-  directions. `wave` (2 frames, front only) is drawn and ships with emote reactions (SIM-090), not here (D135).
+  directions. `wave` (2 frames, front only; standing and seated at front seats, D193) is drawn and ships with emote reactions (SIM-090), not here (D135).
 - [ ] Later candidate, outside VIS: hand props for statuses (PRE-10 is icon-only, D156; display-only, D78) would use the hand slot of VIS-01.
 
 **VIS-03 Character art** (phase 2; D136, D138)
@@ -3839,6 +3841,7 @@ New questions get the next free number (OQ-228).
 
 | Date | Change |
 |---|---|
+| 2026-12-11 | D193 (Ming: seated wave ticket, SIM-090.3): PRE-11 `wave` also plays at front seats with seated frames; back and side seats show the emote only. PRE-11 AC 2 and VIS-02 amended. |
 | 2026-12-11 | D192 (Ming: "theo architect, giữ mặc định, tạo ticket và mở PR"): OQ-216 to OQ-227 answered. Architect's view for OQ-218 to OQ-222: static PNG and JPEG only (server ≤ 1 MB and ≤ 2,048 px per side, browser long edge ≤ 1,600 px), header checks and metadata strip in pure code reusing the photo parsers (no `sharp`), no thumbnail (CSS-scaled ≤ 240 px, full size in a dialog), bytes in a Postgres `chat_image` table deleted in the same transaction as unsend, expiry, room disable and room delete (departs from D61 for chat images only; no Drive, no orphans, no `images_unavailable`), one raw-body `POST /api/rooms/[id]/chat/images?requestId=` and `GET /api/rooms/[id]/chat/images/[messageId]`. An image message has no caption in v1: composer text goes as a separate text message right after the image. PM defaults for the rest. PRE-08 *Message body* and *Images*, the push bullet and the image bubble, §4 Chat message row (and a new Chat image row), ROO-01, ROO-03, SYS-03 and NTF-01 chat mention rewritten accordingly. Tickets SIM-202 to SIM-204. |
 | 2026-12-11 | Ming's idea (chat images by paste or drag and drop, not upload; D-number to be assigned): PRE-08 gains *Images* (one pasted or dropped image per message with an optional caption, browser re-encode and thumbnail, server header and metadata checks, org-scoped serving behind the bearer, 7-day retention with the message, abuse limits, image bubbles as icon + "Image"); §4 Chat message row, ROO-01 delete, ROO-03 disable, SYS-03, NTF-01 chat mention, PRE-08 push and §9 amended. OQ-216 to OQ-227 added. Same day, Ming: "cho kéo thả, k có nút upload": dragging an image file onto the chat panel is allowed as well as pasting (dashed "Drop image to attach" hint, same one-image rule, re-encode and limits; non-image or multi-file drops refused); still no upload button, file picker or camera button; drag-and-drop part of OQ-216 answered; §9 amended. |
 | 2026-12-11 | D190 (Ming, M-127): OQ-90 answered; D112 (REST `fetch` to the Claude and Gemini APIs) and D111 (encrypted per-org AI keys in the DB) approved; LAY-08 unblocked. |

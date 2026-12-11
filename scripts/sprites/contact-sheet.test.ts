@@ -194,11 +194,11 @@ describe("contact sheet", () => {
     expect(contactSheet({ ...o, looks: ["top-"] }).h).toBe(16 + 2 * 4 * 192);
     expect(contactSheet({ ...o, looks: ["top-", "hair"] }).h).toBe(16 + 3 * 4 * 192);
     const small = contactSheet({ ...o, looks: ["hair"], scale: 1 });
-    expect(small.w).toBe(194 + 10 * 32);
+    expect(small.w).toBe(194 + 12 * 32);
     expect(small.h).toBe(16 + 4 * 48);
   });
 
-  it("contactSheet size = 10 pose columns x (looks x 4 directions) rows at 4x with label strips; walk poses use walkKeyFrame", () => {
+  it("contactSheet size = 12 pose columns x (looks x 4 directions) rows at 4x with label strips; walk poses use walkKeyFrame", () => {
     const m = manifest({ "avatar.body.stand.s": frame(0), "avatar.hair.1.s": frame(0) });
     const seen: number[] = [];
     const sheet = contactSheet({
@@ -211,8 +211,8 @@ describe("contact sheet", () => {
       ),
       remap,
     });
-    expect(CONTACT_POSES).toHaveLength(10);
-    expect(sheet.w).toBe(194 + 10 * 128);
+    expect(CONTACT_POSES).toHaveLength(12);
+    expect(sheet.w).toBe(194 + 12 * 128);
     expect(sheet.h).toBe(16 + 1 * 4 * 192);
     expect(seen).toEqual([0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3]);
   });
