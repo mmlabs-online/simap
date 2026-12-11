@@ -1623,8 +1623,8 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
 - [ ] Plain text, 1–500 characters counted in code points after NFC normalisation and trimming; an empty or too long
   body is refused with 422 (validator in `src/lib/validate/`). Newlines are kept. Emoji are allowed, including
   VS16 and ZWJ sequences (unlike the display-name rule, which rejects format characters). Other control characters
-  are refused. No markdown, no link rendering (URLs show as plain text), no files. One pasted image per message is
-  allowed (see *Images*, Ming 2026-12-11); then the body is an optional caption of 0–500 code points under the same
+  are refused. No markdown, no link rendering (URLs show as plain text), no files. One pasted or dropped image per
+  message is allowed (see *Images*, Ming 2026-12-11); then the body is an optional caption of 0–500 code points under the same
   rules.
 - [ ] Rate limit per member: at most 1 message per second and 20 per minute; above that the server refuses with
   429 `too_many_messages` (a domain refusal, not an auth code; nothing is written). How the limit is counted is a
@@ -1646,23 +1646,32 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   member's read state passes the message.
 
 *Images* (Ming, 2026-12-11: "ở kênh chat tôi muốn cho phép user gửi ảnh, như paste ảnh vào á chứ k phải upload";
-details OQ-216 to OQ-227)
+details OQ-216 to OQ-227; drag and drop added by Ming, 2026-12-11: "cho kéo thả, k có nút upload")
 
 Problem: members share screenshots ("this error?", "the printer says this") by describing them or by leaving simap
-for another chat. Ming wants them to paste the image straight into the room chat. Ming's constraint: the way in is
-the clipboard paste, not an upload button or file picker.
+for another chat. Ming wants them to paste the image straight into the room chat, or drag an image file onto it.
+Ming's constraint: the way in is the clipboard paste or a drag and drop, never an upload button or file picker.
 
-- [ ] **Paste, not upload.** While the composer field has focus, pasting (Ctrl+V, Cmd+V or the browser's Paste
-  command) a clipboard item that is an image attaches it to the message being written. There is no upload button,
-  file picker or camera button (Ming). Drag and drop of a file is not part of v1 (OQ-216). What counts as an image
-  paste when the clipboard holds both text and an image, and what happens on phones, are OQ-216 and OQ-217 (default:
-  text on the clipboard pastes as text; no fallback button on phones).
-- [ ] **One image per message, with an optional caption.** A pasted image shows as a small preview above the field
-  with a remove button (labelled "Remove image"); pasting another image replaces it. The text in the field becomes
+- [ ] **Paste or drop, not upload.** While the composer field has focus, pasting (Ctrl+V, Cmd+V or the browser's
+  Paste command) a clipboard item that is an image attaches it to the message being written. There is no upload
+  button, file picker or camera button (Ming). What counts as an image paste when the clipboard holds both text and an
+  image, and what happens on phones, are OQ-216 and OQ-217 (default: text on the clipboard pastes as text; no fallback
+  button on phones).
+- [ ] **Drag and drop** (Ming, 2026-12-11: "cho kéo thả, k có nút upload"; OQ-216). The drop target is the whole chat
+  panel of the open room, composer included. While a file is dragged over the panel, it shows a dashed outline over
+  the panel with "Drop image to attach"; the hint goes away when the drag leaves the panel or ends. Dropping one image
+  file attaches it exactly as a paste does: same preview and replace rule, same browser re-encode, same limits and
+  same server checks (below). A drop of a non-image file attaches nothing and shows "Only images can be added to
+  chat"; a drop of more than one file (images or not) attaches nothing and shows "Drop one image at a time". A refused
+  drop keeps any preview and caption already in the composer. A drop outside the chat panel does nothing in simap (the
+  browser must not open or navigate to the file while the chat panel is shown). Dropping text or a link is not an image
+  drop and behaves as the browser does today.
+- [ ] **One image per message, with an optional caption.** A pasted or dropped image shows as a small preview above the field
+  with a remove button (labelled "Remove image"); pasting or dropping another image replaces it. The text in the field becomes
   the caption (0–500 code points, the body rules above; mentions allowed). Send (or Enter) posts image and caption as
   one message; a message needs a caption, an image or both. While the image is being prepared or sent, Send shows
   progress and is disabled; a refusal shows a plain-English error and keeps the preview and the caption.
-- [ ] **Prepared in the browser.** Before sending, the browser draws the pasted image onto a canvas and re-encodes it,
+- [ ] **Prepared in the browser.** Before sending, the browser draws the pasted or dropped image onto a canvas and re-encodes it,
   which drops EXIF (including GPS), XMP and other metadata, and scales it down to the size limit (OQ-218, OQ-219). The
   server never trusts the browser: it checks the format from the file header, the dimensions from the header and the
   size (body capped while it streams) before any DB or storage call, and refuses animated images and files that still
@@ -1676,7 +1685,7 @@ the clipboard paste, not an upload button or file picker.
   browser shows them from a local object URL. Whoever may read the room's chat may read its images (every member of
   the org for an open room, D100; a User gets 404 for a disabled room, ROO-03); another org's room or message is 404
   (SYS-01); an unsent or expired message's image is 404. When org image storage is not configured or unavailable, a
-  paste shows "Images are not available right now" and text chat keeps working (503 `images_unavailable` from the
+  paste or drop shows "Images are not available right now" and text chat keeps working (503 `images_unavailable` from the
   API, as for other images).
 - [ ] **Abuse limits** (OQ-224). The message rate limit above still applies. On top of it, default: at most 10 image
   messages per member per 10 minutes (429 `too_many_images`, nothing written) and at most 250 MB of live chat images
@@ -2841,8 +2850,8 @@ check-in time; it shows only the member's own rows, to the member.
 - For music (PRE-13 to PRE-15, D173): streaming services or links (Spotify, YouTube, radio URLs), downloading audio
   from YouTube or any URL on the server (D177: YouTube ToS and copyright, risk to the shared Drive), member uploads
   outside a lounge they are checked in to (D177), voice or calls, sound effects for emotes, chat or other events, and any listening history, play counts or reports.
-- For chat images (PRE-08 *Images*, Ming 2026-12-11): an upload button or file picker (Ming: paste, not upload; a
-  phone fallback is OQ-217), files other than one static image per message, video and animated images, image editing,
+- For chat images (PRE-08 *Images*, Ming 2026-12-11): an upload button, file picker or camera button (Ming:
+  paste or drag and drop, not upload, "cho kéo thả, k có nút upload"; a phone fallback is OQ-217), files other than one static image per message, video and animated images, image editing,
   galleries, image search and automated content scanning.
 
 ## 10. Later candidates (not v1; need Ming's decision to move up)
@@ -3690,15 +3699,21 @@ build (D186); he can change any of them in the PR.*
   *Blocks: the celebration ticket (default taken).*
 
 *Chat images (PRE-08 Images, Ming's idea 2026-12-11: paste into the composer, not upload). Ming decided only the
-way in (clipboard paste, no upload button); everything below is open. OQ-219, OQ-221, OQ-222 and OQ-223 need an
+way in (clipboard paste or drag and drop, no upload button: "cho kéo thả, k có nút upload"); everything below is
+open except the drag-and-drop part of OQ-216. OQ-219, OQ-221, OQ-222 and OQ-223 need an
 architect's view before the plan.*
 
 - **OQ-216 What counts as an image paste.** Default: the paste is an image paste only when the clipboard holds an
   image file item and no `text/plain`; when it holds text (for example cells copied from a spreadsheet, which carry
   both), the text pastes as text as today. One image per message; a second paste replaces the preview; a paste of
-  several images takes the first and says "Only one image per message". Drag and drop of a file onto the composer is
-  not in v1 (it is upload by another name). Alternatives: (a) image wins whenever one is present; (b) allow drag and
-  drop as well. *Blocks: the UI ticket.*
+  several images takes the first and says "Only one image per message". Alternative: (a) image wins whenever one is
+  present. *Drag-and-drop part answered 2026-12-11 (Ming: "cho kéo thả, k có nút upload"): the former alternative (b),
+  allow drag and drop as well, is taken; an image file may be dragged onto the chat panel as well as pasted, still with no upload button, file picker or
+  camera button. PM defaults for the details (PRE-08 *Images*, Drag and drop): the whole chat panel is the drop
+  target with a dashed "Drop image to attach" hint while dragging; the same one-image rule, re-encode and limits as a
+  paste; a non-image file is refused with "Only images can be added to chat"; a drop of several files is refused
+  whole with "Drop one image at a time" (taking only the first would silently drop the rest).* The paste part above
+  stays open. *Blocks: the UI ticket.*
 - **OQ-217 Phones.** Pasting an image is rare on phones (Android keyboards that insert images and iOS long-press
   Paste work in some browsers). Ming said paste, not upload. Default: no fallback; paste works wherever the browser
   delivers an image on paste, and the composer shows no image hint on touch devices. Revisit if members ask.
@@ -3764,7 +3779,7 @@ New questions get the next free number (OQ-228).
 
 | Date | Change |
 |---|---|
-| 2026-12-11 | Ming's idea (chat images by paste, not upload; D-number to be assigned): PRE-08 gains *Images* (one pasted image per message with an optional caption, browser re-encode and thumbnail, server header and metadata checks, org-scoped serving behind the bearer, 7-day retention with the message, abuse limits, image bubbles as icon + "Image"); §4 Chat message row, ROO-01 delete, ROO-03 disable, SYS-03, NTF-01 chat mention, PRE-08 push and §9 amended. OQ-216 to OQ-227 added. |
+| 2026-12-11 | Ming's idea (chat images by paste or drag and drop, not upload; D-number to be assigned): PRE-08 gains *Images* (one pasted or dropped image per message with an optional caption, browser re-encode and thumbnail, server header and metadata checks, org-scoped serving behind the bearer, 7-day retention with the message, abuse limits, image bubbles as icon + "Image"); §4 Chat message row, ROO-01 delete, ROO-03 disable, SYS-03, NTF-01 chat mention, PRE-08 push and §9 amended. OQ-216 to OQ-227 added. Same day, Ming: "cho kéo thả, k có nút upload": dragging an image file onto the chat panel is allowed as well as pasting (dashed "Drop image to attach" hint, same one-image rule, re-encode and limits; non-image or multi-file drops refused); still no upload button, file picker or camera button; drag-and-drop part of OQ-216 answered; §9 amended. |
 | 2026-12-11 | D190 (Ming, M-127): OQ-90 answered; D112 (REST `fetch` to the Claude and Gemini APIs) and D111 (encrypted per-org AI keys in the DB) approved; LAY-08 unblocked. |
 | 2026-12-11 | D187 (Ming, solo): PTS-08 leaves Admins out of the monthly ranking, read from the `members.tier` snapshot (extends D127; never authorization); an Admin viewer has no own-rank row. §2 *Member* and PTS-08 amended. |
 | 2026-12-11 | Cookie celebration added from Ming's idea; Ming chose design B and browser storage ("chọn B, lưu trên trình duyệt, tạo ticket và mở PR"; mockup `docs/art/mockups/cookie-celebration.html`): new PTS-14, a centred pixel pop-up in the NTF-02 style with cookie rain, a total title ("+7 cookies!") and grouped reason lines, closed by "Yay!", × or Esc. UI only: built from the own balance, own history and public settings reads; no new API, no migration. Marker in localStorage per account and org, set without a pop-up on first use; positive credits only (never debits or reversals); points on only; never stacked; reduced motion and dialog semantics; never over a dialog or a focused field; What's new first. Check-in rows show the work date only (D180). PTS status and phases, PTS-05, SHL-01 (header balance and pop-up bullets) and NTF-02 *Shell placement* amended. OQ-212 to OQ-215 opened with PM defaults, taken for the first build since Ming asked for the ticket and PR now. |
