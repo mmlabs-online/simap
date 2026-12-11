@@ -151,6 +151,10 @@ export const API_ERROR_CODES = [
   "invalid_version_label",
   "invalid_body",
   "not_current",
+  "invalid_provider",
+  "invalid_model",
+  "invalid_api_key",
+  "ai_keyring_unavailable",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

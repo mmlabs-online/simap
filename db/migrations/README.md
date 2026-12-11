@@ -185,6 +185,12 @@ The app never migrates.
   migration). No backfill: existing orgs have no effects until an Admin turns them on (OQ-128). Expand-only: the
   previous image never reads or writes the column. Rollback note: no downgrade; if the feature is withdrawn, a later
   migration drops the column after that release is live.
+- Org AI settings (SIM-119.1, LAY-08, D111, D117, `20261211130000_org_ai_settings.sql`): new table `org_ai_settings`
+  (one row per org: `org_id` primary key, no FK because orgs live in Identity; `provider` `anthropic` | `gemini`;
+  `model`; `key_ciphertext` bytea = AES-256-GCM ciphertext with the 16-byte tag appended; `key_iv` 12 bytes;
+  `key_version` = the keyring entry id; `key_last4`; `updated_by` actor uuid, no FK; `updated_at`). The AAD is the
+  lower-case `org_id`. Expand-only: the previous image never reads the table. Rollback note: no downgrade; the
+  previous image ignores the table; if the feature is withdrawn, a later migration drops it.
 - Map items custom rows (SIM-140.3, D151): `map_items` gains `origin` (`library` | `custom`, not null default
   `'library'`), `kind` (`furniture` | `wall` | `floor` = the draw layer), `blocks`, `directional` (all null for library
   rows, required for custom rows) and `created_by` (actor uuid, no FK); `map_item_catalogs.custom_seq` (not null default
