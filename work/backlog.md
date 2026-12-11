@@ -393,7 +393,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-203 | Chat images: validation, post and serve API | MERGED | P3 | M | api, security | SIM-202 | none | 1 | 2026-12-11 |
 | SIM-204 | Chat images: paste and drag-and-drop in the composer, image messages in chat | MERGED | P3 | M | ui, ux | SIM-203 | none | 1 | 2026-12-11 |
 | BUG-027 | Chat image message overflows the chat column and covers the avatar time | MERGED | P1 | S | ui, ux | SIM-204 | none | 0 | 2026-12-11 |
-| BUG-029 | Two DB tests fail intermittently (layout audit order, members visibility) | PLANNING | P2 | S | db | — | none | 0 | 2026-12-11 |
+| BUG-029 | Two DB tests fail intermittently (layout audit order, members visibility) | MERGED | P2 | S | db | — | none | 0 | 2026-12-11 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
