@@ -6,7 +6,7 @@ import { Button } from "../Button";
 import { Card } from "../Card";
 import { HistoryList, type HistoryListProps } from "./HistoryList";
 import { PointsCard } from "./PointsCard";
-import { RankingLink } from "./RankingLink";
+import { CookieShortcutCards } from "./ShortcutCards";
 
 export type PointsTabViewProps = {
   status: "loading" | "error" | "ready";
@@ -43,7 +43,7 @@ export function PointsTabView(p: PointsTabViewProps) {
         <PointsCard balance={p.balance} title={pointsCopy.tab.title} variant="member" />
       )}
       {p.crossOrg}
-      <RankingLink />
+      <CookieShortcutCards />
       <Card className="flex flex-col gap-3 p-4">
         <h2 className="text-subtitle text-text-primary">
           {pointsCopy.history.title} {pointsCopy.history.zone}

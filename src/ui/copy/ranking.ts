@@ -3,7 +3,6 @@ import { cookies } from "./cookies";
 /** English copy of the monthly ranking (PTS-08, OQ-151, D36). */
 export const rankingCopy = {
   title: "Monthly ranking",
-  link: "Monthly ranking",
   zone: "(UTC+7)",
   toggleLabel: "Month",
   current: "This month",

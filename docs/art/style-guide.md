@@ -397,3 +397,6 @@ off-palette colours of the committed atlas and exits 1 if any.
 (`scripts/sprites/cookie.mjs`; review sheet in `.cache/sprites/cookie-preview.png`). Colours come from the section 3
 table, no new colour: outline `#2a3140`, dough `#c9a27a` and shade `#a5805c` (Wood furniture), chips `#3a2a20`
 (Gingerbread chocolate). Shown at 1x or 2x, `image-rendering: pixelated`, decorative, always next to text.
+
+SIM-200 adds `public/sprites/trophy.png` (Monthly ranking card) from the same generator, same rules: outline `#2a3140`,
+gold `#d4b46a` and light `#e3cc8f` (Gold 2027), shade `#a5805c` (Wood furniture).

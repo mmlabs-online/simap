@@ -1,7 +1,15 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { COOKIE_LEGEND, COOKIE_ROWS, buildCookie, buildPreview } from "./cookie.mjs";
+import {
+  COOKIE_LEGEND,
+  COOKIE_ROWS,
+  TROPHY_LEGEND,
+  TROPHY_ROWS,
+  buildCookie,
+  buildPreview,
+  buildTrophy,
+} from "./cookie.mjs";
 import { decodePng, encodePng } from "./png.mjs";
 
 const hexAt = (img: { w: number; data: Uint8Array }, x: number, y: number) => {
@@ -103,5 +111,46 @@ describe("cookie sprite", () => {
     }
     expect(hexAt(p, 0, 0)).toBe("#eef1f5");
     expect(hexAt(p, 140, 0)).toBe("#202a3a");
+  });
+});
+
+describe("trophy sprite", () => {
+  const img = buildTrophy();
+  const at = (x: number, y: number) =>
+    x < 0 || y < 0 || x >= 16 || y >= 16 ? null : hexAt(img, x, y);
+
+  it("is 16x16 with palette-only colours", () => {
+    expect([img.w, img.h]).toEqual([16, 16]);
+    expect(TROPHY_ROWS).toHaveLength(16);
+    for (const r of TROPHY_ROWS) expect(r).toHaveLength(16);
+    const allowed = new Set(["#2a3140", "#d4b46a", "#e3cc8f", "#a5805c"]);
+    expect(new Set(Object.values(TROPHY_LEGEND))).toEqual(allowed);
+    for (let y = 0; y < 16; y++)
+      for (let x = 0; x < 16; x++) {
+        const c = at(x, y);
+        if (c) expect(allowed.has(c)).toBe(true);
+      }
+  });
+
+  it("has a 1 px outline on the silhouette", () => {
+    for (let y = 0; y < 16; y++)
+      for (let x = 0; x < 16; x++) {
+        const c = at(x, y);
+        if (!c) continue;
+        const edge = [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ].some(([dx, dy]) => at(x + dx, y + dy) === null);
+        expect(c === "#2a3140", `pixel ${x},${y}`).toBe(edge);
+      }
+  });
+
+  it("is deterministic and the committed trophy.png matches the generator", () => {
+    expect(encodePng(buildTrophy()).equals(encodePng(buildTrophy()))).toBe(true);
+    const committed = readFileSync(resolve(__dirname, "../../public/sprites/trophy.png"));
+    expect(committed.equals(encodePng(buildTrophy()))).toBe(true);
+    expect(decodePng(committed).w).toBe(16);
   });
 });
