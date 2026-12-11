@@ -70,7 +70,7 @@ describe("readAiGenerateResponse", () => {
   };
   it("accepts a body built from a real compile, with each degraded value", () => {
     expect(layout.seats.length).toBeGreaterThan(0);
-    for (const degraded of [null, "deadline", "repair_failed"]) {
+    for (const degraded of [null, "deadline", "repair_failed", "lease_lost"]) {
       expect(readAiGenerateResponse({ ...gen, degraded })).toEqual({ ...gen, degraded });
     }
   });
