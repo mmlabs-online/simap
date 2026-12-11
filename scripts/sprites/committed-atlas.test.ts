@@ -16,6 +16,8 @@ import {
   METROCITY_KEYS,
   NECK_Y,
   SHADOW_COLOUR,
+  SIT_WAVE_KEYS,
+  SIT_WAVE_RECT,
   SKIN_MAP,
   SKIN_ROW,
   SOURCES,
@@ -258,7 +260,8 @@ describe("committed atlas", () => {
         SIM_135_FLOORS +
         SIM_153_KEYS.length +
         SIM_167_KEYS.length +
-        WAVE_KEYS.length,
+        WAVE_KEYS.length +
+        SIT_WAVE_KEYS.length,
     );
   });
 
@@ -284,14 +287,20 @@ describe("committed atlas", () => {
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
     expect(Object.keys(json.frames)).toHaveLength(
-      387 + SIM_135_FLOORS + SIM_153_KEYS.length + SIM_167_KEYS.length + WAVE_KEYS.length,
+      387 +
+        SIM_135_FLOORS +
+        SIM_153_KEYS.length +
+        SIM_167_KEYS.length +
+        WAVE_KEYS.length +
+        SIT_WAVE_KEYS.length,
     );
     for (const k of Object.keys(json.frames)) {
       if (
         !(k in before) &&
         !SIM_153_KEYS.includes(k) &&
         !SIM_167_KEYS.includes(k) &&
-        !WAVE_KEYS.includes(k)
+        !WAVE_KEYS.includes(k) &&
+        !SIT_WAVE_KEYS.includes(k)
       )
         expect(k, k).toMatch(/^floor\./);
     }
@@ -318,9 +327,12 @@ describe("committed atlas", () => {
       expect(json.meta.sources[key], key).toBe(b.source);
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
-    expect(Object.keys(json.frames)).toHaveLength(406 + SIM_167_KEYS.length + WAVE_KEYS.length);
+    expect(Object.keys(json.frames)).toHaveLength(
+      406 + SIM_167_KEYS.length + WAVE_KEYS.length + SIT_WAVE_KEYS.length,
+    );
     for (const k of Object.keys(json.frames)) {
-      if (!(k in before) && !WAVE_KEYS.includes(k)) expect(SIM_167_KEYS, k).toContain(k);
+      if (!(k in before) && !WAVE_KEYS.includes(k) && !SIT_WAVE_KEYS.includes(k))
+        expect(SIM_167_KEYS, k).toContain(k);
     }
   });
 
@@ -345,9 +357,36 @@ describe("committed atlas", () => {
       expect(json.meta.sources[key], key).toBe(b.source);
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
-    expect(Object.keys(json.frames)).toHaveLength(414 + WAVE_KEYS.length);
+    expect(Object.keys(json.frames)).toHaveLength(414 + WAVE_KEYS.length + SIT_WAVE_KEYS.length);
     for (const k of Object.keys(json.frames)) {
-      if (!(k in before)) expect(WAVE_KEYS, k).toContain(k);
+      if (!(k in before)) expect([...WAVE_KEYS, ...SIT_WAVE_KEYS], k).toContain(k);
+    }
+  });
+
+  // Fixture generated once from the committed atlas before SIM-090.3 with `frameDigest` of pack.mjs over every frame
+  // (work/tickets/SIM-090.3/impl-log.md, Commands). This ticket adds the 4 seated wave frames only.
+  it("every pre-SIM-090.3 frame is unchanged", () => {
+    const before = JSON.parse(
+      readFileSync("scripts/sprites/fixtures/atlas-before-sim-090-3.json", "utf8"),
+    ) as Record<string, Frame & { tiles: number[]; blocks: boolean; source: string; sha: string }>;
+    expect(Object.keys(before)).toHaveLength(418);
+    for (const [key, b] of Object.entries(before)) {
+      const f = json.frames[key];
+      expect(f, key).toBeDefined();
+      expect([f.w, f.h, f.anchor, f.head, f.tiles, f.blocks], key).toEqual([
+        b.w,
+        b.h,
+        b.anchor,
+        b.head,
+        b.tiles,
+        b.blocks,
+      ]);
+      expect(json.meta.sources[key], key).toBe(b.source);
+      expect(frameDigest(atlas, f), key).toBe(b.sha);
+    }
+    expect(Object.keys(json.frames)).toHaveLength(418 + SIT_WAVE_KEYS.length);
+    for (const k of Object.keys(json.frames)) {
+      if (!(k in before)) expect(SIT_WAVE_KEYS, k).toContain(k);
     }
   });
 
@@ -379,6 +418,37 @@ describe("committed atlas", () => {
         seen.add(inside(t));
       }
       // Each wave frame differs from stand; the two hand positions also differ from each other on the body layer.
+      expect(seen.size, l).toBe(l === "body" ? 3 : 2);
+    }
+  });
+
+  it("the 4 seated wave frames have the size, anchor and head of sit.s; only pixels inside SIT_WAVE_RECT differ from sit.s, and the frames and sit all differ there", () => {
+    expect(SIT_WAVE_KEYS).toHaveLength(4);
+    const px = (f: Frame, x: number, y: number) => {
+      const i = ((f.y + y) * atlas.w + f.x + x) * 4;
+      return [...atlas.data.slice(i, i + 4)];
+    };
+    const [rx, ry, rw, rh] = SIT_WAVE_RECT;
+    for (const l of ["body", "shirt"]) {
+      const sit = frames[`avatar.${l}.sit.s`];
+      const inside = (t: Frame) => {
+        const out: string[] = [];
+        for (let y = ry; y < ry + rh; y++)
+          for (let x = rx; x < rx + rw; x++) out.push(px(t, x, y).join());
+        return out.join("|");
+      };
+      const seen = new Set([inside(sit)]);
+      for (const f of [0, 1]) {
+        const t = frames[`avatar.${l}.sitwave.s.${f}`];
+        expect([t.w, t.h, t.anchor], `${l}.${f}`).toEqual([sit.w, sit.h, sit.anchor]);
+        expect(t.head, `${l}.${f}`).toEqual(sit.head);
+        for (let y = 0; y < 32; y++)
+          for (let x = 0; x < 32; x++) {
+            if (x >= rx && x < rx + rw && y >= ry && y < ry + rh) continue;
+            expect(px(t, x, y), `${l}.${f} ${x},${y}`).toEqual(px(sit, x, y));
+          }
+        seen.add(inside(t));
+      }
       expect(seen.size, l).toBe(l === "body" ? 3 : 2);
     }
   });
@@ -434,7 +504,7 @@ describe("committed atlas", () => {
 
   it("every MetroCity key is a map frame of the derived source at scale 1, at most 32x32", () => {
     const map = JSON.parse(readFileSync("assets/art/sprite-map.json", "utf8"));
-    expect(METROCITY_KEYS).toHaveLength(73 + 8 + 4 + 4 + 4 * (HAIR_STYLE_IDS.length - 3));
+    expect(METROCITY_KEYS).toHaveLength(73 + 8 + 4 + 4 + 4 + 4 * (HAIR_STYLE_IDS.length - 3));
     for (const key of METROCITY_KEYS) {
       expect(json.meta.sources[key], key).toBe("map");
       expect(map.sprites[key].source, key).toBe("derived");
@@ -482,6 +552,7 @@ describe("committed atlas", () => {
     ...[0, 1, 2, 3].map((i) => `walk.${d}.${i}`),
     `sit.${d}`,
     `type.${d}.1`,
+    ...(d === "s" ? ["sitwave.s.0"] : []),
   ];
 
   it("head attaches to every stand/walk/sit/type body frame without a gap", () => {

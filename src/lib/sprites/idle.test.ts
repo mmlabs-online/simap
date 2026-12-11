@@ -187,11 +187,36 @@ describe("idlePose", () => {
       expect(keysAt(s, 0, new Map())).toContain("avatar.body.stand.e");
     });
 
-    it("desk_chair and chair seats with a wave keep their type or sit pose", () => {
-      const c = seat("u1", "chair", "e");
-      expect(keysAt(c, 0)).toContain("avatar.body.sit.e");
-      const d = seat("u2", "desk_chair", "e");
-      expect(keysAt(d, 0).some((k) => k.includes(".wave."))).toBe(false);
+    it("a desk_chair and a chair seat facing s with a live wave draw sitwave frames, then type or sit after 1.2 s; a seat facing n or e keeps its pose", () => {
+      const ms = manifestOf([
+        ...WAVE_KEYS,
+        "avatar.body.sitwave.s.0",
+        "avatar.body.sitwave.s.1",
+        "avatar.shirt.sitwave.s.0",
+        "avatar.shirt.sitwave.s.1",
+        "avatar.body.sit.s",
+        "avatar.body.type.s.1",
+        "avatar.body.sit.n",
+        "avatar.body.sit.e",
+        "avatar.head.s",
+        "avatar.head.n",
+        "avatar.head.e",
+      ]);
+      const at = (s: IdleSeat, t: number) =>
+        idlePainters([s], t, ms, waves(s.seatId))[0].ops.map((o) => o.key);
+      for (const mode of ["desk_chair", "chair"] as const) {
+        const s = seat("u1", mode, "s");
+        expect(at(s, 0)).toContain("avatar.body.sitwave.s.0");
+        expect(at(s, 300)).toContain("avatar.body.sitwave.s.1");
+        expect(at(s, 0).some((k) => k.includes(".wave.s"))).toBe(false);
+        const after = at(s, 1200);
+        expect(after.some((k) => k === "avatar.body.sit.s" || k === "avatar.body.type.s.1")).toBe(
+          true,
+        );
+        expect(after.some((k) => k.includes("wave"))).toBe(false);
+      }
+      expect(at(seat("u2", "desk_chair", "n"), 0)).toContain("avatar.body.sit.n");
+      expect(at(seat("u3", "chair", "e"), 0)).toContain("avatar.body.sit.e");
     });
   });
 

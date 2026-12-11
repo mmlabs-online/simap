@@ -1,4 +1,4 @@
-// MetroCity generator (GAME-005 base, GAME-006 seated frames, GAME-007 blink and hair styles, GAME-011 sit<->stand transition, SIM-090.2 wave frames; VIS-03). Single home of the measured MetroCity constants. Writes the derive files
+// MetroCity generator (GAME-005 base, GAME-006 seated frames, GAME-007 blink and hair styles, GAME-011 sit<->stand transition, SIM-090.2 wave frames, SIM-090.3 seated wave frames; VIS-03). Single home of the measured MetroCity constants. Writes the derive files
 // (assets/art/derive/metrocity-*.json) and merges the `derived` source and the MetroCity avatar sprites into
 // assets/art/sprite-map.json. Then run `pnpm sprites:derive` and `pnpm format`. Node built-ins only.
 // CLI: `node scripts/sprites/metrocity.mjs`. Measurements and choices: work/tickets/GAME-005, GAME-006 and GAME-007 impl-log.md.
@@ -303,6 +303,23 @@ export const WAVE_RECT = (() => {
   return /** @type {[number, number, number, number]} */ ([x0, y0, x1 - x0, y1 - y0]);
 })();
 
+/** @param {Grid} g @param {number} dx @param {number} dy @returns {Grid} */
+const shiftGrid = (g, dx, dy) => ({ at: [g.at[0] + dx, g.at[1] + dy], rows: g.rows });
+/** Seated wave grids (SIM-090.3, front seats only): the stand wave arm shifted like the sit cell shifts the upper body (`SIT_DX.s`, `SIT_DROP`), so it sits on the torso the same way. */
+export const SIT_WAVE_GRIDS = {
+  body: WAVE_GRIDS.body.map((g) => shiftGrid(g, SIT_DX.s, SIT_DROP)),
+  shirt: WAVE_GRIDS.shirt.map((g) => shiftGrid(g, SIT_DX.s, SIT_DROP)),
+};
+/** Union box `[x, y, w, h]` of the seated wave grids: the only pixels that differ from `sit.s`. */
+export const SIT_WAVE_RECT = (() => {
+  const gs = [...SIT_WAVE_GRIDS.body, ...SIT_WAVE_GRIDS.shirt];
+  const x0 = Math.min(...gs.map((g) => g.at[0]));
+  const y0 = Math.min(...gs.map((g) => g.at[1]));
+  const x1 = Math.max(...gs.map((g) => g.at[0] + g.rows[0].length));
+  const y1 = Math.max(...gs.map((g) => g.at[1] + g.rows.length));
+  return /** @type {[number, number, number, number]} */ ([x0, y0, x1 - x0, y1 - y0]);
+})();
+
 /** Blink grids (GAME-007) in head-cell coordinates: the eye (white and pupil) closes to a 1 px lid line, the rest of the eye box becomes skin. `n` shows no eyes (a copy of the head), `w` mirrors `e`. */
 const BLINK_E = { at: [18, 14], rows: ["mm", "oo", "mm"] };
 /** @type {Record<"s" | "e" | "n" | "w", Grid | null>} */
@@ -330,13 +347,18 @@ export const WAVE_KEYS = ["body", "shirt"].flatMap((l) =>
   [0, 1].map((f) => `avatar.${l}.wave.s.${f}`),
 );
 
+/** The seated wave keys (SIM-090.3): body and shirt `sitwave.s.0/1`, front seats only. */
+export const SIT_WAVE_KEYS = ["body", "shirt"].flatMap((l) =>
+  [0, 1].map((f) => `avatar.${l}.sitwave.s.${f}`),
+);
+
 /** The blink head keys (GAME-007), one per direction. */
 export const BLINK_KEYS = DIRS.map((d) => `avatar.head.blink.${d}`);
 
 /** Every MetroCity key of the atlas, in key order. */
 export const METROCITY_KEYS = (() => {
   /** @type {string[]} */
-  const keys = ["avatar.shadow", ...SEATED_KEYS, ...TRANS_KEYS, ...WAVE_KEYS];
+  const keys = ["avatar.shadow", ...SEATED_KEYS, ...TRANS_KEYS, ...WAVE_KEYS, ...SIT_WAVE_KEYS];
   for (const l of ["body", "shirt"])
     for (const d of DIRS) {
       keys.push(`avatar.${l}.stand.${d}`);
@@ -428,20 +450,21 @@ export function deriveSpecs() {
       steps: [{ map: SHADOW_MAP, strict: true }],
     },
   ];
+  /** Steps of the sit cell (stand cell, legs cut, upper body lowered, sit legs painted). @param {"body" | "shirt"} layer @param {"s" | "e" | "n" | "w"} d */
+  const seatedSteps = (layer, d) => [
+    ...(layer === "body" ? [{ clear: [BX, BY, BW, NECK_Y[d] - BY] }] : []),
+    ...LEG_CUT[d].map((c) => ({ clear: c })),
+    { shift: { rect: [0, 0, CELL, CELL - SIT_DROP], dx: SIT_DX[d], dy: SIT_DROP } },
+    { map: layer === "body" ? SKIN_MAP : SHIRT_MAP, strict: true },
+    paintStep(layer === "body" ? skinGrid(SIT_GRIDS[d]) : SIT_GRIDS[d]),
+  ];
   const sit = { body: [], shirt: [] };
   DIRS.forEach((d, r) => {
     for (const layer of /** @type {const} */ (["body", "shirt"])) {
       const src = layer === "body" ? SOURCES.body : SOURCES.outfit;
       const rect = cellRect(DIR_COLUMNS[d] + STAND_SRC, layer === "body" ? SKIN_ROW : 0);
-      const steps = [
-        ...(layer === "body" ? [{ clear: [BX, BY, BW, NECK_Y[d] - BY] }] : []),
-        ...LEG_CUT[d].map((c) => ({ clear: c })),
-        { shift: { rect: [0, 0, CELL, CELL - SIT_DROP], dx: SIT_DX[d], dy: SIT_DROP } },
-        { map: layer === "body" ? SKIN_MAP : SHIRT_MAP, strict: true },
-      ];
-      const sitGrid = layer === "body" ? skinGrid(SIT_GRIDS[d]) : SIT_GRIDS[d];
       const typeGrid = TYPE_GRIDS[layer][d];
-      const sitSteps = [...steps, paintStep(sitGrid)];
+      const sitSteps = seatedSteps(layer, d);
       sit[layer].push({ at: [0, r * CELL], src, rect, steps: sitSteps });
       sit[layer].push({
         at: [CELL, r * CELL],
@@ -482,9 +505,18 @@ export function deriveSpecs() {
       steps: [{ map: SHIRT_MAP, strict: true }, paintStep(WAVE_GRIDS.shirt[f])],
     },
   ]);
+  // Seated wave (SIM-090.3): the front sit cell with the raised arm painted; row 2 = body, row 3 = shirt, column = frame.
+  const sitWave = [0, 1].flatMap((f) =>
+    /** @type {const} */ (["body", "shirt"]).map((layer, i) => ({
+      at: [f * CELL, (2 + i) * CELL],
+      src: layer === "body" ? SOURCES.body : SOURCES.outfit,
+      rect: cellRect(DIR_COLUMNS.s + STAND_SRC, layer === "body" ? SKIN_ROW : 0),
+      steps: [...seatedSteps(layer, "s"), paintStep(SIT_WAVE_GRIDS[layer][f])],
+    })),
+  );
   const w = FRAME_SRC.length * CELL;
   return {
-    "metrocity-wave.json": spec("metrocity-wave", [2 * CELL, 2 * CELL], wave),
+    "metrocity-wave.json": spec("metrocity-wave", [2 * CELL, 4 * CELL], [...wave, ...sitWave]),
     "metrocity-sit-body.json": spec("metrocity-sit-body", [3 * CELL, 4 * CELL], sit.body),
     "metrocity-sit-shirt.json": spec("metrocity-sit-shirt", [3 * CELL, 4 * CELL], sit.shirt),
     "metrocity-body.json": spec("metrocity-body", [w, 4 * CELL], body),
@@ -552,6 +584,14 @@ export function spriteMapEntries() {
           head: [BX, BY],
         });
         put(`avatar.shirt.wave.s.${f}`, "metrocity-wave", [f * CELL, CELL, CELL, CELL]);
+        const sitRect = (/** @type {number} */ row) => [f * CELL, row * CELL, CELL, CELL];
+        put(`avatar.body.sitwave.s.${f}`, "metrocity-wave", sitRect(2), {
+          head: [BX + SIT_DX.s, BY + SIT_DROP],
+          anchor: [0, SIT_LIFT.s],
+        });
+        put(`avatar.shirt.sitwave.s.${f}`, "metrocity-wave", sitRect(3), {
+          anchor: [0, SIT_LIFT.s],
+        });
       }
     HAIR_STYLE_IDS.forEach((s, i) => {
       put(`avatar.hair.${s}.${d}`, "metrocity-hair", [r * CELL + BX, i * CELL + BY, BW, BH], {
