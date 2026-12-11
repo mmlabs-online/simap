@@ -256,6 +256,10 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-119.5b | Layout editor "Generate with AI" dialog UI, run hook and toolbar wiring | MERGED | P3 | M | ui, ux | SIM-119.5 | none | 0 | 2026-12-11 |
 | SIM-205 | Per-org limits on AI calls (models, test, size, generate) | BACKLOG | P2 | M | api, security | SIM-119.5b | plan-approval | 0 | 2026-12-11 |
 | SIM-206 | Record `lease_lost` when an AI generate run loses its lease | MERGED | P3 | S | api | SIM-119.4b | none | 0 | 2026-12-11 |
+| SIM-207 | Record `lease_lost` when the round-0 fallback renew fails | BACKLOG | P3 | S | api | SIM-206 | none | 0 | 2026-12-11 |
+| SIM-208 | AI dialog says "size saved, could not refresh" when the room reload fails | BACKLOG | P3 | S | ui, ux | BUG-028 | none | 0 | 2026-12-11 |
+| SIM-209 | DB test fixture emails that cannot match search terms by chance | BACKLOG | P3 | S | db | BUG-029 | none | 0 | 2026-12-11 |
+| SIM-210 | `pnpm test:db` accepts test file arguments | BACKLOG | P3 | S | db | — | none | 0 | 2026-12-11 |
 | BUG-028 | AI dialog stays stuck on "Saving size" when the room reload after a saved size fails | MERGED | P3 | S | ui, ux | — | none | 0 | 2026-12-11 |
 | SIM-119.6 | AI layout generation from an uploaded floor-plan image (later phase) | BACKLOG | P3 | M | api, ui, security | SIM-119.5b | none | 0 | 2026-12-03 |
 | SIM-140.4 | Map items: create and duplicate API for new item kinds | BACKLOG | P2 | M | api, security | SIM-140.3 | none | 0 | 2026-12-06 |
