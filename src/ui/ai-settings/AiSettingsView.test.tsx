@@ -4,7 +4,7 @@ import { EMPTY_AI_SETTING, type AiSettingView } from "@/lib/ai-settings";
 import { apiErrorMessage } from "../copy/api";
 import { aiSettingsCopy } from "../copy/ai-settings";
 import { initialForm, type AiForm } from "./ai-settings-state";
-import { AiSettingsView, type AiViewState } from "./AiSettingsView";
+import { AiSettingsView, isButton, keepFocus, type AiViewState } from "./AiSettingsView";
 
 const noop = () => {};
 const render = (state: AiViewState, access: "ok" | "forbidden" = "ok") =>
@@ -16,6 +16,9 @@ const render = (state: AiViewState, access: "ok" | "forbidden" = "ok") =>
       onProvider={noop}
       onModel={noop}
       onKey={noop}
+      onKeyBlur={noop}
+      onLoadModels={noop}
+      onTest={noop}
       onSave={noop}
       onAskRemove={noop}
       onRemove={noop}
@@ -75,5 +78,76 @@ describe("AiSettingsView", () => {
   it("form error code goes through apiErrorMessage", () => {
     const html = ready(ON, { status: "error", errorCode: "ai_keyring_unavailable" });
     expect(html).toContain(apiErrorMessage("ai_keyring_unavailable"));
+  });
+
+  it("provider source: labelled options, no defaults note", () => {
+    const f = initialForm(ON);
+    const html = ready(ON, {
+      models: {
+        ...f.models,
+        source: "provider",
+        options: [
+          { id: "claude-x-1", label: "Claude X" },
+          { id: "claude-y-1", label: "claude-y-1" },
+        ],
+      },
+    });
+    expect(html).toContain("Claude X (claude-x-1)");
+    expect(html).toContain(">claude-y-1<");
+    expect(html).toContain(aiSettingsCopy.modelsProvider);
+    expect(html).not.toContain("built-in list");
+  });
+
+  it("curated without reason: built-in note; with reason: includes the message", () => {
+    expect(ready(ON)).toContain(aiSettingsCopy.modelsCurated);
+    const f = initialForm(ON);
+    const html = ready(ON, { models: { ...f.models, reason: "ai_quota" } });
+    expect(html).toContain(apiErrorMessage("ai_quota"));
+    expect(html).toContain("built-in list");
+  });
+
+  it("test ok: status text; error: alert with message; testing: aria-busy", () => {
+    expect(ready(ON, { test: { status: "ok", code: null } })).toContain(aiSettingsCopy.testOk);
+    const err = ready(ON, { test: { status: "error", code: "ai_key_invalid" } });
+    expect(err).toMatch(/role="alert"[^>]*>[^<]*The AI provider rejected/);
+    const busy = ready(ON, { test: { status: "testing", code: null } });
+    expect(busy).toContain('aria-busy="true"');
+    expect(busy).toContain(aiSettingsCopy.testing);
+  });
+
+  it("no usable key: Test and Load disabled, hint shown", () => {
+    const html = ready(EMPTY_AI_SETTING);
+    expect(html).toContain(aiSettingsCopy.noUsableKey);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Load models</);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Test connection</);
+    const usable = ready(ON);
+    expect(usable).not.toContain(aiSettingsCopy.noUsableKey);
+    expect(usable).not.toMatch(/<button[^>]*disabled=""[^>]*>Test connection</);
+  });
+
+  it("busy: every control is disabled", () => {
+    const f = initialForm(ON);
+    const html = ready(ON, { apiKey: "x".repeat(24), models: { ...f.models, status: "loading" } });
+    expect(html.match(/<select[^>]*disabled=""/g)).toHaveLength(2);
+    expect(html).toMatch(/<input[^>]*disabled=""/);
+    for (const label of ["Loading models…", "Test connection", "Save", "Remove key"]) {
+      expect(html).toMatch(new RegExp(`<button[^>]*disabled=""[^>]*>${label}<`));
+    }
+  });
+});
+
+describe("key blur target", () => {
+  it("a blur toward a button is flagged, a plain blur or another element is not", () => {
+    expect(isButton({ tagName: "BUTTON" })).toBe(true);
+    expect(isButton(null)).toBe(false);
+    expect(isButton({ tagName: "INPUT" })).toBe(false);
+  });
+});
+
+describe("keepFocus", () => {
+  it("prevents the default mouse-down so the key field keeps focus", () => {
+    let prevented = false;
+    keepFocus({ preventDefault: () => (prevented = true) });
+    expect(prevented).toBe(true);
   });
 });
