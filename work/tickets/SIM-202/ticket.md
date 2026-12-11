@@ -11,8 +11,8 @@
 | Needs Ming | Plan approval (High path `db/migrations/**`) |
 | Attempts | 0 |
 | Created | 2026-12-11 |
-| Claimed by | claude@2026-12-11T07:12:19Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/439 |
 
 ## Goal
 Give room chat the storage it needs for pasted and dropped images: image bytes in Postgres beside their message, deleted with it in the same transaction, so later tickets can post and serve chat images without Drive.
@@ -55,3 +55,9 @@ Give room chat the storage it needs for pasted and dropped images: image bytes i
 Ming, 2026-12-11: "theo architect, giữ mặc định, tạo ticket và mở PR" (D192): bytes in Postgres in `chat_image`, departing from D61 for chat images only.
 
 ## Handoff
+
+### 2026-12-11 — claude — DONE
+- Agent calls: 5, tokens ~313k total (database-optimizer×1 default 49k, planner×1 default 92k, implementer×1 default 69k, reviewer×1 default 58k, security-ai-generated-code-auditor×1 default 46k)
+- Done: two-file chat images migration (plan approved by Ming), schema-check stages + section 40, DB test; review attempt 1 PASS, security review no blockers. PR #439.
+- In progress / next: Ming checks production chat_message size before release and merges PR #439; then SIM-203.
+- Gotchas: checks ran against a local throwaway Postgres 16 started in the container (DATABASE_URL inline, no .env file).
