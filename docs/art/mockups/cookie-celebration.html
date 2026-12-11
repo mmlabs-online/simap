@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>simap — cookie celebration designs</title>
+<style>
+:root{
+  --primary:#4d6540;--cream:#f5f3e9;--tile:#f0f2e9;--text:#272931;--text2:#475569;--textpx:#354235;
+  --canvas:#f8f9fb;--border:#e1e4de;--divider:#e8ece0;--scrim:rgba(28,28,28,.32);
+  --shadow-dialog:0 24px 100px #16221340;--shadow-pixel:0 4px 0 #35492c;--outline:#2a3140;--wall:#eef1f5;
+  --gold:#d8a24a;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:32px;background:#e9ebe4;color:var(--text);font-family:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif}
+h1{font-size:22px;margin:0 0 4px}
+p.sub{margin:0 0 24px;color:var(--text2);font-size:14px;max-width:1100px}
+h2.sec{font-size:17px;margin:34px 0 12px}
+.row{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
+.opt{width:440px}
+.opt h3{font-size:15px;margin:0 0 4px}
+.opt .why{font-size:13px;line-height:18px;color:var(--text2);margin:0 0 10px;min-height:54px}
+.tag{display:inline-block;font:600 11px/18px ui-monospace,monospace;padding:0 6px;margin-left:6px;background:var(--primary);color:#fff;border-radius:4px;vertical-align:middle}
+/* fake app stage */
+.stage{position:relative;height:430px;border-radius:12px;overflow:hidden;background:var(--canvas);border:1px solid var(--border)}
+.stage.sm{height:300px}
+.hdr{height:52px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;padding:0 14px}
+.logo{width:26px;height:26px;border-radius:6px;background:#a8603a}
+.bar{height:10px;border-radius:5px;background:#e3e6df}
+.sp{flex:1}
+.chip{position:relative;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:15px;background:var(--tile);font:600 13px/1 "Be Vietnam Pro",sans-serif;color:var(--textpx)}
+.ck{image-rendering:pixelated;display:inline-block;vertical-align:middle}
+.avatar{width:28px;height:28px;border-radius:50%;background:#c9d3c0}
+.body{padding:16px;display:grid;grid-template-columns:2fr 1fr;gap:12px}
+.blk{background:#fff;border:1px solid var(--border);border-radius:10px;height:150px}
+.blk.t{height:110px}
+/* option A: toast */
+.toast{position:absolute;top:62px;right:12px;width:300px;background:var(--cream);border-radius:12px;box-shadow:0 12px 40px #16221333,0 0 0 1px var(--divider);overflow:hidden;animation:slidein .45s cubic-bezier(.2,1.4,.4,1) both}
+.toast .top{display:flex;gap:12px;align-items:center;padding:12px 14px 8px}
+.toast .big{position:relative;width:40px;height:40px;flex:none;animation:pop .6s .2s cubic-bezier(.2,1.6,.4,1) both}
+.toast .big img{width:32px;height:32px;margin:4px}
+.toast .title{font:700 16px/22px "Be Vietnam Pro",sans-serif;color:var(--textpx)}
+.toast .title b{color:var(--primary)}
+.toast .x{position:absolute;top:6px;right:6px;width:28px;height:28px;border:0;background:transparent;color:var(--text2);font-size:16px}
+.lines{list-style:none;margin:0;padding:0 14px 10px 66px;display:flex;flex-direction:column;gap:3px}
+.lines li{display:flex;justify-content:space-between;gap:10px;font-size:13px;line-height:18px;color:var(--textpx)}
+.lines li span:last-child{font-weight:600;color:var(--primary);white-space:nowrap}
+.toast .foot{display:flex;justify-content:space-between;align-items:center;padding:6px 14px 10px 66px;font-size:12px}
+.toast .foot a{color:var(--primary);font-weight:600;text-decoration:none}
+.timer{height:3px;background:var(--divider)}
+.timer i{display:block;height:100%;width:100%;background:var(--primary);transform-origin:left;animation:shrink 6s linear both}
+/* sparkle */
+.spark{position:absolute;width:4px;height:4px;background:var(--gold);animation:spark 1s .35s ease-out both}
+.spark.s1{left:-2px;top:6px;--dx:-8px;--dy:-8px}.spark.s2{right:-2px;top:4px;--dx:8px;--dy:-10px}
+.spark.s3{left:4px;bottom:-2px;--dx:-6px;--dy:8px}.spark.s4{right:2px;bottom:0;--dx:8px;--dy:8px}
+/* floating +N over chip */
+.float{position:absolute;left:50%;top:-4px;transform:translateX(-50%);font:700 13px/1 "Be Vietnam Pro",sans-serif;color:var(--primary);animation:floatup 1.6s .3s ease-out both;white-space:nowrap}
+.chip.bump{animation:bump .5s .3s ease-out both}
+/* option B: modal */
+.scrim{position:absolute;inset:52px 0 0 0;background:var(--scrim);display:flex;align-items:center;justify-content:center;padding:14px}
+.modal{position:relative;width:340px;background:var(--cream);border-radius:16px;box-shadow:var(--shadow-dialog);overflow:hidden;animation:pop .5s cubic-bezier(.2,1.4,.4,1) both}
+.scene{position:relative;height:110px;overflow:hidden;background:linear-gradient(to bottom,var(--wall) 0 70%,var(--outline) 70% calc(70% + 3px),#eadfca calc(70% + 3px) 100%)}
+.rain img{position:absolute;width:24px;height:24px;image-rendering:pixelated;animation:fall 2.2s linear infinite}
+.scene .hero{position:absolute;left:50%;top:22px;width:56px;height:56px;margin-left:-28px;image-rendering:pixelated;animation:pop .6s .2s cubic-bezier(.2,1.6,.4,1) both}
+.modal .content{padding:14px 18px 6px;text-align:center}
+.modal h4{margin:0 0 4px;font:700 20px/28px "Be Vietnam Pro",sans-serif;color:var(--textpx)}
+.modal .msg{margin:0 0 10px;font-size:14px;color:var(--text2)}
+.quote{margin:0 0 6px;padding:8px 12px;background:#fff;border-radius:8px;font-size:13px;font-style:italic;color:var(--textpx);text-align:left}
+.btnpx{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 22px;border:0;border-radius:8px;background:var(--primary);color:#fff;font:600 14px/20px "Be Vietnam Pro",sans-serif;box-shadow:var(--shadow-pixel)}
+.modal .foot{padding:8px 18px 18px;text-align:center}
+/* option C: bubble from chip */
+.bubble{position:absolute;top:60px;right:56px;width:230px;padding:10px 12px;background:#fff;border-radius:10px;box-shadow:0 10px 30px #16221326,0 0 0 1px var(--divider);font-size:13px;line-height:18px;color:var(--textpx);animation:drop .4s .2s cubic-bezier(.2,1.4,.4,1) both}
+.bubble:before{content:"";position:absolute;top:-6px;right:34px;width:12px;height:12px;background:#fff;transform:rotate(45deg);box-shadow:-1px -1px 0 var(--divider)}
+.bubble b{color:var(--primary)}
+.burst img{position:absolute;width:14px;height:14px;image-rendering:pixelated;left:50%;top:50%;animation:burst 1.1s .25s ease-out both}
+/* phone */
+.phone{width:300px;height:430px;border-radius:22px;border:6px solid #2a2e36;overflow:hidden;position:relative;background:var(--canvas)}
+.phone .hdr{height:48px}
+.phone .toast{left:8px;right:8px;width:auto;top:56px}
+.notes{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.notes li{display:flex;gap:8px;font-size:13px;line-height:18px;color:var(--textpx)}
+.notes li:before{content:"";flex:none;width:7px;height:7px;margin-top:6px;background:var(--primary)}
+@keyframes slidein{from{transform:translateY(-14px);opacity:0}to{transform:none;opacity:1}}
+@keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:none;opacity:1}}
+@keyframes drop{from{transform:translateY(-8px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+@keyframes shrink{to{transform:scaleX(0)}}
+@keyframes spark{0%{opacity:0;transform:none}40%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
+@keyframes floatup{0%{opacity:0;transform:translate(-50%,0)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-26px)}}
+@keyframes bump{50%{transform:scale(1.15)}}
+@keyframes fall{from{transform:translateY(-30px) rotate(0)}to{transform:translateY(130px) rotate(180deg)}}
+@keyframes burst{0%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y)))}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+.replay{position:fixed;top:16px;right:16px;height:36px;padding:0 14px;border:0;border-radius:8px;background:var(--primary);color:#fff;font:600 13px "Be Vietnam Pro",sans-serif;cursor:pointer}
+</style>
+</head>
+<body>
+<button class="replay" onclick="location.reload()">↻ Replay animation</button>
+<h1>Cookie celebration — design options</h1>
+<p class="sub">Shown once when a member has just received cookies: right after their own check-in, or on the next page load / navigation after a colleague, Manager or mission gave them cookies. Copy is English (D36); amounts use the SIM-190 helpers (1 cookie / 5 cookies). Respects reduced motion. Open this file in a browser to see the animation.</p>
+
+<h2 class="sec">1 · Three ways to show it (same event: first check-in + early bonus)</h2>
+<div class="row">
+
+<div class="opt">
+<h3>A · Toast under the header <span class="tag">recommended</span></h3>
+<p class="why">Slides in top-right, the cookie pops with sparkles, the header balance bumps with a floating “+7”. Disappears after 6 s; × to close. Does not block work.</p>
+<div class="stage">
+  <div class="hdr"><div class="logo"></div><div class="bar" style="width:90px"></div><div class="sp"></div>
+    <span class="chip bump"><img class="ck" src="../../../public/sprites/cookie.png" width="16" height="16" alt="">132<span class="float">+7</span></span><div class="avatar"></div></div>
+  <div class="body"><div class="blk"></div><div class="blk"></div><div class="blk t"></div><div class="blk t"></div></div>
+  <div class="toast" role="status">
+    <button class="x" aria-label="Close">✕</button>
+    <div class="top"><div class="big"><img class="ck" src="../../../public/sprites/cookie.png" alt=""><i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i><i class="spark s4"></i></div>
+      <div class="title">Nice! You earned <b>7 cookies</b></div></div>
+    <ul class="lines"><li><span>First check-in today</span><span>+2</span></li><li><span>Checked in before 09:00</span><span>+5</span></li></ul>
+    <div class="foot"><a href="#">See my cookies →</a><span style="color:var(--text2)">Balance 132</span></div>
+    <div class="timer"><i></i></div>
+  </div>
+</div>
+</div>
+
+<div class="opt">
+<h3>B · Celebration pop-up</h3>
+<p class="why">Centred card in the pixel style of the What’s new pop-up, cookies rain in the scene. Most festive, but it interrupts: member must press the button. Better kept for rare moments.</p>
+<div class="stage">
+  <div class="hdr"><div class="logo"></div><div class="bar" style="width:90px"></div><div class="sp"></div>
+    <span class="chip"><img class="ck" src="../../../public/sprites/cookie.png" width="16" height="16" alt="">132</span><div class="avatar"></div></div>
+  <div class="body"><div class="blk"></div><div class="blk"></div></div>
+  <div class="scrim"><div class="modal" role="dialog" aria-label="You earned cookies">
+    <div class="scene"><div class="rain">
+      <img src="../../../public/sprites/cookie.png" style="left:20px;animation-delay:0s" alt=""><img src="../../../public/sprites/cookie.png" style="left:70px;animation-delay:.8s" alt="">
+      <img src="../../../public/sprites/cookie.png" style="left:250px;animation-delay:.4s" alt=""><img src="../../../public/sprites/cookie.png" style="left:300px;animation-delay:1.3s" alt="">
+      <img src="../../../public/sprites/cookie.png" style="left:120px;animation-delay:1.7s" alt=""><img src="../../../public/sprites/cookie.png" style="left:210px;animation-delay:1.1s" alt=""></div>
+      <img class="hero" src="../../../public/sprites/cookie.png" alt=""></div>
+    <div class="content"><h4>+7 cookies!</h4><p class="msg">2 for your first check-in today, 5 for checking in before 09:00.</p></div>
+    <div class="foot"><button class="btnpx">Yay!</button></div>
+  </div></div>
+</div>
+</div>
+
+<div class="opt">
+<h3>C · Bubble from the header balance</h3>
+<p class="why">Cookies burst out of the header chip and a small bubble says why. Smallest and calmest; easy to miss when the member is looking elsewhere.</p>
+<div class="stage">
+  <div class="hdr"><div class="logo"></div><div class="bar" style="width:90px"></div><div class="sp"></div>
+    <span class="chip bump"><img class="ck" src="../../../public/sprites/cookie.png" width="16" height="16" alt="">132
+      <span class="burst"><img src="../../../public/sprites/cookie.png" style="--x:-30px;--y:-18px" alt=""><img src="../../../public/sprites/cookie.png" style="--x:26px;--y:-20px" alt=""><img src="../../../public/sprites/cookie.png" style="--x:-22px;--y:22px" alt=""><img src="../../../public/sprites/cookie.png" style="--x:30px;--y:16px" alt=""></span></span><div class="avatar"></div></div>
+  <div class="body"><div class="blk"></div><div class="blk"></div><div class="blk t"></div><div class="blk t"></div></div>
+  <div class="bubble" role="status"><b>+7 cookies</b> — first check-in today (+2) and before 09:00 (+5)</div>
+</div>
+</div>
+</div>
+
+<h2 class="sec">2 · Option A for each kind of credit</h2>
+<div class="row">
+
+<div class="opt" style="width:320px">
+<h3>Check-in only</h3>
+<div class="stage sm"><div class="hdr"><div class="sp"></div><span class="chip bump"><img class="ck" src="../../../public/sprites/cookie.png" width="16" height="16" alt="">127<span class="float">+2</span></span></div>
+<div class="toast" style="width:296px"><button class="x">✕</button><div class="top"><div class="big"><img class="ck" src="../../../public/sprites/cookie.png" alt=""><i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i><i class="spark s4"></i></div><div class="title">Nice! You earned <b>2 cookies</b></div></div>
+<ul class="lines"><li><span>First check-in today</span><span>+2</span></li></ul><div class="foot"><a href="#">See my cookies →</a></div><div class="timer"><i></i></div></div></div>
+</div>
+
+<div class="opt" style="width:320px">
+<h3>From a colleague (Send a cookie)</h3>
+<div class="stage sm"><div class="hdr"><div class="sp"></div><span class="chip bump"><img class="ck" src="../../../public/sprites/cookie.png" width="16" height="16" alt="">135<span class="float">+3</span></span></div>
+<div class="toast" style="width:296px"><button class="x">✕</button><div class="top"><div class="big"><img class="ck" src="../../../public/sprites/cookie.png" alt=""><i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i><i class="spark s4"></i></div><div class="title"><b>Lan</b> sent you <b>3 cookies</b></div></div>
+<ul class="lines"><li><span style="font-style:italic">“Thanks for fixing the printer!”</span><span></span></li></ul><div class="foot"><a href="#">See my cookies →</a></div><div class="timer"><i></i></div></div></div>
+</div>
+
+<div class="opt" style="width:320px">
+<h3>Several while away (grouped)</h3>
+<div class="stage sm"><div class="hdr"><div class="sp"></div><span class="chip bump"><img class="ck" src="../../../public/sprites/cookie.png" width="16" height="16" alt="">165<span class="float">+30</span></span></div>
+<div class="toast" style="width:296px"><button class="x">✕</button><div class="top"><div class="big"><img class="ck" src="../../../public/sprites/cookie.png" alt=""><i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i><i class="spark s4"></i></div><div class="title">You received <b>30 cookies</b></div></div>
+<ul class="lines"><li><span>Mission “Office survey” approved</span><span>+20</span></li><li><span>From Minh</span><span>+5</span></li><li><span>From Lan</span><span>+5</span></li></ul><div class="foot"><a href="#">See my cookies →</a></div><div class="timer"><i></i></div></div></div>
+</div>
+</div>
+
+<h2 class="sec">3 · Phone (390 px)</h2>
+<div class="row">
+<div class="phone">
+  <div class="hdr"><div class="logo"></div><div class="sp"></div><span class="chip bump"><img class="ck" src="../../../public/sprites/cookie.png" width="16" height="16" alt="">132<span class="float">+7</span></span><div class="avatar"></div></div>
+  <div class="body" style="grid-template-columns:1fr"><div class="blk"></div><div class="blk t"></div></div>
+  <div class="toast"><button class="x">✕</button><div class="top"><div class="big"><img class="ck" src="../../../public/sprites/cookie.png" alt=""><i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i><i class="spark s4"></i></div><div class="title">Nice! You earned <b>7 cookies</b></div></div>
+  <ul class="lines"><li><span>First check-in today</span><span>+2</span></li><li><span>Before 09:00</span><span>+5</span></li></ul><div class="foot"><a href="#">See my cookies →</a></div><div class="timer"><i></i></div></div>
+</div>
+<ul class="notes" style="max-width:520px;margin-left:12px">
+<li>Full width under the header; swipe up or × to close; never covers the bottom nav.</li>
+<li>Screen readers hear one polite announcement (“You earned 7 cookies: first check-in today, plus 2; checked in before 09:00, plus 5”).</li>
+<li>Reduced motion: no slide, sparkle or float; the toast just appears.</li>
+<li>Only while cookies are on for the org; at most one toast at a time, later credits join it.</li>
+</ul>
+</div>
+</body>
+</html>
