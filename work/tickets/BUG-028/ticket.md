@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | IN_PROGRESS |
+| State | DONE |
 | Severity | S3 |
 | Priority | P3 |
 | Size | S |
@@ -15,7 +15,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-11 |
-| Claimed by | claude@2026-12-11T14:33Z |
+| Claimed by | — |
 | PR | — |
 
 ## Report
@@ -59,3 +59,4 @@ Found by the SIM-119.5b reviewer, not by Ming (2026-12-11). If a confirmed room 
 
 ## Handoff
 - 2026-12-11 — claude — BACKLOG; created from the batch 2026-12-11-2 follow-ups (Ming: "tạo ticket cho 4 mục đó luôn").
+- 2026-12-11 — claude (batch 2026-12-11-3) — DONE. After a saved size that needs a room reload, `runConfirm` dispatches `failed(size_unknown)` before `onReload()`, so the dialog leaves "Saving size" (`ai-run.ts:96-97`). The regression test fails 2/18 on main and passes 18/18 with the fix. Review PASS. Agent calls: planner 1, implementer 1, reviewer 1 (fast lane). Tier medium, merge approved (D195). Follow-ups: dedicated "saved, could not refresh" copy; `onReload` reporting failure.
