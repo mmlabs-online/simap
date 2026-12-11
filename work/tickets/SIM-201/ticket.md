@@ -47,5 +47,6 @@ When a member has just been credited cookies, a festive pop-up says how many and
 
 ## Notes / answers from Ming
 Ming, 2026-12-11: "chọn B, lưu trên trình duyệt, tạo ticket và mở PR": design B, marker in browser storage; OQ-212 to OQ-215 take their defaults for the first build (D186).
+Ming, 2026-12-11: "làm cả 2 trong 1": no split; SIM-201 covers both part (a) and part (b) in one ticket and one PR. Plan defaults (16/48 px sprites, bare "+N" lines, "Someone"/"An administrator" fallbacks, "on 10 Dec", current cutoff) accepted by silence.
 
 ## Handoff
