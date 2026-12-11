@@ -15,8 +15,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-11 |
-| Claimed by | claude@2026-12-11T08:46:34Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/446 |
 
 ## Report
 2026-12-11, Ming: "vỡ UI khi gửi ảnh rồi". Screenshot: the room Chat tab in the narrow side panel (about 250 px wide). It shows Ming's own image message, a pasted GIF still, under the "You" header. The image box is wider than the message column and extends right into the avatar column. The group time "15:44" is drawn on top of the image's top-right corner. The image box looks taller than it is wide, and the bubble border is stretched around it.
@@ -67,3 +67,9 @@
 - 2026-12-11 Ming: "C. Sửa luôn rồi mở PR" (fix now in this batch).
 
 ## Handoff
+
+### 2026-12-11 — claude — DONE
+- Agent calls: 3 (planner×1 sonnet 38k, implementer×1 58k, reviewer×1 sonnet 36k)
+- Done: Recorded from Ming's screenshot. Ming chose "fix now". The image box scales with the column (`aspect-ratio`, 240 px cap kept). The regression test failed first, then passed. A Playwright check at 250 px and 480 px panels passes. Review attempt 1: PASS. PR #446.
+- In progress / next: Ming merges #446 and checks the real side panel with a portrait image.
+- Gotchas: Vitest has no DOM, so layout is verified only by the scratchpad harness (`b027/bug027.mjs`). A stale `.next/dev` breaks typecheck.
