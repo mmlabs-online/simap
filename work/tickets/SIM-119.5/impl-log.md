@@ -52,3 +52,9 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No more than the plan lists; the client could move to 119.5b but is finished.
 - Diff size: about +2,100 lines including tests, -1.
+
+## Post-PASS polish
+
+- `src/lib/layout-editor/ai-dialog.ts`: the `CONTROL` regex in `plainText` now uses `\u` escapes (`​-‏‪-‮⁠-⁩﻿`) instead of raw invisible characters; same character set, behaviour unchanged. The `grep -P` for raw invisible characters over `src/lib/layout-editor`, `src/ui/roomlayout`, `src/ui/copy/layout-ai.ts` finds none.
+- `src/lib/layout-editor/editor-state.ts`: `aiResized` now clears a stale save error and keeps a conflict, as `aiDraft` does. The "aiResized is ignored while saving or read-only" test in `editor-state.test.ts` now also covers this.
+- Checks: format, format:check, typecheck, check:layers, test, build all exit 0.

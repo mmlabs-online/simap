@@ -322,8 +322,10 @@ function reduce(state: EditorState, action: EditorAction): EditorState {
         notice: { kind: "done", what: "undone" },
       };
     }
-    case "aiResized":
+    case "aiResized": {
       if (frozen) return state;
+      const staleError =
+        state.save.status === "error" && saveErrorKind(state.save.code) !== "conflict";
       return {
         ...state,
         baseline: action.draft,
@@ -332,7 +334,9 @@ function reduce(state: EditorState, action: EditorAction): EditorState {
         selection: [],
         tool: null,
         notice: { kind: "done", what: "resized" },
+        save: staleError ? { status: "idle" } : state.save,
       };
+    }
     case "aiDraft": {
       if (frozen) return state;
       const staleError =

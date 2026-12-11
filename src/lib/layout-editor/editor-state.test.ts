@@ -685,8 +685,12 @@ describe("ai actions", () => {
     expect(editorFlags(s).dirty).toBe(false);
   });
 
-  it("aiResized is ignored while saving or read-only", () => {
+  it("aiResized resets a stale save error but keeps a conflict; ignored while saving or read-only", () => {
     const draft = grown(base());
+    const failed = { ...base(), save: { status: "error" as const, code: "internal" } };
+    expect(run(failed, { type: "aiResized", draft, version: 8 }).save).toEqual({ status: "idle" });
+    const conflict = { ...base(), save: { status: "error" as const, code: "layout_stale" } };
+    expect(run(conflict, { type: "aiResized", draft, version: 8 }).save).toBe(conflict.save);
     const saving = { ...base(), save: { status: "saving" as const } };
     expect(run(saving, { type: "aiResized", draft, version: 8 })).toBe(saving);
     const ro = { ...base(), readOnly: true };
