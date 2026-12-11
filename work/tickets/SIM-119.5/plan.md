@@ -1,4 +1,4 @@
-Status: BLOCKED
+Status: READY (Ming approved defaults 2026-12-11, D191)
 
 # Plan — SIM-119.5: Layout editor: "Generate with AI" two-step dialog with draft and "Another option" (slice A: pure state, draft builder, API client, copy, editor actions)
 

@@ -51,6 +51,7 @@ another option on demand.
 - Browser: full flow with a fake provider in dev; disabled states.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-11, batch 2026-12-11-1); questions answered with the defaults (D191).
 - 2026-12-03 Ming: "hạ ưu tiên có thể làm sau" — moved to the end of the board, priority lowered to P3.
 - 2026-12-01 user (brainstorm session): scope of LAY-08 settled (D110–D117). Runs after SIM-119.4.
 
