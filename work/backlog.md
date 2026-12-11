@@ -244,8 +244,8 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-111.2 | Seat set Art dialog on the Map items page | MERGED | P3 | M | ui | SIM-111 | none | 0 | 2026-12-08 |
 | SIM-111.3 | Maps draw a seat set's own art before the item's art | MERGED | P3 | M | ui, api | SIM-111, SIM-110 | none | 0 | 2026-12-08 |
 | SIM-097 | Only Admins can deactivate or reactivate an Admin | MERGED | P2 | S | api, security | — | none | 1 | 2026-12-08 |
-| SIM-119.1 | AI settings: encrypted per-org provider key, keyring rotation and Settings → AI page | IN_PROGRESS | P3 | M | db, api, ui, security | — | plan-approval | 0 | 2026-12-03 |
-| SIM-119.2 | AI provider adapters for Claude and Gemini, model listing and test connection | PLANNING | P3 | M | architecture, api, security | SIM-119.1 | plan-approval | 0 | 2026-12-03 |
+| SIM-119.1 | AI settings: encrypted per-org provider key, keyring rotation and Settings → AI page | MERGED | P3 | M | db, api, ui, security | — | plan-approval | 0 | 2026-12-03 |
+| SIM-119.2 | AI provider adapters for Claude and Gemini, model listing and test connection | IN_PROGRESS | P3 | M | architecture, api, security | SIM-119.1 | plan-approval | 0 | 2026-12-03 |
 | SIM-119.2b | AI settings routes for model listing and test connection, plus the Settings → AI model picker | BACKLOG | P3 | M | api, ui, security | SIM-119.1, SIM-119.2 | plan-approval | 0 | 2026-12-11 |
 | SIM-119.3 | AI layout plan schema, compiler and repair loop (pure lib) | MERGED | P3 | M | architecture | SIM-105 | plan-approval | 0 | 2026-12-03 |
 | SIM-119.3b | AI layout compiler and repair step (pure lib) | MERGED | P3 | M | architecture | SIM-119.3 | plan-approval | 0 | 2026-12-11 |
@@ -386,8 +386,8 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-201 | Cookie celebration pop-up | MERGED | P3 | M | ui, ux | SIM-190, BUG-023, BUG-024 | none | 1 | 2026-12-11 |
 | BUG-026 | Cookie celebration pop-up does not open when a cookie notification arrives | MERGED | P1 | S | ui, ux | SIM-201 | plan-approval | 0 | 2026-12-11 |
 | SIM-202 | Chat images: schema migration | MERGED | P3 | S | db | — | plan-approval | 1 | 2026-12-11 |
-| SIM-203 | Chat images: validation, post and serve API | DONE | P3 | M | api, security | SIM-202 | none | 1 | 2026-12-11 |
-| SIM-204 | Chat images: paste and drag-and-drop in the composer, image messages in chat | BACKLOG | P3 | M | ui, ux | SIM-203 | none | 0 | 2026-12-11 |
+| SIM-203 | Chat images: validation, post and serve API | MERGED | P3 | M | api, security | SIM-202 | none | 1 | 2026-12-11 |
+| SIM-204 | Chat images: paste and drag-and-drop in the composer, image messages in chat | PLANNING | P3 | M | ui, ux | SIM-203 | none | 0 | 2026-12-11 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 

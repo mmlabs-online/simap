@@ -369,6 +369,10 @@ try {
     "1 later run applies chat_images_validate",
     laterOnly.some((l) => l.includes("chat_images_validate")),
   );
+  check(
+    "1 later run applies org_ai_settings",
+    laterOnly.some((l) => l.includes("org_ai_settings")),
+  );
   const second = await run();
   check("1 second run is up to date", second.length === 1 && second[0] === "up to date");
 
@@ -4896,6 +4900,154 @@ try {
           .rows[0].n;
         if (n !== 1) throw new Error("message gone");
       })) === null,
+    );
+  }
+
+  // 41 org ai settings (SIM-119.1)
+  {
+    const cols = Object.fromEntries(
+      (
+        await rows(
+          `select column_name as n, data_type as t, is_nullable as nl, column_default as d
+           from information_schema.columns where table_name = 'org_ai_settings'`,
+        )
+      ).map((r) => [r.n, `${r.t}:${r.nl}`]),
+    );
+    check(
+      "41 org_ai_settings columns and types",
+      JSON.stringify(Object.entries(cols).sort(([a], [b]) => (a < b ? -1 : 1))) ===
+        JSON.stringify(
+          Object.entries({
+            org_id: "uuid:NO",
+            provider: "text:NO",
+            model: "text:NO",
+            key_ciphertext: "bytea:NO",
+            key_iv: "bytea:NO",
+            key_version: "text:NO",
+            key_last4: "text:NO",
+            updated_by: "uuid:NO",
+            updated_at: "timestamp with time zone:NO",
+          }).sort(([a], [b]) => (a < b ? -1 : 1)),
+        ),
+    );
+    const aiIns = (
+      /** @type {Record<string, unknown>} */ o = {},
+      /** @type {string} */ org = A.org,
+    ) => {
+      const v = {
+        provider: "anthropic",
+        model: "claude-sonnet-4-5",
+        key_ciphertext: Buffer.alloc(40, 1),
+        key_iv: Buffer.alloc(12, 2),
+        key_version: "v1",
+        key_last4: "abcd",
+        updated_by: m1.id,
+        ...o,
+      };
+      return c.query(
+        `insert into org_ai_settings
+           (org_id, provider, model, key_ciphertext, key_iv, key_version, key_last4, updated_by)
+         values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [
+          org,
+          v.provider,
+          v.model,
+          v.key_ciphertext,
+          v.key_iv,
+          v.key_version,
+          v.key_last4,
+          v.updated_by,
+        ],
+      );
+    };
+    check(
+      "41 valid insert accepted",
+      (await tx(async () => {
+        await aiIns();
+      }, false)) === null,
+    );
+    check(
+      "41 duplicate org_id refused (23505)",
+      refused(
+        await tx(async () => {
+          await aiIns();
+          await aiIns();
+        }, false),
+        "23505",
+        "org_ai_settings_pkey",
+      ),
+    );
+    /** @type {[string, Record<string, unknown>, string][]} */
+    const bad = [
+      ["bad provider", { provider: "openai" }, "org_ai_settings_provider_check"],
+      ["blank model", { model: "" }, "org_ai_settings_model_check"],
+      ["padded model", { model: " m" }, "org_ai_settings_model_check"],
+      ["101-char model", { model: "m".repeat(101) }, "org_ai_settings_model_check"],
+      ["11-byte iv", { key_iv: Buffer.alloc(11) }, "org_ai_settings_iv_check"],
+      ["13-byte iv", { key_iv: Buffer.alloc(13) }, "org_ai_settings_iv_check"],
+      [
+        "16-byte ciphertext",
+        { key_ciphertext: Buffer.alloc(16) },
+        "org_ai_settings_ciphertext_check",
+      ],
+      ["version with space", { key_version: "a b" }, "org_ai_settings_key_version_check"],
+      ["33-char version", { key_version: "a".repeat(33) }, "org_ai_settings_key_version_check"],
+      ["empty version", { key_version: "" }, "org_ai_settings_key_version_check"],
+      ["3-char last4", { key_last4: "abc" }, "org_ai_settings_last4_check"],
+      ["5-char last4", { key_last4: "abcde" }, "org_ai_settings_last4_check"],
+    ];
+    for (const [label, o, name] of bad) {
+      check(
+        `41 ${label} refused (23514 ${name})`,
+        refused(
+          await tx(async () => {
+            await aiIns(o);
+          }, false),
+          "23514",
+          name,
+        ),
+      );
+    }
+    for (const col of [
+      "provider",
+      "model",
+      "key_ciphertext",
+      "key_iv",
+      "key_version",
+      "key_last4",
+      "updated_by",
+    ]) {
+      check(
+        `41 null ${col} refused (23502)`,
+        refused(
+          await tx(async () => {
+            await aiIns({ [col]: null });
+          }, false),
+          "23502",
+          undefined,
+        ),
+      );
+    }
+    const wantAi = [
+      "org_ai_settings_pkey",
+      "org_ai_settings_provider_check",
+      "org_ai_settings_model_check",
+      "org_ai_settings_iv_check",
+      "org_ai_settings_ciphertext_check",
+      "org_ai_settings_key_version_check",
+      "org_ai_settings_last4_check",
+    ];
+    check(
+      "41 the seven org_ai_settings constraint names are exact",
+      JSON.stringify(
+        (
+          await rows(
+            `select conname as n from pg_constraint where conrelid = 'org_ai_settings'::regclass`,
+          )
+        )
+          .map((r) => r.n)
+          .sort(),
+      ) === JSON.stringify([...wantAi].sort()),
     );
   }
 

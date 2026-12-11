@@ -351,6 +351,7 @@ describe("chat (db): list", () => {
         createdAt: "2026-12-01T04:59:59.000000Z",
         body: null,
         deleted: true,
+        image: null,
         mentions: [],
       },
     ]);
@@ -518,7 +519,7 @@ describe("chat (db): delete", () => {
     expect(await auditCount(other.orgId)).toBe(0);
   });
 
-  it("exactly one chat.message.delete audit row with three meta keys and no body", async () => {
+  it("exactly one chat.message.delete audit row with four meta keys and no body", async () => {
     const w = await world();
     const mine = await seed(w.orgId, w.r1, w.y, at(-2000), "topsecretbody");
     const theirs = await seed(w.orgId, w.r1, w.y, at(-1000), "topsecretbody2");
@@ -532,9 +533,14 @@ describe("chat (db): delete", () => {
     expect(rows).toHaveLength(2);
     expect(rows[0].entity).toBe("room");
     expect(rows[0].entity_id).toBe(w.r1);
-    expect(Object.keys(rows[0].meta).sort()).toEqual(["authorId", "messageId", "own"]);
-    expect(rows[0].meta).toEqual({ messageId: mine.id, authorId: w.y, own: true });
-    expect(rows[1].meta).toEqual({ messageId: theirs.id, authorId: w.y, own: false });
+    expect(Object.keys(rows[0].meta).sort()).toEqual(["authorId", "hadImage", "messageId", "own"]);
+    expect(rows[0].meta).toEqual({ messageId: mine.id, authorId: w.y, own: true, hadImage: false });
+    expect(rows[1].meta).toEqual({
+      messageId: theirs.id,
+      authorId: w.y,
+      own: false,
+      hadImage: false,
+    });
     expect(rows.map((r) => r.txt).join()).not.toContain("topsecret");
   });
 });

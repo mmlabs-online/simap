@@ -18,6 +18,8 @@ export type ChatMessageDto = {
   deleted: boolean;
   /** Mentions sorted by `start` with current display names; missing or `[]` = none (always `[]` once unsent). */
   mentions?: ChatMention[];
+  /** Pixel size of the message's image; `null` for text and unsent messages. The server always sends it. */
+  image?: { width: number; height: number } | null;
 };
 
 export type ChatListResponse = {
