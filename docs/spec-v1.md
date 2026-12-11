@@ -1089,7 +1089,8 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 - [ ] While points are on for the org (PTS-02), the header shows the member's own cookie balance in the current org
   (cookie icon + number, PTS-05) just left of the theme toggle, linking to the Cookie rules page (PTS-13; OQ-208
   alternative (b), D185; until that page ships it links to My Portal → Cookies); hidden while points are off or the
-  balance cannot be read. It refreshes on each page navigation (BUG-024).
+  balance cannot be read. It refreshes on each page navigation (BUG-024); when the re-read balance has risen, the
+  shell runs the PTS-14 cookie celebration check.
 - [ ] Pages: Dashboard, Rooms and Room detail (Manager+, D108), Room editor (Admin), Members (Users: OQ-58), Devices
   (Manager+, D69), Approvals (Manager+), My Portal (every tier, D70). There is no "My requests" entry for any tier; own requests live
   in My Portal → My seat (D74). The home page stays the Dashboard unless OQ-54 changes it. The My Portal badge
@@ -1105,6 +1106,9 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   (Manager: list and room detail; Admin: also room and layout management). No in-app link sends a User to `/rooms`.
 - [ ] The org announcement (NTF-02) opens as a modal "What's new" popup on page load of any signed-in page, for every
   tier, until the member closes it.
+- [ ] The cookie celebration (PTS-14) is the only other pop-up that opens by itself. It may open after a page
+  navigation in an already open tab, but only when no dialog is open and no field has focus; when both are due on one
+  page load, What's new opens first and the celebration after it is closed.
 
 **SHL-02 Light/dark theme**
 - [ ] The user switches between light and dark, and the choice is kept on the device.
@@ -1385,6 +1389,10 @@ sender and nothing is written into another org; a write from mmlabs into every o
   mount: page load, sign-in, org switch) only, never over active work in an already open tab. It blocks the page until
   closed, sits in the top layer above menus, toasts and the SHL-06 snow layer, and fits 320 CSS px with the body
   scrolling. It is not shown on the sign-in, sign-up, password-reset or org-picker screens.
+- [ ] The PTS-14 cookie celebration never opens over this popup: on a page load where both are due, What's new opens
+  first and the celebration waits until it is closed. The "never over active work in an already open tab" rule stays
+  as it is for What's new; PTS-14 has its own, narrower open-tab rule (after a navigation or the member's own
+  check-in, with no dialog open and no field focused).
 - [ ] Page-level banners such as the DEV-10 overdue banner (POR-03, Devices) stay inside their page and are
   unchanged; the popup covers the page until closed and the page banner stays inside the page.
 
@@ -2196,7 +2204,9 @@ little, and characters that members dress from the options their Admin sets up.
 unlocks, shop and rankings" out of §10 (D140, D141 refined by D161). 2026-12-10: the currency is shown to people as
 **Cookies** (D179, PTS-11; display only, details OQ-186 to OQ-189), and the first check-in rule is added beside the
 early check-in rule (D180, PTS-04; details OQ-190 to OQ-193). 2026-12-11: a member-facing **Cookie rules** page is
-added from Ming's idea (PTS-13, D185; details OQ-205 to OQ-211). In this section "points" is the code and
+added from Ming's idea (PTS-13, D185; details OQ-205 to OQ-211), and a **cookie celebration** pop-up when a member
+has just been credited cookies (PTS-14, Ming 2026-12-11: design B, marker in the browser; details OQ-212 to OQ-215).
+In this section "points" is the code and
 data name; every screen and notification says cookies.
 
 *Problem.* Company tasks that keep the office running (returning devices on time, keeping a profile complete, joining
@@ -2237,7 +2247,9 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
 PTS-11 (cookie display name) and the PTS-04 first check-in rule (D180) come after P5 (after SIM-176 and SIM-177).
 PTS-12 (music costs, Ming 2026-12-10) comes after the first check-in rule schema (both extend the ledger sources and
 the settings row) and needs PRE-15. PTS-13 (Cookie rules page, D185) comes after PTS-12 and its refund
-work (SIM-196.1), so the page describes the refund rules that actually run.
+work (SIM-196.1), so the page describes the refund rules that actually run. PTS-14 (cookie celebration) is UI only
+and needs PTS-11 (cookie sprite and wording), the BUG-023 What's new pop-up (style and ordering) and the BUG-024
+header balance; it does not depend on PTS-13.
 
 **PTS-01 Points ledger** (P1; D160, D161)
 - [ ] A new append-only table holds every point movement (§4 PointsLedger). The DB refuses `amount = 0`, an unknown
@@ -2313,6 +2325,8 @@ work (SIM-196.1), so the page describes the refund rules that actually run.
 - [ ] A Manager+ grants from the member page (or member card) with a dialog showing their remaining monthly budget.
 - [ ] Keyboard-operable, screen-reader labelled, works at 390 px.
 - [ ] The spend balance also shows in the app header (SHL-01), linking here.
+- [ ] New credits in this history are celebrated once per browser with the PTS-14 pop-up, whose **See history** link
+  opens this tab; the history itself is unchanged by it.
 
 **PTS-06 Missions** (P2; D163, D165)
 - [ ] A Manager+ creates a mission: title (1–100), description (≤ 1,000), optional external link (`https` only, e.g. a
@@ -2538,6 +2552,103 @@ and Admin grant limits are left out, OQ-207), the open missions list (PTS-06) an
 - *Out of scope:* per-member progress on the page (for example "profile complete: done"), the Manager/Admin grant
   limits (unless OQ-207 changes it), a rules changelog or notification when the Admin changes a value, Admin editing
   from this page, and any new API or migration.
+
+**PTS-14 Cookie celebration** (2026-12-11 from Ming's idea; Ming chose design B and browser storage: "chọn B, lưu
+trên trình duyệt, tạo ticket và mở PR"; after PTS-11, BUG-023 and BUG-024; details OQ-212 to OQ-215; mockup
+`docs/art/mockups/cookie-celebration.html`, option B)
+
+*Problem.* Cookies arrive silently: the header number changes (SHL-01) and a row appears in the history (PTS-05), and
+most auto credits notify nobody (PTS-04, OQ-147). A reward nobody notices does not reinforce the behaviour PTS wants
+(checking in, returning devices on time, helping colleagues). Ming's idea: when a member has just been credited
+cookies, show it, e.g. "You got 5 cookies for check-in", "10 cookies for checking in before 09:00", "UserA sent you 3
+cookies".
+
+*Success signal* (checked by hand, no new analytics, §9): members mention or react to the celebration; the PTS
+signals (first check-ins, on-time returns, kudos sent) do not drop; no reports of the pop-up getting in the way.
+
+*Decided by Ming (2026-12-11):*
+1. Design B of the mockup: a centred celebration pop-up in the pixel style of the NTF-02 "What's new" pop-up (D184),
+   with a scene where cookies rain. Options A (corner toast) and C (bubble from the header balance) were not taken.
+2. The "already celebrated up to" marker is stored in the browser (localStorage), per account and per org, not on the
+   server. A member who uses two devices or browsers may see the same celebration on each; this is accepted.
+
+*Data.* UI only: no new endpoint, no schema change, no migration. It uses reads the member already has, all scoped by
+the token's `org` (R6, points rule D161): the own balance (`GET /api/points/me`, the BUG-024 header read), the own
+history (`GET /api/points/me/history`, PTS-05, newest first, at most 50 rows per page) and the public settings
+(`GET /api/points/settings`, PTS-02, for on/off and the early cutoff). It makes no write. A `checkin` or
+`checkin_early` row carries only its work date (PTS-04, D180, OQ-193), so the pop-up never shows or implies a
+check-in time; it shows only the member's own rows, to the member.
+
+- [ ] **What is celebrated** (OQ-212). Only positive credits to the member in the token's org: first check-in and
+  early check-in (`checkin`, `checkin_early`), device returned on time, profile complete (PTS-04), kudos (PTS-07),
+  grants (PTS-03) and mission approvals (PTS-06). Never a debit or a correction: no `purchase`, no music spend, no
+  `reversal`, and a credit that is already reversed when it is read is skipped. Music refunds per OQ-212 (default:
+  not celebrated).
+- [ ] **Marker** (decision 2). The browser keeps one marker per (account `sub`, org id) in localStorage: the id of
+  the newest own history row already handled. It holds only that opaque id (no amounts, names or reasons) and
+  survives sign-out (it is per account). Every row newer than the marker is handled once: celebrated if it qualifies,
+  otherwise just passed over. The marker moves to the newest row read when the pop-up opens (OQ-215), and is moved
+  without a pop-up when nothing qualifies. While localStorage cannot be read or written (private mode, blocked
+  storage) the celebration never opens, so a member is never flooded. Copy and code call it browser storage, never a
+  "cookie" (PTS-11, OQ-188).
+- [ ] **First use.** With no marker yet for this account and org (first visit after the feature ships, a new device,
+  cleared storage, a newly joined org), the marker is set to the newest own history row with no pop-up, so old history
+  is never celebrated. With an empty history the marker stays empty and the first credit later is celebrated.
+- [ ] **When it checks** (OQ-213). Only while points are on in the token's org (PTS-02) and for a member with a
+  member row (a D86 super-admin grant account never earns, so it never sees it):
+  - on provider mount (page load, sign-in, org switch), one history read;
+  - on each page navigation, only when the header balance re-read (SHL-01, BUG-024) is higher than the value the tab
+    last saw; a balance that did not rise causes no history read;
+  - right after the member's own check-in succeeds (PRE check-in, PTS-04), the balance is re-read at once and the
+    check runs as soon as the check-in control has closed, so the first check-in credit shows straight away. A
+    check-in made for the member by someone else (provider check-in) is picked up on the next navigation or page load.
+  A credit that arrives while the balance also drops (for example a check-in credit and a lounge spend between two
+  navigations) is still found on the next check that runs, because the history read always starts from the marker.
+- [ ] **When it opens** (OQ-213; reconciles NTF-02 / D184). It opens only in the visible tab, only when no modal
+  dialog is open and focus is not in an editable field (input, textarea, select, contenteditable). A page navigation,
+  a page load and the end of the member's own check-in are natural breaks, so unlike the NTF-02 pop-up it may open in
+  an already open tab after navigation; it never opens in the middle of other work. When it is blocked it waits: it
+  opens when the blocking dialog closes, or on the next navigation. **What's new goes first:** when the NTF-02 pop-up
+  is due on the same page load, the celebration opens only after What's new is closed. It is not shown on the
+  sign-in, sign-up, password-reset or org-picker screens.
+- [ ] **Never stacked.** At most one celebration pop-up at a time, in one tab. Credits that arrive while it is open
+  are not added to it and do not open a second one; they join the next celebration. Other tabs of the same browser do
+  not open the same credits again, because the marker has moved (OQ-215).
+- [ ] **Content** (design B; grouping and limits OQ-214). Title: the total of the celebrated credits, "+7 cookies!"
+  ("+1 cookie!" for one; singular and plural per PTS-11). Below it one short line per reason, newest first:
+  - an early first check-in pairs with its first check-in of the same work date into one line: "First check-in +2
+    and before 09:00 +5" (cutoff from the public settings; "checked in early" when unknown); a lone row reads "First
+    check-in +2" or "Checked in before 09:00 +5". When the work date is not today (UTC+7) the line names the date
+    ("on 10 Dec"), never a time;
+  - kudos: "Lan sent you 3 cookies" with the kudos reason quoted below in a muted style;
+  - grant: "Minh gave you 5 cookies" with its reason; mission: "Mission approved +20" with the history label of
+    PTS-05; device returned on time and profile complete: their PTS-05 history labels with the amount.
+  More than four lines fold into "and N more" with a **See history** link to My Portal → Cookies (OQ-214). One button,
+  **Yay!**, closes it; Esc and the "×" also close it; a backdrop click does nothing (as NTF-02). No auto-close timer.
+- [ ] **Presentation.** A centred modal `<dialog>` over a dimmed page, cream card in the NTF-02 pixel style (D184):
+  a scene band at the top where pixel cookies (the PTS-11 sprite `public/sprites/cookie.png`, integer scale,
+  `image-rendering: pixelated`) fall for a few seconds behind a larger cookie that pops in, then the title, the reason
+  lines and the pixel-green **Yay!** button. Scene images are decorative (empty `alt`, `aria-hidden`). It sits in the
+  top layer above menus, toasts and the SHL-06 snow layer and fits 320 CSS px (reason lines scroll inside the card if
+  needed). Tokens only; the dark theme keeps the contrast pairs.
+- [ ] **Reduced motion and accessibility.** With `prefers-reduced-motion: reduce` there is no rain and no pop: the
+  scene shows a still cookie. The dialog is modal, labelled by its title (a heading) and described by the reason
+  lines; it is not an `alert`. The native focus trap applies; focus starts on **Yay!**; the "×" is a real button named
+  "Close cookie celebration"; on close focus returns to the element focused before. Text meets 4.5:1 in light, dark
+  and every season palette, reflows at 320 CSS px and 200 % zoom; keyboard-operable.
+- [ ] **No effect on other features.** Opening or closing the celebration marks no NTF-01 notification read (kudos,
+  grants and missions keep their bell items, NTF-01) and changes no NTF-02 close state. Points off: no check, no
+  pop-up, the marker is kept.
+- [ ] **UI and copy.** Words in a new `src/ui/copy/cookie-celebration.ts` (D36), cookie wording per PTS-11. The pop-up
+  lives in `src/ui/**` and is driven from the signed-in shell provider and the check-in view (R1: no server import).
+- [ ] **Tests.** Unit tests (Vitest) for the pure selection function: rows after the marker only, first use sets the
+  marker with nothing to show, debits, reversals and reversed credits skipped, music refunds per OQ-212, the check-in
+  pair merged by work date, totals, singular and plural, the four-line cap with "and N more", a marker missing from
+  the page (OQ-214), and no time in any check-in line. A small test for the gate (dialog open or editable focus
+  defers; What's new first).
+- *Out of scope:* a server-side "celebrated" flag or cross-device sync (decision 2), celebrating debits or reversals,
+  sounds, a member setting to turn the celebration off, celebrating for other members (no
+  public feed, OQ-145), Admin configuration of the effect, and any new API or migration.
 
 ### v1 done means
 - Every acceptance criterion above passes, except those waiting on an open question that Ming has deferred.
@@ -3465,12 +3576,42 @@ skipped owner, anonymous skips, upload 2 in total and library pick 1, free while
   the character picker; no per-mission or per-item rows (those pages already show them). Alternative: list each open
   mission's reward and each priced item. *Blocks: the page ticket.*
 
-New questions get the next free number (OQ-212).
+*Cookie celebration (PTS-14, Ming's idea 2026-12-11). Decided by Ming: design B (centred pixel pop-up with cookie
+rain) and the "celebrated up to" marker in browser storage per account and org (Ming: "chọn B, lưu trên trình
+duyệt, tạo ticket và mở PR"). Ming asked for the ticket and PR at once, so these defaults are taken for the first
+build (D186); he can change any of them in the PR.*
+
+- **OQ-212 Which credits are celebrated; music refunds.** Default: positive rows of `checkin`, `checkin_early`,
+  `device_return_on_time`, `profile_complete`, `kudos`, `grant` and `mission`; a credit already reversed when read is
+  skipped. `music_refund` is **not** celebrated: it gives back part of a spend and its label is "Your track was
+  skipped", which is not good news (PTS-12, OQ-202). `purchase`, the music spends and `reversal` are never
+  celebrated (Ming's rule: never debits or reversals). Alternative: celebrate music refunds too ("Your track was
+  skipped: 1 cookie back"). *Blocks: the celebration ticket (default taken).*
+- **OQ-213 When it opens in an open tab.** NTF-02 (D184) opens only on provider mount, never over work in an open
+  tab; that would hide a check-in credit until the next reload, which defeats Ming's main example. Default: it checks
+  on provider mount, on each page navigation when the header balance rose, and right after the member's own check-in;
+  it opens only in the visible tab with no modal dialog open and focus not in an editable field, otherwise it waits
+  for the dialog to close or the next navigation; What's new opens first on a shared page load. Alternatives: (a)
+  provider mount only, like NTF-02 (calmest, but late); (b) check on a timer too (finds provider check-ins sooner,
+  costs a read every few minutes). *Blocks: the celebration ticket (default taken).*
+- **OQ-214 Many credits at once and long absences.** Default: one history read of up to 50 rows from the newest; the
+  title sums every qualifying credit newer than the marker within those rows; at most four reason lines (a check-in
+  pair counts as one line), the rest fold into "and N more" with a **See history** link. When the marker is not among
+  those 50 rows (a long absence), only the credits in those rows are celebrated and the marker moves to the newest;
+  older credits stay in the history only. Alternative: when the marker is missing, move it silently with no pop-up.
+  *Blocks: the celebration ticket (default taken).*
+- **OQ-215 When the marker moves; several tabs.** Default: the marker moves when the pop-up **opens**, written by the
+  one visible tab that opens it, so another tab of the same browser never shows the same credits; a reload while it
+  is open does not show it again. Alternative: move it on close (a reload re-shows it, but two tabs can both open it).
+  *Blocks: the celebration ticket (default taken).*
+
+New questions get the next free number (OQ-216).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-11 | Cookie celebration added from Ming's idea; Ming chose design B and browser storage ("chọn B, lưu trên trình duyệt, tạo ticket và mở PR"; mockup `docs/art/mockups/cookie-celebration.html`): new PTS-14, a centred pixel pop-up in the NTF-02 style with cookie rain, a total title ("+7 cookies!") and grouped reason lines, closed by "Yay!", × or Esc. UI only: built from the own balance, own history and public settings reads; no new API, no migration. Marker in localStorage per account and org, set without a pop-up on first use; positive credits only (never debits or reversals); points on only; never stacked; reduced motion and dialog semantics; never over a dialog or a focused field; What's new first. Check-in rows show the work date only (D180). PTS status and phases, PTS-05, SHL-01 (header balance and pop-up bullets) and NTF-02 *Shell placement* amended. OQ-212 to OQ-215 opened with PM defaults, taken for the first build since Ming asked for the ticket and PR now. |
 | 2026-12-11 | Cookie rules page added from Ming's idea ("tôi muốn có page dành cho các rule cookie đang được set. có nút truy cập rule trên cookie"): new PTS-13, a member page listing what earns cookies (first and early check-in, on-time return, profile complete, Send a cookie, missions, grants) and what costs cookies (lounge queue, upload and skip with the refund rules, wardrobe shop), built from the existing member-readable reads (public settings, missions, wardrobe items); no new API, no migration; grant limits stay hidden. PTS status and phases, PTS-05 cookie card and SHL-01 header balance amended. OQ-205 to OQ-211 opened with PM defaults and answered the same day (Ming: "theo mặc định hết", D185); OQ-208 then changed to alternative (b): the header balance links straight to the rules page (Ming: "b"). SHL-01 amended. |
 | 2026-12-10 | BUG-023 rework (Ming chose design A): NTF-02 Presentation describes the office-scene card (scene band, tile strip, version chip, serif accent, square list markers, footer hint, pixel "Got it"); the Admin publish form gets placeholders and a body helper line. Behaviour unchanged. |
 | 2026-12-10 | BUG-023 (Ming: popup, not banner): OQ-170 answered with alternative (1). NTF-02 and SHL-01: the announcement opens as a modal "What's new" popup on page load (provider mount only, never over work in an open tab; a cross-tab close or withdraw closes it) instead of a top strip; full body in a scroll region, "×", "Got it" and Esc store the close, a backdrop click does nothing; no "Show more". Publish confirmation and Admin preview wording follow. The help-button entry, API and close/reset rules are unchanged. |
