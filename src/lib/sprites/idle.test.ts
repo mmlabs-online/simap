@@ -15,6 +15,7 @@ import {
 import type { IdleSeat } from "./placement";
 import { resolveLook } from "./pixel-look";
 import type { SpriteManifest } from "./types";
+import type { Wave } from "./wave";
 
 const SUBS = ["u1", "u2", "u3", "u4", "u5", "u6", "u7", "u8"];
 const seedOf = (sub: string) => fnv1a(sub);
@@ -159,6 +160,39 @@ describe("idlePose", () => {
     expect(p.mask).toBe(s.mask);
     expect(p.ops.every((o) => o.x >= 64 && o.y >= 32)).toBe(true);
     expect(idlePainters([], 0, m)).toEqual([]);
+  });
+
+  describe("wave (SIM-090.2)", () => {
+    const WAVE_KEYS = ["avatar.body.wave.s.0", "avatar.body.wave.s.1"].flatMap((k) => [
+      k,
+      k.replace("body", "shirt"),
+    ]);
+    const m = manifestOf([
+      ...WAVE_KEYS,
+      "avatar.body.stand.e",
+      "avatar.body.sit.e",
+      "avatar.body.type.e.1",
+      "avatar.head.e",
+    ]);
+    const waves = (id: string) =>
+      new Map<string, Wave>([[id, { seq: 1, start: 0, reduced: false }]]);
+    const keysAt = (s: IdleSeat, t: number, w = waves(s.seatId)) =>
+      idlePainters([s], t, m, w)[0].ops.map((o) => o.key);
+
+    it("a desk-only seat with a live wave draws the wave frame, then the plain idle pose after 1.2 s", () => {
+      const s = seat("u1", "desk", "e");
+      expect(keysAt(s, 0)).toContain("avatar.body.wave.s.0");
+      expect(keysAt(s, 300)).toContain("avatar.body.wave.s.1");
+      expect(keysAt(s, 1200)).toContain("avatar.body.stand.e");
+      expect(keysAt(s, 0, new Map())).toContain("avatar.body.stand.e");
+    });
+
+    it("desk_chair and chair seats with a wave keep their type or sit pose", () => {
+      const c = seat("u1", "chair", "e");
+      expect(keysAt(c, 0)).toContain("avatar.body.sit.e");
+      const d = seat("u2", "desk_chair", "e");
+      expect(keysAt(d, 0).some((k) => k.includes(".wave."))).toBe(false);
+    });
   });
 
   it("idleFrameKey changes only at type/blink boundaries; a 50 ms tick over 60 s with 10 seats repaints as often as the key changes", () => {

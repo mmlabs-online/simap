@@ -44,7 +44,9 @@ describe("replacement and seats", () => {
       { memberId: "a", seatId: "s1" },
       { memberId: "b", seatId: "other" },
     ];
-    expect(emoteSeats(l, members, new Set(["s1"]), 10)).toEqual({ s1: { emote: "wave", seq: 1 } });
+    expect(emoteSeats(l, members, new Set(["s1"]), 10)).toEqual({
+      s1: { emote: "wave", seq: 1, startedAt: 0 },
+    });
     expect(emoteSeats(l, members, new Set(["s1"]), 5000)).toEqual({});
   });
 });

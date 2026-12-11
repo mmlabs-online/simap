@@ -1,9 +1,11 @@
+import { characterOfView } from "@/lib/character-look/resolve";
 import { ambientPainters, type PulseOp } from "./ambient";
 import { idlePainters } from "./idle";
 import { motionFrame, type Motion } from "./move";
 import { TILE, type AmbientItem, type DrawOp, type IdleSeat, type Rect } from "./placement";
 import type { SpriteManifest } from "./types";
 import { walkerOps, type Who, type WalkFrame } from "./walk";
+import { wavingPose, type Wave } from "./wave";
 
 type FrameOp = Extract<DrawOp, { type: "frame" }>;
 
@@ -81,26 +83,47 @@ export function layerPainters(o: {
   idle: readonly IdleSeat[];
   ambient: readonly AmbientItem[];
   walkers: readonly { id: string; who: Who; frame: WalkFrame }[];
-  own: { who: Who; frame: WalkFrame } | null;
+  /** `seatId` and `resting` (no walk) tell a standing own character which wave is its own (SIM-090.2). */
+  own: { who: Who; frame: WalkFrame; seatId?: string; resting?: boolean } | null;
   /** Other members' characters (GAME-032): a walk, or a standing or sitting rest; a seat rest draws nothing. */
   remote?: readonly Motion[];
   occluders: readonly Occluder[];
   manifest: SpriteManifest;
   now: number;
+  /** Live `wave` emotes by seat id (SIM-090.2): standing characters at rest and desk-only seats wave. */
+  waves?: ReadonlyMap<string, Wave>;
 }): DepthPainter[] {
   const { manifest, occluders } = o;
   const all: DepthPainter[] = [
-    ...idlePainters(o.idle, o.now, manifest).map((p) => ({ ...p, kind: "character" as const })),
+    ...idlePainters(o.idle, o.now, manifest, o.waves).map((p) => ({
+      ...p,
+      kind: "character" as const,
+    })),
     ...ambientPainters(o.ambient, o.now, manifest).map((p) => ({
       ...p,
       kind: "ambient" as const,
     })),
     ...o.walkers.map((w) => characterPainter(manifest, w.id, w.who, w.frame, occluders)),
   ];
+  /** A resting standing character waves in place; a walking one never does. */
+  const waving = (who: Who, frame: WalkFrame, seatId: string | undefined, resting: boolean) => {
+    const wave = seatId === undefined ? undefined : o.waves?.get(seatId);
+    if (!resting || !wave) return frame;
+    return {
+      ...frame,
+      pose: wavingPose(frame.pose, characterOfView(who, who.seed), manifest, wave, o.now),
+    };
+  };
   for (const m of o.remote ?? []) {
     const frame = motionFrame(m, o.now);
-    if (frame) all.push(characterPainter(manifest, `remote:${m.seatId}`, m.who, frame, occluders));
+    if (frame) {
+      const f = waving(m.who, frame, m.seatId, m.walk === null);
+      all.push(characterPainter(manifest, `remote:${m.seatId}`, m.who, f, occluders));
+    }
   }
-  if (o.own) all.push(characterPainter(manifest, "own", o.own.who, o.own.frame, occluders));
+  if (o.own) {
+    const f = waving(o.own.who, o.own.frame, o.own.seatId, o.own.resting === true);
+    all.push(characterPainter(manifest, "own", o.own.who, f, occluders));
+  }
   return sortPainters(all);
 }

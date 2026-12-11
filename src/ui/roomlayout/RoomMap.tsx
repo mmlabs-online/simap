@@ -18,6 +18,7 @@ import { seatArtBySeat } from "@/lib/sprites/item-art";
 import { ambientOn } from "@/lib/sprites/ambient";
 import { hasTransition } from "@/lib/sprites/character";
 import { idleOn } from "@/lib/sprites/idle";
+import { wavesFrom, type Wave } from "@/lib/sprites/wave";
 import { followScroll } from "@/lib/sprites/camera-follow";
 import type { SeatEmote } from "@/lib/realtime/emotes";
 import type { PositionWrite } from "@/lib/realtime/position-queue";
@@ -370,6 +371,27 @@ export function RoomMap({
     failed: ambientFailed,
   });
 
+  // SIM-090.2: live `wave` emotes by seat id; the start is latched per `seq` so a re-read does not restart the wave.
+  const waveRef = useRef<Map<string, Wave>>(new Map());
+  const emotes = presenceView?.emotes;
+  const waves = useMemo(
+    () =>
+      (waveRef.current = wavesFrom(
+        emotes,
+        waveRef.current,
+        reduced,
+        Date.now(),
+        performance.now(),
+      )),
+    [emotes, reduced],
+  );
+  // Only the static layer draws a still wave frame (idle overlay off); the key keeps the draw list stable otherwise.
+  const wavingKey = idleEnabled ? "" : [...waves.keys()].sort().join("|");
+  const waving = useMemo(
+    () => (wavingKey === "" ? undefined : new Set(wavingKey.split("|"))),
+    [wavingKey],
+  );
+
   const fitting = onFit !== undefined;
 
   const seatArt = useMemo(
@@ -392,6 +414,7 @@ export function RoomMap({
             shapes: seatShapes,
             seatArt,
             setImage: catalogImages?.sizeOf,
+            waving,
           })
         : null,
     [
@@ -407,6 +430,7 @@ export function RoomMap({
       idleEnabled,
       ambientEnabled,
       jukeboxPlaying,
+      waving,
       catalogImages?.version,
     ],
   );
@@ -575,6 +599,7 @@ export function RoomMap({
           />
           {(walks.length > 0 ||
             idle.length > 0 ||
+            waves.size > 0 ||
             ambient.length > 0 ||
             ownShown ||
             remoteList.length > 0) && (
@@ -587,6 +612,7 @@ export function RoomMap({
               remote={remoteList}
               onRemoteSettle={(skip) => (skip ? remote.store.skip() : remote.store.settle())}
               idle={idle}
+              waves={waves}
               ambient={ambient}
               occluders={list.occluders ?? []}
               top={list.top ?? []}

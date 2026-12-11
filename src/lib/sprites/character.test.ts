@@ -13,6 +13,7 @@ import {
   characterOps,
   fromAvatarLook,
   hasTransition,
+  hasWave,
   resolveCharacter,
   restPose,
   toFrameOps,
@@ -510,6 +511,51 @@ describe("trans pose (GAME-011)", () => {
       Object.entries(committed.frames).filter(([k]) => !k.endsWith(".trans.w")),
     );
     expect(hasTransition({ ...committed, frames: noW })).toBe(true);
+  });
+
+  const WAVE_ALL = Object.fromEntries(
+    ["avatar.body", "avatar.shirt"].flatMap((p) =>
+      [0, 1].map((f) => [`${p}.wave.s.${f}`, {}] as const),
+    ),
+  );
+  const SHIRTED: CharacterLook = { ...BASE, top: { item: null, colour: "#t" } };
+  const WAVE_S = (f: number): Pose => ({ anim: "wave", dir: "s", frame: f });
+
+  it("wave pose resolves avatar.body.wave.s.<f> and avatar.shirt.wave.s.<f>, head at the stand head spot", () => {
+    const m = mf({
+      ...WAVE_ALL,
+      "avatar.body.wave.s.1": { head: [8, 1] },
+      "avatar.head.s": { w: 16 },
+      "avatar.body.stand.s": {},
+    });
+    for (const f of [0, 1]) {
+      const ops = characterOps(SHIRTED, WAVE_S(f), m);
+      expect(ops.map((o) => o.key)).toContain(`avatar.body.wave.s.${f}`);
+      expect(ops.map((o) => o.key)).toContain(`avatar.shirt.wave.s.${f}`);
+    }
+    const head = characterOps(SHIRTED, WAVE_S(1), m).find((o) => o.slot === "head")!;
+    expect([head.dx, head.dy]).toEqual([8, 1]);
+  });
+
+  it("wave pose falls back to stand.s keys when the manifest has no wave keys", () => {
+    const m = mf({ "avatar.body.stand.s": {}, "avatar.shirt.stand.s": {} });
+    expect(keys(m, SHIRTED, WAVE_S(1))).toEqual(["avatar.body.stand.s", "avatar.shirt.stand.s"]);
+  });
+
+  it("hasWave: committed manifest and base look, wardrobe top, hand item, empty and unloaded uploads", () => {
+    const committed = JSON.parse(
+      readFileSync("public/sprites/office.json", "utf8"),
+    ) as SpriteManifest;
+    expect(hasWave(SHIRTED, committed)).toBe(true);
+    expect(hasWave(BASE, committed)).toBe(true);
+    expect(hasWave({ ...BASE, top: { item: "casual", colour: "#t" } }, committed)).toBe(false);
+    expect(hasWave({ ...BASE, hand: "mug" }, committed)).toBe(false);
+    expect(hasWave(SHIRTED, mf({}))).toBe(false);
+    expect(hasWave(SHIRTED, undefined)).toBe(false);
+    const m = mf({ ...WAVE_ALL, "avatar.top.tee.wave.s.0": {}, "avatar.top.tee.wave.s.1": {} });
+    expect(hasWave({ ...BASE, top: { item: "tee", colour: "#t" } }, m)).toBe(true);
+    const up = "u-00000000-0000-4000-8000-000000000001-3";
+    expect(hasWave({ ...BASE, top: { item: up, colour: "#t" } }, m)).toBe(true);
   });
 });
 

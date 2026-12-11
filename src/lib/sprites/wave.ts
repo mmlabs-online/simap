@@ -1,0 +1,61 @@
+import { hasWave, type CharacterLook, type Pose } from "./character";
+import type { SeatEmote } from "@/lib/realtime/emotes";
+import type { SpriteManifest } from "./types";
+
+/** SIM-090.2: the `wave` emote plays 4 steps of 300 ms (frames 0, 1, 0, 1) in the first 1.2 s of its life. */
+export const WAVE_FRAME_MS = 300;
+export const WAVE_MS = 1200;
+
+/** One live wave: `seq` of its emote, `start` on the overlay clock (`performance.now`), `reduced` = static frame 0. */
+export type Wave = { seq: number; start: number; reduced: boolean };
+
+/** The wave frame at `now`, or null once the 1.2 s are over. Reduced motion: frame 0 for the whole emote. */
+export function waveFrame(w: Wave, now: number): 0 | 1 | null {
+  if (w.reduced) return 0;
+  const t = Math.max(0, now - w.start);
+  if (t >= WAVE_MS) return null;
+  return Math.floor(t / WAVE_FRAME_MS) % 2 === 0 ? 0 : 1;
+}
+
+/** A standing pose becomes the front-facing wave pose; every other pose, a missing wave, or a look without wave art keeps `base`. */
+export function wavingPose(
+  base: Pose,
+  look: CharacterLook,
+  manifest: SpriteManifest,
+  wave: Wave | undefined,
+  now: number,
+): Pose {
+  if (base.anim !== "stand" || !wave || !hasWave(look, manifest)) return base;
+  const frame = waveFrame(wave, now);
+  if (frame === null) return base;
+  return { anim: "wave", dir: "s", frame, ...(base.blink ? { blink: true } : {}) };
+}
+
+/** Changes exactly when some wave shows a different frame, so the overlay repaints only then. */
+export function waveFrameKey(waves: ReadonlyMap<string, Wave>, now: number): string {
+  return [...waves.keys()]
+    .sort()
+    .map((id) => waveFrame(waves.get(id)!, now) ?? "-")
+    .join(",");
+}
+
+/**
+ * The live waves by seat id. The start is the emote's start converted to the overlay clock, so every viewer shows the
+ * same phase; a re-read of the same `seq` keeps the previous start.
+ */
+export function wavesFrom(
+  emotes: Readonly<Record<string, SeatEmote>> | undefined,
+  prev: ReadonlyMap<string, Wave>,
+  reduced: boolean,
+  dateNow: number,
+  perfNow: number,
+): Map<string, Wave> {
+  const out = new Map<string, Wave>();
+  for (const [seatId, e] of Object.entries(emotes ?? {})) {
+    if (e.emote !== "wave") continue;
+    const old = prev.get(seatId);
+    const start = old?.seq === e.seq ? old.start : perfNow - (dateNow - e.startedAt);
+    out.set(seatId, { seq: e.seq, start, reduced });
+  }
+  return out;
+}
