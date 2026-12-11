@@ -162,6 +162,10 @@ export const API_ERROR_CODES = [
   "ai_quota",
   "ai_unavailable",
   "ai_bad_output",
+  "ai_not_configured",
+  "ai_prompt_invalid",
+  "room_occupied",
+  "ai_run_in_progress",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
@@ -178,5 +182,8 @@ export type ApiErrorBody = {
     remaining?: number | null;
     /** invalid_mission: the mission field that failed validation. */
     field?: string;
+    /** ai_prompt_invalid: the model's short reason (plain text) and the refused run's id. */
+    reason?: string;
+    runId?: string;
   };
 };

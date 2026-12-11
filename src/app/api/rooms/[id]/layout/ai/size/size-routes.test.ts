@@ -1,0 +1,135 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AI_FAILURE_CODES, aiFailureStatus } from "@/lib/ai/failure";
+import { getPool } from "@/server/db/pool";
+import { WITH_AUTH_MARK } from "@/server/http/with-auth";
+import { suggestRoomSize } from "@/server/layout-ai/size";
+import { POST } from "./route";
+
+vi.mock("@/server/db/pool", () => ({ getPool: vi.fn() }));
+vi.mock("@/server/layout-ai/size", () => ({ suggestRoomSize: vi.fn() }));
+
+const ISSUER = "https://api.mmlabs.online";
+const ID = "0b3f2c1e-5d4a-4b8e-9c7a-1f2e3d4c5b6a";
+const RUN = "7a1d9e2f-3c4b-4a5d-8e6f-0a1b2c3d4e5f";
+const route = (id = ID) => ({ params: Promise.resolve({ id }) });
+
+const fakeAuth = (roles: string[] = ["simap:admin"]) => {
+  vi.stubEnv("MM_IDENTITY_ISSUER", ISSUER);
+  globalThis.__simapAuth = {
+    issuer: ISSUER,
+    deps: {
+      verifier: {
+        verify: async () => ({
+          ok: true,
+          identity: { sub: "s1", email: "a@example.com", org: "o1", orgRoles: roles },
+        }),
+      },
+      memberGate: async () => "active" as const,
+      log: () => {},
+      superAdminRole: null,
+      accessAudit: async () => {},
+    },
+  };
+  vi.mocked(getPool).mockReturnValue({} as never);
+};
+const req = (method: string, body: unknown, type = "application/json") =>
+  new Request(`http://x/api/rooms/${ID}/layout/ai/size`, {
+    method,
+    headers: { authorization: "Bearer t", "content-type": type },
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.resetAllMocks();
+  globalThis.__simapAuth = undefined;
+});
+
+describe("AI size routes", () => {
+  it("POST goes through withAuth", () => {
+    for (const h of [POST]) {
+      expect((h as unknown as Record<symbol, unknown>)[WITH_AUTH_MARK]).toBe(true);
+    }
+  });
+
+  it("a Manager gets 403 forbidden from withAuth and no service runs", async () => {
+    fakeAuth(["simap:manager"]);
+    for (const r of [await POST(req("POST", { prompt: "x" }), route())]) {
+      expect(r.status).toBe(403);
+      expect(await r.json()).toEqual({ error: { code: "forbidden" } });
+    }
+    expect(suggestRoomSize).not.toHaveBeenCalled();
+  });
+
+  it("a non-uuid id is 404; bad JSON, wrong keys and an over-8 KB body are 400 with the field", async () => {
+    fakeAuth();
+    expect((await POST(req("POST", { prompt: "x" }), route("nope"))).status).toBe(404);
+    for (const body of ["{", "x".repeat(9000)]) {
+      const r = await POST(req("POST", body), route());
+      expect(r.status).toBe(400);
+      expect(await r.json()).toEqual({ error: { code: "invalid_request" } });
+    }
+    const p = await POST(req("POST", { prompt: "x", extra: 1 }), route());
+    expect(await p.json()).toEqual({ error: { code: "invalid_request", field: "body" } });
+    expect((await POST(req("POST", "{}", "text/plain"), route())).status).toBe(400);
+    expect(suggestRoomSize).not.toHaveBeenCalled();
+  });
+
+  it("503 without a pool", async () => {
+    fakeAuth();
+    vi.mocked(getPool).mockReturnValue(null as never);
+    expect((await POST(req("POST", { prompt: "x" }), route())).status).toBe(503);
+  });
+
+  it("POST: success, prompt_invalid body, and every refusal map to their status; never 401/403; no-store", async () => {
+    fakeAuth();
+    const size = {
+      runId: RUN,
+      w: 8,
+      h: 6,
+      adjusted: false,
+      reason: "r",
+      sizeReason: "s",
+      room: { w: 5, h: 5, saved: false, minW: 1, minH: 1, layoutVersion: 0 },
+    };
+    const cases: [unknown, number, unknown][] = [
+      [{ ok: true, value: size }, 200, size],
+      [
+        { ok: false, status: 422, code: "ai_prompt_invalid", reason: "poem", runId: RUN },
+        422,
+        { error: { code: "ai_prompt_invalid", reason: "poem", runId: RUN } },
+      ],
+      [
+        { ok: false, status: 409, code: "room_occupied" },
+        409,
+        { error: { code: "room_occupied" } },
+      ],
+      [
+        { ok: false, status: 409, code: "ai_run_in_progress" },
+        409,
+        { error: { code: "ai_run_in_progress" } },
+      ],
+      [
+        { ok: false, status: 409, code: "ai_not_configured" },
+        409,
+        { error: { code: "ai_not_configured" } },
+      ],
+      [{ ok: false, status: 404, code: "not_found" }, 404, { error: { code: "not_found" } }],
+      ...AI_FAILURE_CODES.map((code): [unknown, number, unknown] => [
+        { ok: false, status: aiFailureStatus(code), code },
+        aiFailureStatus(code),
+        { error: { code } },
+      ]),
+    ];
+    for (const [result, status, body] of cases) {
+      vi.mocked(suggestRoomSize).mockResolvedValueOnce(result as never);
+      const r = await POST(req("POST", { prompt: " hello " }), route());
+      expect(r.status).toBe(status);
+      expect([401, 403]).not.toContain(r.status);
+      expect(r.headers.get("cache-control")).toBe("no-store");
+      expect(await r.json()).toEqual(body);
+    }
+    const call = vi.mocked(suggestRoomSize).mock.calls[0];
+    expect(call.slice(2, 5)).toEqual([{ sub: "s1" }, ID, "hello"]);
+  });
+});
