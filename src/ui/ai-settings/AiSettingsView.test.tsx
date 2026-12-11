@@ -4,7 +4,7 @@ import { EMPTY_AI_SETTING, type AiSettingView } from "@/lib/ai-settings";
 import { apiErrorMessage } from "../copy/api";
 import { aiSettingsCopy } from "../copy/ai-settings";
 import { initialForm, type AiForm } from "./ai-settings-state";
-import { AiSettingsView, type AiViewState } from "./AiSettingsView";
+import { AiSettingsView, isButton, type AiViewState } from "./AiSettingsView";
 
 const noop = () => {};
 const render = (state: AiViewState, access: "ok" | "forbidden" = "ok") =>
@@ -133,5 +133,13 @@ describe("AiSettingsView", () => {
     for (const label of ["Loading models…", "Test connection", "Save", "Remove key"]) {
       expect(html).toMatch(new RegExp(`<button[^>]*disabled=""[^>]*>${label}<`));
     }
+  });
+});
+
+describe("key blur target", () => {
+  it("a blur toward a button is flagged, a plain blur or another element is not", () => {
+    expect(isButton({ tagName: "BUTTON" })).toBe(true);
+    expect(isButton(null)).toBe(false);
+    expect(isButton({ tagName: "INPUT" })).toBe(false);
   });
 });

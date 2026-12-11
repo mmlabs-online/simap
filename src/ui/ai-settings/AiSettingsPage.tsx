@@ -11,7 +11,7 @@ import {
   applyTest,
   canManageAi,
   initialForm,
-  isBusy,
+  shouldLoadOnBlur,
   runLoadModels,
   runRemove,
   runSave,
@@ -120,8 +120,8 @@ function AiFormPanel(props: { initial: AiSettingView; api: AiSettingsApi }) {
       onProvider={(p) => setForm((f) => selectProvider(f, p))}
       onModel={(model) => setForm((f) => setModel(f, model))}
       onKey={(apiKey) => setForm((f) => setKey(f, apiKey))}
-      onKeyBlur={() => {
-        if (form.models.dirty && form.apiKey !== "" && !isBusy(form)) loadModels();
+      onKeyBlur={(toButton) => {
+        if (shouldLoadOnBlur(form, toButton)) loadModels();
       }}
       onLoadModels={loadModels}
       onTest={() =>

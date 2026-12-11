@@ -4,6 +4,7 @@ import {
   type AiProvider,
   type AiSettingView,
 } from "@/lib/ai-settings";
+import type { AiModelOption } from "@/lib/ai/models";
 import { atLeastTier, type Tier } from "@/lib/tier";
 import type { AiSettingsResult } from "./ai-settings-api";
 
@@ -11,8 +12,6 @@ import type { AiSettingsResult } from "./ai-settings-api";
 export function canManageAi(tier: Tier | null | undefined): boolean {
   return tier ? atLeastTier(tier, "admin") : false;
 }
-
-export type AiModelOption = { id: string; label: string };
 
 export type AiModelsState = {
   provider: AiProvider;
@@ -71,13 +70,14 @@ export function initialForm(view: AiSettingView): AiForm {
   };
 }
 
-/** A provider change resets the model to that provider's first curated model, the list to curated and the test. */
+/** A provider change resets the model to that provider's first curated model, the list to curated, the test and the typed key (it belongs to the other provider). */
 export function selectProvider(f: AiForm, provider: AiProvider): AiForm {
   if (provider === f.provider) return f;
   return {
     ...f,
     provider,
     model: CURATED_MODELS[provider][0]!,
+    apiKey: "",
     models: curatedState(provider),
     test: IDLE_TEST,
   };
@@ -118,6 +118,10 @@ export const canLoadModels = (f: AiForm): boolean => !isBusy(f) && keyUsable(f);
 export const canTest = (f: AiForm): boolean => canLoadModels(f) && f.model !== "";
 
 export const canSave = (f: AiForm): boolean => !isBusy(f) && f.model !== "" && f.apiKey !== "";
+
+/** Load the list when the key field loses focus, unless focus moves to a button that acts on its own. */
+export const shouldLoadOnBlur = (f: AiForm, toButton: boolean): boolean =>
+  !toButton && f.models.dirty && f.apiKey !== "" && !isBusy(f);
 
 export const startLoadModels = (f: AiForm): AiForm => ({
   ...f,

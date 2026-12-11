@@ -28,7 +28,7 @@ export type AiSettingsViewProps = {
   onProvider: (p: AiProvider) => void;
   onModel: (m: string) => void;
   onKey: (k: string) => void;
-  onKeyBlur: () => void;
+  onKeyBlur: (toButton: boolean) => void;
   onLoadModels: () => void;
   onTest: () => void;
   onSave: () => void;
@@ -37,6 +37,10 @@ export type AiSettingsViewProps = {
 };
 
 /** The AI settings page body. Pure: data and handlers come from props. */
+/** True when focus moves to a button (duck-typed so it also runs without a DOM). */
+export const isButton = (target: unknown): boolean =>
+  (target as { tagName?: string } | null)?.tagName === "BUTTON";
+
 export function AiSettingsView(props: AiSettingsViewProps) {
   return (
     <div className="page-content flex flex-col gap-6">
@@ -180,7 +184,7 @@ function ReadyForm(props: AiSettingsViewProps & { form: AiForm }) {
           value={form.apiKey}
           disabled={busy}
           onChange={(e) => props.onKey(e.target.value)}
-          onBlur={props.onKeyBlur}
+          onBlur={(e) => props.onKeyBlur(isButton(e.relatedTarget))}
         />
         <p className="text-label text-text-secondary">{copy.keyHint}</p>
         {!keyUsable(form) && <p className="text-label text-text-secondary">{copy.noUsableKey}</p>}
@@ -192,7 +196,7 @@ function ReadyForm(props: AiSettingsViewProps & { form: AiForm }) {
           aria-busy={form.test.status === "testing"}
           onClick={props.onTest}
         >
-          {form.test.status === "testing" ? copy.testing : copy.test}
+          {copy.test}
         </Button>
         <p role="status" aria-live="polite" className="text-label text-text-secondary">
           {form.test.status === "testing"

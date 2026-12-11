@@ -45,10 +45,20 @@ function readKeyed(
   return { ok: true, r: body as Record<string, unknown> };
 }
 
-function readOptionalKey(r: Record<string, unknown>): { ok: boolean; apiKey?: string } {
+/** Deny-list only: a key prefix that plainly belongs to the other provider is never sent to this one. */
+const OTHER_PROVIDER_PREFIX: Record<AiProvider, string> = { gemini: "sk-ant-", anthropic: "AIza" };
+
+function readOptionalKey(
+  r: Record<string, unknown>,
+  provider: AiProvider,
+): { ok: boolean; apiKey?: string } {
   if (!("api_key" in r)) return { ok: true };
   const k = r.api_key;
-  return typeof k === "string" && API_KEY_RE.test(k) ? { ok: true, apiKey: k } : { ok: false };
+  return typeof k === "string" &&
+    API_KEY_RE.test(k) &&
+    !k.startsWith(OTHER_PROVIDER_PREFIX[provider])
+    ? { ok: true, apiKey: k }
+    : { ok: false };
 }
 
 const isProviderName = (v: unknown): v is AiProvider =>
@@ -64,7 +74,7 @@ export function validateAiModelsRequest(
   const b = readKeyed(body, ["provider"]);
   if (!b.ok) return b;
   if (!isProviderName(b.r.provider)) return { ok: false, field: "provider" };
-  const key = readOptionalKey(b.r);
+  const key = readOptionalKey(b.r, b.r.provider);
   if (!key.ok) return { ok: false, field: "api_key" };
   return {
     ok: true,
@@ -87,7 +97,7 @@ export function validateAiTestRequest(
   ) {
     return { ok: false, field: "model" };
   }
-  const key = readOptionalKey(b.r);
+  const key = readOptionalKey(b.r, provider);
   if (!key.ok) return { ok: false, field: "api_key" };
   return {
     ok: true,

@@ -16,6 +16,7 @@ import {
   selectProvider,
   setKey,
   setModel,
+  shouldLoadOnBlur,
   startLoadModels,
   startTest,
 } from "./ai-settings-state";
@@ -202,5 +203,20 @@ describe("ai-settings-state", () => {
     expect(g.test.status).toBe("idle");
     expect(setKey(f, "abc")).toMatchObject({ test: { status: "idle" }, models: { dirty: true } });
     expect(setModel(f, "gemini-x").test.status).toBe("idle");
+  });
+
+  it("selectProvider clears the typed key", () => {
+    const f = { ...initialForm(VIEW), apiKey: "x".repeat(24) };
+    expect(selectProvider(f, "anthropic").apiKey).toBe("");
+  });
+
+  it("shouldLoadOnBlur: only for a dirty, non-empty key, not busy, and not heading to a button", () => {
+    const base = { ...initialForm(VIEW), apiKey: "x".repeat(24) };
+    const dirty = { ...base, models: { ...base.models, dirty: true } };
+    expect(shouldLoadOnBlur(dirty, false)).toBe(true);
+    expect(shouldLoadOnBlur(dirty, true)).toBe(false);
+    expect(shouldLoadOnBlur(base, false)).toBe(false);
+    expect(shouldLoadOnBlur({ ...dirty, apiKey: "" }, false)).toBe(false);
+    expect(shouldLoadOnBlur({ ...dirty, status: "saving" }, false)).toBe(false);
   });
 });

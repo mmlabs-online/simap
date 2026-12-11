@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { CURATED_MODELS } from "@/lib/ai-settings";
 import {
   validateAiModelsRequest,
   validateAiSettingPut,
   validateAiTestRequest,
 } from "./ai-settings";
 
+const CURATED_GEMINI = CURATED_MODELS.gemini[0]!;
 const KEY = "k".repeat(24);
 const ok = { provider: "anthropic", model: "claude-sonnet-4-5", api_key: KEY };
 
@@ -122,5 +124,32 @@ describe("validateAiTestRequest", () => {
     for (const api_key of BAD_KEYS) {
       expect(validateAiTestRequest({ ...good, api_key })).toEqual({ ok: false, field: "api_key" });
     }
+  });
+});
+
+describe("keys of the other provider", () => {
+  const ANT = "sk-ant-" + "k".repeat(24);
+  const GEM = "AIza" + "k".repeat(24);
+  it("models and test reject them (api_key), and accept the matching provider", () => {
+    expect(validateAiModelsRequest({ provider: "gemini", api_key: ANT })).toEqual({
+      ok: false,
+      field: "api_key",
+    });
+    expect(validateAiModelsRequest({ provider: "anthropic", api_key: GEM })).toEqual({
+      ok: false,
+      field: "api_key",
+    });
+    const m = "claude-sonnet-4-5";
+    expect(validateAiTestRequest({ provider: "anthropic", model: m, api_key: GEM })).toEqual({
+      ok: false,
+      field: "api_key",
+    });
+    expect(validateAiModelsRequest({ provider: "anthropic", api_key: ANT }).ok).toBe(true);
+    expect(validateAiModelsRequest({ provider: "gemini", api_key: GEM }).ok).toBe(true);
+  });
+  it("test rejects a Claude key for gemini", () => {
+    expect(
+      validateAiTestRequest({ provider: "gemini", model: CURATED_GEMINI, api_key: ANT }),
+    ).toEqual({ ok: false, field: "api_key" });
   });
 });

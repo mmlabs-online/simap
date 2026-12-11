@@ -42,3 +42,22 @@ None.
 
 ### Scope self-check
 - Could the diff be smaller? No.
+
+## Rework 1 — 2026-12-11
+
+### Fixed
+- Reviewer Issue 1: the key view calls `onKeyBlur(isButton(e.relatedTarget))`; pure `shouldLoadOnBlur(f, toButton)` in `ai-settings-state.ts` is used by the page, so a blur toward Save/Test no longer starts a load.
+- Security 🟡2: `selectProvider` clears `apiKey`; `validateAiModelsRequest`/`validateAiTestRequest` reject gemini + `sk-ant-` and anthropic + `AIza` keys (`api_key` -> 422 `invalid_api_key`).
+- Nits: "Testing…" only in the status line; `AiModelOption` imported from `@/lib/ai/models`; comment on `input.apiKey ? … : {}`.
+
+### Tests added
+- `ai-settings-state.test.ts`: `shouldLoadOnBlur` truth table, `selectProvider` clears the key.
+- `AiSettingsView.test.tsx`: `isButton` (no DOM in Vitest, so the blur-target helper is tested instead of a rendered event).
+- `validate/ai-settings.test.ts`: other-provider prefix rejections and matching-provider accepts.
+
+### Checks
+- format:check, typecheck, check:layers (2242 files, no violations), build: exit 0
+- test: "Test Files 883 passed | 1 skipped (884); Tests 9062 passed | 7 skipped (9069)"
+
+### Follow-ups
+- F1 rate limiter stays open (D194). The earlier deviation about re-declaring `AiModelOption` no longer applies.

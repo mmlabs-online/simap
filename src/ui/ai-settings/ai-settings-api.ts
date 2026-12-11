@@ -71,6 +71,7 @@ export function createAiSettingsApi(fetcher: ApiFetch) {
           ...post,
           body: JSON.stringify({
             provider: input.provider,
+            // "" means no typed key: omit it so the server uses the stored key.
             ...(input.apiKey ? { api_key: input.apiKey } : {}),
           }),
         },
@@ -84,6 +85,7 @@ export function createAiSettingsApi(fetcher: ApiFetch) {
           body: JSON.stringify({
             provider: input.provider,
             model: input.model,
+            // "" means no typed key: omit it so the server uses the stored key.
             ...(input.apiKey ? { api_key: input.apiKey } : {}),
           }),
         },
