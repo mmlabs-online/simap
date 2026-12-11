@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { msUntilNextWorkDate, workDateUtc7 } from "./work-date";
+import { endOfWorkDate, msUntilNextWorkDate, workDateUtc7 } from "./work-date";
 
 describe("workDateUtc7", () => {
   it.each([
@@ -29,5 +29,17 @@ describe("msUntilNextWorkDate", () => {
 
   it("throws on an invalid Date", () => {
     expect(() => msUntilNextWorkDate(new Date("x"))).toThrow(RangeError);
+  });
+});
+
+describe("endOfWorkDate", () => {
+  it("2026-12-08 → 2026-12-08T17:00:00Z; workDateUtc7(end-1) is the same date, workDateUtc7(end) the next; malformed throws", () => {
+    const end = endOfWorkDate("2026-12-08");
+    expect(new Date(end).toISOString()).toBe("2026-12-08T17:00:00.000Z");
+    expect(workDateUtc7(new Date(end - 1))).toBe("2026-12-08");
+    expect(workDateUtc7(new Date(end))).toBe("2026-12-09");
+    expect(() => endOfWorkDate("2026-12-8")).toThrow(RangeError);
+    expect(() => endOfWorkDate("2026-13-45")).toThrow(RangeError);
+    expect(() => endOfWorkDate("")).toThrow(RangeError);
   });
 });

@@ -31,6 +31,8 @@ type AnnouncementsContextValue = {
   current: MemberAnnouncement | null;
   /** A current announcement this account has not closed. */
   visible: boolean;
+  /** The What's new dialog is open (auto popup or help entry): the cookie celebration waits for it (PTS-14). */
+  whatsNewOpen: boolean;
   close: () => void;
   /** Opens the current announcement in the dialog; changes no close state. */
   openWhatsNew: () => void;
@@ -41,6 +43,7 @@ type AnnouncementsContextValue = {
 const AnnouncementsContext = createContext<AnnouncementsContextValue>({
   current: null,
   visible: false,
+  whatsNewOpen: false,
   close: () => {},
   openWhatsNew: () => {},
   announceChanged: () => {},
@@ -131,8 +134,15 @@ export function AnnouncementsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ current, visible, close, openWhatsNew, announceChanged }),
-    [current, visible, close, openWhatsNew, announceChanged],
+    () => ({
+      current,
+      visible,
+      whatsNewOpen: dialogOpen || popupOpen,
+      close,
+      openWhatsNew,
+      announceChanged,
+    }),
+    [current, visible, dialogOpen, popupOpen, close, openWhatsNew, announceChanged],
   );
 
   return (

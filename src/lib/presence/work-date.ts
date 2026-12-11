@@ -16,3 +16,10 @@ export function msUntilNextWorkDate(now: Date): number {
   const into = (((t + OFFSET_MS) % DAY_MS) + DAY_MS) % DAY_MS;
   return DAY_MS - into;
 }
+
+/** D79: the UTC instant (ms) at which a work date (`YYYY-MM-DD`) ends, the next UTC+7 midnight. Throws on a malformed date. */
+export function endOfWorkDate(workDate: string): number {
+  const t = /^\d{4}-\d{2}-\d{2}$/.test(workDate) ? Date.parse(`${workDate}T00:00:00Z`) : Number.NaN;
+  if (Number.isNaN(t)) throw new RangeError("endOfWorkDate: malformed work date");
+  return t - OFFSET_MS + DAY_MS;
+}

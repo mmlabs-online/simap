@@ -14,6 +14,15 @@ export function formatPointsDate(date: string): string {
   return `${Number(m[3])} ${MONTHS[month - 1]} ${m[1]}`;
 }
 
+/** "2026-12-10" -> "10 Dec" (no year). Malformed input is returned as is. */
+export function formatDayMonth(date: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!m) return date;
+  const month = Number(m[2]);
+  if (month < 1 || month > 12) return date;
+  return `${Number(m[3])} ${MONTHS[month - 1]}`;
+}
+
 /** "2026-12" -> "Dec 2026". */
 export function formatMonth(month: string): string {
   const m = /^(\d{4})-(\d{2})$/.exec(month);

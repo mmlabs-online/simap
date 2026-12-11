@@ -111,8 +111,8 @@ async function errorBody(res: Response): Promise<Record<string, unknown>> {
   }
 }
 
-const query = (before?: string, extra = "") =>
-  `?${extra}limit=${POINTS_PAGE_DEFAULT}${before === undefined ? "" : `&before=${encodeURIComponent(before)}`}`;
+const query = (before?: string, extra = "", limit = POINTS_PAGE_DEFAULT) =>
+  `?${extra}limit=${limit}${before === undefined ? "" : `&before=${encodeURIComponent(before)}`}`;
 
 /** Points calls for the Points tab, the Members dialogs and the gate. Every method resolves and never throws. */
 export function createPointsMemberApi(fetcher: ApiFetch) {
@@ -163,8 +163,11 @@ export function createPointsMemberApi(fetcher: ApiFetch) {
   return {
     settings: () => call("/api/points/settings", readSettings),
     me: () => call("/api/points/me", readBalance),
-    myHistory: (before?: string) =>
-      call<PointsPage<PointsHistoryItem>>(`/api/points/me/history${query(before)}`, readPage),
+    myHistory: (before?: string, limit?: number) =>
+      call<PointsPage<PointsHistoryItem>>(
+        `/api/points/me/history${query(before, "", limit)}`,
+        readPage,
+      ),
     ranking: (which: RankingWhich) => call(`/api/points/ranking?month=${which}`, readRanking),
     limits: () => call("/api/points/limits", readLimits),
     granted: (memberId: string, before?: string) =>

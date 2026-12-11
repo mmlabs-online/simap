@@ -210,7 +210,7 @@ export async function disableRoom(
     }),
   );
   // The room's music stops after the commit (ROO-03, D173); a repeat finds it stopped and signals nothing.
-  if (r.ok) await stopRoomMusic(scope.orgId, id);
+  if (r.ok) await stopRoomMusic(db, scope, id);
   return r;
 }
 

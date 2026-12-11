@@ -231,7 +231,7 @@ describe("updateRoom: musicLounge (PRE-15)", () => {
     expect(upd[0]).toMatch(/^update rooms set music_lounge = \$3, updated_at = now\(\)/);
     expect(upd[1]).toEqual([scope.orgId, RID, true]);
     expect(audits(t)).toEqual([["room.music_lounge", { from: false, to: true }]]);
-    expect(marks).toHaveBeenCalledWith(scope.orgId, RID, true);
+    expect(marks).toHaveBeenCalledWith(expect.anything(), scope, RID, true);
     expect(marks).toHaveBeenCalledTimes(1);
   });
 
@@ -245,7 +245,7 @@ describe("updateRoom: musicLounge (PRE-15)", () => {
       ["room.update", { fields: ["name"] }],
       ["room.music_lounge", { from: true, to: false }],
     ]);
-    expect(marks).toHaveBeenCalledWith(scope.orgId, RID, false);
+    expect(marks).toHaveBeenCalledWith(expect.anything(), scope, RID, false);
   });
 
   it("flag equal to the current value alone: no update, no audit, no mark", async () => {

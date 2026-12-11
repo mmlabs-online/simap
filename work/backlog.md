@@ -363,7 +363,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-194 | Music costs schema: ledger sources, price settings and earned filters | MERGED | P3 | M | db, security, architecture | SIM-191 | plan-approval | 0 | 2026-12-10 |
 | SIM-195 | Lounge charge on add and upload | MERGED | P3 | M | api, security, architecture | SIM-194 | none | 0 | 2026-12-10 |
 | SIM-196 | Lounge member skip and refunds | MERGED | P3 | M | api, security, architecture | SIM-195 | none | 0 | 2026-12-10 |
-| SIM-196.1 | Lounge refunds on drop paths and day end | DONE | P3 | M | api, architecture | SIM-196 | none | 2 | 2026-12-11 |
+| SIM-196.1 | Lounge refunds on drop paths and day end | MERGED | P3 | M | api, architecture | SIM-196 | none | 2 | 2026-12-11 |
 | SIM-197 | Configurations → Cookies: music prices | MERGED | P3 | S | api, ui, security | SIM-194 | none | 0 | 2026-12-10 |
 | SIM-198 | Lounge panel: prices, balance and Skip | MERGED | P3 | M | ui, ux | SIM-196, SIM-197 | none | 0 | 2026-12-10 |
 | BUG-021 | "Back to my seat" sits under the chat beside Check out; "Export PNG" should be "Capture" | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-08 |
@@ -376,9 +376,9 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-023 | Admin announcement shows as a top banner strip, not a popup dialog | MERGED | P2 | M | ui, ux | — | none | 2 | 2026-12-10 |
 | BUG-024 | Header does not show the member's cookie balance | MERGED | P2 | S | ui, ux | — | none | 2 | 2026-12-10 |
 | BUG-025 | Check-in "Online" list rows look cluttered: uneven widths, wrapping seat codes, redundant status | MERGED | P2 | S | ui, ux | — | none | 1 | 2026-12-10 |
-| SIM-199 | Cookie rules page | BACKLOG | P3 | M | ui, ux | SIM-196.1 | none | 0 | 2026-12-11 |
+| SIM-199 | Cookie rules page | PLANNING | P3 | M | ui, ux | SIM-196.1 | none | 0 | 2026-12-11 |
 | SIM-200 | Cookie rules entry points | BACKLOG | P3 | S | ui, ux | SIM-199 | none | 0 | 2026-12-11 |
-| SIM-201 | Cookie celebration pop-up | PLANNING | P3 | M | ui, ux | SIM-190, BUG-023, BUG-024 | none | 0 | 2026-12-11 |
+| SIM-201 | Cookie celebration pop-up | MERGED | P3 | M | ui, ux | SIM-190, BUG-023, BUG-024 | none | 1 | 2026-12-11 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 

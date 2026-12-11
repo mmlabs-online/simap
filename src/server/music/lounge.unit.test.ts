@@ -287,19 +287,19 @@ describe("removeFromLounge", () => {
 
 describe("clears", () => {
   it("clearLounge signals only when the queue held items", async () => {
-    await clearLounge(ORG, ROOM, deps, lounge);
+    await clearLounge(db, scope, ROOM, deps, lounge);
     expect(signal).not.toHaveBeenCalled();
     seed([it1]);
-    await clearLounge(ORG, ROOM, deps, lounge);
+    await clearLounge(db, scope, ROOM, deps, lounge);
     expect(lounge.size()).toBe(0);
     expect(signal).toHaveBeenCalledTimes(1);
-    await clearLounge(ORG, ROOM, deps, lounge);
+    await clearLounge(db, scope, ROOM, deps, lounge);
     expect(signal).toHaveBeenCalledTimes(1);
   });
 
   it("dropJukebox also drops the lounge key", async () => {
     seed([it1]);
-    await dropJukebox(ORG, ROOM, deps, lounge);
+    await dropJukebox(db, scope, ROOM, deps, lounge);
     expect(lounge.size()).toBe(0);
     expect(signal).toHaveBeenCalledTimes(1);
   });
@@ -311,7 +311,8 @@ describe("syncLounges", () => {
     lounge.set(ORG, ROOM, s);
     lounge.set(ORG, ROOM2, s);
     lounge.set(OTHER, ROOM, s);
-    await syncLounges(scope, T2, deps, lounge);
+    tracks = tracks.map((t) => (t.id === T2 ? { ...t, hidden: true } : t));
+    await syncLounges(db, scope, T2, deps, lounge);
     expect(lounge.get(ORG, ROOM)?.items.map((x) => x.id)).toEqual(["i1"]);
     expect(lounge.get(ORG, ROOM2)?.items.map((x) => x.id)).toEqual(["i1"]);
     expect(lounge.get(OTHER, ROOM)).toBe(s);
@@ -327,7 +328,7 @@ describe("syncLounges", () => {
       },
     };
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
-    await expect(syncLounges(scope, T1, deps, bad as never)).resolves.toBeUndefined();
+    await expect(syncLounges(db, scope, T1, deps, bad as never)).resolves.toBeUndefined();
     err.mockRestore();
   });
 });
