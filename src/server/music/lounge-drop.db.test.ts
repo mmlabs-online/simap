@@ -212,7 +212,7 @@ describe("hide and delete", () => {
     expect(items(f).map((x) => x.id)).toEqual([c!.item.id]);
   });
 
-  it("delete (uploader's own): other members' items and the uploader's own item refunded", async () => {
+  it("delete (uploader's own item): the uploader's own playing item is refunded", async () => {
     const f = await fixture();
     await pool.query("update points_settings set music_queue_price = 4 where org_id = $1", [
       f.orgId,
@@ -241,6 +241,44 @@ describe("hide and delete", () => {
     expect(r.ok).toBe(true);
     expect(items(f).map((x) => x.trackId)).toEqual([filler]);
     expect(await rows(f)).toEqual([{ member_id: up.id, amount: itemUp.paid, ref: itemUp.id }]);
+  });
+
+  it("delete by uploader: another member's pending item full, another member's playing head half, queue empty", async () => {
+    const f = await fixture();
+    await pool.query("update points_settings set music_queue_price = 4 where org_id = $1", [
+      f.orgId,
+    ]);
+    const up = await f.member();
+    const x = await f.member();
+    const y = await f.member();
+    const upTrack = async (i: number, hash: string) =>
+      (
+        await pool.query(
+          `insert into music_tracks (org_id, title, artist, format, duration_ms, size_bytes, drive_file_id, etag,
+             licence_confirmed_by, licence_confirmed_at, uploaded_by)
+           values ($1, $2, 'A', 'mp3', 10000, 10, $3, $4, $5, now(), $5) returning id`,
+          [f.orgId, `U${i}`, `drive${randomUUID().replaceAll("-", "")}`, hash.repeat(64), up.sub],
+        )
+      ).rows[0].id as string;
+    const t1 = await upTrack(1, "e");
+    const t2 = await upTrack(2, "f");
+    expect((await add(f, x, t1)).ok).toBe(true);
+    expect((await add(f, y, t2)).ok).toBe(true);
+    const i1 = items(f).find((i) => i.trackId === t1)!;
+    const i2 = items(f).find((i) => i.trackId === t2)!;
+    f.clock.t += 500;
+    const drive = { get: async () => ({ deleteFile: async () => {} }) } as never;
+    const del = (t: string) =>
+      deleteTrack(pool, drive, f.scope, { sub: up.sub, isAdmin: false }, t);
+    expect((await del(t2)).ok).toBe(true);
+    expect(items(f).map((i) => i.id)).toEqual([i1.id]);
+    expect(await rows(f)).toEqual([{ member_id: y.id, amount: 4, ref: i2.id }]);
+    expect((await del(t1)).ok).toBe(true);
+    expect(items(f)).toEqual([]);
+    expect(await rows(f)).toEqual([
+      { member_id: x.id, amount: 2, ref: i1.id },
+      { member_id: y.id, amount: 4, ref: i2.id },
+    ]);
   });
 });
 
@@ -391,6 +429,10 @@ describe("day end", () => {
     expect(items(f).map((x) => x.trackId)).toEqual([t]);
     const got = await rows(f);
     expect(got.map((x) => x.ref).sort()).toEqual([b!.item.id, c!.item.id].sort());
+    expect(got).toEqual([
+      { member_id: b!.who.id, amount: 2, ref: b!.item.id },
+      { member_id: c!.who.id, amount: 4, ref: c!.item.id },
+    ]);
   });
 });
 

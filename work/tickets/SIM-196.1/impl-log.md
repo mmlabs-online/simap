@@ -38,3 +38,30 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No. Production changes are only what the plan lists.
 - Diff size: see `git show --stat`.
+
+## Attempt 2 (REWORK) — 2026-12-11
+
+### Files touched
+| File | Required because |
+|---|---|
+| `src/server/music/lounge-drop.db.test.ts` | Review issue 1 (AC1 delete-path evidence) and the add-path day-end nit |
+
+### Changes
+- New test "delete by uploader: another member's pending item full, another member's playing head half, queue empty": uploader adds T1, T2; x queues T1 (head), y queues T2 (pending); clock +500 ms; uploader deletes T2 (y refunded 4), then T1 (x refunded 2); queue empty.
+- Renamed the old test to "delete (uploader's own item): the uploader's own playing item is refunded".
+- Day-end-via-add test now also asserts amounts (b 2, c 4).
+- No production code changed; no real bug exposed.
+
+### Checks
+- format:check: clean; typecheck: clean; check:layers: clean; build: success
+- test: Test Files 821 passed | 1 skipped; Tests 8451 passed | 7 skipped
+- test:db: Test Files 68 passed; Tests 1117 passed
+
+### Out-of-plan files
+None.
+
+### Follow-ups
+None new.
+
+### Scope self-check
+Test-only diff.

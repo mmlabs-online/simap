@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | REWORK |
+| State | REVIEW |
 | Priority | P3 |
 | Size | M |
 | Areas | api, architecture |
 | Gate | none |
 | Depends on | SIM-196 |
 | Needs Ming | — |
-| Attempts | 1 |
+| Attempts | 2 |
 | Created | 2026-12-10 |
 | Claimed by | claude@2026-12-11T00:30Z |
 | PR | — |
