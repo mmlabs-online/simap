@@ -248,7 +248,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-119.2 | AI provider adapters for Claude and Gemini, model listing and test connection | PLANNING | P3 | M | architecture, api, security | SIM-119.1 | plan-approval | 0 | 2026-12-03 |
 | SIM-119.2b | AI settings routes for model listing and test connection, plus the Settings → AI model picker | BACKLOG | P3 | M | api, ui, security | SIM-119.1, SIM-119.2 | plan-approval | 0 | 2026-12-11 |
 | SIM-119.3 | AI layout plan schema, compiler and repair loop (pure lib) | MERGED | P3 | M | architecture | SIM-105 | plan-approval | 0 | 2026-12-03 |
-| SIM-119.3b | AI layout compiler and repair step (pure lib) | BACKLOG | P3 | M | architecture | SIM-119.3 | plan-approval | 0 | 2026-12-11 |
+| SIM-119.3b | AI layout compiler and repair step (pure lib) | IN_PROGRESS | P3 | M | architecture | SIM-119.3 | plan-approval | 0 | 2026-12-11 |
 | SIM-119.4 | AI layout runs: prompt check, size suggestion and layout generation route handlers | PLANNING | P3 | M | db, api, security | SIM-119.1, SIM-119.2, SIM-119.3 | plan-approval | 0 | 2026-12-03 |
 | SIM-119.4b | AI layout generate route with repair loop, deadline and degrade-to-last-compile | BACKLOG | P3 | M | api, security | SIM-119.4, SIM-119.3b | plan-approval | 0 | 2026-12-11 |
 | SIM-119.5 | Layout editor: "Generate with AI" two-step dialog with draft and "Another option" | PLANNING | P3 | M | ui, ux | SIM-119.4b | none | 0 | 2026-12-03 |
@@ -384,6 +384,9 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-200 | Cookie rules entry points | MERGED | P3 | S | ui, ux | SIM-199 | none | 1 | 2026-12-11 |
 | SIM-201 | Cookie celebration pop-up | MERGED | P3 | M | ui, ux | SIM-190, BUG-023, BUG-024 | none | 1 | 2026-12-11 |
 | BUG-026 | Cookie celebration pop-up does not open when a cookie notification arrives | DONE | P1 | S | ui, ux | SIM-201 | plan-approval | 0 | 2026-12-11 |
+| SIM-202 | Chat images: schema migration | PLANNING | P3 | S | db | — | plan-approval | 0 | 2026-12-11 |
+| SIM-203 | Chat images: validation, post and serve API | BACKLOG | P3 | M | api, security | SIM-202 | none | 0 | 2026-12-11 |
+| SIM-204 | Chat images: paste and drag-and-drop in the composer, image messages in chat | BACKLOG | P3 | M | ui, ux | SIM-203 | none | 0 | 2026-12-11 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
