@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | BACKLOG |
+| State | DONE |
 | Severity | S3 |
 | Priority | P2 |
 | Size | S |
@@ -13,7 +13,7 @@
 | Introduced in | unknown (SIM-112 for the layout test) |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-11 |
 | Claimed by | — |
 | PR | — |
@@ -56,6 +56,9 @@ Seen during batch 2026-12-11-2, not by Ming. Each test failed once and passed on
 - Test level: DB tests. Record the repeated-run evidence in impl-log.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-11, batch 2026-12-11-3): defaults accepted (D195).
+- Merge approved (2026-12-11, batch 2026-12-11-3).
 
 ## Handoff
 - 2026-12-11 — claude — BACKLOG; created from the batch 2026-12-11-2 follow-ups (Ming: "tạo ticket cho 4 mục đó luôn").
+- 2026-12-11 — claude — PLANNING → IN_PROGRESS → REVIEW → DONE (batch 2026-12-11-3). Planner (sonnet), implementer, reviewer (sonnet): PASS on attempt 1; security auditor: no 🔴, the 🟡 (product code unchanged) closed by the orchestrator's diff check. Test-only fix: ordered `audits()` rows; fixed fixture emails in `visWorld`; new D69 email-collision test and tied-name paging test. Follow-ups: non-hex `addMember` fixture emails; `pnpm test:db` ignores file args. Next: PR, CI, merge (Merge approved, D195).

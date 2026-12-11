@@ -1399,8 +1399,12 @@ describe("seat sets in the layout (db)", () => {
       ...over,
     });
     const audits = async (o: O, action: string) =>
-      (await run("select * from audit_log where org_id = $1 and action = $2", [o.orgId, action]))
-        .rows;
+      (
+        await run(
+          "select * from audit_log where org_id = $1 and action = $2 order by created_at, id",
+          [o.orgId, action],
+        )
+      ).rows;
 
     it("switch: id, code, occupant and devices are kept and seat_set_id is the target (desk+chair → chair-only at the old chair spot)", async () => {
       const o = await setRoom();
