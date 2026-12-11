@@ -7,6 +7,7 @@ import type { MapView } from "@/lib/sprites/map-view";
 import { useList } from "../groups/useList";
 import { createMapItemsApi } from "../mapItems/map-items-api";
 import { createSeatSetsApi } from "../mapItems/seat-sets-api";
+import { createAiSettingsApi } from "../ai-settings/ai-settings-api";
 import { useMapItems } from "../mapItems/useMapItems";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { roomlayoutCopy } from "../copy/roomlayout";
@@ -19,6 +20,8 @@ import { useSession } from "../session";
 import { editorGate } from "./editor-page";
 import { EditorGateView } from "./EditorViews";
 import { LayoutEditor } from "./LayoutEditor";
+import { createLayoutAiApi } from "./layout-ai-api";
+import { useAiSetting } from "./useAiSetting";
 import { useCatalogImages } from "./useCatalogImages";
 import { MEDIA } from "@/lib/breakpoints";
 
@@ -55,6 +58,9 @@ function AdminEditor({ roomCode, backHref }: { roomCode: string; backHref: strin
   const seatsApi = useMemo(() => createSeatsApi(apiFetch), [apiFetch]);
   const mapItemsApi = useMemo(() => createMapItemsApi(apiFetch), [apiFetch]);
   const palette = useMapItems(mapItemsApi);
+  const aiApi = useMemo(() => createLayoutAiApi(apiFetch), [apiFetch]);
+  const aiSettingsApi = useMemo(() => createAiSettingsApi(apiFetch), [apiFetch]);
+  const aiSetting = useAiSetting(aiSettingsApi);
   const seatSetsApi = useMemo(() => createSeatSetsApi(apiFetch), [apiFetch]);
   const seatSets = useList(seatSetsApi.list);
   const rooms = useRooms(roomsApi);
@@ -84,6 +90,8 @@ function AdminEditor({ roomCode, backHref }: { roomCode: string; backHref: strin
         roomId={roomId}
         roomCode={roomCode}
         seatsApi={seatsApi}
+        aiApi={aiApi}
+        aiSetting={aiSetting}
         palette={palette}
         seatSets={seatSets}
         catalogImages={catalogImages}

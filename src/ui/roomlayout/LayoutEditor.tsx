@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { aiButtonState, roomHasOccupant } from "@/lib/layout-editor/ai-gate";
 import {
   editorFlags,
   editorItems,
@@ -26,7 +27,7 @@ import { runSave } from "@/lib/layout-editor/save-run";
 import { isTextField, keyAction } from "@/lib/layout-editor/shortcuts";
 import { currentFloor, draftToRoomLayout } from "@/lib/layout-editor/draft";
 import { draftWarnings } from "@/lib/layout-editor/reachability";
-import { roomDetailHref } from "@/lib/nav";
+import { AI_SETTINGS_PATH, roomDetailHref } from "@/lib/nav";
 import { placedArtEntries, type ArtImageEntry } from "@/lib/sprites/item-art";
 import type { SeatSetDto } from "@/lib/seat-sets/types";
 import type { Zoom } from "@/lib/sprites/layout";
@@ -37,13 +38,17 @@ import type { SeatsApi } from "../seats/seats-api";
 import type { CatalogImages } from "./catalog-images";
 import { EditorCanvas } from "./EditorCanvas";
 import { EditorInspector } from "./EditorInspector";
+import { LayoutAiDialog } from "./LayoutAiDialog";
 import { EditorToolbar } from "./EditorToolbar";
 import { EditorWarnings } from "./EditorWarnings";
 import { EditorStatusLine, LeaveDialog, SaveErrorBanner } from "./EditorViews";
 import { FloorPicker } from "./FloorPicker";
 import { Palette, PlacePanel } from "./Palette";
 import { ShortcutList } from "./ShortcutList";
+import type { LayoutAiApi } from "./layout-ai-api";
+import type { AiSettingHook } from "./useAiSetting";
 import { useAtlas } from "./useAtlas";
+import { useLayoutAiRun } from "./useLayoutAiRun";
 import { useLeaveGuard } from "./useLeaveGuard";
 
 type Props = {
@@ -51,6 +56,9 @@ type Props = {
   roomId: string;
   roomCode: string;
   seatsApi: SeatsApi;
+  aiApi: LayoutAiApi;
+  /** The org's AI setting (the button gate). */
+  aiSetting: AiSettingHook;
   catalogImages?: CatalogImages;
   /** The org's map item catalog for the palette and the sizes. */
   palette: Pick<MapItemsState, "status" | "items" | "reload">;
@@ -68,6 +76,8 @@ export function LayoutEditor({
   roomId,
   roomCode,
   seatsApi,
+  aiApi,
+  aiSetting,
   catalogImages,
   palette,
   seatSets,
@@ -151,6 +161,16 @@ export function LayoutEditor({
   const saving = state.save.status === "saving";
   const guard = useLeaveGuard(flags.dirty);
   const draft = state.history.present;
+  const occupied = useMemo(() => roomHasOccupant(view.seatViews), [view]);
+  const ai = useLayoutAiRun({ roomId, api: aiApi, editor: { state, dispatch }, onReload });
+  const aiState = aiButtonState({
+    readOnly: state.readOnly,
+    setting: aiSetting,
+    occupied,
+    running: ai.running,
+    saving,
+    dirty: flags.dirty,
+  });
   const warnings = useMemo(() => draftWarnings(draft, state.specs), [draft, state.specs]);
   const { tool } = state;
   const frozen = state.readOnly || saving;
@@ -235,7 +255,7 @@ export function LayoutEditor({
           },
           // The canvas stops keys while a gesture runs, so none reach this handler then.
           {
-            dialogOpen: guard.pending !== null,
+            dialogOpen: guard.pending !== null || ai.s.open,
             gesturing: false,
             armed: tool !== null,
             hasSelection: state.selection.length > 0,
@@ -258,6 +278,12 @@ export function LayoutEditor({
         onBack={() => guard.request(backHref)}
         onUndo={() => dispatch({ type: "undo" })}
         onSave={() => void save()}
+        ai={{
+          state: aiState,
+          onOpen: ai.actions.open,
+          onSettings: () => guard.request(AI_SETTINGS_PATH),
+          onRetry: aiSetting.reload,
+        }}
       />
       {state.save.status === "error" && (
         <SaveErrorBanner
@@ -343,6 +369,16 @@ export function LayoutEditor({
           <ShortcutList />
         </div>
       </div>
+      <LayoutAiDialog
+        s={ai.s}
+        waitPhase={ai.waitPhase}
+        actions={ai.actions}
+        onReload={onReload}
+        onSettings={() => {
+          ai.actions.close({ reload: false });
+          guard.request(AI_SETTINGS_PATH);
+        }}
+      />
       <LeaveDialog open={guard.pending !== null} onStay={guard.stay} onLeave={guard.leave} />
     </div>
   );

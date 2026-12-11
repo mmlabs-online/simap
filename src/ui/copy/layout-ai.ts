@@ -56,6 +56,7 @@ export const layoutAiCopy = {
       above_max: "This is larger than the room can be.",
     },
     changePrompt: "Change description",
+    minimum: (w: number, h: number) => `Smallest size: ${w} × ${h}`,
   },
   ready: {
     saved: (w: number, h: number) => `Room size saved: ${w} × ${h}`,
@@ -68,10 +69,12 @@ export const layoutAiCopy = {
     ],
     patience: "This can take up to 2 minutes.",
     stopHint: "You can stop waiting. Nothing changes in the room until you save.",
+    background: "If you stop waiting, the AI may still finish in the background.",
   },
   result: {
     title: "Draft summary",
     option: (n: number, total: number) => `Option ${n} of ${total}`,
+    showing: (n: number, total: number) => `Showing option ${n} of ${total}`,
     another: "Another option",
     degraded: {
       deadline: "This draft was cut short to stay in time. Check it carefully.",
