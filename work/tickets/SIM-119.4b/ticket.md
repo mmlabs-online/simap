@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-11 |
-| Claimed by | claude@2026-12-11T09:14Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -54,3 +54,10 @@ Admins get an unsaved AI-generated draft layout for a room, after the size step,
 
 ## Handoff
 - 2026-12-11 — claude — BACKLOG; created from the SIM-119.4 split (batch 2026-12-11-1).
+- 2026-12-11 — claude (batch 2026-12-11-2) — DONE. Added `POST /api/rooms/[id]/layout/ai/generate`:
+  - size-run prompt lookup (org, room, actor, 24 h);
+  - lease, then the repair loop (≤ 2 repairs, 120 s deadline, `{enums:false}` fallback);
+  - degrade to the last compile;
+  - stale guard at recording (409 `layout_stale`);
+  - run and audit rows.
+  Review PASS on the first pass. Security: no 🔴/🟡; 🟢1 applied after PASS (a run row on throw, round-0 deadline guard). Agent calls: consult 1, planner 1, implementer 2, reviewer 1, security 1. Tier medium, merge approved (D194). Open: M-193 (the proxy timeout may lower `T_TOTAL_MS`).

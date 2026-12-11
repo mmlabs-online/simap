@@ -59,3 +59,13 @@ None from this reviewer's side (the orchestrator copies 🔴 findings from `revi
 
 ### Follow-ups (out of scope)
 - M-193: adjust `T_TOTAL_MS` once the production proxy timeout is known.
+
+## Addendum (orchestrator, 2026-12-11): post-PASS polish 156e8686
+- Security 🟢1 applied:
+  - the call timeout is clamped to at least 1 ms;
+  - round 0 is refused as `provider_error`/`deadline` when less than the minimum call time is left;
+  - a throw after the lease is taken (provider call, renew) now leaves a best-effort `provider_error`/`internal` run row before rethrowing; the lease is still released in `finally`.
+- 3 new unit tests.
+- Reviewer nit 1: `WARNING_CODES` `satisfies` `AiWarning["code"]`, so drift is a type error.
+- Security 🟢2 (up to 4 calls with the enums fallback) matches the approved plan (AC 7). 🟢3 (`tried` not stored) matches D194. The per-org limiter and `lease_lost` are follow-ups.
+- Checks re-run by the implementer: format:check, typecheck, check:layers, test (9141 passed), build and test:db (1182 passed) are all green. The verdict stays PASS.
