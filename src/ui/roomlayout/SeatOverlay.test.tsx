@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import type { SeatBubble } from "@/lib/chat/bubbles";
 import type { RoomLayout, SeatView } from "@/lib/sprites/layout";
 import { buildDrawList } from "@/lib/sprites/placement";
 import type { SpriteManifest } from "@/lib/sprites/types";
@@ -8,7 +9,7 @@ import { screenEdge, screenRect } from "@/lib/sprites/zoom";
 import { GAP, TAG_H, tagWidth } from "@/lib/sprites/tag-layout";
 import type { SeatShape } from "@/lib/seat-sets/shape";
 import { roomlayoutCopy } from "../copy/roomlayout";
-import { SeatOverlay } from "./SeatOverlay";
+import { SeatOverlay, bubbleWidth } from "./SeatOverlay";
 
 const manifest = JSON.parse(
   readFileSync(new URL("../../../public/sprites/office.json", import.meta.url), "utf8"),
@@ -165,7 +166,7 @@ describe("SeatOverlay presence view (D80, D77)", () => {
 
   it('vacant seat: no always-visible tag, no seat bubble, label ends "here, away from seat", no away ring', () => {
     const html = renderAlways(
-      { vacant: new Set(["b"]), bubbles: { b: "hello there" } },
+      { vacant: new Set(["b"]), bubbles: { b: { text: "hello there", image: false } } },
       { a: "away", b: "present" },
     );
     expect(visibleTags(html)).toHaveLength(0);
@@ -223,7 +224,10 @@ describe("SeatOverlay presence view (D80, D77)", () => {
   });
 
   it("a seated bubble with room above sits above the tag block (does not cross the tag or pill)", () => {
-    const html = renderAlways({ statuses: { b: "busy" }, bubbles: { b: "hello" } });
+    const html = renderAlways({
+      statuses: { b: "busy" },
+      bubbles: { b: { text: "hello", image: false } },
+    });
     const num = (re: RegExp) => Number(re.exec(html)![1]);
     const pillTop = num(/data-status-pill="busy"[^>]*style="left:[\d.-]+px;top:([\d.-]+)px/);
     const bubbleTop = num(/data-bubble=""[^>]*style="left:[\d.-]+px;top:([\d.-]+)px/);
@@ -363,14 +367,19 @@ describe("SeatOverlay presence view (D80, D77)", () => {
   });
 
   describe("bubbles", () => {
-    const renderB = (zoom: number, bubbles: Record<string, string>) =>
+    const renderB = (zoom: number, bubbles: Record<string, string | SeatBubble>) =>
       renderToStaticMarkup(
         <SeatOverlay
           list={buildDrawList(layout, views, manifest)}
           views={views}
           zoom={zoom}
           tags="always"
-          bubbles={bubbles}
+          bubbles={Object.fromEntries(
+            Object.entries(bubbles).map(([k, v]) => [
+              k,
+              typeof v === "string" ? { text: v, image: false } : v,
+            ]),
+          )}
         />,
       );
     // The outer bubble span up to its text; the class and inline style sit on the opening tag.
@@ -383,6 +392,17 @@ describe("SeatOverlay presence view (D80, D77)", () => {
       expect(b).toContain("pointer-events-none");
       expect(b).toContain("Xin chào");
       expect(b).not.toContain("tabindex");
+    });
+    it("an image bubble shows the pixel icon and Image, no <img>", () => {
+      const html = renderB(2, { a: { text: "", image: true } });
+      const b = /<span[^>]*data-bubble=""[\s\S]*?data-bubble-text=""[\s\S]*?<\/span><\/span>/.exec(
+        html,
+      )![0];
+      expect(b).toContain("<svg");
+      expect(b).toContain("data-bubble-icon");
+      expect(b).toContain("Image");
+      expect(b).not.toContain("<img");
+      expect(bubbleWidth("", true)).toBeGreaterThan(bubbleWidth("Image"));
     });
     it("position follows zoom, class (font size) does not", () => {
       const at = (z: number) => bubbleOf(renderB(z, { b: "hi" }))!;

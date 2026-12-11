@@ -181,4 +181,59 @@ describe("chat-api", () => {
       await fake(() => jsonRes({ error: { code: "not_found" } }, 404)).api.remove("r1", "9"),
     ).toEqual({ ok: false, code: "not_found" });
   });
+
+  it("postImage sends the raw bytes with the mime type and request id", async () => {
+    const msg = { id: "5" };
+    const a = fake(() => jsonRes({ message: msg }, 201));
+    const bytes = new Uint8Array([1, 2, 3]);
+    const r = await a.api.postImage("r/1", bytes, "image/png", "req-1");
+    expect(r).toEqual({ ok: true, value: { message: msg } });
+    expect(a.calls[0][0]).toBe("/api/rooms/r%2F1/chat/images?requestId=req-1");
+    expect(a.calls[0][1]?.method).toBe("POST");
+    expect(a.calls[0][1]?.headers).toEqual({ "content-type": "image/png" });
+    expect(a.calls[0][1]?.body).toBe(bytes);
+    expect(
+      (await fake(() => jsonRes({ message: msg }, 200)).api.postImage("r", bytes, "image/png", "x"))
+        .ok,
+    ).toBe(true);
+  });
+  it("postImage returns a 429 retryAfterS and a 409 code", async () => {
+    const limited = () =>
+      new Response(JSON.stringify({ error: { code: "too_many_messages" } }), {
+        status: 429,
+        headers: { "retry-after": "2" },
+      });
+    expect(await fake(limited).api.postImage("r", new Uint8Array(), "image/png", "x")).toEqual({
+      ok: false,
+      code: "too_many_messages",
+      retryAfterS: 2,
+    });
+    const full = () => jsonRes({ error: { code: "chat_images_full" } }, 409);
+    expect(await fake(full).api.postImage("r", new Uint8Array(), "image/png", "x")).toEqual({
+      ok: false,
+      code: "chat_images_full",
+    });
+  });
+  it("image returns a PNG or JPEG blob, else null", async () => {
+    const png = () =>
+      new Response(new Uint8Array([1]), { headers: { "content-type": "image/png" } });
+    const a = fake(png);
+    const blob = await a.api.image("r1", "7");
+    expect(blob?.type).toBe("image/png");
+    expect(a.calls[0][0]).toBe("/api/rooms/r1/chat/images/7");
+    expect(a.calls[0][1]?.method).toBe("GET");
+    expect(await fake(() => jsonRes({}, 404)).api.image("r1", "7")).toBeNull();
+    expect(
+      await fake(() => new Response("x", { headers: { "content-type": "text/html" } })).api.image(
+        "r1",
+        "7",
+      ),
+    ).toBeNull();
+    const boom = {
+      api: createChatApi((async () => {
+        throw new Error("x");
+      }) as unknown as ApiFetch),
+    };
+    expect(await boom.api.image("r1", "7")).toBeNull();
+  });
 });

@@ -13,6 +13,8 @@ import { presenceCopy } from "../copy/presence";
 import { ThanksButton, type ThanksControl } from "../kudos/ThanksButton";
 import { MessageActions } from "./MessageActions";
 import { ChatAvatar } from "./ChatAvatar";
+import { ImageMessage } from "./ImageMessage";
+import type { ChatImages } from "./useChatImages";
 import type { ChatScroll } from "./useChatScroll";
 
 function dayText(day: DayLabel): string {
@@ -73,7 +75,9 @@ function MessageRow({
   thank,
   revealed,
   onReveal,
+  images,
 }: {
+  images?: ChatImages;
   message: ChatMessageDto;
   own: boolean;
   viewerId: string | null;
@@ -156,7 +160,7 @@ function MessageRow({
         >
           <div
             data-mentions-viewer={forViewer ? "" : undefined}
-            className={`min-w-0 max-w-full rounded-lg border px-3 py-2 ${
+            className={`min-w-0 max-w-full rounded-lg border ${message.image && !message.deleted ? "p-1" : "px-3 py-2"} ${
               message.deleted ? "border-dashed " : ""
             }${
               forViewer
@@ -169,6 +173,14 @@ function MessageRow({
           >
             {message.deleted ? (
               <p className="text-label italic text-text-secondary">{chatCopy.deleted}</p>
+            ) : message.image ? (
+              <ImageMessage
+                messageId={message.id}
+                width={message.image.width}
+                height={message.image.height}
+                label={chatCopy.imageLabel(name, checkinTime(message.createdAt))}
+                images={images}
+              />
             ) : (
               <p className={BODY_CLASS}>
                 {forViewer && <span className="sr-only">{chatCopy.mentionsYou}</span>}
@@ -213,6 +225,7 @@ export function RoomChat({
   actions,
   thank,
   photoUrl,
+  images,
   onRetry,
   onLoadOlder,
 }: {
@@ -238,6 +251,8 @@ export function RoomChat({
   thank?: ThanksControl;
   /** The author's photo URL, or null; absent = the pixel head everywhere. */
   photoUrl?: (author: ChatMessageDto["author"]) => string | null;
+  /** Blob URLs of image messages; absent = placeholders only. */
+  images?: ChatImages;
   onRetry: () => void;
   onLoadOlder: () => void;
 }) {
@@ -317,6 +332,7 @@ export function RoomChat({
                   photoUrl={photoUrl}
                   actions={actions}
                   thank={thank}
+                  images={images}
                   revealed={revealedId === m.id}
                   onReveal={(id) => setRevealedId((cur) => toggleReveal(cur, id))}
                 />

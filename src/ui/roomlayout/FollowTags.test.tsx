@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import type { SeatBubble } from "@/lib/chat/bubbles";
 import type { PresenceStatus } from "@/lib/presence/status";
 import { FollowTags, newFollowStore } from "./FollowTags";
 
@@ -8,7 +9,7 @@ const render = (
   seats: {
     id: string;
     name: string;
-    bubble?: string;
+    bubble?: SeatBubble;
     status?: PresenceStatus;
     emote?: { emote: "wave"; seq: number };
   }[],
@@ -29,7 +30,7 @@ describe("FollowTags", () => {
 
   it("a bubble only for a follower with text; z-index below the open tags (no z-30)", () => {
     const html = render([
-      { id: "a", name: "A", bubble: "Xin chào" },
+      { id: "a", name: "A", bubble: { text: "Xin chào", image: false } },
       { id: "b", name: "B" },
     ]);
     expect(html.match(/data-follow-bubble=/g)).toHaveLength(1);
@@ -37,8 +38,15 @@ describe("FollowTags", () => {
     expect(html).not.toContain("z-30");
   });
 
+  it("an image follow bubble shows the pixel icon and Image, no <img>", () => {
+    const html = render([{ id: "a", name: "A", bubble: { text: "", image: true } }]);
+    expect(html).toContain("data-bubble-icon");
+    expect(html).toContain("Image");
+    expect(html).not.toContain("<img");
+  });
+
   it("markup carries no transform and starts invisible (positions are written imperatively)", () => {
-    const html = render([{ id: "a", name: "A", bubble: "hi" }]);
+    const html = render([{ id: "a", name: "A", bubble: { text: "hi", image: false } }]);
     expect(html).not.toContain("transform:");
     expect(html).not.toContain("translate3d");
     expect(html.match(/ invisible /g)).toHaveLength(2);

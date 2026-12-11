@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMentionPayload, excerpt } from "./payload";
+import { buildMentionPayload, excerpt, messageExcerpt } from "./payload";
 
 const cp = (s: string) => [...s].length;
 
@@ -52,5 +52,18 @@ describe("buildMentionPayload", () => {
     ]);
     expect(JSON.stringify(p).length).toBeLessThan(1024);
     expect(p).toMatchObject({ v: 1, type: "chat_mention", org: "o", sender: input.senderName });
+  });
+});
+
+describe("messageExcerpt", () => {
+  it("is [Image] for an image message and excerpt() otherwise", () => {
+    expect(messageExcerpt("", true)).toBe("[Image]");
+    expect(messageExcerpt("a  b")).toBe("a b");
+    expect(messageExcerpt("a  b", false)).toBe("a b");
+  });
+  it("buildMentionPayload uses [Image] with hasImage", () => {
+    const base = { orgId: "o", roomId: "r", roomName: "R", messageId: "1", senderName: "S" };
+    expect(buildMentionPayload({ ...base, body: "", hasImage: true }).body).toBe("[Image]");
+    expect(buildMentionPayload({ ...base, body: "hi" }).body).toBe("hi");
   });
 });

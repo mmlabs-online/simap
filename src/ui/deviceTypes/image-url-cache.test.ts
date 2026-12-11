@@ -114,3 +114,21 @@ describe("createImageUrlCache", () => {
     expect(s.load).toHaveBeenCalledTimes(3);
   });
 });
+
+describe("status", () => {
+  it("is none, loading, ready or failed", async () => {
+    const { cache, pending } = setup();
+    const a = t("a");
+    const b = t("b");
+    expect(cache.status(a)).toBe("none");
+    cache.sync([a, b]);
+    expect(cache.status(a)).toBe("loading");
+    pending[0]!.resolve(blob);
+    pending[1]!.resolve(null);
+    await flush();
+    expect(cache.status(a)).toBe("ready");
+    expect(cache.status(b)).toBe("failed");
+    expect(cache.status({ ...a, imageVersion: 2 })).toBe("none");
+    expect(cache.status(t("a", 1, false))).toBe("none");
+  });
+});
