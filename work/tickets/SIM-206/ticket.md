@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | api |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-11 |
-| Claimed by | claude@2026-12-11T14:33Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -48,3 +48,4 @@ Spec LAY-08; D114 (one run per room, best effort); SIM-119.4b review nit 3 and s
 
 ## Handoff
 - 2026-12-11 — claude — BACKLOG; created from the batch 2026-12-11-2 follow-ups (Ming: "tạo ticket cho 4 mục đó luôn").
+- 2026-12-11 — claude (batch 2026-12-11-3) — DONE. A failed lease renewal during generate now records degraded `lease_lost` (no migration); the reader and the dialog note cover it. Review PASS on the first pass; security found no 🔴, one optional 🟡 (existing behaviour). Agent calls: planner 1, implementer 1, reviewer 1, security 1 (fast lane). Tier medium, merge approved (D195).
