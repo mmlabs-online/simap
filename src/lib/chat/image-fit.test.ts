@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { JPEG_QUALITIES } from "@/lib/photo-crop";
-import { fitChatImage, fitSize, thumbSize } from "./image-fit";
+import { fitChatImage, fitSize, thumbBox, thumbSize } from "./image-fit";
 
 const bytes = (n: number) => new Uint8Array(n);
 const MB = 1_048_576;
@@ -22,6 +22,16 @@ describe("thumbSize", () => {
     expect(thumbSize(100, 50)).toEqual({ width: 100, height: 50 });
     expect(thumbSize(300, 3000)).toEqual({ width: 24, height: 240 });
     expect(thumbSize(1, 5000)).toEqual({ width: 1, height: 240 });
+  });
+});
+
+describe("thumbBox", () => {
+  it("gives the capped width and the capped aspect ratio", () => {
+    expect(thumbBox(480, 240)).toEqual({ width: 240, aspectRatio: "240 / 120" });
+    expect(thumbBox(100, 50)).toEqual({ width: 100, aspectRatio: "100 / 50" });
+    expect(thumbBox(300, 3000)).toEqual({ width: 24, aspectRatio: "24 / 240" });
+    expect(thumbBox(1, 5000)).toEqual({ width: 1, aspectRatio: "1 / 240" });
+    expect(thumbBox(240, 240)).toEqual({ width: 240, aspectRatio: "240 / 240" });
   });
 });
 

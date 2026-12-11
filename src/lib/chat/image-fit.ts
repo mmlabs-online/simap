@@ -22,6 +22,15 @@ export const fitSize = (w: number, h: number) => scaled(w, h, CHAT_IMAGE_MAX_EDG
 /** The list box: at most 240 x 240 px, aspect kept, never upscaled, each side at least 1. */
 export const thumbSize = (w: number, h: number) => scaled(w, h, CHAT_THUMB_MAX);
 
+/**
+ * The list box as CSS: the capped width in px plus the aspect ratio of the capped size, so a box clamped by its
+ * container (`max-width: 100%`) keeps its shape and its height follows the width.
+ */
+export function thumbBox(w: number, h: number): { width: number; aspectRatio: string } {
+  const t = thumbSize(w, h);
+  return { width: t.width, aspectRatio: `${t.width} / ${t.height}` };
+}
+
 export type ChatFit =
   | { ok: true; bytes: Uint8Array; mime: "image/png" | "image/jpeg" }
   | { ok: false; code: "image_too_large" | "image_invalid" };
