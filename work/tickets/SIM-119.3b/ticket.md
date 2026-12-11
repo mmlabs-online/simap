@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | architecture |
@@ -48,3 +48,4 @@ Split from SIM-119.3 (slice B of its plan, batch 2026-12-11-1).
 
 ## Handoff
 - 2026-12-11 — claude — BACKLOG; created from the SIM-119.3 split proposal (batch 2026-12-11-1).
+- 2026-12-11 — claude (batch 2026-12-11-1) — DONE. Compiler, walls, desks, repair implemented; review PASS (3 🟢 nits). Agent calls: planner 1 (reused SIM-119.3 consult), implementer 1, reviewer 1. Next: PR, auto-merge (medium, Merge approved). Follow-ups: too_few_desks counts as a ModelError field; hidden-set unplaced seats vs layout_item_hidden (SIM-119.4/119.5); wall-hung items on the ring; direct test for the gate drop-and-retry path.
