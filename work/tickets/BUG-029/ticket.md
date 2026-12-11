@@ -56,6 +56,8 @@ Seen during batch 2026-12-11-2, not by Ming. Each test failed once and passed on
 - Test level: DB tests. Record the repeated-run evidence in impl-log.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-11, batch 2026-12-11-3): defaults accepted (D195).
+- Merge approved (2026-12-11, batch 2026-12-11-3).
 
 ## Handoff
 - 2026-12-11 — claude — BACKLOG; created from the batch 2026-12-11-2 follow-ups (Ming: "tạo ticket cho 4 mục đó luôn").
