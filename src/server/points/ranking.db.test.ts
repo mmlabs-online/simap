@@ -180,6 +180,24 @@ describe("readRanking (db)", () => {
     expect(r.ok && r.value.own).toBeNull();
   });
 
+  it("Admins (members.tier) are not listed; an Admin viewer gets no own row (D187)", async () => {
+    const s = await setup();
+    const boss = await member(s.orgId, "Boss");
+    const mgr = await member(s.orgId, "Mgr");
+    const usr = await member(s.orgId, "Usr");
+    await earn(s.orgId, boss.id, 90);
+    await earn(s.orgId, mgr.id, 20);
+    await earn(s.orgId, usr.id, 10);
+    await pool.query("update members set tier = 'admin' where id = $1", [boss.id]);
+    await pool.query("update members set tier = 'manager' where id = $1", [mgr.id]);
+    const r = await readRanking(pool, s.scope, usr.sub, "member", "current", NOW);
+    expect(r.ok && names(r.value)).toEqual(["Mgr", "Usr"]);
+    expect(r.ok && r.value.own).toEqual({ rank: 2, points: 10 });
+    const asAdmin = await readRanking(pool, s.scope, boss.sub, "member", "current", NOW);
+    expect(asAdmin.ok && names(asAdmin.value)).toEqual(["Mgr", "Usr"]);
+    expect(asAdmin.ok && asAdmin.value.own).toBeNull();
+  });
+
   it("another org's members and rows never appear", async () => {
     const a = await setup();
     const b = await setup();

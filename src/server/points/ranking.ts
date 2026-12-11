@@ -9,7 +9,6 @@ import {
 } from "@/lib/points/ranking";
 import { readLookOptions } from "@/server/character-options/look-options";
 import { orgQuery, type OrgScope } from "@/server/http/org-scope";
-import { myMemberId } from "@/server/notifications/read";
 import { NOT_EARNED_SQL } from "@/server/points/balance";
 import { POINTS_OFF, type PointsOff } from "@/server/points/history";
 import { readPointsSettings } from "@/server/points/settings";
@@ -26,12 +25,34 @@ export const RANKING_SQL = `with e as (
         group by member_id having sum(amount) > 0)
      select m.id, m.display_name, m.pixel_look_v2, e.earned
        from e join members m on m.org_id = $1 and m.id = e.member_id
-      where m.status = 'active' and m.left_org_at is null and m.removal_requested_at is null`;
+      where m.status = 'active' and m.left_org_at is null and m.removal_requested_at is null
+        and m.tier is distinct from 'admin'`;
+
+/**
+ * The caller's member id for the own-rank row; null for the super-admin grant and for an Admin (`members.tier`), who
+ * is not ranked (D187). The tier snapshot only hides the row; it authorizes nothing (R6, D127).
+ */
+async function rankedMemberId(
+  db: Db,
+  scope: OrgScope,
+  sub: string,
+  access: Access,
+): Promise<string | null> {
+  if (access === "super_admin") return null;
+  const { rows } = await orgQuery<{ id: string; tier: string | null }>(
+    db,
+    scope,
+    "select id, tier from members where org_id = $1 and sub = $2",
+    [sub],
+  );
+  const r = rows[0];
+  return r && r.tier !== "admin" ? r.id : null;
+}
 
 /**
  * PTS-08 / OQ-151: the top 10 members of the token's org by points earned in the UTC+7 month, and the caller's own
  * rank. Earned = every row except spends and their refunds (`purchase`, music rows); a reversal counts in the month of the row it reverses (`earn_month`,
- * OQ-149). Only active members that are not leaving are listed (as the auto-award rules). Read only; one org-scoped
+ * OQ-149). Only active members that are not leaving are listed (as the auto-award rules), and never Admins (`members.tier`, D187). Read only; one org-scoped
  * query (R6); no member id, email or timestamp leaves this function (PTS-10).
  */
 export async function readRanking(
@@ -45,7 +66,7 @@ export async function readRanking(
   if (!(await readPointsSettings(db, scope)).enabled) return POINTS_OFF;
   const month = rankingMonth(which, now);
   const { rows } = await orgQuery<Row>(db, scope, RANKING_SQL, [month]);
-  const me = await myMemberId(db, scope, sub, access);
+  const me = await rankedMemberId(db, scope, sub, access);
   const byId = new Map(rows.map((r) => [r.id, r]));
   const { top, own } = topAndOwn(
     rankRows(rows.map((r) => ({ memberId: r.id, displayName: r.display_name, earned: r.earned }))),
