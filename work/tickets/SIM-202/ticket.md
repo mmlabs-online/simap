@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | db |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-11 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/439 |
 
 ## Goal
 Give room chat the storage it needs for pasted and dropped images: image bytes in Postgres beside their message, deleted with it in the same transaction, so later tickets can post and serve chat images without Drive.
@@ -51,6 +51,13 @@ Give room chat the storage it needs for pasted and dropped images: image bytes i
 - Manual: `pnpm migrate` on a local DB with existing chat data, then `pnpm schema:check`.
 
 ## Notes / answers from Ming
+- 2026-12-11 Ming: "duyệt plan SIM-202, theo khuyến nghị" — Plan approved (2026-12-11): C1 two migration files, C2 body exactly '', C3 nullable `request_id` + partial unique index, C4 `has_image` stays true after unsend, C5 index INCLUDE size_bytes / external storage / keep constraint name.
 Ming, 2026-12-11: "theo architect, giữ mặc định, tạo ticket và mở PR" (D192): bytes in Postgres in `chat_image`, departing from D61 for chat images only.
 
 ## Handoff
+
+### 2026-12-11 — claude — DONE
+- Agent calls: 5, tokens ~313k total (database-optimizer×1 default 49k, planner×1 default 92k, implementer×1 default 69k, reviewer×1 default 58k, security-ai-generated-code-auditor×1 default 46k)
+- Done: two-file chat images migration (plan approved by Ming), schema-check stages + section 40, DB test; review attempt 1 PASS, security review no blockers. PR #439.
+- In progress / next: Ming checks production chat_message size before release and merges PR #439; then SIM-203.
+- Gotchas: checks ran against a local throwaway Postgres 16 started in the container (DATABASE_URL inline, no .env file).

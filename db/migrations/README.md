@@ -338,3 +338,23 @@ The app never migrates.
   Expand-only; the previous image never writes a music source or reads the columns. Rollback note: forward-only; a
   later migration drops the three columns and the range check; the source and sign checks must keep `checkin` and the
   four music sources while such rows exist.
+- Chat images (SIM-202, `20261211150000_chat_images.sql` + `20261211150100_chat_images_validate.sql`; PRE-08 *Images*,
+  D192, OQ-221/222/223): adds `chat_message.has_image boolean not null default false` (stays true after unsend, SYS-03)
+  and `chat_message.request_id uuid null` (image posts only) with `chat_message_request_check` (`request_id is null or
+  has_image`) and the partial unique `chat_message_org_author_request_key (org_id, author_id, request_id) where
+  request_id is not null` (D168 replay; use `on conflict (org_id, author_id, request_id) where request_id is not null`).
+  The body check is swapped in two files because the migrator runs each file in one transaction: file 1 adds
+  `chat_message_body_v2_check` and the request check `not valid` (no scan under ACCESS EXCLUSIVE); file 2 validates both
+  (SHARE UPDATE EXCLUSIVE, writes continue), drops the old body check and renames v2 to `chat_message_body_check`. A live
+  row with `has_image` has `body = ''`, a live text row keeps 1-500 code points, a deleted row keeps `body = ''`. New
+  table `chat_image (org_id, message_id, mime, width, height, size_bytes, sha256, bytes, created_at)`: primary key
+  `(org_id, message_id)` (one image per message), `chat_image_message_fkey (org_id, message_id)` to `chat_message
+  (org_id, id)` on delete cascade (a message delete, an unsend delete by SIM-203, and a room delete or disable remove
+  the image in the same transaction), checks for mime (png/jpeg), dims (1-2048), size (1-1048576 and `octet_length(bytes)`)
+  and a 32-byte sha256, `bytes` stored `external`, and `chat_image_org_created_idx (org_id, created_at) include
+  (size_bytes)`. For SIM-203/204: never `select *` from `chat_image`, fetch `bytes` only in the GET route, pass bytes as
+  a `Buffer` parameter, write `chat_image.created_at` equal to the message's `created_at`, and make the org sweep delete
+  the message (not only the image row). Expand-only; the previous image ignores the table and columns (it shows an image
+  message with an empty body and its unsend leaves the image row until the 7-day sweep cascades it). Rollback note:
+  forward-only; a later migration drops the table, the index, the request check and the two columns and narrows the body
+  check back, only after image rows are deleted.
