@@ -66,3 +66,7 @@ Reason: review.md issues 1-3 and nits (review-security.md findings 1-2, note 3).
 
 ### Out-of-plan files
 None. Follow-ups: unchanged.
+
+## Merge with main (orchestrator, 2026-12-11)
+- SIM-202 (#439) merged `20261211150000_chat_images.sql` and `20261211150100_chat_images_validate.sql`, and took schema-check section 40. The migrator refuses a migration older than the newest applied one (`db/migrator.js:75`), so this ticket's migration is renamed to `20261211160000_org_ai_settings.sql`. Its schema-check section is now **41**, and its "later run" check reads `laterOnly`. The README and `db/ai-keyring.test.ts` references are updated.
+- Re-run after the merge: format:check, typecheck, check:layers, test (8708 passed), build, migrate:smoke, schema:check (section 41 passes) and test:db (1129 passed) are all green.

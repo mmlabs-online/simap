@@ -106,3 +106,10 @@ None. `review-security.md` has no 🔴 findings. Its two 🟡 findings are copie
 - Issue 3 (key input autocomplete): fixed. The input uses `autoComplete="new-password"`, `data-1p-ignore`, `data-lpignore="true"` and a non-credential name.
 - Nit: `authTagLength: 16` is now pinned.
 - Checks re-run by the implementer: format:check, typecheck, check:layers, test (8658 passed), build, migrate:smoke, schema:check and test:db (1123 passed) are all green. Verdict stays PASS.
+
+## Addendum (orchestrator, 2026-12-11): 🟡 findings fixed in 68aa599c; merge with main
+- Issue 1 (schema-check types): fixed. Each column's name → type:nullable is compared, independent of row order.
+- Issue 2 (rotation counted a current-version row without decrypting it): fixed. Every row is trial-decrypted first; tests cover the same id with a different key (failed 1) and a dropped connection at `begin`.
+- Issue 3 (key input autocomplete): fixed. The input uses `autoComplete="new-password"`, `data-1p-ignore`, `data-lpignore="true"` and a non-credential name.
+- Nit: `authTagLength: 16` is now pinned.
+- After merging main: the migration is renamed to `20261211160000_org_ai_settings.sql` (it must sort after SIM-202's chat_images migrations), and schema-check section 40 → 41. All checks were re-run green (see impl-log). Verdict stays PASS.
