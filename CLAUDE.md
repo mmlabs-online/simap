@@ -38,7 +38,7 @@ Do not change the stack without Ming's explicit decision.
 - R6 Every org table has `org_id`; every query of org data is scoped by the verified token's `org` claim and roles come
   only from `org_roles`, except the D86 super-admin grant (`org_access == "super_admin"` + configured role in `roles`),
   which gives Admin in the token's `org` only (D5, D75). `members.tier` is a role snapshot used only to choose
-  notification recipients; it is never read for authorization (D127).
+  notification recipients and to leave Admins out of the cookie ranking (D187); it is never read for authorization (D127).
   Points data (ledger, settings, missions, kudos, unlocks) is org data under R6: no server query reads or sums it
   across orgs; an account's own cross-org total is assembled in the browser from per-org calls with each org's token
   (D161).
