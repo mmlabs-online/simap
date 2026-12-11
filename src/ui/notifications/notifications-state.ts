@@ -29,12 +29,12 @@ export function notificationHref(
     case "seat_request_approved":
     case "seat_assigned": {
       const room = n.payload.room;
-      if (!room) return PORTAL;
+      if (!room) return portalTabHref(PORTAL, "seat");
       return checkinRoomHref(CHECKIN_PATH, room, n.payload.seat || null);
     }
     case "seat_request_rejected":
     case "seat_released":
-      return PORTAL;
+      return portalTabHref(PORTAL, "seat");
     case "device_transfer_waiting":
     case "device_return_confirmed":
     case "device_extension_approved":

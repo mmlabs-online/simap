@@ -7,7 +7,8 @@ import type { PointsGate } from "../points/points-gate-state";
 import type { DeviceRowHandlers } from "../devices/device-actions";
 import type { PatchOutcome } from "../org/profile-form";
 
-export const PORTAL_TABS = ["seat", "devices", "profile", "points"] as const;
+/** Profile first and the default (Ming, 2026-12-10). */
+export const PORTAL_TABS = ["profile", "seat", "devices", "points"] as const;
 export type PortalTab = (typeof PORTAL_TABS)[number];
 export const DEFAULT_PORTAL_TAB: PortalTab = PORTAL_TABS[0];
 
@@ -27,7 +28,7 @@ export type PortalView =
   | { kind: "pending" }
   | { kind: "tab"; tab: PortalTab; tabs: readonly PortalTab[] };
 
-/** `?tab=points` waits (no My seat flash) until the points gate has answered; other URLs never wait. */
+/** `?tab=points` waits (no Profile flash) until the points gate has answered; other URLs never wait. */
 export function resolvePortalView(values: string[], gate: PointsGate): PortalView {
   if (gate === "unknown" && values.length === 1 && values[0] === "points") {
     return { kind: "pending" };

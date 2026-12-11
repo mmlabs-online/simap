@@ -49,14 +49,14 @@ describe("notificationHref", () => {
     expect(odd).not.toContain("#");
     expect(odd).not.toContain(" ");
   });
-  it("room missing or empty goes to /portal; seat missing keeps ?room= only", () => {
-    expect(notificationHref(item({ payload: {} }))).toBe("/portal");
-    expect(notificationHref(item({ payload: { room: "", seat: "A" } }))).toBe("/portal");
+  it("room missing or empty goes to My seat; seat missing keeps ?room= only", () => {
+    expect(notificationHref(item({ payload: {} }))).toBe("/portal?tab=seat");
+    expect(notificationHref(item({ payload: { room: "", seat: "A" } }))).toBe("/portal?tab=seat");
     expect(notificationHref(item({ payload: { room: "R1" } }))).toBe("/checkin?room=R1");
   });
-  it("seat_request_rejected and seat_released go to /portal", () => {
-    expect(notificationHref(item({ kind: "seat_request_rejected" }))).toBe("/portal");
-    expect(notificationHref(item({ kind: "seat_released" }))).toBe("/portal");
+  it("seat_request_rejected and seat_released go to My seat", () => {
+    expect(notificationHref(item({ kind: "seat_request_rejected" }))).toBe("/portal?tab=seat");
+    expect(notificationHref(item({ kind: "seat_released" }))).toBe("/portal?tab=seat");
   });
   it("device_* with a device entity goes to /devices/<id> (encoded); other entity to the devices tab", () => {
     for (const kind of [

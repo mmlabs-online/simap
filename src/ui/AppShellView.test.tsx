@@ -67,6 +67,14 @@ describe("AppShellView", () => {
     expect(without).not.toContain(shellCopy.actions.switchOrg);
   });
 
+  it("the header avatar and role badge link to My Portal → Profile; none when signed out", () => {
+    const html = render("user");
+    const link = /<a [^>]*data-header-profile[^>]*>[\s\S]*?<\/a>/.exec(html)?.[0] ?? "";
+    expect(link).toContain('href="/portal"');
+    expect(link).toContain(`aria-label="${shellCopy.actions.profile}"`);
+    expect(link).toContain('title="an.nguyen@example.invalid"');
+    expect(render(null)).not.toContain("data-header-profile");
+  });
   it("photoUrl renders the header avatar as an img; no photoUrl keeps the initials", () => {
     const shell = (photoUrl?: string | null) =>
       renderToStaticMarkup(

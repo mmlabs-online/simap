@@ -76,7 +76,7 @@ describe("NotificationBellView", () => {
       newIds: new Set(["a"]),
     });
     expect(html).toContain('href="/checkin?room=R1&amp;seat=A-01"');
-    expect(html).toContain('href="/portal"');
+    expect(html).toContain('href="/portal?tab=seat"');
     expect(html.split("<a ").length - 1).toBe(2);
     expect(html).toContain(notificationsCopy.unknown);
     expect(html.split(`>${notificationsCopy.newChip}<`).length - 1).toBe(1);

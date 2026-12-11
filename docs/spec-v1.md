@@ -920,12 +920,14 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 
 **POR-01 Page and tabs**
 - [ ] My Portal is in the nav for every tier (SHL-01). The three tabs are horizontal, keyboard-operable and
-  addressable by URL (e.g. `?tab=seat|devices|profile`); the default tab is My seat. Works at 390 px.
+  addressable by URL (e.g. `?tab=seat|devices|profile`). Order: Profile, My seat, My devices; the default tab (bare
+  `/portal`) is Profile (Ming, 2026-12-10; was My seat). Seat notifications link to `?tab=seat`. The header avatar and
+  role badge link to My Portal → Profile. Works at 390 px.
 - [ ] The My Portal nav badge counts, for the caller only: transfers waiting for their confirmation, their overdue
   devices, and their seat requests decided (approved or rejected) since they last opened the My seat tab (OQ-59, D74).
 - [ ] The old `/requests` URL redirects client-side to `/portal?tab=seat`, so old links keep working (D74).
 - [ ] While points are on for the org (PTS-02), My Portal gets a fourth tab **Cookies** (`?tab=points`; the label was
-  "Points" until D179, the URL keeps its code name) after Profile, with the cookie card and history of PTS-05. While points are off the tab, its URL (falls back to My seat) and every
+  "Points" until D179, the URL keeps its code name) last, with the cookie card and history of PTS-05. While points are off the tab, its URL (falls back to Profile) and every
   points control are absent.
 - [ ] Every tab reads only the caller's own member (token `sub` + `org`, R6); there is no way to open another
   member's portal.
@@ -937,7 +939,7 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   (`/checkin?room=<room code>&seat=<seat code>`, SEA-05 URL; D108, for every tier, since `/rooms/<code>` has no map).
 - [ ] Lists the member's seat requests with status (REG-02): pending ones can be cancelled (D24). This is the only
   place a member sees their own requests (D74).
-- [ ] Opening the My seat tab (including landing on My Portal, whose default tab is My seat) marks the member's
+- [ ] Opening the My seat tab (`?tab=seat`; landing on bare My Portal opens Profile) marks the member's
   request decisions as seen, using the existing mark-seen API; this clears the decision part of the My Portal badge
   (D74). The other tabs do not mark decisions seen.
 - [ ] "Release seat" releases an occupied seat without approval after a confirmation (REG-03; DEV-06 runs).
