@@ -25,26 +25,37 @@ export type Db = TxPool & Query;
 
 export type Refusal = {
   ok: false;
-  status: 404 | 422 | 429;
-  code: "not_found" | "not_allowed" | "too_many_messages" | "room_disabled" | "invalid_mention";
+  status: 404 | 409 | 422 | 429;
+  code:
+    | "not_found"
+    | "not_allowed"
+    | "too_many_messages"
+    | "too_many_images"
+    | "chat_images_full"
+    | "room_disabled"
+    | "invalid_mention";
   /** Whole seconds, set with 429. */
   retryAfterS?: number;
 };
 export type Result<T> = { ok: true; value: T } | Refusal;
 
-const refusal = (status: Refusal["status"], code: Refusal["code"], retryAfterS?: number): Refusal =>
+export const refusal = (
+  status: Refusal["status"],
+  code: Refusal["code"],
+  retryAfterS?: number,
+): Refusal =>
   retryAfterS === undefined
     ? { ok: false, status, code }
     : { ok: false, status, code, retryAfterS };
 
 /** Thrown inside a transaction to roll it back and answer with a domain refusal. */
-class Abort extends Error {
+export class Abort extends Error {
   constructor(readonly refusal: Refusal) {
     super("abort");
   }
 }
 
-async function inTx<T>(pool: Db, fn: (c: TxClient) => Promise<T>): Promise<Result<T>> {
+export async function inTx<T>(pool: Db, fn: (c: TxClient) => Promise<T>): Promise<Result<T>> {
   try {
     return { ok: true, value: await withTx(pool, fn) };
   } catch (err) {
@@ -53,7 +64,7 @@ async function inTx<T>(pool: Db, fn: (c: TxClient) => Promise<T>): Promise<Resul
   }
 }
 
-type MessageRow = {
+export type MessageRow = {
   id: string;
   author_id: string;
   display_name: string;
@@ -65,9 +76,12 @@ type MessageRow = {
   deleted: boolean;
   has_seat: boolean;
   mentions: ChatMention[];
+  has_image: boolean;
+  image_width: number | null;
+  image_height: number | null;
 };
 
-const toDto = (r: MessageRow, opts: LookOptions): ChatMessageDto => ({
+export const toDto = (r: MessageRow, opts: LookOptions): ChatMessageDto => ({
   id: r.id,
   author: {
     memberId: r.author_id,
@@ -81,16 +95,38 @@ const toDto = (r: MessageRow, opts: LookOptions): ChatMessageDto => ({
   body: r.deleted ? null : r.body,
   deleted: r.deleted,
   mentions: r.deleted ? [] : r.mentions,
+  image:
+    r.deleted || r.image_width === null || r.image_height === null
+      ? null
+      : { width: r.image_width, height: r.image_height },
 });
 
 /** Per-room advisory xact lock; take it before `nextval` so ids and `del_seq` commit in order per room (A2, A8). */
-async function lockRoom(c: Query, scope: OrgScope, roomId: string): Promise<void> {
+export async function lockRoom(c: Query, scope: OrgScope, roomId: string): Promise<void> {
   await orgQuery(
     c,
     scope,
     `select pg_advisory_xact_lock(hashtextextended('simap.chat:' || r.id::text, 0))
      from rooms r where r.org_id = $1 and r.id = $2`,
     [roomId],
+  );
+}
+
+/** Deletes the room's expired messages, at most `cleanupBatch` per post (images go by cascade). */
+export async function sweepRoom(
+  c: Query,
+  scope: OrgScope,
+  roomId: string,
+  now: Date,
+): Promise<void> {
+  await orgQuery(
+    c,
+    scope,
+    `delete from chat_message where org_id = $1 and id in (
+       select id from chat_message
+       where org_id = $1 and room_id = $2 and created_at <= $3::timestamptz - interval '7 days'
+       order by id limit ${CHAT_LIMITS.cleanupBatch} for update skip locked)`,
+    [roomId, now.toISOString()],
   );
 }
 
@@ -193,15 +229,7 @@ export function postMessage(
       );
     }
     await notifyRoom(c, scope, roomId, "chat");
-    await orgQuery(
-      c,
-      scope,
-      `delete from chat_message where org_id = $1 and id in (
-         select id from chat_message
-         where org_id = $1 and room_id = $2 and created_at <= $3::timestamptz - interval '7 days'
-         order by id limit ${CHAT_LIMITS.cleanupBatch} for update skip locked)`,
-      [roomId, now.toISOString()],
-    );
+    await sweepRoom(c, scope, roomId, now);
     const { rows } = await orgQuery<MessageRow>(
       c,
       scope,
@@ -384,6 +412,12 @@ export function deleteMessage(
       "delete from chat_message_mention where org_id = $1 and message_id = $2::bigint returning member_id",
       [messageId],
     );
+    await orgQuery(
+      c,
+      scope,
+      "delete from chat_image where org_id = $1 and message_id = $2::bigint",
+      [messageId],
+    );
     await dropUnsentMentionNotifications(
       c,
       scope,
@@ -396,7 +430,7 @@ export function deleteMessage(
       action: "chat.message.delete",
       entity: "room",
       entityId: roomId,
-      meta: { messageId, authorId: row.author_id, own },
+      meta: { messageId, authorId: row.author_id, own, hadImage: row.has_image },
     });
     await notifyRoom(c, scope, roomId, "chat");
     const { rows: after } = await orgQuery<MessageRow>(

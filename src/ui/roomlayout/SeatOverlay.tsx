@@ -1,3 +1,4 @@
+import type { SeatBubble } from "@/lib/chat/bubbles";
 import type { PresenceStatus } from "@/lib/presence/status";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
 import type { SeatView } from "@/lib/sprites/layout";
@@ -14,6 +15,7 @@ import {
   PILL_H,
   type PlacedTag,
 } from "@/lib/sprites/tag-layout";
+import { chatCopy } from "../copy/chat";
 import { presenceCopy } from "../copy/presence";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import { StatusPill } from "../presence/StatusPill";
@@ -52,17 +54,57 @@ const BUBBLE_CHAR_W = 7;
 /** Horizontal padding inside the cloud (px-6 on both sides): the scallops eat into the box. */
 const BUBBLE_PAD = 48;
 const BUBBLE_GAP = 2;
-/** The cloud's width for a text, capped. */
-export const bubbleWidth = (text: string) =>
-  Math.min(BUBBLE_MAX_W, text.length * BUBBLE_CHAR_W + BUBBLE_PAD);
+/** Width of the pixel picture icon and the gap after it in an image bubble. */
+const BUBBLE_ICON_W = 20;
+/** The cloud's width for a text (or, for an image bubble, the icon and "Image"), capped. */
+export const bubbleWidth = (text: string, image = false) =>
+  Math.min(
+    BUBBLE_MAX_W,
+    (image ? chatCopy.imageBubble.length : text.length) * BUBBLE_CHAR_W +
+      BUBBLE_PAD +
+      (image ? BUBBLE_ICON_W : 0),
+  );
+
+/** 8 x 8 pixel picture: frame, sun and hills, drawn in code with `currentColor`. */
+const PIXEL_PICTURE: readonly [number, number, number, number][] = [
+  [0, 0, 8, 1],
+  [0, 7, 8, 1],
+  [0, 1, 1, 6],
+  [7, 1, 1, 6],
+  [5, 2, 1, 1],
+  [2, 5, 1, 1],
+  [3, 4, 1, 1],
+  [4, 5, 1, 1],
+  [5, 4, 1, 1],
+  [6, 5, 1, 1],
+];
+
+function PixelPicture() {
+  return (
+    <svg
+      aria-hidden="true"
+      data-bubble-icon=""
+      viewBox="0 0 8 8"
+      width={14}
+      height={14}
+      shapeRendering="crispEdges"
+      fill="currentColor"
+      className="mr-1 inline-block align-text-bottom"
+    >
+      {PIXEL_PICTURE.map(([x, y, w, h]) => (
+        <rect key={`${x}:${y}`} x={x} y={y} width={w} height={h} />
+      ))}
+    </svg>
+  );
+}
 /** Two lines of caption text in the cloud plus the two-circle tail; a seat nearer the top gets its bubble below. */
 export const BUBBLE_H = 84;
 
 type BoxPx = { left: number; top: number; w: number; h: number };
 
 /** Where a seat's bubble goes: its left, width, whether it sits above the character, and the rect it covers. */
-function bubbleRect(text: string, box: BoxPx, area: { w: number; h: number }, top = box.top) {
-  const width = bubbleWidth(text);
+function bubbleRect(bubble: SeatBubble, box: BoxPx, area: { w: number; h: number }, top = box.top) {
+  const width = bubbleWidth(bubble.text, bubble.image);
   const left = Math.max(0, Math.min(box.left + box.w / 2 - width / 2, area.w - width));
   const above = top >= BUBBLE_H + BUBBLE_GAP;
   const rect: Rect = {
@@ -101,7 +143,7 @@ export function CloudTail({ x, below }: { x: number; below: boolean }) {
 }
 
 /** The scalloped cloud with its text (no position): shared by the seat bubble and the follow bubble. */
-export function CloudBody({ text }: { text: string }) {
+export function CloudBody({ text, image = false }: { text: string; image?: boolean }) {
   return (
     <span className="relative block px-6 py-4 text-center text-caption break-words text-text-primary">
       <svg
@@ -119,7 +161,14 @@ export function CloudBody({ text }: { text: string }) {
         />
       </svg>
       <span data-bubble-text="" className="relative">
-        {text}
+        {image ? (
+          <>
+            <PixelPicture />
+            {chatCopy.imageBubble}
+          </>
+        ) : (
+          text
+        )}
       </span>
     </span>
   );
@@ -130,18 +179,18 @@ export function CloudBody({ text }: { text: string }) {
  * character. Decorative: the chat list is the readable copy.
  */
 function Bubble({
-  text,
+  bubble,
   box,
   area,
   top = box.top,
 }: {
-  text: string;
+  bubble: SeatBubble;
   box: BoxPx;
   area: { w: number; h: number };
   /** Where the bubble's bottom is anchored: the seat box top, or the top of the tag block when higher. */
   top?: number;
 }) {
-  const { width, left, above } = bubbleRect(text, box, area, top);
+  const { width, left, above } = bubbleRect(bubble, box, area, top);
   // Tail over the character's centre, kept inside the cloud's rounded ends.
   const tailX = Math.max(16, Math.min(box.left + box.w / 2 - left - 3, width - 22));
   return (
@@ -156,7 +205,7 @@ function Bubble({
       }}
     >
       {!above && <CloudTail x={tailX} below={false} />}
-      <CloudBody text={text} />
+      <CloudBody text={bubble.text} image={bubble.image} />
       {above && <CloudTail x={tailX} below />}
     </span>
   );
@@ -192,8 +241,8 @@ export function SeatOverlay({
   openTags?: readonly string[];
   onOpenTag?: (seatId: string) => void;
   openTagsBusy?: boolean;
-  /** Seat id to speech-bubble text. */
-  bubbles?: Readonly<Record<string, string>>;
+  /** Seat id to speech bubble (text, or the "Image" label for an image message). */
+  bubbles?: Readonly<Record<string, SeatBubble>>;
   /** Seat id to PRE-10 status: an icon in the name tag and the status in the seat label. */
   statuses?: Readonly<Record<string, PresenceStatus>>;
   /** Present members whose character is off-seat: no tag or bubble at the seat, they follow the character (PRE-06). */
@@ -378,7 +427,7 @@ export function SeatOverlay({
           // Only a member drawn at the seat with a tag (present, not walking about) carries a badge here.
           if (!e || !at) return null;
           const box = rect(seat);
-          const text = bubbles?.[seat.id];
+          const bubble = bubbles?.[seat.id];
           const r = emoteRect({
             anchor: {
               x: screenEdge(seat.spotX, bounds.x, zoom),
@@ -386,7 +435,7 @@ export function SeatOverlay({
             },
             tag: { x: at.left, y: at.top, w: at.width, h: TAG_H },
             pill: at.pill ? pillOf(at) : null,
-            bubble: text ? bubbleRect(text, box, area, blockTop(at, box)).rect : null,
+            bubble: bubble ? bubbleRect(bubble, box, area, blockTop(at, box)).rect : null,
             obstacles: [
               ...open.map((o) => o.rect),
               ...[...placed]
@@ -413,7 +462,7 @@ export function SeatOverlay({
           bubbles[seat.id] && !vacant?.has(seat.id) ? (
             <Bubble
               key={`bubble:${seat.id}`}
-              text={bubbles[seat.id]}
+              bubble={bubbles[seat.id]!}
               box={rect(seat)}
               area={area}
               top={blockTop(placed.get(seat.id), rect(seat))}

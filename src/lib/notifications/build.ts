@@ -7,7 +7,7 @@ import {
   type NotificationPayload,
   type NotificationReason,
 } from "./types";
-import { excerpt } from "@/lib/push/payload";
+import { excerpt, messageExcerpt } from "@/lib/push/payload";
 
 type SeatRef = { seat: string; room: string };
 
@@ -228,12 +228,12 @@ const SENDER_MAX = 80;
 export function chatMention(
   memberIds: readonly string[],
   roomId: string,
-  ref: { room: string; sender: string; body: string; messageId: string },
+  ref: { room: string; sender: string; body: string; messageId: string; hasImage?: boolean },
 ): NotificationEvent[] {
   const payload: NotificationPayload = {
     room: ref.room,
     sender: [...ref.sender].slice(0, SENDER_MAX).join(""),
-    excerpt: excerpt(ref.body),
+    excerpt: messageExcerpt(ref.body, ref.hasImage),
     messageId: ref.messageId,
   };
   return [...new Set(memberIds)].map((memberId) => ({

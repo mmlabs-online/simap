@@ -7,6 +7,8 @@ export type MentionPushInput = {
   messageId: string;
   senderName: string;
   body: string;
+  /** The message is an image: the excerpt is "[Image]" (OQ-225). */
+  hasImage?: boolean;
 };
 
 export type MentionPushPayload = {
@@ -35,6 +37,13 @@ export function excerpt(body: string): string {
   return `${out}…`;
 }
 
+export const IMAGE_EXCERPT = "[Image]";
+
+/** The excerpt of a message: "[Image]" for an image message, else `excerpt(body)`. */
+export function messageExcerpt(body: string, hasImage = false): string {
+  return hasImage ? IMAGE_EXCERPT : excerpt(body);
+}
+
 /** Built once per message; the same for every recipient, so it carries no recipient data. */
 export function buildMentionPayload(i: MentionPushInput): MentionPushPayload {
   return {
@@ -45,6 +54,6 @@ export function buildMentionPayload(i: MentionPushInput): MentionPushPayload {
     roomName: i.roomName,
     messageId: i.messageId,
     sender: i.senderName,
-    body: excerpt(i.body),
+    body: messageExcerpt(i.body, i.hasImage),
   };
 }

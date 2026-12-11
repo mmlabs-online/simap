@@ -132,4 +132,47 @@ describe("ChatComposer mentions", () => {
       expect(html).toMatch(/<textarea[^>]*>hi @An<\/textarea>/);
     },
   );
+
+  describe("images", () => {
+    const attached = {
+      attachment: { previewUrl: "blob:p" },
+      preparing: false,
+      error: null,
+      notice: null,
+      attach: () => {},
+      remove: () => {},
+    };
+    it("a chip with a thumbnail and a Remove image button before the field", () => {
+      const html = render({ image: attached });
+      expect(html).toContain('<img src="blob:p" alt=""');
+      expect(html).toContain('aria-label="Remove image"');
+      expect(html).toContain("size-11");
+      expect(html.indexOf("Remove image")).toBeLessThan(html.indexOf("<textarea"));
+      expect(html).toContain(">Image attached<");
+    });
+    it("an image alone enables Send; preparing disables it and shows Preparing", () => {
+      expect(sendDisabled(render({ image: attached }))).toBe(false);
+      const prep = render({ image: { ...attached, attachment: null, preparing: true } });
+      expect(prep).toMatch(/<button[^>]*disabled=""[^>]*>Preparing</);
+      expect(prep).toContain(">Preparing</button>");
+      expect(prep).toContain('aria-busy="true"');
+      expect(prep).toContain(">Preparing image<");
+    });
+    it("a notice shows in a status line", () => {
+      expect(render({ image: { ...attached, notice: "Only one image per message" } })).toMatch(
+        /<p role="status"[^>]*>Only one image per message<\/p>/,
+      );
+    });
+    it("an image error shows the chat copy in the alert", () => {
+      const html = render({ image: { ...attached, attachment: null, error: "image_too_large" } });
+      expect(html).toMatch(/<p role="alert"[^>]*>This image is too large to send<\/p>/);
+    });
+    it("has no file input, capture, upload or camera control", () => {
+      const html = render({ image: attached });
+      expect(html).not.toContain('type="file"');
+      expect(html).not.toContain("capture");
+      expect(html.toLowerCase()).not.toContain("upload");
+      expect(html.toLowerCase()).not.toContain("camera");
+    });
+  });
 });

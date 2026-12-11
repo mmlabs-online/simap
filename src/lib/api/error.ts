@@ -84,6 +84,9 @@ export const API_ERROR_CODES = [
   "not_checked_in_here",
   "room_disabled",
   "too_many_messages",
+  "image_invalid",
+  "too_many_images",
+  "chat_images_full",
   "position_invalid",
   "spot_taken",
   "too_many_moves",
@@ -151,6 +154,18 @@ export const API_ERROR_CODES = [
   "invalid_version_label",
   "invalid_body",
   "not_current",
+  "invalid_provider",
+  "invalid_model",
+  "invalid_api_key",
+  "ai_keyring_unavailable",
+  "ai_key_invalid",
+  "ai_quota",
+  "ai_unavailable",
+  "ai_bad_output",
+  "ai_not_configured",
+  "ai_prompt_invalid",
+  "room_occupied",
+  "ai_run_in_progress",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
@@ -167,5 +182,8 @@ export type ApiErrorBody = {
     remaining?: number | null;
     /** invalid_mission: the mission field that failed validation. */
     field?: string;
+    /** ai_prompt_invalid: the model's short reason (plain text) and the refused run's id. */
+    reason?: string;
+    runId?: string;
   };
 };

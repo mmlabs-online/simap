@@ -1,5 +1,6 @@
 "use client";
 
+import type { SeatBubble } from "@/lib/chat/bubbles";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { focusMapSeat } from "./focus-map-seat";
 import { catalogSpecs, registrySpecs } from "@/lib/sprites/item-spec";
@@ -123,8 +124,8 @@ export type PresenceMapProps = {
   openTags: readonly string[];
   onOpenTag: (seatId: string) => void;
   busy: boolean;
-  /** Seat id to speech-bubble text (PRE-08); only for members present at their seat. */
-  bubbles?: Readonly<Record<string, string>>;
+  /** Seat id to speech bubble (PRE-08); only for members present at their seat. */
+  bubbles?: Readonly<Record<string, SeatBubble>>;
   /** Seat id to PRE-10 status (icon in the name tag). */
   statuses?: Readonly<Record<string, PresenceStatus>>;
   /** Seat id to the live emote (PRE-11), over the character; for members present on the map. */

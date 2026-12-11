@@ -6,6 +6,7 @@ import type { ChatMessageDto } from "@/lib/chat/types";
 import { chatCopy } from "../copy/chat";
 import { apiErrorMessage } from "../copy/api";
 import { RoomChat, type RoomChatActions } from "./RoomChat";
+import type { ChatImages } from "./useChatImages";
 import type { ChatScroll } from "./useChatScroll";
 
 const msg = (id: string, over: Partial<ChatMessageDto> = {}): ChatMessageDto => ({
@@ -466,5 +467,36 @@ describe("RoomChat Thanks (PTS-07)", () => {
   it("with ownMemberId null the control decides (unknown viewer hides it via can)", () => {
     const hidden = { can: (_id: string) => false, open: () => {} };
     expect(render({ ownMemberId: null, thank: hidden })).not.toContain("Send a cookie to ");
+  });
+
+  describe("image messages", () => {
+    const image = (id: string, over: Partial<ChatMessageDto> = {}) =>
+      msg(id, { body: "", image: { width: 480, height: 240 }, ...over });
+    const images = (url: string | null): ChatImages => ({
+      url: () => url,
+      status: () => (url ? "ready" : "loading"),
+      request: () => {},
+    });
+    it("a ready image row is a labelled button with a sized img and no body paragraph", () => {
+      const html = render({ messages: [image("1")], images: images("blob:x") });
+      expect(html).toContain('aria-label="Image from Nguyễn An at 12:30"');
+      expect(html).toContain('<img src="blob:x" alt=""');
+      expect(html).toContain("width:240px;aspect-ratio:240 / 120");
+      expect(html).not.toContain("whitespace-pre-wrap");
+    });
+    it("without an images prop it still renders a placeholder of the right size", () => {
+      const html = render({ messages: [image("1")] });
+      expect(html).toContain("width:240px;aspect-ratio:240 / 120");
+      expect(html).not.toContain("<img");
+    });
+    it("an unsent image message shows Message unsent and no image", () => {
+      const html = render({
+        messages: [image("1", { deleted: true, body: null, image: null })],
+        images: images("blob:x"),
+      });
+      expect(html).toContain(chatCopy.deleted);
+      expect(html).not.toContain("<img");
+      expect(html).not.toContain("Image from");
+    });
   });
 });

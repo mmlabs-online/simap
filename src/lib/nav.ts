@@ -21,6 +21,7 @@ export type NavId =
   | "music"
   | "points"
   | "announcements"
+  | "ai"
   | "roomEditor";
 
 /** Ids of the Configurations sub-entries, in nav order. */
@@ -31,7 +32,8 @@ export type ConfigChildId =
   | "theme"
   | "music"
   | "points"
-  | "announcements";
+  | "announcements"
+  | "ai";
 
 export type NavItem = {
   id: NavId;
@@ -53,6 +55,7 @@ export const THEME_PATH = "/configurations/theme";
 export const MUSIC_PATH = "/configurations/music";
 export const POINTS_PATH = "/configurations/points";
 export const ANNOUNCEMENTS_PATH = "/configurations/announcements";
+export const AI_SETTINGS_PATH = "/configurations/ai";
 export const MISSIONS_PATH = "/missions";
 /** The Theme page (SHL-04, SIM-139) exists, so its entry is shown. */
 export const THEME_PAGE_READY = true;
@@ -77,6 +80,7 @@ const CONFIGURATION_CHILDREN: readonly NavItem[] = [
     minTier: "admin",
     placement: "rail",
   },
+  { id: "ai", href: AI_SETTINGS_PATH, icon: "smart_toy", minTier: "admin", placement: "rail" },
 ].filter((item) => THEME_PAGE_READY || item.id !== "theme") as readonly NavItem[];
 
 const NAV_ITEMS: readonly NavItem[] = [
