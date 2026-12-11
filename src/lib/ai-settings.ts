@@ -5,10 +5,10 @@ export type AiProvider = (typeof AI_PROVIDERS)[number];
 /** Format of a model id (format only, not list membership, so models listed by the provider pass). */
 export const AI_MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,99}$/;
 
-/** Fallback model list until the provider listing exists (SIM-119.2). */
+/** Fallback model list when the provider listing fails (owned by SIM-119.2). */
 export const CURATED_MODELS: Record<AiProvider, readonly string[]> = {
-  anthropic: ["claude-sonnet-4-5", "claude-opus-4-1", "claude-haiku-4-5"],
-  gemini: ["gemini-2.5-pro", "gemini-2.5-flash"],
+  anthropic: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"],
+  gemini: ["gemini-2.5-pro", "gemini-2.5-flash"], // G8 unverified
 };
 
 export type AiSettingView = {

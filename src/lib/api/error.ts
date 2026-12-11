@@ -158,6 +158,10 @@ export const API_ERROR_CODES = [
   "invalid_model",
   "invalid_api_key",
   "ai_keyring_unavailable",
+  "ai_key_invalid",
+  "ai_quota",
+  "ai_unavailable",
+  "ai_bad_output",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

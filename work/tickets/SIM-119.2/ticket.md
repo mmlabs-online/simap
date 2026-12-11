@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | architecture, api, security |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-03 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/443 |
 
 ## Goal
 simap can call Anthropic Claude or Google Gemini with an org's stored key through one provider interface, list the
@@ -50,8 +50,11 @@ models an Admin can pick, and test the key before relying on it.
 - Manual: test connection with a real key of each provider.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-11, batch 2026-12-11-1); questions answered with the defaults (D191). Merge approved (2026-12-11, batch 2026-12-11-1).
 - 2026-12-03 Ming: "hạ ưu tiên có thể làm sau" — moved to the end of the board, priority lowered to P3.
 - 2026-12-01 user (brainstorm session): scope of LAY-08 settled (D110–D117). D111 (API keys stored in the DB) and D112
   (outbound REST calls) wait for Ming's OK (M-127, OQ-90).
 
 ## Handoff
+- 2026-12-11 — claude (batch 2026-12-11-1) — plan approved (D191); waiting for SIM-119.1 (PR #441, High) to merge before build. Claim released.
+- 2026-12-11 — claude (batch 2026-12-11-1) — DONE. Slice A implemented (port, Claude and Gemini adapters, lib schema subset, model filter, failure map; 124 tests). Review PASS. Security audit: no 🔴; the 🟡 timeout-bounds finding was fixed in rework 1, together with model-label hygiene. Agent calls: consult 2, planner 1, implementer 2, reviewer 1, security 1. Next: PR and auto-merge (medium, merge approved). Follow-ups for SIM-119.2b: routes send only `code` to the client; reuse API_KEY_RE for a typed key; per-org limiter proposal. Ming's real-key check (M-194): Gemini G1–G8 and the 1-token test call on Opus 5.5.
