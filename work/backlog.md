@@ -244,6 +244,15 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-111.2 | Seat set Art dialog on the Map items page | MERGED | P3 | M | ui | SIM-111 | none | 0 | 2026-12-08 |
 | SIM-111.3 | Maps draw a seat set's own art before the item's art | MERGED | P3 | M | ui, api | SIM-111, SIM-110 | none | 0 | 2026-12-08 |
 | SIM-097 | Only Admins can deactivate or reactivate an Admin | MERGED | P2 | S | api, security | — | none | 1 | 2026-12-08 |
+| SIM-119.1 | AI settings: encrypted per-org provider key, keyring rotation and Settings → AI page | BACKLOG | P3 | M | db, api, ui, security | — | plan-approval | 0 | 2026-12-03 |
+| SIM-119.2 | AI provider adapters for Claude and Gemini, model listing and test connection | BACKLOG | P3 | M | architecture, api, security | SIM-119.1 | plan-approval | 0 | 2026-12-03 |
+| SIM-119.3 | AI layout plan schema, compiler and repair loop (pure lib) | BACKLOG | P3 | M | architecture | SIM-105 | plan-approval | 0 | 2026-12-03 |
+| SIM-119.4 | AI layout runs: prompt check, size suggestion and layout generation route handlers | BACKLOG | P3 | M | db, api, security | SIM-119.2, SIM-119.3 | plan-approval | 0 | 2026-12-03 |
+| SIM-119.5 | Layout editor: "Generate with AI" two-step dialog with draft and "Another option" | BACKLOG | P3 | M | ui, ux | SIM-119.4 | none | 0 | 2026-12-03 |
+| SIM-119.6 | AI layout generation from an uploaded floor-plan image (later phase) | BACKLOG | P3 | M | api, ui, security | SIM-119.5 | none | 0 | 2026-12-03 |
+| SIM-140.4 | Map items: create and duplicate API for new item kinds | BACKLOG | P2 | M | api, security | SIM-140.3 | none | 0 | 2026-12-06 |
+| SIM-140.5 | Map items page: New item and Duplicate | BACKLOG | P2 | M | ui, ux | SIM-140.4 | none | 0 | 2026-12-06 |
+| SIM-140.6 | AI layout (LAY-08) offers Admin-created items | BLOCKED | P3 | S | architecture | SIM-140.3 | none | 0 | 2026-12-07 |
 | SIM-079.2 | Report a problem from the sign-in screens | BACKLOG | P2 | S | ui, ux, api, security | SIM-079.1 | plan-approval | 0 | 2026-11-30 |
 | SIM-116b | Export a room's layout as a PNG from the check-in map | MERGED | P3 | S | ui | SIM-116 | none | 2 | 2026-12-07 |
 | SIM-089 | Presence status on the map (busy, in a meeting, at lunch) | MERGED | P3 | M | ui, ux, api, db | — | plan-approval | 0 | 2026-12-08 |
@@ -253,12 +262,6 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-090.2 | Wave animation for the `wave` emote | MERGED | P3 | M | ui, ux | SIM-090 | none | 1 | 2026-12-11 |
 | SIM-091 | Find a colleague on the room map | MERGED | P3 | S | ui, ux | — | none | 2 | 2026-12-08 |
 | SIM-099 | Playwright end-to-end smoke suite in CI | BACKLOG | P3 | M | architecture | — | none | 0 | 2026-12-02 |
-| SIM-119.1 | AI settings: encrypted per-org provider key, keyring rotation and Settings → AI page | BACKLOG | P3 | M | db, api, ui, security | — | plan-approval | 0 | 2026-12-03 |
-| SIM-119.2 | AI provider adapters for Claude and Gemini, model listing and test connection | BACKLOG | P3 | M | architecture, api, security | SIM-119.1 | plan-approval | 0 | 2026-12-03 |
-| SIM-119.3 | AI layout plan schema, compiler and repair loop (pure lib) | BACKLOG | P3 | M | architecture | SIM-105 | plan-approval | 0 | 2026-12-03 |
-| SIM-119.4 | AI layout runs: prompt check, size suggestion and layout generation route handlers | BACKLOG | P3 | M | db, api, security | SIM-119.2, SIM-119.3 | plan-approval | 0 | 2026-12-03 |
-| SIM-119.5 | Layout editor: "Generate with AI" two-step dialog with draft and "Another option" | BACKLOG | P3 | M | ui, ux | SIM-119.4 | none | 0 | 2026-12-03 |
-| SIM-119.6 | AI layout generation from an uploaded floor-plan image (later phase) | BACKLOG | P3 | M | api, ui, security | SIM-119.5 | none | 0 | 2026-12-03 |
 | SIM-094 | Bulk import rooms and seats from CSV: parse, dry run and apply API | BACKLOG | P3 | M | api, security | — | none | 0 | 2026-12-03 |
 | SIM-094.2 | Import rooms page: template download, upload, preview with row errors, confirm | BACKLOG | P3 | M | ui, ux | SIM-094 | none | 0 | 2026-12-03 |
 | SIM-120 | Write per-seat `seat.*` audit rows on every seat-changing path | BACKLOG | P3 | M | api, security | — | none | 0 | 2026-12-03 |
@@ -314,9 +317,6 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-144 | Christmas stocking cursor | MERGED | P1 | S | ui, ux | SIM-142 | none | 1 | 2026-12-07 |
 | SIM-140.2 | Catalog-driven item spec for the renderer and the layout editor (no behaviour change) | MERGED | P2 | M | architecture, ui | SIM-140.1 | none | 0 | 2026-12-07 |
 | SIM-140.3 | Map items: expand migration and read/render support for Admin-created rows | MERGED | P2 | M | db, architecture | SIM-140.2 | plan-approval | 1 | 2026-12-07 |
-| SIM-140.4 | Map items: create and duplicate API for new item kinds | BACKLOG | P2 | M | api, security | SIM-140.3 | none | 0 | 2026-12-06 |
-| SIM-140.5 | Map items page: New item and Duplicate | BACKLOG | P2 | M | ui, ux | SIM-140.4 | none | 0 | 2026-12-06 |
-| SIM-140.6 | AI layout (LAY-08) offers Admin-created items | BLOCKED | P3 | S | architecture | SIM-140.3 | none | 0 | 2026-12-07 |
 | SIM-153 | Music schema: tracks, jukebox playlists, lounge mark and the jukebox catalog row | MERGED | P3 | M | db, security, architecture | — | plan-approval | 1 | 2026-12-08 |
 | SIM-154 | Music library API: upload, list, rename, hide and serve audio | MERGED | P3 | M | api, security | SIM-153 | none | 1 | 2026-12-08 |
 | SIM-162 | Music audio GET: streaming Drive path with ETag | MERGED | P3 | M | api, security | SIM-154 | none | 1 | 2026-12-08 |
