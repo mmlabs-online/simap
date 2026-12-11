@@ -90,3 +90,7 @@ As in attempt 1, plus: in Safari/Firefox on macOS, type a key and click Save onc
 
 ### Follow-ups
 - F1 per-org rate limiter (D194). If the Safari case shows the lost click, track focus via `onMouseDown` on the action buttons instead of `relatedTarget`.
+
+## Addendum (orchestrator, 2026-12-11): post-PASS fix a9034adc
+- Fixes the re-review's non-blocking note. On Safari/Firefox (macOS) `relatedTarget` is null, so the blur-triggered model load could still pre-empt the first Save click. A new `keepFocus` handler is set as `onMouseDown` on Load models, Test connection and Save (`AiSettingsView.tsx`), so a mouse press never blurs the key field. Keyboard focus still goes through `isButton`/`shouldLoadOnBlur`. A test checks `preventDefault` is called.
+- Checks re-run by the implementer: format:check, typecheck, check:layers (2242 files), test (9063 passed) and build are all green. The verdict stays PASS.

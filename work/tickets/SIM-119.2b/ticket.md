@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REWORK |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | api, ui, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-11 |
-| Claimed by | claude@2026-12-11T09:14Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -48,3 +48,4 @@ Split from SIM-119.2 (slice B of its plan, batch 2026-12-11-1).
 
 ## Handoff
 - 2026-12-11 — claude — BACKLOG; created from the SIM-119.2 split proposal (batch 2026-12-11-1).
+- 2026-12-11 — claude (batch 2026-12-11-2) — DONE. Added `POST /api/org/ai-settings/models` and `/test` (Admin only, typed key first, stored key only for the same provider), `resolveAiKey`, and the Settings model picker with Load models and Test connection. Review: REWORK once (a blur-triggered load swallowed the first Save click), then PASS. Security: no 🔴; 🟡2 fixed (key cleared on provider change; prefix deny-list for cross-provider keys); 🟡1 (per-org limiter) stays follow-up F1 (D194). Post-PASS fix: `keepFocus` for Safari/Firefox. Agent calls: consult 2, planner 1, implementer 3, reviewer 2, security 1. Tier medium, merge approved (D194).
