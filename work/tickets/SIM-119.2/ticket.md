@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-03 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/443 |
 
 ## Goal
 simap can call Anthropic Claude or Google Gemini with an org's stored key through one provider interface, list the
