@@ -115,7 +115,7 @@ export function arrivalDelta(shown: number | null, server: number): number {
 /**
  * The arrival delta plus the arrivals counter: it grows by one per refresh that saw the unread count rise (any kind,
  * not per notification). The shell re-reads the header balance on each bump, so a cookie credit runs the PTS-14
- * celebration check without a navigation (BUG-026, D188).
+ * celebration check without a navigation (BUG-026, D189).
  */
 export function countUpdate(
   shown: number | null,

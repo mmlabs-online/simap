@@ -1087,9 +1087,9 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   permissions", sign-out. The room switcher lives only on the check-in room view (PRE-01), not in the shell (Ming,
   2026-11-27).
 - [ ] While points are on for the org (PTS-02), the header shows the member's own cookie balance in the current org
-  (cookie icon + number, PTS-05) just left of the theme toggle, linking to the Cookie rules page (PTS-13; OQ-208
-  alternative (b), D185; until that page ships it links to My Portal → Cookies); hidden while points are off or the
-  balance cannot be read. It refreshes on each page navigation (BUG-024) and when a new notification arrives (BUG-026); when the re-read balance has risen, the
+  (cookie icon + number, PTS-05) just left of the theme toggle, linking to My Portal → Cookies (D188 reverts the
+  D185 choice of OQ-208 alternative (b); the Cookie rules page is reached from the shortcut cards, PTS-13); hidden
+  while points are off or the balance cannot be read. It refreshes on each page navigation (BUG-024) and when a new notification arrives (BUG-026); when the re-read balance has risen, the
   shell runs the PTS-14 cookie celebration check.
 - [ ] Pages: Dashboard, Rooms and Room detail (Manager+, D108), Room editor (Admin), Members (Users: OQ-58), Devices
   (Manager+, D69), Approvals (Manager+), My Portal (every tier, D70). There is no "My requests" entry for any tier; own requests live
@@ -2315,8 +2315,9 @@ header balance; it does not depend on PTS-13.
 
 **PTS-05 My Portal → Cookies** (P1; POR-01; tab label "Cookies" since D179)
 - [ ] A cookie card at the top of the tab: spend balance, earned this month, own rank this month (from P4) and a line
-  "Cookies are for fun and are never used to evaluate your work" (D179; plus the OQ-188 line). PTS-13 (D185,
-  OQ-208): the card also carries a **Cookie rules** button that opens the rules page.
+  "Cookies are for fun and are never used to evaluate your work" (D179; plus the OQ-188 line). Under the card
+  (PTS-13, D188) sit two equal shortcut cards: **Monthly ranking** ("Top 10 this month", pixel trophy) and **Cookie
+  rules** ("How to earn and spend", cookie sprite); they replace the former "Monthly ranking" text link.
 - [ ] History, newest first, paged: date (UTC+7; `checkin` and `checkin_early` rows show the work date only), cookies (+/−), source
   label, reason, and who granted (for grants, missions and kudos; never who skipped, for a PTS-12 refund). Every tier
   sees only their own history.
@@ -2541,9 +2542,13 @@ and Admin grant limits are left out, OQ-207), the open missions list (PTS-06) an
   work"), "Cookies cannot be bought, sold or given away from your balance", and the OQ-188 browser-cookie note.
 - [ ] **Fresh values.** Values are read when the page opens (no-store, as the settings route); an Admin change shows
   on the next open. No live update and no notification of rule changes.
-- [ ] **Entry points** (OQ-208, D185): the header cookie balance (SHL-01, BUG-024) links straight to the rules page; a
-  **Cookie rules** button on the cookie card (PTS-05); a text link next to Ranking on the Missions page. The member's
-  own history stays reachable through My Portal → Cookies.
+- [ ] **Entry points** (OQ-208, D185 as amended by D188): one shared pair of shortcut cards, **Monthly ranking** (pixel
+  trophy, "Top 10 this month") and **Cookie rules** (cookie sprite, "How to earn and spend"), each a whole-card link
+  (at least 64 px tall, keyboard focus ring), two columns on wide screens and stacked on a phone, under the cookie card
+  in My Portal → Cookies (PTS-05) and under the heading of the Missions page; they replace the former "Monthly
+  ranking" text link on both pages and are hidden while points are off. The header cookie balance (SHL-01, BUG-024)
+  keeps linking to My Portal → Cookies. Mockup: `docs/art/mockups/cookie-entry-points.html`. The Missions nav item
+  stays highlighted on `/missions/rules` and `/missions/ranking`.
 - [ ] **UI.** Clean UI kit (D52); cookie icon per PTS-11 and OQ-189 (decorative, next to text). Words in
   `src/ui/copy/points.ts` or a new `src/ui/copy/cookie-rules.ts` (D36), including the singular/plural rule of PTS-11.
   Keyboard-operable, headings for each section, screen-reader labelled; works at 390 px per OQ-210.
@@ -2603,7 +2608,7 @@ check-in time; it shows only the member's own rows, to the member.
   - when the bell sees a new unread notification while the member stays on a page (the NTF-01 unread count rose on a
     stream signal, poll or focus refresh), the header balance is re-read once; the check runs only when that balance
     rose, like after a navigation. Any kind of notification triggers the re-read, because the unread count carries no
-    kinds; a notification that brought no cookies causes no history read (BUG-026, D188). Credits that send no
+    kinds; a notification that brought no cookies causes no history read (BUG-026, D189). Credits that send no
     notification (provider check-in, device return, profile complete) stay on the next navigation or page load; there
     is no timer;
   - right after the member's own check-in succeeds (PRE check-in, PTS-04), the balance is re-read at once and the
@@ -3565,7 +3570,7 @@ skipped owner, anonymous skips, upload 2 in total and library pick 1, free while
   member asks a Manager for "the rest of your budget". Alternative: show the per-grant caps (Manager and Admin) and
   the Manager monthly budget; needs the public projection widened (one lib change, PTS-02 amended) and a small
   separate ticket. *Blocks: nothing unless the alternative is chosen.*
-- **OQ-208 Where the button goes.** *Answered 2026-12-11 (Ming: "b", D185): alternative (b), the header balance links straight to the rules page; the cookie card button and the Missions link stay as in the default.* Default: a **Cookie rules** button on the cookie card in My Portal → Cookies
+- **OQ-208 Where the button goes.** *Answered 2026-12-11 (Ming: "b", D185), then changed the same day (D188, Ming: "Đổi UI của nút Ranking luôn. Và Bấm vào cookie trên header đi vào Page Cookie trong portal chứ k phải trang rule"): the header balance keeps linking to My Portal → Cookies; Monthly ranking and Cookie rules become a pair of shortcut cards under the cookie card and on the Missions page.* Default: a **Cookie rules** button on the cookie card in My Portal → Cookies
   (PTS-05), and a text link next to the Ranking link on the Missions page; the header balance (SHL-01, BUG-024) stays
   one link to the Cookies tab, so the rules are two taps from the header. Alternatives: (a) the header balance opens
   a small menu with "My cookies" and "Cookie rules"; (b) the header balance links straight to the rules page (the
@@ -3597,7 +3602,7 @@ build (D186); he can change any of them in the PR.*
   skipped: 1 cookie back"). *Blocks: the celebration ticket (default taken).*
 - **OQ-213 When it opens in an open tab.** NTF-02 (D184) opens only on provider mount, never over work in an open
   tab; that would hide a check-in credit until the next reload, which defeats Ming's main example. Default: it checks
-  on provider mount, on each page navigation when the header balance rose, when a new unread notification arrives (balance re-read, check on a rise; BUG-026, D188), and right after the member's own check-in;
+  on provider mount, on each page navigation when the header balance rose, when a new unread notification arrives (balance re-read, check on a rise; BUG-026, D189), and right after the member's own check-in;
   it opens only in the visible tab with no modal dialog open and focus not in an editable field, otherwise it waits
   for the dialog to close or the next navigation; What's new opens first on a shared page load. Alternatives: (a)
   provider mount only, like NTF-02 (calmest, but late); (b) check on a timer too (finds provider check-ins sooner,
@@ -3621,6 +3626,7 @@ New questions get the next free number (OQ-216).
 |---|---|
 | 2026-12-11 | D187 (Ming, solo): PTS-08 leaves Admins out of the monthly ranking, read from the `members.tier` snapshot (extends D127; never authorization); an Admin viewer has no own-rank row. §2 *Member* and PTS-08 amended. |
 | 2026-12-11 | Cookie celebration added from Ming's idea; Ming chose design B and browser storage ("chọn B, lưu trên trình duyệt, tạo ticket và mở PR"; mockup `docs/art/mockups/cookie-celebration.html`): new PTS-14, a centred pixel pop-up in the NTF-02 style with cookie rain, a total title ("+7 cookies!") and grouped reason lines, closed by "Yay!", × or Esc. UI only: built from the own balance, own history and public settings reads; no new API, no migration. Marker in localStorage per account and org, set without a pop-up on first use; positive credits only (never debits or reversals); points on only; never stacked; reduced motion and dialog semantics; never over a dialog or a focused field; What's new first. Check-in rows show the work date only (D180). PTS status and phases, PTS-05, SHL-01 (header balance and pop-up bullets) and NTF-02 *Shell placement* amended. OQ-212 to OQ-215 opened with PM defaults, taken for the first build since Ming asked for the ticket and PR now. |
+| 2026-12-11 | Cookie rules entry points changed (D188, Ming after the SIM-200 design review): the header cookie balance keeps linking to My Portal → Cookies (OQ-208 back from alternative (b)); "Monthly ranking" and "Cookie rules" become a pair of shortcut cards under the cookie card and on the Missions page (mockup `docs/art/mockups/cookie-entry-points.html`). SHL-01, PTS-05, PTS-13 and OQ-208 amended. |
 | 2026-12-11 | Cookie rules page added from Ming's idea ("tôi muốn có page dành cho các rule cookie đang được set. có nút truy cập rule trên cookie"): new PTS-13, a member page listing what earns cookies (first and early check-in, on-time return, profile complete, Send a cookie, missions, grants) and what costs cookies (lounge queue, upload and skip with the refund rules, wardrobe shop), built from the existing member-readable reads (public settings, missions, wardrobe items); no new API, no migration; grant limits stay hidden. PTS status and phases, PTS-05 cookie card and SHL-01 header balance amended. OQ-205 to OQ-211 opened with PM defaults and answered the same day (Ming: "theo mặc định hết", D185); OQ-208 then changed to alternative (b): the header balance links straight to the rules page (Ming: "b"). SHL-01 amended. |
 | 2026-12-10 | BUG-023 rework (Ming chose design A): NTF-02 Presentation describes the office-scene card (scene band, tile strip, version chip, serif accent, square list markers, footer hint, pixel "Got it"); the Admin publish form gets placeholders and a body helper line. Behaviour unchanged. |
 | 2026-12-10 | BUG-023 (Ming: popup, not banner): OQ-170 answered with alternative (1). NTF-02 and SHL-01: the announcement opens as a modal "What's new" popup on page load (provider mount only, never over work in an open tab; a cross-tab close or withdraw closes it) instead of a top strip; full body in a scroll region, "×", "Got it" and Esc store the close, a backdrop click does nothing; no "Show more". Publish confirmation and Admin preview wording follow. The help-button entry, API and close/reset rules are unchanged. |

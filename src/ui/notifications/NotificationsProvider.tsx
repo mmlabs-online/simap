@@ -48,7 +48,7 @@ type State = {
   now: number;
   /** Polite screen-reader text for new arrivals (cleared after a few seconds). */
   announcement: string | null;
-  /** Refreshes that saw the unread count rise; drives the header balance re-read (PTS-14, D188). */
+  /** Refreshes that saw the unread count rise; drives the header balance re-read (PTS-14, D189). */
   arrivals: number;
 };
 

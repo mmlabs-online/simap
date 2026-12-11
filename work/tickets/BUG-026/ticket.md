@@ -80,3 +80,6 @@ right after the member's own check-in").
 - Done: recorded and fixed in one session on the mandated branch `claude/laughing-bell-9z23ug` (Ming: "tạo ticket bug và sửa luôn đi"); plan approved by Ming in session (P1 gate); review PASS attempt 1; PR #433.
 - In progress / next: Ming merges #433, then verifies with two accounts.
 - Gotchas: no jsdom/RTL in the repo, so the provider wiring is covered by review, not a behaviour test (follow-up, needs Ming, D2).
+
+### 2026-12-11 — claude — DONE (conflict fix)
+- Done: merged `origin/main` into the branch; #432 (SIM-200) had taken D188, so BUG-026's decision is renumbered **D189** in `work/decisions.md`, the spec and code comments (plan.md / impl-log.md keep the old number as written). SHL-01 header line merged: main's My Portal → Cookies link + this fix's "when a new notification arrives".
