@@ -57,3 +57,44 @@ None (no review trigger path changed).
 
 ### Follow-ups (out of scope)
 - Trophy not in the cookie preview sheet (already noted by the implementer).
+
+## Attempt 2 — 2026-12-11
+Verdict: PASS
+
+### Checks (run by reviewer)
+Base: `origin/main...HEAD`; rework commit `6aa85bbe` changes only `src/ui/points/ShortcutCards.tsx` (2 lines).
+- `pnpm format:check` — exit 0, "All matched files use the correct format."
+- `pnpm typecheck` — exit 0 (route types generated, tsc clean)
+- `pnpm check:layers` — exit 0, "check-layers: 2127 files, no violations"
+- `pnpm test` — exit 0, Test Files 832 passed | 1 skipped; Tests 8541 passed | 7 skipped (token checks green; matches impl-log)
+- `pnpm build` — exit 0; built CSS contains `.bg-cream{background-color:var(--color-cream)}` and `.bg-surface{…var(--color-surface)}`
+- `pnpm test:db` — not run (CI-only, no DB change in this diff)
+
+### Attempt 1 issues
+- Issue 1 (🔴 cream card) — fixed: `src/ui/points/ShortcutCards.tsx:11` `CARD` uses `bg-cream`; `--color-cream` is defined for light (`#f5f3e9`, `src/styles/tokens.css:24,203`) and dark (`#15170f`, `:150`), matching the approved mockup `.scard{background:var(--cream)}`.
+- Issue 2 (🟡 dark-theme tile) — fixed: `src/ui/points/ShortcutCards.tsx:32` `Tile` uses `bg-surface` (white in light, `#1c1f27` in dark).
+
+### Acceptance criteria
+- [x] Both pages show the two cards while on, none while off; old link gone — unchanged since attempt 1, tests still green.
+- [x] Whole-card links, >= 64 px, keyboard-operable, focus ring, labelled; 2 columns wide / stacked at 390 px — layout classes unchanged (only background colours changed); `ShortcutCards.test.tsx` green.
+- [x] Header cookie balance still links to My Portal → Cookies — `AppShellView.test.tsx` green, no change to `AppShellView.tsx`.
+- [x] Missions nav highlighted on `/missions/rules` and `/missions/ranking` — `nav.test.ts`, `AppShellView.test.tsx` green.
+- [x] Trophy sprite 16x16, palette-only, 1 px outline, PNG matches generator — `scripts/sprites/cookie.test.ts › trophy sprite` green.
+- [x] Card matches the approved design (cream card) — `bg-cream` in `CARD`, see Issue 1 above.
+
+Ming verification after merge (carry to PR): look at both pages at 390 px and desktop in the deployed app (light and dark theme); cream cards read well, focus ring visible with Tab, trophy consistent with the cookie.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations. R4: rework touches only `ShortcutCards.tsx` (in the plan's file table). R1: check:layers clean. No High path touched. R5: checks green.
+
+### Blockers from review agents
+None (no review trigger path changed).
+
+### Nits (do not block)
+- Carried from attempt 1: `transition-colors` also transitions `outline-color`, so the focus ring briefly fades from the text colour; `transition-[border-color]` would avoid it.
+
+### Follow-ups (out of scope)
+- Trophy not in the cookie preview sheet (already noted by the implementer).
