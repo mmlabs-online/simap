@@ -4,6 +4,7 @@ import {
   AI_PROVIDERS,
   CURATED_MODELS,
   EMPTY_AI_SETTING,
+  readAiModelList,
   readAiSettingView,
 } from "./ai-settings";
 
@@ -37,4 +38,42 @@ it("every curated model matches AI_MODEL_RE", () => {
     expect(CURATED_MODELS[p].length).toBeGreaterThan(0);
     for (const m of CURATED_MODELS[p]) expect(m).toMatch(AI_MODEL_RE);
   }
+});
+
+describe("readAiModelList", () => {
+  const ok = {
+    provider: "anthropic",
+    source: "provider",
+    models: [{ id: "claude-x-1", label: "X" }],
+  };
+
+  it("valid body -> value; reason optional", () => {
+    expect(readAiModelList(ok)).toEqual(ok);
+    expect(readAiModelList({ ...ok, source: "curated", reason: "ai_quota" })).toEqual({
+      ...ok,
+      source: "curated",
+      reason: "ai_quota",
+    });
+  });
+
+  it("bad source, models, items, empty list -> undefined", () => {
+    for (const b of [
+      null,
+      { ...ok, source: "live" },
+      { ...ok, provider: "x" },
+      { ...ok, models: "x" },
+      { ...ok, models: [] },
+      { ...ok, models: [{ id: "a", label: "" }] },
+      { ...ok, models: [{ label: "x" }] },
+      { ...ok, models: [{ id: "a b", label: "x" }] },
+      { ...ok, reason: 3 },
+    ]) {
+      expect(readAiModelList(b)).toBeUndefined();
+    }
+  });
+
+  it("more than 50 models -> first 50", () => {
+    const models = Array.from({ length: 60 }, (_, i) => ({ id: `m${i}`, label: `M${i}` }));
+    expect(readAiModelList({ ...ok, models })?.models).toHaveLength(50);
+  });
 });

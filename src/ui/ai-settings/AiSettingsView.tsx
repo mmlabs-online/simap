@@ -6,7 +6,15 @@ import { Button } from "../Button";
 import { Card } from "../Card";
 import { EntityFormDialog } from "../EntityFormDialog";
 import { FilledInput } from "../FilledInput";
-import { modelOptions, canSave, type AiForm } from "./ai-settings-state";
+import {
+  canLoadModels,
+  canSave,
+  canTest,
+  isBusy,
+  keyUsable,
+  modelOptions,
+  type AiForm,
+} from "./ai-settings-state";
 
 export type AiViewState =
   | { status: "loading" }
@@ -20,6 +28,9 @@ export type AiSettingsViewProps = {
   onProvider: (p: AiProvider) => void;
   onModel: (m: string) => void;
   onKey: (k: string) => void;
+  onKeyBlur: () => void;
+  onLoadModels: () => void;
+  onTest: () => void;
   onSave: () => void;
   onAskRemove: (open: boolean) => void;
   onRemove: () => void;
@@ -77,7 +88,16 @@ function ReadyForm(props: AiSettingsViewProps & { form: AiForm }) {
   const providerId = useId();
   const modelId = useId();
   const keyId = useId();
-  const busy = form.status === "saving" || form.status === "removing";
+  const busy = isBusy(form);
+  const m = form.models;
+  const modelsNote =
+    m.errorCode !== null
+      ? copy.modelsFallback(apiErrorMessage(m.errorCode))
+      : m.source === "provider"
+        ? copy.modelsProvider
+        : m.reason
+          ? copy.modelsFallback(apiErrorMessage(m.reason))
+          : copy.modelsCurated;
   const s = form.saved;
   const statusText = s.needs_reentry
     ? copy.status.needsReentry
@@ -123,12 +143,23 @@ function ReadyForm(props: AiSettingsViewProps & { form: AiForm }) {
           onChange={(e) => props.onModel(e.target.value)}
           className={selectClass}
         >
-          {modelOptions(form).map((m) => (
-            <option key={m} value={m}>
-              {m}
+          {modelOptions(form).map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.label === o.id ? o.id : `${o.label} (${o.id})`}
             </option>
           ))}
         </select>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            variant="tonal"
+            disabled={!canLoadModels(form)}
+            aria-busy={m.status === "loading"}
+            onClick={props.onLoadModels}
+          >
+            {m.status === "loading" ? copy.loadingModels : copy.loadModels}
+          </Button>
+          <p className="text-label text-text-secondary">{modelsNote}</p>
+        </div>
       </div>
       <p className="text-label text-text-primary">
         <span className="font-semibold">{copy.savedKeyLabel}: </span>
@@ -149,8 +180,32 @@ function ReadyForm(props: AiSettingsViewProps & { form: AiForm }) {
           value={form.apiKey}
           disabled={busy}
           onChange={(e) => props.onKey(e.target.value)}
+          onBlur={props.onKeyBlur}
         />
         <p className="text-label text-text-secondary">{copy.keyHint}</p>
+        {!keyUsable(form) && <p className="text-label text-text-secondary">{copy.noUsableKey}</p>}
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          variant="tonal"
+          disabled={!canTest(form)}
+          aria-busy={form.test.status === "testing"}
+          onClick={props.onTest}
+        >
+          {form.test.status === "testing" ? copy.testing : copy.test}
+        </Button>
+        <p role="status" aria-live="polite" className="text-label text-text-secondary">
+          {form.test.status === "testing"
+            ? copy.testing
+            : form.test.status === "ok"
+              ? copy.testOk
+              : ""}
+        </p>
+        {form.test.status === "error" && (
+          <p role="alert" className="text-label font-semibold text-danger">
+            {apiErrorMessage(form.test.code ?? "internal")}
+          </p>
+        )}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-4">
         {form.status === "error" ? (

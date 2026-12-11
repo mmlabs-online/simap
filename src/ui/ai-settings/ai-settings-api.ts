@@ -1,5 +1,11 @@
 import { ApiAccessError, type ApiFetch } from "@/lib/api/fetch";
-import { readAiSettingView, type AiProvider, type AiSettingView } from "@/lib/ai-settings";
+import {
+  readAiModelList,
+  readAiSettingView,
+  type AiModelList,
+  type AiProvider,
+  type AiSettingView,
+} from "@/lib/ai-settings";
 
 export type AiSettingsResult<T> = { ok: true; value: T } | { ok: false; code: string };
 
@@ -18,10 +24,14 @@ const PATH = "/api/org/ai-settings";
 
 /** AI setting calls through the one bearer `apiFetch`. Every method resolves to a result and never throws. */
 export function createAiSettingsApi(fetcher: ApiFetch) {
-  async function call(init: RequestInit): Promise<AiSettingsResult<AiSettingView>> {
+  async function call<T>(
+    path: string,
+    init: RequestInit,
+    parse: (body: unknown) => T | undefined,
+  ): Promise<AiSettingsResult<T>> {
     let res: Response;
     try {
-      res = await fetcher(PATH, init);
+      res = await fetcher(path, init);
     } catch (e) {
       if (e instanceof ApiAccessError) {
         return fail(e.code === "signed_out" ? "unauthenticated" : e.code);
@@ -30,17 +40,20 @@ export function createAiSettingsApi(fetcher: ApiFetch) {
     }
     if (!res.ok) return fail(await errorCode(res));
     try {
-      const view = readAiSettingView(await res.json());
-      return view === undefined ? fail("internal") : { ok: true, value: view };
+      const value = parse(await res.json());
+      return value === undefined ? fail("internal") : { ok: true, value };
     } catch {
       return fail("internal");
     }
   }
 
+  const view = (init: RequestInit) => call(PATH, init, readAiSettingView);
+  const post = { method: "POST", headers: { "content-type": "application/json" } };
+
   return {
-    get: () => call({ method: "GET" }),
+    get: () => view({ method: "GET" }),
     put: (input: { provider: AiProvider; model: string; apiKey: string }) =>
-      call({
+      view({
         method: "PUT",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
@@ -49,7 +62,33 @@ export function createAiSettingsApi(fetcher: ApiFetch) {
           api_key: input.apiKey,
         }),
       }),
-    remove: () => call({ method: "DELETE" }),
+    remove: () => view({ method: "DELETE" }),
+    /** The key travels only in the POST body; with no typed key the server uses the stored one. */
+    listModels: (input: { provider: AiProvider; apiKey?: string }) =>
+      call<AiModelList>(
+        `${PATH}/models`,
+        {
+          ...post,
+          body: JSON.stringify({
+            provider: input.provider,
+            ...(input.apiKey ? { api_key: input.apiKey } : {}),
+          }),
+        },
+        readAiModelList,
+      ),
+    testConnection: (input: { provider: AiProvider; model: string; apiKey?: string }) =>
+      call<null>(
+        `${PATH}/test`,
+        {
+          ...post,
+          body: JSON.stringify({
+            provider: input.provider,
+            model: input.model,
+            ...(input.apiKey ? { api_key: input.apiKey } : {}),
+          }),
+        },
+        (b) => ((b as { ok?: unknown } | null)?.ok === true ? null : undefined),
+      ),
   };
 }
 
