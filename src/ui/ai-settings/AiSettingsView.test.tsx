@@ -57,7 +57,10 @@ describe("AiSettingsView", () => {
     expect(html).toContain(">On<");
     expect(html).toContain("…abcd");
     expect(html).toContain('type="password"');
-    expect(html).toContain('autoComplete="off"'.toLowerCase().replace("c", "C"));
+    expect(html).toContain('autoComplete="new-password"');
+    expect(html).toContain('name="ai-provider-secret"');
+    expect(html).toContain('data-1p-ignore="true"');
+    expect(html).toContain('data-lpignore="true"');
     expect(html).toMatch(/<input[^>]*value=""/);
     expect(html).toContain(aiSettingsCopy.remove);
   });

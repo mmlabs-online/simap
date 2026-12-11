@@ -94,6 +94,30 @@ describe("rotateAiKeys", () => {
   });
 });
 
+describe("rotateAiKeys, reused id", () => {
+  it("a row on the current id but encrypted with a different key counts as failed", async () => {
+    const c = fakeClient([rowFor(1, ring(`v2:${k(9)}`))]);
+    const log = vi.fn();
+    const r = await rotateAiKeys({ client: c, keyring: V21, log });
+    expect(r).toEqual({ rotated: 0, current: 0, failed: 1 });
+    expect(log).toHaveBeenCalledWith(`cannot decrypt org ${orgId(1)}`);
+  });
+
+  it("a dropped connection at begin counts as failed and still prints the counts", async () => {
+    const c = {
+      async query(text: string) {
+        if (text.startsWith("select org_id")) return { rows: [{ org_id: orgId(1) }] };
+        if (text === "begin") throw new Error("connection lost");
+        return { rows: [] };
+      },
+    };
+    const log = vi.fn();
+    const r = await rotateAiKeys({ client: c, keyring: V21, log });
+    expect(r.failed).toBe(1);
+    expect(log).toHaveBeenLastCalledWith("rotated 0, current 0, failed 1");
+  });
+});
+
 describe("main", () => {
   const err = vi.spyOn(console, "error").mockImplementation(() => {});
   const out = vi.spyOn(console, "log").mockImplementation(() => {});

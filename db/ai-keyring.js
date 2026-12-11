@@ -55,7 +55,7 @@ const aad = (orgId) => Buffer.from(orgId.toLowerCase(), "utf8");
 export function encryptKey(keyring, orgId, plaintext) {
   const key = /** @type {Buffer} */ (keyring.keys.get(keyring.current));
   const iv = randomBytes(IV_BYTES);
-  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  const cipher = createCipheriv("aes-256-gcm", key, iv, { authTagLength: TAG_BYTES });
   cipher.setAAD(aad(orgId));
   const body = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
   return { ciphertext: Buffer.concat([body, cipher.getAuthTag()]), iv, version: keyring.current };
@@ -72,7 +72,9 @@ export function decryptKey(keyring, orgId, stored) {
     const key = keyring?.keys.get(stored.version);
     if (!key || stored.iv.length !== IV_BYTES || stored.ciphertext.length <= TAG_BYTES) return null;
     const split = stored.ciphertext.length - TAG_BYTES;
-    const decipher = createDecipheriv("aes-256-gcm", key, stored.iv);
+    const decipher = createDecipheriv("aes-256-gcm", key, stored.iv, {
+      authTagLength: TAG_BYTES,
+    });
     decipher.setAAD(aad(orgId));
     decipher.setAuthTag(stored.ciphertext.subarray(split));
     return Buffer.concat([

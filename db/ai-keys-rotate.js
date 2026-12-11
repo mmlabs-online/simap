@@ -28,8 +28,8 @@ export async function rotateAiKeys({ client, keyring, log }) {
     );
     for (const { org_id: orgId } of page.rows) {
       after = orgId;
-      await client.query("begin");
       try {
+        await client.query("begin");
         await client.query("set local lock_timeout = '5s'");
         await client.query("set local statement_timeout = '30s'");
         const r = await client.query(
@@ -41,11 +41,6 @@ export async function rotateAiKeys({ client, keyring, log }) {
           await client.query("rollback");
           continue;
         }
-        if (row.key_version === keyring.current) {
-          await client.query("rollback");
-          out.current++;
-          continue;
-        }
         const plain = decryptKey(keyring, orgId, {
           ciphertext: row.key_ciphertext,
           iv: row.key_iv,
@@ -55,6 +50,11 @@ export async function rotateAiKeys({ client, keyring, log }) {
           await client.query("rollback");
           out.failed++;
           log(`cannot decrypt org ${orgId}`);
+          continue;
+        }
+        if (row.key_version === keyring.current) {
+          await client.query("rollback");
+          out.current++;
           continue;
         }
         const enc = encryptKey(keyring, orgId, plain);

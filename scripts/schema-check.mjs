@@ -4480,20 +4480,20 @@ try {
     );
     check(
       "40 org_ai_settings columns and types",
-      JSON.stringify(cols) ===
-        JSON.stringify({
-          org_id: "uuid:NO",
-          provider: "text:NO",
-          model: "text:NO",
-          key_ciphertext: "bytea:NO",
-          key_iv: "bytea:NO",
-          key_version: "text:NO",
-          key_last4: "text:NO",
-          updated_by: "uuid:NO",
-          updated_at: "timestamp with time zone:NO",
-        }) ||
-        Object.keys(cols).sort().join() ===
-          "key_ciphertext,key_iv,key_last4,key_version,model,org_id,provider,updated_at,updated_by",
+      JSON.stringify(Object.entries(cols).sort(([a], [b]) => (a < b ? -1 : 1))) ===
+        JSON.stringify(
+          Object.entries({
+            org_id: "uuid:NO",
+            provider: "text:NO",
+            model: "text:NO",
+            key_ciphertext: "bytea:NO",
+            key_iv: "bytea:NO",
+            key_version: "text:NO",
+            key_last4: "text:NO",
+            updated_by: "uuid:NO",
+            updated_at: "timestamp with time zone:NO",
+          }).sort(([a], [b]) => (a < b ? -1 : 1)),
+        ),
     );
     const aiIns = (
       /** @type {Record<string, unknown>} */ o = {},

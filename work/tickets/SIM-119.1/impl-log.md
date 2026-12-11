@@ -48,3 +48,21 @@ None.
 
 ### Scope self-check
 - Could the diff be smaller? No; follows the plan's file list.
+
+## Attempt 2 — review fixes
+Reason: review.md issues 1-3 and nits (review-security.md findings 1-2, note 3). These go slightly beyond the plan's literal wording (the plan named the rotation skip and `autoComplete="off"`).
+
+### Files touched
+- `scripts/schema-check.mjs` (section 40): removed the names-only `||` fallback; columns compared as sorted `name -> type:nullable` entries, independent of row order.
+- `db/ai-keys-rotate.js`: every row is trial-decrypted first; a row on the current id counts as `current` only if `decryptKey` succeeds, else `failed` + `cannot decrypt org <id>`. `begin` moved inside the try, so a dropped connection counts the row as failed and the counts still print.
+- `db/ai-keys-rotate.test.ts`: cases for same id with a different key (failed 1) and a dropped connection at `begin` (counts still logged).
+- `src/ui/ai-settings/AiSettingsView.tsx` + test: key input uses `name="ai-provider-secret"`, `autoComplete="new-password"`, `data-1p-ignore`, `data-lpignore="true"`; test asserts the literals (nit fixed).
+- `db/ai-keyring.js`: `{ authTagLength: 16 }` on `createCipheriv` and `createDecipheriv`.
+
+### Checks (DATABASE_URL local)
+- format:check, typecheck, check:layers, build: exit 0.
+- `pnpm test`: Tests 8658 passed | 7 skipped (8665).
+- `pnpm migrate:smoke`: "migrate smoke ok". `pnpm schema:check`: "schema check ok". `pnpm test:db`: Test Files 69 passed, Tests 1123 passed.
+
+### Out-of-plan files
+None. Follow-ups: unchanged.

@@ -142,7 +142,10 @@ function ReadyForm(props: AiSettingsViewProps & { form: AiForm }) {
           id={keyId}
           icon="lock"
           type="password"
-          autoComplete="off"
+          name="ai-provider-secret"
+          autoComplete="new-password"
+          data-1p-ignore
+          data-lpignore="true"
           value={form.apiKey}
           disabled={busy}
           onChange={(e) => props.onKey(e.target.value)}
