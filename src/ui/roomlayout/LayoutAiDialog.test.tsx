@@ -215,7 +215,7 @@ describe("LayoutAiDialog", () => {
       tooFewDesks: true,
       wallsMissing: true,
     };
-    for (const degraded of ["deadline", "repair_failed"] as const) {
+    for (const degraded of ["deadline", "repair_failed", "lease_lost"] as const) {
       const html = render(state("result", { options: [option({ degraded }, notes)] }));
       expect(html).toContain(copy.result.tray(2));
       expect(html).toContain(copy.result.removed(1));
