@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | REWORK |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
@@ -53,6 +53,7 @@ A member pastes or drags a screenshot into a room's chat and colleagues see it i
 - Manual: `pnpm dev`: paste a screenshot (Ctrl+V / Cmd+V), drag a PNG and a PDF, drop two files, send with and without text, open the dialog, unsend, check the map bubble and 390 px.
 
 ## Notes / answers from Ming
+- 2026-12-11 Ming: "ok sửa luôn nút Close trong #444" — fix the review 🟡 (dialog Close toggles own-row Unsend reveal) in this PR.
 Ming, 2026-12-11: "ở kênh chat tôi muốn cho phép user gửi ảnh, như paste ảnh vào á chứ k phải upload"; "cho kéo thả, k có nút upload"; "theo architect, giữ mặc định, tạo ticket và mở PR" (D192).
 
 ## Handoff
