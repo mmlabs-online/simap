@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | BACKLOG |
+| State | PLANNING |
 | Severity | S2 |
 | Priority | P1 |
 | Size | S |
@@ -15,7 +15,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-11 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-11T08:46:34Z |
 | PR | — |
 
 ## Report
@@ -64,5 +64,6 @@
 - Test level: Vitest unit test (node, no DOM); a one-off scripted browser check (the SIM-204 Playwright harness approach) recorded in impl-log.
 
 ## Notes / answers from Ming
+- 2026-12-11 Ming: "C. Sửa luôn rồi mở PR" (fix now in this batch).
 
 ## Handoff
