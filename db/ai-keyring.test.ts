@@ -78,7 +78,7 @@ describe("encryptKey / decryptKey", () => {
 
 it("KEY_VERSION_RE source appears in the migration (drift guard)", () => {
   const sql = readFileSync(
-    new URL("./migrations/20261211130000_org_ai_settings.sql", import.meta.url),
+    new URL("./migrations/20261211160000_org_ai_settings.sql", import.meta.url),
     "utf8",
   );
   expect(sql).toContain(`key_version ~ '${KEY_VERSION_RE.source}'`);

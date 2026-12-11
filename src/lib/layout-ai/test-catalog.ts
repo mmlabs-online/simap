@@ -2,7 +2,9 @@ import type { MapItemDto, MapItemKind } from "@/lib/map-items/types";
 import type { SeatShapeRef } from "@/lib/seat-sets/shape";
 import type { SeatSetDto } from "@/lib/seat-sets/types";
 import type { CustomSpecInput } from "@/lib/sprites/item-spec";
-import type { ExistingSeat } from "./types";
+import { buildCompileContext } from "./compile";
+import { roomFrame } from "./frame";
+import type { CompileContext, ExistingSeat, LayoutPlanV1, PlanDeskGroup } from "./types";
 
 /** Shared fixture for the layout-ai tests (test only): a small org catalog, its seat sets and seats. */
 const none = { sprite: null, hasImage: false, imageVersion: 0 };
@@ -113,3 +115,68 @@ export function seat(
     ...rest,
   };
 }
+
+/** Slice B: the wall keys the compiler draws, plus a non-blocking rug; kept out of `CATALOG` so the brief tests stay as they are. */
+export const WALL_ROWS: MapItemDto[] = [
+  "wall.top",
+  "wall.face",
+  "wall.front",
+  "wall.side.e",
+  "wall.side.w",
+  "wall.corner.nw",
+  "wall.corner.ne",
+  "wall.corner.nw.face",
+  "wall.corner.ne.face",
+  "wall.corner.sw",
+  "wall.corner.se",
+].map((k) => row(k, k, "wall", 1, 1));
+export const COMPILE_CATALOG: MapItemDto[] = [
+  ...CATALOG,
+  ...WALL_ROWS,
+  row("rug", "Rug", "rug", 2, 1),
+];
+
+/** A compile context over `COMPILE_CATALOG` (or `items`) for a `w` x `h` room. */
+export function testCtx(
+  w: number,
+  h: number,
+  over: {
+    perimeter?: boolean;
+    items?: MapItemDto[];
+    seats?: ExistingSeat[];
+    seatSets?: SeatSetDto[];
+  } = {},
+): CompileContext {
+  return buildCompileContext({
+    frame: roomFrame(w, h, over.perimeter ?? true),
+    items: over.items ?? COMPILE_CATALOG,
+    seatSets: over.seatSets ?? SEAT_SETS,
+    seats: over.seats ?? [],
+  });
+}
+
+export function testPlan(over: Partial<LayoutPlanV1> = {}): LayoutPlanV1 {
+  return {
+    summary: "test",
+    walls: { perimeter: true },
+    doors: [],
+    windows: [],
+    floorZones: [],
+    deskGroups: [],
+    furniture: [],
+    decor: [],
+    ...over,
+  };
+}
+
+export const group = (id: string, over: Partial<PlanDeskGroup> = {}): PlanDeskGroup => ({
+  id,
+  seatSet: "",
+  x: 2,
+  y: 3,
+  rows: 1,
+  cols: 2,
+  facing: "n",
+  aisle: 1,
+  ...over,
+});

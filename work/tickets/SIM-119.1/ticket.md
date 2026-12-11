@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | db, api, ui, security |
@@ -64,3 +64,4 @@ the provider with that org's key.
   (outbound REST calls) wait for Ming's OK (M-127, OQ-90).
 
 ## Handoff
+- 2026-12-11 — claude (batch 2026-12-11-1) — DONE. Implemented. Review PASS. The security audit found no 🔴; its 3 🟡 findings were fixed in rework 1 (rotation decrypt check, key input autocomplete, schema-check types). Agent calls: consult 2, planner 1, implementer 2, reviewer 1, security auditor 1. Tier high, so Ming merges. Ming: look at `.env.example` by hand (agents are blocked from reading it); then M-192 (set `SIMAP_AI_KEYRING`). Follow-ups: ship the rotation script in the image (Dockerfile, plan A4); provider in the AAD (D111 change); suggest revoking the key at the provider in the remove-confirm copy.

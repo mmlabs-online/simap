@@ -1,5 +1,7 @@
 import type { SeatShapeRef } from "@/lib/seat-sets/shape";
-import type { SeatSetMode } from "@/lib/seat-sets/types";
+import type { SeatSetDto, SeatSetMode } from "@/lib/seat-sets/types";
+import type { ItemSpecLookup } from "@/lib/sprites/item-spec";
+import type { FloorZone, Placement, Rotation } from "@/lib/sprites/layout";
 
 /** Slice A of the AI layout generator (SIM-119.3, LAY-08): the plan the model returns and the data around it. */
 export type WallSide = "n" | "e" | "s" | "w";
@@ -113,4 +115,65 @@ export type SeatMapping = {
   unplaced: SeatRefOut[];
   /** Extra slots per class still needed; null = enough. */
   shortBy: MinimumDesks | null;
+};
+
+/** Slice B (SIM-119.3b): the compiler's shared types. `compile.ts` re-exports them. */
+export type CompileErrorCode =
+  | PlanIssueCode
+  | "overlap"
+  | "fixture_on_desk"
+  | "blocks_aisle"
+  | "blocks_door"
+  | "opening_too_deep"
+  | "limit"
+  | "too_few_desks";
+/** An item the compiler left out, or a plan entry the validator dropped; `hint` is English, at most 80 chars. */
+export type ModelError = { ref: string; code: CompileErrorCode; hint: string };
+export type AiWarning = {
+  code: "dropped_item" | "too_few_desks" | "no_door" | "unreachable_seat" | "walls_missing";
+  ref?: string;
+  detail?: string;
+};
+
+export type CompileContext = {
+  frame: RoomFrame;
+  brief: CatalogBrief;
+  /** `catalogSpecs` of every row, hidden ones included, no registry fallback (like the save). */
+  specs: ItemSpecLookup;
+  /** All sets; new desks come only from the visible ones. */
+  seatSets: readonly SeatSetDto[];
+  seats: readonly ExistingSeat[];
+  /** Wall keys of visible catalog rows: the brief leaves wall keys out. */
+  visibleWalls: ReadonlySet<string>;
+};
+
+/** Reused seat: id, code and set of the existing seat. New seat: `seatId` and `code` null, `setId` of the group's set. */
+export type AiLayoutSeat = {
+  seatId: string | null;
+  code: string | null;
+  setId: string | null;
+  sprite: string;
+  x: number;
+  y: number;
+  rotation: Rotation;
+};
+/** A JSON-safe wire shape; the editor builds its draft from it (SIM-119.5). */
+export type AiLayoutResult = {
+  w: number;
+  h: number;
+  floors: FloorZone[];
+  /** Replaces every existing fixture (D113). */
+  fixtures: Omit<Placement, "id">[];
+  seats: AiLayoutSeat[];
+  /** Unprotected surplus seats. */
+  removedSeatIds: string[];
+  /** Protected seats left for the editor's tray. */
+  unplacedSeatIds: string[];
+  warnings: AiWarning[];
+  summary: string;
+};
+export type CompileResult = {
+  result: Omit<AiLayoutResult, "summary" | "warnings">;
+  errors: ModelError[];
+  soft: AiWarning[];
 };
