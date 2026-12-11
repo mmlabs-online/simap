@@ -1088,7 +1088,8 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   2026-11-27).
 - [ ] While points are on for the org (PTS-02), the header shows the member's own cookie balance in the current org
   (cookie icon + number, PTS-05) just left of the theme toggle, linking to My Portal → Cookies; hidden while points are
-  off or the balance cannot be read. It refreshes on each page navigation (BUG-024).
+  off or the balance cannot be read. It refreshes on each page navigation (BUG-024). Whether it also leads to the
+  Cookie rules page (PTS-13) is OQ-208 (default: unchanged, one link to the Cookies tab).
 - [ ] Pages: Dashboard, Rooms and Room detail (Manager+, D108), Room editor (Admin), Members (Users: OQ-58), Devices
   (Manager+, D69), Approvals (Manager+), My Portal (every tier, D70). There is no "My requests" entry for any tier; own requests live
   in My Portal → My seat (D74). The home page stays the Dashboard unless OQ-54 changes it. The My Portal badge
@@ -2194,8 +2195,9 @@ little, and characters that members dress from the options their Admin sets up.
 **Status: shaped with Ming, 2026-12-08 (D160–D166); open points OQ-136 to OQ-151 answered with their defaults (D167).** Moves "Points,
 unlocks, shop and rankings" out of §10 (D140, D141 refined by D161). 2026-12-10: the currency is shown to people as
 **Cookies** (D179, PTS-11; display only, details OQ-186 to OQ-189), and the first check-in rule is added beside the
-early check-in rule (D180, PTS-04; details OQ-190 to OQ-193). In this section "points" is the code and data name; every
-screen and notification says cookies.
+early check-in rule (D180, PTS-04; details OQ-190 to OQ-193). 2026-12-11: a member-facing **Cookie rules** page is
+proposed from Ming's idea (PTS-13; not decided, details OQ-205 to OQ-211). In this section "points" is the code and
+data name; every screen and notification says cookies.
 
 *Problem.* Company tasks that keep the office running (returning devices on time, keeping a profile complete, joining
 a survey, helping a colleague) are invisible and unrewarded, so they slip. PTS rewards them with points in a light,
@@ -2234,7 +2236,8 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
 *Phases.* P1: PTS-01 to PTS-05. P2: PTS-06. P3: PTS-07. P4: PTS-08. P5: PTS-09. PTS-10 applies to every phase.
 PTS-11 (cookie display name) and the PTS-04 first check-in rule (D180) come after P5 (after SIM-176 and SIM-177).
 PTS-12 (music costs, Ming 2026-12-10) comes after the first check-in rule schema (both extend the ledger sources and
-the settings row) and needs PRE-15.
+the settings row) and needs PRE-15. PTS-13 (Cookie rules page, proposed 2026-12-11) comes after PTS-12 and its refund
+work (SIM-196.1), so the page describes the refund rules that actually run.
 
 **PTS-01 Points ledger** (P1; D160, D161)
 - [ ] A new append-only table holds every point movement (§4 PointsLedger). The DB refuses `amount = 0`, an unknown
@@ -2300,7 +2303,8 @@ the settings row) and needs PRE-15.
 
 **PTS-05 My Portal → Cookies** (P1; POR-01; tab label "Cookies" since D179)
 - [ ] A cookie card at the top of the tab: spend balance, earned this month, own rank this month (from P4) and a line
-  "Cookies are for fun and are never used to evaluate your work" (D179; plus the OQ-188 line).
+  "Cookies are for fun and are never used to evaluate your work" (D179; plus the OQ-188 line). Proposed (PTS-13,
+  OQ-208): the card also carries a **Cookie rules** button that opens the rules page.
 - [ ] History, newest first, paged: date (UTC+7; `checkin` and `checkin_early` rows show the work date only), cookies (+/−), source
   label, reason, and who granted (for grants, missions and kudos; never who skipped, for a PTS-12 refund). Every tier
   sees only their own history.
