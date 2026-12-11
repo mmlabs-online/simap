@@ -244,12 +244,16 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-111.2 | Seat set Art dialog on the Map items page | MERGED | P3 | M | ui | SIM-111 | none | 0 | 2026-12-08 |
 | SIM-111.3 | Maps draw a seat set's own art before the item's art | MERGED | P3 | M | ui, api | SIM-111, SIM-110 | none | 0 | 2026-12-08 |
 | SIM-097 | Only Admins can deactivate or reactivate an Admin | MERGED | P2 | S | api, security | — | none | 1 | 2026-12-08 |
-| SIM-119.1 | AI settings: encrypted per-org provider key, keyring rotation and Settings → AI page | BACKLOG | P3 | M | db, api, ui, security | — | plan-approval | 0 | 2026-12-03 |
-| SIM-119.2 | AI provider adapters for Claude and Gemini, model listing and test connection | BACKLOG | P3 | M | architecture, api, security | SIM-119.1 | plan-approval | 0 | 2026-12-03 |
-| SIM-119.3 | AI layout plan schema, compiler and repair loop (pure lib) | BACKLOG | P3 | M | architecture | SIM-105 | plan-approval | 0 | 2026-12-03 |
-| SIM-119.4 | AI layout runs: prompt check, size suggestion and layout generation route handlers | BACKLOG | P3 | M | db, api, security | SIM-119.2, SIM-119.3 | plan-approval | 0 | 2026-12-03 |
-| SIM-119.5 | Layout editor: "Generate with AI" two-step dialog with draft and "Another option" | BACKLOG | P3 | M | ui, ux | SIM-119.4 | none | 0 | 2026-12-03 |
-| SIM-119.6 | AI layout generation from an uploaded floor-plan image (later phase) | BACKLOG | P3 | M | api, ui, security | SIM-119.5 | none | 0 | 2026-12-03 |
+| SIM-119.1 | AI settings: encrypted per-org provider key, keyring rotation and Settings → AI page | PLANNING | P3 | M | db, api, ui, security | — | plan-approval | 0 | 2026-12-03 |
+| SIM-119.2 | AI provider adapters for Claude and Gemini, model listing and test connection | PLANNING | P3 | M | architecture, api, security | SIM-119.1 | plan-approval | 0 | 2026-12-03 |
+| SIM-119.2b | AI settings routes for model listing and test connection, plus the Settings → AI model picker | BACKLOG | P3 | M | api, ui, security | SIM-119.1, SIM-119.2 | plan-approval | 0 | 2026-12-11 |
+| SIM-119.3 | AI layout plan schema, compiler and repair loop (pure lib) | IN_PROGRESS | P3 | M | architecture | SIM-105 | plan-approval | 0 | 2026-12-03 |
+| SIM-119.3b | AI layout compiler and repair step (pure lib) | BACKLOG | P3 | M | architecture | SIM-119.3 | plan-approval | 0 | 2026-12-11 |
+| SIM-119.4 | AI layout runs: prompt check, size suggestion and layout generation route handlers | PLANNING | P3 | M | db, api, security | SIM-119.1, SIM-119.2, SIM-119.3 | plan-approval | 0 | 2026-12-03 |
+| SIM-119.4b | AI layout generate route with repair loop, deadline and degrade-to-last-compile | BACKLOG | P3 | M | api, security | SIM-119.4, SIM-119.3b | plan-approval | 0 | 2026-12-11 |
+| SIM-119.5 | Layout editor: "Generate with AI" two-step dialog with draft and "Another option" | PLANNING | P3 | M | ui, ux | SIM-119.4b | none | 0 | 2026-12-03 |
+| SIM-119.5b | Layout editor "Generate with AI" dialog UI, run hook and toolbar wiring | BACKLOG | P3 | M | ui, ux | SIM-119.5 | none | 0 | 2026-12-11 |
+| SIM-119.6 | AI layout generation from an uploaded floor-plan image (later phase) | BACKLOG | P3 | M | api, ui, security | SIM-119.5b | none | 0 | 2026-12-03 |
 | SIM-140.4 | Map items: create and duplicate API for new item kinds | BACKLOG | P2 | M | api, security | SIM-140.3 | none | 0 | 2026-12-06 |
 | SIM-140.5 | Map items page: New item and Duplicate | BACKLOG | P2 | M | ui, ux | SIM-140.4 | none | 0 | 2026-12-06 |
 | SIM-140.6 | AI layout (LAY-08) offers Admin-created items | BLOCKED | P3 | S | architecture | SIM-140.3 | none | 0 | 2026-12-07 |
