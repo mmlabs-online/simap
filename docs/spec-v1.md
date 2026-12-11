@@ -151,7 +151,8 @@ needs to show.
 | Project | org, code (unique), name | Label only. |
 | AuditLog | org, actor (Identity `sub`), action, entity, entity id, meta, time | One row per change (SYS-03). |
 | Presence (PRE, D76) | org, member, seat, work date (UTC+7 day, D35/D79), checked-in at, source (`self` / `provider`), checked-out at (optional), checked-out by (`self` / `provider` / `day_end` / `system`, optional), status (optional; one of four keys, PRE-10, D156; cleared when the presence ends) | One row per member per work date (unique (org, member, work date)); a second check-in that day reopens it (D81). Active = checked in today and not checked out; at most one active per member (PRE-03). A row of an earlier work date counts as ended (PRE-05). Display only, never an attendance record (D78), except that the first check-in of a work date before the org's cutoff earns points (PTS-04, D164); the points ledger keeps only the work date, never the check-in time, and does not reference the row, so retention (OQ-70) does not touch points. |
-| Chat message (PRE-08, D92) | org, room, author (member), body (plain text, 1–500 code points, NFC; 0–500 as a caption when the message has an image; cleared on delete), image (optional, PRE-08 *Images*, Ming 2026-12-11: stored file reference, format, width, height, size in bytes; thumbnail file reference and size per OQ-220; cleared on delete), created at, deleted at (optional), deleted by (optional) | One channel per room. Id ordered by creation (cursors `after` / `before`). Kept 7 days: reads skip older rows, each POST deletes the room's expired rows (bounded). Deleted with its room. Never in exports, search, DSH or audit (only deletions are audited). Image fields come with an expand migration (R2); whether they are columns or a separate table, and where the bytes live (Drive or the DB), is OQ-221. An image file is removed when its message expires, is unsent or its room is deleted or disabled (after the commit, best effort, OQ-223). Image bytes never appear in logs, audit, exports, search, notifications or push. |
+| Chat message (PRE-08, D92) | org, room, author (member), body (plain text, 1–500 code points, NFC; empty for an image message, which has no caption in v1, D192; cleared on delete), has image (boolean, D192), request id (image posts only, unique per org and author, D168 precedent; the exact column is a plan choice of SIM-202), created at, deleted at (optional), deleted by (optional) | One channel per room. Id ordered by creation (cursors `after` / `before`). Kept 7 days: reads skip older rows, each POST deletes the room's expired rows (bounded). Deleted with its room. Never in exports, search, DSH or audit (only deletions are audited). The body check is relaxed so a row with an image may have an empty body (expand-only migration, R2, D192). |
+| Chat image (PRE-08 *Images*, D192) | org, message, mime (`image/png` or `image/jpeg`), width, height, size in bytes, sha256, bytes (`bytea`), created at | At most one per message (primary key (org, message)); foreign key (org, message) to Chat message, on delete cascade; index (org, created at). The bytes live in Postgres (OQ-221; departs from D61 Drive storage for chat images only). Deleted in the same transaction as its message's unsend, expiry, room disable or room delete: no files, no orphans. The org-wide sum of live sizes enforces the 250 MB cap (OQ-224). Bytes never appear in logs, audit, exports, search, notifications or push. |
 | Chat read state (PRE-08, D92) | org, member, room, last read message id, updated at | Unique (org, member, room). The last read id is a plain value, not a foreign key (messages expire). Deleted with its room. Drives the unread count. |
 | Room position (PRE-09; not stored) | org, room, member, tile (x, y), sit spot (optional), work date, updated at | Server memory only (no table, no audit, never in exports or logs); at most one per member; cleared on check-out, check-in, move seat, end of presence, a return to the own seat, or a layout change that invalidates it; a reload or a closed or hidden page never clears it (OQ-120, D170). Sit spot occupancy (one sitter per spot) is derived from it. |
 | MusicTrack (PRE-13, D173) | org, title (1–100 code points, NFC), artist (optional, ≤ 100), format (`mp3` / `mp4`), duration (ms, read by the server from the file), size (bytes), file reference (Drive, server-chosen name), ETag, licence confirmed by and at, uploaded by, uploaded at, hidden (yes/no), deleted at and by (optional; D177, OQ-182) | Org music library: Admin uploads (MP3 or MP4, limits OQ-152, OQ-153: 1 GB per org) and lounge member uploads (MP3 only, PRE-15, D177, OQ-179). Hidden: the row and Drive file are kept and still count toward the limit. Deleted (D177, Ming 2026-12-09; amends OQ-154): by default a tombstone, the Drive file is removed, the size no longer counts, every list, read and audio GET treats it as not found (404) and the delete is never undone (OQ-182). Hiding or deleting drops the track's playlist entries and pending queue items. Uploads, renames, hides, shows and deletes are audited. Never in exports or search. |
@@ -253,9 +254,8 @@ depend on a 🟡 open decision link to their open question. "Manager+" means Man
 - [ ] If the room is empty, delete works directly. If not, the Admin must confirm a forced delete. A forced delete
   turns primary devices in the room into secondary, returns them to inventory, deletes the room's seats and drops
   their pending requests. This is seatMGT `deleteRoom(force)` behaviour.
-- [ ] Deleting a room deletes its chat messages and read states in the same transaction (PRE-08); after the commit the
-  files of its chat images are removed (PRE-08 *Images*, best effort; a failed removal is logged by file reference
-  only and never undoes the delete, OQ-223).
+- [ ] Deleting a room deletes its chat messages, their chat images (by cascade, PRE-08 *Images*, D192) and its read
+  states in the same transaction (PRE-08). Nothing is left to remove after the commit.
 - [ ] A disabled room (ROO-03) can be edited and deleted like any other room.
 
 **ROO-03 Temporarily disable a room** (Admin; D96, 2026-12-01)
@@ -278,10 +278,9 @@ for later. There is no reason field and no planned end date: disabled is just di
   - every pending seat request for a seat of the room is rejected with the note "Room disabled", decided by the
     Admin, so it shows in the requester's My seat list and My Portal badge (D74);
   - every active check-in in the room ends, checked out by `system` (D82, PRE-05);
-  - the room's chat messages and chat read states are deleted (PRE-08);
+  - the room's chat messages, their chat images (by cascade, PRE-08 *Images*, D192) and chat read states are deleted
+    (PRE-08);
   - the room is marked disabled (time, Admin `sub`);
-  - after the commit, the files of the deleted messages' chat images are removed (PRE-08 *Images*, best effort, as
-    for room delete, OQ-223);
   - after the commit, the room's music stops (D173, OQ-158): its jukebox playback state is cleared (the stored
     playlist is kept, PRE-14) and, for a music lounge, the in-memory queue is emptied (PRE-15); a `music` signal is
     sent. Re-enabling does not restart playback.
@@ -1056,8 +1055,8 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 **SYS-03 Audit log**
 - [ ] Every change writes an audit row in the same transaction: actor `sub`, action, entity, id, small meta. The row
   holds no secrets and no tokens. Exception: posting a room chat message, with or without an image, is not audited;
-  only chat deletions are (PRE-08, D92; an unsend row notes whether the message had an image, never the bytes or the
-  file reference). Points (PTS-01, OQ-147): auto-rule credits, kudos and purchases are recorded only in the append-only
+  only chat deletions are (PRE-08, D92; an unsend row notes whether the message had an image, never the bytes, the
+  hash or the image's size, D192). Points (PTS-01, OQ-147): auto-rule credits, kudos and purchases are recorded only in the append-only
   points ledger (which carries the actor); manual grants, reversals, mission and claim decisions, points settings and
   item prices write audit rows.
 - [ ] Audit rows are kept indefinitely in v1 (D38).
@@ -1285,8 +1284,9 @@ the app, about the events that concern them.
   check-in view. The entity ref is the room (the message id is in the payload). Unsending the message deletes the
   recipients' unread notifications for it (read ones stay); reading the room's chat past the message marks it read.
   The notification stays for 30 days even though the message is kept 7 days: an old item still opens the room.
-  For a message with an image (PRE-08 *Images*) the excerpt is the caption prefixed with "[Image] "; the payload never
-  holds the image, a thumbnail or a file reference (OQ-225).
+  An image message has no caption and no mentions in v1 (PRE-08 *Images*, D192), so it never triggers this
+  notification; a mention in the text sent right after the image is an ordinary text message. Wherever an image
+  message is excerpted the excerpt is "[Image]" (OQ-225); a payload never holds the image bytes or its hash.
 - [ ] **Points (PTS, OQ-142):** while points are on, a member is notified when a Manager+ grants or reverses their
   points (PTS-03), when their mission claim is approved or rejected (PTS-06) and when they receive kudos (PTS-07);
   each links to My Portal → Cookies. Auto-rule credits (PTS-04), new missions and new claims notify nobody. The text
@@ -1623,9 +1623,9 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
 - [ ] Plain text, 1–500 characters counted in code points after NFC normalisation and trimming; an empty or too long
   body is refused with 422 (validator in `src/lib/validate/`). Newlines are kept. Emoji are allowed, including
   VS16 and ZWJ sequences (unlike the display-name rule, which rejects format characters). Other control characters
-  are refused. No markdown, no link rendering (URLs show as plain text), no files. One pasted or dropped image per
-  message is allowed (see *Images*, Ming 2026-12-11); then the body is an optional caption of 0–500 code points under the same
-  rules.
+  are refused. No markdown, no link rendering (URLs show as plain text), no files. A message may instead carry one
+  pasted or dropped image (see *Images*, Ming 2026-12-11, D192); an image message has an empty body (no caption in
+  v1) and is posted through its own endpoint.
 - [ ] Rate limit per member: at most 1 message per second and 20 per minute; above that the server refuses with
   429 `too_many_messages` (a domain refusal, not an auth code; nothing is written). How the limit is counted is a
   plan choice; it must hold across requests on the single instance.
@@ -1636,8 +1636,9 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   refused with 422) and render as a highlighted @display name, the one rendered token in the plain-text body. A
   mention of the viewer is highlighted for them. An unsent message drops its mentions.
 - [ ] A mentioned member (not the author) gets a Web Push notification on every browser where they turned push on
-  (My Portal → Profile, with a one-time hint in the chat panel): room name, sender, first ~80 characters (for an
-  image message: "[Image] " and the caption, never the image, OQ-225); clicking
+  (My Portal → Profile, with a one-time hint in the chat panel): room name, sender, first ~80 characters (an image
+  message carries no mentions in v1, so it never pushes; were it excerpted, it reads "[Image]", never the image,
+  OQ-225, D192); clicking
   opens that room's Chat tab. No notification when a visible simap tab already shows that room's chat. Subscriptions
   are org-scoped, kept until unsubscribed, expired (404/410) or the member is deactivated. VAPID keys come from env.
   Sending happens after the post commits and never fails the post. No push for any other event (§9).
@@ -1646,68 +1647,97 @@ global search (DSH-02), the Dashboard or the audit log (except deletions). No no
   member's read state passes the message.
 
 *Images* (Ming, 2026-12-11: "ở kênh chat tôi muốn cho phép user gửi ảnh, như paste ảnh vào á chứ k phải upload";
-details OQ-216 to OQ-227; drag and drop added by Ming, 2026-12-11: "cho kéo thả, k có nút upload")
+drag and drop added by Ming, 2026-12-11: "cho kéo thả, k có nút upload"; details OQ-216 to OQ-227, all answered
+2026-12-11, Ming: "theo architect, giữ mặc định, tạo ticket và mở PR", D192; tickets SIM-202 to SIM-204)
 
 Problem: members share screenshots ("this error?", "the printer says this") by describing them or by leaving simap
 for another chat. Ming wants them to paste the image straight into the room chat, or drag an image file onto it.
 Ming's constraint: the way in is the clipboard paste or a drag and drop, never an upload button or file picker.
 
 - [ ] **Paste or drop, not upload.** While the composer field has focus, pasting (Ctrl+V, Cmd+V or the browser's
-  Paste command) a clipboard item that is an image attaches it to the message being written. There is no upload
-  button, file picker or camera button (Ming). What counts as an image paste when the clipboard holds both text and an
-  image, and what happens on phones, are OQ-216 and OQ-217 (default: text on the clipboard pastes as text; no fallback
-  button on phones).
+  Paste command) a clipboard item that is an image attaches it to the composer. There is no upload button, file picker
+  or camera button (Ming). A paste is an image paste only when the clipboard holds an image file item and no
+  `text/plain`; when it also holds text (for example cells copied from a spreadsheet), the text pastes as text as
+  today. A paste of several images attaches the first and says "Only one image per message" (OQ-216). Phones get no
+  fallback: paste works wherever the browser delivers an image on paste, and the composer shows no image hint on touch
+  devices (OQ-217).
 - [ ] **Drag and drop** (Ming, 2026-12-11: "cho kéo thả, k có nút upload"; OQ-216). The drop target is the whole chat
   panel of the open room, composer included. While a file is dragged over the panel, it shows a dashed outline over
   the panel with "Drop image to attach"; the hint goes away when the drag leaves the panel or ends. Dropping one image
   file attaches it exactly as a paste does: same preview and replace rule, same browser re-encode, same limits and
   same server checks (below). A drop of a non-image file attaches nothing and shows "Only images can be added to
   chat"; a drop of more than one file (images or not) attaches nothing and shows "Drop one image at a time". A refused
-  drop keeps any preview and caption already in the composer. A drop outside the chat panel does nothing in simap (the
+  drop keeps any preview and text already in the composer. A drop outside the chat panel does nothing in simap (the
   browser must not open or navigate to the file while the chat panel is shown). Dropping text or a link is not an image
   drop and behaves as the browser does today.
-- [ ] **One image per message, with an optional caption.** A pasted or dropped image shows as a small preview above the field
-  with a remove button (labelled "Remove image"); pasting or dropping another image replaces it. The text in the field becomes
-  the caption (0–500 code points, the body rules above; mentions allowed). Send (or Enter) posts image and caption as
-  one message; a message needs a caption, an image or both. While the image is being prepared or sent, Send shows
-  progress and is disabled; a refusal shows a plain-English error and keeps the preview and the caption.
-- [ ] **Prepared in the browser.** Before sending, the browser draws the pasted or dropped image onto a canvas and re-encodes it,
-  which drops EXIF (including GPS), XMP and other metadata, and scales it down to the size limit (OQ-218, OQ-219). The
-  server never trusts the browser: it checks the format from the file header, the dimensions from the header and the
-  size (body capped while it streams) before any DB or storage call, and refuses animated images and files that still
-  carry metadata (OQ-219). Refusals are 422 (`image_invalid`, `image_too_large`), never 401/403 (R7). Default limits
-  (OQ-218): static PNG, JPEG or WebP; long edge at most 1,600 px; at most 1 MB.
-- [ ] **Thumbnail** (OQ-220). The chat list shows a small version (long edge at most 320 px), made by the browser at
-  the same time and checked by the server the same way; the full image is fetched only when the member opens it.
-- [ ] **Storage and serving** (as profile photos, device type and map item images and music, D61, SIM-036.5; where
-  the bytes live is OQ-221): server-chosen file names, org-scoped (R6), never a public link, never a token in a URL.
-  The image and thumbnail are read through the chat API behind the bearer, with ETag and `private, no-cache`; the
-  browser shows them from a local object URL. Whoever may read the room's chat may read its images (every member of
-  the org for an open room, D100; a User gets 404 for a disabled room, ROO-03); another org's room or message is 404
-  (SYS-01); an unsent or expired message's image is 404. When org image storage is not configured or unavailable, a
-  paste or drop shows "Images are not available right now" and text chat keeps working (503 `images_unavailable` from the
-  API, as for other images).
-- [ ] **Abuse limits** (OQ-224). The message rate limit above still applies. On top of it, default: at most 10 image
-  messages per member per 10 minutes (429 `too_many_images`, nothing written) and at most 250 MB of live chat images
-  per org (not expired, not unsent; 409 `chat_images_full`). Moderation stays as for text: the author or an Admin
-  unsends (OQ-227). No automated content scanning.
-- [ ] **Retention and deletion.** An image lives exactly as long as its message: 7 days, then reads skip it and its
-  image GET is 404. Unsending clears the caption and the image fields in the same transaction; everyone sees
-  "Message unsent" and the image GET is 404 at once. Room delete (ROO-01) and room disable (ROO-03) delete the
-  messages as today. In every case the files are removed after the commit, best effort; a failed removal is logged by
-  file reference only (no member, no room name) and never undoes the change, as for music deletes (D177). How
-  expired images in a room nobody posts to, and files orphaned by a failed post, get removed without a cron is
-  OQ-223.
-- [ ] **In the chat list.** The image shows inside the message, scaled to fit at most 240 × 240 CSS px with its aspect
-  ratio kept, above the caption. Thumbnails load only when scrolled into view; a placeholder of the right size is
-  shown until then, so the list does not jump. Activating the image (click, tap, Enter or Space) opens it full size
-  in a dialog that Escape, the close button or a click outside closes (OQ-226). Its accessible name is "Image from
-  <name> at <time>", followed by the caption if any. An image that fails to load shows "Image unavailable".
-- [ ] **Not in v1**: several images per message, video, animated GIFs, other file types, editing or cropping,
-  albums or a gallery of a room's images, a download button (OQ-226), image search, reactions.
+- [ ] **One image per message; composer text goes separately** (OQ-222, D192). A pasted or dropped image shows as a
+  small preview chip above the field with a remove button (labelled "Remove image"); pasting or dropping another image
+  replaces it. An image message has no caption and no mentions in v1. Send (or Enter) with a preview posts the image
+  as its own message first; if the field also holds text, that text (body rules and mentions as above) is posted as
+  a separate, normal text message right after the image post succeeds. Send with text only posts text as today. While
+  the image is being prepared or sent, Send shows progress and is disabled. A refused image shows a plain-English
+  error, keeps the preview and the text, and sends no text. If the image was posted but the text is then refused,
+  the preview clears (the image is in the chat) and the text stays in the field with the text error.
+- [ ] **Prepared in the browser** (OQ-218, OQ-219). Before sending, the browser draws the pasted or dropped image onto
+  a canvas and re-encodes it, which drops EXIF (including GPS), XMP and other metadata, and scales it so its long edge
+  is at most 1,600 px. The result is a static PNG or JPEG of at most 1 MB (the browser lowers JPEG quality or switches
+  PNG to JPEG to fit, refusing only when it cannot: "This image is too large to send"). WebP, GIF, animated and
+  other formats on the clipboard are re-encoded the same way when the browser can draw them; otherwise "Only PNG or
+  JPEG images can be sent".
+- [ ] **Server checks** (OQ-218, OQ-219, D192). The server never trusts the browser. The request body is the raw image
+  with `Content-Type` `image/png` or `image/jpeg`; the body is capped at 1 MB while it streams (422
+  `image_too_large`). In pure code in `src/lib/validate/` (reusing the profile-photo parsers, no server image
+  library, no `sharp`), it checks that the header matches the declared type, that the image is static (a PNG with
+  `acTL` is refused) and that each side is at most 2,048 px, all before any DB write; a failure is 422
+  `image_invalid` (or `image_too_large` for the dimensions). The bytes are stored after the photo parsers' metadata
+  strip, so a stored image carries no metadata segments or chunks. Refusals are 422 domain refusals, never 401/403
+  (R7).
+- [ ] **Post** (OQ-222, D192). `POST /api/rooms/[id]/chat/images?requestId=<uuid>` with the raw image as the body. The
+  same access and room rules as a text post apply (member row, open room; 422 `room_disabled` for a disabled room,
+  checked in the transaction), the message rate limit and the image limits below. In one transaction with the room
+  locked, the server inserts the message (empty body, has image) and its `chat_image` row, deletes the room's expired
+  rows (bounded, as a text post) and up to 20 expired image messages of the whole org (OQ-223). A re-send with the
+  same request id by the same author returns the stored message and writes nothing (D168 precedent). The response is
+  the message DTO; the room signal is sent as for a text post. The message DTO gains `image: {width, height} | null`
+  (null for text and unsent messages). Captions and mentions never travel in the query string.
+- [ ] **Storage and serving** (OQ-221, D192). The bytes live in Postgres, in the org-scoped `chat_image` table (§4),
+  not in Drive: this departs from D61 for chat images only. Chat images therefore work without Drive; there is no
+  `images_unavailable` state. Never a public link, never a token in a URL. `GET /api/rooms/[id]/chat/images/[messageId]`
+  behind the bearer returns the bytes with the profile-photo route's headers plus
+  `Cache-Control: private, max-age=604800, immutable` and an ETag from the sha256 (`If-None-Match` answers 304).
+  Whoever may read the room's chat list may read its images (every member of the org for an open room, D100; a User
+  gets 404 for a disabled room, ROO-03); another org's room or message is 404 (SYS-01, R6); an unsent or expired
+  message, or a message without an image, is 404. The browser fetches it with the bearer and shows it from a blob:
+  URL through the existing image URL cache (the CSP already allows blob:).
+- [ ] **Abuse limits** (OQ-224). The message rate limit above still applies. On top of it: at most 10 image messages
+  per member per 10 minutes (429 `too_many_images`, nothing written) and at most 250 MB of live chat images per org
+  (sum of `chat_image` sizes of messages neither expired nor unsent, checked in the post transaction; 409
+  `chat_images_full`, shown as "This organisation's chat image space is full; older images free up within 7 days").
+  Not configurable by Admins in v1. Moderation stays as for text: the author or an Admin unsends; a Manager does not
+  (OQ-227). No report button, no automated content scanning, no D45 licence confirmation.
+- [ ] **Retention and deletion** (OQ-221, OQ-223, D192). An image lives exactly as long as its message: 7 days, then
+  reads skip it and its image GET is 404. Unsending deletes the message's `chat_image` row in the unsend transaction;
+  everyone sees "Message unsent" and the image GET is 404 at once. Room delete (ROO-01) and room disable (ROO-03)
+  delete the messages as today and their images go by cascade in the same transaction. Expired images are deleted by
+  the room's bounded sweep on any post there and by the org-wide sweep on each image post; until then an expired image
+  is unreadable and not counted in the org cap. Nothing is removed after a commit and nothing can be orphaned.
+- [ ] **In the chat list** (OQ-220, OQ-226). No thumbnail: the image shows inside the message, CSS-scaled to fit at
+  most 240 × 240 px with its aspect ratio kept. It loads only when scrolled into view; a placeholder of the right size
+  (from the DTO's width and height) is shown until then, so the list does not jump. Activating the image (click, tap,
+  Enter or Space) opens it full size in a dialog that Escape, the close button or a click outside closes; focus
+  returns to the image. No download or copy button; the browser's own context menu on the shown image may save or
+  copy it. Its accessible name is "Image from <name> at <time>". An image that fails to load shows "Image
+  unavailable".
+- [ ] **Where only text fits** (OQ-225, D192): the map bubble shows a pixel picture icon and "Image" (see *Chat
+  bubbles*); any notification or push excerpt of an image message is "[Image]"; the tab title and unread counts treat
+  it as one message.
+- [ ] **Not in v1**: several images per message, a caption on the image message itself (composer text goes as a
+  separate message), thumbnails, WebP, animated GIFs or other animation, video, other file types, editing or cropping,
+  albums or a gallery of a room's images, a download button (OQ-226), image search, reactions, a phone fallback
+  button (OQ-217).
 - [ ] Posting an image message writes no audit row and earns no points (as text). It counts as one message for
-  unread counts, mentions, the signal stream and the 7-day window. Image messages are never in exports, search, DSH or
-  logs.
+  unread counts, the message rate limit, the signal stream and the 7-day window. Image messages are never in exports,
+  search, DSH or logs; logs never hold the bytes or the hash.
 
 *History and retention*
 - [ ] Messages are kept for **7 days**. Every read returns only messages with `created_at` within the last 7 days.
@@ -1774,8 +1804,8 @@ Ming's constraint: the way in is the clipboard paste or a drag and drop, never a
   5 s: the first ~40 characters, then "…". The bubble is a thought cloud (scalloped outline, two small circles as
   the tail toward the character, D101). One bubble per person: a newer message replaces it. No bubble if the sender is
   not present on the map (not checked in to this room or checked out).
-- [ ] An image message's bubble shows a small pixel picture icon and the word "Image", then the first ~30 characters
-  of the caption if any (OQ-225). The image itself never shows on the map: the map stays photo-free (D44, POR-05).
+- [ ] An image message's bubble shows a small pixel picture icon and the word "Image", nothing else (no caption in
+  v1; OQ-225, D192). The text message sent right after it replaces the bubble as any newer message does. The image itself never shows on the map: the map stays photo-free (D44, POR-05).
 - [ ] Bubbles stay readable at every zoom, including the fit zoom below 1.0× (D91), like name tags (D80). Bubbles are
   decorative copies of chat text: screen readers get the message from the chat list, not from the bubble. With
   `prefers-reduced-motion` bubbles appear and disappear without animation.
@@ -2851,7 +2881,7 @@ check-in time; it shows only the member's own rows, to the member.
   from YouTube or any URL on the server (D177: YouTube ToS and copyright, risk to the shared Drive), member uploads
   outside a lounge they are checked in to (D177), voice or calls, sound effects for emotes, chat or other events, and any listening history, play counts or reports.
 - For chat images (PRE-08 *Images*, Ming 2026-12-11): an upload button, file picker or camera button (Ming:
-  paste or drag and drop, not upload, "cho kéo thả, k có nút upload"; a phone fallback is OQ-217), files other than one static image per message, video and animated images, image editing,
+  paste or drag and drop, not upload, "cho kéo thả, k có nút upload"; no phone fallback, OQ-217, D192), files other than one static PNG or JPEG image per message, WebP, video and animated images, captions on the image message itself, thumbnails, a download button, image editing,
   galleries, image search and automated content scanning.
 
 ## 10. Later candidates (not v1; need Ming's decision to move up)
@@ -3698,10 +3728,13 @@ build (D186); he can change any of them in the PR.*
   is open does not show it again. Alternative: move it on close (a reload re-shows it, but two tabs can both open it).
   *Blocks: the celebration ticket (default taken).*
 
-*Chat images (PRE-08 Images, Ming's idea 2026-12-11: paste into the composer, not upload). Ming decided only the
-way in (clipboard paste or drag and drop, no upload button: "cho kéo thả, k có nút upload"); everything below is
-open except the drag-and-drop part of OQ-216. OQ-219, OQ-221, OQ-222 and OQ-223 need an
-architect's view before the plan.*
+*Chat images (PRE-08 Images, Ming's idea 2026-12-11: paste into the composer, not upload). Ming decided the way in
+(clipboard paste or drag and drop, no upload button: "cho kéo thả, k có nút upload"). **All of OQ-216 to OQ-227
+answered 2026-12-11 (Ming: "theo architect, giữ mặc định, tạo ticket và mở PR"; D192):** the architect's
+alternatives replace the PM defaults for OQ-218 (formats and limits), OQ-219 (no server image library), OQ-220 (no
+thumbnail), OQ-221 (bytes in Postgres) and OQ-222 (one raw-body request); every other question takes its PM default
+as written, adjusted only where it depended on a replaced default (captions, Drive files, `images_unavailable`).
+Each answer is noted under its question. Tickets: SIM-202, SIM-203, SIM-204.*
 
 - **OQ-216 What counts as an image paste.** Default: the paste is an image paste only when the clipboard holds an
   image file item and no `text/plain`; when it holds text (for example cells copied from a spreadsheet, which carry
@@ -3712,66 +3745,93 @@ architect's view before the plan.*
   camera button. PM defaults for the details (PRE-08 *Images*, Drag and drop): the whole chat panel is the drop
   target with a dashed "Drop image to attach" hint while dragging; the same one-image rule, re-encode and limits as a
   paste; a non-image file is refused with "Only images can be added to chat"; a drop of several files is refused
-  whole with "Drop one image at a time" (taking only the first would silently drop the rest).* The paste part above
-  stays open. *Blocks: the UI ticket.*
+  whole with "Drop one image at a time" (taking only the first would silently drop the rest).* *Paste part answered
+  2026-12-11 (Ming: "theo architect, giữ mặc định, tạo ticket và mở PR", D192): the default is taken.*
 - **OQ-217 Phones.** Pasting an image is rare on phones (Android keyboards that insert images and iOS long-press
   Paste work in some browsers). Ming said paste, not upload. Default: no fallback; paste works wherever the browser
   delivers an image on paste, and the composer shows no image hint on touch devices. Revisit if members ask.
   Alternative: an "Add image" button on touch devices only (a file picker, which goes against Ming's wording, so it
-  needs his explicit yes). *Blocks: nothing (default ships without a fallback).*
+  needs his explicit yes). *Answered 2026-12-11 (Ming: "theo architect, giữ mặc định, tạo ticket và mở PR", D192):
+  default taken, no phone fallback.*
 - **OQ-218 Formats and limits.** Default: static PNG, JPEG or WebP; long edge at most 1,600 px after the browser
   scales it down; at most 1 MB per image (the browser lowers quality or switches format to fit, refusing only when
   it cannot); thumbnail long edge at most 320 px and at most 64 KB. The server also refuses headers above 1,600 px per
   edge, so no oversized image is ever decoded. Alternatives: 2,048 px and 2 MB (sharper screenshots, four times the
-  bandwidth); PNG and JPEG only, as profile photos (OQ-56). *Blocks: the validator and API tickets.*
+  bandwidth); PNG and JPEG only, as profile photos (OQ-56). *Answered 2026-12-11 (Ming: "theo architect, giữ mặc
+  định, tạo ticket và mở PR", D192): the architect's view: static PNG and JPEG only (no WebP, no GIF or animation);
+  the browser scales the long edge to at most 1,600 px; the server refuses more than 1 MB or more than 2,048 px on
+  either side (headroom over the browser limit); no thumbnail (OQ-220).*
 - **OQ-219 Re-encoding and metadata (architect).** OQ-56 kept the stack free of an image library. Default: the browser
   re-encodes through a canvas (drops EXIF, GPS, XMP); the server, in pure code under `src/lib/validate/`, reads the
   header for format, dimensions and animation and refuses a file with metadata segments or chunks (JPEG APP1 EXIF or
   XMP and COM; PNG `tEXt`, `iTXt`, `zTXt`, `eXIf`, `acTL`; WebP `EXIF`, `XMP `, `ANIM`), keeping colour-profile and
   basic chunks. Alternatives: (a) the server strips those segments in pure code instead of refusing; (b) a server
   image library such as `sharp` that decodes, re-encodes and makes the thumbnail (strongest guarantee, but a native
-  dependency and a stack change that needs Ming's explicit decision, CLAUDE.md). *Blocks: the validator ticket.*
+  dependency and a stack change that needs Ming's explicit decision, CLAUDE.md). *Answered 2026-12-11 (Ming: "theo
+  architect, giữ mặc định, tạo ticket và mở PR", D192): the architect's view: the browser re-encodes through a canvas;
+  the server checks the header in pure code in `src/lib/validate/`, reusing the profile-photo parsers and their
+  metadata strip (the stored bytes carry no metadata segments or chunks, whatever the browser sent); no server image
+  library (no `sharp`), so no stack change.*
 - **OQ-220 Thumbnail.** Without a server image library the server cannot make one. Default: the browser makes the
   thumbnail and sends it with the image; the server checks it like the image and stores it beside it; the list loads
   only thumbnails, the full image on open. Alternative: one file only, shown scaled down (simpler, about 10 to 20
-  times the bytes per list view). *Blocks: the API and UI tickets.*
+  times the bytes per list view). *Answered 2026-12-11 (Ming: "theo architect, giữ mặc định, tạo ticket và mở PR",
+  D192): the architect's view: no thumbnail in v1; one stored image, CSS-scaled to at most 240 px in the list
+  (loaded lazily), full size in a dialog.*
 - **OQ-221 Where the bytes live (architect).** Default: Google Drive through `src/server/drive`, as profile photos,
   device type and map item images and music (D61, SIM-036.5, D173), file references on the message; files removed
   after the commit, as music deletes (D177). Alternative: a separate Postgres table of bytes keyed by (org, message),
   which makes expiry, unsend and room deletion part of the same transaction and leaves no orphans, at the cost of up
   to the OQ-224 cap per org in the shared database and its backups. Drive's request rate for a busy chat is a factor
-  either way. *Blocks: the API ticket.*
+  either way. *Answered 2026-12-11 (Ming: "theo architect, giữ mặc định, tạo ticket và mở PR", D192): the
+  architect's view: bytes in Postgres, in a separate table `chat_image` (org, message, mime, width, height, size in
+  bytes, sha256, bytes, created at), foreign key (org, message) to the chat message with on delete cascade, index
+  (org, created at); deleted in the same transaction as unsend, expiry, room disable and room delete. No Drive, no
+  orphans, no after-commit file deletes, no 503 `images_unavailable`; chat images work without Drive. Departs from
+  D61 (Drive for org images) for chat images only.*
 - **OQ-222 Request shape and re-sends (architect).** Default: one multipart `POST` to the existing messages endpoint
   (caption, mentions, image, thumbnail), so a message never exists without its image; checks in order: auth wrapper,
   room and rate limits, header and size checks, storage write, then the insert transaction; if the insert fails the
   stored files are removed. A browser request id (UUID, unique per org and author, D168 precedent) makes a re-sent
   post write nothing new. Alternative: upload first to a pending-image endpoint and post a reference (better
-  progress and retry, but pending images need their own expiry). *Blocks: the API ticket.*
+  progress and retry, but pending images need their own expiry). *Answered 2026-12-11 (Ming: "theo architect, giữ
+  mặc định, tạo ticket và mở PR", D192): the architect's view: one request whose body is the raw image,
+  `POST /api/rooms/[id]/chat/images?requestId=<uuid>` (`image/png` or `image/jpeg`), creating the message and its
+  image in one transaction; a re-send with the same request id returns the stored message (D168 precedent). Text in
+  the composer is sent as a separate normal text message right after the image, so an image message has no caption
+  in v1; captions and mentions never travel in the query string. Read with
+  `GET /api/rooms/[id]/chat/images/[messageId]`.*
 - **OQ-223 Clean-up without a cron (architect).** Expired rows are deleted only when someone posts in that room, so a
   quiet room keeps expired image files (unreadable, but still stored and counted), and failed removals leave orphans.
   Default: each image POST also removes up to 20 expired chat images of the whole org (not only the room) after its
   commit, and removal failures are logged by file reference for a later clean-up, as music (D177); the OQ-224 cap
   counts only live images. Alternatives: (a) a small sweep on server start and every N hours inside the process (a
-  timer, still no external cron); (b) accept quiet-room leftovers until the next post there. *Blocks: the API
-  ticket.*
+  timer, still no external cron); (b) accept quiet-room leftovers until the next post there. *Answered 2026-12-11
+  (Ming: "theo architect, giữ mặc định, tạo ticket và mở PR", D192): default taken, adjusted to OQ-221: each image
+  POST also deletes, in its own transaction, up to 20 expired image messages of the whole org (not only the room);
+  their `chat_image` rows go with them by cascade. There are no files, so nothing is removed after the commit and
+  nothing can be orphaned.*
 - **OQ-224 Abuse limits.** Default: at most 10 image messages per member per 10 minutes (429 `too_many_images`), on
   top of the message limit, and at most 250 MB of live chat images per org (409 `chat_images_full`, the paste error
   says "This organisation's chat image space is full; older images free up within 7 days"). Not configurable by
-  Admins in v1. Alternatives: a per-member daily cap (for example 50); a different org cap. *Blocks: the API
-  ticket.*
+  Admins in v1. Alternatives: a per-member daily cap (for example 50); a different org cap. *Answered 2026-12-11
+  (Ming: "theo architect, giữ mặc định, tạo ticket và mở PR", D192): default taken.*
 - **OQ-225 How an image message reads where only text fits.** Default: map bubble = pixel picture icon + "Image" +
   first ~30 characters of the caption; bell notification and Web Push excerpt = "[Image] " + caption (or just
   "[Image]"); the tab title and unread counts treat it as one message. Alternative: show a tiny thumbnail in the bubble
-  (rejected by default: the map stays photo-free, D44). *Blocks: the UI ticket.*
+  (rejected by default: the map stays photo-free, D44). *Answered 2026-12-11 (Ming: "theo architect, giữ mặc định,
+  tạo ticket và mở PR", D192): default taken, adjusted to OQ-222 (no caption): map bubble = pixel picture icon +
+  "Image"; bell notification and Web Push excerpt = "[Image]".*
 - **OQ-226 Viewing, saving and copying.** Default: a full-size dialog (Escape closes, focus returns to the image);
   no download or copy button, but the browser's own context menu on the shown image may save or copy it. Alternatives:
   (a) add a "Download" button; (b) open the image in a new tab (needs a URL that carries no token, so not by
-  default). *Blocks: the UI ticket.*
+  default). *Answered 2026-12-11 (Ming: "theo architect, giữ mặc định, tạo ticket và mở PR", D192): default taken.*
 - **OQ-227 Moderation.** Default: unchanged rights: the author or an Admin unsends (a Manager does not, PRE-08); no
   report button, no automated scanning; an unsent image is gone for everyone at once and its file is removed. The D45
   licence confirmation used for org uploads is not asked (images are short-lived chat content, not org assets).
-  Alternatives: let Managers unsend image messages; ask the sender to confirm they may share the image. *Blocks:
-  nothing (default ships).*
+  Alternatives: let Managers unsend image messages; ask the sender to confirm they may share the image. *Answered
+  2026-12-11 (Ming: "theo architect, giữ mặc định, tạo ticket và mở PR", D192): default taken; "its file is removed"
+  reads as "its `chat_image` row is deleted in the unsend transaction" (OQ-221).*
 
 New questions get the next free number (OQ-228).
 
@@ -3779,6 +3839,7 @@ New questions get the next free number (OQ-228).
 
 | Date | Change |
 |---|---|
+| 2026-12-11 | D192 (Ming: "theo architect, giữ mặc định, tạo ticket và mở PR"): OQ-216 to OQ-227 answered. Architect's view for OQ-218 to OQ-222: static PNG and JPEG only (server ≤ 1 MB and ≤ 2,048 px per side, browser long edge ≤ 1,600 px), header checks and metadata strip in pure code reusing the photo parsers (no `sharp`), no thumbnail (CSS-scaled ≤ 240 px, full size in a dialog), bytes in a Postgres `chat_image` table deleted in the same transaction as unsend, expiry, room disable and room delete (departs from D61 for chat images only; no Drive, no orphans, no `images_unavailable`), one raw-body `POST /api/rooms/[id]/chat/images?requestId=` and `GET /api/rooms/[id]/chat/images/[messageId]`. An image message has no caption in v1: composer text goes as a separate text message right after the image. PM defaults for the rest. PRE-08 *Message body* and *Images*, the push bullet and the image bubble, §4 Chat message row (and a new Chat image row), ROO-01, ROO-03, SYS-03 and NTF-01 chat mention rewritten accordingly. Tickets SIM-202 to SIM-204. |
 | 2026-12-11 | Ming's idea (chat images by paste or drag and drop, not upload; D-number to be assigned): PRE-08 gains *Images* (one pasted or dropped image per message with an optional caption, browser re-encode and thumbnail, server header and metadata checks, org-scoped serving behind the bearer, 7-day retention with the message, abuse limits, image bubbles as icon + "Image"); §4 Chat message row, ROO-01 delete, ROO-03 disable, SYS-03, NTF-01 chat mention, PRE-08 push and §9 amended. OQ-216 to OQ-227 added. Same day, Ming: "cho kéo thả, k có nút upload": dragging an image file onto the chat panel is allowed as well as pasting (dashed "Drop image to attach" hint, same one-image rule, re-encode and limits; non-image or multi-file drops refused); still no upload button, file picker or camera button; drag-and-drop part of OQ-216 answered; §9 amended. |
 | 2026-12-11 | D190 (Ming, M-127): OQ-90 answered; D112 (REST `fetch` to the Claude and Gemini APIs) and D111 (encrypted per-org AI keys in the DB) approved; LAY-08 unblocked. |
 | 2026-12-11 | D187 (Ming, solo): PTS-08 leaves Admins out of the monthly ranking, read from the `members.tier` snapshot (extends D127; never authorization); an Admin viewer has no own-rank row. §2 *Member* and PTS-08 amended. |
