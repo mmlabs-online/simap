@@ -61,7 +61,7 @@ export function readAiSizeSaveResponse(raw: unknown): AiSizeSaveResponse | null 
 }
 
 /** Why a generated draft is the last compile instead of a fully repaired plan. */
-export const AI_DEGRADED = ["deadline", "repair_failed"] as const;
+export const AI_DEGRADED = ["deadline", "repair_failed", "lease_lost"] as const;
 
 /** POST /api/rooms/[id]/layout/ai/generate (SIM-119.4b). Text in `layout` comes from the model: render as plain text. */
 export type AiGenerateResponse = {

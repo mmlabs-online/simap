@@ -79,6 +79,8 @@ export const layoutAiCopy = {
     degraded: {
       deadline: "This draft was cut short to stay in time. Check it carefully.",
       repair_failed: "This draft could not be fully repaired. Check it carefully.",
+      lease_lost:
+        "Another run may have started for this room while this draft was made. Check it carefully.",
     },
     dropped: (n: number, refs: readonly string[]) =>
       `${n} ${n === 1 ? "item was" : "items were"} left out${

@@ -174,8 +174,12 @@ export async function generateRoomLayout(
     while (step.kind === "repair") {
       state = step.state;
       if (signal?.aborted) return refuse("provider_error", "client_aborted", abortedAnswer);
-      if (remaining() < MIN_CALL_MS || !(await renew())) {
+      if (remaining() < MIN_CALL_MS) {
         degraded = "deadline";
+        break;
+      }
+      if (!(await renew())) {
+        degraded = "lease_lost";
         break;
       }
       const r = await call({ previous: lastOutput, errors: step.message });
@@ -205,8 +209,8 @@ export async function generateRoomLayout(
       reason:
         degraded === null
           ? null
-          : degraded === "deadline"
-            ? "deadline"
+          : degraded === "deadline" || degraded === "lease_lost"
+            ? degraded
             : `repair_failed:${failCode}`,
       summary: result.summary || "no summary",
       reasonIsCode: degraded !== null,
