@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | REWORK |
 | Priority | P3 |
 | Size | M |
 | Areas | api, ui, security |
 | Gate | plan-approval |
 | Depends on | SIM-119.1, SIM-119.2 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-11 |
 | Claimed by | claude@2026-12-11T09:14Z |
 | PR | — |
