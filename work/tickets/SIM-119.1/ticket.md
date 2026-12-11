@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | db, api, ui, security |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-03 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/441 |
 
 ## Goal
 An org Admin chooses an AI provider and model and saves the org's own API key, stored encrypted, so LAY-08 can call
@@ -58,8 +58,11 @@ the provider with that org's key.
 - Manual: save, reload, replace, remove on Settings → AI.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-11, batch 2026-12-11-1); questions answered with the defaults (D191).
 - 2026-12-03 Ming: "hạ ưu tiên có thể làm sau" — moved to the end of the board, priority lowered to P3.
 - 2026-12-01 user (brainstorm session): scope of LAY-08 settled (D110–D117). D111 (API keys stored in the DB) and D112
   (outbound REST calls) wait for Ming's OK (M-127, OQ-90).
 
 ## Handoff
+- 2026-12-11 — claude (batch 2026-12-11-1) — DONE. Implemented. Review PASS. The security audit found no 🔴; its 3 🟡 findings were fixed in rework 1 (rotation decrypt check, key input autocomplete, schema-check types). Agent calls: consult 2, planner 1, implementer 2, reviewer 1, security auditor 1. Tier high, so Ming merges. Ming: look at `.env.example` by hand (agents are blocked from reading it); then M-192 (set `SIMAP_AI_KEYRING`). Follow-ups: ship the rotation script in the image (Dockerfile, plan A4); provider in the AAD (D111 change); suggest revoking the key at the provider in the remove-confirm copy.
+- 2026-12-11 — claude (batch 2026-12-11-1) — DONE. Implemented. Review PASS. The security audit found no 🔴; its 3 🟡 findings were fixed in rework 1 (rotation decrypt check, key input autocomplete, schema-check types). The migration was renamed to `20261211160000` after SIM-202's chat_images migrations; schema-check section 41. Agent calls: consult 2, planner 1, implementer 2, reviewer 1, security auditor 1. Tier high, so Ming merges. Ming: look at `.env.example` by hand (agents are blocked from reading it); then M-192 (set `SIMAP_AI_KEYRING`). Follow-ups: ship the rotation script in the image (Dockerfile, plan A4); provider in the AAD (D111 change); suggest revoking the key at the provider in the remove-confirm copy. SIM-119.4's migration must sort after `20261211160000`, with schema-check section 42.
