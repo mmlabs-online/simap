@@ -264,7 +264,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-151 | Check-in map action row: emote and status dropdowns | MERGED | P2 | S | ui, ux | — | none | 2 | 2026-12-08 |
 | SIM-152 | New presence statuses with a coloured status pill on the name tag | MERGED | P2 | M | ui, ux, db, api | SIM-151 | plan-approval | 1 | 2026-12-08 |
 | SIM-090.2 | Wave animation for the `wave` emote | MERGED | P3 | M | ui, ux | SIM-090 | none | 1 | 2026-12-11 |
-| SIM-090.3 | Wave animation for seated characters | BACKLOG | P3 | M | ui, ux | SIM-090.2 | none | 0 | 2026-12-11 |
+| SIM-090.3 | Wave animation for seated characters | PLANNING | P3 | M | ui, ux | SIM-090.2 | none | 0 | 2026-12-11 |
 | SIM-091 | Find a colleague on the room map | MERGED | P3 | S | ui, ux | — | none | 2 | 2026-12-08 |
 | SIM-099 | Playwright end-to-end smoke suite in CI | BACKLOG | P3 | M | architecture | — | none | 0 | 2026-12-02 |
 | SIM-094 | Bulk import rooms and seats from CSV: parse, dry run and apply API | BACKLOG | P3 | M | api, security | — | none | 0 | 2026-12-03 |
