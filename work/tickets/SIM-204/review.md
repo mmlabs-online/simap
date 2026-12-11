@@ -78,3 +78,31 @@ None.
 
 ### Follow-ups (out of scope)
 - Delete `.next/dev` locally (the stale types from the removed `src/app/dev/zz-chatimg` smoke page). A future smoke harness should live outside `src/app` so that `next dev` does not write route types for it.
+
+## Attempt 2 — 2026-12-11
+Verdict: PASS
+
+Scope: rework for the Attempt 1 🟡 only. The diff since attempt 1 is `ImageDialog.tsx` (+4: `onClick` on the `<dialog>` calls `e.stopPropagation()`), `ImageDialog.test.tsx` (+1 test) and the impl-log. No out-of-plan files, and no High path touched.
+
+### Checks (run by reviewer, after `rm -rf .next/dev`)
+- `pnpm format:check`: exit 0.
+- `pnpm typecheck`: exit 0 ("Types generated successfully", tsc clean).
+- `pnpm check:layers`: exit 0, "2214 files, no violations".
+- `pnpm test`: exit 0.
+- `pnpm build`: exit 0.
+
+### Attempt 1 issue
+- Issue 1 (Close click toggles the Unsend reveal): fixed. Real-browser check with the harness (Chromium, 390 px, RoomChat with your own image): `data-revealed` count was 0 before Close, 0 after Escape and 0 after the Close button. In attempt 1 the count was 1 after Close. The same script reproduced the bug then.
+- Unit test `ImageDialog.test.tsx › "stops clicks from bubbling…"` asserts that the dialog's `onClick` calls `stopPropagation`. It is a shallow props test because the suite has no DOM. The real behaviour is covered by the browser run above.
+- The stop is on the `<dialog>` only. Clicks on the image button that opens the dialog still reach the bubble as before, and the scrim-click and Escape close paths are unchanged (they ran in attempt 1 and the handler change does not affect them).
+
+### Acceptance criteria
+Unchanged from Attempt 1 (all met). The only code change is the one handler above.
+
+### Issues
+None.
+
+### Nits
+- The harness script's `unsendVisible` read true even with `data-revealed` 0. It is a loose probe, because the Unsend button is in the DOM. `data-revealed` is the reliable signal.
+
+Ming verification after merge: unchanged from Attempt 1.

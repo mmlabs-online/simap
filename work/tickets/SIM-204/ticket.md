@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
@@ -63,3 +63,9 @@ Ming, 2026-12-11: "ở kênh chat tôi muốn cho phép user gửi ảnh, như p
 - Done: paste + drag-and-drop composer, browser re-encode, image-then-text send with Retry-After, lazy list image, native dialog, map bubble icon, "[Image]" excerpt; review attempt 1 PASS with one 🟡 (dialog Close toggles own-row Unsend reveal). Merged latest main, checks re-run green. PR #444.
 - In progress / next: Ming confirms A1–A13, decides on the 🟡 fix, merges PR #444; real-browser paste/drag check.
 - Gotchas: a leftover `.next/dev/types/validator.ts` from the implementer's temporary smoke page broke local typecheck/build until `.next/dev` was removed (git-ignored, not in the diff).
+
+### 2026-12-11 — claude — DONE (rework attempt 2)
+- Agent calls: 2 (implementer×1 sonnet, reviewer×1 sonnet 26k)
+- Done: Ming asked to fix the review 🟡 in #444. The image dialog's Close button no longer toggles the Unsend reveal on your own row: `<dialog>` onClick calls stopPropagation. The browser harness shows no `data-revealed` after Close or Escape. Review attempt 2: PASS, all checks green.
+- In progress / next: Ming merges #444.
+- Gotchas: a stale `.next/dev` breaks typecheck and build; run `rm -rf .next/dev`. The unit test is shallow (there is no DOM in Vitest).
