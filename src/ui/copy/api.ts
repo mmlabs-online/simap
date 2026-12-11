@@ -102,6 +102,10 @@ export const apiCopy = {
     queue_full: "The queue is full (50 tracks). Try again later.",
     already_queued: "That track is already in the queue.",
     too_many_messages: "You are sending messages too fast. Wait a moment and try again.",
+    image_invalid: "Use a PNG or JPEG image that is not animated.",
+    too_many_images: "You are sending images too fast. Wait a few minutes and try again.",
+    chat_images_full:
+      "This organisation's chat image space is full; older images free up within 7 days",
     position_invalid: "You cannot walk there.",
     spot_taken: "Someone else is sitting there.",
     too_many_moves: "You are moving too fast. Wait a moment and try again.",
