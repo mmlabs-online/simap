@@ -54,6 +54,8 @@ Found by the SIM-119.5b reviewer, not by Ming (2026-12-11). If a confirmed room 
 - Test level: the unit test on the pure sequencer.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-11, batch 2026-12-11-3): defaults accepted (D195).
+- Merge approved (2026-12-11, batch 2026-12-11-3).
 
 ## Handoff
 - 2026-12-11 — claude — BACKLOG; created from the batch 2026-12-11-2 follow-ups (Ming: "tạo ticket cho 4 mục đó luôn").
