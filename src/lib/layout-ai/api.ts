@@ -46,3 +46,15 @@ export function readAiSizeResponse(raw: unknown): AiSizeResponse | null {
     },
   };
 }
+
+/** PUT /api/rooms/[id]/layout/ai/size (SIM-119.4c): the confirmed size saved to the room (D116). */
+export type AiSizeSaveResponse = { w: number; h: number; layoutVersion: number; changed: boolean };
+
+export function readAiSizeSaveResponse(raw: unknown): AiSizeSaveResponse | null {
+  if (!isObj(raw)) return null;
+  const { w, h, layoutVersion, changed } = raw;
+  if (!int(w, 1) || !int(h, 1) || !int(layoutVersion, 0) || typeof changed !== "boolean") {
+    return null;
+  }
+  return { w, h, layoutVersion, changed };
+}

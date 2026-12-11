@@ -1,5 +1,5 @@
 import { STANDARD_SEAT_SHAPE, anchorKey, type SeatShapeRef } from "@/lib/seat-sets/shape";
-import type { FloorZone, RoomLayout, Rotation } from "@/lib/sprites/layout";
+import type { RoomLayout, Rotation } from "@/lib/sprites/layout";
 import { nextRotationOf, registrySpecs, type ItemSpecLookup } from "@/lib/sprites/item-spec";
 import {
   LAYOUT_LIMITS,
@@ -8,6 +8,7 @@ import {
   seatPartsOfSpec,
   type LayoutRulesInput,
 } from "@/lib/validate/layout";
+import { resizeFloors } from "./resize";
 import { seatSetOf } from "./seat-sets";
 import type { Draft, EditorItem, OpResult } from "./types";
 
@@ -285,13 +286,6 @@ export function deleteItems(draft: Draft, keys: readonly string[]): OpResult {
   };
 }
 
-function resizeFloor(z: FloorZone, draft: Draft, w: number, h: number): FloorZone | null {
-  if (z.x === 0 && z.y === 0 && z.w === draft.w && z.h === draft.h) return { ...z, w, h };
-  const cw = Math.min(z.x + z.w, w) - z.x;
-  const ch = Math.min(z.y + z.h, h) - z.y;
-  return cw > 0 && ch > 0 ? { ...z, w: cw, h: ch } : null;
-}
-
 /** Full-room floors stretch, other zones are clipped, empty zones are dropped; items never shift. */
 export function resizeRoom(
   draft: Draft,
@@ -303,7 +297,7 @@ export function resizeRoom(
   if (!Number.isInteger(w) || !Number.isInteger(h) || w < 1 || h < 1 || w > max || h > max) {
     return { ok: false, code: "layout_out_of_bounds" };
   }
-  const floors = draft.floors.flatMap((z) => resizeFloor(z, draft, w, h) ?? []);
+  const floors = resizeFloors(draft.floors, { w: draft.w, h: draft.h }, { w, h });
   return checked({ ...draft, w, h, floors }, lookup);
 }
 

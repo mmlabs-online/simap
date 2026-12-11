@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanAiPrompt, parseAiPromptBody } from "./layout-ai-run";
+import { cleanAiPrompt, parseAiPromptBody, parseAiSizeSaveBody } from "./layout-ai-run";
 
 describe("cleanAiPrompt", () => {
   it("trims, composes to NFC, turns CRLF into LF and keeps newline and tab", () => {
@@ -25,5 +25,39 @@ describe("parseAiPromptBody", () => {
       expect(parseAiPromptBody(b)).toEqual({ ok: false, field: "body" });
     }
     expect(parseAiPromptBody({ prompt: "" })).toEqual({ ok: false, field: "prompt" });
+  });
+});
+
+describe("parseAiSizeSaveBody", () => {
+  const ok = { w: 10, h: 12, baseVersion: 0 };
+  it("accepts the exact keys and the bounds 1 and 64", () => {
+    expect(parseAiSizeSaveBody(ok)).toEqual({ ok: true, value: ok });
+    expect(parseAiSizeSaveBody({ w: 1, h: 64, baseVersion: 2147483647 }).ok).toBe(true);
+  });
+  it("names the bad w or h", () => {
+    for (const k of ["w", "h"] as const) {
+      for (const v of [0, 65, 1.5, "10", null, NaN]) {
+        expect(parseAiSizeSaveBody({ ...ok, [k]: v })).toEqual({ ok: false, field: k });
+      }
+    }
+  });
+  it("names a bad baseVersion", () => {
+    for (const v of [-1, 2 ** 31, 1.5, "0", null]) {
+      expect(parseAiSizeSaveBody({ ...ok, baseVersion: v })).toEqual({
+        ok: false,
+        field: "baseVersion",
+      });
+    }
+  });
+  it("refuses extra or missing keys and non-objects as body", () => {
+    const bodies = [
+      { ...ok, extra: 1 },
+      { w: 1, h: 1 },
+      [],
+      null,
+      "x",
+      JSON.parse('{"__proto__":1}'),
+    ];
+    for (const b of bodies) expect(parseAiSizeSaveBody(b)).toEqual({ ok: false, field: "body" });
   });
 });

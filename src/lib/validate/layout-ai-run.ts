@@ -1,4 +1,5 @@
 import { AI_PROMPT_MAX } from "@/lib/layout-ai/api";
+import { LAYOUT_LIMITS } from "@/lib/validate/layout";
 
 type Fail = { ok: false; field: string };
 const bad = (field: string): Fail => ({ ok: false, field });
@@ -24,4 +25,19 @@ export function parseAiPromptBody(body: unknown): { ok: true; prompt: string } |
   if (!isObj(body) || !hasExactKeys(body, ["prompt"])) return bad("body");
   const prompt = cleanAiPrompt(body.prompt);
   return prompt === null ? bad("prompt") : { ok: true, prompt };
+}
+
+const intIn = (v: unknown, min: number, max: number): v is number =>
+  typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
+
+/** `{ w, h, baseVersion }` only. */
+export function parseAiSizeSaveBody(
+  body: unknown,
+): { ok: true; value: { w: number; h: number; baseVersion: number } } | Fail {
+  if (!isObj(body) || !hasExactKeys(body, ["w", "h", "baseVersion"])) return bad("body");
+  const { w, h, baseVersion } = body;
+  if (!intIn(w, 1, LAYOUT_LIMITS.grid)) return bad("w");
+  if (!intIn(h, 1, LAYOUT_LIMITS.grid)) return bad("h");
+  if (!intIn(baseVersion, 0, LAYOUT_LIMITS.maxVersion)) return bad("baseVersion");
+  return { ok: true, value: { w, h, baseVersion } };
 }
