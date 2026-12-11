@@ -43,6 +43,10 @@ export function ImageDialog({
     <dialog
       ref={ref}
       aria-label={label}
+      onClick={(e) => {
+        // The dialog is rendered inside the message bubble; keep its clicks from reaching the bubble's onClick.
+        e.stopPropagation();
+      }}
       onCancel={(e) => {
         e.preventDefault();
         onClose();

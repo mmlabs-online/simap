@@ -54,3 +54,27 @@ None. Deviation inside plan files: the white JPEG flatten uses `"white"` instead
 ### Scope self-check
 - Could the diff be smaller? No; the planned file list is the minimum, and every new file has a listed purpose.
 - Diff size: +1847 / -94 lines in 42 files (about 1,163 non-test added lines, above the plan's ~1,000 estimate).
+
+## Attempt 2 (REWORK)
+
+Fixes only the review's Attempt 1 should-fix: clicking the dialog's Close button on your own image bubbled from the `<dialog>` to the bubble's `onClick` in `RoomChat.tsx` and toggled the Unsend reveal.
+
+### Files touched
+- `src/ui/checkin/ImageDialog.tsx`: `onClick` on the `<dialog>` calls `e.stopPropagation()` (required because React bubbles through the component tree, so the dialog's clicks reached the bubble).
+- `src/ui/checkin/ImageDialog.test.tsx`: new test that the dialog's `onClick` stops propagation (no DOM in this suite, so hooks are stubbed and the component is called directly).
+
+### Check results
+- `pnpm format:check`: all matched files use the correct format.
+- `pnpm typecheck`: pass (exit 0).
+- `pnpm check:layers`: 2214 files, no violations.
+- `pnpm test`: exit 0.
+- `pnpm build`: exit 0.
+
+### Out-of-plan files
+None.
+
+### Follow-ups
+None.
+
+### Scope self-check
+- Smaller diff? No: one handler and one test.
