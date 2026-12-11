@@ -50,6 +50,7 @@ models an Admin can pick, and test the key before relying on it.
 - Manual: test connection with a real key of each provider.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-11, batch 2026-12-11-1); questions answered with the defaults (D191). Merge approved (2026-12-11, batch 2026-12-11-1).
 - 2026-12-03 Ming: "hạ ưu tiên có thể làm sau" — moved to the end of the board, priority lowered to P3.
 - 2026-12-01 user (brainstorm session): scope of LAY-08 settled (D110–D117). D111 (API keys stored in the DB) and D112
   (outbound REST calls) wait for Ming's OK (M-127, OQ-90).
