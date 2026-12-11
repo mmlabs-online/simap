@@ -36,3 +36,10 @@ None.
 
 ### Scope self-check
 Only plan files changed; no API, server, schema or backlog change.
+
+## Attempt 2 (REWORK)
+
+- Issue 1: Send a cookie limits now count sends ("You can send 3 sends per week", "at most 2 sends per month", singular forms) in `src/ui/copy/cookie-rules.ts`; tests updated in `cookie-rules.test.ts` and `cookie-rules-rows.test.ts`.
+- Issue 2: refund line now "If someone else skips your track, you get back half ..."; refund test updated.
+- Nits: `aria-label` (copy `refunds.label` = "Refunds") on the refund list in `CookieRulesView.tsx`; the missing-key test now removes the key instead of setting `undefined`.
+- Files: `src/ui/copy/cookie-rules.ts`, `src/ui/copy/cookie-rules.test.ts`, `src/ui/points/cookie-rules-rows.test.ts`, `src/ui/points/CookieRulesView.tsx`.

@@ -13,7 +13,13 @@ describe("cookieRulesCopy", () => {
     expect(c.priceRange(1, 1000)).toBe("1–1,000 cookies");
     expect(c.free).toBe("free");
     expect(c.reward(5)).toBe("+5 cookies");
-    expect(c.earn.kudos.budget(1)).toBe("You can send 1 cookie per week (Monday to Sunday).");
-    expect(c.earn.kudos.pair(2)).toContain("2 cookies per month");
+    expect(c.earn.kudos.budget(1)).toBe(
+      "You can send a cookie 1 time per week (Monday to Sunday).",
+    );
+    expect(c.earn.kudos.budget(3)).toBe(
+      "You can send a cookie 3 times per week (Monday to Sunday).",
+    );
+    expect(c.earn.kudos.pair(1)).toContain("1 send per month");
+    expect(c.earn.kudos.pair(2)).toContain("2 sends per month");
   });
 });
