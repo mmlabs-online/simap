@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | api, security |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-11 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/440 |
 
 ## Goal
 A member can post one PNG or JPEG image to a room's chat and every member who can read that chat can fetch it, with the image checked, stripped of metadata, org-scoped and gone exactly when its message goes.
@@ -61,3 +61,9 @@ A member can post one PNG or JPEG image to a room's chat and every member who ca
 Ming, 2026-12-11: "theo architect, giữ mặc định, tạo ticket và mở PR" (D192).
 
 ## Handoff
+
+### 2026-12-11 — claude — DONE
+- Agent calls: 5, tokens ~481k total (api-platform-engineer×1 default 70k, planner×1 default 125k, implementer×1 default 128k, reviewer×1 default 77k, security-ai-generated-code-auditor×1 default 81k)
+- Done: chat image validator, POST/GET image routes, image service with replay/rate/cap/sweeps, DTO image field, unsend deletes image; review attempt 1 PASS, security review no blockers. PR #440.
+- In progress / next: Ming confirms A1–A9 and merges PR #440; then SIM-204 (must honour Retry-After for the text after an image).
+- Gotchas: test:db ran against a local throwaway Postgres 16 in the container (DATABASE_URL inline).
