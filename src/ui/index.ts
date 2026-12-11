@@ -39,6 +39,7 @@ export { CharactersPage } from "./characters/CharactersPage";
 export { ThemeSettingsPage } from "./theme/ThemeSettingsPage";
 export { PointsSettingsPage } from "./points/PointsSettingsPage";
 export { AnnouncementsPage } from "./announcements/AnnouncementsPage";
+export { AiSettingsPage } from "./ai-settings/AiSettingsPage";
 export { MusicPage } from "./music/MusicPage";
 export { ConfigurationsPage } from "./configurations/ConfigurationsPage";
 export { CreditsPage } from "./credits/CreditsPage";

@@ -189,7 +189,7 @@ design. Try an Aseprite MCP if review shows the code-drawn frames lack quality.
 
 **P2, more life:**
 - `sit↔stand`: 1 transition frame per direction.
-- `wave`: 2 frames, front only. Ships with emote reactions, SIM-090.
+- `wave`: 2 frames, front only (standing, and seated at front seats: SIM-090.3, D193). Ships with emote reactions, SIM-090.
 
 **P3, tied to features:**
 - Hand props for statuses such as phone and coffee mug (SIM-089; display-only, D78).

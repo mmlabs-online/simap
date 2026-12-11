@@ -231,7 +231,7 @@ export function buildDrawList(
     depth?: boolean;
     /** Check-in map only: return the jukebox's footprint box; `playing` adds a lit mark (and a pulse with `ambient`). */
     jukebox?: { playing: boolean };
-    /** Seat ids whose member sent `wave` while the idle overlay is off: a standing seat shows the still wave frame 0 (SIM-090.2). */
+    /** Seat ids whose member sent `wave` while the idle overlay is off: a standing seat shows the still wave frame 0 (SIM-090.2), a seat facing front the still seated wave frame 0 (SIM-090.3). */
     waving?: ReadonlySet<string>;
   } = {},
 ): DrawList {

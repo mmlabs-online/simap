@@ -23,6 +23,7 @@
     "sprites:cookie": "node scripts/sprites/cookie.mjs",
     "sprites:contact": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/sprites/contact-sheet.mjs",
     "migrate": "node --env-file-if-exists=.env.local scripts/migrate-dev.mjs",
+    "ai-keys:rotate": "node --env-file-if-exists=.env.local db/ai-keys-rotate.js",
     "migrate:smoke": "node --env-file-if-exists=.env.local scripts/migrate-smoke.mjs",
     "test:db": "node --env-file-if-exists=.env.local scripts/test-db.mjs",
     "schema:check": "node --env-file-if-exists=.env.local scripts/schema-check.mjs",

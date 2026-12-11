@@ -1,0 +1,28 @@
+/** Configurations → AI (LAY-08). The key itself is never shown; only `…last4`. */
+export const aiSettingsCopy = {
+  title: "AI",
+  lead: "Connect your organization's own AI provider key. It is stored encrypted and never shown again.",
+  noAccess: "Only admins can change the AI settings.",
+  loading: "Loading AI settings…",
+  retry: "Try again",
+  status: { label: "Status", on: "On", off: "Off", needsReentry: "API key needs re-entry" },
+  providerLabel: "Provider",
+  providers: { anthropic: "Claude", gemini: "Gemini" },
+  modelLabel: "Model",
+  savedKeyLabel: "Saved key",
+  savedKey: (last4: string) => `…${last4}`,
+  noKey: "No key saved",
+  keyLabel: "API key",
+  keyHint: "Write-only. Enter the key again to save a change of provider or model.",
+  save: "Save",
+  saving: "Saving…",
+  saved: "Saved.",
+  removed: "Key removed.",
+  remove: "Remove key",
+  confirmRemove: {
+    title: "Remove the API key?",
+    body: "AI helpers stop working for your organization until an admin enters a key again.",
+    submit: "Remove key",
+    submitting: "Removing…",
+  },
+};

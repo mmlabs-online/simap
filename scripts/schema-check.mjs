@@ -188,7 +188,91 @@ try {
     [[copyOrg1, copyOrg2]],
   );
 
-  const laterOnly = await run();
+  // Stage 4 (SIM-202): everything before the chat images migration, with chat rows that exist before it.
+  const CHAT_IMAGES_VERSION = "20261211150000";
+  const stage4Lines = [];
+  for (const f of (await readdir(dir)).filter(
+    (n) => n.endsWith(".sql") && n < CHAT_IMAGES_VERSION,
+  )) {
+    await copyFile(path.join(dir, f), path.join(stageDir, f));
+  }
+  stage4Lines.push(...(await run(stageDir)));
+  const chatOrg = randomUUID();
+  const chatMember = (
+    await c.query(
+      `insert into members (org_id, sub, email, display_name) values ($1, $2, 'chat40@simap.example', 'Chat40') returning id`,
+      [chatOrg, randomUUID()],
+    )
+  ).rows[0].id;
+  const chatRoom = (
+    await c.query(
+      `insert into rooms (org_id, code, name) values ($1, 'CHAT40', 'Chat 40') returning id`,
+      [chatOrg],
+    )
+  ).rows[0].id;
+  const oldChatText = (
+    await c.query(
+      `insert into chat_message (org_id, room_id, author_id, body) values ($1, $2, $3, 'old text') returning id`,
+      [chatOrg, chatRoom, chatMember],
+    )
+  ).rows[0].id;
+  await c.query(
+    `insert into chat_message (org_id, room_id, author_id, body, deleted_at, deleted_by, del_seq)
+     values ($1, $2, $3, '', now(), 's', nextval('chat_message_del_seq'))`,
+    [chatOrg, chatRoom, chatMember],
+  );
+
+  // Stage 5 (SIM-202): after the expand file and before the validate file, the window if the second file fails.
+  const CHAT_IMAGES_VALIDATE_VERSION = "20261211150100";
+  const stage5Lines = [];
+  for (const f of (await readdir(dir)).filter(
+    (n) => n.endsWith(".sql") && n < CHAT_IMAGES_VALIDATE_VERSION,
+  )) {
+    await copyFile(path.join(dir, f), path.join(stageDir, f));
+  }
+  stage5Lines.push(...(await run(stageDir)));
+  /** Runs fn in a transaction that is always rolled back; returns null or { code, constraint } of the error. */
+  const win = async (/** @type {() => Promise<unknown>} */ fn) => {
+    await c.query("begin");
+    try {
+      await fn();
+      await c.query("rollback");
+      return null;
+    } catch (err) {
+      await c.query("rollback").catch(() => {});
+      const e = /** @type {{ code?: string, constraint?: string }} */ (err);
+      return { code: e.code, constraint: e.constraint };
+    }
+  };
+  const winIns = (/** @type {string} */ body, /** @type {string} */ extra = "") =>
+    c.query(
+      `insert into chat_message (org_id, room_id, author_id, body${extra ? ", has_image" : ""})
+       values ($1, $2, $3, $4${extra ? ", true" : ""})`,
+      [chatOrg, chatRoom, chatMember, body],
+    );
+  const win1 = {
+    oldRows: (
+      await rows(`select has_image, request_id from chat_message where org_id = $1`, [chatOrg])
+    ).every((r) => r.has_image === false && r.request_id === null),
+    textInsert: await win(() => winIns("window text")),
+    imageEmpty: await win(() => winIns("", "img")),
+    imageBody: await win(() => winIns("x", "img")),
+    unsend: await win(() =>
+      c.query(
+        `update chat_message set body = '', deleted_at = now(), deleted_by = 's', del_seq = nextval('chat_message_del_seq')
+         where org_id = $1 and id = $2`,
+        [chatOrg, oldChatText],
+      ),
+    ),
+    unvalidated: (
+      await rows(
+        `select conname from pg_constraint where conrelid = 'chat_message'::regclass
+         and conname in ('chat_message_body_v2_check', 'chat_message_request_check') and not convalidated`,
+      )
+    ).length,
+  };
+
+  const laterOnly = [...stage4Lines, ...stage5Lines, ...(await run())];
   const later = [...stage2Lines, ...stage3Lines, ...laterOnly];
   check("1 stage 2 org was seeded with 53 map items", stage2Count === 53);
   check(
@@ -276,6 +360,18 @@ try {
   check(
     "1 later run applies points_music_costs",
     later.some((l) => l.includes("points_music_costs")),
+  );
+  check(
+    "1 stage 5 applies chat_images",
+    stage5Lines.some((l) => l.includes("chat_images")),
+  );
+  check(
+    "1 later run applies chat_images_validate",
+    laterOnly.some((l) => l.includes("chat_images_validate")),
+  );
+  check(
+    "1 later run applies org_ai_settings",
+    laterOnly.some((l) => l.includes("org_ai_settings")),
   );
   const second = await run();
   check("1 second run is up to date", second.length === 1 && second[0] === "up to date");
@@ -4461,6 +4557,497 @@ try {
         "23503",
         "wardrobe_unlocks_item_fkey",
       ),
+    );
+  }
+
+  // 40 chat images (SIM-202)
+  {
+    check("40 window: old rows have has_image false", win1.oldRows);
+    check("40 window: text insert without new columns accepted", win1.textInsert === null);
+    check(
+      "40 window: image row with body '' refused by the old check (23514 chat_message_body_check)",
+      refused(win1.imageEmpty, "23514", "chat_message_body_check"),
+    );
+    check(
+      "40 window: image row with body 'x' refused (23514 chat_message_body_v2_check)",
+      refused(win1.imageBody, "23514", "chat_message_body_v2_check") ||
+        refused(win1.imageBody, "23514", "chat_message_body_check"),
+    );
+    check("40 window: v2 and request checks not validated", win1.unvalidated === 2);
+    check("40 window: unsend update on the old text row accepted", win1.unsend === null);
+    check(
+      "40 stage 4 rows still present, has_image false",
+      (
+        await rows(
+          `select count(*)::int as n from chat_message where org_id = $1 and not has_image`,
+          [chatOrg],
+        )
+      )[0].n === 2,
+    );
+    const bodyChecks = await rows(
+      `select conname, convalidated from pg_constraint
+       where conrelid = 'chat_message'::regclass and conname like 'chat_message_body%'`,
+    );
+    check(
+      "40 body check validated and named chat_message_body_check",
+      bodyChecks.length === 1 &&
+        bodyChecks[0].conname === "chat_message_body_check" &&
+        bodyChecks[0].convalidated === true,
+    );
+
+    const bMember = seedRows(B).members[0].id;
+    const roomB = seedRows(B).uid("5", 1);
+    const msgIns = (
+      /** @type {string} */ org,
+      /** @type {string} */ room,
+      /** @type {string} */ author,
+      /** @type {string} */ body,
+      /** @type {boolean} */ image,
+      /** @type {string | null} */ request = null,
+      /** @type {boolean} */ deleted = false,
+    ) =>
+      c
+        .query(
+          `insert into chat_message (org_id, room_id, author_id, body, has_image, request_id, deleted_at, deleted_by, del_seq)
+           values ($1, $2, $3, $4, $5, $6, ${deleted ? "now()" : "null"}, ${deleted ? "'s'" : "null"}, ${deleted ? "nextval('chat_message_del_seq')" : "null"})
+           returning id`,
+          [org, room, author, body, image, request],
+        )
+        .then((r) => /** @type {string} */ (r.rows[0].id));
+    const bytes = Buffer.alloc(8, 7);
+    const sha = Buffer.alloc(32, 1);
+    const imgIns = (
+      /** @type {string} */ org,
+      /** @type {string} */ message,
+      /** @type {Record<string, unknown>} */ o = {},
+    ) =>
+      c.query(
+        `insert into chat_image (org_id, message_id, mime, width, height, size_bytes, sha256, bytes)
+         values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [
+          org,
+          message,
+          o.mime ?? "image/png",
+          o.width ?? 10,
+          o.height ?? 10,
+          o.size ?? 8,
+          o.sha ?? sha,
+          o.bytes ?? bytes,
+        ],
+      );
+    const body40 = async (
+      /** @type {string} */ body,
+      /** @type {boolean} */ image,
+      /** @type {boolean} */ deleted = false,
+    ) =>
+      tx(async () => void (await msgIns(A.org, roomA, m1.id, body, image, null, deleted)), false);
+
+    check("40 body: live image row with '' accepted", (await body40("", true)) === null);
+    check(
+      "40 body: live image row with 'x' refused (23514 chat_message_body_check)",
+      refused(await body40("x", true), "23514", "chat_message_body_check"),
+    );
+    check(
+      "40 body: live text row with '' refused (23514 chat_message_body_check)",
+      refused(await body40("", false), "23514", "chat_message_body_check"),
+    );
+    check("40 body: live text row with 'x' accepted", (await body40("x", false)) === null);
+    check(
+      "40 body: deleted row with 'x' refused (23514 chat_message_body_check)",
+      refused(await body40("x", false, true), "23514", "chat_message_body_check") &&
+        refused(await body40("x", true, true), "23514", "chat_message_body_check"),
+    );
+    check(
+      "40 body: deleted row with '' accepted for both has_image values",
+      (await body40("", false, true)) === null && (await body40("", true, true)) === null,
+    );
+
+    check(
+      "40 catalogue: chat_image columns, FK cascade, index keys, external storage",
+      JSON.stringify(
+        (
+          await rows(
+            `select column_name as n, data_type as t, is_nullable as nl from information_schema.columns
+             where table_name = 'chat_image' order by ordinal_position`,
+          )
+        ).map((r) => `${r.n}:${r.t}:${r.nl}`),
+      ) ===
+        JSON.stringify([
+          "org_id:uuid:NO",
+          "message_id:bigint:NO",
+          "mime:text:NO",
+          "width:integer:NO",
+          "height:integer:NO",
+          "size_bytes:integer:NO",
+          "sha256:bytea:NO",
+          "bytes:bytea:NO",
+          "created_at:timestamp with time zone:NO",
+        ]) &&
+        (
+          await rows(
+            `select confdeltype as d from pg_constraint where conname = 'chat_image_message_fkey'
+             and conrelid = 'chat_image'::regclass and confrelid = 'chat_message'::regclass`,
+          )
+        )[0]?.d === "c" &&
+        (
+          await rows(
+            `select indnkeyatts as k, pg_get_indexdef(indexrelid) as def from pg_index
+             where indexrelid = 'chat_image_org_created_idx'::regclass`,
+          )
+        ).every((r) => r.k === 2 && r.def.includes("(org_id, created_at) INCLUDE (size_bytes)")) &&
+        (
+          await rows(
+            `select attstorage as s from pg_attribute where attrelid = 'chat_image'::regclass and attname = 'bytes'`,
+          )
+        )[0].s === "e",
+    );
+
+    const withImage = async (
+      /** @type {(id: string) => Promise<unknown>} */ fn,
+      /** @type {string} */ org = A.org,
+    ) =>
+      tx(async () => {
+        const id = await msgIns(
+          org,
+          org === A.org ? roomA : roomB,
+          org === A.org ? m1.id : bMember,
+          "",
+          true,
+        );
+        await fn(id);
+      }, false);
+    check("40 image: valid insert accepted", (await withImage((id) => imgIns(A.org, id))) === null);
+    check(
+      "40 second image for one message refused (23505 chat_image_pkey)",
+      refused(
+        await withImage(async (id) => {
+          await imgIns(A.org, id);
+          await imgIns(A.org, id);
+        }),
+        "23505",
+        "chat_image_pkey",
+      ),
+    );
+    check(
+      "40 image: mime image/gif refused (23514 chat_image_mime_check)",
+      refused(
+        await withImage((id) => imgIns(A.org, id, { mime: "image/gif" })),
+        "23514",
+        "chat_image_mime_check",
+      ),
+    );
+    check(
+      "40 image: width 0 and height 2049 refused (23514 chat_image_dims_check)",
+      refused(
+        await withImage((id) => imgIns(A.org, id, { width: 0 })),
+        "23514",
+        "chat_image_dims_check",
+      ) &&
+        refused(
+          await withImage((id) => imgIns(A.org, id, { height: 2049 })),
+          "23514",
+          "chat_image_dims_check",
+        ),
+    );
+    check(
+      "40 image: size 0, 1048577 and size_bytes <> octet_length refused (23514 chat_image_size_check)",
+      refused(
+        await withImage((id) => imgIns(A.org, id, { size: 0, bytes: Buffer.alloc(0) })),
+        "23514",
+        "chat_image_size_check",
+      ) &&
+        refused(
+          await withImage((id) =>
+            imgIns(A.org, id, { size: 1048577, bytes: Buffer.alloc(1048577) }),
+          ),
+          "23514",
+          "chat_image_size_check",
+        ) &&
+        refused(
+          await withImage((id) => imgIns(A.org, id, { size: 9 })),
+          "23514",
+          "chat_image_size_check",
+        ),
+    );
+    check(
+      "40 image: 31-byte sha256 refused (23514 chat_image_sha256_check)",
+      refused(
+        await withImage((id) => imgIns(A.org, id, { sha: Buffer.alloc(31) })),
+        "23514",
+        "chat_image_sha256_check",
+      ),
+    );
+    check(
+      "40 image: boundaries accepted (2048x1, 1 byte, 1048576 bytes)",
+      (await withImage((id) =>
+        imgIns(A.org, id, { width: 2048, height: 1, size: 1, bytes: Buffer.alloc(1) }),
+      )) === null &&
+        (await withImage((id) =>
+          imgIns(A.org, id, { size: 1048576, bytes: Buffer.alloc(1048576), mime: "image/jpeg" }),
+        )) === null,
+    );
+    check(
+      "40 cross-org image refused (23503 chat_image_message_fkey)",
+      refused(await withImage((id) => imgIns(B.org, id)), "23503", "chat_image_message_fkey"),
+    );
+    const REQ = randomUUID();
+    const img = (
+      /** @type {string} */ org,
+      /** @type {string} */ room,
+      /** @type {string} */ who,
+      /** @type {string | null} */ req,
+    ) => tx(async () => void (await msgIns(org, room, who, "", true, req)), false);
+    check(
+      "40 request: same (org, author, request id) twice refused (23505 chat_message_org_author_request_key)",
+      refused(
+        await tx(async () => {
+          await msgIns(A.org, roomA, m1.id, "", true, REQ);
+          await msgIns(A.org, roomA, m1.id, "", true, REQ);
+        }, false),
+        "23505",
+        "chat_message_org_author_request_key",
+      ),
+    );
+    check(
+      "40 request: another author in the same org accepted",
+      (await tx(async () => {
+        await msgIns(A.org, roomA, m1.id, "", true, REQ);
+        await msgIns(A.org, roomA, m2.id, "", true, REQ);
+      }, false)) === null,
+    );
+    check(
+      "40 request: another org accepted",
+      (await tx(async () => {
+        await msgIns(A.org, roomA, m1.id, "", true, REQ);
+        await msgIns(B.org, roomB, bMember, "", true, REQ);
+      }, false)) === null,
+    );
+    check(
+      "40 request: two text rows with a null request id accepted",
+      (await tx(async () => {
+        await msgIns(A.org, roomA, m1.id, "a", false);
+        await msgIns(A.org, roomA, m1.id, "b", false);
+      }, false)) === null && (await img(A.org, roomA, m1.id, null)) === null,
+    );
+    check(
+      "40 request: text row with a request id refused (23514 chat_message_request_check)",
+      refused(
+        await tx(async () => void (await msgIns(A.org, roomA, m1.id, "a", false, REQ)), false),
+        "23514",
+        "chat_message_request_check",
+      ),
+    );
+    check(
+      "40 request: on conflict do nothing returns 0 rows on a replay",
+      (await tx(async () => {
+        await msgIns(A.org, roomA, m1.id, "", true, REQ);
+        const r = await c.query(
+          `insert into chat_message (org_id, room_id, author_id, body, has_image, request_id)
+           values ($1, $2, $3, '', true, $4)
+           on conflict (org_id, author_id, request_id) where request_id is not null do nothing returning id`,
+          [A.org, roomA, m1.id, REQ],
+        );
+        if (r.rowCount !== 0) throw new Error("replay inserted a row");
+      }, false)) === null,
+    );
+
+    const imgCount = async (/** @type {string} */ room) =>
+      (
+        await c.query(
+          `select count(*)::int as n from chat_image i join chat_message m on m.org_id = i.org_id and m.id = i.message_id where m.room_id = $1`,
+          [room],
+        )
+      ).rows[0].n;
+    check(
+      "40 message delete cascades chat_image",
+      (await withImage(async (id) => {
+        await imgIns(A.org, id);
+        await c.query(`delete from chat_message where org_id = $1 and id = $2`, [A.org, id]);
+        const n = (
+          await c.query(`select count(*)::int as n from chat_image where message_id = $1`, [id])
+        ).rows[0].n;
+        if (n !== 0) throw new Error("image survived the message delete");
+      })) === null,
+    );
+    check(
+      "40 room delete cascades chat_message and chat_image",
+      (await tx(async () => {
+        const room = (
+          await c.query(
+            `insert into rooms (org_id, code, name) values ($1, 'CHAT40B', 'Chat check') returning id`,
+            [A.org],
+          )
+        ).rows[0].id;
+        const id = await msgIns(A.org, room, m1.id, "", true);
+        await imgIns(A.org, id);
+        await c.query(`delete from rooms where org_id = $1 and id = $2`, [A.org, room]);
+        const n = (
+          await c.query(
+            `select (select count(*) from chat_message where room_id = $1)::int
+                  + (select count(*) from chat_image where message_id = $2)::int as n`,
+            [room, id],
+          )
+        ).rows[0].n;
+        if (n !== 0 || (await imgCount(room)) !== 0) throw new Error("rows survived");
+      }, false)) === null,
+    );
+    check(
+      "40 image delete leaves the message",
+      (await withImage(async (id) => {
+        await imgIns(A.org, id);
+        await c.query(`delete from chat_image where org_id = $1 and message_id = $2`, [A.org, id]);
+        const n = (await c.query(`select count(*)::int as n from chat_message where id = $1`, [id]))
+          .rows[0].n;
+        if (n !== 1) throw new Error("message gone");
+      })) === null,
+    );
+  }
+
+  // 41 org ai settings (SIM-119.1)
+  {
+    const cols = Object.fromEntries(
+      (
+        await rows(
+          `select column_name as n, data_type as t, is_nullable as nl, column_default as d
+           from information_schema.columns where table_name = 'org_ai_settings'`,
+        )
+      ).map((r) => [r.n, `${r.t}:${r.nl}`]),
+    );
+    check(
+      "41 org_ai_settings columns and types",
+      JSON.stringify(Object.entries(cols).sort(([a], [b]) => (a < b ? -1 : 1))) ===
+        JSON.stringify(
+          Object.entries({
+            org_id: "uuid:NO",
+            provider: "text:NO",
+            model: "text:NO",
+            key_ciphertext: "bytea:NO",
+            key_iv: "bytea:NO",
+            key_version: "text:NO",
+            key_last4: "text:NO",
+            updated_by: "uuid:NO",
+            updated_at: "timestamp with time zone:NO",
+          }).sort(([a], [b]) => (a < b ? -1 : 1)),
+        ),
+    );
+    const aiIns = (
+      /** @type {Record<string, unknown>} */ o = {},
+      /** @type {string} */ org = A.org,
+    ) => {
+      const v = {
+        provider: "anthropic",
+        model: "claude-sonnet-4-5",
+        key_ciphertext: Buffer.alloc(40, 1),
+        key_iv: Buffer.alloc(12, 2),
+        key_version: "v1",
+        key_last4: "abcd",
+        updated_by: m1.id,
+        ...o,
+      };
+      return c.query(
+        `insert into org_ai_settings
+           (org_id, provider, model, key_ciphertext, key_iv, key_version, key_last4, updated_by)
+         values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [
+          org,
+          v.provider,
+          v.model,
+          v.key_ciphertext,
+          v.key_iv,
+          v.key_version,
+          v.key_last4,
+          v.updated_by,
+        ],
+      );
+    };
+    check(
+      "41 valid insert accepted",
+      (await tx(async () => {
+        await aiIns();
+      }, false)) === null,
+    );
+    check(
+      "41 duplicate org_id refused (23505)",
+      refused(
+        await tx(async () => {
+          await aiIns();
+          await aiIns();
+        }, false),
+        "23505",
+        "org_ai_settings_pkey",
+      ),
+    );
+    /** @type {[string, Record<string, unknown>, string][]} */
+    const bad = [
+      ["bad provider", { provider: "openai" }, "org_ai_settings_provider_check"],
+      ["blank model", { model: "" }, "org_ai_settings_model_check"],
+      ["padded model", { model: " m" }, "org_ai_settings_model_check"],
+      ["101-char model", { model: "m".repeat(101) }, "org_ai_settings_model_check"],
+      ["11-byte iv", { key_iv: Buffer.alloc(11) }, "org_ai_settings_iv_check"],
+      ["13-byte iv", { key_iv: Buffer.alloc(13) }, "org_ai_settings_iv_check"],
+      [
+        "16-byte ciphertext",
+        { key_ciphertext: Buffer.alloc(16) },
+        "org_ai_settings_ciphertext_check",
+      ],
+      ["version with space", { key_version: "a b" }, "org_ai_settings_key_version_check"],
+      ["33-char version", { key_version: "a".repeat(33) }, "org_ai_settings_key_version_check"],
+      ["empty version", { key_version: "" }, "org_ai_settings_key_version_check"],
+      ["3-char last4", { key_last4: "abc" }, "org_ai_settings_last4_check"],
+      ["5-char last4", { key_last4: "abcde" }, "org_ai_settings_last4_check"],
+    ];
+    for (const [label, o, name] of bad) {
+      check(
+        `41 ${label} refused (23514 ${name})`,
+        refused(
+          await tx(async () => {
+            await aiIns(o);
+          }, false),
+          "23514",
+          name,
+        ),
+      );
+    }
+    for (const col of [
+      "provider",
+      "model",
+      "key_ciphertext",
+      "key_iv",
+      "key_version",
+      "key_last4",
+      "updated_by",
+    ]) {
+      check(
+        `41 null ${col} refused (23502)`,
+        refused(
+          await tx(async () => {
+            await aiIns({ [col]: null });
+          }, false),
+          "23502",
+          undefined,
+        ),
+      );
+    }
+    const wantAi = [
+      "org_ai_settings_pkey",
+      "org_ai_settings_provider_check",
+      "org_ai_settings_model_check",
+      "org_ai_settings_iv_check",
+      "org_ai_settings_ciphertext_check",
+      "org_ai_settings_key_version_check",
+      "org_ai_settings_last4_check",
+    ];
+    check(
+      "41 the seven org_ai_settings constraint names are exact",
+      JSON.stringify(
+        (
+          await rows(
+            `select conname as n from pg_constraint where conrelid = 'org_ai_settings'::regclass`,
+          )
+        )
+          .map((r) => r.n)
+          .sort(),
+      ) === JSON.stringify([...wantAi].sort()),
     );
   }
 
