@@ -11,8 +11,8 @@
 | Needs Ming | M-127 |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-11T04:52Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/441 |
 
 ## Goal
 An org Admin chooses an AI provider and model and saves the org's own API key, stored encrypted, so LAY-08 can call
