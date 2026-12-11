@@ -51,3 +51,37 @@ None.
 ### Follow-ups (out of scope)
 - Missions nav highlight on `/missions/rules` was not checked in a running app (impl-log follow-up); check in SIM-200.
 - Pre-existing `pointsCopy.tab.notEvaluated` has no final period ("... evaluate your work"), unlike the other fair-play lines; fix in a copy pass if wanted.
+
+## Attempt 2 — 2026-12-11
+Verdict: PASS
+
+### Checks (run by reviewer, at 1831db9d)
+- `pnpm typecheck` — exit 0.
+- `pnpm check:layers` — exit 0, "check-layers: 2124 files, no violations".
+- `pnpm format:check` — exit 0.
+- `pnpm test` — exit 0, "Test Files 831 passed | 1 skipped (832)", "Tests 8534 passed | 7 skipped (8541)".
+- `pnpm build` — exit 0, `ƒ /missions/rules` listed.
+- 390 px re-render (same reviewer harness, new build CSS): `scrollWidth 390 = innerWidth 390`, 0 `<table>`, every amount one line with the same right edge; off state h1 + off card only. Screenshots `.cache/review2-rules-390.png`, `.cache/review2-off-390.png` (not committed).
+
+### Acceptance criteria
+- [x] AC1 — Issue 1 fixed: `src/ui/copy/cookie-rules.ts:48-51` now counts sends ("You can send a cookie 3 times per week (Monday to Sunday).", "The same two people can exchange at most 2 sends per month."), matching `src/lib/points/kudos.ts:43-59` and `src/ui/copy/kudos.ts`; singular/plural pinned in `cookie-rules.test.ts:16-22` (1 time / 3 times, 1 send / 2 sends) and `cookie-rules-rows.test.ts:91-98`. Rest of AC1 evidence unchanged from attempt 1.
+- [x] AC2 — Issue 2 fixed: `cookie-rules.ts:82-83` "If someone else skips your track, you get back half of what you paid to queue it, rounded up." matches `planSkip` (`src/lib/points/music-charge.ts:53,58`); exact list pinned in `cookie-rules-rows.test.ts:124-131`. The other four lines unchanged and still match `src/lib/music/lounge.ts` and D183.
+- [x] AC3 — unchanged from attempt 1 (literal pinned list `history.test.ts:69-95`; strict reader drops extras; `settings()` untouched).
+- [x] AC4 — unchanged from attempt 1; re-render confirms the off state.
+- [x] AC5 — unchanged from attempt 1, plus the refund list now has `aria-label="Refunds"` (`CookieRulesView.tsx:146`, copy `cookie-rules.ts:81`); all four lists in the page are labelled.
+
+### Issues
+None blocking.
+
+### Rules (CLAUDE.md)
+No violations found (R1, R4, R5, R6, D36 as in attempt 1; the fix touches only `src/ui/copy/cookie-rules.ts`, its test, `cookie-rules-rows.test.ts` and `CookieRulesView.tsx`, all plan files).
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- 💭 impl-log Attempt 2 is inaccurate in two places (not a check-result mismatch, so not a blocker): it quotes the kudos wording as "You can send 3 sends per week", but the code says "You can send a cookie 3 times per week"; and it says the missing-key test now removes the key, but `src/ui/points/points-member-api.test.ts:228` still reads `{ ...PUBLIC, kudosPoints: undefined }` (no change to that file since attempt 1). The test still proves the rejection, so this stays a nit; fix the log line or the test if convenient. It also records no check results for attempt 2 (the reviewer's run above is green).
+
+### Follow-ups (out of scope)
+- As in attempt 1: Missions nav highlight on `/missions/rules` (SIM-200); missing period in `pointsCopy.tab.notEvaluated`.
+- PR should flag the plan's spec-vs-code wording choices (A1 refund lines incl. "someone else skips", A2 budget 0 hides Send a cookie, A6 in-page off card, kudos limits in sends).

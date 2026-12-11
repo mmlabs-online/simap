@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
@@ -51,3 +51,9 @@ Members see, on one page, how cookies are earned and what costs cookies in their
 Ming, 2026-12-11: "theo mặc định hết": OQ-205 to OQ-211 answered with their defaults (D185).
 
 ## Handoff
+
+### 2026-12-11 — claude — DONE
+- Agent calls: 6 (ux-architect×1 default ~59k, frontend-developer×1 default ~84k, planner×1 default ~94k, implementer×1 default ~77k + rework resume ~85k, reviewer×1 default ~89k + attempt-2 resume ~97k; ~585k; in/out split not reported).
+- Done: `/missions/rules` page (container, pure view, pure row builder, copy), strict `publicSettings()` reader, pinned public key test, `RULES_PATH`. Review attempt 1 REWORK (kudos limits said cookies instead of sends; own-skip refund line), attempt 2 PASS (8534 tests). PR opened (medium).
+- In progress / next: Ming reviews and merges; then SIM-200 (entry points: header chip, cookie card, Missions link) and check the Missions nav highlight on `/missions/rules`.
+- Gotchas: copy follows the running code where the spec is looser (refunds while playing = half; only someone else's skip refunds; weekly budget 0 hides Send a cookie); impl-log attempt 2 overstates the missing-key test change (review nit).
