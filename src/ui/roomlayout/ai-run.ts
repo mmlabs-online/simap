@@ -93,6 +93,8 @@ export async function runConfirm(d: AiRunDeps): Promise<void> {
     const e = d.getEditor();
     const plan = planSizeSaved({ res: r.value, baseline: e.baseline, specs: e.specs });
     if (plan.kind === "reload") {
+      // Leave "confirming" first: a failed reload may not remount the editor (BUG-028).
+      d.dispatch({ type: "failed", token, error: aiErrorFor("confirm", { code: "size_unknown" }) });
       d.onReload();
       return;
     }
