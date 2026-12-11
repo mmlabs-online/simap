@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-11 |
 | Claimed by | claude@2026-12-11T05:13Z |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/438 |
 
 ## Goal
 Turn a validated AI layout plan into a real, saveable draft layout, and drive up to two repair rounds when items fail.
