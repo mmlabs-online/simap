@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P3 |
 | Size | M |
 | Areas | api, ui, security |
@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-11 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/447 |
 
 ## Goal
 Admins can load the provider's model list and test the connection with a typed key or the stored key before saving.

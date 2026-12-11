@@ -246,7 +246,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-097 | Only Admins can deactivate or reactivate an Admin | MERGED | P2 | S | api, security | — | none | 1 | 2026-12-08 |
 | SIM-119.1 | AI settings: encrypted per-org provider key, keyring rotation and Settings → AI page | MERGED | P3 | M | db, api, ui, security | — | plan-approval | 0 | 2026-12-03 |
 | SIM-119.2 | AI provider adapters for Claude and Gemini, model listing and test connection | MERGED | P3 | M | architecture, api, security | SIM-119.1 | plan-approval | 0 | 2026-12-03 |
-| SIM-119.2b | AI settings routes for model listing and test connection, plus the Settings → AI model picker | IN_PROGRESS | P3 | M | api, ui, security | SIM-119.1, SIM-119.2 | plan-approval | 0 | 2026-12-11 |
+| SIM-119.2b | AI settings routes for model listing and test connection, plus the Settings → AI model picker | MERGED | P3 | M | api, ui, security | SIM-119.1, SIM-119.2 | plan-approval | 0 | 2026-12-11 |
 | SIM-119.3 | AI layout plan schema, compiler and repair loop (pure lib) | MERGED | P3 | M | architecture | SIM-105 | plan-approval | 0 | 2026-12-03 |
 | SIM-119.3b | AI layout compiler and repair step (pure lib) | MERGED | P3 | M | architecture | SIM-119.3 | plan-approval | 0 | 2026-12-11 |
 | SIM-119.4 | AI layout runs: prompt check, size suggestion and layout generation route handlers | MERGED | P3 | M | db, api, security | SIM-119.1, SIM-119.2, SIM-119.3 | plan-approval | 0 | 2026-12-03 |
