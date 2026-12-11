@@ -61,3 +61,4 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No further without dropping plan tests.
 - Diff size: see commit.
+- Orchestrator: added the spec §4 `AiLayoutLease` row (Q1 was approved in D191).
