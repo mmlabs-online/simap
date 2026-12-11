@@ -411,7 +411,7 @@ describe("plainText", () => {
     expect(plainText("a\u0000b\u0085c\n\td")).toBe("a b c d");
     expect(plainText("<script>alert(1)</script>")).toBe("<script>alert(1)</script>");
     expect(plainText("Phòng họp Việt Nam")).toBe("Phòng họp Việt Nam");
-    expect(plainText("​x‮y")).toBe("x y");
+    expect(plainText("\u200bx\u202ey")).toBe("x y");
     expect(Array.from(plainText("ệ".repeat(300)))).toHaveLength(200);
     expect(plainText("ab", 1)).toBe("a");
   });
