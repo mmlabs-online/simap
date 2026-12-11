@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
@@ -51,7 +51,16 @@ another option on demand.
 - Browser: full flow with a fake provider in dev; disabled states.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-11, batch 2026-12-11-1); questions answered with the defaults (D191).
 - 2026-12-03 Ming: "hạ ưu tiên có thể làm sau" — moved to the end of the board, priority lowered to P3.
 - 2026-12-01 user (brainstorm session): scope of LAY-08 settled (D110–D117). Runs after SIM-119.4.
+- Merge approved (2026-12-11, batch 2026-12-11-2).
 
 ## Handoff
+- 2026-12-11 — claude (batch 2026-12-11-1) — plan approved (D191); waiting for SIM-119.1 (PR #441, High) to merge before build. Claim released.
+- 2026-12-11 — claude (batch 2026-12-11-2) — DONE. Slice A:
+  - `ai-draft`, `ai-dialog` (reducer and helpers), `ai-gate`;
+  - editor actions `aiResized` and `aiDraft`;
+  - `createLayoutAiApi`;
+  - `layoutAiCopy`.
+  It follows the merged 4b/4c contracts (deviations in impl-log). Review PASS on the first pass; 🟡 (escape invisible characters) and one nit fixed after PASS. Agent calls: consult 2 (batch 2026-12-11-1), planner 1, implementer 2, reviewer 1. Tier medium, merge approved (D194).
