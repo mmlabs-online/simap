@@ -166,6 +166,15 @@ export const apiCopy = {
     invalid_version_label: "The version label can have at most 20 characters on one line.",
     invalid_body: "Enter a message of 1 to 2,000 characters.",
     not_current: "A newer announcement has replaced this one.",
+    invalid_provider: "Choose Claude or Gemini.",
+    invalid_model: "Choose a model from the list.",
+    invalid_api_key: "Enter the full API key (20 to 512 characters, no spaces).",
+    ai_keyring_unavailable:
+      "AI keys cannot be saved right now. Ask the simap operator to set up the key store.",
+    ai_key_invalid: "The AI provider rejected this API key.",
+    ai_quota: "The AI provider says this key is out of credit or rate limited. Try again later.",
+    ai_unavailable: "The AI provider did not answer. Try again later.",
+    ai_bad_output: "The AI provider returned an answer simap could not use. Try again.",
   } satisfies Record<ApiErrorCode, string>,
 } as const;
 

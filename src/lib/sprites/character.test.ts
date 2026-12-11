@@ -542,6 +542,58 @@ describe("trans pose (GAME-011)", () => {
     expect(keys(m, SHIRTED, WAVE_S(1))).toEqual(["avatar.body.stand.s", "avatar.shirt.stand.s"]);
   });
 
+  const SIT_WAVE_ALL = Object.fromEntries(
+    ["avatar.body", "avatar.shirt"].flatMap((p) =>
+      [0, 1].map((f) => [`${p}.sitwave.s.${f}`, {}] as const),
+    ),
+  );
+  const SITWAVE_S = (f: number): Pose => ({ anim: "sitwave", dir: "s", frame: f });
+
+  it("sitwave pose resolves avatar.body.sitwave.s.<f> and avatar.shirt.sitwave.s.<f>, head at the sit.s head spot", () => {
+    const m = mf({
+      ...SIT_WAVE_ALL,
+      "avatar.body.sitwave.s.1": { head: [8, 4] },
+      "avatar.head.s": { w: 16 },
+      "avatar.body.sit.s": {},
+    });
+    for (const f of [0, 1]) {
+      const ks = keys(m, SHIRTED, SITWAVE_S(f));
+      expect(ks).toContain(`avatar.body.sitwave.s.${f}`);
+      expect(ks).toContain(`avatar.shirt.sitwave.s.${f}`);
+    }
+    const head = characterOps(SHIRTED, SITWAVE_S(1), m).find((o) => o.slot === "head")!;
+    expect([head.dx, head.dy]).toEqual([8, 4]);
+  });
+
+  it("sitwave pose falls back to sit.s keys (never stand) when the manifest has no sitwave keys; pants resolve to sit keys", () => {
+    const m = mf({
+      "avatar.body.sit.s": {},
+      "avatar.shirt.sit.s": {},
+      "avatar.pants.jeans.sit.s": {},
+      "avatar.body.stand.s": {},
+      "avatar.shirt.stand.s": {},
+    });
+    expect(keys(m, SHIRTED, SITWAVE_S(1))).toEqual(["avatar.body.sit.s", "avatar.shirt.sit.s"]);
+    const pants: CharacterLook = { ...SHIRTED, pants: { item: "jeans", colour: "#p" } };
+    expect(keys(m, pants, SITWAVE_S(0))).toContain("avatar.pants.jeans.sit.s");
+  });
+
+  it("hasWave(look, m, 'sitwave'): committed manifest and base look, wardrobe top, hand item, empty manifest; the default is the standing wave", () => {
+    const committed = JSON.parse(
+      readFileSync("public/sprites/office.json", "utf8"),
+    ) as SpriteManifest;
+    expect(hasWave(SHIRTED, committed, "sitwave")).toBe(true);
+    expect(hasWave(BASE, committed, "sitwave")).toBe(true);
+    expect(hasWave({ ...BASE, top: { item: "casual", colour: "#t" } }, committed, "sitwave")).toBe(
+      false,
+    );
+    expect(hasWave({ ...BASE, hand: "mug" }, committed, "sitwave")).toBe(false);
+    expect(hasWave(SHIRTED, mf({}), "sitwave")).toBe(false);
+    expect(hasWave(SHIRTED, undefined, "sitwave")).toBe(false);
+    expect(hasWave(SHIRTED, mf(WAVE_ALL), "sitwave")).toBe(false);
+    expect(hasWave(SHIRTED, mf(SIT_WAVE_ALL))).toBe(false);
+  });
+
   it("hasWave: committed manifest and base look, wardrobe top, hand item, empty and unloaded uploads", () => {
     const committed = JSON.parse(
       readFileSync("public/sprites/office.json", "utf8"),

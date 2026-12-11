@@ -1091,7 +1091,7 @@ describe("presence per seat shape", () => {
     expect(bodyOf(desk)).toMatchObject({ key: "avatar.body.stand.n", x: bodyOf(standard)!.x });
   });
 
-  it("waving (SIM-090.2): a desk-only seat draws the still wave frame 0, a Standard seat keeps its pose, headY is unchanged", () => {
+  it("waving (SIM-090.2, SIM-090.3): a desk-only seat draws the still wave frame 0, a chair seat facing s the still sitwave frame 0, one facing n keeps its pose, headY is unchanged", () => {
     const waving = new Set(["s1"]);
     const keys = (list: ReturnType<typeof draw>) =>
       avatarOps(list).map((o) => (o.type === "frame" ? o.key : ""));
@@ -1100,9 +1100,18 @@ describe("presence per seat shape", () => {
     expect(keys(desk)).toContain("avatar.shirt.wave.s.0");
     expect(keys(desk).some((k) => k.includes("stand"))).toBe(false);
     expect(desk.seats[0].headY).toBe(draw("desk.single", 0, 3, 2, DESK).seats[0].headY);
-    const standard = draw("desk.single", 0, 3, 2, STANDARD_SEAT_SHAPE, { waving });
-    expect(keys(standard)).toEqual(keys(draw("desk.single", 0, 3, 2, STANDARD_SEAT_SHAPE)));
+    // Facing s: chair.office at rotation 0 (desk.single and chair.office at 180 face n).
+    const standard = draw("chair.office", 0, 3, 3, CHAIR, { waving });
+    expect(keys(standard)).toContain("avatar.body.sitwave.s.0");
+    expect(keys(standard)).toContain("avatar.shirt.sitwave.s.0");
+    expect(keys(standard).some((k) => k.includes(".wave.s."))).toBe(false);
+    expect(standard.seats[0].headY).toBe(draw("chair.office", 0, 3, 3, CHAIR).seats[0].headY);
     expect(keys(draw("desk.single", 0, 3, 2, DESK))).not.toContain("avatar.body.wave.s.0");
+    expect(keys(draw("chair.office", 0, 3, 3, CHAIR))).not.toContain("avatar.body.sitwave.s.0");
+    // A back-facing Standard seat keeps its sit keys (badge only).
+    const back = draw("chair.office", 180, 3, 3, CHAIR, { waving });
+    expect(keys(back)).toEqual(keys(draw("chair.office", 180, 3, 3, CHAIR)));
+    expect(keys(back)).toContain("avatar.body.sit.n");
   });
 
   it("desk-only present with a Monitor: idle entry and one screen op; away: no avatar, no screen, no idle", () => {

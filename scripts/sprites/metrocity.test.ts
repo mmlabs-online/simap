@@ -20,6 +20,9 @@ import {
   SIT_DX,
   SIT_GRIDS,
   SIT_LIFT,
+  SIT_WAVE_GRIDS,
+  SIT_WAVE_KEYS,
+  SIT_WAVE_RECT,
   SEAT_ROW,
   TRANS_CUT,
   TRANS_DROP,
@@ -91,7 +94,7 @@ describe("metrocity generator", () => {
     expect(HAIR_STYLE_IDS.length).toBeGreaterThanOrEqual(6);
     expect(HAIR_STYLE_IDS).toEqual(HAIR_STYLE_IDS.map((_, i) => i + 1));
     expect(Object.keys(HAIR_ROWS).map(Number)).toEqual(HAIR_STYLE_IDS);
-    expect(METROCITY_KEYS).toHaveLength(73 + 8 + 4 + 4 + 4 * (HAIR_STYLE_IDS.length - 3));
+    expect(METROCITY_KEYS).toHaveLength(73 + 8 + 4 + 4 + 4 + 4 * (HAIR_STYLE_IDS.length - 3));
     expect(BLINK_KEYS).toEqual(DIRS.map((d) => `avatar.head.blink.${d}`));
     for (const k of BLINK_KEYS) expect(METROCITY_KEYS, k).toContain(k);
     for (const s of HAIR_STYLE_IDS)
@@ -244,9 +247,10 @@ describe("metrocity generator", () => {
     expect(WAVE_KEYS).toHaveLength(4);
     for (const k of WAVE_KEYS) expect(METROCITY_KEYS, k).toContain(k);
     const spec = deriveSpecs()["metrocity-wave.json"];
-    expect(spec.out.size).toEqual([64, 64]);
-    expect(spec.cells).toHaveLength(4);
-    for (const c of spec.cells as Cell[]) {
+    expect(spec.out.size).toEqual([64, 128]);
+    const waveCells = (spec.cells as Cell[]).filter((c) => c.at[1] < 64);
+    expect(waveCells).toHaveLength(4);
+    for (const c of waveCells) {
       const body = c.at[1] === 0;
       expect(c.rect).toEqual([(DIR_COLUMNS.s + STAND_SRC) * 32, body ? SKIN_ROW * 32 : 0, 32, 32]);
       expect(c.src).toBe(body ? SOURCES.body : SOURCES.outfit);
@@ -263,6 +267,53 @@ describe("metrocity generator", () => {
       expect(sprites[`avatar.shirt.wave.s.${f}`].rect).toEqual([f * 32, 32, 32, 32]);
       expect(sprites[`avatar.shirt.wave.s.${f}`]).not.toHaveProperty("head");
     }
+  });
+
+  it("SIT_WAVE_KEYS are 4 and in METROCITY_KEYS; the seated wave cells (rows 2-3) use the sit s steps plus one paint step; entries carry the sit.s head and anchor", () => {
+    expect(SIT_WAVE_KEYS).toHaveLength(4);
+    for (const k of SIT_WAVE_KEYS) expect(METROCITY_KEYS, k).toContain(k);
+    const spec = deriveSpecs()["metrocity-wave.json"];
+    expect(spec.out.size).toEqual([64, 128]);
+    expect(spec.cells).toHaveLength(8);
+    const cells = spec.cells as Cell[];
+    expect(cells.filter((c) => c.at[1] < 64)).toHaveLength(4);
+    for (const c of cells.filter((c) => c.at[1] >= 64)) {
+      const body = c.at[1] === 64;
+      expect(c.rect).toEqual([(DIR_COLUMNS.s + STAND_SRC) * 32, body ? SKIN_ROW * 32 : 0, 32, 32]);
+      const sitCell = deriveSpecs()[`metrocity-sit-${body ? "body" : "shirt"}.json`]
+        .cells[0] as Cell;
+      expect(c.steps.slice(0, -1)).toEqual(sitCell.steps);
+      expect(c.steps.at(-1)).toHaveProperty("paint");
+    }
+    const sprites = spriteMapEntries().sprites;
+    for (const f of [0, 1]) {
+      expect(sprites[`avatar.body.sitwave.s.${f}`]).toMatchObject({
+        sheet: "metrocity-wave",
+        rect: [f * 32, 64, 32, 32],
+        head: [HEAD_BOX[0] + SIT_DX.s, HEAD_BOX[1] + SIT_DROP],
+        anchor: [0, SIT_LIFT.s],
+      });
+      expect(sprites[`avatar.shirt.sitwave.s.${f}`]).toMatchObject({
+        rect: [f * 32, 96, 32, 32],
+        anchor: [0, SIT_LIFT.s],
+      });
+      expect(sprites[`avatar.shirt.sitwave.s.${f}`]).not.toHaveProperty("head");
+    }
+  });
+
+  it("SIT_WAVE_RECT is the union box of the seated wave grids; every grid letter is a PAINT_PALETTE letter, '.' or '-'; frame 0 differs from frame 1", () => {
+    const [x, y, w, h] = SIT_WAVE_RECT;
+    const grids = [...SIT_WAVE_GRIDS.body, ...SIT_WAVE_GRIDS.shirt];
+    expect(Math.min(...grids.map((g) => g.at[0]))).toBe(x);
+    expect(Math.min(...grids.map((g) => g.at[1]))).toBe(y);
+    expect(Math.max(...grids.map((g) => g.at[0] + g.rows[0].length))).toBe(x + w);
+    expect(Math.max(...grids.map((g) => g.at[1] + g.rows.length))).toBe(y + h);
+    for (const g of grids) {
+      expect(new Set(g.rows.map((r) => r.length)).size).toBe(1);
+      for (const c of g.rows.join(""))
+        expect(c === "." || c === "-" || c in PAINT_PALETTE).toBe(true);
+    }
+    expect(SIT_WAVE_GRIDS.body[0].rows).not.toEqual(SIT_WAVE_GRIDS.body[1].rows);
   });
 
   it("WAVE_RECT is the union box of the wave grids and every grid letter is a PAINT_PALETTE letter, '.' or '-'", () => {

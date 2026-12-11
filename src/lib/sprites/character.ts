@@ -16,8 +16,8 @@ export const SLOTS = [
 ] as const;
 export type Slot = (typeof SLOTS)[number];
 
-/** `trans` is the one-frame sit<->stand half-crouch (GAME-011); `wave` is the 2-frame front-facing wave (SIM-090.2). */
-export type Anim = "stand" | "walk" | "sit" | "type" | "trans" | "wave";
+/** `trans` is the one-frame sit<->stand half-crouch (GAME-011); `wave` is the 2-frame front-facing wave (SIM-090.2), `sitwave` its seated variant (SIM-090.3). */
+export type Anim = "stand" | "walk" | "sit" | "type" | "trans" | "wave" | "sitwave";
 /** `blink` draws the head layer's closed-eyes frame (VIS-02); it is a flag because it goes with `type`, `sit` or `stand`. */
 export type Pose = { anim: Anim; dir: Direction; frame: number; blink?: boolean };
 export type HairMode = "full" | "trim" | "hidden";
@@ -79,12 +79,16 @@ export function hasTransition(manifest: SpriteManifest | undefined): boolean {
 }
 
 /**
- * True when `look` can wave: the manifest has its own body `wave.s.0/1`, and the worn top and hand item each have their
+ * True when `look` can wave (`anim` "wave": standing, "sitwave": seated, SIM-090.3): the manifest has its own body `<anim>.s.0/1`, and the worn top and hand item each have their
  * own wave frames (the base shirt for `item: null`). Pants are not checked (the legs do not change). An unloaded
  * uploaded top counts as the base shirt.
  */
-export function hasWave(look: CharacterLook, manifest: SpriteManifest | undefined): boolean {
-  const both = (prefix: string) => [0, 1].every((f) => own(manifest, `${prefix}.wave.s.${f}`));
+export function hasWave(
+  look: CharacterLook,
+  manifest: SpriteManifest | undefined,
+  anim: "wave" | "sitwave" = "wave",
+): boolean {
+  const both = (prefix: string) => [0, 1].every((f) => own(manifest, `${prefix}.${anim}.s.${f}`));
   if (!both("avatar.body")) return false;
   const l = manifest ? withLoadedItems(look, manifest) : look;
   if (l.top && !both(l.top.item === null ? "avatar.shirt" : `avatar.top.${l.top.item}`))
@@ -100,7 +104,7 @@ export function viewPose(view: AvatarView): Pose {
 type Candidate = { key: string; flip: boolean };
 
 const poseSuffix = (p: Pose, dir: Direction) =>
-  p.anim === "walk" || p.anim === "type" || p.anim === "wave"
+  p.anim === "walk" || p.anim === "type" || p.anim === "wave" || p.anim === "sitwave"
     ? `${p.anim}.${dir}.${p.frame}`
     : `${p.anim}.${dir}`;
 
@@ -132,6 +136,16 @@ export function candidateKeys(
     if (base) typed.push(...perDir(pose.dir, (d) => `${base}.${poseSuffix(pose, d)}`));
     return [...typed, ...candidateKeys(sit, item, base, itemPrefix)];
   }
+  if (pose.anim === "sitwave") {
+    // A layer without seated wave art draws its sit frame (never a standing sprite at the seated anchor).
+    const sit: Pose = { ...pose, anim: "sit", frame: 0 };
+    const waved: Candidate[] = [];
+    if (item !== null && itemPrefix) {
+      waved.push(...perDir(pose.dir, (d) => `${itemPrefix}.${poseSuffix(pose, d)}`));
+    }
+    if (base) waved.push(...perDir(pose.dir, (d) => `${base}.${poseSuffix(pose, d)}`));
+    return [...waved, ...candidateKeys(sit, item, base, itemPrefix)];
+  }
   const out: Candidate[] = [];
   const base0 = pose.anim === "stand" ? null : (d: Direction) => `stand.${d}`;
   if (item !== null && itemPrefix) {
@@ -156,7 +170,8 @@ function hairCandidates(look: CharacterLook, pose: Pose, mode: HairMode): Candid
   if (mode === "trim") return perDir(pose.dir, (d) => `${p}.trim.${d}`);
   const out = perDir(pose.dir, (d) => `${p}.${d}`);
   const seatedFront =
-    (pose.anim === "sit" || pose.anim === "type") && !["e", "w"].includes(pose.dir);
+    (pose.anim === "sit" || pose.anim === "type" || pose.anim === "sitwave") &&
+    !["e", "w"].includes(pose.dir);
   if (pose.anim === "walk") out.push(...perDir(pose.dir, (d) => `${p}.walk.${d}.${pose.frame}`));
   else if (!seatedFront) out.push(...perDir(pose.dir, (d) => `${p}.walk.${d}.0`));
   out.push({ key: `${p}.${pose.dir === "n" ? "back" : "front"}`, flip: false });

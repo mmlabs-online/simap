@@ -59,6 +59,7 @@ describe("navItemsFor", () => {
         "music",
         "points",
         "announcements",
+        "ai",
       ])
         expect(ids(tier)).not.toContain(id);
     for (const id of [
@@ -69,6 +70,7 @@ describe("navItemsFor", () => {
       "music",
       "points",
       "announcements",
+      "ai",
     ])
       expect(ids("admin")).not.toContain(id);
   });
@@ -84,10 +86,11 @@ describe("navItemsFor", () => {
       "music",
       "points",
       "announcements",
+      "ai",
     ]);
-    expect(group.children!.at(-3)).toMatchObject({ href: MUSIC_PATH, icon: "library_music" });
-    expect(group.children!.at(-2)).toMatchObject({ href: POINTS_PATH, icon: "star" });
-    expect(group.children!.at(-1)).toMatchObject({
+    expect(group.children!.at(-4)).toMatchObject({ href: MUSIC_PATH, icon: "library_music" });
+    expect(group.children!.at(-3)).toMatchObject({ href: POINTS_PATH, icon: "star" });
+    expect(group.children!.at(-2)).toMatchObject({
       href: ANNOUNCEMENTS_PATH,
       icon: "auto_awesome",
     });
@@ -105,6 +108,7 @@ describe("navItemsFor", () => {
       "/configurations/music",
       "/configurations/points",
       "/configurations/announcements",
+      "/configurations/ai",
     ]);
   });
   it("rail items keep seatMGT order", () => {
@@ -159,6 +163,7 @@ describe("isGroupActive", () => {
       "/configurations/music",
       "/configurations/points",
       "/configurations/announcements",
+      "/configurations/ai",
     ])
       expect(isGroupActive(group, p), p).toBe(true);
     for (const p of ["/device-typesx", "/configurationsx", "/rooms", "/"])
@@ -181,6 +186,7 @@ describe("configurationItemsFor", () => {
       "music",
       "points",
       "announcements",
+      "ai",
     ]);
     expect(configurationItemsFor("manager")).toEqual([]);
     expect(configurationItemsFor("user")).toEqual([]);

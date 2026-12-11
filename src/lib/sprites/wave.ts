@@ -17,7 +17,11 @@ export function waveFrame(w: Wave, now: number): 0 | 1 | null {
   return Math.floor(t / WAVE_FRAME_MS) % 2 === 0 ? 0 : 1;
 }
 
-/** A standing pose becomes the front-facing wave pose; every other pose, a missing wave, or a look without wave art keeps `base`. */
+/**
+ * A standing pose becomes the front-facing wave pose; a seated pose (`sit` or `type`) facing the viewer becomes the
+ * seated wave (SIM-090.3, D193). Every other pose or direction, a missing wave, or a look without the matching wave art
+ * keeps `base`; after the wave the base pose (typing frame, blink) continues from the shared clock.
+ */
 export function wavingPose(
   base: Pose,
   look: CharacterLook,
@@ -25,10 +29,14 @@ export function wavingPose(
   wave: Wave | undefined,
   now: number,
 ): Pose {
-  if (base.anim !== "stand" || !wave || !hasWave(look, manifest)) return base;
+  if (!wave) return base;
+  const seated = (base.anim === "sit" || base.anim === "type") && base.dir === "s";
+  if (base.anim !== "stand" && !seated) return base;
+  const anim = seated ? "sitwave" : "wave";
+  if (!hasWave(look, manifest, anim)) return base;
   const frame = waveFrame(wave, now);
   if (frame === null) return base;
-  return { anim: "wave", dir: "s", frame, ...(base.blink ? { blink: true } : {}) };
+  return { anim, dir: "s", frame, ...(base.blink ? { blink: true } : {}) };
 }
 
 /** Changes exactly when some wave shows a different frame, so the overlay repaints only then. */
