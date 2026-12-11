@@ -120,7 +120,7 @@ export function readMusic(
       const value = await readLoungeLocked(db, scope, roomId, l.disabled, now, lounge);
       return { ok: true as const, value };
     }
-    clearLoungeLocked(scope.orgId, roomId, lounge);
+    await clearLoungeLocked(db, scope, roomId, now, lounge);
     return { ok: true as const, value: toMusicState(roomId, p, l.tracks, l.hasJukebox, now) };
   });
 }
@@ -177,25 +177,29 @@ export function stopJukebox(
 
 /** The room's music stops: the jukebox stops and a lounge queue is emptied (ROO-03, PRE-15). */
 export async function stopRoomMusic(
-  org: string,
-  room: string,
-  deps: PlaybackDeps = getPlayback(),
-): Promise<void> {
-  await stopJukebox(org, room, deps);
-  await clearLounge(org, room, deps);
-}
-
-/** The room is gone: forget everything about it, the lounge queue too (ROO-01). */
-export function dropJukebox(
-  org: string,
+  db: Db,
+  scope: OrgScope,
   room: string,
   deps: PlaybackDeps = getPlayback(),
   lounge: LoungeStore = getLounge(),
 ): Promise<void> {
+  await stopJukebox(scope.orgId, room, deps);
+  await clearLounge(db, scope, room, deps, lounge);
+}
+
+/** The room is gone: forget everything about it, the lounge queue too (ROO-01). */
+export function dropJukebox(
+  db: Db,
+  scope: OrgScope,
+  room: string,
+  deps: PlaybackDeps = getPlayback(),
+  lounge: LoungeStore = getLounge(),
+): Promise<void> {
+  const org = scope.orgId;
   return deps.queue.run(keyOf(org, room), async () => {
     const old = deps.store.delete(org, room);
     if (old && old.status !== "stopped") signalRoomLocal(org, room, "music");
-    clearLoungeLocked(org, room, lounge);
+    await clearLoungeLocked(db, scope, room, deps.now(), lounge);
   });
 }
 
@@ -234,12 +238,14 @@ export async function syncJukeboxes(
  * jukebox and lounge, so open clients must re-read.
  */
 export function setLoungeMark(
-  org: string,
+  db: Db,
+  scope: OrgScope,
   room: string,
   to: boolean,
   deps: PlaybackDeps = getPlayback(),
   lounge: LoungeStore = getLounge(),
 ): Promise<void> {
+  const org = scope.orgId;
   return deps.queue.run(keyOf(org, room), async () => {
     if (to) {
       const cur = deps.store.get(org, room);
@@ -247,7 +253,8 @@ export function setLoungeMark(
         deps.store.set(org, room, { status: "stopped", resumeTrackId: cur.trackId });
       }
     } else {
-      lounge.delete(org, room);
+      // The one signal below covers the clear.
+      await clearLoungeLocked(db, scope, room, deps.now(), lounge, { signal: false });
     }
     signalRoomLocal(org, room, "music");
   });

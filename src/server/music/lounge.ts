@@ -3,12 +3,15 @@ import { randomUUID } from "node:crypto";
 import type { Tier } from "@/lib/auth/tier";
 import {
   dropRefund,
+  exitRefunds,
   planAdd,
   queueLimit,
+  refundsOf,
   removeItem,
-  settle,
+  settleSplit,
   trim,
   type LoungeItem,
+  type LoungeRefund,
   type LoungeState,
 } from "@/lib/music/lounge";
 import { planSkip } from "@/lib/points/music-charge";
@@ -146,6 +149,29 @@ async function factsOf(db: Query, scope: OrgScope, items: LoungeItem[]) {
 }
 
 /**
+ * Writes drop refunds (OQ-195). Never throws and never checks `enabled` (refunds are written while points are off); the
+ * writer skips a deactivated member. A failed write is lost and logged without ids (AC5).
+ */
+async function writeDropRefunds(db: Query, scope: OrgScope, list: LoungeRefund[]): Promise<void> {
+  if (list.length === 0) return;
+  const byId = new Map(list.map((r) => [r.item.id, r]));
+  try {
+    await writeMusicRefunds(
+      db,
+      scope,
+      [...byId.values()].map((r) => ({
+        memberId: r.item.memberId,
+        itemId: r.item.id,
+        trackId: r.item.trackId,
+        amount: r.amount,
+      })),
+    );
+  } catch {
+    console.error(JSON.stringify({ event: "lounge_refund_failed" }));
+  }
+}
+
+/**
  * Caller holds the room task. Settles the stored queue, then drops items whose track is hidden or deleted or whose adder is not
  * an active member (a read-time backstop, PRE-13 / OQ-159). Stores the result. Signals once when a day end or a
  * removal changed the queue; a plain track end sends no signal.
@@ -161,15 +187,22 @@ async function normalizeLocked(
   const cur = lounge.get(org, roomId);
   if (!cur) return { state: undefined, facts: noFacts() };
   const rolled = cur.workDate !== workDateUtc7(new Date(now));
-  let state = settle(cur, now);
+  const sp = settleSplit(cur, now);
+  let state = sp.next;
+  const refunds = refundsOf(sp.cut, sp.dropped);
   let facts = noFacts();
   let trimmed = false;
   if (state) {
     facts = await factsOf(db, scope, state.items);
-    const t = trim(state, (i) => !facts.tracks.has(i.trackId) || !facts.names.has(i.memberId), now);
+    const drop = (i: LoungeItem) => !facts.tracks.has(i.trackId) || !facts.names.has(i.memberId);
+    // Before the trim, which restarts the head's clock; the writer skips a deactivated member (no refund).
+    refunds.push(...exitRefunds(state, drop, now));
+    const t = trim(state, drop, now);
     state = t.next;
     trimmed = t.changed;
   }
+  // Refunds first (OQ-196: before the items are dropped), then memory and the signal; no await after the store write.
+  await writeDropRefunds(db, scope, refunds);
   if (state !== cur) lounge.set(org, roomId, state);
   if (rolled || trimmed) signalRoomLocal(org, roomId, "music");
   return { state, facts };
@@ -185,30 +218,50 @@ export async function readLoungeLocked(
   lounge: LoungeStore = getLounge(),
 ): Promise<MusicStateDto> {
   if (disabled) {
-    clearLoungeLocked(scope.orgId, roomId, lounge);
+    await clearLoungeLocked(db, scope, roomId, now, lounge);
     return dtoOf(roomId, undefined, noFacts(), now);
   }
   const n = await normalizeLocked(db, scope, roomId, now, lounge);
   return dtoOf(roomId, n.state, n.facts, now);
 }
 
-/** Inside a room task: forgets the queue and signals when it held items. */
-export function clearLoungeLocked(
-  org: string,
+/**
+ * Inside a room task: refunds the queue's paid items (a stale date by the day-end rules, else the playing head half and
+ * the rest full), then forgets the queue and signals when it held items (unless `opts.signal` is false). Never throws on a
+ * failed refund write; never enters the room task.
+ */
+export async function clearLoungeLocked(
+  db: Query,
+  scope: OrgScope,
   room: string,
+  now: number,
   lounge: LoungeStore = getLounge(),
-): void {
-  if (lounge.delete(org, room)) signalRoomLocal(org, room, "music");
+  opts: { signal: boolean } = { signal: true },
+): Promise<boolean> {
+  const org = scope.orgId;
+  const cur = lounge.get(org, room);
+  if (!cur) return false;
+  const sp = settleSplit(cur, now);
+  await writeDropRefunds(db, scope, [
+    ...refundsOf(sp.cut, sp.dropped),
+    ...exitRefunds(sp.next, () => true, now),
+  ]);
+  lounge.delete(org, room);
+  if (opts.signal) signalRoomLocal(org, room, "music");
+  return true;
 }
 
 /** The room's queue is emptied (disable, unmark). A repeat finds it empty and signals nothing. */
 export function clearLounge(
-  org: string,
+  db: Query,
+  scope: OrgScope,
   room: string,
   deps: PlaybackDeps = getPlayback(),
   lounge: LoungeStore = getLounge(),
 ): Promise<void> {
-  return deps.queue.run(keyOf(org, room), async () => clearLoungeLocked(org, room, lounge));
+  return deps.queue.run(keyOf(scope.orgId, room), async () => {
+    await clearLoungeLocked(db, scope, room, deps.now(), lounge);
+  });
 }
 
 /**
@@ -401,7 +454,8 @@ export function addToLounge(
     // No await from here to the store write (OQ-194 a). The re-plan at the later time can only be more permissive than
     // the in-transaction plan (items ended, a new work date), and it keeps `plan.next` free of a stale work date.
     const now2 = deps.now();
-    const cur = settle(lounge.get(org, roomId), now2);
+    const sp = settleSplit(lounge.get(org, roomId), now2);
+    const cur = sp.next;
     if (out.replay) return { ok: true, value: dtoOf(roomId, cur, n.facts, now2) };
     const final = planAdd(cur, out.item, now2, lounge.reserved(org, roomId));
     if (!final.ok) {
@@ -421,6 +475,8 @@ export function addToLounge(
     n.facts.tracks.set(out.track.id, out.track);
     n.facts.names.set(out.item.memberId, out.name);
     n.facts.uploads.set(out.track.id, out.upload);
+    // After the store write (OQ-194 a): a day end that rolled during the add refunds the stale items it dropped.
+    await writeDropRefunds(db, scope, refundsOf(sp.cut, sp.dropped));
     return { ok: true, value: dtoOf(roomId, final.next, n.facts, now2) };
   });
 }
@@ -684,6 +740,7 @@ export function removeFromLounge(
  * keys. Best effort and never throws; the read backstop covers a failure. Logs no ids.
  */
 export async function syncLounges(
+  db: Query,
   scope: OrgScope,
   trackId: string,
   deps: PlaybackDeps = getPlayback(),
@@ -693,11 +750,9 @@ export async function syncLounges(
   for (const roomId of lounge.roomsOfOrg(org)) {
     try {
       await deps.queue.run(keyOf(org, roomId), async () => {
-        const now = deps.now();
-        const e = trim(settle(lounge.get(org, roomId), now), (i) => i.trackId === trackId, now);
-        if (!e.changed) return;
-        lounge.set(org, roomId, e.next);
-        signalRoomLocal(org, roomId, "music");
+        if (!lounge.get(org, roomId)?.items.some((i) => i.trackId === trackId)) return;
+        // The hide or delete is committed, so the facts no longer hold the track: the trim drops and refunds it.
+        await normalizeLocked(db, scope, roomId, deps.now(), lounge);
       });
     } catch {
       console.error(JSON.stringify({ event: "lounge_sync_failed" }));
