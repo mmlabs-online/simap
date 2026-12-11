@@ -53,3 +53,8 @@ None.
 ### Follow-ups (out of scope)
 - From impl-log: the existing SIM-112 audit test in `src/server/layout/layout.db.test.ts` reads audit rows without `order by`, which makes it flaky. It was green in this review run.
 - A1 (cross-ticket): the SIM-119.4b recording transaction must refuse with `layout_stale` when the grid or version changed during the run (already in D194).
+
+## Addendum (orchestrator, 2026-12-11): post-PASS polish 1a59762d
+- Reviewer nits 1–3 applied: removed the unused `FloorZone` import, moved the body-cap comments to the right constants, and the over-cap test body is now valid JSON.
+- Security note 10: the same-size no-op now needs `read.saved`. A room whose stored grid reads as unsaved (e.g. 100×100) gets a same-size PUT answered by the bounds check (409) instead of `changed:false` (new DB test).
+- Checks re-run by the implementer: format:check, typecheck, check:layers, test (9078 passed), build and test:db (1177 passed) are all green. The verdict stays PASS.
