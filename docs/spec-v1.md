@@ -835,7 +835,7 @@ Map items"; the Admin creates new map item kinds on the Map items page. Approved
   store kind, blocks and directional; no saved layout changes. Custom image uploads follow the LAY-07 rules (licence
   confirmation: OQ-117).
 
-**LAY-08 AI layout generation (Admin)** (D110–D117; user 2026-11-30 / 2026-12-01; D112 pending Ming's OK, OQ-90)
+**LAY-08 AI layout generation (Admin)** (D110–D117; user 2026-11-30 / 2026-12-01; D112 approved by Ming, D190)
 **Phase 1: text prompt only.** Image upload is a later phase. Bring-your-own-key per org (D111): no working AI
 setting → the feature is off for that org. No usage quota; one generation per room at a time (D114).
 - [ ] Settings → AI (Admin, clean UI kit, D52): provider (Claude / Gemini), model (listed from the provider with the
@@ -875,7 +875,7 @@ setting → the feature is off for that org. No usage quota; one generation per 
   (`ai_layout.generated` / `ai_layout.refused`) points to it (D115). Admins see runs from the audit-log screen. No UI
   warning that prompts are kept indefinitely (user, 2026-12-01).
 - [ ] Providers are called over REST with `fetch` (no SDK, no new dependency); outbound hosts `api.anthropic.com` and
-  `generativelanguage.googleapis.com` (D112, pending Ming's OK, OQ-90).
+  `generativelanguage.googleapis.com` (D112, approved by Ming 2026-12-11, D190).
 - [ ] Later phase (image input; D121 merges the floor-plan background image, D20, into it): an uploaded image (floor
   plan, sketch) serves both as a reference background under the tiles in the layout editor (with opacity) and as input
   to steps 0–2. Scope is written when that phase is scoped.
@@ -2727,7 +2727,7 @@ check-in time; it shows only the member's own rows, to the member.
   - All multi-row changes run in one transaction.
 - **Availability:** a single instance on the home server is acceptable. A short window during deploy is acceptable.
   The app needs outbound network access to `api.mmlabs.online` (JWKS), and for LAY-08 to `api.anthropic.com` and
-  `generativelanguage.googleapis.com` (D112, pending Ming's OK, OQ-90).
+  `generativelanguage.googleapis.com` (D112, approved by Ming 2026-12-11, D190).
 - **Size:** a handful of orgs at first, each with tens of rooms and hundreds of seats, members and devices. Lists are
   paginated or bounded.
 - **Accessibility:** forms and actions work by keyboard. Status is never shown by colour alone. Decorative motion
@@ -3020,7 +3020,7 @@ below is accepted (D107, LAY-07 phase 2). Kept for the record.
   depend on it).*
 
 **AI layout generation (LAY-08).**
-- **OQ-90 Stack change for LAY-08 (D112).** LAY-08 has no open product questions (settled with the user 2026-11-30 /
+- **OQ-90 Stack change for LAY-08 (D112).** *Answered 2026-12-11 (Ming: "Duyệt M-127", D190): D112 and D111 approved, D110–D117 confirmed.* LAY-08 has no open product questions (settled with the user 2026-11-30 /
   2026-12-01, D110–D117). D112 is a stack change and needs Ming's explicit OK (CLAUDE.md): outbound REST calls with
   `fetch` (no SDK, no new dependency) to `api.anthropic.com` and `generativelanguage.googleapis.com`. Related: D111
   stores per-org secrets (AI API keys, encrypted) in the DB, which OQ-69 (c) notes needs Ming's decision under R3.
@@ -3624,6 +3624,7 @@ New questions get the next free number (OQ-216).
 
 | Date | Change |
 |---|---|
+| 2026-12-11 | D190 (Ming, M-127): OQ-90 answered; D112 (REST `fetch` to the Claude and Gemini APIs) and D111 (encrypted per-org AI keys in the DB) approved; LAY-08 unblocked. |
 | 2026-12-11 | D187 (Ming, solo): PTS-08 leaves Admins out of the monthly ranking, read from the `members.tier` snapshot (extends D127; never authorization); an Admin viewer has no own-rank row. §2 *Member* and PTS-08 amended. |
 | 2026-12-11 | Cookie celebration added from Ming's idea; Ming chose design B and browser storage ("chọn B, lưu trên trình duyệt, tạo ticket và mở PR"; mockup `docs/art/mockups/cookie-celebration.html`): new PTS-14, a centred pixel pop-up in the NTF-02 style with cookie rain, a total title ("+7 cookies!") and grouped reason lines, closed by "Yay!", × or Esc. UI only: built from the own balance, own history and public settings reads; no new API, no migration. Marker in localStorage per account and org, set without a pop-up on first use; positive credits only (never debits or reversals); points on only; never stacked; reduced motion and dialog semantics; never over a dialog or a focused field; What's new first. Check-in rows show the work date only (D180). PTS status and phases, PTS-05, SHL-01 (header balance and pop-up bullets) and NTF-02 *Shell placement* amended. OQ-212 to OQ-215 opened with PM defaults, taken for the first build since Ming asked for the ticket and PR now. |
 | 2026-12-11 | Cookie rules entry points changed (D188, Ming after the SIM-200 design review): the header cookie balance keeps linking to My Portal → Cookies (OQ-208 back from alternative (b)); "Monthly ranking" and "Cookie rules" become a pair of shortcut cards under the cookie card and on the Missions page (mockup `docs/art/mockups/cookie-entry-points.html`). SHL-01, PTS-05, PTS-13 and OQ-208 amended. |
