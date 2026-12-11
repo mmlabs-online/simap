@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>SIM-200 — Cookie rules entry points</title>
+<style>
+:root{--primary:#4d6540;--cream:#f5f3e9;--tile:#f0f2e9;--text:#272931;--text2:#475569;--textpx:#354235;--canvas:#f8f9fb;--border:#e1e4de;--divider:#e8ece0}
+*{box-sizing:border-box}
+body{margin:0;padding:32px;background:#e9ebe4;color:var(--text);font-family:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif}
+h1{font-size:22px;margin:0 0 4px} p.sub{margin:0 0 22px;color:var(--text2);font-size:14px;max-width:1100px}
+h2.sec{font-size:16px;margin:28px 0 6px} p.why{font-size:13px;color:var(--text2);margin:0 0 10px;max-width:900px;line-height:19px}
+.row{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
+.stage{position:relative;border-radius:12px;overflow:hidden;background:var(--canvas);border:1px solid var(--border)}
+.hdr{height:52px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;padding:0 14px}
+.logo{width:26px;height:26px;border-radius:6px;background:#a8603a}.bar{height:10px;border-radius:5px;background:#e3e6df}.sp{flex:1}
+.chip{position:relative;display:inline-flex;align-items:center;gap:4px;height:36px;padding:0 8px;border-radius:8px;font:500 14px/1 "Be Vietnam Pro",sans-serif;color:var(--text)}
+.chip.hover{background:var(--canvas);outline:2px solid var(--primary);outline-offset:2px}
+.ic{width:20px;height:20px;border-radius:6px;background:#e3e6df}
+.av{width:28px;height:28px;border-radius:50%;background:#c9d3c0}
+.ck{image-rendering:pixelated;width:16px;height:16px;display:inline-block}
+.tip{position:absolute;top:44px;right:-6px;white-space:nowrap;background:#272931;color:#fff;font-size:12px;line-height:16px;padding:6px 8px;border-radius:6px}
+.tip:before{content:"";position:absolute;top:-4px;right:22px;width:8px;height:8px;background:#272931;transform:rotate(45deg)}
+.page{padding:18px}
+.h{font:700 24px/30px "Be Vietnam Pro",sans-serif;margin:0 0 10px}
+.card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px}
+.big{display:flex;align-items:center;gap:8px;font:700 28px/1 "Be Vietnam Pro",sans-serif}
+.big .ck{width:32px;height:32px}
+.muted{font-size:13px;color:var(--text2);line-height:18px}
+.links{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center}
+.lnk{display:inline-flex;align-items:center;gap:6px;min-height:44px;font:600 14px/1 "Be Vietnam Pro",sans-serif;color:var(--text);text-decoration:none}
+.lnk .arr{color:var(--text2)}
+.new{outline:2px dashed #d8a24a;outline-offset:3px;border-radius:6px}
+.btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:8px;background:var(--tile);border:1px solid var(--divider);font:600 13px "Be Vietnam Pro",sans-serif;color:var(--textpx)}
+.tabs{display:flex;gap:18px;border-bottom:1px solid var(--border);margin:6px 0 12px}
+.tabs span{padding:10px 0;font-size:14px;color:var(--text2)} .tabs span.on{color:var(--text);font-weight:600;border-bottom:2px solid var(--primary)}
+.blk{background:#fff;border:1px solid var(--border);border-radius:10px;height:70px;margin-bottom:10px}
+.legend{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text2)} .legend i{width:22px;height:14px;outline:2px dashed #d8a24a;border-radius:4px}
+.phone{width:300px;border-radius:22px;border:6px solid #2a2e36;overflow:hidden;background:var(--canvas)}
+ul.notes{margin:8px 0 0;padding:0 0 0 18px;font-size:13px;color:var(--textpx);line-height:20px;max-width:520px}
+</style><style>
+.sc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 12px}
+.scard{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 12px;background:var(--cream);border:1px solid var(--divider);border-radius:12px;text-decoration:none;color:var(--textpx);box-shadow:0 2px 0 #e2ddc9}
+.scard .ico{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:10px;background:#fff;border:1px solid var(--divider)}
+.scard .ico img{width:32px;height:32px;image-rendering:pixelated}
+.scard b{display:block;font:600 14px/18px "Be Vietnam Pro",sans-serif;color:var(--text)}
+.scard small{display:block;font-size:12px;line-height:16px;color:var(--text2)}
+.scard .chev{margin-left:auto;color:var(--text2);font-size:18px}
+.scard.focus{outline:2px solid var(--primary);outline-offset:2px}
+.phone .sc{grid-template-columns:1fr}
+.old{opacity:.55}
+</style></head><body>
+<h1>SIM-200 — Cookie rules entry points (v2)</h1>
+<p class="sub">Ming's changes: the header cookie stays a link to My Portal → Cookies (not the rules page), and the "Monthly ranking" link gets a new look together with "Cookie rules": two shortcut cards side by side. <span class="legend"><i></i> = new in SIM-200</span></p>
+
+<h2 class="sec">1 · Header cookie balance → My Portal → Cookies (unchanged)</h2>
+<p class="why">Same chip and same target as today. The rules are one tap further: header cookie → Cookies tab → "Cookie rules" card.</p>
+<div class="row"><div class="stage" style="width:640px"><div class="hdr"><div class="logo"></div><div class="bar" style="width:110px"></div><div class="sp"></div>
+<span class="chip"><img class="ck" src="../../../public/sprites/cookie.png" alt="">132</span><span class="ic"></span><span class="ic"></span><span class="ic"></span><div class="av"></div></div><div class="page" style="height:40px"></div></div></div>
+
+<h2 class="sec">2 · My Portal → Cookies: two shortcut cards under the cookie card</h2>
+<p class="why">Before: a plain text link "Monthly ranking". After: two equal cards — a pixel trophy for the ranking, the cookie sprite for the rules — with a short line under each and a chevron. Whole card is the link (≥ 64 px tall, keyboard focus ring). Two columns on desktop, stacked on a phone.</p>
+<div class="row">
+<div class="stage" style="width:560px"><div class="page">
+  <div class="h">My Portal</div>
+  <div class="tabs"><span>Profile</span><span>Seats</span><span>Devices</span><span class="on">Cookies</span></div>
+  <div class="card"><div class="muted" style="margin-bottom:8px">Cookies</div><div class="big"><img class="ck" src="../../../public/sprites/cookie.png" alt="">132</div>
+    <div class="muted" style="margin-top:8px">Earned this month: 40 · Cookies are for fun and are never used to evaluate your work</div></div>
+  <div class="sc"><a class="scard focus" href="#"><span class="ico"><svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="4" y="2" width="8" height="6" fill="#d8a24a"/><rect x="2" y="3" width="2" height="3" fill="#d8a24a"/><rect x="12" y="3" width="2" height="3" fill="#d8a24a"/><rect x="5" y="3" width="2" height="2" fill="#f2cf7d"/><rect x="7" y="8" width="2" height="3" fill="#b98330"/><rect x="5" y="11" width="6" height="2" fill="#6b5a3a"/></svg></span><span><b>Monthly ranking</b><small>Top 10 this month</small></span><span class="chev">›</span></a><a class="scard new" href="#"><span class="ico"><img src="../../../public/sprites/cookie.png" alt=""></span><span><b>Cookie rules</b><small>How to earn and spend</small></span><span class="chev">›</span></a></div>
+  <div class="card" style="height:60px"><div class="muted">History (UTC+7)</div></div>
+</div></div>
+<div class="phone"><div class="page" style="padding:12px">
+  <div class="h" style="font-size:20px">My Portal</div>
+  <div class="card"><div class="big" style="font-size:24px"><img class="ck" src="../../../public/sprites/cookie.png" alt="">132</div><div class="muted" style="margin-top:6px">Earned this month: 40</div></div>
+  <div class="sc"><a class="scard" href="#"><span class="ico"><svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="4" y="2" width="8" height="6" fill="#d8a24a"/><rect x="2" y="3" width="2" height="3" fill="#d8a24a"/><rect x="12" y="3" width="2" height="3" fill="#d8a24a"/><rect x="5" y="3" width="2" height="2" fill="#f2cf7d"/><rect x="7" y="8" width="2" height="3" fill="#b98330"/><rect x="5" y="11" width="6" height="2" fill="#6b5a3a"/></svg></span><span><b>Monthly ranking</b><small>Top 10 this month</small></span><span class="chev">›</span></a><a class="scard new" href="#"><span class="ico"><img src="../../../public/sprites/cookie.png" alt=""></span><span><b>Cookie rules</b><small>How to earn and spend</small></span><span class="chev">›</span></a></div>
+  <div class="blk"></div>
+</div></div>
+<div style="width:240px"><div class="muted" style="margin-bottom:6px">Before (today):</div><div class="stage old" style="padding:12px"><a class="lnk" href="#">Monthly ranking</a></div></div>
+</div>
+
+<h2 class="sec">3 · Missions page: the same two cards under the heading</h2>
+<p class="why">Replaces today's "Monthly ranking" text link on the Missions page with the same pair. The Missions menu item stays highlighted on /missions/rules and /missions/ranking.</p>
+<div class="row">
+<div class="stage" style="width:560px"><div class="page">
+  <div class="h">Missions</div>
+  <div class="muted">Cookies are for fun and are never used to evaluate your work</div>
+  <div class="sc"><a class="scard" href="#"><span class="ico"><svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="4" y="2" width="8" height="6" fill="#d8a24a"/><rect x="2" y="3" width="2" height="3" fill="#d8a24a"/><rect x="12" y="3" width="2" height="3" fill="#d8a24a"/><rect x="5" y="3" width="2" height="2" fill="#f2cf7d"/><rect x="7" y="8" width="2" height="3" fill="#b98330"/><rect x="5" y="11" width="6" height="2" fill="#6b5a3a"/></svg></span><span><b>Monthly ranking</b><small>Top 10 this month</small></span><span class="chev">›</span></a><a class="scard new" href="#"><span class="ico"><img src="../../../public/sprites/cookie.png" alt=""></span><span><b>Cookie rules</b><small>How to earn and spend</small></span><span class="chev">›</span></a></div>
+  <div class="tabs"><span class="on">Open</span><span>My claims</span><span>Manage</span></div>
+  <div class="blk"></div>
+</div></div>
+<ul class="notes">
+<li>Both cards hidden while cookies are off (as the ranking link is today).</li>
+<li>Copy (English, D36): "Monthly ranking" / "Top 10 this month"; "Cookie rules" / "How to earn and spend".</li>
+<li>Trophy: a small pixel sprite drawn in the cookie style (16×16, shown at 2×), so both cards match.</li>
+<li>One shared component used on both pages; UI only, no API change.</li>
+</ul></div>
+</body></html>
