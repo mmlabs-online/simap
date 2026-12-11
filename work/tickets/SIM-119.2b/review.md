@@ -57,3 +57,36 @@ None.
 
 ### Follow-ups (out of scope)
 - F1, from the plan: a per-org rate limiter for `/models` and `/test`. It needs Ming's decision against D114 (D194).
+
+## Re-review (rework 1) — 2026-12-11
+Verdict: PASS
+
+### Checks (run by reviewer, head a5d47486)
+- `pnpm format:check`, `pnpm typecheck`, `pnpm check:layers` ("2242 files, no violations"), `pnpm build`: exit 0.
+- `pnpm test`: exit 0, "Test Files 883 passed | 1 skipped (884); Tests 9062 passed | 7 skipped (9069)". Matches impl-log Rework 1.
+
+### Issue 1 (blocker, blur toward Save/Test): fixed
+- `AiSettingsView.tsx:187` calls `props.onKeyBlur(isButton(e.relatedTarget))`; prop type `(toButton: boolean) => void` at `:31`.
+- `ai-settings-state.ts:123-124` `shouldLoadOnBlur = !toButton && models.dirty && apiKey !== "" && !isBusy`; used at `AiSettingsPage.tsx:123-125`. Blur to elsewhere still loads (D194).
+- Tests: truth table `ai-settings-state.test.ts:213-221` (toButton=true gives false; clean, empty key and busy give false). `isButton` at `AiSettingsView.test.tsx:139-144`.
+- DOM judgment: acceptable. Vitest has no DOM here, so a rendered blur event cannot be tested. The wiring is one line, the decision logic is pure and covered, and the `isButton` helper is covered. Residual risk: browsers that do not focus a button on click (Safari, Firefox on macOS) give `relatedTarget == null`, so the blur load can still pre-empt the first Save/Test click there. Logged as a Ming-verification item and follow-up, not a blocker (the fix is what Issue 1 prescribed).
+
+### Security 🟡2 (typed key to wrong provider): fixed
+- `selectProvider` clears `apiKey` (`ai-settings-state.ts:80`), test at `ai-settings-state.test.ts:208-211`.
+- `validate/ai-settings.ts:49-62` deny-list (`gemini` rejects `sk-ant-`, `anthropic` rejects `AIza`) used by models (`:77`) and test (`:100`) validators, so field `api_key` gives 422 `invalid_api_key`. Tests `validate/ai-settings.test.ts:130-155` (both routes, both directions, matching provider accepted).
+- Security 🟡1 rate limiter: approved follow-up (D194), not a blocker.
+
+### Nits: fixed
+"Testing…" only in the status line (`AiSettingsView.tsx:199`), `AiModelOption` imported from `@/lib/ai/models` (`ai-settings-state.ts:7`), comments at `ai-settings-api.ts:74,88`.
+
+### Regressions / scope
+None found. Changed files are all within the original plan list; no High path touched; R1/R7 unaffected (no route changes).
+
+### Nits (do not block)
+- `AiSettingsView.tsx:40-42`: the `/** The AI settings page body... */` doc comment now sits above `isButton` instead of `AiSettingsView`; move `isButton` above it.
+
+### Ming verification after merge
+As in attempt 1, plus: in Safari/Firefox on macOS, type a key and click Save once; it should save (not just load models).
+
+### Follow-ups
+- F1 per-org rate limiter (D194). If the Safari case shows the lost click, track focus via `onMouseDown` on the action buttons instead of `relatedTarget`.
