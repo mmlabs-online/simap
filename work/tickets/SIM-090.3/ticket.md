@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-11 |
-| Claimed by | claude@2026-12-11T07:54:07Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/442 |
 
 ## Goal
 When a member sends the `wave` emote while their character sits at a desk, the seated character also waves, so the
@@ -68,3 +68,9 @@ art, D138 Ming reviews the sprite sheet).
 - 2026-12-11: "tạo ticket cho vẫy tay khi đang ngồi".
 
 ## Handoff
+
+### 2026-12-11 — claude — DONE
+- Agent calls: 5 (ux-architect×1 27k, frontend-developer×1 49k, planner×1 112k, implementer×1 95k, reviewer×1 73k; totals as reported)
+- Done: seated front wave (`sitwave.s.0/1`), back/side seats badge only (D193); review PASS attempt 1; PR #442. Ran on branch `claude/sim-090-3-179697567128951` (the session branch could not be reset after #433 merged: force-push refused).
+- In progress / next: Ming reviews the sheet (D138) and checks desk occlusion on the deployed app, then merges.
+- Gotchas: no browser run was possible here; desk-overlap at real seats is unverified.
