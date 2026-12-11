@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-11 |
-| Claimed by | claude@2026-12-11T09:14Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -56,3 +56,8 @@ other options. Split from SIM-119.5 (slice B of its plan, batch 2026-12-11-1).
   - `aiButtonState` with setting `{status, view}`.
 - Draw always sends the size run id (`state.runId`), never `AiOption.runId`. The server accepts only an ok size run younger than 24 h.
 - After Confirm, treat a `timeout` or `network` on the size PUT like `size_unknown` (offer Reload): the size may already be saved.
+- 2026-12-11 — claude (batch 2026-12-11-2) — DONE. Added:
+  - the `ai-run.ts` sequencer (token, abort, double-click);
+  - `useLayoutAiRun`, `LayoutAiDialog` and `LayoutAiResult`, `useAiSetting`;
+  - the toolbar AI button with reasons, and editor/page wiring (`dialogOpen` covers the dialog).
+  Review PASS on the first pass. Browser checks P1–P10 all ran (43 assertions, API stubs). Agent calls: consult 2, planner 1, implementer 1, reviewer 1. Tier medium, merge approved (D194). Follow-up: the dialog can stay in "Saving size" if the room reload after a non-applicable saved size fails (`ai-run.ts:95-97`).
