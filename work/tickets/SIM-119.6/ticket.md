@@ -7,7 +7,7 @@
 | Size | M |
 | Areas | api, ui, security |
 | Gate | none |
-| Depends on | SIM-119.5 |
+| Depends on | SIM-119.5b |
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
