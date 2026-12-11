@@ -8,7 +8,7 @@ export const RANKING_PATH = "/missions/ranking";
 export const RULES_PATH = "/missions/rules";
 
 const CARD =
-  "flex min-h-16 items-center gap-3 rounded-xl border border-divider bg-surface px-3 py-2 shadow-card transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2";
+  "flex min-h-16 items-center gap-3 rounded-xl border border-divider bg-cream px-3 py-2 shadow-card transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2";
 
 function Chevron() {
   return (
@@ -29,7 +29,7 @@ function Chevron() {
 
 function Tile({ children }: { children: ReactNode }) {
   return (
-    <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-divider bg-white">
+    <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-divider bg-surface">
       {children}
     </span>
   );

@@ -41,3 +41,22 @@ None.
 
 ### Scope self-check
 Only plan files touched.
+
+## Attempt 2 (REWORK)
+
+### Fixes
+- Issue 1 (blocker): `src/ui/points/ShortcutCards.tsx` `CARD` now uses `bg-cream` instead of `bg-surface` (approved cream card).
+- Issue 2 (should-fix): `Tile` now uses `bg-surface` instead of `bg-white` (follows the dark theme).
+
+### Check results
+- `pnpm format:check`: exit 0
+- `pnpm typecheck`: exit 0
+- `pnpm check:layers`: 2127 files, no violations
+- `pnpm test`: exit 0 (token checks green)
+- `pnpm build`: exit 0
+
+### Out-of-plan files
+None.
+
+### Scope self-check
+Only the two class changes in `ShortcutCards.tsx`.
