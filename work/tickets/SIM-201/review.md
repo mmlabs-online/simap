@@ -117,3 +117,54 @@ None.
 ### Follow-ups (out of scope)
 - After own check-in the balance bump and `ownCheckIn` can both request a check; the in-flight guard turns that into
   one extra history read (noted in impl-log).
+
+## Attempt 2 — 2026-12-11
+Verdict: PASS
+
+### Checks (run by reviewer, commit 061fde6a)
+- `pnpm typecheck` — exit 0, no errors.
+- `pnpm check:layers` — exit 0, "check-layers: 2115 files, no violations".
+- `pnpm format:check` — exit 0, "All matched files use the correct format."
+- `pnpm test` — exit 0, "Test Files 828 passed | 1 skipped (829); Tests 8498 passed | 7 skipped (8505)" (+1: the
+  `LAST_RAIN_INDEX` test).
+- `pnpm build` — exit 0.
+- Browser harness (same as attempt 1, rebuilt on this commit; `next/link` bundled as the App Router variant inside an
+  `AppRouterContext` with a stub navigator that records `navigate(href, mode)`), Playwright Chromium at 390 px.
+
+### Acceptance criteria
+All criteria from attempt 1 stand; the code they cite is unchanged (attempt 2 touches only
+`CookieCelebrationDialog.tsx`, its test and impl-log). Changes re-verified:
+- [x] Issue 1 (rain cut mid-fall) — fixed. `CookieCelebrationDialog.tsx:26-29` computes `LAST_RAIN_INDEX` as the
+  largest `delay + dur` (index 3, `left 38`, ends at 3.2 s); line 62 puts `onAnimationEnd` on it; test "the rain ends
+  with the cookie that lands last". Harness timeline (250 ms steps): every cookie reaches `translateY(124px)` (below the
+  120 px band) before the rain unmounts; the last sample before removal shows only index 3 still falling (111 px), then
+  0 rain images. The 3.5 s timer remains a backstop.
+- [x] Issue 2 (See history full reload) — fixed. `CookieCelebrationDialog.tsx:161-167` uses `Link` from `next/link`
+  with `onClick={onClose}`. Harness: click → `navigate("/portal?tab=points", "push")`, the dialog closes, no document
+  load (a window flag survives, `location` unchanged, no console errors); keyboard Enter on the focused link behaves the
+  same. Static-markup test still asserts `href="/portal?tab=points"` before Yay!. The marker had already moved on open
+  (still the newest id after the click).
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found. R1: `next/link` in a ui file, as in `AppShellView.tsx` and `ChatPushHintView.tsx`; check:layers
+clean. R4: attempt 2 changes only the two files named in REWORK plus impl-log. R5: the rain fix has a test.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- The `LAST_RAIN_INDEX` test pins the literal `3`; asserting that `RAIN[LAST_RAIN_INDEX]` has the maximum end time (or
+  that `RAIN_TIMEOUT_MS` exceeds it) would survive a change to `RAIN`.
+- Attempt 1 nits (recheck via `mount` event name, `.cc-rain` positioning inside the media block, plan's "16 new" count)
+  remain unaddressed, as allowed.
+
+### Ming verification after merge
+Unchanged from attempt 1: design B look and feel on a real device (rain, pop, dark theme, season palettes, 16/48 px),
+a real screen reader, two tabs of one browser (OQ-215), and the end-to-end run against a real backend in `pnpm dev`
+(own check-in, a colleague's cookie, grant and mission, lounge spend shows nothing, points off shows nothing).
+
+### Follow-ups (out of scope)
+- Unchanged from attempt 1.
