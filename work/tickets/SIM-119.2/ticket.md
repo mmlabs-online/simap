@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | architecture, api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | M-127 |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-11T08:04Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -57,3 +57,4 @@ models an Admin can pick, and test the key before relying on it.
 
 ## Handoff
 - 2026-12-11 — claude (batch 2026-12-11-1) — plan approved (D191); waiting for SIM-119.1 (PR #441, High) to merge before build. Claim released.
+- 2026-12-11 — claude (batch 2026-12-11-1) — DONE. Slice A implemented (port, Claude and Gemini adapters, lib schema subset, model filter, failure map; 124 tests). Review PASS. Security audit: no 🔴; the 🟡 timeout-bounds finding was fixed in rework 1, together with model-label hygiene. Agent calls: consult 2, planner 1, implementer 2, reviewer 1, security 1. Next: PR and auto-merge (medium, merge approved). Follow-ups for SIM-119.2b: routes send only `code` to the client; reuse API_KEY_RE for a typed key; per-org limiter proposal. Ming's real-key check (M-194): Gemini G1–G8 and the 1-token test call on Opus 5.5.
