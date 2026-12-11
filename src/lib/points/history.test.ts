@@ -66,6 +66,34 @@ describe("toPublicSettings", () => {
     );
   });
 
+  it("toPublicSettings exposes exactly the 16 public keys", () => {
+    const p = toPublicSettings(POINTS_DEFAULTS);
+    expect(
+      Object.keys(p).sort(),
+      "A new PointsSettings key is public only by a deliberate decision (PTS-02, OQ-207): update this list on purpose.",
+    ).toEqual([
+      "checkinCutoffMinutes",
+      "checkinEarlyOn",
+      "checkinEarlyPoints",
+      "checkinOn",
+      "checkinPoints",
+      "deviceReturnOnTimeOn",
+      "deviceReturnOnTimePoints",
+      "enabled",
+      "kudosPairLimit",
+      "kudosPoints",
+      "kudosWeeklyBudget",
+      "musicQueuePrice",
+      "musicSkipPrice",
+      "musicUploadPrice",
+      "profileCompleteOn",
+      "profileCompletePoints",
+    ]);
+    for (const k of ["managerGrantCap", "managerMonthlyBudget", "adminGrantCap"]) {
+      expect(k in p).toBe(false);
+    }
+  });
+
   it("toPublicSettings keeps the three music prices and still drops the grant limits", () => {
     const p = toPublicSettings(POINTS_DEFAULTS) as Record<string, unknown>;
     expect([p.musicUploadPrice, p.musicQueuePrice, p.musicSkipPrice]).toEqual([1, 1, 2]);

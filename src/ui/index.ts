@@ -48,6 +48,7 @@ export { DevicesPage } from "./devices/DevicesPage";
 export { PortalPage } from "./portal/PortalPage";
 export { MissionsPage } from "./missions/MissionsPage";
 export { RankingPage } from "./points/RankingPage";
+export { CookieRulesPage } from "./points/CookieRulesPage";
 export { DeviceDetailPage } from "./devices/DeviceDetailPage";
 export { SearchPage } from "./search/SearchPage";
 export { InvitePeople } from "./invitations/InvitePeople";
