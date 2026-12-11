@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { readAiSizeResponse, readAiSizeSaveResponse } from "./api";
+import { compilePlan } from "./compile";
+import { readAiGenerateResponse, readAiSizeResponse, readAiSizeSaveResponse } from "./api";
+import { group, testCtx, testPlan } from "./test-catalog";
 
 const ID = "0b3f2c1e-5d4a-4b8e-9c7a-1f2e3d4c5b6a";
 const size = {
@@ -48,5 +50,43 @@ describe("readAiSizeSaveResponse", () => {
       null,
     ];
     for (const b of bads) expect(readAiSizeSaveResponse(b)).toBeNull();
+  });
+});
+
+describe("readAiGenerateResponse", () => {
+  const compiled = compilePlan(testPlan({ deskGroups: [group("g1")] }), testCtx(12, 10));
+  const layout = {
+    ...compiled.result,
+    warnings: [{ code: "dropped_item", ref: "t1", detail: "overlap" }],
+    summary: "Open plan",
+  };
+  const gen = {
+    runId: ID,
+    baseVersion: 3,
+    grid: { w: 12, h: 10 },
+    repairRounds: 1,
+    degraded: null,
+    layout,
+  };
+  it("accepts a body built from a real compile, with each degraded value", () => {
+    expect(layout.seats.length).toBeGreaterThan(0);
+    for (const degraded of [null, "deadline", "repair_failed"]) {
+      expect(readAiGenerateResponse({ ...gen, degraded })).toEqual({ ...gen, degraded });
+    }
+  });
+  it("rejects bad fields", () => {
+    const { summary: _s, ...noSummary } = layout;
+    const bads: unknown[] = [
+      { ...gen, repairRounds: 3 },
+      { ...gen, degraded: "x" },
+      { ...gen, runId: "x" },
+      { ...gen, baseVersion: -1 },
+      { ...gen, layout: { ...layout, fixtures: [{ sprite: "a", x: 0, y: 0, rotation: 45 }] } },
+      { ...gen, layout: { ...layout, seats: [{ ...layout.seats[0], seatId: "x" }] } },
+      { ...gen, layout: { ...layout, warnings: [{ code: "other" }] } },
+      { ...gen, layout: noSummary },
+      null,
+    ];
+    for (const b of bads) expect(readAiGenerateResponse(b)).toBeNull();
   });
 });

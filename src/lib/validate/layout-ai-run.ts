@@ -1,4 +1,6 @@
 import { AI_PROMPT_MAX } from "@/lib/layout-ai/api";
+import { cleanAiText } from "@/lib/validate/layout-ai";
+import { isCanonicalUuid } from "@/lib/validate/uuid";
 import { LAYOUT_LIMITS } from "@/lib/validate/layout";
 
 type Fail = { ok: false; field: string };
@@ -40,4 +42,21 @@ export function parseAiSizeSaveBody(
   if (!intIn(h, 1, LAYOUT_LIMITS.grid)) return bad("h");
   if (!intIn(baseVersion, 0, LAYOUT_LIMITS.maxVersion)) return bad("baseVersion");
   return { ok: true, value: { w, h, baseVersion } };
+}
+
+export const AI_TRIED_MAX = 5;
+
+/** `{ runId, tried? }` only; `tried` entries are cleaned like a plan summary and empty ones dropped. */
+export function parseAiGenerateBody(
+  body: unknown,
+): { ok: true; runId: string; tried: string[] } | Fail {
+  if (!isObj(body) || !Object.hasOwn(body, "runId")) return bad("body");
+  const allowed = ["runId", "tried"];
+  if (!Object.keys(body).every((k) => allowed.includes(k))) return bad("body");
+  if (!isCanonicalUuid(body.runId)) return bad("runId");
+  const raw = Object.hasOwn(body, "tried") ? body.tried : [];
+  if (!Array.isArray(raw) || raw.length > AI_TRIED_MAX) return bad("tried");
+  if (!raw.every((t) => typeof t === "string")) return bad("tried");
+  const tried = raw.map((t) => cleanAiText(t as string)).filter((t) => t !== "");
+  return { ok: true, runId: body.runId, tried };
 }
