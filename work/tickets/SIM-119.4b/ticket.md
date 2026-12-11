@@ -49,5 +49,8 @@ Admins get an unsaved AI-generated draft layout for a room, after the size step,
 
 ## Notes / answers from Ming
 
+- Plan approved (2026-12-11, batch 2026-12-11-2): defaults 1–6 accepted (D192).
+- Merge approved (2026-12-11, batch 2026-12-11-2).
+
 ## Handoff
 - 2026-12-11 — claude — BACKLOG; created from the SIM-119.4 split (batch 2026-12-11-1).
