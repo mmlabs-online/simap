@@ -7,7 +7,7 @@
 | Size | M |
 | Areas | db, api, security |
 | Gate | plan-approval |
-| Depends on | SIM-119.2, SIM-119.3 |
+| Depends on | SIM-119.2, SIM-119.3, SIM-119.3b |
 | Needs Ming | M-127 |
 | Attempts | 0 |
 | Created | 2026-12-03 |
