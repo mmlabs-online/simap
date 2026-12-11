@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | architecture |
@@ -58,3 +58,4 @@ place tiles one by one.
 - 2026-12-01 user (brainstorm session): scope of LAY-08 settled (D110–D117). This ticket does not depend on D111/D112.
 
 ## Handoff
+- 2026-12-11 — claude (batch 2026-12-11-1) — DONE. Slice A implemented (13 new files, 44 tests); review PASS, no 🔴/🟡. Agent calls: consult 1, planner 1, implementer 1, reviewer 1. Next: PR, auto-merge (medium, Merge approved). Follow-ups for SIM-119.3b: perimeter source of truth (frame vs plan), wall-hung registry items on the wall ring, zero-width/bidi chars in cleanText.
