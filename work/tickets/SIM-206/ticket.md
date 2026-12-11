@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | S |
 | Areas | api |
@@ -43,6 +43,8 @@ Spec LAY-08; D114 (one run per room, best effort); SIM-119.4b review nit 3 and s
 - Unit: the reader and the dialog note.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-11, batch 2026-12-11-3): defaults accepted (D195).
+- Merge approved (2026-12-11, batch 2026-12-11-3).
 
 ## Handoff
 - 2026-12-11 — claude — BACKLOG; created from the batch 2026-12-11-2 follow-ups (Ming: "tạo ticket cho 4 mục đó luôn").
