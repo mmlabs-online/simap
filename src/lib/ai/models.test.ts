@@ -53,6 +53,15 @@ describe("eligibleAnthropicModels", () => {
       { id: "claude-f-1", label: "claude-f-1" },
     ]);
   });
+  it("falls back to the id for a label with control, non-ASCII or too many characters", () => {
+    const bad = ["A\u202Eevil", "Cl\u00E9", "line\nbreak", "x".repeat(101), "   "];
+    const data = bad.map((display_name, i) => ({
+      id: `claude-l-${i}`,
+      display_name,
+      capabilities: caps(true),
+    }));
+    expect(eligibleAnthropicModels({ data }).map((m) => m.label)).toEqual(data.map((d) => d.id));
+  });
   it("tolerates junk", () => {
     expect(eligibleAnthropicModels(null)).toEqual([]);
     expect(eligibleAnthropicModels({})).toEqual([]);

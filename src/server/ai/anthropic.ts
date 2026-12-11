@@ -3,7 +3,7 @@ import type { AiModelOption } from "@/lib/ai/models";
 import { eligibleAnthropicModels, providerModelId } from "@/lib/ai/models";
 import type { AiFailureReason } from "@/lib/ai/failure";
 import {
-  DEFAULT_TIMEOUTS,
+  resolveTimeoutMs,
   TEST_SCHEMA,
   assertGenerateRequest,
   asRecord,
@@ -105,8 +105,9 @@ export function createAnthropicPort(apiKey: string, deps: AiDeps = {}): AiProvid
     },
 
     async listModels(o) {
+      const timeoutMs = resolveTimeoutMs(deps, "list");
       const signal = AbortSignal.any([
-        AbortSignal.timeout(deps.timeouts?.list ?? DEFAULT_TIMEOUTS.list),
+        AbortSignal.timeout(timeoutMs),
         ...(o?.signal ? [o.signal] : []),
       ]);
       const models: AiModelOption[] = [];
@@ -121,7 +122,7 @@ export function createAnthropicPort(apiKey: string, deps: AiDeps = {}): AiProvid
           op: "list",
           url,
           init: { method: "GET", headers: headers() },
-          timeoutMs: deps.timeouts?.list ?? DEFAULT_TIMEOUTS.list,
+          timeoutMs,
           signal,
           classify: classifyAnthropic,
           onOk(json) {

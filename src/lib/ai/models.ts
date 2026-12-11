@@ -37,8 +37,9 @@ function collect(
   return out;
 }
 
+const LABEL_RE = /^[\x20-\x7E]{1,100}$/;
 const label = (v: unknown, id: string): string =>
-  typeof v === "string" && v.trim() !== "" && v.length <= 100 ? v : id;
+  typeof v === "string" && v.trim() !== "" && LABEL_RE.test(v) ? v : id;
 
 /** One page body of `GET /v1/models`: models whose `capabilities.structured_outputs.supported` is true. */
 export function eligibleAnthropicModels(page: unknown): AiModelOption[] {

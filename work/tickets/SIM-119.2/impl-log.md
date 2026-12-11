@@ -62,3 +62,18 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No; mostly per-provider tables and tests.
 - Diff size: about 753 product lines (formatted, incl. comments) and 798 test lines, under the 800 stop threshold.
+
+## Attempt 2 — review fixes
+
+### Files touched
+- `src/server/ai/request.ts`: `clampTimeoutMs` / `resolveTimeoutMs` (integer 1..120000, NaN or non-number uses the op default); `requestJson` builds the signal inside the try and clamps; `assertGenerateRequest` refuses a `req.timeoutMs` outside 1..120000 (programmer error, like `maxOutputTokens`); `callProvider` resolves through `resolveTimeoutMs`. Required by security 🟡.
+- `src/server/ai/anthropic.ts`, `gemini.ts`: `listModels` uses `resolveTimeoutMs` for the list signal and the call. Required: same finding (deps timeouts).
+- `src/lib/ai/models.ts`: label used only if `/^[\x20-\x7E]{1,100}$/` and not blank, else the id (security 🟢 2).
+- `src/lib/ai-settings.ts`: `// G8 unverified` on the curated Gemini ids (reviewer nit 3).
+- Tests: `src/server/ai/request.test.ts` (NaN, negative, zero, Infinity, too large do not throw; clamp and resolve tables; assert refuses bad `timeoutMs`), `src/lib/ai/models.test.ts` (non-ASCII, control, long, blank labels fall back to id).
+
+### Checks
+- format:check, typecheck, check:layers (2197 files, no violations), test, build: all exit 0.
+
+### Out-of-plan files
+None.

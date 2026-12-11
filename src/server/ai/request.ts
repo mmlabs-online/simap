@@ -15,6 +15,18 @@ export const MAX_BYTES: Record<AiOp, number> = {
   test: 64_000,
 };
 const ERROR_BODY_MAX = 16_000;
+export const MAX_TIMEOUT_MS = 120_000;
+
+/** Any timeout becomes an integer in 1..MAX_TIMEOUT_MS; NaN or a non-number uses `fallback`. */
+export function clampTimeoutMs(v: unknown, fallback: number): number {
+  if (typeof v !== "number" || Number.isNaN(v)) return fallback;
+  return Math.min(MAX_TIMEOUT_MS, Math.max(1, Math.trunc(v)));
+}
+
+/** The timeout of one op: a per-call value, else `deps.timeouts`, else the default; always clamped. */
+export function resolveTimeoutMs(deps: AiDeps, op: AiOp, override?: number): number {
+  return clampTimeoutMs(override ?? deps.timeouts?.[op], DEFAULT_TIMEOUTS[op]);
+}
 
 export type RequestOutcome =
   | { kind: "response"; status: number; json: unknown }
@@ -52,11 +64,12 @@ export async function requestJson(
   init: RequestInit,
   o: { timeoutMs: number; signal?: AbortSignal; maxBytes: number },
 ): Promise<RequestOutcome> {
-  const signal = AbortSignal.any([
-    AbortSignal.timeout(o.timeoutMs),
-    ...(o.signal ? [o.signal] : []),
-  ]);
+  let signal: AbortSignal | undefined;
   try {
+    signal = AbortSignal.any([
+      AbortSignal.timeout(clampTimeoutMs(o.timeoutMs, MAX_TIMEOUT_MS)),
+      ...(o.signal ? [o.signal] : []),
+    ]);
     const res = await doFetch(url, { ...init, signal, redirect: "error", cache: "no-store" });
     const ok = res.status >= 200 && res.status < 300;
     let text: string;
@@ -76,7 +89,7 @@ export async function requestJson(
     return { kind: "response", status: res.status, json };
   } catch (e) {
     if (e instanceof TooLarge) return { kind: "failed", reason: "too_large" };
-    if (signal.aborted) {
+    if (signal?.aborted) {
       const name = (signal.reason as { name?: unknown } | undefined)?.name;
       return { kind: "failed", reason: name === "TimeoutError" ? "timeout" : "aborted" };
     }
@@ -112,6 +125,12 @@ export function assertGenerateRequest(req: AiJsonRequest): void {
   ) {
     throw new Error("AI maxOutputTokens must be an integer from 1 to 64000");
   }
+  if (
+    req.timeoutMs !== undefined &&
+    (!Number.isInteger(req.timeoutMs) || req.timeoutMs < 1 || req.timeoutMs > MAX_TIMEOUT_MS)
+  ) {
+    throw new Error(`AI timeoutMs must be an integer from 1 to ${MAX_TIMEOUT_MS}`);
+  }
 }
 
 export type Classified = { code: AiFailureCode; reason?: AiFailureReason };
@@ -131,7 +150,7 @@ export async function callProvider<T>(a: {
   ) => AiResult<T> | { ok: false; code: AiFailureCode; reason?: AiFailureReason };
 }): Promise<AiResult<T>> {
   const out = await requestJson(a.deps.fetch ?? fetch, a.url, a.init, {
-    timeoutMs: a.timeoutMs ?? a.deps.timeouts?.[a.op] ?? DEFAULT_TIMEOUTS[a.op],
+    timeoutMs: resolveTimeoutMs(a.deps, a.op, a.timeoutMs),
     signal: a.signal,
     maxBytes: MAX_BYTES[a.op],
   });

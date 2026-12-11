@@ -2,7 +2,7 @@ import "server-only";
 import type { AiFailureReason } from "@/lib/ai/failure";
 import { eligibleGeminiModels, providerModelId, type AiModelOption } from "@/lib/ai/models";
 import {
-  DEFAULT_TIMEOUTS,
+  resolveTimeoutMs,
   TEST_SCHEMA,
   assertGenerateRequest,
   asRecord,
@@ -103,7 +103,7 @@ export function createGeminiPort(apiKey: string, deps: AiDeps = {}): AiProviderP
     },
 
     async listModels(o) {
-      const timeoutMs = deps.timeouts?.list ?? DEFAULT_TIMEOUTS.list;
+      const timeoutMs = resolveTimeoutMs(deps, "list");
       const signal = AbortSignal.any([
         AbortSignal.timeout(timeoutMs),
         ...(o?.signal ? [o.signal] : []),

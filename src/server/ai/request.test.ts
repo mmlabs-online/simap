@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { requestJson } from "./request";
+import { assertGenerateRequest, clampTimeoutMs, requestJson, resolveTimeoutMs } from "./request";
 
 const O = { timeoutMs: 1000, maxBytes: 100 };
 const j = (b: unknown, init?: ResponseInit) => new Response(JSON.stringify(b), init);
@@ -79,4 +79,45 @@ describe("requestJson", () => {
       json: undefined,
     });
   });
+});
+
+describe("timeout bounds", () => {
+  const ok = () => vi.fn<typeof fetch>(async () => j({ a: 1 }));
+  it.each([NaN, -5, 0, Infinity, -Infinity, 1e12])(
+    "requestJson does not throw for %s",
+    async (t) => {
+      expect(await requestJson(ok(), "https://x.test/", {}, { ...O, timeoutMs: t })).toEqual({
+        kind: "response",
+        status: 200,
+        json: { a: 1 },
+      });
+    },
+  );
+  it("clampTimeoutMs", () => {
+    expect(clampTimeoutMs(NaN, 7)).toBe(7);
+    expect(clampTimeoutMs("x", 7)).toBe(7);
+    expect(clampTimeoutMs(-5, 7)).toBe(1);
+    expect(clampTimeoutMs(0.4, 7)).toBe(1);
+    expect(clampTimeoutMs(Infinity, 7)).toBe(120_000);
+    expect(clampTimeoutMs(1e12, 7)).toBe(120_000);
+    expect(clampTimeoutMs(1500.9, 7)).toBe(1500);
+  });
+  it("resolveTimeoutMs clamps deps timeouts and falls back to the default", () => {
+    expect(resolveTimeoutMs({ timeouts: { list: NaN } } as never, "list")).toBe(15_000);
+    expect(resolveTimeoutMs({ timeouts: { list: 1e9 } } as never, "list")).toBe(120_000);
+    expect(resolveTimeoutMs({ timeouts: { list: -1 } } as never, "list")).toBe(1);
+    expect(resolveTimeoutMs({} as never, "generate")).toBe(60_000);
+    expect(resolveTimeoutMs({} as never, "generate", 5)).toBe(5);
+  });
+  it.each([NaN, -1, 0, 1.5, Infinity, 120_001])(
+    "assertGenerateRequest refuses timeoutMs %s",
+    (t) => {
+      const req = {
+        schema: { type: "object", properties: {}, additionalProperties: false },
+        maxOutputTokens: 10,
+        timeoutMs: t,
+      };
+      expect(() => assertGenerateRequest(req as never)).toThrow(/timeoutMs/);
+    },
+  );
 });
