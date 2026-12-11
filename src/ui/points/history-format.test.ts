@@ -4,6 +4,7 @@ import {
   amountSpoken,
   amountText,
   canReverse,
+  formatDayMonth,
   formatMonth,
   formatPoints,
   formatPointsDate,
@@ -11,6 +12,15 @@ import {
   entryLabel,
   sourceLabel,
 } from "./history-format";
+
+describe("formatDayMonth", () => {
+  it("formats day and short month, and leaves malformed input", () => {
+    expect(formatDayMonth("2026-12-10")).toBe("10 Dec");
+    expect(formatDayMonth("2027-01-01")).toBe("1 Jan");
+    expect(formatDayMonth("nope")).toBe("nope");
+    expect(formatDayMonth("2026-13-01")).toBe("2026-13-01");
+  });
+});
 
 describe("formatPointsDate", () => {
   it("formats a UTC+7 date string without Date or Intl time zones", () => {

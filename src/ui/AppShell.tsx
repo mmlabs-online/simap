@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { shellCopy } from "./copy/shell";
 import { AppShellView } from "./AppShellView";
@@ -14,6 +14,7 @@ import { NotificationsProvider } from "./notifications/NotificationsProvider";
 import { RequestBadgeProvider, useRequestBadge } from "./requests/useRequestBadge";
 import { ReportProvider, useReport } from "./report/ReportProvider";
 import { PointsGateProvider, usePointsGate } from "./points/points-gate";
+import { CookieCelebrationProvider } from "./points/CookieCelebrationProvider";
 import { useOwnBalance } from "./points/useOwnBalance";
 import { useSession, useShellActions } from "./session";
 import { SeasonController } from "./shell/SeasonController";
@@ -33,34 +34,42 @@ function ShellWithBadge({ children }: { children: ReactNode }) {
   const { openWhatsNew } = useAnnouncements();
   const { roomId } = useShownRoom();
   const pointsOn = usePointsGate().on;
-  const cookieBalance = useOwnBalance(pathname);
+  const [balanceTick, setBalanceTick] = useState(0);
+  const cookieBalance = useOwnBalance(pathname, balanceTick);
   useTabTitle();
   usePushOpenRoom();
   return (
     <>
       <SeasonController />
       {roomId === null && <FirstRoomResolver />}
-      <AppShellView
-        session={session}
+      <CookieCelebrationProvider
+        balance={cookieBalance}
         pathname={pathname}
-        actions={actions}
         pointsOn={pointsOn}
-        badges={{
-          devices: badgeTotal(handoffs),
-          portal: portalBadgeTotal(handoffs, count),
-        }}
-        badgeLabels={{
-          devices: shellCopy.badge.devicesBreakdown(handoffs),
-          portal: shellCopy.badge.portalBreakdown(handoffs, count),
-        }}
-        photoUrl={photo?.url ?? null}
-        onReport={() => openReport()}
-        bell={<NotificationBell pathname={pathname} />}
-        onWhatsNew={openWhatsNew}
-        cookieBalance={cookieBalance}
+        onOwnCheckIn={() => setBalanceTick((n) => n + 1)}
       >
-        {children}
-      </AppShellView>
+        <AppShellView
+          session={session}
+          pathname={pathname}
+          actions={actions}
+          pointsOn={pointsOn}
+          badges={{
+            devices: badgeTotal(handoffs),
+            portal: portalBadgeTotal(handoffs, count),
+          }}
+          badgeLabels={{
+            devices: shellCopy.badge.devicesBreakdown(handoffs),
+            portal: shellCopy.badge.portalBreakdown(handoffs, count),
+          }}
+          photoUrl={photo?.url ?? null}
+          onReport={() => openReport()}
+          bell={<NotificationBell pathname={pathname} />}
+          onWhatsNew={openWhatsNew}
+          cookieBalance={cookieBalance}
+        >
+          {children}
+        </AppShellView>
+      </CookieCelebrationProvider>
     </>
   );
 }

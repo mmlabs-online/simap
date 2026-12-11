@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-190, BUG-023, BUG-024 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-11 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/429 |
 
 ## Goal
 When a member has just been credited cookies, a festive pop-up says how many and why (check-in, early check-in, a colleague's cookie, a grant, a mission).
@@ -47,5 +47,12 @@ When a member has just been credited cookies, a festive pop-up says how many and
 
 ## Notes / answers from Ming
 Ming, 2026-12-11: "chọn B, lưu trên trình duyệt, tạo ticket và mở PR": design B, marker in browser storage; OQ-212 to OQ-215 take their defaults for the first build (D186).
+Ming, 2026-12-11: "làm cả 2 trong 1": no split; SIM-201 covers both part (a) and part (b) in one ticket and one PR. Plan defaults (16/48 px sprites, bare "+N" lines, "Someone"/"An administrator" fallbacks, "on 10 Dec", current cutoff) accepted by silence.
 
 ## Handoff
+
+### 2026-12-11 — claude — DONE
+- Agent calls: 7 (frontend-developer×1 default ~65k, ux-architect×1 default ~51k, planner×1 default ~99k + re-plan resume ~118k, implementer×2 default ~95k + ~25k, reviewer×1 default ~113k + attempt-2 resume ~132k; ~698k; in/out split not reported).
+- Done: one ticket per Ming (no split): selection, browser marker, copy, gate, dialog with cookie rain (design B, 16/48 px), provider in the shell, triggers (mount, balance rose, own check-in), What's new first. Review attempt 1 REWORK (rain cut early, See history full reload), attempt 2 PASS (8498 tests). PR opened (medium).
+- In progress / next: Ming reviews and merges; Ming checks look and feel, screen reader, two tabs and a real-backend run.
+- Gotchas: history ids are uuids, order only by list position; `myHistory` now takes a limit (50 for this use); the own-check-in path can cause one extra history read (follow-up).

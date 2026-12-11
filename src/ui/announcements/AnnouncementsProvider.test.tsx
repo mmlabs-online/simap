@@ -3,7 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 import type { MemberAnnouncement } from "@/lib/announcements/types";
 import { ApiFetchProvider } from "../auth/api-fetch-context";
 import { SessionProvider } from "../session";
-import { AnnouncementsProvider, whatsNewCloseAction } from "./AnnouncementsProvider";
+import {
+  AnnouncementsProvider,
+  useAnnouncements,
+  whatsNewCloseAction,
+} from "./AnnouncementsProvider";
 
 vi.mock("../auth/runtime", () => ({
   getAuthRuntime: () => ({ store: { accountId: () => "acc" } }),
@@ -18,6 +22,10 @@ const A: MemberAnnouncement = {
   closed: false,
 };
 
+function OpenFlag() {
+  return <i data-open={String(useAnnouncements().whatsNewOpen)} />;
+}
+
 const render = (announcement: MemberAnnouncement | null | undefined) =>
   renderToStaticMarkup(
     <SessionProvider
@@ -26,6 +34,7 @@ const render = (announcement: MemberAnnouncement | null | undefined) =>
       <ApiFetchProvider value={(async () => new Response("{}")) as typeof fetch}>
         <AnnouncementsProvider>
           <p>child</p>
+          <OpenFlag />
         </AnnouncementsProvider>
       </ApiFetchProvider>
     </SessionProvider>,
@@ -50,6 +59,14 @@ describe("AnnouncementsProvider", () => {
     expect(render({ ...A, closed: true })).not.toContain("<dialog");
     expect(render(null)).not.toContain("<dialog");
     expect(render(undefined)).not.toContain("<dialog");
+  });
+});
+
+describe("whatsNewOpen", () => {
+  it("is true while the auto popup is open and false when nothing is open", () => {
+    expect(render(A)).toContain('data-open="true"');
+    expect(render(null)).toContain('data-open="false"');
+    expect(render({ ...A, closed: true })).toContain('data-open="false"');
   });
 });
 

@@ -1,0 +1,167 @@
+import { describe, expect, it } from "vitest";
+import type { PointsHistoryItem } from "@/lib/points/history";
+import type { PointsSource } from "@/lib/points/sources";
+import { isCelebratedCredit, selectCelebration, type CelebrationMarker } from "./celebration";
+
+const TODAY = "2026-12-11";
+let n = 0;
+const row = (o: Partial<PointsHistoryItem> & { id: string }): PointsHistoryItem => ({
+  amount: 5,
+  source: "kudos",
+  reason: null,
+  date: TODAY,
+  createdAt: "2026-12-11T01:00:00Z",
+  actor: { displayName: "Lan" },
+  reverses: null,
+  reversed: false,
+  earnMonth: "2026-12",
+  ...o,
+});
+const id = (k: string) => `${k}-${++n}`;
+const sel = (items: PointsHistoryItem[], marker: CelebrationMarker) =>
+  selectCelebration({ items, marker, today: TODAY });
+const at = (i: string): CelebrationMarker => ({ kind: "id", id: i });
+
+describe("selectCelebration marker rules", () => {
+  it("storage unavailable: nothing", () => {
+    expect(sel([row({ id: "a" })], { kind: "unavailable" })).toEqual({ kind: "none" });
+  });
+  it("first use: silent move", () => {
+    expect(sel([row({ id: "a" }), row({ id: "b" })], { kind: "none" })).toEqual({
+      kind: "move",
+      newestId: "a",
+    });
+  });
+  it("empty history: nothing", () => {
+    expect(sel([], { kind: "none" })).toEqual({ kind: "none" });
+    expect(sel([], at("x"))).toEqual({ kind: "none" });
+  });
+  it("marker at newest: nothing", () => {
+    expect(sel([row({ id: "a" }), row({ id: "b" })], at("a"))).toEqual({ kind: "none" });
+  });
+  it("rows after the marker only", () => {
+    const r = sel(
+      [row({ id: "a", amount: 3 }), row({ id: "m", amount: 100 }), row({ id: "o", amount: 50 })],
+      at("m"),
+    );
+    expect(r).toMatchObject({ kind: "celebrate", newestId: "a", total: 3 });
+  });
+  it("marker missing from page", () => {
+    const r = sel([row({ id: "a", amount: 3 }), row({ id: "b", amount: 4 })], at("gone"));
+    expect(r).toMatchObject({ kind: "celebrate", newestId: "a", total: 7 });
+  });
+  it("only non-qualifying new rows: silent move", () => {
+    const r = sel([row({ id: "a", source: "purchase", amount: -5 }), row({ id: "m" })], at("m"));
+    expect(r).toEqual({ kind: "move", newestId: "a" });
+  });
+});
+
+describe("what qualifies", () => {
+  it("qualifies only positive celebrated sources", () => {
+    const ok: PointsSource[] = [
+      "checkin",
+      "checkin_early",
+      "device_return_on_time",
+      "profile_complete",
+      "kudos",
+      "grant",
+      "mission",
+    ];
+    for (const source of ok) expect(isCelebratedCredit(row({ id: "x", source }))).toBe(true);
+  });
+  it("skips debits, reversals, music refunds and reversed credits", () => {
+    const no: Partial<PointsHistoryItem>[] = [
+      { source: "purchase", amount: -5 },
+      { source: "music_upload", amount: -5 },
+      { source: "music_queue", amount: -5 },
+      { source: "music_skip", amount: -5 },
+      { source: "music_refund", amount: 5 },
+      { source: "reversal", amount: -5 },
+      { source: "kudos", reversed: true },
+      { source: "grant", amount: 0 },
+    ];
+    for (const o of no) expect(isCelebratedCredit(row({ id: "x", ...o }))).toBe(false);
+  });
+});
+
+describe("lines", () => {
+  const first = (i: string, date = TODAY) =>
+    row({ id: i, source: "checkin", amount: 2, date, createdAt: null, actor: null });
+  const early = (i: string, date = TODAY) =>
+    row({ id: i, source: "checkin_early", amount: 5, date, createdAt: null, actor: null });
+  const lines = (items: PointsHistoryItem[]) => {
+    const r = sel([...items, row({ id: "m" })], at("m"));
+    if (r.kind !== "celebrate") throw new Error("expected celebrate");
+    return r;
+  };
+
+  it("merges the check-in pair by work date", () => {
+    for (const items of [
+      [early("e"), first("f")],
+      [first("f"), early("e")],
+    ]) {
+      const r = lines(items);
+      expect(r.lines).toEqual([
+        { kind: "checkin", date: TODAY, isToday: true, first: 2, early: 5 },
+      ]);
+      expect(r.total).toBe(7);
+    }
+  });
+  it("different dates; lone first; lone early: no merge", () => {
+    expect(lines([early("e", "2026-12-10"), first("f")]).lines).toHaveLength(2);
+    expect(lines([first("f")]).lines).toEqual([
+      { kind: "checkin", date: TODAY, isToday: true, first: 2, early: null },
+    ]);
+    expect(lines([early("e")]).lines).toEqual([
+      { kind: "checkin", date: TODAY, isToday: true, first: null, early: 5 },
+    ]);
+  });
+  it("total includes folded rows", () => {
+    const items = Array.from({ length: 6 }, (_, i) => row({ id: `k${i}`, amount: 1 }));
+    const r = lines(items);
+    expect(r.total).toBe(6);
+    expect(r.lines).toHaveLength(4);
+  });
+  it("caps at 4 lines, more counts lines", () => {
+    const items = [
+      early("e"),
+      first("f"),
+      row({ id: "k1" }),
+      row({ id: "k2" }),
+      row({ id: "k3" }),
+      row({ id: "k4" }),
+    ];
+    const r = lines(items);
+    expect(r.lines).toHaveLength(4);
+    expect(r.more).toBe(1);
+    expect(r.total).toBe(7 + 20);
+  });
+  it("lines newest first", () => {
+    const r = lines([
+      row({ id: "a", source: "mission", amount: 20, reason: "Survey" }),
+      row({ id: "b", source: "profile_complete" }),
+    ]);
+    expect(r.lines.map((l) => l.kind)).toEqual(["mission", "auto"]);
+  });
+  it("check-in lines carry no time; isToday follows today", () => {
+    const r = lines([first("f", "2026-12-10")]);
+    expect(r.lines[0]).toEqual({
+      kind: "checkin",
+      date: "2026-12-10",
+      isToday: false,
+      first: 2,
+      early: null,
+    });
+    expect(Object.keys(r.lines[0])).not.toContain("time");
+  });
+  it("actor shapes", () => {
+    const r = lines([
+      row({ id: "a", source: "grant", actor: null, reason: "R" }),
+      row({ id: "b", source: "kudos", actor: { displayName: null } }),
+    ]);
+    expect(r.lines).toEqual([
+      { kind: "grant", amount: 5, from: { kind: "system" }, reason: "R" },
+      { kind: "kudos", amount: 5, from: { kind: "person", name: null }, reason: null },
+    ]);
+  });
+});

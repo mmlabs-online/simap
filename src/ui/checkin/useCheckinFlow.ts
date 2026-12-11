@@ -12,6 +12,7 @@ import {
 } from "@/lib/checkin-popup";
 import type { RoomDto } from "@/lib/rooms/types";
 import type { SeatDto } from "@/lib/seats/types";
+import { useCookieCelebration } from "../points/CookieCelebrationProvider";
 import type { CheckinButtonProps } from "./CheckinButton";
 import type { CheckinWelcomeProps } from "./CheckinWelcome";
 import type { PresenceApi } from "./presence-api";
@@ -38,6 +39,7 @@ export function useCheckinFlow(input: {
   navigate: (code: string) => void;
 }): { popup: CheckinWelcomeProps; button: CheckinButtonProps } {
   const { mySeats, myPresence, presenceApi, shownCode } = input;
+  const { ownCheckedIn } = useCookieCelebration();
   const active = myPresence.data?.presence ?? null;
   const seatCount = mySeats.seats.length;
   const loaded = mySeats.status === "ready" && myPresence.status === "ready";
@@ -83,6 +85,7 @@ export function useCheckinFlow(input: {
     if (outcome.reloadSeats) void mySeats.refresh();
     setError(outcome.errorCode);
     if (outcome.close) dispatch("checkedIn");
+    if (r.ok) ownCheckedIn();
     setBusy(false);
   }
 
