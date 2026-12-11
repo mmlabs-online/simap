@@ -1,4 +1,4 @@
-Status: BLOCKED
+Status: READY (Ming approved defaults 2026-12-11, D191)
 
 # Plan — SIM-119.4: AI layout runs: prompt check, size suggestion and layout generation route handlers (slice A: migration, lease, run recording, size routes)
 
