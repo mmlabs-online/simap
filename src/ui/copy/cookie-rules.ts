@@ -45,8 +45,10 @@ export const cookieRulesCopy = {
     },
     kudos: {
       label: "A colleague sends you a cookie",
-      budget: (n: number) => `You can send ${cookies(n)} per week (Monday to Sunday).`,
-      pair: (n: number) => `The same two people can exchange at most ${cookies(n)} per month.`,
+      budget: (n: number) =>
+        `You can send a cookie ${n} ${n === 1 ? "time" : "times"} per week (Monday to Sunday).`,
+      pair: (n: number) =>
+        `The same two people can exchange at most ${n} ${n === 1 ? "send" : "sends"} per month.`,
       free: "Sending costs you nothing.",
     },
     missions: {
@@ -76,8 +78,9 @@ export const cookieRulesCopy = {
     },
   },
   refunds: {
+    label: "Refunds",
     skipped:
-      "If your track is skipped, you get back half of what you paid to queue it, rounded up.",
+      "If someone else skips your track, you get back half of what you paid to queue it, rounded up.",
     removed:
       "If your track is removed before it plays (by an Admin, the track removed, the room closed, or the day ends), you get back all you paid to queue it.",
     whilePlaying:

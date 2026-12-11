@@ -90,11 +90,11 @@ describe("buildCookieRules", () => {
 
   it("Send a cookie limits: singular/plural", () => {
     const one = row(build({ kudosWeeklyBudget: 1, kudosPairLimit: 1 }), "kudos").details;
-    expect(one[0]).toContain("1 cookie per week");
-    expect(one[1]).toContain("1 cookie per month");
+    expect(one[0]).toContain("1 time per week");
+    expect(one[1]).toContain("1 send per month");
     const many = row(build({ kudosWeeklyBudget: 3, kudosPairLimit: 2 }), "kudos").details;
-    expect(many[0]).toContain("3 cookies per week");
-    expect(many[1]).toContain("2 cookies per month");
+    expect(many[0]).toContain("3 times per week");
+    expect(many[1]).toContain("2 sends per month");
   });
 
   it("missions count", () => {
@@ -123,7 +123,7 @@ describe("buildCookieRules", () => {
 
   it("refund lines match the running rules", () => {
     expect(build().refunds).toEqual([
-      "If your track is skipped, you get back half of what you paid to queue it, rounded up.",
+      "If someone else skips your track, you get back half of what you paid to queue it, rounded up.",
       "If your track is removed before it plays (by an Admin, the track removed, the room closed, or the day ends), you get back all you paid to queue it.",
       "If it is removed or the day ends while it plays, you get back half of what you paid to queue it, rounded up.",
       "A server restart clears the queue without a refund.",

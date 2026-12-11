@@ -143,7 +143,7 @@ export function CookieRulesView(p: CookieRulesViewProps) {
               ))}
             </ul>
             {rules.refunds.length > 0 && (
-              <ul className="flex min-w-0 flex-col gap-1">
+              <ul aria-label={copy.refunds.label} className="flex min-w-0 flex-col gap-1">
                 {rules.refunds.map((t) => (
                   <li key={t} className="text-caption text-text-secondary">
                     {t}
