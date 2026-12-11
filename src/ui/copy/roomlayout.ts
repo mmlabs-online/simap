@@ -134,6 +134,7 @@ export const roomlayoutCopy = {
       resized: "Room size changed.",
       floored: "Floor changed.",
       switched: "Seat set changed.",
+      ai_draft: "AI draft loaded. Undo restores your previous layout.",
     },
     floor: {
       heading: "Floor",

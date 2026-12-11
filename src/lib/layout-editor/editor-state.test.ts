@@ -663,3 +663,83 @@ describe("editorItems", () => {
     expect(run(saving, f("floor.carpet"))).toBe(saving);
   });
 });
+
+describe("ai actions", () => {
+  const withX = (s: EditorState, dx: number) => ({
+    ...present(s),
+    items: present(s).items.map((i) => (i.seatId === S1 ? { ...i, x: i.x + dx } : i)),
+  });
+  const grown = (s: EditorState) => ({ ...present(s), w: 16, h: 10 });
+
+  it("aiResized: baseline = present = given draft, baseVersion set, history fresh, selection and tool cleared", () => {
+    const start = run(base(), sel(`s:${S1}`), { type: "arm", tool: { kind: "desk" } });
+    const draft = grown(start);
+    const s = run(start, { type: "aiResized", draft, version: 8 });
+    expect(s.baseline).toBe(draft);
+    expect(present(s)).toBe(draft);
+    expect(s.baseVersion).toBe(8);
+    expect(s.history.past).toEqual([]);
+    expect(s.selection).toEqual([]);
+    expect(s.tool).toBeNull();
+    expect(s.notice).toEqual({ kind: "done", what: "resized" });
+    expect(editorFlags(s).dirty).toBe(false);
+  });
+
+  it("aiResized is ignored while saving or read-only", () => {
+    const draft = grown(base());
+    const saving = { ...base(), save: { status: "saving" as const } };
+    expect(run(saving, { type: "aiResized", draft, version: 8 })).toBe(saving);
+    const ro = { ...base(), readOnly: true };
+    expect(run(ro, { type: "aiResized", draft, version: 8 })).toBe(ro);
+  });
+
+  it("aiDraft replace:false commits one step; undo returns to the pre-AI draft", () => {
+    const start = base();
+    const ai = withX(start, 1);
+    const s = run(start, { type: "aiDraft", draft: ai, replace: false });
+    expect(present(s)).toBe(ai);
+    expect(s.history.past).toHaveLength(1);
+    expect(s.notice).toEqual({ kind: "done", what: "ai_draft" });
+    expect(s.baseline).toBe(start.baseline);
+    expect(s.baseVersion).toBe(start.baseVersion);
+    expect(present(run(s, { type: "undo" }))).toBe(present(start));
+  });
+
+  it("aiDraft replace:true swaps the present; one undo still returns to the pre-AI draft", () => {
+    const start = base();
+    const s = run(
+      start,
+      { type: "aiDraft", draft: withX(start, 1), replace: false },
+      { type: "aiDraft", draft: withX(start, 2), replace: true },
+      { type: "aiDraft", draft: withX(start, 3), replace: true },
+    );
+    expect(s.history.past).toHaveLength(1);
+    expect(seatX(s, S1)).toBe(5);
+    expect(present(run(s, { type: "undo" }))).toBe(present(start));
+  });
+
+  it("after aiDraft the editor is dirty; Save is allowed without a tray and refused 'unplaced' with one", () => {
+    const start = base();
+    const s = run(start, { type: "aiDraft", draft: withX(start, 1), replace: false });
+    expect(editorFlags(s).dirty).toBe(true);
+    expect(editorFlags(s).canSave).toBe(true);
+    const tray = { ...withX(start, 1), tray: [{ id: S3, code: "Phòng-A-03" }] };
+    const t = run(start, { type: "aiDraft", draft: tray, replace: false });
+    expect(savePayload(t)).toEqual({ ok: false, reason: "unplaced" });
+  });
+
+  it("aiDraft resets a stale save error but keeps a conflict; ignored while saving or read-only", () => {
+    const start = base();
+    const draft = withX(start, 1);
+    const failed = { ...start, save: { status: "error" as const, code: "internal" } };
+    expect(run(failed, { type: "aiDraft", draft, replace: false }).save).toEqual({
+      status: "idle",
+    });
+    const conflict = { ...start, save: { status: "error" as const, code: "layout_stale" } };
+    expect(run(conflict, { type: "aiDraft", draft, replace: false }).save).toBe(conflict.save);
+    const saving = { ...start, save: { status: "saving" as const } };
+    expect(run(saving, { type: "aiDraft", draft, replace: false })).toBe(saving);
+    const ro = { ...start, readOnly: true };
+    expect(run(ro, { type: "aiDraft", draft, replace: false })).toBe(ro);
+  });
+});
