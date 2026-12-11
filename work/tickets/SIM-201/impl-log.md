@@ -54,3 +54,15 @@ None.
 
 ### Scope self-check
 - Could the diff be smaller? No; every file is on the plan list.
+
+## Attempt 2 (REWORK)
+
+### Files touched
+- `src/ui/points/CookieCelebrationDialog.tsx`: rain now ends on the cookie with the largest delay + duration (`LAST_RAIN_INDEX`, not the last list item); "See history" is a `next/link` `Link` with `onClick={onClose}`.
+- `src/ui/points/CookieCelebrationDialog.test.tsx`: test for `LAST_RAIN_INDEX`; existing markup test keeps `href="/portal?tab=points"` before Yay!.
+
+### Checks
+- pnpm typecheck: exit 0; pnpm check:layers: no violations; pnpm format / format:check: clean; pnpm test: exit 0; pnpm build: exit 0.
+
+### Out-of-plan files
+None. Review nits not addressed.

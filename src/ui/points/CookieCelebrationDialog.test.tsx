@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { CelebrationLine } from "@/lib/points/celebration";
-import { CookieCelebrationDialog } from "./CookieCelebrationDialog";
+import { CookieCelebrationDialog, LAST_RAIN_INDEX } from "./CookieCelebrationDialog";
 
 const LINES: CelebrationLine[] = [
   { kind: "checkin", date: "2026-12-11", isToday: true, first: 2, early: 5 },
@@ -62,6 +62,10 @@ describe("CookieCelebrationDialog", () => {
         expect(img).toContain('aria-hidden="true"');
       }
     }
+  });
+
+  it("the rain ends with the cookie that lands last", () => {
+    expect(LAST_RAIN_INDEX).toBe(3);
   });
 
   it("closed renders nothing", () => {

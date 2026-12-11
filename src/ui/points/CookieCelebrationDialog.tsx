@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
 import type { CelebrationLine } from "@/lib/points/celebration";
 import { Button, IconButton } from "../Button";
 import { cookieCelebrationCopy as copy } from "../copy/cookie-celebration";
@@ -21,6 +22,11 @@ const RAIN = [
   { left: 94, delay: 0.8, dur: 1.7 },
 ];
 const RAIN_TIMEOUT_MS = 3500;
+/** Index of the cookie that lands last (largest delay + duration); the rain ends when it finishes. */
+export const LAST_RAIN_INDEX = RAIN.reduce(
+  (best, r, i) => (r.delay + r.dur > RAIN[best].delay + RAIN[best].dur ? i : best),
+  0,
+);
 
 const sprite = { imageRendering: "pixelated" } as const;
 
@@ -53,7 +59,7 @@ function CookieRainScene({ reducedMotion }: { reducedMotion: boolean }) {
               animationDelay: `${r.delay}s`,
               animationDuration: `${r.dur}s`,
             }}
-            onAnimationEnd={i === RAIN.length - 1 ? () => setRaining(false) : undefined}
+            onAnimationEnd={i === LAST_RAIN_INDEX ? () => setRaining(false) : undefined}
           />
         ))}
       {/* eslint-disable-next-line @next/next/no-img-element -- static pixel art, no optimisation wanted */}
@@ -152,13 +158,13 @@ export function CookieCelebrationDialog({
           className="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-divider px-5 py-3"
         >
           {more > 0 && <span className="text-label text-text-secondary">{copy.more(more)}</span>}
-          <a
+          <Link
             href={portalTabHref("/portal", "points")}
             onClick={onClose}
             className="text-label font-semibold text-text-pixel underline"
           >
             {copy.seeHistory}
-          </a>
+          </Link>
           <Button variant="pixel" onClick={onClose} data-cc-yay="">
             {copy.yay}
           </Button>
