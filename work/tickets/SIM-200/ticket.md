@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-199 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-11 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/434 |
 
 ## Goal
 Members reach the Monthly ranking and the Cookie rules page from a pair of shortcut cards in My Portal → Cookies and on the Missions page.
@@ -52,3 +52,9 @@ Ming, 2026-12-11: "b": OQ-208 alternative (b), the header cookie balance links s
 Ming, 2026-12-11: after the SIM-200 design review: "Đổi UI của nút Ranking luôn. Và Bấm vào cookie trên header đi vào Page Cookie trong portal chứ k phải trang rule", then "ok duyệt" on design v2 (D188).
 
 ## Handoff
+
+### 2026-12-11 — claude — DONE
+- Agent calls: 5, tokens ~224k total (planner×1 sonnet 53k, implementer×2 default 62k+22k, reviewer×2 default 62k+25k)
+- Done: shortcut-card pair on My Portal → Cookies and Missions, trophy sprite, RankingLink removed; review attempt 1 REWORK (white card vs cream design, white icon tile in dark mode), attempt 2 PASS. Merged latest main (BUG-026), checks re-run green. PR #434.
+- In progress / next: Ming reviews and merges PR #434.
+- Gotchas: check-tokens rejects the mockup's 2.5/10px spacing; trophy uses §3 palette gold.

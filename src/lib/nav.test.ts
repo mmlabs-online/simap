@@ -251,6 +251,13 @@ describe("deviceDetailHref", () => {
 });
 
 describe("missions nav entry (PTS-06)", () => {
+  it("missions active on /missions/rules and /missions/ranking, not on /mission", () => {
+    const missions = navItemsFor("user", { pointsOn: true }).find((i) => i.id === "missions")!;
+    expect(isActive(missions, "/missions/rules")).toBe(true);
+    expect(isActive(missions, "/missions/ranking")).toBe(true);
+    expect(isActive(missions, "/mission")).toBe(false);
+  });
+
   const TIERS = ["user", "manager", "admin"] as const;
   it("missions is hidden by default and when pointsOn is false (every tier)", () => {
     for (const tier of TIERS) {

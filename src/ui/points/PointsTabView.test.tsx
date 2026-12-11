@@ -44,7 +44,8 @@ describe("PointsTabView", () => {
 
   it("member cookie card shows the browser note and two 2x icons", () => {
     const html = render();
-    expect(html.match(/<img[^>]*src="\/sprites\/cookie\.png"[^>]*width="32"/g)).toHaveLength(2);
+    // Two in the cookie card, one on the Cookie rules shortcut card.
+    expect(html.match(/<img[^>]*src="\/sprites\/cookie\.png"[^>]*width="32"/g)).toHaveLength(3);
     expect(html).toContain("simap cookies are rewards from your team, not browser cookies.");
   });
 
@@ -66,8 +67,11 @@ describe("PointsTabView", () => {
     expect(render().match(/\(UTC\+7\)/g)).toHaveLength(1);
   });
 
-  it("links to the ranking", () => {
-    expect(render()).toContain('href="/missions/ranking"');
+  it("shows the two shortcut cards", () => {
+    const html = render();
+    expect(html).toContain('href="/missions/ranking"');
+    expect(html).toContain('href="/missions/rules"');
+    expect(html).toContain("Top 10 this month");
   });
 });
 

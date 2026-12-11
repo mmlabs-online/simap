@@ -35,6 +35,44 @@ export const COOKIE_LEGEND = {
   C: "#3a2a20",
 };
 
+/** SIM-200: pixel trophy for the Monthly ranking card. Light top-left, shade bottom-right, 1 px outline. */
+export const TROPHY_ROWS = [
+  "................",
+  "...OOOOOOOOOO...",
+  ".OOGLLGGGGGSGOO.",
+  ".O.OLLGGGGGSO.O.",
+  ".O.OLGGGGGGSO.O.",
+  ".OOGLGGGGGGSGOO.",
+  "...OLGGGGGGSO...",
+  "....OLGGGGSO....",
+  ".....OLGGSO.....",
+  "......OGSO......",
+  "......OGSO......",
+  "....OOGGSSOO....",
+  "...OLGGGGGGSO...",
+  "...OSSSSSSSSO...",
+  "...OOOOOOOOOO...",
+  "................",
+];
+
+/** Only colours from the section 3 table (Gold 2027 pair, Wood shade, outline). */
+export const TROPHY_LEGEND = {
+  O: "#2a3140",
+  G: "#d4b46a",
+  L: "#e3cc8f",
+  S: "#a5805c",
+};
+
+export function buildTrophy() {
+  const img = create(16, 16);
+  TROPHY_ROWS.forEach((row, y) => {
+    [...row].forEach((ch, x) => {
+      if (ch !== ".") fillRect(img, x, y, 1, 1, TROPHY_LEGEND[/** @type {"O"} */ (ch)]);
+    });
+  });
+  return img;
+}
+
 const LIGHT = "#eef1f5";
 const DARK = "#202a3a";
 
@@ -84,10 +122,12 @@ export function buildPreview() {
 function main() {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
   const png = resolve(root, "public/sprites/cookie.png");
+  const trophy = resolve(root, "public/sprites/trophy.png");
   const preview = resolve(root, ".cache/sprites/cookie-preview.png");
   mkdirSync(dirname(png), { recursive: true });
   mkdirSync(dirname(preview), { recursive: true });
   writeFileSync(png, encodePng(buildCookie()));
+  writeFileSync(trophy, encodePng(buildTrophy()));
   writeFileSync(preview, encodePng(buildPreview()));
   console.log(`sprites:cookie: ${png}, ${preview}`);
 }

@@ -663,6 +663,26 @@ describe("AppShellView sidebar rail (SIM-086)", () => {
     expect(hrefs(shell())).not.toContain("/missions");
     expect(hrefs(shell(false))).not.toContain("/missions");
   });
+
+  it("missions item has aria-current on /missions/rules and /missions/ranking", () => {
+    for (const pathname of ["/missions/rules", "/missions/ranking"]) {
+      const html = renderToStaticMarkup(
+        <AppShellView
+          session={{ tier: "user", email: "a@example.invalid", orgName: "Tổ chức" }}
+          pathname={pathname}
+          actions={{}}
+          pointsOn
+        >
+          <p>x</p>
+        </AppShellView>,
+      );
+      const current = (/<nav[\s\S]*<\/nav>/.exec(html)![0].match(/<a [^>]*>/g) ?? []).filter((l) =>
+        l.includes('aria-current="page"'),
+      );
+      expect(current.length, pathname).toBeGreaterThan(0);
+      for (const l of current) expect(l).toContain('href="/missions"');
+    }
+  });
 });
 
 describe("AppShellView cookie balance (BUG-024)", () => {

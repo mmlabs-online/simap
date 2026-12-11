@@ -62,9 +62,12 @@ describe("MissionsView", () => {
     expect(html).toContain("Super-admin accounts cannot claim missions");
   });
 
-  it("links to the ranking when on; no link when off or unknown", () => {
+  it("shortcut cards when on; none when off or unknown", () => {
     expect(render()).toContain('href="/missions/ranking"');
-    expect(render({ gate: "off" })).not.toContain("/missions/ranking");
-    expect(render({ gate: "unknown" })).not.toContain("/missions/ranking");
+    expect(render()).toContain('href="/missions/rules"');
+    for (const gate of ["off", "unknown"] as const) {
+      expect(render({ gate })).not.toContain("/missions/ranking");
+      expect(render({ gate })).not.toContain("/missions/rules");
+    }
   });
 });
