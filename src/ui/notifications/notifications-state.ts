@@ -113,6 +113,20 @@ export function arrivalDelta(shown: number | null, server: number): number {
 }
 
 /**
+ * The arrival delta plus the arrivals counter: it grows by one per refresh that saw the unread count rise (any kind,
+ * not per notification). The shell re-reads the header balance on each bump, so a cookie credit runs the PTS-14
+ * celebration check without a navigation (BUG-026, D188).
+ */
+export function countUpdate(
+  shown: number | null,
+  server: number,
+  arrivals: number,
+): { delta: number; arrivals: number } {
+  const delta = arrivalDelta(shown, server);
+  return { delta, arrivals: delta > 0 ? arrivals + 1 : arrivals };
+}
+
+/**
  * Defers refreshes while mark-read batches run, so a refetch cannot flip a row just marked back to unread.
  * `request()` is true when the refresh may run now; `end()` is true when the last batch ended with one deferred.
  */

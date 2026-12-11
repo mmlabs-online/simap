@@ -1089,7 +1089,7 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 - [ ] While points are on for the org (PTS-02), the header shows the member's own cookie balance in the current org
   (cookie icon + number, PTS-05) just left of the theme toggle, linking to the Cookie rules page (PTS-13; OQ-208
   alternative (b), D185; until that page ships it links to My Portal → Cookies); hidden while points are off or the
-  balance cannot be read. It refreshes on each page navigation (BUG-024); when the re-read balance has risen, the
+  balance cannot be read. It refreshes on each page navigation (BUG-024) and when a new notification arrives (BUG-026); when the re-read balance has risen, the
   shell runs the PTS-14 cookie celebration check.
 - [ ] Pages: Dashboard, Rooms and Room detail (Manager+, D108), Room editor (Admin), Members (Users: OQ-58), Devices
   (Manager+, D69), Approvals (Manager+), My Portal (every tier, D70). There is no "My requests" entry for any tier; own requests live
@@ -1107,7 +1107,7 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 - [ ] The org announcement (NTF-02) opens as a modal "What's new" popup on page load of any signed-in page, for every
   tier, until the member closes it.
 - [ ] The cookie celebration (PTS-14) is the only other pop-up that opens by itself. It may open after a page
-  navigation in an already open tab, but only when no dialog is open and no field has focus; when both are due on one
+  navigation or a new notification in an already open tab, but only when no dialog is open and no field has focus; when both are due on one
   page load, What's new opens first and the celebration after it is closed.
 
 **SHL-02 Light/dark theme**
@@ -1391,7 +1391,7 @@ sender and nothing is written into another org; a write from mmlabs into every o
   scrolling. It is not shown on the sign-in, sign-up, password-reset or org-picker screens.
 - [ ] The PTS-14 cookie celebration never opens over this popup: on a page load where both are due, What's new opens
   first and the celebration waits until it is closed. The "never over active work in an already open tab" rule stays
-  as it is for What's new; PTS-14 has its own, narrower open-tab rule (after a navigation or the member's own
+  as it is for What's new; PTS-14 has its own, narrower open-tab rule (after a navigation, a new notification or the member's own
   check-in, with no dialog open and no field focused).
 - [ ] Page-level banners such as the DEV-10 overdue banner (POR-03, Devices) stay inside their page and are
   unchanged; the popup covers the page until closed and the page banner stays inside the page.
@@ -2600,6 +2600,12 @@ check-in time; it shows only the member's own rows, to the member.
   - on provider mount (page load, sign-in, org switch), one history read;
   - on each page navigation, only when the header balance re-read (SHL-01, BUG-024) is higher than the value the tab
     last saw; a balance that did not rise causes no history read;
+  - when the bell sees a new unread notification while the member stays on a page (the NTF-01 unread count rose on a
+    stream signal, poll or focus refresh), the header balance is re-read once; the check runs only when that balance
+    rose, like after a navigation. Any kind of notification triggers the re-read, because the unread count carries no
+    kinds; a notification that brought no cookies causes no history read (BUG-026, D188). Credits that send no
+    notification (provider check-in, device return, profile complete) stay on the next navigation or page load; there
+    is no timer;
   - right after the member's own check-in succeeds (PRE check-in, PTS-04), the balance is re-read at once and the
     check runs as soon as the check-in control has closed, so the first check-in credit shows straight away. A
     check-in made for the member by someone else (provider check-in) is picked up on the next navigation or page load.
@@ -2607,8 +2613,9 @@ check-in time; it shows only the member's own rows, to the member.
   navigations) is still found on the next check that runs, because the history read always starts from the marker.
 - [ ] **When it opens** (OQ-213; reconciles NTF-02 / D184). It opens only in the visible tab, only when no modal
   dialog is open and focus is not in an editable field (input, textarea, select, contenteditable). A page navigation,
-  a page load and the end of the member's own check-in are natural breaks, so unlike the NTF-02 pop-up it may open in
-  an already open tab after navigation; it never opens in the middle of other work. When it is blocked it waits: it
+  a page load, the end of the member's own check-in and a new notification that brought cookies (BUG-026) are
+  natural breaks, so unlike the NTF-02 pop-up it may open in an already open tab; for the notification trigger,
+  "never in the middle of other work" rests on the dialog and editable-focus guards. When it is blocked it waits: it
   opens when the blocking dialog closes, or on the next navigation. **What's new goes first:** when the NTF-02 pop-up
   is due on the same page load, the celebration opens only after What's new is closed. It is not shown on the
   sign-in, sign-up, password-reset or org-picker screens.
@@ -3590,7 +3597,7 @@ build (D186); he can change any of them in the PR.*
   skipped: 1 cookie back"). *Blocks: the celebration ticket (default taken).*
 - **OQ-213 When it opens in an open tab.** NTF-02 (D184) opens only on provider mount, never over work in an open
   tab; that would hide a check-in credit until the next reload, which defeats Ming's main example. Default: it checks
-  on provider mount, on each page navigation when the header balance rose, and right after the member's own check-in;
+  on provider mount, on each page navigation when the header balance rose, when a new unread notification arrives (balance re-read, check on a rise; BUG-026, D188), and right after the member's own check-in;
   it opens only in the visible tab with no modal dialog open and focus not in an editable field, otherwise it waits
   for the dialog to close or the next navigation; What's new opens first on a shared page load. Alternatives: (a)
   provider mount only, like NTF-02 (calmest, but late); (b) check on a timer too (finds provider check-ins sooner,

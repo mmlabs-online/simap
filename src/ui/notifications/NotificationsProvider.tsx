@@ -17,9 +17,9 @@ import { notificationsCopy as copy } from "../copy/notifications";
 import { createNotificationsApi, type NotificationItem } from "./notifications-api";
 import {
   appendPage,
-  arrivalDelta,
   chunks,
   countThenFirst,
+  countUpdate,
   createRefreshGate,
   countKind,
   markAllLocal,
@@ -48,6 +48,8 @@ type State = {
   now: number;
   /** Polite screen-reader text for new arrivals (cleared after a few seconds). */
   announcement: string | null;
+  /** Refreshes that saw the unread count rise; drives the header balance re-read (PTS-14, D188). */
+  arrivals: number;
 };
 
 export type NotificationsValue = State & {
@@ -68,6 +70,7 @@ const INITIAL: State = {
   newIds: new Set(),
   now: 0,
   announcement: null,
+  arrivals: 0,
 };
 
 /** How long an announcement stays; arrivals inside this window are summed. */
@@ -98,6 +101,7 @@ function withNewIds(prev: ReadonlySet<string>, rows: readonly NotificationItem[]
  * the tab becomes visible, on every signal and `ready` of the member stream (D93), and by polling while the tab is
  * visible (every 180 s while the stream is live, every 60 s while it is down). Opening the panel
  * marks the shown unread rows read, one request per row. A failed count refresh keeps the last count.
+ * A refresh that sees the count rise bumps `arrivals`, which makes the shell re-read the header balance (BUG-026).
  */
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const apiFetch = useApiFetch();
@@ -151,7 +155,11 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       return;
     }
     if (seq.current !== mine) return;
-    const d = arrivalDelta(baseline.current ? latest.current.unread : null, r.value.unread);
+    const { delta: d, arrivals } = countUpdate(
+      baseline.current ? latest.current.unread : null,
+      r.value.unread,
+      latest.current.arrivals,
+    );
     baseline.current = true;
     if (d === 0) {
       setState((s) => ({ ...s, unread: r.value.unread, unreadChatMention: r.value.chatMention }));
@@ -164,6 +172,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       unread: r.value.unread,
       unreadChatMention: r.value.chatMention,
       announcement: text,
+      arrivals,
     }));
     clearTimeout(announceTimer.current);
     announceTimer.current = setTimeout(() => {

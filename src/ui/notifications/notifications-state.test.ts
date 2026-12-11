@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { NOTIFICATION_KINDS, NOTIFICATION_REASONS } from "@/lib/notifications/types";
 import { notificationsCopy } from "../copy/notifications";
+import { flowStep, initialFlow } from "../points/celebration-flow";
 import type { NotificationItem } from "./notifications-api";
 import {
   MARK_CONCURRENCY,
@@ -12,6 +13,7 @@ import {
   chunks,
   countKind,
   countThenFirst,
+  countUpdate,
   createRefreshGate,
   markAllLocal,
   markReadLocal,
@@ -337,5 +339,25 @@ describe("kudos_received (SIM-171)", () => {
     );
     expect(notificationText(kr({ amount: 5 }))).toBe("Someone sent you a cookie: +5 cookies.");
     expect(notificationText(kr({ sender: "Lan" }))).toBe("Lan sent you a cookie.");
+  });
+});
+
+describe("BUG-026 arrival signal", () => {
+  it("a new unread notification bumps arrivals once and the balance rise it causes runs a celebration check", () => {
+    const u = countUpdate(1, 2, 0);
+    expect(u).toEqual({ delta: 1, arrivals: 1 });
+    // The shell passes balanceTick + arrivals as the balance re-read key: it must change.
+    expect(0 + u.arrivals).not.toBe(0 + 0);
+    const a = flowStep(initialFlow, { type: "balance", value: 5 });
+    const b = flowStep(a.state, { type: "balance", value: 7 });
+    expect([a.check, b.check]).toEqual([false, true]);
+  });
+  it("first load (no baseline), equal count and a drop do not bump arrivals", () => {
+    expect(countUpdate(null, 3, 0)).toEqual({ delta: 0, arrivals: 0 });
+    expect(countUpdate(2, 2, 4)).toEqual({ delta: 0, arrivals: 4 });
+    expect(countUpdate(3, 1, 4)).toEqual({ delta: 0, arrivals: 4 });
+  });
+  it("a burst raises arrivals once per refresh that saw a rise, not per notification", () => {
+    expect(countUpdate(1, 4, 2)).toEqual({ delta: 3, arrivals: 3 });
   });
 });
