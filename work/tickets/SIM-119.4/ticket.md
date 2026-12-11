@@ -11,7 +11,7 @@
 | Needs Ming | M-127 |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-11T04:52Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -60,3 +60,4 @@ layout, recording every attempt.
   (outbound REST calls) wait for Ming's OK (M-127, OQ-90).
 
 ## Handoff
+- 2026-12-11 — claude (batch 2026-12-11-1) — plan approved (D191); waiting for SIM-119.1 (PR #441, High) to merge before build. Claim released.
