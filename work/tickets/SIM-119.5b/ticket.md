@@ -46,3 +46,13 @@ other options. Split from SIM-119.5 (slice B of its plan, batch 2026-12-11-1).
 
 ## Handoff
 - 2026-12-11 — claude — BACKLOG; created from the SIM-119.5 split (batch 2026-12-11-1).
+
+## Technical notes
+- From the SIM-119.5 review (batch 2026-12-11-2). Slice A's real exports win over this plan's names:
+  - `isBusy`, not `busy`.
+  - `planSizeSaved({res, baseline, specs})`.
+  - `planDraftApply({res, baseline, baseVersion, seatSets, specs})`.
+  - `createLayoutAiApi(fetcher, waits?)`.
+  - `aiButtonState` with setting `{status, view}`.
+- Draw always sends the size run id (`state.runId`), never `AiOption.runId`. The server accepts only an ok size run younger than 24 h.
+- After Confirm, treat a `timeout` or `network` on the size PUT like `size_unknown` (offer Reload): the size may already be saved.
