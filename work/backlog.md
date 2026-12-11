@@ -377,7 +377,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-024 | Header does not show the member's cookie balance | MERGED | P2 | S | ui, ux | — | none | 2 | 2026-12-10 |
 | BUG-025 | Check-in "Online" list rows look cluttered: uneven widths, wrapping seat codes, redundant status | MERGED | P2 | S | ui, ux | — | none | 1 | 2026-12-10 |
 | SIM-199 | Cookie rules page | MERGED | P3 | M | ui, ux | SIM-196.1 | none | 1 | 2026-12-11 |
-| SIM-200 | Cookie rules entry points | PLANNING | P3 | S | ui, ux | SIM-199 | none | 0 | 2026-12-11 |
+| SIM-200 | Cookie rules entry points | DONE | P3 | S | ui, ux | SIM-199 | none | 1 | 2026-12-11 |
 | SIM-201 | Cookie celebration pop-up | MERGED | P3 | M | ui, ux | SIM-190, BUG-023, BUG-024 | none | 1 | 2026-12-11 |
 | BUG-026 | Cookie celebration pop-up does not open when a cookie notification arrives | DONE | P1 | S | ui, ux | SIM-201 | plan-approval | 0 | 2026-12-11 |
 
