@@ -49,7 +49,7 @@ Admins get an unsaved AI-generated draft layout for a room, after the size step,
 
 ## Notes / answers from Ming
 
-- Plan approved (2026-12-11, batch 2026-12-11-2): defaults 1–6 accepted (D192).
+- Plan approved (2026-12-11, batch 2026-12-11-2): defaults 1–6 accepted (D194).
 - Merge approved (2026-12-11, batch 2026-12-11-2).
 
 ## Handoff
