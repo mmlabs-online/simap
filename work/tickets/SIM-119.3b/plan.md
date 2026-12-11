@@ -1,4 +1,4 @@
-Status: BLOCKED
+Status: READY (Ming approved defaults 2026-12-11, D191)
 
 # Plan — SIM-119.3b: AI layout compiler and repair step (pure lib)
 

@@ -44,6 +44,7 @@ Split from SIM-119.3 (slice B of its plan, batch 2026-12-11-1).
 - Unit: golden walls, desk expansion, compile placement and gate, repair rounds and early finish.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-11, batch 2026-12-11-1); questions answered with the defaults (D191). Merge approved (2026-12-11, batch 2026-12-11-1).
 
 ## Handoff
 - 2026-12-11 — claude — BACKLOG; created from the SIM-119.3 split proposal (batch 2026-12-11-1).
