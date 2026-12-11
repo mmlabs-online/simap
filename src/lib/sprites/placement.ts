@@ -2,7 +2,7 @@ import { characterOfView } from "@/lib/character-look/resolve";
 import { deskTop, underRect, type Box } from "./desk-top";
 import { placeDevices, resolveDeviceArt } from "./device-slots";
 import { facingView, fnv1a } from "./avatar";
-import { characterOps, restPose, toFrameOps, type CharacterLook } from "./character";
+import { characterOps, restPose, toFrameOps, type CharacterLook, type Pose } from "./character";
 import { ROTATION_TO_DIR, resolveFrameKey } from "./frame-key";
 import { chairFor, seatParts } from "./seat-parts";
 import { STANDARD_SEAT_SHAPE, type SeatShape } from "@/lib/seat-sets/shape";
@@ -29,6 +29,7 @@ import type { SeatPresence } from "@/lib/presence/seat-presence";
 import type { Occluder } from "./depth";
 import { overlayFor } from "./overlay";
 import { REGISTRY } from "./registry";
+import { wavingPose } from "./wave";
 import type { Direction, Layer, SpriteFrame, SpriteManifest } from "./types";
 
 /** What the static layer draws per seat: a present member whose character is off-seat is `vacant` (empty chair, monitor on). */
@@ -230,6 +231,8 @@ export function buildDrawList(
     depth?: boolean;
     /** Check-in map only: return the jukebox's footprint box; `playing` adds a lit mark (and a pulse with `ambient`). */
     jukebox?: { playing: boolean };
+    /** Seat ids whose member sent `wave` while the idle overlay is off: a standing seat shows the still wave frame 0 (SIM-090.2). */
+    waving?: ReadonlySet<string>;
   } = {},
 ): DrawList {
   const unknown: string[] = [];
@@ -737,13 +740,22 @@ export function buildDrawList(
     const presence = art.presence?.[s.id];
     if (view.avatarSeed === null) continue;
     const look = characterOfView(view, view.avatarSeed);
-    const charOps = toFrameOps(
-      characterOps(look, restPose({ dir: s.dir, pose: s.pose }), manifest),
-      s.chairX * TILE,
-      s.chairY * TILE,
-    );
+    const at = (pose: Pose) =>
+      toFrameOps(characterOps(look, pose, manifest), s.chairX * TILE, s.chairY * TILE);
+    const restOps = at(restPose({ dir: s.dir, pose: s.pose }));
     const box = seatBoxes.find((b) => b.id === s.id);
-    if (box && charOps.length > 0) box.headY = Math.min(...charOps.map((o) => o.y));
+    if (box && restOps.length > 0) box.headY = Math.min(...restOps.map((o) => o.y));
+    const charOps = art.waving?.has(s.id)
+      ? at(
+          wavingPose(
+            restPose({ dir: s.dir, pose: s.pose }),
+            look,
+            manifest,
+            { seq: 0, start: 0, reduced: true },
+            0,
+          ),
+        )
+      : restOps;
     if (presence === "away" || presence === "vacant") continue;
     seated.set(s.id, { look, ops: charOps, presence });
     const isIdle = art.idle === true && presence === "present";

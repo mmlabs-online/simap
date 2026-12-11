@@ -16,8 +16,8 @@ export const SLOTS = [
 ] as const;
 export type Slot = (typeof SLOTS)[number];
 
-/** `trans` is the one-frame sit<->stand half-crouch (GAME-011). */
-export type Anim = "stand" | "walk" | "sit" | "type" | "trans";
+/** `trans` is the one-frame sit<->stand half-crouch (GAME-011); `wave` is the 2-frame front-facing wave (SIM-090.2). */
+export type Anim = "stand" | "walk" | "sit" | "type" | "trans" | "wave";
 /** `blink` draws the head layer's closed-eyes frame (VIS-02); it is a flag because it goes with `type`, `sit` or `stand`. */
 export type Pose = { anim: Anim; dir: Direction; frame: number; blink?: boolean };
 export type HairMode = "full" | "trim" | "hidden";
@@ -78,6 +78,20 @@ export function hasTransition(manifest: SpriteManifest | undefined): boolean {
   );
 }
 
+/**
+ * True when `look` can wave: the manifest has its own body `wave.s.0/1`, and the worn top and hand item each have their
+ * own wave frames (the base shirt for `item: null`). Pants are not checked (the legs do not change). An unloaded
+ * uploaded top counts as the base shirt.
+ */
+export function hasWave(look: CharacterLook, manifest: SpriteManifest | undefined): boolean {
+  const both = (prefix: string) => [0, 1].every((f) => own(manifest, `${prefix}.wave.s.${f}`));
+  if (!both("avatar.body")) return false;
+  const l = manifest ? withLoadedItems(look, manifest) : look;
+  if (l.top && !both(l.top.item === null ? "avatar.shirt" : `avatar.top.${l.top.item}`))
+    return false;
+  return l.hand === null || both(`avatar.hand.${l.hand}`);
+}
+
 /** The seated pose of the old front/back views. */
 export function viewPose(view: AvatarView): Pose {
   return { anim: "sit", dir: view === "back" ? "n" : "s", frame: 0 };
@@ -86,7 +100,9 @@ export function viewPose(view: AvatarView): Pose {
 type Candidate = { key: string; flip: boolean };
 
 const poseSuffix = (p: Pose, dir: Direction) =>
-  p.anim === "walk" || p.anim === "type" ? `${p.anim}.${dir}.${p.frame}` : `${p.anim}.${dir}`;
+  p.anim === "walk" || p.anim === "type" || p.anim === "wave"
+    ? `${p.anim}.${dir}.${p.frame}`
+    : `${p.anim}.${dir}`;
 
 /** A key built per direction; the `w` direction tries its own key, then the `e` key mirrored. */
 function perDir(dir: Direction, build: (d: Direction) => string): Candidate[] {

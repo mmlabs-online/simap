@@ -2,6 +2,7 @@ import { characterOps, toFrameOps, type Pose } from "./character";
 import { TILE, type DrawOp, type IdleSeat } from "./placement";
 import type { SeatShape } from "@/lib/seat-sets/shape";
 import type { Direction, SpriteManifest } from "./types";
+import { wavingPose, type Wave } from "./wave";
 
 type FrameOp = Extract<DrawOp, { type: "frame" }>;
 
@@ -47,11 +48,26 @@ export function idlePainters(
   idle: readonly IdleSeat[],
   now: number,
   manifest: SpriteManifest,
+  waves?: ReadonlyMap<string, Wave>,
 ): { id: string; baseY: number; ops: FrameOp[]; alpha: number; mask: DrawOp[] }[] {
   return idle.map((s) => ({
     id: s.seatId,
     baseY: s.y + TILE,
-    ops: toFrameOps(characterOps(s.look, idlePose(s.mode, s.dir, now, s.seed), manifest), s.x, s.y),
+    ops: toFrameOps(
+      characterOps(
+        s.look,
+        wavingPose(
+          idlePose(s.mode, s.dir, now, s.seed),
+          s.look,
+          manifest,
+          waves?.get(s.seatId),
+          now,
+        ),
+        manifest,
+      ),
+      s.x,
+      s.y,
+    ),
     alpha: 1,
     mask: s.mask,
   }));

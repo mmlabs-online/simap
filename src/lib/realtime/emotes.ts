@@ -52,8 +52,8 @@ export function nextEmoteExpiry(live: LiveEmotes): number | null {
   return times.length === 0 ? null : Math.min(...times);
 }
 
-/** The emote drawn at a seat; `seq` makes a repeated identical emote pop again. */
-export type SeatEmote = { emote: Emote; seq: number };
+/** The emote drawn at a seat; `seq` makes a repeated identical emote pop again; `startedAt` (Date clock) is when it began. */
+export type SeatEmote = { emote: Emote; seq: number; startedAt: number };
 
 /** Seat id to live emote, for members present on the map at a seat of this room. */
 export function emoteSeats(
@@ -66,7 +66,7 @@ export function emoteSeats(
   for (const m of members) {
     const e = live[m.memberId];
     if (e && e.expiresAt > now && seatIds.has(m.seatId)) {
-      out[m.seatId] = { emote: e.emote, seq: e.seq };
+      out[m.seatId] = { emote: e.emote, seq: e.seq, startedAt: e.expiresAt - EMOTE_MS };
     }
   }
   return out;

@@ -295,6 +295,24 @@
     "shadow": false,
     "optional": true
   },
+  "avatar.body.wave.s.0": {
+    "group": "avatar",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "avatar.body.wave.s.1": {
+    "group": "avatar",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
   "avatar.face.glasses.e": {
     "group": "avatar",
     "dir": null,
@@ -1534,6 +1552,24 @@
     "optional": true
   },
   "avatar.shirt.walk.w.3": {
+    "group": "avatar",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "avatar.shirt.wave.s.0": {
+    "group": "avatar",
+    "dir": null,
+    "layer": "avatar",
+    "tiles": null,
+    "blocks": false,
+    "shadow": false,
+    "optional": true
+  },
+  "avatar.shirt.wave.s.1": {
     "group": "avatar",
     "dir": null,
     "layer": "avatar",

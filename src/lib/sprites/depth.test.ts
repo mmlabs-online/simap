@@ -15,6 +15,7 @@ import { TILE, type AmbientItem, type IdleSeat } from "./placement";
 import { resolveLook } from "./pixel-look";
 import type { SpriteManifest } from "./types";
 import { walkerOps, type WalkFrame, type Who } from "./walk";
+import type { Wave } from "./wave";
 
 const manifest = JSON.parse(
   readFileSync(new URL("../../../public/sprites/office.json", import.meta.url), "utf8"),
@@ -192,5 +193,49 @@ describe("layerPainters", () => {
     ];
     expect(ids({ ...base, idle: [], walkers: walkerAt(5), remote })).toEqual(["remote:s1", "w1"]);
     expect(ids({ ...base, idle: [], walkers: walkerAt(1), remote })).toEqual(["w1", "remote:s1"]);
+  });
+  describe("wave (SIM-090.2)", () => {
+    const waves = new Map<string, Wave>([["s1", { seq: 1, start: 0, reduced: false }]]);
+    const m = (rest: Motion["rest"], walk: Motion["walk"] = null): Motion => ({
+      ...atSeat("s1", who),
+      rest,
+      walk,
+    });
+    const standing: Motion["rest"] = { kind: "stand", tile: { x: 2, y: 3 }, dir: "e" };
+    const keysOf = (o: Partial<Parameters<typeof layerPainters>[0]>, id: string) =>
+      layerPainters({ ...base, idle: [], walkers: [], ...o })
+        .find((p) => p.id === id)!
+        .ops.flatMap((op) => ("key" in op ? [op.key] : []));
+    const hasWave = (keys: string[]) => keys.some((k) => k.includes(".wave.s."));
+
+    it("a remote standing rest with a wave draws wave keys, then the stand keys after 1.2 s", () => {
+      expect(hasWave(keysOf({ remote: [m(standing)], waves, now: 300 }, "remote:s1"))).toBe(true);
+      expect(keysOf({ remote: [m(standing)], waves, now: 300 }, "remote:s1")).toContain(
+        "avatar.body.wave.s.1",
+      );
+      expect(hasWave(keysOf({ remote: [m(standing)], waves, now: 1200 }, "remote:s1"))).toBe(false);
+      expect(hasWave(keysOf({ remote: [m(standing)], now: 300 }, "remote:s1"))).toBe(false);
+    });
+
+    it("a remote sitting rest draws no wave key (a walk is gated by the same flag as the own walking test)", () => {
+      const sit: Motion["rest"] = { kind: "sit", tile: { x: 2, y: 3 }, dir: "s" };
+      expect(hasWave(keysOf({ remote: [m(sit)], waves, now: 0 }, "remote:s1"))).toBe(false);
+    });
+
+    it("the own resting character waves, the own walking one does not; reduced shows frame 0", () => {
+      const own = (resting: boolean) => ({
+        who,
+        frame: stand(2, 3),
+        seatId: "s1",
+        resting,
+      });
+      expect(hasWave(keysOf({ own: own(true), waves, now: 0 }, "own"))).toBe(true);
+      expect(hasWave(keysOf({ own: own(false), waves, now: 0 }, "own"))).toBe(false);
+      const reduced = new Map<string, Wave>([["s1", { seq: 1, start: 0, reduced: true }]]);
+      for (const now of [0, 300, 4999])
+        expect(keysOf({ own: own(true), waves: reduced, now }, "own")).toContain(
+          "avatar.body.wave.s.0",
+        );
+    });
   });
 });

@@ -1,4 +1,4 @@
-// MetroCity generator (GAME-005 base, GAME-006 seated frames, GAME-007 blink and hair styles, GAME-011 sit<->stand transition; VIS-03). Single home of the measured MetroCity constants. Writes the derive files
+// MetroCity generator (GAME-005 base, GAME-006 seated frames, GAME-007 blink and hair styles, GAME-011 sit<->stand transition, SIM-090.2 wave frames; VIS-03). Single home of the measured MetroCity constants. Writes the derive files
 // (assets/art/derive/metrocity-*.json) and merges the `derived` source and the MetroCity avatar sprites into
 // assets/art/sprite-map.json. Then run `pnpm sprites:derive` and `pnpm format`. Node built-ins only.
 // CLI: `node scripts/sprites/metrocity.mjs`. Measurements and choices: work/tickets/GAME-005, GAME-006 and GAME-007 impl-log.md.
@@ -249,6 +249,60 @@ export const TYPE_GRIDS = {
   },
 };
 
+/** Wave grids (SIM-090.2, front only) in stand-cell coordinates: the character's right arm (viewer's left) is raised, elbow bent, with the hand 2 px further out in frame 1. `-` clears the hanging arm, the sleeve is redrawn from the shoulder. Everything outside WAVE_RECT is the stand cell. */
+/** @type {Record<"body" | "shirt", [Grid, Grid]>} */
+export const WAVE_GRIDS = {
+  body: [
+    {
+      at: [2, 13],
+      rows: [
+        "...ooo....",
+        "..olmmo...",
+        "..olmmo...",
+        "..olmmo...",
+        "...olmo...",
+        "...olmo...",
+        "...olmo...",
+        "...omdo...",
+        "...omdo---",
+        "...oooo---",
+        ".......---",
+        "........--",
+      ],
+    },
+    {
+      at: [2, 13],
+      rows: [
+        ".ooo......",
+        "olmmo.....",
+        "olmmo.....",
+        "olmmo.....",
+        "..olmo....",
+        "..olmo....",
+        "...olmo...",
+        "...omdo...",
+        "...omdo---",
+        "...oooo---",
+        ".......---",
+        "........--",
+      ],
+    },
+  ],
+  shirt: [
+    { at: [8, 19], rows: [".oo.", ".ll.", ".mm.", ".ooo"] },
+    { at: [8, 19], rows: [".oo.", ".ll.", ".mm.", ".ooo"] },
+  ],
+};
+/** Union box `[x, y, w, h]` of the wave grids: the only pixels that differ from `stand.s`. */
+export const WAVE_RECT = (() => {
+  const gs = [...WAVE_GRIDS.body, ...WAVE_GRIDS.shirt];
+  const x0 = Math.min(...gs.map((g) => g.at[0]));
+  const y0 = Math.min(...gs.map((g) => g.at[1]));
+  const x1 = Math.max(...gs.map((g) => g.at[0] + g.rows[0].length));
+  const y1 = Math.max(...gs.map((g) => g.at[1] + g.rows.length));
+  return /** @type {[number, number, number, number]} */ ([x0, y0, x1 - x0, y1 - y0]);
+})();
+
 /** Blink grids (GAME-007) in head-cell coordinates: the eye (white and pupil) closes to a 1 px lid line, the rest of the eye box becomes skin. `n` shows no eyes (a copy of the head), `w` mirrors `e`. */
 const BLINK_E = { at: [18, 14], rows: ["mm", "oo", "mm"] };
 /** @type {Record<"s" | "e" | "n" | "w", Grid | null>} */
@@ -271,13 +325,18 @@ export const TRANS_KEYS = ["body", "shirt"].flatMap((l) =>
   DIRS.map((d) => `avatar.${l}.trans.${d}`),
 );
 
+/** The wave keys (SIM-090.2): body and shirt `wave.s.0/1`, front only. */
+export const WAVE_KEYS = ["body", "shirt"].flatMap((l) =>
+  [0, 1].map((f) => `avatar.${l}.wave.s.${f}`),
+);
+
 /** The blink head keys (GAME-007), one per direction. */
 export const BLINK_KEYS = DIRS.map((d) => `avatar.head.blink.${d}`);
 
 /** Every MetroCity key of the atlas, in key order. */
 export const METROCITY_KEYS = (() => {
   /** @type {string[]} */
-  const keys = ["avatar.shadow", ...SEATED_KEYS, ...TRANS_KEYS];
+  const keys = ["avatar.shadow", ...SEATED_KEYS, ...TRANS_KEYS, ...WAVE_KEYS];
   for (const l of ["body", "shirt"])
     for (const d of DIRS) {
       keys.push(`avatar.${l}.stand.${d}`);
@@ -404,8 +463,28 @@ export function deriveSpecs() {
       });
     }
   });
+  // Wave (SIM-090.2): the front stand cell with the raised arm painted; row 0 = body, row 1 = shirt, column = frame.
+  const wave = [0, 1].flatMap((f) => [
+    {
+      at: [f * CELL, 0],
+      src: SOURCES.body,
+      rect: cellRect(DIR_COLUMNS.s + STAND_SRC, SKIN_ROW),
+      steps: [
+        { clear: [BX, BY, BW, NECK_Y.s - BY] },
+        { map: SKIN_MAP, strict: true },
+        paintStep(WAVE_GRIDS.body[f]),
+      ],
+    },
+    {
+      at: [f * CELL, CELL],
+      src: SOURCES.outfit,
+      rect: cellRect(DIR_COLUMNS.s + STAND_SRC, 0),
+      steps: [{ map: SHIRT_MAP, strict: true }, paintStep(WAVE_GRIDS.shirt[f])],
+    },
+  ]);
   const w = FRAME_SRC.length * CELL;
   return {
+    "metrocity-wave.json": spec("metrocity-wave", [2 * CELL, 2 * CELL], wave),
     "metrocity-sit-body.json": spec("metrocity-sit-body", [3 * CELL, 4 * CELL], sit.body),
     "metrocity-sit-shirt.json": spec("metrocity-sit-shirt", [3 * CELL, 4 * CELL], sit.shirt),
     "metrocity-body.json": spec("metrocity-body", [w, 4 * CELL], body),
@@ -420,7 +499,7 @@ export function deriveSpecs() {
 export function spriteMapEntries() {
   const source = {
     files: Object.fromEntries(
-      ["body", "head", "shirt", "hair", "shadow", "sit-body", "sit-shirt"].map((n) => [
+      ["body", "head", "shirt", "hair", "shadow", "sit-body", "sit-shirt", "wave"].map((n) => [
         `metrocity-${n}`,
         `assets/art/derived/metrocity-${n}.png`,
       ]),
@@ -467,6 +546,13 @@ export function spriteMapEntries() {
       anchor: [0, TRANS_LIFT[d]],
     });
     put(trans("shirt"), "metrocity-sit-shirt", tRect, { anchor: [0, TRANS_LIFT[d]] });
+    if (d === "s")
+      for (const f of [0, 1]) {
+        put(`avatar.body.wave.s.${f}`, "metrocity-wave", [f * CELL, 0, CELL, CELL], {
+          head: [BX, BY],
+        });
+        put(`avatar.shirt.wave.s.${f}`, "metrocity-wave", [f * CELL, CELL, CELL, CELL]);
+      }
     HAIR_STYLE_IDS.forEach((s, i) => {
       put(`avatar.hair.${s}.${d}`, "metrocity-hair", [r * CELL + BX, i * CELL + BY, BW, BH], {
         anchor: [-BX, -BY],

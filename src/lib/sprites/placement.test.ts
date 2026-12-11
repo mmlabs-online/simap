@@ -1029,7 +1029,11 @@ describe("presence per seat shape", () => {
     x: number,
     y: number,
     shape: SeatShape | undefined,
-    opts: { presence?: Record<string, "present" | "away">; idle?: boolean } = {},
+    opts: {
+      presence?: Record<string, "present" | "away">;
+      idle?: boolean;
+      waving?: ReadonlySet<string>;
+    } = {},
   ) =>
     buildDrawList(
       room({ seats: [{ ...place("s1", sprite, x, y, rotation), code: "A1" }] }),
@@ -1085,6 +1089,20 @@ describe("presence per seat shape", () => {
       ops.find((o) => o.type === "frame" && o.key.startsWith("avatar.body."));
     expect(bodyOf(standard)).toMatchObject({ key: "avatar.body.sit.n" });
     expect(bodyOf(desk)).toMatchObject({ key: "avatar.body.stand.n", x: bodyOf(standard)!.x });
+  });
+
+  it("waving (SIM-090.2): a desk-only seat draws the still wave frame 0, a Standard seat keeps its pose, headY is unchanged", () => {
+    const waving = new Set(["s1"]);
+    const keys = (list: ReturnType<typeof draw>) =>
+      avatarOps(list).map((o) => (o.type === "frame" ? o.key : ""));
+    const desk = draw("desk.single", 0, 3, 2, DESK, { waving });
+    expect(keys(desk)).toContain("avatar.body.wave.s.0");
+    expect(keys(desk)).toContain("avatar.shirt.wave.s.0");
+    expect(keys(desk).some((k) => k.includes("stand"))).toBe(false);
+    expect(desk.seats[0].headY).toBe(draw("desk.single", 0, 3, 2, DESK).seats[0].headY);
+    const standard = draw("desk.single", 0, 3, 2, STANDARD_SEAT_SHAPE, { waving });
+    expect(keys(standard)).toEqual(keys(draw("desk.single", 0, 3, 2, STANDARD_SEAT_SHAPE)));
+    expect(keys(draw("desk.single", 0, 3, 2, DESK))).not.toContain("avatar.body.wave.s.0");
   });
 
   it("desk-only present with a Monitor: idle entry and one screen op; away: no avatar, no screen, no idle", () => {

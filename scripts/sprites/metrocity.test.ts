@@ -26,11 +26,16 @@ import {
   TRANS_KEYS,
   TRANS_LIFT,
   TYPE_GRIDS,
+  WAVE_GRIDS,
+  WAVE_KEYS,
+  WAVE_RECT,
   mirrorPaint,
   SHADOW_COLOUR,
   SHADOW_MAP,
   SHIRT_MAP,
   SKIN_MAP,
+  SKIN_ROW,
+  SOURCES,
   STAND_SRC,
   WALK_SRC,
   deriveSpecs,
@@ -86,7 +91,7 @@ describe("metrocity generator", () => {
     expect(HAIR_STYLE_IDS.length).toBeGreaterThanOrEqual(6);
     expect(HAIR_STYLE_IDS).toEqual(HAIR_STYLE_IDS.map((_, i) => i + 1));
     expect(Object.keys(HAIR_ROWS).map(Number)).toEqual(HAIR_STYLE_IDS);
-    expect(METROCITY_KEYS).toHaveLength(73 + 8 + 4 + 4 * (HAIR_STYLE_IDS.length - 3));
+    expect(METROCITY_KEYS).toHaveLength(73 + 8 + 4 + 4 + 4 * (HAIR_STYLE_IDS.length - 3));
     expect(BLINK_KEYS).toEqual(DIRS.map((d) => `avatar.head.blink.${d}`));
     for (const k of BLINK_KEYS) expect(METROCITY_KEYS, k).toContain(k);
     for (const s of HAIR_STYLE_IDS)
@@ -175,7 +180,7 @@ describe("metrocity generator", () => {
     });
   });
 
-  type Cell = { at: number[]; rect: number[]; steps: Record<string, any>[] };
+  type Cell = { at: number[]; src?: string; rect: number[]; steps: Record<string, any>[] };
   const sitCells = (layer: "body" | "shirt") =>
     deriveSpecs()[`metrocity-sit-${layer}.json`].cells as Cell[];
 
@@ -233,6 +238,46 @@ describe("metrocity generator", () => {
       expect(sprites[`avatar.shirt.trans.${d}`].anchor).toEqual([0, TRANS_LIFT[d]]);
       expect(sprites[`avatar.shirt.trans.${d}`]).not.toHaveProperty("head");
     }
+  });
+
+  it("WAVE_KEYS are 4 and in METROCITY_KEYS; the wave cells cut the s stand cell; body entries carry head [BX, BY] and no anchor, like stand.s", () => {
+    expect(WAVE_KEYS).toHaveLength(4);
+    for (const k of WAVE_KEYS) expect(METROCITY_KEYS, k).toContain(k);
+    const spec = deriveSpecs()["metrocity-wave.json"];
+    expect(spec.out.size).toEqual([64, 64]);
+    expect(spec.cells).toHaveLength(4);
+    for (const c of spec.cells as Cell[]) {
+      const body = c.at[1] === 0;
+      expect(c.rect).toEqual([(DIR_COLUMNS.s + STAND_SRC) * 32, body ? SKIN_ROW * 32 : 0, 32, 32]);
+      expect(c.src).toBe(body ? SOURCES.body : SOURCES.outfit);
+      expect(c.steps.at(-1)).toHaveProperty("paint");
+    }
+    const sprites = spriteMapEntries().sprites;
+    for (const f of [0, 1]) {
+      expect(sprites[`avatar.body.wave.s.${f}`]).toMatchObject({
+        sheet: "metrocity-wave",
+        rect: [f * 32, 0, 32, 32],
+        head: [HEAD_BOX[0], HEAD_BOX[1]],
+      });
+      expect(sprites[`avatar.body.wave.s.${f}`]).not.toHaveProperty("anchor");
+      expect(sprites[`avatar.shirt.wave.s.${f}`].rect).toEqual([f * 32, 32, 32, 32]);
+      expect(sprites[`avatar.shirt.wave.s.${f}`]).not.toHaveProperty("head");
+    }
+  });
+
+  it("WAVE_RECT is the union box of the wave grids and every grid letter is a PAINT_PALETTE letter, '.' or '-'", () => {
+    const [x, y, w, h] = WAVE_RECT;
+    const grids = [...WAVE_GRIDS.body, ...WAVE_GRIDS.shirt];
+    expect(Math.min(...grids.map((g) => g.at[0]))).toBe(x);
+    expect(Math.min(...grids.map((g) => g.at[1]))).toBe(y);
+    expect(Math.max(...grids.map((g) => g.at[0] + g.rows[0].length))).toBe(x + w);
+    expect(Math.max(...grids.map((g) => g.at[1] + g.rows.length))).toBe(y + h);
+    for (const g of grids) {
+      expect(new Set(g.rows.map((r) => r.length)).size).toBe(1);
+      for (const c of g.rows.join(""))
+        expect(c === "." || c === "-" || c in PAINT_PALETTE).toBe(true);
+    }
+    expect(WAVE_GRIDS.body[0].rows).not.toEqual(WAVE_GRIDS.body[1].rows);
   });
 
   it("trans cell = stand cell, body clears the head, TRANS_CUT removed, one shift of TRANS_DROP above it; sit and type cells keep their column", () => {
