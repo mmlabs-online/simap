@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | db, api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | M-127 |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-11T08:21Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -61,3 +61,4 @@ layout, recording every attempt.
 
 ## Handoff
 - 2026-12-11 — claude (batch 2026-12-11-1) — plan approved (D191); waiting for SIM-119.1 (PR #441, High) to merge before build. Claim released.
+- 2026-12-11 — claude (batch 2026-12-11-1) — DONE. Slice A implemented: migration `20261211170000_ai_layout_runs.sql` (runs + leases), lease, run recording, POST size, `LayoutAi.suggestSize`, size prompt. The PUT size route moved to SIM-119.4c (plan fallback), so AC3 is open there. Review PASS. Security audit: no 🔴/🟡; its 3 🟢 notes were applied (prompt delimiting, bidi strip, body cap). Agent calls: consult 2, planner 1, implementer 2, reviewer 1, security 1. Tier high, so Ming merges. Local dev DB note: a DB that applied the old `20261211130000` must be recreated before `pnpm migrate`.
