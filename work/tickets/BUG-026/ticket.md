@@ -3,19 +3,19 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | BACKLOG |
+| State | PLANNING |
 | Severity | S2 |
 | Priority | P1 |
 | Size | S |
 | Areas | ui, ux |
-| Gate | none |
+| Gate | plan-approval |
 | Found in | unknown (main after #429) |
 | Introduced in | SIM-201 (#429, 83b72427) — by design of the OQ-213 default |
 | Depends on | SIM-201 |
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-11 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-11T02:43:48Z |
 | PR | — |
 
 ## Report
