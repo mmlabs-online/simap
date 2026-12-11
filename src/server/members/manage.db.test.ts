@@ -451,12 +451,13 @@ describe("members (db): device visibility", () => {
     const { orgId, scope } = newOrg();
     const a = await addMember(pool, orgId);
     const b = await addMember(pool, orgId);
-    await pool.query("update members set display_name = $2, employee_code = 'E-A' where id = $1", [
-      a,
-      "Nguyễn Văn Ân",
-    ]);
+    // Fixed emails: the random fixture uuid email can contain "e-a" and collide with the `q: "E-A"` filter (BUG-029).
     await pool.query(
-      "update members set display_name = 'Bình', employee_code = 'E-B' where id = $1",
+      "update members set display_name = $2, employee_code = 'E-A', email = 'a.vis@simap.example' where id = $1",
+      [a, "Nguyễn Văn Ân"],
+    );
+    await pool.query(
+      "update members set display_name = 'Bình', employee_code = 'E-B', email = 'b.vis@simap.example' where id = $1",
       [b],
     );
     const room = await addRoom(pool, orgId, "C1");
@@ -503,6 +504,44 @@ describe("members (db): device visibility", () => {
       const m = await listMembers(pool, w.scope, w.aSub, "manager", { ...f, ...filter });
       expect(u.items.map((i) => i.id)).toEqual(m.items.map((i) => i.id));
       expect(u.nextCursor).toEqual(m.nextCursor);
+    }
+  });
+
+  it("q matches another member's email for a manager but not for a user (D69)", async () => {
+    const w = await visWorld();
+    await pool.query("update members set email = 'e-a@simap.example' where id = $1", [w.b]);
+    const q = { ...f, q: "E-A" };
+    const u = await listMembers(pool, w.scope, w.aSub, "user", q);
+    const m = await listMembers(pool, w.scope, w.aSub, "manager", q);
+    expect(u.items.map((i) => i.id)).toEqual([w.a]);
+    expect(m.items.map((i) => i.id).sort()).toEqual([w.a, w.b].sort());
+  });
+
+  it("paging with tied display names is total and complete", async () => {
+    const { orgId, scope } = newOrg();
+    const ids: string[] = [];
+    for (const name of ["Bình", "Bình", "bình", "Bình"]) {
+      const id = await addMember(pool, orgId);
+      await pool.query("update members set display_name = $2 where id = $1", [id, name]);
+      ids.push(id);
+    }
+    const sub = await subOf(ids[0]);
+    const { decodeMemberCursor } = await import("@/lib/members/cursor");
+    for (const tier of ["user", "manager"] as const) {
+      const seen: string[] = [];
+      let cursor: { k: string; id: string } | undefined;
+      for (let i = 0; i < 10; i++) {
+        const page = await listMembers(pool, scope, sub, tier, {
+          status: "all",
+          limit: 1,
+          ...(cursor && { cursor }),
+        });
+        seen.push(...page.items.map((m) => m.id));
+        if (!page.nextCursor) break;
+        cursor = decodeMemberCursor(page.nextCursor)!;
+      }
+      // all share lower(name) "bình", so the order is id ascending
+      expect(seen).toEqual([...ids].sort());
     }
   });
 
