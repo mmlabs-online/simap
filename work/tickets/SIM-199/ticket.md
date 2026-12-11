@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-11 |
-| Claimed by | claude@2026-12-11T02:23:26Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/431 |
 
 ## Goal
 Members see, on one page, how cookies are earned and what costs cookies in their org right now.
