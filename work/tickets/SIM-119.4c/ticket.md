@@ -44,6 +44,8 @@ fallback (batch 2026-12-11-1).
 
 ## Notes / answers from Ming
 - Plan defaults already approved under SIM-119.4 (D191). Only the split is new.
+- Plan approved (2026-12-11, batch 2026-12-11-2): defaults 1–6 accepted (D192).
+- Merge approved (2026-12-11, batch 2026-12-11-2).
 
 ## Handoff
 - 2026-12-11 — claude — BACKLOG; created from the SIM-119.4 size fallback (batch 2026-12-11-1).
