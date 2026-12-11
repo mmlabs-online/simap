@@ -1,5 +1,5 @@
 import { STANDARD_SEAT_SHAPE, anchorKey, type SeatShapeRef } from "@/lib/seat-sets/shape";
-import type { FloorZone, RoomLayout, Rotation } from "@/lib/sprites/layout";
+import type { RoomLayout, Rotation } from "@/lib/sprites/layout";
 import { nextRotationOf, registrySpecs, type ItemSpecLookup } from "@/lib/sprites/item-spec";
 import {
   LAYOUT_LIMITS,

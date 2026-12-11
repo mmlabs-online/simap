@@ -20,3 +20,12 @@ Checks: format:check clean; typecheck clean; check:layers no violations (2244 fi
 Out-of-plan files: none.
 Follow-ups: the existing SIM-112 audit test in `layout.db.test.ts` reads audit rows without `order by` (flaky).
 Scope self-check: only plan files changed; no migration; no 401/403 outside withAuth.
+
+## Post-PASS polish
+
+Review nits and review-security note 10:
+- `src/lib/layout-editor/draft.ts`: removed the unused `FloorZone` import.
+- `size/route.ts`: the "2,000 code points" comment now sits above `BODY_MAX`; `SAVE_BODY_MAX` has its own comment.
+- `size-routes.test.ts`: the over-cap PUT body is valid JSON padded by a string field, so only the size cap rejects it.
+- `src/server/layout/resize.ts`: the same-size no-op now needs `read.saved`.
+- `resize.db.test.ts`: new test. A stored grid of 100x100 (over the 64 limit, allowed by the DB checks) reads as unsaved. A same-size PUT is now refused with 409 `layout_out_of_bounds` and nothing is written. A write that makes such a room read as saved is not reachable, because any size that passes the rules also differs from an invalid stored size.

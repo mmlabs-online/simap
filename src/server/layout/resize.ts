@@ -61,7 +61,7 @@ export async function saveRoomSize(
       if (w < min.w || h < min.h) {
         throw new Abort({ ok: false, status: 409, code: "layout_out_of_bounds", min });
       }
-      if (w === room.grid_w && h === room.grid_h) {
+      if (read.saved && w === room.grid_w && h === room.grid_h) {
         return { w, h, layoutVersion: room.layout_version, changed: false };
       }
 

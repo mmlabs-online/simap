@@ -156,7 +156,7 @@ describe("AI size routes", () => {
       for (const r of [
         await PUT(req("PUT", "{"), route()),
         await PUT(req("PUT", "{}", "text/plain"), route()),
-        await PUT(req("PUT", "x".repeat(1025)), route()),
+        await PUT(req("PUT", JSON.stringify({ ...body, pad: "x".repeat(1025) })), route()),
       ]) {
         expect(r.status).toBe(400);
         expect(await r.json()).toEqual({ error: { code: "invalid_request" } });

@@ -12,8 +12,9 @@ import { readJson } from "@/server/request/read-json";
 export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "no-store" };
-/** 2,000 code points of up to 4 UTF-8 bytes each, plus the JSON wrapper. */
+/** {w,h,baseVersion} is about 60 bytes; 1 KiB is a generous cap. */
 const SAVE_BODY_MAX = 1024;
+/** 2,000 code points of up to 4 UTF-8 bytes each, plus the JSON wrapper. */
 const BODY_MAX = AI_PROMPT_MAX * 4 + 256;
 
 function withBody(body: ApiErrorBody, status: number): Response {

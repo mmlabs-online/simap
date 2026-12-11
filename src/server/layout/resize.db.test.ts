@@ -157,6 +157,17 @@ describe("saveRoomSize (D116)", () => {
     expect(await audits(r.orgId)).toHaveLength(0);
   });
 
+  it("same size on a stored grid that reads as unsaved is not a no-op: refused, nothing written", async () => {
+    const r = await room({ w: 100, h: 100, version: 3 });
+    const before = await state(r.roomId);
+    expect(await put(r, 100, 100, 3)).toMatchObject({
+      ok: false,
+      status: 409,
+      code: "layout_out_of_bounds",
+    });
+    expect(await state(r.roomId)).toEqual(before);
+  });
+
   it("floor_zones: full-room zone stretched, partial clipped, outside zone dropped", async () => {
     const r = await room({ w: 10, h: 8 }, [
       { sprite: "floor.wood", x: 0, y: 0, w: 10, h: 8 },
