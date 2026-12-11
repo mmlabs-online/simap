@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readAiSizeResponse } from "./api";
+import { readAiSizeResponse, readAiSizeSaveResponse } from "./api";
 
 const ID = "0b3f2c1e-5d4a-4b8e-9c7a-1f2e3d4c5b6a";
 const size = {
@@ -27,5 +27,26 @@ describe("readAiSizeResponse", () => {
   });
   it("drops extra keys", () => {
     expect(readAiSizeResponse({ ...size, extra: 1 })).toEqual(size);
+  });
+});
+
+describe("readAiSizeSaveResponse", () => {
+  const ok = { w: 12, h: 9, layoutVersion: 4, changed: true };
+  it("accepts the route body", () => {
+    expect(readAiSizeSaveResponse(ok)).toEqual(ok);
+    expect(readAiSizeSaveResponse({ ...ok, layoutVersion: 0, changed: false })).not.toBeNull();
+  });
+  it("rejects bad shapes", () => {
+    const { changed: _c, ...noChanged } = ok;
+    const bads = [
+      noChanged,
+      { ...ok, changed: "true" },
+      { ...ok, w: 0 },
+      { ...ok, layoutVersion: -1 },
+      { ...ok, h: 1.5 },
+      [],
+      null,
+    ];
+    for (const b of bads) expect(readAiSizeSaveResponse(b)).toBeNull();
   });
 });
