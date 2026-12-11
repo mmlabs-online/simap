@@ -2,7 +2,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { draftFromLayout } from "@/lib/layout-editor/draft";
 import { apiErrorMessage } from "../copy/api";
+import { layoutAiCopy } from "../copy/layout-ai";
 import { roomlayoutCopy } from "../copy/roomlayout";
+import type { AiButtonState } from "@/lib/layout-editor/ai-gate";
 import { catalogPalette, seatSetPalette } from "@/lib/layout-editor/palette";
 import type { MapItemDto } from "@/lib/map-items/types";
 import { EditorInspector } from "./EditorInspector";
@@ -106,9 +108,73 @@ describe("editor views", () => {
         onBack={noop}
         onUndo={noop}
         onSave={noop}
+        ai={{ state: { kind: "enabled" }, onOpen: noop, onSettings: noop, onRetry: noop }}
         {...over}
       />,
     );
+  const aiToolbar = (state: AiButtonState) =>
+    toolbar({ ai: { state, onOpen: noop, onSettings: noop, onRetry: noop } });
+  const ai = layoutAiCopy.button;
+
+  it("toolbar AI button: enabled, after Undo, no reason", () => {
+    const html = toolbar();
+    expect(html).toContain(ai.label);
+    expect(html.indexOf(copy.undo)).toBeLessThan(html.indexOf(ai.label));
+    const btn = /<button[^>]*>Generate with AI<\/button>/.exec(html)?.[0] ?? "";
+    expect(btn).not.toContain(`disabled=""`);
+    expect(btn).not.toContain("aria-describedby");
+    expect(html).not.toContain("editor-ai-reason");
+  });
+
+  it("one reason per disabled kind with aria-describedby", () => {
+    const reasons = [
+      "read_only",
+      "checking",
+      "setting_error",
+      "setting_off",
+      "occupied",
+      "running",
+      "saving",
+      "unsaved",
+    ] as const;
+    for (const reason of reasons) {
+      const html = aiToolbar({ kind: "disabled", reason });
+      const btn = /<button[^>]*>Generate with AI<\/button>/.exec(html)?.[0] ?? "";
+      expect(btn, reason).toContain('disabled=""');
+      expect(btn, reason).toContain('aria-describedby="editor-ai-reason"');
+      expect(html, reason).toContain(`id="editor-ai-reason"`);
+      expect(html, reason).toContain(ai.reasons[reason]);
+    }
+  });
+
+  it("setting_off shows the Settings link; reentry text; setting_error shows Retry", () => {
+    const off = aiToolbar({ kind: "disabled", reason: "setting_off" });
+    expect(off).toContain(ai.settingsLink);
+    expect(off).not.toContain(ai.retry);
+    const re = aiToolbar({ kind: "disabled", reason: "setting_off", reentry: true });
+    expect(re).toContain(ai.reasons.setting_reentry);
+    expect(re).not.toContain(ai.reasons.setting_off);
+    const err = aiToolbar({ kind: "disabled", reason: "setting_error" });
+    expect(err).toContain(ai.retry);
+    expect(err).not.toContain(ai.settingsLink);
+    expect(aiToolbar({ kind: "disabled", reason: "unsaved" })).not.toContain(ai.retry);
+  });
+
+  it("Save block and AI reason render together with distinct ids", () => {
+    const html = toolbar({
+      saveBlock: "unplaced",
+      ai: {
+        state: { kind: "disabled", reason: "unsaved" },
+        onOpen: noop,
+        onSettings: noop,
+        onRetry: noop,
+      },
+    });
+    expect(html).toContain('id="editor-save-reason"');
+    expect(html).toContain('id="editor-ai-reason"');
+    expect(html).toContain(copy.saveBlock.unplaced);
+    expect(html).toContain(ai.reasons.unsaved);
+  });
 
   it("toolbar shows the Save block reason, the dirty indicator, disabled Undo when canUndo is false", () => {
     const html = toolbar({ saveBlock: "unplaced", dirty: true });
