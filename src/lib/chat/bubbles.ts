@@ -4,7 +4,9 @@ import type { ChatMessageDto } from "./types";
 export const BUBBLE_MS = 5000;
 export const BUBBLE_CHARS = 40;
 
-export type Bubble = { text: string; expiresAt: number };
+export type Bubble = { text: string; image: boolean; expiresAt: number };
+/** What the map shows for a seat: the text, or the "Image" label when `image` (never the picture, D44). */
+export type SeatBubble = { text: string; image: boolean };
 /** One bubble per member id. */
 export type Bubbles = Readonly<Record<string, Bubble>>;
 
@@ -23,10 +25,18 @@ export function applyArrival(
 ): Bubbles {
   let next = bubbles;
   for (const m of messages) {
-    if (m.deleted || m.body === null) continue;
+    if (m.deleted) continue;
+    if (m.image) {
+      next = {
+        ...next,
+        [m.author.memberId]: { text: "", image: true, expiresAt: now + BUBBLE_MS },
+      };
+      continue;
+    }
+    if (m.body === null) continue;
     const text = bubbleText(m.body);
     if (text === "") continue;
-    next = { ...next, [m.author.memberId]: { text, expiresAt: now + BUBBLE_MS } };
+    next = { ...next, [m.author.memberId]: { text, image: false, expiresAt: now + BUBBLE_MS } };
   }
   return next;
 }
@@ -44,17 +54,18 @@ export function nextExpiry(bubbles: Bubbles): number | null {
   return times.length === 0 ? null : Math.min(...times);
 }
 
-/** Seat id to text, for members present on the map at a seat of this room, with a live bubble. */
+/** Seat id to bubble, for members present on the map at a seat of this room, with a live bubble. */
 export function bubbleSeats(
   bubbles: Bubbles,
   members: readonly Pick<RoomPresenceMember, "memberId" | "seatId">[],
   seatIds: ReadonlySet<string>,
   now: number,
-): Record<string, string> {
-  const out: Record<string, string> = {};
+): Record<string, SeatBubble> {
+  const out: Record<string, SeatBubble> = {};
   for (const m of members) {
     const b = bubbles[m.memberId];
-    if (b && b.expiresAt > now && seatIds.has(m.seatId)) out[m.seatId] = b.text;
+    if (b && b.expiresAt > now && seatIds.has(m.seatId))
+      out[m.seatId] = { text: b.text, image: b.image };
   }
   return out;
 }

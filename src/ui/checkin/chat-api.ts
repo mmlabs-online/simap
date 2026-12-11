@@ -138,6 +138,37 @@ export function createChatApi(fetcher: ApiFetch) {
         },
         messageOf,
       ),
+    /**
+     * Posts a prepared image as its own message. A re-send with the same `requestId` returns the stored message (200).
+     * The `apiFetch` re-send on 401/403 repeats the same body and request id, which is safe by R7 (auth codes come from
+     * `withAuth` before any write).
+     */
+    postImage: (roomId: string, bytes: Uint8Array, mime: string, requestId: string) =>
+      call(
+        `/api/rooms/${encodeURIComponent(roomId)}/chat/images?requestId=${encodeURIComponent(requestId)}`,
+        {
+          method: "POST",
+          headers: { "content-type": mime },
+          body: bytes as Uint8Array<ArrayBuffer>,
+        },
+        messageOf,
+      ),
+    /** The bytes of an image message, or null when it is gone or not a PNG or JPEG. Never throws. */
+    image: async (roomId: string, messageId: string): Promise<Blob | null> => {
+      try {
+        const res = await fetcher(
+          `/api/rooms/${encodeURIComponent(roomId)}/chat/images/${encodeURIComponent(messageId)}`,
+          { method: "GET" },
+        );
+        if (!res.ok) return null;
+        const blob = await res.blob();
+        return blob.type.startsWith("image/png") || blob.type.startsWith("image/jpeg")
+          ? blob
+          : null;
+      } catch {
+        return null;
+      }
+    },
     /** Active members of the org for @ suggestions (`q` is the text after the "@"). */
     mentionable: (q: string, signal?: AbortSignal) =>
       call<MentionableMember[]>(

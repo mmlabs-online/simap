@@ -4,6 +4,7 @@ import {
   composerCheck,
   composerKeyAction,
   composerMode,
+  composerSendable,
   parseRetryAfter,
   retryLeftS,
   type KeyInfo,
@@ -96,5 +97,23 @@ describe("composerMode", () => {
     expect(composerMode(base)).toBe("compose");
     expect(composerMode({ ...base, access: "super_admin" })).toBe("readOnly");
     expect(composerMode({ ...base, canPost: false })).toBe("needsCheckin");
+  });
+});
+
+describe("composerSendable", () => {
+  it("text only works as before", () => {
+    expect(composerSendable(composerCheck("hi"), "none")).toBe(true);
+    expect(composerSendable(composerCheck("  "), "none")).toBe(false);
+  });
+  it("a ready image sends alone or with valid text, not with over-limit text", () => {
+    expect(composerSendable(composerCheck(""), "ready")).toBe(true);
+    expect(composerSendable(composerCheck("  \n"), "ready")).toBe(true);
+    expect(composerSendable(composerCheck("hi"), "ready")).toBe(true);
+    expect(composerSendable(composerCheck("a".repeat(501)), "ready")).toBe(false);
+    expect(composerSendable(composerCheck("a\u0007b"), "ready")).toBe(false);
+  });
+  it("a preparing image blocks sending", () => {
+    expect(composerSendable(composerCheck(""), "preparing")).toBe(false);
+    expect(composerSendable(composerCheck("hi"), "preparing")).toBe(false);
   });
 });

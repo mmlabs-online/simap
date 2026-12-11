@@ -71,6 +71,7 @@ import { RequestSeatCardContainer } from "./RequestSeatCardContainer";
 import { CheckinSidePanel, type SidePanelTab } from "./CheckinSidePanel";
 import { CHECKIN_MAP, CheckinView, type CheckinViewState } from "./CheckinView";
 import { ChatComposer } from "./ChatComposer";
+import { ChatDropZone } from "./ChatDropZone";
 import { LookPreview } from "../portal/LookPreview";
 import { checkinPopupCopy } from "../copy/checkin-popup";
 import { createPresenceApi } from "./presence-api";
@@ -701,36 +702,43 @@ function CheckinPageInner() {
             unread={chatPanel.unread}
             present={members === null ? undefined : members.length}
             chat={
-              <RoomChat
-                {...chatPanel.view}
-                thank={thanks.control}
-                photoUrl={(a) => {
-                  const r = chatPhotos.byId.get(a.memberId);
-                  return r ? photoUrl(r) : null;
-                }}
-                atlas={atlas}
-                now={new Date()}
-                hint={<ChatPushHint />}
-                composer={
-                  <ChatComposer
-                    {...chatPanel.composer}
-                    atlas={atlas}
-                    mentionPhotoUrl={(id) => {
-                      const r = chatPhotos.byId.get(id);
-                      return r ? photoUrl(r) : null;
-                    }}
-                    checkIn={
-                      flow.button.action.kind === "checkin"
-                        ? {
-                            onPress: flow.button.onPress,
-                            busy: flow.button.busy,
-                            errorCode: flow.button.errorCode,
-                          }
-                        : null
-                    }
-                  />
-                }
-              />
+              <ChatDropZone
+                shown={tab === "chat"}
+                enabled={chatPanel.composer.mode === "compose"}
+                onFile={(f) => void chatPanel.composer.image.attach(f)}
+                onRefuse={chatPanel.composer.image.refuse}
+              >
+                <RoomChat
+                  {...chatPanel.view}
+                  thank={thanks.control}
+                  photoUrl={(a) => {
+                    const r = chatPhotos.byId.get(a.memberId);
+                    return r ? photoUrl(r) : null;
+                  }}
+                  atlas={atlas}
+                  now={new Date()}
+                  hint={<ChatPushHint />}
+                  composer={
+                    <ChatComposer
+                      {...chatPanel.composer}
+                      atlas={atlas}
+                      mentionPhotoUrl={(id) => {
+                        const r = chatPhotos.byId.get(id);
+                        return r ? photoUrl(r) : null;
+                      }}
+                      checkIn={
+                        flow.button.action.kind === "checkin"
+                          ? {
+                              onPress: flow.button.onPress,
+                              busy: flow.button.busy,
+                              errorCode: flow.button.errorCode,
+                            }
+                          : null
+                      }
+                    />
+                  }
+                />
+              </ChatDropZone>
             }
             whosHere={
               <WhosHere

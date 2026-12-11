@@ -1,5 +1,6 @@
 "use client";
 
+import type { SeatBubble } from "@/lib/chat/bubbles";
 import { useLayoutEffect } from "react";
 import { applyFollow, type FollowEls, type FollowPoint } from "@/lib/sprites/follow";
 import type { Emote } from "@/lib/realtime/emotes";
@@ -30,7 +31,7 @@ export function FollowTags({
   seats: readonly {
     id: string;
     name: string;
-    bubble?: string;
+    bubble?: SeatBubble;
     status?: PresenceStatus;
     emote?: { emote: Emote; seq: number };
   }[];
@@ -44,7 +45,7 @@ export function FollowTags({
   return (
     <>
       {seats.map((s) => {
-        const width = s.bubble ? bubbleWidth(s.bubble) : 0;
+        const width = s.bubble ? bubbleWidth(s.bubble.text, s.bubble.image) : 0;
         const tagW = tagWidth(s.name).width;
         const pillW = s.status ? pillWidth(presenceCopy.status.pill[s.status]) : 0;
         return (
@@ -95,7 +96,7 @@ export function FollowTags({
                 className="pointer-events-none absolute top-0 left-0 z-20 flex invisible -translate-y-full flex-col"
                 style={{ width }}
               >
-                <CloudBody text={s.bubble} />
+                <CloudBody text={s.bubble.text} image={s.bubble.image} />
                 <CloudTail x={Math.max(16, Math.min(width / 2 - 3, width - 22))} below />
               </span>
             ) : null}
