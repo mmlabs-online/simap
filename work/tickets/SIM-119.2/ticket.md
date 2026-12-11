@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | M |
 | Areas | architecture, api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | M-127 |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-11T08:04Z |
 | PR | — |
 
 ## Goal
