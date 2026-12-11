@@ -3,6 +3,7 @@ import type { AiGenerateResponse, AiSizeResponse, AiSizeSaveResponse } from "@/l
 import {
   aiDialogReducer,
   initialAiDialog,
+  isBusy,
   type AiDialogAction,
   type AiDialogState,
 } from "@/lib/layout-editor/ai-dialog";
@@ -287,6 +288,24 @@ describe("ai-run sequencer", () => {
     expect(h.reloads).toBe(1);
     expect(h.editorActions).toEqual([]);
     expect(h.events.some((e) => e.type === "confirmOk")).toBe(false);
+    expect(h.s.step).toBe("size");
+    expect(h.s.error).toEqual({ key: "size_unknown" });
+    expect(h.s.token).toBeNull();
+    expect(h.lock.inFlight).toBe(false);
+    expect(h.events.at(-1)).toMatchObject({ type: "failed" });
+  });
+
+  it("confirm: after a reload plan Close works and a retry is not blocked", async () => {
+    const h = harness();
+    await toSize(h);
+    const p = runConfirm(h.d);
+    h.save.list[0].resolve({ ok: true, value: { ...saveRes, w: 4, h: 4, changed: true } });
+    await p;
+    expect(isBusy(h.s)).toBe(false);
+    runClose(h.d, { reload: false });
+    expect(h.s.open).toBe(false);
+    expect(h.s.step).toBe("prompt");
+    expect(h.reloads).toBe(1);
   });
 
   it("confirm failures: out_of_bounds keeps min; timeout and network read as size_unknown", async () => {
