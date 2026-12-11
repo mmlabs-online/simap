@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ApiAccessError, type ApiFetch } from "@/lib/api/fetch";
-import { createPointsMemberApi } from "./points-member-api";
+import { toPublicSettings } from "@/lib/points/history";
+import { POINTS_DEFAULTS } from "@/lib/points/settings";
+import { createPointsMemberApi, readPublicSettings } from "./points-member-api";
 
 type Call = [string, RequestInit | undefined];
 const jsonRes = (body: unknown, status = 200) =>
@@ -207,5 +209,43 @@ describe("wardrobe shop", () => {
       ok: false,
       code: "internal",
     });
+  });
+});
+
+describe("publicSettings", () => {
+  const PUBLIC = toPublicSettings(POINTS_DEFAULTS);
+
+  it("publicSettings: valid body → the 16 keys only", async () => {
+    const a = fake(() => jsonRes({ ...PUBLIC, managerGrantCap: 777, foo: 1 }));
+    const r = await a.api.publicSettings();
+    expect(a.calls[0]?.[0]).toBe("/api/points/settings");
+    expect(r.ok && Object.keys(r.value).sort()).toEqual(Object.keys(PUBLIC).sort());
+    expect(Object.keys(PUBLIC)).toHaveLength(16);
+  });
+
+  it("publicSettings: rejects a bad body", async () => {
+    const bad: [string, Record<string, unknown>][] = [
+      ["missing key", { ...PUBLIC, kudosPoints: undefined }],
+      ["boolean as string", { ...PUBLIC, enabled: "true" }],
+      ["non-integer points", { ...PUBLIC, checkinPoints: 1.5 }],
+      ["points 1001", { ...PUBLIC, profileCompletePoints: 1001 }],
+      ["cutoff 541", { ...PUBLIC, checkinCutoffMinutes: 541 }],
+      ["cutoff -15", { ...PUBLIC, checkinCutoffMinutes: -15 }],
+      ["cutoff 1440", { ...PUBLIC, checkinCutoffMinutes: 1440 }],
+      ["price -1", { ...PUBLIC, musicSkipPrice: -1 }],
+      ["price 1001", { ...PUBLIC, musicQueuePrice: 1001 }],
+      ["budget 51", { ...PUBLIC, kudosWeeklyBudget: 51 }],
+      ["pair limit 0", { ...PUBLIC, kudosPairLimit: 0 }],
+    ];
+    for (const [name, body] of bad) {
+      const a = fake(() => jsonRes(body));
+      expect(await a.api.publicSettings(), name).toMatchObject({ ok: false, code: "internal" });
+      expect(readPublicSettings(body), name).toBeUndefined();
+    }
+  });
+
+  it("settings() is unchanged (still accepts a body with only enabled + prices)", async () => {
+    const a = fake(() => jsonRes({ enabled: true, ...PRICES }));
+    expect((await a.api.settings()).ok).toBe(true);
   });
 });
