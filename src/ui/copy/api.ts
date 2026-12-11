@@ -171,6 +171,10 @@ export const apiCopy = {
     invalid_api_key: "Enter the full API key (20 to 512 characters, no spaces).",
     ai_keyring_unavailable:
       "AI keys cannot be saved right now. Ask the simap operator to set up the key store.",
+    ai_key_invalid: "The AI provider rejected this API key.",
+    ai_quota: "The AI provider says this key is out of credit or rate limited. Try again later.",
+    ai_unavailable: "The AI provider did not answer. Try again later.",
+    ai_bad_output: "The AI provider returned an answer simap could not use. Try again.",
   } satisfies Record<ApiErrorCode, string>,
 } as const;
 
