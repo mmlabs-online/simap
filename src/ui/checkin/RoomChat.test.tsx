@@ -481,12 +481,12 @@ describe("RoomChat Thanks (PTS-07)", () => {
       const html = render({ messages: [image("1")], images: images("blob:x") });
       expect(html).toContain('aria-label="Image from Nguyễn An at 12:30"');
       expect(html).toContain('<img src="blob:x" alt=""');
-      expect(html).toContain("width:240px;height:120px");
+      expect(html).toContain("width:240px;aspect-ratio:240 / 120");
       expect(html).not.toContain("whitespace-pre-wrap");
     });
     it("without an images prop it still renders a placeholder of the right size", () => {
       const html = render({ messages: [image("1")] });
-      expect(html).toContain("width:240px;height:120px");
+      expect(html).toContain("width:240px;aspect-ratio:240 / 120");
       expect(html).not.toContain("<img");
     });
     it("an unsent image message shows Message unsent and no image", () => {

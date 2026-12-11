@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { thumbSize } from "@/lib/chat/image-fit";
+import { thumbBox } from "@/lib/chat/image-fit";
 import { chatCopy } from "../copy/chat";
 import type { ChatImages } from "./useChatImages";
 import { ImageDialog } from "./ImageDialog";
@@ -29,7 +29,7 @@ export function ImageMessage({
   const [open, setOpen] = useState(false);
   const [broken, setBroken] = useState(false);
   const request = images?.request;
-  const size = thumbSize(width, height);
+  const size = thumbBox(width, height);
 
   useEffect(() => {
     const el = box.current;
@@ -53,27 +53,27 @@ export function ImageMessage({
 
   const url = images?.url(messageId) ?? null;
   const failed = broken || images?.status(messageId) === "failed";
-  const style = { width: size.width, height: size.height };
+  const ratio = { aspectRatio: size.aspectRatio };
 
   return (
-    <div ref={box} style={style} className="max-w-full">
+    <div ref={box} style={{ width: size.width, ...ratio }} className="max-w-full">
       {failed ? (
         <div
-          style={style}
-          className="flex items-center justify-center rounded bg-tile p-1 text-center text-caption text-text-secondary"
+          style={ratio}
+          className="flex w-full items-center justify-center rounded bg-tile p-1 text-center text-caption text-text-secondary"
         >
           {chatCopy.imageUnavailable}
         </div>
       ) : url === null ? (
-        <div style={style} className="rounded bg-tile" />
+        <div style={ratio} className="w-full rounded bg-tile" />
       ) : (
         <>
           <button
             ref={opener}
             type="button"
             aria-label={label}
-            style={style}
-            className="block cursor-zoom-in rounded"
+            style={ratio}
+            className="block w-full cursor-zoom-in rounded"
             onClick={(e) => {
               e.stopPropagation();
               setOpen(true);
