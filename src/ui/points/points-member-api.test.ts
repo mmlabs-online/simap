@@ -20,6 +20,20 @@ const PRICES = { musicUploadPrice: 1, musicQueuePrice: 1, musicSkipPrice: 2 };
 const BAL = { month: "2026-12", spend: 5, earnedThisMonth: 5, earnedAllTime: 9 };
 const ID = "11111111-1111-4111-8111-111111111111";
 
+describe("myHistory limit", () => {
+  it("sends the given limit and keeps 20 by default", async () => {
+    const a = fake(() => jsonRes(PAGE));
+    await a.api.myHistory(undefined, 50);
+    await a.api.myHistory("c1", 50);
+    await a.api.myHistory();
+    expect(a.calls.map((c) => c[0])).toEqual([
+      "/api/points/me/history?limit=50",
+      "/api/points/me/history?limit=50&before=c1",
+      "/api/points/me/history?limit=20",
+    ]);
+  });
+});
+
 describe("paths", () => {
   it("builds paths and query strings", async () => {
     const a = fake(() => jsonRes(PAGE));
