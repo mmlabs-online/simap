@@ -80,3 +80,9 @@ Mismatches or gaps:
 ### Follow-ups (out of scope)
 - Issue 1 (escape or share the text cleaner) in SIM-119.5b or a `/solo`.
 - Gap (d) above, for SIM-119.5b.
+
+## Addendum (orchestrator, 2026-12-11): post-PASS polish
+- 🟡 fixed: the `plainText` regex in `ai-dialog.ts` uses `\u` escapes. One test string in `ai-dialog.test.ts` was escaped too. No raw invisible characters are left in the ticket's files (checked with a script).
+- Nit: `aiResized` clears a stale save error and keeps a conflict, like `aiDraft` (test extended).
+- Slice B notes (export names, Draw sends the size run id, PUT timeout treated like `size_unknown`) are copied into the SIM-119.5b ticket.
+- Checks: format:check, typecheck, check:layers, test (9199 passed) and build are green. The verdict stays PASS.

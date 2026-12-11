@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-11T11:20Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -58,3 +58,9 @@ another option on demand.
 
 ## Handoff
 - 2026-12-11 — claude (batch 2026-12-11-1) — plan approved (D191); waiting for SIM-119.1 (PR #441, High) to merge before build. Claim released.
+- 2026-12-11 — claude (batch 2026-12-11-2) — DONE. Slice A:
+  - `ai-draft`, `ai-dialog` (reducer and helpers), `ai-gate`;
+  - editor actions `aiResized` and `aiDraft`;
+  - `createLayoutAiApi`;
+  - `layoutAiCopy`.
+  It follows the merged 4b/4c contracts (deviations in impl-log). Review PASS on the first pass; 🟡 (escape invisible characters) and one nit fixed after PASS. Agent calls: consult 2 (batch 2026-12-11-1), planner 1, implementer 2, reviewer 1. Tier medium, merge approved (D194).
