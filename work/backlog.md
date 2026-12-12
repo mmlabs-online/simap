@@ -401,7 +401,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-027 | Chat image message overflows the chat column and covers the avatar time | MERGED | P1 | S | ui, ux | SIM-204 | none | 0 | 2026-12-11 |
 | BUG-029 | Two DB tests fail intermittently (layout audit order, members visibility) | MERGED | P2 | S | db | — | none | 0 | 2026-12-11 |
 | BUG-030 | seat-set-art DB test can time out and hang the pool under load | MERGED | P2 | S | db | — | none | 0 | 2026-12-12 |
-| BUG-031 | EXPLAIN test in ranking.db.test.ts fails when Postgres picks another plan | DONE | P2 | S | db | — | none | 2 | 2026-12-12 |
+| BUG-031 | EXPLAIN test in ranking.db.test.ts fails when Postgres picks another plan | MERGED | P2 | S | db | — | none | 2 | 2026-12-12 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
