@@ -260,7 +260,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-208 | AI dialog says "size saved, could not refresh" when the room reload fails | MERGED | P3 | S | ui, ux | BUG-028 | none | 0 | 2026-12-11 |
 | SIM-209 | DB test fixture emails that cannot match search terms by chance | MERGED | P3 | S | db | BUG-029 | none | 0 | 2026-12-11 |
 | SIM-210 | `pnpm test:db` accepts test file arguments | MERGED | P3 | S | db | — | none | 0 | 2026-12-11 |
-| SIM-211 | AI dialog reload after a saved size: own test for the token check, and a manual "Reload room" that fails | BACKLOG | P3 | S | ui | SIM-208 | none | 0 | 2026-12-12 |
+| SIM-211 | AI dialog reload after a saved size: own test for the token check, and a manual "Reload room" that fails | MERGED | P3 | S | ui | SIM-208 | none | 0 | 2026-12-12 |
 | BUG-028 | AI dialog stays stuck on "Saving size" when the room reload after a saved size fails | MERGED | P3 | S | ui, ux | — | none | 0 | 2026-12-11 |
 | SIM-119.6 | AI layout generation from an uploaded floor-plan image (later phase) | BACKLOG | P3 | M | api, ui, security | SIM-119.5b | none | 0 | 2026-12-03 |
 | SIM-140.4 | Map items: create and duplicate API for new item kinds | BACKLOG | P2 | M | api, security | SIM-140.3 | none | 0 | 2026-12-06 |
