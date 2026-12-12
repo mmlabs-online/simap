@@ -26,6 +26,7 @@ const actions = {
   confirm: noop,
   draw: noop,
   select: noop,
+  reload: noop,
 } as LayoutAiActions;
 
 const XSS = "<img src=x onerror=alert(1)>";
