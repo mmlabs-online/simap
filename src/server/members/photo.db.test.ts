@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
+import { assertTestDb, newOrg, testEmail, testPool } from "@/test/db/fixtures";
 import { jpegOf, pngOf } from "@/test/photo-fixtures";
 import type { OrgDrive } from "@/server/drive/drive";
 import {
@@ -49,7 +49,7 @@ async function member(orgId: string, status = "active", name = "Test Member") {
   const sub = randomUUID();
   const { rows } = await pool.query(
     `insert into members (org_id, sub, email, display_name, status) values ($1, $2, $3, $4, $5) returning id`,
-    [orgId, sub, `${sub}@simap.example`, name, status],
+    [orgId, sub, testEmail(), name, status],
   );
   return { sub, id: rows[0].id as string };
 }

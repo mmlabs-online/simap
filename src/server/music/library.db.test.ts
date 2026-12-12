@@ -1,7 +1,14 @@
 import { createHash, randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { addRoom, assertTestDb, newOrg, testPool, waitForLockWait } from "@/test/db/fixtures";
+import {
+  addRoom,
+  assertTestDb,
+  newOrg,
+  testEmail,
+  testPool,
+  waitForLockWait,
+} from "@/test/db/fixtures";
 import {
   deleteTrack,
   getTrackAudio,
@@ -233,17 +240,17 @@ describe("listTracks uploadedByName", () => {
     const named = await insertTrack(a.orgId, { title: "Named" });
     await pool.query(
       "insert into members (org_id, sub, email, display_name) values ($1, $2, $3, $4)",
-      [a.orgId, SUB, `${randomUUID()}@x.test`, "Nguyễn Văn Ánh"],
+      [a.orgId, SUB, testEmail(), "Nguyễn Văn Ánh"],
     );
     await pool.query(
       "insert into members (org_id, sub, email, display_name) values ($1, $2, $3, $4)",
-      [b.orgId, SUB, `${randomUUID()}@x.test`, "Other Org Person"],
+      [b.orgId, SUB, testEmail(), "Other Org Person"],
     );
     const orphan = await insertTrack(b.orgId, { title: "Orphan" });
     await pool.query("delete from members where org_id = $1", [b.orgId]);
     await pool.query(
       "insert into members (org_id, sub, email, display_name) values ($1, $2, $3, $4)",
-      [b.orgId, randomUUID(), `${randomUUID()}@x.test`, "Someone Else"],
+      [b.orgId, randomUUID(), testEmail(), "Someone Else"],
     );
     const la = await listTracks(pool, a.scope, { includeHidden: true, sub: SUB });
     expect(la.tracks.find((t) => t.id === named)?.uploadedByName).toBe("Nguyễn Văn Ánh");
@@ -269,7 +276,7 @@ describe("listTracks uploadedByDeactivated", () => {
     ] as const) {
       await pool.query(
         "insert into members (org_id, sub, email, display_name, status) values ($1, $2, $3, $4, $5)",
-        [o.orgId, sub, `${randomUUID()}@x.test`, name, status],
+        [o.orgId, sub, testEmail(), name, status],
       );
     }
     const l = await listTracks(pool, o.scope, { includeHidden: true, sub: SUB });
