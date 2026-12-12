@@ -13,6 +13,7 @@ import {
   runClose,
   runConfirm,
   runDraw,
+  runReload,
   runSelect,
   runStop,
   runSubmitPrompt,
@@ -83,6 +84,7 @@ export function useLayoutAiRun(i: {
       confirm: () => void runConfirm(deps()),
       draw: () => void runDraw(deps()),
       select: (index: number) => runSelect(deps(), index),
+      reload: () => void runReload(deps()),
     };
   }, []);
 

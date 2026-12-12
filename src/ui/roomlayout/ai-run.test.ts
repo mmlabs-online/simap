@@ -15,6 +15,7 @@ import {
   runClose,
   runConfirm,
   runDraw,
+  runReload,
   runSelect,
   runStop,
   runSubmitPrompt,
@@ -371,6 +372,118 @@ describe("ai-run sequencer", () => {
     release(false);
     await p;
     expect(h.s.error).toBeNull();
+  });
+
+  it("confirm: a retired run's late reload failure is ignored even when the reducer would accept it", async () => {
+    const h = harness();
+    let release: (ok: boolean) => void = () => {};
+    h.reloadResult = () => new Promise<boolean>((r) => (release = r));
+    await toSize(h);
+    const p = runConfirm(h.d);
+    h.save.list[0].resolve({ ok: true, value: CUTS });
+    await flush();
+    expect(h.s.step).toBe("size");
+    expect(h.s.error).toEqual({ key: "size_unknown" });
+    // What retire() does to the lock, without any dialog event: only the token check can stop the failure.
+    h.lock.token += 1;
+    release(false);
+    await p;
+    expect(h.s.error).toEqual({ key: "size_unknown" });
+    expect(
+      h.events.some((e) => e.type === "failed" && e.error.key === "size_saved_reload_failed"),
+    ).toBe(false);
+  });
+
+  describe("runReload", () => {
+    it("manual reload fails while the automatic reload is pending -> size_saved_reload_failed", async () => {
+      const h = harness();
+      let releaseAuto: (ok: boolean) => void = () => {};
+      let calls = 0;
+      h.reloadResult = () => {
+        calls += 1;
+        return calls === 1
+          ? new Promise<boolean>((r) => (releaseAuto = r))
+          : Promise.resolve(false);
+      };
+      await toSize(h);
+      const p = runConfirm(h.d);
+      h.save.list[0].resolve({ ok: true, value: CUTS });
+      await flush();
+      expect(h.s.error).toEqual({ key: "size_unknown" });
+      await runReload(h.d);
+      // The superseded automatic reload resolves true, as useRoomLayout does.
+      releaseAuto(true);
+      await p;
+      expect(h.s.error).toEqual({ key: "size_saved_reload_failed" });
+      expect(h.reloads).toBe(2);
+      expect(h.lock.inFlight).toBe(false);
+      expect(isBusy(h.s)).toBe(false);
+    });
+
+    it("manual reload fails after the automatic reload settled true -> size_saved_reload_failed", async () => {
+      const h = harness();
+      await toSize(h);
+      const p = runConfirm(h.d);
+      h.save.list[0].resolve({ ok: true, value: CUTS });
+      await p;
+      expect(h.s.error).toEqual({ key: "size_unknown" });
+      h.reloadResult = () => Promise.resolve(false);
+      await runReload(h.d);
+      expect(h.s.error).toEqual({ key: "size_saved_reload_failed" });
+      expect(h.reloads).toBe(2);
+    });
+
+    it("manual reload rejects after the automatic reload settled true -> size_saved_reload_failed", async () => {
+      const h = harness();
+      await toSize(h);
+      const p = runConfirm(h.d);
+      h.save.list[0].resolve({ ok: true, value: CUTS });
+      await p;
+      h.reloadResult = () => Promise.reject(new Error("boom"));
+      await runReload(h.d);
+      expect(h.s.error).toEqual({ key: "size_saved_reload_failed" });
+    });
+
+    it("success calls onReload once and leaves the dialog state unchanged", async () => {
+      const h = harness();
+      await toSize(h);
+      const p = runConfirm(h.d);
+      h.save.list[0].resolve({ ok: true, value: CUTS });
+      await p;
+      const before = h.s;
+      const reloads = h.reloads;
+      await runReload(h.d);
+      expect(h.reloads).toBe(reloads + 1);
+      expect(h.s).toBe(before);
+      expect(h.s.error).toEqual({ key: "size_unknown" });
+      expect(h.editorActions).toEqual([]);
+    });
+
+    it("Close before a failing manual reload settles is ignored", async () => {
+      const h = harness();
+      await toSize(h);
+      const p = runConfirm(h.d);
+      h.save.list[0].resolve({ ok: true, value: CUTS });
+      await p;
+      let release: (ok: boolean) => void = () => {};
+      h.reloadResult = () => new Promise<boolean>((r) => (release = r));
+      const m = runReload(h.d);
+      runClose(h.d, { reload: false });
+      release(false);
+      await m;
+      expect(h.s.open).toBe(false);
+      expect(h.s.error).toBeNull();
+    });
+
+    it("failure on a non-size step does not change the dialog", async () => {
+      const h = harness();
+      await toSize(h);
+      h.s = { ...h.s, step: "ready", error: { key: "layout_stale" } };
+      const before = h.s;
+      h.reloadResult = () => Promise.resolve(false);
+      await runReload(h.d);
+      expect(h.s).toEqual(before);
+    });
   });
 
   it("runClose reload: a rejecting onReload does not throw", async () => {

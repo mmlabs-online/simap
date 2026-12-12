@@ -374,7 +374,7 @@ export function LayoutEditor({
         s={ai.s}
         waitPhase={ai.waitPhase}
         actions={ai.actions}
-        onReload={onReload}
+        onReload={ai.actions.reload}
         onSettings={() => {
           ai.actions.close({ reload: false });
           guard.request(AI_SETTINGS_PATH);
