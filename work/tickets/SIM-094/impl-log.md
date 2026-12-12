@@ -33,3 +33,20 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No; every file is in the plan.
 - Diff size: about +500 non-test lines.
+
+## Attempt 2 (REWORK) — 2026-12-12
+
+### Files touched
+- src/server/rooms/import.db.test.ts: the disabled-room setup now sets `disabled_by` together with `disabled_at` (required by `rooms_disabled_pair_check`). Fixes review Issue 1. Production code unchanged.
+
+### Checks
+- Not run locally (no Postgres; node_modules are WSL-installed). The orchestrator runs CI (test:db, format:check, build) and records the run id here.
+
+### Out-of-plan files
+None.
+
+### Follow-ups
+- Nit (test name in import-routes.test.ts) left as is, out of the listed issues.
+
+### Scope self-check
+One-line test change only.

@@ -97,7 +97,10 @@ describe("room import (DB)", () => {
     const w = world();
     await addRoom(pool, w.orgId, "A1");
     const id = await addRoom(pool, w.orgId, "A2");
-    await pool.query("update rooms set disabled_at = now() where id = $1", [id]);
+    await pool.query("update rooms set disabled_at = now(), disabled_by = $2 where id = $1", [
+      id,
+      w.importer,
+    ]);
     const before = await written(w.orgId);
     const r = await dryRunRoomImport(
       pool,
