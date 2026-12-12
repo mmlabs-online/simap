@@ -192,3 +192,18 @@ export function runClose(d: AiRunDeps, opts: { reload?: boolean } = {}): void {
   d.dispatch({ type: "close" });
   if (reload) void Promise.resolve(d.onReload()).catch(() => {});
 }
+
+/** The dialog's manual "Reload room": a failure ends as size_saved_reload_failed, like the automatic one. */
+export async function runReload(d: AiRunDeps): Promise<void> {
+  const token = d.lock.token;
+  let ok = true;
+  try {
+    ok = await d.onReload();
+  } catch {
+    ok = false;
+  }
+  // The reducer ignores this unless the dialog is still in step "size" with size_unknown.
+  if (!ok && token === d.lock.token) {
+    d.dispatch({ type: "failed", token, error: { key: "size_saved_reload_failed" } });
+  }
+}
