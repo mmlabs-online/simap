@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P3 |
 | Size | M |
 | Areas | api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | M-130 (done) |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-12T11:03:33Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -41,8 +41,15 @@ seat-usage history (DSH-03) is exact from now on.
 - DB: `pnpm test:db` for each path's audit rows.
 
 ## Notes / answers from Ming
+- Waiting for Ming: batch approval round (batch 2026-12-12-4, --plan-only).
 - 2026-12-03 Ming: "hạ ưu tiên có thể làm sau" — moved to the end of the board, priority lowered to P3.
 - 2026-12-03 Ming (M-130, OQ-91): "(a) ghi audit từng seat từ nay"; disabled rooms not counted (D124).
 
 ## Handoff
 - 2026-12-03 — claude — BACKLOG; created from D124.
+
+### 2026-12-12 — claude — BLOCKED (waiting for batch approval)
+- Agent calls: 2, tokens ~123k (api-platform-engineer×1 52k, planner×1 71k)
+- Done: plan.md READY (batch 2026-12-12-4 plan round); defaults listed in the batch file.
+- In progress / next: Ming approves in the batch round, then `/run-batch --resume`.
+- Gotchas: Prepare (`pnpm install`) not run in the plan round.
