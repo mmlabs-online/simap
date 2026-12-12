@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | S |
 | Areas | ui |
@@ -44,6 +44,8 @@ Spec LAY-08; D196; SIM-208 review nits 1 and 2.
 - Component: `LayoutAiDialog.test.tsx` if the button state changes.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-12, batch 2026-12-12-2): defaults accepted (D197).
+- Merge approved (2026-12-12, batch 2026-12-12-2).
 
 ## Handoff
 - 2026-12-12 — claude — BACKLOG; created from the batch 2026-12-12-1 follow-ups (Ming: "tạo ticket cho mấy follow-up đó luôn").
