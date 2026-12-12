@@ -426,6 +426,22 @@ describe("generateRoomLayout enums fallback", () => {
     const h = harness([{ res: fail("ai_unavailable", "bad_request"), advance: 105 * SECOND }]);
     expect(await run(h.deps)).toMatchObject({ ok: false, code: "ai_unavailable" });
     expect(h.calls).toHaveLength(1);
+    expect(renewLease).not.toHaveBeenCalled();
+    expect(recorded()[0]).toMatchObject({ reason: "ai_unavailable" });
+  });
+
+  it("bad_request on round 0 and renewLease false -> no retry, run reason lease_lost, same 502 ai_unavailable", async () => {
+    vi.mocked(renewLease).mockResolvedValue(false);
+    const h = harness([fail("ai_unavailable", "bad_request")]);
+    expect(await run(h.deps)).toEqual({ ok: false, status: 502, code: "ai_unavailable" });
+    expect(h.calls).toHaveLength(1);
+    expect(renewLease).toHaveBeenCalledTimes(1);
+    expect(recorded()[0]).toMatchObject({
+      outcome: "provider_error",
+      reason: "lease_lost",
+      reasonIsCode: true,
+    });
+    expect(releaseLease).toHaveBeenCalledTimes(1);
   });
 
   it.each(["timeout", "aborted", "rate_limit", undefined])(
