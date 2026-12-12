@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | S |
 | Areas | db |
@@ -42,6 +42,8 @@ D69 (who can search emails); D195; BUG-029 follow-up.
 - DB tests: the existing suite, plus a repeated run of `src/server/members/manage.db.test.ts`.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-12, batch 2026-12-12-1): defaults accepted (D196).
+- Merge approved (2026-12-12, batch 2026-12-12-1).
 
 ## Handoff
 - 2026-12-11 — claude — BACKLOG; created from the batch 2026-12-11-3 follow-ups (Ming: "tạo ticket cho mấy follow-up đó luôn").
