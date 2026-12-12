@@ -48,6 +48,7 @@ import { ShortcutList } from "./ShortcutList";
 import type { LayoutAiApi } from "./layout-ai-api";
 import type { AiSettingHook } from "./useAiSetting";
 import { useAtlas } from "./useAtlas";
+import type { ReloadRoom } from "./ai-run";
 import { useLayoutAiRun } from "./useLayoutAiRun";
 import { useLeaveGuard } from "./useLeaveGuard";
 
@@ -65,7 +66,7 @@ type Props = {
   /** The org's seat sets (hidden ones included) for the palette's seat group. */
   seatSets: { status: "loading" | "ready" | "error"; items: SeatSetDto[]; reload: () => void };
   /** Refetches the layout; the page remounts this editor with the new view. */
-  onReload: () => void;
+  onReload: ReloadRoom;
   /** The custom images the draft shows, called when the set changes (the page loads them). */
   onArtEntries?: (entries: readonly ArtImageEntry[]) => void;
 };

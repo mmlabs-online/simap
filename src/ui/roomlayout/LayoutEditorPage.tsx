@@ -95,7 +95,7 @@ function AdminEditor({ roomCode, backHref }: { roomCode: string; backHref: strin
         palette={palette}
         seatSets={seatSets}
         catalogImages={catalogImages}
-        onReload={() => void map.reload()}
+        onReload={() => map.reload()}
         onArtEntries={setEditorArt}
       />
     );

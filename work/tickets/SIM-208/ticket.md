@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | BUG-028 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-11 |
 | Claimed by | — |
 | PR | — |
@@ -49,6 +49,9 @@ Spec LAY-08; D195; BUG-028 follow-ups.
 - Unit: the dialog's error mapping for the new code.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-12, batch 2026-12-12-1): defaults accepted (D196).
+- Merge approved (2026-12-12, batch 2026-12-12-1).
 
 ## Handoff
 - 2026-12-11 — claude — BACKLOG; created from the batch 2026-12-11-3 follow-ups (Ming: "tạo ticket cho mấy follow-up đó luôn").
+- 2026-12-12 — claude (batch 2026-12-12-1) — PLANNING → IN_PROGRESS → REVIEW → DONE. `useRoomLayout.reload` returns `Promise<boolean>` up to `onReload`; after a saved size the dialog leaves "Saving size" first, then a failed reload shows `size_saved_reload_failed` (narrow reducer rule in step `size`). Review PASS on attempt 1 (3 new tests fail on old code). No security audit (no trigger path). Nits: the token check in ai-run has no own test; a manual "Reload room" during the first reload keeps generic copy (pre-existing). Agent calls: planner 1 (sonnet), implementer 1, reviewer 1. Merge approved (D196).
