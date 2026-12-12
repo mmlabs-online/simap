@@ -144,18 +144,28 @@ export async function generateRoomLayout(
     // Round 0.
     if (remaining() < MIN_CALL_MS) return refuse("provider_error", "deadline", abortedAnswer);
     let res = await call();
+    let leaseLost = false;
     if (
       !res.ok &&
       res.code === "ai_unavailable" &&
       res.reason === "bad_request" &&
       !signal?.aborted &&
-      remaining() >= MIN_CALL_MS &&
-      (await renew())
+      remaining() >= MIN_CALL_MS
     ) {
-      enums = false;
-      res = await call();
+      if (await renew()) {
+        enums = false;
+        res = await call();
+      } else leaseLost = true;
     }
-    if (!res.ok) return failed(res);
+    if (!res.ok) {
+      return leaseLost
+        ? refuse("provider_error", "lease_lost", {
+            ok: false,
+            status: aiFailureStatus(res.code),
+            code: res.code,
+          })
+        : failed(res);
+    }
     let step = repairStep(startRepair(cctx), res.value);
     if (step.kind === "bad_output") {
       return refuse("bad_output", `field:${step.field}`, {

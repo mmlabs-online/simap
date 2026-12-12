@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | api |
 | Gate | none |
 | Depends on | SIM-206 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-11 |
 | Claimed by | — |
 | PR | — |
@@ -43,6 +43,9 @@ Spec LAY-08; D114 (one run per room, best effort); D195; SIM-206 follow-up.
 - Unit: `generate.test.ts`. A first call returns `bad_request` and the `renewLease` fake returns false. Assert one provider call, the run record reason and the audit code.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-12, batch 2026-12-12-1): defaults accepted (D196).
+- Merge approved (2026-12-12, batch 2026-12-12-1).
 
 ## Handoff
 - 2026-12-11 — claude — BACKLOG; created from the batch 2026-12-11-3 follow-ups (Ming: "tạo ticket cho mấy follow-up đó luôn").
+- 2026-12-12 — claude (batch 2026-12-12-1) — PLANNING → IN_PROGRESS → REVIEW → DONE. A failed round-0 fallback renewal now makes no second provider call and records `provider_error` / `lease_lost`; response unchanged (502 `ai_unavailable`). Review PASS on attempt 1 (new test fails on the old code); security: no 🔴/🟡. Agent calls: planner 1 (sonnet), implementer 1, reviewer 1 (sonnet), security 1 (sonnet). Merge approved (D196).
