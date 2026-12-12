@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P3 |
 | Size | S |
 | Areas | api, ui, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-10 |
-| Claimed by | claude@2026-12-12T11:03:33Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -74,5 +74,12 @@ loading and the member confirming Unlock, the unlock is refused before any point
   price-changed message and the new price, and no points are spent.
 
 ## Notes / answers from Ming
+- Waiting for Ming: batch approval round (batch 2026-12-12-4, --plan-only).
 
 ## Handoff
+
+### 2026-12-12 — claude — BLOCKED (waiting for batch approval)
+- Agent calls: 1, tokens ~49k (planner×1 sonnet 49k; fast lane, no consult)
+- Done: plan.md READY (batch 2026-12-12-4 plan round); defaults listed in the batch file.
+- In progress / next: Ming approves in the batch round, then `/run-batch --resume`.
+- Gotchas: Prepare (`pnpm install`) not run in the plan round.
