@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Severity | S3 |
 | Priority | P2 |
 | Size | S |
@@ -59,6 +59,8 @@ Under load, the art write may not have taken its lock within 100 ms, or the wait
 - Test level: DB tests. Record the loop evidence in impl-log.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-12, batch 2026-12-12-2): defaults accepted (D197).
+- Merge approved (2026-12-12, batch 2026-12-12-2).
 
 ## Handoff
 - 2026-12-12 — claude — BACKLOG; created from the batch 2026-12-12-1 follow-ups (Ming: "tạo ticket cho mấy follow-up đó luôn").
