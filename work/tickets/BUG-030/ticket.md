@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | IN_PROGRESS |
+| State | DONE |
 | Severity | S3 |
 | Priority | P2 |
 | Size | S |
@@ -13,9 +13,9 @@
 | Introduced in | unknown |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 2 |
 | Created | 2026-12-12 |
-| Claimed by | claude@2026-12-12T04:00Z |
+| Claimed by | — |
 | PR | — |
 
 ## Report
@@ -64,3 +64,4 @@ Under load, the art write may not have taken its lock within 100 ms, or the wait
 
 ## Handoff
 - 2026-12-12 — claude — BACKLOG; created from the batch 2026-12-12-1 follow-ups (Ming: "tạo ticket cho mấy follow-up đó luôn").
+- 2026-12-12 — claude (batch 2026-12-12-2) — PLANNING → IN_PROGRESS → REVIEW → REWORK → REVIEW → DONE. Test-only fix of the seat-set-art lock-wait test: a `reached` signal replaces the 100 ms sleep, `try/finally` releases the gate, and (rework 1) `slow.connect` returns a `{query, release}` wrapper instead of patching the pooled client, whose dropped pg-pool callback could hang a later `pool.query` and `pool.end()` (the next-test timeouts seen under load). Re-review PASS; 80/80 load-loop runs green across both review rounds; security: no 🔴, diff confirmed test-only. Agent calls: planner 1 (sonnet), implementer 2, reviewer 2, security 1 (sonnet). Merge approved (D197).
