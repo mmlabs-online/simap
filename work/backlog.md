@@ -277,9 +277,9 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-090.3 | Wave animation for seated characters | DONE | P3 | M | ui, ux | SIM-090.2 | none | 1 | 2026-12-11 |
 | SIM-091 | Find a colleague on the room map | MERGED | P3 | S | ui, ux | — | none | 2 | 2026-12-08 |
 | SIM-099 | Playwright end-to-end smoke suite in CI | BACKLOG | P3 | M | architecture | — | none | 0 | 2026-12-02 |
-| SIM-094 | Bulk import rooms and seats from CSV: parse, dry run and apply API | PLANNING | P3 | M | api, security | — | none | 0 | 2026-12-12 |
+| SIM-094 | Bulk import rooms and seats from CSV: parse, dry run and apply API | BLOCKED | P3 | M | api, security | — | none | 0 | 2026-12-12 |
 | SIM-094.2 | Import rooms page: template download, upload, preview with row errors, confirm | BACKLOG | P3 | M | ui, ux | SIM-094 | none | 0 | 2026-12-03 |
-| SIM-120 | Write per-seat `seat.*` audit rows on every seat-changing path | PLANNING | P3 | M | api, security | — | none | 0 | 2026-12-12 |
+| SIM-120 | Write per-seat `seat.*` audit rows on every seat-changing path | BLOCKED | P3 | M | api, security | — | none | 0 | 2026-12-12 |
 | SIM-098 | Seat-usage history API rebuilt from the audit log | BACKLOG | P3 | M | architecture, api, db | SIM-120 | none | 0 | 2026-12-03 |
 | SIM-098.2 | Dashboard seat-usage trend chart for Manager+ | BACKLOG | P3 | M | ui, ux | SIM-098 | none | 0 | 2026-12-03 |
 | BUG-012 | A long display name of very wide glyphs breaks the Members list row and avatar | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-03 |
@@ -363,7 +363,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-175 | Wardrobe shop schema and Admin price API | MERGED | P3 | M | db, api, security | SIM-145 | plan-approval | 0 | 2026-12-09 |
 | SIM-176 | Wardrobe unlock API and priced-item enforcement on looks | MERGED | P3 | M | api, security | SIM-175, SIM-146 | none | 1 | 2026-12-10 |
 | SIM-177 | Wardrobe shop UI: Admin price field and Unlock in the character picker | MERGED | P3 | M | ui, ux | SIM-176, SIM-149 | none | 2 | 2026-12-10 |
-| SIM-193 | Unlock expected-price guard (409 price_changed) | PLANNING | P3 | S | api, ui, security | SIM-176, SIM-177 | none | 0 | 2026-12-12 |
+| SIM-193 | Unlock expected-price guard (409 price_changed) | BLOCKED | P3 | S | api, ui, security | SIM-176, SIM-177 | none | 0 | 2026-12-12 |
 | SIM-182 | Raise the per-file music upload limit to 15 MB | MERGED | P3 | XS | api | — | none | 0 | 2026-12-10 |
 | SIM-183 | Music schema: track delete tombstone | MERGED | P3 | S | db, security | SIM-153 | plan-approval | 0 | 2026-12-10 |
 | SIM-184 | Music track delete API (Admin and own upload) | MERGED | P3 | M | api, security, architecture | SIM-183 | none | 0 | 2026-12-10 |

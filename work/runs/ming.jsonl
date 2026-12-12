@@ -1,0 +1,1 @@
+{"v":1,"run_id":"claude-ming-20261212T110910Z-11f10f","tool":"claude","device":"ming","project":"simap","ticket":null,"batch":"2026-12-12-4","status":null,"batch_phase":"WAITING-APPROVAL","started_at":null,"ended_at":"2026-12-12T11:09:10Z","outputs":[],"needs_ming":{"value":true,"reason":"approval round: 3 plans, 8 questions"}}
