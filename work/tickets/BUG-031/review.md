@@ -1,5 +1,70 @@
 # Review — BUG-031
 
+## Attempt 2 (re-review of REWORK 1, cfccb436) — 2026-12-12
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0.
+- `pnpm typecheck`: exit 0.
+- `pnpm check:layers`: exit 0.
+- `pnpm test`: exit 0 (Test Files 893 passed | 1 skipped; Tests 9262 passed | 7 skipped).
+- `pnpm build`: exit 0.
+- `pnpm test:db src/server/points/ranking.db.test.ts` 10 times in a row: 10/10 green (16 tests each).
+- `pnpm test:db src/server/points/points.db.test.ts src/server/points/ranking.db.test.ts` 3 times: 3/3 exit 0 (2 files, 35 tests).
+- Full `pnpm test:db`: exit 0 (Test Files 76 passed; Tests 1187 passed). This matches impl-log Attempt 2.
+- Adversarial planner check:
+  - Setup: a throwaway local DB `bug031_adv`, built with the real migrator, then dropped. Afterwards `pg_database` has 0 rows for that name.
+  - Data: the same scenarios A–E as Attempt 1, plus the 300-row org shaped like the test seed and `analyze`.
+  - Statement: the exact one at `src/server/points/ranking.db.test.ts:298-300`.
+
+### Acceptance criteria
+- [x] "The test fails if `points_ledger_org_month_member_idx` is dropped."
+  - The positive test expects `[TARGET_IDX]` (`:318`).
+  - In the reviewer's run, dropping the target as well leaves only a Seq Scan, so the helper returns `[]` and the positive assertion would fail. impl-log Attempt 2 records the same (received `[]`).
+- [x] The test is deterministic and passes after a heavy file has filled `points_ledger`.
+  - With the rework, the target index is the only usable path in all five scenarios. The scan is a Bitmap Index Scan on `points_ledger_org_month_member_idx` in each:
+    - A: 200k rows, 1000 orgs, all 2026-12 `grant`. In Attempt 1 this chose `points_ledger_org_id_key`.
+    - B: 200k rows, 5 orgs. In Attempt 1 this also chose `points_ledger_org_id_key`.
+    - C: only the test org.
+    - D: 2k rows, 200 orgs.
+    - E: 90 % `purchase`.
+  - Every remaining index on `points_ledger` is either keyed on something other than `org_id` or partial with a predicate the query does not imply. That leaves `points_ledger_pkey (id)` and `points_ledger_org_reverses_key ... where reverses is not null`. So the plan no longer depends on statistics.
+  - Loops: see Checks.
+- [x] "All checks pass." See Checks.
+
+### Verification points from the orchestrator
+1. Scenarios A–E all choose the target index. Evidence is above.
+2. The rollback restores everything. After all the rolled-back transactions in the throwaway DB:
+   - These constraints were all present: `points_ledger_org_id_key`, `points_ledger_org_member_source_ref_key`, `points_ledger_reverses_fkey`, `wardrobe_unlocks_ledger_fkey`.
+   - All 7 `points_ledger` indexes were present: pkey, org_id_key, member_source_ref_key, org_reverses_key, org_member_created_idx, org_month_member_idx, org_actor_month_idx.
+   - The full `pnpm test:db` (76 files) passed after the ranking file had run. That includes the wardrobe and reversal tests that depend on those FKs, although Vitest's file order is not guaranteed.
+3. The control test is meaningful.
+   - It now asserts `toEqual([])` (`:320-324`). In all five scenarios the reviewer saw a Seq Scan with the target and all competitors dropped.
+   - This proves that no other `org_id` access path is left, which is what makes the positive test independent of statistics. If a later migration adds another index that leads with `org_id`, the control fails and points at the drop list.
+4. Clients and locks.
+   - No pooled client is patched.
+   - `rollback` runs in `finally`. If it throws, the client is discarded with `c.release(broken)` (`:292`, `:304-311`).
+   - `set local lock_timeout = '5s'` runs before any DDL (`:296`).
+   - The ACCESS EXCLUSIVE locks on `points_ledger` and the FK-drop lock on `wardrobe_unlocks` exist only inside the rolled-back transaction.
+
+### Issues
+None.
+
+### Rules (CLAUDE.md)
+No violations found.
+- R4: one test file plus ticket files. The deviation (2 extra constraints dropped) was directed by the review and is justified in impl-log Attempt 2.
+- R5: checks are green and the control test covers the new check.
+- R1, R2, R3, R6, R7: not touched.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- `:299`: the statement indexes `COMPETING_CONSTRAINTS[0]` and `[1]` by position. Building it with `.map((n, i) => ...)` would keep it right if the list changes. Today the list and the statement match.
+
+### Follow-ups (out of scope)
+- None.
+
 ## Attempt 1 — 2026-12-12
 Verdict: REWORK
 
