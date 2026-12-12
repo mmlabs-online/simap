@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P3 |
 | Size | S |
 | Areas | db |
@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-11 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/458 |
 
 ## Goal
 Stop random fixture emails from matching `q` filters in DB tests. `addMember` (`src/test/db/fixtures.ts`) builds the email from a random uuid (`${uuid}@simap.example`). Hex plus dashes can contain short search terms such as "e-a", which caused BUG-029. BUG-029 fixed only one test (`visWorld`).
@@ -48,3 +48,4 @@ D69 (who can search emails); D195; BUG-029 follow-up.
 ## Handoff
 - 2026-12-11 — claude — BACKLOG; created from the batch 2026-12-11-3 follow-ups (Ming: "tạo ticket cho mấy follow-up đó luôn").
 - 2026-12-12 — claude (batch 2026-12-12-1) — PLANNING → IN_PROGRESS → REVIEW → DONE. `addMember` emails are now `member-<n>@simap.example` (`testEmail()`), aligned in photo, chat-images and music DB tests; new fixture test. Review PASS on attempt 1; security: no 🔴/🟡, diff confirmed test-only. Note: one full `test:db` run in review had a timeout in `seat-set-art.db.test.ts` (untouched; passed on re-run) — follow-up to watch. Agent calls: planner 1 (sonnet), implementer 1, reviewer 1 (sonnet), security 1 (sonnet). Merge approved (D196).
+- 2026-12-12 — claude — DONE → MERGED. PR #458 merged by Ming (batch 2026-12-12-1, medium).
