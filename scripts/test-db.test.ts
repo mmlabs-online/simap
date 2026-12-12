@@ -1,5 +1,32 @@
 import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
+import { buildVitestArgs } from "./test-db-args.mjs";
+
+describe("buildVitestArgs", () => {
+  const bin = "/x/vitest.mjs";
+
+  it("no extra args gives the unchanged vitest argv", () => {
+    expect(buildVitestArgs(bin, [])).toEqual([bin, "run", "-c", "vitest.db.config.ts"]);
+  });
+
+  it("appends file paths after the config flag", () => {
+    const files = ["src/a.db.test.ts", "src/b.db.test.ts"];
+    const args = buildVitestArgs(bin, files);
+    expect(args.slice(0, 4)).toEqual([bin, "run", "-c", "vitest.db.config.ts"]);
+    expect(args.slice(4)).toEqual(files);
+  });
+
+  it("passes -t <name> and other flags through unchanged", () => {
+    const args = buildVitestArgs(bin, ["src/a.db.test.ts", "-t", "some name", "--bail=1"]);
+    expect(args.slice(4)).toEqual(["src/a.db.test.ts", "-t", "some name", "--bail=1"]);
+  });
+
+  it("does not mutate the input array", () => {
+    const extra = ["src/a.db.test.ts"];
+    buildVitestArgs(bin, extra);
+    expect(extra).toEqual(["src/a.db.test.ts"]);
+  });
+});
 
 const run = (databaseUrl: string | undefined, extra: Record<string, string> = {}) => {
   const env: Record<string, string | undefined> = { PATH: process.env.PATH, ...extra };
