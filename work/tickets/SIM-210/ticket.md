@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P3 |
 | Size | S |
 | Areas | db |
@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-11 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/456 |
 
 ## Goal
 Let developers and agents run single DB test files in the throwaway database: `pnpm test:db src/server/members/manage.db.test.ts`. Today `scripts/test-db.mjs` ignores its arguments and always runs the whole DB suite. People work around it with `npx vitest run -c vitest.db.config.ts <files>` against their own `DATABASE_URL`, which skips the throwaway database.
@@ -49,3 +49,4 @@ CLAUDE.md Commands (`pnpm test:db`); D195; BUG-029 follow-up.
 ## Handoff
 - 2026-12-11 — claude — BACKLOG; created from the batch 2026-12-11-3 follow-ups (Ming: "tạo ticket cho mấy follow-up đó luôn").
 - 2026-12-12 — claude (batch 2026-12-12-1) — PLANNING → IN_PROGRESS → REVIEW → DONE. `pnpm test:db` passes CLI args (files, `-t`) to vitest via `scripts/test-db-args.mjs`; guards unchanged and first; README and CLAUDE.md updated. Review PASS on attempt 1 (live single-file run checked). No security audit (no trigger path). Agent calls: planner 1 (sonnet), implementer 1, reviewer 1 (sonnet). Merge approved (D196).
+- 2026-12-12 — claude — DONE → MERGED. PR #456 squash-merged by agent (batch 2026-12-12-1, medium, Merge approved D196).
