@@ -475,6 +475,26 @@ describe("ai-run sequencer", () => {
       expect(h.s.error).toBeNull();
     });
 
+    it("a retired run's late manual reload failure is ignored even when the reducer would accept it", async () => {
+      const h = harness();
+      await toSize(h);
+      const p = runConfirm(h.d);
+      h.save.list[0].resolve({ ok: true, value: CUTS });
+      await p;
+      let release: (ok: boolean) => void = () => {};
+      h.reloadResult = () => new Promise<boolean>((r) => (release = r));
+      const m = runReload(h.d);
+      // What retire() does to the lock, without any dialog event: only the token check can stop the failure.
+      h.lock.token += 1;
+      release(false);
+      await m;
+      expect(h.s.step).toBe("size");
+      expect(h.s.error).toEqual({ key: "size_unknown" });
+      expect(
+        h.events.some((e) => e.type === "failed" && e.error.key === "size_saved_reload_failed"),
+      ).toBe(false);
+    });
+
     it("failure on a non-size step does not change the dialog", async () => {
       const h = harness();
       await toSize(h);
