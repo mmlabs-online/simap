@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | M |
 | Areas | api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | M-113 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-12T14:59:21Z |
 | PR | — |
 
 ## Goal
@@ -48,7 +48,7 @@ saved.
 - DB: `pnpm test:db` for all-or-nothing apply.
 
 ## Notes / answers from Ming
-- Waiting for Ming: batch approval round (batch 2026-12-12-4, --plan-only).
+- Plan approved (2026-12-12, batch 2026-12-12-4); questions 1–3: defaults (Ming, 2026-12-12).
 - 2026-12-03 Ming: "hạ ưu tiên có thể làm sau" — moved to the end of the board, priority lowered to P3.
 - 2026-12-03 Ming (M-113, idea round SIM-093–099): build it, CSV only; one row = one room with a seat count; create-only (existing room = row error).
 
