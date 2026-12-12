@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | ui |
 | Gate | none |
 | Depends on | SIM-208 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-12 |
-| Claimed by | claude@2026-12-12T04:00Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -49,3 +49,4 @@ Spec LAY-08; D196; SIM-208 review nits 1 and 2.
 
 ## Handoff
 - 2026-12-12 — claude — BACKLOG; created from the batch 2026-12-12-1 follow-ups (Ming: "tạo ticket cho mấy follow-up đó luôn").
+- 2026-12-12 — claude (batch 2026-12-12-2) — PLANNING → IN_PROGRESS → REVIEW → DONE. The dialog's manual "Reload room" goes through a new sequencer `runReload`; a failed manual reload maps to `size_saved_reload_failed` (step `size` with `size_unknown`, token current). A new test pins the token check in `runConfirm` (fails when removed). Out of plan: one line `reload: noop` in `LayoutAiDialog.test.tsx` (typecheck). Review PASS on attempt 1. Nit: the token check inside `runReload` has no own test. No security audit (no trigger path). Agent calls: planner 1 (sonnet), implementer 1, reviewer 1. Merge approved (D197).
