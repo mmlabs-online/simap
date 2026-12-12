@@ -1,3 +1,44 @@
+## Attempt 2 (re-review of rework 1, 9481ab16) — 2026-12-12
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0
+- `pnpm typecheck`: exit 0
+- `pnpm check:layers`: exit 0, "2268 files, no violations"
+- `pnpm test`: exit 0, Test Files 893 passed | 1 skipped (894); Tests 9255 passed | 7 skipped (9262)
+- `pnpm build`: exit 0
+- `pnpm test:db` (full, local `simap` DB): exit 0, Test Files 76 passed (76); Tests 1186 passed (1186)
+- Load loop: 30x `pnpm test:db src/server/seat-sets/seat-set-art.db.test.ts` while `pnpm build` and `pnpm test` (unit) ran in parallel loops (7 builds and 1 full unit run finished during the loop; loadavg 2.4 to 5.2 on 4 cores). **30/30 passed**, 13/13 tests each run. Across attempt 1 and 2 I ran 80 loop runs in total, all green.
+
+### Issue 1 from attempt 1: resolved
+- `seat-set-art.db.test.ts:272-283`: `slow.connect` now returns `{ query, release }`. `query` gates the insert and then delegates to `c.query(t, v)` (`:280`); `release` delegates to `c.release()` (`:282`). Nothing assigns to the pooled client any more (a grep for `as any).query` finds nothing). The client goes back to the pool unmodified, so pg-pool's callback-form `client.query(text, values, cb)` (pg-pool `index.js:467`) works on it again.
+- Scratch proof (outside the repo, not committed), run against the same `pg`:
+  - New shape (wrapper; begin/select/commit; release): `hasOwnProperty(c, "query")` is false, three parallel `pool.query` calls resolve, and `pool.end` completes.
+  - Old shape (control, re-run): "pool.query HUNG (callback dropped)" and "pool.end() HUNG".
+- The implementer's in-test one-off proof (3 parallel `pool.query` calls after the lock-wait test resolve) agrees.
+
+### withTx client contract
+- `TxClient` is `{ query(text, values?): Promise<{ rows }>; release(): void }` (`src/server/db/tx.ts:3-6`).
+- `withTx` calls only `client.query("begin"/"commit"/"rollback")` and `client.release()` with no argument (`tx.ts:12-26`). Dropping `release`'s optional `err` therefore changes nothing.
+- Inside the art tx, the client is passed only to `orgQuery` (`src/server/http/org-scope.ts:15-25`, calls `db.query`), `writeAudit(c, …)` (`src/server/audit/write.ts:7`, `Db`) and `loadSetArt(c, …)` (`src/server/seat-sets/seat-sets.ts:36`, `Query`). These are query-only types, and the wrapper provides `query`.
+- The full typecheck passes.
+
+### Acceptance criteria
+- [x] The test no longer relies on a fixed sleep. Evidence: the `reached` signal plus the bounded race (`:289-297`). The only `setTimeout` is the 5 s bound (`:292`), which is cleared.
+- [x] A failing assertion releases the gate and `afterAll` does not hang. Evidence: the `finally` with `hold()` + `Promise.allSettled` (`:306-310`). impl-log attempt 2 shows the forced failure ending in 716 ms with no hook timeout. A client can no longer be left poisoned in the pool (above).
+- [x] The file passes in a repeated loop under load. Evidence: impl-log 20/20 (loadavg up to 7.9); reviewer 30/30 (above).
+- [x] All checks pass (above).
+
+### Scope / rules
+- The diff against origin/main touches only `src/server/seat-sets/seat-set-art.db.test.ts` and the ticket's work files. No product code, no fixtures, no config (R4).
+- R5: checks green. No other rule touched. No violations found.
+
+### Nits (do not block)
+- None new.
+
+### Follow-ups (out of scope)
+- None. The implementer's "next test timed out" follow-up is explained by attempt 1's Issue 1, which is now fixed. No other DB test patches a pooled client's `query`.
+
 ## Attempt 1 — 2026-12-12
 Verdict: REWORK
 
