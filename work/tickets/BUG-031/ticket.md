@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | IN_PROGRESS |
+| State | DONE |
 | Severity | S3 |
 | Priority | P2 |
 | Size | S |
@@ -13,9 +13,9 @@
 | Introduced in | unknown (the points ranking ticket that added the test) |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 2 |
 | Created | 2026-12-12 |
-| Claimed by | claude@2026-12-12T06:00Z |
+| Claimed by | — |
 | PR | — |
 
 ## Report
@@ -68,3 +68,4 @@ Suspected; to be confirmed in the plan. The test runs `analyze points_ledger` on
 
 ## Handoff
 - 2026-12-12 — claude — BACKLOG; created from the batch 2026-12-12-2 follow-ups (Ming: "tạo ticket cho mấy follow-up đó luôn").
+- 2026-12-12 — claude (batch 2026-12-12-3) — PLANNING → IN_PROGRESS → REVIEW → REWORK → REVIEW → DONE. Test-only fix of the ranking EXPLAIN test: inside a rolled-back transaction it drops the competing `points_ledger` indexes and (rework 1) the two constraint-backed `org_id` indexes, then asserts from `explain (format json)` that the scan uses exactly `points_ledger_org_month_member_idx`; the control test (all paths gone) expects `[]`; a failed rollback discards the client. Re-review PASS; the reviewer's large-data scenarios A–E all pick the target index. Security: no 🔴; diff confirmed test-only. Agent calls: planner 1 (sonnet), implementer 2, reviewer 2, security 1 (sonnet). Merge approved (D198).
