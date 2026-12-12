@@ -226,6 +226,22 @@ describe("draw failures and busy", () => {
     expect(s.options).toHaveLength(1);
   });
 
+  it("failed(size_saved_reload_failed) replaces size_unknown only in step size", () => {
+    const err = { key: "size_saved_reload_failed" } as const;
+    const a = { type: "failed", token: 1, error: err } as const;
+    const size = { ...initialAiDialog, open: true, step: "size", token: null } as AiDialogState;
+    const withUnknown = { ...size, error: { key: "size_unknown" } } as AiDialogState;
+    expect(aiDialogReducer(withUnknown, a).error).toEqual(err);
+    expect(aiDialogReducer(size, a)).toBe(size);
+    const other = { ...size, error: { key: "layout_stale" } } as AiDialogState;
+    expect(aiDialogReducer(other, a)).toBe(other);
+    for (const step of ["prompt", "ready"] as const) {
+      const s = { ...withUnknown, step } as AiDialogState;
+      expect(aiDialogReducer(s, a)).toBe(s);
+    }
+    expect(reloadable("size_saved_reload_failed")).toBe(true);
+  });
+
   it("layout_stale / seats_changed / draft_invalid return to result with options, else ready; all reloadable except draft_invalid", () => {
     for (const key of ["layout_stale", "seats_changed", "draft_invalid"] as const) {
       const a = run(

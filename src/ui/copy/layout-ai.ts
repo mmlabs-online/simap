@@ -111,6 +111,8 @@ export const layoutAiCopy = {
     run_in_progress: "A layout is already being generated for this room. Try again in a minute.",
     out_of_bounds: "The room cannot be smaller than the items in it.",
     layout_stale: "The room changed while the AI was working. Reload the room and try again.",
+    size_saved_reload_failed:
+      "The new room size was saved, but the room could not be refreshed. Reload the room to continue.",
     size_unknown: "The size may or may not have been saved. Reload the room to see it.",
     seats_changed: "The seats in this room changed. Reload the room and try again.",
     draft_invalid: "The draft could not be loaded. Try another option.",

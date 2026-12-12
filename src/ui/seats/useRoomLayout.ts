@@ -27,11 +27,12 @@ export function useRoomLayout(seatsApi: SeatsApi, roomId: string | null) {
     };
   }, []);
 
-  const reload = useCallback(async () => {
-    if (roomId === null) return;
+  /** Resolves false only when this call's own load failed; stale or unmounted calls resolve true. */
+  const reload = useCallback(async (): Promise<boolean> => {
+    if (roomId === null) return true;
     const id = ++counter.current;
     const result = await seatsApi.layout(roomId);
-    if (!mounted.current || id !== counter.current) return;
+    if (!mounted.current || id !== counter.current) return true;
     setHeld((prev) =>
       result.ok
         ? { roomId, state: { status: "ready", view: result.value, errorCode: null } }
@@ -44,6 +45,7 @@ export function useRoomLayout(seatsApi: SeatsApi, roomId: string | null) {
             },
           },
     );
+    return result.ok;
   }, [roomId, seatsApi]);
 
   useEffect(() => {

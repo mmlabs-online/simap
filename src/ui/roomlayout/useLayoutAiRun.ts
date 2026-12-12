@@ -17,6 +17,7 @@ import {
   runStop,
   runSubmitPrompt,
   type AiRunDeps,
+  type ReloadRoom,
 } from "./ai-run";
 import type { LayoutAiApi } from "./layout-ai-api";
 
@@ -30,7 +31,7 @@ export function useLayoutAiRun(i: {
   roomId: string;
   api: LayoutAiApi;
   editor: { state: EditorState; dispatch: (a: EditorAction) => void };
-  onReload: () => void;
+  onReload: ReloadRoom;
 }) {
   const [s, dispatch] = useReducer(aiDialogReducer, initialAiDialog);
   const [phase, setPhase] = useState<{ key: string; n: 0 | 1 | 2 }>({ key: "", n: 0 });

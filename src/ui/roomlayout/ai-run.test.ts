@@ -104,6 +104,7 @@ function harness(over: Partial<EditorState> = {}) {
     events: [] as AiDialogAction[],
     editorActions: [] as EditorAction[],
     reloads: 0,
+    reloadResult: (): Promise<boolean> => Promise.resolve(true),
     editor: {
       baseline,
       baseVersion: 3,
@@ -132,6 +133,7 @@ function harness(over: Partial<EditorState> = {}) {
     dispatchEditor: (a) => h.editorActions.push(a),
     onReload: () => {
       h.reloads += 1;
+      return h.reloadResult();
     },
   };
   return h;
@@ -293,6 +295,91 @@ describe("ai-run sequencer", () => {
     expect(h.s.token).toBeNull();
     expect(h.lock.inFlight).toBe(false);
     expect(h.events.at(-1)).toMatchObject({ type: "failed" });
+  });
+
+  const CUTS = { ...saveRes, w: 4, h: 4, changed: true };
+
+  it("confirm: reload plan, reload resolves false -> size_saved_reload_failed", async () => {
+    const h = harness();
+    h.reloadResult = () => Promise.resolve(false);
+    await toSize(h);
+    const p = runConfirm(h.d);
+    h.save.list[0].resolve({ ok: true, value: CUTS });
+    await p;
+    expect(h.s.step).toBe("size");
+    expect(h.s.error).toEqual({ key: "size_saved_reload_failed" });
+    expect(isBusy(h.s)).toBe(false);
+    expect(h.lock.inFlight).toBe(false);
+    expect(h.reloads).toBe(1);
+    expect(h.events.some((e) => e.type === "confirmOk")).toBe(false);
+    expect(h.editorActions).toEqual([]);
+    expect(h.events.at(-1)).toMatchObject({ type: "failed" });
+    runClose(h.d, { reload: false });
+    expect(h.s.open).toBe(false);
+    expect(h.reloads).toBe(1);
+  });
+
+  it("confirm: reload plan, reload rejects -> size_saved_reload_failed", async () => {
+    const h = harness();
+    h.reloadResult = () => Promise.reject(new Error("boom"));
+    await toSize(h);
+    const p = runConfirm(h.d);
+    h.save.list[0].resolve({ ok: true, value: CUTS });
+    await p;
+    expect(h.s.error).toEqual({ key: "size_saved_reload_failed" });
+    expect(isBusy(h.s)).toBe(false);
+    expect(h.lock.inFlight).toBe(false);
+  });
+
+  it("confirm: reload plan, reload resolves true keeps size_unknown", async () => {
+    const h = harness();
+    await toSize(h);
+    const p = runConfirm(h.d);
+    h.save.list[0].resolve({ ok: true, value: CUTS });
+    await p;
+    expect(h.s.error).toEqual({ key: "size_unknown" });
+    expect(h.reloads).toBe(1);
+  });
+
+  it("confirm: Close during a slow reload, a late false is ignored", async () => {
+    const h = harness();
+    let release: (ok: boolean) => void = () => {};
+    h.reloadResult = () => new Promise<boolean>((r) => (release = r));
+    await toSize(h);
+    const p = runConfirm(h.d);
+    h.save.list[0].resolve({ ok: true, value: CUTS });
+    await flush();
+    expect(h.s.step).toBe("size");
+    runClose(h.d, { reload: false });
+    release(false);
+    await p;
+    expect(h.s.open).toBe(false);
+    expect(h.s.step).toBe("prompt");
+    expect(h.s.error).toBeNull();
+  });
+
+  it("confirm: editing the size before the reload fails, the late failure is ignored", async () => {
+    const h = harness();
+    let release: (ok: boolean) => void = () => {};
+    h.reloadResult = () => new Promise<boolean>((r) => (release = r));
+    await toSize(h);
+    const p = runConfirm(h.d);
+    h.save.list[0].resolve({ ok: true, value: CUTS });
+    await flush();
+    h.d.dispatch({ type: "editSize", field: "w", text: "12" });
+    expect(h.s.error).toBeNull();
+    release(false);
+    await p;
+    expect(h.s.error).toBeNull();
+  });
+
+  it("runClose reload: a rejecting onReload does not throw", async () => {
+    const h = harness();
+    h.reloadResult = () => Promise.reject(new Error("boom"));
+    h.s = { ...h.s, sizeSaved: true };
+    runClose(h.d);
+    await flush();
+    expect(h.reloads).toBe(1);
   });
 
   it("confirm: after a reload plan Close works and a retry is not blocked", async () => {
