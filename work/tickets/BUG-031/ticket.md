@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Severity | S3 |
 | Priority | P2 |
 | Size | S |
@@ -63,6 +63,8 @@ Suspected; to be confirmed in the plan. The test runs `analyze points_ledger` on
 - `pnpm test:db <file>` accepts file paths (SIM-210).
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-12, batch 2026-12-12-3): defaults accepted (D198).
+- Merge approved (2026-12-12, batch 2026-12-12-3).
 
 ## Handoff
 - 2026-12-12 — claude — BACKLOG; created from the batch 2026-12-12-2 follow-ups (Ming: "tạo ticket cho mấy follow-up đó luôn").
