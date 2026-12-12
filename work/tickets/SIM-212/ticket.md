@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P3 |
 | Size | XS |
 | Areas | ui |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-12 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-12T06:00Z |
 | PR | — |
 
 ## Goal
