@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | XS |
 | Areas | ui |
 | Gate | none |
 | Depends on | SIM-211 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-12 |
 | Claimed by | — |
 | PR | — |
@@ -37,6 +37,9 @@ D197; SIM-211 review nit.
 - Unit: the new test, plus the mutation check above.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-12, batch 2026-12-12-3): defaults accepted (D198).
+- Merge approved (2026-12-12, batch 2026-12-12-3).
 
 ## Handoff
 - 2026-12-12 — claude — BACKLOG; created from the batch 2026-12-12-2 follow-ups (Ming: "tạo ticket cho mấy follow-up đó luôn").
+- 2026-12-12 — claude (batch 2026-12-12-3) — PLANNING → IN_PROGRESS → REVIEW → DONE. One test in `ai-run.test.ts` pins the token check in `runReload` (fails when the check is removed). Review PASS on attempt 1. No security audit (no trigger path). Agent calls: planner 1 (sonnet), implementer 1, reviewer 1 (sonnet). Merge approved (D198).
