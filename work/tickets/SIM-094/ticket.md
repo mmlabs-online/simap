@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P3 |
 | Size | M |
 | Areas | api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | M-113 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-12T11:03:33Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -48,9 +48,16 @@ saved.
 - DB: `pnpm test:db` for all-or-nothing apply.
 
 ## Notes / answers from Ming
+- Waiting for Ming: batch approval round (batch 2026-12-12-4, --plan-only).
 - 2026-12-03 Ming: "hạ ưu tiên có thể làm sau" — moved to the end of the board, priority lowered to P3.
 - 2026-12-03 Ming (M-113, idea round SIM-093–099): build it, CSV only; one row = one room with a seat count; create-only (existing room = row error).
 
 ## Handoff
 - 2026-12-03 — claude — BACKLOG; M-113 answered, ticket rewritten from the decision; runnable when dependencies are merged.
 - 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-113.
+
+### 2026-12-12 — claude — BLOCKED (waiting for batch approval)
+- Agent calls: 2, tokens ~123k (api-platform-engineer×1 51k, planner×1 72k)
+- Done: plan.md READY (batch 2026-12-12-4 plan round); defaults listed in the batch file.
+- In progress / next: Ming approves in the batch round, then `/run-batch --resume`.
+- Gotchas: Prepare (`pnpm install`) not run in the plan round.
