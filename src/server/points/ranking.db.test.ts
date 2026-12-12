@@ -242,7 +242,13 @@ describe("music rows in the ranking (db)", () => {
     expect(rb.ok && rb.value.own).toEqual({ rank: null, points: 0 });
   });
 
-  it("EXPLAIN: earned-in-month query uses points_ledger_org_month_member_idx", async () => {
+  const TARGET_IDX = "points_ledger_org_month_member_idx";
+  const COMPETING_IDX = [
+    "points_ledger_org_member_created_idx",
+    "points_ledger_org_actor_month_idx",
+  ];
+
+  async function seedLedger(): Promise<string> {
     const s = await setup();
     const m = await member(s.orgId, "A");
     const sources = ["grant", "checkin", "purchase", "music_upload", "music_skip", "music_refund"];
@@ -255,16 +261,49 @@ describe("music rows in the ranking (db)", () => {
       await earn(s.orgId, m.id, amount, { source, at: `2026-${month}-${day}T03:00:00Z` });
     }
     await pool.query("analyze points_ledger");
+    return s.orgId;
+  }
+
+  type PlanNode = {
+    "Relation Name"?: string;
+    "Index Name"?: string;
+    Plans?: PlanNode[];
+  };
+
+  // Index names used anywhere under a points_ledger scan (bitmap index scans are children of it).
+  function ledgerIndexNames(node: PlanNode, inLedger = false): string[] {
+    const here = inLedger || node["Relation Name"] === "points_ledger";
+    const own = here && node["Index Name"] ? [node["Index Name"]] : [];
+    return [...own, ...(node.Plans ?? []).flatMap((c) => ledgerIndexNames(c, here))];
+  }
+
+  // Drops indexes inside a transaction that is always rolled back, so the plan does not depend on
+  // table statistics (BUG-031).
+  async function explainWithout(orgId: string, dropIndexes: string[]): Promise<string[]> {
     const c = await pool.connect();
     try {
       await c.query("begin");
+      await c.query("set local lock_timeout = '5s'");
       await c.query("set local enable_seqscan = off");
-      const plan = await c.query(`explain ${RANKING_SQL}`, [s.orgId, "2026-12-01"]);
-      await c.query("rollback");
-      const text = plan.rows.map((r) => r["QUERY PLAN"]).join("\n");
-      expect(text).toContain("points_ledger_org_month_member_idx");
+      for (const name of dropIndexes) await c.query(`drop index ${name}`);
+      const plan = await c.query(`explain (format json) ${RANKING_SQL}`, [orgId, "2026-12-01"]);
+      return [...new Set(ledgerIndexNames(plan.rows[0]["QUERY PLAN"][0].Plan))].sort();
     } finally {
-      c.release();
+      try {
+        await c.query("rollback");
+      } finally {
+        c.release();
+      }
     }
+  }
+
+  it("EXPLAIN: earned-in-month query uses points_ledger_org_month_member_idx", async () => {
+    const orgId = await seedLedger();
+    expect(await explainWithout(orgId, COMPETING_IDX)).toEqual([TARGET_IDX]);
+  });
+
+  it("EXPLAIN control: with the index dropped the plan no longer uses it", async () => {
+    const orgId = await seedLedger();
+    expect(await explainWithout(orgId, [...COMPETING_IDX, TARGET_IDX])).not.toContain(TARGET_IDX);
   });
 });
