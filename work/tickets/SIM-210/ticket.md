@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | db |
 | Gate | none |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-11 |
-| Claimed by | claude@2026-12-12T00:10Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -48,3 +48,4 @@ CLAUDE.md Commands (`pnpm test:db`); D195; BUG-029 follow-up.
 
 ## Handoff
 - 2026-12-11 — claude — BACKLOG; created from the batch 2026-12-11-3 follow-ups (Ming: "tạo ticket cho mấy follow-up đó luôn").
+- 2026-12-12 — claude (batch 2026-12-12-1) — PLANNING → IN_PROGRESS → REVIEW → DONE. `pnpm test:db` passes CLI args (files, `-t`) to vitest via `scripts/test-db-args.mjs`; guards unchanged and first; README and CLAUDE.md updated. Review PASS on attempt 1 (live single-file run checked). No security audit (no trigger path). Agent calls: planner 1 (sonnet), implementer 1, reviewer 1 (sonnet). Merge approved (D196).
