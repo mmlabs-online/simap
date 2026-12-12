@@ -260,6 +260,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-208 | AI dialog says "size saved, could not refresh" when the room reload fails | BACKLOG | P3 | S | ui, ux | BUG-028 | none | 0 | 2026-12-11 |
 | SIM-209 | DB test fixture emails that cannot match search terms by chance | BACKLOG | P3 | S | db | BUG-029 | none | 0 | 2026-12-11 |
 | SIM-210 | `pnpm test:db` accepts test file arguments | MERGED | P3 | S | db | — | none | 0 | 2026-12-11 |
+| SIM-211 | AI dialog reload after a saved size: own test for the token check, and a manual "Reload room" that fails | BACKLOG | P3 | S | ui | SIM-208 | none | 0 | 2026-12-12 |
 | BUG-028 | AI dialog stays stuck on "Saving size" when the room reload after a saved size fails | MERGED | P3 | S | ui, ux | — | none | 0 | 2026-12-11 |
 | SIM-119.6 | AI layout generation from an uploaded floor-plan image (later phase) | BACKLOG | P3 | M | api, ui, security | SIM-119.5b | none | 0 | 2026-12-03 |
 | SIM-140.4 | Map items: create and duplicate API for new item kinds | BACKLOG | P2 | M | api, security | SIM-140.3 | none | 0 | 2026-12-06 |
@@ -398,6 +399,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-204 | Chat images: paste and drag-and-drop in the composer, image messages in chat | MERGED | P3 | M | ui, ux | SIM-203 | none | 1 | 2026-12-11 |
 | BUG-027 | Chat image message overflows the chat column and covers the avatar time | MERGED | P1 | S | ui, ux | SIM-204 | none | 0 | 2026-12-11 |
 | BUG-029 | Two DB tests fail intermittently (layout audit order, members visibility) | MERGED | P2 | S | db | — | none | 0 | 2026-12-11 |
+| BUG-030 | seat-set-art DB test can time out and hang the pool under load | BACKLOG | P2 | S | db | — | none | 0 | 2026-12-12 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
