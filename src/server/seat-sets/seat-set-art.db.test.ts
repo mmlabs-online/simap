@@ -264,6 +264,8 @@ describe("seat set art (db)", () => {
     const id = await makeSet(o);
     let hold!: () => void;
     const held = new Promise<void>((r) => (hold = r));
+    let reached!: () => void;
+    const atInsert = new Promise<void>((r) => (reached = r));
     // The art tx pauses at its upsert, after it took the set `for share`.
     const slow = {
       query: (t: string, v?: unknown[]) => pool.query(t, v),
@@ -271,21 +273,40 @@ describe("seat set art (db)", () => {
         const c = await pool.connect();
         const query = c.query.bind(c) as (t: string, v?: unknown[]) => Promise<any>;
         (c as any).query = async (t: string, v?: unknown[]) => {
-          if (/insert into seat_set_art/.test(t)) await held;
+          if (/insert into seat_set_art/.test(t)) {
+            reached();
+            await held;
+          }
           return query(t, v);
         };
         return c;
       },
     } as unknown as SeatSetArtDb;
     const art = put(o, fakeDrive(), id, "desk", "n", slow as unknown as typeof pool);
-    await new Promise((r) => setTimeout(r, 100));
-    const upd = updateSeatSet(pool, o.scope, SUB, id, {
-      name: `Waiting ${randomUUID().slice(0, 8)}`,
-    });
-    expect(await waitForLockWait(pool, 5000)).toBe(true);
-    hold();
-    expect((await art).ok).toBe(true);
-    expect((await upd).ok).toBe(true);
+    let upd: ReturnType<typeof updateSeatSet> | undefined;
+    try {
+      // The `for share` select precedes the gated insert in the same tx, so the set is locked here.
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const limit = new Promise<never>((_, rej) => {
+        timer = setTimeout(() => rej(new Error("art write never reached the gated insert")), 5000);
+      });
+      try {
+        await Promise.race([atInsert, limit]);
+      } finally {
+        clearTimeout(timer);
+      }
+      upd = updateSeatSet(pool, o.scope, SUB, id, {
+        name: `Waiting ${randomUUID().slice(0, 8)}`,
+      });
+      expect(await waitForLockWait(pool, 5000)).toBe(true);
+      hold();
+      expect((await art).ok).toBe(true);
+      expect((await upd).ok).toBe(true);
+    } finally {
+      // Always release the gate so the art client returns to the pool and `afterAll` cannot hang.
+      hold();
+      await Promise.allSettled(upd ? [art, upd] : [art]);
+    }
   });
 
   it("art is kept when the mode changes (desk_chair to desk to desk_chair, no seats): chair rows survive and reappear in the DTO", async () => {
