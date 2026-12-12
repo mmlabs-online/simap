@@ -17,6 +17,9 @@ import type { LayoutAiApi } from "./layout-ai-api";
 /** Mutable guard shared by every call of one dialog: one call at a time, and a token that retires old calls. */
 export type AiRunLock = { inFlight: boolean; token: number; abort: AbortController | null };
 
+/** Reloads the room; resolves false when it could not be refreshed. */
+export type ReloadRoom = () => Promise<boolean>;
+
 export type AiRunDeps = {
   roomId: string;
   api: LayoutAiApi;
@@ -25,7 +28,7 @@ export type AiRunDeps = {
   getEditor: () => EditorState;
   dispatch: (e: AiDialogAction) => void;
   dispatchEditor: (a: EditorAction) => void;
-  onReload: () => void;
+  onReload: ReloadRoom;
 };
 
 export const newAiRunLock = (): AiRunLock => ({ inFlight: false, token: 0, abort: null });
@@ -95,7 +98,17 @@ export async function runConfirm(d: AiRunDeps): Promise<void> {
     if (plan.kind === "reload") {
       // Leave "confirming" first: a failed reload may not remount the editor (BUG-028).
       d.dispatch({ type: "failed", token, error: aiErrorFor("confirm", { code: "size_unknown" }) });
-      d.onReload();
+      settle(d, token);
+      let ok = true;
+      try {
+        ok = await d.onReload();
+      } catch {
+        ok = false;
+      }
+      // The reducer ignores this when the user closed, edited or moved on meanwhile.
+      if (!ok && token === d.lock.token) {
+        d.dispatch({ type: "failed", token, error: { key: "size_saved_reload_failed" } });
+      }
       return;
     }
     if (plan.kind === "rebase") {
@@ -177,5 +190,5 @@ export function runClose(d: AiRunDeps, opts: { reload?: boolean } = {}): void {
   const reload = (opts.reload ?? true) && needsReloadOnClose(s);
   retire(d);
   d.dispatch({ type: "close" });
-  if (reload) d.onReload();
+  if (reload) void Promise.resolve(d.onReload()).catch(() => {});
 }

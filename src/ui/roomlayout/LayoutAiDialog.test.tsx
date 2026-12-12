@@ -229,7 +229,13 @@ describe("LayoutAiDialog", () => {
   });
 
   it("reloadable errors show Reload room and disable submit", () => {
-    for (const key of ["layout_stale", "size_unknown", "seats_changed", "room_occupied"] as const) {
+    for (const key of [
+      "layout_stale",
+      "size_unknown",
+      "size_saved_reload_failed",
+      "seats_changed",
+      "room_occupied",
+    ] as const) {
       const html = render(state("ready", { error: { key } }));
       expect(button(html, copy.reload), key).toBeDefined();
       expect(button(html, copy.ready.draw), key).toContain('disabled=""');

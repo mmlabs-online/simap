@@ -28,6 +28,7 @@ export const AI_ERROR_KEYS = [
   "out_of_bounds",
   "layout_stale",
   "size_unknown",
+  "size_saved_reload_failed",
   "seats_changed",
   "draft_invalid",
   "invalid_request",
@@ -221,6 +222,7 @@ export function aiErrorFor(phase: "size" | "confirm" | "generate", f: AiFailure)
 export const reloadable = (key: AiErrorKey): boolean =>
   key === "layout_stale" ||
   key === "size_unknown" ||
+  key === "size_saved_reload_failed" ||
   key === "seats_changed" ||
   key === "room_occupied";
 
@@ -311,6 +313,14 @@ export function aiDialogReducer(s: AiDialogState, a: AiDialogAction): AiDialogSt
     case "drawOk":
       return s.step === "drawing" && a.token === s.token ? withOption(s, a.option) : s;
     case "failed":
+      // The reload after a saved size failed: replaces the interim size_unknown notice (SIM-208).
+      if (
+        a.error.key === "size_saved_reload_failed" &&
+        s.step === "size" &&
+        s.error?.key === "size_unknown"
+      ) {
+        return { ...s, error: a.error };
+      }
       return busy && a.token === s.token ? failedStep(s, a.error) : s;
     case "select":
       if (busy || s.step !== "result" || !s.options[a.index]) return s;
