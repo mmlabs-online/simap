@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | XS |
 | Areas | ui |
@@ -37,6 +37,8 @@ D197; SIM-211 review nit.
 - Unit: the new test, plus the mutation check above.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-12, batch 2026-12-12-3): defaults accepted (D198).
+- Merge approved (2026-12-12, batch 2026-12-12-3).
 
 ## Handoff
 - 2026-12-12 — claude — BACKLOG; created from the batch 2026-12-12-2 follow-ups (Ming: "tạo ticket cho mấy follow-up đó luôn").
