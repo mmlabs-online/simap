@@ -247,6 +247,13 @@ describe("music rows in the ranking (db)", () => {
     "points_ledger_org_member_created_idx",
     "points_ledger_org_actor_month_idx",
   ];
+  // Constraint-backed indexes that also lead with org_id (dropping the constraint drops the index).
+  // The cascade drops the foreign keys that depend on points_ledger_org_id_key
+  // (points_ledger_reverses_fkey, wardrobe_unlocks_ledger_fkey).
+  const COMPETING_CONSTRAINTS = [
+    "points_ledger_org_id_key",
+    "points_ledger_org_member_source_ref_key",
+  ];
 
   async function seedLedger(): Promise<string> {
     const s = await setup();
@@ -277,22 +284,30 @@ describe("music rows in the ranking (db)", () => {
     return [...own, ...(node.Plans ?? []).flatMap((c) => ledgerIndexNames(c, here))];
   }
 
-  // Drops indexes inside a transaction that is always rolled back, so the plan does not depend on
-  // table statistics (BUG-031).
+  // Drops the competing indexes and the constraint-backed org_id indexes inside a transaction that
+  // is always rolled back, so the target is the only usable access path and the plan does not
+  // depend on table statistics (BUG-031).
   async function explainWithout(orgId: string, dropIndexes: string[]): Promise<string[]> {
     const c = await pool.connect();
+    let broken: Error | undefined;
     try {
       await c.query("begin");
       await c.query("set local lock_timeout = '5s'");
       await c.query("set local enable_seqscan = off");
       for (const name of dropIndexes) await c.query(`drop index ${name}`);
+      await c.query(
+        `alter table points_ledger drop constraint ${COMPETING_CONSTRAINTS[0]} cascade, drop constraint ${COMPETING_CONSTRAINTS[1]}`,
+      );
       const plan = await c.query(`explain (format json) ${RANKING_SQL}`, [orgId, "2026-12-01"]);
       return [...new Set(ledgerIndexNames(plan.rows[0]["QUERY PLAN"][0].Plan))].sort();
     } finally {
       try {
         await c.query("rollback");
+      } catch (err) {
+        broken = err as Error;
+        throw err;
       } finally {
-        c.release();
+        c.release(broken);
       }
     }
   }
@@ -302,8 +317,9 @@ describe("music rows in the ranking (db)", () => {
     expect(await explainWithout(orgId, COMPETING_IDX)).toEqual([TARGET_IDX]);
   });
 
-  it("EXPLAIN control: with the index dropped the plan no longer uses it", async () => {
+  it("EXPLAIN control: with every org_id index dropped the plan uses no index", async () => {
     const orgId = await seedLedger();
-    expect(await explainWithout(orgId, [...COMPETING_IDX, TARGET_IDX])).not.toContain(TARGET_IDX);
+    // No index path is left, so the planner falls back to a Seq Scan (no index listed).
+    expect(await explainWithout(orgId, [...COMPETING_IDX, TARGET_IDX])).toEqual([]);
   });
 });
