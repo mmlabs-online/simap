@@ -9,7 +9,8 @@ mmlabs app (replaces the inactive SeatMGT). Purpose and scope: to be written in 
 3. `pnpm migrate` applies `db/migrations/*.sql` (rules: `db/migrations/README.md`); `pnpm migrate:smoke` runs a
    scripted check in a throwaway database.
 4. `pnpm test:db` runs the DB integration tests in a throwaway `simap_test_<hex>` database (the role needs
-   `create database`; refuses a non-local `DATABASE_URL`). After a killed run, drop an orphan with
+   `create database`; refuses a non-local `DATABASE_URL`). `pnpm test:db <file> [-t <name>]` runs only those
+   files or tests in the same throwaway database. After a killed run, drop an orphan with
    `drop database simap_test_<hex> with (force)`.
 5. `pnpm dev`, then `curl -i http://127.0.0.1:3000/api/readyz`: 200 when the database answers, 503 otherwise.
 
