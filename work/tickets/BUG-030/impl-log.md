@@ -39,3 +39,13 @@ None.
 ### Scope self-check
 - Could the diff be smaller? No; the try/finally and the bounded wait are the plan's required parts.
 - Diff size: +30 / -9 lines (test file)
+
+## Attempt 2 (REWORK 1)
+
+Fixed review Issue 1: `slow.connect` in `src/server/seat-sets/seat-set-art.db.test.ts` no longer patches the pooled client. It returns a wrapper `{ query, release }` (the only client methods `withTx` uses): `query` gates `insert into seat_set_art` (calls `reached()`, awaits `held`) and delegates to `c.query(t, v)`; `release` delegates to `c.release()`. Earlier changes (reached promise, bounded wait, try/finally) kept. Diff: this one hunk.
+
+- Forced-failure (assertion flipped to `toBe(false)`, reverted): fails fast, Duration 716 ms, no hook timeout.
+- One-off proof (not committed, reverted): three parallel `pool.query("select 1")` raced against 3 s after the lock-wait test resolve ("ok"), 1 passed, 695 ms. (The before-fix hang was shown by the reviewer's scratch script; not re-run.)
+- Loop: 20x `pnpm test:db <file>` while `pnpm build` and `pnpm test` ran in parallel loops (loadavg up to 7.9 on 4 cores): 20/20 passed.
+- Checks: test:db full exit 0 (see below), format:check clean, typecheck exit 0, check:layers no violations, test and build green.
+- Out-of-plan files: none. Follow-ups: none new.

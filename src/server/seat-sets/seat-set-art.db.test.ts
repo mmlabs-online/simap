@@ -271,15 +271,16 @@ describe("seat set art (db)", () => {
       query: (t: string, v?: unknown[]) => pool.query(t, v),
       connect: async () => {
         const c = await pool.connect();
-        const query = c.query.bind(c) as (t: string, v?: unknown[]) => Promise<any>;
-        (c as any).query = async (t: string, v?: unknown[]) => {
-          if (/insert into seat_set_art/.test(t)) {
-            reached();
-            await held;
-          }
-          return query(t, v);
+        return {
+          query: async (t: string, v?: unknown[]) => {
+            if (/insert into seat_set_art/.test(t)) {
+              reached();
+              await held;
+            }
+            return c.query(t, v);
+          },
+          release: () => c.release(),
         };
-        return c;
       },
     } as unknown as SeatSetArtDb;
     const art = put(o, fakeDrive(), id, "desk", "n", slow as unknown as typeof pool);
