@@ -1,7 +1,15 @@
 import { createHash, randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { addMember, addRoom, addSeat, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
+import {
+  addMember,
+  addRoom,
+  addSeat,
+  assertTestDb,
+  newOrg,
+  testEmail,
+  testPool,
+} from "@/test/db/fixtures";
 import { pngChunk, pngOf } from "@/test/photo-fixtures";
 import { CHAT_LIMITS } from "@/lib/chat/rate";
 import { validateChatImage } from "@/lib/validate/chat-image";
@@ -500,7 +508,7 @@ describe("chat images (db): cascade", () => {
     const actor = randomUUID();
     await pool.query(
       "insert into members (org_id, sub, email, display_name) values ($1, $2, $3, 'Admin')",
-      [w.orgId, actor, `${actor}@simap.example`],
+      [w.orgId, actor, testEmail()],
     );
     expect(await disableRoom(pool, w.scope, actor, w.r2)).toMatchObject({ ok: true });
     expect(await count("chat_image where org_id = $1", [w.orgId])).toBe(1);

@@ -21,11 +21,16 @@ export const newOrg = () => {
 
 type Q = Pick<pg.Pool, "query">;
 
+let memberSeq = 0;
+
+/** Unique, uuid-free email, so no hex-and-dash search term can match it by chance (BUG-029). */
+export const testEmail = (): string => `member-${++memberSeq}@simap.example`;
+
 export async function addMember(db: Q, orgId: string): Promise<string> {
   const sub = randomUUID();
   const { rows } = await db.query(
     "insert into members (org_id, sub, email, display_name) values ($1, $2, $3, 'Test Member') returning id",
-    [orgId, sub, `${sub}@simap.example`],
+    [orgId, sub, testEmail()],
   );
   return rows[0].id;
 }
