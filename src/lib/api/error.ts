@@ -109,6 +109,7 @@ export const API_ERROR_CODES = [
   "import_bad_csv",
   "import_bad_header",
   "import_no_rows",
+  "import_too_many_seats",
   "import_invalid",
   "import_busy",
   "bulk_empty",

@@ -128,6 +128,8 @@ export const apiCopy = {
     import_bad_csv: "The file is not a valid CSV (check for an unclosed quote).",
     import_bad_header: "The header row must have exactly the template columns, each once.",
     import_no_rows: "The file has no device rows.",
+    import_too_many_seats:
+      "The file has more than 5,000 seats in total. Split it into smaller files.",
     import_invalid: "The file has errors. Run the check again and fix the listed rows.",
     import_busy: "Another import or device change is in progress. Try again in a moment.",
     bulk_empty: "Select at least one device.",
