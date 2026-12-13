@@ -8,7 +8,7 @@
 | Areas | api, security |
 | Gate | plan-approval |
 | Depends on | SIM-119.5b |
-| Needs Ming | M-195 |
+| Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-11 |
 | Claimed by | — |
@@ -59,6 +59,7 @@ Spec LAY-08 and Settings → AI. D114 (no quota) needs a decision from Ming firs
 - Route: each route with the limiter tripped makes no provider call.
 
 ## Notes / answers from Ming
+- 2026-12-13 Ming: "đồng ý giới hạn theo con số đề xuất" — M-195 answered (D201): per org, models + test 10/min; size 30/hour; generate at most 2 at once and 50/day; 429 `ai_rate_limited` with `Retry-After`.
 
 ## Handoff
 - 2026-12-11 — claude — BACKLOG; created from the batch 2026-12-11-2 follow-ups (Ming: "tạo ticket cho 4 mục đó luôn").

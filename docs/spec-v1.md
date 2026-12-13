@@ -843,7 +843,7 @@ Map items"; the Admin creates new map item kinds on the Map items page. Approved
 
 **LAY-08 AI layout generation (Admin)** (D110–D117; user 2026-11-30 / 2026-12-01; D112 approved by Ming, D190)
 **Phase 1: text prompt only.** Image input is phase 2 (below). Bring-your-own-key per org (D111): no working AI
-setting → the feature is off for that org. No usage quota; one generation per room at a time (D114).
+setting → the feature is off for that org. Per-org limits on AI calls (D201, amends D114's "no usage quota"): model listing + test 10/min, size check 30/hour, generate at most 2 at once and 50/day; over the limit 429 `ai_rate_limited` with `Retry-After`. One generation per room at a time (D114).
 - [ ] Settings → AI (Admin, clean UI kit, D52): provider (Claude / Gemini), model (listed from the provider with the
   org's key, filtered to models with JSON-schema output; fallback curated list), API key (write-only; shows `…last4`),
   "Test connection", remove key. The key is stored encrypted (AES-256-GCM, `org_id` as AAD), never returned and never
