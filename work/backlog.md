@@ -266,7 +266,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-119.6 | AI layout generation from an uploaded floor-plan image (later phase) | BACKLOG | P3 | M | api, ui, security | SIM-119.5b | none | 0 | 2026-12-03 |
 | SIM-140.4 | Map items: create and duplicate API for new item kinds | BACKLOG | P2 | M | api, security | SIM-140.3 | none | 0 | 2026-12-06 |
 | SIM-140.5 | Map items page: New item and Duplicate | BACKLOG | P2 | M | ui, ux | SIM-140.4 | none | 0 | 2026-12-06 |
-| SIM-140.6 | AI layout (LAY-08) offers Admin-created items | BACKLOG | P3 | S | architecture | SIM-140.3, SIM-119.3, SIM-119.4 | none | 0 | 2026-12-07 |
+| SIM-140.6 | AI layout (LAY-08) offers Admin-created items | DONE | P3 | S | architecture | SIM-140.3, SIM-119.3, SIM-119.4 | none | 1 | 2026-12-13 |
 | SIM-079.2 | Report a problem from the sign-in screens | BACKLOG | P2 | S | ui, ux, api, security | SIM-079.1 | plan-approval | 0 | 2026-11-30 |
 | SIM-116b | Export a room's layout as a PNG from the check-in map | MERGED | P3 | S | ui | SIM-116 | none | 2 | 2026-12-07 |
 | SIM-089 | Presence status on the map (busy, in a meeting, at lunch) | MERGED | P3 | M | ui, ux, api, db | — | plan-approval | 0 | 2026-12-08 |
