@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | architecture |
 | Gate | none |
 | Depends on | SIM-140.3, SIM-119.3, SIM-119.4 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-06 |
-| Claimed by | claude@2026-12-13T05:10Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -52,3 +52,9 @@ Waiting for Ming: the LAY-08 prompt catalog and compiler do not exist yet (SIM-1
 - Done: plan.md written with Status BLOCKED and a provisional design (offer only shown rows; custom rows by name/group/size/kind, no purpose text; compiler resolves through `catalogSpecs`; hidden/unknown `custom.<n>` rejected; never desk/chair; 8 tests listed). Orchestrator confirmed `src/lib/layout-ai/` is absent and SIM-119.1–119.6 are BACKLOG.
 - In progress / next: Ming picks (a) or (b) in Notes; with (a) the ticket waits for SIM-119.3 and SIM-119.4, then /run SIM-140.6 re-plans with real file paths.
 - Gotchas: the ticket's `Depends on` (SIM-140.3 only) missed the LAY-08 tickets.
+
+### 2026-12-13 — claude — DONE
+- Agent calls: 3, tokens ~0.14M (planner×1 sonnet 63k, implementer×1 37k, reviewer×1 ~45k); earlier plan round 2026-12-07 planner×1 sonnet 39k.
+- Done: test-only. New cases in brief, compile, schema and plan-parse tests prove Admin-created rows are offered only when shown (name/group/size/kind, no purpose text), compile through the real validators, and hidden/unknown `custom.<n>` keys are refused (`not_in_palette`). No production change (no defect found). Review PASS attempt 1.
+- In progress / next: PR; merge approved by Ming (D199).
+- Gotchas: nit — `brief.test.ts:123-128` (custom row keyed like a seat) should assert `role === "furniture"`; it passes even if the row is not offered.
