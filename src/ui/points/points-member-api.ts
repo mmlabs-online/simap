@@ -235,8 +235,12 @@ export function createPointsMemberApi(fetcher: ApiFetch) {
       ),
     grant: (input: GrantInput) => call("/api/points/grants", readEntry, post(input)),
     /** PTS-09: the request id is the ledger ref, so a re-send or double click replays the first write (201 new, 200 replay). */
-    unlockItem: (itemId: string, requestId: string) =>
-      call(`/api/wardrobe-items/${id(itemId)}/unlock`, readUnlock, post({ requestId })),
+    unlockItem: (itemId: string, requestId: string, expectedPrice?: number) =>
+      call(
+        `/api/wardrobe-items/${id(itemId)}/unlock`,
+        readUnlock,
+        post(expectedPrice === undefined ? { requestId } : { requestId, expectedPrice }),
+      ),
     ownedItems: () => call("/api/me/wardrobe-unlocks", readOwned),
     reverse: (input: ReversalInput) => call("/api/admin/points/reversals", readEntry, post(input)),
     /** PTS-04 "on opening My Portal"; the answer is ignored. */

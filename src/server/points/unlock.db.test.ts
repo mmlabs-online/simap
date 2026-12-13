@@ -60,7 +60,8 @@ const unlock = (
   w: Who,
   item: string,
   rid = randomUUID(),
-) => unlockItem(pool, s.scope, ctxOf(w), item, { requestId: rid });
+  expectedPrice: number | null = null,
+) => unlockItem(pool, s.scope, ctxOf(w), item, { requestId: rid, expectedPrice });
 const n = async (orgId: string, table: string, where = "true") =>
   (
     await pool.query(`select count(*)::int as n from ${table} where org_id = $1 and ${where}`, [
@@ -125,6 +126,55 @@ describe("unlockItem (db)", () => {
     expect(again.value).toEqual(first.value);
     expect(await n(s.orgId, "points_ledger", "source = 'purchase'")).toBe(1);
     expect(await n(s.orgId, "wardrobe_unlocks")).toBe(1);
+  });
+
+  it("expectedPrice equal to the price -> 201 as before", async () => {
+    const s = await setup();
+    const m = await s.member();
+    const r = await unlock(s, m, s.ids[0], randomUUID(), 10);
+    expect(r).toMatchObject({ ok: true, status: 201, value: { unlock: { price: 10 } } });
+    expect(await n(s.orgId, "points_ledger", "source = 'purchase'")).toBe(1);
+    expect(await n(s.orgId, "wardrobe_unlocks")).toBe(1);
+  });
+
+  it("expectedPrice different from the price -> 409 price_changed, nothing written", async () => {
+    const s = await setup();
+    const m = await s.member();
+    const r = await unlock(s, m, s.ids[0], randomUUID(), 5);
+    expect(r).toEqual({ ok: false, status: 409, code: "price_changed" });
+    expect(await n(s.orgId, "points_ledger", "source = 'purchase'")).toBe(0);
+    expect(await n(s.orgId, "wardrobe_unlocks")).toBe(0);
+  });
+
+  it("same requestId after the price changed -> 200 with the first price, even with the old expectedPrice", async () => {
+    const s = await setup();
+    const m = await s.member();
+    const rid = randomUUID();
+    const first = await unlock(s, m, s.ids[0], rid, 10);
+    await pool.query("update wardrobe_items set price = 20 where id = $1", [s.ids[0]]);
+    const again = await unlock(s, m, s.ids[0], rid, 10);
+    expect(again).toMatchObject({ ok: true, status: 200 });
+    if (!first.ok || !again.ok) throw new Error("expected ok");
+    expect(again.value).toEqual(first.value);
+    expect(await n(s.orgId, "points_ledger", "source = 'purchase'")).toBe(1);
+  });
+
+  it("an Admin price change holding the item vs an unlock with the old expectedPrice -> price_changed, nothing debited", async () => {
+    const s = await setup();
+    const m = await s.member();
+    const admin = await pool.connect();
+    try {
+      await admin.query("begin");
+      await admin.query("select id from wardrobe_items where id = $1 for update", [s.ids[0]]);
+      const pending = unlock(s, m, s.ids[0], randomUUID(), 10);
+      expect(await waitForLockWait(pool, 5000)).toBe(true);
+      await admin.query("update wardrobe_items set price = 20 where id = $1", [s.ids[0]]);
+      await admin.query("commit");
+      expect(await pending).toEqual({ ok: false, status: 409, code: "price_changed" });
+      expect(await n(s.orgId, "points_ledger", "source = 'purchase'")).toBe(0);
+    } finally {
+      admin.release();
+    }
   });
 
   it("new requestId for an owned item -> 409 already_unlocked, nothing written", async () => {
@@ -224,6 +274,7 @@ describe("unlockItem (db)", () => {
     expect(
       await unlockItem(pool, s.scope, { sub: m.sub, access: "super_admin" }, s.ids[0], {
         requestId: randomUUID(),
+        expectedPrice: null,
       }),
     ).toEqual({ ok: false, status: 422, code: "no_linked_member" });
     expect(await unlock(s, { id: m.id, sub: randomUUID() }, s.ids[0])).toEqual({

@@ -125,6 +125,15 @@ describe("unlockRefusal", () => {
     expect(unlockRefusal({ ...ok, spend: 9 })).toBe("not_enough_points");
   });
 
+  it("price_changed sits after not_allowed and before not_enough_points; equal or absent passes", () => {
+    expect(unlockRefusal({ ...ok, expectedPrice: 5, spend: 0 })).toBe("price_changed");
+    expect(unlockRefusal({ ...ok, expectedPrice: 10 })).toBeNull();
+    expect(unlockRefusal({ ...ok, expectedPrice: null, spend: 9 })).toBe("not_enough_points");
+    expect(unlockRefusal({ ...ok, price: null, expectedPrice: 5 })).toBe("not_allowed");
+    expect(unlockRefusal({ ...ok, hidden: true, expectedPrice: 5 })).toBe("not_allowed");
+    expect(unlockRefusal({ ...ok, owned: true, expectedPrice: 5 })).toBe("already_unlocked");
+  });
+
   it("a balance equal to the price passes; a negative balance does not", () => {
     expect(unlockRefusal(ok)).toBeNull();
     expect(unlockRefusal({ ...ok, spend: -1 })).toBe("not_enough_points");

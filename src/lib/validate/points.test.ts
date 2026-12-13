@@ -265,7 +265,29 @@ describe("validateKudosBody", () => {
 
 describe("validateUnlockBody", () => {
   it("accepts exactly a canonical request id", () => {
-    expect(validateUnlockBody({ requestId: U1 })).toEqual({ ok: true, value: { requestId: U1 } });
+    expect(validateUnlockBody({ requestId: U1 })).toEqual({
+      ok: true,
+      value: { requestId: U1, expectedPrice: null },
+    });
+  });
+
+  it("expectedPrice: whole number 1..10000 is kept; anything else -> body", () => {
+    for (const p of [1, 250, 10000]) {
+      expect(validateUnlockBody({ requestId: U1, expectedPrice: p })).toEqual({
+        ok: true,
+        value: { requestId: U1, expectedPrice: p },
+      });
+    }
+    for (const p of [0, 10001, 1.5, "5", null, Number.NaN, -3, true, undefined]) {
+      expect(validateUnlockBody({ requestId: U1, expectedPrice: p })).toEqual({
+        ok: false,
+        field: "body",
+      });
+    }
+    expect(validateUnlockBody({ requestId: U1, expectedPrice: 5, price: 5 })).toEqual({
+      ok: false,
+      field: "body",
+    });
   });
 
   it("extra key, missing key, upper-case or non-uuid id, array, null -> body", () => {

@@ -174,6 +174,12 @@ describe("wardrobe shop", () => {
     }
   });
 
+  it("unlockItem posts expectedPrice when given", async () => {
+    const a = fake(() => jsonRes(UNLOCK, 201));
+    await a.api.unlockItem("x", ID, 250);
+    expect(JSON.parse(String(a.calls[0][1]?.body))).toEqual({ requestId: ID, expectedPrice: 250 });
+  });
+
   it("unlockItem keeps code and status of a refusal; malformed 2xx is internal; network error has status null", async () => {
     const err = (code: string, status: number) => jsonRes({ error: { code } }, status);
     expect(await fake(() => err("not_enough_points", 422)).api.unlockItem("x", ID)).toEqual({
