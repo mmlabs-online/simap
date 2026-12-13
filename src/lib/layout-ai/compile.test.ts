@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { SeatShape } from "@/lib/seat-sets/shape";
 import { checkLayoutRulesSpec, validateLayoutSaveSpec } from "@/lib/validate/layout";
 import { compilePlan } from "./compile";
-import { COMPILE_CATALOG, group, seat, testCtx, testPlan } from "./test-catalog";
+import { COMPILE_CATALOG, group, row, seat, testCtx, testPlan } from "./test-catalog";
 import type { CompileContext, CompileResult, PlanItem } from "./types";
 
 const item = (id: string, key: string, x: number, y: number): PlanItem => ({
@@ -333,5 +333,54 @@ describe("compilePlan: purity", () => {
     const b = compilePlan(plan, c);
     expect(a).toEqual(b);
     expect(a.errors).toEqual([]);
+  });
+});
+
+describe("compilePlan: custom rows", () => {
+  const compile = (plan: ReturnType<typeof testPlan>, c = ctx({ seats: [seat(1)] })) => ({
+    c,
+    r: compilePlan(plan, c),
+  });
+
+  it("shown custom furniture and floor compile, pass checkLayoutRulesSpec and validateLayoutSaveSpec", () => {
+    const { c, r } = compile(
+      testPlan({
+        floorZones: [{ id: "fl1", item: "custom.2", x: 1, y: 2, w: 3, h: 3 }],
+        furniture: [item("c1", "custom.1", 6, 6)],
+      }),
+    );
+    expect(r.errors).toEqual([]);
+    expect(r.result.fixtures.some((f) => f.sprite === "custom.1")).toBe(true);
+    expect(r.result.floors.some((f) => f.sprite === "custom.2")).toBe(true);
+    const body = saveBody(r);
+    expect(checkLayoutRulesSpec({ ...body, seats: [] }, c.specs)).toEqual({ ok: true });
+    expect(validateLayoutSaveSpec(body, c.specs, {}).ok).toBe(true);
+  });
+
+  it("directional custom takes the facing rotation, non-directional gets 0", () => {
+    const { r } = compile(
+      testPlan({
+        furniture: [
+          { id: "c1", item: "custom.1", x: 6, y: 6, facing: "e" },
+          { id: "c2", item: "custom.3", x: 3, y: 3, facing: "e" },
+        ],
+      }),
+    );
+    expect(r.errors).toEqual([]);
+    expect(r.result.fixtures.find((f) => f.sprite === "custom.1")?.rotation).toBe(90);
+    expect(r.result.fixtures.find((f) => f.sprite === "custom.3")?.rotation).toBe(0);
+  });
+
+  it("a hidden custom key in a plan is refused and absent from the result", () => {
+    const hidden = row("custom.4", "Secret", "Work", 1, 1, {
+      hidden: true,
+      custom: { kind: "furniture", blocks: true, directional: false },
+    });
+    const { r } = compile(
+      testPlan({ furniture: [item("h1", "custom.4", 6, 6)] }),
+      ctx({ items: [...COMPILE_CATALOG, hidden] }),
+    );
+    expect(errs(r)).toContain("h1:not_in_palette");
+    expect(r.result.fixtures.some((f) => f.sprite === "custom.4")).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { briefText, buildBrief, itemRole } from "./brief";
 import { roomFrame } from "./frame";
-import { CATALOG, SEAT_SETS } from "./test-catalog";
+import { CATALOG, SEAT_SETS, row } from "./test-catalog";
 import { registrySpecs } from "@/lib/sprites/item-spec";
 
 const brief = () => buildBrief({ items: CATALOG, seatSets: SEAT_SETS });
@@ -88,5 +88,60 @@ describe("buildBrief", () => {
       - floor.wood "Wood floor" group "floor" role floor size 1x1 layer floor blocks no facings s walls -
       - plant.cactus "Cây xương rồng" group "plant" role furniture size 1x1 layer furniture blocks yes facings s walls -"
     `);
+  });
+});
+
+describe("buildBrief: Admin-created (custom) rows", () => {
+  const furn = { custom: { kind: "furniture" as const, blocks: true, directional: false } };
+  const build = (extra: ReturnType<typeof row>[]) =>
+    buildBrief({ items: [...CATALOG, ...extra], seatSets: SEAT_SETS });
+
+  it("hidden custom row is not offered, the same row shown is", () => {
+    const hidden = build([row("custom.4", "Secret", "Work", 1, 1, { ...furn, hidden: true })]);
+    expect(hidden.items.map((i) => i.key)).not.toContain("custom.4");
+    const shown = build([row("custom.4", "Secret", "Work", 1, 1, furn)]);
+    expect(shown.items.map((i) => i.key)).toContain("custom.4");
+  });
+
+  it("custom row is offered with its name, Admin group, size and role", () => {
+    const by = (k: string) => brief().items.find((i) => i.key === k)!;
+    expect(by("custom.1")).toMatchObject({
+      name: "Standing desk",
+      group: "Work",
+      w: 2,
+      h: 1,
+      role: "furniture",
+    });
+    expect(by("custom.2")).toMatchObject({ name: "Neon floor", group: "Floors", role: "floor" });
+  });
+
+  it("custom row without custom columns is not offered and nothing throws", () => {
+    const b = build([row("custom.5", "Broken", "Work", 1, 1)]);
+    expect(b.items.map((i) => i.key)).not.toContain("custom.5");
+  });
+
+  it("a custom row keyed like a seat never gets a desk or chair role", () => {
+    const b = build([row("custom.6", "Fake desk", "desk", 2, 1, { ...furn, kind: "seat" })]);
+    const got = b.items.find((i) => i.key === "custom.6");
+    expect(got?.role).not.toBe("desk");
+    expect(got?.role).not.toBe("chair");
+  });
+
+  it("briefText line of a custom row has only name, group, size, layer, facings", () => {
+    const small = buildBrief({
+      items: CATALOG.filter((r) => r.builtinKey === "custom.1"),
+      seatSets: [],
+    });
+    const line = briefText(small).split("\n").pop();
+    expect(line).toBe(
+      '- custom.1 "Standing desk" group "Work" role furniture size 2x1 layer furniture blocks yes facings s,e,n,w walls -',
+    );
+  });
+
+  it("library items are unchanged by custom rows", () => {
+    const libOnly = CATALOG.filter((r) => !r.builtinKey.startsWith("custom."));
+    const without = buildBrief({ items: libOnly, seatSets: SEAT_SETS });
+    const withCustom = brief();
+    expect(withCustom.items.filter((i) => !i.key.startsWith("custom."))).toEqual(without.items);
   });
 });
