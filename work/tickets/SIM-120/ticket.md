@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | M |
 | Areas | api, security |
@@ -11,7 +11,7 @@
 | Needs Ming | M-130 (done) |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-13T02:02:57Z |
 | PR | — |
 
 ## Goal
@@ -41,7 +41,7 @@ seat-usage history (DSH-03) is exact from now on.
 - DB: `pnpm test:db` for each path's audit rows.
 
 ## Notes / answers from Ming
-- Waiting for Ming: batch approval round (batch 2026-12-12-4, --plan-only).
+- Plan approved (2026-12-12, batch 2026-12-12-4); all batch questions by default.
 - 2026-12-03 Ming: "hạ ưu tiên có thể làm sau" — moved to the end of the board, priority lowered to P3.
 - 2026-12-03 Ming (M-130, OQ-91): "(a) ghi audit từng seat từ nay"; disabled rooms not counted (D124).
 
