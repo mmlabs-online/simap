@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P3 |
 | Size | M |
 | Areas | db, api, security |
@@ -65,3 +65,6 @@ An Admin can upload, read, replace, remove and set the opacity of one floor-plan
 - Done: `room_plan_image` table (expand-only migration 20261213150000, after SIM-205's), shared static-image validator (chat unchanged), PUT/GET/PATCH/DELETE `/api/rooms/[id]/plan-image` (Admin only; ETag/304 before reading bytes; replace keeps opacity and bumps version; PATCH no version/no audit; DELETE 204/404), audit set/remove, Admin-only `planImage` in the layout read, ROO-01 cascade clause. Review PASS attempt 1; security no 🔴/🟡.
 - In progress / next: PR; merge approved by Ming (High, named; D202).
 - Gotchas: version restarts at 1 after remove + re-upload (6b: drop cache when planImage is null; 6d: compare sha256 too); planImage also appears in save/resize responses and the layout-AI context; follow-up: cut JPEG output at EOI / refuse trailing bytes in the shared validator (chat too).
+
+### 2026-12-13 — orchestrator (batch 2026-12-13-2)
+- PR https://github.com/mmlabs-online/simap/pull/469 merged by agent (squash 1fb4aed): CI green, risk:high, High tier named by Ming (D19, D202). State MERGED.
