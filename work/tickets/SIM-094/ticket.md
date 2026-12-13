@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | api, security |
 | Gate | none |
 | Depends on | — |
 | Needs Ming | M-113 (done) |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-02 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/464 |
 
 ## Goal
 An Admin can create many rooms and their seats at once from a CSV file, seeing every row error before anything is
@@ -48,9 +48,22 @@ saved.
 - DB: `pnpm test:db` for all-or-nothing apply.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-12, batch 2026-12-12-4); questions 1–3: defaults (Ming, 2026-12-12).
 - 2026-12-03 Ming: "hạ ưu tiên có thể làm sau" — moved to the end of the board, priority lowered to P3.
 - 2026-12-03 Ming (M-113, idea round SIM-093–099): build it, CSV only; one row = one room with a seat count; create-only (existing room = row error).
 
 ## Handoff
 - 2026-12-03 — claude — BACKLOG; M-113 answered, ticket rewritten from the decision; runnable when dependencies are merged.
 - 2026-12-02 — claude — BACKLOG; idea recorded, parked until M-113.
+
+### 2026-12-12 — claude — BLOCKED (waiting for batch approval)
+- Agent calls: 2, tokens ~123k (api-platform-engineer×1 51k, planner×1 72k)
+- Done: plan.md READY (batch 2026-12-12-4 plan round); defaults listed in the batch file.
+- In progress / next: Ming approves in the batch round, then `/run-batch --resume`.
+- Gotchas: Prepare (`pnpm install`) not run in the plan round.
+
+### 2026-12-13 — claude — DONE
+- Agent calls: 5 (this run), tokens ~275k (implementer×2 default 94k + 23k, reviewer×2 default 67k + sonnet 26k, security-ai-generated-code-auditor×1 64k)
+- Done: implemented the plan (batch 2026-12-12-4, `--resume --one`); attempt 1 REWORK (DB test violated `rooms_disabled_pair_check`), attempt 2 PASS; CI run 48990702285 green; PR #464 (tier medium).
+- In progress / next: Ming reviews and merges PR #464; SIM-094.2 (page) becomes runnable after merge.
+- Gotchas: local node_modules on this Windows machine hold WSL/Linux binaries and there is no local Postgres — checks were taken from a `workflow_dispatch` CI run on the ticket branch. Follow-ups: device-worded copy (`import_no_rows`, `import_busy`) for SIM-094.2; route test name nit; security 🟡 read-error test.
