@@ -380,6 +380,7 @@ describe("aiErrorFor", () => {
       ai_bad_output: "bad_output",
       room_occupied: "room_occupied",
       ai_run_in_progress: "run_in_progress",
+      ai_rate_limited: "rate_limited",
       layout_out_of_bounds: "out_of_bounds",
       layout_stale: "layout_stale",
       size_unknown: "size_unknown",

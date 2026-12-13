@@ -3,6 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const getPool = vi.fn<() => unknown>(() => ({}));
 const readAiCredential = vi.fn();
 const createAiProvider = vi.fn();
+const takeAiCall = vi.fn<(...a: unknown[]) => Promise<unknown>>(async () => ({ ok: true }));
+vi.mock("@/server/ai/limits", () => ({
+  takeAiCall: (...a: unknown[]) => takeAiCall(...a),
+  aiRateLimited: (n: number) =>
+    new Response(JSON.stringify({ error: { code: "ai_rate_limited" } }), {
+      status: 429,
+      headers: { "Retry-After": String(n) },
+    }),
+}));
 vi.mock("@/server/db/pool", () => ({ getPool: () => getPool() }));
 vi.mock("@/server/ai/settings", () => ({
   readAiCredential: (...a: unknown[]) => readAiCredential(...a),
@@ -64,6 +73,8 @@ beforeEach(() => {
   getPool.mockImplementation(() => ({}));
   readAiCredential.mockReset();
   createAiProvider.mockReset();
+  takeAiCall.mockReset();
+  takeAiCall.mockResolvedValue({ ok: true });
   spies = (["log", "info", "warn", "error", "debug"] as const).map((k) =>
     vi.spyOn(console, k).mockImplementation(() => {}),
   );
@@ -199,5 +210,46 @@ describe("POST /api/org/ai-settings/test", () => {
     bodies.push(await (await post({ ...good, model: "x y" })).text());
     bodies.push(await (await post(`{bad ${SECRET}`, true)).text());
     noLeak(bodies);
+  });
+
+  it("limiter refused -> 429 ai_rate_limited, Retry-After, no credential read, no provider", async () => {
+    fakeAuth();
+    for (const body of [good, { ...good, api_key: undefined }]) {
+      takeAiCall.mockResolvedValueOnce({ ok: false, retryAfterS: 7 });
+      const r = await post(body);
+      expect(r.status).toBe(429);
+      expect(r.headers.get("retry-after")).toBe("7");
+      expect(await r.json()).toEqual({ error: { code: "ai_rate_limited" } });
+    }
+    takeAiCall.mockReset();
+    takeAiCall.mockResolvedValue({ ok: true });
+    expect(readAiCredential).not.toHaveBeenCalled();
+    expect(createAiProvider).not.toHaveBeenCalled();
+  });
+
+  it("invalid body and non-Admin never reach the limiter", async () => {
+    fakeAuth();
+    expect((await post({ ...good, extra: 1 })).status).toBe(400);
+    expect((await post({ ...good, provider: "x" })).status).toBe(422);
+    fakeAuth(["simap:user"]);
+    expect((await post(good)).status).toBe(403);
+    expect(takeAiCall).not.toHaveBeenCalled();
+  });
+
+  it("typed key logs ai_key_probe (also when refused); stored key logs nothing; key never logged", async () => {
+    fakeAuth();
+    port(OK);
+    await post(good);
+    takeAiCall.mockResolvedValueOnce({ ok: false, retryAfterS: 3 });
+    await post(good);
+    const lines = spies.flatMap((s) => s.mock.calls).map((c) => String(c[0]));
+    const probe = JSON.stringify({ event: "ai_key_probe", org: "o1", op: "test" });
+    expect(lines.filter((l) => l === probe)).toHaveLength(2);
+    expect(takeAiCall.mock.calls[0]!.slice(2)).toEqual(["test"]);
+    const before = lines.length;
+    readAiCredential.mockResolvedValue({ status: "not_configured" });
+    await post({ ...good, api_key: undefined });
+    expect(spies.flatMap((s) => s.mock.calls)).toHaveLength(before);
+    noLeak([]);
   });
 });

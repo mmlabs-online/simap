@@ -54,6 +54,14 @@ describe("createApiFetch", () => {
     expect((s.fetchFn.mock.calls[0] as [string])[0]).toBe("/api/x?a=1");
   });
 
+  it("a 429 ai_rate_limited is returned once, no re-send", async () => {
+    const s = setup([() => res(429, "ai_rate_limited")]);
+    const r = await s.apiFetch("/api/org/ai-settings/test", { method: "POST" });
+    expect(r.status).toBe(429);
+    expect(s.fetchFn).toHaveBeenCalledTimes(1);
+    expect(s.getToken).toHaveBeenCalledTimes(1);
+  });
+
   it("signed out (getToken -> null) throws signed_out and sends nothing", async () => {
     const s = setup([], [null]);
     expect(await reject(s.apiFetch("/api/me"))).toMatchObject({ code: "signed_out" });

@@ -1,4 +1,5 @@
 import { validateAiModelsRequest } from "@/lib/validate/ai-settings";
+import { aiRateLimited, takeAiCall } from "@/server/ai/limits";
 import { resolveAiKey } from "@/server/ai/key-source";
 import { curatedModels, listModelsWithFallback } from "@/server/ai/models";
 import { createAiProvider } from "@/server/ai/provider";
@@ -22,7 +23,14 @@ export const POST = withAuth(
       if (v.field === "api_key") return apiError(422, "invalid_api_key");
       return apiError(400, "invalid_request");
     }
-    const key = await resolveAiKey(v.value, ctx.scope, { getDb: getPool });
+    const pool = getPool();
+    if (!pool) return apiError(503, "unavailable");
+    if (v.value.apiKey !== undefined) {
+      console.error(JSON.stringify({ event: "ai_key_probe", org: ctx.scope.orgId, op: "models" }));
+    }
+    const limit = await takeAiCall(pool, ctx.scope, "models");
+    if (!limit.ok) return aiRateLimited(limit.retryAfterS);
+    const key = await resolveAiKey(v.value, ctx.scope, { getDb: () => pool });
     if (!key.ok) {
       if (key.code === "unavailable") return apiError(503, "unavailable");
       return Response.json(curatedModels(v.value.provider, "ai_key_invalid"), {

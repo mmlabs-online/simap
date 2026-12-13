@@ -374,6 +374,12 @@ The app never migrates.
   and new table `ai_layout_leases` (D114: primary key `(org_id, room_id)`, `lease_id`, `expires_at` compared with DB
   `now()`; ephemeral, a stale row expires and is taken over). Expand-only; the previous image ignores both tables.
   Rollback note: no downgrade; a later migration may drop them (back up `ai_layout_runs` first, it holds prompts).
+- AI call log (SIM-205, LAY-08, D201, `20261213140000_ai_call_log.sql`): new table `ai_call_log` (one row per accepted
+  AI model-listing, test-connection or size-check call, for the per-org limits: primary key `(org_id, id)`; `op`
+  `models` | `test` | `size` via `ai_call_log_op_check`; `created_at`; no actor, key or prompt) with index
+  `ai_call_log_org_op_created_idx (org_id, op, created_at)`. Each accepted insert deletes that org's rows older than
+  1 day in the same transaction, so no cron. Expand-only; the previous image ignores the table. Rollback note:
+  forward-only; a later migration may drop it (no data worth keeping).
 - Room plan image (SIM-119.6, LAY-08 phase 2, D200, D192 precedent, `20261213150000_room_plan_image.sql`): new table
   `room_plan_image`, one row per room (primary key `(org_id, room_id)`, foreign key `(org_id, room_id)` to `rooms` on
   delete cascade so a room delete removes it in the same transaction; `mime` PNG or JPEG, `width`/`height` 1-2,048,
