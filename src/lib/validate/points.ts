@@ -15,6 +15,7 @@ import {
 } from "@/lib/points/settings";
 import { POINTS_PAGE_DEFAULT, POINTS_PAGE_MAX } from "@/lib/points/history";
 import { isCanonicalUuid } from "@/lib/validate/uuid";
+import { WARDROBE_LIMITS } from "@/lib/wardrobe/types";
 
 export type PointsField = "body" | "points" | "reason";
 type Result<T> = { ok: true; value: T } | { ok: false; field: PointsField };
@@ -151,13 +152,31 @@ export function validateKudosBody(body: unknown): Result<KudosInput> {
   return { ok: true, value: { memberId: body.memberId, reason, requestId: body.requestId } };
 }
 
-export type UnlockInput = { requestId: string };
+export type UnlockInput = { requestId: string; expectedPrice: number | null };
 
-/** PTS-09: the browser request id of one Unlock click (D168); the item is in the path, the price is never sent. */
+/**
+ * PTS-09: the browser request id of one Unlock click (D168); the item is in the path. The optional `expectedPrice`
+ * is the price the member saw (whole number 1..10,000); the server only compares it, it never sets the price.
+ */
 export function validateUnlockBody(body: unknown): Result<UnlockInput> {
-  if (!isRecord(body) || !hasExactKeys(body, ["requestId"])) return { ok: false, field: "body" };
+  if (!isRecord(body)) return { ok: false, field: "body" };
+  const keys = "expectedPrice" in body ? ["requestId", "expectedPrice"] : ["requestId"];
+  if (!hasExactKeys(body, keys)) return { ok: false, field: "body" };
   if (!isCanonicalUuid(body.requestId)) return { ok: false, field: "body" };
-  return { ok: true, value: { requestId: body.requestId } };
+  let expectedPrice: number | null = null;
+  if ("expectedPrice" in body) {
+    const p = body.expectedPrice;
+    if (
+      typeof p !== "number" ||
+      !Number.isInteger(p) ||
+      p < WARDROBE_LIMITS.priceMin ||
+      p > WARDROBE_LIMITS.priceMax
+    ) {
+      return { ok: false, field: "body" };
+    }
+    expectedPrice = p;
+  }
+  return { ok: true, value: { requestId: body.requestId, expectedPrice } };
 }
 
 export type ReversalInput = { ledgerId: string; reason: string; requestId: string };

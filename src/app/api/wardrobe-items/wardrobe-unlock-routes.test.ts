@@ -82,6 +82,9 @@ describe("wardrobe unlock routes", () => {
       await post(ITEM, {}),
       await post(ITEM, { requestId: RID, price: 1 }),
       await post(ITEM, { requestId: "nope" }),
+      await post(ITEM, { requestId: RID, expectedPrice: 0 }),
+      await post(ITEM, { requestId: RID, expectedPrice: 10001 }),
+      await post(ITEM, { requestId: RID, expectedPrice: "5" }),
     ]) {
       expect(r.status).toBe(400);
       expect(await r.json()).toEqual({ error: { code: "invalid_request" } });
@@ -104,7 +107,12 @@ describe("wardrobe unlock routes", () => {
     const a = unlockItem.mock.calls.at(-1)!;
     expect(a[1]).toEqual(expect.objectContaining({ orgId: "o1" }));
     expect(a[2]).toEqual({ sub: "s1", access: "member" });
-    expect(a.slice(3)).toEqual([ITEM, { requestId: RID }]);
+    expect(a.slice(3)).toEqual([ITEM, { requestId: RID, expectedPrice: null }]);
+    await post(ITEM, { requestId: RID, expectedPrice: 5 });
+    expect(unlockItem.mock.calls.at(-1)!.slice(3)).toEqual([
+      ITEM,
+      { requestId: RID, expectedPrice: 5 },
+    ]);
   });
 
   it("POST: every service refusal keeps its status and code and is never 401/403", async () => {
@@ -116,6 +124,7 @@ describe("wardrobe unlock routes", () => {
       [409, "not_allowed"],
       [422, "not_allowed"],
       [409, "already_unlocked"],
+      [409, "price_changed"],
       [422, "not_enough_points"],
     ] as const) {
       unlockItem.mockResolvedValue({ ok: false, status, code });

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addMember, assertTestDb, newOrg, testPool, waitForLockWait } from "@/test/db/fixtures";
+import { updateWardrobeItem } from "@/server/wardrobe/edit";
 import { listWardrobeItems } from "@/server/wardrobe/wardrobe";
 import { readMemberBalance } from "./balance";
 import { insertLedgerRow } from "./ledger";
@@ -60,7 +61,8 @@ const unlock = (
   w: Who,
   item: string,
   rid = randomUUID(),
-) => unlockItem(pool, s.scope, ctxOf(w), item, { requestId: rid });
+  expectedPrice: number | null = null,
+) => unlockItem(pool, s.scope, ctxOf(w), item, { requestId: rid, expectedPrice });
 const n = async (orgId: string, table: string, where = "true") =>
   (
     await pool.query(`select count(*)::int as n from ${table} where org_id = $1 and ${where}`, [
@@ -125,6 +127,107 @@ describe("unlockItem (db)", () => {
     expect(again.value).toEqual(first.value);
     expect(await n(s.orgId, "points_ledger", "source = 'purchase'")).toBe(1);
     expect(await n(s.orgId, "wardrobe_unlocks")).toBe(1);
+  });
+
+  it("expectedPrice equal to the price -> 201 as before", async () => {
+    const s = await setup();
+    const m = await s.member();
+    const r = await unlock(s, m, s.ids[0], randomUUID(), 10);
+    expect(r).toMatchObject({ ok: true, status: 201, value: { unlock: { price: 10 } } });
+    expect(await n(s.orgId, "points_ledger", "source = 'purchase'")).toBe(1);
+    expect(await n(s.orgId, "wardrobe_unlocks")).toBe(1);
+  });
+
+  it("expectedPrice different from the price -> 409 price_changed, nothing written", async () => {
+    const s = await setup();
+    const m = await s.member();
+    const r = await unlock(s, m, s.ids[0], randomUUID(), 5);
+    expect(r).toEqual({ ok: false, status: 409, code: "price_changed" });
+    expect(await n(s.orgId, "points_ledger", "source = 'purchase'")).toBe(0);
+    expect(await n(s.orgId, "wardrobe_unlocks")).toBe(0);
+  });
+
+  it("same requestId after the price changed -> 200 with the first price, even with the old expectedPrice", async () => {
+    const s = await setup();
+    const m = await s.member();
+    const rid = randomUUID();
+    const first = await unlock(s, m, s.ids[0], rid, 10);
+    await pool.query("update wardrobe_items set price = 20 where id = $1", [s.ids[0]]);
+    const again = await unlock(s, m, s.ids[0], rid, 10);
+    expect(again).toMatchObject({ ok: true, status: 200 });
+    if (!first.ok || !again.ok) throw new Error("expected ok");
+    expect(again.value).toEqual(first.value);
+    expect(await n(s.orgId, "points_ledger", "source = 'purchase'")).toBe(1);
+  });
+
+  it("an Admin price change holding the item vs an unlock with the old expectedPrice -> price_changed, nothing debited", async () => {
+    const s = await setup();
+    const m = await s.member();
+    const admin = await pool.connect();
+    try {
+      await admin.query("begin");
+      await admin.query("select id from wardrobe_items where id = $1 for update", [s.ids[0]]);
+      const pending = unlock(s, m, s.ids[0], randomUUID(), 10);
+      expect(await waitForLockWait(pool, 5000)).toBe(true);
+      await admin.query("update wardrobe_items set price = 20 where id = $1", [s.ids[0]]);
+      await admin.query("commit");
+      expect(await pending).toEqual({ ok: false, status: 409, code: "price_changed" });
+      expect(await n(s.orgId, "points_ledger", "source = 'purchase'")).toBe(0);
+    } finally {
+      admin.release();
+    }
+  });
+
+  it("an unlock holding the item lock with the old expectedPrice commits first at the old price; the Admin price edit waits", async () => {
+    const s = await setup();
+    const m = await s.member();
+    const blocker = await pool.connect();
+    const waiting = async (count: number) => {
+      for (const deadline = Date.now() + 5000; Date.now() < deadline;) {
+        const { rows } = await pool.query(
+          `select count(*)::int as n from pg_stat_activity
+           where datname = current_database() and wait_event_type = 'Lock' and pid <> pg_backend_pid()`,
+        );
+        if (rows[0].n >= count) return true;
+        await new Promise((r) => setTimeout(r, 25));
+      }
+      return false;
+    };
+    let pendingUnlock: ReturnType<typeof unlock> | undefined;
+    let pendingEdit: ReturnType<typeof updateWardrobeItem> | undefined;
+    try {
+      await blocker.query("begin");
+      await blocker.query("lock table wardrobe_unlocks in share mode");
+      // The unlock takes the item `for share` lock, then waits on its insert into wardrobe_unlocks.
+      pendingUnlock = unlock(s, m, s.ids[0], randomUUID(), 10);
+      expect(await waiting(1)).toBe(true);
+      // The Admin edit needs `for update` on the same item, so it waits behind the unlock.
+      pendingEdit = updateWardrobeItem(pool, s.scope, randomUUID(), s.ids[0], { price: 20 });
+      expect(await waiting(2)).toBe(true);
+      await blocker.query("commit");
+      expect(await pendingUnlock).toMatchObject({
+        ok: true,
+        status: 201,
+        value: { unlock: { price: 10 } },
+      });
+      expect(await pendingEdit).toMatchObject({ ok: true });
+      expect(
+        (
+          await pool.query(
+            "select amount from points_ledger where org_id = $1 and source = 'purchase'",
+            [s.orgId],
+          )
+        ).rows.map((r) => r.amount),
+      ).toEqual([-10]);
+      expect(
+        (await pool.query("select price from wardrobe_items where id = $1", [s.ids[0]])).rows[0]
+          .price,
+      ).toBe(20);
+    } finally {
+      await blocker.query("rollback").catch(() => {});
+      blocker.release();
+      await Promise.allSettled([pendingUnlock, pendingEdit]);
+    }
   });
 
   it("new requestId for an owned item -> 409 already_unlocked, nothing written", async () => {
@@ -224,6 +327,7 @@ describe("unlockItem (db)", () => {
     expect(
       await unlockItem(pool, s.scope, { sub: m.sub, access: "super_admin" }, s.ids[0], {
         requestId: randomUUID(),
+        expectedPrice: null,
       }),
     ).toEqual({ ok: false, status: 422, code: "no_linked_member" });
     expect(await unlock(s, { id: m.id, sub: randomUUID() }, s.ids[0])).toEqual({

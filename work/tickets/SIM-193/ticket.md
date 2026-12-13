@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | api, ui, security |
 | Gate | none |
 | Depends on | SIM-176, SIM-177 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 2 |
 | Created | 2026-12-10 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/466 |
 
 ## Goal
 A member is never charged more than the price they saw: if an Admin changes an item's price between the picker
@@ -74,5 +74,18 @@ loading and the member confirming Unlock, the unlock is refused before any point
   price-changed message and the new price, and no points are spent.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-12, batch 2026-12-12-4); all batch questions by default.
 
 ## Handoff
+
+### 2026-12-12 — claude — BLOCKED (waiting for batch approval)
+- Agent calls: 1, tokens ~49k (planner×1 sonnet 49k; fast lane, no consult)
+- Done: plan.md READY (batch 2026-12-12-4 plan round); defaults listed in the batch file.
+- In progress / next: Ming approves in the batch round, then `/run-batch --resume`.
+- Gotchas: Prepare (`pnpm install`) not run in the plan round.
+
+### 2026-12-13 — claude — DONE
+- Agent calls: 5, tokens ~0.21M (implementer×2 49k+34k, reviewer×2 47k+33k, security auditor×1 44k; plan round planner×1 sonnet 49k earlier).
+- Done: optional `expectedPrice` on unlock (bounds from WARDROBE_LIMITS), 409 `price_changed` after `not_allowed` and before `not_enough_points`, under the item lock and before any write; replay stays first; picker sends the displayed price and reloads on `price_changed`. 1 rework (missing unlock-first race test). Review PASS (attempt 2), security no 🔴/🟡.
+- In progress / next: PR for Ming (batch 2026-12-12-4, no --auto-merge). After merge Ming: manual price-race check; confirm the PTS-09 spec line `409 price_changed`.
+- Gotchas: the race test's inline `waiting()` helper duplicates the `waitForLockWait` fixture (nit).

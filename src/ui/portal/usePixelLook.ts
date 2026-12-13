@@ -126,7 +126,7 @@ export function usePixelLook(memberId: string | null) {
     setState((p) => ({ ...p, shop: { ...p.shop, unlocking: true, dialogError: null } }));
     const ref = unlockRequestId(requestRef.current, item.id, () => crypto.randomUUID());
     requestRef.current = ref;
-    const r = await pointsApi.unlockItem(item.id, ref.id);
+    const r = await pointsApi.unlockItem(item.id, ref.id, item.price);
     unlocking.current = false;
     // D168: an unknown outcome keeps the id so a retry replays the first write.
     if (submitOutcome(r) !== "unknown") requestRef.current = null;

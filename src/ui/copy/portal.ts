@@ -224,6 +224,8 @@ export const portalCopy = {
         unlocking: "Unlocking…",
         unlocked: (name: string) => `Unlocked ${name}. It is under Owned.`,
         alreadyOwned: (name: string) => `You already own ${name}.`,
+        priceChanged:
+          "The price changed. The list has been reloaded; check the new price and try again.",
         notForSale: "This item can no longer be unlocked. The list has been reloaded.",
         pointsOff: "Cookies are switched off, so items are free to wear.",
       },

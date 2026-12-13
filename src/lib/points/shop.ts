@@ -65,17 +65,26 @@ export function withOwnedVisible(opts: LookOptions, owned: ReadonlySet<string>):
   };
 }
 
-export type UnlockRefusalCode = "already_unlocked" | "not_allowed" | "not_enough_points";
+export type UnlockRefusalCode =
+  | "already_unlocked"
+  | "not_allowed"
+  | "price_changed"
+  | "not_enough_points";
 
-/** The first reason an Unlock is refused, else null: owned, hidden or free (`not_allowed`), then the balance. */
+/**
+ * The first reason an Unlock is refused, else null: owned, hidden or free (`not_allowed`), a different price than the
+ * member saw (`price_changed`, only when `expectedPrice` is given), then the balance.
+ */
 export function unlockRefusal(a: {
   owned: boolean;
   hidden: boolean;
   price: number | null;
   spend: number;
+  expectedPrice?: number | null;
 }): UnlockRefusalCode | null {
   if (a.owned) return "already_unlocked";
   if (a.hidden || a.price === null) return "not_allowed";
+  if (a.expectedPrice != null && a.expectedPrice !== a.price) return "price_changed";
   if (a.spend < a.price) return "not_enough_points";
   return null;
 }

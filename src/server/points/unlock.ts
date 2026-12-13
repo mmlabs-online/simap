@@ -36,7 +36,7 @@ export type UnlockResult =
   | PointsOff
   | { ok: false; status: 422; code: "no_linked_member" | "member_not_assignable" }
   | { ok: false; status: 422; code: "not_allowed" | "not_enough_points" }
-  | { ok: false; status: 409; code: "not_allowed" | "already_unlocked" }
+  | { ok: false; status: 409; code: "not_allowed" | "already_unlocked" | "price_changed" }
   | { ok: false; status: 404; code: "not_found" };
 
 const NO_LINKED_MEMBER = { ok: false, status: 422, code: "no_linked_member" } as const;
@@ -114,8 +114,11 @@ export async function unlockItem(
       hidden: item.hidden,
       price: item.price,
       spend,
+      expectedPrice: input.expectedPrice,
     });
-    if (refusal === "already_unlocked") return { ok: false, status: 409, code: refusal };
+    if (refusal === "already_unlocked" || refusal === "price_changed") {
+      return { ok: false, status: 409, code: refusal };
+    }
     if (refusal) return { ok: false, status: 422, code: refusal };
     const price = item.price as number;
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { portalCopy } from "../copy/portal";
 import type { PointsMemberResult } from "../points/points-member-api";
+import { submitOutcome } from "../points/request-id";
 import { shopOn } from "./test-look";
 import {
   balanceLoaded,
@@ -114,6 +115,15 @@ describe("settleUnlock", () => {
       expect(shop.notice).toEqual({ tone: "error", text: copy.shop.notForSale });
       expect(effects).toMatchObject({ reloadLists: true, reloadOwned: true });
     }
+  });
+
+  it("409 price_changed: dialog closed, error notice, reloads lists and balance; a definite outcome", () => {
+    const r = fail("price_changed", 409);
+    const { shop, effects } = settleUnlock(open(), item, r);
+    expect(shop.confirm).toBeNull();
+    expect(shop.notice).toEqual({ tone: "error", text: copy.shop.priceChanged });
+    expect(effects).toMatchObject({ reloadLists: true, reloadBalance: true });
+    expect(submitOutcome(r)).toBe("refused");
   });
 
   it("409 points_off: marks the gate off and closes", () => {

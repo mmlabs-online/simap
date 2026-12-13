@@ -119,6 +119,11 @@ export function settleUnlock(
         { ...closed, notice: error(copy.shop.notForSale) },
         { reloadOwned: true, reloadLists: true },
       );
+    case "price_changed":
+      return done(
+        { ...closed, notice: error(copy.shop.priceChanged) },
+        { reloadLists: true, reloadBalance: true },
+      );
     case "points_off":
       return done({ ...closed, notice: status(copy.shop.pointsOff) }, { markOff: true });
     default:
