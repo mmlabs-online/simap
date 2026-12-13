@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildBrief } from "@/lib/layout-ai/brief";
 import { roomFrame } from "@/lib/layout-ai/frame";
-import { CATALOG, SEAT_SETS } from "@/lib/layout-ai/test-catalog";
+import { CATALOG, SEAT_SETS, row } from "@/lib/layout-ai/test-catalog";
 import { PLAN_LIMITS } from "@/lib/layout-ai/schema";
 import { parsePlan, parseSizeSuggestion } from "./layout-ai";
 
@@ -370,5 +370,37 @@ describe("parseSizeSuggestion", () => {
     });
     expect(parseSizeSuggestion(null)).toMatchObject({ ok: false });
     expect(parseSizeSuggestion([])).toMatchObject({ ok: false });
+  });
+});
+
+describe("parsePlan: custom keys", () => {
+  const hiddenBrief = buildBrief({
+    items: [
+      ...CATALOG,
+      row("custom.4", "Secret", "Work", 1, 1, {
+        hidden: true,
+        custom: { kind: "furniture", blocks: true, directional: false },
+      }),
+    ],
+    seatSets: SEAT_SETS,
+  });
+  const at = (item: string, name = "furniture") =>
+    parsePlan(only(name, [{ id: "c1", item, x: 4, y: 4, facing: "s" }]), hiddenBrief, frame);
+  const codes = (r: ReturnType<typeof at>) => {
+    if (!r.ok) throw new Error(r.field);
+    return r.issues.map((i) => `${i.ref}:${i.code}`);
+  };
+
+  it("shown custom key is accepted", () => {
+    expect(codes(at("custom.1"))).toEqual([]);
+  });
+
+  it("hidden or unknown custom key is not_in_palette", () => {
+    expect(codes(at("custom.4"))).toEqual(["c1:not_in_palette"]);
+    expect(codes(at("custom.99"))).toEqual(["c1:not_in_palette"]);
+  });
+
+  it("custom floor in furniture is wrong_kind", () => {
+    expect(codes(at("custom.2"))).toEqual(["c1:wrong_kind"]);
   });
 });

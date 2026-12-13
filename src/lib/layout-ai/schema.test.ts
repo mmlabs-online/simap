@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildBrief } from "./brief";
 import { buildPlanJsonSchema, SIZE_JSON_SCHEMA, type JsonSchemaNode } from "./schema";
-import { CATALOG, SEAT_SETS } from "./test-catalog";
+import { CATALOG, SEAT_SETS, row } from "./test-catalog";
 
 const brief = buildBrief({ items: CATALOG, seatSets: SEAT_SETS });
 const schema = () => buildPlanJsonSchema(brief);
@@ -83,5 +83,17 @@ describe("SIZE_JSON_SCHEMA", () => {
     ]);
     expect(SIZE_JSON_SCHEMA.properties!.valid.type).toBe("boolean");
     expect(SIZE_JSON_SCHEMA.properties!.w.description).toContain("including walls");
+  });
+});
+
+describe("buildPlanJsonSchema: hidden custom rows", () => {
+  it("enums exclude a hidden custom key", () => {
+    const hidden = row("custom.4", "Secret", "Work", 1, 1, {
+      hidden: true,
+      custom: { kind: "furniture", blocks: true, directional: false },
+    });
+    const s = buildPlanJsonSchema(buildBrief({ items: [...CATALOG, hidden], seatSets: SEAT_SETS }));
+    for (const name of ["furniture", "decor", "floorZones"])
+      expect(s.properties![name].items!.properties!.item.enum).not.toContain("custom.4");
   });
 });
