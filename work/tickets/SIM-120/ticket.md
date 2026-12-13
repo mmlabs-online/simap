@@ -11,8 +11,8 @@
 | Needs Ming | M-130 (done) |
 | Attempts | 0 |
 | Created | 2026-12-03 |
-| Claimed by | claude@2026-12-13T02:02:57Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/465 |
 
 ## Goal
 Make the audit log hold one `seat.*` row for every seat that is created, deleted, filled or emptied, so the
@@ -53,3 +53,9 @@ seat-usage history (DSH-03) is exact from now on.
 - Done: plan.md READY (batch 2026-12-12-4 plan round); defaults listed in the batch file.
 - In progress / next: Ming approves in the batch round, then `/run-batch --resume`.
 - Gotchas: Prepare (`pnpm install`) not run in the plan round.
+
+### 2026-12-13 — claude — DONE
+- Agent calls: 3, tokens ~160k (implementer×1 opus 57k, reviewer×1 opus 66k, security-ai-generated-code-auditor×1 37k)
+- Done: deleteRoom and deactivateLocked write per-seat `seat.*` rows; tests for every path; review PASS attempt 1, security no 🔴. PR #465.
+- In progress / next: Ming merges PR #465 after CI is green (format, build, test:db could not run on the Windows machine).
+- Gotchas: Windows local checks — OfficeScene.tsx/officeScene.ts name clash breaks typecheck and 14 ui tests; oxfmt native binding missing; build EPERM; no Docker. Activate Node with `eval "$(fnm env --shell bash)" && fnm use 22`. Spec mismatch + DSH-03 notes: mmlabs-online/spaceM#125.
