@@ -58,3 +58,45 @@ None.
 
 ### Follow-ups (out of scope)
 - PTS-09 spec error list: add `409 price_changed` once Ming confirms (plan Assumptions).
+
+## Attempt 2
+Verdict: PASS
+
+Date: 2026-12-13. Rework diff: `git diff f3df1e8d..HEAD` (src: `src/server/points/unlock.db.test.ts`, `src/lib/validate/points.ts`, `src/server/points/unlock.ts`; plus work files). Full diff `git diff origin/main...HEAD`: every file is in the plan's file list; no out-of-plan files.
+
+### Checks (run by reviewer, full logs in the session scratchpad)
+- `pnpm format:check`: exit 0.
+- `pnpm typecheck && pnpm check:layers`: exit 0, "check-layers: 2268 files, no violations".
+- `pnpm test`: exit 0, Test Files 893 passed | 1 skipped; Tests 9267 passed | 7 skipped.
+- `pnpm build`: exit 0.
+- New race test alone (`pnpm test:db src/server/points/unlock.db.test.ts -t "unlock holding the item lock"`), 8 runs: 8 x exit 0 (1 passed | 17 skipped each).
+- Full `pnpm test:db`: exit 0, 76 files, 1192 tests passed (Attempt 1: 1191, +1 new test).
+
+The counts match impl-log.md Attempt 2.
+
+### Issue 1 (Attempt 1) — resolved
+- `src/server/points/unlock.db.test.ts:181` adds the unlock-first order. A blocker holds `lock table wardrobe_unlocks in share mode`, so the unlock stops at its `insert into wardrobe_unlocks` after it has taken the item `for share` lock and run the price compare (`src/server/points/unlock.ts:99-121`). `waiting(1)` at `:203` confirms that wait. The real Admin edit (`updateWardrobeItem`, which takes `for update` at `src/server/wardrobe/edit.ts:27` and touches no other locked table) then waits, confirmed by `waiting(2)` at `:206`. After the blocker commits, the test asserts: unlock 201 with `price: 10`, purchase ledger `[-10]` (`:221`), the edit returns ok, and the item price is 20 (`:225`).
+- The test really exercises the order. Mutation check, done in a throwaway copy outside the repo: with `for share` removed from the unlock's item select, the test fails at `:206` ("expected false to be true"; the edit no longer waits and goes ahead before the unlock commits). With the lock in place, the edit cannot change the price before the compare and the debit, so a compare or debit that used the new price would show up as `price_changed` or a debit of -20 and fail the assertions at `:209-221`.
+- The impl-log Follow-ups claim is corrected (impl-log Attempt 2, "Correction" line).
+
+### Acceptance criteria
+- [x] AC1, AC2, AC4, AC5, AC6: unchanged from Attempt 1 (evidence there). AC4 boundaries still pass at `src/lib/validate/points.test.ts:274`, now against `WARDROBE_LIMITS.priceMin/priceMax` (`src/lib/validate/points.ts:172-173`, values 1/10000 at `src/lib/wardrobe/types.ts:20-21`).
+- [x] AC3: both orders covered. Price-change-first at `unlock.db.test.ts:162`; unlock-first at `:181` (above).
+
+Ming verification after merge (the PR must carry these):
+- Manual: as Admin, change a price while a member has the Unlock dialog open, then confirm. The member sees the price-changed message and the new price, and no points are spent.
+- Confirm the PTS-09 spec error-list line `409 price_changed` (not edited; plan Assumptions).
+
+### Rules (CLAUDE.md)
+No violations. R1: check:layers clean, and the validator imports only `@/lib`. R4: no out-of-plan files. R5: green checks, and the new test covers the new path. R6/R7: no new queries or status paths. R2/R3: not applicable.
+
+### Blockers from review agents
+None. security-review.md Attempt 2 reports no 🔴/🟡, and 🟢 1 is closed by the `WARDROBE_LIMITS` change.
+
+### Nits (do not block)
+- `unlock.db.test.ts:185-195`: the inline `waiting(count)` helper is close to the imported `waitForLockWait` fixture. A `count` parameter on the fixture would avoid the duplicate.
+- Both Attempt 1 nits are addressed (`WARDROBE_LIMITS` bounds; braces at `unlock.ts:119-121`).
+
+### Follow-ups (out of scope)
+- PTS-09 spec error list: add `409 price_changed` once Ming confirms.
+- Make `expectedPrice` required once every client sends it (security-review 🟢 2).
