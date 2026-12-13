@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | api, security |
 | Gate | none |
 | Depends on | SIM-119.5b |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-13 |
-| Claimed by | claude@2026-12-13T07:01Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -52,3 +52,4 @@ The AI provider port can send one optional image with a JSON request: a Claude b
 - Merge approved (2026-12-13, batch 2026-12-13-2) — D202.
 
 ## Handoff
+Reviewer PASS (attempt 1); security auditor no 🔴, one 🟡: MAX_IMAGE_BYTES (5,000,000 raw) is loose vs Claude's 5 MB base64 limit — moot for plan images (2,097,152 raw ≈ 2.8 MB base64), follow-up. Agents: planner 1, implementer 1, reviewer 1, security-auditor 1, ~0.13M subagent tokens.
