@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { assertGenerateRequest, clampTimeoutMs, requestJson, resolveTimeoutMs } from "./request";
+import {
+  assertGenerateRequest,
+  clampTimeoutMs,
+  isImageRefusal,
+  MAX_IMAGE_BYTES,
+  requestJson,
+  resolveTimeoutMs,
+} from "./request";
 
 const O = { timeoutMs: 1000, maxBytes: 100 };
 const j = (b: unknown, init?: ResponseInit) => new Response(JSON.stringify(b), init);
@@ -120,4 +127,63 @@ describe("timeout bounds", () => {
       expect(() => assertGenerateRequest(req as never)).toThrow(/timeoutMs/);
     },
   );
+});
+
+describe("assertGenerateRequest image", () => {
+  const base = {
+    schema: { type: "object", properties: {}, additionalProperties: false },
+    maxOutputTokens: 10,
+  };
+  const img = (o: unknown) => ({ ...base, image: o }) as never;
+  const bytes = new Uint8Array([9, 8, 7]);
+  it("accepts png and jpeg", () => {
+    for (const mediaType of ["image/png", "image/jpeg"]) {
+      expect(() => assertGenerateRequest(img({ mediaType, bytes }))).not.toThrow();
+    }
+  });
+  it.each([
+    ["gif", { mediaType: "image/gif", bytes }],
+    ["webp", { mediaType: "image/webp", bytes }],
+    [
+      "array of two",
+      [
+        { mediaType: "image/png", bytes },
+        { mediaType: "image/png", bytes },
+      ],
+    ],
+    ["empty", { mediaType: "image/png", bytes: new Uint8Array(0) }],
+    ["oversize", { mediaType: "image/png", bytes: new Uint8Array(MAX_IMAGE_BYTES + 1) }],
+    ["not Uint8Array", { mediaType: "image/png", bytes: "QUJD" }],
+    ["null", null],
+  ])("throws for %s without echoing bytes", (_n, v) => {
+    let msg = "";
+    try {
+      assertGenerateRequest(img(v));
+    } catch (e) {
+      msg = (e as Error).message;
+    }
+    expect(msg).toMatch(/^AI image/);
+    expect(msg).not.toContain("QUJD");
+    expect(msg).not.toContain("9,8,7");
+  });
+});
+
+describe("isImageRefusal", () => {
+  const e = (message: unknown) => ({ error: { message } });
+  it.each([
+    "This model does not support image input.",
+    "Image input modality is not enabled for models/x",
+    "Vision is not supported by this model",
+    "unsupported modality: image",
+  ])("true for %s", (m) => expect(isImageRefusal(400, e(m))).toBe(true));
+  it.each(["invalid image data", "max_tokens is too large", "Invalid JSON payload", ""])(
+    "false for %s",
+    (m) => expect(isImageRefusal(400, e(m))).toBe(false),
+  );
+  it("false for other status or non-object bodies", () => {
+    expect(isImageRefusal(500, e("does not support image input"))).toBe(false);
+    for (const b of [undefined, null, "x", 5, [], { error: "does not support image" }]) {
+      expect(isImageRefusal(400, b)).toBe(false);
+    }
+  });
 });

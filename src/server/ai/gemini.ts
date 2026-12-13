@@ -8,9 +8,10 @@ import {
   asRecord,
   callProvider,
   failure,
+  imageAwareClassify,
   type Classified,
 } from "./request";
-import type { AiDeps, AiOp, AiProviderPort, AiResult } from "./types";
+import type { AiDeps, AiImage, AiOp, AiProviderPort, AiResult } from "./types";
 
 // Every Gemini fact in this file is UNVERIFIED against live docs (SIM-119.2 impl-log, "Gemini assumptions").
 const BASE = "https://generativelanguage.googleapis.com/v1beta"; // G1
@@ -36,10 +37,32 @@ export function classifyGemini(status: number, body: unknown, op: AiOp): Classif
 export function createGeminiPort(apiKey: string, deps: AiDeps = {}): AiProviderPort {
   const headers = () => ({ "x-goog-api-key": apiKey, "content-type": "application/json" }); // G1
 
-  const body = (system: string | undefined, user: string, max: number, schema: unknown): string =>
+  const body = (
+    system: string | undefined,
+    user: string,
+    max: number,
+    schema: unknown,
+    image?: AiImage,
+  ): string =>
     JSON.stringify({
       ...(system === undefined ? {} : { systemInstruction: { parts: [{ text: system }] } }),
-      contents: [{ role: "user", parts: [{ text: user }] }],
+      contents: [
+        {
+          role: "user",
+          parts:
+            image === undefined
+              ? [{ text: user }]
+              : [
+                  {
+                    inlineData: {
+                      mimeType: image.mediaType,
+                      data: Buffer.from(image.bytes).toString("base64"),
+                    },
+                  },
+                  { text: user },
+                ],
+        },
+      ],
       generationConfig: {
         responseMimeType: "application/json",
         responseJsonSchema: schema, // G4
@@ -64,11 +87,11 @@ export function createGeminiPort(apiKey: string, deps: AiDeps = {}): AiProviderP
         init: {
           method: "POST",
           headers: headers(),
-          body: body(req.system, req.user, req.maxOutputTokens, req.schema),
+          body: body(req.system, req.user, req.maxOutputTokens, req.schema, req.image),
         },
         timeoutMs: req.timeoutMs,
         signal: req.signal,
-        classify: classifyGemini,
+        classify: imageAwareClassify(req, classifyGemini),
         onOk(json) {
           // G5: candidates[0].finishReason / content.parts[] / promptFeedback.blockReason
           const b = asRecord(json);

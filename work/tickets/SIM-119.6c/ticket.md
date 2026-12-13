@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | api, security |
 | Gate | none |
 | Depends on | SIM-119.5b |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-13 |
 | Claimed by | — |
 | PR | — |
@@ -48,4 +48,8 @@ The AI provider port can send one optional image with a JSON request: a Claude b
 ## Notes / answers from Ming
 - 2026-12-13 Ming: "OQ theo mặc định, commit spec rồi tạo ticket luôn" — OQ-228 to OQ-239 at their defaults (D200); LAY-08 phase 2 split into SIM-119.6 (storage and API), SIM-119.6b (editor background), SIM-119.6c (provider image input), SIM-119.6d (AI steps, server), SIM-119.6e (AI dialog).
 
+- Plan approved (2026-12-13, batch 2026-12-13-2); all batch questions by default.
+- Merge approved (2026-12-13, batch 2026-12-13-2) — D202.
+
 ## Handoff
+Reviewer PASS (attempt 1); security auditor no 🔴, one 🟡: MAX_IMAGE_BYTES (5,000,000 raw) is loose vs Claude's 5 MB base64 limit — moot for plan images (2,097,152 raw ≈ 2.8 MB base64), follow-up. Agents: planner 1, implementer 1, reviewer 1, security-auditor 1, ~0.13M subagent tokens.
