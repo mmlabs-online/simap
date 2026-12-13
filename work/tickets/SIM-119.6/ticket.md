@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-13 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/469 |
 
 ## Goal
 An Admin can upload, read, replace, remove and set the opacity of one floor-plan image per room, stored in Postgres, org-scoped and audited (LAY-08 phase 2, D200).
