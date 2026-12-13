@@ -381,6 +381,10 @@ try {
     "1 later run applies ai_call_log",
     laterOnly.some((l) => l.includes("ai_call_log")),
   );
+  check(
+    "1 later run applies room_plan_image",
+    laterOnly.some((l) => l.includes("room_plan_image")),
+  );
   const second = await run();
   check("1 second run is up to date", second.length === 1 && second[0] === "up to date");
 
@@ -5383,6 +5387,171 @@ try {
             .map((r) => r.n)
             .sort(),
         ) === JSON.stringify(["ai_call_log_org_op_created_idx", "ai_call_log_pkey"]),
+    );
+  }
+
+  // 44 room plan image (SIM-119.6)
+  {
+    const bB = seedRows(B);
+    const roomB44 = bB.uid("5", 1);
+    const bytes = Buffer.alloc(8, 7);
+    const sha = Buffer.alloc(32, 1);
+    const ins = (
+      /** @type {string} */ org,
+      /** @type {string} */ room,
+      /** @type {Record<string, unknown>} */ o = {},
+    ) =>
+      q(
+        `insert into room_plan_image (org_id, room_id, mime, width, height, size_bytes, sha256, bytes, opacity, version, uploaded_by)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+        [
+          org,
+          room,
+          o.mime ?? "image/png",
+          o.width ?? 10,
+          o.height ?? 10,
+          o.size ?? 8,
+          o.sha ?? sha,
+          o.bytes ?? bytes,
+          o.opacity ?? 40,
+          o.version ?? 1,
+          m1.id,
+        ],
+      );
+    const attempt = (/** @type {Record<string, unknown>} */ o = {}) =>
+      tx(ins(A.org, roomA, o), false);
+    check(
+      "44 columns and types",
+      JSON.stringify(
+        (
+          await rows(
+            `select column_name as n, data_type as t, is_nullable as nl from information_schema.columns
+             where table_name = 'room_plan_image' order by ordinal_position`,
+          )
+        ).map((r) => `${r.n}:${r.t}:${r.nl}`),
+      ) ===
+        JSON.stringify([
+          "org_id:uuid:NO",
+          "room_id:uuid:NO",
+          "mime:text:NO",
+          "width:integer:NO",
+          "height:integer:NO",
+          "size_bytes:integer:NO",
+          "sha256:bytea:NO",
+          "bytes:bytea:NO",
+          "opacity:smallint:NO",
+          "version:integer:NO",
+          "uploaded_by:uuid:NO",
+          "uploaded_at:timestamp with time zone:NO",
+        ]),
+    );
+    check(
+      "44 constraint names are exact",
+      JSON.stringify(
+        (
+          await rows(
+            `select conname as n from pg_constraint where conrelid = 'room_plan_image'::regclass order by conname`,
+          )
+        ).map((r) => r.n),
+      ) ===
+        JSON.stringify([
+          "room_plan_image_dims_check",
+          "room_plan_image_mime_check",
+          "room_plan_image_opacity_check",
+          "room_plan_image_pkey",
+          "room_plan_image_room_fkey",
+          "room_plan_image_sha256_check",
+          "room_plan_image_size_check",
+          "room_plan_image_version_check",
+        ]),
+    );
+    check(
+      "44 index names are exact",
+      JSON.stringify(
+        (
+          await rows(`select indexname as n from pg_indexes where tablename = 'room_plan_image'`)
+        ).map((r) => r.n),
+      ) === JSON.stringify(["room_plan_image_pkey"]),
+    );
+    const fk = await rows(
+      `select confdeltype as d, confrelid::regclass::text as t from pg_constraint
+       where conname = 'room_plan_image_room_fkey'`,
+    );
+    check(
+      "44 FK (org, room) to rooms on delete cascade",
+      fk.length === 1 && fk[0].d === "c" && fk[0].t === "rooms",
+    );
+    check(
+      "44 bytes storage is external, defaults opacity 40 and version 1",
+      (
+        await rows(
+          `select a.attstorage as s from pg_attribute a
+           where a.attrelid = 'room_plan_image'::regclass and a.attname = 'bytes'`,
+        )
+      )[0].s === "e" &&
+        (
+          await rows(
+            `select column_name as n, column_default as d from information_schema.columns
+             where table_name = 'room_plan_image' and column_name in ('opacity', 'version') order by column_name`,
+          )
+        )
+          .map((r) => `${r.n}=${r.d}`)
+          .join() === "opacity=40,version=1",
+    );
+    check("44 valid row accepted", (await attempt()) === null);
+    for (const [label, o] of /** @type {[string, Record<string, unknown>][]} */ ([
+      ["mime image/gif", { mime: "image/gif" }],
+      ["width 0", { width: 0 }],
+      ["width 2049", { width: 2049 }],
+      ["height 0", { height: 0 }],
+      ["height 2049", { height: 2049 }],
+      ["size 0", { size: 0, bytes: Buffer.alloc(0) }],
+      ["size 2097153", { size: 2097153, bytes: Buffer.alloc(2097153) }],
+      ["size <> octet_length", { size: 9 }],
+      ["31-byte sha256", { sha: Buffer.alloc(31, 1) }],
+      ["opacity 45", { opacity: 45 }],
+      ["opacity 110", { opacity: 110 }],
+      ["opacity -10", { opacity: -10 }],
+      ["version 0", { version: 0 }],
+    ])) {
+      check(`44 refuses ${label} (23514)`, refused(await attempt(o), "23514"));
+    }
+    check(
+      "44 second row for the same room refused (23505)",
+      refused(
+        await tx(async () => {
+          await ins(A.org, roomA)();
+          await ins(A.org, roomA)();
+        }, false),
+        "23505",
+        "room_plan_image_pkey",
+      ),
+    );
+    check(
+      "44 org A with org B's room refused (23503)",
+      refused(await tx(ins(A.org, roomB44), false), "23503", "room_plan_image_room_fkey"),
+    );
+    check(
+      "44 room delete cascades the image row",
+      (await (async () => {
+        await c.query("begin");
+        try {
+          const r = await c.query(
+            `insert into rooms (org_id, code, name) values ($1, 'PI44', 'n') returning id`,
+            [A.org],
+          );
+          const id = r.rows[0].id;
+          await ins(A.org, id)();
+          await c.query("delete from rooms where org_id = $1 and id = $2", [A.org, id]);
+          const n = await c.query(
+            "select count(*)::int as n from room_plan_image where org_id = $1 and room_id = $2",
+            [A.org, id],
+          );
+          return n.rows[0].n;
+        } finally {
+          await c.query("rollback");
+        }
+      })()) === 0,
     );
   }
 

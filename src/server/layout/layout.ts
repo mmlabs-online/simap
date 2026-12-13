@@ -19,6 +19,7 @@ import { readLookOptions } from "@/server/character-options/look-options";
 import { COLS, specRowOf, toDto, type Row as ItemRow } from "@/server/map-items/map-items";
 import { loadSetArt } from "@/server/seat-sets/seat-sets";
 import { visibleRoomSql } from "@/server/rooms/visibility";
+import { readPlanImageMeta } from "./plan-image";
 
 export type LayoutRefusal = { ok: false; status: 404; code: "not_found" };
 export type LayoutResult<T> = { ok: true; value: T } | LayoutRefusal;
@@ -254,6 +255,7 @@ export async function readLayoutRows(
           }
         : view;
   }
+  const planImage = tier === "admin" ? await readPlanImageMeta(c, scope, roomId) : undefined;
   return {
     room: { id: room.id, code: room.code, name: room.name },
     version: room.layout_version,
@@ -266,6 +268,7 @@ export async function readLayoutRows(
     unplaced: resolved.unplaced,
     truncated,
     items,
+    ...(planImage === undefined ? {} : { planImage }),
   };
 }
 

@@ -256,8 +256,8 @@ depend on a 🟡 open decision link to their open question. "Manager+" means Man
 - [ ] If the room is empty, delete works directly. If not, the Admin must confirm a forced delete. A forced delete
   turns primary devices in the room into secondary, returns them to inventory, deletes the room's seats and drops
   their pending requests. This is seatMGT `deleteRoom(force)` behaviour.
-- [ ] Deleting a room deletes its chat messages, their chat images (by cascade, PRE-08 *Images*, D192) and its read
-  states in the same transaction (PRE-08). Nothing is left to remove after the commit.
+- [ ] Deleting a room deletes its chat messages, their chat images (by cascade, PRE-08 *Images*, D192), its read
+  states and its room plan image (by cascade, LAY-08 phase 2) in the same transaction (PRE-08). Nothing is left to remove after the commit.
 - [ ] A disabled room (ROO-03) can be edited and deleted like any other room.
 
 **ROO-03 Temporarily disable a room** (Admin; D96, 2026-12-01)
