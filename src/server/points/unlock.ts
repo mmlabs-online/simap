@@ -116,8 +116,9 @@ export async function unlockItem(
       spend,
       expectedPrice: input.expectedPrice,
     });
-    if (refusal === "already_unlocked" || refusal === "price_changed")
+    if (refusal === "already_unlocked" || refusal === "price_changed") {
       return { ok: false, status: 409, code: refusal };
+    }
     if (refusal) return { ok: false, status: 422, code: refusal };
     const price = item.price as number;
 

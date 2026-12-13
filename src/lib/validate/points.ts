@@ -15,6 +15,7 @@ import {
 } from "@/lib/points/settings";
 import { POINTS_PAGE_DEFAULT, POINTS_PAGE_MAX } from "@/lib/points/history";
 import { isCanonicalUuid } from "@/lib/validate/uuid";
+import { WARDROBE_LIMITS } from "@/lib/wardrobe/types";
 
 export type PointsField = "body" | "points" | "reason";
 type Result<T> = { ok: true; value: T } | { ok: false; field: PointsField };
@@ -165,7 +166,12 @@ export function validateUnlockBody(body: unknown): Result<UnlockInput> {
   let expectedPrice: number | null = null;
   if ("expectedPrice" in body) {
     const p = body.expectedPrice;
-    if (typeof p !== "number" || !Number.isInteger(p) || p < 1 || p > 10000) {
+    if (
+      typeof p !== "number" ||
+      !Number.isInteger(p) ||
+      p < WARDROBE_LIMITS.priceMin ||
+      p > WARDROBE_LIMITS.priceMax
+    ) {
       return { ok: false, field: "body" };
     }
     expectedPrice = p;

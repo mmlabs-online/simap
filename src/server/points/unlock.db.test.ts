@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addMember, assertTestDb, newOrg, testPool, waitForLockWait } from "@/test/db/fixtures";
+import { updateWardrobeItem } from "@/server/wardrobe/edit";
 import { listWardrobeItems } from "@/server/wardrobe/wardrobe";
 import { readMemberBalance } from "./balance";
 import { insertLedgerRow } from "./ledger";
@@ -174,6 +175,58 @@ describe("unlockItem (db)", () => {
       expect(await n(s.orgId, "points_ledger", "source = 'purchase'")).toBe(0);
     } finally {
       admin.release();
+    }
+  });
+
+  it("an unlock holding the item lock with the old expectedPrice commits first at the old price; the Admin price edit waits", async () => {
+    const s = await setup();
+    const m = await s.member();
+    const blocker = await pool.connect();
+    const waiting = async (count: number) => {
+      for (const deadline = Date.now() + 5000; Date.now() < deadline;) {
+        const { rows } = await pool.query(
+          `select count(*)::int as n from pg_stat_activity
+           where datname = current_database() and wait_event_type = 'Lock' and pid <> pg_backend_pid()`,
+        );
+        if (rows[0].n >= count) return true;
+        await new Promise((r) => setTimeout(r, 25));
+      }
+      return false;
+    };
+    let pendingUnlock: ReturnType<typeof unlock> | undefined;
+    let pendingEdit: ReturnType<typeof updateWardrobeItem> | undefined;
+    try {
+      await blocker.query("begin");
+      await blocker.query("lock table wardrobe_unlocks in share mode");
+      // The unlock takes the item `for share` lock, then waits on its insert into wardrobe_unlocks.
+      pendingUnlock = unlock(s, m, s.ids[0], randomUUID(), 10);
+      expect(await waiting(1)).toBe(true);
+      // The Admin edit needs `for update` on the same item, so it waits behind the unlock.
+      pendingEdit = updateWardrobeItem(pool, s.scope, randomUUID(), s.ids[0], { price: 20 });
+      expect(await waiting(2)).toBe(true);
+      await blocker.query("commit");
+      expect(await pendingUnlock).toMatchObject({
+        ok: true,
+        status: 201,
+        value: { unlock: { price: 10 } },
+      });
+      expect(await pendingEdit).toMatchObject({ ok: true });
+      expect(
+        (
+          await pool.query(
+            "select amount from points_ledger where org_id = $1 and source = 'purchase'",
+            [s.orgId],
+          )
+        ).rows.map((r) => r.amount),
+      ).toEqual([-10]);
+      expect(
+        (await pool.query("select price from wardrobe_items where id = $1", [s.ids[0]])).rows[0]
+          .price,
+      ).toBe(20);
+    } finally {
+      await blocker.query("rollback").catch(() => {});
+      blocker.release();
+      await Promise.allSettled([pendingUnlock, pendingEdit]);
     }
   });
 
