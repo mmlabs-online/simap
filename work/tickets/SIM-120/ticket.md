@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P3 |
 | Size | M |
 | Areas | api, security |
@@ -59,3 +59,4 @@ seat-usage history (DSH-03) is exact from now on.
 - Done: deleteRoom and deactivateLocked write per-seat `seat.*` rows; tests for every path; review PASS attempt 1, security no 🔴. PR #465.
 - In progress / next: Ming merges PR #465 after CI is green (format, build, test:db could not run on the Windows machine).
 - Gotchas: Windows local checks — OfficeScene.tsx/officeScene.ts name clash breaks typecheck and 14 ui tests; oxfmt native binding missing; build EPERM; no Docker. Activate Node with `eval "$(fnm env --shell bash)" && fnm use 22`. Spec mismatch + DSH-03 notes: mmlabs-online/spaceM#125.
+- 2026-12-13 — claude — DONE → MERGED. PR #465 squash-merged by agent on Ming's explicit request ("merge tất cả cho tôi", 2026-12-13); CI green, mergeable, tier medium.

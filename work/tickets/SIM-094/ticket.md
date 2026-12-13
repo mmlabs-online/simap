@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P3 |
 | Size | M |
 | Areas | api, security |
@@ -67,3 +67,4 @@ saved.
 - Done: implemented the plan (batch 2026-12-12-4, `--resume --one`); attempt 1 REWORK (DB test violated `rooms_disabled_pair_check`), attempt 2 PASS; CI run 48990702285 green; PR #464 (tier medium).
 - In progress / next: Ming reviews and merges PR #464; SIM-094.2 (page) becomes runnable after merge.
 - Gotchas: local node_modules on this Windows machine hold WSL/Linux binaries and there is no local Postgres — checks were taken from a `workflow_dispatch` CI run on the ticket branch. Follow-ups: device-worded copy (`import_no_rows`, `import_busy`) for SIM-094.2; route test name nit; security 🟡 read-error test.
+- 2026-12-13 — claude — DONE → MERGED. PR #464 squash-merged by agent on Ming's explicit request ("merge tất cả cho tôi", 2026-12-13); CI green, mergeable, tier medium.

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P3 |
 | Size | S |
 | Areas | api, ui, security |
@@ -89,3 +89,4 @@ loading and the member confirming Unlock, the unlock is refused before any point
 - Done: optional `expectedPrice` on unlock (bounds from WARDROBE_LIMITS), 409 `price_changed` after `not_allowed` and before `not_enough_points`, under the item lock and before any write; replay stays first; picker sends the displayed price and reloads on `price_changed`. 1 rework (missing unlock-first race test). Review PASS (attempt 2), security no 🔴/🟡.
 - In progress / next: PR for Ming (batch 2026-12-12-4, no --auto-merge). After merge Ming: manual price-race check; confirm the PTS-09 spec line `409 price_changed`.
 - Gotchas: the race test's inline `waiting()` helper duplicates the `waitForLockWait` fixture (nit).
+- 2026-12-13 — claude — DONE → MERGED. PR #466 squash-merged by agent on Ming's explicit request ("merge tất cả cho tôi", 2026-12-13); CI green, mergeable, tier medium.
