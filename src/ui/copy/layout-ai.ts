@@ -109,6 +109,7 @@ export const layoutAiCopy = {
     bad_output: "The AI gave an answer that could not be used. Try again.",
     room_occupied: "Someone sits in this room now. Reload the room.",
     run_in_progress: "A layout is already being generated for this room. Try again in a minute.",
+    rate_limited: "This organization has reached its limit for AI requests. Try again later.",
     out_of_bounds: "The room cannot be smaller than the items in it.",
     layout_stale: "The room changed while the AI was working. Reload the room and try again.",
     size_saved_reload_failed:
