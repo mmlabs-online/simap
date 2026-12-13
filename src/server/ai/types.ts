@@ -9,6 +9,9 @@ export type AiResult<T> =
   | { ok: true; value: T }
   | { ok: false; code: AiFailureCode; reason?: AiFailureReason };
 
+/** One image for a JSON request; the bytes are sent base64 encoded and never logged. */
+export type AiImage = { mediaType: "image/png" | "image/jpeg"; bytes: Uint8Array };
+
 export type AiJsonRequest = {
   /** Checked with `providerModelId`; a bad id gives `{ ok:false, code:"invalid_model" }` and no request. */
   model: string;
@@ -20,6 +23,8 @@ export type AiJsonRequest = {
   maxOutputTokens: number;
   timeoutMs?: number;
   signal?: AbortSignal;
+  /** At most one image (placed before the text); anything else throws (programmer error). */
+  image?: AiImage;
 };
 
 export interface AiProviderPort {

@@ -7,6 +7,7 @@ describe("aiFailureStatus", () => {
     expect(aiFailureStatus("ai_key_invalid")).toBe(422);
     expect(aiFailureStatus("ai_quota")).toBe(422);
     expect(aiFailureStatus("invalid_model")).toBe(422);
+    expect(aiFailureStatus("ai_image_unsupported")).toBe(422);
     expect(aiFailureStatus("ai_unavailable")).toBe(502);
     expect(aiFailureStatus("ai_bad_output")).toBe(502);
   });

@@ -264,3 +264,105 @@ describe("anthropic key hygiene", () => {
     });
   });
 });
+
+describe("anthropic image input", () => {
+  const BYTES = new Uint8Array([250, 251, 252, 253, 254, 255, 1, 2, 3]);
+  const B64 = Buffer.from(BYTES).toString("base64");
+  const withImg = (mediaType: "image/png" | "image/jpeg" = "image/png") => ({
+    ...REQ,
+    image: { mediaType, bytes: BYTES },
+  });
+
+  it("sends an image block before the text", async () => {
+    const plain = setup(() => j(msg('{"a":"x"}')));
+    await plain.port.generateJson(REQ);
+    const base = JSON.parse(plain.f.mock.calls[0]![1]!.body as string);
+    for (const t of ["image/png", "image/jpeg"] as const) {
+      const { f, port } = setup(() => j(msg('{"a":"x"}')));
+      expect(await port.generateJson(withImg(t))).toEqual({ ok: true, value: { a: "x" } });
+      const body = JSON.parse(f.mock.calls[0]![1]!.body as string);
+      expect(body.messages[0].content).toEqual([
+        { type: "image", source: { type: "base64", media_type: t, data: B64 } },
+        { type: "text", text: "usr" },
+      ]);
+      expect({ ...body, messages: base.messages }).toEqual(base);
+    }
+  });
+
+  it("image refusal maps to ai_image_unsupported", async () => {
+    const { port, logs } = setup(() =>
+      j(
+        {
+          error: {
+            type: "invalid_request_error",
+            message: "This model does not support image input.",
+          },
+        },
+        400,
+      ),
+    );
+    const r = await port.generateJson(withImg());
+    expect(r).toEqual({ ok: false, code: "ai_image_unsupported", reason: "image_unsupported" });
+    expect(logs).toEqual([
+      {
+        event: "ai_provider",
+        provider: "anthropic",
+        op: "generate",
+        code: "ai_image_unsupported",
+        status: 400,
+        reason: "image_unsupported",
+      },
+    ]);
+  });
+
+  it("the same 400 without an image, or an unrelated 400, stays bad_request", async () => {
+    const a = setup(() =>
+      j(
+        {
+          error: {
+            type: "invalid_request_error",
+            message: "This model does not support image input.",
+          },
+        },
+        400,
+      ),
+    );
+    expect(await a.port.generateJson(REQ)).toEqual({
+      ok: false,
+      code: "ai_unavailable",
+      reason: "bad_request",
+    });
+    const b = setup(() =>
+      j({ error: { message: "invalid image data", status: "INVALID_ARGUMENT" } }, 400),
+    );
+    expect(await b.port.generateJson(withImg())).toEqual({
+      ok: false,
+      code: "ai_unavailable",
+      reason: "bad_request",
+    });
+  });
+
+  it("image bytes never reach logs, results or console", async () => {
+    const con = (["log", "error", "warn", "info"] as const).map((m) =>
+      vi.spyOn(console, m).mockImplementation(() => {}),
+    );
+    const echo = { error: { message: "bad " + B64, status: "INVALID_ARGUMENT" } };
+    const runs = [
+      setup(() => j(echo, 400)),
+      setup(() => {
+        throw new Error(B64);
+      }),
+    ];
+    const out: unknown[] = [];
+    for (const s of runs) out.push(await s.port.generateJson(withImg()), s.logs);
+    await expect(
+      setup(() => j({})).port.generateJson({
+        ...withImg(),
+        image: { mediaType: "image/gif" as never, bytes: BYTES },
+      }),
+    ).rejects.toThrow(/mediaType/);
+    const text = JSON.stringify(out) + JSON.stringify(con.map((c) => c.mock.calls));
+    expect(text).not.toContain(B64);
+    expect(text).not.toContain(BYTES.join(","));
+  });
+});

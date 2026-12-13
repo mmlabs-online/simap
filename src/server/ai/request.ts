@@ -16,6 +16,8 @@ export const MAX_BYTES: Record<AiOp, number> = {
 };
 const ERROR_BODY_MAX = 16_000;
 export const MAX_TIMEOUT_MS = 120_000;
+/** Backstop for one outgoing image (Claude allows 5 MB per image); storage may be stricter. */
+export const MAX_IMAGE_BYTES = 5_000_000;
 
 /** Any timeout becomes an integer in 1..MAX_TIMEOUT_MS; NaN or a non-number uses `fallback`. */
 export function clampTimeoutMs(v: unknown, fallback: number): number {
@@ -125,6 +127,21 @@ export function assertGenerateRequest(req: AiJsonRequest): void {
   ) {
     throw new Error("AI maxOutputTokens must be an integer from 1 to 64000");
   }
+  if (req.image !== undefined) {
+    const img = req.image as { mediaType?: unknown; bytes?: unknown };
+    if (img === null || typeof img !== "object" || Array.isArray(img)) {
+      throw new Error("AI image must be a single object");
+    }
+    if (img.mediaType !== "image/png" && img.mediaType !== "image/jpeg") {
+      throw new Error("AI image mediaType must be image/png or image/jpeg");
+    }
+    if (!(img.bytes instanceof Uint8Array) || img.bytes.byteLength === 0) {
+      throw new Error("AI image bytes must be a non-empty Uint8Array");
+    }
+    if (img.bytes.byteLength > MAX_IMAGE_BYTES) {
+      throw new Error(`AI image must be at most ${MAX_IMAGE_BYTES} bytes`);
+    }
+  }
   if (
     req.timeoutMs !== undefined &&
     (!Number.isInteger(req.timeoutMs) || req.timeoutMs < 1 || req.timeoutMs > MAX_TIMEOUT_MS)
@@ -134,6 +151,32 @@ export function assertGenerateRequest(req: AiJsonRequest): void {
 }
 
 export type Classified = { code: AiFailureCode; reason?: AiFailureReason };
+
+const REFUSAL_A =
+  /(not support|unsupported|not enabled|does not accept)[^.]{0,80}(image|vision|modalit)/i;
+const REFUSAL_B = /(image|vision|modalit)[^.]{0,80}(not (supported|enabled|allowed)|unsupported)/i;
+
+/**
+ * UNVERIFIED wording (D202): true for an HTTP 400 whose `error.message` says the model does not take
+ * images. The text is only matched, never returned or logged.
+ */
+export function isImageRefusal(status: number, body: unknown): boolean {
+  if (status !== 400) return false;
+  const m = asRecord(asRecord(body)?.error)?.message;
+  return typeof m === "string" && (REFUSAL_A.test(m) || REFUSAL_B.test(m));
+}
+
+/** With an image in the request, a 400 image refusal becomes `ai_image_unsupported`; else `classify`. */
+export function imageAwareClassify(
+  req: AiJsonRequest,
+  classify: (status: number, body: unknown, op: AiOp) => Classified,
+): (status: number, body: unknown, op: AiOp) => Classified {
+  if (req.image === undefined) return classify;
+  return (status, body, op) =>
+    isImageRefusal(status, body)
+      ? { code: "ai_image_unsupported", reason: "image_unsupported" }
+      : classify(status, body, op);
+}
 
 /** Runs one provider call and maps every outcome to an `AiResult`; failures are logged once. */
 export async function callProvider<T>(a: {

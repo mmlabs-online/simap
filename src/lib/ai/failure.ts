@@ -7,6 +7,7 @@ export const AI_FAILURE_CODES = [
   "ai_unavailable",
   "ai_bad_output",
   "invalid_model",
+  "ai_image_unsupported",
 ] as const;
 export type AiFailureCode = (typeof AI_FAILURE_CODES)[number];
 
@@ -31,6 +32,7 @@ export const AI_FAILURE_REASONS = [
   "server",
   "overloaded",
   "other",
+  "image_unsupported",
 ] as const;
 export type AiFailureReason = (typeof AI_FAILURE_REASONS)[number];
 

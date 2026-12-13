@@ -9,9 +9,10 @@ import {
   asRecord,
   callProvider,
   failure,
+  imageAwareClassify,
   type Classified,
 } from "./request";
-import type { AiDeps, AiOp, AiProviderPort, AiResult } from "./types";
+import type { AiDeps, AiImage, AiOp, AiProviderPort, AiResult } from "./types";
 
 const BASE = "https://api.anthropic.com";
 const VERSION = "2026-10-21";
@@ -51,12 +52,31 @@ export function createAnthropicPort(apiKey: string, deps: AiDeps = {}): AiProvid
     user: string,
     max: number,
     schema: unknown,
+    image?: AiImage,
   ) =>
     JSON.stringify({
       model,
       max_tokens: max,
       ...(system === undefined ? {} : { system }),
-      messages: [{ role: "user", content: user }],
+      messages: [
+        {
+          role: "user",
+          content:
+            image === undefined
+              ? user
+              : [
+                  {
+                    type: "image",
+                    source: {
+                      type: "base64",
+                      media_type: image.mediaType,
+                      data: Buffer.from(image.bytes).toString("base64"),
+                    },
+                  },
+                  { type: "text", text: user },
+                ],
+        },
+      ],
       output_config: { format: { type: "json_schema", schema } },
     });
 
@@ -75,11 +95,11 @@ export function createAnthropicPort(apiKey: string, deps: AiDeps = {}): AiProvid
         init: {
           method: "POST",
           headers: headers(),
-          body: message(model, req.system, req.user, req.maxOutputTokens, req.schema),
+          body: message(model, req.system, req.user, req.maxOutputTokens, req.schema, req.image),
         },
         timeoutMs: req.timeoutMs,
         signal: req.signal,
-        classify: classifyAnthropic,
+        classify: imageAwareClassify(req, classifyAnthropic),
         onOk(json) {
           const b = asRecord(json);
           const stop = b?.stop_reason;

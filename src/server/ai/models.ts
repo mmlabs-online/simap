@@ -21,7 +21,7 @@ export async function listModelsWithFallback(
   }
   const reason: FallbackReason = r.ok
     ? "ai_bad_output"
-    : r.code === "invalid_model"
+    : r.code === "invalid_model" || r.code === "ai_image_unsupported"
       ? "ai_unavailable"
       : r.code;
   return curatedModels(port.provider, reason);
