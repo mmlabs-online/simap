@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-06 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/467 |
 
 ## Goal
 The LAY-08 AI layout generator offers new item kinds shown in palette to the model by name, group, size and kind, like library items (D151, OQ-116 default).
