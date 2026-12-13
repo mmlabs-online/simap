@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-11 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/468 |
 
 ## Goal
 Stop one Admin, or a stolen Admin token, from running up provider cost or probing provider keys through simap. Every AI route gets a per-org limit and answers 429 with `Retry-After` when it trips.
