@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | S |
 | Areas | architecture |
@@ -42,6 +42,8 @@ The LAY-08 AI layout generator offers new item kinds shown in palette to the mod
 ## Notes / answers from Ming
 Waiting for Ming: the LAY-08 prompt catalog and compiler do not exist yet (SIM-119.3, SIM-119.4 are BACKLOG). Choose: (a, default) add SIM-119.3 and SIM-119.4 to `Depends on` and re-plan once both are merged; or (b) fold the custom-row requirement into SIM-119.3 / SIM-119.4 as an extra acceptance criterion and close SIM-140.6. See plan.md (Status: BLOCKED, provisional design).
 - 2026-12-13 Ming: "SIM-140.6 theo mặc định" — option (a): SIM-119.3 and SIM-119.4 added to `Depends on` (both MERGED); re-plan with real file paths.
+- Plan approved (2026-12-13, batch 2026-12-13-1); all batch questions by default.
+- Merge approved (2026-12-13, batch 2026-12-13-1) — D199.
 
 ## Handoff
 
