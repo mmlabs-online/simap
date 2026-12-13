@@ -64,6 +64,9 @@ export type SeatDevice = { type: string | null; deviceType?: SeatDeviceType | nu
 /** A catalog item the layout uses, hidden ones included; the hidden flag is never sent here (D67 2). */
 export type LayoutItem = Omit<MapItemDto, "hidden">;
 
+/** LAY-08 phase 2: metadata of a room's plan image (never the bytes). `version` changes only when the bytes do. */
+export type PlanImageMeta = { width: number; height: number; opacity: number; version: number };
+
 /** GET /api/rooms/{id}/layout (SIM-015.1 contract): one room's layout with derived seat status. */
 export type LayoutResponse = {
   room: { id: string; code: string; name: string };
@@ -81,4 +84,6 @@ export type LayoutResponse = {
   seatSetArt?: Record<string, SeatSetArtDto>;
   /** Catalog rows of the keys the layout uses (SIM-039.3), sorted by builtinKey. */
   items: LayoutItem[];
+  /** Admins only (LAY-08 phase 2): the room's plan image metadata, or null. The key is absent for other tiers. */
+  planImage?: PlanImageMeta | null;
 };

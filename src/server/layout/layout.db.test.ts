@@ -460,7 +460,10 @@ describe("getRoomLayout (db)", () => {
     expect(texts[0]).toBe("begin");
     expect(texts[1]).toBe("set transaction isolation level repeatable read, read only");
     expect(texts.at(-1)).toBe("commit");
-    expect(texts).toHaveLength(7);
+    expect(texts).toHaveLength(8);
+    const userRec = recording();
+    await value(o, randomUUID(), userRec.pool, "user");
+    expect(userRec.log).toHaveLength(7);
   });
 
   it("concurrent commit between reads is not seen", async () => {

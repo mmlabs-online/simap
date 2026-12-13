@@ -44,7 +44,7 @@ Spec vs ticket: no conflict found. The ticket's "media type" column is named `mi
 | 2 | Over 2 MB or a side over 2,048 px → 422 `image_too_large`; bad header, APNG or another type → 422 `image_invalid`; nothing written | `route.test.ts` › PUT refusal table (server fn never called); `static-image.test.ts` › limits; `plan-image.db.test.ts` › "refusal writes no image and no audit row" (validator-refused bytes never reach `setPlanImage`; 404 path writes nothing) |
 | 3 | GET bytes with sha256 ETag, 304 on `If-None-Match`; PATCH opacity 0–100 step 10 (else 400); DELETE removes, audited `room.plan_image_remove` | `route.test.ts` › GET headers / 304 / stale tag, PATCH 400 table, DELETE 204; `plan-image.db.test.ts` › "read: matching tag → not_modified without reading bytes", "PATCH sets opacity, no version bump, no audit", "DELETE removes row and audits {width,height,size}" |
 | 4 | Non-Admin 403 from the auth wrapper before any side effect; another org's room or no image → 404 | `route.test.ts` › "manager and user get 403 on PUT/GET/PATCH/DELETE; body not read; server fn not called"; `plan-image.db.test.ts` › "cross-org room is 404 on all four operations and writes nothing", "no image → 404 on read/PATCH/DELETE"; `routes-guarded.test.ts` (unchanged) covers the new route |
-| 5 | Room delete deletes the image in the same transaction; editor room read shows `planImage` to Admins only | `plan-image.db.test.ts` › "deleteRoom cascades the image; another room's image stays", "getRoomLayout: admin gets planImage null / object; manager and user have no planImage key"; `schema-check.mjs` § 43 "room delete cascades room_plan_image" |
+| 5 | Room delete deletes the image in the same transaction; editor room read shows `planImage` to Admins only | `plan-image.db.test.ts` › "deleteRoom cascades the image; another room's image stays", "getRoomLayout: admin gets planImage null / object; manager and user have no planImage key"; `schema-check.mjs` § 44 "room delete cascades room_plan_image" |
 | 6 | All checks pass | `pnpm format:check`, `pnpm typecheck && pnpm check:layers`, `pnpm test`, `pnpm build`, `pnpm test:db`; plus `pnpm schema:check` and `pnpm migrate:smoke` against the local DB (migration ticket) |
 
 ## Ming verification after merge
@@ -54,7 +54,7 @@ Spec vs ticket: no conflict found. The ticket's "media type" column is named `mi
 ## Files to create / modify
 | File | Change | Required because | High path? |
 |---|---|---|---|
-| `db/migrations/20261213100000_room_plan_image.sql` | new: `room_plan_image` table (see Data model) | Storage, R2 | **High** (`db/migrations/**`, `**/*.sql`) |
+| `db/migrations/20261213150000_room_plan_image.sql` | new: `room_plan_image` table (see Data model) | Storage, R2 | **High** (`db/migrations/**`, `**/*.sql`) |
 | `src/lib/validate/static-image.ts` | new: `validateStaticImage(bytes, declared, limits)`, `StaticImageMime`, `StaticImageResult`, `parseAs` — the body of today's `validateChatImage` (chat-image.ts l. 14–44) parametrised by `{ maxBytes, maxPx }` | Scope: shared static-image validator | no |
 | `src/lib/validate/chat-image.ts` | `validateChatImage(bytes, mime)` becomes `validateStaticImage(bytes, mime, CHAT_IMAGE_LIMITS)`; exports and `parseChatImageQuery` unchanged | Generalise without changing chat | no |
 | `src/lib/validate/plan-image.ts` | new: `PLAN_IMAGE_LIMITS = { maxBytes: 2_097_152, maxPx: 2048 }`, `PLAN_IMAGE_TYPES`, `PLAN_OPACITY = { min: 0, max: 100, step: 10, default: 40 }`, `parsePlanOpacity(body)` (PATCH body) | One shared constant for validator, body cap and SQL check; pure validation (R1) | no |
@@ -73,7 +73,7 @@ error.ts l. 8, 9, 63, 87), `src/ui/copy/audit.ts` (unknown actions show as their
 `src/server/ai/**`, `src/server/layout-ai/**` (they call `readLayoutRows` with `"admin"` and simply get the extra field).
 
 ## Data model / migration
-`db/migrations/20261213100000_room_plan_image.sql`, one file, expand-only, header comments in the style of
+`db/migrations/20261213150000_room_plan_image.sql`, one file, expand-only, header comments in the style of
 `20261211150000_chat_images.sql` (why one file: a new empty table gets its checks inline, no NOT VALID/VALIDATE split;
 rollback is forward-only, the previous image ignores the table; withdrawing the feature = a later migration drops it).
 
@@ -146,7 +146,7 @@ No `Vary: Authorization` (the response is `private, no-cache`; also `routes-guar
 | `plan-image.db.test.ts` › `deleteRoom` (forced and empty) removes the image row in its transaction; another room's image stays | Cascade (AC 5) |
 | `plan-image.db.test.ts` › `getRoomLayout(..., "admin")`: `planImage === null` without an image, `{width,height,opacity,version}` with one (exact keys); `"manager"` and `"user"`: `"planImage" in value === false` | AC 5 |
 | `layout.db.test.ts` › "runs begin, set transaction …" count 7 → 8 for admin; 7 for user | Existing test adjusted |
-| `scripts/schema-check.mjs` § 43 › columns and types; constraint names exact; index names exact (`room_plan_image_pkey` only); FK `confdeltype = 'c'` to `rooms`; `bytes` storage `e`; defaults opacity 40 / version 1; direct-SQL refusals 23514: mime `image/gif`, width 0 / 2049, height 0 / 2049, size 0 / 2097153 / `size_bytes <> octet_length`, 31-byte sha, opacity 45 / 110 / -10, version 0; 23505 second row same room; 23503 org A with org B room id; room delete cascades the row | Migration (AC 5, R2, R6) |
+| `scripts/schema-check.mjs` § 44 › columns and types; constraint names exact; index names exact (`room_plan_image_pkey` only); FK `confdeltype = 'c'` to `rooms`; `bytes` storage `e`; defaults opacity 40 / version 1; direct-SQL refusals 23514: mime `image/gif`, width 0 / 2049, height 0 / 2049, size 0 / 2097153 / `size_bytes <> octet_length`, 31-byte sha, opacity 45 / 110 / -10, version 0; 23505 second row same room; 23503 org A with org B room id; room delete cascades the row | Migration (AC 5, R2, R6) |
 
 ## Approach
 1. **Validator** (lib): move the body of `validateChatImage` into `static-image.ts` as `validateStaticImage(bytes, declared,
@@ -183,7 +183,7 @@ No `Vary: Authorization` (the response is `private, no-cache`; also `routes-guar
    stripped bytes, as the chat route l. 44). PATCH: uuid → `getPool()` → `readJson(req, 256)` (fail → 400) →
    `parsePlanOpacity` (fail → 400) → `setPlanOpacity`. GET/DELETE as in the contract. Headers per the contract
    (`IMAGE_HEADERS` as `me/photo/route.ts` l. 12–15).
-6. **Schema check** § 43 and the section-1 line; spec ROO-01 one-clause edit.
+6. **Schema check** § 44 and the section-1 line; spec ROO-01 one-clause edit.
 7. Run all checks plus `pnpm schema:check`, `pnpm migrate:smoke`, `pnpm test:db` on the local DB.
 
 Rules: R1 — route imports `@/server/**` and `@/lib/**` only; lib stays pure; `pnpm check:layers`. R2 — new table only.
@@ -219,7 +219,7 @@ before the first write; PATCH/DELETE refuse by zero rows with nothing written. R
   applied one" (`db/migrator.js` l. 75) and duplicate versions (l. 49): if SIM-205 merges first with a later timestamp,
   rename this file to a newer timestamp before merge (no DB has applied it yet). Both tickets may add a section to
   `scripts/schema-check.mjs` (section 1 list and a new numbered section after § 42): expect a rebase there; renumber to
-  § 44 if SIM-205 takes § 43. SIM-119.6c (`src/server/ai/**`) has no overlap. No other ticket is IN_PROGRESS, REVIEW or DONE.
+  § 44 if SIM-205 takes § 44. SIM-119.6c (`src/server/ai/**`) has no overlap. No other ticket is IN_PROGRESS, REVIEW or DONE.
 - `pnpm schema:check` and `pnpm migrate:smoke` need the local compose DB; the implementer records their output in impl-log.
 
 ## Blocking questions
