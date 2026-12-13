@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P3 |
 | Size | S |
 | Areas | api, security |
@@ -53,3 +53,6 @@ The AI provider port can send one optional image with a JSON request: a Claude b
 
 ## Handoff
 Reviewer PASS (attempt 1); security auditor no 🔴, one 🟡: MAX_IMAGE_BYTES (5,000,000 raw) is loose vs Claude's 5 MB base64 limit — moot for plan images (2,097,152 raw ≈ 2.8 MB base64), follow-up. Agents: planner 1, implementer 1, reviewer 1, security-auditor 1, ~0.13M subagent tokens.
+
+### 2026-12-13 — orchestrator (batch 2026-12-13-2)
+- PR https://github.com/mmlabs-online/simap/pull/470 merged by agent (squash 8fbfbb3): CI green, risk:medium, Merge approved (D202). State MERGED.
