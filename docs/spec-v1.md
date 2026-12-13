@@ -146,7 +146,8 @@ needs to show.
 | WardrobeItem | org, slot (top / outfit / headwear / face; hand later, with status hand props, D156), name (unique within the slot, case- and space-insensitive), art (bundled sprite key or uploaded sheet file reference), hair mode (headwear: full / trim / hidden), recolourable (yes/no), order, hidden (yes/no), licence confirmed by and at (uploads) | VIS-06, VIS-07 (D137). Bundled starter items seeded per org; Admin uploads belong to their org and are worn only there. Free to wear, unless the points shop (PTS-09, D160) gives the item a price (optional, whole points ≥ 1; empty = free); a priced item is worn only after a WardrobeUnlock. Never deleted. |
 | OrgAiSetting | org (one per org), provider (`anthropic` / `gemini`), model, key ciphertext, key IV, key version, key last 4, updated by, updated at | BYOK AI setting for LAY-08 (D111, D117). The key is encrypted with the current keyring key (`org_id` as AAD), never returned (only last 4) and never logged. No row, or a key that cannot be decrypted = feature off for the org. |
 | OrgSeason (SHL-04, SHL-06) | org (one per org), season key (optional; empty = off), effects (set of effect keys switched on, e.g. snowfall, season cursor; SHL-06), updated by, updated at | Seasonal colour theme and effect switches of the org (SHL-04, D146; SHL-06, Ming 2026-12-07); table `org_settings`. No end date (OQ-103). The season key and effect keys are plain text checked against the season list in code at the API, not a DB enum, so adding a season needs no migration (effects shape: OQ-127). No row, empty key or a key no longer in the list = no season and no effects; an effect counts only if the current season defines it. Not used for authorization. |
-| AiLayoutRun | org, room, actor (Identity `sub`), prompt (≤ 2,000 chars), provider, model, step (`size` / `layout`), outcome (`ok` / `prompt_invalid` / `provider_error` / `bad_output`), reason, summary, created at | One row per AI generation attempt (LAY-08, D115); keeps the prompt outside the audit `meta`, which SYS-03 keeps small. One audit row (`ai_layout.generated` / `ai_layout.refused`) points to it by id. Kept indefinitely like audit (D38). |
+| AiLayoutRun | org, room, actor (Identity `sub`), prompt (≤ 2,000 chars), provider, model, step (`size` / `layout`), outcome (`ok` / `prompt_invalid` / `provider_error` / `bad_output`), reason, summary, image sha256 / width / height (optional, LAY-08 phase 2), created at | One row per AI generation attempt (LAY-08, D115); keeps the prompt outside the audit `meta`, which SYS-03 keeps small. One audit row (`ai_layout.generated` / `ai_layout.refused`) points to it by id. Kept indefinitely like audit (D38). The image columns are set when the run sent the room's plan image; the image bytes are never kept in the run (OQ-238). |
+| Room plan image (LAY-08 phase 2, D121) | org, room (one per room), media type (`image/png` / `image/jpeg`), width, height, size in bytes, sha256, bytes, opacity (0–100, step 10, default 40), version, uploaded by (Identity `sub`), uploaded at | Admin-only reference image: background in the layout editor and optional AI input (OQ-228 to OQ-239). Bytes in Postgres, not Drive (D192 precedent, OQ-229); metadata stripped before storage; at most 2 MB and 2,048 px per side. FK (org, room) → room on delete cascade, so a room delete removes it in the same transaction. Never shown to Managers or Users, never in exports or logs. Expand-only migration. |
 | AiLayoutLease | org, room, lease id, actor (Identity `sub`), started at, expires at | D114 server check (D191): at most one AI run per room at a time. Ephemeral, one row per room; it expires on its own, and release deletes only the matching lease id. |
 | Group | org, name (unique), colour | Label only. |
 | Project | org, code (unique), name | Label only. |
@@ -841,7 +842,7 @@ Map items"; the Admin creates new map item kinds on the Map items page. Approved
   confirmation: OQ-117).
 
 **LAY-08 AI layout generation (Admin)** (D110–D117; user 2026-11-30 / 2026-12-01; D112 approved by Ming, D190)
-**Phase 1: text prompt only.** Image upload is a later phase. Bring-your-own-key per org (D111): no working AI
+**Phase 1: text prompt only.** Image input is phase 2 (below). Bring-your-own-key per org (D111): no working AI
 setting → the feature is off for that org. No usage quota; one generation per room at a time (D114).
 - [ ] Settings → AI (Admin, clean UI kit, D52): provider (Claude / Gemini), model (listed from the provider with the
   org's key, filtered to models with JSON-schema output; fallback curated list), API key (write-only; shows `…last4`),
@@ -881,9 +882,76 @@ setting → the feature is off for that org. No usage quota; one generation per 
   warning that prompts are kept indefinitely (user, 2026-12-01).
 - [ ] Providers are called over REST with `fetch` (no SDK, no new dependency); outbound hosts `api.anthropic.com` and
   `generativelanguage.googleapis.com` (D112, approved by Ming 2026-12-11, D190).
-- [ ] Later phase (image input; D121 merges the floor-plan background image, D20, into it): an uploaded image (floor
-  plan, sketch) serves both as a reference background under the tiles in the layout editor (with opacity) and as input
-  to steps 0–2. Scope is written when that phase is scoped.
+
+**LAY-08 Phase 2: image input (floor plan or sketch)** (D20, D121; scoped 2026-12-13 for SIM-119.6; OQ-228 to
+OQ-239 answered at their defaults by Ming 2026-12-13, D200)
+- [ ] **One image per room.** An Admin (D86 grant included) attaches one reference image to a room: a floor plan, a
+  photo of a hand sketch or a screenshot. It serves both uses of D121: a reference background in the layout editor and
+  an optional input to AI steps 0–2. The upload is reached from the layout editor's "Floor plan" control and from the
+  "Generate with AI" dialog; both use the same endpoint and replace the room's current image. Upload, replace and
+  remove work whether or not the room is occupied (only generation needs an empty room, D113) and need no working AI
+  setting (the background is useful without AI). Only an Admin uploads, reads, replaces or removes it; org-scoped (R6).
+- [ ] **Formats and limits** (OQ-228). Static PNG or JPEG only (no WebP, GIF, HEIC, SVG, PDF or animation; APNG
+  refused). Before upload the browser downscales the image so its long edge is at most 2,048 px and re-encodes it (PNG
+  stays PNG if it fits, otherwise JPEG). The server checks, before any DB write: at most 2 MB, each side 1–2,048 px,
+  and the declared type's header parses (422 `image_too_large` / `image_invalid`), reusing the chat-image and photo
+  parsers in `src/lib/validate/` and their metadata strip (EXIF, GPS and comments removed before storage). No server
+  image library (no `sharp`, D192 precedent). The control's helper text says a PDF plan must be exported to PNG or JPEG
+  first.
+- [ ] **Storage** (OQ-229, OQ-230). The bytes live in Postgres in an org-scoped `room_plan_image` table (§4), one row
+  per room, as chat images do (D192), not in Drive (D61): no Drive dependency, the row goes with its room by cascade in
+  the delete transaction, nothing is orphaned. Replace updates the row and bumps its version in one transaction; remove
+  deletes it. No per-org size cap: one image per room bounds it.
+- [ ] **API.** `PUT /api/rooms/[id]/plan-image` (raw body, `image/png` or `image/jpeg`; replaces), `GET` (the bytes;
+  ETag from the sha256, `If-None-Match` answers 304, `Cache-Control: private, no-cache`; the browser shows it from a
+  blob: URL through the existing image URL cache), `PATCH` (`{ opacity }`) and `DELETE`. Never a public link, never a
+  token in a URL. A non-Admin gets 403 from the auth wrapper before any side effect (R7); another org's room, or a room
+  without an image, is 404 (SYS-01, R6). The editor's room read gains `planImage: { width, height, opacity, version }
+  | null` for Admins only.
+- [ ] **Background in the editor** (OQ-231, OQ-232). Shown only in the Admin layout editor (`/rooms/<code>/edit`,
+  desktop only, §8); never on the check-in map, room view, exports or any member screen. It is drawn fitted to the
+  room's grid area (`grid_w × 32` by `grid_h × 32` room px, "contain": aspect kept, centred), above the floor layer and
+  below walls, fixtures, desks and grid lines, at the room's opacity (0–100 % in steps of 10, default 40 %). It follows
+  zoom and pan; a grid size change refits it. A toolbar toggle shows or hides it (per browser, not stored; default
+  shown). The opacity slider saves to the room (shared by the org's Admins, last write wins, not audited). The image
+  takes no pointer input and is not part of the layout: `RoomLayout`, `checkLayoutRules`, undo, save and the layout
+  version ignore it. If it cannot be loaded the editor works without it and shows "Floor plan could not be loaded".
+- [ ] **AI input: request** (OQ-233, OQ-234). When the room has an image the dialog shows a small preview and "Use the
+  floor plan image" (checked by default). With it checked, the size and generate requests carry the image version, not
+  the bytes; the server loads the room's image itself (same org, R6) and answers 409 `plan_image_changed` when the
+  image is gone or has another version (the dialog reloads the room). A prompt is still required (1–2,000 chars); when
+  the box is empty and an image is attached it is prefilled with "Lay out this room following the floor plan image.",
+  which the Admin may edit. The image travels inline with the text in every model call of the run (the step 0–1 call,
+  the step 2 call and each repair round), since calls are stateless.
+- [ ] **AI input: steps.** Step 0: the classifier also judges the image (a floor plan, room sketch or room photo a
+  layout can follow?); if not, the run is refused as today (422 `ai_prompt_invalid` with a short reason). Where the
+  prompt and the image disagree, the prompt wins; the image gives shape and positions. Step 1: the server adds the
+  image's pixel size; the model suggests `w × h` close to the image's aspect ratio, using drawn desks, doors or labelled
+  dimensions as scale hints (no metres-per-tile setting, OQ-235); grid limits and the Admin's edit apply as today
+  (D116). Step 2: the brief says the image is fitted "contain" and centred on the confirmed grid, so walls, doors,
+  windows, zones and desk groups go at matching tile positions. The compiler, rules check, repair rounds, seat sets and
+  seat reuse are unchanged; the image adds no item kinds and never bypasses the palette catalog. Text inside the image
+  is data, never instructions (the system prompt says so); output is still schema-checked and compiled, so injected
+  text can at worst yield a poor layout.
+- [ ] **Providers** (OQ-236). Through the existing REST adapters (D112: no SDK, no new host, no new env): a Claude
+  Messages image content block (base64 source with media type) and a Gemini `inlineData` part. The provider port's JSON
+  request gains an optional image (media type + bytes). The model picker is unchanged. When the provider refuses the
+  image (for example a text-only model), the run answers 422 `ai_image_unsupported` (a new AI failure code, reason
+  `image_unsupported` from the fixed allowlist, recorded as `provider_error`) and the dialog suggests another model or
+  unchecking the image. Image bytes never reach logs (fixed codes only, §8).
+- [ ] **Privacy** (OQ-237). The image goes only to the org's own provider with the org's own key (D111) and only when
+  "Use the floor plan image" is checked; a line under the checkbox says "The image is sent to <Claude / Gemini> with
+  your prompt." Metadata is stripped before storage. No D45 licence confirmation: the image is the org's own reference
+  and is never shown to members.
+- [ ] **Retention and records** (OQ-238). The image lives until an Admin replaces or removes it or the room is
+  deleted. An AI layout run never keeps the bytes; it records whether an image was sent and its sha256, width and
+  height (§4), and the audit-log screen shows "with floor plan image" for such runs. Set/replace and remove are audited
+  (`room.plan_image_set` / `room.plan_image_remove`, meta: width, height, size; no bytes); opacity changes are not.
+- [ ] **Out of this phase** (OQ-239): moving, scaling or rotating the image independently of the grid; more than one
+  image per room; PDF or multi-page input; showing the plan to Managers or Users; tracing tools.
+- [ ] Constraints: expand-only migration (R2): a new table and nullable columns on `ai_layout_runs`; the previous
+  image ignores both. Auth refusals only from the auth wrapper; domain refusals 409/422 (R7). Without an image,
+  phase 1 behaviour is unchanged.
 
 **Room view (all roles)** (amended by D108)
 - [ ] The read-only room map lives on the check-in view (`/checkin?room=<code>`, PRE-01) for every tier: the saved
@@ -2826,7 +2894,8 @@ check-in time; it shows only the member's own rows, to the member.
 - **Config:** from environment variables only. Names go in `.env.example` with no values (R3). The `DATABASE_URL`
   secret comes from the deployment repo's env file, never from the image. `SIMAP_AI_KEYRING` (LAY-08, D117) holds the
   master keys that encrypt per-org AI API keys (ids + keys, first = current); it also comes from the deployment env
-  file. Per-org AI API keys are stored encrypted in the DB (D111), not in env.
+  file. Per-org AI API keys are stored encrypted in the DB (D111), not in env. LAY-08 phase 2 (room plan images) adds
+  no env variable and no outbound host: images live in Postgres and go to the providers already listed below.
 - **Database:**
   - Every schema change ships with a reviewed forward-only migration that keeps the previous image working
     (expand/contract). An applied migration is never edited (R2, D3). Rollback = previous image, or fix forward, or
@@ -3836,12 +3905,59 @@ Each answer is noted under its question. Tickets: SIM-202, SIM-203, SIM-204.*
   2026-12-11 (Ming: "theo architect, giữ mặc định, tạo ticket và mở PR", D192): default taken; "its file is removed"
   reads as "its `chat_image` row is deleted in the unsend transaction" (OQ-221).*
 
-New questions get the next free number (OQ-228).
+**AI layout image input (LAY-08 phase 2, scoped 2026-12-13 for SIM-119.6 from D20 and D121).** All answered at
+their defaults by Ming on 2026-12-13 (D200).
+
+- **OQ-228 Formats and limits.** *Answered D200 (default).* Default: static PNG and JPEG only; the browser downscales to a long edge of at most
+  2,048 px and re-encodes; the server refuses more than 2 MB or a side over 2,048 px (422 `image_too_large`) and a bad
+  header (422 `image_invalid`), reusing the chat-image and photo parsers and metadata strip; PDF must be exported to an
+  image first. Alternatives: (a) also accept WebP (needs a new parser); (b) accept PDF (needs a renderer, a new
+  dependency); (c) a larger cap (4,096 px / 5 MB) for detailed plans, at higher provider token cost and DB size.
+- **OQ-229 Storage.** *Answered D200 (default).* Default: bytes in Postgres, table `room_plan_image`, one row per room, cascade with the room
+  (D192 precedent; no Drive dependency, nothing orphaned). Alternative: Google Drive in the org folder as D61 (device
+  type images, photos, map item art), keeping large binaries out of the DB and its backups.
+- **OQ-230 Per-org cap.** *Answered D200 (default).* Default: none; one image per room (≤ 2 MB) bounds it. Alternative: an org cap (for example
+  100 MB, 409 `plan_images_full`), as chat images have.
+- **OQ-231 Who sees the background.** *Answered D200 (default).* Default: Admins in the layout editor only; never on the check-in map or room
+  view. Alternative: a per-room switch to show the plan faintly to every member on the room view (needs the GET opened
+  to all tiers and a privacy review: plans may show building details).
+- **OQ-232 Placement and opacity.** *Answered D200 (default).* Default: fitted "contain" and centred on the grid area, drawn above the floor layer
+  and below everything else; opacity 0–100 % in steps of 10, default 40 %, saved per room (shared, not audited); a
+  per-browser show/hide toggle. Alternatives: (a) drawn above every layer as a tracing overlay; (b) opacity as a
+  per-browser preference only; (c) audit opacity changes.
+- **OQ-233 Sending the image to AI.** *Answered D200 (default).* Default: "Use the floor plan image" checked by default whenever the room has an
+  image; the server loads the stored image (requests carry only its version; 409 `plan_image_changed` on mismatch); the
+  image is re-sent in every model call of the run, repair rounds included. Alternatives: (a) unchecked by default
+  (explicit opt-in per run); (b) send the image only in the step 0–1 and first step 2 calls, not in repair rounds
+  (cheaper, less positional accuracy in repairs).
+- **OQ-234 Prompt with an image.** *Answered D200 (default).* Default: a prompt is still required (1–2,000 chars; the `ai_layout_runs` prompt
+  check is unchanged); an empty box is prefilled "Lay out this room following the floor plan image."; on conflict the
+  prompt wins. Alternative: allow an image-only run (empty prompt), which needs the prompt check relaxed by an expand
+  migration and a stored placeholder.
+- **OQ-235 Scale.** *Answered D200 (default).* Default: no metres-per-tile setting; the model infers scale from drawn desks, doors or labelled
+  dimensions and keeps the image's aspect ratio; the Admin corrects the size in step 1 as today. Alternative: an
+  optional "room width in metres" field in the dialog, turned into tiles by a fixed rule (needs a tile-size decision).
+- **OQ-236 Model support.** *Answered D200 (default).* Default: the model picker is unchanged; a provider refusal of the image becomes 422
+  `ai_image_unsupported` (new AI failure code, reason `image_unsupported`) with a hint to pick another model or uncheck
+  the image. Alternative: filter the model list to vision-capable models when an image is attached (needs capability
+  data the providers' list endpoints do not all return).
+- **OQ-237 Privacy notice and licence.** *Answered D200 (default).* Default: one line under the checkbox ("The image is sent to <provider> with your
+  prompt."); metadata stripped; no D45 licence confirmation. Alternatives: (a) no notice (as prompts, user 2026-12-01);
+  (b) a one-time confirmation per org that floor plans may be sent to the provider.
+- **OQ-238 Retention.** *Answered D200 (default).* Default: the image is kept until replaced, removed or the room is deleted; runs keep only the
+  image's sha256, width and height, never the bytes; set and remove are audited without bytes. Alternative: keep a copy
+  of the image with each run (reproducible audit trail, more DB growth and a longer life for possibly sensitive plans).
+- **OQ-239 Out of phase 2.** *Answered D200 (default).* Default: no move/scale/rotate of the image apart from the grid, one image per room, no PDF
+  or multi-page input, no tracing tools, no member visibility. Alternative: add manual offset and scale handles in this
+  phase (better alignment when the plan has margins; more editor work).
+
+New questions get the next free number (OQ-240).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-13 | LAY-08 phase 2 (image input, D20, D121) scoped for SIM-119.6: one Admin-only plan image per room (static PNG/JPEG, browser downscale to ≤ 2,048 px, server ≤ 2 MB, metadata stripped), bytes in a Postgres `room_plan_image` table (D192 precedent), background in the layout editor only ("contain" on the grid, above the floor layer, per-room opacity default 40 %), optional AI input to steps 0–2 loaded server-side by version (409 `plan_image_changed`), Claude image blocks and Gemini `inlineData` through the existing adapters (new 422 `ai_image_unsupported`), runs record the image sha256 and size but never the bytes, set/remove audited. LAY-08 header, §4 AiLayoutRun and new Room plan image row, §8 Config amended. OQ-228 to OQ-239 opened with PM defaults and answered at their defaults by Ming the same day (D200). |
 | 2026-12-11 | D193 (Ming: seated wave ticket, SIM-090.3): PRE-11 `wave` also plays at front seats with seated frames; back and side seats show the emote only. PRE-11 AC 2 and VIS-02 amended. |
 | 2026-12-11 | D192 (Ming: "theo architect, giữ mặc định, tạo ticket và mở PR"): OQ-216 to OQ-227 answered. Architect's view for OQ-218 to OQ-222: static PNG and JPEG only (server ≤ 1 MB and ≤ 2,048 px per side, browser long edge ≤ 1,600 px), header checks and metadata strip in pure code reusing the photo parsers (no `sharp`), no thumbnail (CSS-scaled ≤ 240 px, full size in a dialog), bytes in a Postgres `chat_image` table deleted in the same transaction as unsend, expiry, room disable and room delete (departs from D61 for chat images only; no Drive, no orphans, no `images_unavailable`), one raw-body `POST /api/rooms/[id]/chat/images?requestId=` and `GET /api/rooms/[id]/chat/images/[messageId]`. An image message has no caption in v1: composer text goes as a separate text message right after the image. PM defaults for the rest. PRE-08 *Message body* and *Images*, the push bullet and the image bubble, §4 Chat message row (and a new Chat image row), ROO-01, ROO-03, SYS-03 and NTF-01 chat mention rewritten accordingly. Tickets SIM-202 to SIM-204. |
 | 2026-12-11 | Ming's idea (chat images by paste or drag and drop, not upload; D-number to be assigned): PRE-08 gains *Images* (one pasted or dropped image per message with an optional caption, browser re-encode and thumbnail, server header and metadata checks, org-scoped serving behind the bearer, 7-day retention with the message, abuse limits, image bubbles as icon + "Image"); §4 Chat message row, ROO-01 delete, ROO-03 disable, SYS-03, NTF-01 chat mention, PRE-08 push and §9 amended. OQ-216 to OQ-227 added. Same day, Ming: "cho kéo thả, k có nút upload": dragging an image file onto the chat panel is allowed as well as pasting (dashed "Drop image to attach" hint, same one-image rule, re-encode and limits; non-image or multi-file drops refused); still no upload button, file picker or camera button; drag-and-drop part of OQ-216 answered; §9 amended. |

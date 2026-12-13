@@ -263,7 +263,11 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-211 | AI dialog reload after a saved size: own test for the token check, and a manual "Reload room" that fails | MERGED | P3 | S | ui | SIM-208 | none | 0 | 2026-12-12 |
 | SIM-212 | Own test for the token check in the AI dialog's manual reload (runReload) | MERGED | P3 | XS | ui | SIM-211 | none | 1 | 2026-12-12 |
 | BUG-028 | AI dialog stays stuck on "Saving size" when the room reload after a saved size fails | MERGED | P3 | S | ui, ux | — | none | 0 | 2026-12-11 |
-| SIM-119.6 | AI layout generation from an uploaded floor-plan image (later phase) | BACKLOG | P3 | M | api, ui, security | SIM-119.5b | none | 0 | 2026-12-03 |
+| SIM-119.6 | Room plan image storage and API (LAY-08 phase 2) | BACKLOG | P3 | M | db, api, security | SIM-119.5b | plan-approval | 0 | 2026-12-13 |
+| SIM-119.6b | Plan image background in the layout editor | BACKLOG | P3 | M | ui, ux | SIM-119.6 | none | 0 | 2026-12-13 |
+| SIM-119.6c | Image input in the AI provider adapters | BACKLOG | P3 | S | api, security | SIM-119.5b | none | 0 | 2026-12-13 |
+| SIM-119.6d | Plan image in AI layout steps 0–2 (server) | BACKLOG | P3 | M | db, api, security | SIM-119.6, SIM-119.6c | plan-approval | 0 | 2026-12-13 |
+| SIM-119.6e | Plan image option in the Generate with AI dialog | BACKLOG | P3 | S | ui | SIM-119.6b, SIM-119.6d | none | 0 | 2026-12-13 |
 | SIM-140.4 | Map items: create and duplicate API for new item kinds | BACKLOG | P2 | M | api, security | SIM-140.3 | none | 0 | 2026-12-06 |
 | SIM-140.5 | Map items page: New item and Duplicate | BACKLOG | P2 | M | ui, ux | SIM-140.4 | none | 0 | 2026-12-06 |
 | SIM-140.6 | AI layout (LAY-08) offers Admin-created items | MERGED | P3 | S | architecture | SIM-140.3, SIM-119.3, SIM-119.4 | none | 1 | 2026-12-13 |
