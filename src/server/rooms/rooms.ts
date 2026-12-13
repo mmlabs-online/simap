@@ -276,10 +276,10 @@ export async function deleteRoom(
 ): Promise<Result<null>> {
   const r = await inTx(db, async (c) => {
     const room = await lockRoom(c, scope, id);
-    await orgQuery(
+    const { rows: seats } = await orgQuery<{ id: string; code: string }>(
       c,
       scope,
-      "select id from seats where org_id = $1 and room_id = $2 order by id for update",
+      "select id, code from seats where org_id = $1 and room_id = $2 order by id for update",
       [id],
     );
     const impact = await impactOf(c, scope, id);
@@ -325,6 +325,31 @@ export async function deleteRoom(
         forced: force,
       },
     });
+    // D124: per-seat rows so the DSH-03 history stays exact; ids stay in the log after the delete.
+    for (const s of occupied) {
+      await writeAudit(c, scope, {
+        actorSub,
+        action: "seat.release",
+        entity: "seat",
+        entityId: s.id,
+        meta: {
+          code: s.code,
+          room: room.code,
+          roomId: id,
+          previousOccupantId: s.occupant_id,
+          reason: "room_deleted",
+        },
+      });
+    }
+    for (const s of seats) {
+      await writeAudit(c, scope, {
+        actorSub,
+        action: "seat.delete",
+        entity: "seat",
+        entityId: s.id,
+        meta: { code: s.code, room: room.code, roomId: id, reason: "room_deleted" },
+      });
+    }
     await writeNotifications(c, scope, actorSub, [
       ...occupied.map((s) =>
         seatReleased(s.occupant_id, s.id, { seat: s.code, room: room.code }, "room_deleted"),

@@ -429,14 +429,14 @@ async function deactivateLocked(
     if (decision === "refuse_not_empty") {
       throw new Abort({ ok: false, status: 409, code: "member_not_empty" });
     }
-    let released: { id: string; code: string; room_code: string }[] = [];
+    let released: { id: string; code: string; room_code: string; room_id: string }[] = [];
     if (decision === "release") {
       // NTF-01: read before the seats are cleared.
       released = (
-        await orgQuery<{ id: string; code: string; room_code: string }>(
+        await orgQuery<{ id: string; code: string; room_code: string; room_id: string }>(
           c,
           scope,
-          `select s.id, s.code, r.code as room_code from seats s
+          `select s.id, s.code, r.code as room_code, s.room_id from seats s
            join rooms r on r.org_id = s.org_id and r.id = s.room_id
            where s.org_id = $1 and s.occupant_id = $2`,
           [id],
@@ -536,6 +536,22 @@ async function deactivateLocked(
         cancelledHandoffs: cancelled.length,
       },
     });
+    // D124: one row per released seat so the DSH-03 history stays exact.
+    for (const s of released) {
+      await writeAudit(c, scope, {
+        actorSub,
+        action: "seat.release",
+        entity: "seat",
+        entityId: s.id,
+        meta: {
+          code: s.code,
+          room: s.room_code,
+          roomId: s.room_id,
+          previousOccupantId: id,
+          reason: "member_deactivated",
+        },
+      });
+    }
     // NTF-01: notifications last; the deactivated member is told about each released seat (D125).
     await writeNotifications(
       c,

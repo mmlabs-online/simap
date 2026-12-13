@@ -337,7 +337,7 @@ describe("delete impact and deleteRoom", () => {
     expect(s[0]).toBe("begin");
     expect(s[1]).toMatch(/for update$/);
     expect(s[2]).toBe(
-      "select id from seats where org_id = $1 and room_id = $2 order by id for update",
+      "select id, code from seats where org_id = $1 and room_id = $2 order by id for update",
     );
     expect(s[3]).toMatch(/count\(\*\)::int as seats/);
     expect(s[4]).toMatch(/^select id, code, occupant_id from seats/);
@@ -380,6 +380,50 @@ describe("delete impact and deleteRoom", () => {
     expect(s[ntf + 1]).toMatch(/^delete from notifications/);
   });
 
+  it("forced delete: room.delete first, then seat.release per occupied seat, then seat.delete per seat, before notifications and COMMIT", async () => {
+    const MEMBER = "11111111-1111-4111-8111-111111111111";
+    const t = fakeDb((sql) => {
+      if (sql.startsWith("select id, code, music_lounge from rooms"))
+        return [{ id: RID, code: "C302", music_lounge: false }];
+      if (sql.startsWith("select id, code from seats"))
+        return [
+          { id: "s1", code: "C302-1" },
+          { id: "s2", code: "C302-2" },
+        ];
+      if (sql.includes("count(*)::int as seats")) return [impactRow({ seats: 2, occupied: 1 })];
+      if (sql.startsWith("select id, code, occupant_id from seats"))
+        return [{ id: "s1", code: "C302-1", occupant_id: MEMBER }];
+      if (sql.startsWith("insert into notifications")) return [{ member_id: MEMBER }];
+      return [];
+    });
+    await deleteRoom(t.db, scope, ACTOR, RID, true);
+    const audits = t.calls.filter(([q]) => q.startsWith("insert into audit_log"));
+    expect(audits.map(([, v]) => v[2])).toEqual([
+      "room.delete",
+      "seat.release",
+      "seat.delete",
+      "seat.delete",
+    ]);
+    expect(audits.map(([, v]) => v[4])).toEqual([RID, "s1", "s1", "s2"]);
+    expect(JSON.parse(audits[1]![1][5] as string)).toEqual({
+      code: "C302-1",
+      room: "C302",
+      roomId: RID,
+      previousOccupantId: MEMBER,
+      reason: "room_deleted",
+    });
+    expect(JSON.parse(audits[3]![1][5] as string)).toEqual({
+      code: "C302-2",
+      room: "C302",
+      roomId: RID,
+      reason: "room_deleted",
+    });
+    const s = t.sqls();
+    const last = s.map((q, i) => (q.startsWith("insert into audit_log") ? i : -1)).pop()!;
+    expect(s.findIndex((q) => q.startsWith("insert into notifications"))).toBeGreaterThan(last);
+    expect(s.at(-1)).toBe("commit");
+  });
+
   it("seats lock runs after the room lock and before the impact count, also without force", async () => {
     const t = fakeDb((sql) => {
       if (sql.startsWith("select id, code, music_lounge from rooms"))
@@ -390,7 +434,7 @@ describe("delete impact and deleteRoom", () => {
     await deleteRoom(t.db, scope, ACTOR, RID, false);
     const s = t.sqls();
     const room = s.findIndex((q) => q.startsWith("select id, code, music_lounge from rooms"));
-    const seats = s.findIndex((q) => q.startsWith("select id from seats"));
+    const seats = s.findIndex((q) => q.startsWith("select id, code from seats"));
     const count = s.findIndex((q) => q.includes("count(*)::int as seats"));
     expect(room).toBeGreaterThan(0);
     expect(seats).toBeGreaterThan(room);
