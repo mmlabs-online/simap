@@ -12,7 +12,7 @@
 | Attempts | 2 |
 | Created | 2026-12-10 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/466 |
 
 ## Goal
 A member is never charged more than the price they saw: if an Admin changes an item's price between the picker
