@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | db, api, security |
 | Gate | plan-approval |
 | Depends on | SIM-119.5b |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-13 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/469 |
 
 ## Goal
 An Admin can upload, read, replace, remove and set the opacity of one floor-plan image per room, stored in Postgres, org-scoped and audited (LAY-08 phase 2, D200).
@@ -55,4 +55,13 @@ An Admin can upload, read, replace, remove and set the opacity of one floor-plan
 - 2026-12-03 Ming: "hạ ưu tiên có thể làm sau" — moved to the end of the board, priority lowered to P3 (kept for the split).
 - 2026-12-01 user (brainstorm session): scope of LAY-08 settled (D110–D117). Image input is a later phase (D110).
 
+- Plan approved (2026-12-13, batch 2026-12-13-2); all batch questions by default.
+- Merge approved (2026-12-13, batch 2026-12-13-2) — D202 (High, named by Ming).
+
 ## Handoff
+
+### 2026-12-13 — claude — DONE
+- Agent calls: 6, tokens ~0.48M (database-optimizer×1 37k, api-platform-engineer×1 60k, planner×1 132k, implementer×1 96k, reviewer×1 ~60k, security auditor×1 51k).
+- Done: `room_plan_image` table (expand-only migration 20261213150000, after SIM-205's), shared static-image validator (chat unchanged), PUT/GET/PATCH/DELETE `/api/rooms/[id]/plan-image` (Admin only; ETag/304 before reading bytes; replace keeps opacity and bumps version; PATCH no version/no audit; DELETE 204/404), audit set/remove, Admin-only `planImage` in the layout read, ROO-01 cascade clause. Review PASS attempt 1; security no 🔴/🟡.
+- In progress / next: PR; merge approved by Ming (High, named; D202).
+- Gotchas: version restarts at 1 after remove + re-upload (6b: drop cache when planImage is null; 6d: compare sha256 too); planImage also appears in save/resize responses and the layout-AI context; follow-up: cut JPEG output at EOI / refuse trailing bytes in the shared validator (chat too).

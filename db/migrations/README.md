@@ -380,3 +380,10 @@ The app never migrates.
   `ai_call_log_org_op_created_idx (org_id, op, created_at)`. Each accepted insert deletes that org's rows older than
   1 day in the same transaction, so no cron. Expand-only; the previous image ignores the table. Rollback note:
   forward-only; a later migration may drop it (no data worth keeping).
+- Room plan image (SIM-119.6, LAY-08 phase 2, D200, D192 precedent, `20261213150000_room_plan_image.sql`): new table
+  `room_plan_image`, one row per room (primary key `(org_id, room_id)`, foreign key `(org_id, room_id)` to `rooms` on
+  delete cascade so a room delete removes it in the same transaction; `mime` PNG or JPEG, `width`/`height` 1-2,048,
+  `size_bytes` 1-2,097,152 and equal to `octet_length(bytes)`, `sha256` 32 bytes, `bytes` stored `external`, `opacity`
+  0-100 in steps of 10 default 40, `version` default 1, `uploaded_by` the Identity `sub` with no FK). Inline checks on
+  the new empty table, no NOT VALID split. Expand-only; the previous image ignores the table. Rollback note: no
+  downgrade; a later migration may drop it.
