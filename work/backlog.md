@@ -263,7 +263,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-211 | AI dialog reload after a saved size: own test for the token check, and a manual "Reload room" that fails | MERGED | P3 | S | ui | SIM-208 | none | 0 | 2026-12-12 |
 | SIM-212 | Own test for the token check in the AI dialog's manual reload (runReload) | MERGED | P3 | XS | ui | SIM-211 | none | 1 | 2026-12-12 |
 | BUG-028 | AI dialog stays stuck on "Saving size" when the room reload after a saved size fails | MERGED | P3 | S | ui, ux | — | none | 0 | 2026-12-11 |
-| SIM-119.6 | Room plan image storage and API (LAY-08 phase 2) | BACKLOG | P3 | M | db, api, security | SIM-119.5b | plan-approval | 0 | 2026-12-13 |
+| SIM-119.6 | Room plan image storage and API (LAY-08 phase 2) | DONE | P3 | M | db, api, security | SIM-119.5b | plan-approval | 1 | 2026-12-13 |
 | SIM-119.6b | Plan image background in the layout editor | BACKLOG | P3 | M | ui, ux | SIM-119.6 | none | 0 | 2026-12-13 |
 | SIM-119.6c | Image input in the AI provider adapters | BACKLOG | P3 | S | api, security | SIM-119.5b | none | 0 | 2026-12-13 |
 | SIM-119.6d | Plan image in AI layout steps 0–2 (server) | BACKLOG | P3 | M | db, api, security | SIM-119.6, SIM-119.6c | plan-approval | 0 | 2026-12-13 |
