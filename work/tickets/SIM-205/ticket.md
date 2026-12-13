@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | api, security |
 | Gate | plan-approval |
 | Depends on | SIM-119.5b |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-11 |
-| Claimed by | claude@2026-12-13T07:01Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -66,3 +66,9 @@ Spec LAY-08 and Settings → AI. D114 (no quota) needs a decision from Ming firs
 
 ## Handoff
 - 2026-12-11 — claude — BACKLOG; created from the batch 2026-12-11-2 follow-ups (Ming: "tạo ticket cho 4 mục đó luôn").
+
+### 2026-12-13 — claude — DONE
+- Agent calls: 5, tokens ~0.40M (api-platform-engineer×1 62k, planner×1 103k, implementer×1 84k, reviewer×1 ~45k, security auditor×1 55k).
+- Done: per-org AI limits (D201/D202): new `ai_call_log` table (expand-only migration 20261213140000) with strict advisory-locked counters for models+test (10/min) and size (30/h); generate 2 at once (live leases) and 50 per rolling 24 h; 429 `ai_rate_limited` with DB-clock Retry-After on all four routes before any key read; dialog/Settings copy. Review PASS attempt 1; security no 🔴/🟡.
+- In progress / next: PR; merge approved by Ming (High, named; D202).
+- Gotchas: generate concurrency is soft under a burst (follow-up: enforce in acquireLease); optional lock_timeout inside advisory-lock transactions; expect append conflicts with SIM-119.6 and SIM-119.6c (README, schema-check, error codes, copy).
