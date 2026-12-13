@@ -11,8 +11,8 @@
 | Needs Ming | M-113 (done) |
 | Attempts | 1 |
 | Created | 2026-12-02 |
-| Claimed by | claude@2026-12-12T14:59:21Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/464 |
 
 ## Goal
 An Admin can create many rooms and their seats at once from a CSV file, seeing every row error before anything is
@@ -61,3 +61,9 @@ saved.
 - Done: plan.md READY (batch 2026-12-12-4 plan round); defaults listed in the batch file.
 - In progress / next: Ming approves in the batch round, then `/run-batch --resume`.
 - Gotchas: Prepare (`pnpm install`) not run in the plan round.
+
+### 2026-12-13 — claude — DONE
+- Agent calls: 5 (this run), tokens ~275k (implementer×2 default 94k + 23k, reviewer×2 default 67k + sonnet 26k, security-ai-generated-code-auditor×1 64k)
+- Done: implemented the plan (batch 2026-12-12-4, `--resume --one`); attempt 1 REWORK (DB test violated `rooms_disabled_pair_check`), attempt 2 PASS; CI run 48990702285 green; PR #464 (tier medium).
+- In progress / next: Ming reviews and merges PR #464; SIM-094.2 (page) becomes runnable after merge.
+- Gotchas: local node_modules on this Windows machine hold WSL/Linux binaries and there is no local Postgres — checks were taken from a `workflow_dispatch` CI run on the ticket branch. Follow-ups: device-worded copy (`import_no_rows`, `import_busy`) for SIM-094.2; route test name nit; security 🟡 read-error test.
