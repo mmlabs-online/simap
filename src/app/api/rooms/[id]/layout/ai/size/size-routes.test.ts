@@ -1,11 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AI_FAILURE_CODES, aiFailureStatus } from "@/lib/ai/failure";
+import { takeAiCall } from "@/server/ai/limits";
 import { getPool } from "@/server/db/pool";
 import { WITH_AUTH_MARK } from "@/server/http/with-auth";
 import { saveRoomSize } from "@/server/layout/resize";
 import { suggestRoomSize } from "@/server/layout-ai/size";
 import { POST, PUT } from "./route";
 
+vi.mock("@/server/ai/limits", async (orig) => ({
+  ...(await orig<typeof import("@/server/ai/limits")>()),
+  takeAiCall: vi.fn(),
+}));
 vi.mock("@/server/db/pool", () => ({ getPool: vi.fn() }));
 vi.mock("@/server/layout/resize", () => ({ saveRoomSize: vi.fn() }));
 vi.mock("@/server/layout-ai/size", () => ({ suggestRoomSize: vi.fn() }));
@@ -33,6 +38,7 @@ const fakeAuth = (roles: string[] = ["simap:admin"]) => {
     },
   };
   vi.mocked(getPool).mockReturnValue({} as never);
+  vi.mocked(takeAiCall).mockResolvedValue({ ok: true });
 };
 const req = (method: string, body: unknown, type = "application/json") =>
   new Request(`http://x/api/rooms/${ID}/layout/ai/size`, {
@@ -213,5 +219,25 @@ describe("AI size routes", () => {
       }
       expect(vi.mocked(saveRoomSize).mock.calls[0].slice(2)).toEqual(["s1", ID, body]);
     });
+  });
+
+  it("limiter refused -> 429 ai_rate_limited with Retry-After and no service call; PUT never consults it", async () => {
+    fakeAuth();
+    vi.mocked(takeAiCall).mockResolvedValue({ ok: false, retryAfterS: 42 });
+    const r = await POST(req("POST", { prompt: "a room" }), route());
+    expect(r.status).toBe(429);
+    expect(r.headers.get("retry-after")).toBe("42");
+    expect(await r.json()).toEqual({ error: { code: "ai_rate_limited" } });
+    expect(takeAiCall).toHaveBeenCalledWith(expect.anything(), expect.anything(), "size");
+    expect(suggestRoomSize).not.toHaveBeenCalled();
+    expect((await POST(req("POST", { prompt: "a room" }), route("nope"))).status).toBe(404);
+    vi.mocked(takeAiCall).mockClear();
+    vi.mocked(saveRoomSize).mockResolvedValue({
+      ok: false,
+      status: 404,
+      code: "not_found",
+    } as never);
+    await PUT(req("PUT", { w: 8, h: 6, baseVersion: 1 }), route());
+    expect(takeAiCall).not.toHaveBeenCalled();
   });
 });

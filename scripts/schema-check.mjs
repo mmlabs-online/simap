@@ -377,6 +377,10 @@ try {
     "1 later run applies ai_layout_runs",
     laterOnly.some((l) => l.includes("ai_layout_runs")),
   );
+  check(
+    "1 later run applies ai_call_log",
+    laterOnly.some((l) => l.includes("ai_call_log")),
+  );
   const second = await run();
   check("1 second run is up to date", second.length === 1 && second[0] === "up to date");
 
@@ -5317,6 +5321,68 @@ try {
             "ai_layout_runs_pkey",
           ].sort(),
         ),
+    );
+    check(
+      "43 ai_call_log columns and types",
+      (await colsOf("ai_call_log")) ===
+        wantCols({
+          org_id: "uuid:NO",
+          id: "uuid:NO",
+          op: "text:NO",
+          created_at: "timestamp with time zone:NO",
+        }),
+    );
+    const callIns = (/** @type {string} */ op, /** @type {string | null} */ id = null) =>
+      c.query(
+        `insert into ai_call_log (org_id, id, op) values ($1, coalesce($3::uuid, gen_random_uuid()), $2)`,
+        [A.org, op, id],
+      );
+    check(
+      "43 valid ops accepted",
+      (await tx(async () => {
+        await callIns("models");
+        await callIns("test");
+        await callIns("size");
+      }, false)) === null,
+    );
+    check(
+      "43 bad op refused (23514)",
+      refused(
+        await tx(async () => {
+          await callIns("generate");
+        }, false),
+        "23514",
+        "ai_call_log_op_check",
+      ),
+    );
+    check(
+      "43 duplicate (org_id, id) refused (23505)",
+      refused(
+        await tx(async () => {
+          const id = "00000000-0000-4000-8000-0000000000c1";
+          await callIns("size", id);
+          await callIns("size", id);
+        }, false),
+        "23505",
+        "ai_call_log_pkey",
+      ),
+    );
+    check(
+      "43 ai_call_log constraint and index names are exact",
+      JSON.stringify(
+        (
+          await rows(
+            `select conname as n from pg_constraint where conrelid = 'ai_call_log'::regclass`,
+          )
+        )
+          .map((r) => r.n)
+          .sort(),
+      ) === JSON.stringify(["ai_call_log_op_check", "ai_call_log_pkey"]) &&
+        JSON.stringify(
+          (await rows(`select indexname as n from pg_indexes where tablename = 'ai_call_log'`))
+            .map((r) => r.n)
+            .sort(),
+        ) === JSON.stringify(["ai_call_log_org_op_created_idx", "ai_call_log_pkey"]),
     );
   }
 

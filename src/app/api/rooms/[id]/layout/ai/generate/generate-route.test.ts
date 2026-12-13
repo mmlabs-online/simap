@@ -3,11 +3,16 @@ import { AI_FAILURE_CODES, aiFailureStatus } from "@/lib/ai/failure";
 import { readAiGenerateResponse } from "@/lib/layout-ai/api";
 import { compilePlan } from "@/lib/layout-ai/compile";
 import { group, testCtx, testPlan } from "@/lib/layout-ai/test-catalog";
+import { checkAiGenerate } from "@/server/ai/limits";
 import { getPool } from "@/server/db/pool";
 import { WITH_AUTH_MARK } from "@/server/http/with-auth";
 import { generateRoomLayout } from "@/server/layout-ai/generate";
 import { POST } from "./route";
 
+vi.mock("@/server/ai/limits", async (orig) => ({
+  ...(await orig<typeof import("@/server/ai/limits")>()),
+  checkAiGenerate: vi.fn(),
+}));
 vi.mock("@/server/db/pool", () => ({ getPool: vi.fn() }));
 vi.mock("@/server/layout-ai/generate", () => ({ generateRoomLayout: vi.fn() }));
 
@@ -34,6 +39,7 @@ const fakeAuth = (roles: string[] = ["simap:admin"]) => {
     },
   };
   vi.mocked(getPool).mockReturnValue({} as never);
+  vi.mocked(checkAiGenerate).mockResolvedValue({ ok: true });
 };
 const req = (body: unknown, type = "application/json") =>
   new Request(`http://x/api/rooms/${ID}/layout/ai/generate`, {
@@ -151,5 +157,18 @@ describe("AI generate route", () => {
     const call = vi.mocked(generateRoomLayout).mock.calls[0]!;
     expect(call.slice(2, 5)).toEqual([{ sub: "s1" }, ID, { runId: RUN, tried: ["a"] }]);
     expect(call[5]).toBeInstanceOf(AbortSignal);
+  });
+
+  it("limiter refused -> 429 ai_rate_limited with Retry-After and no service call; a bad body is 400 first", async () => {
+    fakeAuth();
+    vi.mocked(checkAiGenerate).mockResolvedValue({ ok: false, retryAfterS: 9 });
+    const bad = await POST(req({}), route());
+    expect(bad.status).toBe(400);
+    expect(checkAiGenerate).not.toHaveBeenCalled();
+    const r = await POST(req({ runId: RUN }), route());
+    expect(r.status).toBe(429);
+    expect(r.headers.get("retry-after")).toBe("9");
+    expect(await r.json()).toEqual({ error: { code: "ai_rate_limited" } });
+    expect(generateRoomLayout).not.toHaveBeenCalled();
   });
 });

@@ -2,6 +2,7 @@ import type { ApiErrorBody } from "@/lib/api/error";
 import { AI_PROMPT_MAX } from "@/lib/layout-ai/api";
 import { parseAiPromptBody, parseAiSizeSaveBody } from "@/lib/validate/layout-ai-run";
 import { isCanonicalUuid } from "@/lib/validate/uuid";
+import { aiRateLimited, takeAiCall } from "@/server/ai/limits";
 import { getPool } from "@/server/db/pool";
 import { apiError } from "@/server/http/respond";
 import { withAuth } from "@/server/http/with-auth";
@@ -32,6 +33,8 @@ export const POST = withAuth<{ id: string }>(
     if (!v.ok) return withBody({ error: { code: "invalid_request", field: v.field } }, 400);
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
+    const limit = await takeAiCall(pool, ctx.scope, "size");
+    if (!limit.ok) return aiRateLimited(limit.retryAfterS);
     const r = await suggestRoomSize(pool, ctx.scope, { sub: ctx.sub }, id, v.prompt, req.signal);
     if (r.ok) return Response.json(r.value, { headers: NO_STORE });
     if (r.code === "ai_prompt_invalid") {

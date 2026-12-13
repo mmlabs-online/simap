@@ -1,6 +1,7 @@
 import type { ApiErrorBody } from "@/lib/api/error";
 import { parseAiGenerateBody } from "@/lib/validate/layout-ai-run";
 import { isCanonicalUuid } from "@/lib/validate/uuid";
+import { aiRateLimited, checkAiGenerate } from "@/server/ai/limits";
 import { getPool } from "@/server/db/pool";
 import { apiError } from "@/server/http/respond";
 import { withAuth } from "@/server/http/with-auth";
@@ -28,6 +29,8 @@ export const POST = withAuth<{ id: string }>(
     if (!v.ok) return withBody({ error: { code: "invalid_request", field: v.field } }, 400);
     const pool = getPool();
     if (!pool) return apiError(503, "unavailable");
+    const limit = await checkAiGenerate(pool, ctx.scope);
+    if (!limit.ok) return aiRateLimited(limit.retryAfterS);
     const r = await generateRoomLayout(
       pool,
       ctx.scope,

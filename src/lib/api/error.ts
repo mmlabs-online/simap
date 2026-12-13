@@ -167,6 +167,7 @@ export const API_ERROR_CODES = [
   "ai_prompt_invalid",
   "room_occupied",
   "ai_run_in_progress",
+  "ai_rate_limited",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
