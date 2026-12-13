@@ -156,6 +156,27 @@ describe("members manage (db)", () => {
     });
   });
 
+  it("deactivate with release writes one seat.release per released seat", async () => {
+    const w = await world();
+    ok(await deactivateMember(pool, w.scope, await subOf(w.actor), w.target, true));
+    const rows = (
+      await pool.query(
+        "select entity_id, meta from audit_log where org_id = $1 and action = 'seat.release'",
+        [w.orgId],
+      )
+    ).rows;
+    expect(rows).toHaveLength(1);
+    expect(rows[0].entity_id).toBe(w.seat);
+    expect(rows[0].meta).toEqual({
+      code: (await one("select code from seats where id = $1", [w.seat])).code,
+      room: "C1",
+      roomId: (await one("select room_id from seats where id = $1", [w.seat])).room_id,
+      previousOccupantId: w.target,
+      reason: "member_deactivated",
+    });
+    expect(await audits(w.orgId, "member.deactivate")).toHaveLength(1);
+  });
+
   it("deactivate deletes the member's push subscriptions, leaves others' rows; reactivate does not restore them", async () => {
     const w = await world();
     const ins = (member: string, ep: string) =>
@@ -197,6 +218,7 @@ describe("members manage (db)", () => {
       w.target,
     );
     expect(await audits(w.orgId, "member.deactivate")).toHaveLength(0);
+    expect(await audits(w.orgId, "seat.release")).toHaveLength(0);
 
     const empty = await addMember(pool, w.orgId);
     const free = await one(
@@ -208,6 +230,7 @@ describe("members manage (db)", () => {
     expect(r.status).toBe("deactivated");
     const q = await one("select status from seat_requests where subject_id = $1", [empty]);
     expect(q.status).toBe("cancelled");
+    expect(await audits(w.orgId, "seat.release")).toHaveLength(0);
   });
 
   it("deactivate self -> 409; twice -> second is a no-op; reactivate -> active, audit, seats not restored", async () => {
@@ -650,6 +673,7 @@ describe("members (db): removal (SIM-020.1)", () => {
       seat_id: null,
     });
     expect(await audits(w.orgId, "member.removal_requested")).toHaveLength(1);
+    expect(await audits(w.orgId, "seat.release")).toHaveLength(1);
   });
 
   it("requestMemberRemoval twice: second call returns sub, writes no second audit", async () => {

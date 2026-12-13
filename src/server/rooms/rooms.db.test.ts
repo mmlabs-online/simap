@@ -220,6 +220,8 @@ describe("rooms (db)", () => {
         ]),
       ).toBe(1);
       expect(await auditCount(a.orgId, "room.delete")).toBe(0);
+      expect(await auditCount(a.orgId, "seat.delete")).toBe(0);
+      expect(await auditCount(a.orgId, "seat.release")).toBe(0);
     });
 
     it("forced delete with an occupant and a primary device passes the deferred trigger at COMMIT", async () => {
@@ -252,6 +254,48 @@ describe("rooms (db)", () => {
         pending: 1,
         forced: true,
       });
+    });
+
+    it("forced delete writes one seat.release per occupied seat and one seat.delete per seat", async () => {
+      const a = newOrg();
+      const { roomId, member, seatId } = await seedOccupied(a.orgId);
+      const freeSeat = await addSeat(pool, a.orgId, roomId, "C302", 2);
+      const r = await deleteRoom(pool, a.scope, actor(), roomId, true);
+      expect(r).toEqual({ ok: true, value: null });
+      const rows = async (action: string) =>
+        (
+          await pool.query(
+            "select entity_id, meta from audit_log where org_id = $1 and action = $2 order by entity_id",
+            [a.orgId, action],
+          )
+        ).rows;
+      const del = await rows("seat.delete");
+      expect(del.map((x) => x.entity_id).sort()).toEqual([seatId, freeSeat].sort());
+      expect(del.every((x) => x.meta.roomId === roomId && x.meta.reason === "room_deleted")).toBe(
+        true,
+      );
+      const rel = await rows("seat.release");
+      expect(rel).toHaveLength(1);
+      expect(rel[0].entity_id).toBe(seatId);
+      expect(rel[0].meta).toMatchObject({
+        code: expect.any(String),
+        room: "C302",
+        roomId,
+        previousOccupantId: member,
+        reason: "room_deleted",
+      });
+      expect(await auditCount(a.orgId, "room.delete")).toBe(1);
+    });
+
+    it("plain delete of a room with free seats writes one seat.delete per seat and no seat.release", async () => {
+      const a = newOrg();
+      const roomId = await addRoom(pool, a.orgId, "C303", { seatCounter: 2 });
+      await addSeat(pool, a.orgId, roomId, "C303", 1);
+      await addSeat(pool, a.orgId, roomId, "C303", 2);
+      const r = await deleteRoom(pool, a.scope, actor(), roomId, false);
+      expect(r).toEqual({ ok: true, value: null });
+      expect(await auditCount(a.orgId, "seat.delete")).toBe(2);
+      expect(await auditCount(a.orgId, "seat.release")).toBe(0);
     });
 
     it("negative control: an occupant change without demote fails at COMMIT", async () => {

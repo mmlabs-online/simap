@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | api, security |
@@ -12,7 +12,7 @@
 | Attempts | 0 |
 | Created | 2026-12-03 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/465 |
 
 ## Goal
 Make the audit log hold one `seat.*` row for every seat that is created, deleted, filled or emptied, so the
@@ -41,8 +41,21 @@ seat-usage history (DSH-03) is exact from now on.
 - DB: `pnpm test:db` for each path's audit rows.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-12, batch 2026-12-12-4); all batch questions by default.
 - 2026-12-03 Ming: "hạ ưu tiên có thể làm sau" — moved to the end of the board, priority lowered to P3.
 - 2026-12-03 Ming (M-130, OQ-91): "(a) ghi audit từng seat từ nay"; disabled rooms not counted (D124).
 
 ## Handoff
 - 2026-12-03 — claude — BACKLOG; created from D124.
+
+### 2026-12-12 — claude — BLOCKED (waiting for batch approval)
+- Agent calls: 2, tokens ~123k (api-platform-engineer×1 52k, planner×1 71k)
+- Done: plan.md READY (batch 2026-12-12-4 plan round); defaults listed in the batch file.
+- In progress / next: Ming approves in the batch round, then `/run-batch --resume`.
+- Gotchas: Prepare (`pnpm install`) not run in the plan round.
+
+### 2026-12-13 — claude — DONE
+- Agent calls: 3, tokens ~160k (implementer×1 opus 57k, reviewer×1 opus 66k, security-ai-generated-code-auditor×1 37k)
+- Done: deleteRoom and deactivateLocked write per-seat `seat.*` rows; tests for every path; review PASS attempt 1, security no 🔴. PR #465.
+- In progress / next: Ming merges PR #465 after CI is green (format, build, test:db could not run on the Windows machine).
+- Gotchas: Windows local checks — OfficeScene.tsx/officeScene.ts name clash breaks typecheck and 14 ui tests; oxfmt native binding missing; build EPERM; no Docker. Activate Node with `eval "$(fnm env --shell bash)" && fnm use 22`. Spec mismatch + DSH-03 notes: mmlabs-online/spaceM#125.

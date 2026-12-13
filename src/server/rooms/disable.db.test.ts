@@ -153,6 +153,21 @@ describe("disable / enable room (db)", () => {
     });
   });
 
+  it("one seat.unassign per released seat with entity id and reason room_disabled", async () => {
+    const f = await occupiedRoom();
+    await pool.query("update seats set occupant_id = $2 where id = $1", [f.seat2, f.m2]);
+    const r = await disableRoom(pool, f.scope, await subOf(f.admin), f.roomId);
+    expect(r.ok).toBe(true);
+    const rows = (
+      await pool.query(
+        "select entity_id, meta from audit_log where org_id = $1 and action = 'seat.unassign'",
+        [f.orgId],
+      )
+    ).rows;
+    expect(rows.map((x) => x.entity_id).sort()).toEqual([f.seat1, f.seat2].sort());
+    expect(rows.every((x) => x.meta.reason === "room_disabled")).toBe(true);
+  });
+
   it("a pending handoff is left untouched", async () => {
     const f = await occupiedRoom();
     await pool.query(

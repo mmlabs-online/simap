@@ -102,6 +102,37 @@ describe("deactivateMember", () => {
     expect(idx(s, /^insert into notifications/)).toBeGreaterThan(idx(s, /^insert into audit_log/));
   });
 
+  it("release: one seat.release per released seat, after member.deactivate and before notifications", async () => {
+    const base = deactScript({ impact: { occupied: 2, placed: 1 } });
+    const t = fakeDb((sql) =>
+      sql.startsWith("select s.id, s.code, r.code as room_code")
+        ? [
+            { id: "s1", code: "C302-1", room_code: "C302", room_id: "r1" },
+            { id: "s2", code: "C302-2", room_code: "C302", room_id: "r1" },
+          ]
+        : base(sql),
+    );
+    await deactivateMember(t.db, scope, ACTOR, MID, true);
+    const audits = t.calls.filter(([q]) => q.startsWith("insert into audit_log"));
+    expect(audits.map(([, v]) => v[2])).toEqual([
+      "member.deactivate",
+      "seat.release",
+      "seat.release",
+    ]);
+    expect(audits.slice(1).map(([, v]) => v[4])).toEqual(["s1", "s2"]);
+    expect(JSON.parse(audits[1]![1][5] as string)).toEqual({
+      code: "C302-1",
+      room: "C302",
+      roomId: "r1",
+      previousOccupantId: MID,
+      reason: "member_deactivated",
+    });
+    const s = t.sqls();
+    const last = s.map((q, i) => (q.startsWith("insert into audit_log") ? i : -1)).pop()!;
+    expect(idx(s, /^insert into notifications/)).toBeGreaterThan(last);
+    expect(last).toBeLessThan(idx(s, /^commit$/));
+  });
+
   it("every data statement is org scoped (R6)", async () => {
     const t = fakeDb(deactScript({ impact: { occupied: 1 } }));
     await deactivateMember(t.db, scope, ACTOR, MID, true);
