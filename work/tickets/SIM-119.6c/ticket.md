@@ -48,4 +48,7 @@ The AI provider port can send one optional image with a JSON request: a Claude b
 ## Notes / answers from Ming
 - 2026-12-13 Ming: "OQ theo mặc định, commit spec rồi tạo ticket luôn" — OQ-228 to OQ-239 at their defaults (D200); LAY-08 phase 2 split into SIM-119.6 (storage and API), SIM-119.6b (editor background), SIM-119.6c (provider image input), SIM-119.6d (AI steps, server), SIM-119.6e (AI dialog).
 
+- Plan approved (2026-12-13, batch 2026-12-13-2); all batch questions by default.
+- Merge approved (2026-12-13, batch 2026-12-13-2) — D202.
+
 ## Handoff
