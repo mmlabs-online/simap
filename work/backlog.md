@@ -254,7 +254,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-119.4b | AI layout generate route with repair loop, deadline and degrade-to-last-compile | MERGED | P3 | M | api, security | SIM-119.4, SIM-119.3b | plan-approval | 0 | 2026-12-11 |
 | SIM-119.5 | Layout editor: "Generate with AI" two-step dialog with draft and "Another option" | MERGED | P3 | M | ui, ux | SIM-119.4b, SIM-119.4c | none | 0 | 2026-12-03 |
 | SIM-119.5b | Layout editor "Generate with AI" dialog UI, run hook and toolbar wiring | MERGED | P3 | M | ui, ux | SIM-119.5 | none | 0 | 2026-12-11 |
-| SIM-205 | Per-org limits on AI calls (models, test, size, generate) | BACKLOG | P2 | M | api, security | SIM-119.5b | plan-approval | 0 | 2026-12-11 |
+| SIM-205 | Per-org limits on AI calls (models, test, size, generate) | MERGED | P2 | M | api, security | SIM-119.5b | plan-approval | 1 | 2026-12-13 |
 | SIM-206 | Record `lease_lost` when an AI generate run loses its lease | MERGED | P3 | S | api | SIM-119.4b | none | 0 | 2026-12-11 |
 | SIM-207 | Record `lease_lost` when the round-0 fallback renew fails | MERGED | P3 | S | api | SIM-206 | none | 0 | 2026-12-11 |
 | SIM-208 | AI dialog says "size saved, could not refresh" when the room reload fails | MERGED | P3 | S | ui, ux | BUG-028 | none | 0 | 2026-12-11 |
@@ -263,7 +263,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-211 | AI dialog reload after a saved size: own test for the token check, and a manual "Reload room" that fails | MERGED | P3 | S | ui | SIM-208 | none | 0 | 2026-12-12 |
 | SIM-212 | Own test for the token check in the AI dialog's manual reload (runReload) | MERGED | P3 | XS | ui | SIM-211 | none | 1 | 2026-12-12 |
 | BUG-028 | AI dialog stays stuck on "Saving size" when the room reload after a saved size fails | MERGED | P3 | S | ui, ux | — | none | 0 | 2026-12-11 |
-| SIM-119.6 | Room plan image storage and API (LAY-08 phase 2) | BACKLOG | P3 | M | db, api, security | SIM-119.5b | plan-approval | 0 | 2026-12-13 |
+| SIM-119.6 | Room plan image storage and API (LAY-08 phase 2) | DONE | P3 | M | db, api, security | SIM-119.5b | plan-approval | 1 | 2026-12-13 |
 | SIM-119.6b | Plan image background in the layout editor | BACKLOG | P3 | M | ui, ux | SIM-119.6 | none | 0 | 2026-12-13 |
 | SIM-119.6c | Image input in the AI provider adapters | BACKLOG | P3 | S | api, security | SIM-119.5b | none | 0 | 2026-12-13 |
 | SIM-119.6d | Plan image in AI layout steps 0–2 (server) | BACKLOG | P3 | M | db, api, security | SIM-119.6, SIM-119.6c | plan-approval | 0 | 2026-12-13 |

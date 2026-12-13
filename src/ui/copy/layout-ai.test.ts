@@ -9,6 +9,7 @@ const ROUTE_CODES = [
   "ai_not_configured",
   "room_occupied",
   "ai_run_in_progress",
+  "ai_rate_limited",
   "layout_stale",
   "layout_out_of_bounds",
   "ai_prompt_invalid",

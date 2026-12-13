@@ -115,6 +115,14 @@ describe("AiSettingsView", () => {
     expect(busy).toContain(aiSettingsCopy.testing);
   });
 
+  it("models and test errors with ai_rate_limited show the api copy", () => {
+    const f = initialForm(ON);
+    const models = ready(ON, { models: { ...f.models, errorCode: "ai_rate_limited" } });
+    expect(models).toContain(apiErrorMessage("ai_rate_limited"));
+    const test = ready(ON, { test: { status: "error", code: "ai_rate_limited" } });
+    expect(test).toContain(apiErrorMessage("ai_rate_limited"));
+  });
+
   it("no usable key: Test and Load disabled, hint shown", () => {
     const html = ready(EMPTY_AI_SETTING);
     expect(html).toContain(aiSettingsCopy.noUsableKey);
