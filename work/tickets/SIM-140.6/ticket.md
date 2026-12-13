@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P3 |
 | Size | S |
 | Areas | architecture |
@@ -58,3 +58,4 @@ Waiting for Ming: the LAY-08 prompt catalog and compiler do not exist yet (SIM-1
 - Done: test-only. New cases in brief, compile, schema and plan-parse tests prove Admin-created rows are offered only when shown (name/group/size/kind, no purpose text), compile through the real validators, and hidden/unknown `custom.<n>` keys are refused (`not_in_palette`). No production change (no defect found). Review PASS attempt 1.
 - In progress / next: PR; merge approved by Ming (D199).
 - Gotchas: nit — `brief.test.ts:123-128` (custom row keyed like a seat) should assert `role === "furniture"`; it passes even if the row is not offered.
+- 2026-12-13 — claude — DONE → MERGED. PR #467 squash-merged by agent (batch 2026-12-13-1; real tier low; merged on Ming's explicit "cho merge SIM-140.6", D199).
