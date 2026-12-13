@@ -55,4 +55,7 @@ An Admin can upload, read, replace, remove and set the opacity of one floor-plan
 - 2026-12-03 Ming: "hạ ưu tiên có thể làm sau" — moved to the end of the board, priority lowered to P3 (kept for the split).
 - 2026-12-01 user (brainstorm session): scope of LAY-08 settled (D110–D117). Image input is a later phase (D110).
 
+- Plan approved (2026-12-13, batch 2026-12-13-2); all batch questions by default.
+- Merge approved (2026-12-13, batch 2026-12-13-2) — D202 (High, named by Ming).
+
 ## Handoff
