@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BLOCKED |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | S |
 | Areas | api, ui, security |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-10 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-13T04:53Z |
 | PR | — |
 
 ## Goal
@@ -74,7 +74,7 @@ loading and the member confirming Unlock, the unlock is refused before any point
   price-changed message and the new price, and no points are spent.
 
 ## Notes / answers from Ming
-- Waiting for Ming: batch approval round (batch 2026-12-12-4, --plan-only).
+- Plan approved (2026-12-12, batch 2026-12-12-4); all batch questions by default.
 
 ## Handoff
 
