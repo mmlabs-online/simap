@@ -279,7 +279,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-099 | Playwright end-to-end smoke suite in CI | BACKLOG | P3 | M | architecture | — | none | 0 | 2026-12-02 |
 | SIM-094 | Bulk import rooms and seats from CSV: parse, dry run and apply API | DONE | P3 | M | api, security | — | none | 1 | 2026-12-13 |
 | SIM-094.2 | Import rooms page: template download, upload, preview with row errors, confirm | BACKLOG | P3 | M | ui, ux | SIM-094 | none | 0 | 2026-12-03 |
-| SIM-120 | Write per-seat `seat.*` audit rows on every seat-changing path | IN_PROGRESS | P3 | M | api, security | — | none | 0 | 2026-12-13 |
+| SIM-120 | Write per-seat `seat.*` audit rows on every seat-changing path | DONE | P3 | M | api, security | — | none | 1 | 2026-12-13 |
 | SIM-098 | Seat-usage history API rebuilt from the audit log | BACKLOG | P3 | M | architecture, api, db | SIM-120 | none | 0 | 2026-12-03 |
 | SIM-098.2 | Dashboard seat-usage trend chart for Manager+ | BACKLOG | P3 | M | ui, ux | SIM-098 | none | 0 | 2026-12-03 |
 | BUG-012 | A long display name of very wide glyphs breaks the Members list row and avatar | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-03 |
