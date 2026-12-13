@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | api, security |
@@ -72,3 +72,4 @@ Spec LAY-08 and Settings → AI. D114 (no quota) needs a decision from Ming firs
 - Done: per-org AI limits (D201/D202): new `ai_call_log` table (expand-only migration 20261213140000) with strict advisory-locked counters for models+test (10/min) and size (30/h); generate 2 at once (live leases) and 50 per rolling 24 h; 429 `ai_rate_limited` with DB-clock Retry-After on all four routes before any key read; dialog/Settings copy. Review PASS attempt 1; security no 🔴/🟡.
 - In progress / next: PR; merge approved by Ming (High, named; D202).
 - Gotchas: generate concurrency is soft under a burst (follow-up: enforce in acquireLease); optional lock_timeout inside advisory-lock transactions; expect append conflicts with SIM-119.6 and SIM-119.6c (README, schema-check, error codes, copy).
+- 2026-12-13 — claude — DONE → MERGED. PR #468 squash-merged by agent (batch 2026-12-13-2; real tier high; Ming named it, D202 / workspace D19; CI green, no conflict; merging to main does not deploy).

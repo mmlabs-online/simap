@@ -254,7 +254,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-119.4b | AI layout generate route with repair loop, deadline and degrade-to-last-compile | MERGED | P3 | M | api, security | SIM-119.4, SIM-119.3b | plan-approval | 0 | 2026-12-11 |
 | SIM-119.5 | Layout editor: "Generate with AI" two-step dialog with draft and "Another option" | MERGED | P3 | M | ui, ux | SIM-119.4b, SIM-119.4c | none | 0 | 2026-12-03 |
 | SIM-119.5b | Layout editor "Generate with AI" dialog UI, run hook and toolbar wiring | MERGED | P3 | M | ui, ux | SIM-119.5 | none | 0 | 2026-12-11 |
-| SIM-205 | Per-org limits on AI calls (models, test, size, generate) | DONE | P2 | M | api, security | SIM-119.5b | plan-approval | 1 | 2026-12-13 |
+| SIM-205 | Per-org limits on AI calls (models, test, size, generate) | MERGED | P2 | M | api, security | SIM-119.5b | plan-approval | 1 | 2026-12-13 |
 | SIM-206 | Record `lease_lost` when an AI generate run loses its lease | MERGED | P3 | S | api | SIM-119.4b | none | 0 | 2026-12-11 |
 | SIM-207 | Record `lease_lost` when the round-0 fallback renew fails | MERGED | P3 | S | api | SIM-206 | none | 0 | 2026-12-11 |
 | SIM-208 | AI dialog says "size saved, could not refresh" when the room reload fails | MERGED | P3 | S | ui, ux | BUG-028 | none | 0 | 2026-12-11 |
