@@ -80,3 +80,33 @@ None recorded by the orchestrator at the time of this review.
 ### Follow-ups (out of scope)
 - `import_no_rows` and `import_busy` copy in `src/ui/copy/api.ts` still mention devices; reword in SIM-094.2 (already in
   plan assumptions and impl-log).
+
+## Attempt 2 — 2026-12-13
+Verdict: PASS
+
+### Checks (run by reviewer)
+Evidence: GitHub Actions run 48990702285 on `ticket/SIM-094`, head c0fb0fe3 (verified with `gh run view`): conclusion **success**, jobs `ci` and `image` both success, no non-success step.
+- `pnpm typecheck`, `pnpm check:layers` ("check-layers: 2278 files, no violations") — ok.
+- `pnpm test`: "Test Files 896 passed | 1 skipped (897); Tests 9292 passed | 7 skipped (9299)".
+- `pnpm test:db`: "Test Files 77 passed (77); Tests 1196 passed (1196)" (Attempt 1 had 1 failed).
+- `pnpm format:check`: "All matched files use the correct format."
+- `pnpm build`: "Compiled successfully", "Generating static pages (39/39)"; image job build also compiled.
+- Local runs not possible (WSL node_modules, no Postgres); CI is the authority.
+
+### Issue 1 (Attempt 1) — resolved
+`4c85ab5c` changes only `src/server/rooms/import.db.test.ts`: the disable update now sets `disabled_by` as well as `disabled_at`, satisfying `rooms_disabled_pair_check`. The previously failing test passes in CI. No production code changed; impl-log.md records the fix.
+
+### Acceptance criteria
+All four met. The dry-run criterion now has green DB evidence (`import.db.test.ts` > "dry run reports code_taken (also a disabled room) and writes nothing") plus the unit tests cited in Attempt 1. The other three were already evidenced and stay green.
+
+### Rules (CLAUDE.md)
+No violations (R1-R7 as in Attempt 1; R5 now satisfied). Scope: the fix commit touches only the test and impl-log. Security review attempt 1 had no 🔴.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- Rename the import-routes test "1,001 rows -> 422 import_too_many_rows; ... service not called" (it mocks and calls the service), as noted in Attempt 1.
+
+### Follow-ups (out of scope)
+- Reword `import_no_rows` / `import_busy` copy in `src/ui/copy/api.ts` (mentions devices) in SIM-094.2.
