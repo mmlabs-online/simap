@@ -20,6 +20,7 @@ import { useSession } from "../session";
 import { editorGate } from "./editor-page";
 import { EditorGateView } from "./EditorViews";
 import { LayoutEditor } from "./LayoutEditor";
+import { createPlanImageApi } from "../plan-image/plan-image-api";
 import { createLayoutAiApi } from "./layout-ai-api";
 import { useAiSetting } from "./useAiSetting";
 import { useCatalogImages } from "./useCatalogImages";
@@ -59,6 +60,7 @@ function AdminEditor({ roomCode, backHref }: { roomCode: string; backHref: strin
   const mapItemsApi = useMemo(() => createMapItemsApi(apiFetch), [apiFetch]);
   const palette = useMapItems(mapItemsApi);
   const aiApi = useMemo(() => createLayoutAiApi(apiFetch), [apiFetch]);
+  const planImageApi = useMemo(() => createPlanImageApi(apiFetch), [apiFetch]);
   const aiSettingsApi = useMemo(() => createAiSettingsApi(apiFetch), [apiFetch]);
   const aiSetting = useAiSetting(aiSettingsApi);
   const seatSetsApi = useMemo(() => createSeatSetsApi(apiFetch), [apiFetch]);
@@ -91,6 +93,7 @@ function AdminEditor({ roomCode, backHref }: { roomCode: string; backHref: strin
         roomCode={roomCode}
         seatsApi={seatsApi}
         aiApi={aiApi}
+        planImageApi={planImageApi}
         aiSetting={aiSetting}
         palette={palette}
         seatSets={seatSets}
