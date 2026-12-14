@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { LayoutPlanV1 } from "@/lib/layout-ai/types";
@@ -7,7 +7,8 @@ import type { AiCredential } from "@/server/ai/settings";
 import type { TxClient, TxPool } from "@/server/db/tx";
 import { addMember, addRoom, addSeat, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
 import { generateRoomLayout } from "./generate";
-import { readSizeRunPrompt, recordLayoutRun, recordRun, type AiRunInput } from "./runs";
+import { setPlanImage } from "@/server/layout/plan-image";
+import { readSizeRun, recordLayoutRun, recordRun, type AiRunInput } from "./runs";
 
 let pool: pg.Pool;
 beforeAll(async () => {
@@ -94,13 +95,14 @@ const gen = (
   r: { scope: ReturnType<typeof newOrg>["scope"]; roomId: string },
   runId: string,
   d = deps(),
+  imageVersion: number | null = null,
 ) =>
   generateRoomLayout(
     pool,
     r.scope,
     { sub: SUB },
     r.roomId,
-    { runId, tried: [TRIED] },
+    { runId, tried: [TRIED], imageVersion },
     undefined,
     d,
   );
@@ -127,12 +129,12 @@ const layoutState = async (roomId: string) =>
     (await run("select * from layout_fixtures where room_id = $1", [roomId])).rows,
   ]);
 
-describe("readSizeRunPrompt", () => {
+describe("readSizeRun", () => {
   it("returns the prompt of a fresh ok size run and null for everything else", async () => {
     const r = await room();
     const sizeRun = await recordRun(pool, r.scope, base(r));
     const q = { runId: sizeRun, roomId: r.roomId, sub: SUB };
-    expect(await readSizeRunPrompt(pool, r.scope, q)).toBe(PROMPT);
+    expect(await readSizeRun(pool, r.scope, q)).toEqual({ prompt: PROMPT, image: null });
 
     const otherRoom = await addRoom(pool, r.orgId, "C303");
     const bad = await recordRun(
@@ -155,7 +157,7 @@ describe("readSizeRunPrompt", () => {
       [r.scope, { ...q, runId: old }],
       [r.scope, { ...q, runId: randomUUID() }],
     ] as const) {
-      expect(await readSizeRunPrompt(pool, scope, qq)).toBeNull();
+      expect(await readSizeRun(pool, scope, qq)).toBeNull();
     }
   });
 });
@@ -240,5 +242,105 @@ describe("recordLayoutRun (DB)", () => {
       }),
     ).rejects.toThrow("audit down");
     expect(await runs(r.orgId)).toHaveLength(0);
+  });
+});
+
+describe("generateRoomLayout with the plan image (SIM-119.6d)", () => {
+  const bytes = Buffer.from("IMAGE-BYTES-SENTINEL");
+  const sha = createHash("sha256").update(bytes).digest();
+  const upload = async (r: Awaited<ReturnType<typeof room>>, b = bytes) => {
+    const res = await setPlanImage(pool, r.scope, SUB, r.roomId, {
+      mime: "image/png",
+      width: 400,
+      height: 300,
+      bytes: b,
+    });
+    if (!res.ok) throw new Error("setPlanImage");
+    return res.value.version;
+  };
+  const imageRun = (r: { roomId: string }) =>
+    base(r, { image: { sha256: sha, width: 400, height: 300 } });
+  const seen = () => {
+    const images: unknown[] = [];
+    const d = deps();
+    const inner = d.layoutAi();
+    return {
+      images,
+      d: {
+        ...d,
+        layoutAi: () => ({
+          ...inner,
+          generatePlan: (i: Parameters<LayoutAi["generatePlan"]>[0], o: never) => {
+            images.push(i.image ?? null);
+            return inner.generatePlan(i, o);
+          },
+        }),
+      },
+    };
+  };
+  const refused = { ok: false, status: 409, code: "plan_image_changed" };
+
+  it("the layout run records the sha256/width/height of its size run's image", async () => {
+    const r = await room();
+    const v = await upload(r);
+    const sizeRun = await recordRun(pool, r.scope, imageRun(r));
+    const s = seen();
+    const out = await gen(r, sizeRun, s.d, v);
+    expect(out.ok).toBe(true);
+    expect(s.images).toHaveLength(1);
+    expect(s.images[0]).toMatchObject({ mediaType: "image/png", width: 400, height: 300 });
+    const row = (await runs(r.orgId)).find((x) => x.step === "layout");
+    expect(row.image_sha256.equals(sha)).toBe(true);
+    expect([row.image_width, row.image_height]).toEqual([400, 300]);
+    const meta = (await audits(r.orgId)).find((a) => a.entity_id === row.id)!.meta;
+    expect(meta.image).toBe(true);
+    expect(JSON.stringify(meta)).not.toContain("IMAGE-BYTES-SENTINEL");
+  });
+
+  it("an image replaced with other bytes after size -> 409; no layout run, no lease, no provider call", async () => {
+    const r = await room();
+    await upload(r);
+    const sizeRun = await recordRun(pool, r.scope, imageRun(r));
+    const v2 = await upload(r, Buffer.from("OTHER-BYTES"));
+    const s = seen();
+    expect(await gen(r, sizeRun, s.d, v2)).toEqual(refused);
+    expect(await gen(r, sizeRun, s.d, v2 + 1)).toEqual(refused);
+    expect(s.images).toHaveLength(0);
+    expect((await runs(r.orgId)).filter((x) => x.step === "layout")).toHaveLength(0);
+    expect(await leases(r.orgId)).toBe(0);
+  });
+
+  it("identical bytes re-uploaded (a new version) pass with the new version, not the old one", async () => {
+    const r = await room();
+    const v1 = await upload(r);
+    const sizeRun = await recordRun(pool, r.scope, imageRun(r));
+    const v2 = await upload(r);
+    expect(v2).toBe(v1 + 1);
+    expect(await gen(r, sizeRun, deps(), v1)).toEqual(refused);
+    expect((await gen(r, sizeRun, deps(), v2)).ok).toBe(true);
+  });
+
+  it("a phase 1 size run (no image) generates with no image; run image columns null", async () => {
+    const r = await room();
+    const sizeRun = await recordRun(pool, r.scope, base(r));
+    const s = seen();
+    expect((await gen(r, sizeRun, s.d)).ok).toBe(true);
+    expect(s.images).toEqual([null]);
+    const row = (await runs(r.orgId)).find((x) => x.step === "layout");
+    expect([row.image_sha256, row.image_width, row.image_height]).toEqual([null, null, null]);
+    // the image choice differs from the size run: both directions are 409
+    const v = await upload(r);
+    expect(await gen(r, sizeRun, deps(), v)).toEqual(refused);
+    const imgRun = await recordRun(pool, r.scope, imageRun(r));
+    expect(await gen(r, imgRun, deps(), null)).toEqual(refused);
+  });
+
+  it("ai_layout_runs has no bytea column other than image_sha256", async () => {
+    const cols = (
+      await run(
+        "select column_name from information_schema.columns where table_name = 'ai_layout_runs' and data_type = 'bytea'",
+      )
+    ).rows.map((c) => c.column_name);
+    expect(cols).toEqual(["image_sha256"]);
   });
 });

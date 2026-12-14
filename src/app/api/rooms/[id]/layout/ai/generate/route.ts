@@ -36,7 +36,7 @@ export const POST = withAuth<{ id: string }>(
       ctx.scope,
       { sub: ctx.sub },
       id,
-      { runId: v.runId, tried: v.tried },
+      { runId: v.runId, tried: v.tried, imageVersion: v.imageVersion },
       req.signal,
     );
     if (r.ok) return Response.json(r.value, { headers: NO_STORE });

@@ -2,6 +2,7 @@
 
 import { draftShapes } from "@/lib/layout-editor/seat-sets";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { planRect } from "@/lib/plan-image/geometry";
 import { canvasCell } from "@/lib/layout-editor/canvas-point";
 import { draftToRoomLayout } from "@/lib/layout-editor/draft";
 import { placementPreview, type Tool } from "@/lib/layout-editor/place-tool";
@@ -58,6 +59,8 @@ type Props = {
   items?: readonly LayoutItem[];
   /** Catalog sizes for the ghost, outlines and hit areas (default: the registry). */
   specs?: ItemSpecLookup;
+  /** The room's plan image background (LAY-08 phase 2): a decoded source with its size and opacity (0 to 100). Editor only. */
+  plan?: { source: CanvasImageSource; width: number; height: number; opacity: number } | null;
 };
 
 /**
@@ -78,6 +81,7 @@ export function EditorCanvas({
   seatArt,
   items,
   specs,
+  plan,
 }: Props) {
   const { atlas, failed, setFailed } = useAtlas();
   const [hover, setHover] = useState<Point | null>(null);
@@ -113,6 +117,11 @@ export function EditorCanvas({
         : null,
     [atlas, draft, seatDevices, items, specs, seatArt, catalogImages?.version],
   );
+  const planPaint = useMemo(() => {
+    if (!plan) return undefined;
+    const rect = planRect(draft.w, draft.h, plan.width, plan.height);
+    return rect ? { src: plan.source, rect, alpha: plan.opacity / 100 } : undefined;
+  }, [plan, draft.w, draft.h]);
   const allowed = useMemo(() => (list ? allowedZooms(list.bounds) : []), [list]);
   const effective = clampZoom(zoom, allowed);
   const preview = useMemo(
@@ -146,10 +155,10 @@ export function EditorCanvas({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!atlas || !list || !canvas || effective === null) return;
-    if (!paintRoom(canvas, atlas, list, effective, undefined, catalogImages?.source)) {
+    if (!paintRoom(canvas, atlas, list, effective, undefined, catalogImages?.source, planPaint)) {
       setFailed(true);
     }
-  }, [atlas, list, effective, setFailed, catalogImages]);
+  }, [atlas, list, effective, setFailed, catalogImages, planPaint]);
 
   // A running gesture is stale once the draft or the zoom changes under it (undo, zoom control).
   useEffect(() => cancel(), [draft, effective, cancel]);

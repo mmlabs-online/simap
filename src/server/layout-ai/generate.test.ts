@@ -17,7 +17,8 @@ import type { OrgScope } from "@/server/http/org-scope";
 import { loadAiRoomContext, type AiRoomContext } from "./context";
 import { generateRoomLayout, type GenerateDeps } from "./generate";
 import { acquireLease, releaseLease, renewLease } from "./lease";
-import { readSizeRunPrompt, recordLayoutRun } from "./runs";
+import { readSizeRun, recordLayoutRun } from "./runs";
+import { loadPlanImageForAi, type PlanImageForAi } from "@/server/layout/plan-image";
 
 vi.mock("./context", () => ({ loadAiRoomContext: vi.fn() }));
 vi.mock("./lease", () => ({
@@ -25,7 +26,8 @@ vi.mock("./lease", () => ({
   renewLease: vi.fn(),
   releaseLease: vi.fn(),
 }));
-vi.mock("./runs", () => ({ recordLayoutRun: vi.fn(), readSizeRunPrompt: vi.fn() }));
+vi.mock("./runs", () => ({ recordLayoutRun: vi.fn(), readSizeRun: vi.fn() }));
+vi.mock("@/server/layout/plan-image", () => ({ loadPlanImageForAi: vi.fn() }));
 
 const KEY = "sk-test-SENTINEL-0123";
 const PROMPT = "PROMPT-SENTINEL phòng họp 12 chỗ";
@@ -111,8 +113,33 @@ function harness(steps: Step[], cr: AiCredentialResult = ok(), controller?: Abor
   return { calls, generatePlan, deps };
 }
 const planOk = (p: LayoutPlanV1): Res => ({ ok: true, value: p });
-const run = (d: GenerateDeps, signal?: AbortSignal, tried: string[] = [TRIED]) =>
-  generateRoomLayout(pool as never, scope, actor, "r1", { runId: SIZE_RUN, tried }, signal, d);
+const run = (
+  d: GenerateDeps,
+  signal?: AbortSignal,
+  tried: string[] = [TRIED],
+  imageVersion: number | null = null,
+) =>
+  generateRoomLayout(
+    pool as never,
+    scope,
+    actor,
+    "r1",
+    { runId: SIZE_RUN, tried, imageVersion },
+    signal,
+    d,
+  );
+const SHA = Buffer.alloc(32, 9);
+const BYTES = Buffer.from("IMAGE-BYTES-SENTINEL");
+const RUN_IMAGE = { sha256: SHA, width: 400, height: 300 };
+const planImage = (over: Partial<PlanImageForAi> = {}): PlanImageForAi => ({
+  version: 3,
+  mediaType: "image/png",
+  width: 400,
+  height: 300,
+  sha256: SHA,
+  bytes: BYTES,
+  ...over,
+});
 const recorded = () => vi.mocked(recordLayoutRun).mock.calls.map((c) => c[2]);
 
 beforeEach(() => {
@@ -123,7 +150,7 @@ beforeEach(() => {
     vi.spyOn(console, m).mockImplementation((...a) => void logs.push(a));
   }
   vi.mocked(loadAiRoomContext).mockResolvedValue(ctx());
-  vi.mocked(readSizeRunPrompt).mockResolvedValue(PROMPT);
+  vi.mocked(readSizeRun).mockResolvedValue({ prompt: PROMPT, image: null });
   vi.mocked(acquireLease).mockResolvedValue("lease-1");
   vi.mocked(renewLease).mockResolvedValue(true);
   vi.mocked(recordLayoutRun).mockResolvedValue({ runId: RUN, stale: false });
@@ -139,14 +166,14 @@ describe("generateRoomLayout refusals before the provider", () => {
     async (cr) => {
       const h = harness([], cr);
       expect(await run(h.deps)).toEqual({ ok: false, status: 409, code: "ai_not_configured" });
-      expect(readSizeRunPrompt).not.toHaveBeenCalled();
+      expect(readSizeRun).not.toHaveBeenCalled();
       expect(acquireLease).not.toHaveBeenCalled();
       expect(recordLayoutRun).not.toHaveBeenCalled();
     },
   );
 
   it("an unchecked run id -> 422 ai_prompt_invalid without reason, no lease, call or run", async () => {
-    vi.mocked(readSizeRunPrompt).mockResolvedValue(null);
+    vi.mocked(readSizeRun).mockResolvedValue(null);
     const h = harness([]);
     expect(await run(h.deps)).toEqual({ ok: false, status: 422, code: "ai_prompt_invalid" });
     expect(loadAiRoomContext).not.toHaveBeenCalled();
@@ -561,5 +588,103 @@ describe("generateRoomLayout secrets", () => {
     const out = JSON.stringify([seen, logs, recorded().map((r) => [r.reason, r.summary])]);
     for (const s of [KEY, "PROMPT-SENTINEL", "TRIED-SENTINEL"]) expect(out).not.toContain(s);
     expect(recorded().every((r) => r.prompt === PROMPT)).toBe(true);
+  });
+});
+
+describe("generateRoomLayout plan image (LAY-08 phase 2)", () => {
+  const withImage = () => {
+    vi.mocked(readSizeRun).mockResolvedValue({ prompt: PROMPT, image: RUN_IMAGE });
+    vi.mocked(loadPlanImageForAi).mockResolvedValue(planImage());
+  };
+  const refused409 = { ok: false, status: 409, code: "plan_image_changed" };
+
+  it("round 0, the enums:false retry and both repair rounds carry the same image object", async () => {
+    withImage();
+    const h = harness([
+      fail("ai_unavailable", "bad_request"),
+      planOk(badPlan()),
+      planOk(badPlan()),
+      planOk(goodPlan()),
+    ]);
+    await run(h.deps, undefined, [TRIED], 3);
+    expect(h.calls).toHaveLength(4);
+    const first = h.calls[0]!.input.image;
+    expect(first).toMatchObject({ mediaType: "image/png", width: 400, height: 300 });
+    for (const c of h.calls) expect(c.input.image).toBe(first);
+    expect(vi.mocked(loadPlanImageForAi).mock.calls[0]!.slice(2)).toEqual(["r1", 3]);
+  });
+
+  it("no image anywhere: no generatePlan input has an image and no load happens", async () => {
+    const h = harness([planOk(badPlan()), planOk(goodPlan())]);
+    await run(h.deps);
+    expect(loadPlanImageForAi).not.toHaveBeenCalled();
+    for (const c of h.calls) expect(Object.hasOwn(c.input, "image")).toBe(false);
+    expect(recorded()[0]!.image).toBeNull();
+  });
+
+  it("size run with an image and a request without a version -> 409; no lease or call", async () => {
+    vi.mocked(readSizeRun).mockResolvedValue({ prompt: PROMPT, image: RUN_IMAGE });
+    const h = harness([]);
+    expect(await run(h.deps)).toEqual(refused409);
+    expect(loadPlanImageForAi).not.toHaveBeenCalled();
+    expect(acquireLease).not.toHaveBeenCalled();
+    expect(h.generatePlan).not.toHaveBeenCalled();
+    expect(recordLayoutRun).not.toHaveBeenCalled();
+  });
+
+  it("size run without an image and a request with a version -> 409; no lease or call", async () => {
+    const h = harness([]);
+    expect(await run(h.deps, undefined, [TRIED], 3)).toEqual(refused409);
+    expect(acquireLease).not.toHaveBeenCalled();
+    expect(h.generatePlan).not.toHaveBeenCalled();
+  });
+
+  it("the image gone or another version -> 409; sha256 mismatch -> 409; no lease or call", async () => {
+    vi.mocked(readSizeRun).mockResolvedValue({ prompt: PROMPT, image: RUN_IMAGE });
+    for (const loaded of [null, planImage({ sha256: Buffer.alloc(32, 1) })]) {
+      vi.mocked(loadPlanImageForAi).mockResolvedValue(loaded);
+      const h = harness([]);
+      expect(await run(h.deps, undefined, [TRIED], 3)).toEqual(refused409);
+      expect(h.generatePlan).not.toHaveBeenCalled();
+    }
+    expect(acquireLease).not.toHaveBeenCalled();
+    expect(recordLayoutRun).not.toHaveBeenCalled();
+  });
+
+  it("404 and room_occupied come before the image load", async () => {
+    withImage();
+    vi.mocked(loadAiRoomContext).mockResolvedValueOnce(null);
+    await run(harness([]).deps, undefined, [TRIED], 3);
+    vi.mocked(loadAiRoomContext).mockResolvedValueOnce(ctx({ occupied: true }));
+    await run(harness([]).deps, undefined, [TRIED], 3);
+    expect(loadPlanImageForAi).not.toHaveBeenCalled();
+  });
+
+  it("every recordLayoutRun call (ok, refuse, catch fallback) carries the image", async () => {
+    withImage();
+    await run(harness([planOk(goodPlan())]).deps, undefined, [TRIED], 3);
+    await run(harness([fail("ai_quota")]).deps, undefined, [TRIED], 3);
+    const throwing: GenerateDeps = {
+      readCredential: async () => ok(),
+      layoutAi: () => ({
+        suggestSize: vi.fn(),
+        generatePlan: vi.fn(async () => {
+          throw new Error("boom");
+        }),
+      }),
+      now: () => t,
+    };
+    await expect(run(throwing, undefined, [TRIED], 3)).rejects.toThrow("boom");
+    const all = recorded();
+    expect(all).toHaveLength(3);
+    for (const r of all) expect(r.image).toEqual(RUN_IMAGE);
+  });
+
+  it("image bytes stay out of logs and the recorder input", async () => {
+    withImage();
+    const out = await run(harness([planOk(goodPlan())]).deps, undefined, [TRIED], 3);
+    expect(JSON.stringify(out)).not.toContain("IMAGE-BYTES-SENTINEL");
+    expect(JSON.stringify(logs)).not.toContain("IMAGE-BYTES-SENTINEL");
+    expect(JSON.stringify(recorded())).not.toContain("IMAGE-BYTES-SENTINEL");
   });
 });

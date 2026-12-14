@@ -2,12 +2,14 @@ import { parseCharacterLook } from "@/lib/character-look/resolve";
 import { toSeatShape, type SeatShapeRef } from "@/lib/seat-sets/shape";
 import type { SeatSetArtDto } from "@/lib/seat-sets/types";
 import { LAYOUT_LIMITS } from "@/lib/validate/layout";
+import { PLAN_OPACITY } from "@/lib/validate/plan-image";
 import { SPRITE_KEY_RE } from "@/lib/validate/map-item";
 import { DEVICE_KINDS } from "@/lib/device-types/types";
 import type { DeviceKind } from "./device-slots";
 import { parsePixelLook } from "./pixel-look";
 import type {
   LayoutItem,
+  PlanImageMeta,
   Placement,
   RoomLayout,
   SeatDevice,
@@ -37,6 +39,8 @@ export type MapView = {
   version: number;
   /** True when there is nothing to draw: no seats, fixtures or floors. */
   empty: boolean;
+  /** Admins only (LAY-08 phase 2): the plan image metadata, or null. Absent for other tiers or a malformed value. */
+  planImage?: PlanImageMeta | null;
 };
 
 export type MapLoadState = {
@@ -134,6 +138,23 @@ function toSeatView(raw: unknown): SeatView {
   };
 }
 
+/** A plan image meta from the API, or null when the shape or a bound is wrong. */
+export function readPlanImageMeta(raw: unknown): PlanImageMeta | null {
+  if (!isObject(raw)) return null;
+  const { width, height, opacity, version } = raw;
+  if (!isInt(width) || width < 1 || !isInt(height) || height < 1) return null;
+  if (!isInt(version) || version < 1) return null;
+  if (
+    !isInt(opacity) ||
+    opacity < PLAN_OPACITY.min ||
+    opacity > PLAN_OPACITY.max ||
+    opacity % PLAN_OPACITY.step !== 0
+  ) {
+    return null;
+  }
+  return { width, height, opacity, version };
+}
+
 /** Checks the payload shape (the layout rules are the job of the server) and maps it; null for a bad shape. */
 export function toMapView(body: unknown): MapView | null {
   if (!isObject(body) || !isObject(body.layout)) return null;
@@ -194,5 +215,12 @@ export function toMapView(body: unknown): MapView | null {
     saved: body.saved === true,
     version: body.version,
     empty: layout.seats.length === 0 && layout.fixtures.length === 0 && layout.floors.length === 0,
+    ...planImageField(body.planImage),
   };
+}
+
+function planImageField(raw: unknown): { planImage?: PlanImageMeta | null } {
+  if (raw === null) return { planImage: null };
+  const meta = readPlanImageMeta(raw);
+  return meta ? { planImage: meta } : {};
 }

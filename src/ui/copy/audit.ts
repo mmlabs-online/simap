@@ -6,6 +6,7 @@ export const auditCopy = {
   loadMore: "Load more",
   loadingMore: "Loading...",
   reset: "Clear filters",
+  withPlanImage: "with floor plan image",
   unknownMember: "Unknown member",
   rangeInvalid: "The end date must not be before the start date.",
   filtersLabel: "Filters",

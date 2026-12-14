@@ -3,6 +3,10 @@ import type { AiLayoutResult, AiWarning } from "./types";
 
 export const AI_PROMPT_MAX = 2000;
 
+/** Request bodies (SIM-119.6d). `imageVersion` is the room's plan image version; the server loads the image itself. */
+export type AiSizeRequest = { prompt: string; imageVersion?: number };
+export type AiGenerateRequest = { runId: string; tried?: string[]; imageVersion?: number };
+
 /** POST /api/rooms/[id]/layout/ai/size (SIM-119.4). Reasons are model text: render as plain text. */
 export type AiSizeResponse = {
   runId: string;
