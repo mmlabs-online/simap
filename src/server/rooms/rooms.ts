@@ -97,32 +97,45 @@ export async function loadRoom(db: Query, scope: OrgScope, id: string): Promise<
   return toDto(rows[0]!);
 }
 
+/**
+ * The room insert and its `room.create` audit row inside the caller's transaction. `extra` (LAY-08 phase 3, SIM-119.7b)
+ * sets the id, the grid size and extra audit meta; without it the room is a plain ROO-01 room.
+ */
+export async function insertRoomTx(
+  c: TxClient,
+  scope: OrgScope,
+  actorSub: string,
+  v: RoomCreateValue,
+  extra?: { id: string; w: number; h: number; meta: Record<string, unknown> },
+): Promise<string> {
+  // The select-from-subselect form satisfies orgQuery's org_id = $1 guard; org_id is always the scope org.
+  const { rows } = await orgQuery<{ id: string }>(
+    c,
+    scope,
+    `insert into rooms (id, org_id, code, name, description, floor, grid_w, grid_h, layout_version)
+     select coalesce($6::uuid, gen_random_uuid()), o.org_id, $2::text, $3::text, $4::text, $5::text,
+            $7::int, $8::int, case when $7::int is null then 0 else 1 end
+     from (select $1::uuid as org_id) o where o.org_id = $1::uuid returning id`,
+    [v.code, v.name, v.description, v.floor, extra?.id ?? null, extra?.w ?? null, extra?.h ?? null],
+  );
+  const id = rows[0]!.id;
+  await writeAudit(c, scope, {
+    actorSub,
+    action: "room.create",
+    entity: "room",
+    entityId: id,
+    meta: { code: v.code, ...extra?.meta },
+  });
+  return id;
+}
+
 export function createRoom(
   db: Db,
   scope: OrgScope,
   actorSub: string,
   v: RoomCreateValue,
 ): Promise<Result<RoomDto>> {
-  return inTx(db, async (c) => {
-    // The select-from-subselect form satisfies orgQuery's org_id = $1 guard; org_id is always the scope org.
-    const { rows } = await orgQuery<{ id: string }>(
-      c,
-      scope,
-      `insert into rooms (org_id, code, name, description, floor)
-       select o.org_id, $2::text, $3::text, $4::text, $5::text
-       from (select $1::uuid as org_id) o where o.org_id = $1::uuid returning id`,
-      [v.code, v.name, v.description, v.floor],
-    );
-    const id = rows[0]!.id;
-    await writeAudit(c, scope, {
-      actorSub,
-      action: "room.create",
-      entity: "room",
-      entityId: id,
-      meta: { code: v.code },
-    });
-    return loadRoom(c, scope, id);
-  });
+  return inTx(db, async (c) => loadRoom(c, scope, await insertRoomTx(c, scope, actorSub, v)));
 }
 
 async function lockRoom(

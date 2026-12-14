@@ -170,6 +170,7 @@ export const API_ERROR_CODES = [
   "ai_rate_limited",
   "ai_image_unsupported",
   "plan_image_changed",
+  "ai_run_invalid",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

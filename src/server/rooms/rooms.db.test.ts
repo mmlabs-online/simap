@@ -84,6 +84,23 @@ describe("rooms (db)", () => {
       expect(rb.ok && listB[0]!.id).toBe(rb.ok && rb.value.id);
     });
 
+    it("createRoom stays a plain room: grid null, layout_version 0, audit meta { code } exactly", async () => {
+      const a = newOrg();
+      const r = await createRoom(pool, a.scope, actor(), create("PLAIN"));
+      const id = r.ok ? r.value.id : "";
+      const row = (
+        await pool.query("select grid_w, grid_h, layout_version from rooms where id = $1", [id])
+      ).rows[0];
+      expect(row).toEqual({ grid_w: null, grid_h: null, layout_version: 0 });
+      const meta = (
+        await pool.query(
+          "select meta from audit_log where org_id = $1 and action = 'room.create'",
+          [a.orgId],
+        )
+      ).rows[0].meta;
+      expect(meta).toEqual({ code: "PLAIN" });
+    });
+
     it("duplicate code in one org -> 409 room_code_taken", async () => {
       const a = newOrg();
       expect((await createRoom(pool, a.scope, actor(), create("C302"))).ok).toBe(true);
