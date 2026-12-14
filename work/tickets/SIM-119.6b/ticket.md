@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
@@ -54,3 +54,6 @@ In the Admin layout editor, an Admin can upload, replace or remove the room's fl
 
 ## Handoff
 Reviewer PASS (attempt 1), build green; no security trigger (UI only). Nits for follow-up: apiFetch no-store means each plan version downloads in full; delayed opacity save after remove can show a stale error; stray eslint-disable comment. Agents: frontend-developer 1, ux-architect 1, planner 1, implementer 1, reviewer 1.
+
+### 2026-12-14 — orchestrator (batch 2026-12-14-1)
+- PR https://github.com/mmlabs-online/simap/pull/471 merged by agent (squash 2cc0a8a): CI green, risk:medium, Merge approved (D204). State MERGED.
