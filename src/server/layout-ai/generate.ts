@@ -7,15 +7,16 @@ import { finishRepair, repairStep, startRepair, type RepairState } from "@/lib/l
 import { minimumDeskCount } from "@/lib/layout-ai/seat-map";
 import { AI_MIN_GRID } from "@/lib/layout-ai/size-fit";
 import type { AiLayoutResult } from "@/lib/layout-ai/types";
-import { createLayoutAi, type LayoutAi } from "@/server/ai/layout-ai";
+import { createLayoutAi, type AiImageInput, type LayoutAi } from "@/server/ai/layout-ai";
 import { createAiProvider } from "@/server/ai/provider";
 import { readAiCredential, type AiCredential } from "@/server/ai/settings";
 import type { AiResult } from "@/server/ai/types";
 import type { TxPool } from "@/server/db/tx";
 import type { OrgScope } from "@/server/http/org-scope";
+import { loadPlanImageForAi } from "@/server/layout/plan-image";
 import { loadAiRoomContext } from "./context";
 import { acquireLease, releaseLease, renewLease } from "./lease";
-import { readSizeRunPrompt, recordLayoutRun, type AiRunInput } from "./runs";
+import { readSizeRun, recordLayoutRun, type AiRunInput } from "./runs";
 
 type Pool = TxPool & { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
 
@@ -30,7 +31,12 @@ export type GenerateRefusal =
   | {
       ok: false;
       status: 409;
-      code: "ai_not_configured" | "room_occupied" | "ai_run_in_progress" | "layout_stale";
+      code:
+        | "ai_not_configured"
+        | "room_occupied"
+        | "ai_run_in_progress"
+        | "layout_stale"
+        | "plan_image_changed";
     }
   | { ok: false; status: 409; code: "layout_out_of_bounds"; min: { w: number; h: number } }
   | { ok: false; status: 422; code: "ai_prompt_invalid" }
@@ -46,7 +52,7 @@ export type GenerateDeps = {
 
 /**
  * LAY-08 step 2 (D110, D113-D115, D191). Order: credential, checked size run, room context (404, occupied, below
- * the minimum grid), lease, provider calls with no client checked out, one recorded run, lease release. Nothing is
+ * the minimum grid), the plan image (409 `plan_image_changed`), lease, provider calls with no client checked out, one recorded run, lease release. Nothing is
  * written to the room layout. From the lease on the only statuses are 200, 409, 422 and 502 (R7).
  */
 export async function generateRoomLayout(
@@ -54,7 +60,7 @@ export async function generateRoomLayout(
   scope: OrgScope,
   actor: { sub: string },
   roomId: string,
-  body: { runId: string; tried: readonly string[] },
+  body: { runId: string; tried: readonly string[]; imageVersion: number | null },
   signal: AbortSignal | undefined,
   deps: GenerateDeps = {},
 ): Promise<GenerateResult> {
@@ -67,12 +73,9 @@ export async function generateRoomLayout(
   if (cred.status !== "ok") return { ok: false, status: 409, code: "ai_not_configured" };
   const { credential } = cred;
 
-  const prompt = await readSizeRunPrompt(pool, scope, {
-    runId: body.runId,
-    roomId,
-    sub: actor.sub,
-  });
-  if (prompt === null) return { ok: false, status: 422, code: "ai_prompt_invalid" };
+  const sizeRun = await readSizeRun(pool, scope, { runId: body.runId, roomId, sub: actor.sub });
+  if (sizeRun === null) return { ok: false, status: 422, code: "ai_prompt_invalid" };
+  const { prompt } = sizeRun;
 
   const ctx = await loadAiRoomContext(pool, scope, actor.sub, roomId);
   if (!ctx) return { ok: false, status: 404, code: "not_found" };
@@ -80,6 +83,20 @@ export async function generateRoomLayout(
   if (ctx.room.w < AI_MIN_GRID.w || ctx.room.h < AI_MIN_GRID.h) {
     return { ok: false, status: 409, code: "layout_out_of_bounds", min: { ...AI_MIN_GRID } };
   }
+  // The size run decides whether the image is sent: the request must make the same choice, and the stored bytes must
+  // still be the ones the size run saw (a re-upload of identical bytes bumps the version but keeps the sha256).
+  let image: (AiImageInput & { sha256: Buffer }) | null = null;
+  if ((sizeRun.image !== null) !== (body.imageVersion !== null)) {
+    return { ok: false, status: 409, code: "plan_image_changed" };
+  }
+  if (sizeRun.image !== null && body.imageVersion !== null) {
+    const img = await loadPlanImageForAi(pool, scope, roomId, body.imageVersion);
+    if (!img || !img.sha256.equals(sizeRun.image.sha256)) {
+      return { ok: false, status: 409, code: "plan_image_changed" };
+    }
+    image = img;
+  }
+  const runImage = sizeRun.image;
   const frame = roomFrame(ctx.room.w, ctx.room.h, true);
   const cctx = buildCompileContext({
     frame,
@@ -104,12 +121,13 @@ export async function generateRoomLayout(
       prompt,
       provider: credential.provider,
       model: credential.model,
+      image: runImage,
     };
     const tried = body.tried;
     let enums = true;
     const call = (repair?: { previous: unknown; errors: string }) =>
       layoutAi.generatePlan(
-        { prompt, brief: cctx.brief, frame, minimum, tried, repair },
+        { prompt, brief: cctx.brief, frame, minimum, tried, repair, ...(image && { image }) },
         { signal, timeoutMs: Math.max(1, Math.min(CALL_CAP_MS, remaining())), enums },
       );
     const renew = () => renewLease(pool, scope, roomId, leaseId);
@@ -256,6 +274,7 @@ export async function generateRoomLayout(
           reason: "internal",
           summary: null,
           reasonIsCode: true,
+          image: runImage,
         },
         snap,
       );

@@ -22,15 +22,27 @@ export function cleanAiPrompt(raw: unknown): string | null {
   return n >= 1 && n <= AI_PROMPT_MAX ? s : null;
 }
 
-/** `{ prompt }` only. */
-export function parseAiPromptBody(body: unknown): { ok: true; prompt: string } | Fail {
-  if (!isObj(body) || !hasExactKeys(body, ["prompt"])) return bad("body");
-  const prompt = cleanAiPrompt(body.prompt);
-  return prompt === null ? bad("prompt") : { ok: true, prompt };
-}
-
 const intIn = (v: unknown, min: number, max: number): v is number =>
   typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
+
+/** The plan image version (a Postgres int4 from 1); absent means "no image". */
+const IMAGE_VERSION_MAX = 2_147_483_647;
+const imageVersionOf = (body: Record<string, unknown>): number | null | "bad" => {
+  if (!Object.hasOwn(body, "imageVersion")) return null;
+  return intIn(body.imageVersion, 1, IMAGE_VERSION_MAX) ? body.imageVersion : "bad";
+};
+
+/** `{ prompt, imageVersion? }` only. */
+export function parseAiPromptBody(
+  body: unknown,
+): { ok: true; prompt: string; imageVersion: number | null } | Fail {
+  if (!isObj(body) || !Object.hasOwn(body, "prompt")) return bad("body");
+  if (!Object.keys(body).every((k) => k === "prompt" || k === "imageVersion")) return bad("body");
+  const prompt = cleanAiPrompt(body.prompt);
+  if (prompt === null) return bad("prompt");
+  const imageVersion = imageVersionOf(body);
+  return imageVersion === "bad" ? bad("imageVersion") : { ok: true, prompt, imageVersion };
+}
 
 /** `{ w, h, baseVersion }` only. */
 export function parseAiSizeSaveBody(
@@ -46,17 +58,19 @@ export function parseAiSizeSaveBody(
 
 export const AI_TRIED_MAX = 5;
 
-/** `{ runId, tried? }` only; `tried` entries are cleaned like a plan summary and empty ones dropped. */
+/** `{ runId, tried?, imageVersion? }` only; `tried` entries are cleaned like a plan summary and empty ones dropped. */
 export function parseAiGenerateBody(
   body: unknown,
-): { ok: true; runId: string; tried: string[] } | Fail {
+): { ok: true; runId: string; tried: string[]; imageVersion: number | null } | Fail {
   if (!isObj(body) || !Object.hasOwn(body, "runId")) return bad("body");
-  const allowed = ["runId", "tried"];
+  const allowed = ["runId", "tried", "imageVersion"];
   if (!Object.keys(body).every((k) => allowed.includes(k))) return bad("body");
   if (!isCanonicalUuid(body.runId)) return bad("runId");
   const raw = Object.hasOwn(body, "tried") ? body.tried : [];
   if (!Array.isArray(raw) || raw.length > AI_TRIED_MAX) return bad("tried");
   if (!raw.every((t) => typeof t === "string")) return bad("tried");
   const tried = raw.map((t) => cleanAiText(t as string)).filter((t) => t !== "");
-  return { ok: true, runId: body.runId, tried };
+  const imageVersion = imageVersionOf(body);
+  if (imageVersion === "bad") return bad("imageVersion");
+  return { ok: true, runId: body.runId, tried, imageVersion };
 }
