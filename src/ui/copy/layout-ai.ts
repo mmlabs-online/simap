@@ -1,4 +1,8 @@
 import type { AiErrorKey } from "@/lib/layout-editor/ai-dialog";
+import type { AiProvider } from "@/lib/ai-settings";
+
+/** Provider label for the privacy line. */
+export const providerName = (p: AiProvider): string => (p === "anthropic" ? "Claude" : "Gemini");
 
 const seats = (n: number) => `${n} ${n === 1 ? "seat" : "seats"}`;
 
@@ -111,6 +115,9 @@ export const layoutAiCopy = {
     run_in_progress: "A layout is already being generated for this room. Try again in a minute.",
     rate_limited: "This organization has reached its limit for AI requests. Try again later.",
     out_of_bounds: "The room cannot be smaller than the items in it.",
+    plan_image_changed: "The floor plan image changed. Reload the room and try again.",
+    image_unsupported:
+      "This AI model could not use the floor plan image. Choose another model in Settings, or uncheck the floor plan image box and try again.",
     layout_stale: "The room changed while the AI was working. Reload the room and try again.",
     size_saved_reload_failed:
       "The new room size was saved, but the room could not be refreshed. Reload the room to continue.",
@@ -125,6 +132,13 @@ export const layoutAiCopy = {
     access: "You cannot do this right now. Sign in again or ask an admin.",
     unknown: "Something went wrong. Try again.",
   } satisfies Record<AiErrorKey, string>,
+  image: {
+    use: "Use the floor plan image",
+    alt: "Floor plan image of this room",
+    add: "Add a floor plan image",
+    adding: "Adding the image...",
+    privacy: (provider: string) => `The image is sent to ${provider} with your prompt.`,
+  },
   invalidLead: "The AI said:",
   reload: "Reload room",
   useMin: (w: number, h: number) => `Use ${w} × ${h}`,

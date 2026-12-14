@@ -259,7 +259,15 @@ export function LayoutEditor({
   const guard = useLeaveGuard(flags.dirty);
   const draft = state.history.present;
   const occupied = useMemo(() => roomHasOccupant(view.seatViews), [view]);
-  const ai = useLayoutAiRun({ roomId, api: aiApi, editor: { state, dispatch }, onReload });
+  const ai = useLayoutAiRun({
+    roomId,
+    api: aiApi,
+    editor: { state, dispatch },
+    onReload,
+    planImage: planMeta,
+  });
+  const planSrc = (planImg.status === "ready" ? planImg.source : null) as { src?: unknown } | null;
+  const planPreviewUrl = typeof planSrc?.src === "string" ? planSrc.src : null;
   const aiState = aiButtonState({
     readOnly: state.readOnly,
     setting: aiSetting,
@@ -492,6 +500,13 @@ export function LayoutEditor({
       <LayoutAiDialog
         s={ai.s}
         waitPhase={ai.waitPhase}
+        provider={aiSetting.status === "ready" ? aiSetting.view.provider : null}
+        imagePreviewUrl={planPreviewUrl}
+        onUploadPlan={
+          view.planImage !== undefined && planImageApi ? (f) => void uploadPlan(f) : undefined
+        }
+        uploadBusy={planBusy === "upload"}
+        uploadError={planError}
         actions={ai.actions}
         onReload={ai.actions.reload}
         onSettings={() => {
