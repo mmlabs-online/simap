@@ -358,3 +358,20 @@ describe("toMapView seatSetArt", () => {
     ).toEqual({});
   });
 });
+
+describe("toMapView planImage", () => {
+  const meta = { width: 800, height: 600, opacity: 40, version: 2 };
+  it("planImage: null kept, valid meta kept, absent or malformed (opacity 45, width 0, string) leaves the key absent", () => {
+    expect(toMapView(body({ planImage: null }))!.planImage).toBeNull();
+    expect(toMapView(body({ planImage: meta }))!.planImage).toEqual(meta);
+    for (const bad of [
+      undefined,
+      "x",
+      { ...meta, opacity: 45 },
+      { ...meta, width: 0 },
+      { ...meta, version: 0 },
+    ]) {
+      expect("planImage" in toMapView(body({ planImage: bad }))!).toBe(false);
+    }
+  });
+});
