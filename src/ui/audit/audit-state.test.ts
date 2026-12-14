@@ -68,5 +68,8 @@ describe("audit-state", () => {
     expect(actionLabel("room.create")).toBe("Created a room");
     expect(actionLabel("seat.assign")).toBe("seat.assign");
     expect(actionLabel("constructor")).toBe("constructor");
+    expect(actionLabel("room.create", { source: "floor_plan" })).toBe("New room from floor plan");
+    expect(actionLabel("room.create", null)).toBe("Created a room");
+    expect(actionLabel("room.update", { source: "floor_plan" })).toBe("Updated a room");
   });
 });

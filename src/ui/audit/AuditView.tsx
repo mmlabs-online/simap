@@ -164,7 +164,7 @@ export function AuditView({
                   <tr key={it.id} className={TABLE_ROW}>
                     <td className={`${TABLE_CELL} whitespace-nowrap`}>{formatAuditTime(it.at)}</td>
                     <td className={TABLE_CELL}>{actorLabel(it.actor)}</td>
-                    <td className={TABLE_CELL}>{actionLabel(it.action)}</td>
+                    <td className={TABLE_CELL}>{actionLabel(it.action, it.meta)}</td>
                     <td className={TABLE_CELL}>
                       {it.entity}
                       {it.entityId !== null && (
