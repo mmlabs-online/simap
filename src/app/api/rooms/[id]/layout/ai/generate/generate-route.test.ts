@@ -132,7 +132,13 @@ describe("AI generate route", () => {
         { error: { code: "layout_out_of_bounds", min } },
       ],
       ...(
-        ["room_occupied", "ai_run_in_progress", "ai_not_configured", "layout_stale"] as const
+        [
+          "room_occupied",
+          "ai_run_in_progress",
+          "ai_not_configured",
+          "layout_stale",
+          "plan_image_changed",
+        ] as const
       ).map((code): [unknown, number, unknown] => [
         { ok: false, status: 409, code },
         409,
@@ -155,8 +161,33 @@ describe("AI generate route", () => {
       if (status === 200) expect(readAiGenerateResponse(json)).toEqual(value);
     }
     const call = vi.mocked(generateRoomLayout).mock.calls[0]!;
-    expect(call.slice(2, 5)).toEqual([{ sub: "s1" }, ID, { runId: RUN, tried: ["a"] }]);
+    expect(call.slice(2, 5)).toEqual([
+      { sub: "s1" },
+      ID,
+      { runId: RUN, tried: ["a"], imageVersion: null },
+    ]);
     expect(call[5]).toBeInstanceOf(AbortSignal);
+  });
+
+  it("imageVersion is passed through; a bad one is 400 with the field", async () => {
+    fakeAuth();
+    vi.mocked(generateRoomLayout).mockClear();
+    const bad = await POST(req({ runId: RUN, imageVersion: 0 }), route());
+    expect(bad.status).toBe(400);
+    expect(await bad.json()).toEqual({ error: { code: "invalid_request", field: "imageVersion" } });
+    vi.mocked(generateRoomLayout).mockResolvedValueOnce({
+      ok: false,
+      status: 409,
+      code: "plan_image_changed",
+    });
+    const r = await POST(req({ runId: RUN, imageVersion: 3 }), route());
+    expect(r.status).toBe(409);
+    expect(await r.json()).toEqual({ error: { code: "plan_image_changed" } });
+    expect(vi.mocked(generateRoomLayout).mock.calls[0]![4]).toEqual({
+      runId: RUN,
+      tried: [],
+      imageVersion: 3,
+    });
   });
 
   it("limiter refused -> 429 ai_rate_limited with Retry-After and no service call; a bad body is 400 first", async () => {

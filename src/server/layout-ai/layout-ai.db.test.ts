@@ -1,10 +1,11 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addMember, addRoom, addSeat, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
 import type { LayoutAi } from "@/server/ai/layout-ai";
 import type { AiCredential } from "@/server/ai/settings";
 import type { TxClient, TxPool } from "@/server/db/tx";
+import { setPlanImage } from "@/server/layout/plan-image";
 import { recordRun } from "./runs";
 import { suggestRoomSize } from "./size";
 
@@ -72,7 +73,7 @@ describe("AI size runs (SIM-119.4)", () => {
       r.scope,
       { sub: SUB },
       r.roomId,
-      PROMPT,
+      { prompt: PROMPT, imageVersion: null },
       undefined,
       d.deps,
     );
@@ -112,7 +113,7 @@ describe("AI size runs (SIM-119.4)", () => {
       r.scope,
       { sub: SUB },
       r.roomId,
-      PROMPT,
+      { prompt: PROMPT, imageVersion: null },
       undefined,
       d.deps,
     );
@@ -148,7 +149,7 @@ describe("AI size runs (SIM-119.4)", () => {
       r.scope,
       { sub: SUB },
       r.roomId,
-      PROMPT,
+      { prompt: PROMPT, imageVersion: null },
       undefined,
       deps({ valid: true, reason: "r", w: 12, h: 9, sizeReason: "s" }).deps,
     );
@@ -159,7 +160,15 @@ describe("AI size runs (SIM-119.4)", () => {
     const r = await room(true);
     const d = deps({ valid: true, reason: "r", w: 5, h: 5, sizeReason: "s" });
     expect(
-      await suggestRoomSize(pool, r.scope, { sub: SUB }, r.roomId, PROMPT, undefined, d.deps),
+      await suggestRoomSize(
+        pool,
+        r.scope,
+        { sub: SUB },
+        r.roomId,
+        { prompt: PROMPT, imageVersion: null },
+        undefined,
+        d.deps,
+      ),
     ).toEqual({
       ok: false,
       status: 409,
@@ -181,7 +190,7 @@ describe("AI size runs (SIM-119.4)", () => {
       other.scope,
       { sub: SUB },
       r.roomId,
-      PROMPT,
+      { prompt: PROMPT, imageVersion: null },
       undefined,
       d.deps,
     );
@@ -241,5 +250,91 @@ describe("AI size runs (SIM-119.4)", () => {
       outcome: "provider_error",
     });
     expect(await runs(b.orgId)).toHaveLength(0);
+  });
+});
+
+describe("AI size runs with the plan image (SIM-119.6d)", () => {
+  const bytes = Buffer.from("IMAGE-BYTES-SENTINEL");
+  const withImage = async (r: Awaited<ReturnType<typeof room>>) => {
+    const res = await setPlanImage(pool, r.scope, SUB, r.roomId, {
+      mime: "image/png",
+      width: 400,
+      height: 300,
+      bytes,
+    });
+    if (!res.ok) throw new Error("setPlanImage");
+    return res.value.version;
+  };
+  const valid = { valid: true, reason: "A room", w: 12, h: 9, sizeReason: "Fits twelve" };
+  const size = (
+    r: { scope: Parameters<typeof suggestRoomSize>[1]; roomId: string },
+    imageVersion: number | null,
+    d: ReturnType<typeof deps>,
+  ) =>
+    suggestRoomSize(
+      pool,
+      r.scope,
+      { sub: SUB },
+      r.roomId,
+      { prompt: PROMPT, imageVersion },
+      undefined,
+      d.deps,
+    );
+
+  it("stale version / room without image -> 409 plan_image_changed; no run, no lease, no provider call", async () => {
+    const r = await room();
+    const d = deps(valid);
+    expect(await size(r, 1, d)).toEqual({ ok: false, status: 409, code: "plan_image_changed" });
+    const v = await withImage(r);
+    expect(await size(r, v + 1, d)).toEqual({ ok: false, status: 409, code: "plan_image_changed" });
+    expect(d.calls).toHaveLength(0);
+    expect(await runs(r.orgId)).toHaveLength(0);
+    expect(
+      await one("select count(*)::int as n from ai_layout_leases where org_id = $1", [r.orgId]),
+    ).toEqual({ n: 0 });
+  });
+
+  it("a run with an image stores sha256/width/height; without stores nulls; audit meta image:true only when sent", async () => {
+    const r = await room();
+    const v = await withImage(r);
+    await size(r, v, deps(valid));
+    await size(r, null, deps(valid));
+    const [withImg, without] = await runs(r.orgId);
+    expect(withImg.image_sha256.equals(createHash("sha256").update(bytes).digest())).toBe(true);
+    expect([withImg.image_width, withImg.image_height]).toEqual([400, 300]);
+    expect([without.image_sha256, without.image_width, without.image_height]).toEqual([
+      null,
+      null,
+      null,
+    ]);
+    const metas = (await audits(r.orgId)).map((a) => a.meta);
+    expect(metas.filter((m) => m.image === true)).toHaveLength(1);
+    expect(metas.find((m) => m.image === undefined)).toBeDefined();
+    expect(Object.keys(metas.find((m) => m.image === true)).sort()).toEqual([
+      "image",
+      "model",
+      "outcome",
+      "provider",
+      "room",
+      "run",
+      "step",
+    ]);
+    // no image bytes in any run column or audit row
+    const dump = JSON.stringify([...(await runs(r.orgId)), ...metas]);
+    expect(dump).not.toContain("IMAGE-BYTES-SENTINEL");
+    expect(dump).not.toContain(bytes.toString("base64"));
+  });
+
+  it("org B asking for org A's room with a version -> 404, provider not called", async () => {
+    const r = await room();
+    const v = await withImage(r);
+    const other = newOrg();
+    const d = deps(valid);
+    expect(await size({ ...r, scope: other.scope }, v, d)).toEqual({
+      ok: false,
+      status: 404,
+      code: "not_found",
+    });
+    expect(d.calls).toHaveLength(0);
   });
 });
