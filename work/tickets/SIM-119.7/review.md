@@ -80,3 +80,7 @@ None.
 ### Follow-ups (out of scope)
 - Align the credential-before-limiter order of the existing size route with suggest (already listed in impl-log).
 - Production proxy body limit of at least 3 MB (already in the plan's Ming verification).
+
+## Addendum: attempt 2 (security 🟡 fix), orchestrator check
+- Diff a3b6df31 vs f81a77ea: `src/lib/validate/layout-ai.ts:39,78` (the name goes through `cleanAiText`), and a test at `layout-ai.test.ts:430`; plus a spec wording fix (reason + sizeReason). No other code changes.
+- `vitest src/lib/validate/layout-ai.test.ts` 26/26; the implementer reports format/typecheck/layers/test green. Verdict stays **PASS**; the security 🟡 is closed.

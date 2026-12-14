@@ -9,7 +9,7 @@
 | Gate | plan-approval |
 | Depends on | SIM-119.6d |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 2 |
 | Created | 2026-12-14 |
 | Claimed by | claude@2026-12-14T02:49Z |
 | PR | — |
