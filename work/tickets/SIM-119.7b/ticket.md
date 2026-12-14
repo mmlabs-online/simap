@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P3 |
 | Size | M |
 | Areas | api, security |
@@ -58,3 +58,6 @@
 - Attempt 1 (with a pre-review fix that put the Admin's w/h back, per spec): reviewer PASS (9522 tests, schema:check, test:db rooms+layout 207); security PASS, no 🔴.
 - Follow-ups: ROO-01 validator accepts control/format characters in name/floor/description (\u0000 gives a 500), pre-existing, own ticket; key the advisory lock on org+roomId or document the 1:1 rule; a full generate-after-create test; a deterministic lock test; named auditCopy entry; the production proxy must accept bodies ≥3 MB.
 - Agent calls: consult api, planner, implementer 1 (+1 resume), reviewer, security.
+
+### 2026-12-14 — batch 2026-12-14-1 — MERGED
+- PR [#475](https://github.com/mmlabs-online/simap/pull/475) squash-merged by the agent (medium, Merge approved D204).
