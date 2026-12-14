@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P3 |
 | Size | S |
 | Areas | ui |
@@ -55,3 +55,6 @@ When the room has a floor-plan image, the Generate with AI dialog shows a previe
 - Attempt 1 REWORK (no upload in the Generate dialog); attempt 2 PASS (dialog upload via the editor's uploadPlan). Checks: fmt/tc/layers 2308/test 9468/build green.
 - Nits: preview URL duck-typed from planImg.source.src; stray eslint-disable; uploadError shared with panel planError; no LayoutEditor render test.
 - Agent calls: consult ux+frontend, planner, implementer x2, reviewer x2.
+
+### 2026-12-14 — batch 2026-12-14-1 — MERGED
+- PR [#473](https://github.com/mmlabs-online/simap/pull/473) squash-merged by the agent (medium, Merge approved D204). Attempt 1 REWORK (no upload from the dialog), attempt 2 PASS.

@@ -267,7 +267,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-119.6b | Plan image background in the layout editor | MERGED | P3 | M | ui, ux | SIM-119.6 | none | 1 | 2026-12-14 |
 | SIM-119.6c | Image input in the AI provider adapters | MERGED | P3 | S | api, security | SIM-119.5b | none | 1 | 2026-12-13 |
 | SIM-119.6d | Plan image in AI layout steps 0–2 (server) | MERGED | P3 | M | db, api, security | SIM-119.6, SIM-119.6c | plan-approval | 1 | 2026-12-14 |
-| SIM-119.6e | Plan image option in the Generate with AI dialog | BACKLOG | P3 | S | ui | SIM-119.6b, SIM-119.6d | none | 0 | 2026-12-13 |
+| SIM-119.6e | Plan image option in the Generate with AI dialog | MERGED | P3 | S | ui | SIM-119.6b, SIM-119.6d | none | 2 | 2026-12-13 |
 | SIM-119.7 | New-room suggestion from a floor plan (server) | BACKLOG | P3 | M | api, security, architecture | SIM-119.6d | plan-approval | 0 | 2026-12-14 |
 | SIM-119.7b | Create a room from a floor plan in one transaction (server) | BACKLOG | P3 | M | api, security | SIM-119.7, SIM-119.6 | plan-approval | 0 | 2026-12-14 |
 | SIM-119.7c | "New room from floor plan" dialog on Rooms | BACKLOG | P3 | M | ui, ux | SIM-119.7b, SIM-119.6e | none | 0 | 2026-12-14 |
