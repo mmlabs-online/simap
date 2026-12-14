@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-119.6 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-13 |
-| Claimed by | claude@2026-12-14T02:49Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -53,3 +53,4 @@ In the Admin layout editor, an Admin can upload, replace or remove the room's fl
 - Plan approved (2026-12-14, batch 2026-12-14-1); Merge approved (2026-12-14, batch 2026-12-14-1). Ming: "duyệt hết, theo mặc định; cho merge cả 5" — batch questions at their defaults (D204).
 
 ## Handoff
+Reviewer PASS (attempt 1), build green; no security trigger (UI only). Nits for follow-up: apiFetch no-store means each plan version downloads in full; delayed opacity save after remove can show a stale error; stray eslint-disable comment. Agents: frontend-developer 1, ux-architect 1, planner 1, implementer 1, reviewer 1.
