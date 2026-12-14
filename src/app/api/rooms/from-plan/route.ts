@@ -20,7 +20,7 @@ function badRequest(field: string): Response {
 
 /**
  * LAY-08 phase 3 (D203, D204): create a room from a floor plan (Admin) in one transaction, from a suggest run of this
- * Admin (`POST /api/rooms/plan-suggest`). Base64 JSON body `{ runId, roomId, code, name, floor?, description?, image }`.
+ * Admin (`POST /api/rooms/plan-suggest`). Base64 JSON body `{ runId, roomId, code, name, floor?, description?, w, h, image }`.
  * Every input check (400, 422) comes before the pool and any row; the image is stripped like `PUT plan-image` and must
  * hash to the run's. 201 on create, 200 on a repeat of the same confirm.
  */
@@ -41,7 +41,13 @@ export const POST = withAuth(
       pool,
       ctx.scope,
       ctx.sub,
-      { runId: v.value.runId, roomId: v.value.roomId, room: v.value.room },
+      {
+        runId: v.value.runId,
+        roomId: v.value.roomId,
+        room: v.value.room,
+        w: v.value.w,
+        h: v.value.h,
+      },
       {
         mime: img.mime,
         width: img.width,

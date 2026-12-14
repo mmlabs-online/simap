@@ -11,6 +11,8 @@ const body = (over: Record<string, unknown> = {}) => ({
   roomId: ROOM,
   code: " c-1 ",
   name: "Phòng họp",
+  w: 12,
+  h: 9,
   image,
   ...over,
 });
@@ -24,6 +26,8 @@ describe("parseRoomFromPlanBody", () => {
         runId: RUN,
         roomId: ROOM,
         room: { code: "C-1", name: "Phòng họp", floor: null, description: null },
+        w: 12,
+        h: 9,
         type: "image/png",
       },
     });
@@ -32,13 +36,29 @@ describe("parseRoomFromPlanBody", () => {
   });
 
   it("not an object, unknown key (w, h, sha), or a missing key -> 400", () => {
-    for (const b of [null, [], "x", body({ w: 8 }), body({ h: 8 }), body({ extra: 1 })]) {
+    for (const b of [null, [], "x", body({ extra: 1 })]) {
       expect(parseRoomFromPlanBody(b)).toMatchObject({ ok: false, status: 400 });
     }
-    for (const k of ["runId", "roomId", "code", "name", "image"]) {
+    for (const k of ["runId", "roomId", "code", "name", "w", "h", "image"]) {
       const { [k]: _gone, ...rest } = body() as Record<string, unknown>;
       expect(parseRoomFromPlanBody(rest)).toEqual({ ok: false, status: 400, field: k });
     }
+  });
+
+  it("w and h: 3..64 x 4..64 integers only", () => {
+    for (const [k, v] of [
+      ["w", 2],
+      ["h", 3],
+      ["w", 65],
+      ["h", 65],
+      ["w", 4.5],
+      ["h", "10"],
+      ["w", null],
+    ] as const) {
+      expect(parseRoomFromPlanBody(body({ [k]: v }))).toEqual({ ok: false, status: 400, field: k });
+    }
+    expect(parseRoomFromPlanBody(body({ w: 3, h: 4 })).ok).toBe(true);
+    expect(parseRoomFromPlanBody(body({ w: 64, h: 64 })).ok).toBe(true);
   });
 
   it("non-canonical ids -> 400", () => {

@@ -40,6 +40,8 @@ const payload = (over: Record<string, unknown> = {}) => ({
   roomId: ROOM,
   code: "c1",
   name: "Room",
+  w: 8,
+  h: 6,
   image: { type: "image/png", data: b64(png) },
   ...over,
 });
@@ -76,7 +78,8 @@ describe("POST /api/rooms/from-plan", () => {
       await post(req("{")),
       await post(req(payload(), "text/plain")),
       await post(req(payload({ code: "" }))),
-      await post(req(payload({ w: 8 }))),
+      await post(req(payload({ w: 2 }))),
+      await post(req(payload({ extra: 1 }))),
     ]) {
       expect(r.status).toBe(400);
       expect((await r.json()).error.code).toBe("invalid_request");
@@ -123,7 +126,13 @@ describe("POST /api/rooms/from-plan", () => {
     expect(await r.json()).toEqual(value);
     const [, , sub, v, img] = vi.mocked(createRoomFromPlan).mock.calls[0]!;
     expect(sub).toBe("s1");
-    expect(v).toMatchObject({ runId: RUN, roomId: ROOM, room: { code: "C1", name: "Room" } });
+    expect(v).toMatchObject({
+      runId: RUN,
+      roomId: ROOM,
+      room: { code: "C1", name: "Room" },
+      w: 8,
+      h: 6,
+    });
     expect(img).toMatchObject({ mime: "image/png", width: 40, height: 30 });
     expect(Buffer.isBuffer(img.bytes)).toBe(true);
     expect(img.sha256).toEqual(createHash("sha256").update(img.bytes).digest());

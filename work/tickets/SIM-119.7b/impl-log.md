@@ -17,7 +17,7 @@
 - `src/ui/copy/audit.ts`, `src/ui/audit/AuditView.tsx`, `src/ui/audit/audit-state.test.ts`, `src/ui/audit/AuditView.test.tsx`: label "New room from floor plan".
 
 ### Deviations from plan.md (adapting to what SIM-119.7 ships, and the security requirements)
-- The body has NO `w` / `h` (exact key set; extra keys are 400). The grid size and the `kept` baseline come from the suggest run's audit row (`meta.suggest`), read in the transaction. So `kept.size` is always true; an Admin who wants another size edits it in the editor afterwards. If 7c needs size editing at create, the server could accept `w`/`h` again (validated 3..64 x 4..64).
+- Pre-review fix (coordinator, still attempt 1): the body takes required integers `w` (3..64) and `h` (4..64), validated in the lib parser (400 with field). The room is created with the request's size; `room.create` meta has the request `w`/`h`; `kept.size` compares them with the run's suggested size read from the suggest audit row. The run, its sha and the single transaction are unchanged.
 - `readSizeRun` is not used for the check: it has a 24 h window and no suggest-row join. One joined statement reads run + suggest (60 min, DB clock, same org, actor, `size`, `ok`, `room_id` = roomId, `newRoom`, `roomId`). `readSizeRun` is used in a DB test to show generate can continue.
 - No `roomIdTaken` / PK re-read path and no `pg-error` change: the advisory lock on org + run and the used-mark make a PK conflict unreachable (ids are server-generated).
 - Sha mismatch or run without sha: 409 `plan_image_changed` (D204). Repeat by the same actor: 200 even after expiry; other actor or deleted room: 422 (D204).
@@ -35,8 +35,7 @@
 - `src/server/rooms/rooms.test.ts` (a mock-parameter assertion broken by the shared insert).
 
 ### Follow-ups
-- 7c: send `{ runId, roomId, code, name, floor?, description?, image }` only; handle `ai_run_invalid` and `plan_image_changed`.
-- Optional: accept `w`/`h` edits at create if the dialog should allow them.
+- 7c: send `{ runId, roomId, code, name, floor?, description?, w, h, image }` only; handle `ai_run_invalid` and `plan_image_changed`.
 
 ### Scope self-check
 No migration, env, host or High path touched. No console calls, no bytes or prompts in meta.

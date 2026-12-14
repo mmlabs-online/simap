@@ -68,7 +68,7 @@ const go = (
     pool,
     over.scope ?? w.scope,
     over.sub ?? w.sub,
-    { runId: w.runId, roomId: w.roomId, room: ROOM(code) },
+    { runId: w.runId, roomId: w.roomId, room: ROOM(code), w: 12, h: 9 },
     over.img ?? IMG,
   );
 const n = async (sql: string, v: unknown[]) =>
@@ -132,18 +132,39 @@ describe("createRoomFromPlan (db)", () => {
     expect(JSON.stringify([created.meta, set.meta])).not.toContain("PROMPT-SENTINEL");
   });
 
-  it("kept flags: edited code and name -> false, size always the suggestion", async () => {
+  it("kept flags: edited code and name -> false, same size -> true", async () => {
     const w = await world();
     const r = await createRoomFromPlan(
       pool,
       w.scope,
       w.sub,
-      { runId: w.runId, roomId: w.roomId, room: ROOM("OTHER", "Other") },
+      { runId: w.runId, roomId: w.roomId, room: ROOM("OTHER", "Other"), w: 12, h: 9 },
       IMG,
     );
     expect(r.ok).toBe(true);
     const [created] = await audit(w, "room.create");
     expect(created.meta.kept).toEqual({ code: false, name: false, size: true });
+  });
+
+  it("an edited size is stored and audited; kept.size false, kept.size true when it equals the suggestion", async () => {
+    const w = await world();
+    const r = await createRoomFromPlan(
+      pool,
+      w.scope,
+      w.sub,
+      { runId: w.runId, roomId: w.roomId, room: ROOM("C-77"), w: 20, h: 15 },
+      IMG,
+    );
+    expect(r).toMatchObject({ ok: true, value: { grid: { w: 20, h: 15 } } });
+    const row = (await pool.query("select grid_w, grid_h from rooms where id = $1", [w.roomId]))
+      .rows[0];
+    expect(row).toEqual({ grid_w: 20, grid_h: 15 });
+    const [created] = await audit(w, "room.create");
+    expect(created.meta).toMatchObject({
+      w: 20,
+      h: 15,
+      kept: { code: true, name: true, size: false },
+    });
   });
 
   it("the run's data comes from the rows: a suggest without code keeps nothing for code", async () => {
@@ -175,7 +196,7 @@ describe("createRoomFromPlan (db)", () => {
           wrapped as never,
           w.scope,
           w.sub,
-          { runId: w.runId, roomId: w.roomId, room: ROOM("C-77") },
+          { runId: w.runId, roomId: w.roomId, room: ROOM("C-77"), w: 12, h: 9 },
           IMG,
         ),
       ).rejects.toThrow("forced");
@@ -203,7 +224,7 @@ describe("createRoomFromPlan (db)", () => {
             pool,
             wrongRoom.scope,
             wrongRoom.sub,
-            { runId: wrongRoom.runId, roomId: randomUUID(), room: ROOM("C-77") },
+            { runId: wrongRoom.runId, roomId: randomUUID(), room: ROOM("C-77"), w: 12, h: 9 },
             IMG,
           ),
       ],
@@ -214,7 +235,7 @@ describe("createRoomFromPlan (db)", () => {
             pool,
             wrongRoom.scope,
             wrongRoom.sub,
-            { runId: randomUUID(), roomId: wrongRoom.roomId, room: ROOM("C-77") },
+            { runId: randomUUID(), roomId: wrongRoom.roomId, room: ROOM("C-77"), w: 12, h: 9 },
             IMG,
           ),
       ],
@@ -264,7 +285,13 @@ describe("createRoomFromPlan (db)", () => {
         .rows[0].room_id;
       const before = await n("rooms where org_id = $1", [w.orgId]);
       expect(
-        await createRoomFromPlan(pool, w.scope, sub, { runId, roomId, room: ROOM("Z9") }, IMG),
+        await createRoomFromPlan(
+          pool,
+          w.scope,
+          sub,
+          { runId, roomId, room: ROOM("Z9"), w: 12, h: 9 },
+          IMG,
+        ),
       ).toEqual(refused);
       expect(await n("rooms where org_id = $1", [w.orgId])).toBe(before);
     }

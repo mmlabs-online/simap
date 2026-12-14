@@ -1,7 +1,5 @@
 import "server-only";
-import { AI_MIN_GRID } from "@/lib/layout-ai/size-fit";
 import { keptFlags, type RoomFromPlanResponse } from "@/lib/rooms/from-plan";
-import { LAYOUT_LIMITS } from "@/lib/validate/layout";
 import type { RoomCreateValue } from "@/lib/validate/room";
 import { putPlanImageTx, readPlanImageMeta } from "@/server/layout/plan-image";
 import { withTx } from "@/server/db/tx";
@@ -18,14 +16,11 @@ const invalid = { ok: false, status: 422, code: "ai_run_invalid" } as const;
 const changed = { ok: false, status: 409, code: "plan_image_changed" } as const;
 const taken = { ok: false, status: 409, code: "room_code_taken" } as const;
 
-const sizeOk = (n: unknown, min: number): n is number =>
-  typeof n === "number" && Number.isInteger(n) && n >= min && n <= LAYOUT_LIMITS.grid;
-
 /**
  * LAY-08 phase 3 (D203, D204): create the room, its grid size and plan image v1 in ONE transaction from a suggest run.
- * Everything that decides is read from server rows, never from the request: the run (this org, this actor, `size`,
+ * Everything that decides is read from server rows: the run (this org, this actor, `size`,
  * `ok`, recorded for exactly `roomId`, at most 60 min old by the DB clock) joined to its suggest audit row (`newRoom`,
- * `roomId`, `suggest`), which gives the grid size and the `kept` baseline, and its recorded image sha256, which must
+ * `roomId`, `suggest`), which is the `kept` baseline (the grid size is the Admin's, validated in the lib parser), and its recorded image sha256, which must
  * equal the stripped bytes. The run is used once: the `room.create` audit row with `meta.runId` is the mark, so a
  * repeat by the same actor returns the room (even after expiry) and any other actor, or a deleted room, is 422. An
  * advisory lock on org + run serializes twins. No reserved id without such a run is ever created.
@@ -34,7 +29,7 @@ export async function createRoomFromPlan(
   pool: Db,
   scope: OrgScope,
   sub: string,
-  v: { runId: string; roomId: string; room: RoomCreateValue },
+  v: { runId: string; roomId: string; room: RoomCreateValue; w: number; h: number },
   img: { mime: string; width: number; height: number; bytes: Buffer; sha256: Buffer },
 ): Promise<FromPlanResult> {
   try {
@@ -87,10 +82,9 @@ export async function createRoomFromPlan(
         [v.runId, v.roomId, sub],
       );
       const run = rows[0];
-      const s = run?.suggest as { w?: unknown; h?: unknown } | null | undefined;
-      if (!run || !s || !sizeOk(s.w, AI_MIN_GRID.w) || !sizeOk(s.h, AI_MIN_GRID.h)) return invalid;
+      if (!run) return invalid;
       if (!run.image_sha256 || !run.image_sha256.equals(img.sha256)) return changed;
-      const { w, h } = s;
+      const { w, h } = v;
       await insertRoomTx(c, scope, sub, v.room, {
         id: v.roomId,
         w,
