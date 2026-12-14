@@ -36,6 +36,8 @@ export function cleanAiText(s: string): string {
   return Array.from(t).slice(0, PLAN_LIMITS.textMax).join("").trim();
 }
 
+const cleanText = (v: unknown): unknown => (typeof v === "string" ? cleanAiText(v) : v);
+
 export function parseSizeSuggestion(
   raw: unknown,
 ): { ok: true; value: SizeSuggestion } | { ok: false; code: "bad_output"; field: string } {
@@ -73,7 +75,7 @@ export function parseNewRoomSuggestion(
     value: r.value,
     names: {
       code: r.value.valid ? cleanRoomCode(get(o, "code")) : "",
-      name: r.value.valid ? cleanRoomName(get(o, "name")) : "",
+      name: r.value.valid ? cleanRoomName(cleanText(get(o, "name"))) : "",
     },
   };
 }

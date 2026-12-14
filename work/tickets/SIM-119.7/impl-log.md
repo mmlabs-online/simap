@@ -39,3 +39,18 @@ None.
 
 ### Scope self-check
 - Could the diff be smaller? No; each file is in the plan.
+
+## Attempt 2 (REWORK)
+
+### Fixed
+- Security 🟡: `parseNewRoomSuggestion` now runs the model name through `cleanAiText` (via a small string guard) before `cleanRoomName`. `cleanAiText` already strips C0/C1 controls, newlines, bidi U+202A-202E / U+2066-2069 and zero-width characters (turned into spaces), so it was not extended.
+- Review nit 3: `docs/spec-v1.md` (~line 1005) now says the response returns `reason` and `sizeReason`.
+
+### Files touched
+- `src/lib/validate/layout-ai.ts`, `src/lib/validate/layout-ai.test.ts` (new test: "A<RLO>B\nC<ZWSP>" gives "A B C"; an all-control name gives ""), `docs/spec-v1.md`.
+
+### Checks
+- format, format:check, typecheck, check:layers, test: all exit 0.
+
+### Out-of-plan files / follow-ups
+None.

@@ -427,6 +427,14 @@ describe("parseNewRoomSuggestion", () => {
       });
     }
   });
+  it("strips control, bidi and zero-width characters from the name", () => {
+    const names = (name: string) => {
+      const r = parseNewRoomSuggestion({ ...size, code: "A", name });
+      return r.ok ? r.names.name : null;
+    };
+    expect(names("A‮B\nC​")).toBe("A B C");
+    expect(names("\u0000\n‮​")).toBe("");
+  });
   it("valid:false is ok with the reason and empty names", () => {
     expect(parseNewRoomSuggestion({ valid: false, reason: "poem", code: "A", name: "B" })).toEqual({
       ok: true,

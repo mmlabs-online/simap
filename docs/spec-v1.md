@@ -1002,7 +1002,7 @@ below). No target number yet.
   The result is one AI layout run of step `size` recorded against the reserved room id, with the image sha256, width
   and height (§4), plus the usual `ai_layout.generated` / `ai_layout.refused` audit row. `ai_layout_runs.room_id` has
   no foreign key, so the run is valid before the room exists. If the room is never created, the run stays like a run
-  of a deleted room. The response returns the reserved room id, the run id, the size, the reason and the cleaned code
+  of a deleted room. The response returns the reserved room id, the run id, the size, `reason` and `sizeReason`, and the cleaned code
   and name suggestions. No migration.
 - [ ] **Suggestions are only prefill** (OQ-243). The server cleans the model's code and name with the ROO-01
   validators (`src/lib/validate/room.ts`). Code: trimmed and uppercased, 1–32 chars of `A–Z 0–9 . _ -`. Name: NFC,
