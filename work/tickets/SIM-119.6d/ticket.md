@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P3 |
 | Size | M |
 | Areas | db, api, security |
@@ -53,3 +53,6 @@ The AI size and generate routes accept the room's plan image version, load the i
 
 ## Handoff
 Reviewer PASS (attempt 1); security auditor no 🔴/🟡. Follow-ups: 409 on size still uses a size-check slot (D204 default); adapters' error paths could be re-audited for request-body echo. Agents: database-optimizer 1, api-platform-engineer 1, planner 1, implementer 1, reviewer 1, security-auditor 1.
+
+### 2026-12-14 — orchestrator (batch 2026-12-14-1)
+- PR https://github.com/mmlabs-online/simap/pull/472 merged by agent (squash cfed9c0): CI green, risk:high, High tier named by Ming (D19, D204). State MERGED.
