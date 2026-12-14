@@ -615,6 +615,22 @@ describe("floor plan image option (SIM-119.6e)", () => {
     expect(aiDialogReducer(none, { type: "toggleImage" })).toBe(none);
   });
 
+  it("setImage shows a new image, prefills only an empty prompt, and is ignored outside the prompt step", () => {
+    const none = open(null);
+    expect(aiDialogReducer(none, { type: "setImage", image: img })).toMatchObject({
+      image: img,
+      useImage: true,
+      prompt: AI_IMAGE_PROMPT,
+    });
+    const typed = open(null, "typed");
+    expect(aiDialogReducer(typed, { type: "setImage", image: img }).prompt).toBe("typed");
+    const sizing = run(open(img), { type: "submitPrompt", token: 1 });
+    expect(aiDialogReducer(sizing, { type: "setImage", image: { version: 9 } })).toBe(sizing);
+    expect(aiDialogReducer(initialAiDialog, { type: "setImage", image: img })).toBe(
+      initialAiDialog,
+    );
+  });
+
   it("submitPrompt snapshots imageVersion (checked) or null (unchecked, no image)", () => {
     expect(run(open(img), { type: "submitPrompt", token: 1 }).imageVersion).toBe(4);
     expect(

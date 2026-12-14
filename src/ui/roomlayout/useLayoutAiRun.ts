@@ -58,6 +58,12 @@ export function useLayoutAiRun(i: {
   // A phase belongs to one run: a new run reads as phase 0 until its own timers fire.
   const waitPhase = busy && phase.key === runKey ? phase.n : 0;
 
+  // An upload from inside the open dialog changes the room's image: show it.
+  const planVersion = i.planImage?.version ?? null;
+  useEffect(() => {
+    dispatch({ type: "setImage", image: planVersion === null ? null : { version: planVersion } });
+  }, [planVersion]);
+
   useEffect(() => {
     const lock = lockRef.current;
     return () => lock.abort?.abort();

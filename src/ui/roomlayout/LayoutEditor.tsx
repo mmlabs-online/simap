@@ -502,6 +502,11 @@ export function LayoutEditor({
         waitPhase={ai.waitPhase}
         provider={aiSetting.status === "ready" ? aiSetting.view.provider : null}
         imagePreviewUrl={planPreviewUrl}
+        onUploadPlan={
+          view.planImage !== undefined && planImageApi ? (f) => void uploadPlan(f) : undefined
+        }
+        uploadBusy={planBusy === "upload"}
+        uploadError={planError}
         actions={ai.actions}
         onReload={ai.actions.reload}
         onSettings={() => {

@@ -135,6 +135,8 @@ export const layoutAiCopy = {
   image: {
     use: "Use the floor plan image",
     alt: "Floor plan image of this room",
+    add: "Add a floor plan image",
+    adding: "Adding the image...",
     privacy: (provider: string) => `The image is sent to ${provider} with your prompt.`,
   },
   invalidLead: "The AI said:",

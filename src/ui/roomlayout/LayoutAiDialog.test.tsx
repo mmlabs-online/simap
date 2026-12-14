@@ -319,6 +319,30 @@ describe("floor plan image option", () => {
     expect(renderWith(withImage({ step: "size" }), "anthropic")).not.toContain(copy.image.use);
   });
 
+  it("without an image shows the add control only when upload is available", () => {
+    const html = (extra: Partial<React.ComponentProps<typeof LayoutAiDialog>>) =>
+      renderToStaticMarkup(
+        <LayoutAiDialog
+          s={state("prompt")}
+          waitPhase={0}
+          actions={actions}
+          onReload={noop}
+          onSettings={noop}
+          {...extra}
+        />,
+      );
+    const on = html({ onUploadPlan: noop });
+    expect(on).toContain(copy.image.add);
+    expect(on).toContain('accept="image/png,image/jpeg"');
+    expect(on).not.toMatch(/type="file"[^>]*disabled/);
+    expect(html({})).not.toContain(copy.image.add);
+    const busy = html({ onUploadPlan: noop, uploadBusy: true, uploadError: "Too big" });
+    expect(busy).toMatch(/type="file"[^>]*disabled/);
+    expect(busy).toContain(copy.image.adding);
+    expect(busy).toContain("Too big");
+    expect(renderWith(withImage(), "anthropic")).not.toContain(copy.image.add);
+  });
+
   it("disables the box while sizing and renders the prefilled prompt", () => {
     const html = renderWith(withImage({ step: "sizing", prompt: "Lay out it" }), "gemini");
     expect(html).toMatch(/type="checkbox"[^>]*disabled/);

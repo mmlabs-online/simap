@@ -14,6 +14,7 @@ import {
 import { AI_PROMPT_MAX } from "@/lib/layout-ai/api";
 import type { AiProvider } from "@/lib/ai-settings";
 import { LAYOUT_LIMITS } from "@/lib/validate/layout";
+import { PLAN_IMAGE_TYPES } from "@/lib/validate/plan-image";
 import { Button } from "../Button";
 import { layoutAiCopy, providerName } from "../copy/layout-ai";
 import { DialogCheckbox, DialogField, DialogTextarea, EntityFormDialog } from "../EntityFormDialog";
@@ -39,6 +40,10 @@ type Props = {
   provider?: AiProvider | null;
   /** Blob URL of the room's floor plan image, once loaded. */
   imagePreviewUrl?: string | null;
+  /** Uploads a floor plan image (the editor's own upload path); absent for non-Admins. */
+  onUploadPlan?: (file: File) => void;
+  uploadBusy?: boolean;
+  uploadError?: string | null;
 };
 
 function statusText(s: AiDialogState, waitPhase: 0 | 1 | 2): string {
@@ -58,6 +63,9 @@ export function LayoutAiDialog({
   onSettings,
   provider = null,
   imagePreviewUrl = null,
+  onUploadPlan,
+  uploadBusy = false,
+  uploadError = null,
 }: Props) {
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const widthRef = useRef<HTMLInputElement>(null);
@@ -175,6 +183,35 @@ export function LayoutAiDialog({
               />
               {s.useImage && provider && (
                 <p className={NOTE}>{copy.image.privacy(providerName(provider))}</p>
+              )}
+            </div>
+          )}
+          {!s.image && onUploadPlan && (
+            <div className="flex flex-col gap-1">
+              <label className="flex flex-col gap-1">
+                <span className="text-label text-text-primary">{copy.image.add}</span>
+                <input
+                  type="file"
+                  accept={PLAN_IMAGE_TYPES.join(",")}
+                  className="text-label text-text-primary"
+                  disabled={uploadBusy || step === "sizing"}
+                  aria-describedby={uploadError ? "layout-ai-upload-error" : undefined}
+                  onChange={(e) => {
+                    const file = e.currentTarget.files?.[0];
+                    e.currentTarget.value = "";
+                    if (file) onUploadPlan(file);
+                  }}
+                />
+              </label>
+              {uploadBusy && (
+                <p role="status" className={NOTE}>
+                  {copy.image.adding}
+                </p>
+              )}
+              {uploadError && (
+                <p id="layout-ai-upload-error" role="alert" className="text-label text-danger">
+                  {uploadError}
+                </p>
               )}
             </div>
           )}

@@ -125,6 +125,7 @@ export const initialAiDialog: AiDialogState = {
 export type AiDialogAction =
   | { type: "open"; image?: { version: number } | null }
   | { type: "toggleImage" }
+  | { type: "setImage"; image: { version: number } | null }
   | { type: "close" }
   | { type: "editPrompt"; text: string }
   | { type: "submitPrompt"; token: number }
@@ -286,6 +287,11 @@ export function aiDialogReducer(s: AiDialogState, a: AiDialogAction): AiDialogSt
       const useImage = !s.useImage;
       const prompt = useImage && s.prompt.trim() === "" ? AI_IMAGE_PROMPT : s.prompt;
       return { ...s, useImage, prompt, error: null };
+    }
+    case "setImage": {
+      if (!s.open || s.step !== "prompt") return s;
+      const prompt = a.image && s.prompt.trim() === "" ? AI_IMAGE_PROMPT : s.prompt;
+      return { ...s, image: a.image, useImage: a.image !== null, prompt, error: null };
     }
     case "close":
       return s.step === "confirming" ? s : { ...initialAiDialog, prompt: s.prompt };

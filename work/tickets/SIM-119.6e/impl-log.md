@@ -41,3 +41,25 @@ None.
 
 ### Scope self-check
 - Could the diff be smaller? No.
+
+## Attempt 2 (REWORK) — 2026-12-14
+Fixes review Issue 1 only: upload from the Generate with AI dialog.
+
+### Files touched
+- `src/lib/layout-editor/ai-dialog.ts`: `setImage` action (prompt step only; shows image, checks box, prefills only an empty prompt). Required by review fix 3.
+- `src/ui/roomlayout/useLayoutAiRun.ts`: effect dispatching `setImage` when `planImage.version` changes (ignored while closed).
+- `src/ui/roomlayout/LayoutAiDialog.tsx`: props `onUploadPlan`, `uploadBusy`, `uploadError`; "Add a floor plan image" file control (png/jpeg) when no image.
+- `src/ui/roomlayout/LayoutEditor.tsx`: passes the existing `uploadPlan`, `planBusy`, `planError`, behind the panel's guard.
+- `src/ui/copy/layout-ai.ts`: `image.add`, `image.adding`.
+
+### Tests added
+- `ai-dialog.test.ts`: `setImage` (prefill, no overwrite, ignored outside prompt/closed).
+- `LayoutAiDialog.test.tsx`: add control render, hidden without `onUploadPlan`, busy/error, hidden with an image.
+- Wiring (LayoutEditor to dialog) has no render harness; covered by typecheck.
+
+### Checks
+- format:check: all files formatted; typecheck: pass; check:layers: 2308 files, no violations
+- test: 9468 passed | 7 skipped; build: exit 0
+
+### Out-of-plan files
+None. Nit (blob URL from usePlanImage) not done.
