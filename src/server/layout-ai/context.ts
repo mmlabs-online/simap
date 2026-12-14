@@ -93,3 +93,14 @@ export async function loadAiRoomContext(
     };
   });
 }
+
+/** The catalog without any room (LAY-08 phase 3: the room does not exist yet) in one short read transaction. */
+export async function loadAiCatalogContext(
+  pool: TxPool,
+  scope: OrgScope,
+): Promise<{ items: MapItemDto[]; seatSets: SeatSetDto[] }> {
+  return withTx(pool, async (c) => ({
+    items: (await listMapItems(c, scope, { includeHidden: true })).value.items,
+    seatSets: (await listSeatSets(c, scope)).value.sets,
+  }));
+}

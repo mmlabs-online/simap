@@ -11,7 +11,8 @@ export type AiRunImage = { sha256: Buffer; width: number; height: number };
 
 export type AiRunInput = {
   roomId: string;
-  roomCode: string;
+  /** Null for a suggest run of a room that does not exist yet (the audit meta then has no `room`). */
+  roomCode: string | null;
   actorSub: string;
   step: "size" | "layout";
   /** Stored only in the run row (R3): never in audit meta, logs or error bodies. */
@@ -26,6 +27,11 @@ export type AiRunInput = {
   reasonIsCode?: boolean;
   /** Set when the run sent the room's plan image. */
   image?: AiRunImage | null;
+  /**
+   * LAY-08 phase 3 (D203, D204): the run is for a room that does not exist yet. The audit meta gets `newRoom: true`,
+   * `roomId` and, on an `ok` run, `suggest` (the cleaned code and name and the fitted size, read by SIM-119.7b).
+   */
+  newRoom?: { suggest: { code: string; name: string; w: number; h: number } | null };
 };
 
 const cut = (s: string | null): string | null => {
@@ -70,13 +76,20 @@ async function insertRun(c: TxClient, scope: OrgScope, run: AiRunInput): Promise
     entityId: id,
     meta: {
       run: id,
-      room: run.roomCode,
+      ...(run.roomCode !== null ? { room: run.roomCode } : {}),
       step: run.step,
       outcome: run.outcome,
       provider: run.provider,
       model: run.model,
       ...(run.reasonIsCode && reason ? { code: reason } : {}),
       ...(run.image ? { image: true } : {}),
+      ...(run.newRoom
+        ? {
+            newRoom: true,
+            roomId: run.roomId,
+            ...(run.newRoom.suggest ? { suggest: run.newRoom.suggest } : {}),
+          }
+        : {}),
     },
   });
   return id;

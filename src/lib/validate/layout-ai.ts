@@ -17,6 +17,7 @@ import type {
   WallSide,
 } from "@/lib/layout-ai/types";
 import { LAYOUT_LIMITS } from "./layout";
+import { cleanRoomCode, cleanRoomName } from "./room";
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -34,6 +35,8 @@ export function cleanAiText(s: string): string {
   const t = s.replace(CONTROL, " ").replace(/\s+/g, " ").trim().normalize("NFC");
   return Array.from(t).slice(0, PLAN_LIMITS.textMax).join("").trim();
 }
+
+const cleanText = (v: unknown): unknown => (typeof v === "string" ? cleanAiText(v) : v);
 
 export function parseSizeSuggestion(
   raw: unknown,
@@ -55,6 +58,25 @@ export function parseSizeSuggestion(
   return {
     ok: true,
     value: { valid, reason: cleanAiText(reason), w, h, sizeReason: cleanAiText(sizeReason) },
+  };
+}
+
+/** `parseSizeSuggestion` plus the model's room code and name, cleaned by the ROO-01 validators ("" when invalid or missing). */
+export function parseNewRoomSuggestion(
+  raw: unknown,
+):
+  | { ok: true; value: SizeSuggestion; names: { code: string; name: string } }
+  | { ok: false; code: "bad_output"; field: string } {
+  const r = parseSizeSuggestion(raw);
+  if (!r.ok) return r;
+  const o = isObj(raw) ? raw : {};
+  return {
+    ok: true,
+    value: r.value,
+    names: {
+      code: r.value.valid ? cleanRoomCode(get(o, "code")) : "",
+      name: r.value.valid ? cleanRoomName(cleanText(get(o, "name"))) : "",
+    },
   };
 }
 

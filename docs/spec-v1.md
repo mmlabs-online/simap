@@ -1002,7 +1002,7 @@ below). No target number yet.
   The result is one AI layout run of step `size` recorded against the reserved room id, with the image sha256, width
   and height (§4), plus the usual `ai_layout.generated` / `ai_layout.refused` audit row. `ai_layout_runs.room_id` has
   no foreign key, so the run is valid before the room exists. If the room is never created, the run stays like a run
-  of a deleted room. The response returns the reserved room id, the run id, the size, the reason and the cleaned code
+  of a deleted room. The response returns the reserved room id, the run id, the size, `reason` and `sizeReason`, and the cleaned code
   and name suggestions. No migration.
 - [ ] **Suggestions are only prefill** (OQ-243). The server cleans the model's code and name with the ROO-01
   validators (`src/lib/validate/room.ts`). Code: trimmed and uppercased, 1–32 chars of `A–Z 0–9 . _ -`. Name: NFC,
@@ -1048,7 +1048,8 @@ below). No target number yet.
   failure rule above applies.
 - [ ] **Run records and audit** (OQ-249). There are no new audit actions.
   - The suggest attempt writes one AI layout run of step `size` and one `ai_layout.generated` /
-    `ai_layout.refused` row. Its entity id is the reserved room id, and its meta adds `newRoom: true`.
+    `ai_layout.refused` row. Like every run's row (§4) it points to the run by id; its meta adds `newRoom: true`, the
+    reserved `roomId` and, on an `ok` run, `suggest` (the cleaned code and name and the fitted size; D204).
   - The create writes `room.create`, whose meta adds `source: "floor_plan"`, `runId`, the grid `w × h` and
     `kept: { code, name, size }` (true when the Admin kept the suggestion). It also writes the phase 2
     `room.plan_image_set` row (width, height, size; no bytes). There is no separate grid-change row: the size is part
@@ -1246,8 +1247,8 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
   paginated (D28).
 - [ ] (LAY-08 phase 3, D203) A room created from a floor plan adds no new audit actions. `room.create` meta
   gains `source: "floor_plan"`, `runId`, the grid size and the `kept` flags, and the screen labels the row "New room
-  from floor plan". The suggest run's `ai_layout.*` row carries `newRoom: true`, and its entity id is the reserved
-  room id (OQ-249).
+  from floor plan". The suggest run's `ai_layout.*` row carries `newRoom: true`, the reserved `roomId` and, on an
+  `ok` run, `suggest`; like every run's row it points to the run by id (OQ-249, D204).
 
 **SYS-04 Health**
 - [ ] A liveness endpoint (no DB) and a readiness endpoint (DB `select 1`) exist, as in tudocuatui. The compose

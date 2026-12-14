@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { buildBrief, briefText } from "@/lib/layout-ai/brief";
 import { roomFrame } from "@/lib/layout-ai/frame";
-import { buildPlanJsonSchema, SIZE_JSON_SCHEMA } from "@/lib/layout-ai/schema";
+import {
+  buildPlanJsonSchema,
+  SIZE_JSON_SCHEMA,
+  SIZE_NEW_ROOM_JSON_SCHEMA,
+} from "@/lib/layout-ai/schema";
 import { CATALOG, SEAT_SETS } from "@/lib/layout-ai/test-catalog";
 import { createLayoutAi } from "./layout-ai";
 import {
@@ -11,6 +15,7 @@ import {
   sizeUserMessage,
   SIZE_SYSTEM,
   SIZE_SYSTEM_IMAGE,
+  SIZE_SYSTEM_NEW_ROOM,
 } from "./prompts";
 import type { AiProviderPort } from "./types";
 
@@ -32,6 +37,29 @@ describe("createLayoutAi.suggestSize", () => {
       maxOutputTokens: 8000,
       timeoutMs: 60000,
       signal,
+    });
+  });
+});
+
+describe("createLayoutAi.suggestSize newRoom", () => {
+  const brief = buildBrief({ items: CATALOG, seatSets: SEAT_SETS });
+  const image = { mediaType: "image/png" as const, bytes: Buffer.from("x"), width: 4, height: 3 };
+  it("newRoom with an image uses the new-room system and schema; without newRoom the request is unchanged", async () => {
+    const generateJson = vi.fn(async () => ({ ok: true as const, value: {} }));
+    const ai = createLayoutAi(
+      { provider: "anthropic", generateJson } as unknown as AiProviderPort,
+      "m",
+    );
+    await ai.suggestSize({ prompt: "p", brief, image, newRoom: true }, {});
+    expect((generateJson.mock.calls as unknown[][])[0]![0]).toMatchObject({
+      system: SIZE_SYSTEM_NEW_ROOM,
+      schema: SIZE_NEW_ROOM_JSON_SCHEMA,
+      image: { mediaType: "image/png" },
+    });
+    await ai.suggestSize({ prompt: "p", brief, image }, {});
+    expect((generateJson.mock.calls as unknown[][])[1]![0]).toMatchObject({
+      system: SIZE_SYSTEM_IMAGE,
+      schema: SIZE_JSON_SCHEMA,
     });
   });
 });

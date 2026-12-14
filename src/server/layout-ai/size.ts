@@ -3,8 +3,8 @@ import { aiFailureStatus, type AiFailureCode } from "@/lib/ai/failure";
 import type { AiSizeResponse } from "@/lib/layout-ai/api";
 import { buildBrief } from "@/lib/layout-ai/brief";
 import type { CatalogBrief, SizeSuggestion } from "@/lib/layout-ai/types";
-import { fitSuggestedSize } from "@/lib/layout-ai/size-fit";
-import { parseSizeSuggestion } from "@/lib/validate/layout-ai";
+import { AI_MIN_GRID, fitSuggestedSize } from "@/lib/layout-ai/size-fit";
+import { parseNewRoomSuggestion, parseSizeSuggestion } from "@/lib/validate/layout-ai";
 import {
   createLayoutAi,
   SIZE_TIMEOUT_MS,
@@ -40,15 +40,30 @@ export type SizeDeps = {
 
 /** The plan image of a run: bytes and pixel size for the model, sha256 and size for the run row. */
 export type SizeStepImage = AiImageInput & AiRunImage;
+/** The cleaned code and name and the fitted size of a new-room suggestion (LAY-08 phase 3). */
+export type NewRoomSuggestion = {
+  code: string;
+  name: string;
+  w: number;
+  h: number;
+  adjusted: boolean;
+};
 export type SizeStepInput = {
   roomId: string;
-  roomCode: string;
   prompt: string;
   brief: CatalogBrief;
-  image: SizeStepImage | null;
-};
+} & (
+  | { roomCode: string; image: SizeStepImage | null; newRoom?: undefined }
+  | { roomCode: null; image: SizeStepImage; newRoom: true }
+);
 export type SizeStepResult =
-  | { ok: true; runId: string; suggestion: Extract<SizeSuggestion, { valid: true }> }
+  | {
+      ok: true;
+      runId: string;
+      suggestion: Extract<SizeSuggestion, { valid: true }>;
+      /** Only for `newRoom` input. */
+      newRoom?: NewRoomSuggestion;
+    }
   | { ok: false; status: 409; code: "ai_run_in_progress" }
   | { ok: false; status: 422; code: "ai_prompt_invalid"; reason: string; runId: string }
   | { ok: false; status: 422 | 502; code: AiFailureCode };
@@ -68,7 +83,7 @@ export async function runSizeStep(
   signal: AbortSignal | undefined,
 ): Promise<SizeStepResult> {
   const { credential, layoutAi } = ai;
-  const { roomId, prompt, brief, image } = input;
+  const { roomId, prompt, brief, image, newRoom } = input;
   const leaseId = await acquireLease(pool, scope, roomId, actor.sub);
   if (!leaseId) return { ok: false, status: 409, code: "ai_run_in_progress" };
   try {
@@ -82,11 +97,13 @@ export async function runSizeStep(
       model: credential.model,
       image: image && { sha256: image.sha256, width: image.width, height: image.height },
     };
-    const record = (r: Pick<AiRunInput, "outcome" | "reason" | "summary" | "reasonIsCode">) =>
-      recordRun(pool, scope, { ...base, ...r });
+    const record = (
+      r: Pick<AiRunInput, "outcome" | "reason" | "summary" | "reasonIsCode">,
+      suggest: { code: string; name: string; w: number; h: number } | null = null,
+    ) => recordRun(pool, scope, { ...base, ...r, ...(newRoom && { newRoom: { suggest } }) });
 
     const res = await layoutAi.suggestSize(
-      { prompt, brief, ...(image && { image }) },
+      { prompt, brief, ...(image && { image }), ...(newRoom && { newRoom: true }) },
       { signal, timeoutMs: SIZE_TIMEOUT_MS },
     );
     if (!res.ok) {
@@ -94,7 +111,8 @@ export async function runSizeStep(
       await record({ outcome: "provider_error", reason, summary: null, reasonIsCode: true });
       return { ok: false, status: aiFailureStatus(res.code), code: res.code };
     }
-    const parsed = parseSizeSuggestion(res.value);
+    const parsedNew = newRoom ? parseNewRoomSuggestion(res.value) : null;
+    const parsed = parsedNew ?? parseSizeSuggestion(res.value);
     if (!parsed.ok) {
       await record({
         outcome: "bad_output",
@@ -110,11 +128,20 @@ export async function runSizeStep(
       const runId = await record({ outcome: "prompt_invalid", reason, summary: null });
       return { ok: false, status: 422, code: "ai_prompt_invalid", reason, runId };
     }
-    const runId = await record({
-      outcome: "ok",
-      reason: null,
-      summary: s.sizeReason === "" ? null : s.sizeReason,
-    });
+    const summary = s.sizeReason === "" ? null : s.sizeReason;
+    if (parsedNew?.ok) {
+      const { code, name } = parsedNew.names;
+      const fit = fitSuggestedSize(s, AI_MIN_GRID);
+      const suggest = { code, name, w: fit.w, h: fit.h };
+      const runId = await record({ outcome: "ok", reason: null, summary }, suggest);
+      return {
+        ok: true,
+        runId,
+        suggestion: s,
+        newRoom: { ...suggest, adjusted: fit.adjusted },
+      };
+    }
+    const runId = await record({ outcome: "ok", reason: null, summary });
     return { ok: true, runId, suggestion: s };
   } finally {
     await releaseLease(pool, scope, roomId, leaseId);

@@ -3,7 +3,7 @@ import { buildBrief } from "@/lib/layout-ai/brief";
 import { roomFrame } from "@/lib/layout-ai/frame";
 import { CATALOG, SEAT_SETS, row } from "@/lib/layout-ai/test-catalog";
 import { PLAN_LIMITS } from "@/lib/layout-ai/schema";
-import { parsePlan, parseSizeSuggestion } from "./layout-ai";
+import { parseNewRoomSuggestion, parsePlan, parseSizeSuggestion } from "./layout-ai";
 
 const brief = buildBrief({ items: CATALOG, seatSets: SEAT_SETS });
 const frame = roomFrame(12, 10, true); // interior x1 y2 w10 h7
@@ -402,5 +402,57 @@ describe("parsePlan: custom keys", () => {
 
   it("custom floor in furniture is wrong_kind", () => {
     expect(codes(at("custom.2"))).toEqual(["c1:wrong_kind"]);
+  });
+});
+
+describe("parseNewRoomSuggestion", () => {
+  const size = { valid: true, reason: "r", w: 10, h: 8, sizeReason: "s" };
+  it("cleans a good code and name", () => {
+    expect(parseNewRoomSuggestion({ ...size, code: " c-302 ", name: " Phòng họp " })).toEqual({
+      ok: true,
+      value: size,
+      names: { code: "C-302", name: "Phòng họp" },
+    });
+  });
+  it("a bad, missing or non-string code or name is empty, never bad_output", () => {
+    for (const extra of [
+      { code: "bad code!", name: "x".repeat(121) },
+      {},
+      { code: 5, name: null },
+    ]) {
+      expect(parseNewRoomSuggestion({ ...size, ...extra })).toEqual({
+        ok: true,
+        value: size,
+        names: { code: "", name: "" },
+      });
+    }
+  });
+  it("strips control, bidi and zero-width characters from the name", () => {
+    const names = (name: string) => {
+      const r = parseNewRoomSuggestion({ ...size, code: "A", name });
+      return r.ok ? r.names.name : null;
+    };
+    expect(names("A‮B\nC​")).toBe("A B C");
+    expect(names("\u0000\n‮​")).toBe("");
+  });
+  it("valid:false is ok with the reason and empty names", () => {
+    expect(parseNewRoomSuggestion({ valid: false, reason: "poem", code: "A", name: "B" })).toEqual({
+      ok: true,
+      value: { valid: false, reason: "poem" },
+      names: { code: "", name: "" },
+    });
+  });
+  it("a bad w stays bad_output with the field; inherited code is not read", () => {
+    expect(parseNewRoomSuggestion({ ...size, w: 0 })).toEqual({
+      ok: false,
+      code: "bad_output",
+      field: "w",
+    });
+    expect(parseNewRoomSuggestion(JSON.parse('{"__proto__":{"code":"X"}}'))).toMatchObject({
+      ok: false,
+    });
+    const o = Object.create({ code: "X", name: "Y" });
+    Object.assign(o, size);
+    expect(parseNewRoomSuggestion(o)).toMatchObject({ names: { code: "", name: "" } });
   });
 });

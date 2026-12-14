@@ -52,6 +52,41 @@ export function readAiSizeResponse(raw: unknown): AiSizeResponse | null {
   };
 }
 
+/** POST /api/rooms/plan-suggest (SIM-119.7, LAY-08 phase 3): a new room from a floor plan. Nothing is created yet. */
+export type AiPlanSuggestRequest = {
+  prompt: string;
+  image: { type: "image/png" | "image/jpeg"; data: string };
+};
+export type AiPlanSuggestResponse = {
+  runId: string;
+  /** Reserved by the server; the room exists only after the Admin confirms (SIM-119.7b). */
+  roomId: string;
+  /** sha256 of the stripped image, 64 lowercase hex. */
+  imageSha256: string;
+  /** Cleaned by the ROO-01 validators; "" when the model gave none or an invalid one. Model text: render as plain text. */
+  code: string;
+  name: string;
+  codeTaken: boolean;
+  w: number;
+  h: number;
+  adjusted: boolean;
+  reason: string;
+  sizeReason: string;
+};
+
+export function readAiPlanSuggestResponse(raw: unknown): AiPlanSuggestResponse | null {
+  if (!isObj(raw)) return null;
+  const { runId, roomId, imageSha256, code, name, codeTaken, w, h, adjusted, reason, sizeReason } =
+    raw;
+  if (!isCanonicalUuid(runId) || !isCanonicalUuid(roomId)) return null;
+  if (typeof imageSha256 !== "string" || !/^[0-9a-f]{64}$/.test(imageSha256)) return null;
+  if (typeof code !== "string" || typeof name !== "string") return null;
+  if (typeof codeTaken !== "boolean" || typeof adjusted !== "boolean") return null;
+  if (!int(w, 1) || !int(h, 1)) return null;
+  if (typeof reason !== "string" || typeof sizeReason !== "string") return null;
+  return { runId, roomId, imageSha256, code, name, codeTaken, w, h, adjusted, reason, sizeReason };
+}
+
 /** PUT /api/rooms/[id]/layout/ai/size (SIM-119.4c): the confirmed size saved to the room (D116). */
 export type AiSizeSaveResponse = { w: number; h: number; layoutVersion: number; changed: boolean };
 
