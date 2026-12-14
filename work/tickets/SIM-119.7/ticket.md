@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P3 |
 | Size | M |
 | Areas | api, security, architecture |
@@ -60,3 +60,6 @@
 - Attempt 2 fixed the 🟡 (cleanAiText before cleanRoomName) plus a spec wording nit.
 - Follow-ups: the size route still checks the AI setting after the limiter; the production proxy must accept bodies ≥3 MB; 7b must take roomId/suggest only from this actor's recent ok suggest run; JPEG strip keeps APPn other than APP1/13 and data after EOI.
 - Agent calls: consult api+architect, planner, implementer x2, reviewer, security.
+
+### 2026-12-14 — batch 2026-12-14-1 — MERGED
+- PR [#474](https://github.com/mmlabs-online/simap/pull/474) squash-merged by the agent (medium, Merge approved D204). Attempt 2 fixed the security 🟡 (suggested name cleaning).
