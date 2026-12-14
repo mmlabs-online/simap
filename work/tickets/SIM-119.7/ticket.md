@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | MERGED |
 | Priority | P3 |
 | Size | M |
 | Areas | api, security, architecture |
 | Gate | plan-approval |
 | Depends on | SIM-119.6d |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 2 |
 | Created | 2026-12-14 |
 | Claimed by | — |
 | PR | — |
@@ -50,6 +50,16 @@
 
 ## Notes / answers from Ming
 - 2026-12-14 Ming: "cách a. mặc định" then "có, tạo ticket SIM-119.7, 7b, 7c luôn" — LAY-08 phase 3 approved, option A (suggest before create), OQ-240 to OQ-250 at their defaults (D203).
+- Plan approved (2026-12-14, batch 2026-12-14-1); Merge approved (2026-12-14, batch 2026-12-14-1). Ming: "duyệt hết, theo mặc định; cho merge cả 5" — batch questions at their defaults (D204).
 
 ## Handoff
 
+
+### 2026-12-14T04:53Z — batch 2026-12-14-1 — DONE
+- Attempt 1: reviewer PASS (9490 tests, schema:check, test:db layout-ai 34); security PASS with one 🟡 (AI room name not stripped of control/bidi characters).
+- Attempt 2 fixed the 🟡 (cleanAiText before cleanRoomName) plus a spec wording nit.
+- Follow-ups: the size route still checks the AI setting after the limiter; the production proxy must accept bodies ≥3 MB; 7b must take roomId/suggest only from this actor's recent ok suggest run; JPEG strip keeps APPn other than APP1/13 and data after EOI.
+- Agent calls: consult api+architect, planner, implementer x2, reviewer, security.
+
+### 2026-12-14 — batch 2026-12-14-1 — MERGED
+- PR [#474](https://github.com/mmlabs-online/simap/pull/474) squash-merged by the agent (medium, Merge approved D204). Attempt 2 fixed the security 🟡 (suggested name cleaning).

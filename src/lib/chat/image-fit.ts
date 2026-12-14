@@ -6,7 +6,8 @@ export const CHAT_IMAGE_MAX_EDGE = 1600;
 /** PRE-08 *In the chat list*: the image is shown within 240 x 240 px. */
 export const CHAT_THUMB_MAX = 240;
 
-function scaled(w: number, h: number, max: number): { width: number; height: number } {
+/** Aspect kept, never upscaled, each side at least 1: the long edge is at most `max`. */
+export function fitLongEdge(w: number, h: number, max: number): { width: number; height: number } {
   const long = Math.max(w, h);
   if (long <= max) return { width: w, height: h };
   const k = max / long;
@@ -17,10 +18,10 @@ function scaled(w: number, h: number, max: number): { width: number; height: num
 }
 
 /** The draw size: the long edge at most 1,600 px, aspect kept, never upscaled, each side at least 1. */
-export const fitSize = (w: number, h: number) => scaled(w, h, CHAT_IMAGE_MAX_EDGE);
+export const fitSize = (w: number, h: number) => fitLongEdge(w, h, CHAT_IMAGE_MAX_EDGE);
 
 /** The list box: at most 240 x 240 px, aspect kept, never upscaled, each side at least 1. */
-export const thumbSize = (w: number, h: number) => scaled(w, h, CHAT_THUMB_MAX);
+export const thumbSize = (w: number, h: number) => fitLongEdge(w, h, CHAT_THUMB_MAX);
 
 /**
  * The list box as CSS: the capped width in px plus the aspect ratio of the capped size, so a box clamped by its

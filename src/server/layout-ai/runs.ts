@@ -6,9 +6,13 @@ import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 
 export type AiRunOutcome = "ok" | "prompt_invalid" | "provider_error" | "bad_output";
 
+/** What a run records of the plan image it sent (OQ-238): never the bytes. */
+export type AiRunImage = { sha256: Buffer; width: number; height: number };
+
 export type AiRunInput = {
   roomId: string;
-  roomCode: string;
+  /** Null for a suggest run of a room that does not exist yet (the audit meta then has no `room`). */
+  roomCode: string | null;
   actorSub: string;
   step: "size" | "layout";
   /** Stored only in the run row (R3): never in audit meta, logs or error bodies. */
@@ -21,6 +25,13 @@ export type AiRunInput = {
   summary: string | null;
   /** True when `reason` is a simap code and may go into audit meta as `code`. */
   reasonIsCode?: boolean;
+  /** Set when the run sent the room's plan image. */
+  image?: AiRunImage | null;
+  /**
+   * LAY-08 phase 3 (D203, D204): the run is for a room that does not exist yet. The audit meta gets `newRoom: true`,
+   * `roomId` and, on an `ok` run, `suggest` (the cleaned code and name and the fitted size, read by SIM-119.7b).
+   */
+  newRoom?: { suggest: { code: string; name: string; w: number; h: number } | null };
 };
 
 const cut = (s: string | null): string | null => {
@@ -36,8 +47,10 @@ async function insertRun(c: TxClient, scope: OrgScope, run: AiRunInput): Promise
     c,
     scope,
     `insert into ai_layout_runs
-         (org_id, room_id, actor_sub, step, prompt, provider, model, outcome, reason, summary)
-       select o.org_id, $2::uuid, $3::uuid, $4::text, $5::text, $6::text, $7::text, $8::text, $9::text, $10::text
+         (org_id, room_id, actor_sub, step, prompt, provider, model, outcome, reason, summary,
+          image_sha256, image_width, image_height)
+       select o.org_id, $2::uuid, $3::uuid, $4::text, $5::text, $6::text, $7::text, $8::text, $9::text, $10::text,
+              $11::bytea, $12::int, $13::int
        from (select $1::uuid as org_id) o where o.org_id = $1::uuid
        returning id`,
     [
@@ -50,6 +63,9 @@ async function insertRun(c: TxClient, scope: OrgScope, run: AiRunInput): Promise
       run.outcome,
       reason,
       cut(run.summary),
+      run.image?.sha256 ?? null,
+      run.image?.width ?? null,
+      run.image?.height ?? null,
     ],
   );
   const id = rows[0]!.id;
@@ -60,12 +76,20 @@ async function insertRun(c: TxClient, scope: OrgScope, run: AiRunInput): Promise
     entityId: id,
     meta: {
       run: id,
-      room: run.roomCode,
+      ...(run.roomCode !== null ? { room: run.roomCode } : {}),
       step: run.step,
       outcome: run.outcome,
       provider: run.provider,
       model: run.model,
       ...(run.reasonIsCode && reason ? { code: reason } : {}),
+      ...(run.image ? { image: true } : {}),
+      ...(run.newRoom
+        ? {
+            newRoom: true,
+            roomId: run.roomId,
+            ...(run.newRoom.suggest ? { suggest: run.newRoom.suggest } : {}),
+          }
+        : {}),
     },
   });
   return id;
@@ -121,21 +145,32 @@ export async function recordLayoutRun(
 }
 
 /**
- * The prompt of an `ok` size run of this org, room and actor created within 24 h (DB clock), else null. One answer
- * for "missing" and "foreign" so the id is no oracle.
+ * The prompt (and the plan image it sent, if any) of an `ok` size run of this org, room and actor created within
+ * 24 h (DB clock), else null. One answer for "missing" and "foreign" so the id is no oracle.
  */
-export async function readSizeRunPrompt(
+export async function readSizeRun(
   db: { query(text: string, values: unknown[]): Promise<{ rows: any[] }> },
   scope: OrgScope,
   q: { runId: string; roomId: string; sub: string },
-): Promise<string | null> {
-  const { rows } = await orgQuery<{ prompt: string }>(
+): Promise<{ prompt: string; image: AiRunImage | null } | null> {
+  const { rows } = await orgQuery<{
+    prompt: string;
+    image_sha256: Buffer | null;
+    image_width: number | null;
+    image_height: number | null;
+  }>(
     db,
     scope,
-    `select prompt from ai_layout_runs
+    `select prompt, image_sha256, image_width, image_height from ai_layout_runs
        where org_id = $1 and id = $2 and room_id = $3 and actor_sub = $4
          and step = 'size' and outcome = 'ok' and created_at > now() - interval '24 hours'`,
     [q.runId, q.roomId, q.sub],
   );
-  return rows[0]?.prompt ?? null;
+  const r = rows[0];
+  if (!r) return null;
+  const image =
+    r.image_sha256 && r.image_width !== null && r.image_height !== null
+      ? { sha256: r.image_sha256, width: r.image_width, height: r.image_height }
+      : null;
+  return { prompt: r.prompt, image };
 }

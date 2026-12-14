@@ -839,6 +839,68 @@ describe("paintWalkers depth options (GAME-029)", () => {
   });
 });
 
+describe("paintRoom plan image", () => {
+  const B = { x: 16, y: 8, w: 200, h: 100 };
+  const RECT = { x: 32, y: 24, w: 96, h: 48 };
+  const PLAN = {} as CanvasImageSource;
+  const op = (layer: string, src: string): DrawOp =>
+    ({ type: "image", layer, src, version: 1, x: 40, y: 30, w: 8, h: 8 }) as DrawOp;
+  const listOf = (ops: DrawOp[]): DrawList => ({ ops, bounds: B, seats: [], unknown: [] });
+  const sources: Record<string, CanvasImageSource> = {};
+  const images = (src: string) => (sources[src] ??= { id: src } as unknown as CanvasImageSource);
+  const drawOrder = (log: Call[]) =>
+    log
+      .filter((c) => c[0] === "drawImage")
+      .map((c) => (c[1] === PLAN ? "plan" : (c[1] as { id: string }).id));
+  const run = (
+    ops: DrawOp[],
+    plan?: { src: CanvasImageSource; rect: typeof RECT; alpha: number },
+  ) => {
+    const log: Call[] = [];
+    paintRoom(fakeCanvas(log), atlas(), listOf(ops), 1.5, undefined, images, plan);
+    return log;
+  };
+  const plan = { src: PLAN, rect: RECT, alpha: 0.4 };
+
+  it("drawn between the last floor op and the first wall op", () => {
+    const log = run(
+      [op("floor", "f1"), op("floor", "f2"), op("wall", "w1"), op("furniture", "d1")],
+      plan,
+    );
+    expect(drawOrder(log)).toEqual(["f1", "f2", "plan", "w1", "d1"]);
+  });
+  it("drawn last when every op is floor; first when there is no floor op", () => {
+    expect(drawOrder(run([op("floor", "f1")], plan))).toEqual(["f1", "plan"]);
+    expect(drawOrder(run([op("wall", "w1")], plan))).toEqual(["plan", "w1"]);
+  });
+  it("uses screenRect with the bounds origin at zoom 1.5", () => {
+    const log = run([op("floor", "f1")], plan);
+    expect(log).toContainEqual(["drawImage", PLAN, ...dest(RECT, B, 1.5)]);
+  });
+  it("sets globalAlpha inside save/restore and smoothing on; nothing drawn at alpha 0; nothing extra without plan", () => {
+    const log = run([op("floor", "f1")], plan);
+    const at = log.findIndex((c) => c[0] === "drawImage" && c[1] === PLAN);
+    const save = log.lastIndexOf(
+      log
+        .slice(0, at)
+        .reverse()
+        .find((c) => c[0] === "save")!,
+    );
+    expect(save).toBeGreaterThan(-1);
+    expect(log.slice(save, at)).toContainEqual(["set globalAlpha", 0.4]);
+    expect(log.slice(save, at)).toContainEqual(["set imageSmoothingEnabled", true]);
+    expect(log.slice(save, at)).toContainEqual(["set imageSmoothingQuality", "high"]);
+    expect(log[at + 1]).toEqual(["restore"]);
+    expect(drawOrder(run([op("floor", "f1")], { ...plan, alpha: 0 }))).toEqual(["f1"]);
+    expect(drawOrder(run([op("floor", "f1")]))).toEqual(["f1"]);
+  });
+  it("paintExport never draws a plan", () => {
+    const log: Call[] = [];
+    paintExport(fakeCanvas(log), atlas(), listOf([op("floor", "f1")]), 2, {}, images);
+    expect(drawOrder(log)).toEqual(["f1"]);
+  });
+});
+
 describe("paintExport", () => {
   const seated: RoomLayout = {
     ...layout,

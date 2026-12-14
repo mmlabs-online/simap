@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readJson } from "./read-json";
+import { readJson, readJsonBody } from "./read-json";
 
 const req = (body: string, type: string | null = "application/json", extra: HeadersInit = {}) =>
   new Request("http://x/api", {
@@ -96,5 +96,37 @@ describe("readJson", () => {
       headers: { "content-type": "application/json" },
     });
     expect(await readJson(r)).toEqual({ ok: false });
+  });
+});
+
+describe("readJsonBody", () => {
+  it("reasons: declared and streamed oversize, wrong type, bad JSON, no body; ok body", async () => {
+    expect(await readJsonBody(req('{"a":1}'), 100)).toEqual({ ok: true, body: { a: 1 } });
+    expect(await readJsonBody(req("{}", "text/plain"), 100)).toEqual({ ok: false, reason: "type" });
+    expect(await readJsonBody(req("{nope"), 100)).toEqual({ ok: false, reason: "invalid" });
+    expect(
+      await readJsonBody(req("{}", "application/json", { "content-length": "101" }), 100),
+    ).toEqual({
+      ok: false,
+      reason: "too_large",
+    });
+    const big = JSON.stringify({ a: "x".repeat(200) });
+    const streamed = new Request("http://x/api", {
+      method: "POST",
+      body: new ReadableStream({
+        start(c) {
+          c.enqueue(new TextEncoder().encode(big));
+          c.close();
+        },
+      }),
+      headers: { "content-type": "application/json" },
+      duplex: "half",
+    } as RequestInit);
+    expect(await readJsonBody(streamed, 100)).toEqual({ ok: false, reason: "too_large" });
+    const none = new Request("http://x/api", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+    });
+    expect(await readJsonBody(none, 100)).toEqual({ ok: false, reason: "invalid" });
   });
 });

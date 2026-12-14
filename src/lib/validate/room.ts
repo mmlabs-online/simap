@@ -30,6 +30,11 @@ function name(v: unknown): string | null {
   return n.length >= 1 && n.length <= ROOM_LIMITS.name ? n : null;
 }
 
+/** ROO-01 code check for AI suggestions (LAY-08 phase 3): the cleaned code, or "" when it is not valid. */
+export const cleanRoomCode = (v: unknown): string => code(v) ?? "";
+/** ROO-01 name check for AI suggestions: the cleaned name, or "" when it is not valid. */
+export const cleanRoomName = (v: unknown): string => name(v) ?? "";
+
 /** undefined = invalid; null = cleared (`null` or blank). */
 function optionalText(v: unknown, max: number): string | null | undefined {
   if (v === null) return null;

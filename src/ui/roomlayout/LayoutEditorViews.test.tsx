@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { draftFromLayout } from "@/lib/layout-editor/draft";
 import { apiErrorMessage } from "../copy/api";
 import { layoutAiCopy } from "../copy/layout-ai";
+import { planImageCopy } from "../copy/plan-image";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import type { AiButtonState } from "@/lib/layout-editor/ai-gate";
 import { catalogPalette, seatSetPalette } from "@/lib/layout-editor/palette";
@@ -112,6 +113,13 @@ describe("editor views", () => {
         {...over}
       />,
     );
+  it("EditorToolbar floor plan toggle: absent without plan; aria-pressed true/false", () => {
+    expect(toolbar()).not.toContain(planImageCopy.show);
+    const on = toolbar({ plan: { shown: true, onToggle: noop } });
+    expect(on).toContain(planImageCopy.show);
+    expect(on).toContain('aria-pressed="true"');
+    expect(toolbar({ plan: { shown: false, onToggle: noop } })).toContain('aria-pressed="false"');
+  });
   const aiToolbar = (state: AiButtonState) =>
     toolbar({ ai: { state, onOpen: noop, onSettings: noop, onRetry: noop } });
   const ai = layoutAiCopy.button;

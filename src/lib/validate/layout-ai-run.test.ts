@@ -25,11 +25,32 @@ describe("cleanAiPrompt", () => {
 
 describe("parseAiPromptBody", () => {
   it("accepts only { prompt }", () => {
-    expect(parseAiPromptBody({ prompt: " hi " })).toEqual({ ok: true, prompt: "hi" });
+    expect(parseAiPromptBody({ prompt: " hi " })).toEqual({
+      ok: true,
+      prompt: "hi",
+      imageVersion: null,
+    });
     for (const b of [{}, { prompt: "x", extra: 1 }, null, [], "x", JSON.parse('{"__proto__":1}')]) {
       expect(parseAiPromptBody(b)).toEqual({ ok: false, field: "body" });
     }
     expect(parseAiPromptBody({ prompt: "" })).toEqual({ ok: false, field: "prompt" });
+  });
+  it("accepts an optional integer imageVersion from 1 to 2^31-1", () => {
+    expect(parseAiPromptBody({ prompt: "x", imageVersion: 3 })).toEqual({
+      ok: true,
+      prompt: "x",
+      imageVersion: 3,
+    });
+    expect(parseAiPromptBody({ prompt: "x", imageVersion: 2147483647 }).ok).toBe(true);
+    for (const v of ["3", 0, -1, 1.5, 2147483648, null]) {
+      expect(parseAiPromptBody({ prompt: "x", imageVersion: v })).toEqual({
+        ok: false,
+        field: "imageVersion",
+      });
+    }
+  });
+  it("refuses { imageVersion } without a prompt as body", () => {
+    expect(parseAiPromptBody({ imageVersion: 3 })).toEqual({ ok: false, field: "body" });
   });
 });
 
@@ -71,7 +92,12 @@ describe("parseAiGenerateBody", () => {
   const ID = "0b3f2c1e-5d4a-4b8e-9c7a-1f2e3d4c5b6a";
   const fail = (field: string) => ({ ok: false, field });
   it("accepts { runId } with an empty tried", () => {
-    expect(parseAiGenerateBody({ runId: ID })).toEqual({ ok: true, runId: ID, tried: [] });
+    expect(parseAiGenerateBody({ runId: ID })).toEqual({
+      ok: true,
+      runId: ID,
+      tried: [],
+      imageVersion: null,
+    });
   });
   it("refuses an extra key, a missing runId, an array body and a __proto__ key as body", () => {
     for (const b of [
@@ -103,6 +129,18 @@ describe("parseAiGenerateBody", () => {
       ok: true,
       runId: ID,
       tried: ["a b", "phòng", "x".repeat(200), "Bàn chữ U"],
+      imageVersion: null,
     });
+  });
+  it("imageVersion is optional with the same type rules", () => {
+    expect(parseAiGenerateBody({ runId: ID, imageVersion: 7 })).toEqual({
+      ok: true,
+      runId: ID,
+      tried: [],
+      imageVersion: 7,
+    });
+    for (const v of ["7", 0, 1.5, 2147483648, null]) {
+      expect(parseAiGenerateBody({ runId: ID, imageVersion: v })).toEqual(fail("imageVersion"));
+    }
   });
 });

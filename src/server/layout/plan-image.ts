@@ -108,6 +108,52 @@ export async function readPlanImage(
   return { ok: true, value: { kind: "bytes", bytes: rows[0].bytes, mime: meta[0].mime, etag } };
 }
 
+export type PlanImageForAi = {
+  version: number;
+  mediaType: "image/png" | "image/jpeg";
+  width: number;
+  height: number;
+  sha256: Buffer;
+  bytes: Buffer;
+};
+
+/**
+ * LAY-08 phase 2: the room's plan image for an AI run, only when its `version` is the one asked for (else null: no
+ * image, another version, or another org's room). One statement, so bytes, sha256 and size come from one snapshot.
+ * The bytes go to the provider only; callers never log or store them.
+ */
+export async function loadPlanImageForAi(
+  db: Query,
+  scope: OrgScope,
+  roomId: string,
+  version: number,
+): Promise<PlanImageForAi | null> {
+  const { rows } = await orgQuery<{
+    version: number;
+    mime: string;
+    width: number;
+    height: number;
+    sha256: Buffer;
+    bytes: Buffer;
+  }>(
+    db,
+    scope,
+    `select version, mime, width, height, sha256, bytes from room_plan_image
+       where org_id = $1 and room_id = $2 and version = $3`,
+    [roomId, version],
+  );
+  const r = rows[0];
+  if (!r || (r.mime !== "image/png" && r.mime !== "image/jpeg")) return null;
+  return {
+    version: r.version,
+    mediaType: r.mime,
+    width: r.width,
+    height: r.height,
+    sha256: r.sha256,
+    bytes: r.bytes,
+  };
+}
+
 /**
  * Save the opacity (shared by the org's Admins, last write wins). `version` tracks the bytes, so it does not change
  * here; no audit row and no realtime notice (spec: opacity changes are not audited).

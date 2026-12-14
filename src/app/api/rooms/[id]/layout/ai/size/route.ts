@@ -35,7 +35,14 @@ export const POST = withAuth<{ id: string }>(
     if (!pool) return apiError(503, "unavailable");
     const limit = await takeAiCall(pool, ctx.scope, "size");
     if (!limit.ok) return aiRateLimited(limit.retryAfterS);
-    const r = await suggestRoomSize(pool, ctx.scope, { sub: ctx.sub }, id, v.prompt, req.signal);
+    const r = await suggestRoomSize(
+      pool,
+      ctx.scope,
+      { sub: ctx.sub },
+      id,
+      { prompt: v.prompt, imageVersion: v.imageVersion },
+      req.signal,
+    );
     if (r.ok) return Response.json(r.value, { headers: NO_STORE });
     if (r.code === "ai_prompt_invalid") {
       return withBody({ error: { code: r.code, reason: r.reason, runId: r.runId } }, 422);
