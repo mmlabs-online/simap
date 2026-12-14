@@ -33,6 +33,8 @@ export function useLayoutAiRun(i: {
   api: LayoutAiApi;
   editor: { state: EditorState; dispatch: (a: EditorAction) => void };
   onReload: ReloadRoom;
+  /** The room's floor plan image, if any. */
+  planImage: { version: number } | null;
 }) {
   const [s, dispatch] = useReducer(aiDialogReducer, initialAiDialog);
   const [phase, setPhase] = useState<{ key: string; n: 0 | 1 | 2 }>({ key: "", n: 0 });
@@ -73,7 +75,14 @@ export function useLayoutAiRun(i: {
       onReload: () => propsRef.current.onReload(),
     });
     return {
-      open: () => dispatch({ type: "open" }),
+      open: () =>
+        dispatch({
+          type: "open",
+          image: propsRef.current.planImage
+            ? { version: propsRef.current.planImage.version }
+            : null,
+        }),
+      toggleImage: () => dispatch({ type: "toggleImage" }),
       close: (opts?: { reload?: boolean }) => runClose(deps(), opts),
       stop: () => runStop(deps()),
       editPrompt: (text: string) => dispatch({ type: "editPrompt", text }),

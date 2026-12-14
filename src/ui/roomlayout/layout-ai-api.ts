@@ -88,11 +88,16 @@ export function createLayoutAiApi(
     `/api/rooms/${encodeURIComponent(roomId)}/layout/ai/${tail}`;
 
   return {
-    suggestSize: (roomId: string, prompt: string, signal?: AbortSignal) =>
+    suggestSize: (
+      roomId: string,
+      prompt: string,
+      signal?: AbortSignal,
+      imageVersion?: number | null,
+    ) =>
       call<AiSizeResponse>(
         path(roomId, "size"),
         "POST",
-        { prompt },
+        typeof imageVersion === "number" ? { prompt, imageVersion } : { prompt },
         waits.size,
         signal,
         readAiSizeResponse,
@@ -115,13 +120,17 @@ export function createLayoutAiApi(
       ),
     generate: (
       roomId: string,
-      req: { runId: string; tried: readonly string[] },
+      req: { runId: string; tried: readonly string[]; imageVersion?: number | null },
       signal?: AbortSignal,
     ) =>
       call<AiGenerateResponse>(
         path(roomId, "generate"),
         "POST",
-        { runId: req.runId, tried: req.tried.slice(-AI_TRIED_MAX) },
+        {
+          runId: req.runId,
+          tried: req.tried.slice(-AI_TRIED_MAX),
+          ...(typeof req.imageVersion === "number" ? { imageVersion: req.imageVersion } : {}),
+        },
         waits.generate,
         signal,
         readAiGenerateResponse,

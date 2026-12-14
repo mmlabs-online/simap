@@ -58,7 +58,12 @@ export async function runSubmitPrompt(d: AiRunDeps): Promise<void> {
   const { token, signal } = call;
   try {
     d.dispatch({ type: "submitPrompt", token });
-    const r = await d.api.suggestSize(d.roomId, s.prompt, signal);
+    const r = await d.api.suggestSize(
+      d.roomId,
+      s.prompt,
+      signal,
+      s.useImage && s.image ? s.image.version : null,
+    );
     if (token !== d.lock.token) return;
     if (r.ok) d.dispatch({ type: "sizeOk", token, res: r.value });
     else d.dispatch({ type: "failed", token, error: aiErrorFor("size", r) });
@@ -129,7 +134,15 @@ export async function runDraw(d: AiRunDeps): Promise<void> {
   try {
     d.dispatch({ type: "draw", token });
     // The size run's id, never an option's: the server accepts only an ok size run.
-    const r = await d.api.generate(d.roomId, { runId: s.runId, tried: triedForRequest(s) }, signal);
+    const r = await d.api.generate(
+      d.roomId,
+      {
+        runId: s.runId,
+        tried: triedForRequest(s),
+        ...(s.imageVersion !== null ? { imageVersion: s.imageVersion } : {}),
+      },
+      signal,
+    );
     if (token !== d.lock.token) return;
     if (!r.ok) {
       d.dispatch({ type: "failed", token, error: aiErrorFor("generate", r) });

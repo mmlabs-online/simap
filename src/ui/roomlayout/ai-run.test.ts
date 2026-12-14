@@ -160,6 +160,26 @@ async function toResult(h: H) {
 }
 
 describe("ai-run sequencer", () => {
+  it("sends the image version on size and generate when checked, omits it when not, and keeps the size run's snapshot", async () => {
+    const h = harness();
+    h.s = { ...h.s, image: { version: 5 }, useImage: true };
+    await toReady(h);
+    expect(h.size.list[0].args[3]).toBe(5);
+    h.s = { ...h.s, useImage: false };
+    const p = runDraw(h.d);
+    expect(h.gen.list[0].args[1]).toMatchObject({ imageVersion: 5 });
+    h.gen.list[0].resolve({ ok: true, value: genRes() });
+    await p;
+    const u = harness();
+    u.s = { ...u.s, image: { version: 5 }, useImage: false };
+    await toReady(u);
+    expect(u.size.list[0].args[3]).toBeNull();
+    const q = runDraw(u.d);
+    expect(u.gen.list[0].args[1]).not.toHaveProperty("imageVersion");
+    u.gen.list[0].resolve({ ok: true, value: genRes() });
+    await q;
+  });
+
   it("submitPrompt: submitPrompt{token:1}, suggestSize with the prompt unchanged, then sizeOk", async () => {
     const h = harness();
     const p = runSubmitPrompt(h.d);

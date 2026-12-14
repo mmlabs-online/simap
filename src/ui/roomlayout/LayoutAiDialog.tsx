@@ -12,16 +12,22 @@ import {
   type AiErrorKey,
 } from "@/lib/layout-editor/ai-dialog";
 import { AI_PROMPT_MAX } from "@/lib/layout-ai/api";
+import type { AiProvider } from "@/lib/ai-settings";
 import { LAYOUT_LIMITS } from "@/lib/validate/layout";
 import { Button } from "../Button";
-import { layoutAiCopy } from "../copy/layout-ai";
-import { DialogField, DialogTextarea, EntityFormDialog } from "../EntityFormDialog";
+import { layoutAiCopy, providerName } from "../copy/layout-ai";
+import { DialogCheckbox, DialogField, DialogTextarea, EntityFormDialog } from "../EntityFormDialog";
 import { LayoutAiResult } from "./LayoutAiResult";
 import type { LayoutAiActions } from "./useLayoutAiRun";
 
 const copy = layoutAiCopy;
 const NOTE = "text-label font-normal text-text-secondary";
-const SETTINGS_ERRORS: readonly AiErrorKey[] = ["key_invalid", "not_configured", "invalid_model"];
+const SETTINGS_ERRORS: readonly AiErrorKey[] = [
+  "key_invalid",
+  "not_configured",
+  "invalid_model",
+  "image_unsupported",
+];
 
 type Props = {
   s: AiDialogState;
@@ -29,6 +35,10 @@ type Props = {
   actions: LayoutAiActions;
   onReload: () => void;
   onSettings: () => void;
+  /** The org AI provider, for the privacy line. */
+  provider?: AiProvider | null;
+  /** Blob URL of the room's floor plan image, once loaded. */
+  imagePreviewUrl?: string | null;
 };
 
 function statusText(s: AiDialogState, waitPhase: 0 | 1 | 2): string {
@@ -40,7 +50,15 @@ function statusText(s: AiDialogState, waitPhase: 0 | 1 | 2): string {
 }
 
 /** The "Generate with AI" dialog: one `EntityFormDialog` for every step. Model text is rendered as text only. */
-export function LayoutAiDialog({ s, waitPhase, actions, onReload, onSettings }: Props) {
+export function LayoutAiDialog({
+  s,
+  waitPhase,
+  actions,
+  onReload,
+  onSettings,
+  provider = null,
+  imagePreviewUrl = null,
+}: Props) {
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const widthRef = useRef<HTMLInputElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -139,6 +157,27 @@ export function LayoutAiDialog({ s, waitPhase, actions, onReload, onSettings }: 
             {copy.prompt.counter(count)}
             {atLimit ? ` ${copy.prompt.limit}` : ""}
           </p>
+          {s.image && (
+            <div className="flex flex-col gap-2">
+              {imagePreviewUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={imagePreviewUrl}
+                  alt={copy.image.alt}
+                  className="max-h-40 w-full rounded-md border border-border object-contain"
+                />
+              )}
+              <DialogCheckbox
+                label={copy.image.use}
+                checked={s.useImage}
+                disabled={step === "sizing"}
+                onChange={actions.toggleImage}
+              />
+              {s.useImage && provider && (
+                <p className={NOTE}>{copy.image.privacy(providerName(provider))}</p>
+              )}
+            </div>
+          )}
         </div>
       )}
 

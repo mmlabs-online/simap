@@ -71,6 +71,24 @@ describe("layout AI client contract", () => {
     expect(bodyOf(g.calls[0])).toEqual({ runId: RUN, tried: ["3", "4", "5", "6", "7"] });
   });
 
+  it("bodies carry imageVersion only when given; a 409 plan_image_changed is read as the code", async () => {
+    const { api, calls } = fake(() => json(sizeBody));
+    await api.suggestSize(ROOM, "hello", undefined, 3);
+    await api.suggestSize(ROOM, "hello", undefined, null);
+    expect(bodyOf(calls[0])).toEqual({ prompt: "hello", imageVersion: 3 });
+    expect(bodyOf(calls[1])).toEqual({ prompt: "hello" });
+    const g = fake(() => json(generateBody));
+    await g.api.generate(ROOM, { runId: RUN, tried: [], imageVersion: 3 });
+    await g.api.generate(ROOM, { runId: RUN, tried: [], imageVersion: null });
+    expect(bodyOf(g.calls[0])).toEqual({ runId: RUN, tried: [], imageVersion: 3 });
+    expect(bodyOf(g.calls[1])).toEqual({ runId: RUN, tried: [] });
+    const e = fake(() => json({ error: { code: "plan_image_changed" } }, 409));
+    expect(await e.api.suggestSize(ROOM, "x", undefined, 3)).toMatchObject({
+      ok: false,
+      code: "plan_image_changed",
+    });
+  });
+
   it("encodes the room id in the path", async () => {
     const { api, calls } = fake(() => json(sizeBody));
     await api.suggestSize("a/b c", "x");

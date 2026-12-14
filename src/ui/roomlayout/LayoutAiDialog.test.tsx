@@ -19,6 +19,7 @@ const actions = {
   close: noop,
   stop: noop,
   editPrompt: noop,
+  toggleImage: noop,
   editSize: noop,
   useMin: noop,
   changePrompt: noop,
@@ -284,5 +285,53 @@ describe("LayoutAiDialog", () => {
     expect(html).toContain("Phòng họp 12 chỗ");
     expect(html).toContain("Phòng-A-01");
     expect(render(state("prompt"))).toContain("phòng họp 12 chỗ");
+  });
+});
+
+describe("floor plan image option", () => {
+  const withImage = (over: Partial<AiDialogState> = {}) =>
+    state("prompt", { image: { version: 2 }, useImage: true, ...over });
+  const renderWith = (s: AiDialogState, provider: "anthropic" | "gemini" | null) =>
+    renderToStaticMarkup(
+      <LayoutAiDialog
+        s={s}
+        waitPhase={0}
+        actions={actions}
+        onReload={noop}
+        onSettings={noop}
+        provider={provider}
+        imagePreviewUrl="blob:plan"
+      />,
+    );
+
+  it("shows the preview, a checked box and the provider line", () => {
+    const claude = renderWith(withImage(), "anthropic");
+    expect(claude).toContain('src="blob:plan"');
+    expect(claude).toContain(copy.image.alt);
+    expect(claude).toContain(copy.image.use);
+    expect(claude).toMatch(/type="checkbox"[^>]*checked/);
+    expect(claude).toContain(copy.image.privacy("Claude"));
+    expect(renderWith(withImage(), "gemini")).toContain(copy.image.privacy("Gemini"));
+  });
+
+  it("is hidden without an image, and after the prompt step", () => {
+    expect(renderWith(state("prompt"), "anthropic")).not.toContain(copy.image.use);
+    expect(renderWith(withImage({ step: "size" }), "anthropic")).not.toContain(copy.image.use);
+  });
+
+  it("disables the box while sizing and renders the prefilled prompt", () => {
+    const html = renderWith(withImage({ step: "sizing", prompt: "Lay out it" }), "gemini");
+    expect(html).toMatch(/type="checkbox"[^>]*disabled/);
+    expect(html).toContain("Lay out it");
+  });
+
+  it("plan_image_changed shows the message and Reload room; image_unsupported shows the Settings button", () => {
+    const changed = render(withImage({ error: { key: "plan_image_changed" } }));
+    expect(changed).toContain(copy.errors.plan_image_changed);
+    expect(changed).toContain(copy.reload);
+    const unsupported = render(withImage({ error: { key: "image_unsupported" } }));
+    expect(unsupported).toContain("could not use the floor plan image");
+    expect(unsupported).toContain(copy.button.settingsLink);
+    expect(unsupported).not.toContain(copy.reload);
   });
 });
