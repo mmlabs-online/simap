@@ -146,8 +146,8 @@ needs to show.
 | WardrobeItem | org, slot (top / outfit / headwear / face; hand later, with status hand props, D156), name (unique within the slot, case- and space-insensitive), art (bundled sprite key or uploaded sheet file reference), hair mode (headwear: full / trim / hidden), recolourable (yes/no), order, hidden (yes/no), licence confirmed by and at (uploads) | VIS-06, VIS-07 (D137). Bundled starter items seeded per org; Admin uploads belong to their org and are worn only there. Free to wear, unless the points shop (PTS-09, D160) gives the item a price (optional, whole points ≥ 1; empty = free); a priced item is worn only after a WardrobeUnlock. Never deleted. |
 | OrgAiSetting | org (one per org), provider (`anthropic` / `gemini`), model, key ciphertext, key IV, key version, key last 4, updated by, updated at | BYOK AI setting for LAY-08 (D111, D117). The key is encrypted with the current keyring key (`org_id` as AAD), never returned (only last 4) and never logged. No row, or a key that cannot be decrypted = feature off for the org. |
 | OrgSeason (SHL-04, SHL-06) | org (one per org), season key (optional; empty = off), effects (set of effect keys switched on, e.g. snowfall, season cursor; SHL-06), updated by, updated at | Seasonal colour theme and effect switches of the org (SHL-04, D146; SHL-06, Ming 2026-12-07); table `org_settings`. No end date (OQ-103). The season key and effect keys are plain text checked against the season list in code at the API, not a DB enum, so adding a season needs no migration (effects shape: OQ-127). No row, empty key or a key no longer in the list = no season and no effects; an effect counts only if the current season defines it. Not used for authorization. |
-| AiLayoutRun | org, room, actor (Identity `sub`), prompt (≤ 2,000 chars), provider, model, step (`size` / `layout`), outcome (`ok` / `prompt_invalid` / `provider_error` / `bad_output`), reason, summary, image sha256 / width / height (optional, LAY-08 phase 2), created at | One row per AI generation attempt (LAY-08, D115); keeps the prompt outside the audit `meta`, which SYS-03 keeps small. One audit row (`ai_layout.generated` / `ai_layout.refused`) points to it by id. Kept indefinitely like audit (D38). The image columns are set when the run sent the room's plan image; the image bytes are never kept in the run (OQ-238). |
-| Room plan image (LAY-08 phase 2, D121) | org, room (one per room), media type (`image/png` / `image/jpeg`), width, height, size in bytes, sha256, bytes, opacity (0–100, step 10, default 40), version, uploaded by (Identity `sub`), uploaded at | Admin-only reference image: background in the layout editor and optional AI input (OQ-228 to OQ-239). Bytes in Postgres, not Drive (D192 precedent, OQ-229); metadata stripped before storage; at most 2 MB and 2,048 px per side. FK (org, room) → room on delete cascade, so a room delete removes it in the same transaction. Never shown to Managers or Users, never in exports or logs. Expand-only migration. |
+| AiLayoutRun | org, room, actor (Identity `sub`), prompt (≤ 2,000 chars), provider, model, step (`size` / `layout`), outcome (`ok` / `prompt_invalid` / `provider_error` / `bad_output`), reason, summary, image sha256 / width / height (optional, LAY-08 phase 2), created at | One row per AI generation attempt (LAY-08, D115); keeps the prompt outside the audit `meta`, which SYS-03 keeps small. One audit row (`ai_layout.generated` / `ai_layout.refused`) points to it by id. Kept indefinitely like audit (D38). The image columns are set when the run sent the room's plan image; the image bytes are never kept in the run (OQ-238). LAY-08 phase 3 (proposed): a suggest run for a new room is a `size` run recorded against a server-reserved room id before that room exists (`room` has no foreign key); if the room is never created the run stays like a run of a deleted room (OQ-241). No new columns. |
+| Room plan image (LAY-08 phase 2, D121) | org, room (one per room), media type (`image/png` / `image/jpeg`), width, height, size in bytes, sha256, bytes, opacity (0–100, step 10, default 40), version, uploaded by (Identity `sub`), uploaded at | Admin-only reference image: background in the layout editor and optional AI input (OQ-228 to OQ-239). Bytes in Postgres, not Drive (D192 precedent, OQ-229); metadata stripped before storage; at most 2 MB and 2,048 px per side. FK (org, room) → room on delete cascade, so a room delete removes it in the same transaction. Never shown to Managers or Users, never in exports or logs. Expand-only migration. LAY-08 phase 3 (proposed): may also be written in the room's create transaction (version 1); never stored before the room exists (OQ-240). |
 | AiLayoutLease | org, room, lease id, actor (Identity `sub`), started at, expires at | D114 server check (D191): at most one AI run per room at a time. Ephemeral, one row per room; it expires on its own, and release deletes only the matching lease id. |
 | Group | org, name (unique), colour | Label only. |
 | Project | org, code (unique), name | Label only. |
@@ -259,6 +259,9 @@ depend on a 🟡 open decision link to their open question. "Manager+" means Man
 - [ ] Deleting a room deletes its chat messages, their chat images (by cascade, PRE-08 *Images*, D192), its read
   states and its room plan image (by cascade, LAY-08 phase 2) in the same transaction (PRE-08). Nothing is left to remove after the commit.
 - [ ] A disabled room (ROO-03) can be edited and deleted like any other room.
+- [ ] (Proposed, LAY-08 phase 3) An Admin can also create a room from a floor plan: the AI prefills code, name and
+  grid size, and the Admin confirms the same ROO-01 fields, validated by the same validators, before anything is
+  created.
 
 **ROO-03 Temporarily disable a room** (Admin; D96, 2026-12-01)
 
@@ -842,7 +845,8 @@ Map items"; the Admin creates new map item kinds on the Map items page. Approved
   confirmation: OQ-117).
 
 **LAY-08 AI layout generation (Admin)** (D110–D117; user 2026-11-30 / 2026-12-01; D112 approved by Ming, D190)
-**Phase 1: text prompt only.** Image input is phase 2 (below). Bring-your-own-key per org (D111): no working AI
+**Phase 1: text prompt only.** Image input is phase 2 (below); a new room from a floor plan is phase 3 (below,
+proposed). Bring-your-own-key per org (D111): no working AI
 setting → the feature is off for that org. Per-org limits on AI calls (D201, amends D114's "no usage quota"): model listing + test 10/min, size check 30/hour, generate at most 2 at once and 50/day; over the limit 429 `ai_rate_limited` with `Retry-After`. One generation per room at a time (D114).
 - [ ] Settings → AI (Admin, clean UI kit, D52): provider (Claude / Gemini), model (listed from the provider with the
   org's key, filtered to models with JSON-schema output; fallback curated list), API key (write-only; shows `…last4`),
@@ -952,6 +956,115 @@ OQ-239 answered at their defaults by Ming 2026-12-13, D200)
 - [ ] Constraints: expand-only migration (R2): a new table and nullable columns on `ai_layout_runs`; the previous
   image ignores both. Auth refusals only from the auth wrapper; domain refusals 409/422 (R7). Without an image,
   phase 1 behaviour is unchanged.
+
+**LAY-08 Phase 3: new room from floor plan** (**proposed, not approved**; Ming's idea 2026-12-14: from the Rooms page
+an Admin uploads a floor plan, the AI suggests the room name and grid size, then the room is created and its layout
+generated in one flow. Ming chose this over "finish phase 2 only" and over "one floor plan → many rooms", which stays
+out of scope. Open questions OQ-240 to OQ-250 carry PM defaults. Builds on phase 2 and depends on SIM-119.6d (image in
+steps 0–2, server) and SIM-119.6e (image option in the Generate dialog); it reuses them and does not duplicate them.)
+
+*Problem.* Today a new room from a plan takes four separate trips: create the room (ROO-01), open the editor, attach
+the plan (phase 2), then run Generate (steps 0–2). The Admin types a code and name the plan often already shows, and
+the size step runs only after the room exists. Phase 3 joins these trips into one dialog without adding a second AI
+pipeline. *Success:* most rooms started this way end with a saved layout (a `room.layout_save` within the same day of
+the `room.create` with `source: "floor_plan"`, from the audit log), and most suggestions are kept (the `kept` flags
+below). No target number yet.
+
+*Flow* (one dialog on `/rooms`, then the existing editor)
+1. **Image and prompt.** The Admin picks a static PNG or JPEG (file picker or drop). The browser downscales and
+   re-encodes it exactly as the phase 2 upload control does (long edge ≤ 2,048 px). The prompt box is prefilled with
+   "Lay out this room following the floor plan image." (editable, 1–2,000 chars, OQ-234). The phase 2 privacy line
+   shows ("The image is sent to <Claude / Gemini> with your prompt."). "Analyse" sends the suggest request.
+2. **Suggest (steps 0–1 for a room that does not exist yet).** The server runs the phase 2 step 0–1 call with the
+   image (SIM-119.6d) on a reserved room id, and the model also suggests a room code and name. The dialog shows code,
+   name, floor, description and size `w × h` with the model's short reason. Every field is editable. Nothing is
+   created yet.
+3. **Confirm.** "Create room and generate" creates the room, its grid size and its plan image in one transaction.
+   Then the browser opens the new room's editor (`/rooms/<code>/edit`), and the Generate dialog (SIM-119.6e) continues
+   from step 2 with the suggest run. No second size call is made. The result loads as an unsaved draft (D110). The
+   Admin saves it by the normal path (LAY-01/02) or asks for "Another option".
+
+*Requirements*
+- [ ] **Who and where** (OQ-248). A "New room from floor plan" button beside "New room" on `/rooms`, for Admins only
+  (D86 grant included). It shows only when the org has a working AI setting, and only on desktop, because the flow ends
+  in the editor, which is desktop only (§8). The server answers 409 `ai_not_configured` when the setting is missing.
+  A Manager or User never sees the button; the endpoints give them 403 from the auth wrapper before any side effect (R7).
+  The normal "New room" form (ROO-01) and the phase 2 upload are unchanged.
+- [ ] **No temporary upload** (OQ-240). Before the room exists the image is never stored. The browser keeps the
+  downscaled bytes in memory and sends them twice: with the suggest request and with the create request. The server
+  applies the phase 2 checks and metadata strip each time (≤ 2 MB, 1–2,048 px per side, header parses; 422
+  `image_too_large` / `image_invalid`), with the same parsers in `src/lib/validate/`. The wire format (JSON with base64
+  or raw body plus fields) is a plan choice, with no new dependency.
+- [ ] **Suggest endpoint** (`POST /api/rooms/plan-suggest`, OQ-241). The body holds the prompt and the image. The
+  server reserves a new room id (UUID) and runs the phase 2 step 0–1 code path with the image (SIM-119.6d), using the
+  empty-room context (no seats, no layout; D113 holds trivially). The output schema of this variant adds `code` and
+  `name`. Step 0 refusals work as today (422 `ai_prompt_invalid` with a short reason; 422 `ai_image_unsupported`).
+  The result is one AI layout run of step `size` recorded against the reserved room id, with the image sha256, width
+  and height (§4), plus the usual `ai_layout.generated` / `ai_layout.refused` audit row. `ai_layout_runs.room_id` has
+  no foreign key, so the run is valid before the room exists. If the room is never created, the run stays like a run
+  of a deleted room. The response returns the reserved room id, the run id, the size, the reason and the cleaned code
+  and name suggestions. No migration.
+- [ ] **Suggestions are only prefill** (OQ-243). The server cleans the model's code and name with the ROO-01
+  validators (`src/lib/validate/room.ts`). Code: trimmed and uppercased, 1–32 chars of `A–Z 0–9 . _ -`. Name: NFC,
+  trimmed, 1–120 chars. A suggestion that fails the check is returned empty, and the Admin types the value. A code
+  already used in the org is returned with `codeTaken: true`. The dialog shows "Already used" (text, not colour
+  alone) and keeps "Create" disabled until the code changes. Names are not unique (ROO-01). The size is clamped to
+  the grid limits (1–64 per side) and to the AI minimum grid (3 × 4). The Admin can edit within those limits. Nothing
+  is created without the Admin's explicit confirm.
+- [ ] **Floor, building, description** (OQ-244). Floor and description are optional ROO-01 fields, shown empty. The
+  AI does not suggest them. There is no building field: a room has `floor` text only (§9).
+- [ ] **Create endpoint** (`POST /api/rooms/from-plan`, OQ-242, OQ-246). The body holds the reserved room id, the run
+  id, code, name, description, floor, `w`, `h` and the image bytes. In one transaction (SYS-02) the server:
+  - checks that the run is an `ok` size run of this org and this actor (Identity `sub`) for that room id, created in
+    the last 60 minutes, and that no room has that id yet. If the run is missing, refused, too old or for someone
+    else, it answers 422 `ai_run_invalid`;
+  - re-checks and strips the image and requires its sha256 to equal the run's. Otherwise it answers 409
+    `plan_image_changed`, and the dialog goes back to step 1;
+  - validates the fields with `validateRoomCreate` (400 `invalid_request`, as `POST /api/rooms`). A duplicate code answers
+    409 `room_code_taken`, checked inside the transaction as ROO-01 does;
+  - inserts the room with the reserved id, its fields and `grid_w` / `grid_h`, then stores the plan image (phase 2
+    `room_plan_image` row, version 1, default opacity 40 %), reusing the ROO-01 create and phase 2 store code.
+  If any step fails, nothing is written. A repeat of the same request after success (double click, re-send) returns
+  200 with the created room and writes nothing more. Rate limits: none beyond D201 (OQ-245).
+- [ ] **Generate** (reuse, OQ-247). The editor opens the SIM-119.6e Generate dialog with the run id handed over by the browser
+  (a plan choice: router state or a one-shot query parameter; the run id is not a secret). The dialog calls the
+  existing `POST /api/rooms/[id]/layout/ai/generate` with that run id and the image version (SIM-119.6d), with "Use the
+  floor plan image" checked. Everything after that is phase 1 and phase 2: the room lease (D114), seat sets, the
+  compiler, rules checks, repair rounds, "Another option", draft and save. Seat reuse has nothing to reuse. The new
+  room's desks create seats with codes from the room counter when the Admin saves (ROO-02, LAY-02).
+- [ ] **Failure and cancel** (OQ-242).
+  - Cancel, close or any failure at steps 1–2 creates nothing. Only the recorded run (and its audit row) remains.
+  - A failed create (validation, taken code, changed image, server error) writes nothing. The dialog keeps the
+    Admin's input. The image is never stored before the room exists, so nothing is left behind.
+  - Once the room exists, it is kept whatever happens next: a generate failure (422/502 AI codes, 429), closing the
+    dialog, leaving the editor without saving. Nothing deletes it automatically. It is a normal empty room with its
+    plan image and grid size. The editor says "Room created. The layout was not generated." with "Try again", which
+    reuses the run id while it is still accepted, and otherwise the normal phase 2 Generate dialog. The Admin may
+    delete the room as usual (ROO-01). The existing unsaved-draft warning applies when leaving the editor.
+- [ ] **Rate limits** (D201, OQ-245). No new limit. The suggest call counts as a **size check** (30 per hour per org),
+  and its lease counts toward **at most 2 at once**, as size leases do (D202). Generate counts toward **50 per day**
+  and 2 at once, as today. Room creation is not an AI call and has no limit. Over a limit the server answers 429
+  `ai_rate_limited` with `Retry-After`. At steps 1–2 nothing has been created; at step 3 the room exists and the
+  failure rule above applies.
+- [ ] **Run records and audit** (OQ-249). There are no new audit actions.
+  - The suggest attempt writes one AI layout run of step `size` and one `ai_layout.generated` /
+    `ai_layout.refused` row. Its entity id is the reserved room id, and its meta adds `newRoom: true`.
+  - The create writes `room.create`, whose meta adds `source: "floor_plan"`, `runId`, the grid `w × h` and
+    `kept: { code, name, size }` (true when the Admin kept the suggestion). It also writes the phase 2
+    `room.plan_image_set` row (width, height, size; no bytes). There is no separate grid-change row: the size is part
+    of the create.
+  - Generate and save write their existing rows (`ai_layout.generated` / `ai_layout.refused`, `room.layout_save`).
+  - The audit-log screen labels such `room.create` rows "New room from floor plan". The phase 2 "with floor plan
+    image" mark shows on the runs.
+- [ ] **Privacy and storage.** Same as phase 2 (OQ-237, OQ-238): the image goes only to the org's own provider with
+  the org's key. It is stored only once the room is created, in `room_plan_image`. It is never in runs, logs, exports
+  or member screens. Image bytes and the prompt never reach logs.
+- [ ] **Out of this phase** (OQ-250): one floor plan → several rooms (Ming, 2026-12-14); PDF or multi-page input;
+  cropping, rotating or marking the image before analysis; AI suggestions for floor or description; saving the
+  generated layout automatically; plans in CSV import (ROO-04); Manager access; mobile.
+- [ ] Constraints: no migration and no new env variable or outbound host. Auth refusals come only from the auth
+  wrapper, before any side effect; domain refusals use 409/422 (R7). All writes are org-scoped (R6). The server
+  enforces the ROO-01 rules and the phase 1/2 rules unchanged.
 
 **Room view (all roles)** (amended by D108)
 - [ ] The read-only room map lives on the check-in view (`/checkin?room=<code>`, PRE-01) for every tier: the saved
@@ -1131,6 +1244,10 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 - [ ] Audit rows are kept indefinitely in v1 (D38).
 - [ ] Admins of the org see an audit-log screen: newest first, filter by actor, entity type and date range,
   paginated (D28).
+- [ ] (Proposed, LAY-08 phase 3) A room created from a floor plan adds no new audit actions. `room.create` meta
+  gains `source: "floor_plan"`, `runId`, the grid size and the `kept` flags, and the screen labels the row "New room
+  from floor plan". The suggest run's `ai_layout.*` row carries `newRoom: true`, and its entity id is the reserved
+  room id (OQ-249).
 
 **SYS-04 Health**
 - [ ] A liveness endpoint (no DB) and a readiness endpoint (DB `select 1`) exist, as in tudocuatui. The compose
@@ -2895,7 +3012,8 @@ check-in time; it shows only the member's own rows, to the member.
   secret comes from the deployment repo's env file, never from the image. `SIMAP_AI_KEYRING` (LAY-08, D117) holds the
   master keys that encrypt per-org AI API keys (ids + keys, first = current); it also comes from the deployment env
   file. Per-org AI API keys are stored encrypted in the DB (D111), not in env. LAY-08 phase 2 (room plan images) adds
-  no env variable and no outbound host: images live in Postgres and go to the providers already listed below.
+  no env variable and no outbound host: images live in Postgres and go to the providers already listed below. LAY-08
+  phase 3 (new room from floor plan, proposed) adds none either.
 - **Database:**
   - Every schema change ships with a reviewed forward-only migration that keeps the previous image working
     (expand/contract). An applied migration is never edited (R2, D3). Rollback = previous image, or fix forward, or
@@ -3951,12 +4069,59 @@ their defaults by Ming on 2026-12-13 (D200).
   or multi-page input, no tracing tools, no member visibility. Alternative: add manual offset and scale handles in this
   phase (better alignment when the plan has margins; more editor work).
 
-New questions get the next free number (OQ-240).
+**New room from floor plan (LAY-08 phase 3, proposed 2026-12-14 from Ming's idea).** Open; each has a PM default.
+They block the phase 3 tickets only.
+
+- **OQ-240 Image before the room exists.** Default: no temporary upload. The browser keeps the downscaled bytes in
+  memory and sends them with the suggest request (not stored) and again with the create request. The server re-checks
+  and strips them each time and stores them only in the create transaction. Alternatives: (a) a temporary upload
+  table with a TTL and cleanup (a new table and an orphan path); (b) create the room first (the Admin types code and
+  name), then attach and run phase 2. Option (b) loses the AI name suggestion Ming asked for.
+- **OQ-241 Run record before the room exists.** Default: the server reserves the new room's id at suggest time and
+  records the `size` run against it (`room_id` has no foreign key, so no migration). An id that is never used leaves a
+  run like a deleted room's. Alternative: make `ai_layout_runs.room_id` nullable and link it at create (an expand
+  migration; the old image's run readers must accept null).
+- **OQ-242 Failure or cancel partway.** Default: nothing is created before the Admin confirms. The create (room, grid
+  size, plan image) is one transaction. After it, the room is kept on any generate failure, cancel or leaving without
+  saving: an empty room with its image and size, with "Try again" in the editor. There is no automatic rollback.
+  Alternative: delete the room automatically when no layout is saved. This is rejected by default: a late delete has
+  side effects after other writes, can race with another Admin, and the generated layout is a draft (D110) anyway.
+- **OQ-243 Suggested code and name.** Default: the AI suggests code, name and size. The server cleans them with the
+  ROO-01 validators: an invalid suggestion comes back empty, and a code already used is flagged "Already used" and
+  blocks "Create" until changed. The final uniqueness check happens in the create transaction (409
+  `room_code_taken`). The Admin always confirms before anything is created. Alternatives: (a) auto-suffix a taken code
+  (`C302-2`), which may mislead; (b) the AI suggests the name only and the Admin always types the code.
+- **OQ-244 Floor, building, description.** Default: floor and description are shown as optional empty fields and the
+  AI does not suggest them. There is no building field (§9: rooms have `floor` text only). Alternative: the AI also
+  suggests floor when the plan shows a floor label.
+- **OQ-245 Rate limits.** Default: no new limit (D201). Suggest counts as a size check (30/hour/org) and its lease
+  toward "2 at once"; generate counts toward 50/day and 2 at once; room creation is not limited. Alternative: a
+  separate "new room" bucket (for example 10/hour), which needs a new counter kind in `ai_call_log`.
+- **OQ-246 How long a suggest run can be used to create.** Default: within 60 minutes, by the same Admin, once (a
+  repeat after success returns the created room). Otherwise 422 `ai_run_invalid`, and the Admin analyses again.
+  Alternatives: no time limit; or 24 hours to match the generate window.
+- **OQ-247 Where generation runs.** Default: after create, the browser opens `/rooms/<code>/edit`, where the
+  SIM-119.6e Generate dialog continues with the suggest run id. The result is an unsaved draft the Admin saves (D110).
+  Alternatives: (a) generate inside the Rooms dialog and save automatically, which departs from D110 and needs a new
+  save path; (b) stop after create and let the Admin press Generate, which costs a second size call.
+- **OQ-248 Who sees the entry.** Default: Admins only (D86 grant included), when the org has a working AI setting,
+  desktop only. Otherwise it is hidden. Alternative: show it disabled with "Set up AI in Settings → AI" when AI is
+  off.
+- **OQ-249 Audit shape.** Default: no new actions. `room.create` meta gains `source: "floor_plan"`, `runId`, grid
+  `w × h` and `kept: { code, name, size }`; `room.plan_image_set` is written as in phase 2; the suggest run's audit row
+  carries `newRoom: true`. Alternative: a new `room.create_from_plan` action (simpler filtering, one more action
+  name to support).
+- **OQ-250 Out of phase 3.** Default: no several rooms from one plan (Ming, 2026-12-14), no PDF or multi-page input,
+  no crop or rotate before analysis, no AI floor or description, no automatic save, no plans in CSV import, no Manager
+  access, no mobile. Alternative: allow crop before analysis (helps plans with wide margins; more UI work).
+
+New questions get the next free number (OQ-251).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-14 | Ming's idea (LAY-08 phase 3, chosen over "finish phase 2 only" and "one floor plan → many rooms"): "New room from floor plan" on `/rooms`, **proposed, not approved**. One dialog: pick a PNG/JPEG and a prefilled prompt; `POST /api/rooms/plan-suggest` runs the phase 2 step 0–1 call with the image against a server-reserved room id, and the AI also suggests code and name (cleaned by the ROO-01 validators, a taken code flagged). The Admin confirms code, name, floor, description and size; `POST /api/rooms/from-plan` creates the room, grid size and plan image in one transaction (image never stored before; sha256 must match the run). Then the editor's SIM-119.6e Generate dialog continues at step 2 with the same run (unsaved draft, D110). Once created the room is kept on failure or cancel; no new rate limit (suggest = size check, D201); no new audit actions (`room.create` meta gains `source`, `runId`, size, `kept`); no migration, env or host. LAY-08 header, ROO-01, §4 AiLayoutRun and Room plan image rows, SYS-03 and §8 Config amended. Depends on SIM-119.6d and SIM-119.6e. OQ-240 to OQ-250 opened with PM defaults. |
 | 2026-12-13 | LAY-08 phase 2 (image input, D20, D121) scoped for SIM-119.6: one Admin-only plan image per room (static PNG/JPEG, browser downscale to ≤ 2,048 px, server ≤ 2 MB, metadata stripped), bytes in a Postgres `room_plan_image` table (D192 precedent), background in the layout editor only ("contain" on the grid, above the floor layer, per-room opacity default 40 %), optional AI input to steps 0–2 loaded server-side by version (409 `plan_image_changed`), Claude image blocks and Gemini `inlineData` through the existing adapters (new 422 `ai_image_unsupported`), runs record the image sha256 and size but never the bytes, set/remove audited. LAY-08 header, §4 AiLayoutRun and new Room plan image row, §8 Config amended. OQ-228 to OQ-239 opened with PM defaults and answered at their defaults by Ming the same day (D200). |
 | 2026-12-11 | D193 (Ming: seated wave ticket, SIM-090.3): PRE-11 `wave` also plays at front seats with seated frames; back and side seats show the emote only. PRE-11 AC 2 and VIS-02 amended. |
 | 2026-12-11 | D192 (Ming: "theo architect, giữ mặc định, tạo ticket và mở PR"): OQ-216 to OQ-227 answered. Architect's view for OQ-218 to OQ-222: static PNG and JPEG only (server ≤ 1 MB and ≤ 2,048 px per side, browser long edge ≤ 1,600 px), header checks and metadata strip in pure code reusing the photo parsers (no `sharp`), no thumbnail (CSS-scaled ≤ 240 px, full size in a dialog), bytes in a Postgres `chat_image` table deleted in the same transaction as unsend, expiry, room disable and room delete (departs from D61 for chat images only; no Drive, no orphans, no `images_unavailable`), one raw-body `POST /api/rooms/[id]/chat/images?requestId=` and `GET /api/rooms/[id]/chat/images/[messageId]`. An image message has no caption in v1: composer text goes as a separate text message right after the image. PM defaults for the rest. PRE-08 *Message body* and *Images*, the push bullet and the image bubble, §4 Chat message row (and a new Chat image row), ROO-01, ROO-03, SYS-03 and NTF-01 chat mention rewritten accordingly. Tickets SIM-202 to SIM-204. |
