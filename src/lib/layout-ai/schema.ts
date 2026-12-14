@@ -122,10 +122,19 @@ export function buildPlanJsonSchema(
   });
 }
 
-export const SIZE_JSON_SCHEMA: JsonSchemaNode = obj("Room size suggestion", {
+const SIZE_PROPERTIES: Record<string, JsonSchemaNode> = {
   valid: { type: "boolean", description: "false when the prompt is not a room description" },
   reason: str(`short reason, at most ${PLAN_LIMITS.textMax} chars`),
   w: int(`total grid width in tiles including walls, 1..${PLAN_LIMITS.gridMax}`),
   h: int(`total grid height in tiles including walls, 1..${PLAN_LIMITS.gridMax}`),
   sizeReason: str(`why this size, at most ${PLAN_LIMITS.textMax} chars`),
+};
+
+export const SIZE_JSON_SCHEMA: JsonSchemaNode = obj("Room size suggestion", SIZE_PROPERTIES);
+
+/** LAY-08 phase 3: the size output plus a room code and name (empty strings when the plan shows none). */
+export const SIZE_NEW_ROOM_JSON_SCHEMA: JsonSchemaNode = obj("New room suggestion", {
+  ...SIZE_PROPERTIES,
+  code: str("room code: 1-32 chars of A-Z 0-9 . _ -, or empty"),
+  name: str("room name, at most 120 chars, or empty"),
 });

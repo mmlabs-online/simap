@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { compilePlan } from "./compile";
-import { readAiGenerateResponse, readAiSizeResponse, readAiSizeSaveResponse } from "./api";
+import {
+  readAiGenerateResponse,
+  readAiPlanSuggestResponse,
+  readAiSizeResponse,
+  readAiSizeSaveResponse,
+} from "./api";
 import { group, testCtx, testPlan } from "./test-catalog";
 
 const ID = "0b3f2c1e-5d4a-4b8e-9c7a-1f2e3d4c5b6a";
@@ -88,5 +93,39 @@ describe("readAiGenerateResponse", () => {
       null,
     ];
     for (const b of bads) expect(readAiGenerateResponse(b)).toBeNull();
+  });
+});
+
+describe("readAiPlanSuggestResponse", () => {
+  const ok = {
+    runId: ID,
+    roomId: "7a1d9e2f-3c4b-4a5d-8e6f-0a1b2c3d4e5f",
+    imageSha256: "ab".repeat(32),
+    code: "C302",
+    name: "Phòng họp",
+    codeTaken: false,
+    w: 12,
+    h: 9,
+    adjusted: false,
+    reason: "ok",
+    sizeReason: "fits",
+  };
+  it("accepts the route body, empty code and name included", () => {
+    expect(readAiPlanSuggestResponse(ok)).toEqual(ok);
+    expect(readAiPlanSuggestResponse({ ...ok, code: "", name: "" })).toMatchObject({ code: "" });
+  });
+  it("rejects a bad id, sha, flag or size", () => {
+    for (const b of [
+      { ...ok, runId: "x" },
+      { ...ok, roomId: 1 },
+      { ...ok, imageSha256: "AB".repeat(32) },
+      { ...ok, imageSha256: "ab" },
+      { ...ok, codeTaken: "no" },
+      { ...ok, w: 0 },
+      { ...ok, code: null },
+      null,
+    ]) {
+      expect(readAiPlanSuggestResponse(b)).toBeNull();
+    }
   });
 });

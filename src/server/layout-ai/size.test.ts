@@ -386,3 +386,94 @@ describe("plan image (LAY-08 phase 2)", () => {
     expect(releaseLease).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("runSizeStep newRoom (LAY-08 phase 3)", () => {
+  const brief = { items: [], seatSets: [] } as never;
+  const go = (res: Res, roomId = "new-room") => {
+    const d = deps(res);
+    const p = runSizeStep(
+      pool as never,
+      scope,
+      actor,
+      { credential: cred(), layoutAi: { suggestSize: d.suggestSize } },
+      { roomId, roomCode: null, newRoom: true, prompt: PROMPT, brief, image: img() },
+      undefined,
+    );
+    return { d, p };
+  };
+  const newRes = (over: Record<string, unknown> = {}): Res => ({
+    ok: true,
+    value: {
+      valid: true,
+      reason: "A room",
+      w: 12,
+      h: 9,
+      sizeReason: "Fits",
+      code: " c-302 ",
+      name: "Phòng họp",
+      ...over,
+    },
+  });
+
+  it("asks for the new-room variant, records the cleaned suggestion and returns it", async () => {
+    const { d, p } = go(newRes());
+    const r = await p;
+    expect((d.suggestSize.mock.calls as unknown[][])[0]![0]).toMatchObject({
+      newRoom: true,
+      image: { width: 400 },
+    });
+    const rec = vi.mocked(recordRun).mock.calls[0]![2];
+    expect(rec).toMatchObject({
+      roomId: "new-room",
+      roomCode: null,
+      outcome: "ok",
+      newRoom: { suggest: { code: "C-302", name: "Phòng họp", w: 12, h: 9 } },
+    });
+    expect(r).toMatchObject({
+      ok: true,
+      runId: RUN,
+      newRoom: { code: "C-302", name: "Phòng họp", w: 12, h: 9, adjusted: false },
+    });
+    expect(loadAiRoomContext).not.toHaveBeenCalled();
+  });
+
+  it("w 2, h 2 is fitted to 3 x 4 (adjusted) and the run stores 3 x 4", async () => {
+    const r = await go(newRes({ w: 2, h: 2 })).p;
+    expect(r).toMatchObject({ ok: true, newRoom: { w: 3, h: 4, adjusted: true } });
+    expect(vi.mocked(recordRun).mock.calls[0]![2].newRoom).toEqual({
+      suggest: { code: "C-302", name: "Phòng họp", w: 3, h: 4 },
+    });
+  });
+
+  it("valid:false -> prompt_invalid run with newRoom and no suggest", async () => {
+    const r = await go({ ok: true, value: { valid: false, reason: "poem" } }).p;
+    expect(r).toMatchObject({ ok: false, status: 422, code: "ai_prompt_invalid", runId: RUN });
+    expect(vi.mocked(recordRun).mock.calls[0]![2]).toMatchObject({
+      outcome: "prompt_invalid",
+      newRoom: { suggest: null },
+    });
+  });
+
+  it("a provider error records newRoom with no suggest; the lease is released", async () => {
+    const r = await go({ ok: false, code: "ai_image_unsupported" }).p;
+    expect(r).toEqual({ ok: false, status: 422, code: "ai_image_unsupported" });
+    expect(vi.mocked(recordRun).mock.calls[0]![2]).toMatchObject({ newRoom: { suggest: null } });
+    expect(releaseLease).toHaveBeenCalledTimes(1);
+  });
+
+  it("existing-room calls carry no newRoom key to the provider input or the run", async () => {
+    const d = deps(validRes);
+    await runSizeStep(
+      pool as never,
+      scope,
+      actor,
+      { credential: cred(), layoutAi: { suggestSize: d.suggestSize } },
+      { roomId: "r1", roomCode: "C1", prompt: PROMPT, brief, image: img() },
+      undefined,
+    );
+    expect(
+      Object.hasOwn((d.suggestSize.mock.calls as unknown[][])[0]![0] as object, "newRoom"),
+    ).toBe(false);
+    expect(Object.hasOwn(vi.mocked(recordRun).mock.calls[0]![2], "newRoom")).toBe(false);
+  });
+});

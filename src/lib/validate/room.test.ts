@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { cleanRoomCode, cleanRoomName } from "./room";
 import { validateRoomCreate, validateRoomPatch } from "./room";
 
 const ok = { code: "C302", name: "Meeting room" };
@@ -125,5 +126,22 @@ describe("validateRoomPatch", () => {
       ok: false,
       field: "seat_counter",
     });
+  });
+});
+
+describe("cleanRoomCode / cleanRoomName (LAY-08 phase 3)", () => {
+  it("code: trimmed and uppercased; invalid, too long or non-string gives empty", () => {
+    expect(cleanRoomCode(" c-302 ")).toBe("C-302");
+    expect(cleanRoomCode("phòng 1")).toBe("");
+    expect(cleanRoomCode("A".repeat(33))).toBe("");
+    expect(cleanRoomCode("A".repeat(32))).toBe("A".repeat(32));
+    for (const v of ["", "  ", null, undefined, 5, {}]) expect(cleanRoomCode(v)).toBe("");
+  });
+  it("name: NFC, trimmed, 1 to 120; invalid or non-string gives empty", () => {
+    expect(cleanRoomName("Pho\u0300ng ho\u0323p")).toBe("Phòng họp".normalize("NFC"));
+    expect(cleanRoomName("  x  ")).toBe("x");
+    expect(cleanRoomName("x".repeat(121))).toBe("");
+    expect(cleanRoomName("x".repeat(120))).toBe("x".repeat(120));
+    for (const v of ["", " ", null, 5]) expect(cleanRoomName(v)).toBe("");
   });
 });

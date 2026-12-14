@@ -1,13 +1,18 @@
 import "server-only";
 import type { CatalogBrief, MinimumDesks, RoomFrame } from "@/lib/layout-ai/types";
 import { briefText } from "@/lib/layout-ai/brief";
-import { buildPlanJsonSchema, SIZE_JSON_SCHEMA } from "@/lib/layout-ai/schema";
+import {
+  buildPlanJsonSchema,
+  SIZE_JSON_SCHEMA,
+  SIZE_NEW_ROOM_JSON_SCHEMA,
+} from "@/lib/layout-ai/schema";
 import {
   PLAN_SYSTEM,
   PLAN_SYSTEM_IMAGE,
   planUserMessage,
   SIZE_SYSTEM,
   SIZE_SYSTEM_IMAGE,
+  SIZE_SYSTEM_NEW_ROOM,
   sizeUserMessage,
 } from "./prompts";
 import type { AiImage, AiProviderPort, AiResult } from "./types";
@@ -25,7 +30,7 @@ type CallOptions = { signal?: AbortSignal; timeoutMs?: number };
 /** Output stays `unknown`: callers parse it with a lib validator. */
 export type LayoutAi = {
   suggestSize(
-    input: { prompt: string; brief: CatalogBrief; image?: AiImageInput },
+    input: { prompt: string; brief: CatalogBrief; image?: AiImageInput; newRoom?: boolean },
     o: CallOptions,
   ): Promise<AiResult<unknown>>;
   /** `enums: false` drops the item-key enums from the schema (the fallback when the provider refuses it). */
@@ -47,21 +52,23 @@ const toAiImage = (i: AiImageInput): AiImage => ({ mediaType: i.mediaType, bytes
 
 export function createLayoutAi(port: AiProviderPort, model: string): LayoutAi {
   return {
-    suggestSize: (input, o) =>
-      port.generateJson({
+    suggestSize: (input, o) => {
+      const newRoom = input.newRoom === true && input.image !== undefined;
+      return port.generateJson({
         model,
-        system: input.image ? SIZE_SYSTEM_IMAGE : SIZE_SYSTEM,
+        system: newRoom ? SIZE_SYSTEM_NEW_ROOM : input.image ? SIZE_SYSTEM_IMAGE : SIZE_SYSTEM,
         user: sizeUserMessage({
           prompt: input.prompt,
           briefText: briefText(input.brief),
           image: input.image && { width: input.image.width, height: input.image.height },
         }),
-        schema: SIZE_JSON_SCHEMA,
+        schema: newRoom ? SIZE_NEW_ROOM_JSON_SCHEMA : SIZE_JSON_SCHEMA,
         maxOutputTokens: SIZE_MAX_OUTPUT_TOKENS,
         timeoutMs: o.timeoutMs ?? SIZE_TIMEOUT_MS,
         signal: o.signal,
         ...(input.image && { image: toAiImage(input.image) }),
-      }),
+      });
+    },
     generatePlan: (input, o) =>
       port.generateJson({
         model,
