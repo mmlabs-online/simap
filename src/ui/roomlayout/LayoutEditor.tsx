@@ -30,10 +30,16 @@ import { draftWarnings } from "@/lib/layout-editor/reachability";
 import { AI_SETTINGS_PATH, roomDetailHref } from "@/lib/nav";
 import { placedArtEntries, type ArtImageEntry } from "@/lib/sprites/item-art";
 import type { SeatSetDto } from "@/lib/seat-sets/types";
-import type { Zoom } from "@/lib/sprites/layout";
+import type { PlanImageMeta, Zoom } from "@/lib/sprites/layout";
 import type { MapView } from "@/lib/sprites/map-view";
+import { PLAN_OPACITY } from "@/lib/validate/plan-image";
+import { planImageCopy } from "../copy/plan-image";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import type { MapItemsState } from "../mapItems/useMapItems";
+import { createOpacitySaver, type OpacitySaver } from "../plan-image/opacity-saver";
+import type { PlanImageApi } from "../plan-image/plan-image-api";
+import { preparePlanImage, planImageErrorMessage } from "../plan-image/prepare";
+import { usePlanImage } from "../plan-image/usePlanImage";
 import type { SeatsApi } from "../seats/seats-api";
 import type { CatalogImages } from "./catalog-images";
 import { EditorCanvas } from "./EditorCanvas";
@@ -43,6 +49,7 @@ import { EditorToolbar } from "./EditorToolbar";
 import { EditorWarnings } from "./EditorWarnings";
 import { EditorStatusLine, LeaveDialog, SaveErrorBanner } from "./EditorViews";
 import { FloorPicker } from "./FloorPicker";
+import { FloorPlanPanel, type FloorPlanBusy } from "./FloorPlanPanel";
 import { Palette, PlacePanel } from "./Palette";
 import { ShortcutList } from "./ShortcutList";
 import type { LayoutAiApi } from "./layout-ai-api";
@@ -51,6 +58,7 @@ import { useAtlas } from "./useAtlas";
 import type { ReloadRoom } from "./ai-run";
 import { useLayoutAiRun } from "./useLayoutAiRun";
 import { useLeaveGuard } from "./useLeaveGuard";
+import { usePlanVisible } from "./usePlanVisible";
 
 type Props = {
   view: MapView;
@@ -58,6 +66,8 @@ type Props = {
   roomCode: string;
   seatsApi: SeatsApi;
   aiApi: LayoutAiApi;
+  /** The room's plan image calls (LAY-08 phase 2); without it the editor has no Floor plan control. */
+  planImageApi?: PlanImageApi;
   /** The org's AI setting (the button gate). */
   aiSetting: AiSettingHook;
   catalogImages?: CatalogImages;
@@ -78,6 +88,7 @@ export function LayoutEditor({
   roomCode,
   seatsApi,
   aiApi,
+  planImageApi,
   aiSetting,
   catalogImages,
   palette,
@@ -121,6 +132,91 @@ export function LayoutEditor({
     [state.palette, state.layoutItems, floorSprite],
   );
   const { atlas } = useAtlas();
+
+  // The plan image background is not part of the layout: its state lives here, outside the reducer and the draft.
+  const [planMeta, setPlanMeta] = useState<PlanImageMeta | null>(view.planImage ?? null);
+  const [opacity, setOpacity] = useState<number>(view.planImage?.opacity ?? PLAN_OPACITY.default);
+  const [planBusy, setPlanBusy] = useState<FloorPlanBusy>(null);
+  const [planError, setPlanError] = useState<string | null>(null);
+  const [planNotice, setPlanNotice] = useState<string | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const planShown = usePlanVisible();
+  const planImg = usePlanImage(planImageApi, roomId, planMeta?.version ?? null);
+  const saverRef = useRef<OpacitySaver | null>(null);
+  const savedOpacity = useRef(planMeta?.opacity ?? null);
+  savedOpacity.current = planMeta?.opacity ?? null;
+  useEffect(() => saverRef.current?.seed(planMeta?.opacity ?? null), [planMeta?.opacity]);
+  useEffect(() => {
+    if (!planImageApi) return;
+    const saver = createOpacitySaver({
+      save: (id, n) =>
+        planImageApi
+          .setOpacity(id, n)
+          .then((r) => (r.ok ? { ok: true as const, meta: r.value } : r)),
+      onSaved: (m) => setPlanMeta((prev) => (prev ? { ...prev, opacity: m.opacity } : prev)),
+      onFailed: (_code, last) => {
+        if (last !== null) setOpacity(last);
+        setPlanError(planImageCopy.errors.opacity);
+      },
+    });
+    saver.seed(savedOpacity.current);
+    saverRef.current = saver;
+    return () => {
+      saver.dispose();
+      saverRef.current = null;
+    };
+  }, [planImageApi]);
+  const uploadPlan = async (file: File) => {
+    if (!planImageApi || planBusy) return;
+    setPlanBusy("upload");
+    setPlanError(null);
+    setPlanNotice(null);
+    try {
+      const prepared = await preparePlanImage(file);
+      if (!prepared.ok) {
+        setPlanError(planImageErrorMessage(prepared.code));
+        return;
+      }
+      const r = await planImageApi.put(roomId, prepared.bytes, prepared.mime);
+      if (!r.ok) {
+        setPlanError(planImageErrorMessage(r.code));
+        return;
+      }
+      setPlanMeta(r.value);
+      setOpacity(r.value.opacity);
+      planShown.show();
+      setPlanNotice(planImageCopy.saved);
+    } finally {
+      setPlanBusy(null);
+    }
+  };
+  const removePlan = async () => {
+    if (!planImageApi || planBusy) return;
+    setPlanBusy("remove");
+    setPlanError(null);
+    setPlanNotice(null);
+    try {
+      const r = await planImageApi.remove(roomId);
+      // A 404 means it is already gone.
+      if (r.ok || r.code === "not_found") {
+        setPlanMeta(null);
+        setPlanNotice(planImageCopy.removed);
+      } else {
+        setPlanError(planImageErrorMessage(r.code));
+      }
+    } finally {
+      setPlanBusy(null);
+      setConfirmRemove(false);
+    }
+  };
+  const planSource = planImg.status === "ready" ? planImg.source : null;
+  const planPaint = useMemo(
+    () =>
+      planMeta && planShown.shown && planSource
+        ? { source: planSource, width: planMeta.width, height: planMeta.height, opacity }
+        : null,
+    [planMeta, planShown.shown, planSource, opacity],
+  );
   const seatArt = useMemo(
     () => draftSeatArt(state.history.present, seatSets.items),
     [state.history.present, seatSets.items],
@@ -279,6 +375,7 @@ export function LayoutEditor({
         onBack={() => guard.request(backHref)}
         onUndo={() => dispatch({ type: "undo" })}
         onSave={() => void save()}
+        plan={planMeta ? { shown: planShown.shown, onToggle: planShown.toggle } : undefined}
         ai={{
           state: aiState,
           onOpen: ai.actions.open,
@@ -315,6 +412,7 @@ export function LayoutEditor({
           seatArt={seatArt}
           items={artItems}
           specs={state.specs}
+          plan={planPaint}
         />
         <div className="flex flex-col gap-4">
           <PlacePanel
@@ -367,6 +465,27 @@ export function LayoutEditor({
             catalogImages={catalogImages}
             onPick={(sprite) => dispatch({ type: "floor", sprite })}
           />
+          {view.planImage !== undefined && planImageApi && (
+            <FloorPlanPanel
+              meta={planMeta}
+              image={planImg}
+              shown={planShown.shown}
+              opacity={opacity}
+              busy={planBusy}
+              error={planError}
+              notice={planNotice}
+              confirmRemove={confirmRemove}
+              onPick={(file) => void uploadPlan(file)}
+              onOpacity={(n) => {
+                setOpacity(n);
+                setPlanError(null);
+                saverRef.current?.change(roomId, n);
+              }}
+              onAskRemove={() => setConfirmRemove(true)}
+              onCancelRemove={() => setConfirmRemove(false)}
+              onRemove={() => void removePlan()}
+            />
+          )}
           <ShortcutList />
         </div>
       </div>
