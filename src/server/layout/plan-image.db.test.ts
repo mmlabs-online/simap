@@ -4,7 +4,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addMember, addRoom, addSeat, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
 import { deleteRoom } from "@/server/rooms/rooms";
 import { getRoomLayout } from "./layout";
-import { readPlanImage, removePlanImage, setPlanImage, setPlanOpacity } from "./plan-image";
+import {
+  loadPlanImageForAi,
+  readPlanImage,
+  removePlanImage,
+  setPlanImage,
+  setPlanOpacity,
+} from "./plan-image";
 
 let pool: pg.Pool;
 beforeAll(async () => {
@@ -233,5 +239,30 @@ describe("room plan image (db)", () => {
     for (const tier of ["manager", "user"] as const) {
       expect("planImage" in (await get(tier))).toBe(false);
     }
+  });
+});
+
+describe("loadPlanImageForAi (db)", () => {
+  it("a matching version returns bytes, media type, size and the sha256 of the bytes; other versions and no image give null", async () => {
+    const w = await world();
+    expect(await loadPlanImageForAi(pool, w.scope, w.roomId, 1)).toBeNull();
+    const i = img();
+    ok(await setPlanImage(pool, w.scope, w.sub, w.roomId, i));
+    const got = await loadPlanImageForAi(pool, w.scope, w.roomId, 1);
+    expect(got).toMatchObject({ version: 1, mediaType: "image/png", width: 40, height: 30 });
+    expect(got!.bytes.equals(i.bytes)).toBe(true);
+    expect(got!.sha256).toHaveLength(32);
+    expect(got!.sha256.toString("hex")).toBe(sha(i.bytes));
+    expect(await loadPlanImageForAi(pool, w.scope, w.roomId, 2)).toBeNull();
+    ok(await setPlanImage(pool, w.scope, w.sub, w.roomId, img(2)));
+    expect(await loadPlanImageForAi(pool, w.scope, w.roomId, 1)).toBeNull();
+    expect((await loadPlanImageForAi(pool, w.scope, w.roomId, 2))!.version).toBe(2);
+  });
+
+  it("another org's scope with this room's id gets null", async () => {
+    const w = await world();
+    ok(await setPlanImage(pool, w.scope, w.sub, w.roomId, img()));
+    const other = newOrg();
+    expect(await loadPlanImageForAi(pool, other.scope, w.roomId, 1)).toBeNull();
   });
 });

@@ -53,8 +53,27 @@ function show(v: unknown): string {
   return s.length > META_VALUE_MAX ? `${s.slice(0, META_VALUE_MAX - 1)}…` : s;
 }
 
-/** `meta` as text pairs for display; null or non-object -> none. */
-export function metaEntries(meta: Record<string, unknown> | null): [string, string][] {
+const isAiRun = (action: string) =>
+  action === "ai_layout.generated" || action === "ai_layout.refused";
+
+/** The caption of an AI layout run that sent the room's plan image (LAY-08 phase 2); else null. */
+export function aiRunImageNote(
+  action: string,
+  meta: Record<string, unknown> | null,
+): string | null {
+  return isAiRun(action) && meta !== null && typeof meta === "object" && meta.image === true
+    ? auditCopy.withPlanImage
+    : null;
+}
+
+/** `meta` as text pairs for display; null or non-object -> none. The `image` flag of AI runs is shown as a caption. */
+export function metaEntries(
+  meta: Record<string, unknown> | null,
+  action?: string,
+): [string, string][] {
   if (meta === null || typeof meta !== "object") return [];
-  return Object.entries(meta).map(([k, v]) => [k, show(v)]);
+  const hideImage = action !== undefined && isAiRun(action);
+  return Object.entries(meta)
+    .filter(([k]) => !(hideImage && k === "image"))
+    .map(([k, v]) => [k, show(v)]);
 }
