@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REWORK |
+| State | DONE |
 | Priority | P3 |
 | Size | S |
 | Areas | ui |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 2 |
 | Created | 2026-12-13 |
-| Claimed by | claude@2026-12-14T02:49Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -50,3 +50,8 @@ When the room has a floor-plan image, the Generate with AI dialog shows a previe
 - Plan approved (2026-12-14, batch 2026-12-14-1); Merge approved (2026-12-14, batch 2026-12-14-1). Ming: "duyệt hết, theo mặc định; cho merge cả 5" — batch questions at their defaults (D204).
 
 ## Handoff
+
+### 2026-12-14T04:50Z — batch 2026-12-14-1 — DONE
+- Attempt 1 REWORK (no upload in the Generate dialog); attempt 2 PASS (dialog upload via the editor's uploadPlan). Checks: fmt/tc/layers 2308/test 9468/build green.
+- Nits: preview URL duck-typed from planImg.source.src; stray eslint-disable; uploadError shared with panel planError; no LayoutEditor render test.
+- Agent calls: consult ux+frontend, planner, implementer x2, reviewer x2.
