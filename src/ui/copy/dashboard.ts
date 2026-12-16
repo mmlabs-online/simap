@@ -30,4 +30,37 @@ export const dashboardCopy = {
     moreSeats: (n: number) => `+${n} more`,
     moreMembers: (n: number) => `+${n} more ${n === 1 ? "member" : "members"}`,
   },
+  usage: {
+    heading: "Seat usage",
+    rangeLabel: "Range",
+    ranges: { 30: "30 days", 90: "90 days", 365: "365 days" },
+    roomLabel: "Room",
+    allRooms: "All rooms",
+    roomOption: (code: string, name: string) => `${code} · ${name}`,
+    roomsTruncated: (shown: number, total: number) => `The list shows ${shown} of ${total} rooms.`,
+    assigned: "Assigned seats",
+    total: "Total seats",
+    chartLabel: (range: number, scope: string) => `Seat usage chart, last ${range} days, ${scope}`,
+    noDataBefore: (date: string) => `No data before ${date}`,
+    empty: "No seat history yet.",
+    noSeats: "No seats in this range.",
+    loading: "Loading seat usage",
+    summary: (s: {
+      range: number;
+      scope: string;
+      last: string;
+      lastAssigned: number;
+      lastTotal: number;
+      percent: number;
+      peak: number;
+      peakDay: string;
+    }) =>
+      `Last ${s.range} days, ${s.scope}. On ${s.last}, ${s.lastAssigned} of ${s.lastTotal} seats assigned (${s.percent}%). Peak: ${s.peak} assigned on ${s.peakDay}.`,
+    disabledDays: (n: number) => `The room was disabled on ${n} ${n === 1 ? "day" : "days"}.`,
+    tableToggle: "Show data as a table",
+    tableCaption: "Seat usage by day",
+    columns: { day: "Date", assigned: "Assigned seats", total: "Total seats", rate: "Occupancy" },
+    noDataCell: "No data",
+    disabledCell: "Disabled",
+  },
 } as const;

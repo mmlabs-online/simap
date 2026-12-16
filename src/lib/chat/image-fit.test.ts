@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { JPEG_QUALITIES } from "@/lib/photo-crop";
-import { fitChatImage, fitSize, thumbBox, thumbSize } from "./image-fit";
+import { fitChatImage, fitLongEdge, fitSize, thumbBox, thumbSize } from "./image-fit";
 
 const bytes = (n: number) => new Uint8Array(n);
 const MB = 1_048_576;
@@ -32,6 +32,13 @@ describe("thumbBox", () => {
     expect(thumbBox(300, 3000)).toEqual({ width: 24, aspectRatio: "24 / 240" });
     expect(thumbBox(1, 5000)).toEqual({ width: 1, aspectRatio: "1 / 240" });
     expect(thumbBox(240, 240)).toEqual({ width: 240, aspectRatio: "240 / 240" });
+  });
+});
+
+describe("fitLongEdge", () => {
+  it("uses the given max", () => {
+    expect(fitLongEdge(4096, 1024, 2048)).toEqual({ width: 2048, height: 512 });
+    expect(fitLongEdge(800, 600, 2048)).toEqual({ width: 800, height: 600 });
   });
 });
 

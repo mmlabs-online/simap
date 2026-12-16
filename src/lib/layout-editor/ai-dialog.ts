@@ -12,6 +12,9 @@ import type { Draft } from "./types";
 export const AI_OPTION_CAP = 5;
 export const AI_TEXT_MAX = 200;
 
+/** Prompt that is filled in when the room has a floor plan image and the box is empty (LAY-08 phase 2). */
+export const AI_IMAGE_PROMPT = "Lay out this room following the floor plan image.";
+
 export type AiStep = "prompt" | "sizing" | "size" | "confirming" | "ready" | "drawing" | "result";
 
 export const AI_ERROR_KEYS = [
@@ -28,6 +31,8 @@ export const AI_ERROR_KEYS = [
   "rate_limited",
   "out_of_bounds",
   "layout_stale",
+  "plan_image_changed",
+  "image_unsupported",
   "size_unknown",
   "size_saved_reload_failed",
   "seats_changed",
@@ -47,6 +52,8 @@ export type AiFailure = {
   code: string;
   reason?: string;
   runId?: string;
+  /** The offending body field of a 400 `invalid_request` (floor plan create). */
+  field?: string;
   min?: { w: number; h: number };
 };
 
@@ -73,6 +80,12 @@ export type AiDialogState = {
   open: boolean;
   step: AiStep;
   prompt: string;
+  /** The room's floor plan image when the dialog opened (its version), else null. */
+  image: { version: number } | null;
+  /** The "Use the floor plan image" box (checked by default when there is an image). */
+  useImage: boolean;
+  /** The image version the size run was made with; Draw sends the same one. Null: no image. */
+  imageVersion: number | null;
   /** The size run's id; reused by every Draw (the server keeps it for 24 h). */
   runId: string | null;
   suggestion: { reason: string; sizeReason: string; adjusted: boolean } | null;
@@ -95,6 +108,9 @@ export const initialAiDialog: AiDialogState = {
   open: false,
   step: "prompt",
   prompt: "",
+  image: null,
+  useImage: false,
+  imageVersion: null,
   runId: null,
   suggestion: null,
   room: null,
@@ -109,7 +125,15 @@ export const initialAiDialog: AiDialogState = {
 };
 
 export type AiDialogAction =
-  | { type: "open" }
+  | { type: "open"; image?: { version: number } | null }
+  | {
+      type: "resume";
+      runId: string;
+      imageVersion: number;
+      room: { w: number; h: number; minW: number; minH: number; layoutVersion: number };
+    }
+  | { type: "toggleImage" }
+  | { type: "setImage"; image: { version: number } | null }
   | { type: "close" }
   | { type: "editPrompt"; text: string }
   | { type: "submitPrompt"; token: number }
@@ -197,6 +221,8 @@ const SIMPLE: Record<string, AiErrorKey> = {
   ai_run_in_progress: "run_in_progress",
   ai_rate_limited: "rate_limited",
   layout_stale: "layout_stale",
+  plan_image_changed: "plan_image_changed",
+  ai_image_unsupported: "image_unsupported",
   size_unknown: "size_unknown",
   invalid_request: "invalid_request",
   not_found: "not_found",
@@ -223,6 +249,7 @@ export function aiErrorFor(phase: "size" | "confirm" | "generate", f: AiFailure)
 /** Errors that a reload of the room fixes. */
 export const reloadable = (key: AiErrorKey): boolean =>
   key === "layout_stale" ||
+  key === "plan_image_changed" ||
   key === "size_unknown" ||
   key === "size_saved_reload_failed" ||
   key === "seats_changed" ||
@@ -248,7 +275,7 @@ function failedStep(s: AiDialogState, error: AiUiError): AiDialogState {
     return { ...base, step: "prompt", runId: null, suggestion: null, room: null };
   }
   if (s.step === "confirming") return { ...base, step: "size" };
-  if (error.key === "run_expired") {
+  if (error.key === "run_expired" || error.key === "image_unsupported") {
     return { ...base, step: "prompt", runId: null, suggestion: null, room: null };
   }
   return { ...base, step: s.options.length > 0 ? "result" : "ready" };
@@ -257,15 +284,45 @@ function failedStep(s: AiDialogState, error: AiUiError): AiDialogState {
 export function aiDialogReducer(s: AiDialogState, a: AiDialogAction): AiDialogState {
   const busy = isBusy(s);
   switch (a.type) {
-    case "open":
-      return s.open ? s : { ...initialAiDialog, prompt: s.prompt, open: true };
+    case "open": {
+      if (s.open) return s;
+      const image = a.image ?? null;
+      const prompt = image && s.prompt.trim() === "" ? AI_IMAGE_PROMPT : s.prompt;
+      return { ...initialAiDialog, prompt, image, useImage: image !== null, open: true };
+    }
+    case "resume":
+      // A floor plan suggest run made before the room existed (SIM-119.7c): continue at step 2, the size is saved.
+      if (s.open) return s;
+      return {
+        ...initialAiDialog,
+        open: true,
+        step: "ready",
+        prompt: AI_IMAGE_PROMPT,
+        image: { version: a.imageVersion },
+        useImage: true,
+        imageVersion: a.imageVersion,
+        runId: a.runId,
+        room: { ...a.room },
+      };
+    case "toggleImage": {
+      if (s.step !== "prompt" || !s.image) return s;
+      const useImage = !s.useImage;
+      const prompt = useImage && s.prompt.trim() === "" ? AI_IMAGE_PROMPT : s.prompt;
+      return { ...s, useImage, prompt, error: null };
+    }
+    case "setImage": {
+      if (!s.open || s.step !== "prompt") return s;
+      const prompt = a.image && s.prompt.trim() === "" ? AI_IMAGE_PROMPT : s.prompt;
+      return { ...s, image: a.image, useImage: a.image !== null, prompt, error: null };
+    }
     case "close":
       return s.step === "confirming" ? s : { ...initialAiDialog, prompt: s.prompt };
     case "editPrompt":
       return s.step === "prompt" ? { ...s, prompt: a.text, error: null } : s;
     case "submitPrompt":
       if (busy || s.step !== "prompt" || !promptOk(s.prompt)) return s;
-      return { ...s, step: "sizing", token: a.token, error: null };
+      const imageVersion = s.useImage && s.image ? s.image.version : null;
+      return { ...s, step: "sizing", imageVersion, token: a.token, error: null };
     case "sizeOk": {
       if (s.step !== "sizing" || a.token !== s.token) return s;
       const { res } = a;
@@ -404,3 +461,18 @@ export function planDraftApply(i: {
     },
   };
 }
+
+/** The editor opened from a new room's floor plan analysis (SIM-119.7c): the run to retry and whether a draft came. */
+export type FromPlan = { runId: string | null; drafted: boolean };
+
+/** Next `FromPlan` after the dialog state changed: drafted once an option exists; the run is dropped once it expired. */
+export function fromPlanAfter(prev: FromPlan | null, s: AiDialogState): FromPlan | null {
+  if (prev === null) return null;
+  const runId = s.error?.key === "run_expired" ? null : prev.runId;
+  const drafted = prev.drafted || s.options.length > 0;
+  return runId === prev.runId && drafted === prev.drafted ? prev : { runId, drafted };
+}
+
+/** "Room created. The layout was not generated." shows while no draft came and the dialog is closed. */
+export const showFromPlanNotice = (fp: FromPlan | null, s: AiDialogState): boolean =>
+  fp !== null && !fp.drafted && !s.open;

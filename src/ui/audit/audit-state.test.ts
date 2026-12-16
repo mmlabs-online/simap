@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { actionLabel } from "../copy/audit";
-import { actorLabel, canViewAudit, formatAuditTime, metaEntries, toApiFilter } from "./audit-state";
+import {
+  actorLabel,
+  aiRunImageNote,
+  canViewAudit,
+  formatAuditTime,
+  metaEntries,
+  toApiFilter,
+} from "./audit-state";
 
 describe("audit-state", () => {
   it("canViewAudit: admin true; manager, user, null session false", () => {
@@ -43,9 +50,26 @@ describe("audit-state", () => {
     expect(long.length).toBe(80);
     expect(long.endsWith("…")).toBe(true);
   });
+  it("aiRunImageNote: only ai_layout runs with image:true get the label; metaEntries drops image for them", () => {
+    const label = "with floor plan image";
+    expect(aiRunImageNote("ai_layout.generated", { image: true })).toBe(label);
+    expect(aiRunImageNote("ai_layout.refused", { image: true })).toBe(label);
+    expect(aiRunImageNote("ai_layout.generated", {})).toBeNull();
+    expect(aiRunImageNote("ai_layout.generated", { image: false })).toBeNull();
+    expect(aiRunImageNote("ai_layout.generated", null)).toBeNull();
+    expect(aiRunImageNote("room.update", { image: true })).toBeNull();
+    expect(metaEntries({ step: "size", image: true }, "ai_layout.generated")).toEqual([
+      ["step", "size"],
+    ]);
+    expect(metaEntries({ image: true }, "room.update")).toEqual([["image", "true"]]);
+    expect(metaEntries({ image: true })).toEqual([["image", "true"]]);
+  });
   it("actionLabel: room.create known; unknown 'seat.assign' -> raw string", () => {
     expect(actionLabel("room.create")).toBe("Created a room");
     expect(actionLabel("seat.assign")).toBe("seat.assign");
     expect(actionLabel("constructor")).toBe("constructor");
+    expect(actionLabel("room.create", { source: "floor_plan" })).toBe("New room from floor plan");
+    expect(actionLabel("room.create", null)).toBe("Created a room");
+    expect(actionLabel("room.update", { source: "floor_plan" })).toBe("Updated a room");
   });
 });

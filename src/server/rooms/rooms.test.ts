@@ -107,7 +107,7 @@ describe("createRoom", () => {
     expect(s[1]).toMatch(/^insert into rooms/);
     expect(s[2]).toMatch(/^insert into audit_log/);
     expect(s.at(-1)).toBe("commit");
-    expect(t.calls[1]![1]).toEqual([scope.orgId, "C302", "Meeting", null, null]);
+    expect(t.calls[1]![1]).toEqual([scope.orgId, "C302", "Meeting", null, null, null, null, null]);
     expect(t.calls[2]![1]).toEqual([
       scope.orgId,
       ACTOR,

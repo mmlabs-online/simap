@@ -19,14 +19,14 @@ type GrantTier = "manager" | "admin";
 export type GrantLimits = {
   perGrantCap: number;
   weeklyBudget: number | null;
-  /** Deprecated alias of `weeklyBudget` for tabs loaded before D208. */
+  /** Deprecated alias of `weeklyBudget` for tabs loaded before D209. */
   monthlyBudget: number | null;
   used: number | null;
   remaining: number | null;
 };
 
 /**
- * The grantor's grant and mission rows in the UTC+7 ISO week (PTS-03, OQ-136, D208); a reversal never changes it (no
+ * The grantor's grant and mission rows in the UTC+7 ISO week (PTS-03, OQ-136, D209); a reversal never changes it (no
  * refund). The earn months are an index prefilter; the sum is clamped to the integer ceiling.
  */
 export async function usedInWeek(db: Db, scope: OrgScope, sub: string, now: Date): Promise<number> {

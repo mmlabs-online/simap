@@ -30,7 +30,7 @@ export function grantErrorAction(r: Refusal): ErrorAction {
           ...(remaining !== undefined ? { remaining } : {}),
         };
       }
-      // "monthly" = the code of a previous server during rollout (D208).
+      // "monthly" = the code of a previous server during rollout (D209).
       if (r.limit === "weekly" || r.limit === "monthly") {
         return {
           kind: "inline",

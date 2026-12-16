@@ -115,7 +115,7 @@ describe("admin points routes", () => {
     const view = { settings: POINTS_DEFAULTS, updatedAt: null, updatedBy: null };
     vi.mocked(savePointsSettings).mockResolvedValue(view);
     const ok = await SETTINGS_PUT(req("/x", "PUT", POINTS_DEFAULTS), ctx);
-    // the deprecated alias rides along (D208)
+    // the deprecated alias rides along (D209)
     expect([ok.status, await ok.json()]).toEqual([
       200,
       { ...view, settings: withLegacyBudgetKey(POINTS_DEFAULTS) },

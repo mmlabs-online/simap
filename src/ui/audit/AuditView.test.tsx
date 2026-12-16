@@ -93,6 +93,26 @@ describe("AuditView", () => {
     expect(html).not.toContain("null");
     expect(html).not.toContain("undefined");
   });
+  it("an ai_layout row with meta.image shows the floor plan image label and no image key", () => {
+    const html = render({
+      items: [
+        entry({ id: "1", action: "ai_layout.generated", meta: { step: "size", image: true } }),
+        entry({ id: "2", action: "ai_layout.generated", meta: { step: "size" } }),
+      ],
+    });
+    expect(html.match(/with floor plan image/g)).toHaveLength(1);
+    expect(html).not.toContain("image: true");
+  });
+  it("a room.create row with meta.source floor_plan shows New room from floor plan", () => {
+    const html = render({
+      items: [
+        entry({ id: "1", action: "room.create", meta: { code: "C1", source: "floor_plan" } }),
+        entry({ id: "2", action: "room.create", meta: { code: "C2" } }),
+      ],
+    });
+    expect(html.match(/New room from floor plan/g)).toHaveLength(1);
+    expect(html).toContain("Created a room");
+  });
   it("meta containing <script> is escaped", () => {
     const html = render({
       items: [entry({ id: "1", meta: { note: "<script>alert(1)</script>" } })],

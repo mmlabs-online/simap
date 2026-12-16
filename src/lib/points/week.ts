@@ -12,7 +12,7 @@ export type WeekWindow = {
   to: string;
 };
 
-/** The UTC+7 ISO week (Monday to Sunday) of an instant (D208). Fixed offset, no DST (D35). Throws on an invalid Date. */
+/** The UTC+7 ISO week (Monday to Sunday) of an instant (D209). Fixed offset, no DST (D35). Throws on an invalid Date. */
 export function weekWindowUtc7(now: Date): WeekWindow {
   const t = now.getTime();
   if (Number.isNaN(t)) throw new RangeError("weekWindowUtc7: invalid Date");

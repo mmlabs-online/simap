@@ -264,10 +264,13 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-212 | Own test for the token check in the AI dialog's manual reload (runReload) | MERGED | P3 | XS | ui | SIM-211 | none | 1 | 2026-12-12 |
 | BUG-028 | AI dialog stays stuck on "Saving size" when the room reload after a saved size fails | MERGED | P3 | S | ui, ux | — | none | 0 | 2026-12-11 |
 | SIM-119.6 | Room plan image storage and API (LAY-08 phase 2) | MERGED | P3 | M | db, api, security | SIM-119.5b | plan-approval | 1 | 2026-12-13 |
-| SIM-119.6b | Plan image background in the layout editor | BACKLOG | P3 | M | ui, ux | SIM-119.6 | none | 0 | 2026-12-13 |
+| SIM-119.6b | Plan image background in the layout editor | MERGED | P3 | M | ui, ux | SIM-119.6 | none | 1 | 2026-12-14 |
 | SIM-119.6c | Image input in the AI provider adapters | MERGED | P3 | S | api, security | SIM-119.5b | none | 1 | 2026-12-13 |
-| SIM-119.6d | Plan image in AI layout steps 0–2 (server) | BACKLOG | P3 | M | db, api, security | SIM-119.6, SIM-119.6c | plan-approval | 0 | 2026-12-13 |
-| SIM-119.6e | Plan image option in the Generate with AI dialog | BACKLOG | P3 | S | ui | SIM-119.6b, SIM-119.6d | none | 0 | 2026-12-13 |
+| SIM-119.6d | Plan image in AI layout steps 0–2 (server) | MERGED | P3 | M | db, api, security | SIM-119.6, SIM-119.6c | plan-approval | 1 | 2026-12-14 |
+| SIM-119.6e | Plan image option in the Generate with AI dialog | MERGED | P3 | S | ui | SIM-119.6b, SIM-119.6d | none | 2 | 2026-12-13 |
+| SIM-119.7 | New-room suggestion from a floor plan (server) | MERGED | P3 | M | api, security, architecture | SIM-119.6d | plan-approval | 2 | 2026-12-14 |
+| SIM-119.7b | Create a room from a floor plan in one transaction (server) | MERGED | P3 | M | api, security | SIM-119.7, SIM-119.6 | plan-approval | 1 | 2026-12-14 |
+| SIM-119.7c | "New room from floor plan" dialog on Rooms | MERGED | P3 | M | ui, ux | SIM-119.7b, SIM-119.6e | none | 1 | 2026-12-14 |
 | SIM-140.4 | Map items: create and duplicate API for new item kinds | BACKLOG | P2 | M | api, security | SIM-140.3 | none | 0 | 2026-12-06 |
 | SIM-140.5 | Map items page: New item and Duplicate | BACKLOG | P2 | M | ui, ux | SIM-140.4 | none | 0 | 2026-12-06 |
 | SIM-140.6 | AI layout (LAY-08) offers Admin-created items | MERGED | P3 | S | architecture | SIM-140.3, SIM-119.3, SIM-119.4 | none | 1 | 2026-12-13 |
@@ -282,10 +285,10 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-091 | Find a colleague on the room map | MERGED | P3 | S | ui, ux | — | none | 2 | 2026-12-08 |
 | SIM-099 | Playwright end-to-end smoke suite in CI | BACKLOG | P3 | M | architecture | — | none | 0 | 2026-12-02 |
 | SIM-094 | Bulk import rooms and seats from CSV: parse, dry run and apply API | MERGED | P3 | M | api, security | — | none | 1 | 2026-12-13 |
-| SIM-094.2 | Import rooms page: template download, upload, preview with row errors, confirm | BACKLOG | P3 | M | ui, ux | SIM-094 | none | 0 | 2026-12-03 |
+| SIM-094.2 | Import rooms page: template download, upload, preview with row errors, confirm | MERGED | P3 | M | ui, ux | SIM-094 | none | 1 | 2026-12-03 |
 | SIM-120 | Write per-seat `seat.*` audit rows on every seat-changing path | MERGED | P3 | M | api, security | — | none | 1 | 2026-12-13 |
-| SIM-098 | Seat-usage history API rebuilt from the audit log | BACKLOG | P3 | M | architecture, api, db | SIM-120 | none | 0 | 2026-12-03 |
-| SIM-098.2 | Dashboard seat-usage trend chart for Manager+ | BACKLOG | P3 | M | ui, ux | SIM-098 | none | 0 | 2026-12-03 |
+| SIM-098 | Seat-usage history API rebuilt from the audit log | MERGED | P3 | M | architecture, api, db | SIM-120 | none | 1 | 2026-12-03 |
+| SIM-098.2 | Dashboard seat-usage trend chart for Manager+ | MERGED | P3 | M | ui, ux | SIM-098 | none | 2 | 2026-12-03 |
 | BUG-012 | A long display name of very wide glyphs breaks the Members list row and avatar | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-03 |
 | SIM-132 | Simplify the chat emoji picker to one emoji grid (no search, no tabs) | MERGED | P3 | S | ui, ux | SIM-100 | none | 1 | 2026-12-04 |
 | GAME-001 | Character renderer core: layers, head anchors, palette remap, mirroring, fallback | MERGED | P2 | M | architecture, ui | — | none | 1 | 2026-12-03 |
@@ -309,6 +312,14 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-019 | Characters page: Items section | MERGED | P3 | S | ui | GAME-015, GAME-017 | none | 2 | 2026-12-04 |
 | GAME-020 | Contract migration: drop the index look (slice 1: copy + stop using pixel_look) | MERGED | P3 | M | db | GAME-018 | plan-approval | 1 | 2026-12-05 |
 | GAME-020.1 | Drop members.pixel_look | BACKLOG | P3 | S | db | GAME-020, M-G5 | plan-approval | 0 | 2026-12-05 |
+| GAME-036 | Tolerate unknown wardrobe slots and look keys | BACKLOG | P2 | S | api, architecture | — | none | 0 | 2026-12-16 |
+| GAME-037 | Pet slot: widen the wardrobe slot check and seed 4 starter pets | BACKLOG | P2 | M | db, security, architecture | GAME-036, M-G7 | plan-approval | 0 | 2026-12-16 |
+| GAME-038 | Draw the 4 starter pets | BACKLOG | P2 | M | ui | — | none | 0 | 2026-12-16 |
+| GAME-039 | Equip a pet: look key, shop unlock and picker Pet section | BACKLOG | P2 | M | api, ui, ux, security | GAME-037, GAME-038 | none | 0 | 2026-12-16 |
+| GAME-040 | Pets at rest on the room maps: beside the chair, sleep and zzz | BACKLOG | P2 | M | ui, ux, architecture | GAME-039 | none | 0 | 2026-12-16 |
+| GAME-041 | Pets follow their owner on the check-in map | BACKLOG | P2 | M | ui, architecture | GAME-040 | none | 0 | 2026-12-16 |
+| GAME-042 | Hearts when someone clicks a pet | BACKLOG | P3 | S | ui, ux | GAME-041 | none | 0 | 2026-12-16 |
+| GAME-043 | Admin-uploaded pets | BACKLOG | P3 | M | api, ui, ux, security | GAME-038, GAME-039 | none | 0 | 2026-12-16 |
 | GAME-021 | Wardrobe slot templates and sheet validator | MERGED | P3 | S | architecture, ui | GAME-003, GAME-017 | none | 2 | 2026-12-05 |
 | GAME-022 | Wardrobe upload API | MERGED | P3 | M | db, api, security | GAME-021 | plan-approval | 1 | 2026-12-05 |
 | GAME-022.1 | Wardrobe sheet replace API | MERGED | P3 | S | api, security | GAME-022 | none | 1 | 2026-12-05 |
@@ -409,7 +420,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-032 | Music lounge modal too narrow (rows wrap to 5–6 lines), no queue search | DONE | P2 | S | ui, ux | — | none | 0 | 2026-12-16 |
 | BUG-033 | Map name-tag presence dot colours wrong (online should be green, away grey) | DONE | P1 | XS | ui | — | plan-approval | 0 | 2026-12-16 |
 | BUG-034 | Layout editor palette: decoration items have no preview image (only seats do) | DONE | P2 | XS | ui | — | none | 0 | 2026-12-16 |
-| SIM-213 | Cookie limits per week (pair limit, Manager budget) and no min/max on limit settings | REWORK | P2 | M | db, api, ui | — | plan-approval | 1 | 2026-12-16 |
+| SIM-213 | Cookie limits per week (pair limit, Manager budget) and no min/max on limit settings | DONE | P2 | M | db, api, ui | — | plan-approval | 1 | 2026-12-16 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
@@ -422,3 +433,5 @@ SIM-095 dropped (D120, CSV stays the only export). SIM-092 dropped (D159, duplic
 SIM-153…SIM-161 are the music room (spec PRE-13 to PRE-15, D173, D174); SIM-182…SIM-187 add member uploads, delete and the 15 MB limit (D177); Ming put them ahead of the points tickets SIM-145…SIM-149 (2026-12-08).
 
 GAME-001…GAME-023 are the visual overhaul track (spec VIS, D134–D143): they ran on `feature/change-game-ui` (D142) until the track merged into `main` (#289); from GAME-020.1 on they branch from and PR into `main` (D144).
+
+GAME-036…GAME-043 are pets (spec VIS-08, D208): GAME-036 (tolerance) must be live in production before GAME-037 (M-G7); GAME-042/043 are phase 2.

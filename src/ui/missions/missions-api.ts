@@ -180,7 +180,7 @@ export function createMissionsApi(fetcher: ApiFetch) {
         status: res.status,
       };
       if (e.limit === "per_grant") out.limit = e.limit;
-      // "monthly" = the code of a previous server during rollout (D208).
+      // "monthly" = the code of a previous server during rollout (D209).
       else if (e.limit === "weekly" || e.limit === "monthly") out.limit = "weekly";
       if (isNum(e.cap)) out.cap = e.cap;
       if (isNum(e.remaining) || e.remaining === null) out.remaining = e.remaining as number | null;

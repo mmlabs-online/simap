@@ -11,7 +11,7 @@ export type GrantLimitResult =
 
 /**
  * PTS-03 / OQ-136: a grant against the per-grant cap and, for a Manager, the weekly budget (`usedThisWeek` = the
- * grantor's grant and mission rows in the UTC+7 ISO week, D208). `tier` is the verified token tier, never a stored member column
+ * grantor's grant and mission rows in the UTC+7 ISO week, D209). `tier` is the verified token tier, never a stored member column
  * (D127); the D86 super-admin arrives as `admin`.
  */
 export function checkGrantLimit(a: {

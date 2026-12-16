@@ -12,7 +12,7 @@
 - Cause: `adminGrantCap` can now be up to 2147483647 (`src/lib/validate/points.ts:111`, `src/lib/points/limits.ts:25`). A Manager can do the same if an Admin raises the Manager cap and budget.
 - Risk: one grant of 2147483647 plus any other earned row for that member pushes the sum past `integer`; Postgres fails with 22003. That member's balance read returns 500 (cannot buy or pay); `RANKING_SQL` sums across the whole org, so the ranking returns 500 for every member of the org for that month. Not self-healing; only an Admin reversal clears it. Plausible trigger: an Admin typing a huge number to mean "unlimited".
 - No data leak: `withAuth` returns a generic 500 and logs only the SQLSTATE (`src/server/http/with-auth.ts:115-118`). DoS / integrity, not a leak.
-- Fix, pick one: (a) overflow-safe sums (`::bigint` + safe-integer parse in JS, or clamp like `usedInWeek` at `src/server/points/grants.ts:37`) with a DB test (grant 2147483647 + 1 check-in, balance and ranking still work); (b) a sane upper bound on the per-grant caps (e.g. 1,000,000) — cuts against D208, Ming decides. (a) is in scope as a fix to the regression and keeps D208.
+- Fix, pick one: (a) overflow-safe sums (`::bigint` + safe-integer parse in JS, or clamp like `usedInWeek` at `src/server/points/grants.ts:37`) with a DB test (grant 2147483647 + 1 check-in, balance and ranking still work); (b) a sane upper bound on the per-grant caps (e.g. 1,000,000) — cuts against D209, Ming decides. (a) is in scope as a fix to the regression and keeps D209.
 
 🟢 **2. Org scoping (R6) is fine.** `usedInWeek` (`grants.ts:32-43`) goes through `orgQuery` with `org_id` from the token and `actor = ctx.sub`; mission approval budget (`missions.ts:578-581`) uses the same helper under `lockGrantor` (541); kudos `countPair` unchanged except the window; no cross-org query; tier from the verified token; admin settings GET/PUT keep `{ tier: "admin" }` (`src/app/api/admin/points/settings/route.ts:23,44`); no 401/403 after a side effect (R7).
 
@@ -28,7 +28,7 @@
 - Rollback after values above the old maximums breaks the old member Cookie rules reader (already in the plan for the PR text).
 
 ### Follow-ups (out of scope)
-- If (b) is chosen, Ming records the cap bound as an amendment to D208.
+- If (b) is chosen, Ming records the cap bound as an amendment to D209.
 - Harden the sums in `balance.ts` and `ranking.ts` anyway.
 
 ## Attempt 2
@@ -45,7 +45,7 @@
 🟢 **4. R6/R7 unchanged, no leaks.** Both queries via `orgQuery` with `org_id = $1` (ranking join `m.org_id = $1`); `memberId` from the verified member; cross-org test (`ranking.db.test.ts:217-227`) and DTO keys (229-241) unchanged; no new logging, error paths or 401/403.
 
 ### Notes (no change needed)
-- A balance above 2147483647 shows as 2147483647 (display only; reachable only through D208's unbounded caps). Mention in the PR.
+- A balance above 2147483647 shows as 2147483647 (display only; reachable only through D209's unbounded caps). Mention in the PR.
 
 ### Follow-ups
 - The attempt 1 follow-up "harden the sums in balance.ts and ranking.ts" is done by this commit.

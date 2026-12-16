@@ -387,7 +387,14 @@ The app never migrates.
   0-100 in steps of 10 default 40, `version` default 1, `uploaded_by` the Identity `sub` with no FK). Inline checks on
   the new empty table, no NOT VALID split. Expand-only; the previous image ignores the table. Rollback note: no
   downgrade; a later migration may drop it.
-- Cookie limits per week (SIM-213, D208, `20261216100000_points_limits_weekly.sql`): relaxes the `points_settings`
+- AI run plan image (SIM-119.6d, LAY-08 phase 2, D200, OQ-238, `20261214090000_ai_layout_runs_image.sql` and
+  `20261214090100_ai_layout_runs_image_validate.sql`): `ai_layout_runs` gains nullable `image_sha256` (bytea),
+  `image_width` and `image_height` (integer) and `ai_layout_runs_image_check` (all three null, or all three set with a
+  32-byte sha256 and 1-2,048 sizes; explicit `is not null` terms so a partial row cannot pass on NULL). Two files, as
+  for `chat_images`: the first adds the columns and the check NOT VALID (no scan under ACCESS EXCLUSIVE), the second
+  validates it (SHARE UPDATE EXCLUSIVE). The bytes are never stored. Expand-only; the previous image leaves the columns
+  null. Rollback note: forward-only; a later migration may drop the check and the columns.
+- Cookie limits per week (SIM-213, D209, `20261216100000_points_limits_weekly.sql`): relaxes the `points_settings`
   checks to lower bounds only (`kudos_weekly_budget >= 0`, `kudos_pair_limit >= 1`, `manager_monthly_budget >= 0`) and
   splits the two grant caps out of `points_settings_points_check` into `points_settings_caps_check` (`>= 1`); the
   rule-points check keeps 1-1000. The upper bound is the `integer` column type. No column is added, renamed or dropped:

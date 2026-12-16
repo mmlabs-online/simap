@@ -385,6 +385,14 @@ try {
     "1 later run applies room_plan_image",
     laterOnly.some((l) => l.includes("room_plan_image")),
   );
+  check(
+    "1 later run applies ai_layout_runs_image",
+    laterOnly.some((l) => l.includes("ai_layout_runs_image") && !l.includes("validate")),
+  );
+  check(
+    "1 later run applies ai_layout_runs_image_validate",
+    laterOnly.some((l) => l.includes("ai_layout_runs_image_validate")),
+  );
   const second = await run();
   check("1 second run is up to date", second.length === 1 && second[0] === "up to date");
 
@@ -3902,7 +3910,7 @@ try {
         refused(await tx(ps(cols, vals), false), "23514", con),
       );
     }
-    // SIM-213 (D208): the limit settings have no fixed maximum, only the integer ceiling
+    // SIM-213 (D209): the limit settings have no fixed maximum, only the integer ceiling
     for (const [col, v] of [
       ["kudos_pair_limit", "50"],
       ["kudos_weekly_budget", "200"],
@@ -5109,6 +5117,9 @@ try {
           reason: "text:YES",
           summary: "text:YES",
           created_at: "timestamp with time zone:NO",
+          image_sha256: "bytea:YES",
+          image_width: "integer:YES",
+          image_height: "integer:YES",
         }),
     );
     check(
@@ -5136,12 +5147,16 @@ try {
         outcome: "ok",
         reason: null,
         summary: null,
+        image_sha256: null,
+        image_width: null,
+        image_height: null,
         ...o,
       };
       return c.query(
         `insert into ai_layout_runs
-           (org_id, id, room_id, actor_sub, step, prompt, provider, model, outcome, reason, summary)
-         values ($1, coalesce($2::uuid, gen_random_uuid()), $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+           (org_id, id, room_id, actor_sub, step, prompt, provider, model, outcome, reason, summary,
+            image_sha256, image_width, image_height)
+         values ($1, coalesce($2::uuid, gen_random_uuid()), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
         [
           A.org,
           v.id,
@@ -5154,9 +5169,13 @@ try {
           v.outcome,
           v.reason,
           v.summary,
+          v.image_sha256,
+          v.image_width,
+          v.image_height,
         ],
       );
     };
+    const sha32 = Buffer.alloc(32, 7);
     check(
       "42 valid runs accepted for each outcome",
       (await tx(async () => {
@@ -5166,6 +5185,8 @@ try {
         await runIns({ outcome: "bad_output", reason: "field:w" });
         await runIns({ step: "layout", summary: "Desks in rows" });
         await runIns({ prompt: "phòng họp ".repeat(200) });
+        await runIns({ image_sha256: sha32, image_width: 400, image_height: 300 });
+        await runIns({ image_sha256: sha32, image_width: 1, image_height: 2048 });
       }, false)) === null,
     );
     check(
@@ -5207,6 +5228,28 @@ try {
         "ai_layout_runs_prompt_invalid_check",
       ],
       ["layout ok without summary", { step: "layout" }, "ai_layout_runs_layout_summary_check"],
+      ["image: only sha set", { image_sha256: sha32 }, "ai_layout_runs_image_check"],
+      ["image: only width set", { image_width: 400 }, "ai_layout_runs_image_check"],
+      [
+        "image: sha and width without height",
+        { image_sha256: sha32, image_width: 400 },
+        "ai_layout_runs_image_check",
+      ],
+      [
+        "image: 31-byte sha",
+        { image_sha256: Buffer.alloc(31, 7), image_width: 400, image_height: 300 },
+        "ai_layout_runs_image_check",
+      ],
+      [
+        "image: width 0",
+        { image_sha256: sha32, image_width: 0, image_height: 300 },
+        "ai_layout_runs_image_check",
+      ],
+      [
+        "image: height 2049",
+        { image_sha256: sha32, image_width: 400, image_height: 2049 },
+        "ai_layout_runs_image_check",
+      ],
     ];
     for (const [label, o, name] of badRun) {
       check(
@@ -5302,6 +5345,7 @@ try {
         "ai_layout_runs_refusal_check",
         "ai_layout_runs_prompt_invalid_check",
         "ai_layout_runs_layout_summary_check",
+        "ai_layout_runs_image_check",
       ],
       ai_layout_leases: ["ai_layout_leases_pkey", "ai_layout_leases_expiry_check"],
     };
@@ -5319,6 +5363,15 @@ try {
         ) === JSON.stringify([...want].sort()),
       );
     }
+    check(
+      "42 ai_layout_runs_image_check is validated",
+      (
+        await rows(
+          `select convalidated as v from pg_constraint
+             where conrelid = 'ai_layout_runs'::regclass and conname = 'ai_layout_runs_image_check'`,
+        )
+      )[0]?.v === true,
+    );
     check(
       "42 index names are exact",
       JSON.stringify(

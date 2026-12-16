@@ -143,11 +143,11 @@ needs to show.
 | MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). LAY-07 phase 3 (D151): Admin-created rows with a server key `custom.<n>`, plus kind (furniture / wall / floor), blocks (yes/no) and directional (yes/no), fixed after creation; never deleted. Sit spots (PRE-09: `chair.public`, `sofa`) come from the library, not from a column; `chair.public` is a new library key seeded as a fixture row, not a new item kind. `jukebox` (PRE-14, D173) is seeded the same way; at most one placed per room. The decor keys `rug`, `picture.wall`, `plant.cactus`, `plant.tall` and `counter.coffee` (SIM-178) are seeded the same way. |
 | SeatSet | org, name (unique, case- and space-insensitive), mode (desk + chair / desk only / chair only), desk item (`desk` group, 2 × 1), chair item (`chair` group), art per direction for its desk and chair, hidden (yes/no), default (yes/no) | LAY-07 phase 2 (D107). Several per org; the seeded "Standard" set (`desk.single` + `chair.office`) is the default and cannot be hidden. Every seat stores its set. Never deleted. |
 | CharacterOption | org, kind (skin / hair colour / shirt colour / pants and shoes colour / hair style), name (unique within its kind, case- and space-insensitive), colour (colour kinds) or built-in style key (hair style), built-in key (seeded rows only), order, hidden (yes/no) | VIS-06 (D136). Seeded per org from today's ramps and the built-in hair styles; existing looks map to these rows. Admins add colours; hair styles are built-in only. Never deleted; a hidden option stays on members who wear it. |
-| WardrobeItem | org, slot (top / outfit / headwear / face; hand later, with status hand props, D156), name (unique within the slot, case- and space-insensitive), art (bundled sprite key or uploaded sheet file reference), hair mode (headwear: full / trim / hidden), recolourable (yes/no), order, hidden (yes/no), licence confirmed by and at (uploads) | VIS-06, VIS-07 (D137). Bundled starter items seeded per org; Admin uploads belong to their org and are worn only there. Free to wear, unless the points shop (PTS-09, D160) gives the item a price (optional, whole points ≥ 1; empty = free); a priced item is worn only after a WardrobeUnlock. Never deleted. |
+| WardrobeItem | org, slot (top / outfit / headwear / face / pet (VIS-08, D208; never recolourable); hand later, with status hand props, D156), name (unique within the slot, case- and space-insensitive), art (bundled sprite key or uploaded sheet file reference), hair mode (headwear: full / trim / hidden), recolourable (yes/no), order, hidden (yes/no), licence confirmed by and at (uploads) | VIS-06, VIS-07 (D137). Bundled starter items seeded per org; Admin uploads belong to their org and are worn only there. Free to wear, unless the points shop (PTS-09, D160) gives the item a price (optional, whole points ≥ 1; empty = free); a priced item is worn only after a WardrobeUnlock. Never deleted. |
 | OrgAiSetting | org (one per org), provider (`anthropic` / `gemini`), model, key ciphertext, key IV, key version, key last 4, updated by, updated at | BYOK AI setting for LAY-08 (D111, D117). The key is encrypted with the current keyring key (`org_id` as AAD), never returned (only last 4) and never logged. No row, or a key that cannot be decrypted = feature off for the org. |
 | OrgSeason (SHL-04, SHL-06) | org (one per org), season key (optional; empty = off), effects (set of effect keys switched on, e.g. snowfall, season cursor; SHL-06), updated by, updated at | Seasonal colour theme and effect switches of the org (SHL-04, D146; SHL-06, Ming 2026-12-07); table `org_settings`. No end date (OQ-103). The season key and effect keys are plain text checked against the season list in code at the API, not a DB enum, so adding a season needs no migration (effects shape: OQ-127). No row, empty key or a key no longer in the list = no season and no effects; an effect counts only if the current season defines it. Not used for authorization. |
-| AiLayoutRun | org, room, actor (Identity `sub`), prompt (≤ 2,000 chars), provider, model, step (`size` / `layout`), outcome (`ok` / `prompt_invalid` / `provider_error` / `bad_output`), reason, summary, image sha256 / width / height (optional, LAY-08 phase 2), created at | One row per AI generation attempt (LAY-08, D115); keeps the prompt outside the audit `meta`, which SYS-03 keeps small. One audit row (`ai_layout.generated` / `ai_layout.refused`) points to it by id. Kept indefinitely like audit (D38). The image columns are set when the run sent the room's plan image; the image bytes are never kept in the run (OQ-238). |
-| Room plan image (LAY-08 phase 2, D121) | org, room (one per room), media type (`image/png` / `image/jpeg`), width, height, size in bytes, sha256, bytes, opacity (0–100, step 10, default 40), version, uploaded by (Identity `sub`), uploaded at | Admin-only reference image: background in the layout editor and optional AI input (OQ-228 to OQ-239). Bytes in Postgres, not Drive (D192 precedent, OQ-229); metadata stripped before storage; at most 2 MB and 2,048 px per side. FK (org, room) → room on delete cascade, so a room delete removes it in the same transaction. Never shown to Managers or Users, never in exports or logs. Expand-only migration. |
+| AiLayoutRun | org, room, actor (Identity `sub`), prompt (≤ 2,000 chars), provider, model, step (`size` / `layout`), outcome (`ok` / `prompt_invalid` / `provider_error` / `bad_output`), reason, summary, image sha256 / width / height (optional, LAY-08 phase 2), created at | One row per AI generation attempt (LAY-08, D115); keeps the prompt outside the audit `meta`, which SYS-03 keeps small. One audit row (`ai_layout.generated` / `ai_layout.refused`) points to it by id. Kept indefinitely like audit (D38). The image columns are set when the run sent the room's plan image; the image bytes are never kept in the run (OQ-238). LAY-08 phase 3 (D203): a suggest run for a new room is a `size` run recorded against a server-reserved room id before that room exists (`room` has no foreign key); if the room is never created the run stays like a run of a deleted room (OQ-241). No new columns. |
+| Room plan image (LAY-08 phase 2, D121) | org, room (one per room), media type (`image/png` / `image/jpeg`), width, height, size in bytes, sha256, bytes, opacity (0–100, step 10, default 40), version, uploaded by (Identity `sub`), uploaded at | Admin-only reference image: background in the layout editor and optional AI input (OQ-228 to OQ-239). Bytes in Postgres, not Drive (D192 precedent, OQ-229); metadata stripped before storage; at most 2 MB and 2,048 px per side. FK (org, room) → room on delete cascade, so a room delete removes it in the same transaction. Never shown to Managers or Users, never in exports or logs. Expand-only migration. LAY-08 phase 3 (D203): may also be written in the room's create transaction (version 1); never stored before the room exists (OQ-240). |
 | AiLayoutLease | org, room, lease id, actor (Identity `sub`), started at, expires at | D114 server check (D191): at most one AI run per room at a time. Ephemeral, one row per room; it expires on its own, and release deletes only the matching lease id. |
 | Group | org, name (unique), colour | Label only. |
 | Project | org, code (unique), name | Label only. |
@@ -163,7 +163,7 @@ needs to show.
 | Notification (NTF-01, D118) | org, member (recipient), kind, entity ref (entity type + id), payload summary, read at (optional), created at | One row per event per recipient. The entity ref is a plain value, not a foreign key (the entity may be gone). Kept 30 days: reads skip older rows, each write deletes the recipient's expired rows (bounded), no cron. Drives the bell's unread count. The entity ref may be a room (chat mention, D132; the message id is in the payload). |
 | Announcement (NTF-02) | org, title (1–80 code points), version label (optional, 1–20), body (plain text, 1–2,000 code points, NFC), request id (UUID, unique in the org), published by (Identity `sub`), published at, withdrawn by (optional), withdrawn at (optional) | Org-wide Admin banner. Current = the org's latest by published at, if not withdrawn; at most one shows. Never edited or deleted; kept indefinitely for the Admin history (D38). Publish and withdraw are audited. Written and published by an Admin of the org for that org only (OQ-177, Ming 2026-12-09). |
 | AnnouncementDismissal (NTF-02) | org, announcement, account (Identity `sub`), dismissed at | Unique (org, announcement, `sub`). Keyed by `sub`, not member, so the D86 grant (no member row) can close it. A new announcement has no rows, which is the "reset". Not audited (like chat posts). Never read for authorization. |
-| PointsSettings (PTS-02, D162) | org (one per org), enabled (default off), per auto rule (first check-in `checkin` (D180, OQ-190), early check-in, device return on time, profile complete): on/off and points, early check-in cutoff (UTC+7 time of day), kudos points, kudos weekly budget, kudos pair limit, Manager per-grant cap, Manager weekly budget (per UTC+7 ISO week; column `manager_monthly_budget` kept, D208), Admin per-grant cap, music upload price, music queue price, music skip price (PTS-12; whole numbers 0–1000, 0 = free; defaults 1, 1, 2), updated by, updated at | No row = feature off. Not used for authorization. The music price columns come with an expand migration (R2, OQ-199). |
+| PointsSettings (PTS-02, D162) | org (one per org), enabled (default off), per auto rule (first check-in `checkin` (D180, OQ-190), early check-in, device return on time, profile complete): on/off and points, early check-in cutoff (UTC+7 time of day), kudos points, kudos weekly budget, kudos pair limit, Manager per-grant cap, Manager weekly budget (per UTC+7 ISO week; column `manager_monthly_budget` kept, D209), Admin per-grant cap, music upload price, music queue price, music skip price (PTS-12; whole numbers 0–1000, 0 = free; defaults 1, 1, 2), updated by, updated at | No row = feature off. Not used for authorization. The music price columns come with an expand migration (R2, OQ-199). |
 | PointsLedger (PTS-01, D160, D161) | org, member, amount (whole number, never 0; shown to people as cookies, D179), source (`checkin` (D180) / `checkin_early` / `device_return_on_time` / `profile_complete` / `mission` / `kudos` / `grant` / `reversal` / `purchase`; music spends and refunds per PTS-12, proposed `music_upload` / `music_queue` / `music_skip` / `music_refund`, OQ-199), ref (plain value, not a foreign key: work date, handoff id or `profile` for auto rules; the browser request id (UUID) for human-started writes, D168; PTS-12 refs per OQ-199), reason (shown to the member), actor (Identity `sub`, or `system` for auto rules), reverses (ledger id, `reversal` only), earn month (first day of the UTC+7 month the row counts in; a reversal copies it from the row it reverses, OQ-149), created at | Append-only: never updated or deleted; no balance column anywhere. Unique (org, member, source, ref) for every source (D168), so each event pays once and a re-sent request writes nothing new. Spend balance, earned totals and ranking are sums over this table inside one org. Kept indefinitely like audit (D38). |
 | Mission (PTS-06, D163, D165) | org, title, description, external link (optional, `https` only), reward points, max claimants (optional), due date (optional), status (open / closed), created by (member), created at, closed at | Created by a Manager+ within the Admin's limits. Never deleted; closed instead. |
 | MissionClaim (PTS-06) | org, mission, member, status (pending / approved / rejected / withdrawn), note, decided by, decided at, created at | Unique (org, mission, member) (OQ-150). An approval writes one `mission` ledger row with ref = claim id. |
@@ -259,6 +259,9 @@ depend on a 🟡 open decision link to their open question. "Manager+" means Man
 - [ ] Deleting a room deletes its chat messages, their chat images (by cascade, PRE-08 *Images*, D192), its read
   states and its room plan image (by cascade, LAY-08 phase 2) in the same transaction (PRE-08). Nothing is left to remove after the commit.
 - [ ] A disabled room (ROO-03) can be edited and deleted like any other room.
+- [ ] (LAY-08 phase 3, D203) An Admin can also create a room from a floor plan: the AI prefills code, name and
+  grid size, and the Admin confirms the same ROO-01 fields, validated by the same validators, before anything is
+  created.
 
 **ROO-03 Temporarily disable a room** (Admin; D96, 2026-12-01)
 
@@ -842,7 +845,8 @@ Map items"; the Admin creates new map item kinds on the Map items page. Approved
   confirmation: OQ-117).
 
 **LAY-08 AI layout generation (Admin)** (D110–D117; user 2026-11-30 / 2026-12-01; D112 approved by Ming, D190)
-**Phase 1: text prompt only.** Image input is phase 2 (below). Bring-your-own-key per org (D111): no working AI
+**Phase 1: text prompt only.** Image input is phase 2 (below); a new room from a floor plan is phase 3 (below,
+D203). Bring-your-own-key per org (D111): no working AI
 setting → the feature is off for that org. Per-org limits on AI calls (D201, amends D114's "no usage quota"): model listing + test 10/min, size check 30/hour, generate at most 2 at once and 50/day; over the limit 429 `ai_rate_limited` with `Retry-After`. One generation per room at a time (D114).
 - [ ] Settings → AI (Admin, clean UI kit, D52): provider (Claude / Gemini), model (listed from the provider with the
   org's key, filtered to models with JSON-schema output; fallback curated list), API key (write-only; shows `…last4`),
@@ -953,6 +957,116 @@ OQ-239 answered at their defaults by Ming 2026-12-13, D200)
   image ignores both. Auth refusals only from the auth wrapper; domain refusals 409/422 (R7). Without an image,
   phase 1 behaviour is unchanged.
 
+**LAY-08 Phase 3: new room from floor plan** (approved D203, Ming 2026-12-14; Ming's idea 2026-12-14: from the Rooms page
+an Admin uploads a floor plan, the AI suggests the room name and grid size, then the room is created and its layout
+generated in one flow. Ming chose this over "finish phase 2 only" and over "one floor plan → many rooms", which stays
+out of scope. OQ-240 to OQ-250 answered at their defaults (D203). Builds on phase 2 and depends on SIM-119.6d (image in
+steps 0–2, server) and SIM-119.6e (image option in the Generate dialog); it reuses them and does not duplicate them.)
+
+*Problem.* Today a new room from a plan takes four separate trips: create the room (ROO-01), open the editor, attach
+the plan (phase 2), then run Generate (steps 0–2). The Admin types a code and name the plan often already shows, and
+the size step runs only after the room exists. Phase 3 joins these trips into one dialog without adding a second AI
+pipeline. *Success:* most rooms started this way end with a saved layout (a `room.layout_save` within the same day of
+the `room.create` with `source: "floor_plan"`, from the audit log), and most suggestions are kept (the `kept` flags
+below). No target number yet.
+
+*Flow* (one dialog on `/rooms`, then the existing editor)
+1. **Image and prompt.** The Admin picks a static PNG or JPEG (file picker or drop). The browser downscales and
+   re-encodes it exactly as the phase 2 upload control does (long edge ≤ 2,048 px). The prompt box is prefilled with
+   "Lay out this room following the floor plan image." (editable, 1–2,000 chars, OQ-234). The phase 2 privacy line
+   shows ("The image is sent to <Claude / Gemini> with your prompt."). "Analyse" sends the suggest request.
+2. **Suggest (steps 0–1 for a room that does not exist yet).** The server runs the phase 2 step 0–1 call with the
+   image (SIM-119.6d) on a reserved room id, and the model also suggests a room code and name. The dialog shows code,
+   name, floor, description and size `w × h` with the model's short reason. Every field is editable. Nothing is
+   created yet.
+3. **Confirm.** "Create room and generate" creates the room, its grid size and its plan image in one transaction.
+   Then the browser opens the new room's editor (`/rooms/<code>/edit`), and the Generate dialog (SIM-119.6e) continues
+   from step 2 with the suggest run. No second size call is made. The result loads as an unsaved draft (D110). The
+   Admin saves it by the normal path (LAY-01/02) or asks for "Another option".
+
+*Requirements*
+- [ ] **Who and where** (OQ-248). A "New room from floor plan" button beside "New room" on `/rooms`, for Admins only
+  (D86 grant included). It shows only when the org has a working AI setting, and only on desktop, because the flow ends
+  in the editor, which is desktop only (§8). The server answers 409 `ai_not_configured` when the setting is missing.
+  A Manager or User never sees the button; the endpoints give them 403 from the auth wrapper before any side effect (R7).
+  The normal "New room" form (ROO-01) and the phase 2 upload are unchanged.
+- [ ] **No temporary upload** (OQ-240). Before the room exists the image is never stored. The browser keeps the
+  downscaled bytes in memory and sends them twice: with the suggest request and with the create request. The server
+  applies the phase 2 checks and metadata strip each time (≤ 2 MB, 1–2,048 px per side, header parses; 422
+  `image_too_large` / `image_invalid`), with the same parsers in `src/lib/validate/`. The wire format (JSON with base64
+  or raw body plus fields) is a plan choice, with no new dependency.
+- [ ] **Suggest endpoint** (`POST /api/rooms/plan-suggest`, OQ-241). The body holds the prompt and the image. The
+  server reserves a new room id (UUID) and runs the phase 2 step 0–1 code path with the image (SIM-119.6d), using the
+  empty-room context (no seats, no layout; D113 holds trivially). The output schema of this variant adds `code` and
+  `name`. Step 0 refusals work as today (422 `ai_prompt_invalid` with a short reason; 422 `ai_image_unsupported`).
+  The result is one AI layout run of step `size` recorded against the reserved room id, with the image sha256, width
+  and height (§4), plus the usual `ai_layout.generated` / `ai_layout.refused` audit row. `ai_layout_runs.room_id` has
+  no foreign key, so the run is valid before the room exists. If the room is never created, the run stays like a run
+  of a deleted room. The response returns the reserved room id, the run id, the size, `reason` and `sizeReason`, and the cleaned code
+  and name suggestions. No migration.
+- [ ] **Suggestions are only prefill** (OQ-243). The server cleans the model's code and name with the ROO-01
+  validators (`src/lib/validate/room.ts`). Code: trimmed and uppercased, 1–32 chars of `A–Z 0–9 . _ -`. Name: NFC,
+  trimmed, 1–120 chars. A suggestion that fails the check is returned empty, and the Admin types the value. A code
+  already used in the org is returned with `codeTaken: true`. The dialog shows "Already used" (text, not colour
+  alone) and keeps "Create" disabled until the code changes. Names are not unique (ROO-01). The size is clamped to
+  the grid limits (1–64 per side) and to the AI minimum grid (3 × 4). The Admin can edit within those limits. Nothing
+  is created without the Admin's explicit confirm.
+- [ ] **Floor, building, description** (OQ-244). Floor and description are optional ROO-01 fields, shown empty. The
+  AI does not suggest them. There is no building field: a room has `floor` text only (§9).
+- [ ] **Create endpoint** (`POST /api/rooms/from-plan`, OQ-242, OQ-246). The body holds the reserved room id, the run
+  id, code, name, description, floor, `w`, `h` and the image bytes. In one transaction (SYS-02) the server:
+  - checks that the run is an `ok` size run of this org and this actor (Identity `sub`) for that room id, created in
+    the last 60 minutes, and that no room has that id yet. If the run is missing, refused, too old or for someone
+    else, it answers 422 `ai_run_invalid`;
+  - re-checks and strips the image and requires its sha256 to equal the run's. Otherwise it answers 409
+    `plan_image_changed`, and the dialog goes back to step 1;
+  - validates the fields with `validateRoomCreate` (400 `invalid_request`, as `POST /api/rooms`). A duplicate code answers
+    409 `room_code_taken`, checked inside the transaction as ROO-01 does;
+  - inserts the room with the reserved id, its fields and `grid_w` / `grid_h`, then stores the plan image (phase 2
+    `room_plan_image` row, version 1, default opacity 40 %), reusing the ROO-01 create and phase 2 store code.
+  If any step fails, nothing is written. A repeat of the same request after success (double click, re-send) returns
+  200 with the created room and writes nothing more. Rate limits: none beyond D201 (OQ-245).
+- [ ] **Generate** (reuse, OQ-247). The editor opens the SIM-119.6e Generate dialog with the run id handed over by the browser
+  (a plan choice: router state or a one-shot query parameter; the run id is not a secret). The dialog calls the
+  existing `POST /api/rooms/[id]/layout/ai/generate` with that run id and the image version (SIM-119.6d), with "Use the
+  floor plan image" checked. Everything after that is phase 1 and phase 2: the room lease (D114), seat sets, the
+  compiler, rules checks, repair rounds, "Another option", draft and save. Seat reuse has nothing to reuse. The new
+  room's desks create seats with codes from the room counter when the Admin saves (ROO-02, LAY-02).
+- [ ] **Failure and cancel** (OQ-242).
+  - Cancel, close or any failure at steps 1–2 creates nothing. Only the recorded run (and its audit row) remains.
+  - A failed create (validation, taken code, changed image, server error) writes nothing. The dialog keeps the
+    Admin's input. The image is never stored before the room exists, so nothing is left behind.
+  - Once the room exists, it is kept whatever happens next: a generate failure (422/502 AI codes, 429), closing the
+    dialog, leaving the editor without saving. Nothing deletes it automatically. It is a normal empty room with its
+    plan image and grid size. The editor says "Room created. The layout was not generated." with "Try again", which
+    reuses the run id while it is still accepted, and otherwise the normal phase 2 Generate dialog. The Admin may
+    delete the room as usual (ROO-01). The existing unsaved-draft warning applies when leaving the editor.
+- [ ] **Rate limits** (D201, OQ-245). No new limit. The suggest call counts as a **size check** (30 per hour per org),
+  and its lease counts toward **at most 2 at once**, as size leases do (D202). Generate counts toward **50 per day**
+  and 2 at once, as today. Room creation is not an AI call and has no limit. Over a limit the server answers 429
+  `ai_rate_limited` with `Retry-After`. At steps 1–2 nothing has been created; at step 3 the room exists and the
+  failure rule above applies.
+- [ ] **Run records and audit** (OQ-249). There are no new audit actions.
+  - The suggest attempt writes one AI layout run of step `size` and one `ai_layout.generated` /
+    `ai_layout.refused` row. Like every run's row (§4) it points to the run by id; its meta adds `newRoom: true`, the
+    reserved `roomId` and, on an `ok` run, `suggest` (the cleaned code and name and the fitted size; D204).
+  - The create writes `room.create`, whose meta adds `source: "floor_plan"`, `runId`, the grid `w × h` and
+    `kept: { code, name, size }` (true when the Admin kept the suggestion). It also writes the phase 2
+    `room.plan_image_set` row (width, height, size; no bytes). There is no separate grid-change row: the size is part
+    of the create.
+  - Generate and save write their existing rows (`ai_layout.generated` / `ai_layout.refused`, `room.layout_save`).
+  - The audit-log screen labels such `room.create` rows "New room from floor plan". The phase 2 "with floor plan
+    image" mark shows on the runs.
+- [ ] **Privacy and storage.** Same as phase 2 (OQ-237, OQ-238): the image goes only to the org's own provider with
+  the org's key. It is stored only once the room is created, in `room_plan_image`. It is never in runs, logs, exports
+  or member screens. Image bytes and the prompt never reach logs.
+- [ ] **Out of this phase** (OQ-250): one floor plan → several rooms (Ming, 2026-12-14); PDF or multi-page input;
+  cropping, rotating or marking the image before analysis; AI suggestions for floor or description; saving the
+  generated layout automatically; plans in CSV import (ROO-04); Manager access; mobile.
+- [ ] Constraints: no migration and no new env variable or outbound host. Auth refusals come only from the auth
+  wrapper, before any side effect; domain refusals use 409/422 (R7). All writes are org-scoped (R6). The server
+  enforces the ROO-01 rules and the phase 1/2 rules unchanged.
+
 **Room view (all roles)** (amended by D108)
 - [ ] The read-only room map lives on the check-in view (`/checkin?room=<code>`, PRE-01) for every tier: the saved
   pixel layout with LAY-06 and PRE-06 overlays, zoom and pan (works at 390 px); it opens the seat detail (SEA-05) on
@@ -1060,6 +1174,8 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 - [ ] The choice is stored on the member (Member entity). A member without a stored look keeps the derived look, so
   existing members change nothing until they choose. The server accepts only preset values (422 otherwise); with
   VIS-06, only the org's visible options and items, or a hidden one the member already wears (422 otherwise).
+- [ ] (VIS-08, D208) The picker has a **Pet** section ("No pet" or one pet; priced pets use the PTS-09 Unlock) and
+  the preview shows the equipped pet beside the character. Pets are never recoloured or named by the member.
 - [ ] Open maps show the new look at the next layout load. Every change is audited (SYS-03).
 
 ### DSH — Dashboard
@@ -1131,6 +1247,10 @@ requests, device actions, display name). Clean UI kit (D52); copy in `src/ui/cop
 - [ ] Audit rows are kept indefinitely in v1 (D38).
 - [ ] Admins of the org see an audit-log screen: newest first, filter by actor, entity type and date range,
   paginated (D28).
+- [ ] (LAY-08 phase 3, D203) A room created from a floor plan adds no new audit actions. `room.create` meta
+  gains `source: "floor_plan"`, `runId`, the grid size and the `kept` flags, and the screen labels the row "New room
+  from floor plan". The suggest run's `ai_layout.*` row carries `newRoom: true`, the reserved `roomId` and, on an
+  `ok` run, `suggest`; like every run's row it points to the run by id (OQ-249, D204).
 
 **SYS-04 Health**
 - [ ] A liveness endpoint (no DB) and a readiness endpoint (DB `select 1`) exist, as in tudocuatui. The compose
@@ -2334,8 +2454,8 @@ little, and characters that members dress from the options their Admin sets up.
   shows it. The three tones are derived from the colour and previewed on a sample character.
 - [ ] **Hair styles.** The built-in styles (VIS-03). The Admin chooses which are offered (hide/show), their names and
   order. Hair styles are not uploaded.
-- [ ] **Items.** Slots: top, outfit (top + pants), headwear (with its hair mode) and face (glasses and other face
-  accessories). A starter set of bundled items (licence-checked, D45, or drawn by Claude) is seeded per org;
+- [ ] **Items.** Slots: top, outfit (top + pants), headwear (with its hair mode), face (glasses and other face
+  accessories) and, with VIS-08 (D208), pet (one fixed, never recolourable pet that follows the character). A starter set of bundled items (licence-checked, D45, or drawn by Claude) is seeded per org;
   Admin-uploaded items follow VIS-07. The Admin renames, reorders, hides or shows items. Hand-slot items come only with
   status hand props (later candidate, D156). Which member colour recolours an item: OQ-98.
 - [ ] **Seed.** An expand-only migration seeds, per org, one option per entry of today's ramps (skin 4, hair 6,
@@ -2348,7 +2468,7 @@ little, and characters that members dress from the options their Admin sets up.
   (PTS-09, D160): those are worn only after the member unlocks them. Colours and hair styles are never priced.
 - [ ] **Look storage** (D143). The reference form lives in a new nullable column `members.pixel_look_v2` (jsonb):
   references to the org's option and item rows for skin, hair colour, hair style, shirt, pants and shoes, and the
-  optional item slots `top`/`outfit`, `headwear` and `face`. `members.pixel_look` (index form) and its check stay
+  optional item slots `top`/`outfit`, `headwear` and `face` (and `pet`, VIS-08, D208). `members.pixel_look` (index form) and its check stay
   untouched, so the previous image keeps reading and writing it (R2 expand). Reads use `pixel_look_v2` when set,
   else map the index form to the seeded rows. A later contract migration copies remaining index looks into
   `pixel_look_v2` and drops `pixel_look` once no running image writes it. A reference to another org's row is
@@ -2375,6 +2495,78 @@ little, and characters that members dress from the options their Admin sets up.
   the bearer with ETag and `private, no-cache`. The Admin can replace an item's sheet (same checks); open maps show it
   at the next layout load.
 - [ ] Uploaded items belong to their org and are worn only there (D137); they are hidden, never deleted.
+
+**VIS-08 Pets** (D208; Ming, 2026-12-16 brainstorm: "thêm tính năng trang bị thú cưng dắt theo, mua bằng cookie"; after
+VIS-06 and PTS-09; amends VIS-06 slots, PTS-09 and POR-06)
+
+*Problem.* Cookies have one sink, the wardrobe shop (PTS-09), and the check-in map has nothing that is about a member
+other than their character. A small pet that follows its owner around the room and naps beside the desk gives members
+something to save cookies for and makes the living office (VIS-05) warmer, without touching presence data (D78).
+
+*Phase 1*
+- [ ] **A pet is one wardrobe item.** A new optional wardrobe slot `pet` (VIS-06). Each pet is one fixed item, for
+  example "Orange cat" or "Shiba"; there is no species chosen first and then customised, and pets wear no clothes
+  (Ming: "Mỗi con là 1 item, không phải chó hay mèo là chủ thể và lựa quần áo"). A pet is never recolourable: no
+  index colours, no member colour (Ming: "không cho chọn màu, chỉ chọn con pet, nó như 1 món hàng vậy không được
+  custom chỉ có thể mua thêm con khác để thay đổi"). To change the look the member equips another pet.
+- [ ] **Name.** The pet's displayed name is the item name, set and renamed by the Admin on Configurations → Characters
+  like any item (VIS-06 name rules); members never name a pet (Ming: "Tên thú cưng như tên món đồ, do admin đặt như là
+  giá vậy"). Where the name shows: OQ-255.
+- [ ] **Starter set.** An expand-only migration (R2) widens the wardrobe slot list with `pet` and seeds, per org, 4
+  bundled pets (names: OQ-256; default Orange cat, Black cat, Shiba, Corgi), visible, each priced 500 cookies (D208).
+  Existing orgs and new orgs get the same set (as the VIS-06 seed). The Admin renames, reorders, hides, shows, reprices
+  or clears the price (empty = free) like any item (PTS-09). Two releases (R2): today's
+  image does not ignore `pet` rows (the wardrobe list fails) or a `pet` look key (the whole stored look is rejected),
+  so a release that only tolerates unknown slots and look keys ships and is live in production before the migration
+  that seeds pets or allows the `pet` key (architecture consult, 2026-12-16). Pets are seeded org data (R6); they are hidden, never
+  deleted.
+- [ ] **Buying.** A priced pet is unlocked through the existing PTS-09 Unlock flow (a `purchase` ledger row and a
+  WardrobeUnlock in one transaction, the same refusals, final, owned forever, kept under "Owned" when hidden or
+  repriced). While points are off every visible pet is free to wear (OQ-143). A member may own many pets.
+- [ ] **Equipping.** One pet at a time, stored under the optional key `pet` of `members.pixel_look_v2` (VIS-06 look
+  storage; empty = no pet). The look save checks it like any item: the org's own `pet`-slot item, visible or already
+  worn (else 422 `not_allowed`), unlocked when priced while points are on (else 422 `item_locked`). Domain refusals
+  only (R7); audited as a look change (SYS-03). Open maps show the new pet at the next layout load (POR-06).
+- [ ] **Art.** Claude draws every pet in MetroCity style (pixel grids in code, as VIS-03); Ming reviews every sheet
+  before it ships (D138); no AI pixel-art generators. Frame set: `walk` 4 directions (`w` mirrored from `e` unless
+  overridden, VIS-01), `sit` and `sleep` (OQ-252); cell size and scale: OQ-251. Packed by `pnpm sprites:pack` (atlas +
+  manifest); keys follow the VIS-01 pattern (`pet.<key>.walk.e.0`, `pet.<key>.sit.s`, `pet.<key>.sleep`). The pet
+  layer has its own shadow. Credits are unchanged (Claude-drawn art needs no new entry).
+- [ ] **Following on the check-in map.** The equipped pet of every character drawn on the check-in map (own and
+  others', PRE-06, PRE-09) follows its owner one tile behind along the owner's PRE-07 / PRE-09 walk path at the same
+  speed: on walk-in it enters behind the owner, on walk-out it leaves behind the owner, and on a free move it walks the
+  owner's path one tile behind. The pet's position is computed in each browser from the owner's drawn path and the
+  room's saved layout only: no server call, no position sync, nothing stored, no audit (display-only, D78; PRE-09
+  shared positions are unchanged). Pets do not block anyone and may overlap characters and each other.
+- [ ] **Resting.** When the owner stands still, the pet sits on the tile behind them. When the owner sits (own seat, a
+  public chair or sofa sit spot), the pet sits on a free tile beside the chair, or overlaps the chair's tile when none
+  is free (rule: OQ-253). If the owner stays seated for a while (delay: OQ-254) the pet plays `sleep` with a
+  code-drawn "zzz" overlay (VIS-01 overlays); it wakes when the owner stands. At a desk-only seat the pet rests beside
+  the standing spot by the same rule.
+- [ ] **Drawing.** Pets are depth-sorted with characters and furniture by tile row (PRE-09 drawing); name tags,
+  bubbles, seat-state overlays and the VIS-05 tint stay above. Pets are decorative: not focusable, not clickable (a
+  click on a pet's tile acts as a click on that tile), not announced by the map's live region. Performance: one extra
+  small sprite per character; a busy room stays within the VIS-05 bar (8 walkers, their pets and ambient animation),
+  pet frames tick with the ambient clock (8 fps or less) and stop while the tab is hidden.
+- [ ] **Reduced motion.** The pet shows its static `sit` frame at its resting tile and jumps with its owner; no walk
+  or sleep animation and no "zzz".
+- [ ] **Room maps.** On room maps that show present members (PRE-06), a present member's pet sits beside their seat
+  by the OQ-253 rule; no follow animation outside the check-in view. The layout editor shows no pets (static, VIS-05).
+- [ ] **Picker and shop.** The POR-06 picker has a **Pet** section: "No pet" plus every visible pet with its name,
+  price and Unlock action (PTS-09), and owned pets under "Owned". The preview shows the pet beside the character in
+  `s`, `e` and `n` (`walk`, `sit`, `sleep`). The Characters page Items section lists pets in their own slot group with
+  a preview (no recolour). Pets are not in management screens (D52); Online cards and chat avatars: OQ-255.
+- [ ] **Not uploadable in phase 1.** The VIS-07 upload refuses slot `pet` (422, as any slot without a template).
+- [ ] Unit tests cover the follow-one-tile-behind maths, the resting-tile rule (free tile order, overlap fallback,
+  deterministic for every viewer), the sleep timer, reduced motion and the look validation of `pet` (another org's
+  item, wrong slot, locked priced pet, hidden but worn).
+
+*Phase 2* (Ming, 2026-12-16: "ok"; each a later ticket, not built with phase 1)
+- [ ] **Hearts.** Clicking or tapping a pet on the check-in map shows a short code-drawn hearts overlay above it,
+  display-only, local or shared (to decide when ticketed); keyboard reach and reduced motion as PRE-11.
+- [ ] **Admin-uploaded pets.** A VIS-07-style template for slot `pet` (the phase 1 frame set and cell), with the VIS-07
+  checks (PNG only, exact size, required cells, 64 KB, licence confirmation, Drive storage), no index colours (pets are
+  never recolourable).
 
 ### PTS — Points, shown as Cookies (tích điểm)
 
@@ -2448,7 +2640,7 @@ header balance; it does not depend on PTS-13.
   points (default 5), kudos weekly budget (default 3), kudos pair limit (OQ-137), and the Manager limits (OQ-136).
   Rule points and kudos points are whole numbers 1–1000; out-of-range values are refused (422). The **limit settings**
   (kudos weekly budget, kudos pair limit, Manager per-grant cap, Manager weekly budget, Admin per-grant cap) have no fixed
-  maximum (D208): whole numbers from their lower bound (weekly budget 0, Manager budget 0, the rest 1) up to the database
+  maximum (D209): whole numbers from their lower bound (weekly budget 0, Manager budget 0, the rest 1) up to the database
   `integer` ceiling 2,147,483,647, with the rules Manager cap ≤ Admin cap and Manager cap ≤ Manager budget (when the
   budget is not 0); anything else is refused (422). A **Music** group sets the three
   music prices of PTS-12 (upload 1, queue 1, skip 2 by default; whole numbers 0–1000, 0 = free; Ming 2026-12-10).
@@ -2461,7 +2653,7 @@ header balance; it does not depend on PTS-13.
 - [ ] A Manager+ grants points to an active member of the org with a required reason (1–200 code points, NFC). A
   member never grants to themselves (422 `self_grant`).
 - [ ] A Manager's grant must stay within the Admin-set per-grant cap and the Manager's weekly budget (grants plus
-  mission approvals, PTS-06, counted per UTC+7 ISO week, Monday to Sunday, a reversal does not refund; D208); above it
+  mission approvals, PTS-06, counted per UTC+7 ISO week, Monday to Sunday, a reversal does not refund; D209); above it
   the grant is refused with 422 `grant_limit` (`limit` `weekly`) and the remaining budget. Admin grants have their own
   per-grant cap and no weekly budget (OQ-136).
 - [ ] Grants are whole positive numbers. Taking points away is done only by an Admin **reversing** one ledger row
@@ -2525,7 +2717,7 @@ header balance; it does not depend on PTS-13.
   external site.
 - [ ] The creator (or any Admin) sees pending claims per mission and approves or rejects them in bulk (select several,
   one optional note); each approval writes one `mission` ledger row (ref = claim id) and counts against the approver's
-  Manager weekly budget (PTS-03, D208); a claim over the budget is skipped with a reason, the rest apply (DEV-14 pattern).
+  Manager weekly budget (PTS-03, D209); a claim over the budget is skipped with a reason, the rest apply (DEV-14 pattern).
   Claims stay decidable after the mission closes.
 - [ ] The Missions list shows the creator a count of claims waiting for them; no NTF-01 per claim (OQ-142).
 
@@ -2537,7 +2729,7 @@ header balance; it does not depend on PTS-13.
   balance does not change.
 - [ ] A sender has the org's weekly budget (default 3 per UTC+7 week, Monday to Sunday); the dialog shows what is left.
   Over budget: 422 `kudos_budget`. Self-kudos: 422 `self_kudos` (and a DB check).
-- [ ] Anti ping-pong: two members may exchange at most the pair limit of kudos, both directions counted together, per UTC+7 ISO week, the same week as the sender's weekly budget (OQ-137, amended D208); above it: 422 `kudos_pair_limit`.
+- [ ] Anti ping-pong: two members may exchange at most the pair limit of kudos, both directions counted together, per UTC+7 ISO week, the same week as the sender's weekly budget (OQ-137, amended D209); above it: 422 `kudos_pair_limit`.
 - [ ] Kudos are visible to the sender, the recipient (with reason, in their history) and Admins in the member's
   history; there is no public kudos feed (OQ-145). The recipient is notified (NTF-01).
 
@@ -2567,6 +2759,9 @@ header balance; it does not depend on PTS-13.
 - [ ] The server refuses a look that wears a priced item the member has not unlocked (422 `item_locked`), except an
   item the member already wore before it was priced (kept until they change it, like hidden items). While points are
   off every visible item is free to wear (OQ-143).
+- [ ] (VIS-08, D208) Pets are wardrobe items in slot `pet` and go through this shop unchanged: the seeded pets start
+  at 500 cookies each, the Admin changes or clears the price, and an unlocked pet is owned forever. No other shop
+  rule changes.
 
 **PTS-10 Privacy and fairness** (every phase; D160, D164)
 - [ ] No points data in any export (DSH-02), on the Dashboard (DSH-01, DSH-03) or in an audit `meta` beyond ids and
@@ -2899,7 +3094,8 @@ check-in time; it shows only the member's own rows, to the member.
   secret comes from the deployment repo's env file, never from the image. `SIMAP_AI_KEYRING` (LAY-08, D117) holds the
   master keys that encrypt per-org AI API keys (ids + keys, first = current); it also comes from the deployment env
   file. Per-org AI API keys are stored encrypted in the DB (D111), not in env. LAY-08 phase 2 (room plan images) adds
-  no env variable and no outbound host: images live in Postgres and go to the providers already listed below.
+  no env variable and no outbound host: images live in Postgres and go to the providers already listed below. LAY-08
+  phase 3 (new room from floor plan, D203) adds none either.
 - **Database:**
   - Every schema change ships with a reviewed forward-only migration that keeps the previous image working
     (expand/contract). An applied migration is never edited (R2, D3). Rollback = previous image, or fix forward, or
@@ -2989,6 +3185,11 @@ check-in time; it shows only the member's own rows, to the member.
   missions, inventory-check missions with a device scan, a public kudos feed, other sinks than wardrobe items (seat
   decorations, map items), badges, team or group rankings, and a per-org time zone for cutoffs (D35). An
   Admin-configurable currency name or icon per org (out of scope of D179, which fixes the name Cookies for every org).
+- Pet extras beyond VIS-08 (D208), each needing Ming's decision: several pets out at once, member-chosen pet names,
+  pet colours or clothes (Ming ruled both out for phase 1), pets that walk on their own (wander) or play with other
+  pets, pet sounds, pets off the room maps (Online cards, chat avatars: OQ-255), and pet positions shared through the
+  server. VIS-08 phase 2 (hearts on click, Admin-uploaded pets) is approved (Ming, 2026-12-16) and waits for its
+  tickets.
 - Drawing the remaining code-drawn furniture placeholders (rack server, phone, PC, dual monitor, whiteboard, glass
   partition, stairs, elevator, bookshelf, floor lamp, `desk.pair`, keyboard, mouse): OQ-99.
 - Seasonal decorations on top of SHL-04 colour themes (Ming, 2026-12-06: out of SHL-04 scope, he tickets them later):
@@ -3416,13 +3617,13 @@ amending D78, missions with external links, kudos with a weekly budget). The poi
 - **OQ-136 Manager and Admin grant limits.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: Manager per-grant cap 50 points and monthly budget 300 points per
   Manager (grants plus mission approvals, UTC+7 calendar month); Admin per-grant cap 500, no monthly budget; nobody
   grants to themselves; all three values Admin-configurable. Alternative: one shared org-wide monthly pool for all
-  Managers. *Blocks: the core API ticket.* *Amended 2026-12-16 (D208, SIM-213): the Manager budget counts per UTC+7 ISO
+  Managers. *Blocks: the core API ticket.* *Amended 2026-12-16 (D209, SIM-213): the Manager budget counts per UTC+7 ISO
   week (stored values keep their number, now per week; default 300 per week) and the three values have no fixed
   maximum, only the lower bound and the `integer` ceiling.*
 - **OQ-137 Kudos ping-pong rule.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: two members exchange at most 2 kudos per UTC+7 calendar month, both
   directions counted together (A→B and B→A share the limit); the number is Admin-configurable (1–10). Alternative: B
   cannot thank A within 7 days after A thanked B (blocks the instant return only). *Blocks: the kudos ticket.* *Amended
-  2026-12-16 (D208, SIM-213): counted per UTC+7 ISO week (Monday to Sunday, the week of the sender's budget), not per
+  2026-12-16 (D209, SIM-213): counted per UTC+7 ISO week (Monday to Sunday, the week of the sender's budget), not per
   calendar month; configurable from 1 up to the `integer` ceiling (no 10 maximum); default stays 2.*
 - **OQ-138 What "profile complete" means.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: the member has changed their display name at least once (any
   save, D17), uploaded a profile photo (POR-05) and saved their own pixel look (POR-06). Employee code and group are
@@ -3959,12 +4160,86 @@ their defaults by Ming on 2026-12-13 (D200).
   or multi-page input, no tracing tools, no member visibility. Alternative: add manual offset and scale handles in this
   phase (better alignment when the plan has margins; more editor work).
 
-New questions get the next free number (OQ-240).
+**New room from floor plan (LAY-08 phase 3, proposed 2026-12-14 from Ming's idea).** All answered at their defaults
+by Ming 2026-12-14 (D203).
+
+- **OQ-240 Image before the room exists.** *Answered D203 (default).* Default: no temporary upload. The browser keeps the downscaled bytes in
+  memory and sends them with the suggest request (not stored) and again with the create request. The server re-checks
+  and strips them each time and stores them only in the create transaction. Alternatives: (a) a temporary upload
+  table with a TTL and cleanup (a new table and an orphan path); (b) create the room first (the Admin types code and
+  name), then attach and run phase 2. Option (b) loses the AI name suggestion Ming asked for.
+- **OQ-241 Run record before the room exists.** *Answered D203 (default).* Default: the server reserves the new room's id at suggest time and
+  records the `size` run against it (`room_id` has no foreign key, so no migration). An id that is never used leaves a
+  run like a deleted room's. Alternative: make `ai_layout_runs.room_id` nullable and link it at create (an expand
+  migration; the old image's run readers must accept null).
+- **OQ-242 Failure or cancel partway.** *Answered D203 (default).* Default: nothing is created before the Admin confirms. The create (room, grid
+  size, plan image) is one transaction. After it, the room is kept on any generate failure, cancel or leaving without
+  saving: an empty room with its image and size, with "Try again" in the editor. There is no automatic rollback.
+  Alternative: delete the room automatically when no layout is saved. This is rejected by default: a late delete has
+  side effects after other writes, can race with another Admin, and the generated layout is a draft (D110) anyway.
+- **OQ-243 Suggested code and name.** *Answered D203 (default).* Default: the AI suggests code, name and size. The server cleans them with the
+  ROO-01 validators: an invalid suggestion comes back empty, and a code already used is flagged "Already used" and
+  blocks "Create" until changed. The final uniqueness check happens in the create transaction (409
+  `room_code_taken`). The Admin always confirms before anything is created. Alternatives: (a) auto-suffix a taken code
+  (`C302-2`), which may mislead; (b) the AI suggests the name only and the Admin always types the code.
+- **OQ-244 Floor, building, description.** *Answered D203 (default).* Default: floor and description are shown as optional empty fields and the
+  AI does not suggest them. There is no building field (§9: rooms have `floor` text only). Alternative: the AI also
+  suggests floor when the plan shows a floor label.
+- **OQ-245 Rate limits.** *Answered D203 (default).* Default: no new limit (D201). Suggest counts as a size check (30/hour/org) and its lease
+  toward "2 at once"; generate counts toward 50/day and 2 at once; room creation is not limited. Alternative: a
+  separate "new room" bucket (for example 10/hour), which needs a new counter kind in `ai_call_log`.
+- **OQ-246 How long a suggest run can be used to create.** *Answered D203 (default).* Default: within 60 minutes, by the same Admin, once (a
+  repeat after success returns the created room). Otherwise 422 `ai_run_invalid`, and the Admin analyses again.
+  Alternatives: no time limit; or 24 hours to match the generate window.
+- **OQ-247 Where generation runs.** *Answered D203 (default).* Default: after create, the browser opens `/rooms/<code>/edit`, where the
+  SIM-119.6e Generate dialog continues with the suggest run id. The result is an unsaved draft the Admin saves (D110).
+  Alternatives: (a) generate inside the Rooms dialog and save automatically, which departs from D110 and needs a new
+  save path; (b) stop after create and let the Admin press Generate, which costs a second size call.
+- **OQ-248 Who sees the entry.** *Answered D203 (default).* Default: Admins only (D86 grant included), when the org has a working AI setting,
+  desktop only. Otherwise it is hidden. Alternative: show it disabled with "Set up AI in Settings → AI" when AI is
+  off.
+- **OQ-249 Audit shape.** *Answered D203 (default).* Default: no new actions. `room.create` meta gains `source: "floor_plan"`, `runId`, grid
+  `w × h` and `kept: { code, name, size }`; `room.plan_image_set` is written as in phase 2; the suggest run's audit row
+  carries `newRoom: true`. Alternative: a new `room.create_from_plan` action (simpler filtering, one more action
+  name to support).
+- **OQ-250 Out of phase 3.** *Answered D203 (default).* Default: no several rooms from one plan (Ming, 2026-12-14), no PDF or multi-page input,
+  no crop or rotate before analysis, no AI floor or description, no automatic save, no plans in CSV import, no Manager
+  access, no mobile. Alternative: allow crop before analysis (helps plans with wide margins; more UI work).
+
+- **OQ-251 Pet size and cell (VIS-08).** Default: pets are drawn in a 16 × 16 px cell at 1× map scale (the character
+  cell is 32 × 32), about 10–14 px tall, feet at the bottom centre of their tile, so a pet reads as smaller than a
+  chibi character and needs no change to tile size or zoom steps. Alternative: a 32 × 32 cell with the pet in its
+  lower half (simpler shared template and tooling, more empty pixels in the atlas).
+- **OQ-252 Pet frame set (VIS-08).** Default: `walk` with 4 frames per direction for `s`, `e`, `n` (`w` mirrored;
+  frame 0 doubles as standing), `sit` with 1 frame for `s`, `e`, `n`, and `sleep` with 1 frame (side view, mirrored by
+  facing); about 90 ms per walk frame as VIS-02, so 12 + 3 + 1 = 16 frames per pet. Alternative: a 2-frame walk
+  (half the drawing work per pet, choppier at the 357 ms tile speed).
+- **OQ-253 Where a pet rests at a seat (VIS-08).** Default: candidate tiles in order — left of the chair, right of the
+  chair (as seen from the chair's facing), then behind the chair; the first that is a PRE-09 free tile (in the room,
+  not blocked, not a desk, chair or standing spot) and not already taken by another pet wins. Taken is decided the same
+  way in every browser: pets are placed in member id order. When none is free, the pet overlaps the chair's tile,
+  drawn at the character's feet offset 8 px to the side away from the desk. At a public chair or sofa sit spot the same
+  order applies around the spot. Alternative: always overlap the chair tile (simplest, pets often hidden behind desks).
+- **OQ-254 Sleep delay (VIS-08).** Default: the pet falls asleep ("zzz") after its owner has been seated without
+  moving for 60 seconds, timed in each browser from when that browser drew the owner seated (a reload restarts the
+  timer; no server time). Alternative: 5 minutes (sleepy pets are rarer, the map looks livelier); or sleep only when
+  the owner's PRE-10 status is away-like.
+- **OQ-255 Where pets show besides the maps (VIS-08).** Default: only on the check-in map, on room maps with presence
+  and in the POR-06 picker preview and Characters page; not on Online cards, chat avatar fallbacks, the welcome card,
+  the cookie ranking or management screens (D52). The pet's name (the item name) shows only in the picker, the shop
+  and the Characters page; no name tag on the map. Alternative: a small pet icon on the member's Online card.
+- **OQ-256 Starter set names and keys (VIS-08).** Default: "Orange cat" (`pet.cat_orange`), "Black cat"
+  (`pet.cat_black`), "Shiba" (`pet.shiba`), "Corgi" (`pet.corgi`), in that order, visible, 500 cookies each (D208).
+  Alternative: other breeds or more pets in the starter set (each adds about 16 frames of drawing and one Ming review).
+
+New questions get the next free number (OQ-257).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-16 | Ming's idea (brainstorm): pets bought with cookies (D208, Ming: "thêm tính năng trang bị thú cưng dắt theo, mua bằng cookie"). New VIS-08 Pets: a pet is one fixed wardrobe item in a new optional slot `pet` (no species customisation, no clothes, never recolourable, name = item name set by the Admin); Claude draws the art in MetroCity style, Ming reviews every sheet (D138); 4 starter pets seeded per org by an expand-only migration at 500 cookies each (Admin may change or clear; free while points are off); bought through the PTS-09 Unlock flow, owned forever, hidden never deleted; one equipped pet under `pixel_look_v2.pet` (422 `item_locked` / `not_allowed` like other items). On the check-in map the pet follows its owner one tile behind along the PRE-07 / PRE-09 path, computed in the browser only (no sync, nothing stored, D78), rests beside the chair and sleeps with a code-drawn "zzz"; reduced motion = static sit frame. Also on room maps with presence and in the POR-06 picker; not on management screens (D52). Phase 2 approved for later tickets: hearts on click, Admin-uploaded pets (VIS-07-style template). §4 WardrobeItem, VIS-06, PTS-09, POR-06 and §10 amended. OQ-251 to OQ-256 opened with PM defaults (OQ-251 skipped). |
+| 2026-12-14 | Ming's idea (LAY-08 phase 3, chosen over "finish phase 2 only" and "one floor plan → many rooms"): "New room from floor plan" on `/rooms`, approved at the defaults (D203, Ming: "cách a. mặc định"; option A, suggest before create, over the architect's create-first option). One dialog: pick a PNG/JPEG and a prefilled prompt; `POST /api/rooms/plan-suggest` runs the phase 2 step 0–1 call with the image against a server-reserved room id, and the AI also suggests code and name (cleaned by the ROO-01 validators, a taken code flagged). The Admin confirms code, name, floor, description and size; `POST /api/rooms/from-plan` creates the room, grid size and plan image in one transaction (image never stored before; sha256 must match the run). Then the editor's SIM-119.6e Generate dialog continues at step 2 with the same run (unsaved draft, D110). Once created the room is kept on failure or cancel; no new rate limit (suggest = size check, D201); no new audit actions (`room.create` meta gains `source`, `runId`, size, `kept`); no migration, env or host. LAY-08 header, ROO-01, §4 AiLayoutRun and Room plan image rows, SYS-03 and §8 Config amended. Depends on SIM-119.6d and SIM-119.6e. OQ-240 to OQ-250 opened with PM defaults. |
 | 2026-12-13 | LAY-08 phase 2 (image input, D20, D121) scoped for SIM-119.6: one Admin-only plan image per room (static PNG/JPEG, browser downscale to ≤ 2,048 px, server ≤ 2 MB, metadata stripped), bytes in a Postgres `room_plan_image` table (D192 precedent), background in the layout editor only ("contain" on the grid, above the floor layer, per-room opacity default 40 %), optional AI input to steps 0–2 loaded server-side by version (409 `plan_image_changed`), Claude image blocks and Gemini `inlineData` through the existing adapters (new 422 `ai_image_unsupported`), runs record the image sha256 and size but never the bytes, set/remove audited. LAY-08 header, §4 AiLayoutRun and new Room plan image row, §8 Config amended. OQ-228 to OQ-239 opened with PM defaults and answered at their defaults by Ming the same day (D200). |
 | 2026-12-11 | D193 (Ming: seated wave ticket, SIM-090.3): PRE-11 `wave` also plays at front seats with seated frames; back and side seats show the emote only. PRE-11 AC 2 and VIS-02 amended. |
 | 2026-12-11 | D192 (Ming: "theo architect, giữ mặc định, tạo ticket và mở PR"): OQ-216 to OQ-227 answered. Architect's view for OQ-218 to OQ-222: static PNG and JPEG only (server ≤ 1 MB and ≤ 2,048 px per side, browser long edge ≤ 1,600 px), header checks and metadata strip in pure code reusing the photo parsers (no `sharp`), no thumbnail (CSS-scaled ≤ 240 px, full size in a dialog), bytes in a Postgres `chat_image` table deleted in the same transaction as unsend, expiry, room disable and room delete (departs from D61 for chat images only; no Drive, no orphans, no `images_unavailable`), one raw-body `POST /api/rooms/[id]/chat/images?requestId=` and `GET /api/rooms/[id]/chat/images/[messageId]`. An image message has no caption in v1: composer text goes as a separate text message right after the image. PM defaults for the rest. PRE-08 *Message body* and *Images*, the push bullet and the image bubble, §4 Chat message row (and a new Chat image row), ROO-01, ROO-03, SYS-03 and NTF-01 chat mention rewritten accordingly. Tickets SIM-202 to SIM-204. |

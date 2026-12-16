@@ -125,6 +125,11 @@ describe("AI size routes", () => {
         { error: { code: "room_occupied" } },
       ],
       [
+        { ok: false, status: 409, code: "plan_image_changed" },
+        409,
+        { error: { code: "plan_image_changed" } },
+      ],
+      [
         { ok: false, status: 409, code: "ai_run_in_progress" },
         409,
         { error: { code: "ai_run_in_progress" } },
@@ -150,7 +155,30 @@ describe("AI size routes", () => {
       expect(await r.json()).toEqual(body);
     }
     const call = vi.mocked(suggestRoomSize).mock.calls[0];
-    expect(call.slice(2, 5)).toEqual([{ sub: "s1" }, ID, "hello"]);
+    expect(call.slice(2, 5)).toEqual([{ sub: "s1" }, ID, { prompt: "hello", imageVersion: null }]);
+  });
+
+  it("imageVersion is passed through; a bad one is 400 with the field before the limiter", async () => {
+    fakeAuth();
+    vi.mocked(suggestRoomSize).mockClear();
+    vi.mocked(takeAiCall).mockClear();
+    const bad = await POST(req("POST", { prompt: "hi", imageVersion: "x" }), route());
+    expect(bad.status).toBe(400);
+    expect(await bad.json()).toEqual({ error: { code: "invalid_request", field: "imageVersion" } });
+    expect(takeAiCall).not.toHaveBeenCalled();
+    expect(suggestRoomSize).not.toHaveBeenCalled();
+    vi.mocked(suggestRoomSize).mockResolvedValueOnce({
+      ok: false,
+      status: 409,
+      code: "plan_image_changed",
+    });
+    const r = await POST(req("POST", { prompt: "hi", imageVersion: 3 }), route());
+    expect(r.status).toBe(409);
+    expect(await r.json()).toEqual({ error: { code: "plan_image_changed" } });
+    expect(vi.mocked(suggestRoomSize).mock.calls[0]![4]).toEqual({
+      prompt: "hi",
+      imageVersion: 3,
+    });
   });
 
   describe("PUT", () => {

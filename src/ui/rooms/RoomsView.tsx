@@ -1,5 +1,7 @@
 import type { RoomDto } from "@/lib/rooms/types";
 import { apiErrorMessage } from "../copy/api";
+import { importCopy } from "../copy/import";
+import { planRoomCopy } from "../copy/plan-room";
 import { roomsCopy } from "../copy/rooms";
 import { shellCopy } from "../copy/shell";
 import { Button } from "../Button";
@@ -14,6 +16,8 @@ export type RoomsViewProps = {
   canManage: boolean;
   onRetry: () => void;
   onNew: () => void;
+  /** "New room from floor plan" (LAY-08 phase 3): the button shows only when this is passed. */
+  onNewFromPlan?: () => void;
   onEdit: (room: RoomDto) => void;
   onDelete: (room: RoomDto) => void;
   onDisable: (room: RoomDto) => void;
@@ -22,6 +26,10 @@ export type RoomsViewProps = {
   enablingId?: string | null;
   /** Message of a failed enable call. */
   actionError?: string | null;
+  /** Opens the import dialog; set only for an Admin (ROO-04), so others see no entry. */
+  onImport?: () => void;
+  /** Result of the last import. */
+  notice?: string | null;
 };
 
 const GRID = "grid gap-4 sm:grid-cols-2 xl:grid-cols-3";
@@ -34,23 +42,44 @@ export function RoomsView({
   canManage,
   onRetry,
   onNew,
+  onNewFromPlan,
   onEdit,
   onDelete,
   onDisable,
   onEnable,
   enablingId = null,
   actionError = null,
+  onImport,
+  notice = null,
 }: RoomsViewProps) {
   return (
     <div className="page-content flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-display text-text-primary">{shellCopy.pages.rooms.title}</h1>
         {canManage && (
-          <Button icon="add" onClick={onNew}>
-            {roomsCopy.newRoom}
-          </Button>
+          <div className="flex flex-wrap justify-end gap-2">
+            {onImport && (
+              <Button variant="tonal" icon="upload" onClick={onImport}>
+                {importCopy.entry}
+              </Button>
+            )}
+            {onNewFromPlan && (
+              <Button variant="tonal" icon="auto_awesome" onClick={onNewFromPlan}>
+                {planRoomCopy.button}
+              </Button>
+            )}
+            <Button icon="add" onClick={onNew}>
+              {roomsCopy.newRoom}
+            </Button>
+          </div>
         )}
       </div>
+
+      {notice && (
+        <p role="status" className="text-label font-semibold text-text-primary">
+          {notice}
+        </p>
+      )}
 
       {actionError && (
         <p role="alert" className="text-label font-semibold text-danger">

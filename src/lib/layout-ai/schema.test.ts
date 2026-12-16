@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { buildBrief } from "./brief";
-import { buildPlanJsonSchema, SIZE_JSON_SCHEMA, type JsonSchemaNode } from "./schema";
+import {
+  buildPlanJsonSchema,
+  SIZE_JSON_SCHEMA,
+  SIZE_NEW_ROOM_JSON_SCHEMA,
+  type JsonSchemaNode,
+} from "./schema";
 import { CATALOG, SEAT_SETS, row } from "./test-catalog";
 
 const brief = buildBrief({ items: CATALOG, seatSets: SEAT_SETS });
@@ -95,5 +100,28 @@ describe("buildPlanJsonSchema: hidden custom rows", () => {
     const s = buildPlanJsonSchema(buildBrief({ items: [...CATALOG, hidden], seatSets: SEAT_SETS }));
     for (const name of ["furniture", "decor", "floorZones"])
       expect(s.properties![name].items!.properties!.item.enum).not.toContain("custom.4");
+  });
+});
+
+describe("SIZE_NEW_ROOM_JSON_SCHEMA", () => {
+  it("adds code and name to the size schema, all required, no extra keys", () => {
+    const s = SIZE_NEW_ROOM_JSON_SCHEMA;
+    expect([...s.required!].sort()).toEqual([
+      "code",
+      "h",
+      "name",
+      "reason",
+      "sizeReason",
+      "valid",
+      "w",
+    ]);
+    expect(s.additionalProperties).toBe(false);
+    expect(Object.keys(SIZE_JSON_SCHEMA.properties!).sort()).toEqual([
+      "h",
+      "reason",
+      "sizeReason",
+      "valid",
+      "w",
+    ]);
   });
 });

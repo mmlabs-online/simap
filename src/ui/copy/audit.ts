@@ -6,6 +6,7 @@ export const auditCopy = {
   loadMore: "Load more",
   loadingMore: "Loading...",
   reset: "Clear filters",
+  withPlanImage: "with floor plan image",
   unknownMember: "Unknown member",
   rangeInvalid: "The end date must not be before the start date.",
   filtersLabel: "Filters",
@@ -34,7 +35,8 @@ export const auditCopy = {
   } as Record<string, string>,
 } as const;
 
-/** Readable text for an audit action code; an unknown code shows as is. */
-export function actionLabel(action: string): string {
+/** Readable text for an audit action code (a room created from a floor plan has its own); an unknown code shows as is. */
+export function actionLabel(action: string, meta?: Record<string, unknown> | null): string {
+  if (action === "room.create" && meta?.source === "floor_plan") return "New room from floor plan";
   return Object.hasOwn(auditCopy.actions, action) ? auditCopy.actions[action] : action;
 }

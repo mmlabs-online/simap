@@ -6,7 +6,7 @@ Gate: **plan-approval** (DB migration = High path). Ming approves this plan, inc
 `## Assumptions` → *Open decisions for Ming*, before IMPLEMENT starts.
 
 ## Scope summary
-- `work/decisions.md` D208 (2026-12-16): "the kudos pair limit and the Manager grant budget count per UTC+7 ISO week
+- `work/decisions.md` D209 (2026-12-16): "the kudos pair limit and the Manager grant budget count per UTC+7 ISO week
   (Monday–Sunday) instead of per month; the limit settings (weekly sends, pair limit, Manager and Admin per-grant caps,
   Manager budget) lose their fixed maximums and keep only whole numbers, their lower bound, the integer ceiling and the
   cross-field rules. Amends PTS-02, PTS-03, PTS-07, OQ-136, OQ-137."
@@ -31,7 +31,7 @@ Gate: **plan-approval** (DB migration = High path). Ming approves this plan, inc
 | 2 | Manager budget counted per UTC+7 ISO week (grants + mission approvals; reversals do not refund); grant dialog and errors say "this week"; Admin unaffected | `pnpm test:db src/server/points/grants.db.test.ts` (rewritten budget test + new month-straddling test) and `src/server/points/missions-api.db.test.ts -t budget`; unit `src/ui/points/grant-form.test.ts`, `points-errors.test.ts`, `GrantPointsDialog.test.tsx` assert "Remaining this week" / "Over your weekly budget"; Admin case asserts `weeklyBudget: null` |
 | 3 | Settings accept values above the old maximums (pair 50, weekly sends 200, Admin cap 5000) via API and UI; negative, fractional and above-`integer` values still 422; cross-field rules hold | `src/lib/validate/points.test.ts` (new cases incl. 2147483647 ok, 2147483648 → `points`, -1, 1.5), `src/ui/points/points-state.test.ts` (same in the form), `src/server/points/settings-write.db.test.ts` (save pair 50 / sends 200 / Admin cap 5000 / Manager budget 100001 round-trips), `pnpm schema:check` (DB accepts the large values, refuses below the lower bound) |
 | 4 | Migration is forward-only, keeps the previous image working, `pnpm schema:check` passes | Reviewer reads the migration header (expand-only: only checks loosened, no column renamed or dropped, every column the previous image names still exists); `pnpm migrate:smoke`, `pnpm schema:check`, `pnpm test:db` green |
-| 5 | Spec §4, PTS-02/03/07, §8 and OQ-136/137 amended (D208); all checks pass; unit + DB tests for each limit | Diff of `docs/spec-v1.md` (lines listed in Files); `pnpm format:check && pnpm typecheck && pnpm check:layers && pnpm test && pnpm test:db && pnpm schema:check` all green |
+| 5 | Spec §4, PTS-02/03/07, §8 and OQ-136/137 amended (D209); all checks pass; unit + DB tests for each limit | Diff of `docs/spec-v1.md` (lines listed in Files); `pnpm format:check && pnpm typecheck && pnpm check:layers && pnpm test && pnpm test:db && pnpm schema:check` all green |
 | 6 | (contract) Old clients keep working during rollout: PUT with the legacy `managerMonthlyBudget` key → 200; both keys or neither → 400; admin GET returns the deprecated alias; limits GET returns `monthlyBudget` alias | `src/lib/validate/points.test.ts` key-set cases; `src/app/api/points/points-routes.test.ts` (alias fields present, `limit: "weekly"`); `src/lib/points/settings.test.ts › withLegacyBudgetKey` |
 
 ## Ming verification after merge
@@ -89,13 +89,13 @@ Gate: **plan-approval** (DB migration = High path). Ming approves this plan, inc
 | `src/server/points/missions-api.db.test.ts` | Test at 416 ("last week is not counted"), shapes | AC2 | No |
 | `src/server/points/settings-write.db.test.ts` | New test: large values round-trip; legacy-key PUT body via the validator saves the weekly field | AC3, AC6 | No |
 | `src/server/points/points.db.test.ts` | Only if a fixture names `managerMonthlyBudget` (typecheck will tell) | Typecheck | No |
-| `docs/spec-v1.md` | Line 166 (§4 PointsSettings row), 2445-2450 (PTS-02), 2459-2461 + 2504 + 2523 (PTS-03/05/06 "monthly budget"), 2535-2536 (PTS-07), 2575 (unit tests list), 2701-2702 (PTS-13 rule text), 3412-3418 (OQ-136/137, append "Amended 2026-12-16 (D208)"); check 1517, 2393, 3663, 3753, 3965, 3981 and amend only where they state the live rule (not history). §8 has no points rule (it is Non-functional, line 2878); the "Configurations → Cookies" text lives in PTS-02, so amend it there and note this in impl-log | AC5 | No |
+| `docs/spec-v1.md` | Line 166 (§4 PointsSettings row), 2445-2450 (PTS-02), 2459-2461 + 2504 + 2523 (PTS-03/05/06 "monthly budget"), 2535-2536 (PTS-07), 2575 (unit tests list), 2701-2702 (PTS-13 rule text), 3412-3418 (OQ-136/137, append "Amended 2026-12-16 (D209)"); check 1517, 2393, 3663, 3753, 3965, 3981 and amend only where they state the live rule (not history). §8 has no points rule (it is Non-functional, line 2878); the "Configurations → Cookies" text lives in PTS-02, so amend it there and note this in impl-log | AC5 | No |
 
 ## Data model / migration
 File `db/migrations/20261216100000_points_limits_weekly.sql` (forward-only, one transaction, expand-only):
 
 ```sql
--- SIM-213 (D208; amends PTS-02/03/07, OQ-136, OQ-137): the cookie limit settings lose their fixed maximums.
+-- SIM-213 (D209; amends PTS-02/03/07, OQ-136, OQ-137): the cookie limit settings lose their fixed maximums.
 -- Expand-only: checks are only loosened; no column is added, renamed or dropped. manager_monthly_budget keeps its
 -- name and now stores the Manager's WEEKLY budget (the app maps it to managerWeeklyBudget). The previous image names
 -- the same columns and its validator is stricter than these checks, so it keeps working.
@@ -117,7 +117,7 @@ alter table points_settings drop constraint points_settings_manager_budget_check
 alter table points_settings add constraint points_settings_manager_budget_check check (manager_monthly_budget >= 0);
 
 comment on column points_settings.manager_monthly_budget is
-  'Manager grant budget per UTC+7 ISO week since SIM-213 (D208); name kept for the previous image';
+  'Manager grant budget per UTC+7 ISO week since SIM-213 (D209); name kept for the previous image';
 ```
 - Constraint names kept where they exist (`points_settings_points_check`, `_kudos_check`, `_manager_budget_check`), one
   new (`points_settings_caps_check`). Re-adding validates existing rows; every stored row already satisfies the looser
@@ -179,7 +179,7 @@ removed in a follow-up contract ticket (see Assumptions).
    (`src/lib/points/kudos.ts:17-31`, fixed +7h, no DST, D35): `from = monday - OFFSET_MS`, `to = from + 7d`,
    `weekStart = monday` as date. `weekEarnMonthsUtc7(now)` = distinct `earnMonthUtc7(new Date(from))` and
    `earnMonthUtc7(new Date(to - 1))` (`src/lib/points/month.ts`). Rewire `kudosWindowsUtc7` to it so `pairFrom/pairTo`
-   are the week (field names kept to keep the diff small; comment says "the UTC+7 ISO week, OQ-137 amended D208").
+   are the week (field names kept to keep the diff small; comment says "the UTC+7 ISO week, OQ-137 amended D209").
    `kudos.week` and the pair window are now the same week by construction.
 2. **Migration + schema-check.** Write the migration above, the README bullet (style of lines 331-346: what changed,
    why expand-only, rollback note), and update `scripts/schema-check.mjs`: add `points_settings_caps_check` to the name
@@ -231,7 +231,7 @@ removed in a follow-up contract ticket (see Assumptions).
    - `points-state.ts` BOUNDS from `LIMIT_MIN`/`SETTINGS_INT_MAX`; the five limit fields show `wholeAtLeast`, the rest
      keep `whole(min,max)`. `PointsSettingsView.tsx` line 215 key rename. Readers in `points-api.ts`,
      `points-member-api.ts`, `missions-api.ts` accept the legacy key / `"monthly"` and normalise to the weekly name.
-8. **Spec.** Amend the lines listed in Files; each amended rule cites "(D208)". Keep the "Cookies earned this month"
+8. **Spec.** Amend the lines listed in Files; each amended rule cites "(D209)". Keep the "Cookies earned this month"
    and ranking text monthly.
 9. **Checks.** `pnpm format`, `pnpm typecheck`, `pnpm check:layers`, `pnpm test`, `pnpm test:db`, `pnpm migrate:smoke`,
    `pnpm schema:check`.

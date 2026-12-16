@@ -183,6 +183,8 @@ export const apiCopy = {
     ai_run_in_progress: "An AI layout is already running for this room. Try again in a minute.",
     ai_image_unsupported:
       "This AI model cannot read images. Choose another model or leave the floor plan image out.",
+    plan_image_changed: "The floor plan image changed. Reload the room and try again.",
+    ai_run_invalid: "This analysis has expired or was already used. Analyse the floor plan again.",
     ai_rate_limited: "This organization has reached its limit for AI requests. Try again later.",
   } satisfies Record<ApiErrorCode, string>,
 } as const;

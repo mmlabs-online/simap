@@ -5,9 +5,11 @@ import type { RoomLayout } from "@/lib/sprites/layout";
 import { draftFromLayout } from "./draft";
 import {
   AI_ERROR_KEYS,
+  AI_IMAGE_PROMPT,
   AI_OPTION_CAP,
   aiDialogReducer,
   aiErrorFor,
+  fromPlanAfter,
   initialAiDialog,
   isBusy,
   needsReloadOnClose,
@@ -17,6 +19,7 @@ import {
   promptLength,
   reloadable,
   replaceNext,
+  showFromPlanNotice,
   sizeFieldError,
   triedForRequest,
   type AiDialogAction,
@@ -581,5 +584,155 @@ describe("planDraftApply", () => {
       dropped: 8,
       droppedRefs: ["i0", "i1", "i2", "i3", "i4"],
     });
+  });
+});
+
+describe("floor plan image option (SIM-119.6e)", () => {
+  const img = { version: 4 };
+  const open = (image: { version: number } | null, prompt = "") =>
+    aiDialogReducer({ ...initialAiDialog, prompt }, { type: "open", image });
+
+  it("open stores the image, checks the box and prefills only an empty prompt", () => {
+    const s = open(img);
+    expect(s).toMatchObject({ image: img, useImage: true, prompt: AI_IMAGE_PROMPT });
+    expect(open(img, "my text").prompt).toBe("my text");
+    expect(open(null)).toMatchObject({ image: null, useImage: false, prompt: "" });
+  });
+
+  it("toggleImage prefills an empty prompt, never overwrites text, and is ignored outside the prompt step", () => {
+    let s = run(open(img), { type: "editPrompt", text: "" }, { type: "toggleImage" });
+    expect(s.useImage).toBe(false);
+    s = run(s, { type: "toggleImage" });
+    expect(s).toMatchObject({ useImage: true, prompt: AI_IMAGE_PROMPT });
+    s = run(
+      s,
+      { type: "editPrompt", text: "typed" },
+      { type: "toggleImage" },
+      { type: "toggleImage" },
+    );
+    expect(s).toMatchObject({ useImage: true, prompt: "typed" });
+    const sizing = run(s, { type: "submitPrompt", token: 1 });
+    expect(aiDialogReducer(sizing, { type: "toggleImage" })).toBe(sizing);
+    const none = open(null);
+    expect(aiDialogReducer(none, { type: "toggleImage" })).toBe(none);
+  });
+
+  it("setImage shows a new image, prefills only an empty prompt, and is ignored outside the prompt step", () => {
+    const none = open(null);
+    expect(aiDialogReducer(none, { type: "setImage", image: img })).toMatchObject({
+      image: img,
+      useImage: true,
+      prompt: AI_IMAGE_PROMPT,
+    });
+    const typed = open(null, "typed");
+    expect(aiDialogReducer(typed, { type: "setImage", image: img }).prompt).toBe("typed");
+    const sizing = run(open(img), { type: "submitPrompt", token: 1 });
+    expect(aiDialogReducer(sizing, { type: "setImage", image: { version: 9 } })).toBe(sizing);
+    expect(aiDialogReducer(initialAiDialog, { type: "setImage", image: img })).toBe(
+      initialAiDialog,
+    );
+  });
+
+  it("submitPrompt snapshots imageVersion (checked) or null (unchecked, no image)", () => {
+    expect(run(open(img), { type: "submitPrompt", token: 1 }).imageVersion).toBe(4);
+    expect(
+      run(open(img), { type: "toggleImage" }, { type: "submitPrompt", token: 1 }).imageVersion,
+    ).toBeNull();
+    expect(run(open(null, "x"), { type: "submitPrompt", token: 1 }).imageVersion).toBeNull();
+  });
+
+  it("maps plan_image_changed and ai_image_unsupported in every phase; only the first is reloadable", () => {
+    for (const phase of ["size", "confirm", "generate"] as const) {
+      expect(aiErrorFor(phase, { code: "plan_image_changed" })).toEqual({
+        key: "plan_image_changed",
+      });
+      expect(aiErrorFor(phase, { code: "ai_image_unsupported" })).toEqual({
+        key: "image_unsupported",
+      });
+    }
+    expect(reloadable("plan_image_changed")).toBe(true);
+    expect(reloadable("image_unsupported")).toBe(false);
+  });
+
+  it("image_unsupported during generate returns to the prompt step and keeps the checkbox", () => {
+    let s = run(
+      open(img),
+      { type: "submitPrompt", token: 1 },
+      { type: "sizeOk", token: 1, res: sizeRes() },
+    );
+    s = run(
+      s,
+      { type: "confirm", token: 2 },
+      { type: "confirmOk", token: 2, res: { w: 14, h: 9, layoutVersion: 8, changed: false } },
+    );
+    s = run(
+      s,
+      { type: "draw", token: 3 },
+      { type: "failed", token: 3, error: { key: "image_unsupported" } },
+    );
+    expect(s).toMatchObject({
+      step: "prompt",
+      runId: null,
+      useImage: true,
+      error: { key: "image_unsupported" },
+    });
+  });
+
+  it("close resets the image fields and keeps the prompt", () => {
+    const s = run(open(img), { type: "close" });
+    expect(s).toMatchObject({ open: false, image: null, useImage: false, prompt: AI_IMAGE_PROMPT });
+  });
+});
+
+describe("resume from a floor plan analysis (SIM-119.7c)", () => {
+  const room = { w: 12, h: 8, minW: 3, minH: 4, layoutVersion: 1 };
+  const resume: AiDialogAction = { type: "resume", runId: RUN, imageVersion: 1, room };
+  const resumed = () => run(initialAiDialog, resume);
+
+  it("opens at ready with runId, image, useImage, imageVersion, room and the default prompt", () => {
+    const s = resumed();
+    expect(s).toMatchObject({
+      open: true,
+      step: "ready",
+      runId: RUN,
+      image: { version: 1 },
+      useImage: true,
+      imageVersion: 1,
+      room,
+      prompt: AI_IMAGE_PROMPT,
+      applied: false,
+    });
+  });
+  it("is ignored while the dialog is open", () => {
+    const open = run(initialAiDialog, { type: "open" });
+    expect(aiDialogReducer(open, resume)).toBe(open);
+  });
+  it("draw is allowed from the resumed state", () => {
+    const s = run(resumed(), { type: "draw", token: 1 });
+    expect(s.step).toBe("drawing");
+    expect(run(s, { type: "drawOk", token: 1, option: option("one") }).step).toBe("result");
+  });
+  it("changePrompt goes to the prompt step with the image checked", () => {
+    const s = run(resumed(), { type: "changePrompt" });
+    expect(s).toMatchObject({ step: "prompt", runId: null, image: { version: 1 }, useImage: true });
+  });
+  it("fromPlanAfter: drafted once options exist; runId cleared on run_expired", () => {
+    const fp = { runId: RUN, drafted: false };
+    expect(fromPlanAfter(null, resumed())).toBeNull();
+    expect(fromPlanAfter(fp, resumed())).toEqual(fp);
+    expect(fromPlanAfter(fp, drawn(resumed()))).toEqual({ runId: RUN, drafted: true });
+    const expired = run(
+      resumed(),
+      { type: "draw", token: 1 },
+      { type: "failed", token: 1, error: { key: "run_expired" } },
+    );
+    expect(fromPlanAfter(fp, expired)).toEqual({ runId: null, drafted: false });
+  });
+  it("showFromPlanNotice only when not drafted and the dialog is closed", () => {
+    const fp = { runId: RUN, drafted: false };
+    expect(showFromPlanNotice(fp, initialAiDialog)).toBe(true);
+    expect(showFromPlanNotice(fp, resumed())).toBe(false);
+    expect(showFromPlanNotice({ ...fp, drafted: true }, initialAiDialog)).toBe(false);
+    expect(showFromPlanNotice(null, initialAiDialog)).toBe(false);
   });
 });

@@ -2,7 +2,7 @@
 
 ### Files touched
 Every file in plan.md's table, as planned: migration + README, `scripts/schema-check.mjs`, `src/lib/points/{week,kudos,settings,limits,history}.ts` (+ tests), `src/lib/validate/points.ts` (+ test), `src/lib/api/error.ts`, `src/server/points/{grants,missions}.ts`, admin settings route, `src/ui/points/*`, `src/ui/missions/*`, `src/ui/copy/{points,missions,api,cookie-rules}.ts`, DB tests (kudos, grants, missions-api, settings-write), `docs/spec-v1.md`. `src/server/points/kudos.ts` and `points.db.test.ts` needed no change.
-Spec note: the "Configurations -> Cookies" text lives in PTS-02 (spec section 8 is Non-functional and has no points rule), so PTS-02 was amended there. Amended: section 4 PointsSettings row, PTS-02, PTS-03, PTS-05 (grant dialog), PTS-06, PTS-07, unit-test list, PTS-13 rule text, OQ-136, OQ-137 (appended "Amended 2026-12-16 (D208)"). Historic lines (D-log, OQ answers about the old rule) left as history.
+Spec note: the "Configurations -> Cookies" text lives in PTS-02 (spec section 8 is Non-functional and has no points rule), so PTS-02 was amended there. Amended: section 4 PointsSettings row, PTS-02, PTS-03, PTS-05 (grant dialog), PTS-06, PTS-07, unit-test list, PTS-13 rule text, OQ-136, OQ-137 (appended "Amended 2026-12-16 (D209)"). Historic lines (D-log, OQ answers about the old rule) left as history.
 
 ### Tests added / changed
 - `src/lib/points/week.test.ts` (new): Sun 23:59 / Mon 00:00 UTC+7 boundary, from/to instants, Dec 31 straddle (two earn months), mid-month week, invalid Date.
@@ -40,7 +40,7 @@ Spec note: the "Configurations -> Cookies" text lives in PTS-02 (spec section 8 
 ## Attempt 2 (REWORK: security-review finding 1, overflow of points sums)
 
 ### Choice
-Clamp in SQL (same approach as `usedInWeek`), not bigint + JS parse: the DTOs, `MemberBalance` and the ranking sort stay `number`, with no string parsing and no client change. `sum(integer)` is already `bigint` in Postgres, so it cannot overflow itself; only the `::int` cast raised 22003. D208 (no max on caps) is kept.
+Clamp in SQL (same approach as `usedInWeek`), not bigint + JS parse: the DTOs, `MemberBalance` and the ranking sort stay `number`, with no string parsing and no client change. `sum(integer)` is already `bigint` in Postgres, so it cannot overflow itself; only the `::int` cast raised 22003. D209 (no max on caps) is kept.
 
 ### Files touched
 - `src/server/points/balance.ts`: the three sums use `greatest(least(coalesce(sum, 0), 2147483647), -2147483648)::int` (helper `clampInt`). Required because spend/earned reads raised 22003. Lower clamp covers a hugely negative spend.

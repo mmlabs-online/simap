@@ -83,6 +83,9 @@ export function smoothFor(src: CanvasImageSource, w: number): boolean {
   return natural > w;
 }
 
+/** The editor's plan image background (LAY-08 phase 2): room-px rect, drawn at `alpha` (0 to 1). */
+export type PlanPaint = { src: CanvasImageSource; rect: Rect; alpha: number };
+
 /**
  * Draws the list at `zoom` (tenths, D88). Every op is drawn in device space at its whole-pixel `screenRect`, so
  * neighbouring tiles share edges and nothing is antialiased. Returns false when the canvas is over the budget, did
@@ -95,6 +98,7 @@ export function paintRoom(
   zoom: number,
   createCanvas: () => HTMLCanvasElement = defaultCanvas,
   images: (src: string, version: number) => CanvasImageSource | null = () => null,
+  plan?: PlanPaint,
 ): boolean {
   // Resizing resets the context state, so size first and set smoothing after.
   const { w, h } = canvasSize(list.bounds, zoom);
@@ -106,7 +110,20 @@ export function paintRoom(
   if (!ctx) return false;
   ctx.imageSmoothingEnabled = false;
   const { bounds } = list;
+  // The plan goes above the floor layer and below everything else; ops are sorted floor first.
+  let planPending = !!plan && plan.alpha > 0;
+  const drawPlan = () => {
+    planPending = false;
+    const d = screenRect(plan!.rect, bounds, zoom);
+    ctx.save();
+    ctx.globalAlpha = plan!.alpha;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(plan!.src, d.left, d.top, d.width, d.height);
+    ctx.restore();
+  };
   for (const op of list.ops) {
+    if (planPending && op.layer !== "floor") drawPlan();
     if (op.type === "outline") {
       drawOutline(ctx, op, bounds, zoom);
       continue;
@@ -148,6 +165,7 @@ export function paintRoom(
     }
     drawFrameOp(ctx, atlas, op, bounds, zoom, createCanvas);
   }
+  if (planPending) drawPlan();
   return true;
 }
 

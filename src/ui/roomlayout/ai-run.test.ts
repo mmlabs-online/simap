@@ -160,6 +160,26 @@ async function toResult(h: H) {
 }
 
 describe("ai-run sequencer", () => {
+  it("sends the image version on size and generate when checked, omits it when not, and keeps the size run's snapshot", async () => {
+    const h = harness();
+    h.s = { ...h.s, image: { version: 5 }, useImage: true };
+    await toReady(h);
+    expect(h.size.list[0].args[3]).toBe(5);
+    h.s = { ...h.s, useImage: false };
+    const p = runDraw(h.d);
+    expect(h.gen.list[0].args[1]).toMatchObject({ imageVersion: 5 });
+    h.gen.list[0].resolve({ ok: true, value: genRes() });
+    await p;
+    const u = harness();
+    u.s = { ...u.s, image: { version: 5 }, useImage: false };
+    await toReady(u);
+    expect(u.size.list[0].args[3]).toBeNull();
+    const q = runDraw(u.d);
+    expect(u.gen.list[0].args[1]).not.toHaveProperty("imageVersion");
+    u.gen.list[0].resolve({ ok: true, value: genRes() });
+    await q;
+  });
+
   it("submitPrompt: submitPrompt{token:1}, suggestSize with the prompt unchanged, then sizeOk", async () => {
     const h = harness();
     const p = runSubmitPrompt(h.d);
@@ -660,5 +680,26 @@ describe("ai-run sequencer", () => {
     await toResult(r);
     runClose(r.d);
     expect(r.reloads).toBe(0);
+  });
+});
+
+describe("ai-run after a floor plan hand-over (SIM-119.7c)", () => {
+  it("draw after resume calls generate once with { runId, tried: [], imageVersion: 1 } and never suggestSize", async () => {
+    const h = harness();
+    h.s = initialAiDialog;
+    h.d.dispatch({
+      type: "resume",
+      runId: RUN,
+      imageVersion: 1,
+      room: { w: 12, h: 8, minW: 3, minH: 4, layoutVersion: 3 },
+    });
+    const p = runDraw(h.d);
+    expect(h.gen.list).toHaveLength(1);
+    expect(h.gen.list[0].args[0]).toBe("r1");
+    expect(h.gen.list[0].args[1]).toEqual({ runId: RUN, tried: [], imageVersion: 1 });
+    h.gen.list[0].resolve({ ok: true, value: genRes() });
+    await p;
+    expect(h.size.list).toHaveLength(0);
+    expect(h.s.step).toBe("result");
   });
 });

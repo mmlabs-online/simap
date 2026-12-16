@@ -1,0 +1,50 @@
+# GAME-041: Pets follow their owner on the check-in map
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P2 |
+| Size | M |
+| Areas | ui, architecture |
+| Gate | none |
+| Depends on | GAME-040 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-16 |
+| Claimed by | — |
+| PR | — |
+
+Track: GAME (VIS), branches from and PRs into `main` (D144).
+
+## Goal
+On the check-in map a pet walks one tile behind its owner along the owner's path, for the own character and everyone else's.
+
+## Scope reference
+Spec VIS-08 *On the maps*; PRE-07 walk-in/out; PRE-09 free movement; D78.
+
+## Scope
+- Optional client-only `petFrom` tile on `ActiveWalk`; shared progress helper out of `walkFrame`; pet at the owner's progress index on `[petFrom, ...path]`.
+- `petTileAt(motion, now)` for re-routes and chained arrow steps (no jumps); walk-in enters behind the owner, walk-out starts beside the chair.
+- Own, remote and presence walks; pet walk frames on the WalkLayer timer key; reduced motion: no follow animation.
+
+## Out of scope
+- Server-shared pet positions (§10); several pets out at once.
+
+## Acceptance criteria
+- [ ] The pet stays exactly one tile behind at the owner's speed and ends on its rest tile (unit tests).
+- [ ] Re-routing mid-walk and repeated arrow steps never make the pet jump (tests).
+- [ ] Other members' pets follow their synced characters with no new server data.
+- [ ] Reduced motion: no follow animation; performance within the VIS-05 bar.
+
+## Technical notes
+- Size M–L; split at planning if needed.
+
+## Test plan
+- Unit: follow maths, petTileAt, lead/tail.
+- Manual: walk around, sit on a sofa, walk out.
+
+## Notes / answers from Ming
+- 2026-12-16 Ming: "tạo tất cả ticket ngay bây giờ" (pets, D208).
+
+## Handoff
+- 2026-12-16 — claude — BACKLOG; created from /idea VIS-08 pets (D208).

@@ -8,7 +8,7 @@ export const NOT_EARNED_SQL = NOT_EARNED_SOURCES.map((s) => `'${s}'`).join(", ")
 
 type Db = { query(text: string, values: unknown[]): Promise<{ rows: any[] }> };
 
-/** Clamp a bigint sum into `integer` range so a huge grant plus any other row cannot raise 22003 (D208 keeps caps unbounded). */
+/** Clamp a bigint sum into `integer` range so a huge grant plus any other row cannot raise 22003 (D209 keeps caps unbounded). */
 const clampInt = (expr: string) =>
   `greatest(least(coalesce(${expr}, 0), 2147483647), -2147483648)::int`;
 

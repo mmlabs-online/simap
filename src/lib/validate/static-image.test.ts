@@ -76,3 +76,19 @@ describe("validateStaticImage", () => {
     expect(p).toMatchObject({ width: 16, height: 12 });
   });
 });
+
+describe("strip determinism (SIM-119.7b binds the run's image_sha256 to the stored bytes)", () => {
+  it("the same input gives identical stripped bytes", () => {
+    const cases: [Uint8Array, StaticImageMime][] = [
+      [pngOf(16, 16), "image/png"],
+      [jpegOf(16, 16, { app0: true, exif: "GPS 10.8N", com: "camera" }), "image/jpeg"],
+    ];
+    for (const [input, mime] of cases) {
+      const a = validateStaticImage(input, mime, LIMITS);
+      const b = validateStaticImage(new Uint8Array(input), mime, LIMITS);
+      expect(a.ok && b.ok && Buffer.from(a.bytes).equals(Buffer.from(b.bytes))).toBe(true);
+      const again = a.ok ? validateStaticImage(a.bytes, mime, LIMITS) : a;
+      expect(again.ok && a.ok && Buffer.from(again.bytes).equals(Buffer.from(a.bytes))).toBe(true);
+    }
+  });
+});

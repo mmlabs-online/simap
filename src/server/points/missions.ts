@@ -525,7 +525,7 @@ export async function withdrawClaim(
  * PTS-06 bulk decide, one transaction. Lock order (fixed, no deadlock): grantor advisory lock, mission row, claim rows by
  * id. Every claim ends as `done` or `skipped` (DEV-14); skips are results, not HTTP errors. An approval is a conditional
  * update of a pending claim and then one ledger row (`ref` = claim id); a claim already in the target state is a replay
- * and returns the stored ledger id. Approvals count against the Manager's weekly budget (PTS-03, D208). Each claim actually decided
+ * and returns the stored ledger id. Approvals count against the Manager's weekly budget (PTS-03, D209). Each claim actually decided
  * (not a replay or skip) notifies its claimant once (NTF-01, OQ-142), written last in the same transaction; the decider
  * is never notified.
  */

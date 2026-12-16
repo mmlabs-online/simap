@@ -16,7 +16,7 @@ export type PointsSettings = {
   kudosWeeklyBudget: number;
   kudosPairLimit: number;
   managerGrantCap: number;
-  /** Per UTC+7 ISO week (D208); stored in the column `manager_monthly_budget`. */
+  /** Per UTC+7 ISO week (D209); stored in the column `manager_monthly_budget`. */
   managerWeeklyBudget: number;
   adminGrantCap: number;
   /** Lounge music prices in cookies (PTS-12, D182); 0 = free. */
@@ -84,9 +84,9 @@ export const POINTS_VALUE_MIN = 1;
 export const POINTS_VALUE_MAX = 1000;
 export const CUTOFF_STEP_MINUTES = 15;
 
-/** The Postgres `integer` ceiling: the only upper bound of the limit settings (D208). */
+/** The Postgres `integer` ceiling: the only upper bound of the limit settings (D209). */
 export const SETTINGS_INT_MAX = 2147483647;
-/** The limit settings (D208): whole numbers from their lower bound to `SETTINGS_INT_MAX`. */
+/** The limit settings (D209): whole numbers from their lower bound to `SETTINGS_INT_MAX`. */
 export const LIMIT_KEYS = [
   "kudosWeeklyBudget",
   "kudosPairLimit",
@@ -102,7 +102,7 @@ export const LIMIT_MIN: Record<(typeof LIMIT_KEYS)[number], number> = {
   adminGrantCap: 1,
 };
 
-/** Deprecated JSON name of `managerWeeklyBudget` (before D208); accepted on PUT and echoed on GET until a contract ticket. */
+/** Deprecated JSON name of `managerWeeklyBudget` (before D209); accepted on PUT and echoed on GET until a contract ticket. */
 export const LEGACY_BUDGET_KEY = "managerMonthlyBudget";
 
 /** The settings view plus the deprecated `managerMonthlyBudget` alias (same value) for tabs loaded before the rename. */

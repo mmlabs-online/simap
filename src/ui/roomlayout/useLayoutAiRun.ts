@@ -8,6 +8,7 @@ import {
   type AiDialogState,
 } from "@/lib/layout-editor/ai-dialog";
 import type { EditorAction, EditorState } from "@/lib/layout-editor/editor-state";
+import { AI_MIN_GRID } from "@/lib/layout-ai/size-fit";
 import {
   newAiRunLock,
   runClose,
@@ -33,6 +34,8 @@ export function useLayoutAiRun(i: {
   api: LayoutAiApi;
   editor: { state: EditorState; dispatch: (a: EditorAction) => void };
   onReload: ReloadRoom;
+  /** The room's floor plan image, if any. */
+  planImage: { version: number } | null;
 }) {
   const [s, dispatch] = useReducer(aiDialogReducer, initialAiDialog);
   const [phase, setPhase] = useState<{ key: string; n: 0 | 1 | 2 }>({ key: "", n: 0 });
@@ -56,6 +59,12 @@ export function useLayoutAiRun(i: {
   // A phase belongs to one run: a new run reads as phase 0 until its own timers fire.
   const waitPhase = busy && phase.key === runKey ? phase.n : 0;
 
+  // An upload from inside the open dialog changes the room's image: show it.
+  const planVersion = i.planImage?.version ?? null;
+  useEffect(() => {
+    dispatch({ type: "setImage", image: planVersion === null ? null : { version: planVersion } });
+  }, [planVersion]);
+
   useEffect(() => {
     const lock = lockRef.current;
     return () => lock.abort?.abort();
@@ -73,7 +82,32 @@ export function useLayoutAiRun(i: {
       onReload: () => propsRef.current.onReload(),
     });
     return {
-      open: () => dispatch({ type: "open" }),
+      open: () =>
+        dispatch({
+          type: "open",
+          image: propsRef.current.planImage
+            ? { version: propsRef.current.planImage.version }
+            : null,
+        }),
+      /** Continue at step 2 with a floor plan analysis made before the room existed (SIM-119.7c). */
+      resume: (runId: string) => {
+        const { planImage } = propsRef.current;
+        const e = editorRef.current;
+        if (!planImage) return;
+        dispatch({
+          type: "resume",
+          runId,
+          imageVersion: planImage.version,
+          room: {
+            w: e.baseline.w,
+            h: e.baseline.h,
+            minW: AI_MIN_GRID.w,
+            minH: AI_MIN_GRID.h,
+            layoutVersion: e.baseVersion,
+          },
+        });
+      },
+      toggleImage: () => dispatch({ type: "toggleImage" }),
       close: (opts?: { reload?: boolean }) => runClose(deps(), opts),
       stop: () => runStop(deps()),
       editPrompt: (text: string) => dispatch({ type: "editPrompt", text }),

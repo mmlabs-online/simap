@@ -1,4 +1,4 @@
--- SIM-213 (D208; amends PTS-02/03/07, OQ-136, OQ-137): the cookie limit settings lose their fixed maximums.
+-- SIM-213 (D209; amends PTS-02/03/07, OQ-136, OQ-137): the cookie limit settings lose their fixed maximums.
 -- Expand-only: checks are only loosened; no column is added, renamed or dropped. manager_monthly_budget keeps its
 -- name and now stores the Manager's WEEKLY budget (the app maps it to managerWeeklyBudget). The previous image names
 -- the same columns and its validator is stricter than these checks, so it keeps working.
@@ -20,4 +20,4 @@ alter table points_settings drop constraint points_settings_manager_budget_check
 alter table points_settings add constraint points_settings_manager_budget_check check (manager_monthly_budget >= 0);
 
 comment on column points_settings.manager_monthly_budget is
-  'Manager budget per UTC+7 ISO week since SIM-213 (D208); name kept for the previous image';
+  'Manager budget per UTC+7 ISO week since SIM-213 (D209); name kept for the previous image';

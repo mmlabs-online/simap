@@ -6,12 +6,12 @@ export type KudosWindows = {
   weekStart: string;
   /** The next Monday 00:00 UTC+7 as an ISO instant. */
   resetsAt: string;
-  /** The same UTC+7 week as instants: `pairFrom` inclusive, `pairTo` exclusive (OQ-137, amended D208). */
+  /** The same UTC+7 week as instants: `pairFrom` inclusive, `pairTo` exclusive (OQ-137, amended D209). */
   pairFrom: string;
   pairTo: string;
 };
 
-/** PTS-07 / OQ-137 (D208): the UTC+7 week (Monday to Sunday) of an instant; the pair limit counts in the same week. Throws on an invalid Date. */
+/** PTS-07 / OQ-137 (D209): the UTC+7 week (Monday to Sunday) of an instant; the pair limit counts in the same week. Throws on an invalid Date. */
 export function kudosWindowsUtc7(now: Date): KudosWindows {
   const w = weekWindowUtc7(now);
   return { weekStart: w.weekStart, resetsAt: w.to, pairFrom: w.from, pairTo: w.to };

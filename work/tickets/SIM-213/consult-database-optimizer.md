@@ -23,7 +23,7 @@
      - A trigger, or dual-write, to keep both columns in sync while old and new images overlap.
      - A later contract ticket that drops the old column and the trigger.
    - That is a lot of machinery for a label change. The user-visible rename is copy only: the label, hints and "Over your weekly budget".
-   - Cheapest correct option: keep the column and add `comment on column points_settings.manager_monthly_budget is 'weekly since SIM-213 (D208)'`.
+   - Cheapest correct option: keep the column and add `comment on column points_settings.manager_monthly_budget is 'weekly since SIM-213 (D209)'`.
    - Optionally rename only the TS and JSON names (`managerWeeklyBudget`), with `settings.ts` still mapping to the old column. The app and API ship in one image, so the JSON key change is safe.
    - The wire value `"monthly"` is used in `src/lib/api/error.ts`, `src/ui/points/points-errors.ts`, `src/ui/points/points-member-api.ts` and `src/ui/missions/missions-api.ts`. `points-member-api.ts` line 115 also checks `monthlyBudget`. Rename these together with their tests, or leave them and note it.
    - If Ming wants a physical rename, follow the expand-contract steps above and open a separate contract ticket.

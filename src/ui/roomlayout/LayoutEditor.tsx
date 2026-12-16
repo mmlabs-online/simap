@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { fromPlanAfter, showFromPlanNotice, type FromPlan } from "@/lib/layout-editor/ai-dialog";
 import { aiButtonState, roomHasOccupant } from "@/lib/layout-editor/ai-gate";
 import {
   editorFlags,
@@ -30,10 +31,16 @@ import { draftWarnings } from "@/lib/layout-editor/reachability";
 import { AI_SETTINGS_PATH, roomDetailHref } from "@/lib/nav";
 import { placedArtEntries, type ArtImageEntry } from "@/lib/sprites/item-art";
 import type { SeatSetDto } from "@/lib/seat-sets/types";
-import type { Zoom } from "@/lib/sprites/layout";
+import type { PlanImageMeta, Zoom } from "@/lib/sprites/layout";
 import type { MapView } from "@/lib/sprites/map-view";
+import { PLAN_OPACITY } from "@/lib/validate/plan-image";
+import { planImageCopy } from "../copy/plan-image";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import type { MapItemsState } from "../mapItems/useMapItems";
+import { createOpacitySaver, type OpacitySaver } from "../plan-image/opacity-saver";
+import type { PlanImageApi } from "../plan-image/plan-image-api";
+import { preparePlanImage, planImageErrorMessage } from "../plan-image/prepare";
+import { usePlanImage } from "../plan-image/usePlanImage";
 import type { SeatsApi } from "../seats/seats-api";
 import type { CatalogImages } from "./catalog-images";
 import { EditorCanvas } from "./EditorCanvas";
@@ -43,6 +50,8 @@ import { EditorToolbar } from "./EditorToolbar";
 import { EditorWarnings } from "./EditorWarnings";
 import { EditorStatusLine, LeaveDialog, SaveErrorBanner } from "./EditorViews";
 import { FloorPicker } from "./FloorPicker";
+import { FromPlanNotice } from "./FromPlanNotice";
+import { FloorPlanPanel, type FloorPlanBusy } from "./FloorPlanPanel";
 import { Palette, PlacePanel } from "./Palette";
 import { ShortcutList } from "./ShortcutList";
 import type { LayoutAiApi } from "./layout-ai-api";
@@ -51,6 +60,7 @@ import { useAtlas } from "./useAtlas";
 import type { ReloadRoom } from "./ai-run";
 import { useLayoutAiRun } from "./useLayoutAiRun";
 import { useLeaveGuard } from "./useLeaveGuard";
+import { usePlanVisible } from "./usePlanVisible";
 
 type Props = {
   view: MapView;
@@ -58,6 +68,8 @@ type Props = {
   roomCode: string;
   seatsApi: SeatsApi;
   aiApi: LayoutAiApi;
+  /** The room's plan image calls (LAY-08 phase 2); without it the editor has no Floor plan control. */
+  planImageApi?: PlanImageApi;
   /** The org's AI setting (the button gate). */
   aiSetting: AiSettingHook;
   catalogImages?: CatalogImages;
@@ -69,6 +81,10 @@ type Props = {
   onReload: ReloadRoom;
   /** The custom images the draft shows, called when the set changes (the page loads them). */
   onArtEntries?: (entries: readonly ArtImageEntry[]) => void;
+  /** The floor plan run handed over by "New room from floor plan" (`?ai=`), read once (SIM-119.7c). */
+  aiRunId?: string | null;
+  /** Called once the hand-over was read, so the page can remove it from the URL. */
+  onAiHandoverUsed?: () => void;
 };
 
 /** The editor for one loaded layout: draft state, the save flow and the leave guard. */
@@ -78,12 +94,15 @@ export function LayoutEditor({
   roomCode,
   seatsApi,
   aiApi,
+  planImageApi,
   aiSetting,
   catalogImages,
   palette,
   seatSets,
   onReload,
   onArtEntries,
+  aiRunId = null,
+  onAiHandoverUsed,
 }: Props) {
   const [state, dispatch] = useReducer(editorReducer, view, (v: MapView) =>
     initEditor(v, palette.items, seatSets.items),
@@ -121,6 +140,91 @@ export function LayoutEditor({
     [state.palette, state.layoutItems, floorSprite],
   );
   const { atlas } = useAtlas();
+
+  // The plan image background is not part of the layout: its state lives here, outside the reducer and the draft.
+  const [planMeta, setPlanMeta] = useState<PlanImageMeta | null>(view.planImage ?? null);
+  const [opacity, setOpacity] = useState<number>(view.planImage?.opacity ?? PLAN_OPACITY.default);
+  const [planBusy, setPlanBusy] = useState<FloorPlanBusy>(null);
+  const [planError, setPlanError] = useState<string | null>(null);
+  const [planNotice, setPlanNotice] = useState<string | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const planShown = usePlanVisible();
+  const planImg = usePlanImage(planImageApi, roomId, planMeta?.version ?? null);
+  const saverRef = useRef<OpacitySaver | null>(null);
+  const savedOpacity = useRef(planMeta?.opacity ?? null);
+  savedOpacity.current = planMeta?.opacity ?? null;
+  useEffect(() => saverRef.current?.seed(planMeta?.opacity ?? null), [planMeta?.opacity]);
+  useEffect(() => {
+    if (!planImageApi) return;
+    const saver = createOpacitySaver({
+      save: (id, n) =>
+        planImageApi
+          .setOpacity(id, n)
+          .then((r) => (r.ok ? { ok: true as const, meta: r.value } : r)),
+      onSaved: (m) => setPlanMeta((prev) => (prev ? { ...prev, opacity: m.opacity } : prev)),
+      onFailed: (_code, last) => {
+        if (last !== null) setOpacity(last);
+        setPlanError(planImageCopy.errors.opacity);
+      },
+    });
+    saver.seed(savedOpacity.current);
+    saverRef.current = saver;
+    return () => {
+      saver.dispose();
+      saverRef.current = null;
+    };
+  }, [planImageApi]);
+  const uploadPlan = async (file: File) => {
+    if (!planImageApi || planBusy) return;
+    setPlanBusy("upload");
+    setPlanError(null);
+    setPlanNotice(null);
+    try {
+      const prepared = await preparePlanImage(file);
+      if (!prepared.ok) {
+        setPlanError(planImageErrorMessage(prepared.code));
+        return;
+      }
+      const r = await planImageApi.put(roomId, prepared.bytes, prepared.mime);
+      if (!r.ok) {
+        setPlanError(planImageErrorMessage(r.code));
+        return;
+      }
+      setPlanMeta(r.value);
+      setOpacity(r.value.opacity);
+      planShown.show();
+      setPlanNotice(planImageCopy.saved);
+    } finally {
+      setPlanBusy(null);
+    }
+  };
+  const removePlan = async () => {
+    if (!planImageApi || planBusy) return;
+    setPlanBusy("remove");
+    setPlanError(null);
+    setPlanNotice(null);
+    try {
+      const r = await planImageApi.remove(roomId);
+      // A 404 means it is already gone.
+      if (r.ok || r.code === "not_found") {
+        setPlanMeta(null);
+        setPlanNotice(planImageCopy.removed);
+      } else {
+        setPlanError(planImageErrorMessage(r.code));
+      }
+    } finally {
+      setPlanBusy(null);
+      setConfirmRemove(false);
+    }
+  };
+  const planSource = planImg.status === "ready" ? planImg.source : null;
+  const planPaint = useMemo(
+    () =>
+      planMeta && planShown.shown && planSource
+        ? { source: planSource, width: planMeta.width, height: planMeta.height, opacity }
+        : null,
+    [planMeta, planShown.shown, planSource, opacity],
+  );
   const seatArt = useMemo(
     () => draftSeatArt(state.history.present, seatSets.items),
     [state.history.present, seatSets.items],
@@ -163,7 +267,29 @@ export function LayoutEditor({
   const guard = useLeaveGuard(flags.dirty);
   const draft = state.history.present;
   const occupied = useMemo(() => roomHasOccupant(view.seatViews), [view]);
-  const ai = useLayoutAiRun({ roomId, api: aiApi, editor: { state, dispatch }, onReload });
+  const ai = useLayoutAiRun({
+    roomId,
+    api: aiApi,
+    editor: { state, dispatch },
+    onReload,
+    planImage: planMeta,
+  });
+  // Hand-over from "New room from floor plan": open the Generate dialog at step 2 once, then drop the query.
+  const [fromPlan, setFromPlan] = useState<FromPlan | null>(null);
+  const handoverRead = useRef(false);
+  useEffect(() => {
+    if (handoverRead.current || !aiRunId) return;
+    handoverRead.current = true;
+    const usable = planMeta !== null && !state.readOnly;
+    if (usable) ai.actions.resume(aiRunId);
+    setFromPlan({ runId: usable ? aiRunId : null, drafted: false });
+    onAiHandoverUsed?.();
+  }, [aiRunId, planMeta, state.readOnly, ai.actions, onAiHandoverUsed]);
+  useEffect(() => {
+    setFromPlan((p) => fromPlanAfter(p, ai.s));
+  }, [ai.s]);
+  const planSrc = (planImg.status === "ready" ? planImg.source : null) as { src?: unknown } | null;
+  const planPreviewUrl = typeof planSrc?.src === "string" ? planSrc.src : null;
   const aiState = aiButtonState({
     readOnly: state.readOnly,
     setting: aiSetting,
@@ -279,6 +405,7 @@ export function LayoutEditor({
         onBack={() => guard.request(backHref)}
         onUndo={() => dispatch({ type: "undo" })}
         onSave={() => void save()}
+        plan={planMeta ? { shown: planShown.shown, onToggle: planShown.toggle } : undefined}
         ai={{
           state: aiState,
           onOpen: ai.actions.open,
@@ -293,6 +420,13 @@ export function LayoutEditor({
           roomHref={backHref}
           onReload={onReload}
           onRetry={() => void save()}
+        />
+      )}
+      {showFromPlanNotice(fromPlan, ai.s) && (
+        <FromPlanNotice
+          onRetry={() =>
+            fromPlan?.runId && planMeta ? ai.actions.resume(fromPlan.runId) : ai.actions.open()
+          }
         />
       )}
       <EditorStatusLine notice={state.notice} />
@@ -315,6 +449,7 @@ export function LayoutEditor({
           seatArt={seatArt}
           items={artItems}
           specs={state.specs}
+          plan={planPaint}
         />
         <div className="flex flex-col gap-4">
           <PlacePanel
@@ -367,12 +502,40 @@ export function LayoutEditor({
             catalogImages={catalogImages}
             onPick={(sprite) => dispatch({ type: "floor", sprite })}
           />
+          {view.planImage !== undefined && planImageApi && (
+            <FloorPlanPanel
+              meta={planMeta}
+              image={planImg}
+              shown={planShown.shown}
+              opacity={opacity}
+              busy={planBusy}
+              error={planError}
+              notice={planNotice}
+              confirmRemove={confirmRemove}
+              onPick={(file) => void uploadPlan(file)}
+              onOpacity={(n) => {
+                setOpacity(n);
+                setPlanError(null);
+                saverRef.current?.change(roomId, n);
+              }}
+              onAskRemove={() => setConfirmRemove(true)}
+              onCancelRemove={() => setConfirmRemove(false)}
+              onRemove={() => void removePlan()}
+            />
+          )}
           <ShortcutList />
         </div>
       </div>
       <LayoutAiDialog
         s={ai.s}
         waitPhase={ai.waitPhase}
+        provider={aiSetting.status === "ready" ? aiSetting.view.provider : null}
+        imagePreviewUrl={planPreviewUrl}
+        onUploadPlan={
+          view.planImage !== undefined && planImageApi ? (f) => void uploadPlan(f) : undefined
+        }
+        uploadBusy={planBusy === "upload"}
+        uploadError={planError}
         actions={ai.actions}
         onReload={ai.actions.reload}
         onSettings={() => {

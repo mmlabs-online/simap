@@ -37,9 +37,9 @@ Reviewed commit 62c73d40 only (`git show 62c73d40`); the branch also carries oth
   re-adds looser checks plus a new `points_settings_caps_check` and a column comment; no column added, renamed or
   dropped; previous image's validator is stricter than the new checks; README bullet added; migrate/smoke/schema:check
   green. Timestamp `20261216100000` is later than every migration on `origin/main` (latest `20261214090100`).
-- [x] Spec amended (D208); all checks pass; unit + DB tests per limit — evidence: `docs/spec-v1.md` §4 PointsSettings
-  row, PTS-02, PTS-03, PTS-05, PTS-06, PTS-07, unit-test list, PTS-13 text, OQ-136/OQ-137 "Amended 2026-12-16 (D208)";
-  D208 present in `work/decisions.md:212`. §8 has no points rule; impl-log records that the Configurations text lives
+- [x] Spec amended (D209); all checks pass; unit + DB tests per limit — evidence: `docs/spec-v1.md` §4 PointsSettings
+  row, PTS-02, PTS-03, PTS-05, PTS-06, PTS-07, unit-test list, PTS-13 text, OQ-136/OQ-137 "Amended 2026-12-16 (D209)";
+  D209 present in `work/decisions.md:212`. §8 has no points rule; impl-log records that the Configurations text lives
   in PTS-02 (as the plan said).
 - [x] (AC6, contract) legacy `managerMonthlyBudget` PUT accepted, both/neither 400, aliases on GET — evidence:
   validator normalisation, `withLegacyBudgetKey` in `src/app/api/admin/points/settings/route.ts`, `monthlyBudget`
@@ -80,3 +80,37 @@ None.
 - Optional `points_ledger (org_id, actor, created_at)` index only if production EXPLAIN shows a need.
 - Rollback caveat for the PR: after Admins save values above the old maximums, the previous image's member Cookie
   rules reader refuses them (read-only effect; noted in plan Assumptions).
+
+---
+
+## Attempt 2 (commit 2753d995, rework requested by Ming for security-review finding 🟡1)
+
+Verdict: PASS
+
+### Checks (run by reviewer)
+- `pnpm format:check`: exit 0, all 2409 files formatted.
+- `pnpm typecheck`: exit 0. `pnpm check:layers`: exit 0 (2293 files, no violations).
+- `pnpm test`: exit 0, 902 files passed (1 skipped), 9407 tests passed (7 skipped).
+- `pnpm build`: exit 0.
+- `pnpm test:db src/server/points/ranking.db.test.ts` on a throwaway local Postgres 16 (127.0.0.1, temporary role, dropped afterwards, cluster stopped): 17/17 passed.
+
+### Finding 🟡1 coverage
+- `src/server/points/balance.ts`: spend, earned_all_time and earned_month now go through `clampInt` (`greatest(least(coalesce(sum, 0), 2147483647), -2147483648)::int`); the sum is bigint, so the clamp runs before the cast.
+- `src/server/points/ranking.ts:23`: `least(sum(amount), 2147483647)::int as earned`. The `having sum(amount) > 0` stays on the unclamped sum. The sort and tie-break use the clamped value, which is fine at the ceiling.
+- The other `sum(amount)` readers: `grants.ts:37` was already clamped. No other unclamped sum was found in `src/server`.
+- Regression test `ranking.db.test.ts` "a 2147483647 grant plus another earned row": the grant plus 5 gives balance `spend` and `earnedAllTime` of 2147483647, and the ranking returns A then B with A at 2147483647. It passes. The old expression fails on the same data (`integer out of range`, reproduced in psql), so the test covers the bug.
+
+### Spending logic
+Spend is only compared as `spend >= price` (unlock.ts, music-charge.ts, lounge.ts, `lounge-cost.ts:76`) and as a displayed number. The clamp changes nothing below 2^31-1. A huge balance stays above any price. A balance above the ceiling is capped, which keeps buying allowed. A balance below -2^31 is capped, which keeps buying denied. The clamp only replaces a 500 with a number. A purchase is a negative ledger row, so deductions come from the ledger rather than from the clamped number. No behavior regression found.
+
+### Scope and rules
+Changed files: balance.ts, ranking.ts, ranking.db.test.ts, impl-log.md, ticket.md. All are tied to the finding. R6 unchanged (queries still go through `orgQuery` with `org_id`). R1, R2 and R7 are not touched. R5 is satisfied (new DB test).
+
+### Issues
+None.
+
+### Nits
+- The clamp literal `2147483647` is repeated in three files. A shared constant is optional.
+
+### Follow-ups
+- None new.

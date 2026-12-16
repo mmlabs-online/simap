@@ -63,7 +63,7 @@ type OptionalKey = "checkinOn" | "checkinPoints" | (typeof MUSIC_PRICE_KEYS)[num
 export type PointsSettingsPut = Omit<PointsSettings, OptionalKey> &
   Partial<Pick<PointsSettings, OptionalKey>>;
 
-/** PTS-02 (D208): the 14 legacy keys (with exactly one of `managerWeeklyBudget` or the deprecated `managerMonthlyBudget`), plus the check-in pair and/or the price trio (14, 16, 17 or 19 keys), strict. Wrong shape or type = body (400); out of range or cross-field = points (422). */
+/** PTS-02 (D209): the 14 legacy keys (with exactly one of `managerWeeklyBudget` or the deprecated `managerMonthlyBudget`), plus the check-in pair and/or the price trio (14, 16, 17 or 19 keys), strict. Wrong shape or type = body (400); out of range or cross-field = points (422). */
 export function validatePointsSettingsPut(input: unknown): Result<PointsSettingsPut> {
   if (!isRecord(input)) return { ok: false, field: "body" };
   let body = input;

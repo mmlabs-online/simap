@@ -2,11 +2,11 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { EXPORT_MAX_ROWS, type ExportKind } from "@/lib/export/csv";
-import { atLeastTier } from "@/lib/tier";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { dashboardCopy } from "../copy/dashboard";
 import { useSession } from "../session";
 import { DashboardView } from "./DashboardView";
+import { SeatUsageCard, canViewSeatUsage } from "./SeatUsageCard";
 import { createDashboardApi } from "./dashboard-api";
 import { createExportApi } from "./export-api";
 import { saveBlob } from "./save-blob";
@@ -18,7 +18,7 @@ export function DashboardPage() {
   const api = useMemo(() => createDashboardApi(apiFetch), [apiFetch]);
   const exportApi = useMemo(() => createExportApi(apiFetch), [apiFetch]);
   const session = useSession();
-  const canExport = session ? atLeastTier(session.tier, "manager") : false;
+  const canExport = canViewSeatUsage(session);
   const { status, data, errorCode, reload } = useDashboard(api);
   const [exporting, setExporting] = useState<ExportKind | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -52,6 +52,15 @@ export function DashboardPage() {
       exportError={exportError}
       exportNotice={exportNotice}
       onExport={(kind) => void onExport(kind)}
+      seatUsage={
+        canExport && data ? (
+          <SeatUsageCard
+            rooms={data.rooms}
+            roomsTruncated={data.roomsTruncated}
+            totalRooms={data.totals.rooms}
+          />
+        ) : undefined
+      }
     />
   );
 }

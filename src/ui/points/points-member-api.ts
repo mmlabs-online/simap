@@ -108,7 +108,7 @@ export function readPublicSettings(b: unknown): PointsPublicSettings | undefined
 }
 const readBalance = (b: unknown) =>
   isRecord(b) && isBalance(b) ? (b as PointsBalanceDto) : undefined;
-/** `weeklyBudget`; a previous server (rollout) names it `monthlyBudget` (D208). */
+/** `weeklyBudget`; a previous server (rollout) names it `monthlyBudget` (D209). */
 const readLimits = (b: unknown): GrantLimits | undefined => {
   if (!isRecord(b)) return undefined;
   const budget = b.weeklyBudget !== undefined ? b.weeklyBudget : b.monthlyBudget;
@@ -197,7 +197,7 @@ export function createPointsMemberApi(fetcher: ApiFetch) {
         status: res.status,
       };
       if (e.limit === "per_grant") out.limit = e.limit;
-      // "monthly" = the code of a previous server during rollout (D208).
+      // "monthly" = the code of a previous server during rollout (D209).
       else if (e.limit === "weekly" || e.limit === "monthly") out.limit = "weekly";
       if (isNum(e.cap)) out.cap = e.cap;
       if (isNum(e.remaining) || e.remaining === null) out.remaining = e.remaining as number | null;

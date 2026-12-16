@@ -6,7 +6,13 @@ import { shellCopy } from "../copy/shell";
 import { Button } from "../Button";
 import { Card } from "../Card";
 import { TABLE_CELL, TABLE_HEAD, TABLE_ROW } from "../table";
-import { actorLabel, formatAuditTime, metaEntries, type AuditFilterState } from "./audit-state";
+import {
+  actorLabel,
+  aiRunImageNote,
+  formatAuditTime,
+  metaEntries,
+  type AuditFilterState,
+} from "./audit-state";
 
 export type AuditViewProps = {
   status: "loading" | "error" | "ready" | "forbidden";
@@ -152,12 +158,13 @@ export function AuditView({
             </thead>
             <tbody>
               {items.map((it) => {
-                const meta = metaEntries(it.meta);
+                const meta = metaEntries(it.meta, it.action);
+                const imageNote = aiRunImageNote(it.action, it.meta);
                 return (
                   <tr key={it.id} className={TABLE_ROW}>
                     <td className={`${TABLE_CELL} whitespace-nowrap`}>{formatAuditTime(it.at)}</td>
                     <td className={TABLE_CELL}>{actorLabel(it.actor)}</td>
-                    <td className={TABLE_CELL}>{actionLabel(it.action)}</td>
+                    <td className={TABLE_CELL}>{actionLabel(it.action, it.meta)}</td>
                     <td className={TABLE_CELL}>
                       {it.entity}
                       {it.entityId !== null && (
@@ -167,6 +174,9 @@ export function AuditView({
                       )}
                     </td>
                     <td className={`${TABLE_CELL} break-words`}>
+                      {imageNote !== null && (
+                        <span className="block text-caption text-text-secondary">{imageNote}</span>
+                      )}
                       {meta.map(([k, v]) => (
                         <span key={k} className="block text-caption">
                           {k}: {v}
