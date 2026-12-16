@@ -312,9 +312,9 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-019 | Characters page: Items section | MERGED | P3 | S | ui | GAME-015, GAME-017 | none | 2 | 2026-12-04 |
 | GAME-020 | Contract migration: drop the index look (slice 1: copy + stop using pixel_look) | MERGED | P3 | M | db | GAME-018 | plan-approval | 1 | 2026-12-05 |
 | GAME-020.1 | Drop members.pixel_look | BACKLOG | P3 | S | db | GAME-020, M-G5 | plan-approval | 0 | 2026-12-05 |
-| GAME-036 | Tolerate unknown wardrobe slots and look keys | BACKLOG | P2 | S | api, architecture | — | none | 0 | 2026-12-16 |
+| GAME-036 | Tolerate unknown wardrobe slots and look keys | MERGED | P2 | S | api, architecture | — | none | 1 | 2026-12-16 |
 | GAME-037 | Pet slot: widen the wardrobe slot check and seed 4 starter pets | BACKLOG | P2 | M | db, security, architecture | GAME-036, M-G7 | plan-approval | 0 | 2026-12-16 |
-| GAME-038 | Draw the 4 starter pets | BACKLOG | P2 | M | ui | — | none | 0 | 2026-12-16 |
+| GAME-038 | Draw the 4 starter pets | PLANNING | P2 | M | ui | — | none | 0 | 2026-12-16 |
 | GAME-039 | Equip a pet: look key, shop unlock and picker Pet section | BACKLOG | P2 | M | api, ui, ux, security | GAME-037, GAME-038 | none | 0 | 2026-12-16 |
 | GAME-040 | Pets at rest on the room maps: beside the chair, sleep and zzz | BACKLOG | P2 | M | ui, ux, architecture | GAME-039 | none | 0 | 2026-12-16 |
 | GAME-041 | Pets follow their owner on the check-in map | BACKLOG | P2 | M | ui, architecture | GAME-040 | none | 0 | 2026-12-16 |
@@ -417,19 +417,21 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-029 | Two DB tests fail intermittently (layout audit order, members visibility) | MERGED | P2 | S | db | — | none | 0 | 2026-12-11 |
 | BUG-030 | seat-set-art DB test can time out and hang the pool under load | MERGED | P2 | S | db | — | none | 0 | 2026-12-12 |
 | BUG-031 | EXPLAIN test in ranking.db.test.ts fails when Postgres picks another plan | MERGED | P2 | S | db | — | none | 2 | 2026-12-12 |
-| BUG-032 | Music lounge modal too narrow (rows wrap to 5–6 lines), no queue search | DONE | P2 | S | ui, ux | — | none | 0 | 2026-12-16 |
-| BUG-033 | Map name-tag presence dot colours wrong (online should be green, away grey) | DONE | P1 | XS | ui | — | plan-approval | 0 | 2026-12-16 |
-| BUG-034 | Layout editor palette: decoration items have no preview image (only seats do) | DONE | P2 | XS | ui | — | none | 0 | 2026-12-16 |
-| SIM-213 | Cookie limits per week (pair limit, Manager budget) and no min/max on limit settings | DONE | P2 | M | db, api, ui | — | plan-approval | 1 | 2026-12-16 |
+| BUG-032 | Music lounge modal too narrow (rows wrap to 5–6 lines), no queue search | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-16 |
+| BUG-033 | Map name-tag presence dot colours wrong (online should be green, away grey) | MERGED | P1 | XS | ui | — | plan-approval | 0 | 2026-12-16 |
+| BUG-034 | Layout editor palette: decoration items have no preview image (only seats do) | MERGED | P2 | XS | ui | — | none | 0 | 2026-12-16 |
+| SIM-213 | Cookie limits per week (pair limit, Manager budget) and no min/max on limit settings | MERGED | P2 | M | db, api, ui | — | plan-approval | 1 | 2026-12-16 |
 | SIM-214 | SiLoteri schema: settings, draws, tickets, ledger sources, kiosk seed | MERGED | P2 | M | db, architecture, security | SIM-213 | plan-approval | 3 | 2026-12-16 |
 | SIM-215 | SiLoteri draw engine: settle on request, split, ceiling, commit-reveal | MERGED | P2 | M | architecture, api, security | SIM-214 | none | 1 | 2026-12-16 |
 | SIM-216 | Configurations → Gaming page with the SiLoteri section (GAM-01) | MERGED | P2 | M | api, ui, ux | SIM-215 | none | 1 | 2026-12-16 |
 | SIM-217 | Buy SiLoteri tickets at the kiosk (GAM-03) | MERGED | P2 | M | api, security | SIM-215 | none | 2 | 2026-12-16 |
 | SIM-218 | Layout: one SiLoteri kiosk per org (LAY-07) | MERGED | P2 | S | api, ui | SIM-214 | none | 1 | 2026-12-16 |
 | SIM-219 | SiLoteri panel at the kiosk and read-only section in My Portal (GAM-05) | PLANNING | P2 | M | ui, ux | SIM-217, SIM-218 | none | 0 | 2026-12-16 |
+| SIM-219.2 | SiLoteri read-only card in My Portal → Cookies (GAM-05) | BACKLOG | P2 | S | ui, ux | SIM-219 | none | 0 | 2026-12-16 |
 | SIM-220 | SiLoteri kiosk art and the draw moment on the map (GAM-04) | PLANNING | P3 | M | ui, ux | SIM-219 | none | 0 | 2026-12-16 |
+| SIM-220.2 | SiLoteri winner moment on the map and the buying pose (GAM-04) | BACKLOG | P3 | S | ui, ux | SIM-220 | none | 0 | 2026-12-16 |
 | SIM-221 | SiLoteri results: notifications, celebration, history labels, rules row (GAM-06) | PLANNING | P2 | S | ui, api | SIM-215 | none | 0 | 2026-12-16 |
-| SIM-222 | Lightbulb button on the check-in map: lights off shows an animated fake package-install terminal | DONE | P2 | S | ui, ux | — | none | 1 | 2026-12-16 |
+| SIM-222 | Lightbulb button on the check-in map: lights off shows an animated fake package-install terminal | MERGED | P2 | S | ui, ux | — | none | 1 | 2026-12-16 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 

@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | MERGED |
 | Priority | P2 |
 | Size | S |
 | Areas | api, architecture |
 | Gate | none |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-16 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/487 |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144).
 
@@ -50,3 +50,9 @@ Spec VIS-08 *Starter set* (two releases, R2), D208; architecture consult 2026-12
 
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from /idea VIS-08 pets (D208).
+
+### 2026-12-16 — claude — DONE
+- Agent calls: 4, tokens ~126k total (planner×1 sonnet 32k, implementer×1 default 34k, reviewer×1 sonnet 30k, security-ai-generated-code-auditor×1 default 30k; in/out split not reported)
+- Done: fast lane (no consult); plan READY; attempt 1 passed review; security review no blockers; PR https://github.com/mmlabs-online/simap/pull/487.
+- In progress / next: Ming merges and releases; must be live in production before GAME-037 (M-G7).
+- Gotchas: an old image's save drops a newer look key (rollback); GAME-037 should check other `wardrobe_items` slot readers.
