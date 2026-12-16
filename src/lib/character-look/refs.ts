@@ -11,12 +11,13 @@ import {
   type PixelLookV2,
 } from "./types";
 
-/** Tolerant read of a stored or received value: a valid look in canonical key order, else null. */
+/**
+ * Tolerant read of a stored or received value: a valid look in canonical key order, else null. Unknown keys are
+ * ignored so a later release can add keys without breaking this image.
+ */
 export function parseStoredLookV2(v: unknown): PixelLookV2 | null {
   if (typeof v !== "object" || v === null || Array.isArray(v)) return null;
   const o = v as Record<string, unknown>;
-  const keys: readonly string[] = LOOK_V2_KEYS;
-  if (Object.keys(o).some((k) => !keys.includes(k))) return null;
   const out: Record<string, string> = {};
   for (const k of LOOK_V2_KEYS) {
     const x = Object.hasOwn(o, k) ? o[k] : undefined;
