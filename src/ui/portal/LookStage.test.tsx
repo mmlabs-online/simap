@@ -36,6 +36,15 @@ describe("LookStage", () => {
     expect(html).toContain(copy.mapsCaption);
   });
 
+  it("with a pet the preview label names the pet; without a pet or a missing frame the label is unchanged", () => {
+    const label = copy.cell(copy.dirs.s, copy.poses.sit);
+    const withPet = render({ pet: { key: "pet.cat_orange", name: "Cat" } });
+    expect(withPet).toContain(`aria-label="${copy.previewWithPet(label, 4, "Cat")}"`);
+    for (const html of [render(), render({ pet: { key: "pet.nope", name: "Cat" } })]) {
+      expect(html).toContain(`aria-label="${copy.previewLabel(label, 4)}"`);
+    }
+  });
+
   it("atlasFailed shows previewUnavailable and no canvases", () => {
     const html = render({ atlas: null, atlasFailed: true });
     expect(html).not.toContain("<canvas");

@@ -190,6 +190,18 @@ describe("toMapView", () => {
   });
 });
 
+describe("toMapView seat pet", () => {
+  const pet = (v: unknown) =>
+    toMapView(
+      body({ seatViews: { s1: { state: "occupied", avatarSeed: "u1", name: "A", pet: v } } }),
+    )?.seatViews.s1;
+  it('keeps pet "pet.shiba", drops a non-string or malformed pet', () => {
+    expect(pet("pet.shiba")?.pet).toBe("pet.shiba");
+    for (const v of [3, null, "shiba", "pet.", "pet.A/b"]) expect(pet(v)).not.toHaveProperty("pet");
+    expect(pet("pet.shiba")?.character).toBeUndefined();
+  });
+});
+
 describe("toMapView seatDevices", () => {
   const body = (seatDevices: unknown) => ({
     room: { id: "r", code: "R", name: "R" },

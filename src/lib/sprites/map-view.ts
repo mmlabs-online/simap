@@ -1,4 +1,4 @@
-import { parseCharacterLook } from "@/lib/character-look/resolve";
+import { isPetDrawKey, parseCharacterLook } from "@/lib/character-look/resolve";
 import { toSeatShape, type SeatShapeRef } from "@/lib/seat-sets/shape";
 import type { SeatSetArtDto } from "@/lib/seat-sets/types";
 import { LAYOUT_LIMITS } from "@/lib/validate/layout";
@@ -135,6 +135,7 @@ function toSeatView(raw: unknown): SeatView {
     name: isStr(raw.name) ? raw.name : null,
     look: parsePixelLook(raw.look),
     ...(character ? { character } : {}),
+    ...(isPetDrawKey(raw.pet) ? { pet: raw.pet } : {}),
   };
 }
 

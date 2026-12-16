@@ -15,7 +15,7 @@ import type { SpriteManifest } from "@/lib/sprites/types";
 
 export type PreviewOp = {
   key: string;
-  slot: Slot;
+  slot: Slot | "pet";
   tint: string | null;
   x: number;
   y: number;
@@ -197,5 +197,48 @@ export function wornGrid(
       pose: c.pose,
       box: c.ops ? boxOps(c.ops, frame) : null,
     })),
+  };
+}
+
+/** The pet frame key for a preview cell: stand and walk are the two `walk` poses, sit is `sit`, type is the napping `sleep`. */
+export function petFrameKey(prefix: string, cell: { anim: PreviewAnim; dir: PreviewDir }): string {
+  switch (cell.anim) {
+    case "stand":
+      return `${prefix}.walk.${cell.dir}.0`;
+    case "walk":
+      return `${prefix}.walk.${cell.dir}.1`;
+    case "sit":
+      return `${prefix}.sit.${cell.dir}`;
+    case "type":
+      return `${prefix}.sleep`;
+  }
+}
+
+/** A pet in one preview cell, in a box that just fits its frame. Null when the frame is missing from the manifest. */
+export function petOps(
+  manifest: SpriteManifest,
+  prefix: string,
+  cell: { anim: PreviewAnim; dir: PreviewDir },
+): Boxed | null {
+  const key = petFrameKey(prefix, cell);
+  const frame = manifest.frames[key];
+  if (!frame) return null;
+  return {
+    width: frame.w,
+    height: frame.h,
+    ops: [{ key, slot: "pet", tint: null, x: 0, y: 0, w: frame.w, h: frame.h }],
+  };
+}
+
+/** The pet to the right of the character, bottom-aligned; the character box itself when there is no pet. */
+export function besidePet(character: Boxed, pet: Boxed | null, gap = 2): Boxed {
+  if (!pet) return character;
+  const height = Math.max(character.height, pet.height);
+  const at = (b: Boxed, x: number) =>
+    b.ops.map((o) => ({ ...o, x: o.x + x, y: o.y + height - b.height }));
+  return {
+    width: character.width + gap + pet.width,
+    height,
+    ops: [...at(character, 0), ...at(pet, character.width + gap)],
   };
 }

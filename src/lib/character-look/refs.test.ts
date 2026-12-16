@@ -11,7 +11,7 @@ const full = {
   shirt: id("shirt.3"),
   pants: id("pants.0"),
 };
-const ALL = ["skin", "hair", "style", "shirt", "pants", "top", "headwear", "face"] as const;
+const ALL = ["skin", "hair", "style", "shirt", "pants", "top", "headwear", "face", "pet"] as const;
 const fresh = () => structuredClone(opts);
 
 describe("parseStoredLookV2", () => {
@@ -29,7 +29,7 @@ describe("parseStoredLookV2", () => {
     };
     const expected = parseStoredLookV2(withItems);
     expect(parseStoredLookV2({ ...withItems, extra: id("skin.0"), more: 1 })).toEqual(expected);
-    expect(Object.keys(parseStoredLookV2({ ...full, pet: id("skin.0") })!)).toEqual(
+    expect(Object.keys(parseStoredLookV2({ ...full, wings: id("skin.0") })!)).toEqual(
       Object.keys(parseStoredLookV2(full)!),
     );
   });
@@ -59,7 +59,7 @@ describe("wornRefs", () => {
   });
   it("an extra key in the stored v2 look still uses the v2 look", () => {
     const v1 = { skin: 0, hair: 0, style: 1 as const, shirt: 0 };
-    expect(wornRefs({ ...full, pet: id("skin.0") }, v1, opts)).toEqual(full);
+    expect(wornRefs({ ...full, wings: id("skin.0") }, v1, opts)).toEqual(full);
   });
 });
 
@@ -141,5 +141,38 @@ describe("lookOptionsOf", () => {
     expect(o.items.map((i) => i.id)).toEqual(["top", "outfit", "headwear", "face"]);
     expect(o.items[0].hidden).toBe(true);
     expect(o.hairStyles).toHaveLength(7);
+  });
+});
+
+const PET_ROW = {
+  id: "00000000-0000-4000-8000-0000000000aa",
+  slot: "pet" as const,
+  builtinKey: "cat_orange",
+  hairMode: null,
+  recolourable: false,
+  hidden: false,
+  imageVersion: null,
+};
+
+describe("pet refs", () => {
+  const pet = PET_ROW.id;
+  const opts = { ...seededOptions().opts, items: [...seededOptions().opts.items, PET_ROW] };
+  const fresh = () => structuredClone(opts);
+  const tee = id("item.casual");
+  it("parseStoredLookV2 keeps pet last in canonical order", () => {
+    const v = parseStoredLookV2({ pet, face: id("item.glasses"), ...full })!;
+    expect(Object.keys(v).at(-1)).toBe("pet");
+    expect(v.pet).toBe(pet);
+  });
+  it("refusedKey: pet id ok; top id in pet, pet id in top/headwear/face refused; hidden pet worn ok, not worn refused", () => {
+    expect(refusedKey({ ...full, pet }, {}, opts, ALL)).toBeNull();
+    expect(refusedKey({ ...full, pet: tee }, {}, opts, ALL)).toBe("pet");
+    for (const k of ["top", "headwear", "face"] as const) {
+      expect(refusedKey({ ...full, [k]: pet }, {}, opts, ALL)).toBe(k);
+    }
+    const o = fresh();
+    hide(o.items, pet);
+    expect(refusedKey({ ...full, pet }, {}, o, ALL)).toBe("pet");
+    expect(refusedKey({ ...full, pet }, { pet }, o, ALL)).toBeNull();
   });
 });
