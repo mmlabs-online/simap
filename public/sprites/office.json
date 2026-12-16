@@ -6514,7 +6514,7 @@
   ],
   "meta": {
     "generator": "scripts/sprites-pack.mjs",
-    "version": "f08a31dbf28e",
+    "version": "27892f039bdb",
     "sources": {
       "avatar.body.back": "placeholder",
       "avatar.body.front": "placeholder",
@@ -6873,7 +6873,7 @@
       "fx.steam.1": "export",
       "fx.steam.2": "export",
       "jukebox": "placeholder",
-      "kiosk.lottery": "placeholder",
+      "kiosk.lottery": "export",
       "label.sign": "placeholder",
       "lamp.desk.e": "map",
       "lamp.desk.n": "map",

@@ -1,0 +1,85 @@
+{
+  "out": {
+    "export": "kiosk.lottery"
+  },
+  "cells": [
+    {
+      "src": "assets/art/sources/2dpig-office/PixelOfficeAssets.png",
+      "rect": [0, 0, 32, 48],
+      "steps": [
+        {
+          "clear": [0, 0, 32, 48]
+        },
+        {
+          "paint": {
+            "at": [0, 0],
+            "rows": [
+              "...oooooooooooooooooooooooooo...",
+              "..ollllhhllllllhhllllllhhllldo..",
+              "..ollllhhllllllhhllllllhhllldo..",
+              "..ollllllllllllllllllllllllldo..",
+              "..olggggggggggggggggggggggggdo..",
+              "..olgkkkkkkkkkkkkkkkkkkkkkkgdo..",
+              "..olgkkkkkkkkkkkkkkkkkkkkkkgdo..",
+              "..olgkkkkkkkkkkkkkkkkkkkkkkgdo..",
+              "..olgkkkkkkkkkkkkkkkkkkkkkkgdo..",
+              "..olgkkkkkkkkkkkkkkkkkkkkkkgdo..",
+              "..olgkkkkkkkkkkkkkkkkkkkkkkgdo..",
+              "..olgkkkkkkkkkkkkkkkkkkkkkkgdo..",
+              "..olggggggggggggggggggggggggdo..",
+              "..oddddddddddddddddddddddddddo..",
+              "..olbbbbbbbbbbbbbbbbbbbbbbbbdo..",
+              "..olbbbbbbbbbbbbbbbbbbbbbbbbdo..",
+              "..olbbbbbbbbbbbbbbbbbbbbbbbbdo..",
+              "..olbbbbbbbbbbbbbbbbbbbbbbbbdo..",
+              "..olbbbbbggggggggggggggbbbbbdo..",
+              "..olbbbbbgggwwwwwwwwgggbbbbbdo..",
+              "..olbbbbbbbbwwwwwwwwbbbbbbbbdo..",
+              "..olbbbbbbbbwwwwwwwwbbbbbbbbdo..",
+              "..olbbbbbbbbeeeeeeeebbbbbbbbdo..",
+              "..olbbbbbbbbbbbbbbbbbbbbbbbbdo..",
+              "..olbbbbbbbbbbbbbbbbbbbbbbbbdo..",
+              "..olbbbbrrrbbbyyybbbnnnbbbbbdo..",
+              "..olbbbbrrrbbbyyybbbnnnbbbbbdo..",
+              "..olbbbbdddbbbdddbbbdddbbbbbdo..",
+              "..olbbbbbbbbbbbbbbbbbbbbbbbbdo..",
+              "..olbbbbbbbbbbbbbbbbbbbbbbbbdo..",
+              "..olbbbbbbbbbbbbbbbbbbbbbbbbdo..",
+              "..olbbbbggggggggggggggggbbbbdo..",
+              "..olbbbbgkkkkkkkkkkkkkkgbbbbdo..",
+              "..olbbbbgkkkkkkkkkkkkkkgbbbbdo..",
+              "..olbbbbggggggggggggggggbbbbdo..",
+              "..olbbbbeeeeeeeeeeeeeeeebbbbdo..",
+              "..olbbbbbbbbbbbbbbbbbbbbbbbbdo..",
+              "..olbbbbbbbbbbbbbbbbbbbbbbbbdo..",
+              "..olbbbbbbbbbbbbbbbbbbbbbbbbdo..",
+              "..olbbbbbbbbbbbbbbbbbbbbbbbbdo..",
+              "..olbbbbbbbbbbbbbbbbbbbbbbbbdo..",
+              "..oldddddddddddddddddddddddddo..",
+              "..ollllllllllllllllllllllllldo..",
+              "..olbbbbbbbbbbbbbbbbbbbbbbbbdo..",
+              "..olbbbbbbbbbbbbbbbbbbbbbbbbdo..",
+              "..olbbbbbbbbbbbbbbbbbbbbbbbbdo..",
+              "..oldddddddddddddddddddddddddo..",
+              "..oooooooooooooooooooooooooooo.."
+            ],
+            "palette": {
+              "o": "#2a3140",
+              "b": "#5a7bd6",
+              "d": "#4462b5",
+              "l": "#7d98e3",
+              "g": "#3a4250",
+              "k": "#262b33",
+              "h": "#4a515d",
+              "r": "#e86a5a",
+              "y": "#f2c14e",
+              "w": "#eef1f4",
+              "e": "#9ea7b2",
+              "n": "#38bdf8"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -104,6 +104,7 @@ import { nearKiosk } from "@/lib/lottery/panel";
 import { LotteryPanel } from "../gaming/LotteryPanel";
 import { createLotteryApi } from "../gaming/lottery-api";
 import { useLotteryState } from "../gaming/useLotteryState";
+import { useKioskMoment } from "../gaming/useKioskMoment";
 import { useThanks } from "../kudos/useThanks";
 import { PresenceStatusPicker } from "./PresenceStatusPicker";
 import { usePresenceMove } from "./usePresenceMove";
@@ -453,6 +454,7 @@ function CheckinPageInner() {
   const lotteryApi = useMemo(() => createLotteryApi(apiFetch), [apiFetch]);
   const kioskHere = !!mapView && map.roomId === roomId && kioskPlaced(mapView.layout.fixtures);
   const lottery = useLotteryState(lotteryApi, { active: kioskHere, live: events.live });
+  const kioskMoment = useKioskMoment(lottery.snapshot, kioskHere);
   const kiosk = lottery.snapshot?.state.kiosk ?? null;
   const kioskRef = useRef(kiosk);
   kioskRef.current = kiosk;
@@ -506,7 +508,15 @@ function CheckinPageInner() {
               music.snapshot.state.source === "jukebox",
             onOpen: openMusicPanel,
           },
-          kiosk: kioskHere ? { onOpen: () => setLotteryOpen(true) } : undefined,
+          kiosk: kioskHere
+            ? {
+                onOpen: () => setLotteryOpen(true),
+                display:
+                  lottery.snapshot && lottery.snapshot.state.kiosk?.roomId === roomId
+                    ? { ...lottery.snapshot, moment: kioskMoment }
+                    : null,
+              }
+            : undefined,
           move:
             steer && my
               ? {
