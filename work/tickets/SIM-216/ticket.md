@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BACKLOG |
 | Priority | P2 |
 | Size | M |
 | Areas | api, ui, ux |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-16 |
-| Claimed by | claude@2026-12-16T09:55Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -49,3 +49,4 @@ Spec GAM (§6 Games, GAM-01..GAM-07), PTS amendments, LAY-07 *SiLoteri kiosk*, S
 
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from /idea GAM SiLoteri (D210).
+- 2026-12-16 — claude — batch 2026-12-16-2: plan ready and amended for Ming's answers; waits for SIM-215 ([#484](https://github.com/mmlabs-online/simap/pull/484)) to merge (no merge approval yet). Claim released; resume with `/run-batch --resume`.
