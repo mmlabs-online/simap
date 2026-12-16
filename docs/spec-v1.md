@@ -3238,7 +3238,10 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
   settles at 16:00"; after it the LED is dark and the panel says "SiLoteri is closed".
 - [ ] **Open.** Clicking or keyboard-activating the kiosk opens the SiLoteri panel (GAM-05) for anyone viewing the room,
   checked in or not, as the jukebox does (PRE-14). It never moves the character; walking there is PRE-09.
-- [ ] **Buying pose.** While the member's own panel is open in buy mode their own character faces the kiosk in their own
+- [ ] **Buy button** (D212): while GAM-03 *Where* holds and a draw is selling, a **Buy** button floats on top of the
+  kiosk on the member's own screen only (other viewers never see it); walking away hides it. It opens the SiLoteri Buy
+  sheet (GAM-05). Keyboard-reachable like the kiosk itself.
+- [ ] **Buying pose.** While the member's own Buy sheet is open their own character faces the kiosk in their own
   browser. Other viewers never see the numbers being bought.
 - [ ] **Draw moment.** Everyone viewing the kiosk's room at draw time sees three rolling digits above the kiosk stop one
   by one over 3–5 s, then a bubble "Draw #12: 4 7 2" for a few seconds. Viewers who arrive later see the last result in
@@ -3254,9 +3257,14 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
   draw's commitment hash, "my tickets this draw" (members only), and the last 10 results (draw no., time, number,
   winning ticket count, prize per winner, winner names when shown; OQ-278). Each settled result can expand to its
   number, salt and hash with a one-line "how to check" (OQ-262).
-- [ ] **Buy** in the panel only when GAM-03 *Where* holds: number fields (three digits, leading zeros kept),
-  **Random**, the total in cookies and the member's balance, disabled with a reason when short, over the 500-ticket limit or during
-  sales close. Away from the kiosk the panel shows "Walk up to the kiosk to buy" instead of the Buy area.
+- [ ] **Buy sheet** (D212; Ming: "Khi user move lại gần thì trên top của kiosk hiện nút Buy. Mở nút buy hiện UI chọn
+  số như Vietlot"): opened only from the kiosk's Buy button (GAM-04), never from the panel. A Vietlott Max 3D-style
+  picker: the ticket being built shows as three large number balls; below, three rows of ten balls 0–9 (hundreds, tens,
+  units) pick each digit; **Random** fills all three; **Add ticket** adds it to a ticket slip listing the tickets of this
+  purchase (each removable, leading zeros kept, numbers already held or already on the slip refused); the slip shows
+  the total in cookies and the member's balance; **Buy** is disabled with a reason when short, over the 500-ticket limit
+  or during sales close. Jackpot, draw no. and countdown stay visible at the top. The panel shows no Buy area; while the
+  member is away from the kiosk it shows "Walk up to the kiosk to buy".
 - [ ] **My Portal → Cookies** (Ming: "chỉ xem"): while SiLoteri is on, or the member holds tickets in a draw that is
   still pending after it was switched off, a read-only SiLoteri card with the jackpot,
   next draw time and countdown, my tickets this draw, and my last results; a link "Go to the kiosk" opens the check-in
@@ -4590,6 +4598,7 @@ New questions get the next free number (OQ-280).
 
 | Date | Change |
 |---|---|
+| 2026-12-16 | SiLoteri buying moved to the map (D212, Ming after seeing the panel: "UI mua số quá xấu"): a **Buy** button on top of the kiosk for the near member only opens a Vietlott Max 3D-style Buy sheet (three rows of 0–9 balls, Random, ticket slip); the kiosk panel stays for everyone without a Buy area. GAM-04 (*Buy button*, *Buying pose*) and GAM-05 (*Buy sheet*) amended. Ticket SIM-223. |
 | 2026-12-16 | SiLoteri batch approval (D210 amended): sales close **1 minute** before the draw (OQ-261); no Admin ticket cap and no limit per draw, a fixed **500 tickets per member per draw** (OQ-257); one selling draw with up to two unsettled draws (GAM-02); OQ-267, OQ-270, OQ-272, OQ-273 and OQ-277 accepted with their defaults (the cap removed from OQ-268 and OQ-277). §4 LotterySettings, LotteryDraw, LotteryTicket rows, GAM-01, GAM-02, GAM-03, GAM-05, GAM-07 amended. |
 | 2026-12-16 | D210 amended with Ming's SiLoteri answers: OQ-258 "ok" (starting jackpot minted only through prize rows, default 1000, Admin 0–100,000); OQ-263 "chọn kiến trúc sư" (switching SiLoteri or points off only stops new purchases; a draw that already has tickets settles at its draw time and pays out normally, even with points off; no cancel, no refund); OQ-271 "ok" (every ticket holder gets the result notification); OQ-274 "kiến trúc sư" (a deactivated member's tickets still play and a win is paid; no refund). With no refund path left the `lottery_refund` ledger source is dropped (ledger sources: `lottery_ticket`, `lottery_prize`); the draw status `cancelled`, the ticket status `refunded` and the NTF-01 cancel notice are removed. New: jackpot ceiling 99,999,999 ("trần là 99999999"); at the ceiling ticket revenue no longer adds and the excess is not carried; every amount fits the ledger's `integer`. §4 Lottery rows and PointsLedger, NTF-01, PTS constraints, PTS-05, PTS-08, PTS-14, GAM status, constraints, GAM-01, GAM-02, GAM-03, GAM-04, GAM-05, GAM-06 and OQ-266, OQ-272, OQ-279 amended. Other SiLoteri OQs stay open with their defaults. |
 | 2026-12-16 | Ming's idea (brainstorm): **SiLoteri**, a cookie lottery on the map (D210). New §6 **GAM — Games**: GAM-01 Configurations → Gaming (Admin; first section SiLoteri: on/off (default off), draw interval (default 4 h, aligned to 00:00 UTC+7), ticket price (default 10), starting jackpot (default 1000), ticket cap, show winner names; changes apply from the next draw), GAM-02 draws and jackpot (one open draw, sales close 5 min before, commit-reveal with crypto RNG, revenue rolls over, reset to the starting jackpot after a win, equal split with remainder carried, lazy settlement with no scheduler), GAM-03 buying 000–999 tickets only near the kiosk (≤ 2 tiles, active check-in in its room; new ledger sources `lottery_ticket` / `lottery_prize` / `lottery_refund`, spend balance only), GAM-04 one `kiosk.lottery` fixture per org with LED, rolling-digit draw and winner confetti, GAM-05 kiosk panel and read-only My Portal section, GAM-06 NTF-01 results and PTS-14 prize celebration, GAM-07 fairness and privacy. No money, no non-cookie prizes, no real lottery data. §4 (LotterySettings, LotteryDraw, LotteryTicket rows; MapItem and PointsLedger notes), LAY-07 (*SiLoteri kiosk*), SHL-05 (Gaming sub-entry after Cookies), NTF-01, PTS intro, constraints, PTS-01, PTS-03, PTS-05, PTS-08, PTS-13, PTS-14, §9 and §10 (phase 2: hand-held ticket, seller NPC, sounds) amended. OQ-257 to OQ-279 opened with PM defaults. |

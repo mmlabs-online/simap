@@ -433,6 +433,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-220.2 | SiLoteri winner moment on the map and the buying pose (GAM-04) | MERGED | P3 | S | ui, ux | SIM-220 | none | 1 | 2026-12-16 |
 | SIM-221 | SiLoteri results: notifications, celebration, history labels, rules row (GAM-06) | MERGED | P2 | S | ui, api | SIM-215 | none | 1 | 2026-12-16 |
 | SIM-222 | Lightbulb button on the check-in map: lights off shows an animated fake package-install terminal | MERGED | P2 | S | ui, ux | — | none | 1 | 2026-12-16 |
+| SIM-223 | SiLoteri Buy button on top of the kiosk and a Vietlott-style Buy sheet (GAM-04, GAM-05) | BACKLOG | P2 | M | ui, ux | SIM-219, SIM-220.2, BUG-035 | none | 0 | 2026-12-16 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
