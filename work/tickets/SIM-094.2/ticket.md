@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
@@ -39,6 +39,8 @@ An Admin imports rooms from a CSV through a page that shows a preview with error
 - Browser: template → upload with one bad row → fix → confirm.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-16, batch 2026-12-16-1); all batch questions by default (D205).
+- Merge approved (2026-12-16, batch 2026-12-16-1).
 - 2026-12-03 Ming: "hạ ưu tiên có thể làm sau" — moved to the end of the board, priority lowered to P3.
 - 2026-12-03 Ming (M-113, idea round SIM-093–099): build it, CSV only.
 

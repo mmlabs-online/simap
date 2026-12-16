@@ -1,4 +1,4 @@
-Status: BLOCKED
+Status: READY
 
 # Plan — SIM-094.2: Import rooms page: template download, upload, preview with row errors, confirm
 
