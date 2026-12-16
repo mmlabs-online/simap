@@ -15,6 +15,7 @@ describe("CheckinView", () => {
       zoomPlacement: "corner",
       bare: true,
       fitToFrame: true,
+      lights: true,
     });
   });
   it("room state: map slot, side panel section labelled by its sr-only heading, switcher, button slot", () => {
