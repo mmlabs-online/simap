@@ -12,8 +12,8 @@ import { SectionCard } from "../SectionCard";
 import type { Atlas } from "../roomlayout/loadAtlas";
 import { LookStage } from "./LookStage";
 import { PreviewCanvas } from "./PreviewCanvas";
-import { posePreview, type PoseCell } from "./pixel-look-preview";
-import type { Offer, Offered, PixelLookKey } from "./pixel-look-state";
+import { petOps, posePreview, type PoseCell } from "./pixel-look-preview";
+import type { Offer, Offered, PickerPet, PixelLookKey } from "./pixel-look-state";
 import { checkReason, unlockCheck, type ShopState } from "./wardrobe-shop-state";
 
 const copy = portalCopy.profile.character;
@@ -25,7 +25,7 @@ const cardClass =
   "relative flex min-h-control min-w-control cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-divider bg-surface p-2 has-[:checked]:border-pixel-primary has-[:checked]:ring-2 has-[:checked]:ring-pixel-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus has-[:disabled]:cursor-not-allowed";
 
 const COLOUR_GROUPS = ["skin", "hair", "shirt", "pants"] as const;
-const CARD_GROUPS = ["style", "top", "headwear", "face"] as const;
+const CARD_GROUPS = ["style", "top", "headwear", "face", "pet"] as const;
 
 export type PixelLookPickerProps = {
   /** The visible choices per group; null until the org's lists are loaded. */
@@ -35,6 +35,10 @@ export type PixelLookPickerProps = {
   character: CharacterLook | null;
   /** The character with one key set to a choice (null clears an optional key), for the choice cards. */
   lookWith: (key: PixelLookKey, id: string | null) => CharacterLook | null;
+  /** The pet the draft equips (drawn beside the character); null for none. */
+  pet: PickerPet | null;
+  /** The pet the draft would have with one pet chosen, for the pet cards. */
+  petWith: (id: string) => PickerPet | null;
   isDerived: boolean;
   optionsStatus: "loading" | "ready" | "failed";
   lookFailed: boolean;
@@ -71,6 +75,17 @@ function Figure({
   );
   return atlas && box ? (
     <PreviewCanvas atlas={atlas} box={box} scale={1} label={label} decorative />
+  ) : null;
+}
+
+/** A small decorative figure of a pet (sitting, front); nothing without art. */
+function PetFigure({ atlas, pet }: { atlas: Atlas | null; pet: PickerPet | null }) {
+  const box = useMemo(
+    () => (atlas && pet ? petOps(atlas.manifest, pet.key, { anim: "sit", dir: "s" }) : null),
+    [atlas, pet],
+  );
+  return atlas && pet && box ? (
+    <PreviewCanvas atlas={atlas} box={box} scale={2} label={pet.name} decorative />
   ) : null;
 }
 
@@ -139,14 +154,19 @@ export function PixelLookPicker(p: PixelLookPickerProps) {
             }
             onChange={() => p.onChoose(key, o ? o.id : null)}
           />
-          {o && (
-            <Figure
-              atlas={p.atlasFailed ? null : p.atlas}
-              look={p.lookWith(key, o.id)}
-              label={o.name}
-            />
-          )}
-          <span className="text-label font-normal text-text-primary">{o ? o.name : copy.none}</span>
+          {o &&
+            (key === "pet" ? (
+              <PetFigure atlas={p.atlasFailed ? null : p.atlas} pet={p.petWith(o.id)} />
+            ) : (
+              <Figure
+                atlas={p.atlasFailed ? null : p.atlas}
+                look={p.lookWith(key, o.id)}
+                label={o.name}
+              />
+            ))}
+          <span className="text-label font-normal text-text-primary">
+            {o ? o.name : key === "pet" ? copy.noPet : copy.none}
+          </span>
           {o?.slot === "outfit" && (
             <span className="text-caption text-text-secondary">{copy.outfitTag}</span>
           )}
@@ -208,7 +228,9 @@ export function PixelLookPicker(p: PixelLookPickerProps) {
         )}
         {rest.map(card)}
         {optional && offers.length === 0 && (
-          <p className="text-caption text-text-secondary">{copy.noItems}</p>
+          <p className="text-caption text-text-secondary">
+            {key === "pet" ? copy.noPets : copy.noItems}
+          </p>
         )}
       </>
     );
@@ -261,6 +283,7 @@ export function PixelLookPicker(p: PixelLookPickerProps) {
                 atlas={p.atlas}
                 atlasFailed={p.atlasFailed}
                 character={p.character}
+                pet={p.pet}
                 pose={pose}
                 onPoseChange={setPose}
               />
@@ -308,6 +331,7 @@ export function PixelLookPicker(p: PixelLookPickerProps) {
                   {group("top", cards("top", p.groups.top))}
                   {group("headwear", cards("headwear", p.groups.headwear))}
                   {group("face", cards("face", p.groups.face))}
+                  {group("pet", cards("pet", p.groups.pet))}
                 </>
               )}
             </div>

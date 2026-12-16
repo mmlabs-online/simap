@@ -164,7 +164,9 @@ function CharactersLoaded() {
   const sheetWait = sheet.status === "loading" || sheet.status === "failed";
   const drawn = useMemo(
     () =>
-      merged && sample && !sheetWait ? samplePreview(merged.manifest, sample.look, view) : null,
+      merged && sample && !sheetWait
+        ? samplePreview(merged.manifest, sample.look, view, sample.pet)
+        : null,
     [merged, sample, view, sheetWait],
   );
 

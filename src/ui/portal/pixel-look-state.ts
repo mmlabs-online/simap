@@ -1,5 +1,5 @@
 import { lookOptionsOf } from "@/lib/character-look/refs";
-import { characterOfStored, derivedRefs } from "@/lib/character-look/resolve";
+import { characterOfStored, derivedRefs, petOfStored } from "@/lib/character-look/resolve";
 import {
   LOOK_V2_KEYS,
   type LookOptions,
@@ -18,7 +18,7 @@ import { SHOP_OFF, type ShopState } from "./wardrobe-shop-state";
 const copy = portalCopy.profile.character;
 
 export type PixelLookKey = LookV2Key;
-export const OPTIONAL_KEYS = ["top", "headwear", "face"] as const;
+export const OPTIONAL_KEYS = ["top", "headwear", "face", "pet"] as const;
 const isOptional = (k: PixelLookKey): k is (typeof OPTIONAL_KEYS)[number] =>
   (OPTIONAL_KEYS as readonly string[]).includes(k);
 
@@ -107,8 +107,8 @@ export function offered(
       (c) => ({ id: c.id, name: c.name, hex: c.hex }),
     );
   const item = (
-    key: "top" | "headwear" | "face",
-    slots: readonly ("top" | "outfit" | "headwear" | "face")[],
+    key: "top" | "headwear" | "face" | "pet",
+    slots: readonly ("top" | "outfit" | "headwear" | "face" | "pet")[],
   ) =>
     place(
       key,
@@ -139,6 +139,7 @@ export function offered(
     top: item("top", ["top", "outfit"]),
     headwear: item("headwear", ["headwear"]),
     face: item("face", ["face"]),
+    pet: item("pet", ["pet"]),
   };
 }
 
@@ -296,6 +297,25 @@ export function pickerLookWith(
   if (id === null) delete draft[key];
   else draft[key] = id;
   return pickerLook(s, draft);
+}
+
+/** The pet a draft shows beside the character: its draw key and name; null for no pet or a pet without art. */
+export type PickerPet = { key: string; name: string };
+
+export function pickerPet(s: PickerState, draft: PixelLookV2 | null = s.draft): PickerPet | null {
+  if (!draft || !s.dtos) return null;
+  const key = petOfStored(draft, optionsOf(s.dtos));
+  const row = s.dtos.items.items.pet.find((i) => i.id === draft.pet);
+  return key && row ? { key, name: row.name } : null;
+}
+
+/** The pet the draft would show with the pet set to `id` (null = no pet), for the choice cards. */
+export function pickerPetWith(s: PickerState, id: string | null): PickerPet | null {
+  if (!s.draft) return null;
+  const draft: PixelLookV2 = { ...s.draft };
+  if (id === null) delete draft.pet;
+  else draft.pet = id;
+  return pickerPet(s, draft);
 }
 
 const base = (s: PickerState) => s.saved ?? derivedOf(s);

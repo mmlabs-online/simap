@@ -13,6 +13,8 @@ export type PixelLookV2 = {
   top?: string;
   headwear?: string;
   face?: string;
+  /** A `pet` item; one pet at a time, absent = no pet (VIS-08). */
+  pet?: string;
 };
 
 /** Canonical key order of a stored look. */
@@ -25,6 +27,7 @@ export const LOOK_V2_KEYS = [
   "top",
   "headwear",
   "face",
+  "pet",
 ] as const;
 export type LookV2Key = (typeof LOOK_V2_KEYS)[number];
 

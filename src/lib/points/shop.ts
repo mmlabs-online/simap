@@ -1,7 +1,7 @@
 import type { LookOptions, LookV2Key, PixelLookV2 } from "@/lib/character-look/types";
 
 /** The keys that can name a priced wardrobe item (colours and hair styles are never priced). */
-const ITEM_KEYS = ["top", "headwear", "face"] as const satisfies readonly LookV2Key[];
+const ITEM_KEYS = ["top", "headwear", "face", "pet"] as const satisfies readonly LookV2Key[];
 
 /** What the look save needs to know about the shop. `prices` holds priced items only, and is empty when points are off. */
 export type ShopState = {
@@ -32,7 +32,7 @@ export function isItemLocked(a: {
   return a.pointsEnabled && a.price !== null && !a.owned && !a.wornNow;
 }
 
-/** The first of top / headwear / face whose item is locked for this member, else null. Unknown ids are not locked. */
+/** The first of top / headwear / face / pet whose item is locked for this member, else null. Unknown ids are not locked. */
 export function lockedLookKey(
   look: Partial<PixelLookV2>,
   worn: Partial<PixelLookV2>,

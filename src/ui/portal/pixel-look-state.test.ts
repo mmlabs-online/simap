@@ -20,12 +20,23 @@ import {
   pickerErrorMessage,
   pickerLook,
   pickerLookWith,
+  pickerPet,
+  pickerPetWith,
   pickerSheetRefs,
   resetDraft,
   startBusy,
   withShop,
 } from "./pixel-look-state";
-import { item, lookDtos, MEMBER, readyPicker, refs, shopOn, U } from "./test-look";
+import {
+  item,
+  lookDtos,
+  lookDtosWithPets,
+  MEMBER,
+  readyPicker,
+  refs,
+  shopOn,
+  U,
+} from "./test-look";
 import { SHOP_OFF } from "./wardrobe-shop-state";
 
 const copy = portalCopy.profile.character;
@@ -301,5 +312,47 @@ describe("shop offers", () => {
     const id = U("item-upload");
     const s = { ...readyPicker(null, dtos), shop: shopOn({ owned: [id] }) };
     expect(pickerSheetRefs(s).map((r) => r.id)).toContain(id);
+  });
+});
+
+describe("pets", () => {
+  const free = U("item-cat_orange");
+  const priced = U("item-shiba");
+  const hiddenPet = U("item-cat_black");
+  const ready = (saved = null as ReturnType<typeof refs> | null, shop = SHOP_OFF) =>
+    withShop(readyPicker(saved, lookDtosWithPets()), shop);
+
+  it("offered().pet lists visible art pets, owned hidden, worn hidden marked, priced locked", () => {
+    const d = lookDtosWithPets();
+    expect(ids(offered(d, null).pet)).toEqual([free, priced]);
+    const on = offered(d, null, shopOn({ owned: [hiddenPet] })).pet;
+    expect(ids(on)).toEqual([free, priced, hiddenPet]);
+    expect(on.find((o) => o.id === priced)).toMatchObject({ price: 500, lock: true });
+    expect(on.find((o) => o.id === hiddenPet)?.owned).toBe(true);
+    const worn = offered(d, refs({ pet: hiddenPet })).pet;
+    expect(worn[0]).toMatchObject({ id: hiddenPet, mark: "notOffered" });
+  });
+
+  it("choose(pet, id) and choose(pet, null); a locked pet is refused; pickerPet / pickerPetWith", () => {
+    let s = ready();
+    s = choose(s, "pet", free);
+    expect(s.draft!.pet).toBe(free);
+    expect(pickerPet(s)).toEqual({ key: "pet.cat_orange", name: "Cat_orange" });
+    expect(pickerPetWith(s, null)).toBeNull();
+    expect(pickerPetWith(s, priced)?.key).toBe("pet.shiba");
+    expect("pet" in choose(s, "pet", null).draft!).toBe(false);
+    const locked = ready(null, shopOn());
+    expect(choose(locked, "pet", priced)).toBe(locked);
+    expect(pickerPet(locked)).toBeNull();
+  });
+
+  it("reconcileDraft drops a pet that became locked; derived + pet is save; Reset draft drops the pet", () => {
+    let s = ready(null, shopOn({ owned: [priced] }));
+    s = choose(s, "pet", priced);
+    expect(withShop(s, shopOn({ owned: [] })).draft!.pet).toBeUndefined();
+    s = ready();
+    s = choose(s, "pet", free);
+    expect(lookSaveAction(s)).toBe("save");
+    expect(resetDraft(s).draft!.pet).toBeUndefined();
   });
 });

@@ -55,3 +55,14 @@ describe("validatePixelLookV2", () => {
     expect(validatePixelLookV2({ ...base, pants: null })).toEqual({ ok: false, field: "pants" });
   });
 });
+
+describe("validatePixelLookV2 pet", () => {
+  it("pet: uuid kept last; null or absent = no pet; non-uuid gives field pet; not required", () => {
+    const r = validatePixelLookV2({ ...base, pet: U(9), face: U(8) });
+    expect(r.ok && Object.keys(r.value).at(-1)).toBe("pet");
+    expect(r.ok && r.value.pet).toBe(U(9));
+    expect(validatePixelLookV2({ ...base, pet: null })).toEqual({ ok: true, value: base });
+    expect(validatePixelLookV2(base)).toEqual({ ok: true, value: base });
+    expect(validatePixelLookV2({ ...base, pet: "x" })).toEqual({ ok: false, field: "pet" });
+  });
+});

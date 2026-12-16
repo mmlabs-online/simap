@@ -17,6 +17,8 @@ import {
   offered,
   pickerLook,
   pickerLookWith,
+  pickerPet,
+  pickerPetWith,
 } from "./pixel-look-state";
 import { PixelLookPicker } from "./PixelLookPicker";
 import { WardrobeUnlockDialog } from "./WardrobeUnlockDialog";
@@ -219,6 +221,8 @@ function ProfileForm({
                 draft={look.state.draft}
                 character={pickerLook(look.state)}
                 lookWith={(key, id) => pickerLookWith(look.state, key, id)}
+                pet={pickerPet(look.state)}
+                petWith={(id) => pickerPetWith(look.state, id)}
                 isDerived={isDerived(look.state)}
                 optionsStatus={look.state.optionsStatus}
                 lookFailed={look.state.lookStatus === "failed"}
