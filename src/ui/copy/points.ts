@@ -109,6 +109,9 @@ export const pointsCopy = {
   },
   history: {
     otherSource: "Other",
+    lotteryTicket: (number: string, drawNo: number) =>
+      `SiLoteri ticket ${number} · draw #${drawNo}`,
+    lotteryPrize: (drawNo: number) => `SiLoteri prize · draw #${drawNo}`,
     title: "History",
     zone: "(UTC+7)",
     empty: "No cookies yet. Cookies you earn or receive will show up here.",

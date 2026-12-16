@@ -37,6 +37,12 @@ export const HISTORY_COLUMNS = `l.id, l.amount, l.source, l.reason, l.reverses,
 export const HISTORY_ACTOR_JOIN = `left join members a on a.org_id = l.org_id
   and a.sub = (case when l.actor = 'system' then null else l.actor end)::uuid`;
 
+/** Own history only (GAM-03: a ticket number is visible only to its member). */
+const HISTORY_LOTTERY_COLUMNS = `, d.draw_no as lottery_draw_no, k.number as lottery_number`;
+const HISTORY_LOTTERY_JOIN = `left join lottery_tickets k on k.org_id = l.org_id and k.ledger_id = l.id
+  left join lottery_draws d on d.org_id = l.org_id
+    and d.id = coalesce(k.draw_id, case when l.source = 'lottery_prize' then l.ref::uuid end)`;
+
 /** PTS-05 / OQ-143: every points read stops with 409 while points are off. */
 async function isOff(db: Db, scope: OrgScope): Promise<boolean> {
   return !(await readPointsSettings(db, scope)).enabled;
@@ -72,12 +78,13 @@ async function memberPage(
   scope: OrgScope,
   memberId: string,
   q: PageQuery,
+  own = false,
 ): Promise<PointsPage<PointsHistoryItem>> {
   const { rows } = await orgQuery<PointsHistoryRow>(
     db,
     scope,
-    `select ${HISTORY_COLUMNS}
-     from points_ledger l ${HISTORY_ACTOR_JOIN}
+    `select ${HISTORY_COLUMNS}${own ? HISTORY_LOTTERY_COLUMNS : ""}
+     from points_ledger l ${HISTORY_ACTOR_JOIN} ${own ? HISTORY_LOTTERY_JOIN : ""}
      where l.org_id = $1 and l.member_id = $2
        and ($3::uuid is null or (l.created_at, l.id) < (select c.created_at, c.id from points_ledger c
             where c.org_id = $1 and c.member_id = $2 and c.id = $3::uuid))
@@ -132,7 +139,7 @@ export async function listOwnHistory(
   if (await isOff(db, scope)) return POINTS_OFF;
   const me = await myMemberId(db, scope, sub, access);
   if (me === null) return { ok: true, value: { items: [], nextCursor: null } };
-  return { ok: true, value: await memberPage(db, scope, me, q) };
+  return { ok: true, value: await memberPage(db, scope, me, q, true) };
 }
 
 async function loadMember(db: Db, scope: OrgScope, memberId: string) {
