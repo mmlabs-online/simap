@@ -235,7 +235,7 @@ function ReadyForm(props: PointsSettingsViewProps & { form: PointsForm }) {
   );
 }
 
-function Group(props: { title: string; children: ReactNode }) {
+export function Group(props: { title: string; children: ReactNode }) {
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
       <legend className="mb-1 text-subtitle text-text-primary">{props.title}</legend>
@@ -244,7 +244,7 @@ function Group(props: { title: string; children: ReactNode }) {
   );
 }
 
-function NumberField(props: {
+export function NumberField(props: {
   label: ReactNode;
   hint?: string;
   value: string;
@@ -290,11 +290,13 @@ function NumberField(props: {
   );
 }
 
-function Switch(props: {
+export function Switch(props: {
   label: string;
   hint: string;
   checked: boolean;
   disabled: boolean;
+  /** Ids of extra descriptions (the Gaming page's points-off hint). */
+  describedBy?: string;
   onChange: (on: boolean) => void;
 }) {
   const hintId = useId();
@@ -305,7 +307,7 @@ function Switch(props: {
         role="switch"
         checked={props.checked}
         disabled={props.disabled}
-        aria-describedby={hintId}
+        aria-describedby={props.describedBy ? `${hintId} ${props.describedBy}` : hintId}
         onChange={(e) => props.onChange(e.target.checked)}
         className="relative inline-block h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full border border-border bg-surface transition-colors checked:border-transparent checked:bg-workspace-action disabled:cursor-not-allowed disabled:opacity-50 after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-text-secondary after:transition-transform checked:after:translate-x-5 checked:after:bg-surface"
       />

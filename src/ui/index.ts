@@ -38,6 +38,7 @@ export { MapItemsPage } from "./mapItems/MapItemsPage";
 export { CharactersPage } from "./characters/CharactersPage";
 export { ThemeSettingsPage } from "./theme/ThemeSettingsPage";
 export { PointsSettingsPage } from "./points/PointsSettingsPage";
+export { GamingSettingsPage } from "./gaming/GamingSettingsPage";
 export { AnnouncementsPage } from "./announcements/AnnouncementsPage";
 export { AiSettingsPage } from "./ai-settings/AiSettingsPage";
 export { MusicPage } from "./music/MusicPage";

@@ -466,6 +466,7 @@ describe("AppShellView slice 4: sidebar, controls, tokens", () => {
         "/configurations/theme",
         "/configurations/music",
         "/configurations/points",
+        "/configurations/gaming",
         "/configurations/announcements",
         "/configurations/ai",
       ]);

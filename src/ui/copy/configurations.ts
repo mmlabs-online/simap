@@ -10,6 +10,7 @@ export const configurationsCopy = {
     theme: "Turn a seasonal colour theme on or off for everyone.",
     music: "Upload and manage the tracks your office can play.",
     points: "Turn cookies on or off and set how many cookies each rule gives.",
+    gaming: "Set up SiLoteri and other games played with cookies.",
     announcements: "Publish or withdraw the What's new message everyone sees.",
     ai: "Connect your own AI provider key for AI helpers.",
   } satisfies Record<ConfigChildId, string>,

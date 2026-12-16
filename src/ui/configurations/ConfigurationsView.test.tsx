@@ -17,6 +17,7 @@ describe("ConfigurationsView", () => {
       "/configurations/theme",
       "/configurations/music",
       "/configurations/points",
+      "/configurations/gaming",
       "/configurations/announcements",
       "/configurations/ai",
     ]);
@@ -24,6 +25,10 @@ describe("ConfigurationsView", () => {
     expect(shellCopy.nav.points).toBe("Cookies");
     expect(configurationsCopy.descriptions.points).toBe(
       "Turn cookies on or off and set how many cookies each rule gives.",
+    );
+    expect(shellCopy.nav.gaming).toBe("Gaming");
+    expect(configurationsCopy.descriptions.gaming).toBe(
+      "Set up SiLoteri and other games played with cookies.",
     );
     expect(html).not.toContain("cookie.png");
     for (const id of [
@@ -33,6 +38,7 @@ describe("ConfigurationsView", () => {
       "theme",
       "music",
       "points",
+      "gaming",
       "announcements",
       "ai",
     ] as const) {

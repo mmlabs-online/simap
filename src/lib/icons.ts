@@ -58,6 +58,7 @@ export const ICON_NAMES = [
   "sell",
   "smart_toy",
   "space_dashboard",
+  "sports_esports",
   "star",
   "swap_horiz",
   "sync",
