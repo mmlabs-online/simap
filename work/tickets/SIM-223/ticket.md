@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -51,3 +51,6 @@ Spec GAM-04 (*Buy button*, *Buying pose*), GAM-05 (*Buy sheet*), GAM-03 (*Where*
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from Ming's feedback on the kiosk panel (D212).
 2026-12-16 — claude — batch 2026-12-16-6, attempt 1: implementer (opus) → reviewer PASS (no 🔴, 1 🟡: highlight dot hidden on the big balls, folded into SIM-223.1). Agents: ux-architect, frontend-developer, planner, implementer, reviewer. Checks: format, typecheck, layers 2473, tests 10098 pass. Next: PR, CI, merge (Merge approved, batch 2026-12-16-6).
+
+### 2026-12-16 — batch 2026-12-16-6 — MERGED
+- PR [#498](https://github.com/mmlabs-online/simap/pull/498) squash-merged by Ming (medium; merged by Ming himself).
