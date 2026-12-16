@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FRAME_KEYS, REGISTRY } from "../../src/lib/sprites/registry";
 import { HAIR_STYLE_IDS } from "./metrocity.mjs";
+import { PET_KEYS } from "./pets.mjs";
 import { WARDROBE_KEYS } from "./wardrobe.mjs";
 
 // Style guide section 7 keys; directional groups are listed by their base key.
@@ -125,7 +126,7 @@ describe("sprite registry", () => {
     }
   });
 
-  it("optional keys are exactly the VIS-01, GAME-005, GAME-006, GAME-007, GAME-011, GAME-016, SIM-090.2 and SIM-090.3 keys, dir null, layer avatar", () => {
+  it("optional keys are exactly the VIS-01, GAME-005, GAME-006, GAME-007, GAME-011, GAME-016, SIM-090.2, SIM-090.3 and GAME-038 keys, dir null, layer avatar", () => {
     const want: string[] = ["avatar.shadow"];
     for (const l of ["body", "shirt"]) {
       want.push(`avatar.${l}.stand.w`);
@@ -144,7 +145,7 @@ describe("sprite registry", () => {
     }
     for (const l of ["body", "shirt"])
       for (const f of [0, 1]) want.push(`avatar.${l}.wave.s.${f}`, `avatar.${l}.sitwave.s.${f}`);
-    want.push(...WARDROBE_KEYS);
+    want.push(...WARDROBE_KEYS, ...PET_KEYS);
     const variants = FRAME_KEYS.filter((k) => REGISTRY[k].variantOf);
     want.push(...variants);
     const optional = FRAME_KEYS.filter((k) => REGISTRY[k].optional);

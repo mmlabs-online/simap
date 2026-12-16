@@ -34,6 +34,21 @@ describe("variant keys are not placeable (GAME-009)", () => {
   });
 });
 
+describe("pet keys are not placeable (GAME-038)", () => {
+  it("pet keys are not in paletteEntries, LIBRARY_ITEMS, DEVICE_SPRITE_FAMILIES, spriteAllowedFor", () => {
+    const pets = FRAME_KEYS.filter((k) => k.startsWith("pet."));
+    expect(pets).toHaveLength(65);
+    const palette = new Set(paletteEntries().map((e) => e.sprite));
+    const library = new Set(LIBRARY_ITEMS.map((i) => i.builtinKey));
+    for (const k of pets) {
+      expect(palette.has(k), `palette ${k}`).toBe(false);
+      expect(library.has(k), `library ${k}`).toBe(false);
+      expect(DEVICE_SPRITE_FAMILIES, k).not.toContain(k);
+      expect(spriteAllowedFor({ kind: "fixture" }, k), `art ${k}`).toBe(false);
+    }
+  });
+});
+
 describe("desk tabletops (BUG-016)", () => {
   const manifest = JSON.parse(
     readFileSync(new URL("../../../public/sprites/office.json", import.meta.url), "utf8"),

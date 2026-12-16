@@ -46,6 +46,8 @@ keep the `GAME` prefix but run like `SIM` tickets, from and into `main`, with th
 | build | `pnpm build` |
 | db integration (CI-only, needs Postgres) | `pnpm test:db` |
 
+Art generators are not Checks: `pnpm sprites:pets` output is pinned by `pnpm test` (`scripts/sprites/pets.test.ts`).
+
 Bug test level: Vitest unit test; a one-off scripted check recorded in
 impl-log when that level cannot see the bug.
 
