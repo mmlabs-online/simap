@@ -567,7 +567,7 @@ describe("saveRoomLayout (db)", () => {
     expect(r.ok).toBe(true);
     expect(
       (await one("select count(*)::int as n from map_items where org_id = $1", [o.orgId])).n,
-    ).toBe(LIBRARY_ITEMS.length);
+    ).toBe(LIBRARY_ITEMS.length + 1); // +1: kiosk.lottery, seeded by SIM-214 ahead of the registry (SIM-218 removes this)
     expect(
       (await one("select count(*)::int as n from layout_fixtures where org_id = $1", [o.orgId])).n,
     ).toBe(1);

@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | db, architecture, security |
 | Gate | plan-approval |
 | Depends on | SIM-213 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 3 |
 | Created | 2026-12-16 |
 | Claimed by | — |
 | PR | — |
@@ -47,6 +47,8 @@ Spec GAM (§6 Games, GAM-01..GAM-07), PTS amendments, LAY-07 *SiLoteri kiosk*, S
 
 ## Notes / answers from Ming
 - 2026-12-16 Ming answered OQ-258 "ok", OQ-263 "chọn kiến trúc sư", OQ-271 "ok", OQ-274 "kiến trúc sư", jackpot ceiling "trần là 99999999" (D210).
+- 2026-12-16 Batch 2026-12-16-2 approval round (Ming): "1. đóng bán trước 1 phut 2. Không tối đa vé bán. Tối đa 500 vé trên mỗi người. CÒn lại mặc định 3. giữ 4. ok" — sales close 1 minute before the draw (OQ-261); no Admin cap, fixed 500 tickets per member per draw (OQ-257); `price_changed` kept; SIM-214 may be merged by the agent under D19. Plan approved as amended for these answers (2026-12-16, batch 2026-12-16-2).
 
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from /idea GAM SiLoteri (D210).
+- 2026-12-16 — claude — batch 2026-12-16-2: plan (consults architecture, db, api) amended for Ming's answers; implemented (migration 20261216110000_lottery_schema.sql, schema-check §45, db tests); review PASS r1, security 🟡×2 fixed in rework 1 (draws guard, ticket↔debit tie), rework 2 let settlement fill a provisional carry; review r3 PASS, security resolved. Checks green (test 9741, test:db 1316, schema:check 655 ok). → DONE; PR next (High, D19 by Ming 2026-12-16).
