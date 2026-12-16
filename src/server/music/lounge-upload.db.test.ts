@@ -148,7 +148,7 @@ const counts = async (orgId: string) => ({
     (await pool.query("select count(*) from audit_log where org_id = $1", [orgId])).rows[0].count,
   ),
 });
-const MB100 = MUSIC_LIMITS.memberBytes;
+const QUOTA = MUSIC_LIMITS.memberBytes;
 
 describe("member upload", () => {
   it("a User uploads: lounge row with uploader and time, audit row, last queue item, one signal", async () => {
@@ -249,7 +249,7 @@ describe("member upload", () => {
   it("member_quota counts hidden lounge tracks and not tombstoned ones; delete frees quota", async () => {
     const f = await fixture();
     const u = await sitter(f.orgId, f.roomId, "L01", 1);
-    await insertRow(f.orgId, u.sub, { size: MB100 - 4, hidden: true });
+    await insertRow(f.orgId, u.sub, { size: QUOTA - 4, hidden: true });
     const dr = drive();
     const ok = await up(f, u, dr, 4);
     expect(ok.ok).toBe(true);
@@ -272,14 +272,14 @@ describe("member upload", () => {
     // A tombstone set directly is not counted either.
     const g = await fixture();
     const v = await sitter(g.orgId, g.roomId, "L01", 1);
-    await insertRow(g.orgId, v.sub, { size: MB100, deleted: true });
+    await insertRow(g.orgId, v.sub, { size: QUOTA, deleted: true });
     expect((await up(g, v, drive(), 10)).ok).toBe(true);
   });
 
   it("member_quota ignores the member's Admin-route uploads under the same sub", async () => {
     const f = await fixture();
     const u = await sitter(f.orgId, f.roomId, "L01", 1);
-    await insertRow(f.orgId, u.sub, { size: MB100, source: "admin" });
+    await insertRow(f.orgId, u.sub, { size: QUOTA, source: "admin" });
     expect((await up(f, u, drive(), 10)).ok).toBe(true);
   });
 
@@ -287,8 +287,8 @@ describe("member upload", () => {
     const f = await fixture();
     const o = await fixture();
     const u = await sitter(f.orgId, f.roomId, "L01", 1);
-    // Same sub in another org holds 100 MB: not counted here.
-    await insertRow(o.orgId, u.sub, { size: MB100 });
+    // Same sub in another org holds the full quota: not counted here.
+    await insertRow(o.orgId, u.sub, { size: QUOTA });
     expect((await up(f, u, drive(), 10)).ok).toBe(true);
     // Another org's token cannot see this room.
     expect(await reserve(f, u, { scope: o.scope })).toMatchObject({ ok: false, status: 404 });
@@ -297,7 +297,7 @@ describe("member upload", () => {
   it("two concurrent uploads at the quota edge: one passes, one is member_quota and its Drive file is deleted", async () => {
     const f = await fixture();
     const u = await sitter(f.orgId, f.roomId, "L01", 1);
-    await insertRow(f.orgId, u.sub, { size: MB100 - 4 });
+    await insertRow(f.orgId, u.sub, { size: QUOTA - 4 });
     const dr = drive();
     const [a, b] = await Promise.all([up(f, u, dr, 4), up(f, u, dr, 4)]);
     const results = [a, b];

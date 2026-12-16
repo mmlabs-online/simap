@@ -45,12 +45,12 @@ describe("loungeUploadGate", () => {
   it("gate: a file that does not fit the member quota is closed with full; a null quota skips the pre-check", () => {
     const f = ready({ fileSize: 10 * MB });
     const limitBytes = MUSIC_LIMITS.memberBytes;
-    expect(reason(loungeUploadGate(f, { ...ctx, quota: { usedBytes: 95 * MB, limitBytes } }))).toBe(
-      "full",
-    );
-    expect(reason(loungeUploadGate(f, { ...ctx, quota: { usedBytes: 90 * MB, limitBytes } }))).toBe(
-      "open",
-    );
+    expect(
+      reason(loungeUploadGate(f, { ...ctx, quota: { usedBytes: 495 * MB, limitBytes } })),
+    ).toBe("full");
+    expect(
+      reason(loungeUploadGate(f, { ...ctx, quota: { usedBytes: 490 * MB, limitBytes } })),
+    ).toBe("open");
     expect(reason(loungeUploadGate(f, ctx))).toBe("open");
   });
   it("gate: a full queue is closed with queueFull; busy wins", () => {
@@ -76,6 +76,11 @@ describe("lounge upload text", () => {
     );
     expect(loungeQuotaText({ usedBytes: 0, limitBytes })).toBe("Used 0.0 MB of 100 MB");
     expect(loungeQuotaText({ usedBytes: 120 * MB, limitBytes })).toBe("Used 120.0 MB of 100 MB");
+  });
+  it('quotaText with the member limit reads "of 500 MB" (D206)', () => {
+    expect(loungeQuotaText({ usedBytes: 0, limitBytes: MUSIC_LIMITS.memberBytes })).toBe(
+      "Used 0.0 MB of 500 MB",
+    );
   });
   it("message: every member-upload code reads as lounge copy, never the raw code", () => {
     const codes = [

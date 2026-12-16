@@ -116,7 +116,7 @@ describe("listTracks source", () => {
     await lounge(o.orgId, OTHER_SUB, 100_000);
     await lounge(other.orgId, SUB, 1_000_000);
     const admin = await listTracks(pool, o.scope, { includeHidden: true, sub: SUB });
-    expect(admin.memberQuota).toEqual({ usedBytes: 110, limitBytes: 100 * 1024 * 1024 });
+    expect(admin.memberQuota).toEqual({ usedBytes: 110, limitBytes: 500 * 1024 * 1024 });
     expect(admin.tracks.filter((t) => t.mine).length).toBe(3);
     const member = await listTracks(pool, o.scope, { includeHidden: false, sub: OTHER_SUB });
     expect(member.tracks.filter((t) => t.mine).length).toBe(1);

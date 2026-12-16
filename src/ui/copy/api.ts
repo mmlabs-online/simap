@@ -143,7 +143,7 @@ export const apiCopy = {
     audio_too_long: "This audio file is longer than 10 minutes.",
     library_full: "The music library is full. Ask an admin about space.",
     member_quota:
-      "You have used your 100 MB for uploads. Delete one of your tracks to upload another.",
+      "You have used your 500 MB for uploads. Delete one of your tracks to upload another.",
     track_hidden: "This track is hidden and cannot be added.",
     points_off: "Cookies are not turned on for this organization.",
     invalid_points: "Enter a whole number of cookies inside the allowed range.",
