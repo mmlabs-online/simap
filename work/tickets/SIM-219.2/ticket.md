@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-16 |
 | Claimed by | — |
-| PR | https://github.com/mmlabs-online/simap/pull/493 |
+| PR | [#493](https://github.com/mmlabs-online/simap/pull/493) |
 
 ## Goal
 My Portal → Cookies shows a read-only SiLoteri card: jackpot, next draw and countdown, my tickets, my last results, a link to the kiosk; no buying.
@@ -49,3 +49,6 @@ Spec GAM (§6 Games, GAM-04, GAM-05), D210 (amended 2026-12-16). Split from SIM-
 - Done: read-only SiLoteri card in My Portal → Cookies (SiLoteriCard, lottery slot in PointsTabView, polling in PointsTab); reviewer PASS attempt 1.
 - In progress / next: PR, CI, merge (Merge approved, batch 2026-12-16-4).
 - Gotchas: none.
+
+### 2026-12-16 — batch 2026-12-16-4 — MERGED
+- PR [#493](https://github.com/mmlabs-online/simap/pull/493) squash-merged by the agent (medium; Merge approved 2026-12-16, batch 2026-12-16-4).
