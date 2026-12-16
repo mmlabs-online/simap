@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | BACKLOG |
+| State | PLANNING |
 | Severity | S3 |
 | Priority | P2 |
 | Size | S |
@@ -15,7 +15,7 @@
 | Needs Ming | Confirm the queue search is a client-side filter of the lounge panel (see Notes) |
 | Attempts | 0 |
 | Created | 2026-12-16 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-16T03:23:05Z |
 | PR | — |
 
 ## Report

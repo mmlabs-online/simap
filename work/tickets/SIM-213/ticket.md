@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P2 |
 | Size | M |
 | Areas | db, api, ui |
@@ -11,7 +11,7 @@
 | Needs Ming | Confirm the defaults in *Notes* (new defaults per week, lower bounds kept, which fields lose the max) |
 | Attempts | 0 |
 | Created | 2026-12-16 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-16T03:23:05Z |
 | PR | — |
 
 ## Goal
