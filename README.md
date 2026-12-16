@@ -173,6 +173,9 @@ the variable for that run. CI starts its own throwaway Postgres containers (`scr
 ## Release and deploy
 
 1. Ming pushes a branch `release/X.Y.Z` (no `v`, e.g. `release/0.1.0`) from a commit on `main` (agents never push `release/*`).
+   Hotfix (D207): `release/X.Y.Z` may instead hold a commit that is not on `main` when it descends from the latest
+   release tag and only raises the patch number (e.g. `release/0.4.6` on `v0.4.5`); the run warns, and the change
+   must still be merged into `main`, or the next release from `main` drops it.
 2. The `release` workflow tags the commit, builds and pushes `mingming21400/simap:vX.Y.Z`, runs `check-image.sh` on
    the pushed digest and opens `release/simap-vX.Y.Z` on `mmlabs-online/deployment`, changing only
    `apps/simap/release.env` (image pinned by digest). It deploys nothing itself. It runs on the runner chosen by `SIMAP_RUNNER` (D84), with an isolated Docker config under
