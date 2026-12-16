@@ -426,7 +426,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-216 | Configurations → Gaming page with the SiLoteri section (GAM-01) | MERGED | P2 | M | api, ui, ux | SIM-215 | none | 1 | 2026-12-16 |
 | SIM-217 | Buy SiLoteri tickets at the kiosk (GAM-03) | MERGED | P2 | M | api, security | SIM-215 | none | 2 | 2026-12-16 |
 | SIM-218 | Layout: one SiLoteri kiosk per org (LAY-07) | MERGED | P2 | S | api, ui | SIM-214 | none | 1 | 2026-12-16 |
-| SIM-219 | SiLoteri panel at the kiosk and read-only section in My Portal (GAM-05) | PLANNING | P2 | M | ui, ux | SIM-217, SIM-218 | none | 0 | 2026-12-16 |
+| SIM-219 | SiLoteri panel at the kiosk and read-only section in My Portal (GAM-05) | MERGED | P2 | M | ui, ux | SIM-217, SIM-218 | none | 1 | 2026-12-16 |
 | SIM-219.2 | SiLoteri read-only card in My Portal → Cookies (GAM-05) | BACKLOG | P2 | S | ui, ux | SIM-219 | none | 0 | 2026-12-16 |
 | SIM-220 | SiLoteri kiosk art and the draw moment on the map (GAM-04) | PLANNING | P3 | M | ui, ux | SIM-219 | none | 0 | 2026-12-16 |
 | SIM-220.2 | SiLoteri winner moment on the map and the buying pose (GAM-04) | BACKLOG | P3 | S | ui, ux | SIM-220 | none | 0 | 2026-12-16 |
