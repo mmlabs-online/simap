@@ -1,0 +1,47 @@
+# SIM-218: Layout: one SiLoteri kiosk per org (LAY-07)
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P2 |
+| Size | S |
+| Areas | api, ui |
+| Gate | none |
+| Depends on | SIM-214 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-16 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+Admins place the kiosk from the map item palette, and a second kiosk anywhere in the org is refused.
+
+## Scope reference
+Spec GAM (§6 Games, GAM-01..GAM-07), PTS amendments, LAY-07 *SiLoteri kiosk*, SHL-05 Gaming; D210 (amended 2026-12-16).
+
+## Scope
+- Validator rule and 422 `kiosk_limit` (per room in the validator, org-wide via the unique index mapped from 23505 in `save.ts`); compile-gate and save-error copy; AI layout generation never places a kiosk.
+- Palette group "games" with placeholder art until SIM-220.
+
+## Out of scope
+- Kiosk art and LED (SIM-220).
+
+## Acceptance criteria
+- [ ] Placing a kiosk in a second room is refused with 422 `kiosk_limit` and a clear message in the editor.
+- [ ] Moving the kiosk within its room or to another room (after removing it) works.
+- [ ] LAY-08 AI output never contains a kiosk (test).
+
+## Technical notes
+- —
+- Open questions with defaults: spec §11 OQ-257…OQ-279 (OQ-258, OQ-263, OQ-271, OQ-274 answered in D210).
+
+## Test plan
+- Unit: validator, save errors.
+- DB: concurrent saves in two rooms.
+
+## Notes / answers from Ming
+- 2026-12-16 Ming answered OQ-258 "ok", OQ-263 "chọn kiến trúc sư", OQ-271 "ok", OQ-274 "kiến trúc sư", jackpot ceiling "trần là 99999999" (D210).
+
+## Handoff
+- 2026-12-16 — claude — BACKLOG; created from /idea GAM SiLoteri (D210).

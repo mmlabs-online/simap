@@ -421,6 +421,14 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-033 | Map name-tag presence dot colours wrong (online should be green, away grey) | DONE | P1 | XS | ui | — | plan-approval | 0 | 2026-12-16 |
 | BUG-034 | Layout editor palette: decoration items have no preview image (only seats do) | DONE | P2 | XS | ui | — | none | 0 | 2026-12-16 |
 | SIM-213 | Cookie limits per week (pair limit, Manager budget) and no min/max on limit settings | DONE | P2 | M | db, api, ui | — | plan-approval | 1 | 2026-12-16 |
+| SIM-214 | SiLoteri schema: settings, draws, tickets, ledger sources, kiosk seed | BACKLOG | P2 | M | db, architecture, security | SIM-213 | plan-approval | 0 | 2026-12-16 |
+| SIM-215 | SiLoteri draw engine: settle on request, split, ceiling, commit-reveal | BACKLOG | P2 | M | architecture, api, security | SIM-214 | none | 0 | 2026-12-16 |
+| SIM-216 | Configurations → Gaming page with the SiLoteri section (GAM-01) | BACKLOG | P2 | M | api, ui, ux | SIM-215 | none | 0 | 2026-12-16 |
+| SIM-217 | Buy SiLoteri tickets at the kiosk (GAM-03) | BACKLOG | P2 | M | api, security | SIM-215 | none | 0 | 2026-12-16 |
+| SIM-218 | Layout: one SiLoteri kiosk per org (LAY-07) | BACKLOG | P2 | S | api, ui | SIM-214 | none | 0 | 2026-12-16 |
+| SIM-219 | SiLoteri panel at the kiosk and read-only section in My Portal (GAM-05) | BACKLOG | P2 | M | ui, ux | SIM-217, SIM-218 | none | 0 | 2026-12-16 |
+| SIM-220 | SiLoteri kiosk art and the draw moment on the map (GAM-04) | BACKLOG | P3 | M | ui, ux | SIM-219 | none | 0 | 2026-12-16 |
+| SIM-221 | SiLoteri results: notifications, celebration, history labels, rules row (GAM-06) | BACKLOG | P2 | S | ui, api | SIM-215 | none | 0 | 2026-12-16 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
@@ -435,3 +443,5 @@ SIM-153…SIM-161 are the music room (spec PRE-13 to PRE-15, D173, D174); SIM-18
 GAME-001…GAME-023 are the visual overhaul track (spec VIS, D134–D143): they ran on `feature/change-game-ui` (D142) until the track merged into `main` (#289); from GAME-020.1 on they branch from and PR into `main` (D144).
 
 GAME-036…GAME-043 are pets (spec VIS-08, D208): GAME-036 (tolerance) must be live in production before GAME-037 (M-G7); GAME-042/043 are phase 2.
+
+SIM-214…SIM-221 are SiLoteri, the lottery game paid in cookies (spec §6 GAM, D210).

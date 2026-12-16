@@ -1,0 +1,48 @@
+# SIM-219: SiLoteri panel at the kiosk and read-only section in My Portal (GAM-05)
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P2 |
+| Size | M |
+| Areas | ui, ux |
+| Gate | none |
+| Depends on | SIM-217, SIM-218 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-16 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+Clicking the kiosk opens the SiLoteri panel; the Buy area shows only when the member stands near it; My Portal → Cookies shows a read-only section.
+
+## Scope reference
+Spec GAM (§6 Games, GAM-01..GAM-07), PTS amendments, LAY-07 *SiLoteri kiosk*, SHL-05 Gaming; D210 (amended 2026-12-16).
+
+## Scope
+- Panel: jackpot, countdown from server time, commit hash, my tickets this draw, last 10 results with verify, number picker and random, Buy area only when near (otherwise "Walk to the kiosk").
+- `lottery` room signal + refetch with polling fallback; state after switch-off ("No new tickets; draw #N still settles at …").
+- My Portal → Cookies: read-only SiLoteri card; copy in `src/ui/copy/`.
+
+## Out of scope
+- Map art and animations (SIM-220).
+
+## Acceptance criteria
+- [ ] Anyone viewing can open the panel; only a near, checked-in member sees Buy.
+- [ ] Buying updates jackpot and my tickets for everyone viewing within a few seconds.
+- [ ] Keyboard and screen-reader accessible; works at 390 px.
+
+## Technical notes
+- —
+- Open questions with defaults: spec §11 OQ-257…OQ-279 (OQ-258, OQ-263, OQ-271, OQ-274 answered in D210).
+
+## Test plan
+- Unit: panel state, near/far, countdown.
+- Manual: buy as two members; mobile.
+
+## Notes / answers from Ming
+- 2026-12-16 Ming answered OQ-258 "ok", OQ-263 "chọn kiến trúc sư", OQ-271 "ok", OQ-274 "kiến trúc sư", jackpot ceiling "trần là 99999999" (D210).
+
+## Handoff
+- 2026-12-16 — claude — BACKLOG; created from /idea GAM SiLoteri (D210).

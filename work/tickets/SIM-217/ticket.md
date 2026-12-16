@@ -1,0 +1,49 @@
+# SIM-217: Buy SiLoteri tickets at the kiosk (GAM-03)
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P2 |
+| Size | M |
+| Areas | api, security |
+| Gate | none |
+| Depends on | SIM-215 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-16 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+A checked-in member standing within 2 tiles of the kiosk buys tickets with cookies, safely and exactly once.
+
+## Scope reference
+Spec GAM (§6 Games, GAM-01..GAM-07), PTS amendments, LAY-07 *SiLoteri kiosk*, SHL-05 Gaming; D210 (amended 2026-12-16).
+
+## Scope
+- POST endpoint: settle if due, lock order (lottery lock, member row), gates (enabled, points on, open draw, sales close 5 min before), proximity via a pure `near` helper against the in-memory PRE-09 position or the member's seat, cap, distinct numbers, expected price, balance.
+- One `lottery_ticket` ledger row per request (ref = request id) plus N ticket rows; a replay returns the same tickets; `lottery` room signal.
+- Refusals 409/422 decided before any write (`lottery_disabled`, `not_near_kiosk`, `not_checked_in`, `draw_cap_reached`, `number_taken`, `not_enough_points`, `price_changed`).
+
+## Out of scope
+- The panel UI (SIM-219).
+
+## Acceptance criteria
+- [ ] Buying away from the kiosk or not checked in to its room is refused (422) (tests).
+- [ ] A retried request never charges twice (db test); cap and duplicate numbers are enforced under concurrency.
+- [ ] Balance never goes negative; another org's draw or kiosk is unreachable (R6).
+
+## Technical notes
+- Security review applies.
+- Position trust: server stores the destination tile; documented as acceptable (consult).
+- Open questions with defaults: spec §11 OQ-257…OQ-279 (OQ-258, OQ-263, OQ-271, OQ-274 answered in D210).
+
+## Test plan
+- Unit: near helper.
+- DB/API: concurrency, replay, refusals.
+
+## Notes / answers from Ming
+- 2026-12-16 Ming answered OQ-258 "ok", OQ-263 "chọn kiến trúc sư", OQ-271 "ok", OQ-274 "kiến trúc sư", jackpot ceiling "trần là 99999999" (D210).
+
+## Handoff
+- 2026-12-16 — claude — BACKLOG; created from /idea GAM SiLoteri (D210).
