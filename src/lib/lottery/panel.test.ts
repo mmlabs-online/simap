@@ -7,6 +7,8 @@ import {
   newResult,
   nearKiosk,
   panelMode,
+  siLoteriCardVisible,
+  splitMyResults,
 } from "./panel";
 import type { LotteryStateDto, ResultDto, UnsettledDrawDto } from "./types";
 
@@ -22,6 +24,23 @@ const draw = (over: Partial<UnsettledDrawDto> = {}): UnsettledDrawDto => ({
   commitment: "a".repeat(64),
   myTickets: [],
   myRemaining: 500,
+  ...over,
+});
+
+const lotteryStateFor = (over: Partial<LotteryStateDto>): LotteryStateDto => ({
+  serverNow: "2026-12-15T08:00:00Z",
+  orgId: "org-1",
+  enabled: true,
+  pointsOn: true,
+  settings: { intervalHours: 4, ticketPrice: 5, showWinnerNames: false },
+  maxTicketsPerMember: 500,
+  kiosk: null,
+  kioskClosed: false,
+  selling: draw(),
+  closing: null,
+  results: [],
+  myResults: [],
+  settling: false,
   ...over,
 });
 
@@ -143,5 +162,42 @@ describe("panel", () => {
     expect(newResult(b, b)).toBeNull();
     expect(newResult(state(), a)?.id).toBe("r1");
     expect(newResult(a, state())).toBeNull();
+  });
+});
+
+describe("siLoteriCardVisible", () => {
+  const st = (o: Partial<LotteryStateDto>) => lotteryStateFor(o);
+  it("is true while on", () => expect(siLoteriCardVisible(st({}))).toBe(true));
+  it("is false when off with no tickets", () => {
+    expect(siLoteriCardVisible(st({ enabled: false }))).toBe(false);
+    expect(siLoteriCardVisible(st({ pointsOn: false }))).toBe(false);
+  });
+  it("is true when off with tickets in a pending draw", () => {
+    const mine = draw({ myTickets: ["007"] });
+    expect(siLoteriCardVisible(st({ enabled: false, selling: mine }))).toBe(true);
+    expect(siLoteriCardVisible(st({ enabled: false, selling: null, closing: mine }))).toBe(true);
+    expect(siLoteriCardVisible(st({ pointsOn: false, selling: mine }))).toBe(true);
+  });
+});
+
+describe("splitMyResults", () => {
+  const rows = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      drawId: `d${i}`,
+      drawNo: i,
+      drawAt: "2026-12-15T05:00:00Z",
+      number: "007",
+      myTickets: [],
+      prize: 0,
+    }));
+  it("keeps up to 3 rows", () => {
+    expect(splitMyResults(rows(0), false)).toEqual({ shown: [], hiddenCount: 0 });
+    expect(splitMyResults(rows(3), false).hiddenCount).toBe(0);
+  });
+  it("hides the rest until showAll", () => {
+    expect(splitMyResults(rows(4), false)).toMatchObject({ hiddenCount: 1 });
+    expect(splitMyResults(rows(4), false).shown).toHaveLength(3);
+    expect(splitMyResults(rows(4), true).shown).toHaveLength(4);
+    expect(splitMyResults(rows(4), true).hiddenCount).toBe(1);
   });
 });

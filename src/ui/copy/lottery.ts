@@ -102,6 +102,18 @@ export const lotteryCopy = {
     /** The message for a refusal code: the specific line, else the shared API message. */
     errorFor: (code: string): string => BUY_ERRORS[code] ?? apiErrorMessage(code),
   },
+  card: {
+    title: "SiLoteri",
+    kiosk: "Go to the kiosk",
+    myResults: "My last results",
+    noMyResults: "You have no results yet.",
+    myResultRow: (drawNo: number, time: string) => `Draw #${drawNo} · ${time}`,
+    myResultNumber: (n: string) => `Winning number ${n}`,
+    won: (prize: number) => `You won ${cookies(prize)}`,
+    lost: "No winning ticket",
+    showAll: (n: number) => `Show all (${n} more)`,
+    showFewer: "Show fewer",
+  },
   results: {
     title: "Last results",
     empty: "No draws have settled yet.",

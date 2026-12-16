@@ -29,6 +29,13 @@ describe("PointsTabView", () => {
     expect(render()).not.toContain("slot-here");
   });
 
+  it("renders the lottery slot when given", () => {
+    const html = render({ lottery: <p>lottery-slot</p> });
+    expect(html.indexOf("lottery-slot")).toBeGreaterThan(html.indexOf("Top 10 this month"));
+    expect(html.indexOf("lottery-slot")).toBeLessThan(html.indexOf("History"));
+    expect(render()).not.toContain("lottery-slot");
+  });
+
   it("ready: card with spend, earned this month and the exact line; no rank, no all-time", () => {
     const html = render();
     expect(html).toContain("<dl");
