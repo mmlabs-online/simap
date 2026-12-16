@@ -9,7 +9,7 @@
 | Gate | plan-approval |
 | Depends on | SIM-213 |
 | Needs Ming | — |
-| Attempts | 1 |
+| Attempts | 3 |
 | Created | 2026-12-16 |
 | Claimed by | — |
 | PR | — |
