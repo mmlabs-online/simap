@@ -108,3 +108,10 @@ None.
 
 ## Amendment: SIM-223 review 🟡 (2026-12-16)
 - Fix the hidden highlight dot on the three big balls: in `src/ui/gaming/BallPicker.tsx` the shared `DOT` class string sets `after:bg-transparent` (and `after:top-*`), which Tailwind emits after `PickBalls`' `after:bg-surface/50`, so the dot never shows. Keep only position-free shape classes in `DOT` and give each use its own colour and position. Add a render test that the big balls carry the dot colour class without `after:bg-transparent`. (See `work/tickets/SIM-223/review.md` Issue 1 after SIM-223 merges.)
+
+## Amendment D213-b (2026-12-16, Ming: "ẩn tất cả SHA hash khỏi UI k để user thấy") — overrides the parts above where they conflict
+- **No verify details anywhere in the UI.** In `src/ui/gaming/LotteryParts.tsx`, `ResultRow` no longer expands: drop the toggle button, `aria-expanded`/`aria-controls`, the hidden detail `<div>` (salt, hash, how-to-check) and its `useState`/`useId`; render the row (draw no. and time, number, winners or winner count, prize) as plain content in the bordered list. Drop the `openId` prop of `ResultsList` and its callers if nothing else needs it.
+- **Copy:** remove `commitment`, `results.saltLabel`, `results.hashLabel`, `results.howToCheck` from `src/ui/copy/lottery.ts` (and their cases in `lottery.test.ts`) once grep shows no reader.
+- **Do not touch** `lottery-api.ts` parsing, the DTOs, fixtures or any server code: the API still returns commitment and salt (spec: API unchanged).
+- **Tests:** the panel HTML (open draw and settled results, row "opened" or not) contains no 64-char hash, no salt, no "SHA-256", no "How to check", no `aria-expanded` on result rows; result rows still show number, winners and prize. Replace the old verify-details assertions. `SiLoteriCard` is unchanged (it never showed them).
+- Revised AC1: the panel shows the hero card, ball chips and bordered results; no disclaimer line and no hash, salt or "how to check" anywhere in the UI (D213).
