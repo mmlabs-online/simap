@@ -1,10 +1,10 @@
 // Pure wardrobe sheet validator (VIS-07) on decoded RGBA; runs in the browser and on the server.
 import { INDEX_COLOURS } from "@/lib/sprites/palette";
-import type { WardrobeSlot } from "@/lib/sprites/wardrobe";
+import type { UploadSlot } from "@/lib/sprites/wardrobe";
 import { wardrobeTemplate } from "@/lib/sprites/wardrobe-template";
 
 export type WardrobeSheetInput = {
-  slot: WardrobeSlot;
+  slot: UploadSlot;
   /** Only top and outfit can be recolourable (OQ-98). */
   recolourable: boolean;
   width: number;

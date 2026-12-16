@@ -1,9 +1,9 @@
 import type { CharacterLook } from "./character";
 import { parseUploadedItemKey } from "./wardrobe";
-import type { WardrobeSlot } from "@/lib/wardrobe/types";
+import type { UploadSlot } from "@/lib/wardrobe/types";
 
 /** An uploaded sheet a look needs: item id, sheet version and the slot its sheet is cut for. */
-export type WornRef = { id: string; version: number; slot: WardrobeSlot };
+export type WornRef = { id: string; version: number; slot: UploadSlot };
 
 /**
  * The uploaded sheets worn by `looks`, deduped by id and version and sorted. A top and an outfit are both the top
@@ -11,7 +11,7 @@ export type WornRef = { id: string; version: number; slot: WardrobeSlot };
  */
 export function uploadedRefsOf(looks: Iterable<CharacterLook | null | undefined>): WornRef[] {
   const seen = new Map<string, WornRef>();
-  const add = (key: string | null | undefined, slot: WardrobeSlot) => {
+  const add = (key: string | null | undefined, slot: UploadSlot) => {
     const p = key ? parseUploadedItemKey(key) : null;
     if (p) seen.set(`${p.id}@${p.version}`, { id: p.id, version: p.version, slot });
   };

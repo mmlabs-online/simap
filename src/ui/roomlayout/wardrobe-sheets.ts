@@ -1,9 +1,9 @@
 import { presentCells } from "@/lib/sprites/wardrobe-sheet-frames";
 import { wardrobeTemplate } from "@/lib/sprites/wardrobe-template";
-import type { WardrobeSlot } from "@/lib/wardrobe/types";
+import type { UploadSlot } from "@/lib/wardrobe/types";
 
 export type SheetPixels = { width: number; height: number; data: Uint8Array | Uint8ClampedArray };
-export type SheetEntry = { id: string; version: number; slot: WardrobeSlot };
+export type SheetEntry = { id: string; version: number; slot: UploadSlot };
 /** A sheet whose image and present cells were published together. */
 export type ReadySheet = { image: CanvasImageSource; present: ReadonlySet<string> };
 

@@ -1,6 +1,6 @@
 // Cell layout of the wardrobe slot templates (VIS-07). A deliberate copy of the geometry in
 // scripts/sprites/template.mjs (lib cannot import scripts); wardrobe-template.test.ts locks them together.
-import type { WardrobeSlot } from "@/lib/sprites/wardrobe";
+import type { UploadSlot } from "@/lib/sprites/wardrobe";
 
 export const WARDROBE_TEMPLATE_CELL = 32;
 export const WARDROBE_TEMPLATE_PAD = 4;
@@ -18,7 +18,7 @@ const BODY_ROWS: ((d: string) => string)[] = [
   (d) => `sit.${d}`,
   (d) => `type.${d}.1`,
 ];
-const ROWS: Record<WardrobeSlot, ((d: string) => string)[]> = {
+const ROWS: Record<UploadSlot, ((d: string) => string)[]> = {
   top: BODY_ROWS,
   outfit: BODY_ROWS,
   headwear: [(d) => d],
@@ -39,7 +39,7 @@ function isRequired(suffix: string): boolean {
   return !suffix.startsWith("trim.") && !suffix.split(".").includes("w");
 }
 
-export function wardrobeTemplate(slot: WardrobeSlot): {
+export function wardrobeTemplate(slot: UploadSlot): {
   width: number;
   height: number;
   cells: WardrobeTemplateCell[];

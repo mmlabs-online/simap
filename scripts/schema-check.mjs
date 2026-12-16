@@ -307,7 +307,38 @@ try {
     [kioskClashOrg],
   );
 
-  const laterOnly = [...stage4Lines, ...stage5Lines, ...stage6Lines, ...(await run())];
+  // Stage 7 (GAME-037): before the pets migration. An org the previous image seeded (7 clothing items) with edits
+  // made at that version: a hidden, renamed `casual` and a priced `glasses`, whose rows must survive unchanged.
+  const PETS_VERSION = "20261216120000";
+  const stage7Lines = [];
+  for (const f of (await readdir(dir)).filter((n) => n.endsWith(".sql") && n < PETS_VERSION)) {
+    await copyFile(path.join(dir, f), path.join(stageDir, f));
+  }
+  stage7Lines.push(...(await run(stageDir)));
+  const petOldOrg = randomUUID();
+  await c.query(
+    `insert into members (org_id, sub, email, display_name) values ($1, $2, 'pet-old@simap.example', 'PetOld')`,
+    [petOldOrg, randomUUID()],
+  );
+  await c.query(
+    `update wardrobe_items set hidden = true, name = 'Casual kept' where org_id = $1 and builtin_key = 'casual'`,
+    [petOldOrg],
+  );
+  await c.query(
+    `update wardrobe_items set price = 40 where org_id = $1 and builtin_key = 'glasses'`,
+    [petOldOrg],
+  );
+  const petOldSnapshot = JSON.stringify(
+    await rows(`select * from wardrobe_items where org_id = $1 order by builtin_key`, [petOldOrg]),
+  );
+
+  const laterOnly = [
+    ...stage4Lines,
+    ...stage5Lines,
+    ...stage6Lines,
+    ...stage7Lines,
+    ...(await run()),
+  ];
   const later = [...stage2Lines, ...stage3Lines, ...laterOnly];
   check("1 stage 2 org was seeded with 53 map items", stage2Count === 53);
   check(
@@ -2592,7 +2623,7 @@ try {
     );
     const it = await rows(
       `select slot, builtin_key, name, hair_mode, recolourable, sort, hidden from wardrobe_items
-       where org_id = $1 order by builtin_key`,
+       where org_id = $1 and slot <> 'pet' order by builtin_key`,
       [org],
     );
     const want = [...seed26].sort((x, y) => String(x[1]).localeCompare(String(y[1])));
@@ -2621,7 +2652,8 @@ try {
     )
   ).map((r) => r.org_id);
   let all26 = orgs26.length > 0;
-  for (const o of orgs26) all26 = all26 && (await itemsOk(o));
+  // petOldOrg (stage 7) carries deliberate edits; section 46 checks it.
+  for (const o of orgs26) all26 = all26 && (o === petOldOrg || (await itemsOk(o)));
   check(
     "26 every pre-existing org (marker present before this migration) and oldRoomOrg / stage2Org have wardrobe_seeded_at and the 7 items",
     all26 && (await itemsOk(oldRoomOrg)) && (await itemsOk(stage2Org)),
@@ -2651,8 +2683,12 @@ try {
   await c.query(`select character_options_seed($1)`, [A.org]);
   check(
     "26 a hidden, renamed item survives a second wardrobe_items_seed and character_options_seed",
-    (await rows(`select count(*)::int as n from wardrobe_items where org_id = $1`, [A.org]))[0]
-      .n === 7 &&
+    (
+      await rows(
+        `select count(*)::int as n from wardrobe_items where org_id = $1 and slot <> 'pet'`,
+        [A.org],
+      )
+    )[0].n === 7 &&
       (
         await rows(
           `select 1 from wardrobe_items where org_id = $1 and builtin_key = 'casual' and hidden and name = 'Kept'`,
@@ -6497,6 +6533,156 @@ try {
           [kioskNew, k1, k2],
         );
       }, false)) === null,
+    );
+  }
+
+  // 46 wardrobe pets (GAME-037)
+  {
+    const wantPets = [
+      ["cat_orange", "Orange cat", 0],
+      ["cat_black", "Black cat", 1],
+      ["shiba", "Shiba", 2],
+      ["corgi", "Corgi", 3],
+    ];
+    const petsOk = async (/** @type {string} */ org) => {
+      const m = await rows(
+        `select pets_seeded_at from character_option_catalogs where org_id = $1`,
+        [org],
+      );
+      const p = await rows(
+        `select slot, builtin_key, name, hair_mode, recolourable, price, sort, hidden, image_drive_file_id
+         from wardrobe_items where org_id = $1 and slot = 'pet' order by sort`,
+        [org],
+      );
+      return (
+        m.length === 1 &&
+        m[0].pets_seeded_at !== null &&
+        p.length === 4 &&
+        p.every(
+          (r, i) =>
+            r.builtin_key === wantPets[i][0] &&
+            r.name === wantPets[i][1] &&
+            r.sort === wantPets[i][2] &&
+            r.price === 500 &&
+            r.recolourable === false &&
+            r.hair_mode === null &&
+            r.hidden === false &&
+            r.image_drive_file_id === null,
+        )
+      );
+    };
+    const clothingN = async (/** @type {string} */ org) =>
+      (
+        await rows(
+          `select count(*)::int as n from wardrobe_items where org_id = $1 and slot <> 'pet'`,
+          [org],
+        )
+      )[0].n;
+    let all46 = orgs26.length > 0;
+    for (const o of orgs26) all46 = all46 && (await petsOk(o));
+    check(
+      "46 every pre-existing org (union) and oldRoomOrg / stage2Org / petOldOrg have pets_seeded_at and exactly the 4 starter pets",
+      all46 && (await petsOk(oldRoomOrg)) && (await petsOk(stage2Org)) && (await petsOk(petOldOrg)),
+    );
+    check(
+      "46 petOldOrg: clothing rows written by the previous image are unchanged by the migration",
+      JSON.stringify(
+        await rows(
+          `select * from wardrobe_items where org_id = $1 and slot <> 'pet' order by builtin_key`,
+          [petOldOrg],
+        ),
+      ) === petOldSnapshot,
+    );
+    const newOrg46 = randomUUID();
+    const oldInsert46 = await tx(
+      q(
+        `insert into members (org_id, sub, email, display_name) values ($1, $2, 'n46@simap.example', 'N46')`,
+        [newOrg46, randomUUID()],
+      ),
+    );
+    check(
+      "46 previous-image member insert seeds 7 clothing items and 4 pets",
+      oldInsert46 === null && (await clothingN(newOrg46)) === 7 && (await petsOk(newOrg46)),
+    );
+    const bareOrg46 = randomUUID();
+    await c.query(`select wardrobe_items_seed($1)`, [bareOrg46]);
+    check(
+      "46 wardrobe_items_seed on a bare org seeds 7 clothing items and 4 pets",
+      (await clothingN(bareOrg46)) === 7 && (await petsOk(bareOrg46)),
+    );
+    await c.query(
+      `update wardrobe_items set name = 'Rex', hidden = true, price = null where org_id = $1 and builtin_key = 'shiba'`,
+      [A.org],
+    );
+    await c.query(`select wardrobe_items_seed($1)`, [A.org]);
+    await c.query(`select wardrobe_pets_seed($1)`, [A.org]);
+    check(
+      "46 an edited pet survives a re-seed; still 4 pets",
+      (
+        await rows(
+          `select count(*)::int as n from wardrobe_items where org_id = $1 and slot = 'pet'`,
+          [A.org],
+        )
+      )[0].n === 4 &&
+        (
+          await rows(
+            `select 1 from wardrobe_items where org_id = $1 and builtin_key = 'shiba' and name = 'Rex' and hidden and price is null`,
+            [A.org],
+          )
+        ).length === 1,
+    );
+    await c.query(`update character_option_catalogs set pets_seeded_at = null where org_id = $1`, [
+      A.org,
+    ]);
+    await c.query(`select wardrobe_items_seed($1)`, [A.org]);
+    check(
+      "46 a marker reset gives still 4 pets and sets pets_seeded_at again",
+      (
+        await rows(
+          `select count(*)::int as n from wardrobe_items where org_id = $1 and slot = 'pet'`,
+          [A.org],
+        )
+      )[0].n === 4 &&
+        (
+          await rows(
+            `select pets_seeded_at from character_option_catalogs where org_id = $1 and pets_seeded_at is not null`,
+            [A.org],
+          )
+        ).length === 1,
+    );
+    check(
+      "46 constraints: slot pet and cat_orange accepted; hat, Pet, _x, a__b, a_ and a.b refused",
+      (await tx(item26({ slot: "pet", key: "ferret_grey" }), false)) === null &&
+        (await tx(item26({ key: "cat_orange2" }), false)) === null &&
+        (await refuse26({ slot: "hat" }, "23514", "wardrobe_items_slot_check")) &&
+        (await refuse26({ slot: "Pet" }, "23514", "wardrobe_items_slot_check")) &&
+        (await refuse26({ key: "_x" }, "23514", "wardrobe_items_builtin_key_check")) &&
+        (await refuse26({ key: "a__b" }, "23514", "wardrobe_items_builtin_key_check")) &&
+        (await refuse26({ key: "a_" }, "23514", "wardrobe_items_builtin_key_check")) &&
+        (await refuse26({ key: "a.b" }, "23514", "wardrobe_items_builtin_key_check")) &&
+        (await refuse26(
+          { slot: "pet", key: "cat_orange" },
+          "23505",
+          "wardrobe_items_org_builtin_key",
+        )),
+    );
+    check(
+      "46 both widened checks are validated, pets_seeded_at is a nullable timestamptz, wardrobe_pets_seed exists",
+      (
+        await rows(
+          `select 1 from pg_constraint where conname in ('wardrobe_items_slot_check', 'wardrobe_items_builtin_key_check')
+             and convalidated`,
+        )
+      ).length === 2 &&
+        (
+          await rows(
+            `select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'character_option_catalogs'
+               and column_name = 'pets_seeded_at' and is_nullable = 'YES'
+               and data_type = 'timestamp with time zone'`,
+          )
+        ).length === 1 &&
+        (await rows(`select 1 from pg_proc where proname = 'wardrobe_pets_seed'`)).length === 1,
     );
   }
 

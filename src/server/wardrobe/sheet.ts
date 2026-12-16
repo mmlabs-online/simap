@@ -5,7 +5,12 @@ import { wardrobeTemplate } from "@/lib/sprites/wardrobe-template";
 import { parsePng } from "@/lib/validate/png";
 import { validateWardrobeSheet } from "@/lib/validate/wardrobe-sheet";
 import type { WardrobeCreateValue } from "@/lib/validate/wardrobe-upload";
-import { WARDROBE_LIMITS, type WardrobeItemDto, type WardrobeSlot } from "@/lib/wardrobe/types";
+import {
+  isUploadSlot,
+  WARDROBE_LIMITS,
+  type UploadSlot,
+  type WardrobeItemDto,
+} from "@/lib/wardrobe/types";
 import { writeAudit } from "@/server/audit/write";
 import { Abort, inTx, refuse, type Db as TxDb } from "@/server/character-options/edit";
 import {
@@ -44,7 +49,7 @@ const notPng: SheetCheck = { ok: false, status: 422, code: "image_not_png" };
  */
 export function checkSheetBytes(
   bytes: Uint8Array,
-  slot: WardrobeSlot,
+  slot: UploadSlot,
   recolourable: boolean,
 ): SheetCheck {
   const png = parsePng(bytes);
@@ -84,7 +89,7 @@ export async function discardSheetFile(
   }
 }
 
-const countSlot = (db: { query: Db["query"] }, scope: OrgScope, slot: WardrobeSlot) =>
+const countSlot = (db: { query: Db["query"] }, scope: OrgScope, slot: UploadSlot) =>
   orgQuery<{ n: number }>(
     db,
     scope,
@@ -198,7 +203,7 @@ export async function getWardrobeSheet(
 }
 
 type ReplaceCur = {
-  slot: WardrobeSlot;
+  slot: UploadSlot;
   builtin_key: string | null;
   recolourable: boolean;
   image_drive_file_id: string | null;
@@ -229,6 +234,7 @@ export async function replaceWardrobeSheet(
   const cur = (await selectReplaceCur(db, scope, id)).rows[0];
   if (!cur) return IMAGE_NOT_FOUND;
   if (cur.builtin_key !== null) return { ok: false, status: 422, code: "not_allowed" };
+  if (!isUploadSlot(cur.slot)) return { ok: false, status: 422, code: "not_allowed" };
   const old = cur.image_drive_file_id;
   if (!old) return IMAGE_NOT_FOUND;
   const check = checkSheetBytes(bytes, cur.slot, cur.recolourable);

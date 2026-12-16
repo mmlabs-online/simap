@@ -134,6 +134,7 @@ describe("lookOptionsOf", () => {
         outfit: [item("outfit", false)],
         headwear: [item("headwear", false)],
         face: [item("face", false)],
+        pet: [],
       },
     };
     const o = lookOptionsOf({ colours: opts.colours, hairStyles: opts.hairStyles } as never, dto);

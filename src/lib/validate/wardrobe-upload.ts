@@ -1,10 +1,10 @@
 import type { HairMode } from "@/lib/sprites/character";
 import { wardrobeTemplate } from "@/lib/sprites/wardrobe-template";
-import { WARDROBE_LIMITS, WARDROBE_SLOTS, type WardrobeSlot } from "@/lib/wardrobe/types";
+import { UPLOAD_SLOTS, WARDROBE_LIMITS, type UploadSlot } from "@/lib/wardrobe/types";
 import { text } from "./map-item";
 
 export type WardrobeCreateValue = {
-  slot: WardrobeSlot;
+  slot: UploadSlot;
   name: string;
   recolourable: boolean;
   hairMode: HairMode | null;
@@ -32,7 +32,7 @@ export function validateWardrobeCreateQuery(params: URLSearchParams): WardrobeCr
   if (slot === null || rawName === null) return bad;
   const flag = params.get("recolourable");
   if (flag !== null && flag !== "true" && flag !== "false") return bad;
-  if (!(WARDROBE_SLOTS as readonly string[]).includes(slot)) return badOption;
+  if (!(UPLOAD_SLOTS as readonly string[]).includes(slot)) return badOption;
   const name = text(rawName, WARDROBE_LIMITS.name);
   if (name === null) return badOption;
   const recolourable = flag === "true";
@@ -45,13 +45,13 @@ export function validateWardrobeCreateQuery(params: URLSearchParams): WardrobeCr
   }
   return {
     ok: true,
-    value: { slot: slot as WardrobeSlot, name, recolourable, hairMode: mode as HairMode | null },
+    value: { slot: slot as UploadSlot, name, recolourable, hairMode: mode as HairMode | null },
   };
 }
 
 /** True when `w` x `h` is the template size of any slot: a header check that needs no slot. */
 export const isWardrobeTemplateSize = (w: number, h: number): boolean =>
-  WARDROBE_SLOTS.some((s) => {
+  UPLOAD_SLOTS.some((s) => {
     const t = wardrobeTemplate(s);
     return t.width === w && t.height === h;
   });

@@ -1,4 +1,4 @@
-import { BUNDLED_ITEMS, type WardrobeSlot } from "@/lib/sprites/wardrobe";
+import { BUNDLED_ITEMS, PET_IDS, type WardrobeSlot } from "@/lib/sprites/wardrobe";
 import type { HairMode } from "@/lib/sprites/character";
 
 export type SeedWardrobeItem = {
@@ -25,3 +25,27 @@ export const SEED_WARDROBE_ITEMS: readonly SeedWardrobeItem[] = BUNDLED_ITEMS.ma
     sort,
   };
 });
+
+/** OQ-256 default names, in `PET_IDS` order; Admins rename them per org. */
+export const PET_NAMES: Record<(typeof PET_IDS)[number], string> = {
+  cat_orange: "Orange cat",
+  cat_black: "Black cat",
+  shiba: "Shiba",
+  corgi: "Corgi",
+};
+
+/** D208: starter pets cost 500 cookies by default. */
+export const PET_SEED_PRICE = 500;
+
+/** The starter pets `wardrobe_pets_seed` inserts per org (migration 20261216120000); a test keeps them equal. */
+export const SEED_PET_ITEMS: readonly (SeedWardrobeItem & { price: number })[] = PET_IDS.map(
+  (id, sort) => ({
+    builtinKey: id,
+    slot: "pet",
+    name: PET_NAMES[id],
+    hairMode: null,
+    recolourable: false,
+    sort,
+    price: PET_SEED_PRICE,
+  }),
+);

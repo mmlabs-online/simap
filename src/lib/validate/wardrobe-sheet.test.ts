@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { INDEX_COLOURS } from "@/lib/sprites/palette";
-import type { WardrobeSlot } from "@/lib/sprites/wardrobe";
+import type { UploadSlot } from "@/lib/sprites/wardrobe";
 import { wardrobeTemplate } from "@/lib/sprites/wardrobe-template";
 import { validateWardrobeSheet } from "@/lib/validate/wardrobe-sheet";
 
 const OTHER = [10, 20, 30];
 
-function sheet(slot: WardrobeSlot, rgb: readonly number[] = OTHER) {
+function sheet(slot: UploadSlot, rgb: readonly number[] = OTHER) {
   const t = wardrobeTemplate(slot);
   const data = new Uint8Array(t.width * t.height * 4);
   const put = (x: number, y: number, c: readonly number[], a = 255) => {
@@ -20,7 +20,7 @@ function sheet(slot: WardrobeSlot, rgb: readonly number[] = OTHER) {
   for (const c of t.cells) if (c.required) fill(c.label);
   return { t, data, put, fill, width: t.width, height: t.height };
 }
-const run = (slot: WardrobeSlot, s: ReturnType<typeof sheet>, recolourable = false) =>
+const run = (slot: UploadSlot, s: ReturnType<typeof sheet>, recolourable = false) =>
   validateWardrobeSheet({ slot, recolourable, width: s.width, height: s.height, data: s.data });
 
 describe("validateWardrobeSheet", () => {

@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | db, security, architecture |
 | Gate | plan-approval |
 | Depends on | GAME-036 |
 | Needs Ming | M-G7 |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-16 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/495 |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144).
 
@@ -47,8 +47,16 @@ Spec VIS-08 *A pet is one item*, *Starter set*; VIS-06; PTS-09; D208; OQ-256 (na
 - Manual (Ming): Characters page shows the Pet group.
 
 ## Notes / answers from Ming
+- 2026-12-16 Ming: "duyệt plan GAME-037, chọn cho phép dấu _" — Plan approved (2026-12-16). DM-1 = A (allow `_` in `wardrobe_items_builtin_key_check`); DM-2..DM-6 take the plan's defaults.
 - 2026-12-16 Ming: "đã release" (M-G7). Release v0.4.8 (image tag 0.4.8, release workflow green 2026-12-16T15:44Z) contains GAME-036 (#487, 48a1515e).
 - 2026-12-16 Ming: "tạo tất cả ticket ngay bây giờ" (pets, D208).
 
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from /idea VIS-08 pets (D208).
+- 2026-12-16 — claude — IMPLEMENT attempt 1 done; M-G7 confirmed (release v0.4.8, image tag 0.4.8, workflow green 2026-12-16T15:44Z); all checks green.
+
+### 2026-12-16 — claude — DONE
+- Agent calls: 5, tokens ~557k total (database-optimizer×1 default 44k, software-architect×1 default 100k, planner×1 default 158k, implementer×1 default 123k, reviewer×1 default 68k, security-ai-generated-code-auditor×1 default 64k; in/out split not reported)
+- Done: consult (db, architecture), plan READY and approved by Ming (DM-1 allow `_`, DM-2..6 defaults), attempt 1 PASS, security no blockers; rebased on main (SIM-219.2/220.2), typecheck/test/wardrobe test:db green again; PR https://github.com/mmlabs-online/simap/pull/495.
+- In progress / next: Ming merges; release per M-222 (backup, migrate before serve, DM-4 release note). Then GAME-039 (needs GAME-037 merged).
+- Gotchas: local Postgres 16 in the cloud container was used for test:db/schema:check (DATABASE_URL on the command line only). Next migration ticket rebases on `scripts/schema-check.mjs`.

@@ -250,9 +250,9 @@ export type ItemError = { slot: WardrobeSlot; rowId: string | null; message: str
 export const itemsOf = (dto: WardrobeItemsDto, slot: WardrobeSlot): readonly WardrobeItemDto[] =>
   dto.items[slot] ?? [];
 
-/** False for an item the sample cannot draw: headwear without a hair mode. Uploaded items draw from their sheet. */
+/** False for an item the sample cannot draw: headwear without a hair mode, and a pet (no preview before GAME-039). Uploaded items draw from their sheet. */
 export const canPreviewItem = (item: WardrobeItemDto): boolean =>
-  item.slot !== "headwear" || item.hairMode !== null;
+  item.slot === "pet" ? false : item.slot !== "headwear" || item.hairMode !== null;
 
 /** The frame key segment of an item: its built-in key, else the key of its uploaded sheet at `version`. */
 export const previewItemKey = (item: WardrobeItemDto, version = 0): string =>
@@ -280,6 +280,8 @@ export function lookWithItem(
       return item.hairMode ? { ...base, headwear: { item: key, hairMode: item.hairMode } } : base;
     case "face":
       return { ...base, face: key };
+    case "pet":
+      return base;
   }
 }
 

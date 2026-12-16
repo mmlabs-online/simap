@@ -63,6 +63,7 @@ export function lookDtos(over: Partial<PickerDtos> = {}): PickerDtos {
         outfit: [item("outfit", "casual"), item("outfit", "uniform-red")],
         headwear: [item("headwear", "peaked-cap")],
         face: [item("face", "glasses")],
+        pet: [],
       },
     },
   };

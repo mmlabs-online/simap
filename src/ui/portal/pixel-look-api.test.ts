@@ -100,6 +100,12 @@ describe("pixel look api", () => {
     });
   });
 
+  it("loadItems accepts a body without pet (a server before GAME-037)", async () => {
+    const { pet: _pet, ...items } = lookDtos().items.items;
+    const res = await api(async () => ok({ items })).loadItems();
+    expect(res.ok).toBe(true);
+  });
+
   it("loadItems tolerates an extra slot", async () => {
     const { items } = lookDtos().items;
     const body = { items: { ...items, pet: [] } };

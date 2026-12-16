@@ -11,9 +11,12 @@ const seeded = async () => {
   await addMember(pool, o.orgId);
   return o;
 };
-const items = async (org: string) =>
+/** Every item of the org, pets included. */
+const allItems = async (org: string) =>
   (await pool.query("select * from wardrobe_items where org_id = $1 order by slot, sort", [org]))
     .rows;
+/** The clothing items of the org: the GAME-017 seed of 7 (pets are GAME-037, see pets.db.test.ts). */
+const items = async (org: string) => (await allItems(org)).filter((r) => r.slot !== "pet");
 const nColours = async (org: string) =>
   (await pool.query("select count(*)::int as n from character_colours where org_id = $1", [org]))
     .rows[0].n as number;
@@ -139,14 +142,14 @@ describe("wardrobe items (db)", () => {
     });
   });
 
-  it("seed race: two concurrent listWardrobeItems on a fresh org -> 7 items, 23 colours", async () => {
+  it("seed race: two concurrent listWardrobeItems on a fresh org -> 7 clothing items and 4 pets, 23 colours", async () => {
     const o = newOrg();
     const [a, b] = await Promise.all([
       listWardrobeItems(pool, o.scope),
       listWardrobeItems(pool, o.scope),
     ]);
-    expect(Object.values(a.items).flat()).toHaveLength(7);
-    expect(Object.values(b.items).flat()).toHaveLength(7);
+    expect(Object.values(a.items).flat()).toHaveLength(11);
+    expect(Object.values(b.items).flat()).toHaveLength(11);
     expect(await items(o.orgId)).toHaveLength(7);
     expect(await nColours(o.orgId)).toBe(23);
   });
@@ -158,9 +161,9 @@ describe("wardrobe items (db)", () => {
     const ids = Object.values(l.items)
       .flat()
       .map((i) => i.id);
-    const aIds = (await items(a.orgId)).map((r) => r.id);
-    const bIds = (await items(b.orgId)).map((r) => r.id);
-    expect(bIds).toHaveLength(7);
+    const aIds = (await allItems(a.orgId)).map((r) => r.id);
+    const bIds = (await allItems(b.orgId)).map((r) => r.id);
+    expect(bIds).toHaveLength(11);
     expect([...ids].sort()).toEqual([...aIds].sort());
     expect(ids.some((i) => bIds.includes(i))).toBe(false);
   });
@@ -170,7 +173,10 @@ describe("wardrobe items (db)", () => {
     const c = (code: string, name: string, v: Record<string, unknown>) =>
       refusedWith(insertItem(o.orgId, v), code, name);
     await c("23514", "wardrobe_items_slot_check", { slot: "hat" });
+    await c("23514", "wardrobe_items_slot_check", { slot: "Pet" });
     await c("23514", "wardrobe_items_builtin_key_check", { builtin_key: "Bad_Key" });
+    for (const k of ["_x", "a__b", "a_", "a.b", "a-_b"])
+      await c("23514", "wardrobe_items_builtin_key_check", { builtin_key: k });
     await c("23514", "wardrobe_items_source_check", { builtin_key: null });
     await c("23514", "wardrobe_items_source_check", { image_drive_file_id: "f1" });
     await c("23514", "wardrobe_items_slot_hair_mode_check", { hair_mode: "trim" });
@@ -186,5 +192,7 @@ describe("wardrobe items (db)", () => {
     await c("23514", "wardrobe_items_name_check", { name: "x".repeat(41) });
     await c("23505", "wardrobe_items_org_builtin_key", { builtin_key: "glasses" });
     await insertItem(o.orgId, { builtin_key: null, image_drive_file_id: "drive-1" });
+    await insertItem(o.orgId, { slot: "pet", builtin_key: "ferret_grey" });
+    await insertItem(o.orgId, { builtin_key: "cat_orange2" });
   });
 });

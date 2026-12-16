@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { WARDROBE_LIMITS, type WardrobeSlot } from "@/lib/wardrobe/types";
+import { WARDROBE_LIMITS, type UploadSlot } from "@/lib/wardrobe/types";
 import type { OrgDrive } from "@/server/drive/drive";
 import { filledSheet } from "@/test/wardrobe-sheet-fixtures";
 import { addMember, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
@@ -45,7 +45,7 @@ const seeded = async () => {
   await addMember(pool, org.orgId);
   return org;
 };
-const fill = (orgId: string, slot: WardrobeSlot, count: number) =>
+const fill = (orgId: string, slot: UploadSlot, count: number) =>
   pool.query(
     `insert into wardrobe_items (org_id, slot, image_drive_file_id, image_version, name, hair_mode, hidden, sort)
      select $1, $2, 'filler_' || g || '_abcdef', 1, 'Filler ' || g,

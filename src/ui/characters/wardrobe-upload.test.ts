@@ -3,7 +3,7 @@ import { INDEX_COLOURS } from "@/lib/sprites/palette";
 import { DRAFT_SHEET_ID } from "@/lib/sprites/wardrobe";
 import { wardrobeTemplate } from "@/lib/sprites/wardrobe-template";
 import { validateWardrobeCreateQuery } from "@/lib/validate/wardrobe-upload";
-import type { WardrobeSlot } from "@/lib/wardrobe/types";
+import type { UploadSlot } from "@/lib/wardrobe/types";
 import { pngChunk, pngOf } from "@/test/photo-fixtures";
 import { apiErrorMessage } from "../copy/api";
 import { charactersCopy } from "../copy/characters";
@@ -27,7 +27,7 @@ import {
 const OTHER = [10, 20, 30];
 
 /** A synthetic sheet: a few opaque pixels in every required cell, the rest transparent. */
-function sheet(slot: WardrobeSlot, rgb: readonly number[] = OTHER): SheetPixels {
+function sheet(slot: UploadSlot, rgb: readonly number[] = OTHER): SheetPixels {
   const t = wardrobeTemplate(slot);
   const data = new Uint8Array(t.width * t.height * 4);
   for (const c of t.cells) {
@@ -44,8 +44,8 @@ const file = (bytes: Uint8Array, size = bytes.length) => ({
   size,
   arrayBuffer: vi.fn(async () => bytes.buffer.slice(0) as ArrayBuffer),
 });
-const px = (slot: WardrobeSlot) => wardrobeTemplate(slot);
-const validPng = (slot: WardrobeSlot) => pngOf(px(slot).width, px(slot).height);
+const px = (slot: UploadSlot) => wardrobeTemplate(slot);
+const validPng = (slot: UploadSlot) => pngOf(px(slot).width, px(slot).height);
 const ready = (form: UploadForm, pixels: SheetPixels | null = sheet(form.slot)): UploadForm => ({
   ...form,
   file: { kind: "ready", name: "a.png", bytes: new Uint8Array(1), pixels, url: "blob:x" },

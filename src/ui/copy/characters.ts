@@ -1,5 +1,5 @@
 import type { ColourKind } from "@/lib/character-options/types";
-import { WARDROBE_LIMITS, type WardrobeSlot } from "@/lib/wardrobe/types";
+import { WARDROBE_LIMITS, type UploadSlot, type WardrobeSlot } from "@/lib/wardrobe/types";
 import { cookies } from "./cookies";
 
 const SHEET_KB = WARDROBE_LIMITS.sheetBytes / 1024;
@@ -45,6 +45,7 @@ export const charactersCopy = {
       outfit: "Outfits",
       headwear: "Headwear",
       face: "Face",
+      pet: "Pets",
     } satisfies Record<WardrobeSlot, string>,
     empty: "No items in this slot yet.",
     recolourable: "Recolourable",
@@ -62,7 +63,7 @@ export const charactersCopy = {
       outfit: "outfit",
       headwear: "headwear",
       face: "face",
-    } satisfies Record<WardrobeSlot, string>,
+    } satisfies Record<UploadSlot, string>,
     titleCreate: (slot: string) => `Upload a ${slot} item`,
     titleReplace: (name: string) => `Replace the sheet of ${name}`,
     keepsNote:

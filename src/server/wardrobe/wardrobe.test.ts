@@ -22,11 +22,17 @@ const row = (id: string, slot: string) => ({
 describe("listWardrobeItems", () => {
   it("skips rows with an unknown slot", async () => {
     const db = {
-      query: vi.fn(async () => ({ rows: [row("a", "top"), row("b", "pet"), row("c", "face")] })),
+      query: vi.fn(async () => ({ rows: [row("a", "top"), row("b", "hat"), row("c", "face")] })),
     };
     const { items } = await listWardrobeItems(db, { orgId: "o1" } as never);
     expect(items.top.map((i) => i.id)).toEqual(["a"]);
     expect(items.face.map((i) => i.id)).toEqual(["c"]);
-    expect(Object.keys(items)).not.toContain("pet");
+    expect(Object.keys(items)).not.toContain("hat");
+  });
+
+  it("a pet row is listed under items.pet", async () => {
+    const db = { query: vi.fn(async () => ({ rows: [row("a", "top"), row("p", "pet")] })) };
+    const { items } = await listWardrobeItems(db, { orgId: "o1" } as never);
+    expect(items.pet.map((i) => i.id)).toEqual(["p"]);
   });
 });

@@ -102,6 +102,7 @@ describe("POST /api/wardrobe-items", () => {
         "invalid_request",
       ],
       [post(png("top"), { query: "slot=cape&name=x&licence=confirmed" }), 422, "invalid_option"],
+      [post(png("top"), { query: "slot=pet&name=x&licence=confirmed" }), 422, "invalid_option"],
       [post(png("top"), { query: "slot=top&name=x" }), 422, "licence_not_confirmed"],
       [post(png("top"), { type: "image/jpeg" }), 422, "image_not_png"],
       [post(png("top"), { type: null }), 422, "image_not_png"],

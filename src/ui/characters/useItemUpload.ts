@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { WardrobeItemDto, WardrobeSlot } from "@/lib/wardrobe/types";
+import type { WardrobeItemDto, UploadSlot } from "@/lib/wardrobe/types";
 import { charactersCopy } from "../copy/characters";
 import { holdLock, type ItemError } from "./characters-state";
 import { decodeSheet } from "./sheet-decode";
@@ -128,7 +128,7 @@ export function useItemUpload({
     form,
     error,
     submitting,
-    openCreate: (slot: WardrobeSlot) => open(createForm(slot)),
+    openCreate: (slot: UploadSlot) => open(createForm(slot)),
     openReplace: (item: WardrobeItemDto) => open(replaceForm(item)),
     close,
     pick,

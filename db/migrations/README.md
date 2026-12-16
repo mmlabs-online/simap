@@ -427,3 +427,22 @@ The app never migrates.
   `lottery_result`. Rollback note: forward-only; a later migration drops the guards, the three tables, the index, restores
   the SIM-178 seed body and deletes the `kiosk.lottery` rows (placed fixtures first); the ledger checks stay wide while
   lottery rows exist.
+- Wardrobe pets (GAME-037, VIS-08, D208, OQ-256, `20261216120000_wardrobe_pets.sql`): `wardrobe_items_slot_check`
+  gains `pet` and `wardrobe_items_builtin_key_check` becomes `^[a-z0-9]+([-_][a-z0-9]+)*$` (a single `_` or `-`
+  between lower-case alphanumeric runs, so the GAME-038 keys `cat_orange` and `cat_black` fit; still dot-free and
+  lower-case). Both are a plain drop and add under `lock_timeout` in one file, not "NOT VALID, then VALIDATE": the
+  migrator runs a file in one transaction, the drop already holds ACCESS EXCLUSIVE until commit so a VALIDATE in the same
+  file gains nothing, the table holds about 11 rows per org and widening a list cannot fail on existing rows. New column
+  `character_option_catalogs.pets_seeded_at timestamptz null` and function `wardrobe_pets_seed(org)`: seed-once per org
+  (update of the marker column, then insert on `if found`; the partial unique index
+  `wardrobe_items_org_builtin_key` makes a marker reset harmless) of 4 pets, `cat_orange` "Orange cat", `cat_black`
+  "Black cat", `shiba` "Shiba", `corgi` "Corgi", sort 0..3, visible, price 500, not recolourable, no hair mode. It never
+  inserts the marker row (`character_options_seed` owns it) and nothing raises. `wardrobe_items_seed` is replaced
+  (`create or replace`, the same 7 clothing rows byte for byte) and ends with `perform wardrobe_pets_seed(p_org)`, so
+  every existing seeding path (the members trigger, `lockOptionCatalog`, `seedIfMissing`, the previous image's writes)
+  also seeds pets; the members trigger function is untouched. The backfill runs over the same org union as
+  `20261204200000`. Expand-only (R2): the previous image (v0.4.8, GAME-036) skips rows with an unknown slot in its list,
+  never reads the new column, and its member inserts seed pets through the same function; an image below v0.4.8 would
+  break the wardrobe list on `pet` rows. Pets are bundled items: uploads refuse slot `pet` (422) in phase 1. Rollback
+  note: forward-only; a later migration may hide the pets or restore the GAME-017 seed body; pet rows are never
+  deleted (`wardrobe_unlocks` may reference them) and both checks stay wide while pet rows exist.

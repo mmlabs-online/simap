@@ -2,7 +2,7 @@ import { parseStoredLookV2 } from "@/lib/character-look/refs";
 import type { PixelLookV2 } from "@/lib/character-look/types";
 import type { CharacterOptionsDto } from "@/lib/character-options/types";
 import { ApiAccessError, type ApiFetch } from "@/lib/api/fetch";
-import { WARDROBE_SLOTS, type WardrobeItemsDto } from "@/lib/wardrobe/types";
+import { UPLOAD_SLOTS, type WardrobeItemsDto } from "@/lib/wardrobe/types";
 
 export type PixelLookResult<T> = { ok: true; value: T } | { ok: false; code: string };
 
@@ -80,7 +80,7 @@ export function createPixelLookApi(fetcher: ApiFetch) {
       call<WardrobeItemsDto>("/api/wardrobe-items", { method: "GET" }, async (res) => {
         const body = (await res.json()) as Partial<WardrobeItemsDto> | null;
         const items = body?.items;
-        return isObject(items) && WARDROBE_SLOTS.every((s) => Array.isArray(items[s]))
+        return isObject(items) && UPLOAD_SLOTS.every((s) => Array.isArray(items[s]))
           ? { ok: true, value: body as WardrobeItemsDto }
           : fail("internal");
       }),

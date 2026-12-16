@@ -354,6 +354,12 @@ describe("items", () => {
     expect(itemsOf({ items: {} } as never, "face")).toEqual([]);
   });
 
+  it("canPreviewItem is false for a pet; lookWithItem(pet) returns the base look", () => {
+    const base = lookWithItem({} as never, item("face", 0));
+    expect(canPreviewItem(item("pet", 0))).toBe(false);
+    expect(lookWithItem(base, item("pet", 0))).toBe(base);
+  });
+
   it("canPreviewItem accepts uploaded rows; uploaded headwear without hairMode is false; builtin results unchanged", () => {
     expect(canPreviewItem(item("face", 0))).toBe(true);
     expect(canPreviewItem(item("face", 0, { builtinKey: null }))).toBe(true);

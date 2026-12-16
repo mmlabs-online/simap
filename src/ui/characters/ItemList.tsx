@@ -1,6 +1,6 @@
 import { useId } from "react";
 import type { WardrobeItemDto, WardrobeSlot } from "@/lib/wardrobe/types";
-import { WARDROBE_LIMITS } from "@/lib/wardrobe/types";
+import { isUploadSlot, WARDROBE_LIMITS, type UploadSlot } from "@/lib/wardrobe/types";
 import { charactersCopy } from "../copy/characters";
 import { Button } from "../Button";
 import { Card } from "../Card";
@@ -26,7 +26,7 @@ export type ItemListHandlers = {
   onPriceSave: () => void;
   onToggleHidden: (item: WardrobeItemDto) => void;
   onMove: (item: WardrobeItemDto, delta: -1 | 1) => void;
-  onUpload: (slot: WardrobeSlot) => void;
+  onUpload: (slot: UploadSlot) => void;
   onReplace: (item: WardrobeItemDto) => void;
 };
 
@@ -242,19 +242,21 @@ export function ItemList({
           {copy.items.slots[slot]}
         </h3>
         <p className="text-caption text-text-secondary">{copy.counts(visible, hidden)}</p>
-        <Button
-          variant="tonal"
-          size="sm"
-          icon="upload"
-          aria-label={copy.upload.buttonLabel(copy.upload.slotOne[slot])}
-          aria-describedby={full ? capId : undefined}
-          disabled={busy !== null || full}
-          onClick={() => handlers.onUpload(slot)}
-        >
-          {copy.upload.button}
-        </Button>
+        {isUploadSlot(slot) && (
+          <Button
+            variant="tonal"
+            size="sm"
+            icon="upload"
+            aria-label={copy.upload.buttonLabel(copy.upload.slotOne[slot])}
+            aria-describedby={full ? capId : undefined}
+            disabled={busy !== null || full}
+            onClick={() => handlers.onUpload(slot)}
+          >
+            {copy.upload.button}
+          </Button>
+        )}
       </div>
-      {full && (
+      {full && isUploadSlot(slot) && (
         <p id={capId} className="text-caption text-text-secondary">
           {copy.upload.capNote(WARDROBE_LIMITS.perSlot)}
         </p>
