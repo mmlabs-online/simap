@@ -47,6 +47,7 @@ export function notificationHref(
     case "mission_claim_approved":
     case "mission_claim_rejected":
     case "kudos_received":
+    case "lottery_result":
       return "/portal?tab=points";
     case "chat_mention": {
       // The push click target (SIM-102.2): the check-in view on that room, Chat tab. A bad id falls back to check-in.

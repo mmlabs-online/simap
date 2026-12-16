@@ -241,6 +241,15 @@ describe("seat set swatches (SIM-111.3)", () => {
   });
 });
 
+describe("kiosk in the palette (SIM-218)", () => {
+  it("the games group lists kiosk.lottery", () => {
+    const entry = paletteEntries().find(
+      (e) => e.kind === "fixture" && e.sprite === "kiosk.lottery",
+    );
+    expect(entry?.group).toBe("games");
+  });
+});
+
 describe("jukebox in the palette (SIM-156)", () => {
   it("the music group lists jukebox", () => {
     const entry = paletteEntries().find((e) => e.kind === "fixture" && e.sprite === "jukebox");

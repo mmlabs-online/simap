@@ -67,6 +67,7 @@ const RULE_CODE: Record<string, CompileErrorCode> = {
   layout_bad_rotation: "bad_facing",
   layout_unknown_sprite: "not_in_palette",
   jukebox_limit: "limit",
+  kiosk_limit: "limit",
   invalid_request: "limit",
 };
 export const ruleCode = (f: LayoutFailure): CompileErrorCode => RULE_CODE[f.code];

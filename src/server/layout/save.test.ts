@@ -59,6 +59,8 @@ function fake(opts: {
     hidden: boolean;
   }[];
   room?: { grid_w: number | null; grid_h: number | null; floor_zones: unknown };
+  /** Thrown by the `insert into layout_fixtures` query. */
+  insertError?: unknown;
 }) {
   const calls: Call[] = [];
   const client = {
@@ -92,6 +94,7 @@ function fake(opts: {
       }
       if (/from seat_sets ss/.test(text)) return { rows: opts.sets ?? [] };
       if (/from seats where/.test(text)) return { rows: opts.seatIds.map((id) => ({ id })) };
+      if (/insert into layout_fixtures/.test(text) && opts.insertError) throw opts.insertError;
       if (/update rooms set/.test(text)) return { rows: [{ layout_version: 3 }] };
       return { rows: [] };
     },
@@ -518,5 +521,38 @@ describe("saveRoomLayout", () => {
         });
       });
     });
+  });
+});
+
+describe("kiosk_limit (SIM-218)", () => {
+  const withKiosk = (): LayoutSaveValue => ({
+    ...value(1, 0),
+    fixtures: [{ sprite: "kiosk.lottery", x: 2, y: 6, rotation: 0 }],
+  });
+
+  it("23505 on layout_fixtures_org_kiosk_lottery_key at the fixture insert gives 422 kiosk_limit; sequence ends fixture insert, rollback; no room update, no audit, no re-read", async () => {
+    const insertError = Object.assign(new Error("dup"), {
+      code: "23505",
+      constraint: "layout_fixtures_org_kiosk_lottery_key",
+    });
+    const f = fake({ seatIds: [sid(1)], insertError });
+    const r = await run(f, withKiosk());
+    expect(r).toEqual({ ok: false, status: 422, code: "kiosk_limit" });
+    const k = kinds(f.calls);
+    expect(k.slice(-2)).toEqual(["fixture insert", "rollback"]);
+    expect(k).not.toContain("room update");
+    expect(k).not.toContain("audit");
+    expect(k).not.toContain("re-read");
+  });
+
+  it("a 23505 on another constraint and a non-pg error are rethrown (rollback, rejects with the same error)", async () => {
+    for (const insertError of [
+      Object.assign(new Error("other"), { code: "23505", constraint: "something_else" }),
+      new Error("boom"),
+    ]) {
+      const f = fake({ seatIds: [sid(1)], insertError });
+      await expect(run(f, withKiosk())).rejects.toBe(insertError);
+      expect(kinds(f.calls).at(-1)).toBe("rollback");
+    }
   });
 });

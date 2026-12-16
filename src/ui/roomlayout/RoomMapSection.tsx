@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { ReactNode } from "react";
 import type { Zoom } from "@/lib/sprites/layout";
 import type { MapLoadState } from "@/lib/sprites/map-view";
@@ -12,6 +12,8 @@ import { apiErrorMessage } from "../copy/api";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import { ReportProblemButton } from "../report/ReportProblemButton";
 import type { CatalogImages } from "./catalog-images";
+import { FakeTerminal } from "./FakeTerminal";
+import { LightsButton, useLightsKey } from "./LightsToggle";
 import { RoomMap, RoomMapStatus, type PresenceMapProps } from "./RoomMap";
 
 type Props = {
@@ -41,7 +43,11 @@ type Props = {
   mapActions?: ReactNode;
   /** Drawn over the map's top-right corner (check-in: the mute button). */
   topRight?: ReactNode;
+  /** The lights-off button and fake terminal over the map (check-in only, D211). */
+  lights?: boolean;
 };
+
+const noop = () => {};
 
 type Fit = { key: string; floor: Zoom } | null;
 
@@ -67,9 +73,14 @@ export function RoomMapSection({
   exportName,
   mapActions,
   topRight,
+  lights = false,
 }: Props) {
   const [zoom, setZoom] = useState<Zoom>(defaultZoom);
   const [fit, setFit] = useState<Fit>(null);
+  const [off, setOff] = useState(false);
+  const toggleLights = useCallback(() => setOff((v) => !v), []);
+  const lightsOn = lights && state.view !== null && !state.view.empty;
+  useLightsKey(lightsOn ? toggleLights : noop);
   const pending = fitPending(fit, fitKey, fitToFrame);
   const fitProps =
     !fitToFrame || fitKey === undefined
@@ -123,6 +134,8 @@ export function RoomMapSection({
         exportName={exportName}
         mapActions={mapActions}
         topRight={topRight}
+        bottomRight={lightsOn ? <LightsButton off={off} onToggle={toggleLights} /> : undefined}
+        cover={lightsOn && off ? <FakeTerminal /> : undefined}
         {...fitProps}
       />
     );

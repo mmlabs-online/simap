@@ -33,6 +33,19 @@ describe("templates agree in number", () => {
     expect(kinds.kudos_received({ amount: 5 })).toBe("Someone sent you a cookie: +5 cookies.");
   });
 
+  it("lottery_result", () => {
+    expect(kinds.lottery_result({ drawNo: 12, number: "472", amount: 1234 })).toBe(
+      "SiLoteri draw #12: 4 7 2. You won 1,234 cookies!",
+    );
+    expect(kinds.lottery_result({ drawNo: 12, number: "007", amount: 1 })).toBe(
+      "SiLoteri draw #12: 0 0 7. You won 1 cookie!",
+    );
+    expect(kinds.lottery_result({ drawNo: 12, number: "472" })).toBe(
+      "SiLoteri draw #12: 4 7 2. No win this time.",
+    );
+    expect(kinds.lottery_result({ amount: 5 })).toBe("Your SiLoteri draw has a result.");
+  });
+
   it("lounge prices", () => {
     const c = musicCopy.lounge;
     expect(c.priced("Add", 1)).toBe("Add · 1 cookie");

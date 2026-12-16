@@ -3,6 +3,7 @@ import { getPool } from "@/server/db/pool";
 import { readPointsSettings } from "@/server/points/settings";
 import { grantPoints, readGrantLimits } from "@/server/points/grants";
 import { listGrantedBy, listOwnHistory, readOwnBalance } from "@/server/points/history";
+import { settleDueQuietly } from "@/server/lottery/settle";
 import { WITH_AUTH_MARK } from "@/server/http/with-auth";
 import { GET as SETTINGS } from "./settings/route";
 import { GET as LIMITS } from "./limits/route";
@@ -14,6 +15,7 @@ import { POST as GRANT } from "./grants/route";
 vi.mock("@/server/db/pool", () => ({ getPool: vi.fn() }));
 vi.mock("@/server/points/settings", () => ({ readPointsSettings: vi.fn() }));
 vi.mock("@/server/points/grants", () => ({ grantPoints: vi.fn(), readGrantLimits: vi.fn() }));
+vi.mock("@/server/lottery/settle", () => ({ settleDueQuietly: vi.fn() }));
 vi.mock("@/server/points/history", () => ({
   readOwnBalance: vi.fn(),
   listOwnHistory: vi.fn(),
@@ -118,6 +120,32 @@ describe("points routes", () => {
     expect(body).not.toHaveProperty("managerGrantCap");
     expect(body).not.toHaveProperty("adminGrantCap");
     expect([body.musicUploadPrice, body.musicQueuePrice, body.musicSkipPrice]).toEqual([1, 1, 2]);
+  });
+
+  it("/api/points/me starts the lottery settle before readOwnBalance, also when points are off (409 points_off)", async () => {
+    fakeAuth([USER]);
+    const pool = {};
+    vi.mocked(getPool).mockReturnValue(pool as never);
+    const order: string[] = [];
+    vi.mocked(settleDueQuietly).mockImplementation(() => void order.push("settle"));
+    vi.mocked(readOwnBalance).mockImplementation(async () => {
+      order.push("balance");
+      return { ok: false, status: 409, code: "points_off" } as const;
+    });
+    const r = await ME(req("/api/points/me"), ctx);
+    expect(r.status).toBe(409);
+    expect(order).toEqual(["settle", "balance"]);
+    expect(vi.mocked(settleDueQuietly).mock.calls[0]![0]).toBe(pool);
+  });
+
+  it("/api/points/me does not wait for the settle (a never-resolving settle still returns the balance)", async () => {
+    fakeAuth([USER]);
+    vi.mocked(getPool).mockReturnValue({} as never);
+    vi.mocked(settleDueQuietly).mockImplementation((() => new Promise(() => {})) as never);
+    vi.mocked(readOwnBalance).mockResolvedValue({ ok: true, value: { balance: 7 } } as never);
+    const r = await ME(req("/api/points/me"), ctx);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ balance: 7 });
   });
 
   it("points_off maps to 409 on every read and the limits", async () => {

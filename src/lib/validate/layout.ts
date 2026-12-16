@@ -19,6 +19,7 @@ import {
   type ItemSpecLookup,
 } from "@/lib/sprites/item-spec";
 import { JUKEBOX_KEY } from "@/lib/sprites/jukebox";
+import { KIOSK_KEY } from "@/lib/sprites/kiosk";
 import { seatParts, type SeatParts } from "@/lib/sprites/seat-parts";
 import { isCanonicalUuid } from "./uuid";
 
@@ -41,6 +42,7 @@ export type LayoutRuleCode = Extract<
   | "layout_unknown_sprite"
   | "layout_fixture_on_desk"
   | "jukebox_limit"
+  | "kiosk_limit"
 >;
 
 /** 400 `invalid_request` carries the offending field; the 422 codes carry none. */
@@ -169,6 +171,7 @@ function checkGridSpritesRotations(
   }
   if (layout.fixtures.filter((f) => f.sprite === JUKEBOX_KEY).length > 1)
     return fail("jukebox_limit");
+  if (layout.fixtures.filter((f) => f.sprite === KIOSK_KEY).length > 1) return fail("kiosk_limit");
   return null;
 }
 

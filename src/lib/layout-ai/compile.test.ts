@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { SeatShape } from "@/lib/seat-sets/shape";
 import { checkLayoutRulesSpec, validateLayoutSaveSpec } from "@/lib/validate/layout";
 import { compilePlan } from "./compile";
+import { ruleCode } from "./compile-gate";
 import { COMPILE_CATALOG, group, row, seat, testCtx, testPlan } from "./test-catalog";
 import type { CompileContext, CompileResult, PlanItem } from "./types";
 
@@ -382,5 +383,22 @@ describe("compilePlan: custom rows", () => {
     );
     expect(errs(r)).toContain("h1:not_in_palette");
     expect(r.result.fixtures.some((f) => f.sprite === "custom.4")).toBe(false);
+  });
+});
+
+describe("compilePlan: kiosk (SIM-218)", () => {
+  const kioskRow = row("kiosk.lottery", "kiosk lottery", "games", 1, 1, { fixedSize: true });
+  const withKiosk = () => ctx({ items: [...COMPILE_CATALOG, kioskRow] });
+
+  it("a plan naming kiosk.lottery in furniture or decor places no kiosk", () => {
+    for (const key of ["furniture", "decor"] as const) {
+      const r = compilePlan(testPlan({ [key]: [item("k", "kiosk.lottery", 3, 3)] }), withKiosk());
+      expect(errs(r)).toContain("k:not_in_palette");
+      expect(r.result.fixtures.some((f) => f.sprite === "kiosk.lottery")).toBe(false);
+    }
+  });
+
+  it("ruleCode maps kiosk_limit to limit", () => {
+    expect(ruleCode({ ok: false, code: "kiosk_limit" })).toBe("limit");
   });
 });

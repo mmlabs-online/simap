@@ -234,6 +234,20 @@ describe("catalog lookup", () => {
   });
 });
 
+describe("kiosk placement (SIM-218)", () => {
+  const kt: Tool = { kind: "fixture", sprite: "kiosk.lottery" };
+  it("placing a second kiosk is refused kiosk_limit; placing after removing the first works", () => {
+    const first = tryPlace(room(0, 12, 8), kt, 0, 0);
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    expect(tryPlace(first.draft, kt, 5, 5)).toEqual({ ok: false, code: "kiosk_limit" });
+    const removed = deleteItems(first.draft, [first.key]);
+    expect(removed.ok).toBe(true);
+    if (!removed.ok) return;
+    expect(tryPlace(removed.draft, kt, 5, 5).ok).toBe(true);
+  });
+});
+
 describe("jukebox placement (SIM-156)", () => {
   it("placing a second jukebox is refused jukebox_limit; placing after removing the first works", () => {
     const jb: Tool = { kind: "fixture", sprite: "jukebox" };

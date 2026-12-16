@@ -21,6 +21,7 @@ export const CHECKIN_MAP = {
   zoomPlacement: "corner",
   bare: true,
   fitToFrame: true,
+  lights: true,
 } as const;
 
 /** The slot for the Check in / Check out button (SIM-059): floating below lg, bottom of the sidebar from lg. */
