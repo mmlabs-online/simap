@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-16 |
 | Claimed by | — |
-| PR | — |
+| PR | [#498](https://github.com/mmlabs-online/simap/pull/498) |
 
 ## Goal
 Buying a SiLoteri ticket feels like a lottery game, not a form: walking up to the kiosk shows a **Buy** button on top of it, and that button opens a Vietlott Max 3D-style number picker.
