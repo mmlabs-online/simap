@@ -92,4 +92,18 @@ describe("pixel look api", () => {
       code: "unavailable",
     });
   });
+
+  it("get tolerates an extra look key (dropped from the value)", async () => {
+    expect(await api(async () => ok({ look: { ...look, pet: look.skin } })).get()).toEqual({
+      ok: true,
+      value: look,
+    });
+  });
+
+  it("loadItems tolerates an extra slot", async () => {
+    const { items } = lookDtos().items;
+    const body = { items: { ...items, pet: [] } };
+    const res = await api(async () => ok(body)).loadItems();
+    expect(res.ok).toBe(true);
+  });
 });
