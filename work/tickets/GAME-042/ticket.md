@@ -1,0 +1,48 @@
+# GAME-042: Hearts when someone clicks a pet
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P3 |
+| Size | S |
+| Areas | ui, ux |
+| Gate | none |
+| Depends on | GAME-041 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-16 |
+| Claimed by | — |
+| PR | — |
+
+Track: GAME (VIS), branches from and PRs into `main` (D144).
+
+## Goal
+Clicking or tapping a pet shows a short code-drawn hearts overlay (VIS-08 phase 2).
+
+## Scope reference
+Spec VIS-08 phase 2; D208 (Ming: "ok" for phase 2).
+
+## Scope
+- Pets become reachable by click/tap and keyboard on the check-in map; hearts overlay; reduced motion: a static heart.
+- Decide at planning whether hearts are local only (default) or shared with the room (would add api and security).
+
+## Out of scope
+- Pet names typed by members; sounds.
+
+## Acceptance criteria
+- [ ] Click, tap or keyboard on a pet shows hearts above it for a short time.
+- [ ] Reduced motion respected; no data stored (D78).
+- [ ] Seat clicks and walking still work as before.
+
+## Technical notes
+- Open question at planning: local vs shared hearts.
+
+## Test plan
+- Unit: hit testing and overlay timing.
+- Manual: mouse, touch, keyboard.
+
+## Notes / answers from Ming
+- 2026-12-16 Ming: "tạo tất cả ticket ngay bây giờ" (pets, D208).
+
+## Handoff
+- 2026-12-16 — claude — BACKLOG; created from /idea VIS-08 pets (D208).

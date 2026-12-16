@@ -2515,8 +2515,10 @@ something to save cookies for and makes the living office (VIS-05) warmer, witho
 - [ ] **Starter set.** An expand-only migration (R2) widens the wardrobe slot list with `pet` and seeds, per org, 4
   bundled pets (names: OQ-256; default Orange cat, Black cat, Shiba, Corgi), visible, each priced 500 cookies (D208).
   Existing orgs and new orgs get the same set (as the VIS-06 seed). The Admin renames, reorders, hides, shows, reprices
-  or clears the price (empty = free) like any item (PTS-09). The previous image must keep working with `pet` rows and a
-  `pet` key present (it ignores both; the plan shows how). Pets are seeded org data (R6); they are hidden, never
+  or clears the price (empty = free) like any item (PTS-09). Two releases (R2): today's
+  image does not ignore `pet` rows (the wardrobe list fails) or a `pet` look key (the whole stored look is rejected),
+  so a release that only tolerates unknown slots and look keys ships and is live in production before the migration
+  that seeds pets or allows the `pet` key (architecture consult, 2026-12-16). Pets are seeded org data (R6); they are hidden, never
   deleted.
 - [ ] **Buying.** A priced pet is unlocked through the existing PTS-09 Unlock flow (a `purchase` ledger row and a
   WardrobeUnlock in one transaction, the same refusals, final, owned forever, kept under "Owned" when hidden or
