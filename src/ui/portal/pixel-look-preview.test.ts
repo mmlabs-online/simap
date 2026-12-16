@@ -4,12 +4,15 @@ import { fromAvatarLook, type CharacterLook } from "@/lib/sprites/character";
 import { lookFromChoice } from "@/lib/sprites/pixel-look";
 import type { SpriteFrame, SpriteManifest } from "@/lib/sprites/types";
 import {
+  besidePet,
   boxOps,
   headOps,
   headOpsOf,
   headScale,
   poseOfCell,
   posePreview,
+  petFrameKey,
+  petOps,
   PREVIEW_DIRS,
   PREVIEW_POSES,
   previewOps,
@@ -352,5 +355,42 @@ describe("uploaded head items (GAME-024)", () => {
     const ops = headOpsOf(merged, look());
     expect(ops).not.toBeNull();
     expect(JSON.stringify(ops)).toContain(`avatar.headwear.${UP}.s`);
+  });
+});
+
+describe("pet preview", () => {
+  it("petFrameKey mapping (stand -> walk.d.0, walk -> walk.d.1, sit -> sit.d, type -> sleep)", () => {
+    expect(petFrameKey("pet.x", { anim: "stand", dir: "e" })).toBe("pet.x.walk.e.0");
+    expect(petFrameKey("pet.x", { anim: "walk", dir: "n" })).toBe("pet.x.walk.n.1");
+    expect(petFrameKey("pet.x", { anim: "sit", dir: "s" })).toBe("pet.x.sit.s");
+    expect(petFrameKey("pet.x", { anim: "type", dir: "s" })).toBe("pet.x.sleep");
+  });
+  it("petOps is null on a missing frame; boxes the frame otherwise", () => {
+    const m = manifest({ "pet.x.sit.s": frame(16, 16, [8, 16]) });
+    expect(petOps(m, "pet.x", { anim: "walk", dir: "s" })).toBeNull();
+    expect(petOps(m, "pet.x", { anim: "sit", dir: "s" })).toEqual({
+      width: 16,
+      height: 16,
+      ops: [{ key: "pet.x.sit.s", slot: "pet", tint: null, x: 0, y: 0, w: 16, h: 16 }],
+    });
+  });
+  it("besidePet bottom-aligns and keeps the character box when pet is null", () => {
+    const c = {
+      width: 20,
+      height: 30,
+      ops: [{ key: "a", slot: "head" as const, tint: null, x: 1, y: 2, w: 5, h: 5 }],
+    };
+    const p = {
+      width: 16,
+      height: 16,
+      ops: [{ key: "p", slot: "pet" as const, tint: null, x: 0, y: 0, w: 16, h: 16 }],
+    };
+    expect(besidePet(c, null)).toBe(c);
+    const b = besidePet(c, p);
+    expect([b.width, b.height]).toEqual([38, 30]);
+    expect(b.ops.map((o) => [o.x, o.y])).toEqual([
+      [1, 2],
+      [22, 14],
+    ]);
   });
 });

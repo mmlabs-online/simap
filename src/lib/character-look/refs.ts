@@ -71,6 +71,7 @@ function rowOf(opts: LookOptions, key: LookV2Key, id: string): Row | undefined {
       return opts.items.find((i) => i.id === id && (i.slot === "top" || i.slot === "outfit"));
     case "headwear":
     case "face":
+    case "pet":
       return opts.items.find((i) => i.id === id && i.slot === key);
   }
 }

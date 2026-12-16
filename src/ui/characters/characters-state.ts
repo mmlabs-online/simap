@@ -21,7 +21,7 @@ import {
 } from "@/lib/wardrobe/types";
 import { normaliseHex } from "@/lib/validate/character-options";
 import { text } from "@/lib/validate/map-item";
-import { previewOpsOfLook, type Boxed } from "../portal/pixel-look-preview";
+import { besidePet, petOps, previewOpsOfLook, type Boxed } from "../portal/pixel-look-preview";
 import { apiErrorMessage } from "../copy/api";
 import { charactersCopy } from "../copy/characters";
 
@@ -180,7 +180,7 @@ export function sampleLook(
   draft: Draft | null,
   item: WardrobeItemDto | null = null,
   version = 0,
-): { look: CharacterLook; parts: PreviewPart[] } | null {
+): { look: CharacterLook; parts: PreviewPart[]; pet: string | null } | null {
   const pick = (list: ListKey): OptionRow | null => {
     const rows = listOf(options, list);
     return rows.find((r) => r.id === selection[list]) ?? firstVisible(rows);
@@ -216,9 +216,13 @@ export function sampleLook(
   };
   if (item && canPreviewItem(item)) {
     parts.push({ name: item.name, mark: item.hidden ? "hidden" : null });
-    return { look: lookWithItem(look, item, version), parts };
+    return {
+      look: lookWithItem(look, item, version),
+      parts,
+      pet: item.slot === "pet" ? `pet.${item.builtinKey}` : null,
+    };
   }
-  return { look, parts };
+  return { look, parts, pet: null };
 }
 
 /** The boxed ops of the sample. When the art has no pants layer, it is drawn without pants and `pantsDrawn` is false. */
@@ -226,12 +230,18 @@ export function samplePreview(
   manifest: SpriteManifest,
   look: CharacterLook,
   view: AvatarView,
+  pet: string | null = null,
 ): { box: Boxed; pantsDrawn: boolean } | null {
+  const beside = (box: Boxed) =>
+    besidePet(
+      box,
+      pet ? petOps(manifest, pet, { anim: "sit", dir: view === "back" ? "n" : "s" }) : null,
+    );
   const full = previewOpsOfLook(manifest, look, view);
-  if (full) return { box: full, pantsDrawn: look.pants !== null };
+  if (full) return { box: beside(full), pantsDrawn: look.pants !== null };
   if (!look.pants) return null;
   const box = previewOpsOfLook(manifest, { ...look, pants: null }, view);
-  return box ? { box, pantsDrawn: false } : null;
+  return box ? { box: beside(box), pantsDrawn: false } : null;
 }
 
 // Items (wardrobe)
@@ -250,9 +260,11 @@ export type ItemError = { slot: WardrobeSlot; rowId: string | null; message: str
 export const itemsOf = (dto: WardrobeItemsDto, slot: WardrobeSlot): readonly WardrobeItemDto[] =>
   dto.items[slot] ?? [];
 
-/** False for an item the sample cannot draw: headwear without a hair mode, and a pet (no preview before GAME-039). Uploaded items draw from their sheet. */
+/** False for an item the sample cannot draw: headwear without a hair mode, and a pet without a built-in key. Uploaded items draw from their sheet. */
 export const canPreviewItem = (item: WardrobeItemDto): boolean =>
-  item.slot === "pet" ? false : item.slot !== "headwear" || item.hairMode !== null;
+  item.slot === "pet"
+    ? item.builtinKey !== null
+    : item.slot !== "headwear" || item.hairMode !== null;
 
 /** The frame key segment of an item: its built-in key, else the key of its uploaded sheet at `version`. */
 export const previewItemKey = (item: WardrobeItemDto, version = 0): string =>
