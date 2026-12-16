@@ -146,7 +146,12 @@ export type PresenceMapProps = {
   /** The jukebox button on the map (PRE-14): `playing` switches its drawn state, `onOpen` opens the music panel. */
   jukebox?: { playing: boolean; onOpen: () => void };
   /** The SiLoteri kiosk button on the map (GAM-04): present only in the kiosk's room; `onOpen` opens the panel. */
-  kiosk?: { onOpen: () => void; display?: KioskDisplayData | null };
+  kiosk?: {
+    onOpen: () => void;
+    display?: KioskDisplayData | null;
+    /** The Buy button above the kiosk (GAM-04): set only for the near, checked-in member's own screen. */
+    buy?: { onBuy: () => void; lifted: boolean };
+  };
 };
 
 type Props = {
@@ -708,7 +713,12 @@ export function RoomMap({
             />
           )}
           {presenceView?.kiosk && (
-            <KioskOverlay list={list} zoom={effective} onOpen={presenceView.kiosk.onOpen} />
+            <KioskOverlay
+              list={list}
+              zoom={effective}
+              onOpen={presenceView.kiosk.onOpen}
+              buy={presenceView.kiosk.buy}
+            />
           )}
           {presenceView && vacant.size > 0 && (
             <FollowTags

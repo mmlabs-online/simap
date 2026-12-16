@@ -15,6 +15,8 @@ export type BuyEffects = {
   /** The balance from the response, when it carried one. */
   balance: number | null;
   clearDraft: boolean;
+  /** The numbers bought (from the response), on success only. */
+  bought: string[] | null;
   requestId: string;
   /** `draw_closed`: the draw to buy into from now on (the next state read replaces it). */
   target: NextDrawDto | null;
@@ -48,17 +50,19 @@ export function settleBuy(
     readBalance: false,
     balance: null,
     clearDraft: false,
+    bought: null,
     requestId,
     target: null,
   };
   if (r.ok) {
-    const n = r.value.tickets.length;
+    const bought = r.value.tickets.map((t) => t.number);
     return {
       ...base,
       refetch: true,
       balance: r.value.balance,
       clearDraft: true,
-      message: { kind: "success", text: lotteryCopy.buy.success(n, r.value.charged) },
+      bought,
+      message: { kind: "success", text: lotteryCopy.buy.success(bought, r.value.charged) },
     };
   }
   if (outcome === "unknown") {

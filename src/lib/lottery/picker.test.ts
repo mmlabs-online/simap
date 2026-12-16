@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { buyBlock, draftIssues, draftNumbers, randomFree, sanitizeDigits } from "./picker";
+import {
+  EMPTY_PICK,
+  addToSlip,
+  buyBlock,
+  draftIssues,
+  draftNumbers,
+  pickFromNumber,
+  pickNumber,
+  randomFree,
+  sanitizeDigits,
+  setDigit,
+} from "./picker";
 
 describe("picker", () => {
   it("sanitizeDigits strips non-digits, keeps leading zeros, caps 3", () => {
@@ -55,5 +66,43 @@ describe("picker", () => {
       const n = randomFree(["000", "001"], () => u);
       expect(["000", "001"]).not.toContain(n);
     }
+  });
+});
+
+describe("digit picker", () => {
+  it("setDigit sets one position, returns a new tuple", () => {
+    const p = setDigit(EMPTY_PICK, 1, 4);
+    expect(p).toEqual([null, 4, null]);
+    expect(p).not.toBe(EMPTY_PICK);
+    expect(EMPTY_PICK).toEqual([null, null, null]);
+  });
+
+  it("pickNumber: null until all three set; keeps leading zeros (0,0,7 -> '007')", () => {
+    expect(pickNumber([0, 0, null])).toBeNull();
+    expect(pickNumber(EMPTY_PICK)).toBeNull();
+    expect(pickNumber([0, 0, 7])).toBe("007");
+  });
+
+  it("pickFromNumber('042') -> [0,4,2]; round-trips every 000-999", () => {
+    expect(pickFromNumber("042")).toEqual([0, 4, 2]);
+    for (let n = 0; n < 1000; n++) {
+      const s = String(n).padStart(3, "0");
+      expect(pickNumber(pickFromNumber(s))).toBe(s);
+    }
+  });
+
+  it("addToSlip appends; refuses held ('held') and already on slip ('duplicate'); never mutates", () => {
+    const slip = ["007"];
+    const ok = addToSlip(slip, "042", ["100"]);
+    expect(ok).toEqual({ ok: true, slip: ["007", "042"] });
+    expect(slip).toEqual(["007"]);
+    expect(addToSlip(slip, "100", ["100"])).toEqual({ ok: false, reason: "held" });
+    expect(addToSlip(slip, "007", [])).toEqual({ ok: false, reason: "duplicate" });
+  });
+
+  it("buyBlock with an empty slip ([]) is 'empty'", () => {
+    const i = { held: [], remaining: 5, price: 10, balance: 100, phase: "selling" as const };
+    expect(buyBlock({ ...i, rows: [] })).toBe("empty");
+    expect(buyBlock({ ...i, rows: ["007"] })).toBeNull();
   });
 });

@@ -44,7 +44,7 @@ describe("SiLoteriCardView", () => {
     expect(html).not.toContain("Random");
     expect(html).not.toMatch(/>Buy</);
     const src = readFileSync(`${__dirname}/SiLoteriCard.tsx`, "utf8");
-    expect(src).not.toMatch(/LotteryBuyForm|useLotteryBuy/);
+    expect(src).not.toMatch(/LotteryBuyForm|LotteryBuySheet|useLotteryBuy/);
   });
 
   it("kiosk link shown with room href; hidden for kiosk null and kioskClosed", () => {

@@ -31,14 +31,31 @@ const next: NextDrawDto = {
 describe("settleBuy", () => {
   it("success: clears the draft, new request id, balance from the response, refetch, success message", () => {
     expect(settleBuy({ ok: true, value: ok }, ctx)).toEqual({
-      message: { kind: "success", text: lotteryCopy.buy.success(2, 10) },
+      message: { kind: "success", text: lotteryCopy.buy.success(["047", "048"], 10) },
       refetch: true,
       readBalance: false,
       balance: 90,
       clearDraft: true,
+      bought: ["047", "048"],
       requestId: "new",
       target: null,
     });
+  });
+
+  it("success carries the bought numbers; a refusal carries none", () => {
+    expect(settleBuy({ ok: true, value: ok }, ctx).bought).toEqual(["047", "048"]);
+    expect(settleBuy(refuse("number_taken"), ctx).bought).toBeNull();
+  });
+
+  it("success with more than 10 tickets shows the count", () => {
+    const tickets = Array.from({ length: 11 }, (_, i) => ({
+      id: `t${i}`,
+      number: String(i).padStart(3, "0"),
+      pricePaid: 5,
+    }));
+    const e = settleBuy({ ok: true, value: { ...ok, tickets, charged: 55 } }, ctx);
+    expect(e.message.text).toBe("Bought 11 tickets for 55 cookies.");
+    expect(e.bought).toHaveLength(11);
   });
 
   it("draw_closed with next: keeps the draft, targets next, notice, refetch, new id", () => {
