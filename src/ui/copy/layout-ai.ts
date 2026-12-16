@@ -139,6 +139,8 @@ export const layoutAiCopy = {
     adding: "Adding the image...",
     privacy: (provider: string) => `The image is sent to ${provider} with your prompt.`,
   },
+  /** The editor opened from "New room from floor plan" and no layout was generated (SIM-119.7c). */
+  fromPlan: { notice: "Room created. The layout was not generated.", retry: "Try again" },
   invalidLead: "The AI said:",
   reload: "Reload room",
   useMin: (w: number, h: number) => `Use ${w} × ${h}`,

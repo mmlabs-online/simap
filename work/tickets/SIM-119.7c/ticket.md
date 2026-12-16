@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-119.7b, SIM-119.6e |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-14 |
 | Claimed by | — |
 | PR | — |
@@ -46,7 +46,18 @@ Admins start "New room from floor plan" on `/rooms`, review the AI's suggestions
 - Manual: Ming checks after merge.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-16, batch 2026-12-16-1); all batch questions by default (D205).
+- Merge approved (2026-12-16, batch 2026-12-16-1).
 - 2026-12-14 Ming: "cách a. mặc định" then "có, tạo ticket SIM-119.7, 7b, 7c luôn" — LAY-08 phase 3 approved, option A (suggest before create), OQ-240 to OQ-250 at their defaults (D203).
 
 ## Handoff
 
+
+### 2026-12-16T01:41Z — batch 2026-12-16-1 — DONE
+- Attempt 1: reviewer PASS (fmt/tc/layers 2339/test 9594/build). UI only, no security trigger.
+- Nits: w/h fields not linked to the size error; create uses aiCall's 30 s timeout (a retry is safe, 200 on repeat); a 400 on w/h/image/ids shows generic copy; stray eslint-disable; Admins on mobile fetch the AI setting.
+- Follow-ups: drag and drop; Retry-After seconds; the 'not generated' notice is lost on editor remount.
+- Ming checks: real provider end to end on desktop; the proxy accepts a ~2.7 MB body; button hidden on a narrow window and for a Manager; ?ai= cleared from the URL.
+- Agent calls: consult ux+frontend, planner, implementer, reviewer.
+
+- 2026-12-16T01:49Z merged main after #476 (conflict in RoomsPage/RoomsView: Import rooms and New room from floor plan buttons side by side, notice kept). fmt/tc/layers 2346/test 9628/build green.
