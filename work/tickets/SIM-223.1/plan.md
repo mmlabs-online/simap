@@ -98,3 +98,10 @@ None.
 
 ## Split proposal
 None.
+
+## Amendment D213 (2026-12-16, Ming: "bỏ 2 dòng text này") — overrides the parts above where they conflict
+- **No Fairness fold.** Drop `FairnessFold`, the `fairness` copy key and the "commitment folded" test. Remove the open draw's commitment `<section>` from `LotteryPanel.tsx` entirely. Settled results keep their expandable number, salt and hash (`ResultRow` verify details unchanged, `LotteryParts.tsx:124`).
+- **No disclaimer on the panel.** Remove the "Just for fun. Cookies have no cash value." line from `LotteryPanel.tsx`. Keep the `fun` copy key: `SiLoteriCard` still renders it and its tests stay untouched.
+- **Tests:** replace the old commitment `<code>` assertion and the panel's fun-line assertion with: the panel HTML contains neither `copy.fun` nor `copy.commitment` nor the open draw's commitment hash; a settled result still shows its salt and hash. `SiLoteriCard.test.tsx` still asserts the fun line (unchanged).
+- AC1 reads: the panel shows the hero card, ball chips and bordered results, with no disclaimer line and no open-draw commitment (D213); verify details of settled results unchanged.
+- Leave the `commitment` copy key in place if anything else still reads it; remove it only if nothing does (check with grep).
