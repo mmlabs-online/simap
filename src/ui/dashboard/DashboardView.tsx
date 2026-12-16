@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { DashboardDto } from "@/lib/dashboard/types";
 import type { ExportKind } from "@/lib/export/csv";
 import { roomDetailHref } from "@/lib/nav";
@@ -25,6 +26,7 @@ export type DashboardViewProps = {
   exportError?: string | null;
   exportNotice?: string | null;
   onExport?: (kind: ExportKind) => void;
+  seatUsage?: ReactNode;
 };
 
 const TILES = "grid gap-4 grid-cols-2 lg:grid-cols-3";
@@ -92,6 +94,7 @@ export function DashboardView({
   exportError = null,
   exportNotice = null,
   onExport = () => {},
+  seatUsage,
 }: DashboardViewProps) {
   return (
     <div className="page-content flex flex-col gap-4">
@@ -144,6 +147,8 @@ export function DashboardView({
           {data.deactivatedHolders && data.deactivatedHolders.total > 0 && (
             <HoldersWarning holders={data.deactivatedHolders} />
           )}
+
+          {seatUsage}
 
           <h2 className="text-subtitle text-text-primary">{copy.roomsHeading}</h2>
           {data.rooms.length === 0 ? (
