@@ -16,6 +16,7 @@ import {
   type SeatArtRef,
 } from "./item-art";
 import { JUKEBOX_KEY } from "./jukebox";
+import { KIOSK_KEY } from "./kiosk";
 import { catalogSpecs, registrySpecs, type ItemSpec, type ItemSpecLookup } from "./item-spec";
 import type {
   LayoutItem,
@@ -121,6 +122,8 @@ export type DrawList = {
   top?: DrawOp[];
   /** Only when `art.jukebox` is given: the placed jukebox's footprint in room px, null when the room has none (SIM-156). */
   jukebox?: Rect | null;
+  /** Only when `art.kiosk` is on: the placed SiLoteri kiosk's footprint in room px, null when the room has none (SIM-219). */
+  kiosk?: Rect | null;
 };
 
 const EMPTY_VIEW: SeatView = { state: "empty", avatarSeed: null, name: null, look: null };
@@ -231,6 +234,8 @@ export function buildDrawList(
     depth?: boolean;
     /** Check-in map only: return the jukebox's footprint box; `playing` adds a lit mark (and a pulse with `ambient`). */
     jukebox?: { playing: boolean };
+    /** Check-in map only: return the SiLoteri kiosk's footprint box (the click target, GAM-04). Adds no draw ops. */
+    kiosk?: true;
     /** Seat ids whose member sent `wave` while the idle overlay is off: a standing seat shows the still wave frame 0 (SIM-090.2), a seat facing front the still seated wave frame 0 (SIM-090.3). */
     waving?: ReadonlySet<string>;
   } = {},
@@ -772,7 +777,11 @@ export function buildDrawList(
   };
 
   let jukeboxBox: Rect | null = null;
+  let kioskBox: Rect | null = null;
   const emitItem = (item: Item, row: number) => {
+    if (art.kiosk && item.key === KIOSK_KEY && !kioskBox) {
+      kioskBox = { x: item.x * TILE, y: item.y * TILE, w: item.w * TILE, h: item.d * TILE };
+    }
     if (art.jukebox && item.key === JUKEBOX_KEY && !jukeboxBox) {
       jukeboxBox = { x: item.x * TILE, y: item.y * TILE, w: item.w * TILE, h: item.d * TILE };
     }
@@ -957,5 +966,6 @@ export function buildDrawList(
     ...(art.ambient ? { ambient } : {}),
     ...(art.depth ? { occluders, top } : {}),
     ...(art.jukebox ? { jukebox: jukeboxBox } : {}),
+    ...(art.kiosk ? { kiosk: kioskBox } : {}),
   };
 }

@@ -1775,6 +1775,22 @@ describe("jukebox draw list (SIM-156)", () => {
   });
 });
 
+describe("kiosk draw list (SIM-219)", () => {
+  const withKiosk = room({ fixtures: [place("k", "kiosk.lottery", 3, 2)] });
+  const run = (art: Parameters<typeof buildDrawList>[5]) =>
+    buildDrawList(withKiosk, {}, manifest, {}, undefined, art);
+
+  it("list.kiosk is the footprint box with art.kiosk, absent without, null in a room without one; ops unchanged", () => {
+    const box = run({ kiosk: true }).kiosk;
+    expect(box).toMatchObject({ x: 3 * TILE, y: 2 * TILE });
+    expect(box!.w).toBeGreaterThan(0);
+    expect(box!.h).toBeGreaterThan(0);
+    expect(run({}).kiosk).toBeUndefined();
+    expect(buildDrawList(room(), {}, manifest, {}, undefined, { kiosk: true }).kiosk).toBeNull();
+    expect(run({ kiosk: true }).ops).toEqual(run({}).ops);
+  });
+});
+
 describe("SIM-178 decor drawing", () => {
   it("the rug draws on the floor layer above the zone floor and below every shadow and furniture op; with depth it adds no occluder", () => {
     const layout = room({

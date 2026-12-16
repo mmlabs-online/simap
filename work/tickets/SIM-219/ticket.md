@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-217, SIM-218 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-16 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/489 |
 
 ## Goal
 Clicking the kiosk opens the SiLoteri panel; the Buy area shows only when the member stands near it; My Portal → Cookies shows a read-only section.
@@ -42,7 +42,15 @@ Spec GAM (§6 Games, GAM-01..GAM-07), PTS amendments, LAY-07 *SiLoteri kiosk*, S
 - Manual: buy as two members; mobile.
 
 ## Notes / answers from Ming
+- 2026-12-16 Plan approved (2026-12-16, batch 2026-12-16-3). Merge approved (2026-12-16, batch 2026-12-16-3).
+- 2026-12-16 Split approved: My Portal → Cookies card moved to SIM-219.2.
 - 2026-12-16 Ming answered OQ-258 "ok", OQ-263 "chọn kiến trúc sư", OQ-271 "ok", OQ-274 "kiến trúc sư", jackpot ceiling "trần là 99999999" (D210).
 
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from /idea GAM SiLoteri (D210).
+
+### 2026-12-16 — claude — DONE
+- Agent calls: 5, tokens ~0.53M (consult frontend-developer×1 64k, ux-architect×1 46k, planner×1 171k, implementer×1 139k, reviewer×1 82k)
+- Done: slice 1 — lottery state layer (clock/panel/picker), kiosk click target and overlay, SiLoteri panel with Buy, lottery signal wiring; reviewer PASS attempt 1.
+- In progress / next: PR, CI, merge (Merge approved, batch 2026-12-16-3). My Portal card is SIM-219.2.
+- Gotchas: reviewer should-fix — CheckinPage.tsx:475-479 reset effect can hide Buy for a member who checks in at a seat within 2 tiles until they move; second polite live region in LotteryBuyForm.
