@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
@@ -38,6 +38,7 @@ Spec GAM (§6 Games, GAM-04, GAM-05), D210 (amended 2026-12-16). Split from SIM-
 - Unit: as listed in the split section.
 
 ## Notes / answers from Ming
+- 2026-12-16 Plan approved (2026-12-16, batch 2026-12-16-4). Merge approved (2026-12-16, batch 2026-12-16-4).
 - 2026-12-16 batch 2026-12-16-3: split approved with the planner's default.
 
 ## Handoff
