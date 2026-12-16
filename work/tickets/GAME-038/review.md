@@ -48,3 +48,38 @@ None.
 ### Follow-ups (out of scope)
 - The sleep frame is not horizontally centred (side view). GAME-040 may need a per-frame offset when it draws pets (impl-log follow-up).
 - Whichever of GAME-038 and SIM-220 merges second re-runs `pnpm sprites:pack --keep-atlas` and updates the committed-atlas totals (plan hotspots).
+
+## Attempt 2 — 2026-12-16
+Verdict: PASS
+
+Scope of this attempt: rebase fallout after SIM-220 (#491) redrew `kiosk.lottery` on main. Since attempt 1, the branch changes only `scripts/sprites/fixtures/atlas-before-game-038.json` (c5831b6c, 2 lines: `kiosk.lottery` `source` placeholder -> export, plus its new `sha`) and the re-packed atlas. Branch base is 8afeae3e. `origin/main` is now aa19ad42, but the two newer commits touch only `work/` (backlog, batches, runs), so no sprite or code inputs differ.
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0, "Finished in 220ms on 2584 files".
+- `pnpm typecheck && pnpm check:layers` — exit 0, "check-layers: 2463 files, no violations".
+- `pnpm test` — exit 0, "Test Files 972 passed | 1 skipped (973); Tests 10020 passed | 7 skipped (10027)" (matches impl-log Attempt 2). This includes `committed-atlas.test.ts` › "every pre-GAME-038 frame is unchanged" and "pack --keep-atlas … byte for byte".
+- `pnpm build` — exit 0.
+- `pnpm test:db` — CI-only; no schema, query or route change.
+- Extra: a one-off scratchpad script compared the branch atlas directly with `origin/main:public/sprites/office.{png,json}`, without going through the fixture. It found 423 main frames, all present on the branch, with identical `w/h/anchor/head/tiles/blocks`, identical `meta.sources` and identical `frameDigest` pixels: 0 mismatches. `kiosk.lottery` (SIM-220, source `export`) is among them. The branch has 488 frames: 65 added, all in `PET_KEYS` (65 keys), and no other key was added. `tile` and `layers` are identical. `meta.version` changes as expected. Atlas size is 1024x521 on main and 1024x538 on the branch. The same script confirmed that every fixture entry equals main's `sha`/`source`/`w`/`h` (0 mismatches), so the regenerated fixture really is main's current atlas.
+- Under `assets/`, the diff touches only the 65 `assets/art/export/pet.*.png` files, so SIM-220's kiosk export is untouched.
+
+### Acceptance criteria
+Unchanged from attempt 1. All evidence still holds on the re-run (same test names, all green). Criterion 1b is re-verified above against the post-SIM-220 main atlas. Criterion 2 (D138 contact sheet) remains Ming's human gate at PR time and is not judged here.
+
+### Issues
+None.
+
+### Scope
+The attempt 2 change (one fixture file, plus the re-packed atlas from `--keep-atlas` by the orchestrator) is rebase-driven and within the plan's file list. The overall changed-file set is the same as attempt 1. No High path was touched.
+
+### Rules (CLAUDE.md)
+No violations found.
+
+### Blockers from review agents
+None.
+
+### Nits (do not block)
+- Same as attempt 1.
+
+### Follow-ups (out of scope)
+- Same as attempt 1. The "whichever merges second re-packs" follow-up is now resolved for SIM-220.
