@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-223 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-16 |
-| Claimed by | claude@2026-12-16T16:43Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -49,3 +49,4 @@ Spec GAM-05 (*Panel*), D212. Split from SIM-223 at the batch 2026-12-16-6 approv
 - 2026-12-16 — claude — plan READY (planner, sonnet; fast lane, no consult). Builds on SIM-223; build after SIM-223 merges.
 - 2026-12-16 — claude — scope amended with D213; plan amended (section *Amendment D213*, overrides the Fairness fold).
 - 2026-12-16 — claude — scope and plan amended again (D213: hide every hash).
+2026-12-16 — claude — batch 2026-12-16-6, attempt 1: planner (sonnet) → implementer → reviewer PASS (no 🔴/🟡; nits: duplicate list label per ticket group, bg-surface cards). Scope amended twice by Ming (D213). Checks: format, typecheck, layers 2476, tests 10123 pass. Next: PR, CI, merge (Merge approved, batch 2026-12-16-6).
