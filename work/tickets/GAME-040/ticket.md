@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux, architecture |
@@ -11,7 +11,7 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-16 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-16T17:20:27Z |
 | PR | — |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144).
