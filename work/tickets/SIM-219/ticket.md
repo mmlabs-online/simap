@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-16 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/489 |
 
 ## Goal
 Clicking the kiosk opens the SiLoteri panel; the Buy area shows only when the member stands near it; My Portal → Cookies shows a read-only section.
