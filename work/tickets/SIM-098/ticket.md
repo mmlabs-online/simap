@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | PLANNING |
 | Priority | P3 |
 | Size | M |
 | Areas | architecture, api, db |
@@ -11,7 +11,7 @@
 | Needs Ming | M-117 (done), M-130 (done) |
 | Attempts | 0 |
 | Created | 2026-12-02 |
-| Claimed by | — |
+| Claimed by | claude@2026-12-16T00:56Z |
 | PR | — |
 
 ## Goal
