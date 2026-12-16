@@ -23,6 +23,8 @@ const BUY_ERRORS: Record<string, string> = {
 export const lotteryCopy = {
   kiosk: {
     label: "SiLoteri kiosk. Open the lottery",
+    /** The prize bubble over a winner's character (GAM-04). */
+    prize: (cookies: number): string => `+${cookies.toLocaleString("en-US")} cookies!`,
     /** The result bubble over the kiosk: "Draw #12: 4 7 2", then the winner count (names hidden) or the names. */
     result: (drawNo: number, number: string, winners: string[] | null, count: number): string => {
       const head = `Draw #${drawNo}: ${number.split("").join(" ")}`;

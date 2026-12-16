@@ -436,4 +436,25 @@ describe("instant adoption (BUG-022)", () => {
     expect(s.motion()!.walk).not.toBeNull();
     expect(s.writes).toEqual([{ kind: "move", x: 6, y: 3, sit: false }]);
   });
+
+  it.each([false, true])(
+    "face turns a standing character with no write, no live text and no said change (reduced %s)",
+    (reduced) => {
+      const s = setup({ reduced });
+      s.store.intent({ kind: "goto", tile: { x: 3, y: 3 } });
+      if (s.motion()!.walk) s.at(end(s.motion()!) + 10);
+      s.store.settle();
+      const writes = s.writes.length;
+      const before = s.store.get();
+      const rest = s.motion()!.rest;
+      expect(rest).toMatchObject({ kind: "stand" });
+      const dir = rest.kind === "stand" && rest.dir === "e" ? "w" : "e";
+      expect(s.store.intent({ kind: "face", dir })).toEqual({ ok: true });
+      expect(s.motion()!.rest).toMatchObject({ kind: "stand", dir });
+      expect(s.motion()!.walk).toBeNull();
+      expect(s.writes).toHaveLength(writes);
+      expect(s.store.get().said).toBe(before.said);
+      expect(s.store.get().saidN).toBe(before.saidN);
+    },
+  );
 });

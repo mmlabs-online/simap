@@ -19,6 +19,7 @@ import { chatCopy } from "../copy/chat";
 import { presenceCopy } from "../copy/presence";
 import { roomlayoutCopy } from "../copy/roomlayout";
 import { StatusPill } from "../presence/StatusPill";
+import { Confetti } from "./Confetti";
 import { EmoteBadge } from "./EmoteBadge";
 
 const EMPTY: SeatView = { state: "empty", avatarSeed: null, name: null, look: null };
@@ -234,6 +235,7 @@ export function SeatOverlay({
   statuses,
   vacant,
   emotes,
+  confetti,
 }: {
   list: DrawList;
   views: Readonly<Record<string, SeatView>>;
@@ -253,6 +255,8 @@ export function SeatOverlay({
   vacant?: ReadonlySet<string>;
   /** Seat id to the live emote (PRE-11); drawn over present members at their seat, below tags and bubbles. */
   emotes?: Readonly<Record<string, SeatEmote>>;
+  /** Seat id to the winner's one-shot confetti (GAM-04); drawn over present members at their seat. */
+  confetti?: Readonly<Record<string, { drawId: string }>>;
 }) {
   const { bounds } = list;
   const size = canvasSize(bounds, zoom);
@@ -461,6 +465,22 @@ export function SeatOverlay({
               emote={e.emote}
               name={(views[seat.id] ?? EMPTY).name ?? roomlayoutCopy.presence.unnamed}
               style={{ left: r.x, top: r.y }}
+            />
+          );
+        })}
+      {always &&
+        confetti &&
+        list.seats.map((seat) => {
+          const c = confetti[seat.id];
+          if (!c || !placed.has(seat.id)) return null;
+          return (
+            <Confetti
+              key={`confetti:${seat.id}:${c.drawId}`}
+              seed={`${c.drawId}:${seat.id}`}
+              style={{
+                left: screenEdge(seat.spotX, bounds.x, zoom),
+                top: screenEdge(seat.headY, bounds.y, zoom),
+              }}
             />
           );
         })}

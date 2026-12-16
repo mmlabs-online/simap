@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canSteer,
+  dirToward,
   clickAction,
   isTypingTarget,
   keyAction,
@@ -9,6 +10,19 @@ import {
   tileAtPoint,
 } from "./move-input";
 import type { WalkGrid } from "./walk-path";
+
+describe("dirToward", () => {
+  const at = (x: number, y: number) => dirToward({ x: 5, y: 5 }, { x, y });
+  it("picks the larger distance, ties turn vertically, the same tile is s", () => {
+    expect(at(9, 5)).toBe("e");
+    expect(at(1, 5)).toBe("w");
+    expect(at(5, 1)).toBe("n");
+    expect(at(5, 9)).toBe("s");
+    expect(at(7, 3)).toBe("n");
+    expect(at(7, 7)).toBe("s");
+    expect(at(5, 5)).toBe("s");
+  });
+});
 
 describe("canSteer", () => {
   it("only in the room of the active check-in", () => {

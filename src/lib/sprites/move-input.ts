@@ -7,7 +7,9 @@ export type MoveIntent =
   | { kind: "goto"; tile: Tile }
   | { kind: "sit"; spot: Tile }
   | { kind: "seat" }
-  | { kind: "step"; dir: Direction };
+  | { kind: "step"; dir: Direction }
+  /** Turn a character at rest toward `dir`; never walks (the buying pose, GAM-04). */
+  | { kind: "face"; dir: Direction };
 
 /** What the controller answers; only "unreachable" and "invalid" show the cue. */
 export type MoveOutcome = { ok: true } | { ok: false; reason: "unreachable" | "invalid" };
@@ -18,6 +20,15 @@ export type MoveHandle = {
   /** The server refused a sit write with `spot_taken` (GAME-033): walk to a free tile next to the spot, show the cue. */
   spotTaken: (spot: Tile) => void;
 };
+
+/** The direction from one tile toward another: the larger distance wins, a tie turns vertically, the same tile is "s". */
+export function dirToward(from: Tile, to: Tile): Direction {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? "e" : "w";
+  if (dy === 0) return "s";
+  return dy > 0 ? "s" : "n";
+}
 
 /** Only a member checked in to the shown room moves (PRE-09). Browse mode and the super-admin have no presence. */
 export function canSteer(a: { myRoomId: string | null; shownRoomId: string | null }): boolean {

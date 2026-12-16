@@ -670,4 +670,29 @@ describe("SeatOverlay presence per seat shape (D107)", () => {
       expect(renderE({})).not.toContain("data-emote");
     });
   });
+
+  describe("confetti", () => {
+    const renderC = (
+      confetti: Record<string, { drawId: string }>,
+      tags: "always" | "hover" = "always",
+    ) =>
+      renderToStaticMarkup(
+        <SeatOverlay
+          list={buildDrawList(layout, views, manifest)}
+          views={views}
+          zoom={3}
+          tags={tags}
+          presence={{ a: "present", b: "present" }}
+          confetti={confetti}
+        />,
+      );
+
+    it("one burst at the seat with an entry, none for other seats or without always tags", () => {
+      const html = renderC({ a: { drawId: "d1" }, c: { drawId: "d1" } });
+      expect(html.match(/data-confetti="/g)).toHaveLength(1);
+      expect(html).toContain('data-confetti="d1:a"');
+      expect(html).toContain("pointer-events-none");
+      expect(renderC({ a: { drawId: "d1" } }, "hover")).not.toContain("data-confetti");
+    });
+  });
 });
