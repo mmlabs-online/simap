@@ -3254,8 +3254,8 @@ ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-0
 
 **GAM-05 SiLoteri panel and My Portal section** (D210 decisions 9, 10)
 - [ ] **Panel** (from the kiosk): jackpot, draw no. and draw time (UTC+7) with a live countdown, ticket price, "my tickets this draw" (members only), and the last 10 results (draw no., time, number,
-  winning ticket count, prize per winner, winner names when shown; OQ-278). Each settled result can expand to its
-  number, salt and hash with a one-line "how to check" (OQ-262).
+  winning ticket count, prize per winner, winner names when shown; OQ-278). No SHA-256 hash, salt or "how to check"
+  is shown anywhere in the UI (D213, Ming: "ẩn tất cả SHA hash khỏi UI"); the API keeps returning them (OQ-262).
 - [ ] **Buy sheet** (D212; Ming: "Khi user move lại gần thì trên top của kiosk hiện nút Buy. Mở nút buy hiện UI chọn
   số như Vietlot"): opened only from the kiosk's Buy button (GAM-04), never from the panel. A Vietlott Max 3D-style
   picker: the ticket being built shows as three large number balls; below, three rows of ten balls 0–9 (hundreds, tens,
@@ -4597,7 +4597,7 @@ New questions get the next free number (OQ-280).
 
 | Date | Change |
 |---|---|
-| 2026-12-16 | SiLoteri kiosk panel drops the "Just for fun" line and the open draw's commitment hash (D213, Ming: "bỏ 2 dòng text này"); the disclaimer stays on the My Portal card, settled results keep their verify details. GAM-05 amended. Ticket SIM-223.1. |
+| 2026-12-16 | SiLoteri kiosk panel drops the "Just for fun" line (D213, Ming: "bỏ 2 dòng text này"), and no SHA-256 hash, salt or "how to check" is shown anywhere in the UI (Ming: "ẩn tất cả SHA hash khỏi UI k để user thấy"); the disclaimer stays on the My Portal card; the API is unchanged. GAM-05 amended. Ticket SIM-223.1. |
 | 2026-12-16 | SiLoteri buying moved to the map (D212, Ming after seeing the panel: "UI mua số quá xấu"): a **Buy** button on top of the kiosk for the near member only opens a Vietlott Max 3D-style Buy sheet (three rows of 0–9 balls, Random, ticket slip); the kiosk panel stays for everyone without a Buy area. GAM-04 (*Buy button*, *Buying pose*) and GAM-05 (*Buy sheet*) amended. Ticket SIM-223. |
 | 2026-12-16 | SiLoteri batch approval (D210 amended): sales close **1 minute** before the draw (OQ-261); no Admin ticket cap and no limit per draw, a fixed **500 tickets per member per draw** (OQ-257); one selling draw with up to two unsettled draws (GAM-02); OQ-267, OQ-270, OQ-272, OQ-273 and OQ-277 accepted with their defaults (the cap removed from OQ-268 and OQ-277). §4 LotterySettings, LotteryDraw, LotteryTicket rows, GAM-01, GAM-02, GAM-03, GAM-05, GAM-07 amended. |
 | 2026-12-16 | D210 amended with Ming's SiLoteri answers: OQ-258 "ok" (starting jackpot minted only through prize rows, default 1000, Admin 0–100,000); OQ-263 "chọn kiến trúc sư" (switching SiLoteri or points off only stops new purchases; a draw that already has tickets settles at its draw time and pays out normally, even with points off; no cancel, no refund); OQ-271 "ok" (every ticket holder gets the result notification); OQ-274 "kiến trúc sư" (a deactivated member's tickets still play and a win is paid; no refund). With no refund path left the `lottery_refund` ledger source is dropped (ledger sources: `lottery_ticket`, `lottery_prize`); the draw status `cancelled`, the ticket status `refunded` and the NTF-01 cancel notice are removed. New: jackpot ceiling 99,999,999 ("trần là 99999999"); at the ceiling ticket revenue no longer adds and the excess is not carried; every amount fits the ledger's `integer`. §4 Lottery rows and PointsLedger, NTF-01, PTS constraints, PTS-05, PTS-08, PTS-14, GAM status, constraints, GAM-01, GAM-02, GAM-03, GAM-04, GAM-05, GAM-06 and OQ-266, OQ-272, OQ-279 amended. Other SiLoteri OQs stay open with their defaults. |
