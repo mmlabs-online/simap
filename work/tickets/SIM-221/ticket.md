@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, api |
 | Gate | none |
 | Depends on | SIM-215 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-16 |
-| Claimed by | claude@2026-12-16T14:08Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -45,3 +45,9 @@ Spec GAM (§6 Games, GAM-01..GAM-07), PTS amendments, LAY-07 *SiLoteri kiosk*, S
 
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from /idea GAM SiLoteri (D210).
+
+### 2026-12-16 — claude — DONE
+- Agent calls: 3, tokens ~0.20M (planner×1 sonnet 78k, implementer×1 67k, reviewer×1 ~?k, security×1 57k)
+- Done: celebration line for lottery_prize, own-history lottery labels, SiLoteri rules row; reviewer PASS attempt 1; security no 🔴.
+- In progress / next: PR, CI, merge (Merge approved, batch 2026-12-16-3).
+- Gotchas: security 🟡 — history.db.test.ts uses the same number for the draw and the ticket, so it cannot catch selecting d.number; recorded as follow-up.
