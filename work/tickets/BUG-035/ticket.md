@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | REVIEW |
+| State | DONE |
 | Severity | S2 |
 | Priority | P2 |
 | Size | S |
@@ -13,9 +13,9 @@
 | Introduced in | SIM-219 (#489), SIM-220.2 (#494) |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-16 |
-| Claimed by | claude@2026-12-16T16:07Z |
+| Claimed by | — |
 | PR | — |
 
 ## Report
@@ -63,3 +63,9 @@ Ming, 2026-12-16: "có, tạo ticket gộp hai lỗi đó" — the two should-fi
 
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from the SIM-219 and SIM-220.2 review should-fix findings.
+
+### 2026-12-16 — claude — DONE
+- Agent calls: 3, tokens ~0.16M (planner×1 sonnet 48k, implementer×1 57k, reviewer×1 ~55k)
+- Done: near derived from the last reported own tile (no reset to false), face intent re-sent on each integer rest tile near the kiosk; helpers kioskNearFor/kioskFaceDir with regression tests (failed before the fix); scripted walk check confirmed integer final tile; reviewer PASS attempt 1.
+- In progress / next: PR, CI, merge (Merge approved, batch 2026-12-16-5).
+- Gotchas: no CheckinPage harness — Ming checks (A) and (B) in a real browser after merge.
