@@ -2,7 +2,7 @@
   "tile": 32,
   "frames": {
     "avatar.body.back": {
-      "x": 104,
+      "x": 133,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -17,7 +17,7 @@
       "blocks": false
     },
     "avatar.body.front": {
-      "x": 137,
+      "x": 166,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -32,7 +32,7 @@
       "blocks": false
     },
     "avatar.body.sit.e": {
-      "x": 170,
+      "x": 199,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -51,7 +51,7 @@
       "blocks": false
     },
     "avatar.body.sit.n": {
-      "x": 203,
+      "x": 232,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -70,7 +70,7 @@
       "blocks": false
     },
     "avatar.body.sit.s": {
-      "x": 236,
+      "x": 265,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -89,7 +89,7 @@
       "blocks": false
     },
     "avatar.body.sit.w": {
-      "x": 269,
+      "x": 298,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -108,7 +108,7 @@
       "blocks": false
     },
     "avatar.body.sitwave.s.0": {
-      "x": 302,
+      "x": 331,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -127,7 +127,7 @@
       "blocks": false
     },
     "avatar.body.sitwave.s.1": {
-      "x": 335,
+      "x": 364,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -146,7 +146,7 @@
       "blocks": false
     },
     "avatar.body.stand.e": {
-      "x": 368,
+      "x": 397,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -165,7 +165,7 @@
       "blocks": false
     },
     "avatar.body.stand.n": {
-      "x": 401,
+      "x": 430,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -184,7 +184,7 @@
       "blocks": false
     },
     "avatar.body.stand.s": {
-      "x": 434,
+      "x": 463,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -203,7 +203,7 @@
       "blocks": false
     },
     "avatar.body.stand.w": {
-      "x": 467,
+      "x": 496,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -222,7 +222,7 @@
       "blocks": false
     },
     "avatar.body.trans.e": {
-      "x": 500,
+      "x": 529,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -241,7 +241,7 @@
       "blocks": false
     },
     "avatar.body.trans.n": {
-      "x": 533,
+      "x": 562,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -260,7 +260,7 @@
       "blocks": false
     },
     "avatar.body.trans.s": {
-      "x": 566,
+      "x": 595,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -279,7 +279,7 @@
       "blocks": false
     },
     "avatar.body.trans.w": {
-      "x": 599,
+      "x": 628,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -298,7 +298,7 @@
       "blocks": false
     },
     "avatar.body.type.e.1": {
-      "x": 632,
+      "x": 661,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -317,7 +317,7 @@
       "blocks": false
     },
     "avatar.body.type.n.1": {
-      "x": 665,
+      "x": 694,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -336,7 +336,7 @@
       "blocks": false
     },
     "avatar.body.type.s.1": {
-      "x": 698,
+      "x": 727,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -355,7 +355,7 @@
       "blocks": false
     },
     "avatar.body.type.w.1": {
-      "x": 731,
+      "x": 760,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -374,7 +374,7 @@
       "blocks": false
     },
     "avatar.body.walk.e.0": {
-      "x": 764,
+      "x": 793,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -393,7 +393,7 @@
       "blocks": false
     },
     "avatar.body.walk.e.1": {
-      "x": 797,
+      "x": 826,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -412,7 +412,7 @@
       "blocks": false
     },
     "avatar.body.walk.e.2": {
-      "x": 830,
+      "x": 859,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -431,7 +431,7 @@
       "blocks": false
     },
     "avatar.body.walk.e.3": {
-      "x": 863,
+      "x": 892,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -450,7 +450,7 @@
       "blocks": false
     },
     "avatar.body.walk.n.0": {
-      "x": 896,
+      "x": 925,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -469,7 +469,7 @@
       "blocks": false
     },
     "avatar.body.walk.n.1": {
-      "x": 929,
+      "x": 958,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -488,7 +488,7 @@
       "blocks": false
     },
     "avatar.body.walk.n.2": {
-      "x": 962,
+      "x": 991,
       "y": 170,
       "w": 32,
       "h": 32,
@@ -4496,7 +4496,7 @@
       "blocks": false
     },
     "chair.office.n": {
-      "x": 902,
+      "x": 935,
       "y": 111,
       "w": 34,
       "h": 42,
@@ -4571,8 +4571,8 @@
       "blocks": true
     },
     "chart.flip.s": {
-      "x": 990,
-      "y": 111,
+      "x": 0,
+      "y": 170,
       "w": 28,
       "h": 37,
       "anchor": [
@@ -4601,7 +4601,7 @@
       "blocks": true
     },
     "clock.wall.e": {
-      "x": 884,
+      "x": 917,
       "y": 111,
       "w": 8,
       "h": 44,
@@ -4646,7 +4646,7 @@
       "blocks": false
     },
     "clock.wall.w": {
-      "x": 893,
+      "x": 926,
       "y": 111,
       "w": 8,
       "h": 44,
@@ -4961,7 +4961,7 @@
       "blocks": false
     },
     "device.monitor.s": {
-      "x": 17,
+      "x": 46,
       "y": 170,
       "w": 32,
       "h": 34,
@@ -4976,7 +4976,7 @@
       "blocks": false
     },
     "device.monitor.w": {
-      "x": 859,
+      "x": 892,
       "y": 111,
       "w": 24,
       "h": 47,
@@ -5500,6 +5500,21 @@
       ],
       "blocks": true
     },
+    "kiosk.lottery": {
+      "x": 597,
+      "y": 111,
+      "w": 32,
+      "h": 48,
+      "anchor": [
+        0,
+        -16
+      ],
+      "tiles": [
+        1,
+        1
+      ],
+      "blocks": true
+    },
     "label.sign": {
       "x": 594,
       "y": 406,
@@ -5516,7 +5531,7 @@
       "blocks": false
     },
     "lamp.desk.e": {
-      "x": 0,
+      "x": 29,
       "y": 170,
       "w": 16,
       "h": 37,
@@ -5531,7 +5546,7 @@
       "blocks": false
     },
     "lamp.desk.n": {
-      "x": 50,
+      "x": 79,
       "y": 170,
       "w": 26,
       "h": 33,
@@ -5546,7 +5561,7 @@
       "blocks": false
     },
     "lamp.desk.s": {
-      "x": 77,
+      "x": 106,
       "y": 170,
       "w": 26,
       "h": 33,
@@ -5576,7 +5591,7 @@
       "blocks": false
     },
     "lamp.floor": {
-      "x": 597,
+      "x": 630,
       "y": 111,
       "w": 32,
       "h": 48,
@@ -5681,7 +5696,7 @@
       "blocks": false
     },
     "plant.cactus": {
-      "x": 630,
+      "x": 663,
       "y": 111,
       "w": 32,
       "h": 48,
@@ -5726,7 +5741,7 @@
       "blocks": true
     },
     "plant.tall": {
-      "x": 663,
+      "x": 696,
       "y": 111,
       "w": 32,
       "h": 48,
@@ -5814,7 +5829,7 @@
       "blocks": false
     },
     "rack.server": {
-      "x": 696,
+      "x": 729,
       "y": 111,
       "w": 32,
       "h": 48,
@@ -5904,7 +5919,7 @@
       "blocks": false
     },
     "shelf.books": {
-      "x": 729,
+      "x": 762,
       "y": 111,
       "w": 64,
       "h": 48,
@@ -6429,7 +6444,7 @@
       "blocks": true
     },
     "whiteboard": {
-      "x": 794,
+      "x": 827,
       "y": 111,
       "w": 64,
       "h": 48,
@@ -6444,7 +6459,7 @@
       "blocks": true
     },
     "window.double": {
-      "x": 937,
+      "x": 970,
       "y": 111,
       "w": 52,
       "h": 42,
@@ -6499,7 +6514,7 @@
   ],
   "meta": {
     "generator": "scripts/sprites-pack.mjs",
-    "version": "5811215ac48c",
+    "version": "f08a31dbf28e",
     "sources": {
       "avatar.body.back": "placeholder",
       "avatar.body.front": "placeholder",
@@ -6858,6 +6873,7 @@
       "fx.steam.1": "export",
       "fx.steam.2": "export",
       "jukebox": "placeholder",
+      "kiosk.lottery": "placeholder",
       "label.sign": "placeholder",
       "lamp.desk.e": "map",
       "lamp.desk.n": "map",
