@@ -33,3 +33,9 @@ None.
 ### Scope self-check
 - Deviation: `yAt` keeps the 4-unit inset, so the top tick maps to 4 (not 0); y labels use the same value. Merged SIM-098 names matched the plan; no adaptation needed.
 - Could the diff be smaller? No.
+
+## Rework 1
+- Issue 1 fixed: `src/ui/dashboard/useSeatUsage.ts` now creates the request gate inside the mount effect (fresh gate per mount, closed on cleanup), so a StrictMode remount no longer leaves a permanently closed gate.
+- Test: `src/ui/dashboard/useSeatUsage.test.ts` adds a remount case (old gate closed, new gate produces state). No hook-level StrictMode test: @testing-library is not installed.
+- Nits skipped (R4).
+- Checks: format, format:check, typecheck, check:layers, build pass; test: 933 files passed, 9712 tests passed, 7 skipped.

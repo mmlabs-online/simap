@@ -24,6 +24,24 @@ describe("createLatestGate", () => {
   });
 });
 
+describe("remount (StrictMode: mount, cleanup, mount)", () => {
+  it("only a request started on the new gate produces state", async () => {
+    const resolvers: ((v: { ok: true; value: SeatHistoryDto }) => void)[] = [];
+    const api = {
+      get: () => new Promise((res) => resolvers.push(res)),
+    } as unknown as SeatHistoryApi;
+    const first = createLatestGate();
+    const before = loadSeatUsage(api, { range: 30, roomId: null }, first);
+    first.close();
+    const second = createLatestGate();
+    const after = loadSeatUsage(api, { range: 30, roomId: null }, second);
+    resolvers[0]!({ ok: true, value: dto });
+    resolvers[1]!({ ok: true, value: dto });
+    expect(await before).toBeNull();
+    expect((await after)?.status).toBe("ready");
+  });
+});
+
 describe("loadSeatUsage", () => {
   it("stale response is dropped", async () => {
     const resolvers: ((v: { ok: true; value: SeatHistoryDto }) => void)[] = [];

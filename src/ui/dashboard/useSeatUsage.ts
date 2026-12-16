@@ -62,10 +62,11 @@ export function useSeatUsage(api: SeatHistoryApi, range: SeatHistoryRange, roomI
   const [state, setState] = useState<SeatUsageState>(INITIAL_STATE);
   const [nonce, setNonce] = useState(0);
   const gate = useRef<LatestGate | null>(null);
-  if (!gate.current) gate.current = createLatestGate();
 
+  // A fresh gate per mount: StrictMode runs mount, cleanup, mount, and a closed gate never reopens.
   useEffect(() => {
-    const g = gate.current!;
+    const g = createLatestGate();
+    gate.current = g;
     return () => g.close();
   }, []);
 
