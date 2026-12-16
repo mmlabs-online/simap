@@ -53,10 +53,17 @@ export const BUNDLED_ITEMS: readonly BundledItem[] = [
   { id: "sunglasses", slot: "face", name: "Sunglasses", recolourable: false, source: "in-house" },
 ];
 
+/** The four starter pets (GAME-038, OQ-256 order); frames `pet.<id>.*`, art by scripts/sprites/pets.mjs. */
+export const PET_IDS = ["cat_orange", "cat_black", "shiba", "corgi"] as const;
+
+/** A wardrobe slot or the pet slot (GAME-037 widens `WardrobeSlot` itself). */
+export type ItemSlot = WardrobeSlot | "pet";
+
 const DIRS = ["s", "e", "n", "w"] as const;
 
 /** The key prefix of an item's frames (a top and an outfit are both keyed `avatar.top.<id>`, character.ts). */
-export function itemKeyPrefix(item: Pick<BundledItem, "id" | "slot">): string {
+export function itemKeyPrefix(item: { id: string; slot: ItemSlot }): string {
+  if (item.slot === "pet") return `pet.${item.id}`;
   if (item.slot === "headwear") return `avatar.headwear.${item.id}`;
   if (item.slot === "face") return `avatar.face.${item.id}`;
   return `avatar.top.${item.id}`;
@@ -64,10 +71,17 @@ export function itemKeyPrefix(item: Pick<BundledItem, "id" | "slot">): string {
 
 /**
  * Every frame key an item ships (VIS-07). Tops and outfits: every P1 body pose in s, e, n and w. Headwear: s, e, n only
- * (`w` is the mirrored `e` frame). Face: s, e, n and w.
+ * (`w` is the mirrored `e` frame). Face: s, e, n and w. Pet: walk 0 to 3 and sit in s, e, n, then sleep (`w` mirrored).
  */
-export function itemKeys(item: Pick<BundledItem, "id" | "slot">): string[] {
+export function itemKeys(item: { id: string; slot: ItemSlot }): string[] {
   const p = itemKeyPrefix(item);
+  if (item.slot === "pet") {
+    return [
+      ...(["s", "e", "n"] as const).flatMap((d) => [0, 1, 2, 3].map((i) => `${p}.walk.${d}.${i}`)),
+      ...(["s", "e", "n"] as const).map((d) => `${p}.sit.${d}`),
+      `${p}.sleep`,
+    ];
+  }
   if (item.slot === "headwear") return (["s", "e", "n"] as const).map((d) => `${p}.${d}`);
   if (item.slot === "face") return DIRS.map((d) => `${p}.${d}`);
   return DIRS.flatMap((d) => [

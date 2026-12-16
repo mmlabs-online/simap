@@ -6,6 +6,7 @@ import {
   hairModeOf,
   itemKeyPrefix,
   itemKeys,
+  PET_IDS,
   parseUploadedItemKey,
   uploadedItemKey,
 } from "./wardrobe";
@@ -55,6 +56,21 @@ describe("bundled wardrobe items (GAME-016)", () => {
     ]);
     const face = bySlot("face")[0];
     expect(itemKeys(face)).toEqual(["s", "e", "n", "w"].map((d) => `avatar.face.${face.id}.${d}`));
+  });
+
+  it("itemKeys for slot pet: 16 keys, prefix pet.<id>; other slots unchanged", () => {
+    expect(itemKeyPrefix({ id: "shiba", slot: "pet" })).toBe("pet.shiba");
+    expect(itemKeys({ id: "shiba", slot: "pet" })).toEqual([
+      ...["s", "e", "n"].flatMap((d) => [0, 1, 2, 3].map((i) => `pet.shiba.walk.${d}.${i}`)),
+      "pet.shiba.sit.s",
+      "pet.shiba.sit.e",
+      "pet.shiba.sit.n",
+      "pet.shiba.sleep",
+    ]);
+    expect(itemKeys({ id: "x", slot: "outfit" })).toHaveLength(32);
+    expect(itemKeys({ id: "x", slot: "headwear" })).toHaveLength(3);
+    expect(itemKeys({ id: "x", slot: "face" })).toHaveLength(4);
+    expect(PET_IDS).toEqual(["cat_orange", "cat_black", "shiba", "corgi"]);
   });
 });
 

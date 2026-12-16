@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui |
 | Gate | none |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 2 |
 | Created | 2026-12-16 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/490 |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144).
 
@@ -44,7 +44,20 @@ Spec VIS-08 *Art*; D138 (Claude draws, Ming reviews, no AI generators); OQ-251 (
 - Manual (Ming): contact sheet review.
 
 ## Notes / answers from Ming
+- 2026-12-16 Ming (D138 review of contact-pets.png, after #490 merged): "làm lại mèo đen cho rõ trên nền tối" — redraw the black cat so it reads clearly on the dark background (follow-up via /solo).
 - 2026-12-16 Ming: "tạo tất cả ticket ngay bây giờ" (pets, D208).
 
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from /idea VIS-08 pets (D208).
+
+### 2026-12-16 — claude — DONE
+- Agent calls: 4, tokens ~374k total (frontend-developer×1 default 45k, planner×1 default 136k, implementer×1 default 124k, reviewer×1 default 70k; in/out split not reported)
+- Done: consult, plan READY (no High path), attempt 1 PASS; rebased on main (SIM-219/221), typecheck and tests green again; PR https://github.com/mmlabs-online/simap/pull/490.
+- In progress / next: **Ming must review `contact-pets.png` before merge (D138)**; record his answer under *Notes / answers from Ming*. Confirm OQ-251/252/256 defaults.
+- Gotchas: SIM-220 also repacks the atlas — second to merge repacks with `--keep-atlas` and updates committed-atlas totals. Black cat low contrast on dark; sleep frame not centred (GAME-040).
+
+### 2026-12-16 — claude — DONE (attempt 2, rebase)
+- Agent calls: 2, tokens ~? (implementer×1 default 25k, reviewer×1 default — usage not reported at hand-back)
+- Done: PR #490 conflicted with SIM-220 (#491) on the atlas; rebased onto main, took main's atlas, repacked `--keep-atlas`; fixture regenerated from main's atlas (only `kiosk.lottery` changed). Review attempt 2 PASS: all 423 main frames identical, only the 65 pet frames added.
+- In progress / next: Ming's D138 review of `contact-pets.png` before merge.
+- Gotchas: any later atlas change on main before merge needs the same repack and fixture refresh.
