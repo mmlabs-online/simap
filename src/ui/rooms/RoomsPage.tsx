@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { AiProvider } from "@/lib/ai-settings";
 import { AI_SETTINGS_PATH, roomEditorAiHref } from "@/lib/nav";
 import { planEntryVisible } from "@/lib/rooms/plan-dialog";
+import { canImportRooms } from "@/lib/rooms/import";
 import type { RoomDto } from "@/lib/rooms/types";
 import { atLeastTier } from "@/lib/tier";
 import { useApiFetch } from "../auth/api-fetch-context";
@@ -14,12 +15,15 @@ import { useSession } from "../session";
 import { useIsDesktop } from "../useIsDesktop";
 import { apiErrorMessage } from "../copy/api";
 import { roomsCopy } from "../copy/rooms";
+import { ImportRoomsDialog } from "./ImportRoomsDialog";
 import { DeleteRoomDialog } from "./DeleteRoomDialog";
 import { DisableRoomDialog } from "./DisableRoomDialog";
 import { PlanRoomDialog } from "./PlanRoomDialog";
 import { createPlanRoomApi } from "./plan-room-api";
 import { RoomFormDialog } from "./RoomFormDialog";
 import { RoomsView } from "./RoomsView";
+import { createRoomImportApi } from "./room-import-api";
+import { summaryNotice } from "./room-import-state";
 import { createRoomsApi } from "./rooms-api";
 import { useRooms } from "./useRooms";
 
@@ -55,11 +59,15 @@ function RoomsContent({ canManage, plan }: { canManage: boolean; plan: PlanEntry
   const apiFetch = useApiFetch();
   const api = useMemo(() => createRoomsApi(apiFetch), [apiFetch]);
   const planApi = useMemo(() => createPlanRoomApi(apiFetch), [apiFetch]);
+  const importApi = useMemo(() => createRoomImportApi(apiFetch), [apiFetch]);
+  const session = useSession();
   const router = useRouter();
   const { status, rooms, errorCode, reload } = useRooms(api);
   const [dialog, setDialog] = useState<Dialog>({ kind: "none" });
   const [enablingId, setEnablingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const close = () => setDialog({ kind: "none" });
   const done = () => {
@@ -92,6 +100,24 @@ function RoomsContent({ canManage, plan }: { canManage: boolean; plan: PlanEntry
         onEnable={(room) => void enable(room)}
         enablingId={enablingId}
         actionError={actionError}
+        onImport={
+          session && canImportRooms(session.tier)
+            ? () => {
+                setNotice(null);
+                setImporting(true);
+              }
+            : undefined
+        }
+        notice={notice}
+      />
+      <ImportRoomsDialog
+        open={importing}
+        api={importApi}
+        onClose={() => setImporting(false)}
+        onDone={(report) => {
+          setNotice(summaryNotice(report));
+          void reload();
+        }}
       />
       <RoomFormDialog
         open={dialog.kind === "form"}
