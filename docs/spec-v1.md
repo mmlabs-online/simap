@@ -140,7 +140,7 @@ needs to show.
 | DeviceHandoff | org, device, kind (transfer / return / extension), from member, to member (transfer), requested by, note, new expiry (extension), status (pending / confirmed / declined / cancelled), decided by, decided at | At most one pending per device (DEV-08 to DEV-10). Device history (DEV-11) is read from these rows and the audit log. |
 | SeatRequest | org, seat, subject member (who will sit there), created by, status (pending / approved / rejected / cancelled), note, decided by, decided at | |
 | DeviceType | org, name (unique, case- and space-insensitive), desk slot, optional image | Org catalog (D61); devices match it by name, no reference. |
-| MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). LAY-07 phase 3 (D151): Admin-created rows with a server key `custom.<n>`, plus kind (furniture / wall / floor), blocks (yes/no) and directional (yes/no), fixed after creation; never deleted. Sit spots (PRE-09: `chair.public`, `sofa`) come from the library, not from a column; `chair.public` is a new library key seeded as a fixture row, not a new item kind. `jukebox` (PRE-14, D173) is seeded the same way; at most one placed per room. The decor keys `rug`, `picture.wall`, `plant.cactus`, `plant.tall` and `counter.coffee` (SIM-178) are seeded the same way. |
+| MapItem | org, library key (unique; a base key of the sprite library, e.g. `door`, `table.meeting`, `plant.small`, `floor.wood`, `desk.single`, `chair.office`), name (unique, case- and space-insensitive), palette group, order, size (width × height in tiles), shown in palette (yes/no), art per direction: library sprite, another bundled package sprite, or a custom image | Per-org catalog of the existing library items (LAY-07, D64, D66). One row per library item, seeded per org; phase 1 has no Admin-created item kinds. Placed fixtures keep `sprite_key`; the catalog row is found by (org, library key). LAY-07 phase 3 (D151): Admin-created rows with a server key `custom.<n>`, plus kind (furniture / wall / floor), blocks (yes/no) and directional (yes/no), fixed after creation; never deleted. Sit spots (PRE-09: `chair.public`, `sofa`) come from the library, not from a column; `chair.public` is a new library key seeded as a fixture row, not a new item kind. `jukebox` (PRE-14, D173) is seeded the same way; at most one placed per room. `kiosk.lottery` (GAM-04, D210) is seeded the same way; at most one placed **per org** (OQ-270). The decor keys `rug`, `picture.wall`, `plant.cactus`, `plant.tall` and `counter.coffee` (SIM-178) are seeded the same way. |
 | SeatSet | org, name (unique, case- and space-insensitive), mode (desk + chair / desk only / chair only), desk item (`desk` group, 2 × 1), chair item (`chair` group), art per direction for its desk and chair, hidden (yes/no), default (yes/no) | LAY-07 phase 2 (D107). Several per org; the seeded "Standard" set (`desk.single` + `chair.office`) is the default and cannot be hidden. Every seat stores its set. Never deleted. |
 | CharacterOption | org, kind (skin / hair colour / shirt colour / pants and shoes colour / hair style), name (unique within its kind, case- and space-insensitive), colour (colour kinds) or built-in style key (hair style), built-in key (seeded rows only), order, hidden (yes/no) | VIS-06 (D136). Seeded per org from today's ramps and the built-in hair styles; existing looks map to these rows. Admins add colours; hair styles are built-in only. Never deleted; a hidden option stays on members who wear it. |
 | WardrobeItem | org, slot (top / outfit / headwear / face / pet (VIS-08, D208; never recolourable); hand later, with status hand props, D156), name (unique within the slot, case- and space-insensitive), art (bundled sprite key or uploaded sheet file reference), hair mode (headwear: full / trim / hidden), recolourable (yes/no), order, hidden (yes/no), licence confirmed by and at (uploads) | VIS-06, VIS-07 (D137). Bundled starter items seeded per org; Admin uploads belong to their org and are worn only there. Free to wear, unless the points shop (PTS-09, D160) gives the item a price (optional, whole points ≥ 1; empty = free); a priced item is worn only after a WardrobeUnlock. Never deleted. |
@@ -164,11 +164,14 @@ needs to show.
 | Announcement (NTF-02) | org, title (1–80 code points), version label (optional, 1–20), body (plain text, 1–2,000 code points, NFC), request id (UUID, unique in the org), published by (Identity `sub`), published at, withdrawn by (optional), withdrawn at (optional) | Org-wide Admin banner. Current = the org's latest by published at, if not withdrawn; at most one shows. Never edited or deleted; kept indefinitely for the Admin history (D38). Publish and withdraw are audited. Written and published by an Admin of the org for that org only (OQ-177, Ming 2026-12-09). |
 | AnnouncementDismissal (NTF-02) | org, announcement, account (Identity `sub`), dismissed at | Unique (org, announcement, `sub`). Keyed by `sub`, not member, so the D86 grant (no member row) can close it. A new announcement has no rows, which is the "reset". Not audited (like chat posts). Never read for authorization. |
 | PointsSettings (PTS-02, D162) | org (one per org), enabled (default off), per auto rule (first check-in `checkin` (D180, OQ-190), early check-in, device return on time, profile complete): on/off and points, early check-in cutoff (UTC+7 time of day), kudos points, kudos weekly budget, kudos pair limit, Manager per-grant cap, Manager weekly budget (per UTC+7 ISO week; column `manager_monthly_budget` kept, D209), Admin per-grant cap, music upload price, music queue price, music skip price (PTS-12; whole numbers 0–1000, 0 = free; defaults 1, 1, 2), updated by, updated at | No row = feature off. Not used for authorization. The music price columns come with an expand migration (R2, OQ-199). |
-| PointsLedger (PTS-01, D160, D161) | org, member, amount (whole number, never 0; shown to people as cookies, D179), source (`checkin` (D180) / `checkin_early` / `device_return_on_time` / `profile_complete` / `mission` / `kudos` / `grant` / `reversal` / `purchase`; music spends and refunds per PTS-12, proposed `music_upload` / `music_queue` / `music_skip` / `music_refund`, OQ-199), ref (plain value, not a foreign key: work date, handoff id or `profile` for auto rules; the browser request id (UUID) for human-started writes, D168; PTS-12 refs per OQ-199), reason (shown to the member), actor (Identity `sub`, or `system` for auto rules), reverses (ledger id, `reversal` only), earn month (first day of the UTC+7 month the row counts in; a reversal copies it from the row it reverses, OQ-149), created at | Append-only: never updated or deleted; no balance column anywhere. Unique (org, member, source, ref) for every source (D168), so each event pays once and a re-sent request writes nothing new. Spend balance, earned totals and ranking are sums over this table inside one org. Kept indefinitely like audit (D38). |
+| PointsLedger (PTS-01, D160, D161) | org, member, amount (whole number, never 0; shown to people as cookies, D179), source (`checkin` (D180) / `checkin_early` / `device_return_on_time` / `profile_complete` / `mission` / `kudos` / `grant` / `reversal` / `purchase`; music spends and refunds per PTS-12, proposed `music_upload` / `music_queue` / `music_skip` / `music_refund`, OQ-199; SiLoteri per GAM-03 (D210): `lottery_ticket` (−price, ref = ticket id) and `lottery_prize` (+, ref = draw id); there is no lottery refund source (OQ-263, OQ-274)), ref (plain value, not a foreign key: work date, handoff id or `profile` for auto rules; the browser request id (UUID) for human-started writes, D168; PTS-12 refs per OQ-199), reason (shown to the member), actor (Identity `sub`, or `system` for auto rules), reverses (ledger id, `reversal` only), earn month (first day of the UTC+7 month the row counts in; a reversal copies it from the row it reverses, OQ-149), created at | Append-only: never updated or deleted; no balance column anywhere. Unique (org, member, source, ref) for every source (D168), so each event pays once and a re-sent request writes nothing new. Spend balance, earned totals and ranking are sums over this table inside one org. Kept indefinitely like audit (D38). |
 | Mission (PTS-06, D163, D165) | org, title, description, external link (optional, `https` only), reward points, max claimants (optional), due date (optional), status (open / closed), created by (member), created at, closed at | Created by a Manager+ within the Admin's limits. Never deleted; closed instead. |
 | MissionClaim (PTS-06) | org, mission, member, status (pending / approved / rejected / withdrawn), note, decided by, decided at, created at | Unique (org, mission, member) (OQ-150). An approval writes one `mission` ledger row with ref = claim id. |
 | Kudos (PTS-07, D166) | org, from member, to member, reason (1–200 code points, NFC), points, week (UTC+7 ISO week), created at | from ≠ to (DB check). Writes one `kudos` ledger row for the recipient (ref = kudos id). Budget and pair limits are counted from these rows. |
 | WardrobeUnlock (PTS-09) | org, member, wardrobe item, ledger row (the `purchase` row), unlocked at | Unique (org, member, item). Kept forever, also when the item is hidden or its price changes. |
+| LotterySettings (GAM-01, D210) | org (one per org), enabled (default off), draw interval (hours: 1, 2, 3, 4, 6, 8, 12 or 24; default 4), ticket price (default 10), starting jackpot (default 1000), ticket cap per member per draw (default 10, OQ-257), show winner names (default on, OQ-265), carried jackpot (cookies rolled over into the next draw; at most 99,999,999, GAM-02), updated by, updated at | SiLoteri settings and running jackpot of the org; the first section of Configurations → Gaming. No row = off. Expand-only migration (R2). Ranges OQ-277. Not used for authorization. |
+| LotteryDraw (GAM-02, D210) | org, draw no. (1, 2, … per org), opened at, sales close at, draw at (an aligned slot, OQ-267), price, cap (copied from the settings when the draw opens, OQ-268), seed added (the starting jackpot when this draw follows a win or the first enable; else 0), carry in, commitment (SHA-256 hash, OQ-262), drawn number and salt (secret until draw at), status (open / settled), jackpot (≤ 99,999,999, GAM-02), winning ticket count, prize per winning ticket, remainder carried, settled at | Unique (org, draw no.). The drawn number and salt never leave the server before `draw at` (no API, log or audit returns them). Kept indefinitely (results history). |
+| LotteryTicket (GAM-03, D210) | org, draw, member, number (0–999, shown as three digits), price paid, purchase request id (D168), status (active / won / lost), created at | Unique (org, draw, member, number): a member holds a number at most once per draw (OQ-257). Each ticket has one `lottery_ticket` ledger row (ref = ticket id). Visible only to its member; no screen lists other members' tickets. |
 
 ## 5. Locked invariants (seatMGT, kept unchanged)
 
@@ -759,6 +762,14 @@ Creating new item kinds is Phase 3 below (D151).
   `chair.public`, not an Admin-created kind): shown in palette, group "music", 1 × 1, blocking, not directional, not
   sittable, resizable. At most one per room: a layout save that places a second is refused (422 `jukebox_limit`).
   Removing it from a room's layout stops that room's jukebox playback; its playlist is kept with the room.
+- [ ] **SiLoteri kiosk** (GAM-04, D210; Ming 2026-12-16: "1 máy chung cho cả org"). `kiosk.lottery` is a new library
+  key seeded as a fixture row per org (like `jukebox`, not an Admin-created kind): shown in palette, group "games",
+  1 × 1 footprint (art may overhang up to 32 px upward), blocking, not directional, not sittable, fixed size (not
+  resizable, so the code-drawn LED stays legible). At most **one per org**, not per room: a layout save that would
+  leave two placed kiosks anywhere in the org is refused (422 `kiosk_limit`), checked in the save transaction and
+  backed by a DB uniqueness rule (OQ-270). To move it to another room the Admin removes it from the first room
+  first. The LAY-08 AI generator never places it. Removing it, disabling or deleting its room stops buying
+  (GAM-03) but not the draws (GAM-02).
 - [ ] **Decor items** (SIM-178): library keys `rug` (group "rug", 2 × 1, not blocking, drawn on the floor layer under
   furniture and avatars, walkable), `picture.wall` (group "picture", wall-mounted like `clock.wall`, 1 × 1, not
   blocking, n/e/s/w), `plant.cactus` and `plant.tall` (group "plant", 1 × 1, blocking), `counter.coffee` (group
@@ -1380,6 +1391,10 @@ a while. It is a framework with a list of seasons, not a Christmas one-off (Ming
   sub-entries, not as separate nav entries (OQ-108). Points settings (PTS-02) are the fifth sub-entry, **Cookies**
   (labelled "Points" until D179; label per OQ-186, URL unchanged), after Theme. The org announcement page (NTF-02) is
   the sixth, **Announcements**, after it (OQ-175).
+- [ ] (GAM-01, D210; Ming 2026-12-16: "Thêm 1 submenu nằm trong configuration tên là Gaming") Game settings are one
+  Admin sub-entry **Gaming** (`/configurations/gaming`), placed right after **Cookies** because every game is paid in
+  cookies. Future games add sections to that page, not new sub-entries. The shipped order is then Device types, Map
+  items, Characters, Theme, Music, Cookies, Gaming, Announcements, AI.
 
 **SHL-06 Seasonal effects (Admin; Ming 2026-12-07; P1)**
 
@@ -1486,6 +1501,11 @@ the app, about the events that concern them.
   says cookies, not points (D179, PTS-11), e.g. "You received 10 cookies." and "Lan sent you a cookie: +5 cookies.";
   the text is rendered from the notification kind and payload, so earlier notifications show the new wording with no
   data change.
+- [ ] **SiLoteri result (GAM-06, D210):** when a draw settles, each member who held a ticket in it gets one
+  notification for that draw (recipients per OQ-271), written in the settlement transaction: "SiLoteri draw #12: 4 7 2.
+  You won 1,234 cookies!" or "SiLoteri draw #12: 4 7 2. No win this time." It links to My Portal → Cookies (SiLoteri
+  section). It never names other winners or players. A draw that settles after SiLoteri or points were switched off
+  notifies the same way (OQ-263: the open draw still settles and pays).
 
 *Rules*
 - [ ] Every row is org-scoped (R6); a member reads and marks only their own notifications; another member's id answers
@@ -2580,8 +2600,9 @@ unlocks, shop and rankings" out of §10 (D140, D141 refined by D161). 2026-12-10
 early check-in rule (D180, PTS-04; details OQ-190 to OQ-193). 2026-12-11: a member-facing **Cookie rules** page is
 added from Ming's idea (PTS-13, D185; details OQ-205 to OQ-211), and a **cookie celebration** pop-up when a member
 has just been credited cookies (PTS-14, Ming 2026-12-11: design B, marker in the browser; details OQ-212 to OQ-215).
-In this section "points" is the code and
-data name; every screen and notification says cookies.
+2026-12-16: cookies get a third sink, the
+**SiLoteri** lottery (GAM, D210); its ledger sources are excluded from earned totals and the ranking (PTS-01, PTS-08).
+In this section "points" is the code and data name; every screen and notification says cookies.
 
 *Problem.* Company tasks that keep the office running (returning devices on time, keeping a profile complete, joining
 a survey, helping a colleague) are invisible and unrewarded, so they slip. PTS rewards them with points in a light,
@@ -2605,7 +2626,8 @@ mission completion per mission, kudos sent per week. No new analytics screen is 
   reports. The UI says so on the Points page and on the Admin settings page.
 - Append-only ledger (§4 PointsLedger): no balance column; corrections are negative `reversal` rows; spend balance =
   sum of all rows; earned = sum of every row except spends and their refunds (`purchase` and the PTS-12 music rows,
-  Ming 2026-12-10).
+  Ming 2026-12-10) and the SiLoteri rows (`lottery_ticket`, `lottery_prize`; GAM-03, OQ-272): luck
+  never counts as earned and never moves the ranking.
 - Auth refusals only from the auth wrapper; domain refusals 409/422 (R7). Every write that pays or spends runs in one
   transaction with its domain change, and every paying event is idempotent through unique (org, member, source, ref),
   so an `apiFetch` re-send never pays twice.
@@ -2633,7 +2655,7 @@ header balance; it does not depend on PTS-13.
   the browser (UUID) and stored as the row's `ref`. A repeat with the same id (the `apiFetch` re-send after 401/403,
   a double click) writes nothing new and returns the first result (D168).
 - [ ] Balances are computed on read: spend balance (all rows), earned this month and earned all time (all rows except
-  `purchase` and the PTS-12 music spend and refund rows), inside the token's org only. A reversal counts in the month of the row it reverses (OQ-149).
+  `purchase`, the PTS-12 music spend and refund rows and the GAM-03 SiLoteri rows), inside the token's org only. A reversal counts in the month of the row it reverses (OQ-149).
 - [ ] Every paying or spending path writes its ledger row in the same transaction as its domain change (SYS-02).
   Spending locks the member's row so two parallel purchases cannot overspend.
 - [ ] Unit tests cover the balance and month sums, the reversal month rule and the idempotency key per source.
@@ -2662,7 +2684,7 @@ header balance; it does not depend on PTS-13.
   per-grant cap and no weekly budget (OQ-136).
 - [ ] Grants are whole positive numbers. Taking points away is done only by an Admin **reversing** one ledger row
   (whole row, reason required), which writes a negative `reversal` row; purchases are never reversed (music spends
-  and refunds: OQ-204) and a reversal
+  and refunds: OQ-204; SiLoteri rows: OQ-273, default never) and a reversal
   may leave the spend balance below zero (OQ-149).
 - [ ] Each grant and reversal writes an audit row (SYS-03) and notifies the member (NTF-01, OQ-142).
 
@@ -2699,7 +2721,11 @@ header balance; it does not depend on PTS-13.
   rules** ("How to earn and spend", cookie sprite); they replace the former "Monthly ranking" text link.
 - [ ] History, newest first, paged: date (UTC+7; `checkin` and `checkin_early` rows show the work date only), cookies (+/−), source
   label, reason, and who granted (for grants, missions and kudos; never who skipped, for a PTS-12 refund). Every tier
-  sees only their own history.
+  sees only their own history. SiLoteri rows (GAM-03) read "SiLoteri ticket 472 · draw #12", "SiLoteri prize · draw
+  #12".
+- [ ] While SiLoteri is on (GAM-01), or the member has tickets in a draw still pending after it was switched off,
+  the tab shows a read-only SiLoteri section (GAM-05; Ming 2026-12-16: "chỉ xem"):
+  no buying there.
 - [ ] An Admin opens any member's points history and balance in their org (from the member page) and reverses a row
   there (PTS-03). A Manager sees only the grants and mission approvals they made (OQ-144).
 - [ ] A Manager+ grants from the member page (or member card) with a dialog showing their remaining weekly budget ("Remaining this week").
@@ -2739,8 +2765,8 @@ header balance; it does not depend on PTS-13.
 
 **PTS-08 Monthly ranking and own cross-org total** (P4; D141, D161)
 - [ ] A Ranking view (from the Points tab and the Missions list) shows, inside the token's org only, the top 10
-  members by points **earned** in the current UTC+7 calendar month (spending never lowers rank and a PTS-12 refund
-  never raises it), and the viewer's
+  members by points **earned** in the current UTC+7 calendar month (spending never lowers rank, and neither a PTS-12
+  refund nor a SiLoteri prize (GAM-03, OQ-272) raises it), and the viewer's
   own rank and points even outside the top 10. Rows: rank, pixel head, display name, cookies earned (D179). Ties share a rank and are
   ordered by display name. Members with 0 earned, deactivated members, super-admin accounts and Admins
   (`members.tier = admin`, D187) are not listed; an Admin viewer sees the list without an own-rank row. The
@@ -2919,6 +2945,8 @@ and Admin grant limits are left out, OQ-207), the open missions list (PTS-06) an
     "unlocks are permanent and final", with a link to the character picker (My Portal → Profile, POR-06) (OQ-211).
   - When every music price is 0 the music rows read "free"; when no wardrobe item is priced the row says "All
     wardrobe items are free".
+  - *SiLoteri* (GAM-03, D210; OQ-276): while the lottery is on, "SiLoteri ticket at the kiosk", the ticket price, "a
+    draw every N hours; the jackpot is shared by the winners". Read from the public lottery settings (GAM-01).
 - [ ] **Fair play.** The page ends with the PTS-10 line ("Cookies are for fun and are never used to evaluate your
   work"), "Cookies cannot be bought, sold or given away from your balance", and the OQ-188 browser-cookie note.
 - [ ] **Fresh values.** Values are read when the page opens (no-store, as the settings route); an Admin change shows
@@ -2970,7 +2998,8 @@ check-in time; it shows only the member's own rows, to the member.
   early check-in (`checkin`, `checkin_early`), device returned on time, profile complete (PTS-04), kudos (PTS-07),
   grants (PTS-03) and mission approvals (PTS-06). Never a debit or a correction: no `purchase`, no music spend, no
   `reversal`, and a credit that is already reversed when it is read is skipped. Music refunds per OQ-212 (default:
-  not celebrated).
+  not celebrated). A SiLoteri prize (`lottery_prize`, GAM-06, D210) is celebrated with the line "SiLoteri draw #12
+  won +1,234"; SiLoteri tickets are not (OQ-266).
 - [ ] **Marker** (decision 2). The browser keeps one marker per (account `sub`, org id) in localStorage: the id of
   the newest own history row already handled. It holds only that opaque id (no amounts, names or reasons) and
   survives sign-out (it is per account). Every row newer than the marker is handled once: celebrated if it qualifies,
@@ -3043,6 +3072,214 @@ check-in time; it shows only the member's own rows, to the member.
 - *Out of scope:* a server-side "celebrated" flag or cross-device sync (decision 2), celebrating debits or reversals,
   sounds, a member setting to turn the celebration off, celebrating for other members (no
   public feed, OQ-145), Admin configuration of the effect, and any new API or migration.
+
+### GAM — Games (paid in cookies)
+
+**Status: shaped with Ming, 2026-12-16 (D210); details OQ-257 to OQ-279 opened with PM defaults; OQ-258, OQ-263,
+OQ-271 and OQ-274 answered the same day (D210, amended), plus a jackpot ceiling of 99,999,999; the rest stay open.** A new feature area
+for small games on the office map, paid in cookies (PTS). The first game is **SiLoteri**, a three-digit lottery with an
+org-wide jackpot and one kiosk on the map. Game settings live on one Admin page, Configurations → **Gaming** (SHL-05).
+
+*Problem.* Cookies pile up: PTS has few sinks (wardrobe shop, pets, lounge music) and nothing a member does together
+with colleagues on the map at a fixed moment. Ming's idea (2026-12-16): a lottery "làm theo kiểu vietlot, nhưng chỉ
+chơi 3 con số tức là 000-999", played at a shared machine on the map, gives the map a regular shared moment (the draw)
+and cookies a playful use.
+
+*Success signal* (checked by hand, no new analytics, §9): after a month with SiLoteri on, members buy tickets in most
+draws; people gather near the kiosk at draw times; no reports that the game feels unfair or that cookies became
+worthless (watch the seed inflation, OQ-258).
+
+*Decided by Ming (2026-12-16, D210):*
+1. A ticket is one three-digit number 000–999, picked or random ("chỉ chơi 3 con số tức là 000-999").
+2. A draw every 4 hours by default ("Mỗi 4 giờ sẽ có 1 lượt sổ số"); Admin-configurable.
+3. Starting jackpot 1000 cookies by default ("Số cookie ban đầu sẽ là 1000cookie"); Admin-configurable.
+4. Ticket price 10 cookies by default ("Mỗi vé là 10 cookie"); Admin-configurable.
+5. Ticket revenue is added to the jackpot, which rolls over when nobody wins ("Số tiền thường cộng dồn sau mỗi lần
+   quay thưởng").
+6. After a win the jackpot resets to the starting jackpot ("Nếu có người trúng thì giải thưởng reset lại
+   1000cookie").
+7. Several winners split equally ("Nếu có hơn 1 người trúng thì sẽ chia đều giải.").
+8. One kiosk for the whole org ("1 máy chung cho cả org"); the jackpot is org-wide.
+9. Buying requires the member's own character near the kiosk; only then the Buy button shows ("bắt buộc. đứng gần sẽ
+   hiện nút mua").
+10. My Portal → Cookies shows SiLoteri read-only ("chỉ xem").
+11. With no kiosk placed, the lottery still runs when enabled but nobody can buy; the Admin page says so ("đúng").
+12. A Configurations sub-entry **Gaming** with a first section SiLoteri: draw interval, ticket price, default
+    jackpot ("Thêm 1 submenu nằm trong configuration tên là Gaming. Trong page này cho config rule hoặc các giá trị
+    khác của game. Đầu tiên là vé số đặt lên SiLoteri. Cho phép config thời gian cách nhau mỗi lần quay số. Config giá
+    vé, config default giải thưởng").
+13. Map presentation (Claude's proposal, accepted as the shape): GAM-04 below; phase 2 items in §10.
+
+*Constraints for every GAM requirement.*
+- **No money, ever.** SiLoteri is played only with cookies, which have no cash value and cannot be bought, sold or
+  moved between members (PTS). There are no prizes other than cookies, no real-money stakes, no external payment, and
+  no real lottery data: simap never fetches Vietlott or any other real draw result. The UI says "Just for fun. Cookies
+  have no cash value."
+- **Points rule and R6.** Every lottery row has `org_id` and every read and write is scoped by the token's `org` (D161);
+  each org has its own settings, draws, jackpot and kiosk. Another org's draw, ticket or room answers 404.
+- **R7.** Auth refusals only from the auth wrapper, before any ledger or ticket write; domain refusals 409/422.
+- **PTS-10 applies.** SiLoteri is never used for evaluation and is not on the Dashboard, in exports or in audit `meta`
+  beyond ids and amounts. No screen lists who played, who lost or how many tickets anyone bought; only the winners
+  of a settled draw may be named (OQ-265).
+- **Points off ⇒ SiLoteri off** (OQ-263, answered D210): off stops new purchases only; draws that already have
+  tickets still settle and pay (GAM-02). Nothing is cancelled or refunded. Super-admin grant accounts (D86) have no member row: they configure and view
+  but never buy or win.
+- Management screens use the clean UI kit (D52); the kiosk panel may use pixel styling like the music panel. Words in
+  `src/ui/copy/gaming.ts` and `src/ui/copy/lottery.ts` (D36), cookie wording and icon per PTS-11.
+
+*Phases.* P1: GAM-01 to GAM-07. Phase 2 (§10, needs Ming's go): a hand-held ticket prop (VIS-01 hand slot), a walking
+ticket-seller NPC, sounds. SiLoteri needs PTS-01 to PTS-05, PRE-09 and the LAY-07 catalog; it comes after SIM-213.
+
+**GAM-01 Configurations → Gaming (Admin)** (D210 decision 12)
+- [ ] An Admin page (clean UI kit) at Configurations → **Gaming** (SHL-05, after Cookies). Managers and Users do not see
+  the entry; the API refuses their writes (403 from the auth wrapper, R7) and their reads of Admin-only fields.
+- [ ] Section **SiLoteri** with: an on/off switch (default **off**, no row = off; OQ-263), **draw interval** (1, 2, 3,
+  4, 6, 8, 12 or 24 hours, default 4; draws on slots aligned to 00:00 UTC+7, OQ-267), **ticket price** (default 10),
+  **starting jackpot** (default 1000), **tickets per member per draw** (default 10, OQ-257) and **show winner names**
+  (default on, OQ-265). Ranges per OQ-277; anything else 422 `invalid_settings` with the field.
+- [ ] While points are off (PTS-02) the switch is disabled with "Turn cookies on first" and a link to Configurations
+  → Cookies.
+- [ ] **Changes apply from the next draw** (OQ-268): each draw copies price and cap when it opens; a saved change
+  applies to draws opened after the save. A new interval sets the time of the next draw to open (the first aligned slot
+  of the new interval after the current draw time); the open draw keeps its time. A new starting jackpot applies at the
+  next reset (first enable, or the draw after a win). "Show winner names" applies at once (display only). The page
+  says "Changes apply from the next draw" under the Save button.
+- [ ] **Status block** (read-only): current draw no., draw time (UTC+7), current jackpot, number of tickets sold in the
+  open draw (a count only, no names or numbers), and where the kiosk is ("Kiosk in C302") or the hint **"No SiLoteri
+  kiosk is placed. Members cannot buy tickets until you place one in a room's layout"** with a link to the Rooms list
+  (D210 decision 11).
+- [ ] Turning SiLoteri **off** only stops new purchases (OQ-263, answered D210: no cancel, no refund). Every draw
+  that already has tickets still settles at its draw time and pays out normally (GAM-02); no new draw opens after it.
+  The carried jackpot is kept for a later re-enable. Turning points off does the same for SiLoteri. The page then
+  shows "SiLoteri is off. Draw #12 still settles at 16:00" while such a draw is pending.
+- [ ] Every save writes one audit row (SYS-03) with old and new values (OQ-279). Any member may read the public values
+  (on/off, interval, price, cap, show names) for the panel and the Cookie rules page.
+- [ ] Keyboard-operable, screen-reader labelled, works at 390 px.
+
+**GAM-02 SiLoteri draws and jackpot** (D210 decisions 2, 3, 5, 6, 7)
+- [ ] **Schedule.** While enabled, the org has one draw open for sales. Draw times are aligned slots of the draw
+  interval counted from 00:00 UTC+7 (every 4 hours: 00:00, 04:00, 08:00, 12:00, 16:00, 20:00). On enable the first draw
+  time is the first slot more than 5 minutes away (OQ-261). Sales close **5 minutes** before the draw time
+  (OQ-261); at that moment the next draw opens for sales, so a purchase after the close goes to the next draw.
+- [ ] **Fairness by commit-reveal** (OQ-262). When a draw opens the server picks its number with a cryptographic random
+  generator (uniform 000–999) and a random salt, stores both, and publishes only the commitment
+  SHA-256(`<org id>:<draw no.>:<number as 3 digits>:<salt hex>`). At draw time the number and salt are revealed with
+  the result, and the panel shows how to check the hash. Nobody, Admins included, can read the number before draw time
+  through simap; the drawn number never depends on the tickets sold.
+- [ ] **Jackpot.** jackpot = carry in + the seed added (starting jackpot, only for the first draw after enabling and the
+  draw after a win) + every active ticket's price paid in the draw. With no winning ticket the whole jackpot carries
+  into the next draw. With winning tickets (tickets whose number equals the drawn number), each gets
+  floor(jackpot ÷ winning tickets) as one `lottery_prize` ledger row per winner (ref = draw id), the remainder carries
+  into the next draw, and the next draw adds the seed again (OQ-259, OQ-260). The seed is not a ledger row of its own:
+  cookies enter balances only through the prize rows (OQ-258, answered D210).
+- [ ] **Jackpot ceiling** (D210, Ming 2026-12-16: "trần là 99999999"). The jackpot never exceeds **99,999,999**
+  cookies: every jackpot value (carry in, seed plus remainder, the draw's jackpot and the carried jackpot) is capped
+  there. Once the jackpot is at the ceiling, ticket revenue no longer adds to it: tickets still sell at full price, and
+  the part of the revenue above the ceiling is not carried anywhere (those cookies are simply spent). The ceiling is a
+  constant in code, not an Admin setting. Every amount (price, starting jackpot, jackpot, prize, ledger `amount`)
+  then fits the ledger's 32-bit `integer` type (max 2,147,483,647), so no column needs `bigint`.
+- [ ] **Settlement without a scheduler** (OQ-262). simap has no cron or job runner (NTF-01, PRE and chat retention all
+  work "no cron, no background job"; the only timers are in-memory sweeps of PRE-09 positions and emotes). A draw is
+  settled lazily by the first request that sees it past its draw time: any SiLoteri read or write, the Gaming page,
+  and the own balance read (`GET /api/points/me`, BUG-024). Browsers showing the kiosk or a SiLoteri view call at the
+  countdown's end, so the result shows on time while anyone is looking. Missed draws settle in order in one pass
+  (a draw with no tickets settles with no winner). Settlement runs under a per-org lock in one transaction with its
+  prize rows, ticket statuses, notifications (GAM-06) and the next draw's opening; it is idempotent (a draw settles
+  once) and sends a data-free `lottery` signal (D93) so viewers re-read.
+- [ ] **Off** (OQ-263, answered D210: "chọn kiến trúc sư"). Disabling SiLoteri or points stops new purchases only.
+  Draws that already have tickets settle at their draw time and pay out normally; settlement keeps working while off
+  (the same triggers above; the SiLoteri reads stay available) and writes prize rows even while points are off, as
+  the one exception to PTS-02 "points off stops every earning path" (the cookies were spent while points were on).
+  After the last such draw no new draw opens until SiLoteri is on again; re-enabling opens a draw at the first slot
+  more than 5 minutes away, with the carried jackpot and no new seed unless the last draw was won. Nothing is ever
+  cancelled or refunded.
+- [ ] **Deactivated members** (OQ-274, answered D210: "kiến trúc sư"). Tickets of a member deactivated after buying
+  still play; a winning one is paid to their ledger like any other (the ledger takes rows for any member of the org).
+  No refund.
+- [ ] **Tests.** Unit tests (pure lib) for slot alignment per interval and across UTC+7 midnight, the sales-close
+  boundary, the commitment format, jackpot carry, seed after a win and on first enable, the split floor and remainder,
+  the 99,999,999 ceiling (revenue above it dropped, seed plus remainder capped), catch-up of several missed draws, and
+  settlement after SiLoteri or points were switched off. DB tests for one settlement under two parallel requests.
+
+**GAM-03 Buying tickets at the kiosk** (D210 decisions 1, 4, 9)
+- [ ] **Where.** A member buys only at the kiosk: they need an active check-in in the kiosk's room (PRE-03) and their
+  own character within **2 tiles** of the kiosk (OQ-275), measured from their PRE-09 position, else their checked-in
+  seat spot, to the kiosk's tile, as the server sees it (in-memory positions, PRE-09). The Buy button shows only then;
+  the server checks again on every buy. Refusals in order: no placed kiosk or kiosk room disabled 409 `no_kiosk`; no
+  active check-in 409 `not_checked_in`; another room 422 `not_checked_in_here`; too far 422 `too_far`.
+- [ ] **What.** One request buys 1 to cap tickets for the open draw: a list of three-digit numbers (000–999), each typed
+  or filled by **Random** in the browser (a random number the member does not already hold in this draw). A number
+  the member already holds in this draw is refused (422 `number_taken`); more than the member's remaining cap 422
+  `ticket_cap` with the remaining count (OQ-257). Other members may hold the same number.
+- [ ] **Pay.** Price × tickets is spent in one transaction that locks the member's row (PTS-01): one `lottery_ticket`
+  ledger row (−price paid, ref = ticket id) and one ticket row per number. A short balance is 422 `not_enough_points`.
+  SiLoteri off 409 `lottery_off`; points off 409 `points_off`; sales closed for the draw named in the request 409
+  `draw_closed` with the next draw (the browser re-asks for the next draw; nothing is charged).
+- [ ] **Idempotent** (D168). The request carries a browser request id; a re-send with the same id writes nothing new
+  and returns the first result.
+- [ ] **Not a limit spend.** Ticket spends and prizes count toward no weekly or monthly limit (kudos budget, pair
+  limit, Manager budget, D209); a prize is not a grant (OQ-269). Ticket and prize rows count in the spend
+  balance only, never in earned totals or the ranking (PTS-01, PTS-08, OQ-272), and are never reversed (OQ-273).
+- [ ] **Who.** Every active member of every tier, Admins included (OQ-264). Super-admin grant accounts cannot buy (422
+  `not_allowed`).
+- [ ] **Privacy.** A member sees only their own tickets. Nobody else (Admins included) sees which numbers anyone bought
+  or how many; the Gaming page shows only the open draw's ticket count.
+- [ ] **Tests.** Unit and DB tests: proximity in and out, every refusal above, cap and duplicate number, parallel buys
+  not overspending, request-id re-send charging once, the R6 rule (another org's draw 404).
+
+**GAM-04 SiLoteri kiosk on the map** (D210 decision 8; presentation accepted as the shape)
+- [ ] **Fixture.** `kiosk.lottery`, one per org (LAY-07 *SiLoteri kiosk*, 422 `kiosk_limit`). Art drawn by Claude to
+  the sprite style guide and reviewed by Ming (D138); a square placeholder until it exists.
+- [ ] **Living kiosk.** On the check-in view and room maps a code-drawn LED on the kiosk shows the jackpot (compact,
+  e.g. "1.2K") and the time to the draw, alternating; its lights blink faster in the last 5 minutes (VIS-05 furniture
+  state, at most 8 fps, stopped while the tab is hidden). Reduced motion: static LED and lights. SiLoteri off: while a
+  draw with tickets is still pending the LED keeps its countdown and the panel says "No new tickets. Draw #12 still
+  settles at 16:00"; after it the LED is dark and the panel says "SiLoteri is closed".
+- [ ] **Open.** Clicking or keyboard-activating the kiosk opens the SiLoteri panel (GAM-05) for anyone viewing the room,
+  checked in or not, as the jukebox does (PRE-14). It never moves the character; walking there is PRE-09.
+- [ ] **Buying pose.** While the member's own panel is open in buy mode their own character faces the kiosk in their own
+  browser. Other viewers never see the numbers being bought.
+- [ ] **Draw moment.** Everyone viewing the kiosk's room at draw time sees three rolling digits above the kiosk stop one
+  by one over 3–5 s, then a bubble "Draw #12: 4 7 2" for a few seconds. Viewers who arrive later see the last result in
+  the panel only. Reduced motion: the bubble appears at once without rolling.
+- [ ] **Winner moment.** When names are shown (OQ-265) and a winner's character is in that room, the character gets a
+  short pixel confetti burst and a bubble "+1,234 cookies!"; with names hidden there is no character effect, only "1
+  winner" in the result bubble. The LED then shows the reset jackpot; with no winner it counts up to the rolled-over
+  amount. Reduced motion: no confetti and no count-up.
+- [ ] Performance: the VIS-05 bar holds (8 walkers plus ambient animation).
+
+**GAM-05 SiLoteri panel and My Portal section** (D210 decisions 9, 10)
+- [ ] **Panel** (from the kiosk): jackpot, draw no. and draw time (UTC+7) with a live countdown, ticket price, the open
+  draw's commitment hash, "my tickets this draw" (members only), and the last 10 results (draw no., time, number,
+  winning ticket count, prize per winner, winner names when shown; OQ-278). Each settled result can expand to its
+  number, salt and hash with a one-line "how to check" (OQ-262).
+- [ ] **Buy** in the panel only when GAM-03 *Where* holds: number fields (three digits, leading zeros kept),
+  **Random**, the total in cookies and the member's balance, disabled with a reason when short, over the cap or during
+  sales close. Away from the kiosk the panel shows "Walk up to the kiosk to buy" instead of the Buy area.
+- [ ] **My Portal → Cookies** (Ming: "chỉ xem"): while SiLoteri is on, or the member holds tickets in a draw that is
+  still pending after it was switched off, a read-only SiLoteri card with the jackpot,
+  next draw time and countdown, my tickets this draw, and my last results; a link "Go to the kiosk" opens the check-in
+  view of the kiosk's room when one is placed. No Buy control there.
+- [ ] Copy says "Just for fun. Cookies have no cash value." on the panel and the card. Keyboard-operable,
+  screen-reader labelled (the countdown is not announced every second; the result is announced once), works at 390 px.
+
+**GAM-06 Results: notifications and celebration** (D210)
+- [ ] NTF-01 *SiLoteri result*: one per ticket holder per draw, win or no win (OQ-271, answered D210).
+- [ ] A winner's `lottery_prize` row is celebrated by PTS-14 (OQ-266) on their next check.
+- [ ] Winner names appear only on the kiosk bubble, the panel results and the winner's own notification, and only
+  while "show winner names" is on; there is never a list of losers or of players.
+
+**GAM-07 Fairness and privacy** (every phase; PTS-10)
+- [ ] The drawn number comes only from the server's cryptographic random generator at draw opening; no Admin control
+  picks, re-rolls or triggers a draw early. Settings changes never touch an open draw's price, cap or time (GAM-01).
+- [ ] The drawn number and salt are never in logs, audit, API answers or signals before draw time.
+- [ ] Draws and tickets are not audited one by one (the draw rows and the ledger are the record); settings changes
+  are (OQ-279).
+- [ ] Unit tests cover that the API never returns an unrevealed number, and the R6 rule on every endpoint.
+
+*Out of scope (GAM P1):* other games, bigger number ranges or several prize tiers, buying away from the kiosk or from
+My Portal, ticket gifting or trading, Admin manual draws, a public player list, sounds, phase 2 items (§10), and
+anything involving money or real lottery data.
 
 ### v1 done means
 - Every acceptance criterion above passes, except those waiting on an open question that Ming has deferred.
@@ -3153,6 +3390,8 @@ check-in time; it shows only the member's own rows, to the member.
 - For points (PTS, D160): buying points with money or turning them into money; moving points between members or
   between orgs; ranking across orgs; using points, kudos or ranks for performance evaluation, reports or exports; an
   in-app survey builder (missions link to external forms, D165); streaks or attendance-based badges.
+- For games (GAM, D210): any real money, payment, cash-value prize or prize other than cookies; real lottery results
+  or any external lottery data; buying lottery tickets away from the kiosk; a list of players or losers.
 - For music (PRE-13 to PRE-15, D173): streaming services or links (Spotify, YouTube, radio URLs), downloading audio
   from YouTube or any URL on the server (D177: YouTube ToS and copyright, risk to the shared Drive), member uploads
   outside a lounge they are checked in to (D177), voice or calls, sound effects for emotes, chat or other events, and any listening history, play counts or reports.
@@ -3194,6 +3433,9 @@ check-in time; it shows only the member's own rows, to the member.
   pets, pet sounds, pets off the room maps (Online cards, chat avatars: OQ-255), and pet positions shared through the
   server. VIS-08 phase 2 (hearts on click, Admin-uploaded pets) is approved (Ming, 2026-12-16) and waits for its
   tickets.
+- Game extras beyond GAM P1 (D210), each needing Ming's go: SiLoteri phase 2 — a hand-held ticket prop (VIS-01 hand
+  slot, with the status hand props of D156), a walking ticket-seller NPC, and draw sounds (sounds also need a D157
+  amendment); more games as sections of Configurations → Gaming; more kiosks per org.
 - Drawing the remaining code-drawn furniture placeholders (rack server, phone, PC, dual monitor, whiteboard, glass
   partition, stairs, elevator, bookshelf, floor lamp, `desk.pair`, keyboard, mouse): OQ-99.
 - Seasonal decorations on top of SHL-04 colour themes (Ming, 2026-12-06: out of SHL-04 scope, he tickets them later):
@@ -4236,12 +4478,114 @@ by Ming 2026-12-14 (D203).
   (`pet.cat_black`), "Shiba" (`pet.shiba`), "Corgi" (`pet.corgi`), in that order, visible, 500 cookies each (D208).
   Alternative: other breeds or more pets in the starter set (each adds about 16 frames of drawing and one Ming review).
 
-New questions get the next free number (OQ-257).
+**SiLoteri (GAM, D210; opened 2026-12-16 with PM defaults; OQ-258, OQ-263, OQ-271 and OQ-274 answered the same day,
+the rest not yet confirmed by Ming)**
+
+- **OQ-257 Ticket cap.** Default: at most 10 tickets per member per draw, and a member holds each number at most once
+  per draw; the Admin sets the cap (1–100) on Configurations → Gaming. Stops one member from buying all 1,000 numbers
+  for a sure win when the jackpot is high. Alternative: no cap (only the balance limits), or a fixed cap.
+  *Blocks: the schema and buy tickets.*
+- **OQ-258 Where the starting jackpot comes from.** *Answered 2026-12-16 (Ming: "ok", D210): the default (default
+  1000, Admin 0–100,000).* Default: it is not a ledger row of its own (ledger rows belong to a
+  member; a "lottery seed" row would need a system account and would break "spend balance = sum of member rows"). The
+  draw records the seed added; the cookies enter balances only as the winners' prize rows. The Admin may set it to 0
+  (the jackpot is then ticket revenue only, a pure pool). Trade-off to note: every win mints up to the seed (1000 by
+  default, two pets' worth, against 2–5 cookies a day from check-ins), so the shop prices lose weight over time;
+  Ming may prefer a lower default. Alternative: a system-owned seed row (needs a nullable member, schema change to
+  PTS-01). *Blocks: the schema and engine tickets.*
+- **OQ-259 Split per ticket or per member.** Default: per winning ticket. Under OQ-257 a member holds a number at most
+  once, so each winner has exactly one winning ticket and per ticket equals per member. Alternative: per member
+  (only differs if OQ-257 changes). *Blocks: the engine ticket.*
+- **OQ-260 Uneven split.** Default: each winner gets floor(jackpot ÷ winners); the remainder carries into the next
+  jackpot (on top of the seed). Alternative: round the remainder away (lost) or give it to the first buyer.
+  *Blocks: the engine ticket.*
+- **OQ-261 Sales close.** Default: sales close 5 minutes before the draw (fixed, not an Admin setting); at that moment
+  the next draw opens, so a later purchase goes to the next draw. On enable the first draw is the first slot more than
+  5 minutes away. Alternative: Buy disabled until the draw settles; or an Admin-set close window. *Blocks: the engine
+  and panel tickets.*
+- **OQ-262 Fairness and settlement.** Default: commit-reveal (SHA-256 commitment over org id, draw no., number and salt,
+  published at opening, revealed at draw time), number and salt from Node's crypto RNG; no real lottery results
+  fetched. simap has **no scheduler**: every time-based rule today is evaluated on request ("no cron, no background
+  job" in NTF-01, PRE and chat retention; the only timers are unref'd in-memory sweeps for PRE-09 positions and
+  emotes, which do not survive a restart and run per process). So draws settle lazily on the first SiLoteri read or
+  write, the Gaming page, or the own balance read after draw time, plus the countdown-end call from any browser
+  showing SiLoteri; missed draws settle in order. Result: with nobody online, a winner's prize and notification arrive
+  when someone next opens simap; the number itself was fixed at opening, so a late settlement cannot change it.
+  Alternative: an in-process timer per org (lost on restart, needs a leader with several instances) or an external
+  cron calling a protected route (new infra, High path). *Blocks: the engine ticket.*
+- **OQ-263 Default state and switching off.** *Answered 2026-12-16 (Ming: "chọn kiến trúc sư", D210): the
+  architect's option, not the PM default. Off by default; points off ⇒ SiLoteri off; switching either off only stops
+  new purchases; a draw that already has tickets still settles at its draw time and pays out normally (prize rows are
+  written even while points are off); no cancel, no refund, no cancel notification; the carried jackpot is kept for a
+  re-enable.* Former PM default (not taken): off for every org; points off ⇒ SiLoteri off. Switching either
+  off cancels the open draw(s) and refunds every active ticket at its price paid, in the same transaction, with one
+  cancel notification per holder; the carried jackpot is kept for a later re-enable. Alternative: freeze the open draw
+  and settle it when turned back on; or reset the jackpot to the seed on re-enable. *Blocks: the settings and engine
+  tickets.*
+- **OQ-264 Who plays.** Default: every active member of every tier, Admins included (prizes never count in the ranking,
+  OQ-272, so the D187 Admin exclusion is not needed). D86 super-admin accounts never play. Alternative: Admins cannot
+  play (they configure the game). *Blocks: the buy ticket.*
+- **OQ-265 Winner names.** Default: winner display names shown on the kiosk bubble, the panel results and in the
+  winner's own notification; the Admin can hide names ("show winner names", default on), then results show only the
+  winner count. Never a list of losers or players. Alternative: names always hidden. *Blocks: the panel and
+  presentation tickets.*
+- **OQ-266 Celebration.** Default: a prize gets the PTS-14 pop-up and, in phase 1, a confetti burst on the winner's
+  character in the kiosk room (GAM-04); tickets are not celebrated. Alternative: map confetti in phase 2.
+  *Blocks: the results ticket.*
+- **OQ-267 Allowed intervals.** Default: 1, 2, 3, 4, 6, 8, 12 or 24 hours (the divisors of 24), slots aligned to 00:00
+  UTC+7, so draw times are the same every day (D35). Alternative: any 1–24 h, aligned to the enable time.
+  *Blocks: the settings and engine tickets.*
+- **OQ-268 Settings changes and the open draw.** Default: a draw copies price and cap when it opens and keeps them; a
+  change applies to draws opened after the save; a new interval moves the next draw's opening to the first slot of the
+  new interval after the current draw time; a new starting jackpot applies at the next reset; "show names" applies at
+  once. Alternative: changes apply at once and refund tickets bought at the old price. *Blocks: the settings and engine
+  tickets.*
+- **OQ-269 Weekly limits.** Default: ticket spends and prizes count toward no limit (kudos weekly budget, pair limit,
+  Manager weekly budget, D209); a prize is not a grant. Alternative: a weekly SiLoteri spending cap per member.
+  *Blocks: the buy ticket.*
+- **OQ-270 Kiosk count rule.** Default: one `kiosk.lottery` per org: a layout save that would leave two placed anywhere
+  in the org is 422 `kiosk_limit` (checked in the save transaction, backed by a DB partial unique index on placed
+  kiosk fixtures per org, so two Admins saving two rooms at once cannot both win). A disabled room keeps its kiosk
+  placed but nobody can buy (409 `no_kiosk`, panel "The SiLoteri kiosk is closed"); a deleted room loses it; draws go
+  on in both cases. The AI layout generator (LAY-08) never places one; hiding the item in the palette follows the
+  usual LAY-07 rule (a placed kiosk keeps working). Alternative: one per room with a shared jackpot. *Blocks: the schema and layout
+  tickets.*
+- **OQ-271 Who gets result notifications.** *Answered 2026-12-16 (Ming: "ok", D210): the default.* Default: every member who held a ticket in the draw gets one NTF-01 for it
+  (win or "no win this time"). With a 4-hour interval that is up to 6 a day for a regular player. Alternative: winners
+  only. *Blocks: the results ticket.*
+- **OQ-272 Earned totals.** Default: `lottery_ticket` and `lottery_prize` count in the spend balance
+  only, never in earned this month, earned all time, the cross-org earned total or the ranking (luck should not top a
+  ranking built for company tasks). Alternative: prizes count as earned. *Blocks: the schema ticket (balance sums).*
+- **OQ-273 Reversing lottery rows.** Default: never (like `purchase`); a mistake is fixed with a grant (PTS-03).
+  Alternative: an Admin may reverse a prize row. *Blocks: the schema ticket.*
+- **OQ-274 Deactivated members.** *Answered 2026-12-16 (Ming: "kiến trúc sư", D210): the alternative, as the
+  architect recommended. A deactivated member's tickets still play and a winning one is paid to their ledger (the
+  ledger takes rows for any member of the org); no refunds.* Former PM default (not taken): at settlement, tickets of a member deactivated since buying are refunded and
+  never win. Alternative: they stay in and a prize is paid to the inactive member's ledger. *Blocks: the engine ticket.*
+- **OQ-275 How near is near.** Default: within 2 tiles in both axes (Chebyshev distance ≤ 2, a 5 × 5 area around the
+  kiosk) of the member's PRE-09 position, else their checked-in seat spot, in the kiosk's room, checked on the server
+  from the in-memory position. Alternative: 1 tile (adjacent only), or the PRE-14 jukebox distance rule. *Blocks: the
+  buy ticket.*
+- **OQ-276 Cookie rules page.** Default: while SiLoteri is on, PTS-13 "What costs cookies" lists the SiLoteri ticket
+  price and the interval. Alternative: leave PTS-13 unchanged. *Blocks: the results ticket.*
+- **OQ-277 Value ranges.** Default: ticket price 1–1000 (never 0: free tickets plus a seed would hand out cookies for
+  nothing); starting jackpot 0–100,000; cap 1–100. Out of range 422. Alternative: price 0 allowed. *Blocks: the
+  settings ticket.*
+- **OQ-278 Results shown.** Default: the panel shows the last 10 settled draws; My Portal shows the member's own tickets
+  of the open draw and their last 10 draws; settled draws are kept indefinitely. Alternative: a paged full results
+  history. *Blocks: the panel ticket.*
+- **OQ-279 Audit.** Default: settings saves are audited with old and new values (one row); draws, tickets and prizes
+  are not audited one by one (the draw rows and the ledger are the record, as PTS-04 and PTS-12). Alternative: one `lottery.draw_settled`
+  audit row per draw. *Blocks: the settings and engine tickets.*
+
+New questions get the next free number (OQ-280).
 
 ## 12. Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-16 | D210 amended with Ming's SiLoteri answers: OQ-258 "ok" (starting jackpot minted only through prize rows, default 1000, Admin 0–100,000); OQ-263 "chọn kiến trúc sư" (switching SiLoteri or points off only stops new purchases; a draw that already has tickets settles at its draw time and pays out normally, even with points off; no cancel, no refund); OQ-271 "ok" (every ticket holder gets the result notification); OQ-274 "kiến trúc sư" (a deactivated member's tickets still play and a win is paid; no refund). With no refund path left the `lottery_refund` ledger source is dropped (ledger sources: `lottery_ticket`, `lottery_prize`); the draw status `cancelled`, the ticket status `refunded` and the NTF-01 cancel notice are removed. New: jackpot ceiling 99,999,999 ("trần là 99999999"); at the ceiling ticket revenue no longer adds and the excess is not carried; every amount fits the ledger's `integer`. §4 Lottery rows and PointsLedger, NTF-01, PTS constraints, PTS-05, PTS-08, PTS-14, GAM status, constraints, GAM-01, GAM-02, GAM-03, GAM-04, GAM-05, GAM-06 and OQ-266, OQ-272, OQ-279 amended. Other SiLoteri OQs stay open with their defaults. |
+| 2026-12-16 | Ming's idea (brainstorm): **SiLoteri**, a cookie lottery on the map (D210). New §6 **GAM — Games**: GAM-01 Configurations → Gaming (Admin; first section SiLoteri: on/off (default off), draw interval (default 4 h, aligned to 00:00 UTC+7), ticket price (default 10), starting jackpot (default 1000), ticket cap, show winner names; changes apply from the next draw), GAM-02 draws and jackpot (one open draw, sales close 5 min before, commit-reveal with crypto RNG, revenue rolls over, reset to the starting jackpot after a win, equal split with remainder carried, lazy settlement with no scheduler), GAM-03 buying 000–999 tickets only near the kiosk (≤ 2 tiles, active check-in in its room; new ledger sources `lottery_ticket` / `lottery_prize` / `lottery_refund`, spend balance only), GAM-04 one `kiosk.lottery` fixture per org with LED, rolling-digit draw and winner confetti, GAM-05 kiosk panel and read-only My Portal section, GAM-06 NTF-01 results and PTS-14 prize celebration, GAM-07 fairness and privacy. No money, no non-cookie prizes, no real lottery data. §4 (LotterySettings, LotteryDraw, LotteryTicket rows; MapItem and PointsLedger notes), LAY-07 (*SiLoteri kiosk*), SHL-05 (Gaming sub-entry after Cookies), NTF-01, PTS intro, constraints, PTS-01, PTS-03, PTS-05, PTS-08, PTS-13, PTS-14, §9 and §10 (phase 2: hand-held ticket, seller NPC, sounds) amended. OQ-257 to OQ-279 opened with PM defaults. |
 | 2026-12-16 | Ming's idea (brainstorm): pets bought with cookies (D208, Ming: "thêm tính năng trang bị thú cưng dắt theo, mua bằng cookie"). New VIS-08 Pets: a pet is one fixed wardrobe item in a new optional slot `pet` (no species customisation, no clothes, never recolourable, name = item name set by the Admin); Claude draws the art in MetroCity style, Ming reviews every sheet (D138); 4 starter pets seeded per org by an expand-only migration at 500 cookies each (Admin may change or clear; free while points are off); bought through the PTS-09 Unlock flow, owned forever, hidden never deleted; one equipped pet under `pixel_look_v2.pet` (422 `item_locked` / `not_allowed` like other items). On the check-in map the pet follows its owner one tile behind along the PRE-07 / PRE-09 path, computed in the browser only (no sync, nothing stored, D78), rests beside the chair and sleeps with a code-drawn "zzz"; reduced motion = static sit frame. Also on room maps with presence and in the POR-06 picker; not on management screens (D52). Phase 2 approved for later tickets: hearts on click, Admin-uploaded pets (VIS-07-style template). §4 WardrobeItem, VIS-06, PTS-09, POR-06 and §10 amended. OQ-251 to OQ-256 opened with PM defaults (OQ-251 skipped). |
 | 2026-12-14 | Ming's idea (LAY-08 phase 3, chosen over "finish phase 2 only" and "one floor plan → many rooms"): "New room from floor plan" on `/rooms`, approved at the defaults (D203, Ming: "cách a. mặc định"; option A, suggest before create, over the architect's create-first option). One dialog: pick a PNG/JPEG and a prefilled prompt; `POST /api/rooms/plan-suggest` runs the phase 2 step 0–1 call with the image against a server-reserved room id, and the AI also suggests code and name (cleaned by the ROO-01 validators, a taken code flagged). The Admin confirms code, name, floor, description and size; `POST /api/rooms/from-plan` creates the room, grid size and plan image in one transaction (image never stored before; sha256 must match the run). Then the editor's SIM-119.6e Generate dialog continues at step 2 with the same run (unsaved draft, D110). Once created the room is kept on failure or cancel; no new rate limit (suggest = size check, D201); no new audit actions (`room.create` meta gains `source`, `runId`, size, `kept`); no migration, env or host. LAY-08 header, ROO-01, §4 AiLayoutRun and Room plan image rows, SYS-03 and §8 Config amended. Depends on SIM-119.6d and SIM-119.6e. OQ-240 to OQ-250 opened with PM defaults. |
 | 2026-12-13 | LAY-08 phase 2 (image input, D20, D121) scoped for SIM-119.6: one Admin-only plan image per room (static PNG/JPEG, browser downscale to ≤ 2,048 px, server ≤ 2 MB, metadata stripped), bytes in a Postgres `room_plan_image` table (D192 precedent), background in the layout editor only ("contain" on the grid, above the floor layer, per-room opacity default 40 %), optional AI input to steps 0–2 loaded server-side by version (409 `plan_image_changed`), Claude image blocks and Gemini `inlineData` through the existing adapters (new 422 `ai_image_unsupported`), runs record the image sha256 and size but never the bytes, set/remove audited. LAY-08 header, §4 AiLayoutRun and new Room plan image row, §8 Config amended. OQ-228 to OQ-239 opened with PM defaults and answered at their defaults by Ming the same day (D200). |

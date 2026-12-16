@@ -1,0 +1,48 @@
+# SIM-220: SiLoteri kiosk art and the draw moment on the map (GAM-04)
+
+| Field | Value |
+|---|---|
+| State | BACKLOG |
+| Priority | P3 |
+| Size | M |
+| Areas | ui, ux |
+| Gate | none |
+| Depends on | SIM-219 |
+| Needs Ming | — |
+| Attempts | 0 |
+| Created | 2026-12-16 |
+| Claimed by | — |
+| PR | — |
+
+## Goal
+The kiosk looks alive on the map: LED with jackpot and countdown, blinking lights, rolling digits at the draw and confetti for winners.
+
+## Scope reference
+Spec GAM (§6 Games, GAM-01..GAM-07), PTS amendments, LAY-07 *SiLoteri kiosk*, SHL-05 Gaming; D210 (amended 2026-12-16).
+
+## Scope
+- Claude-drawn kiosk sprite (D138) reviewed by Ming; code-drawn LED digits; lights near the draw.
+- Rolling-digit animation keyed by draw id (late viewers join mid-roll), result bubble, winner confetti and prize bubble when names are shown, jackpot count-up.
+- Reduced motion: static; within the VIS-05 performance bar; editor canvas static.
+
+## Out of scope
+- Hand-held ticket prop, ticket-seller NPC, sounds (§10).
+
+## Acceptance criteria
+- [ ] Every viewer of the kiosk's room sees the same result at the same draw.
+- [ ] Ming approves the kiosk art (recorded in the ticket).
+- [ ] Reduced motion shows no animation; performance bar holds.
+
+## Technical notes
+- —
+- Open questions with defaults: spec §11 OQ-257…OQ-279 (OQ-258, OQ-263, OQ-271, OQ-274 answered in D210).
+
+## Test plan
+- Unit: animation timing helpers.
+- Manual (Ming): art review; watch a draw.
+
+## Notes / answers from Ming
+- 2026-12-16 Ming answered OQ-258 "ok", OQ-263 "chọn kiến trúc sư", OQ-271 "ok", OQ-274 "kiến trúc sư", jackpot ceiling "trần là 99999999" (D210).
+
+## Handoff
+- 2026-12-16 — claude — BACKLOG; created from /idea GAM SiLoteri (D210).
