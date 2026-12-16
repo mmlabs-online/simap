@@ -408,6 +408,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-031 | EXPLAIN test in ranking.db.test.ts fails when Postgres picks another plan | MERGED | P2 | S | db | — | none | 2 | 2026-12-12 |
 | BUG-032 | Music lounge modal too narrow (rows wrap to 5–6 lines), no queue search | BACKLOG | P2 | S | ui, ux | — | none | 0 | 2026-12-16 |
 | BUG-033 | Map name-tag presence dot colours wrong (online should be green, away grey) | BACKLOG | P1 | XS | ui | — | none | 0 | 2026-12-16 |
+| SIM-213 | Cookie limits per week (pair limit, Manager budget) and no min/max on limit settings | BACKLOG | P2 | M | db, api, ui | — | plan-approval | 0 | 2026-12-16 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
