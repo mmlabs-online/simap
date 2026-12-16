@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
@@ -52,3 +52,6 @@ Manager+ see how seat occupancy changed over time on the Dashboard.
 - Implemented per plan (seat-usage chart card on the dashboard, Manager+). Review attempt 1 REWORK: request gate stayed closed after a StrictMode remount (dev only); fixed in rework 1 (gate created per mount, unit test). Round 2 PASS.
 - Checks: format, typecheck, layers 2366, 9712 tests, build green.
 - Agents: ux-architect 1, frontend-developer 1, planner 1, implementer 2, reviewer 2. Tokens ~0.42M (subagent totals). Reworks 1.
+
+### 2026-12-16 — batch 2026-12-16-1 — MERGED
+- PR [#479](https://github.com/mmlabs-online/simap/pull/479) squash-merged by the agent (medium, Merge approved D205).
