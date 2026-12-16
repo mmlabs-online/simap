@@ -351,7 +351,11 @@ describe("points notifications (SIM-146)", () => {
       const m = new RegExp(`${name} check \\(\\s*(?:kind|entity_type) in \\(([^)]*)\\)`).exec(sql);
       return [...(m?.[1] ?? "").matchAll(/'([^']+)'/g)].map((x) => x[1]).sort();
     };
-    expect(list("notifications_kind_check")).toEqual([...NOTIFICATION_KINDS].sort());
+    // `lottery_result` is allowed by the DB ahead of the TS list (SIM-214); the ticket that writes it adds it to
+    // NOTIFICATION_KINDS with copy and payload and removes this exemption.
+    const dbKinds = list("notifications_kind_check");
+    expect(dbKinds).toContain("lottery_result");
+    expect(dbKinds.filter((k) => k !== "lottery_result")).toEqual([...NOTIFICATION_KINDS].sort());
     expect(list("notifications_entity_type_check")).toEqual([...NOTIFICATION_ENTITY_TYPES].sort());
   });
 });

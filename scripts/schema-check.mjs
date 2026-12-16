@@ -272,7 +272,42 @@ try {
     ).length,
   };
 
-  const laterOnly = [...stage4Lines, ...stage5Lines, ...(await run())];
+  // Stage 6 (SIM-214): before the lottery schema; two orgs with the old seed, one with a name that clashes with the
+  // new kiosk row, and rows the previous image writes (an old-kind notification, a grant).
+  const LOTTERY_VERSION = "20261216110000";
+  const stage6Lines = [];
+  for (const f of (await readdir(dir)).filter((n) => n.endsWith(".sql") && n < LOTTERY_VERSION)) {
+    await copyFile(path.join(dir, f), path.join(stageDir, f));
+  }
+  stage6Lines.push(...(await run(stageDir)));
+  const kioskClashOrg = randomUUID();
+  const kioskPlainOrg = randomUUID();
+  const kioskOldIds = {};
+  for (const org of [kioskClashOrg, kioskPlainOrg]) {
+    const memberId = (
+      await c.query(
+        `insert into members (org_id, sub, email, display_name) values ($1, $2, 'kiosk@simap.example', 'Kiosk') returning id`,
+        [org, randomUUID()],
+      )
+    ).rows[0].id;
+    await c.query(
+      `insert into notifications (org_id, member_id, kind, entity_type, entity_id)
+       values ($1, $2, 'seat_assigned', 'seat', $3)`,
+      [org, memberId, randomUUID()],
+    );
+    await c.query(
+      `insert into points_ledger (org_id, member_id, amount, source, ref, reason, actor, earn_month)
+       values ($1, $2, 5, 'grant', 'stage6', 'because', 'system', '2000-01-01')`,
+      [org, memberId],
+    );
+    kioskOldIds[org] = memberId;
+  }
+  await c.query(
+    `update map_items set name = 'Kiosk  Lottery' where org_id = $1 and builtin_key = 'plant.small'`,
+    [kioskClashOrg],
+  );
+
+  const laterOnly = [...stage4Lines, ...stage5Lines, ...stage6Lines, ...(await run())];
   const later = [...stage2Lines, ...stage3Lines, ...laterOnly];
   check("1 stage 2 org was seeded with 53 map items", stage2Count === 53);
   check(
@@ -288,6 +323,10 @@ try {
     ["character_options", "wardrobe_items", "members_pixel_look_copy"].every((n) =>
       laterOnly.some((l) => l.includes(n)),
     ),
+  );
+  check(
+    "1 later run applies lottery_schema",
+    laterOnly.some((l) => l.includes("lottery_schema")),
   );
   check(
     "1 later run applies members_photo",
@@ -1112,21 +1151,21 @@ try {
   const catalogMarker = async (/** @type {string} */ org) =>
     (await rows("select 1 from map_item_catalogs where org_id = $1", [org])).length;
   check(
-    "11 orgs seeded before SIM-042 get 84 map items",
-    (await itemCount(oldMemberOrg)) === 84 &&
-      (await itemCount(oldRoomOrg)) === 84 &&
-      (await itemCount(stage2Org)) === 83 &&
+    "11 orgs seeded before SIM-042 get 85 map items",
+    (await itemCount(oldMemberOrg)) === 85 &&
+      (await itemCount(oldRoomOrg)) === 85 &&
+      (await itemCount(stage2Org)) === 84 &&
       (await catalogMarker(oldMemberOrg)) === 1 &&
       (await catalogMarker(oldRoomOrg)) === 1,
   );
   const itemOrg = randomUUID();
   await addMemberTo(itemOrg)();
   check(
-    "11 org created after the migration gets 84 map items on first member",
-    (await itemCount(itemOrg)) === 84 && (await catalogMarker(itemOrg)) === 1,
+    "11 org created after the migration gets 85 map items on first member",
+    (await itemCount(itemOrg)) === 85 && (await catalogMarker(itemOrg)) === 1,
   );
   await addMemberTo(itemOrg)();
-  check("11 second member adds none", (await itemCount(itemOrg)) === 84);
+  check("11 second member adds none", (await itemCount(itemOrg)) === 85);
   const sizes = (
     await rows(
       `select builtin_key, w, h from map_items where org_id = $1
@@ -1144,7 +1183,7 @@ try {
   );
   await c.query(`delete from map_items where org_id = $1 and builtin_key = 'sofa'`, [itemOrg]);
   await addMemberTo(itemOrg)();
-  check("11 deleted map item stays deleted", (await itemCount(itemOrg)) === 83);
+  check("11 deleted map item stays deleted", (await itemCount(itemOrg)) === 84);
 
   // SIM-042 backfill: collision fallback, existing rows untouched, a row deleted before it is not restored
   const stage2Names = await rows(
@@ -1161,7 +1200,7 @@ try {
   const sim135Keys =
     "'floor.mint','floor.sky','floor.sand','floor.peach','floor.grey','floor.xmas.plaid','floor.xmas.snow','floor.xmas.candycane','floor.xmas.pine','floor.newyear.night','floor.newyear.confetti','floor.newyear.gold2027','floor.xmas.holly','floor.xmas.holly.sparse','floor.winter.frost','floor.newyear.frost2027','floor.xmas.gingerbread','floor.xmas.gingerbread.house'";
   const sim178Keys = "'counter.coffee','picture.wall','plant.cactus','plant.tall','rug'";
-  const newKeys = `'bin.trash','chart.flip','clock.wall','cooler.water','lamp.desk','screen.projector','chair.public','jukebox',${sim178Keys},${sim135Keys}`;
+  const newKeys = `'bin.trash','chart.flip','clock.wall','cooler.water','lamp.desk','screen.projector','chair.public','jukebox','kiosk.lottery',${sim178Keys},${sim135Keys}`;
   check(
     "11 SIM-042 backfill leaves existing rows unchanged",
     JSON.stringify(
@@ -3845,8 +3884,9 @@ try {
           "points_ledger_append_only",
         ) &&
         refused(
-          // wardrobe_unlocks (SIM-175) references the ledger, so it is named too or Postgres refuses first (0A000).
-          await tx(q(`truncate points_ledger, wardrobe_unlocks`), false),
+          // wardrobe_unlocks (SIM-175) and lottery_tickets (SIM-214) reference the ledger, so they are named too or
+          // Postgres refuses first (0A000).
+          await tx(q(`truncate points_ledger, wardrobe_unlocks, lottery_tickets`), false),
           "55000",
           "points_ledger_append_only",
         ),
@@ -5617,6 +5657,734 @@ try {
           await c.query("rollback");
         }
       })()) === 0,
+    );
+  }
+
+  // 45 lottery (SIM-214)
+  {
+    const bm = seedRows(B).members[0].id;
+    const T0 = Date.parse("2026-12-20T00:00:00Z");
+    const at = (/** @type {number} */ min) => new Date(T0 + min * 60_000).toISOString();
+    const mkDraw = async (
+      /** @type {string} */ org,
+      /** @type {number} */ no = 1,
+      /** @type {Record<string, unknown>} */ o = {},
+    ) =>
+      (
+        await c.query(
+          `insert into lottery_draws (org_id, draw_no, opened_at, sales_close_at, draw_at, ticket_price, seed_added,
+                                      carry_in, commitment, number, salt, status)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) returning id`,
+          [
+            org,
+            no,
+            o.openedAt ?? at(no * 240 - 240),
+            o.salesCloseAt ?? at(no * 240 - 1),
+            o.drawAt ?? at(no * 240),
+            o.price ?? 10,
+            o.seedAdded ?? 0,
+            o.carryIn ?? 0,
+            o.commitment ?? Buffer.alloc(32),
+            o.number ?? 7,
+            o.salt ?? Buffer.alloc(16),
+            o.status ?? "open",
+          ],
+        )
+      ).rows[0].id;
+    const draw =
+      (/** @type {string} */ org, /** @type {number} */ no = 1, o = {}) =>
+      async () => {
+        await mkDraw(org, no, o);
+      };
+    const mkLedger = async (
+      /** @type {string} */ org,
+      /** @type {string} */ member,
+      /** @type {string} */ source,
+      /** @type {number} */ amount,
+      /** @type {string | null} */ reverses = null,
+      /** @type {string} */ ref = randomUUID(),
+    ) =>
+      (
+        await c.query(
+          `insert into points_ledger (org_id, member_id, amount, source, ref, reason, actor, reverses, earn_month)
+           values ($1, $2, $3, $4, $5, $6, 'system', $7, '2000-01-01') returning id`,
+          [
+            org,
+            member,
+            amount,
+            source,
+            ref,
+            source === "grant" || source === "reversal" ? "because" : null,
+            reverses,
+          ],
+        )
+      ).rows[0].id;
+    const mkTicket = async (
+      /** @type {string} */ org,
+      /** @type {string} */ drawId,
+      /** @type {string} */ member,
+      /** @type {Record<string, unknown>} */ o = {},
+    ) => {
+      const id = randomUUID();
+      const ledgerId = o.ledgerId ?? (await mkLedger(org, member, "lottery_ticket", -10, null, id));
+      await c.query(
+        `insert into lottery_tickets (id, org_id, draw_id, member_id, number, price_paid, request_id, ledger_id, status)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [
+          id,
+          org,
+          drawId,
+          member,
+          o.number ?? 5,
+          o.price ?? 10,
+          o.requestId ?? randomUUID(),
+          ledgerId,
+          o.status ?? "active",
+        ],
+      );
+      return id;
+    };
+    const names = async (/** @type {string} */ sql, /** @type {unknown[]} */ p = []) =>
+      JSON.stringify((await rows(sql, p)).map((r) => r.n).sort());
+    const consOf = (/** @type {string} */ t) =>
+      names(
+        `select conname as n from pg_constraint where conrelid = '${t}'::regclass and contype <> 'n'`,
+      );
+
+    check(
+      "45 the three tables exist",
+      (await names(
+        `select relname as n from pg_class where relkind = 'r' and relname in ('lottery_settings', 'lottery_draws', 'lottery_tickets')`,
+      )) === JSON.stringify(["lottery_draws", "lottery_settings", "lottery_tickets"]),
+    );
+    check(
+      "45 lottery_settings constraint names are exact",
+      (await consOf("lottery_settings")) ===
+        JSON.stringify(
+          [
+            "lottery_settings_pkey",
+            "lottery_settings_interval_check",
+            "lottery_settings_price_check",
+            "lottery_settings_jackpot_check",
+            "lottery_settings_carried_check",
+          ].sort(),
+        ),
+    );
+    check(
+      "45 lottery_draws constraint names are exact",
+      (await consOf("lottery_draws")) ===
+        JSON.stringify(
+          [
+            "lottery_draws_pkey",
+            "lottery_draws_org_draw_no_key",
+            "lottery_draws_org_draw_at_key",
+            "lottery_draws_draw_no_check",
+            "lottery_draws_times_check",
+            "lottery_draws_price_check",
+            "lottery_draws_seed_check",
+            "lottery_draws_carry_check",
+            "lottery_draws_number_check",
+            "lottery_draws_commitment_check",
+            "lottery_draws_salt_check",
+            "lottery_draws_status_check",
+            "lottery_draws_result_check",
+          ].sort(),
+        ),
+    );
+    check(
+      "45 lottery_tickets constraint names are exact",
+      (await consOf("lottery_tickets")) ===
+        JSON.stringify(
+          [
+            "lottery_tickets_pkey",
+            "lottery_tickets_draw_fkey",
+            "lottery_tickets_member_fkey",
+            "lottery_tickets_ledger_fkey",
+            "lottery_tickets_org_draw_member_number_key",
+            "lottery_tickets_org_member_request_number_key",
+            "lottery_tickets_org_ledger_key",
+            "lottery_tickets_number_check",
+            "lottery_tickets_price_check",
+            "lottery_tickets_status_check",
+          ].sort(),
+        ),
+    );
+    check(
+      "45 index names are exact",
+      (await names(
+        `select indexname as n from pg_indexes where tablename in ('lottery_settings', 'lottery_draws', 'lottery_tickets')
+         and indexname not like '%\\_key' and indexname not like '%\\_pkey'`,
+      )) ===
+        JSON.stringify(
+          [
+            "lottery_draws_org_open_idx",
+            "lottery_tickets_org_draw_number_idx",
+            "lottery_tickets_org_member_created_idx",
+          ].sort(),
+        ),
+    );
+    check(
+      "45 guard triggers exist on lottery_tickets",
+      (await names(
+        `select tgname as n from pg_trigger where tgrelid = 'lottery_tickets'::regclass and not tgisinternal`,
+      )) === JSON.stringify(["lottery_tickets_guard_trg", "lottery_tickets_no_truncate_trg"]),
+    );
+    check(
+      "45 no ticket_cap column and no cap check on settings or draws",
+      (
+        await rows(
+          `select 1 from information_schema.columns
+         where table_schema = current_schema() and column_name = 'ticket_cap'
+           and table_name in ('lottery_settings', 'lottery_draws')`,
+        )
+      ).length === 0 &&
+        (
+          await rows(
+            `select 1 from pg_constraint where conrelid in ('lottery_settings'::regclass, 'lottery_draws'::regclass)
+           and conname like '%cap\\_check'`,
+          )
+        ).length === 0,
+    );
+
+    // settings
+    const setIns = (/** @type {string} */ col, /** @type {number} */ v) =>
+      q(`insert into lottery_settings (org_id, ${col}) values ($1, $2)`, [randomUUID(), v]);
+    check(
+      "45 settings defaults: off, 4 h, price 10, starting 1000, names on, carried 0",
+      await (async () => {
+        const org = randomUUID();
+        await c.query("insert into lottery_settings (org_id) values ($1)", [org]);
+        const r = (await rows("select * from lottery_settings where org_id = $1", [org]))[0];
+        await c.query("delete from lottery_settings where org_id = $1", [org]);
+        return (
+          r.enabled === false &&
+          r.draw_interval_hours === 4 &&
+          r.ticket_price === 10 &&
+          r.starting_jackpot === 1000 &&
+          r.show_winner_names === true &&
+          r.carried_jackpot === 0 &&
+          r.updated_by === null
+        );
+      })(),
+    );
+    for (const [col, oks, bads, con] of /** @type {[string, number[], number[], string][]} */ ([
+      [
+        "draw_interval_hours",
+        [1, 2, 3, 4, 6, 8, 12, 24],
+        [0, 5, 7, 25],
+        "lottery_settings_interval_check",
+      ],
+      ["ticket_price", [1, 1000], [0, 1001], "lottery_settings_price_check"],
+      ["starting_jackpot", [0, 100000], [-1, 100001], "lottery_settings_jackpot_check"],
+      ["carried_jackpot", [0, 99999999], [-1, 100000000], "lottery_settings_carried_check"],
+    ])) {
+      let ok = true;
+      for (const v of oks) ok = ok && (await tx(setIns(col, v), false)) === null;
+      for (const v of bads) ok = ok && refused(await tx(setIns(col, v), false), "23514", con);
+      check(`45 settings ${col}: ${oks.join(",")} accepted; ${bads.join(",")} refused`, ok);
+    }
+    check(
+      "45 a second settings row for one org refused (23505)",
+      refused(
+        await tx(async () => {
+          const org = randomUUID();
+          await c.query("insert into lottery_settings (org_id) values ($1)", [org]);
+          await c.query("insert into lottery_settings (org_id) values ($1)", [org]);
+        }, false),
+        "23505",
+        "lottery_settings_pkey",
+      ),
+    );
+
+    // draws
+    check("45 a valid open draw accepted", (await tx(draw(A.org), false)) === null);
+    for (const [
+      label,
+      no,
+      o,
+      con,
+    ] of /** @type {[string, number, Record<string, unknown>, string][]} */ ([
+      ["draw_no 0", 0, {}, "lottery_draws_draw_no_check"],
+      ["number -1", 1, { number: -1 }, "lottery_draws_number_check"],
+      ["number 1000", 1, { number: 1000 }, "lottery_draws_number_check"],
+      ["31-byte commitment", 1, { commitment: Buffer.alloc(31) }, "lottery_draws_commitment_check"],
+      ["33-byte commitment", 1, { commitment: Buffer.alloc(33) }, "lottery_draws_commitment_check"],
+      ["15-byte salt", 1, { salt: Buffer.alloc(15) }, "lottery_draws_salt_check"],
+      ["65-byte salt", 1, { salt: Buffer.alloc(65) }, "lottery_draws_salt_check"],
+      [
+        "sales close after draw",
+        1,
+        { salesCloseAt: at(10), drawAt: at(5) },
+        "lottery_draws_times_check",
+      ],
+      [
+        "opened after sales close",
+        1,
+        { openedAt: at(10), salesCloseAt: at(5), drawAt: at(20) },
+        "lottery_draws_times_check",
+      ],
+      ["price 0", 1, { price: 0 }, "lottery_draws_price_check"],
+      ["price 1001", 1, { price: 1001 }, "lottery_draws_price_check"],
+      ["seed -1", 1, { seedAdded: -1 }, "lottery_draws_seed_check"],
+      [
+        "carry 99999999 + seed 1",
+        1,
+        { carryIn: 99999999, seedAdded: 1 },
+        "lottery_draws_carry_check",
+      ],
+    ])) {
+      check(
+        `45 draw refuses ${label} (23514)`,
+        refused(await tx(draw(A.org, no, o), false), "23514", con),
+      );
+    }
+    check(
+      "45 draw number 0 and 999 accepted",
+      (await tx(async () => {
+        await mkDraw(A.org, 1, { number: 0 });
+        await mkDraw(A.org, 2, { number: 999 });
+      }, false)) === null,
+    );
+    check(
+      "45 draw status 'cancelled' refused (23514)",
+      refused(await tx(draw(A.org, 1, { status: "cancelled" }), false), "23514", undefined),
+    );
+    const settle = (
+      /** @type {string} */ org,
+      /** @type {string} */ id,
+      /** @type {(number | null)[]} */ [jackpot, winners, prize, remainder],
+      /** @type {string | null} */ settledAt = at(300),
+    ) =>
+      q(
+        `update lottery_draws set status = 'settled', jackpot = $3, winning_ticket_count = $4, prize_per_ticket = $5,
+                remainder_out = $6, settled_at = $7 where org_id = $1 and id = $2`,
+        [org, id, jackpot, winners, prize, remainder, settledAt],
+      );
+    const onDraw = (
+      /** @type {(id: string) => () => Promise<void>} */ fn,
+      /** @type {number} */ no = 1,
+      /** @type {Record<string, unknown>} */ o = {},
+    ) =>
+      tx(async () => {
+        await fn(await mkDraw(A.org, no, o))();
+      }, false);
+    check(
+      "45 open draw with a jackpot or settled_at refused; settled draw without settled_at or jackpot refused",
+      refused(
+        await onDraw((id) => q("update lottery_draws set jackpot = 5 where id = $1", [id])),
+        "23514",
+        "lottery_draws_result_check",
+      ) &&
+        refused(
+          await onDraw((id) =>
+            q("update lottery_draws set settled_at = now() where id = $1", [id]),
+          ),
+          "23514",
+          "lottery_draws_result_check",
+        ) &&
+        refused(
+          await onDraw((id) => settle(A.org, id, [10, 0, 0, 10], null)),
+          "23514",
+          "lottery_draws_result_check",
+        ) &&
+        refused(
+          await onDraw((id) => settle(A.org, id, [null, 0, 0, 10])),
+          "23514",
+          "lottery_draws_result_check",
+        ),
+    );
+    check(
+      "45 settled: jackpot 99999999 accepted, 100000000 refused; prize x winners + remainder > jackpot refused",
+      (await onDraw((id) => settle(A.org, id, [99999999, 0, 0, 99999999]))) === null &&
+        refused(
+          await onDraw((id) => settle(A.org, id, [100000000, 0, 0, 0])),
+          "23514",
+          "lottery_draws_result_check",
+        ) &&
+        refused(
+          await onDraw((id) => settle(A.org, id, [1000, 2, 500, 1])),
+          "23514",
+          "lottery_draws_result_check",
+        ),
+    );
+    check(
+      "45 settlement shapes accepted (no winner; 2 x 500 + 1 = 1001)",
+      (await onDraw((id) => settle(A.org, id, [1000, 0, 0, 1000]))) === null &&
+        (await onDraw((id) => settle(A.org, id, [1001, 2, 500, 1]))) === null,
+    );
+    check(
+      "45 duplicate draw_no and duplicate draw_at refused (23505)",
+      refused(
+        await tx(async () => {
+          await mkDraw(A.org, 1);
+          await mkDraw(A.org, 1, { openedAt: at(8000), salesCloseAt: at(8999), drawAt: at(9000) });
+        }, false),
+        "23505",
+        "lottery_draws_org_draw_no_key",
+      ) &&
+        refused(
+          await tx(async () => {
+            await mkDraw(A.org, 1);
+            await mkDraw(A.org, 2, { drawAt: at(240), salesCloseAt: at(239), openedAt: at(0) });
+          }, false),
+          "23505",
+          "lottery_draws_org_draw_at_key",
+        ),
+    );
+    check(
+      "45 two open draws in one org accepted",
+      (await tx(async () => {
+        await mkDraw(A.org, 1);
+        await mkDraw(A.org, 2);
+      }, false)) === null,
+    );
+    check(
+      "45 the same draw_no and draw_at in two orgs accepted",
+      (await tx(async () => {
+        await mkDraw(A.org, 1);
+        await mkDraw(B.org, 1);
+      }, false)) === null,
+    );
+
+    // tickets
+    const withDraw = (/** @type {(id: string) => Promise<unknown>} */ fn) =>
+      tx(async () => {
+        await fn(await mkDraw(A.org, 1));
+      }, false);
+    check(
+      "45 a valid ticket with its ledger row (ref = ticket id) accepted",
+      (await withDraw(async (d) => {
+        const id = await mkTicket(A.org, d, m1.id);
+        const r = await rows(
+          `select l.ref, l.source from lottery_tickets t join points_ledger l on l.org_id = t.org_id and l.id = t.ledger_id
+           where t.id = $1`,
+          [id],
+        );
+        if (r.length !== 1 || r[0].ref !== id || r[0].source !== "lottery_ticket")
+          throw new Error("ref");
+      })) === null,
+    );
+    for (const [label, o, con] of /** @type {[string, Record<string, unknown>, string][]} */ ([
+      ["number -1", { number: -1 }, "lottery_tickets_number_check"],
+      ["number 1000", { number: 1000 }, "lottery_tickets_number_check"],
+      ["price_paid 0", { price: 0 }, "lottery_tickets_price_check"],
+      ["price_paid 1001", { price: 1001 }, "lottery_tickets_price_check"],
+      ["status 'void'", { status: "void" }, "lottery_tickets_status_check"],
+    ])) {
+      check(
+        `45 ticket refuses ${label} (23514)`,
+        refused(await withDraw((d) => mkTicket(A.org, d, m1.id, o)), "23514", con),
+      );
+    }
+    check(
+      "45 same member and number twice in a draw refused (23505); another member accepted",
+      refused(
+        await withDraw(async (d) => {
+          await mkTicket(A.org, d, m1.id, { number: 42 });
+          await mkTicket(A.org, d, m1.id, { number: 42 });
+        }),
+        "23505",
+        "lottery_tickets_org_draw_member_number_key",
+      ) &&
+        (await withDraw(async (d) => {
+          await mkTicket(A.org, d, m1.id, { number: 42 });
+          await mkTicket(A.org, d, m2.id, { number: 42 });
+        })) === null,
+    );
+    check(
+      "45 same (member, request id, number) twice refused (23505); another number accepted",
+      refused(
+        await withDraw(async (d) => {
+          const requestId = randomUUID();
+          await mkTicket(A.org, d, m1.id, { number: 1, requestId });
+          await mkTicket(A.org, d, m1.id, { number: 1, requestId });
+        }),
+        "23505",
+        undefined,
+      ) &&
+        (await withDraw(async (d) => {
+          const requestId = randomUUID();
+          await mkTicket(A.org, d, m1.id, { number: 1, requestId });
+          await mkTicket(A.org, d, m1.id, { number: 2, requestId });
+        })) === null,
+    );
+    check(
+      "45 two tickets on one ledger row refused (23505)",
+      refused(
+        await withDraw(async (d) => {
+          const l = await mkLedger(A.org, m1.id, "lottery_ticket", -10);
+          await mkTicket(A.org, d, m1.id, { number: 1, ledgerId: l });
+          await mkTicket(A.org, d, m1.id, { number: 2, ledgerId: l });
+        }),
+        "23505",
+        "lottery_tickets_org_ledger_key",
+      ),
+    );
+    check(
+      "45 guard: delete, truncate and any update but active -> won|lost refused (55000)",
+      refused(
+        await withDraw(async (d) => {
+          const id = await mkTicket(A.org, d, m1.id);
+          await c.query("delete from lottery_tickets where id = $1", [id]);
+        }),
+        "55000",
+        "lottery_tickets_append_only",
+      ) &&
+        refused(
+          await tx(q("truncate lottery_tickets"), false),
+          "55000",
+          "lottery_tickets_append_only",
+        ) &&
+        refused(
+          await withDraw(async (d) => {
+            const id = await mkTicket(A.org, d, m1.id);
+            await c.query("update lottery_tickets set number = 6 where id = $1", [id]);
+          }),
+          "55000",
+          "lottery_tickets_append_only",
+        ) &&
+        refused(
+          await withDraw(async (d) => {
+            const id = await mkTicket(A.org, d, m1.id, { status: "won" });
+            await c.query("update lottery_tickets set status = 'lost' where id = $1", [id]);
+          }),
+          "55000",
+          "lottery_tickets_append_only",
+        ),
+    );
+    check(
+      "45 guard: active -> won and active -> lost accepted",
+      (await withDraw(async (d) => {
+        const w = await mkTicket(A.org, d, m1.id, { number: 1 });
+        const l = await mkTicket(A.org, d, m1.id, { number: 2 });
+        await c.query("update lottery_tickets set status = 'won' where id = $1", [w]);
+        await c.query("update lottery_tickets set status = 'lost' where id = $1", [l]);
+      })) === null,
+    );
+
+    // R6: another org's draw, member and ledger row
+    check(
+      "45 a ticket on another org's draw / member / ledger row refused (23503)",
+      refused(
+        await tx(async () => {
+          const dB = await mkDraw(B.org, 1);
+          await mkTicket(A.org, dB, m1.id);
+        }, false),
+        "23503",
+        "lottery_tickets_draw_fkey",
+      ) &&
+        refused(
+          await withDraw(async (d) => {
+            const l = await mkLedger(A.org, m1.id, "lottery_ticket", -10);
+            await mkTicket(A.org, d, bm, { ledgerId: l });
+          }),
+          "23503",
+          "lottery_tickets_member_fkey",
+        ) &&
+        refused(
+          await withDraw(async (d) => {
+            const l = await mkLedger(B.org, bm, "lottery_ticket", -10);
+            await mkTicket(A.org, d, m1.id, { ledgerId: l });
+          }),
+          "23503",
+          "lottery_tickets_ledger_fkey",
+        ),
+    );
+
+    // ledger
+    for (const [src, right] of /** @type {[string, number][]} */ ([
+      ["lottery_ticket", -10],
+      ["lottery_prize", 25],
+    ])) {
+      check(
+        `45 ledger ${src} right sign accepted`,
+        (await tx(async () => void (await mkLedger(A.org, m1.id, src, right)), false)) === null,
+      );
+      check(
+        `45 ledger ${src} wrong sign refused`,
+        refused(
+          await tx(async () => void (await mkLedger(A.org, m1.id, src, -right)), false),
+          "23514",
+          "points_ledger_sign_check",
+        ),
+      );
+      check(
+        `45 reversal of a ${src} row refused (reversal_rule)`,
+        refused(
+          await tx(async () => {
+            const id = await mkLedger(A.org, m1.id, src, right);
+            await mkLedger(A.org, m1.id, "reversal", -right, id);
+          }, false),
+          "23514",
+          "points_ledger_reversal_rule",
+        ),
+      );
+    }
+    check(
+      "45 all 13 old sources accepted with the right sign",
+      (await tx(async () => {
+        const neg = ["purchase", "music_upload", "music_queue", "music_skip"];
+        const olds = [
+          "checkin",
+          "checkin_early",
+          "device_return_on_time",
+          "profile_complete",
+          "mission",
+          "kudos",
+          "grant",
+          "purchase",
+          "music_upload",
+          "music_queue",
+          "music_skip",
+          "music_refund",
+        ];
+        for (const src of olds) await mkLedger(A.org, m1.id, src, neg.includes(src) ? -3 : 3);
+        const g = await mkLedger(A.org, m1.id, "grant", 7);
+        await mkLedger(A.org, m1.id, "reversal", -7, g);
+      }, false)) === null,
+    );
+
+    // notifications
+    const ntf = (/** @type {string} */ kind, entity = "points") =>
+      q(
+        `insert into notifications (org_id, member_id, kind, entity_type, entity_id, payload)
+         values ($1, $2, $3, $4, $5, '{}'::jsonb)`,
+        [A.org, m1.id, kind, entity, randomUUID()],
+      );
+    check(
+      "45 lottery_result with entity type points accepted; every previous kind still accepted; unknown refused",
+      (await tx(async () => {
+        await ntf("lottery_result")();
+        for (const k of [
+          "seat_request_approved",
+          "seat_request_rejected",
+          "seat_assigned",
+          "seat_released",
+          "device_transfer_waiting",
+          "device_return_confirmed",
+          "device_extension_approved",
+          "device_extension_rejected",
+          "work_seat_request",
+          "work_device_return",
+          "work_device_extension",
+          "device_import_assigned",
+          "chat_mention",
+          "points_granted",
+          "points_reversed",
+          "mission_claim_approved",
+          "mission_claim_rejected",
+          "kudos_received",
+        ]) {
+          await ntf(k)();
+        }
+      }, false)) === null &&
+        refused(await tx(ntf("lottery_other"), false), "23514", "notifications_kind_check"),
+    );
+
+    // kiosk
+    const kioskRow = async (/** @type {string} */ org) =>
+      (
+        await rows("select * from map_items where org_id = $1 and builtin_key = 'kiosk.lottery'", [
+          org,
+        ])
+      )[0];
+    const kioskNew = randomUUID();
+    await addMemberTo(kioskNew)();
+    const kn = await kioskRow(kioskNew);
+    check(
+      "45 a fresh org's seed has kiosk.lottery: kiosk lottery, games, 1x1, not hidden",
+      kn !== undefined &&
+        kn.name === "kiosk lottery" &&
+        kn.group_name === "games" &&
+        kn.w === 1 &&
+        kn.h === 1 &&
+        kn.hidden === false,
+    );
+    check(
+      "45 orgs seeded before the migration got the backfilled row (stage2Org, oldMemberOrg, kioskPlainOrg)",
+      (await kioskRow(stage2Org))?.name === "kiosk lottery" &&
+        (await kioskRow(oldMemberOrg))?.name === "kiosk lottery" &&
+        (await kioskRow(kioskPlainOrg))?.name === "kiosk lottery",
+    );
+    check(
+      "45 a name clash gets (built-in) and the renamed row stays",
+      (await kioskRow(kioskClashOrg))?.name === "kiosk lottery (built-in)" &&
+        (
+          await rows(
+            "select name from map_items where org_id = $1 and builtin_key = 'plant.small'",
+            [kioskClashOrg],
+          )
+        )[0]?.name === "Kiosk  Lottery",
+    );
+    check(
+      "45 rows written by the previous image survive (old-kind notification, grant)",
+      (
+        await Promise.all(
+          [kioskClashOrg, kioskPlainOrg].map(
+            async (org) =>
+              (
+                await rows(
+                  "select 1 from notifications where org_id = $1 and kind = 'seat_assigned'",
+                  [org],
+                )
+              ).length === 1 &&
+              (
+                await rows("select 1 from points_ledger where org_id = $1 and ref = 'stage6'", [
+                  org,
+                ])
+              ).length === 1,
+          ),
+        )
+      ).every(Boolean),
+    );
+    const room = async (/** @type {string} */ org, /** @type {string} */ code) =>
+      (
+        await c.query(`insert into rooms (org_id, code, name) values ($1, $2, $2) returning id`, [
+          org,
+          code,
+        ])
+      ).rows[0].id;
+    const place = (/** @type {string} */ org, /** @type {string} */ r, /** @type {string} */ key) =>
+      q(
+        `insert into layout_fixtures (org_id, room_id, kind, tile_x, tile_y, tile_rotation, sprite_key)
+         values ($1, $2, null, 0, 0, 0, $3)`,
+        [org, r, key],
+      );
+    const k1 = await room(kioskNew, "KA");
+    const k2 = await room(kioskNew, "KB");
+    check(
+      "45 two placed kiosks in one org refused (23505); another org may place its own",
+      refused(
+        await tx(async () => {
+          await place(kioskNew, k1, "kiosk.lottery")();
+          await place(kioskNew, k2, "kiosk.lottery")();
+        }, false),
+        "23505",
+        "layout_fixtures_org_kiosk_lottery_key",
+      ) &&
+        (await tx(async () => {
+          await place(kioskNew, k1, "kiosk.lottery")();
+          const other = randomUUID();
+          await addMemberTo(other)();
+          await place(other, await room(other, "KC"), "kiosk.lottery")();
+        }, false)) === null,
+    );
+    check(
+      "45 a kiosk accepted after deleting the first; other sprite keys and legacy fixtures unaffected",
+      (await tx(async () => {
+        await place(kioskNew, k1, "kiosk.lottery")();
+        await c.query(
+          "delete from layout_fixtures where org_id = $1 and sprite_key = 'kiosk.lottery'",
+          [kioskNew],
+        );
+        await place(kioskNew, k2, "kiosk.lottery")();
+        await place(kioskNew, k1, "jukebox")();
+        await place(kioskNew, k2, "jukebox")();
+        await c.query(
+          "insert into layout_fixtures (org_id, room_id, kind) values ($1, $2, 'door'), ($1, $3, 'door')",
+          [kioskNew, k1, k2],
+        );
+      }, false)) === null,
     );
   }
 

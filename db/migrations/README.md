@@ -401,3 +401,24 @@ The app never migrates.
   `manager_monthly_budget` keeps its name and now means the Manager's weekly budget (column comment). Expand-only: the
   previous image names the same columns and its validator is stricter than the new checks. Rollback note:
   forward-only; re-tightening needs a later migration that first clamps stored values.
+- SiLoteri schema (SIM-214, GAM-01..GAM-07, LAY-07, NTF-01, D210, `20261216110000_lottery_schema.sql`): three new
+  tables, all with `org_id` leading every key. `lottery_settings` (one row per org, no FK; checks: interval in
+  1/2/3/4/6/8/12/24, price 1-1000, starting jackpot 0-100,000, carried jackpot 0-99,999,999), `lottery_draws` (unique
+  `(org_id, draw_no)` and `(org_id, draw_at)`; number 0-999; 32-byte commitment; open draws carry no result, settled
+  draws carry all of it; every jackpot value <= 99,999,999; no one-open-draw index because the closing and the selling
+  draw coexist) and `lottery_tickets` (FKs to the draw, member and `lottery_ticket` ledger row; unique
+  `(org_id, draw_id, member_id, number)`, `(org_id, member_id, request_id, number)` and `(org_id, ledger_id)`; a guard
+  trigger refuses delete, truncate and any update but status active -> won|lost, so a future org purge must drop or
+  disable it in its own migration). There is no ticket cap column: the fixed 500 tickets per member per draw is a
+  buy-engine rule (SIM-217). `points_ledger_source_check` and `_sign_check` gain `lottery_ticket` (negative) and
+  `lottery_prize` (positive); `points_ledger_before_insert()` refuses reversing either; `notifications_kind_check` gains
+  `lottery_result` (entity type `points` unchanged). `map_items_seed` lists `kiosk.lottery` (name `kiosk lottery`, group
+  `games`, 1x1) right after `door`, orgs seeded before get it by backfill (a name clash gets ` (built-in)`), and the
+  partial unique index `layout_fixtures_org_kiosk_lottery_key` allows one placed kiosk per org. Expand-only (R2): the
+  previous image never reads the tables, never writes the new sources or kind, ignores the unknown catalog row and
+  cannot place the kiosk; a kiosk placed by a later image is dropped by an older image's next save of that room.
+  `lottery_draws.number` and `salt` are secrets: never `select *`, never log. Later widenings of the ledger or kind
+  checks must keep `checkin`, the four music sources, `lottery_ticket`, `lottery_prize`, `kudos_received` and
+  `lottery_result`. Rollback note: forward-only; a later migration drops the guard, the three tables, the index, restores
+  the SIM-178 seed body and deletes the `kiosk.lottery` rows (placed fixtures first); the ledger checks stay wide while
+  lottery rows exist.
