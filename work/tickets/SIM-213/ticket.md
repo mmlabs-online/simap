@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | REWORK |
 | Priority | P2 |
 | Size | M |
 | Areas | db, api, ui |
 | Gate | plan-approval |
 | Depends on | — |
 | Needs Ming | M-207 |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-16 |
 | Claimed by | claude@2026-12-16T03:23:05Z |
 | PR | — |
@@ -73,6 +73,7 @@ limits instead of being held to fixed ranges.
 - Manual: Configurations → Points shows the weekly labels and accepts large values; grant dialog summary.
 
 ## Notes / answers from Ming
+2026-12-16 Ming (after review attempt 1 PASS): fix security-review finding 🟡1 now (overflow-safe sums in balance/ranking, keep D208 "no max") → REWORK attempt 2.
 Plan approved (2026-12-16): Ming chose the defaults (column kept and relabelled, 2/pair/week and Manager 300/week, JSON rename with legacy alias, "weekly" wire code, lower bounds kept, other ranges unchanged, one PR).
 Waiting for Ming: plan approval (High tier: DB migration). Open decisions with defaults in plan.md (column kept + relabel, defaults 2/300 per week, JSON rename with legacy alias, `grant_limit.limit` "weekly", lower bounds kept, other ranges unchanged; optional split into two PRs).
 - 2026-12-16 (AskUserQuestion): weekly for "Send limit per pair" and "Manager monthly budget"; "remove" = drop the
