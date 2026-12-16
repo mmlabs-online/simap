@@ -483,6 +483,19 @@ describe("face (the buying pose)", () => {
     expect(r.outcome).toEqual({ ok: true });
     expect(r.motion).toBe(walking);
   });
+  it("face during a walk is ignored, then applies once the walk settled", () => {
+    const walking = go(standAt(3, 3), goto(3, 4)).motion;
+    const ignored = go(walking, face("w"));
+    expect(ignored.motion).toBe(walking);
+    const end = ctx(T + walking.walk!.duration + 1);
+    const settled = settle(walking, end)!;
+    expect(settled.walk).toBeNull();
+    expect(go(settled, face("w"), end).motion.rest).toEqual({
+      kind: "stand",
+      tile: { x: 3, y: 4 },
+      dir: "w",
+    });
+  });
   it("during a walk-out it is refused as today", () => {
     const leaving = presenceMove(atSeat("a", who), out("a"), ctx())!;
     expect(go(leaving, face("w")).outcome).toEqual({ ok: false, reason: "invalid" });
