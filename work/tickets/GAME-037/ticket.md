@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | db, security, architecture |
@@ -47,6 +47,7 @@ Spec VIS-08 *A pet is one item*, *Starter set*; VIS-06; PTS-09; D208; OQ-256 (na
 - Manual (Ming): Characters page shows the Pet group.
 
 ## Notes / answers from Ming
+- 2026-12-16 Ming: "duyệt plan GAME-037, chọn cho phép dấu _" — Plan approved (2026-12-16). DM-1 = A (allow `_` in `wardrobe_items_builtin_key_check`); DM-2..DM-6 take the plan's defaults.
 - 2026-12-16 Ming: "đã release" (M-G7). Release v0.4.8 (image tag 0.4.8, release workflow green 2026-12-16T15:44Z) contains GAME-036 (#487, 48a1515e).
 - 2026-12-16 Ming: "tạo tất cả ticket ngay bây giờ" (pets, D208).
 
