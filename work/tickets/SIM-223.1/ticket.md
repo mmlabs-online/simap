@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-16 |
 | Claimed by | — |
-| PR | — |
+| PR | [#499](https://github.com/mmlabs-online/simap/pull/499) |
 
 ## Goal
 The kiosk info panel looks like a game screen, not a stack of plain text (Ming: "UI mua số quá xấu").
