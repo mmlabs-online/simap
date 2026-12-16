@@ -2,13 +2,13 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | BLOCKED |
 | Priority | P2 |
 | Size | M |
 | Areas | db, api, ui |
 | Gate | plan-approval |
 | Depends on | — |
-| Needs Ming | Confirm the defaults in *Notes* (new defaults per week, lower bounds kept, which fields lose the max) |
+| Needs Ming | M-207 |
 | Attempts | 0 |
 | Created | 2026-12-16 |
 | Claimed by | claude@2026-12-16T03:23:05Z |
@@ -73,6 +73,7 @@ limits instead of being held to fixed ranges.
 - Manual: Configurations → Points shows the weekly labels and accepts large values; grant dialog summary.
 
 ## Notes / answers from Ming
+Waiting for Ming: plan approval (High tier: DB migration). Open decisions with defaults in plan.md (column kept + relabel, defaults 2/300 per week, JSON rename with legacy alias, `grant_limit.limit` "weekly", lower bounds kept, other ranges unchanged; optional split into two PRs).
 - 2026-12-16 (AskUserQuestion): weekly for "Send limit per pair" and "Manager monthly budget"; "remove" = drop the
   min/max ranges (settings stay configurable).
 - Open (PM defaults, confirm at plan approval): (1) defaults stay the same numbers per week (pair 2/week, Manager
