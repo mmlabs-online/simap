@@ -1,5 +1,11 @@
 import { isNearKiosk } from "./near";
-import type { LotteryKioskDto, LotteryStateDto, ResultDto, UnsettledDrawDto } from "./types";
+import type {
+  LotteryKioskDto,
+  LotteryStateDto,
+  MyResultDto,
+  ResultDto,
+  UnsettledDrawDto,
+} from "./types";
 
 export type PanelMode = "open" | "pending" | "closed";
 
@@ -70,4 +76,18 @@ export function newResult(prev: LotteryStateDto | null, next: LotteryStateDto): 
   if (prev === null) return null;
   const latest = next.results[0];
   return latest && latest.id !== prev.results[0]?.id ? latest : null;
+}
+
+/** My Portal card (GAM-05): while SiLoteri is on, or while I still hold tickets in a pending draw. */
+export const siLoteriCardVisible = (s: LotteryStateDto): boolean =>
+  (s.enabled && s.pointsOn) || myTicketGroups(s).length > 0;
+
+/** The first `limit` of my results, or all of them; `hiddenCount` is how many a "Show all" would reveal. */
+export function splitMyResults(
+  rows: readonly MyResultDto[],
+  showAll: boolean,
+  limit = 3,
+): { shown: MyResultDto[]; hiddenCount: number } {
+  const hiddenCount = Math.max(0, rows.length - limit);
+  return { shown: showAll ? [...rows] : rows.slice(0, limit), hiddenCount };
 }
