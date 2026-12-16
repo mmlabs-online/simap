@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | ui |
@@ -44,6 +44,7 @@ Spec VIS-08 *Art*; D138 (Claude draws, Ming reviews, no AI generators); OQ-251 (
 - Manual (Ming): contact sheet review.
 
 ## Notes / answers from Ming
+- 2026-12-16 Ming (D138 review of contact-pets.png, after #490 merged): "làm lại mèo đen cho rõ trên nền tối" — redraw the black cat so it reads clearly on the dark background (follow-up via /solo).
 - 2026-12-16 Ming: "tạo tất cả ticket ngay bây giờ" (pets, D208).
 
 ## Handoff
