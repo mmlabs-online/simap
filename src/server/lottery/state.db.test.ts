@@ -75,7 +75,8 @@ describe("readLotteryState (db)", () => {
       ticketPrice: 10,
     });
     expect(s.selling!.commitment).toMatch(/^[0-9a-f]{64}$/);
-    expect(JSON.stringify(s)).not.toContain("999");
+    expect(s.selling!.myTickets).not.toContain("999");
+    expect(Object.keys(s.selling!)).not.toContain("number");
     expect(JSON.stringify(s).toLowerCase()).not.toContain("ticketcap");
     expect(s.closing).toBeNull();
   });

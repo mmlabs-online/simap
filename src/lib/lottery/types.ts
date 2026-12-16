@@ -78,3 +78,28 @@ export type LotteryStateDto = {
   myResults: MyResultDto[];
   settling: boolean;
 };
+
+/** GAM-03: one buy request. `numbers` are three-digit strings; `expectedPrice` is per ticket. */
+export type BuyTicketsInput = {
+  requestId: string;
+  drawId: string;
+  numbers: string[];
+  expectedPrice: number | null;
+};
+
+export type BuyTicketsResponse = {
+  drawId: string;
+  drawNo: number;
+  tickets: { id: string; number: string; pricePaid: number }[];
+  charged: number;
+  balance: number;
+};
+
+/** The draw now open for sales, sent with `draw_closed`. Never carries the number, salt or commitment (GAM-07). */
+export type NextDrawDto = {
+  id: string;
+  drawNo: number;
+  salesCloseAt: string;
+  drawAt: string;
+  ticketPrice: number;
+};

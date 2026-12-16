@@ -151,6 +151,12 @@ export const API_ERROR_CODES = [
   "kudos_pair_limit",
   "not_enough_points",
   "price_changed",
+  "lottery_off",
+  "no_kiosk",
+  "too_far",
+  "number_taken",
+  "ticket_cap",
+  "draw_closed",
   "already_unlocked",
   "item_locked",
   "invalid_title",
@@ -183,7 +189,15 @@ export type ApiErrorBody = {
     rooms?: number;
     room?: string;
     cells?: string[];
-    /** grant_limit / kudos_budget / kudos_pair_limit: which limit refused, its cap and the remaining budget (null = no budget). */
+    /** draw_closed: the draw now open for sales, or null. */
+    next?: {
+      id: string;
+      drawNo: number;
+      salesCloseAt: string;
+      drawAt: string;
+      ticketPrice: number;
+    } | null;
+    /** grant_limit / kudos_budget / kudos_pair_limit / ticket_cap: which limit refused, its cap and the remaining budget (null = no budget). */
     limit?: "per_grant" | "weekly" | "monthly";
     cap?: number;
     remaining?: number | null;
