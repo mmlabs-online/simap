@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | db, architecture, security |
 | Gate | plan-approval |
 | Depends on | SIM-213 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-16 |
-| Claimed by | claude@2026-12-16T09:55Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -51,3 +51,4 @@ Spec GAM (§6 Games, GAM-01..GAM-07), PTS amendments, LAY-07 *SiLoteri kiosk*, S
 
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from /idea GAM SiLoteri (D210).
+- 2026-12-16 — claude — batch 2026-12-16-2: plan (consults architecture, db, api) amended for Ming's answers; implemented (migration 20261216110000_lottery_schema.sql, schema-check §45, db tests); review PASS r1, security 🟡×2 fixed in rework 1 (draws guard, ticket↔debit tie), rework 2 let settlement fill a provisional carry; review r3 PASS, security resolved. Checks green (test 9741, test:db 1316, schema:check 655 ok). → DONE; PR next (High, D19 by Ming 2026-12-16).
