@@ -429,6 +429,21 @@ describe("replay (db)", () => {
     expect(await buy(m, i)).toMatchObject({ ok: true, replay: true });
   });
 
+  it("replay after the draw's sales closed -> 200 with the first result, nothing written", async () => {
+    const w = await world({ draw: false });
+    w.draw = await insertDraw(pool, w.orgId, { drawInMs: 60_000, salesCloseInMs: 1_500 });
+    const m = await member(w);
+    const i = input(w, nums(3, 4));
+    const a = await buy(m, i);
+    await new Promise((r) => setTimeout(r, 1_700));
+    const before = await counts(w.orgId);
+    const b = await buy(m, i);
+    if (!a.ok || !b.ok) throw new Error();
+    expect(b.replay).toBe(true);
+    expect(b.value.tickets).toEqual(a.value.tickets);
+    expect(await counts(w.orgId)).toEqual(before);
+  });
+
   it("parallel: the same requestId twice at once -> one 201, one 200, one set of rows", async () => {
     const w = await world();
     const m = await member(w);

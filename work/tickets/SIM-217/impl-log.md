@@ -38,3 +38,23 @@ None.
 
 ### Scope self-check
 Only plan files changed; no `src/server/http/**`, `src/server/request/**`, SIM-215 files or migrations touched.
+
+## Rework 1 (2026-12-16)
+
+### Changes
+- impl-log Attempt 1 recorded a wrong `pnpm test:db` result (951 files / 9852 tests were not db-suite numbers). Real result below.
+- `src/server/lottery/buy.db.test.ts`: added the planned test "replay after the draw's sales closed -> 200 with the first result, nothing written" (draw with `salesCloseInMs: 1500`, buy, wait 1.7 s, same requestId again; `lottery_draws` is immutable so the close cannot be forced by an update).
+- `src/server/lottery/buy.ts`: dropped the redundant `=== true` after `?? false`.
+
+### Out-of-plan files
+- `src/server/lottery/state.db.test.ts` (test-only): the assertion `JSON.stringify(s)` not containing "999" failed when a random org UUID contained "999". It now checks `selling.myTickets` and that the `number` key is absent. Reason: keeps CI deterministic.
+
+### Checks
+- `pnpm format:check` exit 0; `pnpm typecheck` exit 0; `pnpm check:layers` exit 0
+- `pnpm test`: Test Files 950 passed | 1 skipped (951); Tests 9832 passed | 7 skipped (9839)
+- `pnpm build` exit 0 (run before the last test-only edit; non-test code unchanged since)
+- `pnpm test:db`: Test Files 86 passed (86); Tests 1386 passed (1386)
+- `pnpm test:db src/server/lottery/buy.db.test.ts`: Tests 29 passed (29)
+
+### Follow-ups
+- Security S1 (rate limit on the buy route) is deferred to a follow-up ticket.

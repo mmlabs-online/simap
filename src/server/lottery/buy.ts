@@ -140,7 +140,7 @@ async function run(
   if (replay) return { ok: true, replay: true, value: replay };
 
   const flag = async (sql: string): Promise<boolean> =>
-    ((await orgQuery<{ enabled: boolean }>(c, scope, sql)).rows[0]?.enabled ?? false) === true;
+    (await orgQuery<{ enabled: boolean }>(c, scope, sql)).rows[0]?.enabled ?? false;
   if (!(await flag("select enabled from points_settings where org_id = $1")))
     return { ok: false, status: 409, code: "points_off" };
   if (!(await flag("select enabled from lottery_settings where org_id = $1")))
