@@ -417,10 +417,10 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-029 | Two DB tests fail intermittently (layout audit order, members visibility) | MERGED | P2 | S | db | — | none | 0 | 2026-12-11 |
 | BUG-030 | seat-set-art DB test can time out and hang the pool under load | MERGED | P2 | S | db | — | none | 0 | 2026-12-12 |
 | BUG-031 | EXPLAIN test in ranking.db.test.ts fails when Postgres picks another plan | MERGED | P2 | S | db | — | none | 2 | 2026-12-12 |
-| BUG-032 | Music lounge modal too narrow (rows wrap to 5–6 lines), no queue search | DONE | P2 | S | ui, ux | — | none | 0 | 2026-12-16 |
-| BUG-033 | Map name-tag presence dot colours wrong (online should be green, away grey) | DONE | P1 | XS | ui | — | plan-approval | 0 | 2026-12-16 |
-| BUG-034 | Layout editor palette: decoration items have no preview image (only seats do) | DONE | P2 | XS | ui | — | none | 0 | 2026-12-16 |
-| SIM-213 | Cookie limits per week (pair limit, Manager budget) and no min/max on limit settings | DONE | P2 | M | db, api, ui | — | plan-approval | 1 | 2026-12-16 |
+| BUG-032 | Music lounge modal too narrow (rows wrap to 5–6 lines), no queue search | MERGED | P2 | S | ui, ux | — | none | 0 | 2026-12-16 |
+| BUG-033 | Map name-tag presence dot colours wrong (online should be green, away grey) | MERGED | P1 | XS | ui | — | plan-approval | 0 | 2026-12-16 |
+| BUG-034 | Layout editor palette: decoration items have no preview image (only seats do) | MERGED | P2 | XS | ui | — | none | 0 | 2026-12-16 |
+| SIM-213 | Cookie limits per week (pair limit, Manager budget) and no min/max on limit settings | MERGED | P2 | M | db, api, ui | — | plan-approval | 1 | 2026-12-16 |
 | SIM-214 | SiLoteri schema: settings, draws, tickets, ledger sources, kiosk seed | MERGED | P2 | M | db, architecture, security | SIM-213 | plan-approval | 3 | 2026-12-16 |
 | SIM-215 | SiLoteri draw engine: settle on request, split, ceiling, commit-reveal | MERGED | P2 | M | architecture, api, security | SIM-214 | none | 1 | 2026-12-16 |
 | SIM-216 | Configurations → Gaming page with the SiLoteri section (GAM-01) | MERGED | P2 | M | api, ui, ux | SIM-215 | none | 1 | 2026-12-16 |
@@ -429,7 +429,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | SIM-219 | SiLoteri panel at the kiosk and read-only section in My Portal (GAM-05) | PLANNING | P2 | M | ui, ux | SIM-217, SIM-218 | none | 0 | 2026-12-16 |
 | SIM-220 | SiLoteri kiosk art and the draw moment on the map (GAM-04) | PLANNING | P3 | M | ui, ux | SIM-219 | none | 0 | 2026-12-16 |
 | SIM-221 | SiLoteri results: notifications, celebration, history labels, rules row (GAM-06) | PLANNING | P2 | S | ui, api | SIM-215 | none | 0 | 2026-12-16 |
-| SIM-222 | Lightbulb button on the check-in map: lights off shows an animated fake package-install terminal | DONE | P2 | S | ui, ux | — | none | 1 | 2026-12-16 |
+| SIM-222 | Lightbulb button on the check-in map: lights off shows an animated fake package-install terminal | MERGED | P2 | S | ui, ux | — | none | 1 | 2026-12-16 |
 
 SIM-179, SIM-179.1, SIM-180 and SIM-181 are the NTF-02 "What's new" announcement banner (D176).
 
