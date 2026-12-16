@@ -39,6 +39,8 @@ Manager+ see how seat occupancy changed over time on the Dashboard.
 - Browser: Dashboard as Manager and as User.
 
 ## Notes / answers from Ming
+- Plan approved (2026-12-16, batch 2026-12-16-1); all batch questions by default (D205).
+- Merge approved (2026-12-16, batch 2026-12-16-1).
 - 2026-12-03 Ming: "hạ ưu tiên có thể làm sau" — moved to the end of the board, priority lowered to P3.
 - 2026-12-03 Ming (M-117, idea round SIM-093–099): daily line chart, 30/90/365 days, org-wide and per room.
 
