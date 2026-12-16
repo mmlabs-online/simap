@@ -41,6 +41,21 @@ describe("SIM-178 and SIM-218 drawers", () => {
     expect(solid).toBeGreaterThan(40);
   });
 
+  it("pet placeholders (GAME-038): 16x16 at anchor [8, 16], palette only, non-empty", () => {
+    for (const key of ["pet.cat_orange.walk.s.0", "pet.shadow"]) {
+      const { img, anchor } = drawPlaceholder(key, REGISTRY[key]);
+      expect([img.w, img.h, ...anchor]).toEqual([16, 16, 8, 16]);
+      let solid = 0;
+      for (let p = 0; p < img.data.length; p += 4) {
+        if (img.data[p + 3] === 0) continue;
+        solid++;
+        const c = hex(img.data, p);
+        expect(palette.has(c) || c === OUTLINE, `${key} ${c}`).toBe(true);
+      }
+      expect(solid, key).toBeGreaterThan(10);
+    }
+  });
+
   it("the rug has no outline (floor layer)", () => {
     const { img } = drawPlaceholder("rug", REGISTRY.rug);
     for (let p = 0; p < img.data.length; p += 4) {

@@ -50,6 +50,7 @@ const SUB = {
   "avatar.top": [32, 32, 32],
   "avatar.headwear": [32, 32, 32],
   "avatar.face": [32, 32, 32],
+  pet: [16, 16, 16],
 };
 
 const FLOORS = {
@@ -559,6 +560,18 @@ const DRAW = {
       rects(img, [[1, 1, w - 2, h - 2, "#14b8a6"]]);
     }
   },
+  pet: (img, w, h, _d, _t, key) => {
+    if (key === "pet.shadow") {
+      rects(img, [[3, 13, w - 6, 3, "#202a3a"]]);
+      return;
+    }
+    rects(img, [
+      [4, 7, 8, 6, "#c9a27a"],
+      [9, 4, 5, 5, "#c9a27a"],
+      [5, 13, 2, 2, "#a5805c"],
+      [9, 13, 2, 2, "#a5805c"],
+    ]);
+  },
   avatar: (img, w, h, _d, _t, drawKey) => {
     if (drawKey.startsWith("avatar.head.") || drawKey === "avatar.shadow") return;
     const key = legacyAvatarKey(drawKey);
@@ -621,11 +634,13 @@ export function drawPlaceholder(key, entry) {
     const [w, h, sideW] = SUB[/** @type {keyof typeof SUB} */ (base)];
     const cw = dir === "e" || dir === "w" ? sideW : w;
     img = create(cw, h);
-    anchor = layer === "avatar" ? [0, 0] : [Math.floor((32 - cw) / 2), 32 - h];
+    anchor =
+      layer === "avatar" && !key.startsWith("pet.") ? [0, 0] : [Math.floor((32 - cw) / 2), 32 - h];
   }
   const draw = DRAW[group] ?? DRAW[key.split(".")[0]];
   if (!draw) throw new Error(`No placeholder drawer for ${key}`);
   draw(img, img.w, img.h, dir, top, key);
-  if (layer !== "floor" && layer !== "wall" && key !== "state.mine.tint") outline(img, OUTLINE);
+  if (layer !== "floor" && layer !== "wall" && key !== "state.mine.tint" && key !== "pet.shadow")
+    outline(img, OUTLINE);
   return { img, anchor };
 }

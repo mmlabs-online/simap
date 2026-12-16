@@ -31,6 +31,7 @@ import {
 } from "./metrocity.mjs";
 import { SEASONAL_FLOORS } from "./floors.mjs";
 import { frameDigest, pack } from "./pack.mjs";
+import { PET_KEYS } from "./pets.mjs";
 import { decodePng, readPngSize } from "./png.mjs";
 import { blit, create, crop } from "./raster.mjs";
 import { WARDROBE_KEYS } from "./wardrobe.mjs";
@@ -274,7 +275,8 @@ describe("committed atlas", () => {
         SIM_167_KEYS.length +
         SIM_218_KEYS.length +
         WAVE_KEYS.length +
-        SIT_WAVE_KEYS.length,
+        SIT_WAVE_KEYS.length +
+        PET_KEYS.length,
     );
   });
 
@@ -306,7 +308,8 @@ describe("committed atlas", () => {
         SIM_167_KEYS.length +
         SIM_218_KEYS.length +
         WAVE_KEYS.length +
-        SIT_WAVE_KEYS.length,
+        SIT_WAVE_KEYS.length +
+        PET_KEYS.length,
     );
     for (const k of Object.keys(json.frames)) {
       if (
@@ -315,7 +318,8 @@ describe("committed atlas", () => {
         !SIM_167_KEYS.includes(k) &&
         !SIM_218_KEYS.includes(k) &&
         !WAVE_KEYS.includes(k) &&
-        !SIT_WAVE_KEYS.includes(k)
+        !SIT_WAVE_KEYS.includes(k) &&
+        !PET_KEYS.includes(k)
       )
         expect(k, k).toMatch(/^floor\./);
     }
@@ -343,14 +347,20 @@ describe("committed atlas", () => {
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
     expect(Object.keys(json.frames)).toHaveLength(
-      406 + SIM_167_KEYS.length + SIM_218_KEYS.length + WAVE_KEYS.length + SIT_WAVE_KEYS.length,
+      406 +
+        SIM_167_KEYS.length +
+        SIM_218_KEYS.length +
+        WAVE_KEYS.length +
+        SIT_WAVE_KEYS.length +
+        PET_KEYS.length,
     );
     for (const k of Object.keys(json.frames)) {
       if (
         !(k in before) &&
         !SIM_218_KEYS.includes(k) &&
         !WAVE_KEYS.includes(k) &&
-        !SIT_WAVE_KEYS.includes(k)
+        !SIT_WAVE_KEYS.includes(k) &&
+        !PET_KEYS.includes(k)
       )
         expect(SIM_167_KEYS, k).toContain(k);
     }
@@ -378,10 +388,11 @@ describe("committed atlas", () => {
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
     expect(Object.keys(json.frames)).toHaveLength(
-      414 + SIM_218_KEYS.length + WAVE_KEYS.length + SIT_WAVE_KEYS.length,
+      414 + SIM_218_KEYS.length + WAVE_KEYS.length + SIT_WAVE_KEYS.length + PET_KEYS.length,
     );
     for (const k of Object.keys(json.frames)) {
-      if (!(k in before)) expect([...SIM_218_KEYS, ...WAVE_KEYS, ...SIT_WAVE_KEYS], k).toContain(k);
+      if (!(k in before))
+        expect([...SIM_218_KEYS, ...WAVE_KEYS, ...SIT_WAVE_KEYS, ...PET_KEYS], k).toContain(k);
     }
   });
 
@@ -406,9 +417,38 @@ describe("committed atlas", () => {
       expect(json.meta.sources[key], key).toBe(b.source);
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
-    expect(Object.keys(json.frames)).toHaveLength(418 + SIM_218_KEYS.length + SIT_WAVE_KEYS.length);
+    expect(Object.keys(json.frames)).toHaveLength(
+      418 + SIM_218_KEYS.length + SIT_WAVE_KEYS.length + PET_KEYS.length,
+    );
     for (const k of Object.keys(json.frames)) {
-      if (!(k in before)) expect([...SIM_218_KEYS, ...SIT_WAVE_KEYS], k).toContain(k);
+      if (!(k in before)) expect([...SIM_218_KEYS, ...SIT_WAVE_KEYS, ...PET_KEYS], k).toContain(k);
+    }
+  });
+
+  // Fixture generated once from the committed atlas before GAME-038 with `frameDigest` of pack.mjs over every frame
+  // (work/tickets/GAME-038/impl-log.md, Commands). This ticket adds the 65 pet frames only.
+  it("every pre-GAME-038 frame is unchanged", () => {
+    const before = JSON.parse(
+      readFileSync("scripts/sprites/fixtures/atlas-before-game-038.json", "utf8"),
+    ) as Record<string, Frame & { tiles: number[]; blocks: boolean; source: string; sha: string }>;
+    expect(Object.keys(before)).toHaveLength(423);
+    for (const [key, b] of Object.entries(before)) {
+      const f = json.frames[key];
+      expect(f, key).toBeDefined();
+      expect([f.w, f.h, f.anchor, f.head, f.tiles, f.blocks], key).toEqual([
+        b.w,
+        b.h,
+        b.anchor,
+        b.head,
+        b.tiles,
+        b.blocks,
+      ]);
+      expect(json.meta.sources[key], key).toBe(b.source);
+      expect(frameDigest(atlas, f), key).toBe(b.sha);
+    }
+    expect(Object.keys(json.frames)).toHaveLength(423 + PET_KEYS.length);
+    for (const k of Object.keys(json.frames)) {
+      if (!(k in before)) expect(PET_KEYS, k).toContain(k);
     }
   });
 
