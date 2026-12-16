@@ -105,3 +105,6 @@ None.
 - **Tests:** replace the old commitment `<code>` assertion and the panel's fun-line assertion with: the panel HTML contains neither `copy.fun` nor `copy.commitment` nor the open draw's commitment hash; a settled result still shows its salt and hash. `SiLoteriCard.test.tsx` still asserts the fun line (unchanged).
 - AC1 reads: the panel shows the hero card, ball chips and bordered results, with no disclaimer line and no open-draw commitment (D213); verify details of settled results unchanged.
 - Leave the `commitment` copy key in place if anything else still reads it; remove it only if nothing does (check with grep).
+
+## Amendment: SIM-223 review 🟡 (2026-12-16)
+- Fix the hidden highlight dot on the three big balls: in `src/ui/gaming/BallPicker.tsx` the shared `DOT` class string sets `after:bg-transparent` (and `after:top-*`), which Tailwind emits after `PickBalls`' `after:bg-surface/50`, so the dot never shows. Keep only position-free shape classes in `DOT` and give each use its own colour and position. Add a render test that the big balls carry the dot colour class without `after:bg-transparent`. (See `work/tickets/SIM-223/review.md` Issue 1 after SIM-223 merges.)
