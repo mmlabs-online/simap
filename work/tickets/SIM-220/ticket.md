@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-16 |
 | Claimed by | — |
-| PR | https://github.com/mmlabs-online/simap/pull/491 |
+| PR | [#491](https://github.com/mmlabs-online/simap/pull/491) |
 
 ## Goal
 The kiosk looks alive on the map: LED with jackpot and countdown, blinking lights, rolling digits at the draw and confetti for winners.
@@ -54,3 +54,6 @@ Spec GAM (§6 Games, GAM-01..GAM-07), PTS amendments, LAY-07 *SiLoteri kiosk*, S
 - Done: slice 1 — Claude-drawn kiosk art (contact sheet work/tickets/SIM-220/kiosk-contact.png), code-drawn LED and lamps, rolling digits and result bubble, jackpot count-up, reduced motion; reviewer PASS attempt 1.
 - In progress / next: PR open; merge waits for Ming's kiosk art approval (AC2, batch Q4). Winner moment and buying pose: SIM-220.2.
 - Gotchas: atlas repacked with --keep-atlas, no frame moved (officeScene.ts untouched).
+
+### 2026-12-16 — batch 2026-12-16-3 — MERGED
+- PR [#491](https://github.com/mmlabs-online/simap/pull/491) squash-merged by Ming (medium; Ming merged #491, which records the kiosk art approval (AC2, M-220)).
