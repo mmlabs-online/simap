@@ -83,6 +83,28 @@ function SeatPreview({
   );
 }
 
+/** A fixture's small picture from its catalog row; an empty slot of the same size while the row is missing. */
+function FixturePreview({
+  entry,
+  atlas,
+  catalogImages,
+  items,
+}: {
+  entry: PaletteEntry;
+  atlas: Atlas | null;
+  catalogImages?: CatalogImages;
+  items: readonly LayoutItem[];
+}) {
+  const item = items.find((i) => i.builtinKey === entry.sprite);
+  return item ? (
+    <span aria-hidden="true" className="mr-2 flex">
+      <ItemSwatch item={item} atlas={atlas} catalogImages={catalogImages} label={entry.sprite} />
+    </span>
+  ) : (
+    <span aria-hidden="true" className="mr-2 inline-block size-6" />
+  );
+}
+
 /** The org's seat sets, then the catalog's fixtures, by group; a pressed entry is the armed tool and a second press disarms it. */
 export function Palette({
   groups,
@@ -170,13 +192,20 @@ export function Palette({
                     onClick={() => onArm(e)}
                     className="flex min-h-control w-full cursor-pointer items-center rounded-lg px-2 text-left text-label font-normal text-text-primary enabled:hover:bg-tile disabled:cursor-not-allowed aria-pressed:bg-tile aria-pressed:font-semibold border-l-4 border-transparent aria-pressed:border-pixel-primary transition-[color,background-color,border-color,box-shadow,transform] duration-(--duration-ui) ease-out"
                   >
-                    {e.set && (
+                    {e.set ? (
                       <SeatPreview
                         entry={e}
                         atlas={atlas}
                         catalogImages={catalogImages}
                         items={previewItems}
                         setArt={setArt}
+                      />
+                    ) : (
+                      <FixturePreview
+                        entry={e}
+                        atlas={atlas}
+                        catalogImages={catalogImages}
+                        items={previewItems}
                       />
                     )}
                     {e.name}
