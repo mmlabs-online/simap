@@ -15,21 +15,28 @@ const ALL = ["skin", "hair", "style", "shirt", "pants", "top", "headwear", "face
 const fresh = () => structuredClone(opts);
 
 describe("parseStoredLookV2", () => {
-  it("valid -> value; extra key, bad uuid, array, > 8 keys -> null", () => {
+  it("valid -> value; bad uuid, array, null -> null", () => {
     expect(parseStoredLookV2(full)).toEqual(full);
-    expect(parseStoredLookV2({ ...full, extra: id("skin.0") })).toBeNull();
     expect(parseStoredLookV2({ ...full, skin: "x" })).toBeNull();
     expect(parseStoredLookV2([])).toBeNull();
-    expect(
-      parseStoredLookV2({
-        ...full,
-        top: id("item.casual"),
-        headwear: id("item.peaked-cap"),
-        face: id("item.glasses"),
-        more: 1,
-      }),
-    ).toBeNull();
     expect(parseStoredLookV2(null)).toBeNull();
+  });
+  it("ignores unknown keys and keeps canonical order", () => {
+    const withItems = {
+      face: id("item.glasses"),
+      top: id("item.casual"),
+      ...full,
+    };
+    const expected = parseStoredLookV2(withItems);
+    expect(parseStoredLookV2({ ...withItems, extra: id("skin.0"), more: 1 })).toEqual(expected);
+    expect(Object.keys(parseStoredLookV2({ ...full, pet: id("skin.0") })!)).toEqual(
+      Object.keys(parseStoredLookV2(full)!),
+    );
+  });
+  it("still null for a missing required key or a bad known value", () => {
+    const { skin: _skin, ...noSkin } = full;
+    expect(parseStoredLookV2({ ...noSkin, extra: id("skin.0") })).toBeNull();
+    expect(parseStoredLookV2({ ...full, face: "x", extra: 1 })).toBeNull();
   });
 });
 
@@ -49,6 +56,10 @@ describe("wornRefs", () => {
     expect(wornRefs(null, v1, opts)).toEqual(v1Refs(v1, opts));
     expect(wornRefs({ skin: "x" }, v1, opts)).toEqual(v1Refs(v1, opts));
     expect(wornRefs(null, null, opts)).toEqual({});
+  });
+  it("an extra key in the stored v2 look still uses the v2 look", () => {
+    const v1 = { skin: 0, hair: 0, style: 1 as const, shirt: 0 };
+    expect(wornRefs({ ...full, pet: id("skin.0") }, v1, opts)).toEqual(full);
   });
 });
 

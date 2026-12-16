@@ -77,3 +77,15 @@ describe("celebration lines", () => {
     expect(celebrationCutoffText(null)).toBeNull();
   });
 });
+
+describe("lottery line text", () => {
+  it("names the draw and the amount; no draw number drops it", () => {
+    const l = (drawNo: number | null): CelebrationLine => ({
+      kind: "lottery",
+      amount: 1234,
+      drawNo,
+    });
+    expect(t(l(12))).toEqual({ text: "SiLoteri draw #12 won +1,234", quote: null });
+    expect(t(l(null)).text).toBe("SiLoteri draw won +1,234");
+  });
+});

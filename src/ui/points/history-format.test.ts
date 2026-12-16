@@ -117,3 +117,20 @@ describe("entryLabel", () => {
     expect(sourceLabel("checkin_early")).toBe("Early check-in bonus");
   });
 });
+
+describe("entryLabel lottery", () => {
+  const actor = null;
+  it("ticket, prize, and the fallback with no draw info", () => {
+    expect(
+      entryLabel({ source: "lottery_ticket", actor, lottery: { drawNo: 12, number: "472" } }),
+    ).toBe("SiLoteri ticket 472 \u00b7 draw #12");
+    expect(
+      entryLabel({ source: "lottery_prize", actor, lottery: { drawNo: 12, number: null } }),
+    ).toBe("SiLoteri prize \u00b7 draw #12");
+    expect(entryLabel({ source: "lottery_ticket", actor, lottery: null })).toBe("SiLoteri ticket");
+    expect(entryLabel({ source: "lottery_prize", actor })).toBe("SiLoteri prize");
+    expect(
+      entryLabel({ source: "lottery_ticket", actor, lottery: { drawNo: 12, number: null } }),
+    ).toBe("SiLoteri ticket");
+  });
+});

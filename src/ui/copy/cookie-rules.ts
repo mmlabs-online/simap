@@ -69,6 +69,11 @@ export const cookieRulesCopy = {
     uploadSplit: (upload: string, queue: string) => `Upload ${upload} + queue ${queue}`,
     skip: "Skip someone else's playing track",
     skipOwn: "Skip your own track",
+    lottery: {
+      label: "Buy SiLoteri tickets at the kiosk",
+      interval: (h: number) => `A draw every ${h} ${h === 1 ? "hour" : "hours"}`,
+      notEarned: "Prizes are not earnings.",
+    },
     shop: {
       label: "Unlock wardrobe items",
       pricedItems: (n: number) => `${n} priced ${n === 1 ? "item" : "items"}`,

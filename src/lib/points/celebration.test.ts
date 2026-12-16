@@ -165,3 +165,50 @@ describe("lines", () => {
     ]);
   });
 });
+
+describe("SiLoteri prize celebration (PTS-14, OQ-266)", () => {
+  const prize = (i: string, o: Partial<PointsHistoryItem> = {}) =>
+    row({
+      id: i,
+      source: "lottery_prize",
+      amount: 1234,
+      actor: null,
+      lottery: { drawNo: 12, number: null },
+      ...o,
+    });
+  it("lottery_prize is celebrated as a lottery line with the draw number", () => {
+    expect(sel([prize("p"), row({ id: "m" })], at("m"))).toEqual({
+      kind: "celebrate",
+      newestId: "p",
+      total: 1234,
+      lines: [{ kind: "lottery", amount: 1234, drawNo: 12 }],
+      more: 0,
+    });
+    const r = sel([prize("p", { lottery: null }), row({ id: "m" })], at("m"));
+    expect(r).toMatchObject({ lines: [{ kind: "lottery", drawNo: null }] });
+  });
+  it("lottery_ticket, a reversed prize and a zero amount are not celebrated", () => {
+    expect(isCelebratedCredit(prize("a"))).toBe(true);
+    expect(isCelebratedCredit(prize("a", { source: "lottery_ticket", amount: -10 }))).toBe(false);
+    expect(isCelebratedCredit(prize("a", { source: "lottery_ticket", amount: 10 }))).toBe(false);
+    expect(isCelebratedCredit(prize("a", { reversed: true }))).toBe(false);
+    expect(isCelebratedCredit(prize("a", { amount: 0 }))).toBe(false);
+  });
+  it("prize mixed with check-in keeps order, cap and more", () => {
+    const items = [
+      prize("p"),
+      row({ id: "c", source: "checkin", amount: 2 }),
+      row({ id: "k1" }),
+      row({ id: "k2" }),
+      row({ id: "k3" }),
+      row({ id: "old" }),
+    ];
+    const r = sel(items, at("old"));
+    expect(r).toMatchObject({ kind: "celebrate", total: 1234 + 2 + 15, more: 1 });
+    if (r.kind === "celebrate") {
+      expect(r.lines).toHaveLength(4);
+      expect(r.lines[0]).toMatchObject({ kind: "lottery" });
+      expect(r.lines[1]).toMatchObject({ kind: "checkin" });
+    }
+  });
+});
