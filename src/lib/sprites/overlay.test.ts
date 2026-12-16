@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { overlayFor, tagPlacement } from "./overlay";
+import { PRESENCE_DOT, STATUS_DOT, overlayFor, tagPlacement } from "./overlay";
+
+describe("PRESENCE_DOT", () => {
+  it("reuses the seat-state colours: present = occupied, away = empty", () => {
+    expect(PRESENCE_DOT.present).toBe(STATUS_DOT.occupied);
+    expect(PRESENCE_DOT.away).toBe(STATUS_DOT.empty);
+  });
+});
 
 describe("overlayFor", () => {
   it("maps each of the five states", () => {

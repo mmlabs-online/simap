@@ -2,7 +2,7 @@ import type { SeatBubble } from "@/lib/chat/bubbles";
 import type { PresenceStatus } from "@/lib/presence/status";
 import type { SeatPresence } from "@/lib/presence/seat-presence";
 import type { SeatView } from "@/lib/sprites/layout";
-import { STATUS_DOT, tagPlacement } from "@/lib/sprites/overlay";
+import { PRESENCE_DOT, STATUS_DOT, tagPlacement } from "@/lib/sprites/overlay";
 import type { SeatEmote } from "@/lib/realtime/emotes";
 import { emoteRect } from "@/lib/sprites/emote-layout";
 import type { DrawList, Rect } from "@/lib/sprites/placement";
@@ -43,7 +43,11 @@ function NameTag({ placed, name }: { placed: PlacedTag; name: string }) {
       className={`${TAG_BASE} z-10 flex bg-text-primary text-surface`}
       style={{ left: placed.left, top: placed.top, width: placed.width, height: TAG_H }}
     >
-      <span data-marker="dot" className="size-2 shrink-0 rounded-full bg-current" />
+      <span
+        data-marker="dot"
+        className="size-2 shrink-0 rounded-full ring-1 ring-surface"
+        style={{ backgroundColor: PRESENCE_DOT.present }}
+      />
       <span className={placed.truncated ? "truncate" : undefined}>{name}</span>
     </span>
   );
@@ -335,8 +339,12 @@ export function SeatOverlay({
               style={hoverPos ?? undefined}
             >
               <span
-                className="size-2 shrink-0 rounded-full"
-                style={{ backgroundColor: STATUS_DOT[view.state] }}
+                className={`size-2 shrink-0 rounded-full${seatPresence ? " ring-1 ring-surface" : ""}`}
+                style={{
+                  backgroundColor: seatPresence
+                    ? PRESENCE_DOT[seatPresence]
+                    : STATUS_DOT[view.state],
+                }}
               />
               {seatPresence === "away" ? (
                 <span

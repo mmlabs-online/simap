@@ -40,6 +40,17 @@ const render = (m: SpriteManifest = manifest, zoom = 3) =>
   );
 
 describe("SeatOverlay", () => {
+  it("seat map (no tags prop): the hover dot keeps the seat-state colour (BUG-033 guard)", () => {
+    const buttons = [...render().matchAll(/<button[^>]*data-map-seat="([^"]*)".*?<\/button>/g)];
+    const dot = (code: string) => {
+      const b = buttons.find((m) => m[1] === code)![0];
+      return /<span class="([^"]*)" style="background-color:(#[0-9a-f]{6})/.exec(b);
+    };
+    expect(dot("A1")?.[2]).toBe("#16a34a");
+    expect(dot("A2")?.[2]).toBe("#14b8a6");
+    expect(dot("B2")?.[2]).toBe("#8a93a3");
+    for (const c of ["A1", "A2", "B2"]) expect(dot(c)?.[1]).not.toContain("ring-1");
+  });
   it("at zoom 1.3 the seat button box equals screenRect (whole pixels)", () => {
     const list = buildDrawList(layout, views, manifest);
     const html = render(manifest, 1.3);
@@ -291,6 +302,19 @@ describe("SeatOverlay presence view (D80, D77)", () => {
     expect(html).toContain('aria-label="Seat A1, occupied, Nguyễn Thị Ánh, away"');
   });
 
+  it("always mode: hover dot follows presence — away grey, present green even on your own seat (BUG-033)", () => {
+    const hovers = [
+      ...renderAlways().matchAll(
+        /<span aria-hidden="true" class="[^"]*group-hover:flex[^"]*"[^>]*>.*?<\/button>/g,
+      ),
+    ].map((m) => m[0]);
+    const dot = (name: string) =>
+      /background-color:(#[0-9a-f]{6})/.exec(hovers.find((h) => h.includes(name))!)?.[1];
+    expect(dot("Nguyễn Thị Ánh")).toBe("#8a93a3");
+    expect(dot("Lee")).toBe("#16a34a");
+    expect(dot("B2")).toBe("#8a93a3");
+  });
+
   it("always mode: one visible tag per present seat, aria-hidden and pointer-events-none; away and empty seats keep only the hover tag", () => {
     const html = renderAlways();
     const tags = visibleTags(html);
@@ -341,12 +365,13 @@ describe("SeatOverlay presence view (D80, D77)", () => {
       expect(html, bad).not.toContain(bad);
     }
     const present =
-      /data-presence="present" class="([^"]*)"[^>]*><span data-marker="dot" class="([^"]*)"/.exec(
+      /data-presence="present" class="([^"]*)"[^>]*><span data-marker="dot" class="([^"]*)" style="([^"]*)"/.exec(
         html,
       );
     expect(present?.[1]).toContain("bg-text-primary");
     expect(present?.[1]).toContain("text-surface");
-    expect(present?.[2]).toContain("bg-current");
+    expect(present?.[2]).not.toContain("bg-current");
+    expect(present?.[3]).toContain("background-color:#16a34a");
     const open =
       /<button[^>]*data-open-tag="B2"[^>]*class="([^"]*)"|<button[^>]*class="([^"]*)"[^>]*data-open-tag="B2"/.exec(
         html,

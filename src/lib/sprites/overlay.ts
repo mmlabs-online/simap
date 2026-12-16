@@ -1,3 +1,4 @@
+import type { SeatPresence } from "@/lib/presence/seat-presence";
 import type { SeatState } from "./layout";
 
 /** Name-tag dot colour per seat state (style guide section 6). The shape carries the state, not the colour. */
@@ -7,6 +8,12 @@ export const STATUS_DOT: Record<SeatState, string> = {
   mine: "#14b8a6",
   pending: "#f59e0b",
   cannot: "#ef4444",
+};
+
+/** Name-tag dot colour per presence (BUG-033): present = the occupied green, away = the empty grey. */
+export const PRESENCE_DOT: Record<SeatPresence, string> = {
+  present: STATUS_DOT.occupied,
+  away: STATUS_DOT.empty,
 };
 
 export type OverlayItem = {
