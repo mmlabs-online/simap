@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { dispatchSignal, kindOf } from "./useRoomEvents";
 
 describe("kindOf", () => {
-  it("accepts presence, chat, positions, emotes and music; unknown kind, bad JSON and null give null", () => {
-    for (const k of ["presence", "chat", "positions", "emotes", "music"]) {
+  it("accepts presence, chat, positions, emotes, music and lottery; unknown kind, bad JSON and null give null", () => {
+    for (const k of ["presence", "chat", "positions", "emotes", "music", "lottery"]) {
       expect(kindOf(JSON.stringify({ kind: k }))).toBe(k);
     }
     expect(kindOf(JSON.stringify({ kind: "other" }))).toBeNull();
@@ -57,6 +57,34 @@ describe("dispatchSignal music", () => {
     const h = handlers();
     dispatchSignal("music", h);
     for (const f of [h.onPresence, h.onChat, h.onPositions, h.onEmotes]) {
+      expect(f).not.toHaveBeenCalled();
+    }
+  });
+});
+
+describe("dispatchSignal lottery", () => {
+  const handlers = () => ({
+    onPresence: vi.fn(),
+    onChat: vi.fn(),
+    onPositions: vi.fn(),
+    onEmotes: vi.fn(),
+    onMusic: vi.fn(),
+    onReady: vi.fn(),
+  });
+  it("lottery calls only onLottery; music no longer receives other kinds", () => {
+    const h = { ...handlers(), onLottery: vi.fn() };
+    dispatchSignal("lottery", h);
+    expect(h.onLottery).toHaveBeenCalledTimes(1);
+    expect(h.onMusic).not.toHaveBeenCalled();
+    expect(h.onEmotes).not.toHaveBeenCalled();
+    dispatchSignal("music", h);
+    expect(h.onMusic).toHaveBeenCalledTimes(1);
+    expect(h.onLottery).toHaveBeenCalledTimes(1);
+  });
+  it("lottery without onLottery calls nothing", () => {
+    const h = handlers();
+    dispatchSignal("lottery", h);
+    for (const f of [h.onPresence, h.onChat, h.onPositions, h.onEmotes, h.onMusic]) {
       expect(f).not.toHaveBeenCalled();
     }
   });

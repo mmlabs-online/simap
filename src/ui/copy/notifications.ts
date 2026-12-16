@@ -82,6 +82,12 @@ export const notificationsCopy = {
     mission_claim_rejected: (p) => `${claimOf(p)} was rejected.${noteOf(p)}`,
     kudos_received: (p) =>
       `${p.sender || "Someone"} sent you a cookie${p.amount ? `: +${cookies(p.amount)}` : ""}.`,
+    lottery_result: (p) =>
+      p.drawNo && p.number
+        ? `SiLoteri draw #${p.drawNo}: ${[...p.number].join(" ")}. ${
+            p.amount ? `You won ${cookies(p.amount)}!` : "No win this time."
+          }`
+        : "Your SiLoteri draw has a result.",
   } satisfies Record<NotificationKind, (p: NotificationPayload) => string>,
   reasons: {
     room_disabled: "the room was disabled",

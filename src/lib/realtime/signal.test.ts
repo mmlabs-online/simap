@@ -32,6 +32,14 @@ describe("buildRoomSignal", () => {
     expect(JSON.parse(buildRoomSignal("o", "r", "music")).kind).toBe("music");
   });
 
+  it("accepts lottery: exactly {org, room, kind}", () => {
+    expect(JSON.parse(buildRoomSignal("o", "r", "lottery"))).toEqual({
+      org: "o",
+      room: "r",
+      kind: "lottery",
+    });
+  });
+
   it("accepts emotes: exactly {org, room, kind}", () => {
     expect(JSON.parse(buildRoomSignal("o", "r", "emotes"))).toEqual({
       org: "o",
