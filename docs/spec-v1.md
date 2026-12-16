@@ -2279,8 +2279,8 @@ the spirit of D78: no listening history, never in exports, search (DSH-02), the 
   by the member, with the time) and puts it at the end of the queue as the member's item, in one request (OQ-180).
   Every check runs before any DB or Drive call, in this order: the add refusals above (`not_checked_in`,
   `not_checked_in_here`, `not_allowed` for the D86 super-admin, `not_a_lounge`, `queue_limit`, `queue_full`), then
-  `licence_not_confirmed`, the `audio_*` checks, 409 `library_full`, the member quota: at most 100 MB of the
-  member's own tracks in the org, hidden included, deleted not (409 `member_quota`, OQ-179), and, while points are on
+  `licence_not_confirmed`, the `audio_*` checks, 409 `library_full`, the member quota: at most 500 MB of the
+  member's own tracks in the org, hidden included, deleted not (409 `member_quota`, OQ-179; raised from 100 MB, D206), and, while points are on
   and a price applies, the balance (422 `not_enough_points`, PTS-12). If the DB write fails
   after the Drive write, the Drive file is removed. While a price applies the upload carries a browser request id
   (D168) and a re-send with the same id charges once and creates one track (PTS-12); otherwise a network retry may
@@ -3703,7 +3703,7 @@ spec is written to them.
   `licence_not_confirmed`. Alternative: an org-level Admin policy text the member accepts once. *Blocks: the member
   upload API ticket.*
 - **OQ-179 Member file limits and quota.** *Answered (Ming, D177): the default.* Default: MP3 only (Ming said MP3), the PRE-13 per-file limits (15 MB, 10
-  minutes; OQ-152), and at most 100 MB of own tracks per member inside the org's 1 GB, hidden included, deleted not
+  minutes; OQ-152), and at most 100 MB (500 MB since D206) of own tracks per member inside the org's 1 GB, hidden included, deleted not
   (409 `member_quota`); Admin uploads have no per-person quota. Alternative: MP4 for members too; a per-day upload
   count instead of a size quota; a per-org Admin setting for the member quota. *Blocks: the member upload API ticket.*
 - **OQ-180 Where a member upload goes.** *Answered (Ming, D177): the default.* Default: both: it joins the org library (shown with its uploader) and is

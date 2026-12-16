@@ -22,8 +22,8 @@ export const MUSIC_LIMITS = {
   durationMs: 600_000,
   /** Per org, hidden tracks included: 1 GB. */
   libraryBytes: 1024 ** 3,
-  /** Per member: 100 MB of the member's own live lounge uploads, hidden included (OQ-179). */
-  memberBytes: 100 * 1024 * 1024,
+  /** Per member: 500 MB of the member's own live lounge uploads, hidden included (OQ-179, raised from 100 MB by D206). */
+  memberBytes: 500 * 1024 * 1024,
 } as const;
 
 export type MusicTrackDto = {

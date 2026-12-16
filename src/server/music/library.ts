@@ -297,7 +297,7 @@ export function uploadTrack(
 
 /**
  * Lounge member upload (PRE-15): MP3 only (the route refuses an MP4), `source = 'lounge'`, uploaded and licence
- * confirmed by the member's sub, counted toward the member's 100 MB. `o.charge` adds the PTS-12 charge in the insert
+ * confirmed by the member's sub, counted toward the member's 500 MB. `o.charge` adds the PTS-12 charge in the insert
  * transaction; `o.id` is the deterministic id of a re-sendable upload (see `storeTrack`).
  */
 export function uploadMemberTrack(

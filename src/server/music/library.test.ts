@@ -174,17 +174,17 @@ describe("uploadTrack", () => {
 
 describe("uploadMemberTrack", () => {
   const m = { bytes, durationMs: 1000, title: "T", artist: null };
-  const MB100 = String(MUSIC_LIMITS.memberBytes);
+  const QUOTA = String(MUSIC_LIMITS.memberBytes);
 
   it("library_full is checked before member_quota; no Drive call", async () => {
     const d = fakeDrive();
-    const db = fakeDb({ used: [FULL], member: [MB100] });
+    const db = fakeDb({ used: [FULL], member: [QUOTA] });
     const r = await uploadMemberTrack(db as never, d.getter, scope, SUB, m);
     expect(r).toEqual({ ok: false, status: 409, code: "library_full" });
     expect(d.uploadOrgFile).not.toHaveBeenCalled();
   });
 
-  it("member sum plus size over 100 MB is 409 member_quota with no Drive call; exactly 100 MB passes", async () => {
+  it("member sum plus size over 500 MB is 409 member_quota with no Drive call; exactly 500 MB passes", async () => {
     const d = fakeDrive();
     const over = String(MUSIC_LIMITS.memberBytes - 3);
     const r = await uploadMemberTrack(fakeDb({ member: [over] }) as never, d.getter, scope, SUB, m);
@@ -396,7 +396,7 @@ describe("listTracks", () => {
       includeHidden: false,
       sub: "sub-1",
     });
-    expect(r.memberQuota).toEqual({ usedBytes: 8, limitBytes: 100 * 1024 * 1024 });
+    expect(r.memberQuota).toEqual({ usedBytes: 8, limitBytes: 500 * 1024 * 1024 });
     const q = calls.find((c) => /uploaded_by = \$2/.test(c.text))!;
     expect(q.values).toEqual([scope.orgId, "sub-1"]);
   });
