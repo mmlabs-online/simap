@@ -12,6 +12,7 @@ const render = (
     bubble?: SeatBubble;
     status?: PresenceStatus;
     emote?: { emote: "wave"; seq: number };
+    confetti?: { drawId: string };
   }[],
 ) => renderToStaticMarkup(<FollowTags seats={seats} store={newFollowStore()} area={area} />);
 
@@ -68,6 +69,16 @@ describe("FollowTags", () => {
     expect(html.match(/data-follow-emote=/g)).toHaveLength(1);
     expect(html).toContain('aria-label="A: Wave"');
     expect(html).toMatch(/data-follow-emote="a"[^>]*z-\[5\]|z-\[5\][^>]*data-follow-emote/);
+  });
+
+  it("a follower with confetti renders data-follow-confetti; none without", () => {
+    const html = render([
+      { id: "a", name: "A", confetti: { drawId: "d1" } },
+      { id: "b", name: "B" },
+    ]);
+    expect(html.match(/data-follow-confetti=/g)).toHaveLength(1);
+    expect(html).toContain('data-follow-confetti="a"');
+    expect(html).toContain('data-confetti="d1:a"');
   });
 
   it("a follower with a status renders data-follow-pill with icon + label; none without", () => {

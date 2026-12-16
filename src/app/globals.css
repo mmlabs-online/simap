@@ -201,6 +201,27 @@ h3 {
   }
 }
 
+/* Winner confetti (GAM-04): one 1.2 s burst that ends invisible; with reduced motion the particles are not drawn. */
+.confetti-p {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes confetti-burst {
+    from {
+      offset-distance: 0%;
+      opacity: 1;
+    }
+    to {
+      offset-distance: 100%;
+      opacity: 0;
+    }
+  }
+  .confetti-p {
+    display: block;
+    animation: confetti-burst 1200ms ease-out both;
+  }
+}
+
 /* Click-move destination marker (RoomMap): rings spread and fade on the floor; still with reduced motion. */
 .move-marker-ring,
 .move-marker-dot {

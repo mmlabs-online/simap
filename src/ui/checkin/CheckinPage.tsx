@@ -100,11 +100,16 @@ import { createRoomMusicApi } from "../music/room-music-api";
 import { useMusicListening } from "../music/useMusicListening";
 import { useRoomMusic } from "../music/useRoomMusic";
 import { kioskPlaced } from "@/lib/sprites/kiosk";
-import { nearKiosk } from "@/lib/lottery/panel";
+import { buyGate, nearKiosk } from "@/lib/lottery/panel";
+import { winnerEffects } from "@/lib/lottery/winner-moment";
+import { dirToward } from "@/lib/sprites/move-input";
 import { LotteryPanel } from "../gaming/LotteryPanel";
 import { createLotteryApi } from "../gaming/lottery-api";
 import { useLotteryState } from "../gaming/useLotteryState";
 import { useKioskMoment } from "../gaming/useKioskMoment";
+import { useWinnerPhase } from "../gaming/useWinnerPhase";
+import { lotteryCopy } from "../copy/lottery";
+import { useReducedMotion } from "../roomlayout/useReducedMotion";
 import { useThanks } from "../kudos/useThanks";
 import { PresenceStatusPicker } from "./PresenceStatusPicker";
 import { usePresenceMove } from "./usePresenceMove";
@@ -455,6 +460,30 @@ function CheckinPageInner() {
   const kioskHere = !!mapView && map.roomId === roomId && kioskPlaced(mapView.layout.fixtures);
   const lottery = useLotteryState(lotteryApi, { active: kioskHere, live: events.live });
   const kioskMoment = useKioskMoment(lottery.snapshot, kioskHere);
+  const reduced = useReducedMotion();
+  const winnerPhase = useWinnerPhase(kioskMoment, lottery.snapshot?.clock ?? null, reduced);
+  // GAM-04 winner moment: the prize bubble (over a chat bubble while it shows) and the confetti, only in the kiosk's room.
+  const winner = useMemo(
+    () =>
+      kioskHere && mapView && members
+        ? winnerEffects({
+            moment: kioskMoment,
+            phase: winnerPhase,
+            reduced,
+            members,
+            seatIds: new Set(mapView.layout.seats.map((s) => s.id)),
+            prize: lotteryCopy.kiosk.prize,
+          })
+        : undefined,
+    // Keyed by value so a poll with the same answer does not redraw the map.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [kioskHere, kioskMoment?.result.id, winnerPhase, memberKey, reduced, mapView?.seatViews],
+  );
+  const shownBubbles = useMemo(
+    () =>
+      winner && bubbleText ? { ...bubbleText, ...winner.bubbles } : (winner?.bubbles ?? bubbleText),
+    [bubbleText, winner],
+  );
   const kiosk = lottery.snapshot?.state.kiosk ?? null;
   const kioskRef = useRef(kiosk);
   kioskRef.current = kiosk;
@@ -479,6 +508,24 @@ function CheckinPageInner() {
     setLotteryOpen(false);
     setKioskNear(false);
   }, [roomId, steer]);
+  const lotteryViewer = {
+    checkedInRoomId: my?.roomId ?? null,
+    near: kioskNear,
+    superAdmin: !!session?.superAdmin,
+  };
+  // The buying pose: while the Buy area shows, the own character faces the kiosk (a turn only, nothing is written).
+  const gateShows = !!lottery.snapshot && buyGate(lottery.snapshot.state, lotteryViewer).show;
+  useEffect(() => {
+    const t = ownTile.current;
+    if (!lotteryOpen || !kioskHere || !gateShows || !kioskNear || !t || !kiosk) return;
+    moveHandle.current?.intent({
+      kind: "face",
+      dir: dirToward(
+        { x: Math.round(t.x), y: Math.round(t.y) },
+        { x: kiosk.tileX, y: kiosk.tileY },
+      ),
+    });
+  }, [lotteryOpen, kioskHere, gateShows, kioskNear, kiosk?.tileX, kiosk?.tileY]); // eslint-disable-line react-hooks/exhaustive-deps
   const jukeboxApi = useMemo(() => createJukeboxApi(apiFetch), [apiFetch]);
   const loungeApi = useMemo(() => createLoungeApi(apiFetch), [apiFetch]);
   const pointsApi = useMemo(() => createPointsMemberApi(apiFetch), [apiFetch]);
@@ -498,9 +545,10 @@ function CheckinPageInner() {
           onOpenTag: (seatId: string) => void mover.move(seatId),
           busy: mover.busy,
           focusSeat: focus,
-          bubbles: bubbleText,
+          bubbles: shownBubbles,
           statuses,
           emotes: emoteBySeat,
+          confetti: winner?.confetti,
           positions: remote,
           jukebox: {
             playing:
@@ -861,11 +909,7 @@ function CheckinPageInner() {
         snapshot={lottery.snapshot}
         status={lottery.status}
         refresh={lottery.refresh}
-        viewer={{
-          checkedInRoomId: my?.roomId ?? null,
-          near: kioskNear,
-          superAdmin: !!session?.superAdmin,
-        }}
+        viewer={lotteryViewer}
         lotteryApi={lotteryApi}
         pointsApi={pointsApi}
         onClose={() => setLotteryOpen(false)}

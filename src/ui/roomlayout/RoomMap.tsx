@@ -132,6 +132,8 @@ export type PresenceMapProps = {
   statuses?: Readonly<Record<string, PresenceStatus>>;
   /** Seat id to the live emote (PRE-11), over the character; for members present on the map. */
   emotes?: Readonly<Record<string, SeatEmote>>;
+  /** Seat id to the winner's confetti (GAM-04); for members present on the map. */
+  confetti?: Readonly<Record<string, { drawId: string }>>;
   /** Focus this seat's button and scroll it into view when `n` changes. `flash` (PRE-12) eases the scroll and marks the seat briefly. */
   focusSeat: { code: string; n: number; flash?: boolean } | null;
   /**
@@ -692,6 +694,7 @@ export function RoomMap({
                   bubbles: presenceView.bubbles,
                   statuses: presenceView.statuses,
                   emotes: presenceView.emotes,
+                  confetti: presenceView.confetti,
                   vacant,
                 }
               : {})}
@@ -717,6 +720,7 @@ export function RoomMap({
                   bubble: presenceView.bubbles?.[seat.id],
                   status: presenceView.statuses?.[seat.id],
                   emote: presenceView.emotes?.[seat.id],
+                  confetti: presenceView.confetti?.[seat.id],
                 }))}
               store={followStore.current}
               area={canvasSize(list.bounds, effective)}

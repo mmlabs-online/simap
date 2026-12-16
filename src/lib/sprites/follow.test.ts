@@ -89,6 +89,18 @@ describe("applyFollow", () => {
     expect(a.tag.style.visibility).toBe("visible");
   });
 
+  it("puts the confetti at the head point and hides it without a point", () => {
+    const confetti = el();
+    const els = new Map<string, FollowEls>([
+      ["a", { tag: el(), bubbleW: 0, bubbleH: 0, tagW: 60, confetti }],
+    ]);
+    applyFollow(els, [{ seatId: "a", x: 150, y: 200 }], { w: 300, h: 300 });
+    expect(confetti.style.transform).toBe("translate3d(150px, 200px, 0)");
+    expect(confetti.style.visibility).toBe("visible");
+    applyFollow(els, [], { w: 300, h: 300 });
+    expect(confetti.style.visibility).toBe("hidden");
+  });
+
   it("places the emote element beside the tag when a bubble is up, and hides it without a point", () => {
     const emote = el();
     const a = { tag: el(), bubble: el(), bubbleW: 100, bubbleH: 84, tagW: 60, emote };

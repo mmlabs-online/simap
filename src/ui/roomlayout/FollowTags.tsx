@@ -10,6 +10,7 @@ import { pillWidth, TAG_H, tagWidth } from "@/lib/sprites/tag-layout";
 import type { PresenceStatus } from "@/lib/presence/status";
 import { presenceCopy } from "../copy/presence";
 import { StatusPill } from "../presence/StatusPill";
+import { Confetti } from "./Confetti";
 import { EmoteBadge } from "./EmoteBadge";
 import { BUBBLE_H, CloudBody, CloudTail, bubbleWidth } from "./SeatOverlay";
 
@@ -35,6 +36,7 @@ export function FollowTags({
     bubble?: SeatBubble;
     status?: PresenceStatus;
     emote?: { emote: Emote; seq: number };
+    confetti?: { drawId: string };
   }[];
   store: FollowStore;
   area: { w: number; h: number };
@@ -65,6 +67,7 @@ export function FollowTags({
                     pill: null,
                     pillW,
                     emote: null,
+                    confetti: null,
                   });
                 else store.els.delete(s.id);
               }}
@@ -121,6 +124,18 @@ export function FollowTags({
                   name={s.name}
                   style={{ left: 0, top: 0 }}
                 />
+              </span>
+            ) : null}
+            {s.confetti ? (
+              <span
+                data-follow-confetti={s.id}
+                ref={(el) => {
+                  const e = store.els.get(s.id);
+                  if (e) e.confetti = el;
+                }}
+                className="pointer-events-none absolute top-0 left-0 z-[5] invisible"
+              >
+                <Confetti key={s.confetti.drawId} seed={`${s.confetti.drawId}:${s.id}`} />
               </span>
             ) : null}
           </span>

@@ -19,3 +19,10 @@ describe("lotteryCopy.kiosk.result", () => {
     expect(cut.at(-1)).toBe("…");
   });
 });
+
+describe("lotteryCopy.kiosk.prize", () => {
+  it("shows the cookies with thousands separators", () => {
+    expect(lotteryCopy.kiosk.prize(5)).toBe("+5 cookies!");
+    expect(lotteryCopy.kiosk.prize(1234)).toBe("+1,234 cookies!");
+  });
+});

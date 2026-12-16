@@ -339,6 +339,14 @@ describe("RoomMap tint", () => {
   });
 });
 
+describe("winner confetti CSS", () => {
+  it("the burst animation sits behind the no-preference query; the particles are hidden otherwise", () => {
+    const css = readFileSync(new URL("../../app/globals.css", import.meta.url), "utf8");
+    expect(css).toMatch(/prefers-reduced-motion: no-preference\)\s*\{\s*@keyframes confetti-burst/);
+    expect(css).toMatch(/\.confetti-p\s*\{\s*display: none;/);
+  });
+});
+
 describe("RoomMap export button", () => {
   const layout: RoomLayout = {
     w: 8,

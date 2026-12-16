@@ -165,6 +165,15 @@ function go(m: Motion, intent: MoveIntent, c: Ctx, chain = false): Result {
   });
   const same = (): Result => ({ motion: m, outcome: { ok: true }, started: null });
   if (m.walk?.mode === "out") return refuse("invalid");
+  if (intent.kind === "face") {
+    // Only a character standing or sitting at rest turns; the seat pose is fixed and a walk keeps its direction.
+    if (walkRunning(m, c.now) || m.rest.kind === "seat" || m.rest.dir === intent.dir) return same();
+    return {
+      motion: { ...m, rest: { ...m.rest, dir: intent.dir } },
+      outcome: { ok: true },
+      started: null,
+    };
+  }
   if (intent.kind === "step" && !chain) {
     if (m.latched === intent.dir) return same();
     if (m.held === intent.dir && (walkRunning(m, c.now) || c.now - m.stepAt < STEP_MS))

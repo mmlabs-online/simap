@@ -48,6 +48,8 @@ export type FollowEls = {
   pillW?: number;
   /** The emote badge (PRE-11), placed beside or above the tag like a seated one. */
   emote?: FollowEl | null;
+  /** The winner's confetti (GAM-04), at the head point. */
+  confetti?: FollowEl | null;
 };
 
 const put = (el: FollowEl, x: number, y: number) => {
@@ -74,6 +76,7 @@ export function applyFollow(
       if (e.pill) e.pill.style.visibility = "hidden";
       if (e.bubble) e.bubble.style.visibility = "hidden";
       if (e.emote) e.emote.style.visibility = "hidden";
+      if (e.confetti) e.confetti.style.visibility = "hidden";
       continue;
     }
     const tagY = p.y - FOLLOW_GAP;
@@ -92,6 +95,7 @@ export function applyFollow(
       put(e.bubble, left, bottom);
       bubbleRect = { x: left, y: bottom - e.bubbleH, w: e.bubbleW, h: e.bubbleH };
     }
+    if (e.confetti) put(e.confetti, p.x, p.y);
     if (e.emote) {
       const r = emoteRect({
         anchor: { x: p.x, y: p.y },

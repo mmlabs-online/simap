@@ -205,6 +205,14 @@ export function createOwnMove(o: {
       if (queuedInstant && ctx() && motion?.seatId === i.ownSeatId) flushRemote();
     },
     intent(i: MoveIntent): MoveOutcome {
+      if (i.kind === "face") {
+        // The buying pose: a turn only. No announcement, no position write (the server keeps no direction).
+        const c = ctx();
+        if (!motion || !c) return { ok: false, reason: "invalid" };
+        const r = moveTo(motion, i, c);
+        if (r.motion !== motion) set(r.motion);
+        return r.outcome;
+      }
       queuedRemote = null;
       queuedInstant = false;
       const c = ctx();

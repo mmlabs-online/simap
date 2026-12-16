@@ -448,3 +448,43 @@ describe("seatLook", () => {
     expect(seatLook(leaving)).toEqual({ seat: "a", look: "away" });
   });
 });
+
+describe("face (the buying pose)", () => {
+  const face = (dir: "n" | "s" | "e" | "w"): MoveIntent => ({ kind: "face", dir });
+  it("turns a standing character: rest.dir changes, no walk", () => {
+    const m = standAt(3, 3);
+    const r = go(m, face("e"));
+    expect(r.outcome).toEqual({ ok: true });
+    expect(r.started).toBeNull();
+    expect(r.motion.walk).toBeNull();
+    expect(r.motion.rest).toEqual({ kind: "stand", tile: { x: 3, y: 3 }, dir: "e" });
+  });
+  it("turns a sit rest", () => {
+    const m: Motion = {
+      ...atSeat("a", who),
+      rest: { kind: "sit", tile: { x: 6, y: 3 }, dir: "n" },
+    };
+    expect(go(m, face("w")).motion.rest).toEqual({ kind: "sit", tile: { x: 6, y: 3 }, dir: "w" });
+  });
+  it("the same dir returns the same motion object", () => {
+    const m = standAt(3, 3);
+    expect(go(m, face("s")).motion).toBe(m);
+  });
+  it("at the seat it is ok and unchanged", () => {
+    const m = atSeat("a", who);
+    const r = go(m, face("e"));
+    expect(r.outcome).toEqual({ ok: true });
+    expect(r.motion).toBe(m);
+  });
+  it("during a walk it is ok and unchanged", () => {
+    const walking = go(standAt(3, 3), goto(3, 4)).motion;
+    expect(walking.walk).not.toBeNull();
+    const r = go(walking, face("w"));
+    expect(r.outcome).toEqual({ ok: true });
+    expect(r.motion).toBe(walking);
+  });
+  it("during a walk-out it is refused as today", () => {
+    const leaving = presenceMove(atSeat("a", who), out("a"), ctx())!;
+    expect(go(leaving, face("w")).outcome).toEqual({ ok: false, reason: "invalid" });
+  });
+});
