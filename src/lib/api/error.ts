@@ -135,6 +135,7 @@ export const API_ERROR_CODES = [
   "already_queued",
   "points_off",
   "invalid_points",
+  "invalid_settings",
   "invalid_reason",
   "self_grant",
   "grant_limit",
@@ -186,7 +187,7 @@ export type ApiErrorBody = {
     limit?: "per_grant" | "weekly" | "monthly";
     cap?: number;
     remaining?: number | null;
-    /** invalid_mission: the mission field that failed validation. */
+    /** invalid_mission / invalid_settings: the field that failed validation. */
     field?: string;
     /** ai_prompt_invalid: the model's short reason (plain text) and the refused run's id. */
     reason?: string;

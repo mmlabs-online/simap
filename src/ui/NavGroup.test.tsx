@@ -40,6 +40,7 @@ describe("NavGroup", () => {
       "/configurations/theme",
       "/configurations/music",
       "/configurations/points",
+      "/configurations/gaming",
       "/configurations/announcements",
       "/configurations/ai",
     ]);

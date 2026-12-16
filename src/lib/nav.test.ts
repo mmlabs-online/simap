@@ -12,6 +12,7 @@ import {
   aiRunParam,
   ANNOUNCEMENTS_PATH,
   MUSIC_PATH,
+  GAMING_PATH,
   POINTS_PATH,
   THEME_PATH,
 } from "./nav";
@@ -60,6 +61,7 @@ describe("navItemsFor", () => {
         "theme",
         "music",
         "points",
+        "gaming",
         "announcements",
         "ai",
       ])
@@ -71,6 +73,7 @@ describe("navItemsFor", () => {
       "theme",
       "music",
       "points",
+      "gaming",
       "announcements",
       "ai",
     ])
@@ -87,11 +90,13 @@ describe("navItemsFor", () => {
       "theme",
       "music",
       "points",
+      "gaming",
       "announcements",
       "ai",
     ]);
-    expect(group.children!.at(-4)).toMatchObject({ href: MUSIC_PATH, icon: "library_music" });
-    expect(group.children!.at(-3)).toMatchObject({ href: POINTS_PATH, icon: "star" });
+    expect(group.children!.at(-5)).toMatchObject({ href: MUSIC_PATH, icon: "library_music" });
+    expect(group.children!.at(-4)).toMatchObject({ href: POINTS_PATH, icon: "star" });
+    expect(group.children!.at(-3)).toMatchObject({ href: GAMING_PATH, icon: "sports_esports" });
     expect(group.children!.at(-2)).toMatchObject({
       href: ANNOUNCEMENTS_PATH,
       icon: "auto_awesome",
@@ -109,6 +114,7 @@ describe("navItemsFor", () => {
       "/configurations/theme",
       "/configurations/music",
       "/configurations/points",
+      "/configurations/gaming",
       "/configurations/announcements",
       "/configurations/ai",
     ]);
@@ -164,6 +170,7 @@ describe("isGroupActive", () => {
       "/configurations/theme",
       "/configurations/music",
       "/configurations/points",
+      "/configurations/gaming",
       "/configurations/announcements",
       "/configurations/ai",
     ])
@@ -187,6 +194,7 @@ describe("configurationItemsFor", () => {
       "theme",
       "music",
       "points",
+      "gaming",
       "announcements",
       "ai",
     ]);

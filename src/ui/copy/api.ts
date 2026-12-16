@@ -149,6 +149,7 @@ export const apiCopy = {
     track_hidden: "This track is hidden and cannot be added.",
     points_off: "Cookies are not turned on for this organization.",
     invalid_points: "Enter a whole number of cookies inside the allowed range.",
+    invalid_settings: "Check the highlighted settings.",
     invalid_reason: "Enter a reason of 1 to 200 characters on one line.",
     self_grant: "You cannot grant cookies to yourself.",
     grant_limit: "This grant is above your limit.",

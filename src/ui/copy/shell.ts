@@ -71,6 +71,7 @@ export const shellCopy = {
     theme: "Theme",
     music: "Music",
     points: "Cookies",
+    gaming: "Gaming",
     announcements: "Announcements",
     ai: "AI",
     roomEditor: "Edit room layout",

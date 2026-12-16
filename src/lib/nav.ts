@@ -21,6 +21,7 @@ export type NavId =
   | "theme"
   | "music"
   | "points"
+  | "gaming"
   | "announcements"
   | "ai"
   | "roomEditor";
@@ -33,6 +34,7 @@ export type ConfigChildId =
   | "theme"
   | "music"
   | "points"
+  | "gaming"
   | "announcements"
   | "ai";
 
@@ -55,6 +57,7 @@ export const CONFIGURATIONS_PATH = "/configurations";
 export const THEME_PATH = "/configurations/theme";
 export const MUSIC_PATH = "/configurations/music";
 export const POINTS_PATH = "/configurations/points";
+export const GAMING_PATH = "/configurations/gaming";
 export const ANNOUNCEMENTS_PATH = "/configurations/announcements";
 export const AI_SETTINGS_PATH = "/configurations/ai";
 export const MISSIONS_PATH = "/missions";
@@ -74,6 +77,13 @@ const CONFIGURATION_CHILDREN: readonly NavItem[] = [
   { id: "theme", href: THEME_PATH, icon: "contrast", minTier: "admin", placement: "rail" },
   { id: "music", href: MUSIC_PATH, icon: "library_music", minTier: "admin", placement: "rail" },
   { id: "points", href: POINTS_PATH, icon: "star", minTier: "admin", placement: "rail" },
+  {
+    id: "gaming",
+    href: GAMING_PATH,
+    icon: "sports_esports",
+    minTier: "admin",
+    placement: "rail",
+  },
   {
     id: "announcements",
     href: ANNOUNCEMENTS_PATH,
