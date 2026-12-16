@@ -11,8 +11,8 @@
 | Needs Ming | M-G7 |
 | Attempts | 1 |
 | Created | 2026-12-16 |
-| Claimed by | claude@2026-12-16T15:49:25Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/495 |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144).
 
@@ -54,3 +54,9 @@ Spec VIS-08 *A pet is one item*, *Starter set*; VIS-06; PTS-09; D208; OQ-256 (na
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from /idea VIS-08 pets (D208).
 - 2026-12-16 — claude — IMPLEMENT attempt 1 done; M-G7 confirmed (release v0.4.8, image tag 0.4.8, workflow green 2026-12-16T15:44Z); all checks green.
+
+### 2026-12-16 — claude — DONE
+- Agent calls: 5, tokens ~557k total (database-optimizer×1 default 44k, software-architect×1 default 100k, planner×1 default 158k, implementer×1 default 123k, reviewer×1 default 68k, security-ai-generated-code-auditor×1 default 64k; in/out split not reported)
+- Done: consult (db, architecture), plan READY and approved by Ming (DM-1 allow `_`, DM-2..6 defaults), attempt 1 PASS, security no blockers; rebased on main (SIM-219.2/220.2), typecheck/test/wardrobe test:db green again; PR https://github.com/mmlabs-online/simap/pull/495.
+- In progress / next: Ming merges; release per M-222 (backup, migrate before serve, DM-4 release note). Then GAME-039 (needs GAME-037 merged).
+- Gotchas: local Postgres 16 in the cloud container was used for test:db/schema:check (DATABASE_URL on the command line only). Next migration ticket rebases on `scripts/schema-check.mjs`.
