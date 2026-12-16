@@ -314,7 +314,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | GAME-020.1 | Drop members.pixel_look | BACKLOG | P3 | S | db | GAME-020, M-G5 | plan-approval | 0 | 2026-12-05 |
 | GAME-036 | Tolerate unknown wardrobe slots and look keys | MERGED | P2 | S | api, architecture | — | none | 1 | 2026-12-16 |
 | GAME-037 | Pet slot: widen the wardrobe slot check and seed 4 starter pets | BACKLOG | P2 | M | db, security, architecture | GAME-036, M-G7 | plan-approval | 0 | 2026-12-16 |
-| GAME-038 | Draw the 4 starter pets | PLANNING | P2 | M | ui | — | none | 0 | 2026-12-16 |
+| GAME-038 | Draw the 4 starter pets | DONE | P2 | M | ui | — | none | 1 | 2026-12-16 |
 | GAME-039 | Equip a pet: look key, shop unlock and picker Pet section | BACKLOG | P2 | M | api, ui, ux, security | GAME-037, GAME-038 | none | 0 | 2026-12-16 |
 | GAME-040 | Pets at rest on the room maps: beside the chair, sleep and zzz | BACKLOG | P2 | M | ui, ux, architecture | GAME-039 | none | 0 | 2026-12-16 |
 | GAME-041 | Pets follow their owner on the check-in map | BACKLOG | P2 | M | ui, architecture | GAME-040 | none | 0 | 2026-12-16 |
