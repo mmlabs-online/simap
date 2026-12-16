@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | REVIEW |
 | Priority | P2 |
 | Size | M |
 | Areas | db, security, architecture |
 | Gate | plan-approval |
 | Depends on | GAME-036 |
 | Needs Ming | M-G7 |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-16 |
 | Claimed by | claude@2026-12-16T15:49:25Z |
 | PR | — |
