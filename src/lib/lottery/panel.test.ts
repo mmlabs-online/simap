@@ -3,6 +3,8 @@ import {
   buyGate,
   drawPhase,
   headlineDraw,
+  kioskFaceDir,
+  kioskNearFor,
   myTicketGroups,
   newResult,
   nearKiosk,
@@ -199,5 +201,45 @@ describe("splitMyResults", () => {
     expect(splitMyResults(rows(4), false).shown).toHaveLength(3);
     expect(splitMyResults(rows(4), true).shown).toHaveLength(4);
     expect(splitMyResults(rows(4), true).hiddenCount).toBe(1);
+  });
+});
+
+describe("kioskNearFor (BUG-035 A)", () => {
+  const kiosk = { tileX: 5, tileY: 5 };
+  const base = { steer: true, tileRoomId: "r1", roomId: "r1", tile: { x: 6, y: 5 }, kiosk };
+  it("near right after check-in, no later tile report", () => {
+    // steer was false when the tile was reported, then flips true on check-in: still near, no new report needed.
+    expect(kioskNearFor({ ...base, steer: false })).toBe(false);
+    expect(kioskNearFor(base)).toBe(true);
+    expect(kioskNearFor(base)).toBe(true);
+  });
+  it("false when not steering, tile from another room, no kiosk, or far tile", () => {
+    expect(kioskNearFor({ ...base, steer: false })).toBe(false);
+    expect(kioskNearFor({ ...base, tileRoomId: "r0" })).toBe(false);
+    expect(kioskNearFor({ ...base, tile: null })).toBe(false);
+    expect(kioskNearFor({ ...base, kiosk: null })).toBe(false);
+    expect(kioskNearFor({ ...base, tile: { x: 7, y: 5 } })).toBe(true);
+    expect(kioskNearFor({ ...base, tile: { x: 8, y: 5 } })).toBe(false);
+  });
+});
+
+describe("kioskFaceDir (BUG-035 B)", () => {
+  const kiosk = { tileX: 5, tileY: 5 };
+  it("null for a fractional (mid-walk) tile, direction for the integer rest tile", () => {
+    expect(kioskFaceDir({ x: 6.5, y: 5 }, kiosk)).toBeNull();
+    expect(kioskFaceDir({ x: 6, y: 4.25 }, kiosk)).toBeNull();
+    expect(kioskFaceDir({ x: 6, y: 5 }, kiosk)).toBe("w");
+  });
+  it("null when not near or without a tile or kiosk", () => {
+    expect(kioskFaceDir({ x: 9, y: 5 }, kiosk)).toBeNull();
+    expect(kioskFaceDir(null, kiosk)).toBeNull();
+    expect(kioskFaceDir({ x: 6, y: 5 }, null)).toBeNull();
+  });
+  it("direction per side (n/s/e/w) and diagonal tie", () => {
+    expect(kioskFaceDir({ x: 4, y: 5 }, kiosk)).toBe("e");
+    expect(kioskFaceDir({ x: 6, y: 5 }, kiosk)).toBe("w");
+    expect(kioskFaceDir({ x: 5, y: 4 }, kiosk)).toBe("s");
+    expect(kioskFaceDir({ x: 5, y: 6 }, kiosk)).toBe("n");
+    expect(kioskFaceDir({ x: 6, y: 6 }, kiosk)).toBe("n");
   });
 });

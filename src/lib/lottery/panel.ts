@@ -1,3 +1,5 @@
+import type { Direction } from "@/lib/sprites/types";
+import { dirToward } from "@/lib/sprites/move-input";
 import { isNearKiosk } from "./near";
 import type {
   LotteryKioskDto,
@@ -55,6 +57,28 @@ export function nearKiosk(
     { x: Math.round(tile.x), y: Math.round(tile.y) },
     { x: kiosk.tileX, y: kiosk.tileY, w: 1, h: 1 },
   );
+}
+
+/** Near the kiosk, derived from the last reported own tile (BUG-035 A): nothing is reset, so a check-in keeps it. */
+export function kioskNearFor(i: {
+  steer: boolean;
+  tileRoomId: string | null;
+  roomId: string | null;
+  tile: { x: number; y: number } | null;
+  kiosk: Pick<LotteryKioskDto, "tileX" | "tileY"> | null;
+}): boolean {
+  return i.steer && i.roomId !== null && i.tileRoomId === i.roomId && nearKiosk(i.tile, i.kiosk);
+}
+
+/** The buying pose (BUG-035 B): the way to face the kiosk, only for an integer (resting) tile that is near; else null. */
+export function kioskFaceDir(
+  tile: { x: number; y: number } | null,
+  kiosk: Pick<LotteryKioskDto, "tileX" | "tileY"> | null,
+): Direction | null {
+  if (tile === null || kiosk === null) return null;
+  if (!Number.isInteger(tile.x) || !Number.isInteger(tile.y)) return null;
+  if (!nearKiosk(tile, kiosk)) return null;
+  return dirToward(tile, { x: kiosk.tileX, y: kiosk.tileY });
 }
 
 export type TicketGroup = { kind: "closing" | "selling"; drawNo: number; numbers: string[] };

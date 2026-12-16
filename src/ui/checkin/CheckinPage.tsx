@@ -100,9 +100,8 @@ import { createRoomMusicApi } from "../music/room-music-api";
 import { useMusicListening } from "../music/useMusicListening";
 import { useRoomMusic } from "../music/useRoomMusic";
 import { kioskPlaced } from "@/lib/sprites/kiosk";
-import { buyGate, nearKiosk } from "@/lib/lottery/panel";
+import { buyGate, kioskFaceDir, kioskNearFor } from "@/lib/lottery/panel";
 import { winnerEffects } from "@/lib/lottery/winner-moment";
-import { dirToward } from "@/lib/sprites/move-input";
 import { LotteryPanel } from "../gaming/LotteryPanel";
 import { createLotteryApi } from "../gaming/lottery-api";
 import { useLotteryState } from "../gaming/useLotteryState";
@@ -485,18 +484,34 @@ function CheckinPageInner() {
     [bubbleText, winner],
   );
   const kiosk = lottery.snapshot?.state.kiosk ?? null;
-  const kioskRef = useRef(kiosk);
-  kioskRef.current = kiosk;
-  const ownTile = useRef<{ x: number; y: number } | null>(null);
-  const [kioskNear, setKioskNear] = useState(false);
+  // The last reported own tile (BUG-035): near is derived from it, never reset. Mid-walk frames re-render only when
+  // the rounded tile changes; an integer tile always re-renders so the pose can be re-sent when a walk ends.
+  const [ownTile, setOwnTile] = useState<{ roomId: string | null; x: number; y: number } | null>(
+    null,
+  );
+  const roomIdRef = useRef(roomId);
+  roomIdRef.current = roomId;
   const onKioskTile = useCallback((t: { x: number; y: number } | null) => {
-    ownTile.current = t;
-    setKioskNear(nearKiosk(t, kioskRef.current));
+    if (!t) return setOwnTile(null);
+    const whole = Number.isInteger(t.x) && Number.isInteger(t.y);
+    setOwnTile((prev) =>
+      !whole &&
+      prev &&
+      prev.roomId === roomIdRef.current &&
+      Math.round(prev.x) === Math.round(t.x) &&
+      Math.round(prev.y) === Math.round(t.y) &&
+      !(Number.isInteger(prev.x) && Number.isInteger(prev.y))
+        ? prev
+        : { roomId: roomIdRef.current, x: t.x, y: t.y },
+    );
   }, []);
-  // The kiosk can arrive after the own tile was reported: judge the last tile again.
-  useEffect(() => {
-    setKioskNear(nearKiosk(ownTile.current, kiosk));
-  }, [kiosk?.tileX, kiosk?.tileY]); // eslint-disable-line react-hooks/exhaustive-deps
+  const kioskNear = kioskNearFor({
+    steer,
+    tileRoomId: ownTile?.roomId ?? null,
+    roomId,
+    tile: ownTile,
+    kiosk,
+  });
   const [away, setAway] = useState(false);
   useEffect(() => {
     if (!steer) setAway(false);
@@ -506,7 +521,6 @@ function CheckinPageInner() {
   const [lotteryOpen, setLotteryOpen] = useState(false);
   useEffect(() => {
     setLotteryOpen(false);
-    setKioskNear(false);
   }, [roomId, steer]);
   const lotteryViewer = {
     checkedInRoomId: my?.roomId ?? null,
@@ -516,16 +530,10 @@ function CheckinPageInner() {
   // The buying pose: while the Buy area shows, the own character faces the kiosk (a turn only, nothing is written).
   const gateShows = !!lottery.snapshot && buyGate(lottery.snapshot.state, lotteryViewer).show;
   useEffect(() => {
-    const t = ownTile.current;
-    if (!lotteryOpen || !kioskHere || !gateShows || !kioskNear || !t || !kiosk) return;
-    moveHandle.current?.intent({
-      kind: "face",
-      dir: dirToward(
-        { x: Math.round(t.x), y: Math.round(t.y) },
-        { x: kiosk.tileX, y: kiosk.tileY },
-      ),
-    });
-  }, [lotteryOpen, kioskHere, gateShows, kioskNear, kiosk?.tileX, kiosk?.tileY]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!lotteryOpen || !kioskHere || !gateShows) return;
+    const dir = kioskFaceDir(ownTile, kiosk);
+    if (dir) moveHandle.current?.intent({ kind: "face", dir });
+  }, [lotteryOpen, kioskHere, gateShows, ownTile, kiosk?.tileX, kiosk?.tileY]); // eslint-disable-line react-hooks/exhaustive-deps
   const jukeboxApi = useMemo(() => createJukeboxApi(apiFetch), [apiFetch]);
   const loungeApi = useMemo(() => createLoungeApi(apiFetch), [apiFetch]);
   const pointsApi = useMemo(() => createPointsMemberApi(apiFetch), [apiFetch]);
