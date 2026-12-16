@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AiSettingView } from "@/lib/ai-settings";
 import type { SeatView } from "@/lib/sprites/layout";
-import { aiButtonState, roomHasOccupant, type AiSettingState } from "./ai-gate";
+import { aiButtonState, aiSettingWorking, roomHasOccupant, type AiSettingState } from "./ai-gate";
 
 const view = (over: Partial<SeatView> = {}): SeatView => ({
   state: "empty",
@@ -82,5 +82,15 @@ describe("roomHasOccupant", () => {
     expect(roomHasOccupant({ a: view({ state: "cannot" }) })).toBe(false);
     expect(roomHasOccupant({ a: view({ state: "pending" }), b: view() })).toBe(false);
     expect(roomHasOccupant({})).toBe(false);
+  });
+});
+
+describe("aiSettingWorking", () => {
+  it("is true only for a ready, configured setting without re-entry", () => {
+    expect(aiSettingWorking(ready)).toBe(true);
+    expect(aiSettingWorking({ status: "loading" })).toBe(false);
+    expect(aiSettingWorking({ status: "error" })).toBe(false);
+    expect(aiSettingWorking(view_({ configured: false }))).toBe(false);
+    expect(aiSettingWorking(view_({ needs_reentry: true }))).toBe(false);
   });
 });

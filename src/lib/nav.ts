@@ -1,5 +1,6 @@
 import type { IconName } from "./icons";
 import { atLeastTier, type Tier } from "./tier";
+import { isCanonicalUuid } from "./validate/uuid";
 
 export type NavId =
   | "dashboard"
@@ -169,6 +170,16 @@ export function configurationItemsFor(tier: Tier): NavItem[] {
 
 export function roomEditorHref(code: string): string {
   return `/rooms/${encodeURIComponent(code)}/edit`;
+}
+
+/** The editor with a one-shot hand-over of the floor plan suggest run (SIM-119.7c); the run id is not a secret. */
+export function roomEditorAiHref(code: string, runId: string): string {
+  return `${roomEditorHref(code)}?ai=${encodeURIComponent(runId)}`;
+}
+
+/** The `ai` query value when it is a canonical UUID, else null. */
+export function aiRunParam(raw: string | null): string | null {
+  return isCanonicalUuid(raw) ? raw : null;
 }
 
 /** Link to the room detail page, or null for a dot segment a browser would collapse out of the URL. */

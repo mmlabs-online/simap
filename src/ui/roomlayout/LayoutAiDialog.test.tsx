@@ -16,6 +16,7 @@ const copy = layoutAiCopy;
 const noop = () => {};
 const actions = {
   open: noop,
+  resume: noop,
   close: noop,
   stop: noop,
   editPrompt: noop,

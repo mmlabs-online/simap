@@ -682,3 +682,24 @@ describe("ai-run sequencer", () => {
     expect(r.reloads).toBe(0);
   });
 });
+
+describe("ai-run after a floor plan hand-over (SIM-119.7c)", () => {
+  it("draw after resume calls generate once with { runId, tried: [], imageVersion: 1 } and never suggestSize", async () => {
+    const h = harness();
+    h.s = initialAiDialog;
+    h.d.dispatch({
+      type: "resume",
+      runId: RUN,
+      imageVersion: 1,
+      room: { w: 12, h: 8, minW: 3, minH: 4, layoutVersion: 3 },
+    });
+    const p = runDraw(h.d);
+    expect(h.gen.list).toHaveLength(1);
+    expect(h.gen.list[0].args[0]).toBe("r1");
+    expect(h.gen.list[0].args[1]).toEqual({ runId: RUN, tried: [], imageVersion: 1 });
+    h.gen.list[0].resolve({ ok: true, value: genRes() });
+    await p;
+    expect(h.size.list).toHaveLength(0);
+    expect(h.s.step).toBe("result");
+  });
+});

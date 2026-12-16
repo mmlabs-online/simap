@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { fromPlanAfter, showFromPlanNotice, type FromPlan } from "@/lib/layout-editor/ai-dialog";
 import { aiButtonState, roomHasOccupant } from "@/lib/layout-editor/ai-gate";
 import {
   editorFlags,
@@ -49,6 +50,7 @@ import { EditorToolbar } from "./EditorToolbar";
 import { EditorWarnings } from "./EditorWarnings";
 import { EditorStatusLine, LeaveDialog, SaveErrorBanner } from "./EditorViews";
 import { FloorPicker } from "./FloorPicker";
+import { FromPlanNotice } from "./FromPlanNotice";
 import { FloorPlanPanel, type FloorPlanBusy } from "./FloorPlanPanel";
 import { Palette, PlacePanel } from "./Palette";
 import { ShortcutList } from "./ShortcutList";
@@ -79,6 +81,10 @@ type Props = {
   onReload: ReloadRoom;
   /** The custom images the draft shows, called when the set changes (the page loads them). */
   onArtEntries?: (entries: readonly ArtImageEntry[]) => void;
+  /** The floor plan run handed over by "New room from floor plan" (`?ai=`), read once (SIM-119.7c). */
+  aiRunId?: string | null;
+  /** Called once the hand-over was read, so the page can remove it from the URL. */
+  onAiHandoverUsed?: () => void;
 };
 
 /** The editor for one loaded layout: draft state, the save flow and the leave guard. */
@@ -95,6 +101,8 @@ export function LayoutEditor({
   seatSets,
   onReload,
   onArtEntries,
+  aiRunId = null,
+  onAiHandoverUsed,
 }: Props) {
   const [state, dispatch] = useReducer(editorReducer, view, (v: MapView) =>
     initEditor(v, palette.items, seatSets.items),
@@ -266,6 +274,20 @@ export function LayoutEditor({
     onReload,
     planImage: planMeta,
   });
+  // Hand-over from "New room from floor plan": open the Generate dialog at step 2 once, then drop the query.
+  const [fromPlan, setFromPlan] = useState<FromPlan | null>(null);
+  const handoverRead = useRef(false);
+  useEffect(() => {
+    if (handoverRead.current || !aiRunId) return;
+    handoverRead.current = true;
+    const usable = planMeta !== null && !state.readOnly;
+    if (usable) ai.actions.resume(aiRunId);
+    setFromPlan({ runId: usable ? aiRunId : null, drafted: false });
+    onAiHandoverUsed?.();
+  }, [aiRunId, planMeta, state.readOnly, ai.actions, onAiHandoverUsed]);
+  useEffect(() => {
+    setFromPlan((p) => fromPlanAfter(p, ai.s));
+  }, [ai.s]);
   const planSrc = (planImg.status === "ready" ? planImg.source : null) as { src?: unknown } | null;
   const planPreviewUrl = typeof planSrc?.src === "string" ? planSrc.src : null;
   const aiState = aiButtonState({
@@ -398,6 +420,13 @@ export function LayoutEditor({
           roomHref={backHref}
           onReload={onReload}
           onRetry={() => void save()}
+        />
+      )}
+      {showFromPlanNotice(fromPlan, ai.s) && (
+        <FromPlanNotice
+          onRetry={() =>
+            fromPlan?.runId && planMeta ? ai.actions.resume(fromPlan.runId) : ai.actions.open()
+          }
         />
       )}
       <EditorStatusLine notice={state.notice} />

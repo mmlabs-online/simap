@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { RoomDto } from "@/lib/rooms/types";
 import { apiCopy } from "../copy/api";
+import { planRoomCopy } from "../copy/plan-room";
 import { reportCopy } from "../copy/report";
 import { roomsCopy } from "../copy/rooms";
 import { shellCopy } from "../copy/shell";
@@ -135,5 +136,13 @@ describe("RoomsView: disabled rooms (ROO-03)", () => {
   });
   it("shows the enable error", () => {
     expect(render({ actionError: roomsCopy.enableError })).toContain(roomsCopy.enableError);
+  });
+
+  it("shows the floor plan button beside New room only with onNewFromPlan, for Admins", () => {
+    expect(render({ canManage: true })).not.toContain(planRoomCopy.button);
+    const html = render({ canManage: true, onNewFromPlan: noop });
+    expect(html).toContain(planRoomCopy.button);
+    expect(html).toContain(roomsCopy.newRoom);
+    expect(render({ canManage: false, onNewFromPlan: noop })).not.toContain(planRoomCopy.button);
   });
 });
