@@ -6,9 +6,14 @@ import { lotteryCopy } from "../copy/lottery";
 
 const DIGITS: readonly Digit[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-/** The flat top-left highlight dot of a chosen ball (style guide §4: no gradients, light from the top-left). */
-const DOT =
-  "after:absolute after:top-1 after:left-1 after:size-1 after:rounded-full after:bg-transparent";
+/**
+ * The shape of the flat top-left highlight dot of a chosen ball (style guide §4: no gradients, light from the top-left).
+ * Position and colour are set per use, so no two classes of the same property compete.
+ */
+const DOT = "after:absolute after:size-1 after:rounded-full";
+
+/** A small chosen ball (a number chip such as "My tickets"): same flat fill, shadow and highlight dot as the big balls. */
+export const BALL_CHIP = `relative flex h-9 min-w-11 items-center justify-center rounded-full bg-pixel-primary px-2 text-label font-semibold tabular-nums text-on-action shadow-pixel ${DOT} after:top-1 after:left-2 after:bg-surface/50`;
 
 /**
  * One row of ten balls 0-9 that picks one digit (GAM-05): a labelled radio group of native radios, so the arrow keys,
@@ -42,7 +47,7 @@ export function DigitRow({
               className="peer sr-only"
             />
             <span
-              className={`relative flex size-11 items-center justify-center rounded-full border-2 border-border-strong bg-surface text-label tabular-nums text-text-primary sm:size-10 ${DOT} peer-checked:border-pixel-primary peer-checked:bg-pixel-primary peer-checked:font-semibold peer-checked:text-on-action peer-checked:shadow-pixel peer-checked:outline-2 peer-checked:outline-offset-2 peer-checked:outline-text-primary peer-checked:after:bg-surface/50 peer-focus-visible:outline-4 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-pixel-primary`}
+              className={`relative flex size-11 items-center justify-center rounded-full border-2 border-border-strong bg-surface text-label tabular-nums text-text-primary sm:size-10 ${DOT} after:top-1 after:left-1 after:bg-transparent peer-checked:border-pixel-primary peer-checked:bg-pixel-primary peer-checked:font-semibold peer-checked:text-on-action peer-checked:shadow-pixel peer-checked:outline-2 peer-checked:outline-offset-2 peer-checked:outline-text-primary peer-checked:after:bg-surface/50 peer-focus-visible:outline-4 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-pixel-primary`}
             >
               {d}
             </span>
@@ -72,7 +77,7 @@ export function PickBalls({ pick }: { pick: Pick }) {
         ) : (
           <span
             key={i}
-            className={`relative flex size-14 items-center justify-center rounded-full bg-pixel-primary text-title font-semibold tabular-nums text-on-action shadow-pixel sm:size-18 ${DOT} after:bg-surface/50 after:top-2 after:left-2`}
+            className={`relative flex size-14 items-center justify-center rounded-full bg-pixel-primary text-title font-semibold tabular-nums text-on-action shadow-pixel sm:size-18 ${DOT} after:top-2 after:left-2 after:bg-surface/50`}
           >
             {d}
           </span>

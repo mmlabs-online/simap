@@ -14,7 +14,8 @@ import {
 import type { LotteryStateDto } from "@/lib/lottery/types";
 import { Button } from "../Button";
 import { lotteryCopy } from "../copy/lottery";
-import { DrawCountdown, JackpotBlock, MyTickets, ResultsList } from "./LotteryParts";
+import { ResultsList } from "./LotteryParts";
+import { InfoRow, PanelHero, TicketBalls } from "./LotteryPanelParts";
 import { LotteryDialog } from "./LotteryDialog";
 import type { LotterySnapshot, LotteryStatus } from "./useLotteryState";
 import { useServerNow } from "./useServerNow";
@@ -32,8 +33,6 @@ export type LotteryPanelViewProps = {
   announce: string;
   onClose: () => void;
   onRetry: () => void;
-  /** A result row open from the start. */
-  openResultId?: string;
 };
 
 /** The SiLoteri panel (GAM-05): everyone sees the draw and results; buying is on the Buy sheet (GAM-05). Pure view. */
@@ -49,7 +48,6 @@ export function LotteryPanelView(p: LotteryPanelViewProps) {
 
   return (
     <LotteryDialog open title={copy.title} onClose={p.onClose}>
-      <p className="text-caption text-text-secondary">{copy.fun}</p>
       <p aria-live="polite" className="sr-only">
         {p.announce}
       </p>
@@ -74,26 +72,14 @@ export function LotteryPanelView(p: LotteryPanelViewProps) {
               {copy.pending(draw.drawNo, drawTimeLabel(draw.drawAt, serverMs))}
             </p>
           )}
-          {draw && <JackpotBlock draw={draw} />}
-          {draw && phase && mode === "open" && (
-            <DrawCountdown draw={draw} serverMs={serverMs} phase={phase} />
-          )}
           {draw && (
-            <section aria-label={copy.commitment} className="flex flex-col gap-1">
-              <h3 className="text-caption text-text-secondary">{copy.commitment}</h3>
-              <code className="text-caption break-all">{draw.commitment}</code>
-            </section>
+            <PanelHero draw={draw} serverMs={serverMs} phase={mode === "open" ? phase : null} />
           )}
-          {!p.viewer.superAdmin && mode !== "closed" && <MyTickets groups={myTicketGroups(s)} />}
+          {!p.viewer.superAdmin && mode !== "closed" && <TicketBalls groups={myTicketGroups(s)} />}
           {gate && !gate.show && gate.reason !== "closed" && (
-            <p className="text-label text-text-primary">{copy.gate[gate.reason]}</p>
+            <InfoRow>{copy.gate[gate.reason]}</InfoRow>
           )}
-          <ResultsList
-            results={s.results}
-            orgId={s.orgId}
-            serverMs={serverMs}
-            openId={p.openResultId}
-          />
+          <ResultsList results={s.results} serverMs={serverMs} />
         </>
       )}
     </LotteryDialog>

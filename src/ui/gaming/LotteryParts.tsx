@@ -1,6 +1,5 @@
 "use client";
 
-import { useId, useState } from "react";
 import { drawTimeLabel, formatCountdown } from "@/lib/lottery/clock";
 import type { DrawPhase, TicketGroup } from "@/lib/lottery/panel";
 import type { ResultDto, UnsettledDrawDto } from "@/lib/lottery/types";
@@ -83,65 +82,29 @@ export function MyTickets({ groups }: { groups: TicketGroup[] }) {
   );
 }
 
-function ResultRow({
-  r,
-  orgId,
-  serverMs,
-  initiallyOpen,
-}: {
-  r: ResultDto;
-  orgId: string;
-  serverMs: number;
-  initiallyOpen: boolean;
-}) {
-  const [open, setOpen] = useState(initiallyOpen);
-  const detailId = useId();
+function ResultRow({ r, serverMs }: { r: ResultDto; serverMs: number }) {
   const time = drawTimeLabel(r.drawAt, serverMs);
   return (
-    <li className="border-b border-border last:border-b-0">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={detailId}
-        onClick={() => setOpen((v) => !v)}
-        className="flex min-h-11 w-full cursor-pointer flex-col items-start gap-1 py-2 text-left"
-      >
-        <span className="text-caption text-text-secondary">{copy.results.row(r.drawNo, time)}</span>
-        <span className="text-body font-semibold tabular-nums">
-          {copy.results.number(r.number)}
-        </span>
-        <span className={`text-label ${CLIP}`}>
-          {r.winners !== null && r.winners.length > 0
-            ? copy.results.winners(r.winners)
-            : copy.results.winnerCount(r.winningTicketCount)}
-          {r.winningTicketCount > 0 ? ` · ${copy.results.prize(r.prizePerTicket)}` : ""}
-        </span>
-      </button>
-      <div id={detailId} hidden={!open} className="flex flex-col gap-1 pb-3">
-        <p className="text-caption text-text-secondary">{copy.results.saltLabel}</p>
-        <code className="text-caption break-all">{r.salt}</code>
-        <p className="text-caption text-text-secondary">{copy.results.hashLabel}</p>
-        <code className="text-caption break-all">{r.commitment}</code>
-        <p className="text-caption text-text-secondary">
-          {copy.results.howToCheck(orgId, r.drawNo, r.number, r.salt)}
-        </p>
-      </div>
+    <li className="flex min-h-11 flex-col items-start gap-1 border-b border-border px-4 py-3 last:border-b-0">
+      <span className="text-caption text-text-secondary">{copy.results.row(r.drawNo, time)}</span>
+      <span className="text-body font-semibold tabular-nums">{copy.results.number(r.number)}</span>
+      <span className={`text-label ${CLIP}`}>
+        {r.winners !== null && r.winners.length > 0
+          ? copy.results.winners(r.winners)
+          : copy.results.winnerCount(r.winningTicketCount)}
+        {r.winningTicketCount > 0 ? ` · ${copy.results.prize(r.prizePerTicket)}` : ""}
+      </span>
     </li>
   );
 }
 
-/** The last settled draws, each expandable to its number, salt and hash (GAM-05, OQ-262). */
+/** The last settled draws: draw no. and time, the number, winners and prize (GAM-05). No hash, salt or check steps (D213). */
 export function ResultsList({
   results,
-  orgId,
   serverMs,
-  openId,
 }: {
   results: readonly ResultDto[];
-  orgId: string;
   serverMs: number;
-  /** A row open from the start (tests and deep links). */
-  openId?: string;
 }) {
   return (
     <section aria-label={copy.results.title} className="flex flex-col gap-1">
@@ -149,15 +112,9 @@ export function ResultsList({
       {results.length === 0 ? (
         <p className="text-label text-text-secondary">{copy.results.empty}</p>
       ) : (
-        <ul className="flex flex-col">
+        <ul className="flex flex-col overflow-hidden rounded-xl border border-border">
           {results.map((r) => (
-            <ResultRow
-              key={r.id}
-              r={r}
-              orgId={orgId}
-              serverMs={serverMs}
-              initiallyOpen={r.id === openId}
-            />
+            <ResultRow key={r.id} r={r} serverMs={serverMs} />
           ))}
         </ul>
       )}
