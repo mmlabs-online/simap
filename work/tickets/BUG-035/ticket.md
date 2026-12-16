@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Severity | S2 |
 | Priority | P2 |
 | Size | S |
@@ -59,6 +59,7 @@ Ming, 2026-12-16: "có, tạo ticket gộp hai lỗi đó" — the two should-fi
 
 ## Notes / answers from Ming
 - 2026-12-16 Ming asked for one ticket covering both bugs.
+- 2026-12-16 Plan approved (2026-12-16, batch 2026-12-16-5). Merge approved (2026-12-16, batch 2026-12-16-5).
 
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from the SIM-219 and SIM-220.2 review should-fix findings.
