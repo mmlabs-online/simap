@@ -10,7 +10,7 @@ const summary = (over: Partial<DecideSummary> = {}): DecideSummary => ({
   tone: "status",
   heading: "Approved 2 of 3 claims",
   skipped: [
-    { id: "c", name: "Nguyễn Thị Lan", reason: "Over your monthly budget (10 points left)." },
+    { id: "c", name: "Nguyễn Thị Lan", reason: "Over your weekly budget (10 points left)." },
   ],
   ...over,
 });

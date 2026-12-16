@@ -19,7 +19,7 @@ describe("cookieRulesCopy", () => {
     expect(c.earn.kudos.budget(3)).toBe(
       "You can send a cookie 3 times per week (Monday to Sunday).",
     );
-    expect(c.earn.kudos.pair(1)).toContain("1 send per month");
-    expect(c.earn.kudos.pair(2)).toContain("2 sends per month");
+    expect(c.earn.kudos.pair(1)).toContain("1 send per week");
+    expect(c.earn.kudos.pair(2)).toContain("2 sends per week");
   });
 });

@@ -163,7 +163,7 @@ needs to show.
 | Notification (NTF-01, D118) | org, member (recipient), kind, entity ref (entity type + id), payload summary, read at (optional), created at | One row per event per recipient. The entity ref is a plain value, not a foreign key (the entity may be gone). Kept 30 days: reads skip older rows, each write deletes the recipient's expired rows (bounded), no cron. Drives the bell's unread count. The entity ref may be a room (chat mention, D132; the message id is in the payload). |
 | Announcement (NTF-02) | org, title (1–80 code points), version label (optional, 1–20), body (plain text, 1–2,000 code points, NFC), request id (UUID, unique in the org), published by (Identity `sub`), published at, withdrawn by (optional), withdrawn at (optional) | Org-wide Admin banner. Current = the org's latest by published at, if not withdrawn; at most one shows. Never edited or deleted; kept indefinitely for the Admin history (D38). Publish and withdraw are audited. Written and published by an Admin of the org for that org only (OQ-177, Ming 2026-12-09). |
 | AnnouncementDismissal (NTF-02) | org, announcement, account (Identity `sub`), dismissed at | Unique (org, announcement, `sub`). Keyed by `sub`, not member, so the D86 grant (no member row) can close it. A new announcement has no rows, which is the "reset". Not audited (like chat posts). Never read for authorization. |
-| PointsSettings (PTS-02, D162) | org (one per org), enabled (default off), per auto rule (first check-in `checkin` (D180, OQ-190), early check-in, device return on time, profile complete): on/off and points, early check-in cutoff (UTC+7 time of day), kudos points, kudos weekly budget, kudos pair limit, Manager per-grant cap, Manager monthly budget, Admin per-grant cap, music upload price, music queue price, music skip price (PTS-12; whole numbers 0–1000, 0 = free; defaults 1, 1, 2), updated by, updated at | No row = feature off. Not used for authorization. The music price columns come with an expand migration (R2, OQ-199). |
+| PointsSettings (PTS-02, D162) | org (one per org), enabled (default off), per auto rule (first check-in `checkin` (D180, OQ-190), early check-in, device return on time, profile complete): on/off and points, early check-in cutoff (UTC+7 time of day), kudos points, kudos weekly budget, kudos pair limit, Manager per-grant cap, Manager weekly budget (per UTC+7 ISO week; column `manager_monthly_budget` kept, D208), Admin per-grant cap, music upload price, music queue price, music skip price (PTS-12; whole numbers 0–1000, 0 = free; defaults 1, 1, 2), updated by, updated at | No row = feature off. Not used for authorization. The music price columns come with an expand migration (R2, OQ-199). |
 | PointsLedger (PTS-01, D160, D161) | org, member, amount (whole number, never 0; shown to people as cookies, D179), source (`checkin` (D180) / `checkin_early` / `device_return_on_time` / `profile_complete` / `mission` / `kudos` / `grant` / `reversal` / `purchase`; music spends and refunds per PTS-12, proposed `music_upload` / `music_queue` / `music_skip` / `music_refund`, OQ-199), ref (plain value, not a foreign key: work date, handoff id or `profile` for auto rules; the browser request id (UUID) for human-started writes, D168; PTS-12 refs per OQ-199), reason (shown to the member), actor (Identity `sub`, or `system` for auto rules), reverses (ledger id, `reversal` only), earn month (first day of the UTC+7 month the row counts in; a reversal copies it from the row it reverses, OQ-149), created at | Append-only: never updated or deleted; no balance column anywhere. Unique (org, member, source, ref) for every source (D168), so each event pays once and a re-sent request writes nothing new. Spend balance, earned totals and ranking are sums over this table inside one org. Kept indefinitely like audit (D38). |
 | Mission (PTS-06, D163, D165) | org, title, description, external link (optional, `https` only), reward points, max claimants (optional), due date (optional), status (open / closed), created by (member), created at, closed at | Created by a Manager+ within the Admin's limits. Never deleted; closed instead. |
 | MissionClaim (PTS-06) | org, mission, member, status (pending / approved / rejected / withdrawn), note, decided by, decided at, created at | Unique (org, mission, member) (OQ-150). An approval writes one `mission` ledger row with ref = claim id. |
@@ -2446,7 +2446,11 @@ header balance; it does not depend on PTS-13.
 - [ ] Configurations → **Cookies** (SHL-05; label OQ-186) is an Admin page: an on/off switch (default **off**; no row = off), each
   auto rule (PTS-04, including the first check-in rule of D180 next to the early one) with its own on/off and points, the early check-in cutoff time (UTC+7, default 09:00), kudos
   points (default 5), kudos weekly budget (default 3), kudos pair limit (OQ-137), and the Manager limits (OQ-136).
-  Points values are whole numbers 1–1000; out-of-range values are refused (422). A **Music** group sets the three
+  Rule points and kudos points are whole numbers 1–1000; out-of-range values are refused (422). The **limit settings**
+  (kudos weekly budget, kudos pair limit, Manager per-grant cap, Manager weekly budget, Admin per-grant cap) have no fixed
+  maximum (D208): whole numbers from their lower bound (weekly budget 0, Manager budget 0, the rest 1) up to the database
+  `integer` ceiling 2,147,483,647, with the rules Manager cap ≤ Admin cap and Manager cap ≤ Manager budget (when the
+  budget is not 0); anything else is refused (422). A **Music** group sets the three
   music prices of PTS-12 (upload 1, queue 1, skip 2 by default; whole numbers 0–1000, 0 = free; Ming 2026-12-10).
 - [ ] Turning points **off** stops every earning and spending path (409 `points_off`), hides every points control
   for every tier and keeps all data; turning it back on resumes without back-fill (OQ-140, OQ-143).
@@ -2456,9 +2460,10 @@ header balance; it does not depend on PTS-13.
 **PTS-03 Manual grants and reversals** (P1; D163)
 - [ ] A Manager+ grants points to an active member of the org with a required reason (1–200 code points, NFC). A
   member never grants to themselves (422 `self_grant`).
-- [ ] A Manager's grant must stay within the Admin-set per-grant cap and the Manager's monthly budget (grants plus
-  mission approvals, PTS-06, counted per UTC+7 calendar month); above it the grant is refused with 422 `grant_limit`
-  and the remaining budget. Admin grants have their own per-grant cap and no monthly budget (OQ-136).
+- [ ] A Manager's grant must stay within the Admin-set per-grant cap and the Manager's weekly budget (grants plus
+  mission approvals, PTS-06, counted per UTC+7 ISO week, Monday to Sunday, a reversal does not refund; D208); above it
+  the grant is refused with 422 `grant_limit` (`limit` `weekly`) and the remaining budget. Admin grants have their own
+  per-grant cap and no weekly budget (OQ-136).
 - [ ] Grants are whole positive numbers. Taking points away is done only by an Admin **reversing** one ledger row
   (whole row, reason required), which writes a negative `reversal` row; purchases are never reversed (music spends
   and refunds: OQ-204) and a reversal
@@ -2501,7 +2506,7 @@ header balance; it does not depend on PTS-13.
   sees only their own history.
 - [ ] An Admin opens any member's points history and balance in their org (from the member page) and reverses a row
   there (PTS-03). A Manager sees only the grants and mission approvals they made (OQ-144).
-- [ ] A Manager+ grants from the member page (or member card) with a dialog showing their remaining monthly budget.
+- [ ] A Manager+ grants from the member page (or member card) with a dialog showing their remaining weekly budget ("Remaining this week").
 - [ ] Keyboard-operable, screen-reader labelled, works at 390 px.
 - [ ] The spend balance also shows in the app header (SHL-01), linking here.
 - [ ] New credits in this history are celebrated once per browser with the PTS-14 pop-up, whose **See history** link
@@ -2520,7 +2525,7 @@ header balance; it does not depend on PTS-13.
   external site.
 - [ ] The creator (or any Admin) sees pending claims per mission and approves or rejects them in bulk (select several,
   one optional note); each approval writes one `mission` ledger row (ref = claim id) and counts against the approver's
-  Manager monthly budget (PTS-03); a claim over the budget is skipped with a reason, the rest apply (DEV-14 pattern).
+  Manager weekly budget (PTS-03, D208); a claim over the budget is skipped with a reason, the rest apply (DEV-14 pattern).
   Claims stay decidable after the mission closes.
 - [ ] The Missions list shows the creator a count of claims waiting for them; no NTF-01 per claim (OQ-142).
 
@@ -2532,8 +2537,7 @@ header balance; it does not depend on PTS-13.
   balance does not change.
 - [ ] A sender has the org's weekly budget (default 3 per UTC+7 week, Monday to Sunday); the dialog shows what is left.
   Over budget: 422 `kudos_budget`. Self-kudos: 422 `self_kudos` (and a DB check).
-- [ ] Anti ping-pong: two members may exchange at most the pair limit of kudos, both directions counted together, in
-  the pair window (OQ-137); above it: 422 `kudos_pair_limit`.
+- [ ] Anti ping-pong: two members may exchange at most the pair limit of kudos, both directions counted together, per UTC+7 ISO week, the same week as the sender's weekly budget (OQ-137, amended D208); above it: 422 `kudos_pair_limit`.
 - [ ] Kudos are visible to the sender, the recipient (with reason, in their history) and Admins in the member's
   history; there is no public kudos feed (OQ-145). The recipient is notified (NTF-01).
 
@@ -2572,7 +2576,7 @@ header balance; it does not depend on PTS-13.
   history, no streaks; the history shows a member their own `checkin` and `checkin_early` rows by date only, and an
   Admin sees them only inside one member's history for corrections. The D180 first check-in rule makes each paid day
   visible in that history and makes the ranking partly reward attendance; OQ-193 asks Ming to accept or limit this.
-- [ ] Unit tests cover every limit (grant cap, monthly budget, kudos budget, pair limit, self rules) and the R6 points
+- [ ] Unit tests cover every limit (grant cap, weekly budget, kudos budget, pair limit, self rules) and the R6 points
   rule (another org's member, mission or ledger id answers 404).
 
 **PTS-11 Cookies: display name and icon** (after P5, after SIM-176 / SIM-177; D179, Ming 2026-12-10: "ok đồng ý")
@@ -2699,7 +2703,7 @@ and Admin grant limits are left out, OQ-207), the open missions list (PTS-06) an
   - *Profile complete* (PTS-04, OQ-138): "Once: change your display name, add a profile photo and save your
     character", amount, "one time only".
   - *Send a cookie* (PTS-07): "A colleague sends you a cookie", the kudos amount; "You can send N per week (Monday to
-    Sunday); the same two people can exchange at most M per month"; sending costs the sender nothing.
+    Sunday); the same two people can exchange at most M per week"; sending costs the sender nothing.
   - *Missions* (PTS-06): "Do a mission and a Manager approves it", "reward set per mission", with the number of open
     missions and a link to the Missions page (OQ-211).
   - *Grants* (PTS-03): "A Manager or Admin can give cookies for help, with a reason" (no limits shown, OQ-207).
@@ -3412,10 +3416,14 @@ amending D78, missions with external links, kudos with a weekly budget). The poi
 - **OQ-136 Manager and Admin grant limits.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: Manager per-grant cap 50 points and monthly budget 300 points per
   Manager (grants plus mission approvals, UTC+7 calendar month); Admin per-grant cap 500, no monthly budget; nobody
   grants to themselves; all three values Admin-configurable. Alternative: one shared org-wide monthly pool for all
-  Managers. *Blocks: the core API ticket.*
+  Managers. *Blocks: the core API ticket.* *Amended 2026-12-16 (D208, SIM-213): the Manager budget counts per UTC+7 ISO
+  week (stored values keep their number, now per week; default 300 per week) and the three values have no fixed
+  maximum, only the lower bound and the `integer` ceiling.*
 - **OQ-137 Kudos ping-pong rule.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: two members exchange at most 2 kudos per UTC+7 calendar month, both
   directions counted together (A→B and B→A share the limit); the number is Admin-configurable (1–10). Alternative: B
-  cannot thank A within 7 days after A thanked B (blocks the instant return only). *Blocks: the kudos ticket.*
+  cannot thank A within 7 days after A thanked B (blocks the instant return only). *Blocks: the kudos ticket.* *Amended
+  2026-12-16 (D208, SIM-213): counted per UTC+7 ISO week (Monday to Sunday, the week of the sender's budget), not per
+  calendar month; configurable from 1 up to the `integer` ceiling (no 10 maximum); default stays 2.*
 - **OQ-138 What "profile complete" means.** *Answered 2026-12-08 (Ming: "dùng mặc định", D167): the default below.* Default: the member has changed their display name at least once (any
   save, D17), uploaded a profile photo (POR-05) and saved their own pixel look (POR-06). Employee code and group are
   left out (Managers set them). Alternative: display name and pixel look only (no photo, for members who do not want

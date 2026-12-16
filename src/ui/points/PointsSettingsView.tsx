@@ -212,7 +212,7 @@ function ReadyForm(props: PointsSettingsViewProps & { form: PointsForm }) {
         <Group title={pointsCopy.sections.limits}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             {number("managerGrantCap", pointsCopy.limits.managerGrantCap)}
-            {number("managerMonthlyBudget", pointsCopy.limits.managerMonthlyBudget)}
+            {number("managerWeeklyBudget", pointsCopy.limits.managerWeeklyBudget)}
             {number("adminGrantCap", pointsCopy.limits.adminGrantCap)}
           </div>
         </Group>

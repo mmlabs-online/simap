@@ -48,7 +48,7 @@ export const cookieRulesCopy = {
       budget: (n: number) =>
         `You can send a cookie ${n} ${n === 1 ? "time" : "times"} per week (Monday to Sunday).`,
       pair: (n: number) =>
-        `The same two people can exchange at most ${n} ${n === 1 ? "send" : "sends"} per month.`,
+        `The same two people can exchange at most ${n} ${n === 1 ? "send" : "sends"} per week.`,
       free: "Sending costs you nothing.",
     },
     missions: {

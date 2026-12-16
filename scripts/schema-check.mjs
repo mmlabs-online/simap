@@ -3584,6 +3584,7 @@ try {
       "points_ledger_earn_month_check",
       "points_settings_pkey",
       "points_settings_points_check",
+      "points_settings_caps_check",
       "points_settings_cutoff_check",
       "points_settings_kudos_check",
       "points_settings_manager_budget_check",
@@ -3890,20 +3891,31 @@ try {
       ["music skip price 1001", "music_skip_price", "1001", "points_settings_music_prices_check"],
       ["cutoff 545", "checkin_cutoff_minutes", "545", "points_settings_cutoff_check"],
       ["cutoff 1440", "checkin_cutoff_minutes", "1440", "points_settings_cutoff_check"],
-      ["pair limit 11", "kudos_pair_limit", "11", "points_settings_kudos_check"],
-      ["weekly budget 51", "kudos_weekly_budget", "51", "points_settings_kudos_check"],
-      [
-        "monthly budget 100001",
-        "manager_monthly_budget",
-        "100001",
-        "points_settings_manager_budget_check",
-      ],
+      ["pair limit 0", "kudos_pair_limit", "0", "points_settings_kudos_check"],
+      ["weekly budget -1", "kudos_weekly_budget", "-1", "points_settings_kudos_check"],
+      ["manager budget -1", "manager_monthly_budget", "-1", "points_settings_manager_budget_check"],
+      ["manager cap 0", "manager_grant_cap", "0", "points_settings_caps_check"],
+      ["admin cap 0", "admin_grant_cap", "0", "points_settings_caps_check"],
     ]) {
       check(
         `33 points_settings ${label} refused`,
         refused(await tx(ps(cols, vals), false), "23514", con),
       );
     }
+    // SIM-213 (D208): the limit settings have no fixed maximum, only the integer ceiling
+    for (const [col, v] of [
+      ["kudos_pair_limit", "50"],
+      ["kudos_weekly_budget", "200"],
+      ["admin_grant_cap", "5000"],
+      ["manager_grant_cap", "2000"],
+      ["manager_monthly_budget", "2147483647"],
+    ]) {
+      check(`33 points_settings ${col} ${v} accepted`, (await tx(ps(col, v), false)) === null);
+    }
+    check(
+      "33 points_settings kudos_pair_limit 2147483648 refused (22003)",
+      refused(await tx(ps("kudos_pair_limit", "2147483648"), false), "22003"),
+    );
     for (const col of ["music_upload_price", "music_queue_price", "music_skip_price"]) {
       for (const v of ["0", "1000"]) {
         check(`33 points_settings ${col} ${v} accepted`, (await tx(ps(col, v), false)) === null);

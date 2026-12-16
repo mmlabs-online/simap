@@ -387,3 +387,10 @@ The app never migrates.
   0-100 in steps of 10 default 40, `version` default 1, `uploaded_by` the Identity `sub` with no FK). Inline checks on
   the new empty table, no NOT VALID split. Expand-only; the previous image ignores the table. Rollback note: no
   downgrade; a later migration may drop it.
+- Cookie limits per week (SIM-213, D208, `20261216100000_points_limits_weekly.sql`): relaxes the `points_settings`
+  checks to lower bounds only (`kudos_weekly_budget >= 0`, `kudos_pair_limit >= 1`, `manager_monthly_budget >= 0`) and
+  splits the two grant caps out of `points_settings_points_check` into `points_settings_caps_check` (`>= 1`); the
+  rule-points check keeps 1-1000. The upper bound is the `integer` column type. No column is added, renamed or dropped:
+  `manager_monthly_budget` keeps its name and now means the Manager's weekly budget (column comment). Expand-only: the
+  previous image names the same columns and its validator is stricter than the new checks. Rollback note:
+  forward-only; re-tightening needs a later migration that first clamps stored values.

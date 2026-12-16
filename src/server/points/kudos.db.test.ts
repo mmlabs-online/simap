@@ -210,7 +210,7 @@ describe("sendKudos (db)", () => {
     ).rejects.toMatchObject({ code: "23514", constraint: "kudos_not_self_check" });
   });
 
-  it("pair limit counts both directions; a new UTC+7 month resets; other pairs are independent", async () => {
+  it("pair limit counts both directions per UTC+7 week; Sun 23:59 still refused, Mon 00:00 allowed; other pairs are independent", async () => {
     const s = await setup({ budget: 10, pair: 2 });
     const a = await s.member();
     const b = await s.member();
@@ -225,11 +225,29 @@ describe("sendKudos (db)", () => {
     });
     expect(await send(s, b, a)).toMatchObject({ code: "kudos_pair_limit" });
     expect(await send(s, a, c)).toMatchObject({ ok: true });
-    // 2026-12-31 17:00Z is January 1 00:00 UTC+7
-    expect(await send(s, a, b, new Date("2026-12-31T16:59:00Z"))).toMatchObject({
+    // 2026-12-13T17:00Z is Monday 2026-12-14 00:00 UTC+7
+    expect(await send(s, a, b, new Date("2026-12-13T16:59:00Z"))).toMatchObject({
       code: "kudos_pair_limit",
     });
-    expect(await send(s, a, b, new Date("2026-12-31T17:00:00Z"))).toMatchObject({ ok: true });
+    expect(await send(s, a, b, new Date("2026-12-13T17:00:00Z"))).toMatchObject({ ok: true });
+  });
+
+  it("pair limit 50 is enforced at 50", async () => {
+    const s = await setup({ budget: 100, pair: 50 });
+    const a = await s.member();
+    const b = await s.member();
+    await pool.query(
+      `insert into kudos (org_id, id, from_member_id, to_member_id, reason, points, week, created_at)
+       select $1, gen_random_uuid(), $2, $3, 'x', 5, '2026-12-07', $4::timestamptz from generate_series(1, 49)`,
+      [s.orgId, a.id, b.id, NOW],
+    );
+    expect(await send(s, b, a)).toMatchObject({ ok: true });
+    expect(await send(s, a, b)).toEqual({
+      ok: false,
+      status: 422,
+      code: "kudos_pair_limit",
+      cap: 50,
+    });
   });
 
   it("parallel: 5 sends from A to 5 recipients against budget 3 -> exactly 3 succeed", async () => {

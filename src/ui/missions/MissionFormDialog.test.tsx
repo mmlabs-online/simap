@@ -10,7 +10,7 @@ const base: MissionFormDialogViewProps = {
   draft: EMPTY_DRAFT,
   errors: {},
   general: null,
-  limits: { perGrantCap: 50, monthlyBudget: null, used: null, remaining: null },
+  limits: { perGrantCap: 50, weeklyBudget: null, used: null, remaining: null },
   minDate: "2026-12-09",
   submitting: false,
   onChange: noop,

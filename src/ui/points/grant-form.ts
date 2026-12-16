@@ -7,7 +7,7 @@ export const REASON_MAX = 200;
 /** What `GET /api/points/limits` returns; Admin has `null` budget fields. */
 export type GrantLimits = {
   perGrantCap: number;
-  monthlyBudget: number | null;
+  weeklyBudget: number | null;
   used: number | null;
   remaining: number | null;
 };
@@ -71,15 +71,15 @@ export const canGrantTo = (
   m: Pick<MemberDto, "status" | "leftOrgAt" | "removalPending">,
 ): boolean => m.status === "active" && m.leftOrgAt === null && !m.removalPending;
 
-/** The limits line of the grant dialog; `noBudget` when a Manager has nothing left this month. */
+/** The limits line of the grant dialog; `noBudget` when a Manager has nothing left this week. */
 export function limitsSummary(limits: GrantLimits): { text: string; noBudget: boolean } {
   const cap = limits.perGrantCap;
-  if (limits.monthlyBudget === null) {
+  if (limits.weeklyBudget === null) {
     return { text: pointsCopy.grant.adminSummary(cap), noBudget: false };
   }
   const remaining = limits.remaining ?? 0;
   return {
-    text: pointsCopy.grant.managerSummary(remaining, limits.monthlyBudget, cap),
+    text: pointsCopy.grant.managerSummary(remaining, limits.weeklyBudget, cap),
     noBudget: remaining <= 0,
   };
 }

@@ -8,8 +8,8 @@ import {
   type GrantLimits,
 } from "./grant-form";
 
-const manager: GrantLimits = { perGrantCap: 50, monthlyBudget: 300, used: 50, remaining: 30 };
-const admin: GrantLimits = { perGrantCap: 500, monthlyBudget: null, used: null, remaining: null };
+const manager: GrantLimits = { perGrantCap: 50, weeklyBudget: 300, used: 50, remaining: 30 };
+const admin: GrantLimits = { perGrantCap: 500, weeklyBudget: null, used: null, remaining: null };
 const check = (amount: string, reason = "Thanks", limits: GrantLimits | null = manager) =>
   validateGrantForm({ amount, reason }, limits);
 
@@ -62,15 +62,15 @@ describe("canGrantTo / limitsSummary", () => {
   });
 
   it("summarises Manager and Admin limits", () => {
-    expect(
-      limitsSummary({ perGrantCap: 50, monthlyBudget: 300, used: 50, remaining: 250 }),
-    ).toEqual({
-      text: "Remaining this month: 250 of 300 cookies. Up to 50 cookies per grant.",
-      noBudget: false,
-    });
+    expect(limitsSummary({ perGrantCap: 50, weeklyBudget: 300, used: 50, remaining: 250 })).toEqual(
+      {
+        text: "Remaining this week: 250 of 300 cookies. Up to 50 cookies per grant.",
+        noBudget: false,
+      },
+    );
     expect(limitsSummary({ ...manager, remaining: 0 }).noBudget).toBe(true);
     expect(limitsSummary(admin)).toEqual({
-      text: "Up to 500 cookies per grant. No monthly limit.",
+      text: "Up to 500 cookies per grant. No weekly limit.",
       noBudget: false,
     });
   });

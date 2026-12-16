@@ -1,33 +1,20 @@
 import { remainingBudget } from "@/lib/points/limits";
-
-const OFFSET_MS = 7 * 3600_000;
-const DAY_MS = 24 * 3600_000;
+import { weekWindowUtc7 } from "@/lib/points/week";
 
 export type KudosWindows = {
   /** The UTC+7 Monday of the current ISO week, `YYYY-MM-DD` (the `kudos.week` value). */
   weekStart: string;
   /** The next Monday 00:00 UTC+7 as an ISO instant. */
   resetsAt: string;
-  /** The UTC+7 calendar month as instants: `pairFrom` inclusive, `pairTo` exclusive (OQ-137). */
+  /** The same UTC+7 week as instants: `pairFrom` inclusive, `pairTo` exclusive (OQ-137, amended D208). */
   pairFrom: string;
   pairTo: string;
 };
 
-/** PTS-07 / OQ-137: the UTC+7 week (Monday to Sunday) and calendar month of an instant. Fixed offset, no DST (D35). Throws on an invalid Date. */
+/** PTS-07 / OQ-137 (D208): the UTC+7 week (Monday to Sunday) of an instant; the pair limit counts in the same week. Throws on an invalid Date. */
 export function kudosWindowsUtc7(now: Date): KudosWindows {
-  const t = now.getTime();
-  if (Number.isNaN(t)) throw new RangeError("kudosWindowsUtc7: invalid Date");
-  const local = new Date(t + OFFSET_MS);
-  const dayStart = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate());
-  const monday = dayStart - ((local.getUTCDay() + 6) % 7) * DAY_MS;
-  const y = local.getUTCFullYear();
-  const m = local.getUTCMonth();
-  return {
-    weekStart: new Date(monday).toISOString().slice(0, 10),
-    resetsAt: new Date(monday + 7 * DAY_MS - OFFSET_MS).toISOString(),
-    pairFrom: new Date(Date.UTC(y, m, 1) - OFFSET_MS).toISOString(),
-    pairTo: new Date(Date.UTC(y, m + 1, 1) - OFFSET_MS).toISOString(),
-  };
+  const w = weekWindowUtc7(now);
+  return { weekStart: w.weekStart, resetsAt: w.to, pairFrom: w.from, pairTo: w.to };
 }
 
 /** The sender's remaining Thanks this week; never negative (the Admin may lower the budget below what is used). */

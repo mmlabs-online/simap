@@ -100,20 +100,76 @@ describe("validatePointsSettingsPut", () => {
       expect(put({ [k]: 1 }).ok).toBe(true);
       expect(put({ [k]: 1000 }).ok).toBe(true);
     }
-    expect(put({ managerGrantCap: 0 }).ok).toBe(false);
-    expect(put({ adminGrantCap: 1001 }).ok).toBe(false);
     for (const bad of [545, 1440, -15]) expect(put({ checkinCutoffMinutes: bad }).ok).toBe(false);
     for (const ok of [0, 1425]) expect(put({ checkinCutoffMinutes: ok }).ok).toBe(true);
-    expect(put({ kudosWeeklyBudget: 51 }).ok).toBe(false);
+  });
+
+  it("limits accept values above the old maximums", () => {
+    expect(put({ kudosPairLimit: 50 }).ok).toBe(true);
+    expect(put({ kudosWeeklyBudget: 200 }).ok).toBe(true);
+    expect(put({ adminGrantCap: 5000 }).ok).toBe(true);
+    expect(
+      put({ managerGrantCap: 2000, adminGrantCap: 5000, managerWeeklyBudget: 100001 }).ok,
+    ).toBe(true);
+    expect(
+      put({
+        kudosWeeklyBudget: 2147483647,
+        kudosPairLimit: 2147483647,
+        managerGrantCap: 2147483647,
+        adminGrantCap: 2147483647,
+        managerWeeklyBudget: 2147483647,
+      }).ok,
+    ).toBe(true);
+  });
+
+  it("limits refuse below the lower bound, fractions and above the integer ceiling", () => {
+    const bad = { ok: false, field: "points" };
+    expect(put({ kudosWeeklyBudget: -1 })).toEqual(bad);
+    expect(put({ kudosPairLimit: 0 })).toEqual(bad);
+    expect(put({ managerGrantCap: 0 })).toEqual(bad);
+    expect(put({ adminGrantCap: 0 })).toEqual(bad);
+    expect(put({ managerWeeklyBudget: -1 })).toEqual(bad);
+    expect(put({ kudosPairLimit: 1.5 })).toEqual(bad);
+    expect(put({ kudosWeeklyBudget: 2147483648 })).toEqual(bad);
+    expect(put({ managerWeeklyBudget: 2147483648 })).toEqual(bad);
     expect(put({ kudosWeeklyBudget: 0 }).ok).toBe(true);
-    expect(put({ kudosPairLimit: 0 }).ok).toBe(false);
-    expect(put({ kudosPairLimit: 11 }).ok).toBe(false);
-    expect(put({ managerMonthlyBudget: 100001 }).ok).toBe(false);
-    expect(put({ managerMonthlyBudget: 0 }).ok).toBe(true);
+    expect(put({ managerWeeklyBudget: 0 }).ok).toBe(true);
+  });
+
+  it("rule points and music prices keep their ranges (1001 refused)", () => {
+    expect(put({ kudosPoints: 1001 }).ok).toBe(false);
+    expect(put({ musicSkipPrice: 1001 }).ok).toBe(false);
+  });
+
+  it("legacy key managerMonthlyBudget is accepted once; both keys or neither -> body", () => {
+    const { managerWeeklyBudget, ...rest } = POINTS_DEFAULTS;
+    const legacy = { ...rest, managerMonthlyBudget: 77 };
+    const r = validatePointsSettingsPut(legacy);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.value.managerWeeklyBudget).toBe(77);
+      expect("managerMonthlyBudget" in r.value).toBe(false);
+    }
+    expect(managerWeeklyBudget).toBe(300);
+    expect(validatePointsSettingsPut({ ...legacy, managerWeeklyBudget: 77 })).toEqual({
+      ok: false,
+      field: "body",
+    });
+    expect(validatePointsSettingsPut(rest)).toEqual({ ok: false, field: "body" });
+    // every key-set shape works with the legacy key
+    const { checkinOn, checkinPoints, ...noCheckin } = legacy;
+    expect(checkinOn !== undefined && checkinPoints !== undefined).toBe(true);
+    const noPrices = { ...legacy } as Record<string, unknown>;
+    for (const k of MUSIC_PRICE_KEYS) delete noPrices[k];
+    const bare = { ...noCheckin } as Record<string, unknown>;
+    for (const k of MUSIC_PRICE_KEYS) delete bare[k];
+    for (const b of [legacy, noPrices, noCheckin, bare]) {
+      expect(validatePointsSettingsPut(b).ok).toBe(true);
+    }
   });
 
   it("cross-field", () => {
-    expect(put({ managerGrantCap: 60, managerMonthlyBudget: 50 })).toEqual({
+    expect(put({ managerGrantCap: 60, managerWeeklyBudget: 50 })).toEqual({
       ok: false,
       field: "points",
     });
@@ -121,11 +177,11 @@ describe("validatePointsSettingsPut", () => {
       ok: false,
       field: "points",
     });
-    expect(put({ managerGrantCap: 50, managerMonthlyBudget: 50 }).ok).toBe(true);
-    expect(put({ managerGrantCap: 500, adminGrantCap: 500, managerMonthlyBudget: 500 }).ok).toBe(
+    expect(put({ managerGrantCap: 50, managerWeeklyBudget: 50 }).ok).toBe(true);
+    expect(put({ managerGrantCap: 500, adminGrantCap: 500, managerWeeklyBudget: 500 }).ok).toBe(
       true,
     );
-    expect(put({ managerGrantCap: 200, managerMonthlyBudget: 0 }).ok).toBe(true);
+    expect(put({ managerGrantCap: 200, managerWeeklyBudget: 0 }).ok).toBe(true);
   });
 });
 

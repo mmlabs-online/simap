@@ -54,11 +54,11 @@ export const pointsCopy = {
     },
     weeklyBudget: {
       label: "Sends per member per week",
-      hint: "How many times a member can send a cookie each week. 0 to 50.",
+      hint: "How many times a member can send a cookie each week (Monday to Sunday, UTC+7). 0 or more.",
     },
     pairLimit: {
       label: "Send limit per pair",
-      hint: "Most sends two members can exchange per calendar month (UTC+7), both directions together. 1 to 10.",
+      hint: "Most sends two members can exchange per week (Monday to Sunday, UTC+7), both directions together. 1 or more.",
     },
   },
   music: {
@@ -71,11 +71,11 @@ export const pointsCopy = {
   limits: {
     managerGrantCap: {
       label: "Manager limit per grant",
-      hint: "Most cookies a Manager can grant at once. Not above the Admin limit or the monthly budget.",
+      hint: "Most cookies a Manager can grant at once. Not above the Admin limit or the weekly budget.",
     },
-    managerMonthlyBudget: {
-      label: "Manager monthly budget",
-      hint: "Most cookies a Manager can grant per month. 0 means Managers cannot grant.",
+    managerWeeklyBudget: {
+      label: "Manager weekly budget",
+      hint: "Most cookies a Manager can grant per week (Monday to Sunday, UTC+7), grants and mission approvals together. 0 means Managers cannot grant.",
     },
     adminGrantCap: {
       label: "Admin limit per grant",
@@ -84,8 +84,9 @@ export const pointsCopy = {
   },
   errors: {
     whole: (min: number, max: number) => `Enter a whole number from ${min} to ${max}.`,
+    wholeAtLeast: (min: number) => `Enter a whole number, ${min} or more (at most 2,147,483,647).`,
     managerOverAdmin: "The Manager limit cannot be above the Admin limit.",
-    managerOverBudget: "The Manager limit cannot be above the Manager monthly budget.",
+    managerOverBudget: "The Manager limit cannot be above the Manager weekly budget.",
   },
   tab: {
     title: "Cookies",
@@ -152,13 +153,13 @@ export const pointsCopy = {
     submitting: "Granting…",
     limitsLoading: "Loading your limits…",
     managerSummary: (remaining: number, budget: number, cap: number) =>
-      `Remaining this month: ${cookieNumber(remaining)} of ${cookies(budget)}. Up to ${cookies(cap)} per grant.`,
-    adminSummary: (cap: number) => `Up to ${cookies(cap)} per grant. No monthly limit.`,
-    noBudget: "No monthly budget left.",
+      `Remaining this week: ${cookieNumber(remaining)} of ${cookies(budget)}. Up to ${cookies(cap)} per grant.`,
+    adminSummary: (cap: number) => `Up to ${cookies(cap)} per grant. No weekly limit.`,
+    noBudget: "No weekly budget left.",
     notice: (amount: number, name: string) => `Granted ${cookies(amount)} to ${name}.`,
     amountInvalid: "Enter a whole number of cookies, 1 or more.",
     overCap: (cap: number) => `A single grant can be at most ${cookies(cap)}.`,
-    overRemaining: (remaining: number) => `You have ${cookies(remaining)} left this month.`,
+    overRemaining: (remaining: number) => `You have ${cookies(remaining)} left this week.`,
     reasonRequired: "Enter a reason.",
     reasonInvalid: "Use 1 to 200 characters on one line.",
   },
@@ -188,10 +189,10 @@ export const pointsCopy = {
   },
   refusals: {
     perGrant: (cap: number) => `A single grant can be at most ${cookies(cap)}.`,
-    monthly: (remaining: number | null) =>
+    weekly: (remaining: number | null) =>
       remaining === null
-        ? "Over your monthly budget."
-        : `Over your monthly budget. ${cookies(remaining)} left this month.`,
+        ? "Over your weekly budget."
+        : `Over your weekly budget. ${cookies(remaining)} left this week.`,
     alreadyReversed: "This entry was already reversed. The list was reloaded.",
     notReversible: "This entry cannot be reversed. The list was reloaded.",
     gone: "This entry was not found. The list was reloaded.",

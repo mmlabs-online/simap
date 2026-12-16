@@ -111,7 +111,7 @@ export const missionsCopy = {
     rejectSummary: (n: number) =>
       `Reject ${n} ${n === 1 ? "claim" : "claims"}. No cookies are given.`,
     budget: (remaining: number, budget: number) =>
-      `You have ${cookieNumber(remaining)} of ${cookies(budget)} left this month.`,
+      `You have ${cookieNumber(remaining)} of ${cookies(budget)} left this week.`,
     budgetShort: "The total is more than your cookies left. Some claims may be skipped.",
     noteLabel: "Note (optional)",
     noteHint: "Shown to the members in My claims.",
@@ -132,8 +132,8 @@ export const missionsCopy = {
       not_pending: "Already decided.",
       own_claim: "This is your own claim.",
       member_not_assignable: "This member cannot receive cookies right now.",
-      over_budget: "Over your monthly budget.",
-      overBudgetLeft: (left: number) => `Over your monthly budget (${cookies(left)} left).`,
+      over_budget: "Over your weekly budget.",
+      overBudgetLeft: (left: number) => `Over your weekly budget (${cookies(left)} left).`,
       unknown: "Could not be decided.",
     },
   },

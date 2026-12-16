@@ -1,16 +1,16 @@
 import {
   CHECKIN_RULE_KEYS,
   CUTOFF_STEP_MINUTES,
-  KUDOS_PAIR_LIMIT_MAX,
-  KUDOS_PAIR_LIMIT_MIN,
-  KUDOS_WEEKLY_BUDGET_MAX,
-  MANAGER_MONTHLY_BUDGET_MAX,
+  LEGACY_BUDGET_KEY,
+  LIMIT_KEYS,
+  LIMIT_MIN,
   MUSIC_PRICE_KEYS,
   MUSIC_PRICE_MAX,
   MUSIC_PRICE_MIN,
   POINTS_SETTINGS_COLUMNS,
   POINTS_VALUE_MAX,
   POINTS_VALUE_MIN,
+  SETTINGS_INT_MAX,
   type PointsSettings,
 } from "@/lib/points/settings";
 import { POINTS_PAGE_DEFAULT, POINTS_PAGE_MAX } from "@/lib/points/history";
@@ -53,8 +53,6 @@ const POINTS_VALUE_KEYS = [
   "deviceReturnOnTimePoints",
   "profileCompletePoints",
   "kudosPoints",
-  "managerGrantCap",
-  "adminGrantCap",
 ];
 
 const inRange = (n: number, min: number, max: number) =>
@@ -65,9 +63,14 @@ type OptionalKey = "checkinOn" | "checkinPoints" | (typeof MUSIC_PRICE_KEYS)[num
 export type PointsSettingsPut = Omit<PointsSettings, OptionalKey> &
   Partial<Pick<PointsSettings, OptionalKey>>;
 
-/** PTS-02: the 14 legacy keys, plus the check-in pair and/or the price trio (14, 16, 17 or 19 keys), strict. Wrong shape or type = body (400); out of range or cross-field = points (422). */
-export function validatePointsSettingsPut(body: unknown): Result<PointsSettingsPut> {
-  if (!isRecord(body)) return { ok: false, field: "body" };
+/** PTS-02 (D208): the 14 legacy keys (with exactly one of `managerWeeklyBudget` or the deprecated `managerMonthlyBudget`), plus the check-in pair and/or the price trio (14, 16, 17 or 19 keys), strict. Wrong shape or type = body (400); out of range or cross-field = points (422). */
+export function validatePointsSettingsPut(input: unknown): Result<PointsSettingsPut> {
+  if (!isRecord(input)) return { ok: false, field: "body" };
+  let body = input;
+  if (Object.hasOwn(input, LEGACY_BUDGET_KEY) && !Object.hasOwn(input, "managerWeeklyBudget")) {
+    const { [LEGACY_BUDGET_KEY]: legacy, ...rest } = input;
+    body = { ...rest, managerWeeklyBudget: legacy };
+  }
   const all = Object.keys(POINTS_SETTINGS_COLUMNS);
   const base = all.filter(
     (k) =>
@@ -105,11 +108,9 @@ export function validatePointsSettingsPut(body: unknown): Result<PointsSettingsP
   ) {
     return bad();
   }
-  if (!inRange(s.kudosWeeklyBudget, 0, KUDOS_WEEKLY_BUDGET_MAX)) return bad();
-  if (!inRange(s.kudosPairLimit, KUDOS_PAIR_LIMIT_MIN, KUDOS_PAIR_LIMIT_MAX)) return bad();
-  if (!inRange(s.managerMonthlyBudget, 0, MANAGER_MONTHLY_BUDGET_MAX)) return bad();
+  for (const k of LIMIT_KEYS) if (!inRange(s[k], LIMIT_MIN[k], SETTINGS_INT_MAX)) return bad();
   if (s.managerGrantCap > s.adminGrantCap) return bad();
-  if (s.managerMonthlyBudget !== 0 && s.managerGrantCap > s.managerMonthlyBudget) return bad();
+  if (s.managerWeeklyBudget !== 0 && s.managerGrantCap > s.managerWeeklyBudget) return bad();
   const out = {} as Record<string, unknown>;
   for (const k of all) if (Object.hasOwn(body, k)) out[k] = body[k];
   return { ok: true, value: out as PointsSettingsPut };

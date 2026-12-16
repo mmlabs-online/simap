@@ -159,13 +159,13 @@ describe("decideSummary", () => {
     expect(s.heading).toBe("Approved 2 of 3 claims");
     expect(s.tone).toBe("status");
     expect(s.skipped).toEqual([
-      { id: "c", name: "Nguyễn Thị Lan", reason: "Over your monthly budget (10 cookies left)." },
+      { id: "c", name: "Nguyễn Thị Lan", reason: "Over your weekly budget (10 cookies left)." },
     ]);
   });
 
   it("remaining null -> the budget text has no number", () => {
     const s = decideSummary(report({ remaining: null }), names);
-    expect(s.skipped[0].reason).toBe("Over your monthly budget.");
+    expect(s.skipped[0].reason).toBe("Over your weekly budget.");
   });
 
   it("each other code has its reason; an unknown code falls back", () => {

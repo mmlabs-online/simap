@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { POINTS_DEFAULTS } from "@/lib/points/settings";
+import { POINTS_DEFAULTS, withLegacyBudgetKey } from "@/lib/points/settings";
 import { getPool } from "@/server/db/pool";
 import { WITH_AUTH_MARK } from "@/server/http/with-auth";
 import { listMemberHistory, readMemberPoints } from "@/server/points/history";
@@ -115,7 +115,24 @@ describe("admin points routes", () => {
     const view = { settings: POINTS_DEFAULTS, updatedAt: null, updatedBy: null };
     vi.mocked(savePointsSettings).mockResolvedValue(view);
     const ok = await SETTINGS_PUT(req("/x", "PUT", POINTS_DEFAULTS), ctx);
-    expect([ok.status, await ok.json()]).toEqual([200, view]);
+    // the deprecated alias rides along (D208)
+    expect([ok.status, await ok.json()]).toEqual([
+      200,
+      { ...view, settings: withLegacyBudgetKey(POINTS_DEFAULTS) },
+    ]);
+    // a body with the legacy key saves the weekly field
+    const { managerWeeklyBudget, ...rest } = POINTS_DEFAULTS;
+    const legacyKey = await SETTINGS_PUT(
+      req("/x", "PUT", { ...rest, managerMonthlyBudget: managerWeeklyBudget }),
+      ctx,
+    );
+    expect(legacyKey.status).toBe(200);
+    expect(vi.mocked(savePointsSettings).mock.calls.at(-1)?.[3]).toEqual(POINTS_DEFAULTS);
+    const both = await SETTINGS_PUT(
+      req("/x", "PUT", { ...POINTS_DEFAULTS, managerMonthlyBudget: 1 }),
+      ctx,
+    );
+    expect(both.status).toBe(400);
     expect(savePointsSettings).toHaveBeenCalledWith({}, expect.anything(), "s1", POINTS_DEFAULTS);
     // SIM-191: the 14 legacy keys are accepted, exactly one new key is not, checkinPoints is range checked.
     const { checkinOn: _o, checkinPoints: _p, ...legacy } = POINTS_DEFAULTS;

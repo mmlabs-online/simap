@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   CUTOFF_STEP_MINUTES,
-  KUDOS_PAIR_LIMIT_MAX,
-  KUDOS_WEEKLY_BUDGET_MAX,
-  MANAGER_MONTHLY_BUDGET_MAX,
   POINTS_DEFAULTS,
   POINTS_SETTINGS_COLUMNS,
   POINTS_VALUE_MAX,
+  SETTINGS_INT_MAX,
   type PointsSettings,
 } from "@/lib/points/settings";
 import {
@@ -46,7 +44,7 @@ const CUSTOM: PointsSettings = {
   kudosWeeklyBudget: 0,
   kudosPairLimit: 4,
   managerGrantCap: 20,
-  managerMonthlyBudget: 100,
+  managerWeeklyBudget: 100,
   adminGrantCap: 900,
   musicUploadPrice: 0,
   musicQueuePrice: 3,
@@ -91,7 +89,7 @@ describe("formFromSettings / settingsFromForm", () => {
     expect(d.checkinEarlyPoints).toBe("5");
     expect(d.checkinCutoffMinutes).toBe(540);
     expect([d.kudosPoints, d.kudosWeeklyBudget, d.kudosPairLimit]).toEqual(["5", "3", "2"]);
-    expect([d.managerGrantCap, d.managerMonthlyBudget, d.adminGrantCap]).toEqual([
+    expect([d.managerGrantCap, d.managerWeeklyBudget, d.adminGrantCap]).toEqual([
       "50",
       "300",
       "500",
@@ -123,8 +121,6 @@ describe("validateForm", () => {
     "deviceReturnOnTimePoints",
     "profileCompletePoints",
     "kudosPoints",
-    "adminGrantCap",
-    "managerGrantCap",
   ];
   it("points fields: bad values refused, 1 and 1000 accepted", () => {
     for (const key of pointsKeys) {
@@ -132,9 +128,7 @@ describe("validateForm", () => {
         expect(validateForm(draft({ [key]: v }))[key], `${key} ${v}`).toBeTruthy();
       }
       expect(validateForm(draft({ [key]: "1" }))[key]).toBeUndefined();
-      const high = key === "managerGrantCap" ? "500" : String(POINTS_VALUE_MAX);
-      const over = key === "managerGrantCap" ? { managerMonthlyBudget: "0" } : {};
-      expect(validateForm(draft({ ...over, [key]: high }))[key]).toBeUndefined();
+      expect(validateForm(draft({ [key]: String(POINTS_VALUE_MAX) }))[key]).toBeUndefined();
     }
   });
   it("music prices: 0..1000 accepted; 1.5, -1, 1001 and empty give a field error; 0 reads free", () => {
@@ -159,27 +153,42 @@ describe("validateForm", () => {
     for (const v of ["1", "1000"])
       expect(validateForm(draft({ checkinPoints: v })).checkinPoints).toBeUndefined();
   });
-  it("weekly budget, pair limit and Manager budget bounds come from the constants", () => {
-    const at = (k: NumberKey, v: number) => validateForm(draft({ [k]: String(v) }))[k];
-    expect(at("kudosWeeklyBudget", KUDOS_WEEKLY_BUDGET_MAX + 1)).toBeTruthy();
-    expect(at("kudosWeeklyBudget", 0)).toBeUndefined();
-    expect(at("kudosWeeklyBudget", KUDOS_WEEKLY_BUDGET_MAX)).toBeUndefined();
-    expect(at("kudosPairLimit", 0)).toBeTruthy();
-    expect(at("kudosPairLimit", KUDOS_PAIR_LIMIT_MAX + 1)).toBeTruthy();
-    expect(at("kudosPairLimit", 1)).toBeUndefined();
-    expect(at("kudosPairLimit", KUDOS_PAIR_LIMIT_MAX)).toBeUndefined();
-    expect(at("managerMonthlyBudget", MANAGER_MONTHLY_BUDGET_MAX + 1)).toBeTruthy();
-    expect(at("managerMonthlyBudget", 0)).toBeUndefined();
+  it("limits: lower bound kept, no fixed maximum, the integer ceiling and bad text refused", () => {
+    const at = (k: NumberKey, v: string) => validateForm(draft({ [k]: v }))[k];
+    expect(at("kudosWeeklyBudget", "200")).toBeUndefined();
+    expect(at("kudosWeeklyBudget", "0")).toBeUndefined();
+    expect(at("kudosPairLimit", "50")).toBeUndefined();
+    expect(at("kudosPairLimit", "0")).toBeTruthy();
+    expect(at("adminGrantCap", "5000")).toBeUndefined();
+    expect(at("adminGrantCap", "0")).toBeTruthy();
+    expect(at("managerGrantCap", "0")).toBeTruthy();
+    expect(at("managerWeeklyBudget", "100001")).toBeUndefined();
+    expect(at("managerWeeklyBudget", "0")).toBeUndefined();
+    expect(at("adminGrantCap", String(SETTINGS_INT_MAX))).toBeUndefined();
+    for (const k of [
+      "kudosWeeklyBudget",
+      "kudosPairLimit",
+      "managerGrantCap",
+      "managerWeeklyBudget",
+      "adminGrantCap",
+    ] as const) {
+      for (const v of ["-1", "1.5", String(SETTINGS_INT_MAX + 1), "", "abc"]) {
+        expect(at(k, v), `${k} ${v}`).toBeTruthy();
+      }
+    }
+    expect(at("kudosPairLimit", "0")).toBe(
+      "Enter a whole number, 1 or more (at most 2,147,483,647).",
+    );
   });
   it("cross-field: Manager cap against Admin cap and Manager budget", () => {
     expect(
-      validateForm(draft({ managerGrantCap: "60", managerMonthlyBudget: "50" })).managerGrantCap,
+      validateForm(draft({ managerGrantCap: "60", managerWeeklyBudget: "50" })).managerGrantCap,
     ).toBeTruthy();
     expect(
       validateForm(draft({ managerGrantCap: "600", adminGrantCap: "500" })).managerGrantCap,
     ).toBeTruthy();
-    expect(validateForm(draft({ managerGrantCap: "50", managerMonthlyBudget: "50" }))).toEqual({});
-    expect(validateForm(draft({ managerGrantCap: "200", managerMonthlyBudget: "0" }))).toEqual({});
+    expect(validateForm(draft({ managerGrantCap: "50", managerWeeklyBudget: "50" }))).toEqual({});
+    expect(validateForm(draft({ managerGrantCap: "200", managerWeeklyBudget: "0" }))).toEqual({});
   });
   it("a switched-off rule keeps its points validated", () => {
     expect(

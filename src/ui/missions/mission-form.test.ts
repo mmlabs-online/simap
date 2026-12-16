@@ -11,7 +11,7 @@ import {
 import { item } from "./fixtures";
 
 const TODAY = "2026-12-09";
-const LIMITS = { perGrantCap: 50, monthlyBudget: null, used: null, remaining: null };
+const LIMITS = { perGrantCap: 50, weeklyBudget: null, used: null, remaining: null };
 const draft = (over: Partial<MissionDraft> = {}): MissionDraft => ({
   ...EMPTY_DRAFT,
   title: "Khảo sát",

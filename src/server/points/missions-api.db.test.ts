@@ -346,11 +346,11 @@ const ledger = async (orgId: string, where = "true") =>
       [orgId],
     )
   ).rows;
-const spend = async (s: S, amount: number, monthsAgo = 0) =>
+const spend = async (s: S, amount: number, weeksAgo = 0) =>
   pool.query(
     `insert into points_ledger (org_id, member_id, amount, source, ref, reason, actor, created_at)
-     values ($1, $2, $3, 'grant', $4, 'seed', $5, now() - ($6 || ' months')::interval)`,
-    [s.orgId, s.other.id, amount, randomUUID(), s.creator.sub, String(monthsAgo * 2)],
+     values ($1, $2, $3, 'grant', $4, 'seed', $5, now() - ($6 || ' weeks')::interval)`,
+    [s.orgId, s.other.id, amount, randomUUID(), s.creator.sub, String(weeksAgo * 2)],
   );
 
 describe("decide", () => {
@@ -413,7 +413,7 @@ describe("decide", () => {
     expect(await ledger(s.orgId)).toHaveLength(1);
   });
 
-  it("budget: over-budget claims are skipped, the rest apply; Admin has no budget; last month is not counted", async () => {
+  it("budget: over-budget claims are skipped, the rest apply; Admin has no budget; last week is not counted", async () => {
     const s = await setup();
     const id = await mk(s, { rewardPoints: 20 });
     await spend(s, 260);

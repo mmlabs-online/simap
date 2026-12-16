@@ -29,7 +29,9 @@ function readSettings(body: unknown): PointsSettings | undefined {
   if (typeof s !== "object" || s === null) return undefined;
   const out: Record<string, unknown> = {};
   for (const key of Object.keys(POINTS_SETTINGS_COLUMNS)) {
-    const v = (s as Record<string, unknown>)[key];
+    const rec = s as Record<string, unknown>;
+    // A previous server (rollout) still names the budget `managerMonthlyBudget`.
+    const v = key === "managerWeeklyBudget" ? (rec[key] ?? rec.managerMonthlyBudget) : rec[key];
     if (typeof v !== (BOOLEAN_KEYS.has(key) ? "boolean" : "number")) return undefined;
     out[key] = v;
   }

@@ -170,7 +170,7 @@ describe("grantPoints (db)", () => {
 });
 
 describe("grant limits (db)", () => {
-  it("Manager cap 50 -> 51 per_grant; 250 then 60 -> monthly remaining 50; last month and other actors not counted; mission counts; reversed grant still counts; Admin 500 ok / 501 per_grant", async () => {
+  it("Manager cap 50 -> 51 per_grant; 250 then 60 -> weekly remaining 50; last week and other actors not counted; mission counts; reversed grant still counts; Admin 500 ok / 501 per_grant", async () => {
     const s = await setup();
     const other = await setup();
     const g51 = await grantPoints(pool, s.scope, mgr(s.grantor), input(s.memberId, 51));
@@ -182,10 +182,10 @@ describe("grant limits (db)", () => {
       cap: 50,
       remaining: 300,
     });
-    // last month's grant (a UTC+7 month before this one) and another org's rows are not counted
+    // last week's grant (8 days ago, always before this UTC+7 week) and another org's rows are not counted
     await pool.query(
       `insert into points_ledger (org_id, member_id, amount, source, ref, reason, actor, created_at, earn_month)
-       values ($1, $2, 200, 'grant', 'old', 'x', $3, now() - interval '40 days', '2000-01-01')`,
+       values ($1, $2, 200, 'grant', 'old', 'x', $3, now() - interval '8 days', '2000-01-01')`,
       [s.orgId, s.memberId, s.grantor],
     );
     const otherMgr = randomUUID();
@@ -208,7 +208,7 @@ describe("grant limits (db)", () => {
     const lim = await readGrantLimits(pool, s.scope, s.grantor, "manager");
     expect(lim).toEqual({
       ok: true,
-      value: { perGrantCap: 50, monthlyBudget: 300, used: 250, remaining: 50 },
+      value: { perGrantCap: 50, weeklyBudget: 300, monthlyBudget: 300, used: 250, remaining: 50 },
     });
     const over = await grantPoints(pool, s.scope, mgr(s.grantor), input(s.memberId, 50 + 10));
     expect(over).toMatchObject({ code: "grant_limit", limit: "per_grant" });
@@ -219,7 +219,7 @@ describe("grant limits (db)", () => {
       ok: false,
       status: 422,
       code: "grant_limit",
-      limit: "monthly",
+      limit: "weekly",
       cap: 300,
       remaining: 50,
     });
@@ -259,14 +259,42 @@ describe("grant limits (db)", () => {
     const ok = rs.filter((r) => r.ok);
     const bad = rs.filter((r) => !r.ok);
     expect(ok).toHaveLength(1);
-    expect(bad[0]).toMatchObject({ code: "grant_limit", limit: "monthly", remaining: 100 });
+    expect(bad[0]).toMatchObject({ code: "grant_limit", limit: "weekly", remaining: 100 });
+  });
+
+  it("month-straddling week: Thu 2026-12-31 and Fri 2027-01-01 (UTC+7) count in the week of 2026-12-28; Sun 2026-12-27 23:59 does not; Mon 2027-01-04 00:00 resets", async () => {
+    const s = await setup();
+    const seed = (amount: number, at: string) =>
+      pool.query(
+        `insert into points_ledger (org_id, member_id, amount, source, ref, reason, actor, created_at, earn_month)
+         values ($1, $2, $3, 'grant', $4, 'x', $5, $6::timestamptz, '2000-01-01')`,
+        [s.orgId, s.memberId, amount, randomUUID(), s.grantor, at],
+      );
+    await seed(100, "2026-12-27T16:59:00Z"); // Sun 23:59 UTC+7, the week before
+    await seed(20, "2026-12-31T05:00:00Z"); // Thu, December earn month
+    await seed(30, "2027-01-01T05:00:00Z"); // Fri, January earn month
+    await seed(7, "2027-01-03T16:59:00Z"); // Sun 23:59 UTC+7, still the same week
+    const used = async (now: string) => {
+      const r = await readGrantLimits(pool, s.scope, s.grantor, "manager", new Date(now));
+      return r.ok ? r.value.used : null;
+    };
+    expect(await used("2027-01-02T05:00:00Z")).toBe(57);
+    expect(await used("2026-12-28T00:00:00Z")).toBe(57);
+    expect(await used("2027-01-03T17:00:00Z")).toBe(0); // Mon 00:00 UTC+7
+    expect(await used("2026-12-27T16:59:30Z")).toBe(100); // the week before
   });
 
   it("readGrantLimits: Admin nulls", async () => {
     const s = await setup();
     expect(await readGrantLimits(pool, s.scope, s.grantor, "admin")).toEqual({
       ok: true,
-      value: { perGrantCap: 500, monthlyBudget: null, used: null, remaining: null },
+      value: {
+        perGrantCap: 500,
+        weeklyBudget: null,
+        monthlyBudget: null,
+        used: null,
+        remaining: null,
+      },
     });
   });
 });
