@@ -16,7 +16,7 @@
 | Attempts | 1 |
 | Created | 2026-12-16 |
 | Claimed by | — |
-| PR | — |
+| PR | https://github.com/mmlabs-online/simap/pull/496 |
 
 ## Report
 Ming, 2026-12-16: "có, tạo ticket gộp hai lỗi đó" — the two should-fix findings from the SIM-219 and SIM-220.2 reviews, merged into one ticket.
