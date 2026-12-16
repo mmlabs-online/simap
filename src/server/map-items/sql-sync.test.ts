@@ -70,6 +70,16 @@ const seedRows = (text: string) =>
     w: Number(m[4]),
     h: Number(m[5]),
   }));
+const backfill214 = readFileSync(path.join(dir, "20261216110000_lottery_schema.sql"), "utf8");
+
+/** The kiosk row SIM-214 seeds ahead of the registry (SIM-218 adds it to LIBRARY_ITEMS); frozen: keys are permanent. */
+const KIOSK_ROW = {
+  builtinKey: "kiosk.lottery",
+  name: "kiosk lottery",
+  group: "games",
+  w: 1,
+  h: 1,
+};
 const libraryRows = LIBRARY_ITEMS.map((i) => ({
   builtinKey: i.builtinKey,
   name: i.name,
@@ -88,9 +98,16 @@ describe("map_items migration equals the TS constants", () => {
     expect(sql).toContain(`'${DRIVE_ID_RE.source}'`);
   });
 
-  it("the first migration seed lists the original rows and the latest map_items_seed equals LIBRARY_ITEMS", () => {
+  it("the first migration seed lists the original rows and the latest map_items_seed equals LIBRARY_ITEMS plus kiosk.lottery seeded ahead of the registry (SIM-218)", () => {
     expect(seedRows(sql)).toHaveLength(53);
-    expect(seedRows(latestSeed)).toEqual(libraryRows);
+    const latest = seedRows(latestSeed);
+    expect(latest.filter((r) => r.builtinKey !== KIOSK_ROW.builtinKey)).toEqual(libraryRows);
+    const door = latest.findIndex((r) => r.builtinKey === "door");
+    expect(latest[door + 1]).toEqual(KIOSK_ROW);
+  });
+
+  it("the SIM-214 backfill row equals the frozen kiosk.lottery row", () => {
+    expect(backfillRows(backfill214)).toEqual([KIOSK_ROW]);
   });
 
   it("the SIM-042 backfill rows equal LIBRARY_ITEMS minus the first migration's seed and minus the SIM-135, SIM-178 and GAME-026 and SIM-153 keys", () => {
