@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P3 |
 | Size | M |
 | Areas | ui, ux |
@@ -61,3 +61,6 @@ Admins start "New room from floor plan" on `/rooms`, review the AI's suggestions
 - Agent calls: consult ux+frontend, planner, implementer, reviewer.
 
 - 2026-12-16T01:49Z merged main after #476 (conflict in RoomsPage/RoomsView: Import rooms and New room from floor plan buttons side by side, notice kept). fmt/tc/layers 2346/test 9628/build green.
+
+### 2026-12-16 — batch 2026-12-16-1 — MERGED
+- PR [#477](https://github.com/mmlabs-online/simap/pull/477) squash-merged by the agent (medium, Merge approved D205).
