@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | REVIEW |
 | Priority | P2 |
 | Size | M |
 | Areas | ui |
 | Gate | none |
 | Depends on | — |
 | Needs Ming | — |
-| Attempts | 1 |
+| Attempts | 2 |
 | Created | 2026-12-16 |
 | Claimed by | — |
 | PR | https://github.com/mmlabs-online/simap/pull/490 |
