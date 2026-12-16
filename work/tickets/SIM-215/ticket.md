@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | M |
 | Areas | architecture, api, security |
@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-16 |
 | Claimed by | — |
-| PR | — |
+| PR | [#484](https://github.com/mmlabs-online/simap/pull/484) |
 
 ## Goal
 Settle due draws on request (no scheduler) under a per-org lock: pick the number, pay winners, roll or reset the jackpot and open the next draw.
@@ -51,3 +51,6 @@ Spec GAM (§6 Games, GAM-01..GAM-07), PTS amendments, LAY-07 *SiLoteri kiosk*, S
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from /idea GAM SiLoteri (D210).
 - 2026-12-16 — claude — batch 2026-12-16-2: plan (consults architecture, api) amended for Ming's answers (1-minute close, no cap, 500/member constant); implemented after SIM-214 merged (lib/lottery, server/lottery settle/state/kiosk/secret, GET /api/lottery, settle hook in /api/points/me, lottery_result notification, lottery signal); review PASS, security PASS (notes: lock-order reliance for SIM-217, Postgres statement logging → M-214). Checks green (test 9776, test:db 1350, build). → DONE; PR next (Medium; merge needs Ming's 'cho merge').
+
+### 2026-12-16 — batch 2026-12-16-2 — MERGED
+- PR [#484](https://github.com/mmlabs-online/simap/pull/484) squash-merged by Ming.

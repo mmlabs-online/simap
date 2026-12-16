@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P2 |
 | Size | S |
 | Areas | api, ui |
@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-16 |
 | Claimed by | — |
-| PR | — |
+| PR | [#483](https://github.com/mmlabs-online/simap/pull/483) |
 
 ## Goal
 Admins place the kiosk from the map item palette, and a second kiosk anywhere in the org is refused.
@@ -47,3 +47,6 @@ Spec GAM (§6 Games, GAM-01..GAM-07), PTS amendments, LAY-07 *SiLoteri kiosk*, S
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from /idea GAM SiLoteri (D210).
 - 2026-12-16 — claude — batch 2026-12-16-2: fast-lane plan (no consult); implemented after SIM-214 merged (kiosk registry + placeholder frame, per-room validator rule, 23505 → 422 kiosk_limit, AI exclusion, SIM-214 exemptions removed); review PASS, security PASS (notes N1/N2 for later). Checks green (test 9776, test:db 1323, schema:check ok, build). → DONE; PR next (Medium; merge needs Ming's 'cho merge').
+
+### 2026-12-16 — batch 2026-12-16-2 — MERGED
+- PR [#483](https://github.com/mmlabs-online/simap/pull/483) squash-merged by Ming.
