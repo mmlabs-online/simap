@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P3 |
 | Size | S |
 | Areas | ui, ux |
@@ -12,7 +12,7 @@
 | Attempts | 1 |
 | Created | 2026-12-16 |
 | Claimed by | — |
-| PR | https://github.com/mmlabs-online/simap/pull/494 |
+| PR | [#494](https://github.com/mmlabs-online/simap/pull/494) |
 
 ## Goal
 When names are shown, a winner's character in the kiosk's room gets confetti and a "+1,234 cookies!" bubble; the buyer's character faces the kiosk while buying.
@@ -50,3 +50,6 @@ Spec GAM (§6 Games, GAM-04, GAM-05), D210 (amended 2026-12-16). Split from SIM-
 - Done: winner confetti and prize bubble (name match, duplicates skipped, names-shown only, reduced motion bubble only), buying pose via a face intent (local only); reviewer PASS attempt 1.
 - In progress / next: PR, CI, merge (Merge approved, batch 2026-12-16-4).
 - Gotchas: reviewer should-fix — CheckinPage.tsx:518-528 the facing pose is skipped if the character was still walking when it got near the kiosk (face ignored during a walk, not re-sent on stop).
+
+### 2026-12-16 — batch 2026-12-16-4 — MERGED
+- PR [#494](https://github.com/mmlabs-online/simap/pull/494) squash-merged by the agent (medium; Merge approved 2026-12-16, batch 2026-12-16-4).
