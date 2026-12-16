@@ -20,6 +20,8 @@ export const cookieCelebrationCopy = {
   grantAdmin: (n: number) => `An administrator gave you ${cookies(n)}`,
   grantSystem: (n: number) => `You were given ${cookies(n)}`,
   mission: (n: number) => `Mission approved ${amount(n)}`,
+  lottery: (drawNo: number | null, n: number) =>
+    `SiLoteri draw${drawNo === null ? "" : ` #${drawNo}`} won ${amount(n)}`,
   auto: (label: string, n: number) => `${label} ${amount(n)}`,
   more: (n: number) => `and ${n} more`,
   seeHistory: "See history",

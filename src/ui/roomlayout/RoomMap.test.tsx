@@ -173,6 +173,38 @@ describe("RoomMap jukebox", () => {
   });
 });
 
+describe("RoomMap kiosk", () => {
+  const base = {
+    layout: {
+      w: 8,
+      h: 6,
+      floors: [],
+      seats: [],
+      fixtures: [{ id: "k", sprite: "kiosk.lottery", x: 2, y: 2, rotation: 0 as const }],
+    },
+    seatViews: {},
+    zoom: 1 as const,
+  };
+  const view = {
+    roomId: "r",
+    openTags: [],
+    onOpenTag: () => {},
+    busy: false,
+    focusSeat: null,
+  };
+
+  it("the kiosk button renders only with presenceView.kiosk", () => {
+    loaded.on = true;
+    const without = renderToStaticMarkup(<RoomMap {...base} presenceView={view} />);
+    const withKiosk = renderToStaticMarkup(
+      <RoomMap {...base} presenceView={{ ...view, kiosk: { onOpen: () => {} } }} />,
+    );
+    expect(without).not.toContain("data-map-kiosk");
+    expect(withKiosk).toContain("data-map-kiosk");
+    expect(renderToStaticMarkup(<RoomMap {...base} />)).not.toContain("data-map-kiosk");
+  });
+});
+
 describe("RoomMap tint", () => {
   const props = {
     layout: { w: 1, h: 1, floors: [], seats: [], fixtures: [] },

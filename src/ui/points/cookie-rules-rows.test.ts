@@ -178,3 +178,19 @@ describe("buildCookieRules", () => {
     for (const n of ["777", "778", "779"]) expect(out).not.toContain(n);
   });
 });
+
+describe("lottery row (OQ-276)", () => {
+  const lot = { intervalHours: 6, ticketPrice: 10 };
+  const costKeys = (r: CookieRules) => r.costs.map((x) => x.key);
+  it("present with price and interval when on; absent when off or unknown", () => {
+    const on = buildCookieRules(base, null, [], lot) as CookieRules;
+    const r = on.costs.find((x) => x.key === "lottery")!;
+    expect(r.amount).toEqual({ kind: "price", n: 10 });
+    expect(r.details.join(" ")).toContain("A draw every 6 hours");
+    expect(r.details.join(" ")).toContain("not earnings");
+    expect(costKeys(buildCookieRules(base, null, [], null) as CookieRules)).not.toContain(
+      "lottery",
+    );
+    expect(costKeys(buildCookieRules(base, null, []) as CookieRules)).not.toContain("lottery");
+  });
+});

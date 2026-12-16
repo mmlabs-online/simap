@@ -283,3 +283,34 @@ describe("publicSettings", () => {
     expect((await a.api.settings()).ok).toBe(true);
   });
 });
+
+describe("lotteryRules", () => {
+  const body = (o: Record<string, unknown> = {}) => ({
+    enabled: true,
+    pointsOn: true,
+    settings: { intervalHours: 6, ticketPrice: 10, showWinnerNames: false },
+    ...o,
+  });
+  it("reads GET /api/lottery: on only when enabled and points on", async () => {
+    const a = fake(() => jsonRes(body()));
+    expect(await a.api.lotteryRules()).toMatchObject({
+      ok: true,
+      value: { on: { intervalHours: 6, ticketPrice: 10 } },
+    });
+    expect(a.calls[0]![0]).toBe("/api/lottery");
+    for (const o of [{ enabled: false }, { pointsOn: false }]) {
+      const b = fake(() => jsonRes(body(o)));
+      expect(await b.api.lotteryRules()).toMatchObject({ ok: true, value: { on: null } });
+    }
+  });
+  it("bad body or an error is not ok", async () => {
+    expect(
+      (
+        await fake(() =>
+          jsonRes(body({ settings: { intervalHours: 1.5, ticketPrice: 10 } })),
+        ).api.lotteryRules()
+      ).ok,
+    ).toBe(false);
+    expect((await fake(() => jsonRes({}, 500)).api.lotteryRules()).ok).toBe(false);
+  });
+});

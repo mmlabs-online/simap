@@ -189,3 +189,40 @@ describe("points history (db)", () => {
     ).toMatchObject({ status: 404 });
   });
 });
+
+describe("points history lottery rows (db)", () => {
+  it("own history returns draw no and ticket number; admin member history and granted return null", async () => {
+    const s = await setup();
+    const { rows } = await pool.query(
+      `insert into lottery_draws (org_id, draw_no, opened_at, sales_close_at, draw_at, ticket_price, commitment, number, salt, status)
+       values ($1, 12, '2026-12-01T00:00:00Z', '2026-12-01T05:00:00Z', '2026-12-01T06:00:00Z', 10, $2, 472, $3, 'open') returning id`,
+      [s.orgId, Buffer.alloc(32), Buffer.alloc(16)],
+    );
+    const drawId: string = rows[0].id;
+    const ticketId = randomUUID();
+    const ledgerId = await row(s.orgId, s.memberId, {
+      source: "lottery_ticket",
+      ref: ticketId,
+      amount: -10,
+      at: "2026-12-01T01:00:00Z",
+    });
+    await pool.query(
+      `insert into lottery_tickets (id, org_id, draw_id, member_id, number, price_paid, request_id, ledger_id)
+       values ($1, $2, $3, $4, 472, 10, $5, $6)`,
+      [ticketId, s.orgId, drawId, s.memberId, randomUUID(), ledgerId],
+    );
+    await row(s.orgId, s.memberId, {
+      source: "lottery_prize",
+      ref: drawId,
+      amount: 500,
+      at: "2026-12-01T06:01:00Z",
+    });
+    const own = await listOwnHistory(pool, s.scope, s.sub, "member", { limit: 5, before: null });
+    expect(own.ok && own.value.items.map((i) => [i.source, i.lottery])).toEqual([
+      ["lottery_prize", { drawNo: 12, number: null }],
+      ["lottery_ticket", { drawNo: 12, number: "472" }],
+    ]);
+    const admin = await listMemberHistory(pool, s.scope, s.memberId, { limit: 5, before: null });
+    expect(admin.ok && admin.value.items.map((i) => i.lottery)).toEqual([null, null]);
+  });
+});

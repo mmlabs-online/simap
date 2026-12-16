@@ -65,6 +65,10 @@ export async function listWardrobeItems(db: Query, scope: OrgScope): Promise<War
   const items = Object.fromEntries(
     WARDROBE_SLOTS.map((s) => [s, [] as WardrobeItemDto[]]),
   ) as Record<WardrobeSlot, WardrobeItemDto[]>;
-  for (const r of rows) items[r.slot].push(itemToDto(r));
+  for (const r of rows) {
+    // A slot this image does not know (added by a newer release) is left out, not a 500.
+    if (!(WARDROBE_SLOTS as readonly string[]).includes(r.slot)) continue;
+    items[r.slot].push(itemToDto(r));
+  }
   return { items };
 }

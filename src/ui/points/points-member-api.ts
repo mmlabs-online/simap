@@ -18,6 +18,7 @@ import type { OwnedItemsDto, UnlockResponse } from "@/lib/points/shop";
 import type { RankingDto, RankingWhich } from "@/lib/points/ranking";
 import type { GrantInput, ReversalInput } from "@/lib/validate/points";
 import type { GrantLimits } from "./grant-form";
+import type { LotteryRule } from "./cookie-rules-rows";
 import { minutesToTime } from "./points-state";
 
 export type PointsMemberResult<T> =
@@ -173,6 +174,19 @@ async function errorBody(res: Response): Promise<Record<string, unknown>> {
 const query = (before?: string, extra = "", limit = POINTS_PAGE_DEFAULT) =>
   `?${extra}limit=${limit}${before === undefined ? "" : `&before=${encodeURIComponent(before)}`}`;
 
+/** GAM-05 state, lax: the SiLoteri rule only while it is on and cookies are on; null otherwise. */
+export function readLotteryRule(b: unknown): { on: LotteryRule | null } | undefined {
+  if (!isRecord(b) || typeof b.enabled !== "boolean" || typeof b.pointsOn !== "boolean") {
+    return undefined;
+  }
+  const s = b.settings;
+  if (!b.enabled || !b.pointsOn) return { on: null };
+  if (!isRecord(s) || !Number.isInteger(s.intervalHours) || !Number.isInteger(s.ticketPrice)) {
+    return undefined;
+  }
+  return { on: { intervalHours: s.intervalHours as number, ticketPrice: s.ticketPrice as number } };
+}
+
 /** Points calls for the Points tab, the Members dialogs and the gate. Every method resolves and never throws. */
 export function createPointsMemberApi(fetcher: ApiFetch) {
   async function call<T>(
@@ -225,6 +239,8 @@ export function createPointsMemberApi(fetcher: ApiFetch) {
     settings: () => call("/api/points/settings", readSettings),
     /** The Cookie rules page reads all public keys strictly (PTS-13); the gate keeps the lax `settings()`. */
     publicSettings: () => call("/api/points/settings", readPublicSettings),
+    /** PTS-13 row: the SiLoteri state (the route settles due draws first). */
+    lotteryRules: () => call("/api/lottery", readLotteryRule),
     me: () => call("/api/points/me", readBalance),
     myHistory: (before?: string, limit?: number) =>
       call<PointsPage<PointsHistoryItem>>(

@@ -107,3 +107,20 @@ describe("toPublicSettings", () => {
     );
   });
 });
+
+describe("toHistoryItem lottery", () => {
+  it("maps draw and ticket number (three digits) and a prize with no number", () => {
+    expect(
+      toHistoryItem(row({ source: "lottery_ticket", lottery_draw_no: 12, lottery_number: 7 }))
+        .lottery,
+    ).toEqual({ drawNo: 12, number: "007" });
+    expect(
+      toHistoryItem(row({ source: "lottery_prize", lottery_draw_no: 12, lottery_number: null }))
+        .lottery,
+    ).toEqual({ drawNo: 12, number: null });
+  });
+  it("null for other sources and when the columns are absent", () => {
+    expect(toHistoryItem(row()).lottery).toBeNull();
+    expect(toHistoryItem(row({ lottery_draw_no: null })).lottery).toBeNull();
+  });
+});

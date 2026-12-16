@@ -28,6 +28,8 @@ describe("cookie celebration copy", () => {
       c.grantAdmin(1),
       c.grantSystem(2),
       c.mission(20),
+      c.lottery(12, 1234),
+      c.lottery(null, 5),
       c.auto("Profile complete", 10),
       c.more(1),
       c.seeHistory,

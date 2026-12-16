@@ -53,7 +53,15 @@ export function granterText(item: Pick<PointsHistoryItem, "source" | "actor">): 
 }
 
 /** The row label: "Cookie from Lan" for kudos (OQ-187, so no separate "From Lan" line), else the source label. */
-export function entryLabel(item: Pick<PointsHistoryItem, "source" | "actor">): string {
+export function entryLabel(
+  item: Pick<PointsHistoryItem, "source" | "actor"> & { lottery?: PointsHistoryItem["lottery"] },
+): string {
+  if (item.lottery && item.source === "lottery_ticket" && item.lottery.number !== null) {
+    return pointsCopy.history.lotteryTicket(item.lottery.number, item.lottery.drawNo);
+  }
+  if (item.lottery && item.source === "lottery_prize") {
+    return pointsCopy.history.lotteryPrize(item.lottery.drawNo);
+  }
   if (item.source !== "kudos") return sourceLabel(item.source);
   return item.actor?.displayName
     ? pointsCopy.history.cookieFrom(item.actor.displayName)

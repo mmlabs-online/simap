@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/lottery/commit";
 import { workDateUtc7 } from "@/lib/presence/work-date";
 import type { PointsSettings } from "@/lib/points/settings";
 import { isWorkDateSource, type PointsSource } from "@/lib/points/sources";
@@ -19,6 +20,8 @@ export type PointsHistoryItem = {
   reverses: string | null;
   reversed: boolean;
   earnMonth: string;
+  /** SiLoteri draw and ticket number (PTS-05); only in the caller's own history, `number` null for a prize. */
+  lottery?: { drawNo: number; number: string | null } | null;
 };
 
 export type GrantedItem = PointsHistoryItem & {
@@ -45,6 +48,8 @@ export type PointsHistoryRow = {
   by_system: boolean;
   actor_name: string | null;
   reversed: boolean;
+  lottery_draw_no?: number | null;
+  lottery_number?: number | null;
 };
 
 export function toHistoryItem(r: PointsHistoryRow): PointsHistoryItem {
@@ -61,6 +66,13 @@ export function toHistoryItem(r: PointsHistoryRow): PointsHistoryItem {
     reverses: r.reverses,
     reversed: r.reversed,
     earnMonth: r.earn_month,
+    lottery:
+      r.lottery_draw_no == null
+        ? null
+        : {
+            drawNo: r.lottery_draw_no,
+            number: r.lottery_number == null ? null : formatNumber(r.lottery_number),
+          },
   };
 }
 
