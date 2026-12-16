@@ -2,17 +2,17 @@
 
 | Field | Value |
 |---|---|
-| State | BACKLOG |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
 | Gate | none |
 | Depends on | SIM-219, SIM-220.2, BUG-035 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-16 |
 | Claimed by | — |
-| PR | — |
+| PR | [#498](https://github.com/mmlabs-online/simap/pull/498) |
 
 ## Goal
 Buying a SiLoteri ticket feels like a lottery game, not a form: walking up to the kiosk shows a **Buy** button on top of it, and that button opens a Vietlott Max 3D-style number picker.
@@ -45,7 +45,9 @@ Spec GAM-04 (*Buy button*, *Buying pose*), GAM-05 (*Buy sheet*), GAM-03 (*Where*
 - Manual (Ming): walk up to the kiosk, see the button, buy two tickets on a phone and on desktop.
 
 ## Notes / answers from Ming
+- 2026-12-16 Plan approved (2026-12-16, batch 2026-12-16-6). Merge approved (2026-12-16, batch 2026-12-16-6). Defaults: panel restyle split to SIM-223.1; digit rows (hundreds/tens/units); flat pixel balls.
 - 2026-12-16 "UI mua số quá xấu, Khi user move lại gần thì trên top của kiosk hiện nút Buy. Mở nút buy hiện UI chọn số như Vietlot". Answers: picker "3 cột bóng 0–9"; panel "Giữ, bỏ phần mua"; Buy button "Chỉ người đứng gần" (D212).
 
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from Ming's feedback on the kiosk panel (D212).
+2026-12-16 — claude — batch 2026-12-16-6, attempt 1: implementer (opus) → reviewer PASS (no 🔴, 1 🟡: highlight dot hidden on the big balls, folded into SIM-223.1). Agents: ux-architect, frontend-developer, planner, implementer, reviewer. Checks: format, typecheck, layers 2473, tests 10098 pass. Next: PR, CI, merge (Merge approved, batch 2026-12-16-6).

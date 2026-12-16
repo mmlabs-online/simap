@@ -64,3 +64,37 @@ export function randomFree(taken: Iterable<string>, nextUint16: () => number): s
     if (u < limit) return free[u % free.length]!;
   }
 }
+
+export type Digit = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+/** The ticket being built: hundreds, tens, units; null while a digit is not chosen yet. */
+export type Pick = readonly [Digit | null, Digit | null, Digit | null];
+
+export const EMPTY_PICK: Pick = [null, null, null];
+
+/** A new pick with the digit at `pos` set. */
+export function setDigit(p: Pick, pos: 0 | 1 | 2, d: Digit): Pick {
+  const next: [Digit | null, Digit | null, Digit | null] = [p[0], p[1], p[2]];
+  next[pos] = d;
+  return next;
+}
+
+/** The three-digit string of a complete pick (leading zeros kept), else null. */
+export function pickNumber(p: Pick): string | null {
+  return p[0] === null || p[1] === null || p[2] === null ? null : p.join("");
+}
+
+/** The pick of a three-digit number string. */
+export function pickFromNumber(n: string): Pick {
+  return [0, 1, 2].map((i) => Number(n[i]) as Digit) as unknown as Pick;
+}
+
+/** Adds `n` to the slip unless the caller holds it in the draw (`held`) or it is already on the slip (`duplicate`). */
+export function addToSlip(
+  slip: readonly string[],
+  n: string,
+  held: readonly string[],
+): { ok: true; slip: string[] } | { ok: false; reason: "held" | "duplicate" } {
+  if (held.includes(n)) return { ok: false, reason: "held" };
+  if (slip.includes(n)) return { ok: false, reason: "duplicate" };
+  return { ok: true, slip: [...slip, n] };
+}

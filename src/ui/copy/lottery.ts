@@ -23,6 +23,9 @@ const BUY_ERRORS: Record<string, string> = {
 export const lotteryCopy = {
   kiosk: {
     label: "SiLoteri kiosk. Open the lottery",
+    /** The Buy button floating above the kiosk (GAM-04). */
+    buy: "Buy",
+    buyLabel: "Buy SiLoteri tickets",
     /** The prize bubble over a winner's character (GAM-04). */
     prize: (cookies: number): string => `+${cookies.toLocaleString("en-US")} cookies!`,
     /** The result bubble over the kiosk: "Draw #12: 4 7 2", then the winner count (names hidden) or the names. */
@@ -67,9 +70,7 @@ export const lotteryCopy = {
   } satisfies Record<Exclude<BuyGateReason, "closed">, string>,
   buy: {
     title: "Buy tickets",
-    numberLabel: (n: number) => `Ticket ${n} number`,
-    remove: (n: number) => `Remove ticket ${n}`,
-    add: "Add number",
+    remove: (n: string) => `Remove ticket ${n}`,
     random: "Random",
     randomNone: "Every number is already taken.",
     total: (n: number, total: number) =>
@@ -79,19 +80,22 @@ export const lotteryCopy = {
     buying: "Buying…",
     issue: {
       incomplete: "Enter three digits.",
-      duplicate: "Already in this list.",
+      duplicate: "Already on your slip.",
       held: "You already hold this number.",
     },
     block: {
       sales_closed: "Sales for this draw are closed.",
-      empty: "Enter at least one number.",
+      empty: "Add at least one ticket.",
       invalid: "Fix the highlighted numbers.",
       cap: (remaining: number) =>
         `You can buy ${remaining} more ${plural(remaining, "ticket", "tickets")} in this draw.`,
       short: "You do not have enough cookies.",
     } satisfies Record<BuyBlock, string | ((remaining: number) => string)>,
-    success: (n: number, charged: number) =>
-      `Bought ${n} ${plural(n, "ticket", "tickets")} for ${cookies(charged)}.`,
+    /** Lists the numbers up to 10 tickets, else the count. */
+    success: (numbers: string[], charged: number) =>
+      numbers.length <= 10
+        ? `Bought ${numbers.join(", ")} for ${cookies(charged)}.`
+        : `Bought ${numbers.length} tickets for ${cookies(charged)}.`,
     movedToNext: (drawNo: number) =>
       `Sales for this draw closed. Your numbers now go to draw #${drawNo}.`,
     capRemaining: (remaining: number) =>
@@ -101,6 +105,25 @@ export const lotteryCopy = {
     unknown: "The result is not known. Press Buy again to retry safely.",
     /** The message for a refusal code: the specific line, else the shared API message. */
     errorFor: (code: string): string => BUY_ERRORS[code] ?? apiErrorMessage(code),
+  },
+  /** The Buy sheet (GAM-05). */
+  sheet: {
+    title: "Buy SiLoteri tickets",
+    digits: { hundreds: "Hundreds", tens: "Tens", units: "Units" },
+    /** "Your number: 0 4 blank": an unset digit reads as "blank". */
+    yourNumber: (pick: readonly (number | null)[]): string =>
+      `Your number: ${pick.map((d) => (d === null ? "blank" : String(d))).join(" ")}`,
+    random: "Random",
+    add: "Add ticket",
+    refused: {
+      held: "You already hold this number.",
+      duplicate: "This number is already on your slip.",
+    },
+    slipTitle: "Your tickets",
+    slipEmpty: "Add a ticket to start your slip.",
+    boughtTitle: "Your tickets are in",
+    buyMore: "Buy more",
+    done: "Done",
   },
   card: {
     title: "SiLoteri",

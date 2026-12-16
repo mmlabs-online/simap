@@ -102,6 +102,7 @@ import { useRoomMusic } from "../music/useRoomMusic";
 import { kioskPlaced } from "@/lib/sprites/kiosk";
 import { buyGate, kioskFaceDir, kioskNearFor } from "@/lib/lottery/panel";
 import { winnerEffects } from "@/lib/lottery/winner-moment";
+import { LotteryBuySheet } from "../gaming/LotteryBuySheet";
 import { LotteryPanel } from "../gaming/LotteryPanel";
 import { createLotteryApi } from "../gaming/lottery-api";
 import { useLotteryState } from "../gaming/useLotteryState";
@@ -519,21 +520,23 @@ function CheckinPageInner() {
   const [musicOpen, setMusicOpen] = useState(false);
   useEffect(() => setMusicOpen(false), [roomId]);
   const [lotteryOpen, setLotteryOpen] = useState(false);
+  const [buyOpen, setBuyOpen] = useState(false);
   useEffect(() => {
     setLotteryOpen(false);
+    setBuyOpen(false);
   }, [roomId, steer]);
   const lotteryViewer = {
     checkedInRoomId: my?.roomId ?? null,
     near: kioskNear,
     superAdmin: !!session?.superAdmin,
   };
-  // The buying pose: while the Buy area shows, the own character faces the kiosk (a turn only, nothing is written).
+  // The buying pose: while the own Buy sheet is open, the own character faces the kiosk (a turn only, nothing is written).
   const gateShows = !!lottery.snapshot && buyGate(lottery.snapshot.state, lotteryViewer).show;
   useEffect(() => {
-    if (!lotteryOpen || !kioskHere || !gateShows) return;
+    if (!buyOpen || !kioskHere || !gateShows) return;
     const dir = kioskFaceDir(ownTile, kiosk);
     if (dir) moveHandle.current?.intent({ kind: "face", dir });
-  }, [lotteryOpen, kioskHere, gateShows, ownTile, kiosk?.tileX, kiosk?.tileY]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [buyOpen, kioskHere, gateShows, ownTile, kiosk?.tileX, kiosk?.tileY]); // eslint-disable-line react-hooks/exhaustive-deps
   const jukeboxApi = useMemo(() => createJukeboxApi(apiFetch), [apiFetch]);
   const loungeApi = useMemo(() => createLoungeApi(apiFetch), [apiFetch]);
   const pointsApi = useMemo(() => createPointsMemberApi(apiFetch), [apiFetch]);
@@ -571,6 +574,15 @@ function CheckinPageInner() {
                   lottery.snapshot && lottery.snapshot.state.kiosk?.roomId === roomId
                     ? { ...lottery.snapshot, moment: kioskMoment }
                     : null,
+                buy: gateShows
+                  ? {
+                      onBuy: () => {
+                        setLotteryOpen(false);
+                        setBuyOpen(true);
+                      },
+                      lifted: kioskMoment !== null,
+                    }
+                  : undefined,
               }
             : undefined,
           move:
@@ -918,9 +930,16 @@ function CheckinPageInner() {
         status={lottery.status}
         refresh={lottery.refresh}
         viewer={lotteryViewer}
+        onClose={() => setLotteryOpen(false)}
+      />
+      <LotteryBuySheet
+        open={buyOpen && kioskHere}
+        snapshot={lottery.snapshot}
+        refresh={lottery.refresh}
+        viewer={lotteryViewer}
         lotteryApi={lotteryApi}
         pointsApi={pointsApi}
-        onClose={() => setLotteryOpen(false)}
+        onClose={() => setBuyOpen(false)}
       />
       {roomId !== null && (
         <MusicPanel

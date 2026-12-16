@@ -1,3 +1,7 @@
+import type { Zoom } from "./layout";
+import type { Rect } from "./placement";
+import { canvasSize, screenRect } from "./zoom";
+
 /** The library key of the SiLoteri kiosk (LAY-07, GAM-04, OQ-270: at most one per org). */
 export const KIOSK_KEY = "kiosk.lottery";
 
@@ -29,3 +33,22 @@ export const LED_COLOURS = {
   lampOn: ["#e86a5a", "#f2c14e"],
   lampOff: "#4a515d",
 } as const;
+
+/**
+ * The screen box of the Buy button: centred above the kiosk art top (footprint top minus the headroom), `gap` px
+ * clear of it, lifted by `lift` px, and kept inside the canvas (GAM-04 *Buy button*).
+ */
+export function kioskBuyAnchor(
+  kiosk: Rect,
+  bounds: { x: number; y: number; w: number; h: number },
+  zoom: Zoom,
+  o: { width: number; height: number; gap: number; lift: number },
+): { left: number; top: number } {
+  const art = screenRect({ ...kiosk, y: kiosk.y - KIOSK_HEADROOM }, bounds, zoom);
+  const canvas = canvasSize(bounds, zoom);
+  const centred = art.left + art.width / 2 - o.width / 2;
+  return {
+    left: Math.round(Math.max(0, Math.min(centred, canvas.w - o.width))),
+    top: Math.max(0, art.top - o.gap - o.lift - o.height),
+  };
+}
