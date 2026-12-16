@@ -215,6 +215,23 @@ describe("PUT /api/rooms/{id}/layout", () => {
     expect(svc.saveRoomLayout).not.toHaveBeenCalled();
   });
 
+  it("PUT with two kiosks gives 422 kiosk_limit, saveRoomLayout not called", async () => {
+    fakeAuth("simap:admin");
+    const k = (x: number) => ({ sprite: "kiosk.lottery", x, y: 0, rotation: 0 });
+    const res = await PUT(put({ ...SAVE, fixtures: [k(0), k(2)] }), route(ID));
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({ error: { code: "kiosk_limit" } });
+    expect(svc.saveRoomLayout).not.toHaveBeenCalled();
+  });
+
+  it("PUT where saveRoomLayout answers kiosk_limit gives 422 kiosk_limit", async () => {
+    fakeAuth("simap:admin");
+    svc.saveRoomLayout.mockResolvedValue({ ok: false, status: 422, code: "kiosk_limit" });
+    const res = await PUT(put(SAVE), route(ID));
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({ error: { code: "kiosk_limit" } });
+  });
+
   it("success is 200, no-store, and passes ctx.scope, ctx.sub, id and the validated value", async () => {
     fakeAuth("simap:admin");
     svc.saveRoomLayout.mockResolvedValue({ ok: true, value: { version: 1 } });

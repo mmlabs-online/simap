@@ -40,21 +40,18 @@ afterAll(async () => {
   await pool.end();
 });
 
-// kiosk.lottery, seeded by SIM-214 ahead of the registry; SIM-218 removes this.
-const SEEDED_AHEAD = 1;
-
 describe("map-items (db)", () => {
   it("a new member's first visit seeds the library catalog once; a second member adds none", async () => {
     const o = newOrg();
     const who = (n: string) => ({ sub: randomUUID(), email: `${n}@simap.example` });
     expect((await getOrCreateMember(pool, o.scope, who("a"))).ok).toBe(true);
-    expect(await itemCount(o.orgId)).toBe(LIBRARY_ITEMS.length + SEEDED_AHEAD);
+    expect(await itemCount(o.orgId)).toBe(LIBRARY_ITEMS.length);
     expect(
       (await one("select count(*)::int as n from map_item_catalogs where org_id = $1", [o.orgId]))
         .n,
     ).toBe(1);
     await getOrCreateMember(pool, o.scope, who("b"));
-    expect(await itemCount(o.orgId)).toBe(LIBRARY_ITEMS.length + SEEDED_AHEAD);
+    expect(await itemCount(o.orgId)).toBe(LIBRARY_ITEMS.length);
   });
 
   it("list: all library items with library defaults, hidden false, empty art", async () => {
@@ -132,8 +129,8 @@ describe("map-items (db)", () => {
     await setName(a, "door", "Only in A");
     expect((await list(a)).find((i) => i.builtinKey === "door")!.name).toBe("Only in A");
     expect((await list(b)).find((i) => i.builtinKey === "door")!.name).toBe("door");
-    expect(await itemCount(a.orgId)).toBe(LIBRARY_ITEMS.length + SEEDED_AHEAD);
-    expect(await itemCount(b.orgId)).toBe(LIBRARY_ITEMS.length + SEEDED_AHEAD);
+    expect(await itemCount(a.orgId)).toBe(LIBRARY_ITEMS.length);
+    expect(await itemCount(b.orgId)).toBe(LIBRARY_ITEMS.length);
     expect((await list(newOrg())).length).toBe(0);
   });
 
@@ -156,7 +153,7 @@ describe("map-items (db)", () => {
       "insert into map_items (org_id, builtin_key, name, group_name, w, h) values ($1, 'future.thing', 'Future', 'prop', 1, 1)",
       [o.orgId],
     );
-    expect(await itemCount(o.orgId)).toBe(LIBRARY_ITEMS.length + SEEDED_AHEAD + 1);
+    expect(await itemCount(o.orgId)).toBe(LIBRARY_ITEMS.length + 1);
     const items = await list(o);
     expect(items).toHaveLength(LIBRARY_ITEMS.length);
     expect(items.map((i) => i.builtinKey)).not.toContain("future.thing");
@@ -244,6 +241,20 @@ describe("map-items (db)", () => {
       "fixture",
       false,
       false,
+    ]);
+  });
+
+  it("SIM-218: a new org lists kiosk.lottery (name kiosk lottery, group games, 1x1, not hidden, fixture, not directional, fixed size)", async () => {
+    const i = (await list(await seeded())).find((x) => x.builtinKey === "kiosk.lottery")!;
+    expect([i.name, i.group, i.w, i.h, i.hidden, i.kind, i.directional, i.fixedSize]).toEqual([
+      "kiosk lottery",
+      "games",
+      1,
+      1,
+      false,
+      "fixture",
+      false,
+      true,
     ]);
   });
 

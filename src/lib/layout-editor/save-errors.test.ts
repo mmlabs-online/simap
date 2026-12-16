@@ -41,6 +41,12 @@ describe("saveErrorKind", () => {
   });
 });
 
+describe("kiosk_limit", () => {
+  it("kiosk_limit is invalid", () => {
+    expect(saveErrorKind("kiosk_limit")).toBe("invalid");
+  });
+});
+
 describe("jukebox_limit", () => {
   it("jukebox_limit is invalid", () => {
     expect(saveErrorKind("jukebox_limit")).toBe("invalid");

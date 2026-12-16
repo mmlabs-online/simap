@@ -1,3 +1,4 @@
+import { KIOSK_KEY } from "@/lib/sprites/kiosk";
 import { PLACEABLE_ENTRIES } from "@/lib/sprites/registry";
 import { FIXTURE_GROUPS, footprintOf, spriteInfo } from "@/lib/validate/layout";
 import type { MapItemKind } from "./types";
@@ -14,8 +15,8 @@ export type LibraryItem = {
 };
 
 const DESK_ITEMS: readonly string[] = ["desk.single"];
-/** Fixtures whose size the Admin cannot change (LAY-07 *Sittable items*). */
-const FIXED_SIZE_FIXTURES: readonly string[] = ["chair.public"];
+/** Fixtures whose size the Admin cannot change (LAY-07 *Sittable items*, *SiLoteri kiosk*). */
+const FIXED_SIZE_FIXTURES: readonly string[] = ["chair.public", KIOSK_KEY];
 const CHAIR_ITEMS: readonly string[] = ["chair.office"];
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);

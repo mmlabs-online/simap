@@ -11,6 +11,7 @@ import { orgQuery, type OrgScope } from "@/server/http/org-scope";
 import { stopJukebox } from "@/server/music/playback";
 import { SPEC_COLS, specRowOf, type SpecRow } from "@/server/map-items/map-items";
 import { readLayoutRows } from "./layout";
+import { kioskConflict } from "./pg-error";
 
 export type SaveRefusal =
   | { ok: false; status: 404; code: "not_found" }
@@ -42,6 +43,7 @@ async function inTx(
     return { ok: true, value: await withTx(pool, fn) };
   } catch (err) {
     if (err instanceof Abort) return err.refusal;
+    if (kioskConflict(err)) return { ok: false, status: 422, code: "kiosk_limit" };
     throw err;
   }
 }
@@ -50,6 +52,8 @@ async function inTx(
  * LAY-01/03: replaces a room's grid, floors, seat placement and placed fixtures in one transaction.
  * Lock order: room, then seats ascending, then the seat sets in use or targeted `for share` in id order (one
  * statement), then the catalog rows it places `for key share` in key order.
+ * LAY-07 *SiLoteri kiosk*: a second placed kiosk in the org fails the fixture insert with 23505 on the partial unique
+ * index; the transaction is rolled back and the save answers 422 `kiosk_limit` (domain refusal, R7).
  * A seat may switch to another visible set (`seatSetId`); seats are never created or deleted here. Size rules run here, at the catalog sizes read under that lock.
  */
 export async function saveRoomLayout(
