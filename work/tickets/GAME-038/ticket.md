@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-16 |
-| Claimed by | claude@2026-12-16T14:31:16Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/490 |
 
 Track: GAME (VIS), branches from and PRs into `main` (D144).
 
@@ -48,3 +48,9 @@ Spec VIS-08 *Art*; D138 (Claude draws, Ming reviews, no AI generators); OQ-251 (
 
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from /idea VIS-08 pets (D208).
+
+### 2026-12-16 — claude — DONE
+- Agent calls: 4, tokens ~374k total (frontend-developer×1 default 45k, planner×1 default 136k, implementer×1 default 124k, reviewer×1 default 70k; in/out split not reported)
+- Done: consult, plan READY (no High path), attempt 1 PASS; rebased on main (SIM-219/221), typecheck and tests green again; PR https://github.com/mmlabs-online/simap/pull/490.
+- In progress / next: **Ming must review `contact-pets.png` before merge (D138)**; record his answer under *Notes / answers from Ming*. Confirm OQ-251/252/256 defaults.
+- Gotchas: SIM-220 also repacks the atlas — second to merge repacks with `--keep-atlas` and updates committed-atlas totals. Black cat low contrast on dark; sleep frame not centred (GAME-040).
