@@ -30,6 +30,14 @@ describe("buildBrief", () => {
     expect(itemRole("desk.single", registrySpecs("desk.single")!)).toBeNull();
   });
 
+  it("kiosk.lottery is never offered, even when shown in the palette (SIM-218)", () => {
+    const kiosk = row("kiosk.lottery", "kiosk lottery", "games", 1, 1, { fixedSize: true });
+    const b = buildBrief({ items: [...CATALOG, kiosk], seatSets: SEAT_SETS });
+    expect(b.items.map((i) => i.key)).not.toContain("kiosk.lottery");
+    expect(itemRole("kiosk.lottery", registrySpecs("kiosk.lottery")!)).toBeNull();
+    expect(briefText(b, { frame: roomFrame(10, 8, true) })).not.toContain("kiosk.lottery");
+  });
+
   it("custom.<n> furniture and floor rows offered (OQ-116)", () => {
     expect(keys("furniture")).toEqual(expect.arrayContaining(["custom.1", "custom.3"]));
     expect(keys("floor")).toContain("custom.2");

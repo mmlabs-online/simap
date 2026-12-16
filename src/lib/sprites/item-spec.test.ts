@@ -53,8 +53,8 @@ describe("registrySpecs", () => {
     expect(seen).toBe(BASES.length);
   });
 
-  it("registrySpecs matches the library for all 84 rows", () => {
-    expect(LIBRARY_ITEMS).toHaveLength(84);
+  it("registrySpecs matches the library for all 85 rows", () => {
+    expect(LIBRARY_ITEMS).toHaveLength(85);
     for (const row of LIBRARY_ITEMS) {
       const spec = registrySpecs(row.builtinKey)!;
       expect(spec, row.builtinKey).not.toBeNull();

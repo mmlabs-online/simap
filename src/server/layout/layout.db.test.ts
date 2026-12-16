@@ -567,7 +567,7 @@ describe("saveRoomLayout (db)", () => {
     expect(r.ok).toBe(true);
     expect(
       (await one("select count(*)::int as n from map_items where org_id = $1", [o.orgId])).n,
-    ).toBe(LIBRARY_ITEMS.length + 1); // +1: kiosk.lottery, seeded by SIM-214 ahead of the registry (SIM-218 removes this)
+    ).toBe(LIBRARY_ITEMS.length);
     expect(
       (await one("select count(*)::int as n from layout_fixtures where org_id = $1", [o.orgId])).n,
     ).toBe(1);
@@ -1592,5 +1592,133 @@ describe("saveRoomLayout stops the jukebox (db)", () => {
       code: "layout_stale",
     });
     expect(deps.store.get(o.orgId, o.roomId)).toEqual(playing);
+  });
+});
+
+describe("one kiosk per org (db)", () => {
+  const val = (
+    baseVersion: number,
+    fixtures: LayoutSaveValue["fixtures"] = [],
+  ): LayoutSaveValue => ({
+    baseVersion,
+    w: 12,
+    h: 8,
+    floors: [{ sprite: "floor.wood", x: 0, y: 0, w: 12, h: 8 }],
+    seats: [],
+    fixtures,
+  });
+  const kiosk = (x: number, y = 0) => ({ sprite: "kiosk.lottery", x, y, rotation: 0 as const });
+  const refused = { ok: false, status: 422, code: "kiosk_limit" };
+  const kiosks = async (orgId: string) =>
+    (
+      await one(
+        "select count(*)::int as n from layout_fixtures where org_id = $1 and sprite_key = 'kiosk.lottery'",
+        [orgId],
+      )
+    ).n as number;
+  /** Two rooms of one org, both with a saved grid at version 0. */
+  async function twoRooms() {
+    const a = await room("K01", { w: 12, h: 8, version: 0 });
+    const roomB = await addRoom(pool, a.orgId, "K02", { seatCounter: 0 });
+    await run("update rooms set grid_w = 12, grid_h = 8, layout_version = 0 where id = $1", [
+      roomB,
+    ]);
+    const save = (roomId: string, v: LayoutSaveValue) =>
+      saveRoomLayout(pool as never, a.scope, randomUUID(), roomId, v);
+    return { o: a, roomA: a.roomId, roomB, save };
+  }
+
+  it("a kiosk in room A saves; a kiosk in room B of the same org gives 422 kiosk_limit, and room B's version, fixtures and audit rows are unchanged", async () => {
+    const { o, roomA, roomB, save } = await twoRooms();
+    expect((await save(roomA, val(0, [kiosk(1)]))).ok).toBe(true);
+    const audits = async () =>
+      (await one("select count(*)::int as n from audit_log where org_id = $1", [o.orgId])).n;
+    const before = await audits();
+    expect(
+      await save(roomB, val(0, [kiosk(2), { sprite: "jukebox", x: 5, y: 5, rotation: 0 }])),
+    ).toEqual(refused);
+    expect(
+      (await one("select layout_version from rooms where id = $1", [roomB])).layout_version,
+    ).toBe(0);
+    expect(
+      (await one("select count(*)::int as n from layout_fixtures where room_id = $1", [roomB])).n,
+    ).toBe(0);
+    expect(await audits()).toBe(before);
+    expect(await kiosks(o.orgId)).toBe(1);
+  });
+
+  it("two kiosks in one room give 422 kiosk_limit with no write", async () => {
+    const { o, roomA, save } = await twoRooms();
+    expect(await save(roomA, val(0, [kiosk(1), kiosk(3)]))).toEqual(refused);
+    expect(await kiosks(o.orgId)).toBe(0);
+    expect(
+      (await one("select layout_version from rooms where id = $1", [roomA])).layout_version,
+    ).toBe(0);
+  });
+
+  it("moving the kiosk within room A (save with a new tile) works; one kiosk fixture in the org", async () => {
+    const { o, roomA, save } = await twoRooms();
+    expect((await save(roomA, val(0, [kiosk(1)]))).ok).toBe(true);
+    expect((await save(roomA, val(1, [kiosk(6, 3)]))).ok).toBe(true);
+    expect(await kiosks(o.orgId)).toBe(1);
+    expect(
+      (
+        await one(
+          "select tile_x from layout_fixtures where org_id = $1 and sprite_key = 'kiosk.lottery'",
+          [o.orgId],
+        )
+      ).tile_x,
+    ).toBe(6);
+  });
+
+  it("removing the kiosk from room A, then placing it in room B works", async () => {
+    const { o, roomA, roomB, save } = await twoRooms();
+    expect((await save(roomA, val(0, [kiosk(1)]))).ok).toBe(true);
+    expect((await save(roomA, val(1))).ok).toBe(true);
+    expect((await save(roomB, val(0, [kiosk(2)]))).ok).toBe(true);
+    expect(await kiosks(o.orgId)).toBe(1);
+    expect(
+      (
+        await one(
+          "select room_id from layout_fixtures where org_id = $1 and sprite_key = 'kiosk.lottery'",
+          [o.orgId],
+        )
+      ).room_id,
+    ).toBe(roomB);
+  });
+
+  it("another org places its own kiosk while this org has one", async () => {
+    const { roomA, save } = await twoRooms();
+    expect((await save(roomA, val(0, [kiosk(1)]))).ok).toBe(true);
+    const other = await room("K09", { w: 12, h: 8, version: 0 });
+    const r = await saveRoomLayout(
+      pool as never,
+      other.scope,
+      randomUUID(),
+      other.roomId,
+      val(0, [kiosk(1)]),
+    );
+    expect(r.ok).toBe(true);
+    expect(await kiosks(other.orgId)).toBe(1);
+  });
+
+  it("a save waiting on another room's uncommitted kiosk gets 422 kiosk_limit after it commits", async () => {
+    const { o, roomA, roomB, save } = await twoRooms();
+    const holder = await pool.connect();
+    try {
+      await holder.query("begin");
+      await holder.query(
+        `insert into layout_fixtures (org_id, room_id, kind, tile_x, tile_y, tile_rotation, sprite_key)
+         values ($1, $2, null, 1, 1, 0, 'kiosk.lottery')`,
+        [o.orgId, roomA],
+      );
+      const pending = save(roomB, val(0, [kiosk(2)]));
+      expect(await waitForLockWait(pool, 5000)).toBe(true);
+      await holder.query("commit");
+      expect(await pending).toEqual(refused);
+    } finally {
+      holder.release();
+    }
+    expect(await kiosks(o.orgId)).toBe(1);
   });
 });

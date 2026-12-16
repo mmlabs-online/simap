@@ -834,6 +834,27 @@ describe("parseLayoutSave defer (SIM-140.3)", () => {
   });
 });
 
+describe("kiosk limit (SIM-218)", () => {
+  it("one kiosk is ok; two give kiosk_limit (rules and save); a kiosk and a jukebox together are ok", () => {
+    expect(rules({ fixtures: [fx("kiosk.lottery", 0, 0)] }).ok).toBe(true);
+    expect(rules({ fixtures: [fx("kiosk.lottery", 0, 0), fx("jukebox", 3, 0)] }).ok).toBe(true);
+    expect(rules({ fixtures: [fx("kiosk.lottery", 0, 0), fx("kiosk.lottery", 3, 0)] })).toEqual({
+      ok: false,
+      code: "kiosk_limit",
+    });
+    expect(code(save({ fixtures: [fx("kiosk.lottery", 0, 0), fx("kiosk.lottery", 3, 0)] }))).toBe(
+      "kiosk_limit",
+    );
+    expect(code(save({ fixtures: [fx("kiosk.lottery", 0, 0)] }))).toBe("ok");
+  });
+
+  it("the kiosk rotates only to 0 (layout_bad_rotation at 90)", () => {
+    expect(code(save({ fixtures: [{ ...fx("kiosk.lottery", 0, 0), rotation: 90 }] }))).toBe(
+      "layout_bad_rotation",
+    );
+  });
+});
+
 describe("jukebox limit (SIM-156)", () => {
   it("one jukebox is ok, two give jukebox_limit (basics and rules); a different music item is not counted", () => {
     expect(rules({ fixtures: [fx("jukebox", 0, 0)] }).ok).toBe(true);
