@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | REVIEW |
+| State | DONE |
 | Priority | P2 |
 | Size | S |
 | Areas | ui, ux |
@@ -11,8 +11,8 @@
 | Needs Ming | — |
 | Attempts | 1 |
 | Created | 2026-12-16 |
-| Claimed by | claude@2026-12-16T04:50:59Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/480 |
 
 ## Goal
 A member can "turn off the lights" on the check-in map with one click: the map is hidden and replaced by an animated
@@ -72,3 +72,9 @@ terminal that looks like a package install running, and one click (or a shortcut
   reloads; only the clicking member's screen; plus a keyboard shortcut to toggle.
 
 ## Handoff
+
+### 2026-12-16 — claude — DONE
+- Agent calls: planner×1 sonnet, implementer×2, reviewer×2 (default, sonnet) (token counts per call not reported to the orchestrator).
+- Done: lightbulb button + fake terminal on the check-in map (D210); attempt 2 keeps the music group above the cover, hides the zoom stepper while covered, pads the terminal. Added to batch PR https://github.com/mmlabs-online/simap/pull/480.
+- In progress / next: Ming checks light/dark theme, 390 px, typing speed and the backtick key on his keyboard after merge.
+- Gotchas: run on the session's mandated branch, so it rides in PR #480. Arrow-key walking still acts on the hidden map (accepted, follow-up); backtick is a dead key on some layouts; the off state survives a room switch (nit).

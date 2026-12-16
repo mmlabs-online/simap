@@ -106,3 +106,37 @@ None.
 ### Ming verification after merge
 - Light and dark theme, 390 px width (button vs floating check-in button), typing timing, backtick on his keyboard
   layout (dead-key layouts report `Dead`, not `` ` ``).
+
+## Attempt 2 — 2026-12-16
+Verdict: PASS
+
+Reviewed commit c0730ac7 (`git show c0730ac7`): 3 source lines in `RoomMap.tsx`/`FakeTerminal.tsx`, one new test, impl-log/ticket notes. Nothing else changed.
+
+### Checks (run by reviewer)
+- `pnpm format:check` — exit 0
+- `pnpm typecheck` — exit 0
+- `pnpm check:layers` — exit 0, "2377 files, no violations"
+- `pnpm test` — exit 0 (all files passed, including the new RoomMap case)
+- `pnpm build` — exit 0
+- Browser (reviewer, not committed): attempt-1 Vite harness rebuilt with the real `FakeTerminal`, markup mirrored from the new `RoomMap.tsx` (stepper absent, top-right `z-30`), CSS from the fresh `.next` build, Chromium:
+  - Tab order from the chat input: `mute` → `Turn on the lights` (hidden zoom no longer reachable);
+  - `elementFromPoint` at the mute button centre returns the mute button (clickable above the cover);
+  - last terminal line bottom 399 px vs lightbulb top 404 px (720x420, auto-scrolled): not covered;
+  - typing, loop, colours, backtick behaviour, reduced motion and page errors unchanged from attempt 1 (no errors).
+  Caveat: the harness mirrors the RoomMap markup; the real component is covered by the unit test below. The 390 px width was not rendered meaningfully (harness is fixed 720 px).
+
+### Attempt 1 issues
+- Issue 1 (blocker) — fixed. `RoomMap.tsx:751` renders the corner stepper only `&& !cover`; `:759` gives the top-right wrapper `z-30` when `cover` is set, else `z-10`. New test `RoomMap.test.tsx › while covered, topRight rises to z-30 and the corner stepper is not rendered` asserts both states, and the old top-right tests still pass.
+- Issue 2 (should-fix) — fixed. `FakeTerminal.tsx:78` body `px-3 pt-3 pb-16`; measured clear of the button.
+
+### Acceptance criteria
+All met as in attempt 1; the unit-test criterion now also covers the cover behaviour.
+
+### Out-of-plan files
+None new.
+
+### Nits
+Attempt-1 nits remain optional (prompt typed char by char; `check-tokens.mjs` reason wording).
+
+### Ming verification after merge
+Unchanged from attempt 1 (light/dark theme, 390 px width with the floating check-in button, typing timing, backtick on his keyboard layout; also confirm the mute controls look right over the terminal).
