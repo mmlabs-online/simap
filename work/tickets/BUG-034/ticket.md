@@ -15,8 +15,8 @@
 | Needs Ming | — |
 | Attempts | 0 |
 | Created | 2026-12-16 |
-| Claimed by | claude@2026-12-16T03:23:05Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/480 |
 
 ## Report
 Ming, 2026-12-16: "ở page edit layout room. Tôi muốn các item trang trí có ảnh review như phần Seat" (on the room
@@ -73,3 +73,9 @@ the palette already receives `atlas`, `catalogImages` and `previewItems` and `It
 ## Notes / answers from Ming
 
 ## Handoff
+
+### 2026-12-16 — claude — DONE
+- Agent calls: planner×1 sonnet, implementer×1, reviewer×1 sonnet (token counts per call not reported to the orchestrator).
+- Done: FixturePreview draws the catalog ItemSwatch before each fixture row in the Add items palette. Batch PR https://github.com/mmlabs-online/simap/pull/480 (with BUG-032, BUG-033, BUG-034, SIM-213).
+- In progress / next: Ming checks the layout editor after merge.
+- Gotchas: LayoutEditorViews.test.tsx regex relaxed for the new preview span (impl-log).

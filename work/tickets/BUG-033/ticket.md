@@ -15,8 +15,8 @@
 | Needs Ming | M-206 |
 | Attempts | 0 |
 | Created | 2026-12-16 |
-| Claimed by | claude@2026-12-16T03:23:05Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/480 |
 
 ## Report
 Ming, 2026-12-16: "dấu chấm tròn trên đầu nhân vật đang sai lệch màu giữa away và online. Online màu xanh, away màu
@@ -85,3 +85,9 @@ Plan approved (2026-12-16): Ming chose the defaults (green/grey, ring-1 ring-sur
 Waiting for Ming: plan approval (P1 policy). Open: Q1 ring-1 ring-surface on presence dots for dark-theme contrast (default yes); Q2 own present seat green, not teal (default yes).
 
 ## Handoff
+
+### 2026-12-16 — claude — DONE
+- Agent calls: frontend-developer×1, planner×1, implementer×1, reviewer×1 sonnet (token counts per call not reported to the orchestrator).
+- Done: PRESENCE_DOT (present green, away grey) on name tag, follow tag and presence hover tag; ring-1 ring-surface; plan approved by Ming (M-206). Batch PR https://github.com/mmlabs-online/simap/pull/480 (with BUG-032, BUG-033, BUG-034, SIM-213).
+- In progress / next: Ming checks light and dark theme after merge.
+- Gotchas: The old test locked bg-current; changed with the fix. Regression re-run by the orchestrator: 4 fail on old source.

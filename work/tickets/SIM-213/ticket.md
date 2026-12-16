@@ -11,8 +11,8 @@
 | Needs Ming | M-207 |
 | Attempts | 1 |
 | Created | 2026-12-16 |
-| Claimed by | claude@2026-12-16T03:23:05Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/480 |
 
 ## Goal
 Admins set cookie limits per week, like the existing "Sends per member per week", and can enter any value for these
@@ -83,3 +83,9 @@ Waiting for Ming: plan approval (High tier: DB migration). Open decisions with d
   budget ≥ 0); (3) points per rule and music prices keep their ranges.
 
 ## Handoff
+
+### 2026-12-16 — claude — DONE
+- Agent calls: database-optimizer×1, api-platform-engineer×1, planner×1, implementer×2, reviewer×2, security-ai-generated-code-auditor×2 (token counts per call not reported to the orchestrator).
+- Done: Weekly pair limit and Manager budget, no max on limit settings, loosening migration, legacy-key tolerant API; attempt 2 clamps balance/ranking sums (Ming's call on security finding 🟡1). Plan approved by Ming (M-207). Batch PR https://github.com/mmlabs-online/simap/pull/480 (with BUG-032, BUG-033, BUG-034, SIM-213).
+- In progress / next: Contract ticket for legacy key/aliases; release note that stored values now mean per week.
+- Gotchas: D208 was taken on main (VIS-08 pets): renumbered to D209 when merging main. Force-push was refused, so main was merged into the branch instead of a rebase.

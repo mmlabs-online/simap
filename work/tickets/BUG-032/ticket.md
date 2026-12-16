@@ -15,8 +15,8 @@
 | Needs Ming | Confirm the queue search is a client-side filter of the lounge panel (see Notes) |
 | Attempts | 0 |
 | Created | 2026-12-16 |
-| Claimed by | claude@2026-12-16T03:23:05Z |
-| PR | — |
+| Claimed by | — |
+| PR | https://github.com/mmlabs-online/simap/pull/480 |
 
 ## Report
 Ming, 2026-12-16: "modal này quá nhỏ, Mở rộng nó để mỗi row bài hát hiện ngắn lại, và cho phép search theo tên bài hoặc
@@ -92,3 +92,9 @@ on the right. Only about 5 of the 11 tracks fit in the viewport; the map behind 
 ## Notes / answers from Ming
 
 ## Handoff
+
+### 2026-12-16 — claude — DONE
+- Agent calls: planner×1 sonnet, implementer×1, reviewer×1 (token counts per call not reported to the orchestrator).
+- Done: Widened the lounge panel (lg:max-w-3xl), compact two-line queue rows, client-side queue search with real positions. Batch PR https://github.com/mmlabs-online/simap/pull/480 (with BUG-032, BUG-033, BUG-034, SIM-213).
+- In progress / next: Ming checks the panel on desktop and phone after merge.
+- Gotchas: Vitest cannot see wrapping; reviewer measured with Playwright (737 px dialog at ≥1024 px, 336 px at 390 px). Phone meta line is truncated (follow-up).
