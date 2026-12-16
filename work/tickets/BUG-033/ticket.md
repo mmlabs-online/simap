@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Type | bug |
-| State | PLANNING |
+| State | BLOCKED |
 | Severity | S2 |
 | Priority | P1 |
 | Size | XS |
@@ -12,7 +12,7 @@
 | Found in | production (unknown version, 2026-12-16) |
 | Introduced in | unknown (present in v0.4.5; the repo history before 2026-12-13 is squashed; the filled `bg-current` dot comes from D149 / BUG-018) |
 | Depends on | — |
-| Needs Ming | — |
+| Needs Ming | M-206 |
 | Attempts | 0 |
 | Created | 2026-12-16 |
 | Claimed by | claude@2026-12-16T03:23:05Z |
@@ -81,5 +81,6 @@ From the earlier screenshot of the check-in map: present members' tags above the
   level cannot see the bug.
 
 ## Notes / answers from Ming
+Waiting for Ming: plan approval (P1 policy). Open: Q1 ring-1 ring-surface on presence dots for dark-theme contrast (default yes); Q2 own present seat green, not teal (default yes).
 
 ## Handoff
