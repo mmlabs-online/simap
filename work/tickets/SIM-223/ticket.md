@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | PLANNING |
+| State | IN_PROGRESS |
 | Priority | P2 |
 | Size | M |
 | Areas | ui, ux |
@@ -45,6 +45,7 @@ Spec GAM-04 (*Buy button*, *Buying pose*), GAM-05 (*Buy sheet*), GAM-03 (*Where*
 - Manual (Ming): walk up to the kiosk, see the button, buy two tickets on a phone and on desktop.
 
 ## Notes / answers from Ming
+- 2026-12-16 Plan approved (2026-12-16, batch 2026-12-16-6). Merge approved (2026-12-16, batch 2026-12-16-6). Defaults: panel restyle split to SIM-223.1; digit rows (hundreds/tens/units); flat pixel balls.
 - 2026-12-16 "UI mua số quá xấu, Khi user move lại gần thì trên top của kiosk hiện nút Buy. Mở nút buy hiện UI chọn số như Vietlot". Answers: picker "3 cột bóng 0–9"; panel "Giữ, bỏ phần mua"; Buy button "Chỉ người đứng gần" (D212).
 
 ## Handoff
