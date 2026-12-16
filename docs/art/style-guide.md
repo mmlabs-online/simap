@@ -426,9 +426,9 @@ The 4 starter pets (VIS-08) are pixel grids in `scripts/sprites/pets.mjs`, run b
   (section 8 sub-tile rule): feet at the bottom centre of the tile.
 - Frames (OQ-252): `pet.<id>.walk.{s,e,n}.{0..3}` (frame 0 doubles as standing), `pet.<id>.sit.{s,e,n}`,
   `pet.<id>.sleep` (side view facing `e`): 16 per pet. There is no `w` key; the renderer draws `e` mirrored.
-- Palette: section 3 colours only, outline `#2a3140`, never an index grey. A pet is never recoloured (VIS-08).
-  Orange cat `#c98a4b` `#a86d36` `#f3e6d0` (Gingerbread/Plaid); black cat `#353b45` `#262b33` `#4a515d`, eyes
-  `#f2c14e`; Shiba `#d29a62` `#b98450` `#fbf7f0`; Corgi `#c98a4b` `#a86d36` `#fbf7f0`; ear and nose `#e8b8a0`.
+- Palette: section 3 colours only, outline `#2a3140` (black cat: light rim `#8b95a7`, see below), never an index grey. A pet is never recoloured (VIS-08).
+  Orange cat `#c98a4b` `#a86d36` `#f3e6d0` (Gingerbread/Plaid); black cat `#3a4250` `#262b33` `#4a515d` with a
+  `#8b95a7` rim so it reads on dark floors (Ming, D138), eyes `#f2c14e`; Shiba `#d29a62` `#b98450` `#fbf7f0`; Corgi `#c98a4b` `#a86d36` `#fbf7f0`; ear and nose `#e8b8a0`.
 - `pet.shadow`: the pet layer's own shadow, a 10 x 3 px ellipse on rows 13-15, `#202a3a` at alpha 78 (the alpha of
   `avatar.shadow`). The pet frames carry no shadow.
 - Registry: group `pet`, layer `avatar`, optional; pet keys are not placeable in the editor.

@@ -32,8 +32,9 @@ export const PET_LEGENDS = {
     T: "#e8b8a0",
   },
   cat_black: {
-    O: OUTLINE,
-    B: "#353b45",
+    // Light rim (wall top) instead of the shared outline, so the dark body reads on dark backgrounds (Ming, D138).
+    O: "#8b95a7",
+    B: "#3a4250",
     S: "#262b33",
     L: "#4a515d",
     E: "#f2c14e",
