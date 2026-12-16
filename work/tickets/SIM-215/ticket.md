@@ -2,16 +2,16 @@
 
 | Field | Value |
 |---|---|
-| State | IN_PROGRESS |
+| State | DONE |
 | Priority | P2 |
 | Size | M |
 | Areas | architecture, api, security |
 | Gate | none |
 | Depends on | SIM-214 |
 | Needs Ming | — |
-| Attempts | 0 |
+| Attempts | 1 |
 | Created | 2026-12-16 |
-| Claimed by | claude@2026-12-16T09:55Z |
+| Claimed by | — |
 | PR | — |
 
 ## Goal
@@ -50,3 +50,4 @@ Spec GAM (§6 Games, GAM-01..GAM-07), PTS amendments, LAY-07 *SiLoteri kiosk*, S
 
 ## Handoff
 - 2026-12-16 — claude — BACKLOG; created from /idea GAM SiLoteri (D210).
+- 2026-12-16 — claude — batch 2026-12-16-2: plan (consults architecture, api) amended for Ming's answers (1-minute close, no cap, 500/member constant); implemented after SIM-214 merged (lib/lottery, server/lottery settle/state/kiosk/secret, GET /api/lottery, settle hook in /api/points/me, lottery_result notification, lottery signal); review PASS, security PASS (notes: lock-order reliance for SIM-217, Postgres statement logging → M-214). Checks green (test 9776, test:db 1350, build). → DONE; PR next (Medium; merge needs Ming's 'cho merge').
