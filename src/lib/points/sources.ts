@@ -13,6 +13,8 @@ export const POINTS_SOURCES = [
   "music_queue",
   "music_skip",
   "music_refund",
+  "lottery_ticket",
+  "lottery_prize",
 ] as const;
 
 export type PointsSource = (typeof POINTS_SOURCES)[number];
@@ -24,16 +26,24 @@ export function isWorkDateSource(source: string): boolean {
   return (WORK_DATE_SOURCES as readonly string[]).includes(source);
 }
 
-/** Negative spend rows (PTS-09 shop, PTS-12 music). */
+/** Negative spend rows (PTS-09 shop, PTS-12 music, GAM-03 SiLoteri ticket). */
 export const SPEND_SOURCES: readonly PointsSource[] = [
   "purchase",
   "music_upload",
   "music_queue",
   "music_skip",
+  "lottery_ticket",
 ];
 
-/** Rows that never count as earned or in the ranking: spends and their refunds (PTS-01, PTS-12 Not earnings). */
-export const NOT_EARNED_SOURCES: readonly PointsSource[] = [...SPEND_SOURCES, "music_refund"];
+/**
+ * Rows that never count as earned or in the ranking: spends, their refunds and the SiLoteri prize (PTS-01, PTS-12 Not
+ * earnings, OQ-272).
+ */
+export const NOT_EARNED_SOURCES: readonly PointsSource[] = [
+  ...SPEND_SOURCES,
+  "music_refund",
+  "lottery_prize",
+];
 
 /** Negative rows (`points_ledger_sign_check`). */
 export const NEGATIVE_SOURCES: readonly PointsSource[] = [...SPEND_SOURCES, "reversal"];

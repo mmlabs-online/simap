@@ -59,21 +59,26 @@ describe("points sources", () => {
       "music_queue",
       "music_skip",
       "music_refund",
+      "lottery_ticket",
+      "lottery_prize",
     ] as const) {
       expect(EARNING_SOURCES).not.toContain(s);
     }
   });
 
-  it("SPEND_SOURCES are purchase and the three negative music sources; music_refund is not-earned but not a spend", () => {
+  it("SPEND_SOURCES are purchase, the three negative music sources and lottery_ticket; music_refund and lottery_prize are not-earned but not spends", () => {
     expect(sorted(SPEND_SOURCES)).toEqual(
-      sorted(["purchase", "music_upload", "music_queue", "music_skip"]),
+      sorted(["purchase", "music_upload", "music_queue", "music_skip", "lottery_ticket"]),
     );
     expect(NOT_EARNED_SOURCES).toContain("music_refund");
-    expect(SPEND_SOURCES).not.toContain("music_refund");
-    expect(NEGATIVE_SOURCES).not.toContain("music_refund");
+    expect(NOT_EARNED_SOURCES).toContain("lottery_prize");
+    for (const s of ["music_refund", "lottery_prize"] as const) {
+      expect(SPEND_SOURCES).not.toContain(s);
+      expect(NEGATIVE_SOURCES).not.toContain(s);
+    }
   });
 
-  it("isNotReversible: reversal, purchase and all music sources; grant, checkin, kudos are reversible", () => {
+  it("isNotReversible: reversal, purchase, all music sources and both lottery sources; grant, checkin, kudos are reversible", () => {
     for (const s of [
       "reversal",
       "purchase",
@@ -81,6 +86,8 @@ describe("points sources", () => {
       "music_queue",
       "music_skip",
       "music_refund",
+      "lottery_ticket",
+      "lottery_prize",
     ]) {
       expect(isNotReversible(s)).toBe(true);
     }

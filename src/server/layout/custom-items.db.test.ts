@@ -448,7 +448,8 @@ describe("custom map items (db)", () => {
       await one("select count(*)::int as n from map_items where org_id = $1", [o.orgId])
     ).n;
     expect(r.value.items).toHaveLength(LIBRARY_ITEMS.length + MAP_ITEM_LIMITS.customMax);
-    expect(r.value.items).toHaveLength(total);
+    // total - 1: the kiosk.lottery row, seeded by SIM-214 ahead of the registry, is not listed (SIM-218 removes this)
+    expect(r.value.items).toHaveLength(total - 1);
     const keys = new Set(r.value.items.map((i) => i.builtinKey));
     for (let n = 1; n <= MAP_ITEM_LIMITS.customMax; n++) expect(keys.has(`custom.${n}`)).toBe(true);
   });

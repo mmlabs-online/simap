@@ -421,7 +421,7 @@ This board is changed only on `main`; each ticket's `ticket.md` is the source of
 | BUG-033 | Map name-tag presence dot colours wrong (online should be green, away grey) | DONE | P1 | XS | ui | — | plan-approval | 0 | 2026-12-16 |
 | BUG-034 | Layout editor palette: decoration items have no preview image (only seats do) | DONE | P2 | XS | ui | — | none | 0 | 2026-12-16 |
 | SIM-213 | Cookie limits per week (pair limit, Manager budget) and no min/max on limit settings | DONE | P2 | M | db, api, ui | — | plan-approval | 1 | 2026-12-16 |
-| SIM-214 | SiLoteri schema: settings, draws, tickets, ledger sources, kiosk seed | PLANNING | P2 | M | db, architecture, security | SIM-213 | plan-approval | 0 | 2026-12-16 |
+| SIM-214 | SiLoteri schema: settings, draws, tickets, ledger sources, kiosk seed | MERGED | P2 | M | db, architecture, security | SIM-213 | plan-approval | 3 | 2026-12-16 |
 | SIM-215 | SiLoteri draw engine: settle on request, split, ceiling, commit-reveal | PLANNING | P2 | M | architecture, api, security | SIM-214 | none | 0 | 2026-12-16 |
 | SIM-216 | Configurations → Gaming page with the SiLoteri section (GAM-01) | PLANNING | P2 | M | api, ui, ux | SIM-215 | none | 0 | 2026-12-16 |
 | SIM-217 | Buy SiLoteri tickets at the kiosk (GAM-03) | PLANNING | P2 | M | api, security | SIM-215 | none | 0 | 2026-12-16 |
