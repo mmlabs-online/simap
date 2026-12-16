@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { firstRoomInputs, hasViewLink } from "@/lib/checkin-popup";
 import { firstRoom, shownRoom, type FirstRoom } from "@/lib/checkin-room";
@@ -99,6 +99,11 @@ import { NowPlaying } from "../music/NowPlaying";
 import { createRoomMusicApi } from "../music/room-music-api";
 import { useMusicListening } from "../music/useMusicListening";
 import { useRoomMusic } from "../music/useRoomMusic";
+import { kioskPlaced } from "@/lib/sprites/kiosk";
+import { nearKiosk } from "@/lib/lottery/panel";
+import { LotteryPanel } from "../gaming/LotteryPanel";
+import { createLotteryApi } from "../gaming/lottery-api";
+import { useLotteryState } from "../gaming/useLotteryState";
 import { useThanks } from "../kudos/useThanks";
 import { PresenceStatusPicker } from "./PresenceStatusPicker";
 import { usePresenceMove } from "./usePresenceMove";
@@ -190,6 +195,7 @@ function CheckinPageInner() {
     positions: () => {},
     emotes: () => {},
     music: () => {},
+    lottery: () => {},
   });
   const events = useRoomEvents(apiFetch, roomId, {
     onPresence: () => refetch.current.presence(),
@@ -197,12 +203,14 @@ function CheckinPageInner() {
     onPositions: () => refetch.current.positions(),
     onEmotes: () => refetch.current.emotes(),
     onMusic: () => refetch.current.music(),
+    onLottery: () => refetch.current.lottery(),
     onReady: () => {
       refetch.current.presence();
       refetch.current.chat();
       refetch.current.positions();
       refetch.current.emotes();
       refetch.current.music();
+      refetch.current.lottery();
     },
   });
   const poll = usePresencePoll(roomId, roomPresence, myPresence, events.live);
@@ -228,7 +236,8 @@ function CheckinPageInner() {
     if (target.kind === "go") setTab("chat");
     router.replace(checkinRoomHref(pathname, target.kind === "go" ? target.code : null, null));
   }, [pushRoomId, rooms.status, offered, router, pathname]);
-  const tier = useSession()?.tier ?? null;
+  const session = useSession();
+  const tier = session?.tier ?? null;
   const chatPanel = useChatPanel(apiFetch, roomId, tab === "chat", tier, events.live);
   // Tab title (PRE-08): tell the shell which room is shown and its unread count (null until the chat is ready).
   const { publish, setCheckinMounted } = useShownRoom();
@@ -247,6 +256,7 @@ function CheckinPageInner() {
       positions: () => positions.refresh(),
       emotes: () => emotes.refresh(),
       music: () => music.refresh(),
+      lottery: () => lottery.refresh(),
     };
   });
   const { atlas: office } = useAtlas();
@@ -439,12 +449,34 @@ function CheckinPageInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [emotes.emotes, mapView?.seatViews, memberKey],
   );
+  // SiLoteri (GAM-04, GAM-05): the state is read only in the room that has the kiosk; `kioskNear` is the own tile hint.
+  const lotteryApi = useMemo(() => createLotteryApi(apiFetch), [apiFetch]);
+  const kioskHere = !!mapView && map.roomId === roomId && kioskPlaced(mapView.layout.fixtures);
+  const lottery = useLotteryState(lotteryApi, { active: kioskHere, live: events.live });
+  const kiosk = lottery.snapshot?.state.kiosk ?? null;
+  const kioskRef = useRef(kiosk);
+  kioskRef.current = kiosk;
+  const ownTile = useRef<{ x: number; y: number } | null>(null);
+  const [kioskNear, setKioskNear] = useState(false);
+  const onKioskTile = useCallback((t: { x: number; y: number } | null) => {
+    ownTile.current = t;
+    setKioskNear(nearKiosk(t, kioskRef.current));
+  }, []);
+  // The kiosk can arrive after the own tile was reported: judge the last tile again.
+  useEffect(() => {
+    setKioskNear(nearKiosk(ownTile.current, kiosk));
+  }, [kiosk?.tileX, kiosk?.tileY]); // eslint-disable-line react-hooks/exhaustive-deps
   const [away, setAway] = useState(false);
   useEffect(() => {
     if (!steer) setAway(false);
   }, [steer]);
   const [musicOpen, setMusicOpen] = useState(false);
   useEffect(() => setMusicOpen(false), [roomId]);
+  const [lotteryOpen, setLotteryOpen] = useState(false);
+  useEffect(() => {
+    setLotteryOpen(false);
+    setKioskNear(false);
+  }, [roomId, steer]);
   const jukeboxApi = useMemo(() => createJukeboxApi(apiFetch), [apiFetch]);
   const loungeApi = useMemo(() => createLoungeApi(apiFetch), [apiFetch]);
   const pointsApi = useMemo(() => createPointsMemberApi(apiFetch), [apiFetch]);
@@ -474,6 +506,7 @@ function CheckinPageInner() {
               music.snapshot.state.source === "jukebox",
             onOpen: openMusicPanel,
           },
+          kiosk: kioskHere ? { onOpen: () => setLotteryOpen(true) } : undefined,
           move:
             steer && my
               ? {
@@ -483,7 +516,10 @@ function CheckinPageInner() {
                   onDestination: positions.write,
                   ownRemote,
                   ownRemoteInstant,
-                  onListenerTile: listening.onListenerTile,
+                  onListenerTile: (t: { x: number; y: number } | null) => {
+                    listening.onListenerTile(t);
+                    onKioskTile(t);
+                  },
                   handle: moveHandle,
                 }
               : undefined,
@@ -810,6 +846,20 @@ function CheckinPageInner() {
         />
       )}
       {thanks.dialog}
+      <LotteryPanel
+        open={lotteryOpen && kioskHere}
+        snapshot={lottery.snapshot}
+        status={lottery.status}
+        refresh={lottery.refresh}
+        viewer={{
+          checkedInRoomId: my?.roomId ?? null,
+          near: kioskNear,
+          superAdmin: !!session?.superAdmin,
+        }}
+        lotteryApi={lotteryApi}
+        pointsApi={pointsApi}
+        onClose={() => setLotteryOpen(false)}
+      />
       {roomId !== null && (
         <MusicPanel
           open={musicOpen}
