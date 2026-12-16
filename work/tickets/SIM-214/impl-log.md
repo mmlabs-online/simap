@@ -45,3 +45,20 @@
 ### Scope self-check
 - Could the diff be smaller? No.
 - Diff size: about +420 lines including tests; 16 files.
+
+## Attempt 2 — REWORK (review attempt 1)
+
+### Files touched
+- src/ui/roomlayout/RoomMap.tsx: with `cover`, the `topRight` wrapper is `z-30` (above the cover, music stays usable); the corner zoom stepper is not rendered while covered. Without `cover` classes are unchanged. Required by blocker 1.
+- src/ui/roomlayout/FakeTerminal.tsx: body `p-3` -> `px-3 pt-3 pb-16` so the lightbulb button does not cover the last lines. Required by should-fix 2.
+- src/ui/roomlayout/RoomMap.test.tsx: new case, covered: top-right `z-30`, stepper absent; uncovered: `z-10` and stepper present.
+
+### Checks
+- format:check, typecheck, check:layers: green (2377 files, no violations)
+- test: Tests 9760 passed | 7 skipped (see final run); build: exit 0
+
+### Out-of-plan files
+None.
+
+### Scope self-check
+Only the two review issues fixed. Not committed.

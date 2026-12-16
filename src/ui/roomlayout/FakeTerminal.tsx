@@ -75,7 +75,7 @@ export function FakeTerminal() {
       <div
         ref={bodyRef}
         aria-hidden
-        className="min-h-0 flex-1 overflow-hidden p-3 whitespace-pre-wrap"
+        className="min-h-0 flex-1 overflow-hidden px-3 pt-3 pb-16 whitespace-pre-wrap"
       >
         {lines.slice(0, count).map((line, i) => {
           const typing = !reduced && i === 0;

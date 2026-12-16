@@ -428,4 +428,20 @@ describe("RoomMap bottomRight and cover slots (D210)", () => {
     const none = renderToStaticMarkup(<RoomMap {...base} />);
     expect(none).not.toContain("absolute inset-0");
   });
+
+  it("while covered, topRight rises to z-30 and the corner stepper is not rendered", () => {
+    loaded.on = true;
+    const props = { ...base, onZoom: () => {}, zoomPlacement: "corner" as const };
+    const covered = renderToStaticMarkup(
+      <RoomMap {...props} cover={<p>Cover</p>} topRight={<button type="button">Mute</button>} />,
+    );
+    expect(covered).toContain("absolute top-3 right-5 z-30 ");
+    expect(covered).toContain("Mute");
+    expect(covered).not.toContain("absolute bottom-3 left-3");
+    const open = renderToStaticMarkup(
+      <RoomMap {...props} topRight={<button type="button">Mute</button>} />,
+    );
+    expect(open).toContain("absolute top-3 right-5 z-10 ");
+    expect(open).toContain("absolute bottom-3 left-3");
+  });
 });

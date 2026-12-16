@@ -748,7 +748,7 @@ export function RoomMap({
         <div className={`relative${fill ? " flex min-h-0 flex-col lg:flex-1" : ""}`}>
           {scroll}
           {cover && <div className="absolute inset-0 z-20">{cover}</div>}
-          {onZoom && corner && (
+          {onZoom && corner && !cover && (
             <div className="absolute bottom-3 left-3 z-10">
               <ZoomStepper zoom={effective} onZoom={onZoom} allowed={allowed} />
             </div>
@@ -756,7 +756,7 @@ export function RoomMap({
           {topRight && (
             <div
               data-map-top-right
-              className="absolute top-3 right-5 z-10 flex flex-col items-end gap-1"
+              className={`absolute top-3 right-5 ${cover ? "z-30" : "z-10"} flex flex-col items-end gap-1`}
             >
               {topRight}
             </div>
