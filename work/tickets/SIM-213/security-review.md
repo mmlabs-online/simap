@@ -30,3 +30,22 @@
 ### Follow-ups (out of scope)
 - If (b) is chosen, Ming records the cap bound as an amendment to D208.
 - Harden the sums in `balance.ts` and `ranking.ts` anyway.
+
+## Attempt 2
+(security-ai-generated-code-auditor, 2026-12-16, commit 2753d995; reviewed the working-tree versions of the commit's files)
+
+**Verdict:** finding 🟡1 is fixed. No new 🔴 or 🟡 findings. R6 org scoping unchanged; nothing new leaks.
+
+🟢 **1. Finding 🟡1 (CWE-190) fixed.** `src/server/points/balance.ts:12-13, 31-33`: the three sums go through `clampInt` = `greatest(least(coalesce(<sum>, 0), 2147483647), -2147483648)::int`; `sum(integer)` is bigint, the clamp runs before the `::int` cast, so 22003 cannot be raised; empty ledger still 0. `src/server/points/ranking.ts:23`: `least(sum(amount), 2147483647)::int`; no lower clamp needed because `having sum(amount) > 0` (line 25) runs on the bigint sum. Parameter order unchanged. New DB test `src/server/points/ranking.db.test.ts:70-83` covers the exact trigger.
+
+🟢 **2. No other overflow sinks.** No other unprotected `sum(amount)` in `src/server`, `db/migrations`, `scripts`; `grants.ts:37` already clamped.
+
+🟢 **3. The clamp cannot let a member overspend.** `spend` feeds `src/lib/points/shop.ts:88`, `src/lib/points/music-charge.ts:29,57`, `src/server/points/unlock.ts:88,111,148`, `src/server/music/lounge.ts:639`: the upper clamp only under-reports a balance already larger than any valid price; the lower clamp only applies far below 0, still refused by `spend < price`. Browser cross-org total (D161) stays within 2^53.
+
+🟢 **4. R6/R7 unchanged, no leaks.** Both queries via `orgQuery` with `org_id = $1` (ranking join `m.org_id = $1`); `memberId` from the verified member; cross-org test (`ranking.db.test.ts:217-227`) and DTO keys (229-241) unchanged; no new logging, error paths or 401/403.
+
+### Notes (no change needed)
+- A balance above 2147483647 shows as 2147483647 (display only; reachable only through D208's unbounded caps). Mention in the PR.
+
+### Follow-ups
+- The attempt 1 follow-up "harden the sums in balance.ts and ranking.ts" is done by this commit.
