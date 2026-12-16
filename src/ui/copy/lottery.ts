@@ -49,7 +49,6 @@ export const lotteryCopy = {
   drawsIn: "Draws in",
   phase: { salesClosed: "Sales closed", drawing: "Drawing…" },
   price: (n: number) => `Ticket price: ${cookies(n)}`,
-  commitment: "Commitment (SHA-256, published before sales)",
   closed: "SiLoteri is closed",
   pending: (drawNo: number, time: string) =>
     `No new tickets. Draw #${drawNo} still settles at ${time}.`,
@@ -146,9 +145,5 @@ export const lotteryCopy = {
     winnerCount: (n: number) =>
       n === 0 ? "No winning tickets" : `${n} winning ${plural(n, "ticket", "tickets")}`,
     prize: (n: number) => `${cookies(n)} each`,
-    saltLabel: "Salt",
-    hashLabel: "Hash",
-    howToCheck: (orgId: string, drawNo: number, number: string, salt: string) =>
-      `How to check: the SHA-256 of "${orgId.toLowerCase()}:${drawNo}:${number}:${salt.toLowerCase()}" equals the hash.`,
   },
 } as const;

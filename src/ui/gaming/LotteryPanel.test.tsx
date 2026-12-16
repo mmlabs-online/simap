@@ -31,14 +31,17 @@ describe("LotteryPanelView states", () => {
     expect(html({ open: false })).toBe("");
   });
 
-  it('open: jackpot, "Draw #N", time (UTC+7), price, full commitment in <code>, fun line', () => {
+  it('open hero card: jackpot at text-title, "Draw #N", time (UTC+7), countdown, price; no fun line, no open-draw commitment (D213)', () => {
     const out = html();
     expect(out).toContain("1,200 cookies");
     expect(out).toContain("Draw #12");
     expect(out).toContain("16:00 (UTC+7)");
     expect(out).toContain("Ticket price: 5 cookies");
-    expect(out).toContain(`<code class="text-caption break-all">${"a".repeat(64)}</code>`);
-    expect(out).toContain("Just for fun. Cookies have no cash value.");
+    expect(out).toContain("Draws in 1:00:00");
+    expect(out).toMatch(/<p class="text-title[^"]*">1,200 cookies<\/p>/);
+    expect(out).not.toContain(copy.fun);
+    expect(out).not.toContain("a".repeat(64));
+    expect(out).not.toContain("<details");
   });
 
   it("a jackpot waiting on an earlier draw shows the note", () => {
@@ -69,22 +72,26 @@ describe("LotteryPanelView states", () => {
     expect(closed).toContain("Draw #11");
   });
 
-  it("results: winners only when non-null, else the count; verify section ids and aria-expanded", () => {
+  it("results: bordered list; winners only when non-null, else the count; rows do not expand and show no hash, salt or check steps (D213)", () => {
     const rows = [
       result({ id: "a", winners: ["Mai", "Linh"] }),
       result({ id: "b", drawNo: 10, winners: null }),
     ];
-    const out = html({ state: lotteryState({ results: rows }), openResultId: "a" });
+    const out = html({ state: lotteryState({ results: rows }) });
     expect(out).toContain("Winners: Mai, Linh");
     expect(out).toContain("2 winning tickets");
-    expect(out).toContain('aria-expanded="true"');
-    expect(out).toContain('aria-expanded="false"');
-    const controls = [...out.matchAll(/aria-controls="([^"]+)"/g)].map((m) => m[1]!);
-    expect(controls).toHaveLength(2);
-    for (const id of controls) expect(out).toContain(`id="${id}"`);
-    expect(out).toContain("salt-11");
-    expect(out).toContain("How to check");
-    expect(out).toContain("org-1:11:472:salt-11");
+    expect(out).toContain("Draw #11");
+    expect(out).toContain("472");
+    expect(out).toContain(
+      '<ul class="flex flex-col overflow-hidden rounded-xl border border-border"',
+    );
+    expect(out).not.toContain("aria-expanded");
+    expect(out).not.toContain("aria-controls");
+    expect(out).not.toContain("salt-11");
+    expect(out).not.toContain("b".repeat(64));
+    expect(out).not.toMatch(/[0-9a-f]{64}/);
+    expect(out).not.toContain("SHA-256");
+    expect(out).not.toContain("How to check");
   });
 
   it('super-admin: no "My tickets", no Buy', () => {
@@ -95,10 +102,21 @@ describe("LotteryPanelView states", () => {
     expect(out).toContain(copy.gate.super_admin);
   });
 
-  it("my tickets: numbers per open draw", () => {
+  it("my tickets: numbers per open draw as ball chips in a labelled list; empty text without tickets", () => {
     const out = html({ state: lotteryState({ selling: draw({ myTickets: ["001", "472"] }) }) });
     expect(out).toContain(">001<");
     expect(out).toContain(">472<");
+    expect(out).toContain(`<ul aria-label="${copy.myTickets}"`);
+    expect(out).toContain("rounded-full");
+    expect(html()).toContain(copy.noTickets);
+  });
+
+  it("the walk line is a muted info row with a decorative icon", () => {
+    const out = html({ viewer: { ...near, near: false } });
+    expect(out).toMatch(
+      /<p class="flex[^"]*text-text-secondary"><span[^>]*aria-hidden="true"[^>]*>info<\/span>/,
+    );
+    expect(out).toContain("Walk up to the kiosk to buy");
   });
 });
 
