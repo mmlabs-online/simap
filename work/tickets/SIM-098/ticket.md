@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| State | DONE |
+| State | MERGED |
 | Priority | P3 |
 | Size | M |
 | Areas | architecture, api, db |
@@ -62,3 +62,6 @@ cron or snapshot table.
 - Follow-ups: bound the replay cost (row cap, cache or snapshot); spec DSH-03/D124/OQ-91 text (layout save creates no seats); clock_timestamp() for seat audit rows; optional roomId in meta; move the UTC+7 helpers to a neutral lib/time.
 - Perf: 10.5k rows, 365 days in 60 ms, index scan on audit_log_org_entity_idx.
 - Agent calls: consult architect+db, planner, implementer, reviewer, security.
+
+### 2026-12-16 — batch 2026-12-16-1 — MERGED
+- PR [#478](https://github.com/mmlabs-online/simap/pull/478) squash-merged by the agent (medium, Merge approved D205).
