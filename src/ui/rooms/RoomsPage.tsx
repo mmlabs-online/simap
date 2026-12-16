@@ -1,16 +1,20 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { canImportRooms } from "@/lib/rooms/import";
 import type { RoomDto } from "@/lib/rooms/types";
 import { atLeastTier } from "@/lib/tier";
 import { useApiFetch } from "../auth/api-fetch-context";
 import { useSession } from "../session";
 import { apiErrorMessage } from "../copy/api";
 import { roomsCopy } from "../copy/rooms";
+import { ImportRoomsDialog } from "./ImportRoomsDialog";
 import { DeleteRoomDialog } from "./DeleteRoomDialog";
 import { DisableRoomDialog } from "./DisableRoomDialog";
 import { RoomFormDialog } from "./RoomFormDialog";
 import { RoomsView } from "./RoomsView";
+import { createRoomImportApi } from "./room-import-api";
+import { summaryNotice } from "./room-import-state";
 import { createRoomsApi } from "./rooms-api";
 import { useRooms } from "./useRooms";
 
@@ -24,12 +28,15 @@ type Dialog =
 export function RoomsPage() {
   const apiFetch = useApiFetch();
   const api = useMemo(() => createRoomsApi(apiFetch), [apiFetch]);
+  const importApi = useMemo(() => createRoomImportApi(apiFetch), [apiFetch]);
   const session = useSession();
   const canManage = session ? atLeastTier(session.tier, "admin") : false;
   const { status, rooms, errorCode, reload } = useRooms(api);
   const [dialog, setDialog] = useState<Dialog>({ kind: "none" });
   const [enablingId, setEnablingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const close = () => setDialog({ kind: "none" });
   const done = () => {
@@ -61,6 +68,24 @@ export function RoomsPage() {
         onEnable={(room) => void enable(room)}
         enablingId={enablingId}
         actionError={actionError}
+        onImport={
+          session && canImportRooms(session.tier)
+            ? () => {
+                setNotice(null);
+                setImporting(true);
+              }
+            : undefined
+        }
+        notice={notice}
+      />
+      <ImportRoomsDialog
+        open={importing}
+        api={importApi}
+        onClose={() => setImporting(false)}
+        onDone={(report) => {
+          setNotice(summaryNotice(report));
+          void reload();
+        }}
       />
       <RoomFormDialog
         open={dialog.kind === "form"}
