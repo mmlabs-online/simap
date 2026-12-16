@@ -88,6 +88,7 @@ async function ledger(orgId: string, memberId: string, ticketId: string, price =
 }
 
 type TicketOpts = {
+  id?: string;
   number?: number;
   price?: number;
   requestId?: string;
@@ -103,7 +104,7 @@ async function ticket(
   o: TicketOpts = {},
   q: Q = pool,
 ): Promise<string> {
-  const id = randomUUID();
+  const id = o.id ?? randomUUID();
   const ledgerId = o.ledgerId ?? (await ledger(orgId, memberId, id, o.price ?? 10, q));
   await q.query(
     `insert into lottery_tickets (id, org_id, draw_id, member_id, number, price_paid, request_id, ledger_id, status)
@@ -301,7 +302,7 @@ describe("lottery_draws (db)", () => {
         ],
       );
 
-    it("open draw with jackpot (or settled_at) set refused; settled draw without settled_at or with null jackpot refused", async () => {
+    it("open draw with jackpot (or settled_at) set alone refused by the guard; settled draw without settled_at or with null jackpot refused", async () => {
       const { orgId } = newOrg();
       const id = await draw(orgId);
       await expectRefused(
@@ -309,16 +310,16 @@ describe("lottery_draws (db)", () => {
           orgId,
           id,
         ]),
-        "23514",
-        "lottery_draws_result_check",
+        "55000",
+        "lottery_draws_append_only",
       );
       await expectRefused(
         pool.query("update lottery_draws set settled_at = now() where org_id = $1 and id = $2", [
           orgId,
           id,
         ]),
-        "23514",
-        "lottery_draws_result_check",
+        "55000",
+        "lottery_draws_append_only",
       );
       await expectRefused(
         settle(orgId, id, { jackpot: 10, winners: 0, prize: 0, remainder: 10, settledAt: null }),
@@ -399,6 +400,88 @@ describe("lottery_draws (db)", () => {
   });
 });
 
+describe("lottery_draws guard (db)", () => {
+  const upd = (orgId: string, id: string, set: string) =>
+    pool.query(`update lottery_draws set ${set} where org_id = $1 and id = $2`, [orgId, id]);
+  const settleSet = `status = 'settled', jackpot = 10, winning_ticket_count = 0, prize_per_ticket = 0,
+    remainder_out = 10, settled_at = now()`;
+  const G = "lottery_draws_append_only";
+
+  it("on an open draw, number, salt, commitment, draw_at and the other fixed columns -> 55000 lottery_draws_append_only", async () => {
+    const o = await org();
+    const id = await draw(o.orgId);
+    for (const set of [
+      "number = 8",
+      "salt = decode('00112233445566778899aabbccddeeff', 'hex')",
+      "commitment = decode(repeat('ab', 32), 'hex')",
+      "draw_at = draw_at + interval '1 minute'",
+      "draw_no = 9",
+      "ticket_price = 11",
+      "opened_at = opened_at - interval '1 minute'",
+    ]) {
+      await expectRefused(upd(o.orgId, id, set), "55000", G);
+    }
+  });
+
+  it("on an open draw, carry_in and seed_added may change", async () => {
+    const o = await org();
+    const id = await draw(o.orgId);
+    await upd(o.orgId, id, "carry_in = 500, seed_added = 1000");
+    const { rows } = await pool.query(
+      "select carry_in, seed_added from lottery_draws where org_id = $1 and id = $2",
+      [o.orgId, id],
+    );
+    expect(rows[0]).toEqual({ carry_in: 500, seed_added: 1000 });
+  });
+
+  it("open -> settled with the result columns is accepted; with number changed too it is refused", async () => {
+    const o = await org();
+    await upd(o.orgId, await draw(o.orgId, { drawNo: 1 }), settleSet);
+    const id = await draw(o.orgId, { drawNo: 2 });
+    await expectRefused(upd(o.orgId, id, `${settleSet}, number = 8`), "55000", G);
+    await expectRefused(upd(o.orgId, id, `${settleSet}, carry_in = 5`), "55000", G);
+  });
+
+  it("a settled draw cannot change (result, carry, anything); settled -> open refused", async () => {
+    const o = await org();
+    const id = await draw(o.orgId);
+    await upd(o.orgId, id, settleSet);
+    await expectRefused(upd(o.orgId, id, "jackpot = 11, remainder_out = 11"), "55000", G);
+    await expectRefused(upd(o.orgId, id, "carry_in = 5"), "55000", G);
+    await expectRefused(upd(o.orgId, id, "number = 8"), "55000", G);
+    await expectRefused(
+      upd(
+        o.orgId,
+        id,
+        `status = 'open', jackpot = null, winning_ticket_count = null, prize_per_ticket = null,
+         remainder_out = null, settled_at = null`,
+      ),
+      "55000",
+      G,
+    );
+  });
+
+  it("delete and truncate (in a rolled-back transaction) -> 55000", async () => {
+    const o = await org();
+    const id = await draw(o.orgId);
+    await expectRefused(
+      pool.query("delete from lottery_draws where org_id = $1 and id = $2", [o.orgId, id]),
+      "55000",
+      G,
+    );
+    const c = await pool.connect();
+    try {
+      await c.query("begin");
+      await expectRefused(c.query("truncate lottery_draws, lottery_tickets"), "55000");
+    } finally {
+      await c.query("rollback");
+      c.release();
+    }
+    const { rows } = await pool.query("select 1 from lottery_draws where org_id = $1", [o.orgId]);
+    expect(rows).toHaveLength(1);
+  });
+});
+
 describe("lottery_tickets (db)", () => {
   it("a valid ticket with its lottery_ticket ledger row (ref = ticket id) inserts", async () => {
     const o = await org();
@@ -423,16 +506,14 @@ describe("lottery_tickets (db)", () => {
         "lottery_tickets_number_check",
       );
     }
-    const ledgerId = await ledger(o.orgId, o.memberId, randomUUID(), 10);
-    for (const price of [0, 1001]) {
-      await expectRefused(
-        ticket(o.orgId, drawId, o.memberId, { price, ledgerId }),
-        "23514",
-        "lottery_tickets_price_check",
-      );
-    }
+    // price_paid 0 cannot be reached: its debit (amount 0) is refused by the ledger first
     await expectRefused(
-      ticket(o.orgId, drawId, o.memberId, { status: "void", ledgerId }),
+      ticket(o.orgId, drawId, o.memberId, { price: 1001 }),
+      "23514",
+      "lottery_tickets_price_check",
+    );
+    await expectRefused(
+      ticket(o.orgId, drawId, o.memberId, { status: "void" }),
       "23514",
       "lottery_tickets_status_check",
     );
@@ -465,17 +546,59 @@ describe("lottery_tickets (db)", () => {
     await ticket(o.orgId, d1, o.memberId, { number: 2, requestId });
   });
 
-  it("two tickets on one ledger row -> lottery_tickets_org_ledger_key", async () => {
+  it("two tickets on one ledger row: the second is refused (ref is the first ticket's id) -> lottery_tickets_ledger_match", async () => {
     const o = await org();
     const drawId = await draw(o.orgId);
     const id = randomUUID();
     const ledgerId = await ledger(o.orgId, o.memberId, id);
-    await ticket(o.orgId, drawId, o.memberId, { number: 1, ledgerId });
+    await ticket(o.orgId, drawId, o.memberId, { id, number: 1, ledgerId });
     await expectRefused(
       ticket(o.orgId, drawId, o.memberId, { number: 2, ledgerId }),
-      "23505",
-      "lottery_tickets_org_ledger_key",
+      "23514",
+      "lottery_tickets_ledger_match",
     );
+  });
+
+  describe("ticket debit tie", () => {
+    const grantRow = async (orgId: string, memberId: string, ref: string, amount: number) =>
+      (
+        await pool.query(
+          `insert into points_ledger (org_id, member_id, amount, source, ref, reason, actor, earn_month)
+           values ($1, $2, $3, 'grant', $4, 'because', 'system', '2000-01-01') returning id`,
+          [orgId, memberId, amount, ref],
+        )
+      ).rows[0].id as string;
+
+    it("another member's ledger row, a grant row, a wrong amount and a wrong ref -> 23514 lottery_tickets_ledger_match", async () => {
+      const o = await org();
+      const other = await addMember(pool, o.orgId);
+      const drawId = await draw(o.orgId);
+      const refused = (id: string, ledgerId: string, price = 10) =>
+        expectRefused(
+          ticket(o.orgId, drawId, o.memberId, { id, ledgerId, price }),
+          "23514",
+          "lottery_tickets_ledger_match",
+        );
+      let id = randomUUID();
+      await refused(id, await ledger(o.orgId, other, id));
+      id = randomUUID();
+      await refused(id, await grantRow(o.orgId, o.memberId, id, 10));
+      id = randomUUID();
+      await refused(id, await ledger(o.orgId, o.memberId, id, 9));
+      id = randomUUID();
+      await refused(id, await ledger(o.orgId, o.memberId, randomUUID()));
+      await expectRefused(
+        ticket(o.orgId, drawId, o.memberId, { ledgerId: randomUUID() }),
+        "23514",
+        "lottery_tickets_ledger_match",
+      );
+    });
+
+    it("the matching debit is accepted", async () => {
+      const o = await org();
+      const drawId = await draw(o.orgId);
+      await ticket(o.orgId, drawId, o.memberId, { price: 25 });
+    });
   });
 
   it("guard: delete -> 55000 lottery_tickets_append_only; truncate (in a rolled-back transaction) -> 55000", async () => {
@@ -529,7 +652,7 @@ describe("lottery_tickets (db)", () => {
 });
 
 describe("R6 org isolation (db)", () => {
-  it("a ticket on another org's draw / member / ledger row -> lottery_tickets_draw_fkey / _member_fkey / _ledger_fkey", async () => {
+  it("a ticket on another org's draw -> lottery_tickets_draw_fkey; another org's member or ledger row -> lottery_tickets_ledger_match", async () => {
     const a = await org();
     const b = await org();
     const drawA = await draw(a.orgId);
@@ -539,13 +662,13 @@ describe("R6 org isolation (db)", () => {
     const ledgerA = await ledger(a.orgId, a.memberId, randomUUID());
     await expectRefused(
       ticket(a.orgId, drawA, b.memberId, { ledgerId: ledgerA }),
-      "23503",
-      "lottery_tickets_member_fkey",
+      "23514",
+      "lottery_tickets_ledger_match",
     );
     await expectRefused(
       ticket(a.orgId, drawA, a.memberId, { ledgerId: ledgerB }),
-      "23503",
-      "lottery_tickets_ledger_fkey",
+      "23514",
+      "lottery_tickets_ledger_match",
     );
   });
 
@@ -681,6 +804,11 @@ describe("kiosk (db)", () => {
         [o.orgId, room],
       );
     }
+    const { rows } = await pool.query(
+      "select count(*)::int as n from layout_fixtures where org_id = $1 and (sprite_key = 'jukebox' or sprite_key is null)",
+      [o.orgId],
+    );
+    expect(rows[0].n).toBe(4);
   });
 });
 

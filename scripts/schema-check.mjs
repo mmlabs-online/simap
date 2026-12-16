@@ -5725,8 +5725,10 @@ try {
       /** @type {string} */ member,
       /** @type {Record<string, unknown>} */ o = {},
     ) => {
-      const id = randomUUID();
-      const ledgerId = o.ledgerId ?? (await mkLedger(org, member, "lottery_ticket", -10, null, id));
+      const id = /** @type {string} */ (o.id ?? randomUUID());
+      const ledgerId =
+        o.ledgerId ??
+        (await mkLedger(org, member, "lottery_ticket", -Number(o.price ?? 10), null, id));
       await c.query(
         `insert into lottery_tickets (id, org_id, draw_id, member_id, number, price_paid, request_id, ledger_id, status)
          values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
@@ -5824,10 +5826,18 @@ try {
         ),
     );
     check(
-      "45 guard triggers exist on lottery_tickets",
+      "45 guard triggers exist on lottery_tickets and lottery_draws",
       (await names(
         `select tgname as n from pg_trigger where tgrelid = 'lottery_tickets'::regclass and not tgisinternal`,
-      )) === JSON.stringify(["lottery_tickets_guard_trg", "lottery_tickets_no_truncate_trg"]),
+      )) ===
+        JSON.stringify([
+          "lottery_tickets_before_insert_trg",
+          "lottery_tickets_guard_trg",
+          "lottery_tickets_no_truncate_trg",
+        ]) &&
+        (await names(
+          `select tgname as n from pg_trigger where tgrelid = 'lottery_draws'::regclass and not tgisinternal`,
+        )) === JSON.stringify(["lottery_draws_guard_trg", "lottery_draws_no_truncate_trg"]),
     );
     check(
       "45 no ticket_cap column and no cap check on settings or draws",
@@ -5969,18 +5979,18 @@ try {
         await fn(await mkDraw(A.org, no, o))();
       }, false);
     check(
-      "45 open draw with a jackpot or settled_at refused; settled draw without settled_at or jackpot refused",
+      "45 open draw with a jackpot or settled_at set alone refused by the guard; settled draw without settled_at or jackpot refused",
       refused(
         await onDraw((id) => q("update lottery_draws set jackpot = 5 where id = $1", [id])),
-        "23514",
-        "lottery_draws_result_check",
+        "55000",
+        "lottery_draws_append_only",
       ) &&
         refused(
           await onDraw((id) =>
             q("update lottery_draws set settled_at = now() where id = $1", [id]),
           ),
-          "23514",
-          "lottery_draws_result_check",
+          "55000",
+          "lottery_draws_append_only",
         ) &&
         refused(
           await onDraw((id) => settle(A.org, id, [10, 0, 0, 10], null)),
@@ -6012,6 +6022,69 @@ try {
       (await onDraw((id) => settle(A.org, id, [1000, 0, 0, 1000]))) === null &&
         (await onDraw((id) => settle(A.org, id, [1001, 2, 500, 1]))) === null,
     );
+    {
+      const upd = (/** @type {string} */ id, /** @type {string} */ set) =>
+        q(`update lottery_draws set ${set} where id = $1`, [id]);
+      const settleSet = `status = 'settled', jackpot = 10, winning_ticket_count = 0, prize_per_ticket = 0,
+        remainder_out = 10, settled_at = now()`;
+      const G = "lottery_draws_append_only";
+      check(
+        "45 draw guard: number, salt, commitment, draw_at, draw_no, ticket_price, opened_at on an open draw refused (55000)",
+        await (async () => {
+          for (const set of [
+            "number = 8",
+            "salt = decode('00112233445566778899aabbccddeeff', 'hex')",
+            "commitment = decode(repeat('ab', 32), 'hex')",
+            "draw_at = draw_at + interval '1 minute'",
+            "draw_no = 9",
+            "ticket_price = 11",
+            "opened_at = opened_at - interval '1 minute'",
+          ])
+            if (!refused(await onDraw((id) => upd(id, set)), "55000", G)) return false;
+          return true;
+        })(),
+      );
+      check(
+        "45 draw guard: carry_in and seed_added on an open draw accepted; open -> settled accepted",
+        (await onDraw((id) => upd(id, "carry_in = 500, seed_added = 1000"))) === null &&
+          (await onDraw((id) => upd(id, settleSet))) === null,
+      );
+      check(
+        "45 draw guard: open -> settled with number or carry_in changed too refused (55000)",
+        refused(await onDraw((id) => upd(id, `${settleSet}, number = 8`)), "55000", G) &&
+          refused(await onDraw((id) => upd(id, `${settleSet}, carry_in = 5`)), "55000", G),
+      );
+      const onSettled = (/** @type {string} */ set) =>
+        tx(async () => {
+          const id = await mkDraw(A.org, 1);
+          await upd(id, settleSet)();
+          await upd(id, set)();
+        }, false);
+      check(
+        "45 draw guard: a settled draw cannot change; settled -> open refused (55000)",
+        refused(await onSettled("jackpot = 11, remainder_out = 11"), "55000", G) &&
+          refused(await onSettled("carry_in = 5"), "55000", G) &&
+          refused(
+            await onSettled(`status = 'open', jackpot = null, winning_ticket_count = null,
+              prize_per_ticket = null, remainder_out = null, settled_at = null`),
+            "55000",
+            G,
+          ),
+      );
+      check(
+        "45 draw guard: delete and truncate refused (55000)",
+        refused(
+          await onDraw((id) => q("delete from lottery_draws where id = $1", [id])),
+          "55000",
+          G,
+        ) &&
+          refused(
+            await tx(q("truncate lottery_draws, lottery_tickets"), false),
+            "55000",
+            undefined,
+          ),
+      );
+    }
     check(
       "45 duplicate draw_no and duplicate draw_at refused (23505)",
       refused(
@@ -6067,7 +6140,6 @@ try {
     for (const [label, o, con] of /** @type {[string, Record<string, unknown>, string][]} */ ([
       ["number -1", { number: -1 }, "lottery_tickets_number_check"],
       ["number 1000", { number: 1000 }, "lottery_tickets_number_check"],
-      ["price_paid 0", { price: 0 }, "lottery_tickets_price_check"],
       ["price_paid 1001", { price: 1001 }, "lottery_tickets_price_check"],
       ["status 'void'", { status: "void" }, "lottery_tickets_status_check"],
     ])) {
@@ -6109,16 +6181,39 @@ try {
         })) === null,
     );
     check(
-      "45 two tickets on one ledger row refused (23505)",
+      "45 two tickets on one ledger row refused (23514 ledger_match: ref is the first ticket's id)",
       refused(
         await withDraw(async (d) => {
-          const l = await mkLedger(A.org, m1.id, "lottery_ticket", -10);
-          await mkTicket(A.org, d, m1.id, { number: 1, ledgerId: l });
+          const first = randomUUID();
+          const l = await mkLedger(A.org, m1.id, "lottery_ticket", -10, null, first);
+          await mkTicket(A.org, d, m1.id, { id: first, number: 1, ledgerId: l });
           await mkTicket(A.org, d, m1.id, { number: 2, ledgerId: l });
         }),
-        "23505",
-        "lottery_tickets_org_ledger_key",
+        "23514",
+        "lottery_tickets_ledger_match",
       ),
+    );
+    check(
+      "45 ticket debit tie: another member's row, a grant row, a wrong amount, a wrong ref refused (23514 lottery_tickets_ledger_match); the right one accepted",
+      await (async () => {
+        const bad = async (/** @type {(d: string, id: string) => Promise<string>} */ mk) =>
+          refused(
+            await withDraw(async (d) => {
+              const id = randomUUID();
+              await mkTicket(A.org, d, m1.id, { id, ledgerId: await mk(d, id) });
+            }),
+            "23514",
+            "lottery_tickets_ledger_match",
+          );
+        return (
+          (await bad((_d, id) => mkLedger(A.org, m2.id, "lottery_ticket", -10, null, id))) &&
+          (await bad((_d, id) => mkLedger(A.org, m1.id, "grant", 10, null, id))) &&
+          (await bad((_d, id) => mkLedger(A.org, m1.id, "lottery_ticket", -9, null, id))) &&
+          (await bad(() => mkLedger(A.org, m1.id, "lottery_ticket", -10))) &&
+          (await withDraw(async (d) => void (await mkTicket(A.org, d, m1.id, { price: 25 })))) ===
+            null
+        );
+      })(),
     );
     check(
       "45 guard: delete, truncate and any update but active -> won|lost refused (55000)",
@@ -6164,7 +6259,7 @@ try {
 
     // R6: another org's draw, member and ledger row
     check(
-      "45 a ticket on another org's draw / member / ledger row refused (23503)",
+      "45 a ticket on another org's draw (23503), member or ledger row (23514 ledger_match) refused",
       refused(
         await tx(async () => {
           const dB = await mkDraw(B.org, 1);
@@ -6178,16 +6273,16 @@ try {
             const l = await mkLedger(A.org, m1.id, "lottery_ticket", -10);
             await mkTicket(A.org, d, bm, { ledgerId: l });
           }),
-          "23503",
-          "lottery_tickets_member_fkey",
+          "23514",
+          "lottery_tickets_ledger_match",
         ) &&
         refused(
           await withDraw(async (d) => {
             const l = await mkLedger(B.org, bm, "lottery_ticket", -10);
             await mkTicket(A.org, d, m1.id, { ledgerId: l });
           }),
-          "23503",
-          "lottery_tickets_ledger_fkey",
+          "23514",
+          "lottery_tickets_ledger_match",
         ),
     );
 

@@ -409,7 +409,11 @@ The app never migrates.
   draw coexist) and `lottery_tickets` (FKs to the draw, member and `lottery_ticket` ledger row; unique
   `(org_id, draw_id, member_id, number)`, `(org_id, member_id, request_id, number)` and `(org_id, ledger_id)`; a guard
   trigger refuses delete, truncate and any update but status active -> won|lost, so a future org purge must drop or
-  disable it in its own migration). There is no ticket cap column: the fixed 500 tickets per member per draw is a
+  disable it in its own migration; a BEFORE INSERT trigger raises 23514 `lottery_tickets_ledger_match` unless the ledger row is
+  that member's `lottery_ticket` row for `-price_paid` with `ref` = the ticket id). A guard on `lottery_draws` (55000
+  `lottery_draws_append_only`) refuses delete, truncate and every update except `carry_in`/`seed_added` on a draw that
+  stays open and open -> settled changing only the six result columns (status, jackpot, winning_ticket_count,
+  prize_per_ticket, remainder_out, settled_at). There is no ticket cap column: the fixed 500 tickets per member per draw is a
   buy-engine rule (SIM-217). `points_ledger_source_check` and `_sign_check` gain `lottery_ticket` (negative) and
   `lottery_prize` (positive); `points_ledger_before_insert()` refuses reversing either; `notifications_kind_check` gains
   `lottery_result` (entity type `points` unchanged). `map_items_seed` lists `kiosk.lottery` (name `kiosk lottery`, group
@@ -419,6 +423,6 @@ The app never migrates.
   cannot place the kiosk; a kiosk placed by a later image is dropped by an older image's next save of that room.
   `lottery_draws.number` and `salt` are secrets: never `select *`, never log. Later widenings of the ledger or kind
   checks must keep `checkin`, the four music sources, `lottery_ticket`, `lottery_prize`, `kudos_received` and
-  `lottery_result`. Rollback note: forward-only; a later migration drops the guard, the three tables, the index, restores
+  `lottery_result`. Rollback note: forward-only; a later migration drops the guards, the three tables, the index, restores
   the SIM-178 seed body and deletes the `kiosk.lottery` rows (placed fixtures first); the ledger checks stay wide while
   lottery rows exist.

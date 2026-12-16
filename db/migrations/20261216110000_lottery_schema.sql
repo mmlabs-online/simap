@@ -17,7 +17,9 @@
 -- Later-widening rule: any later points_ledger_source_check / points_ledger_sign_check widening keeps `checkin`, the
 -- four music sources and the two lottery sources; any later notifications_kind_check widening keeps `kudos_received`
 -- and `lottery_result`.
--- Rollback: forward-only (R2). If withdrawn, a later migration drops the guard triggers/function, lottery_tickets,
+-- Guards: lottery_draws is append-only apart from carry_in/seed_added on an open draw and open -> settled
+-- (lottery_draws_append_only); a ticket insert must match its own lottery_ticket debit (lottery_tickets_ledger_match).
+-- Rollback: forward-only (R2). If withdrawn, a later migration drops the guard triggers/functions, lottery_tickets,
 -- lottery_draws, lottery_settings, the partial index, restores the SIM-178 seed body and deletes the kiosk.lottery rows
 -- (placed fixtures first: on delete restrict); it narrows the kind check only after deleting lottery_result rows, and
 -- the ledger checks must stay wide while lottery rows exist (append-only). Rolling the app back past SIM-215/SIM-217
@@ -136,6 +138,50 @@ create trigger lottery_tickets_guard_trg before update or delete on lottery_tick
   for each row execute function lottery_tickets_guard();
 create trigger lottery_tickets_no_truncate_trg before truncate on lottery_tickets
   for each statement execute function lottery_tickets_guard();
+
+-- 4b. Guard on draws: the commitment, number and salt are fixed from opening. Allowed updates: (a) a draw that stays
+--     open changes only carry_in and seed_added (SIM-215 refills the provisional carry of the selling draw);
+--     (b) open -> settled changes only status, jackpot, winning_ticket_count, prize_per_ticket, remainder_out and
+--     settled_at. A settled draw never changes; no delete or truncate. Same shape as the tickets guard.
+create function lottery_draws_guard() returns trigger language plpgsql as $$
+begin
+  if tg_op = 'UPDATE' then
+    if old.status = 'open' and new.status = 'open'
+       and (to_jsonb(new) - 'carry_in' - 'seed_added') = (to_jsonb(old) - 'carry_in' - 'seed_added') then
+      return new;
+    end if;
+    if old.status = 'open' and new.status = 'settled'
+       and (to_jsonb(new) - 'status' - 'jackpot' - 'winning_ticket_count' - 'prize_per_ticket' - 'remainder_out'
+            - 'settled_at')
+         = (to_jsonb(old) - 'status' - 'jackpot' - 'winning_ticket_count' - 'prize_per_ticket' - 'remainder_out'
+            - 'settled_at') then
+      return new;
+    end if;
+  end if;
+  raise exception 'lottery_draws: only carry_in/seed_added on an open draw, or open -> settled, may change'
+    using errcode = '55000', constraint = 'lottery_draws_append_only';
+end $$;
+create trigger lottery_draws_guard_trg before update or delete on lottery_draws
+  for each row execute function lottery_draws_guard();
+create trigger lottery_draws_no_truncate_trg before truncate on lottery_draws
+  for each statement execute function lottery_draws_guard();
+
+-- 4c. Each ticket is tied to its own debit: the ledger row must be this member's lottery_ticket row for exactly the
+--     price paid, with ref = the ticket id. Reads points_ledger, so it is a trigger, not a check.
+create function lottery_tickets_before_insert() returns trigger language plpgsql as $$
+declare l points_ledger%rowtype;
+begin
+  select * into l from points_ledger where org_id = new.org_id and id = new.ledger_id;
+  if not found
+     or l.source <> 'lottery_ticket' or l.member_id <> new.member_id
+     or l.amount <> -new.price_paid or l.ref <> new.id::text then
+    raise exception 'lottery_tickets: ledger row does not match the ticket'
+      using errcode = '23514', constraint = 'lottery_tickets_ledger_match';
+  end if;
+  return new;
+end $$;
+create trigger lottery_tickets_before_insert_trg before insert on lottery_tickets
+  for each row execute function lottery_tickets_before_insert();
 
 -- 5. Notification kind `lottery_result` (entity type `points`, unchanged); the 18 previous kinds are kept.
 alter table notifications drop constraint notifications_kind_check;

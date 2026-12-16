@@ -36,3 +36,36 @@ None. (The `scripts/schema-check.mjs` §33 truncate edit is inside a listed file
 ### Scope self-check
 - Could the diff be smaller? No.
 - Deviation: the "lottery rows in the ranking (db)" describe is a new top-level describe placed before the music one (the plan's "after line 259" falls inside the music describe). The `status 'cancelled'` DB test asserts only 23514 (both the status and result checks refuse it; Postgres reports the result check).
+
+## Rework 1 (security audit, two items)
+
+### Files touched
+| File | Required because |
+|---|---|
+| db/migrations/20261216110000_lottery_schema.sql | Edited in place (unmerged, not applied): `lottery_draws_guard()` + row and truncate triggers (55000 `lottery_draws_append_only`); `lottery_tickets_before_insert()` ties a ticket to its debit (23514 `lottery_tickets_ledger_match`); header updated |
+| db/migrations/README.md | Bullet for the two guards |
+| src/server/lottery/schema.db.test.ts | New draws guard and debit-tie tests; fixed tests the new triggers change; explicit assertion for "other sprite keys" |
+| scripts/schema-check.mjs | §45: trigger-name check, draws guard checks, debit-tie check; adjusted expectations |
+
+### Guard rules
+- Open -> open: only `carry_in`, `seed_added` (SIM-215 plan step 5 updates exactly `carry_in, seed_added` on the open draw).
+- Open -> settled: only status, jackpot, winning_ticket_count, prize_per_ticket, remainder_out, settled_at.
+- Everything else (settled changes, settled -> open, delete, truncate) refused 55000.
+
+### Behaviour changes in existing tests (consequences, not scope growth)
+- BEFORE triggers run before CHECKs and FK triggers: tests that gave a ticket a mismatched ledger row now get `lottery_tickets_ledger_match` (member / other-org ledger / two tickets on one ledger row). `lottery_tickets_member_fkey`, `_ledger_fkey` and `_org_ledger_key` are now unreachable by insert (kept as defense).
+- `price_paid` 0 is unreachable (its debit amount 0 fails the ledger first); the 1001 case is kept.
+- "open draw with jackpot / settled_at set alone" is now refused by the guard (55000) instead of `lottery_draws_result_check`; settled-without-settled_at / null jackpot still hit the check.
+- `truncate lottery_draws` alone gives 0A000 (FK from tickets); tests truncate `lottery_draws, lottery_tickets`.
+
+### Checks
+- format:check, typecheck, check:layers, migrate:smoke: exit 0 / "migrate smoke ok"
+- test: Test Files 935 passed | 1 skipped; Tests 9741 passed | 7 skipped
+- test:db: Test Files 83 passed (83); Tests 1316 passed (1316)
+- schema:check: 654 pass lines, 0 FAIL
+
+### Out-of-plan files
+None (migration edited in place on request of the orchestrator).
+
+### Scope self-check
+- Only the two audited items and the review nit.
