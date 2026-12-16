@@ -57,3 +57,29 @@ None.
 ### Ming verification after merge
 - Dashboard as Manager (or Admin) at 390 px, light and dark: the "Seat usage" card sits below the tiles/holders warning and above "Rooms", is readable, the solid (assigned) and dashed (total) lines are distinguishable, and switching 30/90/365 and a room updates it. Optional: the last org-scope point equals the "Seats" and "Occupied seats" tiles.
 - Dashboard as a User: no "Seat usage" card and no `/api/dashboard/seat-history` request in the network tab.
+
+## Round 2 — 2026-12-16
+Verdict: PASS
+
+### Scope of the rework
+`git diff 59fb355a c41004f9`: `src/ui/dashboard/useSeatUsage.ts` (+3/-2), `src/ui/dashboard/useSeatUsage.test.ts` (+18), `work/tickets/SIM-098.2/impl-log.md` (Rework 1 section), `work/tickets/SIM-098.2/ticket.md` (State → REWORK). Commit 660ea525 only touches `ticket.md`. No other code changed.
+
+### Checks (run by reviewer)
+- `pnpm format:check` exit=0 ("All matched files use the correct format.")
+- `pnpm typecheck` exit=0
+- `pnpm check:layers` exit=0 ("2366 files, no violations")
+- `pnpm test` exit=0: Test Files 933 passed | 1 skipped (934); Tests 9712 passed | 7 skipped (9719). Matches impl-log.
+- `pnpm test src/ui/dashboard/useSeatUsage.test.ts`: 7 passed.
+- `pnpm build` exit=0.
+
+### Issue 1 — fixed
+- `useSeatUsage.ts:66-71`: the mount effect now creates a fresh gate in its setup (`const g = createLatestGate(); gate.current = g; return () => g.close();`); the lazy creation in render is gone.
+- Effect order: the mount effect is declared before the load effect (`:73-78`), so on every mount pass React runs it first and the load effect reads the new `gate.current`.
+- StrictMode sequence: setup 1 (gate A; load begins on A) → cleanup (A closed; load A's response dropped) → setup 2 (gate B; load begins on B → state lands). Later range/room/reload changes rerun only the load effect, which uses B; unmount closes B. Correct.
+- Test: `useSeatUsage.test.ts:27-43` "remount (StrictMode: mount, cleanup, mount)" — request on the closed first gate yields `null`, request on the new gate yields `ready`. Covers the requested sequence at the helper level (no hook-level render test: @testing-library is not installed, as impl-log notes; acceptable).
+
+### Issues
+None.
+
+### Nits, Follow-ups, Ming verification after merge
+Unchanged from Attempt 1 (above); the PR should carry the Attempt 1 "Ming verification after merge" list.
