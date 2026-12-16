@@ -45,7 +45,7 @@ Spec GAM (§6 Games, GAM-04, GAM-05), D210 (amended 2026-12-16). Split from SIM-
 - 2026-12-16 — claude — BACKLOG; split from SIM-219 (batch 2026-12-16-3).
 
 ### 2026-12-16 — claude — DONE
-- Agent calls: 3, tokens ~0.15M (planner×1 sonnet 49k, implementer×1 51k, reviewer×1 ~50k)
+- Agent calls: 3, tokens ~0.15M (planner×1 sonnet 49k, implementer×1 51k, reviewer×1 43k)
 - Done: read-only SiLoteri card in My Portal → Cookies (SiLoteriCard, lottery slot in PointsTabView, polling in PointsTab); reviewer PASS attempt 1.
 - In progress / next: PR, CI, merge (Merge approved, batch 2026-12-16-4).
 - Gotchas: none.
