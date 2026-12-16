@@ -12,6 +12,7 @@ import {
   encodeNotificationCursor,
   extensionDecided,
   kudosReceived,
+  lotteryResult,
   pointsGranted,
   pointsReversed,
   requestDecided,
@@ -414,5 +415,40 @@ describe("kudosReceived (SIM-171)", () => {
     expect(kudosReceived(M, E, { amount: 5, sender: null }).payload).toEqual({ amount: 5 });
     const p = kudosReceived(M, E, { amount: 5, sender: "😀".repeat(100) }).payload;
     expect([...(p.sender ?? "")]).toHaveLength(80);
+  });
+});
+
+describe("lottery result notifications (SIM-215)", () => {
+  it("lotteryResult: entity points/draw id, payload {drawNo, number, amount} on a win, {drawNo, number} otherwise", () => {
+    expect(lotteryResult(M, E, { drawNo: 12, number: "472", amount: 1234 })).toEqual({
+      memberId: M,
+      kind: "lottery_result",
+      entityType: "points",
+      entityId: E,
+      payload: { drawNo: 12, number: "472", amount: 1234 },
+    });
+    expect(lotteryResult(M, E, { drawNo: 12, number: "007", amount: 0 }).payload).toEqual({
+      drawNo: 12,
+      number: "007",
+    });
+  });
+  it("toNotificationDto keeps drawNo (integer >= 1) and number (three digits); drops 0, 1.5, '12', '1234', 'abc'", () => {
+    const row = (payload: unknown) =>
+      toNotificationDto({
+        id: E,
+        kind: "lottery_result",
+        entity_type: "points",
+        entity_id: E,
+        read_at: null,
+        created_at: "2026-12-03T10:00:00.000000Z",
+        payload,
+      }).payload;
+    expect(row({ drawNo: 12, number: "007", amount: 5 })).toEqual({
+      drawNo: 12,
+      number: "007",
+      amount: 5,
+    });
+    for (const drawNo of [0, 1.5, "12"]) expect(row({ drawNo })).toEqual({});
+    for (const number of ["1234", "abc", 7]) expect(row({ number })).toEqual({});
   });
 });

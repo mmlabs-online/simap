@@ -50,6 +50,8 @@ const SIM_167_KEYS = [
   "plant.tall",
   "counter.coffee",
 ];
+// SIM-218 adds the SiLoteri kiosk placeholder frame (SIM-220 replaces the art).
+const SIM_218_KEYS = ["kiosk.lottery"];
 const SIM_135_FLOORS = Object.keys(SEASONAL_FLOORS).length + 5;
 
 const size = readPngSize(readFileSync("public/sprites/office.png"));
@@ -260,6 +262,7 @@ describe("committed atlas", () => {
         SIM_135_FLOORS +
         SIM_153_KEYS.length +
         SIM_167_KEYS.length +
+        SIM_218_KEYS.length +
         WAVE_KEYS.length +
         SIT_WAVE_KEYS.length,
     );
@@ -291,6 +294,7 @@ describe("committed atlas", () => {
         SIM_135_FLOORS +
         SIM_153_KEYS.length +
         SIM_167_KEYS.length +
+        SIM_218_KEYS.length +
         WAVE_KEYS.length +
         SIT_WAVE_KEYS.length,
     );
@@ -299,6 +303,7 @@ describe("committed atlas", () => {
         !(k in before) &&
         !SIM_153_KEYS.includes(k) &&
         !SIM_167_KEYS.includes(k) &&
+        !SIM_218_KEYS.includes(k) &&
         !WAVE_KEYS.includes(k) &&
         !SIT_WAVE_KEYS.includes(k)
       )
@@ -328,10 +333,15 @@ describe("committed atlas", () => {
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
     expect(Object.keys(json.frames)).toHaveLength(
-      406 + SIM_167_KEYS.length + WAVE_KEYS.length + SIT_WAVE_KEYS.length,
+      406 + SIM_167_KEYS.length + SIM_218_KEYS.length + WAVE_KEYS.length + SIT_WAVE_KEYS.length,
     );
     for (const k of Object.keys(json.frames)) {
-      if (!(k in before) && !WAVE_KEYS.includes(k) && !SIT_WAVE_KEYS.includes(k))
+      if (
+        !(k in before) &&
+        !SIM_218_KEYS.includes(k) &&
+        !WAVE_KEYS.includes(k) &&
+        !SIT_WAVE_KEYS.includes(k)
+      )
         expect(SIM_167_KEYS, k).toContain(k);
     }
   });
@@ -357,9 +367,11 @@ describe("committed atlas", () => {
       expect(json.meta.sources[key], key).toBe(b.source);
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
-    expect(Object.keys(json.frames)).toHaveLength(414 + WAVE_KEYS.length + SIT_WAVE_KEYS.length);
+    expect(Object.keys(json.frames)).toHaveLength(
+      414 + SIM_218_KEYS.length + WAVE_KEYS.length + SIT_WAVE_KEYS.length,
+    );
     for (const k of Object.keys(json.frames)) {
-      if (!(k in before)) expect([...WAVE_KEYS, ...SIT_WAVE_KEYS], k).toContain(k);
+      if (!(k in before)) expect([...SIM_218_KEYS, ...WAVE_KEYS, ...SIT_WAVE_KEYS], k).toContain(k);
     }
   });
 
@@ -384,9 +396,9 @@ describe("committed atlas", () => {
       expect(json.meta.sources[key], key).toBe(b.source);
       expect(frameDigest(atlas, f), key).toBe(b.sha);
     }
-    expect(Object.keys(json.frames)).toHaveLength(418 + SIT_WAVE_KEYS.length);
+    expect(Object.keys(json.frames)).toHaveLength(418 + SIM_218_KEYS.length + SIT_WAVE_KEYS.length);
     for (const k of Object.keys(json.frames)) {
-      if (!(k in before)) expect(SIT_WAVE_KEYS, k).toContain(k);
+      if (!(k in before)) expect([...SIM_218_KEYS, ...SIT_WAVE_KEYS], k).toContain(k);
     }
   });
 

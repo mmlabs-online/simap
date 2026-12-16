@@ -187,6 +187,17 @@ export function kudosReceived(
   };
 }
 
+/** NTF-01: the result of a SiLoteri draw for one ticket holder. Entity = the draw id; `amount` only on a win. */
+export function lotteryResult(
+  memberId: string,
+  drawId: string,
+  p: { drawNo: number; number: string; amount: number },
+): NotificationEvent {
+  const payload: NotificationPayload = { drawNo: p.drawNo, number: p.number };
+  if (p.amount > 0) payload.amount = p.amount;
+  return { memberId, kind: "lottery_result", entityType: "points", entityId: drawId, payload };
+}
+
 /** NTF-01 / OQ-142: an Admin reversed a ledger row of the member. `amount` is positive; entity = the reversal row. */
 export function pointsReversed(
   memberId: string,
@@ -289,6 +300,10 @@ export function toNotificationDto(r: NotificationRow): NotificationDto {
   if (typeof p.amount === "number" && Number.isSafeInteger(p.amount) && p.amount > 0) {
     payload.amount = p.amount;
   }
+  if (typeof p.drawNo === "number" && Number.isSafeInteger(p.drawNo) && p.drawNo >= 1) {
+    payload.drawNo = p.drawNo;
+  }
+  if (typeof p.number === "string" && /^\d{3}$/.test(p.number)) payload.number = p.number;
   return {
     id: r.id,
     kind: r.kind,

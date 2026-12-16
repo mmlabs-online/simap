@@ -171,7 +171,7 @@ needs to show.
 | WardrobeUnlock (PTS-09) | org, member, wardrobe item, ledger row (the `purchase` row), unlocked at | Unique (org, member, item). Kept forever, also when the item is hidden or its price changes. |
 | LotterySettings (GAM-01, D210) | org (one per org), enabled (default off), draw interval (hours: 1, 2, 3, 4, 6, 8, 12 or 24; default 4), ticket price (default 10), starting jackpot (default 1000), show winner names (default on, OQ-265), carried jackpot (cookies rolled over into the next draw; at most 99,999,999, GAM-02), updated by, updated at | SiLoteri settings and running jackpot of the org; the first section of Configurations → Gaming. No row = off. Expand-only migration (R2). Ranges OQ-277. Not used for authorization. |
 | LotteryDraw (GAM-02, D210) | org, draw no. (1, 2, … per org), opened at, sales close at, draw at (an aligned slot, OQ-267), price (copied from the settings when the draw opens, OQ-268), seed added (the starting jackpot when this draw follows a win or the first enable; else 0), carry in, commitment (SHA-256 hash, OQ-262), drawn number and salt (secret until draw at), status (open / settled), jackpot (≤ 99,999,999, GAM-02), winning ticket count, prize per winning ticket, remainder carried, settled at | Unique (org, draw no.). The drawn number and salt never leave the server before `draw at` (no API, log or audit returns them). Kept indefinitely (results history). |
-| LotteryTicket (GAM-03, D210) | org, draw, member, number (0–999, shown as three digits), price paid, purchase request id (D168), status (active / won / lost), created at | Unique (org, draw, member, number): a member holds a number at most once per draw, and at most 500 tickets per draw (OQ-257). Each ticket has one `lottery_ticket` ledger row (ref = ticket id). Visible only to its member; no screen lists other members' tickets. |
+| LotteryTicket (GAM-03, D210) | org, draw, member, number (0–999, shown as three digits), price paid, purchase request id (D168), status (active / won / lost), created at | Unique (org, draw, member, number): a member holds a number at most once per draw and holds at most 500 tickets per draw (OQ-257; no limit on the draw total). Each ticket has one `lottery_ticket` ledger row (ref = ticket id). Visible only to its member; no screen lists other members' tickets. |
 
 ## 5. Locked invariants (seatMGT, kept unchanged)
 
@@ -1083,6 +1083,10 @@ below). No target number yet.
   pixel layout with LAY-06 and PRE-06 overlays, zoom and pan (works at 390 px); it opens the seat detail (SEA-05) on
   click or keyboard focus. `/rooms/<code>` no longer has a read-only Map tab; the Admin edits the map in the layout
   editor (`/rooms/<code>/edit`).
+- [ ] A lightbulb button at the map's bottom-right turns the lights off (D211): the map is covered by an animated fake
+  package-install terminal that loops, and the button (`aria-pressed`) or the backtick key outside text fields brings
+  the map back. Local to the tab: no request, no stored state, a reload shows the map. With `prefers-reduced-motion`
+  the terminal text is shown at once.
 
 ### REG — Seat requests
 

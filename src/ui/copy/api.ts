@@ -31,6 +31,8 @@ export const apiCopy = {
     layout_unknown_sprite: "This layout uses an item that doesn't exist.",
     layout_fixture_on_desk: "An item sits on a desk. Desk tops are kept for the seat's devices.",
     jukebox_limit: "A room can have only one jukebox.",
+    kiosk_limit:
+      "An organization can have only one SiLoteri kiosk. To move it, remove it from its current room first.",
     layout_item_hidden:
       "This layout adds an item that is hidden from the palette. Remove the new copies, or show the item again.",
     layout_stale: "This room changed while you were editing. Reload to see the latest layout.",

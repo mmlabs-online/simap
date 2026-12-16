@@ -244,6 +244,20 @@ describe("map-items (db)", () => {
     ]);
   });
 
+  it("SIM-218: a new org lists kiosk.lottery (name kiosk lottery, group games, 1x1, not hidden, fixture, not directional, fixed size)", async () => {
+    const i = (await list(await seeded())).find((x) => x.builtinKey === "kiosk.lottery")!;
+    expect([i.name, i.group, i.w, i.h, i.hidden, i.kind, i.directional, i.fixedSize]).toEqual([
+      "kiosk lottery",
+      "games",
+      1,
+      1,
+      false,
+      "fixture",
+      false,
+      true,
+    ]);
+  });
+
   it("SIM-153 backfill adds jukebox once to an org seeded without it; a second run adds none; a name clash gets (built-in)", async () => {
     const migration = readFileSync("db/migrations/20261208170000_music.sql", "utf8");
     const backfill = migration.slice(
@@ -390,8 +404,8 @@ describe("map-items (db)", () => {
       const after = await c.query("select builtin_key, name from map_items where org_id = $1", [
         o.orgId,
       ]);
-      expect(before).toBe(66);
-      expect(after.rows).toHaveLength(84);
+      expect(before).toBe(67);
+      expect(after.rows).toHaveLength(85);
       expect(after.rows.find((r) => r.builtin_key === "floor.mint").name).toBe(
         "floor mint (built-in)",
       );

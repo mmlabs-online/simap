@@ -241,6 +241,24 @@ describe("readRanking (db)", () => {
   });
 });
 
+describe("lottery rows in the ranking (db)", () => {
+  it("lottery rows never change the rank; a member with only a lottery_prize is not listed", async () => {
+    const s = await setup();
+    const a = await member(s.orgId, "A");
+    const b = await member(s.orgId, "B");
+    await earn(s.orgId, a.id, 50);
+    await earn(s.orgId, a.id, -10, { source: "lottery_ticket" });
+    await earn(s.orgId, a.id, 25, { source: "lottery_prize" });
+    await earn(s.orgId, b.id, 100, { source: "lottery_prize" });
+    const ra = await readRanking(pool, s.scope, a.sub, "member", "current", NOW);
+    expect(ra.ok && ra.value.items).toHaveLength(1);
+    expect(ra.ok && ra.value.items[0]).toMatchObject({ points: 50, rank: 1, isMe: true });
+    const rb = await readRanking(pool, s.scope, b.sub, "member", "current", NOW);
+    expect(rb.ok && rb.value.items.map((i) => i.displayName)).toEqual(["A"]);
+    expect(rb.ok && rb.value.own).toEqual({ rank: null, points: 0 });
+  });
+});
+
 describe("music rows in the ranking (db)", () => {
   it("music rows never change the rank; a member with only a music_refund is not listed", async () => {
     const s = await setup();
@@ -265,7 +283,8 @@ describe("music rows in the ranking (db)", () => {
   ];
   // Constraint-backed indexes that also lead with org_id (dropping the constraint drops the index).
   // The cascade drops the foreign keys that depend on points_ledger_org_id_key
-  // (points_ledger_reverses_fkey, wardrobe_unlocks_ledger_fkey).
+  // (points_ledger_reverses_fkey, wardrobe_unlocks_ledger_fkey, lottery_tickets_ledger_fkey), inside the
+  // rolled-back transaction.
   const COMPETING_CONSTRAINTS = [
     "points_ledger_org_id_key",
     "points_ledger_org_member_source_ref_key",

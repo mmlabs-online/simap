@@ -434,3 +434,69 @@ describe("music costs (db)", () => {
     ).toEqual({ spend: 4, earnedAllTime: 10, earnedThisMonth: 10 });
   });
 });
+
+describe("lottery sources (db)", () => {
+  it("lottery_ticket -10 and lottery_prize +25 insert; wrong signs -> points_ledger_sign_check", async () => {
+    const { orgId, memberId } = await fresh();
+    await insert({ orgId, memberId, source: "lottery_ticket", amount: -10 });
+    await insert({ orgId, memberId, source: "lottery_prize", amount: 25 });
+    await expectRefused(
+      insert({ orgId, memberId, source: "lottery_ticket", amount: 10 }),
+      "23514",
+      "points_ledger_sign_check",
+    );
+    await expectRefused(
+      insert({ orgId, memberId, source: "lottery_prize", amount: -25 }),
+      "23514",
+      "points_ledger_sign_check",
+    );
+  });
+
+  it("reversal of a lottery_ticket or lottery_prize row -> points_ledger_reversal_rule; a grant reversal still works and keeps earn_month", async () => {
+    const { orgId, memberId } = await fresh();
+    for (const [source, amount] of [
+      ["lottery_ticket", -10],
+      ["lottery_prize", 25],
+    ] as const) {
+      const id = await insert({ orgId, memberId, source, amount });
+      await expectRefused(
+        insert({ orgId, memberId, source: "reversal", reverses: id, amount: -amount }),
+        "23514",
+        "points_ledger_reversal_rule",
+      );
+    }
+    const grant = await insert({ orgId, memberId, amount: 20, createdAt: "2026-12-05T05:00:00Z" });
+    const rev = await insert({ orgId, memberId, source: "reversal", reverses: grant, amount: -20 });
+    const { rows } = await pool.query(
+      "select earn_month::text as m from points_ledger where id = any($1)",
+      [[grant, rev]],
+    );
+    expect(new Set(rows.map((r) => r.m))).toEqual(new Set(["2026-12-01"]));
+  });
+
+  it("duplicate (org, member, lottery_prize, ref = draw id) -> points_ledger_org_member_source_ref_key", async () => {
+    const { orgId, memberId } = await fresh();
+    const ref = randomUUID();
+    await insert({ orgId, memberId, source: "lottery_prize", amount: 25, ref });
+    await expectRefused(
+      insert({ orgId, memberId, source: "lottery_prize", amount: 25, ref }),
+      "23505",
+      "points_ledger_org_member_source_ref_key",
+    );
+  });
+
+  it("grant 10, lottery_ticket -10, lottery_prize +25 -> spend 25, earned all time 10, earned this month 10", async () => {
+    const { orgId, scope, memberId } = await fresh();
+    const at = "2026-12-05T05:00:00Z";
+    for (const [source, amount] of [
+      ["grant", 10],
+      ["lottery_ticket", -10],
+      ["lottery_prize", 25],
+    ] as [PointsSource, number][]) {
+      await insert({ orgId, memberId, source, amount, createdAt: at });
+    }
+    expect(
+      await readMemberBalance(pool, scope, memberId, new Date("2026-12-09T00:00:00Z")),
+    ).toEqual({ spend: 25, earnedAllTime: 10, earnedThisMonth: 10 });
+  });
+});

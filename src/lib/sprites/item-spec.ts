@@ -47,6 +47,7 @@ export const FIXTURE_GROUPS: readonly string[] = [
   "cooler",
   "counter",
   "door",
+  "games",
   "label",
   "lamp",
   "marker",

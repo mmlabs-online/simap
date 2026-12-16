@@ -3188,6 +3188,14 @@
     "blocks": true,
     "shadow": true
   },
+  "kiosk.lottery": {
+    "group": "games",
+    "dir": null,
+    "layer": "furniture",
+    "tiles": [1, 1],
+    "blocks": true,
+    "shadow": true
+  },
   "label.sign": {
     "group": "label",
     "dir": null,

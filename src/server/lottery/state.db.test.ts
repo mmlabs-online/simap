@@ -1,0 +1,212 @@
+import pg from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { verifyDraw } from "@/lib/lottery/commit";
+import { addMember, addRoom, assertTestDb, newOrg, testPool } from "@/test/db/fixtures";
+import {
+  buyTicket,
+  enablePoints,
+  insertDraw,
+  lotterySettings,
+  placeKiosk,
+} from "@/test/db/lottery";
+import { settleDue } from "./settle";
+import { readLotteryState } from "./state";
+
+// SIM-215: GET /api/lottery state against a real database. Test output never prints the drawn number or the salt.
+
+let pool: pg.Pool;
+beforeAll(async () => {
+  pool = testPool();
+  await assertTestDb(pool);
+});
+afterAll(async () => {
+  await pool.end();
+});
+
+const sub = async (memberId: string) =>
+  (await pool.query("select sub from members where id = $1", [memberId])).rows[0].sub as string;
+const read = async (
+  o: ReturnType<typeof newOrg>,
+  memberId: string | null,
+  access: "member" | "super_admin" = "member",
+) =>
+  readLotteryState(pool, o.scope, memberId ? await sub(memberId) : "none", access, {
+    settling: false,
+  });
+const setup = async (lottery = true) => {
+  const o = newOrg();
+  await enablePoints(pool, o.orgId, true);
+  await lotterySettings(pool, o.orgId, { enabled: lottery });
+  return o;
+};
+
+describe("readLotteryState (db)", () => {
+  it("no settings row: enabled false, selling/closing null, results [], maxTicketsPerMember 500", async () => {
+    const o = newOrg();
+    const s = await read(o, await addMember(pool, o.orgId));
+    expect(s).toMatchObject({
+      enabled: false,
+      pointsOn: false,
+      selling: null,
+      closing: null,
+      results: [],
+      myResults: [],
+      maxTicketsPerMember: 500,
+      kiosk: null,
+      kioskClosed: false,
+      orgId: o.orgId,
+    });
+  });
+
+  it("selling draw: jackpot = carry + seed + revenue, only the caller's numbers, myRemaining = 500 - count, no cap key", async () => {
+    const o = await setup();
+    const [a, b] = [await addMember(pool, o.orgId), await addMember(pool, o.orgId)];
+    const d = await insertDraw(pool, o.orgId, { carryIn: 100, seedAdded: 1000 });
+    await buyTicket(pool, o.orgId, a, d.id, 42);
+    await buyTicket(pool, o.orgId, a, d.id, 7);
+    await buyTicket(pool, o.orgId, b, d.id, 999);
+    const s = await read(o, a);
+    expect(s.selling).toMatchObject({
+      drawNo: 1,
+      jackpot: 1130,
+      jackpotPending: false,
+      myTickets: ["007", "042"],
+      myRemaining: 498,
+      ticketPrice: 10,
+    });
+    expect(s.selling!.commitment).toMatch(/^[0-9a-f]{64}$/);
+    expect(JSON.stringify(s)).not.toContain("999");
+    expect(JSON.stringify(s).toLowerCase()).not.toContain("ticketcap");
+    expect(s.closing).toBeNull();
+  });
+
+  it("no secret of an unsettled draw in the state JSON: no number/salt key, the stored salt hex does not occur", async () => {
+    const o = await setup();
+    const a = await addMember(pool, o.orgId);
+    const d = await insertDraw(pool, o.orgId, { number: 321 });
+    await buyTicket(pool, o.orgId, a, d.id, 5);
+    const s = await read(o, a);
+    const json = JSON.stringify(s);
+    expect(json).not.toContain(d.saltHex);
+    expect(Object.keys(s.selling!)).not.toContain("number");
+    expect(Object.keys(s.selling!)).not.toContain("salt");
+  });
+
+  it("closing and selling: the closing draw is the one past its sales close; the selling one is jackpotPending", async () => {
+    const o = await setup();
+    await insertDraw(pool, o.orgId, { drawNo: 1, drawInMs: 30_000, salesCloseInMs: -30_000 });
+    await settleDue(pool, o.scope);
+    const s = await read(o, await addMember(pool, o.orgId));
+    expect(s.closing).toMatchObject({ drawNo: 1, jackpotPending: false });
+    expect(s.selling).toMatchObject({ drawNo: 2, jackpotPending: true });
+  });
+
+  it("results: last 10 settled draws, drawNo desc (12 settled -> 10); number/salt/commitment verify", async () => {
+    const o = await setup(false);
+    for (let i = 1; i <= 12; i++) {
+      await insertDraw(pool, o.orgId, { drawNo: i, drawInMs: -(13 - i) * 3_600_000, number: i });
+    }
+    await settleDue(pool, o.scope);
+    const s = await read(o, await addMember(pool, o.orgId));
+    expect(s.results.map((r) => r.drawNo)).toEqual([12, 11, 10, 9, 8, 7, 6, 5, 4, 3]);
+    for (const r of s.results) {
+      expect(r.number).toBe(String(r.drawNo).padStart(3, "0"));
+      expect(
+        await verifyDraw({
+          orgId: s.orgId,
+          drawNo: r.drawNo,
+          number: Number(r.number),
+          saltHex: r.salt,
+          commitmentHex: r.commitment,
+        }),
+      ).toBe(true);
+    }
+  });
+
+  it("winners: display names while show_winner_names, null when off; never losers", async () => {
+    const o = await setup();
+    const [a, b] = [await addMember(pool, o.orgId), await addMember(pool, o.orgId)];
+    await pool.query("update members set display_name = 'Winner Wendy' where id = $1", [a]);
+    await pool.query("update members set display_name = 'Loser Larry' where id = $1", [b]);
+    const d = await insertDraw(pool, o.orgId, { drawInMs: -600_000, number: 7 });
+    await buyTicket(pool, o.orgId, a, d.id, 7);
+    await buyTicket(pool, o.orgId, b, d.id, 8);
+    await settleDue(pool, o.scope);
+    expect((await read(o, b)).results[0]!.winners).toEqual(["Winner Wendy"]);
+    await pool.query("update lottery_settings set show_winner_names = false where org_id = $1", [
+      o.orgId,
+    ]);
+    expect((await read(o, b)).results[0]!.winners).toBeNull();
+  });
+
+  it("myResults: the caller's settled draws with tickets, won flags and prize", async () => {
+    const o = await setup();
+    const [a, b] = [await addMember(pool, o.orgId), await addMember(pool, o.orgId)];
+    const d = await insertDraw(pool, o.orgId, { drawInMs: -600_000, number: 7, seedAdded: 90 });
+    await buyTicket(pool, o.orgId, a, d.id, 7);
+    await buyTicket(pool, o.orgId, a, d.id, 8);
+    await buyTicket(pool, o.orgId, b, d.id, 9);
+    await settleDue(pool, o.scope);
+    const mine = (await read(o, a)).myResults;
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({
+      drawNo: 1,
+      number: "007",
+      prize: 120,
+      myTickets: [
+        { number: "007", won: true },
+        { number: "008", won: false },
+      ],
+    });
+    expect((await read(o, b)).myResults[0]).toMatchObject({ prize: 0 });
+  });
+
+  it("super-admin access: myTickets [], myRemaining 0, myResults []", async () => {
+    const o = await setup();
+    const a = await addMember(pool, o.orgId);
+    const d = await insertDraw(pool, o.orgId);
+    await buyTicket(pool, o.orgId, a, d.id, 5);
+    const s = await read(o, null, "super_admin");
+    expect(s.selling).toMatchObject({ myTickets: [], myRemaining: 0 });
+    expect(s.myResults).toEqual([]);
+  });
+
+  it("kiosk: placed -> room fields; room disabled -> kiosk null, kioskClosed true; none -> null, false", async () => {
+    const o = await setup();
+    const m = await addMember(pool, o.orgId);
+    expect(await read(o, m)).toMatchObject({ kiosk: null, kioskClosed: false });
+    const room = await addRoom(pool, o.orgId, "K01");
+    await placeKiosk(pool, o.orgId, room, 3, 4);
+    expect((await read(o, m)).kiosk).toEqual({
+      roomId: room,
+      roomCode: "K01",
+      roomName: "Room K01",
+      tileX: 3,
+      tileY: 4,
+    });
+    await pool.query(
+      "update rooms set disabled_at = now(), disabled_by = gen_random_uuid() where id = $1",
+      [room],
+    );
+    expect(await read(o, m)).toMatchObject({ kiosk: null, kioskClosed: true });
+  });
+
+  it("R6: org B's draws, tickets, settings and kiosk never appear in org A's state", async () => {
+    const A = await setup(false);
+    const B = await setup();
+    const b = await addMember(pool, B.orgId);
+    const d = await insertDraw(pool, B.orgId, { drawInMs: -600_000 });
+    await buyTicket(pool, B.orgId, b, d.id, 5);
+    await insertDraw(pool, B.orgId, { drawNo: 2 });
+    await placeKiosk(pool, B.orgId, await addRoom(pool, B.orgId, "B01"));
+    await settleDue(pool, B.scope);
+    const s = await read(A, await addMember(pool, A.orgId));
+    expect(s).toMatchObject({
+      enabled: false,
+      selling: null,
+      closing: null,
+      results: [],
+      kiosk: null,
+    });
+  });
+});
