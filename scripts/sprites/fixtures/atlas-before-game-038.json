@@ -3254,8 +3254,8 @@
     "anchor": [0, -16],
     "tiles": [1, 1],
     "blocks": true,
-    "source": "placeholder",
-    "sha": "f88bc1f3a49e6fb095ddcc0b1c3b5458f549abde0af58ff623dc2ac34575eee4"
+    "source": "export",
+    "sha": "f3000deca1a930aee00e6d8587571e1841ede419e60cdf41ada87d53f8314c79"
   },
   "label.sign": {
     "w": 32,

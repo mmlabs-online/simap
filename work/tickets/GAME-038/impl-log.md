@@ -47,3 +47,12 @@ Outline `#2a3140`. Orange cat `#c98a4b` / `#a86d36` / `#f3e6d0`; black cat `#353
 ### Scope self-check
 - Could the diff be smaller? No: the size is grid data, 65 generated PNGs, the atlas and the golden snapshot.
 - Diff size: see `git diff --stat`.
+
+## Attempt 2 — 2026-12-16 (rebase fallout, not a review finding)
+
+SIM-220 (#491) redrew a kiosk frame on main. After rebasing onto origin/main (8afeae3e) and re-running `pnpm sprites:pack --keep-atlas` (488 frames), "every pre-GAME-038 frame is unchanged" failed because the fixture came from the pre-SIM-220 atlas.
+
+- Regenerated `scripts/sprites/fixtures/atlas-before-game-038.json` from `git show origin/main:public/sprites/office.{png,json}` with `frameDigest` of `pack.mjs` (423 frames). Diff: one frame, `source` placeholder -> export and its `sha`.
+- No art or other test changed.
+- Checks: format:check ok; typecheck ok; check:layers "2463 files, no violations"; test "Test Files 972 passed | 1 skipped; Tests 10020 passed | 7 skipped"; build ok.
+- Scope self-check: one fixture file, nothing else.
